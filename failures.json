@@ -8197,6 +8197,19 @@
         "stat": "1 file(s) +1 −0: docs/facts.json"
       },
       "flaky": false
+    },
+    {
+      "run": 46178335825,
+      "check": "tests",
+      "pr": 1983,
+      "branch": "drift-redesign",
+      "commit": "c0aa53602c04072842a3e667c3e3986c131e44e3",
+      "test": "README up to date",
+      "error": "ERROR · appeared documents: {\"path\": \"docs/rally/redesign.md\", \"title\": \"The redesign: D",
+      "signature": "14f0c646ae",
+      "date": "2026-11-28T18:55:50.185Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
