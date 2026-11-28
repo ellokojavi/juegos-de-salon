@@ -8208,7 +8208,11 @@
       "error": "ERROR · appeared documents: {\"path\": \"docs/rally/redesign.md\", \"title\": \"The redesign: D",
       "signature": "14f0c646ae",
       "date": "2026-11-28T18:55:50.185Z",
-      "fix": null,
+      "fix": {
+        "commit": "76c6362cff59200e22cb28838397089bbf87cfdf",
+        "date": "2026-11-28T19:00:31.085Z",
+        "stat": "1 file(s) +4 −0: docs/facts.json"
+      },
       "flaky": false
     }
   ]
