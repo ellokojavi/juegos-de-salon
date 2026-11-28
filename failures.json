@@ -8191,7 +8191,11 @@
       "error": "ERROR · appeared modules: public/labs/drift/mercer.js",
       "signature": "4c300dbd2b",
       "date": "2026-11-28T18:12:11.354Z",
-      "fix": null,
+      "fix": {
+        "commit": "382431bc7fefad56a8b5ec26d7f45ec94230120a",
+        "date": "2026-11-28T18:16:22.374Z",
+        "stat": "1 file(s) +1 −0: docs/facts.json"
+      },
       "flaky": false
     }
   ]
