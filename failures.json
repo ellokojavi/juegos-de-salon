@@ -8180,6 +8180,19 @@
         "stat": "1 file(s) +1 −0: docs/facts.json"
       },
       "flaky": false
+    },
+    {
+      "run": 46174382656,
+      "check": "tests",
+      "pr": 1982,
+      "branch": "drift-mercer",
+      "commit": "50e8a23dfd4f3f6b96de19c8e85caee96bf32293",
+      "test": "README up to date",
+      "error": "ERROR · appeared modules: public/labs/drift/mercer.js",
+      "signature": "4c300dbd2b",
+      "date": "2026-11-28T18:12:11.354Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
