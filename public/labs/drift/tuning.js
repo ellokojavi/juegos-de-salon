@@ -32,7 +32,7 @@ export const GHOSTS = ['mine', 'intermediate', 'expert'];
  * second engine): the 3D one starts from the engine's with these changes (the owner, 2026-11-27).
  * Both drive with the circle (input.js); the panel sets its thumb travel (`view.reach`).
  */
-const SCENE_TUNING = { '2d': {}, '3d': { accel: 18 } };
+const SCENE_TUNING = { '2d': {}, '3d': { accel: 18, gravelAccel: 1.1 } };
 export const defaultsFor = scene => ({ ...DEFAULT_TUNING, ...(SCENE_TUNING[scene] || {}) });
 /** The save's version: 2 since the fixed map became the default, 3 since 3D did, 4 since Simple did: an older save takes each once. */
 const VIEW_VERSION = 4;

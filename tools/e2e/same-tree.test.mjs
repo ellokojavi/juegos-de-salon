@@ -43,3 +43,10 @@ test('sameTree names a port with nothing behind it', async () => {
   await new Promise(r => s.close(r));
   await assert.rejects(sameTree(`http://127.0.0.1:${port}`, tree('x')), /nothing serves/);
 });
+
+test('with no SITE, launch() checks the default port too, except on CI', async () => {
+  const src = readFileSync(new URL('./same-tree.mjs', import.meta.url), 'utf8');
+  assert.match(src, /checkSiteOnce\(site = process\.env\.SITE \|\| process\.env\.SITIO \|\| \(process\.env\.CI \? '' : DEFAULT_SITE\)\)/);
+  const { DEFAULT_SITE } = await import('./same-tree.mjs');
+  assert.ok(isLocal(DEFAULT_SITE));
+});
