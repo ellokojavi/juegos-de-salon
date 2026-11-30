@@ -8272,7 +8272,11 @@
       "error": "✗ it opens with the newest experiment on: the Thanksgiving template",
       "signature": "7c009e5f04",
       "date": "2026-11-30T01:26:31.370Z",
-      "fix": null,
+      "fix": {
+        "commit": "06948d1862a08e6917855522f6ae3979ddece229",
+        "date": "2026-11-30T01:41:11.417Z",
+        "stat": "1 file(s) +3 −3: tools/e2e/home/lab.mjs"
+      },
       "flaky": false
     }
   ]
