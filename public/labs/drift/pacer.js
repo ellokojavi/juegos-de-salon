@@ -8,7 +8,7 @@
  */
 import * as E from './engine.js';
 import { seeded } from './scenery.js';
-import { curve as gameCurve, SIMPLE_BRAKE, SIMPLE_TAP, SIMPLE_PULL } from './input.js';
+import { curve as gameCurve, pedalOf, DEAD, FULL } from './input.js';
 import { recorder } from './ghost.js';
 
 /**
@@ -19,6 +19,8 @@ import { recorder } from './ghost.js';
  */
 /** How far past a jump's end (m) the car is still in the air at speed. */
 const AIR_PAST = 20;
+/** The least a finger that brakes slides down, as a share of full brake. */
+export const BRAKE_LEAST = 0.7;
 export const FLICK = { s: 0.15, r: 60, speed: 15, ahead: 6, dare: 0.5, edge: 0.4 };
 /** What a person brings (not what they choose). */
 export const LEVELS = {
@@ -33,9 +35,7 @@ export const EXPERT_PACE = { grip: 0.78, top: 1 };
  * the lap times asked for: what drift-humans.test.mjs holds the game to. Solve them again with this
  * tool when the car or the circuits change, and write them here.
  */
-export const PACES = { '2d': { intermediate: 0.45, novice: 0.31 }, '3d': { intermediate: 0.44, novice: 0.30 } };
-/** The same with Pro, the wheel and pedal (drift-humans.mjs --pro): the pace ghosts drive Simple, the default. */
-export const PRO_PACES = { '2d': { intermediate: 0.43, novice: 0.29 }, '3d': { intermediate: 0.43, novice: 0.29 } };
+export const PACES = { '2d': { intermediate: 0.44, novice: 0.30 }, '3d': { intermediate: 0.44, novice: 0.29 } };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 const DEG = Math.PI / 180;
@@ -43,17 +43,16 @@ const DEG = Math.PI / 180;
 const inverse = (f, y) => { let lo = -1, hi = 1; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (f(m) < y) lo = m; else hi = m; } return (lo + hi) / 2; };
 
 /**
- * A driver: a function of g that returns the input, as the controls would read it. `reach` is the
- * thumb's travel for full lock (px); `scheme` 'simple' (a finger held drives and steers, a second brakes
- * and drifts), 'wheel' (a thumb steering, the other on the pedal) or 'stick' (one thumb: sideways
- * steers, up accelerates, down brakes).
+ * A driver: a function of g that returns the input, as the circle would read it (input.js): one finger,
+ * slid sideways to steer, up to accelerate, down to brake; a second finger held for the flick. `reach` is
+ * the finger's travel for full lock (px).
  */
-export function driver({ delay, hand, shake, look, guess = 0, flick = 0 }, pace, { reach, seed = 'h', scheme = 'wheel', curve = gameCurve }) {
+export function driver({ delay, hand, shake, look, guess = 0, flick = 0 }, pace, { reach, seed = 'h', curve = gameCurve }) {
   const rnd = seeded(seed);
   const gauss = () => { let s = 0; for (let i = 0; i < 6; i++) s += rnd(); return (s - 3) / Math.SQRT1_2 / 1.0; };
   const lag = Math.max(1, Math.round(delay / E.STEP));
   const queue = [];
-  let thumb = 0, wobble = 0, hbUntil = -1, inBend = false, landed = -1, tapUntil = -1, holdUntil = -1;
+  let thumb = 0, wobble = 0, hbUntil = -1, inBend = false;
   return g => {
     const T = E.TUNING, car = g.car, P = g.track.pts, n = P.length;
     // What they would do now, from what they see now (it reaches the thumb `delay` later)
@@ -91,8 +90,7 @@ export function driver({ delay, hand, shake, look, guess = 0, flick = 0 }, pace,
     // Against the forward speed: nobody holds the brake into reverse by mistake (they let go as it stops)
     // (in a drift, the speed it goes, not along its nose: that one reads 6 % slow at 20°)
     const vf = car.drifting ? car.speed : car.vx * Math.cos(car.h) + car.vy * Math.sin(car.h), over = vf - limit;
-    // (coasting a little too fast: with Simple there is no lifting off while steering, so past 0.75 m/s too fast they brake)
-    const pedal = over > 1.5 ? { throttle: 0, brake: clamp(over / 5, 0.3, 1) } : over > 0 ? { throttle: 0, brake: 0, coast: over > 0.75 } : { throttle: 1, brake: 0 };
+    const pedal = over > 1.5 ? { throttle: 0, brake: clamp(over / 5, 0.3, 1) } : over > 0 ? { throttle: 0, brake: 0 } : { throttle: 1, brake: 0 };
     // The flick: entering a tight bend at speed, the handbrake for a moment, on the throttle
     const bend = Math.abs(at(g.idx + Math.round(FLICK.ahead / E.SAMPLE)).k) > 1 / FLICK.r;
     // (from a fair place on the road: not from its edge, where a chicane's last bend left them)
@@ -106,25 +104,12 @@ export function driver({ delay, hand, shake, look, guess = 0, flick = 0 }, pace,
     thumb += clamp(act.want - thumb, -step, step);
     wobble += (-wobble / 0.35 + gauss() * shake * Math.sqrt(2 / 0.35) / Math.sqrt(E.STEP)) * E.STEP;
     const steer = curve(clamp((thumb + wobble) / reach, -1, 1));
-    if (scheme === 'simple') {
-      // Simple: the finger held drives on; to slow down a second finger, held; to flick into a drift, a
-      // tap of it (input.js)
-      // (to brake they hold it down longer than a tap, and no shorter than they take to react: only the
-      // flick is a tap)
-      const braking = act.brake > 0 || (act.throttle === 0 && act.coast);
-      if (braking && landed < 0) holdUntil = g.t + Math.max(SIMPLE_TAP + 0.05, delay) * 1000;
-      const second = act.hb || braking || g.t < holdUntil;
-      if (!second && landed >= 0 && g.t - landed < SIMPLE_TAP * 1000) tapUntil = g.t + SIMPLE_PULL * 1000;
-      landed = second ? (landed < 0 ? g.t : landed) : -1;
-      return { steer, throttle: second ? 0 : 1, brake: second ? SIMPLE_BRAKE : 0, handbrake: g.t < tapUntil, onPurpose: true };
-    }
-    if (scheme === 'stick') {
-      // One thumb: the same wobble moves it up and down too, through the stick's dead zone
-      const up = act.throttle ? 0.82 : act.brake ? -(0.12 + 0.7 * act.brake) : 0;
-      const dy = up + wobble * 0.5 / reach;
-      return { steer, throttle: clamp((dy - 0.12) / 0.7, 0, 1), brake: clamp((-dy - 0.12) / 0.7, 0, 1), handbrake: !!act.hb };
-    }
-    return { steer, throttle: act.throttle, brake: act.brake, handbrake: !!act.hb };
+    // The same finger up to accelerate (all the way), back to the middle to roll, down as far as the
+    // brake they want; the same wobble moves it up and down too, through the circle's dead zone
+    // (a finger that brakes slides well down: at least BRAKE_LEAST of the brake, as a person does; with
+    // a light touch the simulated expert in 3D crashed in 4 of 26 laps)
+    const up = act.throttle ? FULL : act.brake ? -(DEAD + (FULL - DEAD) * Math.max(BRAKE_LEAST, act.brake)) : 0;
+    return { steer, ...pedalOf(-up + wobble * 0.5 / reach), handbrake: !!act.hb, onPurpose: true };
   };
 }
 
@@ -132,11 +117,11 @@ export function driver({ delay, hand, shake, look, guess = 0, flick = 0 }, pace,
  * The pace driver's lap of `track` (armed with its solids) as a ghost marked `sim`, with the engine's
  * TUNING as it stands (the view's own); null if it did not finish clean. About 10 000 steps.
  */
-export function pacerGhost(track, { view = '2d', reach = 75, scheme = 'simple', level = 'intermediate' } = {}) {
+export function pacerGhost(track, { view = '2d', reach = 75, level = 'intermediate' } = {}) {
   // The expert drives at its own pace; the others at the pace solved for their lap times
   const m = PACES[view]?.[level] ?? PACES['2d'].intermediate;
   const pace = level === 'expert' ? EXPERT_PACE : { grip: EXPERT_PACE.grip * m, top: m };
-  const drive = driver(LEVELS[level], pace, { reach, scheme, seed: `pacer:${level === 'intermediate' ? '' : level + ':'}${track.id}` });
+  const drive = driver(LEVELS[level], pace, { reach, seed: `pacer:${level === 'intermediate' ? '' : level + ':'}${track.id}` });
   const g = E.newGame({ track }), rec = recorder();
   for (let i = 0; i < 120 * 240 && g.mode !== 'done'; i++) {
     E.step(g, drive(g)); g.events.length = 0;

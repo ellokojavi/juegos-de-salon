@@ -23,16 +23,15 @@
  *
  *   node tools/generators/drift-humans.mjs            the table: every circuit, every level, both views
  *   node tools/generators/drift-humans.mjs --quick    four circuits, two runs each
- *   node tools/generators/drift-humans.mjs --pro      with Pro (the wheel and pedal) instead of Simple
  */
 import * as E from '../../public/labs/drift/engine.js';
 import { TRACKS, STAGES } from '../../public/labs/drift/tracks.js';
 import { scenery, solids, seeded } from '../../public/labs/drift/scenery.js';
 import { DEFAULT_VIEW, defaultsFor } from '../../public/labs/drift/tuning.js';
-import { LEVELS, EXPERT_PACE, PACES, PRO_PACES, driver } from '../../public/labs/drift/pacer.js';
+import { LEVELS, EXPERT_PACE, PACES, driver } from '../../public/labs/drift/pacer.js';
 
 // The people and their driving live in the game (pacer.js: the pace driver's ghost is one of them)
-export { LEVELS, EXPERT_PACE, PACES, PRO_PACES, driver };
+export { LEVELS, EXPERT_PACE, PACES, driver };
 
 /** The lap times asked for, as a multiple of the expert's. */
 export const TARGET = { expert: 1, intermediate: 1.5, novice: 2 };
@@ -63,11 +62,11 @@ export function lap(track, drive, limit = 240) {
 export function useView(scene, changes = {}) { Object.assign(E.TUNING, defaultsFor(scene), changes); }
 
 /** A level's laps over some circuits, `runs` each. */
-export function laps(level, pace, { ids, runs, reach, scheme, curve }) {
+export function laps(level, pace, { ids, runs, reach, curve }) {
   const out = [];
   for (const id of ids) {
     const t = armed(id);
-    for (let r = 0; r < runs; r++) out.push({ id, ...lap(t, driver(LEVELS[level], pace, { reach, scheme, curve, seed: `${level}:${id}:${r}` })) });
+    for (let r = 0; r < runs; r++) out.push({ id, ...lap(t, driver(LEVELS[level], pace, { reach, curve, seed: `${level}:${id}:${r}` })) });
   }
   return out;
 }
@@ -87,18 +86,17 @@ export function paceFor(level, ratio, expertTime, opts) {
 }
 
 /** The whole calibration table for a view: each level's time against the expert's and its crashes. */
-export function table(scene, { ids, runs, changes = {}, reach, curve, scheme }) {
+export function table(scene, { ids, runs, changes = {}, reach, curve }) {
   useView(scene, changes);
-  scheme ??= scene === '3d' ? DEFAULT_VIEW.scheme3d : DEFAULT_VIEW.scheme;
   reach ??= DEFAULT_VIEW.reach;
-  const opts = { ids, runs, reach, scheme, curve };
+  const opts = { ids, runs, reach, curve };
   const expert = laps('expert', EXPERT_PACE, opts);
   const eTime = mean(expert.map(x => x.t));
   const par = mean(ids.map(id => TRACKS[id].par / 1000));
   const rows = [{ level: 'expert', pace: EXPERT_PACE, r: expert, time: eTime }];
   for (const level of ['intermediate', 'novice']) rows.push({ level, ...paceFor(level, TARGET[level], eTime, opts) });
   useView(scene);
-  return { scene, scheme, reach, par, rows: rows.map(({ level, pace, r, time }) => ({
+  return { scene, reach, par, rows: rows.map(({ level, pace, r, time }) => ({
     level, pace: `${(pace.grip).toFixed(2)}g ${(pace.top).toFixed(2)}t`, time: +time.toFixed(1), ofPar: +(time / par).toFixed(2), ofExpert: +(time / eTime).toFixed(2),
     crashes: r.reduce((s, x) => s + x.crashes, 0), crashLaps: r.filter(x => x.crashes).length, laps: r.length,
     unfinished: r.filter(x => !x.done).length, missed: r.reduce((s, x) => s + x.missed, 0), resets: r.reduce((s, x) => s + x.resets, 0),
@@ -112,8 +110,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const changes = JSON.parse(process.env.CHANGES || '{}'), reach = process.env.REACH ? Number(process.env.REACH) : undefined;
   const a = process.env.EXPO ? Number(process.env.EXPO) : null, curve = a === null ? undefined : x => x * (a + (1 - a) * x * x);
   for (const scene of (process.env.SCENES || '2d,3d').split(',')) {
-    const t = table(scene, { ids, runs, changes, reach, curve, scheme: process.argv.includes('--pro') ? 'wheel' : undefined });
-    console.log(`\n${scene} · ${t.scheme} · reach ${t.reach} px · par ${t.par.toFixed(1)} s`);
+    const t = table(scene, { ids, runs, changes, reach, curve });
+    console.log(`\n${scene} · the circle · reach ${t.reach} px · par ${t.par.toFixed(1)} s`);
     console.table(t.rows);
   }
 }

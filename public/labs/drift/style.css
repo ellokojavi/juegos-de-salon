@@ -104,9 +104,6 @@ body.jugando { overflow: hidden; }
   font: 900 var(--fs-110) var(--font-body); color: var(--ink); text-shadow: var(--shadow-text); transition: opacity 0.3s;
 }
 .dr-hint span { flex: 1; white-space: pre-line; }
-/* Wheel and pedal: each half's own hint under its thumb */
-.dr-hint[data-scheme='wheel'] { font-size: var(--fs-90); }
-.dr-hint[data-scheme='wheel'] span { flex: 1 1 50%; }
 .dr-hint.fuera { opacity: 0; }
 
 /* Paused: over the run, until a tap; its button leads back to the cover (the run kept to resume) */
@@ -123,20 +120,15 @@ body.jugando { overflow: hidden; }
 .dr-tune-row input { width: 100%; min-height: 32px; accent-color: var(--cyan); }
 .dr-tune-frame { margin: 0; font-size: var(--fs-85); }
 
-/* ---------- Where each thumb landed: a ring, and a dot that follows the thumb (input.js) ---------- */
-/* The thumbs' gauges, drawn just above each thumb (input.js sizes and places them) */
+/* ---------- The circle: drawn just above where the finger landed, a dot that follows it (input.js) ---------- */
+/* Green above (accelerate), red below (brake, and stopped, reverse), clear in the middle band (roll) */
 .dr-touch {
-  position: absolute; transform: translate(-50%, -50%); pointer-events: none;
-  border: 2px solid rgb(var(--ink-rgb) / 0.45); background: rgb(var(--ink-rgb) / 0.08);
+  position: absolute; transform: translate(-50%, -50%); pointer-events: none; border-radius: 50%;
+  border: 2px solid rgb(var(--ink-rgb) / 0.5);
+  background: linear-gradient(to bottom, rgb(var(--lime-rgb) / 0.22) 0 45%, rgb(var(--ink-rgb) / 0.04) 45% 55%, rgb(var(--red-rgb) / 0.22) 55% 100%);
 }
-.dr-touch--steer { height: 20px; border-radius: var(--r-pill); }
-.dr-touch--stick { border-radius: 50%; }
-.dr-touch--pedal {
-  width: 20px; border-radius: var(--r-pill); border-color: rgb(var(--ink-rgb) / 0.55);
-  background: linear-gradient(to bottom, rgb(var(--lime-rgb) / 0.55) 0 33%, rgb(var(--red-rgb) / 0.55) 33% 100%);
-}
-/* Backing up (game.js): an «R» at the foot of the pedal */
-.dr-backing .dr-touch--pedal::after {
+/* Backing up (game.js): an «R» under the circle */
+.dr-backing .dr-touch::after {
   content: 'R'; position: absolute; left: 50%; top: 100%; transform: translate(-50%, var(--s-16));
   font: 900 var(--fs-120) var(--font-body); color: var(--ink); text-shadow: var(--shadow-text);
 }

@@ -4,8 +4,7 @@
  *   - the expert laps in a reasonable time (at most 15 % over par), crashing in few laps;
  *   - the intermediate, at the pace that takes 1.5× the expert's time, laps with no crash and no missed gate;
  *   - the novice, at the pace that takes 2× the expert's time, the same.
- * Both with Simple, the default, and with Pro, the wheel and pedal, each at its own paces (PACES,
- * PRO_PACES): the cover offers both (the redesign A3).
+ * With the circle, the game's one control (input.js; the owner, 2026-11-29), at the paces in PACES.
  * A change to the car, the controls or the circuits that breaks this is a change in how the game
  * plays for people: solve the paces again (drift-humans.mjs) and look at why.
  *   node tools/generators/drift-humans.test.mjs
@@ -17,9 +16,10 @@ import { DEFAULT_VIEW } from '../../public/labs/drift/tuning.js';
 
 const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
 const runs = 2, par = mean(STAGES.map(id => TRACKS[id].par / 1000));
-for (const [scheme, paces] of [[DEFAULT_VIEW.scheme, H.PACES], ['wheel', H.PRO_PACES]]) for (const scene of ['2d', '3d']) {
+const scheme = 'circle', paces = H.PACES;
+for (const scene of ['2d', '3d']) {
   H.useView(scene);
-  const opts = { ids: STAGES, runs, reach: DEFAULT_VIEW.reach, scheme };
+  const opts = { ids: STAGES, runs, reach: DEFAULT_VIEW.reach };
   const expert = H.laps('expert', H.EXPERT_PACE, opts), eTime = mean(expert.map(x => x.t));
   assert.ok(expert.every(x => x.done), `${scheme} ${scene}: every expert lap finishes`);
   assert.ok(eTime <= par * 1.15, `${scheme} ${scene}: the expert laps in ${eTime.toFixed(1)} s, par ${par.toFixed(1)} s`);

@@ -41,7 +41,7 @@ import { park, parked } from './finale.js';
 import { pacerGhost, medalsOf, medalFor } from './pacer.js';
 import { paceNotes, notesAhead, arrowPath } from './notes.js';
 import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, raceProgress } from './ghost.js';
-import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS, applyScene, schemeKey } from './tuning.js';
+import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS, applyScene } from './tuning.js';
 // Its game.json as a module (node tools/generators/manifests.mjs): the facts are read from there
 import manifest from '../../assets/js/manifests/labs/drift.js';
 
@@ -77,8 +77,8 @@ const G = { rec: recorder(), ghost: null, own: null, recording: false, newRecord
 const pacers = new Map();
 function pacerFor(track, level = 'intermediate') {
   // On Simple whatever the player drives with: one bar for Simple and Pro (decision 17, one ranking)
-  const scheme = 'simple', key = `${track.id}:${level}:${view.scene}:${scheme}:${view.reach}`;
-  if (!pacers.has(key)) pacers.set(key, pacerGhost(track, { view: view.scene === '3d' ? '3d' : '2d', reach: view.reach || 75, scheme, level }));
+  const key = `${track.id}:${level}:${view.scene}:${view.reach}`;
+  if (!pacers.has(key)) pacers.set(key, pacerGhost(track, { view: view.scene === '3d' ? '3d' : '2d', reach: view.reach || 75, level }));
   return pacers.get(key);
 }
 /** The medals of a circuit in the chosen view (option B): the expert's and the intermediate's laps. */
@@ -148,21 +148,9 @@ function sceneFor(want) {
   return made;
 }
 
-/** The rules, with step 2 in the words of the chosen view's controls (one finger is 3D's default). */
+/** The rules (the circle's in step 2). */
 function renderHow() {
-  const second = { simple: T.howSimple, stick: T.howStick }[view[schemeKey(view)]];
-  $('#how').replaceChildren(...L.como.map((s, i) => el('li', {}, i === 1 && second ? second : s)));
-}
-
-/** The cover's choice of controls (decision 17): Simple or Pro (the wheel and pedal), for both views. */
-function renderControlsPick() {
-  const pick = $('#controls-pick');
-  pick.setAttribute('aria-label', T.controlsLabel);
-  const paint = () => pick.replaceChildren(...[['simple', T.ctlSimple], ['wheel', T.ctlPro]].map(([k, label]) => el('button', {
-    type: 'button', class: view[schemeKey(view)] === k ? 'on' : '', 'aria-pressed': String(view[schemeKey(view)] === k), 'data-controls': k,
-    onClick: () => { SFX.tap(); view.scheme = view.scheme3d = k; saveView(view); paint(); renderHow(); },
-  }, label)));
-  paint();
+  $('#how').replaceChildren(...L.como.map(s => el('li', {}, s)));
 }
 
 /** The cover's choice of ghost: my record, the intermediate driver or the expert, kept on this phone. */
@@ -243,13 +231,12 @@ function resume(saved) {
   save();
 }
 
-/** The controls of the scheme chosen in the tuning panel, and their first-run hint. */
+/** The circle (input.js), with the thumb travel the panel set, and its first-run hint. */
 function setControls() {
   input?.dispose();
-  input = controls($('#stage'), { scheme: view[schemeKey(view)], reach: view.reach, onFirst: () => $('#hint').classList.add('fuera') });
+  input = controls($('#stage'), { reach: view.reach, onFirst: () => $('#hint').classList.add('fuera') });
   const hint = $('#hint');
-  hint.dataset.scheme = input.scheme;
-  hint.replaceChildren(...(input.scheme === 'wheel' ? [T.hintSteer, T.hintPedal] : [{ simple: T.hintSimple, stick: T.hintStick }[input.scheme] || T.hint]).map(x => el('span', {}, x)));
+  hint.replaceChildren(...T.hintCircle.split('\n').map(x => el('span', {}, x)));
 }
 
 /**
@@ -547,12 +534,11 @@ function init() {
       if (view.stage === 'day' && !DAY) { dayPool().then(() => { if (S.g) newRun(); if (!was) S.paused = false; }); return; }
       if (S.g && S.track.id !== stage().id) { newRun(); return; }
       // Another view: its scene on a fresh canvas, its own values already in TUNING
-      if (S.g && (sc?.kind || '2d') !== view.scene) { sc = sceneFor(view.scene); sc.resize(); renderHow(); }
-      renderControlsPick(); renderHow();
+      if (S.g && (sc?.kind || '2d') !== view.scene) { sc = sceneFor(view.scene); sc.resize(); }
       // Another setting grows other trees: the car hits what it sees
       if (S.g) arm(S.g.track);
-      // The controls are rebuilt with the panel's scheme and thumb travel; a new scheme shows its hint again
-      if (S.g && input) { const changed = input.scheme !== view[schemeKey(view)], gone = $('#hint').classList.contains('fuera'); setControls(); $('#hint').classList.toggle('fuera', gone && !changed); }
+      // The circle is rebuilt with the panel's thumb travel (its hint stays where it was)
+      if (S.g && input) { const gone = $('#hint').classList.contains('fuera'); setControls(); $('#hint').classList.toggle('fuera', gone); }
       S.last = performance.now();
       if (!was) { S.paused = false; if (S.live) countdown(); }
     } });
@@ -562,7 +548,6 @@ function init() {
   addEventListener('resize', () => sc?.resize());
   renderGhostPick();
   renderLivery();
-  renderControlsPick();
   renderResumeSlot();
   // The day's pool, when the panel chose it or a saved run is on it
   if (view.stage === 'day' || /^d\d/.test(store.load()?.track || '')) dayPool().then(renderResumeSlot).catch(() => {});
@@ -576,6 +561,8 @@ window.__drift = {
   get tuning() { return { ...E.TUNING }; },
   /** The view on screen: '2d' or '3d' (a phone without WebGL plays 2D whatever it chose). */
   get scene() { return sc ? sc.kind || '2d' : null; },
+  /** Where the 3D camera looks from behind the car (rad), or null in 2D. */
+  get camAngle() { return sc?.camAngle ? sc.camAngle() : null; },
   /** What the controls read now ({ steer, throttle, brake, handbrake }). */
   get input() { return input ? input.read() : null; },
   /** The race's sound now: { running, hz, gear, skid, gravel, crowd } (audio.js). */

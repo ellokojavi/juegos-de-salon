@@ -390,6 +390,8 @@ export function escena3d(canvas) {
   if (!R) return null;
   let W = 0, H = 0, dpr = 1, lastNow = 0;
   const label = ghostLabel(canvas);
+  /** The forward speed (m/s along the nose) above which the camera follows the travel. */
+  const CAM_FORWARD = 1;
   const cam = { a: Math.PI / 2, ready: false, x: 0, y: 0, z: 0, fov: CAM.fov };
   const pose = { roll: 0, pitch: 0, lastVf: 0, lastVs: 0, spin: 0, grade: 0 };
   const vp = mat4.create(), proj = mat4.create(), view = mat4.create(), M = mat4.create(), MW = mat4.create(), MF = mat4.create();
@@ -504,13 +506,16 @@ export function escena3d(canvas) {
       pose.spin = (pose.spin + (vf / 0.36 + pull) * dt) % (Math.PI * 2);
     }
 
-    // The camera: the direction of travel, eased; behind and above, looking ahead of the car. In reverse
-    // it holds still (the owner, 2026-11-27): it neither swings round to the travel nor turns with the car
+    // The camera: the direction of travel, eased; behind and above, looking ahead of the car. It follows
+    // only while the car goes forward (FORWARD m/s along its nose): stopping, standing, backing up or
+    // sliding sideways it holds still, never turning with the car or swinging to where it slides (the
+    // owner, 2026-11-27 and 2026-11-29: «presionar hacia abajo por un tiempo extendido significa andar en
+    // reversa. Esto no debe cambiar el ángulo de la cámara»; below 2 m/s it used to turn to the nose, and
+    // a slide while backing up swung it round)
     const travel = car.speed > 2 ? Math.atan2(car.vy, car.vx) : h;
     const k = cam.ready ? 1 - Math.exp(-dt / (CAM.ease * (quiet() ? 2 : 1))) : 1;
-    const reversing = vf < -0.3;
     if (!cam.ready) cam.a = h;
-    else if (!reversing) cam.a = wrap(cam.a + wrap(travel - cam.a) * k);
+    else if (vf > CAM_FORWARD) cam.a = wrap(cam.a + wrap(travel - cam.a) * k);
     // Up and down with the road (half a jump's height), never under the ground behind the car
     const tz = ge + z * 0.5;
     cam.z = cam.ready ? cam.z + (tz - cam.z) * Math.min(1, k * 2) : tz;
@@ -710,7 +715,7 @@ export function escena3d(canvas) {
     R.draw(carBufs.glass, { m: M, tint: damage >= 3 ? [1.6, 1.6, 1.7, 1] : [1, 1, 1, 1], shine: 1 });
     R.draw(carBufs.lights, { m: M, lit: 0, tint: damage >= 5 ? [0.2, 0.2, 0.2, 1] : [1, 1, 1, 1] });
     const braking = car.brake > 0.05 && vf > 0.5;
-    R.draw(carBufs.brake, { m: M, lit: 0, tint: [...rgb(reversing ? COLOURS.reverse : braking ? COLOURS.brakeOn : COLOURS.brakeOff), 1] });
+    R.draw(carBufs.brake, { m: M, lit: 0, tint: [...rgb(vf < -0.3 ? COLOURS.reverse : braking ? COLOURS.brakeOn : COLOURS.brakeOff), 1] });
     // The wheels: the front ones turn with the steering (steer +1 is right: the heading decreases)
     const steerA = -(car.steer || 0) * 0.5;
     for (const [fx, front] of [[CAR_L * 0.31, true], [-CAR_L * 0.3, false]]) for (const side of [-1, 1]) {
@@ -799,5 +804,5 @@ export function escena3d(canvas) {
     R.dispose();
   }
 
-  return { draw, resize, dispose, kind: '3d', stats: () => ({ chunks: world?.chunks.length || 0 }) };
+  return { draw, resize, dispose, kind: '3d', stats: () => ({ chunks: world?.chunks.length || 0 }), camAngle: () => cam.a };
 }

@@ -330,7 +330,9 @@ export function escena(canvas) {
     const k = cam.ready ? 1 - Math.exp(-dt / (EASE * (quiet() ? 2 : 1))) : 1;
     const follow = mode === 'fixed' ? Math.PI / 2 : travel;
     const targetA = fin && mode !== 'fixed' ? follow + wrap(pit.h + pit.side * Math.PI / 2 - follow) * u : follow;
-    cam.a = wrap(cam.a + wrap(targetA - cam.a) * k);
+    // (turning with the car only while it goes forward: stopping, backing up or sliding it holds, as in 3D)
+    const forward = car.vx * Math.cos(car.h) + car.vy * Math.sin(car.h) > 1;
+    if (!cam.ready || mode === 'fixed' || fin || forward) cam.a = wrap(cam.a + wrap(targetA - cam.a) * k);
     // Fixed view: the camera looks a little ahead of where the car is going, eased the same way
     const lead = mode === 'fixed' ? (H * (CAR_AT - 0.5)) / zoom : 0;
     cam.ox += (Math.cos(travel) * lead - cam.ox) * k;
