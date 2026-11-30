@@ -164,7 +164,7 @@ export const COMMON = {
     // Creating or joining a room (U-37): the button while it waits, and the way out when it can't
     opening: 'Abriendo sala…', joining: 'Entrando…', playOnePhone: '📱 Jugar en un celular',
     // A back swipe mid-game (D-432): the sheet that asks before leaving
-    backGuard: { title: '¿Salir de la partida?', body: 'Si sales ahora, la partida queda a medias.', stay: '▶ Seguir jugando', leave: 'Salir' },
+    backGuard: { title: '¿Salir de la partida?', body: 'Si sales ahora, la partida queda a medias.', stay: '▶ Seguir jugando', restart: '⏮ Reiniciar', leave: 'Salir' },
     share: 'Compartir Juegos de Salón',
     // Compartir la app (D-226): va con la tarjeta de la portada, que ya dice el nombre, la bajada,
     // "gratis, sin instalar" y el link. El texto cuenta lo demás, una idea por línea (U-30), y nombra
@@ -452,7 +452,7 @@ export const COMMON = {
     code: 'code on GitHub', privacy: 'Privacy', volverMenu: '🏠 Back to the menu', volverLab: '🧪 Back to the lab', atras: '‹ Back', menu: 'Menu', soon: 'Coming soon', newGame: 'New', popularGame: 'Popular', or: 'or',
     portada: { instrucciones: '📖 Instructions', entrar: '👤 Sign in', cerrar: 'Close' },
     opening: 'Opening room…', joining: 'Joining…', playOnePhone: '📱 Play on one phone',
-    backGuard: { title: 'Leave the game?', body: 'If you leave now, the game stays unfinished.', stay: '▶ Keep playing', leave: 'Leave' },
+    backGuard: { title: 'Leave the game?', body: 'If you leave now, the game stays unfinished.', stay: '▶ Keep playing', restart: '⏮ Restart', leave: 'Leave' },
     share: 'Share Parlor Games',
     shareApp: {
       context: '{n} games for your phone',
@@ -726,7 +726,7 @@ export const COMMON = {
     code: 'código no GitHub', privacy: 'Privacidade', volverMenu: '🏠 Voltar ao menu', volverLab: '🧪 Voltar ao laboratório', atras: '‹ Voltar', menu: 'Menu', soon: 'Em breve', newGame: 'Novo', popularGame: 'Popular', or: 'ou',
     portada: { instrucciones: '📖 Instruções', entrar: '👤 Entrar', cerrar: 'Fechar' },
     opening: 'Abrindo sala…', joining: 'Entrando…', playOnePhone: '📱 Jogar em um celular',
-    backGuard: { title: 'Sair da partida?', body: 'Se você sair agora, a partida fica pela metade.', stay: '▶ Continuar jogando', leave: 'Sair' },
+    backGuard: { title: 'Sair da partida?', body: 'Se você sair agora, a partida fica pela metade.', stay: '▶ Continuar jogando', restart: '⏮ Recomeçar', leave: 'Sair' },
     share: 'Compartilhar Jogos de Salão',
     shareApp: {
       context: '{n} jogos para o celular',

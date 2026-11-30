@@ -411,8 +411,8 @@ export function escena3d(canvas) {
   }
   resize();
 
-  function settle(track, pick) {
-    const setting = settingOf(track, pick);
+  function settle(track) {
+    const setting = settingOf(track);
     if (world && world.track === track && world.setting === setting) return world;
     if (world) { world.chunks.forEach(c => R.free(c.buf)); world.rows.forEach(r => { R.free(r.calm); R.free(r.up); }); }
     world = buildWorld(track, setting);
@@ -472,7 +472,7 @@ export function escena3d(canvas) {
     const now = globalThis.performance?.now() ?? 0;
     const dt = Math.min(0.1, lastNow ? (now - lastNow) / 1000 : 0);
     lastNow = now;
-    const car = g.car, { S, sky } = settle(g.track, viewOpts.setting);
+    const car = g.car, { S, sky } = settle(g.track);
     carParts();
     if (g !== lastG) {
       lastG = g; head = 0; count = 0; prevRear = null; lastCar = null; cam.ready = false;
