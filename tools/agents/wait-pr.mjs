@@ -29,6 +29,20 @@ export const MAX_ERRORS = 5;
 export const CONFLICT_READS = 3;
 
 /**
+ * Consecutive reads that must show a red required check before it is reported (2026-11-29: right after
+ * a push, the first read still listed the previous commit's red end-to-end, though GitHub already showed
+ * the new head; a minute later the new runs had replaced it).
+ */
+export const FAILED_READS = 2;
+
+/** A red check read once is held back until FAILED_READS reads in a row show it: { seen, reds }. */
+export function holdRed(seen, reds = 0) {
+  if (!String(seen || '').startsWith('failed')) return { seen, reds: 0 };
+  const n = reds + 1;
+  return { seen: n >= FAILED_READS ? seen : null, reds: n };
+}
+
+/**
  * Whether to stop on what was just read. A conflict only stops after CONFLICT_READS reads in a
  * row; anything else stops at once. Returns { stop, conflicts } with the updated streak.
  */
@@ -64,6 +78,7 @@ export function fromRest(pull, runs) {
     state: pull.merged ? 'MERGED' : pull.state === 'closed' ? 'CLOSED' : 'OPEN',
     mergeable: pull.mergeable_state === 'dirty' ? 'CONFLICTING' : 'MERGEABLE',
     checks: runs.map(c => ({ name: c.name, conclusion: c.conclusion ? c.conclusion.toUpperCase() : null })),
+    head: pull.head?.sha,
   };
 }
 
@@ -72,12 +87,24 @@ const REPO = 'ellokojavi/juegos-de-salon';
 
 function read(pr) {
   try {
-    const j = run(['pr', 'view', pr, '--json', 'state,mergeable,statusCheckRollup']);
-    return { state: j.state, mergeable: j.mergeable, checks: (j.statusCheckRollup || []).map(c => ({ name: c.name, conclusion: c.conclusion || null })) };
+    const j = run(['pr', 'view', pr, '--json', 'state,mergeable,statusCheckRollup,headRefOid']);
+    return { state: j.state, mergeable: j.mergeable, checks: (j.statusCheckRollup || []).map(c => ({ name: c.name, conclusion: c.conclusion || null })), head: j.headRefOid };
   } catch (_) {
     const pull = run(['api', `repos/${REPO}/pulls/${pr}`]);
     return fromRest(pull, run(['api', `repos/${REPO}/commits/${pull.head.sha}/check-runs?per_page=100`]).check_runs);
   }
+}
+
+/**
+ * Whether a read is of an older head than the one this folder just pushed (2026-11-29: run right
+ * after a push, the waiter read the previous commit's red `tests` and said `failed` while the new run
+ * had not started). Only from the PR's own branch, with HEAD pushed: then GitHub must catch up to it.
+ */
+export function staleHead(seenHead, local, upstream) {
+  return Boolean(seenHead && local && local === upstream && seenHead !== local);
+}
+function localHeads() {
+  try { const git = a => execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); return [git(['rev-parse', 'HEAD']), git(['rev-parse', '@{u}'])]; } catch (_) { return [null, null]; }
 }
 
 /** Whether this folder is the PR's own branch, so syncing it here is the session's own work. */
@@ -91,12 +118,20 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!/^\d+$/.test(pr || '')) { console.error('usage: node tools/agents/wait-pr.mjs <n> [--every 60] [--max-hours 2]'); process.exit(2); }
   const every = arg('--every', 60) * 1000;
   const until = Date.now() + arg('--max-hours', 2) * 3600 * 1000;
-  let errors = 0, conflicts = 0, synced = false;
+  let errors = 0, conflicts = 0, reds = 0, synced = false;
   for (;;) {
     let seen = null;
     try {
-      seen = outcome(read(pr));
+      const r = read(pr);
+      seen = outcome(r);
       errors = 0;
+      const h = holdRed(seen, reds);
+      if (h.reds && !h.seen) console.error(`wait-pr: GitHub says ${seen} (${h.reds}/${FAILED_READS}); reading again to be sure it is this commit's`);
+      ({ seen, reds } = h);
+      if (seen && seen !== 'merged' && seen !== 'closed' && staleHead(r.head, ...localHeads()) && onHead(pr)) {
+        console.error(`wait-pr: GitHub still shows ${String(r.head).slice(0, 7)}, not the pushed head; reading again`);
+        seen = null;
+      }
     } catch (e) {
       const why = (e.stderr?.toString() || e.message).trim().split('\n').at(-1);
       if (++errors >= MAX_ERRORS) { console.log(`#${pr}: unreadable (${why})`); process.exit(3); }
