@@ -8289,7 +8289,11 @@
       "error": "",
       "signature": "3c830b3a76",
       "date": "2026-11-30T03:38:42.122Z",
-      "fix": null,
+      "fix": {
+        "commit": "1a28495748f64eb69dc5eb702a9d66fc8801db11",
+        "date": "2026-11-30T04:00:48.717Z",
+        "stat": "4 file(s) +107 −39: changelog/drift-gravel-pace.md, tools/agents/wait-pr.mjs, tools/agents/wait-pr.test.mjs, tools/generators/drift-tracks.mjs"
+      },
       "flaky": false
     },
     {
@@ -8302,7 +8306,11 @@
       "error": "",
       "signature": "000802302f",
       "date": "2026-11-30T03:38:42.122Z",
-      "fix": null,
+      "fix": {
+        "commit": "1a28495748f64eb69dc5eb702a9d66fc8801db11",
+        "date": "2026-11-30T04:00:48.717Z",
+        "stat": "4 file(s) +107 −39: changelog/drift-gravel-pace.md, tools/agents/wait-pr.mjs, tools/agents/wait-pr.test.mjs, tools/generators/drift-tracks.mjs"
+      },
       "flaky": false
     },
     {
@@ -8328,7 +8336,11 @@
       "error": "",
       "signature": "3c830b3a76",
       "date": "2026-11-30T03:53:03.574Z",
-      "fix": null,
+      "fix": {
+        "commit": "1a28495748f64eb69dc5eb702a9d66fc8801db11",
+        "date": "2026-11-30T04:00:48.717Z",
+        "stat": "6 file(s) +128 −83: changelog/drift-gravel-pace.md, public/labs/drift/circuits-day.js, public/labs/drift/circuits.js, tools/agents/wait-pr.mjs, tools/agents/wait-pr.test.mjs, …"
+      },
       "flaky": false
     },
     {
@@ -8341,7 +8353,11 @@
       "error": "",
       "signature": "3c830b3a76",
       "date": "2026-11-30T03:54:11.445Z",
-      "fix": null,
+      "fix": {
+        "commit": "1a28495748f64eb69dc5eb702a9d66fc8801db11",
+        "date": "2026-11-30T04:00:48.717Z",
+        "stat": "4 file(s) +99 −79: changelog/drift-gravel-pace.md, public/labs/drift/circuits-day.js, public/labs/drift/circuits.js, tools/generators/drift-tracks.mjs"
+      },
       "flaky": false
     }
   ]
