@@ -8474,6 +8474,19 @@
         "stat": "1 file(s) +6 −5: tools/e2e/drift/game.mjs"
       },
       "flaky": false
+    },
+    {
+      "run": 46537312187,
+      "check": "tests",
+      "pr": 2014,
+      "branch": "wobbles-instructions-cover",
+      "commit": "7dd0b9891b82d5d82c781fea8f627508ad0c2201",
+      "test": "README up to date",
+      "error": "ERROR · appeared games.wobbles.files: public/wobbles/how.css, public/wobbles/how.js\nERROR · appeared modules: public/wobbles/how.js",
+      "signature": "8c6f2bc421",
+      "date": "2026-11-30T23:34:09.042Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
