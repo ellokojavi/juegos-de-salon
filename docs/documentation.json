@@ -1,13 +1,6 @@
 {
-  "checkedUpTo": "84e89552b32b1df6a245a7023a39010e264bf39b",
-  "pending": [
-    "README screenshots stale in 12 sections: need a browser run and contact-sheet review",
-    "Offline mode (flags offline, cup-offline) in the lab: when published, add to LO_PRINCIPAL/shareApp.lines (D-271)",
-    "Sudoku launches by flags/sudoku: when published, check docs/games/sudoku.md and README",
-    "Cup comments (cup-talk, cup-talk-push) in the lab: when published, consider LO_PRINCIPAL and drop '(in the lab)' in PWA-NOTIFICACIONES.md",
-    "Duels (flag rivals, lab) has no docs/games page; write it when it launches. og.mjs card list omits Dominorama/Memorice/Croc/Tembleque/Wobbles: owner to say",
-    "Drift, Cosmic Marble and Gemelos (lab): when they launch, check README, LO_PRINCIPAL and the link card list"
-  ],
+  "checkedUpTo": "3990284f3895b9cbcb9628e9c33721849c78cc9c",
+  "pending": [],
   "known": [],
   "rounds": [
     {
@@ -496,6 +489,13 @@
         "Duels (flag rivals, lab) has no docs/games page; write it when it launches. og.mjs card list omits Dominorama/Memorice/Croc/Tembleque/Wobbles: owner to say",
         "Drift, Cosmic Marble and Gemelos (lab): when they launch, check README, LO_PRINCIPAL and the link card list"
       ]
+    },
+    {
+      "date": "2026-11-30",
+      "from": "84e89552b32b1df6a245a7023a39010e264bf39b",
+      "to": "3990284f3895b9cbcb9628e9c33721849c78cc9c",
+      "pr": null,
+      "pending": []
     }
   ],
   "note": "Memoria del agente de documentación (D-172). La lee y la escribe tools/document.mjs: hasta qué commit de main se revisó, lo que quedó pendiente, los problemas ya conocidos que esperan al dueño y las rondas anteriores."
