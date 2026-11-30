@@ -134,6 +134,9 @@ function circuit(scale, n) {
   if (!clear(t)) return null;
   Object.assign(stage, features(stage, rnd));
   if (!stage.ramps.length || !stage.forks.length) return null;
+  // (raced once, a fork must be long enough to be another road: 220 m, as engine.test.mjs holds; the
+  // generator's features make forks for circuits of three laps, from 140 m)
+  if (stage.forks.some(f => f.to - f.from < 220 - 2 * E.SAMPLE)) return null;
   const tech = technical(stage, rnd);
   if (!tech.narrow.length || !tech.mid) return null;
   stage.narrow = tech.narrow;
@@ -142,10 +145,24 @@ function circuit(scale, n) {
   const { stands, crowd } = people(t);
   if (stands.length < 2 || crowd.filter(c => c.kind === 'fan').length < 30) return null;
   const land = scenery(t, stage.setting);
+  if (!land.marshal) return null;   // (the flag marshal by the line, as finale.test.mjs holds)
   t.solids = solids(land);
   const g = E.newGame({ track: t });
   let worstOff = 0;
-  for (let i = 0; i < 120 * 120 && g.mode !== 'done'; i++) { E.step(g, E.autopilot(g)); g.events.length = 0; worstOff = Math.max(worstOff, g.off); }
+  const atRamp = t.ramps.map(() => 0);
+  for (let i = 0; i < 120 * 120 && g.mode !== 'done'; i++) {
+    E.step(g, E.autopilot(g)); g.events.length = 0; worstOff = Math.max(worstOff, g.off);
+    t.ramps.forEach((r, k) => { if (Math.abs(g.progress - r.s) < 3) atRamp[k] = Math.max(atRamp[k], g.car.speed); });
+  }
+  // (a ramp needs straight road after it for the flight at the speed the car takes it, boosted, as
+  // engine.test.mjs holds: raced once, the road ends at the line)
+  const T = E.TUNING, runOf = v => 2 * (v * T.boostTop) ** 2 * T.rampLift / T.gravity + 40;
+  const runway = t.ramps.every((r, k) => {
+    const RUN = Math.round(runOf(atRamp[k])), path = r.fork !== undefined ? t.branches[r.fork].pts : t.pts;
+    const run = path.filter(q => q.s >= r.s && q.s <= r.s + RUN);
+    return run.length && run[run.length - 1].s >= r.s + RUN - 2 * E.SAMPLE && run.every(q => Math.abs(q.k) <= 1 / 800);
+  });
+  if (!runway) return null;
   if (g.mode !== 'done' || g.missed || g.car.hits.length || worstOff > 1.5 || g.t < 55000 || g.t > 65000) return { fail: { scale, t: g.t, missed: g.missed, hits: g.car.hits.length, worstOff, len: Math.round(t.length) } };
   const par = Math.round(g.t);
   if (!intoPits(g, land.pit)) return { fail: { scale, pits: false } };

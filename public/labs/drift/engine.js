@@ -81,6 +81,10 @@ export const TUNING = {
   handbrake: 0.45,        // grip × this with the handbrake
   overSteer: 3.0,         // how far the nose may turn in past what the grip holds
   align: 3.0,             // how fast the rear pulls the nose back toward the travel, 1/s
+  scrub: 1.5,             // a slide on the grip costs forward speed: m/s² per m/s² of grip (0.15 until the owner, 2026-11-30: at top speed the car ran into the barriers)
+  traction: 1,            // the share of the throttle's push a slide on the grip loses (0 until then)
+  scrubFrom: 12,          // m/s: below it a slide scrubs as it always did…
+  scrubFull: 20,          // …and from here up, `scrub` and `traction` in full
   gravelAlign: 0.5,       // align × this on gravel: a slide there lasts longer (0.6 until the owner, 2026-11-29: more drift)
   offAccel: 0.6,          // acceleration × this off the road
   reverseAccel: 7,        // m/s² backwards: the brake held with the car stopped (the owner, 2026-11-26: faster)
@@ -110,6 +114,8 @@ export const TUNING = {
   resetAfter: 3,          // s off the road or the wrong way before ↺ is offered
 };
 /** The values as shipped, to compare a tuned run against and to put back. */
+/** How much a slide on the grip scrubs at walking pace (`scrub` grows from it with the speed). */
+const SCRUB_SLOW = 0.15;
 export const DEFAULT_TUNING = Object.freeze({ ...TUNING });
 
 /** The car's length, for a gate missed by more than a car (m). */
@@ -427,8 +433,17 @@ export function step(g, input = IDLE) {
   let f = vx * c2 + vy * s2, l = -vx * s2 + vy * c2;
   const dl = grip * dt;
   l = Math.abs(l) <= dl ? 0 : l - Math.sign(l) * dl;
-  // Sliding costs some forward speed too
-  if (l !== 0) f = Math.max(0, Math.abs(f) - Math.abs(dl) * 0.15) * Math.sign(f);
+  // Sliding costs forward speed: the tyres scrub (`scrub` × the grip), and what they spend sideways the
+  // throttle cannot use (`traction`: that share of its push is lost). So a car into a bend too fast
+  // slows itself and tightens its line as the thumb turns, instead of running straight into the
+  // barriers (the owner, 2026-11-30: «más control … al dar curvas a máxima velocidad»; 0.15 and no
+  // traction loss until then). Slow, as it was (`SCRUB_SLOW`): at walking pace full lock on the
+  // throttle still speeds the car up; it grows from `scrubFrom` to `scrubFull` m/s.
+  if (l !== 0) {
+    const fast = clamp((Math.abs(vf) - T.scrubFrom) / (T.scrubFull - T.scrubFrom), 0, 1);
+    const scrub = SCRUB_SLOW + (T.scrub - SCRUB_SLOW) * fast;
+    f = Math.max(0, Math.abs(f) - Math.abs(dl) * scrub - T.traction * fast * clamp(throttle, 0, 1) * acc * dt) * Math.sign(f);
+  }
 
   // 6. Rebuild the velocity and move
   car.vx = f * c2 - l * s2; car.vy = f * s2 + l * c2;
