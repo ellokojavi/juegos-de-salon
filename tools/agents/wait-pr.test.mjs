@@ -1,6 +1,6 @@
 // What a waiting session is told about its PR (D-400).
 import assert from 'node:assert/strict';
-import { outcome, fromRest, MAX_ERRORS, settle, CONFLICT_READS, staleHead } from './wait-pr.mjs';
+import { outcome, fromRest, MAX_ERRORS, settle, CONFLICT_READS, staleHead, holdRed, FAILED_READS } from './wait-pr.mjs';
 
 const open = (checks = [], mergeable = 'MERGEABLE') => ({ state: 'OPEN', mergeable, checks });
 assert.equal(outcome({ state: 'MERGED', mergeable: 'UNKNOWN', checks: [] }), 'merged');
@@ -33,4 +33,12 @@ assert.equal(staleHead('bbb', 'bbb', 'bbb'), false, 'the pushed head: its checks
 assert.equal(staleHead('aaa', 'bbb', 'aaa'), false, 'a local commit not pushed yet: GitHub is right');
 assert.equal(staleHead(undefined, 'bbb', 'bbb'), false, 'no head read: nothing to compare');
 assert.equal(fromRest({ state: 'open', head: { sha: 'abc' } }, []).head, 'abc', 'the REST read carries the head too');
+// A red check is reported only once read FAILED_READS times in a row (the first read after a push can be the previous commit's)
+assert.ok(FAILED_READS >= 2);
+let hr = holdRed('failed: end-to-end', 0);
+assert.deepEqual(hr, { seen: null, reds: 1 }, 'red once: read again');
+assert.deepEqual(holdRed(null, hr.reds), { seen: null, reds: 0 }, 'the red went away: the streak starts over');
+for (let i = 1; i < FAILED_READS; i++) hr = holdRed('failed: tests', hr.reds);
+assert.equal(hr.seen, 'failed: tests', 'red every time: report it');
+assert.deepEqual(holdRed('merged', 1), { seen: 'merged', reds: 0 }, 'merged passes at once');
 console.log('wait-pr: merged, closed, a red required check or a conflict, green');

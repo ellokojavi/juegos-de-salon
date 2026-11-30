@@ -7,3 +7,4 @@ level: patch
 - Drift circuit generator: `--check` (the generator's test) validates each committed circuit against the standards from its own data, with its par within 2 %, in about a second instead of 50 s. Re-running the whole search gave a different pool on CI's x64 than on a Mac's arm64.
 - `wait-pr.mjs`: run from the PR's branch right after a push, it no longer reports the previous commit's red check; it waits until GitHub shows the pushed head.
 - Derrape e2e: the brake-while-turning check reads after 300 ms, and the reverse check first gets the car running again if a slow machine let it leave the road and be put back at the last gate. Both had failed on CI with the faster gravel.
+- `wait-pr.mjs`: a red required check is reported only when two reads in a row show it. Right after a push, the first read can still list the previous commit's red check.

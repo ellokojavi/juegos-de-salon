@@ -29,6 +29,20 @@ export const MAX_ERRORS = 5;
 export const CONFLICT_READS = 3;
 
 /**
+ * Consecutive reads that must show a red required check before it is reported (2026-11-29: right after
+ * a push, the first read still listed the previous commit's red end-to-end, though GitHub already showed
+ * the new head; a minute later the new runs had replaced it).
+ */
+export const FAILED_READS = 2;
+
+/** A red check read once is held back until FAILED_READS reads in a row show it: { seen, reds }. */
+export function holdRed(seen, reds = 0) {
+  if (!String(seen || '').startsWith('failed')) return { seen, reds: 0 };
+  const n = reds + 1;
+  return { seen: n >= FAILED_READS ? seen : null, reds: n };
+}
+
+/**
  * Whether to stop on what was just read. A conflict only stops after CONFLICT_READS reads in a
  * row; anything else stops at once. Returns { stop, conflicts } with the updated streak.
  */
@@ -104,13 +118,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!/^\d+$/.test(pr || '')) { console.error('usage: node tools/agents/wait-pr.mjs <n> [--every 60] [--max-hours 2]'); process.exit(2); }
   const every = arg('--every', 60) * 1000;
   const until = Date.now() + arg('--max-hours', 2) * 3600 * 1000;
-  let errors = 0, conflicts = 0, synced = false;
+  let errors = 0, conflicts = 0, reds = 0, synced = false;
   for (;;) {
     let seen = null;
     try {
       const r = read(pr);
       seen = outcome(r);
       errors = 0;
+      const h = holdRed(seen, reds);
+      if (h.reds && !h.seen) console.error(`wait-pr: GitHub says ${seen} (${h.reds}/${FAILED_READS}); reading again to be sure it is this commit's`);
+      ({ seen, reds } = h);
       if (seen && seen !== 'merged' && seen !== 'closed' && staleHead(r.head, ...localHeads()) && onHead(pr)) {
         console.error(`wait-pr: GitHub still shows ${String(r.head).slice(0, 7)}, not the pushed head; reading again`);
         seen = null;
