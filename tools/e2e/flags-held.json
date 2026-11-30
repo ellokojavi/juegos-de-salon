@@ -55,5 +55,8 @@
   },
   "panel-ux": {
     "state": "off"
+  },
+  "wobbles-how": {
+    "state": "off"
   }
 }

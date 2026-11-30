@@ -67,6 +67,25 @@ await b.go(SITE + '/wobbles/easy/?seed=7'); await sleep(600);
 await b.evaluate("document.getElementById('cBtn').click(); 1"); await sleep(800);
 ok(await b.evaluate("(() => { const S = window.__balanza.S; return S.phase === 'play' && S.plank.parts.filter(q => !q.lip).length + S.bodies.length >= 4 && S.score === 0 && S.lives === 3; })()"), 'easy: a game starts with the tester\'s pieces on the plank, no points, 3 lives');
 await b.evaluate("localStorage.removeItem('balanza-lab:start-pieces'); 1");
+// Lab (flag wobbles-how, the owner, 2026-11-30): how to play on the cover with each level's moving pictures, and a
+// level opens straight on 3, 2, 1, ¡A jugar!, ↻ Again too
+b.flags({ 'wobbles-how': 'all' });
+for (const level of ['easy', 'hard']) {
+  await b.go(SITE + '/wobbles/'); await sleep(1200);
+  if (level === 'hard') { await b.evaluate("document.getElementById('btn-level').click(); 1"); await sleep(700); }
+  ok(await b.evaluate(`document.querySelectorAll('#how.wb-how .paso svg').length === ${level === 'hard' ? 4 : 3} && !document.querySelector('#how ol.how')`), `how-${level}: the cover's steps are the level's moving pictures, the old lines gone`);
+  await b.evaluate("(document.getElementById('btn-instrucciones') || document.querySelector('#screen-intro details.panel summary'))?.click(); 1"); await sleep(900);
+  await b.shot('how-' + level);
+  await b.go(SITE + `/wobbles/${level}/?seed=7&spin=0`); await sleep(700);
+  ok(await b.evaluate("document.getElementById('card').hidden && /^[123]$/.test(document.querySelector('#cuenta .cuenta-num')?.textContent || '') && window.__balanza.state !== 'play'"), `how-${level}: the level opens on 3, 2, 1, with no start card`);
+  await b.shot('count-' + level);
+  await sleep(3600);
+  ok(await b.evaluate("window.__balanza.state === 'play'"), `how-${level}: after ¡A jugar! the round plays`);
+  await b.evaluate('window.__balanza.finish(); 1'); await sleep(300);
+  await b.evaluate("document.getElementById('cBtn').click(); 1"); await sleep(400);
+  ok(await b.evaluate("document.getElementById('card').hidden && !!document.getElementById('cuenta')"), `how-${level}: ↻ Again counts 3, 2, 1 too`);
+}
+b.flags({ 'wobbles-how': 'off' });
 // The old lab paths lead to the new ones, with what was behind them (C-18)
 for (const [from, to] of [['/labs/wobbles/', '/wobbles/'], ['/labs/wobbles/easy/?seed=7', '/wobbles/easy/'], ['/labs/wobbles/hard/?seed=7', '/wobbles/hard/']]) {
   await b.go(SITE + from); await sleep(900);

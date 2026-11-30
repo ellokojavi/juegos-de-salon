@@ -198,7 +198,7 @@ export const PATHS = {
     result: [`document.getElementById('btn-play').click()`, `document.getElementById('btn-give-up').click(); document.getElementById('btn-give-up').click()`, `document.getElementById('btn-next').click()`, `document.getElementById('btn-give-up').click(); document.getElementById('btn-give-up').click()`, `document.getElementById('btn-next').click()`, `document.getElementById('btn-give-up').click(); document.getElementById('btn-give-up').click()`, `document.getElementById('btn-next').click()`],
   },
   // Tembleque: its cover, measured by landing-fold.mjs (D-579); out of the lab, launched by flags/wobbles (D-601)
-  wobbles: { intro: [] },
+  wobbles: { intro: [], how: [`document.getElementById('btn-level').click()`, `(document.getElementById('btn-instrucciones') || document.querySelector('#screen-intro details.panel summary'))?.click()`] },
   // Each level's result (C-19): a round started and ended at once
   'wobbles/easy': { result: [`document.getElementById('cBtn').click()`, `1`, `window.__balanza.finish()`, `1`] },
   'wobbles/hard': { play: [`document.getElementById('cBtn').click()`, `1`, `1`, `1`], result: [`document.getElementById('cBtn').click()`, `1`, `window.__balanza.finish()`, `1`] },

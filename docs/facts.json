@@ -765,6 +765,8 @@
         "public/wobbles/game.js",
         "public/wobbles/game.json",
         "public/wobbles/hard/index.html",
+        "public/wobbles/how.css",
+        "public/wobbles/how.js",
         "public/wobbles/index.html",
         "public/wobbles/rules.js",
         "public/wobbles/style.css"
@@ -1645,6 +1647,7 @@
     "public/timeline/rules.js",
     "public/wbr/page.js",
     "public/wobbles/game.js",
+    "public/wobbles/how.js",
     "public/wobbles/rules.js"
   ],
   "tests": [

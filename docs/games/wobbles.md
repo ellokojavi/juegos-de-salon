@@ -67,6 +67,15 @@ its result card, in C-19's order: the score, ↻ Again, the rankings notice (one
 Rankings (/records/) shows each table as its own tab, «Tembleque · 🟢 Fácil» and «Tembleque · 🔴 Difícil»
 (`SOLO_LEVELS` in `games.js`, D-559); the profile and the home page's sheet show the easy one (`SOLO_TABLES`).
 
+## Lab: how to play on the cover, and 3, 2, 1 (flag `wobbles-how`)
+
+The owner, 2026-11-30: each level's start card (its moving pictures and words) moves into the cover's «Cómo se
+juega» (or the «📖 Instrucciones» dialog), for the level on the lever, replacing the three short lines; ⚖️ Empezar
+then opens the level straight on the house's 3, 2, 1, ¡A jugar! (`cuenta-regresiva.js`), and ↻ Otra vez counts too.
+The pictures live in `how.js` (copied from each level's page), their styles in `how.css`, their words in
+`rules.js` (`pasos`). Each level waits for `../game.js` to answer `wobbles:intro` (3 s at most, then its own card).
+Off, nothing changes. Launching it removes each level's start card and `como`.
+
 ## Lab tools and the hard level's top
 
 - **The dial** that turns the hard level's board sits at the top, just under the header, faded to 40 %
