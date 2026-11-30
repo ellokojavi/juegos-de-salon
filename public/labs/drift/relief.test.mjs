@@ -67,7 +67,8 @@ ok('over a crest, fast, the car flies and lands unharmed; slow, it stays on the 
   assert.ok(fast.flights.some(t => t > 0.3), `a flight: ${fast.flights}`);
   assert.equal(fast.g.car.hits.length, 0);
   assert.ok(!fast.g.car.air && fast.g.car.z === 0, 'back on the ground');
-  const slow = drive(flatWith(crest), 10, 50, 0.12);
+  // (a light throttle: off it the engine now holds the car back, coast)
+  const slow = drive(flatWith(crest), 10, 50, 0.3);
   assert.ok(slow.g.progress > 450, `past it (${slow.g.progress.toFixed(0)} m)`);
   assert.deepEqual(slow.flights.filter(t => t > 0.05), [], 'no flight');
 });
