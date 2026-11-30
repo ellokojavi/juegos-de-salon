@@ -8487,6 +8487,19 @@
       "date": "2026-11-30T23:34:09.042Z",
       "fix": null,
       "flaky": false
+    },
+    {
+      "run": 46537423379,
+      "check": "tests",
+      "pr": 2014,
+      "branch": "wobbles-instructions-cover",
+      "commit": "62c9f07e2bacf6d9deac8ad48dc226d020b18451",
+      "test": "README up to date",
+      "error": "ERROR · appeared games.wobbles.files: public/wobbles/how.css, public/wobbles/how.js\nERROR · appeared modules: public/wobbles/how.js",
+      "signature": "8c6f2bc421",
+      "date": "2026-11-30T23:34:23.018Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
