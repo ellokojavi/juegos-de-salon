@@ -19,8 +19,7 @@ const saved = { ...E.TUNING };
 for (const view of ['2d', '3d']) ok(`${view}: on every circuit the pace driver laps clean, in about 1.5× par, and its ghost is marked as simulated`, () => {
   Object.assign(E.TUNING, saved, defaultsFor(view));
   for (const id of STAGES) {
-    const scheme = view === '3d' ? DEFAULT_VIEW.scheme3d : DEFAULT_VIEW.scheme;
-    const gh = pacerGhost(armed(id), { view, reach: DEFAULT_VIEW.reach, scheme: scheme === 'stick' ? 'stick' : 'wheel' });
+    const gh = pacerGhost(armed(id), { view, reach: DEFAULT_VIEW.reach });
     assert.ok(gh, `${id}: a clean lap`);
     assert.equal(gh.sim, 'intermediate');
     const r = gh.time / TRACKS[id].par;

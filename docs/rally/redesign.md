@@ -27,7 +27,7 @@
 |---|---|---|
 | 15 | The core | **The drift charges a turbo.** The time still ranks, but a long, clean slide through a bend charges a meter that fires a boost out of the bend: style is how time is won. |
 | 16 | The view | **3D is the game.** The 2D view from above is its fallback for a phone without WebGL, frozen: it gets only what it needs to stay playable and fair. The lab's 🔧 panel still offers it to compare. |
-| 17 | The controls | **Simple by default, Pro to choose.** Simple: one finger slides to steer and the car accelerates by itself; a second finger held brakes and drifts (so braking into a bend while turning works). Pro: the wheel and pedal. Picked on the cover; one ranking for both. |
+| 17 | The controls | **One circle** (amended by the owner, 2026-11-29; it was Simple by default and Pro to choose). One finger: up accelerates, down brakes and reverses, sideways steers; a second finger's tap drifts. No choice on the cover. |
 | 18 | The race | **Three laps of about 30 s** (about 90 s in all, inside decision 3's 60 to 90 s): the player learns the circuit inside the run, and a best lap is something to show. |
 | 19 | The mechanics | **Kept: ramps, relief and forks** (a fork without its token: the shortcut is its own reward). **Dropped: boost pads, lives, tokens and rain.** A crash costs the time it costs; the damage stays as a look. |
 | 20 | The circuits | **One a week and one a day.** The week's circuit for the ranking and the ghosts; a circuit of the day, from a larger pool made by the same generator, for La Copa, Uno al día and Duels. |

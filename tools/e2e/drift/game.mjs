@@ -3,7 +3,7 @@
 // window.__drift switches on the autopilot and the page's own loop drives the stage: the HUD counts the
 // gates, the result shows the time and the exits back to the lab, at 375 and 320 px with no sideways
 // scroll. It asserts on __drift.g, never on pixels or frame rate (CI's Chrome draws in software).
-// Touch through the real controls: wheel and pedal at 375 (accelerate, steer, brake while turning),
+// Touch through the real controls: the circle (accelerate, steer, brake while turning, reverse, the drift's tap),
 // one finger at 320 (in 3D, the default view). Then: the page hidden pauses, a reload offers to continue,
 // a crash dents the car and the run goes on (no lives since the redesign), ⏸ pauses and leads back to the
 // cover, the stage fills the screen. Last, on this week's circuit: a kept record races the run as a ghost,
@@ -21,18 +21,13 @@ const ok = (cond, msg) => { console.log((cond ? '✓ ' : '✗ ') + msg); if (!co
 for (const width of [375, 320]) {
   const b = await launch({ port: 0, dir: OUT + '/p' + width, out: OUT, width, height: 700 });
   await b.go(URL); await b.evaluate('localStorage.clear(); sessionStorage.clear(); 1');
-  // The 375 run plays the 2D fallback, as the lab's panel saves it, with Pro (the wheel and pedal) chosen
-  // on the cover; the 320 run plays the default: 3D (2D where this Chrome has no WebGL) with Simple
+  // The 375 run plays the 2D fallback, as the lab's panel saves it; the 320 run the default: 3D (2D where this Chrome has no WebGL)
   if (width === 375) await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 4, tuning: {}, view: { scene: '2d' } })); 1`);
   await b.go(URL);
-  // The cover's controls (the redesign, A3): Simple by default, Pro to choose, kept on the phone
-  ok(await b.evaluate("document.querySelector('#controls-pick [data-controls=simple]')?.getAttribute('aria-pressed') === 'true' && !!document.querySelector('#controls-pick [data-controls=wheel]')"), `${width}: the cover offers Simple (chosen) and Pro`);
-  ok(/Simple/.test(await b.evaluate("document.getElementById('how').children[1].textContent")), `${width}: the rules explain Simple`);
+  // One control, the circle (the owner, 2026-11-29): no choice of controls on the cover, the rules explain it
+  ok(await b.evaluate("!document.getElementById('controls-pick')"), `${width}: the cover offers no choice of controls: one circle`);
+  ok(/Un dedo/.test(await b.evaluate("document.getElementById('how').children[1].textContent")), `${width}: the rules explain the circle`);
   await b.shot(`cover-${width}`);
-  if (width === 375) {
-    await b.evaluate("document.querySelector('#controls-pick [data-controls=wheel]').click(); 1");
-    ok(await b.evaluate("document.querySelector('#controls-pick [data-controls=wheel]').getAttribute('aria-pressed') === 'true' && JSON.parse(localStorage.getItem('juegos-de-salon:drift:tuning')).view.scheme === 'wheel'"), `${width}: tapping Pro chooses it and keeps it`);
-  }
   // The car (the redesign B1): the car's own colour and number, a colour and a number chosen and kept
   ok(await b.evaluate("document.querySelectorAll('#livery-colours button').length === 6 && document.querySelector('#livery-colours [data-colour=pink]').getAttribute('aria-pressed') === 'true' && document.getElementById('livery-number').value === '17'"), `${width}: the cover's car: six colours, pink and 17 to start`);
   await b.evaluate("document.querySelector('#livery-colours [data-colour=green]').click(); const n = document.getElementById('livery-number'); n.value = '41'; n.dispatchEvent(new Event('change')); document.getElementById('livery-more').click(); 1");
@@ -54,61 +49,42 @@ for (const width of [375, 320]) {
   const car = async () => JSON.parse(await b.evaluate('JSON.stringify({ h: window.__drift.g.car.h, v: window.__drift.g.car.speed, mode: window.__drift.g.mode })'));
   const lx = box.x + box.width * 0.25, rx = box.x + box.width * 0.75, y = box.y + box.height * 0.6;
   ok((await car()).mode === 'ready', `${width}: the car waits for the throttle, and the clock with it`);
-  if (width === 375) {
-    // Wheel and pedal (the default): the right thumb held accelerates and starts the clock
-    await finger(8, rx, y); await sleep(900);
-    const a = await car();
-    ok(a.mode === 'play' && a.v > 3, `${width}: wheel and pedal: holding the right thumb accelerates (${a.v.toFixed(1)} m/s)`);
-    ok(await b.evaluate("document.querySelectorAll('.dr-touch').length === 1"), `${width}: the thumb's pedal gauge shows`);
-    ok(await b.evaluate(`document.querySelector('.dr-touch--pedal').getBoundingClientRect().bottom < ${y} - 40`), `${width}: the pedal gauge sits above the thumb, where the thumb does not cover it`);
-    ok(await b.evaluate("document.getElementById('hint').classList.contains('fuera')"), `${width}: the first touch sends the hint away`);
-    // The left thumb lands and slides right: the car turns right (clockwise: the heading goes down)
-    await finger(7, lx, y); await move(7, lx + 60, y); await sleep(600);
-    const b1 = await car();
-    ok(b1.h < a.h - 0.05, `${width}: sliding the left thumb right turns the car right (${a.h.toFixed(2)} → ${b1.h.toFixed(2)})`);
-    // Braking while turning: the pedal slid down
-    await move(8, rx, y + 70); await sleep(500);
-    const c = await car();
-    ok(await b.evaluate('window.__drift.g.car.brake > 0.5 && window.__drift.g.car.steer > 0.5'), `${width}: the car knows the brake and the wheel applied (its brake lights and front wheels)`);
-    const knob = JSON.parse(await b.evaluate("JSON.stringify([document.querySelector('.dr-touch--pedal').getBoundingClientRect(), document.querySelector('.dr-touch--pedal .dr-touch-dot').getBoundingClientRect()])"));
-    ok(knob[1].y + knob[1].height / 2 > knob[0].y + knob[0].height * 0.6, `${width}: the pedal's knob goes down the bar into the brake`);
-    ok(c.v < b1.v - 1 && c.h < b1.h, `${width}: the pedal slid down brakes, and the car still turns (${b1.v.toFixed(1)} → ${c.v.toFixed(1)} m/s)`);
-    // Reverse (the owner, 2026-11-28: «el modo avanzado no permite reversa»): the pedal slid down 45 px,
-    // well within a thumb's reach, stops the car and then backs it up, its gauge showing «R»
-    await lift(7); await move(8, rx, y + 45);
-    const backing = await b.until("(c => c.vx * Math.cos(c.h) + c.vy * Math.sin(c.h) < -3)(window.__drift.g.car)", 8000);
-    ok(backing, `${width}: the pedal slid down 45 px stops the car and backs it up (${(await car()).v.toFixed(1)} m/s)`);
-    ok(await b.evaluate("document.getElementById('stage').classList.contains('dr-backing') && getComputedStyle(document.querySelector('.dr-touch--pedal'), '::after').content.includes('R')"), `${width}: backing up, the pedal shows «R»`);
-    await b.shot(`reverse-${width}`);
-    await move(8, rx, y); await b.until("!document.getElementById('stage').classList.contains('dr-backing')", 5000);
-    await lift(8); await sleep(100);
-    ok(await b.evaluate("document.querySelectorAll('.dr-touch').length === 0"), `${width}: lifting the thumbs clears their gauges`);
-  } else {
-    // Simple (the default): a finger held drives on by itself and slides sideways to steer
-    await finger(9, lx, y); await sleep(900);
-    const a = await car();
-    ok(a.mode === 'play' && a.v > 3, `${width}: Simple: holding a finger drives the car on (${a.v.toFixed(1)} m/s)`);
-    // The race's own sound (the redesign A5): the engine's pitch follows the revs
-    ok(await b.evaluate('(s => s.hz > 55 && s.hz <= 150)(window.__drift.audio)'), `${width}: sound: the engine runs at ${await b.evaluate('Math.round(window.__drift.audio.hz)')} Hz in gear ${await b.evaluate('window.__drift.audio.gear + 1')}`);
-    ok(await b.evaluate("document.querySelectorAll('.dr-touch--steer').length === 1"), `${width}: Simple: the finger's steering gauge shows`);
-    await move(9, lx - 50, y); await sleep(500);
-    const b1 = await car();
-    ok(b1.h > a.h + 0.05, `${width}: Simple: sliding left turns left (${a.h.toFixed(2)} → ${b1.h.toFixed(2)})`);
-    // A second finger held brakes (and is no handbrake: the drift is a tap)
-    await finger(10, rx, y); await sleep(300);
-    ok(await b.evaluate('(i => i.handbrake === false && i.brake > 0.5 && i.throttle === 0)(window.__drift.input)'), `${width}: Simple: a second finger held brakes, with no handbrake`);
-    ok((await car()).v < b1.v - 1, `${width}: Simple: the second finger slows the car`);
-    await lift(10);
-    ok(await b.evaluate('(i => i.brake === 0 && i.throttle === 1)(window.__drift.input)'), `${width}: Simple: lifting it drives on again`);
-    // A tap of it pulls the handbrake a moment after (the drift's way in)
-    await b.evaluate(`(() => { const s = document.getElementById('stage');
-      s.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 11, clientX: ${rx}, clientY: ${y}, bubbles: true, button: 0 }));
-      s.dispatchEvent(new PointerEvent('pointerup', { pointerId: 11, bubbles: true })); return 1 })()`);
-    ok(await b.evaluate('(i => i.handbrake === true && i.throttle === 1 && i.onPurpose === true)(window.__drift.input)'), `${width}: Simple: a tap of a second finger pulls the handbrake, on the throttle`);
-    await sleep(400);
-    ok(await b.evaluate('window.__drift.input.handbrake === false'), `${width}: Simple: only for a moment`);
-    await lift(9);
-  }
+  // The circle: one finger slid up accelerates and starts the clock
+  await finger(8, rx, y); await move(8, rx, y - 50); await sleep(900);
+  const a = await car();
+  ok(a.mode === 'play' && a.v > 3, `${width}: the circle slid up accelerates (${a.v.toFixed(1)} m/s)`);
+  // The race's own sound (the redesign A5): the engine's pitch follows the revs
+  ok(await b.evaluate('(s => s.hz > 55 && s.hz <= 150)(window.__drift.audio)'), `${width}: sound: the engine runs at ${await b.evaluate('Math.round(window.__drift.audio.hz)')} Hz in gear ${await b.evaluate('window.__drift.audio.gear + 1')}`);
+  ok(await b.evaluate("document.querySelectorAll('.dr-touch--circle').length === 1"), `${width}: the finger's circle shows`);
+  ok(await b.evaluate(`document.querySelector('.dr-touch--circle').getBoundingClientRect().bottom < ${y} - 40`), `${width}: the circle sits above the finger, where the finger does not cover it`);
+  ok(await b.evaluate("document.getElementById('hint').classList.contains('fuera')"), `${width}: the first touch sends the hint away`);
+  // Back to the middle: the throttle eases off and the car rolls
+  await move(8, rx, y); await sleep(200);
+  ok(await b.evaluate('(i => i.throttle === 0 && i.brake === 0)(window.__drift.input)'), `${width}: the circle back at its middle: off the throttle, rolling`);
+  // Up and to the right at once: the car speeds up and turns right (clockwise: the heading goes down)
+  await move(8, rx + 60, y - 50); await sleep(600);
+  const b1 = await car();
+  ok(b1.h < a.h - 0.05 && b1.v > a.v, `${width}: the circle slid up and right speeds up and turns right (${a.h.toFixed(2)} → ${b1.h.toFixed(2)}, ${a.v.toFixed(1)} → ${b1.v.toFixed(1)} m/s)`);
+  // Down and to the right: it brakes while it turns
+  await move(8, rx + 60, y + 50); await sleep(500);
+  const c = await car();
+  ok(await b.evaluate('window.__drift.g.car.brake > 0.5 && window.__drift.g.car.steer > 0.5'), `${width}: the car knows the brake and the wheel applied (its brake lights and front wheels)`);
+  ok(c.v < b1.v - 1 && c.h < b1.h, `${width}: the circle slid down brakes, and the car still turns (${b1.v.toFixed(1)} → ${c.v.toFixed(1)} m/s)`);
+  // A tap of a second finger pulls the handbrake a moment after (the drift's way in); held, it is the handbrake
+  await b.evaluate(`(() => { const s = document.getElementById('stage');
+    s.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 11, clientX: ${lx}, clientY: ${y}, bubbles: true, button: 0 }));
+    s.dispatchEvent(new PointerEvent('pointerup', { pointerId: 11, bubbles: true })); return 1 })()`);
+  ok(await b.evaluate('(i => i.handbrake === true && i.onPurpose === true)(window.__drift.input)'), `${width}: a tap of a second finger pulls the handbrake`);
+  await sleep(400);
+  ok(await b.evaluate('window.__drift.input.handbrake === false'), `${width}: only for a moment`);
+  // Reverse (the owner, 2026-11-28): the circle slid down 45 px stops the car and backs it up, «R» under it
+  await move(8, rx, y + 45);
+  ok(await b.until("(c => c.vx * Math.cos(c.h) + c.vy * Math.sin(c.h) < -3)(window.__drift.g.car)", 8000), `${width}: the circle slid down 45 px stops the car and backs it up (${(await car()).v.toFixed(1)} m/s)`);
+  ok(await b.evaluate("document.getElementById('stage').classList.contains('dr-backing') && getComputedStyle(document.querySelector('.dr-touch--circle'), '::after').content.includes('R')"), `${width}: backing up, the circle shows «R»`);
+  await b.shot(`reverse-${width}`);
+  await move(8, rx, y - 50); await b.until("!document.getElementById('stage').classList.contains('dr-backing')", 5000);
+  await lift(8); await sleep(100);
+  ok(await b.evaluate("document.querySelectorAll('.dr-touch').length === 0"), `${width}: lifting the finger clears its circle`);
   // Back to the start line for a clean autopilot run
   await b.evaluate('window.__drift.reset(); 1');
   await b.evaluate('window.__drift.autopilot(true); 1');
@@ -161,13 +137,12 @@ for (const width of [375, 320]) {
     await b.evaluate("localStorage.clear(); 1");
     await b.go(URL);
     ok(await b.evaluate("!document.getElementById('scene-pick')"), `${width}: the cover offers no 2D/3D choice: 3D is the game`);
-    ok(/Simple/.test(await b.evaluate("document.getElementById('how').children[1].textContent")), `${width}: 3D: the rules explain Simple, the default`);
     await b.shot(`cover-3d-${width}`);
     await b.evaluate("document.getElementById('btn-play').click(); 1");
     ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 3000), `${width}: 3D: «Jugar» opens the stage`);
     const webgl = await b.evaluate("!!document.createElement('canvas').getContext('webgl')");
     ok(await b.evaluate('window.__drift.scene') === (webgl ? '3d' : '2d'), `${width}: 3D: the stage is drawn from behind the car (${webgl ? 'WebGL' : 'no WebGL here: 2D'})`);
-    ok(await b.evaluate("document.getElementById('hint').dataset.scheme") === 'simple', `${width}: 3D: Simple by default`);
+    ok(/☝️/.test(await b.evaluate("document.getElementById('hint').textContent")), `${width}: 3D: the hint explains the circle`);
     // The redesign, A1: the stage fills the screen
     // (the layout viewport, which a fixed stage fills: innerHeight may count a browser bar's room)
     ok(await b.evaluate("(r => Math.abs(r.top) < 1 && Math.abs(r.height - document.documentElement.clientHeight) < 1 && Math.abs(r.width - document.documentElement.clientWidth) < 1)(document.getElementById('stage').getBoundingClientRect())"), `${width}: the stage fills the screen while racing`);
@@ -181,12 +156,12 @@ for (const width of [375, 320]) {
     await b.evaluate('window.__drift.g.track.solids = []; window.__drift.drive(); 1');
     ok(await b.until("document.querySelector('#screen-result.active')", 5000), `${width}: 3D: the run reaches the result`);
     // The 2D fallback, as the lab's panel saves it
-    // (a save from before Simple, v 3, held the old defaults: it takes Simple once)
-    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 3, tuning: {}, view: { scene: '2d', scheme: 'wheel' } })); 1`);
+    // (a save from before the circle, holding a control scheme, drives the circle all the same)
+    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 4, tuning: {}, view: { scene: '2d', scheme: 'wheel', scheme3d: 'wheel' } })); 1`);
     await b.go(URL);
     await b.evaluate("document.getElementById('btn-play').click(); 1");
     ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.scene === '2d'", 3000), `${width}: the 2D fallback draws the stage from above`);
-    ok(await b.evaluate("window.__drift.tuning.accel === 10 && document.getElementById('hint').dataset.scheme === 'simple'"), `${width}: 2D keeps its own values; a save from before Simple takes it`);
+    ok(await b.evaluate("window.__drift.tuning.accel === 10 && /☝️/.test(document.getElementById('hint').textContent)"), `${width}: 2D keeps its own values; a save from before the circle drives it`);
     ok(!b.errors.length, `${width}: 3D: no console errors` + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
   }
   // The ghost (ghost.js), on this week's circuit (the test stage never has one): a record kept on the

@@ -6,7 +6,7 @@ is `drift` (C-20, the owner, 2026-11-25). The original design is in [docs/rally/
 this file describes **what is built**, and the plan keeps **what is next** (D-213).
 
 Since 2026-11-28 the game follows **the redesign** ([docs/rally/redesign.md](../rally/redesign.md)):
-3D is the game and 2D its fallback, the drift will charge a turbo, Simple and Pro controls, three laps,
+3D is the game and 2D its fallback, the drift will charge a turbo, one circle to drive (Simple and Pro until 2026-11-29), three laps,
 and no boost pads, lives, tokens or rain (phase A0, built).
 
 ## Resumen
@@ -22,30 +22,26 @@ and no boost pads, lives, tokens or rain (phase A0, built).
 ## Reglas
 
 - Pass every gate to the finish in the shortest time.
-- **The controls** (the redesign A3, decision 17): the cover offers two, kept on the phone for both
-  views (`#controls-pick`, `view.scheme` and `view.scheme3d`; a save from before takes Simple once,
-  `VIEW_VERSION` 4). **Simple**, the default: one finger anywhere, held, drives the car on by itself and
-  slides sideways to steer (its gauge above it); a second finger held brakes to the floor; a tap of it
-  (lifted within 0.2 s) pulls the handbrake for 0.25 s after, so tapped while turning into a bend it
-  starts a drift. With Simple a slide never becomes a drift by itself (`onPurpose`): only the tap starts
-  one. **Pro** is the wheel and pedal below. The simulated drivers chose Simple's shape: when every brake
-  (or the start of every brake) pulled the handbrake, or a slide drifted by itself, the novice braking in
-  a bend was thrown into drifts and off the road in up to 8 laps of 39.
-- **Wheel and pedal** («Pro»; the default from the owner's first drive, 2026-11-26, to the redesign A3): the left thumb lands
-  anywhere on the left half and slides sideways to steer; the right thumb on the right half is the
-  pedal: held, it accelerates; slid down from where it landed, it eases off and then brakes, full at the bottom of its travel (`PEDAL_TRAVEL`, 60 % of the thumb's `reach`: some 45 px; the owner, 2026-11-28: «el modo avanzado no permite reversa», at the whole 75 px a thumb rarely got there and half a brake backed up too slowly to feel). Lifting
-  lets the car roll. Held down with the car stopped, the brake is reverse (`reverseAccel`, `topReverse`, white lights), and the pedal's gauge shows «R» while the car backs up. A gauge just above each thumb, where the thumb does not cover it, shows what it does: the wheel a bar with a knob, the pedal a bar green above and red below; the car shows it too, with its front wheels turned and its brake lights. Both are analogue, so braking into a bend while
-  turning works. The lab's tuning panel also offers **one finger** (a stick: sideways steers, up
-  accelerates, down brakes) and the 1.1 **self-accelerating** halves, to compare. On a keyboard: ←/→
-  or A/D steer, ↑/W accelerates, ↓/S brakes, space is the handbrake.
+- **The controls: one circle** (the owner, 2026-11-29: «solamente dejemos un círculo que permita acelerar,
+  desacelerar y doblar hacia los dos lados»; decision 17 amended). One finger lands anywhere and is the
+  centre of a circle drawn just above it (green above, red below, a dot that follows the finger): slid up
+  it accelerates, slid down it brakes and, the car stopped, backs it up (white lights, «R» under the
+  circle), slid sideways it steers, all at once and analogue (`input.js` `pedalOf`: a dead zone of 10 % of
+  `reach` around the middle, where the car rolls, then full throttle or full brake at 60 %, some 45 px;
+  full lock sideways at `reach`). A second finger is the drift's way in: held, the handbrake; a tap of it
+  pulls the handbrake for 0.25 s after. A slide never becomes a drift by itself (`onPurpose`). Simple (a
+  finger held drove on by itself, a second braked) and Pro (wheel and pedal) are gone: with Simple the
+  finger could neither ease off nor brake. On a keyboard: ←/→ or A/D steer, ↑/W accelerates, ↓/S brakes,
+  space is the handbrake. The lab's panel sets the circle's size (`reach`). The simulated drivers drive
+  the circle (`pacer.js`); one that brakes slides the finger at least 70 % of the way (`BRAKE_LEAST`: with a
+  light touch the expert in 3D crashed in 4 of 26 laps).
 - A missed gate (driven past by more than a car length without crossing it) adds 10 s; the ↺ button
   puts the car back on the road, stopped, for 5 s. ↺ lights up after 3 s off the road or the wrong way.
 - Off the road the car is slower and slides more; there are no walls.
 - Trees, rocks, stumps and bales are solid: the car bounces off them and loses most of its speed, and a
   hard hit dents it (only a look). There are no lives: a crash costs the time it costs.
-- **The drift and its turbo** (`engine.js`, the redesign A2, decision 15): with Simple a tap of a
-  second finger, and with the others one finger more than the controls use, held (a second with «Un
-  dedo», a third with the wheel and pedal; space on a keyboard), is the handbrake. Pulled going into a bend at speed with the wheel turned (or a slide of 7° already), it
+- **The drift and its turbo** (`engine.js`, the redesign A2, decision 15): a second finger, held,
+  is the handbrake, and a tap of it pulls it for a moment (space on a keyboard). Pulled going into a bend at speed with the wheel turned (or a slide of 7° already), it
   starts a drift: the car follows the path the wheel asks for, up to 1.25 × the grip, with the nose
   leading it by up to 18°; the throttle carries it, braking slows it and keeps it. It ends when the wheel
   straightens or turns out of it for 0.25 s, both pedals are let go, the car leaves the road or slows;
@@ -145,11 +141,12 @@ before phase 1.5). The result calls `finDePartida` as a game played alone, which
 
 ## Archivos
 
-- The simulated drivers (`pacer.js`) drift too: the expert flicks the handbrake into every bend under 60 m from a fair place on the road (`FLICK`) and dares a little more of the grip there, so gold needs the drift; the intermediate and the novice lap on the grip. The paces were solved again with the drift (`PACES`). Since the redesign A3 they drive Simple (`PACES`, which the pace ghosts use) and Pro (`PRO_PACES`), and `drift-humans.test.mjs` holds the game to both (`drift-humans.mjs --pro` for Pro's table). With Simple a person holds the second finger down to brake for at least as long as they take to react (and longer than a tap), brakes a little too fast where they would lift off (Simple has no lifting off), and taps it for the flick. Before a jump they count the flight as road they cannot brake on, and look past it.
+- The simulated drivers (`pacer.js`) drift too: the expert flicks the handbrake into every bend under 60 m from a fair place on the road (`FLICK`) and dares a little more of the grip there, so gold needs the drift; the intermediate and the novice lap on the grip. The paces were solved again with the drift (`PACES`). Since 2026-11-29 they drive the circle (`PACES`, which the pace ghosts use; `drift-humans.test.mjs` holds the game to it). Before a jump they count the flight as road they cannot brake on, and look past it.
 - `public/labs/drift/`: the files above, `game.json`, `rules.js` (LOCALES), `engine.test.mjs`, `notes.js` and `notes.test.mjs` (the pace notes and the chevrons' places), `style.css`.
 - `tools/e2e/drift/game.mjs`: the test stage driven to the result by the autopilot through the page's
-  real loop, at 375 and 320 px; before it, real touch: the cover's controls (Simple chosen, Pro chosen and kept at 375), wheel and pedal at 375 (accelerate, steer, brake
-  while turning), Simple at 320 (drive, steer, a second finger held brakes, a tap is the handbrake, the engine's sound running); then ⏸, the pause's way back to the cover, and resume; the stage filling the screen; the pace note on this week's circuit; at 375 the cover's 3D choice, a 3D run with a crash to
+  real loop, at 375 and 320 px; before it, real touch: no choice of controls on the cover, then the circle at both widths (up accelerates, the
+  middle rolls, up and right speeds up and turns, down and right brakes while turning, a second finger's
+  tap is the handbrake, 45 px down backs up with «R», the engine's sound running); then ⏸, the pause's way back to the cover, and resume; the stage filling the screen; the pace note on this week's circuit; at 375 the cover's 3D choice, a 3D run with a crash to
   the result, and back to 2D.
   `node tools/e2e/conformance.mjs labs/drift` checks the canons; `look.mjs drift intro|stage|result`.
 
