@@ -126,7 +126,13 @@ less lock at speed; sideways grip removes up to `grip × dt` of the sideways spe
 the drift. Two terms the plan did not have, found while building: the nose may turn in at most
 `overSteer` (3.0) times what the grip holds, so a slide starts progressively and never spins, and
 the rear pulls the nose back toward the travel at `align` (3.0 per second), which ends a slide within
-about half a second once the thumb lets go.
+about half a second once the thumb lets go. A slide on the grip costs forward speed: the tyres scrub
+1.5 × the grip (`scrub`), and the throttle loses its push while they slide (`traction`), both growing
+from 12 to 20 m/s (`scrubFrom`, `scrubFull`; below, 0.15 and no loss, as before). So a car into a bend
+too fast slows itself and tightens its line as the thumb turns, instead of running straight into the
+barriers (the owner, 2026-11-30: «permite más control al usuario al dar curvas a máxima velocidad»):
+a simulated driver who enters every bend 1.8 × too hard went from 9 to 11 crashes a lap to under 0.4,
+the expert's lap barely changed. A drift (the handbrake) has its own model and is not touched.
 
 ## Protocolo de mensajes
 

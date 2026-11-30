@@ -158,7 +158,29 @@ ok('every ramp of a circuit has a straight after it long enough to fly and land,
 ok('boosted, the car still turns as well as at its top speed', () => {
   const turnAt = speed => { const g = E.newGame({ track: straight() }); g.mode = 'play'; g.car.vy = speed; g.boost = 1; const h0 = g.car.h; steps(g, { steer: 1, throttle: 1, brake: 0, handbrake: false }, 60); return h0 - g.car.h; };
   const top = E.TUNING.topGravel;
-  assert.ok(turnAt(top * 1.6) >= turnAt(top) * 0.85, `full lock in half a second: ${turnAt(top * 1.6).toFixed(2)} rad boosted against ${turnAt(top).toFixed(2)} at top speed`);
+  // (with the slide's scrub as it was: at the top speed the scrub slows the car, which then turns
+  // tighter still, and this test is about the air holding the boosted car, not about the scrub)
+  const { scrub, traction } = E.TUNING;
+  Object.assign(E.TUNING, { scrub: 0.15, traction: 0 });
+  try {
+    assert.ok(turnAt(top * 1.6) >= turnAt(top) * 0.85, `full lock in half a second: ${turnAt(top * 1.6).toFixed(2)} rad boosted against ${turnAt(top).toFixed(2)} at top speed`);
+  } finally { Object.assign(E.TUNING, { scrub, traction }); }
+});
+
+ok('into a bend too fast, the thumb slows the car and tightens its line (the slide scrubs, the throttle cannot push)', () => {
+  // The owner, 2026-11-30: «más control … al dar curvas a máxima velocidad. Hoy el auto casi siempre choca con las barreras»
+  const turn = changes => {
+    const keep = { scrub: E.TUNING.scrub, traction: E.TUNING.traction };
+    Object.assign(E.TUNING, changes);
+    try {
+      const g = E.newGame({ track: straight() }); g.mode = 'play'; g.car.vy = E.TUNING.topAsphalt; const h0 = g.car.h;
+      steps(g, { steer: 1, throttle: 1, brake: 0, handbrake: false }, 60);
+      return { h: h0 - g.car.h, v: g.car.speed };
+    } finally { Object.assign(E.TUNING, keep); }
+  };
+  const now = turn({}), before = turn({ scrub: 0.15, traction: 0 });
+  assert.ok(now.v < before.v - 6, `full lock at the top speed sheds speed: ${now.v.toFixed(1)} against ${before.v.toFixed(1)} m/s`);
+  assert.ok(now.h > before.h * 1.15, `and turns further in half a second: ${now.h.toFixed(2)} against ${before.h.toFixed(2)} rad`);
 });
 
 ok('the clock waits for the first throttle, and counts in steps', () => {
@@ -422,13 +444,15 @@ ok('one circuit a week for everyone: weeks start on Monday at midnight in the Ra
 
 ok('surfaces: a stage changes surface along its zones, a fork has its own or the main road\'s, and the car reads the one under it', () => {
   const id = STAGES.find(i => TRACKS[i].zones), t = E.buildTrack(TRACKS[id]);
-  const z = TRACKS[id].zones[0];
-  for (const p of t.pts) assert.equal(p.sf, p.s >= z.from && p.s < z.to ? 'asphalt' : 'gravel', `${p.s} m`);
+  const zones = TRACKS[id].zones, z = zones[0];
+  // (a stage may have more than one zone: the next one bounds the gravel read after the first)
+  const next = zones[1]?.from ?? Infinity;
+  for (const p of t.pts) assert.equal(p.sf, zones.some(q => p.s >= q.from && p.s < q.to) ? 'asphalt' : 'gravel', `${p.s} m`);
   for (const b of t.branches) for (const q of b.pts) assert.equal(q.sf, b.f.surface || t.pts[q.i].sf);
   // Driven by the autopilot: on asphalt before the change, on gravel after it (just past the line the
   // progress reads the next lap's, on the gravel before the zone)
   const g = E.newGame({ track: t }); let before = null, after = null;
-  while (g.mode !== 'done') { E.step(g, E.autopilot(g)); g.events.length = 0; if (g.onRoad) { if (g.progress < z.to - 20 && g.progress > z.from - 60) before = g.car.surface; else if (g.progress > z.to + 20) after = g.car.surface; } }
+  while (g.mode !== 'done') { E.step(g, E.autopilot(g)); g.events.length = 0; if (g.onRoad) { if (g.progress < z.to - 20 && g.progress > z.from - 60) before = g.car.surface; else if (g.progress > z.to + 20 && g.progress < next - 5) after = g.car.surface; } }
   assert.equal(before, 'asphalt'); assert.equal(after, 'gravel');
 });
 
