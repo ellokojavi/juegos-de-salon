@@ -8391,7 +8391,11 @@
       "error": "✗ 320: the circle slid down 45 px stops the car and backs it up (0.0 m/s)",
       "signature": "34596a475d",
       "date": "2026-11-30T04:23:22.885Z",
-      "fix": null,
+      "fix": {
+        "commit": "e4dcec5dcc51191f4b7d5bf10b1770a038454187",
+        "date": "2026-11-30T05:37:51.964Z",
+        "stat": "20 file(s) +296 −110: changelog/drift-brake.md, changelog/drift-gravel-pace.md, changelog/drift-restart-climate.md, docs/games/drift.md, docs/rally/PROGRESS.md, …"
+      },
       "flaky": false
     },
     {
@@ -8421,7 +8425,11 @@
       "error": "✗ 320: the circle slid down 45 px stops the car and backs it up (0.0 m/s) {\"mode\":\"play\",\"vf\":0,\"input\":{\"steer\":0,\"throttle\":0,\"brake\":1,\"handbrake\":false,\"onPurpose\":true},\"hits\":0,\"resets\":0,\"onRoa",
       "signature": "51b3239ac1",
       "date": "2026-11-30T05:10:44.393Z",
-      "fix": null,
+      "fix": {
+        "commit": "e4dcec5dcc51191f4b7d5bf10b1770a038454187",
+        "date": "2026-11-30T05:37:51.964Z",
+        "stat": "14 file(s) +98 −63: changelog/drift-brake.md, changelog/drift-restart-climate.md, docs/games/drift.md, docs/rally/PROGRESS.md, public/labs/drift/circuits-day.js, …"
+      },
       "flaky": false
     },
     {
