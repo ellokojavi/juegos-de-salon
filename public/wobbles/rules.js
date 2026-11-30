@@ -6,6 +6,20 @@
 export const GAME_ID = 'wobbles';
 
 const ES = {
+  // How to play on the cover with each level's moving pictures (lab: flag wobbles-how; how.js): the words of each level's start card
+  pasos: {
+    perfect: '¡Perfecto!',
+    easy: {
+      steps: [['Suelta', 'La garra pasea la pieza. Toca para soltarla.'], ['Equilibra', 'Mantén la tabla nivelada. Si la burbuja llega al final del rojo, se vuelca y pierdes.'], ['Cuida tus vidas', 'Cada pieza que cae al agua cuesta una de tus 3 vidas.']],
+      notes: ['⭐ Puntaje: piezas colocadas + turnos balanceados', '❤️ Cada pieza que cae al agua cuesta una vida'],
+    },
+    hard: {
+      lema: 'Apila todo. Que no se caiga nada.',
+      steps: [['Mueve y suelta', 'Arrastra la pieza y suelta. Su sombra muestra dónde cae.'], ['Gira la pieza', 'Antes de soltar, deja el dedo quieto: ahora la giras 360° y eliges de qué lado cae.'], ['Gira el tablero', 'Con dos dedos, o deslizando la rueda de arriba.'], ['Equilibra', 'Borde y aro alineados: ¡Perfecto! Si se inclina demasiado, se vuelca.']],
+      desk: [['Mueve y suelta', 'Mueve el mouse y haz clic. Su sombra muestra dónde cae.'], ['Gira la pieza', 'Mantén el botón apretado y arrastra: la giras 360° y eliges de qué lado cae.'], ['Gira el tablero', 'Arrastra la rueda de arriba, o usa Q y E.']],
+      notes: ['⏳ La pieza cae sola después de 5 segundos', '❤️ 3 vidas'],
+    },
+  },
   // How to play, for the level the lever shows (the steps of each level, as its page says them)
   como: {
     easy: [
@@ -27,6 +41,7 @@ const ES = {
     lead: 'Apila piezas en la balanza sin que se caigan.',
     howTitle: 'Cómo se juega',
     play: 'Empezar',
+    go: '¡A jugar!',
     switch: [{ title: 'Modo fácil', sub: 'La garra lleva la pieza y tú tocas para soltarla' }, { title: 'Modo difícil', sub: 'Mueves y giras cada pieza sobre un disco que se ladea' }],
     comentarAbrir: '💬 Sugerencias y comentarios',
   },
@@ -34,6 +49,19 @@ const ES = {
 };
 
 const EN = {
+  pasos: {
+    perfect: 'Perfect!',
+    easy: {
+      steps: [['Drop', 'The claw carries the piece. Tap to drop it.'], ['Balance', 'Keep the plank level. If the bubble reaches the end of the red, it tips over and you lose.'], ['Mind your lives', 'Each piece that falls in the water costs one of your 3 lives.']],
+      notes: ['⭐ Score: pieces placed + balanced turns', '❤️ Each piece that falls in the water costs a life'],
+    },
+    hard: {
+      lema: 'Stack it all. Let nothing fall.',
+      steps: [['Move and drop', 'Drag the piece and let go. Its shadow shows where it lands.'], ['Turn the piece', 'Before letting go, rest your finger: now you turn it 360° and choose which side lands.'], ['Turn the board', 'With two fingers, or by sliding the dial at the top.'], ['Balance', 'Rim and hoop lined up: Perfect! If it leans too far, it tips over.']],
+      desk: [['Move and drop', 'Move the mouse and click. Its shadow shows where it lands.'], ['Turn the piece', 'Hold the button down and drag: you turn it 360° and choose which side lands.'], ['Turn the board', 'Drag the dial at the top, or use Q and E.']],
+      notes: ['⏳ The piece drops by itself after 5 seconds', '❤️ 3 lives'],
+    },
+  },
   como: {
     easy: [
       'The claw carries the piece back and forth by itself: tap the screen to drop it on the plank.',
@@ -54,6 +82,7 @@ const EN = {
     lead: 'Stack pieces on the scale without letting them fall.',
     howTitle: 'How to play',
     play: 'Start',
+    go: 'Let\'s play!',
     switch: [{ title: 'Easy mode', sub: 'The claw carries the piece and you tap to drop it' }, { title: 'Hard mode', sub: 'You move and turn each piece over a tipping disc' }],
     comentarAbrir: '💬 Suggestions and comments',
   },
@@ -61,6 +90,19 @@ const EN = {
 };
 
 const PT = {
+  pasos: {
+    perfect: 'Perfeito!',
+    easy: {
+      steps: [['Solte', 'A garra leva a peça. Toque para soltá-la.'], ['Equilibre', 'Mantenha a tábua nivelada. Se a bolha chegar ao fim do vermelho, ela vira e você perde.'], ['Cuide das vidas', 'Cada peça que cai na água custa uma das suas 3 vidas.']],
+      notes: ['⭐ Pontuação: peças colocadas + turnos equilibrados', '❤️ Cada peça que cai na água custa uma vida'],
+    },
+    hard: {
+      lema: 'Empilhe tudo. Não deixe nada cair.',
+      steps: [['Mova e solte', 'Arraste a peça e solte. A sombra mostra onde ela cai.'], ['Gire a peça', 'Antes de soltar, deixe o dedo parado: agora você a gira 360° e escolhe de que lado ela cai.'], ['Gire o tabuleiro', 'Com dois dedos, ou deslizando a roda de cima.'], ['Equilibre', 'Borda e aro alinhados: Perfeito! Se inclinar demais, ele vira.']],
+      desk: [['Mova e solte', 'Mova o mouse e clique. A sombra mostra onde ela cai.'], ['Gire a peça', 'Segure o botão e arraste: você a gira 360° e escolhe de que lado ela cai.'], ['Gire o tabuleiro', 'Arraste a roda de cima, ou use Q e E.']],
+      notes: ['⏳ A peça cai sozinha depois de 5 segundos', '❤️ 3 vidas'],
+    },
+  },
   como: {
     easy: [
       'A garra leva a peça de um lado para o outro sozinha: toque na tela para soltá-la sobre a tábua.',
@@ -81,6 +123,7 @@ const PT = {
     lead: 'Empilhe peças na balança sem deixá-las cair.',
     howTitle: 'Como se joga',
     play: 'Começar',
+    go: 'Vamos jogar!',
     switch: [{ title: 'Modo fácil', sub: 'A garra leva a peça e você toca para soltá-la' }, { title: 'Modo difícil', sub: 'Você move e gira cada peça sobre um disco que balança' }],
     comentarAbrir: '💬 Sugestões e comentários',
   },

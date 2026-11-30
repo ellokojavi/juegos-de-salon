@@ -1,0 +1,60 @@
+/*
+ * Tembleque: how to play on the cover, each level's steps with their moving pictures (lab: flag wobbles-how;
+ * how.js). The pictures' animations are each level's start card's, copied as they are.
+ */
+.wb-how .wb-lema { margin: 0 0 var(--s-8); text-align: center; color: var(--ink); font: 400 var(--fs-120) var(--font-display); letter-spacing: 0.04em; }
+.wb-how .pasos { display: grid; gap: var(--s-8); }
+.wb-how .paso { display: grid; grid-template-columns: 96px 1fr; gap: var(--s-12); align-items: center; padding: var(--s-8); border-radius: 14px; background: var(--well); }
+.wb-how .paso svg { width: 96px; height: 68px; display: block; overflow: visible; }
+.wb-how .paso .neon { filter: drop-shadow(0 0 2.5px currentColor); }
+.wb-how .paso p { margin: 0; color: var(--muted); font-weight: 700; font-size: var(--fs-90); line-height: 1.3; text-align: left; }
+.wb-how .paso b { display: flex; align-items: center; gap: var(--s-8); margin-bottom: var(--s-4); font: 400 var(--fs-120) var(--font-display); letter-spacing: 0.05em; color: var(--ink); text-transform: uppercase; }
+.wb-how .paso b i { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-size: var(--fs-100); color: var(--ink-on-yellow); background: var(--yellow); }
+.wb-how .nota { margin: var(--s-8) 0 0; text-align: center; text-wrap: balance; color: var(--muted); font-weight: 700; font-size: 0.85rem; }
+.wb-how .nota + .nota { margin-top: 4px; }
+@media (max-width: 360px) {
+  .wb-how .paso { grid-template-columns: 76px 1fr; gap: var(--s-8); padding: 6px; }
+  .wb-how .paso svg { width: 76px; height: 54px; }
+  .wb-how .paso p { font-size: var(--fs-85); }
+  .wb-how .paso b { font-size: var(--fs-100); }
+}
+/* Easy: the claw, the bubble, the lives */
+.paso svg [class^="a-"], .paso svg [class*=" a-"] { transform-box: fill-box; transform-origin: center; }
+.a-vaiven { animation: paso-vaiven 2.4s ease-in-out infinite alternate; }
+.a-onda { animation: paso-onda 1.2s ease-out infinite; }
+.a-cae { animation: paso-cae 2.8s ease-in infinite; }
+.a-salpica { animation: paso-salpica 2.8s ease-out infinite; }
+.a-vida { animation: paso-vida 2.8s linear infinite; }
+.paso svg .a-vuelca { transform-box: view-box; transform-origin: 56px 50px; animation: paso-vuelca 3.6s ease-in-out infinite; }
+.a-verde { animation: paso-verde 3.6s ease-in-out infinite; }
+.a-rojo { animation: paso-rojo 3.6s ease-in-out infinite; }
+.a-burbuja { animation: paso-burbuja 3.6s ease-in-out infinite; }
+.a-rueda { animation: paso-rueda 3.6s ease-in-out infinite; }
+@keyframes paso-vaiven { from { transform: translateX(-26px); } to { transform: translateX(26px); } }
+@keyframes paso-onda { from { transform: scale(1); opacity: 0.9; } to { transform: scale(2.8); opacity: 0; } }
+@keyframes paso-cae { 0%, 10% { transform: translate(0, 0) rotate(0); opacity: 1; } 62% { transform: translate(4px, 34px) rotate(50deg); opacity: 1; } 72%, 100% { transform: translate(4px, 42px) rotate(60deg); opacity: 0; } }
+@keyframes paso-salpica { 0%, 60% { transform: scale(0.3); opacity: 0; } 66% { opacity: 1; } 100% { transform: scale(2.6); opacity: 0; } }
+@keyframes paso-vida { 0%, 64% { opacity: 1; filter: none; } 74%, 100% { opacity: 0.3; filter: grayscale(1); } }
+@keyframes paso-vuelca { 0%, 30% { transform: rotate(0); } 62%, 82% { transform: rotate(15deg); } 100% { transform: rotate(0); } }
+@keyframes paso-verde { 0%, 26% { opacity: 0.9; } 40%, 100% { opacity: 0; } }
+@keyframes paso-rojo { 0%, 42% { opacity: 0; } 62%, 82% { opacity: 0.95; } 100% { opacity: 0; } }
+@keyframes paso-burbuja { 0%, 30% { transform: translateX(0); fill: #9dff3a; } 62%, 82% { transform: translateX(17px); fill: #ff5a6e; } 100% { transform: translateX(0); fill: #9dff3a; } }
+@keyframes paso-rueda { 0%, 40% { transform: translateX(0); } 82% { transform: translateX(9px); } 100% { transform: translateX(0); } }
+/* Hard: carried and dropped, turned under a finger, the board turned, the hoop goes green */
+.il-move { animation: ilMove 3.4s ease-in-out infinite; } .il-drop { animation: ilDrop 3.4s ease-in infinite; } .il-finger { animation: ilFinger 3.4s linear infinite; }
+@keyframes ilMove { 0% { transform: translateX(-16px); } 50%, 100% { transform: translateX(14px); } }
+@keyframes ilDrop { 0%, 58% { transform: translateY(0); } 76%, 100% { transform: translateY(30px); } }
+@keyframes ilFinger { 0%, 52% { opacity: 1; } 62%, 100% { opacity: 0; } }
+.il-turn { transform-origin: 60px 32px; animation: ilTurn 3.2s ease-in-out infinite; } .il-hold { animation: ilHold 3.2s ease-in-out infinite; }
+@keyframes ilTurn { 0%, 25% { transform: rotate(0deg); } 55% { transform: rotate(38deg); } 85%, 100% { transform: rotate(-30deg); } }
+@keyframes ilHold { 0%, 25% { transform: translateX(0); } 55% { transform: translateX(22px); } 85%, 100% { transform: translateX(-18px); } }
+.il-spin { animation: ilSpin 7s linear infinite; } .il-twist { animation: ilSpin 7s linear infinite; } .il-thumb { animation: ilThumb 3.5s ease-in-out infinite alternate; }
+@keyframes ilThumb { from { transform: translateX(-20px); } to { transform: translateX(20px); } }
+@keyframes ilSpin { to { transform: rotate(-360deg); } }
+.il-rock { transform-origin: 60px 52px; animation: ilRock 4s ease-in-out infinite; } .il-second { animation: ilSecond 4s linear infinite; }
+.il-hoop { animation: ilHoop 4s linear infinite; } .il-ok { animation: ilOk 4s linear infinite; }
+@keyframes ilRock { 0%, 38% { transform: rotate(-9deg); } 56% { transform: rotate(3deg); } 70%, 100% { transform: rotate(0deg); } }
+@keyframes ilSecond { 0%, 38% { opacity: 0; transform: translateY(-14px); } 46%, 100% { opacity: 1; transform: translateY(0); } }
+@keyframes ilHoop { 0%, 68% { stroke: #fff; } 74%, 100% { stroke: #9dff3a; } }
+@keyframes ilOk { 0%, 68% { opacity: 0; } 74%, 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .wb-how svg * { animation: none !important; } }

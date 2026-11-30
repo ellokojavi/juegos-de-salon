@@ -18,6 +18,8 @@ import { salidasFin } from '../assets/js/fin.js';
 import { ponerBuzon } from '../assets/js/buzon.js';
 import { rankingsVisibles } from '../assets/js/jugador.js';
 import { GAME_ID, LOCALES } from './rules.js';
+import { howHtml } from './how.js';
+import { cuentaRegresiva } from '../assets/js/cuenta-regresiva.js';
 import { SOLO_LEVELS } from '../assets/js/games.js';
 // Its game.json as a module (node tools/generators/manifests.mjs): the facts are read from there
 import manifest from '../assets/js/manifests/wobbles.js';
@@ -52,7 +54,20 @@ function playClip() {
 function drawPicture() {
   $('#pic').classList.toggle('hard', chosen === 'hard');
   playClip();
-  $('#how').replaceChildren(...L.como[chosen].map(step => el('li', {}, step)));
+  drawHow();
+}
+
+/**
+ * How to play, for the level on the lever. Lab (flag wobbles-how, the owner, 2026-11-30): the level's start card
+ * moved here whole, its moving pictures and its words (how.js), and the level opens straight on 3, 2, 1; off, the
+ * three short lines and each level's own card.
+ */
+let howOn = false;
+function drawHow() {
+  const how = $('#how');
+  if (howOn) { how.className = 'wb-how'; how.innerHTML = howHtml(chosen, L.pasos, { fine: !!globalThis.matchMedia?.('(pointer: fine)').matches }); return; }
+  how.className = '';
+  how.replaceChildren(el('ol', { class: 'how' }, L.como[chosen].map(step => el('li', {}, step))));
 }
 
 /* ---------------- The level lever: Sudoku's (Pintaminas' electric switch), as is ---------------- */
@@ -164,6 +179,7 @@ function init() {
   footer();
   // Behind the lab flag cover-dialogs, the steps and the sign-in open as dialogs (C-8)
   coverWithDialogs($('#screen-intro'), { lang, alTocar: () => SFX.tap() });
+  flag('wobbles-how').then(on => { howOn = on; if (on) drawHow(); }).catch(() => {});
 }
 
 
@@ -231,6 +247,11 @@ labAccess().then(ok => ok && import('../assets/js/tester-ribbon.js').then(m => m
   init();
 } else {
   wireResult();
+  // Lab (flag wobbles-how): the steps are on the cover, so the level opens on 3, 2, 1 and ↻ Again counts too;
+  // off, the level shows its own start card. The level waits for this answer (wobbles:intro)
+  flag('wobbles-how').catch(() => false).then(on => document.dispatchEvent(new CustomEvent('wobbles:intro', {
+    detail: { countdown: on ? go => cuentaRegresiva({ titulo: `${manifest.emoji || '⚖️'} ${T.title}`, ya: T.go }).then(go) : null },
+  })));
   // The nine cheers of a balanced drop, on trial (lab: #seccion-wobbles-cheers): off, it is always ¡Perfecto!; its switch is in the «T» tab
   flag('wobbles-cheers').then(on => { window.__wobblesCheers = on; }).catch(() => {});
   window.__wobblesResult = { level: resultLevel, table: `${GAME_ID}_${resultLevel}` };

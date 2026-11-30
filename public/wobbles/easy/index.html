@@ -1477,12 +1477,32 @@ function press() {
 cv.addEventListener('pointerdown', e => { e.preventDefault(); press(); });
 window.addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat) press(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') state = 'pause'; });
-$('#cBtn').addEventListener('click', e => { e.currentTarget.blur(); audio(); start(); });
+/**
+ * The start (lab: flag wobbles-how, the owner, 2026-11-30): with it on, how to play is on the cover and a game opens
+ * on 3, 2, 1, ¡A jugar! (the house's countdown, from ../game.js), ↻ Again too; off, this page's own start card.
+ * ../game.js answers with `wobbles:intro`; if it never does, the card shows.
+ */
+let countdown = null;
+function begin() {
+  if (!countdown) return start();
+  card.hidden = true;
+  countdown(start);
+}
+function intro() {
+  card.hidden = true;
+  const late = setTimeout(ready, 3000);
+  document.addEventListener('wobbles:intro', ({ detail }) => {
+    clearTimeout(late);
+    countdown = detail?.countdown || null;
+    if (countdown) begin(); else ready();
+  }, { once: true });
+}
+$('#cBtn').addEventListener('click', e => { e.currentTarget.blur(); audio(); begin(); });
 const muteBtn = $('#mute'), paintMute = () => { muteBtn.textContent = muted ? '🔇' : '🔊'; };
 muteBtn.addEventListener('click', () => { muted = !muted; try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (_) { /* no storage */ } paintMute(); muteBtn.blur(); });
 window.addEventListener('resize', resize);
 $('#hud a').setAttribute('aria-label', UI.bzBack); muteBtn.setAttribute('aria-label', UI.bzSound);
-paintMute(); resize(); ready(); requestAnimationFrame(frame);
+paintMute(); resize(); intro(); requestAnimationFrame(frame);
 window.__balanza = { get startPieces() { return startPieces; }, seedPile, QUEUE, TIP, tip, breakHeart, LANG, TEXTS, SPECIAL_AT, get S() { return S; }, get state() { return state; }, finish, newGame, advance, stepWorld, mkBody, weld, place, rect, params, KINDS, EVERYDAY, SPECIAL, MASS, shapeFor, specialAt, pieceAt, PIV, DT, HALF, CLAW, WATER_Y,
   show(s, st = 'play') { S = s; state = st; card.hidden = true; for (const e of s.ev) onEvent(e); s.ev.length = 0; }, fx, render, hud,
   get blurs() { return blurs; }, set blurs(v) { blurs = v; }, get quality() { return quality; }, get speed() { return speed; }, get sprites() { return SPR.size; } };

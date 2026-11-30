@@ -67,6 +67,7 @@ export const FLAGS = {
   'uad-skip-end': '📅 Uno al día: Shinobi and Aletazo go straight to the result, without their own end screen',
   'mistakes-rule': '❌ Logic puzzles: what a mistake costs, in one line under the title while playing (Reinas and Tango nothing, in La Copa too; Conexiones −5…)',
   'wobbles': '⚖️ Tembleque: the game, on the home page, the search and Rankings (D-517\'s way; not La Copa or Uno al día, the owner, 2026-11-21); prepared, not launched: the owner picks the date',
+  'wobbles-how': '⚖️ Tembleque: how to play on the cover, with each level\'s moving pictures (its start card moved there, the old three lines gone), and a level opens straight on 3, 2, 1, ¡A jugar!',
   'wobbles-cheers':'⚖️ Tembleque: a balanced drop says one of nine cheers (¡Impecable!, ¡Clavado!, ¡Bravo!…), never the same twice in a row, instead of always ¡Perfecto!',
   'blackjack-felt': '♠️ Blackjack: a felt table, bigger fanned cards with corner indices, the bet as a chip, the shoe as a bar with its red card, each hand\'s result as a stamp',
   'pm-pick-brush': '🖌️ Pintaminas: a game starts with no brush chosen; a tap on the board first asks to pick one, so nobody paints by mistake',
