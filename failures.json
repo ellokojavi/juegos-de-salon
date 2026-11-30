@@ -8468,7 +8468,11 @@
       "error": "✗ 320: the circle slid up and right turns right on the throttle (1.57 → 0.96, 25.9 → 17.7 m/s)",
       "signature": "45a183f7af",
       "date": "2026-11-30T20:14:55.088Z",
-      "fix": null,
+      "fix": {
+        "commit": "3532c0dcd509ab2f968b4f2c609da6f15bc66df5",
+        "date": "2026-11-30T20:27:27.458Z",
+        "stat": "1 file(s) +6 −5: tools/e2e/drift/game.mjs"
+      },
       "flaky": false
     }
   ]
