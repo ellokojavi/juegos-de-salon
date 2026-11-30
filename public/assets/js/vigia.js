@@ -242,7 +242,8 @@
       var sg = JSON.parse(w.localStorage.getItem('juegos-de-salon:season-guess') || 'null');
       if (sg && sg.fondo) {
         var hoy = new Date(), md = ('0' + (hoy.getMonth() + 1)).slice(-2) + '-' + ('0' + hoy.getDate()).slice(-2);
-        if (sg.from <= sg.to ? (sg.from <= md && md <= sg.to) : (md >= sg.from || md <= sg.to)) d.documentElement.style.setProperty('--fondo', sg.fondo);
+        var hm = ('0' + hoy.getHours()).slice(-2) + ':' + ('0' + hoy.getMinutes()).slice(-2);
+        if ((sg.from <= sg.to ? (sg.from <= md && md <= sg.to) : (md >= sg.from || md <= sg.to)) && !(sg.ends && md === sg.to && hm >= sg.ends)) d.documentElement.style.setProperty('--fondo', sg.fondo);
         else w.localStorage.removeItem('juegos-de-salon:season-guess');
       }
     }
