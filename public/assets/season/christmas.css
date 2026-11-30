@@ -1,0 +1,22 @@
+/* Christmas (templates.js, D-457): a snowy Christmas Eve, midnight blue with a warm glow low on the page.
+   Its snow and snowbank are drawn here; where every touch sits and moves is in assets/css/season.css. */
+:root.season-christmas {
+  /* the snow's own colours: white flakes and their cold glow */
+  --snow: #fff;
+  --snow-glow: rgba(200, 230, 255, .6);
+  --fondo:
+    radial-gradient(1200px 600px at 10% -10%, rgba(120, 190, 255, 0.30), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, rgba(255, 255, 255, 0.10), transparent 60%),
+    radial-gradient(2200px 1500px at 50% 215%, rgba(255, 190, 110, 0.35), transparent 75%),
+    linear-gradient(170deg, #06122e, #0f1f4a 55%, #1a1838);
+}
+.season-christmas .season-fall span { opacity: .85; filter: drop-shadow(0 0 4px var(--snow-glow)); }
+/* the small flakes (`fall.flakes`): plain white dots between the ❄️ */
+.season-christmas .season-fall span.season-flake { font-size: 0 !important; width: var(--d); height: var(--d); border-radius: 50%; background: var(--snow); opacity: .55; }
+/* the snowbank (`drift`): four soft mounds along the bottom edge, behind the cards */
+.season-christmas .season-drift {
+  background:
+    radial-gradient(60px 26px at 10% 100%, var(--snow) 60%, transparent 62%), radial-gradient(90px 30px at 38% 100%, var(--snow) 60%, transparent 62%),
+    radial-gradient(70px 24px at 66% 100%, var(--snow) 60%, transparent 62%), radial-gradient(100px 32px at 92% 100%, var(--snow) 60%, transparent 62%);
+  opacity: .22;
+}

@@ -2439,7 +2439,8 @@ function vistaSkins(today) {
     const t = SKINS[s.id];
     const [ico, txt] = ESTADO_CAMPANA[s.status];
     const nombre = s.id[0].toUpperCase() + s.id.slice(1);
-    const detalle = !s.days ? '' : s.status === 'live' ? (s.days.to ? `until ${diaCorto(s.days.to)}` : 'no end day')
+    const hasta = s.mode === 'yearly' && s.yearly.ends ? ` ${s.yearly.ends}` : '';
+    const detalle = !s.days ? '' : s.status === 'live' ? (s.days.to ? `until ${diaCorto(s.days.to)}${hasta}` : 'no end day')
       : s.status === 'scheduled' ? `starts ${diaCorto(s.days.from)}` : `ended ${diaCorto(s.days.to)}`;
     const dia = (campo, label, vacio) => el('div', { class: `campana-dia${s[campo] ? ' puesto' : ''}` },
       el('span', { class: 'campana-dia-label' }, label),
@@ -2455,7 +2456,7 @@ function vistaSkins(today) {
         el('div', { class: 'campana-nombre' },
           el('strong', { class: 'campana-titulo' }, nombre),
           el('span', { class: `campana-estado estado-${s.status}` }, `${ico} ${txt}`, detalle ? el('span', { class: 'campana-detalle' }, ` · ${detalle}`) : null),
-          el('span', { class: 'campana-langs' }, `Its days: ${mmddCorto(s.yearly.from)} – ${mmddCorto(s.yearly.to)}, every year`),
+          el('span', { class: 'campana-langs' }, `Its days: ${mmddCorto(s.yearly.from)} – ${mmddCorto(s.yearly.to)}${s.yearly.ends ? ` at ${s.yearly.ends}` : ''}, every year`),
           s.public ? null : el('span', { class: 'campana-langs' }, '🧪 In the lab: off until you open its Live Preview'))),
       el('div', { class: 'campana-segmento', role: 'group', 'aria-label': 'When' },
         ...MODO_SKIN.map(([m, l]) => el('button', { type: 'button', 'aria-pressed': String(s.mode === m), onClick: () => elegir(m) }, l))),

@@ -29,6 +29,7 @@ Only `from`, `to` and `public` are required; a template shows only the touches i
 | Field | Example | What it does |
 |---|---|---|
 | `from`, `to` | `'10-26'`, `'10-31'` | the days it is on, `MM-DD`, both included, on the player's calendar; may cross New Year (`'12-31'` → `'01-01'`) |
+| `ends` | `'12:00'` | on its last day (`to`) it goes away at that hour, on the player's clock (Christmas ends at noon on the 25th); the panel shows it |
 | `public` | `false` | `false`: in the lab, it never turns on by its dates, not even for a lab key; only its preview (`?season=<id>`, the panel's Live Preview) shows it, to a lab key holder (D-623). Going out to everyone is `true` |
 | `built` | `'2026-10-26'` | the lab bar's order (D-399) |
 | `css` | `new URL('halloween.css', import.meta.url).href` | its stylesheet, written as a literal `new URL` so the e2e scope follows it (D-391) |
@@ -40,6 +41,9 @@ Only `from`, `to` and `public` are required; a template shows only the touches i
 | `peek` | `{ emoji: '👻', chance: 1 / 15 }` | now and then rises from the bottom left edge of the home page and hides |
 | `fall` | `{ emojis: ['🍂', '🍁'], count: 7, pace: [15, 24], sway: 10 }` | things that never stop falling, behind the page (they never cross a text or a button), on the home page and Rankings: `count` at a time, `pace` seconds from top to bottom, swaying `sway` px |
 | `strut` | `{ emoji: '🦃', count: 1, every: 40000 }` | a line of `count` walks along the bottom of the home page, right to left, behind the page (seen through the cards, never over a game's icon, the owner's call), 3 s after it opens and then every `every` ms |
+| `fall.flakes` | `14` | with `fall`: that many plain dots fall between the emojis, a little slower (the template's css draws `.season-flake`); `count` + `flakes` stays ≤ 30 |
+| `drift` | `true` | a soft snowbank along the bottom edge, behind the page, drawn by the template's css (`.season-<id> .season-drift`) |
+| `visits` | `['🎅', '🐧', '🎁']` | the friendly cousins of `scares`, on the home page 8 s after it opens and then every 40 s, never the same twice in a row: 🎅 leans in diagonally from the bottom right corner and nods, 🐧 belly-slides across the bottom, 🎁 floats down on a balloon; 3 to 6 s each, no taps |
 | `corner` | `true` (no template uses it: the top bar's pills sit there on every page, D-622) | a decoration in the top right corner, drawn by the template's css |
 
 ## Adding one
