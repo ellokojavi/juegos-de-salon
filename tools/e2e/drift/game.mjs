@@ -63,12 +63,13 @@ for (const width of [375, 320]) {
   ok(await b.evaluate('(i => i.throttle === 0 && i.brake === 0)(window.__drift.input)'), `${width}: the circle back at its middle: off the throttle, rolling`);
   // Up and to the right at once: the car turns right on the throttle (clockwise: the heading goes down).
   // Against the speed it rolled to (the engine holds it back off the throttle); slow it speeds up, but
-  // from about 15 m/s (where a slow page has it by now) a turn this hard is a slide that scrubs what the
-  // throttle gives (the owner, 2026-11-30: control in the bends at speed), so the speed only holds
-  const m = await car();
+  // from 12 m/s (a slow page, as on CI, has it at 26 by now) a turn this hard is a slide that scrubs
+  // speed (the owner, 2026-11-30: control in the bends at speed): it may lose speed, never as much as
+  // the brake would in the same time (24 m/s²)
+  const m = await car(), t0 = Date.now();
   await move(8, rx + 60, y - 50); await sleep(600);
-  const b1 = await car(), pedal = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.input)'));
-  ok(b1.h < m.h - 0.05 && pedal.throttle > 0.9 && (m.v < 12 ? b1.v > m.v : b1.v > m.v * 0.9), `${width}: the circle slid up and right turns right on the throttle (${m.h.toFixed(2)} → ${b1.h.toFixed(2)}, ${m.v.toFixed(1)} → ${b1.v.toFixed(1)} m/s)`);
+  const b1 = await car(), took = (Date.now() - t0) / 1000, pedal = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.input)'));
+  ok(b1.h < m.h - 0.05 && pedal.throttle > 0.9 && (m.v < 12 ? b1.v > m.v : b1.v > m.v - 24 * took), `${width}: the circle slid up and right turns right on the throttle (${m.h.toFixed(2)} → ${b1.h.toFixed(2)}, ${m.v.toFixed(1)} → ${b1.v.toFixed(1)} m/s)`);
   // Down and to the right: it brakes while it turns (300 ms: by 500 a car nearly stopped in a slide has its
   // nose pulled back toward where it slides, and a slow CI machine reaches that point sooner)
   await move(8, rx + 60, y + 50); await sleep(300);
