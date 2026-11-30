@@ -67,7 +67,8 @@ export const TUNING = {
   dragPower: 3,           // how the drag grows toward the top speed: (v / top)^this (2 until 2026-11-28: the car crept toward the top and never reached it)
   topOff: 18,             // off the road
   accel: 10,              // m/s²
-  brake: 20,
+  brake: 24,              // m/s² at full brake (20 until the owner, 2026-11-29: «no tiene tanto control de freno»)
+  coast: 5,               // m/s² of engine braking off the throttle, less as it is pressed (the owner, 2026-11-29: lifting off, «tiende a irse muy descontrolado hacia adelante»; it took 14 s from 45 to 20 m/s)
   roll: 0.6,              // rolling drag, m/s²
   maxOffDrag: 12,         // the most the rough ground slows a fast car, m/s²
   wheelbase: 2.5,         // m
@@ -392,6 +393,9 @@ export function step(g, input = IDLE) {
   // Past the top speed with the boost spent (after a pad): back down within a second or two
   if (!boosting && vf > top) drag += (vf - top) * 2;
   if (!backing) drag += clamp(brake, 0, 1) * T.brake;
+  // The engine holds the car back off the throttle, fully when it is let go and less as it is pressed,
+  // fading out at walking pace (so the car still rolls to a stop, and reverse is not held back)
+  if (vf > 0 && !boosting) drag += T.coast * (1 - clamp(throttle, 0, 1)) * Math.min(1, vf / 15);
   const dv = drag * dt;
   vf = Math.abs(vf) <= dv ? 0 : vf - sign * dv;
 

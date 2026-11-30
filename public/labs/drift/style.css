@@ -121,11 +121,12 @@ body.jugando { overflow: hidden; }
 .dr-tune-frame { margin: 0; font-size: var(--fs-85); }
 
 /* ---------- The circle: drawn just above where the finger landed, a dot that follows it (input.js) ---------- */
-/* Green above (accelerate), red below (brake, and stopped, reverse), clear in the middle band (roll) */
+/* Green above (accelerate), red below (brake, and stopped, reverse), clear in the middle band (roll);
+   the red deeper from where the brake is full (input.js FULL_BRAKE: 0.45 of the radius, 72.5 % down) */
 .dr-touch {
   position: absolute; transform: translate(-50%, -50%); pointer-events: none; border-radius: 50%;
   border: 2px solid rgb(var(--ink-rgb) / 0.5);
-  background: linear-gradient(to bottom, rgb(var(--lime-rgb) / 0.22) 0 45%, rgb(var(--ink-rgb) / 0.04) 45% 55%, rgb(var(--red-rgb) / 0.22) 55% 100%);
+  background: linear-gradient(to bottom, rgb(var(--lime-rgb) / 0.22) 0 45%, rgb(var(--ink-rgb) / 0.04) 45% 55%, rgb(var(--red-rgb) / 0.22) 55% 72.5%, rgb(var(--red-rgb) / 0.42) 72.5% 100%);
 }
 /* Backing up (game.js): an «R» under the circle */
 .dr-backing .dr-touch::after {

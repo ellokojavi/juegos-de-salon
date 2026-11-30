@@ -27,8 +27,12 @@ and no boost pads, lives, tokens or rain (phase A0, built).
   centre of a circle drawn just above it (green above, red below, a dot that follows the finger): slid up
   it accelerates, slid down it brakes and, the car stopped, backs it up (white lights, «R» under the
   circle), slid sideways it steers, all at once and analogue (`input.js` `pedalOf`: a dead zone of 10 % of
-  `reach` around the middle, where the car rolls, then full throttle or full brake at 60 %, some 45 px;
-  full lock sideways at `reach`). A second finger is the drift's way in: held, the handbrake; a tap of it
+  `reach` around the middle, where the car rolls, then full throttle at 60 %, some 45 px, and full brake
+  sooner, at 45 %, some 34 px, where the circle's red turns deeper (`FULL_BRAKE`); full lock sideways at
+  `reach`). Off the throttle the engine holds the car back (`coast`, 5 m/s², less as the throttle is
+  pressed, fading below 15 m/s), and full brake is 24 m/s² (the owner, 2026-11-29: «mayor control … cuando
+  está desacelerando o en la zona roja … tiende a irse muy descontrolado hacia adelante»: let go, it took
+  14 s from 45 to 20 m/s, now 3.5; a thumb a quarter down 3.1 s, now 1.4). A second finger is the drift's way in: held, the handbrake; a tap of it
   pulls the handbrake for 0.25 s after. A slide never becomes a drift by itself (`onPurpose`). Simple (a
   finger held drove on by itself, a second braked) and Pro (wheel and pedal) are gone: with Simple the
   finger could neither ease off nor brake. On a keyboard: ←/→ or A/D steer, ↑/W accelerates, ↓/S brakes,
