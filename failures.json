@@ -8238,7 +8238,11 @@
       "error": "",
       "signature": "14fef58185",
       "date": "2026-11-30T00:45:09.483Z",
-      "fix": null,
+      "fix": {
+        "commit": "d778642343362537bb00a1b4c7924291604de079",
+        "date": "2026-11-30T01:06:11.171Z",
+        "stat": "4 file(s) +5 −3: README.md, docs/facts.json, tools/e2e/duels/round-end.mjs, tools/e2e/durations.json"
+      },
       "flaky": false
     },
     {
@@ -8251,7 +8255,11 @@
       "error": "ERROR · appeared modules: public/assets/js/duel-end.js",
       "signature": "d5baa6d11c",
       "date": "2026-11-30T00:52:58.654Z",
-      "fix": null,
+      "fix": {
+        "commit": "d778642343362537bb00a1b4c7924291604de079",
+        "date": "2026-11-30T01:06:11.171Z",
+        "stat": "2 file(s) +3 −1: README.md, docs/facts.json"
+      },
       "flaky": false
     }
   ]
