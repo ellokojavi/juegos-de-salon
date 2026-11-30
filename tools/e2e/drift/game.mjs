@@ -79,17 +79,13 @@ for (const width of [375, 320]) {
   await sleep(400);
   ok(await b.evaluate('window.__drift.input.handbrake === false'), `${width}: only for a moment`);
   // Reverse (the owner, 2026-11-28): the circle slid down 45 px stops the car and backs it up, «R» under it
-  // (on CI the car, braking from 38 m/s with a tap of the handbrake, can slide off the road and be put back
-  // at the last gate, waiting for the throttle like a fresh start, where the brake does not back up; a
-  // touch of throttle runs it again, whenever that happens during the wait)
+  // From a known place: back on the road at the last gate (↺), a short run forward, then down. Where the
+  // slides above leave the car is chaos: on CI it ended off the road against a tree, which no car backs
+  // through (2026-11-29: «mode play, vf 0, brake 1, onRoad false», three CI rounds)
+  await b.evaluate('window.__drift.reset(); 1');
+  await move(8, rx, y - 50); await b.until("window.__drift.g.mode === 'play' && window.__drift.g.car.speed > 3", 3000);
   await move(8, rx, y + 45);
-  let backed = false;
-  for (const until = Date.now() + 10000; !backed && Date.now() < until;) {
-    if (await b.evaluate("window.__drift.g.mode === 'ready'")) {
-      await move(8, rx, y - 50); await b.until("window.__drift.g.mode === 'play'", 2000); await move(8, rx, y + 45);
-    }
-    backed = await b.until("(c => c.vx * Math.cos(c.h) + c.vy * Math.sin(c.h) < -3)(window.__drift.g.car)", 1000);
-  }
+  const backed = await b.until("(c => c.vx * Math.cos(c.h) + c.vy * Math.sin(c.h) < -3)(window.__drift.g.car)", 8000);
   const why = await b.evaluate("JSON.stringify((g => ({ mode: g.mode, vf: +(g.car.vx * Math.cos(g.car.h) + g.car.vy * Math.sin(g.car.h)).toFixed(2), input: window.__drift.input, hits: g.car.hits.length, resets: g.resets, onRoad: g.onRoad, air: g.car.air, paused: window.__drift.S.paused, live: window.__drift.S.live }))(window.__drift.g))");
   ok(backed, `${width}: the circle slid down 45 px stops the car and backs it up (${(await car()).v.toFixed(1)} m/s)` + (backed ? '' : ` ${why}`));
   ok(await b.evaluate("document.getElementById('stage').classList.contains('dr-backing') && getComputedStyle(document.querySelector('.dr-touch--circle'), '::after').content.includes('R')"), `${width}: backing up, the circle shows «R»`);
