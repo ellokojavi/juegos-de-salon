@@ -42,12 +42,18 @@
  *      a ramp on every other circuit and a fork on the rest, and keeps both where they fit.
  *  11b. An animal crosses the road somewhere (animals.js: one on a lap of 30 s, two on a longer one).
  *  12. After the finish the pits' driver parks the car in its box (within 2 m) in 8 s, unharmed (finale.js).
+ *  13. The simulated expert (pacer.js, the one drift-humans.test.mjs holds the game to) laps it twice in
+ *      each view without a crash (2026-11-29: a faster gravel regenerated a pool where two circuits
+ *      crashed the expert in 3D, and the calibration's 15 % failed on the pool, not on the car).
  */
 import { writeFileSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as E from '../../public/labs/drift/engine.js';
 import { scenery, solids, seeded, people } from '../../public/labs/drift/scenery.js';
 import { park, parked } from '../../public/labs/drift/finale.js';
+import { LEVELS, EXPERT_PACE, driver } from '../../public/labs/drift/pacer.js';
+import { DEFAULT_VIEW } from '../../public/labs/drift/tuning.js';
+import { lap, useView } from './drift-humans.mjs';
 
 const OUT = fileURLToPath(new URL('../../public/labs/drift/circuits.js', import.meta.url));
 const OUT_DAY = fileURLToPath(new URL('../../public/labs/drift/circuits-day.js', import.meta.url));
@@ -320,6 +326,10 @@ export function circuit(slot, n, kind = 'c', tries = 400) {
     stage.narrow = tech.narrow;
     if (tech.zones) stage.zones = tech.zones.map(({ mid, ...z }) => z);
     t = E.buildTrack(stage);
+    // Standard 3 again on the road as built: a ramp snaps to the nearest point and the gates move with
+    // the finished road, so a ramp placed 25 m clear could stand 24 m from a gate (c10, 2026-11-29)
+    const gap = (a, b) => { const d = Math.abs(b - a); return Math.min(d, t.length - d); };
+    if (t.ramps.some(r => t.gates.some(gt => gap(gt.s, r.s) < 25)) && no('ramp gate')) continue;
     // An animal that crosses (animals.js): a lap of 30 s needs room for it
     if (!t.animals.length && no('animal')) continue;
     const { stands, crowd } = people(t);
@@ -341,9 +351,24 @@ export function circuit(slot, n, kind = 'c', tries = 400) {
     if ((g.t < RACE[0] || g.t > RACE[1]) && no('race ' + Math.round(g.t / 5000) * 5)) continue;
     const par = Math.round(g.t);
     if (!intoPits(g, land.pit) && no('pits')) continue;
+    if (!expertClean(t) && no('expert')) continue;
     return { ...stage, par };
   }
   return null;
+}
+
+/** Standard 13: the simulated expert laps it in both views, twice each (the calibration's seeds), with no crash. */
+export function expertClean(t) {
+  try {
+    for (const scene of ['2d', '3d']) {
+      useView(scene);
+      for (let r = 0; r < 2; r++) {
+        const run = lap(t, driver(LEVELS.expert, EXPERT_PACE, { reach: DEFAULT_VIEW.reach, seed: `expert:${t.id}:${r}` }));
+        if (run.crashes) return false;
+      }
+    }
+    return true;
+  } finally { useView('2d'); }
 }
 
 export function pool(kind = 'c', size = POOL) {

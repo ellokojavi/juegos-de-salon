@@ -92,15 +92,16 @@ ok('uphill takes speed, downhill gives it', () => {
   assert.ok(foot > top + 1, `it gains it back down the far side (${foot.toFixed(1)} m/s)`);
 });
 
-// Gravel pulls as hard as asphalt (the owner, 2026-11-28: too slow), and tops out 15 % lower, where it
-// differs most in grip («disminuye la velocidad máxima solo en un 15 %, pero aumenta lo resbaloso»)
-ok('gravel tops out 15 % under asphalt, and pulls as hard', () => {
+// Gravel pulls harder than asphalt and tops out a little lower, where it differs most in grip (the owner,
+// 2026-11-29: «el avance del vehículo por tierra sigue siendo demasiado lento. Permite más aceleración,
+// pero obviamente más derrape»)
+ok('gravel tops out 6 % under asphalt, pulls harder below that and grips less', () => {
   const run = (surface, sec) => drive(flatWith(null, surface), 0, sec).g.car.speed;
-  assert.ok(Math.abs(E.TUNING.topGravel / E.TUNING.topAsphalt - 0.85) < 0.01, 'its top is 85 % of asphalt\'s');
+  assert.ok(Math.abs(E.TUNING.topGravel / E.TUNING.topAsphalt - 0.935) < 0.01, 'its top is about 94 % of asphalt\'s');
   assert.ok(run('gravel', 40) > E.TUNING.topGravel * 0.99, 'gravel gets there');
-  assert.ok(run('gravel', 40) < E.TUNING.topAsphalt * 0.9, 'and no further');
-  assert.ok(Math.abs(run('gravel', 3) - run('asphalt', 3)) < 1, 'as soon as asphalt, below that');
-  assert.ok(E.TUNING.gripGravel < E.TUNING.gripAsphalt * 0.7, 'slipperier');
+  assert.ok(run('gravel', 40) < E.TUNING.topAsphalt * 0.97, 'and no further');
+  assert.ok(run('gravel', 3) > run('asphalt', 3) + 1, `faster off the line (${run('gravel', 3).toFixed(1)} against ${run('asphalt', 3).toFixed(1)} m/s in 3 s)`);
+  assert.ok(E.TUNING.gripGravel < E.TUNING.gripAsphalt * 0.6, 'slipperier');
 });
 
 ok('relief.js never reads a clock, a random number or the page', async () => {
