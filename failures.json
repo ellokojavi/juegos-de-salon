@@ -8385,6 +8385,19 @@
       "date": "2026-11-30T04:23:22.885Z",
       "fix": null,
       "flaky": false
+    },
+    {
+      "run": 46352317875,
+      "check": "end-to-end",
+      "pr": 2006,
+      "branch": "drift-gravel-pace",
+      "commit": "1700132a9efec3c11e7f50d849ff4505a68f989f",
+      "test": "drift/game.mjs",
+      "error": "✗ 320: the circle slid down 45 px stops the car and backs it up (0.0 m/s)",
+      "signature": "34596a475d",
+      "date": "2026-11-30T04:32:12.364Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
