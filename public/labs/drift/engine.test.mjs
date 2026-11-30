@@ -211,7 +211,7 @@ ok('a tree ahead: the car bounces off and keeps a dent at its nose; a nudge does
   assert.ok(g.car.hits.length <= 2);
   // A slow touch leaves nothing
   const slow = E.newGame({ track: Object.assign(straight(), { solids: [{ x: 0, y: 4.2, r: 0.5 }] }) });
-  steps(slow, { ...FULL, throttle: 0.3 }, 120 * 1);
+  steps(slow, { ...FULL, throttle: 0.2 }, 120 * 1);
   assert.equal(slow.car.hits.length, 0);
 });
 
@@ -255,13 +255,14 @@ ok('a gentle bend at speed holds; a tight one slides', () => {
   assert.ok(hb > at(18, 0.6));
 });
 
-// 0.7 s since gravel grips less and aligns slower (the owner, 2026-11-28: «aumenta lo resbaloso»)
-ok('easing the steering ends a slide within about two thirds of a second', () => {
+// 0.7 s since gravel grips less and aligns slower (the owner, 2026-11-28: «aumenta lo resbaloso»); 0.8 s
+// since it is faster with more drift (the owner, 2026-11-29: «permite más aceleración, pero obviamente más derrape»)
+ok('easing the steering ends a slide within about four fifths of a second', () => {
   const g = E.newGame({ track: straight() });
   g.mode = 'play'; g.car.vy = 25;
   steps(g, { steer: 1, throttle: 1, brake: 0, handbrake: false }, 60);
   assert.ok(g.car.slip > 1);
-  steps(g, { steer: 0, throttle: 1, brake: 0, handbrake: false }, 84);
+  steps(g, { steer: 0, throttle: 1, brake: 0, handbrake: false }, 96);
   assert.ok(g.car.slip < 0.2, `slip ${g.car.slip}`);
 });
 
