@@ -26,8 +26,11 @@ export const TAP = 0.2, PULL = 0.25;
  * so a finger held still only rolls, then full throttle up or full brake down at FULL (some 45 px: the
  * owner, 2026-11-28, «no permite reversa»: at the whole 75 px a thumb near the screen's edge rarely got
  * to full brake, and half a brake backed up too slowly to feel). Sideways, full lock at `reach`.
+ * The brake comes in sooner (FULL_BRAKE, some 34 px): down is where a thumb in trouble goes, and it
+ * should bite before the thumb runs out of screen (the owner, 2026-11-29: «mayor control … en la zona
+ * roja del círculo»).
  */
-export const DEAD = 0.1, FULL = 0.6;
+export const DEAD = 0.1, FULL = 0.6, FULL_BRAKE = 0.45;
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 /**
@@ -41,7 +44,7 @@ export const curve = x => x * (SOFT + (1 - SOFT) * x * x);
 /** Throttle and brake for a finger `dy` (shares of reach, down positive) from where it landed. */
 export const pedalOf = dy => ({
   throttle: clamp((-dy - DEAD) / (FULL - DEAD), 0, 1),
-  brake: clamp((dy - DEAD) / (FULL - DEAD), 0, 1),
+  brake: clamp((dy - DEAD) / (FULL_BRAKE - DEAD), 0, 1),
 });
 
 /** The gap between the finger and the near edge of its circle, px (about 1.5 cm: clear of the finger's pad). */

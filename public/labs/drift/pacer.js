@@ -8,7 +8,7 @@
  */
 import * as E from './engine.js';
 import { seeded } from './scenery.js';
-import { curve as gameCurve, pedalOf, DEAD, FULL } from './input.js';
+import { curve as gameCurve, pedalOf, DEAD, FULL, FULL_BRAKE } from './input.js';
 import { recorder } from './ghost.js';
 
 /**
@@ -35,7 +35,7 @@ export const EXPERT_PACE = { grip: 0.78, top: 1 };
  * the lap times asked for: what drift-humans.test.mjs holds the game to. Solve them again with this
  * tool when the car or the circuits change, and write them here.
  */
-export const PACES = { '2d': { intermediate: 0.43, novice: 0.29 }, '3d': { intermediate: 0.43, novice: 0.28 } };
+export const PACES = { '2d': { intermediate: 0.46, novice: 0.32 }, '3d': { intermediate: 0.46, novice: 0.32 } };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 const DEG = Math.PI / 180;
@@ -108,7 +108,7 @@ export function driver({ delay, hand, shake, look, guess = 0, flick = 0 }, pace,
     // brake they want; the same wobble moves it up and down too, through the circle's dead zone
     // (a finger that brakes slides well down: at least BRAKE_LEAST of the brake, as a person does; with
     // a light touch the simulated expert in 3D crashed in 4 of 26 laps)
-    const up = act.throttle ? FULL : act.brake ? -(DEAD + (FULL - DEAD) * Math.max(BRAKE_LEAST, act.brake)) : 0;
+    const up = act.throttle ? FULL : act.brake ? -(DEAD + (FULL_BRAKE - DEAD) * Math.max(BRAKE_LEAST, act.brake)) : 0;
     return { steer, ...pedalOf(-up + wobble * 0.5 / reach), handbrake: !!act.hb, onPurpose: true };
   };
 }

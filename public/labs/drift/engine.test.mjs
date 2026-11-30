@@ -8,6 +8,7 @@ import * as E from './engine.js';
 import { TRACKS, STAGES, ROTATION, weekOf, circuitFor, dayOf, circuitOfDay, loadDay } from './tracks.js';
 import { CIRCUITS } from './circuits.js';
 import { DAILY } from './circuits-day.js';
+import { pedalOf, DEAD, FULL_BRAKE } from './input.js';
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('✓', name); };
@@ -529,6 +530,27 @@ ok('the clock reads m:ss.mmm', () => {
 ok('the engine never reads a clock, a random number or the page', async () => {
   const src = (await import('node:fs')).readFileSync(new URL('./engine.js', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
   for (const word of ['Math.random', 'performance', 'Date', 'document', 'window', 'canvas']) assert.ok(!src.includes(word), word);
+});
+
+// The owner, 2026-11-29: «el vehículo tiende a irse muy descontrolado hacia adelante. No tiene tanto
+// control de freno»: off the throttle it took 14 s to slow from 45 to 20 m/s, half a brake 3 s
+ok('off the throttle the engine holds the car back; the brake bites early on the circle', () => {
+  const slow = input => { const g = E.newGame({ track: straight() }); g.mode = 'play'; Object.assign(g.car, { vx: 0, vy: 45, h: Math.PI / 2 });
+    let t = 0; do { E.step(g, input); g.events.length = 0; t += E.STEP; } while (g.car.speed > 20 && t < 30); return t; };
+  assert.ok(slow({}) < 4.5, `let go: ${slow({}).toFixed(1)} s from 45 to 20 m/s`);
+  assert.ok(slow(pedalOf(0.25)) < 2, `a thumb a quarter down: ${slow(pedalOf(0.25)).toFixed(1)} s`);
+  assert.ok(slow({ throttle: 0.5 }) > slow({}), 'half throttle holds it back less');
+  // Full brake before the thumb runs out of the circle; nothing in its dead middle
+  assert.equal(pedalOf(FULL_BRAKE).brake, 1);
+  assert.equal(pedalOf(DEAD * 0.9).brake, 0);
+  // Full throttle is not held back: the car still reaches its top speed
+  const g = E.newGame({ track: straight() }); g.mode = 'play';
+  steps(g, { throttle: 1 }, 120 * 40);
+  assert.ok(g.car.speed > E.TUNING.topGravel * 0.97, `top ${g.car.speed.toFixed(1)}`);
+  // And the brake held when stopped still backs it up
+  const r = E.newGame({ track: straight() }); r.mode = 'play';
+  steps(r, { brake: 1 }, 120 * 2);
+  assert.ok(r.car.vx * Math.cos(r.car.h) + r.car.vy * Math.sin(r.car.h) < -5, 'reverse');
 });
 
 console.log(`\n${n} tests, all green`);
