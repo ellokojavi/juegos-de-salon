@@ -116,8 +116,46 @@
 @keyframes season-strut { from { right: -70px; } to { right: calc(100vw + 70px); } }
 @keyframes season-step { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-6px) rotate(4deg); } }
 
+/* The snowbank (`drift`): a strip along the bottom edge behind the page; the template's css draws it */
+.season-drift { left: 0; right: 0; bottom: 0; height: 46px; z-index: -1; }
+
+/* The visits (`visits`, every 40 s on the home page): over the page like the scares, 3 to 6 s each, no taps.
+   🎅 leans in diagonally from the bottom right corner, nods twice and slips back */
+.season-santa {
+  right: 0; bottom: 0; font-size: min(42vw, 180px); line-height: 1; transform-origin: 100% 100%;
+  animation: season-santa 4.2s cubic-bezier(.3, .9, .3, 1) both;
+}
+@keyframes season-santa {
+  0%   { transform: translate(70%, 70%) rotate(-40deg); }
+  22%  { transform: translate(18%, 22%) rotate(-38deg); }
+  36%  { transform: translate(18%, 22%) rotate(-30deg); }
+  46%  { transform: translate(18%, 22%) rotate(-40deg); }
+  56%  { transform: translate(18%, 22%) rotate(-30deg); }
+  72%  { transform: translate(18%, 22%) rotate(-38deg); }
+  100% { transform: translate(70%, 70%) rotate(-40deg); }
+}
+/* 🐧 belly-slides across the bottom, left to right, and hops up at the end */
+.season-slide {
+  left: 0; bottom: calc(var(--safe-bottom, 0px) + 8px); font-size: 64px; line-height: 1;
+  animation: season-slide 3.4s cubic-bezier(.2, .6, .4, 1) both;
+}
+@keyframes season-slide {
+  0%   { transform: translateX(-90px) rotate(-80deg); }
+  75%  { transform: translateX(70vw) rotate(-80deg); }
+  85%  { transform: translateX(76vw) translateY(-30px) rotate(0); }
+  100% { transform: translateX(calc(100vw + 90px)) rotate(0); }
+}
+/* 🎁 floats down on a balloon, swinging, and is gone below */
+.season-balloon {
+  left: 50%; top: 0; font-size: 56px; line-height: 1; text-align: center; transform-origin: 50% 0;
+  animation: season-balloon 6s linear both, season-swing 1.4s ease-in-out infinite alternate;
+}
+.season-balloon::before { content: '🎈'; display: block; font-size: 40px; }
+@keyframes season-balloon { from { translate: -50% -140px; } to { translate: -50% 105vh; } }
+@keyframes season-swing { from { rotate: -12deg; } to { rotate: 12deg; } }
+
 @media (prefers-reduced-motion: reduce) {
-  .season-fall, .season-strut,
+  .season-fall, .season-strut, .season-santa, .season-slide, .season-balloon,
   .season-flyby, .season-peek, .season-loom, .season-scuttle, .season-stare, .season-shamble { display: none; }
   .bg-sparkles span.season-mote { animation: none; }
 }

@@ -32,11 +32,14 @@ const mmdd = d => `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDa
 /** Whether a day ('MM-DD') falls in from…to, both included; a range may cross New Year. */
 export const within = (day, from, to) => (from <= to ? from <= day && day <= to : day >= from || day <= to);
 
+const hhmm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+/** Whether a template's own yearly days hold this moment: its `ends` hour takes its last day off from then on. */
+export const yearlyOn = (t, date) => within(mmdd(date), t.from, t.to) && !(t.ends && mmdd(date) === t.to && hhmm(date) >= t.ends);
 const ymd = d => `${d.getFullYear()}-${mmdd(d)}`;
 /** The template a day falls in, if any, after the panel's skins switches (pure, for node). */
 export function seasonOf(date = new Date(), templates = TEMPLATES, controls = {}) {
   const day = mmdd(date);
-  return Object.keys(templates).find(id => skinOn(controls?.skins?.[id], ymd(date), () => within(day, templates[id].from, templates[id].to))) || null;
+  return Object.keys(templates).find(id => skinOn(controls?.skins?.[id], ymd(date), () => yearlyOn(templates[id], date))) || null;
 }
 
 /** Which template this page shows, and whether that still needs a lab key; null for none. */
@@ -86,7 +89,7 @@ export const GUESS_KEY = 'juegos-de-salon:season-guess';
 function remember(id, t) {
   try {
     const fondo = getComputedStyle(document.documentElement).getPropertyValue('--fondo').trim();
-    if (fondo) localStorage.setItem(GUESS_KEY, JSON.stringify({ id, from: t.from, to: t.to, fondo }));
+    if (fondo) localStorage.setItem(GUESS_KEY, JSON.stringify({ id, from: t.from, to: t.to, ends: t.ends, fondo }));
   } catch (_) {}
 }
 function forget() {
@@ -101,13 +104,14 @@ const deco = (cls, text = '') => {
   d.setAttribute('aria-hidden', 'true');
   return d;
 };
-const once = el => el.addEventListener('animationend', e => { if (e.target === el && /season-(fly|hide|loom|scuttle|stare|shamble|strut)$/.test(e.animationName)) el.remove(); });
+const once = el => el.addEventListener('animationend', e => { if (e.target === el && /season-(fly|hide|loom|scuttle|stare|shamble|strut|santa|slide|balloon)$/.test(e.animationName)) el.remove(); });
 
 /** The touches a template names. `forced` (?season=<id>): the rare ones show every time, to look at them. */
 function decorate(t, forced) {
   if (t.corner) document.body.append(deco('season-corner'));
   if (t.motes?.length) motes(t.motes);
   if (t.fall?.emojis?.length && !still()) fall(t.fall);
+  if (t.drift) document.body.append(deco('season-drift'));
   const home = !!document.getElementById('hero-emoji');
   if (!home || still()) return;
   if (t.flyby) { const f = deco('season-flyby', t.flyby); once(f); document.body.append(f); }
@@ -115,7 +119,8 @@ function decorate(t, forced) {
     const p = deco('season-peek', t.peek.emoji); once(p);
     setTimeout(() => document.body.append(p), 4000);
   }
-  if (t.scares?.length) scares(t.scares);
+  if (t.scares?.length) scares(t.scares, SCARE);
+  if (t.visits?.length) scares(t.visits, VISIT);
   if (t.strut) strut(t.strut);
 }
 
@@ -125,12 +130,14 @@ const rnd = (a, b) => a + Math.random() * (b - a);
  * `count` at a time, each from a random column, taking `pace` [min, max] seconds to cross the screen
  * and swaying `sway` px to each side, at its own rhythm, so they never fall in step.
  */
-function fall({ emojis, count = 14, pace = [9, 17], sway = 18 }) {
+function fall({ emojis, count = 14, pace = [9, 17], sway = 18, flakes = 0 }) {
   const box = deco('season-fall');
-  for (let i = 0; i < count; i++) {
-    const e = Object.assign(document.createElement('span'), { textContent: pickOne(emojis) });
-    const dur = rnd(...pace);
-    e.style.cssText = `left:${rnd(0, 96).toFixed(1)}%;font-size:${rnd(16, 28).toFixed(0)}px;--sway:${sway}px;--spin:${Math.round(sway * 1.4)}deg;animation-duration:${dur.toFixed(1)}s,${(rnd(2.4, 4) * (sway < 18 ? 1.5 : 1)).toFixed(1)}s;animation-delay:-${rnd(0, dur).toFixed(1)}s,-${rnd(0, 3).toFixed(1)}s`;
+  for (let i = 0; i < count + flakes; i++) {
+    // after the emojis, `flakes` plain dots (the template's css draws .season-flake), a little slower
+    const flake = i >= count;
+    const e = Object.assign(document.createElement('span'), { textContent: flake ? '·' : pickOne(emojis), className: flake ? 'season-flake' : '' });
+    const dur = rnd(...pace) * (flake ? 1.3 : 1);
+    e.style.cssText = `left:${rnd(0, 96).toFixed(1)}%;font-size:${rnd(16, 28).toFixed(0)}px;--d:${rnd(3, 6).toFixed(1)}px;--sway:${sway}px;--spin:${Math.round(sway * 1.4)}deg;animation-duration:${dur.toFixed(1)}s,${(rnd(2.4, 4) * (sway < 18 ? 1.5 : 1)).toFixed(1)}s;animation-delay:-${rnd(0, dur).toFixed(1)}s,-${rnd(0, 3).toFixed(1)}s`;
     box.append(e);
   }
   document.body.append(box);
@@ -155,15 +162,17 @@ function strut({ emoji = '🦃', count = 1, every = 25000 }) {
 
 /** How each scare moves (season.css); an emoji not listed looms. */
 const SCARE = { '💀': 'season-loom', '🕷️': 'season-scuttle', '👀': 'season-stare', '🧟': 'season-shamble' };
+/** How each visit moves (season.css): the friendly cousins of the scares; an emoji not listed leans in like 🎅. */
+const VISIT = { '🎅': 'season-santa', '🐧': 'season-slide', '🎁': 'season-balloon' };
 const EVERY = 40000;
-/** A big fright every 40 s while the page is in view, each a random one but never the last one again. */
-function scares(emojis) {
+/** A big fright (or a visit) every 40 s while the page is in view, each a random one but never the last one again. */
+function scares(emojis, moves) {
   let last = null;
   const next = () => {
     if (document.hidden) return; // a tab in the background does not pile them up
     const e = pickOne(emojis.length > 1 ? emojis.filter(x => x !== last) : emojis);
     last = e;
-    const s = deco(SCARE[e] || 'season-loom', e); once(s);
+    const s = deco(moves[e] || Object.values(moves)[0], e); once(s);
     document.body.append(s);
   };
   setTimeout(() => { next(); setInterval(next, EVERY); }, 8000);

@@ -234,7 +234,7 @@ export function skinRows({ remote, templates = {}, today }) {
   return Object.entries(templates).map(([id, t]) => {
     const c = remote?.[id] || {};
     const mode = ['yearly', 'dates', 'off'].includes(c.mode) ? c.mode : 'yearly';
-    const row = { id, mode, from: c.from || null, until: c.until || null, yearly: { from: t.from, to: t.to }, public: t.public !== false, saved: !!remote?.[id] };
+    const row = { id, mode, from: c.from || null, until: c.until || null, yearly: { from: t.from, to: t.to, ends: t.ends || null }, public: t.public !== false, saved: !!remote?.[id] };
     if (mode === 'off') return { ...row, status: 'off', days: null };
     if (mode === 'dates') {
       if (!row.from) return { ...row, status: 'off', days: null };
