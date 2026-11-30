@@ -61,9 +61,9 @@ export const STEP = 1 / 120;
  */
 export const TUNING = {
   steerTime: 0.15,        // s from centre to full lock
-  topGravel: 53,          // m/s: 15 % under asphalt's (the owner, 2026-11-28: «disminuye la velocidad máxima solo en un 15 % … pero aumenta lo resbaloso»)
+  topGravel: 58,          // m/s: 6 % under asphalt's (15 % until the owner, 2026-11-29: «el avance del vehículo por tierra sigue siendo demasiado lento. Permite más aceleración, pero obviamente más derrape»)
   topAsphalt: 62,
-  gravelAccel: 1,         // acceleration × this on gravel (0.75 until the owner, 2026-11-28: «sigue estando demasiado lento en camino de tierra»)
+  gravelAccel: 1.3,       // acceleration × this on gravel (0.75, then 1 on 2026-11-28; 1.3 since the owner, 2026-11-29: long gravel stretches were boring, and the slide pays for it below)
   dragPower: 3,           // how the drag grows toward the top speed: (v / top)^this (2 until 2026-11-28: the car crept toward the top and never reached it)
   topOff: 18,             // off the road
   accel: 10,              // m/s²
@@ -74,13 +74,13 @@ export const TUNING = {
   lockSlow: 40,           // degrees of steering when slow…
   lockFast: 14,           // …and from `lockSpeed` up
   lockSpeed: 42,          // m/s where the lock reaches lockFast (the old top speed, so the steering feels as before)
-  gripGravel: 10,         // m/s² of sideways grip (11, then 14; 10 since the owner, 2026-11-28: gravel slipperier)
+  gripGravel: 9,          // m/s² of sideways grip (14, 11, 10; 9 since the owner, 2026-11-29: faster on gravel «pero obviamente más derrape»)
   gripAsphalt: 16,
   gripOff: 5,
   handbrake: 0.45,        // grip × this with the handbrake
   overSteer: 3.0,         // how far the nose may turn in past what the grip holds
   align: 3.0,             // how fast the rear pulls the nose back toward the travel, 1/s
-  gravelAlign: 0.6,       // align × this on gravel: a slide there lasts longer (the owner, 2026-11-28: slipperier)
+  gravelAlign: 0.5,       // align × this on gravel: a slide there lasts longer (0.6 until the owner, 2026-11-29: more drift)
   offAccel: 0.6,          // acceleration × this off the road
   reverseAccel: 7,        // m/s² backwards: the brake held with the car stopped (the owner, 2026-11-26: faster)
   topReverse: 14,         // m/s

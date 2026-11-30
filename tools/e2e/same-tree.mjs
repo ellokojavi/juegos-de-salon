@@ -26,8 +26,13 @@ export async function sameTree(site, root = ROOT) {
 }
 
 let checked = null;
-/** Once per process, only for an explicit local SITE (CI and the default port serve the checkout itself). */
-export function checkSiteOnce(site = process.env.SITE) {
+/**
+ * Once per process, for a local SITE, the default port included (on 2026-11-29 a run with no SITE met
+ * another server on 8765 and failed with an obscure «localStorage access denied»); not on CI, whose
+ * server is the checkout itself.
+ */
+export const DEFAULT_SITE = 'http://localhost:8765';
+export function checkSiteOnce(site = process.env.SITE || process.env.SITIO || (process.env.CI ? '' : DEFAULT_SITE)) {
   if (!isLocal(site)) return Promise.resolve();
   return (checked ??= sameTree(site));
 }
