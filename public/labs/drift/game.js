@@ -561,6 +561,8 @@ window.__drift = {
   get tuning() { return { ...E.TUNING }; },
   /** The view on screen: '2d' or '3d' (a phone without WebGL plays 2D whatever it chose). */
   get scene() { return sc ? sc.kind || '2d' : null; },
+  /** Where the 3D camera looks from behind the car (rad), or null in 2D. */
+  get camAngle() { return sc?.camAngle ? sc.camAngle() : null; },
   /** What the controls read now ({ steer, throttle, brake, handbrake }). */
   get input() { return input ? input.read() : null; },
   /** The race's sound now: { running, hz, gear, skid, gravel, crowd } (audio.js). */

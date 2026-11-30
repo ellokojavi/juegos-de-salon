@@ -82,6 +82,13 @@ for (const width of [375, 320]) {
   ok(await b.until("(c => c.vx * Math.cos(c.h) + c.vy * Math.sin(c.h) < -3)(window.__drift.g.car)", 8000), `${width}: the circle slid down 45 px stops the car and backs it up (${(await car()).v.toFixed(1)} m/s)`);
   ok(await b.evaluate("document.getElementById('stage').classList.contains('dr-backing') && getComputedStyle(document.querySelector('.dr-touch--circle'), '::after').content.includes('R')"), `${width}: backing up, the circle shows «R»`);
   await b.shot(`reverse-${width}`);
+  // Backing up a while, steering too, the 3D camera holds its angle (the owner, 2026-11-29)
+  if (await b.evaluate('window.__drift.camAngle !== null')) {
+    const cam0 = await b.evaluate('window.__drift.camAngle');
+    await move(8, rx + 60, y + 45); await sleep(1500);
+    const cam1 = await b.evaluate('window.__drift.camAngle');
+    ok(Math.abs(cam1 - cam0) < 0.01, `${width}: 3D: backing up and steering, the camera holds its angle (${cam0.toFixed(3)} → ${cam1.toFixed(3)} rad)`);
+  }
   await move(8, rx, y - 50); await b.until("!document.getElementById('stage').classList.contains('dr-backing')", 5000);
   await lift(8); await sleep(100);
   ok(await b.evaluate("document.querySelectorAll('.dr-touch').length === 0"), `${width}: lifting the finger clears its circle`);
