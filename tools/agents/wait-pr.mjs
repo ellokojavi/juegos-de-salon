@@ -64,6 +64,7 @@ export function fromRest(pull, runs) {
     state: pull.merged ? 'MERGED' : pull.state === 'closed' ? 'CLOSED' : 'OPEN',
     mergeable: pull.mergeable_state === 'dirty' ? 'CONFLICTING' : 'MERGEABLE',
     checks: runs.map(c => ({ name: c.name, conclusion: c.conclusion ? c.conclusion.toUpperCase() : null })),
+    head: pull.head?.sha,
   };
 }
 
@@ -72,12 +73,24 @@ const REPO = 'ellokojavi/juegos-de-salon';
 
 function read(pr) {
   try {
-    const j = run(['pr', 'view', pr, '--json', 'state,mergeable,statusCheckRollup']);
-    return { state: j.state, mergeable: j.mergeable, checks: (j.statusCheckRollup || []).map(c => ({ name: c.name, conclusion: c.conclusion || null })) };
+    const j = run(['pr', 'view', pr, '--json', 'state,mergeable,statusCheckRollup,headRefOid']);
+    return { state: j.state, mergeable: j.mergeable, checks: (j.statusCheckRollup || []).map(c => ({ name: c.name, conclusion: c.conclusion || null })), head: j.headRefOid };
   } catch (_) {
     const pull = run(['api', `repos/${REPO}/pulls/${pr}`]);
     return fromRest(pull, run(['api', `repos/${REPO}/commits/${pull.head.sha}/check-runs?per_page=100`]).check_runs);
   }
+}
+
+/**
+ * Whether a read is of an older head than the one this folder just pushed (2026-11-29: run right
+ * after a push, the waiter read the previous commit's red `tests` and said `failed` while the new run
+ * had not started). Only from the PR's own branch, with HEAD pushed: then GitHub must catch up to it.
+ */
+export function staleHead(seenHead, local, upstream) {
+  return Boolean(seenHead && local && local === upstream && seenHead !== local);
+}
+function localHeads() {
+  try { const git = a => execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); return [git(['rev-parse', 'HEAD']), git(['rev-parse', '@{u}'])]; } catch (_) { return [null, null]; }
 }
 
 /** Whether this folder is the PR's own branch, so syncing it here is the session's own work. */
@@ -95,8 +108,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (;;) {
     let seen = null;
     try {
-      seen = outcome(read(pr));
+      const r = read(pr);
+      seen = outcome(r);
       errors = 0;
+      if (seen && seen !== 'merged' && seen !== 'closed' && staleHead(r.head, ...localHeads()) && onHead(pr)) {
+        console.error(`wait-pr: GitHub still shows ${String(r.head).slice(0, 7)}, not the pushed head; reading again`);
+        seen = null;
+      }
     } catch (e) {
       const why = (e.stderr?.toString() || e.message).trim().split('\n').at(-1);
       if (++errors >= MAX_ERRORS) { console.log(`#${pr}: unreadable (${why})`); process.exit(3); }

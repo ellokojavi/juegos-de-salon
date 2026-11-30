@@ -5,3 +5,4 @@ level: patch
 - Drift circuit generator: a circuit now goes in only if the simulated expert laps it in both views without crashing (standard 13), and no ramp may stand within 25 m of a gate on the finished road.
 - E2E scripts: with no `SITE`, the check that the local server serves this tree now also covers the default port (8765), so a run against another server fails with a clear message instead of «localStorage access denied».
 - Drift circuit generator: each circuit keeps its seed, so `--check` (the generator's test) makes again only those seeds, in 7 s instead of 50 s.
+- `wait-pr.mjs`: run from the PR's branch right after a push, it no longer reports the previous commit's red check; it waits until GitHub shows the pushed head.

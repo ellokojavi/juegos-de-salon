@@ -1,6 +1,6 @@
 // What a waiting session is told about its PR (D-400).
 import assert from 'node:assert/strict';
-import { outcome, fromRest, MAX_ERRORS, settle, CONFLICT_READS } from './wait-pr.mjs';
+import { outcome, fromRest, MAX_ERRORS, settle, CONFLICT_READS, staleHead } from './wait-pr.mjs';
 
 const open = (checks = [], mergeable = 'MERGEABLE') => ({ state: 'OPEN', mergeable, checks });
 assert.equal(outcome({ state: 'MERGED', mergeable: 'UNKNOWN', checks: [] }), 'merged');
@@ -27,4 +27,10 @@ assert.equal(settle('conflict', st.conflicts).stop, true, 'conflict read every t
 assert.deepEqual(settle(null, CONFLICT_READS - 1), { stop: false, conflicts: 0 }, 'the conflict went away: the streak starts over');
 assert.equal(settle('merged', 1).stop, true, 'merged stops at once, even mid-streak');
 assert.equal(settle('failed: tests').stop, true, 'a red check stops at once');
+// A read of an older head than the one just pushed is not the PR's outcome
+assert.equal(staleHead('aaa', 'bbb', 'bbb'), true, 'GitHub still shows the previous commit: read again');
+assert.equal(staleHead('bbb', 'bbb', 'bbb'), false, 'the pushed head: its checks count');
+assert.equal(staleHead('aaa', 'bbb', 'aaa'), false, 'a local commit not pushed yet: GitHub is right');
+assert.equal(staleHead(undefined, 'bbb', 'bbb'), false, 'no head read: nothing to compare');
+assert.equal(fromRest({ state: 'open', head: { sha: 'abc' } }, []).head, 'abc', 'the REST read carries the head too');
 console.log('wait-pr: merged, closed, a red required check or a conflict, green');
