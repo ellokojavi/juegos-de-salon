@@ -274,8 +274,8 @@ export function escena(canvas) {
   }
   resize();
 
-  function settle(track, name) {
-    const setting = settingOf(track, name);
+  function settle(track) {
+    const setting = settingOf(track);
     if (world && world.track === track && world.setting === setting) return world;
     const S = SETTINGS[setting];
     world = { track, setting, S, ...scenery(track, setting) };
@@ -302,7 +302,7 @@ export function escena(canvas) {
     const dt = Math.min(0.1, lastNow ? (now - lastNow) / 1000 : 0);
     lastNow = now;
     const car = g.car;
-    const { S } = settle(g.track, view.setting);
+    const { S } = settle(g.track);
     if (g !== lastG) {
       lastG = g; head = 0; count = 0; prevRear = null; lastCar = null; rings.length = 0;
       seenHits = car.hits?.length || 0;

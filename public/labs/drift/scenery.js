@@ -255,8 +255,8 @@ export function near(map, cx, cy, reach, out = []) {
   return out;
 }
 
-/** The setting a stage is drawn in: the lab panel's pick, or the stage's own. */
-export const settingOf = (track, pick) => (SETTINGS[pick] ? pick : SETTINGS[track.setting] ? track.setting : 'meadow');
+/** The setting a stage is drawn in, its weather: always the stage's own (the lab panel's pick is gone, 2026-11-29). */
+export const settingOf = track => (SETTINGS[track.setting] ? track.setting : 'meadow');
 
 /**
  * What the car can hit, as circles for the engine (`track.solids`): a tree's trunk (its crown is

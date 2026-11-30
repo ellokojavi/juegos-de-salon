@@ -10,7 +10,6 @@
 import { el } from '../../assets/js/ui.js';
 import { TUNING, DEFAULT_TUNING } from './engine.js';
 import { TUNING_KEY } from './rules.js';
-import { SETTING_NAMES } from './scenery.js';
 import { STAGES, DEFAULT_TRACK, TRACKS } from './tracks.js';
 
 /**
@@ -18,7 +17,7 @@ import { STAGES, DEFAULT_TRACK, TRACKS } from './tracks.js';
  * 3D is the game since the redesign (the owner, 2026-11-28): the 2D view from above is its fallback for a
  * phone without WebGL, frozen, and the lab's panel still offers it to compare.
  */
-export const DEFAULT_VIEW = Object.freeze({ mode: 'fixed', ahead: 40, reach: 75, setting: 'stage', stage: DEFAULT_TRACK, scene: '3d', ghost: 'mine' });
+export const DEFAULT_VIEW = Object.freeze({ mode: 'fixed', ahead: 40, reach: 75, stage: DEFAULT_TRACK, scene: '3d', ghost: 'mine' });
 /** The two views: from behind the car (scene3d.js, the game) and from above (scene.js, its fallback). */
 export const SCENES = ['3d', '2d'];
 /**
@@ -78,7 +77,8 @@ export function loadTuning() {
   // 70 m was the default until the owner asked for more zoom (2026-11-26): an old save holding it takes the new one
   if (!Number.isFinite(view.ahead) || view.ahead === 70) view.ahead = DEFAULT_VIEW.ahead;
   if (!Number.isFinite(view.reach)) view.reach = DEFAULT_VIEW.reach;
-  if (view.setting !== 'stage' && !SETTING_NAMES.includes(view.setting)) view.setting = DEFAULT_VIEW.setting;
+  // (the setting picker is gone: each circuit has its own weather, 2026-11-29)
+  delete view.setting;
   if (view.stage !== 'week' && view.stage !== 'day' && !STAGES.includes(view.stage)) view.stage = DEFAULT_VIEW.stage;
   if (!SCENES.includes(view.scene)) view.scene = DEFAULT_VIEW.scene;
   if (!GHOSTS.includes(view.ghost)) view.ghost = DEFAULT_VIEW.ghost;
@@ -111,16 +111,14 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
   // The stage: a new one starts a new run on it when the panel closes (the owner's track ideas, 2026-11-27)
   // The circuit: this week's (the default, the one everyone drives), or any of the pool to try it
   const stages = el('div', { class: 'chips', role: 'group', 'aria-label': T.tuneStage });
-  const EMOJI = { meadow: '🌿', forest: '🔥', plain: '🌙' };
+  // Each circuit's weather, as the scene draws it (scenery.js SETTINGS, scene3d.js SKY): a sunny meadow,
+  // a burnt forest at sunset, a plain at night (the owner, 2026-11-29: «distintos circuitos que tienen
+  // asignados ciertos climas y reflejados en cómo se ve… en el testeo solo deba elegir la etapa»)
+  const EMOJI = { meadow: '☀️', forest: '🌅', plain: '🌙' };
   const label = id => id === 'week' ? T.stageWeek : id === 'day' ? T.stageDay : TRACKS[id].name ? `🏝️ ${TRACKS[id].name}` : `${EMOJI[TRACKS[id].setting]} ${Number(id.slice(1))}`;
   const paintStages = () => stages.replaceChildren(...['week', 'day', ...STAGES].map(m =>
     el('button', { type: 'button', class: 'chip-btn' + (view.stage === m ? ' on' : ''), 'aria-pressed': String(view.stage === m), onClick: () => { view.stage = m; save(view); paintStages(); } }, label(m))));
   paintStages();
-  // The setting: the stage's own, or any of the three to look at it (the scene redraws at once)
-  const settings = el('div', { class: 'seg dr-tune-schemes', role: 'group', 'aria-label': T.tuneSetting });
-  const paintSettings = () => settings.replaceChildren(...[['stage', T.settingStage], ['meadow', T.settingMeadow], ['forest', T.settingForest], ['plain', T.settingPlain]].map(([m, label]) =>
-    el('button', { type: 'button', class: view.setting === m ? 'on' : '', 'aria-pressed': String(view.setting === m), onClick: () => { view.setting = m; save(view); paintSettings(); } }, label)));
-  paintSettings();
   // The view: 3D (the game) or 2D from above (its fallback), each with its own values and controls
   const scenes = el('div', { class: 'seg', role: 'group', 'aria-label': T.sceneLabel });
   const paintScenes = () => scenes.replaceChildren(...SCENES.map(k => el('button', {
@@ -169,7 +167,6 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
     el('p', { class: 'dr-tune-name' }, T.sceneLabel), scenes,
     el('p', { class: 'dr-tune-name' }, T.tuneControls), reach,
     el('p', { class: 'dr-tune-name' }, T.tuneCamera), camera, ahead,
-    el('p', { class: 'dr-tune-name' }, T.tuneSetting), settings,
     top, ...cars,
     el('div', { class: 'btn-row' }, copy, defaults));
   const layer = el('div', { class: 'hoja-capa', id: 'tuning-layer' }, el('div', { class: 'hoja-fondo', onClick: close }), sheet);

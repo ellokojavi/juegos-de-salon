@@ -25,6 +25,7 @@ import { botonCompartir, taglineLine } from '../../assets/js/compartir.js';
 import { result } from '../../assets/js/share-templates.js';
 import { cuentaRegresiva, CUENTA_SALE_MS } from '../../assets/js/cuenta-regresiva.js';
 import { labAccess } from '../../assets/js/lab-access.js';
+import { backGuard } from '../../assets/js/back-guard.js';
 import { GAME_ID, LOCALES } from './rules.js';
 import { TRACKS, STAGES, circuitFor, loadDay } from './tracks.js';
 import * as E from './engine.js';
@@ -195,7 +196,7 @@ function renderLivery() {
 
 /** What the car can hit on this stage: the trees and rocks of the setting the scene draws. */
 function arm(track) {
-  const land = scenery(track, settingOf(track, view.setting));
+  const land = scenery(track, settingOf(track));
   track.solids = solids(land);
   // Where the car parks after the finish (finale.js): the pits, on a circuit with room for them
   track.pit = land.pit;
@@ -508,6 +509,9 @@ function init() {
   // Instrucciones and Entrar as dialogs behind the lab flag cover-dialogs (C-8)
   coverWithDialogs($('#screen-intro'), { lang, alTocar: () => SFX.tap() });
   $('#btn-play').addEventListener('click', () => { SFX.tap(); A.wake(); startRun(); });
+  // The phone's Back mid-run asks to stay, leave or start over (back-guard.js; the owner, 2026-11-29:
+  // «no solamente pueda retomar el juego o salir, sino también reiniciarlo»): a new run on the same stage
+  backGuard().restartWith(() => { if ($('#screen-play').classList.contains('active')) { SFX.tap(); A.wake(); newRun(); } });
   $('#btn-reset').setAttribute('aria-label', T.resetLabel);
   $('#btn-reset').addEventListener('click', () => { if (S.live && !S.paused) E.reset(S.g); });
   $('#pause').addEventListener('pointerdown', ev => { ev.stopPropagation(); unpause(); });

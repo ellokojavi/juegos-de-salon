@@ -114,6 +114,13 @@ for (const width of [375, 320]) {
     // Paused when hidden, and a reload offers to continue the run
     await b.evaluate("document.getElementById('btn-again').click(); 1");
     ok(await b.until("!document.getElementById('cuenta') && window.__drift.S.live", 7000), `${width}: «Jugar otra vez» starts a new run`);
+    // The phone's Back mid-run: stay, leave or start over (back-guard.js restartWith); Restart is a new run here
+    await b.evaluate("window.__oldRun = window.__drift.g; history.back(); 1");
+    ok(await b.until("!!document.getElementById('btn-back-guard-restart')", 2000), `${width}: Back mid-run offers to restart, besides staying and leaving`);
+    await b.shot(`back-guard-${width}`);
+    await b.evaluate("document.getElementById('btn-back-guard-restart').click(); 1");
+    ok(await b.until("!document.getElementById('back-guard') && document.querySelector('#screen-play.active') && window.__drift.g !== window.__oldRun && window.__drift.g.t === 0 && window.__drift.S.live", 3000), `${width}: «Reiniciar» starts the run over on the same stage`);
+    ok(await b.evaluate("!!history.state?.backGuard"), `${width}: and Back still asks during the new run`);
     await b.evaluate("document.getElementById('btn-pause').click(); 1");
     ok(await b.evaluate("!document.getElementById('pause').hidden && window.__drift.S.paused"), `${width}: ⏸ pauses the run`);
     const t = await b.evaluate('window.__drift.g.t'); await sleep(500);
