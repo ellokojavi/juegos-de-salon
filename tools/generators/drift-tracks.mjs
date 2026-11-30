@@ -4,7 +4,7 @@
  * data (pieces and features), so every phone builds the same circuit without deciding anything.
  *
  *   node tools/generators/drift-tracks.mjs            writes the pools: the week's (12 circuits) and the day's (28)
- *   node tools/generators/drift-tracks.mjs --check    says whether each committed circuit is what its seed makes, in 7 s
+ *   node tools/generators/drift-tracks.mjs --check    says whether each committed circuit meets the standards, in seconds
  *
  * The standards (the owner, 2026-11-27: «el circuito debe durar aproximadamente 1 minuto… un circuito
  * cerrado»; «es importante definir los estándares»), each checked here and again in engine.test.mjs:
@@ -300,6 +300,45 @@ export function intoPits(g, pit) {
 /** Why draws were turned down, by standard (for tuning the generator: `WHY` after `pool()`). */
 export const WHY = {};
 const no = r => { WHY[r] = (WHY[r] || 0) + 1; return true; };
+/**
+ * The standards a circuit's road must meet once its pieces and features are chosen (3 to 13 above):
+ * its par (ms) when it meets them all, else null. The generator calls it on every candidate and
+ * --check on every committed circuit (`expert` false there: the simulated expert's laps are chaotic
+ * enough that another processor flips one; drift-humans.test.mjs holds the week's to its crash rate).
+ */
+export function standards(stage, slot, { expert = true } = {}) {
+    const t = E.buildTrack(stage);
+    if ((t.length < 500 || t.length > 850) && no('len')) return null;
+    if (!clear(t) && no('clear')) return null;
+    if (!(slot % 2 ? t.ramps.length : t.branches.length) && no(slot % 2 ? 'ramp' : 'fork')) return null;
+    // Standard 3 again on the road as built: a ramp snaps to the nearest point and the gates move with
+    // the finished road, so a ramp placed 25 m clear could stand 24 m from a gate (c10, 2026-11-29)
+    const gap = (a, b) => { const d = Math.abs(b - a); return Math.min(d, t.length - d); };
+    if (t.ramps.some(r => t.gates.some(gt => gap(gt.s, r.s) < 25)) && no('ramp gate')) return null;
+    // An animal that crosses (animals.js): a lap of 30 s needs room for it
+    if (!t.animals.length && no('animal')) return null;
+    const { stands, crowd } = people(t);
+    if (stands.length < 2 || crowd.filter(c => c.kind === 'fan').length < 30 || crowd.filter(c => c.kind === 'bale').length < 15) { no('people'); return null; }
+    const land = scenery(t, stage.setting);
+    t.solids = solids(land);
+    // The autopilot laps it: the par, clean
+    const g = E.newGame({ track: t });
+    let worstOff = 0;
+    // (and the fastest it takes each ramp, for the room it needs after it)
+    const rampV = t.ramps.map(() => 0);
+    for (let i = 0; i < 120 * 150 && g.mode !== 'done'; i++) {
+      E.step(g, E.autopilot(g)); g.events.length = 0; worstOff = Math.max(worstOff, g.off);
+      t.ramps.forEach((r, k) => { if (Math.abs(g.progress - r.s) < 3) rampV[k] = Math.max(rampV[k], g.car.speed); });
+    }
+    const runs = straights(t);
+    if (t.ramps.some((r, k) => { const st = runs.find(x => r.s >= x.from && r.s <= x.to); return !st || st.to - r.s < rampRun(rampV[k]); }) && no('ramp run')) return null;
+    if ((g.mode !== 'done' || g.missed || g.car.hits.length || worstOff > 1.5) && no('clean')) return null;
+    if ((g.t < RACE[0] || g.t > RACE[1]) && no('race ' + Math.round(g.t / 5000) * 5)) return null;
+    if (!intoPits(g, land.pit) && no('pits')) return null;
+    if (expert && !expertClean(t) && no('expert')) return null;
+    return Math.round(g.t);
+}
+
 export function circuit(slot, n, kind = 'c', tries = 400) {
   const setting = SETTINGS[slot % 3];
   const rnd = seeded(kind === 'c' ? `drift:circuit:${n}` : `drift:day:${n}`);
@@ -325,35 +364,9 @@ export function circuit(slot, n, kind = 'c', tries = 400) {
     if (!tech.mid && no('mid')) continue;
     stage.narrow = tech.narrow;
     if (tech.zones) stage.zones = tech.zones.map(({ mid, ...z }) => z);
-    t = E.buildTrack(stage);
-    // Standard 3 again on the road as built: a ramp snaps to the nearest point and the gates move with
-    // the finished road, so a ramp placed 25 m clear could stand 24 m from a gate (c10, 2026-11-29)
-    const gap = (a, b) => { const d = Math.abs(b - a); return Math.min(d, t.length - d); };
-    if (t.ramps.some(r => t.gates.some(gt => gap(gt.s, r.s) < 25)) && no('ramp gate')) continue;
-    // An animal that crosses (animals.js): a lap of 30 s needs room for it
-    if (!t.animals.length && no('animal')) continue;
-    const { stands, crowd } = people(t);
-    if (stands.length < 2 || crowd.filter(c => c.kind === 'fan').length < 30 || crowd.filter(c => c.kind === 'bale').length < 15) { no('people'); continue; }
-    const land = scenery(t, setting);
-    t.solids = solids(land);
-    // The autopilot laps it: the par, clean
-    const g = E.newGame({ track: t });
-    let worstOff = 0;
-    // (and the fastest it takes each ramp, for the room it needs after it)
-    const rampV = t.ramps.map(() => 0);
-    for (let i = 0; i < 120 * 150 && g.mode !== 'done'; i++) {
-      E.step(g, E.autopilot(g)); g.events.length = 0; worstOff = Math.max(worstOff, g.off);
-      t.ramps.forEach((r, k) => { if (Math.abs(g.progress - r.s) < 3) rampV[k] = Math.max(rampV[k], g.car.speed); });
-    }
-    const runs = straights(t);
-    if (t.ramps.some((r, k) => { const st = runs.find(x => r.s >= x.from && r.s <= x.to); return !st || st.to - r.s < rampRun(rampV[k]); }) && no('ramp run')) continue;
-    if ((g.mode !== 'done' || g.missed || g.car.hits.length || worstOff > 1.5) && no('clean')) continue;
-    if ((g.t < RACE[0] || g.t > RACE[1]) && no('race ' + Math.round(g.t / 5000) * 5)) continue;
-    const par = Math.round(g.t);
-    if (!intoPits(g, land.pit) && no('pits')) continue;
-    if (!expertClean(t) && no('expert')) continue;
-    // (its seed, so --check can make it again without searching the pool's other seeds)
-    return { ...stage, par, seed: n };
+    const par = standards(stage, slot);
+    if (par === null) continue;
+    return { ...stage, par };
   }
   return null;
 }
@@ -408,11 +421,14 @@ ${lines.join('\n')}
 if (import.meta.url === `file://${process.argv[1]}`) main();
 
 /**
- * --check (the test, under stop-tests' 60 s): each committed circuit is what its own seed makes, every
- * standard included (13, the expert's laps, too), in its slot, with the seeds rising as the search
- * takes them. It does not search the seeds in between again (most of a full run's two minutes): a
- * seed skipped there only matters when the generator changes, and then the full run writes them all.
+ * --check (the test, under stop-tests' 60 s): each committed circuit, in its slot, meets every standard
+ * from its own data, its par raced again within PAR_DRIFT. It does not search the pool again: the
+ * search races cars thousands of times, and on another processor (CI's x64 against a Mac's arm64) a
+ * last bit rounds otherwise and flips which candidate passes, so a full re-run differed on CI with the
+ * very same code (2026-11-29). Every standard except the expert's (13) is checked.
  */
+/** How far a re-raced par may stray from the committed one in --check (a share of it). */
+export const PAR_DRIFT = 0.02;
 async function check() {
   const pools = [['c', OUT, POOL, (await import('../../public/labs/drift/circuits.js')).CIRCUITS],
     ['d', OUT_DAY, POOL_DAY, (await import('../../public/labs/drift/circuits-day.js')).DAILY]];
@@ -420,12 +436,16 @@ async function check() {
   for (const [kind, f, size, list] of pools) {
     if (list.length !== size) bad.push(`${f.split('/').pop()}: ${list.length} circuits, not ${size}`);
     list.forEach((c, slot) => {
-      if (!Number.isInteger(c.seed) || (slot && c.seed <= list[slot - 1].seed)) { bad.push(`${c.id}: seed ${c.seed} out of order`); return; }
-      const again = circuit(slot, c.seed, kind);
-      if (!again || line(again) !== line(c)) bad.push(`${c.id}: seed ${c.seed} makes ${again ? 'another circuit' : 'none'}`);
+      const { par, ...stage } = c;
+      if (c.id !== `${kind}${String(slot + 1).padStart(2, '0')}` || c.setting !== SETTINGS[slot % 3]) { bad.push(`${c.id}: not slot ${slot + 1}'s id or setting`); return; }
+      const again = standards(stage, slot, { expert: false });
+      if (again === null) bad.push(`${c.id}: fails a standard`);
+      // The par is a raced time: on another processor (CI's x64 against a Mac's arm64) a last bit rounds
+      // otherwise and a lap of a sliding car drifts a few ms (d12 and d26, 2026-11-29)
+      else if (Math.abs(again - par) > par * PAR_DRIFT) bad.push(`${c.id}: par ${again} against ${par}`);
     });
   }
-  console.log(!bad.length ? '✓ circuits.js and circuits-day.js are what the generator writes' : `✗ ${bad.join('; ')}: run node tools/generators/drift-tracks.mjs`);
+  console.log(!bad.length ? `✓ the ${POOL + POOL_DAY} circuits meet the standards` : `✗ ${bad.join('; ')}: run node tools/generators/drift-tracks.mjs`);
   process.exit(bad.length ? 1 : 0);
 }
 
