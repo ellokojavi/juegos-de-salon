@@ -8436,6 +8436,19 @@
       "date": "2026-11-30T05:16:44.267Z",
       "fix": null,
       "flaky": false
+    },
+    {
+      "run": 46357811345,
+      "check": "end-to-end",
+      "pr": null,
+      "branch": "ccr-70f7e906-779wxm",
+      "commit": "1513589894e2feee45d3ea6ea95b309d4a6d4ed6",
+      "test": "drift/game.mjs",
+      "error": "✗ 320: the circle slid down 45 px stops the car and backs it up (0.0 m/s) {\"mode\":\"play\",\"vf\":0,\"input\":{\"steer\":0,\"throttle\":0,\"brake\":1,\"handbrake\":false,\"onPurpose\":true},\"hits\":0,\"resets\":0,\"onRoa",
+      "signature": "51b3239ac1",
+      "date": "2026-11-30T05:23:43.720Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
