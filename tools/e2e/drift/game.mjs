@@ -65,8 +65,9 @@ for (const width of [375, 320]) {
   await move(8, rx + 60, y - 50); await sleep(600);
   const b1 = await car();
   ok(b1.h < a.h - 0.05 && b1.v > a.v, `${width}: the circle slid up and right speeds up and turns right (${a.h.toFixed(2)} → ${b1.h.toFixed(2)}, ${a.v.toFixed(1)} → ${b1.v.toFixed(1)} m/s)`);
-  // Down and to the right: it brakes while it turns
-  await move(8, rx + 60, y + 50); await sleep(500);
+  // Down and to the right: it brakes while it turns (300 ms: by 500 a car nearly stopped in a slide has its
+  // nose pulled back toward where it slides, and a slow CI machine reaches that point sooner)
+  await move(8, rx + 60, y + 50); await sleep(300);
   const c = await car();
   ok(await b.evaluate('window.__drift.g.car.brake > 0.5 && window.__drift.g.car.steer > 0.5'), `${width}: the car knows the brake and the wheel applied (its brake lights and front wheels)`);
   ok(c.v < b1.v - 1 && c.h < b1.h, `${width}: the circle slid down brakes, and the car still turns (${b1.v.toFixed(1)} → ${c.v.toFixed(1)} m/s)`);
@@ -78,6 +79,9 @@ for (const width of [375, 320]) {
   await sleep(400);
   ok(await b.evaluate('window.__drift.input.handbrake === false'), `${width}: only for a moment`);
   // Reverse (the owner, 2026-11-28): the circle slid down 45 px stops the car and backs it up, «R» under it
+  // (on a slow machine the car may have left the road by now and been put back at the last gate, waiting
+  // for the throttle like a fresh start, where the brake does not back up: a touch of throttle runs it again)
+  if (await b.evaluate("window.__drift.g.mode === 'ready'")) { await move(8, rx, y - 50); await b.until("window.__drift.g.mode === 'play'", 2000); }
   await move(8, rx, y + 45);
   ok(await b.until("(c => c.vx * Math.cos(c.h) + c.vy * Math.sin(c.h) < -3)(window.__drift.g.car)", 8000), `${width}: the circle slid down 45 px stops the car and backs it up (${(await car()).v.toFixed(1)} m/s)`);
   ok(await b.evaluate("document.getElementById('stage').classList.contains('dr-backing') && getComputedStyle(document.querySelector('.dr-touch--circle'), '::after').content.includes('R')"), `${width}: backing up, the circle shows «R»`);
