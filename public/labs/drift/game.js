@@ -302,11 +302,21 @@ function play(e) {
   else if (e.type === 'scrape') vibrate(20);
   else if (e.type === 'rescue') SFX.tap();
   else if (e.type === 'charge') vibrate(12 * e.level);
-  else if (e.type === 'turbo') { SFX.pass(); vibrate([20, 30, 20 * e.level]); }
+  else if (e.type === 'turbo') { SFX.pass(); vibrate([20, 30, 20 * e.level]); boom(e.level); }
   // A hop over a small bump makes no noise: only a real flight (off a ramp, over a crest) does
   else if (e.type === 'jump' && !e.crest) SFX.flip();
   else if (e.type === 'land' && e.t > 0.25) { SFX.dice(); vibrate(40); }
   else if (e.type === 'finish') finish();
+}
+
+/** The turbo's reward: the screen's edges flare in its level's colour and its name pops over the car, bigger each level. */
+function boom(level) {
+  const stage = $('#stage');
+  stage.querySelectorAll('.dr-boom, .dr-flare').forEach(x => x.remove());
+  const flare = el('div', { class: `dr-flare dr-flare--${level}`, 'aria-hidden': 'true' });
+  const word = el('div', { class: `dr-boom dr-boom--${level}`, 'aria-hidden': 'true' }, T[`turbo${level}`]);
+  stage.append(flare, word);
+  setTimeout(() => { flare.remove(); word.remove(); }, 900);
 }
 
 /** A pill over the road for a moment: a lap's time, a split (`kind`: 'ahead' green, 'best' gold). */

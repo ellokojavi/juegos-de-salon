@@ -50,6 +50,34 @@ body.jugando { overflow: hidden; }
   @keyframes dr-flash { 0%, 70% { opacity: 1; } to { opacity: 0; } }
 }
 
+/* The turbo's reward (game.js boom): the edges flare in the level's colour and its name pops and flies
+   up, bigger each level */
+.dr-flare {
+  position: absolute; inset: 0; pointer-events: none; --burst: var(--cyan); --burst-rgb: var(--cyan-rgb);
+  background: radial-gradient(ellipse at 50% 62%, transparent 45%, rgb(var(--burst-rgb) / 0.55) 100%);
+  animation: dr-flare 0.7s ease-out forwards;
+}
+.dr-flare--2 { --burst: var(--orange); --burst-rgb: var(--orange-rgb); }
+.dr-flare--3 { --burst: var(--purple); --burst-rgb: var(--purple-rgb); }
+.dr-boom {
+  position: absolute; left: 50%; top: 52%; pointer-events: none; white-space: nowrap; --burst: var(--cyan); --burst-rgb: var(--cyan-rgb); --k: 1;
+  font: var(--fs-200) var(--font-display); letter-spacing: 0.04em; color: var(--ink);
+  -webkit-text-stroke: 2px var(--burst); text-shadow: 0 0 var(--s-12) var(--burst), var(--shadow-text);
+  animation: dr-boom 0.85s cubic-bezier(.2, 1.6, .4, 1) forwards;
+}
+.dr-boom--2 { --burst: var(--orange); --burst-rgb: var(--orange-rgb); --k: 1.25; }
+.dr-boom--3 { --burst: var(--purple); --burst-rgb: var(--purple-rgb); --k: 1.5; }
+@keyframes dr-flare { from { opacity: 1; } to { opacity: 0; } }
+@keyframes dr-boom {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(calc(var(--k) * 0.4)); }
+  25% { opacity: 1; transform: translate(-50%, -50%) scale(calc(var(--k) * 1.15)); }
+  60% { opacity: 1; transform: translate(-50%, -60%) scale(var(--k)); }
+  to { opacity: 0; transform: translate(-50%, -110%) scale(calc(var(--k) * 0.9)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes dr-boom { 0% { opacity: 0; transform: translate(-50%, -50%) scale(var(--k)); } 20%, 60% { opacity: 1; transform: translate(-50%, -50%) scale(var(--k)); } to { opacity: 0; transform: translate(-50%, -50%) scale(var(--k)); } }
+}
+
 /* The pace note: the next bend under the clock, centred, an arrow bent as far as the bend turns and
    its grade (6 nearly flat out … 1 a hairpin); «!» when it tightens; a chicane's second bend smaller */
 .dr-note {

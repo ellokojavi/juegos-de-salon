@@ -32,7 +32,7 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
 - **The controls: one thumb** (decision 24; `input.js`). The first finger down, anywhere, is the
   thumb: while it is down the car is on full throttle. Slid sideways it steers, analogue, through a
   curve (`steerOf`: half the travel turns under a third); slid down it brakes (from 30 % of the travel,
-  full at 75 %); up does nothing; lifted, the car coasts. The travel is 70 px (`reach`, the 🔧 panel
+  full at 75 %); up does nothing; lifted, the car coasts. The travel is 85 px (`reach`, the 🔧 panel
   sets it), and the centre follows a thumb that goes past it, so the way back answers at once. A mark
   is drawn above the thumb (its lower part red: the brake). A second finger, held or tapped, starts a
   drift by hand. Keyboard: ←/→ or A/D steer, ↑/W accelerates, ↓/S brakes, space drifts.
@@ -49,7 +49,10 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   drift at 0.6 of that rate, until a second finger joins it): cyan, orange, purple, as the sparks. It
   ends when the thumb is centred (under a quarter of the lock) or turned out of the drift for 0.2 s, or
   the car slows under 0.35 × the top speed; with the throttle down the level reached fires the turbo
-  (0.6, 1 or 1.5 s toward 1.2 × the top speed). The brake ends a turbo; a barrier ends a drift with
+  (0.6, 1 or 1.5 s toward 1.2 × the top speed), and fires it as a reward: a ball of fire and a ring of
+  sparks from the exhaust, the view kicked wider and the camera left behind for a moment, the screen's
+  edges flaring in the level's colour and its name popping over the car («¡Turbo!», «¡Súper turbo!»,
+  «¡Mega turbo!»), a flame longer each level with sparks trailing it. The brake ends a turbo; a barrier ends a drift with
   nothing.
 - **The kerb and the barrier** (decision 26): 1.5 m of kerb each side (a wheel on it drags), then a
   barrier, the whole lap. A car into it keeps the speed it has along it, less what the hit costs (a
