@@ -56,6 +56,8 @@ const START = {
   'labs/twins': [`document.getElementById('btn-play').click()`],
   // «Jugar» opens the first stage, saved as it loads
   'labs/cosmic-marble': [`document.getElementById('btn-play').click()`, `1`],
+  // «Jugar» opens stage 1, saved for resume
+  'labs/artifacts': [`document.getElementById('btn-jugar').click()`],
 };
 
 const b = await launch({ port: 0, dir: `${OUT}/p`, out: OUT });

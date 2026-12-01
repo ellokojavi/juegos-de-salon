@@ -9,14 +9,29 @@
  * it touches, as strong as the blow: a faint line where it rolls, a flash and a ring on a hard hit, a few
  * sparks on the hardest. Colours are read from the design tokens of base.css.
  */
-import { COLS, ROWS, R } from './engine.js';
+import { COLS, ROWS, R, SETTLE, G, CANNON_VX, CANNON_VY, CANNON_HOLD } from './engine.js';
+
+const PALETTES = [
+  ['#1d3a8a', '#2a1466', '#3a0f55'],
+  ['#13426b', '#1c2463', '#2f1054'],
+  ['#3d2078', '#521466', '#360d4c'],
+  ['#1b165e', '#32106e', '#4c1059'],
+  ['#2c0e4f', '#4e0d4a', '#5c0e38'],
+];
+const BG_GEARS = [
+  { x: 1.4, y: 2.3, r: 1.5, teeth: 12, speed: 0.14 },
+  { x: 6.6, y: 5.1, r: 1.9, teeth: 14, speed: -0.11 },
+  { x: 2.1, y: 8.7, r: 1.35, teeth: 10, speed: 0.16 },
+];
 
 export function escena(canvas) {
   const ctx = canvas.getContext('2d');
+  const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let px = 40, dpr = 1;
   const C = {};
   const sparks = [];          // particles: { x, y, vx, vy, life, max, colour, size }
   const squash = new Map();   // part → seconds left of its bounce
+  const recoil = new Map();   // cannon part → seconds left of its recoil
   const rings = [];           // shock waves: { x, y, t }
   const glows = [];           // where the ball touched: { seg, x, y, k (0 a roll … 1 a hard blow), life, max, colour }
   const pings = [];           // the ring of a hard hit: { x, y, k, t }
@@ -104,12 +119,94 @@ export function escena(canvas) {
     const ax = dir > 0 ? c + 1.98 : c + 0.02;
     ctx.beginPath(); ctx.moveTo(X(ax), X(cy)); ctx.lineTo(X(ax - 0.14 * dir), X(cy - 0.12)); ctx.lineTo(X(ax - 0.14 * dir), X(cy + 0.12)); ctx.fill(); ctx.restore();
   }
-  function part(p, fixed = false) {
+  function cannon(p, fixed, held) {
+    const { c, r } = p, dir = p.dir ?? 1;
+    const rec = recoil.get(p) || 0, kick = Math.sin(Math.min(1, rec / 0.22) * Math.PI) * 0.14;
+    const loaded = held?.part === p, charge = loaded ? Math.min(1, held.t / CANNON_HOLD) : 0;
+    const cx = c + 1, cy = r + 0.55, ang = dir > 0 ? -0.92 : Math.PI + 0.92;
+    // base
+    ctx.save();
+    ctx.fillStyle = fixed ? '#3b354d' : '#2a164f';
+    ctx.strokeStyle = fixed ? '#8f86a8' : C.purple;
+    ctx.lineWidth = Math.max(1.2, X(0.03));
+    ctx.beginPath(); ctx.roundRect(X(c + 0.2), X(r + 0.72), X(1.6), X(0.24), X(0.08)); ctx.fill(); ctx.stroke();
+    // barrel
+    ctx.translate(X(cx), X(cy)); ctx.rotate(ang); ctx.translate(-X(kick), 0);
+    glow(loaded ? C.yellow : C.pink, loaded ? 14 + 10 * charge : 10);
+    const g = ctx.createLinearGradient(0, -X(0.22), 0, X(0.22));
+    g.addColorStop(0, fixed ? '#6f6a82' : '#4a267a'); g.addColorStop(1, fixed ? '#3c384a' : '#231042');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.roundRect(-X(0.32), -X(0.21), X(0.95), X(0.42), X(0.14)); ctx.fill();
+    noGlow();
+    ctx.strokeStyle = loaded ? C.yellow : C.pink; ctx.lineWidth = Math.max(1.2, X(0.035)); ctx.stroke();
+    // muzzle ring
+    ctx.fillStyle = loaded ? '#fff4b0' : C.orange;
+    ctx.beginPath(); ctx.roundRect(X(0.55), -X(0.23), X(0.13), X(0.46), X(0.05)); ctx.fill();
+    // chamber charge core
+    if (loaded) {
+      ctx.fillStyle = `rgba(255,210,63,${0.4 + 0.6 * charge})`;
+      ctx.beginPath(); ctx.arc(X(0.1), 0, X(0.14 * (0.6 + 0.4 * charge)), 0, 7); ctx.fill();
+    }
+    ctx.restore();
+    // pivot bolt
+    ctx.save(); ctx.fillStyle = fixed ? '#cfd3e0' : C.pink; ctx.strokeStyle = '#fff'; ctx.lineWidth = X(0.035);
+    ctx.beginPath(); ctx.arc(X(cx), X(cy), X(0.1), 0, 7); ctx.fill(); ctx.stroke(); ctx.restore();
+  }
+  function cannonArc(p, ok = true) {
+    const dir = p.dir ?? 1, x0 = p.c + 1 + dir * 0.55, y0 = p.r + 0.1;
+    ctx.save();
+    for (let i = 1; i <= 9; i++) {
+      const t = i * 0.052, x = x0 + dir * CANNON_VX * t, y = y0 - CANNON_VY * t + 0.5 * G * t * t;
+      if (x < 0 || x > COLS || y < 0 || y > ROWS) break;
+      ctx.globalAlpha = (1 - i / 10) * 0.72;
+      ctx.fillStyle = ok ? C.yellow : C.red;
+      ctx.beginPath(); ctx.arc(X(x), X(y), Math.max(1.5, X(0.055 * (1 - i * 0.05))), 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  }
+  function portalPair(pt, building) {
+    const x1 = pt.c + 0.5, y1 = pt.r + 0.5, x2 = pt.toC + 0.5, y2 = pt.toR + 0.5;
+    if (building) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(46,230,214,0.18)'; ctx.lineWidth = Math.max(1.2, X(0.035));
+      ctx.setLineDash([X(0.14), X(0.14)]);
+      ctx.lineDashOffset = reducedMotion ? 0 : -clock * X(1.1);
+      ctx.beginPath(); ctx.moveTo(X(x1), X(y1));
+      ctx.quadraticCurveTo(X((x1 + x2) / 2), X(Math.min(y1, y2) - 0.8), X(x2), X(y2));
+      ctx.stroke(); ctx.restore();
+    }
+    const drawRing = (x, y, col, innerCol, dir) => {
+      const ang = reducedMotion ? 0 : clock * 2.2 * dir;
+      ctx.save(); ctx.translate(X(x), X(y));
+      glow(col, 16);
+      ctx.fillStyle = col === C.cyan ? 'rgba(46,230,214,0.18)' : 'rgba(255,46,136,0.18)';
+      ctx.beginPath(); ctx.arc(0, 0, X(0.38), 0, 7); ctx.fill();
+      ctx.rotate(ang);
+      ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.8, X(0.06)); ctx.lineCap = 'round';
+      for (let i = 0; i < 3; i++) {
+        const a0 = i * Math.PI * 2 / 3;
+        ctx.beginPath(); ctx.arc(0, 0, X(0.32), a0, a0 + 1.3); ctx.stroke();
+      }
+      noGlow();
+      ctx.rotate(-ang * 2);
+      ctx.strokeStyle = innerCol; ctx.lineWidth = Math.max(1.2, X(0.04));
+      for (let i = 0; i < 2; i++) {
+        const a0 = i * Math.PI;
+        ctx.beginPath(); ctx.arc(0, 0, X(0.18), a0, a0 + 1.8); ctx.stroke();
+      }
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, X(0.06), 0, 7); ctx.fill();
+      ctx.restore();
+    };
+    drawRing(x1, y1, C.cyan, '#e8fbff', 1);
+    drawRing(x2, y2, C.pink, C.purple, -1);
+  }
+  function part(p, fixed = false, held = null) {
     const { c, r } = p;
     if (p.type === 'ramp') p.dir > 0 ? wood(c, r + 0.1, c + 2, r + 0.9, fixed) : wood(c, r + 0.9, c + 2, r + 0.1, fixed);
     else if (p.type === 'plank') wood(c, r + 0.8, c + 2, r + 0.8, fixed);
     else if (p.type === 'spring') spring(p, fixed);
     else if (p.type === 'fan') fan(p, fixed);
+    else if (p.type === 'cannon') cannon(p, fixed, held);
   }
 
   /* The level's own pieces */
@@ -136,21 +233,117 @@ export function escena(canvas) {
     ctx.beginPath(); ctx.moveTo(X(f.c + 0.12), X(y)); ctx.lineTo(X(f.c + f.w - 0.12), X(y)); ctx.stroke(); ctx.restore();
     for (let i = 0; i < f.w * 2; i++) star(f.c + (i + 0.5) / 2, y, 0.2, clock * 1.6 * (i % 2 ? 1 : -1) + i);
   }
-  function basket(g) {
+  function basket(g, settleK = 0) {
     const { c, r } = g;
-    // a soft light inside
+    // a soft light inside, brightening as the ball settles
     const lg = ctx.createRadialGradient(X(c + 1), X(r + 0.6), 0, X(c + 1), X(r + 0.6), X(1.2));
-    lg.addColorStop(0, 'rgba(157,255,58,0.22)'); lg.addColorStop(1, 'rgba(157,255,58,0)');
+    lg.addColorStop(0, `rgba(157,255,58,${0.22 + 0.34 * settleK})`); lg.addColorStop(1, 'rgba(157,255,58,0)');
     ctx.fillStyle = lg; ctx.fillRect(X(c - 0.3), X(r - 0.4), X(2.6), X(1.6));
   }
   /** The basket's weave and rim, drawn over the ball so a ball inside reads as inside */
-  function basketFront(g, won) {
+  function basketFront(g, won, settleK = 0) {
     const { c, r } = g, x0 = c + 0.12, x1 = c + 1.88, top = r + 0.1, bot = r + 1;
-    ctx.save(); glow(C.lime, won ? 26 : 10 + Math.sin(clock * 3) * 4);
+    ctx.save(); glow(C.lime, won ? 26 : 10 + 12 * settleK + Math.sin(clock * 3) * 4);
     ctx.beginPath(); ctx.moveTo(X(x0), X(top)); ctx.lineTo(X(x0 + 0.08), X(bot)); ctx.lineTo(X(x1 - 0.08), X(bot)); ctx.lineTo(X(x1), X(top));
     ctx.strokeStyle = C.lime; ctx.lineWidth = X(0.12); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke();
+    if (settleK > 0) {
+      // Bright charge stroke rising symmetrically from bottom center up both walls
+      const mid = (x0 + x1) / 2, halfFloor = (x1 - x0 - 0.16) / 2, wallLen = Math.hypot(0.08, bot - top);
+      const totalHalf = halfFloor + wallLen, reach = settleK * totalHalf;
+      ctx.strokeStyle = '#eaffc2'; ctx.lineWidth = X(0.07); glow('#eaffc2', 14 * settleK);
+      for (const dir of [-1, 1]) {
+        const fx = mid + dir * Math.min(reach, halfFloor);
+        ctx.beginPath(); ctx.moveTo(X(mid), X(bot)); ctx.lineTo(X(fx), X(bot));
+        if (reach > halfFloor) {
+          const t = Math.min(1, (reach - halfFloor) / wallLen);
+          const wx0 = dir < 0 ? x0 + 0.08 : x1 - 0.08, wx1 = dir < 0 ? x0 : x1;
+          ctx.lineTo(X(wx0 + (wx1 - wx0) * t), X(bot + (top - bot) * t));
+        }
+        ctx.stroke();
+      }
+    }
     ctx.restore();
     for (const x of [x0, x1]) { ctx.fillStyle = C.pink; ctx.strokeStyle = '#fff'; ctx.lineWidth = X(0.04); ctx.beginPath(); ctx.arc(X(x), X(top), X(0.11), 0, 7); ctx.fill(); ctx.stroke(); }
+  }
+  /** Subtle background clockwork gear silhouette */
+  function drawGearShape(cx, cy, outerR, innerR, holeR, teeth, ang) {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
+    ctx.beginPath();
+    const steps = teeth * 2;
+    for (let i = 0; i < steps; i++) {
+      const a0 = i / steps * Math.PI * 2, a1 = (i + 0.55) / steps * Math.PI * 2;
+      const rr = i % 2 === 0 ? outerR : innerR;
+      if (i === 0) ctx.moveTo(Math.cos(a0) * rr, Math.sin(a0) * rr);
+      else ctx.lineTo(Math.cos(a0) * rr, Math.sin(a0) * rr);
+      ctx.lineTo(Math.cos(a1) * rr, Math.sin(a1) * rr);
+    }
+    ctx.closePath();
+    ctx.moveTo(holeR, 0); ctx.arc(0, 0, holeR, 0, Math.PI * 2, true);
+    ctx.fill('evenodd');
+    ctx.restore();
+  }
+  /** Dashed circuit link between a switch and its laser gate */
+  function circuitLink(sw, gate, open) {
+    const sx = sw.c + 0.5, sy = sw.r + 0.5, gx = (gate.x1 + gate.x2) / 2, gy = (gate.y1 + gate.y2) / 2;
+    ctx.save();
+    ctx.strokeStyle = open ? 'rgba(157,255,58,0.28)' : 'rgba(255,122,26,0.22)';
+    ctx.lineWidth = Math.max(1.2, X(0.035));
+    ctx.setLineDash([X(0.14), X(0.14)]);
+    ctx.lineDashOffset = reducedMotion ? 0 : -clock * X(0.9);
+    ctx.beginPath(); ctx.moveTo(X(sx), X(sy)); ctx.lineTo(X(gx), X(gy)); ctx.stroke();
+    ctx.restore();
+  }
+  /** Glowing diamond sensor switch */
+  function switchNode(sw, active) {
+    const cx = X(sw.c + 0.5), cy = X(sw.r + 0.5), rr = X(0.32);
+    const pulse = active ? 1 : 0.75 + 0.25 * Math.sin(clock * 4.5);
+    const col = active ? C.lime : C.orange;
+    ctx.save();
+    glow(col, (active ? 18 : 12) * pulse);
+    ctx.fillStyle = active ? 'rgba(157,255,58,0.24)' : 'rgba(255,122,26,0.22)';
+    ctx.beginPath(); ctx.arc(cx, cy, rr * 1.25, 0, 7); ctx.fill();
+    ctx.translate(cx, cy);
+    ctx.beginPath();
+    ctx.moveTo(0, -rr); ctx.lineTo(rr, 0); ctx.lineTo(0, rr); ctx.lineTo(-rr, 0); ctx.closePath();
+    ctx.fillStyle = active ? C.lime : C.bg1; ctx.fill();
+    ctx.strokeStyle = active ? '#eaffc2' : C.yellow; ctx.lineWidth = Math.max(1.5, X(0.05)); ctx.stroke();
+    ctx.fillStyle = active ? '#eaffc2' : C.orange;
+    ctx.beginPath(); ctx.arc(0, 0, rr * 0.34, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  /** Laser gate barrier with endpoint emitters */
+  function laserGate(f, open) {
+    const col = open ? C.lime : C.orange;
+    ctx.save();
+    if (!open) {
+      glow(C.orange, 12 + 4 * Math.sin(clock * 6));
+      ctx.strokeStyle = C.orange; ctx.lineWidth = Math.max(2, X(0.11)); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(X(f.x1), X(f.y1)); ctx.lineTo(X(f.x2), X(f.y2)); ctx.stroke();
+      noGlow();
+      ctx.strokeStyle = '#ffd27a'; ctx.lineWidth = Math.max(1, X(0.045));
+      ctx.setLineDash([X(0.18), X(0.14)]);
+      ctx.lineDashOffset = reducedMotion ? 0 : -clock * X(1.2);
+      ctx.beginPath(); ctx.moveTo(X(f.x1), X(f.y1)); ctx.lineTo(X(f.x2), X(f.y2)); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    for (const [x, y] of [[f.x1, f.y1], [f.x2, f.y2]]) {
+      ctx.fillStyle = col; ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(1, X(0.035));
+      ctx.beginPath(); ctx.arc(X(x), X(y), X(0.095), 0, 7); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  /** Collectible golden neon gear */
+  function gearItem(g) {
+    const bob = reducedMotion ? 0 : Math.sin(clock * 3.5) * 0.04;
+    const ang = reducedMotion ? 0 : clock * 1.4;
+    ctx.save();
+    glow(C.yellow, 14);
+    ctx.fillStyle = C.yellow;
+    drawGearShape(X(g.x), X(g.y + bob), X(0.28), X(0.20), X(0.09), 8, ang);
+    noGlow();
+    ctx.strokeStyle = '#fff8d6'; ctx.lineWidth = Math.max(1, X(0.025));
+    ctx.beginPath(); ctx.arc(X(g.x), X(g.y + bob), X(0.14), 0, 7); ctx.stroke();
+    ctx.restore();
   }
   /* The pipe the ball drops from: a cyan neon tube, the ball waiting hidden inside it (the start's cell is
      kept free, so the tube fits in it), light flowing down it, a bright rim at its mouth */
@@ -319,23 +512,37 @@ export function escena(canvas) {
     // the board shakes for a moment after an explosion
     if (shake > 0) ctx.translate((Math.random() - 0.5) * X(0.25) * shake, (Math.random() - 0.5) * X(0.25) * shake);
     { const W = canvas.width, H = canvas.height, sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, '#1d3a8a'); sky.addColorStop(0.65, '#2a1466'); sky.addColorStop(1, '#3a0f55');
+      const pal = PALETTES[Math.max(0, Math.min(PALETTES.length - 1, s.stage ?? 0))];
+      sky.addColorStop(0, pal[0]); sky.addColorStop(0.65, pal[1]); sky.addColorStop(1, pal[2]);
       ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
       ctx.fillStyle = 'rgba(255,255,255,0.5)'; for (let i = 0; i < 26; i++) { const h1 = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1, h2 = Math.abs(Math.sin(i * 78.233) * 12543.123) % 1, sx = h1 * W, sy = h2 * H * 0.7; ctx.beginPath(); ctx.arc(sx, sy, X(0.025) + (i % 3) * 0.4, 0, 7); ctx.fill(); }
       ctx.fillStyle = 'rgba(20,10,50,0.55)'; ctx.beginPath(); ctx.moveTo(0, H * 0.8); for (let k = 0; k <= 8; k++) ctx.lineTo(W * k / 8, H * (0.74 + 0.06 * Math.sin(k * 1.7))); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.045)';
+      for (const bg of BG_GEARS) drawGearShape(X(bg.x), X(bg.y), X(bg.r), X(bg.r * 0.84), X(bg.r * 0.42), bg.teeth, reducedMotion ? 0 : clock * bg.speed);
       ctx.fillStyle = 'rgba(255,255,255,0.22)';
       for (let c = 1; c < COLS; c++) for (let r = 1; r < ROWS; r++) { ctx.beginPath(); ctx.arc(X(c), X(r), Math.max(1.2, X(0.035)), 0, 7); ctx.fill(); }
       dangerFloor(W, H); }
+    const gateOpen = !!s.run?.gateOpen;
+    const sws = level.fixed.filter(f => f.type === 'switch'), gates = level.fixed.filter(f => f.type === 'gate');
+    for (const sw of sws) for (const g of gates) circuitLink(sw, g, gateOpen);
     for (const f of level.fixed) if (f.type === 'spikes') spikes(f);
     for (const f of level.fixed) if (f.type === 'wall') girder(f);
-    for (const f of level.fixed) if (f.type !== 'wall' && f.type !== 'spikes') part(f, true);
-    basket(level.goal);
+    for (const f of level.fixed) if (f.type === 'switch') switchNode(f, !!s.run?.triggered?.has(f));
+    for (const f of level.fixed) if (f.type === 'gate') laserGate(f, gateOpen);
+    for (const f of level.fixed) if (f.type === 'portal') portalPair(f, building);
+    for (const f of level.fixed) if (f.type !== 'wall' && f.type !== 'spikes' && f.type !== 'switch' && f.type !== 'gate' && f.type !== 'portal') part(f, true, s.run?.held);
+    const settleK = s.won ? 1 : s.run ? Math.min(1, (s.run.settle || 0) / SETTLE) : 0;
+    basket(level.goal, settleK);
     pipeLight(level.start);
+    if (level.gear && !(s.run && s.run.gear?.got)) gearItem(level.gear);
     if (building && s.lastAttempt && s.lastAttempt.path.length >= 2) ghostTrail(s.lastAttempt);
     if (building) {
       if (s.chosen && s.chosen.type === 'fan' && s.chosen !== s.dragging) fanZone(s.chosen, true);
       if (s.hint && s.hint.type === 'fan') fanZone(s.hint, true);
       if (s.ghost && s.ghost.type === 'fan') fanZone(s.ghost, s.ghost.ok);
+      if (s.chosen && s.chosen.type === 'cannon' && s.chosen !== s.dragging) cannonArc(s.chosen, true);
+      if (s.hint && s.hint.type === 'cannon') cannonArc(s.hint, true);
+      if (s.ghost && s.ghost.type === 'cannon') cannonArc(s.ghost, s.ghost.ok);
     }
     // While building, the ball waits up in the tube, barely seen; on Probar it lights up and slides down
     // (s.emerge 0→1), then falls out of the mouth. The tube is drawn over it either way.
@@ -348,7 +555,7 @@ export function escena(canvas) {
         ctx.save(); ctx.globalAlpha = outline; ctx.strokeStyle = C.yellow; ctx.lineWidth = Math.max(2, X(0.03)); ctx.setLineDash([X(0.12), X(0.08)]); ctx.lineDashOffset = -clock * 20;
         ctx.beginPath(); ctx.roundRect(X(p.c) + 3, X(p.r) + 3, X(2) - 6, X(1) - 6, X(0.15)); ctx.stroke(); ctx.restore();
       }
-      part(p);
+      part(p, false, s.run?.held);
     }
     if (s.hint && building) {
       // a hint: where one part of an answer goes, a pulsing cyan slot with the part faint over it
@@ -379,14 +586,14 @@ export function escena(canvas) {
     // the trail, then the ball
     s.trail.forEach(([x, y], i) => { ctx.globalAlpha = 0.3 * i / s.trail.length; ctx.fillStyle = C.pink; ctx.beginPath(); ctx.arc(X(x), X(y), X(R) * (0.3 + 0.5 * i / s.trail.length), 0, 7); ctx.fill(); });
     ctx.globalAlpha = 1;
-    if (!s.popped && !tucked) ball(s.run.ball, s.roll || 0);
-    else if (!s.popped) {
+    if (!s.popped && !tucked && !s.run?.held) ball(s.run.ball, s.roll || 0);
+    else if (!s.popped && !s.run?.held) {
       const e = s.run ? 1 - (1 - s.emerge) ** 3 : 0, tuck = PIPE.top + R;
       ctx.save(); ctx.globalAlpha = 0.2 + 0.8 * e;
       ball({ x: level.start.x, y: tuck + (level.start.y - tuck) * e }, s.roll || 0);
       ctx.restore();
     }
-    basketFront(level.goal, s.won);
+    basketFront(level.goal, s.won, settleK);
     pipe(level.start);   // over the ball: it waits hidden inside the tube and drops out of its mouth on Probar
     // particles
     for (const p of sparks) { ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.colour; ctx.beginPath(); ctx.arc(X(p.x), X(p.y), X(p.size), 0, 7); ctx.fill(); }
@@ -415,12 +622,14 @@ export function escena(canvas) {
     for (let i = pings.length - 1; i >= 0; i--) if ((pings[i].t += dt) > 0.32) pings.splice(i, 1);
     if (ballSquash && (ballSquash.t += dt) >= ballSquash.dur) ballSquash = null;
     for (const [p, k] of squash) k - dt <= 0 ? squash.delete(p) : squash.set(p, k - dt);
+    for (const [p, k] of recoil) k - dt <= 0 ? recoil.delete(p) : recoil.set(p, k - dt);
     for (let i = sparks.length - 1; i >= 0; i--) {
       const p = sparks[i]; p.life -= dt; p.vy += 9 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
       if (p.life <= 0) sparks.splice(i, 1);
     }
   }
-  const busy = () => sparks.length > 0 || squash.size > 0 || rings.length > 0 || glows.length > 0 || pings.length > 0 || !!ballSquash;
+  const busy = () => sparks.length > 0 || squash.size > 0 || recoil.size > 0 || rings.length > 0 || glows.length > 0 || pings.length > 0 || !!ballSquash;
+  function fire(part) { if (part) recoil.set(part, 0.22); shake = Math.max(shake, 0.25); }
   function squish(nx, ny, amp) { ballSquash = { t: 0, dur: 0.16, ang: Math.atan2(ny, nx), amp }; }
   /** The ball blows up: fire, sparks, smoke that drifts up, a shock wave and a shake */
   function explode(x, y) {
@@ -442,6 +651,7 @@ export function escena(canvas) {
   function lightOf(seg) {
     const kind = seg[4], p = seg[5];
     if (kind === 'cup') return C.lime;
+    if (kind === 'gate') return C.orange;
     if (p && typeof p === 'object') return p.type === 'spring' ? C.lime : p.type === 'fan' ? C.cyan : '#fff4b0';
     return '#d6c8ff';   // a girder or the board's side
   }
@@ -468,5 +678,5 @@ export function escena(canvas) {
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
     part({ type, c: 0.1, r: 0.05, dir: 1 });
   }
-  return { size, draw, piece, tick, burst, boing, contact, busy, explode, get C() { return C; } };
+  return { size, draw, piece, tick, burst, boing, fire, contact, busy, explode, get C() { return C; } };
 }
