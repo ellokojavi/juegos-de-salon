@@ -11,6 +11,7 @@
  */
 import * as motor from './engine.js';
 import { loadCss } from '../../../assets/js/load-css.js';
+import { createConfirm } from '../../../assets/js/confirm-tap.js';
 
 await loadCss(new URL('./style.css', import.meta.url));
 
@@ -18,9 +19,6 @@ await loadCss(new URL('./style.css', import.meta.url));
 export { selector } from './lever.js';
 
 const NS = 'http://www.w3.org/2000/svg';
-/** Cuánto espera Borrar todo el segundo toque, como en Tango. */
-const CONFIRMAR_MS = 3000;
-
 /**
  * El dibujo de las reglas, como el de Reinas (D-134): el mismo 4 × 4 dos veces. En el primero el
  * trazo pasa por todas las casillas; en el segundo toca los números en orden pero deja cuatro
@@ -71,18 +69,16 @@ export function montar(raiz, ctx) {
   const aviso = el('div', { class: 'stack zip-aviso' });
   const grilla = el('div', { class: 'zip-grid', 'data-tablero': 'zip' });
   // Borrar todo, igual que en Tango: el primer toque lo arma y el segundo borra
-  let armado = false, armadoTimer = null;
-  const desarmar = () => { armado = false; clearTimeout(armadoTimer); };
+  const confirma = createConfirm({ onLapse: () => { if (raiz.isConnected) pintarBorrar(); } });
+  const desarmar = () => confirma.disarm();
   // Como en Tango, tocar la grilla deja Borrar todo sin armar: el segundo toque tiene que ser seguido
-  const soltarBorrar = () => { if (armado) { desarmar(); pintarBorrar(); } };
+  const soltarBorrar = () => { if (desarmar()) pintarBorrar(); };
   const borrar = el('button', {
     type: 'button', class: 'btn btn--ghost btn--sm', id: 'btn-borrar',
     onClick: () => {
       if (grilla.classList.contains('fin')) return;
-      if (armado) { desarmar(); J.trazo = J.trazo.slice(0, 1); SFX.splash(); pintar(); guardar(); return; }
-      armado = true; SFX.tap(); vibrate(15);
-      clearTimeout(armadoTimer);
-      armadoTimer = setTimeout(() => { armado = false; if (raiz.isConnected) pintarBorrar(); }, CONFIRMAR_MS);
+      if (confirma.tap()) { J.trazo = J.trazo.slice(0, 1); SFX.splash(); pintar(); guardar(); return; }
+      SFX.tap(); vibrate(15);
       pintarBorrar();
     },
   });
@@ -90,8 +86,8 @@ export function montar(raiz, ctx) {
   const pintarBorrar = () => {
     borrar.disabled = J.trazo.length < 2;
     if (borrar.disabled) desarmar();
-    borrar.classList.toggle('armado', armado);
-    borrar.textContent = armado ? T.clearAllSure : `🧹 ${T.clearAll}`;
+    borrar.classList.toggle('armado', confirma.is());
+    borrar.textContent = confirma.is() ? T.clearAllSure : `🧹 ${T.clearAll}`;
   };
   // El aviso va debajo de la grilla y del botón: si fuera arriba, al aparecer los correría bajo el dedo
   caja.append(cabeza, el('p', { class: 'muted center', style: 'margin:0' }, T.zipHint), grilla, acciones, aviso);

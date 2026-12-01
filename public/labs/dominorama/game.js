@@ -16,6 +16,7 @@ import { fechaLocal } from '../../assets/js/uno-al-dia.js';
 import { cuentaRegresiva } from '../../assets/js/cuenta-regresiva.js';
 import { mmss } from '../../assets/js/time-format.js';
 import { gameById } from '../../assets/js/games.js';
+import { createConfirm } from '../../assets/js/confirm-tap.js';
 import {
   generar, nuevaPartida, lugar, poner, sacar, valores, ocupacion, estadoZonas, resuelto, ayudar, etiqueta, puntaje, tarjeta,
   NIVELES, MAXIMO, PUNTOS_TABLERO, PUNTOS_RAPIDEZ, RESTA_AYUDA,
@@ -226,12 +227,13 @@ function tablero() {
   const decir = (texto, clase = '') => { aviso.className = `aviso-dominorama ${clase}`; aviso.textContent = texto; };
 
   const dosToques = (boton, { listo, seguro, accion }) => {
-    let armado = false, timer = null;
-    const desarmar = () => { armado = false; clearTimeout(timer); boton.classList.remove('armado'); boton.textContent = listo(); };
+    const suelto = () => { boton.classList.remove('armado'); boton.textContent = listo(); };
+    const confirma = createConfirm({ onLapse: suelto });
+    const desarmar = () => { confirma.disarm(); suelto(); };
     boton.addEventListener('click', () => {
       if (P.fin) return;
-      if (!armado) { armado = true; SFX.tap(); vibrate(15); boton.textContent = seguro(); boton.classList.add('armado'); timer = setTimeout(desarmar, 3000); return; }
-      desarmar(); accion();
+      if (!confirma.tap()) { SFX.tap(); vibrate(15); boton.textContent = seguro(); boton.classList.add('armado'); return; }
+      suelto(); accion();
     });
     boton.textContent = listo();
     return desarmar;
