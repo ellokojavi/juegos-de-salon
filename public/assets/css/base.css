@@ -404,6 +404,9 @@ details.panel summary::-webkit-details-marker { display: none; }
 .topbar .tools { min-width: 0; }
 .topbar .tools > :not(.chip) { flex: none; }
 .topbar .tools .chip { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A name that does not fit whole shows only its emoji, never a cut word (D-630, lab flag chip-emoji, chip-emoji.js) */
+.topbar .tools .chip.chip--emoji { flex: none; font-size: 0; text-overflow: clip; }
+.topbar .tools .chip.chip--emoji::before { content: attr(data-emoji); font-size: 0.95rem; }
 .topbar .back {
   flex: none; white-space: nowrap;
   color: var(--ink); text-decoration: none; font-weight: 900; font-size: 1rem;
