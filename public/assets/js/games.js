@@ -669,8 +669,8 @@ export const TIPOS_VIEJOS = { palabras: 'words', logica: 'logic', cultura: 'triv
  * `node tools/agents/popularity.mjs update` and merges the change when the order changed. The two lines below are written by that tool; a game not in the list
  * goes after the ones that are, in the order of GAMES and SUELTOS.
  */
-export const POPULARIDAD_FECHA = '2026-11-23';
-export const POPULARIDAD = ['stick', 'copa', 'aletazo', 'tango', 'reinas', 'pintaminas', 'stack', 'generala', 'rutas', 'puentes', 'loteo', 'microgames', 'zip', 'donde', 'letras', 'agentes', 'toque-y-fama', 'anio', 'ahorcado', 'sudoku', 'desenredo', 'linea-de-tiempo', 'batalla-naval', 'croc', 'memory', 'dominorama', 'dudo', 'conexiones', 'wobbles'];
+export const POPULARIDAD_FECHA = '2026-12-01';
+export const POPULARIDAD = ['aletazo', 'stick', 'tango', 'copa', 'pintaminas', 'reinas', 'stack', 'microgames', 'zip', 'croc', 'agentes', 'donde', 'letras', 'loteo', 'generala', 'rutas', 'puentes', 'toque-y-fama', 'ahorcado', 'anio', 'sudoku', 'memory', 'batalla-naval', 'dominorama', 'desenredo', 'dudo', 'linea-de-tiempo', 'conexiones', 'wobbles'];
 const puesto = id => { const i = POPULARIDAD.indexOf(id); return i < 0 ? POPULARIDAD.length : i; };
 
 /**
