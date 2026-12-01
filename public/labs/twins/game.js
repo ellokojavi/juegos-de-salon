@@ -54,6 +54,14 @@ function writeDay(date, game) {
   try { localStorage.setItem(DAYS_KEY, JSON.stringify(days)); } catch (_) { /* no storage: nothing kept */ }
 }
 const doneToday = () => (SEED ? null : readDays()[today()] || null);
+/** Another board, as many times as wanted: a fresh random seed (`?seed=`), keeping the other parameters. */
+function another() {
+  SFX.tap();
+  const q = new URLSearchParams(location.search);
+  q.set('seed', Math.random().toString(36).slice(2, 8));
+  location.search = q.toString();
+}
+const anotherBtn = id => el('button', { class: 'btn btn--cyan', id, type: 'button', onClick: another }, T.another);
 const label = g => (g.seed ? fmt(T.seedLabel, { seed: g.seed }) : fmt(T.boardLabel, { n: E.numberOf(g.date) }));
 
 function showScreen(id) {
@@ -103,7 +111,8 @@ function renderModes() {
   $('#modes').replaceChildren(
     el('button', { class: 'btn btn--yellow', id: 'btn-play', 'data-mode': 'solo', onClick: () => { SFX.tap(); start(); } },
       SEED ? T.modeSeed : done ? T.modeTodayAgain : T.modeToday),
-    el('p', { class: 'muted center today-note', id: 'today-note' }, note));
+    el('p', { class: 'muted center today-note', id: 'today-note' }, note),
+    ...(SEED || done ? [anotherBtn('btn-another')] : []));
   $('#how').replaceChildren(...L.como.map(step => el('li', {}, step)));
 }
 
@@ -272,7 +281,7 @@ function renderResult() {
     rotulo: T.shareRotulo, id: 'btn-share', clase: 'btn btn--yellow', alTocar: () => SFX.tap(),
     avisos: { copied: C.shareCopied, downloaded: C.shareDownloaded },
     armar: async () => ({ titulo: T.title, url: location.origin + location.pathname, texto: shareText() }),
-  }));
+  }), anotherBtn('btn-another-result'));
   $('#result-exits').replaceChildren(salidasFin('lab', { lang, raiz: '../../' }));
   // A solo game: no win to count in the rankings yet (whether it keeps a score is the owner's call, D-212)
   finDePartida({ juego: GAME_ID, modo: 'solo', alTocar: () => SFX.tap() });

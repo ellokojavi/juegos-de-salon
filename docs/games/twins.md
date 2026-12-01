@@ -36,6 +36,8 @@ renames the folder, id and keys with it (C-20).
 - **One board a day**, the same for everyone on a date (the player's own midnight): board n.º 1 is
   2026-11-26. Once solved, the cover shows its score and today opens on its result. `?seed=<text>` opens
   the board of that seed instead, outside the day (it keeps no day's result).
+- **Another board, as many as wanted**: «🔀 Otro tablero» on the result (and on the cover once today is
+  done, or on a `?seed=` board) opens a fresh random `?seed=`, so nobody waits for tomorrow to play again.
 - Rankings: none yet (D-212: whether it keeps a score is the owner's call).
 
 ## The generator (`engine.js`)
