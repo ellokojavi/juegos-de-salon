@@ -17,7 +17,7 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   🎲 Juegos en prueba. Not in `games.js` while it is in the lab. Id `drift` in the usage signal and in
   `localStorage` (`juegos-de-salon:drift:session`, the run; `juegos-de-salon:drift:tuning`, the lab's
   tuning panel; `juegos-de-salon:drift:ghost:<circuit>`, the record run; `juegos-de-salon:drift:livery`,
-  the car's colour and number). Its facts are in `game.json`.
+  the car's colour, number and the name on its flank). Its facts are in `game.json`.
 - **For whom:** one player, on a phone held upright, or a keyboard. In es, en and pt.
 - **Hook:** `window.__drift` (`g`, the engine's state; `S`, the loop's; `input`, what the controls
   read; `tuning`; `scene`; `audio`; `autopilot(on)`, `pause()`, `unpause()`, `restart()`, `drive()` to
@@ -79,8 +79,12 @@ One: alone (`solo`). `?test` plays the three-line test stage instead of the week
 
 ## Flujo
 
-Cover (resume panel, the ghost's choice, «🏁 Jugar», how to play, the car's colour and number, the
-footer) → the stage, the whole screen while racing, clear of the notch (the clock, «Vuelta n de 3»,
+Cover (resume panel, the ghost's choice, «🎨 Tu auto» above «🏁 Jugar» (the owner, 2026-12-01): folded
+to one row, the car turning in 3D on a turntable (`garage.js`) and what it carries («Azul · 7 ·
+JAVIERA»), so «Jugar» stays above the fold; a tap opens it: the car turning as wide as the card, the car
+from above, six colours, the number and the name on its flank, which starts as the profile's name and
+is painted as `font5x7.js` `carText` writes it (capitals, no accents, 12 characters, whole words); empty,
+no name. Then how to play and the footer) → the stage, the whole screen while racing, clear of the notch (the clock, «Vuelta n de 3»,
 the gap to the ghost, the pace note, the turbo's gauge, the minimap, ⏸, and 🔧 with a lab key; a hint
 until the first touch) → past the line the car rolls through the opening in the barrier onto the pits' apron and stops in its
 box in front of the crew (in full suits and helmets) while the camera swings round (`finale.js`; a tap
@@ -113,6 +117,11 @@ the next one's time, the score, the squares against the record, «Jugar otra vez
   every bend is 46 % slower).
 - `relief.js`, `notes.js`, `ghost.js`, `result.js`, `minimap.js`, `finale.js`, `livery.js`,
   `cheer.js`, `audio.js`: as their headers say; each has its test.
+- `livery.js`, `font5x7.js`, `garage.js`: the car's colour, number and name (`{ colour, number, name }`,
+  `name` null until chosen), the 5 × 7 font the name is painted in (no textures: each run of pixels a
+  quad), and the cover's turntable. On the car in 3D the name runs on a white band along the left door,
+  the number on the right door and on a roundel on the roof (both doors without a name); from above, the
+  roof's number.
 - `scene3d.js`, `gl3d.js`, `car3d.js`, `props3d.js`: the game's view, from behind the car, on our own
   small WebGL renderer: the road with its lines, a red and white kerb, a steel rail on posts (plain
   until phase V4 dresses the venue), the scenery behind it, white smoke from the rear tyres in a drift

@@ -16,8 +16,9 @@
  * - Set into the surfaces: headlights, grille and intake in the nose, tail lights, a number plate and
  *   an exhaust at the back. Then a pod of four spotlights, a roof spoiler with end plates, mirrors,
  *   door lines and a handle, mud flaps, an aerial and a roof vent.
- * - The livery: two white stripes over the bonnet and the roof, a yellow band along the door, a
- *   number on each door (readable from both sides). The sills are dark and the lower flanks dusty.
+ * - The livery: two white stripes over the bonnet and the roof, a yellow band along the door, the
+ *   number on the roof and on each door (readable from both sides), or, when the livery has a name,
+ *   the name on a white band on the left door in place of its number. The sills are dark and the lower flanks dusty.
  * - Wheels: tyres with rounded sidewalls and a fine tread, white five-spoke rims, a brake disc and a
  *   red caliper behind them.
  *
@@ -27,6 +28,7 @@
  */
 import { Mesh, rgb } from './gl3d.js';
 import { COLOURS, DEFAULT, shades } from './livery.js';
+import { carText, runs } from './font5x7.js';
 
 export const CAR3D = {
   body: '#ff2e88', roof: '#e8237a', stripe: '#ffffff', band: '#ffd23f', glass: '#1e2433',
@@ -96,11 +98,33 @@ const SEGMENTS = {
 };
 const DIGITS = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abcdfg'].map(s => s.split(''));
 
+/**
+ * The driver's name along the left flank: a white band following the door's curve, the name on it in
+ * the 5 × 7 font (font5x7.js), read the right way round from that side (its reader's right is −x).
+ */
+function nameBand(m, name, C) {
+  const { runs: list, cols, rows } = runs(name);
+  const px = Math.min(0.02, 1.32 / (cols + 4)), pad = 2 * px;
+  const w = cols * px + 2 * pad, hgt = rows * px + 2 * pad, x0 = 0.0 + w / 2, zc = 0.74;
+  const y = (x, d) => halfW(x) + d;
+  // The band, in strips so it follows the flank
+  const strips = Math.max(2, Math.ceil(w / 0.06));
+  for (let i = 0; i < strips; i++) {
+    const a = x0 - w * i / strips, b = x0 - w * (i + 1) / strips;
+    quadOut(m, [a, y(a, 0.03), zc - hgt / 2], [b, y(b, 0.03), zc - hgt / 2], [b, y(b, 0.03), zc + hgt / 2], [a, y(a, 0.03), zc + hgt / 2], C.stripe, [(a + b) / 2, 0, zc]);
+  }
+  // Each run of lit pixels one quad, from the band's left end (its reader's left, +x)
+  for (const r of list) {
+    const a = x0 - pad - r.col * px, b = a - r.len * px, top = zc + hgt / 2 - pad - r.row * px, bot = top - px;
+    quadOut(m, [a, y(a, 0.036), bot], [b, y(b, 0.036), bot], [b, y(b, 0.036), top], [a, y(a, 0.036), top], C.number, [(a + b) / 2, 0, zc]);
+  }
+}
+
 export function carMeshes(livery = DEFAULT) {
   const body = new Mesh(), glass = new Mesh(), trim = new Mesh(), wheelFront = new Mesh(), wheelBack = new Mesh(), lights = new Mesh(), brake = new Mesh(), shadow = new Mesh();
   const paint = shades(COLOURS[livery.colour] || COLOURS[DEFAULT.colour]);
   const C = Object.fromEntries(Object.entries({ ...CAR3D, body: paint.body, roof: paint.roof }).map(([k, v]) => [k, rgb(v)]));
-  const B = C.body, DUST = mix(C.body, C.mud, 0.45), ROOF = C.roof;
+  const B = C.body, DUST = mix(C.body, C.mud, 0.45), ROOF = C.roof, name = carText(livery.name || '');
 
   /* ---- The lower body: sections from the nose to the tail ---- */
   const N = 64, xs = Array.from({ length: N + 1 }, (_, i) => L - 0.004 - (2 * L - 0.008) * (0.5 - 0.5 * Math.cos(Math.PI * i / N)));
@@ -211,6 +235,9 @@ export function carMeshes(livery = DEFAULT) {
     }
     for (const xl of [0.8, -0.78]) quadOut(trim, [xl, y(xl), 0.44], [xl - 0.012, y(xl), 0.44], [xl - 0.012, y(xl), 0.96], [xl, y(xl), 0.96], C.plastic, ref);
     trim.box(-0.62, y(-0.62) * 1.01, 0.88, 0.07, 0.01, 0.015, 0, [C.plastic, C.plastic]);
+    // The driver's name on the left flank, when the livery has one (the owner, 2026-12-01: «a un lado
+    // del auto el nombre … y a otro lado y arriba el número»): black capitals on a white band
+    if (side > 0 && name) { nameBand(trim, name, C); continue; }
     // The number on a white rounded plate, set out from the flank so it never sinks into the paint
     const nx = 0.0, nz = 0.75, ex = 0.22, ez = 0.15, yy = side * (halfW(nx) + 0.03), n = 24;
     const plate = a => { const c = Math.cos(a), s = Math.sin(a), k = 4;   // a superellipse: a plate with round corners
@@ -224,6 +251,23 @@ export function carMeshes(livery = DEFAULT) {
     ds.forEach((d, i) => {
       const cu = ds.length > 1 ? (i ? 0.075 : -0.075) : 0;
       for (const seg of DIGITS[d]) { const [u0, v0, u1, v1] = SEGMENTS[seg]; digit([cu + u0, v1], [cu + u1, v1], [cu + u1, v0], [cu + u0, v0]); }
+    });
+  }
+
+  // The number on the roof too, on a white roundel, read with the car pointing away (as the camera
+  // behind it sees it, and the top view)
+  {
+    const rx = -0.75, rz = roofZ(rx) + 0.012, R = 0.25, n = 28;
+    for (let k = 0; k < n; k++) {
+      const a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2;
+      quadOut(trim, [rx, 0, rz], [rx + Math.cos(a0) * R, Math.sin(a0) * R, rz], [rx + Math.cos(a1) * R, Math.sin(a1) * R, rz], [rx, 0, rz], C.stripe, [rx, 0, 0]);
+    }
+    // u to the right (−y), v forward (+x), larger than the doors' digits
+    const k = 1.35, P = (u, v) => [rx + v * k, -u * k, rz + 0.006];
+    const ds = String(livery.number).split('').map(Number);
+    ds.forEach((d, i) => {
+      const cu = ds.length > 1 ? (i ? 0.075 : -0.075) : 0;
+      for (const seg of DIGITS[d]) { const [u0, v0, u1, v1] = SEGMENTS[seg]; quadOut(trim, P(cu + u0, v1), P(cu + u1, v1), P(cu + u1, v0), P(cu + u0, v0), C.number, [rx, 0, 0]); }
     });
   }
 

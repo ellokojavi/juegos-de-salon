@@ -36,10 +36,12 @@ import { minimap } from './minimap.js';
 import { raceAudio } from './audio.js';
 import { COLOURS, NUMBER, current as livery, choose as chooseLivery } from './livery.js';
 import { carSprite } from './car2d.js';
+import { garage } from './garage.js';
 import { scoreOf, sectors, squares } from './result.js';
 import { park, parked } from './finale.js';
 import { pacerGhost, medalsOf, medalFor } from './pacer.js';
 import { paceNotes, notesAhead, arrowPath } from './notes.js';
+import { playerName } from './ghost.js';
 import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, raceProgress } from './ghost.js';
 import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS } from './tuning.js';
 // Its game.json as a module (node tools/generators/manifests.mjs): the facts are read from there
@@ -165,14 +167,30 @@ function renderGhostPick() {
   paint();
 }
 
-/** The cover's car (the redesign B1): its colour and its number, kept on this phone, the car drawn as it will race. */
+/**
+ * The cover's car (the redesign B1; the owner, 2026-12-01): its colour, its number and the name on its
+ * flank, kept on this phone; the car drawn as it will race, from above and turning in 3D (garage.js).
+ * The name starts as the profile's (`playerName`) until the player writes another or clears it.
+ */
+let showroom;
 function renderLivery() {
   $('#livery-title').textContent = T.liveryTitle;
-  const colours = $('#livery-colours'), num = $('#livery-number'), car = $('#livery-car');
+  const colours = $('#livery-colours'), num = $('#livery-number'), car = $('#livery-car'), name = $('#livery-name');
   colours.setAttribute('aria-label', T.liveryColour);
+  if (livery().name === null && playerName()) chooseLivery({ ...livery(), name: playerName() });
+  if (showroom === undefined) showroom = garage($('#livery-3d'));
+  // Folded until it is opened: the head shows the car turning and what it carries
+  const head = $('#livery-head');
+  head.onclick = () => { SFX.tap(); const open = head.getAttribute('aria-expanded') !== 'true'; head.setAttribute('aria-expanded', String(open)); $('#livery-edit').hidden = !open; paint(); };
+  // No WebGL: the view from above alone
+  $('#livery-3d').hidden = !showroom;
   const set = change => { chooseLivery({ ...livery(), ...change }); paint(); };
   const paint = () => {
     const lv = livery();
+    showroom?.show(lv);
+    if (document.activeElement !== name) name.value = lv.name || '';
+    // Folded, what the car carries: its colour, its number, its name
+    $('#livery-line').textContent = [T.colours[lv.colour], lv.number, lv.name].filter(Boolean).join(' · ');
     colours.replaceChildren(...Object.entries(COLOURS).map(([k, c]) => el('button', {
       type: 'button', class: lv.colour === k ? 'on' : '', 'aria-pressed': String(lv.colour === k), 'aria-label': T.colours[k], 'data-colour': k,
       onClick: () => { SFX.tap(); set({ colour: k }); },
@@ -190,6 +208,10 @@ function renderLivery() {
   $('#livery-more').setAttribute('aria-label', T.liveryMore); $('#livery-more').onclick = () => step(1);
   num.setAttribute('aria-label', T.liveryNumber); num.min = NUMBER.min; num.max = NUMBER.max;
   num.onchange = () => { set({ number: num.value }); num.value = livery().number; };
+  name.setAttribute('aria-label', T.liveryName); name.placeholder = T.liveryNamePlaceholder;
+  // As it is typed the car shows it; leaving the field shows it as the car paints it (capitals, no accents)
+  name.oninput = () => set({ name: name.value });
+  name.onchange = () => { set({ name: name.value }); name.value = livery().name || ''; };
   paint();
 }
 
@@ -547,6 +569,8 @@ function init() {
 
 // The hook for the end-to-end tests (C-14): the run, the autopilot and pause
 window.__drift = {
+  /** The cover's car turning in 3D (garage.js), or null without WebGL. */
+  get garage() { return showroom || null; },
   S,
   get g() { return S.g; },
   /** The values the car drives with now. */

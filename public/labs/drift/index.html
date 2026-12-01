@@ -32,7 +32,7 @@
       } catch (_) { /* no storage: it paints as always */ }
     })();
   </script>
-  <meta name="description" content="Corre contra el reloj y tu fantasma, y derrapa en cada curva para cargar el turbo. Un jugador.">
+  <meta name="description" content="Corre contra tu fantasma y derrapa en cada curva para cargar el turbo. Un jugador.">
   <link rel="manifest" href="../../manifest.webmanifest">
   <script>
     // The chosen language's manifest, before the browser reads it (D-222)
@@ -74,22 +74,35 @@
         <div id="resume-slot"></div>
         <!-- Who the run races (the owner, 2026-11-28): my record, the intermediate driver or the expert -->
         <div class="seg" id="ghost-pick" role="group"></div>
+        <!-- The car (the redesign B1; the owner, 2026-12-01: above «Jugar», seen from above and turning in
+             3D): its colour, its number, the name on its flank, kept on this phone. Folded it is one row,
+             the car turning and what it carries, so «Jugar» stays above the fold; open, the car larger,
+             seen from above, and the choices -->
+        <div class="dr-livery" id="livery">
+          <button type="button" class="dr-livery-head" id="livery-head" aria-expanded="false" aria-controls="livery-edit">
+            <canvas class="dr-livery-3d" id="livery-3d" aria-hidden="true"></canvas>
+            <span class="dr-livery-sum"><span id="livery-title"></span><small id="livery-line"></small></span>
+          </button>
+          <div class="dr-livery-edit" id="livery-edit" hidden>
+          <div class="dr-livery-body">
+            <canvas class="dr-livery-car" id="livery-car" aria-hidden="true"></canvas>
+            <div class="seg dr-colours" id="livery-colours" role="group"></div>
+          </div>
+          <div class="dr-livery-row">
+            <div class="seg dr-number">
+              <button type="button" id="livery-less">−</button>
+              <input type="number" inputmode="numeric" id="livery-number">
+              <button type="button" id="livery-more">+</button>
+            </div>
+            <div class="field dr-livery-name"><input type="text" id="livery-name" maxlength="20" autocomplete="nickname" enterkeyhint="done"></div>
+          </div>
+          </div>
+        </div>
         <button type="button" class="btn btn--yellow" id="btn-play" data-i18n="play"></button>
         <!-- The rules go after the main action (U-39): the goal first and three points (U-18) -->
         <div class="panel">
           <p class="lead" data-i18n="howTitle"></p>
           <ol class="how" id="how"></ol>
-        </div>
-        <!-- The car (the redesign B1): its colour and its number, kept on this phone -->
-        <div class="panel dr-livery">
-          <p class="lead" id="livery-title"></p>
-          <canvas class="dr-livery-car" id="livery-car" aria-hidden="true"></canvas>
-          <div class="seg" id="livery-colours" role="group"></div>
-          <div class="seg dr-number">
-            <button type="button" id="livery-less">−</button>
-            <input type="number" inputmode="numeric" id="livery-number">
-            <button type="button" id="livery-more">+</button>
-          </div>
         </div>
       </div>
     </section>
