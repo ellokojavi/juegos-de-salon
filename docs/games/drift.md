@@ -1,6 +1,6 @@
 # 🏁 Derrape (Drift, lab, in Juegos en prueba)
 
-A one-player arcade time trial: a car raced against the clock and a ghost, three laps of a paved
+A one-player arcade time trial: a car raced against the clock and a ghost, two laps of a paved
 circuit between barriers, seen from behind. The player reads **Derrape** (es), **Drift** (en),
 **Derrapagem** (pt); the id is `drift` (C-20, the owner, 2026-11-25).
 
@@ -25,9 +25,10 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
 
 ## Reglas
 
-- **Three laps in the shortest time**, against a ghost (the cover's choice: the record on this phone,
+- **Two laps in the shortest time** (three until a tester, 2026-12-01: «se torna un poco aburrido en la segunda vuelta»), against a ghost (the cover's choice: the record on this phone,
   the simulated intermediate driver, or the expert). Medals by time: gold at the simulated expert's
-  race of the circuit, silver 7 % and bronze 14 % behind it (`pacer.js` `MEDALS`: where the simulated
+  race of the circuit, silver 12 % and bronze 20 % behind it (7 and 14 until the same day, when a hit and
+  a loose hand began to cost more) (`pacer.js` `MEDALS`: where the simulated
   intermediate and novice finish on average).
 - **The controls: one thumb** (decision 24; `input.js`). The first finger down, anywhere, is the
   thumb: while it is down the car is on full throttle. Slid sideways it steers, analogue, through a
@@ -36,11 +37,17 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   sets it), and the centre follows a thumb that goes past it, so the way back answers at once. A mark
   is drawn above the thumb (its lower part red: the brake). A second finger, held or tapped, starts a
   drift by hand. Keyboard: ←/→ or A/D steer, ↑/W accelerates, ↓/S brakes, space drifts.
+- **A second way to steer, to try** (the same tester: «el control es difícil»): the 🔧 panel's «Cómo
+  giras» switches to «Según dónde está el dedo» (`view.control = 'point'`, kept on this phone): the
+  finger's place across the stage steers, the middle straight and 80 % of the way to an edge full lock
+  (`pointSteer`), shown by a bar across the stage above the finger; braking and drifting are the same.
+  The cover's instructions still describe the thumb that slides, the game's way until one is chosen.
 - **The car** (`engine.js`; every value in `TUNING`, its ranges in the plan's handling.md §2): it
   has a direction of travel and a speed along it, and no sideways velocity. The wheel asks for a share
   of what the tyres hold at that speed (`lat` 22 m/s²) and gets it; the top speed is 44 m/s and most of
   a lap is driven near it (0 to 40 m/s in about 5 s). Turning costs a little speed (`scrub`); with the
-  thumb centred the car turns back along the road (`assist`); it can never be turned more than 35° off
+  thumb centred the car turns back along the road (`assist`, 0.6/s: half what it was until 2026-12-01,
+  when a thumb that never steered still finished; now it laps 2.3 × slower than the expert); it can never be turned more than 35° off
   the road's direction (`offMost`), so it cannot face back, and it meets a barrier at a slant. The heading the scenes draw is a look: the
   nose leans 4° into a bend and leads the travel by up to 22° in a drift.
 - **The drift and its turbo**: the thumb held past 80 % of the lock at speed for a quarter of a second

@@ -6,7 +6,7 @@
  * made 1 % faster, come with the ranking (they need the runs uploaded).
  *
  * A run is recorded as the car's pose every SAMPLE_MS of the race clock (`g.t`): x, y, heading, height and progress along the race (v 2, the redesign A4: over its
- * laps; v 1, along one lap, is dropped), and the race clock at each line (`gates`, the redesign A6;
+ * laps; v 1, along one lap, is dropped; v 3 since the race is two laps, 2026-12-01: a three-lap record is dropped), and the race clock at each line (`gates`, the redesign A6;
  * a ghost kept before has none, and its lines are read off its poses). Poses, not the thumb's inputs, so
  * a ghost stays right when the car's handling is tuned. It is kept per circuit, with the circuit's
  * length, so a circuit drawn again drops its old ghost. A real player's run keeps their profile's name
@@ -48,7 +48,7 @@ export function recorder() {
     ghost(g) {
       if (g.mode !== 'done') return null;
       const name = playerName();
-      return { v: 2, track: g.track.id, len: Math.round(g.track.length), time: Math.max(0, Math.round(g.t)), clock: Math.round(g.t), s: s.slice(), gates: g.splits.slice(), ...(name ? { name } : {}) };
+      return { v: 3, track: g.track.id, len: Math.round(g.track.length), time: Math.max(0, Math.round(g.t)), clock: Math.round(g.t), s: s.slice(), gates: g.splits.slice(), ...(name ? { name } : {}) };
     },
     reset() { s = []; next = 0; },
   };
@@ -75,7 +75,7 @@ const nameOf = ghost => { if (!names.has(ghost)) names.set(ghost, ghostName(ghos
 export function load(trackId, length, storage = globalThis.localStorage) {
   try {
     const o = JSON.parse(storage?.getItem(KEY(trackId)) || 'null');
-    return o && o.v === 2 && o.len === Math.round(length) && Array.isArray(o.s) && o.s.length >= 10 ? o : null;
+    return o && o.v === 3 && o.len === Math.round(length) && Array.isArray(o.s) && o.s.length >= 10 ? o : null;
   } catch (_) { return null; }
 }
 

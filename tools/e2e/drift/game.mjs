@@ -196,6 +196,24 @@ for (const width of [375, 320]) {
     await b.evaluate("document.getElementById('btn-play').click(); 1");
     ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.scene === '2d'", 3000), `${width}: the 2D fallback draws the stage from above`);
     ok(await b.evaluate('JSON.stringify(window.__drift.tuning)') === tuning3d && await b.evaluate("/☝️/.test(document.getElementById('hint').textContent)"), `${width}: 2D drives the same car as 3D; an old save's values are dropped`);
+    // The lab's second way to steer (a tester, 2026-12-01), as the 🔧 panel saves it: where the finger is across the stage
+    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 6, tuning: {}, view: { control: 'point' } })); 1`);
+    await b.go(URL);
+    await b.evaluate("document.getElementById('btn-play').click(); 1");
+    ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 3000), `${width}: point: the stage opens`);
+    ok(/más a un lado/.test(await b.evaluate("document.getElementById('hint').textContent")), `${width}: point: the hint explains the finger's place`);
+    const sb = JSON.parse(await b.evaluate("JSON.stringify(document.getElementById('stage').getBoundingClientRect())"));
+    const at = (type, x) => b.evaluate(`(() => { document.getElementById('stage').dispatchEvent(new PointerEvent('${type}', { pointerId: 5, clientX: ${x}, clientY: ${sb.y + sb.height * 0.6}, bubbles: true, button: 0 })); return 1 })()`);
+    const steer = async () => JSON.parse(await b.evaluate('JSON.stringify(window.__drift.input)')).steer;
+    await at('pointerdown', sb.x + sb.width / 2);
+    ok(Math.abs(await steer()) < 1e-9 && await b.evaluate("document.querySelectorAll('.dr-touch-bar').length === 1"), `${width}: point: a finger in the middle goes straight, and the bar shows`);
+    await at('pointermove', sb.x + sb.width * 0.95);
+    const right = await steer();
+    await at('pointermove', sb.x + sb.width * 0.3);
+    const left = await steer();
+    ok(right >= 0.99 && left < -0.1 && left > -0.6, `${width}: point: near the right edge it is full lock right, a little left of the middle a little left (${right.toFixed(2)}, ${left.toFixed(2)})`);
+    await at('pointerup', sb.x + sb.width * 0.3);
+    await b.shot(`point-${width}`);
     ok(!b.errors.length, `${width}: 3D: no console errors` + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
   }
   // The ghost (ghost.js), on this week's circuit (the test stage never has one): a record kept on the
@@ -218,7 +236,7 @@ for (const width of [375, 320]) {
   ok(/^👻 [+−-]\d+[.,]\d s$/.test(await b.evaluate("document.getElementById('ghost-gap').textContent")), `${width}: ghost: the gap reads «👻 ±n,n s»`);
   await b.shot(`ghost-${width}`);
   // Three laps (the redesign A4): the HUD counts them; a gate shows the split against the ghost
-  ok(/^Vuelta 1 de 3$/.test(await b.evaluate("document.getElementById('gate').textContent")), `${width}: laps: the HUD reads «Vuelta 1 de 3»`);
+  ok(/^Vuelta 1 de 2$/.test(await b.evaluate("document.getElementById('gate').textContent")), `${width}: laps: the HUD reads «Vuelta 1 de 2»`);
   ok(await b.until("!!document.querySelector('.dr-flash')", 30000), `${width}: laps: a gate flashes the split against the ghost («${await b.evaluate("document.querySelector('.dr-flash')?.textContent || ''")}»)`);
   // The drift's charge (the redesign, A2): the gauge shows how far it has gone, and lights with the turbo
   // (the run held still meanwhile, so the engine does not fire or drop the charge set here)
@@ -240,13 +258,13 @@ for (const width of [375, 320]) {
   await b.shot(`note-${width}`);
   await b.evaluate('window.__drift.drive(); 1');
   ok(await b.until("document.querySelector('#screen-result.active')", 8000), `${width}: ghost: the run reaches the result`);
-  ok(await b.evaluate('(g => g.lapTimes.length === 3 && g.lap === 2 && g.lapTimes.every(t => t > 15000))(window.__drift.g)'), `${width}: laps: three laps, each timed (${await b.evaluate('JSON.stringify(window.__drift.g.lapTimes)')})`);
+  ok(await b.evaluate('(g => g.lapTimes.length === 2 && g.lap === 1 && g.lapTimes.every(t => t > 15000))(window.__drift.g)'), `${width}: laps: two laps, each timed (${await b.evaluate('JSON.stringify(window.__drift.g.lapTimes)')})`);
   ok(/^👻 Tu récord: \d:\d\d\.\d{3}\.$/.test(await b.evaluate("document.getElementById('result-ghost').hidden ? '' : document.getElementById('result-ghost').textContent")), `${width}: ghost: the result shows the standing record (the autopilot's run is never one)`);
   // The result's laps, score and squares (the redesign A6): against the record, a run like it is all green
-  ok(/^V1 \d\d?\.\d{3} · V2 \d\d?\.\d{3} · V3 \d\d?\.\d{3}$/.test(await b.evaluate("document.getElementById('result-laps').textContent")), `${width}: result: the three laps («${await b.evaluate("document.getElementById('result-laps').textContent")}»)`);
+  ok(/^V1 \d\d?\.\d{3} · V2 \d\d?\.\d{3}$/.test(await b.evaluate("document.getElementById('result-laps').textContent")), `${width}: result: the two laps («${await b.evaluate("document.getElementById('result-laps').textContent")}»)`);
   ok(await b.evaluate("document.querySelectorAll('#result-laps .dr-lap--best').length === 1"), `${width}: result: the best lap in gold`);
   ok(/^🎯 Puntaje: \d{1,3} de 100$/.test(await b.evaluate("document.getElementById('result-score').hidden ? '' : document.getElementById('result-score').textContent")), `${width}: result: ${await b.evaluate("document.getElementById('result-score').textContent")}`);
-  ok(await b.evaluate("/^Cada tramo contra tu récord:$/.test(document.querySelector('#result-sectors .muted')?.textContent) && /^[🟩🟨🟥]+\\n[🟩🟨🟥]+\\n[🟩🟨🟥]+$/u.test(document.querySelector('.dr-squares').textContent)"), `${width}: result: one line of squares per lap, against the record («${await b.evaluate("document.querySelector('.dr-squares')?.textContent.replace(/\\n/g, ' / ') || ''")}»)`);
+  ok(await b.evaluate("/^Cada tramo contra tu récord:$/.test(document.querySelector('#result-sectors .muted')?.textContent) && /^[🟩🟨🟥]+\\n[🟩🟨🟥]+$/u.test(document.querySelector('.dr-squares').textContent)"), `${width}: result: one line of squares per lap, against the record («${await b.evaluate("document.querySelector('.dr-squares')?.textContent.replace(/\\n/g, ' / ') || ''")}»)`);
   ok(await b.evaluate('document.documentElement.scrollWidth <= innerWidth'), `${width}: ghost: no sideways scroll`);
   await b.shot(`result-ghost-${width}`);
   ok(!b.errors.length, `${width}: ghost: no console errors` + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));

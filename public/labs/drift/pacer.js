@@ -109,8 +109,9 @@ export function pacerGhost(track, { reach = 70, level = 'intermediate' } = {}) {
  * novice finish on average over the weekly circuits (on one circuit their own races are too uneven to
  * set a medal: the intermediate ends from 0.2 % to 6 % behind the expert). Null if the expert did not finish.
  */
-// (1.04 and 1.09 on the left-handed circuits until 2026-12-01; with bends both ways the gaps grew)
-export const MEDALS = { silver: 1.07, bronze: 1.14 };
+// (1.04 and 1.09 on the left-handed circuits; 1.07 and 1.14 with bends both ways; 1.12 and 1.20 since a
+// hit costs more and the car steers itself less, 2026-12-01: the hands matter more)
+export const MEDALS = { silver: 1.12, bronze: 1.2 };
 export function medalsOf(expert) {
   if (!expert) return null;
   return { gold: expert.time, silver: Math.round(expert.time * MEDALS.silver), bronze: Math.round(expert.time * MEDALS.bronze) };
