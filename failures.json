@@ -8623,6 +8623,19 @@
       "date": "2026-12-01T21:02:04.189Z",
       "fix": null,
       "flaky": false
+    },
+    {
+      "run": 46744220685,
+      "check": "tests",
+      "pr": 2037,
+      "branch": "topbar-emoji-chip",
+      "commit": "234226ec79a70a33ee9d4bddea036f737a52fdaf",
+      "test": "tools/agents/flags-snapshot.test.mjs",
+      "error": "",
+      "signature": "dab9fb79c7",
+      "date": "2026-12-01T21:02:50.961Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
