@@ -8610,6 +8610,19 @@
         "stat": "2 file(s) +4 −2: public/labs/drift/index.html, public/labs/drift/style.css"
       },
       "flaky": false
+    },
+    {
+      "run": 46744093817,
+      "check": "tests",
+      "pr": 2037,
+      "branch": "topbar-emoji-chip",
+      "commit": "a27112c97d9386ff4272fec9ed864b59103d2c91",
+      "test": "tools/agents/flags-snapshot.test.mjs",
+      "error": "",
+      "signature": "dab9fb79c7",
+      "date": "2026-12-01T21:02:04.189Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
