@@ -8576,6 +8576,19 @@
         "stat": "7 file(s) +29 −21: docs/games/drift.md, docs/rally/v2/handling.md, public/labs/drift/engine.js, public/labs/drift/engine.test.mjs, public/labs/drift/game.js, …"
       },
       "flaky": false
+    },
+    {
+      "run": 46716276574,
+      "check": "tests",
+      "pr": 2032,
+      "branch": "state-machines",
+      "commit": "b04fb4030a55b0eec2516bc0eea0abf1ce3a8de2",
+      "test": "README up to date",
+      "error": "ERROR · appeared modules: public/assets/js/confirm-tap.js",
+      "signature": "f937f04530",
+      "date": "2026-12-01T18:36:13.425Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
