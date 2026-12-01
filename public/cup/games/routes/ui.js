@@ -22,13 +22,12 @@ import { generar, generarEtapa, girar, resuelto, pista, puntajePartida, tarjeta,
 import { flag } from '../../../assets/js/flags.js';
 import { loadCss } from '../../../assets/js/load-css.js';
 import { mmss } from '../../../assets/js/time-format.js';
+import { createConfirm } from '../../../assets/js/confirm-tap.js';
 
 // Its own stylesheet, loaded with its code and before its first screen (D-468)
 await loadCss(new URL('./style.css', import.meta.url));
 
 const JUNCTION = 'https://bricksandchips.co/junction-nine';
-/** How long Give up waits for the second tap, like Clear all in Zip. */
-const CONFIRMAR_MS = 3000;
 const quieto = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const META = Array.from({ length: LADO * LADO }, (_, p) => ({ p, v: 0 }));
 const indice = r => RECTANGULOS.findIndex(x => x.f1 === r.f1 && x.c1 === r.c1 && x.f2 === r.f2 && x.c2 === r.c2);
@@ -303,17 +302,14 @@ export function montar(raiz, ctx) {
       guardar(); pintar(); avisar(T.rrRestarted);
     } }, `↺ ${T.rrRestart}`);
     // Give up: with a second tap, like Clear all in Zip; the stages already done count
-    let armado = false, armadoTimer = null;
+    const confirma = createConfirm({ onLapse: () => { rendirse.textContent = `🏳️ ${T.giveUp}`; rendirse.classList.remove('armado'); } });
     const rendirse = el('button', { type: 'button', class: 'btn btn--ghost btn--sm', id: 'btn-rendirse', onClick: () => {
       if (acabado) return;
-      if (!armado) {
-        armado = true; SFX.tap(); vibrate(15);
+      if (!confirma.tap()) {
+        SFX.tap(); vibrate(15);
         rendirse.textContent = `🏳️ ${T.rrGiveUpSure}`; rendirse.classList.add('armado');
-        clearTimeout(armadoTimer);
-        armadoTimer = setTimeout(() => { armado = false; rendirse.textContent = `🏳️ ${T.giveUp}`; rendirse.classList.remove('armado'); }, CONFIRMAR_MS);
         return;
       }
-      clearTimeout(armadoTimer);
       acabar('rendido');
     } }, `🏳️ ${T.giveUp}`);
     // The three buttons, the same width in one row, in this order (the owner's request): undo, restart, give up
