@@ -65,6 +65,12 @@ export const E2E_DAY = '2026-11-18';
  * keeps it running from there, from each new document on: `Date()`, `new Date()` and `Date.now()`.
  * A script's own clock installed after it (daily.mjs, landing-fold.mjs) moves it again from there.
  */
+/** The live-site browser's lab key, when SITE is not this machine and the key file exists; else null. */
+export function liveLabKey(site = process.env.SITE, file = `${process.env.HOME}/.config/juegos-de-salon/lab-key`) {
+  if (!site || /^https?:\/\/(localhost|127\.0\.0\.1)/.test(site)) return null;
+  try { return readFileSync(file, 'utf8').trim() || null; } catch (_) { return null; }
+}
+
 export function clockAt(at = E2E_DAY) {
   const t = typeof at === 'number' ? String(at) : (() => {
     const [y, m, d] = String(at).split('-').map(Number);
@@ -129,6 +135,10 @@ export async function launch({ port: requested, dir, out, width = 390, height = 
   };
   const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
   await send('Page.enable'); await send('Runtime.enable');
+  // On the live site the lab opens only with a key (D-395): the browser's own key, `e2e-live`, kept off
+  // git in ~/.config/juegos-de-salon/lab-key (D-281), so a session sees a lab game working before saying it is live
+  const labKey = liveLabKey();
+  if (labKey) await send('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('juegos-de-salon:labs-llave', ${JSON.stringify(labKey)}); } catch (_) {}` });
   if (clock) await send('Page.addScriptToEvaluateOnNewDocument', { source: clockAt(clock === true ? E2E_DAY : clock) });
   await send('Fetch.enable', { patterns: [{ urlPattern: '*firebaseio.com/flags.json*' }] });
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true });
