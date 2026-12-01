@@ -94,6 +94,9 @@ for (const width of [390, 320]) {
   for (const [x, y] of way.slice(0, -1)) await b.evaluate(`window.__twins.merge(${x}, ${y}); 1`);
   ok(/Queda 1|Quedan 2/.test(await b.evaluate("document.getElementById('left').textContent")), `${width}: the count of numbers left goes down`);
   await dragCell(...way.at(-1));
+  ok(await b.evaluate("!!document.querySelector('#board .tile--final')"), `${width}: the last number takes a bow on the board`);
+  ok(await b.evaluate("document.getElementById('progress').style.getPropertyValue('--p')") === '100%', `${width}: the progress bar is full`);
+  await sleep(1400);
   ok(await b.active() === 'screen-result', `${width}: one number left: the result`);
   const end = await st();
   ok(end.done && end.cells.filter(Boolean).length === 1, `${width}: one number on the board`);
