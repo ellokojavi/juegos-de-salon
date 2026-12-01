@@ -27,12 +27,12 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
 
 - **Three laps in the shortest time**, against a ghost (the cover's choice: the record on this phone,
   the simulated intermediate driver, or the expert). Medals by time: gold at the simulated expert's
-  race of the circuit, silver 4 % and bronze 9 % behind it (`pacer.js` `MEDALS`: where the simulated
+  race of the circuit, silver 7 % and bronze 14 % behind it (`pacer.js` `MEDALS`: where the simulated
   intermediate and novice finish on average).
 - **The controls: one thumb** (decision 24; `input.js`). The first finger down, anywhere, is the
   thumb: while it is down the car is on full throttle. Slid sideways it steers, analogue, through a
   curve (`steerOf`: half the travel turns under a third); slid down it brakes (from 30 % of the travel,
-  full at 75 %); up does nothing; lifted, the car coasts. The travel is 70 px (`reach`, the 🔧 panel
+  full at 75 %); up does nothing; lifted, the car coasts. The travel is 85 px (`reach`, the 🔧 panel
   sets it), and the centre follows a thumb that goes past it, so the way back answers at once. A mark
   is drawn above the thumb (its lower part red: the brake). A second finger, held or tapped, starts a
   drift by hand. Keyboard: ←/→ or A/D steer, ↑/W accelerates, ↓/S brakes, space drifts.
@@ -49,12 +49,17 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   drift at 0.6 of that rate, until a second finger joins it): cyan, orange, purple, as the sparks. It
   ends when the thumb is centred (under a quarter of the lock) or turned out of the drift for 0.2 s, or
   the car slows under 0.35 × the top speed; with the throttle down the level reached fires the turbo
-  (0.6, 1 or 1.5 s toward 1.2 × the top speed). The brake ends a turbo; a barrier ends a drift with
+  (0.6, 1 or 1.5 s toward 1.2 × the top speed), and fires it as a reward: a ball of fire and a ring of
+  sparks from the exhaust, the view kicked wider and the camera left behind for a moment, the screen's
+  edges flaring in the level's colour and its name popping over the car («¡Turbo!», «¡Súper turbo!»,
+  «¡Mega turbo!»), a flame longer each level with sparks trailing it. The brake ends a turbo; a barrier ends a drift with
   nothing.
 - **The kerb and the barrier** (decision 26): 1.5 m of kerb each side (a wheel on it drags), then a
   barrier, the whole lap. A car into it keeps the speed it has along it, less what the hit costs (a
   fifth of its speed from 6 m/s into it, a third more over 12 m/s: a hard hit, which stops a car that
-  meets it square), is turned along it and goes on; a graze under 1 m/s only slides (`wallDrag`). A hit
+  meets it square), is turned along it and goes on; a graze under 1 m/s only slides (`wallDrag`). Along
+  the pits' hangar the barrier opens onto its apron, bending out to it over 12 m each end
+  (`openPits`, `opening`: the owner, 2026-12-01). A hit
   ends the turbo and takes the throttle for a moment (`stun`). There is no off-road, no penalty, no
   reset and no reverse. A safety net puts a car that cannot move for 2 s back on the centreline
   (`rescue`); nothing in the game should need it.
@@ -77,8 +82,9 @@ One: alone (`solo`). `?test` plays the three-line test stage instead of the week
 Cover (resume panel, the ghost's choice, «🏁 Jugar», how to play, the car's colour and number, the
 footer) → the stage, the whole screen while racing, clear of the notch (the clock, «Vuelta n de 3»,
 the gap to the ghost, the pace note, the turbo's gauge, the minimap, ⏸, and 🔧 with a lab key; a hint
-until the first touch) → past the line the car rolls into the pits while the camera swings round
-(`finale.js`; a tap skips it) → the result (the time, the laps with the best in gold, the medal and
+until the first touch) → past the line the car rolls through the opening in the barrier onto the pits' apron and stops in its
+box in front of the crew (in full suits and helmets) while the camera swings round (`finale.js`; a tap
+skips it) → the result (the time, the laps with the best in gold, the medal and
 the next one's time, the score, the squares against the record, «Jugar otra vez», Share through
 `compartir.js`, the exit to the lab from `fin.js`, C-19).
 
@@ -92,7 +98,8 @@ the next one's time, the score, the squares against the record, «Jugar otra vez
   `follow` are pure and tested in `engine.test.mjs`.
 - `tracks.js`, `circuits.js`, `circuits-day.js`, `mercer.js`: the stages as data. The week's 12
   circuits and the day's 28 come from `tools/generators/drift-tracks.mjs`, whose header has the
-  standards (laps of 950 to 1 200 m, bends of 36 to 140 m with at most one under 42 m, 45 m clear of
+  standards (laps of 950 to 1 200 m, bends of 36 to 140 m with at most one under 42 m, three bends or more
+  each way and two «S»s or more (a bend answered by one the other way within 40 m), 45 m clear of
   itself, a jump a lap, people, the pits, a clean race by the autopilot and by the simulated expert);
   `--check` verifies the committed files. Mercer Island (the owner, 2026-11-28) is traced by
   `drift-mercer.mjs` at a scale where its tightest bend is 36 m (a lap of 3.7 km, raced once), and is
@@ -100,9 +107,10 @@ the next one's time, the score, the squares against the record, «Jugar otra vez
 - `pacer.js`: the simulated drivers (what a person brings: delay, hand speed, shake, how much of the
   road they use, whether they brake and drift by hand). All three keep a finger down the whole lap.
   The game uses them for the ghosts and the medals; `tools/generators/drift-humans.mjs` prints what
-  each gets, and `drift-humans.test.mjs` holds the game to it (measured on 2026-12-01: laps of 26.3,
-  27.2 and 28.6 s; 0, 0.6 and 1.4 barrier touches a lap; 3.9, 2.8 and 2.5 turbos a lap; a median speed
-  of 0.93 to 0.96 of the top; a driver who rides the barrier at every bend is 45 % slower).
+  each gets, and `drift-humans.test.mjs` holds the game to it (measured on 2026-12-01, on the circuits
+  with bends both ways: laps of 28.2, 30.1 and 32.2 s; 0, 1.9 and 3.6 barrier touches a lap; 7.3, 3.9
+  and 4.4 turbos a lap; a median speed of 0.89 to 0.93 of the top; a driver who rides the barrier at
+  every bend is 46 % slower).
 - `relief.js`, `notes.js`, `ghost.js`, `result.js`, `minimap.js`, `finale.js`, `livery.js`,
   `cheer.js`, `audio.js`: as their headers say; each has its test.
 - `scene3d.js`, `gl3d.js`, `car3d.js`, `props3d.js`: the game's view, from behind the car, on our own

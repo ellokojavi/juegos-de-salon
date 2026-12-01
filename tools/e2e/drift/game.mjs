@@ -61,11 +61,11 @@ for (const width of [375, 320]) {
   ok(await b.evaluate("document.querySelectorAll('.dr-touch--circle').length === 1"), `${width}: the thumb's mark shows`);
   ok(await b.evaluate(`document.querySelector('.dr-touch--circle').getBoundingClientRect().bottom < ${y} - 40`), `${width}: the mark sits above the thumb, where the thumb does not cover it`);
   ok(await b.evaluate("document.getElementById('hint').classList.contains('fuera')"), `${width}: the first touch sends the hint away`);
-  // Up does nothing; sideways steers (35 px of 70: under a third of the lock, through the curve)
+  // Up does nothing; sideways steers (42 px of 85: under a third of the lock, through the curve)
   await move(8, rx, y - 60); i = await read();
   ok(i.go && i.steer === 0 && i.brake === 0, `${width}: slid up, nothing changes`);
   const a = await car();
-  await move(8, rx + 35, y); i = await read();
+  await move(8, rx + 42, y); i = await read();
   ok(i.go && i.steer > 0.25 && i.steer < 0.4, `${width}: slid to the right it steers right, gently (${i.steer.toFixed(2)})`);
   ok(await b.until(`window.__drift.g.car.th < ${a.th} - 0.02`, 5000), `${width}: and the car turns right on the throttle`);
   // The centre follows a thumb gone past its travel: 40 px back from far out is already less than full lock
@@ -74,7 +74,7 @@ for (const width of [375, 320]) {
   await move(8, rx + 160, y); i = await read();
   ok(i.steer > 0 && i.steer < 0.6, `${width}: the centre followed the thumb: 40 px back answers at once (${i.steer.toFixed(2)})`);
   // Down brakes, and the wheel still steers
-  await move(8, rx + 160, y + 60); i = await read();
+  await move(8, rx + 160, y + 70); i = await read();
   ok(i.brake === 1 && i.go === false && i.steer > 0, `${width}: slid down it brakes while it steers (${JSON.stringify(i)})`);
   ok(await b.evaluate("document.querySelector('.dr-touch--circle').classList.contains('dr-touch--brake')"), `${width}: the mark shows the brake`);
   ok(await b.until('window.__drift.g.car.brake > 0.5 && window.__drift.g.car.steer > 0.1', 2000), `${width}: the car knows the brake and the wheel applied (its brake lights and front wheels)`);
@@ -218,6 +218,9 @@ for (const width of [375, 320]) {
   await b.evaluate('(g => { g.drift = 0; g.driftLevel = 0; g.boost = 0.8; g.boostLevel = 2; return 1 })(window.__drift.g)');
   ok(await b.until("document.getElementById('turbo').classList.contains('dr-turbo--on')", 2000), `${width}: the turbo lights the gauge while it burns (${await b.evaluate("JSON.stringify({ mode: window.__drift.g.mode, boost: window.__drift.g.boost, cls: document.getElementById('turbo').className, hidden: document.getElementById('turbo').hidden })")})`);
   await b.evaluate('window.__drift.S.paused = false; 1');
+  // A turbo fired is a reward: its name pops over the car and the screen's edges flare in its colour
+  ok(await b.until("!!document.querySelector('.dr-boom') && !!document.querySelector('.dr-flare')", 30000), `${width}: a turbo fired pops its name («${await b.evaluate("document.querySelector('.dr-boom')?.textContent || ''")}»)`);
+  await b.shot(`boom-${width}`);
   // The pace notes (the redesign, A1): the next bend's direction and grade, before it comes
   ok(await b.until("!document.getElementById('note').hidden && /izquierda|derecha/.test(document.getElementById('note').getAttribute('aria-label'))", 40000), `${width}: a pace note reads the next bend («${await b.evaluate("document.getElementById('note').getAttribute('aria-label')")}»)`);
   ok(await b.evaluate("document.querySelectorAll('#note svg path').length >= 2"), `${width}: the note draws its arrow`);

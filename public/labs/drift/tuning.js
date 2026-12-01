@@ -17,7 +17,7 @@ import { STAGES, DEFAULT_TRACK, TRACKS } from './tracks.js';
  * for a phone without WebGL, frozen (decision 27), and the lab's panel still offers it to compare.
  * `ahead` is the road in view around the car in 2D (m), `reach` the thumb's travel for full lock (px).
  */
-export const DEFAULT_VIEW = Object.freeze({ ahead: 70, reach: 70, stage: DEFAULT_TRACK, scene: '3d', ghost: 'mine' });
+export const DEFAULT_VIEW = Object.freeze({ ahead: 70, reach: 85, stage: DEFAULT_TRACK, scene: '3d', ghost: 'mine' });
 /** The two views: from behind the car (scene3d.js, the game) and from above (scene.js, its fallback). */
 export const SCENES = ['3d', '2d'];
 /**
@@ -30,7 +30,7 @@ export const GHOSTS = ['mine', 'intermediate', 'expert'];
  * The save's version: 5 since v2's car (one set of values for both views, a thumb's travel of 70 px):
  * an older save keeps its view and loses its values, which were another car's.
  */
-const VIEW_VERSION = 5;
+const VIEW_VERSION = 6;
 
 /** What the panel offers, with each slider's range and step (docs/rally/v2/handling.md §2). */
 const SLIDERS = [

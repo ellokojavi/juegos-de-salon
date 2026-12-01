@@ -204,9 +204,35 @@ export function buildTrack(stage) {
   const track = { id: stage.id, loop: !!stage.loop, laps: stage.loop ? Math.max(1, stage.laps || 1) : 1, setting: stage.setting || 'meadow', pts, length, gates, ramps };
   // The relief last: it keeps its jumps away from the ramps
   if (stage.relief !== false) relief(track); else { track.relief = []; for (const p of pts) { p.e = 0; p.g = 0; } }
-  const wall = sd => pts.map(p => ({ x: p.x - Math.sin(p.h) * sd * half, y: p.y + Math.cos(p.h) * sd * half, e: p.e || 0 }));
-  track.walls = { left: wall(1), right: wall(-1) };
+  walls(track);
   return track;
+}
+
+/** The barriers' lines for the scenes: each side's, out where the pits open it (`opening`). */
+function walls(track) {
+  const half = ROAD_WIDTH / 2 + TUNING.kerb;
+  const wall = sd => track.pts.map(p => { const o = half + opening(track, p.s, sd); return { x: p.x - Math.sin(p.h) * sd * o, y: p.y + Math.cos(p.h) * sd * o, e: p.e || 0 }; });
+  track.walls = { left: wall(1), right: wall(-1) };
+}
+
+/**
+ * The pits open the barrier (the owner, 2026-12-01: «las pits no debiesen tener barrera, porque
+ * obviamente ahí es donde entra el vehículo»): along the hangar's front (`len` m round `s`) the barrier
+ * on its `side` gives way to the apron, `out` m further from the road, and it bends out to it over
+ * `taper` m each end. scenery.js finds the pits and calls this; a track without it has no opening.
+ */
+export function openPits(track, open) {
+  track.open = open || null;
+  walls(track);
+}
+/** How far out the barrier stands on side `sd` (1 left, −1 right) at `s` m round the lap, past its usual place, m. */
+export function opening(track, s, sd) {
+  const o = track.open;
+  if (!o || o.side !== sd) return 0;
+  let d = Math.abs(s - o.s);
+  if (track.loop) d = Math.min(d, track.length - d);
+  const u = (d - o.len / 2) / o.taper;
+  return u <= 0 ? o.out : u >= 1 ? 0 : o.out * (1 - u * u * (3 - 2 * u));
 }
 
 /** The nearest centreline point to (x, y), searched around `from` (round the line on a circuit). */
@@ -403,11 +429,11 @@ function endDrift(g, fire) {
 /** The kerb under a wheel, and the barrier: the car slides along it, losing what the hit costs. */
 function barrier(g) {
   const T = TUNING, car = g.car, p = g.track.pts[g.idx];
-  const edge = p.w / 2 - CAR_WIDTH / 2, half = p.w / 2 + T.kerb - CAR_WIDTH / 2, a = Math.abs(g.side);
-  car.surface = a > edge ? 'kerb' : 'road';
+  const sg = Math.sign(g.side) || 1, a = Math.abs(g.side);
+  const edge = p.w / 2 - CAR_WIDTH / 2, half = p.w / 2 + T.kerb - CAR_WIDTH / 2 + opening(g.track, p.s, sg);
+  car.surface = a > edge && a < p.w / 2 + T.kerb ? 'kerb' : 'road';
   car.scraping = 0;
   if (a <= half - 0.1) return;
-  const sg = Math.sign(g.side);
   car.scraping = car.air ? 0 : sg;
   if (a <= half) return;
   const d = wrap(car.th - p.h), vn = car.v * Math.sin(d) * sg;   // m/s into the barrier

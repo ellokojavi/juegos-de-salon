@@ -1,8 +1,10 @@
 /**
  * Drift's finish (the owner, 2026-11-28: «que el auto pare junto a un grupo de gente técnica, como un
  * hangar de pits»; «una persona moviendo una bandera»): every circuit has its pits past the line and a
- * flag marshal before it, clear of the road; after the autopilot's lap the pits' driver stops the car in
- * the box beside the crew, on the road, unharmed, within a few seconds; the run's result is unchanged.
+ * flag marshal before it, clear of the road; the barrier opens along the pits (the owner, 2026-12-01:
+ * «las pits no debiesen tener barrera»); after the autopilot's lap the pits' driver takes the car through
+ * the opening onto the apron and stops it in its box in front of the crew, unharmed, within a few
+ * seconds; the run's result is unchanged.
  */
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
@@ -21,12 +23,18 @@ ok('every circuit has its pits past the line and a flag marshal before it, off t
     const fromRoad = q => Math.min(...t.pts.map(p => Math.hypot(p.x - q.x, p.y - q.y) - p.w / 2));
     assert.ok(fromRoad(pit) > pit.dep / 2 + 3, `${t.id}: the hangar on the road`);
     assert.ok(pit.crew.every(c => fromRoad(c) > 1), `${t.id}: the crew on the road`);
-    assert.ok(fromRoad(pit.stop) < -1, `${t.id}: the stop off the road`);
+    // The stop: off the road, past the kerb, on the apron; the barrier open in front of the hangar and
+    // shut again 40 m either side of it; the crew beyond where the car can reach
+    assert.ok(fromRoad(pit.stop) > E.TUNING.kerb + 0.5 && fromRoad(pit.stop) < pit.apron, `${t.id}: the stop ${fromRoad(pit.stop).toFixed(1)} m off the road, not on the apron`);
+    assert.ok(E.opening(t, pit.s, pit.side) > 3 && E.opening(t, pit.s, -pit.side) === 0, `${t.id}: the barrier not open at the pits`);
+    assert.ok(E.opening(t, pit.s + 40, pit.side) === 0 && E.opening(t, pit.s - 40, pit.side) === 0, `${t.id}: the barrier open away from the pits`);
+    const reach = E.ROAD_WIDTH / 2 + E.TUNING.kerb + E.opening(t, pit.s, pit.side);
+    assert.ok(pit.crew.every(c => fromRoad(c) + t.pts[0].w / 2 > reach + 0.3), `${t.id}: the crew where a car can reach`);
     assert.ok(fromRoad(marshal) > 1.5, `${t.id}: the marshal on the road`);
   }
 });
 
-ok('after the finish the car stops in the pits\' box within 8 s, clear of the barrier, and the result stands', () => {
+ok('after the finish the car drives onto the apron and stops in the pits\' box within 8 s, clear of the barrier, and the result stands', () => {
   for (const { t, land: { pit } } of circuits) {
     const g = E.newGame({ track: t });
     while (g.mode !== 'done') { E.step(g, E.autopilot(g)); g.events.length = 0; }

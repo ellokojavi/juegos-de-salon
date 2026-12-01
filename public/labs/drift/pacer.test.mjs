@@ -33,7 +33,7 @@ ok('a player\'s race faster than the pace driver beats it', () => {
   assert.ok(better({ time: gh.time - 1 }, gh) && !better({ time: gh.time + 1 }, gh));
 });
 
-ok('the expert is the fastest of the three on every circuit, and its race sets the medals: silver 4 % and bronze 9 % behind it', () => {
+ok('the expert is the fastest of the three on every circuit, and its race sets the medals: silver 7 % and bronze 14 % behind it', () => {
   for (const id of STAGES) {
     const t = armed(id), ex = pacerGhost(t, { level: 'expert' }), mid = pacerGhost(t), nov = pacerGhost(t, { level: 'novice' });
     assert.ok(ex.time < mid.time && ex.time < nov.time, `${id}: the expert ${ex.time} against ${mid.time} and ${nov.time}`);
@@ -43,7 +43,7 @@ ok('the expert is the fastest of the three on every circuit, and its race sets t
     assert.equal(medalFor(m.gold, m), 'gold'); assert.equal(medalFor(m.silver, m), 'silver');
     assert.equal(medalFor(m.bronze, m), 'bronze'); assert.equal(medalFor(m.bronze + 1, m), null);
   }
-  assert.deepEqual(MEDALS, { silver: 1.04, bronze: 1.09 });
+  assert.deepEqual(MEDALS, { silver: 1.07, bronze: 1.14 });
   assert.equal(medalsOf(null), null);
 });
 

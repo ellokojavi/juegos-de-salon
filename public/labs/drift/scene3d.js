@@ -18,9 +18,9 @@
  * about half a second, never rolling, never shaking; its field of view opens a little with speed, eased
  * over almost a second. With reduced motion it is eased twice as much and opens half as far.
  */
-import { SETTINGS, DRIFT_COLOURS, scenery, settingOf, seeded } from './scenery.js';
+import { SETTINGS, DRIFT_COLOURS, PIT, scenery, settingOf, seeded } from './scenery.js';
 import { renderer, Mesh, mat4, rgb } from './gl3d.js';
-import { TUNING } from './engine.js';
+import { TUNING, opening } from './engine.js';
 import { carMeshes } from './car3d.js';
 import { current as livery, key as liveryKey } from './livery.js';
 import { addProp, addStand, addPit, personMesh, crewMesh, marshalMesh } from './props3d.js';
@@ -66,7 +66,7 @@ const shade = (col, k) => col.map((v, i) => (i < 3 ? Math.min(1, v * k) : v));
 /* ---------------- The world, built once per stage and setting ---------------- */
 
 /** The kerb between the road's edge and the barrier (the engine's `kerb`), and the venue's plain colours until V4 dresses it. */
-const VENUE = { kerbRed: '#d8322c', kerbWhite: '#f1efe8', rail: '#c9ced6', railDark: '#9aa1ad', post: '#6b7280', verge: '#3a3d42' };
+const VENUE = { kerbRed: '#d8322c', kerbWhite: '#f1efe8', rail: '#c9ced6', railDark: '#9aa1ad', post: '#6b7280', verge: '#3a3d42', apron: PIT.apron };
 
 /** A gentle, seeded ground height far from the road: low hills. */
 function hills(seedText) {
@@ -75,6 +75,8 @@ function hills(seedText) {
 }
 
 function buildWorld(track, settingName) {
+  // The scenery first: it finds the pits, which open the barrier the road is drawn with
+  const { cells, stands, pit, marshal } = scenery(track, settingName);
   const S = SETTINGS[settingName];
   const sky = SKY[settingName];
   const sunXY = S.sun;   // the top-down shadow's offset: the same direction here
@@ -170,13 +172,22 @@ function buildWorld(track, settingName) {
       for (const sd of [-1, 1]) {
         // The kerb, red and white in 4 m steps, rising 8 cm to its outer edge; then a dark verge at the barrier's foot
         band(sd * half, 0.04, sd * (half + KERB), 0.12, span % 2 ? C.kerbRed : C.kerbWhite);
-        band(sd * (half + KERB), 0.12, sd * (half + KERB + 0.9), 0.05, C.verge);
-        // The barrier: a rail's inner face, its top and its back, and a post every 4 m
-        const o = sd * (half + KERB + 0.15), col = span % 2 ? C.rail : C.railDark;
-        band(o, 0.42, o, 0.82, col); band(o, 0.82, o + sd * 0.12, 0.82, shade(col, 1.1)); band(o + sd * 0.12, 0.82, o + sd * 0.12, 0.42, shade(col, 0.7));
-        if (i % 2 === 0) m.box(p.x - Math.sin(p.h) * (o + sd * 0.2), p.y + Math.cos(p.h) * (o + sd * 0.2), 0.42 + (p.e || 0), 0.07, 0.07, 0.42, p.h, C.post);
+        // Where the pits open it (engine.js openPits) the barrier bends out to the hangar and gives way to
+        // the apron in front of it: `op`, `oq` how far out it stands at each end of this step
+        const op = opening(track, p.s, sd), oq = opening(track, q.s, sd), full = track.open?.out || 0;
+        const out = (o0, z0, o1, z1, col) => m.quad(edge(sd * (o0 + op), z0, 0), edge(sd * (o0 + oq), z0, 1), edge(sd * (o1 + oq), z1, 1), edge(sd * (o1 + op), z1, 0), col);
+        // (where it opens, the verge is the pits' concrete, widening to the apron)
+        const verge = op || oq ? C.apron : C.verge;
+        band(sd * (half + KERB), 0.12, sd * (half + KERB + 0.9), 0.05, verge);
+        if (op || oq) out(KERB + half + 0.9 - op, 0.05, KERB + half + 0.9, 0.05, verge);
+        // The barrier: a rail's inner face, its top and its back, and a post every 4 m (none along the hangar's front)
+        const o = half + KERB + 0.15, col = span % 2 ? C.rail : C.railDark;
+        if (!(op > full - 0.05 && oq > full - 0.05)) {
+          out(o, 0.42, o, 0.82, col); out(o, 0.82, o + 0.12, 0.82, shade(col, 1.1)); out(o + 0.12, 0.82, o + 0.12, 0.42, shade(col, 0.7));
+          if (i % 2 === 0) m.box(p.x - Math.sin(p.h) * sd * (o + op + 0.2), p.y + Math.cos(p.h) * sd * (o + op + 0.2), 0.42 + (p.e || 0), 0.07, 0.07, 0.42, p.h, C.post);
+        }
         // A skirt of ground falling from behind the barrier: no gap between the road and the ground over the relief
-        band(sd * (half + KERB + 0.9), 0.05, sd * (half + KERB + 4.2), -0.7, ground);
+        out(half + KERB + 0.9, 0.05, half + KERB + 4.2, -0.7, ground);
       }
     }
   }
@@ -201,7 +212,7 @@ function buildWorld(track, settingName) {
         const x = p.x + nxp * side * d + Math.cos(p.h) * a, y = p.y + nyp * side * d + Math.sin(p.h) * a;
         const m = at(x, y), col = tuftCols[Math.floor(rt() * tuftCols.length)], blades = 3 + Math.floor(rt() * 2), turn = rt() * 6;
         // On the skirt falling from the shoulder, or on the ground beyond it, whichever is higher
-        const keep = offRoad(x, y) > KERB + 1.1, skirt = (p.e || 0) + 0.05 - 0.75 * Math.min(1, Math.max(0, (d - p.w / 2 - KERB - 0.9) / 3.3));
+        const keep = offRoad(x, y) > KERB + 1.1 && !(pit && Math.hypot(x - pit.x, y - pit.y) < pit.len / 2 + 10), skirt = (p.e || 0) + 0.05 - 0.75 * Math.min(1, Math.max(0, (d - p.w / 2 - KERB - 0.9) / 3.3));
         const ez = Math.max(groundZ(x, y), d < p.w / 2 + KERB + 4.2 ? skirt : -Infinity);
         for (let b = 0; b < blades; b++) {
           const ang = turn + b * Math.PI * 2 / blades, lean = 0.12 + rt() * 0.12, wb = 0.05;
@@ -237,7 +248,6 @@ function buildWorld(track, settingName) {
   };
 
   // The props, the crowds and the grandstands
-  const { cells, stands, pit, marshal } = scenery(track, settingName);
   // Fans face the nearest point of the road (a coarse search: they stand a few metres from it)
   const face = (x, y) => {
     let best = Infinity, p = track.pts[0];
@@ -268,7 +278,7 @@ function buildWorld(track, settingName) {
   return { track, setting: settingName, S, sky, chunks: [...chunks.values()], fans, rows, stands, pit, marshal, tall, bufs: null, elev };
 }
 
-/** Where a chevron board stands: the outside of each bend of grade 2 or 1, every 12 m or so along it. */
+/** Where a chevron board stands: the outside of each bend of grade 2 or 1, every 12 m or so along it (not in the pits' opening). */
 export const CHEVRON = { grade: 2, every: 12, out: 3.2 };
 export function chevronBoards(track) {
   const P = track.pts, L = track.length, out = [];
@@ -284,6 +294,7 @@ export function chevronBoards(track) {
     for (let i = 0; i < k; i++) {
       const p = pointAt(n.s + len * (i + 0.5) / k), side = n.dir === 'L' ? -1 : 1;   // the outside: away from the turn
       const d = p.w / 2 + CHEVRON.out;
+      if (opening(track, p.s, side)) continue;   // none where the barrier opens onto the pits
       out.push({ x: p.x - Math.sin(p.h) * d * side, y: p.y + Math.cos(p.h) * d * side, h: p.h, dir: n.dir });
     }
   }
@@ -349,6 +360,9 @@ export function escena3d(canvas) {
   const puffs = Array.from({ length: DUST }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 1, life: 1, r: 1, col: null }));
   const bits = Array.from({ length: BITS }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 1, life: 1, r: 0.15, col: null }));
   let nextPuff = 0, nextBit = 0, sparkOwed = 0;
+  // The turbo's reward: `kick` (1 at the moment it fires, easing to 0) widens the view and pulls the
+  // camera back as the car leaps away; `lastBoost` sees it fire (the scene reads the state, not events)
+  let kick = 0, kickLevel = 0, lastBoost = 0, trailOwed = 0;
 
   function resize() {
     const r = canvas.getBoundingClientRect();
@@ -464,6 +478,7 @@ export function escena3d(canvas) {
     // The field of view opens with speed (half as much with reduced motion), eased over about a second
     const fovWant = CAM.fov + (CAM.fovFast - CAM.fov) * Math.min(1, Math.max(0, vf) / CAM.fovSpeed) * (quiet() ? 0.5 : 1);
     cam.fov = cam.ready ? cam.fov + (fovWant - cam.fov) * (1 - Math.exp(-dt / 0.8)) : fovWant;
+    // The turbo's kick on top: the view opens 5°, 8° or 12° at once and settles (half with reduced motion)
     cam.ready = true;
     let eye, target;
     const pit = world.pit;
@@ -485,13 +500,16 @@ export function escena3d(canvas) {
       target = [x + Math.cos(cam.a) * lookAt + nx * 2.5 * u, y + Math.sin(cam.a) * lookAt + ny * 2.5 * u, 0.6 + 0.5 * u + cam.z];
     } else {
       cam.fin = null;
-      const ca0 = Math.cos(cam.a), sa0 = Math.sin(cam.a), ex = x - ca0 * CAM.back, ey = y - sa0 * CAM.back;
+      // The car leaps away from the camera when the turbo fires, and the camera catches up
+      const back = CAM.back + kick * kick * kickLevel * 0.9 * (quiet() ? 0 : 1);
+      const ca0 = Math.cos(cam.a), sa0 = Math.sin(cam.a), ex = x - ca0 * back, ey = y - sa0 * back;
       eye = [ex, ey, Math.max(CAM.up + cam.z, world.elev(ex, ey) + 1.6)];
       target = [x + ca0 * CAM.look, y + sa0 * CAM.look, 0.4 + cam.z];
     }
     // Where the camera looks, flat: what is behind it is not drawn
     const look = Math.atan2(target[1] - eye[1], target[0] - eye[0]), ca = Math.cos(look), sa = Math.sin(look);
-    mat4.perspective(proj, cam.fov, W / H, 1, sky.fog[1] + 40);
+    const punch = kick * kick * [0, 5, 8, 12][kickLevel] * Math.PI / 180 * (quiet() ? 0.5 : 1);
+    mat4.perspective(proj, cam.fov + punch, W / H, 1, sky.fog[1] + 40);
     mat4.lookAt(view, eye, target, [0, 0, 1]);
     mat4.multiply(vp, proj, view);
 
@@ -548,6 +566,34 @@ export function escena3d(canvas) {
     };
     if (side && car.speed > 4 && dt > 0) { scrapeOwed += 70 * dt * (quiet() ? 0.4 : 1); while (scrapeOwed >= 1) { scrapeOwed -= 1; spark(1, 3); } }
     if ((g.touches || 0) > seenTouches) { seenTouches = g.touches; if (side) spark(quiet() ? 8 : 18, 8); }
+    // The turbo fires: a burst from the exhaust in its level's colour (a ball of fire and a ring of
+    // sparks, bigger each level), and the camera kicks; while it burns, sparks trail behind the car
+    const bx = x - c * (CAR_L / 2 + 0.4), by = y - s * (CAR_L / 2 + 0.4), bz = ge + z + 0.6;
+    if (g.boost > lastBoost + 0.05 && g.boostLevel) {
+      kick = 1; kickLevel = g.boostLevel;
+      const L = g.boostLevel, col = rgb(DRIFT_COLOURS[L]), few = quiet() ? 0.4 : 1;
+      for (let i = 0; i < Math.round((14 + 14 * L) * few); i++) {
+        const b = bits[nextBit]; nextBit = (nextBit + 1) % BITS;
+        const a = Math.random() * Math.PI * 2, v = (5 + 3 * L) * (0.5 + Math.random() * 0.5);
+        Object.assign(b, { x: bx, y: by, z: bz, floor: ge, vx: car.vx * 0.6 + Math.cos(a) * v, vy: car.vy * 0.6 + Math.sin(a) * v, vz: 1 + Math.random() * (2 + L), age: 0, life: 0.35 + Math.random() * 0.3, r: 0.1 + 0.02 * L, col, grow: 0, alpha: 1, fall: true });
+      }
+      for (let i = 0; i < 3 + L; i++) {
+        const p = puffs[nextPuff]; nextPuff = (nextPuff + 1) % DUST;
+        const pc = i < 2 ? [1, 0.97, 0.88] : col;
+        Object.assign(p, { x: bx - c * i * 0.5, y: by - s * i * 0.5, z: bz, vx: car.vx * 0.7 + (Math.random() - 0.5) * 3, vy: car.vy * 0.7 + (Math.random() - 0.5) * 3, vz: 0.4 + Math.random(), age: 0, life: 0.3 + 0.08 * L + Math.random() * 0.15, r: 0.7 + 0.3 * L, col: pc, alpha: 0.95, grow: 2.5 + 0.7 * L });
+      }
+    }
+    lastBoost = g.boost;
+    kick = Math.max(0, kick - dt / 0.6);
+    if (g.boost > 0 && dt > 0) {
+      trailOwed += (12 + 10 * g.boostLevel) * dt * (quiet() ? 0.4 : 1);
+      const col = rgb(DRIFT_COLOURS[g.boostLevel] || COLOURS.boost);
+      while (trailOwed >= 1) {
+        trailOwed -= 1;
+        const b = bits[nextBit]; nextBit = (nextBit + 1) % BITS;
+        Object.assign(b, { x: bx + (Math.random() - 0.5) * 0.6, y: by + (Math.random() - 0.5) * 0.6, z: bz, floor: ge, vx: car.vx * 0.55 + (Math.random() - 0.5) * 3, vy: car.vy * 0.55 + (Math.random() - 0.5) * 3, vz: Math.random() * 1.5, age: 0, life: 0.2 + Math.random() * 0.2, r: 0.08, col, grow: 0, alpha: 1, fall: true });
+      }
+    }
     for (const p of [...puffs, ...bits]) {
       if (p.age >= p.life) continue;
       p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
@@ -697,7 +743,13 @@ export function escena3d(canvas) {
     }
     if (g.boost > 0) {
       const fl = rgb(DRIFT_COLOURS[g.boostLevel] || COLOURS.boost), bx = x - c * (CAR_L / 2 + 0.4), by = y - s * (CAR_L / 2 + 0.4);
-      for (let i = 0; i < 4; i++) square(bx - c * i * 0.45, by - s * i * 0.45, ge + z + 0.6, 0.45 - i * 0.07 + Math.random() * 0.08, [...fl, 0.9 - i * 0.18], true);
+      // The flame: longer and wider each level, a white-hot core at the pipe, flickering
+      const L = g.boostLevel || 1, n = 3 + 2 * L, w = 0.35 + 0.1 * L + kick * 0.4;
+      for (let i = 0; i < n; i++) {
+        const u = i / n, r = w * (1 - u * 0.75) * (0.85 + Math.random() * 0.3);
+        square(bx - c * i * 0.42, by - s * i * 0.42, ge + z + 0.6, r, [...fl, 0.95 * (1 - u)], true);
+      }
+      square(bx, by, ge + z + 0.6, w * 0.5, [1, 0.98, 0.9, 0.9], true);
     }
     if (m.count) { R.upload(dyn.parts, m); R.draw(dyn.parts, { lit: 0, depth: false }); }
     confetti(rx, ry);

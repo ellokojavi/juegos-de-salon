@@ -79,20 +79,31 @@ function pieces(rnd) {
   const pick = a => a[Math.floor(rnd() * a.length)];
   const RADII = [36, 45, 58, 75, 100, 140];
   for (let tries = 0; tries < 200; tries++) {
-    const n = 4 + Math.floor(rnd() * 3);
-    const arcs = [];
-    for (let i = 0; i < n - 1; i++) {
-      const r = pick(RADII), left = rnd() < 0.68;
-      const most = r < 50 ? 150 : r < 80 ? 110 : 80;
-      arcs.push([left ? 'L' : 'R', r, 5 * Math.round((25 + rnd() * (most - 25)) / 5)]);
+    // Bends both ways (the owner, 2026-12-01: «más curvas hacia los dos sentidos»): about two in five
+    // turn right, and a bend often answers the one before it the other way, an «S». The rights take
+    // 30° to 70°; the lefts share what is left so the lap turns 360° (each within what its radius allows)
+    const n = 8 + Math.floor(rnd() * 3), arcs = [];
+    for (let i = 0; i < n; i++) {
+      const prev = arcs[i - 1], left = prev && rnd() < 0.5 ? prev[0] !== 'L' : rnd() < 0.6;
+      arcs.push([left ? 'L' : 'R', pick(RADII), left ? 0 : 5 * Math.round((30 + rnd() * 40) / 5)]);
     }
-    const turned = arcs.reduce((t, [k, , d]) => t + (k === 'L' ? d : -d), 0);
-    const rest = 360 - turned;
-    if (Math.abs(rest) < 20 || Math.abs(rest) > 150) continue;
-    const r = rest > 0 ? pick(RADII.slice(1)) : pick(RADII.slice(3));
-    arcs.splice(Math.floor(rnd() * arcs.length) + 1, 0, [rest > 0 ? 'L' : 'R', r, Math.abs(rest)]);
-    // Straights: one before each arc and one after the last (with the first, the start straight)
-    const S = Array.from({ length: arcs.length + 1 }, () => Math.round(25 + Math.pow(rnd(), 0.9) * 150));
+    const most = r => r < 50 ? 150 : r < 80 ? 110 : 80;
+    const lefts = arcs.filter(a => a[0] === 'L');
+    const need = 360 + arcs.reduce((t, a) => t + (a[0] === 'R' ? a[2] : 0), 0);
+    if (lefts.length < 3 || lefts.reduce((t, a) => t + most(a[1]), 0) < need || lefts.length * 30 > need) continue;
+    const w = lefts.map(() => 0.5 + rnd()), W = w.reduce((t, x) => t + x, 0);
+    lefts.forEach((a, k) => { a[2] = Math.max(30, Math.min(most(a[1]), 5 * Math.round(need * w[k] / W / 5))); });
+    // What rounding and the limits left over goes to the lefts with room for it, 5° at a time
+    let left = need - lefts.reduce((t, a) => t + a[2], 0);
+    for (let guard = 0; left !== 0 && guard < 200; guard++) {
+      const a = lefts[guard % lefts.length];
+      if (left > 0 && a[2] + 5 <= most(a[1])) { a[2] += 5; left -= 5; } else if (left < 0 && a[2] - 5 >= 30) { a[2] -= 5; left += 5; }
+    }
+    if (left !== 0) continue;
+    // Straights: one before each arc and one after the last (with the first, the start straight); a
+    // bend the other way from the one before follows it closely more often than not (an «S»)
+    const S = Array.from({ length: arcs.length + 1 }, (_, k) => k > 0 && k < arcs.length && arcs[k][0] !== arcs[k - 1][0] && rnd() < 0.7
+      ? Math.round(8 + rnd() * 27) : Math.round(15 + Math.pow(rnd(), 1.3) * 85));
     // Sweepers: a long straight (not the start's, not a solved one) often bends gently on its way, a
     // wide S that leaves it where it was heading (the owner, 2026-11-27: «más curvas suaves»).
     // Chicanes: one long straight in four becomes a quick left-right-left (or right-left-right) that
@@ -141,12 +152,31 @@ function pieces(rnd) {
     if (!(Li >= 20 && Li <= 300 && Lj >= 20 && Lj <= 300)) continue;
     S[i] = Math.round(Li * 10) / 10; S[j] = Math.round(Lj * 10) / 10;
     const out = seq();
-    // At most one tight bend, and at least one chicane or tightening bend
+    // At most one tight bend, and bends both ways with «S»s (standard 5)
     if (out.filter(p => p[0] !== 'S' && p[1] < TIGHT).length > 1) continue;
-    if (!((out.chicanes || 0) + (out.tightens || 0))) continue;
+    if (!bothWays(out)) continue;
     return [...out];
   }
   return null;
+}
+
+/** A bend is BEND° or more of one way (a tightening bend's two pieces one bend; a chicane's or a sweeper's small arcs are not). */
+const BEND = 30;
+/** Standard 5's mix: RIGHTS bends each way at least, and ESSES bends linked to one the other way within ESS_GAP m (an «S»). */
+const RIGHTS = 3, ESSES = 2, ESS_GAP = 40;
+export function bothWays(pieces) {
+  const all = []; let gap = 0, cur = null;
+  for (const [k, a, b] of pieces) {
+    if (k === 'S') { gap += a; cur = null; continue; }
+    if (cur && cur.k === k) { cur.d += b; continue; }
+    cur = { k, d: b, gap }; all.push(cur); gap = 0;
+  }
+  if (all.length) all[0].gap += gap;
+  const big = all.filter(b => b.d >= BEND);
+  const right = big.filter(b => b.k === 'R').length, left = big.length - right;
+  let esses = 0;
+  for (let i = 1; i < all.length; i++) if (all[i].d >= BEND && all[i - 1].d >= BEND && all[i].k !== all[i - 1].k && all[i].gap <= ESS_GAP) esses++;
+  return right >= RIGHTS && left >= RIGHTS && esses >= ESSES;
 }
 
 /** Whether the road stays 45 m clear of itself (parts 80 m apart along a closed lap). */
