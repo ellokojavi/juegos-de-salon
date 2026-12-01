@@ -8508,6 +8508,19 @@
         "stat": "1 file(s) +3 −0: docs/facts.json"
       },
       "flaky": false
+    },
+    {
+      "run": 46544727420,
+      "check": "end-to-end",
+      "pr": 2015,
+      "branch": "wobbles-resume",
+      "commit": "af951bca4c5163c7e67b2716f5dd5e60b04773b2",
+      "test": "conformance.mjs:wobbles",
+      "error": "✗ wobbles · resume: a start step failed (Uncaught TypeError: Cannot read properties of null (reading 'click'))",
+      "signature": "b82e547861",
+      "date": "2026-12-01T00:34:55.133Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
