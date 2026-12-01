@@ -11,7 +11,7 @@ export const TUNING_KEY = 'juegos-de-salon:drift:tuning';
 const ES = {
   ui: {
     docTitle: 'Derrape 🏁 · Juegos de Salón', gameChip: '🏁 Derrape', menu: '‹ Laboratorio',
-    title: 'Derrape', lead: 'Derrapa contra el reloj por un camino de tierra, puerta por puerta.',
+    title: 'Derrape', lead: 'Derrapa contra el reloj por un circuito con subidas y bajadas, puerta por puerta.',
     liveryTitle: '🎨 Tu auto', liveryColour: 'Color', liveryNumber: 'Número', liveryLess: 'Bajar el número', liveryMore: 'Subir el número',
     colours: { pink: 'Rosado', red: 'Rojo', orange: 'Naranjo', green: 'Verde', blue: 'Azul', black: 'Negro' },
     howTitle: '🏁 Cómo se juega', play: '🏁 Jugar', go: '¡A correr!',
@@ -47,7 +47,7 @@ const ES = {
 const EN = {
   ui: {
     docTitle: 'Drift 🏁 · Parlor Games', gameChip: '🏁 Drift', menu: '‹ Lab',
-    title: 'Drift', lead: 'Slide against the clock down a dirt road, gate by gate.',
+    title: 'Drift', lead: 'Slide against the clock round a circuit of climbs and drops, gate by gate.',
     liveryTitle: '🎨 Your car', liveryColour: 'Colour', liveryNumber: 'Number', liveryLess: 'Lower the number', liveryMore: 'Raise the number',
     colours: { pink: 'Pink', red: 'Red', orange: 'Orange', green: 'Green', blue: 'Blue', black: 'Black' },
     howTitle: '🏁 How to play', play: '🏁 Play', go: 'Go!',
@@ -83,7 +83,7 @@ const EN = {
 const PT = {
   ui: {
     docTitle: 'Derrapagem 🏁 · Jogos de Salão', gameChip: '🏁 Derrapagem', menu: '‹ Laboratório',
-    title: 'Derrapagem', lead: 'Derrape contra o relógio numa estrada de terra, portão por portão.',
+    title: 'Derrapagem', lead: 'Derrape contra o relógio num circuito com subidas e descidas, portão por portão.',
     liveryTitle: '🎨 Seu carro', liveryColour: 'Cor', liveryNumber: 'Número', liveryLess: 'Diminuir o número', liveryMore: 'Aumentar o número',
     colours: { pink: 'Rosa', red: 'Vermelho', orange: 'Laranja', green: 'Verde', blue: 'Azul', black: 'Preto' },
     howTitle: '🏁 Como se joga', play: '🏁 Jogar', go: 'Já!',
