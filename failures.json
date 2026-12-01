@@ -8553,7 +8553,11 @@
       "error": "",
       "signature": "78b8b7af94",
       "date": "2026-12-01T06:27:16.691Z",
-      "fix": null,
+      "fix": {
+        "commit": "9ce57756ca01e039965bbac0a5facbcd341c2e78",
+        "date": "2026-12-01T06:31:00.119Z",
+        "stat": "1 file(s) +1 −0: tools/jobs/MAC-MINI.md"
+      },
       "flaky": false
     }
   ]
