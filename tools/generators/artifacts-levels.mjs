@@ -157,13 +157,25 @@ function machine(tier) {
 
 /** Whether a fixed piece sits on the basket's cells (spikes inside it, a girder through it): never fair. */
 const inBasket = (level, f) => { const b = blockedCells({ start: { x: -50, y: -50 }, goal: OFF, fixed: [f] }), { c, r } = level.goal; return b.has(`${c},${r}`) || b.has(`${c + 1},${r}`); };
+const fixedCellsOf = f => f.type === 'spikes' ? Array.from({ length: f.w }, (_, i) => [f.c + i, f.r]) : f.type === 'wall' ? [] : [[f.c, f.r], [f.c + 1, f.r]];
+const wallsOverlap = (a, b) => (a.x1 === a.x2 && b.x1 === b.x2 && a.x1 === b.x1 && Math.max(a.y1, b.y1) < Math.min(a.y2, b.y2))
+  || (a.y1 === a.y2 && b.y1 === b.y2 && a.y1 === b.y1 && Math.max(a.x1, b.x1) < Math.min(a.x2, b.x2));
+const overlapsFixed = (fixed, f) => {
+  if (f.type === 'wall') return fixed.some(g => g.type === 'wall' && wallsOverlap(g, f));
+  const cs = fixedCellsOf(f);
+  return fixed.some(g => g.type !== 'wall' && fixedCellsOf(g).some(([a, b]) => cs.some(([c, d]) => a === c && b === d)));
+};
+const onStart = (level, f) => {
+  const sc = Math.floor(level.start.x), sr = Math.floor(level.start.y);
+  return fixedCellsOf(f).some(([c, r]) => c === sc && r === sr);
+};
 
 /** Step 3: hazards only where the machine still works, and that make the board read as a puzzle. */
 function hazards(level, parts, n) {
   const fixed = [];
   const works = f => { const lv = { ...level, fixed: [...fixed, f] }; const r = run(lv, parts); return r && r.state === 'won'; };
   // the floor: spikes along it, except under the basket
-  if (rand() < 0.7) { const c = int(0, 4), w = int(2, 4); const f = { type: 'spikes', c, r: ROWS - 1, w: Math.min(w, COLS - c) }; if (!inBasket(level, f) && works(f)) fixed.push(f); }
+  if (rand() < 0.7) { const c = int(0, 4), w = int(2, 4); const f = { type: 'spikes', c, r: ROWS - 1, w: Math.min(w, COLS - c) }; if (!inBasket(level, f) && !onStart(level, f) && works(f)) fixed.push(f); }
   for (let tries = 0; tries < 40 && fixed.length < n; tries++) {
     const kind = pickOf(['spikes', 'wall', 'wall', 'plank', 'ramp']);
     let f;
@@ -172,7 +184,7 @@ function hazards(level, parts, n) {
     else f = { type: kind, c: int(0, COLS - 2), r: int(2, ROWS - 2), dir: pickOf([1, -1]) };
     const lv = { ...level, fixed: [...fixed, f] };
     const b = newBoard(lv);
-    if (parts.some(p => !fits(b, p)) || inBasket(level, f)) continue;
+    if (parts.some(p => !fits(b, p)) || inBasket(level, f) || overlapsFixed(fixed, f) || onStart(level, f)) continue;
     if (works(f)) fixed.push(f);
   }
   return fixed;
@@ -186,6 +198,7 @@ if (process.argv[2] === 'check') {
   for (const L of POOL) {
     const k = L.solution.length;
     if (L.fixed.some(f => inBasket(L, f))) bad.push(`${L.id}: a fixed piece sits on the basket`);
+    else if (L.fixed.some((f, i) => overlapsFixed(L.fixed.slice(0, i), f) || onStart(L, f))) bad.push(`${L.id}: overlapping fixed pieces`);
     else if (run(L, L.solution).state !== 'won') bad.push(`${L.id}: its answer no longer wins`);
     else if (!legible(L, L.solution)) bad.push(`${L.id}: its answer is a fluke (chaotic, too many bounces or too long)`);
     else if (solvable(L, k - 1)) bad.push(`${L.id}: has an answer with fewer than ${k} parts`);

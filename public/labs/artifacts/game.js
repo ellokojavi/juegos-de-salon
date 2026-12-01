@@ -117,12 +117,50 @@ function noise(dur) {
     src.buffer = buf; src.connect(g).connect(ac.destination); src.start();
   } catch (_) { /* silent */ }
 }
+/** Filtered noise sweep: the launch puff and the fan's breeze */
+function whoosh(dur, f0, f1, vol = 0.08, q = 1.4) {
+  if (isMuted() || !ac || ac.state !== 'running') return;
+  try {
+    const n = Math.max(1, Math.floor(ac.sampleRate * dur)), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const src = ac.createBufferSource(); src.buffer = buf;
+    const f = ac.createBiquadFilter(), g = ac.createGain(), s = ac.currentTime;
+    f.type = 'bandpass'; f.Q.value = q;
+    f.frequency.setValueAtTime(f0, s); f.frequency.exponentialRampToValueAtTime(f1, s + dur);
+    g.gain.setValueAtTime(0.0001, s);
+    g.gain.exponentialRampToValueAtTime(vol, s + Math.min(0.03, dur * 0.2));
+    g.gain.exponentialRampToValueAtTime(0.0001, s + dur);
+    src.connect(f).connect(g).connect(ac.destination); src.start(s);
+  } catch (_) { /* silent */ }
+}
+const COMBO_HZ = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
+let lastKnock = 0, lastWind = 0;
 const SOUND = {
   place: () => tone(520, 700, 0.07, 'triangle', 0.07),
   flip: () => { tone(700, 500, 0.05, 'triangle', 0.06); tone(500, 760, 0.06, 'triangle', 0.06, 0.05); },
   lift: () => tone(600, 300, 0.12, 'sine', 0.07),
-  knock: () => tone(300, 180, 0.05, 'square', 0.04),
-  boing: () => tone(200, 900, 0.18, 'sine', 0.1),
+  launch: () => { tone(220, 440, 0.09, 'sine', 0.05); whoosh(0.12, 500, 1400, 0.04); },
+  knock: (v = 6, kind = 'beam') => {
+    const now = performance.now();
+    if (now - lastKnock < 45) return;
+    lastKnock = now;
+    const k = Math.min(1, Math.max(0.15, (v - 2) / 10));
+    if (kind === 'cup') tone(540 + 80 * k, 360, 0.07, 'triangle', 0.03 + 0.05 * k);
+    else if (kind === 'wall') { tone(420 + 160 * k, 240, 0.05, 'sine', 0.025 + 0.04 * k); tone(620 + 140 * k, 380, 0.03, 'square', 0.012 + 0.015 * k); }
+    else tone(250 + 110 * k, 130, 0.055, 'triangle', 0.03 + 0.05 * k);
+  },
+  combo: step => {
+    const f = COMBO_HZ[Math.min(step, COMBO_HZ.length - 1)];
+    tone(f, f * 1.01, 0.14, 'triangle', 0.065);
+    tone(f * 2, f * 2, 0.11, 'sine', 0.025, 0.02);
+  },
+  boing: (step = 0) => { const lift = Math.min(step, 5) * 18; tone(200 + lift, 860 + lift * 2, 0.18, 'sine', 0.1); },
+  wind: () => {
+    const now = performance.now();
+    if (now - lastWind < 350) return;
+    lastWind = now;
+    whoosh(0.24, 420, 1150, 0.06, 1.8);
+  },
   won: () => { tone(660, 660, 0.1, 'triangle'); tone(880, 880, 0.1, 'triangle', 0.1, 0.1); tone(1320, 1320, 0.25, 'triangle', 0.1, 0.2); },
   fail: () => tone(300, 90, 0.35, 'sawtooth', 0.08),
   boom: () => { tone(160, 40, 0.6, 'sawtooth', 0.14); tone(90, 30, 0.8, 'square', 0.08, 0.05); noise(0.5); },
@@ -213,10 +251,11 @@ function levelChips() {
 /* ------------------------------------------------------------------ */
 const canvas = $('lienzo');
 let board = null, run = null, picked = null, chosen = null, trail = [], startedAt = 0;
+let lastAttempt = null, attemptPath = [], comboStep = 0, hitParts = new Set(), wasInFan = false;
 
 function startLevel(lv) {
   level = lv;
-  board = newBoard(lv); history = []; run = null; picked = null; chosen = null; trail = []; won = false; popped = false; ghost = null; hint = null; game.hints = 0; giveUpArmed(false);
+  board = newBoard(lv); history = []; run = null; picked = null; chosen = null; trail = []; lastAttempt = null; attemptPath = []; won = false; popped = false; ghost = null; hint = null; game.hints = 0; giveUpArmed(false);
   $('resultado').hidden = true; document.body.classList.remove('ganado');
   $('nivel').textContent = fmt(L.etapa, game.at + 1); $('dificultad').textContent = L.dificultad[lv.tier];
   // the stage announced big over the board for a moment (restarting its animation), then only the header keeps it
@@ -399,13 +438,15 @@ canvas.addEventListener('pointerdown', e => {
   const [c, r] = cellAt(e), hit = partAt(board, c, r);
   if (hit) return grab(e, { kind: 'move', part: hit });
   if (picked) {
-    const [sc, sr] = snap(...boardAt(e));
+    const at = boardAt(e); if (!at) return;
+    const [sc, sr] = snap(...at);
     remember();
     const p = place(board, picked, sc, sr, 1);
     if (p) { SOUND.place(); vibrate(15); chosen = p; scene.burst(p.c + 1, p.r + 0.6, [scene.C.yellow, '#ffffff'], 8, 2.5); picked = board.left[picked] > 0 ? picked : null; say(hintFor(p)); }
     else { history.pop(); say(L.noCabe); }
   } else if (chosen) {
-    const [sc, sr] = snap(...boardAt(e));
+    const at = boardAt(e); if (!at) return;
+    const [sc, sr] = snap(...at);
     remember();
     if (move(board, chosen, sc, sr)) { SOUND.place(); say(hintFor(chosen)); } else { history.pop(); chosen = null; say(L.elige); }
   }
@@ -449,8 +490,16 @@ addEventListener('keydown', e => {
 });
 $('btn-probar').addEventListener('click', () => {
   unlockAudio();
-  if (run) { run = null; say(L.elige); tray(); controls(); draw(); return; }
+  if (run) {
+    if (run.state === 'running' && attemptPath.length >= 2) {
+      lastAttempt = { path: attemptPath, end: { x: run.ball.x, y: run.ball.y, state: 'stopped' } };
+    }
+    run = null; say(L.elige); tray(); controls(); draw(); return;
+  }
   picked = null; chosen = null; trail = []; ghost = null; popped = false; won = false;
+  lastAttempt = null; attemptPath = [[board.level.start.x, board.level.start.y]];
+  comboStep = 0; hitParts = new Set(); wasInFan = false;
+  SOUND.launch();
   run = newRun(board, { contacts: true }); last = performance.now(); acc = 0; emerge = 0;
   say(''); tray(); controls();
 });
@@ -535,7 +584,7 @@ new ResizeObserver(size).observe($('tablero'));
 function draw() {
   let fading = null;
   if (letGo) { const a = 1 - (performance.now() - letGo.at) / FADE_MS; if (a > 0) fading = { part: letGo.part, a }; else letGo = null; }
-  scene.draw({ board, run, chosen, fading, ghost, hint, dragging, trail, roll, won, popped, emerge });
+  scene.draw({ board, run, chosen, fading, ghost, hint, dragging, trail, roll, won, popped, emerge, lastAttempt });
 }
 // With a mouse, the picked part follows the pointer as a ghost before the click
 function mouseGhost(e) {
@@ -568,16 +617,36 @@ function frame(now) {
       roll += vx * STEP / R;
       for (const e of run.events.splice(0)) {
         if (e.type === 'touch') scene.contact(e);
-        else if (e.type === 'knock') SOUND.knock();
-        else if (e.type === 'boing') { SOUND.boing(); if (e.part) scene.boing(e.part); scene.burst(run.ball.x, run.ball.y + R, [scene.C.lime, '#ffffff'], 8, 3); }
-        else if (e.type === 'boom') { popped = true; trail = []; scene.explode(e.x, e.y); SOUND.boom(); vibrate([40, 30, 80]); }
+        else if (e.type === 'knock') {
+          const kind = e.seg?.[4] === 'cup' ? 'cup' : e.part ? 'beam' : 'wall';
+          SOUND.knock(e.v, kind);
+          if (e.part && !hitParts.has(e.part)) { hitParts.add(e.part); SOUND.combo(comboStep++); }
+        } else if (e.type === 'boing') {
+          if (e.part && !hitParts.has(e.part)) { hitParts.add(e.part); SOUND.combo(comboStep++); }
+          SOUND.boing(comboStep);
+          if (e.part) scene.boing(e.part); scene.burst(run.ball.x, run.ball.y + R, [scene.C.lime, '#ffffff'], 8, 3);
+        } else if (e.type === 'boom') { popped = true; trail = []; scene.explode(e.x, e.y); SOUND.boom(); vibrate([40, 30, 80]); }
         else if (e.type === 'spiked') { popped = true; scene.burst(e.x, e.y, [scene.C.pink, scene.C.red, '#ffffff'], 26, 5); }
         else if (e.type === 'won') { won = true; const g = board.level.goal; scene.burst(g.c + 1, g.r + 0.3, [scene.C.yellow, scene.C.pink, scene.C.cyan, scene.C.lime], 46, 7); }
       }
+      if (run.inFan && !wasInFan) {
+        SOUND.wind();
+        if (run.fanPart && !hitParts.has(run.fanPart)) { hitParts.add(run.fanPart); SOUND.combo(comboStep++); }
+      }
+      wasInFan = run.inFan;
+    }
+    const prev = attemptPath[attemptPath.length - 1];
+    if (attemptPath.length < 400 && (!prev || Math.hypot(run.ball.x - prev[0], run.ball.y - prev[1]) >= 0.22)) {
+      attemptPath.push([run.ball.x, run.ball.y]);
     }
     trail.push([run.ball.x, run.ball.y]); if (trail.length > 18) trail.shift();
     if (run.state !== 'running') {
       const s = run.state;
+      if (s === 'won') lastAttempt = null;
+      else {
+        if (attemptPath.length < 400) attemptPath.push([run.ball.x, run.ball.y]);
+        lastAttempt = { path: attemptPath, end: { x: run.ball.x, y: run.ball.y, state: s } };
+      }
       // the result waits a moment, so the pop or the confetti is seen
       setTimeout(() => {
         finish(s);
@@ -647,4 +716,4 @@ initSound();
 texts();
 requestAnimationFrame(frame);
 // For the end-to-end script: the game's state, and a level's solution to play it like a player would
-window.__artifacts = { get board() { return board; }, get run() { return run; }, get game() { return game; }, LEVELS, POOL, get level() { return level; }, get chosen() { return chosen; }, startGame, stagesFor, fits, fixedSegments };
+window.__artifacts = { get board() { return board; }, get run() { return run; }, get game() { return game; }, LEVELS, POOL, get level() { return level; }, get chosen() { return chosen; }, get lastAttempt() { return lastAttempt; }, startGame, stagesFor, fits, fixedSegments };

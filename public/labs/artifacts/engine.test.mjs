@@ -21,9 +21,25 @@ LEVELS.forEach((L, i) => {
     assert.ok(!ids.has(L.id), `${L.id} is unique`); ids.add(L.id);
     assert.notEqual(simulate(newBoard(L)).state, 'won', `${L.id} must not solve itself`);
     // No fixed piece on the basket: spikes inside it or a girder through it read as a bug (the owner's report, t5-6)
+    const usedCells = new Set(), walls = [], startKey = `${Math.floor(L.start.x)},${Math.floor(L.start.y)}`;
     for (const f of L.fixed) {
       const cells = blockedCells({ start: { x: -50, y: -50 }, goal: { c: -50, r: -50 }, fixed: [f] });
       assert.ok(!cells.has(`${L.goal.c},${L.goal.r}`) && !cells.has(`${L.goal.c + 1},${L.goal.r}`), `${L.id}: its ${f.type} sits on the basket`);
+      if (f.type === 'wall') {
+        for (const w of walls) {
+          assert.ok(!(w.x1 === w.x2 && f.x1 === f.x2 && w.x1 === f.x1 && Math.max(w.y1, f.y1) < Math.min(w.y2, f.y2)), `${L.id}: overlapping vertical walls`);
+          assert.ok(!(w.y1 === w.y2 && f.y1 === f.y2 && w.y1 === f.y1 && Math.max(w.x1, f.x1) < Math.min(w.x2, f.x2)), `${L.id}: overlapping horizontal walls`);
+        }
+        walls.push(f);
+      } else {
+        const cs = f.type === 'spikes' ? Array.from({ length: f.w }, (_, k) => [f.c + k, f.r]) : [[f.c, f.r], [f.c + 1, f.r]];
+        for (const [c, r] of cs) {
+          const k = `${c},${r}`;
+          assert.notEqual(k, startKey, `${L.id}: fixed ${f.type} sits on start`);
+          assert.ok(!usedCells.has(k), `${L.id}: fixed ${f.type} overlaps another fixed piece at ${k}`);
+          usedCells.add(k);
+        }
+      }
     }
     const b = newBoard(L);
     for (const p of L.solution) assert.ok(place(b, p.type, p.c, p.r, p.dir ?? 1), `${L.id}: the answer's ${p.type} fits its tray`);
@@ -66,6 +82,17 @@ LEVELS.forEach((L, i) => {
   const r = newRun(s); let boing = false;
   while (r.state === 'running') { stepRun(r, 1 / 120); if (r.events.some(e => e.type === 'boing')) boing = true; }
   assert.ok(boing, 'the trampoline throws it');
+  // Fan breeze sets run.inFan and knocks carry velocity and normal metadata
+  const fb = newBoard(3); place(fb, 'fan', 0, 7, 1);
+  const fr = newRun(fb); let sawFan = false, sawKnock = false;
+  while (fr.state === 'running') {
+    stepRun(fr, 1 / 120);
+    if (fr.inFan) sawFan = true;
+    for (const e of fr.events.splice(0)) if (e.type === 'knock' && e.v > 0 && typeof e.nx === 'number' && typeof e.ny === 'number' && Array.isArray(e.seg)) sawKnock = true;
+  }
+  assert.equal(fr.state, 'won', 'level 4 fan solution wins');
+  assert.ok(sawFan, 'stepRun marks run.inFan while inside fan breeze');
+  assert.ok(sawKnock, 'knock events include impact speed, normal, and segment');
 }
 
 // The basket passes the level only once the ball rests in it; the floor blows it up
