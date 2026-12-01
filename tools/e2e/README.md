@@ -46,6 +46,10 @@ it with `browser.flags({ '<id>': 'all' })` before loading the page. The processe
 snapshot when it differs (`node tools/agents/flags-snapshot.mjs check | refresh`) in its own PR, where a
 test that the launch breaks fails once and is fixed.
 
+Against the **live site** (`SITE=https://…`, not localhost), `launch()` also puts the browser's own lab key
+(`e2e-live`, `~/.config/juegos-de-salon/lab-key`, D-629; `liveLabKey()` in `cdp.mjs`) in `localStorage`, so a lab game
+opens there; without the file nothing changes.
+
 **Flags the tests hold** (`tools/e2e/flags-held.json`): localhost holds the lab key, so a flag in *lab* is on in
 every script. A lab treatment that replaces a whole page (the home page as carousels, `home-carousels`), or adds to a
 screen every game shares (the Uno al día line under a result, `solo-result-today-card`), is listed
