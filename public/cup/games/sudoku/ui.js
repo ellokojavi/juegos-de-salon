@@ -19,6 +19,7 @@ import TEXTOS from './texts.js';
 import { onScreen } from '../../../assets/js/on-screen.js';
 import { loadCss } from '../../../assets/js/load-css.js';
 import { flag, flagGuess } from '../../../assets/js/flags.js';
+import { createConfirm } from '../../../assets/js/confirm-tap.js';
 
 // Its own stylesheet, loaded with its code and before its first screen (D-468)
 await loadCss(new URL('./style.css', import.meta.url));
@@ -26,7 +27,6 @@ await loadCss(new URL('./style.css', import.meta.url));
 const ICON = new URL('./icon.svg', import.meta.url).href;
 const QUIETO = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const fmtLocal = (s, o = {}) => String(s).replace(/\{(\w+)\}/g, (_, k) => (o[k] ?? ''));
-const CONFIRMAR_MS = 3000;
 const espera = ms => new Promise(r => setTimeout(r, ms));
 /** `cover` gets neither `el` nor `T`: a small `el` of its own, and the texts in the page's language. */
 function h(tag, attrs = {}, ...hijos) {
@@ -274,14 +274,9 @@ export function mount(raiz, ctx) {
   const guardar = () => ctx.guardar?.({ ...state, last: undefined });
 
   // The hint and Give up: the first tap arms the button for 3 s, the second one acts (U-15)
-  let armado = null, armadoTimer = 0;
-  const armar = clave => {
-    armado = clave; SFX.tap(); vibrate(15);
-    clearTimeout(armadoTimer);
-    armadoTimer = setTimeout(() => { armado = null; if (raiz.isConnected) draw(); }, CONFIRMAR_MS);
-    draw();
-  };
-  const desarmar = () => { armado = null; clearTimeout(armadoTimer); };
+  const confirma = createConfirm({ onLapse: () => { if (raiz.isConnected) draw(); } });
+  const armar = clave => { confirma.arm(clave); SFX.tap(); vibrate(15); draw(); };
+  const desarmar = () => confirma.disarm();
 
   const say = (texto, ms = 1800) => {
     clearTimeout(flash);
@@ -312,10 +307,10 @@ export function mount(raiz, ctx) {
     btnNotes.classList.toggle('on', notesMode);
     btnNotes.setAttribute('aria-pressed', String(notesMode));
     btnUndo.disabled = !state.history.length || E.isOver(state);
-    btnHint.classList.toggle('armado', armado === 'hint');
-    btnHint.textContent = armado === 'hint' ? T.sdHintSure : T.sdHint;
-    btnGiveUp.classList.toggle('armado', armado === 'giveUp');
-    btnGiveUp.textContent = armado === 'giveUp' ? T.sdGiveUpSure : T.sdGiveUp;
+    btnHint.classList.toggle('armado', confirma.armed === 'hint');
+    btnHint.textContent = confirma.armed === 'hint' ? T.sdHintSure : T.sdHint;
+    btnGiveUp.classList.toggle('armado', confirma.armed === 'giveUp');
+    btnGiveUp.textContent = confirma.armed === 'giveUp' ? T.sdGiveUpSure : T.sdGiveUp;
     score.textContent = fmt(T.sdScore, { n: E.score(state) });
     if (!flash && !E.isOver(state)) line.textContent = sel < 0 ? T.sdPickCell : '';
   }
@@ -338,7 +333,7 @@ export function mount(raiz, ctx) {
 
   function select(i) {
     if (E.isOver(state)) return;
-    if (armado) desarmar();
+    if (confirma.armed) desarmar();
     selected = i; SFX.tap(); draw();
   }
 
@@ -371,7 +366,7 @@ export function mount(raiz, ctx) {
 
   function hint() {
     if (E.isOver(state)) return;
-    if (armado !== 'hint') { armar('hint'); return; }
+    if (confirma.armed !== 'hint') { armar('hint'); return; }
     desarmar();
     const before = state;
     state = E.useHint(state, selected);
@@ -384,14 +379,14 @@ export function mount(raiz, ctx) {
 
   function giveUp() {
     if (E.isOver(state)) return;
-    if (armado !== 'giveUp') { armar('giveUp'); return; }
+    if (confirma.armed !== 'giveUp') { armar('giveUp'); return; }
     desarmar();
     state = E.giveUp(state);
     after();
   }
 
   function after() {
-    if (armado) desarmar();
+    if (confirma.armed) desarmar();
     guardar();
     draw();
     if (E.isOver(state)) terminar();

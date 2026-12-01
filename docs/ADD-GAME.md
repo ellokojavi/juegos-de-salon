@@ -19,6 +19,7 @@ born (`tools/generators/new-game.test.mjs` proves it on a fresh one, untouched):
   `instalable.js`, and the first-paint offline script so Candlelight shows from the first frame, `offline-first-paint.test.mjs`; D-221, D-222, D-251, D-281, D-609), `style.css` on the tokens only, `rules.js` with
   `LOCALES = { es, en, pt }` (same keys), `engine.js` a pure state machine with `engine.test.mjs`, and
   `game.js` with the session store (C-6), the panel signal `trackStart` / `trackFinish` (C-7, D-210),
+  a two-tap button (Clear all, Give up, a paid hint) through `createConfirm` in `assets/js/confirm-tap.js` (U-15), never a hand-made timer,
   the result's exits from `fin.js` (C-19) and its share through `compartir.js`, its text from a template of
   `share-templates.js` with the game's tagline line (D-620, [SHARING.md](SHARING.md)).
 - `public/assets/js/manifests/labs/<id>.js`, the manifest as a module (`game.js` reads it).

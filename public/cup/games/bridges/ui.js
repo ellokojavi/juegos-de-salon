@@ -25,13 +25,12 @@ import { tiene, param } from '../../../assets/js/parametros.js';
 import { loadCss } from '../../../assets/js/load-css.js';
 import { onScreen } from '../../../assets/js/on-screen.js';
 import { mmss } from '../../../assets/js/time-format.js';
+import { createConfirm } from '../../../assets/js/confirm-tap.js';
 
 // Its own stylesheet, loaded with its code and before its first screen (D-468)
 await loadCss(new URL('./style.css', import.meta.url));
 
 const POLY_BRIDGE = 'https://en.wikipedia.org/wiki/Poly_Bridge';
-/** How long Clear and Give up wait for the second tap, like Clear all in Zip. */
-const CONFIRMAR_MS = 3000;
 /** How long a stage's summary stays before it goes on its own; the clock stops meanwhile. */
 const FELICITA_MS = 10000;
 
@@ -165,13 +164,14 @@ export function montar(raiz, ctx) {
     });
     relojNodo = el('span', { class: 'tv-reloj', id: 'tv-reloj' });
     const botonProbar = el('button', { type: 'button', class: 'btn btn--yellow', id: 'btn-probar', onClick: () => probarPuente() }, T.tvTest);
-    const armados = {};
+    // Clear and Give up each wait for their own second tap, like Clear all in Zip
     const conConfirmacion = (clave, rotulo, rotuloArmado, accion, attrs = {}) => {
+      const suelto = () => { b.textContent = rotulo; b.classList.remove('armado'); };
+      const confirma = createConfirm({ onLapse: suelto });
       const b = el('button', { type: 'button', class: 'btn btn--ghost btn--sm', ...attrs, onClick: () => {
         if (acabado) return;
-        if (armados[clave]) { clearTimeout(armados[clave]); armados[clave] = null; b.textContent = rotulo; b.classList.remove('armado'); accion(); return; }
+        if (confirma.tap()) { suelto(); accion(); return; }
         SFX.tap(); vibrate(15); b.textContent = rotuloArmado; b.classList.add('armado');
-        armados[clave] = setTimeout(() => { armados[clave] = null; b.textContent = rotulo; b.classList.remove('armado'); }, CONFIRMAR_MS);
       } }, rotulo);
       return b;
     };

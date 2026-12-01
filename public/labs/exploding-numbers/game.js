@@ -17,6 +17,7 @@ import { fechaLocal } from '../../assets/js/uno-al-dia.js';
 import { cuentaRegresiva } from '../../assets/js/cuenta-regresiva.js';
 import { mmss } from '../../assets/js/time-format.js';
 import { LAB_NAMES } from '../../assets/js/games.js';
+import { createConfirm } from '../../assets/js/confirm-tap.js';
 import {
   generar, nuevaPartida, une, quitar, agregar, pares, indice, quedan, avance, puntaje, tarjeta,
   COLUMNAS, MAS, MAXIMO, PUNTOS_LIMPIO, PUNTOS_MAS, RESTA_AYUDA,
@@ -242,14 +243,14 @@ function jugar() {
 
   /** Un botón que pide un segundo toque antes de algo que cuesta (como la ayuda de Pintaminas, #351). */
   const dosToques = (boton, { listo, seguro, accion }) => {
-    let armado = false, timer = null;
-    const desarmar = () => { armado = false; clearTimeout(timer); boton.classList.remove('armado'); poner(boton, listo()); };
+    const suelto = () => { boton.classList.remove('armado'); poner(boton, listo()); };
+    const confirma = createConfirm({ onLapse: suelto });
+    const desarmar = () => { confirma.disarm(); suelto(); };
     boton.addEventListener('click', () => {
       if (P.fin || P.ocupado) return;
       const pide = seguro();
-      if (pide && !armado) {
-        armado = true; SFX.tap(); vibrate(15); poner(boton, pide); boton.classList.add('armado');
-        timer = setTimeout(desarmar, 3000);
+      if (pide && !confirma.is()) {
+        confirma.arm(); SFX.tap(); vibrate(15); poner(boton, pide); boton.classList.add('armado');
         return;
       }
       desarmar();

@@ -12,6 +12,7 @@ import * as motor from './engine.js';
 import { pasos, botonDeshacer } from '../deshacer.js';
 // A texture per region over its color, for colorblind players (#896, D-481)
 import { pattern, withPatterns } from '../../../assets/js/region-patterns.js';
+import { createConfirm } from '../../../assets/js/confirm-tap.js';
 
 /**
  * Colores de zona: claros, para que la reina negra y la X se lean encima (contraste ≥ 9:1), y
@@ -22,7 +23,6 @@ import { pattern, withPatterns } from '../../../assets/js/region-patterns.js';
 export const ZONAS = ['#f6a96b', '#9ed48a', '#80aef5', '#ffe169', '#c9a2ec', '#ffa3c4', '#6fd3c8', '#e4e4e4', '#c9b48f', '#d7ef6e'];
 
 const LARGO_MS = 450;
-const CONFIRMAR_MS = 3000;
 
 /** Las casillas entre `a` y `b` (sin `a`, con `b`): un arrastre rápido salta casillas entre dos movimientos. */
 export function camino(n, a, b) {
@@ -78,8 +78,7 @@ export function montar(raiz, ctx) {
   let gesto = null;
   let marcas = [];
   // "Borrar todo" pide un segundo toque, como en Tango (D-169)
-  let armado = false;
-  let armadoTimer = null;
+  const confirma = createConfirm({ onLapse: () => { if (raiz.isConnected) dibujar(); } });
   // Armado, Borrar todo guarda el ancho que tenía: su frase larga no lo baja de línea, así el segundo
   // toque cae en el mismo botón y no en ↩️ Deshacer, que tomaría su lugar (U-3, D-283)
   let anchoArmado = 0;
@@ -178,7 +177,7 @@ export function montar(raiz, ctx) {
         },
         onContextmenu: ev => ev.preventDefault(),
         // El teclado y los guiones llegan como click sin puntero (detail 0): esos nunca se tragan
-        onClick: ev => { if (tragar && ev.detail !== 0) { tragar = false; return; } armado = false; jugar(motor.toque(i)); },
+        onClick: ev => { if (tragar && ev.detail !== 0) { tragar = false; return; } confirma.disarm(); jugar(motor.toque(i)); },
       }, v === motor.REINA ? '👑' : v === motor.MARCA ? '✕' : ''));
     }
     const reinas = e.marcas.filter(v => v === motor.REINA).length;
@@ -193,10 +192,11 @@ export function montar(raiz, ctx) {
     if (e.conflictos.size && !e.fin) caja.append(el('div', { class: 'notice notice--bad' }, T.queensClash));
     if (!e.fin) {
       const vacio = e.marcas.every(v => v === motor.VACIO);
+      const armado = confirma.is();
       caja.append(el('div', { class: 'btn-row reinas-acciones' },
         // Deshacer quita el último gesto; el reloj sigue (D-283)
         botonDeshacer({ el, T, SFX, vibrate, puede: jugadas.length > 0, alDeshacer: () => {
-          clearTimeout(armadoTimer); armado = false;
+          confirma.disarm();
           jugadas = historial.deshacer(jugadas); ctx.guardar(jugadas); dibujar();
         } }),
         // Borrar todo deja el tablero en blanco; el reloj sigue (D-169). El primer toque solo lo arma.
@@ -204,14 +204,11 @@ export function montar(raiz, ctx) {
           type: 'button', class: 'btn btn--ghost btn--sm' + (armado ? ' armado' : ''), id: 'btn-borrar', disabled: vacio,
           style: armado && anchoArmado ? `flex: 0 0 ${anchoArmado}px` : null,
           onClick: ev => {
-            clearTimeout(armadoTimer);
-            if (armado) {
-              armado = false;
+            if (confirma.tap()) {
               anotar(motor.BORRAR); SFX.splash(); vibrate([20, 30, 20]); dibujar();
               return;
             }
-            armado = true; anchoArmado = ev.currentTarget.getBoundingClientRect().width; SFX.tap(); vibrate(15);
-            armadoTimer = setTimeout(() => { armado = false; if (raiz.isConnected) dibujar(); }, CONFIRMAR_MS);
+            anchoArmado = ev.currentTarget.getBoundingClientRect().width; SFX.tap(); vibrate(15);
             dibujar();
           },
         }, armado ? T.clearAllSure : `🧹 ${T.clearAll}`),
