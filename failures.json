@@ -8536,7 +8536,11 @@
       "error": "ERROR · appeared modules: public/assets/js/manifests/labs/artifacts.js, public/labs/artifacts/rules.js",
       "signature": "d518901830",
       "date": "2026-12-01T04:55:52.530Z",
-      "fix": null,
+      "fix": {
+        "commit": "f8fe25ae9922ce0ae22dd2900f471a4f27f5ad38",
+        "date": "2026-12-01T05:06:06.846Z",
+        "stat": "2 file(s) +5 −1: docs/facts.json, tools/e2e/README.md"
+      },
       "flaky": false
     }
   ]
