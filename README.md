@@ -787,4 +787,8 @@ These documents are being moved to English (D-316); the ones with a Spanish titl
 - [Path 3 · Everything the clip shows](docs/rally/path-3-full.md)
 - [The redesign: Derrape as a game for Juegos de Salón](docs/rally/redesign.md)
 - [The reference clip](docs/rally/reference.md)
+- [Derrape v2: the arcade turn](docs/rally/v2/README.md)
+- [Derrape v2 · The race around the driving (phases V2, V6, V7, V8)](docs/rally/v2/game.md)
+- [Derrape v2 · Handling, circuits and rivals (phases V1 and V2)](docs/rally/v2/handling.md)
+- [Derrape v2 · The look (phases V0, V3, V4, V5)](docs/rally/v2/look.md)
 <!-- /generated -->

@@ -2533,6 +2533,22 @@
       "title": "The reference clip"
     },
     {
+      "path": "docs/rally/v2/README.md",
+      "title": "Derrape v2: the arcade turn"
+    },
+    {
+      "path": "docs/rally/v2/game.md",
+      "title": "Derrape v2 · The race around the driving (phases V2, V6, V7, V8)"
+    },
+    {
+      "path": "docs/rally/v2/handling.md",
+      "title": "Derrape v2 · Handling, circuits and rivals (phases V1 and V2)"
+    },
+    {
+      "path": "docs/rally/v2/look.md",
+      "title": "Derrape v2 · The look (phases V0, V3, V4, V5)"
+    },
+    {
       "path": "firebase/README.md",
       "title": "Firebase"
     },
