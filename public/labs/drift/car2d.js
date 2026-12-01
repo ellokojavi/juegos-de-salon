@@ -97,7 +97,8 @@ export function carSprite(ppm, livery = DEFAULT) {
   const roof = x.createLinearGradient(0, -0.62, 0, 0.62);
   roof.addColorStop(0, CAR.roof); roof.addColorStop(0.5, CAR.light); roof.addColorStop(1, CAR.roof);
   x.fillStyle = roof; rrect(x, -1.52, -0.62, 1.57, 1.24, 0.18); x.fill();
-  for (const o of [-0.2, 0.2]) { x.fillStyle = CAR.stripe; x.fillRect(-1.5, o - 0.085, 1.5, 0.17); }
+  // (stopping round the roof's number, so its white digits read on the paint)
+  for (const o of [-0.2, 0.2]) { x.fillStyle = CAR.stripe; x.fillRect(-0.55, o - 0.085, 0.55, 0.17); x.fillRect(-1.5, o - 0.085, 0.12, 0.17); }
   x.fillStyle = CAR.vent; rrect(x, -0.52, -0.16, 0.34, 0.32, 0.06); x.fill();
   x.fillStyle = 'rgba(255, 255, 255, 0.18)'; rrect(x, -0.48, -0.12, 0.12, 0.24, 0.05); x.fill();
   // Side windows: thin dark strips along the roof's edges, the B pillar between them
@@ -126,14 +127,14 @@ export function carSprite(ppm, livery = DEFAULT) {
   x.fillStyle = wing; rrect(x, -1.94, -0.79, 0.44, 1.58, 0.05); x.fill();
   x.fillStyle = CAR.plate; for (const s of [-1, 1]) x.fillRect(-1.97, s * 0.79 - 0.03, 0.5, 0.06);
 
-  // The number on a white roundel on the roof, read with the car pointing up the screen
-  x.fillStyle = CAR.stripeEdge; x.beginPath(); x.arc(-0.98, 0, 0.42, 0, Math.PI * 2); x.fill();
-  x.fillStyle = CAR.plate; x.beginPath(); x.arc(-0.98, 0, 0.39, 0, Math.PI * 2); x.fill();
+  // The number painted on the roof, read with the car pointing up the screen: white over the body's
+  // deep shade as its shadow, no roundel under it (the owner, 2026-12-01: not «un parche blanco»)
   // (the scenes draw the world y up, which mirrors the sprite: the glyph is mirrored here to read right there)
   x.save(); x.translate(-0.98, 0); x.rotate(Math.PI / 2); x.scale(-1, 1);
-  x.fillStyle = CAR.number; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.font = `900 ${livery.number > 9 ? 0.46 : 0.56}px system-ui, sans-serif`;
-  x.fillText(String(livery.number), 0, 0.03);
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = `900 ${livery.number > 9 ? 0.52 : 0.62}px system-ui, sans-serif`;
+  x.fillStyle = CAR.deep; x.fillText(String(livery.number), 0.035, 0.065);
+  x.fillStyle = CAR.plate; x.fillText(String(livery.number), 0, 0.03);
   x.restore();
 
   // The roof's aerial, at the back of the roof

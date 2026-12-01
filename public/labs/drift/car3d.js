@@ -18,7 +18,9 @@
  *   door lines and a handle, mud flaps, an aerial and a roof vent.
  * - The livery: two white stripes over the bonnet and the roof, a yellow band along the door, the
  *   number on the roof and on each door (readable from both sides), or, when the livery has a name,
- *   the name on a white band on the left door in place of its number. The sills are dark and the lower flanks dusty.
+ *   the profile's flag and name on the left door in place of its number. They are painted straight on
+ *   the body in white, each with a shadow of the body's deepest shade (the owner, 2026-12-01: not «una
+ *   especie de parche blanco», but blended into the flank): no plate, band or roundel under them. The sills are dark and the lower flanks dusty.
  * - Wheels: tyres with rounded sidewalls and a fine tread, white five-spoke rims, a brake disc and a
  *   red caliper behind them.
  *
@@ -27,14 +29,15 @@
  * y ±0.85, z 0.36.
  */
 import { Mesh, rgb } from './gl3d.js';
-import { COLOURS, DEFAULT, shades } from './livery.js';
+import { COLOURS, DEFAULT, shades, flagOf } from './livery.js';
+import { flagGrid, runsOf } from './flagpix.js';
 import { carText, runs } from './font5x7.js';
 
 export const CAR3D = {
   body: '#ff2e88', roof: '#e8237a', stripe: '#ffffff', band: '#ffd23f', glass: '#1e2433',
   plastic: '#1b1b20', grey: '#3c3d45', chrome: '#c9cbd3', mud: '#8a6a48', rim: '#f4f4f0', rimDark: '#9a9ca6',
   tyre: '#18181d', tyreWall: '#232329', disc: '#8d8f97', caliper: '#e8302a', hook: '#e8302a', number: '#15151a',
-  spot: '#fff4c2', spotRim: '#26262c', headlight: '#fff8dc', liner: '#121215', plate: '#f2f2ea',
+  spot: '#fff4c2', spotRim: '#26262c', headlight: '#fff8dc', liner: '#121215', plate: '#f2f2ea', decal: '#f6f6f0',
 };
 const L = 2.1;                       // half length (the car is 4.2 m)
 const W = 0.86;                      // half width of the body (the flares stick out past it)
@@ -98,25 +101,50 @@ const SEGMENTS = {
 };
 const DIGITS = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abcdfg'].map(s => s.split(''));
 
+/** How far out from the flank a decal's shadow and its paint stand, m (out of the paint, never sunk in it). */
+const SHADOW_OUT = 0.03, PAINT_OUT = 0.036;
+/** The shadow's shift, as a share of the decal's pixel: down and to its reader's right. */
+const SHIFT = 0.45;
+
 /**
- * The driver's name along the left flank: a white band following the door's curve, the name on it in
- * the 5 × 7 font (font5x7.js), read the right way round from that side (its reader's right is −x).
+ * Painted on the left flank, read the right way round from that side (its reader's right is −x): the
+ * profile's flag (flagpix.js: the phone's emoji as coloured squares; none where it has no flag emoji)
+ * and the name in the 5 × 7 font (font5x7.js), white with the body's deep shade as their shadow.
  */
-function nameBand(m, name, C) {
+function nameDecal(m, name, co, C) {
   const { runs: list, cols, rows } = runs(name);
-  const px = Math.min(0.02, 1.32 / (cols + 4)), pad = 2 * px;
-  const w = cols * px + 2 * pad, hgt = rows * px + 2 * pad, x0 = 0.0 + w / 2, zc = 0.74;
+  const grid = flagGrid(flagOf(co));
+  const fw = grid ? 11 : 0, fh = grid ? 7 : 0, gap = grid ? 3 : 0;
+  const px = Math.min(0.022, 1.36 / (cols + fw + gap)), w = (cols + fw + gap) * px, zc = 0.74;
+  const x0 = w / 2, top0 = zc + rows * px / 2;
   const y = (x, d) => halfW(x) + d;
-  // The band, in strips so it follows the flank
-  const strips = Math.max(2, Math.ceil(w / 0.06));
-  for (let i = 0; i < strips; i++) {
-    const a = x0 - w * i / strips, b = x0 - w * (i + 1) / strips;
-    quadOut(m, [a, y(a, 0.03), zc - hgt / 2], [b, y(b, 0.03), zc - hgt / 2], [b, y(b, 0.03), zc + hgt / 2], [a, y(a, 0.03), zc + hgt / 2], C.stripe, [(a + b) / 2, 0, zc]);
+  /** A rectangle on the flank: from u (px from the left end) for `len` px, rows v to v + h (px from the top), at `d` out. */
+  const rect = (u, v, len, h, col, d, du = 0, dv = 0) => {
+    const a = x0 - (u + du) * px, b = a - len * px, top = top0 - (v + dv) * px, bot = top - h * px;
+    quadOut(m, [a, y(a, d), bot], [b, y(b, d), bot], [b, y(b, d), top], [a, y(a, d), top], col, [(a + b) / 2, 0, zc]);
+  };
+  if (grid) {
+    // The flag: its shadow, then its squares (fw × fh px across the name's height)
+    rect(0, 0, fw, fh, C.deep, SHADOW_OUT, SHIFT, SHIFT);
+    const cw = fw / grid.cols, ch = fh / grid.rows;
+    for (const r of runsOf(grid)) rect(r.col * cw, r.row * ch, r.len * cw, ch, r.rgb.map(v => v / 255), PAINT_OUT);
   }
-  // Each run of lit pixels one quad, from the band's left end (its reader's left, +x)
-  for (const r of list) {
-    const a = x0 - pad - r.col * px, b = a - r.len * px, top = zc + hgt / 2 - pad - r.row * px, bot = top - px;
-    quadOut(m, [a, y(a, 0.036), bot], [b, y(b, 0.036), bot], [b, y(b, 0.036), top], [a, y(a, 0.036), top], C.number, [(a + b) / 2, 0, zc]);
+  const at = fw + gap;
+  for (const r of list) rect(at + r.col, r.row, r.len, 1, C.deep, SHADOW_OUT, SHIFT, SHIFT);
+  for (const r of list) rect(at + r.col, r.row, r.len, 1, C.decal, PAINT_OUT);
+}
+
+/** A number's digits (as segments) through `P(u, v)` (u to its reader's right, v up, m), white over the deep shade's shadow. */
+function numberDecal(m, number, P, C, ref, k = 1) {
+  const ds = String(number).split('').map(Number), sh = DT * SHIFT;
+  for (const [col, du, dv, out] of [[C.deep, sh, -sh, 0], [C.decal, 0, 0, 1]]) {
+    ds.forEach((d, i) => {
+      const cu = ds.length > 1 ? (i ? 0.075 : -0.075) : 0;
+      for (const seg of DIGITS[d]) {
+        const [u0, v0, u1, v1] = SEGMENTS[seg], Q = (u, v) => P((cu + u) * k + du * k, (v) * k + dv * k, out);
+        quadOut(m, Q(u0, v1), Q(u1, v1), Q(u1, v0), Q(u0, v0), col, ref);
+      }
+    });
   }
 }
 
@@ -124,6 +152,7 @@ export function carMeshes(livery = DEFAULT) {
   const body = new Mesh(), glass = new Mesh(), trim = new Mesh(), wheelFront = new Mesh(), wheelBack = new Mesh(), lights = new Mesh(), brake = new Mesh(), shadow = new Mesh();
   const paint = shades(COLOURS[livery.colour] || COLOURS[DEFAULT.colour]);
   const C = Object.fromEntries(Object.entries({ ...CAR3D, body: paint.body, roof: paint.roof }).map(([k, v]) => [k, rgb(v)]));
+  C.deep = rgb(paint.deep);
   const B = C.body, DUST = mix(C.body, C.mud, 0.45), ROOF = C.roof, name = carText(livery.name || '');
 
   /* ---- The lower body: sections from the nose to the tail ---- */
@@ -222,6 +251,8 @@ export function carMeshes(livery = DEFAULT) {
     }
     for (let i = 0; i < 10; i++) {
       const x0 = -0.02 - i * 0.15, x1 = x0 - 0.15;
+      // (the stripes stop round the roof's number, so its white digits read on the paint)
+      if (x1 < -0.48 && x0 > -1.02) continue;
       quadOut(body, [x0, o - 0.085, roofZ(x0) + 0.007], [x0, o + 0.085, roofZ(x0) + 0.007], [x1, o + 0.085, roofZ(x1) + 0.007], [x1, o - 0.085, roofZ(x1) + 0.007], C.stripe, [0, 0, 0]);
     }
   }
@@ -235,40 +266,21 @@ export function carMeshes(livery = DEFAULT) {
     }
     for (const xl of [0.8, -0.78]) quadOut(trim, [xl, y(xl), 0.44], [xl - 0.012, y(xl), 0.44], [xl - 0.012, y(xl), 0.96], [xl, y(xl), 0.96], C.plastic, ref);
     trim.box(-0.62, y(-0.62) * 1.01, 0.88, 0.07, 0.01, 0.015, 0, [C.plastic, C.plastic]);
-    // The driver's name on the left flank, when the livery has one (the owner, 2026-12-01: «a un lado
-    // del auto el nombre … y a otro lado y arriba el número»): black capitals on a white band
-    if (side > 0 && name) { nameBand(trim, name, C); continue; }
-    // The number on a white rounded plate, set out from the flank so it never sinks into the paint
-    const nx = 0.0, nz = 0.75, ex = 0.22, ez = 0.15, yy = side * (halfW(nx) + 0.03), n = 24;
-    const plate = a => { const c = Math.cos(a), s = Math.sin(a), k = 4;   // a superellipse: a plate with round corners
-      return [nx + ex * Math.sign(c) * Math.pow(Math.abs(c), 2 / k), yy, nz + ez * Math.sign(s) * Math.pow(Math.abs(s), 2 / k)]; };
-    for (let k = 0; k < n; k++) out(trim, [nx, yy, nz], plate(k / n * Math.PI * 2), plate((k + 1) / n * Math.PI * 2), C.stripe, [nx, 0, nz]);
-    // Drawn the right way round from its own side: on the left flank the viewer's right is −x
-    const sr = side > 0 ? -1 : 1, y2 = side * (halfW(nx) + 0.036), P = (u, v) => [nx + sr * u, y2, nz + v];
-    const digit = (...q) => quadOut(trim, ...q.map(([u, v]) => P(u, v)), C.number, [nx, 0, nz]);
-    // The player's number (livery.js), its digits drawn as segments, one or two side by side
-    const ds = String(livery.number).split('').map(Number);
-    ds.forEach((d, i) => {
-      const cu = ds.length > 1 ? (i ? 0.075 : -0.075) : 0;
-      for (const seg of DIGITS[d]) { const [u0, v0, u1, v1] = SEGMENTS[seg]; digit([cu + u0, v1], [cu + u1, v1], [cu + u1, v0], [cu + u0, v0]); }
-    });
+    // The driver's flag and name on the left flank, when the profile has one (the owner, 2026-12-01: «a
+    // un lado del auto el nombre … y a otro lado y arriba el número»; «junto con la bandera»)
+    if (side > 0 && name) { nameDecal(trim, name, livery.co, C); continue; }
+    // The number, painted on the door: drawn the right way round from its own side (on the left flank the viewer's right is −x)
+    const nx = 0.0, nz = 0.75, sr = side > 0 ? -1 : 1;
+    const P = (u, v, o) => [nx + sr * u, side * (halfW(nx) + (o ? PAINT_OUT : SHADOW_OUT)), nz + v];
+    numberDecal(trim, livery.number, P, C, [nx, 0, nz], 1.3);
   }
 
-  // The number on the roof too, on a white roundel, read with the car pointing away (as the camera
-  // behind it sees it, and the top view)
+  // The number on the roof too, read with the car pointing away (as the camera behind it sees it, and
+  // the top view): u to the right (−y), v forward (+x), larger than the doors'
   {
-    const rx = -0.75, rz = roofZ(rx) + 0.012, R = 0.25, n = 28;
-    for (let k = 0; k < n; k++) {
-      const a0 = k / n * Math.PI * 2, a1 = (k + 1) / n * Math.PI * 2;
-      quadOut(trim, [rx, 0, rz], [rx + Math.cos(a0) * R, Math.sin(a0) * R, rz], [rx + Math.cos(a1) * R, Math.sin(a1) * R, rz], [rx, 0, rz], C.stripe, [rx, 0, 0]);
-    }
-    // u to the right (−y), v forward (+x), larger than the doors' digits
-    const k = 1.35, P = (u, v) => [rx + v * k, -u * k, rz + 0.006];
-    const ds = String(livery.number).split('').map(Number);
-    ds.forEach((d, i) => {
-      const cu = ds.length > 1 ? (i ? 0.075 : -0.075) : 0;
-      for (const seg of DIGITS[d]) { const [u0, v0, u1, v1] = SEGMENTS[seg]; quadOut(trim, P(cu + u0, v1), P(cu + u1, v1), P(cu + u1, v0), P(cu + u0, v0), C.number, [rx, 0, 0]); }
-    });
+    const rx = -0.75, rz = roofZ(rx) + 0.012;
+    const P = (u, v, o) => [rx + v, -u, rz + (o ? 0.006 : 0.003)];
+    numberDecal(trim, livery.number, P, C, [rx, 0, 0], 1.6);
   }
 
   /* ---- The nose: headlights, grille, intake, skid plate, tow hook, the spotlight pod ---- */

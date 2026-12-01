@@ -192,8 +192,8 @@ body.jugando { overflow: hidden; }
 .dr-livery-car { height: 6.5rem; }
 .dr-colours { display: grid; grid-template-columns: repeat(3, 1fr); }
 .dr-livery-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--s-8); }
-.dr-livery-name { margin: 0; }
-.dr-livery-name input { height: 100%; min-height: 44px; text-align: center; text-transform: uppercase; padding: var(--s-8) var(--s-10); }
+.dr-livery-who { margin: 0; align-self: center; font-size: var(--fs-90); color: var(--muted); }
+.dr-livery-who a { color: var(--cyan); }
 .dr-dot { display: inline-block; width: 1.5rem; height: 1.5rem; border-radius: var(--r-pill); background: var(--c); box-shadow: 0 0 0 2px var(--ink); vertical-align: middle; }
 .dr-number button { flex: 0 0 2.75rem; font-size: var(--fs-120); color: var(--ink); }
 .dr-number input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; color: var(--ink); text-align: center; font: 900 var(--fs-120) var(--font-body); appearance: textfield; -moz-appearance: textfield; }

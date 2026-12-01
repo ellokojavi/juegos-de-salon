@@ -43,10 +43,15 @@ for (const width of [375, 320]) {
   await b.evaluate("document.querySelector('#livery-colours [data-colour=green]').click(); const n = document.getElementById('livery-number'); n.value = '41'; n.dispatchEvent(new Event('change')); document.getElementById('livery-more').click(); 1");
   ok(await b.evaluate("(l => l.colour === 'green' && l.number === 42)(JSON.parse(localStorage.getItem('juegos-de-salon:drift:livery')))") && await b.evaluate("document.querySelector('#livery-colours [data-colour=green]').getAttribute('aria-pressed') === 'true' && document.getElementById('livery-number').value === '42'"), `${width}: the cover's car: green, 41 typed and + makes 42, kept on the phone`);
   ok(await b.evaluate("(c => c.width > 0 && c.height > c.width)(document.getElementById('livery-car'))"), `${width}: the cover's car is drawn, pointing up`);
-  // The name on its flank: as written, then as the car paints it; folded, the row says it
-  await b.evaluate("(n => { n.value = 'José Ñuñez'; n.dispatchEvent(new Event('input')); n.dispatchEvent(new Event('change')); return 1 })(document.getElementById('livery-name'))");
-  ok(await b.evaluate("JSON.parse(localStorage.getItem('juegos-de-salon:drift:livery')).name === 'JOSE NUNEZ' && document.getElementById('livery-name').value === 'JOSE NUNEZ'"), `${width}: the cover's car: a name written is kept as the car paints it («JOSE NUNEZ»)`);
-  ok(/Verde · 42 · JOSE NUNEZ/.test(await b.evaluate("document.getElementById('livery-line').textContent")), `${width}: the row reads what the car carries («${await b.evaluate("document.getElementById('livery-line').textContent")}»)`);
+  // The name on its flank is the profile's, never typed (the owner, 2026-12-01): without one, a link to make it
+  ok(await b.evaluate("!document.getElementById('livery-name') && /perfil/.test(document.getElementById('livery-who').textContent) && !!document.querySelector('#livery-who a[href$=\"profile/\"]')"), `${width}: no profile: no name to type, a link to make one («${await b.evaluate("document.getElementById('livery-who').textContent")}»)`);
+  ok(/^Verde · 42$/.test(await b.evaluate("document.getElementById('livery-line').textContent")), `${width}: no profile: the row reads the colour and the number`);
+  // With one, its name and its country's flag; the colour and the number are still there on the next visit
+  await b.evaluate(`localStorage.setItem('juegos-de-salon:jugador', JSON.stringify({ jid: 'e2edrft1', n: 'José Ñuñez', co: 'CL' })); 1`);
+  await b.go(URL);
+  ok(/^Verde · 42 · 🇨🇱 JOSE NUNEZ$/u.test(await b.evaluate("document.getElementById('livery-line').textContent")), `${width}: the row reads what the car carries, kept from the last visit («${await b.evaluate("document.getElementById('livery-line').textContent")}»)`);
+  await b.evaluate("document.getElementById('livery-head').click(); 1");
+  ok(/nombre de tu perfil/.test(await b.evaluate("document.getElementById('livery-who').textContent")), `${width}: the name is said to be the profile's`);
   await b.evaluate("document.querySelector('.dr-livery').scrollIntoView({ block: 'center' }); 1");
   await b.shot(`cover-car-${width}`);
   await b.evaluate("scrollTo(0, 0); 1");
