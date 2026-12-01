@@ -1,0 +1,3 @@
+level: patch
+
+- Derrape (lab): «🎨 Tu auto» moves above «Jugar» on the cover. Closed, it is a single row: the car turning on a turntable, then its colour, number and name. Tap it to open: the car turning in 3D across the card, the car seen from above, the six colours, the number, and a name for the car's side. The name starts as your profile's and is painted in capitals; leave it empty for no name. With a name, the left door carries it and the right door the number; without one, both doors carry the number. The roof always carries the number. The cover's line is shorter so «Jugar» still fits on the smallest screens.

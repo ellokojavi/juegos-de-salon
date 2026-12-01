@@ -1,25 +1,30 @@
 /**
- * Drift: the player's car, its colour and its number (the redesign B1; the owner, 2026-11-28: «el auto:
- * color y número»). Chosen on the cover, kept on this phone, painted on the car in both views (and so on
- * the record's ghost, which is drawn with the same car).
+ * Drift: the player's car, its colour, its number and the name on its flank (the redesign B1; the
+ * owner, 2026-11-28: «el auto: color y número»; 2026-12-01: «a un lado del auto el nombre del usuario …
+ * y a otro lado y arriba el número»). Chosen on the cover, kept on this phone, painted on the car in
+ * both views (and so on the record's ghost, which is drawn with the same car).
  *
  *   COLOURS                      the paints to choose from (id → the body's colour); pink is the car's own
  *   NUMBER                       the numbers to choose from, 1…99; 17 is the car's own
- *   load(storage) / save(l)      the livery kept on this phone: { colour, number }
+ *   load(storage) / save(l)      the livery kept on this phone: { colour, number, name } (`name` as the car
+ *                                paints it, font5x7.js `carText`; '' none; null not chosen yet: the cover
+ *                                fills it with the profile's name)
  *   shades(hex)                  the shades a body colour needs (car2d.js, car3d.js): light, dark, deep, roof…
  *   current() / choose(l)        the livery in use (read once from the phone) / a new one, kept
  *   key(l)                       one string per livery (the scenes redraw the car when it changes)
  */
+import { carText } from './font5x7.js';
+
 export const COLOURS = { pink: '#ff2e88', red: '#e8302a', orange: '#ff8a1f', green: '#22b35e', blue: '#2f6bff', black: '#2a2a33' };
 export const NUMBER = { min: 1, max: 99 };
-export const DEFAULT = { colour: 'pink', number: 17 };
+export const DEFAULT = { colour: 'pink', number: 17, name: null };
 const KEY = 'juegos-de-salon:drift:livery';
 
 /** A livery read back sound: an unknown colour or a number out of range falls back to the car's own. */
 export function clean(l) {
   const colour = COLOURS[l?.colour] ? l.colour : DEFAULT.colour;
   const n = Math.round(Number(l?.number));
-  return { colour, number: n >= NUMBER.min && n <= NUMBER.max ? n : DEFAULT.number };
+  return { colour, number: n >= NUMBER.min && n <= NUMBER.max ? n : DEFAULT.number, name: typeof l?.name === 'string' ? carText(l.name) : null };
 }
 
 export function load(storage = globalThis.localStorage) {
@@ -33,7 +38,7 @@ let now = null;
 export const current = () => (now ||= load());
 export function choose(l) { now = clean(l); save(now); return now; }
 
-export const key = l => `${l.colour}:${l.number}`;
+export const key = l => `${l.colour}:${l.number}:${l.name || ''}`;
 
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const css = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');

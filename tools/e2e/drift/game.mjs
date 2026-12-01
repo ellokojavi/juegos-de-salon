@@ -29,11 +29,24 @@ for (const width of [375, 320]) {
   ok(await b.evaluate("!document.getElementById('controls-pick')"), `${width}: the cover offers no choice of controls`);
   ok(/un dedo en la pantalla/.test(await b.evaluate("document.getElementById('how').children[1].textContent")), `${width}: the rules explain the thumb`);
   await b.shot(`cover-${width}`);
-  // The car (the redesign B1): the car's own colour and number, a colour and a number chosen and kept
+  // The car (the redesign B1; the owner, 2026-12-01): above «Jugar», folded to one row with the car
+  // turning in 3D and what it carries; opened, the car from above, the colours, the number and the name
+  ok(await b.evaluate("(l => !!l && l.compareDocumentPosition(document.getElementById('btn-play')) & Node.DOCUMENT_POSITION_FOLLOWING)(document.getElementById('livery'))"), `${width}: the cover's car sits above «Jugar»`);
+  ok(await b.evaluate("document.getElementById('livery-edit').hidden && document.getElementById('livery-head').getAttribute('aria-expanded') === 'false'"), `${width}: the cover's car starts folded`);
+  if (await b.evaluate('!!window.__drift.garage')) {
+    const a0 = await b.evaluate('window.__drift.garage.angle'); await sleep(600);
+    ok(await b.evaluate(`window.__drift.garage.angle > ${a0} + 0.1`), `${width}: the cover's car turns in 3D`);
+  } else console.log(`· ${width}: no WebGL here: the car from above only`);
+  await b.evaluate("document.getElementById('livery-head').click(); 1");
+  ok(await b.evaluate("!document.getElementById('livery-edit').hidden && document.getElementById('livery-head').getAttribute('aria-expanded') === 'true'"), `${width}: a tap opens it`);
   ok(await b.evaluate("document.querySelectorAll('#livery-colours button').length === 6 && document.querySelector('#livery-colours [data-colour=pink]').getAttribute('aria-pressed') === 'true' && document.getElementById('livery-number').value === '17'"), `${width}: the cover's car: six colours, pink and 17 to start`);
   await b.evaluate("document.querySelector('#livery-colours [data-colour=green]').click(); const n = document.getElementById('livery-number'); n.value = '41'; n.dispatchEvent(new Event('change')); document.getElementById('livery-more').click(); 1");
   ok(await b.evaluate("(l => l.colour === 'green' && l.number === 42)(JSON.parse(localStorage.getItem('juegos-de-salon:drift:livery')))") && await b.evaluate("document.querySelector('#livery-colours [data-colour=green]').getAttribute('aria-pressed') === 'true' && document.getElementById('livery-number').value === '42'"), `${width}: the cover's car: green, 41 typed and + makes 42, kept on the phone`);
   ok(await b.evaluate("(c => c.width > 0 && c.height > c.width)(document.getElementById('livery-car'))"), `${width}: the cover's car is drawn, pointing up`);
+  // The name on its flank: as written, then as the car paints it; folded, the row says it
+  await b.evaluate("(n => { n.value = 'José Ñuñez'; n.dispatchEvent(new Event('input')); n.dispatchEvent(new Event('change')); return 1 })(document.getElementById('livery-name'))");
+  ok(await b.evaluate("JSON.parse(localStorage.getItem('juegos-de-salon:drift:livery')).name === 'JOSE NUNEZ' && document.getElementById('livery-name').value === 'JOSE NUNEZ'"), `${width}: the cover's car: a name written is kept as the car paints it («JOSE NUNEZ»)`);
+  ok(/Verde · 42 · JOSE NUNEZ/.test(await b.evaluate("document.getElementById('livery-line').textContent")), `${width}: the row reads what the car carries («${await b.evaluate("document.getElementById('livery-line').textContent")}»)`);
   await b.evaluate("document.querySelector('.dr-livery').scrollIntoView({ block: 'center' }); 1");
   await b.shot(`cover-car-${width}`);
   await b.evaluate("scrollTo(0, 0); 1");

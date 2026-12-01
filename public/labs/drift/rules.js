@@ -11,8 +11,8 @@ export const TUNING_KEY = 'juegos-de-salon:drift:tuning';
 const ES = {
   ui: {
     docTitle: 'Derrape 🏁 · Juegos de Salón', gameChip: '🏁 Derrape', menu: '‹ Laboratorio',
-    title: 'Derrape', lead: 'Corre contra el reloj y tu fantasma, y derrapa en cada curva para cargar el turbo.',
-    liveryTitle: '🎨 Tu auto', liveryColour: 'Color', liveryNumber: 'Número', liveryLess: 'Bajar el número', liveryMore: 'Subir el número',
+    title: 'Derrape', lead: 'Corre contra tu fantasma y derrapa en cada curva para cargar el turbo.',
+    liveryTitle: '🎨 Tu auto', liveryColour: 'Color', liveryNumber: 'Número', liveryLess: 'Bajar el número', liveryMore: 'Subir el número', liveryName: 'Nombre en el costado del auto', liveryNamePlaceholder: 'Tu nombre',
     colours: { pink: 'Rosado', red: 'Rojo', orange: 'Naranjo', green: 'Verde', blue: 'Azul', black: 'Negro' },
     howTitle: '🏁 Cómo se juega', play: '🏁 Jugar', go: '¡A correr!',
     sceneLabel: 'Cómo ves la carrera', scene2d: '🗺️ Vista 2D', scene3d: '🚗 Vista 3D',
@@ -47,8 +47,8 @@ const ES = {
 const EN = {
   ui: {
     docTitle: 'Drift 🏁 · Parlor Games', gameChip: '🏁 Drift', menu: '‹ Lab',
-    title: 'Drift', lead: 'Race the clock and your ghost, and drift through every bend to charge the turbo.',
-    liveryTitle: '🎨 Your car', liveryColour: 'Colour', liveryNumber: 'Number', liveryLess: 'Lower the number', liveryMore: 'Raise the number',
+    title: 'Drift', lead: 'Race your ghost and drift through every bend to charge the turbo.',
+    liveryTitle: '🎨 Your car', liveryColour: 'Colour', liveryNumber: 'Number', liveryLess: 'Lower the number', liveryMore: 'Raise the number', liveryName: 'Name on the side of the car', liveryNamePlaceholder: 'Your name',
     colours: { pink: 'Pink', red: 'Red', orange: 'Orange', green: 'Green', blue: 'Blue', black: 'Black' },
     howTitle: '🏁 How to play', play: '🏁 Play', go: 'Go!',
     sceneLabel: 'How you see the race', scene2d: '🗺️ 2D view', scene3d: '🚗 3D view',
@@ -83,8 +83,8 @@ const EN = {
 const PT = {
   ui: {
     docTitle: 'Derrapagem 🏁 · Jogos de Salão', gameChip: '🏁 Derrapagem', menu: '‹ Laboratório',
-    title: 'Derrapagem', lead: 'Corra contra o relógio e o seu fantasma, e derrape em cada curva para carregar o turbo.',
-    liveryTitle: '🎨 Seu carro', liveryColour: 'Cor', liveryNumber: 'Número', liveryLess: 'Diminuir o número', liveryMore: 'Aumentar o número',
+    title: 'Derrapagem', lead: 'Corra contra seu fantasma e derrape em cada curva para carregar o turbo.',
+    liveryTitle: '🎨 Seu carro', liveryColour: 'Cor', liveryNumber: 'Número', liveryLess: 'Diminuir o número', liveryMore: 'Aumentar o número', liveryName: 'Nome na lateral do carro', liveryNamePlaceholder: 'Seu nome',
     colours: { pink: 'Rosa', red: 'Vermelho', orange: 'Laranja', green: 'Verde', blue: 'Azul', black: 'Preto' },
     howTitle: '🏁 Como se joga', play: '🏁 Jogar', go: 'Já!',
     sceneLabel: 'Como você vê a corrida', scene2d: '🗺️ Visão 2D', scene3d: '🚗 Visão 3D',
