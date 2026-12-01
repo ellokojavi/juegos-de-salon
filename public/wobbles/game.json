@@ -78,6 +78,10 @@
       "why": "Two levels, each the owner's prototype brought whole from another tool and kept untouched (docs/games/wobbles.md): easy/ (2D) and hard/ (3D), pages of their own with their code inline, behind a cover that follows the canons. So there is no engine.js or engine.test.mjs: the physics lives in each level's page."
     },
     {
+      "canon": "C-6",
+      "why": "Until the lab flag wobbles-how is on for all, the game's memory (session.js store and #resume-slot, D-628) is lab-only, so conformance.mjs, which runs with lab flags held off, cannot start a game to resume; the launch removes this exception."
+    },
+    {
       "canon": "C-7",
       "why": "Two levels, each the owner's prototype brought whole from another tool and kept untouched (docs/games/wobbles.md): easy/ (2D) and hard/ (3D), pages of their own with their code inline, behind a cover that follows the canons. Solo with no sharing yet, so nothing goes through compartir.js, and its rounds send no trackStart/trackFinish (the cover counts the visit)."
     }
