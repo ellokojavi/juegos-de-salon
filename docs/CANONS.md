@@ -32,7 +32,7 @@ The game modes (one phone, rooms, solo) and which a game offers. → [canons/C-5
 
 ## C-6 · Game memory (required in every mode)
 
-Every game can be resumed in every mode. → [canons/C-6.md](canons/C-6.md)
+Every game can be resumed in every mode, however short, and Back mid-game asks first (D-628). → [canons/C-6.md](canons/C-6.md)
 
 ## C-7 · Transport and multiplayer
 
@@ -102,7 +102,7 @@ Every game is one more game: changes reach ALL_GAMES. → [canons/C-21.md](canon
 
 A lab game passes this whole list before its first PR merges, not before it leaves the lab (D-579), ours or a contributor's. `public/labs/canons.test.mjs` fails one without its `game.json`, its measured cover, `salidasFin`, its rankings, `coverWithDialogs`, the panel's signals, its spec or its e2e scripts; which test or reviewer checks every other line is in [ADD-GAME.md](ADD-GAME.md), "The entry gate".
 
-- [ ] The modes it offers (all three, if it is for two) work and the game can be resumed in **all** of them (C-5, C-6).
+- [ ] The modes it offers (all three, if it is for two) work and the game can be resumed in **all** of them (C-5, C-6), however short, and Back mid-game asks «¿Salir de la partida?» first (D-628, `memory.test.mjs`).
 - [ ] The instructions follow U-18: the goal first, at most 3 points, without repeating the example drawing (C-1), and start folded on the cover (C-8, D-550).
 - [ ] The cover goes through `coverWithDialogs` (`cover-dialogs.js`), so behind the lab flag `cover-dialogs` its steps and sign-in open as the «📖 Instrucciones» and «👤 Entrar» dialogs, not a cover of its own (C-8).
 - [ ] The game's name is translated in `games.js` (and its `texts.js`), or its same name is justified in `SAME_NAME` (C-3, D-549, `game-names.test.mjs`).

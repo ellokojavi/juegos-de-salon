@@ -1,5 +1,5 @@
 /**
- * Game memory as a ratchet (C-6, #1249 step 12): every available game (ALL_GAMES, C-21) saves its game in
+ * Game memory as a ratchet (C-6, #1249 step 12; D-628: with no exceptions for short rounds, and Back asks first): every available game (ALL_GAMES, C-21) saves its game in
  * progress with `createSessionStore(` (public/assets/js/session.js) somewhere in its own JavaScript: its
  * folder, or for a game built in cup/games/ the folder its code is in (tools/agents/game-folders.mjs).
  *
@@ -29,10 +29,19 @@ export function sourcesOf(folder, root = ROOT) {
   return readdirSync(dir, { recursive: true }).filter(f => /\.(m?js)$/.test(f) && !/\.test\.m?js$/.test(f)).map(f => readFileSync(join(dir, f), 'utf8'));
 }
 
-/** Every available game, each { id, folder, uses }. */
+/**
+ * Whether a game asks before Back takes it mid-game (D-432, D-628): its code calls `trackStart(`, which arms
+ * back-guard.js, or `backGuard(` itself. A game built in cup/games/ is played inside the Cup's shell
+ * (public/cup/game.js), which calls trackStart for it.
+ */
+const SHELL = join('public', 'cup', 'games');
+export const asksOnBack = (srcs, folder = '') => folder.startsWith(SHELL)
+  || srcs.some(s => /\b(trackStart|backGuard)\(/.test(s.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '')));
+
+/** Every available game, each { id, folder, uses, guarded }. */
 export async function games(root = ROOT) {
   return (await allGames(root)).filter(x => x.game.available)
-    .map(({ game, folder }) => ({ id: game.id, folder, uses: usesStore(sourcesOf(folder, root)) }));
+    .map(({ game, folder }) => { const src = sourcesOf(folder, root); return { id: game.id, folder, uses: usesStore(src), guarded: asksOnBack(src, folder) }; });
 }
 
 /** The debt list: [{ id, reason }]. */
