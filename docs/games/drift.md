@@ -47,7 +47,8 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   and the car drifts by itself; a second finger starts it at once. In a drift the tyres hold 1.4 × as
   much, so it corners tighter. It charges a gauge through three levels (0.45, 1 and 1.7 s; an automatic
   drift at 0.6 of that rate, until a second finger joins it): cyan, orange, purple, as the sparks. It
-  ends when the thumb is centred for 0.2 s; with the throttle down the level reached fires the turbo
+  ends when the thumb is centred (under a quarter of the lock) or turned out of the drift for 0.2 s, or
+  the car slows under 0.35 × the top speed; with the throttle down the level reached fires the turbo
   (0.6, 1 or 1.5 s toward 1.2 × the top speed). The brake ends a turbo; a barrier ends a drift with
   nothing.
 - **The kerb and the barrier** (decision 26): 1.5 m of kerb each side (a wheel on it drags), then a
