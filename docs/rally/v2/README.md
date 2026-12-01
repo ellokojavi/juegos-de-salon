@@ -1,11 +1,12 @@
 # Derrape v2: the arcade turn
 
-> **Status: proposed, not agreed.** Written on 2026-11-30 after the owner asked (in Spanish) for «un
+> **Status: agreed by the owner on 2026-12-01, except decision 25 (the rivals), still open; nothing
+> built yet.** Decisions 23, 24, 26, 27 and 28 took the recommended answer. Written on 2026-11-30 after the owner asked (in Spanish) for «un
 > análisis exhaustivo del juego Derrape» and «una serie profunda de mejoras que lo lleven a ser
 > interesante, entretenido, visualmente atractivo y listo para ser probado y lanzado», with nothing in
 > the game taken as given («date la libertad de proponer cambios radicales») and a plan detailed
-> enough «para que tú u otro modelo de menor calibre pueda implementarlo». Nothing here is built.
-> The owner answers decisions 23 to 28 below; then the phases are built one PR each.
+> enough «para que tú u otro modelo de menor calibre pueda implementarlo». The phases are built one
+> PR each; V2 waits for decision 25.
 > [PROGRESS.md](../PROGRESS.md) keeps where it stands.
 
 This folder is the whole handoff. A session that never saw the conversation builds from here:

@@ -6,7 +6,7 @@ in the other files.
 
 ## Now
 
-- **The arcade turn (v2)** ([v2/README.md](v2/README.md), the owner, 2026-11-30): a second review, with nothing taken as given, and a plan in phases V0 to V8: flat out on one finger, the drift by itself in every bend, barriers instead of trees and penalties, five rivals and a place, a race venue in three settings, effects, music, the first run. **Proposed, not agreed: the owner answers decisions 23 to 28 first.** Nothing of it is built; `tools/generators/drift-v2-proto.mjs` is the measured prototype of its handling.
+- **The arcade turn (v2)** ([v2/README.md](v2/README.md), the owner, 2026-11-30): a second review, with nothing taken as given, and a plan in phases V0 to V8: flat out on one finger, the drift by itself in every bend, barriers instead of trees and penalties, five rivals and a place, a race venue in three settings, effects, music, the first run. **Agreed by the owner on 2026-12-01, but decision 25 (rivals or a time trial), still open.** Next: phase V0, the look shown in real screenshots. Nothing of it is built; `tools/generators/drift-v2-proto.mjs` is the measured prototype of its handling.
 - **The redesign** ([redesign.md](redesign.md), the owner, 2026-11-28): the review, decisions 15 to 22 and the plan in phases A0 to C4. Layers A and B are built one PR per phase, in one go.
 - **Next phase**: layers A and B are built (B1 · Your car the last); the owner plays them on the lab before the next round.
 - **Code**: `public/labs/drift/` (spec: [docs/games/drift.md](../games/drift.md)), from [#1928](https://github.com/ellokojavi/juegos-de-salon/pull/1928).
@@ -63,12 +63,12 @@ answer and its date here; a decision that sets a policy someone could undo also 
 | 20 | How often the circuit changes. | at the review | Weekly for the ranking + a circuit of the day for La Copa, Uno al día and Duels. | **The recommended**. 2026-11-28 |
 | 21 | The player's car. | at the review | Colour and number. | **Colour and number**. 2026-11-28 |
 | 22 | Where it lives on the site. | at the review | Ranking with ghosts, Duels, La Copa, Uno al día. | **All four**. 2026-11-28 |
-| 23 | The theme (v2). | before V0 | A · a racing circuit with cars, in three settings (desert, lakes, city at night). B · anti-gravity ships on a neon track. C · keep the rally look. | |
-| 24 | The throttle (v2). | before V1 | A finger on the screen accelerates; down brakes; lifted, it coasts. | |
-| 25 | The race (v2). | before V2 | Five rivals and a place, three grids by pace; the ranking still by time. | |
-| 26 | Mistakes (v2). | before V1 | Barriers the car slides along; no off-road, no missed gate, no penalty, no reset, no reverse. | |
-| 27 | The 2D view (v2). | before V1 | Frozen as the fallback, same physics as 3D. | |
-| 28 | Music (v2). | before V6 | Yes, synthesised, a layer more each lap. | |
+| 23 | The theme (v2). | before V0 | A · a racing circuit with cars, in three settings (desert, lakes, city at night). B · anti-gravity ships on a neon track. C · keep the rally look. | **A · the racing circuit with cars** (the owner, 2026-12-01: «Sigo tus decisiones salvo #25») |
+| 24 | The throttle (v2). | before V1 | A finger on the screen accelerates; down brakes; lifted, it coasts. | **The recommended**. 2026-12-01 |
+| 25 | The race (v2). | before V2 | Five rivals and a place, three grids by pace; the ranking still by time. | Open. The owner asked (2026-12-01) whom the player would race, the site having no live multiplayer; answered: drivers the game simulates on the phone, replayed as cars that are passed through, and later the recorded run of the next player up the ranking or of a friend's Duel in a rival's box. Awaiting the pick. |
+| 26 | Mistakes (v2). | before V1 | Barriers the car slides along; no off-road, no missed gate, no penalty, no reset, no reverse. | **The recommended**. 2026-12-01 |
+| 27 | The 2D view (v2). | before V1 | Frozen as the fallback, same physics as 3D. | **The recommended**. 2026-12-01 |
+| 28 | Music (v2). | before V6 | Yes, synthesised, a layer more each lap. | **Yes** (to be heard on the preview in V6). 2026-12-01 |
 
 ## Later (ideas that came up and are not in the current phase)
 
@@ -84,6 +84,7 @@ A feature that tempts a phase beyond its exit list is written here instead of bu
 
 Newest first. One or two lines: the date (Pacific), what happened, what changed in the design.
 
+- **2026-12-01** · The arcade turn agreed, but decision 25: the owner takes the recommended answer to 23, 24, 26, 27 and 28 («Sigo tus decisiones salvo #25») and asks whom the player races without live multiplayer. V0 (the look) starts; V2 waits for 25.
 - **2026-11-30** · The arcade turn proposed (the owner: «un análisis exhaustivo … cambios radicales … un plan con altísimo detalle»): [v2/](v2/README.md), nine findings measured on main (the intermediate driver's median speed is 22 m/s in a car that tops 62; only the expert ever drifts), six decisions asked (23 to 28), phases V0 to V8, and a prototype of the new handling where every simulated level drives at 40 m/s or more of 44 and finishes every circuit.
 - **2026-11-30** · Paved, with hills (the owner: «Elimina todas las pistas de tierra, de derrape. Solo déjalas en cemento… que haya subidas y bajadas, y no solamente pequeños bumps»): every circuit and fork is asphalt, each climate with its own asphalt road; hills and valleys take turns round the whole lap (9 to 25 m from bottom to top, grades up to 9 %), jumps on top. The 3D road is drawn in narrow strips so it stays clean on bends that climb. Circuits, Mercer Island and paces recalibrated; the 🔧 top speed is asphalt's.
 - **2026-11-30** · More control cornering at top speed (the owner: «hoy el auto casi siempre choca con las barreras»): a slide on the grip now scrubs speed (1.5 × the grip, 0.15 before) and the throttle cannot push while the tyres slide, from 12 m/s up; turning harder slows the car and tightens its line. A driver overcooking every bend: 9–11 crashes a lap → under 0.4. Circuits, Mercer Island (same shore, its features placed again; its generator now holds the tests' standards for forks, ramps and the marshal) and paces recalibrated.
