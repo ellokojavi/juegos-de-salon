@@ -27,7 +27,7 @@ import { param, tiene, nombres, BANDERAS, ALIAS as PARAMS_ANTES } from '../asset
 import {
   POZO, VARIANTES, entradaCal, varianteDelDia, calendarioAlAzar, calendario, MAX_JUGADORES, BIG_CUP_MAX, setPlayerCap, COPA_MAX, aliasLimpio, esAlias, CODIGO, esCodigo, codigoAlAzar, pidAlAzar, limpiarNombre, claveNombre, esPin, hashPin,
   fechaEn, sumarDias, nuevaMeta, diaActual, abierto, cerrado, terminada, inscripcionAbierta, estadoDia, comodinDe, comodinEfectivo, ultimoDiaComodin, moverInicio, sinEmpezar, pasarDia, MAX_DIAS_INICIO, faltaGente,
-  medianoche, menosJuegos, provisoria, ultimoDiaVisto, marcaDelDia, puedeComodin, multiplicador, posicionesDelDia, tabla, desempate, faltan, fuera, enRiesgo, medallas, evolucion, podioDecidido, visibleDia, reloj, pausaDeLectura, mmss, juegoDelDia, esFinal, finalRounds, diaDeCal, activos, ZONA, zonaDeIdioma,
+  medianoche, menosJuegos, provisoria, ultimoDiaVisto, marcaDelDia, puedeComodin, multiplicador, posicionesDelDia, tabla, desempate, faltan, fuera, enRiesgo, medallas, evolucion, podioDecidido, visibleDia, reloj, gameClock, mmss, juegoDelDia, esFinal, finalRounds, diaDeCal, activos, ZONA, zonaDeIdioma,
   conCierre, cerradaAntes, anulado, puedeCerrar, semanaAlAzar, ESTILOS_SEMANA, tieneFinal, SIN_FINAL,
   findeAbierto, findeAlAzar, rondasDelDia, TRIO_SEP, estadoEnLista, recorteLista, porJugar, finalByPlaces,
 } from './engine.js';
@@ -1930,7 +1930,7 @@ async function jugar(d, { nuevo = false } = {}) {
   const now = ahora();
   // El reloj se detiene cuando el tablero termina, no cuando se toca "Ver resultado" (D-130).
   // Detenido, queda así aunque se recargue la página.
-  let detenido = !!guardado.detenido;
+  const detenido = !!guardado.detenido;
   // Uno nuevo parte cuando se fue la cuenta y terminó la entrada del juego (las cartas de El caso
   // que se dan vuelta): ni la cuenta ni la entrada son tiempo de juego
   // Started before (Seguir jugando) but its save is not on this phone: the clock goes
@@ -1938,15 +1938,17 @@ async function jugar(d, { nuevo = false } = {}) {
   const empezo = !nuevo && !guardado.reloj ? Lc.started?.[d]?.[S.yo] : null;
   const yaCorria = typeof empezo === 'number' ? Math.max(0, now - empezo) : 0;
   document.getElementById('aviso-otro-celular')?.remove();
-  let rel = guardado.reloj ? (detenido ? guardado.reloj : reloj.seguir(guardado.reloj, now)) : { ...reloj.nuevo(now + espera + (mod.entrada?.() || 0)), ms: yaCorria };
+  // Running, out of sight, reading a verdict or stopped: one machine, shared with the unscored plays
+  const clock = gameClock({ stopped: detenido, now: ahora,
+    value: guardado.reloj ? (detenido ? guardado.reloj : reloj.seguir(guardado.reloj, now)) : { ...reloj.nuevo(now + espera + (mod.entrada?.() || 0)), ms: yaCorria } });
   let jugadas = guardado.jugadas;
   // El resultado se envía apenas termina el tablero, no al tocar "Ver resultado" (D-150): si el
   // jugador cierra sin tocarlo y el día cierra, igual cuenta
   let fin = null, envio = null;
-  const persistir = () => cuenta.intento.guardar(S.code, d, S.yo, { jugadas, reloj: reloj.pausar(rel, ahora()), detenido, ...(fin ? { fin } : {}) });
+  const persistir = () => cuenta.intento.guardar(S.code, d, S.yo, { jugadas, reloj: reloj.pausar(clock.value, ahora()), detenido: clock.stopped, ...(fin ? { fin } : {}) });
   const cerrar = estado => {
     const r = mod.resultado(estado);
-    fin = { s: r.s, ms: r.ms ?? Math.round(reloj.leer(rel, ahora())), ...(Number.isFinite(r.d) ? { d: r.d } : {}), t: r.t, resumen: r.resumen, det: detalle(id, estado, { T, fmt, mmss, lang: LANG }),
+    fin = { s: r.s, ms: r.ms ?? Math.round(clock.read()), ...(Number.isFinite(r.d) ? { d: r.d } : {}), t: r.t, resumen: r.resumen, det: detalle(id, estado, { T, fmt, mmss, lang: LANG }),
       // A final by places keeps each round (D-587); a final that opened before keeps the average
       ...(r.rs && id === 'final' && esFinal(L().meta, d) && finalByPlaces(L().meta) ? { rs: r.rs } : {}) };
     persistir();
@@ -1963,16 +1965,11 @@ async function jugar(d, { nuevo = false } = {}) {
   // No clock in the header while playing (D-379), except in a game whose speed scores and that has
   // no countdown of its own (`clock` in its ui.js, D-384). The end-to-end scripts read the time
   // here to check that it stops with the board (D-130)
-  head.reloj = () => mmss(reloj.leer(rel, ahora()));
-  const cron = mostrarReloj(head, mod, () => reloj.leer(rel, ahora()));
+  head.reloj = () => mmss(clock.read());
+  const cron = mostrarReloj(head, mod, clock.read);
   S.visibilidad && document.removeEventListener('visibilitychange', S.visibilidad);
   // Mientras se lee el dato de un error el reloj está en pausa, y volver a la pestaña no lo anda (D-277)
-  let leyendo = null;
-  S.visibilidad = () => {
-    if (detenido) return;
-    rel = document.hidden || leyendo ? reloj.pausar(rel, ahora()) : reloj.seguir(rel, ahora());
-    persistir();
-  };
+  S.visibilidad = () => { if (clock.visibility()) persistir(); };
   document.addEventListener('visibilitychange', S.visibilidad);
 
   const body = $('#jugar-body');
@@ -1984,22 +1981,14 @@ async function jugar(d, { nuevo = false } = {}) {
     p, jugadas, T, fmt, el, SFX, vibrate, lang: LANG, pantallaCompleta,
     porLugares: id === 'final' && !!S.code && esFinal(L().meta, d) && finalByPlaces(L().meta),
     guardar(j) { jugadas = j; persistir(); },
-    tiempo: () => Math.round(reloj.leer(rel, ahora())),
-    pausa(ms) {
-      if (detenido) return () => {};
-      leyendo?.();
-      leyendo = pausaDeLectura({ ms,
-        pausar: () => { rel = reloj.pausar(rel, ahora()); persistir(); },
-        seguir: () => { leyendo = null; if (!detenido && !document.hidden) rel = reloj.seguir(rel, ahora()); },
-        alCambiar: p => cron?.classList.toggle('en-pausa', p) });
-      return leyendo;
-    },
+    tiempo: () => Math.round(clock.read()),
+    pausa: ms => clock.pause(ms, { onPause: persistir, onChange: p => cron?.classList.toggle('en-pausa', p) }),
     // Cada juego lo llama cuando su tablero termina (resuelto, perdido o sin tiempo): el tiempo
     // queda ahí, y lo que se tarde en tocar "Ver resultado" no cuenta (D-130). Con el estado
     // final, además, el resultado sale en ese momento (D-150)
     pararReloj(estado) {
-      if (!detenido) { rel = reloj.pausar(rel, ahora()); detenido = true; persistir(); }
-      pararMuestra(cron, () => reloj.leer(rel, ahora()));
+      if (clock.stop()) persistir();
+      pararMuestra(cron, clock.read);
       if (estado && !fin) cerrar(estado);
     },
     terminar(estado) {
@@ -2416,21 +2405,17 @@ async function jugarSinPuntaje(id, p, alTerminar, { ensayo = false, guardado = n
   pieComentario(null);   // durante la cuenta, nada más que la cuenta
   const espera = sigue ? 0 : await cuentaRegresiva(J);
   // Como en la copa: el reloj parte con la pantalla de juego a la vista, no con la cuenta
-  let rel = { ...reloj.nuevo(Date.now() + espera + (sigue ? 0 : mod.entrada?.() || 0)), ms: guardado?.ms || 0 };
+  const clock = gameClock({ value: { ...reloj.nuevo(Date.now() + espera + (sigue ? 0 : mod.entrada?.() || 0)), ms: guardado?.ms || 0 } });
   const head = $('#jugar-head');
   head.innerHTML = '';
   poner(head, SUELTO ? null : el('span', { class: 'jugar-titulo' }, withIcon(J, J.nombre)), ensayo ? chipPrueba() : null);
-  head.reloj = () => mmss(reloj.leer(rel, Date.now()));   // as in the cup (D-379, D-384)
-  const cron = mostrarReloj(head, mod, () => reloj.leer(rel, Date.now()));
+  head.reloj = () => mmss(clock.read());   // as in the cup (D-379, D-384)
+  const cron = mostrarReloj(head, mod, clock.read);
   S.visibilidad && document.removeEventListener('visibilitychange', S.visibilidad);
-  let detenido = false;
-  let leyendo = null;
   // A saved game also keeps the time up to leaving the page, not only up to its last move (D-433)
   let ultimas = guardado?.jugadas || [];
   S.visibilidad = () => {
-    if (detenido) return;
-    rel = document.hidden || leyendo ? reloj.pausar(rel, Date.now()) : reloj.seguir(rel, Date.now());
-    if (document.hidden) guardado?.guardar(ultimas, Math.round(reloj.leer(rel, Date.now())));
+    if (clock.visibility() && document.hidden) guardado?.guardar(ultimas, Math.round(clock.read()));
   };
   document.addEventListener('visibilitychange', S.visibilidad);
   const body = $('#jugar-body');
@@ -2445,26 +2430,18 @@ async function jugarSinPuntaje(id, p, alTerminar, { ensayo = false, guardado = n
     // One a Day: a game whose end screen only repeats the result skips it (lab: #seccion-uad-skip-end)
     directo: HOY && !ensayo && saltarFin,
     // No cuenta para nada; solo un juego `diario` lo guarda en el celular, para seguir al recargar
-    guardar(jugadas) { ultimas = jugadas; guardado?.guardar(jugadas, Math.round(reloj.leer(rel, Date.now()))); },
-    tiempo: () => Math.round(reloj.leer(rel, Date.now())),
-    pausa(ms) {
-      if (detenido) return () => {};
-      leyendo?.();
-      leyendo = pausaDeLectura({ ms,
-        pausar: () => { rel = reloj.pausar(rel, Date.now()); },
-        seguir: () => { leyendo = null; if (!detenido && !document.hidden) rel = reloj.seguir(rel, Date.now()); },
-        alCambiar: p => cron?.classList.toggle('en-pausa', p) });
-      return leyendo;
-    },
+    guardar(jugadas) { ultimas = jugadas; guardado?.guardar(jugadas, Math.round(clock.read())); },
+    tiempo: () => Math.round(clock.read()),
+    pausa: ms => clock.pause(ms, { onChange: p => cron?.classList.toggle('en-pausa', p) }),
     pararReloj() {
-      if (!detenido) { rel = reloj.pausar(rel, Date.now()); detenido = true; }
-      pararMuestra(cron, () => reloj.leer(rel, Date.now()));
+      clock.stop();
+      pararMuestra(cron, clock.read);
     },
     terminar(estado) {
       clearInterval(S.reloj);
       document.removeEventListener('visibilitychange', S.visibilidad);
       const r = mod.resultado(estado);
-      alTerminar({ ...r, ms: r.ms ?? Math.round(reloj.leer(rel, Date.now())), det: detalle(id, estado, { T, fmt, mmss, copa: false, lang: LANG }) });
+      alTerminar({ ...r, ms: r.ms ?? Math.round(clock.read()), det: detalle(id, estado, { T, fmt, mmss, copa: false, lang: LANG }) });
     },
   });
   pieComentario(S.juego?.practica ? { juego: id, semilla: S.juego.semilla, pantalla: ensayo ? 'prueba' : 'juego' } : null);
