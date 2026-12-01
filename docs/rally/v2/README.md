@@ -1,20 +1,21 @@
 # Derrape v2: the arcade turn
 
-> **Status: agreed by the owner on 2026-12-01, except decision 25 (the rivals), still open; nothing
-> built yet.** Decisions 23, 24, 26, 27 and 28 took the recommended answer. Written on 2026-11-30 after the owner asked (in Spanish) for «un
-> análisis exhaustivo del juego Derrape» and «una serie profunda de mejoras que lo lleven a ser
-> interesante, entretenido, visualmente atractivo y listo para ser probado y lanzado», with nothing in
-> the game taken as given («date la libertad de proponer cambios radicales») and a plan detailed
-> enough «para que tú u otro modelo de menor calibre pueda implementarlo». The phases are built one
-> PR each; V2 waits for decision 25.
-> [PROGRESS.md](../PROGRESS.md) keeps where it stands.
+> **Status: agreed by the owner on 2026-12-01; nothing built yet.** Decisions 23, 24, 26, 27 and 28
+> took the recommended answer; decision 25 did not: the race stays a time trial against one ghost
+> (the owner: «Prefiero fantasma»), and this plan is written for that. Written on 2026-11-30 after the
+> owner asked (in Spanish) for «un análisis exhaustivo del juego Derrape» and «una serie profunda de
+> mejoras que lo lleven a ser interesante, entretenido, visualmente atractivo y listo para ser probado
+> y lanzado», with nothing in the game taken as given («date la libertad de proponer cambios
+> radicales») and a plan detailed enough «para que tú u otro modelo de menor calibre pueda
+> implementarlo». The phases are built one PR each. [PROGRESS.md](../PROGRESS.md) keeps where it
+> stands.
 
 This folder is the whole handoff. A session that never saw the conversation builds from here:
 
 | File | What it holds |
 |---|---|
 | this page | What the review found, the game after v2, the decisions asked, the phases, the rules of work |
-| [handling.md](handling.md) | Phases V1 and V2: the controls, the engine's new model, walls, circuits, rivals, with every value and test |
+| [handling.md](handling.md) | Phases V1 and V2: the controls, the engine's new model, walls, circuits, the start and the medals, with every value and test |
 | [look.md](look.md) | Phases V3 to V5: the renderer, the camera, the venue (the world), the car's animation, every effect, the HUD |
 | [game.md](game.md) | Phases V6 to V8: the race's flow, sound and music, the first run, every text in three languages, the readiness list |
 
@@ -121,15 +122,15 @@ sees, not how the code is made.
 
 ## The game after v2
 
-**A one-thumb arcade race: always flat out, sliding through every bend, chaining turbos, passing
-five rivals in three laps, and never stopped by a mistake.**
+**A one-thumb arcade time trial: always flat out, sliding through every bend, chaining turbos,
+chasing a ghost over three laps, and never stopped by a mistake.**
 
 | Pillar | Today | After v2 |
 |---|---|---|
 | **Flat out** | The thumb works the throttle and the brake. Typical speed: a third of the top | A finger on the screen is full throttle. Typical speed: 90 % of the top. The top is lower (44 m/s) and feels twice as fast |
 | **The drift is the bend** | A second finger, at the right moment; only experts | Turn the thumb hard and the car drifts by itself, sparks and smoke, turbo on the way out. A second finger starts it sooner and charges more: that is the skill |
 | **A mistake costs time, never the run** | Trees, off-road, penalties, reset | A barrier each side that the car slides along with sparks, losing speed. No off-road, no penalty, no reset button |
-| **Never alone** | A ghost and a gap | A grid of six, start lights, a place («3.º de 6»), slipstream behind a rival, a podium; three grids to choose from (Novatos, Pilotos, Campeones) so a first-timer and an expert both have a race |
+| **A race with a ritual** | A ghost and a gap; no start | Start lights and a perfect start to earn; the ghost drawn as a car with its name, the gap to it on a chip; three medals by time, set by a simulated novice, intermediate and expert, so the next one is always near; the finish in the pits |
 | **A world with a face** | Three palettes | A race venue (kerbs, barriers, gantry, billboards, lamps) in three settings with a sun, a sky and a horizon; smoke, sparks, light trails, glow |
 
 The prototype of the new handling (`tools/generators/drift-v2-proto.mjs`, run it) drove the same
@@ -142,35 +143,35 @@ simulated thumbs over today's circuits, widened and scaled by 1.3:
 | Novice | 28.9 s (1.12 ×) | 40 | 2.8 | 24 % | never |
 
 Everyone drives at speed, everyone drifts, everyone finishes, and six seconds separate the novice from
-the expert over a race instead of forty: a race that is close for all of them.
+the expert over a race instead of forty: the three medals sit within reach of each other.
 
 ### A race, second by second
 
-1. **The grid.** The car is sixth of six, on the line; five rivals ahead in their boxes. The gantry's
-   lights come on one by one. The player's thumb goes down as they turn green: a perfect start, the
-   rear tyres smoke, a turbo off the line.
+1. **The line.** The car waits under the gantry. Its lights come on one by one. The player's thumb
+   goes down as they turn green: a perfect start, the rear tyres smoke, a turbo off the line.
 2. **The first bend.** The thumb slides right. Past three quarters of its travel the tail steps out:
    white smoke, then blue sparks, then orange. The thumb straightens: the turbo fires, the lamps
    beside the road streak past, the speed reads 190.
-3. **A rival ahead.** Wind lines pull the car into the slipstream of «Puma»; the place flips from
-   6.º to 5.º with a pop as the car goes by.
+3. **The ghost.** The see-through car of the player's record is two lengths ahead out of the bend;
+   the chip reads «👻 +0,3 s», then «−0,1 s» in green as the car goes through it.
 4. **Too fast into the tight bend.** The car runs wide and scrapes the barrier: a stream of sparks,
    a buzz in the hand, 30 km/h lost. It goes on.
 5. **The crest.** The car flies, lands straight, and the landing gives a small turbo.
-6. **«Última vuelta».** The music adds its last layer. Second place is 0.8 s ahead on the chip.
+6. **«Última vuelta».** The music adds its last layer. «⭐ Mejor vuelta: 25.8».
 7. **The line.** The marshal's flag, confetti from the gantry, the camera swings round as the car
-   rolls into the pits. «2.º de 6 · 🥈».
+   rolls into the pits. «1:18.432 · 🥈 · La medalla de oro es 1:17.610».
 
 ## The decisions
 
-Asked together, as one-tap choices, recommended first. The specs are written for the recommended
-answers; each row says what changes otherwise. Numbers continue [PROGRESS.md](../PROGRESS.md).
+Asked together as one-tap choices and answered by the owner on 2026-12-01: 23, 24, 26, 27 and 28
+with the recommended option («Sigo tus decisiones salvo #25»), 25 with the other («Prefiero
+fantasma»). The specs are written for the answers. Numbers continue [PROGRESS.md](../PROGRESS.md).
 
-| # | Decision | Recommended | Otherwise |
+| # | Decision | Chosen | Not chosen |
 |---|---|---|---|
 | 23 | **The theme.** | **A · Racing circuit, cars.** The car, the crowd, the pits and the marshal stay; the world becomes a race venue in three settings (a desert at dawn, lakes and a volcano at sunset, a city at night with neon). | **B · Anti-gravity ships** on a floating neon track: the most striking look for the least drawing, since glow and dark hide flat shapes, and a ship that slides needs no explaining. It throws away the car, the people and the pits, all asked for by the owner a week ago. [Appendix B](#appendix-b-the-anti-gravity-theme) lists what changes: the engine, the controls and the race are the same. **C · Keep the rally look**: only the handling and the race change. |
 | 24 | **The throttle.** | **A finger on the screen accelerates**; sliding it down brakes; lifting it coasts. | Keep the circle (up accelerates): everything else in the plan still works, with the pedal's cost in finding 3. |
-| 25 | **The race.** | **Five rivals and a place**, the ranking still by time. The rivals are simulated drivers recorded as ghosts, the same for everyone, that the car passes through; the player picks one of three grids by pace. | A time trial with one ghost, as today: phase V2 shrinks to the start lights. |
+| 25 | **The race.** | **A time trial with one ghost**, as today (the owner asked whom the player would race on a site with no live multiplayer, and preferred the ghost). Phase V2 is the start lights, the clean landing and the medals. | Five simulated rivals replayed as cars that are passed through, with a place and a slipstream (the recommended answer). Parked in «Later». |
 | 26 | **Mistakes.** | **Barriers the car slides along.** No off-road, no missed gate, no penalty, no reset, no reverse. | Keep trees and off-road: then the «flat out» pillar does not hold (finding 4). |
 | 27 | **The 2D view.** | **Frozen as the fallback** for a phone without WebGL, with the same physics as 3D, drawing only the road, the barriers and the cars. | Drop it (a phone without WebGL reads «este celular no puede abrir Derrape»), or keep it at parity (every effect built twice). |
 | 28 | **Music.** | **Yes, synthesised**, no file: a loop that adds a layer each lap, under the site's sound switch. | No music: phase V6 keeps only the sounds. |
@@ -185,16 +186,16 @@ preview before the merge (D-429), no auto-merge until they say so.
 
 | Phase | What the owner can do when it is merged | Spec | Size | Builder |
 |---|---|---|---|---|
-| **V0 · Sign-off and the look** | Answer decisions 23 to 28 looking at real screenshots of the chosen theme's first setting (a spike branch, not merged; U-41) | this page, [look.md](look.md) §0 | small | strong |
+| **V0 · Sign-off and the look** | Done, 2026-12-01: the decisions answered, and five real screenshots of the `lakes` setting beside today's shown as a link (branch `mockups-drift-v0`, with the spike's patch) | this page, [look.md](look.md) §0 | small | strong |
 | **V1 · Flat out** **F** | Drive the new car on new circuits between barriers, with the scenery of today: full throttle on a finger, automatic drift, turbo, walls | [handling.md](handling.md) §1–§6 | large: the engine, the controls, the generator, the calibration | strong |
-| **V2 · Never alone** | Start on a grid under lights, race five rivals, see the place, use the slipstream, finish on a podium table | [handling.md](handling.md) §7–§9, [game.md](game.md) §1–§3 | medium | any |
+| **V2 · The start and the medals** | Start under the gantry's lights and earn a perfect start, land a jump clean for a small turbo, chase three medals by time | [handling.md](handling.md) §7–§9, [game.md](game.md) §1–§3 | small | any |
 | **V3 · The renderer** | See the same race with a sky and a sun, a road without stair-steps, soft smoke, glowing lights; the game steps its quality down on a slow phone | [look.md](look.md) §1–§3 | large | strong |
 | **V4 · The venue** | Race in three settings with barriers, kerbs, a gantry, lamps, billboards | [look.md](look.md) §4 | medium, mostly drawing | any |
 | **V5 · Juice** **F** | Feel every event: the car leans and squats, smoke, sparks, light trails, speed lines, the new HUD | [look.md](look.md) §5–§7 | medium | any |
 | **V6 · Sound and music** | Hear tyres, wind, walls, the start beeps, and the music if decision 28 says so | [game.md](game.md) §4 | small | any |
 | **V7 · The first run** | Hand the phone to someone who never played and watch them finish a race without help | [game.md](game.md) §5–§6 | small | any |
 | **V8 · Ready** | Read the measurements on three phones and the list of what is left; set the lab verdict's bar | [game.md](game.md) §7 | small | any |
-| C1–C4 | Ranking and uploaded ghosts, Duels, launch, La Copa and Uno al día: as [redesign.md](../redesign.md) has them, with a ranked player or a friend taking a rival's box | redesign.md | | |
+| C1–C4 | Ranking and uploaded ghosts, Duels, launch, La Copa and Uno al día: as [redesign.md](../redesign.md) has them | redesign.md | | |
 
 «Builder» says how much judgment the phase needs: «strong» phases change the physics or the
 renderer's structure and need the most capable model; «any» phases follow a list.
@@ -229,12 +230,13 @@ V3 before V4 and V5, because they draw with what V3 adds. V2 can run beside V3 i
 ## What stays out
 
 As before: no live multiplayer, no upgrades, currencies or unlocks, no track editor, nothing that
-costs per use. And from this review, parked in PROGRESS.md's «Later»: forks, weather, a second car
-body, a replay after the finish, real-time shadows, tilt steering.
+costs per use. And from this review, parked in PROGRESS.md's «Later»: five simulated rivals with a
+place and a slipstream (decision 25's other answer), forks, weather, a second car body, a replay after
+the finish, real-time shadows, tilt steering.
 
 ## Appendix B: the anti-gravity theme
 
-If decision 23 is B, the engine, the controls, the circuits, the rivals and the race are the same,
+Had decision 23 been B (it was A), the engine, the controls, the circuits and the race would be the same,
 and these parts of the plan change:
 
 | Part | Theme A (cars) | Theme B (ships) |
