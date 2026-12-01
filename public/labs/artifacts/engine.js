@@ -8,20 +8,26 @@
  *  - 'plank'  a flat board on the floor of its cells
  *  - 'spring' a trampoline: whatever falls on it is thrown back up to a fixed height
  *  - 'fan'    blows the ball sideways (dir) over itself and the three cells past it, in its row and the one above
- * A level brings fixed pieces (walls, spikes, the goal's cup) and the parts the player may place.
+ *  - 'cannon' catches the ball, pauses briefly, and fires it in a fixed arc (↗ or ↖)
+ * A level brings fixed pieces (walls, spikes, switches, laser gates, portals, the goal's cup) and the parts the player may place.
  */
 export const COLS = 8, ROWS = 11;
 export const R = 0.28;            // the ball's radius
 export const G = 22;              // gravity, cells/s²
 export const SPRING_V = 18;       // a trampoline's throw: up about 7 rows
 export const FAN = 26;            // a fan's push, cells/s²
+export const CANNON_HOLD = 0.22;  // seconds the ball pauses inside a cannon before firing
+export const CANNON_VX = 10.5;    // cannon horizontal launch speed, cells/s
+export const CANNON_VY = 13.5;    // cannon upward launch speed, cells/s
+export const CANNON_COOL = 0.45;  // seconds before the same cannon can re-capture
+export const PORTAL_COOL = 0.35;  // seconds before another portal can teleport
 export const MAX_T = 30;          // a run that lasts longer has failed (trampolines can keep a ball in the air a long while)
 export const STILL = 1.4;         // seconds almost still: stuck
 export const ROLL = 1.6;          // rolling resistance on flat ground, per second
 export const CUP_ROLL = 12;       // the basket's floor is rough: a ball rolls a little and stops
 export const SETTLE = 0.3;        // seconds at rest in the basket: passed
 export const SETTLE_V = 0.6;      // below this speed the ball is at rest
-export const PARTS = ['ramp', 'plank', 'spring', 'fan'];
+export const PARTS = ['ramp', 'plank', 'spring', 'fan', 'cannon'];
 
 /** A part's segments, [x1, y1, x2, y2, kind]. */
 export function segmentsOf(p) {
@@ -86,8 +92,9 @@ export function fixedSegments(level) {
   const s = [[0, -3, 0, ROWS, 'solid'], [COLS, -3, COLS, ROWS, 'solid']];
   for (const f of level.fixed) {
     if (f.type === 'wall') s.push([f.x1, f.y1, f.x2, f.y2, 'solid']);
+    else if (f.type === 'gate') s.push([f.x1, f.y1, f.x2, f.y2, 'gate']);
     else if (f.type === 'spikes') s.push([f.c, f.r + 0.7, f.c + f.w, f.r + 0.7, 'spikes']);
-    else s.push(...segmentsOf(f).map(x => [...x, f]));
+    else if (f.type !== 'switch' && f.type !== 'portal') s.push(...segmentsOf(f).map(x => [...x, f]));
   }
   const { c, r } = level.goal;
   s.push([c + 0.1, r, c + 0.1, r + 1, 'solid'], [c + 1.9, r, c + 1.9, r + 1, 'solid'], [c + 0.1, r + 1, c + 1.9, r + 1, 'cup']);
@@ -99,7 +106,10 @@ export function blockedCells(level) {
   const add = (c, r) => b.add(`${c},${r}`);
   for (const f of level.fixed) {
     if (f.type === 'spikes') for (let i = 0; i < f.w; i++) add(f.c + i, f.r);
-    else if (f.type === 'wall') {
+    else if (f.type === 'switch') add(f.c, f.r);
+    else if (f.type === 'portal') { add(f.c, f.r); add(f.toC, f.toR); }
+    else if (f.type === 'wall' || f.type === 'gate') {
+      if (f.type === 'gate' && f.y1 === level.goal.r && f.y2 === level.goal.r) continue;
       // Every cell the wall touches, both sides when it runs along a grid line
       const n = 40;
       for (let i = 0; i <= n; i++) {
@@ -147,8 +157,8 @@ export function remove(board, p) {
 }
 /** The part at a cell, if any. */
 export const partAt = (board, c, r) => board.placed.find(p => cellsOf(p).some(([a, b]) => a === c && b === r)) || null;
-/** Turns a ramp or a fan round; planks and trampolines have no direction. */
-export function flip(p) { if (p.type === 'ramp' || p.type === 'fan') { p.dir = -p.dir; return true; } return false; }
+/** Turns a ramp, a fan or a cannon round; planks and trampolines have no direction. */
+export function flip(p) { if (p.type === 'ramp' || p.type === 'fan' || p.type === 'cannon') { p.dir = -p.dir; return true; } return false; }
 
 /* ------------------------------------------------------------------ */
 /* The run                                                             */
@@ -156,11 +166,20 @@ export function flip(p) { if (p.type === 'ramp' || p.type === 'fan') { p.dir = -
 /** Starts a run of the board as it is: the ball at the start, every segment fixed. */
 export function newRun(board, opts = {}) {
   const { level } = board;
-  const parts = [...level.fixed.filter(f => f.type !== 'wall' && f.type !== 'spikes'), ...board.placed];
+  const parts = [...level.fixed.filter(f => f.type !== 'wall' && f.type !== 'spikes' && f.type !== 'switch' && f.type !== 'gate' && f.type !== 'portal'), ...board.placed];
   return {
     ball: { x: level.start.x, y: level.start.y, vx: level.start.vx || 0, vy: 0 },
     segs: [...fixedSegments(level), ...board.placed.flatMap(p => segmentsOf(p).map(x => [...x, p]))],
     fans: parts.filter(p => p.type === 'fan'),
+    cannons: parts.filter(p => p.type === 'cannon'),
+    held: null,
+    cannonCool: new Map(),
+    portals: level.fixed.filter(f => f.type === 'portal'),
+    portalCool: 0,
+    switches: level.fixed.filter(f => f.type === 'switch'),
+    triggered: new Set(),
+    gateOpen: false,
+    gear: level.gear ? { x: level.gear.x, y: level.gear.y, got: false } : null,
     goal: level.goal, t: 0, still: 0, state: 'running', events: [],
     inFan: false, fanPart: null,
     path: opts.path ? [] : null,
@@ -179,6 +198,27 @@ function closest(px, py, [x1, y1, x2, y2]) {
 export function stepRun(run, dt) {
   if (run.state !== 'running') return run;
   const b = run.ball;
+  if (run.portalCool > 0) run.portalCool = Math.max(0, run.portalCool - dt);
+  for (const [cn, left] of run.cannonCool) {
+    if (left - dt <= 0) run.cannonCool.delete(cn);
+    else run.cannonCool.set(cn, left - dt);
+  }
+  if (run.held) {
+    const p = run.held.part;
+    run.held.t += dt; run.t += dt;
+    b.x = p.c + 1; b.y = p.r + 0.45; b.vx = 0; b.vy = 0;
+    if (run.path) run.path.push(b.x, b.y);
+    if (run.held.t >= CANNON_HOLD) {
+      const dir = p.dir ?? 1;
+      b.x = p.c + 1 + dir * 0.55; b.y = p.r + 0.1;
+      b.vx = dir * CANNON_VX; b.vy = -CANNON_VY;
+      run.cannonCool.set(p, CANNON_COOL);
+      run.held = null;
+      run.events.push({ type: 'cannonFire', part: p, x: b.x, y: b.y, dir });
+    }
+    if (run.t > MAX_T) { run.state = 'stuck'; run.events.push({ type: 'stuck' }); }
+    return run;
+  }
   let ax = 0, ay = G;
   run.inFan = false; run.fanPart = null;
   for (const f of run.fans) {
@@ -189,6 +229,7 @@ export function stepRun(run, dt) {
   b.vx += ax * dt; b.vy += ay * dt;
   b.x += b.vx * dt; b.y += b.vy * dt;
   for (const s of run.segs) {
+    if (s[4] === 'gate' && run.gateOpen) continue;
     const [cx, cy] = closest(b.x, b.y, s);
     let nx = b.x - cx, ny = b.y - cy;
     const d = Math.hypot(nx, ny);
@@ -213,6 +254,38 @@ export function stepRun(run, dt) {
   }
   run.t += dt;
   if (run.path) run.path.push(b.x, b.y);
+  for (const sw of run.switches) {
+    if (!run.triggered.has(sw) && Math.hypot(b.x - (sw.c + 0.5), b.y - (sw.r + 0.5)) < R + 0.34) {
+      run.triggered.add(sw);
+      run.events.push({ type: 'switch', x: sw.c + 0.5, y: sw.r + 0.5, part: sw });
+      if (!run.gateOpen && run.triggered.size >= run.switches.length) {
+        run.gateOpen = true;
+        run.events.push({ type: 'gateOpen' });
+      }
+    }
+  }
+  if (run.gear && !run.gear.got && Math.hypot(b.x - run.gear.x, b.y - run.gear.y) < R + 0.34) {
+    run.gear.got = true;
+    run.events.push({ type: 'gear', x: run.gear.x, y: run.gear.y });
+  }
+  for (const cn of run.cannons) {
+    if (!run.cannonCool.has(cn) && Math.hypot(b.x - (cn.c + 1), b.y - (cn.r + 0.5)) < R + 0.36) {
+      run.held = { part: cn, t: 0 };
+      b.x = cn.c + 1; b.y = cn.r + 0.45; b.vx = 0; b.vy = 0;
+      run.events.push({ type: 'cannonLoad', part: cn, x: cn.c + 1, y: cn.r + 0.5 });
+      return run;
+    }
+  }
+  if (run.portalCool <= 0) {
+    for (const pt of run.portals) {
+      if (Math.hypot(b.x - (pt.c + 0.5), b.y - (pt.r + 0.5)) < R + 0.34) {
+        b.x = pt.toC + 0.5; b.y = pt.toR + 0.5;
+        run.portalCool = PORTAL_COOL;
+        run.events.push({ type: 'portal', x1: pt.c + 0.5, y1: pt.r + 0.5, x2: pt.toC + 0.5, y2: pt.toR + 0.5, part: pt });
+        break;
+      }
+    }
+  }
   // The floor of the board: the ball that touches it blows up
   if (b.y + R >= ROWS) { b.y = ROWS - R; run.state = 'boom'; run.events.push({ type: 'boom', x: b.x, y: b.y }); return run; }
   // The basket: the level is passed only once the ball has come to rest inside it, not as it flies through
@@ -233,8 +306,11 @@ export function simulate(board, dt = 1 / 120, opts = {}) {
   while (run.state === 'running') stepRun(run, dt);
   return run;
 }
-/** Stars for a solved level: 3 using the fewest parts the level needs, fewer with more. */
-export function starsOf(which, used) {
-  const need = (typeof which === 'number' ? LEVELS[which] : which).solution.length;
-  return used <= need ? 3 : used === need + 1 ? 2 : 1;
+/** Stars for a solved level: 3 using the fewest parts the level needs, fewer with more or missing gear. */
+export function starsOf(which, used, gotGear = true) {
+  const lv = typeof which === 'number' ? LEVELS[which] : which;
+  const need = lv.solution.length;
+  let st = used <= need ? 3 : used === need + 1 ? 2 : 1;
+  if (lv.gear && !gotGear) st = Math.max(1, st - 1);
+  return st;
 }
