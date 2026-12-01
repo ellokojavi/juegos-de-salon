@@ -47,7 +47,7 @@ const LIFT = 56;
  * @param {number} [o.reach]    px of thumb travel for full steering
  * @param {() => void} [o.onFirst]   called on the first input of a run (the hint leaves)
  */
-export function controls(stage, { reach = 70, onFirst = () => {} } = {}) {
+export function controls(stage, { reach = 85, onFirst = () => {} } = {}) {
   const touches = new Map();   // id → { role: 'thumb' | 'hand', x0, y0, x, y, at, ring, dot, gx, gy }
   const keys = new Set();
   const off = new AbortController();
