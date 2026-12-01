@@ -17,23 +17,24 @@
  *      fork parts or meets the main road (a gate inside a fork stands across both roads).
  *   4. Clear of itself: the road never comes within 30 m of another part of itself (80 m apart along it).
  *   5. Bends of 16 m radius or more; at most two hairpins (under 22 m). Most long straights bend
- *      gently on the way (sweepers: a wide S of 300 to 500 m radius, nearly flat out on gravel), and
+ *      gently on the way (sweepers: a wide S of 300 to 500 m radius, nearly flat out), and
  *      the engine eases every piece into the next (`EASE`), so no bend starts at once.
  *  5b. Technical (the owner, 2026-11-28, option A, «más desafío» for skilled players): at least one
  *      chicane (a left-right-left of 30 to 45 m on a straight) and one more technical bend (a chicane,
  *      or a bend that tightens to 0.6 of its radius halfway round); a narrow stretch (NARROW, 5.2 m,
- *      100 to 160 m, 50 m from any bend under 30 m and from a hairpin's widening); and a bend whose
- *      grip drops halfway round (on asphalt, gravel from its apex; on gravel, asphalt up to it).
+ *      100 to 160 m, 50 m from any bend under 30 m and from a hairpin's widening). (Until 2026-11-30 a
+ *      bend whose grip dropped halfway round, onto gravel: the owner had every road paved.)
  *   6. (Boost pads, until the redesign of 2026-11-28: the turbo is earned by drifting now.)
  *   7. Ramps, on straights, 30 m after a bend and with `rampRun` m of straight after them: the flight
  *      at the fastest the autopilot takes it with the turbo's 25 % on top, and 40 m to land and brake
  *      (the calibration, tools/generators/drift-humans.mjs: ramps 30 m from a hairpin crashed every expert).
  *   8. Forks, each another road round a bend (radius 40 m or more, turning 35° or more),
- *      140 to 280 m long and 18 to 40 m from the main road at its widest: a cut inside the bend on
- *      gravel (shorter, tighter) or a sweep outside it on asphalt (longer, wider); no bend on it under
+ *      140 to 280 m long and 18 to 40 m from the main road at its widest: a cut inside the bend
+ *      (shorter, tighter) or a sweep outside it (longer, wider); no bend on it under
  *      24 m, 12 m from the main road in its middle third, 20 m clear of the rest of the road.
- *   9. The settings take turns (meadow, forest, plain); a plain is asphalt, the others gravel, some
- *      with an asphalt stretch (no rain since the redesign of 2026-11-28).
+ *   9. The settings take turns (meadow, forest, plain), every one on asphalt (the owner, 2026-11-30:
+ *      «Elimina todas las pistas de tierra … Solo déjalas en cemento»; until then a plain was asphalt
+ *      and the others gravel, some with an asphalt stretch). No rain since the redesign of 2026-11-28.
  *  10. People: grandstands round the line and halfway round, and at least two crowds, which stand
  *      at bends tighter than 45 m (scenery.js `people`); the pits and the flag marshal by the line.
  *  11. The autopilot laps it clean with the setting's own scenery: no gate missed, no crash, never
@@ -217,7 +218,7 @@ export function features(stage, rnd) {
   }
   // Forks: another road round a bend (the owner, 2026-11-27: «la bifurcación no sirve de mucho porque
   // es muy breve»), 140 to 280 m long (220 to 400 until the laps of 30 s), so the player sees two ways and picks one. A cut runs inside the
-  // bend on gravel: shorter, tighter. A sweep runs outside it on asphalt: longer, wider, faster.
+  // bend: shorter, tighter. A sweep runs outside it: longer, wider, faster. Both paved (gravel cuts until 2026-11-30).
   const forks = [];
   const bends = [];
   for (let i = 0, from = null, turn = 0, kmax = 0; i < t.pts.length; i++) {
@@ -237,7 +238,7 @@ export function features(stage, rnd) {
     const cut = rnd() < 0.5, inside = bd.turn > 0 ? 'L' : 'R', side = cut ? inside : (inside === 'L' ? 'R' : 'L');
     const offset = Math.round(cut ? Math.min(40, 1 / bd.kmax - 26, 22 + rnd() * 18) : 18 + rnd() * 12);
     if (offset < 18) continue;
-    const fork = { from, to, side, offset, surface: cut ? 'gravel' : 'asphalt' };
+    const fork = { from, to, side, offset };
     const trial = E.buildTrack({ ...stage, forks: [fork] });
     const b = trial.branches[0];
     // Gentle enough to drive (no bend under 24 m), apart from the main road in its middle, clear of the rest
@@ -254,9 +255,9 @@ export function features(stage, rnd) {
 }
 
 /**
- * The technical stretches (the owner, 2026-11-28, option A): a narrow stretch (NARROW m wide, 100 to
- * 160 m, never on a hairpin, a fork or a ramp), and on most circuits a bend whose grip drops
- * halfway round (asphalt into it, gravel from its apex on).
+ * The technical stretch (the owner, 2026-11-28, option A): a narrow stretch (NARROW m wide, 100 to
+ * 160 m, never on a hairpin, a fork or a ramp). (The bend whose grip dropped onto gravel halfway round
+ * left on 2026-11-30, with the gravel.)
  */
 export function technical(stage, rnd) {
   const t = E.buildTrack(stage), L = t.length;
@@ -268,24 +269,7 @@ export function technical(stage, rnd) {
     if (!free(from, to) || t.pts.some(p => p.s >= from - 50 && p.s <= to + 50 && (Math.abs(p.k) > 1 / 30 || p.w > 7))) continue;
     narrow.push({ from, to }); taken.push([from - 20, to + 20]);
   }
-  // The grip dropping mid-bend: from the apex of a bend of 30 to 90 m, 80 m of gravel (on a gravel
-  // circuit, the bend's entry is asphalt instead, up to its apex)
-  const zones = [...(stage.zones || [])];
-  const bends = [];
-  for (let i = 1, from = null; i < t.pts.length; i++) {
-    const p = t.pts[i], k = Math.abs(p.k);
-    if (k > 1 / 90 && from === null) from = p.s;
-    if (from !== null && k <= 1 / 90) { if (p.s - from > 30) bends.push({ from, to: p.s }); from = null; }
-  }
-  const clearOfZones = (a, b) => zones.every(z => b < z.from - 30 || a > z.to + 30);
-  for (const b of bends.sort(() => rnd() - 0.5)) {
-    const apex = Math.round((b.from + b.to) / 2), mm = Math.max(...t.pts.filter(p => p.s >= b.from && p.s <= b.to).map(p => Math.abs(p.k)));
-    if (mm > 1 / 30 || mm < 1 / 90) continue;
-    const z = stage.surface === 'asphalt' ? { from: apex, to: apex + 80, surface: 'gravel' } : { from: Math.round(b.from - 80), to: apex, surface: 'asphalt' };
-    if (z.from < 60 || z.to > L - 60 || !free(z.from, z.to) || !clearOfZones(z.from, z.to)) continue;
-    zones.push(z); z.mid = true; break;
-  }
-  return { mid: zones.some(z => z.mid), narrow, ...(zones.length ? { zones: zones.sort((a, b) => a.from - b.from) } : {}) };
+  return { narrow };
 }
 
 /** Standard 12: after the finish of run `g`, the pits' driver parks the car in its box within 8 s, unharmed. */
@@ -345,25 +329,17 @@ export function circuit(slot, n, kind = 'c', tries = 400) {
   for (let k = 0; k < tries; k++) {
     const p = pieces(rnd);
     if (!p && no('pieces')) continue;
-    const surface = setting === 'plain' ? 'asphalt' : 'gravel';
-    const stage = { id: `${kind}${String(slot + 1).padStart(2, '0')}`, loop: true, laps: LAPS, gates: 4 + Math.floor(rnd() * 2), surface, setting, pieces: p };
+    const stage = { id: `${kind}${String(slot + 1).padStart(2, '0')}`, loop: true, laps: LAPS, gates: 4 + Math.floor(rnd() * 2), surface: 'asphalt', setting, pieces: p };
     let t = E.buildTrack(stage);
     if ((t.length < 500 || t.length > 850) && no('len ' + Math.round(t.length / 200) * 200)) continue;
     if (!clear(t) && no('clear')) continue;
-    // An asphalt stretch on some gravel circuits: from a gate to another
-    if (surface === 'gravel' && rnd() < 0.35) {
-      const a = Math.floor(rnd() * (t.gates.length - 3));
-      stage.zones = [{ from: Math.round(t.gates[a].s), to: Math.round(t.gates[a + 2].s), surface: 'asphalt' }];
-    }
     Object.assign(stage, features(stage, rnd));
     // (a lap of 30 s rarely has room for both, the redesign A4: the pool takes turns, a ramp on every
     // other circuit and a fork on the rest, and keeps both where they fit)
     if (!(slot % 2 ? stage.ramps.length : stage.forks.length) && no(slot % 2 ? 'ramp' : 'fork')) continue;
     const tech = technical(stage, rnd);
     if (!tech.narrow.length && no('narrow')) continue;
-    if (!tech.mid && no('mid')) continue;
     stage.narrow = tech.narrow;
-    if (tech.zones) stage.zones = tech.zones.map(({ mid, ...z }) => z);
     const par = standards(stage, slot);
     if (par === null) continue;
     return { ...stage, par };

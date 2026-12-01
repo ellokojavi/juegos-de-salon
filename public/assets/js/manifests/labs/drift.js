@@ -9,9 +9,9 @@ export default {
     "pt": "Derrapagem"
   },
   "tagline": {
-    "es": "Derrapa contra el reloj por un camino de tierra, puerta por puerta.",
-    "en": "Slide against the clock down a dirt road, gate by gate.",
-    "pt": "Derrape contra o relógio numa estrada de terra, portão por portão."
+    "es": "Derrapa contra el reloj por un circuito con subidas y bajadas, puerta por puerta.",
+    "en": "Slide against the clock round a circuit of climbs and drops, gate by gate.",
+    "pt": "Derrape contra o relógio num circuito com subidas e descidas, portão por portão."
   },
   "keywords": {
     "es": [

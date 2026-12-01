@@ -129,7 +129,7 @@ function close(pieces) {
 /** The circuit at `scale`, with the generator's features and checks, or null. */
 function circuit(scale, n) {
   const rnd = seeded(`drift:mercer:${n}`);
-  const stage = { id: 'mercer', name: 'Mercer Island', loop: true, gates: 10, surface: 'gravel', setting: 'forest', pieces: close(piecesOf(scale)) };
+  const stage = { id: 'mercer', name: 'Mercer Island', loop: true, gates: 10, surface: 'asphalt', setting: 'forest', pieces: close(piecesOf(scale)) };
   let t = E.buildTrack(stage);
   if (!clear(t)) return null;
   Object.assign(stage, features(stage, rnd));
@@ -138,9 +138,8 @@ function circuit(scale, n) {
   // generator's features make forks for circuits of three laps, from 140 m)
   if (stage.forks.some(f => f.to - f.from < 220 - 2 * E.SAMPLE)) return null;
   const tech = technical(stage, rnd);
-  if (!tech.narrow.length || !tech.mid) return null;
+  if (!tech.narrow.length) return null;
   stage.narrow = tech.narrow;
-  if (tech.zones) stage.zones = tech.zones.map(({ mid, ...z }) => z);
   t = E.buildTrack(stage);
   const { stands, crowd } = people(t);
   if (stands.length < 2 || crowd.filter(c => c.kind === 'fan').length < 30) return null;

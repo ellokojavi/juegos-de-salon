@@ -133,7 +133,9 @@ function buildWorld(track, settingName) {
     H.push([]);
     // The road's own height near it (sunk a little under the road's skirt), the hills far from it
     for (let j = 0; j <= ny; j++) {
-      const x = x0 + i * G, y = y0 + j * G, d = dist(x, y), far = smooth(70, 190, d), e = nearP?.e || 0;
+      // (near the road, from its nearest point 2 m apart, not 8: on the slopes of the hills, 8 m apart put
+      // the ground up to 0.4 m off, through the shoulder, in steps along it)
+      const x = x0 + i * G, y = y0 + j * G, d = dist(x, y), far = smooth(70, 190, d), e = d < 30 ? elev(x, y) : nearP?.e || 0;
       H[i].push(e * (1 - far) + hill(x, y) * far - 0.02 - 0.35 * (1 - smooth(10, 28, d)));
     }
   }
@@ -163,13 +165,16 @@ function buildWorld(track, settingName) {
       const edge = (o, z, u) => { const r = u ? q : p; return [r.x - Math.sin(r.h) * o, r.y + Math.cos(r.h) * o, z + (r.e || 0)]; };
       const strip = (o0, o1, z, col) => m.quad(edge(o0, z, 0), edge(o0, z, 1), edge(o1, z, 1), edge(o1, z, 0), col);
       const L = roadLook(S, p.sf);
-      strip(-(p.w / 2 + 1.6), p.w / 2 + 1.6, 0.02, shoulder);
+      // (beside the road, not under it, and the road in strips at most 1.5 m wide: on a bend that also
+      // climbs a hill a quad is twisted, and a wide one folded up through the layer 2 cm above it, in steps)
+      for (const sd of [-1, 1]) strip(sd * p.w / 2, sd * (p.w / 2 + 1.6), 0.02, shoulder);
       // A skirt of ground falling from the shoulder's edge: no gap between the road and the ground over the relief
       for (const sd of [-1, 1]) {
         const a = sd * (p.w / 2 + 1.6), b = sd * (p.w / 2 + 4.5);
         m.quad(edge(a, 0.02, 0), edge(a, 0.02, 1), edge(b, -0.7, 1), edge(b, -0.7, 0), ground);
       }
-      strip(-p.w / 2, p.w / 2, 0.04, rgb(L.road, wetK * (i % 2 ? 1 : 0.985)));
+      const lanes = Math.ceil(p.w / 1.5), tar = rgb(L.road, wetK * (i % 2 ? 1 : 0.985));
+      for (let k = 0; k < lanes; k++) strip(-p.w / 2 + (p.w * k) / lanes, -p.w / 2 + (p.w * (k + 1)) / lanes, 0.04, tar);
       if (L.ruts) for (const o of [-1.25, 1.25]) strip(o - 0.35, o + 0.35, 0.05, rgb(L.road, wetK * 0.86));
       if (L.lines) {
         for (const o of [-p.w / 2 + 0.45, p.w / 2 - 0.45]) strip(o - 0.09, o + 0.09, 0.05, rgb(COLOURS.line));

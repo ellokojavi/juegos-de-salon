@@ -132,8 +132,8 @@ the same line a lap later. `tools/generators/drift-tracks.mjs` writes the pool t
 (12 circuits; `--check` and `drift-tracks.test.mjs` keep the file what the generator writes), and
 every circuit meets the standards at the top of that file: a par of 55 to 65 s, 8 to 10 gates,
 30 m clear of itself, bends of 16 m or more and two hairpins at most, one or two ramps on straights with room to fly and land after them
-(about 155 m: a ramp at top speed throws the car some 115 m), most long straights bending gently on the way (sweepers of 300 to 500 m), one or two forks of 220 to 400 m round a bend (a gravel cut inside it or an asphalt sweep outside it), technical stretches for skilled players (the owner, 2026-11-28: chicanes, bends that tighten halfway round, a narrow stretch of 5.2 m and a bend whose grip drops at its apex),
-two grandstands and at least two crowds, the settings in turn (some gravel ones
+(about 155 m: a ramp at top speed throws the car some 115 m), most long straights bending gently on the way (sweepers of 300 to 500 m), one or two forks of 220 to 400 m round a bend (a paved cut inside it or a sweep outside it; gravel cuts until 2026-11-30), technical stretches for skilled players (the owner, 2026-11-28: chicanes, bends that tighten halfway round and a narrow stretch of 5.2 m; the bend whose grip dropped at its apex left with the gravel, 2026-11-30),
+two grandstands and at least two crowds, the settings in turn (all paved since 2026-11-30; until then some gravel ones
 with an asphalt stretch), a clean lap by the autopilot with the setting's own scenery, and the car
 parked in the pits after the finish. A
 standard is changed in the generator and in `engine.test.mjs` together. The owner can veto a
@@ -170,8 +170,8 @@ centre (on or off the road), and the direction of travel (the wrong way).
     inside a fork stands across both roads (`gate.alt`). The car is located on whichever road is
     nearer; ↺ brings it back to the main one. Each branch trades something (the owner, 2026-11-27:
     «la bifurcación no sirve de mucho porque es muy breve»): a fork is 220 to 400 m round a bend,
-    a cut inside it on gravel (shorter, tighter) or a sweep outside it on asphalt (longer, wider,
-    grippier), with its own `surface`.
+    a cut inside it (shorter, tighter; on gravel until 2026-11-30, when every road was paved) or a sweep
+    outside it (longer, wider, grippier), with its own `surface`.
   - A **ramp** throws the car up at `rampLift` (0.18) of its forward speed under `gravity` 12 m/s²
     (about a second in the air at speed, 2 m high): no steering, no grip, no throttle and no
     crash in the air, and the landing costs nothing (`car.z`, `car.vz`; the scene grows the car a

@@ -38,9 +38,10 @@ export function sectors(track, splits, ghost) {
     (laps[lap] ||= []);
     if (mine == null) { laps[lap].push('miss'); return; }
     // The ghost's own time at that gate, or (a ghost kept before it had them, or a gate it missed) read off its poses
-    const gap = typeof ghost.gates?.[i] === 'number' ? -ghost.gates[i] / 1000 : gapAt(ghost, gateAt(track, i), 0);
-    if (gap === null) { laps[lap].push('ahead'); mine0 = mine; return; }
-    const theirs = -gap * 1000, d = (mine - mine0) - (theirs - theirs0);
+    // (its time in ms as kept: through seconds and back, a run against its own ghost read 1e-12 ms late)
+    const own = typeof ghost.gates?.[i] === 'number', gap = own ? null : gapAt(ghost, gateAt(track, i), 0);
+    if (!own && gap === null) { laps[lap].push('ahead'); mine0 = mine; return; }
+    const theirs = own ? ghost.gates[i] : -gap * 1000, d = (mine - mine0) - (theirs - theirs0);
     laps[lap].push(d <= 0 ? 'ahead' : d < CLOSE_MS ? 'close' : 'behind');
     mine0 = mine; theirs0 = theirs;
   });
