@@ -8525,6 +8525,19 @@
         "stat": "2 file(s) +8 −0: public/assets/js/manifests/wobbles.js, public/wobbles/game.json"
       },
       "flaky": false
+    },
+    {
+      "run": 46579036744,
+      "check": "tests",
+      "pr": 2019,
+      "branch": "artifacts-phase2",
+      "commit": "6337bb69a03eb7fd01e924199f8d6c9767a53a87",
+      "test": "README up to date",
+      "error": "ERROR · appeared modules: public/assets/js/manifests/labs/artifacts.js, public/labs/artifacts/rules.js",
+      "signature": "d518901830",
+      "date": "2026-12-01T04:55:52.530Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
