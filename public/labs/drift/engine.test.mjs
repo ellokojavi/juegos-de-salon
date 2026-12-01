@@ -86,7 +86,7 @@ ok('a circuit is closed: it ends where it starts, on a straight, its finish the 
     assert.ok(t.pts.every(p => !p.k || 1 / Math.abs(p.k) >= 36 - 1e-6), `${t.id}: no bend under 36 m`);
     for (const f of t.ramps) assert.ok(t.gates.every(g => apart(t, g.s, f.s) >= 25), `${t.id}: a ramp 25 m from every line`);
     if (t.id === 'mercer') continue;
-    assert.ok(t.gates.length >= 4 && t.gates.length <= 5 && t.laps === 3, `${t.id}: 4 or 5 lines a lap, three laps`);
+    assert.ok(t.gates.length >= 4 && t.gates.length <= 5 && t.laps === 2, `${t.id}: 4 or 5 lines a lap, two laps`);
     assert.ok(t.length >= 950 && t.length <= 1200, `${t.id}: a lap of ${t.length.toFixed(0)} m`);
     assert.ok(t.ramps.length || t.relief.some(f => f.kind === 'crest' || f.kind === 'whoops'), `${t.id} has a jump`);
     // (its pieces give 110 m after the line and 60 m before it; the easing takes some 25 m of each)
@@ -188,7 +188,7 @@ ok('turning costs a little speed, and with the thumb centred the car turns back 
   steps(a, GO, 60); steps(b, { ...GO, steer: 0.6 }, 60);
   assert.ok(b.car.v < a.car.v - 0.3, `${b.car.v.toFixed(1)} against ${a.car.v.toFixed(1)} m/s`);
   const c = rolling(straight(), 30, { th: Math.PI / 2 + 0.2 });
-  steps(c, GO, 120 * 2);
+  steps(c, GO, 120 * 4);   // (2 s until the assist halved, 2026-12-01: the car steers itself less)
   assert.ok(Math.abs(c.car.th - Math.PI / 2) < 0.03, `back along the road: ${(c.car.th - Math.PI / 2).toFixed(3)} rad off`);
 });
 
@@ -267,14 +267,15 @@ ok('a wheel on the kerb drags; the road does not', () => {
   assert.ok(off.car.v < on.car.v - 0.5);
 });
 
-ok('into the barrier at 30° and 40 m/s the car goes on along it at 8 to 20 m/s, with its event and its turbo gone', () => {
+ok('into the barrier at 30° and 40 m/s the car goes on along it at 5 to 12 m/s, with its event and its turbo gone', () => {
   const g = rolling(straight(), 40, { th: Math.PI / 2 + 30 * DEG }), seen = [];
   g.boost = 1; g.boostLevel = 1;
   for (let i = 0; i < 240 && !g.touches; i++) steps(g, { ...GO, steer: 0 }, 1, seen);
   assert.equal(g.touches, 1);
   const hit = seen.find(e => e.type === 'crash' || e.type === 'scrape');
   assert.equal(hit.type, 'crash', 'a hard hit: 20 m/s into it'); assert.equal(hit.side, 1);
-  assert.ok(g.car.v >= 8 && g.car.v <= 20, `${g.car.v.toFixed(1)} m/s after it`);
+  // (8 to 20 until a tester, 2026-12-01: «cuando uno choca… no sé si baja la velocidad lo suficiente»)
+  assert.ok(g.car.v >= 5 && g.car.v <= 12, `${g.car.v.toFixed(1)} m/s after it`);
   assert.ok(Math.abs(g.car.th - (Math.PI / 2 - T.wallOut)) < 1e-9, 'leaving the barrier at wallOut');
   assert.ok(g.boost === 0 && g.car.stun > 0);
   assert.ok(Math.abs(g.side) <= E.ROAD_WIDTH / 2 + T.kerb - E.CAR_WIDTH / 2 + 1e-9, 'never past it');
@@ -293,10 +294,11 @@ ok('a graze costs little; a harder hit costs more; a drift into the barrier lose
   assert.ok(d.touches === 1 && !d.car.drifting && d.driftLevel === 0 && seen.some(e => e.type === 'lost') && !seen.some(e => e.type === 'turbo'));
 });
 
-ok('held against the barrier the car keeps going: 10 s of full lock into it and it has made more than 150 m, with no rescue', () => {
+ok('held against the barrier the car keeps going: 10 s of full lock into it and it has made more than 100 m, with no rescue', () => {
   const g = rolling(straight(), 30);
   steps(g, { steer: 1, go: true, brake: 0, drift: false }, 120 * 10);
-  assert.ok(g.progress > 150, `${g.progress.toFixed(0)} m`);
+  // (150 m until a hit and the slide along the barrier cost more, 2026-12-01: slower, never stuck)
+  assert.ok(g.progress > 100, `${g.progress.toFixed(0)} m`);
   assert.equal(g.rescues, 0);
   assert.equal(g.car.scraping, -1, 'sliding along the right-hand one');
 });
@@ -306,7 +308,8 @@ ok('full lock held from the line never turns the car round: at most offMost off 
   let worst = 0;
   for (let i = 0; i < 120 * 8; i++) { steps(g, { steer: 1, go: true, brake: 0, drift: false }, 1); worst = Math.max(worst, Math.abs(g.car.th - Math.PI / 2)); }
   assert.ok(worst <= T.offMost * DEG + 1e-9, `${(worst / DEG).toFixed(0)}° off the road`);
-  assert.ok(g.progress > 100 && g.rescues === 0, `${g.progress.toFixed(0)} m in 8 s, ${g.rescues} rescues`);
+  // (100 m until a hit costs more, 2026-12-01: held into the barrier it crawls, and is never stuck)
+  assert.ok(g.progress > 50 && g.rescues === 0, `${g.progress.toFixed(0)} m in 8 s, ${g.rescues} rescues`);
   // (and the first meeting with the barrier does not stop it: a scrape, not a hard hit)
   const first = E.newGame({ track: straight() }), seen = [];
   for (let i = 0; i < 120 * 4 && !first.touches; i++) steps(first, { steer: 1, go: true, brake: 0, drift: false }, 1, seen);
@@ -344,19 +347,19 @@ ok('a ramp throws the car up; it steers a little in the air, lands where it land
 
 /* ---------------- Lines, laps, memory ---------------- */
 
-ok('laps: a circuit raced three times crosses its lines each lap, times each lap, and only the last finish ends it', () => {
+ok('laps: a circuit raced twice crosses its lines each lap, times each lap, and only the last finish ends it', () => {
   const def = TRACKS[ROTATION[0]], t = E.buildTrack(def), lines = t.gates.length;
-  assert.equal(t.laps, 3);
+  assert.equal(t.laps, 2);
   const g = E.newGame({ track: t }), seen = [];
   while (g.mode !== 'done' && g.t < 400000) steps(g, E.autopilot, 1, seen);
   assert.equal(g.mode, 'done');
-  assert.deepEqual(seen.filter(e => e.type === 'lap').map(e => e.lap), [0, 1, 2]);
-  assert.equal(seen.filter(e => e.type === 'gate').length, 3 * lines, 'every line, every lap');
+  assert.deepEqual(seen.filter(e => e.type === 'lap').map(e => e.lap), [0, 1]);
+  assert.equal(seen.filter(e => e.type === 'gate').length, 2 * lines, 'every line, every lap');
   assert.equal(seen.filter(e => e.type === 'finish').length, 1);
-  assert.equal(g.splits.length, 3 * lines);
+  assert.equal(g.splits.length, 2 * lines);
   assert.equal(g.lapTimes.reduce((a, b) => a + b, 0), Math.round(g.t), 'the laps add up to the clock');
   // A flying lap is quicker than the first, from a standing start
-  assert.ok(Math.min(g.lapTimes[1], g.lapTimes[2]) < g.lapTimes[0]);
+  assert.ok(g.lapTimes[1] < g.lapTimes[0]);
   assert.equal(E.bestLap(g), Math.min(...g.lapTimes));
   // A stage that is not a circuit is raced once
   assert.equal(E.buildTrack({ ...TRACKS.test, laps: 3 }).laps, 1);
@@ -377,7 +380,7 @@ ok('lines: a pass gives a split, from anywhere between the barriers; the finish 
   assert.equal(b.gate, 0); assert.equal(b.splits.length, 0);
 });
 
-ok('the autopilot races the test stage, every weekly circuit in 72 to 90 s and mercer once, each at its par, with no rescue and no hard hit', () => {
+ok('the autopilot races the test stage, every weekly circuit in 46 to 62 s and mercer once, each at its par, with no rescue and no hard hit', () => {
   const g = drive(test());
   assert.equal(g.mode, 'done'); assert.equal(g.splits.length, 3);
   assert.ok(g.t > 6000 && g.t < 14000, `test ${g.t}`);
@@ -386,7 +389,7 @@ ok('the autopilot races the test stage, every weekly circuit in 72 to 90 s and m
     while (r.mode !== 'done' && r.t < 400000) steps(r, E.autopilot, 1, seen);
     assert.equal(r.mode, 'done', id); assert.equal(r.rescues, 0, id); assert.ok(!seen.some(e => e.type === 'crash'), `${id}: a hard hit`);
     assert.equal(r.splits.length, TRACKS[id].gates * (TRACKS[id].laps || 1), id);
-    if (id !== 'mercer') assert.ok(r.t >= 72000 && r.t <= 90000, `${id} ${r.t}`);
+    if (id !== 'mercer') assert.ok(r.t >= 46000 && r.t <= 62000, `${id} ${r.t}`);
     assert.ok(Math.abs(r.t - TRACKS[id].par) < TRACKS[id].par * 0.02, `${id}: raced in ${r.t} against its par ${TRACKS[id].par}`);
   }
 });

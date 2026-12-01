@@ -4,24 +4,28 @@
  * the game must give each what the plan asks:
  *   - everyone finishes every race with no rescue, a finger down the whole lap, near the top speed;
  *   - the expert laps in 24 to 29 s and barely touches the barrier; the intermediate and the novice
- *     are a few per cent slower, touch it now and then, and still drift and fire turbos every lap
+ *     are some 12 and 20 per cent slower (the medals' gaps), touch it now and then, and still drift and fire turbos every lap
  *     (the car drifts by itself): nobody is left out of the game's own mechanic;
- *   - riding the barrier never pays: a driver who meets it at every bend is far slower.
+ *   - riding the barrier never pays: a driver who meets it at every bend is far slower, and a thumb
+ *     that never steers (the car used to steer itself round, a tester, 2026-12-01) slower still.
  * A change to the car, the controls or the circuits that breaks this is a change in how the game
  * plays for people: run drift-humans.mjs for the table and look at why.
  *   node tools/generators/drift-humans.test.mjs
  */
 import assert from 'node:assert/strict';
 import * as E from '../../public/labs/drift/engine.js';
-import { races, summary, WALL_RIDER } from './drift-humans.mjs';
+import { races, summary, race, armed, WALL_RIDER } from './drift-humans.mjs';
+import { ROTATION } from '../../public/labs/drift/tracks.js';
 
 const top = E.TUNING.top;
 const S = Object.fromEntries(['expert', 'intermediate', 'novice'].map(level => [level, summary(races(level))]));
 /** What each level must get: [least, most] of the expert's lap, the most touches and hard hits a lap, the least median speed (of the top), share of the lap drifting and turbos a lap. */
 const ASK = {
   expert: { lap: [1, 1], touches: 0.3, hard: 0.02, median: 0.9, drift: 0.4, turbos: 3 },
-  intermediate: { lap: [1.01, 1.1], touches: 2.5, hard: 1, median: 0.85, drift: 0.2, turbos: 2 },
-  novice: { lap: [1.04, 1.2], touches: 4, hard: 1.5, median: 0.85, drift: 0.15, turbos: 1 },
+  // (a few per cent behind until a tester, 2026-12-01: «no hay mucha optimización que hacer»; a hit
+  // costs more and the car steers itself less since, so the hands are worth more)
+  intermediate: { lap: [1.06, 1.2], touches: 2.5, hard: 1.2, median: 0.85, drift: 0.2, turbos: 2 },
+  novice: { lap: [1.12, 1.32], touches: 4.5, hard: 1.8, median: 0.8, drift: 0.15, turbos: 1 },
 };
 assert.ok(S.expert.lap >= 24 && S.expert.lap <= 29, `the expert laps in ${S.expert.lap.toFixed(1)} s`);
 for (const [level, a] of Object.entries(ASK)) {
@@ -41,3 +45,6 @@ const rider = summary(races('rider', { hands: WALL_RIDER }));
 assert.equal(rider.unfinished, 0, 'the wall rider still finishes: the barrier never ends a run');
 assert.ok(rider.lap >= S.intermediate.lap * 1.08, `riding the barrier pays: a lap of ${rider.lap.toFixed(1)} s against the intermediate's ${S.intermediate.lap.toFixed(1)}`);
 console.log(`✓ riding the barrier never pays: ${rider.touches.toFixed(1)} touches a lap cost ${((rider.lap / S.intermediate.lap - 1) * 100).toFixed(0)} % of the lap`);
+const still = summary(ROTATION.filter((_, i) => i % 3 === 0).map(id => ({ id, ...race(armed(id), () => ({ steer: 0, go: true, brake: 0, drift: false }), 400) })));
+assert.ok(still.lap >= S.expert.lap * 1.8, `a thumb that never steers laps in ${still.lap.toFixed(1)} s, ${(still.lap / S.expert.lap).toFixed(2)}× the expert's`);
+console.log(`✓ a thumb that never steers is far behind: ${(still.lap / S.expert.lap).toFixed(2)}× the expert's lap`);

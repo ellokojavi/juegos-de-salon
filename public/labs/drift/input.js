@@ -11,6 +11,11 @@
  * TAP s). The car also drifts by itself when the thumb is held near full lock (engine.js).
  * The keyboard is always on: ←/→ or A/D steer, ↑/W accelerates, ↓/S brakes, space drifts.
  *
+ * The lab tries a second way to steer (a tester, 2026-12-01: «el control es difícil»), picked in the
+ * 🔧 panel (`mode: 'point'`): the finger's place across the stage is the steering, its middle straight
+ * ahead and POINT_FULL of the way to an edge full lock, wherever it landed; braking and drifting stay.
+ * A bar across the stage, above the finger, shows where it is against the middle.
+ *
  * (Until v2 this was a circle that read the same thumb for the throttle, the brake and the wheel; and
  * before it two halves, a wheel and a pedal, and Simple and Pro.)
  */
@@ -30,6 +35,11 @@ export const SOFT = 0.5;
 export const curve = x => x * (SOFT + (1 - SOFT) * x * x);
 /** The steering for a thumb `dx` (a share of reach) right of where it landed. */
 export const steerOf = dx => curve(clamp(dx, -1, 1));
+/** The steering of the point mode: the finger `x` px across a stage `width` px wide. */
+export const POINT_FULL = 0.8;
+export const pointSteer = (x, width) => curve(clamp((x - width / 2) / (POINT_FULL * width / 2), -1, 1));
+/** The ways to steer the lab offers: slide the thumb from where it landed, or put it where the car should turn. */
+export const MODES = ['drag', 'point'];
 /** The brake for a thumb `dy` (a share of reach) below where it landed. */
 export const brakeOf = dy => clamp((dy - BRAKE_FROM) / (BRAKE_FULL - BRAKE_FROM), 0, 1);
 /**
@@ -45,9 +55,10 @@ const LIFT = 56;
  * @param {HTMLElement} stage   the element touched (it carries `touch-action: none` in the CSS)
  * @param {object} [o]
  * @param {number} [o.reach]    px of thumb travel for full steering
+ * @param {'drag' | 'point'} [o.mode]  how the thumb steers (MODES)
  * @param {() => void} [o.onFirst]   called on the first input of a run (the hint leaves)
  */
-export function controls(stage, { reach = 85, onFirst = () => {} } = {}) {
+export function controls(stage, { reach = 85, mode = 'drag', onFirst = () => {} } = {}) {
   const touches = new Map();   // id → { role: 'thumb' | 'hand', x0, y0, x, y, at, ring, dot, gx, gy }
   const keys = new Set();
   const off = new AbortController();
@@ -57,6 +68,7 @@ export function controls(stage, { reach = 85, onFirst = () => {} } = {}) {
 
   /** The thumb's mark, drawn just above where it landed (below it when it lands near the top), kept inside the stage. */
   function mark(t) {
+    if (mode === 'point') return bar(t);
     const ring = document.createElement('div');
     ring.className = 'dr-touch dr-touch--circle';
     Object.assign(ring.style, { width: `${2 * reach}px`, height: `${2 * reach}px` });
@@ -72,8 +84,29 @@ export function controls(stage, { reach = 85, onFirst = () => {} } = {}) {
     t.gx = x; t.gy = clamp(y, tall / 2 + 8, Math.max(tall / 2 + 8, r.height - tall / 2 - 8));
     place(t);
   }
+  /** The point mode's mark: a bar across the stage above the finger, its middle marked, a dot where the finger is. */
+  function bar(t) {
+    const ring = document.createElement('div');
+    ring.className = 'dr-touch-bar';
+    const dot = document.createElement('div');
+    dot.className = 'dr-touch-dot';
+    ring.append(dot);
+    stage.append(ring);
+    t.ring = ring; t.dot = dot; t.bar = true;
+    const r = stage.getBoundingClientRect();
+    t.left = r.left; t.width = r.width;
+    let y = t.y0 - r.top - LIFT;
+    if (y < 40) y = t.y0 - r.top + LIFT;
+    ring.style.top = `${y}px`;
+    place(t);
+  }
   function place(t) {
     if (!t.ring) return;
+    if (t.bar) {
+      t.dot.style.left = `${clamp(t.x - t.left, 0, t.width)}px`;
+      t.ring.classList.toggle('dr-touch--brake', brakeOf((t.y - t.y0) / reach) > 0);
+      return;
+    }
     t.ring.style.left = `${t.gx}px`;
     t.ring.style.top = `${t.gy}px`;
     // The dot inside the mark: where the thumb is against its centre (up is not read)
@@ -139,7 +172,7 @@ export function controls(stage, { reach = 85, onFirst = () => {} } = {}) {
       const gas = keys.has('ArrowUp') || keys.has('KeyW'), stop = keys.has('ArrowDown') || keys.has('KeyS');
       const brake = Math.max(t ? brakeOf((t.y - t.y0) / reach) : 0, stop ? 1 : 0);
       return {
-        steer: clamp((t ? steerOf((t.x - t.x0) / reach) : 0) + (R ? 1 : 0) - (L ? 1 : 0), -1, 1),
+        steer: clamp((!t ? 0 : t.bar ? pointSteer(t.x - t.left, t.width) : steerOf((t.x - t.x0) / reach)) + (R ? 1 : 0) - (L ? 1 : 0), -1, 1),
         go: (!!t || gas) && brake === 0,
         brake,
         drift: keys.has('Space') || hand,

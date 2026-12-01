@@ -252,12 +252,12 @@ function resume(saved) {
   save();
 }
 
-/** The controls (input.js), with the thumb travel the panel set, and the first-run hint. */
+/** The controls (input.js), with the thumb travel and the way to steer the panel set, and the first-run hint. */
 function setControls() {
   input?.dispose();
-  input = controls($('#stage'), { reach: view.reach, onFirst: () => $('#hint').classList.add('fuera') });
+  input = controls($('#stage'), { reach: view.reach, mode: view.control, onFirst: () => $('#hint').classList.add('fuera') });
   const hint = $('#hint');
-  hint.replaceChildren(...T.hint.split('\n').map(x => el('span', {}, x)));
+  hint.replaceChildren(...(view.control === 'point' ? T.hintPoint : T.hint).split('\n').map(x => el('span', {}, x)));
 }
 
 /**

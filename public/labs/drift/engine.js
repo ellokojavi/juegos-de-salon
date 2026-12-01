@@ -62,7 +62,7 @@ export const TUNING = {
   lat: 22,                // m/s² sideways the tyres hold
   rMin: 10,               // m: the tightest turn at walking pace
   offMost: 35,            // degrees: the most the car's travel may turn away from the road's direction (60 until the player agent, 2026-12-01: full lock from the line met the barrier square and stopped dead)
-  assist: 1.2,            // 1/s: how fast the car turns back along the road with the thumb centred
+  assist: 0.6,            // 1/s: how fast the car turns back along the road with the thumb centred (1.2 until a tester, 2026-12-01: «no hay mucha optimización»: the car drove itself, a thumb that never steered still finished)
   scrub: 3,               // m/s² at full lock at the top speed
   steerTime: 0.1,         // s from centre to full lock
   gripAngle: 4,           // degrees the nose leans into a bend without drifting (a look)
@@ -74,20 +74,20 @@ export const TUNING = {
   autoSpeed: 0.5,
   autoRate: 0.6,          // how fast an automatic drift charges against one started by hand
   driftLevels: [0.45, 1.0, 1.7],   // s of charge to each level
-  turboTime: [0.6, 1.0, 1.5],      // s the turbo burns at each level
-  boostTop: 1.2,          // top × this while the turbo burns
-  boostAccel: 22,         // m/s² of extra push while it burns
+  turboTime: [0.5, 1.1, 2.0],      // s the turbo burns at each level (the full drift pays most: [0.6, 1.0, 1.5] until 2026-12-01)
+  boostTop: 1.28,         // top × this while the turbo burns (1.2 until 2026-12-01)
+  boostAccel: 26,         // m/s² of extra push while it burns (22 until 2026-12-01)
   kerb: 1.5,              // m of kerb between the road's edge and the barrier
   kerbDrag: 2,            // m/s² with a wheel on the kerb
   kerbGrip: 0.9,          // lat × this on the kerb
-  wallMu: 0.6,            // speed lost per m/s of speed into the barrier (1 until then, as offMost)
-  wallFlat: 0.2,          // the share of the speed a hit costs (in full from wallFull m/s into it)
+  wallMu: 0.8,            // speed lost per m/s of speed into the barrier (1, then 0.6 with offMost, then 0.8 since a tester, 2026-12-01: «cuando uno choca… no sé si baja la velocidad lo suficiente»)
+  wallFlat: 0.3,          // the share of the speed a hit costs (in full from wallFull m/s into it; 0.2 until 2026-12-01)
   wallFrom: 1,            // m/s into the barrier under which a touch is only a scrape
   wallFull: 6,
   hardVn: 12,             // a hit harder than this m/s…
   hardLoss: 0.35,         // …costs this share more
-  wallDrag: 5,            // m/s² while the car slides along the barrier
-  stun: 0.35,             // s without throttle after a full hit
+  wallDrag: 8,            // m/s² while the car slides along the barrier (5 until 2026-12-01)
+  stun: 0.6,              // s without throttle after a full hit (0.35 until 2026-12-01)
   wallOut: 0.05,          // rad the car leaves the barrier at
   airSteer: 0.3,          // the share of the steering the car keeps in the air
   rampLift: 0.18,         // a ramp throws the car up at this share of its forward speed, m/s per m/s
@@ -259,7 +259,7 @@ function frame(p, x, y) {
 /* ------------------------------------------------------------------ */
 
 /** The saved runs' version: a run saved by an older engine is not resumed (game.js). */
-export const RUN_VERSION = 2;
+export const RUN_VERSION = 3;   // 3 since two laps (2026-12-01)
 
 /**
  * A new run on `track` (from buildTrack). `mode`: 'ready' waits for the first throttle to start the
