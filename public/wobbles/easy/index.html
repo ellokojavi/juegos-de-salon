@@ -1507,7 +1507,8 @@ function resumeGame(saved) {
   startPieces = Math.max(0, Math.min(START_MAX, saved.pieces | 0));
   start(saved.seed | 0);
   let j = 0, cur = null;
-  for (let n = 0; n < saved.steps && S.phase === 'play'; n++) {
+  // Every recorded step, whatever phase it was in (a piece lost, a pause in the game's own flow): the same as live
+  for (let n = 0; n < saved.steps && !S.done; n++) {
     if (j < saved.ins.length && saved.ins[j][0] === n) cur = saved.ins[j++][1];
     recStep(cur); advance(S, !!cur); S.ev.length = 0;
   }

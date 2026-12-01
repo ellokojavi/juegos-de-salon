@@ -77,7 +77,7 @@ The pictures live in `how.js` (copied from each level's page), their styles in `
 **Game memory and Back (C-6, D-628), same flag:** each level records its seed and the input of every simulation step
 that changed (`rec`, only the change points) and `../game.js` saves it with `createSessionStore('wobbles')`
 every second of play, on `pagehide` and when hidden. The cover shows «⏯ Hay una partida a medias» (its level
-and points) over the lever: Continuar opens `<level>/?resume=1`, which replays the steps (exact: fixed steps,
+and ⭐ points) under ⚖️ Empezar, so the start stays above the fold: Continuar opens `<level>/?resume=1`, which replays the steps (exact: fixed steps,
 seeded) and holds the game under 3, 2, 1. Back or ‹ mid-game asks Seguir / Reiniciar / Salir (`back-guard.js`,
 armed inside the player's first touch), pausing and saving meanwhile; Salir keeps it for the cover.
 The card's veil (`#card.wait`) covers the field until the page knows how it starts, and the countdown is on
