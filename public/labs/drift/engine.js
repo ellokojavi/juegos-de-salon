@@ -60,8 +60,8 @@ export const TUNING = {
   brake: 30,              // m/s² at full brake
   coast: 6,               // m/s² with no finger down
   lat: 22,                // m/s² sideways the tyres hold
-  rMin: 7,                // m: the tightest turn at walking pace
-  offMost: 60,            // degrees: the most the car's travel may turn away from the road's direction
+  rMin: 10,               // m: the tightest turn at walking pace
+  offMost: 35,            // degrees: the most the car's travel may turn away from the road's direction (60 until the player agent, 2026-12-01: full lock from the line met the barrier square and stopped dead)
   assist: 1.2,            // 1/s: how fast the car turns back along the road with the thumb centred
   scrub: 3,               // m/s² at full lock at the top speed
   steerTime: 0.1,         // s from centre to full lock
@@ -80,7 +80,7 @@ export const TUNING = {
   kerb: 1.5,              // m of kerb between the road's edge and the barrier
   kerbDrag: 2,            // m/s² with a wheel on the kerb
   kerbGrip: 0.9,          // lat × this on the kerb
-  wallMu: 1,              // speed lost per m/s of speed into the barrier
+  wallMu: 0.6,            // speed lost per m/s of speed into the barrier (1 until then, as offMost)
   wallFlat: 0.2,          // the share of the speed a hit costs (in full from wallFull m/s into it)
   wallFrom: 1,            // m/s into the barrier under which a touch is only a scrape
   wallFull: 6,

@@ -90,8 +90,8 @@ is faster.
 | `brake` | 30 | 24–34 | m/s² at full brake |
 | `coast` | 6 | 4–8 | m/s² with no finger |
 | `lat` | 22 | 20–26 | m/s² sideways the tyres hold |
-| `rMin` | 7 | fixed | m, the tightest turn at walking pace |
-| `offMost` | 60° | fixed | as built: the most the travel may turn away from the road's direction. Without it, full lock held from the line turned the car round in the 15 m between the barriers |
+| `rMin` | 10 | 7–14 | m, the tightest turn at walking pace (as built: 7 turned too sharply off the line) |
+| `offMost` | 35° | 30–45 | as built: the most the travel may turn away from the road's direction. Without it, full lock held from the line turned the car round in the 15 m between the barriers; at 60° it met the barrier square and stopped dead (the player agent, 2026-12-01) |
 | `assist` | 1.2 | 0.6–1.8 | 1/s: how fast the car turns back along the road when the thumb is centred |
 | `scrub` | 3 | 2–4 | m/s² at full lock at the top speed |
 | `steerTime` | 0.10 | 0.08–0.15 | s from centre to full lock |
@@ -108,7 +108,7 @@ is faster.
 | `boostTop`, `boostAccel` | 1.2, 22 | | top × and m/s² while it burns |
 | `kerb` | 1.5 | fixed | m of kerb between the road's edge and the barrier |
 | `kerbDrag`, `kerbGrip` | 2, 0.9 | | m/s² and `lat` × on the kerb |
-| `wallMu` | 1.0 | 0.8–1.3 | speed lost per m/s of speed into the barrier |
+| `wallMu` | 0.6 | 0.5–1.0 | speed lost per m/s of speed into the barrier (as built: 1.0 stopped a car that met it at 45°) |
 | `wallFlat` | 0.20 | 0.15–0.25 | the share of the speed a hit costs, in full from `wallFull` (6 m/s into the barrier), nothing under `wallFrom` (1 m/s): as built, so a graze is not a hit |
 | `wallDrag` | 5 | 3–8 | as built: m/s² while the car slides along the barrier |
 | `hardVn`, `hardLoss` | 12, 0.35 | | a hit harder than this m/s into the barrier costs this share more |

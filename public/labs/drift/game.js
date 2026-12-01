@@ -451,7 +451,7 @@ function renderResult() {
   m.hidden = !medals;
   if (medals) m.textContent = medal === 'gold' ? T.medalGold
     : fmt({ silver: T.medalSilver, bronze: T.medalBronze }[medal] || T.medalNone, { clock: E.clock(medals[{ silver: 'gold', bronze: 'silver' }[medal] || 'bronze']) });
-  rec.textContent = [pacer, G.newRecord ? T.ghostRecord : !G.ghost?.sim && G.ghost ? fmt(T.ghostBest, { clock: E.clock(G.ghost.time) }) : ''].filter(Boolean).join(' ');
+  rec.textContent = [pacer, G.newRecord ? T.ghostRecord : !G.ghost?.sim && G.ghost ? fmt(T.ghostBest, { clock: E.clock(G.ghost.time) }) : ''].filter(Boolean).join('\n');
   // The laps (the best in gold), the score against par, and each stretch against the record (the redesign A6)
   const laps = $('#result-laps'), best = g.lapTimes.indexOf(E.bestLap(g));
   laps.hidden = g.lapTimes.length < 2;

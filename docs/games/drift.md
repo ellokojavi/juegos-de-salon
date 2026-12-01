@@ -40,8 +40,8 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   has a direction of travel and a speed along it, and no sideways velocity. The wheel asks for a share
   of what the tyres hold at that speed (`lat` 22 m/s²) and gets it; the top speed is 44 m/s and most of
   a lap is driven near it (0 to 40 m/s in about 5 s). Turning costs a little speed (`scrub`); with the
-  thumb centred the car turns back along the road (`assist`); it can never be turned more than 60° off
-  the road's direction (`offMost`), so it cannot face back. The heading the scenes draw is a look: the
+  thumb centred the car turns back along the road (`assist`); it can never be turned more than 35° off
+  the road's direction (`offMost`), so it cannot face back, and it meets a barrier at a slant. The heading the scenes draw is a look: the
   nose leans 4° into a bend and leads the travel by up to 22° in a drift.
 - **The drift and its turbo**: the thumb held past 80 % of the lock at speed for a quarter of a second
   and the car drifts by itself; a second finger starts it at once. In a drift the tyres hold 1.4 × as

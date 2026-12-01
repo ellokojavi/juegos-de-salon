@@ -67,7 +67,7 @@ for (const width of [375, 320]) {
   const a = await car();
   await move(8, rx + 35, y); i = await read();
   ok(i.go && i.steer > 0.25 && i.steer < 0.4, `${width}: slid to the right it steers right, gently (${i.steer.toFixed(2)})`);
-  ok(await b.until(`window.__drift.g.car.th < ${a.th} - 0.02`, 2000), `${width}: and the car turns right on the throttle`);
+  ok(await b.until(`window.__drift.g.car.th < ${a.th} - 0.02`, 5000), `${width}: and the car turns right on the throttle`);
   // The centre follows a thumb gone past its travel: 40 px back from far out is already less than full lock
   await move(8, rx + 200, y); i = await read();
   ok(i.steer === 1, `${width}: far out it is full lock`);
@@ -92,10 +92,10 @@ for (const width of [375, 320]) {
   await b.evaluate('window.__drift.restart(); 1');
   await b.until("window.__drift.S.live && window.__drift.g.t === 0", 3000);
   await finger(8, rx, y); await move(8, rx + 200, y);
-  ok(await b.until('window.__drift.g.touches >= 1 || window.__drift.g.car.scraping !== 0', 8000), `${width}: full lock held: the car meets the barrier`);
-  // (a hit that hard stops the car; then it pulls away along the barrier)
+  ok(await b.until('window.__drift.g.touches >= 1 || window.__drift.g.car.scraping !== 0', 15000), `${width}: full lock held: the car meets the barrier`);
+  // (it meets the barrier at a slant, loses speed, and pulls away along it)
   const p0 = await b.evaluate('window.__drift.g.progress');
-  const on = await b.until(`window.__drift.g.progress > ${p0} + 15 && window.__drift.g.car.v > 5`, 8000), held = await car();
+  const on = await b.until(`window.__drift.g.progress > ${p0} + 15 && window.__drift.g.car.v > 5`, 15000), held = await car();
   ok(on && held.mode === 'play' && held.rescues === 0, `${width}: held against it the car keeps going (${held.v.toFixed(1)} m/s, ${held.touches} touches)`);
   await b.shot(`barrier-${width}`);
   await lift(8);
@@ -206,17 +206,20 @@ for (const width of [375, 320]) {
   await b.shot(`ghost-${width}`);
   // Three laps (the redesign A4): the HUD counts them; a gate shows the split against the ghost
   ok(/^Vuelta 1 de 3$/.test(await b.evaluate("document.getElementById('gate').textContent")), `${width}: laps: the HUD reads «Vuelta 1 de 3»`);
-  ok(await b.until("!!document.querySelector('.dr-flash')", 15000), `${width}: laps: a gate flashes the split against the ghost («${await b.evaluate("document.querySelector('.dr-flash')?.textContent || ''")}»)`);
+  ok(await b.until("!!document.querySelector('.dr-flash')", 30000), `${width}: laps: a gate flashes the split against the ghost («${await b.evaluate("document.querySelector('.dr-flash')?.textContent || ''")}»)`);
   // The drift's charge (the redesign, A2): the gauge shows how far it has gone, and lights with the turbo
   // (the run held still meanwhile, so the engine does not fire or drop the charge set here)
-  await b.evaluate('(g => { window.__drift.S.paused = true; g.drift = 1.2; g.driftLevel = 2; return 1 })(window.__drift.g)'); await sleep(200);
-  ok(await b.evaluate("!document.getElementById('turbo').hidden && document.getElementById('turbo').classList.contains('dr-turbo--ready')"), `${width}: drifting, the turbo gauge shows its charge`);
+  // (and no turbo burning: the autopilot drifts by itself now and may have just fired one, which shows
+  // the gauge lit, not charging; on CI's slower page it had, 2026-12-01)
+  await b.evaluate('(g => { window.__drift.S.paused = true; g.mode = "play"; g.boost = 0; g.boostLevel = 0; g.drift = 1.2; g.driftLevel = 2; return 1 })(window.__drift.g)');
+  const charging = await b.until("!document.getElementById('turbo').hidden && document.getElementById('turbo').classList.contains('dr-turbo--ready')", 3000);
+  ok(charging, `${width}: drifting, the turbo gauge shows its charge` + (charging ? '' : ` (${await b.evaluate("JSON.stringify({ mode: window.__drift.g.mode, drift: window.__drift.g.drift, level: window.__drift.g.driftLevel, boost: window.__drift.g.boost, paused: window.__drift.S.paused, live: window.__drift.S.live, cls: document.getElementById('turbo').className, hidden: document.getElementById('turbo').hidden })")})`));
   await b.shot(`turbo-${width}`);
   await b.evaluate('(g => { g.drift = 0; g.driftLevel = 0; g.boost = 0.8; g.boostLevel = 2; return 1 })(window.__drift.g)');
   ok(await b.until("document.getElementById('turbo').classList.contains('dr-turbo--on')", 2000), `${width}: the turbo lights the gauge while it burns (${await b.evaluate("JSON.stringify({ mode: window.__drift.g.mode, boost: window.__drift.g.boost, cls: document.getElementById('turbo').className, hidden: document.getElementById('turbo').hidden })")})`);
   await b.evaluate('window.__drift.S.paused = false; 1');
   // The pace notes (the redesign, A1): the next bend's direction and grade, before it comes
-  ok(await b.until("!document.getElementById('note').hidden && /izquierda|derecha/.test(document.getElementById('note').getAttribute('aria-label'))", 12000), `${width}: a pace note reads the next bend («${await b.evaluate("document.getElementById('note').getAttribute('aria-label')")}»)`);
+  ok(await b.until("!document.getElementById('note').hidden && /izquierda|derecha/.test(document.getElementById('note').getAttribute('aria-label'))", 40000), `${width}: a pace note reads the next bend («${await b.evaluate("document.getElementById('note').getAttribute('aria-label')")}»)`);
   ok(await b.evaluate("document.querySelectorAll('#note svg path').length >= 2"), `${width}: the note draws its arrow`);
   await b.shot(`note-${width}`);
   await b.evaluate('window.__drift.drive(); 1');

@@ -267,14 +267,14 @@ ok('a wheel on the kerb drags; the road does not', () => {
   assert.ok(off.car.v < on.car.v - 0.5);
 });
 
-ok('into the barrier at 30° and 40 m/s the car goes on along it at 12 to 24 m/s, with its event, its turbo and its drift gone', () => {
+ok('into the barrier at 30° and 40 m/s the car goes on along it at 8 to 20 m/s, with its event and its turbo gone', () => {
   const g = rolling(straight(), 40, { th: Math.PI / 2 + 30 * DEG }), seen = [];
   g.boost = 1; g.boostLevel = 1;
   for (let i = 0; i < 240 && !g.touches; i++) steps(g, { ...GO, steer: 0 }, 1, seen);
   assert.equal(g.touches, 1);
   const hit = seen.find(e => e.type === 'crash' || e.type === 'scrape');
   assert.equal(hit.type, 'crash', 'a hard hit: 20 m/s into it'); assert.equal(hit.side, 1);
-  assert.ok(g.car.v >= 12 && g.car.v <= 24, `${g.car.v.toFixed(1)} m/s after it`);
+  assert.ok(g.car.v >= 8 && g.car.v <= 20, `${g.car.v.toFixed(1)} m/s after it`);
   assert.ok(Math.abs(g.car.th - (Math.PI / 2 - T.wallOut)) < 1e-9, 'leaving the barrier at wallOut');
   assert.ok(g.boost === 0 && g.car.stun > 0);
   assert.ok(Math.abs(g.side) <= E.ROAD_WIDTH / 2 + T.kerb - E.CAR_WIDTH / 2 + 1e-9, 'never past it');
@@ -301,12 +301,16 @@ ok('held against the barrier the car keeps going: 10 s of full lock into it and 
   assert.equal(g.car.scraping, -1, 'sliding along the right-hand one');
 });
 
-ok('full lock held from the line never turns the car round: at most offMost off the road, and it goes on along the barrier', () => {
+ok('full lock held from the line never turns the car round: at most offMost off the road, it meets the barrier at a slant and goes on along it', () => {
   const g = E.newGame({ track: straight() });
   let worst = 0;
   for (let i = 0; i < 120 * 8; i++) { steps(g, { steer: 1, go: true, brake: 0, drift: false }, 1); worst = Math.max(worst, Math.abs(g.car.th - Math.PI / 2)); }
   assert.ok(worst <= T.offMost * DEG + 1e-9, `${(worst / DEG).toFixed(0)}° off the road`);
   assert.ok(g.progress > 100 && g.rescues === 0, `${g.progress.toFixed(0)} m in 8 s, ${g.rescues} rescues`);
+  // (and the first meeting with the barrier does not stop it: a scrape, not a hard hit)
+  const first = E.newGame({ track: straight() }), seen = [];
+  for (let i = 0; i < 120 * 4 && !first.touches; i++) steps(first, { steer: 1, go: true, brake: 0, drift: false }, 1, seen);
+  assert.ok(first.touches === 1 && seen.some(e => e.type === 'scrape') && first.car.v > 4, `a ${seen.find(e => e.type === 'scrape' || e.type === 'crash')?.type}, ${first.car.v.toFixed(1)} m/s after it`);
 });
 
 ok('the rescue, a safety net: a car that cannot move with the throttle down for 2 s is put back on the centreline, rolling', () => {

@@ -27,7 +27,8 @@ body.jugando { overflow: hidden; }
 /* The gap to the ghost (ghost.js): green while ahead of it */
 .dr-ghost { font: 900 var(--fs-90) var(--font-body); font-variant-numeric: tabular-nums; color: var(--ink); }
 .dr-ghost--ahead { color: var(--lime); }
-.dr-ghost-line { margin: 0; font-weight: 700; }
+/* (the result's line about the ghost raced and the one about the record, each on its own line) */
+.dr-ghost-line { margin: 0; font-weight: 700; white-space: pre-line; }
 /* The name over a real player's ghost (ghost-label.js): placed by the scene each frame, pale like the ghost */
 .dr-ghost-name {
   position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap; max-width: 40%; overflow: hidden; text-overflow: ellipsis;
