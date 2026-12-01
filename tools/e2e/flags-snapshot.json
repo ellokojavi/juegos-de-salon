@@ -122,6 +122,9 @@
   "panel-nav-more": {
     "state": "all"
   },
+  "panel-ux": {
+    "state": "all"
+  },
   "pm-pick-brush": {
     "state": "all"
   },
