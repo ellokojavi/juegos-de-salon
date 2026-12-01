@@ -8621,7 +8621,11 @@
       "error": "",
       "signature": "dab9fb79c7",
       "date": "2026-12-01T21:02:04.189Z",
-      "fix": null,
+      "fix": {
+        "commit": "c1301e22836413973fcea1b15a27c1ac5f8551b1",
+        "date": "2026-12-01T21:17:53.999Z",
+        "stat": "4 file(s) +7 −2: README.md, docs/DESIGN.md, docs/facts.json, tools/e2e/flags-held.json"
+      },
       "flaky": false
     },
     {
@@ -8634,7 +8638,11 @@
       "error": "",
       "signature": "dab9fb79c7",
       "date": "2026-12-01T21:02:50.961Z",
-      "fix": null,
+      "fix": {
+        "commit": "c1301e22836413973fcea1b15a27c1ac5f8551b1",
+        "date": "2026-12-01T21:17:53.999Z",
+        "stat": "3 file(s) +6 −1: README.md, docs/facts.json, tools/e2e/flags-held.json"
+      },
       "flaky": false
     },
     {
@@ -8647,7 +8655,11 @@
       "error": "ERROR · appeared modules: public/assets/js/chip-emoji.js",
       "signature": "570c27e390",
       "date": "2026-12-01T21:08:25.116Z",
-      "fix": null,
+      "fix": {
+        "commit": "c1301e22836413973fcea1b15a27c1ac5f8551b1",
+        "date": "2026-12-01T21:17:53.999Z",
+        "stat": "2 file(s) +3 −1: README.md, docs/facts.json"
+      },
       "flaky": false
     }
   ]
