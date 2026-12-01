@@ -1,39 +1,66 @@
 /**
- * Drift's car (livery.js, the redesign B1), in node: the colour, the number and the name kept, read back sound;
- * the name as the car paints it (font5x7.js).
+ * Drift's car (livery.js, the redesign B1), in node: the colour and the number kept, read back sound;
+ * the name and flag the profile's (never typed, 2026-12-01), the name as the car paints it (font5x7.js);
+ * a flag's squares (flagpix.js).
  *   node public/labs/drift/livery.test.mjs
  */
 import assert from 'node:assert/strict';
-import { COLOURS, NUMBER, DEFAULT, clean, load, save, shades, mixHex, key } from './livery.js';
+import { COLOURS, NUMBER, DEFAULT, clean, load, save, shades, mixHex, key, driver, flagOf } from './livery.js';
+import { runsOf, flagGrid } from './flagpix.js';
 import { carText, runs, CAR_TEXT_MAX } from './font5x7.js';
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('✓', name); };
 const mem = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
 
-ok('a new phone races the car’s own: pink, 17, its name not chosen yet', () => {
+ok('a new phone races the car’s own: pink, 17', () => {
   assert.deepEqual(load(mem()), DEFAULT);
-  assert.deepEqual(DEFAULT, { colour: 'pink', number: 17, name: null });
+  assert.deepEqual(DEFAULT, { colour: 'pink', number: 17 });
   assert.equal(COLOURS.pink, '#ff2e88');
 });
 
 ok('a choice is kept on the phone and read back', () => {
   const s = mem();
-  save({ colour: 'blue', number: 7, name: 'Javi' }, s);
-  assert.deepEqual(load(s), { colour: 'blue', number: 7, name: 'JAVI' });
+  save({ colour: 'blue', number: 7 }, s);
+  assert.deepEqual(load(s), { colour: 'blue', number: 7 });
   assert.notEqual(key(load(s)), key(DEFAULT));
-  assert.notEqual(key({ ...load(s), name: '' }), key(load(s)));
-  // A save from before names were kept: not chosen yet
-  s.setItem('juegos-de-salon:drift:livery', JSON.stringify({ colour: 'red', number: 3 }));
-  assert.deepEqual(load(s), { colour: 'red', number: 3, name: null });
+  // A save from when the name was typed: the name is dropped (it is the profile's now)
+  s.setItem('juegos-de-salon:drift:livery', JSON.stringify({ colour: 'red', number: 3, name: 'CUALQUIERA' }));
+  assert.deepEqual(load(s), { colour: 'red', number: 3 });
 });
 
 ok('anything else falls back to the car’s own: an unknown colour, a number out of 1…99, a broken save', () => {
-  assert.deepEqual(clean({ colour: 'gold', number: 7 }), { colour: 'pink', number: 7, name: null });
+  assert.deepEqual(clean({ colour: 'gold', number: 7 }), { colour: 'pink', number: 7 });
   for (const bad of [0, 100, -3, 'x', null]) assert.equal(clean({ colour: 'red', number: bad }).number, 17, String(bad));
   assert.equal(clean({ colour: 'red', number: '42' }).number, 42);
   assert.equal(clean({ number: NUMBER.max }).number, 99);
   const s = mem(); s.setItem('juegos-de-salon:drift:livery', '{oops'); assert.deepEqual(load(s), DEFAULT);
+});
+
+ok('the name and the flag are the profile’s: as the car paints it, with its country; none without a profile', () => {
+  const s = mem();
+  assert.deepEqual(driver(s), { name: '', co: '' });
+  s.setItem('juegos-de-salon:jugador', JSON.stringify({ jid: 'abcd1234', n: 'José Ñuñez', co: 'CL' }));
+  assert.deepEqual(driver(s), { name: 'JOSE NUNEZ', co: 'CL' });
+  s.setItem('juegos-de-salon:jugador', JSON.stringify({ jid: 'abcd1234', n: 'Ana', co: 'xx' }));
+  assert.deepEqual(driver(s), { name: 'ANA', co: '' });
+  // (not a player's id: no profile)
+  s.setItem('juegos-de-salon:jugador', JSON.stringify({ jid: 'no', n: 'Ana', co: 'CL' }));
+  assert.deepEqual(driver(s), { name: '', co: '' });
+  assert.equal(flagOf('CL'), '🇨🇱'); assert.equal(flagOf('BR'), '🇧🇷'); assert.equal(flagOf(''), ''); assert.equal(flagOf('chile'), '');
+  // Another name or country is another car to draw
+  assert.notEqual(key({ ...DEFAULT, name: 'ANA', co: 'CL' }), key({ ...DEFAULT, name: 'ANA', co: 'AR' }));
+  assert.notEqual(key({ ...DEFAULT, name: 'ANA' }), key(DEFAULT));
+});
+
+ok('a flag’s squares: one run per stretch of one colour in a row; no canvas, no flag', () => {
+  const W = [255, 255, 255], B = [0, 57, 166], R = [213, 43, 30];
+  const grid = { cols: 4, rows: 2, cells: [B, W, W, W, R, R, R, null] };
+  assert.deepEqual(runsOf(grid), [{ col: 0, row: 0, len: 1, rgb: B }, { col: 1, row: 0, len: 3, rgb: W }, { col: 0, row: 1, len: 3, rgb: R }]);
+  // (a shade within 1/16 of a channel is the same colour: an emoji's soft edges)
+  assert.equal(runsOf({ cols: 3, rows: 1, cells: [W, [250, 252, 248], W] }).length, 1);
+  assert.equal(flagGrid('🇨🇱'), null, 'in node there is no canvas to draw the emoji on');
+  assert.equal(flagGrid(''), null);
 });
 
 ok('the name as the car paints it: capitals, no accents, Ñ as N, at most 12 characters (whole words while they fit), nothing else', () => {

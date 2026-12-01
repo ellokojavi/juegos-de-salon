@@ -22,7 +22,7 @@ import { SETTINGS, DRIFT_COLOURS, PIT, scenery, settingOf, seeded } from './scen
 import { renderer, Mesh, mat4, rgb } from './gl3d.js';
 import { TUNING, opening } from './engine.js';
 import { carMeshes } from './car3d.js';
-import { current as livery, key as liveryKey } from './livery.js';
+import { current as livery, key as liveryKey, COLOURS as PAINTS } from './livery.js';
 import { addProp, addStand, addPit, personMesh, crewMesh, marshalMesh } from './props3d.js';
 import { cheer } from './cheer.js';
 import { ghostLabel } from './ghost-label.js';
@@ -340,7 +340,7 @@ function gateMesh(gt, finish, e = 0, m = new Mesh()) {
 
 /* ---------------- The scene ---------------- */
 export function escena3d(canvas) {
-  let world = null, carBufs = null, carKey = '', gateBufs = null, dyn = null, fanBufs = null, crewBufs = null, flagBufs = null;
+  let world = null, carBufs = null, carKey = '', gateBufs = null, dyn = null, fanBufs = null, crewBufs = null, crewColour = '', flagBufs = null;
   const crowd = cheer();
   const R = renderer(canvas, {
     lost: () => { world = null; carBufs = null; gateBufs = null; dyn = null; fanBufs = null; crewBufs = null; flagBufs = null; },
@@ -382,7 +382,7 @@ export function escena3d(canvas) {
     crowd.setup(world.fans, world.stands);
     // Every fan variant, calm and cheering: 32 × 2 small meshes drawn where each fan stands
     // The pit crew (calm, cheering) and the flag marshal (at rest, then 12 steps of a swing)
-    if (!crewBufs) crewBufs = Array.from({ length: 5 }, (_, v) => [R.buffer(crewMesh(new Mesh(), v, false)), R.buffer(crewMesh(new Mesh(), v, true))]);
+    crewParts();
     if (!flagBufs) flagBufs = [R.buffer(marshalMesh(new Mesh(), null)), ...Array.from({ length: FLAG_STEPS }, (_, i) => R.buffer(marshalMesh(new Mesh(), i / FLAG_STEPS)))];
     if (!fanBufs) fanBufs = Array.from({ length: 32 }, (_, v) => [R.buffer(personMesh(new Mesh(), v, false)), R.buffer(personMesh(new Mesh(), v, true))]);
     gateBufs?.forEach(b => R.free(b));
@@ -414,6 +414,14 @@ export function escena3d(canvas) {
     return best;
   }
 
+  /** The pit crew's buffers (calm, cheering), in the player's car's colour: made again when it changes (livery.js). */
+  function crewParts() {
+    const c = PAINTS[livery().colour] || PAINTS.pink;
+    if (crewBufs && crewColour === c) return;
+    crewBufs?.forEach(pair => pair.forEach(b => R.free(b)));
+    crewColour = c;
+    crewBufs = Array.from({ length: 5 }, (_, v) => [R.buffer(crewMesh(new Mesh(), v, false, c)), R.buffer(crewMesh(new Mesh(), v, true, c))]);
+  }
   /** The car's buffers, made again when the player picks another colour or number (livery.js). */
   function carParts() {
     const lv = livery();
@@ -429,7 +437,7 @@ export function escena3d(canvas) {
     const dt = Math.min(0.1, lastNow ? (now - lastNow) / 1000 : 0);
     lastNow = now;
     const car = g.car, { S, sky } = settle(g.track);
-    carParts();
+    carParts(); crewParts();
     if (g !== lastG) {
       lastG = g; head = 0; count = 0; prevRear = null; lastCar = null; cam.ready = false;
       seenTouches = g.touches || 0;

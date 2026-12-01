@@ -34,14 +34,13 @@ import { scenery, settingOf, people } from './scenery.js';
 import { controls } from './input.js';
 import { minimap } from './minimap.js';
 import { raceAudio } from './audio.js';
-import { COLOURS, NUMBER, current as livery, choose as chooseLivery } from './livery.js';
+import { COLOURS, NUMBER, current as livery, choose as chooseLivery, flagOf } from './livery.js';
 import { carSprite } from './car2d.js';
 import { garage } from './garage.js';
 import { scoreOf, sectors, squares } from './result.js';
 import { park, parked } from './finale.js';
 import { pacerGhost, medalsOf, medalFor } from './pacer.js';
 import { paceNotes, notesAhead, arrowPath } from './notes.js';
-import { playerName } from './ghost.js';
 import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, raceProgress } from './ghost.js';
 import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS } from './tuning.js';
 // Its game.json as a module (node tools/generators/manifests.mjs): the facts are read from there
@@ -168,16 +167,16 @@ function renderGhostPick() {
 }
 
 /**
- * The cover's car (the redesign B1; the owner, 2026-12-01): its colour, its number and the name on its
- * flank, kept on this phone; the car drawn as it will race, from above and turning in 3D (garage.js).
- * The name starts as the profile's (`playerName`) until the player writes another or clears it.
+ * The cover's car (the redesign B1; the owner, 2026-12-01): its colour and its number, kept on this
+ * phone so the car is ready on every visit, and the profile's name and flag on its flank (never typed:
+ * «solo permitas el nombre del usuario oficial … junto con la bandera»); the car drawn as it will race,
+ * from above and turning in 3D (garage.js). Without a profile, a line says what one would add.
  */
 let showroom;
 function renderLivery() {
   $('#livery-title').textContent = T.liveryTitle;
-  const colours = $('#livery-colours'), num = $('#livery-number'), car = $('#livery-car'), name = $('#livery-name');
+  const colours = $('#livery-colours'), num = $('#livery-number'), car = $('#livery-car'), who = $('#livery-who');
   colours.setAttribute('aria-label', T.liveryColour);
-  if (livery().name === null && playerName()) chooseLivery({ ...livery(), name: playerName() });
   if (showroom === undefined) showroom = garage($('#livery-3d'));
   // Folded until it is opened: the head shows the car turning and what it carries
   const head = $('#livery-head');
@@ -188,9 +187,15 @@ function renderLivery() {
   const paint = () => {
     const lv = livery();
     showroom?.show(lv);
-    if (document.activeElement !== name) name.value = lv.name || '';
-    // Folded, what the car carries: its colour, its number, its name
-    $('#livery-line').textContent = [T.colours[lv.colour], lv.number, lv.name].filter(Boolean).join(' · ');
+    // Folded, what the car carries: its colour, its number, its flag and name
+    const driver = lv.name ? [flagOf(lv.co), lv.name].filter(Boolean).join(' ') : '';
+    $('#livery-line').textContent = [T.colours[lv.colour], lv.number, driver].filter(Boolean).join(' · ');
+    // Where the name comes from: the profile; without one, a link to make it
+    if (lv.name) who.textContent = T.liveryWho;
+    else {
+      const [before, after] = T.liveryNoProfile.split('{perfil}');
+      who.replaceChildren(before, el('a', { href: '../../profile/' }, T.liveryProfile), after);
+    }
     colours.replaceChildren(...Object.entries(COLOURS).map(([k, c]) => el('button', {
       type: 'button', class: lv.colour === k ? 'on' : '', 'aria-pressed': String(lv.colour === k), 'aria-label': T.colours[k], 'data-colour': k,
       onClick: () => { SFX.tap(); set({ colour: k }); },
@@ -208,10 +213,6 @@ function renderLivery() {
   $('#livery-more').setAttribute('aria-label', T.liveryMore); $('#livery-more').onclick = () => step(1);
   num.setAttribute('aria-label', T.liveryNumber); num.min = NUMBER.min; num.max = NUMBER.max;
   num.onchange = () => { set({ number: num.value }); num.value = livery().number; };
-  name.setAttribute('aria-label', T.liveryName); name.placeholder = T.liveryNamePlaceholder;
-  // As it is typed the car shows it; leaving the field shows it as the car paints it (capitals, no accents)
-  name.oninput = () => set({ name: name.value });
-  name.onchange = () => { set({ name: name.value }); name.value = livery().name || ''; };
   paint();
 }
 

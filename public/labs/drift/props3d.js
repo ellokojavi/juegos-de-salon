@@ -236,9 +236,11 @@ export function addStand(m, st, { trackId, z = 0, rows = null, newMesh = null })
  * One of the pit crew (`v` 0…4) at the origin facing +x: a one-piece suit, gloves and a full-face helmet
  * in the team's colours (the owner, 2026-12-01: «cascos y trajes de cuerpo completo»), hands
  * on hips, or arms up cheering when the car has come in; the first one holds out the lollipop board.
+ * The suit and the helmet are `colour`, the player's car's (the owner, 2026-12-01: «el equipo que reciba
+ * el jugador en su auto … tenga ropa del mismo color que el auto»).
  */
-export function crewMesh(m, v, cheering) {
-  person(m, 0, 0, 0, 0, v * 7 + 1, 1, cheering, { suit: true, shirt: PIT.overalls, legs: PIT.overalls, gloves: PIT.gloves, helmet: PIT.helmet, visor: PIT.visor, band: PIT.band, board: PIT.board, pose: v === 0 ? 5 : 4 });
+export function crewMesh(m, v, cheering, colour = PIT.overalls) {
+  person(m, 0, 0, 0, 0, v * 7 + 1, 1, cheering, { suit: true, shirt: colour, legs: colour, gloves: PIT.gloves, helmet: colour, visor: PIT.visor, band: PIT.band, board: PIT.board, pose: v === 0 ? 5 : 4 });
   return m;
 }
 

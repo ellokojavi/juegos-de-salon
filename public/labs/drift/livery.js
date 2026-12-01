@@ -4,27 +4,47 @@
  * y a otro lado y arriba el número»). Chosen on the cover, kept on this phone, painted on the car in
  * both views (and so on the record's ghost, which is drawn with the same car).
  *
+ * The name is never typed (the owner, 2026-12-01: «solo permitas el nombre del usuario oficial … junto
+ * con la bandera correspondiente, en vez de un texto arbitrario»): it is the profile's, with the
+ * profile's country as a flag beside it, read from the phone each time; without a profile the car has
+ * none. Only the colour and the number are chosen, and kept, so the car is ready on every visit.
+ *
  *   COLOURS                      the paints to choose from (id → the body's colour); pink is the car's own
  *   NUMBER                       the numbers to choose from, 1…99; 17 is the car's own
- *   load(storage) / save(l)      the livery kept on this phone: { colour, number, name } (`name` as the car
- *                                paints it, font5x7.js `carText`; '' none; null not chosen yet: the cover
- *                                fills it with the profile's name)
+ *   load(storage) / save(l)      the choice kept on this phone: { colour, number }
+ *   driver(storage)              the profile's { name, co }: the name as the car paints it (font5x7.js
+ *                                `carText`, '' with no profile) and its country (ISO code, '' unknown)
+ *   flagOf(co)                   the country's flag as an emoji ('' unknown)
  *   shades(hex)                  the shades a body colour needs (car2d.js, car3d.js): light, dark, deep, roof…
- *   current() / choose(l)        the livery in use (read once from the phone) / a new one, kept
+ *   current() / choose(l)        the livery in use, { colour, number, name, co } / a new colour or number, kept
  *   key(l)                       one string per livery (the scenes redraw the car when it changes)
  */
 import { carText } from './font5x7.js';
+import { leerYo } from '../../assets/js/jugador.js';
 
 export const COLOURS = { pink: '#ff2e88', red: '#e8302a', orange: '#ff8a1f', green: '#22b35e', blue: '#2f6bff', black: '#2a2a33' };
 export const NUMBER = { min: 1, max: 99 };
-export const DEFAULT = { colour: 'pink', number: 17, name: null };
+export const DEFAULT = { colour: 'pink', number: 17 };
 const KEY = 'juegos-de-salon:drift:livery';
 
-/** A livery read back sound: an unknown colour or a number out of range falls back to the car's own. */
+/**
+ * A choice read back sound: an unknown colour or a number out of range falls back to the car's own. A
+ * name kept before it came from the profile (2026-12-01) is dropped.
+ */
 export function clean(l) {
   const colour = COLOURS[l?.colour] ? l.colour : DEFAULT.colour;
   const n = Math.round(Number(l?.number));
-  return { colour, number: n >= NUMBER.min && n <= NUMBER.max ? n : DEFAULT.number, name: typeof l?.name === 'string' ? carText(l.name) : null };
+  return { colour, number: n >= NUMBER.min && n <= NUMBER.max ? n : DEFAULT.number };
+}
+
+const isCountry = co => typeof co === 'string' && /^[A-Z]{2}$/.test(co);
+export const flagOf = co => (isCountry(co) ? String.fromCodePoint(...[...co].map(c => 0x1f1e6 + c.charCodeAt(0) - 65)) : '');
+/** The profile on this phone, as the car carries it: its name (as painted) and its country. */
+export function driver(storage = globalThis.localStorage) {
+  let yo = null;
+  try { yo = leerYo(storage); } catch (_) { yo = null; }
+  const name = typeof yo?.n === 'string' ? carText(yo.n) : '';
+  return { name, co: name && isCountry(yo?.co) ? yo.co : '' };
 }
 
 export function load(storage = globalThis.localStorage) {
@@ -35,10 +55,19 @@ export function save(l, storage = globalThis.localStorage) {
 }
 
 let now = null;
-export const current = () => (now ||= load());
-export function choose(l) { now = clean(l); save(now); return now; }
+/**
+ * The livery in use: the choice (read once from the phone) and the profile's name and flag, read again
+ * every 2 s at most (the scenes ask every frame; a profile may be made meanwhile).
+ */
+let who = null, whoAt = -Infinity;
+export const current = () => {
+  const t = Date.now();
+  if (t - whoAt > 2000) { who = driver(); whoAt = t; }
+  return { ...(now ||= load()), ...who };
+};
+export function choose(l) { now = clean(l); save(now); return current(); }
 
-export const key = l => `${l.colour}:${l.number}:${l.name || ''}`;
+export const key = l => `${l.colour}:${l.number}:${l.name || ''}:${l.co || ''}`;
 
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const css = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
