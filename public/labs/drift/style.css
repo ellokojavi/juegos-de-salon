@@ -173,7 +173,9 @@ body.jugando { overflow: hidden; }
 }
 .dr-livery-head::after { content: '▾'; margin-left: auto; font-size: var(--fs-120); transition: transform 0.2s; }
 .dr-livery-head[aria-expanded="true"]::after { transform: rotate(180deg); }
-.dr-livery { padding: var(--s-10) var(--s-14); }
+/* A control above «Jugar», as the ghost's choice is (a .seg's well, not a .panel: the cover's panels
+   are its blocks, 12 px apart, DESIGN.md §3 rule 6, and «Jugar» sits between) */
+.dr-livery { background: var(--well-deep); border-radius: var(--r-14); padding: var(--s-10) var(--s-14); }
 .dr-livery-3d { flex: 0 0 auto; width: 6rem; height: 3.25rem; border-radius: var(--r-10); background: var(--well-deep); }
 .dr-livery-sum { display: grid; gap: var(--s-2); font-weight: 900; font-size: var(--fs-100); }
 .dr-livery-sum small { color: var(--muted); font-weight: 800; font-size: var(--fs-90); }
