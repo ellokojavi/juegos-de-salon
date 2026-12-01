@@ -8519,7 +8519,11 @@
       "error": "✗ wobbles · resume: a start step failed (Uncaught TypeError: Cannot read properties of null (reading 'click'))",
       "signature": "b82e547861",
       "date": "2026-12-01T00:34:55.133Z",
-      "fix": null,
+      "fix": {
+        "commit": "c3e346b7b6c0fa08e2be0c1ee7e93c0207f4c8f6",
+        "date": "2026-12-01T00:50:06.305Z",
+        "stat": "2 file(s) +8 −0: public/assets/js/manifests/wobbles.js, public/wobbles/game.json"
+      },
       "flaky": false
     }
   ]
