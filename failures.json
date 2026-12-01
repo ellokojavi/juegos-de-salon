@@ -8559,6 +8559,19 @@
         "stat": "1 file(s) +1 −0: tools/jobs/MAC-MINI.md"
       },
       "flaky": false
+    },
+    {
+      "run": 46688748940,
+      "check": "end-to-end",
+      "pr": 2029,
+      "branch": "drift-v1",
+      "commit": "255124fc8a689bc4c226cfe92d619ac207bd9c0a",
+      "test": "drift/game.mjs",
+      "error": "✗ 375: drifting, the turbo gauge shows its charge",
+      "signature": "643b602faf",
+      "date": "2026-12-01T16:26:49.857Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
