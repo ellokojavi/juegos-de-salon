@@ -106,6 +106,7 @@ is faster.
 | `driftLevels` | [0.45, 1.0, 1.7] | kept | s of charge to each level |
 | `turboTime` | [0.5, 1.1, 2.0] ([0.6, 1.0, 1.5] until 2026-12-01: the full drift pays most) | | s the turbo burns per level |
 | `boostTop`, `boostAccel` | 1.28, 26 (1.2, 22 until 2026-12-01) | | top × and m/s² while it burns |
+| `streakStep`, `streakMax` | 0.2, 3 (from 2026-12-01) | | each turbo after another with no hit burns × (1 + streakStep · min(streakMax, streak − 1)) |
 | `kerb` | 1.5 | fixed | m of kerb between the road's edge and the barrier |
 | `kerbDrag`, `kerbGrip` | 2, 0.9 | | m/s² and `lat` × on the kerb |
 | `wallMu` | 0.8 (0.6 until 2026-12-01: a tester felt no hit) | 0.5–1.0 | speed lost per m/s of speed into the barrier (as built: 1.0 stopped a car that met it at 45°) |

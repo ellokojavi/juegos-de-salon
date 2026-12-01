@@ -21,13 +21,17 @@ const top = E.TUNING.top;
 const S = Object.fromEntries(['expert', 'intermediate', 'novice'].map(level => [level, summary(races(level))]));
 /** What each level must get: [least, most] of the expert's lap, the most touches and hard hits a lap, the least median speed (of the top), share of the lap drifting and turbos a lap. */
 const ASK = {
-  expert: { lap: [1, 1], touches: 0.3, hard: 0.02, median: 0.9, drift: 0.4, turbos: 3 },
+  // (the expert touches the barrier now and then for the gold clock by the kerb, and moves over for the
+  // clocks, a little slower for it: pickups.js)
+  expert: { lap: [1, 1], touches: 0.5, hard: 0.02, median: 0.88, drift: 0.4, turbos: 3 },
   // (a few per cent behind until a tester, 2026-12-01: «no hay mucha optimización que hacer»; a hit
   // costs more and the car steers itself less since, so the hands are worth more)
-  intermediate: { lap: [1.06, 1.2], touches: 2.5, hard: 1.2, median: 0.85, drift: 0.2, turbos: 2 },
-  novice: { lap: [1.12, 1.32], touches: 4.5, hard: 1.8, median: 0.8, drift: 0.15, turbos: 1 },
+  // (and further behind since the clocks on the road, which the expert takes and the others leave: pickups.js)
+  intermediate: { lap: [1.15, 1.35], touches: 3.2, hard: 1.3, median: 0.85, drift: 0.2, turbos: 2 },
+  novice: { lap: [1.3, 1.5], touches: 4.5, hard: 1.8, median: 0.8, drift: 0.15, turbos: 1 },
 };
-assert.ok(S.expert.lap >= 24 && S.expert.lap <= 29, `the expert laps in ${S.expert.lap.toFixed(1)} s`);
+// (on the race clock, the clocks it took off counted: 24 to 29 s before them)
+assert.ok(S.expert.lap >= 21 && S.expert.lap <= 27, `the expert laps in ${S.expert.lap.toFixed(1)} s`);
 for (const [level, a] of Object.entries(ASK)) {
   const s = S[level], of = s.lap / S.expert.lap;
   assert.equal(s.unfinished, 0, `${level}: a race not finished`);

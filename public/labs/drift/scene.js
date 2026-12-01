@@ -125,6 +125,14 @@ export function escena(canvas) {
       ctx.restore();
     });
 
+    // What lies on the road (pickups.js): a clock is a disc (cyan −1 s, gold −3 s), a ring a bar across its lane
+    (track.pickups || []).forEach((pk, k) => {
+      if (g.taken?.[k] === g.lap || Math.hypot(pk.x - x, pk.y - y) > reach) return;
+      ctx.save(); ctx.translate(pk.x, pk.y); ctx.rotate(pk.h);
+      if (pk.kind === 'ring') { ctx.fillStyle = '#ff8a1f'; ctx.fillRect(-0.4, -2.2, 0.8, 4.4); }
+      else { ctx.fillStyle = pk.kind === 'gold' ? '#ffd23f' : '#2ee6d6'; ctx.beginPath(); ctx.arc(0, 0, pk.kind === 'gold' ? 0.95 : 0.8, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+    });
     // The cars: the ghost, pale; then the player's, its shadow first, larger while it flies
     const lv = livery(), lk = liveryKey(lv);
     if (!art || art.lk !== lk || Math.abs(art.ppm - ppm) > art.ppm * 0.1) art = { ppm, lk, body: carSprite(ppm * dpr, lv), shadow: shadowSprite(ppm * dpr, S.shadow) };

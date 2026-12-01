@@ -45,6 +45,21 @@ body.jugando { overflow: hidden; }
 }
 .dr-flash--ahead { color: var(--lime); }
 .dr-flash--best { color: var(--yellow); }
+.dr-flash--lost { color: var(--red); }
+/* A clock taken on the road (pickups.js): its seconds pop under the race clock, cyan or gold, and rise into it */
+.dr-gain {
+  position: absolute; left: 50%; top: 36%; pointer-events: none; white-space: nowrap;
+  padding: var(--s-4) var(--s-12); border-radius: var(--r-pill); background: var(--drift-shade); color: var(--cyan);
+  font: 900 var(--fs-160) var(--font-num); font-variant-numeric: tabular-nums; text-shadow: var(--shadow-text);
+  animation: dr-gain 1.1s cubic-bezier(.2, 1.6, .4, 1) forwards;
+}
+.dr-gain--gold { color: var(--yellow); font-size: var(--fs-200); }
+@keyframes dr-gain { 0% { opacity: 0; transform: translate(-50%, 0) scale(0.5); } 20%, 70% { opacity: 1; transform: translate(-50%, 0) scale(1); } to { opacity: 0; transform: translate(-50%, -40px) scale(0.8); } }
+@media (prefers-reduced-motion: reduce) {
+  @keyframes dr-gain { 0%, 70% { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, 0); } }
+}
+/* A turbo in a streak (engine.js): the streak's count under its name */
+.dr-streak { display: block; text-align: center; font: 900 var(--fs-120) var(--font-body); -webkit-text-stroke: 0; color: var(--yellow); }
 @keyframes dr-flash { 0%, 70% { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -24px); } }
 @media (prefers-reduced-motion: reduce) {
   @keyframes dr-flash { 0%, 70% { opacity: 1; } to { opacity: 0; } }

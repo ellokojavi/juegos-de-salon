@@ -17,6 +17,9 @@
  *           (a shorter way round, and a wider arc: the racing line, which is where a lap is won)
  *   brake   whether they brake for a bend a drift could not hold at their speed
  *   flick   whether they start their drifts by hand (a second finger) as they turn in
+ *   grab    what on the road they drive for (pickups.js): the expert takes every clock and the ring,
+ *           the intermediate the plain clocks and the ring, the novice only what lies on its way;
+ *           so the medals' times count what a good driver picks up
  *
  * Since v2 (docs/rally/v2/handling.md §6) every level keeps a finger down the whole lap: nobody
  * chooses a pace any more, the levels differ by their hands. The intermediate and the novice drift
@@ -28,9 +31,9 @@ import { curve as gameCurve } from './input.js';
 import { recorder } from './ghost.js';
 
 export const LEVELS = {
-  expert: { delay: 0.16, hand: 1400, shake: 3, look: 0.55, guess: 0.8, line: 0.8, brake: true, flick: true },
-  intermediate: { delay: 0.24, hand: 900, shake: 6, look: 0.5, guess: 0.65, line: 0.3, brake: false, flick: false },
-  novice: { delay: 0.34, hand: 600, shake: 10, look: 0.5, guess: 0.5, line: 0, brake: false, flick: false },
+  expert: { delay: 0.16, hand: 1400, shake: 3, look: 0.55, guess: 0.8, line: 0.8, brake: true, flick: true, grab: ['clock', 'gold', 'ring'] },
+  intermediate: { delay: 0.24, hand: 900, shake: 6, look: 0.5, guess: 0.65, line: 0.3, brake: false, flick: false, grab: ['clock', 'ring'] },
+  novice: { delay: 0.34, hand: 600, shake: 10, look: 0.5, guess: 0.5, line: 0, brake: false, flick: false, grab: [] },
 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
@@ -43,7 +46,19 @@ const inverse = (f, y) => { let lo = -1, hi = 1; for (let i = 0; i < 20; i++) { 
  */
 /** A bend this tight or tighter (m) is cut all the way to the driver's `line`. */
 const LINE_RADIUS = 90;
-export function driver({ delay, hand, shake, look, guess = 0, line = 0, brake = false, flick = false }, { reach = 70, seed = 'h', curve = gameCurve, late = 0 } = {}) {
+/** The next piece on the road a driver goes for: not taken this lap, of a kind in `grab`, 4 to `far` m ahead. */
+function nextPickup(g, grab, far) {
+  const L = g.track.length;
+  let best = null, bd = far;
+  (g.track.pickups || []).forEach((pk, k) => {
+    if (!grab.includes(pk.kind) || g.taken?.[k] === g.lap) return;
+    const d = ((pk.s - g.progress) % L + L) % L;
+    if (d > 4 && d < bd) { bd = d; best = pk; }
+  });
+  return best;
+}
+
+export function driver({ delay, hand, shake, look, guess = 0, line = 0, brake = false, flick = false, grab = [] }, { reach = 70, seed = 'h', curve = gameCurve, late = 0 } = {}) {
   const rnd = seeded(seed);
   const gauss = () => { let s = 0; for (let i = 0; i < 6; i++) s += rnd(); return (s - 3) / Math.SQRT1_2; };
   const lag = Math.max(1, Math.round(delay / E.STEP)), queue = [];
@@ -55,7 +70,10 @@ export function driver({ delay, hand, shake, look, guess = 0, line = 0, brake = 
     const ahead = E.pointAhead(g.track, g.idx, Math.round((8 + v * look) / E.SAMPLE));
     // (toward the inside of the bend there, as far as their line goes: a wheel's width short of the kerb's edge)
     const inside = Math.sign(ahead.k) * line * (ahead.w / 2 - 1.2) * Math.min(1, Math.abs(ahead.k) * LINE_RADIUS);
-    const target = { x: ahead.x - Math.sin(ahead.h) * inside, y: ahead.y + Math.cos(ahead.h) * inside };
+    // (or, with something they drive for coming, its side of the road: they move over to its lane in good time)
+    const pk = grab.length ? nextPickup(g, grab, 60 + v * look) : null;
+    const lane = pk ? pk.side : inside;
+    const target = { x: ahead.x - Math.sin(ahead.h) * lane, y: ahead.y + Math.cos(ahead.h) * lane };
     const yaw = lastTh === null ? 0 : wrap(car.th - lastTh) / E.STEP, lead = delay * guess;
     lastTh = car.th;
     const px = car.x + car.vx * lead, py = car.y + car.vy * lead, ph = car.th + yaw * lead;
@@ -109,9 +127,10 @@ export function pacerGhost(track, { reach = 70, level = 'intermediate' } = {}) {
  * novice finish on average over the weekly circuits (on one circuit their own races are too uneven to
  * set a medal: the intermediate ends from 0.2 % to 6 % behind the expert). Null if the expert did not finish.
  */
-// (1.04 and 1.09 on the left-handed circuits; 1.07 and 1.14 with bends both ways; 1.12 and 1.20 since a
-// hit costs more and the car steers itself less, 2026-12-01: the hands matter more)
-export const MEDALS = { silver: 1.12, bronze: 1.2 };
+// (1.04 and 1.09 on the left-handed circuits; 1.07 and 1.14 with bends both ways; 1.12 and 1.20 once a
+// hit cost more; 1.25 and 1.4 since the clocks on the road, 2026-12-01: the expert takes them all, the
+// intermediate the plain ones, the novice what lies on its way)
+export const MEDALS = { silver: 1.25, bronze: 1.4 };
 export function medalsOf(expert) {
   if (!expert) return null;
   return { gold: expert.time, silver: Math.round(expert.time * MEDALS.silver), bronze: Math.round(expert.time * MEDALS.bronze) };
