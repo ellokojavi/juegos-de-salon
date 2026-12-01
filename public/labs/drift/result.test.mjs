@@ -47,10 +47,7 @@ ok('a stretch lost: yellow when close, red when not, and the next stretches gree
   assert.ok(marks.slice(k + 1).every(m => m === 'ahead'));
 });
 
-ok('a missed gate is red; no ghost, no squares', () => {
-  const s = [...g.splits]; s[2] = null;
-  assert.equal(sectors(track, s, ghost).flat()[2], 'miss');
-  assert.equal([...squares(sectors(track, s, ghost)).split('\n')[0]][2], '🟥');
+ok('no ghost, no squares', () => {
   assert.equal(sectors(track, g.splits, null), null);
 });
 

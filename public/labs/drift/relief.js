@@ -17,12 +17,13 @@
  * (Until 2026-11-30 the hills were up to 6 m, between the jumps, with small dips: 2.5 m.)
  *
  * The jumps (crests, whoops) go first, wherever the road runs nearly straight from a little before
- * them to 90 m after (a crest at top speed throws the car some 60 m, and it must land with room) (the car cannot steer in the air), never on a fork, a ramp or a pad, nor on a gate or within 25 m before one, nor near the start or the end.
+ * them to 90 m after (a crest at top speed throws the car some 60 m, and it must land with room; the car
+ * barely steers in the air), never on a ramp, nor on a line or within 25 m before one, nor near the start or the end.
  * Hills and valleys never throw the car, even boosted: their sharpest downward bend is capped (CALM),
  * so their height is what their length allows. The jumps sit on top of them.
  *
  *   relief(track)        → the features, also kept as track.relief; puts `e` (height, m) and `g`
- *                          (grade, m per m) on every point of the road and its forks
+ *                          (grade, m per m) on every point of the road
  *   heightAt(track, s)   → the road's height at distance s (m)
  *   gradeAt(track, s)    → its slope there (m per m, + uphill going forward)
  */
@@ -96,11 +97,8 @@ export function relief(track) {
   const P = track.pts, L = track.length;
   const rnd = seeded(`${track.id}:relief`);
   const between = ([a, b]) => a + rnd() * (b - a);
-  // Where a jump may not go: forks and ramps (with room around them)
-  const busy = [
-    ...(track.branches || []).map(b => [b.from - 30, b.to + 30]),
-    ...(track.ramps || []).map(r => [r.s - 40, r.s + 60]),
-  ];
+  // Where a jump may not go: the ramps (with room around them)
+  const busy = (track.ramps || []).map(r => [r.s - 40, r.s + 60]);
   // Whether the road runs nearly straight from `from` to `to` m (round the start line on a circuit)
   const inside = (x, from, to) => (x >= from && x <= to) || (track.loop && (x + L <= to || x - L >= from));
   const straight = (from, to, most = STRAIGHT_K) => P.every(p => !inside(p.s, from, to) || Math.abs(p.k) <= most);
@@ -136,6 +134,5 @@ export function relief(track) {
   features.sort((a, b) => a.from - b.from);
   track.relief = features;
   for (const p of P) { p.e = heightAt(track, p.s); p.g = gradeAt(track, p.s); }
-  for (const b of track.branches || []) for (const p of b.pts) { p.e = heightAt(track, p.s); p.g = gradeAt(track, p.s); }
   return features;
 }

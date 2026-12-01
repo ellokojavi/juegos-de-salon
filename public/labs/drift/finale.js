@@ -14,7 +14,7 @@
  *   left(g, pit) → m               how far the stop is ahead of the car along the road
  *   SWING, SWING_M                 the cameras' turn: at least s, over the last m before the pits
  */
-import { TUNING } from './engine.js';
+import { TUNING, pointAhead } from './engine.js';
 
 /** How long the cameras take to swing round to the pits, s. */
 export const SWING = 2.6;
@@ -40,27 +40,25 @@ export function left(g, pit) {
 
 /** The input that brings the car to the pits and stops it there. */
 export function park(g, pit) {
-  const car = g.car, P = g.track.pts, v = car.speed, rem = left(g, pit);
+  const T = TUNING, car = g.car, v = car.v, rem = left(g, pit);
   // Toward a point ahead on the road, shifted to the pits' side (the stop's own offset)
   const off = pit.side * (pit.w / 2 - 1.5);
-  const n = P.length, j = (g.idx + Math.max(3, Math.round((5 + v * 0.45) / 2))) % n;
-  const q = P[g.track.loop ? j : Math.min(n - 1, j)];
-  const tx = q.x - Math.sin(q.h) * off, ty = q.y + Math.cos(q.h) * off;
-  const err = wrap(Math.atan2(ty - car.y, tx - car.x) - car.h);
-  const steer = clamp(-err * 2.2, -1, 1);
+  const q = pointAhead(g.track, g.idx, Math.max(3, Math.round((5 + v * 0.45) / 2)));
+  const tx = q.x - Math.sin(q.h) * off, ty = q.y + Math.cos(q.h) * off, dist = Math.hypot(tx - car.x, ty - car.y) || 1;
+  const err = wrap(Math.atan2(ty - car.y, tx - car.x) - car.th);
+  const steer = clamp(-(2 * Math.sin(err) / dist * v) / Math.max(Math.min(T.lat / Math.max(v, 1), v / T.rMin), 1e-3), -1, 1);
   // The speed it may have here to stop in what is left, braking at EASE, and to take the bends before
-  // the pits without sliding (at most the grip of gravel, wet or not, with a margin)
+  // the pits well inside what the tyres hold
   let may = Math.sqrt(2 * EASE * Math.max(0, rem - 0.4));
-  const grip = Math.min(TUNING.gripGravel, TUNING.gripAsphalt) * 0.85, here = g.idx;
   for (let k = 1; k * 2 < Math.min(rem, 120); k++) {
-    const p = P[(here + k) % n], bend = Math.abs(p.k);
-    if (bend > 1e-4) may = Math.min(may, Math.sqrt(grip / bend + 2 * EASE * k * 2));
+    const bend = Math.abs(pointAhead(g.track, g.idx, k).k);
+    if (bend > 1e-4) may = Math.min(may, Math.sqrt(T.lat * 0.5 / bend + 2 * EASE * k * 2));
   }
   if (rem < 0.4 || v > may + 0.3) {
-    return { steer, throttle: 0, brake: rem < 0.4 ? 1 : clamp((v - may) / 3 + v * v / (2 * Math.max(0.5, rem) * TUNING.brake), 0.15, 1), handbrake: false, park: true };
+    return { steer, go: false, brake: rem < 0.4 ? 1 : clamp((v - may) / 3 + v * v / (2 * Math.max(0.5, rem) * T.brake), 0.15, 1), drift: false, park: true };
   }
-  // Too slow to get there: roll on gently
-  return { steer, throttle: v < Math.min(CRUISE, may) - 1 ? 0.5 : 0, brake: 0, handbrake: false, park: true };
+  // Too slow to get there: on the throttle a moment, else it rolls
+  return { steer, go: v < Math.min(CRUISE, may) - 1, brake: 0, drift: false, park: true };
 }
 
 /** The car stands still by the pits (or, past them, wherever it stopped). */

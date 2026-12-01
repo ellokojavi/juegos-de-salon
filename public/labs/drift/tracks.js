@@ -1,31 +1,23 @@
 /**
- * Drift: the stages, as data (docs/rally/core.md, section 4). A stage is a list of pieces the engine
+ * Drift: the stages, as data (docs/rally/v2/handling.md §6). A stage is a list of pieces the engine
  * expands into a centreline (`buildTrack` in engine.js); nothing here is computed.
  *
  *   ['S', length]                 a straight, in metres
  *   ['L', radius, degrees]        an arc turning left
  *   ['R', radius, degrees]        an arc turning right
  *
- * and, on top of the pieces (the owner, 2026-11-27):
+ * and, on top of the pieces:
  *
- *   forks: [{ from, to, side, offset, surface }]   a second road from `from` to `to` m that bulges
- *          `offset` m to the left (L) or right (R) and meets the main one again: the player picks;
- *          on its own `surface` if it has one, else the main road's
- *   ramps: [{ s } | { fork, u }]   a ramp at `s` m on the main road, or a share `u` along fork n
- *   pads:  [{ s } | { fork, u }]   a boost pad, the same way
- *   narrow: [{ from, to }]           the road narrows to NARROW m (engine.js) between `from` and `to` m
- *   zones: [{ from, to, surface }]   the road changes surface between `from` and `to` m (gravel, asphalt)
- *   weather: 'wet'                   the whole stage holds less (wet asphalt, mud)
+ *   gates: n                      the lines a lap is cut by, evenly spaced (the last is the finish)
+ *   ramps: [{ s }]                a ramp across the road at `s` m
+ *   loop: true                    a closed circuit: the pieces turn 360° and end where they start, and
+ *                                 the finish is the start line; raced `laps` times
+ *   setting                       its scenery and weather (scenery.js)
  *
- *   loop: true                       a closed circuit: the pieces turn 360° and end where they start, and
- *                                    the finish is the start line
- *
- * A gate inside a fork stands across both roads (`gate.alt` on the branch), so both pass the same gates.
- *
- * The real ones are circuits raced three times, about 30 s a lap (the redesign A4; about a minute, once,
- * until then), generated with their standards by tools/generators/drift-tracks.mjs into circuits.js,
- * one a week for everyone (decision 7), and into circuits-day.js, one a day (decision 20). Only the
- * three-gate test stage (the e2e script, `?test`) is written by hand.
+ * The real ones are circuits raced three times, about 26 s a lap, generated with their standards by
+ * tools/generators/drift-tracks.mjs into circuits.js, one a week for everyone (decision 7), and into
+ * circuits-day.js, one a day (decision 20). Only the three-line test stage (the e2e script, `?test`)
+ * is written by hand. (Forks, narrow stretches, surfaces and boost pads left with v2.)
  */
 import { CIRCUITS } from './circuits.js';
 import { MERCER } from './mercer.js';
@@ -35,9 +27,9 @@ export const TRACKS = {
   ...Object.fromEntries(CIRCUITS.map(c => [c.id, c])),
   // Traced from a real shore (the owner, 2026-11-28): tools/generators/drift-mercer.mjs
   mercer: MERCER,
-  // About 12 seconds for the autopilot: three gates, two gentle bends
+  // About 9 seconds for the autopilot: three lines, two gentle bends
   test: {
-    id: 'test', gates: 3, surface: 'asphalt', setting: 'meadow',
+    id: 'test', gates: 3, setting: 'meadow',
     pieces: [['S', 50], ['R', 60, 45], ['S', 40], ['L', 50, 60], ['S', 70]],
     ramps: [{ s: 200 }],
   },

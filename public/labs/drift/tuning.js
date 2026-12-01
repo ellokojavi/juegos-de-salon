@@ -1,7 +1,7 @@
 /**
  * Drift: the tuning panel (docs/rally/core.md, section 12). Only with a lab key, never on the cover:
  * the 🔧 at the edge of the stage opens it over a paused run. Sliders for the car's values in TUNING,
- * the thumb's travel, the camera mode and how much road is in view, the frame time, and «Copiar valores» to paste them
+ * the thumb's travel, how much road the 2D view shows, the frame time, and «Copiar valores» to paste them
  * back into a PR. It writes nothing but its own key on this phone (TUNING_KEY), and a run with
  * changed values is marked `tuned` (never ranked, once the game has a ranking).
  *
@@ -13,11 +13,11 @@ import { TUNING_KEY } from './rules.js';
 import { STAGES, DEFAULT_TRACK, TRACKS } from './tracks.js';
 
 /**
- * The camera's defaults (starting values, path-1-top-down.md; the fixed map since the owner asked, 2026-11-27).
- * 3D is the game since the redesign (the owner, 2026-11-28): the 2D view from above is its fallback for a
- * phone without WebGL, frozen, and the lab's panel still offers it to compare.
+ * The view's defaults: 3D is the game (the owner, 2026-11-28); the 2D view from above is its fallback
+ * for a phone without WebGL, frozen (decision 27), and the lab's panel still offers it to compare.
+ * `ahead` is the road in view around the car in 2D (m), `reach` the thumb's travel for full lock (px).
  */
-export const DEFAULT_VIEW = Object.freeze({ mode: 'fixed', ahead: 40, reach: 75, stage: DEFAULT_TRACK, scene: '3d', ghost: 'mine' });
+export const DEFAULT_VIEW = Object.freeze({ ahead: 70, reach: 70, stage: DEFAULT_TRACK, scene: '3d', ghost: 'mine' });
 /** The two views: from behind the car (scene3d.js, the game) and from above (scene.js, its fallback). */
 export const SCENES = ['3d', '2d'];
 /**
@@ -27,74 +27,46 @@ export const SCENES = ['3d', '2d'];
 export const GHOSTS = ['mine', 'intermediate', 'expert'];
 
 /**
- * Each view drives with its own values (path-2-3d.md allows a second TUNING set per scene, never a
- * second engine): the 3D one starts from the engine's with these changes (the owner, 2026-11-27).
- * Both drive with the circle (input.js); the panel sets its thumb travel (`view.reach`).
+ * The save's version: 5 since v2's car (one set of values for both views, a thumb's travel of 70 px):
+ * an older save keeps its view and loses its values, which were another car's.
  */
-const SCENE_TUNING = { '2d': {}, '3d': { accel: 18, gravelAccel: 1.1 } };
-export const defaultsFor = scene => ({ ...DEFAULT_TUNING, ...(SCENE_TUNING[scene] || {}) });
-/** The save's version: 2 since the fixed map became the default, 3 since 3D did, 4 since Simple did: an older save takes each once. */
-const VIEW_VERSION = 4;
-/** What each view's panel changed, as saved: { '2d': {…}, '3d': {…} }. */
-let changes = { '2d': {}, '3d': {} };
+const VIEW_VERSION = 5;
 
-/** Puts the values of the view's scene into TUNING: its defaults, then what its panel changed. */
-export function applyScene(view) {
-  Object.assign(TUNING, defaultsFor(view.scene));
-  for (const [k, v] of Object.entries(changes[view.scene] || {})) if (k in DEFAULT_TUNING && Number.isFinite(v)) TUNING[k] = v;
-}
-
-/**
- * The top speed's range: the scene's default sits at a quarter of the bar, so the panel can go up
- * to four times as fast (the owner, 2026-11-27).
- */
-export const topRange = scene => { const d = defaultsFor(scene).topAsphalt, lo = 10; return [lo, Math.round(lo + 4 * (d - lo))]; };
-
-/** What the panel offers, with each slider's range and step. */
+/** What the panel offers, with each slider's range and step (docs/rally/v2/handling.md §2). */
 const SLIDERS = [
-  ['steerTime', 0.03, 0.5, 0.01], ['lockSlow', 15, 45, 1], ['lockFast', 3, 20, 0.5],
-  ['accel', 3, 20, 0.25], ['brake', 6, 30, 0.5], ['coast', 0, 12, 0.25],
-  ['gripAsphalt', 6, 30, 0.25], ['overSteer', 1, 4, 0.05], ['align', 0, 8, 0.1], ['scrub', 0, 3, 0.05], ['traction', 0, 1, 0.05],
-  ['handbrake', 0.15, 1, 0.05], ['gripOff', 2, 12, 0.25], ['topOff', 6, 30, 0.5], ['boostTop', 1, 2.5, 0.05],
-  ['boostAccel', 0, 40, 1], ['driftGrip', 1, 1.6, 0.05], ['driftAngle', 6, 35, 1], ['topReverse', 3, 15, 0.5],
+  ['top', 30, 60, 0.5], ['accel', 8, 22, 0.5], ['brake', 15, 40, 1], ['coast', 0, 12, 0.5], ['lat', 14, 32, 0.5],
+  ['assist', 0, 3, 0.1], ['scrub', 0, 6, 0.25], ['steerTime', 0.03, 0.3, 0.01],
+  ['driftGrip', 1, 1.8, 0.05], ['driftDrag', 0, 4, 0.25], ['driftAngle', 6, 35, 1], ['autoDrift', 0.5, 1.05, 0.05], ['autoHold', 0.05, 0.6, 0.05], ['autoRate', 0.2, 1, 0.05],
+  ['boostTop', 1, 1.6, 0.05], ['boostAccel', 0, 40, 1],
+  ['wallMu', 0, 2, 0.1], ['wallFlat', 0, 0.5, 0.01], ['hardLoss', 0, 0.6, 0.05], ['stun', 0, 1, 0.05], ['wallDrag', 0, 8, 0.5],
+  ['rampLift', 0.05, 0.3, 0.01],
 ];
 
 /** The saved values, put into TUNING and returned with the view; an unreadable save is ignored. */
 export function loadTuning() {
   let saved = {};
   try { saved = JSON.parse(globalThis.localStorage?.getItem(TUNING_KEY) || '{}') || {}; } catch (_) { saved = {}; }
-  // Before there were two views the changes were one set: it stays the 2D one and seeds the 3D one (but its acceleration)
-  const old = saved.tuning || {};
-  changes = { '2d': { ...old }, '3d': saved.tuning3d || Object.fromEntries(Object.entries(old).filter(([k]) => !(k in SCENE_TUNING['3d']))) };
+  const fresh = saved.v >= VIEW_VERSION;
   const view = { ...DEFAULT_VIEW, ...(saved.view || {}) };
-  // A save from before the fixed map was the default held the old default, not a choice: it takes the new one
-  if (!(saved.v >= VIEW_VERSION)) view.mode = DEFAULT_VIEW.mode;
-  if (view.mode !== 'follow') view.mode = 'fixed';
-  // A save from before the redesign chose 2D or 3D on the cover: it takes the 3D view once
-  if (!(saved.v >= 3)) view.scene = DEFAULT_VIEW.scene;
-  // (the control schemes are gone: one circle, 2026-11-29)
-  delete view.scheme; delete view.scheme3d;
-  // 70 m was the default until the owner asked for more zoom (2026-11-26): an old save holding it takes the new one
-  if (!Number.isFinite(view.ahead) || view.ahead === 70) view.ahead = DEFAULT_VIEW.ahead;
-  if (!Number.isFinite(view.reach)) view.reach = DEFAULT_VIEW.reach;
-  // (the setting picker is gone: each circuit has its own weather, 2026-11-29)
-  delete view.setting;
+  if (!fresh || !Number.isFinite(view.ahead)) view.ahead = DEFAULT_VIEW.ahead;
+  if (!fresh || !Number.isFinite(view.reach)) view.reach = DEFAULT_VIEW.reach;
   if (view.stage !== 'week' && view.stage !== 'day' && !STAGES.includes(view.stage)) view.stage = DEFAULT_VIEW.stage;
   if (!SCENES.includes(view.scene)) view.scene = DEFAULT_VIEW.scene;
   if (!GHOSTS.includes(view.ghost)) view.ghost = DEFAULT_VIEW.ghost;
-  applyScene(view);
+  for (const k of Object.keys(view)) if (!(k in DEFAULT_VIEW)) delete view[k];
+  Object.assign(TUNING, DEFAULT_TUNING);
+  if (fresh) for (const [k, v] of Object.entries(saved.tuning || {})) if (k in DEFAULT_TUNING && Number.isFinite(v) && Number.isFinite(DEFAULT_TUNING[k])) TUNING[k] = v;
   return view;
 }
 
 /** Whether any value differs from the shipped one. */
-export const isTuned = view => { const d = defaultsFor(view.scene); return Object.keys(d).some(k => TUNING[k] !== d[k])
-  || Object.keys(DEFAULT_VIEW).some(k => k !== 'scene' && k !== 'ghost' && view[k] !== DEFAULT_VIEW[k]); };
+export const isTuned = view => Object.keys(DEFAULT_TUNING).some(k => TUNING[k] !== DEFAULT_TUNING[k])
+  || Object.keys(DEFAULT_VIEW).some(k => k !== 'scene' && k !== 'ghost' && view[k] !== DEFAULT_VIEW[k]);
 
-/** Keeps the panel's values and the view on this phone (the cover's 2D/3D choice too). */
+/** Keeps the panel's values and the view on this phone. */
 export function save(view) {
-  const d = defaultsFor(view.scene);
-  changes[view.scene] = Object.fromEntries(Object.keys(d).filter(k => TUNING[k] !== d[k]).map(k => [k, TUNING[k]]));
-  try { globalThis.localStorage?.setItem(TUNING_KEY, JSON.stringify({ v: VIEW_VERSION, tuning: changes['2d'], tuning3d: changes['3d'], view })); } catch (_) { /* private mode: lasts this visit */ }
+  const tuning = Object.fromEntries(Object.keys(DEFAULT_TUNING).filter(k => TUNING[k] !== DEFAULT_TUNING[k]).map(k => [k, TUNING[k]]));
+  try { globalThis.localStorage?.setItem(TUNING_KEY, JSON.stringify({ v: VIEW_VERSION, tuning, view })); } catch (_) { /* private mode: lasts this visit */ }
 }
 
 /**
@@ -104,10 +76,6 @@ export function save(view) {
 export function openTuning({ T, view, frameMs, onClose = () => {} }) {
   document.querySelector('#tuning-layer')?.remove();
   const rows = [];
-  const camera = el('div', { class: 'seg', role: 'group', 'aria-label': T.tuneCamera });
-  const paintCamera = () => camera.replaceChildren(...[['follow', T.camFollow], ['fixed', T.camFixed]].map(([m, label]) =>
-    el('button', { type: 'button', class: view.mode === m ? 'on' : '', 'aria-pressed': String(view.mode === m), onClick: () => { view.mode = m; save(view); paintCamera(); } }, label)));
-  paintCamera();
   // The stage: a new one starts a new run on it when the panel closes (the owner's track ideas, 2026-11-27)
   // The circuit: this week's (the default, the one everyone drives), or any of the pool to try it
   const stages = el('div', { class: 'chips', role: 'group', 'aria-label': T.tuneStage });
@@ -119,11 +87,11 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
   const paintStages = () => stages.replaceChildren(...['week', 'day', ...STAGES].map(m =>
     el('button', { type: 'button', class: 'chip-btn' + (view.stage === m ? ' on' : ''), 'aria-pressed': String(view.stage === m), onClick: () => { view.stage = m; save(view); paintStages(); } }, label(m))));
   paintStages();
-  // The view: 3D (the game) or 2D from above (its fallback), each with its own values and controls
+  // The view: 3D (the game) or 2D from above (its fallback); the car is the same in both
   const scenes = el('div', { class: 'seg', role: 'group', 'aria-label': T.sceneLabel });
   const paintScenes = () => scenes.replaceChildren(...SCENES.map(k => el('button', {
     type: 'button', class: view.scene === k ? 'on' : '', 'aria-pressed': String(view.scene === k), 'data-scene': k,
-    onClick: () => { view.scene = k; applyScene(view); save(view); paintScenes(); paintSchemes(); rows.forEach(r => { r.input.value = r.get(); r.out.textContent = String(r.get()); }); },
+    onClick: () => { view.scene = k; save(view); paintScenes(); },
   }, k === '3d' ? T.scene3d : T.scene2d)));
   paintScenes();
 
@@ -132,16 +100,13 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
     const input = el('input', { type: 'range', min, max, step: stepBy, value: get(), 'aria-label': label });
     input.addEventListener('input', () => {
       set(Number(input.value)); save(view);
-      // One control can move another (the top speed moves the asphalt's): every row shows its value again
       rows.forEach(r => { r.input.value = r.get(); r.out.textContent = String(r.get()); });
     });
     rows.push({ input, out, get });
     return el('label', { class: 'dr-tune-row' }, el('span', { class: 'dr-tune-name' }, label, out), input);
   };
-  const ahead = slider(T.tuneAhead, () => view.ahead, v => { view.ahead = v; }, 25, 120, 5);
+  const ahead = slider(T.tuneAhead, () => view.ahead, v => { view.ahead = v; }, 70, 160, 5);
   const reach = slider(T.tuneReach, () => view.reach, v => { view.reach = v; }, 25, 140, 5);
-  // The top speed: asphalt's (every road is paved since 2026-11-30), with gravel's kept in the same proportion as the defaults'
-  const top = slider(T.tuneTop, () => TUNING.topAsphalt, v => { const d = defaultsFor(view.scene); TUNING.topAsphalt = v; TUNING.topGravel = Math.round(v * d.topGravel / d.topAsphalt * 2) / 2; }, ...topRange(view.scene), 1);
   const cars = SLIDERS.map(([k, min, max, s]) => slider(k, () => TUNING[k], v => { TUNING[k] = v; }, min, max, s));
 
   const frame = el('p', { class: 'muted dr-tune-frame' });
@@ -151,9 +116,8 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
     try { await navigator.clipboard.writeText(text); copy.textContent = T.tuneCopied; } catch (_) { copy.textContent = text.length + ' …'; }
   } }, T.tuneCopy);
   const defaults = el('button', { type: 'button', class: 'btn btn--ghost btn--sm', onClick: () => {
-    Object.assign(TUNING, defaultsFor(view.scene)); Object.assign(view, DEFAULT_VIEW, { scene: view.scene }); save(view);
+    Object.assign(TUNING, DEFAULT_TUNING); Object.assign(view, DEFAULT_VIEW, { scene: view.scene }); save(view);
     rows.forEach(r => { r.input.value = r.get(); r.out.textContent = String(r.get()); });
-    paintCamera(); paintSchemes(); paintSettings();
   } }, T.tuneDefaults);
 
   const close = () => { clearInterval(tick); layer.remove(); removeEventListener('keydown', onKey); onClose(); };
@@ -166,8 +130,8 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
     el('p', { class: 'dr-tune-name' }, T.tuneStage), stages,
     el('p', { class: 'dr-tune-name' }, T.sceneLabel), scenes,
     el('p', { class: 'dr-tune-name' }, T.tuneControls), reach,
-    el('p', { class: 'dr-tune-name' }, T.tuneCamera), camera, ahead,
-    top, ...cars,
+    ahead,
+    ...cars,
     el('div', { class: 'btn-row' }, copy, defaults));
   const layer = el('div', { class: 'hoja-capa', id: 'tuning-layer' }, el('div', { class: 'hoja-fondo', onClick: close }), sheet);
   document.body.append(layer);

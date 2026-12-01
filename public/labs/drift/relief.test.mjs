@@ -1,6 +1,6 @@
 /**
  * Drift's relief (relief.js) and what it does to the car, in node: the road's height, the slopes, the
- * crests that throw the car, the hills and valleys that never do, and gravel as fast as asphalt.
+ * crests that throw the car, the hills and valleys that never do.
  *   node public/labs/drift/relief.test.mjs
  */
 import assert from 'node:assert/strict';
@@ -12,18 +12,18 @@ let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('✓', name); };
 const tracks = () => [...new Set(['test', ...STAGES])].map(id => E.buildTrack(TRACKS[id]));
 /** A straight road with one feature of relief on it, given by hand. */
-const flatWith = (feature, surface = 'gravel') => {
-  const t = E.buildTrack({ id: 'flat', gates: 1, relief: false, surface, pieces: [['S', 3000]] });
+const flatWith = feature => {
+  const t = E.buildTrack({ id: 'flat', gates: 1, relief: false, pieces: [['S', 3000]] });
   t.relief = feature ? [feature] : [];
   return t;
 };
-/** Drives straight with the throttle down, from `v` m/s, for `seconds`; returns the flights' times. */
-const drive = (track, v, seconds, throttle = 1) => {
+/** Drives straight from `v` m/s for `seconds`, on the throttle (or holding its speed: `hold`); returns the flights' times. */
+const drive = (track, v, seconds, hold = false) => {
   const g = E.newGame({ track });
-  Object.assign(g.car, { vy: v }); g.mode = 'play';
+  Object.assign(g.car, { v, vy: v, speed: v }); g.mode = 'play';
   const flights = [];
   for (let i = 0; i < 120 * seconds; i++) {
-    E.step(g, { throttle, steer: 0, brake: 0, handbrake: false });
+    E.step(g, { go: !hold || g.car.v < v, steer: 0, brake: 0, drift: false });
     for (const e of g.events) if (e.type === 'land') flights.push(e.t);
     g.events.length = 0;
   }
@@ -36,7 +36,6 @@ ok('every stage rises and falls, back at its own height at the end (a circuit cl
     if (t.loop) assert.ok(Math.abs(heightAt(t, 0) - heightAt(t, t.length)) < 1e-9 && Math.abs(heightAt(t, 1e-6) - heightAt(t, t.length - 1e-6)) < 1e-3, t.id);
     else assert.ok(Math.abs(heightAt(t, 0)) < 1e-9 && Math.abs(heightAt(t, t.length)) < 1e-9, t.id);
     for (const p of t.pts) assert.ok(Number.isFinite(p.e) && Math.abs(p.e) < 17 && Math.abs(p.g) < 0.3, `${t.id} at ${p.s}`);
-    for (const b of t.branches) for (const p of b.pts) assert.ok(Number.isFinite(p.e), `${t.id} fork`);
   }
   const kinds = new Set(tracks().flatMap(t => t.relief.map(f => f.kind)));
   for (const k of ['hill', 'valley', 'crest', 'whoops']) assert.ok(kinds.has(k), `some stage has a ${k}`);
@@ -64,7 +63,6 @@ ok('the grade is the height\'s slope', () => {
 ok('a jump only where the road runs nearly straight on after it, never on a fork, a ramp, a pad or a gate', () => {
   for (const t of tracks()) for (const f of t.relief.filter(f => f.kind === 'crest' || f.kind === 'whoops')) {
     for (const p of t.pts) if ([p.s, p.s + t.length].some(x => x >= f.from - 20 && x <= f.from + f.len + 90)) assert.ok(Math.abs(p.k) <= 1 / 90, `${t.id} ${f.kind} at ${f.from}`);
-    for (const b of t.branches) assert.ok(f.from + f.len + 90 < b.from - 30 || f.from > b.to + 30, `${t.id} fork`);
     for (const g of t.gates) assert.ok(g.s < f.from - 10 || g.s > f.from + f.len + 25, `${t.id} ${f.kind} at ${f.from}: a gate on it`);
     for (const r of t.ramps) assert.ok(f.from + f.len + 90 < r.s - 40 || f.from > r.s + 60, `${t.id} ramp`);
   }
@@ -72,12 +70,11 @@ ok('a jump only where the road runs nearly straight on after it, never on a fork
 
 ok('over a crest, fast, the car flies and lands unharmed; slow, it stays on the ground', () => {
   const crest = { kind: 'crest', from: 400, len: 40, a: 1.8 };
-  const fast = drive(flatWith(crest), 45, 14, 0.8);
+  const fast = drive(flatWith(crest), 42, 14);
   assert.ok(fast.flights.some(t => t > 0.3), `a flight: ${fast.flights}`);
-  assert.equal(fast.g.car.hits.length, 0);
+  assert.equal(fast.g.touches, 0);
   assert.ok(!fast.g.car.air && fast.g.car.z === 0, 'back on the ground');
-  // (a light throttle: off it the engine now holds the car back, coast)
-  const slow = drive(flatWith(crest), 10, 50, 0.3);
+  const slow = drive(flatWith(crest), 10, 50, true);
   assert.ok(slow.g.progress > 450, `past it (${slow.g.progress.toFixed(0)} m)`);
   assert.deepEqual(slow.flights.filter(t => t > 0.05), [], 'no flight');
 });
@@ -85,33 +82,21 @@ ok('over a crest, fast, the car flies and lands unharmed; slow, it stays on the 
 ok('a hill or a valley never throws the car, even boosted', () => {
   for (const t of tracks()) for (const f of t.relief.filter(f => f.kind === 'hill' || f.kind === 'valley')) {
     const one = flatWith({ ...f, from: 300 });
-    const { flights } = drive(one, E.TUNING.topAsphalt * E.TUNING.boostTop, 8);
+    const { flights } = drive(one, E.TUNING.top * E.TUNING.boostTop, 8);
     assert.deepEqual(flights.filter(x => x > 0.05), [], `${t.id} ${f.kind} at ${f.from}`);
   }
 });
 
 ok('uphill takes speed, downhill gives it', () => {
   const hill = { kind: 'hill', from: 50, len: 600, a: 12 };
-  const speedAt = s => { const g = E.newGame({ track: flatWith(hill, 'asphalt') }); Object.assign(g.car, { vy: 30 }); g.mode = 'play';
-    for (let i = 0; i < 120 * 60 && g.progress < s; i++) { E.step(g, { throttle: 1 }); g.events.length = 0; } return g.car.speed; };
-  const flatAt = s => { const g = E.newGame({ track: flatWith(null, 'asphalt') }); Object.assign(g.car, { vy: 30 }); g.mode = 'play';
-    for (let i = 0; i < 120 * 60 && g.progress < s; i++) { E.step(g, { throttle: 1 }); g.events.length = 0; } return g.car.speed; };
-  const top = speedAt(340) - flatAt(340), foot = speedAt(640) - flatAt(640);
-  // On asphalt: gravel's lower top caps both runs alike past the crest. Half a m/s: the car pulls hard nearly to its top speed (dragPower 3), so the flat run is not far ahead
-  assert.ok(top < -0.5, `slower at the top (${top.toFixed(1)} m/s)`);
-  assert.ok(foot > top + 1, `it gains it back down the far side (${foot.toFixed(1)} m/s)`);
-});
-
-// Gravel pulls harder than asphalt and tops out a little lower, where it differs most in grip (the owner,
-// 2026-11-29: «el avance del vehículo por tierra sigue siendo demasiado lento. Permite más aceleración,
-// pero obviamente más derrape»)
-ok('gravel tops out 6 % under asphalt, pulls harder below that and grips less', () => {
-  const run = (surface, sec) => drive(flatWith(null, surface), 0, sec).g.car.speed;
-  assert.ok(Math.abs(E.TUNING.topGravel / E.TUNING.topAsphalt - 0.935) < 0.01, 'its top is about 94 % of asphalt\'s');
-  assert.ok(run('gravel', 40) > E.TUNING.topGravel * 0.99, 'gravel gets there');
-  assert.ok(run('gravel', 40) < E.TUNING.topAsphalt * 0.97, 'and no further');
-  assert.ok(run('gravel', 3) > run('asphalt', 3) + 1, `faster off the line (${run('gravel', 3).toFixed(1)} against ${run('asphalt', 3).toFixed(1)} m/s in 3 s)`);
-  assert.ok(E.TUNING.gripGravel < E.TUNING.gripAsphalt * 0.6, 'slipperier');
+  const speedAt = s => { const g = E.newGame({ track: flatWith(hill) }); Object.assign(g.car, { v: 30, vy: 30 }); g.mode = 'play';
+    for (let i = 0; i < 120 * 60 && g.progress < s; i++) { E.step(g, { go: true }); g.events.length = 0; } return g.car.speed; };
+  const flatAt = s => { const g = E.newGame({ track: flatWith(null) }); Object.assign(g.car, { v: 30, vy: 30 }); g.mode = 'play';
+    for (let i = 0; i < 120 * 60 && g.progress < s; i++) { E.step(g, { go: true }); g.events.length = 0; } return g.car.speed; };
+  // Against the same car on the flat: behind it on the way up, ahead of it on the way down (past its top speed a little)
+  const up = speedAt(200) - flatAt(200), down = speedAt(500) - flatAt(500);
+  assert.ok(up < -0.5, `slower going up (${up.toFixed(1)} m/s)`);
+  assert.ok(down > 0.1, `faster going down (${down.toFixed(2)} m/s)`);
 });
 
 ok('relief.js never reads a clock, a random number or the page', async () => {

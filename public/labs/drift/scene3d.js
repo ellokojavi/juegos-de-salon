@@ -5,14 +5,13 @@
  *   escena3d(canvas) → { draw(g, alpha, view), resize(), dispose() } | null (no WebGL: use scene.js)
  *
  * It reads the engine's state and never writes it. The world is built once per stage and setting from
- * the same data the top-down scene draws (the road and its forks, scenery.js's props, crowds and
- * grandstands, the ramps and pads), so both views show the same stage: the same tree is where the car
- * hits it. Flat-shaded low poly with no textures (gl3d.js): a colour per face, one sun, fog to the
+ * the same data the top-down scene draws (the road, its kerbs and its barriers, scenery.js's props,
+ * crowds and grandstands, the ramps), so both views show the same stage. Flat-shaded low poly with no textures (gl3d.js): a colour per face, one sun, fog to the
  * horizon, baked shadows. The ground rises into hills only far from the road, where nothing is solid.
  *
  * The world is cut into square chunks, each one buffer, and only the chunks near the camera are drawn.
- * What moves is drawn every frame: the car (wheels that steer, brake lights, a body that leans and
- * darkens with each crash), the gates (the next one yellow), tyre tracks, dust, sparks and smoke.
+ * What moves is drawn every frame: the car (wheels that steer, brake lights, a body that leans), the
+ * lines' gates (the next one yellow), tyre tracks, a drift's smoke and sparks, the sparks of the barrier.
  *
  * The camera is calm on purpose (the owner is sensitive to camera movement): behind and above the car,
  * following its direction of travel (not its heading, so a slide shows the car's side), eased over
@@ -21,13 +20,12 @@
  */
 import { SETTINGS, DRIFT_COLOURS, scenery, settingOf, seeded } from './scenery.js';
 import { renderer, Mesh, mat4, rgb } from './gl3d.js';
+import { TUNING } from './engine.js';
 import { carMeshes } from './car3d.js';
 import { current as livery, key as liveryKey } from './livery.js';
 import { addProp, addStand, addPit, personMesh, crewMesh, marshalMesh } from './props3d.js';
 import { cheer } from './cheer.js';
 import { ghostLabel } from './ghost-label.js';
-import { animalAt } from './animals.js';
-import { dirtMarks } from './junctions.js';
 import { SWING, SWING_M, left } from './finale.js';
 import { paceNotes } from './notes.js';
 
@@ -42,7 +40,7 @@ const COLOURS = {
   asphalt: '#4a4a50', line: '#f2f2ee', centre: '#ffd65a', gate: '#ffffff', gateNext: '#ffd23f', post: '#1b1b22',
   chequerDark: '#15151a', chequerLight: '#f4f4f0',
   car: '#ff2e88', carRoof: '#d81f70', stripe: '#ffffff', glass: '#2e2a40', wheel: '#14141a', rim: '#9a9aa4',
-  headlight: '#fff6c8', brakeOn: '#ff3b30', brakeOff: '#5a1020', reverse: '#ffffff',
+  headlight: '#fff6c8', brakeOn: '#ff3b30', brakeOff: '#5a1020',
   ramp: '#8a5a2b', rampEdge: '#c58a4a', boost: '#6ee7ff',
   spark: '#ffd23f', mark: '#000000', chevron: '#e8232f', chevronMark: '#ffffff',
 };
@@ -58,7 +56,7 @@ const CAM = { back: 11, up: 5.2, look: 24, fov: 58 * Math.PI / 180, fovFast: 70 
 const CHUNK = 120;
 /** The flag marshal's swing, drawn in this many steps, and how long one swing takes, ms. */
 const FLAG_STEPS = 12, FLAG_MS = 900;
-const TRACKS = 500, MARK_SLIP = 1.4, DUST = 90, BITS = 96, SMOKE = 40;
+const TRACKS = 500, MARK_SLIP = 1.4, DUST = 160, BITS = 96;
 const MAX_DPR = 2;
 const quiet = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
@@ -67,12 +65,8 @@ const shade = (col, k) => col.map((v, i) => (i < 3 ? Math.min(1, v * k) : v));
 
 /* ---------------- The world, built once per stage and setting ---------------- */
 
-/** The look of a stretch of road: the setting's own, or the other surface's usual one (as scene.js). */
-function roadLook(S, sf) {
-  const native = S.lines ? 'asphalt' : 'gravel';
-  const L = sf === native ? S : SETTINGS[sf === 'asphalt' ? 'plain' : 'meadow'];
-  return { road: L.road, ruts: !!L.ruts, lines: !!L.lines };
-}
+/** The kerb between the road's edge and the barrier (the engine's `kerb`), and the venue's plain colours until V4 dresses it. */
+const VENUE = { kerbRed: '#d8322c', kerbWhite: '#f1efe8', rail: '#c9ced6', railDark: '#9aa1ad', post: '#6b7280', verge: '#3a3d42' };
 
 /** A gentle, seeded ground height far from the road: low hills. */
 function hills(seedText) {
@@ -91,7 +85,7 @@ function buildWorld(track, settingName) {
     return chunks.get(k).mesh;
   };
   const wetK = 1;   // (rain left with the redesign; kept as the shade every colour goes through)
-  const roads = [track.pts, ...(track.branches || []).map(b => b.pts)];
+  const roads = [track.pts];
 
   // The ground: a grid of 16 m cells over the stage and well beyond it, each face its own shade
   const all = roads.flat();
@@ -157,50 +151,39 @@ function buildWorld(track, settingName) {
     m.tri(a, b, c, col1).tri(a, c, d, col2);
   }
 
-  // The roads: a shoulder, then the road over it, then its ruts or its lines; a colour per stretch
-  const shoulder = rgb(S.shoulder, wetK);
+  // The road: the asphalt in strips, its lines, a kerb each side rising to the barrier, and the barrier
+  // itself, a steel rail on posts whose spans alternate (a plain one until V4 dresses the venue)
+  const C = Object.fromEntries(Object.entries(VENUE).map(([k, v]) => [k, rgb(v)])), KERB = TUNING.kerb;
   for (const P of roads) {
     for (let i = 0; i + 1 < P.length; i++) {
       const p = P[i], q = P[i + 1], m = at(p.x, p.y);
       const edge = (o, z, u) => { const r = u ? q : p; return [r.x - Math.sin(r.h) * o, r.y + Math.cos(r.h) * o, z + (r.e || 0)]; };
       const strip = (o0, o1, z, col) => m.quad(edge(o0, z, 0), edge(o0, z, 1), edge(o1, z, 1), edge(o1, z, 0), col);
-      const L = roadLook(S, p.sf);
-      // (beside the road, not under it, and the road in strips at most 1.5 m wide: on a bend that also
-      // climbs a hill a quad is twisted, and a wide one folded up through the layer 2 cm above it, in steps)
-      for (const sd of [-1, 1]) strip(sd * p.w / 2, sd * (p.w / 2 + 1.6), 0.02, shoulder);
-      // A skirt of ground falling from the shoulder's edge: no gap between the road and the ground over the relief
+      const band = (o0, z0, o1, z1, col) => m.quad(edge(o0, z0, 0), edge(o0, z0, 1), edge(o1, z1, 1), edge(o1, z1, 0), col);
+      const half = p.w / 2, span = Math.floor(p.s / 4);
+      // (the road in strips at most 1.5 m wide: on a bend that also climbs a hill a quad is twisted, and a
+      // wide one folded up through the layer 1 cm above it, in steps)
+      const lanes = Math.ceil(p.w / 1.5), tar = rgb(S.road, i % 2 ? 1 : 0.985);
+      for (let k = 0; k < lanes; k++) strip(-half + (p.w * k) / lanes, -half + (p.w * (k + 1)) / lanes, 0.04, tar);
+      for (const o of [-half + 0.45, half - 0.45]) strip(o - 0.09, o + 0.09, 0.05, rgb(COLOURS.line));
+      if (Math.floor(p.s / 4) % 2 === 0) strip(-0.1, 0.1, 0.05, rgb(COLOURS.centre));
       for (const sd of [-1, 1]) {
-        const a = sd * (p.w / 2 + 1.6), b = sd * (p.w / 2 + 4.5);
-        m.quad(edge(a, 0.02, 0), edge(a, 0.02, 1), edge(b, -0.7, 1), edge(b, -0.7, 0), ground);
-      }
-      const lanes = Math.ceil(p.w / 1.5), tar = rgb(L.road, wetK * (i % 2 ? 1 : 0.985));
-      for (let k = 0; k < lanes; k++) strip(-p.w / 2 + (p.w * k) / lanes, -p.w / 2 + (p.w * (k + 1)) / lanes, 0.04, tar);
-      if (L.ruts) for (const o of [-1.25, 1.25]) strip(o - 0.35, o + 0.35, 0.05, rgb(L.road, wetK * 0.86));
-      if (L.lines) {
-        for (const o of [-p.w / 2 + 0.45, p.w / 2 - 0.45]) strip(o - 0.09, o + 0.09, 0.05, rgb(COLOURS.line));
-        if (Math.floor(p.s / 4) % 2 === 0) strip(-0.1, 0.1, 0.05, rgb(COLOURS.centre));
+        // The kerb, red and white in 4 m steps, rising 8 cm to its outer edge; then a dark verge at the barrier's foot
+        band(sd * half, 0.04, sd * (half + KERB), 0.12, span % 2 ? C.kerbRed : C.kerbWhite);
+        band(sd * (half + KERB), 0.12, sd * (half + KERB + 0.9), 0.05, C.verge);
+        // The barrier: a rail's inner face, its top and its back, and a post every 4 m
+        const o = sd * (half + KERB + 0.15), col = span % 2 ? C.rail : C.railDark;
+        band(o, 0.42, o, 0.82, col); band(o, 0.82, o + sd * 0.12, 0.82, shade(col, 1.1)); band(o + sd * 0.12, 0.82, o + sd * 0.12, 0.42, shade(col, 0.7));
+        if (i % 2 === 0) m.box(p.x - Math.sin(p.h) * (o + sd * 0.2), p.y + Math.cos(p.h) * (o + sd * 0.2), 0.42 + (p.e || 0), 0.07, 0.07, 0.42, p.h, C.post);
+        // A skirt of ground falling from behind the barrier: no gap between the road and the ground over the relief
+        band(sd * (half + KERB + 0.9), 0.05, sd * (half + KERB + 4.2), -0.7, ground);
       }
     }
   }
 
-  // Where gravel meets asphalt, the dirt the cars carry onto it (junctions.js): flat patches a hair over
-  // the paint, each the asphalt's colour turned toward the gravel's by its opacity
-  const tar = rgb(roadLook(S, 'asphalt').road, wetK), grit = rgb(roadLook(S, 'gravel').road, wetK);
-  for (const d of dirtMarks(track)) {
-    const col = [0, 1, 2].map(n => tar[n] + (grit[n] - tar[n]) * Math.min(1, d.a * 1.15)), z = 0.055 + d.e;
-    const c = Math.cos(d.h), sn = Math.sin(d.h), ring = [];
-    for (let k = 0; k < 8; k++) {
-      const u = Math.cos(k * Math.PI / 4) * d.rx, v = Math.sin(k * Math.PI / 4) * d.ry;
-      ring.push([d.x + c * u - sn * v, d.y + sn * u + c * v, z]);
-    }
-    const m = at(d.x, d.y), mid = [d.x, d.y, z];
-    for (let k = 0; k < 8; k++) m.tri(mid, ring[k], ring[(k + 1) % 8], col);
-  }
-
-  // Tufts of grass and pebbles along the roads' edges, where the camera passes close: the detail that
+  // Tufts of grass behind the barrier, where the camera passes close: the detail that
   // gives the ground its scale (the owner, 2026-11-27: «más definición … al entorno»)
   const tuftCols = (S.trees ? [S.trees[0][1], S.trees[1][2], S.bush[1]] : [S.bush[0], S.bush[1], S.rock[0]]).map(c => rgb(c, wetK));
-  const pebbleCols = [rgb(S.rock[0], wetK), rgb(S.rock[1], wetK), rgb(S.shoulder, wetK * 0.8)];
   const rt = seeded(`${track.id}:${settingName}:tufts`);
   // How far (x, y) is from the edge of any road, m: none may land on another road where two pass close
   const offRoad = (x, y) => {
@@ -212,21 +195,14 @@ function buildWorld(track, settingName) {
   for (const P of roads) for (let i = 0; i < P.length; i += 2) {
     const p = P[i], nxp = -Math.sin(p.h), nyp = Math.cos(p.h);
     for (const side of [-1, 1]) {
-      // Pebbles on the shoulder
-      for (let k = 0; k < 2; k++) {
-        const d = p.w / 2 + 0.3 + rt() * 1.4, a = (rt() - 0.5) * 4, r = 0.06 + rt() * 0.12;
-        const x = p.x + nxp * side * d + Math.cos(p.h) * a, y = p.y + nyp * side * d + Math.sin(p.h) * a;
-        const col = pebbleCols[Math.floor(rt() * 3)], tw = rt() * 6;
-        if (offRoad(x, y) > 0.15) at(x, y).blob(x, y, 0.01 + (p.e || 0), r, r * 1.2, 5, col, tw);
-      }
       // Tufts in the grass beyond it: three or four blades leaning out
       for (let k = 0; k < 3; k++) {
-        const d = p.w / 2 + 1.9 + Math.pow(rt(), 1.5) * 9, a = (rt() - 0.5) * 4, hgt = 0.25 + rt() * 0.35;
+        const d = p.w / 2 + KERB + 1.2 + Math.pow(rt(), 1.5) * 9, a = (rt() - 0.5) * 4, hgt = 0.25 + rt() * 0.35;
         const x = p.x + nxp * side * d + Math.cos(p.h) * a, y = p.y + nyp * side * d + Math.sin(p.h) * a;
         const m = at(x, y), col = tuftCols[Math.floor(rt() * tuftCols.length)], blades = 3 + Math.floor(rt() * 2), turn = rt() * 6;
         // On the skirt falling from the shoulder, or on the ground beyond it, whichever is higher
-        const keep = offRoad(x, y) > 1.8, skirt = (p.e || 0) + 0.02 - 0.72 * Math.min(1, Math.max(0, (d - p.w / 2 - 1.6) / 2.9));
-        const ez = Math.max(groundZ(x, y), d < p.w / 2 + 4.5 ? skirt : -Infinity);
+        const keep = offRoad(x, y) > KERB + 1.1, skirt = (p.e || 0) + 0.05 - 0.75 * Math.min(1, Math.max(0, (d - p.w / 2 - KERB - 0.9) / 3.3));
+        const ez = Math.max(groundZ(x, y), d < p.w / 2 + KERB + 4.2 ? skirt : -Infinity);
         for (let b = 0; b < blades; b++) {
           const ang = turn + b * Math.PI * 2 / blades, lean = 0.12 + rt() * 0.12, wb = 0.05;
           const tip = [x + Math.cos(ang) * lean, y + Math.sin(ang) * lean, ez + hgt * (0.7 + rt() * 0.3)];
@@ -278,9 +254,9 @@ function buildWorld(track, settingName) {
 
   // Chevron boards on the outside of the tight bends (pace notes of grade 2 and 1, notes.js): red boards
   // with white arrows pointing the way the road goes, facing the car that comes, clear of every prop
-  const solidsNear = [...cells.values()].flat().map(it => ({ x: it.x, y: it.y, r: it.r || 1 })).concat(stands.map(st => ({ x: st.x, y: st.y, r: 9 })));
+  const standing = [...cells.values()].flat().map(it => ({ x: it.x, y: it.y, r: it.r || 1 })).concat(stands.map(st => ({ x: st.x, y: st.y, r: 9 })));
   for (const b of chevronBoards(track)) {
-    if (solidsNear.some(o => Math.hypot(o.x - b.x, o.y - b.y) < o.r + 1.4) || offRoad(b.x, b.y) < 1.2) continue;
+    if (standing.some(o => Math.hypot(o.x - b.x, o.y - b.y) < o.r + 1.4) || offRoad(b.x, b.y) < 1.2) continue;
     lifted(at(b.x, b.y), b.x, b.y, m => addChevron(m, b));
   }
   for (const st of stands) lifted(at(st.x, st.y), st.x, st.y, m => addStand(m, st, ctx));
@@ -351,45 +327,12 @@ function gateMesh(gt, finish, e = 0, m = new Mesh()) {
   return m;
 }
 
-/**
- * An animal that crosses the road (animals.js), facing +x, standing on z 0, in two steps of its walk
- * (`step` 0 or 1: which pair of legs is forward). A sheep: a woolly body, a dark face and legs; a deer:
- * tall legs, a brown body with a pale rump, a neck, a head with small antlers; a fox: short legs, an
- * orange body, a pointed head, a long brush with a white tip.
- */
-function animalMesh(kind, step) {
-  const m = new Mesh(), C = c => rgb(c), lean = step ? 1 : -1;
-  const legs = (xs, half, len, w, col) => { for (const [lx, k] of xs) for (const sd of [-1, 1]) m.box(lx + lean * k * sd * len * 0.18, sd * half, len / 2, w, w, len / 2, 0, [C(col), C(col)]); };
-  if (kind === 'sheep') {
-    legs([[0.3, 1], [-0.3, -1]], 0.18, 0.32, 0.045, '#2b2620');
-    m.blob(0, 0, 0.3, 0.46, 0.5, 9, C('#f1ede2')); m.blob(0.18, 0, 0.36, 0.34, 0.42, 8, C('#e8e2d4'), 0.3); m.blob(-0.2, 0, 0.34, 0.36, 0.4, 8, C('#ece7da'), 0.6);
-    m.box(0.52, 0, 0.62, 0.13, 0.1, 0.11, 0, [C('#2b2620'), C('#2b2620')]);
-    for (const sd of [-1, 1]) m.box(0.5, sd * 0.14, 0.7, 0.04, 0.07, 0.025, 0, [C('#2b2620'), C('#2b2620')]);
-  } else if (kind === 'deer') {
-    legs([[0.42, 1], [-0.42, -1]], 0.14, 0.78, 0.04, '#5a3a22');
-    m.box(0, 0, 0.98, 0.62, 0.2, 0.2, 0, [C('#a46b3a'), C('#9a6436')]);
-    m.box(-0.6, 0, 1.0, 0.06, 0.15, 0.15, 0, [C('#efe3cf'), C('#efe3cf')]);
-    m.box(0.62, 0, 1.25, 0.1, 0.09, 0.26, 0, [C('#9a6436'), C('#9a6436')]);
-    m.box(0.76, 0, 1.48, 0.17, 0.08, 0.08, 0, [C('#7d4f2a'), C('#7d4f2a')]);
-    for (const sd of [-1, 1]) { m.box(0.68, sd * 0.1, 1.66, 0.015, 0.015, 0.12, 0, [C('#d9c7a6'), C('#d9c7a6')]); m.box(0.72, sd * 0.16, 1.76, 0.06, 0.015, 0.015, 0, [C('#d9c7a6'), C('#d9c7a6')]); }
-  } else {
-    legs([[0.22, 1], [-0.22, -1]], 0.08, 0.2, 0.03, '#3a2418');
-    m.box(0, 0, 0.32, 0.32, 0.1, 0.11, 0, [C('#e0732f'), C('#d9682a')]);
-    m.box(0.4, 0, 0.36, 0.1, 0.08, 0.08, 0, [C('#e0732f'), C('#e0732f')]);
-    m.box(0.54, 0, 0.33, 0.06, 0.04, 0.04, 0, [C('#f4efe6'), C('#f4efe6')]);
-    for (const sd of [-1, 1]) m.box(0.38, sd * 0.05, 0.47, 0.025, 0.02, 0.05, 0, [C('#3a2418'), C('#3a2418')]);
-    m.box(-0.52, 0, 0.3, 0.22, 0.08, 0.07, 0, [C('#d9682a'), C('#d9682a')]);
-    m.box(-0.78, 0, 0.29, 0.06, 0.06, 0.05, 0, [C('#f4efe6'), C('#f4efe6')]);
-  }
-  return m;
-}
-
 /* ---------------- The scene ---------------- */
 export function escena3d(canvas) {
-  let world = null, carBufs = null, carKey = '', gateBufs = null, dyn = null, fanBufs = null, animalBufs = null, crewBufs = null, flagBufs = null;
+  let world = null, carBufs = null, carKey = '', gateBufs = null, dyn = null, fanBufs = null, crewBufs = null, flagBufs = null;
   const crowd = cheer();
   const R = renderer(canvas, {
-    lost: () => { world = null; carBufs = null; gateBufs = null; dyn = null; fanBufs = null; animalBufs = null; crewBufs = null; flagBufs = null; },
+    lost: () => { world = null; carBufs = null; gateBufs = null; dyn = null; fanBufs = null; crewBufs = null; flagBufs = null; },
     restored: () => {},
   });
   if (!R) return null;
@@ -402,11 +345,10 @@ export function escena3d(canvas) {
   const vp = mat4.create(), proj = mat4.create(), view = mat4.create(), M = mat4.create(), MW = mat4.create(), MF = mat4.create();
   // Tyre tracks: a ring of segments [x1, y1, x2, y2]; dust, sparks and smoke: fixed pools
   const marks = new Float32Array(TRACKS * 4), markZ = new Float32Array(TRACKS);
-  let head = 0, count = 0, prevRear = null, lastG = null, lastCar = null, seenHits = 0, owed = 0, smokeOwed = 0;
+  let head = 0, count = 0, prevRear = null, lastG = null, lastCar = null, seenTouches = 0, owed = 0, scrapeOwed = 0;
   const puffs = Array.from({ length: DUST }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 1, life: 1, r: 1, col: null }));
   const bits = Array.from({ length: BITS }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 1, life: 1, r: 0.15, col: null }));
-  const smoke = Array.from({ length: SMOKE }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 1, life: 1, r: 1, col: null }));
-  let nextPuff = 0, nextBit = 0, nextSmoke = 0, sparkOwed = 0;
+  let nextPuff = 0, nextBit = 0, sparkOwed = 0;
 
   function resize() {
     const r = canvas.getBoundingClientRect();
@@ -430,12 +372,7 @@ export function escena3d(canvas) {
     if (!flagBufs) flagBufs = [R.buffer(marshalMesh(new Mesh(), null)), ...Array.from({ length: FLAG_STEPS }, (_, i) => R.buffer(marshalMesh(new Mesh(), i / FLAG_STEPS)))];
     if (!fanBufs) fanBufs = Array.from({ length: 32 }, (_, v) => [R.buffer(personMesh(new Mesh(), v, false)), R.buffer(personMesh(new Mesh(), v, true))]);
     gateBufs?.forEach(b => R.free(b));
-    // A gate inside a fork stands across the branch too: both in one buffer
-    gateBufs = track.gates.map((gt, i) => {
-      const finish = i === track.gates.length - 1, m = gateMesh(gt, finish, track.pts[gt.i]?.e || 0);
-      if (gt.alt) gateMesh(gt.alt, finish, track.branches[gt.alt.fork].pts[gt.alt.j]?.e || 0, m);
-      return R.buffer(m);
-    });
+    gateBufs = track.gates.map((gt, i) => R.buffer(gateMesh(gt, i === track.gates.length - 1, track.pts[gt.i]?.e || 0)));
     carParts();
     if (!dyn) dyn = { marks: R.buffer(null, true), parts: R.buffer(null, true), confetti: R.buffer(null, true) };
     return world;
@@ -481,8 +418,8 @@ export function escena3d(canvas) {
     carParts();
     if (g !== lastG) {
       lastG = g; head = 0; count = 0; prevRear = null; lastCar = null; cam.ready = false;
-      seenHits = car.hits?.length || 0;
-      for (const p of [...puffs, ...bits, ...smoke]) p.age = p.life;
+      seenTouches = g.touches || 0;
+      for (const p of [...puffs, ...bits]) p.age = p.life;
       crowd.reset();
     }
     const x = car.px + (car.x - car.px) * alpha, y = car.py + (car.y - car.py) * alpha;
@@ -572,9 +509,10 @@ export function escena3d(canvas) {
         }
       }
       prevRear = marking ? rear : null;
-      const w = g.track.pts[g.idx]?.w || 7;
-      const dusty = (car.surface === 'gravel' || !g.onRoad || Math.abs(g.side) > w / 2 - 1.2) && !(z > 0);
-      let rate = dusty ? Math.min(60, car.slip * 9) + (car.speed > 3 ? (car.throttle || 0) * car.speed * 0.6 : 0) : 0;
+      // Smoke from the rear tyres in a drift (white, low: the camera is behind the car, and smoke
+      // between them would hide it); a little dust from a wheel on the kerb
+      const smoking = !!car.drifting && !(z > 0), kerb = car.surface === 'kerb' && !(z > 0) && car.speed > 6;
+      let rate = smoking ? 70 : kerb ? 14 : 0;
       if (quiet()) rate /= 2;
       owed += rate * dt;
       const dustCol = S.dust.map(v => v / 255);
@@ -582,7 +520,8 @@ export function escena3d(canvas) {
         owed -= 1;
         const p = puffs[nextPuff]; nextPuff = (nextPuff + 1) % DUST;
         const [wx, wy] = rear[nextPuff % 2];
-        Object.assign(p, { x: wx, y: wy, z: 0.3 + ge, vx: car.vx * 0.15 + (Math.random() - 0.5) * 2, vy: car.vy * 0.15 + (Math.random() - 0.5) * 2, vz: 0.6 + Math.random() * 0.8, age: 0, life: 0.8 + Math.random() * 0.8, r: 0.3 + Math.random() * 0.25, col: dustCol, grow: 1.6, alpha: 0.24 });
+        if (smoking) Object.assign(p, { x: wx, y: wy, z: 0.12 + ge, vx: car.vx * 0.1 + (Math.random() - 0.5) * 2.5, vy: car.vy * 0.1 + (Math.random() - 0.5) * 2.5, vz: 0.25 + Math.random() * 0.5, age: 0, life: 0.9 + Math.random() * 0.7, r: 0.3 + Math.random() * 0.25, col: [0.93, 0.93, 0.95], alpha: 0.4, grow: 4.5 });
+        else Object.assign(p, { x: wx, y: wy, z: 0.2 + ge, vx: car.vx * 0.15 + (Math.random() - 0.5) * 2, vy: car.vy * 0.15 + (Math.random() - 0.5) * 2, vz: 0.5 + Math.random() * 0.6, age: 0, life: 0.6 + Math.random() * 0.5, r: 0.25 + Math.random() * 0.3, col: dustCol, alpha: 0.4, grow: 1.4 });
       }
     }
     // The drift's sparks from the rear wheels, the colour of the level its charge has reached (white
@@ -597,28 +536,19 @@ export function escena3d(canvas) {
         Object.assign(b, { x: wx, y: wy, z: ge + 0.15, floor: ge, vx: car.vx * 0.2 + Math.cos(a) * 2.5, vy: car.vy * 0.2 + Math.sin(a) * 2.5, vz: 1.5 + Math.random() * 2.5, age: 0, life: 0.25 + Math.random() * 0.25, r: 0.09, col, grow: 0, alpha: 1, fall: true });
       }
     }
-    // A new crash: sparks and bits where it struck
-    const hits = car.hits || [], damage = hits.length;
-    while (seenHits < hits.length) {
-      const hit = hits[seenHits++];
-      const wx = x + c * hit.f - s * hit.l, wy = y + s * hit.f + c * hit.l;
-      for (let i = 0; i < 16; i++) {
+    // The barrier: a stream of sparks from the side that slides along it, and a burst at a hit
+    const side = car.scraping || 0;
+    const spark = (n, v0) => {
+      const sx = x - s * side * CAR_W / 2, sy = y + c * side * CAR_W / 2;
+      for (let i = 0; i < n; i++) {
         const b = bits[nextBit]; nextBit = (nextBit + 1) % BITS;
-        const a = Math.random() * Math.PI * 2, v = 3 + Math.random() * 8, spark = i % 2 === 0;
-        Object.assign(b, { x: wx, y: wy, z: 0.7 + ge + z, floor: ge, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 2 + Math.random() * 4, age: 0, life: 0.35 + Math.random() * 0.5, r: spark ? 0.1 : 0.16, col: spark ? rgb(COLOURS.spark) : rgb(COLOURS.car, 0.8), grow: 0, alpha: 1, fall: true });
+        const a = Math.random() * Math.PI * 2, v = v0 * (0.4 + Math.random() * 0.6);
+        Object.assign(b, { x: sx + c * (Math.random() - 0.5) * 2.4, y: sy + s * (Math.random() - 0.5) * 2.4, z: 0.5 + ge + z, floor: ge, vx: car.vx * 0.5 + Math.cos(a) * v, vy: car.vy * 0.5 + Math.sin(a) * v, vz: 1.5 + Math.random() * 3, age: 0, life: 0.25 + Math.random() * 0.35, r: 0.09, col: rgb(COLOURS.spark), grow: 0, alpha: 1, fall: true });
       }
-    }
-    // Smoke from the bonnet from the seventh crash, black near the end
-    if (damage >= 7 && dt > 0) {
-      smokeOwed += Math.min(18, (damage - 6) * 3) * dt * (quiet() ? 0.5 : 1);
-      while (smokeOwed >= 1) {
-        smokeOwed -= 1;
-        const p = smoke[nextSmoke]; nextSmoke = (nextSmoke + 1) % SMOKE;
-        const dark = damage >= 9;
-        Object.assign(p, { x: x + c * CAR_L * 0.35, y: y + s * CAR_L * 0.35, z: ge + z + 1, vx: car.vx * 0.3 + (Math.random() - 0.5) * 0.6, vy: car.vy * 0.3 + (Math.random() - 0.5) * 0.6, vz: 1.2 + Math.random(), age: 0, life: 1 + Math.random(), r: 0.4, col: dark ? [0.14, 0.13, 0.13] : [0.6, 0.6, 0.62], grow: 2.5, alpha: 0.55 });
-      }
-    }
-    for (const p of [...puffs, ...bits, ...smoke]) {
+    };
+    if (side && car.speed > 4 && dt > 0) { scrapeOwed += 70 * dt * (quiet() ? 0.4 : 1); while (scrapeOwed >= 1) { scrapeOwed -= 1; spark(1, 3); } }
+    if ((g.touches || 0) > seenTouches) { seenTouches = g.touches; if (side) spark(quiet() ? 8 : 18, 8); }
+    for (const p of [...puffs, ...bits]) {
       if (p.age >= p.life) continue;
       p.age += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       p.vx *= 0.95; p.vy *= 0.95;
@@ -699,28 +629,16 @@ export function escena3d(canvas) {
       R.draw(gateBufs[i], { tint: finish ? [1, 1, 1, 1] : i === g.gate ? [...rgb(COLOURS.gateNext), 1] : [1, 1, 1, 0.85], lit: 0 });
     });
 
-    // The animals that cross the road (animals.js), stepping while they move
-    animalBufs ||= new Map();
-    (g.track.animals || []).forEach((a, i) => {
-      const p = animalAt(a, g.critters?.[i], g.t);
-      if (Math.hypot(p.x - x, p.y - y) > 220) return;
-      const step = p.moving && !quiet() ? Math.floor(now / (p.bolt ? 90 : 220)) % 2 : 0, key = a.kind + step;
-      if (!animalBufs.has(key)) animalBufs.set(key, R.buffer(animalMesh(a.kind, step)));
-      mat4.pose(MF, p.x, p.y, world.elev(p.x, p.y), p.h);
-      R.draw(animalBufs.get(key), { m: MF, shine: 0.1 });
-    });
-
     // The car: its shadow on the ground (further below while it flies), then its body and parts
-    const darken = 1 - Math.min(0.45, damage * 0.045);
     mat4.pose(M, x, y, ge + 0.02, h, -pose.grade);
     R.draw(carBufs.shadow, { m: M, lit: 0, tint: [1, 1, 1, Math.max(0.25, 1 - z * 0.25)], depth: false });
     mat4.pose(M, x, y, ge + z, h, pose.pitch - pose.grade + (z > 0 && car.vz ? -car.vz * 0.02 : 0), pose.roll);
-    R.draw(carBufs.body, { m: M, tint: [darken, darken, darken, 1], shine: 0.55 * darken });
-    R.draw(carBufs.trim, { m: M, tint: [darken, darken, darken, 1], shine: 0.25 });
-    R.draw(carBufs.glass, { m: M, tint: damage >= 3 ? [1.6, 1.6, 1.7, 1] : [1, 1, 1, 1], shine: 1 });
-    R.draw(carBufs.lights, { m: M, lit: 0, tint: damage >= 5 ? [0.2, 0.2, 0.2, 1] : [1, 1, 1, 1] });
+    R.draw(carBufs.body, { m: M, shine: 0.55 });
+    R.draw(carBufs.trim, { m: M, shine: 0.25 });
+    R.draw(carBufs.glass, { m: M, shine: 1 });
+    R.draw(carBufs.lights, { m: M, lit: 0 });
     const braking = car.brake > 0.05 && vf > 0.5;
-    R.draw(carBufs.brake, { m: M, lit: 0, tint: [...rgb(vf < -0.3 ? COLOURS.reverse : braking ? COLOURS.brakeOn : COLOURS.brakeOff), 1] });
+    R.draw(carBufs.brake, { m: M, lit: 0, tint: [...rgb(braking ? COLOURS.brakeOn : COLOURS.brakeOff), 1] });
     // The wheels: the front ones turn with the steering (steer +1 is right: the heading decreases)
     const steerA = -(car.steer || 0) * 0.5;
     for (const [fx, front] of [[CAR_L * 0.31, true], [-CAR_L * 0.3, false]]) for (const side of [-1, 1]) {
@@ -761,19 +679,25 @@ export function escena3d(canvas) {
     // The particles last: camera-facing squares, with the boost's flame behind the car
     const rx = -sa, ry = ca;                       // the camera's right, flat
     const m = new Mesh();
-    // A soft-edged puff: a hexagon facing the camera
-    const square = (px, py, pz, r, col) => {
-      const P = i => { const a = i / 6 * Math.PI * 2; return [px + rx * Math.cos(a) * r, py + ry * Math.cos(a) * r, pz + Math.sin(a) * r]; };
-      for (let i = 0; i < 6; i++) m.tri([px, py, pz], P(i), P(i + 1), col);
+    // A soft puff: ten sides facing the camera, its colour at the centre and clear at its rim (the
+    // look's spike, V0: no texture needed); a spark keeps its edge
+    const square = (px, py, pz, r, col, soft) => {
+      const N = soft ? 10 : 6, P = i => { const a = i / N * Math.PI * 2; return [px + rx * Math.cos(a) * r, py + ry * Math.cos(a) * r, pz + Math.sin(a) * r]; };
+      const rim = soft ? [col[0], col[1], col[2], 0] : col;
+      for (let i = 0; i < N; i++) m.tri([px, py, pz], P(i), P(i + 1), soft ? [col, rim, rim] : col);
     };
-    for (const p of [...puffs, ...smoke, ...bits]) {
+    for (const p of puffs) {
       if (p.age >= p.life) continue;
       const u = p.age / p.life, r = p.r * (1 + u * (p.grow || 0));
-      square(p.x, p.y, p.z, r, [...p.col, (p.alpha ?? 1) * (1 - u)]);
+      square(p.x, p.y, p.z, r, [...p.col, (p.alpha ?? 1) * (1 - u) * (1 - u)], true);
+    }
+    for (const p of bits) {
+      if (p.age >= p.life) continue;
+      square(p.x, p.y, p.z, p.r, [...p.col, 1 - p.age / p.life], false);
     }
     if (g.boost > 0) {
       const fl = rgb(DRIFT_COLOURS[g.boostLevel] || COLOURS.boost), bx = x - c * (CAR_L / 2 + 0.4), by = y - s * (CAR_L / 2 + 0.4);
-      for (let i = 0; i < 4; i++) square(bx - c * i * 0.45, by - s * i * 0.45, ge + z + 0.6, 0.35 - i * 0.06 + Math.random() * 0.08, [...fl, 0.8 - i * 0.18]);
+      for (let i = 0; i < 4; i++) square(bx - c * i * 0.45, by - s * i * 0.45, ge + z + 0.6, 0.45 - i * 0.07 + Math.random() * 0.08, [...fl, 0.9 - i * 0.18], true);
     }
     if (m.count) { R.upload(dyn.parts, m); R.draw(dyn.parts, { lit: 0, depth: false }); }
     confetti(rx, ry);

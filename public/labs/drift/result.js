@@ -4,17 +4,17 @@
  *   scoreOf(ms, medals)            0…100 against par: 100 at the gold time or under it, 70 at bronze,
  *                                  and 30 points less for every gold-to-bronze gap past it, down to 0
  *                                  (one number La Copa can add up later; none without medals)
- *   sectors(track, splits, ghost)  one mark per gate passed, lap by lap: how the stretch up to it went
+ *   sectors(track, splits, ghost)  one mark per line crossed, lap by lap: how the stretch up to it went
  *                                  against the ghost raced (the player's record, or the intermediate's):
- *                                  'ahead' (as fast or faster), 'close' (under CLOSE_MS slower), 'behind',
- *                                  or 'miss' (the gate missed); null without a ghost
+ *                                  'ahead' (as fast or faster), 'close' (under CLOSE_MS slower) or
+ *                                  'behind'; null without a ghost
  *   squares(marks)                 the marks as lines of 🟩 🟨 🟥, one line per lap (for the share)
  */
 import { gapAt } from './ghost.js';
 
 /** How much slower a stretch can be and still count as close (ms). */
 export const CLOSE_MS = 300;
-export const SQUARE = { ahead: '🟩', close: '🟨', behind: '🟥', miss: '🟥' };
+export const SQUARE = { ahead: '🟩', close: '🟨', behind: '🟥' };
 
 export function scoreOf(ms, medals) {
   if (!medals) return null;
@@ -36,8 +36,7 @@ export function sectors(track, splits, ghost) {
   splits.forEach((mine, i) => {
     const lap = Math.floor(i / n);
     (laps[lap] ||= []);
-    if (mine == null) { laps[lap].push('miss'); return; }
-    // The ghost's own time at that gate, or (a ghost kept before it had them, or a gate it missed) read off its poses
+    // The ghost's own time at that line, or (a ghost kept before it had them) read off its poses
     // (its time in ms as kept: through seconds and back, a run against its own ghost read 1e-12 ms late)
     const own = typeof ghost.gates?.[i] === 'number', gap = own ? null : gapAt(ghost, gateAt(track, i), 0);
     if (!own && gap === null) { laps[lap].push('ahead'); mine0 = mine; return; }

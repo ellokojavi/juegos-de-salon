@@ -13,9 +13,9 @@ let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('✓', name); };
 const circuits = [...new Set(STAGES)].map(id => E.buildTrack(TRACKS[id]));
 
-ok('the grades follow the radius: 6 from 150 m … 1 under 24 m', () => {
-  assert.equal(gradeOf(400), 6); assert.equal(gradeOf(150), 6); assert.equal(gradeOf(100), 5);
-  assert.equal(gradeOf(60), 4); assert.equal(gradeOf(40), 3); assert.equal(gradeOf(30), 2); assert.equal(gradeOf(12), 1);
+ok('the grades follow the radius: 6 from 200 m … 1 under 42 m', () => {
+  assert.equal(gradeOf(400), 6); assert.equal(gradeOf(200), 6); assert.equal(gradeOf(140), 5);
+  assert.equal(gradeOf(100), 4); assert.equal(gradeOf(58), 3); assert.equal(gradeOf(45), 2); assert.equal(gradeOf(36), 1);
 });
 
 ok('a straight road has no notes; one bend has one, its way and its grade', () => {
@@ -24,15 +24,15 @@ ok('a straight road has no notes; one bend has one, its way and its grade', () =
   assert.equal(left.length, 1);
   assert.equal(left[0].dir, 'L');
   assert.ok(left[0].grade <= 3, `a 30 m bend is tight (${left[0].grade})`);
-  const right = paceNotes(E.buildTrack({ id: 'bend', gates: 1, relief: false, pieces: [['S', 200], ['R', 120, 60], ['S', 200]] }));
+  const right = paceNotes(E.buildTrack({ id: 'bend', gates: 1, relief: false, pieces: [['S', 200], ['R', 160, 60], ['S', 200]] }));
   assert.equal(right[0].dir, 'R');
-  assert.ok(right[0].grade >= 5, `a 120 m bend is fast (${right[0].grade})`);
+  assert.ok(right[0].grade >= 5, `a 160 m bend is fast (${right[0].grade})`);
 });
 
-ok('every circuit reads between 5 and 30 bends, in order, each a real bend', () => {
+ok('every circuit reads between 3 and 30 bends, in order, each a real bend', () => {
   for (const t of circuits) {
     const notes = paceNotes(t);
-    assert.ok(notes.length >= 5 && notes.length <= 30, `${t.id}: ${notes.length} notes`);
+    assert.ok(notes.length >= 3 && notes.length <= 30, `${t.id}: ${notes.length} notes`);
     for (let i = 0; i < notes.length; i++) {
       const a = notes[i];
       assert.ok(a.end >= a.s && a.grade >= 1 && a.grade <= 6 && (a.dir === 'L' || a.dir === 'R'), `${t.id}: ${JSON.stringify(a)}`);
@@ -71,7 +71,7 @@ ok('the chevron boards stand outside the tight bends, off the road', () => {
     assert.ok(!tight || boards.length >= tight * 2, `${t.id}: ${boards.length} boards for ${tight} tight bends`);
     for (const b of boards) {
       const near = t.pts.reduce((m, p) => Math.min(m, Math.hypot(p.x - b.x, p.y - b.y) - p.w / 2), Infinity);
-      assert.ok(near > 1.5, `${t.id}: a board ${near.toFixed(1)} m from the road`);
+      assert.ok(near > 2, `${t.id}: a board ${near.toFixed(1)} m from the road's edge (behind the barrier)`);
     }
   }
 });

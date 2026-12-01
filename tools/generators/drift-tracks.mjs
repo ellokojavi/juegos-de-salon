@@ -1,60 +1,46 @@
 /**
- * Drift's circuits (docs/rally/core.md, section 4): draws closed circuits from a seeded generator,
- * keeps those that meet the standards below, and writes them to public/labs/drift/circuits.js as
- * data (pieces and features), so every phone builds the same circuit without deciding anything.
+ * Drift: draws the circuits (docs/rally/v2/handling.md §6). A circuit is a closed lap of straights and
+ * arcs the engine expands (tracks.js), raced three times, the same for everyone; this tool draws each
+ * from a seed, keeps only the draws that meet the standards below, and writes two pools: the week's
+ * (circuits.js) and the day's (circuits-day.js).
  *
- *   node tools/generators/drift-tracks.mjs            writes the pools: the week's (12 circuits) and the day's (28)
- *   node tools/generators/drift-tracks.mjs --check    says whether each committed circuit meets the standards, in seconds
+ *   node tools/generators/drift-tracks.mjs            writes both pools (a minute or two)
+ *   node tools/generators/drift-tracks.mjs --check    says whether the committed circuits meet the standards
  *
- * The standards (the owner, 2026-11-27: «el circuito debe durar aproximadamente 1 minuto… un circuito
- * cerrado»; «es importante definir los estándares»), each checked here and again in engine.test.mjs:
+ * The standards, proportioned for the car of v2 (flat out near its top speed, drifting through the
+ * bends, a barrier each side), each checked here and again by the tests:
  *
  *   1. Closed: the pieces turn exactly 360° and two straights are solved so the road meets its start;
- *      the start and the finish are one line, on a straight.
- *   2. Three laps of about 30 s (the redesign A4, decision 18; about a minute until then): the
- *      autopilot (par) races its three laps, from a standing start, in RACE s, on its own surfaces.
- *   3. 4 or 5 gates a lap (8 to 10 until the redesign A4), evenly spaced; none within 25 m of a ramp, none within 30 m of where a
- *      fork parts or meets the main road (a gate inside a fork stands across both roads).
- *   4. Clear of itself: the road never comes within 30 m of another part of itself (80 m apart along it).
- *   5. Bends of 16 m radius or more; at most two hairpins (under 22 m). Most long straights bend
- *      gently on the way (sweepers: a wide S of 300 to 500 m radius, nearly flat out), and
- *      the engine eases every piece into the next (`EASE`), so no bend starts at once.
- *  5b. Technical (the owner, 2026-11-28, option A, «más desafío» for skilled players): at least one
- *      chicane (a left-right-left of 30 to 45 m on a straight) and one more technical bend (a chicane,
- *      or a bend that tightens to 0.6 of its radius halfway round); a narrow stretch (NARROW, 5.2 m,
- *      100 to 160 m, 50 m from any bend under 30 m and from a hairpin's widening). (Until 2026-11-30 a
- *      bend whose grip dropped halfway round, onto gravel: the owner had every road paved.)
- *   6. (Boost pads, until the redesign of 2026-11-28: the turbo is earned by drifting now.)
- *   7. Ramps, on straights, 30 m after a bend and with `rampRun` m of straight after them: the flight
- *      at the fastest the autopilot takes it with the turbo's 25 % on top, and 40 m to land and brake
- *      (the calibration, tools/generators/drift-humans.mjs: ramps 30 m from a hairpin crashed every expert).
- *   8. Forks, each another road round a bend (radius 40 m or more, turning 35° or more),
- *      140 to 280 m long and 18 to 40 m from the main road at its widest: a cut inside the bend
- *      (shorter, tighter) or a sweep outside it (longer, wider); no bend on it under
- *      24 m, 12 m from the main road in its middle third, 20 m clear of the rest of the road.
- *   9. The settings take turns (meadow, forest, plain), every one on asphalt (the owner, 2026-11-30:
- *      «Elimina todas las pistas de tierra … Solo déjalas en cemento»; until then a plain was asphalt
- *      and the others gravel, some with an asphalt stretch). No rain since the redesign of 2026-11-28.
- *  10. People: grandstands round the line and halfway round, and at least two crowds, which stand
- *      at bends tighter than 45 m (scenery.js `people`); the pits and the flag marshal by the line.
- *  11. The autopilot laps it clean with the setting's own scenery: no gate missed, no crash, never
- *      long off the road.
- *  7b. A lap of 30 s rarely has room for a ramp and a fork (the redesign A4): the pool takes turns,
- *      a ramp on every other circuit and a fork on the rest, and keeps both where they fit.
- *  11b. An animal crosses the road somewhere (animals.js: one on a lap of 30 s, two on a longer one).
- *  12. After the finish the pits' driver parks the car in its box (within 2 m) in 8 s, unharmed (finale.js).
- *  13. The simulated expert (pacer.js, the one drift-humans.test.mjs holds the game to) laps it twice in
- *      each view without a crash (2026-11-29: a faster gravel regenerated a pool where two circuits
- *      crashed the expert in 3D, and the calibration's 15 % failed on the pool, not on the car).
+ *      the start and the finish are one line, on a straight of 170 m or more (110 m after the line).
+ *   2. Three laps of 950 to 1 200 m: the autopilot (par) races them, from a standing start, in RACE s.
+ *   3. 4 or 5 lines a lap, evenly spaced; none within 25 m of a ramp.
+ *   4. Clear of itself: the road never comes within 45 m of another part of itself (80 m apart along it).
+ *   5. Bends of 36 to 140 m radius, at most one under 42 m a lap (the one to brake for). Long straights
+ *      often bend gently on the way (sweepers of 300 to 500 m) or carry a chicane (60 to 85 m, 14° to
+ *      22°); some long bends tighten to 0.7 of their radius halfway round. At least one chicane or
+ *      tightening bend. The engine eases every piece into the next (`EASE`).
+ *   6. 12 m wide everywhere, a kerb and a barrier each side (the engine's; nothing to draw here).
+ *   7. A jump a lap: a ramp across the road on a straight (30 m after its bend, with `rampRun` m of
+ *      straight after it: the flight at the fastest the autopilot takes it, the turbo's share on top,
+ *      and 40 m to land), or a crest or whoops of the relief.
+ *   8. The settings take turns (meadow, forest, plain).
+ *   9. People: two grandstands or more, 30 fans or more at the bends (scenery.js `people`), the pits
+ *      and the flag marshal by the line.
+ *  10. The autopilot races it clean: no rescue, no hard hit.
+ *  11. After the finish the pits' driver parks the car in its box (within 2 m) in 8 s (finale.js).
+ *  12. The simulated expert (pacer.js) races it twice with no rescue, no hard hit and at most two
+ *      touches of the barrier in all.
+ *
+ * (Until v2: laps of 500 to 850 m on a road 7 m wide, hairpins of 16 m, narrow stretches, forks,
+ * animals, gravel; the git history has those standards.)
  */
-import { writeFileSync, readFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as E from '../../public/labs/drift/engine.js';
-import { scenery, solids, seeded, people } from '../../public/labs/drift/scenery.js';
+import { scenery, seeded, people } from '../../public/labs/drift/scenery.js';
 import { park, parked } from '../../public/labs/drift/finale.js';
-import { LEVELS, EXPERT_PACE, driver } from '../../public/labs/drift/pacer.js';
-import { DEFAULT_VIEW } from '../../public/labs/drift/tuning.js';
-import { lap, useView } from './drift-humans.mjs';
+import { LEVELS, driver } from '../../public/labs/drift/pacer.js';
+import { race } from './drift-humans.mjs';
 
 const OUT = fileURLToPath(new URL('../../public/labs/drift/circuits.js', import.meta.url));
 const OUT_DAY = fileURLToPath(new URL('../../public/labs/drift/circuits-day.js', import.meta.url));
@@ -63,18 +49,19 @@ const POOL = 12, POOL_DAY = 28;
 /** A circuit is raced this many times (decision 18). */
 export const LAPS = 3;
 const DEG = Math.PI / 180;
-/** The autopilot's race, its three laps from a standing start (ms). */
-const RACE = [78000, 90000];
+/** A lap's length, m, and the autopilot's race, its three laps from a standing start (ms). */
+export const LAP = [950, 1200];
+const RACE = [72000, 90000];
 const SETTINGS = ['meadow', 'forest', 'plain'];
+/** A bend under this radius is the lap's tight one, m. */
+const TIGHT = 42;
 /**
  * The straight a ramp needs after it: its flight (2 v² lift / gravity) at the fastest the car gets
- * there, and 40 m to land and brake. Since the redesign A4 the speed is the autopilot's at the ramp
- * with the turbo's 25 % on top (`rampRun`), checked once the circuit is raced; a ramp is first placed
- * only where RAMP_MIN m of straight follow it. (Until then it was the top speed's: 155 m, which a lap of
- * 30 s hardly ever has.)
+ * there with the turbo's share on top, and 40 m to land. A ramp is first placed only where RAMP_MIN m
+ * of straight follow it, and `rampRun` is checked once the circuit is raced.
  */
 export const rampRun = v => Math.round(2 * (v * E.TUNING.boostTop) ** 2 * E.TUNING.rampLift / E.TUNING.gravity + 40);
-const RAMP_MIN = 40;
+const RAMP_MIN = 90;
 
 /** Where a list of pieces ends, from the origin facing north: { x, y, h }. */
 export function end(pieces) {
@@ -90,30 +77,29 @@ export function end(pieces) {
 /** A circuit's pieces, closed: arcs turning 360° in all, straights between them, two solved to close. */
 function pieces(rnd) {
   const pick = a => a[Math.floor(rnd() * a.length)];
-  const RADII = [16, 20, 26, 34, 45, 60, 80, 110];
+  const RADII = [36, 45, 58, 75, 100, 140];
   for (let tries = 0; tries < 200; tries++) {
     const n = 4 + Math.floor(rnd() * 3);
     const arcs = [];
     for (let i = 0; i < n - 1; i++) {
       const r = pick(RADII), left = rnd() < 0.68;
-      const most = r < 22 ? 180 : r < 50 ? 120 : r < 100 ? 90 : 60;
+      const most = r < 50 ? 150 : r < 80 ? 110 : 80;
       arcs.push([left ? 'L' : 'R', r, 5 * Math.round((25 + rnd() * (most - 25)) / 5)]);
     }
     const turned = arcs.reduce((t, [k, , d]) => t + (k === 'L' ? d : -d), 0);
     const rest = 360 - turned;
     if (Math.abs(rest) < 20 || Math.abs(rest) > 150) continue;
-    const r = rest > 0 ? pick(RADII.slice(2)) : pick(RADII.slice(4));
+    const r = rest > 0 ? pick(RADII.slice(1)) : pick(RADII.slice(3));
     arcs.splice(Math.floor(rnd() * arcs.length) + 1, 0, [rest > 0 ? 'L' : 'R', r, Math.abs(rest)]);
-    if (arcs.filter(a => a[1] < 22).length > 2) continue;
     // Straights: one before each arc and one after the last (with the first, the start straight)
-    const S = Array.from({ length: arcs.length + 1 }, () => Math.round(15 + Math.pow(rnd(), 0.9) * 110));
+    const S = Array.from({ length: arcs.length + 1 }, () => Math.round(25 + Math.pow(rnd(), 0.9) * 150));
     // Sweepers: a long straight (not the start's, not a solved one) often bends gently on its way, a
-    // wide S that leaves it where it was heading (the owner, 2026-11-27: «más curvas suaves»)
-    // Chicanes (the owner, 2026-11-28, option A: «tramos técnicos»): one long straight in four becomes a
-    // quick left-right-left (or right-left-right) of 30 to 45 m that leaves the car on its line
+    // wide S that leaves it where it was heading (the owner, 2026-11-27: «más curvas suaves»).
+    // Chicanes: one long straight in four becomes a quick left-right-left (or right-left-right) that
+    // leaves the car on its line
     const sweep = S.map(() => {
       const u = rnd();
-      if (u < 0.25) return { r: pick([30, 38, 45]), wave: true, left: rnd() < 0.5, lead: rnd(), chicane: 22 + Math.floor(rnd() * 12) };
+      if (u < 0.25) return { r: pick([60, 70, 85]), wave: true, left: rnd() < 0.5, lead: rnd(), chicane: 14 + Math.floor(rnd() * 9) };
       return u < 0.5 ? { r: pick([300, 400, 500]), wave: rnd() < 0.5, left: rnd() < 0.5, lead: rnd() } : null;
     });
     const straightOf = (m, out) => {
@@ -125,15 +111,15 @@ function pieces(rnd) {
       if (w.chicane) out.chicanes = (out.chicanes || 0) + 1;
       out.push(['S', a], [one, w.r, d], ...(w.wave ? [[two, w.r, 2 * d], [one, w.r, d]] : [[two, w.r, d]]), ['S', Math.round((L - A - a) * 10) / 10]);
     };
-    // Tightening bends: some long bends close up halfway round (their second half at 0.6 of the radius),
+    // Tightening bends: some long bends close up halfway round (their second half at 0.7 of the radius),
     // so the line taken at the entry runs wide at the exit
-    const tighten = arcs.map(a => a[1] >= 45 && a[2] >= 50 && rnd() < 0.35);
+    const tighten = arcs.map(a => a[1] >= 60 && a[2] >= 50 && rnd() < 0.35);
     const arcOf = (i, out) => {
       const [k, r, d] = arcs[i];
       if (!tighten[i]) { out.push(arcs[i]); return; }
       out.tightens = (out.tightens || 0) + 1;
       const d1 = 5 * Math.round(d / 2 / 5);
-      out.push([k, r, d1], [k, Math.round(r * 0.6), d - d1]);
+      out.push([k, r, d1], [k, Math.round(r * 0.7), d - d1]);
     };
     const seq = () => { const out = []; arcs.forEach((a, i) => { straightOf(i, out); arcOf(i, out); }); straightOf(arcs.length, out); return out; };
     // Solve two straights (not the start's ones) whose headings differ enough, so the road closes
@@ -144,33 +130,27 @@ function pieces(rnd) {
     if (!cand.length) continue;
     const [i, j] = pick(cand);
     sweep[i] = sweep[j] = null;
+    // The start and finish on a straight: 110 m after the line, 60 m before it
+    S[0] = Math.max(S[0], 110); S[arcs.length] = Math.max(S[arcs.length], 60);
     S[i] = 0; S[j] = 0;
     const g = end(seq());
     // g + Li·ui + Lj·uj = 0
     const ui = [Math.cos(heads[i]), Math.sin(heads[i])], uj = [Math.cos(heads[j]), Math.sin(heads[j])];
     const det = ui[0] * uj[1] - ui[1] * uj[0];
     const Li = (-g.x * uj[1] + g.y * uj[0]) / det, Lj = (-ui[0] * g.y + ui[1] * g.x) / det;
-    if (!(Li >= 20 && Li <= 220 && Lj >= 20 && Lj <= 220)) continue;
+    if (!(Li >= 20 && Li <= 300 && Lj >= 20 && Lj <= 300)) continue;
     S[i] = Math.round(Li * 10) / 10; S[j] = Math.round(Lj * 10) / 10;
-    // The start and finish on a straight: the first and last straights make it, 60 m or more together
-    if (S[0] < 30) S[0] = 30;
-    if (S[arcs.length] < 30) S[arcs.length] = 30;
-    // Lengthening the start straights reopened the road: solve again
-    S[i] = 0; S[j] = 0;
-    const g2 = end(seq());
-    const Li2 = (-g2.x * uj[1] + g2.y * uj[0]) / det, Lj2 = (-ui[0] * g2.y + ui[1] * g2.x) / det;
-    if (!(Li2 >= 20 && Li2 <= 220 && Lj2 >= 20 && Lj2 <= 220)) continue;
-    S[i] = Math.round(Li2 * 10) / 10; S[j] = Math.round(Lj2 * 10) / 10;
-    // At least one chicane and one more technical bend (a chicane or a tightening bend)
     const out = seq();
-    if (!out.chicanes || (out.chicanes || 0) + (out.tightens || 0) < 2) continue;
+    // At most one tight bend, and at least one chicane or tightening bend
+    if (out.filter(p => p[0] !== 'S' && p[1] < TIGHT).length > 1) continue;
+    if (!((out.chicanes || 0) + (out.tightens || 0))) continue;
     return [...out];
   }
   return null;
 }
 
-/** Whether the road stays 30 m clear of itself (parts 80 m apart along a closed lap). */
-export function clear(t, gap = 30, apart = 80) {
+/** Whether the road stays 45 m clear of itself (parts 80 m apart along a closed lap). */
+export function clear(t, gap = 45, apart = 80) {
   const P = t.pts.filter((_, i) => i % 2 === 0), L = t.length;
   for (let a = 0; a < P.length; a++) for (let b = a + 1; b < P.length; b++) {
     const ds = Math.min(P[b].s - P[a].s, L - (P[b].s - P[a].s));
@@ -195,170 +175,98 @@ function straights(t, most = 1 / 800) {
   return out;
 }
 
-/** The features of a circuit: ramps and forks, keeping clear of each other and the gates. */
-export function features(stage, rnd) {
-  const t = E.buildTrack(stage), L = t.length;
-  const gates = t.gates.map(g => g.s);
+/** A circuit's ramp: on a straight, 30 m after its bend, with RAMP_MIN m of it ahead (and `rampRun`, checked once raced), 25 m clear of the lines. */
+export function ramp(stage, rnd) {
+  const t = E.buildTrack({ ...stage, relief: false }), gates = t.gates.map(g => g.s);
   const nearGate = (s, d) => gates.some(g => Math.abs(g - s) < d) || s < d;
-  const used = [];   // { from, to } stretches already taken
-  const free = (a, b) => used.every(u => b < u.from - 20 || a > u.to + 20);
-  const S = straights(t);
-  // Ramps: on a straight, 30 m after its bend, with RAMP_MIN m of it ahead (and `rampRun`, checked once raced)
-  const ramps = [];
-  for (const st of S.filter(st => st.to - st.from >= 34 + RAMP_MIN).sort(() => rnd() - 0.5)) {
-    if (ramps.length >= 1 + (rnd() < 0.4 ? 1 : 0)) break;
-    // (4 m short of the bend: the ramp sits on the nearest point of the road, up to a step further on)
-    // (the first place clear of the gates, from a random one along it; the finish straight too)
+  for (const st of straights(t).filter(st => st.to - st.from >= 34 + RAMP_MIN).sort(() => rnd() - 0.5)) {
     const a0 = st.from + 30, room = st.to - st.from - 34 - RAMP_MIN, start = rnd() * room;
     for (let k = 0; k <= room; k += 2) {
       const s = Math.round(a0 + (start + k) % (room + 1e-9));
-      if (nearGate(s, 25) || !free(s - 10, s + 30)) continue;
-      ramps.push({ s }); used.push({ from: s - 10, to: s + 30 }); break;
+      if (!nearGate(s, 27)) return [{ s }];
     }
   }
-  // Forks: another road round a bend (the owner, 2026-11-27: «la bifurcación no sirve de mucho porque
-  // es muy breve»), 140 to 280 m long (220 to 400 until the laps of 30 s), so the player sees two ways and picks one. A cut runs inside the
-  // bend: shorter, tighter. A sweep runs outside it: longer, wider, faster. Both paved (gravel cuts until 2026-11-30).
-  const forks = [];
-  const bends = [];
-  for (let i = 0, from = null, turn = 0, kmax = 0; i < t.pts.length; i++) {
-    const p = t.pts[i], k = Math.abs(p.k) > 1 / 400 ? p.k : 0;
-    if (k && from === null) { from = p.s; turn = 0; kmax = 0; }
-    if (from !== null) { turn += p.k * (p.s - (t.pts[i - 1]?.s ?? p.s)); kmax = Math.max(kmax, Math.abs(p.k)); }
-    if (from !== null && (!k || Math.sign(k) !== Math.sign(turn))) { bends.push({ from, to: p.s, turn, kmax }); from = null; }
-  }
-  const want = 1 + (rnd() < 0.4 ? 1 : 0);
-  for (const bd of bends.filter(b => Math.abs(b.turn) >= 35 * DEG && b.kmax <= 1 / 40).sort(() => rnd() - 0.5)) {
-    if (forks.length >= want) break;
-    const len = Math.min(280, Math.max(140, Math.round(bd.to - bd.from + 70 + rnd() * 60)));
-    const mid = (bd.from + bd.to) / 2, from = Math.round(mid - len / 2), to = from + len;
-    if (from < 40 || to > L - 40 || !free(from, to)) continue;
-    // No gate where the roads part or meet
-    if (gates.some(g => (g >= from - 10 && g <= from + 30) || (g >= to - 30 && g <= to + 10))) continue;
-    const cut = rnd() < 0.5, inside = bd.turn > 0 ? 'L' : 'R', side = cut ? inside : (inside === 'L' ? 'R' : 'L');
-    const offset = Math.round(cut ? Math.min(40, 1 / bd.kmax - 26, 22 + rnd() * 18) : 18 + rnd() * 12);
-    if (offset < 18) continue;
-    const fork = { from, to, side, offset };
-    const trial = E.buildTrack({ ...stage, forks: [fork] });
-    const b = trial.branches[0];
-    // Gentle enough to drive (no bend under 24 m), apart from the main road in its middle, clear of the rest
-    if (b.pts.some(q => Math.abs(q.k) > 1 / 24)) continue;
-    const ok = b.pts.every(q => trial.pts.every(p => {
-      const ds = Math.min(Math.abs(p.s - q.s), L - Math.abs(p.s - q.s)), d = Math.hypot(q.x - p.x, q.y - p.y);
-      const middle = q.s > from + len * 0.3 && q.s < to - len * 0.3;
-      return (middle && d < 12) ? false : ds < 60 || d >= 20;
-    }));
-    if (!ok) continue;
-    forks.push(fork); used.push({ from, to });
-  }
-  return { ramps, forks };
+  return [];
 }
 
-/**
- * The technical stretch (the owner, 2026-11-28, option A): a narrow stretch (NARROW m wide, 100 to
- * 160 m, never on a hairpin, a fork or a ramp). (The bend whose grip dropped onto gravel halfway round
- * left on 2026-11-30, with the gravel.)
- */
-export function technical(stage, rnd) {
-  const t = E.buildTrack(stage), L = t.length;
-  const taken = [...(stage.forks || []).map(f => [f.from - 40, f.to + 40]), ...(stage.ramps || []).map(r => [r.s - 40, r.s + 200])];
-  const free = (a, b) => taken.every(([x, y]) => b < x || a > y);
-  const narrow = [];
-  for (let tries = 0; tries < 80 && !narrow.length; tries++) {
-    const len = 100 + Math.round(rnd() * 60), from = Math.round(80 + rnd() * (L - len - 160)), to = from + len;
-    if (!free(from, to) || t.pts.some(p => p.s >= from - 50 && p.s <= to + 50 && (Math.abs(p.k) > 1 / 30 || p.w > 7))) continue;
-    narrow.push({ from, to }); taken.push([from - 20, to + 20]);
-  }
-  return { narrow };
-}
-
-/** Standard 12: after the finish of run `g`, the pits' driver parks the car in its box within 8 s, unharmed. */
+/** Standard 11: after the finish of run `g`, the pits' driver parks the car in its box within 8 s. */
 export function intoPits(g, pit) {
   if (!pit) return false;
-  const hits = g.car.hits.length;
   for (let i = 0; i < 120 * 8 && !parked(g, pit); i++) { E.step(g, park(g, pit)); g.events.length = 0; }
-  return parked(g, pit) && g.car.hits.length === hits && Math.hypot(g.car.x - pit.stop.x, g.car.y - pit.stop.y) < 2;
+  return parked(g, pit) && Math.hypot(g.car.x - pit.stop.x, g.car.y - pit.stop.y) < 2;
 }
 
-/** Circuit number `slot` of a pool (`c` the week's, `d` the day's), drawn from seed n, or null if no draw meets every standard. */
 /** Why draws were turned down, by standard (for tuning the generator: `WHY` after `pool()`). */
 export const WHY = {};
 const no = r => { WHY[r] = (WHY[r] || 0) + 1; return true; };
 /**
- * The standards a circuit's road must meet once its pieces and features are chosen (3 to 13 above):
- * its par (ms) when it meets them all, else null. The generator calls it on every candidate and
- * --check on every committed circuit (`expert` false there: the simulated expert's laps are chaotic
- * enough that another processor flips one; drift-humans.test.mjs holds the week's to its crash rate).
+ * The standards a circuit must meet once its pieces and its ramp are chosen: its par (ms) when it
+ * meets them all, else null. The generator calls it on every candidate and --check on every committed
+ * circuit (`expert` false there: the simulated expert's races are chaotic enough that another
+ * processor flips one; drift-humans.test.mjs holds the week's circuits to what the expert does).
  */
-export function standards(stage, slot, { expert = true } = {}) {
-    const t = E.buildTrack(stage);
-    if ((t.length < 500 || t.length > 850) && no('len')) return null;
-    if (!clear(t) && no('clear')) return null;
-    if (!(slot % 2 ? t.ramps.length : t.branches.length) && no(slot % 2 ? 'ramp' : 'fork')) return null;
-    // Standard 3 again on the road as built: a ramp snaps to the nearest point and the gates move with
-    // the finished road, so a ramp placed 25 m clear could stand 24 m from a gate (c10, 2026-11-29)
-    const gap = (a, b) => { const d = Math.abs(b - a); return Math.min(d, t.length - d); };
-    if (t.ramps.some(r => t.gates.some(gt => gap(gt.s, r.s) < 25)) && no('ramp gate')) return null;
-    // An animal that crosses (animals.js): a lap of 30 s needs room for it
-    if (!t.animals.length && no('animal')) return null;
-    const { stands, crowd } = people(t);
-    if (stands.length < 2 || crowd.filter(c => c.kind === 'fan').length < 30 || crowd.filter(c => c.kind === 'bale').length < 15) { no('people'); return null; }
-    const land = scenery(t, stage.setting);
-    t.solids = solids(land);
-    // The autopilot laps it: the par, clean
-    const g = E.newGame({ track: t });
-    let worstOff = 0;
-    // (and the fastest it takes each ramp, for the room it needs after it)
-    const rampV = t.ramps.map(() => 0);
-    for (let i = 0; i < 120 * 150 && g.mode !== 'done'; i++) {
-      E.step(g, E.autopilot(g)); g.events.length = 0; worstOff = Math.max(worstOff, g.off);
-      t.ramps.forEach((r, k) => { if (Math.abs(g.progress - r.s) < 3) rampV[k] = Math.max(rampV[k], g.car.speed); });
-    }
-    const runs = straights(t);
-    if (t.ramps.some((r, k) => { const st = runs.find(x => r.s >= x.from && r.s <= x.to); return !st || st.to - r.s < rampRun(rampV[k]); }) && no('ramp run')) return null;
-    if ((g.mode !== 'done' || g.missed || g.car.hits.length || worstOff > 1.5) && no('clean')) return null;
-    if ((g.t < RACE[0] || g.t > RACE[1]) && no('race ' + Math.round(g.t / 5000) * 5)) return null;
-    if (!intoPits(g, land.pit) && no('pits')) return null;
-    if (expert && !expertClean(t) && no('expert')) return null;
-    return Math.round(g.t);
+export function standards(stage, { expert = true } = {}) {
+  const t = E.buildTrack(stage);
+  if ((t.length < LAP[0] || t.length > LAP[1]) && no('len ' + Math.round(t.length / 200) * 200)) return null;
+  if (!clear(t) && no('clear')) return null;
+  const gap = (a, b) => { const d = Math.abs(b - a); return Math.min(d, t.length - d); };
+  if (t.ramps.some(r => t.gates.some(gt => gap(gt.s, r.s) < 25)) && no('ramp line')) return null;
+  if (!t.ramps.length && !t.relief.some(f => f.kind === 'crest' || f.kind === 'whoops') && no('jump')) return null;
+  const { stands, crowd } = people(t);
+  if ((stands.length < 2 || crowd.filter(c => c.kind === 'fan').length < 30) && no('people')) return null;
+  const land = scenery(t, stage.setting);
+  if ((!land.pit || !land.marshal) && no('pits')) return null;
+  // The autopilot races it: the par, clean
+  const g = E.newGame({ track: t });
+  let hard = 0;
+  const rampV = t.ramps.map(() => 0);   // the fastest it takes each ramp, for the room it needs after it
+  for (let i = 0; i < 120 * 150 && g.mode !== 'done'; i++) {
+    E.step(g, E.autopilot(g));
+    for (const e of g.events) if (e.type === 'crash') hard++;
+    g.events.length = 0;
+    t.ramps.forEach((r, k) => { if (Math.abs(g.progress - r.s) < 3) rampV[k] = Math.max(rampV[k], g.car.speed); });
+  }
+  const runs = straights(t);
+  if (t.ramps.some((r, k) => { const st = runs.find(x => r.s >= x.from && r.s <= x.to); return !st || st.to - r.s < rampRun(rampV[k]); }) && no('ramp run')) return null;
+  if ((g.mode !== 'done' || g.rescues || hard) && no('clean')) return null;
+  if ((g.t < RACE[0] || g.t > RACE[1]) && no('race ' + Math.round(g.t / 5000) * 5)) return null;
+  const par = Math.round(g.t);
+  if (!intoPits(g, land.pit) && no('park')) return null;
+  if (expert && !expertClean(t) && no('expert')) return null;
+  return par;
 }
 
+/** Circuit number `slot` of a pool (`c` the week's, `d` the day's), drawn from seed n, or null if no draw meets every standard. */
 export function circuit(slot, n, kind = 'c', tries = 400) {
   const setting = SETTINGS[slot % 3];
   const rnd = seeded(kind === 'c' ? `drift:circuit:${n}` : `drift:day:${n}`);
   for (let k = 0; k < tries; k++) {
     const p = pieces(rnd);
     if (!p && no('pieces')) continue;
-    const stage = { id: `${kind}${String(slot + 1).padStart(2, '0')}`, loop: true, laps: LAPS, gates: 4 + Math.floor(rnd() * 2), surface: 'asphalt', setting, pieces: p };
-    let t = E.buildTrack(stage);
-    if ((t.length < 500 || t.length > 850) && no('len ' + Math.round(t.length / 200) * 200)) continue;
+    const stage = { id: `${kind}${String(slot + 1).padStart(2, '0')}`, loop: true, laps: LAPS, gates: 4 + Math.floor(rnd() * 2), setting, pieces: p };
+    const t = E.buildTrack({ ...stage, relief: false });
+    if ((t.length < LAP[0] || t.length > LAP[1]) && no('len ' + Math.round(t.length / 200) * 200)) continue;
     if (!clear(t) && no('clear')) continue;
-    Object.assign(stage, features(stage, rnd));
-    // (a lap of 30 s rarely has room for both, the redesign A4: the pool takes turns, a ramp on every
-    // other circuit and a fork on the rest, and keeps both where they fit)
-    if (!(slot % 2 ? stage.ramps.length : stage.forks.length) && no(slot % 2 ? 'ramp' : 'fork')) continue;
-    const tech = technical(stage, rnd);
-    if (!tech.narrow.length && no('narrow')) continue;
-    stage.narrow = tech.narrow;
-    const par = standards(stage, slot);
+    const ramps = ramp(stage, rnd);
+    if (ramps.length) stage.ramps = ramps;
+    let par = standards(stage);
+    // (a ramp without the room it needs: the circuit may still have its jump from the relief)
+    if (par === null && stage.ramps) { delete stage.ramps; par = standards(stage); }
     if (par === null) continue;
     return { ...stage, par };
   }
   return null;
 }
 
-/** Standard 13: the simulated expert laps it in both views, twice each (the calibration's seeds), with no crash. */
+/** Standard 12: the simulated expert races it twice (the calibration's seeds) with no rescue, no hard hit, two touches at most. */
 export function expertClean(t) {
-  try {
-    for (const scene of ['2d', '3d']) {
-      useView(scene);
-      for (let r = 0; r < 2; r++) {
-        const run = lap(t, driver(LEVELS.expert, EXPERT_PACE, { reach: DEFAULT_VIEW.reach, seed: `expert:${t.id}:${r}` }));
-        if (run.crashes) return false;
-      }
-    }
-    return true;
-  } finally { useView('2d'); }
+  let touches = 0;
+  for (let r = 0; r < 2; r++) {
+    const run = race(t, driver(LEVELS.expert, { seed: `expert:${t.id}:${r}` }));
+    if (!run.done || run.rescues || run.hard) return false;
+    touches += run.touches;
+  }
+  return touches <= 2;
 }
 
 export function pool(kind = 'c', size = POOL) {
@@ -375,7 +283,7 @@ function write(list, day = false) {
   const lines = list.map(line);
   return day ? `/**
  * Drift: the circuits of the day (decision 20), generated by tools/generators/drift-tracks.mjs (do not
- * edit by hand: change the generator and run it), with the week's standards: three laps of about 30 s
+ * edit by hand: change the generator and run it), with the week's standards: three laps of about 26 s
  * for the autopilot (\`par\`, ms, the three laps). The day's circuit is for La Copa, Uno al día and
  * Duels; tracks.js loads this file only when a run needs it.
  */
@@ -384,9 +292,9 @@ ${lines.join('\n')}
 ];
 ` : `/**
  * Drift: the circuits of the weekly rotation, generated by tools/generators/drift-tracks.mjs (do not
- * edit by hand: change the generator and run it). Each one is closed, raced three times, about 30 s a
+ * edit by hand: change the generator and run it). Each one is closed, raced three times, about 26 s a
  * lap for the autopilot (\`par\`, ms, the three laps), and meets the standards written at the top of
- * the generator (docs/rally/core.md, section 4).
+ * the generator (docs/rally/v2/handling.md §6).
  */
 export const CIRCUITS = [
 ${lines.join('\n')}
@@ -401,7 +309,7 @@ if (import.meta.url === `file://${process.argv[1]}`) main();
  * from its own data, its par raced again within PAR_DRIFT. It does not search the pool again: the
  * search races cars thousands of times, and on another processor (CI's x64 against a Mac's arm64) a
  * last bit rounds otherwise and flips which candidate passes, so a full re-run differed on CI with the
- * very same code (2026-11-29). Every standard except the expert's (13) is checked.
+ * very same code (2026-11-29). Every standard except the expert's (12) is checked.
  */
 /** How far a re-raced par may stray from the committed one in --check (a share of it). */
 export const PAR_DRIFT = 0.02;
@@ -414,10 +322,9 @@ async function check() {
     list.forEach((c, slot) => {
       const { par, ...stage } = c;
       if (c.id !== `${kind}${String(slot + 1).padStart(2, '0')}` || c.setting !== SETTINGS[slot % 3]) { bad.push(`${c.id}: not slot ${slot + 1}'s id or setting`); return; }
-      const again = standards(stage, slot, { expert: false });
+      const again = standards(stage, { expert: false });
       if (again === null) bad.push(`${c.id}: fails a standard`);
-      // The par is a raced time: on another processor (CI's x64 against a Mac's arm64) a last bit rounds
-      // otherwise and a lap of a sliding car drifts a few ms (d12 and d26, 2026-11-29)
+      // The par is a raced time: on another processor a last bit rounds otherwise and a lap drifts a few ms
       else if (Math.abs(again - par) > par * PAR_DRIFT) bad.push(`${c.id}: par ${again} against ${par}`);
     });
   }
@@ -427,6 +334,8 @@ async function check() {
 
 async function main() {
   if (process.argv.includes('--check')) return check();
-  const files = [[OUT, write(pool('c', POOL))], [OUT_DAY, write(pool('d', POOL_DAY), true)]];
+  const week = pool('c', POOL);
+  console.log('week', week.length, JSON.stringify(WHY));
+  const files = [[OUT, write(week)], [OUT_DAY, write(pool('d', POOL_DAY), true)]];
   for (const [f, text] of files) { writeFileSync(f, text); console.log(`wrote ${f}`); }
 }

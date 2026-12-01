@@ -4,7 +4,7 @@
  * Only the look: where each thing stands and which are solid stays in scenery.js, so the circuits'
  * pars do not move.
  *
- *   addProp(m, it, ctx)   a tree, a dead tree, a stump, a bush, a rock, a bale or a fan
+ *   addProp(m, it, ctx)   a tree, a dead tree, a stump, a bush, a rock, a hay bale or a fan
  *   addStand(m, st, ctx)  a grandstand: three tiers of seated fans, a roof on posts, a rail and a banner
  *
  * `ctx` is { S (the setting), wetK, shadow(m, x, y, r, len), face(x, y) (the heading toward the
@@ -144,8 +144,8 @@ export function addProp(m, it, { S, wetK = 1, shadow, face, z = 0, fans = null }
       const a = tw + i * 2.3 + 0.5;
       m.blob(x + Math.cos(a) * r * 1.15, y + Math.sin(a) * r * 1.15, z, r * 0.18, r * 0.16, 5, rgb(S.rock[i % 2], wetK), a);
     }
-  } else if (it.kind === 'hay' || it.kind === 'bale') {
-    const cols = it.kind === 'hay' ? S.hay : CROWD.bale, c0 = rgb(cols[v % 2], wetK), c1 = rgb(cols[(v + 1) % 2], wetK * 0.9);
+  } else if (it.kind === 'hay') {
+    const cols = S.hay, c0 = rgb(cols[v % 2], wetK), c1 = rgb(cols[(v + 1) % 2], wetK * 0.9);
     shadow(m, x, y, r * 0.9, r * 0.6);
     // A round bale: the straw, two twine bands, the face spiralled in two shades
     m.cone(x, y, z, z + r * 1.3, r, r, 10, c0, tw, false);

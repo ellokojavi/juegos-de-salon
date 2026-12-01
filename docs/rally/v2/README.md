@@ -133,8 +133,9 @@ chasing a ghost over three laps, and never stopped by a mistake.**
 | **A race with a ritual** | A ghost and a gap; no start | Start lights and a perfect start to earn; the ghost drawn as a car with its name, the gap to it on a chip; three medals by time, set by a simulated novice, intermediate and expert, so the next one is always near; the finish in the pits |
 | **A world with a face** | Three palettes | A race venue (kerbs, barriers, gantry, billboards, lamps) in three settings with a sun, a sky and a horizon; smoke, sparks, light trails, glow |
 
-The prototype of the new handling (`tools/generators/drift-v2-proto.mjs`, run it) drove the same
-simulated thumbs over today's circuits, widened and scaled by 1.3:
+Before anything was built, a 100-line prototype of the new handling drove the same simulated thumbs
+over the old circuits, widened and scaled by 1.3 (phase V1 then built it: the engine's own numbers,
+on circuits made for it, are in [handling.md](handling.md) §6 and `docs/games/drift.md`):
 
 | Driver | Lap | Median speed | Wall touches a lap | Drifting | Stuck |
 |---|---|---|---|---|---|
@@ -187,7 +188,7 @@ preview before the merge (D-429), no auto-merge until they say so.
 | Phase | What the owner can do when it is merged | Spec | Size | Builder |
 |---|---|---|---|---|
 | **V0 · Sign-off and the look** | Done, 2026-12-01: the decisions answered, and five real screenshots of the `lakes` setting beside today's shown as a link (branch `mockups-drift-v0`, with the spike's patch) | this page, [look.md](look.md) §0 | small | strong |
-| **V1 · Flat out** **F** | Drive the new car on new circuits between barriers, with the scenery of today: full throttle on a finger, automatic drift, turbo, walls | [handling.md](handling.md) §1–§6 | large: the engine, the controls, the generator, the calibration | strong |
+| **V1 · Flat out** **F** | Built, 2026-12-01; the owner's feel round on the preview decides its merge. Drive the new car on new circuits between barriers, with the scenery of today: full throttle on a finger, automatic drift, turbo, walls | [handling.md](handling.md) §1–§6 | large: the engine, the controls, the generator, the calibration | strong |
 | **V2 · The start and the medals** | Start under the gantry's lights and earn a perfect start, land a jump clean for a small turbo, chase three medals by time | [handling.md](handling.md) §7–§9, [game.md](game.md) §1–§3 | small | any |
 | **V3 · The renderer** | See the same race with a sky and a sun, a road without stair-steps, soft smoke, glowing lights; the game steps its quality down on a slow phone | [look.md](look.md) §1–§3 | large | strong |
 | **V4 · The venue** | Race in three settings with barriers, kerbs, a gantry, lamps, billboards | [look.md](look.md) §4 | medium, mostly drawing | any |

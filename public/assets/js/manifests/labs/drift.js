@@ -9,9 +9,9 @@ export default {
     "pt": "Derrapagem"
   },
   "tagline": {
-    "es": "Derrapa contra el reloj por un circuito con subidas y bajadas, puerta por puerta.",
-    "en": "Slide against the clock round a circuit of climbs and drops, gate by gate.",
-    "pt": "Derrape contra o relógio num circuito com subidas e descidas, portão por portão."
+    "es": "Corre contra el reloj y tu fantasma, y derrapa en cada curva para cargar el turbo.",
+    "en": "Race the clock and your ghost, and drift through every bend to charge the turbo.",
+    "pt": "Corra contra o relógio e o seu fantasma, e derrape em cada curva para carregar o turbo."
   },
   "keywords": {
     "es": [
