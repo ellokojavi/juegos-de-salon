@@ -74,6 +74,15 @@ juega» (or the «📖 Instrucciones» dialog), for the level on the lever, repl
 then opens the level straight on the house's 3, 2, 1, ¡A jugar! (`cuenta-regresiva.js`), and ↻ Otra vez counts too.
 The pictures live in `how.js` (copied from each level's page), their styles in `how.css`, their words in
 `rules.js` (`pasos`). Each level waits for `../game.js` to answer `wobbles:intro` (3 s at most, then its own card).
+**Game memory and Back (C-6, D-628), same flag:** each level records its seed and the input of every simulation step
+that changed (`rec`, only the change points) and `../game.js` saves it with `createSessionStore('wobbles')`
+every second of play, on `pagehide` and when hidden. The cover shows «⏯ Hay una partida a medias» (its level
+and points) over the lever: Continuar opens `<level>/?resume=1`, which replays the steps (exact: fixed steps,
+seeded) and holds the game under 3, 2, 1. Back or ‹ mid-game asks Seguir / Reiniciar / Salir (`back-guard.js`,
+armed inside the player's first touch), pausing and saving meanwhile; Salir keeps it for the cover.
+The card's veil (`#card.wait`) covers the field until the page knows how it starts, and the countdown is on
+before the card goes, so the empty field never blinks.
+
 Off, nothing changes. Launching it removes each level's start card and `como`.
 
 ## Lab tools and the hard level's top
@@ -166,5 +175,4 @@ All with the same root: the two levels are prototypes kept whole, as the owner a
 `docs/memory-debt.json`, D-601). The cover follows the canons.
 
 - **C-2**: no `engine.js` or `engine.test.mjs`: the physics lives in each level's page.
-- **C-6**: a round lasts a minute or two and is not resumed: no `session.js`.
 - **C-7**: no sharing through `compartir.js`, no `trackStart`/`trackFinish` (only the cover's visit).

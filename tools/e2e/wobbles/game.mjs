@@ -85,6 +85,36 @@ for (const level of ['easy', 'hard']) {
   await b.evaluate("document.getElementById('cBtn').click(); 1"); await sleep(400);
   ok(await b.evaluate("document.getElementById('card').hidden && !!document.getElementById('cuenta')"), `how-${level}: ↻ Again counts 3, 2, 1 too`);
 }
+// A game left halfway (C-6): saved as it goes, offered on the cover, and resumed where it was by replaying it
+for (const level of ['easy', 'hard']) {
+  await b.go(SITE + `/wobbles/${level}/?seed=11&spin=0`); await sleep(4300);
+  // A few pieces dropped (Space is a tap), so the game to resume has a pile and points
+  await b.evaluate(level === 'easy' ? "[200, 1400, 2600, 3800].forEach(t => setTimeout(() => dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' })), t)); 1" : '1');
+  await sleep(level === 'easy' ? 6500 : 2600);
+  await b.go(SITE + '/wobbles/'); await sleep(1200);
+  // What was saved last, when the level was left
+  const saved = await b.evaluate("JSON.parse(localStorage.getItem('juegos-de-salon:wobbles:session') || 'null')");
+  ok(saved && saved.level === level && !saved.done && saved.steps > 0, `resume-${level}: the game is saved as it goes (${saved?.steps} steps)`);
+  const before = JSON.stringify({ t: +(saved.steps / 120).toFixed(3), score: saved.score });
+  ok(await b.evaluate("!!document.getElementById('btn-resume') && !!document.getElementById('btn-resume-delete')"), `resume-${level}: the cover offers ⏯ Continuar and Borrar`);
+  if (level === 'easy') await b.shot('resume-cover');
+  await b.evaluate("document.getElementById('btn-resume').click(); 1"); await sleep(900);
+  ok(await b.evaluate(`location.pathname === '/wobbles/${level}/' && window.__balanza.state === 'hold' && !!document.getElementById('cuenta')`), `resume-${level}: Continuar opens the level held under 3, 2, 1`);
+  const after = await b.evaluate("JSON.stringify((({ t, score }) => ({ t: +t.toFixed(3), score }))(window.__balanza.S))");
+  ok(after === before && (level === 'hard' || saved.score > 0), `resume-${level}: the replayed game is where it was (${after} vs ${before})`);
+  await sleep(3600);
+  ok(await b.evaluate("window.__balanza.state === 'play'"), `resume-${level}: it plays on after ¡A jugar!`);
+  // Back mid-game asks to stay, start over or leave (D-432), and pauses meanwhile
+  // The guard is armed inside the player's first touch of the resumed game
+  await b.evaluate("document.getElementById('cv').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); 1"); await sleep(200);
+  await b.evaluate("document.querySelector('a.back').click(); 1"); await sleep(400);
+  ok(await b.evaluate("!!document.getElementById('btn-back-guard-stay') && !!document.getElementById('btn-back-guard-restart') && !!document.getElementById('btn-back-guard-leave') && window.__balanza.state === 'pause'"), `resume-${level}: ‹ mid-game asks Seguir, Reiniciar or Salir, paused`);
+  if (level === 'easy') await b.shot('back-guard');
+  await b.evaluate("document.getElementById('btn-back-guard-leave').click(); 1"); await sleep(1200);
+  ok(await b.evaluate("location.pathname === '/wobbles/' && !!document.getElementById('btn-resume')"), `resume-${level}: Salir goes to the cover, which keeps the game to resume`);
+  await b.evaluate("document.getElementById('btn-resume-delete').click(); 1"); await sleep(200);
+  ok(await b.evaluate("!document.getElementById('btn-resume') && !localStorage.getItem('juegos-de-salon:wobbles:session')"), `resume-${level}: Borrar forgets it`);
+}
 b.flags({ 'wobbles-how': 'off' });
 // The old lab paths lead to the new ones, with what was behind them (C-18)
 for (const [from, to] of [['/labs/wobbles/', '/wobbles/'], ['/labs/wobbles/easy/?seed=7', '/wobbles/easy/'], ['/labs/wobbles/hard/?seed=7', '/wobbles/hard/']]) {

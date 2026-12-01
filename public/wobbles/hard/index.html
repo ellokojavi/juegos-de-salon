@@ -105,6 +105,8 @@
     font: 400 1.35rem var(--font-display); letter-spacing: 0.06em; color: #3a1200;
     background: linear-gradient(180deg, #ffe27a, var(--yellow)); box-shadow: 0 4px 0 #9a4a00, 0 8px 22px rgba(255, 210, 63, 0.3);
   }
+  /* Until the page knows how a game starts (../game.js), only the veil: no empty card, no empty field */
+  #card.wait .in { visibility: hidden; }
   #cBtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #9a4a00; }
   #chip { background: none; padding: 0; width: 106px; height: 28px; }
   /* The three hearts: a canvas of their own over the middle of the top bar, tall enough for the pieces of a broken one to fall */
@@ -150,7 +152,7 @@
   <script type="module">import '../../assets/js/instalable.js';</script>
 <body>
 <header>
-  <a href="../" aria-label="Volver a la portada">‹</a>
+  <a class="back" href="../" aria-label="Volver a la portada">‹</a>
   <h1>⚖️ <span>Tembleque</span></h1>
   <button id="mute" aria-label="Sonido">🔊</button>
 </header>
@@ -158,7 +160,7 @@
   <canvas id="cv"></canvas>
   <canvas id="hearts" aria-hidden="true"></canvas>
   <div id="hud"><span id="count"></span><span id="chip"></span><span id="score"></span></div>
-  <div id="card"><div class="in">
+  <div id="card" class="wait"><div class="in">
     <div id="cEmoji"></div><h2 id="cTitle"></h2><div id="cBody"></div><button id="cBtn"></button>
     <!-- The result's shared blocks (C-19), filled by ../game.js: rankings notice, exits, breakdown, table -->
     <div id="cAviso"></div><div id="cExits"></div><div id="cDetail"></div><div id="cRank"></div>
@@ -1824,7 +1826,7 @@ function hud() {
 
 /* ---------- the flow ---------- */
 const card = $('#card');
-function showCard(emoji, title, html, btn) { $('#cEmoji').textContent = emoji; $('#cTitle').textContent = title; $('#cBody').innerHTML = html; $('#cBtn').textContent = btn; card.hidden = false; }
+function showCard(emoji, title, html, btn) { card.classList.remove('wait'); $('#cEmoji').textContent = emoji; $('#cTitle').textContent = title; $('#cBody').innerHTML = html; $('#cBtn').textContent = btn; card.hidden = false; }
 /* The instructions: four steps, each with a small moving picture (SVG, moved by the page's CSS). */
 const cube = (x, y, s, [top, right, left]) => `<polygon points="${x},${y - s * 0.5} ${x + s * 0.87},${y} ${x},${y + s * 0.5} ${x - s * 0.87},${y}" fill="${top}"/><polygon points="${x - s * 0.87},${y} ${x},${y + s * 0.5} ${x},${y + s * 1.5} ${x - s * 0.87},${y + s}" fill="${left}"/><polygon points="${x},${y + s * 0.5} ${x + s * 0.87},${y} ${x + s * 0.87},${y + s} ${x},${y + s * 1.5}" fill="${right}"/>`;
 const TEAL = ['#5fefe2', '#23ac9f', '#19806f'], ROSE = ['#ff6fae', '#d92574', '#a01a55'];
@@ -1886,20 +1888,20 @@ function seedPile(S, n) {
   return true;
 }
 
-function start() {
-  const seed = seedParam != null ? Number(seedParam) | 0 : Date.now() | 0;
+function start(seed = seedParam != null ? Number(seedParam) | 0 : Date.now() | 0) {
   S = newGame(seed, fromParam);
   timeFrom = 0;
   // More pieces than the disc holds tip it while they are laid: then it starts over with fewer, down to what fits
   for (let n = startPieces; n > 0 && !seedPile(S, n); n -= 2) S = newGame(seed, fromParam);
   if (S.phase !== 'play') S = newGame(seed, fromParam);
-  state = 'play'; acc = 0; chispas = []; anillos = []; floats = []; says = []; banner = null; zoom = 1; card.hidden = true; document.dispatchEvent(new Event('wobbles:clear'));
+  state = 'play'; acc = 0; chispas = []; anillos = []; floats = []; says = []; banner = null; zoom = 1; card.hidden = true; document.dispatchEvent(new Event('wobbles:clear')); recStart();
   target = { x: 0, z: 0 }; dropQ = false; drag = null; turning = null; twist = null; fingers.clear(); seen = null; yaw = 0;
   // The opening turn, at the start of every game (`?spin=0` skips it: lab only)
   opening = query.get('spin') === '0' ? null : 0; sinceOpening = opening == null ? 99 : 0; handQ = null;
 }
 function finish() {
   state = 'over';
+  recSave(true);
   const s = Math.round(S.t - timeFrom), time = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   const lines = [S.capsized ? ui('b3BdTipped') : '', some('b3BdPieces', S.landed), some('b3BdPerfects', S.perfects, { p: S.bonus }),
     ui('b3BdStreak', { n: S.best }), ui('b3BdHeight', { m: decimal(S.peak) }), ui('b3BdTime', { t: time })].filter(Boolean);
@@ -2088,13 +2090,16 @@ function frame(ts) {
     for (let n = 0; acc >= DT && n < 8; n++) {
       const inp = S.held ? { x: target.x, z: target.z, q: handQ, drop: dropQ } : null;
       dropQ = false;
+      recStep(inp && [inp.x, inp.z, inp.q, inp.drop ? 1 : 0]);
       advance(S, inp); acc -= DT;
       for (const e of S.ev) onEvent(e); S.ev.length = 0;
       // A new piece in hand: it starts where the game put it (under the pointer, for a mouse), and a finger still down goes on from there
       if (S.held && S.held !== seen) { seen = S.held; handQ = null; if (drag) { drag.grab = false; drag.held = 0; drag.armed = true; } target = mouseAt ? underPointer(mouseAt) : { x: seen.x, z: seen.z }; }
     }
     if (acc > DT * 8) acc = 0;
+    if (rec && rec.steps - rec.savedAt >= 120) recSave();
     if (S.done) finish();
+    onAsk();
   }
   if (state === 'play' && card.hidden && last && gap > 0) pace(gap);
   fx(dt);
@@ -2103,23 +2108,63 @@ function frame(ts) {
   hud(); drawHearts();
   requestAnimationFrame(frame);
 }
-/**
- * The start (lab: flag wobbles-how, the owner, 2026-11-30): with it on, how to play is on the cover and a game opens
- * on 3, 2, 1, ¡A jugar! (the house's countdown, from ../game.js), ↻ Again too; off, this page's own start card.
- * ../game.js answers with `wobbles:intro`; if it never does, the card shows.
- */
 let countdown = null;
+/* ---------- Game memory (C-6) and Back mid-game (D-432), lab: flag wobbles-how ---------- */
+/**
+ * The simulation is exact (fixed steps, seeded), so a game is its seed and what the player did at each step:
+ * it is kept as that, only the steps where the input changed (../game.js saves it with session.js), and
+ * resumed by playing it back step by step. `rec` is the game being recorded: null with the flag off.
+ */
+let rec = null, recOn = false, held = null;
+function recStart() { rec = recOn ? { seed: S.seed, pieces: startPieces, steps: 0, ins: [], last: 'null', savedAt: 0 } : null; if (rec) document.dispatchEvent(new Event('wobbles:started')); }
+function recStep(v) {
+  if (!rec) return;
+  const k = JSON.stringify(v ?? null);
+  if (k !== rec.last) { rec.ins.push([rec.steps, v ?? null]); rec.last = k; }
+  rec.steps++;
+}
+function recSave(done) {
+  if (!rec) return;
+  rec.savedAt = rec.steps;
+  document.dispatchEvent(new CustomEvent('wobbles:save', { detail: { seed: rec.seed, pieces: rec.pieces, steps: rec.steps, ins: rec.ins, score: S.score, done: !!done } }));
+  if (done) rec = null;
+}
+/** Plays a saved game back to where it was left, and holds it there for the countdown. */
+function resumeGame(saved) {
+  startPieces = Math.max(0, Math.min(START_MAX, saved.pieces | 0));
+  start(saved.seed | 0);
+  let j = 0, cur = null;
+  for (let n = 0; n < saved.steps && S.phase === 'play'; n++) {
+    if (j < saved.ins.length && saved.ins[j][0] === n) cur = saved.ins[j++][1];
+    recStep(cur); advance(S, cur && { x: cur[0], z: cur[1], q: cur[2], drop: !!cur[3] }); S.ev.length = 0;
+  }
+  { const c = cur; if (S.held) { seen = S.held; target = c ? { x: c[0], z: c[1] } : { x: S.held.x, z: S.held.z }; handQ = c ? c[2] : null; } opening = null; yaw = 0; sinceOpening = 99; }
+  state = 'hold';
+}
+/** Mid-game the page waits on Back's question («¿Salir de la partida?»): the game pauses and is saved. */
+function onAsk() { if (state === 'play' && document.getElementById('back-guard')) { state = 'pause'; drag = null; turning = null; twist = null; fingers.clear(); keys.clear(); recSave(); } }
+addEventListener('pagehide', () => recSave());
+document.addEventListener('visibilitychange', () => { if (document.hidden) recSave(); });
+document.addEventListener('wobbles:restart', () => { if (state === 'play' || state === 'pause' || state === 'hold') begin(); });
 function begin() {
   if (!countdown) return start();
-  card.hidden = true;
-  countdown(start);
+  // The countdown first, then the card goes: nothing of the empty field shows between them
+  countdown(() => { if (held) { held = null; state = 'play'; acc = 0; } else start(); });
+  card.hidden = true; card.classList.remove('wait');
 }
+/**
+ * The start (lab: flag wobbles-how, the owner, 2026-11-30): with it on, how to play is on the cover and a game opens
+ * on 3, 2, 1, ¡A jugar! (the house's countdown, from ../game.js), ↻ Again too, and a game left halfway resumes where
+ * it was; off, this page's own start card. ../game.js answers with `wobbles:intro`; if it never does, the card shows.
+ * Until then the card's veil covers the field (`.wait`), so it never shows empty.
+ */
 function intro() {
-  card.hidden = true;
   const late = setTimeout(ready, 3000);
   document.addEventListener('wobbles:intro', ({ detail }) => {
     clearTimeout(late);
     countdown = detail?.countdown || null;
+    recOn = !!countdown;
+    if (countdown && detail.resume) { resumeGame(detail.resume); held = true; }
     if (countdown) begin(); else ready();
   }, { once: true });
 }
