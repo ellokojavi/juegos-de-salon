@@ -92,7 +92,7 @@ is faster.
 | `lat` | 22 | 20–26 | m/s² sideways the tyres hold |
 | `rMin` | 10 | 7–14 | m, the tightest turn at walking pace (as built: 7 turned too sharply off the line) |
 | `offMost` | 35° | 30–45 | as built: the most the travel may turn away from the road's direction. Without it, full lock held from the line turned the car round in the 15 m between the barriers; at 60° it met the barrier square and stopped dead (the player agent, 2026-12-01) |
-| `assist` | 1.2 | 0.6–1.8 | 1/s: how fast the car turns back along the road when the thumb is centred |
+| `assist` | 0.6 (1.2 until 2026-12-01: a thumb that never steered still finished) | 0.6–1.8 | 1/s: how fast the car turns back along the road when the thumb is centred |
 | `scrub` | 3 | 2–4 | m/s² at full lock at the top speed |
 | `steerTime` | 0.10 | 0.08–0.15 | s from centre to full lock |
 | `gripAngle` | 4° | fixed | how far the nose leans into a bend without drifting (a look) |
@@ -104,15 +104,15 @@ is faster.
 | `autoSpeed` | 0.5 | fixed | × `top` |
 | `autoRate` | 0.6 | 0.5–0.8 | how fast an automatic drift charges against one started by hand |
 | `driftLevels` | [0.45, 1.0, 1.7] | kept | s of charge to each level |
-| `turboTime` | [0.6, 1.0, 1.5] | | s the turbo burns per level |
-| `boostTop`, `boostAccel` | 1.2, 22 | | top × and m/s² while it burns |
+| `turboTime` | [0.5, 1.1, 2.0] ([0.6, 1.0, 1.5] until 2026-12-01: the full drift pays most) | | s the turbo burns per level |
+| `boostTop`, `boostAccel` | 1.28, 26 (1.2, 22 until 2026-12-01) | | top × and m/s² while it burns |
 | `kerb` | 1.5 | fixed | m of kerb between the road's edge and the barrier |
 | `kerbDrag`, `kerbGrip` | 2, 0.9 | | m/s² and `lat` × on the kerb |
-| `wallMu` | 0.6 | 0.5–1.0 | speed lost per m/s of speed into the barrier (as built: 1.0 stopped a car that met it at 45°) |
-| `wallFlat` | 0.20 | 0.15–0.25 | the share of the speed a hit costs, in full from `wallFull` (6 m/s into the barrier), nothing under `wallFrom` (1 m/s): as built, so a graze is not a hit |
-| `wallDrag` | 5 | 3–8 | as built: m/s² while the car slides along the barrier |
+| `wallMu` | 0.8 (0.6 until 2026-12-01: a tester felt no hit) | 0.5–1.0 | speed lost per m/s of speed into the barrier (as built: 1.0 stopped a car that met it at 45°) |
+| `wallFlat` | 0.30 (0.20 until 2026-12-01) | 0.15–0.35 | the share of the speed a hit costs, in full from `wallFull` (6 m/s into the barrier), nothing under `wallFrom` (1 m/s): as built, so a graze is not a hit |
+| `wallDrag` | 8 (5 until 2026-12-01) | 3–8 | as built: m/s² while the car slides along the barrier |
 | `hardVn`, `hardLoss` | 12, 0.35 | | a hit harder than this m/s into the barrier costs this share more |
-| `stun` | 0.35 | 0.25–0.5 | s without throttle after a touch |
+| `stun` | 0.6 (0.35 until 2026-12-01) | 0.25–0.6 | s without throttle after a touch |
 | `wallOut` | 0.05 | fixed | rad the car leaves the barrier at |
 | `airSteer` | 0.3 | fixed | the share of the steering kept in the air |
 | `gravity`, `slope`, `rampLift` | kept | | the air and the hills, as v1 |
@@ -206,7 +206,7 @@ The same generator, proportioned for the new car. Changes to `pieces()` and the 
 | Solved straights | 20 to 220 m | 20 to 300 m |
 | Start straight | 60 m | **170 m** or more (110 m before the line's first bend, 60 m after the last one) |
 | Lap length | 500 to 850 m | **950 to 1 200 m** |
-| The race (`RACE`, the expert's three laps) | 78 to 90 s | **72 to 90 s** |
+| The race (`RACE`, the autopilot's laps) | 78 to 90 s | **72 to 90 s** for three laps; **46 to 62 s** for two since 2026-12-01 |
 | Clear of itself (`clear`) | 30 m | **45 m** (the road is wider and has barriers) |
 | Width (`ROAD_WIDTH`) | 7 m, 9 on hairpins, 5.2 narrow | **12 m everywhere** |
 | Standard 5b (narrow stretch) | required | **removed** (`narrow`, `NARROW`) |

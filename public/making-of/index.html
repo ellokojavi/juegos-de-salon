@@ -43,7 +43,7 @@
         design the system that builds, tests and ships it.</p>
       <div class="mo-stats">
         <div><b data-stat="games">25+</b><span>games, in 3 languages</span></div>
-        <div><b data-stat="weeks">11</b><span>weeks from first commit</span></div>
+        <div><b data-stat="weeks">12</b><span>weeks from first commit</span></div>
         <div><b data-stat="prs">1,729</b><span>changes merged (PRs), by <i data-stat="contributors">3</i> contributors</span></div>
         <div><b data-stat="decisions">628</b><span>written decisions</span></div>
         <div><b data-stat="tests">307</b><span>test files, plus browser scripts</span></div>
@@ -110,11 +110,11 @@
         <div><b data-traction="best">126</b><span>games finished on the best day so far</span></div>
         <div><b data-traction="peak7">250+</b><span>different phones in the best week</span></div>
         <div><b data-traction="peak30">650+</b><span>different phones in the best 30 days</span></div>
-        <div><b data-traction="peakDay">170+</b><span>different phones on the best day</span></div>
+        <div><b data-traction="peakDay">172</b><span>different phones on the best day</span></div>
         <div><b data-traction="topGame">🥷 Shinobi</b><span data-traction="topGameNote">the most played game: 400+ games finished</span></div>
         <div><b>$0</b><span>spent on ads</span></div>
       </div>
-      <p class="mo-sub mo-small">Counted by the site itself every day, up to <span data-traction="asOf">13 November 2026</span>. The best day, week and 30 days are records to date, not the latest figures. A phone is one browser. Games played on a single phone, without an online room, are counted only since 18 October, so the real total is higher.</p>
+      <p class="mo-sub mo-small">Counted by the site itself every day, up to <span data-traction="asOf">yesterday</span>. The best day, week and 30 days are records to date, not the latest figures. A phone is one browser. Games played on a single phone, without an online room, are counted only since 18 October, so the real total is higher.</p>
       <a class="mo-next" href="#panel">Next: The panel <span aria-hidden="true">↓</span></a>
     </section>
 
@@ -427,7 +427,8 @@
         if (!t?.asOf) return;
         const day = new Date(`${t.asOf}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
         const set = (k, v) => document.querySelectorAll(`[data-traction="${k}"]`).forEach(e => { e.textContent = v; });
-        ['total', 'bestWeek', 'peak7', 'peak30', 'peakDay'].forEach(k => { if (t[k] > 0) set(k, plus(t[k])); });
+        if (t.peakDay > 0) set('peakDay', t.peakDay.toLocaleString('en-US'));
+        ['total', 'bestWeek', 'peak7', 'peak30'].forEach(k => { if (t[k] > 0) set(k, plus(t[k])); });
         if (t.best > 0) set('best', t.best.toLocaleString('en-US'));
         set('asOf', day);
         // The most played game: its id, shown with the name and emoji the player reads

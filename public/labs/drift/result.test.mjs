@@ -36,7 +36,7 @@ ok('a run against its own ghost: every stretch green, one line per lap', () => {
   marks.forEach(lap => assert.equal(lap.length, track.gates.length));
   assert.ok(marks.flat().every(m => m === 'ahead'), JSON.stringify(marks));
   assert.equal(squares(marks).split('\n').length, track.laps);
-  assert.match(squares(marks), /^(🟩+\n){2}🟩+$/u);
+  assert.match(squares(marks), /^🟩+\n🟩+$/u);
 });
 
 ok('a stretch lost: yellow when close, red when not, and the next stretches green again', () => {

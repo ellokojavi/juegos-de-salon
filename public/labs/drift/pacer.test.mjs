@@ -19,7 +19,7 @@ ok('on every circuit the three drivers finish with no rescue, each near its par,
     assert.ok(gh, `${id}: the ${level} finishes with no rescue`);
     assert.equal(gh.sim, level);
     const r = gh.time / TRACKS[id].par;
-    assert.ok(r > 0.93 && r < 1.2, `${id}: the ${level} at ${r.toFixed(2)}× par`);
+    assert.ok(r > 0.93 && r < 1.32, `${id}: the ${level} at ${r.toFixed(2)}× par`);
     assert.ok(poseAt(gh, 0).x !== undefined && poseAt(gh, gh.clock).done, `${id}: a ghost to follow`);
   }
 });
@@ -43,7 +43,7 @@ ok('the expert is the fastest of the three on every circuit, and its race sets t
     assert.equal(medalFor(m.gold, m), 'gold'); assert.equal(medalFor(m.silver, m), 'silver');
     assert.equal(medalFor(m.bronze, m), 'bronze'); assert.equal(medalFor(m.bronze + 1, m), null);
   }
-  assert.deepEqual(MEDALS, { silver: 1.07, bronze: 1.14 });
+  assert.deepEqual(MEDALS, { silver: 1.12, bronze: 1.2 });
   assert.equal(medalsOf(null), null);
 });
 
