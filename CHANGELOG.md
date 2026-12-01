@@ -1,5 +1,70 @@
 # Changelog
 
+## 1.56.13 — 2026-11-30
+- **Derrape (labs): a plan for its next version.** A full review of the game and a proposal in phases (docs only: nothing in the game changes yet).
+
+## 1.56.12 — 2026-11-30
+- **Tooling**: the live-site browser gets its own lab key (`e2e-live`), so a session plays a lab game on juegosdesalon.cl before calling it live (D-629).
+
+## 1.56.11 — 2026-11-30
+- **Gemelos (lab)**: «🔀 Otro tablero» on the result and the cover plays a new random board right away, as many times as wanted; the daily board stays one a day.
+
+## 1.56.10 — 2026-12-01
+- **🔥 Popular, this week**: the home page's order and its three 🔥 Popular games follow the games finished in the last four weeks.
+
+## 1.56.9 — 2026-11-30
+- **Derrape (labs): paved circuits with hills.** Every circuit is now asphalt in all three climates, and each one climbs and drops between 9 and 25 m with long hills and valleys round the lap, not only small bumps.
+
+## 1.56.8 — 2026-11-30
+- **Artefactos (lab):** failed and stopped runs now leave a dashed ghost trail with an end marker until the next try, the bottom laser floor pulses in red and orange, the ball shows its roll and squashes on impact, selecting or dragging a fan shades its wind reach, sound effects vary by surface and play a pentatonic combo across parts, and overlapping fixed pieces were removed from the level pool and generator.
+
+## 1.56.7 — 2026-11-30
+- **⚖️ Tembleque, in the lab** (flag `wobbles-how`): no more blink of the empty field before 3, 2, 1; a game left halfway is saved and offered on the cover (⏯ Continuar or Borrar) and resumes where it was; going back mid-game asks to keep playing, start over or leave (D-628, now a canon for every game).
+
+## 1.56.6 — 2026-11-30
+- **⚖️ Tembleque, in the lab** (flag `wobbles-how`): the cover's «Cómo se juega» shows each level's steps with their moving pictures (the level's start card moved there, the old three lines gone), and a level opens straight on 3, 2, 1, ¡A jugar!, ↻ Otra vez too.
+
+## 1.56.5 — 2026-11-30
+- **Derrape (labs): more control in the bends at top speed.** Turning harder than the tyres hold now scrubs speed instead of carrying the car straight into the barriers, so steering into a bend too fast slows the car and tightens its line.
+
+## 1.56.4 — 2026-11-29
+### Changed
+- Derrape (lab): the phone's Back during a run now offers to restart, besides keeping on and leaving. The shared back guard takes an optional restart (`backGuard().restartWith(fn)`), and only a game that registers one shows it.
+- Derrape (lab): the 🔧 panel no longer picks a setting. Each circuit always uses its own weather (☀️ sunny meadow, 🌅 forest at sunset, 🌙 plain at night), shown in the circuit chips, so testing only needs the stage.
+- Derrape e2e: the reverse check starts from a known place (the car put back on the road at the last gate, then a short run forward). Where the earlier slides left the car was chaotic, and on CI it ended off the road against a tree, which no car backs through.
+
+## 1.56.3 — 2026-11-29
+- **Derrape (labs): more control slowing down.** Letting go of the throttle now slows the car, the brake is stronger and bites with less thumb travel, and the circle's deeper red shows where it is full.
+
+## 1.56.2 — 2026-11-29
+### Changed
+- Derrape (lab): gravel is faster with more slide. The top speed is 58 m/s, only 6 % under asphalt; the car pulls 30 % harder (10 % in 3D, where it already pulled harder); grip drops from 10 to 9 m/s² and the car lines up again more slowly (`gravelAlign` 0.5). The circuits were regenerated and the simulated drivers' paces solved again.
+- Drift circuit generator: a circuit now goes in only if the simulated expert laps it in both views without crashing (standard 13), and no ramp may stand within 25 m of a gate on the finished road.
+- E2E scripts: with no `SITE`, the check that the local server serves this tree now also covers the default port (8765), so a run against another server fails with a clear message instead of «localStorage access denied».
+- Drift circuit generator: `--check` (the generator's test) validates each committed circuit against the standards from its own data, with its par within 2 %, in about a second instead of 50 s. Re-running the whole search gave a different pool on CI's x64 than on a Mac's arm64.
+- `wait-pr.mjs`: run from the PR's branch right after a push, it no longer reports the previous commit's red check; it waits until GitHub shows the pushed head.
+- Derrape e2e: the brake-while-turning check reads after 300 ms, and the reverse check first gets the car running again if a slow machine let it leave the road and be put back at the last gate. Both had failed on CI with the faster gravel.
+- `wait-pr.mjs`: a red required check is reported only when two reads in a row show it. Right after a push, the first read can still list the previous commit's red check.
+
+## 1.56.1 — 2026-11-29
+- **Derrape (labs): one circle to drive.** The Simple and Pro controls are gone. Now one finger on the screen is the centre of a circle: slide it up to speed up, down to brake or reverse, and sideways to steer, all at once. Back in the middle, the car rolls. Tap a second finger to drift. The simulated drivers and the medal times were solved again for the circle. Backing up, even while steering, no longer turns the camera: it only follows the car while the car goes forward.
+
+## 1.56.0 — 2026-11-29
+- **Christmas on the home page**, from December 20 to noon on the 25th: a snowy Christmas Eve, snow falling behind the games, a sleigh crossing the sky, and now and then Santa, a penguin or a gift on a balloon dropping by. Every page takes its palette and its snow, like the Thanksgiving skin. A skin can now end at an hour of its last day (`ends`), and the panel's 🎨 Skins shows it.
+
+## 1.55.12 — 2026-11-30
+- **Duels (lab) always end with a winner**: when a duel ends level, the one who played more rounds wins, then the one with more points, then the faster; if nobody played, the one challenged wins.
+- **Duels (lab) have an end screen for every round**: whether you won the round, are ahead or behind on points, or are waiting for your rival, with the duel's card and its rounds; the last round celebrates the win with a trophy and confetti, or shows the loss, with ⚔️ Rematch.
+
+## 1.55.11 — 2026-11-29
+- Usability round of 2026-11-29: the Sudoku "coming soon" asset is recorded as still behind the app (nothing changes for players).
+
+## 1.55.10 — 2026-11-29
+- **Processes round 2026-11-29**: the ideas agent's "weakest finish" now counts each one-player game whole instead of splitting it by difficulty (`weakFinish` in `tools/agents/ideas.mjs`, with its test). A game records its difficulty only when it ends, so the split showed 0 % finished on the base game and 100 % on each difficulty (Paint Mines, Plots). The changelog was collected and the end-to-end durations refreshed.
+
+## 1.55.9 — 2026-11-29
+- **Docs: the end-to-end guide names the same-tree guard** (`same-tree.mjs`).
+
 ## 1.55.8 — 2026-11-28
 - **Derrape (labs): reverse with the Pro controls.** To back up, the pedal had to be slid far down; with a short slide the car barely moved. Now a short slide of the right thumb brakes fully, and once the car stops it backs up at full speed. An «R» under the pedal shows you are reversing.
 
