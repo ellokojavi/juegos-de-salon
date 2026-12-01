@@ -15,7 +15,7 @@ import { cryptoRand } from './code.js';
 import { ALL_GAMES, GAME_VARIANTS } from '../assets/js/games.js';
 import { cachedFlags, stateOf } from '../assets/js/flags.js';
 export { LETRAS, CODIGO, esCodigo, codigoAlAzar } from './code.js';
-export { reloj, pausaDeLectura, mmss } from './clock.js';
+export { reloj, gameClock, pausaDeLectura, mmss } from './clock.js';
 
 /**
  * El calendario de siempre de cada modalidad. El último siempre es la final, que vale doble.

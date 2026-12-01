@@ -6,7 +6,7 @@ import {
   CALENDARIOS, POZO, POZO_ABIERTO, POZO_FIJO, calendarioValido, calendarioAlAzar, PUNTOS, esCodigo, codigoAlAzar, pidAlAzar, PID, limpiarNombre, claveNombre, esPin, hashPin,
   fechaEn, sumarDias, medianoche, ventanas, nuevaMeta, diaActual, abierto, cerrado, terminada, inscripcionAbierta,
   aliasLimpio, esAlias, menosJuegos, provisoria, ultimoDiaVisto, marcaDelDia, aliasHasta, ALIAS_LIBRE_MS,
-  estadoDia, puedeComodin, multiplicador, comodinAuto, comodinEfectivo, ultimoDiaComodin, AUTO_WILD_FROM, posicionesDelDia, tabla, desempate, faltan, medallas, reloj, pausaDeLectura, mmss, juegoDelDia, evolucion,
+  estadoDia, puedeComodin, multiplicador, comodinAuto, comodinEfectivo, ultimoDiaComodin, AUTO_WILD_FROM, posicionesDelDia, tabla, desempate, faltan, medallas, reloj, gameClock, pausaDeLectura, mmss, juegoDelDia, evolucion,
   fuera, enRiesgo, AUSENCIAS, cerrarEn, conCierre, cerradaAntes, anulado, puedeCerrar, VARIANTES, diaDeCal, entradaCal, varianteDelDia, calendario, NEW_RULES, newRulesOn, withNewRules,
   semanaAlAzar, ESTILOS_SEMANA, tieneFinal, SIN_FINAL, esFinal,
   TRIO, findeAlAzar, findeAbierto, FINDE_HASTA, rondasDelDia, estadoEnLista, recorteLista, podioDecidido,
@@ -499,6 +499,41 @@ test('reloj activo', () => {
   assert.equal(reloj.leer(r, 12000), 5000);
   assert.equal(mmss(65000), '1:05');
   assert.equal(mmss(3725000), '1:02:05');
+});
+
+test('the clock of one game: hidden, reading and stopped all hold it; stopped is for good (D-95, D-130, D-277)', () => {
+  let t = 0, hidden = false;
+  const c = gameClock({ value: reloj.nuevo(0), now: () => t, hidden: () => hidden });
+  t = 1000;
+  assert.equal(c.read(), 1000);
+  // Out of sight: held; back: runs again
+  hidden = true; assert.equal(c.visibility(), true); t = 5000; assert.equal(c.read(), 1000);
+  hidden = false; c.visibility(); t = 6000; assert.equal(c.read(), 2000);
+  // Reading a verdict: held, and coming back to the page does not start it
+  const paused = [];
+  const end = c.pause(60000, { onPause: () => paused.push('p') });
+  assert.deepEqual(paused, ['p']);
+  hidden = true; c.visibility(); hidden = false; c.visibility();
+  t = 9000; assert.equal(c.read(), 2000, 'the page coming back does not end the reading pause');
+  // A second verdict replaces the first, still held
+  const end2 = c.pause(60000);
+  end(); t = 10000; assert.equal(c.read(), 2000, 'ending a replaced pause does not start the clock');
+  end2(); t = 11000; assert.equal(c.read(), 3000);
+  // Hidden while the pause ends: still held until the page is back
+  const end3 = c.pause(60000); hidden = true; c.visibility(); end3();
+  t = 12000; assert.equal(c.read(), 3000);
+  hidden = false; c.visibility();
+  // Stopped: for good, the first time only
+  t = 13000;
+  assert.equal(c.stop(), true); assert.equal(c.stop(), false);
+  assert.equal(c.stopped, true);
+  t = 20000; assert.equal(c.read(), 4000);
+  assert.equal(c.visibility(), false);
+  const late = c.pause(10); late();
+  t = 30000; assert.equal(c.read(), 4000, 'nothing starts a stopped clock');
+  // Loaded already stopped (a reload after the board ended)
+  const d = gameClock({ value: { ms: 7000, desde: null }, stopped: true, now: () => t, hidden: () => false });
+  assert.equal(d.visibility(), false); assert.equal(d.read(), 7000);
 });
 
 test('juegos de menos en la tabla parcial (D-126)', () => {

@@ -934,13 +934,19 @@
    "title": "Las acciones que no se deshacen piden confirmación",
    "doc": "docs/USABILIDAD.md",
    "form": [
+    "check",
     "judged"
    ],
    "reviewer": "usability agent (.claude/agents/usability.md)",
-   "why": "meaning, timing and clarity need a reader",
+   "why": "which actions need it, and how the armed label reads, need a reader; the test keeps every two-tap button on the one shared createConfirm",
    "applies": [
+    "public/**/*.html",
     "public/**/game.js",
-    "public/**/*.html"
+    "public/**/ui.js",
+    "public/assets/js/confirm-tap.js"
+   ],
+   "enforcedBy": [
+    "public/assets/js/confirm-tap.test.mjs"
    ]
   },
   {

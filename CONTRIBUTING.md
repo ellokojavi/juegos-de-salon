@@ -69,7 +69,7 @@ many as you need.
 
 <!-- generated: rules (node tools/agents/rules.mjs contributing) -->
 
-79 rules are registered in `docs/rules.json` (index in [docs/RULES.md](docs/RULES.md)): 47 🤖 checked and 9 📈 ratcheted by tests, 54 👁 judged by a reviewer. A bot comment on your PR lists the 👁 rules its files touch. They live in:
+79 rules are registered in `docs/rules.json` (index in [docs/RULES.md](docs/RULES.md)): 48 🤖 checked and 9 📈 ratcheted by tests, 54 👁 judged by a reviewer. A bot comment on your PR lists the 👁 rules its files touch. They live in:
 
 - [docs/RULES.md](docs/RULES.md): R-10, R-8, R-9
 - [docs/DESIGN.md](docs/DESIGN.md): visual-measured, level-lever

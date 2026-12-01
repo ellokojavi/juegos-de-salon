@@ -16,13 +16,12 @@
  * el primer toque lo arma y el segundo lo hace, y el reloj sigue.
  */
 import * as motor from './engine.js';
+import { createConfirm } from '../../../assets/js/confirm-tap.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 /** El radio con que se dibuja un nudo y el radio en que se lo puede tomar, en píxeles de pantalla. */
 const RADIO_PX = 11;
 const TOMAR_PX = 24;
-/** Cuánto dura armado "Reiniciar nivel" esperando el segundo toque, como Borrar todo en Zip. */
-const CONFIRMAR_MS = 3000;
 
 /**
  * Un hilo dibujado como cuerda (D-182): un borde oscuro, el alma del color del hilo y encima las
@@ -92,14 +91,14 @@ export function montar(raiz, ctx) {
   const capaHilos = svgEl('g', { class: 'des-hilos' });
   const capaNudos = svgEl('g', { class: 'des-nudos' });
   tablero.append(capaHilos, capaNudos);
-  let armado = false, armadoTimer = null;
-  const desarmar = () => { armado = false; clearTimeout(armadoTimer); };
+  // "Reiniciar nivel" waits for a second tap, like Zip's Clear all
+  const confirma = createConfirm({ onLapse: () => { if (raiz.isConnected) pintarReiniciar(); } });
+  const desarmar = () => confirma.disarm();
   const reiniciar = el('button', {
     type: 'button', class: 'btn btn--ghost btn--sm', id: 'btn-reiniciar',
     onClick: () => {
       if (quieto() || vilo) return;
-      if (armado) {
-        desarmar();
+      if (confirma.tap()) {
         J.pos = null; guardar();
         SFX.splash(); vibrate([20, 30, 20]);
         // Mientras los nudos vuelven no se pueden tomar
@@ -107,9 +106,7 @@ export function montar(raiz, ctx) {
         llevarA(p.inicio, () => { cambiando = false; pintar(); });
         return;
       }
-      armado = true; SFX.tap(); vibrate(15);
-      clearTimeout(armadoTimer);
-      armadoTimer = setTimeout(() => { armado = false; if (raiz.isConnected) pintarReiniciar(); }, CONFIRMAR_MS);
+      SFX.tap(); vibrate(15);
       pintarReiniciar();
     },
   });
@@ -118,8 +115,8 @@ export function montar(raiz, ctx) {
   const pintarReiniciar = () => {
     reiniciar.disabled = !p || quieto() || pos.every((q, v) => q[0] === p.inicio[v][0] && q[1] === p.inicio[v][1]);
     if (reiniciar.disabled) desarmar();
-    reiniciar.classList.toggle('armado', armado);
-    reiniciar.textContent = armado ? T.desResetSure : `🔄 ${T.desReset}`;
+    reiniciar.classList.toggle('armado', confirma.is());
+    reiniciar.textContent = confirma.is() ? T.desResetSure : `🔄 ${T.desReset}`;
   };
   // El aviso del final va debajo del tablero: si fuera arriba, al aparecer lo correría bajo el dedo
   caja.append(cabeza, el('p', { class: 'muted center', style: 'margin:0' }, T.desHint), tablero, estado, acciones, aviso);
@@ -248,7 +245,7 @@ export function montar(raiz, ctx) {
   tablero.addEventListener('pointerdown', ev => {
     if (vilo || quieto()) return;
     // Tocar el tablero deja "Reiniciar nivel" sin armar: el segundo toque tiene que ser seguido
-    if (armado) { desarmar(); pintarReiniciar(); }
+    if (desarmar()) pintarReiniciar();
     const [x, y] = punto(ev), alcance = TOMAR_PX * escala();
     // El nudo más cercano dentro del alcance: los que se dibujan juntos se pueden tomar igual
     let v = null, mejor = alcance;

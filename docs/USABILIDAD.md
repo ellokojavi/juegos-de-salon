@@ -82,8 +82,11 @@ The usability agent runs the lint first, never re-reports what it covers, and sp
 - 👁 **U-14 · Cada cosa en su momento de la copa** (D-116): la invitación mientras se pueda
   entrar (en Administrar, D-176), la tabla parcial mientras se juega, el resumen al terminar,
   "sacar" nunca con la copa terminada.
-- 👁 **U-15 · Las acciones que no se deshacen piden confirmación** (rendirse, eliminar la copa,
+- 🤖👁 **U-15 · Las acciones que no se deshacen piden confirmación** (rendirse, eliminar la copa,
   cerrar la inscripción, mover el inicio). Eliminar pide escribir el nombre.
+  In a game, a button that asks for a second tap (Clear all, Give up, a paid hint) goes through
+  `createConfirm` (`public/assets/js/confirm-tap.js`): the first tap arms it, a second within 3 s acts,
+  and it lapses on its own. No game writes that state machine by hand (`confirm-tap.test.mjs`, R-6).
 
 - 👁 **U-16 · Las reglas están a mano sin estorbar:** plegadas debajo del tablero en cada juego
   (D-133), con las mismas palabras de los botones.

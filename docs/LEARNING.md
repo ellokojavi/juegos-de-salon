@@ -18,7 +18,8 @@ This programme works on the border between the two halves, with two goals of equ
    is `/making-of/`, the unlisted English page the owner projects for executives: when a
    learning changes, update it there too. Its headline numbers (games, weeks, PRs, decisions,
    test files) count themselves when the page opens, from `ALL_GAMES` and GitHub's public API
-   (unauthenticated, from the viewer's browser); the written numbers are only the fallback if a
+   (unauthenticated, from the viewer's browser): PRs, decisions and test files show the exact live
+   count, not rounded; the written numbers are only the fallback if a
    source does not answer, so refresh them now and then. The *Traction* numbers (games finished,
    different phones) come from `controls/traction`, which the daily `traction` workflow writes
    with the panel's own functions (`tools/firebase/traction.mjs`, D-554). Its gameplay clips
