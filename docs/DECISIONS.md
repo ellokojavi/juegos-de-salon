@@ -24,7 +24,7 @@ Where today's rule is and which decisions explain it: those in force that still 
 | Topic | Today's rule | Decisions |
 |---|---|---|
 | Structure and paths | C-2, C-18 | D-1, D-2, D-3, D-24, D-192, D-198, D-214, D-256, D-266, D-269, D-270, D-280, D-281, D-284, D-286, D-289, D-293, D-297, D-310, D-311, D-316, D-372, D-420, D-422, D-434, D-468, D-479, D-480, D-498, D-509, D-510, D-511, D-515, D-516, D-517, D-528, D-529, D-532, D-534, D-535, D-542, D-550, D-556, D-567, D-579, D-588, D-591, D-592, D-593, D-594, D-601, D-606, D-617 |
-| Identity and texts | C-1 | D-11, D-30, D-49, D-177, D-184, D-324, D-457, D-488, D-533, D-535, D-570, D-576, D-594, D-622, D-623, D-626 |
+| Identity and texts | C-1 | D-11, D-30, D-49, D-177, D-184, D-324, D-457, D-488, D-533, D-535, D-570, D-576, D-594, D-622, D-623, D-626, D-630 |
 | Dated card decks | `docs/games/timeline.md` | D-37, D-277, D-278, D-314 |
 | 🕵️ Agentes (board, clues in four languages, traps) | `docs/games/agents.md` | D-286, D-287, D-288, D-421, D-442, D-583 |
 | 🖌️ Pintaminas, the lab's colour Minesweeper (drawings and their colours, brushes, no-guess board, hard mode, help, giving up) | `docs/games/paint-mines.md` | D-289, D-290, D-291, D-292, D-296, D-298, D-332 |
@@ -55,7 +55,7 @@ Where today's rule is and which decisions explain it: those in force that still 
 | Marketing | `marketing/README.md` | D-178, D-380, D-410, D-454, D-456, D-494, D-505, D-529, D-591 |
 | Installable app and phone notifications | C-2, [PWA-NOTIFICACIONES.md](PWA-NOTIFICACIONES.md) | D-221, D-222, D-223, D-224, D-225, D-227, D-228, D-229, D-230, D-232, D-233, D-504, D-538, D-544, D-545, D-546, D-564, D-565, D-571, D-574, D-609, D-614 |
 
-## In force (610)
+## In force (611)
 
 | D | Title | Status |
 |---|---|---|
@@ -241,7 +241,7 @@ Where today's rule is and which decisions explain it: those in force that still 
 | [D-188](decisions/D-188.md) | Random game: a die rolling over the menu | amended by D-374 |
 | [D-189](decisions/D-189.md) | Outside contributions: fork, PR and protected `main` | current |
 | [D-190](decisions/D-190.md) | Desenredo leaves the lab | current |
-| [D-191](decisions/D-191.md) | A new language enters through the lab: German | amended by D-195, D-197, D-231 |
+| [D-191](decisions/D-191.md) | A new language enters through the lab: German | amended by D-195, D-197, D-231, D-630 |
 | [D-192](decisions/D-192.md) | The site in `public/`, folders in English and the workshop tidied | amended by D-198, D-205, D-535 |
 | [D-193](decisions/D-193.md) | End-to-end tests run on their own on GitHub | amended by D-216, D-302, D-307 |
 | [D-194](decisions/D-194.md) | German: Hochdeutsch for the three countries, Central European time, spoken umlauts and no flash | current |
@@ -669,6 +669,7 @@ Where today's rule is and which decisions explain it: those in force that still 
 | [D-627](decisions/D-627.md) | A mistake found is fixed at its root, unasked | current |
 | [D-628](decisions/D-628.md) | Every game keeps a game left halfway and asks before Back takes it | current |
 | [D-629](decisions/D-629.md) | A blocked access is the session's to solve first; the live browser has its own lab key | current |
+| [D-630](decisions/D-630.md) | A game's chip that does not fit whole shows only its emoji | current |
 
 ## No longer in force (14)
 

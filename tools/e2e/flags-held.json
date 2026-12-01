@@ -58,5 +58,8 @@
   },
   "wobbles-how": {
     "state": "off"
+  },
+  "chip-emoji": {
+    "state": "off"
   }
 }
