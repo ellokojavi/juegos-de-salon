@@ -15,6 +15,7 @@
  */
 import { rgb } from './gl3d.js';
 import { CROWD, PIT, seeded } from './scenery.js';
+import { runs } from './font5x7.js';
 
 const LOOK = {
   trunk: '#4a3424', trunkDark: '#3a281b', jeans: ['#2a2f45', '#3a3a40', '#4a3a2c', '#24345a'], shoe: '#1a1a1e',
@@ -311,4 +312,50 @@ export function addPit(m, pit, { z = 0 } = {}) {
   // The box on the apron where the car stops: two yellow lines across, one along the road's edge
   const st = (pit.stop.x - pit.x) * c + (pit.stop.y - pit.y) * s;   // the stop, m along from the hangar's middle
   for (const a of [st - 2.8, st + 2.8]) flat(a - 0.1, a + 0.1, -D - pit.apron - 0.1, -D - 0.8, 0.12, rgb(PIT.line));
+}
+
+/**
+ * What lies on the road (pickups.js), at the origin, its face toward ±x (the road's direction): a clock
+ * is a coin standing on its edge, cyan for −1 s and gold for −3 s, its worth painted on both faces in
+ * the 5 × 7 font; a ring is a hoop across the lane, orange and yellow, that the car drives through.
+ */
+export function pickupMesh(m, kind) {
+  if (kind === 'ring') {
+    const R = 2.1, zc = 2.2, t = 0.16, n = 24;
+    for (let i = 0; i < n; i++) {
+      const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2, col = rgb(i % 2 ? '#ffd23f' : '#ff8a1f');
+      const P = (a, r, x) => [x, Math.cos(a) * r, zc + Math.sin(a) * r];
+      for (const [r0, r1, x0, x1] of [[R - t, R + t, -t, -t], [R - t, R + t, t, t], [R + t, R + t, -t, t], [R - t, R - t, -t, t]]) {
+        m.quad(P(a0, r0, x0), P(a1, r0, x0), P(a1, r1, x1), P(a0, r1, x1), col);
+        m.quad(P(a0, r1, x1), P(a1, r1, x1), P(a1, r0, x0), P(a0, r0, x0), col);
+      }
+    }
+    // Two posts to the road, so it stands
+    for (const y of [-R, R]) m.box(0, y, (zc - R) / 2, 0.08, 0.08, (zc - R) / 2 + 0.01, 0, [rgb('#2a2a33'), rgb('#2a2a33')]);
+    return m;
+  }
+  const gold = kind === 'gold', face = rgb(gold ? '#ffd23f' : '#4ff5e6'), rim = rgb(gold ? '#c9961a' : '#169e93');
+  const r = gold ? 1.05 : 0.9, zc = 1.45, w = 0.09, n = 20;
+  const P = (a, x, k = 1) => [x, Math.cos(a) * r * k, zc + Math.sin(a) * r * k];
+  for (let i = 0; i < n; i++) {
+    const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2;
+    m.tri([w, 0, zc], P(a0, w), P(a1, w), face); m.tri([-w, 0, zc], P(a1, -w), P(a0, -w), face);
+    m.quad(P(a0, -w), P(a1, -w), P(a1, w), P(a0, w), rim);
+    // A darker ring round each face, as a coin's edge
+    for (const x of [w + 0.004, -w - 0.004]) m.quad(P(a0, x, 0.82), P(a1, x, 0.82), P(a1, x), P(a0, x), rim);
+  }
+  // Its worth on both faces: «-1» or «-3», white, read from either side
+  const { runs: list, cols, rows } = runs(gold ? '-3' : '-1');
+  const px = r * 1.3 / cols, white = rgb('#ffffff');
+  for (const side of [1, -1]) {
+    const x = side * (w + 0.01);
+    for (const q of list) {
+      const u0 = (q.col - cols / 2) * px, u1 = u0 + q.len * px, v0 = zc + (rows / 2 - q.row) * px, v1 = v0 - px;
+      // (read from +x the reader's right is −y; from −x it is +y)
+      const Y = u => -side * u;
+      m.quad([x, Y(u0), v1], [x, Y(u1), v1], [x, Y(u1), v0], [x, Y(u0), v0], white);
+      m.quad([x, Y(u0), v0], [x, Y(u1), v0], [x, Y(u1), v1], [x, Y(u0), v1], white);
+    }
+  }
+  return m;
 }

@@ -310,7 +310,7 @@ function play(e) {
   if (e.type === 'gate') {
     SFX.reveal(); vibrate(15);
     // The split against the ghost (not at a lap's end: the lap's time shows there)
-    const gap = G.ghost && e.gate < S.g.track.gates.length - 1 ? gapAt(G.ghost, raceProgress(S.g), S.g.t) : null;
+    const gap = G.ghost && e.gate < S.g.track.gates.length - 1 ? gapAt(G.ghost, raceProgress(S.g), E.raceTime(S.g)) : null;
     if (gap !== null) { const d = Math.round(gap * 10) / 10 || 0; flash(fmt(T.ghostGap, { d: GAP.format(d) }), d < 0 ? 'ahead' : ''); }
     if (S.g.mode !== 'done') save();
   }
@@ -325,21 +325,35 @@ function play(e) {
   else if (e.type === 'scrape') vibrate(20);
   else if (e.type === 'rescue') SFX.tap();
   else if (e.type === 'charge') vibrate(12 * e.level);
-  else if (e.type === 'turbo') { SFX.pass(); vibrate([20, 30, 20 * e.level]); boom(e.level); }
+  else if (e.type === 'turbo') { SFX.pass(); vibrate([20, 30, 20 * e.level]); boom(e.level, e.streak >= 2 ? fmt(T.streak, { n: e.streak }) : ''); }
+  // What lies on the road (pickups.js): a clock pops its seconds, a ring fires its turbo
+  else if (e.type === 'pickup' && e.kind === 'ring') { SFX.pass(); vibrate([20, 30, 40]); boom(2, '', T.ring); }
+  else if (e.type === 'pickup') { SFX.reveal(); vibrate(e.kind === 'gold' ? [25, 40, 25] : 25); gain(e.ms, e.kind); }
+  else if (e.type === 'streakLost') flash(fmt(T.streakLost, { n: e.streak }), 'lost');
   // A hop over a small bump makes no noise: only a real flight (off a ramp, over a crest) does
   else if (e.type === 'jump' && !e.crest) SFX.flip();
   else if (e.type === 'land' && e.t > 0.25) { SFX.dice(); vibrate(40); }
   else if (e.type === 'finish') finish();
 }
 
-/** The turbo's reward: the screen's edges flare in its level's colour and its name pops over the car, bigger each level. */
-function boom(level) {
+/**
+ * The turbo's reward: the screen's edges flare in its level's colour and its name pops over the car,
+ * bigger each level; in a streak, the streak's count under it (engine.js `streak`).
+ */
+function boom(level, streak = '', name = T[`turbo${level}`]) {
   const stage = $('#stage');
   stage.querySelectorAll('.dr-boom, .dr-flare').forEach(x => x.remove());
   const flare = el('div', { class: `dr-flare dr-flare--${level}`, 'aria-hidden': 'true' });
-  const word = el('div', { class: `dr-boom dr-boom--${level}`, 'aria-hidden': 'true' }, T[`turbo${level}`]);
+  const word = el('div', { class: `dr-boom dr-boom--${level}`, 'aria-hidden': 'true' }, name, ...(streak ? [el('small', { class: 'dr-streak' }, streak)] : []));
   stage.append(flare, word);
   setTimeout(() => { flare.remove(); word.remove(); }, 900);
+}
+
+/** A clock taken (pickups.js): its seconds pop over the clock in the corner, cyan or gold, and go up to it. */
+function gain(ms, kind) {
+  const tag = el('div', { class: `dr-gain dr-gain--${kind}`, role: 'status' }, fmt(T.gain, { s: Math.round(ms / 1000) }));
+  $('#stage').append(tag);
+  setTimeout(() => tag.remove(), 1200);
 }
 
 /** A pill over the road for a moment: a lap's time, a split (`kind`: 'ahead' green, 'best' gold). */
@@ -354,12 +368,12 @@ let map = null;
 function paintHud(ghost = null) {
   const g = S.g;
   (map ||= minimap($('#map'))).draw(g, ghost);
-  $('#clock').textContent = E.clock(g.t);
+  $('#clock').textContent = E.clock(E.raceTime(g));
   // The lap on a circuit raced more than once (the redesign A4), else the gate
   const total = g.track.gates.length, laps = g.track.laps;
   $('#gate').textContent = laps > 1 ? fmt(T.lapOf, { n: Math.min(g.lap + 1, laps), total: laps }) : fmt(T.gateOf, { n: Math.min(g.gate + 1, total), total });
   // The gap to the ghost at this point of the lap: green ahead, plain behind
-  const gap = G.ghost && g.mode === 'play' ? gapAt(G.ghost, raceProgress(g), g.t) : null, gl = $('#ghost-gap');
+  const gap = G.ghost && g.mode === 'play' ? gapAt(G.ghost, raceProgress(g), E.raceTime(g)) : null, gl = $('#ghost-gap');
   gl.hidden = gap === null;
   if (gap !== null) {
     const d = Math.round(gap * 10) / 10 || 0;   // the tenth shown, and its colour, agree (no green «+0,0»)

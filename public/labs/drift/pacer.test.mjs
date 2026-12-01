@@ -18,8 +18,9 @@ ok('on every circuit the three drivers finish with no rescue, each near its par,
     const gh = pacerGhost(armed(id), { level });
     assert.ok(gh, `${id}: the ${level} finishes with no rescue`);
     assert.equal(gh.sim, level);
+    // (the par is the autopilot's, which takes what lies on its way; the drivers go for the clocks: pickups.js)
     const r = gh.time / TRACKS[id].par;
-    assert.ok(r > 0.93 && r < 1.32, `${id}: the ${level} at ${r.toFixed(2)}× par`);
+    assert.ok(r > 0.75 && r < 1.6, `${id}: the ${level} at ${r.toFixed(2)}× par`);
     assert.ok(poseAt(gh, 0).x !== undefined && poseAt(gh, gh.clock).done, `${id}: a ghost to follow`);
   }
 });
@@ -43,7 +44,7 @@ ok('the expert is the fastest of the three on every circuit, and its race sets t
     assert.equal(medalFor(m.gold, m), 'gold'); assert.equal(medalFor(m.silver, m), 'silver');
     assert.equal(medalFor(m.bronze, m), 'bronze'); assert.equal(medalFor(m.bronze + 1, m), null);
   }
-  assert.deepEqual(MEDALS, { silver: 1.12, bronze: 1.2 });
+  assert.deepEqual(MEDALS, { silver: 1.25, bronze: 1.4 });
   assert.equal(medalsOf(null), null);
 });
 

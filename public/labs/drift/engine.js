@@ -25,6 +25,16 @@
  * (`turboTime`, `boostTop`, `boostAccel`), `g.boostLevel` saying which. A barrier ends it with nothing.
  * Events: `drift`, `charge`, `turbo`, `lost`.
  *
+ * **The streak** (the owner, 2026-12-01: «algún otro tipo de incentivo»): turbos fired one after another
+ * with no hit on the barrier between them make a streak (`g.streak`), and each turbo of it burns longer:
+ * × (1 + `streakStep` × the turbos before it, up to `streakMax` of them). A hit ends it.
+ * Events: `streakLost`.
+ *
+ * **What lies on the road** (pickups.js): clocks that take time off the race clock and rings that fire a
+ * turbo, taken once a lap by driving through them. The race clock, the one the player reads and the
+ * medals count, is `raceTime(g)`: the steps' clock `g.t` less what the clocks took off (`g.bonus`).
+ * Events: `pickup`.
+ *
  * **The kerb and the barrier.** Beside the road runs a kerb `kerb` m wide (a wheel on it drags) and
  * then a barrier, both sides, the whole lap. The barrier is not stored: it is the car's distance from
  * the centreline (`g.side`) against the road's half width. A car into it keeps the speed it has along
@@ -46,6 +56,7 @@
  */
 
 import { relief, heightAt, gradeAt } from './relief.js';
+import { place as placePickups, collect, RING_TIME } from './pickups.js';
 
 /** The fixed step: 1/120 s. */
 export const STEP = 1 / 120;
@@ -95,6 +106,8 @@ export const TUNING = {
   slope: 9.8,             // m/s² per unit of grade: what a hill takes going up and gives going down
   rescueAfter: 2,         // s nearly stopped with the throttle down before the car is put back on the road
   rescueSpeed: 12,        // m/s it is put back at
+  streakStep: 0.2,        // a streak's turbo burns this share longer for each turbo before it…
+  streakMax: 3,           // …counting this many at most (× 1.6)
 };
 /** The values as shipped, to compare a tuned run against and to put back. */
 export const DEFAULT_TUNING = Object.freeze({ ...TUNING });
@@ -205,6 +218,7 @@ export function buildTrack(stage) {
   // The relief last: it keeps its jumps away from the ramps
   if (stage.relief !== false) relief(track); else { track.relief = []; for (const p of pts) { p.e = 0; p.g = 0; } }
   walls(track);
+  track.pickups = placePickups(track);
   return track;
 }
 
@@ -274,6 +288,7 @@ export function newGame({ track, mode = 'ready' }) {
     idx: 0, progress: 0, side: 0, events: [],
     boost: 0, boostLevel: 0, drift: 0, driftLevel: 0, hold: 0, letGo: 0, rate: 1,
     touches: 0, hitCool: 0, stall: 0, rescues: 0,
+    bonus: 0, taken: [], streak: 0,
   };
 }
 
@@ -316,6 +331,7 @@ export function step(g, input = IDLE) {
       g.events.push({ type: 'land', impact: Math.round(Math.max(0, w - car.vz) * 10) / 10, t: Math.round(car.airT * 100) / 100 });
       car.z = 0; car.vz = 0; car.air = false; car.w = w; car.airT = 0;
     }
+    collect(g, () => ringTurbo(g));
     lines(g);
     if (g.mode === 'play') g.t += dt * 1000;
     return;
@@ -383,10 +399,14 @@ export function step(g, input = IDLE) {
     }
   }
   if (car.air && car.drifting) endDrift(g, go);
+  collect(g, () => ringTurbo(g));
   lines(g);
   rescue(g, go, dt);
   if (g.mode === 'play') g.t += dt * 1000;
 }
+
+/** A ring driven through (pickups.js): level 2's push for RING_TIME s, or what burns already if longer. */
+function ringTurbo(g) { g.boost = Math.max(g.boost, RING_TIME); g.boostLevel = Math.max(g.boostLevel, 2); }
 
 /** The level a charge of `t` s has reached: 0 (none yet) to 3. */
 export const levelOf = t => TUNING.driftLevels.filter(x => t >= x).length;
@@ -422,7 +442,11 @@ function drifting(g, go, hand, v, dt) {
 function endDrift(g, fire) {
   const level = g.driftLevel;
   g.car.drifting = 0; g.hold = 0; g.drift = 0; g.driftLevel = 0;
-  if (level && fire) { g.boost = TUNING.turboTime[level - 1]; g.boostLevel = level; g.events.push({ type: 'turbo', level }); }
+  if (level && fire) {
+    g.streak = (g.streak || 0) + 1;
+    g.boost = TUNING.turboTime[level - 1] * (1 + TUNING.streakStep * Math.min(TUNING.streakMax, g.streak - 1)); g.boostLevel = level;
+    g.events.push({ type: 'turbo', level, streak: g.streak });
+  }
   else if (level) g.events.push({ type: 'lost', level });
 }
 
@@ -453,6 +477,9 @@ function barrier(g) {
   if (car.drifting) { if (g.driftLevel) g.events.push({ type: 'lost', level: g.driftLevel }); car.drifting = 0; g.hold = 0; g.drift = 0; g.driftLevel = 0; }
   if (g.mode === 'play' && g.hitCool === 0) {
     g.hitCool = 0.15; g.touches++;
+    // A hit ends the streak
+    if (g.streak >= 2) g.events.push({ type: 'streakLost', streak: g.streak });
+    g.streak = 0;
     g.events.push({ type: hard ? 'crash' : 'scrape', vn: Math.round(vn * 10) / 10, side: sg });
   }
 }
@@ -480,7 +507,7 @@ function lines(g) {
   const gate = g.track.gates[g.gate], car = g.car;
   const now = frame(gate, car.x, car.y), before = frame(gate, car.px, car.py);
   if (!(before.along < 0 && now.along >= 0 && Math.abs(now.side) <= gate.half + 1)) return;
-  const split = Math.round(g.t);
+  const split = Math.round(raceTime(g));
   g.splits.push(split);
   g.events.push({ type: 'gate', gate: g.gate, lap: g.lap, split });
   g.gate++;
@@ -515,8 +542,10 @@ export const finalLap = g => g.lap >= g.track.laps - 1;
 /** The best lap so far (ms), or null. */
 export const bestLap = g => (g.lapTimes?.length ? Math.min(...g.lapTimes) : null);
 
-/** The time that counts: the clock, in ms. */
-export const total = g => Math.max(0, Math.round(g.t));
+/** The race clock (ms): the steps' clock less what the clocks on the road took off it (pickups.js). */
+export const raceTime = g => g.t - (g.bonus || 0);
+/** The time that counts: the race clock, in ms. */
+export const total = g => Math.max(0, Math.round(raceTime(g)));
 
 /**
  * The caller's loop in one call: adds `seconds` to the accumulator `acc`, runs every whole step

@@ -37,7 +37,7 @@ export function race(track, drive, limit = 240) {
   }
   speeds.sort((a, b) => a - b);
   const laps = g.track.laps;
-  return { t: g.t / 1000, lap: g.t / 1000 / laps, laps, touches: g.touches, hard, rescues: g.rescues, drift: drift / Math.max(1, steps), full: full / Math.max(1, steps), turbos, median: speeds[speeds.length >> 1] || 0, done: g.mode === 'done' };
+  return { t: E.total(g) / 1000, lap: E.total(g) / 1000 / laps, bonus: g.bonus / 1000, laps, touches: g.touches, hard, rescues: g.rescues, drift: drift / Math.max(1, steps), full: full / Math.max(1, steps), turbos, median: speeds[speeds.length >> 1] || 0, done: g.mode === 'done' };
 }
 
 /** A level's races over some circuits, `runs` each (a seed each). */

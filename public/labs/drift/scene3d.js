@@ -23,7 +23,7 @@ import { renderer, Mesh, mat4, rgb } from './gl3d.js';
 import { TUNING, opening } from './engine.js';
 import { carMeshes } from './car3d.js';
 import { current as livery, key as liveryKey, COLOURS as PAINTS } from './livery.js';
-import { addProp, addStand, addPit, personMesh, crewMesh, marshalMesh } from './props3d.js';
+import { addProp, addStand, addPit, personMesh, crewMesh, marshalMesh, pickupMesh } from './props3d.js';
 import { cheer } from './cheer.js';
 import { ghostLabel } from './ghost-label.js';
 import { SWING, SWING_M, left } from './finale.js';
@@ -340,10 +340,10 @@ function gateMesh(gt, finish, e = 0, m = new Mesh()) {
 
 /* ---------------- The scene ---------------- */
 export function escena3d(canvas) {
-  let world = null, carBufs = null, carKey = '', gateBufs = null, dyn = null, fanBufs = null, crewBufs = null, crewColour = '', flagBufs = null;
+  let world = null, carBufs = null, carKey = '', gateBufs = null, dyn = null, fanBufs = null, crewBufs = null, crewColour = '', flagBufs = null, pickBufs = null;
   const crowd = cheer();
   const R = renderer(canvas, {
-    lost: () => { world = null; carBufs = null; gateBufs = null; dyn = null; fanBufs = null; crewBufs = null; flagBufs = null; },
+    lost: () => { world = null; carBufs = null; gateBufs = null; dyn = null; fanBufs = null; crewBufs = null; flagBufs = null; pickBufs = null; },
     restored: () => {},
   });
   if (!R) return null;
@@ -383,6 +383,7 @@ export function escena3d(canvas) {
     // Every fan variant, calm and cheering: 32 × 2 small meshes drawn where each fan stands
     // The pit crew (calm, cheering) and the flag marshal (at rest, then 12 steps of a swing)
     crewParts();
+    if (!pickBufs) pickBufs = Object.fromEntries(['clock', 'gold', 'ring'].map(k => [k, R.buffer(pickupMesh(new Mesh(), k))]));
     if (!flagBufs) flagBufs = [R.buffer(marshalMesh(new Mesh(), null)), ...Array.from({ length: FLAG_STEPS }, (_, i) => R.buffer(marshalMesh(new Mesh(), i / FLAG_STEPS)))];
     if (!fanBufs) fanBufs = Array.from({ length: 32 }, (_, v) => [R.buffer(personMesh(new Mesh(), v, false)), R.buffer(personMesh(new Mesh(), v, true))]);
     gateBufs?.forEach(b => R.free(b));
@@ -662,6 +663,16 @@ export function escena3d(canvas) {
         mat4.pose(F, mk.x, mk.y, world.elev(mk.x, mk.y), mk.h);
         R.draw(flagBufs[waving], { m: F });
       }
+    }
+    // What lies on the road (pickups.js): the clocks turning slowly and bobbing, the rings across the
+    // lane; what the car took this lap is gone until the next
+    for (const [k, pk] of (g.track.pickups || []).entries()) {
+      if (g.taken?.[k] === g.lap && g.mode !== 'demo') continue;
+      if (Math.hypot(pk.x - eye[0], pk.y - eye[1]) > FAN_REACH * 2) continue;
+      const ring = pk.kind === 'ring', spin = ring || quiet() ? 0 : now / 500 + k;
+      const bob = ring || quiet() ? 0 : 0.12 * Math.sin(now / 260 + k);
+      mat4.pose(F, pk.x, pk.y, world.elev(pk.x, pk.y) + bob, pk.h + spin);
+      R.draw(pickBufs[pk.kind], { m: F });
     }
     // The tyre tracks, rebuilt from the ring
     if (count) {

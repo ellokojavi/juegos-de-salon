@@ -26,10 +26,21 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
 ## Reglas
 
 - **Two laps in the shortest time** (three until a tester, 2026-12-01: «se torna un poco aburrido en la segunda vuelta»), against a ghost (the cover's choice: the record on this phone,
-  the simulated intermediate driver, or the expert). Medals by time: gold at the simulated expert's
-  race of the circuit, silver 12 % and bronze 20 % behind it (7 and 14 until the same day, when a hit and
-  a loose hand began to cost more) (`pacer.js` `MEDALS`: where the simulated
-  intermediate and novice finish on average).
+  the simulated intermediate driver, or the expert). The time that counts is the race clock: the
+  time driven less the clocks taken on the road (`engine.js` `raceTime`). Medals by time: gold at the
+  simulated expert's race of the circuit, silver 25 % and bronze 40 % behind it (12 and 20 % until the
+  pickups, 7 and 14 % before a hit and a loose hand began to cost more) (`pacer.js` `MEDALS`: where the
+  simulated intermediate and novice finish on average; the expert takes every clock, the intermediate
+  the plain ones, the novice none).
+- **What lies on the road** (`pickups.js`; the owner, 2026-12-01: «objetos en el camino que permitan
+  hacer una aceleración o bien ganar tiempo»): the same places every lap and for everyone, worked out
+  from the circuit's shape. Two cyan clocks a lap (one per 500 m), 3.5 m off the centre on straighter
+  stretches, one each side: «−1 s» each. One gold clock at the exit of the lap's tightest bend, a metre
+  inside the outer kerb, where a car that came out too fast meets the barrier: «−3 s», and the risk is
+  its price. One turbo ring in the middle of the longest straight: level 2's push for 1.1 s. Each is
+  taken by driving through it (1.7 m either side), once a lap; a taken clock pops «⏱️ −1 s» over the
+  road. All of a lap's is worth 5 s, a race's 10: −5 and −10 s pieces were turned down as worth a
+  whole medal each. Nothing within 35 m of a line, 45 m of a ramp, or on a crest.
 - **The controls: one thumb** (decision 24; `input.js`). The first finger down, anywhere, is the
   thumb: while it is down the car is on full throttle. Slid sideways it steers, analogue, through a
   curve (`steerOf`: half the travel turns under a third); slid down it brakes (from 30 % of the travel,
@@ -61,6 +72,9 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   edges flaring in the level's colour and its name popping over the car («¡Turbo!», «¡Súper turbo!»,
   «¡Mega turbo!»), a flame longer each level with sparks trailing it. The brake ends a turbo; a barrier ends a drift with
   nothing.
+- **The streak** (the owner's «otro tipo de incentivo»): each turbo fired after another with no hit
+  between burns 20 % longer, up to 60 % at the fourth (`streakStep`, `streakMax`); the turbo's name pops
+  with «🔥 Racha de n turbos» under it. A hit ends it, and says so («💥 Se cortó la racha»).
 - **The kerb and the barrier** (decision 26): 1.5 m of kerb each side (a wheel on it drags), then a
   barrier, the whole lap. A car into it keeps the speed it has along it, less what the hit costs (a
   fifth of its speed from 6 m/s into it, a third more over 12 m/s: a hard hit, which stops a car that
@@ -119,10 +133,12 @@ the next one's time, the score, the squares against the record, «Jugar otra vez
 - `pacer.js`: the simulated drivers (what a person brings: delay, hand speed, shake, how much of the
   road they use, whether they brake and drift by hand). All three keep a finger down the whole lap.
   The game uses them for the ghosts and the medals; `tools/generators/drift-humans.mjs` prints what
-  each gets, and `drift-humans.test.mjs` holds the game to it (measured on 2026-12-01, on the circuits
-  with bends both ways: laps of 28.2, 30.1 and 32.2 s; 0, 1.9 and 3.6 barrier touches a lap; 7.3, 3.9
-  and 4.4 turbos a lap; a median speed of 0.89 to 0.93 of the top; a driver who rides the barrier at
-  every bend is 46 % slower).
+  each gets, and `drift-humans.test.mjs` holds the game to it (measured on 2026-12-01 with the
+  pickups: the expert laps in 23.7 s on the race clock, the intermediate 28 % and the novice 42 %
+  slower; a driver who rides the barrier at every bend is 62 % slower, a thumb that never steers 2.65 ×).
+  The expert and the intermediate go for the clocks (`grab`: they move over to a piece's side 60 m
+  ahead).
+- `pickups.js`: what lies on the road (its places from the circuit's shape, and taking it).
 - `relief.js`, `notes.js`, `ghost.js`, `result.js`, `minimap.js`, `finale.js`, `livery.js`,
   `cheer.js`, `audio.js`: as their headers say; each has its test.
 - `livery.js`, `font5x7.js`, `flagpix.js`, `garage.js`: the car's colour and number (kept) with the
@@ -168,7 +184,7 @@ None yet: the ranking by time (decision 8) comes with phase C1 of the plan. The 
   the thumb (a finger down accelerates, sideways steers, the centre follows it, down brakes, a second
   finger drifts), full lock held into the barrier and the car keeps going, the test stage driven to
   the result by the autopilot, Back's restart, ⏸ and resume, a hit on the barrier, the stage filling
-  the screen, and on the week's circuit the ghost, the laps, the turbo's gauge, the pace note and the
+  the screen, and on the week's circuit the ghost, the laps, the turbo's gauge, a clock taken and its «−1 s», the pace note and the
   result. `languages.mjs` checks the three languages. `look.mjs drift intro|stage|result`.
 
 ## Excepciones a los cánones

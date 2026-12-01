@@ -257,6 +257,15 @@ for (const width of [375, 320]) {
   // A turbo fired is a reward: its name pops over the car and the screen's edges flare in its colour
   ok(await b.until("!!document.querySelector('.dr-boom') && !!document.querySelector('.dr-flare')", 30000), `${width}: a turbo fired pops its name («${await b.evaluate("document.querySelector('.dr-boom')?.textContent || ''")}»)`);
   await b.shot(`boom-${width}`);
+  // A clock on the road (pickups.js): driven through, it takes a second off the race clock and says so
+  await b.evaluate(`(g => { const k = g.track.pickups.findIndex(p => p.kind === 'clock'), pk = g.track.pickups[k], c = Math.cos(pk.h), s = Math.sin(pk.h);
+    window.__drift.autopilot(false); g.mode = 'play'; g.taken[k] = -1; g.idx = Math.max(0, pk.i - 3); g.progress = pk.s - 4;
+    Object.assign(g.car, { x: pk.x - c * 4, y: pk.y - s * 4, px: pk.x - c * 4, py: pk.y - s * 4, z: 0, th: pk.h, h: pk.h, v: 25, vx: c * 25, vy: s * 25 }); window.__bonus0 = g.bonus; return 1 })(window.__drift.g)`);
+  ok(await b.until("window.__drift.g.bonus === window.__bonus0 + 1000", 3000), `${width}: a clock driven through takes 1 s off (${await b.evaluate('window.__drift.g.bonus - window.__bonus0')} ms)`);
+  const popped = await b.until("/1 s/.test(document.querySelector('.dr-gain')?.textContent || '')", 1500);
+  await b.shot(`gain-${width}`);
+  ok(popped, `${width}: and pops «⏱️ −1 s» (${await b.evaluate("document.querySelector('.dr-gain')?.textContent || ''")})`);
+  await b.evaluate('window.__drift.autopilot(true); 1');
   // The pace notes (the redesign, A1): the next bend's direction and grade, before it comes
   ok(await b.until("!document.getElementById('note').hidden && /izquierda|derecha/.test(document.getElementById('note').getAttribute('aria-label'))", 40000), `${width}: a pace note reads the next bend («${await b.evaluate("document.getElementById('note').getAttribute('aria-label')")}»)`);
   ok(await b.evaluate("document.querySelectorAll('#note svg path').length >= 2"), `${width}: the note draws its arrow`);
