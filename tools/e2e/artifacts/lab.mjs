@@ -1,5 +1,5 @@
 // Artefactos in the lab end to end, at /labs/artifacts/: the lab offers it with its credit; the cover has
-// the tagline, the credit, «Cómo se juega» (four steps), the language toggle (no format chip)
+// the tagline, the credit, «Cómo se juega» (three steps), the language toggle (no format chip)
 // and a yellow Jugar in the first screen; Jugar starts stage 1 of 5 with its difficulty, the five dots and
 // the clock running; Probar with no parts fails and says so; the tray, one-tap turning, Girar and Quitar
 // floating over the chosen part (fading out on a drag and after 5 s), dragging to move, Deshacer and dropping
@@ -35,7 +35,7 @@ ok(await ev(`document.querySelector('h1').textContent`) === 'Artefactos' && /^Ar
 ok(await ev(`document.getElementById('lema').textContent`) === 'Lleva la pelota a la canasta.', 'the tagline, short');
 ok(await ev(`(() => { const e = document.getElementById('lema'); return e.getBoundingClientRect().height < parseFloat(getComputedStyle(e).lineHeight) * 1.5; })()`), 'the tagline in one line');
 ok(/The Incredible Machine/.test(await ev(`document.getElementById('credito').textContent`)) && /wikipedia/.test(await ev(`document.getElementById('link-tim')?.href || ''`)), 'the credit, with its link');
-ok(await ev(`document.querySelectorAll('#pasos li').length`) === 4, 'four steps under «Cómo se juega»');
+ok(await ev(`document.querySelectorAll('#pasos li').length`) === 3, 'three steps under «Cómo se juega»');
 ok(await ev(`!document.getElementById('formato') && !/5 etapas · 6:00/.test(document.getElementById('niveles').textContent)`), 'no «5 etapas · 6:00» chip on the cover');
 ok(await ev(`!!(document.getElementById('lang-slot').compareDocumentPosition(document.getElementById('btn-jugar')) & Node.DOCUMENT_POSITION_FOLLOWING)`), 'the language toggle comes before Jugar (C-5)');
 ok(await ev(`(() => { const r = document.getElementById('btn-jugar').getBoundingClientRect(); return r.bottom <= innerHeight; })()`), 'Jugar in the first screen');
@@ -104,8 +104,8 @@ const PLAY = async () => {
     await ev(DRAG(`#bandeja [data-pieza="${p.type}"]`, [p.c + 1, p.r + 0.5]));
     if ((p.dir ?? 1) === -1) { await ev(TAP(p.c, p.r)); await sleep(80); }
   }
-  const got = await ev(`JSON.stringify(__artifacts.board.placed.map(p => [p.type, p.c, p.r, p.type === 'ramp' || p.type === 'fan' ? p.dir : 1]).sort())`);
-  const want = JSON.stringify(sol.map(p => [p.type, p.c, p.r, p.type === 'ramp' || p.type === 'fan' ? p.dir ?? 1 : 1]).sort());
+  const got = await ev(`JSON.stringify(__artifacts.board.placed.map(p => [p.type, p.c, p.r, p.type === 'ramp' || p.type === 'fan' || p.type === 'cannon' ? p.dir : 1]).sort())`);
+  const want = JSON.stringify(sol.map(p => [p.type, p.c, p.r, p.type === 'ramp' || p.type === 'fan' || p.type === 'cannon' ? p.dir ?? 1 : 1]).sort());
   await ev(`document.getElementById('btn-probar').click(); 1`);
   return got === want;
 };

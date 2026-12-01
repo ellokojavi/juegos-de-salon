@@ -113,6 +113,13 @@ for (const width of [390, 320]) {
   ok(/de 100/.test(await b.evaluate("document.getElementById('today-note').textContent")), `${width}: the cover shows today's score`);
   await b.evaluate("document.getElementById('btn-play').click(); 1"); await sleep(300);
   ok(await b.active() === 'screen-result', `${width}: and today opens on its result`);
+  // No waiting for tomorrow: another board, as many times as wanted
+  ok(await b.evaluate("!!document.getElementById('btn-another-result') && !!document.getElementById('btn-another')"), `${width}: the result and the cover offer another board`);
+  await b.evaluate("document.getElementById('btn-another-result').click(); 1"); await sleep(600);
+  const seedNow = await b.evaluate("new URLSearchParams(location.search).get('seed')");
+  ok(/^[a-z0-9]+$/.test(seedNow || ''), `${width}: another board opens a fresh seed (${seedNow})`);
+  await b.evaluate("document.getElementById('btn-play').click(); 1"); await sleep(300);
+  ok(await b.active() === 'screen-play' && (await st()).seed === seedNow, `${width}: and plays it the same day`);
 }
 
 // ?seed=: another board, the same for whoever opens the link, outside the day

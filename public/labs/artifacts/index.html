@@ -13,6 +13,7 @@
   <link rel="preload" href="../../assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../../assets/fonts/bangers-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/ranking.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -31,6 +32,7 @@
       </div>
       <div class="idioma" id="lang-slot"></div>
       <div class="chips niveles" id="niveles"></div>
+      <div id="resume-slot"></div>
       <!-- Jugar before the rules (C-5); the credit inside «Cómo se juega», as Tren en Vilo's -->
       <button type="button" class="btn btn--yellow" id="btn-jugar"></button>
       <details class="panel" id="como"><summary id="como-titulo"></summary><p class="credito muted" id="credito"></p><ul class="pasos" id="pasos"></ul></details>
@@ -79,8 +81,14 @@
         <p class="muted" id="fin-linea"></p>
       </div>
       <div class="panel"><table class="tabla-fin" id="fin-tabla"></table><p class="muted leyenda" id="fin-leyenda"></p></div>
+      <div class="panel stack fin-solucion" id="fin-solucion" hidden>
+        <p class="fin-solucion-titulo" id="fin-solucion-titulo"></p>
+        <div class="chips fin-solucion-tabs" id="fin-solucion-tabs"></div>
+        <div class="fin-solucion-tablero" aria-hidden="true"><canvas id="solucion-lienzo"></canvas></div>
+      </div>
       <p class="muted center" id="fin-mejor"></p>
       <button type="button" class="btn btn--yellow" id="btn-otra"></button>
+      <div id="fin-compartir"></div>
       <div id="fin-salidas"></div>
     </section>
     <div id="pie" class="pie"></div>
