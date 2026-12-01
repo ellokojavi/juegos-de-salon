@@ -8661,6 +8661,19 @@
         "stat": "2 file(s) +3 −1: README.md, docs/facts.json"
       },
       "flaky": false
+    },
+    {
+      "run": 46745403793,
+      "check": "end-to-end",
+      "pr": 2037,
+      "branch": "topbar-emoji-chip",
+      "commit": "c1301e22836413973fcea1b15a27c1ac5f8551b1",
+      "test": "cosmic-marble/game.mjs",
+      "error": "✗ the keys roll the marble",
+      "signature": "5536e98122",
+      "date": "2026-12-01T21:19:52.504Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
