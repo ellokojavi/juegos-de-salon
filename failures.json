@@ -8542,6 +8542,19 @@
         "stat": "2 file(s) +5 −1: docs/facts.json, tools/e2e/README.md"
       },
       "flaky": false
+    },
+    {
+      "run": 46590303896,
+      "check": "tests",
+      "pr": 2021,
+      "branch": "live-lab-key",
+      "commit": "378d1ba491f53586bc8432aae30456c867234292",
+      "test": "tools/jobs/machine.test.mjs",
+      "error": "",
+      "signature": "78b8b7af94",
+      "date": "2026-12-01T06:27:16.691Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
