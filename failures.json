@@ -8604,7 +8604,11 @@
       "error": "✗ labs/drift · spacing: the cover's blocks are 12 px apart (84 px livery → panel)",
       "signature": "7166546628",
       "date": "2026-12-01T19:26:47.969Z",
-      "fix": null,
+      "fix": {
+        "commit": "3424bda319312b0f6101b1439ab8b7cf15509470",
+        "date": "2026-12-01T19:48:08.839Z",
+        "stat": "2 file(s) +4 −2: public/labs/drift/index.html, public/labs/drift/style.css"
+      },
       "flaky": false
     }
   ]
