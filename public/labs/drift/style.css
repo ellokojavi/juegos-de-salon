@@ -85,13 +85,13 @@ body.jugando { overflow: hidden; }
 /* The small map under the buttons: the circuit, what is left of it, the car (minimap.js) */
 .dr-map { width: 76px; height: 76px; border-radius: var(--r-14); background: var(--drift-shade); pointer-events: none; }
 
-/* The first-run hint, until the first touch */
+/* The first-run hint, until the first touch: its two lines one over the other, each the screen's width */
 .dr-hint {
   position: absolute; left: 0; right: 0; bottom: calc(var(--s-24) + env(safe-area-inset-bottom)); margin: 0; padding: 0 var(--s-12);
-  display: flex; gap: var(--s-12); text-align: center; pointer-events: none;
-  font: 900 var(--fs-110) var(--font-body); color: var(--ink); text-shadow: var(--shadow-text); transition: opacity 0.3s;
+  display: grid; gap: var(--s-6); text-align: center; pointer-events: none;
+  font: 900 var(--fs-100) var(--font-body); color: var(--ink); text-shadow: var(--shadow-text); transition: opacity 0.3s;
 }
-.dr-hint span { flex: 1; white-space: pre-line; }
+.dr-hint span { white-space: pre-line; text-wrap: balance; }
 .dr-hint.fuera { opacity: 0; }
 
 /* Paused: over the run, until a tap; its button leads back to the cover (the run kept to resume) */
