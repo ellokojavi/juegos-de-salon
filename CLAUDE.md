@@ -94,6 +94,9 @@ marks the old decision (`amended by` / `replaced by`). A canon that contradicts 
   with `look.mjs` at 390 and 320 px (margins, nothing covering the next block, gaps even with the neighbours), and the PR
   says what was measured; the owner should never have to ask ([docs/DESIGN.md](docs/DESIGN.md) rule 10).
 - **Big files**: nothing over 5 MB enters git (D-494).
+- **Blocked? Solve it first** (D-629): when an access, key or permission blocks a check, use what the session already
+  has (repo tools, the owner's keys on this machine; the live browser's lab key in `~/.config/juegos-de-salon/lab-key`)
+  before asking the owner; ask only for what cannot be had, saying what was tried.
 - **A preview link only when it is live**: run `node tools/agents/preview-ready.mjs` and give the owner the
   link only after it says `ready` ([docs/PREVIEWS.md](docs/PREVIEWS.md)); the PR's comment does the same.
 
