@@ -84,3 +84,10 @@ None: one phone, no room. The game is saved after every merge (`createSessionSto
 ## Excepciones a los cánones
 
 None.
+
+## The show (2026-12-01)
+
+What a merge looks like, with no change to the rules or the score: a new board deals its numbers in; a
+merge lands with a bounce, a ring, sparks and the sum floating up («20 + 20»); a tap merge slides the picked
+number onto its twin; a bar over the board fills as the numbers go; a dead end shakes the board; the last
+number takes a bow (1.1 s) before the result. All of it is off under `prefers-reduced-motion`.
