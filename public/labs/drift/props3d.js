@@ -30,7 +30,10 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null) {
   const P = (f, l, u) => [x + c * f - s * l, y + s * f + c * l, z + u * k];
   const box = (f, l, u, hf, hl, hu, colour) => { const [bx, by, bz] = P(f, l, u); m.box(bx, by, bz, hf * k, hl * k, hu * k, h, colour); };
   // A pit crew's overalls and caps, or a fan's own clothes
-  const shirt = outfit ? rgb(outfit.shirt) : col(CROWD.shirts, v), skin = col(CROWD.skin, v >> 3), legs = outfit ? rgb(outfit.legs) : col(LOOK.jeans, v >> 1);
+  // (a pit crew's `suit`: one piece from the neck to the ankles, gloves, and a full-face helmet)
+  const suit = !!outfit?.suit;
+  const shirt = outfit ? rgb(outfit.shirt) : col(CROWD.shirts, v), legs = outfit ? rgb(outfit.legs) : col(LOOK.jeans, v >> 1);
+  const skin = suit ? rgb(outfit.gloves) : col(CROWD.skin, v >> 3), face = col(CROWD.skin, v >> 3);
   const shoe = rgb(LOOK.shoe), dark = outfit ? rgb(outfit.shirt, 0.72) : rgb(CROWD.shirts[v % CROWD.shirts.length], 0.72);
   // Legs, apart; shoes pointing at the road
   for (const l of [-0.09, 0.09]) { box(0, l, 0.42, 0.08, 0.075, 0.38, legs); box(0.04, l, 0.04, 0.12, 0.08, 0.04, shoe); }
@@ -39,16 +42,29 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null) {
   box(0, 0, 1.2, 0.12, 0.2, 0.28, [shirt, shirt]);
   box(0, 0, 1.47, 0.1, 0.16, 0.03, [dark, dark]);
   box(0.125, 0, 1.2, 0.005, 0.015, 0.26, [dark, dark]);
-  box(0, 0, 1.53, 0.05, 0.05, 0.04, skin);
+  if (suit) {
+    // The suit's white band round the waist and down each leg's side, and the helmet: a shell in the
+    // team's colour, a white stripe over the top, a dark visor toward the road
+    const band = rgb(outfit.band);
+    box(0, 0, 0.95, 0.115, 0.185, 0.025, band);
+    for (const l of [-0.17, 0.17]) box(0, l, 0.45, 0.04, 0.012, 0.36, band);
+    box(0, 0, 1.53, 0.06, 0.06, 0.04, shirt);
+    const helmet = rgb(outfit.helmet);
+    box(0, 0, 1.7, 0.135, 0.125, 0.15, [helmet, rgb(outfit.helmet, 0.8)]);
+    box(-0.01, 0, 1.855, 0.12, 0.03, 0.008, band);
+    box(0.13, 0, 1.71, 0.012, 0.1, 0.045, rgb(outfit.visor));
+  } else {
+  box(0, 0, 1.53, 0.05, 0.05, 0.04, face);
   // The head: a face with a nose, then hair or a cap with its peak toward the road
-  box(0, 0, 1.68, 0.1, 0.095, 0.12, skin);
-  box(0.11, 0, 1.66, 0.02, 0.02, 0.025, skin);
+  box(0, 0, 1.68, 0.1, 0.095, 0.12, face);
+  box(0.11, 0, 1.66, 0.02, 0.02, 0.025, face);
   if (outfit || v % 3 === 0) {
     const cap = outfit ? rgb(outfit.cap) : col(CROWD.caps, v >> 2);
     box(-0.01, 0, 1.81, 0.11, 0.105, 0.04, cap); box(0.13, 0, 1.775, 0.07, 0.085, 0.01, cap);
   } else {
     const hair = col(CROWD.hair, v >> 1);
     box(-0.02, 0, 1.8, 0.105, 0.105, 0.03, hair); box(-0.08, 0, 1.7, 0.04, 0.1, 0.09, hair);
+  }
   }
   // The arms: 0 down, 1 both up (cheering), 2 one up with a flag, 3 holding a phone up, 4 hands on hips
   // Cheering (the car near): whoever had their arms down or on their hips throws them up
@@ -217,11 +233,12 @@ export function addStand(m, st, { trackId, z = 0, rows = null, newMesh = null })
 
 
 /**
- * One of the pit crew (`v` 0…4) at the origin facing +x: overalls and a cap in the team's colours, hands
+ * One of the pit crew (`v` 0…4) at the origin facing +x: a one-piece suit, gloves and a full-face helmet
+ * in the team's colours (the owner, 2026-12-01: «cascos y trajes de cuerpo completo»), hands
  * on hips, or arms up cheering when the car has come in; the first one holds out the lollipop board.
  */
 export function crewMesh(m, v, cheering) {
-  person(m, 0, 0, 0, 0, v * 7 + 1, 1, cheering, { shirt: PIT.overalls, legs: PIT.legs, cap: PIT.cap, board: PIT.board, pose: v === 0 ? 5 : 4 });
+  person(m, 0, 0, 0, 0, v * 7 + 1, 1, cheering, { suit: true, shirt: PIT.overalls, legs: PIT.overalls, gloves: PIT.gloves, helmet: PIT.helmet, visor: PIT.visor, band: PIT.band, board: PIT.board, pose: v === 0 ? 5 : 4 });
   return m;
 }
 
@@ -275,8 +292,8 @@ export function addPit(m, pit, { z = 0 } = {}) {
   const box = (a, o, u, ha, ho, hu, cl) => { const [x, y] = P(a, o); m.box(x, y, z + u, ha, ho, hu, pit.h, cl); };
   const flat = (a0, a1, o0, o1, u, cl) => { const p = (a, o) => [...P(a, o), z + u]; m.quad(p(a0, o0), p(a1, o0), p(a1, o1), p(a0, o1), cl); };
   // The apron, from the road's edge to the hangar, and the floor inside
-  flat(-L - 1, L + 1, -D - pit.apron - 0.2, -D, 0.035, rgb(PIT.apron));
-  flat(-L, L, -D, D, 0.04, rgb(PIT.floor));
+  flat(-L - 1, L + 1, -D - pit.apron - 0.2, -D, 0.1, rgb(PIT.apron));
+  flat(-L, L, -D, D, 0.11, rgb(PIT.floor));
   // The walls: the back and two sides, 4 m high, and the roof over them
   box(0, D - 0.15, 2, L, 0.15, 2, [rgb(PIT.wallDark), rgb(PIT.wall)]);
   for (const a of [-L + 0.15, L - 0.15]) box(a, 0, 2, 0.15, D, 2, [rgb(PIT.wallDark), rgb(PIT.wall)]);
@@ -291,5 +308,5 @@ export function addPit(m, pit, { z = 0 } = {}) {
   for (const a of [-2.5, 0, 2.5]) { box(a, D - 0.8, 0.55, 0.9, 0.4, 0.55, [rgb(PIT.chestTop), rgb(PIT.chest)]); }
   // The box on the apron where the car stops: two yellow lines across, one along the road's edge
   const st = (pit.stop.x - pit.x) * c + (pit.stop.y - pit.y) * s;   // the stop, m along from the hangar's middle
-  for (const a of [st - 2.8, st + 2.8]) flat(a - 0.1, a + 0.1, -D - pit.apron - 0.1, -D - 0.8, 0.05, rgb(PIT.line));
+  for (const a of [st - 2.8, st + 2.8]) flat(a - 0.1, a + 0.1, -D - pit.apron - 0.1, -D - 0.8, 0.12, rgb(PIT.line));
 }
