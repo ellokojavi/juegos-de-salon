@@ -162,6 +162,7 @@ export function newRun(board, opts = {}) {
     segs: [...fixedSegments(level), ...board.placed.flatMap(p => segmentsOf(p).map(x => [...x, p]))],
     fans: parts.filter(p => p.type === 'fan'),
     goal: level.goal, t: 0, still: 0, state: 'running', events: [],
+    inFan: false, fanPart: null,
     path: opts.path ? [] : null,
     // With `contacts`, every step the ball presses on a surface says where and how hard ('touch'), for the drawing only
     contacts: !!opts.contacts,
@@ -179,10 +180,11 @@ export function stepRun(run, dt) {
   if (run.state !== 'running') return run;
   const b = run.ball;
   let ax = 0, ay = G;
+  run.inFan = false; run.fanPart = null;
   for (const f of run.fans) {
     // The breeze: over the fan and the three cells past it on the side it faces, its own row and the one above
     const x0 = f.dir > 0 ? f.c : f.c - 3, x1 = x0 + 5;
-    if (b.x >= x0 && b.x <= x1 && b.y >= f.r - 1 && b.y <= f.r + 1) ax += FAN * f.dir;
+    if (b.x >= x0 && b.x <= x1 && b.y >= f.r - 1 && b.y <= f.r + 1) { ax += FAN * f.dir; run.inFan = true; run.fanPart = f; }
   }
   b.vx += ax * dt; b.vy += ay * dt;
   b.x += b.vx * dt; b.y += b.vy * dt;
@@ -196,7 +198,7 @@ export function stepRun(run, dt) {
     b.x += nx * (R - d); b.y += ny * (R - d);
     const vn = b.vx * nx + b.vy * ny;
     if (vn >= 0) continue;
-    if (run.contacts) run.events.push({ type: 'touch', x: cx, y: cy, v: -vn, seg: s });
+    if (run.contacts) run.events.push({ type: 'touch', x: cx, y: cy, v: -vn, nx, ny, seg: s });
     if (s[4] === 'spring' && ny < -0.5) {
       b.vy = -SPRING_V; b.vx *= 0.9;
       run.events.push({ type: 'boing', part: s[5] });
@@ -206,7 +208,7 @@ export function stepRun(run, dt) {
       // A little rolling friction along the surface, more on a flat floor so a ball rolling there comes to rest
       b.vx *= 0.998; b.vy *= 0.998;
       if (ny < -0.97) b.vx *= 1 - (s[4] === 'cup' ? CUP_ROLL : ROLL) * dt;
-      if (vn < -4) run.events.push({ type: 'knock' });
+      if (vn < -4) run.events.push({ type: 'knock', v: -vn, nx, ny, seg: s, part: s[5] || null });
     }
   }
   run.t += dt;

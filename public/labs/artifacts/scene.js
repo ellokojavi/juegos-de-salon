@@ -1,12 +1,13 @@
 /**
  * Artefactos' drawing, in the flat neon of the other games (Tren en Vilo's beams): all drawn on the canvas,
- * no image files. A night sky with stars and hills over a dotted grid, the floor that blows the ball up
- * marked in cyan; ramps and planks as yellow beams with pink joints (the level's fixed ones in steel
- * grey), a coiled trampoline that squashes, a fan whose blades spin and whose breeze shows, violet
- * girders, spikes as Aletazo's spinning neon stars on a red rail, a green cup with pink rims, a cyan neon
- * tube the ball waits in and drops out of, a flat pink ball. What the ball touches lights up where it touches, as strong as the
- * blow: a faint line where it rolls, a flash and a ring on a hard hit, a few sparks on the hardest.
- * Colours are read from the design tokens of base.css.
+ * no image files. A night sky with stars and hills over a dotted grid, a pulsing red-orange laser floor
+ * that blows the ball up; ramps and planks as yellow beams with pink joints (the level's fixed ones in steel
+ * grey), a coiled trampoline that squashes, a fan whose blades spin and whose breeze shows (plus a reach
+ * preview when selected or dragged), violet girders, spikes as Aletazo's spinning neon stars on a red rail,
+ * a green cup with pink rims, a cyan neon tube the ball waits in and drops out of, a rolling flat pink ball
+ * that squashes on impact, and a ghost trail of the previous attempt. What the ball touches lights up where
+ * it touches, as strong as the blow: a faint line where it rolls, a flash and a ring on a hard hit, a few
+ * sparks on the hardest. Colours are read from the design tokens of base.css.
  */
 import { COLS, ROWS, R } from './engine.js';
 
@@ -19,6 +20,7 @@ export function escena(canvas) {
   const rings = [];           // shock waves: { x, y, t }
   const glows = [];           // where the ball touched: { seg, x, y, k (0 a roll … 1 a hard blow), life, max, colour }
   const pings = [];           // the ring of a hard hit: { x, y, k, t }
+  let ballSquash = null;      // { t, dur, ang, amp }
   let shake = 0, spin = 0, clock = 0;
   colours();   // before the first measure: the cover's demo may draw first
 
@@ -47,11 +49,6 @@ export function escena(canvas) {
     ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-h / 2, -h / 2, X(len) + h, h, h / 2); ctx.fill();
     if (shine) { ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.beginPath(); ctx.roundRect(0, -h / 2 + h * 0.12, X(len), h * 0.2, h * 0.1); ctx.fill(); }
     ctx.restore();
-  }
-  function bolt(x, y, colour = '#d9b26a') {
-    const r = X(0.07), g = ctx.createRadialGradient(X(x) - r / 3, X(y) - r / 3, 0, X(x), X(y), r);
-    g.addColorStop(0, '#fff6d8'); g.addColorStop(1, colour);
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X(x), X(y), r, 0, 7); ctx.fill();
   }
 
   /* The parts */
@@ -139,9 +136,8 @@ export function escena(canvas) {
     ctx.beginPath(); ctx.moveTo(X(f.c + 0.12), X(y)); ctx.lineTo(X(f.c + f.w - 0.12), X(y)); ctx.stroke(); ctx.restore();
     for (let i = 0; i < f.w * 2; i++) star(f.c + (i + 0.5) / 2, y, 0.2, clock * 1.6 * (i % 2 ? 1 : -1) + i);
   }
-  function basket(g, won) {
-    const { c, r } = g, x0 = c + 0.1, x1 = c + 1.9, top = r + 0.05, bot = r + 1;
-    const pulse = won ? 30 : 14 + Math.sin(clock * 3) * 5;
+  function basket(g) {
+    const { c, r } = g;
     // a soft light inside
     const lg = ctx.createRadialGradient(X(c + 1), X(r + 0.6), 0, X(c + 1), X(r + 0.6), X(1.2));
     lg.addColorStop(0, 'rgba(157,255,58,0.22)'); lg.addColorStop(1, 'rgba(157,255,58,0)');
@@ -181,11 +177,134 @@ export function escena(canvas) {
     glow(C.cyan, 18 + 6 * Math.sin(clock * 4)); bar(x - w - 0.08, bot, x + w + 0.08, bot, 0.12, '#e8fbff', C.cyan, false);
     ctx.restore();
   }
+  /** Red/orange pulsing laser floor along the bottom row */
+  function dangerFloor(W, H) {
+    const pulse = 0.5 + 0.5 * Math.sin(clock * 4);
+    const hazeH = X(0.45), haze = ctx.createLinearGradient(0, H - hazeH, 0, H);
+    haze.addColorStop(0, 'rgba(224,36,60,0)');
+    haze.addColorStop(1, `rgba(224,36,60,${0.16 + 0.12 * pulse})`);
+    ctx.fillStyle = haze; ctx.fillRect(0, H - hazeH, W, hazeH);
+    ctx.save();
+    glow(C.red, 10 + 4 * Math.sin(clock * 4));
+    ctx.fillStyle = C.red;
+    ctx.fillRect(0, H - X(0.10), W, X(0.10));
+    noGlow();
+    ctx.fillStyle = C.orange;
+    ctx.fillRect(0, H - X(0.06), W, X(0.035));
+    ctx.strokeStyle = '#ffd27a';
+    ctx.lineWidth = Math.max(1, X(0.025));
+    ctx.setLineDash([X(0.28), X(0.42)]);
+    ctx.lineDashOffset = -clock * X(1.4);
+    ctx.beginPath(); ctx.moveTo(0, H - X(0.042)); ctx.lineTo(W, H - X(0.042)); ctx.stroke();
+    ctx.restore();
+  }
+  /** Ghost trail of the previous failed or stopped attempt */
+  function ghostTrail(att) {
+    const pts = att.path;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,190,225,0.34)';
+    ctx.lineWidth = Math.max(1.5, X(0.055));
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.setLineDash([X(0.14), X(0.16)]);
+    ctx.beginPath();
+    ctx.moveTo(X(pts[0][0]), X(pts[0][1]));
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(X(pts[i][0]), X(pts[i][1]));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (att.end) {
+      const ex = X(att.end.x), ey = X(att.end.y);
+      if (att.end.state === 'boom' || att.end.state === 'spiked') {
+        const mr = X(0.18), xr = X(0.09);
+        ctx.globalAlpha = 0.72;
+        ctx.strokeStyle = C.red;
+        ctx.lineWidth = Math.max(1.5, X(0.045));
+        ctx.beginPath(); ctx.arc(ex, ey, mr, 0, 7); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(ex - xr, ey - xr); ctx.lineTo(ex + xr, ey + xr);
+        ctx.moveTo(ex + xr, ey - xr); ctx.lineTo(ex - xr, ey + xr);
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+        ctx.lineWidth = Math.max(1.5, X(0.04));
+        ctx.beginPath(); ctx.arc(ex, ey, X(0.16), 0, 7); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  /** Exact reach highlight for a selected, hinted, or dragged fan */
+  function fanZone(p, ok = true) {
+    const rawX0 = p.dir > 0 ? p.c : p.c - 3;
+    const x0 = Math.max(0, rawX0), x1 = Math.min(COLS, rawX0 + 5);
+    const y0 = Math.max(0, p.r - 1), y1 = Math.min(ROWS, p.r + 1);
+    if (x1 <= x0 || y1 <= y0) return;
+    const g = ctx.createLinearGradient(X(p.dir > 0 ? x0 : x1), 0, X(p.dir > 0 ? x1 : x0), 0);
+    if (ok) {
+      g.addColorStop(0, 'rgba(46,230,214,0.18)');
+      g.addColorStop(1, 'rgba(46,230,214,0.04)');
+    } else {
+      g.addColorStop(0, 'rgba(255,77,109,0.12)');
+      g.addColorStop(1, 'rgba(255,77,109,0.04)');
+    }
+    ctx.save();
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.roundRect(X(x0), X(y0), X(x1 - x0), X(y1 - y0), X(0.14));
+    ctx.fill();
+    ctx.strokeStyle = ok ? 'rgba(46,230,214,0.45)' : 'rgba(255,77,109,0.45)';
+    ctx.lineWidth = Math.max(1, X(0.025));
+    ctx.setLineDash([X(0.12), X(0.1)]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // three faint animated chevrons drifting along p.dir inside the box
+    ctx.strokeStyle = ok ? C.cyan : C.red;
+    ctx.lineWidth = Math.max(1.2, X(0.035));
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const span = x1 - x0, ym = (y0 + y1) / 2;
+    for (let i = 0; i < 3; i++) {
+      const t = (clock * 0.7 + i / 3) % 1;
+      const cx = p.dir > 0 ? x0 + 0.3 + t * Math.max(0.2, span - 0.6) : x1 - 0.3 - t * Math.max(0.2, span - 0.6);
+      ctx.globalAlpha = 0.4 * Math.sin(t * Math.PI);
+      ctx.beginPath();
+      ctx.moveTo(X(cx - 0.14 * p.dir), X(ym - 0.18));
+      ctx.lineTo(X(cx), X(ym));
+      ctx.lineTo(X(cx - 0.14 * p.dir), X(ym + 0.18));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   function ball(b, roll) {
     const x = X(b.x), y = X(b.y), r = X(R);
-    ctx.save(); glow(C.pink, 12); ctx.fillStyle = C.pink; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.restore();
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = X(0.05); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(x - r * 0.35, y - r * 0.35, r * 0.22, 0, 7); ctx.fill();
+    ctx.save();
+    ctx.translate(x, y);
+    if (ballSquash) {
+      const k = ballSquash.t / ballSquash.dur;
+      const s = Math.sin(k * Math.PI) * (1 - 0.35 * k) * ballSquash.amp;
+      ctx.rotate(ballSquash.ang);
+      ctx.scale(1 - s, 1 + s);
+      ctx.rotate(-ballSquash.ang);
+    }
+    ctx.save(); glow(C.pink, 12); ctx.fillStyle = C.pink; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.restore();
+    // rolling inner detail, clipped inside the ball disk
+    ctx.save();
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.clip();
+    ctx.rotate(roll);
+    ctx.strokeStyle = 'rgba(255,255,255,0.26)';
+    ctx.lineWidth = Math.max(1, X(0.025));
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.54, 0, 7); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.48)';
+    for (let i = 0; i < 3; i++) {
+      const a = i * Math.PI * 2 / 3;
+      ctx.beginPath(); ctx.arc(Math.cos(a) * r * 0.54, Math.sin(a) * r * 0.54, r * 0.13, 0, 7); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(120,10,65,0.35)';
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.2, 0, 7); ctx.fill();
+    ctx.restore();
+    // unrotated outer rim and specular highlight
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = X(0.05); ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(-r * 0.35, -r * 0.35, r * 0.22, 0, 7); ctx.fill();
+    ctx.restore();
   }
 
   /** The whole board. s: { board, run, chosen, fading: {part,a}, picked, ghost: {type,c,r,dir,ok}, trail, roll, won } */
@@ -206,12 +325,18 @@ export function escena(canvas) {
       ctx.fillStyle = 'rgba(20,10,50,0.55)'; ctx.beginPath(); ctx.moveTo(0, H * 0.8); for (let k = 0; k <= 8; k++) ctx.lineTo(W * k / 8, H * (0.74 + 0.06 * Math.sin(k * 1.7))); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,0.22)';
       for (let c = 1; c < COLS; c++) for (let r = 1; r < ROWS; r++) { ctx.beginPath(); ctx.arc(X(c), X(r), Math.max(1.2, X(0.035)), 0, 7); ctx.fill(); }
-      ctx.fillStyle = C.cyan; ctx.globalAlpha = 0.8; ctx.fillRect(0, H - X(0.08), W, X(0.08)); ctx.globalAlpha = 1; }
+      dangerFloor(W, H); }
     for (const f of level.fixed) if (f.type === 'spikes') spikes(f);
     for (const f of level.fixed) if (f.type === 'wall') girder(f);
     for (const f of level.fixed) if (f.type !== 'wall' && f.type !== 'spikes') part(f, true);
-    basket(level.goal, s.won);
+    basket(level.goal);
     pipeLight(level.start);
+    if (building && s.lastAttempt && s.lastAttempt.path.length >= 2) ghostTrail(s.lastAttempt);
+    if (building) {
+      if (s.chosen && s.chosen.type === 'fan' && s.chosen !== s.dragging) fanZone(s.chosen, true);
+      if (s.hint && s.hint.type === 'fan') fanZone(s.hint, true);
+      if (s.ghost && s.ghost.type === 'fan') fanZone(s.ghost, s.ghost.ok);
+    }
     // While building, the ball waits up in the tube, barely seen; on Probar it lights up and slides down
     // (s.emerge 0→1), then falls out of the mouth. The tube is drawn over it either way.
     const tucked = !s.run || (s.emerge ?? 1) < 1;
@@ -288,13 +413,15 @@ export function escena(canvas) {
     for (let i = rings.length - 1; i >= 0; i--) if ((rings[i].t += dt) > 0.9) rings.splice(i, 1);
     for (let i = glows.length - 1; i >= 0; i--) if ((glows[i].life -= dt) <= 0) glows.splice(i, 1);
     for (let i = pings.length - 1; i >= 0; i--) if ((pings[i].t += dt) > 0.32) pings.splice(i, 1);
+    if (ballSquash && (ballSquash.t += dt) >= ballSquash.dur) ballSquash = null;
     for (const [p, k] of squash) k - dt <= 0 ? squash.delete(p) : squash.set(p, k - dt);
     for (let i = sparks.length - 1; i >= 0; i--) {
       const p = sparks[i]; p.life -= dt; p.vy += 9 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
       if (p.life <= 0) sparks.splice(i, 1);
     }
   }
-  const busy = () => sparks.length > 0 || squash.size > 0 || rings.length > 0 || glows.length > 0 || pings.length > 0;
+  const busy = () => sparks.length > 0 || squash.size > 0 || rings.length > 0 || glows.length > 0 || pings.length > 0 || !!ballSquash;
+  function squish(nx, ny, amp) { ballSquash = { t: 0, dur: 0.16, ang: Math.atan2(ny, nx), amp }; }
   /** The ball blows up: fire, sparks, smoke that drifts up, a shock wave and a shake */
   function explode(x, y) {
     rings.push({ x, y, t: 0 }); shake = 1;
@@ -310,7 +437,7 @@ export function escena(canvas) {
       sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - speed * 0.5, life: 0.6 + Math.random() * 0.6, max: 1.2, colour: colours[i % colours.length], size: 0.04 + Math.random() * 0.05 });
     }
   }
-  function boing(part) { squash.set(part, 0.25); }
+  function boing(part) { squash.set(part, 0.25); squish(0, -1, 0.22); }
   /** The colour a surface lights up in when the ball touches it */
   function lightOf(seg) {
     const kind = seg[4], p = seg[5];
@@ -323,10 +450,11 @@ export function escena(canvas) {
    * as the blow. Rolling leaves a faint line along where it goes; a knock flashes wider; a hard hit adds a
    * small ring and, the hardest, a few sparks.
    */
-  function contact({ x, y, v, seg }) {
+  function contact({ x, y, v, nx, ny, seg }) {
     const k = Math.min(1, v / 9), colour = lightOf(seg), last = glows[glows.length - 1];
     if (last && last.seg === seg && Math.hypot(last.x - x, last.y - y) < 0.12) { last.life = last.max = Math.max(last.max, 0.3 + 0.5 * k); last.k = Math.max(last.k * 0.97, k); }
     else { glows.push({ seg, x, y, k: Math.max(0.12, k), life: 0.3 + 0.5 * k, max: 0.3 + 0.5 * k, colour }); if (glows.length > 90) glows.shift(); }
+    if (v > 3.5 && nx !== undefined) squish(nx, ny, Math.min(0.22, (v - 3) * 0.025));
     if (v > 4) pings.push({ x, y, k, t: 0 });
     if (v > 6.5) burst(x, y, [colour, '#ffffff'], Math.round(2 + 6 * k), 1.5 + 2.5 * k);
   }
