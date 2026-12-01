@@ -8593,6 +8593,19 @@
         "stat": "2 file(s) +3 −1: README.md, docs/facts.json"
       },
       "flaky": false
+    },
+    {
+      "run": 46724523897,
+      "check": "end-to-end",
+      "pr": 2035,
+      "branch": "drift-garage",
+      "commit": "26124fadfb02605603bb4b6a3fd0ccb1b525d6e6",
+      "test": "conformance.mjs:drift",
+      "error": "✗ labs/drift · spacing: the cover's blocks are 12 px apart (84 px livery → panel)",
+      "signature": "7166546628",
+      "date": "2026-12-01T19:26:47.969Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
