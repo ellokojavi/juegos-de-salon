@@ -148,7 +148,7 @@ A track is «circuito» in Spanish (never «pista»: that word is a hint, U-5). 
 
 | Key | es | en | pt |
 |---|---|---|---|
-| `lead` | Corre contra el reloj y tu fantasma, y derrapa en cada curva para cargar el turbo. | Race the clock and your ghost, and drift through every bend to charge the turbo. | Corra contra o relógio e o seu fantasma, e derrape em cada curva para carregar o turbo. |
+| `lead` | Corre contra tu fantasma y derrapa en cada curva para cargar el turbo. | Race your ghost and drift through every bend to charge the turbo. | Corra contra seu fantasma e derrape em cada curva para carregar o turbo. |
 | `como[0]` | 🏁 Da 3 vueltas en el menor tiempo: cada medalla tiene su tiempo por batir. | 🏁 Drive 3 laps in the shortest time: each medal has its time to beat. | 🏁 Dê 3 voltas no menor tempo: cada medalha tem o seu tempo a bater. |
 | `como[1]` | ☝️ Deja un dedo en la pantalla para acelerar y deslízalo a los lados para girar; hacia abajo frena. | ☝️ Keep a finger on the screen to accelerate and slide it sideways to steer; down brakes. | ☝️ Deixe um dedo na tela para acelerar e deslize para os lados para virar; para baixo freia. |
 | `como[2]` | 💨 Gira a fondo en una curva para derrapar: al enderezar sale el turbo. | 💨 Turn hard into a bend to drift: the turbo fires as you straighten. | 💨 Vire tudo numa curva para derrapar: ao endireitar sai o turbo. |
