@@ -29,7 +29,7 @@ main { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; paddin
 
 /* The hero's numbers */
 .mo-hero { text-align: left; }
-.mo-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-12); margin-top: var(--s-12); }
+.mo-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-12); margin-top: var(--s-12); }
 .mo-stats div { background: var(--glass); border: 2px solid var(--glass-border); border-radius: var(--r-16); padding: var(--s-16) var(--s-18); }
 .mo-stats b { display: block; font-family: var(--font-num); font-weight: 900; font-size: var(--fs-200); color: var(--yellow); line-height: 1.1; }
 .mo-stats span { color: var(--muted); font-size: var(--fs-100); }

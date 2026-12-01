@@ -23,6 +23,7 @@
     <a href="#product">The product</a>
     <a href="#play">See it played</a>
     <a href="#traction">Traction</a>
+    <a href="#panel">The panel</a>
     <a href="#factory">How it's built</a>
     <a href="#lab">The lab</a>
     <a href="#setup">The setup</a>
@@ -109,9 +110,32 @@
         <div><b data-traction="best">126</b><span>games finished on the best day so far</span></div>
         <div><b data-traction="peak7">250+</b><span>different phones in the best week</span></div>
         <div><b data-traction="peak30">650+</b><span>different phones in the best 30 days</span></div>
+        <div><b data-traction="peakDay">170+</b><span>different phones on the best day</span></div>
+        <div><b data-traction="topGame">🥷 Shinobi</b><span data-traction="topGameNote">the most played game: 400+ games finished</span></div>
         <div><b>$0</b><span>spent on ads</span></div>
       </div>
       <p class="mo-sub mo-small">Counted by the site itself every day, up to <span data-traction="asOf">13 November 2026</span>. The best day, week and 30 days are records to date, not the latest figures. A phone is one browser. Games played on a single phone, without an online room, are counted only since 18 October, so the real total is higher.</p>
+      <a class="mo-next" href="#panel">Next: The panel <span aria-hidden="true">↓</span></a>
+    </section>
+
+    <section id="panel" class="mo-section">
+      <p class="mo-kicker">The panel</p>
+      <h2 class="display display--lg">I run it from my phone, with my own dashboard</h2>
+      <div class="mo-split">
+        <ul class="mo-points">
+          <li><b>📊 Summary.</b> Games finished, active phones and who is playing right now, each against the period before.</li>
+          <li><b>📋 Weekly business review.</b> The closed week against the four before and the last three months, with what rose, the most played games and what launched. It also arrives by email every Sunday.</li>
+          <li><b>📱 Screens.</b> The real width of every visit, so the design is tested first on the sizes people actually use.</li>
+          <li><b>💬 Feedback.</b> Every message from the app and the email inbox, followed from report to fix to the reply sent to the player.</li>
+          <li><b>🩺 And more.</b> Each game's funnel, rooms, The Cup, traffic, errors from players' browsers, retention by cohort and the campaigns on the home page.</li>
+        </ul>
+        <div class="mo-shots">
+          <img src="img/panel-wbr.jpg" alt="The panel's weekly business review: the week against the weeks before" loading="lazy">
+          <img src="img/panel-screens.jpg" alt="The panel's screens view: the width bands of the visits" loading="lazy">
+          <img src="img/panel-feedback.jpg" alt="The panel's feedback view: messages by stage, from new to closed" loading="lazy">
+        </div>
+      </div>
+      <p class="mo-sub mo-small">Shown here with sample data.</p>
       <a class="mo-next" href="#factory">Next: How it's built <span aria-hidden="true">↓</span></a>
     </section>
 
@@ -401,9 +425,16 @@
         if (!t?.asOf) return;
         const day = new Date(`${t.asOf}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
         const set = (k, v) => document.querySelectorAll(`[data-traction="${k}"]`).forEach(e => { e.textContent = v; });
-        ['total', 'bestWeek', 'peak7', 'peak30'].forEach(k => { if (t[k] > 0) set(k, plus(t[k])); });
+        ['total', 'bestWeek', 'peak7', 'peak30', 'peakDay'].forEach(k => { if (t[k] > 0) set(k, plus(t[k])); });
         if (t.best > 0) set('best', t.best.toLocaleString('en-US'));
         set('asOf', day);
+        // The most played game: its id, shown with the name and emoji the player reads
+        if (t.topGame && t.topGameGames > 0) import('../assets/js/games.js').then(({ ALL_GAMES }) => {
+          const g = ALL_GAMES.find(x => x.id === t.topGame);
+          if (!g) return;
+          set('topGame', `${g.emoji || ''} ${g.name?.en || g.name?.es || g.name || g.id}`.trim());
+          set('topGameNote', `the most played game: ${plus(t.topGameGames)} games finished`);
+        }).catch(() => {});
       }).catch(() => {});
     json(`https://api.github.com/repos/${REPO}/git/trees/main?recursive=1`).then(({ tree }) => {
       put('decisions', plus(tree.filter(t => /^docs\/decisions\/D-\d+\.md$/.test(t.path)).length));
