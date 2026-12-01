@@ -71,7 +71,7 @@ ok('the road eases from one piece into the next: its curvature never jumps, a be
   for (const c of all().filter(t => t.loop)) assert.ok(Math.abs(c.pts.at(-1).h - c.pts[0].h - 2 * Math.PI) < 1e-6, `${c.id} turns 360°`);
 });
 
-ok('technical stretches: every circuit has a narrow stretch, easing in and out, and a bend whose grip changes halfway round', () => {
+ok('technical stretches: every circuit has a narrow stretch, easing in and out', () => {
   for (const t of all()) {
     const st = TRACKS[t.id] || DAILY.find(c => c.id === t.id);
     assert.ok(st.narrow?.length >= 1, `${t.id} has a narrow stretch`);
@@ -80,8 +80,6 @@ ok('technical stretches: every circuit has a narrow stretch, easing in and out, 
       assert.ok(inside.every(p => Math.abs(p.w - E.NARROW) < 0.01), `${t.id}: ${E.NARROW} m wide inside`);
       for (let i = 1; i < t.pts.length; i++) assert.ok(Math.abs(t.pts[i].w - t.pts[i - 1].w) < 0.5, `${t.id}: the width steps at ${t.pts[i].s.toFixed(0)} m`);
     }
-    // A change of surface where the road is bending (|k| over 1/90 m)
-    assert.ok((st.zones || []).some(z => [z.from, z.to].some(s => Math.abs(t.pts.find(p => p.s >= s)?.k || 0) > 1 / 90)), `${t.id}: the grip changes mid-bend`);
   }
 });
 
@@ -442,17 +440,21 @@ ok('one circuit a week for everyone: weeks start on Monday at midnight in the Ra
   assert.equal(circuitFor(mon), circuitFor(mon + 3 * 864e5));
 });
 
-ok('surfaces: a stage changes surface along its zones, a fork has its own or the main road\'s, and the car reads the one under it', () => {
-  const id = STAGES.find(i => TRACKS[i].zones), t = E.buildTrack(TRACKS[id]);
-  const zones = TRACKS[id].zones, z = zones[0];
-  // (a stage may have more than one zone: the next one bounds the gravel read after the first)
-  const next = zones[1]?.from ?? Infinity;
-  for (const p of t.pts) assert.equal(p.sf, zones.some(q => p.s >= q.from && p.s < q.to) ? 'asphalt' : 'gravel', `${p.s} m`);
+ok('every circuit is paved: its road and its forks all asphalt (the owner, 2026-11-30: «Elimina todas las pistas de tierra … Solo déjalas en cemento»)', () => {
+  for (const t of all()) {
+    assert.ok(t.pts.every(p => p.sf === 'asphalt'), `${t.id}: gravel on the road`);
+    for (const b of t.branches) assert.ok(b.pts.every(q => q.sf === 'asphalt'), `${t.id}: gravel on a fork`);
+  }
+});
+
+ok('surfaces (the engine still reads them): a stage changes surface along its zones, a fork has its own or the main road\'s, and the car reads the one under it', () => {
+  const stage = { id: 'zones', gates: 2, relief: false, surface: 'gravel', pieces: [['S', 200], ['L', 80, 60], ['S', 300]], zones: [{ from: 120, to: 260, surface: 'asphalt' }], forks: [{ from: 160, to: 380, side: 'R', offset: 24, surface: 'gravel' }] };
+  const t = E.buildTrack(stage), z = stage.zones[0];
+  for (const p of t.pts) assert.equal(p.sf, p.s >= z.from && p.s < z.to ? 'asphalt' : 'gravel', `${p.s} m`);
   for (const b of t.branches) for (const q of b.pts) assert.equal(q.sf, b.f.surface || t.pts[q.i].sf);
-  // Driven by the autopilot: on asphalt before the change, on gravel after it (just past the line the
-  // progress reads the next lap's, on the gravel before the zone)
-  const g = E.newGame({ track: t }); let before = null, after = null;
-  while (g.mode !== 'done') { E.step(g, E.autopilot(g)); g.events.length = 0; if (g.onRoad) { if (g.progress < z.to - 20 && g.progress > z.from - 60) before = g.car.surface; else if (g.progress > z.to + 20 && g.progress < next - 5) after = g.car.surface; } }
+  // Driven straight on: on asphalt inside the zone, on gravel past it
+  const g = E.newGame({ track: E.buildTrack({ ...stage, forks: [] }) }); let before = null, after = null;
+  while (g.mode !== 'done') { E.step(g, E.autopilot(g)); g.events.length = 0; if (g.onRoad) { if (g.progress > z.from + 20 && g.progress < z.to - 20) before = g.car.surface; else if (g.progress > z.to + 20) after = g.car.surface; } }
   assert.equal(before, 'asphalt'); assert.equal(after, 'gravel');
 });
 

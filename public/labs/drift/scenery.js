@@ -25,7 +25,7 @@ export const DRIFT_COLOURS = ['#fff4d6', '#2ee6d6', '#ff7a1a', '#8a4dff'];
 export const SETTINGS = {
   meadow: {
     ground: '#3f6b34', patches: ['rgba(90, 140, 70, 0.16)', 'rgba(40, 80, 35, 0.18)', 'rgba(140, 150, 80, 0.14)'],
-    shoulder: '#7a6a4a', road: '#b59d72', ruts: 'rgba(120, 96, 64, 0.28)', lines: null, centre: null,
+    shoulder: '#7f7d72', road: '#57575c', ruts: null, lines: 'rgba(250, 250, 245, 0.85)', centre: 'rgba(255, 214, 90, 0.9)',
     shadow: 'rgba(10, 30, 10, 0.35)', sun: [0.55, -0.45],
     trees: [['#2e5a26', '#3f7532', '#5a9444'], ['#28502a', '#356b38', '#4f8a4d'], ['#3a5e22', '#4e7a2c', '#6c9a3c']],
     bush: ['#4d7d36', '#66984a'], rock: ['#8f8b80', '#b3afa4'], hay: null, dead: null,
@@ -34,7 +34,7 @@ export const SETTINGS = {
   },
   forest: {
     ground: '#3a2c21', patches: ['rgba(20, 14, 10, 0.25)', 'rgba(120, 110, 100, 0.14)', 'rgba(90, 60, 35, 0.2)'],
-    shoulder: '#6b5238', road: '#b8946a', ruts: 'rgba(110, 80, 52, 0.3)', lines: null, centre: null,
+    shoulder: '#655d53', road: '#4b4643', ruts: null, lines: 'rgba(245, 235, 220, 0.8)', centre: 'rgba(255, 200, 80, 0.85)',
     shadow: 'rgba(20, 8, 0, 0.45)', sun: [1.5, -0.35],
     trees: null, bush: ['#4a3b22', '#6a5530'], rock: ['#6f665c', '#968a7a'], hay: null,
     dead: { trunk: '#1d1712', branch: '#2b221b', ember: '#c8642a' },

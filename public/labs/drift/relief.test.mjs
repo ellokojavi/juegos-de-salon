@@ -1,6 +1,6 @@
 /**
  * Drift's relief (relief.js) and what it does to the car, in node: the road's height, the slopes, the
- * crests that throw the car, the hills and dips that never do, and gravel as fast as asphalt.
+ * crests that throw the car, the hills and valleys that never do, and gravel as fast as asphalt.
  *   node public/labs/drift/relief.test.mjs
  */
 import assert from 'node:assert/strict';
@@ -30,15 +30,24 @@ const drive = (track, v, seconds, throttle = 1) => {
   return { g, flights };
 };
 
-ok('every stage rises and falls, back at its own height at the start and at the end', () => {
+ok('every stage rises and falls, back at its own height at the end (a circuit closes on itself, an open stage starts and ends at 0)', () => {
   for (const t of tracks()) {
     assert.ok(t.relief.length >= 1, `${t.id} has relief`);
-    assert.ok(Math.abs(heightAt(t, 0)) < 1e-9 && Math.abs(heightAt(t, t.length)) < 1e-9, t.id);
-    for (const p of t.pts) assert.ok(Number.isFinite(p.e) && Math.abs(p.e) < 10 && Math.abs(p.g) < 0.3, `${t.id} at ${p.s}`);
+    if (t.loop) assert.ok(Math.abs(heightAt(t, 0) - heightAt(t, t.length)) < 1e-9 && Math.abs(heightAt(t, 1e-6) - heightAt(t, t.length - 1e-6)) < 1e-3, t.id);
+    else assert.ok(Math.abs(heightAt(t, 0)) < 1e-9 && Math.abs(heightAt(t, t.length)) < 1e-9, t.id);
+    for (const p of t.pts) assert.ok(Number.isFinite(p.e) && Math.abs(p.e) < 17 && Math.abs(p.g) < 0.3, `${t.id} at ${p.s}`);
     for (const b of t.branches) for (const p of b.pts) assert.ok(Number.isFinite(p.e), `${t.id} fork`);
   }
   const kinds = new Set(tracks().flatMap(t => t.relief.map(f => f.kind)));
-  for (const k of ['hill', 'crest', 'dip', 'whoops']) assert.ok(kinds.has(k), `some stage has a ${k}`);
+  for (const k of ['hill', 'valley', 'crest', 'whoops']) assert.ok(kinds.has(k), `some stage has a ${k}`);
+});
+
+ok('every circuit climbs and drops: 8 m or more from its lowest to its highest (the owner, 2026-11-30: «que haya subidas y bajadas, y no solamente pequeños bumps»)', () => {
+  for (const t of tracks().filter(t => t.loop)) {
+    const e = t.pts.map(p => p.e), range = Math.max(...e) - Math.min(...e);
+    assert.ok(range >= 8, `${t.id}: ${range.toFixed(1)} m`);
+    assert.ok(t.relief.some(f => f.kind === 'hill') && t.relief.some(f => f.kind === 'valley'), `${t.id}: a hill and a valley`);
+  }
 });
 
 ok('the same relief for everyone: built twice, the same features', () => {
@@ -73,8 +82,8 @@ ok('over a crest, fast, the car flies and lands unharmed; slow, it stays on the 
   assert.deepEqual(slow.flights.filter(t => t > 0.05), [], 'no flight');
 });
 
-ok('a hill or a dip never throws the car, even boosted', () => {
-  for (const t of tracks()) for (const f of t.relief.filter(f => f.kind === 'hill' || f.kind === 'dip')) {
+ok('a hill or a valley never throws the car, even boosted', () => {
+  for (const t of tracks()) for (const f of t.relief.filter(f => f.kind === 'hill' || f.kind === 'valley')) {
     const one = flatWith({ ...f, from: 300 });
     const { flights } = drive(one, E.TUNING.topAsphalt * E.TUNING.boostTop, 8);
     assert.deepEqual(flights.filter(x => x > 0.05), [], `${t.id} ${f.kind} at ${f.from}`);

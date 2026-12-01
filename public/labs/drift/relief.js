@@ -6,15 +6,20 @@
  * The road's height is a sum of local features along its distance `s`, each one back to 0 at both
  * ends, so a stage starts and ends at the height it started at (a closed circuit closes on itself):
  *
- *   hill    a long rise and fall (up to 6 m over 240–320 m): the car slows going up, gains coming down
+ *   hill    a long rise and fall (as high as its length allows, up to 14 m over 280–520 m)
+ *   valley  the same, down (up to 14 m deep): hills and valleys take turns round the whole lap (the
+ *           owner, 2026-11-30: «distintos relieves … que haya subidas y bajadas, y no solamente
+ *           pequeños bumps»), so a circuit climbs and drops 10 to 25 m; the car slows going up and
+ *           gains coming down. On a closed circuit they run over the line too: the start may be on a slope
  *   crest   a short sharp bump (1.4–2 m over 34–44 m): fast, the car leaves the ground over its top
- *   dip     a hollow (up to 2.5 m over 60–80 m) that presses the car down at its bottom
  *   whoops  three small bumps in a row (0.45 m, 12 m each): little hops at speed
+ *
+ * (Until 2026-11-30 the hills were up to 6 m, between the jumps, with small dips: 2.5 m.)
  *
  * The jumps (crests, whoops) go first, wherever the road runs nearly straight from a little before
  * them to 90 m after (a crest at top speed throws the car some 60 m, and it must land with room) (the car cannot steer in the air), never on a fork, a ramp or a pad, nor on a gate or within 25 m before one, nor near the start or the end.
- * The other kinds never throw the car, even boosted: their sharpest downward bend is capped (CALM),
- * so their height is lowered where their length would make them too sharp.
+ * Hills and valleys never throw the car, even boosted: their sharpest downward bend is capped (CALM),
+ * so their height is what their length allows. The jumps sit on top of them.
  *
  *   relief(track)        → the features, also kept as track.relief; puts `e` (height, m) and `g`
  *                          (grade, m per m) on every point of the road and its forks
@@ -25,11 +30,13 @@ import { seeded } from './scenery.js';
 
 /** The kinds, with their heights (m, + up) and lengths (m) as [min, max]. */
 const KINDS = {
-  hill: { a: [3.5, 6], len: [240, 320], jumps: false },
+  hill: { a: [0.75, 1], len: [280, 520], jumps: false },     // a: the share of the height its length allows
+  valley: { a: [-1, -0.75], len: [280, 520], jumps: false },
   crest: { a: [1.4, 2], len: [34, 44], jumps: true },
-  dip: { a: [-2.5, -1.5], len: [60, 80], jumps: false },
   whoops: { a: [0.45, 0.45], len: [36, 36], jumps: true },
 };
+/** The highest hill and the deepest valley, m. */
+const TALLEST = 14;
 const FLAT_START = 70, FLAT_END = 50, STRAIGHT_BEFORE = 20, STRAIGHT_AFTER = 90, STRAIGHT_K = 1 / 90;
 /**
  * Over the flight itself (from the jump to FLIGHT m past its end) the road must be truly straight: with
@@ -44,10 +51,8 @@ const JUMP_GAP = 160;
  * past √(gravity / bend), here about 90 m/s, more than a boosted car's top speed.
  */
 const CALM = 0.0014;
-/** The sharpest downward bend of each shape, for a height of 1 over a length of 1. */
-const BEND = { hill: 2 * Math.PI ** 2, dip: 0 };
-/** The dip's: a hollow bends down only at its rims (its bottom presses the car into the ground). */
-function dipBend() { let m = 0; for (let i = 1; i < 1000; i++) { const u = i / 1000, h = 1e-3; m = Math.max(m, (S4(u + h) - 2 * S4(u) + S4(u - h)) / (h * h)); } return m; }
+/** The sharpest downward bend of a hill's or a valley's shape, for a height of 1 over a length of 1 (a valley bends down at its rims). */
+const BEND = 2 * Math.PI ** 2;
 
 /**
  * The shape of each kind over u in [0, 1], and its slope (per unit of u). Each is 0 with a zero
@@ -55,10 +60,8 @@ function dipBend() { let m = 0; for (let i = 1; i < 1000; i++) { const u = i / 1
  */
 const S2 = u => Math.sin(Math.PI * u) ** 2;
 const dS2 = u => Math.PI * Math.sin(2 * Math.PI * u);
-const S4 = u => Math.sin(Math.PI * u) ** 4;
-const dS4 = u => 4 * Math.PI * Math.sin(Math.PI * u) ** 3 * Math.cos(Math.PI * u);
 const SHAPE = {
-  hill: [S2, dS2], crest: [S2, dS2], dip: [S4, dS4],
+  hill: [S2, dS2], valley: [S2, dS2], crest: [S2, dS2],
   // Three bumps: the same small crest three times over the length
   whoops: [u => S2((u * 3) % 1), u => 3 * dS2((u * 3) % 1)],
 };
@@ -66,11 +69,14 @@ const SHAPE = {
 /** The road's distance wrapped on a closed circuit, kept inside the road on an open stage. */
 const along = (track, s) => (track.loop ? ((s % track.length) + track.length) % track.length : s);
 
+/** Where s falls along feature f, as a share of it (a feature on a circuit may run over the line). */
+const share = (track, f, s) => { const u = (s - f.from) / f.len; return u <= 0 && track.loop ? (s + track.length - f.from) / f.len : u; };
+
 export function heightAt(track, s) {
   let e = 0;
   s = along(track, s);
   for (const f of track.relief || []) {
-    const u = (s - f.from) / f.len;
+    const u = share(track, f, s);
     if (u > 0 && u < 1) e += f.a * SHAPE[f.kind][0](u);
   }
   return e;
@@ -80,14 +86,13 @@ export function gradeAt(track, s) {
   let d = 0;
   s = along(track, s);
   for (const f of track.relief || []) {
-    const u = (s - f.from) / f.len;
+    const u = share(track, f, s);
     if (u > 0 && u < 1) d += f.a * SHAPE[f.kind][1](u) / f.len;
   }
   return d;
 }
 
 export function relief(track) {
-  if (!BEND.dip) BEND.dip = dipBend();
   const P = track.pts, L = track.length;
   const rnd = seeded(`${track.id}:relief`);
   const between = ([a, b]) => a + rnd() * (b - a);
@@ -115,18 +120,18 @@ export function relief(track) {
       s = to + JUMP_GAP + rnd() * JUMP_GAP;
     } else s += 10;
   }
-  // Then hills and dips in the stretches between them, a hill or a dip in turn where it fits
-  const taken = features.map(f => [f.from - 25, f.from + f.len + 25]);
-  let calm = Math.floor(rnd() * 2);
-  for (let s = FLAT_START; s < L - FLAT_END;) {
-    const kind = calm % 2 ? 'dip' : 'hill', K = KINDS[kind], len = between(K.len), to = s + len;
-    if (to <= L - FLAT_END && taken.every(([a, b]) => to < a || s > b)) {
-      // Lowered to its cap: its sharpest downward bend is |a| × BEND / len²
-      const a = between(K.a);
-      add(kind, s, len, Math.sign(a) * Math.min(Math.abs(a), CALM * len * len / BEND[kind]));
-      calm++;
-      s = to + 20 + rnd() * 50;
-    } else s += 10;
+  // Then the hills and valleys under them, in turn, end to end: round the whole lap on a circuit (from a
+  // seeded point, over the line), from FLAT_START to FLAT_END on an open stage. As many as fit at
+  // their lengths, each as high as its length allows (its sharpest downward bend is |a| × BEND / len²)
+  const loop = !!track.loop, from0 = loop ? rnd() * L : FLAT_START, span = loop ? L : L - FLAT_START - FLAT_END;
+  const n = Math.max(2, Math.round(span / between(KINDS.hill.len)));
+  const lens = Array.from({ length: n }, () => 0.8 + rnd() * 0.4), sum = lens.reduce((a, b) => a + b, 0);
+  let s = from0, up = rnd() < 0.5;
+  for (const w of lens) {
+    const kind = up ? 'hill' : 'valley', len = (span * w) / sum;
+    const a = Math.min(TALLEST, CALM * len * len / BEND) * between(KINDS[kind].a);
+    add(kind, loop ? s % L : s, len, a);
+    s += len; up = !up;
   }
   features.sort((a, b) => a.from - b.from);
   track.relief = features;

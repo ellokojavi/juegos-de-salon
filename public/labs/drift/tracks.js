@@ -37,7 +37,7 @@ export const TRACKS = {
   mercer: MERCER,
   // About 12 seconds for the autopilot: three gates, two gentle bends
   test: {
-    id: 'test', gates: 3, surface: 'gravel', setting: 'meadow',
+    id: 'test', gates: 3, surface: 'asphalt', setting: 'meadow',
     pieces: [['S', 50], ['R', 60, 45], ['S', 40], ['L', 50, 60], ['S', 70]],
     ramps: [{ s: 200 }],
   },
