@@ -69,7 +69,10 @@ the tagline, the language toggle, the best (no format chip: the owner dropped «
   board: it blows up (a flash, a fireball, a shock wave, sparks and smoke, the board shakes, a bang)
   and only after it plays out (1.1 s) the stage is marked failed, «¡Bum! 💥 Tocó el fondo»; **popped**
   on spikes; or **stuck** (still outside the basket for 1.4 s, or 30 s in all). A failure says which
-  and leaves the parts where they were. ■ Parar stops a run.
+  and leaves the parts where they were, keeping a faint dashed ghost trail of the last attempt (with a
+  marker where it ended or popped) until the next `▶ Probar` (or `■ Parar` stops a run and leaves its
+  ghost trail too). Each distinct part the ball triggers in a run plays the next note of a pentatonic
+  combo scale, with impact sounds scaled by speed and surface kind plus an airy puff on fan entry.
 - **In the basket:** its floor is rough (`CUP_ROLL`, 12 per second against 1.6 on other flat ground):
   a ball that lands with speed still rolls and knocks the walls naturally, but only a little (about
   0.7 of a cell in the median), and once it has been at rest for 0.3 s (`SETTLE`) the stage passes:
@@ -117,7 +120,8 @@ its five with the day's seed, the same for everyone; «Jugar otra vez» draws an
 from a working machine, so every one has an answer. The ball drops from a random pipe; k parts are
 chained on its real path, each where the ball passes; the basket goes where that machine brings the
 ball down, and the run must end at rest in it; the answer must read as a machine, not a fluke (`legible()`, the owner's report of Experto answers that needed five bounces and luck): it still wins with the ball's start nudged ±0.04 and ±0.08 of a cell and with the physics stepped at 1/90 and 1/240 s (no chaos), with at most 4 + k hard bounces, a run of at most 3 + 1.2·k s, and the ball meeting each part at most twice; hazards (spikes, girders, fixed planks and ramps) are
-added only where the machine still works, and never on the basket (no spikes inside it, no girder through it). A level is kept only if an exhaustive search finds no answer
+added only where the machine still works, never on the basket (no spikes inside it, no girder through it),
+never on the start cell, and never overlapping another fixed piece. A level is kept only if an exhaustive search finds no answer
 with fewer parts from its tray: the search is exact while pruned, because a part the ball never comes
 near (and no fan blows on) cannot change the run. `engine.test.mjs` plays every level's answer and
 checks that no board solves itself. To make a new pool: run each tier side by side
@@ -132,17 +136,17 @@ re-verifies the pool (every answer still wins and is legible, none has a shorter
 ## The look (`scene.js`)
 
 Everything is drawn on the canvas, no image files, in the flat neon of the other games: a night sky
-(blue to violet) with stars and dark hills over the dotted grid, and a cyan line along the bottom, the
+(blue to violet) with stars and dark hills over the dotted grid, and a pulsing red-orange laser line along the bottom, the
 floor that blows the ball up. Ramps and planks are Tren en Vilo's beams: yellow with a dark edge, a dashed
 middle line and a pink joint ringed in white at each end (the level's fixed ones in steel grey with grey
 joints); a trampoline with two coils whose pad squashes on a bounce; a fan whose blades spin, with breeze
-streaks across its reach and a chevron for its direction; violet girders with white rivets; the spikes as
+streaks across its reach, a chevron for its direction, and a shaded reach box when selected, hinted, or dragged; violet girders with white rivets; the spikes as
 Aletazo's: a red rail on the line the ball pops on, with two pink sixteen-point stars per cell spinning on
 it, each with a red halo and a dark eye, neighbours turning opposite ways; the basket a green cup with a
 pink joint on each rim, drawn over the ball so a ball inside reads as inside; the pipe the ball drops from,
 a cyan neon tube that fills the start's cell (kept free of parts), opaque and drawn over the ball, so the ball
 waits hidden inside it and only shows as it drops out of its mouth on Probar, with chevrons of light flowing down it, a bright rim
-at the mouth and a soft cone of light below (the owner, 2026-11-11); a flat pink ball ringed in white, with a fading trail that plays out once the run ends. The canvas
+at the mouth and a soft cone of light below (the owner, 2026-11-11); a flat pink ball ringed in white with a subtle rolling inner pattern and impact squash & stretch, with a fading trail that plays out once the run ends. The canvas
 re-measures itself whenever its box changed, so the ball is always round.
 
 **What the ball touches lights up** (the owner, 2026-11-11): with `newRun(board, { contacts: true })` the
