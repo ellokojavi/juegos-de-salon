@@ -8570,7 +8570,11 @@
       "error": "✗ 375: drifting, the turbo gauge shows its charge",
       "signature": "643b602faf",
       "date": "2026-12-01T16:26:49.857Z",
-      "fix": null,
+      "fix": {
+        "commit": "c5d203230d37a0058cf9326a1a2c596e6b2be78a",
+        "date": "2026-12-01T16:42:58.651Z",
+        "stat": "7 file(s) +29 −21: docs/games/drift.md, docs/rally/v2/handling.md, public/labs/drift/engine.js, public/labs/drift/engine.test.mjs, public/labs/drift/game.js, …"
+      },
       "flaky": false
     }
   ]
