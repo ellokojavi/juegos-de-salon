@@ -8587,7 +8587,11 @@
       "error": "ERROR · appeared modules: public/assets/js/confirm-tap.js",
       "signature": "f937f04530",
       "date": "2026-12-01T18:36:13.425Z",
-      "fix": null,
+      "fix": {
+        "commit": "2c07ebe1ca30155b1c3c0540f7b31a34416996ed",
+        "date": "2026-12-01T18:42:29.526Z",
+        "stat": "2 file(s) +3 −1: README.md, docs/facts.json"
+      },
       "flaky": false
     }
   ]
