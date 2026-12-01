@@ -19,6 +19,7 @@
  * bends, behind the barrier, grandstands round the line and halfway, the pits and a flag marshal.
  * The same for every setting.
  */
+import { openPits, TUNING } from './engine.js';
 
 /** Every colour of a setting, declared once (DESIGN.md §4: what is drawn inside the canvas is the game's). */
 /** The drift's levels' colours, for both scenes (none yet, 1, 2, 3): its sparks and its turbo's flame, as the HUD's gauge (style.css: cyan, orange, purple). */
@@ -64,9 +65,9 @@ export const CROWD = {
   stand: '#5b6270', step: '#7a8291', roof: '#c8323c', rail: '#e8e8ea',
 };
 
-/** The pits' look: the team's overalls, the hangar, its banner, the tyres, the tool chests. */
+/** The pits' look: the team's suits and helmets, the hangar, its banner, the tyres, the tool chests. */
 export const PIT = {
-  overalls: '#ff2e88', legs: '#2a2a33', cap: '#ffd23f', board: '#ffd23f',
+  overalls: '#ff2e88', legs: '#2a2a33', cap: '#ffd23f', board: '#ffd23f', gloves: '#1c1c22', helmet: '#ff2e88', visor: '#15202e', band: '#ffffff',
   wall: '#d9dce2', wallDark: '#9aa0aa', roof: '#5b6270', floor: '#8d929b', apron: '#a9adb4', line: '#ffd23f',
   banner: '#ff2e88', bannerText: '#ffffff', tyre: '#1c1c22', chest: '#c8323c', chestTop: '#e04a52',
   marshal: '#ff8a1e', marshalLegs: '#2a2f45', platform: '#7a8291', flagDark: '#15151a', flagLight: '#f4f4f0',
@@ -161,13 +162,16 @@ export function people(track, edge = edgeDistance(track)) {
       for (const side of [-1, 1]) {
         const c = at(p, side, p.w / 2 + APRON + HD / 2);
         if (pit || !box(c, p.h, HL, HD).every(q => edge(q.x, q.y) > APRON - 0.5) || !free(c, HL / 2)) continue;
-        const crew = [-4.5, -2.2, 0.4, 2.6, 4.8].map((a, n) => ({ ...at(p, side, p.w / 2 + 2 + (n % 2) * 1.1, a), v: n }));
-        const stop = at(p, side, p.w / 2 - 1.5);
-        pit = { x: c.x, y: c.y, h: p.h, side, len: HL, dep: HD, apron: APRON, s: p.s, w: p.w, crew, stop: { ...stop, h: p.h } };
+        // The barrier opens along the hangar's front (engine.js openPits): the car drives off the road
+        // onto the apron and stops in its box, in front of the crew waiting at the garage's mouth
+        const crew = [-4.8, -2.4, 0, 2.4, 4.8].map((a, n) => ({ ...at(p, side, p.w / 2 + APRON + 0.6 + (n % 2) * 0.8, a), v: n }));
+        const stop = at(p, side, p.w / 2 + APRON - 2.5);
+        pit = { x: c.x, y: c.y, h: p.h, side, len: HL, dep: HD, apron: APRON, s: p.s, w: p.w, crew, stop: { ...stop, h: p.h }, off: p.w / 2 + APRON - 2.5 };
         clear.push({ x: c.x, y: c.y, r: HL / 2 + 3 });
       }
       if (pit) break;
     }
+    openPits(track, pit && { s: pit.s, side: pit.side, len: HL + 2, taper: 12, out: APRON - TUNING.kerb });
     // On the approach, where the driver sees him coming
     const p = near(-14);
     for (const side of [1, -1]) {

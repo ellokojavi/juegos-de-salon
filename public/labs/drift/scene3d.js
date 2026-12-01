@@ -18,9 +18,9 @@
  * about half a second, never rolling, never shaking; its field of view opens a little with speed, eased
  * over almost a second. With reduced motion it is eased twice as much and opens half as far.
  */
-import { SETTINGS, DRIFT_COLOURS, scenery, settingOf, seeded } from './scenery.js';
+import { SETTINGS, DRIFT_COLOURS, PIT, scenery, settingOf, seeded } from './scenery.js';
 import { renderer, Mesh, mat4, rgb } from './gl3d.js';
-import { TUNING } from './engine.js';
+import { TUNING, opening } from './engine.js';
 import { carMeshes } from './car3d.js';
 import { current as livery, key as liveryKey } from './livery.js';
 import { addProp, addStand, addPit, personMesh, crewMesh, marshalMesh } from './props3d.js';
@@ -66,7 +66,7 @@ const shade = (col, k) => col.map((v, i) => (i < 3 ? Math.min(1, v * k) : v));
 /* ---------------- The world, built once per stage and setting ---------------- */
 
 /** The kerb between the road's edge and the barrier (the engine's `kerb`), and the venue's plain colours until V4 dresses it. */
-const VENUE = { kerbRed: '#d8322c', kerbWhite: '#f1efe8', rail: '#c9ced6', railDark: '#9aa1ad', post: '#6b7280', verge: '#3a3d42' };
+const VENUE = { kerbRed: '#d8322c', kerbWhite: '#f1efe8', rail: '#c9ced6', railDark: '#9aa1ad', post: '#6b7280', verge: '#3a3d42', apron: PIT.apron };
 
 /** A gentle, seeded ground height far from the road: low hills. */
 function hills(seedText) {
@@ -75,6 +75,8 @@ function hills(seedText) {
 }
 
 function buildWorld(track, settingName) {
+  // The scenery first: it finds the pits, which open the barrier the road is drawn with
+  const { cells, stands, pit, marshal } = scenery(track, settingName);
   const S = SETTINGS[settingName];
   const sky = SKY[settingName];
   const sunXY = S.sun;   // the top-down shadow's offset: the same direction here
@@ -170,13 +172,22 @@ function buildWorld(track, settingName) {
       for (const sd of [-1, 1]) {
         // The kerb, red and white in 4 m steps, rising 8 cm to its outer edge; then a dark verge at the barrier's foot
         band(sd * half, 0.04, sd * (half + KERB), 0.12, span % 2 ? C.kerbRed : C.kerbWhite);
-        band(sd * (half + KERB), 0.12, sd * (half + KERB + 0.9), 0.05, C.verge);
-        // The barrier: a rail's inner face, its top and its back, and a post every 4 m
-        const o = sd * (half + KERB + 0.15), col = span % 2 ? C.rail : C.railDark;
-        band(o, 0.42, o, 0.82, col); band(o, 0.82, o + sd * 0.12, 0.82, shade(col, 1.1)); band(o + sd * 0.12, 0.82, o + sd * 0.12, 0.42, shade(col, 0.7));
-        if (i % 2 === 0) m.box(p.x - Math.sin(p.h) * (o + sd * 0.2), p.y + Math.cos(p.h) * (o + sd * 0.2), 0.42 + (p.e || 0), 0.07, 0.07, 0.42, p.h, C.post);
+        // Where the pits open it (engine.js openPits) the barrier bends out to the hangar and gives way to
+        // the apron in front of it: `op`, `oq` how far out it stands at each end of this step
+        const op = opening(track, p.s, sd), oq = opening(track, q.s, sd), full = track.open?.out || 0;
+        const out = (o0, z0, o1, z1, col) => m.quad(edge(sd * (o0 + op), z0, 0), edge(sd * (o0 + oq), z0, 1), edge(sd * (o1 + oq), z1, 1), edge(sd * (o1 + op), z1, 0), col);
+        // (where it opens, the verge is the pits' concrete, widening to the apron)
+        const verge = op || oq ? C.apron : C.verge;
+        band(sd * (half + KERB), 0.12, sd * (half + KERB + 0.9), 0.05, verge);
+        if (op || oq) out(KERB + half + 0.9 - op, 0.05, KERB + half + 0.9, 0.05, verge);
+        // The barrier: a rail's inner face, its top and its back, and a post every 4 m (none along the hangar's front)
+        const o = half + KERB + 0.15, col = span % 2 ? C.rail : C.railDark;
+        if (!(op > full - 0.05 && oq > full - 0.05)) {
+          out(o, 0.42, o, 0.82, col); out(o, 0.82, o + 0.12, 0.82, shade(col, 1.1)); out(o + 0.12, 0.82, o + 0.12, 0.42, shade(col, 0.7));
+          if (i % 2 === 0) m.box(p.x - Math.sin(p.h) * sd * (o + op + 0.2), p.y + Math.cos(p.h) * sd * (o + op + 0.2), 0.42 + (p.e || 0), 0.07, 0.07, 0.42, p.h, C.post);
+        }
         // A skirt of ground falling from behind the barrier: no gap between the road and the ground over the relief
-        band(sd * (half + KERB + 0.9), 0.05, sd * (half + KERB + 4.2), -0.7, ground);
+        out(half + KERB + 0.9, 0.05, half + KERB + 4.2, -0.7, ground);
       }
     }
   }
@@ -201,7 +212,7 @@ function buildWorld(track, settingName) {
         const x = p.x + nxp * side * d + Math.cos(p.h) * a, y = p.y + nyp * side * d + Math.sin(p.h) * a;
         const m = at(x, y), col = tuftCols[Math.floor(rt() * tuftCols.length)], blades = 3 + Math.floor(rt() * 2), turn = rt() * 6;
         // On the skirt falling from the shoulder, or on the ground beyond it, whichever is higher
-        const keep = offRoad(x, y) > KERB + 1.1, skirt = (p.e || 0) + 0.05 - 0.75 * Math.min(1, Math.max(0, (d - p.w / 2 - KERB - 0.9) / 3.3));
+        const keep = offRoad(x, y) > KERB + 1.1 && !(pit && Math.hypot(x - pit.x, y - pit.y) < pit.len / 2 + 10), skirt = (p.e || 0) + 0.05 - 0.75 * Math.min(1, Math.max(0, (d - p.w / 2 - KERB - 0.9) / 3.3));
         const ez = Math.max(groundZ(x, y), d < p.w / 2 + KERB + 4.2 ? skirt : -Infinity);
         for (let b = 0; b < blades; b++) {
           const ang = turn + b * Math.PI * 2 / blades, lean = 0.12 + rt() * 0.12, wb = 0.05;
@@ -237,7 +248,6 @@ function buildWorld(track, settingName) {
   };
 
   // The props, the crowds and the grandstands
-  const { cells, stands, pit, marshal } = scenery(track, settingName);
   // Fans face the nearest point of the road (a coarse search: they stand a few metres from it)
   const face = (x, y) => {
     let best = Infinity, p = track.pts[0];
@@ -268,7 +278,7 @@ function buildWorld(track, settingName) {
   return { track, setting: settingName, S, sky, chunks: [...chunks.values()], fans, rows, stands, pit, marshal, tall, bufs: null, elev };
 }
 
-/** Where a chevron board stands: the outside of each bend of grade 2 or 1, every 12 m or so along it. */
+/** Where a chevron board stands: the outside of each bend of grade 2 or 1, every 12 m or so along it (not in the pits' opening). */
 export const CHEVRON = { grade: 2, every: 12, out: 3.2 };
 export function chevronBoards(track) {
   const P = track.pts, L = track.length, out = [];
@@ -284,6 +294,7 @@ export function chevronBoards(track) {
     for (let i = 0; i < k; i++) {
       const p = pointAt(n.s + len * (i + 0.5) / k), side = n.dir === 'L' ? -1 : 1;   // the outside: away from the turn
       const d = p.w / 2 + CHEVRON.out;
+      if (opening(track, p.s, side)) continue;   // none where the barrier opens onto the pits
       out.push({ x: p.x - Math.sin(p.h) * d * side, y: p.y + Math.cos(p.h) * d * side, h: p.h, dir: n.dir });
     }
   }

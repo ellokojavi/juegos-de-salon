@@ -237,8 +237,10 @@ From `track.walls`, both sides, the whole lap:
 - **Tyre walls** in place of the rail on the outside of every bend under 90 m: three rows of dark
   tyres 1.1 m tall with a white band, and **chevron boards** (`chevron`, 2.4 × 1.2 m) every 12 m
   above them pointing into the bend (the pace note the eye reads without a HUD).
-- **The pit wall**: along the pits' apron the rail is a low concrete wall with a gap where the crew
-  stands (`finale.js`'s stop is beside it).
+- **The pits** (as built, 2026-12-01, the owner: «las pits no debiesen tener barrera, porque
+  obviamente ahí es donde entra el vehículo»): along the hangar the barrier opens onto its apron,
+  bending out to it over 12 m each end (`engine.js` `openPits`); the car drives onto the apron and
+  stops in its box, the crew at the garage's mouth beyond it, in full suits and helmets.
 - A dark strip 0.6 m wide on the ground at the barrier's foot (a baked shadow: it seats the barrier).
 
 ### 4.3 Over the road

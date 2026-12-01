@@ -4,17 +4,17 @@
  * hangar de pits al lado de la pista»).
  *
  * Past the line the engine keeps running in its 'done' mode; on a circuit with pits (scenery.js
- * `people().pit`) this driver takes the wheel: it eases the car to the pits' side of the road and
- * brakes it to a stop beside the crew, whatever speed it crossed the line at. Both scenes then swing
- * their camera round, slowly, to look at the car and the crew from across the road; the result shows
- * once the car stands still (game.js).
+ * `people().pit`) this driver takes the wheel: it eases the car to the pits' side of the road, through
+ * the opening in the barrier onto the apron, and brakes it to a stop in its box in front of the crew,
+ * whatever speed it crossed the line at. Both scenes then swing their camera round, slowly, to look
+ * at the car and the crew from across the road; the result shows once the car stands still (game.js).
  *
  *   park(g, pit) → input           each step after the finish (the engine obeys it: `park: true`)
  *   parked(g, pit) → bool          the car has stopped by the pits
  *   left(g, pit) → m               how far the stop is ahead of the car along the road
  *   SWING, SWING_M                 the cameras' turn: at least s, over the last m before the pits
  */
-import { TUNING, pointAhead } from './engine.js';
+import { TUNING, pointAhead, opening } from './engine.js';
 
 /** How long the cameras take to swing round to the pits, s. */
 export const SWING = 2.6;
@@ -41,9 +41,11 @@ export function left(g, pit) {
 /** The input that brings the car to the pits and stops it there. */
 export function park(g, pit) {
   const T = TUNING, car = g.car, v = car.v, rem = left(g, pit);
-  // Toward a point ahead on the road, shifted to the pits' side (the stop's own offset)
-  const off = pit.side * (pit.w / 2 - 1.5);
+  // Toward a point ahead on the road, on the pits' side: by the barrier until it opens, then out onto
+  // the apron as it opens (engine.js openPits), to the stop's own offset
   const q = pointAhead(g.track, g.idx, Math.max(3, Math.round((5 + v * 0.45) / 2)));
+  const by = pit.w / 2 - 1.5, open = g.track.open ? opening(g.track, q.s, pit.side) / g.track.open.out : 0;
+  const off = pit.side * (by + ((pit.off ?? by) - by) * open);
   const tx = q.x - Math.sin(q.h) * off, ty = q.y + Math.cos(q.h) * off, dist = Math.hypot(tx - car.x, ty - car.y) || 1;
   const err = wrap(Math.atan2(ty - car.y, tx - car.x) - car.th);
   const steer = clamp(-(2 * Math.sin(err) / dist * v) / Math.max(Math.min(T.lat / Math.max(v, 1), v / T.rMin), 1e-3), -1, 1);
