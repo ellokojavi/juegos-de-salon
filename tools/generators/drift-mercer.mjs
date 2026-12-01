@@ -1,11 +1,12 @@
 /**
  * Drift's Mercer Island circuit (the owner, 2026-11-28: «haz un circuito simulando la isla de Mercer
  * Island», with a map of its shore as reference). The shore, traced by hand from that map as points
- * (pixels, y down), is smoothed, scaled to a lap of about a minute, cut into the engine's pieces
- * (straights and arcs, 16 m radius or more), closed, and given the generator's features and checks
- * (drift-tracks.mjs: ramps, a fork, a narrow stretch, people, the autopilot's clean lap at a par
- * of 55 to 65 s). It starts on the east shore heading north and runs round anticlockwise, so the map
- * and the minimap show the island the right way up.
+ * (pixels, y down), is smoothed, scaled, cut into the engine's pieces (straights and arcs), closed,
+ * and given the generator's ramp and checks (drift-tracks.mjs: people, the pits, the autopilot's clean
+ * lap). It starts on the east shore heading north and runs round anticlockwise, so the map and the
+ * minimap show the island the right way up. It is raced once, a long lap (RACE), and is offered only
+ * in the lab's 🔧 panel: its shore has bends tighter than the weekly circuits' standards allow, so
+ * it is drawn larger since v2 (a road 12 m wide, the car near its top speed).
  *
  *   node tools/generators/drift-mercer.mjs            writes public/labs/drift/mercer.js
  *   node tools/generators/drift-mercer.mjs --check    says whether the committed file is what it would write
@@ -13,8 +14,8 @@
 import { writeFileSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as E from '../../public/labs/drift/engine.js';
-import { scenery, solids, seeded, people } from '../../public/labs/drift/scenery.js';
-import { end, clear, features, technical, intoPits } from './drift-tracks.mjs';
+import { scenery, seeded, people } from '../../public/labs/drift/scenery.js';
+import { end, clear, ramp, rampRun, intoPits } from './drift-tracks.mjs';
 
 const OUT = fileURLToPath(new URL('../../public/labs/drift/mercer.js', import.meta.url));
 const DEG = Math.PI / 180;
@@ -126,50 +127,45 @@ function close(pieces) {
   return out;
 }
 
-/** The circuit at `scale`, with the generator's features and checks, or null. */
+/** The circuit at `scale`, with the generator's ramp and checks, or null (or why it failed). */
 function circuit(scale, n) {
   const rnd = seeded(`drift:mercer:${n}`);
-  const stage = { id: 'mercer', name: 'Mercer Island', loop: true, gates: 10, surface: 'asphalt', setting: 'forest', pieces: close(piecesOf(scale)) };
-  let t = E.buildTrack(stage);
-  if (!clear(t)) return null;
-  Object.assign(stage, features(stage, rnd));
-  if (!stage.ramps.length || !stage.forks.length) return null;
-  // (raced once, a fork must be long enough to be another road: 220 m, as engine.test.mjs holds; the
-  // generator's features make forks for circuits of three laps, from 140 m)
-  if (stage.forks.some(f => f.to - f.from < 220 - 2 * E.SAMPLE)) return null;
-  const tech = technical(stage, rnd);
-  if (!tech.narrow.length) return null;
-  stage.narrow = tech.narrow;
-  t = E.buildTrack(stage);
+  const stage = { id: 'mercer', name: 'Mercer Island', loop: true, gates: 10, setting: 'forest', pieces: close(piecesOf(scale)) };
+  if (!clear(E.buildTrack({ ...stage, relief: false }))) return null;
+  const ramps = ramp(stage, rnd);
+  if (ramps.length) stage.ramps = ramps;
+  const t = E.buildTrack(stage);
   const { stands, crowd } = people(t);
   if (stands.length < 2 || crowd.filter(c => c.kind === 'fan').length < 30) return null;
   const land = scenery(t, stage.setting);
-  if (!land.marshal) return null;   // (the flag marshal by the line, as finale.test.mjs holds)
-  t.solids = solids(land);
+  if (!land.pit || !land.marshal) return null;
+  // The autopilot races it once, clean: no rescue, no hard hit, in RACE
   const g = E.newGame({ track: t });
-  let worstOff = 0;
+  let hard = 0;
   const atRamp = t.ramps.map(() => 0);
-  for (let i = 0; i < 120 * 120 && g.mode !== 'done'; i++) {
-    E.step(g, E.autopilot(g)); g.events.length = 0; worstOff = Math.max(worstOff, g.off);
+  for (let i = 0; i < 120 * 150 && g.mode !== 'done'; i++) {
+    E.step(g, E.autopilot(g));
+    for (const e of g.events) if (e.type === 'crash') hard++;
+    g.events.length = 0;
     t.ramps.forEach((r, k) => { if (Math.abs(g.progress - r.s) < 3) atRamp[k] = Math.max(atRamp[k], g.car.speed); });
   }
-  // (a ramp needs straight road after it for the flight at the speed the car takes it, boosted, as
-  // engine.test.mjs holds: raced once, the road ends at the line)
-  const T = E.TUNING, runOf = v => 2 * (v * T.boostTop) ** 2 * T.rampLift / T.gravity + 40;
+  // (a ramp needs straight road after it for its flight; raced once, the road ends at the line)
   const runway = t.ramps.every((r, k) => {
-    const RUN = Math.round(runOf(atRamp[k])), path = r.fork !== undefined ? t.branches[r.fork].pts : t.pts;
-    const run = path.filter(q => q.s >= r.s && q.s <= r.s + RUN);
+    const RUN = rampRun(atRamp[k]), run = t.pts.filter(q => q.s >= r.s && q.s <= r.s + RUN);
     return run.length && run[run.length - 1].s >= r.s + RUN - 2 * E.SAMPLE && run.every(q => Math.abs(q.k) <= 1 / 800);
   });
-  if (!runway) return null;
-  if (g.mode !== 'done' || g.missed || g.car.hits.length || worstOff > 1.5 || g.t < 55000 || g.t > 65000) return { fail: { scale, t: g.t, missed: g.missed, hits: g.car.hits.length, worstOff, len: Math.round(t.length) } };
+  if (!runway) return { fail: { scale, n, runway: false } };
+  if (g.mode !== 'done' || g.rescues || hard || g.t < RACE[0] || g.t > RACE[1]) return { fail: { scale, t: g.t, rescues: g.rescues, hard, len: Math.round(t.length) } };
   const par = Math.round(g.t);
   if (!intoPits(g, land.pit)) return { fail: { scale, pits: false } };
   return { ...stage, par };
 }
 
+/** The autopilot's one lap of the island, ms. */
+const RACE = [60000, 100000];
+
 function find() {
-  for (const scale of [0.82, 0.8, 0.84, 0.78, 0.86, 0.76]) for (let n = 0; n < 30; n++) {
+  for (const scale of [1.5, 1.6, 1.4, 1.7, 1.3, 1.8, 1.2]) for (let n = 0; n < 30; n++) {
     const c = circuit(scale, n);
     if (c && !c.fail) return c;
     if (process.env.DEBUG && c) console.error(c.fail);

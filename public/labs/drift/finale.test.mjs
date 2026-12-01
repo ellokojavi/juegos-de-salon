@@ -7,12 +7,12 @@
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
 import { TRACKS, STAGES } from './tracks.js';
-import { scenery, solids } from './scenery.js';
+import { scenery } from './scenery.js';
 import { park, parked } from './finale.js';
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('✓', name); };
-const circuits = STAGES.map(id => { const t = E.buildTrack(TRACKS[id]), land = scenery(t, t.setting); t.solids = solids(land); return { t, land }; });
+const circuits = STAGES.map(id => { const t = E.buildTrack(TRACKS[id]), land = scenery(t, t.setting); return { t, land }; });
 
 ok('every circuit has its pits past the line and a flag marshal before it, off the road', () => {
   for (const { t, land: { pit, marshal } } of circuits) {
@@ -26,24 +26,24 @@ ok('every circuit has its pits past the line and a flag marshal before it, off t
   }
 });
 
-ok('after the finish the car stops in the pits\' box, unharmed, within 8 s, and the result stands', () => {
+ok('after the finish the car stops in the pits\' box within 8 s, clear of the barrier, and the result stands', () => {
   for (const { t, land: { pit } } of circuits) {
     const g = E.newGame({ track: t });
-    while (g.mode !== 'done') { E.step(g, E.autopilot(g)); g.events.length = 0; if (E.needsReset(g)) E.reset(g); }
-    const total = E.total(g), hits = g.car.hits.length;
+    while (g.mode !== 'done') { E.step(g, E.autopilot(g)); g.events.length = 0; }
+    const total = E.total(g), touches = g.touches;
     let k = 0;
     for (; k < 120 * 8 && !parked(g, pit); k++) { E.step(g, park(g, pit)); g.events.length = 0; }
     assert.ok(parked(g, pit), `${t.id}: still rolling after 8 s`);
     assert.ok(Math.hypot(g.car.x - pit.stop.x, g.car.y - pit.stop.y) < 2, `${t.id}: ${Math.hypot(g.car.x - pit.stop.x, g.car.y - pit.stop.y).toFixed(1)} m from the box`);
-    assert.equal(g.car.hits.length, hits, `${t.id}: a crash on the way in`);
+    assert.equal(g.touches, touches, `${t.id}: it touched the barrier on the way in`);
     assert.equal(E.total(g), total, `${t.id}: the time changed`);
   }
 });
 
 ok('without the pits\' driver the car brakes to a stop as before', () => {
   const { t } = circuits[0], g = E.newGame({ track: t });
-  while (g.mode !== 'done') { E.step(g, E.autopilot(g)); g.events.length = 0; if (E.needsReset(g)) E.reset(g); }
-  for (let k = 0; k < 120 * 10; k++) { E.step(g, { throttle: 1, steer: 1 }); g.events.length = 0; }
+  while (g.mode !== 'done') { E.step(g, E.autopilot(g)); g.events.length = 0; }
+  for (let k = 0; k < 120 * 10; k++) { E.step(g, { go: true, steer: 1 }); g.events.length = 0; }
   assert.ok(g.car.speed < 0.5);
 });
 

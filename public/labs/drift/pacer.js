@@ -1,146 +1,118 @@
 /**
  * Drift: simulated drivers (the owner, 2026-11-27), shared by the calibration
- * (tools/generators/drift-humans.mjs, which says how they were made and solved) and by the game: the
- * pace driver's ghost (`pacerGhost`, the owner: «un piloto fantasma … que simule una carrera
- * intermedia para que el usuario la pueda seguir») is the intermediate driver's lap of the circuit,
- * driven at the start of a run through the real engine and recorded as a ghost (ghost.js).
- * Pure and seeded: the same circuit and tuning give everyone the same pace driver.
+ * (tools/generators/drift-humans.mjs, which holds the game to what they can do) and by the game: the
+ * ghosts of the intermediate and the expert are their races of the circuit, and the medals' times come
+ * from the expert's, driven at the start of a run through the real engine and recorded as ghosts (ghost.js).
+ * Pure and seeded: the same circuit and tuning give everyone the same drivers.
+ *
+ * A driver is what a person with a phone brings, in numbers, driving through the real controls'
+ * arithmetic (input.js: a thumb's offset over `reach` px is the steering):
+ *
+ *   delay   s between what happens and the thumb answering it (they see the road a moment late)
+ *   hand    px/s the thumb can travel (a quick hand gets to full lock sooner)
+ *   shake   px of wobble in the thumb, slowly wandering (a nervous thumb is never still)
+ *   look    how far ahead they aim, s of travel
+ *   guess   how much of their own delay they make up for, guessing where the car will be by then
+ *   line    how much of the road they use: 0 keeps to its centre, 1 clips the inside kerb of every bend
+ *           (a shorter way round, and a wider arc: the racing line, which is where a lap is won)
+ *   brake   whether they brake for a bend a drift could not hold at their speed
+ *   flick   whether they start their drifts by hand (a second finger) as they turn in
+ *
+ * Since v2 (docs/rally/v2/handling.md §6) every level keeps a finger down the whole lap: nobody
+ * chooses a pace any more, the levels differ by their hands. The intermediate and the novice drift
+ * only when the car does it by itself, and meet the barrier where their hands are late.
  */
 import * as E from './engine.js';
 import { seeded } from './scenery.js';
-import { curve as gameCurve, pedalOf, DEAD, FULL, FULL_BRAKE } from './input.js';
+import { curve as gameCurve } from './input.js';
 import { recorder } from './ghost.js';
 
-/**
- * The drift (the redesign, A2: the drift charges a turbo): into a bend tighter than `r` m at more than
- * `speed` m/s, a driver who knows how flicks the handbrake for `s` s (a second finger), slides through
- * it on the throttle and fires the turbo out of it. The expert and the intermediate do; the novice
- * drives round on the grip.
- */
-/** How far past a jump's end (m) the car is still in the air at speed. */
-const AIR_PAST = 20;
-/** The least a finger that brakes slides down, as a share of full brake. */
-export const BRAKE_LEAST = 0.7;
-export const FLICK = { s: 0.15, r: 60, speed: 15, ahead: 6, dare: 0.5, edge: 0.4 };
-/** What a person brings (not what they choose). */
 export const LEVELS = {
-  expert: { delay: 0.16, hand: 1400, shake: 3, look: 0.5, guess: 0.8, flick: FLICK.s },
-  intermediate: { delay: 0.24, hand: 900, shake: 6, look: 0.45, guess: 0.65, flick: 0 },
-  novice: { delay: 0.34, hand: 600, shake: 10, look: 0.4, guess: 0.5, flick: 0 },
+  expert: { delay: 0.16, hand: 1400, shake: 3, look: 0.55, guess: 0.8, line: 0.8, brake: true, flick: true },
+  intermediate: { delay: 0.24, hand: 900, shake: 6, look: 0.5, guess: 0.65, line: 0.3, brake: false, flick: false },
+  novice: { delay: 0.34, hand: 600, shake: 10, look: 0.5, guess: 0.5, line: 0, brake: false, flick: false },
 };
-/** The expert's own pace: brave, not perfect. */
-export const EXPERT_PACE = { grip: 0.78, top: 1 };
-/**
- * The pace each level was solved to drive at (a share of the grip and of the top speed), per view, for
- * the lap times asked for: what drift-humans.test.mjs holds the game to. Solve them again with this
- * tool when the car or the circuits change, and write them here.
- */
-export const PACES = { '2d': { intermediate: 0.45, novice: 0.33 }, '3d': { intermediate: 0.46, novice: 0.34 } };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
-const DEG = Math.PI / 180;
 /** The thumb's offset that gives `y` through a rising curve on [−1, 1] (bisection: any curve works). */
 const inverse = (f, y) => { let lo = -1, hi = 1; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (f(m) < y) lo = m; else hi = m; } return (lo + hi) / 2; };
 
 /**
- * A driver: a function of g that returns the input, as the circle would read it (input.js): one finger,
- * slid sideways to steer, up to accelerate, down to brake; a second finger held for the flick. `reach` is
- * the finger's travel for full lock (px).
+ * A driver: a function of g that returns the input, as the controls would read it. `reach` is the
+ * thumb's travel for full lock (px); `late` s more before its first touch (a first race, V7).
  */
-export function driver({ delay, hand, shake, look, guess = 0, flick = 0 }, pace, { reach, seed = 'h', curve = gameCurve }) {
+/** A bend this tight or tighter (m) is cut all the way to the driver's `line`. */
+const LINE_RADIUS = 90;
+export function driver({ delay, hand, shake, look, guess = 0, line = 0, brake = false, flick = false }, { reach = 70, seed = 'h', curve = gameCurve, late = 0 } = {}) {
   const rnd = seeded(seed);
-  const gauss = () => { let s = 0; for (let i = 0; i < 6; i++) s += rnd(); return (s - 3) / Math.SQRT1_2 / 1.0; };
-  const lag = Math.max(1, Math.round(delay / E.STEP));
-  const queue = [];
-  let thumb = 0, wobble = 0, hbUntil = -1, inBend = false;
+  const gauss = () => { let s = 0; for (let i = 0; i < 6; i++) s += rnd(); return (s - 3) / Math.SQRT1_2; };
+  const lag = Math.max(1, Math.round(delay / E.STEP)), queue = [];
+  let thumb = 0, wobble = 0, lastTh = null, waited = 0;
   return g => {
-    const T = E.TUNING, car = g.car, P = g.track.pts, n = P.length;
-    // What they would do now, from what they see now (it reaches the thumb `delay` later)
-    const v = car.speed;
-    const ahead = 6 + v * look;
-    const at = i => P[g.track.loop ? ((i % (n - 1)) + (n - 1)) % (n - 1) : Math.min(n - 1, i)];
-    const target = at(g.idx + Math.round(ahead / E.SAMPLE));
-    // Aimed from where they guess the car will be when the thumb answers (its path bent by its yaw)
-    // (along where the car goes: in a drift its nose points elsewhere, as the 3D camera knows)
-    const head = E.travelOf(car), yaw = wrap(car.h - car.ph) / E.STEP, lead = delay * guess;
-    const ph = head + yaw * lead, px = car.x + car.vx * lead, py = car.y + car.vy * lead;
-    const err = wrap(Math.atan2(target.y - py, target.x - px) - ph);
-    const lock = (T.lockSlow + (T.lockFast - T.lockSlow) * clamp(v / T.lockSpeed, 0, 1)) * DEG;
-    // Where the thumb must go for that steering, through the controls' curve
-    // Pure pursuit: the wheel angle that bends the car's path through the point they aim at
-    const dist = Math.hypot(target.x - px, target.y - py) || 1, wheel = Math.atan(2 * T.wheelbase * Math.sin(err) / dist);
-    const want = inverse(curve, clamp(-wheel / lock, -1, 1)) * reach;
-    // How fast they dare: the bends ahead at their share of the grip, braking in time; their share of the top
-    const reachAhead = Math.round((v * v / (2 * T.brake) + 25) / E.SAMPLE);
-    let limit = E.topOf(car.surface === 'off' ? 'off' : P[g.idx].sf) * pace.top;
-    // (a jump on the way is road they cannot brake on: in the air the tyres do nothing; it counts
-    // from its start to a little past its end, where the car lands)
-    const here = P[g.idx].s, air = (g.track.relief || []).filter(f => f.kind === 'crest' || f.kind === 'whoops')
-      .map(f => [f.from, f.from + f.len + AIR_PAST]).filter(([, b]) => b > here);
-    // (and they look past a jump on the way, as far as it throws the car)
-    const flight = air.filter(([a0]) => a0 < here + reachAhead * E.SAMPLE).reduce((d, [a0, b0]) => d + b0 - Math.max(a0, here), 0);
-    for (let i = g.idx; i < g.idx + reachAhead + Math.round(flight / E.SAMPLE); i++) {
-      const p = at(i), k = Math.abs(p.k);
-      if (!k) continue;
-      // (a bend they drift: their share of the drift's grip, which corners a little tighter)
-      const vmax = Math.sqrt(E.gripOf(p.sf) * pace.grip * (flick && k > 1 / FLICK.r ? 1 + (T.driftGrip - 1) * FLICK.dare : 1) / k), to = here + (i - g.idx) * E.SAMPLE;
-      const dist = air.reduce((d, [a0, b0]) => d - Math.max(0, Math.min(b0, to) - Math.max(a0, here)), to - here);
-      limit = Math.min(limit, Math.sqrt(vmax * vmax + 2 * T.brake * 0.6 * dist));
+    const T = E.TUNING, car = g.car, v = car.v;
+    if (waited < late) { waited += E.STEP; return { steer: 0, go: false, brake: 0, drift: false }; }
+    // Where they aim: a point of the centreline ahead, from where they guess the car will be when the thumb answers
+    const ahead = E.pointAhead(g.track, g.idx, Math.round((8 + v * look) / E.SAMPLE));
+    // (toward the inside of the bend there, as far as their line goes: a wheel's width short of the kerb's edge)
+    const inside = Math.sign(ahead.k) * line * (ahead.w / 2 - 1.2) * Math.min(1, Math.abs(ahead.k) * LINE_RADIUS);
+    const target = { x: ahead.x - Math.sin(ahead.h) * inside, y: ahead.y + Math.cos(ahead.h) * inside };
+    const yaw = lastTh === null ? 0 : wrap(car.th - lastTh) / E.STEP, lead = delay * guess;
+    lastTh = car.th;
+    const px = car.x + car.vx * lead, py = car.y + car.vy * lead, ph = car.th + yaw * lead;
+    const dist = Math.hypot(target.x - px, target.y - py) || 1, err = wrap(Math.atan2(target.y - py, target.x - px) - ph);
+    // The steering that bends the car's path through that point, as a share of what the tyres hold now
+    const most = Math.min(T.lat * (car.drifting ? T.driftGrip : 1) / Math.max(v, 1), v / T.rMin);
+    const want = inverse(curve, clamp(-(2 * Math.sin(err) / dist * v) / Math.max(most, 1e-3), -1, 1)) * reach;
+    // Who brakes: for a bend ahead that a drift could not hold at this speed
+    let slow = 0;
+    if (brake) {
+      const n = Math.round((v * v / (2 * T.brake) + 20) / E.SAMPLE);
+      let limit = Infinity;
+      for (let i = 0; i < n; i++) {
+        const k = Math.abs(E.pointAhead(g.track, g.idx, i).k);
+        if (!k) continue;
+        const vmax = Math.sqrt(T.lat * T.driftGrip * 0.92 / k);
+        limit = Math.min(limit, Math.sqrt(vmax * vmax + 2 * T.brake * 0.7 * i * E.SAMPLE));
+      }
+      if (v > limit + 1) slow = 1;
     }
-    // Against the forward speed: nobody holds the brake into reverse by mistake (they let go as it stops)
-    // (in a drift, the speed it goes, not along its nose: that one reads 6 % slow at 20°)
-    const vf = car.drifting ? car.speed : car.vx * Math.cos(car.h) + car.vy * Math.sin(car.h), over = vf - limit;
-    const pedal = over > 1.5 ? { throttle: 0, brake: clamp(over / 5, 0.3, 1) } : over > 0 ? { throttle: 0, brake: 0 } : { throttle: 1, brake: 0 };
-    // The flick: entering a tight bend at speed, the handbrake for a moment, on the throttle
-    const bend = Math.abs(at(g.idx + Math.round(FLICK.ahead / E.SAMPLE)).k) > 1 / FLICK.r;
-    // (from a fair place on the road: not from its edge, where a chicane's last bend left them)
-    if (flick && bend && !inBend && v > FLICK.speed && Math.abs(g.side) < P[g.idx].w / 2 * FLICK.edge) hbUntil = g.t + flick * 1000;
-    inBend = bend;
-    const hb = g.t < hbUntil;
-    queue.push({ want, ...(hb ? { throttle: 1, brake: 0 } : pedal), hb });
-    const act = queue.length > lag ? queue.shift() : { want: 0, throttle: 0, brake: 0, hb: false };
+    // Who drifts by hand: a second finger as they turn into a bend
+    const tap = flick && !car.drifting && Math.abs(E.pointAhead(g.track, g.idx, 5).k) > 1 / 160 && Math.abs(want) > reach * 0.27;
+    queue.push({ want, slow, tap });
+    const act = queue.length > lag ? queue.shift() : { want: 0, slow: 0, tap: false };
     // The thumb travels toward where they want it, no faster than their hand, wobbling as it goes
-    const step = hand * E.STEP;
-    thumb += clamp(act.want - thumb, -step, step);
+    const stepPx = hand * E.STEP;
+    thumb += clamp(act.want - thumb, -stepPx, stepPx);
     wobble += (-wobble / 0.35 + gauss() * shake * Math.sqrt(2 / 0.35) / Math.sqrt(E.STEP)) * E.STEP;
-    const steer = curve(clamp((thumb + wobble) / reach, -1, 1));
-    // The same finger up to accelerate (all the way), back to the middle to roll, down as far as the
-    // brake they want; the same wobble moves it up and down too, through the circle's dead zone
-    // (a finger that brakes slides well down: at least BRAKE_LEAST of the brake, as a person does; with
-    // a light touch the simulated expert in 3D crashed in 4 of 26 laps)
-    const up = act.throttle ? FULL : act.brake ? -(DEAD + (FULL_BRAKE - DEAD) * Math.max(BRAKE_LEAST, act.brake)) : 0;
-    return { steer, ...pedalOf(-up + wobble * 0.5 / reach), handbrake: !!act.hb, onPurpose: true };
+    return { steer: curve(clamp((thumb + wobble) / reach, -1, 1)), go: !act.slow, brake: act.slow, drift: act.tap };
   };
 }
 
 /**
- * The pace driver's lap of `track` (armed with its solids) as a ghost marked `sim`, with the engine's
- * TUNING as it stands (the view's own); null if it did not finish clean. About 10 000 steps.
+ * A level's race of `track` as a ghost marked `sim`, with the engine's TUNING as it stands; null if
+ * it did not finish, or had to be rescued. About 10 000 steps.
  */
-export function pacerGhost(track, { view = '2d', reach = 75, level = 'intermediate' } = {}) {
-  // The expert drives at its own pace; the others at the pace solved for their lap times
-  const m = PACES[view]?.[level] ?? PACES['2d'].intermediate;
-  const pace = level === 'expert' ? EXPERT_PACE : { grip: EXPERT_PACE.grip * m, top: m };
-  const drive = driver(LEVELS[level], pace, { reach, seed: `pacer:${level === 'intermediate' ? '' : level + ':'}${track.id}` });
+export function pacerGhost(track, { reach = 70, level = 'intermediate' } = {}) {
+  const drive = driver(LEVELS[level], { reach, seed: `pacer:${level}:${track.id}` });
   const g = E.newGame({ track }), rec = recorder();
   for (let i = 0; i < 120 * 240 && g.mode !== 'done'; i++) {
     E.step(g, drive(g)); g.events.length = 0;
-    if (E.needsReset(g)) E.reset(g);
     rec.add(g);
   }
   const ghost = rec.ghost(g);
-  // The expert may knock a tree (it is brave, not perfect: the calibration allows it); nobody may miss a gate
-  return ghost && !g.missed && (level === 'expert' || !g.car.hits.length) ? { ...ghost, sim: level } : null;
+  return ghost && !g.rescues ? { ...ghost, sim: level } : null;
 }
 
 /**
- * A circuit's medals (the owner, 2026-11-28, option B): gold at the expert's lap, bronze at the
- * intermediate's, silver halfway between, as times that count (ms). Null if a driver did not finish.
+ * A circuit's medals (the owner, 2026-11-28, option B), as times that count (ms): gold at the simulated
+ * expert's race, silver and bronze at MEDALS × it, which is where the simulated intermediate and the
+ * novice finish on average over the weekly circuits (on one circuit their own races are too uneven to
+ * set a medal: the intermediate ends from 0.2 % to 6 % behind the expert). Null if the expert did not finish.
  */
-export function medalsOf(expert, intermediate) {
-  if (!expert || !intermediate) return null;
-  const gold = Math.min(expert.time, intermediate.time), bronze = Math.max(expert.time, intermediate.time);
-  return { gold, silver: Math.round((gold + bronze) / 2), bronze };
+export const MEDALS = { silver: 1.04, bronze: 1.09 };
+export function medalsOf(expert) {
+  if (!expert) return null;
+  return { gold: expert.time, silver: Math.round(expert.time * MEDALS.silver), bronze: Math.round(expert.time * MEDALS.bronze) };
 }
 
 /** The medal a time that counts earns: 'gold', 'silver', 'bronze' or null. */

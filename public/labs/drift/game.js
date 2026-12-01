@@ -1,17 +1,16 @@
 /**
  * Drift (Derrape): the page (C-2), the only file of the game that touches the DOM besides the scene.
- * Screens: cover → 3, 2, 1 → the stage → the result. Phase 1.1 of docs/rally/path-1-top-down.md: a
- * grey-box drive in the lab (D-395), to tune how the car feels with the owner.
+ * Screens: cover → the stage → the result. In the lab (D-395): docs/rally/v2/ is its plan, and
+ * docs/games/drift.md what is built.
  *
  * The loop: real elapsed time goes into an accumulator, clamped per frame; the engine runs whole fixed
  * steps (engine.js `run`); the scene draws once with what is left, to interpolate. The clock the
  * player reads is the engine's `g.t`, counted in steps, so a slow phone plays in slow motion and never
  * gets a different time.
  *
- * Memory (C-6, core section 10): the run is saved when it starts and at every gate. The page hidden
- * mid-run pauses it («En pausa · Toca para seguir», then a short 3, 2, 1). A reload offers to
- * continue: the car comes back stopped at the last gate with the clock as it was, plus the reset
- * penalty, so reloading never undoes a bad corner.
+ * Memory (C-6): the run is saved when it starts and at every line. The page hidden mid-run pauses it
+ * («En pausa · Toca para seguir»). A reload offers to continue: the car comes back stopped where it
+ * was saved, with the clock as it was. A run saved by an older engine is not offered.
  */
 import { $, $$, el, vibrate, confetti } from '../../assets/js/ui.js';
 import { getLang, coverLangToggle, applyStatic, COMMON } from '../../assets/js/i18n.js';
@@ -31,7 +30,7 @@ import { TRACKS, STAGES, circuitFor, loadDay } from './tracks.js';
 import * as E from './engine.js';
 import { escena } from './scene.js';
 import { escena3d } from './scene3d.js';
-import { scenery, solids, settingOf, people } from './scenery.js';
+import { scenery, settingOf, people } from './scenery.js';
 import { controls } from './input.js';
 import { minimap } from './minimap.js';
 import { raceAudio } from './audio.js';
@@ -42,7 +41,7 @@ import { park, parked } from './finale.js';
 import { pacerGhost, medalsOf, medalFor } from './pacer.js';
 import { paceNotes, notesAhead, arrowPath } from './notes.js';
 import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, raceProgress } from './ghost.js';
-import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS, applyScene } from './tuning.js';
+import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS } from './tuning.js';
 // Its game.json as a module (node tools/generators/manifests.mjs): the facts are read from there
 import manifest from '../../assets/js/manifests/labs/drift.js';
 
@@ -73,17 +72,16 @@ const A = raceAudio();
 const G = { rec: recorder(), ghost: null, own: null, recording: false, newRecord: false };
 /**
  * The pace driver's ghost (pacer.js): until a circuit has a record on this phone, the run races the
- * intermediate driver's lap of it (the owner, 2026-11-27). Driven once per circuit and view, on Simple.
+ * intermediate driver's race of it (the owner, 2026-11-27). Driven once per circuit.
  */
 const pacers = new Map();
 function pacerFor(track, level = 'intermediate') {
-  // On Simple whatever the player drives with: one bar for Simple and Pro (decision 17, one ranking)
-  const key = `${track.id}:${level}:${view.scene}:${view.reach}`;
-  if (!pacers.has(key)) pacers.set(key, pacerGhost(track, { view: view.scene === '3d' ? '3d' : '2d', reach: view.reach || 75, level }));
+  const key = `${track.id}:${level}`;
+  if (!pacers.has(key)) pacers.set(key, pacerGhost(track, { level }));
   return pacers.get(key);
 }
-/** The medals of a circuit in the chosen view (option B): the expert's and the intermediate's laps. */
-const medalsFor = track => medalsOf(pacerFor(track, 'expert'), pacerFor(track, 'intermediate'));
+/** The medals of a circuit (option B): from the simulated expert's race. */
+const medalsFor = track => medalsOf(pacerFor(track, 'expert'));
 
 function showScreen(id) {
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
@@ -98,7 +96,8 @@ function renderResumeSlot() {
   const slot = $('#resume-slot');
   slot.innerHTML = '';
   const saved = store.load();
-  if (!saved || saved.done || !saved.snap || !TRACKS[saved.track]) return;
+  // (a run saved by an older engine is not offered: its car drove otherwise)
+  if (!saved || saved.done || saved.snap?.v !== E.RUN_VERSION || !TRACKS[saved.track]) return;
   slot.append(el('div', { class: 'panel pop' },
     el('p', { class: 'lead' }, T.resumeTitle),
     el('div', { class: 'btn-row' },
@@ -113,7 +112,7 @@ function begin(g, track) {
   S.track = TRACKS[track.id] ? track : stage();
   S.g = g;
   S.acc = 0; S.live = false; S.paused = false; S.tuned = isTuned(view); S.ending = null;
-  $('#map').hidden = $('#btn-reset').hidden = false;
+  $('#map').hidden = false;
   // The ghost of this circuit's record on this phone; a run is recorded only from its start
   G.own = TEST ? null : loadGhost(g.track.id, g.track.length);
   // Who it races (the cover's pick, option C): the record (the intermediate until there is one), or a driver
@@ -149,7 +148,7 @@ function sceneFor(want) {
   return made;
 }
 
-/** The rules (the circle's in step 2). */
+/** The rules (the thumb's in step 2). */
 function renderHow() {
   $('#how').replaceChildren(...L.como.map(s => el('li', {}, s)));
 }
@@ -194,10 +193,9 @@ function renderLivery() {
   paint();
 }
 
-/** What the car can hit on this stage: the trees and rocks of the setting the scene draws. */
+/** What a run needs of the stage's scenery: its pits and its crowds. */
 function arm(track) {
   const land = scenery(track, settingOf(track));
-  track.solids = solids(land);
   // Where the car parks after the finish (finale.js): the pits, on a circuit with room for them
   track.pit = land.pit;
   // Where the crowds are heard (audio.js): the grandstands and the fans at the bends
@@ -223,21 +221,21 @@ function resume(saved) {
   if ($('#screen-play').classList.contains('active')) return;
   const def = TRACKS[saved.track];
   const g = E.restore(saved.snap, arm(E.buildTrack(def)));
-  // Back stopped where it was saved; a run already under way pays the reset, so reloading undoes nothing
-  Object.assign(g.car, { vx: 0, vy: 0, steer: 0, slip: 0, speed: 0, px: g.car.x, py: g.car.y, ph: g.car.h });
-  if (g.t > 0) g.penalty += E.TUNING.resetPenalty;
+  // Back stopped where it was saved, along the road
+  Object.assign(g.car, { v: 0, vx: 0, vy: 0, steer: 0, slip: 0, speed: 0, lead: 0, h: g.car.th, drifting: 0, scraping: 0, stun: 0, px: g.car.x, py: g.car.y, ph: g.car.th });
+  g.boost = 0; g.drift = 0; g.driftLevel = 0;
   // Its clock goes on with the first throttle, as at the start (with the countdown, at its «¡A correr!»)
   if (g.mode === 'play') g.mode = 'ready';
   begin(g, def);
   save();
 }
 
-/** The circle (input.js), with the thumb travel the panel set, and its first-run hint. */
+/** The controls (input.js), with the thumb travel the panel set, and the first-run hint. */
 function setControls() {
   input?.dispose();
   input = controls($('#stage'), { reach: view.reach, onFirst: () => $('#hint').classList.add('fuera') });
   const hint = $('#hint');
-  hint.replaceChildren(...T.hintCircle.split('\n').map(x => el('span', {}, x)));
+  hint.replaceChildren(...T.hint.split('\n').map(x => el('span', {}, x)));
 }
 
 /**
@@ -275,9 +273,6 @@ function frame(now) {
     if (g.events.length) g.events.splice(0).forEach(play);
     A.update(g, S.track.crowds);
   } else A.quiet();
-  // Backing up: the pedal's gauge shows «R» (the car's forward speed, along its nose, below zero)
-  const back = g.car.vx * Math.cos(g.car.h) + g.car.vy * Math.sin(g.car.h) < -0.3;
-  if (back !== S.back) { S.back = back; $('#stage').classList.toggle('dr-backing', back); }
   const ghost = G.ghost && g.mode !== 'done' ? poseAt(G.ghost, g.t) : null;
   sc.draw(g, S.live ? S.acc / E.STEP : 0, view, ghost);
   paintHud(ghost);
@@ -301,24 +296,17 @@ function play(e) {
     const best = e.best && e.lap > 0;
     flash(fmt(best ? T.lapBest : T.lapTime, { n: e.lap + 1, clock: E.clock(e.ms) }), best ? 'best' : '');
     if (best) SFX.pass();
-  } else if (e.type === 'miss') { SFX.error(); vibrate(60); save(); }
-  else if (e.type === 'reset') SFX.tap();
-  else if (e.type === 'crash') crashed();
+  }
+  // The barrier: a hard hit bangs and buzzes; a scrape only buzzes (the engine spaces them 0.15 s apart)
+  else if (e.type === 'crash') { SFX.hit(); vibrate(60); }
+  else if (e.type === 'scrape') vibrate(20);
+  else if (e.type === 'rescue') SFX.tap();
   else if (e.type === 'charge') vibrate(12 * e.level);
   else if (e.type === 'turbo') { SFX.pass(); vibrate([20, 30, 20 * e.level]); }
   // A hop over a small bump makes no noise: only a real flight (off a ramp, over a crest) does
   else if (e.type === 'jump' && !e.crest) SFX.flip();
   else if (e.type === 'land' && e.t > 0.25) { SFX.dice(); vibrate(40); }
   else if (e.type === 'finish') finish();
-}
-
-/** A crash: the bang, a buzz, and «💥» rising from the car (the scene draws the impact itself). */
-function crashed() {
-  SFX.hit(); vibrate(90);
-  const tag = el('div', { class: 'dr-hit', 'aria-hidden': 'true' }, '💥');
-  $('#stage').append(tag);
-  setTimeout(() => tag.remove(), 1200);
-  if (S.g.mode !== 'done') save();
 }
 
 /** A pill over the road for a moment: a lap's time, a split (`kind`: 'ahead' green, 'best' gold). */
@@ -334,9 +322,6 @@ function paintHud(ghost = null) {
   const g = S.g;
   (map ||= minimap($('#map'))).draw(g, ghost);
   $('#clock').textContent = E.clock(g.t);
-  const pen = $('#penalty');
-  pen.hidden = !g.penalty;
-  if (g.penalty) pen.textContent = fmt(T.penalty, { s: Math.round(g.penalty / 1000) });
   // The lap on a circuit raced more than once (the redesign A4), else the gate
   const total = g.track.gates.length, laps = g.track.laps;
   $('#gate').textContent = laps > 1 ? fmt(T.lapOf, { n: Math.min(g.lap + 1, laps), total: laps }) : fmt(T.gateOf, { n: Math.min(g.gate + 1, total), total });
@@ -347,7 +332,6 @@ function paintHud(ghost = null) {
     const d = Math.round(gap * 10) / 10 || 0;   // the tenth shown, and its colour, agree (no green «+0,0»)
     gl.textContent = fmt(T.ghostGap, { d: GAP.format(d) }); gl.classList.toggle('dr-ghost--ahead', d < 0);
   }
-  $('#btn-reset').classList.toggle('dr-offer', E.needsReset(g));
   paintNote(g);
   paintTurbo(g);
 }
@@ -430,8 +414,8 @@ function finish() {
   SFX.win(); vibrate([20, 40, 60]);
   // On a circuit the car rolls on to the pits while the camera swings round, and the result waits for
   // it to stop there (a tap skips it); elsewhere the result comes as before
-  // (the hint, the map and ↺ step aside: nothing covers the car and its crew)
-  if (pitting(g)) { S.ending = { t0: performance.now(), still: 0 }; $('#hint').classList.add('fuera'); $('#map').hidden = $('#btn-reset').hidden = true; }
+  // (the hint and the map step aside: nothing covers the car and its crew)
+  if (pitting(g)) { S.ending = { t0: performance.now(), still: 0 }; $('#hint').classList.add('fuera'); $('#map').hidden = true; }
   else setTimeout(() => renderResult(), 900);
 }
 
@@ -455,8 +439,6 @@ function renderResult() {
   const g = S.g;
   const time = E.clock(E.total(g));
   $('#result-time').textContent = time;
-  const p = Math.round(g.penalty / 1000), clock = E.clock(g.t);
-  $('#result-detail').textContent = p ? fmt(T.withPenalty, { clock, s: p }) : T.clean;
   // The record: a new one, or the one still standing
   const rec = $('#result-ghost');
   rec.hidden = !G.newRecord && !G.ghost;
@@ -469,7 +451,7 @@ function renderResult() {
   m.hidden = !medals;
   if (medals) m.textContent = medal === 'gold' ? T.medalGold
     : fmt({ silver: T.medalSilver, bronze: T.medalBronze }[medal] || T.medalNone, { clock: E.clock(medals[{ silver: 'gold', bronze: 'silver' }[medal] || 'bronze']) });
-  rec.textContent = [pacer, G.newRecord ? T.ghostRecord : !G.ghost?.sim && G.ghost ? fmt(T.ghostBest, { clock: E.clock(G.ghost.time) }) : ''].filter(Boolean).join(' ');
+  rec.textContent = [pacer, G.newRecord ? T.ghostRecord : !G.ghost?.sim && G.ghost ? fmt(T.ghostBest, { clock: E.clock(G.ghost.time) }) : ''].filter(Boolean).join('\n');
   // The laps (the best in gold), the score against par, and each stretch against the record (the redesign A6)
   const laps = $('#result-laps'), best = g.lapTimes.indexOf(E.bestLap(g));
   laps.hidden = g.lapTimes.length < 2;
@@ -512,8 +494,6 @@ function init() {
   // The phone's Back mid-run asks to stay, leave or start over (back-guard.js; the owner, 2026-11-29:
   // «no solamente pueda retomar el juego o salir, sino también reiniciarlo»): a new run on the same stage
   backGuard().restartWith(() => { if ($('#screen-play').classList.contains('active')) { SFX.tap(); A.wake(); newRun(); } });
-  $('#btn-reset').setAttribute('aria-label', T.resetLabel);
-  $('#btn-reset').addEventListener('click', () => { if (S.live && !S.paused) E.reset(S.g); });
   $('#pause').addEventListener('pointerdown', ev => { ev.stopPropagation(); unpause(); });
   // ⏸ pauses; while paused, its overlay leads back to the cover (the run is kept, to resume there)
   $('#btn-pause').setAttribute('aria-label', T.pauseLabel);
@@ -539,9 +519,7 @@ function init() {
       if (S.g && S.track.id !== stage().id) { newRun(); return; }
       // Another view: its scene on a fresh canvas, its own values already in TUNING
       if (S.g && (sc?.kind || '2d') !== view.scene) { sc = sceneFor(view.scene); sc.resize(); }
-      // Another setting grows other trees: the car hits what it sees
-      if (S.g) arm(S.g.track);
-      // The circle is rebuilt with the panel's thumb travel (its hint stays where it was)
+      // The controls are rebuilt with the panel's thumb travel (the hint stays where it was)
       if (S.g && input) { const gone = $('#hint').classList.contains('fuera'); setControls(); $('#hint').classList.toggle('fuera', gone); }
       S.last = performance.now();
       if (!was) { S.paused = false; if (S.live) countdown(); }
@@ -557,25 +535,26 @@ function init() {
   if (view.stage === 'day' || /^d\d/.test(store.load()?.track || '')) dayPool().then(renderResumeSlot).catch(() => {});
 }
 
-// The hook for the end-to-end tests (C-14): the run, the autopilot, pause and reset
+// The hook for the end-to-end tests (C-14): the run, the autopilot and pause
 window.__drift = {
   S,
   get g() { return S.g; },
-  /** The values the car drives with now (each view has its own set). */
+  /** The values the car drives with now. */
   get tuning() { return { ...E.TUNING }; },
   /** The view on screen: '2d' or '3d' (a phone without WebGL plays 2D whatever it chose). */
   get scene() { return sc ? sc.kind || '2d' : null; },
   /** Where the 3D camera looks from behind the car (rad), or null in 2D. */
   get camAngle() { return sc?.camAngle ? sc.camAngle() : null; },
-  /** What the controls read now ({ steer, throttle, brake, handbrake }). */
+  /** What the controls read now ({ steer, go, brake, drift }). */
   get input() { return input ? input.read() : null; },
-  /** The race's sound now: { running, hz, gear, skid, gravel, crowd } (audio.js). */
+  /** The race's sound now: { running, hz, gear, skid, kerb, crowd } (audio.js). */
   get audio() { return { ...A.state }; },
   /** What the result measured: { score, marks } (result.js). */
   get result() { return { score: S.g && !TEST ? scoreOf(E.total(S.g), medalsFor(S.g.track)) : null, marks: S.g ? sectors(S.g.track, S.g.splits, G.par) : null }; },
   autopilot(on = true) { S.auto = !!on; },
   pause, unpause,
-  reset: () => S.g && E.reset(S.g),
+  /** A new run on the same stage (what the back guard's «Reiniciar» does). */
+  restart: () => newRun(),
   /** Drives the rest of the run with the autopilot at once, to reach the result fast (look.mjs). */
   drive() {
     const g = S.g;

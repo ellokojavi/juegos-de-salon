@@ -1,21 +1,23 @@
 /**
- * Drift: the settings and their scenery (docs/rally/path-1-top-down.md, "The scene"). What the scene
- * draws around the road, and nothing the engine reads: no prop is solid, so the physics stays flat.
+ * Drift: the settings and their scenery. What the scenes draw around the road, behind its barriers,
+ * and nothing the engine reads.
  *
  * A setting is a palette and the props that grow in it. Three, as the plan asks:
  *
- *   meadow  a green meadow by day, on gravel
- *   forest  a burnt forest at sunset, on gravel: dead trees, stumps, long warm shadows
- *   plain   a plain at dusk, on asphalt: bushes, hay bales, rocks, a blue tint
+ *   meadow  a green meadow by day
+ *   forest  a burnt forest at sunset: dead trees, stumps, long warm shadows
+ *   plain   a plain at dusk: bushes, hay bales, rocks, a blue tint
+ *
+ * (docs/rally/v2/look.md §4 replaces them in phase V4: a desert, lakes, a city.)
  *
  * The props come from a seeded generator fed by the stage's id and the setting, so everyone sees the
  * same trees on the same stage (the scene's own random, never the engine's: it decides nothing a
- * time depends on). They are kept off the road and its shoulder, and stored in a coarse grid so the
- * scene draws only the cells in view.
+ * time depends on). They stand behind the barrier, and are stored in a coarse grid so the scene
+ * draws only the cells in view.
  *
- * And the people (the owner, 2026-11-27: «agregar gente y gradas»): a crowd on the outside of every
- * tight bend, behind a row of straw bales (the bales are solid, the people are not: the car meets the
- * bales first), and a grandstand by the start and another by the finish. The same for every setting.
+ * And the people (the owner, 2026-11-27: «agregar gente y gradas»): a crowd on the outside of the
+ * bends, behind the barrier, grandstands round the line and halfway, the pits and a flag marshal.
+ * The same for every setting.
  */
 
 /** Every colour of a setting, declared once (DESIGN.md §4: what is drawn inside the canvas is the game's). */
@@ -52,13 +54,13 @@ export const SETTINGS = {
 };
 export const SETTING_NAMES = Object.keys(SETTINGS);
 
-/** The crowd's colours, the same in every setting: shirts, skin, hair, caps, flags, the straw bales, the grandstands. */
+/** The crowd's colours, the same in every setting: shirts, skin, hair, caps, flags, the grandstands. */
 export const CROWD = {
   shirts: ['#ff2e88', '#ffd23f', '#3ad1ff', '#ffffff', '#ff7a1a', '#7ee06a', '#b38cff', '#e8443a'],
   skin: ['#f1c9a5', '#d9a47a', '#a8724c', '#6e4a32'],
   hair: ['#2a1e16', '#5a3a22', '#c8a060', '#1a1a1a', '#8a8a8a'], caps: ['#e8443a', '#ffffff', '#1c1c22', '#3ad1ff', '#ffd23f'],
   flags: ['#ff2e88', '#ffd23f', '#3ad1ff', '#7ee06a'],
-  bale: ['#d8b860', '#b8963e'], tape: 'rgba(255, 60, 60, 0.9)',
+  tape: 'rgba(255, 60, 60, 0.9)',
   stand: '#5b6270', step: '#7a8291', roof: '#c8323c', rail: '#e8e8ea',
 };
 
@@ -71,7 +73,7 @@ export const PIT = {
 };
 
 /** A bend tighter than this (m of radius) gets a crowd on its outside. */
-const CROWD_RADIUS = 45;
+const CROWD_RADIUS = 80;
 
 /** The scene's own seeded random (mulberry32). */
 export function seeded(text) {
@@ -93,7 +95,7 @@ const key = (x, y) => `${Math.floor(x / CELL)},${Math.floor(y / CELL)}`;
 /** How far a point is from the road's edge, m (negative on the road), from a grid of the centreline's points. */
 function edgeDistance(track) {
   const grid = new Map();
-  for (const p of [track.pts, ...(track.branches || []).map(b => b.pts)].flat()) {
+  for (const p of track.pts) {
     const k = key(p.x, p.y);
     if (!grid.has(k)) grid.set(k, []);
     grid.get(k).push(p);
@@ -103,8 +105,7 @@ function edgeDistance(track) {
     let best = Infinity;
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
       for (const p of grid.get(`${cx + i},${cy + j}`) || []) {
-        // A narrow stretch narrows the road, not the clearing: the trees stand where a full road's would
-        const d = Math.hypot(p.x - x, p.y - y) - Math.max(p.w, 7) / 2;
+        const d = Math.hypot(p.x - x, p.y - y) - p.w / 2;
         if (d < best) best = d;
       }
     }
@@ -118,7 +119,7 @@ const SIZE = { tree: [2.2, 4.2], dead: [1.6, 3], bush: [0.9, 1.8], rock: [0.6, 1
 /**
  * Where the people stand on `track`: `{ stands, crowd, clear, pit, marshal }`. `stands` are the
  * grandstands (`{ x, y, h, side, len, dep, v }`, a rectangle along the road, on the road's left (side 1)
- * or right), `crowd` the fans and the bales in front of them, as props; `clear` the circles no tree may
+ * or right), `crowd` the fans, as props; `clear` the circles no tree may
  * grow in; on a circuit, `pit` the pits' hangar past the line (`{ x, y, h, side, len, dep, s, crew, stop }`,
  * null if no room) and `marshal` the flag marshal by the line (`{ x, y, h, side }`). From its own seed,
  * so the trees stay put.
@@ -187,11 +188,7 @@ export function people(track, edge = edgeDistance(track)) {
     const p = P[(i + j) >> 1], side = -Math.sign(p.k);
     i = j;
     if (p.s < 60) continue;
-    // A row of bales, then the people behind them
-    for (let a = -7; a <= 7; a += 1.6) {
-      const q = at(p, side, p.w / 2 + 4.6, a);
-      if (edge(q.x, q.y) > 3.2 && !byPit(q)) crowd.push({ kind: 'bale', x: q.x, y: q.y, r: 0.6, v: Math.floor(rnd() * 2) });
-    }
+    // The people, behind the barrier (the row of bales left with v2: the barrier is there)
     const n = 16 + Math.floor(rnd() * 9);
     for (let f = 0; f < n; f++) {
       const q = at(p, side, p.w / 2 + 6.5 + rnd() * 3.5, (rnd() - 0.5) * 15);
@@ -218,8 +215,8 @@ export function scenery(track, setting) {
   const { stands, crowd, clear, pit, marshal } = people(track, edge);
   for (const it of crowd) put(cells, it);
   const free = (x, y, r) => clear.every(c => Math.hypot(c.x - x, c.y - y) > c.r + r);
-  // Along the main road and along each fork
-  for (const P of [track.pts, ...(track.branches || []).map(b => b.pts)]) for (let i = 0; i < P.length; i += 2) {
+  const P = track.pts;
+  for (let i = 0; i < P.length; i += 2) {
     const p = P[i], nx = -Math.sin(p.h), ny = Math.cos(p.h);
     for (const side of [-1, 1]) {
       // Props: up to two every 4 m on each side, most of them near the road where the player sees them
@@ -227,11 +224,11 @@ export function scenery(track, setting) {
         if (rnd() >= 0.8 * S.density) continue;
         const kind = pick();
         const r = SIZE[kind][0] + rnd() * (SIZE[kind][1] - SIZE[kind][0]);
-        const d = p.w / 2 + 3 + r + Math.pow(rnd(), 2) * 50;
+        const d = p.w / 2 + 4.5 + r + Math.pow(rnd(), 2) * 50;
         const along = (rnd() - 0.5) * 4;
         const x = p.x + nx * side * d + Math.cos(p.h) * along, y = p.y + ny * side * d + Math.sin(p.h) * along;
-        // Off the road and its shoulder everywhere, also where another bend passes near
-        if (edge(x, y) > r + 2.5 && free(x, y, r)) put(cells, { kind, x, y, r, v: Math.floor(rnd() * 3) });
+        // Behind the barrier everywhere (it stands 1.5 m from the road's edge), also where another bend passes near
+        if (edge(x, y) > r + 4 && free(x, y, r)) put(cells, { kind, x, y, r, v: Math.floor(rnd() * 3) });
       }
       // The ground's patches: under everything, the road paints over them
       if (rnd() < 0.5) {
@@ -257,26 +254,3 @@ export function near(map, cx, cy, reach, out = []) {
 
 /** The setting a stage is drawn in, its weather: always the stage's own (the lab panel's pick is gone, 2026-11-29). */
 export const settingOf = track => (SETTINGS[track.setting] ? track.setting : 'meadow');
-
-/**
- * What the car can hit, as circles for the engine (`track.solids`): a tree's trunk (its crown is
- * above the car, so only the trunk stops it), a dead tree's trunk, a stump, a rock, a hay bale.
- * Bushes are soft: the car drives through them.
- */
-const SOLID = { tree: r => 0.25 * r, dead: r => 0.22 * r, stump: r => r, rock: r => 0.85 * r, hay: r => 0.9 * r, bale: r => r };
-export function solids({ cells, stands = [], pit = null }) {
-  const out = [];
-  // The pits' hangar: like a grandstand, a row of circles along its length
-  if (pit) for (let a = -pit.len / 2 + pit.dep / 2; a <= pit.len / 2 - pit.dep / 2 + 0.01; a += pit.dep / 3) {
-    out.push({ x: Math.round((pit.x + Math.cos(pit.h) * a) * 100) / 100, y: Math.round((pit.y + Math.sin(pit.h) * a) * 100) / 100, r: pit.dep / 2 });
-  }
-  // A grandstand: circles along its length, as deep as it is
-  for (const st of stands) for (let a = -st.len / 2 + st.dep / 2; a <= st.len / 2 - st.dep / 2 + 0.01; a += st.dep / 3) {
-    out.push({ x: Math.round((st.x + Math.cos(st.h) * a) * 100) / 100, y: Math.round((st.y + Math.sin(st.h) * a) * 100) / 100, r: st.dep / 2 });
-  }
-  for (const it of [...cells.values()].flat()) {
-    const f = SOLID[it.kind];
-    if (f) out.push({ x: it.x, y: it.y, r: Math.round(f(it.r) * 100) / 100 });
-  }
-  return out;
-}

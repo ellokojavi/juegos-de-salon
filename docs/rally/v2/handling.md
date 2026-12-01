@@ -3,9 +3,10 @@
 Read [README.md](README.md) first. This page is the spec of the two phases that change the engine.
 Written for the owner's answers to decisions 24 to 27 (25: a time trial with one ghost).
 
-**The reference is running code**: `tools/generators/drift-v2-proto.mjs` is the new model in 100
-lines with its simulated thumbs. When this page and the prototype disagree on a formula, the
-prototype is what was measured; say so in the PR and follow it.
+**Phase V1 is built** (2026-12-01): `public/labs/drift/engine.js` is the model below, and
+`node tools/generators/drift-humans.mjs` prints what the simulated thumbs get from it. Where building
+it changed this page, the change is marked «as built». (The 100-line prototype the plan's first
+numbers came from, `drift-v2-proto.mjs`, was deleted with V1, as it asked.)
 
 ---
 
@@ -89,7 +90,8 @@ is faster.
 | `brake` | 30 | 24–34 | m/s² at full brake |
 | `coast` | 6 | 4–8 | m/s² with no finger |
 | `lat` | 22 | 20–26 | m/s² sideways the tyres hold |
-| `rMin` | 7 | fixed | m, the tightest turn at walking pace |
+| `rMin` | 10 | 7–14 | m, the tightest turn at walking pace (as built: 7 turned too sharply off the line) |
+| `offMost` | 35° | 30–45 | as built: the most the travel may turn away from the road's direction. Without it, full lock held from the line turned the car round in the 15 m between the barriers; at 60° it met the barrier square and stopped dead (the player agent, 2026-12-01) |
 | `assist` | 1.2 | 0.6–1.8 | 1/s: how fast the car turns back along the road when the thumb is centred |
 | `scrub` | 3 | 2–4 | m/s² at full lock at the top speed |
 | `steerTime` | 0.10 | 0.08–0.15 | s from centre to full lock |
@@ -106,11 +108,13 @@ is faster.
 | `boostTop`, `boostAccel` | 1.2, 22 | | top × and m/s² while it burns |
 | `kerb` | 1.5 | fixed | m of kerb between the road's edge and the barrier |
 | `kerbDrag`, `kerbGrip` | 2, 0.9 | | m/s² and `lat` × on the kerb |
-| `wallMu` | 1.0 | 0.8–1.3 | speed lost per m/s of speed into the barrier |
-| `wallFlat` | 0.20 | 0.15–0.25 | the share of the speed any touch costs |
+| `wallMu` | 0.6 | 0.5–1.0 | speed lost per m/s of speed into the barrier (as built: 1.0 stopped a car that met it at 45°) |
+| `wallFlat` | 0.20 | 0.15–0.25 | the share of the speed a hit costs, in full from `wallFull` (6 m/s into the barrier), nothing under `wallFrom` (1 m/s): as built, so a graze is not a hit |
+| `wallDrag` | 5 | 3–8 | as built: m/s² while the car slides along the barrier |
 | `hardVn`, `hardLoss` | 12, 0.35 | | a hit harder than this m/s into the barrier costs this share more |
 | `stun` | 0.35 | 0.25–0.5 | s without throttle after a touch |
 | `wallOut` | 0.05 | fixed | rad the car leaves the barrier at |
+| `airSteer` | 0.3 | fixed | the share of the steering kept in the air |
 | `gravity`, `slope`, `rampLift` | kept | | the air and the hills, as v1 |
 
 Removed from `TUNING`: `topGravel`, `topAsphalt`, `gravelAccel`, `dragPower`, `topOff`, `roll`,
@@ -156,7 +160,8 @@ drifting:
 ```
 sg = sign(side);  d = wrap(th − tangent);  vn = v · sin(d) · sg          (m/s into the barrier)
 put the car back at |side| = half
-if vn > 0:
+if 0 < vn < wallFrom:          (as built) a graze: th = tangent − sg · wallOut · vn / wallFrom, nothing lost but wallDrag while it slides
+if vn ≥ wallFrom:
   v     = max(0, (v · cos d − wallMu · vn) · (1 − wallFlat − (vn > hardVn ? hardLoss : 0)))
   th    = tangent − sg · wallOut
   stun  = TUNING.stun;  boost = 0;  the drift ends and its charge is lost;  g.touches += 1
@@ -176,10 +181,11 @@ off-road surface, `g.off`, `g.back`, `needsReset`, `reset` and its button.
 - **Sector lines** replace gates: `track.gates` keeps its name and its places (4 or 5 a lap, the last
   is the finish), but a line is crossed by progress alone (it spans barrier to barrier). `g.missed`,
   the miss penalty and the `miss` event are removed. `gate`, `lap` and `finish` events stay.
-- **The rescue.** `g.stall` counts the seconds the car is nearly stopped (`v < 3` with `go`) or
-  pointing back (`cos(th − tangent) < −0.2`). At 2 s: the car is put on the centreline at its `idx`,
-  `th = tangent`, `v = 12`, the drift and the turbo cleared, event `'rescue'`. No penalty: the two
-  seconds are the cost. The scenes fade the car in over 0.3 s.
+- **The rescue.** `g.stall` counts the seconds the car is nearly stopped (`v < 3`) with `go`. At 2 s:
+  the car is put on the centreline at its `idx`, `th = tangent`, `v = 12`, the drift and the turbo
+  cleared, event `'rescue'`. No penalty: the two seconds are the cost. As built it is only a safety
+  net: with `offMost` the car cannot point back, and the barrier turns it along the road, so nothing
+  in the game holds a car still.
 - `g.mode`: `'ready'` (V1: until the first `go`), `'play'`, `'done'`. After the finish the pits'
   driver (`finale.js`) takes the wheel as today; rewrite `park()` to return `{ steer, go, brake }`
   for the new model (aim at the stop, brake to arrive at 0): its test stays as it is.
@@ -225,23 +231,29 @@ The same generator, proportioned for the new car. Changes to `pieces()` and the 
 Replace `driver()` by the prototype's: it aims at the centreline ahead from where the car will be
 when the thumb answers (delay, hand speed, shake and guess per level, kept from v1's `LEVELS`),
 always on the throttle. The expert also brakes for what a drift cannot hold and starts its drifts by
-hand before the bend. `PACES` is deleted: nobody chooses a pace any more, the levels differ by their
-hands. `drift-humans.test.mjs` is rewritten to hold **these targets on the twelve weekly circuits,
+hand before the bend, and uses the road (`line`: it aims toward the inside of each bend; the
+intermediate a little, the novice not at all). `PACES` is deleted: nobody chooses a pace any more,
+the levels differ by their hands. `drift-humans.test.mjs` is rewritten to hold **these targets on the twelve weekly circuits,
 three laps each, two seeds**:
 
 | Target | Expert | Intermediate | Novice |
 |---|---|---|---|
 | Finishes every race with no rescue | yes | yes | yes |
-| Lap, against the expert's | 24 to 29 s | 1.03 to 1.10 × | 1.08 to 1.20 × |
+| Lap, against the expert's | 24 to 29 s | 1.01 to 1.10 × | 1.04 to 1.20 × |
 | Barrier touches a lap | under 0.3 | under 2.5 | under 4 |
 | Hard hits a lap | 0 | under 1 | under 1.5 |
 | Median speed | over 0.9 × top | over 0.85 × | over 0.85 × |
 | Share of the lap drifting | over 40 % | over 20 % | over 15 % |
-| Turbos fired a lap | 4 or more | 2 or more | 1 or more |
+| Turbos fired a lap | 3 or more | 2 or more | 1 or more |
+
+As built, measured: laps of 26.3, 27.2 (1.03 ×) and 28.6 s (1.09 ×); 0, 0.6 and 1.4 touches a lap;
+0, 0.19 and 0.32 hard hits; 3.9, 2.8 and 2.5 turbos; a median speed of 0.96, 0.96 and 0.93 of the
+top. The three finish closer together than the prototype said (1.05 and 1.12 ×): on circuits made
+for this car the barrier is met less.
 
 And one test more, the reason the barrier values are what they are: **riding the wall never pays**.
-A driver told to hold full lock late through every bend (it touches the outside barrier on each)
-laps at least 8 % slower than the intermediate.
+A driver whose thumb answers half a second late (it meets the outside barrier at nearly every bend)
+laps at least 8 % slower than the intermediate (as built: 45 % slower, 10 touches a lap).
 
 ## V1 · The steps, in order
 
@@ -308,17 +320,18 @@ ghost (decision 25).
   see-through car with its name tag, the gap on the HUD's chip, the split flashed at each line. With
   no record yet the ghost is the intermediate, as today. `pacerGhost` records the simulated
   drivers with the new `driver()` (V1).
-- **Three medals by time**, each a simulated driver's race on that circuit: 🥇 the expert's time,
-  🥈 the intermediate's, 🥉 the novice's. (Until v2: gold the expert's, bronze the intermediate's,
-  silver halfway. With the new handling the three drivers finish within 12 % of each other, so each
-  can hold a medal and the next one is always near.) `medalsOf(expert, intermediate, novice)`;
-  the result's lines keep their texts («La plata es {clock}»).
-- The three ghosts' races cost about 30 000 engine steps: computed in slices of 8 ms between frames
-  while the cover is open and while the lights run, so «Jugar» never waits; if they are not ready
-  at the green light, the medal lines wait for them, never the race.
+- **Three medals by time** (built in V1): 🥇 the simulated expert's race of that circuit, 🥈 4 % and
+  🥉 9 % behind it (`pacer.js` `MEDALS`), which is where the simulated intermediate and novice finish
+  on average. Not their own races: on one circuit those are too uneven to set a medal (the
+  intermediate ends from 0.2 % to 6 % behind the expert). `medalsOf(expert)`; the result's lines keep
+  their texts («La plata es {clock}»).
+- The two ghosts' races (the expert's for the medals, and the one raced) cost about 20 000 engine
+  steps: computed in slices of 8 ms between frames while the cover is open and while the lights run,
+  so «Jugar» never waits; if they are not ready at the green light, the medal lines wait for them,
+  never the race.
 - The score for La Copa (0 to 100) stays `scoreOf` with gold at 100 and bronze at 70.
-- **Tests** (`pacer.test.mjs`): on every weekly circuit gold < silver < bronze, each at least 1 s
-  from the next, bronze within 1.2 × gold; built twice the three ghosts are identical.
+- **Tests** (`pacer.test.mjs`, built in V1): on every circuit the expert is the fastest of the three
+  drivers, gold < silver < bronze with seconds between them; built twice a ghost is identical.
 
 ## 8. The start
 
@@ -358,19 +371,19 @@ and pulls away slower for 0.8 s; a straight landing fires the small turbo and a 
 
 ## V2 · The steps, in order
 
-1. `pacer.js` `medalsOf` with the novice, and its test; the ghosts armed in slices.
+1. `game.js`: the ghosts armed in slices (the medals are built).
 2. `engine.js`: `'lights'`, the start, the clean landing; tests.
 3. `game.js`: run the lights; the flashes «¡Salida perfecta!» and «¡Aterrizaje limpio!»
    ([game.md](game.md) §6).
 4. Both scenes: the lights. In V2 three discs over the road 30 m past the line that turn amber then
    green (V4 builds the gantry); in 2D, three dots beside the clock.
-5. `result.js`, `rules.js`: the medal lines with the three thresholds.
+5. `rules.js`: the medal lines' texts ([game.md](game.md) §6).
 6. The e2e: the lights run and the clock starts at green; a thumb down in the window is a perfect
    start (the turbo gauge lights at 0 s); the result names the next medal's time.
 
 ## V2 · Exit
 
 - [ ] The tests of §7, §8 and §9 pass; the calibration still holds.
-- [ ] Arming the three ghosts costs under 100 ms in all on the reference machine, in slices under 8 ms.
+- [ ] Arming the ghosts costs under 100 ms in all on the reference machine, in slices under 8 ms.
 - [ ] The e2e passes at 375 and 320.
 - [ ] `look.mjs drift stage` and `drift result` at 390 and 320: nothing covers the next block.

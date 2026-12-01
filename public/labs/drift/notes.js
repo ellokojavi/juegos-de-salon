@@ -19,8 +19,11 @@ const BEND_K = 1 / 300;
 const BEND_TURN = 12 * Math.PI / 180;
 /** Two bends this close (m) are read together: «4 L, then 3 R». */
 export const THEN = 45;
-/** The grades by the tightest radius (m): 6 from 150 m up … 1 under 24 m. */
-export const GRADES = [[150, 6], [90, 5], [58, 4], [38, 3], [24, 2], [0, 1]];
+/**
+ * The grades by the tightest radius (m), for v2's car: 6 from 200 m up (flat out) … 2 under 55 m (a
+ * drift held well) and 1 under 42 m (the lap's tight bend: the one to brake for).
+ */
+export const GRADES = [[200, 6], [120, 5], [80, 4], [55, 3], [42, 2], [0, 1]];
 export const gradeOf = r => GRADES.find(([min]) => r >= min)[1];
 
 /** The pace notes of a track (its main road; a fork's other road rejoins it and is read as it). */

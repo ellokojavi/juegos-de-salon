@@ -38,11 +38,11 @@ against the record, the ghost's line; exits from `salidasFin`, one share button,
 changes:
 
 - **The medal's line** names the next one's time from the three thresholds of
-  [handling.md](handling.md) §7: no medal «El bronce es {clock}», bronze «La plata es {clock}»,
-  silver «El oro es {clock}», gold as today.
+  [handling.md](handling.md) §7 (built in V1): no medal «El bronce es {clock}», bronze «La plata es
+  {clock}», silver «El oro es {clock}», gold as today.
 - **Removed**: the penalty's line («Sin castigos…», «{clock} en el reloj y {s} s de castigo»): there
   are no penalties.
-- `result.test.mjs`: `medalFor` with three thresholds; `scoreOf` 100 at gold, 70 at bronze.
+- `result.test.mjs`: `scoreOf` 100 at gold, 70 at bronze (unchanged).
 
 ---
 
@@ -156,8 +156,6 @@ A track is «circuito» in Spanish (never «pista»: that word is a hint, U-5). 
 | `lastLap` | ¡Última vuelta! | Final lap! | Última volta! |
 | `startPerfect` | ¡Salida perfecta! | Perfect start! | Largada perfeita! |
 | `landing` | ¡Aterrizaje limpio! | Clean landing! | Pouso limpo! |
-| `medalBronze` | 🥉 Medalla de bronce: le ganaste al piloto novato. La plata es {clock}. | 🥉 Bronze medal: you beat the novice driver. Silver is {clock}. | 🥉 Medalha de bronze: você ganhou do piloto novato. A prata é {clock}. |
-| `medalSilver` | 🥈 Medalla de plata: le ganaste al piloto intermedio. El oro es {clock}. | 🥈 Silver medal: you beat the intermediate driver. Gold is {clock}. | 🥈 Medalha de prata: você ganhou do piloto intermediário. O ouro é {clock}. |
 | `coachHold` | ☝️ Deja el dedo en la pantalla | ☝️ Keep a finger on the screen | ☝️ Deixe o dedo na tela |
 | `coachSteer` | Desliza el dedo hacia la curva | Slide your finger toward the bend | Deslize o dedo para a curva |
 | `coachDrift` | ¡Derrape! Endereza y sale el turbo | Drift! Straighten up for the turbo | Derrape! Endireite e sai o turbo |

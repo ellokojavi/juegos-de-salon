@@ -62,7 +62,7 @@ export function rgb(hex, k = 1) {
 /* ---------------- Meshes ---------------- */
 /**
  * A growing list of triangles, each with its own normal (flat shading: no vertex is shared between
- * faces) and a colour [r, g, b, a?]. `vertices()` packs it as 6 floats + 4 bytes per vertex.
+ * faces) and a colour [r, g, b, a?], or three, one per corner. `vertices()` packs it as 6 floats + 4 bytes per vertex.
  */
 export class Mesh {
   /** `lift`: metres added to every z from now on (a prop stands on the ground's height: its own z stay from 0). */
@@ -117,9 +117,10 @@ export class Mesh {
       const vx = P[o + 6] - P[o], vy = P[o + 7] - P[o + 1], vz = P[o + 8] - P[o + 2];
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
       const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-      const col = this.c[t];
+      // One colour a face, or one per corner ([c0, c1, c2]: a puff that fades to its rim)
+      const each = Array.isArray(this.c[t][0]);
       for (let k = 0; k < 3; k++) {
-        const v = t * 3 + k;
+        const v = t * 3 + k, col = each ? this.c[t][k] : this.c[t];
         f.set([P[o + k * 3], P[o + k * 3 + 1], P[o + k * 3 + 2], nx, ny, nz], v * 7);
         u.set([col[0] * 255, col[1] * 255, col[2] * 255, (col[3] ?? 1) * 255], v * 28 + 24);
       }
