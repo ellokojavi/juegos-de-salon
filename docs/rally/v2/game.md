@@ -2,73 +2,47 @@
 
 Read [README.md](README.md) first. This page holds what the player meets around the car: the cover,
 the start, the result, the sound, the first run, every text, and the list that says the game is
-ready. The engine's side of the race (rivals, lights, slipstream) is in [handling.md](handling.md)
-§7 to §9; the HUD and the effects in [look.md](look.md) §6 and §7.
+ready. The engine's side of the race (the medals, the lights, the clean landing) is in
+[handling.md](handling.md) §7 to §9; the HUD and the effects in [look.md](look.md) §6 and §7.
 
 ---
 
 ## 1. The flow of a run (V2)
 
 ```
-cover ──«Jugar»──▶ the stage opens on the grid (mode 'lights'; the camera slides to its place)
+cover ──«Jugar»──▶ the stage opens on the line (mode 'lights'; the camera slides to its place)
                    three ambers, green ──▶ the race, three laps ──▶ the line
                    ──▶ the pits (finale.js, kept) ──▶ the result
 ```
 
 - **«Jugar»** opens the stage at once; the lights begin 0.5 s after the first frame is drawn. One tap
   only (C-14): the e2e double-taps it.
-- **Pause** (⏸, or the page hidden) stops the engine, the rivals (they run on the race clock) and the
+- **Pause** (⏸, or the page hidden) stops the engine, the ghost (it runs on the race clock) and the
   sound. During the lights, a pause starts the lights again on return.
-- **Leaving and coming back** (C-6): the run is saved at every sector line with the grid chosen; the
-  cover offers «Continuar», which puts the car on the road stopped at its last line with the clock
-  and the rivals as they were then.
+- **Leaving and coming back** (C-6): the run is saved at every sector line; the cover offers
+  «Continuar», which puts the car on the road stopped at its last line with the clock as it was then.
 - **Back mid-run** offers to restart, stay or leave, as today.
 - **The pits** after the line stay as built (the owner, 2026-11-28); a tap skips to the result.
 
 ## 2. The cover (V2)
 
-The cover keeps its order (C-17, U-39: «Jugar» above the fold at 320 × 568 and 375 × 667).
-
-| Block | v1 | v2 |
-|---|---|---|
-| Hero | 🏁, the name, the lead | the same; the lead of §6 |
-| The choice above «Jugar» | Mi récord · Intermedio · Experto (the ghost) | **Novatos · Pilotos · Campeones** (the grid), kept on the phone; the first time, Novatos |
-| «Jugar» | | the same |
-| Cómo se juega | three points on the circle | the three points of §6 |
-| Tu auto | colour and number | the same |
-
-`landing-fold.mjs --only drift` and `covers.mjs check` after the change.
+The cover keeps its blocks and their order (C-17, U-39: «Jugar» above the fold at 320 × 568 and
+375 × 667): the hero with the lead of §6, the ghost's choice («Mi récord · Intermedio · Experto»),
+«Jugar», the three points of §6, the car's colour and number. `landing-fold.mjs --only drift` and
+`covers.mjs check` after the texts change.
 
 ## 3. The result (V2)
 
-One fact once (C-19), exits from `salidasFin`, one share button.
+As built (redesign A6: the time, the laps with the best in gold, the medal, the score, the squares
+against the record, the ghost's line; exits from `salidasFin`, one share button, C-19), with these
+changes:
 
-```
-        🥈                     the trophy: 🥇 🥈 🥉 for the podium, 🏁 otherwise
-   Llegaste 2.º de 6           the place, display font
-      1:18.432                 the time (thousandths here)
- V1 26.9 · V2 25.8 · V3 25.7   the laps, the best in gold (as today)
-
- 1  Cóndor      1:17.610       the six in order; the player's row marked;
- 2  Tú          1:18.432       a time for those who finished before the result opened,
- 3  Puma        +1,2 s         a gap to the player for the others
- 4  Zorro       +3,0 s
- 5  Huemul      +6,1 s
- 6  Pudú        +9,4 s
-
- 🟩🟩🟨🟩 / 🟩🟩🟩🟩 / 🟩🟥🟩🟩     the squares against the player's record (as today), from the second run on
- 👻 ¡Nuevo récord!             when it is one
-
- [ 🏁 Jugar otra vez ]   [ ⬆ Sube a Pilotos ]   (the second only after a win on a grid that has a next one)
- [ 📤 Compartir ]
-```
-
-- The six rows fit 320 px: place, name, time; no number, no colour chip beyond a 10 px dot.
-- **The share text** (through `compartir.js`, C-7): `shareLine` of §6 and the squares, as today.
-- What is kept per circuit and grid on the phone: the best place (its medal). The record ghost is
-  per circuit (the best time on any grid), as today.
-- `result.test.mjs`: the order is by finish time; a tie goes to the box ahead; the table's gaps are
-  to the player; `scoreOf` per handling.md §7.
+- **The medal's line** names the next one's time from the three thresholds of
+  [handling.md](handling.md) §7: no medal «El bronce es {clock}», bronze «La plata es {clock}»,
+  silver «El oro es {clock}», gold as today.
+- **Removed**: the penalty's line («Sin castigos…», «{clock} en el reloj y {s} s de castigo»): there
+  are no penalties.
+- `result.test.mjs`: `medalFor` with three thresholds; `scoreOf` 100 at gold, 70 at bronze.
 
 ---
 
@@ -91,8 +65,6 @@ switch (C-4), silent when paused or off the stage.
 | Turbo (kept) | a rising whoosh | `'turbo'`; its pitch a step higher per level |
 | Level reached (kept) | a blip, higher each level | `'charge'` |
 | **Lights** | a 440 Hz beep for each amber (0.12 s), an 880 Hz one for green (0.35 s) | the start |
-| **Slipstream** | the wind, band-passed at 1.2 kHz, swelling | `g.draft` |
-| **A place gained** | two rising notes (E5, A5), 0.08 s each | `'place'` when gained |
 | **Last lap** | three quick notes (A4, A4, E5) | the start of lap 3 |
 | Landing, crowd (kept) | | |
 | Removed | gravel, the reverse beep | |
@@ -116,7 +88,7 @@ drum, all oscillators and noise:
 - Each setting has its key and its four-chord loop: `desert` A minor (Am, F, C, G), `lakes`
   D minor (Dm, B♭, F, C), `city` E minor (Em, C, G, D); the bass and the arp are drawn from the
   chord by a seeded pattern per circuit, so each circuit has its own tune and the same one every time.
-- At the grid: only the bass, an octave down, held. After the line: the loop's last chord rings out
+- At the lights: only the bass, an octave down, held. After the line: the loop's last chord rings out
   over 2 s. Paused: silent.
 - Level: 22 % of the full scale, 6 dB under the engine; it ducks 30 % for 0.3 s on a hard hit.
 - At most 10 voices at once. Scheduled 100 ms ahead on the audio clock (never by frame time).
@@ -159,13 +131,13 @@ race. `coach.js` is pure: `coach(seen, g, input) → key | null`, tested; `game.
 - One line at a time; a line is never shown twice once its «until» happened.
 - Line 1 comes with a drawn thumb pressing (a CSS loop, still with reduced motion).
 - The long hint over the road (`hintCircle`) is deleted.
-- **First-race mercy**: in the player's first race only, `wallFlat` is 0.12 instead of 0.20 and the
-  grid is `rookie` whatever was picked. Said nowhere; removed from the second race on. (The time
-  still counts: a first race does not set a record anyone chases.)
+- **First-race mercy**: in the player's first race only, `wallFlat` is 0.12 instead of 0.20. Said
+  nowhere; removed from the second race on. (The time still counts: a first race does not set a
+  record anyone chases.)
 
 **The test that matters** (`drift-humans.test.mjs`, «a first race»): the simulated novice, with
-1.5 s more before its first touch and no drift by hand, finishes 5th or better on `rookie` on all
-twelve weekly circuits. After it, the real test: the owner hands the preview to someone who has
+1.5 s more before its first touch and no drift by hand, finishes every one of the twelve weekly
+circuits with no rescue, within 1.25 × the expert's time. After it, the real test: the owner hands the preview to someone who has
 never played and watches without speaking; what they could not do goes in the PR.
 
 ## 6. The texts
@@ -176,27 +148,16 @@ A track is «circuito» in Spanish (never «pista»: that word is a hint, U-5). 
 
 | Key | es | en | pt |
 |---|---|---|---|
-| `lead` | Corre contra cinco rivales y derrapa en cada curva para cargar el turbo. | Race five rivals and drift through every bend to charge the turbo. | Corra contra cinco rivais e derrape em cada curva para carregar o turbo. |
-| `como[0]` | 🏁 Llega primero: son 3 vueltas contra 5 rivales. | 🏁 Finish first: 3 laps against 5 rivals. | 🏁 Chegue em primeiro: são 3 voltas contra 5 rivais. |
+| `lead` | Corre contra el reloj y tu fantasma, y derrapa en cada curva para cargar el turbo. | Race the clock and your ghost, and drift through every bend to charge the turbo. | Corra contra o relógio e o seu fantasma, e derrape em cada curva para carregar o turbo. |
+| `como[0]` | 🏁 Da 3 vueltas en el menor tiempo: cada medalla tiene su tiempo por batir. | 🏁 Drive 3 laps in the shortest time: each medal has its time to beat. | 🏁 Dê 3 voltas no menor tempo: cada medalha tem o seu tempo a bater. |
 | `como[1]` | ☝️ Deja un dedo en la pantalla para acelerar y deslízalo a los lados para girar; hacia abajo frena. | ☝️ Keep a finger on the screen to accelerate and slide it sideways to steer; down brakes. | ☝️ Deixe um dedo na tela para acelerar e deslize para os lados para virar; para baixo freia. |
 | `como[2]` | 💨 Gira a fondo en una curva para derrapar: al enderezar sale el turbo. | 💨 Turn hard into a bend to drift: the turbo fires as you straighten. | 💨 Vire tudo numa curva para derrapar: ao endireitar sai o turbo. |
-| `gridLabel` | Contra quién corres | Who you race | Contra quem você corre |
-| `gridRookie` · `gridPro` · `gridChampion` | Novatos · Pilotos · Campeones | Rookies · Drivers · Champions | Novatos · Pilotos · Campeões |
-| `place` | {n}.º | {n}{ord} (1st, 2nd, 3rd, 4th, 5th, 6th) | {n}.º |
-| `placeOf` | de {total} | of {total} | de {total} |
-| `gapAhead` | ▲ {name} +{d} s | ▲ {name} +{d} s | ▲ {name} +{d} s |
-| `gapBehind` | ▼ {name} −{d} s | ▼ {name} −{d} s | ▼ {name} −{d} s |
 | `speedUnit` | km/h | km/h | km/h |
 | `lastLap` | ¡Última vuelta! | Final lap! | Última volta! |
 | `startPerfect` | ¡Salida perfecta! | Perfect start! | Largada perfeita! |
-| `draft` | ¡Rebufo! | Slipstream! | Vácuo! |
 | `landing` | ¡Aterrizaje limpio! | Clean landing! | Pouso limpo! |
-| `ownGhost` | 👻 Tu récord | 👻 Your record | 👻 Seu recorde |
-| `resultPlace` | Llegaste {place} de {total} | You finished {place} of {total} | Você chegou em {place} de {total} |
-| `resultWon` | ¡Ganaste la carrera! | You won the race! | Você ganhou a corrida! |
-| `you` | Tú | You | Você |
-| `moveUp` | ⬆ Sube a {grid} | ⬆ Move up to {grid} | ⬆ Suba para {grid} |
-| `shareLine` | 🏁 Llegué {place} de {total} en Derrape ({grid}) con {time}. | 🏁 I finished {place} of {total} in Drift ({grid}) in {time}. | 🏁 Cheguei em {place} de {total} no Derrapagem ({grid}) com {time}. |
+| `medalBronze` | 🥉 Medalla de bronce: le ganaste al piloto novato. La plata es {clock}. | 🥉 Bronze medal: you beat the novice driver. Silver is {clock}. | 🥉 Medalha de bronze: você ganhou do piloto novato. A prata é {clock}. |
+| `medalSilver` | 🥈 Medalla de plata: le ganaste al piloto intermedio. El oro es {clock}. | 🥈 Silver medal: you beat the intermediate driver. Gold is {clock}. | 🥈 Medalha de prata: você ganhou do piloto intermediário. O ouro é {clock}. |
 | `coachHold` | ☝️ Deja el dedo en la pantalla | ☝️ Keep a finger on the screen | ☝️ Deixe o dedo na tela |
 | `coachSteer` | Desliza el dedo hacia la curva | Slide your finger toward the bend | Deslize o dedo para a curva |
 | `coachDrift` | ¡Derrape! Endereza y sale el turbo | Drift! Straighten up for the turbo | Derrape! Endireite e sai o turbo |
@@ -204,11 +165,9 @@ A track is «circuito» in Spanish (never «pista»: that word is a hint, U-5). 
 | `coachHand` | ✌️ Toca con otro dedo al entrar a la curva: derrapas antes | ✌️ Tap with another finger as you turn in: you drift sooner | ✌️ Toque com outro dedo ao entrar na curva: você derrapa antes |
 | `stageDesert` · `stageLakes` · `stageCity` (the 🔧 panel) | ☀️ Desierto · 🌅 Lagos · 🌙 Ciudad | ☀️ Desert · 🌅 Lakes · 🌙 City | ☀️ Deserto · 🌅 Lagos · 🌙 Cidade |
 
-Removed keys: `hintCircle`, `ghostMine`, `ghostIntermediate`, `ghostExpert`, `ghostLabel`,
-`expertBeat`, `expertLost`, `pacerBeat`, `pacerLost`, `medalGold`, `medalSilver`, `medalBronze`,
-`medalNone`, `penalty`, `resetLabel`, `clean`, `withPenalty`, `sectorsPacer`, `scene2d`, `scene3d`,
-`sceneLabel`, `camFollow`, `camFixed`, `noteL`, `noteR`, `noteTight`, `noteThen` if the note keeps
-only its arrow and number.
+Removed keys: `hintCircle`, `penalty`, `resetLabel`, `clean`, `withPenalty`, `scene2d`, `scene3d`,
+`sceneLabel`, `camFollow`, `camFixed`. Every other key keeps today's text (the ghost's, the gold
+medal's, the result's, the share's).
 
 The game's card in `/labs/` (at most 25 words, `short-cards.test.mjs`) and `game.json`'s
 description take `lead`; run `node tools/generators/manifests.mjs` after.
@@ -235,8 +194,8 @@ similar), the `city` setting, a full race, written in `docs/games/drift.md`:
 | Measure | Bar |
 |---|---|
 | Frames a second on tier `mid` (the modest phone may settle on `low`) | 55 or more for 95 % of the race |
-| Time from «Jugar» to the first frame of the grid | under 1.5 s |
-| Rivals ready before the green light | always |
+| Time from «Jugar» to the first frame of the stage | under 1.5 s |
+| The three medals' times ready before the result | always |
 | The page's memory after five races in a row | not growing race over race (no leak of buffers: `dispose` frees every one) |
 | The WebGL context lost and given back (lock the phone mid-race) | the race goes on, paused |
 | Sound after the phone's silent switch, a call, a tab change | follows the site's switch; never plays when hidden |
@@ -270,10 +229,9 @@ similar), the `city` setting, a full race, written in `docs/games/drift.md`:
 | 10 | After the verdict | Depends on the number: launch through C1 to C3, or one more round on what the testers' races show (where they touch barriers, which grid they pick, where they leave) |
 
 What the panel already records answers question 9 (`trackStart`, `trackFinish`). For question 10
-add to `trackFinish`'s signal, lab only: the place, the grid, the barrier touches, the turbos fired
-(four small numbers, no new data about a person; the `owner-tools` skill before touching signals).
+add to `trackFinish`'s signal, lab only: the medal, the barrier touches, the turbos fired (three
+small numbers, no new data about a person; the `owner-tools` skill before touching signals).
 
-Then [redesign.md](../redesign.md)'s C1 to C4 follow, with two changes this plan brings: an uploaded
-ghost takes **a rival's box** (the next player up the week's ranking drives Cóndor's place with
-their name; in a Duel, the friend does), and La Copa's 0 to 100 comes from the place and the time
-on the `pro` grid.
+Then [redesign.md](../redesign.md)'s C1 to C4 follow as written there: the ranking with uploaded
+ghosts (the next player up is the ghost raced), Duels (a friend's ghost), the launch, La Copa and Uno
+al día.

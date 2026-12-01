@@ -1,7 +1,7 @@
-# Derrape v2 · Handling, circuits and rivals (phases V1 and V2)
+# Derrape v2 · Handling, circuits and the start (phases V1 and V2)
 
 Read [README.md](README.md) first. This page is the spec of the two phases that change the engine.
-Written for the recommended answers to decisions 24, 25, 26 and 27.
+Written for the owner's answers to decisions 24 to 27 (25: a time trial with one ghost).
 
 **The reference is running code**: `tools/generators/drift-v2-proto.mjs` is the new model in 100
 lines with its simulated thumbs. When this page and the prototype disagree on a formula, the
@@ -53,7 +53,7 @@ Each step (`dt` = `STEP`, 1/120 s), in this order:
 
 ```
 1. steer        car.steer eases to input.steer over steerTime
-2. speed        top = TOP · (boost > 0 ? boostTop : 1) · (drafting ? draftTop : 1)
+2. speed        top = TOP · (boost > 0 ? boostTop : 1)
                 brake > 0        v −= BRAKE · brake · dt
                 go and no stun   v += (ACCEL · max(0, 1 − (v/top)²) + (boost > 0 ? boostAccel · max(0, 1 − v/top) : 0)) · dt
                 otherwise        v −= COAST · dt
@@ -294,68 +294,31 @@ laps at least 8 % slower than the intermediate.
 
 ---
 
-# Phase V2 · Never alone
+# Phase V2 · The start and the medals
 
-**Goal.** The run is a race: a grid, lights, five rivals, a place, the slipstream, a table at the end.
-**Touches**: `engine.js`, `pacer.js`, `ghost.js`, `game.js`, `result.js`, `rules.js`, `minimap.js`,
-both scenes (the rivals' cars), `index.html`, `style.css`, the tests and the e2e.
+**Goal.** The run has a ritual and a ladder: lights and a start to get right, a clean landing that
+pays, and three medals by time that the simulated drivers set. It stays a time trial against one
+ghost (decision 25).
+**Touches**: `engine.js`, `pacer.js`, `game.js`, `result.js`, `rules.js`, both scenes (the lights),
+`index.html`, the tests and the e2e.
 
-## 7. The rivals
+## 7. The ghost and the medals
 
-Five simulated drivers, the same for everyone on a circuit, recorded as ghosts when the run is armed
-and replayed by the race clock. The car passes through them: they are never an obstacle.
-
-| Box | Name | Number | Colour |
-|---|---|---|---|
-| 1 (pole) | Cóndor | 1 | black |
-| 2 | Puma | 22 | orange |
-| 3 | Zorro | 33 | red |
-| 4 | Huemul | 44 | green |
-| 5 | Pudú | 55 | blue |
-| 6 | the player | theirs | theirs |
-
-- The names are proper nouns, the same in the three languages. A rival whose colour is the
-  player's wears white instead.
-- **Three grids**, chosen on the cover where the ghost choice is today (never earned: any player may
-  pick any): the same five rivals driving at three paces. Each rival's race time is a multiple of the
-  simulated expert's on that circuit:
-
-  | Grid (id) | es · en · pt | Cóndor | Puma | Zorro | Huemul | Pudú | Who it is for |
-  |---|---|---|---|---|---|---|---|
-  | `rookie` (the first time) | Novatos · Rookies · Novatos | 1.12 | 1.16 | 1.20 | 1.25 | 1.31 | A first race: the simulated novice (1.12) fights for the win, a real first-timer lands mid-grid |
-  | `pro` | Pilotos · Drivers · Pilotos | 1.05 | 1.08 | 1.11 | 1.15 | 1.19 | The simulated intermediate (1.05) fights for the win |
-  | `champion` | Campeones · Champions · Campeões | 1.00 | 1.02 | 1.04 | 1.07 | 1.10 | Cóndor is the expert itself |
-
-  After a win the result offers the next grid («Sube a Pilotos»); the choice is kept on the phone.
-  The circuit of the day (La Copa, Uno al día, Duels, later) always races `pro`. The measured prototype
-  says why a fixed grid would not do: with one set of rivals the intermediate finishes 4th and the
-  novice 5th on most circuits, and a real first-timer always last.
-- **A rival's pace** is the expert's hands (clean lines) with its top speed lowered by a share `k`,
-  solved by the generator for each circuit and grid by bisection until its race time is within 0.3 s
-  of its multiple, and written in the circuit's data: `rivals: { rookie: [k1…k5], pro: […],
-  champion: […] }` (`champion[0]` is 1). `drift-tracks.mjs --check` verifies them.
-- **The grid's boxes.** The player's car is on the line (`s = 0`), as today. The rivals stand ahead of
-  it in two staggered columns, 3 m left and right of the centre: box 5 at `s = 8` m, box 4 at 16, …
-  the pole at 40. Everyone finishes at the same line after three laps, so a rival's head start is
-  its box and nothing else (the solved times include it).
-- `pacer.js`: `rivalGhosts(track, grid) → [{ ...ghost, name, number, colour, box }]`: for each
-  rival, a run from its box with the expert's driver at its `k` and the seed
-  `rival:<track.id>:<box>`, recorded by `recorder()` (poses every 100 ms: about 9 KB each in
-  memory, never stored). About 60 000 engine steps in all: computed in slices of 8 ms between
-  frames while the cover is open and again while the lights run, so «Jugar» never waits; if they are
-  not ready at the green light the lights hold on amber until they are (measure it: it should not
-  happen on a phone that draws the game).
-- `engine.js`: `g.rivals` (set by the caller), and each step in play:
-  `g.place = 1 + the rivals whose race progress at g.t is greater than the car's`; when it changes,
-  event `'place' { place, was }`. A rival's progress and pose come from `ghost.js` `poseAt`.
-  At the finish, `g.place` is fixed and `g.order` is the six finish times.
-- **Test** (`pacer.test.mjs`): on every weekly circuit and grid the five finish in box order, each
-  within 0.3 s of its multiple; built twice they are identical; the simulated novice finishes 1st to
-  3rd on `rookie`, the intermediate 1st to 3rd on `pro`, the expert 1st or 2nd on `champion`.
-- The medals are the place: 🥇 1st, 🥈 2nd, 🥉 3rd, kept per circuit and grid. `medalsOf` and the
-  cover's «Mi récord / Intermedio / Experto» choice are removed. The player's own record still runs
-  as the see-through ghost («👻 Tu récord»), outside the places. The score for La Copa (0 to 100) is
-  `scoreOf` with the `pro` grid's Cóndor as gold and its Zorro as bronze.
+- **The ghost** stays as built: the cover's choice («Mi récord · Intermedio · Experto»), one
+  see-through car with its name tag, the gap on the HUD's chip, the split flashed at each line. With
+  no record yet the ghost is the intermediate, as today. `pacerGhost` records the simulated
+  drivers with the new `driver()` (V1).
+- **Three medals by time**, each a simulated driver's race on that circuit: 🥇 the expert's time,
+  🥈 the intermediate's, 🥉 the novice's. (Until v2: gold the expert's, bronze the intermediate's,
+  silver halfway. With the new handling the three drivers finish within 12 % of each other, so each
+  can hold a medal and the next one is always near.) `medalsOf(expert, intermediate, novice)`;
+  the result's lines keep their texts («La plata es {clock}»).
+- The three ghosts' races cost about 30 000 engine steps: computed in slices of 8 ms between frames
+  while the cover is open and while the lights run, so «Jugar» never waits; if they are not ready
+  at the green light, the medal lines wait for them, never the race.
+- The score for La Copa (0 to 100) stays `scoreOf` with gold at 100 and bronze at 70.
+- **Tests** (`pacer.test.mjs`): on every weekly circuit gold < silver < bronze, each at least 1 s
+  from the next, bronze within 1.2 × gold; built twice the three ghosts are identical.
 
 ## 8. The start
 
@@ -373,54 +336,41 @@ at GO:
 event 'start' { kind }
 ```
 
-- The rivals start at `GO` with their own recorded starts (no perfect start for them).
+- The ghost starts at `GO` with its own recorded start. The simulated drivers start `'late'` by their
+  own delay (no perfect start for them: it is the player's to earn).
 - This replaces the shared 3, 2, 1 overlay (C-14's `cuenta-regresiva.js`) with the same rhythm drawn
   in the world; write the exception in `docs/games/drift.md` with this reason: the lights are part
   of the game (the perfect start), not a wait before it. The e2e waits `LIGHTS` out as it would the
   countdown.
-- A run resumed from a save (C-6) starts in `'play'`, stopped where it was, with the rivals at the
-  saved clock.
+- A run resumed from a save (C-6) starts in `'play'`, stopped where it was.
+- The car starts with its nose on the line, as today; the gantry with the lights stands 30 m past
+  it, where the camera sees it whole ([look.md](look.md) §4.3).
 
-## 9. The slipstream and the clean landing
+## 9. The clean landing
 
 ```
-slipstream:
-  for the nearest rival ahead within the cone:  4 to 28 m ahead along th, under 2.2 m to the side
-      g.draft = min(1.6, g.draft + dt)
-  outside any cone:                             g.draft = max(0, g.draft − 2 dt)
-  drafting = g.draft > 0.6          → top × draftTop (1.06), accel + 4 m/s²;  event 'draft' when it begins
-  leaving the cone with g.draft ≥ 1.2   → boost = 0.5 s, boostLevel 1, event 'turbo' { level: 1, draft: true }
-
-clean landing:
-  on 'land' after 0.35 s or more in the air, |car.steer| < 0.3 and go
-      → boost = turboTime[0], boostLevel 1, event 'turbo' { level: 1, landing: true }
+on 'land' after 0.35 s or more in the air, |car.steer| < 0.3 and go
+    → boost = turboTime[0], boostLevel 1, event 'turbo' { level: 1, landing: true }
 ```
 
-**Tests**: behind a rival at 10 m for 2 s the car is faster than alone by 4 to 8 %; beside it, not;
-pulling out after 1.2 s fires the small turbo; a straight landing fires it and a turned one does not.
+**Tests**: a thumb down 0.2 s before green fires the level-2 turbo at 0 s, one 0.5 s before does not
+and pulls away slower for 0.8 s; a straight landing fires the small turbo and a turned one does not.
 
 ## V2 · The steps, in order
 
-1. `drift-tracks.mjs` solves and writes `rivals`; `pacer.js` `rivalGhosts` and its test; `ghost.js`
-   gains nothing (a rival is a ghost with a name).
-2. `engine.js`: `'lights'`, the start, `g.rivals`, `g.place`, the slipstream, the clean landing; tests.
-3. `game.js`: arm the rivals in slices; run the lights; the HUD's place and the chip to the car
-   ahead ([look.md](look.md) §7 has the HUD: in V2 build it plain, V5 animates it); `'place'` plays
-   `SFX.pass` when a place is gained; the minimap draws the rivals as dots in their colours.
-4. Both scenes: the five cars from `carMeshes` with their liveries (3D: solid, fading to 35 % within
-   6 m of the line from the camera to the player's car, as the ghost does; 2D: the car sprite).
-   The gantry's lights: in V2 three discs over the line that turn amber then green (V4 builds the
-   gantry). A name tag over a rival within 40 m (`ghost-label.js`).
-5. `result.js`, `index.html`: the result per [game.md](game.md) §3; the share text.
-6. The cover: the grid's choice where the ghost's was (three segments); the rules' first point is
-   the race ([game.md](game.md) §6).
-7. The e2e: the lights run and the clock starts at green; a thumb down in the window is a perfect
-   start (the turbo gauge lights at 0 s); the HUD reads «6.º» at the start and the result shows a
-   place and six rows; the autopilot finishes between 1st and 3rd.
+1. `pacer.js` `medalsOf` with the novice, and its test; the ghosts armed in slices.
+2. `engine.js`: `'lights'`, the start, the clean landing; tests.
+3. `game.js`: run the lights; the flashes «¡Salida perfecta!» and «¡Aterrizaje limpio!»
+   ([game.md](game.md) §6).
+4. Both scenes: the lights. In V2 three discs over the road 30 m past the line that turn amber then
+   green (V4 builds the gantry); in 2D, three dots beside the clock.
+5. `result.js`, `rules.js`: the medal lines with the three thresholds.
+6. The e2e: the lights run and the clock starts at green; a thumb down in the window is a perfect
+   start (the turbo gauge lights at 0 s); the result names the next medal's time.
 
 ## V2 · Exit
 
-- [ ] The tests of §7, §8 and §9 pass; the calibration still holds with rivals on the road.
-- [ ] Arming the rivals costs under 150 ms in all on the reference machine, in slices under 8 ms.
-- [ ] The e2e passes at 375 and 320; the result's table fits 320 px with no sideways scroll.
+- [ ] The tests of §7, §8 and §9 pass; the calibration still holds.
+- [ ] Arming the three ghosts costs under 100 ms in all on the reference machine, in slices under 8 ms.
+- [ ] The e2e passes at 375 and 320.
 - [ ] `look.mjs drift stage` and `drift result` at 390 and 320: nothing covers the next block.

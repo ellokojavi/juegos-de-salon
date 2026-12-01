@@ -14,18 +14,28 @@ Two rules hold every section:
 
 ---
 
-## 0. Phase V0 · The look, shown before it is built
+## 0. Phase V0 · The look, shown before it is built (done, 2026-12-01)
 
-Not merged. A spike branch that changes only palettes and adds only what is needed for **four
-real screenshots at 390 px** of circuit c01, sent to the owner as one link that opens on the phone
-(U-41: never a drawing by hand, never a file path):
+A spike, not merged: five real screenshots at 390 px of circuit c01 beside today's at the same
+moments (the start, a drift, the turbo, a tight bend, the line), sent to the owner as one link that
+opens on the phone (U-41): the throwaway branch `mockups-drift-v0`, which also carries
+`spike.patch`, the code that drew them against `main` of that day. It drew the `lakes` setting's
+sky, the camera of §3, the road 12 m wide with kerbs and a barrier, a gantry, soft smoke and the
+turbo's flame as added light. Delete the branch once V4 is merged.
 
-1. the grid at the start, 2. a drift at speed, 3. the tight bend with its barrier, 4. the line.
+What the spike taught, already folded into the sections below:
 
-For theme A: the `lakes` setting's sky (§2), sun and mountain rings; the road 12 m wide with kerbs
-and a rail; the camera of §3. If the owner wants to compare, a second set for theme B: the same
-shots with a dark deck, emissive edge lines, a ship in place of the car and no scenery. The owner
-picks; the branch is deleted.
+- **The sky's two ranges and its volcano fit in the sky's own shader** (a ridge height by bearing,
+  sums of sines so it closes round the compass): no far geometry, no second projection. §1.4 says so.
+- **Paint laid on the road needs no second layer in height**: drawn at the road's own height with
+  `polygonOffset(-2, -6)` it never fights the road. The spike used it as a stopgap; §1.3's one-layer
+  road is still the fix, because a decal is one more draw per chunk.
+- **A puff soft at its rim needs no texture**: a fan of ten triangles with the colour at its centre
+  and clear at its rim (a colour per corner, which `Mesh` now needs). The atlas's `soft` cell stays
+  for what must be cheap in number (speed lines, sparks).
+- **Smoke must stay low**: the camera is behind the car, so smoke between them hides the car. Born
+  at 0.12 m, rising under 0.75 m/s, at 42 % alpha.
+- **A gantry right over the start hides the top of the screen**: it stands 30 m past the line (§4.3).
 
 ---
 
@@ -90,7 +100,7 @@ a = |u|
 kerb     a > uHalf                    red and white, 3 m steps along v: mix(red, white, step(0.5, fract(v / 6)))
 edge     uHalf − 0.55 < a < uHalf − 0.30      white
 centre   a < 0.11 and fract(v / 10) < 0.4      yellow
-grid     the six boxes and the chequered line, from uniforms: the line's v and the boxes' v and u
+line     the car's box and the chequered line, from a uniform: the line's v
 asphalt  the rest: the setting's road colour, the grain (as today), 8 % darker in two wheel lanes at a = 1.9 ± 0.5
 ```
 
@@ -112,9 +122,11 @@ sun   = a disc of 2° at uSun, a halo falling as pow(max(dot(dir, uSun), 0), 64)
 stars = (night only) hash(floor(dir · 220)) > 0.9985, twinkling by time
 ```
 
-Then, with depth off, in this order: two **rings of mountains** (§4.1), the **clouds** (10 to 14
-quads of `cloud` at 900 m, drifting 2 m/s, tinted by the setting), the sun's **glow sprite**
-(`soft`, additive, 60 m wide at 800 m) so it blooms over the ridge line.
+Then, in the same shader, the setting's **two ranges of mountains** (§4.1): a ridge's height by
+bearing (sums of sines with whole multipliers, so it closes round the compass), the near one darker,
+the far one hazier and carrying the volcano's cone and its snow; below the horizon, the fog's colour.
+Then, with depth off: the **clouds** (10 to 14 quads of `cloud` at 900 m, drifting 2 m/s, tinted by
+the setting).
 
 ### 1.5 Glow without a second pass
 
@@ -212,9 +224,9 @@ and drawn by `venue3d.js` into the world's chunks.
 | The car's lights | off | off | **headlights**: two `soft` additive cones on the road ahead; tail lights glow always |
 | Dust and smoke colour | sand | white | white with the kerb's tint |
 
-A ring of mountains is one strip built once: a ridge line of 96 points (two octaves of seeded noise),
-at 1 400 m (near) and 2 400 m (far) from the circuit's centre, drawn after the sky with the fog's
-colour mixed in (30 % near, 60 % far). The volcano is a cone added to the far ring at a seeded bearing.
+The two ranges are drawn by the sky's shader (§1.4), each setting giving their colours, their heights
+and the volcano's bearing (seeded per circuit); the fog's colour is mixed in (30 % near, 60 % far).
+The `city`'s skyline is geometry (boxes), 300 to 700 m away.
 
 ### 4.2 The barrier
 
@@ -231,8 +243,11 @@ From `track.walls`, both sides, the whole lap:
 
 ### 4.3 Over the road
 
-- **The gantry** at the line: two posts and a beam 6.5 m up, a `chequer` board, five lamp pairs (the
-  start lights of V2 move here: `emit` and a glow sprite each), the game's name in `digits`' font.
+- **The gantry**, 30 m past the line (right over it, it hides the top of the screen from the start's
+  camera): two posts behind the barriers and a beam 6 m up, a `chequer` board, five lamp pods facing
+  the start (the start lights of V2 move here: `emit` and a glow sprite each), the game's name in
+  `digits`' font. **The line** itself is painted chequered across the road, with the car's box
+  behind it.
 - **Sector arches** at the other lines: a slim arch with the sector's number; the next one glows
   yellow as the next gate does today.
 - **The jump**: the ramp across the whole road, its lip striped yellow and black, two flags beside it.
@@ -264,7 +279,7 @@ by their names (`ALL_GAMES`, only ones on for everyone; never a lab game, D-617)
 3. `scene3d.js`: the rings, the lake, the headlights, the glow of lamps at night.
 4. The generator: `SETTINGS = ['desert', 'lakes', 'city']`; regenerate (the roads do not change;
    only the field). `scene.js`: the three palettes.
-5. Shots of all three settings at the grid, a bend and the line, at 390 and 320, in the PR.
+5. Shots of all three settings at the start, a bend and the line, at 390 and 320, in the PR.
 
 - [ ] `scenery.test.mjs`: the rules of §4.4 hold on the 40 circuits.
 - [ ] The budget of §2 holds in the `city` setting (the heaviest) on tier `mid`.
@@ -314,8 +329,6 @@ second at tier `mid`; `low` and reduced motion halve them.
 | **The kerb** | Small dust at the wheel on it; the phone hums (§ game.md 4) | 12 a second |
 | **In the air** | The shadow shrinks (as today); the nose drops 4° as it falls | |
 | **Landing** | A `ring` of dust 1 → 4 m; the spring of §5; on a clean landing the turbo's flames | once |
-| **The slipstream** | Six thin `streak` ribbons from the rival's tail to the car's nose, white at 30 %, wavering | while `g.draft > 0.6` |
-| **A place gained** | The place in the HUD pops (scale 1 → 1.3 → 1 in 0.3 s); the passed rival's name tag flashes | once |
 | **The perfect start** | Rear smoke for 0.6 s, the turbo's effects, «¡Salida perfecta!» as a flash | once |
 | **The last lap** | A banner slides across under the HUD for 1.6 s | once |
 | **The line** | Confetti cannons at the gantry (the crowd's particles, from two points); the marshal's flag; the orbit | as today |
@@ -331,9 +344,9 @@ Positions for an upright phone; everything keeps clear of the notch and the home
 
 ```
 ┌──────────────────────────────┐
-│ 3.º /6            1:02.4  ⏸ │   the place (display font, 40 px) · the clock in tenths · pause
-│ Vuelta 2 de 3        ┌────┐  │   the lap · the minimap (76 px) with the rivals' dots
-│ ▲ Puma +0,8 s        │map │  │   the car ahead and its gap (the car behind when leading: ▼)
+│ 1:02.4                    ⏸ │   the clock in tenths (display font, 34 px) · pause
+│ Vuelta 2 de 3        ┌────┐  │   the lap · the minimap (76 px) with the ghost's dot
+│ 👻 −0,4 s            │map │  │   the gap to the ghost (green when ahead)
 │                      └────┘  │
 │         [ ↰ 2 ]              │   a pace note only for a bend under 60 m (a tight one), 2.5 s before
 │                              │
@@ -348,13 +361,12 @@ Positions for an upright phone; everything keeps clear of the notch and the home
 - **The speed** is `v · 3.6` rounded to a whole number, with «km/h» small beside it.
 - **The clock** shows tenths while racing (thousandths blur and say nothing at a glance); the result
   shows thousandths.
-- **Flashes** (one at a time, 1.7 s, under the place): a lap's time, the best lap, a sector's split
-  against the player's record, «¡Salida perfecta!», «¡Rebufo!», «¡Aterrizaje limpio!».
+- **Flashes** (one at a time, 1.7 s, under the gap): a lap's time, the best lap, a sector's split
+  against the ghost, «¡Salida perfecta!», «¡Aterrizaje limpio!», «¡Última vuelta!».
 - **The thumb's mark** (`input.js`): a horizontal track 2 × `reach` wide with a dot, drawn just above
   the thumb; its ends light when the wheel is past `autoDrift` (the drift is coming); a red notch
   below for the brake. No circle: only sideways and down mean something.
-- Removed: ↺, the penalty, the ghost-gap chip (the gap is now to a rival; the record's ghost keeps
-  its name tag), the long hint (V7 replaces it).
+- Removed: ↺, the penalty, the long hint (V7 replaces it).
 - The 🔧 button stays for the lab.
 
 ## V5 · Steps and exit
@@ -362,8 +374,8 @@ Positions for an upright phone; everything keeps clear of the notch and the home
 1. `car3d.js`/`scene3d.js`: §5. 2. `fx3d.js`: §6, each emitter with its quiet version. 3. The HUD and
    the thumb's mark: §7, with `look.mjs drift stage` at 390 and 320 and the U-12 check (no two
    buttons on top of each other). 4. The e2e: the turbo's flames exist while it burns
-   (`stats().fx.flame > 0`), smoke while drifting, sparks while scraping; the HUD reads the place,
-   the lap, the speed; with reduced motion the speed lines' count is 0.
+   (`stats().fx.flame > 0`), smoke while drifting, sparks while scraping; the HUD reads the lap, the
+   gap and the speed; with reduced motion the speed lines' count is 0.
 
 - [ ] The budget of §2 holds with every effect on at once (a drift into a barrier on the turbo).
 - [ ] No effect moves the camera. With reduced motion: the list at the top of this page.
