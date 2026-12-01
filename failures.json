@@ -8636,6 +8636,19 @@
       "date": "2026-12-01T21:02:50.961Z",
       "fix": null,
       "flaky": false
+    },
+    {
+      "run": 46744724639,
+      "check": "tests",
+      "pr": 2037,
+      "branch": "topbar-emoji-chip",
+      "commit": "83d8e647e9c869fa105996d0d32d84c42474b99a",
+      "test": "README up to date",
+      "error": "ERROR · appeared modules: public/assets/js/chip-emoji.js",
+      "signature": "570c27e390",
+      "date": "2026-12-01T21:08:25.116Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
