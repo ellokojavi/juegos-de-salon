@@ -61,7 +61,7 @@ Solo (`solo`): today's board (the yellow start button), or the board of `?seed=`
 
 Cover («🔢 Jugar hoy», under it the board's number or today's score, how to play, the credit, the footer)
 → play (the board's number, the numbers left and the clock, the board, a notice line, ↩ Deshacer and 💡
-Pista) → result (the score out of 100, the time and the hints' cost, «Mañana hay otro tablero.», Share,
+Pista) → result (the score out of 100, the time and the hints' cost, «Mañana hay otro tablero del día.», Share,
 the exit to the lab from `fin.js`, C-19).
 
 ## Protocolo de mensajes
