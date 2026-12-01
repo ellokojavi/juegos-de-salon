@@ -117,9 +117,10 @@ export class Mesh {
       const vx = P[o + 6] - P[o], vy = P[o + 7] - P[o + 1], vz = P[o + 8] - P[o + 2];
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
       const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-      const col = this.c[t];
+      // One colour a face, or one per corner ([c0, c1, c2]: a puff that fades to its rim)
+      const each = Array.isArray(this.c[t][0]);
       for (let k = 0; k < 3; k++) {
-        const v = t * 3 + k;
+        const v = t * 3 + k, col = each ? this.c[t][k] : this.c[t];
         f.set([P[o + k * 3], P[o + k * 3 + 1], P[o + k * 3 + 2], nx, ny, nz], v * 7);
         u.set([col[0] * 255, col[1] * 255, col[2] * 255, (col[3] ?? 1) * 255], v * 28 + 24);
       }
@@ -148,7 +149,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform vec3 uFogColour; uniform vec3 uSun; uniform vec3 uEye; uniform vec3 uSky; uniform vec3 uGround;
+uniform vec3 uFogColour; uniform vec3 uSun; uniform vec3 uSunColour; uniform vec3 uEye; uniform vec3 uSky; uniform vec3 uGround;
 uniform float uLit; uniform float uShine; uniform float uGrain;
 varying vec4 vCol; varying float vFog; varying vec3 vNor; varying vec3 vW;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -168,7 +169,7 @@ void main() {
   // Ambient from the sky above and the ground below, then the sun
   vec3 amb = mix(uGround, uSky, n.z * 0.5 + 0.5);
   float sun = max(dot(n, uSun), 0.0);
-  vec3 lit = col * (amb + vec3(0.62) * sun);
+  vec3 lit = col * (amb + uSunColour * sun);
   // What shines: a highlight where the sun reflects to the eye, and a rim at grazing angles
   if (uShine > 0.0) {
     vec3 v = normalize(uEye - vW);
@@ -179,10 +180,44 @@ void main() {
   vec3 c = mix(col, lit, uLit);
   gl_FragColor = vec4(mix(c, uFogColour, vFog * vFog), vCol.a);
 }`;
-// The sky: a gradient over the whole screen, from the horizon's colour up
-const SKY_VS = `attribute vec2 aPos; varying float vY; void main() { vY = aPos.y; gl_Position = vec4(aPos, 0.9999, 1.0); }`;
-const SKY_FS = `precision mediump float; uniform vec3 uTop; uniform vec3 uLow; uniform float uHorizon; varying float vY;
-void main() { gl_FragColor = vec4(mix(uLow, uTop, smoothstep(uHorizon, 1.0, vY)), 1.0); }`;
+// The sky (v2, the look's spike): each pixel's direction from the camera's axes, then a gradient of three
+// stops, the sun with its halo, and two ranges of mountains on the horizon (the far one with a volcano)
+const SKY_VS = `attribute vec2 aPos; varying vec2 vP; void main() { vP = aPos; gl_Position = vec4(aPos, 0.9999, 1.0); }`;
+const SKY_FS = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec3 uFwd; uniform vec3 uRight; uniform vec3 uUp; uniform vec2 uTan;
+uniform vec3 uZen; uniform vec3 uMid; uniform vec3 uHor; uniform vec3 uSunDir; uniform vec3 uSunCol;
+uniform vec3 uNear; uniform vec3 uFar; uniform vec3 uSnow; uniform float uVolcano;
+varying vec2 vP;
+float ridge(float az, float s) {
+  return 0.5 + 0.22 * sin(az * 3.0 + s) + 0.16 * abs(sin(az * 7.0 + s * 2.0)) + 0.09 * sin(az * 13.0 + s * 3.0) + 0.05 * abs(sin(az * 29.0 + s));
+}
+void main() {
+  vec3 d = normalize(uFwd + uRight * vP.x * uTan.x + uUp * vP.y * uTan.y);
+  float el = asin(clamp(d.z, -1.0, 1.0)), az = atan(d.y, d.x);
+  float t = clamp(d.z, 0.0, 1.0);
+  vec3 col = mix(uHor, uMid, smoothstep(0.0, 0.16, t));
+  col = mix(col, uZen, smoothstep(0.08, 0.55, t));
+  float sd = max(dot(d, uSunDir), 0.0);
+  col += uSunCol * (smoothstep(0.99965, 0.9998, sd) * 1.2 + pow(sd, 220.0) * 0.5 + pow(sd, 24.0) * 0.28 + pow(sd, 5.0) * 0.12);
+  // The far range, hazy, with one cone that carries snow
+  float dv = abs(atan(sin(az - uVolcano), cos(az - uVolcano)));
+  float cone = max(0.0, 0.2 - dv * 0.62) - 0.012 * abs(sin(dv * 40.0));
+  float far = max(0.03 + 0.07 * ridge(az, 11.0), cone);
+  if (el < far) {
+    vec3 m = mix(uFar, uSnow, cone >= far - 0.0005 ? smoothstep(0.125, 0.145, el + 0.008 * sin(az * 90.0)) : 0.0);
+    col = mix(m, uHor, 0.5 - 1.6 * el);
+  }
+  // The near range, darker
+  float near = 0.008 + 0.062 * ridge(az * 1.0 + 2.0, 3.0) * (0.55 + 0.45 * sin(az * 2.0 + 1.0));
+  if (el < near) col = mix(uNear, uHor, 0.28 - 1.2 * el);
+  if (d.z < 0.0) col = uHor;
+  gl_FragColor = vec4(col, 1.0);
+}`;
 
 function compile(gl, vs, fs) {
   const p = gl.createProgram();
@@ -247,7 +282,7 @@ export function renderer(canvas, { lost = () => {}, restored = () => {} } = {}) 
     gl, buffer, upload,
     get lost() { return gl.isContextLost(); },
     /** Clears to the sky and sets what every draw of this frame shares. */
-    begin({ vp, eye, sun, fog, fogColour, skyTop, horizon = 0, ambient = [[0.62, 0.64, 0.7], [0.42, 0.4, 0.36]] }) {
+    begin({ vp, eye, sun, fog, fogColour, skyLook = {}, ambient = [[0.62, 0.64, 0.7], [0.42, 0.4, 0.36]], sunColour = [0.62, 0.62, 0.62] }) {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(fogColour[0], fogColour[1], fogColour[2], 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -258,7 +293,10 @@ export function renderer(canvas, { lost = () => {}, restored = () => {} } = {}) 
       for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i);
       gl.enableVertexAttribArray(sky.a.aPos);
       gl.vertexAttribPointer(sky.a.aPos, 2, gl.FLOAT, false, 0, 0);
-      gl.uniform3fv(sky.u.uTop, skyTop); gl.uniform3fv(sky.u.uLow, fogColour); gl.uniform1f(sky.u.uHorizon, horizon);
+      for (const [k, v] of Object.entries(skyLook)) {
+        if (!sky.u[k]) continue;
+        if (typeof v === 'number') gl.uniform1f(sky.u[k], v); else if (v.length === 2) gl.uniform2fv(sky.u[k], v); else gl.uniform3fv(sky.u[k], v);
+      }
       gl.drawArrays(gl.TRIANGLES, 0, 6);
       gl.depthMask(true);
       gl.disableVertexAttribArray(sky.a.aPos);
@@ -266,7 +304,7 @@ export function renderer(canvas, { lost = () => {}, restored = () => {} } = {}) 
       gl.useProgram(prog.p);
       gl.uniformMatrix4fv(prog.u.uVP, false, vp);
       gl.uniform3fv(prog.u.uEye, eye);
-      gl.uniform3fv(prog.u.uSun, sun);
+      gl.uniform3fv(prog.u.uSun, sun); gl.uniform3fv(prog.u.uSunColour, sunColour);
       gl.uniform3fv(prog.u.uSky, ambient[0]); gl.uniform3fv(prog.u.uGround, ambient[1]);
       gl.uniform2fv(prog.u.uFog, fog);
       gl.uniform3fv(prog.u.uFogColour, fogColour);
@@ -278,7 +316,7 @@ export function renderer(canvas, { lost = () => {}, restored = () => {} } = {}) 
      * writing depth or not, writing colour or not (`colour: false` lays only its depth, so a see-through
      * body drawn again over it shows only its nearest faces).
      */
-    draw(b, { m = null, tint = WHITE, lit = 1, shine = 0, grain = 0, depth = true, colour = true } = {}) {
+    draw(b, { m = null, tint = WHITE, lit = 1, shine = 0, grain = 0, depth = true, colour = true, blend = null, offset = false } = {}) {
       if (!b || !b.count) return;
       gl.bindBuffer(gl.ARRAY_BUFFER, b.buf);
       gl.vertexAttribPointer(prog.a.aPos, 3, gl.FLOAT, false, 28, 0);
@@ -292,7 +330,12 @@ export function renderer(canvas, { lost = () => {}, restored = () => {} } = {}) 
       gl.uniform1f(prog.u.uGrain, grain);
       if (!depth) gl.depthMask(false);
       if (!colour) gl.colorMask(false, false, false, false);
+      if (blend === 'add') gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+      // Paint laid on a surface (the road's lines): pulled toward the eye so it never fights the surface
+      if (offset) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2, -6); }
       gl.drawArrays(gl.TRIANGLES, 0, b.count);
+      if (offset) gl.disable(gl.POLYGON_OFFSET_FILL);
+      if (blend === 'add') gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       if (!depth) gl.depthMask(true);
       if (!colour) gl.colorMask(true, true, true, true);
     },

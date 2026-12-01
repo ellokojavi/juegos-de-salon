@@ -33,7 +33,8 @@ import { paceNotes } from './notes.js';
 
 /** Per setting: the sky (top, horizon = fog), the sun's direction (x, y, z, unit-ish), the fog's start and end, m. */
 const SKY = {
-  meadow: { top: '#4f93dc', low: '#cfe3ef', sun: [0.45, -0.4, 0.8], fog: [90, 320] },
+  // (the look's spike, V0: the meadow drawn as v2's `lakes`, golden hour, a snow volcano on the far range)
+  meadow: { top: '#24418f', mid: '#e8876e', low: '#f7c793', sun: [-0.62, 0.5, 0.2], sunCol: '#ffc27a', fog: [150, 460], near: '#2c5540', far: '#4a66a0', volcano: 1.9 },
   forest: { top: '#3b2448', low: '#e59a68', sun: [0.85, -0.2, 0.35], fog: [70, 280] },
   plain: { top: '#1f2650', low: '#8d8fb4', sun: [-0.6, -0.4, 0.5], fog: [80, 300] },
 };
@@ -53,12 +54,20 @@ const CAR_L = 4.2, CAR_W = 1.8;
  * car hid a third of the screen and the bend ahead): the car is smaller and the road shows further on.
  * The field of view opens with speed (`fovFast` at the top speed), eased, so speed reads as speed.
  */
-const CAM = { back: 11, up: 5.2, look: 24, fov: 58 * Math.PI / 180, fovFast: 70 * Math.PI / 180, fovSpeed: 60, ease: 0.22 };
+// (V0: lower and closer, a wider view, and it looks at the road ahead, so the bend's exit is on screen)
+const CAM = { back: 7.5, up: 3.1, look: 14, lookV: 0.55, road: 0.6, fov: 76 * Math.PI / 180, fovFast: 88 * Math.PI / 180, fovSpeed: 60, ease: 0.2 };
+/** The rivals on the grid (V0's shot of the start; decision 25): their colour and number, pole first. */
+const RIVALS = [{ colour: 'black', number: 1 }, { colour: 'orange', number: 22 }, { colour: 'red', number: 33 }, { colour: 'green', number: 44 }, { colour: 'blue', number: 55 }];
+/** The kerb between the road and the barrier, m, and the barrier's colours. */
+const KERB = 1.5;
+/** Where the grid's line and its gantry stand, m past the player's box (the pole's box is at 40). */
+const LINE = 46;
+const VENUE = { kerbRed: '#d8322c', kerbWhite: '#f1efe8', rail: '#c9ced6', railDark: '#9aa1ad', post: '#6b7280', verge: '#3a3d42', block: '#e23a32', blockWhite: '#f4f2ec', lamp: '#ffb84a', lampOff: '#3a2a22' };
 /** The world's chunks, m a side, and how far around the camera they are drawn. */
 const CHUNK = 120;
 /** The flag marshal's swing, drawn in this many steps, and how long one swing takes, ms. */
 const FLAG_STEPS = 12, FLAG_MS = 900;
-const TRACKS = 500, MARK_SLIP = 1.4, DUST = 90, BITS = 96, SMOKE = 40;
+const TRACKS = 500, MARK_SLIP = 1.4, DUST = 200, BITS = 96, SMOKE = 40;
 const MAX_DPR = 2;
 const quiet = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
@@ -87,9 +96,11 @@ function buildWorld(track, settingName) {
   const chunks = new Map();
   const at = (x, y) => {
     const k = `${Math.floor(x / CHUNK)},${Math.floor(y / CHUNK)}`;
-    if (!chunks.has(k)) chunks.set(k, { mesh: new Mesh(), x: (Math.floor(x / CHUNK) + 0.5) * CHUNK, y: (Math.floor(y / CHUNK) + 0.5) * CHUNK });
+    if (!chunks.has(k)) chunks.set(k, { mesh: new Mesh(), decal: new Mesh(), x: (Math.floor(x / CHUNK) + 0.5) * CHUNK, y: (Math.floor(y / CHUNK) + 0.5) * CHUNK });
     return chunks.get(k).mesh;
   };
+  // The paint laid on the road (lines, the grid's boxes, the chequered line): its own mesh, drawn pulled toward the eye
+  const decalAt = (x, y) => { at(x, y); return chunks.get(`${Math.floor(x / CHUNK)},${Math.floor(y / CHUNK)}`).decal; };
   const wetK = 1;   // (rain left with the redesign; kept as the shade every colour goes through)
   const roads = [track.pts, ...(track.branches || []).map(b => b.pts)];
 
@@ -157,36 +168,58 @@ function buildWorld(track, settingName) {
     m.tri(a, b, c, col1).tri(a, c, d, col2);
   }
 
-  // The roads: a shoulder, then the road over it, then its ruts or its lines; a colour per stretch
-  const shoulder = rgb(S.shoulder, wetK);
+  // The roads (V0): the asphalt in strips, a kerb each side rising to the barrier, the barrier itself (a
+  // rail whose spans alternate, blocks of red and white on the outside of a bend), and the paint as decals
+  const C = Object.fromEntries(Object.entries(VENUE).map(([k, v]) => [k, rgb(v)]));
   for (const P of roads) {
     for (let i = 0; i + 1 < P.length; i++) {
-      const p = P[i], q = P[i + 1], m = at(p.x, p.y);
+      const p = P[i], q = P[i + 1], m = at(p.x, p.y), dm = decalAt(p.x, p.y);
       const edge = (o, z, u) => { const r = u ? q : p; return [r.x - Math.sin(r.h) * o, r.y + Math.cos(r.h) * o, z + (r.e || 0)]; };
-      const strip = (o0, o1, z, col) => m.quad(edge(o0, z, 0), edge(o0, z, 1), edge(o1, z, 1), edge(o1, z, 0), col);
-      const L = roadLook(S, p.sf);
-      // (beside the road, not under it, and the road in strips at most 1.5 m wide: on a bend that also
-      // climbs a hill a quad is twisted, and a wide one folded up through the layer 2 cm above it, in steps)
-      for (const sd of [-1, 1]) strip(sd * p.w / 2, sd * (p.w / 2 + 1.6), 0.02, shoulder);
-      // A skirt of ground falling from the shoulder's edge: no gap between the road and the ground over the relief
-      for (const sd of [-1, 1]) {
-        const a = sd * (p.w / 2 + 1.6), b = sd * (p.w / 2 + 4.5);
-        m.quad(edge(a, 0.02, 0), edge(a, 0.02, 1), edge(b, -0.7, 1), edge(b, -0.7, 0), ground);
-      }
+      const strip = (o0, o1, z, col, mm = m) => mm.quad(edge(o0, z, 0), edge(o0, z, 1), edge(o1, z, 1), edge(o1, z, 0), col);
+      const band = (o0, z0, o1, z1, col) => m.quad(edge(o0, z0, 0), edge(o0, z0, 1), edge(o1, z1, 1), edge(o1, z1, 0), col);
+      const L = roadLook(S, p.sf), half = p.w / 2, span = Math.floor(p.s / 4);
       const lanes = Math.ceil(p.w / 1.5), tar = rgb(L.road, wetK * (i % 2 ? 1 : 0.985));
-      for (let k = 0; k < lanes; k++) strip(-p.w / 2 + (p.w * k) / lanes, -p.w / 2 + (p.w * (k + 1)) / lanes, 0.04, tar);
-      if (L.ruts) for (const o of [-1.25, 1.25]) strip(o - 0.35, o + 0.35, 0.05, rgb(L.road, wetK * 0.86));
-      if (L.lines) {
-        for (const o of [-p.w / 2 + 0.45, p.w / 2 - 0.45]) strip(o - 0.09, o + 0.09, 0.05, rgb(COLOURS.line));
-        if (Math.floor(p.s / 4) % 2 === 0) strip(-0.1, 0.1, 0.05, rgb(COLOURS.centre));
+      for (let k = 0; k < lanes; k++) strip(-half + (p.w * k) / lanes, -half + (p.w * (k + 1)) / lanes, 0.04, tar);
+      for (const sd of [-1, 1]) {
+        // The kerb, rising 8 cm to its outer edge; then a dark verge at the barrier's foot
+        band(sd * half, 0.04, sd * (half + KERB), 0.12, span % 2 ? C.kerbRed : C.kerbWhite);
+        band(sd * (half + KERB), 0.12, sd * (half + KERB + 0.9), 0.05, C.verge);
+        // The barrier: blocks on the outside of a bend under 90 m, else a steel rail on posts
+        const o = sd * (half + KERB + 0.25), outside = Math.abs(p.k) > 1 / 90 && Math.sign(p.k) === -sd;
+        if (outside) {
+          const col = span % 2 ? C.block : C.blockWhite;
+          band(o, 0.05, o, 1.05, col); band(o, 1.05, o + sd * 0.5, 1.05, shade(col, 1.08)); band(o + sd * 0.5, 1.05, o + sd * 0.5, 0.0, shade(col, 0.7));
+        } else {
+          const col = span % 2 ? C.rail : C.railDark;
+          band(o, 0.42, o, 0.82, col); band(o, 0.82, o + sd * 0.12, 0.82, shade(col, 1.1)); band(o + sd * 0.12, 0.82, o + sd * 0.12, 0.42, shade(col, 0.7));
+          if (i % 2 === 0) m.box(p.x - Math.sin(p.h) * (o + sd * 0.2), p.y + Math.cos(p.h) * (o + sd * 0.2), 0.42 + (p.e || 0), 0.07, 0.07, 0.42, p.h, C.post);
+        }
+        // A skirt of ground falling from behind the barrier: no gap between the venue and the ground over the relief
+        band(sd * (half + KERB + 0.9), 0.05, sd * (half + KERB + 4.2), -0.7, ground);
       }
+      // The paint: the edge lines and the centre's dashes (4 m in every 10)
+      for (const o of [-half + 0.4, half - 0.4]) strip(o - 0.13, o + 0.13, 0.04, rgb(COLOURS.line), dm);
+      if (p.s % 10 < 4) strip(-0.12, 0.12, 0.04, rgb(COLOURS.centre), dm);
+    }
+  }
+  // The grid: the chequered line across the road and six boxes (the player's on the line, five ahead)
+  {
+    const P = track.pts, at2 = (s, o, z = 0.04) => { const n = P.length - 1, i = Math.max(0, Math.min(n, Math.floor(s / 2))), p = P[i], a = s - p.s; return [p.x + Math.cos(p.h) * a - Math.sin(p.h) * o, p.y + Math.sin(p.h) * a + Math.cos(p.h) * o, z + (p.e || 0)]; };
+    const dm = decalAt(P[0].x, P[0].y), half = P[0].w / 2, white = rgb(COLOURS.line);
+    for (let c = 0; c < 12; c++) for (let r = 0; r < 2; r++) {
+      const o0 = -half + c * (half / 6), o1 = o0 + half / 6, s0 = LINE - 0.6 + r * 0.6, col = rgb((c + r) % 2 ? COLOURS.chequerDark : COLOURS.chequerLight);
+      dm.quad(at2(s0, o0), at2(s0 + 0.6, o0), at2(s0 + 0.6, o1), at2(s0, o1), col);
+    }
+    for (const [s0, o] of [[1.6, 0], ...RIVALS.map((_, n) => [8 * (5 - n) + 2.6, n % 2 ? 3 : -3])]) {
+      dm.quad(at2(s0, o - 1.3), at2(s0 + 0.18, o - 1.3), at2(s0 + 0.18, o + 1.3), at2(s0, o + 1.3), white);
+      for (const e of [-1.3, 1.12]) dm.quad(at2(s0 - 1.6, o + e), at2(s0, o + e), at2(s0, o + e + 0.18), at2(s0 - 1.6, o + e + 0.18), white);
     }
   }
 
   // Where gravel meets asphalt, the dirt the cars carry onto it (junctions.js): flat patches a hair over
   // the paint, each the asphalt's colour turned toward the gravel's by its opacity
   const tar = rgb(roadLook(S, 'asphalt').road, wetK), grit = rgb(roadLook(S, 'gravel').road, wetK);
-  for (const d of dirtMarks(track)) {
+  for (const d of []) {
     const col = [0, 1, 2].map(n => tar[n] + (grit[n] - tar[n]) * Math.min(1, d.a * 1.15)), z = 0.055 + d.e;
     const c = Math.cos(d.h), sn = Math.sin(d.h), ring = [];
     for (let k = 0; k < 8; k++) {
@@ -329,24 +362,31 @@ function addChevron(m, b) {
   }
 }
 
-/** One gate: two posts and a banner across the road (the finish's is chequered), into `m`. */
+/** One gate (V0): a slim arch over the road, its posts behind the barrier; the finish is a gantry, chequered, with the start's lamps. */
 function gateMesh(gt, finish, e = 0, m = new Mesh()) {
   const c = Math.cos(gt.h), s = Math.sin(gt.h);
   const P = (a, o, z) => [gt.x + c * a - s * o, gt.y + s * a + c * o, z + e];
-  for (const o of [-gt.half - 0.3, gt.half + 0.3]) m.box(gt.x - s * o, gt.y + c * o, 1.95 + e, 0.14, 0.14, 1.95, gt.h, rgb(COLOURS.post));
-  const o0 = -gt.half - 0.3, o1 = gt.half + 0.3, z0 = 3.4, z1 = 3.9;
+  const out = gt.half - 0.6 + KERB + 1.0, top = finish ? 7.4 : 6.1;
+  for (const o of [-out, out]) m.box(gt.x - s * o, gt.y + c * o, top / 2 + e, finish ? 0.22 : 0.14, finish ? 0.22 : 0.14, top / 2, gt.h, rgb(COLOURS.post));
+  const o0 = -out, o1 = out, z0 = finish ? 5.9 : 5.5, z1 = finish ? 7.2 : 6.0;
   if (finish) {
-    const n = 14;
-    for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) {
-      const a0 = o0 + (o1 - o0) * i / n, a1 = o0 + (o1 - o0) * (i + 1) / n, zz0 = z0 + (z1 - z0) * j / 2, zz1 = z0 + (z1 - z0) * (j + 1) / 2;
+    const n = 26, rows = 3;
+    for (let i = 0; i < n; i++) for (let j = 0; j < rows; j++) {
+      const a0 = o0 + (o1 - o0) * i / n, a1 = o0 + (o1 - o0) * (i + 1) / n, zz0 = z0 + (z1 - z0) * j / rows, zz1 = z0 + (z1 - z0) * (j + 1) / rows;
       const col = rgb((i + j) % 2 ? COLOURS.chequerDark : COLOURS.chequerLight);
       m.quad(P(0, a0, zz0), P(0, a1, zz0), P(0, a1, zz1), P(0, a0, zz1), col);
-      m.quad(P(0.02, a1, zz0), P(0.02, a0, zz0), P(0.02, a0, zz1), P(0.02, a1, zz1), col);
+      m.quad(P(0.3, a1, zz0), P(0.3, a0, zz0), P(0.3, a0, zz1), P(0.3, a1, zz1), col);
+    }
+    m.quad(P(0, o0, z1), P(0, o1, z1), P(0.3, o1, z1), P(0.3, o0, z1), rgb(COLOURS.post));
+    // The start's lamps: five pods under the beam, facing the grid (back along the road)
+    for (let k = -2; k <= 2; k++) {
+      m.box(gt.x - s * k * 1.5, gt.y + c * k * 1.5, z0 - 0.45 + e, 0.16, 0.42, 0.4, gt.h, rgb(COLOURS.post));
+      for (const dz of [-0.17, 0.17]) m.box(gt.x - s * k * 1.5 - c * 0.17, gt.y + c * k * 1.5 - s * 0.17, z0 - 0.45 + dz + e, 0.02, 0.13, 0.13, gt.h, rgb(VENUE.lamp));
     }
   } else {
     const ban = rgb(COLOURS.gate);
     m.quad(P(0, o0, z0), P(0, o1, z0), P(0, o1, z1), P(0, o0, z1), ban);
-    m.quad(P(0.02, o1, z0), P(0.02, o0, z0), P(0.02, o0, z1), P(0.02, o1, z1), ban);
+    m.quad(P(0.05, o1, z0), P(0.05, o0, z0), P(0.05, o0, z1), P(0.05, o1, z1), ban);
   }
   return m;
 }
@@ -386,10 +426,10 @@ function animalMesh(kind, step) {
 
 /* ---------------- The scene ---------------- */
 export function escena3d(canvas) {
-  let world = null, carBufs = null, carKey = '', gateBufs = null, dyn = null, fanBufs = null, animalBufs = null, crewBufs = null, flagBufs = null;
+  let rivalBufs = null, world = null, carBufs = null, carKey = '', gateBufs = null, dyn = null, fanBufs = null, animalBufs = null, crewBufs = null, flagBufs = null;
   const crowd = cheer();
   const R = renderer(canvas, {
-    lost: () => { world = null; carBufs = null; gateBufs = null; dyn = null; fanBufs = null; animalBufs = null; crewBufs = null; flagBufs = null; },
+    lost: () => { rivalBufs = null; world = null; carBufs = null; gateBufs = null; dyn = null; fanBufs = null; animalBufs = null; crewBufs = null; flagBufs = null; },
     restored: () => {},
   });
   if (!R) return null;
@@ -421,7 +461,7 @@ export function escena3d(canvas) {
     if (world && world.track === track && world.setting === setting) return world;
     if (world) { world.chunks.forEach(c => R.free(c.buf)); world.rows.forEach(r => { R.free(r.calm); R.free(r.up); }); }
     world = buildWorld(track, setting);
-    for (const c of world.chunks) { c.buf = R.buffer(c.mesh); c.mesh = null; }
+    for (const c of world.chunks) { c.buf = R.buffer(c.mesh); c.dbuf = R.buffer(c.decal); c.mesh = null; c.decal = null; }
     for (const r of world.rows) { r.calm = R.buffer(r.calm); r.up = R.buffer(r.up); }
     crowd.setup(world.fans, world.stands);
     // Every fan variant, calm and cheering: 32 × 2 small meshes drawn where each fan stands
@@ -432,12 +472,16 @@ export function escena3d(canvas) {
     gateBufs?.forEach(b => R.free(b));
     // A gate inside a fork stands across the branch too: both in one buffer
     gateBufs = track.gates.map((gt, i) => {
-      const finish = i === track.gates.length - 1, m = gateMesh(gt, finish, track.pts[gt.i]?.e || 0);
+      const finish = i === track.gates.length - 1, lp = track.pts[LINE / 2];
+      // (V0: the gantry stands ahead of the pole's box, where the grid's line is painted)
+      if (finish && track.loop) return R.buffer(gateMesh({ ...gt, x: lp.x, y: lp.y, h: lp.h }, true, lp.e || 0));
+      const m = gateMesh(gt, finish, track.pts[gt.i]?.e || 0);
       if (gt.alt) gateMesh(gt.alt, finish, track.branches[gt.alt.fork].pts[gt.alt.j]?.e || 0, m);
       return R.buffer(m);
     });
     carParts();
-    if (!dyn) dyn = { marks: R.buffer(null, true), parts: R.buffer(null, true), confetti: R.buffer(null, true) };
+    if (!dyn) dyn = { marks: R.buffer(null, true), parts: R.buffer(null, true), glow: R.buffer(null, true), confetti: R.buffer(null, true) };
+    rivalBufs ||= RIVALS.map(lv => Object.fromEntries(Object.entries(carMeshes(lv)).map(([k, m]) => [k, R.buffer(m)])));
     return world;
   }
 
@@ -550,7 +594,14 @@ export function escena3d(canvas) {
       cam.fin = null;
       const ca0 = Math.cos(cam.a), sa0 = Math.sin(cam.a), ex = x - ca0 * CAM.back, ey = y - sa0 * CAM.back;
       eye = [ex, ey, Math.max(CAM.up + cam.z, world.elev(ex, ey) + 1.6)];
-      target = [x + ca0 * CAM.look, y + sa0 * CAM.look, 0.4 + cam.z];
+      // It looks at the road ahead (the centreline `look + lookV · v` m on), blended with where the car goes
+      const reach = CAM.look + CAM.lookV * Math.max(0, vf), TP = g.track.pts, n = TP.length - 1;
+      const ai = g.idx + Math.round(reach / 2), ap = TP[g.track.loop ? ((ai % n) + n) % n : Math.min(n, ai)];
+      const wx = (ap.x - x) * CAM.road + ca0 * reach * (1 - CAM.road), wy = (ap.y - y) * CAM.road + sa0 * reach * (1 - CAM.road);
+      if (!cam.look) cam.look = [wx, wy];
+      const kl = dt > 0 ? 1 - Math.exp(-dt / 0.25) : 1;
+      cam.look[0] += (wx - cam.look[0]) * kl; cam.look[1] += (wy - cam.look[1]) * kl;
+      target = [x + cam.look[0], y + cam.look[1], 0.9 + cam.z + ((ap.e || 0) - ge) * 0.5];
     }
     // Where the camera looks, flat: what is behind it is not drawn
     const look = Math.atan2(target[1] - eye[1], target[0] - eye[0]), ca = Math.cos(look), sa = Math.sin(look);
@@ -574,7 +625,8 @@ export function escena3d(canvas) {
       prevRear = marking ? rear : null;
       const w = g.track.pts[g.idx]?.w || 7;
       const dusty = (car.surface === 'gravel' || !g.onRoad || Math.abs(g.side) > w / 2 - 1.2) && !(z > 0);
-      let rate = dusty ? Math.min(60, car.slip * 9) + (car.speed > 3 ? (car.throttle || 0) * car.speed * 0.6 : 0) : 0;
+      const smoking = !!car.drifting && !(z > 0);
+      let rate = smoking ? 90 : dusty ? Math.min(60, car.slip * 9) + (car.speed > 3 ? (car.throttle || 0) * car.speed * 0.6 : 0) : 0;
       if (quiet()) rate /= 2;
       owed += rate * dt;
       const dustCol = S.dust.map(v => v / 255);
@@ -582,7 +634,8 @@ export function escena3d(canvas) {
         owed -= 1;
         const p = puffs[nextPuff]; nextPuff = (nextPuff + 1) % DUST;
         const [wx, wy] = rear[nextPuff % 2];
-        Object.assign(p, { x: wx, y: wy, z: 0.3 + ge, vx: car.vx * 0.15 + (Math.random() - 0.5) * 2, vy: car.vy * 0.15 + (Math.random() - 0.5) * 2, vz: 0.6 + Math.random() * 0.8, age: 0, life: 0.8 + Math.random() * 0.8, r: 0.3 + Math.random() * 0.25, col: dustCol, grow: 1.6, alpha: 0.24 });
+        if (smoking) Object.assign(p, { x: wx, y: wy, z: 0.12 + ge, vx: car.vx * 0.1 + (Math.random() - 0.5) * 2.5, vy: car.vy * 0.1 + (Math.random() - 0.5) * 2.5, vz: 0.25 + Math.random() * 0.5, age: 0, life: 1.0 + Math.random() * 0.8, r: 0.25 + Math.random() * 0.2, col: [0.95, 0.95, 0.97], alpha: 0.42, grow: 6 });
+        else Object.assign(p, { x: wx, y: wy, z: 0.3 + ge, vx: car.vx * 0.15 + (Math.random() - 0.5) * 2, vy: car.vy * 0.15 + (Math.random() - 0.5) * 2, vz: 0.6 + Math.random() * 0.8, age: 0, life: 0.8 + Math.random() * 0.8, r: 0.3 + Math.random() * 0.5, col: dustCol, alpha: 0.5, grow: 1.6 });
       }
     }
     // The drift's sparks from the rear wheels, the colour of the level its charge has reached (white
@@ -628,9 +681,15 @@ export function escena3d(canvas) {
     // Drawing
     const skyTop = rgb(sky.top), low = rgb(sky.low);
     const sunL = Math.hypot(...sky.sun), sun = sky.sun.map(v => v / sunL);
+    const tanY = Math.tan(cam.fov / 2), mixc = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+    const skyLook = {
+      uRight: [view[0], view[4], view[8]], uUp: [view[1], view[5], view[9]], uFwd: [-view[2], -view[6], -view[10]], uTan: [tanY * W / H, tanY],
+      uZen: skyTop, uMid: sky.mid ? rgb(sky.mid) : mixc(low, skyTop, 0.45), uHor: low, uSunDir: sun, uSunCol: sky.sunCol ? rgb(sky.sunCol) : [0, 0, 0],
+      uNear: sky.near ? rgb(sky.near) : mixc(low, [0, 0, 0], 0.25), uFar: sky.far ? rgb(sky.far) : low, uSnow: [0.97, 0.95, 0.98], uVolcano: sky.volcano ?? 9,
+    };
     // The ambient light: the horizon's colour from above, the ground's own from below
     const ambient = [low.map(v => 0.36 + 0.34 * v), rgb(world.S.ground).map(v => 0.3 + 0.3 * v)];
-    R.begin({ vp, eye, sun, fog: sky.fog, fogColour: low, skyTop, horizon: 0.1, ambient });
+    R.begin({ vp, eye, sun, fog: sky.fog, fogColour: low, skyLook, ambient, sunColour: sky.sunCol ? rgb(sky.sunCol).map(v => v * 0.8) : [0.62, 0.62, 0.62] });
     // The chunks near the camera and not behind it
     const reach = sky.fog[1] + CHUNK * 0.75;
     for (const ch of world.chunks) {
@@ -638,6 +697,7 @@ export function escena3d(canvas) {
       if (d > reach) continue;
       if (d > CHUNK && (dx * ca + dy * sa) / d < -0.3) continue;
       R.draw(ch.buf, { grain: 1 });
+      R.draw(ch.dbuf, { grain: 0.5, offset: true });
     }
     // The people: each fan near the camera where it stands, lifted while it jumps, its arms up when the
     // car is near; each grandstand tier rises to its feet in a wave
@@ -729,6 +789,21 @@ export function escena3d(canvas) {
       R.draw(front ? carBufs.wheelFront : carBufs.wheelBack, { m: MW, shine: 0.3 });
     }
 
+    // The rivals in their boxes (V0, decision 25): five cars ahead of the line until the race starts
+    if (g.mode === 'ready' && rivalBufs) RIVALS.forEach((_, nIdx) => {
+      const sBox = 8 * (5 - nIdx), TP = g.track.pts, rp2 = TP[Math.round(sBox / 2)], o = nIdx % 2 ? 3 : -3, rb = rivalBufs[nIdx];
+      const rx0 = rp2.x - Math.sin(rp2.h) * o, ry0 = rp2.y + Math.cos(rp2.h) * o, re = rp2.e || 0, ra = -Math.atan(rp2.g || 0);
+      mat4.pose(MF, rx0, ry0, re + 0.02, rp2.h, ra);
+      R.draw(rb.shadow, { m: MF, lit: 0, depth: false });
+      mat4.pose(MF, rx0, ry0, re, rp2.h, ra);
+      R.draw(rb.body, { m: MF, shine: 0.55 }); R.draw(rb.trim, { m: MF, shine: 0.25 }); R.draw(rb.glass, { m: MF, shine: 1 });
+      R.draw(rb.lights, { m: MF, lit: 0 }); R.draw(rb.brake, { m: MF, lit: 0, tint: [...rgb(COLOURS.brakeOn), 1] });
+      for (const [fx, front] of [[CAR_L * 0.31, true], [-CAR_L * 0.3, false]]) for (const side of [-1, 1]) {
+        mat4.pose(MW, fx, side * (CAR_W / 2 - 0.05), 0.36, 0, 0); mat4.multiply(MW, MF, MW);
+        R.draw(front ? rb.wheelFront : rb.wheelBack, { m: MW, shine: 0.3 });
+      }
+    });
+
     // The ghost (ghost.js): the record's car, see-through and pale, where it was at this time. One clean
     // body: its depth is laid first and its colour drawn over it, so only its nearest faces show (drawn
     // see-through in one pass, its far side and wheels showed through it, like a second car). It fades
@@ -760,22 +835,29 @@ export function escena3d(canvas) {
 
     // The particles last: camera-facing squares, with the boost's flame behind the car
     const rx = -sa, ry = ca;                       // the camera's right, flat
-    const m = new Mesh();
-    // A soft-edged puff: a hexagon facing the camera
-    const square = (px, py, pz, r, col) => {
-      const P = i => { const a = i / 6 * Math.PI * 2; return [px + rx * Math.cos(a) * r, py + ry * Math.cos(a) * r, pz + Math.sin(a) * r]; };
-      for (let i = 0; i < 6; i++) m.tri([px, py, pz], P(i), P(i + 1), col);
+    const m = new Mesh(), glow = new Mesh();
+    // A soft puff: ten sides facing the camera, its colour at the centre and clear at the rim
+    const square = (px, py, pz, r, col, into = m) => {
+      const N = 10, P = i => { const a = i / N * Math.PI * 2; return [px + rx * Math.cos(a) * r, py + ry * Math.cos(a) * r, pz + Math.sin(a) * r]; };
+      const rim = [col[0], col[1], col[2], 0];
+      for (let i = 0; i < N; i++) into.tri([px, py, pz], P(i), P(i + 1), [col, rim, rim]);
     };
-    for (const p of [...puffs, ...smoke, ...bits]) {
+    for (const p of [...puffs, ...smoke]) {
       if (p.age >= p.life) continue;
       const u = p.age / p.life, r = p.r * (1 + u * (p.grow || 0));
-      square(p.x, p.y, p.z, r, [...p.col, (p.alpha ?? 1) * (1 - u)]);
+      square(p.x, p.y, p.z, r, [...p.col, (p.alpha ?? 1) * (1 - u) * (1 - u)]);
+    }
+    for (const p of bits) {
+      if (p.age >= p.life) continue;
+      const u = p.age / p.life;
+      square(p.x, p.y, p.z, p.r * 2.2, [...p.col, (1 - u)], glow);
     }
     if (g.boost > 0) {
-      const fl = rgb(DRIFT_COLOURS[g.boostLevel] || COLOURS.boost), bx = x - c * (CAR_L / 2 + 0.4), by = y - s * (CAR_L / 2 + 0.4);
-      for (let i = 0; i < 4; i++) square(bx - c * i * 0.45, by - s * i * 0.45, ge + z + 0.6, 0.35 - i * 0.06 + Math.random() * 0.08, [...fl, 0.8 - i * 0.18]);
+      const fl = rgb(DRIFT_COLOURS[g.boostLevel] || COLOURS.boost), bx = x - c * (CAR_L / 2 + 0.35) + s * 0.52, by = y - s * (CAR_L / 2 + 0.35) - c * 0.52;
+      for (let i = 0; i < 5; i++) square(bx - c * i * 0.42, by - s * i * 0.42, ge + z + 0.3, 0.42 - i * 0.06 + Math.random() * 0.06, [...fl, 0.85 - i * 0.15], glow);
     }
     if (m.count) { R.upload(dyn.parts, m); R.draw(dyn.parts, { lit: 0, depth: false }); }
+    if (glow.count) { R.upload(dyn.glow, glow); R.draw(dyn.glow, { lit: 0, depth: false, blend: 'add' }); }
     confetti(rx, ry);
   }
 

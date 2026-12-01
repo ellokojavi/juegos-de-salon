@@ -25,7 +25,7 @@ export const DRIFT_COLOURS = ['#fff4d6', '#2ee6d6', '#ff7a1a', '#8a4dff'];
 export const SETTINGS = {
   meadow: {
     ground: '#3f6b34', patches: ['rgba(90, 140, 70, 0.16)', 'rgba(40, 80, 35, 0.18)', 'rgba(140, 150, 80, 0.14)'],
-    shoulder: '#7f7d72', road: '#57575c', ruts: null, lines: 'rgba(250, 250, 245, 0.85)', centre: 'rgba(255, 214, 90, 0.9)',
+    shoulder: '#7f7d72', road: '#4a4d58', ruts: null, lines: 'rgba(250, 250, 245, 0.85)', centre: 'rgba(255, 214, 90, 0.9)',
     shadow: 'rgba(10, 30, 10, 0.35)', sun: [0.55, -0.45],
     trees: [['#2e5a26', '#3f7532', '#5a9444'], ['#28502a', '#356b38', '#4f8a4d'], ['#3a5e22', '#4e7a2c', '#6c9a3c']],
     bush: ['#4d7d36', '#66984a'], rock: ['#8f8b80', '#b3afa4'], hay: null, dead: null,

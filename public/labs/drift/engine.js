@@ -123,7 +123,7 @@ export const CAR_LENGTH = 4.2;
 export const CAR_WIDTH = 1.8;
 /** The centreline is sampled every this many metres. */
 export const SAMPLE = 2;
-const ROAD_WIDTH = 7, HAIRPIN_WIDTH = 9, HAIRPIN_RADIUS = 22, WIDEN = 14;
+const ROAD_WIDTH = 12, HAIRPIN_WIDTH = 12, HAIRPIN_RADIUS = 22, WIDEN = 14;
 /** How far the road eases from one piece's curvature into the next: two passes of a box this many
  *  points either side (about 2 × 2 × EASE × SAMPLE m from the first change to the full bend). */
 export const EASE = 6;
