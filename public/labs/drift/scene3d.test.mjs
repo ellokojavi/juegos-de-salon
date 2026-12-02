@@ -10,6 +10,7 @@ import { buildTrack, TUNING } from './engine.js';
 import { TRACKS, loadDay } from './tracks.js';
 import { settingOf } from './scenery.js';
 import { buildWorld, UNDER } from './scene3d.js';
+import { FS } from './gl3d.js';
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('✓ ' + name); };
@@ -92,6 +93,15 @@ ok("a stream's water lies in its bed: never over the ground by more than its dep
     });
   }
   assert.ok(streams > 20, `the stages have their streams (${streams})`);
+});
+
+ok('the grain is the same on both sides of the start: its hash takes no sin of a large number, and the world is not wrapped at x = 0', () => {
+  // (a tester's phone, 2026-12-02: the road's left half, x < 0 at the start, came out flat and darker. The
+  // old hash was sin(dot(p, …)) of the position wrapped to 0–4096 m, so just left of x = 0 it took sin of
+  // about 10⁷, which a phone's GPU gets wrong; and the wrap itself cut the grain along the centre line)
+  const hash = FS.slice(FS.indexOf('float hash'), FS.indexOf('float noise'));
+  assert.ok(hash && !/\bsin\(/.test(hash) && /mod\(p, 289\.0\)/.test(hash), hash);
+  assert.ok(!/mod\(vW\.xy, *4096/.test(FS), 'the world is not wrapped');
 });
 
 console.log(`\n${n} checks passed`);

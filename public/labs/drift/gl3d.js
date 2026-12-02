@@ -143,7 +143,7 @@ void main() {
   vFog = clamp((distance(w.xyz, uEye) - uFog.x) / (uFog.y - uFog.x), 0.0, 1.0);
   gl_Position = uVP * w;
 }`;
-const FS = `
+export const FS = `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -152,7 +152,15 @@ precision mediump float;
 uniform vec3 uFogColour; uniform vec3 uSun; uniform vec3 uEye; uniform vec3 uSky; uniform vec3 uGround;
 uniform float uLit; uniform float uShine; uniform float uGrain;
 varying vec4 vCol; varying float vFog; varying vec3 vNor; varying vec3 vW;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// (no sin: a phone's GPU takes sin of a large number roughly, and the grain went flat and dark where the
+// world's coordinates were large, the left half of the road at the start, x < 0, on a tester's phone,
+// 2026-12-02. The lattice wraps every 289 cells, so the hash only ever sees small numbers, seamlessly)
+float hash(vec2 p) {
+  p = mod(p, 289.0);
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
 float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
@@ -162,7 +170,8 @@ void main() {
   vec3 col = vCol.rgb;
   // The grain: two scales of noise in the world, strongest on what faces up, gone in the fog
   if (uGrain > 0.0) {
-    vec2 q = mod(vW.xy, 4096.0);
+    // (the world's own position, not wrapped: a wrap at 4096 m cut the grain along x = 0, through the start)
+    vec2 q = vW.xy;
     float g = noise(q * 7.3) * 0.35 + noise(q * 2.1) * 0.35 + noise(q * 0.45) * 0.3;
     col *= 1.0 + (g - 0.5) * 0.42 * uGrain * (0.4 + 0.6 * abs(n.z)) * (1.0 - vFog);
   }
