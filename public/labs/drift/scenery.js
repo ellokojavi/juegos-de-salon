@@ -78,7 +78,7 @@ export const PIT = {
   overalls: '#ff2e88', legs: '#2a2a33', cap: '#ffd23f', board: '#ffd23f', gloves: '#1c1c22', helmet: '#ff2e88', visor: '#15202e', band: '#ffffff',
   wall: '#d9dce2', wallDark: '#9aa0aa', roof: '#5b6270', floor: '#8d929b', apron: '#a9adb4', line: '#ffd23f',
   banner: '#ff2e88', bannerText: '#ffffff', tyre: '#1c1c22', chest: '#c8323c', chestTop: '#e04a52',
-  marshal: '#ff8a1e', marshalLegs: '#2a2f45', platform: '#7a8291', flagDark: '#15151a', flagLight: '#f4f4f0',
+  marshal: '#ff8a1e', marshalLegs: '#2a2f45', fanLegs: '#f2f2f4', fanHair: ['#f6dc86', '#16141a'], platform: '#7a8291', flagDark: '#15151a', flagLight: '#f4f4f0',
 };
 
 /** A bend tighter than this (m of radius) gets a crowd on its outside. */
@@ -129,7 +129,7 @@ const SIZE = { tree: [2.2, 4.2], dead: [1.6, 3], bush: [0.9, 1.8], rock: [0.6, 1
  * Where the people stand on `track`: `{ stands, crowd, clear, pit, marshal }`. `stands` are the
  * grandstands (`{ x, y, h, side, len, dep, v }`, a rectangle along the road, on the road's left (side 1)
  * or right), `crowd` the fans, as props; `clear` the circles no tree may
- * grow in; on a circuit, `pit` the pits' hangar past the line (`{ x, y, h, side, len, dep, s, crew, stop }`,
+ * grow in; on a circuit, `pit` the pits' hangar past the line (`{ x, y, h, side, len, dep, s, crew, fans, stop }`,
  * null if no room) and `marshal` the flag marshal by the line (`{ x, y, h, side }`). From its own seed,
  * so the trees stay put.
  */
@@ -173,8 +173,10 @@ export function people(track, edge = edgeDistance(track)) {
         // The barrier opens along the hangar's front (engine.js openPits): the car drives off the road
         // onto the apron and stops in its box, in front of the crew waiting at the garage's mouth
         const crew = [-4.8, -2.4, 0, 2.4, 4.8].map((a, n) => ({ ...at(p, side, p.w / 2 + APRON + 0.6 + (n % 2) * 0.8, a), v: n }));
+        // Behind the crew, between them, the two who cheer the driver (props3d.js pitFanMesh)
+        const fans = [-1.3, 1.3].map((a, n) => ({ ...at(p, side, p.w / 2 + APRON + 3, a), v: n }));
         const stop = at(p, side, p.w / 2 + APRON - 2.5);
-        pit = { x: c.x, y: c.y, h: p.h, side, len: HL, dep: HD, apron: APRON, s: p.s, w: p.w, crew, stop: { ...stop, h: p.h }, off: p.w / 2 + APRON - 2.5 };
+        pit = { x: c.x, y: c.y, h: p.h, side, len: HL, dep: HD, apron: APRON, s: p.s, w: p.w, crew, fans, stop: { ...stop, h: p.h }, off: p.w / 2 + APRON - 2.5 };
         clear.push({ x: c.x, y: c.y, r: HL / 2 + 3 });
       }
       if (pit) break;
