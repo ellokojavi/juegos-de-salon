@@ -8702,7 +8702,11 @@
       "error": "ERROR · appeared modules: public/labs/drift/specials.js",
       "signature": "5c7f49c5ac",
       "date": "2026-12-02T03:47:05.493Z",
-      "fix": null,
+      "fix": {
+        "commit": "58cf4b75652196f8b13a3d76ddb35ce63f7499d1",
+        "date": "2026-12-02T03:51:15.270Z",
+        "stat": "1 file(s) +4 −0: docs/facts.json"
+      },
       "flaky": false
     }
   ]
