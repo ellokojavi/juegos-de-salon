@@ -4,6 +4,7 @@
 // It checks the worktree the push runs from:
 //   - docs/DECISIONS.md against docs/decisions/  → node tools/agents/decision.mjs index
 //   - README.md generated blocks (ERROR lines)   → python3 tools/release/readme.py update
+//   - README.md's sealed facts (a module appeared) → python3 tools/release/readme.py seal (red `tests` on #2054)
 //   - the decision files themselves (unknown topic, Status not canonical, a number twice)
 //     → node tools/agents/document.mjs decisions (signature 754d57b1bc: red `tests` on #1492, #1574)
 //   - stylesheets against the design-lint gate    → node tools/agents/design-lint.mjs --gate
@@ -58,6 +59,11 @@ export function problems(cwd, run = (cmd, args) => spawnSync(cmd, args, { cwd, e
     const r = run('python3', ['tools/release/readme.py', 'check']);
     const errors = `${r.stdout || ''}${r.stderr || ''}`.split('\n').filter(l => /^\s*ERROR\b/.test(l) && /went stale/.test(l));
     if (errors.length) out.push(`README.md has stale generated blocks: python3 tools/release/readme.py update, then commit it\n  ${errors.join('\n  ')}`);
+    // A sealed fact that moved (a module that appeared: #2054, red `tests` for a new file under a game's
+    // folder): the ERROR line whose next line says how to seal it
+    const all = `${r.stdout || ''}${r.stderr || ''}`.split('\n');
+    const unsealed = all.filter((l, i) => /^\s*ERROR\b/.test(l) && !/went stale/.test(l) && /readme\.py seal/.test(all[i + 1] || ''));
+    if (unsealed.length) out.push(`README.md's sealed facts moved: reread what the line names in the README, then python3 tools/release/readme.py seal, and commit docs/facts.json\n  ${unsealed.join('\n  ')}`);
   }
   if (existsSync(join(cwd, 'tools/agents/design-lint.mjs'))) {
     const r = run('node', ['tools/agents/design-lint.mjs', '--gate']);
