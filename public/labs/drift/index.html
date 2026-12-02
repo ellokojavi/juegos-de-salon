@@ -72,6 +72,11 @@
       </div>
       <div class="stack">
         <div id="resume-slot"></div>
+        <!-- What the run is (the rally turn, a trial in the lab): the week's circuit, or the week's special
+             stage, a road from A to B raced once. First of the choices, all above «Empezar» (the owner,
+             2026-12-01: «que el usuario pueda hacer todas las configuraciones necesarias y luego simplemente
+             presionar el botón Jugar debajo de ellas»); the rivals and the ranking under it are what is picked's -->
+        <div class="seg" id="course-pick" role="group"></div>
         <!-- Who the run races: my record, or the three rivals just above me on the circuit's board (the
              owner, 2026-12-01); who they are and my place go under «Jugar», which stays above the fold -->
         <div class="seg" id="ghost-pick" role="group"></div>
@@ -100,10 +105,6 @@
           </div>
         </div>
         <button type="button" class="btn btn--yellow" id="btn-play" data-i18n="play"></button>
-        <!-- What the run is (the rally turn, a trial in the lab): the week's circuit, or the week's special
-             stage, a road from A to B raced once. Under «Jugar», which stays above the fold at 320 px; the
-             rivals and the ranking under it are the ones of what is picked -->
-        <div class="seg" id="course-pick" role="group"></div>
         <!-- The rules, folded, after the main action (C-8, D-550, U-39): the goal first and three points
              (U-18); with cover-dialogs they become «📖 Instrucciones» beside «👤 Entrar», as every cover -->
         <details class="panel">
