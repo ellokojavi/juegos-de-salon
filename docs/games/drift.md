@@ -187,8 +187,10 @@ One: alone (`solo`), on the week's circuit or the week's special stage. `?test` 
 
 ## Flujo
 
-Cover (resume panel, the ghost's choice, «🎨 Tu auto» above «🏁 Empezar» (the owner, 2026-12-01): folded
-to one row, the car turning in 3D on a turntable (`garage.js`, 7.5 × 4 rem folded and 10 rem high open; the camera stands back until
+Cover (resume panel, then every choice above «🏁 Empezar» (the owner, 2026-12-01: «que el usuario pueda hacer todas las
+configuraciones necesarias y luego simplemente presionar el botón Jugar debajo de ellas»): «Circuito» or «Etapa», the ghost's choice,
+«🎨 Tu auto» (the owner, 2026-12-01): folded
+to one row, the car turning in 3D on a turntable (`garage.js`, 7.5 × 4 rem folded, 3 rem high on a short phone with a smaller icon so «Empezar» stays above the fold at 320×568 and 10 rem high open; the camera stands back until
 the car has room on every side, `distanceFor`: the owner, 2026-12-01, «limitado por los bordes») and what it carries («Azul · 7 ·
 JAVIERA»), so «Jugar» stays above the fold; a tap opens it: the car turning as wide as the card, the car
 from above, six colours, the number, and a line saying the flank carries the profile's name (never

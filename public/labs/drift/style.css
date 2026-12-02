@@ -254,3 +254,11 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 .dr-number input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; color: var(--ink); text-align: center; font: 900 var(--fs-120) var(--font-body); appearance: textfield; -moz-appearance: textfield; }
 .dr-number input::-webkit-inner-spin-button, .dr-number input::-webkit-outer-spin-button { appearance: none; margin: 0; }
 
+
+/* A short phone (320×568): with every choice above «Empezar» (the circuit or the stage, whom you race, the car;
+   the owner, 2026-12-01), a smaller icon and a lower folded car keep «Empezar» above the fold, as Picas y Famas
+   and Tambaleo do */
+@media (max-height: 620px) {
+  #screen-intro .intro-hero .icon { font-size: var(--fs-200); }
+  .dr-livery-head:not([aria-expanded="true"]) .dr-livery-3d { height: 3rem; }
+}
