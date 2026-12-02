@@ -227,9 +227,11 @@ whole words) after the profile country's flag; without a profile, no name and a 
 the gap to the ghost, the standings (every car's place and its gap to the leader, worked out every frame from where the cars are on the road, so a pass shows in the table the same frame (the owner, 2026-12-01: «no dejes delay»; `standings.js` `HOLD` 0, `ghost.js` `roadGapAt`), a row sliding in 0.12 s; past the finish it grows into the middle of the screen with a pop, below the clock and the corner buttons with air around it (the owner, 2026-12-02: «se ve muy apretado hacia arriba»; the car by the pits still in sight under it), «🏁 Llegada», each car's final time, its gap to the winner and how it was made, «🏁 1:34.2 · ⏱️ −6 s», the time on the road and the clocks taken (the owner: «la tabla final de puntaje muestra el tiempo más los bonos»; «se agranda y toma una posición protagónica … con una animación»); a ghost that finishes does not stop on the line: it runs on along the road, easing, and fades out in 1.6 s (`ghostPose`; «la rebasan y luego, en movimiento, desaparecen»)), the pace note, the turbo's gauge, the minimap, ⏸, and 🔧 with a lab key; a hint
 until the first touch) → past the line the car rolls through the opening in the barrier onto the pits' apron and stops in its
 box in front of the crew (in full suits and helmets of the player's car's colour, 2026-12-01; race boots, sponsor patches, a wraparound visor, and in their hands the lollipop board, two wheel guns and a fresh tyre); behind them, the two who come to cheer the driver, one blonde and one black-haired, in the team's jacket, hands on hips, then jumping with pom-poms when the car is in (`props3d.js` `pitFanMesh`) while the camera swings round (`finale.js`; a tap
-skips it) → the result (the time, the laps with the best in gold, the medal and
-the next one's time, the score, the squares against the record, «Jugar otra vez», Share through
-`compartir.js`, the exit to the lab from `fin.js`, C-19).
+skips it) → the result, kept simple (the owner, 2026-12-02: «simplifiquemos bastante bien para que quede
+legible y fácil de entender»): the time, the medal and the next one's time, the finish table (one line a
+car: place, name, time, gap; no title), the record, «Jugar otra vez», Share through `compartir.js` (the time
+and the squares against the record), the exit to the lab from `fin.js`, C-19. No score, no sum of the clocks,
+no laps, no squares on the screen.
 
 ## The code
 

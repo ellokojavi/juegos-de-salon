@@ -43,7 +43,6 @@ import { scoreOf, sectors, squares } from './result.js';
 import { park, parked } from './finale.js';
 import { pacerGhost, medalsOf, medalFor } from './pacer.js';
 import { paceNotes, notesAhead, arrowPath, bandOf } from './notes.js';
-import { WORTH } from './pickups.js';
 import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, roadGapAt, raceProgress, ghostName, SAMPLE_MS } from './ghost.js';
 import { order as standOrder } from './standings.js';
 import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS, COURSES } from './tuning.js';
@@ -804,28 +803,13 @@ function renderResult() {
   const g = S.g;
   const time = E.clock(E.total(g));
   $('#result-time').textContent = time;
-  // The sum (the owner, 2026-12-01: «una tabla con los tiempos y los bonos obtenidos para mostrar un
-  // tiempo final, que es el que irá a la tabla si es el mejor del jugador»): the time on the road, each
-  // kind of clock taken, the final time
-  const sum = $('#result-sum'), picked = g.picked || {}, bonus = g.bonus || 0;
-  const sumRow = (label, value, kind = '') => el('div', { class: 'dr-sum-row' + (kind ? ` dr-sum-row--${kind}` : '') }, el('span', {}, label), el('span', {}, value));
-  const less = ms => `−${(ms / 1000).toFixed(0)} s`;
-  // (a run resumed from before the clocks were counted by kind: one line for them all)
-  const byKind = (picked.clock || 0) * WORTH.clock + (picked.gold || 0) * WORTH.gold === bonus;
-  const bonuses = !bonus ? [] : byKind
-    ? [['clock', T.sumClock], ['gold', T.sumGold]].filter(([k]) => picked[k]).map(([k, text]) => sumRow(fmt(text, { n: picked[k] }), less(picked[k] * WORTH[k]), 'bonus'))
-    : [sumRow(T.sumBonus, less(bonus), 'bonus')];
-  // (no clock taken: nothing to add up, the big time is all three lines; and no room to spare, the
-  // buttons stay on the first screen)
-  sum.hidden = !bonus;
-  sum.replaceChildren(...(bonus ? [sumRow(T.sumDriven, E.clock(g.t)), ...bonuses, sumRow(T.sumFinal, time, 'final'),
-    ...(RV.data?.profile ? [el('p', { class: 'dr-sum-note' }, T.sumNote)] : [])] : []));
   // The finish: every car's final time and its gap to the winner (none racing but the player: no table)
   const fin = $('#result-final'), order = ST.cars.length > 1 ? finalOrder(g) : [];
   fin.hidden = !order.length;
-  fin.replaceChildren(...(order.length ? [el('p', { class: 'muted' }, T.finalTitle), el('div', { class: 'rk-lista' }, ...order.map(r => el('div', { class: 'rk-fila' + (r.me ? ' yo' : '') },
+  // (no title over it and one line a car: the place, the name, the time, the gap; the owner, 2026-12-02)
+  fin.replaceChildren(...(order.length ? [el('div', { class: 'rk-lista' }, ...order.map(r => el('div', { class: 'rk-fila' + (r.me ? ' yo' : '') },
     el('span', { class: 'rk-puesto' }, ['🥇', '🥈', '🥉'][r.pos - 1] || `${r.pos}`), el('span', { class: 'rk-nombre' }, el('span', { class: 'rk-n' }, r.name)),
-    el('span', { class: 'rk-puntos' }, finalClock(r.t)), el('span', { class: 'dr-final-gap' }, finalGap(r.gap)), el('small', { class: 'dr-final-sum' }, finalSum(r)))))] : []));
+    el('span', { class: 'rk-puntos' }, finalClock(r.t)), el('span', { class: 'dr-final-gap' }, finalGap(r.gap)))))] : []));
   // The record: a new one, or the one still standing
   const rec = $('#result-ghost');
   // Against a driver's ghost: by how much the run beat it or was beaten
@@ -846,18 +830,9 @@ function renderResult() {
   // The run's place on the circuit's board, once it is there
   const run = S.g;
   G.board?.then(b => { if (b?.took && b.rank && S.g === run) { lines.push(fmt(T.boardRank, { n: b.rank })); paintRec(); } });
-  // The laps (the best in gold), the score against par, and each stretch against the record (the redesign A6)
-  const laps = $('#result-laps'), best = g.lapTimes.indexOf(E.bestLap(g));
-  laps.hidden = g.lapTimes.length < 2;
-  laps.replaceChildren(...g.lapTimes.flatMap((ms, i) => [i ? ' · ' : '', el(i === best ? 'strong' : 'span', { class: i === best ? 'dr-lap--best' : '' }, fmt(T.lapShort, { n: i + 1, clock: E.clock(ms).replace(/^0:0?/, '') }))]));
-  const score = medals ? scoreOf(E.total(g), medals) : null;
-  $('#result-score').hidden = score === null;
-  $('#result-score').textContent = score === null ? '' : fmt(T.score, { n: score });
-  const marks = sectors(g.track, g.splits, G.par), grid = squares(marks);
-  const sec = $('#result-sectors');
-  sec.hidden = !grid;
-  sec.replaceChildren(...(grid ? [el('p', { class: 'muted' }, G.own ? T.sectorsMine : T.sectorsPacer), el('p', { class: 'dr-squares', 'aria-hidden': 'true' }, grid)] : []));
-  const shareLines = [fmt(T.shareLine, { time }), ...(score === null ? [] : [fmt(T.shareScore, { n: score })]), ...(grid ? [grid] : [])];
+  // (the stretches against the record go on the share only, its squares; the owner, 2026-12-02)
+  const grid = squares(sectors(g.track, g.splits, G.par));
+  const shareLines = [fmt(T.shareLine, { time }), ...(grid ? [grid] : [])];
   $('#result-actions').replaceChildren(
     el('button', { class: 'btn btn--yellow', id: 'btn-again', onClick: () => { SFX.tap(); A.wake(); startRun(); } }, T.again),
     botonCompartir({
@@ -958,8 +933,7 @@ window.__drift = {
   get scene() { return sc ? sc.kind || '2d' : null; },
   /** What the 3D scene shows now: { dirt, fans (there now), ducking, smoke (flare puffs), banners, flashes, chunks }, or null in 2D. */
   get world() { return sc?.stats ? sc.stats() : null; },
-  /** The result's sum as shown: [label, value] rows; and the finish table's rows: [place, name, time, gap]. */
-  get sum() { return [...$('#result-sum').querySelectorAll('.dr-sum-row')].map(r => [r.children[0].textContent, r.children[1].textContent]); },
+  /** The result's finish table: [place, name, time, gap] rows. */
   get finish() { return [...$('#result-final').querySelectorAll('.rk-fila')].map(r => [...r.children].map(c => c.textContent)); },
   /** How many photographers' flashes glow now (cheer.js; 3D only). */
   get flashes() { return sc?.stats?.().flashes ?? 0; },

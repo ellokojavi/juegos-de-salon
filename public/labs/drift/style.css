@@ -184,26 +184,14 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 }
 @keyframes dr-stand-pop { 0% { transform: translateX(-50%) scale(0.6); } 60% { transform: translateX(-50%) scale(1.06); } 100% { transform: translateX(-50%) scale(1); } }
 
-/* The result's sum: the time on the road, the clocks taken, the final time (the one the ranking keeps) */
-.dr-sum { display: grid; gap: var(--s-4); width: min(100%, 300px); margin-inline: auto; font-variant-numeric: tabular-nums; }
-.dr-sum-row { display: flex; justify-content: space-between; gap: var(--s-12); text-align: left; }
-.dr-sum-row > :last-child { white-space: nowrap; font-weight: 900; }
-.dr-sum-row--bonus > :last-child { color: var(--lime); }
-.dr-sum-row--final { padding-top: var(--s-4); border-top: var(--edge-1) solid rgb(var(--ink-rgb) / 0.25); font-weight: 900; }
-.dr-sum-row--final > :last-child { color: var(--yellow); }
-.dr-sum-note { margin: 0; font-size: var(--fs-85); color: var(--muted); text-align: center; }
 /* The finish on the result: every car's final time and its gap to the winner, as a ranking's rows */
 /* (short rows and no card around them: with the table, the result's buttons still fit the first screen) */
 .dr-final { width: 100%; margin-block: var(--s-12); }
 /* (and the flag gives its place to the table: its medals are the trophy) */
 .result-hero:has(.dr-final:not([hidden])) .trophy { display: none; }
-.dr-final .muted { margin: 0 0 var(--s-4); text-align: center; }
-.dr-final .rk-fila { grid-template-columns: 2.2em minmax(0, 1fr) auto 52px; row-gap: 0; padding-block: var(--s-4); text-align: left; }
-.dr-final .rk-puesto { grid-row: span 2; }
+.dr-final .rk-fila { grid-template-columns: 2.2em minmax(0, 1fr) auto 52px; align-items: center; padding-block: var(--s-4); text-align: left; }
 .dr-final .rk-nombre, .dr-final .rk-puntos { min-height: 0; line-height: 1.25; }
 .dr-final-gap { justify-self: end; font-variant-numeric: tabular-nums; color: var(--muted); }
-/* How each final time was made: the time on the road and the clocks taken, under the name */
-.dr-final-sum { grid-column: 2 / -1; line-height: 1.25; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* The edge: ⏸ always, 🔧 with a lab key; clear of the bottom bar */
 .dr-edge { position: absolute; top: calc(var(--s-10) + env(safe-area-inset-top)); right: calc(var(--s-10) + env(safe-area-inset-right)); display: grid; justify-items: end; gap: var(--s-8); }
@@ -259,12 +247,6 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 /* The medal on the result (option B): the line above the ghost's */
 .dr-medal { font: 900 var(--fs-110) var(--font-body); }
 /* The result's laps (the best in gold), score and squares (the redesign A6) */
-.dr-laps { font-variant-numeric: tabular-nums; }
-.dr-laps > * { white-space: nowrap; }
-.dr-lap--best { color: var(--yellow); }
-.dr-score { font: 900 var(--fs-110) var(--font-body); }
-.dr-sectors p { margin: 0; }
-.dr-squares { font-size: var(--fs-100); line-height: 1.2; white-space: pre-line; }
 /* The ghost picker: three short choices on one line, even at 320 px */
 #ghost-pick button, #course-pick button { flex: 1 1 auto; padding-inline: var(--s-6); white-space: nowrap; }
 
