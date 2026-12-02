@@ -86,6 +86,8 @@ A feature that tempts a phase beyond its exit list is written here instead of bu
 
 Newest first. One or two lines: the date (Pacific), what happened, what changed in the design.
 
+- **2026-12-02** · A tester: the car swapped sides at once, so a counter-steer anticipated as in a rally put it into the other barrier. A turn from one side to the other now builds up over `swapTime` 0.3 s (`car.load`, the car's weight, still leaning the old way); the turn-in from straight stays crisp (`gripTime` 0: 0.06 s already sent the simulated drivers into the barrier). Both on the 🔧 panel. The tester liked the barrier's cost to speed and turbo: kept.
+
 - **2026-12-02** · The owner: a weekly ranking (each board keyed by its week, `c07b2970-1680`), «Esta semana: Lomas Suaves» with the course's shape on the cover, every course a place name; the rivals' line under the choice, computers in words («Daddy y dos computadores con niveles distintos»); control at «¡A jugar!», a thumb held through the count drives at once.
 - **2026-12-02** · The owner: the top widgets lined up. The standings right under the clock and the lap (they were 192 px down, under the note and the gauge); the pace note and the turbo's gauge in the top row, between the clock and ⏸; an e2e check that none touches another at 375 and 320.
 - **2026-12-02** · The owner: a stage's finish table stands 3 s over the road before the result; the 👻 gap under the clock went (the standings say it); each ghost's car is in the colour its driver raced in (`ghostColour`, kept with the run).
