@@ -32,7 +32,7 @@ body.jugando { overflow: hidden; }
 /* The name over a real player's ghost (ghost-label.js): placed by the scene each frame, pale like the ghost */
 .dr-ghost-name {
   position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap; max-width: 40%; overflow: hidden; text-overflow: ellipsis;
-  font: 900 var(--fs-100) var(--font-body); color: var(--ink); text-shadow: var(--shadow-text);
+  font: 700 var(--fs-85) var(--font-body); color: var(--ink); text-shadow: var(--shadow-text);
   padding: var(--s-2) var(--s-8); border-radius: var(--r-pill); background: var(--drift-shade);
 }
 
