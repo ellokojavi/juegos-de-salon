@@ -22,7 +22,7 @@ const LOOK = {
   trunk: '#4a3424', trunkDark: '#3a281b', jeans: ['#2a2f45', '#3a3a40', '#4a3a2c', '#24345a'], shoe: '#1a1a1e',
   phone: '#15151a', screen: '#bfe8ff', strap: '#c9a248',
   boot: '#1c1c20', sole: '#f2f2f2', patch: '#ffd23f', gun: '#2a2a30', socket: '#a8acb4', hose: '#d42a2a',
-  tyre: '#1a1a1e', rim: '#b8bcc4', hub: '#5a5e68',
+  tyre: '#1a1a1e', rim: '#b8bcc4', hub: '#5a5e68', lips: '#c0394f', eyes: '#1d1a22', pom: '#ffd23f',
   banner: ['#ff2e88', '#ffd23f', '#3ad1ff'], bannerText: '#ffffff', seat: '#3a4050',
 };
 const col = (list, i) => rgb(list[i % list.length]);
@@ -36,22 +36,28 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null) {
   // A pit crew's overalls and caps, or a fan's own clothes
   // (a pit crew's `suit`: one piece from the neck to the ankles, gloves, and a full-face helmet)
   const suit = !!outfit?.suit;
+  // (slimmer, a cinched waist: the two who cheer in the pits, pitFanMesh)
+  const slim = outfit?.long ? 0.84 : 1;
   const shirt = outfit ? rgb(outfit.shirt) : col(CROWD.shirts, v), legs = outfit ? rgb(outfit.legs) : col(LOOK.jeans, v >> 1);
   const skin = suit ? rgb(outfit.gloves) : col(CROWD.skin, v >> 3), face = col(CROWD.skin, v >> 3);
   const shoe = rgb(LOOK.shoe), dark = outfit ? rgb(outfit.shirt, 0.72) : rgb(CROWD.shirts[v % CROWD.shirts.length], 0.72);
   // Legs, apart; shoes pointing at the road
-  for (const l of [-0.09, 0.09]) {
-    box(0, l, 0.42, 0.08, 0.075, 0.38, legs);
+  for (const l of [-0.09 * slim, 0.09 * slim]) {
+    box(0, l, 0.42, 0.08 * slim, 0.075 * slim, 0.38, legs);
     if (suit) {
       // Race boots with a white sole, and a knee pad
       box(0.02, l, 0.11, 0.1, 0.082, 0.1, rgb(LOOK.boot)); box(0.04, l, 0.015, 0.125, 0.085, 0.015, rgb(LOOK.sole));
       box(0.078, l, 0.5, 0.012, 0.065, 0.065, rgb(LOOK.boot));
     } else box(0.04, l, 0.04, 0.12, 0.08, 0.04, shoe);
   }
-  box(0, 0, 0.86, 0.11, 0.18, 0.08, legs);
+  box(0, 0, 0.86, 0.11 * slim, 0.18 * slim, 0.08, legs);
   // The jacket: the body, a darker collar and a zip down its front
-  box(0, 0, 1.2, 0.12, 0.2, 0.28, [shirt, shirt]);
-  box(0, 0, 1.47, 0.1, 0.16, 0.03, [dark, dark]);
+  if (slim < 1) {
+    // Fitted: narrow at the waist with a white belt, wider at the chest
+    box(0, 0, 1.06, 0.1, 0.14, 0.14, [shirt, shirt]); box(0, 0, 0.96, 0.105, 0.145, 0.025, rgb(LOOK.sole));
+    box(0, 0, 1.34, 0.115, 0.17, 0.14, [shirt, shirt]);
+  } else box(0, 0, 1.2, 0.12, 0.2, 0.28, [shirt, shirt]);
+  box(0, 0, 1.47, 0.1 * slim, 0.16 * slim, 0.03, [dark, dark]);
   box(0.125, 0, 1.2, 0.005, 0.015, 0.26, [dark, dark]);
   if (suit) {
     // The suit's white band round the waist and down each leg's side, and the helmet: a shell in the
@@ -79,7 +85,17 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null) {
   // The head: a face with a nose, then hair or a cap with its peak toward the road
   box(0, 0, 1.68, 0.1, 0.095, 0.12, face);
   box(0.11, 0, 1.66, 0.02, 0.02, 0.025, face);
-  if (outfit || v % 3 === 0) {
+  if (outfit?.long) {
+    // Long hair: a crown, a fringe, and the length down the back past the shoulders, strands by the cheeks
+    const hair = rgb(outfit.long), shade = rgb(outfit.long, 0.9);
+    box(-0.01, 0, 1.8, 0.108, 0.108, 0.035, [hair, shade]);
+    box(0.085, 0, 1.765, 0.025, 0.09, 0.025, [hair, shade]);
+    box(-0.095, 0, 1.52, 0.03, 0.115, 0.27, [hair, shade]);
+    for (const l of [-0.1, 0.1]) box(-0.01, l, 1.62, 0.085, 0.018, 0.16, [hair, shade]);
+    // Lips and two eyes toward the road
+    box(0.102, 0, 1.635, 0.004, 0.025, 0.007, rgb(LOOK.lips));
+    for (const l of [-0.035, 0.035]) box(0.102, l, 1.7, 0.004, 0.012, 0.01, rgb(LOOK.eyes));
+  } else if (outfit || v % 3 === 0) {
     const cap = outfit ? rgb(outfit.cap) : col(CROWD.caps, v >> 2);
     box(-0.01, 0, 1.81, 0.11, 0.105, 0.04, cap); box(0.13, 0, 1.775, 0.07, 0.085, 0.01, cap);
   } else {
@@ -93,9 +109,15 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null) {
   const calm = outfit ? outfit.pose : fanPose(v), pose = cheering && calm !== 2 && calm !== 3 && calm !== 5 ? 1 : calm;
   for (const side of [1, -1]) {
     if (pose === 6 && side < 0) continue;   // the marshal's right arm: drawn with the flag (marshalMesh)
-    const l = side * 0.27;
+    const l = side * 0.27 * (slim < 1 ? 0.88 : 1);
     if (pose === 1 || (pose === 2 && side > 0)) {
-      box(0, l * 1.05, 1.68, 0.055, 0.055, 0.22, shirt); box(0, l * 1.1, 1.95, 0.05, 0.05, 0.06, skin);
+      box(0, l * 1.05, 1.68, 0.055 * slim, 0.055 * slim, 0.22, shirt); box(0, l * 1.1, 1.95, 0.05, 0.05, 0.06, skin);
+      // Pom-poms, in the hands of the two who cheer in the pits
+      // (a fluffy ball: small tufts round a core, every other one in the car's colour)
+      if (slim < 1 && pose === 1) {
+        const tufts = [[0, 0, 0], [0.06, 0.04, 0.03], [-0.05, 0.05, -0.02], [0.04, -0.06, -0.03], [-0.04, -0.04, 0.05], [0, 0, 0.08], [0.06, -0.01, -0.07], [-0.06, 0.01, 0.07]];
+        tufts.forEach(([f, d, u], i) => box(f, l * 1.1 + d, 2.07 + u, 0.045, 0.045, 0.045, i % 2 ? [shirt, shirt] : [rgb(LOOK.pom), rgb(LOOK.pom, 0.85)]));
+      }
       if (pose === 2) {
         const [bx, by, bz] = P(0, l * 1.1, 2.25);
         m.box(bx, by, bz, 0.012 * k, 0.012 * k, 0.3 * k, h, rgb('#e8e8ea'));
@@ -292,6 +314,16 @@ const CREW_HOLD = ['board', 'gun', 'tyre', null, 'gun'];
 
 export function crewMesh(m, v, cheering, colour = PIT.overalls) {
   person(m, 0, 0, 0, 0, v * 7 + 1, 1, cheering, { suit: true, shirt: colour, legs: colour, gloves: PIT.gloves, helmet: colour, visor: PIT.visor, band: PIT.band, board: PIT.board, hold: CREW_HOLD[v % 5], pose: v === 0 ? 5 : CREW_HOLD[v % 5] ? 7 : 4 });
+  return m;
+}
+
+/**
+ * One of the two who come to the pits to cheer the driver (the owner, 2026-12-01: «a blonde and a black
+ * haired model lady, cheering and emulating the pilot's girlfriends»): long hair (`v` 0 blonde, 1 black),
+ * the team's jacket in the car's colour over white trousers, hands on hips; arms up when the car has come in.
+ */
+export function pitFanMesh(m, v, cheering, colour = PIT.overalls) {
+  person(m, 0, 0, 0, 0, v * 11 + 3, 0.97, cheering, { shirt: colour, legs: PIT.fanLegs, long: PIT.fanHair[v % PIT.fanHair.length], pose: 4 });
   return m;
 }
 
