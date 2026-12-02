@@ -63,17 +63,25 @@ export function dayOf(ms, tz = ZONA_SEMANA) {
  */
 export const weekOf = (ms, tz = ZONA_SEMANA) => Math.floor((dayOf(ms, tz) + 3) / 7);   // 1970-01-01 was a Thursday
 
-/** The special stages, in their order: one a week, like the circuits (`specialFor`), and each one in the 🔧 panel. */
+/** The special stages, in their order: each one a week of the rotation (`WEEKS`), and each one in the 🔧 panel. */
 export const SPECIAL_IDS = SPECIALS.map(c => c.id);
+
+/**
+ * What everyone races, week by week (the owner, 2026-12-02: «cada carrera, cada circuito o pista se
+ * desplegará una vez por semana y será de dificultad y complejidad similar»): one course a week, no
+ * choice on the cover; the circuits in their order with a special stage after every four. Every one
+ * takes the simulated expert about as long (a stage is as long as a circuit's two laps), so a week's
+ * times compare with another's (engine.test.mjs holds them within a band).
+ */
+export const WEEKS = ROTATION.flatMap((id, i) => i % 4 === 3 && SPECIAL_IDS[(i - 3) / 4] ? [id, SPECIAL_IDS[(i - 3) / 4]] : [id]);
+/** Where the rotation stands: the week it began (2026-12-02) kept the circuit it already had, c07. */
+const SHIFT = 7;
 
 /** The n-th of a list, round and round. */
 const turn = (n, list) => list[((n % list.length) + list.length) % list.length];
 
-/** The circuit everyone drives in the week of `ms` (decision 7: one a week, the pool in turn). */
-export const circuitFor = ms => turn(weekOf(ms), ROTATION);
-
-/** The special stage everyone drives in the week of `ms`: the pool in turn, as the circuits. */
-export const specialFor = ms => turn(weekOf(ms), SPECIAL_IDS);
+/** The course everyone races in the week of `ms` (decision 7: one a week, the rotation in turn): a circuit or a special stage. */
+export const courseFor = ms => turn(weekOf(ms) + SHIFT, WEEKS);
 
 /**
  * The circuit of the day (decision 20): one of the day's pool (circuits-day.js) in turn, the same for
@@ -87,5 +95,5 @@ export async function loadDay(ms = Date.now()) {
   return circuitOfDay(ms, DAILY);
 }
 
-/** The stage a run plays without a choice: this week's circuit. */
+/** The stage a run plays without a choice: this week's course. */
 export const DEFAULT_TRACK = 'week';

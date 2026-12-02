@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { thumbOf, lifts, REACH, LIFT_EVERY } from './how-demo.js';
 import { curve, BRAKE_FROM } from './input.js';
 import * as E from './engine.js';
-import { TRACKS, circuitFor } from './tracks.js';
+import { TRACKS, courseFor } from './tracks.js';
 import { driver, LEVELS } from './pacer.js';
 
 let n = 0;
@@ -29,7 +29,7 @@ ok('the thumb: braking, it goes down into the red (from BRAKE_FROM of the travel
   const t = thumbOf({ go: false, steer: 0, brake: 1 });
   assert.ok(t.down && t.dy > BRAKE_FROM * REACH);
 });
-const track = E.buildTrack(TRACKS[circuitFor(Date.now())]);
+const track = E.buildTrack(TRACKS[courseFor(Date.now())]);
 ok('lifting: not again within LIFT_EVERY s', () => {
   const g = E.newGame({ track, mode: 'demo' });
   assert.equal(lifts(g, 1, 1 - LIFT_EVERY + 0.5), false);

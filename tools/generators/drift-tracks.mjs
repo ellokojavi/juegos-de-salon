@@ -40,8 +40,10 @@
  *      bridge (`narrow`: the road eases to 8 m), a ford on a dirt road (`fords`) and a ramp (`features`).
  *      A bridge and a ford stand on a straight stretch, away from the start, the lines, the ramp's
  *      landing and each other (`extras`).
- *  A special stage: 2 500 to 3 100 m, 6 or 7 lines, its finish SPECIAL_RUNOUT m before its end, where
- *  the car stops on its road; every standard above but 1 and 11.
+ *  A special stage: 3 300 to 3 550 m, as long as a circuit's two laps (2 500 to 3 100 m until the one
+ *  course a week, D-632: the expert raced it about as fast as a circuit), 6 or 7 lines, two boost pads
+ *  or more, its finish SPECIAL_RUNOUT m before its end, where the car stops on its road; every standard
+ *  above but 1 and 11. `--special` draws the special stages alone, the circuits left as they are.
  *
  * (Until v2: laps of 500 to 850 m on a road 7 m wide, hairpins of 16 m, narrow stretches, forks,
  * animals, gravel; the git history has those standards.)
@@ -62,7 +64,7 @@ const POOL = 12, POOL_DAY = 28;
 /** The special stages (the rally turn, 2026-12-01: a road from A to B, raced once, a trial in the lab). */
 const POOL_SPECIAL = 3;
 /** A special stage's length, m, the autopilot's time over it, ms, and the road it keeps past its finish to stop on, m. */
-export const SPECIAL = [3150, 3500];
+export const SPECIAL = [3300, 3550];
 const SPECIAL_RACE = [68000, 84000];
 export const SPECIAL_RUNOUT = 100;
 /** The hairpin's radius, m: the one bend a lap that every driver brakes for (a drift holds 26 m/s round it). */
@@ -343,6 +345,8 @@ export function standards(stage, { expert = true } = {}) {
   if (features(stage).length < FEATURES && no('plain')) return null;
   if ((t.length < LEN[0] || t.length > LEN[1]) && no('len ' + Math.round(t.length / 200) * 200)) return null;
   if (!clear(t) && no('clear')) return null;
+  // (a stage's boost pads, two or more: pickups.js places them where the road lets a push end clear)
+  if (!t.loop && t.pickups.length < 2 && no('pads')) return null;
   const gap = (a, b) => { const d = Math.abs(b - a); return t.loop ? Math.min(d, t.length - d) : d; };
   if (t.ramps.some(r => t.gates.some(gt => gap(gt.s, r.s) < 25)) && no('ramp line')) return null;
   if (!t.ramps.length && !t.relief.some(f => f.kind === 'crest' || f.kind === 'whoops') && no('jump')) return null;

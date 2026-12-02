@@ -1,8 +1,8 @@
 # 🏁 Derrape (Drift, lab, in Juegos en prueba)
 
 A one-player arcade time trial: a rally car raced against the clock and a ghost, two laps of a
-circuit between barriers, on dirt or on tarmac as its setting has it, seen from behind; or, as a trial,
-a special stage, a road from A to B raced once. The player reads **Derrape** (es), **Drift** (en),
+circuit between barriers, on dirt or on tarmac as its setting has it, seen from behind; or, some weeks,
+a special stage, a road from A to B raced once. One course a week for everyone, no choice (D-632). The player reads **Derrape** (es), **Drift** (en),
 **Derrapagem** (pt); the id is `drift` (C-20, the owner, 2026-11-25).
 
 This file describes **what is built**. The plan is [docs/rally/v2/](../rally/v2/README.md) (the
@@ -170,10 +170,18 @@ digo»). What it built, each part in its file's header:
   drags the car, `fordDrag`, and splashes). A crest stands as late on its straight as it fits, so the
   bend comes right after the landing. Every circuit has three of these or more (`features`). 9 to 13
   bends a lap beside them (11 to 14 until then), laps still 1 450 to 1 750 m.
-- **The special stage** (`specials.js`, three of them, one a week: `specialFor`): a road from A to B of
-  2 500 to 3 100 m raced once, about as long as a circuit's two laps, with its boost pads, its finish 100 m before its end (the car stops on the road: no pits). Picked on the cover under
-  «Empezar» («🏁 Circuito · 🚩 Etapa», kept on this phone), each one also in the 🔧 panel; its own board,
-  rivals and medals. A trial: whether it stays is the owner's call after playing it.
+- **One course a week** (D-632; the owner, 2026-12-02: «cada carrera, cada circuito o pista se
+  desplegará una vez por semana y será de dificultad y complejidad similar … de manera tal de que los
+  puntajes sean comparables semana a semana»): no choice on the cover (it offered «🏁 Circuito · 🚩 Etapa»
+  for a day). `tracks.js` `courseFor`: the rotation `WEEKS`, the 12 circuits in turn with a special
+  stage after every four, 15 weeks round; the week of 2026-11-30 kept its circuit (c07), then c08,
+  ss02. Every course of it takes the simulated expert within 8 % of the rotation's median
+  (`engine.test.mjs`; on 2026-12-02 the circuits 73 to 82 s, the stages 75 to 79 s, the median about
+  79 s). Each course has its own board, rivals and medals; the 🔧 panel still picks any of them.
+- **The special stage** (`specials.js`, three of them): a road from A to B of 3 300 to 3 550 m raced
+  once, as long as a circuit's two laps (2 500 to 3 100 m until the one course a week: the expert was
+  10 s quicker over one), with two boost pads or more, none in the last 100 m before the finish (a
+  push there ends past it), its finish 100 m before its end (the car stops on the road: no pits).
 - **The crowd** (`cheer.js`, `props3d.js`, `scenery.js` `people`): a drift in front of a crowd lifts it
   (it jumps higher and throws a second, bigger burst); a hit on the barrier in front of it makes it duck,
   hands on the head, and groan (`audio.js` `ooh`); half as many again come for the last lap (`late`),
@@ -215,7 +223,7 @@ diferencias … una tabla con los tiempos y los bonos obtenidos para mostrar un 
 
 ## Modos
 
-One: alone (`solo`), on the week's circuit or the week's special stage. `?test` plays the three-line test stage instead of the week's circuit.
+One: alone (`solo`), on the week's course, a circuit or a special stage. `?test` plays the three-line test stage instead.
 
 ## Flujo
 
@@ -321,7 +329,7 @@ game's, for the rivals; it shows only as the player's place on the cover and the
   the thumb (a finger down accelerates, sideways steers, the centre follows it, down brakes, a second
   finger drifts), full lock held into the barrier and the car keeps going, the test stage driven to
   the result by the autopilot, Back opening the pause, its restart, ⏸ and resume, a hit on the barrier, the stage filling
-  the screen, and on the week's circuit the ghost, the laps, the turbo's gauge, a pad driven over and its «⚡ ¡Turbo!», the pace note and the
+  the screen, and on a circuit's week (the pages' clock pinned to one; the stage raced in its own week) the ghost, the laps, the turbo's gauge, a pad driven over and its «⚡ ¡Turbo!», the pace note and the
   result. `languages.mjs` checks the three languages. `look.mjs drift intro|stage|result`.
 
 ## Excepciones a los cánones
