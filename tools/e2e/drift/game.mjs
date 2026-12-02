@@ -273,7 +273,7 @@ for (const width of [375, 320]) {
   await b.evaluate('window.__drift.drive(); 1');
   ok(await b.until("document.querySelector('#screen-result.active')", 8000), `${width}: ghost: the run reaches the result`);
   ok(await b.evaluate('(g => g.lapTimes.length === 2 && g.lap === 1 && g.lapTimes.every(t => t > 15000))(window.__drift.g)'), `${width}: laps: two laps, each timed (${await b.evaluate('JSON.stringify(window.__drift.g.lapTimes)')})`);
-  ok(/^👻 Tu récord: \d:\d\d\.\d{3}\.$/.test(await b.evaluate("document.getElementById('result-ghost').hidden ? '' : document.getElementById('result-ghost').textContent")), `${width}: ghost: the result shows the standing record (the autopilot's run is never one)`);
+  ok(/(^|\n)👻 Tu récord: \d:\d\d\.\d{3}\.$/.test(await b.evaluate("document.getElementById('result-ghost').hidden ? '' : document.getElementById('result-ghost').textContent")), `${width}: ghost: the result shows the standing record (the autopilot's run is never one)`);
   // The result's laps, score and squares (the redesign A6): against the record, a run like it is all green
   ok(/^V1 \d\d?\.\d{3} · V2 \d\d?\.\d{3}$/.test(await b.evaluate("document.getElementById('result-laps').textContent")), `${width}: result: the two laps («${await b.evaluate("document.getElementById('result-laps').textContent")}»)`);
   ok(await b.evaluate("document.querySelectorAll('#result-laps .dr-lap--best').length === 1"), `${width}: result: the best lap in gold`);
@@ -282,6 +282,47 @@ for (const width of [375, 320]) {
   ok(await b.evaluate('document.documentElement.scrollWidth <= innerWidth'), `${width}: ghost: no sideways scroll`);
   await b.shot(`result-ghost-${width}`);
   ok(!b.errors.length, `${width}: ghost: no console errors` + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
+  // The three rivals (rivals.js, board.js; the owner, 2026-12-01), once, at 320: a board of two real
+  // players and one who could not have driven their time; this phone's record slower than all of them
+  if (width === 320) {
+    await b.go(SITE + '/labs/drift/?x');
+    const seeded = JSON.parse(await b.evaluate(`(async () => {
+      localStorage.clear(); sessionStorage.clear();
+      const E = await import('/labs/drift/engine.js'), T = await import('/labs/drift/tracks.js'), Gh = await import('/labs/drift/ghost.js');
+      const P = await import('/labs/drift/pacer.js'), R = await import('/labs/drift/rivals.js');
+      const track = E.buildTrack(T.TRACKS[T.circuitFor(Date.now())]), k = R.boardKey(track);
+      const ana = P.pacerGhost(track, { level: 'expert' }), luis = P.pacerGhost(track, { level: 'intermediate' }), me = P.pacerGhost(track, { level: 'novice' });
+      Gh.keep({ ...me, sim: undefined });
+      const at = Date.now(), cheat = { ...ana, time: 30000, clock: 30000 + (ana.clock - ana.time) };
+      const times = { aaaa0001: { t: ana.time, n: 'Ana', co: 'CL', at }, aaaa0002: { t: luis.time, n: 'Luis', at }, aaaa0003: { t: 30000, n: 'Rayo', at } };
+      const ghosts = { aaaa0001: { t: ana.time, g: R.encode(ana) }, aaaa0002: { t: luis.time, g: R.encode(luis) }, aaaa0003: { t: 30000, g: R.encode(cheat) } };
+      localStorage.setItem('juegos-de-salon:prueba:records-db', JSON.stringify({ driftTimes: { [k]: times }, driftGhosts: { [k]: ghosts } }));
+      // A profile on this phone (the test store), so its record goes up to the board from the cover
+      const { jugador } = await import('/assets/js/jugador.js'); const J = await jugador(); await J.crear('Eva', '1234');
+      return JSON.stringify({ k, ana: ana.time, luis: luis.time, me: me.time, jid: J.yo().jid });
+    })()`));
+    await b.go(SITE + '/labs/drift/?x');
+    ok(await b.until('!!window.__drift.rivals', 15000), `320: rivals: found on the cover`);
+    const rv = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.rivals.rivals.map(r => ({ kind: r.kind, name: r.name, t: r.t })))'));
+    ok(rv.length === 3 && rv[0].name === '🇨🇱\u00a0Ana' && rv[1].name === 'Luis' && rv[2].kind === 'virtual' && rv[2].t < seeded.me && rv[2].t > seeded.luis, `320: rivals: the two real players above, then a virtual driver just above this phone's time (${JSON.stringify(rv)})`);
+    ok(!rv.some(r => r.name === 'Rayo'), '320: rivals: a time no person could drive is left out');
+    const box = (await b.evaluate("document.getElementById('ghost-rivals').hidden ? '' : document.getElementById('ghost-rivals').textContent")).replace(/\u00a0/g, ' ');
+    ok(/^Tus rivales: 🇨🇱 Ana \d:\d\d\.\d · Luis \d:\d\d\.\d · 🤖 \d:\d\d\.\d\.🤖 = piloto virtual de tu nivel\.Vas 3\.º en este circuito\.$/.test(box), `320: rivals: the cover names them and the place («${box}»)`);
+    ok(await b.evaluate(`(r => r?.t === ${seeded.me})(JSON.parse(localStorage.getItem('juegos-de-salon:prueba:records-db')).driftTimes['${seeded.k}']['${seeded.jid}'])`), '320: rivals: the record on this phone went up to the board');
+    await b.shot('rivals-cover-320');
+    await b.evaluate("document.getElementById('btn-play').click(); 1");
+    ok(await b.until('window.__drift.S.live && window.__drift.ghosts === 3', 3000), '320: rivals: the run races three ghosts');
+    await b.evaluate('window.__drift.autopilot(true); window.__drift.g.mode = "play"; 1');
+    ok(await b.until("[...document.querySelectorAll('.dr-ghost-name')].filter(x => !x.hidden).length >= 1", 12000), `320: rivals: a rival's name over its car («${await b.evaluate("[...document.querySelectorAll('.dr-ghost-name')].filter(x => !x.hidden).map(x => x.textContent).join(', ')")}»)`);
+    ok(/^👻 [+−-]\d+[.,]\d s$/.test(await b.evaluate("document.getElementById('ghost-gap').textContent")), '320: rivals: the HUD shows the gap to the one just ahead');
+    await b.shot('rivals-race-320');
+    await b.evaluate('window.__drift.drive(); 1');
+    ok(await b.until("document.querySelector('#screen-result.active')", 8000), '320: rivals: the run reaches the result');
+    const res = await b.evaluate("document.getElementById('result-ghost').textContent");
+    ok(/^🏁 Contra tus rivales llegaste [1-4]\.º de 4\./.test(res), `320: rivals: the result says the place among them («${res.replace(/\n/g, ' / ')}»)`);
+    await b.shot('rivals-result-320');
+    ok(!b.errors.length, '320: rivals: no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
+  }
   b.close();
 }
 process.exit(failures ? 1 : 0);

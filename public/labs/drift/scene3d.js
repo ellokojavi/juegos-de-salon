@@ -348,7 +348,8 @@ export function escena3d(canvas) {
   });
   if (!R) return null;
   let W = 0, H = 0, dpr = 1, lastNow = 0;
-  const label = ghostLabel(canvas);
+  // One name label per ghost (the rivals race three: rivals.js)
+  const labels = [], labelAt = i => (labels[i] ||= ghostLabel(canvas));
   /** The forward speed (m/s along the nose) above which the camera follows the travel. */
   const CAM_FORWARD = 1;
   const cam = { a: Math.PI / 2, ready: false, x: 0, y: 0, z: 0, fov: CAM.fov };
@@ -716,9 +717,12 @@ export function escena3d(canvas) {
     // body: its depth is laid first and its colour drawn over it, so only its nearest faces show (drawn
     // see-through in one pass, its far side and wheels showed through it, like a second car). It fades
     // as it comes between the camera and the car, so it never fills the screen just behind the car.
-    // Over it, the driver's name when it is a real player's run (ghost-label.js).
+    // Over it, the driver's name when it is a real player's run (ghost-label.js). Up to three of them
+    // (the rivals, rivals.js), each drawn so.
+    const ghosts = [].concat(ghost || []);
+    ghosts.forEach((ghost, gi) => {
     let named = false;
-    if (ghost && Math.hypot(ghost.x - x, ghost.y - y) > 0.5) {
+    if (Math.hypot(ghost.x - x, ghost.y - y) > 0.5) {
       const tx = x - eye[0], ty = y - eye[1], d2 = tx * tx + ty * ty || 1;
       const along = ((ghost.x - eye[0]) * tx + (ghost.y - eye[1]) * ty) / d2;   // 1 at the car, 0 at the camera
       const fade = Math.min(1, Math.max(0, (along - 0.45) / 0.4));
@@ -735,11 +739,13 @@ export function escena3d(canvas) {
         if (ghost.name) {
           const p = [ghost.x, ghost.y, ghost.z + 2.1, 1], q = [0, 0, 0, 0];
           for (let r = 0; r < 4; r++) q[r] = vp[r] * p[0] + vp[4 + r] * p[1] + vp[8 + r] * p[2] + vp[12 + r] * p[3];
-          if (q[3] > 0.1) { label.show(ghost.name, (q[0] / q[3] + 1) / 2 * W, (1 - q[1] / q[3]) / 2 * H, fade); named = true; }
+          if (q[3] > 0.1) { labelAt(gi).show(ghost.name, (q[0] / q[3] + 1) / 2 * W, (1 - q[1] / q[3]) / 2 * H, fade); named = true; }
         }
       }
     }
-    if (!named) label.hide();
+    if (!named) labels[gi]?.hide();
+    });
+    for (let i = ghosts.length; i < labels.length; i++) labels[i]?.hide();
 
     // The particles last: camera-facing squares, with the boost's flame behind the car
     const rx = -sa, ry = ca;                       // the camera's right, flat
@@ -799,7 +805,7 @@ export function escena3d(canvas) {
   }
 
   function dispose() {
-    label.dispose();
+    labels.forEach(l => l?.dispose()); labels.length = 0;
     if (world && !R.lost) { world.chunks.forEach(ch => R.free(ch.buf)); world.rows.forEach(r => { R.free(r.calm); R.free(r.up); }); }
     R.dispose();
   }

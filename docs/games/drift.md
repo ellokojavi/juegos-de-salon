@@ -25,13 +25,36 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
 
 ## Reglas
 
-- **Two laps in the shortest time** (three until a tester, 2026-12-01: «se torna un poco aburrido en la segunda vuelta»), against a ghost (the cover's choice: the record on this phone,
-  the simulated intermediate driver, or the expert). The time that counts is the race clock: the
+- **Two laps in the shortest time** (three until a tester, 2026-12-01: «se torna un poco aburrido en la segunda vuelta»), against ghosts (the cover's choice, below). The time that counts is the race clock: the
   time driven less the clocks taken on the road (`engine.js` `raceTime`). Medals by time: gold at the
   simulated expert's race of the circuit, silver 25 % and bronze 40 % behind it (12 and 20 % until the
   pickups, 7 and 14 % before a hit and a loose hand began to cost more) (`pacer.js` `MEDALS`: where the
   simulated intermediate and novice finish on average; the expert takes every clock, the intermediate
   the plain ones, the novice none).
+- **Who the run races** (the cover's two choices, kept on this phone; the owner, 2026-12-01: «dos
+  opciones de fantasmas»; until then the record, the intermediate or the expert): «👻 Mi récord», the
+  record on this phone (the intermediate driver until there is one), or «🏁 3 rivales», the default:
+  the three times just above the player's on the circuit's board (`rivals.js`, `board.js`). Sixth, the
+  run races the fifth, the fourth and the third; second or third, the ones above and virtual drivers
+  just above the player's time; first, or with nobody on the board, virtual drivers only; no time yet,
+  the three slowest. A **virtual driver** is a simulated driver (`pacer.js` `levelAt`, a skill between
+  the novice's and the ace's) racing the circuit through the real engine on the phone: 22 of them,
+  from the novice's time to the ace's, no step between two over 12 %. **Realistic** (the owner: «todo
+  usuario tiene que ser realista»): no virtual driver beats the ace (`ACE`, the quickest hands a person
+  brings, 0 to 5 % faster than the expert: the car's ceiling); a real run counts only if the car could
+  have driven it (`realistic`: its circuit, every lap, never over 66 m/s between two samples, its clock
+  matching its samples, no more clocks than the road holds, and no faster than 0.97 × the ace's time),
+  and one that fails is dropped for the next. Under «Jugar» the cover names them («Tus rivales: 🇨🇱 Ana
+  0:46.0 · Luis 0:59.2 · 🤖 1:06.4.»), says what 🤖 is and the player's place («Vas 3.º en este
+  circuito.»); without a profile, a link to make one. Up to three ghosts race, each with its name over
+  its car; the HUD's gap is to the one just ahead (ahead of all, the nearest behind); the result says
+  the place among them («🏁 Contra tus rivales llegaste 2.º de 4.») and, once the board took the time,
+  its place there. No rival found (offline, or nobody faster): the run races the record.
+- **The board** (`board.js`, Firebase `driftTimes`, `driftGhosts`; firebase/README.md): a player with a
+  profile keeps their best time on each circuit and the run that made it, written at the finish if
+  better than the one kept, and from the cover when this phone's record beats it (one made before the
+  profile). **Before the launch**: the privacy page must say a Derrape player's time and run are kept
+  with their name (D-617 keeps the lab out of it until then).
 - **What lies on the road** (`pickups.js`; the owner, 2026-12-01: «objetos en el camino que permitan
   hacer una aceleración o bien ganar tiempo»): the same places every lap and for everyone, worked out
   from the circuit's shape. Two cyan clocks a lap (one per 500 m), 3.5 m off the centre on straighter
@@ -139,6 +162,9 @@ the next one's time, the score, the squares against the record, «Jugar otra vez
   The expert and the intermediate go for the clocks (`grab`: they move over to a piece's side 60 m
   ahead).
 - `pickups.js`: what lies on the road (its places from the circuit's shape, and taking it).
+- `rivals.js`: the virtual drivers' ladder, which real runs are believed, and the choice of the three
+  rivals; `board.js`: the circuit's board in Firebase (through the profile's store, `jugador.js`
+  `almacen`, so tests and localhost use the test store).
 - `relief.js`, `notes.js`, `ghost.js`, `result.js`, `minimap.js`, `finale.js`, `livery.js`,
   `cheer.js`, `audio.js`: as their headers say; each has its test.
 - `livery.js`, `font5x7.js`, `flagpix.js`, `garage.js`: the car's colour and number (kept) with the
@@ -173,8 +199,9 @@ where it was saved, with the clock as it was. A run saved before v2 is not offer
 
 ## Rankings
 
-None yet: the ranking by time (decision 8) comes with phase C1 of the plan. The result calls
-`finDePartida` as a game played alone, which counts nothing.
+Not in Rankings yet: the ranking by time (decision 8) comes with phase C1 of the plan. The result calls
+`finDePartida` as a game played alone, which counts nothing. Each circuit's own board (above) is the
+game's, for the rivals; it shows only as the player's place on the cover and the result.
 
 ## Archivos
 

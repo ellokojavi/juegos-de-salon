@@ -304,6 +304,10 @@ calibration's expert at its own pace, `pacerGhost(track, { level: 'expert' })`),
 the time of the next one up. Still to come with the ranking: uploading runs, the next one up as the default,
 the leader's retimed ghost, and the cover's switch («Mi récord» or no ghost).
 
+**Superseded 2026-12-01 (lab):** the cover's choice is now «Mi récord» or «3 rivales» (the default): the three
+times just above the player's on each circuit's board in Firebase, filled by virtual drivers (`rivals.js`,
+`board.js`; docs/games/drift.md "Who the run races"). The «Intermedio» and «Experto» picks above are gone.
+
 The player's best run on this stage, drawn as a faint car. Cheap and the strongest reason to play
 again.
 

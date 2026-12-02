@@ -198,6 +198,23 @@ same write, seated with that PIN. They are loaded by `node tools/firebase/rankin
 
 The owner (their UID) can write and delete in all these branches, to moderate: an offensive name is changed with `node tools/firebase/rename-player.mjs` (dry run by default), which rewrites `jugadores/<jid>/n`, its `jugadorNombres` key and every `records` row in one write (D-513).
 
+## Drift's board (`driftTimes`, `driftGhosts`, lab game Derrape)
+
+Each circuit's best time per player and the run that made it, for the game's rivals
+(`public/labs/drift/board.js`, `rivals.js`; docs/games/drift.md). `<k>` is the circuit's id and length
+(`c01-1043`, `mercer-3667`): a circuit drawn again starts a new board.
+
+- `driftTimes/<k>/<jid>` = `{ t, n, at, co? }`: the time that counts (ms, whole, 15 s to 15 min), the
+  player's name as `jugadores/<jid>/n`, the server time, the country. Indexed on `t`; anyone reads a
+  circuit's times (the game asks for the 100 just under the player's).
+- `driftGhosts/<k>/<jid>` = `{ t, g }`: the run (a string of 100 to 60 000 characters). Read one by one,
+  never listed.
+- Both are written together, only by a phone seated as the player, only with a lower `t`, the same `t`
+  in both; never deleted (except by the owner). The game believes a run only if the car could have
+  driven it (`rivals.js` `realistic`), so a forged row is left out of everyone's rivals.
+- A rename (`rename-player.mjs`) leaves these rows' `n` as it was; the player's next better time carries
+  the new one. `firebase/drift-board.test.mjs` checks the rules and the test store.
+
 ## Duels (`duelos`, `jugadorDuelos`, D-603, lab flag `rivals`)
 
 - `duelos/<did>` (`did` = 10 lowercase letters or digits) = `{ a, b, an, bn, f, g, sd, gr?, at, e?, r? }`: `a` challenges `b` (both existing `jugadores`) to game `g` in format `f` (`bo3`, `bo5`, `bo7`, `bo9`: best of that many rounds; `pts2`…`pts9`: most points over that many, `pts` alone 3), with one seed per round in `sd` (as many as the format's rounds; round keys `0`-`8`). A custom duel names each round's game in `gr` (round `i` plays `gr[i]`, else `g`), only for rounds it has. Read by whoever has the id: its invite link is `/duels/?d=<did>`. Created once, by a phone seated as `a`; the duel itself is never edited.

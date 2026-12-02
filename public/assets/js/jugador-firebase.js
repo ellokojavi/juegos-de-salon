@@ -96,6 +96,16 @@ export function crearAlmacenFirebase({ fetchFn = (...a) => globalThis.fetch(...a
         abajo: filasRest(abajo).filter(f => f.k > kv).slice(0, n),
       };
     },
+    /**
+     * The `n` rows of `ruta` with `campo` just under `hasta` (any, with hasta null), lowest first:
+     * [{ id, ...row }]. Drift's board (lab) reads the times just above a player's with it; `campo` is indexed.
+     */
+    async debajo(ruta, campo, hasta, n) {
+      const q = { orderBy: JSON.stringify(campo), limitToLast: n + 1 };
+      if (hasta != null) q.endAt = JSON.stringify(Number(hasta));
+      const rows = Object.entries((await rest(ruta, q)) || {}).map(([id, r]) => ({ id, ...r }));
+      return rows.filter(r => typeof r[campo] === 'number' && (hasta == null || r[campo] < hasta)).sort((a, b) => a[campo] - b[campo]).slice(-n);
+    },
     /** The newest `n` children of a list keyed by id whose value is a time (duelosRecientes): { id: at }. */
     async recientes(ruta, n) {
       return (await rest(ruta, { orderBy: '"$value"', limitToLast: n })) || {};

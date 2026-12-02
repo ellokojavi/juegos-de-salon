@@ -1,0 +1,99 @@
+/**
+ * Drift: the three rivals (the owner, 2026-12-01: «los 3 mejores tiempos por sobre el tiempo actual del
+ * usuario del ranking general. Por ejemplo, si yo estoy sexto, que me ponga el quinto, el cuarto y el
+ * tercero … si estoy en el primer lugar o el segundo lugar, combinar un usuario fantasma más profesional,
+ * de acuerdo al tiempo del usuario, con otros que sean reales … Si soy el primero histórico, solamente
+ * usuarios virtuales que tengan mejores tiempos … todo usuario tiene que ser realista»).
+ *
+ * The cover's second choice of ghost races the three times just above the player's on the circuit's
+ * board (board.js): the real players' own runs, the nearest first. Where there are fewer than three
+ * above (second or third place, the first, or nobody yet), virtual drivers fill the places: simulated
+ * drivers (pacer.js) of a skill between the novice's and the ace's, each racing the circuit through the
+ * real engine, so a virtual time is one a car really drove with a person's hands. The fills are the
+ * virtual times just above the player's own, the nearest first.
+ *
+ * Realistic: a virtual rival is a real race by construction, and none is faster than the ace (the
+ * quickest hands a person brings: the circuit's ceiling). A real player's run counts only if it is one
+ * the car could have driven (`realistic`): the right circuit, its laps all done, never faster between
+ * two samples than the car can go, its clock matching its samples, its clocks on the road no more than
+ * the road holds, and no faster than FLOOR × the ace's time.
+ *
+ *   ladder(track, each?)            → [{ q, ghost }] the virtual drivers, slowest first (LADDER of them)
+ *   realistic(ghost, track, floor)  → whether a real run could have been driven
+ *   choose({ rows, me, virtual })   → up to RIVALS: { kind: 'real', jid, n, co, t } | { kind: 'virtual', q, t }, fastest first
+ *   encode(ghost) / decode(text)    → a ghost as the board keeps it (a string) and back
+ */
+import { WORTH } from './pickups.js';
+import { SAMPLE_MS } from './ghost.js';
+import { levelAt, raceOf } from './pacer.js';
+
+export const RIVALS = 3;
+/** The virtual drivers' skills, novice (0) to ace (3): closer where a skill learnt makes a big step (22 races, about 6 ms each). */
+export const LADDER = [0, 0.25, 0.4, 0.5, 0.75, 1, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.5, 1.6, 1.7, 1.8, 2, 2.25, 2.5, 2.75, 3];
+/** A real run faster than this share of the ace's time is not one a person drove. */
+export const FLOOR = 0.97;
+/** The car's fastest between two samples, m/s: the turbo's top (44 × 1.28) and a hill's push, with room. */
+export const TOP_SPEED = 66;
+/** Two rivals this close (ms) are one: the next is taken instead. */
+const APART = 300;
+
+/** The virtual drivers of a circuit, slowest first; `each(i)` is called between races (a page yields there). */
+export async function ladder(track, each = async () => {}) {
+  const out = [];
+  for (let i = 0; i < LADDER.length; i++) {
+    const q = LADDER[i], ghost = raceOf(track, levelAt(q), { seed: `rival:${q}:${track.id}` });
+    if (ghost) out.push({ q, ghost: { ...ghost, sim: 'virtual', name: undefined } });
+    await each(i);
+  }
+  return out.sort((a, b) => b.ghost.time - a.ghost.time);
+}
+
+/** The time under which no real run is believed: FLOOR × the ladder's fastest. */
+export const floorOf = virtual => virtual.length ? Math.round(Math.min(...virtual.map(v => v.ghost.time)) * FLOOR) : 0;
+
+export function realistic(ghost, track, floor = 0) {
+  if (!ghost || ghost.v !== 3 || ghost.track !== track.id || ghost.len !== Math.round(track.length)) return false;
+  const s = ghost.s;
+  if (!Array.isArray(s) || s.length % 5 || s.length < 50 || !s.every(Number.isFinite)) return false;
+  const n = s.length / 5, laps = track.laps || 1;
+  if (!Number.isInteger(ghost.clock) || Math.abs(n * SAMPLE_MS - ghost.clock) > 3 * SAMPLE_MS) return false;
+  // The clocks it took: no more than the road holds, and the time that counts is the clock less them
+  const b = Array.isArray(ghost.b) ? ghost.b : [], took = b.length ? b[b.length - 1] : 0;
+  const most = laps * (track.pickups || []).reduce((a, p) => a + (WORTH[p.kind] || 0), 0);
+  if (b.length % 2 || took > most || ghost.time !== ghost.clock - took || ghost.time < floor) return false;
+  // Every lap driven: it got round to the finish (the furthest sample: the last can read 0 past the line)
+  let far = 0;
+  for (let i = 0; i < n; i++) far = Math.max(far, s[i * 5 + 4]);
+  if (far < laps * track.length - 40) return false;
+  // Never faster between two samples than the car goes
+  for (let i = 1; i < n; i++) if (Math.hypot(s[i * 5] - s[i * 5 - 5], s[i * 5 + 1] - s[i * 5 - 4]) > TOP_SPEED * SAMPLE_MS / 1000) return false;
+  return true;
+}
+
+/**
+ * The rivals: the real rows just above `me.t` (all of them when the player has no time yet), the nearest
+ * first, up to RIVALS; the places left go to the virtual drivers just above `me.t`. Rows are { jid, t, n, co }
+ * already checked; `virtual` is the ladder. Fastest first.
+ */
+export function choose({ rows = [], me = {}, virtual = [], n = RIVALS }) {
+  const mine = Number.isFinite(me.t) ? me.t : Infinity;
+  const above = rows.filter(r => r.jid !== me.jid && r.t < mine).sort((a, b) => a.t - b.t);
+  const out = above.slice(-n).map(r => ({ kind: 'real', jid: r.jid, n: r.n, co: r.co, t: r.t }));
+  // (the virtual ones just above the player, the nearest first; never one a hair from a rival already in)
+  const fills = virtual.filter(v => v.ghost.time < mine).sort((a, b) => b.ghost.time - a.ghost.time);
+  for (const v of fills) {
+    if (out.length >= n) break;
+    if (out.some(o => Math.abs(o.t - v.ghost.time) < APART)) continue;
+    out.push({ kind: 'virtual', q: v.q, t: v.ghost.time });
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+
+/** A ghost as the board keeps it: its race, without the name (the board row carries it). */
+export const encode = ghost => JSON.stringify({ v: ghost.v, track: ghost.track, len: ghost.len, time: ghost.time, clock: ghost.clock, s: ghost.s, gates: ghost.gates, ...(ghost.b ? { b: ghost.b } : {}) });
+export function decode(text) {
+  try { const o = JSON.parse(text); return o && typeof o === 'object' ? o : null; } catch (_) { return null; }
+}
+
+/** The circuit's key on the board: its id and its length, so a circuit drawn again starts a new board. */
+export const boardKey = track => `${track.id}-${Math.round(track.length)}`;
