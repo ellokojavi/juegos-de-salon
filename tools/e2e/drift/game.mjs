@@ -334,6 +334,17 @@ for (const width of [375, 320]) {
     // As every game's cover (C-8, cover-dialogs): «Empezar», then «📖 Instrucciones» and «👤 Entrar» in one
     // row, the steps folded into a dialog; the ranking with its tabs «Siempre» and «Amigos»
     ok(await b.evaluate("!!document.getElementById('btn-instrucciones') && !!document.getElementById('btn-cuenta') && !document.querySelector('#screen-intro details.panel')"), '320: cover: «Instrucciones» and «Entrar» as every cover, the steps not on the page');
+    // The instructions show the thumb at work (how-demo.js; the owner, 2026-12-01): open, the car is driven
+    // and the mark's dot moves; closed, it stops
+    await b.evaluate("document.getElementById('btn-instrucciones').click(); 1");
+    const dotAt = "document.querySelector('#how-demo .dr-touch-dot')?.style.transform || ''";
+    const seenDots = new Set(), seenDown = new Set();
+    for (let i = 0; i < 24; i++) { await sleep(250); seenDots.add(await b.evaluate(dotAt)); seenDown.add(await b.evaluate("document.getElementById('how-demo').classList.contains('dr-how--down')")); }
+    ok(await b.evaluate("(c => !!c && c.width > 0 && !!document.querySelector('#portada-instrucciones #how-demo'))(document.querySelector('#how-demo canvas'))") && seenDots.size > 3 && seenDown.has(true), `320: instructions: the demo drives and the thumb's mark moves (${seenDots.size} places, pressed ${[...seenDown]})`);
+    await b.evaluate("document.querySelector('#portada-instrucciones .portada-cerrar')?.click(); 1");
+    await sleep(400);
+    const still = await b.evaluate(dotAt); await sleep(800);
+    ok(await b.evaluate(dotAt) === still, '320: instructions: closed, the demo stops');
     ok(await b.evaluate("[...document.querySelectorAll('#board .rk-seg button')].map(x => x.textContent).join() === 'Siempre,Amigos' && document.querySelector('#board .rk-seg .on').dataset.p === 'siempre'"), '320: cover ranking: the tabs «Siempre» (on) and «Amigos»');
     await b.evaluate("document.querySelector('#board .rk-seg [data-p=amigos]').click(); 1");
     const friends = await b.evaluate("document.querySelector('#board .rk-lista').innerText.replace(/\\s+/g, ' ')");
