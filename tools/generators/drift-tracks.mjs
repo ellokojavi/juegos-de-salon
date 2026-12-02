@@ -39,15 +39,24 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as E from '../../public/labs/drift/engine.js';
-import { scenery, seeded, people } from '../../public/labs/drift/scenery.js';
+import { scenery, seeded, people, SETTINGS as LOOKS } from '../../public/labs/drift/scenery.js';
 import { park, parked } from '../../public/labs/drift/finale.js';
 import { LEVELS, driver } from '../../public/labs/drift/pacer.js';
 import { race } from './drift-humans.mjs';
 
 const OUT = fileURLToPath(new URL('../../public/labs/drift/circuits.js', import.meta.url));
 const OUT_DAY = fileURLToPath(new URL('../../public/labs/drift/circuits-day.js', import.meta.url));
+const OUT_SPECIAL = fileURLToPath(new URL('../../public/labs/drift/specials.js', import.meta.url));
 /** The pools (decision 20): the week's circuits, for the ranking and its ghosts, and the day's, for La Copa, Uno al día and Duels. */
 const POOL = 12, POOL_DAY = 28;
+/** The special stages (the rally turn, 2026-12-01: a road from A to B, raced once, a trial in the lab). */
+const POOL_SPECIAL = 3;
+/** A special stage's length, m, the autopilot's time over it, ms, and the road it keeps past its finish to stop on, m. */
+export const SPECIAL = [2500, 3100];
+const SPECIAL_RACE = [56000, 80000];
+export const SPECIAL_RUNOUT = 100;
+/** The hairpin's radius, m: the one bend a lap that every driver brakes for (a drift holds 26 m/s round it). */
+export const HAIRPIN = 26;
 /** A circuit is raced this many times (decision 18). */
 export const LAPS = 2;   // (3 until a tester, 2026-12-01: «se torna un poco aburrido en la segunda vuelta»)
 const DEG = Math.PI / 180;
@@ -77,7 +86,7 @@ export function end(pieces) {
 }
 
 /** A circuit's pieces, closed: arcs turning 360° in all, straights between them, two solved to close. */
-function pieces(rnd) {
+function pieces(rnd, open = false) {
   const pick = a => a[Math.floor(rnd() * a.length)];
   const RADII = [36, 45, 58, 75, 100, 140];
   for (let tries = 0; tries < 200; tries++) {
@@ -87,38 +96,55 @@ function pieces(rnd) {
     // about two in five to the right, each 45° to 110°; a bend often answers the one before it the other
     // way, an «S»; the lefts share what is left so the lap turns 360° (each within what its radius
     // allows). One bend a lap at most is the tight one (TIGHT), and only now and then
-    const n = 11 + Math.floor(rnd() * 4), arcs = [];
+    // An open stage (`open`: a road from A to B) is as long as two laps, with twice the bends, and
+    // closes on nothing: every bend takes its own angle, and the road only has to stay clear of itself
+    const n = open ? 18 + Math.floor(rnd() * 6) : 9 + Math.floor(rnd() * 4), arcs = [];
     for (let i = 0; i < n; i++) {
-      const prev = arcs[i - 1], left = prev && rnd() < 0.6 ? prev[0] !== 'L' : rnd() < 0.6;
-      arcs.push([left ? 'L' : 'R', pick(RADII.slice(1)), left ? 0 : 5 * Math.round((45 + rnd() * 65) / 5)]);
+      const prev = arcs[i - 1], left = prev && rnd() < 0.6 ? prev[0] !== 'L' : rnd() < (open ? 0.5 : 0.6);
+      arcs.push([left ? 'L' : 'R', pick(RADII.slice(1)), left && !open ? 0 : 5 * Math.round((45 + rnd() * 65) / 5)]);
     }
     if (rnd() < 0.6) arcs[Math.floor(rnd() * n)][1] = RADII[0];
+    // The hairpin (the rally turn, 2026-12-01: «horquilla de 180° que obligue a frenar»): on most laps
+    // one bend, either way, turns 165° to 180° at HAIRPIN m. Its angle is its own: a left one is not
+    // one of the lefts that share what closes the lap
+    const hair = rnd() < 0.7 ? arcs[1 + Math.floor(rnd() * (n - 2))] : null;
+    if (hair) { hair[1] = HAIRPIN; hair[2] = 165 + 5 * Math.floor(rnd() * 4); }
     const most = r => r < 50 ? 160 : r < 80 ? 140 : 120;
-    const lefts = arcs.filter(a => a[0] === 'L');
-    const need = 360 + arcs.reduce((t, a) => t + (a[0] === 'R' ? a[2] : 0), 0);
-    if (lefts.length < 3 || lefts.reduce((t, a) => t + most(a[1]), 0) < need || lefts.length * 30 > need) continue;
-    const w = lefts.map(() => 0.5 + rnd()), W = w.reduce((t, x) => t + x, 0);
-    lefts.forEach((a, k) => { a[2] = Math.max(30, Math.min(most(a[1]), 5 * Math.round(need * w[k] / W / 5))); });
-    // What rounding and the limits left over goes to the lefts with room for it, 5° at a time
-    let left = need - lefts.reduce((t, a) => t + a[2], 0);
-    for (let guard = 0; left !== 0 && guard < 200; guard++) {
-      const a = lefts[guard % lefts.length];
-      if (left > 0 && a[2] + 5 <= most(a[1])) { a[2] += 5; left -= 5; } else if (left < 0 && a[2] - 5 >= 30) { a[2] -= 5; left += 5; }
+    if (!open) {
+      const lefts = arcs.filter(a => a[0] === 'L' && a !== hair);
+      const need = 360 + arcs.reduce((t, a) => t + (a[0] === 'R' ? a[2] : a === hair ? -a[2] : 0), 0);
+      if (lefts.length < 3 || lefts.reduce((t, a) => t + most(a[1]), 0) < need || lefts.length * 30 > need) continue;
+      const w = lefts.map(() => 0.5 + rnd()), W = w.reduce((t, x) => t + x, 0);
+      lefts.forEach((a, k) => { a[2] = Math.max(30, Math.min(most(a[1]), 5 * Math.round(need * w[k] / W / 5))); });
+      // What rounding and the limits left over goes to the lefts with room for it, 5° at a time
+      let left = need - lefts.reduce((t, a) => t + a[2], 0);
+      for (let guard = 0; left !== 0 && guard < 200; guard++) {
+        const a = lefts[guard % lefts.length];
+        if (left > 0 && a[2] + 5 <= most(a[1])) { a[2] += 5; left -= 5; } else if (left < 0 && a[2] - 5 >= 30) { a[2] -= 5; left += 5; }
+      }
+      if (left !== 0) continue;
     }
-    if (left !== 0) continue;
     // Straights: one before each arc and one after the last (with the first, the start straight); a
     // bend the other way from the one before follows it closely more often than not (an «S»)
     const S = Array.from({ length: arcs.length + 1 }, (_, k) => k > 0 && k < arcs.length && arcs[k][0] !== arcs[k - 1][0] && rnd() < 0.7
-      ? Math.round(8 + rnd() * 22) : Math.round(12 + Math.pow(rnd(), 1.5) * 80));
+      ? Math.round(8 + rnd() * 22)
+      // (one straight in five is a long one, 100 to 190 m: until 2026-12-01 none passed 92 m, so no
+      // sweeper and no chicane, which need 100 m, was ever drawn)
+      : rnd() < 0.1 ? Math.round(100 + rnd() * 90) : Math.round(12 + Math.pow(rnd(), 1.5) * 80));
     // Sweepers: a long straight (not the start's, not a solved one) often bends gently on its way, a
     // wide S that leaves it where it was heading (the owner, 2026-11-27: «más curvas suaves»).
     // Chicanes: one long straight in four becomes a quick left-right-left (or right-left-right) that
     // leaves the car on its line
-    const sweep = S.map(() => {
-      const u = rnd();
-      if (u < 0.25) return { r: pick([60, 70, 85]), wave: true, left: rnd() < 0.5, lead: rnd(), chicane: 14 + Math.floor(rnd() * 9) };
-      return u < 0.5 ? { r: pick([300, 400, 500]), wave: rnd() < 0.5, left: rnd() < 0.5, lead: rnd() } : null;
-    });
+    const chicaneOf = () => ({ r: pick([60, 70, 85]), wave: true, left: rnd() < 0.5, lead: rnd(), chicane: 14 + Math.floor(rnd() * 9) });
+    const sweeperOf = () => ({ r: pick([300, 400, 500]), wave: rnd() < 0.5, left: rnd() < 0.5, lead: rnd() });
+    const sweep = S.map(() => { const u = rnd(); return u < 0.25 ? chicaneOf() : u < 0.5 ? sweeperOf() : null; });
+    // Most laps are given one of each on purpose (the rally turn, 2026-12-01: «chicana», «curva larga a
+    // fondo»): a straight made long enough to carry it, kept out of the two that are solved to close the lap
+    const forced = [];
+    for (const [chance, make, len] of [[0.5, chicaneOf, () => 125 + Math.round(rnd() * 30)], [0.5, sweeperOf, () => 140 + Math.round(rnd() * 50)]]) {
+      const m = 1 + Math.floor(rnd() * (arcs.length - 1));
+      if (rnd() < chance && !forced.includes(m)) { forced.push(m); S[m] = len(); sweep[m] = make(); }
+    }
     const straightOf = (m, out) => {
       const L = S[m], w = sweep[m];
       const arcs4 = w && w.wave ? 4 : 2, d = !w ? 0 : w.chicane ? (arcs4 * w.r * w.chicane * DEG <= 0.7 * L ? w.chicane : 0) : Math.min(14, Math.floor(0.6 * L / (arcs4 * w.r * DEG)));
@@ -139,13 +165,20 @@ function pieces(rnd) {
       out.push([k, r, d1], [k, Math.round(r * 0.7), d - d1]);
     };
     const seq = () => { const out = []; arcs.forEach((a, i) => { straightOf(i, out); arcOf(i, out); }); straightOf(arcs.length, out); return out; };
+    if (open) {
+      // 110 m after the start; the finish 60 m into a last straight that keeps SPECIAL_RUNOUT m past it to stop on
+      S[0] = Math.max(S[0], 110); S[arcs.length] = 60 + SPECIAL_RUNOUT;
+      const out = seq();
+      if (out.filter(p => p[0] !== 'S' && p[1] < TIGHT && p[1] !== HAIRPIN).length > 1) continue;
+      return [...out];
+    }
     // Solve two straights (not the start's ones) whose headings differ enough, so the road closes
     const heads = []; let h = Math.PI / 2;
     arcs.forEach((a, i) => { heads.push(h); h += (a[0] === 'L' ? 1 : -1) * a[2] * DEG; });
     const cand = [];
-    for (let i = 1; i < arcs.length; i++) for (let j = i + 1; j < arcs.length; j++) if (Math.abs(Math.sin(heads[j] - heads[i])) > 0.6) cand.push([i, j]);
-    if (!cand.length) continue;
-    const [i, j] = pick(cand);
+    for (let i = 1; i < arcs.length; i++) for (let j = i + 1; j < arcs.length; j++) if (!open && !forced.includes(i) && !forced.includes(j) && Math.abs(Math.sin(heads[j] - heads[i])) > 0.6) cand.push([i, j]);
+    if (!open && !cand.length) continue;
+    const [i, j] = open ? [0, 0] : pick(cand);
     sweep[i] = sweep[j] = null;
     // The start and finish on a straight: 110 m after the line, 60 m before it
     S[0] = Math.max(S[0], 110); S[arcs.length] = Math.max(S[arcs.length], 60);
@@ -159,7 +192,7 @@ function pieces(rnd) {
     S[i] = Math.round(Li * 10) / 10; S[j] = Math.round(Lj * 10) / 10;
     const out = seq();
     // At most one tight bend, and bends both ways with «S»s (standard 5)
-    if (out.filter(p => p[0] !== 'S' && p[1] < TIGHT).length > 1) continue;
+    if (out.filter(p => p[0] !== 'S' && p[1] < TIGHT && p[1] !== HAIRPIN).length > 1) continue;
     if (!bothWays(out)) continue;
     return [...out];
   }
@@ -189,7 +222,7 @@ export function bothWays(pieces) {
 export function clear(t, gap = 45, apart = 80) {
   const P = t.pts.filter((_, i) => i % 2 === 0), L = t.length;
   for (let a = 0; a < P.length; a++) for (let b = a + 1; b < P.length; b++) {
-    const ds = Math.min(P[b].s - P[a].s, L - (P[b].s - P[a].s));
+    const ds = t.loop ? Math.min(P[b].s - P[a].s, L - (P[b].s - P[a].s)) : P[b].s - P[a].s;
     if (ds > apart && Math.hypot(P[a].x - P[b].x, P[a].y - P[b].y) < gap) return false;
   }
   return true;
@@ -214,7 +247,8 @@ function straights(t, most = 1 / 800) {
 /** A circuit's ramp: on a straight, 30 m after its bend, with RAMP_MIN m of it ahead (and `rampRun`, checked once raced), 25 m clear of the lines. */
 export function ramp(stage, rnd) {
   const t = E.buildTrack({ ...stage, relief: false }), gates = t.gates.map(g => g.s);
-  const nearGate = (s, d) => gates.some(g => Math.abs(g - s) < d) || s < d;
+  // (on an open stage, none over its last stretch: the car lands before the finish and its run-out)
+  const nearGate = (s, d) => gates.some(g => Math.abs(g - s) < d) || s < d || (!t.loop && s > t.length - SPECIAL_RUNOUT - 220);
   for (const st of straights(t).filter(st => st.to - st.from >= 34 + RAMP_MIN).sort(() => rnd() - 0.5)) {
     const a0 = st.from + 30, room = st.to - st.from - 34 - RAMP_MIN, start = rnd() * room;
     for (let k = 0; k <= room; k += 2) {
@@ -225,12 +259,64 @@ export function ramp(stage, rnd) {
   return [];
 }
 
+/** A circuit the other way round: every bend mirrored, so the lap runs clockwise (the rally turn, 2026-12-01: every circuit ran anticlockwise). */
+export const mirror = pieces => pieces.map(([k, a, b]) => (k === 'S' ? [k, a] : [k === 'L' ? 'R' : 'L', a, b]));
+
+/**
+ * A stage's ford and its bridge (the rally turn, 2026-12-01: «un tramo angosto (puente) y un vado con
+ * agua»): `{ fords, narrow }`, each a list of one or none. Both stand on a straight stretch, away from
+ * the start and its pits, the lines, the ramp and its landing, and from each other. A ford only on a
+ * dirt road (scenery.js `surface`): no water runs across a paved one. The bridge is EXTRA.bridge m
+ * long, the ford the engine's own length.
+ */
+const EXTRA = { from: 260, end: 140, gate: 45, ramp: [70, 170], apart: 150, bridge: 44, fordRun: 50, bridgeRun: 80 };
+export function extras(stage, rnd) {
+  const t = E.buildTrack({ ...stage, relief: false }), out = {};
+  const gap = (a, b) => { const d = Math.abs(a - b); return t.loop ? Math.min(d, t.length - d) : d; };
+  const taken = [];
+  const ok = s => s > EXTRA.from && s < t.length - EXTRA.end - (t.loop ? 0 : SPECIAL_RUNOUT)
+    && t.gates.every(g => gap(g.s, s) > EXTRA.gate) && t.ramps.every(r => s < r.s - EXTRA.ramp[0] || s > r.s + EXTRA.ramp[1])
+    && taken.every(x => gap(x, s) > EXTRA.apart);
+  // (the bridge where the road runs straight; the ford also on a gentle bend)
+  const spot = (run, most = 1 / 300) => {
+    for (const st of straights(t, most).filter(st => st.to - st.from >= run).sort(() => rnd() - 0.5)) {
+      const s = Math.round((st.from + st.to) / 2);
+      if (ok(s)) { taken.push(s); return s; }
+    }
+    return null;
+  };
+  if (rnd() < 0.7) { const s = spot(EXTRA.bridgeRun); if (s !== null) out.narrow = [{ s, len: EXTRA.bridge }]; }
+  if (LOOKS[stage.setting]?.surface === 'dirt' && rnd() < 0.8) { const s = spot(EXTRA.fordRun, 1 / 130); if (s !== null) out.fords = [{ s }]; }
+  return out;
+}
+
 /** Standard 11: after the finish of run `g`, the pits' driver parks the car in its box within 8 s. */
 export function intoPits(g, pit) {
   if (!pit) return false;
   for (let i = 0; i < 120 * 8 && !parked(g, pit); i++) { E.step(g, park(g, pit)); g.events.length = 0; }
   return parked(g, pit) && Math.hypot(g.car.x - pit.stop.x, g.car.y - pit.stop.y) < 2;
 }
+
+/**
+ * What makes a stage its own (standard 13), from its data: 'hairpin', 'chicane' (arcs of one radius
+ * turning one way then the other with no straight between), 'sweeper' (the same at 300 m or more),
+ * 'bridge', 'ford', 'ramp'.
+ */
+export function features(stage) {
+  const out = new Set(), P = stage.pieces;
+  for (let i = 0; i < P.length; i++) {
+    const [k, r] = P[i], next = P[i + 1];
+    if (k === 'S') continue;
+    if (r === HAIRPIN) out.add('hairpin');
+    if (next && next[0] !== 'S' && next[0] !== k && next[1] === r) out.add(r >= 300 ? 'sweeper' : 'chicane');
+  }
+  if (stage.narrow?.length) out.add('bridge');
+  if (stage.fords?.length) out.add('ford');
+  if (stage.ramps?.length) out.add('ramp');
+  return [...out];
+}
+/** A stage has this many of them at least. */
+export const FEATURES = 3;
 
 /** Why draws were turned down, by standard (for tuning the generator: `WHY` after `pool()`). */
 export const WHY = {};
@@ -243,15 +329,18 @@ const no = r => { WHY[r] = (WHY[r] || 0) + 1; return true; };
  */
 export function standards(stage, { expert = true } = {}) {
   const t = E.buildTrack(stage);
-  if ((t.length < LAP[0] || t.length > LAP[1]) && no('len ' + Math.round(t.length / 200) * 200)) return null;
+  const [LEN, TIME] = t.loop ? [LAP, RACE] : [SPECIAL, SPECIAL_RACE];
+  if (features(stage).length < FEATURES && no('plain')) return null;
+  if ((t.length < LEN[0] || t.length > LEN[1]) && no('len ' + Math.round(t.length / 200) * 200)) return null;
   if (!clear(t) && no('clear')) return null;
-  const gap = (a, b) => { const d = Math.abs(b - a); return Math.min(d, t.length - d); };
+  const gap = (a, b) => { const d = Math.abs(b - a); return t.loop ? Math.min(d, t.length - d) : d; };
   if (t.ramps.some(r => t.gates.some(gt => gap(gt.s, r.s) < 25)) && no('ramp line')) return null;
   if (!t.ramps.length && !t.relief.some(f => f.kind === 'crest' || f.kind === 'whoops') && no('jump')) return null;
   const { stands, crowd } = people(t);
   if ((stands.length < 2 || crowd.filter(c => c.kind === 'fan').length < 30) && no('people')) return null;
   const land = scenery(t, stage.setting);
-  if ((!land.pit || !land.marshal) && no('pits')) return null;
+  // (an open stage has no pits: its car stops on the road past the finish)
+  if (t.loop && (!land.pit || !land.marshal) && no('pits')) return null;
   // The autopilot races it: the par, clean
   const g = E.newGame({ track: t });
   let hard = 0;
@@ -265,29 +354,43 @@ export function standards(stage, { expert = true } = {}) {
   const runs = straights(t);
   if (t.ramps.some((r, k) => { const st = runs.find(x => r.s >= x.from && r.s <= x.to); return !st || st.to - r.s < rampRun(rampV[k]); }) && no('ramp run')) return null;
   if ((g.mode !== 'done' || g.rescues || hard) && no('clean')) return null;
-  if ((g.t < RACE[0] || g.t > RACE[1]) && no('race ' + Math.round(g.t / 5000) * 5)) return null;
+  if ((g.t < TIME[0] || g.t > TIME[1]) && no('race ' + Math.round(g.t / 5000) * 5)) return null;
   const par = Math.round(g.t);
-  if (!intoPits(g, land.pit) && no('park')) return null;
+  if (t.loop && !intoPits(g, land.pit) && no('park')) return null;
+  // An open stage: the car stops on the road it has left (the engine brakes it past the finish)
+  if (!t.loop) {
+    for (let i = 0; i < 120 * 10 && g.car.v > 0.2; i++) { E.step(g); g.events.length = 0; }
+    if ((g.car.v > 0.2 || g.progress > t.length - 4) && no('runout')) return null;
+  }
   if (expert && !expertClean(t) && no('expert')) return null;
   return par;
 }
 
 /** Circuit number `slot` of a pool (`c` the week's, `d` the day's), drawn from seed n, or null if no draw meets every standard. */
 export function circuit(slot, n, kind = 'c', tries = 400) {
-  const setting = SETTINGS[slot % 3];
-  const rnd = seeded(kind === 'c' ? `drift:circuit:${n}` : `drift:day:${n}`);
+  const setting = SETTINGS[slot % 3], open = kind === 'ss';
+  const rnd = seeded({ c: `drift:circuit:${n}`, d: `drift:day:${n}`, ss: `drift:special:${n}` }[kind]);
+  const [LEN] = open ? [SPECIAL] : [LAP];
   for (let k = 0; k < tries; k++) {
-    const p = pieces(rnd);
+    let p = pieces(rnd, open);
     if (!p && no('pieces')) continue;
-    const stage = { id: `${kind}${String(slot + 1).padStart(2, '0')}`, loop: true, laps: LAPS, gates: 4 + Math.floor(rnd() * 2), setting, pieces: p };
+    // Every other one the other way round: half the circuits run clockwise
+    if (slot % 2) p = mirror(p);
+    const stage = open
+      ? { id: `${kind}${String(slot + 1).padStart(2, '0')}`, gates: 6 + Math.floor(rnd() * 2), runout: SPECIAL_RUNOUT, setting, pieces: p }
+      : { id: `${kind}${String(slot + 1).padStart(2, '0')}`, loop: true, laps: LAPS, gates: 4 + Math.floor(rnd() * 2), setting, pieces: p };
     const t = E.buildTrack({ ...stage, relief: false });
-    if ((t.length < LAP[0] || t.length > LAP[1]) && no('len ' + Math.round(t.length / 200) * 200)) continue;
+    if ((t.length < LEN[0] || t.length > LEN[1]) && no('len ' + Math.round(t.length / 200) * 200)) continue;
     if (!clear(t) && no('clear')) continue;
     const ramps = ramp(stage, rnd);
     if (ramps.length) stage.ramps = ramps;
+    Object.assign(stage, extras(stage, rnd));
     let par = standards(stage);
     // (a ramp without the room it needs: the circuit may still have its jump from the relief)
     if (par === null && stage.ramps) { delete stage.ramps; par = standards(stage); }
+    // (or a ford or a bridge the drivers do not take clean: the circuit without them)
+    if (par === null && stage.narrow) { delete stage.narrow; par = standards(stage); }
+    if (par === null && stage.fords) { delete stage.fords; par = standards(stage); }
     if (par === null) continue;
     return { ...stage, par };
   }
@@ -317,6 +420,16 @@ export function pool(kind = 'c', size = POOL) {
 const line = c => '  ' + JSON.stringify(c).replace(/"(\w+)":/g, '$1:').replace(/"/g, "'") + ',';
 function write(list, day = false) {
   const lines = list.map(line);
+  if (day === 'special') return `/**
+ * Drift: the special stages (the rally turn, 2026-12-01), generated by tools/generators/drift-tracks.mjs
+ * (do not edit by hand: change the generator and run it). Each is a road from A to B raced once, about
+ * as long as a circuit's two laps (\`par\`, ms, the autopilot's time), with the circuits' standards but
+ * the closing: no lap, no pits; \`runout\` m of road past the finish to stop on. A trial in the lab.
+ */
+export const SPECIALS = [
+${lines.join('\n')}
+];
+`;
   return day ? `/**
  * Drift: the circuits of the day (decision 20), generated by tools/generators/drift-tracks.mjs (do not
  * edit by hand: change the generator and run it), with the week's standards: two laps of about 40 s
@@ -351,7 +464,8 @@ if (import.meta.url === `file://${process.argv[1]}`) main();
 export const PAR_DRIFT = 0.02;
 async function check() {
   const pools = [['c', OUT, POOL, (await import('../../public/labs/drift/circuits.js')).CIRCUITS],
-    ['d', OUT_DAY, POOL_DAY, (await import('../../public/labs/drift/circuits-day.js')).DAILY]];
+    ['d', OUT_DAY, POOL_DAY, (await import('../../public/labs/drift/circuits-day.js')).DAILY],
+    ['ss', OUT_SPECIAL, POOL_SPECIAL, (await import('../../public/labs/drift/specials.js')).SPECIALS]];
   const bad = [];
   for (const [kind, f, size, list] of pools) {
     if (list.length !== size) bad.push(`${f.split('/').pop()}: ${list.length} circuits, not ${size}`);
@@ -364,7 +478,7 @@ async function check() {
       else if (Math.abs(again - par) > par * PAR_DRIFT) bad.push(`${c.id}: par ${again} against ${par}`);
     });
   }
-  console.log(!bad.length ? `✓ the ${POOL + POOL_DAY} circuits meet the standards` : `✗ ${bad.join('; ')}: run node tools/generators/drift-tracks.mjs`);
+  console.log(!bad.length ? `✓ the ${POOL + POOL_DAY} circuits and the ${POOL_SPECIAL} special stages meet the standards` : `✗ ${bad.join('; ')}: run node tools/generators/drift-tracks.mjs`);
   process.exit(bad.length ? 1 : 0);
 }
 
@@ -372,6 +486,6 @@ async function main() {
   if (process.argv.includes('--check')) return check();
   const week = pool('c', POOL);
   console.log('week', week.length, JSON.stringify(WHY));
-  const files = [[OUT, write(week)], [OUT_DAY, write(pool('d', POOL_DAY), true)]];
+  const files = [[OUT, write(week)], [OUT_DAY, write(pool('d', POOL_DAY), true)], [OUT_SPECIAL, write(pool('ss', POOL_SPECIAL), 'special')]];
   for (const [f, text] of files) { writeFileSync(f, text); console.log(`wrote ${f}`); }
 }

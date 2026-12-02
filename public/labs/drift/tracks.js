@@ -6,6 +6,9 @@
  *   ['L', radius, degrees]        an arc turning left
  *   ['R', radius, degrees]        an arc turning right
  *
+ * A circuit's pieces turn 360° to the left (anticlockwise) or to the right (clockwise: every other one
+ * of a pool, since 2026-12-01).
+ *
  * and, on top of the pieces:
  *
  *   gates: n                      the lines a lap is cut by, evenly spaced (the last is the finish)
@@ -13,18 +16,24 @@
  *   loop: true                    a closed circuit: the pieces turn 360° and end where they start, and
  *                                 the finish is the start line; raced `laps` times
  *   setting                       its scenery and weather (scenery.js)
+ *   narrow: [{ s, len }]          a bridge: the road closes to 8 m round `s` m (engine.js NARROW)
+ *   fords: [{ s }]                water across the road at `s` m: it drags the car that wades it
+ *   runout: n                     on an open stage, the road kept past the finish to stop on, m
  *
  * The real ones are circuits raced three times, about 26 s a lap, generated with their standards by
  * tools/generators/drift-tracks.mjs into circuits.js, one a week for everyone (decision 7), and into
  * circuits-day.js, one a day (decision 20). Only the three-line test stage (the e2e script, `?test`)
- * is written by hand. (Forks, narrow stretches, surfaces and boost pads left with v2.)
+ * is written by hand. (Forks, surfaces and boost pads left with v2; narrow stretches came back as bridges, 2026-12-01.)
  */
 import { CIRCUITS } from './circuits.js';
 import { MERCER } from './mercer.js';
+import { SPECIALS } from './specials.js';
 import { ZONA_SEMANA } from '../../assets/js/records.js';
 
 export const TRACKS = {
   ...Object.fromEntries(CIRCUITS.map(c => [c.id, c])),
+  // The special stages (the rally turn, 2026-12-01): a road from A to B, raced once, a trial in the lab
+  ...Object.fromEntries(SPECIALS.map(c => [c.id, c])),
   // Traced from a real shore (the owner, 2026-11-28): tools/generators/drift-mercer.mjs
   mercer: MERCER,
   // About 9 seconds for the autopilot: three lines, two gentle bends
@@ -54,11 +63,17 @@ export function dayOf(ms, tz = ZONA_SEMANA) {
  */
 export const weekOf = (ms, tz = ZONA_SEMANA) => Math.floor((dayOf(ms, tz) + 3) / 7);   // 1970-01-01 was a Thursday
 
+/** The special stages, in their order: one a week, like the circuits (`specialFor`), and each one in the 🔧 panel. */
+export const SPECIAL_IDS = SPECIALS.map(c => c.id);
+
 /** The n-th of a list, round and round. */
 const turn = (n, list) => list[((n % list.length) + list.length) % list.length];
 
 /** The circuit everyone drives in the week of `ms` (decision 7: one a week, the pool in turn). */
 export const circuitFor = ms => turn(weekOf(ms), ROTATION);
+
+/** The special stage everyone drives in the week of `ms`: the pool in turn, as the circuits. */
+export const specialFor = ms => turn(weekOf(ms), SPECIAL_IDS);
 
 /**
  * The circuit of the day (decision 20): one of the day's pool (circuits-day.js) in turn, the same for

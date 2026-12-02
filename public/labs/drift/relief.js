@@ -17,7 +17,7 @@
  * (Until 2026-11-30 the hills were up to 6 m, between the jumps, with small dips: 2.5 m.)
  *
  * The jumps (crests, whoops) go first, wherever the road runs nearly straight from a little before
- * them to 90 m after (a crest at top speed throws the car some 60 m, and it must land with room; the car
+ * them to 90 m after (a crest as late on that straight as it fits: the bend comes right after the landing) (a crest at top speed throws the car some 60 m, and it must land with room; the car
  * barely steers in the air), never on a ramp, nor on a line or within 25 m before one, nor near the start or the end.
  * Hills and valleys never throw the car, even boosted: their sharpest downward bend is capped (CALM),
  * so their height is what their length allows. The jumps sit on top of them.
@@ -47,6 +47,8 @@ const FLAT_START = 70, FLAT_END = 50, STRAIGHT_BEFORE = 20, STRAIGHT_AFTER = 90,
 const FLIGHT = 40, FLIGHT_K = 1 / 600;
 /** Room between two jumps, m (and up to twice that). */
 const JUMP_GAP = 160;
+/** How far a crest is moved on along its straight toward the bend that ends it, m at most. */
+const LATE = 200;
 /**
  * The sharpest downward bend (1/m) a hill or a dip may have: the ground falls away from a car only
  * past √(gravity / bend), here about 90 m/s, more than a boosted car's top speed.
@@ -103,6 +105,9 @@ export function relief(track) {
   const inside = (x, from, to) => (x >= from && x <= to) || (track.loop && (x + L <= to || x - L >= from));
   const straight = (from, to, most = STRAIGHT_K) => P.every(p => !inside(p.s, from, to) || Math.abs(p.k) <= most);
   const free = (from, to) => busy.every(([a, b]) => to < a || from > b);
+  // No jump into the water of a ford, nor onto a bridge (a narrow stretch): the car lands where it lands
+  const wetOrTight = [...(track.fords || []).map(f => [f.from, f.to]), ...(track.narrow || []).map(n => [n.s - n.len / 2 - 20, n.s + n.len / 2 + 20])];
+  const dry = (from, to) => wetOrTight.every(([a, b]) => to < a || from > b);
   const features = [];
   const add = (kind, from, len, a) => features.push({ kind, from: Math.round(from * 10) / 10, len: Math.round(len * 10) / 10, a: Math.round(a * 100) / 100 });
   // First the jumps, wherever the road runs straight enough, crests and whoops in turn, apart from each other
@@ -112,8 +117,15 @@ export function relief(track) {
     const kind = jumps % 2 ? 'whoops' : 'crest', K = KINDS[kind], len = Math.round(between(K.len) * 10) / 10, to = s + len;
     // …and no gate on it or just past it: a car hopping cannot steer through the posts
     const gateFree = (track.gates || []).every(g => g.s < s - 10 || g.s > to + 25);
-    if (to <= L - FLAT_END && gateFree && straight(s - STRAIGHT_BEFORE, to + STRAIGHT_AFTER) && straight(s, to + FLIGHT, FLIGHT_K) && free(s, to + STRAIGHT_AFTER)) {
+    const fits = at => at + len <= L - FLAT_END && (track.gates || []).every(g => g.s < at - 10 || g.s > at + len + 25)
+      && straight(at - STRAIGHT_BEFORE, at + len + STRAIGHT_AFTER) && straight(at, at + len + FLIGHT, FLIGHT_K) && free(at, at + len + STRAIGHT_AFTER) && dry(at - 20, at + len + STRAIGHT_AFTER);
+    if (gateFree && fits(s)) {
+      // As near the bend that ends its straight as it may stand (the rally turn, 2026-12-01: «cresta
+      // antes de una curva»): the car lands and the bend is there, instead of a jump lost in the middle
+      // of a straight. A crest only: whoops stay where they fall
+      if (kind === 'crest') for (let k = 0; k < LATE / 10 && fits(Math.round((s + 10) * 10) / 10); k++) s = Math.round((s + 10) * 10) / 10;
       add(kind, s, len, between(K.a));
+      const to = s + len;
       jumps++;
       s = to + JUMP_GAP + rnd() * JUMP_GAP;
     } else s += 10;

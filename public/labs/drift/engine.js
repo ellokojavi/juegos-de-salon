@@ -44,6 +44,11 @@
  * rolling (`rescue`).
  * Events: `scrape`, `crash` (a hard hit), `rescue`.
  *
+ * **Narrow stretches and fords** (the rally turn, 2026-12-01). A stage's `narrow: [{ s, len }]` closes
+ * the road to `NARROW` m round `s` (a bridge), easing in and out over `NARROW_TAPER` m: the kerb and
+ * the barrier follow each point's own width (`p.w`). Its `fords: [{ s, len }]` are water across the
+ * road: a car on the ground in one drags (`fordDrag`) and `car.wet` says so. Events: `splash` (in).
+ *
  * The road rises and falls (relief.js): uphill takes speed and downhill gives it (`slope`), and over a
  * crest or a ramp taken fast the car flies (`car.air`): `car.z` is its height above the ground under it,
  * `car.e` the ground's height there, `car.vz` its own vertical speed. In the air it steers a little.
@@ -108,6 +113,7 @@ export const TUNING = {
   rescueSpeed: 12,        // m/s it is put back at
   streakStep: 0.2,        // a streak's turbo burns this share longer for each turbo before it…
   streakMax: 3,           // …counting this many at most (× 1.6)
+  fordDrag: 12,           // m/s² while the car wades a ford (a 14 m ford at the top speed costs about 4 m/s)
 };
 /** The values as shipped, to compare a tuned run against and to put back. */
 export const DEFAULT_TUNING = Object.freeze({ ...TUNING });
@@ -118,6 +124,12 @@ export const CAR_WIDTH = 1.8;
 export const SAMPLE = 2;
 /** The road's width, m: the same everywhere. */
 export const ROAD_WIDTH = 12;
+/** A narrow stretch's width, m (a bridge), and how far the road eases to it at each end, m. */
+export const NARROW = 8, NARROW_TAPER = 16;
+/** A ford's length along the road when the stage gives none, m. */
+export const FORD_LEN = 14;
+/** How far before its end an open stage's finish line stands, m, when the stage gives no `runout`. */
+export const RUNOUT = 6;
 /** How far the road eases from one piece's curvature into the next: two passes of a box this many
  *  points either side (about 2 × 2 × EASE × SAMPLE m from the first change to the full bend). */
 export const EASE = 6;
@@ -205,18 +217,28 @@ export function buildTrack(stage) {
     for (const p of pts) { p.x -= gx * p.s / length; p.y -= gy * p.s / length; }
   }
   const at = s0 => { let i = 0; while (i < pts.length - 1 && pts[i].s < s0) i++; return i; };
+  // The narrow stretches: each point's own width (the scenes, the kerb and the barrier read `p.w`)
+  const apart = (a, b) => { const d = Math.abs(a - b); return stage.loop ? Math.min(d, length - d) : d; };
+  for (const n of stage.narrow || []) for (const p of pts) {
+    const u = clamp(1 - (apart(p.s, n.s) - n.len / 2) / NARROW_TAPER, 0, 1);
+    if (u > 0) p.w = Math.min(p.w, ROAD_WIDTH - (ROAD_WIDTH - NARROW) * u * u * (3 - 2 * u));
+  }
   const half = ROAD_WIDTH / 2 + TUNING.kerb;
   const gates = [];
   for (let i = 1; i <= stage.gates; i++) {
     // The finish sits a little before the end of the road; on a circuit it is the start line itself
-    const idx = at((stage.loop ? length : length - 6) * i / stage.gates), p = pts[idx];
+    const idx = at((stage.loop ? length : length - (stage.runout ?? RUNOUT)) * i / stage.gates), p = pts[idx];
     gates.push({ i: idx, s: p.s, x: p.x, y: p.y, h: p.h, half });
   }
   // A ramp: a wedge across the whole road at `s` m
   const ramps = (stage.ramps || []).map(r => { const p = pts[at(r.s)]; return { x: p.x, y: p.y, h: p.h, s: p.s, half, len: 5 }; });
-  const track = { id: stage.id, loop: !!stage.loop, laps: stage.loop ? Math.max(1, stage.laps || 1) : 1, setting: stage.setting || 'meadow', pts, length, gates, ramps };
+  // A ford: water across the whole road from `from` to `to` m
+  const fords = (stage.fords || []).map(f => { const len = f.len || FORD_LEN, p = pts[at(f.s)]; return { x: p.x, y: p.y, h: p.h, s: p.s, e: 0, len, from: p.s - len / 2, to: p.s + len / 2, half: p.w / 2 + TUNING.kerb }; });
+  const narrow = (stage.narrow || []).map(n => ({ s: n.s, len: n.len }));
+  const track = { id: stage.id, loop: !!stage.loop, laps: stage.loop ? Math.max(1, stage.laps || 1) : 1, setting: stage.setting || 'meadow', pts, length, gates, ramps, fords, narrow };
   // The relief last: it keeps its jumps away from the ramps
   if (stage.relief !== false) relief(track); else { track.relief = []; for (const p of pts) { p.e = 0; p.g = 0; } }
+  for (const f of fords) f.e = heightAt(track, f.s);
   walls(track);
   track.pickups = placePickups(track);
   return track;
@@ -224,8 +246,7 @@ export function buildTrack(stage) {
 
 /** The barriers' lines for the scenes: each side's, out where the pits open it (`opening`). */
 function walls(track) {
-  const half = ROAD_WIDTH / 2 + TUNING.kerb;
-  const wall = sd => track.pts.map(p => { const o = half + opening(track, p.s, sd); return { x: p.x - Math.sin(p.h) * sd * o, y: p.y + Math.cos(p.h) * sd * o, e: p.e || 0 }; });
+  const wall = sd => track.pts.map(p => { const o = p.w / 2 + TUNING.kerb + opening(track, p.s, sd); return { x: p.x - Math.sin(p.h) * sd * o, y: p.y + Math.cos(p.h) * sd * o, e: p.e || 0 }; });
   track.walls = { left: wall(1), right: wall(-1) };
 }
 
@@ -273,7 +294,7 @@ function frame(p, x, y) {
 /* ------------------------------------------------------------------ */
 
 /** The saved runs' version: a run saved by an older engine is not resumed (game.js). */
-export const RUN_VERSION = 3;   // 3 since two laps (2026-12-01)
+export const RUN_VERSION = 4;   // 3 since two laps (2026-12-01); 4 since the circuits were drawn again with fords and bridges
 
 /**
  * A new run on `track` (from buildTrack). `mode`: 'ready' waits for the first throttle to start the
@@ -281,7 +302,7 @@ export const RUN_VERSION = 3;   // 3 since two laps (2026-12-01)
  */
 export function newGame({ track, mode = 'ready' }) {
   const p = track.pts[0];
-  const car = { x: p.x, y: p.y, h: p.h, th: p.h, v: 0, vx: 0, vy: 0, lead: 0, steer: 0, throttle: 0, brake: 0, surface: 'road', slip: 0, speed: 0, px: p.x, py: p.y, ph: p.h, z: 0, vz: 0, air: false, airT: 0, e: heightAt(track, 0), w: 0, drifting: 0, scraping: 0, stun: 0 };
+  const car = { x: p.x, y: p.y, h: p.h, th: p.h, v: 0, vx: 0, vy: 0, lead: 0, steer: 0, throttle: 0, brake: 0, surface: 'road', wet: false, slip: 0, speed: 0, px: p.x, py: p.y, ph: p.h, z: 0, vz: 0, air: false, airT: 0, e: heightAt(track, 0), w: 0, drifting: 0, scraping: 0, stun: 0 };
   return {
     v: RUN_VERSION, track, car, mode,
     t: 0, gate: 0, lap: 0, lapStart: 0, lapTimes: [], splits: [],
@@ -321,7 +342,7 @@ export function step(g, input = IDLE) {
     car.vx = Math.cos(car.th) * car.v; car.vy = Math.sin(car.th) * car.v;
     car.x += car.vx * dt; car.y += car.vy * dt;
     car.lead *= Math.exp(-dt / 0.15); car.h = wrap(car.th + car.lead);
-    car.slip = 0; car.speed = car.v; car.scraping = 0;
+    car.slip = 0; car.speed = car.v; car.scraping = 0; car.wet = false;
     locate(g);
     barrier(g);
     const e = heightAt(track, g.progress);
@@ -363,7 +384,7 @@ export function step(g, input = IDLE) {
   if (Math.abs(off) > most) car.th = wrap(p0.h + Math.sign(off) * most);
 
   // 5. What turning, drifting and the kerb cost
-  v = Math.max(0, v - (T.scrub * car.steer * car.steer * v / T.top + (car.drifting ? T.driftDrag : 0) + (car.surface === 'kerb' ? T.kerbDrag : 0) + (car.scraping ? T.wallDrag : 0)) * dt);
+  v = Math.max(0, v - (T.scrub * car.steer * car.steer * v / T.top + (car.drifting ? T.driftDrag : 0) + (car.surface === 'kerb' ? T.kerbDrag : 0) + (car.scraping ? T.wallDrag : 0) + (car.wet ? T.fordDrag : 0)) * dt);
 
   // 6. Move, and find the car on the road
   car.v = v;
@@ -371,8 +392,9 @@ export function step(g, input = IDLE) {
   car.x += car.vx * dt; car.y += car.vy * dt;
   locate(g);
 
-  // 7. The kerb and the barrier
+  // 7. The kerb and the barrier, and the water of a ford
   barrier(g);
+  wade(g);
 
   // 8. The heading, which is only a look: the nose leans into a bend, and leads it in a drift
   const lead = car.drifting ? car.drifting * T.driftAngle * DEG * (0.6 + 0.4 * Math.abs(car.steer)) : -car.steer * T.gripAngle * DEG * Math.min(1, car.v / T.top);
@@ -460,16 +482,20 @@ function barrier(g) {
   if (a <= half - 0.1) return;
   car.scraping = car.air ? 0 : sg;
   if (a <= half) return;
-  const d = wrap(car.th - p.h), vn = car.v * Math.sin(d) * sg;   // m/s into the barrier
+  // (where the road narrows to a bridge the barrier itself comes in across the car's way: `lean`, the
+  // angle it stands at against the road, is part of how hard the car meets it and of where it is sent)
+  const q = g.track.pts[Math.min(g.idx + 1, g.track.pts.length - 1)];
+  const lean = q.s > p.s && q.w < p.w ? Math.atan((p.w - q.w) / 2 / (q.s - p.s)) : 0;
+  const d = wrap(car.th - p.h), vn = car.v * Math.sin(d * sg + lean);   // m/s into the barrier
   car.x += Math.sin(p.h) * (g.side - sg * half); car.y -= Math.cos(p.h) * (g.side - sg * half);
   g.side = sg * half;
   if (vn <= 0) return;
   // Under `wallFrom` it is a graze: the car is turned along the barrier and slides on (what that costs
   // is `wallDrag`, while it lasts), so a thumb held into the barrier still drives, slowly
-  if (vn < T.wallFrom) { car.th = wrap(p.h - sg * T.wallOut * vn / T.wallFrom); car.vx = Math.cos(car.th) * car.v; car.vy = Math.sin(car.th) * car.v; return; }
+  if (vn < T.wallFrom) { car.th = wrap(p.h - sg * (lean + T.wallOut * vn / T.wallFrom)); car.vx = Math.cos(car.th) * car.v; car.vy = Math.sin(car.th) * car.v; return; }
   const full = clamp((vn - T.wallFrom) / (T.wallFull - T.wallFrom), 0, 1), hard = vn > T.hardVn;
-  car.v = Math.max(0, (car.v * Math.cos(d) - T.wallMu * vn) * (1 - T.wallFlat * full - (hard ? T.hardLoss : 0)));
-  car.th = wrap(p.h - sg * T.wallOut);
+  car.v = Math.max(0, (car.v * Math.cos(d * sg + lean) - T.wallMu * vn) * (1 - T.wallFlat * full - (hard ? T.hardLoss : 0)));
+  car.th = wrap(p.h - sg * (lean + T.wallOut));
   car.vx = Math.cos(car.th) * car.v; car.vy = Math.sin(car.th) * car.v;
   car.stun = Math.max(car.stun, T.stun * full);
   g.boost = 0; g.boostLevel = 0;
@@ -482,6 +508,16 @@ function barrier(g) {
     g.streak = 0;
     g.events.push({ type: hard ? 'crash' : 'scrape', vn: Math.round(vn * 10) / 10, side: sg });
   }
+}
+
+/** Whether `s` m round the lap is in a ford. */
+export const inFord = (track, s) => (track.fords || []).some(f => s >= f.from && s <= f.to);
+
+/** A ford under the car: `car.wet` while it wades (the drag is step 5's), `splash` as it goes in. */
+function wade(g) {
+  const car = g.car, wet = !car.air && inFord(g.track, g.progress);
+  if (wet && !car.wet && g.mode === 'play') g.events.push({ type: 'splash', speed: Math.round(car.v) });
+  car.wet = wet;
 }
 
 /** How fast the ground under the car rises (m/s): the road's grade times the car's speed along it. */

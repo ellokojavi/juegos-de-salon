@@ -54,8 +54,10 @@ await ok('the ladder: every virtual driver a real race of the circuit, slowest f
   assert.ok(L.length >= LADDER.length - 2, `${L.length} of ${LADDER.length} finished`);
   assert.ok(L.every((v, i) => !i || v.ghost.time <= L[i - 1].ghost.time));
   const ace = raceOf(track, ACE, { seed: `rival:3:${track.id}` });
-  // (each a single race on its own seed: on laps of 40 s two near the top land a few tenths either side)
-  assert.ok(L.every(v => v.ghost.time >= ace.time * 0.99), 'none faster than the ace');
+  // (each a single race on its own seed: on laps of 40 s those near the top land either side of the ace,
+  // by up to 2.5 % since the hairpins, 2026-12-01, where a braking point a metre late is worth tenths;
+  // what a real run is held to is FLOOR × the ladder's own fastest, `floorOf`)
+  assert.ok(L.every(v => v.ghost.time >= ace.time * 0.97), 'none faster than the ace');
   assert.ok(L.every(v => realistic(v.ghost, track, floor)), 'each one believed');
   // From about the novice's time to the ace's, with no step over 12 % between two (a rival is near)
   const novice = pacerGhost(track, { level: 'novice' }).time;

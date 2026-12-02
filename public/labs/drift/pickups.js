@@ -26,7 +26,7 @@
  *
  * Each is taken once a lap, by driving through it (`R` m either side of it; under the arch, ARCH_HALF): it is back on the next lap. The race clock is the engine's `g.t` less `g.bonus` (engine.js `raceTime`).
  *
- *   place(track)   → [{ kind, s, side, x, y, h, e }], kept as track.pickups (circuits only)
+ *   place(track)   → [{ kind, s, side, x, y, h, e }], kept as track.pickups (a circuit's, and an open stage's since the rally turn)
  *   collect(g)     takes what the car drove through this step: g.bonus, the turbo, events `pickup`
  */
 
@@ -43,15 +43,24 @@ const CLEAR = 35;
 /** The clocks' place: this far off the centre, m; the gold one this far inside the kerb. */
 const OFF = 3.5, KERB_IN = 1.1;
 
+/** An open stage shorter than this (m) carries nothing. */
+const SHORT = 600;
 const wrapGap = (L, a, b) => { const d = Math.abs(b - a) % L; return Math.min(d, L - d); };
 
 export function place(track) {
-  if (!track.loop) return [];
+  // (a short open stage, the test's three lines, has none: under SHORT m there is no room to drive for one)
+  if (!track.loop && track.length < SHORT) return [];
   const P = track.pts, L = track.length;
-  const banned = s => track.gates.some(g => wrapGap(L, g.s, s) < CLEAR) || track.ramps.some(r => wrapGap(L, r.s, s) < CLEAR + 10)
+  // (on an open stage a distance is a distance: nothing wraps round a line; and nothing before the start's first metres)
+  const gapOf = track.loop ? (a, b) => wrapGap(L, a, b) : (a, b) => Math.abs(b - a);
+  const banned = s => track.gates.some(g => gapOf(g.s, s) < CLEAR) || track.ramps.some(r => gapOf(r.s, s) < CLEAR + 10)
+    || (!track.loop && (s < 100 || s > track.gates.at(-1).s - CLEAR))
+    // (nor in the water of a ford, nor where the road narrows to a bridge: a clock 3.5 m off the centre has no room there)
+    || (track.fords || []).some(f => s > f.from - CLEAR && s < f.to + CLEAR)
+    || (track.narrow || []).some(n => gapOf(n.s, s) < n.len / 2 + CLEAR)
     || (track.relief || []).some(f => (f.kind === 'crest' || f.kind === 'whoops') && s > f.from - CLEAR && s < f.from + f.len + CLEAR);
   const out = [];
-  const free = s => !banned(s) && out.every(o => wrapGap(L, o.s, s) >= 40);
+  const free = s => !banned(s) && out.every(o => gapOf(o.s, s) >= 40);
   const put = (kind, i, side) => {
     const p = P[i];
     out.push({ kind, s: p.s, side, x: p.x - Math.sin(p.h) * side, y: p.y + Math.cos(p.h) * side, h: p.h, e: p.e || 0, i });
@@ -91,7 +100,7 @@ export function place(track) {
   for (let c = 0; c < n; c++) {
     const want = L * (c + 0.5) / n;
     const near = P.map((p, i) => i).filter(i => i < P.length - 1 && Math.abs(P[i].k) < 1 / 250 && free(P[i].s))
-      .sort((a, b) => wrapGap(L, P[a].s, want) - wrapGap(L, P[b].s, want));
+      .sort((a, b) => gapOf(P[a].s, want) - gapOf(P[b].s, want));
     if (near.length) put('clock', near[0], (c % 2 ? -1 : 1) * OFF);
   }
   return out.sort((a, b) => a.s - b.s);

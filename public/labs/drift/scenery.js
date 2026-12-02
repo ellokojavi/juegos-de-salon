@@ -27,6 +27,7 @@ export const DRIFT_COLOURS = ['#fff4d6', '#2ee6d6', '#ff7a1a', '#8a4dff'];
 
 export const SETTINGS = {
   meadow: {
+    surface: 'dirt',
     ground: '#3f6b34', patches: ['rgba(90, 140, 70, 0.16)', 'rgba(40, 80, 35, 0.18)', 'rgba(140, 150, 80, 0.14)'],
     shoulder: '#7f7d72', road: '#57575c', ruts: null, lines: 'rgba(250, 250, 245, 0.85)', centre: 'rgba(255, 214, 90, 0.9)',
     shadow: 'rgba(10, 30, 10, 0.35)', sun: [0.55, -0.45],
@@ -36,6 +37,7 @@ export const SETTINGS = {
     dust: [205, 185, 140], tint: null, tyre: 'rgba(70, 52, 32, A)',
   },
   forest: {
+    surface: 'dirt',
     ground: '#3a2c21', patches: ['rgba(20, 14, 10, 0.25)', 'rgba(120, 110, 100, 0.14)', 'rgba(90, 60, 35, 0.2)'],
     shoulder: '#655d53', road: '#4b4643', ruts: null, lines: 'rgba(245, 235, 220, 0.8)', centre: 'rgba(255, 200, 80, 0.85)',
     shadow: 'rgba(20, 8, 0, 0.45)', sun: [1.5, -0.35],
@@ -45,6 +47,7 @@ export const SETTINGS = {
     dust: [190, 150, 110], tint: 'rgba(255, 120, 40, 0.13)', tyre: 'rgba(30, 20, 12, A)',
   },
   plain: {
+    surface: 'tarmac',
     ground: '#556238', patches: ['rgba(120, 120, 60, 0.16)', 'rgba(50, 65, 35, 0.18)', 'rgba(150, 140, 90, 0.14)'],
     shoulder: '#77705c', road: '#4a4a50', ruts: null, lines: 'rgba(245, 245, 240, 0.8)', centre: 'rgba(255, 214, 90, 0.85)',
     shadow: 'rgba(10, 10, 30, 0.4)', sun: [-1.1, -0.7],
