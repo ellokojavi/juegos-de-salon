@@ -8766,7 +8766,11 @@
       "error": "✗ 320: rivals: the standings follow the race (the gaps change)",
       "signature": "2af9f7d892",
       "date": "2026-12-02T22:09:48.785Z",
-      "fix": null,
+      "fix": {
+        "commit": "cff60d9318421e483e18d65d503c5e0591db77a5",
+        "date": "2026-12-02T22:27:57.335Z",
+        "stat": "0 file(s) +0 −0: "
+      },
       "flaky": false
     }
   ]
