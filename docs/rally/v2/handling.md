@@ -206,8 +206,8 @@ The same generator, proportioned for the new car. Changes to `pieces()` and the 
 | Tightening bends | from 45 m, to 0.6 of the radius | from 60 m, to **0.7** |
 | Solved straights | 20 to 220 m | 20 to 300 m |
 | Start straight | 60 m | **170 m** or more (110 m before the line's first bend, 60 m after the last one) |
-| Lap length | 500 to 850 m | **950 to 1 200 m** |
-| The race (`RACE`, the autopilot's laps) | 78 to 90 s | **72 to 90 s** for three laps; **46 to 62 s** for two since 2026-12-01 |
+| Lap length | 500 to 850 m | **950 to 1 200 m**; **1 450 to 1 750 m** since 2026-12-01 (11 to 14 bends, five or more each way, three «S»s) |
+| The race (`RACE`, the autopilot's laps) | 78 to 90 s | **72 to 90 s** for three laps; **46 to 62 s** for two since 2026-12-01; **68 to 84 s** for two with the longer laps |
 | Clear of itself (`clear`) | 30 m | **45 m** (the road is wider and has barriers) |
 | Width (`ROAD_WIDTH`) | 7 m, 9 on hairpins, 5.2 narrow | **12 m everywhere** |
 | Standard 5b (narrow stretch) | required | **removed** (`narrow`, `NARROW`) |
@@ -240,7 +240,7 @@ three laps each, two seeds**:
 | Target | Expert | Intermediate | Novice |
 |---|---|---|---|
 | Finishes every race with no rescue | yes | yes | yes |
-| Lap, against the expert's | 24 to 29 s | 1.01 to 1.10 × | 1.04 to 1.20 × |
+| Lap, against the expert's | 24 to 29 s (30 to 38 s with the laps of 2026-12-01) | 1.01 to 1.10 × | 1.04 to 1.20 × |
 | Barrier touches a lap | under 0.3 | under 2.5 | under 4 |
 | Hard hits a lap | 0 | under 1 | under 1.5 |
 | Median speed | over 0.9 × top | over 0.85 × | over 0.85 × |
@@ -296,7 +296,7 @@ laps at least 8 % slower than the intermediate (as built: 45 % slower, 10 touche
       turbo; a 30° hit at 40 m/s leaves the car moving along the barrier at 12 to 24 m/s; held
       against the barrier for 10 s the car still makes progress; stopped facing back for 2 s it is
       rescued; no input for a whole run never throws.
-- [ ] The generator's `--check` passes for the 40 circuits; a lap is 950 to 1 200 m, 12 m wide.
+- [ ] The generator's `--check` passes for the 40 circuits; a lap is 1 450 to 1 750 m, 12 m wide.
 - [ ] One `TUNING` for both views; `git grep` finds no `gravel`, `solids`, `needsReset`, `reverse`,
       `branches` in `public/labs/drift/`.
 - [ ] The drift e2e passes at 375 and 320; nothing off screen, no console error.

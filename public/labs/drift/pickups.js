@@ -4,23 +4,27 @@
  * incentivo correcto»). Three kinds, each lap, the same for everyone (placed from the circuit's own
  * shape, no randomness):
  *
- *   clock   ⏱️ −1 s off the race clock. Two a lap (one per 500 m), on the straighter stretches, 3.5 m
+ *   clock   ⏱️ −1 s off the race clock. One per 500 m of the lap (three or four), on the straighter stretches, 3.5 m
  *           off the centre, one side then the other: the car must be put there.
  *   gold    ⏱️ −3 s. One a lap, at the exit of the lap's tightest bend, on its outside, a metre from
  *           the kerb: where a car that came out of the bend too fast meets the barrier. The risk is
  *           the price: a hit costs about as much as it gives.
- *   ring    ⚡ a turbo (level 2's push for RING_TIME s). One a lap, at the start of its longest straight,
- *           in the middle of the road: the easy one, there for the feel of speed.
+ *   arch    ⚡ a turbo (level 2's push for ARCH_TIME s). One a lap, at the start of its longest straight:
+ *           an arch over part of the road, chevrons on the road under it, so a car that passes it speeds
+ *           up (the owner, 2026-12-01: «cambia el anillo de velocidad por un arco de velocidad o algo que
+ *           denote que al pasar debiese el auto acelerar»). It spans ARCH_HALF m either side of its
+ *           middle, ARCH_OFF m off the centre on the inside of the bend that follows, so a car that does
+ *           not go under it gets nothing (the owner, 2026-12-01: «debe cubrir parte de la pista, no
+ *           completamente, para que un usuario que no pase por él no tenga el beneficio»).
  *
- * Why these amounts: a race is two laps of about 28 s, and the medals were 12 % and 20 % behind the
- * simulated expert (pacer.js), some 7 and 11 s. Everything on the road is worth 5 s a lap, 10 s a race;
+ * Why these amounts: a race is two laps of about 40 s, and the medals 25 % and 40 % behind the
+ * simulated expert (pacer.js). Everything on the road is worth 6 s a lap (three or four clocks and the gold);
  * the simulated expert and intermediate drive for the clocks (pacer.js `grab`), so the medals' times
  * already count them: a player who leaves them on the road gives the medals away, and one who takes
  * them all, as the expert does, races for gold. −5 and −10 s pieces would be worth a medal each and
- * make the driving count for nothing.
+ * make the driving count for nothing. (Two clocks a lap until the laps grew to 1 450 to 1 750 m.)
  *
- * Each is taken once a lap, by driving through it (`R` m either side of it): it is back on the next
- * lap. The race clock is the engine's `g.t` less `g.bonus` (engine.js `raceTime`).
+ * Each is taken once a lap, by driving through it (`R` m either side of it; under the arch, ARCH_HALF): it is back on the next lap. The race clock is the engine's `g.t` less `g.bonus` (engine.js `raceTime`).
  *
  *   place(track)   → [{ kind, s, side, x, y, h, e }], kept as track.pickups (circuits only)
  *   collect(g)     takes what the car drove through this step: g.bonus, the turbo, events `pickup`
@@ -28,10 +32,12 @@
 
 /** Each kind's worth: ms off the clock, or the turbo's push. */
 export const WORTH = { clock: 1000, gold: 3000 };
-/** The ring's turbo: level 2's push, this many s. */
-export const RING_TIME = 1.1;
+/** The arch's turbo: level 2's push, this many s. */
+export const ARCH_TIME = 1.1;
 /** How far either side of a piece the car takes it, m (half the car's width and the piece's own). */
 export const R = 1.7;
+/** The arch's reach either side of its middle, m (5.2 m of the road's 12), and its middle off the centre, m. */
+export const ARCH_HALF = 2.6, ARCH_OFF = 3;
 /** How far from the lines, the ramps and the jumps a piece stays, m (a split is not a pickup's place). */
 const CLEAR = 35;
 /** The clocks' place: this far off the centre, m; the gold one this far inside the kerb. */
@@ -50,7 +56,7 @@ export function place(track) {
     const p = P[i];
     out.push({ kind, s: p.s, side, x: p.x - Math.sin(p.h) * side, y: p.y + Math.cos(p.h) * side, h: p.h, e: p.e || 0, i });
   };
-  // The ring: 20 m into the longest straight that has room for it (its points nearly straight, |k| < 1/400)
+  // The arch: 20 m into the longest straight that has room for it (its points nearly straight, |k| < 1/400)
   const straights = [];
   for (let i = 0; i < P.length - 1; i++) {
     if (Math.abs(P[i].k) >= 1 / 400 || (i && Math.abs(P[i - 1].k) < 1 / 400)) continue;
@@ -61,7 +67,12 @@ export function place(track) {
   for (const st of straights.sort((a, b) => b.len - a.len)) {
     let i = st.i;
     while (i < P.length - 1 && (P[i].s - P[st.i].s < 20 || !free(P[i].s))) i++;
-    if (P[i].s - P[st.i].s <= st.len - 30) { put('ring', i, 0); break; }
+    if (P[i].s - P[st.i].s > st.len - 30) continue;
+    // (on the inside of the bend the straight leads to: a k over 0 turns left, and a side over 0 is left)
+    let j = i;
+    while (j < P.length - 1 && Math.abs(P[j].k) < 1 / 400) j++;
+    put('arch', i, (Math.sign(P[j].k) || 1) * ARCH_OFF);
+    break;
   }
   // The gold clock: on the outside of the tightest bend's exit, 10 m past where the bend opens out
   const order = P.map((p, i) => i).filter(i => Math.abs(P[i].k) > 0).sort((a, b) => Math.abs(P[b].k) - Math.abs(P[a].k));
@@ -102,9 +113,9 @@ export function collect(g, fire) {
     const along = (car.x - pk.x) * c + (car.y - pk.y) * s, before = (car.px - pk.x) * c + (car.py - pk.y) * s;
     if (!(before < 0 && along >= 0)) continue;
     const side = -(car.x - pk.x) * s + (car.y - pk.y) * c;
-    if (Math.abs(side) > R || car.z > 1.5) continue;
+    if (Math.abs(side) > (pk.kind === 'arch' ? ARCH_HALF : R) || car.z > 1.5) continue;
     g.taken[k] = g.lap;
-    if (pk.kind === 'ring') fire();
+    if (pk.kind === 'arch') fire();
     else g.bonus = (g.bonus || 0) + WORTH[pk.kind];
     g.events.push({ type: 'pickup', kind: pk.kind, ms: WORTH[pk.kind] || 0, k });
   }

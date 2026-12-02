@@ -56,7 +56,7 @@
  */
 
 import { relief, heightAt, gradeAt } from './relief.js';
-import { place as placePickups, collect, RING_TIME } from './pickups.js';
+import { place as placePickups, collect, ARCH_TIME } from './pickups.js';
 
 /** The fixed step: 1/120 s. */
 export const STEP = 1 / 120;
@@ -331,7 +331,7 @@ export function step(g, input = IDLE) {
       g.events.push({ type: 'land', impact: Math.round(Math.max(0, w - car.vz) * 10) / 10, t: Math.round(car.airT * 100) / 100 });
       car.z = 0; car.vz = 0; car.air = false; car.w = w; car.airT = 0;
     }
-    collect(g, () => ringTurbo(g));
+    collect(g, () => archTurbo(g));
     lines(g);
     if (g.mode === 'play') g.t += dt * 1000;
     return;
@@ -399,14 +399,14 @@ export function step(g, input = IDLE) {
     }
   }
   if (car.air && car.drifting) endDrift(g, go);
-  collect(g, () => ringTurbo(g));
+  collect(g, () => archTurbo(g));
   lines(g);
   rescue(g, go, dt);
   if (g.mode === 'play') g.t += dt * 1000;
 }
 
-/** A ring driven through (pickups.js): level 2's push for RING_TIME s, or what burns already if longer. */
-function ringTurbo(g) { g.boost = Math.max(g.boost, RING_TIME); g.boostLevel = Math.max(g.boostLevel, 2); }
+/** An arch driven under (pickups.js): level 2's push for ARCH_TIME s, or what burns already if longer. */
+function archTurbo(g) { g.boost = Math.max(g.boost, ARCH_TIME); g.boostLevel = Math.max(g.boostLevel, 2); }
 
 /** The level a charge of `t` s has reached: 0 (none yet) to 3. */
 export const levelOf = t => TUNING.driftLevels.filter(x => t >= x).length;
