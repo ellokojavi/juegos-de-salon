@@ -8721,6 +8721,19 @@
       "date": "2026-12-02T06:31:11.070Z",
       "fix": null,
       "flaky": true
+    },
+    {
+      "run": 46882698029,
+      "check": "end-to-end",
+      "pr": 2063,
+      "branch": "solo-variant-start",
+      "commit": "2fa92b90e574ae40c8c3f5e41a33e2e813feb311",
+      "test": "drift/game.mjs",
+      "error": "✗ 320: rivals: a rival's name over its car («»)",
+      "signature": "4f69d4cd48",
+      "date": "2026-12-02T12:57:30.456Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
