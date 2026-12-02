@@ -86,11 +86,19 @@ export function notesAhead(notes, progress, speed, length, loop = true) {
   return [];
 }
 
+/**
+ * What the arrow's colour says (the owner, 2026-12-01, option C without the chevron board: «la mantendremos
+ * más simple así»): how sharp the bend is, in four steps the eye reads at once, the grade no longer written.
+ * 6 and 5 easy (lime, nearly flat out), 4 and 3 medium (yellow), 2 sharp (orange), 1 a hairpin (red: brake).
+ */
+export const BANDS = { 6: 'soft', 5: 'soft', 4: 'medium', 3: 'medium', 2: 'sharp', 1: 'hairpin' };
+export const bandOf = grade => BANDS[grade] || 'medium';
+
 /** How far a grade's arrow turns (degrees): 6 a gentle bend … 1 a hairpin turning back on itself. */
 const ARROW_TURN = { 6: 30, 5: 55, 4: 80, 3: 105, 2: 135, 1: 170 };
 /**
  * A note's arrow as an SVG path in a 48 × 48 box: a road leaving the bottom, bending left or right as
- * far as its grade turns, with a head. The same drawing for every language (the grade is a number).
+ * far as its grade turns, with a head. The same drawing for every language.
  */
 export function arrowPath(dir, grade) {
   const turn = ARROW_TURN[grade] * Math.PI / 180, side = dir === 'L' ? -1 : 1, r = 11;

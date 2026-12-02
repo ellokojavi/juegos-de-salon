@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
-import { paceNotes, notesAhead, arrowPath, gradeOf, THEN, MIN_AHEAD } from './notes.js';
+import { paceNotes, notesAhead, arrowPath, gradeOf, bandOf, THEN, MIN_AHEAD } from './notes.js';
 import { chevronBoards } from './scene3d.js';
 import { TRACKS, STAGES } from './tracks.js';
 
@@ -76,4 +76,9 @@ ok('the chevron boards stand outside the tight bends, off the road', () => {
   }
 });
 
+ok('the colours: every grade has one of four, easy to hairpin, never easier for a sharper grade', () => {
+  const ORDER = ['soft', 'medium', 'sharp', 'hairpin'];
+  assert.deepEqual([6, 5, 4, 3, 2, 1].map(bandOf), ['soft', 'soft', 'medium', 'medium', 'sharp', 'hairpin']);
+  for (let g = 6; g > 1; g--) assert.ok(ORDER.indexOf(bandOf(g - 1)) >= ORDER.indexOf(bandOf(g)));
+});
 console.log(`\n${n} checks passed`);

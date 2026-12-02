@@ -96,19 +96,23 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
   @keyframes dr-boom { 0% { opacity: 0; transform: translate(-50%, -50%) scale(var(--k)); } 20%, 60% { opacity: 1; transform: translate(-50%, -50%) scale(var(--k)); } to { opacity: 0; transform: translate(-50%, -50%) scale(var(--k)); } }
 }
 
-/* The pace note: the next bend under the clock, centred, an arrow bent as far as the bend turns and
-   its grade (6 nearly flat out … 1 a hairpin); «!» when it tightens; a chicane's second bend smaller */
+/* The pace note: the next bend under the clock, centred, an arrow bent as far as the bend turns, its colour
+   how sharp it is (notes.js BANDS: the owner, 2026-12-01, option C without the chevron board): lime easy,
+   yellow medium, orange sharp, red a hairpin; a chicane's second bend smaller */
 .dr-note {
   position: absolute; top: calc(var(--s-32) * 3 + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); pointer-events: none;
   display: flex; align-items: center; gap: var(--s-8); padding: var(--s-4) var(--s-12) var(--s-4) var(--s-6);
   border-radius: var(--r-pill); background: var(--drift-shade); color: var(--ink); text-shadow: var(--shadow-text);
 }
-.dr-note-bend { display: flex; align-items: center; gap: var(--s-2); font: 900 var(--fs-200)/1 var(--font-num); }
-.dr-note-bend svg { width: 44px; height: 44px; fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.dr-note-bend { display: flex; align-items: center; }
+.dr-note-bend svg { width: 48px; height: 48px; fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
 .dr-note-bend svg .head { fill: currentColor; stroke: none; }
-.dr-note-bend[data-grade='1'], .dr-note-bend[data-grade='2'] { color: var(--yellow); }
-.dr-note-bend + .dr-note-bend { font-size: var(--fs-120); opacity: 0.85; }
-.dr-note-bend + .dr-note-bend svg { width: 28px; height: 28px; }
+.dr-note-bend[data-band='soft'] { color: var(--lime); }
+.dr-note-bend[data-band='medium'] { color: var(--yellow); }
+.dr-note-bend[data-band='sharp'] { color: var(--orange); }
+.dr-note-bend[data-band='hairpin'] { color: var(--red); }
+.dr-note-bend + .dr-note-bend { opacity: 0.85; }
+.dr-note-bend + .dr-note-bend svg { width: 30px; height: 30px; }
 
 /* The drift's charge (engine.js, the redesign A2): three segments under the note, filling as the car
    drifts, each its level's colour (blue, orange, purple, as its sparks); lit while the turbo burns */
