@@ -782,13 +782,15 @@ function renderResult() {
   const bonuses = !bonus ? [] : byKind
     ? [['clock', T.sumClock], ['gold', T.sumGold]].filter(([k]) => picked[k]).map(([k, text]) => sumRow(fmt(text, { n: picked[k] }), less(picked[k] * WORTH[k]), 'bonus'))
     : [sumRow(T.sumBonus, less(bonus), 'bonus')];
-  sum.hidden = false;
-  sum.replaceChildren(sumRow(T.sumDriven, E.clock(g.t)), ...bonuses, sumRow(T.sumFinal, time, 'final'),
-    ...(RV.data?.profile ? [el('p', { class: 'dr-sum-note' }, T.sumNote)] : []));
+  // (no clock taken: nothing to add up, the big time is all three lines; and no room to spare, the
+  // buttons stay on the first screen)
+  sum.hidden = !bonus;
+  sum.replaceChildren(...(bonus ? [sumRow(T.sumDriven, E.clock(g.t)), ...bonuses, sumRow(T.sumFinal, time, 'final'),
+    ...(RV.data?.profile ? [el('p', { class: 'dr-sum-note' }, T.sumNote)] : [])] : []));
   // The finish: every car's final time and its gap to the winner (none racing but the player: no table)
   const fin = $('#result-final'), order = ST.cars.length > 1 ? finalOrder(g) : [];
   fin.hidden = !order.length;
-  fin.replaceChildren(...(order.length ? [el('p', { class: 'lead rk-titulo' }, T.finalTitle), el('div', { class: 'rk-lista' }, ...order.map(r => el('div', { class: 'rk-fila' + (r.me ? ' yo' : '') },
+  fin.replaceChildren(...(order.length ? [el('p', { class: 'muted' }, T.finalTitle), el('div', { class: 'rk-lista' }, ...order.map(r => el('div', { class: 'rk-fila' + (r.me ? ' yo' : '') },
     el('span', { class: 'rk-puesto' }, ['🥇', '🥈', '🥉'][r.pos - 1] || `${r.pos}`), el('span', { class: 'rk-nombre' }, el('span', { class: 'rk-n' }, r.name)),
     el('span', { class: 'rk-puntos' }, finalClock(r.t)), el('span', { class: 'dr-final-gap' }, finalGap(r.gap)))))] : []));
   // The record: a new one, or the one still standing
@@ -803,7 +805,8 @@ function renderResult() {
   if (medals) m.textContent = medal === 'gold' ? T.medalGold
     : fmt({ silver: T.medalSilver, bronze: T.medalBronze }[medal] || T.medalNone, { clock: E.clock(medals[{ silver: 'gold', bronze: 'silver' }[medal] || 'bronze']) });
   // Against the rivals: the place among them (themselves and the player)
-  const place = G.ghosts.length ? fmt(T.rivalsPlace, { n: G.ghosts.filter(gh => gh.time < E.total(g)).length + 1, of: G.ghosts.length + 1 }) : '';
+  // (said by the finish table when it is there: the line only where no table shows)
+  const place = G.ghosts.length && !order.length ? fmt(T.rivalsPlace, { n: G.ghosts.filter(gh => gh.time < E.total(g)).length + 1, of: G.ghosts.length + 1 }) : '';
   const lines = [pacer, place, G.newRecord ? T.ghostRecord : G.own ? fmt(T.ghostBest, { clock: E.clock(G.own.time) }) : ''].filter(Boolean);
   const paintRec = () => { rec.textContent = lines.join('\n'); rec.hidden = !lines.length; };
   paintRec();

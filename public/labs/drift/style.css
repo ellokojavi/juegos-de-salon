@@ -165,7 +165,12 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 .dr-sum-row--final > :last-child { color: var(--yellow); }
 .dr-sum-note { margin: 0; font-size: var(--fs-85); color: var(--muted); text-align: center; }
 /* The finish on the result: every car's final time and its gap to the winner, as a ranking's rows */
-.dr-final .rk-fila { grid-template-columns: auto minmax(0, 1fr) auto 52px; }
+/* (short rows and no card around them: with the table, the result's buttons still fit the first screen) */
+.dr-final { width: 100%; margin-block: var(--s-12); }
+/* (and the flag gives its place to the table: its medals are the trophy) */
+.result-hero:has(.dr-final:not([hidden])) .trophy { display: none; }
+.dr-final .muted { margin: 0 0 var(--s-4); text-align: center; }
+.dr-final .rk-fila { grid-template-columns: 2.2em minmax(0, 1fr) auto 52px; padding-block: var(--s-2); text-align: left; }
 .dr-final-gap { justify-self: end; font-variant-numeric: tabular-nums; color: var(--muted); }
 
 /* The edge: ⏸ always, 🔧 with a lab key; clear of the bottom bar */

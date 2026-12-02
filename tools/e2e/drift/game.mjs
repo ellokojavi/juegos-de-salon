@@ -395,13 +395,15 @@ for (const width of [375, 320]) {
     const big = await b.evaluate("document.getElementById('result-time').textContent");
     const ms = c => { const [m, r] = c.split(':'); return Math.round((+m * 60 + +r) * 1000); };
     const off = sum.slice(1, -1).reduce((t, r) => t + +r[1].replace(/[^\d]/g, '') * 1000, 0);
-    ok(sum[0][0] === 'Tiempo en pista' && sum.at(-1)[0] === 'Tiempo final' && sum.at(-1)[1] === big && ms(sum[0][1]) - off === ms(big), `320: finish: the sum adds up: the road's time less the clocks is the final time (${JSON.stringify(sum)})`);
-    ok(/ranking/.test(await b.evaluate("document.querySelector('.dr-sum-note')?.textContent || ''")), '320: finish: with a profile, the sum says the final time goes on the ranking');
-    await b.evaluate("document.getElementById('result-sum').scrollIntoView({ block: 'start' }); 1");
-    await b.shot('finish-tables-320');
-    await b.evaluate("scrollTo(0, 0); 1");
+    // (the sum only where a clock was taken: without one the big time is all there is to add up)
+    if (sum.length) {
+      ok(sum[0][0] === 'Tiempo en pista' && sum.at(-1)[0] === 'Tiempo final' && sum.at(-1)[1] === big && off > 0 && ms(sum[0][1]) - off === ms(big), `320: finish: the sum adds up: the road's time less the clocks is the final time (${JSON.stringify(sum)})`);
+      ok(/ranking/.test(await b.evaluate("document.querySelector('.dr-sum-note')?.textContent || ''")), '320: finish: with a profile, the sum says the final time goes on the ranking');
+    } else ok(await b.evaluate("document.getElementById('result-sum').hidden"), '320: finish: no clock taken, no sum: the big time says it all');
+    // The table says the place: the flag and the line «llegaste n.º de 4» give it their room (the
+    // buttons stay on the first screen of a phone, measured with look.mjs)
     const res = await b.evaluate("document.getElementById('result-ghost').textContent");
-    ok(/^🏁 Contra tus rivales llegaste [1-4]\.º de 4\./.test(res), `320: rivals: the result says the place among them («${res.replace(/\n/g, ' / ')}»)`);
+    ok(!/Contra tus rivales/.test(res) && await b.evaluate("getComputedStyle(document.getElementById('result-trophy')).display === 'none'"), `320: finish: the table says the place, once («${res.replace(/\n/g, ' / ')}»)`);
     await b.shot('rivals-result-320');
     ok(!b.errors.length, '320: rivals: no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
     // The special stage (the rally turn, a trial in the lab): picked on the cover, a road from A to B raced

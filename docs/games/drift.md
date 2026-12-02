@@ -196,8 +196,11 @@ diferencias … una tabla con los tiempos y los bonos obtenidos para mostrar un 
 - **The standings stay open** the whole race (they folded to one row for a day). Past the finish they
   are the result: each car's final time and its gap to the winner (`finalStandings`), wider.
 - **The result** has the sum under the big time (the time on the road, the clocks taken by kind,
-  `g.picked`, the final time; with a profile, a line saying the final time goes on the ranking) and a
-  «🏁 Llegada» panel: every car's place, name, final time and gap.
+  `g.picked`, the final time; with a profile, a line saying the final time goes on the ranking), only
+  when a clock was taken (without one it would say the big time three times), and «🏁 Llegada»: every
+  car's place, name, final time and gap, in short rows with no card. With the table, the 🏁 flag and the
+  line «llegaste n.º de 4» are not shown (the table says it), so the three buttons stay on the first
+  screen at 390 and 320 px.
 
 ## Modos
 
