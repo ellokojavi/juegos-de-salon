@@ -131,6 +131,12 @@ export function decode(text) {
  */
 export const ERA = 'b';
 export const boardKey = (track, ms = Date.now()) => `${track.id}${ERA}${weekOf(ms)}-${Math.round(track.length)}`;
+/**
+ * The course's board of all time, `<id><ERA>-<length>` (c07b-1612, the key every board had before the
+ * week's): the best each player ever drove there, whatever the week (the owner, 2026-12-02: «el ranking
+ * global de Derrape, que es para todos los tiempos»). A run goes on both.
+ */
+export const everKey = track => `${track.id}${ERA}-${Math.round(track.length)}`;
 /** Whether a run kept on this phone was driven this week (`wk`, set at the finish): only such a run goes on the week's board. */
 export const thisWeek = (ghost, ms = Date.now()) => !!ghost && ghost.wk === weekOf(ms);
 

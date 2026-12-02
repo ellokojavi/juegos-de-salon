@@ -201,8 +201,9 @@ The owner (their UID) can write and delete in all these branches, to moderate: a
 ## Drift's board (`driftTimes`, `driftGhosts`, lab game Derrape)
 
 Each circuit's best time per player and the run that made it, for the game's rivals
-(`public/labs/drift/board.js`, `rivals.js`; docs/games/drift.md). `<k>` is the circuit's id and length
-(`c01-1043`, `mercer-3667`): a circuit drawn again starts a new board.
+(`public/labs/drift/board.js`, `rivals.js`; docs/games/drift.md). `<k>` is the course's id, era, week and length
+(`c07b2970-1680`, the week's board) or the same without the week (`c07b-1680`, the board of all time): a
+run goes on both, and a course drawn again starts new boards.
 
 - `driftTimes/<k>/<jid>` = `{ t, n, at, co? }`: the time that counts (ms, whole, 15 s to 15 min), the
   player's name as `jugadores/<jid>/n`, the server time, the country. Indexed on `t`; anyone reads a
