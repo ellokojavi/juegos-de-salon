@@ -74,7 +74,7 @@ ok('the road eases from one piece into the next: its curvature never jumps, a be
   for (const c of all()) assert.ok(Math.abs(c.pts.at(-1).h - c.pts[0].h - 2 * Math.PI) < 1e-6, `${c.id} turns 360°`);
 });
 
-ok('a circuit is closed: it ends where it starts, on a straight, its finish the start line; laps of 950 to 1 200 m, bends of 36 m or more, a jump a lap', () => {
+ok('a circuit is closed: it ends where it starts, on a straight, its finish the start line; laps of 1 450 to 1 750 m, bends of 36 m or more, a jump a lap', () => {
   assert.equal(CIRCUITS.length, 12); assert.equal(DAILY.length, 28);
   for (const t of all()) {
     assert.ok(t.loop, t.id);
@@ -87,7 +87,7 @@ ok('a circuit is closed: it ends where it starts, on a straight, its finish the 
     for (const f of t.ramps) assert.ok(t.gates.every(g => apart(t, g.s, f.s) >= 25), `${t.id}: a ramp 25 m from every line`);
     if (t.id === 'mercer') continue;
     assert.ok(t.gates.length >= 4 && t.gates.length <= 5 && t.laps === 2, `${t.id}: 4 or 5 lines a lap, two laps`);
-    assert.ok(t.length >= 950 && t.length <= 1200, `${t.id}: a lap of ${t.length.toFixed(0)} m`);
+    assert.ok(t.length >= 1450 && t.length <= 1750, `${t.id}: a lap of ${t.length.toFixed(0)} m`);
     assert.ok(t.ramps.length || t.relief.some(f => f.kind === 'crest' || f.kind === 'whoops'), `${t.id} has a jump`);
     // (its pieces give 110 m after the line and 60 m before it; the easing takes some 25 m of each)
     assert.ok(t.pts.slice(0, 40).every(p => Math.abs(p.k) < 1 / 800) && t.pts.slice(-16).every(p => Math.abs(p.k) < 1 / 800), `${t.id}: 80 m of straight after the line and 30 m before it`);
@@ -380,7 +380,7 @@ ok('lines: a pass gives a split, from anywhere between the barriers; the finish 
   assert.equal(b.gate, 0); assert.equal(b.splits.length, 0);
 });
 
-ok('the autopilot races the test stage, every weekly circuit in 46 to 62 s and mercer once, each at its par, with no rescue and no hard hit', () => {
+ok('the autopilot races the test stage, every weekly circuit in 68 to 84 s and mercer once, each at its par, with no rescue and no hard hit', () => {
   const g = drive(test());
   assert.equal(g.mode, 'done'); assert.equal(g.splits.length, 3);
   assert.ok(g.t > 6000 && g.t < 14000, `test ${g.t}`);
@@ -389,7 +389,7 @@ ok('the autopilot races the test stage, every weekly circuit in 46 to 62 s and m
     while (r.mode !== 'done' && r.t < 400000) steps(r, E.autopilot, 1, seen);
     assert.equal(r.mode, 'done', id); assert.equal(r.rescues, 0, id); assert.ok(!seen.some(e => e.type === 'crash'), `${id}: a hard hit`);
     assert.equal(r.splits.length, TRACKS[id].gates * (TRACKS[id].laps || 1), id);
-    if (id !== 'mercer') assert.ok(r.t >= 46000 && r.t <= 62000, `${id} ${r.t}`);
+    if (id !== 'mercer') assert.ok(r.t >= 68000 && r.t <= 84000, `${id} ${r.t}`);
     assert.ok(Math.abs(r.t - TRACKS[id].par) < TRACKS[id].par * 0.02, `${id}: raced in ${r.t} against its par ${TRACKS[id].par}`);
   }
 });

@@ -425,8 +425,8 @@ function play(e) {
   else if (e.type === 'rescue') SFX.tap();
   else if (e.type === 'charge') vibrate(12 * e.level);
   else if (e.type === 'turbo') { SFX.pass(); vibrate([20, 30, 20 * e.level]); boom(e.level, e.streak >= 2 ? fmt(T.streak, { n: e.streak }) : ''); }
-  // What lies on the road (pickups.js): a clock pops its seconds, a ring fires its turbo
-  else if (e.type === 'pickup' && e.kind === 'ring') { SFX.pass(); vibrate([20, 30, 40]); boom(2, '', T.ring); }
+  // What lies on the road (pickups.js): a clock pops its seconds, an arch fires its turbo
+  else if (e.type === 'pickup' && e.kind === 'arch') { SFX.pass(); vibrate([20, 30, 40]); boom(2, '', T.arch); }
   else if (e.type === 'pickup') { SFX.reveal(); vibrate(e.kind === 'gold' ? [25, 40, 25] : 25); gain(e.ms, e.kind); }
   else if (e.type === 'streakLost') flash(fmt(T.streakLost, { n: e.streak }), 'lost');
   // A hop over a small bump makes no noise: only a real flight (off a ramp, over a crest) does

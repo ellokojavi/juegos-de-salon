@@ -317,7 +317,12 @@ for (const width of [375, 320]) {
     ok(/^👻 [+−-]\d+[.,]\d s$/.test(await b.evaluate("document.getElementById('ghost-gap').textContent")), '320: rivals: the HUD shows the gap to the one just ahead');
     // (a real player's name over their car, see-through and quiet; a virtual driver races as a plain
     // ghost, nothing over it: the owner, 2026-12-01)
-    const seen = JSON.parse(await b.evaluate("JSON.stringify([...document.querySelectorAll('.dr-ghost-name')].filter(x => !x.hidden).map(x => [x.textContent, +x.style.opacity]))"));
+    // (watched for 3 s, not at one instant: a ghost fades as it comes between the camera and the car)
+    const seen = [];
+    for (let i = 0; i < 15; i++) {
+      seen.push(...JSON.parse(await b.evaluate("JSON.stringify([...document.querySelectorAll('.dr-ghost-name')].filter(x => !x.hidden).map(x => [x.textContent, +x.style.opacity]))")));
+      await sleep(200);
+    }
     ok(seen.length && seen.every(([n, o]) => o > 0 && o <= 0.5 && !n.includes('🤖')), `320: rivals: only real players' names float over the cars, see-through (${JSON.stringify(seen)})`);
     await b.shot('rivals-race-320');
     await b.evaluate('window.__drift.drive(); 1');
