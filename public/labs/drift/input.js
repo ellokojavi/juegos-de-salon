@@ -16,6 +16,12 @@
  * ahead and POINT_FULL of the way to an edge full lock, wherever it landed; braking and drifting stay.
  * A bar across the stage, above the finger, shows where it is against the middle.
  *
+ * And a second way to accelerate (a tester, 2026-12-02: «me gustaría que acelerara siempre automático…
+ * tu dedo puede terminar en cualquier lado y obstruir tu visibilidad»), picked in the panel (`gas: 'auto'`):
+ * the first touch starts the car and from then on it accelerates by itself, the thumb only steers and
+ * brakes. Lifted, the wheel centres and the car goes on at full throttle; the next touch is a new centre.
+ * A pause (or the panel) disarms it: the car waits for a touch again.
+ *
  * (Until v2 this was a circle that read the same thumb for the throttle, the brake and the wheel; and
  * before it two halves, a wheel and a pedal, and Simple and Pro.)
  */
@@ -40,6 +46,13 @@ export const POINT_FULL = 0.8;
 export const pointSteer = (x, width) => curve(clamp((x - width / 2) / (POINT_FULL * width / 2), -1, 1));
 /** The ways to steer the lab offers: slide the thumb from where it landed, or put it where the car should turn. */
 export const MODES = ['drag', 'point'];
+/** The ways to accelerate the lab offers: a finger held down (the game's), or by itself from the first touch. */
+export const GAS = ['hold', 'auto'];
+/**
+ * Whether the car accelerates: never while braking; with a thumb down or ↑; and in the `auto` way once
+ * `armed` (a touch or a key since the start or the last pause), the thumb lifted or not.
+ */
+export const goOf = ({ gas = 'hold', armed = false, thumb = false, key = false, brake = 0 }) => brake === 0 && (thumb || key || (gas === 'auto' && armed));
 /** The brake for a thumb `dy` (a share of reach) below where it landed. */
 export const brakeOf = dy => clamp((dy - BRAKE_FROM) / (BRAKE_FULL - BRAKE_FROM), 0, 1);
 /**
@@ -56,14 +69,15 @@ const LIFT = 56;
  * @param {object} [o]
  * @param {number} [o.reach]    px of thumb travel for full steering
  * @param {'drag' | 'point'} [o.mode]  how the thumb steers (MODES)
+ * @param {'hold' | 'auto'} [o.gas]  how the car accelerates (GAS)
  * @param {() => void} [o.onFirst]   called on the first input of a run (the hint leaves)
  */
-export function controls(stage, { reach = 85, mode = 'drag', onFirst = () => {} } = {}) {
+export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', onFirst = () => {} } = {}) {
   const touches = new Map();   // id → { role: 'thumb' | 'hand', x0, y0, x, y, at, ring, dot, gx, gy }
   const keys = new Set();
   const off = new AbortController();
   const opt = { signal: off.signal };
-  let touched = false;
+  let touched = false, armed = false;
   const first = () => { if (!touched) { touched = true; onFirst(); } };
 
   /** The thumb's mark, drawn just above where it landed (below it when it lands near the top), kept inside the stage. */
@@ -126,7 +140,7 @@ export function controls(stage, { reach = 85, mode = 'drag', onFirst = () => {} 
     try { stage.setPointerCapture(ev.pointerId); } catch (_) { /* an old browser: the move events still come */ }
     const t = { role, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY, at: performance.now() };
     touches.set(ev.pointerId, t);
-    if (role === 'thumb') mark(t);
+    if (role === 'thumb') { mark(t); armed = true; }
     first();
   }, opt);
   stage.addEventListener('pointermove', ev => {
@@ -157,10 +171,11 @@ export function controls(stage, { reach = 85, mode = 'drag', onFirst = () => {} 
     if (ev.code === 'Space' && ev.target.closest?.('button, a')) return;
     ev.preventDefault();
     keys.add(ev.code);
+    armed = true;
     first();
   }, opt);
   addEventListener('keyup', ev => keys.delete(ev.code), opt);
-  const release = () => { touches.forEach(unmark); touches.clear(); keys.clear(); };
+  const release = () => { touches.forEach(unmark); touches.clear(); keys.clear(); armed = false; };
   addEventListener('blur', release, opt);
   document.addEventListener('visibilitychange', () => { if (document.hidden) release(); }, opt);
 
@@ -169,11 +184,11 @@ export function controls(stage, { reach = 85, mode = 'drag', onFirst = () => {} 
       const all = [...touches.values()], t = all.find(x => x.role === 'thumb');
       const hand = all.some(x => x.role === 'hand') || performance.now() < tapUntil;
       const L = keys.has('ArrowLeft') || keys.has('KeyA'), R = keys.has('ArrowRight') || keys.has('KeyD');
-      const gas = keys.has('ArrowUp') || keys.has('KeyW'), stop = keys.has('ArrowDown') || keys.has('KeyS');
+      const up = keys.has('ArrowUp') || keys.has('KeyW'), stop = keys.has('ArrowDown') || keys.has('KeyS');
       const brake = Math.max(t ? brakeOf((t.y - t.y0) / reach) : 0, stop ? 1 : 0);
       return {
         steer: clamp((!t ? 0 : t.bar ? pointSteer(t.x - t.left, t.width) : steerOf((t.x - t.x0) / reach)) + (R ? 1 : 0) - (L ? 1 : 0), -1, 1),
-        go: (!!t || gas) && brake === 0,
+        go: goOf({ gas, armed, thumb: !!t, key: up, brake }),
         brake,
         drift: keys.has('Space') || hand,
       };

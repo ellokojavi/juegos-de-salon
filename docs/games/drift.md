@@ -123,6 +123,15 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   finger's place across the stage steers, the middle straight and 80 % of the way to an edge full lock
   (`pointSteer`), shown by a bar across the stage above the finger; braking and drifting are the same.
   The cover's instructions still describe the thumb that slides, the game's way until one is chosen.
+- **A second way to accelerate, to try** (a tester, 2026-12-02: «me gustaría que acelerara siempre
+  automático… tu dedo puede terminar en cualquier lado y obstruir tu visibilidad… hace difícil el
+  control»): the 🔧 panel's «Cómo aceleras» switches to «Solo, desde el primer toque» (`view.gas =
+  'auto'`, kept on this phone, with either way to steer; `input.js` `GAS`, `goOf`). The first touch (or
+  key) starts the car and it stays on full throttle to the finish, except while braking: the thumb only
+  steers and brakes. Lifted, the wheel centres and the car goes on, so the thumb can rest on straights
+  and land anywhere for a new centre. A pause or the panel disarms it: the car waits for a touch again.
+  The hint under the stage says so; the cover's instructions are the held finger's until one is chosen.
+  The simulated drivers already keep a finger down the whole lap, so the medals and rivals are the same.
 - **The car** (`engine.js`; every value in `TUNING`, its ranges in the plan's handling.md §2): it
   has a direction of travel and a speed along it, and no sideways velocity. The wheel asks for a share
   of what the tyres hold at that speed (`lat` 22 m/s²) and gets it; the top speed is 44 m/s and most of
