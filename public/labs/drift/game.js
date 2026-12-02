@@ -258,11 +258,19 @@ function refreshRivals() {
     .then(d => { if (RV.id === id) { RV.data = d; paintRivals(); } return d; });
   paintRivals();
 }
-/** The cover's line under the choice: who the rivals are, the player's place, how to get on the board. */
+/**
+ * The cover's line under the choice: who the rivals are; with «👻 Mi récord», the record it races and its
+ * time (the owner, 2026-12-02: «Compites contra tu mejor marca: 1:23.30»), or the intermediate until there is one.
+ */
 function paintRivals() {
   const box = $('#ghost-rivals');
-  box.hidden = TEST || view.ghost !== 'rivals';
+  box.hidden = TEST;
   if (box.hidden) return;
+  if (view.ghost === 'mine') {
+    const def = stage(), own = def && loadGhost(def.id, builtOf(def).length);
+    box.replaceChildren(el('span', {}, own ? fmt(T.mineBest, { clock: finalClock(own.time) }) : T.mineNone));
+    return;
+  }
   const d = RV.data;
   if (!d) { box.replaceChildren(el('span', {}, T.rivalsLoading)); return; }
   const lines = [d.rivals.length ? fmt(T.rivalsList, { list: rivalsWords(d.rivals, T.rivalsBots, getLang()) }) : T.rivalsNone];
@@ -462,9 +470,10 @@ function resume(saved) {
 /** The controls (input.js), with the thumb travel and the way to steer the panel set, and the first-run hint. */
 function setControls() {
   input?.dispose();
-  input = controls($('#stage'), { reach: view.reach, mode: view.control, onFirst: () => $('#hint').classList.add('fuera') });
+  input = controls($('#stage'), { reach: view.reach, mode: view.control, gas: view.gas, onFirst: () => $('#hint').classList.add('fuera') });
   const hint = $('#hint');
-  hint.replaceChildren(...(view.control === 'point' ? T.hintPoint : T.hint).split('\n').map(x => el('span', {}, x)));
+  const text = view.gas === 'auto' ? (view.control === 'point' ? T.hintPointAuto : T.hintAuto) : view.control === 'point' ? T.hintPoint : T.hint;
+  hint.replaceChildren(...text.split('\n').map(x => el('span', {}, x)));
 }
 
 /**
