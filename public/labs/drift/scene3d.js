@@ -23,7 +23,7 @@ import { renderer, Mesh, mat4, rgb } from './gl3d.js';
 import { TUNING, opening, lastStretch } from './engine.js';
 import { carMeshes } from './car3d.js';
 import { current as livery, key as liveryKey, COLOURS as PAINTS } from './livery.js';
-import { addProp, addStand, addPit, personMesh, crewMesh, marshalMesh, pickupMesh, bannerMesh } from './props3d.js';
+import { addProp, addStand, addPit, personMesh, crewMesh, pitFanMesh, marshalMesh, pickupMesh, bannerMesh } from './props3d.js';
 import { cheer, FLASH_LIFE } from './cheer.js';
 import { ghostLabel } from './ghost-label.js';
 import { SWING, SWING_M, left } from './finale.js';
@@ -453,10 +453,10 @@ function gateMesh(gt, finish, e = 0, m = new Mesh()) {
 
 /* ---------------- The scene ---------------- */
 export function escena3d(canvas) {
-  let world = null, carBufs = null, carKey = '', gateBufs = null, dyn = null, fanBufs = null, fanKey = '', crewBufs = null, crewColour = '', flagBufs = null, pickBufs = null, ghostBufs = null, bannerBuf = null, waterBuf = null;
+  let world = null, carBufs = null, carKey = '', gateBufs = null, dyn = null, fanBufs = null, fanKey = '', crewBufs = null, pitFanBufs = null, crewColour = '', flagBufs = null, pickBufs = null, ghostBufs = null, bannerBuf = null, waterBuf = null;
   const crowd = cheer();
   const R = renderer(canvas, {
-    lost: () => { world = null; carBufs = null; gateBufs = null; dyn = null; fanBufs = null; fanKey = ''; crewBufs = null; flagBufs = null; pickBufs = null; ghostBufs = null; bannerBuf = null; waterBuf = null; },
+    lost: () => { world = null; carBufs = null; gateBufs = null; dyn = null; fanBufs = null; fanKey = ''; crewBufs = null; pitFanBufs = null; flagBufs = null; pickBufs = null; ghostBufs = null; bannerBuf = null; waterBuf = null; },
     restored: () => {},
   });
   if (!R) return null;
@@ -543,8 +543,10 @@ export function escena3d(canvas) {
     const c = PAINTS[livery().colour] || PAINTS.pink;
     if (crewBufs && crewColour === c) return;
     crewBufs?.forEach(pair => pair.forEach(b => R.free(b)));
+    pitFanBufs?.forEach(pair => pair.forEach(b => R.free(b)));
     crewColour = c;
     crewBufs = Array.from({ length: 5 }, (_, v) => [R.buffer(crewMesh(new Mesh(), v, false, c)), R.buffer(crewMesh(new Mesh(), v, true, c))]);
+    pitFanBufs = Array.from({ length: 2 }, (_, v) => [R.buffer(pitFanMesh(new Mesh(), v, false, c)), R.buffer(pitFanMesh(new Mesh(), v, true, c))]);
   }
   /** The car's buffers, made again when the player picks another colour or number (livery.js). */
   function carParts() {
@@ -813,6 +815,13 @@ export function escena3d(canvas) {
         const hop = home && i && !quiet() ? 0.18 * Math.abs(Math.sin(now / 160 + i * 1.3)) : 0;
         mat4.pose(F, cw.x, cw.y, world.elev(cw.x, cw.y) + hop, toRoad);
         R.draw(crewBufs[i][home && i ? 1 : 0], { m: F });
+      });
+      // The two behind the crew: hands on hips while the car is out, jumping and cheering once it is in
+      (pit.fans || []).forEach((f, i) => {
+        if (Math.hypot(f.x - eye[0], f.y - eye[1]) > FAN_REACH) return;
+        const hop = home && !quiet() ? 0.22 * Math.abs(Math.sin(now / 150 + i * 2.1)) : 0;
+        mat4.pose(F, f.x, f.y, world.elev(f.x, f.y) + hop, toRoad);
+        R.draw(pitFanBufs[i][home ? 1 : 0], { m: F });
       });
     }
     if (world.marshal) {

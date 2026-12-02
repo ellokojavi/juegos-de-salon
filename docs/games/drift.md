@@ -33,8 +33,9 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   the plain ones, the novice none).
 - **Who the run races** (the cover's two choices, kept on this phone; the owner, 2026-12-01: «dos
   opciones de fantasmas»; until then the record, the intermediate or the expert): «👻 Mi récord», the
-  record on this phone (the intermediate driver until there is one), or «🏁 3 rivales», the default:
-  the three times just above the player's on the circuit's board (`rivals.js`, `board.js`). Sixth, the
+  record on this phone (the intermediate driver until there is one), or «🏁 Los 3 de arriba» («Next 3 rivals»; the owner, 2026-12-01: «que se entienda que son los 3 que vienen
+  arriba tuyo en el ranking»), the default: the three times just above the player's on the circuit's board, the
+  ranking's stand-ins among them (each races its virtual driver's run under its ranking name) (`rivals.js`, `board.js`). Sixth, the
   run races the fifth, the fourth and the third; second or third, the ones above and virtual drivers
   just above the player's time; first, or with nobody on the board, virtual drivers only; no time yet,
   the three slowest. A **virtual driver** is a simulated driver (`pacer.js` `levelAt`, a skill between
@@ -44,11 +45,14 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   brings, 0 to 5 % faster than the expert: the car's ceiling); a real run counts only if the car could
   have driven it (`realistic`: its circuit, every lap, never over 66 m/s between two samples, its clock
   matching its samples, no more clocks than the road holds, and no faster than 0.97 × the ace's time),
-  and one that fails is dropped for the next. Under «Jugar» the cover names them («Tus rivales: 🇨🇱 Ana
-  0:46.0 · Luis 0:59.2 · 🤖 1:06.4.»), and says what 🤖 is; without a profile, a link to make
-  one. Under that, **the circuit's ranking** (`cover-board.js`, the owner, 2026-12-01, «según el canon
-  de portada»): the site's ranking panel with the first three (🥇🥈🥉, the flag and name, the time) and,
-  after «⋯», the player's own row with its place, the one place the cover gives. For now (TEMPORARY, while
+  and one that fails is dropped for the next. Under «Empezar» the cover names them, their names
+  alone, the very three the ranking shows above the player («Tus rivales: Daddy, Sergio y GP.»; the owner,
+  2026-12-01, «simplemente pon los nombres de los rivales»); a virtual fill is a 🤖, and one line says what
+  it is. Under that, **the circuit's ranking** (`cover-board.js`, the owner, 2026-12-01, «según el canon
+  de portada», as every cover's `bloqueRanking`): «Ranking de Derrape», the tabs «Siempre» and «Amigos»
+  (the friends' real times and the player's), ten rows (🥇🥈🥉 or the place, the flag and the name, a tap
+  opening the player's sheet under `ranking-peek`, the time to a tenth in yellow and the gap to the first
+  in grey) and, after «⋯», the player's own row with its place. For now (TEMPORARY, while
   the boards are nearly empty: the owner, «usa data temporal de ranking de otros juegos para simular los
   top-3 contendores») three stand-ins stand among the real times: the ladder's fastest, third and sixth
   virtual times under names borrowed from the all-round ranking, fixed per circuit. Up to three ghosts race. A real player's name floats
@@ -138,17 +142,17 @@ One: alone (`solo`). `?test` plays the three-line test stage instead of the week
 
 ## Flujo
 
-Cover (resume panel, the ghost's choice, «🎨 Tu auto» above «🏁 Jugar» (the owner, 2026-12-01): folded
+Cover (resume panel, the ghost's choice, «🎨 Tu auto» above «🏁 Empezar» (the owner, 2026-12-01): folded
 to one row, the car turning in 3D on a turntable (`garage.js`, 7.5 × 4 rem folded and 10 rem high open; the camera stands back until
 the car has room on every side, `distanceFor`: the owner, 2026-12-01, «limitado por los bordes») and what it carries («Azul · 7 ·
 JAVIERA»), so «Jugar» stays above the fold; a tap opens it: the car turning as wide as the card, the car
 from above, six colours, the number, and a line saying the flank carries the profile's name (never
 typed: the owner, 2026-12-01, «solo permitas el nombre del usuario oficial … junto con la bandera
 correspondiente»), painted as `font5x7.js` `carText` writes it (capitals, no accents, 12 characters,
-whole words) after the profile country's flag; without a profile, no name and a link to make one. Then how to play and the footer) → the stage, the whole screen while racing, clear of the notch (the clock, «Vuelta n de 3»,
+whole words) after the profile country's flag; without a profile, no name and a link to make one. Then «📖 Instrucciones» and «👤 Entrar» in one row (`cover-dialogs.js`, as every cover; with that flag off, how to play folded), the rivals, the ranking and the footer) → the stage, the whole screen while racing, clear of the notch (the clock, «Vuelta n de 3»,
 the gap to the ghost, the standings (every car's place and its gap to the leader, worked out ten times a second, a row sliding when a car passes; `standings.js`), the pace note, the turbo's gauge, the minimap, ⏸, and 🔧 with a lab key; a hint
 until the first touch) → past the line the car rolls through the opening in the barrier onto the pits' apron and stops in its
-box in front of the crew (in full suits and helmets of the player's car's colour, 2026-12-01; race boots, sponsor patches, a wraparound visor, and in their hands the lollipop board, two wheel guns and a fresh tyre) while the camera swings round (`finale.js`; a tap
+box in front of the crew (in full suits and helmets of the player's car's colour, 2026-12-01; race boots, sponsor patches, a wraparound visor, and in their hands the lollipop board, two wheel guns and a fresh tyre); behind them, the two who come to cheer the driver, one blonde and one black-haired, in the team's jacket, hands on hips, then jumping with pom-poms when the car is in (`props3d.js` `pitFanMesh`) while the camera swings round (`finale.js`; a tap
 skips it) → the result (the time, the laps with the best in gold, the medal and
 the next one's time, the score, the squares against the record, «Jugar otra vez», Share through
 `compartir.js`, the exit to the lab from `fin.js`, C-19).
