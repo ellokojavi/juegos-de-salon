@@ -8691,6 +8691,19 @@
         "stat": "20 file(s) +227 −143: changelog/drift-curves.md, docs/games/drift.md, docs/rally/PROGRESS.md, docs/rally/v2/handling.md, public/labs/drift/circuits-day.js, …"
       },
       "flaky": false
+    },
+    {
+      "run": 46804841788,
+      "check": "tests",
+      "pr": 2054,
+      "branch": "drift-rally",
+      "commit": "d4c91620b0c7722ceb47dd63b4f5ef4abdf2c2d0",
+      "test": "README up to date",
+      "error": "ERROR · appeared modules: public/labs/drift/specials.js",
+      "signature": "5c7f49c5ac",
+      "date": "2026-12-02T03:47:05.493Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
