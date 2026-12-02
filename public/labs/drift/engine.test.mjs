@@ -519,7 +519,7 @@ ok('nothing to pick up stands in a ford or on a bridge, and no jump lands in one
   }
 });
 
-ok('a special stage: a road from A to B raced once, with clocks to take, its finish 100 m before its end, where the car stops', () => {
+ok('a special stage: a road from A to B raced once, with boost pads on its straights, its finish 100 m before its end, where the car stops', () => {
   assert.equal(SPECIAL_IDS.length, 3);
   assert.equal(specialFor(Date.UTC(2026, 11, 1)), specialFor(Date.UTC(2026, 11, 3)));
   assert.notEqual(specialFor(Date.UTC(2026, 11, 1)), specialFor(Date.UTC(2026, 11, 9)));
@@ -527,8 +527,8 @@ ok('a special stage: a road from A to B raced once, with clocks to take, its fin
     const t = E.buildTrack(TRACKS[id]);
     assert.ok(!t.loop && t.laps === 1 && t.length >= 2500 && t.length <= 3100, `${id}: ${t.length.toFixed(0)} m`);
     assert.ok(Math.abs(t.length - t.gates.at(-1).s - 100) < 4, `${id}: the finish 100 m before the end`);
-    assert.ok(t.pickups.filter(p => p.kind === 'clock').length >= 4 && t.pickups.some(p => p.kind === 'gold') && t.pickups.some(p => p.kind === 'arch'), `${id}: its clocks and its arch`);
-    assert.ok(t.pickups.every(p => p.s >= 100 && p.s < t.gates.at(-1).s - 30));
+    assert.ok(t.pickups.length >= 1, `${id}: its pads`);
+    assert.ok(t.pickups.every(p => p.s >= 100 && p.s < t.gates.at(-1).s - 15), `${id}: a pad on the start or the finish`);
     for (let i = 0; i < t.pts.length; i += 2) for (let j = i + 2; j < t.pts.length; j += 2) {
       if (t.pts[j].s - t.pts[i].s > 80) assert.ok(Math.hypot(t.pts[i].x - t.pts[j].x, t.pts[i].y - t.pts[j].y) >= 45, `${id} comes near itself`);
     }

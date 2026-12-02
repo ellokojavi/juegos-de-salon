@@ -17,7 +17,9 @@
  * Where (the owner: «un empujón que da hacia una curva y que genera un choque no sirve de nada … debemos
  * ser cuidadosos con la posición»): a pad lies only where the road ahead stays straight for the whole
  * push and a margin to brake after it (`need`): the boosted car's speed for the pad's seconds, plus
- * MARGIN m; never in a bend, nor near a line, a ramp, a ford or a bridge.
+ * MARGIN m (braking from 56 m/s, about 27 m/s left for the bend that comes); nothing tighter than
+ * STRAIGHT on the way, nor a line, a ramp, a ford or a bridge near it. The expert takes every pad and
+ * never meets the barrier in that stretch (pickups.test.mjs).
  *
  * Each is taken once a lap, by driving over it (`R` m either side of its middle; under the arch,
  * ARCH_HALF): it is back on the next lap.
@@ -28,21 +30,26 @@
  */
 
 /** Each kind's turbo, s (the arch is a long pad). */
-export const BOOST = { short: 0.8, long: 2.0, arch: 2.0 };
+export const BOOST = { short: 0.7, long: 1.5, arch: 1.5 };
 /** Each kind's pad, m along the road (the arch's under it as long as a long one). */
 export const PAD = { short: 3.6, long: 7.5, arch: 7.5 };
 /** The boosted car's speed, m/s (engine.js TUNING top × boostTop, 44 × 1.28), and the room to brake after the push, m. */
-export const BOOSTED = 56, MARGIN = 50;
+export const BOOSTED = 56, MARGIN = 40;
 /** m of straight road a pad of this kind needs ahead of it: the push and the margin. */
 export const need = kind => Math.round(BOOSTED * BOOST[kind] + MARGIN + PAD[kind]);
-/** Nearly straight: a point bends less than this (1/m). */
-export const STRAIGHT = 1 / 400;
+/**
+ * Straight enough for a push: a point bends less than this (1/m), a bend the boosted car takes with room
+ * to spare (engine.js TUNING lat 22 m/s² holds 1/142 at 56 m/s; this asks for 70 % of it: 1/200).
+ */
+export const STRAIGHT = 1 / 200;
 /** How far either side of a pad's middle the car takes it, m (half the car's width and the pad's own). */
 export const R = 1.9;
 /** The arch's reach either side of its middle, m (5.2 m of the road's 12), and its middle off the centre, m. */
 export const ARCH_HALF = 2.6, ARCH_OFF = 3;
-/** How far from the lines, the ramps and the jumps a pad stays, m (a split is not a pad's place). */
-const CLEAR = 35;
+/** How far from the ramps and the jumps a pad stays, m; from a line, LINE_CLEAR m (a pad is not drawn over a line). */
+const CLEAR = 35, LINE_CLEAR = 15;
+/** m past a ramp where the car may still be in the air: no pad there (a car over it takes nothing). */
+const AIR = 120;
 /** The short pads' place: this far off the centre, m. */
 const OFF = 3.5;
 
@@ -89,13 +96,17 @@ export function place(track) {
   const P = track.pts, L = track.length;
   // (on an open stage a distance is a distance: nothing wraps round a line; and nothing before the start's first metres)
   const gapOf = track.loop ? (a, b) => wrapGap(L, a, b) : (a, b) => Math.abs(b - a);
-  const banned = s => track.gates.some(g => gapOf(g.s, s) < CLEAR) || track.ramps.some(r => gapOf(r.s, s) < CLEAR + 10)
-    || (!track.loop && (s < 100 || s > track.gates.at(-1).s - CLEAR))
+  const banned = s => track.gates.some(g => gapOf(g.s, s) < LINE_CLEAR) || track.ramps.some(r => { const past = track.loop ? ((s - r.s) % L + L) % L : s - r.s, before = track.loop ? L - past : -past; return before < CLEAR + 10 && before > 0 || (past >= 0 && past < AIR); })
+    || (!track.loop && (s < 100 || s > track.gates.at(-1).s - LINE_CLEAR))
     // (nor in the water of a ford, nor where the road narrows to a bridge)
     || (track.fords || []).some(f => s > f.from - CLEAR && s < f.to + CLEAR)
     || (track.narrow || []).some(n => gapOf(n.s, s) < n.len / 2 + CLEAR)
-    || (track.relief || []).some(f => (f.kind === 'crest' || f.kind === 'whoops') && s > f.from - CLEAR && s < f.from + f.len + CLEAR);
+    // (a crest can throw the car too: none in the flight after it)
+    || (track.relief || []).some(f => (f.kind === 'crest' || f.kind === 'whoops') && s > f.from - CLEAR && s < f.from + f.len + (f.kind === 'crest' ? AIR : CLEAR));
   const ahead = straightAhead(track);
+  // (and how far each point is into its straight, m)
+  const since = P.map(() => 0);
+  for (let i = 1; i < P.length; i++) since[i] = Math.abs(P[i].k) < STRAIGHT && Math.abs(P[i - 1].k) < STRAIGHT ? since[i - 1] + (P[i].s - P[i - 1].s) : 0;
   const out = [];
   const free = (s, apart = 40) => !banned(s) && out.every(o => gapOf(o.s, s) >= apart);
   const fits = (i, kind) => i < P.length - 1 && ahead[i] >= need(kind) && free(P[i].s);
@@ -107,15 +118,13 @@ export function place(track) {
   const starts = [];
   for (let i = 0; i < P.length - 1; i++) if (Math.abs(P[i].k) < STRAIGHT && (!i || Math.abs(P[i - 1].k) >= STRAIGHT)) starts.push(i);
   starts.sort((a, b) => ahead[b] - ahead[a]);
-  // The first point 20 m into a straight where a pad of this kind fits
+  // The first point 20 m into a straight where a pad of this kind fits (a driver has come out of the bend and lined up)
   const into = (st, kind) => { let i = st; while (i < P.length - 1 && P[i].s - P[st].s < 20) i++; while (i < P.length - 1 && Math.abs(P[i].k) < STRAIGHT && !fits(i, kind)) i++; return fits(i, kind) ? i : -1; };
   // The arch: on the longest straight that has room for it, on the inside of the bend the straight leads to
   for (const st of starts) {
     const i = into(st, 'arch');
     if (i < 0) continue;
-    let j = i;
-    while (j < P.length - 1 && Math.abs(P[j].k) < STRAIGHT) j++;
-    put('arch', i, (Math.sign(P[j].k) || 1) * ARCH_OFF);
+    put('arch', i, (Math.sign(P[bendAfter(track, i)].k) || 1) * ARCH_OFF);
     break;
   }
   // The long pad: on the next long straight, on the centre line
@@ -129,11 +138,23 @@ export function place(track) {
   const n = Math.max(1, Math.round(L / 500));
   for (let c = 0; c < n; c++) {
     const want = L * (c + 0.5) / n;
-    const near = P.map((p, i) => i).filter(i => Math.abs(P[i].k) < STRAIGHT && fits(i, 'short'))
+    // (25 m into its straight at least, and 120 m from another pad: a driver has the room to move over to its side)
+    const near = P.map((p, i) => i).filter(i => Math.abs(P[i].k) < STRAIGHT && since[i] >= 25 && fits(i, 'short') && free(P[i].s, 120))
       .sort((a, b) => gapOf(P[a].s, want) - gapOf(P[b].s, want));
     if (near.length && gapOf(P[near[0]].s, want) < L / n / 2) put('short', near[0], (c % 2 ? -1 : 1) * OFF);
   }
   return out.sort((a, b) => a.s - b.s);
+}
+
+/** The first point that bends after point i (round the lap on a circuit; the last point on an open stage). */
+export function bendAfter(track, i) {
+  const P = track.pts, n = P.length;
+  for (let k = 1; k < n; k++) {
+    const j = track.loop ? (i + k) % n : i + k;
+    if (j >= n) return n - 1;
+    if (Math.abs(P[j].k) >= STRAIGHT) return j;
+  }
+  return i;
 }
 
 /**
