@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
 import { TRACKS, ROTATION } from './tracks.js';
-import { SPREAD, ladder, floorOf, realistic, choose, encode, decode, boardKey, RIVALS, LADDER, FLOOR } from './rivals.js';
+import { SPREAD, EASY, ladder, floorOf, realistic, choose, encode, decode, boardKey, RIVALS, LADDER, FLOOR } from './rivals.js';
 import { pacerGhost, raceOf, ACE } from './pacer.js';
 
 let n = 0;
@@ -24,11 +24,11 @@ await ok('sixth on the board: the fifth, the fourth and the third (the owner’s
 });
 
 await ok('second: the first and virtual drivers just above the player; first: virtual drivers only', () => {
-  // (v40 is skipped: the first's own time)
-  assert.deepEqual(who(choose({ rows, me: { jid: rows[1].jid, t: rows[1].t }, virtual })), ['v39', 'P1', 'v41']);
+  // (one virtual driver 5 % behind the player, to leave behind; the other 3.5 % or more from the first)
+  assert.deepEqual(who(choose({ rows, me: { jid: rows[1].jid, t: rows[1].t }, virtual })), ['v38', 'P1', 'v44']);
   const first = choose({ rows, me: { jid: rows[0].jid, t: rows[0].t }, virtual });
-  assert.ok(first.every(r => r.kind === 'virtual' && r.t < rows[0].t), JSON.stringify(first));
-  assert.equal(first.length, 2, 'only two virtual times under 40 s here (38, 39)');
+  assert.ok(first.every(r => r.kind === 'virtual'), JSON.stringify(first));
+  assert.deepEqual(who(first), ['v38', 'v39', 'v42'], 'the two virtual times under 40 s here, and one behind');
 });
 
 await ok('nobody faster, real or virtual: nobody (the run races the record)', () => {
@@ -37,27 +37,35 @@ await ok('nobody faster, real or virtual: nobody (the run races the record)', ()
 
 await ok('no time yet: the three slowest on the board; an empty board: the slowest virtual drivers', () => {
   assert.deepEqual(who(choose({ rows, me: {}, virtual })), ['P7', 'P8', 'P9']);
-  // (each 2 % of the race from the others: on a ladder a second apart, every other one)
-  assert.deepEqual(who(choose({ rows: [], me: {}, virtual })), ['v66', 'v68', 'v70']);
+  // (each 3.5 % of the race from the others: on a ladder a second apart, every third one)
+  assert.deepEqual(who(choose({ rows: [], me: {}, virtual })), ['v64', 'v67', 'v70']);
   assert.equal(choose({ rows, me: {}, virtual }).length, RIVALS);
 });
 
-await ok('the virtual rivals finish apart from each other, not as one car; near the top, as far apart as the ladder has', () => {
+await ok('the virtual rivals finish apart from each other, and one is behind the player, to leave behind', () => {
   // A ladder as dense as the real one near a player's level: a step of 0.3 s
   const dense = Array.from({ length: 60 }, (_, i) => ({ q: i, ghost: { time: 80000 - i * 300 } }));
   const picked = choose({ rows: [], me: { t: 71000 }, virtual: dense }).map(r => r.t);
   assert.equal(picked.length, RIVALS);
-  assert.ok(picked.at(-1) < 71000 && picked.at(-1) > 71000 - 500, 'the nearest is just above the player');
-  for (let i = 1; i < picked.length; i++) assert.ok(picked[i] - picked[i - 1] >= SPREAD * picked[i - 1] && picked[i] - picked[i - 1] < 2000, `${picked}`);
-  // Only two a spread apart above the player: the third is the nearest left, still not a hair from another
-  const top = choose({ rows: [], me: { t: 62900 + 1500 }, virtual: dense }).map(r => r.t);
-  assert.equal(top.length, RIVALS);
-  for (let i = 1; i < top.length; i++) assert.ok(top[i] - top[i - 1] >= 300, `${top}`);
+  const [fast, near, easy] = picked;
+  assert.ok(easy > 71000 * (1 + EASY) - 300 && easy < 71000 * (1 + EASY) + 300, `one about 5 % behind: ${picked}`);
+  assert.ok(near < 71000 && near > 71000 - 500, 'the nearest is just above the player');
+  assert.ok(near - fast >= SPREAD * fast && near - fast < 3500, `${picked}`);
+  // Nobody slower within reach (the player is behind the whole ladder): three above, apart
+  const last = choose({ rows: [], me: { t: 95000 }, virtual: dense }).map(r => r.t);
+  assert.ok(last.length === RIVALS && last.every(t => t < 95000));
+  for (let i = 1; i < last.length; i++) assert.ok(last[i] - last[i - 1] >= SPREAD * last[i - 1], `${last}`);
+  // Nobody ahead, real or virtual: no rival at all, not even the one behind (the run races the record)
+  assert.deepEqual(choose({ rows: [], me: { t: 60000 }, virtual: dense }), []);
+  // Three real players above: the board's own, no virtual driver at all
+  assert.ok(choose({ rows, me: { t: 49000 }, virtual: dense }).every(r => r.kind === 'real'));
 });
 
 await ok('a virtual driver a hair from a real rival is skipped for the next', () => {
   const near = [...virtual, { q: 99, ghost: { time: 42100 } }];
-  assert.deepEqual(who(choose({ rows: rows.slice(0, 2), me: { t: 43000 }, virtual: near })), ['P1', 'v41', 'P2']);
+  assert.deepEqual(who(choose({ rows: rows.slice(0, 2), me: { t: 43000 }, virtual: near })), ['P1', 'P2', 'v45']);
+  // (and above the player: 42.1 s is a hair from P2, 41 s is not)
+  assert.deepEqual(who(choose({ rows: rows.slice(1, 2), me: { t: 43000 }, virtual: near })), ['v40', 'P2', 'v45']);
 });
 
 const track = E.buildTrack(TRACKS[ROTATION[0]]);

@@ -5,10 +5,12 @@
  *
  *   standIns(J, seed)                          → up to STAND_INS { jid, n, co } from the site's all-round ranking
  *                                                (a tap on one opens that player's sheet, as in every ranking)
+ *   standPick(virtual)                         → the three virtual drivers that stand in: the fastest, one behind, one well behind
  *   standRows({ real, virtual, names, me })    → the stand-ins alone, each with its virtual driver's ghost
  *   boardRows({ real, virtual, names, me })    → { top: the first TOP, mine: the player's row below them or null }
  *
- * TEMPORARY, while the lab's boards are nearly empty: the three fastest virtual drivers' times (rivals.js
+ * TEMPORARY, while the lab's boards are nearly empty: three virtual drivers' times, spread from the
+ * fastest to one easy to beat (`standPick`; rivals.js
  * `ladder`, real races through the engine, none faster than the ace) carry names borrowed from the
  * all-round ranking of the other games, and stand among the circuit's real times. Remove `standIns` once
  * the circuits' boards have their own players (docs/rally/PROGRESS.md, Later).
@@ -16,6 +18,24 @@
 import { TODOTERRENO, SIEMPRE } from '../../assets/js/records.js';
 
 export const STAND_INS = 3;
+/**
+ * Which virtual drivers stand in (the owner, 2026-12-01: «dale más separación a los corredores virtuales
+ * y que el tercero sea algo más lento que los otros para poder dejarlo atrás con cierta facilidad»): the
+ * ladder's fastest, and the ones nearest STAND_PACE × its time: one an eighth behind, one a third
+ * behind (between the simulated intermediate and the novice: a time a player beats in a few runs).
+ * Until then they were the fastest, the third and the sixth, a few tenths apart, and raced as one car.
+ */
+export const STAND_PACE = [1, 1.12, 1.33];
+export function standPick(virtual) {
+  const list = virtual.filter(v => Number.isFinite(v.ghost?.time)).sort((a, b) => a.ghost.time - b.ghost.time), out = [];
+  if (!list.length) return out;
+  for (const k of STAND_PACE) {
+    const want = list[0].ghost.time * k;
+    const v = list.filter(x => !out.includes(x)).sort((a, b) => Math.abs(a.ghost.time - want) - Math.abs(b.ghost.time - want))[0];
+    if (v) out.push(v);
+  }
+  return out;
+}
 /** Rows shown, as every ranking's (ranking.js reads ten). */
 export const TOP = 10;
 

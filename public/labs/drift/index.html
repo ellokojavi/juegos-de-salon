@@ -156,10 +156,15 @@
         <span class="trophy" id="result-trophy">🏁</span>
         <p class="lead" id="result-title" data-i18n="resultTitle"></p>
         <div class="display display--xl dr-time" id="result-time">—</div>
+        <!-- The sum (the owner, 2026-12-01): the time on the road, the clocks taken, the final time, the one
+             that goes on the ranking -->
+        <div class="dr-sum" id="result-sum" hidden></div>
         <p class="center dr-laps" id="result-laps" hidden></p>
         <p class="center dr-medal" id="result-medal" hidden></p>
         <p class="center dr-score" id="result-score" hidden></p>
         <div class="center dr-sectors" id="result-sectors" hidden></div>
+        <!-- The finish: every car's final time and its gap to the winner -->
+        <div class="dr-final" id="result-final" hidden></div>
         <p class="center dr-ghost-line" id="result-ghost" hidden></p>
       </div>
       <div class="stack" id="result-actions"></div>

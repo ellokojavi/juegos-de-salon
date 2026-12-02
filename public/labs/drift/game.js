@@ -43,12 +43,13 @@ import { scoreOf, sectors, squares } from './result.js';
 import { park, parked } from './finale.js';
 import { pacerGhost, medalsOf, medalFor } from './pacer.js';
 import { paceNotes, notesAhead, arrowPath } from './notes.js';
+import { WORTH } from './pickups.js';
 import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, raceProgress, ghostName } from './ghost.js';
 import { order as standOrder, EVERY_MS as STAND_MS } from './standings.js';
 import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS, COURSES } from './tuning.js';
 import { ladder, floorOf, realistic, choose as chooseRivals } from './rivals.js';
 import { above, mine as boardMine, ghostOf, submit as boardSubmit } from './board.js';
-import { standIns, standRows, boardRows } from './cover-board.js';
+import { standIns, standRows, boardRows, standPick } from './cover-board.js';
 import { jugador } from '../../assets/js/jugador.js';
 import { bandera } from '../../assets/js/records.js';
 // Its game.json as a module (node tools/generators/manifests.mjs): the facts are read from there
@@ -153,12 +154,8 @@ async function findRivals(track) {
 }
 /* ---------------- The circuit's ranking on the cover (cover-board.js) ---------------- */
 const BD = { id: '', data: null, names: new Map(), tab: 'siempre' };
-const STAND_PICK = [0, 2, 5];
-/** The stand-ins' virtual drivers: the fastest, the third and the sixth of the ladder (three times apart like a real board's, not a tie). */
-function standVirtual(virtual) {
-  const fastest = virtual.slice().sort((a, b) => a.ghost.time - b.ghost.time);
-  return STAND_PICK.map(i => fastest[i]).filter(Boolean);
-}
+/** The stand-ins' virtual drivers: the ladder's fastest, one an eighth behind and one a third behind (cover-board.js `standPick`). */
+const standVirtual = standPick;
 /** The borrowed names of a circuit's stand-ins, read once. */
 async function namesFor(J, track) {
   if (!BD.names.has(track.id)) BD.names.set(track.id, await standIns(J, track.id).catch(() => []));
@@ -595,9 +592,7 @@ function paintHud(ghost = null) {
 }
 
 /* ---------------- The standings (standings.js): every car's place and gap to the leader ---------------- */
-const ST = { cars: [], ids: [], rows: new Map(), at: -Infinity, mine: null, until: 0 };
-/** How long the table stays open at the start and after the player's place changes, ms. */
-const STAND_OPEN = 3000;
+const ST = { cars: [], ids: [], rows: new Map(), at: -Infinity, final: false };
 
 /** One row per car for this run: the rivals (fastest first) or the record, then the player. */
 function buildStandings() {
@@ -611,25 +606,25 @@ function buildStandings() {
     }),
     { id: 'me', ghost: null, name: T.standYou },
   ];
-  ST.ids = []; ST.rows.clear(); ST.at = -Infinity; ST.mine = null; ST.until = 0;
-  box.classList.add('dr-stand--open');
+  ST.ids = []; ST.rows.clear(); ST.at = -Infinity; ST.final = false;
+  box.classList.remove('dr-stand--final');
   box.hidden = !ghosts.length;
   box.setAttribute('aria-label', T.standTitle);
   box.style.setProperty('--rows', ST.cars.length);
   box.replaceChildren(...ST.cars.map(c => {
-    const row = el('li', { class: c.id === 'me' ? 'dr-stand-me' : '' }, el('span', { class: 'dr-stand-pos', 'data-of': ST.cars.length }), el('span', { class: 'dr-stand-name' }, c.name), el('span', { class: 'dr-stand-gap' }));
+    const row = el('li', { class: c.id === 'me' ? 'dr-stand-me' : '' }, el('span', { class: 'dr-stand-pos' }), el('span', { class: 'dr-stand-name' }, c.name), el('span', { class: 'dr-stand-time' }), el('span', { class: 'dr-stand-gap' }));
     ST.rows.set(c.id, row);
     return row;
   }));
 }
 
 /**
- * The table, worked out ten times a second: each row slides to its place, its gap to the leader. It is
- * open before the start and for STAND_OPEN ms after it, and again whenever the player's place changes;
- * the rest of the race it folds to the player's row («2/4», the gap), clear of the road ahead.
+ * The table, worked out ten times a second: each row slides to its place, its gap to the leader. Always
+ * there (the owner, 2026-12-01: «mantén la tabla siempre visible»). Past the finish it is the result
+ * (`finalStandings`) and is left as it is.
  */
 function paintStandings(g) {
-  if (!ST.cars.length || $('#stand').hidden) return;
+  if (!ST.cars.length || $('#stand').hidden || ST.final) return;
   const now = performance.now();
   if (now - ST.at < STAND_MS) return;
   ST.at = now;
@@ -637,15 +632,36 @@ function paintStandings(g) {
   const list = standOrder(ST.cars.map(c => ({ id: c.id, d: c.ghost ? gapAt(c.ghost, p, t) : 0 })), ST.ids);
   ST.ids = list.map(r => r.id);
   for (const r of list) {
-    const row = ST.rows.get(r.id), [pos, , gap] = row.children;
+    const row = ST.rows.get(r.id), [pos, , , gap] = row.children;
     row.style.setProperty('--i', r.pos - 1);
     pos.textContent = r.pos;
     gap.textContent = r.gap === null ? '' : r.pos === 1 ? T.standLeader : GAP.format(Math.round(r.gap * 10) / 10);
   }
-  const mine = list.find(r => r.id === 'me')?.pos ?? null;
-  if (g.mode !== 'play' || (ST.mine !== null && mine !== ST.mine)) ST.until = now + STAND_OPEN;
-  ST.mine = mine;
-  $('#stand').classList.toggle('dr-stand--open', now < ST.until);
+}
+
+/** The finish, every car's final time (the player's, the race clock's), fastest first: [{ id, name, t, gap (ms to the winner), pos, me }]. */
+function finalOrder(g) {
+  const list = ST.cars.map(c => ({ id: c.id, name: c.name, t: c.ghost ? c.ghost.time : E.total(g), me: c.id === 'me' })).sort((a, b) => a.t - b.t);
+  return list.map((r, i) => ({ ...r, pos: i + 1, gap: r.t - list[0].t }));
+}
+/** A final time as the tables show it («1:08.3»), and a gap to the winner («+1,4», none for the winner). */
+const finalClock = ms => E.clock(ms).slice(0, -2);
+const finalGap = ms => (ms ? GAP.format(Math.round(ms / 100) / 10) : '');
+
+/**
+ * Past the finish the table becomes the result (the owner, 2026-12-01: «al final del juego convierte la
+ * tabla en tiempos finales de cada jugador y sus diferencias»): each car's final time and its gap to the
+ * winner, in the order they finished, while the car rolls to the pits.
+ */
+function finalStandings(g) {
+  if (!ST.cars.length || $('#stand').hidden) return;
+  ST.final = true;
+  $('#stand').classList.add('dr-stand--final');
+  for (const r of finalOrder(g)) {
+    const row = ST.rows.get(r.id), [pos, , time, gap] = row.children;
+    row.style.setProperty('--i', r.pos - 1);
+    pos.textContent = r.pos; time.textContent = finalClock(r.t); gap.textContent = finalGap(r.gap);
+  }
 }
 
 /** The drift's charge: each segment filled as far as the drift has gone toward its level; lit while the turbo burns. */
@@ -726,6 +742,7 @@ function finish() {
   if (run) G.board = jugador().then(J => boardSubmit(J, g.track, run).then(async took => ({ took, rank: took ? (await above(J, g.track, run.time)).rank : null })))
     .catch(() => null).finally(refreshRivals);
   save(true);
+  finalStandings(g);
   trackFinish({ ganador: null, detalle: time });
   SFX.win(); vibrate([20, 40, 60]);
   // On a circuit the car rolls on to the pits while the camera swings round, and the result waits for
@@ -755,6 +772,28 @@ function renderResult() {
   const g = S.g;
   const time = E.clock(E.total(g));
   $('#result-time').textContent = time;
+  // The sum (the owner, 2026-12-01: «una tabla con los tiempos y los bonos obtenidos para mostrar un
+  // tiempo final, que es el que irá a la tabla si es el mejor del jugador»): the time on the road, each
+  // kind of clock taken, the final time
+  const sum = $('#result-sum'), picked = g.picked || {}, bonus = g.bonus || 0;
+  const sumRow = (label, value, kind = '') => el('div', { class: 'dr-sum-row' + (kind ? ` dr-sum-row--${kind}` : '') }, el('span', {}, label), el('span', {}, value));
+  const less = ms => `−${(ms / 1000).toFixed(0)} s`;
+  // (a run resumed from before the clocks were counted by kind: one line for them all)
+  const byKind = (picked.clock || 0) * WORTH.clock + (picked.gold || 0) * WORTH.gold === bonus;
+  const bonuses = !bonus ? [] : byKind
+    ? [['clock', T.sumClock], ['gold', T.sumGold]].filter(([k]) => picked[k]).map(([k, text]) => sumRow(fmt(text, { n: picked[k] }), less(picked[k] * WORTH[k]), 'bonus'))
+    : [sumRow(T.sumBonus, less(bonus), 'bonus')];
+  // (no clock taken: nothing to add up, the big time is all three lines; and no room to spare, the
+  // buttons stay on the first screen)
+  sum.hidden = !bonus;
+  sum.replaceChildren(...(bonus ? [sumRow(T.sumDriven, E.clock(g.t)), ...bonuses, sumRow(T.sumFinal, time, 'final'),
+    ...(RV.data?.profile ? [el('p', { class: 'dr-sum-note' }, T.sumNote)] : [])] : []));
+  // The finish: every car's final time and its gap to the winner (none racing but the player: no table)
+  const fin = $('#result-final'), order = ST.cars.length > 1 ? finalOrder(g) : [];
+  fin.hidden = !order.length;
+  fin.replaceChildren(...(order.length ? [el('p', { class: 'muted' }, T.finalTitle), el('div', { class: 'rk-lista' }, ...order.map(r => el('div', { class: 'rk-fila' + (r.me ? ' yo' : '') },
+    el('span', { class: 'rk-puesto' }, ['🥇', '🥈', '🥉'][r.pos - 1] || `${r.pos}`), el('span', { class: 'rk-nombre' }, el('span', { class: 'rk-n' }, r.name)),
+    el('span', { class: 'rk-puntos' }, finalClock(r.t)), el('span', { class: 'dr-final-gap' }, finalGap(r.gap)))))] : []));
   // The record: a new one, or the one still standing
   const rec = $('#result-ghost');
   // Against a driver's ghost: by how much the run beat it or was beaten
@@ -767,7 +806,8 @@ function renderResult() {
   if (medals) m.textContent = medal === 'gold' ? T.medalGold
     : fmt({ silver: T.medalSilver, bronze: T.medalBronze }[medal] || T.medalNone, { clock: E.clock(medals[{ silver: 'gold', bronze: 'silver' }[medal] || 'bronze']) });
   // Against the rivals: the place among them (themselves and the player)
-  const place = G.ghosts.length ? fmt(T.rivalsPlace, { n: G.ghosts.filter(gh => gh.time < E.total(g)).length + 1, of: G.ghosts.length + 1 }) : '';
+  // (said by the finish table when it is there: the line only where no table shows)
+  const place = G.ghosts.length && !order.length ? fmt(T.rivalsPlace, { n: G.ghosts.filter(gh => gh.time < E.total(g)).length + 1, of: G.ghosts.length + 1 }) : '';
   const lines = [pacer, place, G.newRecord ? T.ghostRecord : G.own ? fmt(T.ghostBest, { clock: E.clock(G.own.time) }) : ''].filter(Boolean);
   const paintRec = () => { rec.textContent = lines.join('\n'); rec.hidden = !lines.length; };
   paintRec();
@@ -875,7 +915,7 @@ window.__drift = {
   /** How many ghosts the run on screen races. */
   get ghosts() { return G.ghosts.length || (G.ghost ? 1 : 0); },
   /** The standings as shown: [name, place, gap] from the top. */
-  get standings() { return [...$('#stand').children].map(li => [li.children[1].textContent, +li.children[0].textContent, li.children[2].textContent]).sort((a, b) => a[1] - b[1]); },
+  get standings() { return [...$('#stand').children].map(li => [li.children[1].textContent, +li.children[0].textContent, li.children[3].textContent, li.children[2].textContent]).sort((a, b) => a[1] - b[1]); },
   /** Looks for the rivals again (after a test wrote the board). */
   refreshRivals: () => { RV.id = ''; refreshRivals(); return RV.busy; },
   /** The values the car drives with now. */
@@ -884,8 +924,9 @@ window.__drift = {
   get scene() { return sc ? sc.kind || '2d' : null; },
   /** What the 3D scene shows now: { dirt, fans (there now), ducking, smoke (flare puffs), banners, flashes, chunks }, or null in 2D. */
   get world() { return sc?.stats ? sc.stats() : null; },
-  /** Whether the standings are open as a table (folded: the player's row alone). */
-  get standingsOpen() { return $('#stand').classList.contains('dr-stand--open'); },
+  /** The result's sum as shown: [label, value] rows; and the finish table's rows: [place, name, time, gap]. */
+  get sum() { return [...$('#result-sum').querySelectorAll('.dr-sum-row')].map(r => [r.children[0].textContent, r.children[1].textContent]); },
+  get finish() { return [...$('#result-final').querySelectorAll('.rk-fila')].map(r => [...r.children].map(c => c.textContent)); },
   /** How many photographers' flashes glow now (cheer.js; 3D only). */
   get flashes() { return sc?.stats?.().flashes ?? 0; },
   /** Where the 3D camera looks from behind the car (rad), or null in 2D. */

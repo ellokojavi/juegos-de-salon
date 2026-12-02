@@ -4,7 +4,7 @@
  *   node public/labs/drift/cover-board.test.mjs
  */
 import assert from 'node:assert/strict';
-import { boardRows, standIns, STAND_INS, TOP } from './cover-board.js';
+import { boardRows, standIns, standPick, STAND_INS, STAND_PACE, TOP } from './cover-board.js';
 
 let n = 0;
 const ok = async (name, fn) => { await fn(); n++; console.log('✓', name); };
@@ -43,6 +43,19 @@ await ok('the borrowed names: the all-round ranking, the same for a circuit, oth
   assert.ok(a.every(x => /^j\d$/.test(x.jid)), 'each with its jid, for its sheet');
   const others = await Promise.all(['S2', 'S3', 'S4', 'S5'].map(s => standIns(J, s)));
   assert.ok(others.some(o => JSON.stringify(o) !== JSON.stringify(a)), 'another circuit, other names');
+});
+
+await ok('the stand-ins are spread: the fastest, one an eighth behind and one a third behind, never as a pack', () => {
+  // A ladder like the real one: 22 drivers from 96 s down to 68 s, closer near the top
+  const ladder = Array.from({ length: 22 }, (_, i) => ({ q: i, ghost: { time: Math.round(68000 + 28000 * ((21 - i) / 21) ** 1.6) } }));
+  const picked = standPick(ladder).map(v => v.ghost.time);
+  assert.equal(picked.length, STAND_INS);
+  assert.equal(picked[0], 68000, 'the fastest');
+  STAND_PACE.forEach((k, i) => assert.ok(Math.abs(picked[i] / 68000 - k) < 0.04, `${picked}`));
+  assert.ok(picked[1] - picked[0] > 5000 && picked[2] - picked[1] > 9000, `apart: ${picked}`);
+  assert.equal(new Set(picked).size, 3);
+  assert.deepEqual(standPick([]), []);
+  assert.equal(standPick(ladder.slice(0, 2)).length, 2);
 });
 
 console.log(`\n${n} checks: cover board all good`);

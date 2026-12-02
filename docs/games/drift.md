@@ -181,6 +181,27 @@ digo»). What it built, each part in its file's header:
   is too low to hide anything); the 2D fallback draws a ford and a bridge as bands at the road's full
   width.
 
+## The finish and the rivals' spread (2026-12-01)
+
+The owner: «dale más separación a los corredores virtuales y que el tercero sea algo más lento … mantén
+la tabla siempre visible … al final del juego convierte la tabla en tiempos finales de cada jugador y sus
+diferencias … una tabla con los tiempos y los bonos obtenidos para mostrar un tiempo final».
+
+- **The ranking's stand-ins are spread** (`cover-board.js` `standPick`): the ladder's fastest, the one
+  nearest 1.12 × its time and the one nearest 1.33 × (between the simulated intermediate and the novice),
+  not the fastest, third and sixth, which finished tenths apart. They are the rivals of most runs.
+- **A rival to leave behind** (`rivals.js` `EASY`): where a virtual driver fills a place, one is about
+  5 % of the race slower than the player (never over 15 %, and only beside a rival ahead); the ones above
+  are 3.5 % apart (`SPREAD`, 2 % for a day).
+- **The standings stay open** the whole race (they folded to one row for a day). Past the finish they
+  are the result: each car's final time and its gap to the winner (`finalStandings`), wider.
+- **The result** has the sum under the big time (the time on the road, the clocks taken by kind,
+  `g.picked`, the final time; with a profile, a line saying the final time goes on the ranking), only
+  when a clock was taken (without one it would say the big time three times), and «🏁 Llegada»: every
+  car's place, name, final time and gap, in short rows with no card. With the table, the 🏁 flag and the
+  line «llegaste n.º de 4» are not shown (the table says it), so the three buttons stay on the first
+  screen at 390 and 320 px.
+
 ## Modos
 
 One: alone (`solo`), on the week's circuit or the week's special stage. `?test` plays the three-line test stage instead of the week's circuit.

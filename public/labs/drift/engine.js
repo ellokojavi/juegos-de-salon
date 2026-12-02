@@ -309,7 +309,7 @@ export function newGame({ track, mode = 'ready' }) {
     idx: 0, progress: 0, side: 0, events: [],
     boost: 0, boostLevel: 0, drift: 0, driftLevel: 0, hold: 0, letGo: 0, rate: 1,
     touches: 0, hitCool: 0, stall: 0, rescues: 0,
-    bonus: 0, taken: [], streak: 0,
+    bonus: 0, taken: [], picked: {}, streak: 0,
   };
 }
 
