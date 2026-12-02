@@ -19,8 +19,11 @@ const URL = SITE + '/labs/drift/?test';
 let failures = 0;
 const ok = (cond, msg) => { console.log((cond ? '✓ ' : '✗ ') + msg); if (!cond) failures++; };
 
+// (the week's course is a circuit or a special stage, tracks.js `courseFor`: the pages' clock is pinned to
+// a circuit's week, CIRCUIT_WEEK, and the special stage is raced in a stage's week, STAGE_WEEK)
+const CIRCUIT_WEEK = '2026-12-02', STAGE_WEEK = '2026-12-16';
 for (const width of [375, 320]) {
-  const b = await launch({ port: 0, dir: OUT + '/p' + width, out: OUT, width, height: 700 });
+  const b = await launch({ port: 0, dir: OUT + '/p' + width, out: OUT, width, height: 700, clock: CIRCUIT_WEEK });
   await b.go(URL); await b.evaluate('localStorage.clear(); sessionStorage.clear(); 1');
   // The 375 run plays the 2D fallback, as the lab's panel saves it; the 320 run the default: 3D (2D where this Chrome has no WebGL)
   if (width === 375) await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 4, tuning: {}, view: { scene: '2d' } })); 1`);
@@ -238,7 +241,7 @@ for (const width of [375, 320]) {
   const made = await b.evaluate(`(async () => {
     localStorage.clear(); sessionStorage.clear();
     const E = await import('/labs/drift/engine.js'), T = await import('/labs/drift/tracks.js'), Gh = await import('/labs/drift/ghost.js');
-    const track = E.buildTrack(T.TRACKS[T.circuitFor(Date.now())]), g = E.newGame({ track, mode: 'play' }), rec = Gh.recorder();
+    const track = E.buildTrack(T.TRACKS[T.courseFor(Date.now())]), g = E.newGame({ track, mode: 'play' }), rec = Gh.recorder();
     for (let i = 0; i < 120 * 400 && g.mode !== 'done'; i++) { E.step(g, E.autopilot(g)); rec.add(g); }
     const gh = rec.ghost(g);
     return !!gh && Gh.keep(gh) && gh.time;
@@ -311,7 +314,7 @@ for (const width of [375, 320]) {
       localStorage.clear(); sessionStorage.clear();
       const E = await import('/labs/drift/engine.js'), T = await import('/labs/drift/tracks.js'), Gh = await import('/labs/drift/ghost.js');
       const P = await import('/labs/drift/pacer.js'), R = await import('/labs/drift/rivals.js');
-      const track = E.buildTrack(T.TRACKS[T.circuitFor(Date.now())]), k = R.boardKey(track);
+      const track = E.buildTrack(T.TRACKS[T.courseFor(Date.now())]), k = R.boardKey(track);
       const ana = P.pacerGhost(track, { level: 'expert' }), luis = P.pacerGhost(track, { level: 'intermediate' }), me = P.pacerGhost(track, { level: 'novice' });
       Gh.keep({ ...me, sim: undefined });
       const at = Date.now(), cheat = { ...ana, time: 30000, clock: 30000 + (ana.clock - ana.time) };
@@ -427,33 +430,35 @@ for (const width of [375, 320]) {
     ok(!/Contra tus rivales/.test(res) && await b.evaluate("getComputedStyle(document.getElementById('result-trophy')).display === 'none'"), `320: finish: the table says the place, once («${res.replace(/\n/g, ' / ')}»)`);
     await b.shot('rivals-result-320');
     ok(!b.errors.length, '320: rivals: no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
-    // The special stage (the rally turn, a trial in the lab): picked on the cover, a road from A to B raced
-    // once: no laps, gates counted, its own goal in the rules, and the result with no pits to roll to
+    // The special stage (the rally turn): a road from A to B raced once, in its week (no choice on the
+    // cover since the owner, 2026-12-02: one course a week): no laps, gates counted, its own goal in the
+    // rules, and the result with no pits to roll to
     await b.go(SITE + '/labs/drift/?z');
-    ok(await b.evaluate("document.querySelectorAll('#course-pick button').length === 2 && document.querySelector('#course-pick [data-course=circuit]').getAttribute('aria-pressed') === 'true'"), '320: stage: the cover offers the circuit (picked) or the stage');
-    ok(await b.evaluate("(c => ['#ghost-pick', '#livery', '#btn-play'].every(q => c.compareDocumentPosition(document.querySelector(q)) & Node.DOCUMENT_POSITION_FOLLOWING))(document.getElementById('course-pick'))"), '320: stage: the circuit or the stage is the first choice, every choice above «Empezar»');
-    ok(/^🏁 Da 2 vueltas/.test(await b.evaluate("document.getElementById('how').children[0].textContent")), '320: stage: the circuit\'s goal is two laps');
-    await b.evaluate("document.querySelector('#course-pick [data-course=special]').click(); 1");
-    ok(/^🚩 Corre la etapa de punta a punta/.test(await b.evaluate("document.getElementById('how').children[0].textContent")), `320: stage: its goal says end to end («${await b.evaluate("document.getElementById('how').children[0].textContent")}»)`);
-    await b.go(SITE + '/labs/drift/?z');
-    ok(await b.evaluate("document.querySelector('#course-pick [data-course=special]').getAttribute('aria-pressed') === 'true'"), '320: stage: the choice is kept on this phone');
-    await b.shot('cover-stage-320');
-    await doubleTap(b, '#btn-play');
-    ok(await b.until('window.__drift.S && window.__drift.S.live', 9000), '320: stage: «Jugar» starts it');
-    ok(await b.evaluate("(g => /^ss\\d\\d$/.test(g.track.id) && !g.track.loop && g.track.laps === 1 && g.track.pickups.length >= 1)(window.__drift.g)"), `320: stage: a road from A to B with its pads (${await b.evaluate('window.__drift.g.track.id')})`);
-    ok(/^Puerta 1 de [67]$/.test(await b.evaluate("document.getElementById('gate').textContent")), `320: stage: the HUD counts its gates («${await b.evaluate("document.getElementById('gate').textContent")}»)`);
-    await b.evaluate('window.__drift.autopilot(true); 1'); await sleep(2500);
-    await b.shot('stage-320');
-    await b.evaluate('window.__drift.drive(); 1');
+    ok(/^🏁 Da 2 vueltas/.test(await b.evaluate("document.getElementById('how').children[0].textContent")) && await b.evaluate("!document.getElementById('course-pick')"), '320: a circuit\'s week: its goal is two laps');
+    const sb = await launch({ port: 0, dir: OUT + '/stage320', out: OUT, width: 320, height: 700, clock: STAGE_WEEK });
+    await sb.go(SITE + '/labs/drift/?z'); await sb.evaluate('localStorage.clear(); sessionStorage.clear(); 1');
+    await sb.go(SITE + '/labs/drift/?z');
+    ok(await sb.evaluate("!document.getElementById('course-pick') && !document.querySelector('[data-course]')"), '320: stage: no choice of circuit or stage on the cover: the week\'s course');
+    ok(await sb.evaluate("(c => ['#livery', '#btn-play'].every(q => c.compareDocumentPosition(document.querySelector(q)) & Node.DOCUMENT_POSITION_FOLLOWING))(document.getElementById('ghost-pick'))"), '320: stage: the ghost is the first choice, every choice above «Empezar»');
+    ok(/^🚩 Corre la etapa de punta a punta/.test(await sb.evaluate("document.getElementById('how').children[0].textContent")), `320: stage: its goal says end to end («${await sb.evaluate("document.getElementById('how').children[0].textContent")}»)`);
+    await sb.shot('cover-stage-320');
+    await doubleTap(sb, '#btn-play');
+    ok(await sb.until('window.__drift.S && window.__drift.S.live', 9000), '320: stage: «Jugar» starts it');
+    ok(await sb.evaluate("(g => /^ss\\d\\d$/.test(g.track.id) && !g.track.loop && g.track.laps === 1 && g.track.pickups.length >= 1)(window.__drift.g)"), `320: stage: a road from A to B with its pads (${await sb.evaluate('window.__drift.g.track.id')})`);
+    ok(/^Puerta 1 de [67]$/.test(await sb.evaluate("document.getElementById('gate').textContent")), `320: stage: the HUD counts its gates («${await sb.evaluate("document.getElementById('gate').textContent")}»)`);
+    await sb.evaluate('window.__drift.autopilot(true); 1'); await sleep(2500);
+    await sb.shot('stage-320');
+    await sb.evaluate('window.__drift.drive(); 1');
     // (the finish table stands over the road a few seconds before the result: the owner, 2026-12-02)
     await sleep(1500);
-    ok(await b.evaluate("!document.querySelector('#screen-result.active') && document.getElementById('stand').classList.contains('dr-stand--final')"), '320: stage: the finish table stays over the road before the result');
-    await b.shot('stage-finish-320');
-    ok(await b.until("document.querySelector('#screen-result.active')", 8000), '320: stage: the run reaches the result');
-    ok(await b.evaluate("window.__drift.g.lapTimes.length === 1 && !document.getElementById('result-medal').hidden"), '320: stage: one time, its medal');
-    ok(await b.evaluate('document.documentElement.scrollWidth <= innerWidth'), '320: stage: no sideways scroll');
-    await b.shot('stage-result-320');
-    ok(!b.errors.length, '320: stage: no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
+    ok(await sb.evaluate("!document.querySelector('#screen-result.active') && document.getElementById('stand').classList.contains('dr-stand--final')"), '320: stage: the finish table stays over the road before the result');
+    await sb.shot('stage-finish-320');
+    ok(await sb.until("document.querySelector('#screen-result.active')", 8000), '320: stage: the run reaches the result');
+    ok(await sb.evaluate("window.__drift.g.lapTimes.length === 1 && !document.getElementById('result-medal').hidden"), '320: stage: one time, its medal');
+    ok(await sb.evaluate('document.documentElement.scrollWidth <= innerWidth'), '320: stage: no sideways scroll');
+    await sb.shot('stage-result-320');
+    ok(!sb.errors.length, '320: stage: no console errors' + (sb.errors.length ? ': ' + sb.errors[0].slice(0, 160) : ''));
+    sb.close();
   }
   b.close();
 }

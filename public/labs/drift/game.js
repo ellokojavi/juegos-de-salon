@@ -27,7 +27,7 @@ import { cuentaRegresiva, CUENTA_SALE_MS } from '../../assets/js/cuenta-regresiv
 import { labAccess } from '../../assets/js/lab-access.js';
 import { backGuard, askLeave } from '../../assets/js/back-guard.js';
 import { GAME_ID, LOCALES } from './rules.js';
-import { TRACKS, STAGES, SPECIAL_IDS, circuitFor, specialFor, loadDay } from './tracks.js';
+import { TRACKS, STAGES, SPECIAL_IDS, courseFor, loadDay } from './tracks.js';
 import * as E from './engine.js';
 import { escena } from './scene.js';
 import { escena3d } from './scene3d.js';
@@ -45,7 +45,7 @@ import { pacerGhost, medalsOf, medalFor } from './pacer.js';
 import { paceNotes, notesAhead, arrowPath, bandOf } from './notes.js';
 import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, raceProgress, ghostName, SAMPLE_MS } from './ghost.js';
 import { order as standOrder } from './standings.js';
-import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS, COURSES } from './tuning.js';
+import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS } from './tuning.js';
 import { ladder, floorOf, realistic, choose as chooseRivals } from './rivals.js';
 import { above, mine as boardMine, ghostOf, submit as boardSubmit } from './board.js';
 import { standIns, standRows, boardRows, standPick } from './cover-board.js';
@@ -70,9 +70,8 @@ const view = loadTuning();
 /** The day's circuit, once its pool is loaded (`loadDay`: only when a run needs it). */
 let DAY = null;
 const dayPool = () => loadDay().then(id => { DAY = id; return id; });
-// (the cover's choice, `view.course`: the week's circuit or the week's special stage, a road from A to B)
-const stage = () => TRACKS[TEST ? 'test' : STAGES.includes(view.stage) || SPECIAL_IDS.includes(view.stage) ? view.stage : view.stage === 'day' && DAY ? DAY
-  : view.course === 'special' ? specialFor(Date.now()) : circuitFor(Date.now())];
+// (no choice on the cover: the week's course, a circuit or a special stage, the owner, 2026-12-02)
+const stage = () => TRACKS[TEST ? 'test' : STAGES.includes(view.stage) || SPECIAL_IDS.includes(view.stage) ? view.stage : view.stage === 'day' && DAY ? DAY : courseFor(Date.now())];
 /** Whether the stage a run would play is a road from A to B (its texts say «etapa», not «circuito»). */
 const isSpecial = () => !TEST && !stage()?.loop;
 
@@ -337,23 +336,6 @@ function sceneFor(want) {
 function renderHow() {
   // (a road from A to B has no laps: its goal says so)
   $('#how').replaceChildren(...L.como.map((s, i) => el('li', {}, !i && isSpecial() ? L.comoStage : s)));
-}
-
-/**
- * The cover's choice of what to race (the rally turn, the owner, 2026-12-01, «un tramo de A a B, sin
- * vueltas», a trial in the lab): the week's circuit, or the week's special stage; kept on this phone.
- * The 🔧 panel's own pick of one circuit, when it has one, wins over it (tuning.js).
- */
-function renderCoursePick() {
-  const pick = $('#course-pick');
-  pick.hidden = TEST;
-  pick.setAttribute('aria-label', T.courseLabel);
-  const name = { circuit: T.courseCircuit, special: T.courseSpecial };
-  const paint = () => pick.replaceChildren(...COURSES.map(k => el('button', {
-    type: 'button', class: view.course === k ? 'on' : '', 'aria-pressed': String(view.course === k), 'data-course': k,
-    onClick: () => { if (view.course === k) return; SFX.tap(); view.course = k; view.stage = 'week'; saveView(view); paint(); renderHow(); refreshRivals(); },
-  }, name[k])));
-  paint();
 }
 
 /** The cover's choice of ghost: my record, or the three rivals just above me (the owner, 2026-12-01), kept on this phone. */
@@ -904,7 +886,6 @@ function init() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   addEventListener('pagehide', pause);
   addEventListener('resize', () => sc?.resize());
-  renderCoursePick();
   renderGhostPick();
   refreshRivals();
   renderLivery();

@@ -234,7 +234,7 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 .dr-medal { font: 900 var(--fs-110) var(--font-body); }
 /* The result's laps (the best in gold), score and squares (the redesign A6) */
 /* The ghost picker: three short choices on one line, even at 320 px */
-#ghost-pick button, #course-pick button { flex: 1 1 auto; padding-inline: var(--s-6); white-space: nowrap; }
+#ghost-pick button { flex: 1 1 auto; padding-inline: var(--s-6); white-space: nowrap; }
 
 /* The cover's car (the redesign B1): the car drawn as it races, the colours as dots, the number between − and + */
 /* Its head is one button (not a details.panel: that is the cover's one how-to-play block, DESIGN.md):
