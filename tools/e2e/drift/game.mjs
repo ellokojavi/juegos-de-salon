@@ -370,6 +370,12 @@ for (const width of [375, 320]) {
     ok(box === `Tus rivales: ${rv[0].n}, ${rv[1].n} y ${rv[2].n}.`, `320: rivals: the cover names them, nothing more («${box}»)`);
     // (under the choice of whom to race: the owner, 2026-12-02)
     ok(await b.evaluate("document.getElementById('ghost-pick').nextElementSibling?.id === 'ghost-rivals'"), '320: rivals: the line sits right under the choice');
+    // «👻 Mi récord»: the same line says the record it races, and its time (the owner, 2026-12-02)
+    await b.evaluate("document.querySelector('#ghost-pick [data-ghost=mine]').click(); 1");
+    const mine = (await b.evaluate("document.getElementById('ghost-rivals').hidden ? '' : document.getElementById('ghost-rivals').textContent")).replace(/\u00a0/g, ' ');
+    ok(/^Compites contra tu mejor marca: \d+:\d{2}\.\d$/.test(mine) && await b.evaluate("document.getElementById('ghost-pick').nextElementSibling?.id === 'ghost-rivals'"), `320: mine: the same line names the record and its time («${mine}»)`);
+    await b.shot('mine-cover-320');
+    await b.evaluate("document.querySelector('#ghost-pick [data-ghost=rivals]').click(); 1");
     // The week's course on the cover, its name and its shape (the owner, 2026-12-02: «Esta semana: Mercer Island»)
     const week = await b.evaluate("document.getElementById('week').hidden ? '' : document.getElementById('week-name').textContent");
     ok(/^Esta semana: \S/.test(week) && await b.evaluate("(c => c.width > 0 && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0))(document.getElementById('week-shape'))"), `320: cover: the week's course by name, its shape drawn («${week}»)`);
@@ -434,7 +440,8 @@ for (const width of [375, 320]) {
     // places 1 to 4, refreshed as the race goes (a gap changes within a second)
     const s1 = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.standings)'));
     ok(s1.length === 4 && s1.map(r => r[0].replace(/\u00a0/g, ' ')).sort().join() === [...rv.map(r => r.name.replace(/\u00a0/g, ' ')), 'Tú'].sort().join() && s1.map(r => r[1]).join() === '1,2,3,4' && s1[0][2] === 'Líder', `320: rivals: the standings name every car in places 1 to 4 (${JSON.stringify(s1)})`);
-    ok(await b.until(`JSON.stringify(window.__drift.standings) !== ${JSON.stringify(JSON.stringify(s1))}`, 3000), '320: rivals: the standings follow the race (the gaps change)');
+    // (10 s, not 3: CI's Chrome draws in software and a race second can take several there; the rows printed when it fails)
+    ok(await b.until(`JSON.stringify(window.__drift.standings) !== ${JSON.stringify(JSON.stringify(s1))}`, 10000), `320: rivals: the standings follow the race (the gaps change: ${JSON.stringify(s1)} → ${await b.evaluate('JSON.stringify(window.__drift.standings)')}, race ${await b.evaluate('Math.round(window.__drift.g.t)')} ms)`);
     await b.shot('rivals-race-320');
     // The table is always there (the owner, 2026-12-01: it folded to one row for a day)
     await sleep(4000);
