@@ -246,6 +246,19 @@ for (const width of [375, 320]) {
     ok(right >= 0.99 && left < -0.1 && left > -0.6, `${width}: point: near the right edge it is full lock right, a little left of the middle a little left (${right.toFixed(2)}, ${left.toFixed(2)})`);
     await at('pointerup', sb.x + sb.width * 0.3);
     await b.shot(`point-${width}`);
+    // The lab's second way to accelerate (a tester, 2026-12-02): by itself from the first touch, lifted or not
+    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 6, tuning: {}, view: { gas: 'auto' } })); 1`);
+    await b.go(URL);
+    await b.evaluate("document.getElementById('btn-play').click(); 1");
+    ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 7000), `${width}: auto: the stage opens`);
+    ok(/aceleras solo/.test(await b.evaluate("document.getElementById('hint').textContent")), `${width}: auto: the hint says the car accelerates by itself`);
+    const gas = async () => JSON.parse(await b.evaluate('JSON.stringify(window.__drift.input)')).go;
+    ok(await gas() === false && await b.evaluate("window.__drift.g.mode === 'ready'"), `${width}: auto: before the first touch the car waits`);
+    await at('pointerdown', sb.x + sb.width / 2);
+    await at('pointerup', sb.x + sb.width / 2);
+    ok(await gas() === true && await b.until("window.__drift.g.mode === 'play' && window.__drift.g.car.v > 5", 4000), `${width}: auto: one tap, lifted, and the car goes on accelerating (${(await b.evaluate('window.__drift.g.car.v')).toFixed(1)} m/s)`);
+    await b.evaluate('window.__drift.pause(); window.__drift.unpause(); 1');
+    ok(await gas() === false, `${width}: auto: after a pause it waits for a touch again`);
     ok(!b.errors.length, `${width}: 3D: no console errors` + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
   }
   // The ghost (ghost.js), on this week's circuit (the test stage never has one): a record kept on the
