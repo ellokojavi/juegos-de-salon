@@ -64,7 +64,9 @@ Each step (`dt` = `STEP`, 1/120 s), in this order:
 4. turn         most = min(LAT · (drifting ? driftGrip : 1) / max(v, 1),  v / R_MIN)      rad/s
                 w    = −car.steer · most                                   (steer +1 is right: th falls)
                 w   += ASSIST · wrap(tangent − th) · (1 − |car.steer|) · min(1, v/10)
-                th  += w · dt
+                turn eases to w over gripTime (0: at once), over swapTime while load leans the other way
+                load eases to turn over swapTime                   (the car's weight; 2026-12-02)
+                th  += turn · dt
 5. the cost     v −= (SCRUB · car.steer² · v/TOP + (drifting ? driftDrag : 0)) · dt
 6. move         x += cos th · v · dt;  y += sin th · v · dt;  locate()    (idx, progress, side, tangent)
 7. kerb, walls  (§4)
@@ -95,6 +97,8 @@ is faster.
 | `assist` | 0.6 (1.2 until 2026-12-01: a thumb that never steered still finished) | 0.6–1.8 | 1/s: how fast the car turns back along the road when the thumb is centred |
 | `scrub` | 3 | 2–4 | m/s² at full lock at the top speed |
 | `steerTime` | 0.10 | 0.08–0.15 | s from centre to full lock |
+| `gripTime` | 0 (from 2026-12-02) | 0–0.05 | s the tyres take to bite into a turn from straight; 0.06 sent the simulated drivers into the barrier |
+| `swapTime` | 0.3 (from 2026-12-02) | 0.2–0.35 | s a turn takes to build up on the other side while the car's weight crosses over (a tester: an early counter-steer swung the car at once) |
 | `gripAngle` | 4° | fixed | how far the nose leans into a bend without drifting (a look) |
 | `driftGrip` | 1.4 | 1.3–1.5 | `lat` × this in a drift |
 | `driftDrag` | 1.5 | 1–2.5 | m/s² a drift costs |
