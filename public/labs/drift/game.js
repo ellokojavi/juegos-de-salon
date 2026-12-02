@@ -44,8 +44,8 @@ import { park, parked } from './finale.js';
 import { pacerGhost, medalsOf, medalFor } from './pacer.js';
 import { paceNotes, notesAhead, arrowPath, bandOf } from './notes.js';
 import { WORTH } from './pickups.js';
-import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, raceProgress, ghostName } from './ghost.js';
-import { order as standOrder, EVERY_MS as STAND_MS } from './standings.js';
+import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, roadGapAt, raceProgress, ghostName, SAMPLE_MS } from './ghost.js';
+import { order as standOrder } from './standings.js';
 import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS, COURSES } from './tuning.js';
 import { ladder, floorOf, realistic, choose as chooseRivals } from './rivals.js';
 import { above, mine as boardMine, ghostOf, submit as boardSubmit } from './board.js';
@@ -482,6 +482,28 @@ function countdown() {
   }, ms));
 }
 
+/**
+ * A ghost where it is at the race's clock; past its finish it does not stop on the line (the owner,
+ * 2026-12-01: «los autos fantasma al llegar a la meta la rebasan y luego, en movimiento, desaparecen»):
+ * it runs on along the road at the speed it crossed, easing to half of it, and fades out over RUN_OUT_MS.
+ */
+const RUN_OUT_MS = 1600;
+function ghostPose(gh, g) {
+  const pose = poseAt(gh, g.t);
+  if (!pose.done) return pose;
+  const s = gh.s, n = s.length / 5, over = g.t - (n - 1) * SAMPLE_MS;
+  if (n < 2 || over >= RUN_OUT_MS) return null;
+  const a = (n - 2) * 5, b = (n - 1) * 5, v = Math.hypot(s[b] - s[a], s[b + 1] - s[a + 1]) / (SAMPLE_MS / 1000);
+  const k = Math.max(0, over) / RUN_OUT_MS, dist = v * Math.max(0, over) / 1000 * (1 - k / 4);
+  // (along the centreline from where it crossed, as far off it as it crossed)
+  const track = g.track, L = track.length, i0 = Math.round((((s[b + 4] % L) + L) % L) / E.SAMPLE) % track.pts.length;
+  const c0 = track.pts[i0], side = -(s[b] - c0.x) * Math.sin(c0.h) + (s[b + 1] - c0.y) * Math.cos(c0.h);
+  const f = dist / E.SAMPLE, j = Math.floor(f), u = f - j, p = E.pointAhead(track, i0, j), q = E.pointAhead(track, i0, j + 1);
+  const h = p.h + Math.atan2(Math.sin(q.h - p.h), Math.cos(q.h - p.h)) * u;
+  const cx = p.x + (q.x - p.x) * u, cy = p.y + (q.y - p.y) * u;
+  return { ...pose, x: cx - Math.sin(h) * side, y: cy + Math.cos(h) * side, h, pitch: 0, vanish: 1 - k };
+}
+
 function frame(now) {
   const g = S.g;
   if (!$('#screen-play').classList.contains('active')) { A.quiet(); return; }
@@ -494,7 +516,7 @@ function frame(now) {
     if (g.events.length) g.events.splice(0).forEach(play);
     A.update(g, S.track.crowds, { dirt: SETTINGS[settingOf(g.track)]?.surface === 'dirt', final: E.lastStretch(g) });
   } else A.quiet();
-  const ghost = g.mode === 'done' ? null : G.ghosts.length ? G.ghosts.map(gh => poseAt(gh, g.t)) : G.ghost ? poseAt(G.ghost, g.t) : null;
+  const ghost = g.mode === 'done' ? null : G.ghosts.length ? G.ghosts.map(gh => ghostPose(gh, g)).filter(Boolean) : G.ghost ? ghostPose(G.ghost, g) : null;
   sc.draw(g, S.live ? S.acc / E.STEP : 0, view, ghost);
   paintHud(ghost);
   if (S.ending) ending(now);
@@ -592,7 +614,7 @@ function paintHud(ghost = null) {
 }
 
 /* ---------------- The standings (standings.js): every car's place and gap to the leader ---------------- */
-const ST = { cars: [], ids: [], rows: new Map(), at: -Infinity, final: false };
+const ST = { cars: [], ids: [], rows: new Map(), final: false };
 
 /** One row per car for this run: the rivals (fastest first) or the record, then the player. */
 function buildStandings() {
@@ -606,13 +628,14 @@ function buildStandings() {
     }),
     { id: 'me', ghost: null, name: T.standYou },
   ];
-  ST.ids = []; ST.rows.clear(); ST.at = -Infinity; ST.final = false;
+  ST.ids = []; ST.rows.clear(); ST.final = false;
   box.classList.remove('dr-stand--final');
+  box.dataset.title = T.finalTitle;
   box.hidden = !ghosts.length;
   box.setAttribute('aria-label', T.standTitle);
   box.style.setProperty('--rows', ST.cars.length);
   box.replaceChildren(...ST.cars.map(c => {
-    const row = el('li', { class: c.id === 'me' ? 'dr-stand-me' : '' }, el('span', { class: 'dr-stand-pos' }), el('span', { class: 'dr-stand-name' }, c.name), el('span', { class: 'dr-stand-time' }), el('span', { class: 'dr-stand-gap' }));
+    const row = el('li', { class: c.id === 'me' ? 'dr-stand-me' : '' }, el('span', { class: 'dr-stand-pos' }), el('span', { class: 'dr-stand-name' }, c.name), el('span', { class: 'dr-stand-time' }), el('span', { class: 'dr-stand-gap' }), el('span', { class: 'dr-stand-sum' }));
     ST.rows.set(c.id, row);
     return row;
   }));
@@ -625,42 +648,49 @@ function buildStandings() {
  */
 function paintStandings(g) {
   if (!ST.cars.length || $('#stand').hidden || ST.final) return;
-  const now = performance.now();
-  if (now - ST.at < STAND_MS) return;
-  ST.at = now;
-  const p = raceProgress(g), t = E.raceTime(g);
-  const list = standOrder(ST.cars.map(c => ({ id: c.id, d: c.ghost ? gapAt(c.ghost, p, t) : 0 })), ST.ids);
+  // Every frame, where the cars are on the road (standings.js: no hold, no delay)
+  const p = raceProgress(g);
+  const list = standOrder(ST.cars.map(c => ({ id: c.id, d: c.ghost ? roadGapAt(c.ghost, p, g.t) : 0 })), ST.ids);
   ST.ids = list.map(r => r.id);
   for (const r of list) {
     const row = ST.rows.get(r.id), [pos, , , gap] = row.children;
-    row.style.setProperty('--i', r.pos - 1);
-    pos.textContent = r.pos;
-    gap.textContent = r.gap === null ? '' : r.pos === 1 ? T.standLeader : GAP.format(Math.round(r.gap * 10) / 10);
+    const text = r.gap === null ? '' : r.pos === 1 ? T.standLeader : GAP.format(Math.round(r.gap * 10) / 10);
+    if (row.dataset.i !== String(r.pos - 1)) { row.dataset.i = r.pos - 1; row.style.setProperty('--i', r.pos - 1); pos.textContent = r.pos; }
+    if (gap.textContent !== text) gap.textContent = text;
   }
 }
 
-/** The finish, every car's final time (the player's, the race clock's), fastest first: [{ id, name, t, gap (ms to the winner), pos, me }]. */
+/** The finish, every car's final time (the player's, the race clock's), fastest first: [{ id, name, t, drive (on the road), bonus (the clocks taken), gap (ms to the winner), pos, me }]. */
 function finalOrder(g) {
-  const list = ST.cars.map(c => ({ id: c.id, name: c.name, t: c.ghost ? c.ghost.time : E.total(g), me: c.id === 'me' })).sort((a, b) => a.t - b.t);
+  const list = ST.cars.map(c => {
+    // (the final time is the time on the road less the clocks taken: both shown, the owner, 2026-12-01)
+    const t = c.ghost ? c.ghost.time : E.total(g), drive = c.ghost ? (c.ghost.clock ?? t) : Math.round(g.t);
+    return { id: c.id, name: c.name, t, drive, bonus: Math.max(0, drive - t), me: c.id === 'me' };
+  }).sort((a, b) => a.t - b.t);
   return list.map((r, i) => ({ ...r, pos: i + 1, gap: r.t - list[0].t }));
 }
 /** A final time as the tables show it («1:08.3»), and a gap to the winner («+1,4», none for the winner). */
 const finalClock = ms => E.clock(ms).slice(0, -2);
 const finalGap = ms => (ms ? GAP.format(Math.round(ms / 100) / 10) : '');
+/** How a final time was made (the owner, 2026-12-01: «muestra el tiempo más los bonos por tokens capturados»): «🏁 1:12.4 · ⏱️ −3 s». */
+const finalSum = r => `🏁 ${finalClock(r.drive)} · ⏱️ ${r.bonus ? `−${Math.round(r.bonus / 1000)}` : '0'} s`;
 
 /**
  * Past the finish the table becomes the result (the owner, 2026-12-01: «al final del juego convierte la
- * tabla en tiempos finales de cada jugador y sus diferencias»): each car's final time and its gap to the
- * winner, in the order they finished, while the car rolls to the pits.
+ * tabla en tiempos finales de cada jugador y sus diferencias»): each car's final time, how it was made
+ * (the time on the road and the clocks taken) and its gap to the winner, in the order they finished. It
+ * grows and moves to the middle of the screen as the player crosses the line (style.css
+ * `.dr-stand--final`; the owner: «se agranda y toma una posición protagónica … con una animación»),
+ * while the car rolls to the pits.
  */
 function finalStandings(g) {
   if (!ST.cars.length || $('#stand').hidden) return;
   ST.final = true;
   $('#stand').classList.add('dr-stand--final');
   for (const r of finalOrder(g)) {
-    const row = ST.rows.get(r.id), [pos, , time, gap] = row.children;
+    const row = ST.rows.get(r.id), [pos, , time, gap, sum] = row.children;
     row.style.setProperty('--i', r.pos - 1);
-    pos.textContent = r.pos; time.textContent = finalClock(r.t); gap.textContent = finalGap(r.gap);
+    pos.textContent = r.pos; time.textContent = finalClock(r.t); gap.textContent = finalGap(r.gap); sum.textContent = finalSum(r);
   }
 }
 
@@ -795,7 +825,7 @@ function renderResult() {
   fin.hidden = !order.length;
   fin.replaceChildren(...(order.length ? [el('p', { class: 'muted' }, T.finalTitle), el('div', { class: 'rk-lista' }, ...order.map(r => el('div', { class: 'rk-fila' + (r.me ? ' yo' : '') },
     el('span', { class: 'rk-puesto' }, ['🥇', '🥈', '🥉'][r.pos - 1] || `${r.pos}`), el('span', { class: 'rk-nombre' }, el('span', { class: 'rk-n' }, r.name)),
-    el('span', { class: 'rk-puntos' }, finalClock(r.t)), el('span', { class: 'dr-final-gap' }, finalGap(r.gap)))))] : []));
+    el('span', { class: 'rk-puntos' }, finalClock(r.t)), el('span', { class: 'dr-final-gap' }, finalGap(r.gap)), el('small', { class: 'dr-final-sum' }, finalSum(r)))))] : []));
   // The record: a new one, or the one still standing
   const rec = $('#result-ghost');
   // Against a driver's ghost: by how much the run beat it or was beaten
@@ -916,6 +946,8 @@ window.__drift = {
   get rivals() { return RV.data; },
   /** How many ghosts the run on screen races. */
   get ghosts() { return G.ghosts.length || (G.ghost ? 1 : 0); },
+  /** Ghost i's pose at the steps' clock t (ms): past its finish it runs on and fades (null once gone). */
+  ghostPose: (i, t) => { const gh = G.ghosts[i] || G.ghost; return gh && S.g ? ghostPose(gh, { ...S.g, t }) : null; },
   /** The standings as shown: [name, place, gap] from the top. */
   get standings() { return [...$('#stand').children].map(li => [li.children[1].textContent, +li.children[0].textContent, li.children[3].textContent, li.children[2].textContent]).sort((a, b) => a[1] - b[1]); },
   /** Looks for the rivals again (after a test wrote the board). */

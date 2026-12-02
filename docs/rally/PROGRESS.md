@@ -86,6 +86,7 @@ A feature that tempts a phase beyond its exit list is written here instead of bu
 
 Newest first. One or two lines: the date (Pacific), what happened, what changed in the design.
 
+- **2026-12-01** · The owner: the standings live with no delay (where the cars are on the road, every frame), the finish table with each car's time on the road and clocks taken, growing into the middle at the finish with an animation; ghosts run on past their finish and fade while moving; the player's banners high over the barriers.
 - **2026-12-01** · The owner picked the curve icons: «usa la versión C, pero sin letrero de chevrones». The pace note is the arrow alone, coloured lime, yellow, orange or red by how sharp; the grade is no longer written.
 - **2026-12-01** · The owner: «en las instrucciones de la portada agreguen una pequeña animación que muestre cómo el dedo activa o desactiva el círculo … en una escena que muestre al auto derrapando y moviéndose». `how-demo.js`: the expert drives the week's stage under the steps, a 👆 pressing, steering, braking and lifting with the thumb's mark over it.
 - **2026-12-01** · The owner: «mueve el toggle de Circuit o Stage para arriba del botón Jugar … que el usuario pueda hacer todas las configuraciones necesarias y luego simplemente presionar el botón Jugar». Every choice now sits above «Empezar», the circuit or the stage first; a short phone gets a smaller icon and a lower folded car.

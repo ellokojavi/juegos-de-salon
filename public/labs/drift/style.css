@@ -152,13 +152,36 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 .dr-stand-time { display: none; justify-self: end; font-weight: 900; }
 .dr-stand-me { background: rgb(var(--ink-rgb) / 0.16); }
 .dr-stand-me .dr-stand-name { font-weight: 900; color: var(--yellow); }
-.dr-stand--final { width: 212px; }
-.dr-stand--final li { grid-template-columns: 14px minmax(0, 1fr) auto 40px; }
-.dr-stand--final .dr-stand-time { display: block; }
-.dr-stand--final .dr-stand-gap { color: var(--muted); }
-@media (prefers-reduced-motion: no-preference) {
-  .dr-stand li { transition: transform 0.35s ease; }
+.dr-stand-sum { display: none; }
+/* Past the finish: it grows and moves to the middle, the result of the race (the owner, 2026-12-01), its
+   title over it; each row on two lines, the final time and the gap, and under them how it was made */
+.dr-stand--final {
+  --row: 48px;
+  left: 50%; top: calc(var(--s-32) * 2 + env(safe-area-inset-top)); width: min(92vw, 360px);
+  height: calc(var(--rows, 2) * var(--row) + var(--s-8) * 2 + var(--s-24)); padding: var(--s-8);
+  transform: translateX(-50%); background: rgb(var(--bg1-rgb) / 0.85);
+  box-shadow: 0 0 0 2px rgb(var(--yellow-rgb) / 0.7), var(--shadow-text);
 }
+.dr-stand--final::before {
+  content: attr(data-title); display: block; height: var(--s-24); text-align: center;
+  font: 900 var(--fs-110) var(--font-display); color: var(--yellow); letter-spacing: 0.02em;
+}
+.dr-stand--final li {
+  top: calc(var(--s-8) + var(--s-24)); left: var(--s-8); right: var(--s-8);
+  grid-template-columns: 20px minmax(0, 1fr) auto 44px; grid-template-rows: auto auto; row-gap: 0;
+  font-size: var(--fs-100);
+}
+.dr-stand--final .dr-stand-pos { font-size: var(--fs-110); grid-row: span 2; }
+.dr-stand--final .dr-stand-time { display: block; color: var(--yellow); }
+.dr-stand--final .dr-stand-gap { color: var(--muted); }
+.dr-stand--final .dr-stand-sum { display: block; grid-column: 2 / -1; font-size: var(--fs-75); font-weight: 700; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .dr-stand li { transition: transform 0.12s linear; }
+  .dr-stand { transition: left 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.15), top 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.15), width 0.6s ease, height 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.15), background-color 0.6s; }
+  .dr-stand--final { animation: dr-stand-pop 0.9s ease-out; }
+  .dr-stand--final li { transition: transform 0.45s ease 0.3s; }
+}
+@keyframes dr-stand-pop { 0% { transform: translateX(-50%) scale(0.6); } 60% { transform: translateX(-50%) scale(1.06); } 100% { transform: translateX(-50%) scale(1); } }
 
 /* The result's sum: the time on the road, the clocks taken, the final time (the one the ranking keeps) */
 .dr-sum { display: grid; gap: var(--s-4); width: min(100%, 300px); margin-inline: auto; font-variant-numeric: tabular-nums; }
@@ -174,8 +197,12 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 /* (and the flag gives its place to the table: its medals are the trophy) */
 .result-hero:has(.dr-final:not([hidden])) .trophy { display: none; }
 .dr-final .muted { margin: 0 0 var(--s-4); text-align: center; }
-.dr-final .rk-fila { grid-template-columns: 2.2em minmax(0, 1fr) auto 52px; padding-block: var(--s-2); text-align: left; }
+.dr-final .rk-fila { grid-template-columns: 2.2em minmax(0, 1fr) auto 52px; row-gap: 0; padding-block: var(--s-4); text-align: left; }
+.dr-final .rk-puesto { grid-row: span 2; }
+.dr-final .rk-nombre, .dr-final .rk-puntos { min-height: 0; line-height: 1.25; }
 .dr-final-gap { justify-self: end; font-variant-numeric: tabular-nums; color: var(--muted); }
+/* How each final time was made: the time on the road and the clocks taken, under the name */
+.dr-final-sum { grid-column: 2 / -1; line-height: 1.25; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* The edge: ⏸ always, 🔧 with a lab key; clear of the bottom bar */
 .dr-edge { position: absolute; top: calc(var(--s-10) + env(safe-area-inset-top)); right: calc(var(--s-10) + env(safe-area-inset-right)); display: grid; justify-items: end; gap: var(--s-8); }

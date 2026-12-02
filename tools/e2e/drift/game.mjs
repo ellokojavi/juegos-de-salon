@@ -395,6 +395,12 @@ for (const width of [375, 320]) {
       const w2 = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.world)'));
       ok(w2.fans > w1.fans, `320: rally: more people for the last lap (${w1.fans} → ${w2.fans})`);
     } else console.log('· 320: no WebGL here: the 2D fallback has no crowd to count');
+    // A ghost past its finish runs on and fades, moving (the owner, 2026-12-01: «la rebasan y luego, en
+    // movimiento, desaparecen»), and is gone after RUN_OUT_MS
+    const run = JSON.parse(await b.evaluate(`(() => { const D = window.__drift, end = (D.rivals.rivals[0].ghost.s.length / 5 - 1) * 100;
+      const at = t => D.ghostPose(0, t); const a = at(end - 1), b = at(end + 400), c = at(end + 900), z = at(end + 1700);
+      return JSON.stringify({ moved: b && Math.hypot(b.x - a.x, b.y - a.y), on: c && Math.hypot(c.x - b.x, c.y - b.y), fade: [b?.vanish, c?.vanish], gone: z === null }); })()`));
+    ok(run.moved > 4 && run.on > 4 && run.fade[0] < 1 && run.fade[1] < run.fade[0] && run.fade[1] > 0 && run.gone, `320: rivals: a ghost past its finish runs on, fades and is gone (${JSON.stringify(run)})`);
     await b.evaluate('window.__drift.drive(); 1');
     ok(await b.until("document.querySelector('#screen-result.active')", 8000), '320: rivals: the run reaches the result');
     // The finish (the owner, 2026-12-01): the table over the road turned into final times and gaps, the
@@ -403,6 +409,10 @@ for (const width of [375, 320]) {
     const st = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.standings)'));
     ok(await b.evaluate("document.getElementById('stand').classList.contains('dr-stand--final')") && st.every((r, i) => /^\d:\d\d\.\d$/.test(r[3]) && (i ? /^\+\d+[.,]\d$/.test(r[2]) : r[2] === '')), `320: finish: the standings show final times and gaps (${JSON.stringify(st)})`);
     const fin = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.finish)'));
+    // (each with how it was made: the time on the road and the clocks taken; the owner, 2026-12-01)
+    ok(fin.every(r => /^🏁 \d:\d\d\.\d · ⏱️ (−\d+|0) s$/.test(r[4])) && await b.evaluate("[...document.querySelectorAll('#stand .dr-stand-sum')].every(x => /^🏁 \\d:\\d\\d\\.\\d · ⏱️ (−\\d+|0) s$/.test(x.textContent))"), `320: finish: both tables show the time on the road and the clocks taken (${JSON.stringify(fin.map(r => r[4]))})`);
+    const mid = JSON.parse(await b.evaluate("(c => JSON.stringify({ left: c.left, width: c.width, transform: c.transform }))(getComputedStyle(document.getElementById('stand')))"));
+    ok((mid.left === '50%' || Math.abs(parseFloat(mid.left) - 160) < 2) && parseFloat(mid.width) > 280, `320: finish: the table moved to the middle, grown (${JSON.stringify(mid)})`);
     ok(fin.length === 4 && fin[0][0] === '🥇' && fin[0][3] === '' && fin.slice(1).every(r => /^\+\d+[.,]\d$/.test(r[3])) && fin.every(r => /^\d:\d\d\.\d$/.test(r[2])) && fin.some(r => r[1] === 'Tú'), `320: finish: the result lists the four cars' final times and gaps (${JSON.stringify(fin)})`);
     const sum = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.sum)'));
     const big = await b.evaluate("document.getElementById('result-time').textContent");

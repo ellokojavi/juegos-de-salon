@@ -138,8 +138,13 @@ function edgeDistance(track) {
 
 /** A camp's tent or van: how far its middle stands from the road's edge, m, and the room it takes (a radius, m). */
 export const CAMP = { out: 9.5, r: 3, every: [170, 260] };
-/** A banner in front of a crowd: its length along the road, m, and how far from the road's edge it hangs. */
-export const BANNER = { len: 4.2, out: 4.6 };
+/**
+ * A banner in front of a crowd: its length along the road, m, how far from the road's edge it hangs, and
+ * its cloth's bottom and top, m: high on its poles, so it shows over the barrier and the people from the
+ * camera behind the car (the owner, 2026-12-01: «los carteles de apoyo al jugador son altos para hacerse
+ * visibles por sobre las barreras»; until then 0.95 to 2.05).
+ */
+export const BANNER = { len: 4.6, out: 4.6, z0: 2.3, z1: 3.6 };
 
 /** The props' size range, m (radius). */
 const SIZE = { tree: [2.2, 4.2], dead: [1.6, 3], bush: [0.9, 1.8], rock: [0.6, 1.4], hay: [0.9, 1.1], stump: [0.5, 0.8] };
