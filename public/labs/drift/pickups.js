@@ -125,7 +125,11 @@ export function collect(g, fire) {
     if (Math.abs(side) > (pk.kind === 'arch' ? ARCH_HALF : R) || car.z > 1.5) continue;
     g.taken[k] = g.lap;
     if (pk.kind === 'arch') fire();
-    else g.bonus = (g.bonus || 0) + WORTH[pk.kind];
+    else {
+      g.bonus = (g.bonus || 0) + WORTH[pk.kind];
+      // (how many of each kind the run took: the result's sum, game.js)
+      g.picked ||= {}; g.picked[pk.kind] = (g.picked[pk.kind] || 0) + 1;
+    }
     g.events.push({ type: 'pickup', kind: pk.kind, ms: WORTH[pk.kind] || 0, k });
   }
 }

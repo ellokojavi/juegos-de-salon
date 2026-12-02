@@ -288,6 +288,11 @@ for (const width of [375, 320]) {
   // The result's laps, score and squares (the redesign A6): against the record, a run like it is all green
   ok(/^V1 \d\d?\.\d{3} · V2 \d\d?\.\d{3}$/.test(await b.evaluate("document.getElementById('result-laps').textContent")), `${width}: result: the two laps («${await b.evaluate("document.getElementById('result-laps').textContent")}»)`);
   ok(await b.evaluate("document.querySelectorAll('#result-laps .dr-lap--best').length === 1"), `${width}: result: the best lap in gold`);
+  // The sum (the owner, 2026-12-01): the time on the road, each kind of clock taken, the final time (the big one)
+  const sum0 = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.sum)')), big0 = await b.evaluate("document.getElementById('result-time').textContent");
+  const ms0 = c => { const [m, r] = c.split(':'); return Math.round((+m * 60 + +r) * 1000); };
+  ok(sum0[0][0] === 'Tiempo en pista' && sum0.some(r => /^⏱️ Relojes de −1 s × \d+$/.test(r[0]) && /^−\d+ s$/.test(r[1])) && sum0.at(-1)[0] === 'Tiempo final' && sum0.at(-1)[1] === big0
+    && ms0(sum0[0][1]) - sum0.slice(1, -1).reduce((t, r) => t + +r[1].replace(/[^\d]/g, '') * 1000, 0) === ms0(big0), `${width}: result: the sum adds up, clocks by kind (${JSON.stringify(sum0)})`);
   ok(/^🎯 Puntaje: \d{1,3} de 100$/.test(await b.evaluate("document.getElementById('result-score').hidden ? '' : document.getElementById('result-score').textContent")), `${width}: result: ${await b.evaluate("document.getElementById('result-score').textContent")}`);
   ok(await b.evaluate("/^Cada tramo contra tu récord:$/.test(document.querySelector('#result-sectors .muted')?.textContent) && /^[🟩🟨🟥]+\\n[🟩🟨🟥]+$/u.test(document.querySelector('.dr-squares').textContent)"), `${width}: result: one line of squares per lap, against the record («${await b.evaluate("document.querySelector('.dr-squares')?.textContent.replace(/\\n/g, ' / ') || ''")}»)`);
   ok(await b.evaluate('document.documentElement.scrollWidth <= innerWidth'), `${width}: ghost: no sideways scroll`);
@@ -315,7 +320,9 @@ for (const width of [375, 320]) {
     await b.go(SITE + '/labs/drift/?x');
     ok(await b.until('!!window.__drift.rivals', 15000), `320: rivals: found on the cover`);
     const rv = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.rivals.rivals.map(r => ({ kind: r.kind, n: r.n, name: r.name, t: r.t, ghost: r.ghost?.name, laps: !!r.ghost?.s })))'));
-    ok(rv.length === 3 && rv.some(r => r.name === '🇨🇱 Ana') && rv.some(r => r.name === 'Luis') && rv.every(r => r.t < seeded.me) && rv.every(r => r.ghost === r.name && r.laps), `320: rivals: the three just above this phone's time, each racing a run under its name (${JSON.stringify(rv)})`);
+    // (the stand-ins are spread, from the fastest to one a third behind: the three nearest above a novice's
+    // time are Luis and the two slower stand-ins, apart, not three times in a pack)
+    ok(rv.length === 3 && rv.some(r => r.name === 'Luis') && rv.every(r => r.t < seeded.me) && rv[2].t - rv[0].t > 5000 && rv.every(r => r.ghost === r.name && r.laps), `320: rivals: the three just above this phone's time, each racing a run under its name (${JSON.stringify(rv)})`);
     ok(!rv.some(r => r.name === 'Rayo'), '320: rivals: a time no person could drive is left out');
     // The rivals are the ranking's three just above the player, by the names it shows (the owner, 2026-12-01)
     ok(await b.until("document.querySelectorAll('#board .rk-fila').length >= 3", 15000), '320: cover ranking: shown under «Jugar»');
@@ -363,11 +370,9 @@ for (const width of [375, 320]) {
     ok(s1.length === 4 && s1.map(r => r[0].replace(/\u00a0/g, ' ')).sort().join() === [...rv.map(r => r.name.replace(/\u00a0/g, ' ')), 'Tú'].sort().join() && s1.map(r => r[1]).join() === '1,2,3,4' && s1[0][2] === 'Líder', `320: rivals: the standings name every car in places 1 to 4 (${JSON.stringify(s1)})`);
     ok(await b.until(`JSON.stringify(window.__drift.standings) !== ${JSON.stringify(JSON.stringify(s1))}`, 3000), '320: rivals: the standings follow the race (the gaps change)');
     await b.shot('rivals-race-320');
-    // The rally turn (2026-12-01). The standings fold to the player's row once the race is under way, so
-    // the road ahead shows; the table is still worked out under it (the hook above reads it)
-    ok(await b.until('!window.__drift.standingsOpen', 9000), '320: rally: the standings fold to the player\'s row');
-    ok(await b.evaluate("(p => /^[1-4]$/.test(p.textContent) && p.dataset.of === '4')(document.querySelector('#stand .dr-stand-me .dr-stand-pos'))"), '320: rally: folded, the place of how many');
-    await b.shot('rivals-folded-320');
+    // The table is always there (the owner, 2026-12-01: it folded to one row for a day)
+    await sleep(4000);
+    ok(await b.evaluate("(st => !st.hidden && st.getBoundingClientRect().height > 90 && [...st.children].every(li => getComputedStyle(li).opacity === '1'))(document.getElementById('stand'))"), '320: rally: the standings stay open, every row shown');
     // The world in 3D: a dirt road or a paved one as the circuit's setting says, banners for the player
     // in front of the crowds, and more people for the last lap
     if (await b.evaluate("window.__drift.scene === '3d'")) {
@@ -379,6 +384,22 @@ for (const width of [375, 320]) {
     } else console.log('· 320: no WebGL here: the 2D fallback has no crowd to count');
     await b.evaluate('window.__drift.drive(); 1');
     ok(await b.until("document.querySelector('#screen-result.active')", 8000), '320: rivals: the run reaches the result');
+    // The finish (the owner, 2026-12-01): the table over the road turned into final times and gaps, the
+    // result lists every car's final time and its gap to the winner, and sums the run's own: the time on
+    // the road, the clocks taken, the final time (the big one)
+    const st = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.standings)'));
+    ok(await b.evaluate("document.getElementById('stand').classList.contains('dr-stand--final')") && st.every((r, i) => /^\d:\d\d\.\d$/.test(r[3]) && (i ? /^\+\d+[.,]\d$/.test(r[2]) : r[2] === '')), `320: finish: the standings show final times and gaps (${JSON.stringify(st)})`);
+    const fin = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.finish)'));
+    ok(fin.length === 4 && fin[0][0] === '🥇' && fin[0][3] === '' && fin.slice(1).every(r => /^\+\d+[.,]\d$/.test(r[3])) && fin.every(r => /^\d:\d\d\.\d$/.test(r[2])) && fin.some(r => r[1] === 'Tú'), `320: finish: the result lists the four cars' final times and gaps (${JSON.stringify(fin)})`);
+    const sum = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.sum)'));
+    const big = await b.evaluate("document.getElementById('result-time').textContent");
+    const ms = c => { const [m, r] = c.split(':'); return Math.round((+m * 60 + +r) * 1000); };
+    const off = sum.slice(1, -1).reduce((t, r) => t + +r[1].replace(/[^\d]/g, '') * 1000, 0);
+    ok(sum[0][0] === 'Tiempo en pista' && sum.at(-1)[0] === 'Tiempo final' && sum.at(-1)[1] === big && ms(sum[0][1]) - off === ms(big), `320: finish: the sum adds up: the road's time less the clocks is the final time (${JSON.stringify(sum)})`);
+    ok(/ranking/.test(await b.evaluate("document.querySelector('.dr-sum-note')?.textContent || ''")), '320: finish: with a profile, the sum says the final time goes on the ranking');
+    await b.evaluate("document.getElementById('result-sum').scrollIntoView({ block: 'start' }); 1");
+    await b.shot('finish-tables-320');
+    await b.evaluate("scrollTo(0, 0); 1");
     const res = await b.evaluate("document.getElementById('result-ghost').textContent");
     ok(/^🏁 Contra tus rivales llegaste [1-4]\.º de 4\./.test(res), `320: rivals: the result says the place among them («${res.replace(/\n/g, ' / ')}»)`);
     await b.shot('rivals-result-320');
