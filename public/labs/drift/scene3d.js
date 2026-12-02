@@ -384,7 +384,7 @@ export function escena3d(canvas) {
     // Every fan variant, calm and cheering: 32 × 2 small meshes drawn where each fan stands
     // The pit crew (calm, cheering) and the flag marshal (at rest, then 12 steps of a swing)
     crewParts();
-    if (!pickBufs) pickBufs = Object.fromEntries(['clock', 'gold', 'ring'].map(k => [k, R.buffer(pickupMesh(new Mesh(), k))]));
+    if (!pickBufs) pickBufs = Object.fromEntries(['clock', 'gold', 'arch'].map(k => [k, R.buffer(pickupMesh(new Mesh(), k))]));
     if (!flagBufs) flagBufs = [R.buffer(marshalMesh(new Mesh(), null)), ...Array.from({ length: FLAG_STEPS }, (_, i) => R.buffer(marshalMesh(new Mesh(), i / FLAG_STEPS)))];
     if (!fanBufs) fanBufs = Array.from({ length: 32 }, (_, v) => [R.buffer(personMesh(new Mesh(), v, false)), R.buffer(personMesh(new Mesh(), v, true))]);
     gateBufs?.forEach(b => R.free(b));
@@ -665,13 +665,13 @@ export function escena3d(canvas) {
         R.draw(flagBufs[waving], { m: F });
       }
     }
-    // What lies on the road (pickups.js): the clocks turning slowly and bobbing, the rings across the
-    // lane; what the car took this lap is gone until the next
+    // What lies on the road (pickups.js): the clocks turning slowly and bobbing, the arch over the
+    // road; a clock the car took this lap is gone until the next (the arch stays: a gateway)
     for (const [k, pk] of (g.track.pickups || []).entries()) {
-      if (g.taken?.[k] === g.lap && g.mode !== 'demo') continue;
+      if (g.taken?.[k] === g.lap && g.mode !== 'demo' && pk.kind !== 'arch') continue;
       if (Math.hypot(pk.x - eye[0], pk.y - eye[1]) > FAN_REACH * 2) continue;
-      const ring = pk.kind === 'ring', spin = ring || quiet() ? 0 : now / 500 + k;
-      const bob = ring || quiet() ? 0 : 0.12 * Math.sin(now / 260 + k);
+      const arch = pk.kind === 'arch', spin = arch || quiet() ? 0 : now / 500 + k;
+      const bob = arch || quiet() ? 0 : 0.12 * Math.sin(now / 260 + k);
       mat4.pose(F, pk.x, pk.y, world.elev(pk.x, pk.y) + bob, pk.h + spin);
       R.draw(pickBufs[pk.kind], { m: F });
     }

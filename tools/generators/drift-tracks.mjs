@@ -12,10 +12,12 @@
  *
  *   1. Closed: the pieces turn exactly 360° and two straights are solved so the road meets its start;
  *      the start and the finish are one line, on a straight of 170 m or more (110 m after the line).
- *   2. Two laps of 950 to 1 200 m: the autopilot (par) races them, from a standing start, in RACE s.
+ *   2. Two laps of 1 450 to 1 750 m: the autopilot (par) races them, from a standing start, in RACE s
+ *      (about 40 s a lap; the intermediate's about 41 s, drift-humans.test.mjs).
  *   3. 4 or 5 lines a lap, evenly spaced; none within 25 m of a ramp.
  *   4. Clear of itself: the road never comes within 45 m of another part of itself (80 m apart along it).
- *   5. Bends of 36 to 140 m radius, at most one under 42 m a lap (the one to brake for). Long straights
+ *   5. 11 to 14 bends a lap, both ways: five or more each way of 30° or more and three «S»s or more
+ *      (`bothWays`); the rights take 45° to 110°. Bends of 36 to 140 m radius, at most one under 42 m a lap (the one to brake for). Long straights
  *      often bend gently on the way (sweepers of 300 to 500 m) or carry a chicane (60 to 85 m, 14° to
  *      22°); some long bends tighten to 0.7 of their radius halfway round. At least one chicane or
  *      tightening bend. The engine eases every piece into the next (`EASE`).
@@ -50,8 +52,8 @@ const POOL = 12, POOL_DAY = 28;
 export const LAPS = 2;   // (3 until a tester, 2026-12-01: «se torna un poco aburrido en la segunda vuelta»)
 const DEG = Math.PI / 180;
 /** A lap's length, m, and the autopilot's race, its two laps from a standing start (ms). */
-export const LAP = [950, 1200];
-const RACE = [46000, 62000];
+export const LAP = [1450, 1750];
+const RACE = [68000, 84000];
 const SETTINGS = ['meadow', 'forest', 'plain'];
 /** A bend under this radius is the lap's tight one, m. */
 const TIGHT = 42;
@@ -79,15 +81,19 @@ function pieces(rnd) {
   const pick = a => a[Math.floor(rnd() * a.length)];
   const RADII = [36, 45, 58, 75, 100, 140];
   for (let tries = 0; tries < 200; tries++) {
-    // Bends both ways (the owner, 2026-12-01: «más curvas hacia los dos sentidos»): about two in five
-    // turn right, and a bend often answers the one before it the other way, an «S». The rights take
-    // 30° to 70°; the lefts share what is left so the lap turns 360° (each within what its radius allows)
-    const n = 8 + Math.floor(rnd() * 3), arcs = [];
+    // Bends both ways (the owner, 2026-12-01: «más curvas hacia los dos sentidos»), and full ones (the
+    // owner, 2026-12-01: «dale más voluptuosidad a las curvas … curvas hacia la izquierda y curvas hacia
+    // la derecha … alargar un poco cada una de las vueltas a 40 o 45 segundos»): 11 to 14 bends a lap,
+    // about two in five to the right, each 45° to 110°; a bend often answers the one before it the other
+    // way, an «S»; the lefts share what is left so the lap turns 360° (each within what its radius
+    // allows). One bend a lap at most is the tight one (TIGHT), and only now and then
+    const n = 11 + Math.floor(rnd() * 4), arcs = [];
     for (let i = 0; i < n; i++) {
-      const prev = arcs[i - 1], left = prev && rnd() < 0.5 ? prev[0] !== 'L' : rnd() < 0.6;
-      arcs.push([left ? 'L' : 'R', pick(RADII), left ? 0 : 5 * Math.round((30 + rnd() * 40) / 5)]);
+      const prev = arcs[i - 1], left = prev && rnd() < 0.6 ? prev[0] !== 'L' : rnd() < 0.6;
+      arcs.push([left ? 'L' : 'R', pick(RADII.slice(1)), left ? 0 : 5 * Math.round((45 + rnd() * 65) / 5)]);
     }
-    const most = r => r < 50 ? 150 : r < 80 ? 110 : 80;
+    if (rnd() < 0.6) arcs[Math.floor(rnd() * n)][1] = RADII[0];
+    const most = r => r < 50 ? 160 : r < 80 ? 140 : 120;
     const lefts = arcs.filter(a => a[0] === 'L');
     const need = 360 + arcs.reduce((t, a) => t + (a[0] === 'R' ? a[2] : 0), 0);
     if (lefts.length < 3 || lefts.reduce((t, a) => t + most(a[1]), 0) < need || lefts.length * 30 > need) continue;
@@ -103,7 +109,7 @@ function pieces(rnd) {
     // Straights: one before each arc and one after the last (with the first, the start straight); a
     // bend the other way from the one before follows it closely more often than not (an «S»)
     const S = Array.from({ length: arcs.length + 1 }, (_, k) => k > 0 && k < arcs.length && arcs[k][0] !== arcs[k - 1][0] && rnd() < 0.7
-      ? Math.round(8 + rnd() * 27) : Math.round(15 + Math.pow(rnd(), 1.3) * 85));
+      ? Math.round(8 + rnd() * 22) : Math.round(12 + Math.pow(rnd(), 1.5) * 80));
     // Sweepers: a long straight (not the start's, not a solved one) often bends gently on its way, a
     // wide S that leaves it where it was heading (the owner, 2026-11-27: «más curvas suaves»).
     // Chicanes: one long straight in four becomes a quick left-right-left (or right-left-right) that
@@ -163,7 +169,7 @@ function pieces(rnd) {
 /** A bend is BEND° or more of one way (a tightening bend's two pieces one bend; a chicane's or a sweeper's small arcs are not). */
 const BEND = 30;
 /** Standard 5's mix: RIGHTS bends each way at least, and ESSES bends linked to one the other way within ESS_GAP m (an «S»). */
-const RIGHTS = 3, ESSES = 2, ESS_GAP = 40;
+const RIGHTS = 5, ESSES = 3, ESS_GAP = 40;
 export function bothWays(pieces) {
   const all = []; let gap = 0, cur = null;
   for (const [k, a, b] of pieces) {
@@ -313,7 +319,7 @@ function write(list, day = false) {
   const lines = list.map(line);
   return day ? `/**
  * Drift: the circuits of the day (decision 20), generated by tools/generators/drift-tracks.mjs (do not
- * edit by hand: change the generator and run it), with the week's standards: two laps of about 27 s
+ * edit by hand: change the generator and run it), with the week's standards: two laps of about 40 s
  * for the autopilot (\`par\`, ms, the two laps). The day's circuit is for La Copa, Uno al día and
  * Duels; tracks.js loads this file only when a run needs it.
  */
@@ -322,7 +328,7 @@ ${lines.join('\n')}
 ];
 ` : `/**
  * Drift: the circuits of the weekly rotation, generated by tools/generators/drift-tracks.mjs (do not
- * edit by hand: change the generator and run it). Each one is closed, raced twice, about 27 s a
+ * edit by hand: change the generator and run it). Each one is closed, raced twice, about 40 s a
  * lap for the autopilot (\`par\`, ms, the two laps), and meets the standards written at the top of
  * the generator (docs/rally/v2/handling.md §6).
  */
