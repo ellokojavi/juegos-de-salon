@@ -46,11 +46,22 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   brings, 0 to 5 % faster than the expert: the car's ceiling); a real run counts only if the car could
   have driven it (`realistic`: its circuit, every lap, never over 66 m/s between two samples, its clock
   matching its samples, no time taken off it (ghost v4), and no faster than 0.97 × the ace's time),
-  and one that fails is dropped for the next. Under «Empezar» the cover names them, their names
-  alone, the very three the ranking shows above the player («Tus rivales: Daddy, Sergio y GP.»; the owner,
-  2026-12-01, «simplemente pon los nombres de los rivales»); a virtual fill is a 🤖, and one line says what
-  it is. Under that, **the circuit's ranking** (`cover-board.js`, the owner, 2026-12-01, «según el canon
-  de portada», as every cover's `bloqueRanking`): «Ranking de Derrape», the tabs «Siempre» and «Amigos»
+  and one that fails is dropped for the next. Right under the choice (the owner, 2026-12-02: «pon este
+  label debajo del selector de tipo de oponente») the cover names them, their names alone, the very
+  three the ranking shows above the player («Tus rivales: Daddy, Sergio y GP.»; the owner, 2026-12-01,
+  «simplemente pon los nombres de los rivales»), and a virtual fill in words, counted, after the names
+  (`rivals.js` `rivalsWords`, `Intl.ListFormat`; the owner, 2026-12-02: «Tus rivales: Daddy + dos
+  computadores con niveles distintos» or «Daddy, Juanjo y un computador»): «Tus rivales: Daddy y dos
+  computadores con niveles distintos.»; no 🤖 and no line explaining it any more. Above the choice,
+  **the week's course** (`#week`; the owner, 2026-12-02: «Esta semana: Mercer Island»): its shape drawn
+  small in yellow with a white dot at the start (`minimap.js` `outline`) and «Esta semana: Lomas Suaves»;
+  each course has a place name, the same in the three languages (`tracks.js` `COURSE_NAMES`, `courseName`:
+  c01 Los Prados, c02 Bosque Alto, c03 Llano Rojo, c04 Valle Verde, ss01 Cuesta del Viento, c05 Pinar
+  Hondo, c06 Pampa Seca, c07 Lomas Suaves, c08 Quebrada Oscura, ss02 Paso del Bosque, c09 Llanura del
+  Sol, c10 Campo Abierto, c11 Los Coigües, c12 Pampa del Ocaso, ss03 Ruta del Ocaso, mercer Mercer
+  Island). On a short phone (620 px high or less) the 🏁 over the title steps aside while the week's line
+  shows, so «Empezar» stays above the fold. Under «Empezar», **the week's ranking** (`cover-board.js`, the owner, 2026-12-01, «según el canon
+  de portada», as every cover's `bloqueRanking`): «Ranking de Derrape», the tabs «Semana» and «Amigos»
   (the friends' real times and the player's), ten rows (🥇🥈🥉 or the place, the flag and the name, a tap
   opening the player's sheet under `ranking-peek`, the time to a tenth in yellow and the gap to the first
   in grey) and, after «⋯», the player's own row with its place. For now (TEMPORARY, while
@@ -66,9 +77,14 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
 - **The board** (`board.js`, Firebase `driftTimes`, `driftGhosts`; firebase/README.md): a player with a
   profile keeps their best time on each circuit and the run that made it, written at the finish if
   better than the one kept, and from the cover when this phone's record beats it (one made before the
-  profile). Each circuit's board is keyed `<id><era>-<length>` (`rivals.js` `boardKey`, `ERA`): the
+  profile). **Each board is the week's** (the owner, 2026-12-02: «Agrega ranking semanal. Una pista nueva
+  vendrá cada semana»): keyed `<id><era><week>-<length>` (`rivals.js` `boardKey`, `ERA`, `tracks.js`
+  `weekOf`), for example `c07b2970-1680`, so a course that comes back in another week starts a new board
+  (the Firebase rules' `^[a-z0-9]{1,12}-[0-9]{2,5}$` holds it, four digits of week until 2161). The
   era letter went to `b` with the pads (2026-12-02), so every board, and the record on each phone
-  (ghost v4), started from zero: a time with clocks off it does not race one without. **Before the launch**: the privacy page must say a Derrape player's time and run are kept
+  (ghost v4), started from zero: a time with clocks off it does not race one without. A run on this
+  phone carries its week (`wk`); a record from another week neither goes up to the board nor counts
+  among the rivals (`thisWeek`). **Before the launch**: the privacy page must say a Derrape player's time and run are kept
   with their name (D-617 keeps the lab out of it until then).
 - **What lies on the road** (`pickups.js`; the owner, 2026-12-01: «objetos en el camino que permitan
   hacer una aceleración o bien ganar tiempo»; 2026-12-02: pushes of speed, never time off): **boost
@@ -145,7 +161,11 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   a screen reader hears «Curva cerrada a la derecha, y luego curva media a la izquierda». Red chevron
   boards stand on the outside of grades 2 and 1.
 - Before a run, the shared 3, 2, 1, «¡A jugar!» (D-105) over the stage, see-through so the car shows
-  behind it (the owner, 2026-12-01); control comes when «¡A jugar!» has gone. The clock starts with the
+  behind it (the owner, 2026-12-01), letting a touch through to the stage (`pointer-events: none`).
+  Control comes with «¡A jugar!», while it still shows (the owner, 2026-12-02: «Debe haber poco o nada de
+  tiempo entre el "A jugar" y la partida»), and a thumb held down through the count drives at once
+  («considéralo como activo cuando el countdown termina»; the e2e measures the car moving about 0.1 s
+  after it). The clock starts with the
   first touch after it, and counts in engine steps, so a slow phone plays in slow motion and never gets a different
   time.
 

@@ -23,18 +23,18 @@ import { finDePartida, bloqueJugador } from '../../assets/js/ranking.js';
 import { flag } from '../../assets/js/flags.js';
 import { botonCompartir, taglineLine } from '../../assets/js/compartir.js';
 import { result } from '../../assets/js/share-templates.js';
-import { cuentaRegresiva, CUENTA_SALE_MS } from '../../assets/js/cuenta-regresiva.js';
+import { cuentaRegresiva } from '../../assets/js/cuenta-regresiva.js';
 import { labAccess } from '../../assets/js/lab-access.js';
 import { backGuard, askLeave } from '../../assets/js/back-guard.js';
 import { GAME_ID, LOCALES } from './rules.js';
-import { TRACKS, STAGES, SPECIAL_IDS, courseFor, loadDay } from './tracks.js';
+import { TRACKS, STAGES, SPECIAL_IDS, courseFor, loadDay, weekOf, courseName } from './tracks.js';
 import * as E from './engine.js';
 import { escena } from './scene.js';
 import { escena3d } from './scene3d.js';
 import { scenery, settingOf, people, SETTINGS } from './scenery.js';
 import { controls } from './input.js';
 import { howDemo } from './how-demo.js';
-import { minimap } from './minimap.js';
+import { minimap, outline } from './minimap.js';
 import { raceAudio } from './audio.js';
 import { COLOURS, NUMBER, current as livery, choose as chooseLivery, flagOf, ghostColour } from './livery.js';
 import { carSprite } from './car2d.js';
@@ -46,7 +46,7 @@ import { paceNotes, notesAhead, arrowPath, bandOf } from './notes.js';
 import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, raceProgress, ghostName, SAMPLE_MS } from './ghost.js';
 import { order as standOrder } from './standings.js';
 import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS } from './tuning.js';
-import { ladder, floorOf, realistic, choose as chooseRivals } from './rivals.js';
+import { ladder, floorOf, realistic, choose as chooseRivals, thisWeek, rivalsWords } from './rivals.js';
 import { above, mine as boardMine, ghostOf, submit as boardSubmit } from './board.js';
 import { standIns, standRows, boardRows, standPick } from './cover-board.js';
 import { jugador } from '../../assets/js/jugador.js';
@@ -112,7 +112,8 @@ function ladderFor(track) {
 async function findRivals(track) {
   const virtual = await ladderFor(track), floor = floorOf(virtual), label = `🤖\u00a0${T.virtual}`;
   const J = await jugador().catch(() => null), jid = J?.yo()?.jid || null;
-  const own = loadGhost(track.id, track.length);
+  // (the week's board holds the week's runs: a record on this phone from another week does not go up)
+  const kept = loadGhost(track.id, track.length), own = thisWeek(kept) ? kept : null;
   let online = J && jid ? await boardMine(J, track).catch(() => null) : null;
   // A record on this phone better than the board's (made before the profile, or offline): it goes up now
   if (J && jid && own && (online === null || own.time < online) && realistic(own, track, floor)) {
@@ -151,7 +152,7 @@ async function findRivals(track) {
   return { rivals: [], rank: null, profile: !!jid };
 }
 /* ---------------- The circuit's ranking on the cover (cover-board.js) ---------------- */
-const BD = { id: '', data: null, names: new Map(), tab: 'siempre' };
+const BD = { id: '', data: null, names: new Map(), tab: 'semana' };
 /** The stand-ins' virtual drivers: the ladder's fastest, one an eighth behind and one a third behind (cover-board.js `standPick`). */
 const standVirtual = standPick;
 /** The borrowed names of a circuit's stand-ins, read once. */
@@ -163,7 +164,7 @@ async function namesFor(J, track) {
 async function findBoard(track) {
   const virtual = await ladderFor(track), floor = floorOf(virtual);
   const J = await jugador().catch(() => null), jid = J?.yo()?.jid || null;
-  const own = loadGhost(track.id, track.length);
+  const kept = loadGhost(track.id, track.length), own = thisWeek(kept) ? kept : null;
   const [real, online] = J ? await Promise.all([
     above(J, track, null).then(v => v.rows.filter(r => r.t >= floor)).catch(() => []),
     jid ? boardMine(J, track).catch(() => null) : null,
@@ -174,7 +175,7 @@ async function findBoard(track) {
   // «Amigos»: the player's friends' real times and the player's own, as every ranking's tab
   const friends = new Set(Object.keys(J?.amigos?.() || {}));
   return {
-    siempre: boardRows({ real, virtual: standVirtual(virtual), names: BD.names.get(track.id) || [], me }),
+    semana: boardRows({ real, virtual: standVirtual(virtual), names: BD.names.get(track.id) || [], me }),
     amigos: { ...boardRows({ real: real.filter(r => friends.has(r.jid) || r.jid === jid), me }), friends: friends.size },
   };
 }
@@ -184,13 +185,13 @@ function refreshBoard() {
   if (!def) return;
   if (BD.id !== def.id) { BD.id = def.id; BD.data = null; }
   const id = def.id;
-  BD.busy = findBoard(builtOf(def)).catch(() => ({ siempre: { top: [], mine: null }, amigos: { top: [], mine: null } }))
+  BD.busy = findBoard(builtOf(def)).catch(() => ({ semana: { top: [], mine: null }, amigos: { top: [], mine: null } }))
     .then(d => { if (BD.id === id) { BD.data = d; paintBoard(); } return d; });
   paintBoard();
 }
 /**
  * The ranking panel, as every game's (ranking.js bloqueRanking, ranking.css): «Ranking de Derrape», the
- * tabs «Siempre» (this circuit's board) and «Amigos», ten rows of a medal or the place, the flag and the
+ * tabs «Semana» (this course's board this week, the owner, 2026-12-02: «agrega ranking semanal»; «Siempre» until then) and «Amigos», ten rows of a medal or the place, the flag and the
  * name (a tap opens that player's sheet, under ranking-peek), the time in yellow and, in grey, how far
  * behind the first; the player's own row after «⋯» when it is not among them.
  */
@@ -210,10 +211,10 @@ function paintBoard() {
     : !d.top.length ? [el('p', { class: 'muted rk-centro' }, empty)]
     : [...d.top.map(row), ...(d.mine ? [el('div', { class: 'rk-sep', 'aria-hidden': 'true' }, '⋯'), row(d.mine)] : [])];
   if (d && BD.tab === 'amigos' && d.top.length < 2 && d.top.length) list.push(el('p', { class: 'muted rk-centro' }, R.emptyFriends));
-  const tabs = el('div', { class: 'rk-seg', role: 'tablist' }, ['siempre', 'amigos'].map(p => el('button', {
+  const tabs = el('div', { class: 'rk-seg', role: 'tablist' }, ['semana', 'amigos'].map(p => el('button', {
     type: 'button', role: 'tab', 'data-p': p, class: p === BD.tab ? 'on' : '', 'aria-selected': String(p === BD.tab),
     onClick: () => { SFX.tap(); BD.tab = p; paintBoard(); },
-  }, p === 'siempre' ? R.always : R.friends)));
+  }, p === 'semana' ? R.week : R.friends)));
   box.dataset.pestana = BD.tab;
   box.replaceChildren(el('p', { class: 'lead rk-titulo' }, fmt(R.titleOf, { game: T.title })), tabs, el('div', { class: 'rk-lista', 'aria-live': 'polite' }, ...list));
   // A tap on a name opens that player's sheet, as in every ranking (player-peek.js; lab: #seccion-ranking-peek)
@@ -221,8 +222,18 @@ function paintBoard() {
     .then(m => m?.peekOnTap(box, { onTap: () => SFX.tap(), contextOf: () => null })).catch(() => {});
 }
 
+/** The cover's «Esta semana: <name>» and the course's shape (the owner, 2026-12-02); none without a name. */
+function paintWeek() {
+  const def = stage(), name = def && courseName(def.id), box = $('#week');
+  box.hidden = TEST || !name;
+  if (box.hidden) return;
+  $('#week-name').textContent = fmt(T.thisWeek, { name });
+  outline($('#week-shape'), builtOf(def));
+}
+
 /** Works the rivals out for the stage the cover shows (kept while it does it, if it is the same stage). */
 function refreshRivals() {
+  paintWeek();
   refreshBoard();
   if (TEST) return;
   const def = stage();
@@ -241,12 +252,7 @@ function paintRivals() {
   if (box.hidden) return;
   const d = RV.data;
   if (!d) { box.replaceChildren(el('span', {}, T.rivalsLoading)); return; }
-  // (their names alone, as the ranking under it shows them: the owner, 2026-12-01; a virtual one by its
-  // robot, and one line saying what the robot is)
-  const named = r => r.kind === 'virtual' ? '🤖' : r.n || r.name;
-  const list = new Intl.ListFormat(getLang(), { type: 'conjunction' }).format(d.rivals.map(named));
-  const lines = [d.rivals.length ? fmt(T.rivalsList, { list }) : T.rivalsNone];
-  if (d.rivals.some(r => r.kind === 'virtual')) lines.push(T.rivalsVirtual);
+  const lines = [d.rivals.length ? fmt(T.rivalsList, { list: rivalsWords(d.rivals, T.rivalsBots, getLang()) }) : T.rivalsNone];
   // (the player's place is the ranking's, under it: one number, not two)
   const nodes = lines.map(x => el('span', {}, x));
   // (signing in is the cover's «👤 Entrar», as on every cover: no line of its own here)
@@ -451,16 +457,18 @@ function setControls() {
 /**
  * The shared 3, 2, 1, ¡A jugar! (D-105) over the stage, the car seen through it (the owner, 2026-12-01:
  * «con el estilo clásico de Juegos de Salón pero dentro de la vista del auto antes de partir»; style.css
- * makes its layer see-through here). Control comes when «¡A jugar!» has gone (the owner: «los controles
- * se activan al desaparecer el mensaje»), and the clock still waits for the first throttle.
+ * makes its layer see-through here, and lets a touch through to the stage). Control comes with «¡A jugar!»,
+ * while it fades (the owner, 2026-12-02: «debe haber poco o nada de tiempo entre el "A jugar" y la partida
+ * del juego»; when it had gone, 0.9 s on, until then), and a thumb already down then drives at once (input.js
+ * has it from its pointerdown); the clock still waits for the first throttle.
  */
 function countdown() {
   S.live = false;
-  cuentaRegresiva({ titulo: T.title, ya: T.go }).then(ms => setTimeout(() => {
+  cuentaRegresiva({ titulo: T.title, ya: T.go }).then(() => {
     if (S.g.mode === 'done' || !$('#screen-play').classList.contains('active')) return;
     S.live = true;
     S.last = performance.now();
-  }, ms));
+  });
 }
 
 /**
@@ -745,7 +753,7 @@ function finish() {
   const time = E.clock(E.total(g));
   // A clean run faster than the record becomes the ghost (not the autopilot's, nor the test stage's)
   // (with the colour the car raced in: its ghost wears it, here and on other phones)
-  const rec = G.recording && !S.auto && !TEST ? G.rec.ghost(g) : null, run = rec && { ...rec, colour: livery().colour };
+  const rec = G.recording && !S.auto && !TEST ? G.rec.ghost(g) : null, run = rec && { ...rec, colour: livery().colour, wk: weekOf(Date.now()) };
   // (the pace driver's ghost is never kept: a first clean run is the player's own record)
   if (better(run, G.own)) G.newRecord = keepGhost(run);
   // On the circuit's board, if better than the player's time there (a profile needed); then the rivals
@@ -944,6 +952,7 @@ window.__drift = {
     for (let i = 0; i < 120 * 20 && pitting(g) && !parked(g, g.track.pit); i++) E.step(g, park(g, g.track.pit));
     g.events.length = 0;
   },
-  countdownMs: 3000 + CUENTA_SALE_MS,
+  /** From the countdown's start to control (ms): 3, 2, 1, then «¡A jugar!» and the wheel at once. */
+  countdownMs: 3000,
 };
 init();

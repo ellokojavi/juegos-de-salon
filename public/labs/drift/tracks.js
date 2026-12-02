@@ -95,5 +95,19 @@ export async function loadDay(ms = Date.now()) {
   return circuitOfDay(ms, DAILY);
 }
 
+/**
+ * Each course's name, as the cover says it («Esta semana: Mercer Island»; the owner, 2026-12-02). A place's
+ * name, the same in every language (as «Mercer Island» is): the circuits and stages are made up, named
+ * for their land (meadow, forest, plain at dusk); mercer is traced from a real shore.
+ */
+export const COURSE_NAMES = {
+  c01: 'Los Prados', c02: 'Bosque Alto', c03: 'Llano Rojo', c04: 'Valle Verde', ss01: 'Cuesta del Viento',
+  c05: 'Pinar Hondo', c06: 'Pampa Seca', c07: 'Lomas Suaves', c08: 'Quebrada Oscura', ss02: 'Paso del Bosque',
+  c09: 'Llanura del Sol', c10: 'Campo Abierto', c11: 'Los Coigües', c12: 'Pampa del Ocaso', ss03: 'Ruta del Ocaso',
+  mercer: 'Mercer Island',
+};
+/** A course's name; a day's circuit or the test stage, none. */
+export const courseName = id => COURSE_NAMES[id] || '';
+
 /** The stage a run plays without a choice: this week's course. */
 export const DEFAULT_TRACK = 'week';

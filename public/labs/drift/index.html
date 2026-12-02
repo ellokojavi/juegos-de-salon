@@ -77,7 +77,11 @@
              «Empezar» (the owner, 2026-12-01) -->
         <!-- Who the run races: my record, or the three rivals just above me on the circuit's board (the
              owner, 2026-12-01); who they are and my place go under «Jugar», which stays above the fold -->
+        <!-- The week's course, its name and its shape (the owner, 2026-12-02: «Esta semana: Mercer Island») -->
+        <div class="dr-week" id="week" hidden><canvas class="dr-week-shape" id="week-shape" aria-hidden="true"></canvas><span id="week-name"></span></div>
         <div class="seg" id="ghost-pick" role="group"></div>
+        <!-- Who the rivals are, under the choice (the owner, 2026-12-02: «pon este label debajo del selector») -->
+        <p class="dr-rivals" id="ghost-rivals" aria-live="polite" hidden></p>
         <!-- The car (the redesign B1; the owner, 2026-12-01: above «Jugar», seen from above and turning in
              3D): its colour, its number, the name on its flank, kept on this phone. Folded it is one row,
              the car turning and what it carries, so «Jugar» stays above the fold; open, the car larger,
@@ -111,7 +115,6 @@
           <!-- The thumb at work over the car drifting (how-demo.js; the owner, 2026-12-01) -->
           <div class="dr-how-demo" id="how-demo"></div>
         </details>
-        <p class="dr-rivals" id="ghost-rivals" aria-live="polite" hidden></p>
         <!-- The circuit's ranking (cover-board.js), as the site's rankings: «Siempre» and «Amigos» -->
         <div class="panel rk-ranking" id="board" hidden></div>
         <!-- The sign-in (ranking.js bloqueJugador): «👤 Entrar» opens it -->
