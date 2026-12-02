@@ -170,7 +170,7 @@ digo»). What it built, each part in its file's header:
 - **The crowd** (`cheer.js`, `props3d.js`, `scenery.js` `people`): a drift in front of a crowd lifts it
   (it jumps higher and throws a second, bigger burst); a hit on the barrier in front of it makes it duck,
   hands on the head, and groan (`audio.js` `ooh`); half as many again come for the last lap (`late`),
-  when one fan in eight holds a flare, smoke in the car's colour, and cowbells ring; a banner in front
+  when one fan in eight holds a flare, smoke in the car's colour, and cowbells ring; photographers at the bends, cameras and phones to their faces, fire their flashes as the car comes (2026-12-01); a banner in front
   of every other crowd carries the player's flag and name (the number without a profile), high on its poles (2.3 to
   3.6 m, `BANNER`) so it shows over the barrier from behind the car (the owner, 2026-12-01: «los carteles de apoyo al
   jugador son altos para hacerse visibles por sobre las barreras»); gazebos and
