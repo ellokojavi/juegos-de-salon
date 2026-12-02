@@ -216,7 +216,7 @@ function paintBoard() {
   }, p === 'siempre' ? R.always : R.friends)));
   box.dataset.pestana = BD.tab;
   box.replaceChildren(el('p', { class: 'lead rk-titulo' }, fmt(R.titleOf, { game: T.title })), tabs, el('div', { class: 'rk-lista', 'aria-live': 'polite' }, ...list));
-  // A tap on a name opens that player's sheet, as in every ranking (player-peek.js, lab flag ranking-peek)
+  // A tap on a name opens that player's sheet, as in every ranking (player-peek.js; lab: #seccion-ranking-peek)
   flag('ranking-peek').then(on => on && import('../../assets/js/player-peek.js'))
     .then(m => m?.peekOnTap(box, { onTap: () => SFX.tap(), contextOf: () => null })).catch(() => {});
 }
