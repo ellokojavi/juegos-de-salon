@@ -307,7 +307,7 @@ for (const width of [375, 320]) {
     ok(rv.length === 3 && rv[0].name === '🇨🇱\u00a0Ana' && rv[1].name === 'Luis' && rv[2].kind === 'virtual' && rv[2].t < seeded.me && rv[2].t > seeded.luis, `320: rivals: the two real players above, then a virtual driver just above this phone's time (${JSON.stringify(rv)})`);
     ok(!rv.some(r => r.name === 'Rayo'), '320: rivals: a time no person could drive is left out');
     const box = (await b.evaluate("document.getElementById('ghost-rivals').hidden ? '' : document.getElementById('ghost-rivals').textContent")).replace(/\u00a0/g, ' ');
-    ok(/^Tus rivales: 🇨🇱 Ana \d:\d\d\.\d · Luis \d:\d\d\.\d · 🤖 [A-ZÁÉÍÓÚ][a-záéíóú]+ \d:\d\d\.\d\.🤖 = piloto virtual de tu nivel\.Vas 3\.º en este circuito\.$/.test(box), `320: rivals: the cover names them and the place («${box}»)`);
+    ok(/^Tus rivales: 🇨🇱 Ana \d:\d\d\.\d · Luis \d:\d\d\.\d · 🤖 \d:\d\d\.\d\.🤖 = piloto virtual de tu nivel\.Vas 3\.º en este circuito\.$/.test(box), `320: rivals: the cover names them and the place («${box}»)`);
     ok(await b.evaluate(`(r => r?.t === ${seeded.me})(JSON.parse(localStorage.getItem('juegos-de-salon:prueba:records-db')).driftTimes['${seeded.k}']['${seeded.jid}'])`), '320: rivals: the record on this phone went up to the board');
     await b.shot('rivals-cover-320');
     await b.evaluate("document.getElementById('btn-play').click(); 1");
@@ -315,9 +315,10 @@ for (const width of [375, 320]) {
     await b.evaluate('window.__drift.autopilot(true); window.__drift.g.mode = "play"; 1');
     ok(await b.until("[...document.querySelectorAll('.dr-ghost-name')].filter(x => !x.hidden).length >= 1", 12000), `320: rivals: a rival's name over its car («${await b.evaluate("[...document.querySelectorAll('.dr-ghost-name')].filter(x => !x.hidden).map(x => x.textContent).join(', ')")}»)`);
     ok(/^👻 [+−-]\d+[.,]\d s$/.test(await b.evaluate("document.getElementById('ghost-gap').textContent")), '320: rivals: the HUD shows the gap to the one just ahead');
-    // (each name over its car see-through, as the ghost is: the owner, 2026-12-01)
-    const seen = JSON.parse(await b.evaluate("JSON.stringify([...document.querySelectorAll('.dr-ghost-name')].filter(x => !x.hidden).map(x => +x.style.opacity))"));
-    ok(seen.length && seen.every(o => o > 0 && o <= 0.65), `320: rivals: their names float see-through over the cars (opacity ${seen.join(', ')})`);
+    // (a real player's name over their car, see-through and quiet; a virtual driver races as a plain
+    // ghost, nothing over it: the owner, 2026-12-01)
+    const seen = JSON.parse(await b.evaluate("JSON.stringify([...document.querySelectorAll('.dr-ghost-name')].filter(x => !x.hidden).map(x => [x.textContent, +x.style.opacity]))"));
+    ok(seen.length && seen.every(([n, o]) => o > 0 && o <= 0.5 && !n.includes('🤖')), `320: rivals: only real players' names float over the cars, see-through (${JSON.stringify(seen)})`);
     await b.shot('rivals-race-320');
     await b.evaluate('window.__drift.drive(); 1');
     ok(await b.until("document.querySelector('#screen-result.active')", 8000), '320: rivals: the run reaches the result');

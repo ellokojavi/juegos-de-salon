@@ -43,7 +43,7 @@ import { pacerGhost, medalsOf, medalFor } from './pacer.js';
 import { paceNotes, notesAhead, arrowPath } from './notes.js';
 import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, raceProgress } from './ghost.js';
 import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS } from './tuning.js';
-import { ladder, floorOf, realistic, choose as chooseRivals, LADDER } from './rivals.js';
+import { ladder, floorOf, realistic, choose as chooseRivals } from './rivals.js';
 import { above, mine as boardMine, ghostOf, submit as boardSubmit } from './board.js';
 import { jugador } from '../../assets/js/jugador.js';
 import { bandera } from '../../assets/js/records.js';
@@ -103,9 +103,7 @@ function ladderFor(track) {
   return ladders.get(track.id);
 }
 async function findRivals(track) {
-  const virtual = await ladderFor(track), floor = floorOf(virtual);
-  // A virtual driver's name: its rung's, so the three are told apart (and the same rung keeps it)
-  const botName = q => `🤖\u00a0${T.bots[LADDER.indexOf(q) % T.bots.length]}`;
+  const virtual = await ladderFor(track), floor = floorOf(virtual), label = `🤖\u00a0${T.virtual}`;
   const J = await jugador().catch(() => null), jid = J?.yo()?.jid || null;
   const own = loadGhost(track.id, track.length);
   let online = J && jid ? await boardMine(J, track).catch(() => null) : null;
@@ -127,7 +125,9 @@ async function findRivals(track) {
     const bad = picks.find((p, i) => p.kind === 'real' && !(realistic(runs[i], track, floor) && runs[i].time === p.t));
     if (bad) { rows = rows.filter(r => r.jid !== bad.jid); continue; }
     const rivals = picks.map((p, i) => {
-      if (p.kind === 'virtual') { const label = botName(p.q); return { ...p, name: label, ghost: { ...virtual.find(v => v.q === p.q).ghost, label } }; }
+      // (a virtual driver races as a plain ghost, nothing over it: the owner, 2026-12-01, «no agregues un
+      // icono de computador ni un nombre de computador arriba … una especie de usuario fantasma»)
+      if (p.kind === 'virtual') return { ...p, name: label, ghost: virtual.find(v => v.q === p.q).ghost };
       const name = [bandera(p.co), p.n].filter(Boolean).join('\u00a0');
       return { ...p, name, ghost: { ...runs[i], name } };
     });
@@ -154,8 +154,8 @@ function paintRivals() {
   if (box.hidden) return;
   const d = RV.data;
   if (!d) { box.replaceChildren(el('span', {}, T.rivalsLoading)); return; }
-  // (each by its name and time; one line says what the robot is)
-  const named = r => `${r.name}\u00a0${E.clock(r.t).slice(0, -2)}`;
+  // (a virtual one by its robot and time alone, and one line saying what the robot is)
+  const named = r => r.kind === 'virtual' ? `🤖\u00a0${E.clock(r.t).slice(0, -2)}` : `${r.name}\u00a0${E.clock(r.t).slice(0, -2)}`;
   const lines = [d.rivals.length ? fmt(T.rivalsList, { list: d.rivals.map(named).join(' · ') }) : T.rivalsNone];
   if (d.rivals.some(r => r.kind === 'virtual')) lines.push(T.rivalsVirtual);
   if (d.rank) lines.push(fmt(T.rivalsRank, { n: d.rank }));

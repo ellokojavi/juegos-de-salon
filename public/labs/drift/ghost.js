@@ -65,12 +65,12 @@ export function playerName(storage = globalThis.localStorage) {
 
 /**
  * The name to show over a ghost: a real player's run carries its driver's name; a record kept on this
- * phone before names were kept is this phone's player. A simulated driver's ghost (`sim`) has none, but
- * a virtual rival's (rivals.js) carries the `label` the page gives it.
+ * phone before names were kept is this phone's player. A simulated driver's ghost (`sim`), a virtual
+ * rival's too (rivals.js), has none: it races as a plain ghost.
  */
 export function ghostName(ghost, storage = globalThis.localStorage) {
   if (!ghost) return null;
-  if (ghost.sim) return ghost.label || null;
+  if (ghost.sim) return null;
   return ghost.name || playerName(storage);
 }
 
