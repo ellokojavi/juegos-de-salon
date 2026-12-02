@@ -257,6 +257,16 @@ for (const width of [375, 320]) {
     await at('pointerdown', sb.x + sb.width / 2);
     await at('pointerup', sb.x + sb.width / 2);
     ok(await gas() === true && await b.until("window.__drift.g.mode === 'play' && window.__drift.g.car.v > 5", 4000), `${width}: auto: one tap, lifted, and the car goes on accelerating (${(await b.evaluate('window.__drift.g.car.v')).toFixed(1)} m/s)`);
+    // (the brake begins further down: a thumb turning hard also slides down; the owner, 2026-12-02)
+    const yDown = dy => b.evaluate(`(() => { document.getElementById('stage').dispatchEvent(new PointerEvent('pointermove', { pointerId: 5, clientX: ${sb.x + sb.width / 2}, clientY: ${sb.y + sb.height * 0.6} + ${dy}, bubbles: true })); return 1 })()`);
+    await at('pointerdown', sb.x + sb.width / 2);
+    await yDown(40);
+    const soft = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.input)'));
+    await yDown(80);
+    const hard = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.input)'));
+    const band = await b.evaluate("document.querySelector('.dr-touch--circle').style.getPropertyValue('--brake-from')");
+    await at('pointerup', sb.x + sb.width / 2);
+    ok(soft.brake === 0 && hard.brake > 0.5 && band === '77.5%', `${width}: auto: 40 px down does not brake (it did with the finger held), 80 px does; the mark's red band starts there (${soft.brake}, ${hard.brake.toFixed(2)}, ${band})`);
     await b.evaluate('window.__drift.pause(); window.__drift.unpause(); 1');
     ok(await gas() === false, `${width}: auto: after a pause it waits for a touch again`);
     ok(!b.errors.length, `${width}: 3D: no console errors` + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));

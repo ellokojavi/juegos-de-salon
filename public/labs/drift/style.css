@@ -223,11 +223,12 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 /* ---------- The thumb's mark: drawn just above where the thumb landed, a dot that follows it (input.js) ---------- */
 /* Clear above and at the sides (a finger down accelerates; sideways it steers), red below from where
    the brake begins (input.js BRAKE_FROM: 0.3 of the travel, 65 % down) and deeper where it is full
-   (BRAKE_FULL: 0.75, 87.5 % down); its edge turns red while the brake is on */
+   (BRAKE_FULL: 0.75, 87.5 % down; further down with the car accelerating by itself: input.js sets
+   --brake-from and --brake-full on the mark); its edge turns red while the brake is on */
 .dr-touch {
   position: absolute; transform: translate(-50%, -50%); pointer-events: none; border-radius: 50%;
   border: 2px solid rgb(var(--ink-rgb) / 0.5);
-  background: linear-gradient(to bottom, rgb(var(--ink-rgb) / 0.06) 0 65%, rgb(var(--red-rgb) / 0.22) 65% 87.5%, rgb(var(--red-rgb) / 0.42) 87.5% 100%);
+  background: linear-gradient(to bottom, rgb(var(--ink-rgb) / 0.06) 0 var(--brake-from, 65%), rgb(var(--red-rgb) / 0.22) var(--brake-from, 65%) var(--brake-full, 87.5%), rgb(var(--red-rgb) / 0.42) var(--brake-full, 87.5%) 100%);
 }
 .dr-touch--brake { border-color: var(--red); }
 .dr-touch-dot {
