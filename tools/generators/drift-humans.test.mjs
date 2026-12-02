@@ -3,8 +3,8 @@
  * people of three levels race every weekly circuit, twice each, through the real controls' curve, and
  * the game must give each what the plan asks:
  *   - everyone finishes every race with no rescue, a finger down the whole lap, near the top speed;
- *   - the expert laps in 30 to 38 s (the owner, 2026-12-01: laps of «40 o 45 segundos» for most, the
- *     intermediate about 41 s) and barely touches the barrier; the intermediate and the novice
+ *   - the expert laps in 30 to 41 s (the owner, 2026-12-01: laps of «40 o 45 segundos» for most, the
+ *     intermediate about 41 s with the clocks off its time; about 44 s on the race clock since the pads) and barely touches the barrier; the intermediate and the novice
  *     are some 12 and 20 per cent slower (the medals' gaps), touch it now and then, and still drift and fire turbos every lap
  *     (the car drifts by itself): nobody is left out of the game's own mechanic;
  *   - riding the barrier never pays: a driver who meets it at every bend is far slower, and a thumb
@@ -22,19 +22,19 @@ const top = E.TUNING.top;
 const S = Object.fromEntries(['expert', 'intermediate', 'novice'].map(level => [level, summary(races(level))]));
 /** What each level must get: [least, most] of the expert's lap, the most touches and hard hits a lap, the least median speed (of the top), share of the lap drifting and turbos a lap. */
 const ASK = {
-  // (the expert touches the barrier now and then for the gold clock by the kerb, and moves over for the
-  // clocks, a little slower for it: pickups.js)
+  // (the expert moves over for the short pads: pickups.js)
   expert: { lap: [1, 1], touches: 0.5, hard: 0.02, median: 0.88, drift: 0.4, turbos: 3 },
   // (a few per cent behind until a tester, 2026-12-01: «no hay mucha optimización que hacer»; a hit
   // costs more and the car steers itself less since, so the hands are worth more)
-  // (and further behind since the clocks on the road, which the expert takes and the others leave: pickups.js)
+  // (further behind with the clocks on the road, which the expert took and the others left; nearer again
+  // since the pads, 2026-12-02: nothing comes off the clock, and a pad pushes everyone who crosses it)
   // (touches and hits a lap half again since the laps of 1 450 to 1 750 m with 11 to 14 bends, from
   // 950 to 1 200 m with 8 to 10: the owner, 2026-12-01, «más voluptuosidad a las curvas»; the same a bend)
-  intermediate: { lap: [1.15, 1.35], touches: 4.8, hard: 2, median: 0.85, drift: 0.2, turbos: 2 },
-  novice: { lap: [1.3, 1.5], touches: 6.8, hard: 2.7, median: 0.8, drift: 0.15, turbos: 1 },
+  intermediate: { lap: [1.08, 1.25], touches: 4.8, hard: 2, median: 0.85, drift: 0.2, turbos: 2 },
+  novice: { lap: [1.15, 1.35], touches: 6.8, hard: 2.7, median: 0.8, drift: 0.15, turbos: 1 },
 };
-// (on the race clock, the clocks it took off counted)
-assert.ok(S.expert.lap >= 30 && S.expert.lap <= 38, `the expert laps in ${S.expert.lap.toFixed(1)} s`);
+// (on the race clock)
+assert.ok(S.expert.lap >= 30 && S.expert.lap <= 41, `the expert laps in ${S.expert.lap.toFixed(1)} s`);
 for (const [level, a] of Object.entries(ASK)) {
   const s = S[level], of = s.lap / S.expert.lap;
   assert.equal(s.unfinished, 0, `${level}: a race not finished`);

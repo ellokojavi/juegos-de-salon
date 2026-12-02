@@ -19,7 +19,8 @@ import { SETTINGS, CROWD, DRIFT_COLOURS, scenery, near, settingOf } from './scen
 import { carSprite, shadowSprite } from './car2d.js';
 import { current as livery, key as liveryKey } from './livery.js';
 import { TUNING } from './engine.js';
-import { ARCH_HALF } from './pickups.js';
+import { ARCH_HALF, CHEV, padLook } from './pickups.js';
+const REDUCED = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** The colours that are the same in every setting (what is drawn inside the canvas is the game's: DESIGN.md §4). */
 const COLOURS = {
@@ -133,16 +134,21 @@ export function escena(canvas) {
       ctx.restore();
     });
 
-    // What lies on the road (pickups.js): a clock is a disc (cyan −1 s, gold −3 s), the arch a bar across its part of the road and chevrons
-    (track.pickups || []).forEach((pk, k) => {
-      if ((g.taken?.[k] === g.lap && pk.kind !== 'arch') || Math.hypot(pk.x - x, pk.y - y) > reach) return;
+    // What lies on the road (pickups.js `padLook`): the pads, their chevrons sliding up the road (still
+    // for less motion), and the arch's bar across its part of the road; a pad is paint, there every lap
+    const css = c => `rgb(${c.map(v => Math.round(v * 255)).join(',')})`, padNow = REDUCED() ? 0 : now;
+    (track.pickups || []).forEach(pk => {
+      if (Math.hypot(pk.x - x, pk.y - y) > reach) return;
+      const L = padLook(pk.kind, padNow), A = L.half - 0.3, k = CHEV.arm;
       ctx.save(); ctx.translate(pk.x, pk.y); ctx.rotate(pk.h);
-      if (pk.kind === 'arch') {
-        ctx.fillStyle = '#ff8a1f'; ctx.fillRect(-0.4, -ARCH_HALF - 0.4, 0.8, 2 * ARCH_HALF + 0.8);
-        ctx.fillStyle = '#ffd23f';
-        for (const d of [-14, -9, -4]) { ctx.beginPath(); ctx.moveTo(d + 2.4, 0); ctx.lineTo(d, -ARCH_HALF); ctx.lineTo(d - 1.2, -ARCH_HALF); ctx.lineTo(d + 1.2, 0); ctx.lineTo(d - 1.2, ARCH_HALF); ctx.lineTo(d, ARCH_HALF); ctx.fill(); }
+      ctx.fillStyle = css(L.edge); ctx.fillRect(L.x0 - 0.2, -L.half - 0.2, L.len + 0.4, 2 * L.half + 0.4);
+      ctx.fillStyle = css(L.base); ctx.fillRect(L.x0, -L.half, L.len, 2 * L.half);
+      for (const ch of L.chevrons) {
+        const d = ch.x, tip = d + CHEV.len;
+        ctx.fillStyle = css(ch.colour); ctx.beginPath();
+        ctx.moveTo(d, A); ctx.lineTo(tip, 0); ctx.lineTo(d, -A); ctx.lineTo(d - k, -A); ctx.lineTo(tip - k, 0); ctx.lineTo(d - k, A); ctx.fill();
       }
-      else { ctx.fillStyle = pk.kind === 'gold' ? '#ffd23f' : '#2ee6d6'; ctx.beginPath(); ctx.arc(0, 0, pk.kind === 'gold' ? 0.95 : 0.8, 0, Math.PI * 2); ctx.fill(); }
+      if (pk.kind === 'arch') { ctx.fillStyle = '#ff8a1f'; ctx.fillRect(-0.4, -ARCH_HALF - 0.4, 0.8, 2 * ARCH_HALF + 0.8); }
       ctx.restore();
     });
     // The cars: the ghost, pale; then the player's, its shadow first, larger while it flies

@@ -25,8 +25,7 @@
  *   choose({ rows, me, virtual })   → up to RIVALS: { kind: 'real', jid, n, co, t } | { kind: 'virtual', q, t }, fastest first
  *   encode(ghost) / decode(text)    → a ghost as the board keeps it (a string) and back
  */
-import { WORTH } from './pickups.js';
-import { SAMPLE_MS } from './ghost.js';
+import { SAMPLE_MS, GHOST_V } from './ghost.js';
 import { levelAt, raceOf } from './pacer.js';
 
 export const RIVALS = 3;
@@ -58,15 +57,13 @@ export async function ladder(track, each = async () => {}) {
 export const floorOf = virtual => virtual.length ? Math.round(Math.min(...virtual.map(v => v.ghost.time)) * FLOOR) : 0;
 
 export function realistic(ghost, track, floor = 0) {
-  if (!ghost || ghost.v !== 3 || ghost.track !== track.id || ghost.len !== Math.round(track.length)) return false;
+  if (!ghost || ghost.v !== GHOST_V || ghost.track !== track.id || ghost.len !== Math.round(track.length)) return false;
   const s = ghost.s;
   if (!Array.isArray(s) || s.length % 5 || s.length < 50 || !s.every(Number.isFinite)) return false;
   const n = s.length / 5, laps = track.laps || 1;
   if (!Number.isInteger(ghost.clock) || Math.abs(n * SAMPLE_MS - ghost.clock) > 3 * SAMPLE_MS) return false;
-  // The clocks it took: no more than the road holds, and the time that counts is the clock less them
-  const b = Array.isArray(ghost.b) ? ghost.b : [], took = b.length ? b[b.length - 1] : 0;
-  const most = laps * (track.pickups || []).reduce((a, p) => a + (WORTH[p.kind] || 0), 0);
-  if (b.length % 2 || took > most || ghost.time !== ghost.clock - took || ghost.time < floor) return false;
+  // The time that counts is the clock, the time it crossed the line (nothing taken off since ghost v 4)
+  if (ghost.b || ghost.time !== ghost.clock || ghost.time < floor) return false;
   // Every lap driven: it got round to the finish (the furthest sample: the last can read 0 past the line)
   let far = 0;
   for (let i = 0; i < n; i++) far = Math.max(far, s[i * 5 + 4]);
@@ -117,10 +114,16 @@ export function choose({ rows = [], me = {}, virtual = [], n = RIVALS }) {
 }
 
 /** A ghost as the board keeps it: its race, without the name (the board row carries it). */
-export const encode = ghost => JSON.stringify({ v: ghost.v, track: ghost.track, len: ghost.len, time: ghost.time, clock: ghost.clock, s: ghost.s, gates: ghost.gates, ...(ghost.b ? { b: ghost.b } : {}) });
+export const encode = ghost => JSON.stringify({ v: ghost.v, track: ghost.track, len: ghost.len, time: ghost.time, clock: ghost.clock, s: ghost.s, gates: ghost.gates });
 export function decode(text) {
   try { const o = JSON.parse(text); return o && typeof o === 'object' ? o : null; } catch (_) { return null; }
 }
 
-/** The circuit's key on the board: its id and its length, so a circuit drawn again starts a new board. */
-export const boardKey = track => `${track.id}-${Math.round(track.length)}`;
+/**
+ * The circuit's key on the board: its id and its length, so a circuit drawn again starts a new board;
+ * the id carries ERA, so the boards started again when the pads began to push instead of taking seconds
+ * off (2026-12-02: a time with clocks taken off is not the same race). The rules allow
+ * `[a-z0-9]{1,12}-[0-9]{2,5}` (firebase/database.rules.json): the ids are 6 letters at most.
+ */
+export const ERA = 'b';
+export const boardKey = track => `${track.id}${ERA}-${Math.round(track.length)}`;
