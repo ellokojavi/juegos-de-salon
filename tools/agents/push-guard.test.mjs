@@ -26,6 +26,16 @@ test('problems names the stale index and the stale README block', () => {
   assert.doesNotMatch(found[1], /screenshot/);
 });
 
+test('problems names a sealed README fact that moved, as a new module (#2054)', () => {
+  const out = 'ERROR · appeared modules: public/labs/drift/specials.js\n     reread the Layout tree; then: python3 tools/release/readme.py seal\nERROR · screenshot x outdated\n';
+  const run = cmd => (cmd === 'python3' ? { status: 1, stdout: out } : { status: 0, stdout: '' });
+  const found = problems(process.cwd(), run);
+  assert.equal(found.length, 1);
+  assert.match(found[0], /readme\.py seal/);
+  assert.match(found[0], /specials\.js/);
+  assert.doesNotMatch(found[0], /screenshot/);
+});
+
 test('problems names a decision file document.test.mjs would fail (#1492, #1574)', () => {
   const bad = 'D-583 has the topic "games", which is not in docs/decisions/topics.json';
   const run = (cmd, args) => cmd === 'node' && args[0].includes('document.mjs')
