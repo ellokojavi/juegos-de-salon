@@ -26,12 +26,12 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
 
 ## Reglas
 
-- **Two laps in the shortest time** (three until a tester, 2026-12-01: «se torna un poco aburrido en la segunda vuelta»), against ghosts (the cover's choice, below). The time that counts is the race clock: the
-  time driven less the clocks taken on the road (`engine.js` `raceTime`). Medals by time: gold at the
-  simulated expert's race of the circuit, silver 25 % and bronze 40 % behind it (12 and 20 % until the
-  pickups, 7 and 14 % before a hit and a loose hand began to cost more) (`pacer.js` `MEDALS`: where the
-  simulated intermediate and novice finish on average; the expert takes every clock, the intermediate
-  the plain ones, the novice none).
+- **Two laps in the shortest time** (three until a tester, 2026-12-01: «se torna un poco aburrido en la segunda vuelta»), against ghosts (the cover's choice, below). The time that counts is the race clock,
+  the time from the start to the finish (`engine.js` `raceTime`; the clocks that took time off went on
+  2026-12-02, for pads that push, the owner's choice). Medals by time: gold at the
+  simulated expert's race of the circuit, silver 13 % and bronze 21 % behind it (25 and 40 % with the clocks, 12 and 20 % before them, 7 and 14 % before a hit and a loose hand began to cost more) (`pacer.js` `MEDALS`: where the
+  simulated intermediate and novice finish on average; the expert takes every pad, the intermediate
+  the short pads and the arch, the novice none).
 - **Who the run races** (the cover's two choices, kept on this phone; the owner, 2026-12-01: «dos
   opciones de fantasmas»; until then the record, the intermediate or the expert): «👻 Mi récord», the
   record on this phone (the intermediate driver until there is one), or «🏁 Los 3 de arriba» («Next 3 rivals»; the owner, 2026-12-01: «que se entienda que son los 3 que vienen
@@ -45,7 +45,7 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   usuario tiene que ser realista»): no virtual driver beats the ace by more than a few tenths (2.5 % at most since the hairpins; `ACE`, the quickest hands a person
   brings, 0 to 5 % faster than the expert: the car's ceiling); a real run counts only if the car could
   have driven it (`realistic`: its circuit, every lap, never over 66 m/s between two samples, its clock
-  matching its samples, no more clocks than the road holds, and no faster than 0.97 × the ace's time),
+  matching its samples, no time taken off it (ghost v4), and no faster than 0.97 × the ace's time),
   and one that fails is dropped for the next. Under «Empezar» the cover names them, their names
   alone, the very three the ranking shows above the player («Tus rivales: Daddy, Sergio y GP.»; the owner,
   2026-12-01, «simplemente pon los nombres de los rivales»); a virtual fill is a 🤖, and one line says what
@@ -66,23 +66,31 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
 - **The board** (`board.js`, Firebase `driftTimes`, `driftGhosts`; firebase/README.md): a player with a
   profile keeps their best time on each circuit and the run that made it, written at the finish if
   better than the one kept, and from the cover when this phone's record beats it (one made before the
-  profile). **Before the launch**: the privacy page must say a Derrape player's time and run are kept
+  profile). Each circuit's board is keyed `<id><era>-<length>` (`rivals.js` `boardKey`, `ERA`): the
+  era letter went to `b` with the pads (2026-12-02), so every board, and the record on each phone
+  (ghost v4), started from zero: a time with clocks off it does not race one without. **Before the launch**: the privacy page must say a Derrape player's time and run are kept
   with their name (D-617 keeps the lab out of it until then).
 - **What lies on the road** (`pickups.js`; the owner, 2026-12-01: «objetos en el camino que permitan
-  hacer una aceleración o bien ganar tiempo»): the same places every lap and for everyone, worked out
-  from the circuit's shape. A cyan clock per 500 m of the lap (three or four), 3.5 m off the centre on
-  straighter stretches, one side then the other: «−1 s» each. One gold clock at the exit of the lap's tightest bend, a metre
-  inside the outer kerb, where a car that came out too fast meets the barrier: «−3 s», and the risk is
-  its price. One **turbo arch** at the start of the longest straight (the owner, 2026-12-01: «cambia el
-  anillo de velocidad por un arco de velocidad o algo que denote que al pasar debiese el auto
-  acelerar»): a gateway over part of the road, 5.2 m of its 12, its middle 3 m off the centre on the
-  inside of the bend ahead, orange and yellow, its banner and three chevrons on the road pointing
-  ahead, high enough that the camera passes under it. Only a car under it gets level 2's push for
-  1.1 s («¡Arco turbo!»; the owner: «debe cubrir parte de la pista, no completamente, para que un
-  usuario que no pase por él no tenga el beneficio»); it stays standing. A
-  clock is taken by driving through it (1.7 m either side), once a lap; a taken clock pops «⏱️ −1 s» over the
-  road. All of a lap's is worth about 6 s, a race's 12: −5 and −10 s pieces were turned down as worth a
-  whole medal each. Nothing within 35 m of a line, 45 m of a ramp, or on a crest.
+  hacer una aceleración o bien ganar tiempo»; 2026-12-02: pushes of speed, never time off): **boost
+  pads**, the same places every lap and for everyone, worked out from the circuit's shape. A pad fires
+  the turbo (`padTurbo`): a **short** one 0.7 s, a **long** one and the **arch** 1.5 s. Where (the
+  owner: «un empujón que da hacia una curva y que genera un choque no sirve de nada… Debemos ser
+  cuidadosos con la posición»): only where the road ahead stays nearly straight (|k| under 1/200, a
+  bend the boosted car takes flat) for the push at 56 m/s, 40 m to brake and the pad's length (`need`:
+  83 m short, 132 m long and arch), 20 m into its straight; nothing within 15 m of a line, 45 m before a
+  ramp, 120 m after a ramp or a crest (the car may be in the air, and a car in the air takes nothing),
+  in a ford, by a bridge or on whoops; pads 40 m apart at least. Short pads 3.5 m off the centre, one
+  side then the other, one per 600 m or so where they fit; at most one long pad (on the centre line)
+  and one arch (over 5.2 m of the road's 12, its middle 3 m off the centre on the inside of the bend
+  ahead: «debe cubrir parte de la pista, no completamente», high enough that the camera passes under
+  it). A short circuit may have a single pad: a pad where it would push into a bend is worse than none.
+  **Their look** (the owner's pick, 2026-12-02: «Dark pad, glowing chevrons… animated, the chevrons
+  move in the direction of the arrows»): a dark pad with a coloured edge, its chevrons sliding up the
+  road (`padLook`, 0.9 s a step): cyan on a short one, cyan to violet to magenta on a long one; the
+  arch's pad the same under its banner. Still with reduced motion. Taken by driving over it (1.9 m
+  either side; under the arch, 2.6 m), once a lap, on the ground: it pops «⚡ ¡Turbo!», «⚡ ¡Súper
+  turbo!» or «¡Arco turbo!» and the phone buzzes. The simulated expert, who takes every pad, never
+  meets the barrier in a push and its margin (`pickups.test.mjs`).
 - **The controls: one thumb** (decision 24; `input.js`). The first finger down, anywhere, is the
   thumb: while it is down the car is on full throttle. Slid sideways it steers, analogue, through a
   curve (`steerOf`: half the travel turns under a third); slid down it brakes (from 30 % of the travel,
@@ -155,7 +163,7 @@ digo»). What it built, each part in its file's header:
   look**: one set of values drives the car on both, so the medals and the ghosts mean the same.
 - **The circuits** (`tools/generators/drift-tracks.mjs`, its header has the standards): every other
   circuit of a pool runs clockwise (all 40 ran anticlockwise); most laps have a **hairpin** (26 m, 165°
-  to 180°: the one bend every driver brakes for; the gold clock waits at its exit), a **chicane** or a
+  to 180°: the one bend every driver brakes for), a **chicane** or a
   **sweeper** (the generator described both and drew none: no straight was long enough), a **bridge**
   (`narrow`: the road eases to 8 m over 44 m, planks and a wooden rail, a stream under it; the barrier
   there meets a car at the angle it stands at) and, on dirt, a **ford** (`fords`: 14 m of water that
@@ -163,8 +171,7 @@ digo»). What it built, each part in its file's header:
   bend comes right after the landing. Every circuit has three of these or more (`features`). 9 to 13
   bends a lap beside them (11 to 14 until then), laps still 1 450 to 1 750 m.
 - **The special stage** (`specials.js`, three of them, one a week: `specialFor`): a road from A to B of
-  2 500 to 3 100 m raced once, about as long as a circuit's two laps, with clocks, a gold one and an
-  arch, its finish 100 m before its end (the car stops on the road: no pits). Picked on the cover under
+  2 500 to 3 100 m raced once, about as long as a circuit's two laps, with its boost pads, its finish 100 m before its end (the car stops on the road: no pits). Picked on the cover under
   «Empezar» («🏁 Circuito · 🚩 Etapa», kept on this phone), each one also in the 🔧 panel; its own board,
   rivals and medals. A trial: whether it stays is the owner's call after playing it.
 - **The crowd** (`cheer.js`, `props3d.js`, `scenery.js` `people`): a drift in front of a crowd lifts it
@@ -201,12 +208,10 @@ diferencias … una tabla con los tiempos y los bonos obtenidos para mostrar un 
   are 3.5 % apart (`SPREAD`, 2 % for a day).
 - **The standings stay open** the whole race (they folded to one row for a day). Past the finish they
   are the result: each car's final time and its gap to the winner (`finalStandings`), wider.
-- **The result** has the sum under the big time (the time on the road, the clocks taken by kind,
-  `g.picked`, the final time; with a profile, a line saying the final time goes on the ranking), only
-  when a clock was taken (without one it would say the big time three times), and «🏁 Llegada»: every
-  car's place, name, final time and gap, in short rows with no card. With the table, the 🏁 flag and the
-  line «llegaste n.º de 4» are not shown (the table says it), so the three buttons stay on the first
-  screen at 390 and 320 px.
+- **The result** has the big time (the race clock: nothing to add up since the pads, 2026-12-02) and
+  «🏁 Llegada»: every car's place, name, final time and gap, in short rows with no card, one line each,
+  over the road too. With the table, the 🏁 flag and the line «llegaste n.º de 4» are not shown (the
+  table says it), so the three buttons stay on the first screen at 390 and 320 px.
 
 ## Modos
 
@@ -309,7 +314,7 @@ game's, for the rivals; it shows only as the player's place on the cover and the
   the thumb (a finger down accelerates, sideways steers, the centre follows it, down brakes, a second
   finger drifts), full lock held into the barrier and the car keeps going, the test stage driven to
   the result by the autopilot, Back opening the pause, its restart, ⏸ and resume, a hit on the barrier, the stage filling
-  the screen, and on the week's circuit the ghost, the laps, the turbo's gauge, a clock taken and its «−1 s», the pace note and the
+  the screen, and on the week's circuit the ghost, the laps, the turbo's gauge, a pad driven over and its «⚡ ¡Turbo!», the pace note and the
   result. `languages.mjs` checks the three languages. `look.mjs drift intro|stage|result`.
 
 ## Excepciones a los cánones

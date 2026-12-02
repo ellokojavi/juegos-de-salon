@@ -164,8 +164,9 @@ export function pacerGhost(track, { reach = 70, level = 'intermediate' } = {}) {
  */
 // (1.04 and 1.09 on the left-handed circuits; 1.07 and 1.14 with bends both ways; 1.12 and 1.20 once a
 // hit cost more; 1.25 and 1.4 since the clocks on the road, 2026-12-01: the expert takes them all, the
-// intermediate the plain ones, the novice what lies on its way)
-export const MEDALS = { silver: 1.25, bronze: 1.4 };
+// intermediate the plain ones, the novice what lies on its way; 1.13 and 1.21 since the pads, 2026-12-02:
+// nothing comes off the clock, and a pad pushes every level)
+export const MEDALS = { silver: 1.13, bronze: 1.21 };
 export function medalsOf(expert) {
   if (!expert) return null;
   return { gold: expert.time, silver: Math.round(expert.time * MEDALS.silver), bronze: Math.round(expert.time * MEDALS.bronze) };

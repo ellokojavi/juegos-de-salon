@@ -273,14 +273,17 @@ for (const width of [375, 320]) {
   // A turbo fired is a reward: its name pops over the car and the screen's edges flare in its colour
   ok(await b.until("!!document.querySelector('.dr-boom') && !!document.querySelector('.dr-flare')", 30000), `${width}: a turbo fired pops its name («${await b.evaluate("document.querySelector('.dr-boom')?.textContent || ''")}»)`);
   await b.shot(`boom-${width}`);
-  // A clock on the road (pickups.js): driven through, it takes a second off the race clock and says so
-  await b.evaluate(`(g => { const k = g.track.pickups.findIndex(p => p.kind === 'clock'), pk = g.track.pickups[k], c = Math.cos(pk.h), s = Math.sin(pk.h);
-    window.__drift.autopilot(false); g.mode = 'play'; g.taken[k] = -1; g.idx = Math.max(0, pk.i - 3); g.progress = pk.s - 4;
-    Object.assign(g.car, { x: pk.x - c * 4, y: pk.y - s * 4, px: pk.x - c * 4, py: pk.y - s * 4, z: 0, th: pk.h, h: pk.h, v: 25, vx: c * 25, vy: s * 25 }); window.__bonus0 = g.bonus; return 1 })(window.__drift.g)`);
-  ok(await b.until("window.__drift.g.bonus === window.__bonus0 + 1000", 3000), `${width}: a clock driven through takes 1 s off (${await b.evaluate('window.__drift.g.bonus - window.__bonus0')} ms)`);
-  const popped = await b.until("/1 s/.test(document.querySelector('.dr-gain')?.textContent || '')", 1500);
-  await b.shot(`gain-${width}`);
-  ok(popped, `${width}: and pops «⏱️ −1 s» (${await b.evaluate("document.querySelector('.dr-gain')?.textContent || ''")})`);
+  // A pad on the road (pickups.js): driven over, it fires a turbo and pops its name; the race clock is untouched
+  await b.evaluate(`(g => { const k = g.track.pickups.findIndex(p => p.kind === 'short'), pk = g.track.pickups[k], c = Math.cos(pk.h), s = Math.sin(pk.h);
+    const x = pk.x - c * 4, y = pk.y - s * 4;
+    window.__drift.autopilot(false); g.mode = 'play'; g.taken[k] = -1; g.boost = 0; g.idx = Math.max(0, pk.i - 3); g.progress = pk.s - 4;
+    document.querySelectorAll('.dr-boom').forEach(x => x.remove());
+    Object.assign(g.car, { x, y, px: x, py: y, z: 0, th: pk.h, h: pk.h, v: 25, vx: c * 25, vy: s * 25 }); return 1 })(window.__drift.g)`);
+  ok(await b.until("window.__drift.g.boost > 0", 3000), `${width}: a pad driven over fires a turbo (${await b.evaluate('window.__drift.g.boost.toFixed(2)')} s)`);
+  const popped = await b.until("/Turbo/.test(document.querySelector('.dr-boom')?.textContent || '')", 1500);
+  await b.shot(`pad-${width}`);
+  ok(popped, `${width}: and pops «⚡ ¡Turbo!» (${await b.evaluate("document.querySelector('.dr-boom')?.textContent || ''")})`);
+  ok(await b.evaluate("!document.querySelector('.dr-gain')"), `${width}: no time taken off: the clock is the time`);
   await b.evaluate('window.__drift.autopilot(true); 1');
   // The pace notes (the redesign, A1): the next bend's direction and grade, before it comes
   ok(await b.until("!document.getElementById('note').hidden && /izquierda|derecha/.test(document.getElementById('note').getAttribute('aria-label'))", 40000), `${width}: a pace note reads the next bend («${await b.evaluate("document.getElementById('note').getAttribute('aria-label')")}»)`);
@@ -409,8 +412,8 @@ for (const width of [375, 320]) {
     const st = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.standings)'));
     ok(await b.evaluate("document.getElementById('stand').classList.contains('dr-stand--final')") && st.every((r, i) => /^\d:\d\d\.\d$/.test(r[3]) && (i ? /^\+\d+[.,]\d$/.test(r[2]) : r[2] === '')), `320: finish: the standings show final times and gaps (${JSON.stringify(st)})`);
     const fin = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.finish)'));
-    // (the table over the road says how each time was made; the result's, one line a car)
-    ok(await b.evaluate("[...document.querySelectorAll('#stand .dr-stand-sum')].every(x => /^🏁 \\d:\\d\\d\\.\\d · ⏱️ (−\\d+|0) s$/.test(x.textContent))") && fin.every(r => r.length === 4), `320: finish: the table over the road shows how each time was made, the result's one line a car (${JSON.stringify(fin)})`);
+    // (no clocks to add up any more: one line a car)
+    ok(await b.evaluate("!document.querySelector('#stand .dr-stand-sum')") && fin.every(r => r.length === 4), `320: finish: one line a car, over the road and in the result: the time is the time (${JSON.stringify(fin)})`);
     const mid = JSON.parse(await b.evaluate("(c => JSON.stringify({ left: c.left, top: c.top, width: c.width, transform: c.transform }))(getComputedStyle(document.getElementById('stand')))"));
     ok((mid.left === '50%' || Math.abs(parseFloat(mid.left) - 160) < 2) && parseFloat(mid.width) > 280, `320: finish: the table moved to the middle, grown (${JSON.stringify(mid)})`);
     // (with air under the clock and the corner's ⏸ and 🔧, about 106 px down, not pressed against them; the owner, 2026-12-02)
@@ -435,7 +438,7 @@ for (const width of [375, 320]) {
     await b.shot('cover-stage-320');
     await doubleTap(b, '#btn-play');
     ok(await b.until('window.__drift.S && window.__drift.S.live', 9000), '320: stage: «Jugar» starts it');
-    ok(await b.evaluate("(g => /^ss\\d\\d$/.test(g.track.id) && !g.track.loop && g.track.laps === 1 && g.track.pickups.length >= 5)(window.__drift.g)"), `320: stage: a road from A to B with its clocks (${await b.evaluate('window.__drift.g.track.id')})`);
+    ok(await b.evaluate("(g => /^ss\\d\\d$/.test(g.track.id) && !g.track.loop && g.track.laps === 1 && g.track.pickups.length >= 1)(window.__drift.g)"), `320: stage: a road from A to B with its pads (${await b.evaluate('window.__drift.g.track.id')})`);
     ok(/^Puerta 1 de [67]$/.test(await b.evaluate("document.getElementById('gate').textContent")), `320: stage: the HUD counts its gates («${await b.evaluate("document.getElementById('gate').textContent")}»)`);
     await b.evaluate('window.__drift.autopilot(true); 1'); await sleep(2500);
     await b.shot('stage-320');

@@ -44,7 +44,7 @@ ok('the expert is the fastest of the three on every circuit, and its race sets t
     assert.equal(medalFor(m.gold, m), 'gold'); assert.equal(medalFor(m.silver, m), 'silver');
     assert.equal(medalFor(m.bronze, m), 'bronze'); assert.equal(medalFor(m.bronze + 1, m), null);
   }
-  assert.deepEqual(MEDALS, { silver: 1.25, bronze: 1.4 });
+  assert.deepEqual(MEDALS, { silver: 1.13, bronze: 1.21 });
   assert.equal(medalsOf(null), null);
 });
 

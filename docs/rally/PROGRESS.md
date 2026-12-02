@@ -86,6 +86,7 @@ A feature that tempts a phase beyond its exit list is written here instead of bu
 
 Newest first. One or two lines: the date (Pacific), what happened, what changed in the design.
 
+- **2026-12-02** · The owner: pushes of speed, not time off. Boost pads (short 0.7 s, long and arch 1.5 s; dark, chevrons sliding forward) replace the clocks, only on straights long enough for the push and 40 m to brake, none in a ramp's or crest's flight; the time is the race clock; boards and ghosts start from zero (era `b`, ghost v4).
 - **2026-12-02** · The owner: the result was too full. Now the time, the medal, the finish table (one line a car, no «🏁 Llegada»), the record and the buttons; the score, the sum, the laps and the squares left the screen (the squares stay in the share).
 - **2026-12-02** · The owner: ⏸ and the phone's Back open the same pause (the dark veil), with «Reiniciar» and «Abandonar»; the back guard lets a game ask with its own pause (`askWith`).
 - **2026-12-02** · The owner: the finish table was pressed against the widgets above it; it now starts below the clock and the corner buttons (120 px), with more padding, and the car rolling to the pits is still in sight under it.
