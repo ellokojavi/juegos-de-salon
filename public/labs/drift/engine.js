@@ -575,6 +575,12 @@ function rescue(g, go, dt) {
 /** Whether the run is on its last lap (where the finish ends it). */
 export const finalLap = g => g.lap >= g.track.laps - 1;
 
+/**
+ * Whether the run is on its last stretch, where the crowd is another crowd (cheer.js, audio.js): a
+ * circuit's last lap, the last third of a road from A to B, and after the finish.
+ */
+export const lastStretch = g => g.mode === 'done' || (g.track.laps > 1 ? finalLap(g) : !g.track.loop && g.progress > g.track.length * 2 / 3);
+
 /** The best lap so far (ms), or null. */
 export const bestLap = g => (g.lapTimes?.length ? Math.min(...g.lapTimes) : null);
 

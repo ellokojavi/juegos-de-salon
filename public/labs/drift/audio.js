@@ -8,14 +8,18 @@
  *   kerb     noise through a low-pass, while a wheel is on the kerb or the car slides along the barrier
  *   crowd    noise through a band-pass, swelling as the car passes a grandstand or a crowd of fans
  *   events   the turbo (a rising whoosh), a drift level reached (a blip, higher each level), a
- *            landing (a thump), a crash (a crunch)
+ *            landing (a thump), a crash (a crunch), a ford (a splash)
+ *
+ * Since the rally turn (2026-12-01): on a dirt road (`dirt`) the wheels are heard on the loose earth,
+ * louder with speed, and a slide is a lower hiss; on the last stretch (`final`) the crowd the car passes
+ * rings cowbells; `ooh()` is a crowd's groan when the car hits the barrier in front of it.
  *
  * It follows the site's sound switch (sound.js `isMuted`, read every frame) and is silent while the run
  * is paused or off screen. It has its own AudioContext, made at the first touch (a phone only lets one
  * start from a gesture), so nothing here changes the site's other sounds.
  *
  *   revs(speed, top) → { gear, rev }            pure: the gear (0…) and how far up it (0…1)
- *   raceAudio()      → { wake(), update(g, crowds), event(e), quiet(), stop(), state }
+ *   raceAudio()      → { wake(), update(g, crowds, { dirt, final }), event(e), ooh(), quiet(), stop(), state }
  */
 import { isMuted } from '../../assets/js/sound.js';
 import { TUNING } from './engine.js';
@@ -43,7 +47,8 @@ export const pitchOf = rev => IDLE_HZ + (TOP_HZ - IDLE_HZ) * rev;
 
 export function raceAudio() {
   let c = null, out = null, nodes = null, noiseBuf = null;
-  const state = { running: false, hz: 0, gear: 0, skid: 0, kerb: 0, crowd: 0 };
+  const state = { running: false, hz: 0, gear: 0, skid: 0, kerb: 0, crowd: 0, bells: 0, oohs: 0 };
+  let nextBell = 0;
 
   const loop = (filter, freq, q) => {
     const src = c.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
@@ -80,7 +85,7 @@ export function raceAudio() {
   const set = (param, v, tc = 0.06) => param.setTargetAtTime(v, c.currentTime, tc);
 
   /** Every frame of a live run: the engine, the tyres and the crowds follow the car. */
-  function update(g, crowds = []) {
+  function update(g, crowds = [], { dirt = false, final = false } = {}) {
     if (!c || !nodes) return;
     if (isMuted()) { quiet(); return; }
     if (c.state !== 'running') c.resume().catch(() => {});
@@ -94,14 +99,21 @@ export function raceAudio() {
     const slip = Math.min(1, Math.max(0, (car.slip || 0) - 2.5) / 8);
     const skid = car.air ? 0 : Math.max(slip, car.drifting ? 0.7 : 0);
     set(nodes.skid.g.gain, 0.16 * skid);
-    set(nodes.skid.f.frequency, 1200 + 600 * Math.min(1, car.speed / 40));
-    const loose = !car.air && (car.surface === 'kerb' || car.scraping) ? Math.min(1, car.speed / 30) : 0;
+    set(nodes.skid.f.frequency, (dirt ? 700 : 1200) + 600 * Math.min(1, car.speed / 40));
+    // (on a dirt road the loose earth is under the wheels all the way: quieter than the kerb, never silent)
+    const edge = !car.air && (car.surface === 'kerb' || car.scraping) ? Math.min(1, car.speed / 30) : 0;
+    const loose = Math.max(edge, dirt && !car.air ? 0.3 * Math.min(1, car.speed / 40) : 0);
     set(nodes.kerb.g.gain, 0.22 * loose);
     // The crowds: the nearest, louder the faster the car goes by
     let near = Infinity;
     for (const p of crowds) { const d = Math.hypot(p.x - car.x, p.y - car.y); if (d < near) near = d; }
     const crowd = near < CROWD_NEAR ? (1 - near / CROWD_NEAR) * Math.min(1, 0.4 + car.speed / 40) : 0;
-    set(nodes.crowd.g.gain, 0.12 * crowd, 0.25);
+    set(nodes.crowd.g.gain, 0.12 * crowd * (final ? 1.3 : 1), 0.25);
+    // The last stretch: cowbells from the crowd the car passes, two notes, never in time
+    if (final && crowd > 0.15 && c.currentTime >= nextBell) {
+      blip(state.bells % 2 ? 1060 : 790, state.bells % 2 ? 1040 : 775, 0.09, 0.05 + 0.07 * crowd, 'square');
+      nextBell = c.currentTime + 0.14 + Math.random() * 0.22; state.bells++;
+    }
     Object.assign(state, { running: c.state === 'running', hz, gear, skid, kerb: loose, crowd });
   }
 
@@ -128,6 +140,14 @@ export function raceAudio() {
     else if (e.type === 'land' && e.t > 0.2) { blip(120, 40, 0.25, 0.4, 'sine'); whoosh(300, 120, 0.25, 0.25); }
     else if (e.type === 'crash') { whoosh(2000, 200, 0.35, 0.4); blip(90, 30, 0.3, 0.3, 'square'); }
     else if (e.type === 'scrape') whoosh(2600, 900, 0.18, 0.2);
+    else if (e.type === 'splash') { whoosh(2400, 500, 0.45, 0.4); whoosh(700, 250, 0.3, 0.25); }
+  }
+
+  /** A crowd's groan: the car hit the barrier in front of it. Two voices falling, and a breath of noise. */
+  function ooh() {
+    if (!c || !nodes || isMuted()) return;
+    blip(330, 190, 0.55, 0.09, 'sawtooth'); blip(415, 240, 0.5, 0.07, 'triangle'); whoosh(900, 400, 0.5, 0.12);
+    state.oohs++;
   }
 
   /** Silent (paused, off screen, muted): every level to 0, the context asleep. */
@@ -145,5 +165,5 @@ export function raceAudio() {
     setTimeout(() => old.close().catch(() => {}), 200);
   }
 
-  return { wake, update, event, quiet, stop, state };
+  return { wake, update, event, ooh, quiet, stop, state };
 }

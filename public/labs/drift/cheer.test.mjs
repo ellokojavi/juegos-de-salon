@@ -4,7 +4,7 @@
  *   node public/labs/drift/cheer.test.mjs
  */
 import assert from 'node:assert/strict';
-import { cheer, FLASH_LIFE, FLASH_NEAR } from './cheer.js';
+import { cheer, FLASH_LIFE, FLASH_NEAR, DUCK, holdsFlare, MAX_SMOKE } from './cheer.js';
 import { fanPose, PHOTO } from './scenery.js';
 
 const fans = Array.from({ length: 12 }, (_, i) => ({ x: 100 + (i % 4), y: 10 + Math.floor(i / 4), ph: i }));
@@ -87,3 +87,56 @@ for (let x = -60; x <= 160; x += 0.5) still.update({ x, y: 0, vx: 30, vy: 0 }, 1
 assert.equal(still.flashes.length, 0, 'none with reduced motion');
 
 console.log('cheer: jumps near the car, one burst a pass, none slow or with reduced motion, grandstands too, the photographers flash');
+
+// The rally turn (2026-12-01): the crowd answers what the driver does, and the last lap is another crowd
+{
+  const fans2 = Array.from({ length: 16 }, (_, i) => ({ x: 100 + (i % 4), y: 10 + Math.floor(i / 4), ph: i, v: i, z: 0, late: i >= 12 }));
+  const at = (more = {}) => ({ x: 100, y: 0, vx: 30, vy: 0, ...more });
+  // A drift in front of a crowd lifts it and throws a second, bigger burst, once a pass
+  const d = cheer(); d.setup(fans2);
+  d.update(at(), 1 / 60, false);
+  const first = d.parts.length;
+  const calm = Math.max(...[0, 40, 80, 120, 160].map(t => d.lift(fans2[0], t)));
+  d.update(at({ drifting: 1 }), 1 / 60, false);
+  assert.ok(d.parts.length > first, 'a drift throws again');
+  const more = d.parts.length;
+  d.update(at({ drifting: 1 }), 1 / 60, false);
+  assert.equal(d.parts.length, more, 'once a pass');
+  const wild = Math.max(...[0, 30, 60, 90, 120, 150].map(t => d.lift(fans2[0], t)));
+  assert.ok(wild > calm * 1.3, `lifted by the drift: ${wild.toFixed(2)} against ${calm.toFixed(2)}`);
+  for (let i = 0; i < 60 * 3; i++) d.update(at(), 1 / 60, false);
+  assert.ok(Math.max(...[0, 40, 80, 120, 160].map(t => d.lift(fans2[0], t))) < calm * 1.05, 'and settles');
+
+  // A hit in front of a crowd: its people duck for DUCK s and nobody jumps; a hit far away changes nothing
+  const h = cheer(); h.setup(fans2);
+  h.update(at({ touches: 0 }), 1 / 60, false);
+  assert.equal(h.state(fans2[0]), 'cheer');
+  h.update(at({ touches: 1 }), 1 / 60, false);
+  assert.equal(h.state(fans2[0]), 'duck');
+  assert.ok([0, 50, 100, 150].every(t => h.lift(fans2[0], t) === 0), 'nobody jumps while ducking');
+  for (let i = 0; i < 60 * (DUCK + 0.1); i++) h.update(at({ touches: 1 }), 1 / 60, false);
+  assert.equal(h.state(fans2[0]), 'cheer', 'up again');
+  h.update({ x: 400, y: 0, vx: 30, vy: 0, touches: 2 }, 1 / 60, false);
+  assert.equal(h.state(fans2[0]), 'calm', 'a hit far from them is not theirs');
+  // (with reduced motion a crowd still ducks: a pose, not a movement)
+  const hq = cheer(); hq.setup(fans2);
+  hq.update(at({ touches: 0 }), 1 / 60, true); hq.update(at({ touches: 1 }), 1 / 60, true);
+  assert.equal(hq.state(fans2[0]), 'duck');
+
+  // The last lap: those who came late are there, and the flares smoke in the car's colour
+  const l = cheer(); l.setup(fans2);
+  l.update(at(), 1 / 60, false);
+  assert.ok(l.shown(fans2[0]) && !l.shown(fans2[15]), 'the late ones are not there yet');
+  assert.equal(l.smoke.length, 0, 'no flare before the last lap');
+  for (let i = 0; i < 60; i++) l.update(at({ final: true, colour: '#2f6bff' }), 1 / 60, false);
+  assert.ok(l.shown(fans2[15]), 'the late ones have come');
+  assert.ok(fans2.some(holdsFlare) && l.smoke.length > 3 && l.smoke.every(p => p.col === '#2f6bff'), `${l.smoke.length} puffs`);
+  for (let i = 0; i < 60 * 30; i++) l.update(at({ final: true }), 1 / 60, false);
+  assert.ok(l.smoke.length <= MAX_SMOKE);
+  const lq = cheer(); lq.setup(fans2);
+  for (let i = 0; i < 60; i++) lq.update(at({ final: true }), 1 / 60, true);
+  assert.equal(lq.smoke.length, 0, 'no smoke with reduced motion');
+  l.reset();
+  assert.ok(!l.shown(fans2[15]) && l.smoke.length === 0, 'a new run starts with the first lap\'s crowd');
+  console.log('✓ the crowd answers a drift and a hit; the last lap brings more people and flares');
+}

@@ -10,7 +10,7 @@
 import { el } from '../../assets/js/ui.js';
 import { TUNING, DEFAULT_TUNING } from './engine.js';
 import { TUNING_KEY } from './rules.js';
-import { STAGES, DEFAULT_TRACK, TRACKS } from './tracks.js';
+import { STAGES, SPECIAL_IDS, DEFAULT_TRACK, TRACKS } from './tracks.js';
 import { MODES } from './input.js';
 
 /**
@@ -19,7 +19,12 @@ import { MODES } from './input.js';
  * `ahead` is the road in view around the car in 2D (m), `reach` the thumb's travel for full lock (px),
  * `control` how the thumb steers (input.js MODES: the lab's second way to try, a tester, 2026-12-01).
  */
-export const DEFAULT_VIEW = Object.freeze({ ahead: 70, reach: 85, stage: DEFAULT_TRACK, scene: '3d', ghost: 'rivals', control: 'drag' });
+export const DEFAULT_VIEW = Object.freeze({ ahead: 70, reach: 85, stage: DEFAULT_TRACK, scene: '3d', ghost: 'rivals', control: 'drag', course: 'circuit' });
+/**
+ * What the run is, picked on the cover (the rally turn, 2026-12-01, a trial in the lab): the week's
+ * circuit, two laps, or the week's special stage, a road from A to B raced once (tracks.js `specialFor`).
+ */
+export const COURSES = ['circuit', 'special'];
 /** The two views: from behind the car (scene3d.js, the game) and from above (scene.js, its fallback). */
 export const SCENES = ['3d', '2d'];
 /**
@@ -53,7 +58,8 @@ export function loadTuning() {
   const view = { ...DEFAULT_VIEW, ...(saved.view || {}) };
   if (!fresh || !Number.isFinite(view.ahead)) view.ahead = DEFAULT_VIEW.ahead;
   if (!fresh || !Number.isFinite(view.reach)) view.reach = DEFAULT_VIEW.reach;
-  if (view.stage !== 'week' && view.stage !== 'day' && !STAGES.includes(view.stage)) view.stage = DEFAULT_VIEW.stage;
+  if (view.stage !== 'week' && view.stage !== 'day' && !STAGES.includes(view.stage) && !SPECIAL_IDS.includes(view.stage)) view.stage = DEFAULT_VIEW.stage;
+  if (!COURSES.includes(view.course)) view.course = DEFAULT_VIEW.course;
   if (!SCENES.includes(view.scene)) view.scene = DEFAULT_VIEW.scene;
   if (!GHOSTS.includes(view.ghost)) view.ghost = DEFAULT_VIEW.ghost;
   if (!MODES.includes(view.control)) view.control = DEFAULT_VIEW.control;
@@ -65,7 +71,7 @@ export function loadTuning() {
 
 /** Whether any value differs from the shipped one. */
 export const isTuned = view => Object.keys(DEFAULT_TUNING).some(k => TUNING[k] !== DEFAULT_TUNING[k])
-  || Object.keys(DEFAULT_VIEW).some(k => k !== 'scene' && k !== 'ghost' && k !== 'control' && view[k] !== DEFAULT_VIEW[k]);
+  || Object.keys(DEFAULT_VIEW).some(k => k !== 'scene' && k !== 'ghost' && k !== 'control' && k !== 'course' && view[k] !== DEFAULT_VIEW[k]);
 
 /** Keeps the panel's values and the view on this phone. */
 export function save(view) {
@@ -87,8 +93,9 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
   // a burnt forest at sunset, a plain at night (the owner, 2026-11-29: «distintos circuitos que tienen
   // asignados ciertos climas y reflejados en cómo se ve… en el testeo solo deba elegir la etapa»)
   const EMOJI = { meadow: '☀️', forest: '🌅', plain: '🌙' };
-  const label = id => id === 'week' ? T.stageWeek : id === 'day' ? T.stageDay : TRACKS[id].name ? `🏝️ ${TRACKS[id].name}` : `${EMOJI[TRACKS[id].setting]} ${Number(id.slice(1))}`;
-  const paintStages = () => stages.replaceChildren(...['week', 'day', ...STAGES].map(m =>
+  // (a special stage, a road from A to B: its flag before its weather)
+  const label = id => id === 'week' ? T.stageWeek : id === 'day' ? T.stageDay : TRACKS[id].name ? `🏝️ ${TRACKS[id].name}` : SPECIAL_IDS.includes(id) ? `🚩${EMOJI[TRACKS[id].setting]} ${Number(id.slice(2))}` : `${EMOJI[TRACKS[id].setting]} ${Number(id.slice(1))}`;
+  const paintStages = () => stages.replaceChildren(...['week', 'day', ...STAGES, ...SPECIAL_IDS].map(m =>
     el('button', { type: 'button', class: 'chip-btn' + (view.stage === m ? ' on' : ''), 'aria-pressed': String(view.stage === m), onClick: () => { view.stage = m; save(view); paintStages(); } }, label(m))));
   paintStages();
   // The view: 3D (the game) or 2D from above (its fallback); the car is the same in both
@@ -127,7 +134,7 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
     try { await navigator.clipboard.writeText(text); copy.textContent = T.tuneCopied; } catch (_) { copy.textContent = text.length + ' …'; }
   } }, T.tuneCopy);
   const defaults = el('button', { type: 'button', class: 'btn btn--ghost btn--sm', onClick: () => {
-    Object.assign(TUNING, DEFAULT_TUNING); Object.assign(view, DEFAULT_VIEW, { scene: view.scene, control: view.control }); save(view);
+    Object.assign(TUNING, DEFAULT_TUNING); Object.assign(view, DEFAULT_VIEW, { scene: view.scene, control: view.control, course: view.course }); save(view);
     rows.forEach(r => { r.input.value = r.get(); r.out.textContent = String(r.get()); });
   } }, T.tuneDefaults);
 

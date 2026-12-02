@@ -4,9 +4,16 @@
  *
  * A setting is a palette and the props that grow in it. Three, as the plan asks:
  *
- *   meadow  a green meadow by day
- *   forest  a burnt forest at sunset: dead trees, stumps, long warm shadows
- *   plain   a plain at dusk: bushes, hay bales, rocks, a blue tint
+ *   meadow  a green meadow by day, a dirt road through it
+ *   forest  a burnt forest at sunset: dead trees, stumps, long warm shadows, a dirt road
+ *   plain   a plain at dusk: bushes, hay bales, rocks, lone trees, a blue tint; the one paved road
+ *
+ * The road's `surface` (the rally turn, the owner, 2026-12-01: «cambiarías el pavimento por tierra para
+ * que sea más parecido a una experiencia de rally»): 'dirt' is a road of earth with wheel ruts, no
+ * painted lines, an earth bank and a tape on stakes where the kerb and the rail stood, and dust from
+ * the wheels; 'tarmac' the paved road with its lines, kerb and rail, as rallies have both. Only a look:
+ * the car drives the same on both (one set of values, engine.js), so a time means the same on every
+ * circuit. Each setting dresses its people its own way too (`crowd`: the shirts, the hats).
  *
  * (docs/rally/v2/look.md §4 replaces them in phase V4: a desert, lakes, a city.)
  *
@@ -19,7 +26,7 @@
  * bends, behind the barrier, grandstands round the line and halfway, the pits and a flag marshal.
  * The same for every setting.
  */
-import { openPits, TUNING } from './engine.js';
+import { openPits, opening, TUNING } from './engine.js';
 
 /** Every colour of a setting, declared once (DESIGN.md §4: what is drawn inside the canvas is the game's). */
 /** The drift's levels' colours, for both scenes (none yet, 1, 2, 3): its sparks and its turbo's flame, as the HUD's gauge (style.css: cyan, orange, purple). */
@@ -29,7 +36,8 @@ export const SETTINGS = {
   meadow: {
     surface: 'dirt',
     ground: '#3f6b34', patches: ['rgba(90, 140, 70, 0.16)', 'rgba(40, 80, 35, 0.18)', 'rgba(140, 150, 80, 0.14)'],
-    shoulder: '#7f7d72', road: '#57575c', ruts: null, lines: 'rgba(250, 250, 245, 0.85)', centre: 'rgba(255, 214, 90, 0.9)',
+    shoulder: '#8a7450', road: '#a37c4e', ruts: '#8a653c', bank: '#7d6040', lines: null, centre: null,
+    crowd: { shirts: ['#ff2e88', '#ffd23f', '#3ad1ff', '#ffffff', '#ff7a1a', '#7ee06a', '#b38cff', '#e8443a'], hat: 'brim', hats: ['#e9d9a8', '#f4f1e6', '#c9a86a', '#ffd23f'] },
     shadow: 'rgba(10, 30, 10, 0.35)', sun: [0.55, -0.45],
     trees: [['#2e5a26', '#3f7532', '#5a9444'], ['#28502a', '#356b38', '#4f8a4d'], ['#3a5e22', '#4e7a2c', '#6c9a3c']],
     bush: ['#4d7d36', '#66984a'], rock: ['#8f8b80', '#b3afa4'], hay: null, dead: null,
@@ -39,7 +47,8 @@ export const SETTINGS = {
   forest: {
     surface: 'dirt',
     ground: '#3a2c21', patches: ['rgba(20, 14, 10, 0.25)', 'rgba(120, 110, 100, 0.14)', 'rgba(90, 60, 35, 0.2)'],
-    shoulder: '#655d53', road: '#4b4643', ruts: null, lines: 'rgba(245, 235, 220, 0.8)', centre: 'rgba(255, 200, 80, 0.85)',
+    shoulder: '#5e4a3a', road: '#7a5a40', ruts: '#644732', bank: '#57402e', lines: null, centre: null,
+    crowd: { shirts: ['#c8642a', '#8a3b2a', '#e0a23a', '#5a6b3a', '#f1efe8', '#b5503c', '#3f5a6b', '#d98a4a'], hat: 'beanie', hats: ['#b5503c', '#f1efe8', '#3f5a6b', '#e0a23a'] },
     shadow: 'rgba(20, 8, 0, 0.45)', sun: [1.5, -0.35],
     trees: null, bush: ['#4a3b22', '#6a5530'], rock: ['#6f665c', '#968a7a'], hay: null,
     dead: { trunk: '#1d1712', branch: '#2b221b', ember: '#c8642a' },
@@ -50,9 +59,11 @@ export const SETTINGS = {
     surface: 'tarmac',
     ground: '#556238', patches: ['rgba(120, 120, 60, 0.16)', 'rgba(50, 65, 35, 0.18)', 'rgba(150, 140, 90, 0.14)'],
     shoulder: '#77705c', road: '#4a4a50', ruts: null, lines: 'rgba(245, 245, 240, 0.8)', centre: 'rgba(255, 214, 90, 0.85)',
+    crowd: { shirts: ['#3a4a8a', '#6a5acd', '#e8e8f0', '#ff7a1a', '#2ec4b6', '#8a8fa8', '#c94f7c', '#ffd23f'], hat: 'cap', hats: ['#e8443a', '#ffffff', '#1c1c22', '#3ad1ff', '#ffd23f'] },
     shadow: 'rgba(10, 10, 30, 0.4)', sun: [-1.1, -0.7],
-    trees: null, bush: ['#566b32', '#73884a'], rock: ['#8a857a', '#aaa596'], hay: ['#c9a54a', '#a7843a'], dead: null,
-    props: { bush: 0.5, hay: 0.25, rock: 0.25 }, density: 0.75,
+    // (lone trees, and half again as much of everything, since the rally turn: it read as empty and unfinished)
+    trees: [['#2c4a3a', '#3a6149', '#4f7c5c'], ['#30503a', '#44694a', '#5d8a60']], bush: ['#566b32', '#73884a'], rock: ['#8a857a', '#aaa596'], hay: ['#c9a54a', '#a7843a'], dead: null,
+    props: { bush: 0.4, hay: 0.22, rock: 0.2, tree: 0.18 }, density: 1.15,
     dust: [150, 150, 150], tint: 'rgba(40, 40, 120, 0.22)', tyre: 'rgba(20, 20, 24, A)',
   },
 };
@@ -72,7 +83,7 @@ export const CROWD = {
   skin: ['#f1c9a5', '#d9a47a', '#a8724c', '#6e4a32'],
   hair: ['#2a1e16', '#5a3a22', '#c8a060', '#1a1a1a', '#8a8a8a'], caps: ['#e8443a', '#ffffff', '#1c1c22', '#3ad1ff', '#ffd23f'],
   flags: ['#ff2e88', '#ffd23f', '#3ad1ff', '#7ee06a'],
-  tape: 'rgba(255, 60, 60, 0.9)',
+  tape: 'rgba(255, 60, 60, 0.9)', tapeRed: '#e8332e', tapeWhite: '#f4f1e6',
   stand: '#5b6270', step: '#7a8291', roof: '#c8323c', rail: '#e8e8ea',
 };
 
@@ -125,6 +136,11 @@ function edgeDistance(track) {
   };
 }
 
+/** A camp's tent or van: how far its middle stands from the road's edge, m, and the room it takes (a radius, m). */
+export const CAMP = { out: 9.5, r: 3, every: [170, 260] };
+/** A banner in front of a crowd: its length along the road, m, and how far from the road's edge it hangs. */
+export const BANNER = { len: 4.2, out: 4.6 };
+
 /** The props' size range, m (radius). */
 const SIZE = { tree: [2.2, 4.2], dead: [1.6, 3], bush: [0.9, 1.8], rock: [0.6, 1.4], hay: [0.9, 1.1], stump: [0.5, 0.8] };
 
@@ -135,6 +151,15 @@ const SIZE = { tree: [2.2, 4.2], dead: [1.6, 3], bush: [0.9, 1.8], rock: [0.6, 1
  * grow in; on a circuit, `pit` the pits' hangar past the line (`{ x, y, h, side, len, dep, s, crew, stop }`,
  * null if no room) and `marshal` the flag marshal by the line (`{ x, y, h, side }`). From its own seed,
  * so the trees stay put.
+ *
+ * Since the rally turn (the owner, 2026-12-01: «que el público … se cambie en su forma de celebrar o
+ * verse para que sea más refrescante»), from a seed of their own so nobody above moved:
+ *   - a fan with `late: true` comes for the last lap only (the last third of a road from A to B): the
+ *     crowd at each bend is half again as big the second time round;
+ *   - `banners` (`{ x, y, h }`, facing the road): a cloth between two poles in front of every other
+ *     crowd, which the scene paints with the player's flag and name;
+ *   - `camps` (`{ kind: 'tent' | 'van', x, y, h, r, v }`): along the straights, every CAMP.every m or
+ *     so, a gazebo or a parked van with a few people by the tape, as on a rally stage.
  */
 export function people(track, edge = edgeDistance(track)) {
   const rnd = seeded(`${track.id}:crowd`);
@@ -196,6 +221,7 @@ export function people(track, edge = edgeDistance(track)) {
   // No crowd crowding the pits: the crew has them to itself
   const byPit = q => pit && Math.hypot(q.x - pit.x, q.y - pit.y) < pit.len / 2 + 12;
   // The crowds: at the middle of every tight bend, on its outside, where a car that goes wide would go
+  const spots = [];
   for (let i = 0; i < P.length; i++) {
     if (Math.abs(P[i].k) < 1 / CROWD_RADIUS) continue;
     let j = i;
@@ -211,13 +237,43 @@ export function people(track, edge = edgeDistance(track)) {
     }
     const c = at(p, side, p.w / 2 + 8);
     clear.push({ x: c.x, y: c.y, r: 12 });
+    spots.push({ p, side });
   }
-  return { stands, crowd, clear, pit, marshal };
+  // What the rally turn added, from its own seed
+  const more = seeded(`${track.id}:camp`), banners = [], camps = [];
+  const fan = (q, late) => ({ kind: 'fan', x: q.x, y: q.y, r: 0.5, v: Math.floor(more() * 32), ph: more() * Math.PI * 2, ...(late ? { late: true } : {}) });
+  spots.forEach(({ p, side }, k) => {
+    // Those who come for the last lap: half as many again, filling the crowd's edges
+    const n = 8 + Math.floor(more() * 5);
+    for (let f = 0; f < n; f++) {
+      const q = at(p, side, p.w / 2 + 6.5 + more() * 4.5, (more() - 0.5) * 22);
+      if (edge(q.x, q.y) > 4.5 && !byPit(q)) crowd.push(fan(q, true));
+    }
+    // A banner in front of every other crowd, between the barrier and the people
+    const b = at(p, side, p.w / 2 + BANNER.out);
+    if (k % 2 === 0 && edge(b.x, b.y) > BANNER.out - 0.6 && !byPit(b) && !opening(track, p.s, side)) banners.push({ x: b.x, y: b.y, h: p.h - side * Math.PI / 2 });
+  });
+  // The camps, along the straights: a gazebo or a van, and its people at the tape
+  const taken = q => clear.some(c => Math.hypot(c.x - q.x, c.y - q.y) < c.r + CAMP.r + 2);
+  for (let s = 220 + more() * 80; s < track.length - 120; s += CAMP.every[0] + more() * (CAMP.every[1] - CAMP.every[0])) {
+    const p = near(s), first = more() < 0.5 ? 1 : -1, kind = more() < 0.55 ? 'tent' : 'van', v = Math.floor(more() * 8), n = 3 + Math.floor(more() * 3);
+    const spread = Array.from({ length: n }, () => [4.8 + more() * 1.6, (more() - 0.5) * 7]);
+    // (on the side drawn first, or across the road where that one has no room)
+    const fits = sd => { const q = at(p, sd, p.w / 2 + CAMP.out); return edge(q.x, q.y) >= CAMP.out - 1 && !taken(q) && !byPit(q) && !opening(track, p.s, sd); };
+    const side = [first, -first].find(fits);
+    if (Math.abs(p.k) > 1 / 70 || !side) continue;
+    const c = at(p, side, p.w / 2 + CAMP.out), who = spread.map(([d, a]) => at(p, side, p.w / 2 + d, a));
+    camps.push({ kind, x: c.x, y: c.y, h: p.h - side * Math.PI / 2, r: CAMP.r, v });
+    clear.push({ x: c.x, y: c.y, r: CAMP.r + 3.5 });
+    for (const q of who) if (edge(q.x, q.y) > 4.5) crowd.push(fan(q, false));
+  }
+  return { stands, crowd, clear, pit, marshal, banners, camps };
 }
 
 /**
- * The scenery of `track` in `setting`: `{ patches, cells }`, the ground's patches and the props by
- * grid cell, each `{ kind, x, y, r, v }` (`v` picks a colour variant).
+ * The scenery of `track` in `setting`: `{ patches, cells, stands, pit, marshal, banners }`, the ground's
+ * patches and the props by grid cell, each `{ kind, x, y, r, v }` (`v` picks a colour variant), with the
+ * people's (`people`): the fans and the camps are among the props.
  */
 export function scenery(track, setting) {
   const S = SETTINGS[setting] || SETTINGS.meadow;
@@ -227,8 +283,8 @@ export function scenery(track, setting) {
   const pick = () => { let u = rnd(); for (const [k, p] of kinds) { if ((u -= p) <= 0) return k; } return kinds[0][0]; };
   const cells = new Map(), patches = new Map();
   const put = (map, item) => { const k = key(item.x, item.y); if (!map.has(k)) map.set(k, []); map.get(k).push(item); };
-  const { stands, crowd, clear, pit, marshal } = people(track, edge);
-  for (const it of crowd) put(cells, it);
+  const { stands, crowd, clear, pit, marshal, banners, camps } = people(track, edge);
+  for (const it of [...crowd, ...camps]) put(cells, it);
   const free = (x, y, r) => clear.every(c => Math.hypot(c.x - x, c.y - y) > c.r + r);
   const P = track.pts;
   for (let i = 0; i < P.length; i += 2) {
@@ -252,7 +308,7 @@ export function scenery(track, setting) {
       }
     }
   }
-  return { patches, cells, stands, pit, marshal };
+  return { patches, cells, stands, pit, marshal, banners };
 }
 
 /** The items of `map` in the cells within `reach` of (cx, cy), into `out`. */
