@@ -33,6 +33,7 @@ import { escena } from './scene.js';
 import { escena3d } from './scene3d.js';
 import { scenery, settingOf, people, SETTINGS } from './scenery.js';
 import { controls } from './input.js';
+import { howDemo } from './how-demo.js';
 import { minimap } from './minimap.js';
 import { raceAudio } from './audio.js';
 import { COLOURS, NUMBER, current as livery, choose as chooseLivery, flagOf } from './livery.js';
@@ -853,6 +854,8 @@ function init() {
   $('#account').append(bloqueJugador({ alTocar: () => SFX.tap() }));
   jugador().then(J => J.escuchar(() => { BD.id = ''; RV.id = ''; refreshRivals(); })).catch(() => {});
   // Instrucciones and Entrar as dialogs behind the lab flag cover-dialogs (C-8)
+  // The instructions show the thumb at work on the stage the cover shows (how-demo.js), while they are on the screen
+  if (!TEST) howDemo($('#how-demo'), { track: () => { const t = builtOf(stage()); return t.crowds ? t : arm(t); }, view });
   coverWithDialogs($('#screen-intro'), { lang, alTocar: () => SFX.tap() });
   $('#btn-play').addEventListener('click', () => { SFX.tap(); A.wake(); startRun(); });
   // The phone's Back mid-run asks to stay, leave or start over (back-guard.js; the owner, 2026-11-29:
