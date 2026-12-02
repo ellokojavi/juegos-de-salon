@@ -275,7 +275,14 @@ the next one's time, the score, the squares against the record, «Jugar otra vez
   small WebGL renderer: the road (dirt or tarmac, above), with its lines, a red and white kerb and a steel rail on posts where it is paved (plain
   until phase V4 dresses the venue), the scenery behind it, white smoke from the rear tyres in a drift
   (soft puffs: a colour per corner of a triangle, no texture), sparks of the drift's level, sparks
-  where the car slides along the barrier.
+  where the car slides along the barrier. The world (`buildWorld`) keeps three rules, which
+  `scene3d.test.mjs` checks on every stage (2026-12-02, the owner: «look for rendering inconsistencies
+  across the route»): the ground lies at least 6 cm under the road, its kerbs and verges (the 16 m grid's
+  corners are lowered where a cell rose through it); both sides of the road are lit alike (the right side
+  is the left mirrored and wound back, and a dirt road's shoulders and banks take one shade a step for
+  both sides); a stream's water lies in its bed, laid on the ground's own grid 0.8 m under the ground as
+  it would be without the bed, so it never floats and always meets its bank, each side running out 90 m
+  or stopping short of another stretch of road, and a ford's stream comes up to the foot of the road's bank.
 - `scene.js`, `car2d.js`: the fallback for a phone without WebGL (decision 27: frozen): the road, its
   kerbs and barriers, the lines, the ramps, the cars and the scenery as plain shapes, from above, the
   map turning with the car. The same car as in 3D: one `TUNING` for both views.

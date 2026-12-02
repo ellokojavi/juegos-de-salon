@@ -64,6 +64,8 @@ const TRACKS = 500, MARK_SLIP = 1.4, DUST = 240, BITS = 128;
 const GHOST_FADE = [2.5, 8];
 /** How far the stream of a ford or under a bridge is drawn either side of the road, m, and how deep its bed is cut, m. */
 const STREAM = { reach: 90, wide: 14, bed: 1.8, level: 0.8 };
+/** How far under the road's surface the ground lies at least, m, across the road, its kerbs and its verges. */
+export const UNDER = 0.06;
 const MAX_DPR = 2;
 const quiet = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
@@ -81,7 +83,13 @@ function hills(seedText) {
   return (x, y) => waves.reduce((h, w) => h + w.amp * (1 + Math.sin((Math.cos(w.a) * x + Math.sin(w.a) * y) * w.k + w.p)) / 2, 0);
 }
 
-function buildWorld(track, settingName) {
+/**
+ * The world of `track` in `settingName`, its meshes not yet on the GPU: exported for scene3d.test.mjs,
+ * which holds it to what it must look like (the ground under the road, the water in its bed, both sides
+ * of the road lit alike). `groundZ(x, y)` is the ground's height exactly as its mesh has it; `streams`
+ * the water courses, each `{ x, y, h, e, w, bridge, reach }`.
+ */
+export function buildWorld(track, settingName) {
   // The scenery first: it finds the pits, which open the barrier the road is drawn with
   const { cells, stands, pit, marshal, banners } = scenery(track, settingName);
   const S = SETTINGS[settingName];
@@ -129,33 +137,56 @@ function buildWorld(track, settingName) {
     return e;
   };
   const hill = hills(`${track.id}:hills`);
-  // The streams: one under each bridge and through each ford, across the road, its bed cut into the ground
+  // The streams: one under each bridge and through each ford, across the road, its bed cut into the ground.
+  // Each side runs out STREAM.reach m, or less where another stretch of the road passes: it stops short of
+  // it (`reach`, right then left), never running across or under another road
+  const loopGap = (a, b) => { const d = Math.abs(a - b); return track.loop ? Math.min(d, track.length - d) : d; };
+  const otherRoad = (x, y, s, room) => {
+    const cx = Math.floor(x / 10), cy = Math.floor(y / 10);
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const q of fine.get(`${cx + i},${cy + j}`) || []) {
+      if (loopGap(q.s, s) > 60 && Math.hypot(q.x - x, q.y - y) < q.w / 2 + room) return true;
+    }
+    return false;
+  };
   const streams = [...(track.narrow || []).map(n => ({ s: n.s, bridge: true })), ...(track.fords || []).map(f => ({ s: f.s, bridge: false }))].map(st => {
     const p = track.pts.reduce((a, q) => (Math.abs(q.s - st.s) < Math.abs(a.s - st.s) ? q : a));
-    return { ...st, x: p.x, y: p.y, h: p.h, e: p.e || 0, w: p.w };
+    const c = Math.cos(p.h), sn = Math.sin(p.h), reach = [-1, 1].map(sd => {
+      for (let o = 0; o <= STREAM.reach; o += 2) {
+        for (let a = -STREAM.wide * 1.6; a <= STREAM.wide * 1.6; a += 4) if (otherRoad(p.x + c * a - sn * sd * o, p.y + sn * a + c * sd * o, p.s, TUNING.kerb + 8)) return Math.max(0, o - 6);
+      }
+      return STREAM.reach;
+    });
+    return { ...st, x: p.x, y: p.y, h: p.h, e: p.e || 0, w: p.w, reach };
   });
   // How deep the bed is at (x, y): full along the stream's middle, none STREAM.wide m either side or past its reach
   const bed = (x, y) => {
     let most = 0;
     for (const st of streams) {
       const dx = x - st.x, dy = y - st.y, along = dx * Math.cos(st.h) + dy * Math.sin(st.h), side = -dx * Math.sin(st.h) + dy * Math.cos(st.h);
-      // (a ford's road is not cut: its water lies on the road; a bridge's is, the deck spans it)
-      if (!st.bridge && Math.abs(side) < st.w / 2 + 6) continue;
-      most = Math.max(most, (1 - smooth(STREAM.wide * 0.4, STREAM.wide * 1.6, Math.abs(along))) * (1 - smooth(STREAM.reach * 0.7, STREAM.reach, Math.abs(side))));
+      // (a ford's road is not cut: its water lies on the road, and its stream comes up to the foot of the
+      // road's bank, under the earth falling from it; a bridge's is, the deck spans it. Until 2026-12-02 a
+      // ford's stream stopped 6 m short of the road, on grass, so the water on the road met no river)
+      if (!st.bridge && Math.abs(side) < st.w / 2 + TUNING.kerb + 2.5) continue;
+      const reach = st.reach[side < 0 ? 0 : 1];
+      if (Math.abs(side) >= reach) continue;
+      most = Math.max(most, (1 - smooth(STREAM.wide * 0.4, STREAM.wide * 1.6, Math.abs(along))) * (1 - smooth(reach * 0.7, reach, Math.abs(side))));
     }
     return most * STREAM.bed;
   };
   const rnd = seeded(`${track.id}:${settingName}:ground`);
   const nx = (x1 - x0) / G, ny = (y1 - y0) / G;
-  const H = [];
+  // H: the ground's height at each corner of the grid; B: how deep a stream's bed cuts it there
+  const H = [], B = [];
   for (let i = 0; i <= nx; i++) {
-    H.push([]);
+    H.push([]); B.push([]);
     // The road's own height near it (sunk a little under the road's skirt), the hills far from it
     for (let j = 0; j <= ny; j++) {
       // (near the road, from its nearest point 2 m apart, not 8: on the slopes of the hills, 8 m apart put
       // the ground up to 0.4 m off, through the shoulder, in steps along it)
       const x = x0 + i * G, y = y0 + j * G, d = dist(x, y), far = smooth(70, 190, d), e = d < 30 ? elev(x, y) : nearP?.e || 0;
-      H[i].push(e * (1 - far) + hill(x, y) * far - 0.02 - 0.35 * (1 - smooth(10, 28, d)) - bed(x, y));
+      const cut = bed(x, y);
+      B[i].push(cut);
+      H[i].push(e * (1 - far) + hill(x, y) * far - 0.02 - 0.35 * (1 - smooth(10, 28, d)) - cut);
     }
   }
   // The ground's height at (x, y) exactly as its mesh has it: the same two triangles per cell
@@ -165,6 +196,24 @@ function buildWorld(track, settingName) {
     return u >= v ? H[i][j] + (H[i + 1][j] - H[i][j]) * u + (H[i + 1][j + 1] - H[i + 1][j]) * v
       : H[i][j] + (H[i + 1][j + 1] - H[i][j + 1]) * u + (H[i][j + 1] - H[i][j]) * v;
   };
+  // The ground never comes up through the road: the grid's corners are 16 m apart and the road curves
+  // over the relief between them, so where a cell's flat triangle rose above the road (in a dip, or by
+  // another stretch at another height) its corners are lowered until it lies under the road, its kerbs
+  // and its verges everywhere (until 2026-12-02, earth and grass showed through the road in patches)
+  for (let pass = 0; pass < 8; pass++) {
+    let moved = 0;
+    for (const P of roads) for (const p of P) {
+      const reach = p.w / 2 + TUNING.kerb + 0.9, top = (p.e || 0) - UNDER;
+      for (let o = -reach; o <= reach + 1e-6; o += reach / 6) {
+        const x = p.x - Math.sin(p.h) * o, y = p.y + Math.cos(p.h) * o, over = groundZ(x, y) - top;
+        if (over <= 0) continue;
+        const fi = (x - x0) / G, fj = (y - y0) / G, i = Math.max(0, Math.min(nx - 1, Math.floor(fi))), j = Math.max(0, Math.min(ny - 1, Math.floor(fj)));
+        for (const [a, b] of fi - i >= fj - j ? [[i, j], [i + 1, j], [i + 1, j + 1]] : [[i, j], [i + 1, j + 1], [i, j + 1]]) H[a][b] -= over + 0.01;
+        moved++;
+      }
+    }
+    if (!moved) break;
+  }
   const ground = rgb(S.ground, wetK);
   const patchCols = S.patches.map(p => { const m = p.match(/[\d.]+/g).map(Number); return [m[0] / 255, m[1] / 255, m[2] / 255, m[3]]; });
   for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
@@ -208,14 +257,21 @@ function buildWorld(track, settingName) {
         for (const sd of [-1, 1]) strip(r => sd * (r.w / 2 - 0.45) - 0.09, r => sd * (r.w / 2 - 0.45) + 0.09, 0.05, rgb(COLOURS.line));
         if (Math.floor(p.s / 4) % 2 === 0) strip(() => -0.1, () => 0.1, 0.05, rgb(COLOURS.centre));
       }
+      // The shades of the loose earth and the bank, one per step for both sides: drawn per side, the two
+      // sides of a dirt road came out in different patches
+      const looseK = 0.94 + 0.1 * rj(), bankK = 0.95 + 0.1 * rj();
       for (const sd of [-1, 1]) {
+        // Every face is built for the left side and mirrored for the right, which turns it inside out: the
+        // right side's are wound back, so their faces turn up and to the road as the left's (the right kerb,
+        // shoulder, bank and rail were lit from below, darker than the left)
+        const face = sd > 0 ? (a, b, c, d, col) => m.quad(a, b, c, d, col) : (a, b, c, d, col) => m.quad(d, c, b, a, col);
         // Where the pits open it (engine.js openPits) the barrier bends out to the hangar and gives way to
         // the apron in front of it: `op`, `oq` how far out it stands at each end of this step
         const op = opening(track, p.s, sd), oq = opening(track, q.s, sd), full = track.open?.out || 0;
         // A face from d0 m beyond the road's edge at height z0 to d1 at z1, bent out with the barrier
-        const out = (d0, z0, d1, z1, col) => m.quad(edge(r => sd * (r.w / 2 + d0 + op), z0, 0), edge(r => sd * (r.w / 2 + d0 + oq), z0, 1), edge(r => sd * (r.w / 2 + d1 + oq), z1, 1), edge(r => sd * (r.w / 2 + d1 + op), z1, 0), col);
+        const out = (d0, z0, d1, z1, col) => face(edge(r => sd * (r.w / 2 + d0 + op), z0, 0), edge(r => sd * (r.w / 2 + d0 + oq), z0, 1), edge(r => sd * (r.w / 2 + d1 + oq), z1, 1), edge(r => sd * (r.w / 2 + d1 + op), z1, 0), col);
         // (the same, not bent out: what lies between the road and the barrier)
-        const flat = (d0, z0, d1, z1, col) => m.quad(edge(r => sd * (r.w / 2 + d0), z0, 0), edge(r => sd * (r.w / 2 + d0), z0, 1), edge(r => sd * (r.w / 2 + d1), z1, 1), edge(r => sd * (r.w / 2 + d1), z1, 0), col);
+        const flat = (d0, z0, d1, z1, col) => face(edge(r => sd * (r.w / 2 + d0), z0, 0), edge(r => sd * (r.w / 2 + d0), z0, 1), edge(r => sd * (r.w / 2 + d1), z1, 1), edge(r => sd * (r.w / 2 + d1), z1, 0), col);
         const open = op > full - 0.05 && oq > full - 0.05 && full > 0;
         const post = (d, zc, hz, r, col) => m.box(p.x - Math.sin(p.h) * sd * (p.w / 2 + d + op), p.y + Math.cos(p.h) * sd * (p.w / 2 + d + op), zc + (p.e || 0), r, r, hz, p.h, col);
         if (deck) {
@@ -232,12 +288,12 @@ function buildWorld(track, settingName) {
         const verge = op || oq ? C.apron : dirt ? rgb(S.shoulder, 0.9) : C.verge;
         if (dirt) {
           // Loose earth where the kerb was, rising to the bank's foot; a wheel on it drags, as on the kerb
-          flat(0, 0.04, KERB, 0.16, rgb(S.shoulder, 0.94 + 0.1 * rj()));
+          flat(0, 0.04, KERB, 0.16, rgb(S.shoulder, looseK));
           flat(KERB, 0.16, KERB + 0.9, 0.05, verge);
-          if (op || oq) m.quad(edge(r => sd * (r.w / 2 + KERB + 0.9), 0.05, 0), edge(r => sd * (r.w / 2 + KERB + 0.9), 0.05, 1), edge(r => sd * (r.w / 2 + KERB + 0.9 + oq), 0.05, 1), edge(r => sd * (r.w / 2 + KERB + 0.9 + op), 0.05, 0), verge);
+          if (op || oq) face(edge(r => sd * (r.w / 2 + KERB + 0.9), 0.05, 0), edge(r => sd * (r.w / 2 + KERB + 0.9), 0.05, 1), edge(r => sd * (r.w / 2 + KERB + 0.9 + oq), 0.05, 1), edge(r => sd * (r.w / 2 + KERB + 0.9 + op), 0.05, 0), verge);
           if (!open) {
             // The bank: its face toward the road, its top, its back falling to the ground; then the tape on its stakes
-            const bank = rgb(S.bank, 0.95 + 0.1 * rj());
+            const bank = rgb(S.bank, bankK);
             out(KERB + 0.05, 0.16, KERB + 0.55, 0.78, shade(bank, 1.12)); out(KERB + 0.55, 0.78, KERB + 1.0, 0.82, shade(bank, 1.22)); out(KERB + 1.0, 0.82, KERB + 2.0, 0.05, shade(bank, 0.98));
             out(KERB + 0.8, 1.42, KERB + 0.8, 1.56, tape[span % 2]);
             if (i % 2 === 0) post(KERB + 0.8, 1.2, 0.4, 0.035, rgb('#e9e4d6'));
@@ -248,7 +304,7 @@ function buildWorld(track, settingName) {
         // The kerb, red and white in 4 m steps, rising 8 cm to its outer edge; then a dark verge at the barrier's foot
         flat(0, 0.04, KERB, 0.12, span % 2 ? C.kerbRed : C.kerbWhite);
         flat(KERB, 0.12, KERB + 0.9, 0.05, verge);
-        if (op || oq) m.quad(edge(r => sd * (r.w / 2 + KERB + 0.9), 0.05, 0), edge(r => sd * (r.w / 2 + KERB + 0.9), 0.05, 1), edge(r => sd * (r.w / 2 + KERB + 0.9 + oq), 0.05, 1), edge(r => sd * (r.w / 2 + KERB + 0.9 + op), 0.05, 0), verge);
+        if (op || oq) face(edge(r => sd * (r.w / 2 + KERB + 0.9), 0.05, 0), edge(r => sd * (r.w / 2 + KERB + 0.9), 0.05, 1), edge(r => sd * (r.w / 2 + KERB + 0.9 + oq), 0.05, 1), edge(r => sd * (r.w / 2 + KERB + 0.9 + op), 0.05, 0), verge);
         // The barrier: a rail's inner face, its top and its back, and a post every 4 m (none along the hangar's front)
         const o = KERB + 0.15, col = span % 2 ? C.rail : C.railDark;
         if (!open) {
@@ -261,17 +317,21 @@ function buildWorld(track, settingName) {
     }
   }
 
-  // The water: a ford's across its road, foam where it meets the earth, and every stream's beyond the
-  // road in the bed cut for it (under a bridge, under its deck too)
+  // The water: every stream's in the bed cut for it (under a bridge, under its deck too), and a ford's
+  // across its road, foam where it meets the earth. A stream's water is laid on the ground's own grid, at
+  // STREAM.level under the ground as it would be without its bed, in the same two triangles a cell as the
+  // ground: it shows exactly where the bed is cut deeper than that, and its edge always meets the bank.
+  // (Until 2026-12-02 it was a flat sheet at the road's height, 28 m by 180 m: where the ground fell away,
+  // to the hills, to another stretch of road or between the grid's corners, it floated, up to 15 m up.)
   const waters = new Mesh();
-  for (const st of streams) {
-    const c = Math.cos(st.h), sn = Math.sin(st.h), W = STREAM.wide;
-    const Q = (a, o, z) => [st.x + c * a - sn * o, st.y + sn * a + c * o, st.e + z];
-    const blue = [...rgb(COLOURS.water), 0.78], deep = [...rgb(COLOURS.waterDeep), 0.86];
-    for (const sd of [-1, 1]) {
-      const from = st.bridge ? 0 : st.w / 2 + KERB + 2;
-      for (let o = from; o < STREAM.reach; o += 15) waters.quad(Q(-W, sd * o, -STREAM.level), Q(W, sd * o, -STREAM.level), Q(W, sd * (o + 15), -STREAM.level), Q(-W, sd * (o + 15), -STREAM.level), (o / 15) % 2 ? blue : deep);
-    }
+  const blue = [...rgb(COLOURS.water), 0.78], deep = [...rgb(COLOURS.waterDeep), 0.86];
+  const wet = (i, j) => [x0 + i * G, y0 + j * G, H[i][j] + B[i][j] - STREAM.level];
+  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+    const under = (a, b) => B[a][b] > STREAM.level;
+    if (!under(i, j) && !under(i + 1, j) && !under(i + 1, j + 1) && !under(i, j + 1)) continue;
+    const col = (i + j) % 2 ? blue : deep;
+    if (under(i, j) || under(i + 1, j) || under(i + 1, j + 1)) waters.tri(wet(i, j), wet(i + 1, j), wet(i + 1, j + 1), col);
+    if (under(i, j) || under(i + 1, j + 1) || under(i, j + 1)) waters.tri(wet(i, j), wet(i + 1, j + 1), wet(i, j + 1), col);
   }
   for (const f of track.fords || []) {
     const c = Math.cos(f.h), sn = Math.sin(f.h), half = f.len / 2, reach = f.half + 0.2;
@@ -383,7 +443,7 @@ function buildWorld(track, settingName) {
   const tall = [...cells.values()].flat().filter(it => it.kind === 'tree' || it.kind === 'dead' || it.kind === 'bush').map(it => ({ x: it.x, y: it.y, r: it.r }));
   // The banners, each on the ground where it stands
   const flags = (banners || []).filter(b => bed(b.x, b.y) < 0.2).map(b => ({ ...b, z: groundZ(b.x, b.y) }));
-  return { track, setting: settingName, S, sky, chunks: [...chunks.values()], fans, rows, stands, pit, marshal, tall, bufs: null, elev, waters, banners: flags, dirt };
+  return { groundZ, bed, streams, track, setting: settingName, S, sky, chunks: [...chunks.values()], fans, rows, stands, pit, marshal, tall, bufs: null, elev, waters, banners: flags, dirt };
 }
 
 /** Where a chevron board stands: the outside of each bend of grade 2 or 1, every 12 m or so along it (not in the pits' opening). */
@@ -420,7 +480,9 @@ function addChevron(m, b) {
   for (const cu of [-0.38, 0.38]) {
     const p1 = P(cu - d * 0.25, top, f), p2 = P(cu - d * 0.02, top, f), p3 = P(cu + d * 0.27, mid, f);
     const p4 = P(cu - d * 0.02, bot, f), p5 = P(cu - d * 0.25, bot, f), p6 = P(cu + d * 0.04, mid, f);
-    m.quad(p1, p2, p3, p6, white).quad(p6, p3, p4, p5, white);
+    // (a board for a right-hand bend is the left's mirrored, wound back so its arrows face the car too)
+    if (d > 0) m.quad(p1, p2, p3, p6, white).quad(p6, p3, p4, p5, white);
+    else m.quad(p6, p3, p2, p1, white).quad(p5, p4, p3, p6, white);
   }
 }
 

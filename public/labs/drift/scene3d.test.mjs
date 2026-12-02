@@ -1,0 +1,97 @@
+// Drift's 3D world (scene3d.js buildWorld): what it must look like on every stage, checked in node on
+// the meshes before they reach the GPU. The ground never comes up through the road; a stream's water
+// lies in its bed and never floats over the ground nor crosses another stretch of road; both sides of
+// the road face up and toward it, so they are lit alike (until 2026-12-02 the right side was wound
+// inside out and drawn darker, a stream's water floated up to 15 m over the ground, and earth showed
+// through the road in dips).
+// Run: node public/labs/drift/scene3d.test.mjs
+import assert from 'node:assert/strict';
+import { buildTrack, TUNING } from './engine.js';
+import { TRACKS, loadDay } from './tracks.js';
+import { settingOf } from './scenery.js';
+import { buildWorld, UNDER } from './scene3d.js';
+
+let n = 0;
+const ok = (name, fn) => { fn(); n++; console.log('✓ ' + name); };
+await loadDay(0);
+const ids = Object.keys(TRACKS).filter(id => id !== 'test');
+const worlds = ids.map(id => { const track = buildTrack(TRACKS[id]); return [id, track, buildWorld(track, settingOf(track))]; });
+
+// The road's points in a 10 m grid: the nearest one to (x, y), and how far from its centreline
+function nearRoad(track) {
+  const grid = new Map(), key = (x, y) => `${Math.floor(x / 10)},${Math.floor(y / 10)}`;
+  for (const p of track.pts) { const k = key(p.x, p.y); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(p); }
+  return (x, y, r = 2) => {
+    let best = null, d = Infinity;
+    const cx = Math.floor(x / 10), cy = Math.floor(y / 10);
+    for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) for (const p of grid.get(`${cx + i},${cy + j}`) || []) {
+      const q = Math.hypot(p.x - x, p.y - y); if (q < d) { d = q; best = p; }
+    }
+    return { p: best, d };
+  };
+}
+
+ok('the ground lies under the road, its kerbs and its verges, on every stage', () => {
+  for (const [id, track, w] of worlds) {
+    let worst = -Infinity, at = null;
+    for (const p of track.pts) {
+      const reach = p.w / 2 + TUNING.kerb + 0.9;
+      for (let o = -reach; o <= reach + 1e-6; o += reach / 6) {
+        const z = w.groundZ(p.x - Math.sin(p.h) * o, p.y + Math.cos(p.h) * o) - (p.e || 0);
+        if (z > worst) { worst = z; at = `${Math.round(p.s)} m, ${o.toFixed(1)} m across`; }
+      }
+    }
+    assert.ok(worst <= -UNDER + 1e-6, `${id}: the ground comes ${(worst + UNDER).toFixed(2)} m up through the road at ${at}`);
+  }
+});
+
+ok("both sides of the road face up: no face of the road, its kerbs, banks or rails is wound to face down", () => {
+  for (const [id, track, w] of worlds) {
+    const road = nearRoad(track), pit = w.pit;
+    for (const c of w.chunks) {
+      const P = c.mesh.p;
+      for (let t = 0; t < P.length; t += 9) {
+        const ux = P[t + 3] - P[t], uy = P[t + 4] - P[t + 1], uz = P[t + 5] - P[t + 2], vx = P[t + 6] - P[t], vy = P[t + 7] - P[t + 1], vz = P[t + 8] - P[t + 2];
+        const nz = ux * vy - uy * vx, l = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, nz) || 1;
+        if (nz / l > -0.05) continue;
+        const x = (P[t] + P[t + 3] + P[t + 6]) / 3, y = (P[t + 1] + P[t + 4] + P[t + 7]) / 3;
+        if (pit && Math.hypot(x - pit.x, y - pit.y) < pit.len / 2 + 14) continue;
+        const { p, d } = road(x, y);
+        assert.ok(!p || d > p.w / 2 + 2.6, `${id}: a face ${d.toFixed(1)} m from the road at ${Math.round(p?.s)} m faces down (wound inside out: lit from below)`);
+      }
+    }
+  }
+});
+
+ok("a stream's water lies in its bed: never over the ground by more than its depth, never on another stretch of road", () => {
+  let streams = 0;
+  for (const [id, track, w] of worlds) {
+    const road = nearRoad(track), P = w.waters.p;
+    const wet = new Map(w.streams.map((st, k) => [k, [0, 0]]));
+    for (let t = 0; t < P.length; t += 9) {
+      const x = (P[t] + P[t + 3] + P[t + 6]) / 3, y = (P[t + 1] + P[t + 4] + P[t + 7]) / 3, { p, d } = road(x, y);
+      if (p && d < p.w / 2 + TUNING.kerb + 0.5) continue;   // a ford's water across its own road
+      for (let k = 0; k < 9; k += 3) {
+        const over = P[t + k + 2] - w.groundZ(P[t + k], P[t + k + 1]);
+        assert.ok(over <= 1.0 + 1e-6, `${id}: water floats ${over.toFixed(2)} m over the ground at (${P[t + k].toFixed(0)}, ${P[t + k + 1].toFixed(0)})`);
+      }
+      // Which stream, which side, and not by another stretch of the road
+      w.streams.forEach((st, k) => {
+        const dx = x - st.x, dy = y - st.y, along = dx * Math.cos(st.h) + dy * Math.sin(st.h), side = -dx * Math.sin(st.h) + dy * Math.cos(st.h);
+        if (Math.abs(along) < 30 && Math.abs(side) < 100) wet.get(k)[side < 0 ? 0 : 1]++;
+      });
+      if (p && d < p.w / 2 + TUNING.kerb + 2) {
+        const gap = Math.min(...w.streams.map(st => { const g = Math.abs(st.s - p.s); return track.loop ? Math.min(g, track.length - g) : g; }));
+        assert.ok(gap < 60, `${id}: a stream's water runs onto the road at ${Math.round(p.s)} m`);
+      }
+    }
+    // Each stream shows water on each side where it has room
+    w.streams.forEach((st, k) => {
+      streams++;
+      [0, 1].forEach(sd => { if (st.reach[sd] >= 30) assert.ok(wet.get(k)[sd] > 0, `${id}: the stream at ${Math.round(st.s)} m shows no water on its ${sd ? 'left' : 'right'}`); });
+    });
+  }
+  assert.ok(streams > 20, `the stages have their streams (${streams})`);
+});
+
+console.log(`\n${n} checks passed`);
