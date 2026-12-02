@@ -66,7 +66,7 @@ const EN = {
     resultTitle: 'Your time',
     ghostLabel: 'Who you race', ghostMine: '👻 My record', ghostRivals: '🏁 3 rivals', virtual: 'Virtual',
     rivalsLoading: 'Looking for your rivals…', rivalsList: 'Your rivals: {list}.', rivalsVirtual: '🤖 = a virtual driver at your level.', rivalsNone: 'Nobody is faster than you on this circuit: you race your record.',
-    rivalsRank: 'You are number {n} on this circuit.', rivalsNoProfile: 'With a {perfil}, your time goes on the circuit’s ranking.', rivalsPlace: '🏁 Against your rivals you came {n} of {of}.', boardRank: '🏆 Your time is number {n} on this circuit.',
+    rivalsRank: 'You are number {n} on this circuit.', rivalsNoProfile: 'With a {perfil}, your time goes on the circuit’s ranking.', rivalsPlace: '🏁 Against your rivals you placed {n} of {of}.', boardRank: '🏆 Your time is number {n} on this circuit.',
     medalGold: '🥇 Gold medal: you beat the expert driver.', medalSilver: '🥈 Silver medal. Gold is {clock}.', medalBronze: '🥉 Bronze medal. Silver is {clock}.', medalNone: 'No medal yet. Bronze is {clock}.',
     pacerBeat: '👻 You beat the intermediate driver’s ghost by {s} s.', pacerLost: '👻 The intermediate driver’s ghost finished {s} s ahead. Catch it!',
     again: '🏁 Play again', shareRotulo: '📤 Share', shareContext: 'Time trial', shareLine: '⏱️ I clocked {time} in Drift.',
