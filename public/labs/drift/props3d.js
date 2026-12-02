@@ -16,6 +16,7 @@
 import { rgb } from './gl3d.js';
 import { CROWD, PIT, seeded, fanPose, PHOTO } from './scenery.js';
 import { runs } from './font5x7.js';
+import { ARCH_HALF } from './pickups.js';
 
 const LOOK = {
   trunk: '#4a3424', trunkDark: '#3a281b', jeans: ['#2a2f45', '#3a3a40', '#4a3a2c', '#24345a'], shoe: '#1a1a1e',
@@ -327,14 +328,14 @@ export function addPit(m, pit, { z = 0 } = {}) {
 /**
  * What lies on the road (pickups.js), at the origin, its face toward ±x (the road's direction): a clock
  * is a coin standing on its edge, cyan for −1 s and gold for −3 s, its worth painted on both faces in
- * the 5 × 7 font; the arch is a gateway over the road from barrier to barrier, high enough that the chase camera
- * (5.2 m up) passes under its banner, orange and yellow in
+ * the 5 × 7 font; the arch is a gateway over part of the road (pickups.js `ARCH_HALF` either side of its middle),
+ * high enough that the chase camera (5.2 m up) passes under its banner, orange and yellow in
  * bands, its banner painted with chevrons pointing up the road, and three chevrons on the road under
  * and before it: a car that passes speeds up.
  */
 export function pickupMesh(m, kind) {
   if (kind === 'arch') {
-    const Y = 8, top = 7.6, rise = 0.9, t = 0.26, n = 16, dark = rgb('#2a2a33');
+    const Y = ARCH_HALF + 0.6, top = 6.6, rise = 0.5, t = 0.22, n = 10, dark = rgb('#2a2a33');
     const band = i => rgb(i % 2 ? '#ffd23f' : '#ff8a1f');
     // The two legs, banded, from the ground up
     for (const y of [-Y, Y]) for (let i = 0; i < 4; i++) m.box(0, y, (i + 0.5) * top / 4, t, t, top / 8 + 0.005, 0, band(i));
@@ -349,21 +350,21 @@ export function pickupMesh(m, kind) {
       }
     }
     // The banner under the span, dark, with three white chevrons pointing up (up the road) on both faces
-    const bz = top - 0.15, bh = 0.8, bw = 4.2, white = rgb('#ffffff');
+    const bz = top - 0.15, bh = 0.8, bw = ARCH_HALF, white = rgb('#ffffff');
     m.box(0, 0, bz - bh / 2, 0.06, bw, bh / 2, 0, dark);
     for (const side of [1, -1]) {
       const x = side * 0.07;
-      for (const c of [-2.4, 0, 2.4]) {
-        const A = [x, c, bz - 0.12], L = [x, c - 0.9, bz - bh + 0.12], R = [x, c + 0.9, bz - bh + 0.12], w = 0.32;
-        const Li = [x, c - 0.9 + w, bz - bh + 0.12], Ri = [x, c + 0.9 - w, bz - bh + 0.12], Ai = [x, c, bz - 0.12 - w * 0.9];
+      for (const c of [-1.5, 0, 1.5]) {
+        const A = [x, c, bz - 0.12], L = [x, c - 0.6, bz - bh + 0.12], R = [x, c + 0.6, bz - bh + 0.12], w = 0.26;
+        const Li = [x, c - 0.6 + w, bz - bh + 0.12], Ri = [x, c + 0.6 - w, bz - bh + 0.12], Ai = [x, c, bz - 0.12 - w * 0.9];
         for (const [p, q, r, s2] of [[L, A, Ai, Li], [A, R, Ri, Ai]]) { m.quad(p, q, r, s2, white); m.quad(s2, r, q, p, white); }
       }
     }
     // On the road: three yellow chevrons pointing up the road (+x), before the arch and under it
     const road = rgb('#ffd23f');
-    for (const d of [-17, -10.5, -4]) {
-      const tip = [d + 3.2, 0, 0.11], l = [d, 4.4, 0.11], r = [d, -4.4, 0.11], k = 1.8;
-      for (const q of [[l, tip, [tip[0] - k, 0, 0.11], [d - k, 4.4, 0.11]], [[tip[0] - k, 0, 0.11], tip, r, [d - k, -4.4, 0.11]]]) {
+    for (const d of [-15, -9.5, -4]) {
+      const H = ARCH_HALF, tip = [d + 2.4, 0, 0.14], l = [d, H, 0.14], r = [d, -H, 0.14], k = 1.4;
+      for (const q of [[l, tip, [tip[0] - k, 0, 0.14], [d - k, H, 0.14]], [[tip[0] - k, 0, 0.14], tip, r, [d - k, -H, 0.14]]]) {
         m.quad(...q, road); m.quad(q[3], q[2], q[1], q[0], road);
       }
     }

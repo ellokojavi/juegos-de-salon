@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
 import { TRACKS, ROTATION, STAGES } from './tracks.js';
-import { WORTH, ARCH_TIME, ARCH_SPAN, R } from './pickups.js';
+import { WORTH, ARCH_TIME, ARCH_HALF, ARCH_OFF, R } from './pickups.js';
 import { recorder, bonusAt, gapAt } from './ghost.js';
 
 let n = 0;
@@ -24,12 +24,16 @@ ok('every circuit has a clock of −1 s per 500 m (three or four), a gold one of
       assert.ok(t.pickups.every(o => o === p || gap(t.length, o.s, p.s) >= 40), `${id}: two pieces too close`);
       assert.ok(Math.abs(p.side) <= t.pts[p.i].w / 2 - 1, `${id}: a ${p.kind} off the road`);
     }
-    // The clocks one side then the other; the gold one by the kerb on the outside of its bend; the arch over the middle
+    // The clocks one side then the other; the gold one by the kerb on the outside of its bend; the arch over
+    // part of the road, on the inside of the bend that follows
     const clocks = t.pickups.filter(p => p.kind === 'clock');
     assert.ok(clocks.every(p => Math.abs(p.side) === 3.5) && new Set(clocks.map(p => Math.sign(p.side))).size === 2, id);
     const gold = t.pickups.find(p => p.kind === 'gold');
     assert.ok(Math.abs(gold.side) > 4.5, `${id}: the gold clock ${gold.side} m off the centre`);
-    assert.equal(t.pickups.find(p => p.kind === 'arch').side, 0);
+    const arch = t.pickups.find(p => p.kind === 'arch');
+    assert.equal(Math.abs(arch.side), ARCH_OFF, id);
+    let j = arch.i; while (Math.abs(t.pts[j].k) < 1 / 400) j++;
+    assert.equal(Math.sign(arch.side), Math.sign(t.pts[j].k), `${id}: the arch on the inside of the bend ahead`);
   }
   // Mercer Island, three times as long: more clocks; a stage that is not a circuit: nothing
   assert.ok(E.buildTrack(TRACKS.mercer).pickups.filter(p => p.kind === 'clock').length >= 6);
@@ -65,16 +69,22 @@ ok('a clock driven through takes its seconds off the race clock, once a lap; one
   assert.equal(through('clock', R - 0.3).g.bonus, 1000, 'just within reach');
 });
 
-ok('an arch fires a turbo: level 2’s push for ARCH_TIME s, and no time off; anywhere across the road', () => {
-  for (const off of [0, 5, -6.5]) {
+ok('an arch fires a turbo: level 2’s push for ARCH_TIME s, and no time off; only for a car under it', () => {
+  for (const off of [0, ARCH_HALF - 0.3, -(ARCH_HALF - 0.3)]) {
     const { g, seen } = through('arch', off);
     assert.equal(g.bonus, 0);
     assert.ok(seen.some(e => e.type === 'pickup' && e.kind === 'arch'), `${off} m off the middle`);
     assert.equal(g.boostLevel, 2);
     assert.ok(g.boost > ARCH_TIME - 0.4 && g.boost <= ARCH_TIME, `${g.boost}`);
   }
-  // (barrier to barrier: the road's half and its kerb are within its span)
-  assert.ok(ARCH_SPAN >= E.ROAD_WIDTH / 2 + E.TUNING.kerb);
+  // Beside it, on the rest of the road: nothing (the owner: «para que un usuario que no pase por él no tenga el beneficio»)
+  for (const off of [ARCH_HALF + 0.4, -(ARCH_HALF + 0.4)]) {
+    const { g, seen } = through('arch', off);
+    assert.ok(!seen.some(e => e.type === 'pickup'), `${off} m off its middle`);
+    assert.equal(g.boost, 0);
+  }
+  // (it leaves most of the road free: less than half of its 12 m)
+  assert.ok(2 * ARCH_HALF < E.ROAD_WIDTH / 2);
 });
 
 ok('the autopilot’s race: the splits and the laps on the race clock, adding up to the time that counts', () => {

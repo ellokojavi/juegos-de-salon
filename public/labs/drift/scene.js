@@ -19,7 +19,7 @@ import { SETTINGS, CROWD, DRIFT_COLOURS, scenery, near, settingOf } from './scen
 import { carSprite, shadowSprite } from './car2d.js';
 import { current as livery, key as liveryKey } from './livery.js';
 import { TUNING } from './engine.js';
-import { ARCH_SPAN } from './pickups.js';
+import { ARCH_HALF } from './pickups.js';
 
 /** The colours that are the same in every setting (what is drawn inside the canvas is the game's: DESIGN.md §4). */
 const COLOURS = {
@@ -126,14 +126,14 @@ export function escena(canvas) {
       ctx.restore();
     });
 
-    // What lies on the road (pickups.js): a clock is a disc (cyan −1 s, gold −3 s), the arch a bar across the road and chevrons
+    // What lies on the road (pickups.js): a clock is a disc (cyan −1 s, gold −3 s), the arch a bar across its part of the road and chevrons
     (track.pickups || []).forEach((pk, k) => {
       if ((g.taken?.[k] === g.lap && pk.kind !== 'arch') || Math.hypot(pk.x - x, pk.y - y) > reach) return;
       ctx.save(); ctx.translate(pk.x, pk.y); ctx.rotate(pk.h);
       if (pk.kind === 'arch') {
-        ctx.fillStyle = '#ff8a1f'; ctx.fillRect(-0.4, -ARCH_SPAN, 0.8, 2 * ARCH_SPAN);
+        ctx.fillStyle = '#ff8a1f'; ctx.fillRect(-0.4, -ARCH_HALF - 0.4, 0.8, 2 * ARCH_HALF + 0.8);
         ctx.fillStyle = '#ffd23f';
-        for (const d of [-14, -9, -4]) { ctx.beginPath(); ctx.moveTo(d + 3, 0); ctx.lineTo(d, -4); ctx.lineTo(d - 1.4, -4); ctx.lineTo(d + 1.6, 0); ctx.lineTo(d - 1.4, 4); ctx.lineTo(d, 4); ctx.fill(); }
+        for (const d of [-14, -9, -4]) { ctx.beginPath(); ctx.moveTo(d + 2.4, 0); ctx.lineTo(d, -ARCH_HALF); ctx.lineTo(d - 1.2, -ARCH_HALF); ctx.lineTo(d + 1.2, 0); ctx.lineTo(d - 1.2, ARCH_HALF); ctx.lineTo(d, ARCH_HALF); ctx.fill(); }
       }
       else { ctx.fillStyle = pk.kind === 'gold' ? '#ffd23f' : '#2ee6d6'; ctx.beginPath(); ctx.arc(0, 0, pk.kind === 'gold' ? 0.95 : 0.8, 0, Math.PI * 2); ctx.fill(); }
       ctx.restore();

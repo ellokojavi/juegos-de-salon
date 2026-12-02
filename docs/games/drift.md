@@ -65,9 +65,11 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   inside the outer kerb, where a car that came out too fast meets the barrier: «−3 s», and the risk is
   its price. One **turbo arch** at the start of the longest straight (the owner, 2026-12-01: «cambia el
   anillo de velocidad por un arco de velocidad o algo que denote que al pasar debiese el auto
-  acelerar»): a gateway over the road from barrier to barrier, orange and yellow, its banner and three
-  chevrons on the road pointing ahead, high enough that the camera passes under it; driving under it
-  anywhere across the road gives level 2's push for 1.1 s («¡Arco turbo!»), and it stays standing. A
+  acelerar»): a gateway over part of the road, 5.2 m of its 12, its middle 3 m off the centre on the
+  inside of the bend ahead, orange and yellow, its banner and three chevrons on the road pointing
+  ahead, high enough that the camera passes under it. Only a car under it gets level 2's push for
+  1.1 s («¡Arco turbo!»; the owner: «debe cubrir parte de la pista, no completamente, para que un
+  usuario que no pase por él no tenga el beneficio»); it stays standing. A
   clock is taken by driving through it (1.7 m either side), once a lap; a taken clock pops «⏱️ −1 s» over the
   road. All of a lap's is worth about 6 s, a race's 12: −5 and −10 s pieces were turned down as worth a
   whole medal each. Nothing within 35 m of a line, 45 m of a ramp, or on a crest.
