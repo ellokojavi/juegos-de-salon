@@ -25,7 +25,7 @@ import { botonCompartir, taglineLine } from '../../assets/js/compartir.js';
 import { result } from '../../assets/js/share-templates.js';
 import { cuentaRegresiva, CUENTA_SALE_MS } from '../../assets/js/cuenta-regresiva.js';
 import { labAccess } from '../../assets/js/lab-access.js';
-import { backGuard } from '../../assets/js/back-guard.js';
+import { backGuard, askLeave } from '../../assets/js/back-guard.js';
 import { GAME_ID, LOCALES } from './rules.js';
 import { TRACKS, STAGES, SPECIAL_IDS, circuitFor, specialFor, loadDay } from './tracks.js';
 import * as E from './engine.js';
@@ -311,7 +311,7 @@ function begin(g, track) {
   sc.resize();
   setControls();
   $('#hint').classList.toggle('fuera', !!S.g.t);
-  $('#pause').hidden = true;
+  S.paused = false; $('#pause').hidden = true; answerPause(false);
   paintHud();
   cancelAnimationFrame(S.raf);
   S.last = performance.now();
@@ -737,6 +737,19 @@ function paintNote(g) {
 }
 
 /* ---------------- Pause (C-6) ---------------- */
+/*
+ * One pause for ⏸ and for the phone's Back (the owner, 2026-12-02: «exactamente la misma interfaz para
+ * pausar, reiniciar o abandonar»): the stage under its dark veil, a tap goes on, «Reiniciar» starts the
+ * run over, «Abandonar» goes to the cover, which offers to continue it. Back asks through it
+ * (back-guard.js `askWith`): `S.asked` is the guard's answer while it waits.
+ */
+function answerPause(r) { const a = S.asked; S.asked = null; a?.(r); }
+function askByPause(o) {
+  // On the cover a Back leaves the page; while the car rolls to the pits, the sheet asks
+  if (!$('#screen-play').classList.contains('active')) return true;
+  if (!S.g || S.g.mode === 'done') return askLeave(o);
+  return new Promise(res => { answerPause(false); pause(); if (!S.paused) return res(false); S.asked = res; });
+}
 function pause() {
   if (!S.g || S.g.mode === 'done' || S.paused || !$('#screen-play').classList.contains('active')) return;
   S.paused = true;
@@ -747,6 +760,7 @@ function unpause() {
   if (!S.paused) return;
   S.paused = false;
   $('#pause').hidden = true;
+  answerPause(false);
   countdown();
 }
 
@@ -756,6 +770,7 @@ function leaveRun() {
   input?.release();
   if (S.g && S.g.mode !== 'done') save();
   S.paused = false; $('#pause').hidden = true;
+  answerPause(false);
   showScreen('screen-intro');
   renderResumeSlot();
 }
@@ -868,13 +883,16 @@ function init() {
   // The phone's Back mid-run asks to stay, leave or start over (back-guard.js; the owner, 2026-11-29:
   // «no solamente pueda retomar el juego o salir, sino también reiniciarlo»): a new run on the same stage
   backGuard().restartWith(() => { if ($('#screen-play').classList.contains('active')) { SFX.tap(); A.wake(); newRun(); } });
+  backGuard().askWith(askByPause);
   $('#pause').addEventListener('pointerdown', ev => { ev.stopPropagation(); unpause(); });
-  // ⏸ pauses; while paused, its overlay leads back to the cover (the run is kept, to resume there)
+  // ⏸ pauses; while paused, «Reiniciar» starts over and «Abandonar» goes to the cover (the run is kept, to resume there)
   $('#btn-pause').setAttribute('aria-label', T.pauseLabel);
   $('#btn-pause').addEventListener('click', () => { SFX.tap(); pause(); });
-  const leave = $('#btn-leave');
-  leave.textContent = C.atras;
-  leave.addEventListener('pointerdown', ev => ev.stopPropagation());
+  const restart = $('#btn-restart'), leave = $('#btn-leave');
+  restart.textContent = C.backGuard.restart;
+  leave.textContent = T.quit;
+  for (const b of [restart, leave]) b.addEventListener('pointerdown', ev => ev.stopPropagation());
+  restart.addEventListener('click', () => { if (S.asked) return answerPause('restart'); SFX.tap(); A.wake(); newRun(); });
   leave.addEventListener('click', () => { SFX.tap(); leaveRun(); });
   // A tap while the car rolls to the pits goes straight to the result
   $('#stage').addEventListener('pointerdown', () => { A.wake(); if (S.ending) endNow(); });

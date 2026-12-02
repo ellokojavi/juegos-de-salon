@@ -210,6 +210,8 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 
 /* Paused: over the run, until a tap; its button leads back to the cover (the run kept to resume) */
 .dr-pause { position: absolute; inset: 0; display: grid; place-content: center; gap: var(--s-6); text-align: center; font-weight: 700; background: var(--drift-shade); }
+/* Its ways out, under «Toca para seguir»: start over, or quit to the cover */
+.dr-pause-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-12); margin-top: var(--s-16); }
 
 /* ---------- The result ---------- */
 .dr-time { font-family: var(--font-num); font-variant-numeric: tabular-nums; color: var(--yellow); }
