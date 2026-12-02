@@ -8738,6 +8738,19 @@
         "stat": "46 file(s) +2551 −2517: CHANGELOG.md, changelog/archive/2026-11.md, changelog/docs-2026-12-02.md, changelog/drift-bends.md, changelog/drift-bite.md, …"
       },
       "flaky": false
+    },
+    {
+      "run": 46953882457,
+      "check": "end-to-end",
+      "pr": 2072,
+      "branch": "drift-stage-finish",
+      "commit": "625ba7611738ec631cae7b176eb4dab23b075a2d",
+      "test": "drift/game.mjs",
+      "error": "✗ 320: rivals: a rival's name over its car («🇺🇸 Jiri»)",
+      "signature": "c590a3df4a",
+      "date": "2026-12-02T19:52:47.955Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
