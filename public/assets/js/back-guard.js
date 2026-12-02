@@ -15,6 +15,10 @@
  * third way, «Reiniciar», besides staying and leaving (the owner, 2026-11-29, for Derrape: «no
  * solamente pueda retomar el juego o salir, sino también reiniciarlo»). A game that does not register
  * one asks as before.
+ *
+ * A game with its own pause can ask with it instead (`askWith(fn)`, the owner, 2026-12-02, for Derrape:
+ * «volver hacia atrás con el navegador o presionar el botón de pausa tenga exactamente la misma
+ * interfaz»): `fn({ restart })` answers as `askLeave` does; null gives the sheet back.
  */
 import { el } from './ui.js';
 import { COMMON, getLang } from './i18n.js';
@@ -30,9 +34,9 @@ export const MENU = 'a.back';
  * and 'restart' when they chose to start over (offered only with a restart registered).
  */
 export function createBackGuard({ win = globalThis.window, ask = askLeave } = {}) {
-  let armed = false, asking = false, restart = null;
-  /** Asks; on 'restart' starts the game over (it stays armed: the new run is a game on too). */
-  const question = () => Promise.resolve(ask({ restart: !!restart })).then(r => {
+  let armed = false, asking = false, restart = null, own = null;
+  /** Asks (the game's own way, if it gave one); on 'restart' starts the game over (it stays armed: the new run is a game on too). */
+  const question = () => Promise.resolve((own || ask)({ restart: !!restart })).then(r => {
     if (r === 'restart') { if (restart) restart(); return false; }
     return r === true;
   });
@@ -76,6 +80,8 @@ export function createBackGuard({ win = globalThis.window, ask = askLeave } = {}
     get armed() { return armed; },
     /** How this game starts over, offered as «Reiniciar» by the question; null takes it away. */
     restartWith(fn) { restart = typeof fn === 'function' ? fn : null; },
+    /** How this game asks, instead of the sheet (its own pause); null gives the sheet back. */
+    askWith(fn) { own = typeof fn === 'function' ? fn : null; },
     arm() {
       if (armed || !win?.history?.pushState) return;
       armed = true;
@@ -128,7 +134,7 @@ let shared = null;
 /** The page's guard. Without a window (node), one that does nothing. */
 export function backGuard() {
   if (!shared) {
-    shared = globalThis.window?.history ? createBackGuard() : { armed: false, arm() {}, disarm() {}, restartWith() {} };
+    shared = globalThis.window?.history ? createBackGuard() : { armed: false, arm() {}, disarm() {}, restartWith() {}, askWith() {} };
   }
   return shared;
 }

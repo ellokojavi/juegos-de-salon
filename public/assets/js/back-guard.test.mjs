@@ -139,3 +139,26 @@ console.log('✓ back guard: arms once, asks on a back swipe, Stay stays, Leave 
   await tick();
   assert.equal(offered.at(-1), false, 'taken away, it is not offered');
 }
+
+// A game that asks with its own pause: its question is asked instead of the sheet, and answers the same
+{
+  const f = fakeWindow();
+  const sheet = [], own = [];
+  let restarts = 0;
+  const g = createBackGuard({ win: f.win, ask: async o => { sheet.push(o); return false; } });
+  g.restartWith(() => restarts++);
+  g.askWith(async o => { own.push(o.restart); return own.length === 1 ? 'restart' : true; });
+  g.arm();
+  f.swipeBack();
+  await tick();
+  assert.deepEqual([sheet.length, own, restarts], [0, [true], 1], 'the game asks, not the sheet, and Restart starts over');
+  f.tapMenu();
+  await tick();
+  assert.equal(f.assigned.length, 1, 'its Leave leaves');
+  g.askWith(null);
+  g.arm();
+  f.swipeBack();
+  await tick();
+  assert.equal(sheet.length, 1, 'taken away, the sheet asks again');
+  console.log('✓ back guard: a game can ask with its own pause');
+}
