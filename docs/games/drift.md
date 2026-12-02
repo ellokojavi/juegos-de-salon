@@ -60,12 +60,16 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   with their name (D-617 keeps the lab out of it until then).
 - **What lies on the road** (`pickups.js`; the owner, 2026-12-01: «objetos en el camino que permitan
   hacer una aceleración o bien ganar tiempo»): the same places every lap and for everyone, worked out
-  from the circuit's shape. Two cyan clocks a lap (one per 500 m), 3.5 m off the centre on straighter
-  stretches, one each side: «−1 s» each. One gold clock at the exit of the lap's tightest bend, a metre
+  from the circuit's shape. A cyan clock per 500 m of the lap (three or four), 3.5 m off the centre on
+  straighter stretches, one side then the other: «−1 s» each. One gold clock at the exit of the lap's tightest bend, a metre
   inside the outer kerb, where a car that came out too fast meets the barrier: «−3 s», and the risk is
-  its price. One turbo ring in the middle of the longest straight: level 2's push for 1.1 s. Each is
-  taken by driving through it (1.7 m either side), once a lap; a taken clock pops «⏱️ −1 s» over the
-  road. All of a lap's is worth 5 s, a race's 10: −5 and −10 s pieces were turned down as worth a
+  its price. One **turbo arch** at the start of the longest straight (the owner, 2026-12-01: «cambia el
+  anillo de velocidad por un arco de velocidad o algo que denote que al pasar debiese el auto
+  acelerar»): a gateway over the road from barrier to barrier, orange and yellow, its banner and three
+  chevrons on the road pointing ahead, high enough that the camera passes under it; driving under it
+  anywhere across the road gives level 2's push for 1.1 s («¡Arco turbo!»), and it stays standing. A
+  clock is taken by driving through it (1.7 m either side), once a lap; a taken clock pops «⏱️ −1 s» over the
+  road. All of a lap's is worth about 6 s, a race's 12: −5 and −10 s pieces were turned down as worth a
   whole medal each. Nothing within 35 m of a line, 45 m of a ramp, or on a crest.
 - **The controls: one thumb** (decision 24; `input.js`). The first finger down, anywhere, is the
   thumb: while it is down the car is on full throttle. Slid sideways it steers, analogue, through a
@@ -151,8 +155,10 @@ the next one's time, the score, the squares against the record, «Jugar otra vez
   `follow` are pure and tested in `engine.test.mjs`.
 - `tracks.js`, `circuits.js`, `circuits-day.js`, `mercer.js`: the stages as data. The week's 12
   circuits and the day's 28 come from `tools/generators/drift-tracks.mjs`, whose header has the
-  standards (laps of 950 to 1 200 m, bends of 36 to 140 m with at most one under 42 m, three bends or more
-  each way and two «S»s or more (a bend answered by one the other way within 40 m), 45 m clear of
+  standards (laps of 1 450 to 1 750 m, about 41 s for the intermediate, with 11 to 14 bends of 36 to 140 m,
+  at most one under 42 m, the rights 45° to 110°: the owner, 2026-12-01, «dale más voluptuosidad a las
+  curvas … curvas hacia la izquierda y curvas hacia la derecha … 40 o 45 segundos»; five bends or more
+  each way and three «S»s or more (a bend answered by one the other way within 40 m), 45 m clear of
   itself, a jump a lap, people, the pits, a clean race by the autopilot and by the simulated expert);
   `--check` verifies the committed files. Mercer Island (the owner, 2026-11-28) is traced by
   `drift-mercer.mjs` at a scale where its tightest bend is 36 m (a lap of 3.7 km, raced once), and is

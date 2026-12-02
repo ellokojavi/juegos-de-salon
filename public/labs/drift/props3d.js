@@ -327,21 +327,46 @@ export function addPit(m, pit, { z = 0 } = {}) {
 /**
  * What lies on the road (pickups.js), at the origin, its face toward ±x (the road's direction): a clock
  * is a coin standing on its edge, cyan for −1 s and gold for −3 s, its worth painted on both faces in
- * the 5 × 7 font; a ring is a hoop across the lane, orange and yellow, that the car drives through.
+ * the 5 × 7 font; the arch is a gateway over the road from barrier to barrier, high enough that the chase camera
+ * (5.2 m up) passes under its banner, orange and yellow in
+ * bands, its banner painted with chevrons pointing up the road, and three chevrons on the road under
+ * and before it: a car that passes speeds up.
  */
 export function pickupMesh(m, kind) {
-  if (kind === 'ring') {
-    const R = 2.1, zc = 2.2, t = 0.16, n = 24;
+  if (kind === 'arch') {
+    const Y = 8, top = 7.6, rise = 0.9, t = 0.26, n = 16, dark = rgb('#2a2a33');
+    const band = i => rgb(i % 2 ? '#ffd23f' : '#ff8a1f');
+    // The two legs, banded, from the ground up
+    for (const y of [-Y, Y]) for (let i = 0; i < 4; i++) m.box(0, y, (i + 0.5) * top / 4, t, t, top / 8 + 0.005, 0, band(i));
+    // The span: a low curve from leg to leg, a box per segment, banded
+    const zAt = u => top + rise * (1 - u * u);
     for (let i = 0; i < n; i++) {
-      const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2, col = rgb(i % 2 ? '#ffd23f' : '#ff8a1f');
-      const P = (a, r, x) => [x, Math.cos(a) * r, zc + Math.sin(a) * r];
-      for (const [r0, r1, x0, x1] of [[R - t, R + t, -t, -t], [R - t, R + t, t, t], [R + t, R + t, -t, t], [R - t, R - t, -t, t]]) {
-        m.quad(P(a0, r0, x0), P(a1, r0, x0), P(a1, r1, x1), P(a0, r1, x1), col);
-        m.quad(P(a0, r1, x1), P(a1, r1, x1), P(a1, r0, x0), P(a0, r0, x0), col);
+      const u0 = -1 + 2 * i / n, u1 = -1 + 2 * (i + 1) / n, y0 = u0 * Y, y1 = u1 * Y, z0 = zAt(u0), z1 = zAt(u1);
+      const P = (y, z, x, dz) => [x, y, z + dz];
+      for (const [xa, xb, da, db] of [[-t, -t, -t, t], [t, t, t, -t], [-t, t, t, t], [t, -t, -t, -t]]) {
+        m.quad(P(y0, z0, xa, da), P(y1, z1, xa, da), P(y1, z1, xb, db), P(y0, z0, xb, db), band(Math.floor(i / 2)));
+        m.quad(P(y0, z0, xb, db), P(y1, z1, xb, db), P(y1, z1, xa, da), P(y0, z0, xa, da), band(Math.floor(i / 2)));
       }
     }
-    // Two posts to the road, so it stands
-    for (const y of [-R, R]) m.box(0, y, (zc - R) / 2, 0.08, 0.08, (zc - R) / 2 + 0.01, 0, [rgb('#2a2a33'), rgb('#2a2a33')]);
+    // The banner under the span, dark, with three white chevrons pointing up (up the road) on both faces
+    const bz = top - 0.15, bh = 0.8, bw = 4.2, white = rgb('#ffffff');
+    m.box(0, 0, bz - bh / 2, 0.06, bw, bh / 2, 0, dark);
+    for (const side of [1, -1]) {
+      const x = side * 0.07;
+      for (const c of [-2.4, 0, 2.4]) {
+        const A = [x, c, bz - 0.12], L = [x, c - 0.9, bz - bh + 0.12], R = [x, c + 0.9, bz - bh + 0.12], w = 0.32;
+        const Li = [x, c - 0.9 + w, bz - bh + 0.12], Ri = [x, c + 0.9 - w, bz - bh + 0.12], Ai = [x, c, bz - 0.12 - w * 0.9];
+        for (const [p, q, r, s2] of [[L, A, Ai, Li], [A, R, Ri, Ai]]) { m.quad(p, q, r, s2, white); m.quad(s2, r, q, p, white); }
+      }
+    }
+    // On the road: three yellow chevrons pointing up the road (+x), before the arch and under it
+    const road = rgb('#ffd23f');
+    for (const d of [-17, -10.5, -4]) {
+      const tip = [d + 3.2, 0, 0.11], l = [d, 4.4, 0.11], r = [d, -4.4, 0.11], k = 1.8;
+      for (const q of [[l, tip, [tip[0] - k, 0, 0.11], [d - k, 4.4, 0.11]], [[tip[0] - k, 0, 0.11], tip, r, [d - k, -4.4, 0.11]]]) {
+        m.quad(...q, road); m.quad(q[3], q[2], q[1], q[0], road);
+      }
+    }
     return m;
   }
   const gold = kind === 'gold', face = rgb(gold ? '#ffd23f' : '#4ff5e6'), rim = rgb(gold ? '#c9961a' : '#169e93');

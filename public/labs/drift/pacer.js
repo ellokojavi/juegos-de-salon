@@ -19,9 +19,9 @@
  *   flick   whether they start their drifts by hand (a second finger) as they turn in
  *   brakeLate m/s over a bend's speed before they brake (0: in time; the rivals' ladder, levelAt)
  *   goldFrom the lap from which they go for the gold clock (0: every lap)
- *   grab    what on the road they drive for (pickups.js): the expert takes every clock and the ring,
- *           the intermediate the plain clocks and the ring, the novice only what lies on its way;
- *           so the medals' times count what a good driver picks up
+ *   grab    what on the road they drive for (pickups.js): the expert takes every clock,
+ *           the intermediate the plain clocks, the novice only what lies on its way (the arch,
+ *           across the road, everyone); so the medals' times count what a good driver picks up
  *
  * Since v2 (docs/rally/v2/handling.md §6) every level keeps a finger down the whole lap: nobody
  * chooses a pace any more, the levels differ by their hands. The intermediate and the novice drift
@@ -33,8 +33,8 @@ import { curve as gameCurve } from './input.js';
 import { recorder } from './ghost.js';
 
 export const LEVELS = {
-  expert: { delay: 0.16, hand: 1400, shake: 3, look: 0.55, guess: 0.8, line: 0.8, brake: true, flick: true, grab: ['clock', 'gold', 'ring'] },
-  intermediate: { delay: 0.24, hand: 900, shake: 6, look: 0.5, guess: 0.65, line: 0.3, brake: false, flick: false, grab: ['clock', 'ring'] },
+  expert: { delay: 0.16, hand: 1400, shake: 3, look: 0.55, guess: 0.8, line: 0.8, brake: true, flick: true, grab: ['clock', 'gold'] },
+  intermediate: { delay: 0.24, hand: 900, shake: 6, look: 0.5, guess: 0.65, line: 0.3, brake: false, flick: false, grab: ['clock'] },
   novice: { delay: 0.34, hand: 600, shake: 10, look: 0.5, guess: 0.5, line: 0, brake: false, flick: false, grab: [] },
 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -114,7 +114,7 @@ export function driver({ delay, hand, shake, look, guess = 0, line = 0, brake = 
  * the expert (1 % on most): the expert already drives near what the car can do, so this is the
  * ceiling a time can realistically reach, and no virtual rival is ever faster.
  */
-export const ACE = { delay: 0.11, hand: 2000, shake: 1.5, look: 0.55, guess: 0.9, line: 0.95, brake: true, flick: true, grab: ['clock', 'gold', 'ring'] };
+export const ACE = { delay: 0.11, hand: 2000, shake: 1.5, look: 0.55, guess: 0.9, line: 0.95, brake: true, flick: true, grab: ['clock', 'gold'] };
 /** The skill `q` from 0 (the novice) through 1 (the intermediate) and 2 (the expert) to 3 (the ace), as a driver's numbers. */
 export function levelAt(q) {
   const steps = [LEVELS.novice, LEVELS.intermediate, LEVELS.expert, ACE], c = clamp(q, 0, 3);
@@ -125,7 +125,7 @@ export function levelAt(q) {
     // (what a driver learns one at a time, so the ladder has no big steps: drifting by hand, then
     // braking, late at first, then the gold clock on the second lap, then on both)
     flick: c >= 1.15, brake: c >= 1.2, brakeLate: c >= 1.2 ? Math.max(0, (1.7 - c) * 16) : 0,
-    grab: c >= 1.5 ? ['clock', 'gold', 'ring'] : c >= 0.5 ? ['clock', 'ring'] : [], goldFrom: c >= 1.75 ? 0 : 1,
+    grab: c >= 1.5 ? ['clock', 'gold'] : c >= 0.5 ? ['clock'] : [], goldFrom: c >= 1.75 ? 0 : 1,
   };
 }
 
