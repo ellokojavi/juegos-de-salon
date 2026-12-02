@@ -60,9 +60,9 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   Hondo, c06 Pampa Seca, c07 Lomas Suaves, c08 Quebrada Oscura, ss02 Paso del Bosque, c09 Llanura del
   Sol, c10 Campo Abierto, c11 Los Coigües, c12 Pampa del Ocaso, ss03 Ruta del Ocaso, mercer Mercer
   Island). On a short phone (620 px high or less) the 🏁 over the title steps aside while the week's line
-  shows, so «Empezar» stays above the fold. Under «Empezar», **the week's ranking** (`cover-board.js`, the owner, 2026-12-01, «según el canon
-  de portada», as every cover's `bloqueRanking`): «Ranking de Derrape», the tabs «Semana» and «Amigos»
-  (the friends' real times and the player's), ten rows (🥇🥈🥉 or the place, the flag and the name, a tap
+  shows, so «Empezar» stays above the fold. Under «Empezar», **the course's ranking** (`cover-board.js`, the owner, 2026-12-01, «según el canon
+  de portada», as every cover's `bloqueRanking`): «Ranking de Derrape», the tabs «Siempre» (the course's board of all time, first and on: the owner, 2026-12-02, «por alguna razón eliminaste el ranking global de Derrape, que es para todos los tiempos. Agreguémoslo como primer tab. El ranking de la semana queda como segundo y el de amigos tercero»), «Semana» (the week's board) and «Amigos»
+  (the friends' real times of the week and the player's), ten rows (🥇🥈🥉 or the place, the flag and the name, a tap
   opening the player's sheet under `ranking-peek`, the time to a tenth in yellow and the gap to the first
   in grey) and, after «⋯», the player's own row with its place. For now (TEMPORARY, while
   the boards are nearly empty: the owner, «usa data temporal de ranking de otros juegos para simular los
@@ -83,8 +83,12 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   (the Firebase rules' `^[a-z0-9]{1,12}-[0-9]{2,5}$` holds it, four digits of week until 2161). The
   era letter went to `b` with the pads (2026-12-02), so every board, and the record on each phone
   (ghost v4), started from zero: a time with clocks off it does not race one without. A run on this
-  phone carries its week (`wk`); a record from another week neither goes up to the board nor counts
-  among the rivals (`thisWeek`). **Before the launch**: the privacy page must say a Derrape player's time and run are kept
+  phone carries its week (`wk`); a record from another week neither goes up to the week's board nor counts
+  among the rivals (`thisWeek`). **And each course has its board of all time** (the owner, 2026-12-02), keyed
+  without the week (`everKey`, `c07b-1680`, the key every board had before the week's): a run goes on
+  both, each keeping the player's best (`submit` → `{ week, ever }`), and a record on this phone from
+  another week goes up to that one alone. «Siempre» shows it joined with the week's times (a time driven
+  on 2026-12-02, before both were kept, is only on the week's). The rivals are still the week's. **Before the launch**: the privacy page must say a Derrape player's time and run are kept
   with their name (D-617 keeps the lab out of it until then).
 - **What lies on the road** (`pickups.js`; the owner, 2026-12-01: «objetos en el camino que permitan
   hacer una aceleración o bien ganar tiempo»; 2026-12-02: pushes of speed, never time off): **boost
