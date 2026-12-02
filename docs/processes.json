@@ -99,6 +99,11 @@
           "date": "2026-10-13",
           "what": "D-298 entró sin marcar D-290 y D-291 como corregidas ni sumarse al índice; lo arregló documentación después",
           "commit": "b38b4c35"
+        },
+        {
+          "date": "2026-12-02",
+          "what": "Derrape's old ghost pick decision was left unmarked as superseded when rivals replaced it; documentation fixed it after",
+          "commit": "75ee35ad5"
         }
       ],
       "mechanism": null
@@ -1724,12 +1729,12 @@
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-12-01",
-      "to": "0b4baa325cb00b8eb5e5a251052fd84cb05b09ca"
+      "date": "2026-12-02",
+      "to": "0fbf4d74129ba7a86eba2e741058ca34c6f6de70"
     },
     "usability": {
-      "date": "2026-12-01",
-      "to": "0b4baa325cb00b8eb5e5a251052fd84cb05b09ca"
+      "date": "2026-12-02",
+      "to": "0fbf4d74129ba7a86eba2e741058ca34c6f6de70"
     },
     "ideas": {
       "date": "2026-11-26",
