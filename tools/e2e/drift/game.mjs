@@ -338,17 +338,19 @@ for (const width of [375, 320]) {
       localStorage.clear(); sessionStorage.clear();
       const E = await import('/labs/drift/engine.js'), T = await import('/labs/drift/tracks.js'), Gh = await import('/labs/drift/ghost.js');
       const P = await import('/labs/drift/pacer.js'), R = await import('/labs/drift/rivals.js');
-      const track = E.buildTrack(T.TRACKS[T.courseFor(Date.now())]), k = R.boardKey(track);
+      const track = E.buildTrack(T.TRACKS[T.courseFor(Date.now())]), k = R.boardKey(track), ke = R.everKey(track);
       const ana = P.pacerGhost(track, { level: 'expert' }), luis = P.pacerGhost(track, { level: 'intermediate' }), me = P.pacerGhost(track, { level: 'novice' });
       // (a run of this week: only such a run goes on the week's board)
       Gh.keep({ ...me, sim: undefined, wk: T.weekOf(Date.now()) });
       const at = Date.now(), cheat = { ...ana, time: 30000, clock: 30000 + (ana.clock - ana.time) };
       const times = { aaaa0001: { t: ana.time, n: 'Ana', co: 'CL', at }, aaaa0002: { t: luis.time, n: 'Luis', at }, aaaa0003: { t: 30000, n: 'Rayo', at } };
       const ghosts = { aaaa0001: { t: ana.time, g: R.encode(ana) }, aaaa0002: { t: luis.time, g: R.encode(luis) }, aaaa0003: { t: 30000, g: R.encode(cheat) } };
-      localStorage.setItem('juegos-de-salon:prueba:records-db', JSON.stringify({ driftTimes: { [k]: times }, driftGhosts: { [k]: ghosts }, records: { todoterreno: { siempre: { bbbb0001: { n: 'Jiri', co: 'US', s: 90, ms: 1, k: 1 }, bbbb0002: { n: 'Mica', co: 'CL', s: 80, ms: 1, k: 2 }, bbbb0003: { n: 'Pedro', co: 'BR', s: 70, ms: 1, k: 3 }, bbbb0004: { n: 'Sofía', co: 'AR', s: 60, ms: 1, k: 4 } } } } }));
+      // (and one who drove it in another week: on the board of all time only)
+      const olga = { t: luis.time + 700, n: 'Olga', at };
+      localStorage.setItem('juegos-de-salon:prueba:records-db', JSON.stringify({ driftTimes: { [k]: times, [ke]: { aaaa0004: olga } }, driftGhosts: { [k]: ghosts, [ke]: { aaaa0004: { t: olga.t, g: R.encode({ ...luis, time: olga.t }) } } }, records: { todoterreno: { siempre: { bbbb0001: { n: 'Jiri', co: 'US', s: 90, ms: 1, k: 1 }, bbbb0002: { n: 'Mica', co: 'CL', s: 80, ms: 1, k: 2 }, bbbb0003: { n: 'Pedro', co: 'BR', s: 70, ms: 1, k: 3 }, bbbb0004: { n: 'Sofía', co: 'AR', s: 60, ms: 1, k: 4 } } } } }));
       // A profile on this phone (the test store), so its record goes up to the board from the cover
       const { jugador } = await import('/assets/js/jugador.js'); const J = await jugador(); await J.crear('Eva', '1234');
-      return JSON.stringify({ k, ana: ana.time, luis: luis.time, me: me.time, jid: J.yo().jid });
+      return JSON.stringify({ k, ke, ana: ana.time, luis: luis.time, me: me.time, jid: J.yo().jid });
     })()`));
     await b.go(SITE + '/labs/drift/?x');
     ok(await b.until('!!window.__drift.rivals', 15000), `320: rivals: found on the cover`);
@@ -359,8 +361,11 @@ for (const width of [375, 320]) {
     ok(!rv.some(r => r.name === 'Rayo'), '320: rivals: a time no person could drive is left out');
     // The rivals are the ranking's three just above the player, by the names it shows (the owner, 2026-12-01)
     ok(await b.until("document.querySelectorAll('#board .rk-fila').length >= 3", 15000), '320: cover ranking: shown under «Jugar»');
+    // (the week's ranking: the rivals are this week's; «Siempre», the first tab, also has other weeks' times)
+    await b.evaluate("document.querySelector('#board .rk-seg [data-p=semana]').click(); 1");
     const aboveMe = JSON.parse(await b.evaluate("(f => JSON.stringify(f.slice(Math.max(0, f.findIndex(x => x.classList.contains('yo')) - 3), f.findIndex(x => x.classList.contains('yo'))).map(x => x.querySelector('.rk-n').textContent.replace(/^\\S+\\u00a0/, ''))))([...document.querySelectorAll('#board .rk-fila')])"));
     ok(JSON.stringify(aboveMe) === JSON.stringify(rv.map(r => r.n)), `320: rivals: the very three the ranking shows above the player (${JSON.stringify(aboveMe)})`);
+    await b.evaluate("document.querySelector('#board .rk-seg [data-p=siempre]').click(); 1");
     const box = (await b.evaluate("document.getElementById('ghost-rivals').hidden ? '' : document.getElementById('ghost-rivals').textContent")).replace(/ /g, ' ');
     ok(box === `Tus rivales: ${rv[0].n}, ${rv[1].n} y ${rv[2].n}.`, `320: rivals: the cover names them, nothing more («${box}»)`);
     // (under the choice of whom to race: the owner, 2026-12-02)
@@ -378,7 +383,7 @@ for (const width of [375, 320]) {
     ok(board.some(x => /Jiri|Mica|Pedro|Sofía/.test(x)) && !board.some(x => /Rayo/.test(x)), '320: cover ranking: the stand-ins from the all-round ranking, no impossible time');
     ok(board.some(x => /Eva \(tú\)/.test(x)), "320: cover ranking: the player's own row");
     // As every game's cover (C-8, cover-dialogs): «Empezar», then «📖 Instrucciones» and «👤 Entrar» in one
-    // row, the steps folded into a dialog; the ranking with its tabs «Semana» and «Amigos» (the week's, since 2026-12-02)
+    // row, the steps folded into a dialog; the ranking with its tabs «Siempre», «Semana» and «Amigos»
     ok(await b.evaluate("!!document.getElementById('btn-instrucciones') && !!document.getElementById('btn-cuenta') && !document.querySelector('#screen-intro details.panel')"), '320: cover: «Instrucciones» and «Entrar» as every cover, the steps not on the page');
     // The instructions show the thumb at work (how-demo.js; the owner, 2026-12-01): open, the car is driven
     // and the mark's dot moves; closed, it stops
@@ -391,11 +396,20 @@ for (const width of [375, 320]) {
     await sleep(400);
     const still = await b.evaluate(dotAt); await sleep(800);
     ok(await b.evaluate(dotAt) === still, '320: instructions: closed, the demo stops');
-    ok(await b.evaluate("[...document.querySelectorAll('#board .rk-seg button')].map(x => x.textContent).join() === 'Semana,Amigos' && document.querySelector('#board .rk-seg .on').dataset.p === 'semana'"), '320: cover ranking: the tabs «Semana» (on) and «Amigos»');
+    // «Siempre» first and on (the owner, 2026-12-02): the course's board of all time, with the week's times
+    // and the one driven in another week; «Semana» without her
+    ok(await b.evaluate("[...document.querySelectorAll('#board .rk-seg button')].map(x => x.textContent).join() === 'Siempre,Semana,Amigos' && document.querySelector('#board .rk-seg .on').dataset.p === 'siempre'"), '320: cover ranking: the tabs «Siempre» (on), «Semana» and «Amigos»');
+    const listed = "document.querySelector('#board .rk-lista').innerText.replace(/\\s+/g, ' ')";
+    const always = await b.evaluate(listed);
+    ok(/Olga/.test(always) && /Luis/.test(always) && /Eva \(tú\)/.test(always) && !/Rayo/.test(always), `320: cover ranking: «Siempre» has every week's times («${always}»)`);
+    ok(await b.evaluate(`(r => r?.t === ${seeded.me})(JSON.parse(localStorage.getItem('juegos-de-salon:prueba:records-db')).driftTimes['${seeded.ke}']['${seeded.jid}'])`), '320: cover ranking: the record on this phone went up to the board of all time too');
+    await b.evaluate("document.querySelector('#board .rk-seg [data-p=semana]').click(); 1");
+    const weekly = await b.evaluate(listed);
+    ok(!/Olga/.test(weekly) && /Luis/.test(weekly) && /Eva \(tú\)/.test(weekly), `320: cover ranking: «Semana» has this week's only («${weekly}»)`);
     await b.evaluate("document.querySelector('#board .rk-seg [data-p=amigos]').click(); 1");
     const friends = await b.evaluate("document.querySelector('#board .rk-lista').innerText.replace(/\\s+/g, ' ')");
     ok(/Eva \(tú\)/.test(friends) && !/Mica|Pedro|Jiri/.test(friends), `320: cover ranking: «Amigos» has the player and no stand-in («${friends}»)`);
-    await b.evaluate("document.querySelector('#board .rk-seg [data-p=semana]').click(); 1");
+    await b.evaluate("document.querySelector('#board .rk-seg [data-p=siempre]').click(); 1");
     await b.evaluate("document.getElementById('board').scrollIntoView({ block: 'center' }); 1");
     await b.shot('cover-ranking-320');
     await b.evaluate("scrollTo(0, 0); 1");

@@ -8,7 +8,7 @@ import * as E from './engine.js';
 import { TRACKS, ROTATION, WEEKS, weekOf, courseName } from './tracks.js';
 import { LOCALES } from './rules.js';
 const RULES_ES = LOCALES.es.ui, RULES_EN = LOCALES.en.ui;
-import { SPREAD, EASY, ladder, floorOf, realistic, choose, encode, decode, boardKey, thisWeek, rivalsWords, RIVALS, LADDER, FLOOR } from './rivals.js';
+import { SPREAD, EASY, ladder, floorOf, realistic, choose, encode, decode, boardKey, everKey, thisWeek, rivalsWords, RIVALS, LADDER, FLOOR } from './rivals.js';
 import { pacerGhost, raceOf, ACE } from './pacer.js';
 
 let n = 0;
@@ -111,6 +111,10 @@ await ok('a course’s key on the board is its id, the era, the week and its len
   assert.equal(boardKey(track, now), `${track.id}b${week}-${Math.round(track.length)}`);
   assert.notEqual(boardKey(track, now), boardKey(track, next), 'next week, another board');
   assert.equal(boardKey(track, now), boardKey(track, now + 864e5), 'the same week, the same board');
+  // The board of all time: the same course, no week, a key the rules take
+  assert.equal(everKey(track), `${track.id}b-${Math.round(track.length)}`);
+  assert.match(everKey(track), /^[a-z0-9]{1,12}-[0-9]{2,5}$/);
+  assert.notEqual(everKey(track), boardKey(track, now));
   // (the longest id, a week of 4 digits until 2161: the rules' key)
   for (const id of [...WEEKS, 'mercer']) assert.match(boardKey(E.buildTrack(TRACKS[id]), Date.UTC(2161, 0, 1)), /^[a-z0-9]{1,12}-[0-9]{2,5}$/, id);
   // (only a run of this week goes on the week's board)
