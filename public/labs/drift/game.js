@@ -363,26 +363,18 @@ function setControls() {
 }
 
 /**
- * No countdown while the game is in the lab (the owner, 2026-11-27: three seconds lost on every
- * test): the stage is live at once and the clock waits for the first throttle, as it always did.
- * `COUNTDOWN = true` brings back the shared 3, 2, 1 (decided before a launch, PROGRESS.md "Later").
+ * The shared 3, 2, 1, ¡A jugar! (D-105) over the stage, the car seen through it (the owner, 2026-12-01:
+ * «con el estilo clásico de Juegos de Salón pero dentro de la vista del auto antes de partir»; style.css
+ * makes its layer see-through here). Control comes when «¡A jugar!» has gone (the owner: «los controles
+ * se activan al desaparecer el mensaje»), and the clock still waits for the first throttle.
  */
-const COUNTDOWN = false;
-
-/** The shared 3, 2, 1; control comes back when it says «¡A correr!». Without it, control is at once. */
 function countdown() {
-  if (!COUNTDOWN) {
-    if (S.g.mode !== 'done') { S.live = true; S.last = performance.now(); }
-    return;
-  }
   S.live = false;
-  cuentaRegresiva({ titulo: T.title, ya: T.go }).then(() => {
-    if (S.g.mode === 'done') return;
+  cuentaRegresiva({ titulo: T.title, ya: T.go }).then(ms => setTimeout(() => {
+    if (S.g.mode === 'done' || !$('#screen-play').classList.contains('active')) return;
     S.live = true;
     S.last = performance.now();
-    // The clock of a resumed run goes on at the first step, as it stopped
-    if (S.g.t > 0 && S.g.mode === 'ready') S.g.mode = 'play';
-  });
+  }, ms));
 }
 
 function frame(now) {
@@ -780,6 +772,6 @@ window.__drift = {
     for (let i = 0; i < 120 * 20 && pitting(g) && !parked(g, g.track.pit); i++) E.step(g, park(g, g.track.pit));
     g.events.length = 0;
   },
-  countdownMs: COUNTDOWN ? 3000 + CUENTA_SALE_MS : 0,
+  countdownMs: 3000 + CUENTA_SALE_MS,
 };
 init();

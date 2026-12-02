@@ -13,6 +13,9 @@
 /* (no slide-in: its kept transform would make the fixed stage fixed to the screen block, not the screen) */
 #screen-play.active { display: block; animation: none; }
 body.jugando { overflow: hidden; }
+/* The shared 3, 2, 1, ¡A jugar! (base.css .cuenta) seen through: over the stage, the car behind it */
+body.jugando .cuenta { background: transparent; backdrop-filter: none; text-shadow: var(--shadow-text); }
+body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) var(--s-16); border-radius: var(--r-pill); background: var(--drift-shade); }
 .dr-stage {
   position: fixed; inset: 0; z-index: 20; overflow: hidden; background: var(--bg);
   --aire-tablero: 0px;   /* (the board's air below it, D-309: none on a stage that is the whole screen; it has no buttons under it) */
