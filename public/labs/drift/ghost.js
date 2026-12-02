@@ -119,6 +119,26 @@ export function bonusAt(ghost, tMs) {
  * How far behind the ghost (s) the car is at this progress: the race clock now minus the ghost's race
  * clock when it first got this far. Null before the ghost has data for it.
  */
+/**
+ * The same on the road (s): the steps' clock now (`g.t`) minus the ghost's when it first got this far,
+ * the clocks taken off by either not counted, so + means the ghost is ahead on the road right now (the
+ * live standings, standings.js).
+ */
+export function roadGapAt(ghost, progress, stepsMs) {
+  const s = ghost.s, n = s.length / 5;
+  let best = -Infinity;
+  for (let i = 0; i < n; i++) {
+    const p = s[i * 5 + 4];
+    if (p > best) best = p;
+    if (best >= progress && progress > 1) {
+      const prev = i ? s[(i - 1) * 5 + 4] : 0, k = p > prev ? (progress - prev) / (p - prev) : 1;
+      return (stepsMs - (i - 1 + Math.max(0, Math.min(1, k))) * SAMPLE_MS) / 1000;
+    }
+  }
+  // (past its last sample: the ghost has finished, so it is ahead by how long ago it did)
+  return n && progress > 1 ? (stepsMs - (n - 1) * SAMPLE_MS) / 1000 : null;
+}
+
 export function gapAt(ghost, progress, tMs, pace = 1) {
   const s = ghost.s, n = s.length / 5;
   let best = -Infinity;

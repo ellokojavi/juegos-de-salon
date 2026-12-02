@@ -896,7 +896,8 @@ export function escena3d(canvas) {
       const along = ((ghost.x - eye[0]) * tx + (ghost.y - eye[1]) * ty) / d2;   // 1 at the car, 0 at the camera
       // …and as it comes near the player's own car: at the start the ghosts stand where the player does, and
       // three see-through cars on top of the player's read as a blur for the first ten seconds
-      const fade = Math.min(1, Math.max(0, (along - 0.45) / 0.4)) * smooth(GHOST_FADE[0], GHOST_FADE[1], Math.hypot(ghost.x - x, ghost.y - y));
+      // …and past its finish, as it runs on and goes (`vanish`, game.js ghostPose)
+      const fade = Math.min(1, Math.max(0, (along - 0.45) / 0.4)) * smooth(GHOST_FADE[0], GHOST_FADE[1], Math.hypot(ghost.x - x, ghost.y - y)) * (ghost.vanish ?? 1);
       if (fade > 0) {
         const GT = [1, 1, 1.05, 0.4 * fade];
         mat4.pose(MF, ghost.x, ghost.y, ghost.z, ghost.h, ghost.pitch);

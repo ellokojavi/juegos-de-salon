@@ -205,7 +205,7 @@ const CAMP_COLS = ['#e8443a', '#3ad1ff', '#ffd23f', '#f4f1e6', '#7ee06a', '#ff7a
  * carries them; without a profile, the car's number. Drawn where each banner stands (scenery.js `banners`).
  */
 export function bannerMesh(m, lv) {
-  const L = BANNER.len / 2, z0 = 0.95, z1 = 2.05, paint = rgb(PAINTS[lv.colour] || PAINTS.pink), cloth = rgb('#f6f2e6'), ink = rgb('#1c1c22');
+  const L = BANNER.len / 2, z0 = BANNER.z0, z1 = BANNER.z1, paint = rgb(PAINTS[lv.colour] || PAINTS.pink), cloth = rgb('#f6f2e6'), ink = rgb('#1c1c22');
   for (const y of [-L, L]) m.box(-0.02, y, (z1 + 0.15) / 2, 0.04, 0.04, (z1 + 0.15) / 2, 0, rgb('#d9d4c4'));
   // (read from +x, the reader's right is +y)
   const rect = (y0, y1, a, b, colour, x = 0) => m.quad([x, y0, a], [x, y1, a], [x, y1, b], [x, y0, b], colour);
