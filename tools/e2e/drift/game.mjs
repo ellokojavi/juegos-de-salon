@@ -387,6 +387,7 @@ for (const width of [375, 320]) {
     // once: no laps, gates counted, its own goal in the rules, and the result with no pits to roll to
     await b.go(SITE + '/labs/drift/?z');
     ok(await b.evaluate("document.querySelectorAll('#course-pick button').length === 2 && document.querySelector('#course-pick [data-course=circuit]').getAttribute('aria-pressed') === 'true'"), '320: stage: the cover offers the circuit (picked) or the stage');
+    ok(await b.evaluate("(c => ['#ghost-pick', '#livery', '#btn-play'].every(q => c.compareDocumentPosition(document.querySelector(q)) & Node.DOCUMENT_POSITION_FOLLOWING))(document.getElementById('course-pick'))"), '320: stage: the circuit or the stage is the first choice, every choice above «Empezar»');
     ok(/^🏁 Da 2 vueltas/.test(await b.evaluate("document.getElementById('how').children[0].textContent")), '320: stage: the circuit\'s goal is two laps');
     await b.evaluate("document.querySelector('#course-pick [data-course=special]').click(); 1");
     ok(/^🚩 Corre la etapa de punta a punta/.test(await b.evaluate("document.getElementById('how').children[0].textContent")), `320: stage: its goal says end to end («${await b.evaluate("document.getElementById('how').children[0].textContent")}»)`);
