@@ -45,8 +45,13 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   have driven it (`realistic`: its circuit, every lap, never over 66 m/s between two samples, its clock
   matching its samples, no more clocks than the road holds, and no faster than 0.97 × the ace's time),
   and one that fails is dropped for the next. Under «Jugar» the cover names them («Tus rivales: 🇨🇱 Ana
-  0:46.0 · Luis 0:59.2 · 🤖 1:06.4.»), says what 🤖 is and the player's place («Vas 3.º en este
-  circuito.»); without a profile, a link to make one. Up to three ghosts race. A real player's name floats
+  0:46.0 · Luis 0:59.2 · 🤖 1:06.4.»), and says what 🤖 is; without a profile, a link to make
+  one. Under that, **the circuit's ranking** (`cover-board.js`, the owner, 2026-12-01, «según el canon
+  de portada»): the site's ranking panel with the first three (🥇🥈🥉, the flag and name, the time) and,
+  after «⋯», the player's own row with its place, the one place the cover gives. For now (TEMPORARY, while
+  the boards are nearly empty: the owner, «usa data temporal de ranking de otros juegos para simular los
+  top-3 contendores») three stand-ins stand among the real times: the ladder's fastest, third and sixth
+  virtual times under names borrowed from the all-round ranking, fixed per circuit. Up to three ghosts race. A real player's name floats
   over their car, small and see-through like the ghost (`ghost-label.js` `SEE_THROUGH` 0.5; the owner,
   2026-12-01: «el nombre debe aparecer arriba para incentivar al usuario a alcanzarlos … que no se vea
   tanto para que no distraiga al jugador. Solo que lo pueda leer»); a virtual driver races as a plain
