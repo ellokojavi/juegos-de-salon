@@ -115,9 +115,10 @@ async function findRivals(track) {
   // (the week's board holds the week's runs: a record on this phone from another week does not go up)
   const kept = loadGhost(track.id, track.length), own = thisWeek(kept) ? kept : null;
   let online = J && jid ? await boardMine(J, track).catch(() => null) : null;
-  // A record on this phone better than the board's (made before the profile, or offline): it goes up now
-  if (J && jid && own && (online === null || own.time < online) && realistic(own, track, floor)) {
-    if (await boardSubmit(J, track, own).catch(() => false)) online = own.time;
+  // A record on this phone better than the board's (made before the profile, or offline): it goes up
+  // now, to the board of all time and, driven this week, to the week's
+  if (J && jid && kept && realistic(kept, track, floor)) {
+    if ((await boardSubmit(J, track, kept, { week: !!own }).catch(() => null))?.week) online = own.time;
   }
   const t = [own?.time, online].filter(Number.isFinite);
   const me = { jid, t: t.length ? Math.min(...t) : null };
@@ -152,7 +153,7 @@ async function findRivals(track) {
   return { rivals: [], rank: null, profile: !!jid };
 }
 /* ---------------- The circuit's ranking on the cover (cover-board.js) ---------------- */
-const BD = { id: '', data: null, names: new Map(), tab: 'semana' };
+const BD = { id: '', data: null, names: new Map(), tab: 'siempre' };
 /** The stand-ins' virtual drivers: the ladder's fastest, one an eighth behind and one a third behind (cover-board.js `standPick`). */
 const standVirtual = standPick;
 /** The borrowed names of a circuit's stand-ins, read once. */
@@ -165,17 +166,27 @@ async function findBoard(track) {
   const virtual = await ladderFor(track), floor = floorOf(virtual);
   const J = await jugador().catch(() => null), jid = J?.yo()?.jid || null;
   const kept = loadGhost(track.id, track.length), own = thisWeek(kept) ? kept : null;
-  const [real, online] = J ? await Promise.all([
-    above(J, track, null).then(v => v.rows.filter(r => r.t >= floor)).catch(() => []),
-    jid ? boardMine(J, track).catch(() => null) : null,
-  ]) : [[], null];
+  const rowsOf = ever => above(J, track, null, { ever }).then(v => v.rows.filter(r => r.t >= floor)).catch(() => []);
+  const [real, all, online, onlineEver] = J ? await Promise.all([
+    rowsOf(false), rowsOf(true),
+    jid ? boardMine(J, track).catch(() => null) : null, jid ? boardMine(J, track, { ever: true }).catch(() => null) : null,
+  ]) : [[], [], null, null];
+  // Of all time: that board's times and the week's (a time driven before both were kept is only on the
+  // week's), each player's best
+  const best = new Map();
+  for (const r of [...all, ...real]) if (!best.has(r.jid) || r.t < best.get(r.jid).t) best.set(r.jid, r);
+  const ever = [...best.values()].sort((a, b) => a.t - b.t);
   if (J) await namesFor(J, track);
   const t = [own?.time, online].filter(Number.isFinite);
   const me = { jid, t: t.length ? Math.min(...t) : null, n: J?.yo()?.n, co: J?.yo()?.co };
+  const tEver = [kept?.time, online, onlineEver].filter(Number.isFinite);
+  const meEver = { ...me, t: tEver.length ? Math.min(...tEver) : null };
+  const names = BD.names.get(track.id) || [];
   // «Amigos»: the player's friends' real times and the player's own, as every ranking's tab
   const friends = new Set(Object.keys(J?.amigos?.() || {}));
   return {
-    semana: boardRows({ real, virtual: standVirtual(virtual), names: BD.names.get(track.id) || [], me }),
+    siempre: boardRows({ real: ever, virtual: standVirtual(virtual), names, me: meEver }),
+    semana: boardRows({ real, virtual: standVirtual(virtual), names, me }),
     amigos: { ...boardRows({ real: real.filter(r => friends.has(r.jid) || r.jid === jid), me }), friends: friends.size },
   };
 }
@@ -185,13 +196,15 @@ function refreshBoard() {
   if (!def) return;
   if (BD.id !== def.id) { BD.id = def.id; BD.data = null; }
   const id = def.id;
-  BD.busy = findBoard(builtOf(def)).catch(() => ({ semana: { top: [], mine: null }, amigos: { top: [], mine: null } }))
+  BD.busy = findBoard(builtOf(def)).catch(() => ({ siempre: { top: [], mine: null }, semana: { top: [], mine: null }, amigos: { top: [], mine: null } }))
     .then(d => { if (BD.id === id) { BD.data = d; paintBoard(); } return d; });
   paintBoard();
 }
 /**
  * The ranking panel, as every game's (ranking.js bloqueRanking, ranking.css): «Ranking de Derrape», the
- * tabs «Semana» (this course's board this week, the owner, 2026-12-02: «agrega ranking semanal»; «Siempre» until then) and «Amigos», ten rows of a medal or the place, the flag and the
+ * tabs «Siempre» (this course's board of all time, first: the owner, 2026-12-02, «agreguémoslo como primer
+ * tab. El ranking de la semana queda como segundo y el de amigos tercero»), «Semana» (this course's board
+ * this week) and «Amigos» (the week's, among friends), ten rows of a medal or the place, the flag and the
  * name (a tap opens that player's sheet, under ranking-peek), the time in yellow and, in grey, how far
  * behind the first; the player's own row after «⋯» when it is not among them.
  */
@@ -211,10 +224,10 @@ function paintBoard() {
     : !d.top.length ? [el('p', { class: 'muted rk-centro' }, empty)]
     : [...d.top.map(row), ...(d.mine ? [el('div', { class: 'rk-sep', 'aria-hidden': 'true' }, '⋯'), row(d.mine)] : [])];
   if (d && BD.tab === 'amigos' && d.top.length < 2 && d.top.length) list.push(el('p', { class: 'muted rk-centro' }, R.emptyFriends));
-  const tabs = el('div', { class: 'rk-seg', role: 'tablist' }, ['semana', 'amigos'].map(p => el('button', {
+  const tabs = el('div', { class: 'rk-seg', role: 'tablist' }, ['siempre', 'semana', 'amigos'].map(p => el('button', {
     type: 'button', role: 'tab', 'data-p': p, class: p === BD.tab ? 'on' : '', 'aria-selected': String(p === BD.tab),
     onClick: () => { SFX.tap(); BD.tab = p; paintBoard(); },
-  }, p === 'semana' ? R.week : R.friends)));
+  }, { siempre: R.always, semana: R.week, amigos: R.friends }[p])));
   box.dataset.pestana = BD.tab;
   box.replaceChildren(el('p', { class: 'lead rk-titulo' }, fmt(R.titleOf, { game: T.title })), tabs, el('div', { class: 'rk-lista', 'aria-live': 'polite' }, ...list));
   // A tap on a name opens that player's sheet, as in every ranking (player-peek.js; lab: #seccion-ranking-peek)
@@ -758,7 +771,7 @@ function finish() {
   if (better(run, G.own)) G.newRecord = keepGhost(run);
   // On the circuit's board, if better than the player's time there (a profile needed); then the rivals
   // again, for the next run (this one may have passed some)
-  if (run) G.board = jugador().then(J => boardSubmit(J, g.track, run).then(async took => ({ took, rank: took ? (await above(J, g.track, run.time)).rank : null })))
+  if (run) G.board = jugador().then(J => boardSubmit(J, g.track, run).then(async ({ week: took }) => ({ took, rank: took ? (await above(J, g.track, run.time)).rank : null })))
     .catch(() => null).finally(refreshRivals);
   save(true);
   finalStandings(g);
