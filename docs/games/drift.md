@@ -129,9 +129,13 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
 - **Hills and jumps** (`relief.js`): hills and valleys round the whole lap (uphill takes speed,
   downhill gives it), crests and whoops that throw the car at speed, and a ramp across the road on some
   circuits. In the air the car steers a little (`airSteer`).
-- **Pace notes** (`notes.js`): about 2.5 s before each bend a note under the clock reads its direction
-  and grade, from 6 (flat out, 200 m or more) to 1 (the lap's tight bend, under 42 m); grades 2 and 1
-  are yellow, and red chevron boards stand on their outside.
+- **Pace notes** (`notes.js`): about 2.5 s before each bend a note under the clock shows it as an arrow
+  bent as far as the bend turns, its grade worked out from 6 (flat out, 200 m or more) to 1 (the lap's tight
+  bend, under 42 m) but not written: the arrow's colour says how sharp (`BANDS`; the owner, 2026-12-01,
+  option C of the curve icons without the chevron board, «la mantendremos más simple así»): lime easy (6, 5),
+  yellow medium (4, 3), orange sharp (2), red a hairpin (1: brake). A chicane's second bend comes smaller;
+  a screen reader hears «Curva cerrada a la derecha, y luego curva media a la izquierda». Red chevron
+  boards stand on the outside of grades 2 and 1.
 - Before a run, the shared 3, 2, 1, «¡A jugar!» (D-105) over the stage, see-through so the car shows
   behind it (the owner, 2026-12-01); control comes when «¡A jugar!» has gone. The clock starts with the
   first touch after it, and counts in engine steps, so a slow phone plays in slow motion and never gets a different

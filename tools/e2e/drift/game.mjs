@@ -280,6 +280,8 @@ for (const width of [375, 320]) {
   // The pace notes (the redesign, A1): the next bend's direction and grade, before it comes
   ok(await b.until("!document.getElementById('note').hidden && /izquierda|derecha/.test(document.getElementById('note').getAttribute('aria-label'))", 40000), `${width}: a pace note reads the next bend («${await b.evaluate("document.getElementById('note').getAttribute('aria-label')")}»)`);
   ok(await b.evaluate("document.querySelectorAll('#note svg path').length >= 2"), `${width}: the note draws its arrow`);
+  // (option C without the board, the owner, 2026-12-01: the arrow alone, coloured by how sharp; no number)
+  ok(await b.evaluate("[...document.querySelectorAll('#note .dr-note-bend')].every(x => ['soft', 'medium', 'sharp', 'hairpin'].includes(x.dataset.band) && !/\\d/.test(x.textContent) && getComputedStyle(x).color !== getComputedStyle(document.getElementById('note')).color)"), `${width}: the note's arrow is coloured by how sharp, no number`);
   await b.shot(`note-${width}`);
   await b.evaluate('window.__drift.drive(); 1');
   ok(await b.until("document.querySelector('#screen-result.active')", 8000), `${width}: ghost: the run reaches the result`);

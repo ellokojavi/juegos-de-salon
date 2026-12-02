@@ -42,7 +42,7 @@ import { garage } from './garage.js';
 import { scoreOf, sectors, squares } from './result.js';
 import { park, parked } from './finale.js';
 import { pacerGhost, medalsOf, medalFor } from './pacer.js';
-import { paceNotes, notesAhead, arrowPath } from './notes.js';
+import { paceNotes, notesAhead, arrowPath, bandOf } from './notes.js';
 import { WORTH } from './pickups.js';
 import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, raceProgress, ghostName } from './ghost.js';
 import { order as standOrder, EVERY_MS as STAND_MS } from './standings.js';
@@ -688,7 +688,8 @@ function bendOf(n) {
   for (const [d, cls] of [[line, 'line'], [head, 'head']]) {
     const p = document.createElementNS(SVG, 'path'); p.setAttribute('d', d); p.setAttribute('class', cls); svg.append(p);
   }
-  return el('span', { class: 'dr-note-bend', 'data-grade': n.grade }, svg, String(n.grade) + (n.tightens ? '!' : ''));
+  // (the arrow alone, coloured by how sharp: notes.js BANDS)
+  return el('span', { class: 'dr-note-bend', 'data-grade': n.grade, 'data-band': bandOf(n.grade) }, svg);
 }
 /** Shows the note(s) ahead of the car, rebuilt only when they change. */
 function paintNote(g) {
@@ -701,8 +702,9 @@ function paintNote(g) {
   box.hidden = !now.length;
   if (!now.length) return;
   box.replaceChildren(...now.map(bendOf));
-  const say = n => fmt(n.dir === 'L' ? T.noteL : T.noteR, { g: n.grade }) + (n.tightens ? ', ' + T.noteTight : '');
-  box.setAttribute('aria-label', now.map(say).join(', ' + T.noteThen + ' '));
+  const band = { soft: T.bandSoft, medium: T.bandMedium, sharp: T.bandSharp, hairpin: T.bandHairpin };
+  const say = n => fmt(n.dir === 'L' ? T.noteL : T.noteR, { b: band[bandOf(n.grade)] }) + (n.tightens ? ', ' + T.noteTight : '');
+  box.setAttribute('aria-label', now.map((n, i) => (x => i ? x[0].toLocaleLowerCase() + x.slice(1) : x)(say(n))).join(', ' + T.noteThen + ' '));
 }
 
 /* ---------------- Pause (C-6) ---------------- */
