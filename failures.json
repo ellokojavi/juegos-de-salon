@@ -8685,7 +8685,11 @@
       "error": "✗ 320: rivals: only real players' names float over the cars, see-through ([])",
       "signature": "105b238565",
       "date": "2026-12-02T01:12:49.002Z",
-      "fix": null,
+      "fix": {
+        "commit": "b7be7ffa47c13cdd89b591893dc7b59a3da742ab",
+        "date": "2026-12-02T01:29:29.707Z",
+        "stat": "20 file(s) +227 −143: changelog/drift-curves.md, docs/games/drift.md, docs/rally/PROGRESS.md, docs/rally/v2/handling.md, public/labs/drift/circuits-day.js, …"
+      },
       "flaky": false
     }
   ]
