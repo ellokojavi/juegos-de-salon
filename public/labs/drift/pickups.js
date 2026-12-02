@@ -1,47 +1,83 @@
 /**
- * Drift: what lies on the road to pick up (the owner, 2026-12-01: «obtener medallas o objetos en el
- * camino que permitan hacer una aceleración o bien ganar tiempo … Veamos la cantidad y el tipo de
- * incentivo correcto»). Three kinds, each lap, the same for everyone (placed from the circuit's own
- * shape, no randomness):
+ * Drift: what lies on the road, the boost pads (the owner, 2026-12-02: «¿darle boosts de velocidad en la
+ * carrera … o bonos de tiempo?»; boosts, so the time is the time the car crossed the line; option C, «una
+ * placa pintada en el camino», «dark pad, glowing chevrons … the chevrons move in the direction of the
+ * arrows»). Every pad fires the turbo (engine.js `g.boost`): the same push, for longer on a longer pad.
+ * Three kinds, each lap, the same for everyone (placed from the circuit's own shape, no randomness):
  *
- *   clock   ⏱️ −1 s off the race clock. One per 500 m of the lap (three or four), on the straighter stretches, 3.5 m
- *           off the centre, one side then the other: the car must be put there.
- *   gold    ⏱️ −3 s. One a lap, at the exit of the lap's tightest bend, on its outside, a metre from
- *           the kerb: where a car that came out of the bend too fast meets the barrier. The risk is
- *           the price: a hit costs about as much as it gives.
- *   arch    ⚡ a turbo (level 2's push for ARCH_TIME s). One a lap, at the start of its longest straight:
- *           an arch over part of the road, chevrons on the road under it, so a car that passes it speeds
- *           up (the owner, 2026-12-01: «cambia el anillo de velocidad por un arco de velocidad o algo que
- *           denote que al pasar debiese el auto acelerar»). It spans ARCH_HALF m either side of its
- *           middle, ARCH_OFF m off the centre on the inside of the bend that follows, so a car that does
- *           not go under it gets nothing (the owner, 2026-12-01: «debe cubrir parte de la pista, no
- *           completamente, para que un usuario que no pase por él no tenga el beneficio»).
+ *   short   ⚡ one chevron: the turbo for BOOST.short s. One per 500 m of the lap where the road allows,
+ *           3.5 m off the centre, one side then the other: the car must be put there.
+ *   long    ⚡ three chevrons: the turbo for BOOST.long s. One a lap, at the start of a long straight.
+ *   arch    ⚡ a long pad under an arch over part of the road (the owner, 2026-12-01: «un arco de velocidad
+ *           … que denote que al pasar debiese el auto acelerar»), at the start of the lap's longest
+ *           straight, ARCH_OFF m off the centre on the inside of the bend that follows; ARCH_HALF m either
+ *           side of its middle, so a car that does not go under it gets nothing («debe cubrir parte de la
+ *           pista, no completamente»).
  *
- * Why these amounts: a race is two laps of about 40 s, and the medals 25 % and 40 % behind the
- * simulated expert (pacer.js). Everything on the road is worth 6 s a lap (three or four clocks and the gold);
- * the simulated expert and intermediate drive for the clocks (pacer.js `grab`), so the medals' times
- * already count them: a player who leaves them on the road gives the medals away, and one who takes
- * them all, as the expert does, races for gold. −5 and −10 s pieces would be worth a medal each and
- * make the driving count for nothing. (Two clocks a lap until the laps grew to 1 450 to 1 750 m.)
+ * Where (the owner: «un empujón que da hacia una curva y que genera un choque no sirve de nada … debemos
+ * ser cuidadosos con la posición»): a pad lies only where the road ahead stays straight for the whole
+ * push and a margin to brake after it (`need`): the boosted car's speed for the pad's seconds, plus
+ * MARGIN m; never in a bend, nor near a line, a ramp, a ford or a bridge.
  *
- * Each is taken once a lap, by driving through it (`R` m either side of it; under the arch, ARCH_HALF): it is back on the next lap. The race clock is the engine's `g.t` less `g.bonus` (engine.js `raceTime`).
+ * Each is taken once a lap, by driving over it (`R` m either side of its middle; under the arch,
+ * ARCH_HALF): it is back on the next lap.
  *
- *   place(track)   → [{ kind, s, side, x, y, h, e }], kept as track.pickups (a circuit's, and an open stage's since the rally turn)
- *   collect(g)     takes what the car drove through this step: g.bonus, the turbo, events `pickup`
+ *   place(track)   → [{ kind, s, side, x, y, h, e, i, len }], kept as track.pickups
+ *   collect(g, fire) fires the turbo of what the car drove over this step (fire(seconds)), events `pickup`
+ *   need(kind)     m of straight a pad of this kind needs ahead of it
  */
 
-/** Each kind's worth: ms off the clock, or the turbo's push. */
-export const WORTH = { clock: 1000, gold: 3000 };
-/** The arch's turbo: level 2's push, this many s. */
-export const ARCH_TIME = 1.1;
-/** How far either side of a piece the car takes it, m (half the car's width and the piece's own). */
-export const R = 1.7;
+/** Each kind's turbo, s (the arch is a long pad). */
+export const BOOST = { short: 0.8, long: 2.0, arch: 2.0 };
+/** Each kind's pad, m along the road (the arch's under it as long as a long one). */
+export const PAD = { short: 3.6, long: 7.5, arch: 7.5 };
+/** The boosted car's speed, m/s (engine.js TUNING top × boostTop, 44 × 1.28), and the room to brake after the push, m. */
+export const BOOSTED = 56, MARGIN = 50;
+/** m of straight road a pad of this kind needs ahead of it: the push and the margin. */
+export const need = kind => Math.round(BOOSTED * BOOST[kind] + MARGIN + PAD[kind]);
+/** Nearly straight: a point bends less than this (1/m). */
+export const STRAIGHT = 1 / 400;
+/** How far either side of a pad's middle the car takes it, m (half the car's width and the pad's own). */
+export const R = 1.9;
 /** The arch's reach either side of its middle, m (5.2 m of the road's 12), and its middle off the centre, m. */
 export const ARCH_HALF = 2.6, ARCH_OFF = 3;
-/** How far from the lines, the ramps and the jumps a piece stays, m (a split is not a pickup's place). */
+/** How far from the lines, the ramps and the jumps a pad stays, m (a split is not a pad's place). */
 const CLEAR = 35;
-/** The clocks' place: this far off the centre, m; the gold one this far inside the kerb. */
-const OFF = 3.5, KERB_IN = 1.1;
+/** The short pads' place: this far off the centre, m. */
+const OFF = 3.5;
+
+/**
+ * How a pad looks (the owner, 2026-12-02, treatment 3: «dark pad, glowing chevrons … make it animated, the
+ * chevrons move in the direction of the arrows»), for both scenes: a dark plate with a coloured edge
+ * (cyan on a short pad, magenta on a long one and under the arch), its chevrons pointing up the road
+ * (+x) and sliding that way, each one's colour from where it is along the pad, cyan at the back to
+ * violet and magenta at the front on a long pad (the push growing), fading in at the back and out at
+ * the front. The chevrons never use lime, yellow, orange or red: those say how sharp a bend is.
+ */
+export const PAD_COLOURS = { base: '#1b2233', edge: { short: '#4ff5e6', long: '#ff4fd8', arch: '#ff4fd8' }, glow: ['#4ff5e6', '#9b7bff', '#ff4fd8'] };
+/** A chevron, m: its length along the road and its arms' thickness; a pad's half width, m. */
+export const CHEV = { len: 1.4, arm: 0.7 }, PAD_HALF = 1.6;
+/** ms a chevron takes to slide the length of its pad. */
+export const SLIDE_MS = 900;
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+const mix = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u);
+/**
+ * A pad's look at `now` (ms; a fixed `now` draws it still): { len, half, x0 (its back, m from its middle), edge, base, chevrons: [{ x, colour }] },
+ * the colours [r, g, b] 0…1, each chevron's x its back. The arch's pad lies before it, ending under it.
+ */
+export function padLook(kind, now = 0) {
+  const len = PAD[kind] || PAD.short, half = kind === 'arch' ? ARCH_HALF : PAD_HALF, n = kind === 'short' ? 1 : 3;
+  const x0 = kind === 'arch' ? -len : -len / 2, run = len - CHEV.len - 0.4, base = hex(PAD_COLOURS.base);
+  const stops = PAD_COLOURS.glow.map(hex), phase = (now / SLIDE_MS) % 1;
+  const chevrons = Array.from({ length: n }, (_, c) => {
+    const u = (c / n + phase) % 1;
+    // (a short pad keeps its one colour, cyan; a long one goes cyan, violet, magenta toward the front)
+    const at = n === 1 ? stops[0] : u < 0.5 ? mix(stops[0], stops[1], u * 2) : mix(stops[1], stops[2], u * 2 - 1);
+    const fade = Math.min(1, u / 0.18, (1 - u) / 0.18);
+    return { x: x0 + 0.2 + u * run, colour: mix(base, at, fade) };
+  });
+  return { len, half, x0, edge: hex(PAD_COLOURS.edge[kind] || PAD_COLOURS.edge.short), base, chevrons };
+}
 
 /** An open stage shorter than this (m) carries nothing. */
 const SHORT = 600;
@@ -55,60 +91,73 @@ export function place(track) {
   const gapOf = track.loop ? (a, b) => wrapGap(L, a, b) : (a, b) => Math.abs(b - a);
   const banned = s => track.gates.some(g => gapOf(g.s, s) < CLEAR) || track.ramps.some(r => gapOf(r.s, s) < CLEAR + 10)
     || (!track.loop && (s < 100 || s > track.gates.at(-1).s - CLEAR))
-    // (nor in the water of a ford, nor where the road narrows to a bridge: a clock 3.5 m off the centre has no room there)
+    // (nor in the water of a ford, nor where the road narrows to a bridge)
     || (track.fords || []).some(f => s > f.from - CLEAR && s < f.to + CLEAR)
     || (track.narrow || []).some(n => gapOf(n.s, s) < n.len / 2 + CLEAR)
     || (track.relief || []).some(f => (f.kind === 'crest' || f.kind === 'whoops') && s > f.from - CLEAR && s < f.from + f.len + CLEAR);
+  const ahead = straightAhead(track);
   const out = [];
-  const free = s => !banned(s) && out.every(o => gapOf(o.s, s) >= 40);
+  const free = (s, apart = 40) => !banned(s) && out.every(o => gapOf(o.s, s) >= apart);
+  const fits = (i, kind) => i < P.length - 1 && ahead[i] >= need(kind) && free(P[i].s);
   const put = (kind, i, side) => {
     const p = P[i];
-    out.push({ kind, s: p.s, side, x: p.x - Math.sin(p.h) * side, y: p.y + Math.cos(p.h) * side, h: p.h, e: p.e || 0, i });
+    out.push({ kind, s: p.s, side, x: p.x - Math.sin(p.h) * side, y: p.y + Math.cos(p.h) * side, h: p.h, e: p.e || 0, i, len: PAD[kind] });
   };
-  // The arch: 20 m into the longest straight that has room for it (its points nearly straight, |k| < 1/400)
-  const straights = [];
-  for (let i = 0; i < P.length - 1; i++) {
-    if (Math.abs(P[i].k) >= 1 / 400 || (i && Math.abs(P[i - 1].k) < 1 / 400)) continue;
+  // The straights, longest first: where each starts (a point nearly straight after a bending one)
+  const starts = [];
+  for (let i = 0; i < P.length - 1; i++) if (Math.abs(P[i].k) < STRAIGHT && (!i || Math.abs(P[i - 1].k) >= STRAIGHT)) starts.push(i);
+  starts.sort((a, b) => ahead[b] - ahead[a]);
+  // The first point 20 m into a straight where a pad of this kind fits
+  const into = (st, kind) => { let i = st; while (i < P.length - 1 && P[i].s - P[st].s < 20) i++; while (i < P.length - 1 && Math.abs(P[i].k) < STRAIGHT && !fits(i, kind)) i++; return fits(i, kind) ? i : -1; };
+  // The arch: on the longest straight that has room for it, on the inside of the bend the straight leads to
+  for (const st of starts) {
+    const i = into(st, 'arch');
+    if (i < 0) continue;
     let j = i;
-    while (j < P.length - 1 && Math.abs(P[j].k) < 1 / 400) j++;
-    straights.push({ i, len: P[j].s - P[i].s });
-  }
-  for (const st of straights.sort((a, b) => b.len - a.len)) {
-    let i = st.i;
-    while (i < P.length - 1 && (P[i].s - P[st.i].s < 20 || !free(P[i].s))) i++;
-    if (P[i].s - P[st.i].s > st.len - 30) continue;
-    // (on the inside of the bend the straight leads to: a k over 0 turns left, and a side over 0 is left)
-    let j = i;
-    while (j < P.length - 1 && Math.abs(P[j].k) < 1 / 400) j++;
+    while (j < P.length - 1 && Math.abs(P[j].k) < STRAIGHT) j++;
     put('arch', i, (Math.sign(P[j].k) || 1) * ARCH_OFF);
     break;
   }
-  // The gold clock: on the outside of the tightest bend's exit, 10 m past where the bend opens out
-  const order = P.map((p, i) => i).filter(i => Math.abs(P[i].k) > 0).sort((a, b) => Math.abs(P[b].k) - Math.abs(P[a].k));
-  for (const peak of order) {
-    let i = peak;
-    const sign = Math.sign(P[peak].k);
-    while (i < P.length - 1 && Math.sign(P[i].k) === sign && Math.abs(P[i].k) > 1 / 400) i++;
-    const exit = P[i].s + 10;
-    while (i < P.length - 1 && P[i].s < exit) i++;
-    if (i >= P.length - 1 || !free(P[i].s)) continue;
-    put('gold', i, -sign * (P[i].w / 2 - KERB_IN));
+  // The long pad: on the next long straight, on the centre line
+  for (const st of starts) {
+    const i = into(st, 'long');
+    if (i < 0 || !free(P[i].s, 150)) continue;
+    put('long', i, 0);
     break;
   }
-  // The clocks: one per 500 m, each near its share of the lap, on a straighter stretch
+  // The short pads: one per 500 m, each near its share of the lap, where the road ahead allows
   const n = Math.max(1, Math.round(L / 500));
   for (let c = 0; c < n; c++) {
     const want = L * (c + 0.5) / n;
-    const near = P.map((p, i) => i).filter(i => i < P.length - 1 && Math.abs(P[i].k) < 1 / 250 && free(P[i].s))
+    const near = P.map((p, i) => i).filter(i => Math.abs(P[i].k) < STRAIGHT && fits(i, 'short'))
       .sort((a, b) => gapOf(P[a].s, want) - gapOf(P[b].s, want));
-    if (near.length) put('clock', near[0], (c % 2 ? -1 : 1) * OFF);
+    if (near.length && gapOf(P[near[0]].s, want) < L / n / 2) put('short', near[0], (c % 2 ? -1 : 1) * OFF);
   }
   return out.sort((a, b) => a.s - b.s);
 }
 
 /**
- * Takes what the car drove through this step (crossed its line going forward, within R m of it, on
- * the ground or just over it), once a lap each.
+ * For each point of the road, how far it stays nearly straight ahead of it (m): to the first point that
+ * bends (|k| ≥ STRAIGHT), round the lap on a circuit, to the finish on an open stage.
+ */
+export function straightAhead(track) {
+  const P = track.pts, n = P.length, L = track.length, out = new Array(n).fill(0);
+  // From the end back: a straight point carries the next one's reach
+  let next = -1;
+  const bend = i => Math.abs(P[i].k) >= STRAIGHT;
+  // (on a circuit, the reach past the end goes on from the start: find the first bend after the wrap)
+  const wrapTo = track.loop ? P.findIndex((p, i) => bend(i)) : -1;
+  for (let i = n - 1; i >= 0; i--) {
+    if (bend(i)) { next = i; out[i] = 0; continue; }
+    if (next >= 0) out[i] = P[next].s - P[i].s;
+    else out[i] = track.loop && wrapTo >= 0 ? L - P[i].s + P[wrapTo].s : P[n - 1].s - P[i].s;
+  }
+  return out;
+}
+
+/**
+ * Fires the turbo of what the car drove over this step (crossed its middle going forward, within R m
+ * of it, on the ground or just over it), once a lap each: `fire(seconds)`.
  */
 export function collect(g, fire) {
   const list = g.track.pickups;
@@ -124,12 +173,7 @@ export function collect(g, fire) {
     const side = -(car.x - pk.x) * s + (car.y - pk.y) * c;
     if (Math.abs(side) > (pk.kind === 'arch' ? ARCH_HALF : R) || car.z > 1.5) continue;
     g.taken[k] = g.lap;
-    if (pk.kind === 'arch') fire();
-    else {
-      g.bonus = (g.bonus || 0) + WORTH[pk.kind];
-      // (how many of each kind the run took: the result's sum, game.js)
-      g.picked ||= {}; g.picked[pk.kind] = (g.picked[pk.kind] || 0) + 1;
-    }
-    g.events.push({ type: 'pickup', kind: pk.kind, ms: WORTH[pk.kind] || 0, k });
+    fire(BOOST[pk.kind] || 0);
+    g.events.push({ type: 'pickup', kind: pk.kind, k });
   }
 }

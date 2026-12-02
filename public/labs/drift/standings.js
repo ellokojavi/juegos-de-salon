@@ -6,8 +6,7 @@
  *   order(cars, prev)  → the cars in race order, each with its gap to the leader (s)
  *
  * Each car is { id, d }: `d` is how far ahead (s, + ahead) of the player it is on the road at the
- * player's point of the race, on the steps' clock (ghost.js `roadGapAt`: where the cars are, the clocks
- * taken off not counted), so a car passing on the road passes in the table the same frame (the owner,
+ * player's point of the race, on the race clock (ghost.js `gapAt`: where the cars are), so a car passing on the road passes in the table the same frame (the owner,
  * 2026-12-01: «los cambios de posición en la carrera se reflejan en vivo en la tabla. No dejes delay»);
  * the player's own `d` is 0. A car with `d` null (before the first gate) keeps its place; an exact tie
  * keeps the order it had. The clocks taken count at the finish (`finalOrder` in game.js).

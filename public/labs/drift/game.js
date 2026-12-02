@@ -44,7 +44,7 @@ import { park, parked } from './finale.js';
 import { pacerGhost, medalsOf, medalFor } from './pacer.js';
 import { paceNotes, notesAhead, arrowPath, bandOf } from './notes.js';
 import { WORTH } from './pickups.js';
-import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, roadGapAt, raceProgress, ghostName, SAMPLE_MS } from './ghost.js';
+import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, raceProgress, ghostName, SAMPLE_MS } from './ghost.js';
 import { order as standOrder } from './standings.js';
 import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS, COURSES } from './tuning.js';
 import { ladder, floorOf, realistic, choose as chooseRivals } from './rivals.js';
@@ -548,9 +548,8 @@ function play(e) {
   else if (e.type === 'rescue') SFX.tap();
   else if (e.type === 'charge') vibrate(12 * e.level);
   else if (e.type === 'turbo') { SFX.pass(); vibrate([20, 30, 20 * e.level]); boom(e.level, e.streak >= 2 ? fmt(T.streak, { n: e.streak }) : ''); }
-  // What lies on the road (pickups.js): a clock pops its seconds, an arch fires its turbo
-  else if (e.type === 'pickup' && e.kind === 'arch') { SFX.pass(); vibrate([20, 30, 40]); boom(2, '', T.arch); }
-  else if (e.type === 'pickup') { SFX.reveal(); vibrate(e.kind === 'gold' ? [25, 40, 25] : 25); gain(e.ms, e.kind); }
+  // What lies on the road (pickups.js): a pad fires the turbo, its name over the car (a long pad and the arch, level 3's flare)
+  else if (e.type === 'pickup') { SFX.pass(); vibrate(e.kind === 'short' ? [20, 30, 20] : [20, 30, 60]); boom(e.kind === 'short' ? 1 : 3, '', e.kind === 'arch' ? T.arch : e.kind === 'long' ? T.padLong : T.padShort); }
   else if (e.type === 'streakLost') flash(fmt(T.streakLost, { n: e.streak }), 'lost');
   // A hop over a small bump makes no noise: only a real flight (off a ramp, over a crest) does
   else if (e.type === 'jump' && !e.crest) SFX.flip();
@@ -576,13 +575,6 @@ function boom(level, streak = '', name = T[`turbo${level}`]) {
   const word = el('div', { class: `dr-boom dr-boom--${level}`, 'aria-hidden': 'true' }, name, ...(streak ? [el('small', { class: 'dr-streak' }, streak)] : []));
   stage.append(flare, word);
   setTimeout(() => { flare.remove(); word.remove(); }, 900);
-}
-
-/** A clock taken (pickups.js): its seconds pop over the clock in the corner, cyan or gold, and go up to it. */
-function gain(ms, kind) {
-  const tag = el('div', { class: `dr-gain dr-gain--${kind}`, role: 'status' }, fmt(T.gain, { s: Math.round(ms / 1000) }));
-  $('#stage').append(tag);
-  setTimeout(() => tag.remove(), 1200);
 }
 
 /** A pill over the road for a moment: a lap's time, a split (`kind`: 'ahead' green, 'best' gold). */
@@ -635,7 +627,7 @@ function buildStandings() {
   box.setAttribute('aria-label', T.standTitle);
   box.style.setProperty('--rows', ST.cars.length);
   box.replaceChildren(...ST.cars.map(c => {
-    const row = el('li', { class: c.id === 'me' ? 'dr-stand-me' : '' }, el('span', { class: 'dr-stand-pos' }), el('span', { class: 'dr-stand-name' }, c.name), el('span', { class: 'dr-stand-time' }), el('span', { class: 'dr-stand-gap' }), el('span', { class: 'dr-stand-sum' }));
+    const row = el('li', { class: c.id === 'me' ? 'dr-stand-me' : '' }, el('span', { class: 'dr-stand-pos' }), el('span', { class: 'dr-stand-name' }, c.name), el('span', { class: 'dr-stand-time' }), el('span', { class: 'dr-stand-gap' }));
     ST.rows.set(c.id, row);
     return row;
   }));
@@ -650,7 +642,7 @@ function paintStandings(g) {
   if (!ST.cars.length || $('#stand').hidden || ST.final) return;
   // Every frame, where the cars are on the road (standings.js: no hold, no delay)
   const p = raceProgress(g);
-  const list = standOrder(ST.cars.map(c => ({ id: c.id, d: c.ghost ? roadGapAt(c.ghost, p, g.t) : 0 })), ST.ids);
+  const list = standOrder(ST.cars.map(c => ({ id: c.id, d: c.ghost ? gapAt(c.ghost, p, g.t) : 0 })), ST.ids);
   ST.ids = list.map(r => r.id);
   for (const r of list) {
     const row = ST.rows.get(r.id), [pos, , , gap] = row.children;
@@ -660,25 +652,19 @@ function paintStandings(g) {
   }
 }
 
-/** The finish, every car's final time (the player's, the race clock's), fastest first: [{ id, name, t, drive (on the road), bonus (the clocks taken), gap (ms to the winner), pos, me }]. */
+/** The finish, every car's final time (the time it crossed the line), fastest first: [{ id, name, t, gap (ms to the winner), pos, me }]. */
 function finalOrder(g) {
-  const list = ST.cars.map(c => {
-    // (the final time is the time on the road less the clocks taken: both shown, the owner, 2026-12-01)
-    const t = c.ghost ? c.ghost.time : E.total(g), drive = c.ghost ? (c.ghost.clock ?? t) : Math.round(g.t);
-    return { id: c.id, name: c.name, t, drive, bonus: Math.max(0, drive - t), me: c.id === 'me' };
-  }).sort((a, b) => a.t - b.t);
+  const list = ST.cars.map(c => ({ id: c.id, name: c.name, t: c.ghost ? c.ghost.time : E.total(g), me: c.id === 'me' })).sort((a, b) => a.t - b.t);
   return list.map((r, i) => ({ ...r, pos: i + 1, gap: r.t - list[0].t }));
 }
 /** A final time as the tables show it («1:08.3»), and a gap to the winner («+1,4», none for the winner). */
 const finalClock = ms => E.clock(ms).slice(0, -2);
 const finalGap = ms => (ms ? GAP.format(Math.round(ms / 100) / 10) : '');
-/** How a final time was made (the owner, 2026-12-01: «muestra el tiempo más los bonos por tokens capturados»): «🏁 1:12.4 · ⏱️ −3 s». */
-const finalSum = r => `🏁 ${finalClock(r.drive)} · ⏱️ ${r.bonus ? `−${Math.round(r.bonus / 1000)}` : '0'} s`;
 
 /**
  * Past the finish the table becomes the result (the owner, 2026-12-01: «al final del juego convierte la
- * tabla en tiempos finales de cada jugador y sus diferencias»): each car's final time, how it was made
- * (the time on the road and the clocks taken) and its gap to the winner, in the order they finished. It
+ * tabla en tiempos finales de cada jugador y sus diferencias»): each car's final time and its gap to the
+ * winner, in the order they finished. It
  * grows and moves to the middle of the screen as the player crosses the line (style.css
  * `.dr-stand--final`; the owner: «se agranda y toma una posición protagónica … con una animación»),
  * while the car rolls to the pits.
@@ -688,9 +674,9 @@ function finalStandings(g) {
   ST.final = true;
   $('#stand').classList.add('dr-stand--final');
   for (const r of finalOrder(g)) {
-    const row = ST.rows.get(r.id), [pos, , time, gap, sum] = row.children;
+    const row = ST.rows.get(r.id), [pos, , time, gap] = row.children;
     row.style.setProperty('--i', r.pos - 1);
-    pos.textContent = r.pos; time.textContent = finalClock(r.t); gap.textContent = finalGap(r.gap); sum.textContent = finalSum(r);
+    pos.textContent = r.pos; time.textContent = finalClock(r.t); gap.textContent = finalGap(r.gap);
   }
 }
 

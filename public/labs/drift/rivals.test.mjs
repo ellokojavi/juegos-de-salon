@@ -105,8 +105,9 @@ await ok('a real run is believed only if it could have been driven', () => {
 });
 
 await ok('a circuit’s key on the board is its id and length', () => {
-  assert.match(boardKey(track), /^c\d\d-\d{3,4}$/);
-  assert.match(boardKey(E.buildTrack(TRACKS.mercer)), /^mercer-\d{4}$/);
+  assert.match(boardKey(track), /^c\d\db-\d{3,4}$/);
+  assert.match(boardKey(E.buildTrack(TRACKS.mercer)), /^mercerb-\d{4}$/);
+  assert.match(boardKey(E.buildTrack(TRACKS.mercer)), /^[a-z0-9]{1,12}-[0-9]{2,5}$/, 'the rules\' key');
 });
 
 console.log(`\n${n} tests, all green`);
