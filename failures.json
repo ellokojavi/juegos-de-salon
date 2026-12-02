@@ -8732,7 +8732,11 @@
       "error": "✗ 320: rivals: a rival's name over its car («»)",
       "signature": "4f69d4cd48",
       "date": "2026-12-02T12:57:30.456Z",
-      "fix": null,
+      "fix": {
+        "commit": "2ffa9efed2ea1453b9713a36600fc9c801226b18",
+        "date": "2026-12-02T15:08:38.200Z",
+        "stat": "46 file(s) +2551 −2517: CHANGELOG.md, changelog/archive/2026-11.md, changelog/docs-2026-12-02.md, changelog/drift-bends.md, changelog/drift-bite.md, …"
+      },
       "flaky": false
     }
   ]
