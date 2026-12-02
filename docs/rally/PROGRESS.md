@@ -86,6 +86,8 @@ A feature that tempts a phase beyond its exit list is written here instead of bu
 
 Newest first. One or two lines: the date (Pacific), what happened, what changed in the design.
 
+- **2026-12-02** · The owner: the result was too full. Now the time, the medal, the finish table (one line a car, no «🏁 Llegada»), the record and the buttons; the score, the sum, the laps and the squares left the screen (the squares stay in the share).
+- **2026-12-02** · The owner: ⏸ and the phone's Back open the same pause (the dark veil), with «Reiniciar» and «Abandonar»; the back guard lets a game ask with its own pause (`askWith`).
 - **2026-12-02** · The owner: the finish table was pressed against the widgets above it; it now starts below the clock and the corner buttons (120 px), with more padding, and the car rolling to the pits is still in sight under it.
 - **2026-12-01** · The owner: the standings live with no delay (where the cars are on the road, every frame), the finish table with each car's time on the road and clocks taken, growing into the middle at the finish with an animation; ghosts run on past their finish and fade while moving; the player's banners high over the barriers.
 - **2026-12-01** · The owner picked the curve icons: «usa la versión C, pero sin letrero de chevrones». The pace note is the arrow alone, coloured lime, yellow, orange or red by how sharp; the grade is no longer written.

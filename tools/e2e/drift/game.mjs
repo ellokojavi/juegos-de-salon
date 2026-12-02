@@ -146,21 +146,26 @@ for (const width of [375, 320]) {
     // Paused when hidden, and a reload offers to continue the run
     await b.evaluate("document.getElementById('btn-again').click(); 1");
     ok(await b.until("!document.getElementById('cuenta') && window.__drift.S.live", 7000), `${width}: «Jugar otra vez» starts a new run`);
-    // The phone's Back mid-run: stay, leave or start over (back-guard.js restartWith); Restart is a new run here
+    // The phone's Back mid-run: the same pause as ⏸ (back-guard.js askWith; the owner, 2026-12-02), never the sheet
     await b.evaluate("window.__oldRun = window.__drift.g; history.back(); 1");
-    ok(await b.until("!!document.getElementById('btn-back-guard-restart')", 2000), `${width}: Back mid-run offers to restart, besides staying and leaving`);
-    await b.shot(`back-guard-${width}`);
-    await b.evaluate("document.getElementById('btn-back-guard-restart').click(); 1");
-    ok(await b.until("!document.getElementById('back-guard') && document.querySelector('#screen-play.active') && window.__drift.g !== window.__oldRun && window.__drift.g.t === 0", 3000) && await b.until("window.__drift.S.live", 7000), `${width}: «Reiniciar» starts the run over on the same stage`);
+    ok(await b.until("!document.getElementById('pause').hidden && window.__drift.S.paused", 2000) && await b.evaluate("!document.getElementById('back-guard') && !!document.getElementById('btn-restart').textContent && !!document.getElementById('btn-leave').textContent"), `${width}: Back mid-run opens the pause: go on, restart or quit`);
+    await b.shot(`back-pause-${width}`);
+    // A tap goes on, and Back asks again
+    await b.evaluate("document.getElementById('pause').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); 1");
+    ok(await b.until("document.getElementById('pause').hidden && !window.__drift.S.paused", 1000), `${width}: a tap on the pause goes on`);
+    await b.evaluate("history.back(); 1");
+    ok(await b.until("!document.getElementById('pause').hidden", 2000), `${width}: and Back pauses again`);
+    await b.evaluate("document.getElementById('btn-restart').click(); 1");
+    ok(await b.until("document.getElementById('pause').hidden && document.querySelector('#screen-play.active') && window.__drift.g !== window.__oldRun && window.__drift.g.t === 0", 3000) && await b.until("window.__drift.S.live && !window.__drift.S.paused", 7000), `${width}: «Reiniciar» starts the run over on the same stage`);
     ok(await b.evaluate("!!history.state?.backGuard"), `${width}: and Back still asks during the new run`);
     await b.evaluate("document.getElementById('btn-pause').click(); 1");
-    ok(await b.evaluate("!document.getElementById('pause').hidden && window.__drift.S.paused"), `${width}: ⏸ pauses the run`);
+    ok(await b.evaluate("!document.getElementById('pause').hidden && window.__drift.S.paused && !!document.getElementById('btn-restart').textContent"), `${width}: ⏸ pauses the run, with the same «Reiniciar» and «Abandonar»`);
     const t = await b.evaluate('window.__drift.g.t'); await sleep(500);
     ok(await b.evaluate('window.__drift.g.t') === t, `${width}: the clock stops while paused`);
     await b.shot(`pause-${width}`);
     // The pause leads out: back to the cover, which offers to continue the run
     await b.evaluate("document.getElementById('btn-leave').click(); 1");
-    ok(await b.until("document.querySelector('#screen-intro.active') && document.querySelector('#resume-slot .btn')", 2000), `${width}: the pause's «Volver» goes to the cover, which offers to continue`);
+    ok(await b.until("document.querySelector('#screen-intro.active') && document.querySelector('#resume-slot .btn')", 2000), `${width}: the pause's «Abandonar» goes to the cover, which offers to continue`);
     await b.evaluate("document.getElementById('btn-play').click(); 1");
     await b.until("window.__drift.S.live", 7000);
     await b.evaluate('window.__drift.pause(); 1');
@@ -287,16 +292,11 @@ for (const width of [375, 320]) {
   ok(await b.until("document.querySelector('#screen-result.active')", 8000), `${width}: ghost: the run reaches the result`);
   ok(await b.evaluate('(g => g.lapTimes.length === 2 && g.lap === 1 && g.lapTimes.every(t => t > 15000))(window.__drift.g)'), `${width}: laps: two laps, each timed (${await b.evaluate('JSON.stringify(window.__drift.g.lapTimes)')})`);
   ok(/(^|\n)👻 Tu récord: \d:\d\d\.\d{3}\.$/.test(await b.evaluate("document.getElementById('result-ghost').hidden ? '' : document.getElementById('result-ghost').textContent")), `${width}: ghost: the result shows the standing record (the autopilot's run is never one)`);
-  // The result's laps, score and squares (the redesign A6): against the record, a run like it is all green
-  ok(/^V1 \d\d?\.\d{3} · V2 \d\d?\.\d{3}$/.test(await b.evaluate("document.getElementById('result-laps').textContent")), `${width}: result: the two laps («${await b.evaluate("document.getElementById('result-laps').textContent")}»)`);
-  ok(await b.evaluate("document.querySelectorAll('#result-laps .dr-lap--best').length === 1"), `${width}: result: the best lap in gold`);
-  // The sum (the owner, 2026-12-01): the time on the road, each kind of clock taken, the final time (the big one)
-  const sum0 = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.sum)')), big0 = await b.evaluate("document.getElementById('result-time').textContent");
-  const ms0 = c => { const [m, r] = c.split(':'); return Math.round((+m * 60 + +r) * 1000); };
-  ok(sum0[0][0] === 'Tiempo en pista' && sum0.some(r => /^⏱️ Relojes de −1 s × \d+$/.test(r[0]) && /^−\d+ s$/.test(r[1])) && sum0.at(-1)[0] === 'Tiempo final' && sum0.at(-1)[1] === big0
-    && ms0(sum0[0][1]) - sum0.slice(1, -1).reduce((t, r) => t + +r[1].replace(/[^\d]/g, '') * 1000, 0) === ms0(big0), `${width}: result: the sum adds up, clocks by kind (${JSON.stringify(sum0)})`);
-  ok(/^🎯 Puntaje: \d{1,3} de 100$/.test(await b.evaluate("document.getElementById('result-score').hidden ? '' : document.getElementById('result-score').textContent")), `${width}: result: ${await b.evaluate("document.getElementById('result-score').textContent")}`);
-  ok(await b.evaluate("/^Cada tramo contra tu récord:$/.test(document.querySelector('#result-sectors .muted')?.textContent) && /^[🟩🟨🟥]+\\n[🟩🟨🟥]+$/u.test(document.querySelector('.dr-squares').textContent)"), `${width}: result: one line of squares per lap, against the record («${await b.evaluate("document.querySelector('.dr-squares')?.textContent.replace(/\\n/g, ' / ') || ''")}»)`);
+  // The result, simple (the owner, 2026-12-02: «simplifiquemos … legible y fácil de entender»): the big time and
+  // the medal; no score, no sum, no laps, no squares, no «🏁 Llegada» over the table
+  ok(await b.evaluate("!document.getElementById('result-medal').hidden && !document.querySelector('#screen-result .dr-sum, #result-sum, #result-laps, #result-score, #result-sectors') && !/Puntaje|Llegada|🏁 \\d/.test(document.getElementById('screen-result').textContent)"), `${width}: result: the time and the medal, nothing else above the table`);
+  // The share keeps the squares, one line a lap
+  ok(await b.evaluate("(m => !!m)(window.__drift.result.marks)"), `${width}: result: the stretches are still measured, for the share`);
   ok(await b.evaluate('document.documentElement.scrollWidth <= innerWidth'), `${width}: ghost: no sideways scroll`);
   await b.shot(`result-ghost-${width}`);
   ok(!b.errors.length, `${width}: ghost: no console errors` + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
@@ -409,22 +409,13 @@ for (const width of [375, 320]) {
     const st = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.standings)'));
     ok(await b.evaluate("document.getElementById('stand').classList.contains('dr-stand--final')") && st.every((r, i) => /^\d:\d\d\.\d$/.test(r[3]) && (i ? /^\+\d+[.,]\d$/.test(r[2]) : r[2] === '')), `320: finish: the standings show final times and gaps (${JSON.stringify(st)})`);
     const fin = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.finish)'));
-    // (each with how it was made: the time on the road and the clocks taken; the owner, 2026-12-01)
-    ok(fin.every(r => /^🏁 \d:\d\d\.\d · ⏱️ (−\d+|0) s$/.test(r[4])) && await b.evaluate("[...document.querySelectorAll('#stand .dr-stand-sum')].every(x => /^🏁 \\d:\\d\\d\\.\\d · ⏱️ (−\\d+|0) s$/.test(x.textContent))"), `320: finish: both tables show the time on the road and the clocks taken (${JSON.stringify(fin.map(r => r[4]))})`);
+    // (the table over the road says how each time was made; the result's, one line a car)
+    ok(await b.evaluate("[...document.querySelectorAll('#stand .dr-stand-sum')].every(x => /^🏁 \\d:\\d\\d\\.\\d · ⏱️ (−\\d+|0) s$/.test(x.textContent))") && fin.every(r => r.length === 4), `320: finish: the table over the road shows how each time was made, the result's one line a car (${JSON.stringify(fin)})`);
     const mid = JSON.parse(await b.evaluate("(c => JSON.stringify({ left: c.left, top: c.top, width: c.width, transform: c.transform }))(getComputedStyle(document.getElementById('stand')))"));
     ok((mid.left === '50%' || Math.abs(parseFloat(mid.left) - 160) < 2) && parseFloat(mid.width) > 280, `320: finish: the table moved to the middle, grown (${JSON.stringify(mid)})`);
     // (with air under the clock and the corner's ⏸ and 🔧, about 106 px down, not pressed against them; the owner, 2026-12-02)
     ok(parseFloat(mid.top) >= 118, `320: finish: the table sits below the clock and the corner's buttons, with air (top ${mid.top})`);
     ok(fin.length === 4 && fin[0][0] === '🥇' && fin[0][3] === '' && fin.slice(1).every(r => /^\+\d+[.,]\d$/.test(r[3])) && fin.every(r => /^\d:\d\d\.\d$/.test(r[2])) && fin.some(r => r[1] === 'Tú'), `320: finish: the result lists the four cars' final times and gaps (${JSON.stringify(fin)})`);
-    const sum = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.sum)'));
-    const big = await b.evaluate("document.getElementById('result-time').textContent");
-    const ms = c => { const [m, r] = c.split(':'); return Math.round((+m * 60 + +r) * 1000); };
-    const off = sum.slice(1, -1).reduce((t, r) => t + +r[1].replace(/[^\d]/g, '') * 1000, 0);
-    // (the sum only where a clock was taken: without one the big time is all there is to add up)
-    if (sum.length) {
-      ok(sum[0][0] === 'Tiempo en pista' && sum.at(-1)[0] === 'Tiempo final' && sum.at(-1)[1] === big && off > 0 && ms(sum[0][1]) - off === ms(big), `320: finish: the sum adds up: the road's time less the clocks is the final time (${JSON.stringify(sum)})`);
-      ok(/ranking/.test(await b.evaluate("document.querySelector('.dr-sum-note')?.textContent || ''")), '320: finish: with a profile, the sum says the final time goes on the ranking');
-    } else ok(await b.evaluate("document.getElementById('result-sum').hidden"), '320: finish: no clock taken, no sum: the big time says it all');
     // The table says the place: the flag and the line «llegaste n.º de 4» give it their room (the
     // buttons stay on the first screen of a phone, measured with look.mjs)
     const res = await b.evaluate("document.getElementById('result-ghost').textContent");
@@ -450,7 +441,7 @@ for (const width of [375, 320]) {
     await b.shot('stage-320');
     await b.evaluate('window.__drift.drive(); 1');
     ok(await b.until("document.querySelector('#screen-result.active')", 8000), '320: stage: the run reaches the result');
-    ok(await b.evaluate("document.getElementById('result-laps').hidden && window.__drift.g.lapTimes.length === 1 && !document.getElementById('result-medal').hidden"), '320: stage: one time, no laps, its medal');
+    ok(await b.evaluate("window.__drift.g.lapTimes.length === 1 && !document.getElementById('result-medal').hidden"), '320: stage: one time, its medal');
     ok(await b.evaluate('document.documentElement.scrollWidth <= innerWidth'), '320: stage: no sideways scroll');
     await b.shot('stage-result-320');
     ok(!b.errors.length, '320: stage: no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
