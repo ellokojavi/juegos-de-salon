@@ -447,7 +447,8 @@ for (const width of [375, 320]) {
     // places 1 to 4, refreshed as the race goes (a gap changes within a second)
     const s1 = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.standings)'));
     ok(s1.length === 4 && s1.map(r => r[0].replace(/\u00a0/g, ' ')).sort().join() === [...rv.map(r => r.name.replace(/\u00a0/g, ' ')), 'Tú'].sort().join() && s1.map(r => r[1]).join() === '1,2,3,4' && s1[0][2] === 'Líder', `320: rivals: the standings name every car in places 1 to 4 (${JSON.stringify(s1)})`);
-    ok(await b.until(`JSON.stringify(window.__drift.standings) !== ${JSON.stringify(JSON.stringify(s1))}`, 3000), '320: rivals: the standings follow the race (the gaps change)');
+    // (10 s, not 3: CI's Chrome draws in software and a race second can take several there; the rows printed when it fails)
+    ok(await b.until(`JSON.stringify(window.__drift.standings) !== ${JSON.stringify(JSON.stringify(s1))}`, 10000), `320: rivals: the standings follow the race (the gaps change: ${JSON.stringify(s1)} → ${await b.evaluate('JSON.stringify(window.__drift.standings)')}, race ${await b.evaluate('Math.round(window.__drift.g.t)')} ms)`);
     await b.shot('rivals-race-320');
     // The table is always there (the owner, 2026-12-01: it folded to one row for a day)
     await sleep(4000);
