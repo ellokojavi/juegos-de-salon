@@ -15,7 +15,18 @@ import { key } from './livery.js';
 
 /** The studio: its colours, the camera, the turn. */
 const LOOK = { top: '#1c1735', low: '#3b3170', floor: '#2b2550', rim: '#8a7cff', light: [0.35, 0.55, 0.75] };
-const CAM = { dist: 5.2, up: 2.6, look: 0.45, fov: 30 * Math.PI / 180 };
+const CAM = { look: 0.45, rise: Math.atan2(2.15, 5.2), fov: 30 * Math.PI / 180 };
+/**
+ * How much room the turning car is given, m either side of its middle: across (its length, side on)
+ * and up and down (its length foreshortened and its roof). The camera stands back until both fit, for
+ * any shape of the box (the owner, 2026-12-01: «limitado por los bordes»; it was 5.6 m away, nose and
+ * tail touching the folded box's edges).
+ */
+const ROOM = { across: 2.75, up: 1.75 };
+export function distanceFor(aspect, fov = CAM.fov) {
+  const t = Math.tan(fov / 2);
+  return Math.max(ROOM.across / (t * aspect), ROOM.up / t);
+}
 /** Radians a second: a whole turn in about 9 s. */
 const TURN = 0.7;
 const quiet = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -55,7 +66,8 @@ export function garage(canvas) {
     const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
     if (!quiet()) angle += TURN * dt; else angle = 0.6;
     // The camera stays; the car turns under it
-    const eye = [CAM.dist, 0, CAM.up], target = [0, 0, CAM.look];
+    const d = distanceFor(canvas.width / canvas.height);
+    const eye = [d * Math.cos(CAM.rise), 0, CAM.look + d * Math.sin(CAM.rise)], target = [0, 0, CAM.look];
     mat4.perspective(proj, CAM.fov, canvas.width / canvas.height, 0.5, 60);
     mat4.lookAt(view, eye, target, [0, 0, 1]);
     mat4.multiply(vp, proj, view);

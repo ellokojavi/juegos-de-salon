@@ -126,7 +126,8 @@ One: alone (`solo`). `?test` plays the three-line test stage instead of the week
 ## Flujo
 
 Cover (resume panel, the ghost's choice, «🎨 Tu auto» above «🏁 Jugar» (the owner, 2026-12-01): folded
-to one row, the car turning in 3D on a turntable (`garage.js`) and what it carries («Azul · 7 ·
+to one row, the car turning in 3D on a turntable (`garage.js`, 7.5 × 4 rem folded and 10 rem high open; the camera stands back until
+the car has room on every side, `distanceFor`: the owner, 2026-12-01, «limitado por los bordes») and what it carries («Azul · 7 ·
 JAVIERA»), so «Jugar» stays above the fold; a tap opens it: the car turning as wide as the card, the car
 from above, six colours, the number, and a line saying the flank carries the profile's name (never
 typed: the owner, 2026-12-01, «solo permitas el nombre del usuario oficial … junto con la bandera
