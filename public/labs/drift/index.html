@@ -100,14 +100,17 @@
           </div>
         </div>
         <button type="button" class="btn btn--yellow" id="btn-play" data-i18n="play"></button>
-        <p class="dr-rivals" id="ghost-rivals" aria-live="polite" hidden></p>
-        <!-- The circuit's ranking (cover-board.js): its first three and the player's place, as the site's rankings -->
-        <div class="panel rk-ranking" id="board" hidden></div>
-        <!-- The rules go after the main action (U-39): the goal first and three points (U-18) -->
-        <div class="panel">
-          <p class="lead" data-i18n="howTitle"></p>
+        <!-- The rules, folded, after the main action (C-8, D-550, U-39): the goal first and three points
+             (U-18); with cover-dialogs they become «📖 Instrucciones» beside «👤 Entrar», as every cover -->
+        <details class="panel">
+          <summary data-i18n="howTitle"></summary>
           <ol class="how" id="how"></ol>
-        </div>
+        </details>
+        <p class="dr-rivals" id="ghost-rivals" aria-live="polite" hidden></p>
+        <!-- The circuit's ranking (cover-board.js), as the site's rankings: «Siempre» and «Amigos» -->
+        <div class="panel rk-ranking" id="board" hidden></div>
+        <!-- The sign-in (ranking.js bloqueJugador): «👤 Entrar» opens it -->
+        <div id="account"></div>
       </div>
     </section>
 

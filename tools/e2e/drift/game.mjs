@@ -314,19 +314,31 @@ for (const width of [375, 320]) {
     })()`));
     await b.go(SITE + '/labs/drift/?x');
     ok(await b.until('!!window.__drift.rivals', 15000), `320: rivals: found on the cover`);
-    const rv = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.rivals.rivals.map(r => ({ kind: r.kind, name: r.name, t: r.t })))'));
-    ok(rv.length === 3 && rv[0].name === '🇨🇱\u00a0Ana' && rv[1].name === 'Luis' && rv[2].kind === 'virtual' && rv[2].t < seeded.me && rv[2].t > seeded.luis, `320: rivals: the two real players above, then a virtual driver just above this phone's time (${JSON.stringify(rv)})`);
+    const rv = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.rivals.rivals.map(r => ({ kind: r.kind, n: r.n, name: r.name, t: r.t, ghost: r.ghost?.name, laps: !!r.ghost?.s })))'));
+    ok(rv.length === 3 && rv.some(r => r.name === '🇨🇱 Ana') && rv.some(r => r.name === 'Luis') && rv.every(r => r.t < seeded.me) && rv.every(r => r.ghost === r.name && r.laps), `320: rivals: the three just above this phone's time, each racing a run under its name (${JSON.stringify(rv)})`);
     ok(!rv.some(r => r.name === 'Rayo'), '320: rivals: a time no person could drive is left out');
-    const box = (await b.evaluate("document.getElementById('ghost-rivals').hidden ? '' : document.getElementById('ghost-rivals').textContent")).replace(/\u00a0/g, ' ');
-    ok(/^Tus rivales: 🇨🇱 Ana \d:\d\d\.\d · Luis \d:\d\d\.\d · 🤖 \d:\d\d\.\d\.🤖 = piloto virtual de tu nivel\.$/.test(box), `320: rivals: the cover names them and the place («${box}»)`);
+    // The rivals are the ranking's three just above the player, by the names it shows (the owner, 2026-12-01)
+    ok(await b.until("document.querySelectorAll('#board .rk-fila').length >= 3", 15000), '320: cover ranking: shown under «Jugar»');
+    const aboveMe = JSON.parse(await b.evaluate("(f => JSON.stringify(f.slice(Math.max(0, f.findIndex(x => x.classList.contains('yo')) - 3), f.findIndex(x => x.classList.contains('yo'))).map(x => x.querySelector('.rk-n').textContent.replace(/^\\S+\\u00a0/, ''))))([...document.querySelectorAll('#board .rk-fila')])"));
+    ok(JSON.stringify(aboveMe) === JSON.stringify(rv.map(r => r.n)), `320: rivals: the very three the ranking shows above the player (${JSON.stringify(aboveMe)})`);
+    const box = (await b.evaluate("document.getElementById('ghost-rivals').hidden ? '' : document.getElementById('ghost-rivals').textContent")).replace(/ /g, ' ');
+    ok(box === `Tus rivales: ${rv[0].n}, ${rv[1].n} y ${rv[2].n}.`, `320: rivals: the cover names them, nothing more («${box}»)`);
+    ok(await b.evaluate("document.querySelector('#ghost-pick [data-v=rivals], #ghost-pick button:last-child').textContent.includes('Los 3 de arriba')"), '320: rivals: the choice says they are the three above');
     ok(await b.evaluate(`(r => r?.t === ${seeded.me})(JSON.parse(localStorage.getItem('juegos-de-salon:prueba:records-db')).driftTimes['${seeded.k}']['${seeded.jid}'])`), '320: rivals: the record on this phone went up to the board');
     // The circuit's ranking on the cover (the owner, 2026-12-01): the first three with their medals, among
     // them names borrowed from the all-round ranking for now, and the player's own row
-    ok(await b.until("document.querySelectorAll('#board .rk-fila').length >= 3", 15000), '320: cover ranking: shown under «Jugar»');
     const board = JSON.parse(await b.evaluate("JSON.stringify([...document.querySelectorAll('#board .rk-fila')].map(f => f.innerText.replace(/\\s+/g, ' ').trim()))"));
-    ok(/^🥇 /.test(board[0]) && /^🥈 /.test(board[1]) && /^🥉 /.test(board[2]) && board.every(x => /\d:\d\d\.\d\d$/.test(x)), `320: cover ranking: medals and times (${JSON.stringify(board)})`);
+    ok(/^🥇 /.test(board[0]) && /^🥈 /.test(board[1]) && /^🥉 /.test(board[2]) && board.every((x, i) => (i ? /\d:\d\d\.\d \+\d+,\d$/ : /\d:\d\d\.\d$/).test(x)), `320: cover ranking: medals and times (${JSON.stringify(board)})`);
     ok(board.some(x => /Jiri|Mica|Pedro|Sofía/.test(x)) && !board.some(x => /Rayo/.test(x)), '320: cover ranking: the stand-ins from the all-round ranking, no impossible time');
     ok(board.some(x => /Eva \(tú\)/.test(x)), "320: cover ranking: the player's own row");
+    // As every game's cover (C-8, cover-dialogs): «Empezar», then «📖 Instrucciones» and «👤 Entrar» in one
+    // row, the steps folded into a dialog; the ranking with its tabs «Siempre» and «Amigos»
+    ok(await b.evaluate("!!document.getElementById('btn-instrucciones') && !!document.getElementById('btn-cuenta') && !document.querySelector('#screen-intro details.panel')"), '320: cover: «Instrucciones» and «Entrar» as every cover, the steps not on the page');
+    ok(await b.evaluate("[...document.querySelectorAll('#board .rk-seg button')].map(x => x.textContent).join() === 'Siempre,Amigos' && document.querySelector('#board .rk-seg .on').dataset.p === 'siempre'"), '320: cover ranking: the tabs «Siempre» (on) and «Amigos»');
+    await b.evaluate("document.querySelector('#board .rk-seg [data-p=amigos]').click(); 1");
+    const friends = await b.evaluate("document.querySelector('#board .rk-lista').innerText.replace(/\\s+/g, ' ')");
+    ok(/Eva \(tú\)/.test(friends) && !/Mica|Pedro|Jiri/.test(friends), `320: cover ranking: «Amigos» has the player and no stand-in («${friends}»)`);
+    await b.evaluate("document.querySelector('#board .rk-seg [data-p=siempre]').click(); 1");
     await b.evaluate("document.getElementById('board').scrollIntoView({ block: 'center' }); 1");
     await b.shot('cover-ranking-320');
     await b.evaluate("scrollTo(0, 0); 1");
@@ -344,11 +356,11 @@ for (const width of [375, 320]) {
       seen.push(...JSON.parse(await b.evaluate("JSON.stringify([...document.querySelectorAll('.dr-ghost-name')].filter(x => !x.hidden).map(x => [x.textContent, +x.style.opacity]))")));
       await sleep(200);
     }
-    ok(seen.length && seen.every(([n, o]) => o > 0 && o <= 0.5 && !n.includes('🤖')), `320: rivals: only real players' names float over the cars, see-through (${JSON.stringify(seen)})`);
-    // The standings: four rows (the player, the two real rivals by name, the virtual one as a plain «Fantasma»),
+    ok(seen.length && seen.every(([n, o]) => o > 0 && o <= 0.5 && !n.includes('🤖')), `320: rivals: the rivals' names float over the cars, see-through (${JSON.stringify(seen)})`);
+    // The standings: four rows (the player and the three rivals by name, the ranking's stand-in too),
     // places 1 to 4, refreshed as the race goes (a gap changes within a second)
     const s1 = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.standings)'));
-    ok(s1.length === 4 && s1.map(r => r[0].replace(/\u00a0/g, ' ')).sort().join() === 'Fantasma,Luis,Tú,🇨🇱 Ana' && s1.map(r => r[1]).join() === '1,2,3,4' && s1[0][2] === 'Líder', `320: rivals: the standings name every car in places 1 to 4 (${JSON.stringify(s1)})`);
+    ok(s1.length === 4 && s1.map(r => r[0].replace(/\u00a0/g, ' ')).sort().join() === [...rv.map(r => r.name.replace(/\u00a0/g, ' ')), 'Tú'].sort().join() && s1.map(r => r[1]).join() === '1,2,3,4' && s1[0][2] === 'Líder', `320: rivals: the standings name every car in places 1 to 4 (${JSON.stringify(s1)})`);
     ok(await b.until(`JSON.stringify(window.__drift.standings) !== ${JSON.stringify(JSON.stringify(s1))}`, 3000), '320: rivals: the standings follow the race (the gaps change)');
     await b.shot('rivals-race-320');
     await b.evaluate('window.__drift.drive(); 1');
