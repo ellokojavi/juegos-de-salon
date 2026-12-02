@@ -56,6 +56,14 @@ export const SETTINGS = {
 export const SETTING_NAMES = Object.keys(SETTINGS);
 
 /** The crowd's colours, the same in every setting: shirts, skin, hair, caps, flags, the grandstands. */
+/**
+ * A fan's pose at rest, by its variant (0…31): 0 arms down, 1 both up, 2 a flag, 3 a photographer (a
+ * camera or a phone up to the face: cheer.js fires its flash), 4 hands on hips. One fan in four takes
+ * photos (the owner, 2026-12-01: «público que saca fotos en las esquinas … con flashes, combinándolos
+ * con los que lanzan serpentina»); the rest cheer and throw.
+ */
+export const fanPose = v => [0, 1, 2, 3, 4, 3, 1, 2][(v >> 2) & 7];
+export const PHOTO = 3;
 export const CROWD = {
   shirts: ['#ff2e88', '#ffd23f', '#3ad1ff', '#ffffff', '#ff7a1a', '#7ee06a', '#b38cff', '#e8443a'],
   skin: ['#f1c9a5', '#d9a47a', '#a8724c', '#6e4a32'],

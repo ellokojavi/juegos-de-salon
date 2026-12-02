@@ -24,7 +24,7 @@ import { TUNING, opening } from './engine.js';
 import { carMeshes } from './car3d.js';
 import { current as livery, key as liveryKey, COLOURS as PAINTS } from './livery.js';
 import { addProp, addStand, addPit, personMesh, crewMesh, marshalMesh, pickupMesh } from './props3d.js';
-import { cheer } from './cheer.js';
+import { cheer, FLASH_LIFE } from './cheer.js';
 import { ghostLabel } from './ghost-label.js';
 import { SWING, SWING_M, left } from './finale.js';
 import { paceNotes } from './notes.js';
@@ -780,10 +780,29 @@ export function escena3d(canvas) {
     confetti(rx, ry);
   }
 
-  /** The crowd's confetti (small squares turning as they flutter) and streamers (ribbons along their tails). */
+  /**
+   * The crowd's confetti (small squares turning as they flutter), streamers (ribbons along their tails)
+   * and the photographers' flashes (a white glow facing the camera with a four-pointed glint, gone in a
+   * tenth of a second: cheer.js).
+   */
   function confetti(rx, ry) {
-    if (!crowd.parts.length) return;
+    if (!crowd.parts.length && !crowd.flashes.length) return;
     const m = new Mesh();
+    for (const f of crowd.flashes) {
+      const u = f.age / FLASH_LIFE, a = 1 - u, N = 10;
+      const ring = (r, col, rim) => { for (let i = 0; i < N; i++) {
+        const P = k => { const t = k / N * Math.PI * 2; return [f.x + rx * Math.cos(t) * r, f.y + ry * Math.cos(t) * r, f.z + Math.sin(t) * r]; };
+        m.tri([f.x, f.y, f.z], P(i), P(i + 1), [col, rim, rim]);
+      } };
+      ring(3.2, [1, 1, 0.95, 0.6 * a], [1, 1, 0.95, 0]);
+      ring(0.6, [1, 1, 1, a], [1, 1, 1, 0.5 * a]);
+      // The glint: a thin cross, across and up
+      const L = 2.6 * (0.7 + 0.3 * a), w = 0.06, glint = [1, 1, 1, 0.9 * a], tip = [1, 1, 1, 0];
+      m.tri([f.x - rx * L, f.y - ry * L, f.z], [f.x, f.y, f.z + w], [f.x, f.y, f.z - w], [tip, glint, glint]);
+      m.tri([f.x + rx * L, f.y + ry * L, f.z], [f.x, f.y, f.z - w], [f.x, f.y, f.z + w], [tip, glint, glint]);
+      m.tri([f.x, f.y, f.z + L], [f.x - rx * w, f.y - ry * w, f.z], [f.x + rx * w, f.y + ry * w, f.z], [tip, glint, glint]);
+      m.tri([f.x, f.y, f.z - L * 0.6], [f.x + rx * w, f.y + ry * w, f.z], [f.x - rx * w, f.y - ry * w, f.z], [tip, glint, glint]);
+    }
     for (const p of crowd.parts) {
       const fade = Math.min(1, (p.life - p.age) / (p.life * 0.25)), col = rgb(p.col), sh = 0.55 + 0.45 * Math.abs(Math.cos(p.spin));
       const tint = [col[0] * sh, col[1] * sh, col[2] * sh, fade];
@@ -810,5 +829,5 @@ export function escena3d(canvas) {
     R.dispose();
   }
 
-  return { draw, resize, dispose, kind: '3d', stats: () => ({ chunks: world?.chunks.length || 0 }), camAngle: () => cam.a };
+  return { draw, resize, dispose, kind: '3d', stats: () => ({ chunks: world?.chunks.length || 0, flashes: crowd.flashes.length }), camAngle: () => cam.a };
 }

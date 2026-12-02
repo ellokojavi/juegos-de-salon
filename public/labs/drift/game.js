@@ -708,6 +708,8 @@ window.__drift = {
   get tuning() { return { ...E.TUNING }; },
   /** The view on screen: '2d' or '3d' (a phone without WebGL plays 2D whatever it chose). */
   get scene() { return sc ? sc.kind || '2d' : null; },
+  /** How many photographers' flashes glow now (cheer.js; 3D only). */
+  get flashes() { return sc?.stats?.().flashes ?? 0; },
   /** Where the 3D camera looks from behind the car (rad), or null in 2D. */
   get camAngle() { return sc?.camAngle ? sc.camAngle() : null; },
   /** What the controls read now ({ steer, go, brake, drift }). */

@@ -21,8 +21,11 @@
  *   the profile's flag and name on the left door in place of its number. They are painted straight on
  *   the body in white, each with a shadow of the body's deepest shade (the owner, 2026-12-01: not «una
  *   especie de parche blanco», but blended into the flank): no plate, band or roundel under them. The sills are dark and the lower flanks dusty.
- * - Wheels: tyres with rounded sidewalls and a fine tread, white five-spoke rims, a brake disc and a
- *   red caliper behind them.
+ * - Wheels: tyres with rounded sidewalls, a fine tread and the maker's lettering, white ten-spoke rims
+ *   with a centre nut, a brake disc and a red caliper behind them.
+ * - The rally details (the owner, 2026-12-01: «la gráfica del vehículo para que se vea un poco más
+ *   realista»): a sun strip on the windscreen, a roof scoop, bonnet vents and pins, a fuel filler,
+ *   a rear diffuser and red tow straps.
  *
  * Every face is turned outward from a reference point (`out`), so the flat shading lights it right
  * whatever order its corners were written in. The wheels are placed by the scene at x ±1.3,
@@ -232,6 +235,8 @@ export function carMeshes(livery = DEFAULT) {
       if (sideEdge) { if (screen || sideWindow(xm)) { m = glass; col = C.glass; } }
       else if (rail) { if (screen && xm > 0.1) { m = glass; col = C.glass; } }
       else if (top && (screen || hatch)) { m = glass; col = C.glass; }
+      // A sun strip across the windscreen's top, dark like a rally car's
+      if (screen && xm < 0.2 && m === glass && !sideEdge) { m = body; col = C.grey; }
       quadOut(m, a[k], b[k], b[k + 1], a[k + 1], col, ref);
     }
   }
@@ -338,6 +343,14 @@ export function carMeshes(livery = DEFAULT) {
     out(trim, [-2.15, -0.5, 0.3], E(a0, -2.15), E(a1, -2.15), C.liner, [-2.0, -0.5, 0.3]);
   }
   trim.box(endX(0.4, -1) - 0.03, 0.4, 0.36, 0.04, 0.025, 0.04, 0, [C.hook, C.hook]);
+  // The rear diffuser: a dark undertray with five fins below the bumper
+  trim.box(-2.0, 0, 0.21, 0.12, 0.62, 0.012, 0, [C.plastic, C.plastic]);
+  for (const o of [-0.5, -0.25, 0, 0.25, 0.5]) trim.box(-2.04, o, 0.16, 0.1, 0.008, 0.05, 0, [C.plastic, C.grey]);
+  // Red tow straps, front and back: a loop of webbing out of the bumper
+  for (const [x, y, z] of [[endX(0.3, 1) + 0.02, -0.3, 0.42], [endX(0.15, -1) - 0.02, 0.15, 0.45]]) {
+    trim.box(x, y, z, 0.02, 0.035, 0.06, 0, [C.hook, C.hook]);
+    trim.box(x + Math.sign(x) * 0.02, y, z - 0.06, 0.012, 0.035, 0.012, 0, [C.hook, C.hook]);
+  }
 
   /* ---- The roof spoiler, the mirrors, the aerial, the roof vent, the wipers ---- */
   const wx0 = -1.5, wx1 = -1.92, wz = 1.53;
@@ -356,12 +369,24 @@ export function carMeshes(livery = DEFAULT) {
     // A wiper resting at the windscreen's foot
     trim.box(0.72, s * 0.22, 1.01, 0.012, 0.3, 0.006, s * 0.12, [C.plastic, C.plastic]);
   }
-  trim.box(-0.35, 0, roofZ(-0.35) + 0.03, 0.17, 0.16, 0.03, 0, [C.plastic, C.grey]);
+  // The roof scoop: a body-coloured hood with its dark mouth toward the front
+  body.box(-0.38, 0, roofZ(-0.38) + 0.035, 0.18, 0.15, 0.035, 0, [ROOF, ROOF]);
+  quadOut(trim, [-0.195, -0.12, roofZ(-0.2) + 0.012], [-0.195, 0.12, roofZ(-0.2) + 0.012], [-0.195, 0.12, roofZ(-0.2) + 0.06], [-0.195, -0.12, roofZ(-0.2) + 0.06], C.liner, [-0.5, 0, 1.4]);
+  // The bonnet: two vents with dark slats either side of the stripes, and its four quick-release pins
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const x0 = 1.48 - i * 0.075, x1 = x0 - 0.045, y0 = s * 0.36, y1 = s * 0.6;
+      quadOut(trim, [x0, y0, topZ(x0) + 0.02], [x0, y1, topZ(x0) + 0.02], [x1, y1, topZ(x1) + 0.02], [x1, y0, topZ(x1) + 0.02], C.liner, [0, 0, 0]);
+    }
+    for (const xp of [1.92, 0.92]) trim.box(xp, s * 0.5, topZ(xp) + 0.02, 0.022, 0.022, 0.012, 0, [C.chrome, C.grey]);
+    // The fuel filler on the rear quarter, both sides (the real one is on one, the other balances the look)
+    trim.box(-1.45, s * (halfW(-1.45) + 0.012), 0.86, 0.045, 0.006, 0.045, 0, [C.chrome, C.chrome]);
+  }
   trim.box(-1.25, 0.33, roofZ(-1.25) + 0.3, 0.008, 0.008, 0.3, 0, [C.plastic, C.plastic]);
 
   /* ---- The wheels: rounded tyres, a fine tread, white five-spoke rims, the brake behind ---- */
   const wheel = m => {
-    const n = 28;
+    const n = 40;
     // The tyre's cross-section, from one bead round the tread to the other: [radius, y]
     const prof = [[0.25, 0.155], [0.31, 0.172], [0.355, 0.165], [0.372, 0.14], [0.378, 0.08], [0.378, 0], [0.378, -0.08], [0.372, -0.14], [0.355, -0.165], [0.31, -0.172], [0.25, -0.155]];
     const P = (a, r, y) => [Math.cos(a) * r, y, Math.sin(a) * r];
@@ -376,10 +401,13 @@ export function carMeshes(livery = DEFAULT) {
       for (const s of [1, -1]) {
         const y = s * 0.15, yd = s * 0.11;
         // The rim's face: five spokes white over a dark gap, the barrel's lip, the hub
-        const spoke = Math.floor(i * 10 / n) % 2 === 0;
+        const spoke = Math.floor(i * 20 / n) % 2 === 0;
         out(m, [0, y, 0], P(a0, 0.25, y), P(a1, 0.25, y), spoke ? C.rim : C.rimDark, [0, 0, 0]);
         quadOut(m, P(a0, 0.25, y), P(a1, 0.25, y), P(a1, 0.25, s * 0.1), P(a0, 0.25, s * 0.1), C.rim, [0, s * 0.2, 0]);
         out(m, [0, y * 1.03, 0], P(a0, 0.055, y * 1.03), P(a1, 0.055, y * 1.03), C.grey, [0, 0, 0]);
+        out(m, [0, y * 1.06, 0], P(a0, 0.025, y * 1.06), P(a1, 0.025, y * 1.06), C.chrome, [0, 0, 0]);
+        // The tyre's maker in white on the sidewall: two arcs of lettering, top and bottom
+        if (i % 20 < 6) quadOut(m, P(a0, 0.322, s * 0.176), P(a1, 0.322, s * 0.176), P(a1, 0.338, s * 0.175), P(a0, 0.338, s * 0.175), C.rim, [0, 0, 0]);
         // The brake disc behind the spokes
         out(m, [0, yd, 0], P(a0, 0.2, yd), P(a1, 0.2, yd), C.disc, [0, 0, 0]);
       }

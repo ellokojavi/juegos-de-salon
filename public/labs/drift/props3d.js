@@ -14,12 +14,14 @@
  * standing), so the scene can lift them in a wave.
  */
 import { rgb } from './gl3d.js';
-import { CROWD, PIT, seeded } from './scenery.js';
+import { CROWD, PIT, seeded, fanPose, PHOTO } from './scenery.js';
 import { runs } from './font5x7.js';
 
 const LOOK = {
   trunk: '#4a3424', trunkDark: '#3a281b', jeans: ['#2a2f45', '#3a3a40', '#4a3a2c', '#24345a'], shoe: '#1a1a1e',
   phone: '#15151a', screen: '#bfe8ff', strap: '#c9a248',
+  boot: '#1c1c20', sole: '#f2f2f2', patch: '#ffd23f', gun: '#2a2a30', socket: '#a8acb4', hose: '#d42a2a',
+  tyre: '#1a1a1e', rim: '#b8bcc4', hub: '#5a5e68',
   banner: ['#ff2e88', '#ffd23f', '#3ad1ff'], bannerText: '#ffffff', seat: '#3a4050',
 };
 const col = (list, i) => rgb(list[i % list.length]);
@@ -37,7 +39,14 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null) {
   const skin = suit ? rgb(outfit.gloves) : col(CROWD.skin, v >> 3), face = col(CROWD.skin, v >> 3);
   const shoe = rgb(LOOK.shoe), dark = outfit ? rgb(outfit.shirt, 0.72) : rgb(CROWD.shirts[v % CROWD.shirts.length], 0.72);
   // Legs, apart; shoes pointing at the road
-  for (const l of [-0.09, 0.09]) { box(0, l, 0.42, 0.08, 0.075, 0.38, legs); box(0.04, l, 0.04, 0.12, 0.08, 0.04, shoe); }
+  for (const l of [-0.09, 0.09]) {
+    box(0, l, 0.42, 0.08, 0.075, 0.38, legs);
+    if (suit) {
+      // Race boots with a white sole, and a knee pad
+      box(0.02, l, 0.11, 0.1, 0.082, 0.1, rgb(LOOK.boot)); box(0.04, l, 0.015, 0.125, 0.085, 0.015, rgb(LOOK.sole));
+      box(0.078, l, 0.5, 0.012, 0.065, 0.065, rgb(LOOK.boot));
+    } else box(0.04, l, 0.04, 0.12, 0.08, 0.04, shoe);
+  }
   box(0, 0, 0.86, 0.11, 0.18, 0.08, legs);
   // The jacket: the body, a darker collar and a zip down its front
   box(0, 0, 1.2, 0.12, 0.2, 0.28, [shirt, shirt]);
@@ -49,11 +58,21 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null) {
     const band = rgb(outfit.band);
     box(0, 0, 0.95, 0.115, 0.185, 0.025, band);
     for (const l of [-0.17, 0.17]) box(0, l, 0.45, 0.04, 0.012, 0.36, band);
-    box(0, 0, 1.53, 0.06, 0.06, 0.04, shirt);
-    const helmet = rgb(outfit.helmet);
-    box(0, 0, 1.7, 0.135, 0.125, 0.15, [helmet, rgb(outfit.helmet, 0.8)]);
-    box(-0.01, 0, 1.855, 0.12, 0.03, 0.008, band);
-    box(0.13, 0, 1.71, 0.012, 0.1, 0.045, rgb(outfit.visor));
+    // Sponsor patches on the chest and a big one across the back, a black fireproof collar
+    box(0.124, 0.09, 1.32, 0.004, 0.055, 0.035, band); box(0.124, -0.09, 1.32, 0.004, 0.05, 0.03, rgb(LOOK.patch));
+    box(-0.124, 0, 1.28, 0.004, 0.14, 0.07, band); box(-0.126, 0, 1.28, 0.003, 0.11, 0.025, rgb(LOOK.patch));
+    box(0, 0, 1.52, 0.065, 0.065, 0.05, rgb(LOOK.boot));
+    // The helmet, rounded by layers: a wider shell at the ears, a crown, a chin bar under the visor,
+    // the visor wrapping round the sides, a glint on it and the team stripe over the top
+    const helmet = rgb(outfit.helmet), shade = rgb(outfit.helmet, 0.8), visor = rgb(outfit.visor);
+    box(0, 0, 1.68, 0.13, 0.13, 0.13, [helmet, shade]);
+    box(-0.005, 0, 1.82, 0.115, 0.11, 0.025, [helmet, shade]);
+    box(-0.005, 0, 1.855, 0.09, 0.085, 0.015, [helmet, shade]);
+    box(0.11, 0, 1.575, 0.035, 0.1, 0.035, [shade, shade]);
+    box(0.13, 0, 1.715, 0.012, 0.1, 0.045, visor);
+    for (const l of [-0.12, 0.12]) box(0.085, l * 1.04, 1.715, 0.045, 0.008, 0.04, visor);
+    box(0.143, 0.045, 1.735, 0.003, 0.03, 0.008, rgb('#ffffff'));
+    box(-0.01, 0, 1.87, 0.12, 0.03, 0.006, band);
   } else {
   box(0, 0, 1.53, 0.05, 0.05, 0.04, face);
   // The head: a face with a nose, then hair or a cap with its peak toward the road
@@ -67,9 +86,10 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null) {
     box(-0.02, 0, 1.8, 0.105, 0.105, 0.03, hair); box(-0.08, 0, 1.7, 0.04, 0.1, 0.09, hair);
   }
   }
-  // The arms: 0 down, 1 both up (cheering), 2 one up with a flag, 3 holding a phone up, 4 hands on hips
+  // The arms: 0 down, 1 both up (cheering), 2 one up with a flag, 3 a camera or a phone up to the face
+  // (scenery.js `fanPose`), 4 hands on hips, 5 the lollipop board out, 6 the marshal's, 7 a tool at the waist
   // Cheering (the car near): whoever had their arms down or on their hips throws them up
-  const calm = outfit ? outfit.pose : (v >> 2) % 5, pose = cheering && calm !== 2 && calm !== 3 && calm !== 5 ? 1 : calm;
+  const calm = outfit ? outfit.pose : fanPose(v), pose = cheering && calm !== 2 && calm !== 3 && calm !== 5 ? 1 : calm;
   for (const side of [1, -1]) {
     if (pose === 6 && side < 0) continue;   // the marshal's right arm: drawn with the flag (marshalMesh)
     const l = side * 0.27;
@@ -80,9 +100,18 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null) {
         m.box(bx, by, bz, 0.012 * k, 0.012 * k, 0.3 * k, h, rgb('#e8e8ea'));
         box(0, l * 1.1 + 0.25, 2.35, 0.006, 0.24, 0.15, col(CROWD.flags, v));
       }
-    } else if (pose === 3) {
-      box(0.12, l * 0.75, 1.36, 0.14, 0.05, 0.05, shirt);
-      if (side > 0) { box(0.3, 0, 1.52, 0.012, 0.06, 0.1, rgb(LOOK.phone)); box(0.29, 0, 1.52, 0.005, 0.05, 0.085, rgb(LOOK.screen)); }
+    } else if (pose === PHOTO) {
+      // Both forearms up to the face, holding it there: a camera (half of them, a lens toward the road)
+      // or a phone held up flat, its screen toward the fan
+      box(0.08, l * 0.8, 1.42, 0.05, 0.05, 0.14, shirt); box(0.17, l * 0.45, 1.6, 0.1, 0.045, 0.045, shirt);
+      box(0.26, l * 0.3, 1.66, 0.04, 0.04, 0.04, skin);
+      if (side > 0 && v % 2) {
+        box(0.3, 0, 1.69, 0.05, 0.11, 0.065, rgb(LOOK.phone)); box(0.3, 0.06, 1.77, 0.035, 0.035, 0.02, rgb(LOOK.phone));
+        box(0.39, -0.02, 1.68, 0.05, 0.045, 0.045, rgb('#2a2a30')); box(0.445, -0.02, 1.68, 0.006, 0.035, 0.035, rgb('#6a8ab0'));
+        box(0.33, 0.07, 1.77, 0.012, 0.02, 0.015, rgb('#f4f4f4'));
+      } else if (side > 0) {
+        box(0.3, 0, 1.72, 0.008, 0.075, 0.12, rgb(LOOK.phone)); box(0.29, 0, 1.72, 0.004, 0.065, 0.105, rgb(LOOK.screen));
+      }
     } else if (pose === 5 && side > 0) {
       // The lollipop: the arm out toward the road, a stick and a round board facing the car
       box(0.22, l * 0.9, 1.4, 0.2, 0.05, 0.05, shirt); box(0.44, l * 0.9, 1.4, 0.05, 0.05, 0.05, skin);
@@ -90,6 +119,23 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null) {
       box(0.46, l * 0.9, 2.2, 0.02, 0.22, 0.22, [rgb(outfit?.board || '#ffd23f'), rgb(outfit?.board || '#ffd23f')]);
     } else if (pose === 4 || pose === 5) {
       box(0.02, l * 1.02, 1.22, 0.055, 0.05, 0.14, shirt); box(0.02, l * 0.82, 1.03, 0.05, 0.05, 0.05, skin);
+    } else if (pose === 7) {
+      // Holding a tool at the waist (crewMesh): the forearms forward, then the tool once
+      const wide = outfit.hold === 'tyre' ? 1.1 : 0.7;
+      box(0.03, l, 1.27, 0.05, 0.05, 0.13, shirt); box(0.15, l * wide, 1.12, 0.11, 0.045, 0.045, shirt);
+      box(0.27, l * wide, 1.1, 0.04, 0.04, 0.04, skin);
+      if (side < 0) continue;
+      if (outfit.hold === 'gun') {
+        // The wheel gun: a body, a grip, a socket toward the car and its red air hose to the ground
+        const g = rgb(LOOK.gun);
+        box(0.33, 0, 1.12, 0.1, 0.045, 0.055, g); box(0.29, 0, 1.03, 0.025, 0.03, 0.06, g);
+        box(0.45, 0, 1.12, 0.025, 0.028, 0.028, rgb(LOOK.socket));
+        box(0.22, 0, 0.56, 0.015, 0.015, 0.5, rgb(LOOK.hose)); box(-0.2, 0, 0.03, 0.42, 0.018, 0.018, rgb(LOOK.hose));
+      } else if (outfit.hold === 'tyre') {
+        // A fresh tyre on its rim, held up flat against the belly, the rim toward the road
+        box(0.37, 0, 1.05, 0.1, 0.27, 0.27, [rgb(LOOK.tyre), rgb(LOOK.tyre)]);
+        box(0.473, 0, 1.05, 0.005, 0.16, 0.16, rgb(LOOK.rim)); box(0.48, 0, 1.05, 0.004, 0.05, 0.05, rgb(LOOK.hub));
+      }
     } else {
       box(0, l, 1.12, 0.055, 0.055, 0.25, shirt); box(0, l, 0.82, 0.05, 0.05, 0.06, skin);
     }
@@ -240,8 +286,11 @@ export function addStand(m, st, { trackId, z = 0, rows = null, newMesh = null })
  * The suit and the helmet are `colour`, the player's car's (the owner, 2026-12-01: «el equipo que reciba
  * el jugador en su auto … tenga ropa del mismo color que el auto»).
  */
+// What each of the crew holds: the lollipop board, two wheel guns, a fresh tyre, or nothing (hands on hips)
+const CREW_HOLD = ['board', 'gun', 'tyre', null, 'gun'];
+
 export function crewMesh(m, v, cheering, colour = PIT.overalls) {
-  person(m, 0, 0, 0, 0, v * 7 + 1, 1, cheering, { suit: true, shirt: colour, legs: colour, gloves: PIT.gloves, helmet: colour, visor: PIT.visor, band: PIT.band, board: PIT.board, pose: v === 0 ? 5 : 4 });
+  person(m, 0, 0, 0, 0, v * 7 + 1, 1, cheering, { suit: true, shirt: colour, legs: colour, gloves: PIT.gloves, helmet: colour, visor: PIT.visor, band: PIT.band, board: PIT.board, hold: CREW_HOLD[v % 5], pose: v === 0 ? 5 : CREW_HOLD[v % 5] ? 7 : 4 });
   return m;
 }
 
