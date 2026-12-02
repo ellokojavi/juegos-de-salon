@@ -51,6 +51,7 @@ what cannot be moved, with a line in `b.logs`. The emulator runs the branch's
 node tools/e2e/db.mjs start     # once: downloads the jar (34 MB, checked by SHA-256) and starts it; needs Java 11+
 node tools/e2e/db.mjs status    # does it answer?
 node tools/e2e/db.mjs rules     # after editing the rules
+node tools/e2e/db.test.mjs      # the shim and the choice of database, no browser
 ```
 
 `E2E_DB` chooses: `emulator` (the default on GitHub: started if needed, a failure if it cannot be),

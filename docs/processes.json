@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "0b4baa325cb00b8eb5e5a251052fd84cb05b09ca",
+  "checkedUpTo": "0fbf4d74129ba7a86eba2e741058ca34c6f6de70",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -99,6 +99,11 @@
           "date": "2026-10-13",
           "what": "D-298 entró sin marcar D-290 y D-291 como corregidas ni sumarse al índice; lo arregló documentación después",
           "commit": "b38b4c35"
+        },
+        {
+          "date": "2026-12-02",
+          "what": "Derrape's old ghost pick decision was left unmarked as superseded when rivals replaced it; documentation fixed it after",
+          "commit": "75ee35ad5"
         }
       ],
       "mechanism": null
@@ -1204,6 +1209,11 @@
           "date": "2026-12-01",
           "what": "2026-11-30: first pass read only the back-guard diff; sent back, the second pass read all non-lab diffs",
           "commit": null
+        },
+        {
+          "date": "2026-12-02",
+          "what": "2026-12-02: documentation read only --stat, skipped diffs of public/firebase/workflow PRs; sent back",
+          "commit": null
         }
       ],
       "mechanism": {
@@ -1720,16 +1730,17 @@
     "#1381:1",
     "#1597:1",
     "#1900:1",
-    "#1900:2"
+    "#1900:2",
+    "#1998:1"
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-12-01",
-      "to": "0b4baa325cb00b8eb5e5a251052fd84cb05b09ca"
+      "date": "2026-12-02",
+      "to": "0fbf4d74129ba7a86eba2e741058ca34c6f6de70"
     },
     "usability": {
-      "date": "2026-12-01",
-      "to": "0b4baa325cb00b8eb5e5a251052fd84cb05b09ca"
+      "date": "2026-12-02",
+      "to": "0fbf4d74129ba7a86eba2e741058ca34c6f6de70"
     },
     "ideas": {
       "date": "2026-11-26",
@@ -2060,6 +2071,14 @@
       "issue": "https://github.com/ellokojavi/juegos-de-salon/issues/2012",
       "pr": null,
       "note": "Catch-up round for 11-30 and 12-01: docs #2024 (sent back once, finished by processes), usability dispatched; changelog collected (18), durations.json committed (517 s green under TARGET_S 460), flags snapshot refreshed (panel-ux all), drift-e2e-brake mechanism recorded (#2007), #2012 closed as moot"
+    },
+    {
+      "date": "2026-12-02",
+      "from": "0b4baa325cb00b8eb5e5a251052fd84cb05b09ca",
+      "to": "0fbf4d74129ba7a86eba2e741058ca34c6f6de70",
+      "issue": null,
+      "pr": null,
+      "note": "dispatched docs (#2062; sent back once for --stat-only reading, second pass read diffs, fixed drift flashes + e2e README; pattern 11x) + usability (#2064, no app fixes); queue #1998:1 built in #2063; collected 36 entries; durations remeasured, groups test green; flags snapshot matched"
     }
   ],
   "ownerDecisions": [
