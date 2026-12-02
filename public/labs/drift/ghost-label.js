@@ -5,7 +5,11 @@
  * (the canvas's parent, `.dr-stage`), moved there each frame and hidden when there is nothing to name.
  *
  *   ghostLabel(canvas) → { show(name, x, y, alpha), hide(), dispose() }   x, y in CSS px over the canvas
+ *
+ * See-through as the ghost is (the owner, 2026-12-01: the rivals' names over their cars «con cierta
+ * transparencia, al igual que el auto fantasma»): at most SEE_THROUGH opaque.
  */
+export const SEE_THROUGH = 0.65;
 export function ghostLabel(canvas) {
   let node = null, text = '';
   const make = () => {
@@ -20,7 +24,7 @@ export function ghostLabel(canvas) {
       if (!make()) return;
       if (text !== name) { node.textContent = name; text = name; }
       node.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%)`;
-      node.style.opacity = String(Math.max(0, Math.min(1, alpha)));
+      node.style.opacity = String(Math.max(0, Math.min(1, alpha)) * SEE_THROUGH);
       node.hidden = alpha <= 0.02;
     },
     hide() { if (node) node.hidden = true; },
