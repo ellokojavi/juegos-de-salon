@@ -87,8 +87,10 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 /* The pace note: the next bend under the clock, centred, an arrow bent as far as the bend turns, its colour
    how sharp it is (notes.js BANDS: the owner, 2026-12-01, option C without the chevron board): lime easy,
    yellow medium, orange sharp, red a hairpin; a chicane's second bend smaller */
+/* (the top row since 2026-12-02, the owner: «reorganizar los widgets superiores para que queden mejor
+   alineados»: centred in the gap between the clock, 145 px wide, and ⏸, 54 px from the right: 50% + 46 px) */
 .dr-note {
-  position: absolute; top: calc(var(--s-32) * 3 + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); pointer-events: none;
+  position: absolute; top: calc(var(--s-10) + env(safe-area-inset-top)); left: calc(50% + 46px); transform: translateX(-50%); pointer-events: none;
   display: flex; align-items: center; gap: var(--s-8); padding: var(--s-4) var(--s-12) var(--s-4) var(--s-6);
   border-radius: var(--r-pill); background: var(--drift-shade); color: var(--ink); text-shadow: var(--shadow-text);
 }
@@ -104,11 +106,12 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 
 /* The drift's charge (engine.js, the redesign A2): three segments under the note, filling as the car
    drifts, each its level's colour (blue, orange, purple, as its sparks); lit while the turbo burns */
+/* (under the note, in the same column; its top in line with the standings') */
 .dr-turbo {
-  position: absolute; top: calc(var(--s-32) * 3 + 64px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  position: absolute; top: calc(var(--s-10) + 62px + env(safe-area-inset-top)); left: calc(50% + 46px); transform: translateX(-50%);
   display: flex; gap: var(--s-4); padding: var(--s-4); border-radius: var(--r-pill); background: var(--drift-shade); pointer-events: none;
 }
-.dr-turbo i { width: 34px; height: 8px; border-radius: var(--r-pill); background: linear-gradient(90deg, var(--seg) var(--fill, 0%), rgb(var(--ink-rgb) / 0.18) var(--fill, 0%)); }
+.dr-turbo i { width: 26px; height: 8px; border-radius: var(--r-pill); background: linear-gradient(90deg, var(--seg) var(--fill, 0%), rgb(var(--ink-rgb) / 0.18) var(--fill, 0%)); }
 .dr-turbo i:nth-child(1) { --seg: var(--cyan); }
 .dr-turbo i:nth-child(2) { --seg: var(--orange); }
 .dr-turbo i:nth-child(3) { --seg: var(--purple); }
@@ -118,14 +121,15 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 }
 @keyframes dr-ready { to { transform: translateX(-50%) scale(1.08); } }
 
-/* The standings (standings.js): a small table on the left under the turbo, always there (it folded to
+/* The standings (standings.js): a small table on the left right under the clock and the lap (under the
+   turbo, 192 px down, until 2026-12-02: the owner, «cae debajo de los otros»), always there (it folded to
    the player's row for a day; the owner, 2026-12-01: «mantén la tabla siempre visible»), one row a car,
    each row sliding to its place when a car passes another; the player's row lit, the leader's gap
    «Líder». Past the finish it is the result: each car's final time and its gap to the winner, wider */
 .dr-stand {
   --row: 24px;
-  position: absolute; top: calc(var(--s-32) * 3 + 96px + env(safe-area-inset-top)); left: calc(var(--s-10) + env(safe-area-inset-left));
-  width: 148px; height: calc(var(--rows, 2) * var(--row) + var(--s-4) * 2); margin: 0; padding: var(--s-4); list-style: none;
+  position: absolute; top: calc(var(--s-10) + 62px + env(safe-area-inset-top)); left: calc(var(--s-10) + env(safe-area-inset-left));
+  width: 140px; height: calc(var(--rows, 2) * var(--row) + var(--s-4) * 2); margin: 0; padding: var(--s-4); list-style: none;
   border-radius: var(--r-12); background: var(--drift-shade); pointer-events: none; text-shadow: var(--shadow-text);
 }
 .dr-stand li {

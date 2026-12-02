@@ -307,6 +307,17 @@ for (const width of [375, 320]) {
   // (option C without the board, the owner, 2026-12-01: the arrow alone, coloured by how sharp; no number)
   ok(await b.evaluate("[...document.querySelectorAll('#note .dr-note-bend')].every(x => ['soft', 'medium', 'sharp', 'hairpin'].includes(x.dataset.band) && !/\\d/.test(x.textContent) && getComputedStyle(x).color !== getComputedStyle(document.getElementById('note')).color)"), `${width}: the note's arrow is coloured by how sharp, no number`);
   await b.shot(`note-${width}`);
+  // The top widgets in line (the owner, 2026-12-02: «reorganizar los widgets superiores para que queden mejor
+  // alineados»): the standings right under the clock and the lap; the note and the turbo's gauge in the gap
+  // between the clock and ⏸, the turbo under the note; nothing touching anything else
+  const hud = JSON.parse(await b.evaluate(`(() => { const D = window.__drift; D.S.paused = true; const t = document.getElementById('turbo'), was = t.hidden; t.hidden = false;
+    const r = Object.fromEntries(['clock', 'gate', 'note', 'turbo', 'stand', 'btn-pause', 'btn-tune', 'map'].map(id => [id, (b => ({ l: b.left, t: b.top, r: b.right, b: b.bottom }))(document.getElementById(id).getBoundingClientRect())]));
+    t.hidden = was; D.S.paused = false; return JSON.stringify(r); })()`));
+  const apart = (a, c) => a.r <= c.l || c.r <= a.l || a.b <= c.t || c.b <= a.t;
+  const ids = Object.keys(hud).filter(k => k !== 'btn-tune' || hud[k].r > hud[k].l);
+  const touching = ids.flatMap((a, i) => ids.slice(i + 1).filter(c => !(a === 'gate' || c === 'gate') && !apart(hud[a], hud[c])).map(c => `${a}×${c}`));
+  ok(hud.stand.t - hud.gate.b <= 12 && hud.stand.t > hud.gate.b && hud.note.t < hud.clock.b && hud.note.l > hud.clock.r && hud.note.r < hud['btn-pause'].l && hud.turbo.t >= hud.note.b && !touching.length,
+    `${width}: the top widgets in line: the standings under the clock, the note and the turbo between the clock and ⏸ (${touching.join(', ') || 'none touching'})`);
   await b.evaluate('window.__drift.drive(); 1');
   ok(await b.until("document.querySelector('#screen-result.active')", 8000), `${width}: ghost: the run reaches the result`);
   ok(await b.evaluate('(g => g.lapTimes.length === 2 && g.lap === 1 && g.lapTimes.every(t => t > 15000))(window.__drift.g)'), `${width}: laps: two laps, each timed (${await b.evaluate('JSON.stringify(window.__drift.g.lapTimes)')})`);
