@@ -38,7 +38,7 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   arriba tuyo en el ranking»), the default: the three times just above the player's on the circuit's board, the
   ranking's stand-ins among them (each races its virtual driver's run under its ranking name) (`rivals.js`, `board.js`). Sixth, the
   run races the fifth, the fourth and the third; second or third, the ones above and virtual drivers
-  just above the player's time; first, or with nobody on the board, virtual drivers only; no time yet,
+  just above the player's time; first, or with nobody on the board, virtual drivers only (each 2 % of the race from the others, `SPREAD`, about 1.4 s: the owner, 2026-12-01, «están un poco juntos y eso no da tanto realismo»; the three nearest finished within a second of each other); no time yet,
   the three slowest. A **virtual driver** is a simulated driver (`pacer.js` `levelAt`, a skill between
   the novice's and the ace's) racing the circuit through the real engine on the phone: 22 of them,
   from the novice's time to the ace's, no step between two over 12 %. **Realistic** (the owner: «todo

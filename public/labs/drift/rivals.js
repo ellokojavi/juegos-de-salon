@@ -10,7 +10,8 @@
  * above (second or third place, the first, or nobody yet), virtual drivers fill the places: simulated
  * drivers (pacer.js) of a skill between the novice's and the ace's, each racing the circuit through the
  * real engine, so a virtual time is one a car really drove with a person's hands. The fills are the
- * virtual times just above the player's own, the nearest first.
+ * virtual times above the player's own, the nearest first, each SPREAD of the race apart from the
+ * others, so they race as three cars and not as one.
  *
  * Realistic: a virtual rival is a real race by construction, and none is faster than the ace (the
  * quickest hands a person brings: the circuit's ceiling). A real player's run counts only if it is one
@@ -36,6 +37,8 @@ export const FLOOR = 0.97;
 export const TOP_SPEED = 66;
 /** Two rivals this close (ms) are one: the next is taken instead. */
 const APART = 300;
+/** How far apart two virtual rivals finish, as a share of the race: 2 %, about 1.4 s on a race of 70 s. */
+export const SPREAD = 0.02;
 
 /** The virtual drivers of a circuit, slowest first; `each(i)` is called between races (a page yields there). */
 export async function ladder(track, each = async () => {}) {
@@ -72,19 +75,25 @@ export function realistic(ghost, track, floor = 0) {
 
 /**
  * The rivals: the real rows just above `me.t` (all of them when the player has no time yet), the nearest
- * first, up to RIVALS; the places left go to the virtual drivers just above `me.t`. Rows are { jid, t, n, co }
+ * first, up to RIVALS; the places left go to the virtual drivers above `me.t`, SPREAD apart. Rows are { jid, t, n, co }
  * already checked; `virtual` is the ladder. Fastest first.
  */
 export function choose({ rows = [], me = {}, virtual = [], n = RIVALS }) {
   const mine = Number.isFinite(me.t) ? me.t : Infinity;
   const above = rows.filter(r => r.jid !== me.jid && r.t < mine).sort((a, b) => a.t - b.t);
   const out = above.slice(-n).map(r => ({ kind: 'real', jid: r.jid, n: r.n, co: r.co, t: r.t }));
-  // (the virtual ones just above the player, the nearest first; never one a hair from a rival already in)
+  // The virtual ones above the player, the nearest first, each SPREAD of the race apart from every rival
+  // already in (the owner, 2026-12-01: «los tres competidores virtuales están un poco juntos y eso no da
+  // tanto realismo»: the ladder's steps are tenths, so the three nearest finished within a second of each
+  // other and drove as one car). Near the top of the ladder there may not be three so far apart: the
+  // places left go to the nearest again, never one a hair (APART) from a rival already in
   const fills = virtual.filter(v => v.ghost.time < mine).sort((a, b) => b.ghost.time - a.ghost.time);
-  for (const v of fills) {
-    if (out.length >= n) break;
-    if (out.some(o => Math.abs(o.t - v.ghost.time) < APART)) continue;
-    out.push({ kind: 'virtual', q: v.q, t: v.ghost.time });
+  for (const gap of [v => SPREAD * Math.min(mine, v.ghost.time), () => APART]) {
+    for (const v of fills) {
+      if (out.length >= n) break;
+      if (out.some(o => Math.abs(o.t - v.ghost.time) < gap(v))) continue;
+      out.push({ kind: 'virtual', q: v.q, t: v.ghost.time });
+    }
   }
   return out.sort((a, b) => a.t - b.t);
 }
