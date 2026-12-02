@@ -8749,7 +8749,11 @@
       "error": "✗ 320: rivals: a rival's name over its car («🇺🇸 Jiri»)",
       "signature": "c590a3df4a",
       "date": "2026-12-02T19:52:47.955Z",
-      "fix": null,
+      "fix": {
+        "commit": "1726db4196167e03e2b1b0be47c9579cedbdc1af",
+        "date": "2026-12-02T20:08:17.101Z",
+        "stat": "2 file(s) +5 −4: public/labs/drift/scene3d.js, tools/e2e/drift/game.mjs"
+      },
       "flaky": false
     }
   ]
