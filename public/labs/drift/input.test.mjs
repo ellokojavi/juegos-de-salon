@@ -5,7 +5,7 @@
  *   node public/labs/drift/input.test.mjs
  */
 import assert from 'node:assert/strict';
-import { pointSteer, POINT_FULL, steerOf, curve, MODES, GAS, goOf } from './input.js';
+import { pointSteer, POINT_FULL, steerOf, curve, MODES, GAS, goOf, brakeOf, brakeFull, BRAKE_FROM, BRAKE_FULL, AUTO_BRAKE, BRAKE_RANGE } from './input.js';
 
 const W = 390;
 assert.equal(pointSteer(W / 2, W), 0, 'the middle goes straight');
@@ -26,3 +26,13 @@ assert.equal(goOf({ gas: 'auto', armed: false }), false, 'auto: before the first
 assert.equal(goOf({ gas: 'auto', armed: true, thumb: true, brake: 0.5 }), false, 'auto: braking stops the throttle');
 assert.equal(goOf({ key: true, brake: 1 }), false, 'never while braking');
 console.log('✓ input: by itself, the car accelerates from the first touch, lifted or not, and never while braking');
+
+// With the car accelerating by itself the brake begins further down (the owner, 2026-12-02: a thumb turning
+// hard also slides down, and braked by mistake), where the panel puts it
+assert.equal(brakeFull(BRAKE_FROM), BRAKE_FULL, 'held: the brake as it was');
+assert.equal(brakeOf(0.5), brakeOf(0.5, BRAKE_FROM), 'held: the default');
+assert.ok(AUTO_BRAKE > BRAKE_FROM + 0.2 && AUTO_BRAKE >= BRAKE_RANGE[0] && AUTO_BRAKE <= BRAKE_RANGE[1], 'by itself: further down by default');
+assert.ok(brakeOf(0.5) > 0 && brakeOf(0.5, AUTO_BRAKE) === 0, 'by itself: half the travel down does not brake');
+assert.equal(brakeOf(brakeFull(AUTO_BRAKE), AUTO_BRAKE), 1, 'by itself: full further down');
+for (const f of BRAKE_RANGE) assert.ok(brakeFull(f) <= 1 && brakeFull(f) - f >= 0.15, `from ${f}: full within the mark, with room to grade it`);
+console.log('✓ input: accelerating by itself, the brake begins further down, where the panel sets it, and is full within the mark');

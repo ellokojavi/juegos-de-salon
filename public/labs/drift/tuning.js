@@ -11,16 +11,17 @@ import { el } from '../../assets/js/ui.js';
 import { TUNING, DEFAULT_TUNING } from './engine.js';
 import { TUNING_KEY } from './rules.js';
 import { STAGES, SPECIAL_IDS, DEFAULT_TRACK, TRACKS } from './tracks.js';
-import { MODES, GAS } from './input.js';
+import { MODES, GAS, AUTO_BRAKE, BRAKE_RANGE } from './input.js';
 
 /**
  * The view's defaults: 3D is the game (the owner, 2026-11-28); the 2D view from above is its fallback
  * for a phone without WebGL, frozen (decision 27), and the lab's panel still offers it to compare.
  * `ahead` is the road in view around the car in 2D (m), `reach` the thumb's travel for full lock (px),
  * `control` how the thumb steers (input.js MODES: the lab's second way to try, a tester, 2026-12-01),
- * `gas` how the car accelerates (input.js GAS: a finger held, or by itself; a tester, 2026-12-02).
+ * `gas` how the car accelerates (input.js GAS: a finger held, or by itself; a tester, 2026-12-02),
+ * `autoBrake` where the brake begins then, a share of the thumb's travel down (the owner, 2026-12-02).
  */
-export const DEFAULT_VIEW = Object.freeze({ ahead: 70, reach: 85, stage: DEFAULT_TRACK, scene: '3d', ghost: 'rivals', control: 'drag', gas: 'hold' });
+export const DEFAULT_VIEW = Object.freeze({ ahead: 70, reach: 85, stage: DEFAULT_TRACK, scene: '3d', ghost: 'rivals', control: 'drag', gas: 'hold', autoBrake: AUTO_BRAKE });
 // (what the run is was picked on the cover, the week's circuit or the week's special stage, until the
 // owner, 2026-12-02: one course a week, tracks.js `courseFor`; a `course` kept on a phone is dropped below)
 /** The two views: from behind the car (scene3d.js, the game) and from above (scene.js, its fallback). */
@@ -61,6 +62,7 @@ export function loadTuning() {
   if (!GHOSTS.includes(view.ghost)) view.ghost = DEFAULT_VIEW.ghost;
   if (!MODES.includes(view.control)) view.control = DEFAULT_VIEW.control;
   if (!GAS.includes(view.gas)) view.gas = DEFAULT_VIEW.gas;
+  if (!Number.isFinite(view.autoBrake) || view.autoBrake < BRAKE_RANGE[0] || view.autoBrake > BRAKE_RANGE[1]) view.autoBrake = DEFAULT_VIEW.autoBrake;
   for (const k of Object.keys(view)) if (!(k in DEFAULT_VIEW)) delete view[k];
   Object.assign(TUNING, DEFAULT_TUNING);
   if (fresh) for (const [k, v] of Object.entries(saved.tuning || {})) if (k in DEFAULT_TUNING && Number.isFinite(v) && Number.isFinite(DEFAULT_TUNING[k])) TUNING[k] = v;
@@ -69,7 +71,7 @@ export function loadTuning() {
 
 /** Whether any value differs from the shipped one. */
 export const isTuned = view => Object.keys(DEFAULT_TUNING).some(k => TUNING[k] !== DEFAULT_TUNING[k])
-  || Object.keys(DEFAULT_VIEW).some(k => k !== 'scene' && k !== 'ghost' && k !== 'control' && k !== 'gas' && view[k] !== DEFAULT_VIEW[k]);
+  || Object.keys(DEFAULT_VIEW).some(k => k !== 'scene' && k !== 'ghost' && k !== 'control' && k !== 'gas' && k !== 'autoBrake' && view[k] !== DEFAULT_VIEW[k]);
 
 /** Keeps the panel's values and the view on this phone. */
 export function save(view) {
@@ -130,6 +132,8 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
   };
   const ahead = slider(T.tuneAhead, () => view.ahead, v => { view.ahead = v; }, 70, 160, 5);
   const reach = slider(T.tuneReach, () => view.reach, v => { view.reach = v; }, 25, 140, 5);
+  // Where the brake begins with the car accelerating by itself, as a share of the travel down (0.3: as with the finger held)
+  const autoBrake = slider(T.tuneAutoBrake, () => view.autoBrake, v => { view.autoBrake = v; }, BRAKE_RANGE[0], BRAKE_RANGE[1], 0.05);
   const cars = SLIDERS.map(([k, min, max, s]) => slider(k, () => TUNING[k], v => { TUNING[k] = v; }, min, max, s));
 
   const frame = el('p', { class: 'muted dr-tune-frame' });
@@ -139,7 +143,7 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
     try { await navigator.clipboard.writeText(text); copy.textContent = T.tuneCopied; } catch (_) { copy.textContent = text.length + ' …'; }
   } }, T.tuneCopy);
   const defaults = el('button', { type: 'button', class: 'btn btn--ghost btn--sm', onClick: () => {
-    Object.assign(TUNING, DEFAULT_TUNING); Object.assign(view, DEFAULT_VIEW, { scene: view.scene, control: view.control, gas: view.gas }); save(view);
+    Object.assign(TUNING, DEFAULT_TUNING); Object.assign(view, DEFAULT_VIEW, { scene: view.scene, control: view.control, gas: view.gas, autoBrake: view.autoBrake }); save(view);
     rows.forEach(r => { r.input.value = r.get(); r.out.textContent = String(r.get()); });
   } }, T.tuneDefaults);
 
@@ -154,7 +158,7 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
     el('p', { class: 'dr-tune-name' }, T.sceneLabel), scenes,
     el('p', { class: 'dr-tune-name' }, T.controlLabel), modes,
     el('p', { class: 'dr-tune-name' }, T.gasLabel), gases,
-    el('p', { class: 'dr-tune-name' }, T.tuneControls), reach,
+    el('p', { class: 'dr-tune-name' }, T.tuneControls), reach, autoBrake,
     ahead,
     ...cars,
     el('div', { class: 'btn-row' }, copy, defaults));

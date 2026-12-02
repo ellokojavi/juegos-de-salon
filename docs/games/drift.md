@@ -132,6 +132,10 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   and land anywhere for a new centre. A pause or the panel disarms it: the car waits for a touch again.
   The hint under the stage says so; the cover's instructions are the held finger's until one is chosen.
   The simulated drivers already keep a finger down the whole lap, so the medals and rivals are the same.
+  In that way the brake begins further down, at 0.55 of the travel and full at 1.0 (`AUTO_BRAKE`,
+  `brakeFull`; the held finger's stays at 0.3 and 0.75): a thumb turns about the hand, so a hard turn
+  also slides it down and braked by mistake (the owner, 2026-12-02). The panel's «Freno al acelerar solo»
+  sets it, 0.3 to 0.85 (`view.autoBrake`, kept on this phone, not a tuned car); the mark's red band starts there.
 - **The car** (`engine.js`; every value in `TUNING`, its ranges in the plan's handling.md §2): it
   has a direction of travel and a speed along it, and no sideways velocity. The wheel asks for a share
   of what the tyres hold at that speed (`lat` 22 m/s²) and gets it; the top speed is 44 m/s and most of
