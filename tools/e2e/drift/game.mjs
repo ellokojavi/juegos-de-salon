@@ -57,8 +57,14 @@ for (const width of [375, 320]) {
   await b.evaluate("scrollTo(0, 0); 1");
   await doubleTap(b, '#btn-play');
   ok(await b.until("document.querySelector('#screen-play.active') && !!window.__drift.g", 2000), `${width}: «Jugar» opens the stage`);
-  ok(await b.evaluate("!document.getElementById('cuenta')"), `${width}: no countdown in the lab`);
-  ok(await b.until("window.__drift.S.live", 1000), `${width}: the stage is live at once`);
+  // The 3, 2, 1, ¡A jugar! over the stage, the car seen through it (the owner, 2026-12-01); no control
+  // until «¡A jugar!» has gone
+  ok(await b.until("!!document.getElementById('cuenta')", 1000), `${width}: the countdown starts over the stage`);
+  ok(await b.evaluate("getComputedStyle(document.getElementById('cuenta')).backgroundColor === 'rgba(0, 0, 0, 0)'"), `${width}: the countdown is see-through (the car behind it)`);
+  ok(await b.until("document.querySelector('.cuenta-num')?.textContent === '¡A jugar!'", 4500), `${width}: it ends «¡A jugar!»`);
+  ok(await b.evaluate("!window.__drift.S.live"), `${width}: no control while «¡A jugar!» shows`);
+  await b.shot(`countdown-${width}`);
+  ok(await b.until("!document.getElementById('cuenta') && window.__drift.S.live", 2500), `${width}: control comes when it has gone`);
   // Touch, through the page's real controls: pointer events on the stage, relative to where each thumb lands
   const box = JSON.parse(await b.evaluate("JSON.stringify(document.getElementById('stage').getBoundingClientRect())"));
   const finger = (id, x, y) => b.evaluate(`(() => { const s = document.getElementById('stage'), o = { pointerId: ${id}, clientX: ${x}, clientY: ${y}, bubbles: true, button: 0 };
@@ -108,7 +114,7 @@ for (const width of [375, 320]) {
   ok((await read()).go === false, `${width}: and the car coasts`);
   // The barrier (decision 26): full lock held into it, the car slides along it and keeps going
   await b.evaluate('window.__drift.restart(); 1');
-  await b.until("window.__drift.S.live && window.__drift.g.t === 0", 3000);
+  await b.until("window.__drift.S.live && window.__drift.g.t === 0", 7000);
   await finger(8, rx, y); await move(8, rx + 200, y);
   ok(await b.until('window.__drift.g.touches >= 1 || window.__drift.g.car.scraping !== 0', 15000), `${width}: full lock held: the car meets the barrier`);
   // (it meets the barrier at a slant, loses speed, and pulls away along it)
@@ -119,7 +125,7 @@ for (const width of [375, 320]) {
   await lift(8);
   // From the start line again, a clean autopilot run
   await b.evaluate('window.__drift.restart(); 1');
-  await b.until("window.__drift.S.live && window.__drift.g.t === 0", 3000);
+  await b.until("window.__drift.S.live && window.__drift.g.t === 0", 7000);
   await b.evaluate('window.__drift.autopilot(true); 1');
   await sleep(1500);
   ok(await b.evaluate("window.__drift.g.mode === 'play' && window.__drift.g.t > 0"), `${width}: the clock runs`);
@@ -145,7 +151,7 @@ for (const width of [375, 320]) {
     ok(await b.until("!!document.getElementById('btn-back-guard-restart')", 2000), `${width}: Back mid-run offers to restart, besides staying and leaving`);
     await b.shot(`back-guard-${width}`);
     await b.evaluate("document.getElementById('btn-back-guard-restart').click(); 1");
-    ok(await b.until("!document.getElementById('back-guard') && document.querySelector('#screen-play.active') && window.__drift.g !== window.__oldRun && window.__drift.g.t === 0 && window.__drift.S.live", 3000), `${width}: «Reiniciar» starts the run over on the same stage`);
+    ok(await b.until("!document.getElementById('back-guard') && document.querySelector('#screen-play.active') && window.__drift.g !== window.__oldRun && window.__drift.g.t === 0", 3000) && await b.until("window.__drift.S.live", 7000), `${width}: «Reiniciar» starts the run over on the same stage`);
     ok(await b.evaluate("!!history.state?.backGuard"), `${width}: and Back still asks during the new run`);
     await b.evaluate("document.getElementById('btn-pause').click(); 1");
     ok(await b.evaluate("!document.getElementById('pause').hidden && window.__drift.S.paused"), `${width}: ⏸ pauses the run`);
@@ -178,7 +184,7 @@ for (const width of [375, 320]) {
     ok(await b.evaluate("!document.getElementById('scene-pick')"), `${width}: the cover offers no 2D/3D choice: 3D is the game`);
     await b.shot(`cover-3d-${width}`);
     await b.evaluate("document.getElementById('btn-play').click(); 1");
-    ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 3000), `${width}: 3D: «Jugar» opens the stage`);
+    ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 7000), `${width}: 3D: «Jugar» opens the stage`);
     const webgl = await b.evaluate("!!document.createElement('canvas').getContext('webgl')");
     ok(await b.evaluate('window.__drift.scene') === (webgl ? '3d' : '2d'), `${width}: 3D: the stage is drawn from behind the car (${webgl ? 'WebGL' : 'no WebGL here: 2D'})`);
     ok(/☝️/.test(await b.evaluate("document.getElementById('hint').textContent")), `${width}: 3D: the hint explains the thumb`);
@@ -205,7 +211,7 @@ for (const width of [375, 320]) {
     await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 6, tuning: {}, view: { control: 'point' } })); 1`);
     await b.go(URL);
     await b.evaluate("document.getElementById('btn-play').click(); 1");
-    ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 3000), `${width}: point: the stage opens`);
+    ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 7000), `${width}: point: the stage opens`);
     ok(/más a un lado/.test(await b.evaluate("document.getElementById('hint').textContent")), `${width}: point: the hint explains the finger's place`);
     const sb = JSON.parse(await b.evaluate("JSON.stringify(document.getElementById('stage').getBoundingClientRect())"));
     const at = (type, x) => b.evaluate(`(() => { document.getElementById('stage').dispatchEvent(new PointerEvent('${type}', { pointerId: 5, clientX: ${x}, clientY: ${sb.y + sb.height * 0.6}, bubbles: true, button: 0 })); return 1 })()`);
@@ -235,7 +241,7 @@ for (const width of [375, 320]) {
   ok(made > 0, `${width}: ghost: an autopilot race is kept as the circuit's record`);
   await b.go(SITE + '/labs/drift/?x');
   await b.evaluate("document.getElementById('btn-play').click(); 1");
-  ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 3000), `${width}: ghost: the stage opens`);
+  ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 7000), `${width}: ghost: the stage opens`);
   await b.evaluate('window.__drift.autopilot(true); window.__drift.g.mode = "play"; 1');
   ok(await b.until("!document.getElementById('ghost-gap').hidden", 8000), `${width}: ghost: the HUD shows the gap to it`);
   ok(/^👻 [+−-]\d+[.,]\d s$/.test(await b.evaluate("document.getElementById('ghost-gap').textContent")), `${width}: ghost: the gap reads «👻 ±n,n s»`);
@@ -316,7 +322,7 @@ for (const width of [375, 320]) {
     ok(await b.evaluate(`(r => r?.t === ${seeded.me})(JSON.parse(localStorage.getItem('juegos-de-salon:prueba:records-db')).driftTimes['${seeded.k}']['${seeded.jid}'])`), '320: rivals: the record on this phone went up to the board');
     await b.shot('rivals-cover-320');
     await b.evaluate("document.getElementById('btn-play').click(); 1");
-    ok(await b.until('window.__drift.S.live && window.__drift.ghosts === 3', 3000), '320: rivals: the run races three ghosts');
+    ok(await b.until('window.__drift.S.live && window.__drift.ghosts === 3', 7000), '320: rivals: the run races three ghosts');
     await b.evaluate('window.__drift.autopilot(true); window.__drift.g.mode = "play"; 1');
     ok(await b.until("[...document.querySelectorAll('.dr-ghost-name')].filter(x => !x.hidden).length >= 1", 12000), `320: rivals: a rival's name over its car («${await b.evaluate("[...document.querySelectorAll('.dr-ghost-name')].filter(x => !x.hidden).map(x => x.textContent).join(', ')")}»)`);
     ok(/^👻 [+−-]\d+[.,]\d s$/.test(await b.evaluate("document.getElementById('ghost-gap').textContent")), '320: rivals: the HUD shows the gap to the one just ahead');

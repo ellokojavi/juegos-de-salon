@@ -122,8 +122,9 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
 - **Pace notes** (`notes.js`): about 2.5 s before each bend a note under the clock reads its direction
   and grade, from 6 (flat out, 200 m or more) to 1 (the lap's tight bend, under 42 m); grades 2 and 1
   are yellow, and red chevron boards stand on their outside.
-- The clock starts with the first touch (in the lab there is no countdown; phase V2 brings start
-  lights) and counts in engine steps, so a slow phone plays in slow motion and never gets a different
+- Before a run, the shared 3, 2, 1, «¡A jugar!» (D-105) over the stage, see-through so the car shows
+  behind it (the owner, 2026-12-01); control comes when «¡A jugar!» has gone. The clock starts with the
+  first touch after it, and counts in engine steps, so a slow phone plays in slow motion and never gets a different
   time.
 
 ## Modos
