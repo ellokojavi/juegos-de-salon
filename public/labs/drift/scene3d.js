@@ -42,7 +42,7 @@ const COLOURS = {
   car: '#ff2e88', carRoof: '#d81f70', stripe: '#ffffff', glass: '#2e2a40', wheel: '#14141a', rim: '#9a9aa4',
   headlight: '#fff6c8', brakeOn: '#ff3b30', brakeOff: '#5a1020',
   ramp: '#8a5a2b', rampEdge: '#c58a4a', rampMark: '#ffffff', rampLip: '#ffd23f', rampFlag: '#ff7a1a', boost: '#6ee7ff',
-  water: '#3f86b8', waterDeep: '#2f6c9a', foam: '#e6f4fb', plank: '#8f6d47', plankDark: '#77593a', beam: '#5e452c', ghost: '#dfe6f2',
+  water: '#3f86b8', waterDeep: '#2f6c9a', foam: '#e6f4fb', plank: '#8f6d47', plankDark: '#77593a', beam: '#5e452c',
   spark: '#ffd23f', mark: '#000000', chevron: '#e8232f', chevronMark: '#ffffff',
 };
 const CAR_L = 4.2, CAR_W = 1.8;
@@ -569,8 +569,9 @@ export function escena3d(canvas) {
       fanKey = setting;
       fanBufs = Array.from({ length: 32 }, (_, v) => [false, true, 'duck'].map(st => R.buffer(personMesh(new Mesh(), v, st, world.S.crowd))));
     }
-    // The ghosts' car: the player's shape in a pale paint of its own, so no ghost reads as the player's car
-    if (!ghostBufs) ghostBufs = Object.fromEntries(Object.entries(carMeshes({ paint: COLOURS.ghost, number: 0, name: '' })).map(([k, m]) => [k, R.buffer(m)]));
+    // The ghosts' cars: the player's shape in the colour each driver raced in (livery.js ghostColour; pale
+    // until 2026-12-02), built once a colour; see-through, so none reads as the player's own car
+    ghostBufs ||= {};
     gateBufs?.forEach(b => R.free(b));
     gateBufs = track.gates.map((gt, i) => R.buffer(gateMesh(gt, i === track.gates.length - 1, track.pts[gt.i]?.e || 0)));
     carParts();
@@ -960,14 +961,15 @@ export function escena3d(canvas) {
       // …and past its finish, as it runs on and goes (`vanish`, game.js ghostPose)
       const fade = Math.min(1, Math.max(0, (along - 0.45) / 0.4)) * smooth(GHOST_FADE[0], GHOST_FADE[1], Math.hypot(ghost.x - x, ghost.y - y)) * (ghost.vanish ?? 1);
       if (fade > 0) {
-        const GT = [1, 1, 1.05, 0.4 * fade];
+        const GT = [1, 1, 1, 0.62 * fade], paint = PAINTS[ghost.colour] ? ghost.colour : 'pink';
+        const bufs = ghostBufs[paint] ||= Object.fromEntries(Object.entries(carMeshes({ colour: paint, number: 0, name: '' })).map(([k, m]) => [k, R.buffer(m)]));
         mat4.pose(MF, ghost.x, ghost.y, ghost.z, ghost.h, ghost.pitch);
         const wheels = fn => { for (const [fx, front] of [[CAR_L * 0.31, true], [-CAR_L * 0.3, false]]) for (const side of [-1, 1]) {
-          mat4.pose(MW, fx, side * (CAR_W / 2 - 0.05), 0.36, 0, 0); mat4.multiply(MW, MF, MW); fn(front ? ghostBufs.wheelFront : ghostBufs.wheelBack);
+          mat4.pose(MW, fx, side * (CAR_W / 2 - 0.05), 0.36, 0, 0); mat4.multiply(MW, MF, MW); fn(front ? bufs.wheelFront : bufs.wheelBack);
         } };
-        for (const part of ['body', 'trim', 'glass']) R.draw(ghostBufs[part], { m: MF, colour: false });
+        for (const part of ['body', 'trim', 'glass']) R.draw(bufs[part], { m: MF, colour: false });
         wheels(b => R.draw(b, { m: MW, colour: false }));
-        for (const part of ['body', 'trim', 'glass']) R.draw(ghostBufs[part], { m: MF, tint: GT, depth: false });
+        for (const part of ['body', 'trim', 'glass']) R.draw(bufs[part], { m: MF, tint: GT, depth: false });
         wheels(b => R.draw(b, { m: MW, tint: GT, depth: false }));
         if (ghost.name) {
           const p = [ghost.x, ghost.y, ghost.z + 2.1, 1], q = [0, 0, 0, 0];

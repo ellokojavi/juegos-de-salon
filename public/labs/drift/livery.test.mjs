@@ -5,7 +5,8 @@
  *   node public/labs/drift/livery.test.mjs
  */
 import assert from 'node:assert/strict';
-import { COLOURS, NUMBER, DEFAULT, clean, load, save, shades, mixHex, key, driver, flagOf } from './livery.js';
+import { COLOURS, NUMBER, DEFAULT, clean, load, save, shades, mixHex, key, driver, flagOf, ghostColour } from './livery.js';
+import { encode, decode } from './rivals.js';
 import { runsOf, flagGrid } from './flagpix.js';
 import { carText, runs, CAR_TEXT_MAX } from './font5x7.js';
 
@@ -88,6 +89,18 @@ ok('every colour has its shades: lighter lit, darker in shadow, darkest deep', (
     for (const k of ['body', 'light', 'dark', 'deep', 'roof', 'spoiler', 'mirror']) assert.match(s[k], /^#[0-9a-f]{6}$/, `${id} ${k}`);
   }
   assert.equal(mixHex('#000000', '#ffffff', 0.5), '#808080');
+});
+
+ok('a ghost wears the colour its driver raced in; one without, a colour of its own, the same every time', () => {
+  assert.equal(ghostColour({ colour: 'blue' }), 'blue');
+  assert.equal(decode(encode({ v: 4, s: [], gates: [], colour: 'green' })).colour, 'green', 'the board keeps it');
+  const a = ghostColour({ name: 'Luis' }), b = ghostColour({ name: 'Luis' });
+  assert.ok(COLOURS[a] && a === b);
+  // (three without a name: three colours, none the car's own pink)
+  const three = [0, 1, 2].map(i => ghostColour({}, i));
+  assert.equal(new Set(three).size, 3);
+  assert.ok(!three.includes(DEFAULT.colour));
+  assert.ok(COLOURS[ghostColour({ colour: 'gold' })], 'an unknown colour falls back');
 });
 
 console.log(`${n} tests, all green`);

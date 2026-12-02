@@ -130,12 +130,15 @@ export function carSprite(ppm, livery = DEFAULT) {
   // The number painted on the roof, read with the car pointing up the screen: white over the body's
   // deep shade as its shadow, no roundel under it (the owner, 2026-12-01: not «un parche blanco»)
   // (the scenes draw the world y up, which mirrors the sprite: the glyph is mirrored here to read right there)
-  x.save(); x.translate(-0.98, 0); x.rotate(Math.PI / 2); x.scale(-1, 1);
-  x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.font = `900 ${livery.number > 9 ? 0.52 : 0.62}px system-ui, sans-serif`;
-  x.fillStyle = CAR.deep; x.fillText(String(livery.number), 0.035, 0.065);
-  x.fillStyle = CAR.plate; x.fillText(String(livery.number), 0, 0.03);
-  x.restore();
+  // (a ghost's car, number 0, carries none)
+  if (livery.number) {
+    x.save(); x.translate(-0.98, 0); x.rotate(Math.PI / 2); x.scale(-1, 1);
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = `900 ${livery.number > 9 ? 0.52 : 0.62}px system-ui, sans-serif`;
+    x.fillStyle = CAR.deep; x.fillText(String(livery.number), 0.035, 0.065);
+    x.fillStyle = CAR.plate; x.fillText(String(livery.number), 0, 0.03);
+    x.restore();
+  }
 
   // The roof's aerial, at the back of the roof
   x.fillStyle = CAR.plastic; x.beginPath(); x.arc(-1.25, 0.33, 0.05, 0, Math.PI * 2); x.fill();

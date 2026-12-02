@@ -28,8 +28,6 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 .dr-clock { display: flex; align-items: baseline; gap: var(--s-8); font: 900 var(--fs-200)/1 var(--font-num); font-variant-numeric: tabular-nums; color: var(--ink); }
 .dr-gate { font: 900 var(--fs-90) var(--font-body); color: var(--muted); }
 /* The gap to the ghost (ghost.js): green while ahead of it */
-.dr-ghost { font: 900 var(--fs-90) var(--font-body); font-variant-numeric: tabular-nums; color: var(--ink); }
-.dr-ghost--ahead { color: var(--lime); }
 /* (the result's line about the ghost raced and the one about the record, each on its own line) */
 .dr-ghost-line { margin: 0; font-weight: 700; white-space: pre-line; }
 /* The name over a real player's ghost (ghost-label.js): placed by the scene each frame, pale like the ghost */

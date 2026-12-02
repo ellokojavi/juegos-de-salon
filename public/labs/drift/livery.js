@@ -25,6 +25,20 @@ import { leerYo } from '../../assets/js/jugador.js';
 export const COLOURS = { pink: '#ff2e88', red: '#e8302a', orange: '#ff8a1f', green: '#22b35e', blue: '#2f6bff', black: '#2a2a33' };
 export const NUMBER = { min: 1, max: 99 };
 export const DEFAULT = { colour: 'pink', number: 17 };
+
+/**
+ * A ghost's paint (the owner, 2026-12-02: «que el color de los autos de los fantasmas cambiase de
+ * acuerdo a lo elegido por el usuario en el momento de su carrera»): the colour its driver raced in,
+ * kept with the run (`colour`); a run kept before that, or a simulated driver's, a colour of its own
+ * picked from its name (the same every time), else from its place among the ghosts.
+ */
+export function ghostColour(ghost, i = 0) {
+  if (COLOURS[ghost?.colour]) return ghost.colour;
+  const keys = Object.keys(COLOURS), name = String(ghost?.name || '');
+  let h = i + 2;   // (no name: orange, green, blue for the three, none in the car's own pink)
+  for (const c of name) h = (h * 31 + c.codePointAt(0)) >>> 0;
+  return keys[h % keys.length];
+}
 const KEY = 'juegos-de-salon:drift:livery';
 
 /**

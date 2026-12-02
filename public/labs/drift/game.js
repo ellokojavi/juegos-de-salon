@@ -36,7 +36,7 @@ import { controls } from './input.js';
 import { howDemo } from './how-demo.js';
 import { minimap } from './minimap.js';
 import { raceAudio } from './audio.js';
-import { COLOURS, NUMBER, current as livery, choose as chooseLivery, flagOf } from './livery.js';
+import { COLOURS, NUMBER, current as livery, choose as chooseLivery, flagOf, ghostColour } from './livery.js';
 import { carSprite } from './car2d.js';
 import { garage } from './garage.js';
 import { scoreOf, sectors, squares } from './result.js';
@@ -515,7 +515,9 @@ function frame(now) {
     if (g.events.length) g.events.splice(0).forEach(play);
     A.update(g, S.track.crowds, { dirt: SETTINGS[settingOf(g.track)]?.surface === 'dirt', final: E.lastStretch(g) });
   } else A.quiet();
-  const ghost = g.mode === 'done' ? null : G.ghosts.length ? G.ghosts.map(gh => ghostPose(gh, g)).filter(Boolean) : G.ghost ? ghostPose(G.ghost, g) : null;
+  // (each in the colour its driver raced in: livery.js ghostColour)
+  const painted = (gh, i) => { const p = ghostPose(gh, g); return p && { ...p, colour: ghostColour(gh, i) }; };
+  const ghost = g.mode === 'done' ? null : G.ghosts.length ? G.ghosts.map(painted).filter(Boolean) : G.ghost ? painted(G.ghost, 0) : null;
   sc.draw(g, S.live ? S.acc / E.STEP : 0, view, ghost);
   paintHud(ghost);
   if (S.ending) ending(now);
@@ -592,13 +594,7 @@ function paintHud(ghost = null) {
   // The lap on a circuit raced more than once (the redesign A4), else the gate
   const total = g.track.gates.length, laps = g.track.laps;
   $('#gate').textContent = laps > 1 ? fmt(T.lapOf, { n: Math.min(g.lap + 1, laps), total: laps }) : fmt(T.gateOf, { n: Math.min(g.gate + 1, total), total });
-  // The gap to the ghost at this point of the lap: green ahead, plain behind
-  const gap = g.mode === 'play' ? gapNow(g) : null, gl = $('#ghost-gap');
-  gl.hidden = gap === null;
-  if (gap !== null) {
-    const d = Math.round(gap * 10) / 10 || 0;   // the tenth shown, and its colour, agree (no green «+0,0»)
-    gl.textContent = fmt(T.ghostGap, { d: GAP.format(d) }); gl.classList.toggle('dr-ghost--ahead', d < 0);
-  }
+  // (no 👻 gap under the clock since 2026-12-02: the standings say it, the owner)
   paintNote(g);
   paintTurbo(g);
   paintStandings(g);
@@ -766,7 +762,8 @@ function finish() {
   const g = S.g;
   const time = E.clock(E.total(g));
   // A clean run faster than the record becomes the ghost (not the autopilot's, nor the test stage's)
-  const run = G.recording && !S.auto && !TEST ? G.rec.ghost(g) : null;
+  // (with the colour the car raced in: its ghost wears it, here and on other phones)
+  const rec = G.recording && !S.auto && !TEST ? G.rec.ghost(g) : null, run = rec && { ...rec, colour: livery().colour };
   // (the pace driver's ghost is never kept: a first clean run is the player's own record)
   if (better(run, G.own)) G.newRecord = keepGhost(run);
   // On the circuit's board, if better than the player's time there (a profile needed); then the rivals
@@ -778,19 +775,20 @@ function finish() {
   trackFinish({ ganador: null, detalle: time });
   SFX.win(); vibrate([20, 40, 60]);
   // On a circuit the car rolls on to the pits while the camera swings round, and the result waits for
-  // it to stop there (a tap skips it); elsewhere the result comes as before
-  // (the hint and the map step aside: nothing covers the car and its crew)
-  if (pitting(g)) { S.ending = { t0: performance.now(), still: 0 }; $('#hint').classList.add('fuera'); $('#map').hidden = true; }
-  else setTimeout(() => renderResult(), 900);
+  // it to stop there; on a special stage the finish table stands over the road a few seconds (the owner,
+  // 2026-12-02: «dale un par de segundos de espera… para que el cartel de resumen… se pueda mostrar»).
+  // A tap skips either. (The hint and the map step aside: nothing covers the car and the table.)
+  S.ending = { t0: performance.now(), still: 0 }; $('#hint').classList.add('fuera'); $('#map').hidden = true;
 }
 
 /** After a circuit's finish: the pits' driver has the wheel (finale.js). */
 const pitting = g => g.mode === 'done' && !!g.track.pit;
 
-/** The finish's last seconds: the result once the car has stood still by the pits a moment, or at most 10 s on. */
-const ENDING = { settle: 1300, most: 10000 };
+/** The finish's last seconds: the result once the car has stood still by the pits a moment, or at most 10 s on; after a stage, `stage` ms on. */
+const ENDING = { settle: 1300, most: 10000, stage: 3000 };
 function ending(now) {
   const e = S.ending, g = S.g;
+  if (!g.track.pit) { if (now - e.t0 > ENDING.stage) endNow(); return; }
   if (!e.still && parked(g, g.track.pit)) e.still = now;
   if ((e.still && now - e.still > ENDING.settle) || now - e.t0 > ENDING.most) endNow();
 }
@@ -925,6 +923,8 @@ window.__drift = {
   get rivals() { return RV.data; },
   /** How many ghosts the run on screen races. */
   get ghosts() { return G.ghosts.length || (G.ghost ? 1 : 0); },
+  /** Each ghost's car colour (livery.js ghostColour). */
+  get ghostPaints() { return (G.ghosts.length ? G.ghosts : G.ghost ? [G.ghost] : []).map(ghostColour); },
   /** Ghost i's pose at the steps' clock t (ms): past its finish it runs on and fades (null once gone). */
   ghostPose: (i, t) => { const gh = G.ghosts[i] || G.ghost; return gh && S.g ? ghostPose(gh, { ...S.g, t }) : null; },
   /** The standings as shown: [name, place, gap] from the top. */

@@ -248,8 +248,8 @@ for (const width of [375, 320]) {
   await b.evaluate("document.getElementById('btn-play').click(); 1");
   ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 7000), `${width}: ghost: the stage opens`);
   await b.evaluate('window.__drift.autopilot(true); window.__drift.g.mode = "play"; 1');
-  ok(await b.until("!document.getElementById('ghost-gap').hidden", 8000), `${width}: ghost: the HUD shows the gap to it`);
-  ok(/^👻 [+−-]\d+[.,]\d s$/.test(await b.evaluate("document.getElementById('ghost-gap').textContent")), `${width}: ghost: the gap reads «👻 ±n,n s»`);
+  // (no 👻 gap under the clock since 2026-12-02: the standings say it, the owner)
+  ok(await b.until("window.__drift.g.t > 3000 && !document.getElementById('ghost-gap')", 8000), `${width}: ghost: no gap under the clock, the standings say it`);
   // The standings (the owner, 2026-12-01): a row for each ghost and the player, the leader's gap «Líder»,
   // the others' «+n,n»; ghosts with no name are «Fantasma n»
   ok(await b.until("window.__drift.standings.length === window.__drift.ghosts + 1 && window.__drift.standings.every(r => r[2] !== '')", 8000), `${width}: standings: a row for each car, with its gap`);
@@ -370,7 +370,9 @@ for (const width of [375, 320]) {
     ok(await b.until('window.__drift.S.live && window.__drift.ghosts === 3', 7000), '320: rivals: the run races three ghosts');
     await b.evaluate('window.__drift.autopilot(true); window.__drift.g.mode = "play"; 1');
     ok(await b.until("[...document.querySelectorAll('.dr-ghost-name')].filter(x => !x.hidden).length >= 1", 12000), `320: rivals: a rival's name over its car («${await b.evaluate("[...document.querySelectorAll('.dr-ghost-name')].filter(x => !x.hidden).map(x => x.textContent).join(', ')")}»)`);
-    ok(/^👻 [+−-]\d+[.,]\d s$/.test(await b.evaluate("document.getElementById('ghost-gap').textContent")), '320: rivals: the HUD shows the gap to the one just ahead');
+    // (each ghost in the colour its driver raced in: livery.js ghostColour; the owner, 2026-12-02)
+    const paints = JSON.parse(await b.evaluate("JSON.stringify(window.__drift.ghostPaints)"));
+    ok(paints.length === 3 && paints.every(c => ['pink', 'red', 'orange', 'green', 'blue', 'black'].includes(c)), `320: rivals: each ghost has a car colour (${paints.join(', ')})`);
     // (a real player's name over their car, see-through and quiet; a virtual driver races as a plain
     // ghost, nothing over it: the owner, 2026-12-01)
     // (watched for 3 s, not at one instant: a ghost fades as it comes between the camera and the car)
@@ -443,6 +445,10 @@ for (const width of [375, 320]) {
     await b.evaluate('window.__drift.autopilot(true); 1'); await sleep(2500);
     await b.shot('stage-320');
     await b.evaluate('window.__drift.drive(); 1');
+    // (the finish table stands over the road a few seconds before the result: the owner, 2026-12-02)
+    await sleep(1500);
+    ok(await b.evaluate("!document.querySelector('#screen-result.active') && document.getElementById('stand').classList.contains('dr-stand--final')"), '320: stage: the finish table stays over the road before the result');
+    await b.shot('stage-finish-320');
     ok(await b.until("document.querySelector('#screen-result.active')", 8000), '320: stage: the run reaches the result');
     ok(await b.evaluate("window.__drift.g.lapTimes.length === 1 && !document.getElementById('result-medal').hidden"), '320: stage: one time, its medal');
     ok(await b.evaluate('document.documentElement.scrollWidth <= innerWidth'), '320: stage: no sideways scroll');
