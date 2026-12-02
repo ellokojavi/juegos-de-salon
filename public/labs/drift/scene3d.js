@@ -570,8 +570,9 @@ export function escena3d(canvas) {
       fanBufs = Array.from({ length: 32 }, (_, v) => [false, true, 'duck'].map(st => R.buffer(personMesh(new Mesh(), v, st, world.S.crowd))));
     }
     // The ghosts' cars: the player's shape in the colour each driver raced in (livery.js ghostColour; pale
-    // until 2026-12-02), built once a colour; see-through, so none reads as the player's own car
-    ghostBufs ||= {};
+    // until 2026-12-02), every paint built here with the world, not in the race's first frames; see-through,
+    // so none reads as the player's own car
+    ghostBufs ||= Object.fromEntries(Object.keys(PAINTS).map(c => [c, Object.fromEntries(Object.entries(carMeshes({ colour: c, number: 0, name: '' })).map(([k, m]) => [k, R.buffer(m)]))]));
     gateBufs?.forEach(b => R.free(b));
     gateBufs = track.gates.map((gt, i) => R.buffer(gateMesh(gt, i === track.gates.length - 1, track.pts[gt.i]?.e || 0)));
     carParts();
@@ -962,7 +963,7 @@ export function escena3d(canvas) {
       const fade = Math.min(1, Math.max(0, (along - 0.45) / 0.4)) * smooth(GHOST_FADE[0], GHOST_FADE[1], Math.hypot(ghost.x - x, ghost.y - y)) * (ghost.vanish ?? 1);
       if (fade > 0) {
         const GT = [1, 1, 1, 0.62 * fade], paint = PAINTS[ghost.colour] ? ghost.colour : 'pink';
-        const bufs = ghostBufs[paint] ||= Object.fromEntries(Object.entries(carMeshes({ colour: paint, number: 0, name: '' })).map(([k, m]) => [k, R.buffer(m)]));
+        const bufs = ghostBufs[paint];
         mat4.pose(MF, ghost.x, ghost.y, ghost.z, ghost.h, ghost.pitch);
         const wheels = fn => { for (const [fx, front] of [[CAR_L * 0.31, true], [-CAR_L * 0.3, false]]) for (const side of [-1, 1]) {
           mat4.pose(MW, fx, side * (CAR_W / 2 - 0.05), 0.36, 0, 0); mat4.multiply(MW, MF, MW); fn(front ? bufs.wheelFront : bufs.wheelBack);

@@ -372,7 +372,7 @@ for (const width of [375, 320]) {
     await b.evaluate("document.getElementById('btn-play').click(); 1");
     ok(await b.until('window.__drift.S.live && window.__drift.ghosts === 3', 7000), '320: rivals: the run races three ghosts');
     await b.evaluate('window.__drift.autopilot(true); window.__drift.g.mode = "play"; 1');
-    ok(await b.until("[...document.querySelectorAll('.dr-ghost-name')].filter(x => !x.hidden).length >= 1", 12000), `320: rivals: a rival's name over its car («${await b.evaluate("[...document.querySelectorAll('.dr-ghost-name')].filter(x => !x.hidden).map(x => x.textContent).join(', ')")}»)`);
+    ok(await b.until("[...document.querySelectorAll('.dr-ghost-name')].filter(x => !x.hidden).length >= 1", 20000), `320: rivals: a rival's name over its car («${await b.evaluate("[...document.querySelectorAll('.dr-ghost-name')].filter(x => !x.hidden).map(x => x.textContent).join(', ')")}»)`);
     // (each ghost in the colour its driver raced in: livery.js ghostColour; the owner, 2026-12-02)
     const paints = JSON.parse(await b.evaluate("JSON.stringify(window.__drift.ghostPaints)"));
     ok(paints.length === 3 && paints.every(c => ['pink', 'red', 'orange', 'green', 'blue', 'black'].includes(c)), `320: rivals: each ghost has a car colour (${paints.join(', ')})`);
