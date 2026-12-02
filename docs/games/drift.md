@@ -140,7 +140,7 @@ from above, six colours, the number, and a line saying the flank carries the pro
 typed: the owner, 2026-12-01, «solo permitas el nombre del usuario oficial … junto con la bandera
 correspondiente»), painted as `font5x7.js` `carText` writes it (capitals, no accents, 12 characters,
 whole words) after the profile country's flag; without a profile, no name and a link to make one. Then how to play and the footer) → the stage, the whole screen while racing, clear of the notch (the clock, «Vuelta n de 3»,
-the gap to the ghost, the pace note, the turbo's gauge, the minimap, ⏸, and 🔧 with a lab key; a hint
+the gap to the ghost, the standings (every car's place and its gap to the leader, worked out ten times a second, a row sliding when a car passes; `standings.js`), the pace note, the turbo's gauge, the minimap, ⏸, and 🔧 with a lab key; a hint
 until the first touch) → past the line the car rolls through the opening in the barrier onto the pits' apron and stops in its
 box in front of the crew (in full suits and helmets of the player's car's colour, 2026-12-01; race boots, sponsor patches, a wraparound visor, and in their hands the lollipop board, two wheel guns and a fresh tyre) while the camera swings round (`finale.js`; a tap
 skips it) → the result (the time, the laps with the best in gold, the medal and

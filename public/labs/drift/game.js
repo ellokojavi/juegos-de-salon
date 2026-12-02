@@ -41,7 +41,8 @@ import { scoreOf, sectors, squares } from './result.js';
 import { park, parked } from './finale.js';
 import { pacerGhost, medalsOf, medalFor } from './pacer.js';
 import { paceNotes, notesAhead, arrowPath } from './notes.js';
-import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, raceProgress } from './ghost.js';
+import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, raceProgress, ghostName } from './ghost.js';
+import { order as standOrder, EVERY_MS as STAND_MS } from './standings.js';
 import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS } from './tuning.js';
 import { ladder, floorOf, realistic, choose as chooseRivals } from './rivals.js';
 import { above, mine as boardMine, ghostOf, submit as boardSubmit } from './board.js';
@@ -218,6 +219,7 @@ function begin(g, track) {
   G.par = TEST ? null : G.own || pacerFor(g.track);
   G.rec.reset(); G.recording = !g.t; G.newRecord = false;
   N.notes = paceNotes(g.track); N.key = null;
+  buildStandings();
   showScreen('screen-play');
   sc = sceneFor(view.scene);
   sc.resize();
@@ -480,6 +482,50 @@ function paintHud(ghost = null) {
   }
   paintNote(g);
   paintTurbo(g);
+  paintStandings(g);
+}
+
+/* ---------------- The standings (standings.js): every car's place and gap to the leader ---------------- */
+const ST = { cars: [], ids: [], rows: new Map(), at: -Infinity };
+
+/** One row per car for this run: the rivals (fastest first) or the record, then the player. */
+function buildStandings() {
+  const box = $('#stand'), ghosts = G.ghosts.length ? G.ghosts : G.ghost ? [G.ghost] : [];
+  const unnamed = ghosts.filter(gh => !ghostName(gh)).length;
+  let k = 0;
+  ST.cars = [
+    ...ghosts.map((gh, i) => {
+      const name = gh === G.own ? T.standRecord : ghostName(gh) || (unnamed > 1 ? fmt(T.standGhostN, { n: ++k }) : T.standGhost);
+      return { id: `g${i}`, ghost: gh, name };
+    }),
+    { id: 'me', ghost: null, name: T.standYou },
+  ];
+  ST.ids = []; ST.rows.clear(); ST.at = -Infinity;
+  box.hidden = !ghosts.length;
+  box.setAttribute('aria-label', T.standTitle);
+  box.style.setProperty('--rows', ST.cars.length);
+  box.replaceChildren(...ST.cars.map(c => {
+    const row = el('li', { class: c.id === 'me' ? 'dr-stand-me' : '' }, el('span', { class: 'dr-stand-pos' }), el('span', { class: 'dr-stand-name' }, c.name), el('span', { class: 'dr-stand-gap' }));
+    ST.rows.set(c.id, row);
+    return row;
+  }));
+}
+
+/** The table, worked out ten times a second: each row slides to its place, its gap to the leader. */
+function paintStandings(g) {
+  if (!ST.cars.length || $('#stand').hidden) return;
+  const now = performance.now();
+  if (now - ST.at < STAND_MS) return;
+  ST.at = now;
+  const p = raceProgress(g), t = E.raceTime(g);
+  const list = standOrder(ST.cars.map(c => ({ id: c.id, d: c.ghost ? gapAt(c.ghost, p, t) : 0 })), ST.ids);
+  ST.ids = list.map(r => r.id);
+  for (const r of list) {
+    const row = ST.rows.get(r.id), [pos, , gap] = row.children;
+    row.style.setProperty('--i', r.pos - 1);
+    pos.textContent = r.pos;
+    gap.textContent = r.gap === null ? '' : r.pos === 1 ? T.standLeader : GAP.format(Math.round(r.gap * 10) / 10);
+  }
 }
 
 /** The drift's charge: each segment filled as far as the drift has gone toward its level; lit while the turbo burns. */
@@ -702,6 +748,8 @@ window.__drift = {
   get rivals() { return RV.data; },
   /** How many ghosts the run on screen races. */
   get ghosts() { return G.ghosts.length || (G.ghost ? 1 : 0); },
+  /** The standings as shown: [name, place, gap] from the top. */
+  get standings() { return [...$('#stand').children].map(li => [li.children[1].textContent, +li.children[0].textContent, li.children[2].textContent]).sort((a, b) => a[1] - b[1]); },
   /** Looks for the rivals again (after a test wrote the board). */
   refreshRivals: () => { RV.id = ''; refreshRivals(); return RV.busy; },
   /** The values the car drives with now. */

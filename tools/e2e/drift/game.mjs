@@ -239,6 +239,11 @@ for (const width of [375, 320]) {
   await b.evaluate('window.__drift.autopilot(true); window.__drift.g.mode = "play"; 1');
   ok(await b.until("!document.getElementById('ghost-gap').hidden", 8000), `${width}: ghost: the HUD shows the gap to it`);
   ok(/^👻 [+−-]\d+[.,]\d s$/.test(await b.evaluate("document.getElementById('ghost-gap').textContent")), `${width}: ghost: the gap reads «👻 ±n,n s»`);
+  // The standings (the owner, 2026-12-01): a row for each ghost and the player, the leader's gap «Líder»,
+  // the others' «+n,n»; ghosts with no name are «Fantasma n»
+  ok(await b.until("window.__drift.standings.length === window.__drift.ghosts + 1 && window.__drift.standings.every(r => r[2] !== '')", 8000), `${width}: standings: a row for each car, with its gap`);
+  const st = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.standings)'));
+  ok(st.some(r => r[0] === 'Tú') && st.every(r => r[0] === 'Tú' || r[0] === 'Tu récord' || /^Fantasma( \d)?$/.test(r[0])) && st[0][2] === 'Líder' && st.slice(1).every(r => /^\+\d+[.,]\d$/.test(r[2])), `${width}: standings: «Tú» and the ghosts, the leader and the gaps to it (${JSON.stringify(st)})`);
   await b.shot(`ghost-${width}`);
   // Three laps (the redesign A4): the HUD counts them; a gate shows the split against the ghost
   ok(/^Vuelta 1 de 2$/.test(await b.evaluate("document.getElementById('gate').textContent")), `${width}: laps: the HUD reads «Vuelta 1 de 2»`);
@@ -324,6 +329,11 @@ for (const width of [375, 320]) {
       await sleep(200);
     }
     ok(seen.length && seen.every(([n, o]) => o > 0 && o <= 0.5 && !n.includes('🤖')), `320: rivals: only real players' names float over the cars, see-through (${JSON.stringify(seen)})`);
+    // The standings: four rows (the player, the two real rivals by name, the virtual one as a plain «Fantasma»),
+    // places 1 to 4, refreshed as the race goes (a gap changes within a second)
+    const s1 = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.standings)'));
+    ok(s1.length === 4 && s1.map(r => r[0].replace(/\u00a0/g, ' ')).sort().join() === 'Fantasma,Luis,Tú,🇨🇱 Ana' && s1.map(r => r[1]).join() === '1,2,3,4' && s1[0][2] === 'Líder', `320: rivals: the standings name every car in places 1 to 4 (${JSON.stringify(s1)})`);
+    ok(await b.until(`JSON.stringify(window.__drift.standings) !== ${JSON.stringify(JSON.stringify(s1))}`, 3000), '320: rivals: the standings follow the race (the gaps change)');
     await b.shot('rivals-race-320');
     await b.evaluate('window.__drift.drive(); 1');
     ok(await b.until("document.querySelector('#screen-result.active')", 8000), '320: rivals: the run reaches the result');
