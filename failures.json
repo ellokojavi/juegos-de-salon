@@ -8708,6 +8708,19 @@
         "stat": "1 file(s) +4 −0: docs/facts.json"
       },
       "flaky": false
+    },
+    {
+      "run": 46822803336,
+      "check": "end-to-end",
+      "pr": 2060,
+      "branch": "drift-curve-arrows",
+      "commit": "7eabf80bd6d696810d9c674f909cebeaff968908",
+      "test": "drift/game.mjs",
+      "error": "✗ 320: rivals: a rival's name over its car («»)",
+      "signature": "4f69d4cd48",
+      "date": "2026-12-02T06:31:11.070Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
