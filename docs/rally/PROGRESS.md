@@ -86,6 +86,7 @@ A feature that tempts a phase beyond its exit list is written here instead of bu
 
 Newest first. One or two lines: the date (Pacific), what happened, what changed in the design.
 
+- **2026-12-02** · The owner: the top widgets lined up. The standings right under the clock and the lap (they were 192 px down, under the note and the gauge); the pace note and the turbo's gauge in the top row, between the clock and ⏸; an e2e check that none touches another at 375 and 320.
 - **2026-12-02** · The owner: a stage's finish table stands 3 s over the road before the result; the 👻 gap under the clock went (the standings say it); each ghost's car is in the colour its driver raced in (`ghostColour`, kept with the run).
 - **2026-12-02** · The owner: no circuit-or-stage choice; one course a week for everyone, all alike so the weeks compare (D-632). The rotation: the 12 circuits with a stage after every four; stages lengthened to 3 300–3 550 m; the expert within 8 % of the median on every one.
 - **2026-12-02** · The owner: pushes of speed, not time off. Boost pads (short 0.7 s, long and arch 1.5 s; dark, chevrons sliding forward) replace the clocks, only on straights long enough for the push and 40 m to brake, none in a ramp's or crest's flight; the time is the race clock; boards and ghosts start from zero (era `b`, ghost v4).
