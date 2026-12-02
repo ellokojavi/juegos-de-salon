@@ -8772,6 +8772,19 @@
         "stat": "0 file(s) +0 −0: "
       },
       "flaky": false
+    },
+    {
+      "run": 46985294077,
+      "check": "end-to-end",
+      "pr": 2077,
+      "branch": "drift-auto-gas",
+      "commit": "180ca859d4b51a692262f21b39478a55a510863f",
+      "test": "drift/game.mjs",
+      "error": "✗ 320: rivals: the standings follow the race (the gaps change)",
+      "signature": "2af9f7d892",
+      "date": "2026-12-02T22:43:26.496Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
