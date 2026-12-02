@@ -2,8 +2,8 @@
  * Drift: the ghost (the owner, 2026-11-27: «seguir la mejor versión de uno mismo … el récord actual de
  * uno, como fantasma»; docs/rally/core.md §9). This phase races your own record on this phone: every
  * clean run is recorded, and the best one on each circuit comes back as a translucent car that drives
- * its line, with the gap to it on the clock. Racing the next one up the ranking, and the leader's ghost
- * made 1 % faster, come with the ranking (they need the runs uploaded).
+ * its line, with the gap to it on the clock. The three times just above the player's on the circuit's
+ * board race as rivals (rivals.js, board.js; the owner, 2026-12-01).
  *
  * A run is recorded as the car's pose every SAMPLE_MS of the race clock (`g.t`): x, y, heading, height and progress along the race (v 2, the redesign A4: over its
  * laps; v 1, along one lap, is dropped; v 3 since the race is two laps, 2026-12-01: a three-lap record is dropped), and the race clock at each line (`gates`, the redesign A6;
@@ -65,10 +65,12 @@ export function playerName(storage = globalThis.localStorage) {
 
 /**
  * The name to show over a ghost: a real player's run carries its driver's name; a record kept on this
- * phone before names were kept is this phone's player. A simulated driver's ghost (`sim`) has none.
+ * phone before names were kept is this phone's player. A simulated driver's ghost (`sim`) has none, but
+ * a virtual rival's (rivals.js) carries the `label` the page gives it.
  */
 export function ghostName(ghost, storage = globalThis.localStorage) {
-  if (!ghost || ghost.sim) return null;
+  if (!ghost) return null;
+  if (ghost.sim) return ghost.label || null;
   return ghost.name || playerName(storage);
 }
 

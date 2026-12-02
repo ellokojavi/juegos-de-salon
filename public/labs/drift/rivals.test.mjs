@@ -1,0 +1,87 @@
+/**
+ * Drift: the three rivals (rivals.js): who is picked from the board and the virtual drivers, and which
+ * real runs are believed.
+ *   node public/labs/drift/rivals.test.mjs
+ */
+import assert from 'node:assert/strict';
+import * as E from './engine.js';
+import { TRACKS, ROTATION } from './tracks.js';
+import { ladder, floorOf, realistic, choose, encode, decode, boardKey, RIVALS, LADDER, FLOOR } from './rivals.js';
+import { pacerGhost, raceOf, ACE } from './pacer.js';
+
+let n = 0;
+const ok = async (name, fn) => { await fn(); n++; console.log('✓', name); };
+
+// A board of nine players, 40 to 56 s, and a ladder of virtual drivers every second from 38 to 70 s
+const rows = Array.from({ length: 9 }, (_, i) => ({ jid: `p000000${i + 1}`, n: `P${i + 1}`, co: 'CL', t: 40000 + i * 2000 }));
+const virtual = Array.from({ length: 33 }, (_, i) => ({ q: i, ghost: { time: 70000 - i * 1000 } }));
+const who = list => list.map(r => r.kind === 'real' ? r.n : `v${r.t / 1000}`);
+
+await ok('sixth on the board: the fifth, the fourth and the third (the owner’s example), fastest first', () => {
+  assert.deepEqual(who(choose({ rows, me: { jid: rows[5].jid, t: rows[5].t }, virtual })), ['P3', 'P4', 'P5']);
+  // A time not on the board yet (no profile): the same, from where it would be
+  assert.deepEqual(who(choose({ rows, me: { t: 49000 }, virtual })), ['P3', 'P4', 'P5']);
+});
+
+await ok('second: the first and virtual drivers just above the player; first: virtual drivers only', () => {
+  // (v40 is skipped: the first's own time)
+  assert.deepEqual(who(choose({ rows, me: { jid: rows[1].jid, t: rows[1].t }, virtual })), ['v39', 'P1', 'v41']);
+  const first = choose({ rows, me: { jid: rows[0].jid, t: rows[0].t }, virtual });
+  assert.ok(first.every(r => r.kind === 'virtual' && r.t < rows[0].t), JSON.stringify(first));
+  assert.equal(first.length, 2, 'only two virtual times under 40 s here (38, 39)');
+});
+
+await ok('nobody faster, real or virtual: nobody (the run races the record)', () => {
+  assert.deepEqual(choose({ rows, me: { jid: 'zzzzzzzz', t: 30000 }, virtual }), []);
+});
+
+await ok('no time yet: the three slowest on the board; an empty board: the slowest virtual drivers', () => {
+  assert.deepEqual(who(choose({ rows, me: {}, virtual })), ['P7', 'P8', 'P9']);
+  assert.deepEqual(who(choose({ rows: [], me: {}, virtual })), ['v68', 'v69', 'v70']);
+  assert.equal(choose({ rows, me: {}, virtual }).length, RIVALS);
+});
+
+await ok('a virtual driver a hair from a real rival is skipped for the next', () => {
+  const near = [...virtual, { q: 99, ghost: { time: 42100 } }];
+  assert.deepEqual(who(choose({ rows: rows.slice(0, 2), me: { t: 43000 }, virtual: near })), ['P1', 'v41', 'P2']);
+});
+
+const track = E.buildTrack(TRACKS[ROTATION[0]]);
+const L = await ladder(track);
+const floor = floorOf(L);
+
+await ok('the ladder: every virtual driver a real race of the circuit, slowest first, none faster than the ace', () => {
+  assert.ok(L.length >= LADDER.length - 2, `${L.length} of ${LADDER.length} finished`);
+  assert.ok(L.every((v, i) => !i || v.ghost.time <= L[i - 1].ghost.time));
+  const ace = raceOf(track, ACE, { seed: `rival:3:${track.id}` });
+  assert.ok(L.every(v => v.ghost.time >= ace.time - 1), 'none faster than the ace');
+  assert.ok(L.every(v => realistic(v.ghost, track, floor)), 'each one believed');
+  // From about the novice's time to the ace's, with no step over 12 % between two (a rival is near)
+  const novice = pacerGhost(track, { level: 'novice' }).time;
+  assert.ok(Math.abs(L[0].ghost.time - novice) < novice * 0.05, `${L[0].ghost.time} ${novice}`);
+  for (let i = 1; i < L.length; i++) assert.ok(L[i - 1].ghost.time / L[i].ghost.time < 1.12, `${L[i - 1].ghost.time} → ${L[i].ghost.time}`);
+  assert.equal(floor, Math.round(L.at(-1).ghost.time * FLOOR));
+});
+
+await ok('a real run is believed only if it could have been driven', () => {
+  const real = pacerGhost(track, { level: 'expert' });
+  const kept = decode(encode({ ...real, name: 'Ana' }));
+  assert.equal(kept.name, undefined, 'the board keeps no name in the run');
+  assert.ok(realistic(kept, track, floor));
+  const bad = (change, why) => assert.equal(realistic({ ...kept, ...change(structuredClone(kept)) }, track, floor), false, why);
+  bad(g => ({ time: g.time - 5000 }), 'a time that is not its clock less its clocks');
+  bad(g => ({ time: Math.round(floor * 0.9), clock: Math.round(floor * 0.9) }), 'faster than the ace could');
+  bad(g => { g.s[50] += 30; return { s: g.s }; }, 'a jump no car makes in 0.1 s');
+  bad(g => ({ s: g.s.slice(0, g.s.length / 2) }), 'half a race');
+  bad(g => ({ b: [1000, 99000], time: g.clock - 99000 }), 'more clocks than the road holds');
+  bad(() => ({ len: 99 }), 'another circuit');
+  bad(() => ({ track: 'c02' }), 'another circuit’s id');
+  assert.equal(realistic(null, track, floor), false);
+});
+
+await ok('a circuit’s key on the board is its id and length', () => {
+  assert.match(boardKey(track), /^c\d\d-\d{3,4}$/);
+  assert.match(boardKey(E.buildTrack(TRACKS.mercer)), /^mercer-\d{4}$/);
+});
+
+console.log(`\n${n} tests, all green`);

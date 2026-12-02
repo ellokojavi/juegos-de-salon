@@ -137,7 +137,7 @@ export function escena(canvas) {
     const lv = livery(), lk = liveryKey(lv);
     if (!art || art.lk !== lk || Math.abs(art.ppm - ppm) > art.ppm * 0.1) art = { ppm, lk, body: carSprite(ppm * dpr, lv), shadow: shadowSprite(ppm * dpr, S.shadow) };
     const sprite = (a, sx, sy, sh, k = 1) => { ctx.save(); ctx.translate(sx, sy); ctx.rotate(sh); ctx.scale(k, k); ctx.drawImage(a.img, -a.hx, -a.hy, 2 * a.hx, 2 * a.hy); ctx.restore(); };
-    if (ghost && Math.hypot(ghost.x - x, ghost.y - y) > 0.5) { ctx.globalAlpha = 0.4; sprite(art.body, ghost.x, ghost.y, ghost.h); ctx.globalAlpha = 1; }
+    for (const gh of [].concat(ghost || [])) if (Math.hypot(gh.x - x, gh.y - y) > 0.5) { ctx.globalAlpha = 0.4; sprite(art.body, gh.x, gh.y, gh.h); ctx.globalAlpha = 1; }
     const z = Math.max(0, car.z || 0);
     sprite(art.shadow, x + S.sun[0] * (0.35 + z * 0.9), y + S.sun[1] * (0.35 + z * 0.9), h);
     // The turbo's flame behind it, the colour of its level

@@ -43,6 +43,10 @@ import { pacerGhost, medalsOf, medalFor } from './pacer.js';
 import { paceNotes, notesAhead, arrowPath } from './notes.js';
 import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, raceProgress } from './ghost.js';
 import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS } from './tuning.js';
+import { ladder, floorOf, realistic, choose as chooseRivals } from './rivals.js';
+import { above, mine as boardMine, ghostOf, submit as boardSubmit } from './board.js';
+import { jugador } from '../../assets/js/jugador.js';
+import { bandera } from '../../assets/js/records.js';
 // Its game.json as a module (node tools/generators/manifests.mjs): the facts are read from there
 import manifest from '../../assets/js/manifests/labs/drift.js';
 
@@ -70,7 +74,7 @@ let sc = null, input = null;
 /** The race's own sound (audio.js): the engine, the tyres, the crowds; woken at the first touch. */
 const A = raceAudio();
 /** The ghost: this run's recorder (none for a resumed run, which lost its start) and the record it races. */
-const G = { rec: recorder(), ghost: null, own: null, recording: false, newRecord: false };
+const G = { rec: recorder(), ghost: null, ghosts: [], own: null, recording: false, newRecord: false, board: null };
 /**
  * The pace driver's ghost (pacer.js): until a circuit has a record on this phone, the run races the
  * intermediate driver's race of it (the owner, 2026-11-27). Driven once per circuit.
@@ -83,6 +87,92 @@ function pacerFor(track, level = 'intermediate') {
 }
 /** The medals of a circuit (option B): from the simulated expert's race. */
 const medalsFor = track => medalsOf(pacerFor(track, 'expert'));
+
+/**
+ * The rivals (the cover's second choice; rivals.js, board.js): the three times just above the player's
+ * on the circuit's board, filled with virtual drivers where there are fewer. Worked out on the cover for
+ * the stage it shows (the virtual drivers race it once, between frames), and again after each run, which
+ * may have moved the player up. A run starts with the ones found by then; none found, it races the record.
+ */
+const RV = { id: '', data: null, busy: null };
+const ladders = new Map(), built = new Map();
+const yieldFrame = () => new Promise(r => setTimeout(r, 0));
+const builtOf = def => { if (!built.has(def.id)) built.set(def.id, E.buildTrack(def)); return built.get(def.id); };
+function ladderFor(track) {
+  if (!ladders.has(track.id)) ladders.set(track.id, ladder(track, yieldFrame).catch(e => { ladders.delete(track.id); throw e; }));
+  return ladders.get(track.id);
+}
+async function findRivals(track) {
+  const virtual = await ladderFor(track), floor = floorOf(virtual), label = `🤖\u00a0${T.virtual}`;
+  const J = await jugador().catch(() => null), jid = J?.yo()?.jid || null;
+  const own = loadGhost(track.id, track.length);
+  let online = J && jid ? await boardMine(J, track).catch(() => null) : null;
+  // A record on this phone better than the board's (made before the profile, or offline): it goes up now
+  if (J && jid && own && (online === null || own.time < online) && realistic(own, track, floor)) {
+    if (await boardSubmit(J, track, own).catch(() => false)) online = own.time;
+  }
+  const t = [own?.time, online].filter(Number.isFinite);
+  const me = { jid, t: t.length ? Math.min(...t) : null };
+  let rows = [], rank = null;
+  if (J) ({ rows, rank } = await above(J, track, me.t).catch(() => ({ rows: [], rank: null })));
+  // (a time no person could drive is not on the board for anyone: not a rival, not a place above)
+  rows = rows.filter(r => r.t >= floor && r.jid !== jid);
+  if (rank !== null) rank = rows.length + 1;
+  // The real ones' runs, each checked; one that could not have been driven is dropped and the next taken
+  for (let tries = 0; tries < 4; tries++) {
+    const picks = chooseRivals({ rows, me, virtual });
+    const runs = await Promise.all(picks.map(p => p.kind === 'real' ? ghostOf(J, track, p.jid).catch(() => null) : null));
+    const bad = picks.find((p, i) => p.kind === 'real' && !(realistic(runs[i], track, floor) && runs[i].time === p.t));
+    if (bad) { rows = rows.filter(r => r.jid !== bad.jid); continue; }
+    const rivals = picks.map((p, i) => {
+      if (p.kind === 'virtual') return { ...p, name: label, ghost: { ...virtual.find(v => v.q === p.q).ghost, label } };
+      const name = [bandera(p.co), p.n].filter(Boolean).join('\u00a0');
+      return { ...p, name, ghost: { ...runs[i], name } };
+    });
+    return { rivals, rank: online !== null ? rank : null, profile: !!jid };
+  }
+  return { rivals: [], rank: null, profile: !!jid };
+}
+/** Works the rivals out for the stage the cover shows (kept while it does it, if it is the same stage). */
+function refreshRivals() {
+  if (TEST) return;
+  const def = stage();
+  if (!def) return;
+  if (RV.id !== def.id) { RV.id = def.id; RV.data = null; }
+  const id = def.id;
+  RV.busy = findRivals(builtOf(def))
+    .catch(() => ({ rivals: [], rank: null, profile: false }))
+    .then(d => { if (RV.id === id) { RV.data = d; paintRivals(); } return d; });
+  paintRivals();
+}
+/** The cover's line under the choice: who the rivals are, the player's place, how to get on the board. */
+function paintRivals() {
+  const box = $('#ghost-rivals');
+  box.hidden = TEST || view.ghost !== 'rivals';
+  if (box.hidden) return;
+  const d = RV.data;
+  if (!d) { box.replaceChildren(el('span', {}, T.rivalsLoading)); return; }
+  // (a virtual one by its robot and time alone, and one line saying what the robot is)
+  const named = r => r.kind === 'virtual' ? `🤖\u00a0${E.clock(r.t).slice(0, -2)}` : `${r.name}\u00a0${E.clock(r.t).slice(0, -2)}`;
+  const lines = [d.rivals.length ? fmt(T.rivalsList, { list: d.rivals.map(named).join(' · ') }) : T.rivalsNone];
+  if (d.rivals.some(r => r.kind === 'virtual')) lines.push(T.rivalsVirtual);
+  if (d.rank) lines.push(fmt(T.rivalsRank, { n: d.rank }));
+  const nodes = lines.map(x => el('span', {}, x));
+  if (!d.profile) {
+    const [before, after] = T.rivalsNoProfile.split('{perfil}');
+    nodes.push(el('span', {}, before, el('a', { href: '../../profile/' }, T.liveryProfile), after));
+  }
+  box.replaceChildren(...nodes);
+}
+/** The gap (s) the HUD shows: to the record; with rivals, to the one just ahead (ahead of all three, the nearest behind). */
+function gapNow(g) {
+  const p = raceProgress(g), t = E.raceTime(g);
+  if (!G.ghosts.length) return G.ghost ? gapAt(G.ghost, p, t) : null;
+  const gaps = G.ghosts.map(gh => gapAt(gh, p, t)).filter(x => x !== null);
+  if (!gaps.length) return null;
+  const behind = gaps.filter(x => x > 0);
+  return behind.length ? Math.min(...behind) : Math.max(...gaps);
+}
 
 function showScreen(id) {
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
@@ -116,8 +206,12 @@ function begin(g, track) {
   $('#map').hidden = false;
   // The ghost of this circuit's record on this phone; a run is recorded only from its start
   G.own = TEST ? null : loadGhost(g.track.id, g.track.length);
-  // Who it races (the cover's pick, option C): the record (the intermediate until there is one), or a driver
-  G.ghost = TEST ? null : view.ghost === 'mine' ? G.own || pacerFor(g.track) : pacerFor(g.track, view.ghost) || G.own;
+  // Who it races (the cover's pick): the three rivals found for this stage, or the record (the
+  // intermediate until there is one), also when no rival was found
+  const rivals = !TEST && view.ghost === 'rivals' && RV.id === g.track.id ? RV.data?.rivals || [] : [];
+  G.ghosts = rivals.map(r => r.ghost);
+  G.ghost = TEST || G.ghosts.length ? null : G.own || pacerFor(g.track);
+  G.board = null;
   // What the result's squares measure each stretch against: the record, or the intermediate until there is one
   G.par = TEST ? null : G.own || pacerFor(g.track);
   G.rec.reset(); G.recording = !g.t; G.newRecord = false;
@@ -154,15 +248,18 @@ function renderHow() {
   $('#how').replaceChildren(...L.como.map(s => el('li', {}, s)));
 }
 
-/** The cover's choice of ghost: my record, the intermediate driver or the expert, kept on this phone. */
+/** The cover's choice of ghost: my record, or the three rivals just above me (the owner, 2026-12-01), kept on this phone. */
 function renderGhostPick() {
   const pick = $('#ghost-pick');
   pick.setAttribute('aria-label', T.ghostLabel);
-  const name = { mine: T.ghostMine, intermediate: T.ghostIntermediate, expert: T.ghostExpert };
-  const paint = () => pick.replaceChildren(...GHOSTS.map(k => el('button', {
-    type: 'button', class: view.ghost === k ? 'on' : '', 'aria-pressed': String(view.ghost === k), 'data-ghost': k,
-    onClick: () => { SFX.tap(); view.ghost = k; saveView(view); paint(); },
-  }, name[k])));
+  const name = { mine: T.ghostMine, rivals: T.ghostRivals };
+  const paint = () => {
+    pick.replaceChildren(...GHOSTS.map(k => el('button', {
+      type: 'button', class: view.ghost === k ? 'on' : '', 'aria-pressed': String(view.ghost === k), 'data-ghost': k,
+      onClick: () => { SFX.tap(); view.ghost = k; saveView(view); paint(); },
+    }, name[k])));
+    paintRivals();
+  };
   paint();
 }
 
@@ -296,7 +393,7 @@ function frame(now) {
     if (g.events.length) g.events.splice(0).forEach(play);
     A.update(g, S.track.crowds);
   } else A.quiet();
-  const ghost = G.ghost && g.mode !== 'done' ? poseAt(G.ghost, g.t) : null;
+  const ghost = g.mode === 'done' ? null : G.ghosts.length ? G.ghosts.map(gh => poseAt(gh, g.t)) : G.ghost ? poseAt(G.ghost, g.t) : null;
   sc.draw(g, S.live ? S.acc / E.STEP : 0, view, ghost);
   paintHud(ghost);
   if (S.ending) ending(now);
@@ -310,7 +407,7 @@ function play(e) {
   if (e.type === 'gate') {
     SFX.reveal(); vibrate(15);
     // The split against the ghost (not at a lap's end: the lap's time shows there)
-    const gap = G.ghost && e.gate < S.g.track.gates.length - 1 ? gapAt(G.ghost, raceProgress(S.g), E.raceTime(S.g)) : null;
+    const gap = e.gate < S.g.track.gates.length - 1 ? gapNow(S.g) : null;
     if (gap !== null) { const d = Math.round(gap * 10) / 10 || 0; flash(fmt(T.ghostGap, { d: GAP.format(d) }), d < 0 ? 'ahead' : ''); }
     if (S.g.mode !== 'done') save();
   }
@@ -373,7 +470,7 @@ function paintHud(ghost = null) {
   const total = g.track.gates.length, laps = g.track.laps;
   $('#gate').textContent = laps > 1 ? fmt(T.lapOf, { n: Math.min(g.lap + 1, laps), total: laps }) : fmt(T.gateOf, { n: Math.min(g.gate + 1, total), total });
   // The gap to the ghost at this point of the lap: green ahead, plain behind
-  const gap = G.ghost && g.mode === 'play' ? gapAt(G.ghost, raceProgress(g), E.raceTime(g)) : null, gl = $('#ghost-gap');
+  const gap = g.mode === 'play' ? gapNow(g) : null, gl = $('#ghost-gap');
   gl.hidden = gap === null;
   if (gap !== null) {
     const d = Math.round(gap * 10) / 10 || 0;   // the tenth shown, and its colour, agree (no green «+0,0»)
@@ -456,6 +553,10 @@ function finish() {
   const run = G.recording && !S.auto && !TEST ? G.rec.ghost(g) : null;
   // (the pace driver's ghost is never kept: a first clean run is the player's own record)
   if (better(run, G.own)) G.newRecord = keepGhost(run);
+  // On the circuit's board, if better than the player's time there (a profile needed); then the rivals
+  // again, for the next run (this one may have passed some)
+  if (run) G.board = jugador().then(J => boardSubmit(J, g.track, run).then(async took => ({ took, rank: took ? (await above(J, g.track, run.time)).rank : null })))
+    .catch(() => null).finally(refreshRivals);
   save(true);
   trackFinish({ ganador: null, detalle: time });
   SFX.win(); vibrate([20, 40, 60]);
@@ -488,17 +589,23 @@ function renderResult() {
   $('#result-time').textContent = time;
   // The record: a new one, or the one still standing
   const rec = $('#result-ghost');
-  rec.hidden = !G.newRecord && !G.ghost;
   // Against a driver's ghost: by how much the run beat it or was beaten
-  const vs = G.ghost?.sim ? E.total(g) - G.ghost.time : null, expert = G.ghost?.sim === 'expert';
-  const pacer = vs === null ? '' : fmt(vs < 0 ? (expert ? T.expertBeat : T.pacerBeat) : (expert ? T.expertLost : T.pacerLost), { s: GAP.format(Math.abs(vs) / 1000).replace(/^[+−-]/, '') });
+  const vs = G.ghost?.sim ? E.total(g) - G.ghost.time : null;
+  const pacer = vs === null ? '' : fmt(vs < 0 ? T.pacerBeat : T.pacerLost, { s: GAP.format(Math.abs(vs) / 1000).replace(/^[+−-]/, '') });
   // The medal it earned, and the time of the next one up (option B; none on the test stage)
   const medals = TEST ? null : medalsFor(g.track), medal = medalFor(E.total(g), medals);
   const m = $('#result-medal');
   m.hidden = !medals;
   if (medals) m.textContent = medal === 'gold' ? T.medalGold
     : fmt({ silver: T.medalSilver, bronze: T.medalBronze }[medal] || T.medalNone, { clock: E.clock(medals[{ silver: 'gold', bronze: 'silver' }[medal] || 'bronze']) });
-  rec.textContent = [pacer, G.newRecord ? T.ghostRecord : !G.ghost?.sim && G.ghost ? fmt(T.ghostBest, { clock: E.clock(G.ghost.time) }) : ''].filter(Boolean).join('\n');
+  // Against the rivals: the place among them (themselves and the player)
+  const place = G.ghosts.length ? fmt(T.rivalsPlace, { n: G.ghosts.filter(gh => gh.time < E.total(g)).length + 1, of: G.ghosts.length + 1 }) : '';
+  const lines = [pacer, place, G.newRecord ? T.ghostRecord : G.own ? fmt(T.ghostBest, { clock: E.clock(G.own.time) }) : ''].filter(Boolean);
+  const paintRec = () => { rec.textContent = lines.join('\n'); rec.hidden = !lines.length; };
+  paintRec();
+  // The run's place on the circuit's board, once it is there
+  const run = S.g;
+  G.board?.then(b => { if (b?.took && b.rank && S.g === run) { lines.push(fmt(T.boardRank, { n: b.rank })); paintRec(); } });
   // The laps (the best in gold), the score against par, and each stretch against the record (the redesign A6)
   const laps = $('#result-laps'), best = g.lapTimes.indexOf(E.bestLap(g));
   laps.hidden = g.lapTimes.length < 2;
@@ -576,6 +683,7 @@ function init() {
   addEventListener('pagehide', pause);
   addEventListener('resize', () => sc?.resize());
   renderGhostPick();
+  refreshRivals();
   renderLivery();
   renderResumeSlot();
   // The day's pool, when the panel chose it or a saved run is on it
@@ -588,6 +696,12 @@ window.__drift = {
   get garage() { return showroom || null; },
   S,
   get g() { return S.g; },
+  /** The rivals found for the cover's stage: { rivals: [{ kind, name, t, ghost }], rank, profile } or null while looking. */
+  get rivals() { return RV.data; },
+  /** How many ghosts the run on screen races. */
+  get ghosts() { return G.ghosts.length || (G.ghost ? 1 : 0); },
+  /** Looks for the rivals again (after a test wrote the board). */
+  refreshRivals: () => { RV.id = ''; refreshRivals(); return RV.busy; },
   /** The values the car drives with now. */
   get tuning() { return { ...E.TUNING }; },
   /** The view on screen: '2d' or '3d' (a phone without WebGL plays 2D whatever it chose). */

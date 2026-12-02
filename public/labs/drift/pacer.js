@@ -17,6 +17,8 @@
  *           (a shorter way round, and a wider arc: the racing line, which is where a lap is won)
  *   brake   whether they brake for a bend a drift could not hold at their speed
  *   flick   whether they start their drifts by hand (a second finger) as they turn in
+ *   brakeLate m/s over a bend's speed before they brake (0: in time; the rivals' ladder, levelAt)
+ *   goldFrom the lap from which they go for the gold clock (0: every lap)
  *   grab    what on the road they drive for (pickups.js): the expert takes every clock and the ring,
  *           the intermediate the plain clocks and the ring, the novice only what lies on its way;
  *           so the medals' times count what a good driver picks up
@@ -47,18 +49,18 @@ const inverse = (f, y) => { let lo = -1, hi = 1; for (let i = 0; i < 20; i++) { 
 /** A bend this tight or tighter (m) is cut all the way to the driver's `line`. */
 const LINE_RADIUS = 90;
 /** The next piece on the road a driver goes for: not taken this lap, of a kind in `grab`, 4 to `far` m ahead. */
-function nextPickup(g, grab, far) {
+function nextPickup(g, grab, far, goldFrom = 0) {
   const L = g.track.length;
   let best = null, bd = far;
   (g.track.pickups || []).forEach((pk, k) => {
-    if (!grab.includes(pk.kind) || g.taken?.[k] === g.lap) return;
+    if (!grab.includes(pk.kind) || g.taken?.[k] === g.lap || (pk.kind === 'gold' && (g.lap || 0) < goldFrom)) return;
     const d = ((pk.s - g.progress) % L + L) % L;
     if (d > 4 && d < bd) { bd = d; best = pk; }
   });
   return best;
 }
 
-export function driver({ delay, hand, shake, look, guess = 0, line = 0, brake = false, flick = false, grab = [] }, { reach = 70, seed = 'h', curve = gameCurve, late = 0 } = {}) {
+export function driver({ delay, hand, shake, look, guess = 0, line = 0, brake = false, flick = false, grab = [], brakeLate = 0, goldFrom = 0 }, { reach = 70, seed = 'h', curve = gameCurve, late = 0 } = {}) {
   const rnd = seeded(seed);
   const gauss = () => { let s = 0; for (let i = 0; i < 6; i++) s += rnd(); return (s - 3) / Math.SQRT1_2; };
   const lag = Math.max(1, Math.round(delay / E.STEP)), queue = [];
@@ -71,7 +73,7 @@ export function driver({ delay, hand, shake, look, guess = 0, line = 0, brake = 
     // (toward the inside of the bend there, as far as their line goes: a wheel's width short of the kerb's edge)
     const inside = Math.sign(ahead.k) * line * (ahead.w / 2 - 1.2) * Math.min(1, Math.abs(ahead.k) * LINE_RADIUS);
     // (or, with something they drive for coming, its side of the road: they move over to its lane in good time)
-    const pk = grab.length ? nextPickup(g, grab, 60 + v * look) : null;
+    const pk = grab.length ? nextPickup(g, grab, 60 + v * look, goldFrom) : null;
     const lane = pk ? pk.side : inside;
     const target = { x: ahead.x - Math.sin(ahead.h) * lane, y: ahead.y + Math.cos(ahead.h) * lane };
     const yaw = lastTh === null ? 0 : wrap(car.th - lastTh) / E.STEP, lead = delay * guess;
@@ -92,7 +94,7 @@ export function driver({ delay, hand, shake, look, guess = 0, line = 0, brake = 
         const vmax = Math.sqrt(T.lat * T.driftGrip * 0.92 / k);
         limit = Math.min(limit, Math.sqrt(vmax * vmax + 2 * T.brake * 0.7 * i * E.SAMPLE));
       }
-      if (v > limit + 1) slow = 1;
+      if (v > limit + 1 + brakeLate) slow = 1;
     }
     // Who drifts by hand: a second finger as they turn into a bend
     const tap = flick && !car.drifting && Math.abs(E.pointAhead(g.track, g.idx, 5).k) > 1 / 160 && Math.abs(want) > reach * 0.27;
@@ -104,6 +106,39 @@ export function driver({ delay, hand, shake, look, guess = 0, line = 0, brake = 
     wobble += (-wobble / 0.35 + gauss() * shake * Math.sqrt(2 / 0.35) / Math.sqrt(E.STEP)) * E.STEP;
     return { steer: curve(clamp((thumb + wobble) / reach, -1, 1)), go: !act.slow, brake: act.slow, drift: act.tap };
   };
+}
+
+/**
+ * The quickest hands a person brings (the rivals' ladder, rivals.js): a reaction of 0.11 s, a thumb
+ * twice the expert's speed, every kerb clipped. Measured on the weekly circuits, 0 to 5 % faster than
+ * the expert (1 % on most): the expert already drives near what the car can do, so this is the
+ * ceiling a time can realistically reach, and no virtual rival is ever faster.
+ */
+export const ACE = { delay: 0.11, hand: 2000, shake: 1.5, look: 0.55, guess: 0.9, line: 0.95, brake: true, flick: true, grab: ['clock', 'gold', 'ring'] };
+/** The skill `q` from 0 (the novice) through 1 (the intermediate) and 2 (the expert) to 3 (the ace), as a driver's numbers. */
+export function levelAt(q) {
+  const steps = [LEVELS.novice, LEVELS.intermediate, LEVELS.expert, ACE], c = clamp(q, 0, 3);
+  const i = Math.min(2, Math.floor(c)), u = c - i, a = steps[i], b = steps[i + 1];
+  const mix = k => a[k] + (b[k] - a[k]) * u;
+  return {
+    delay: mix('delay'), hand: mix('hand'), shake: mix('shake'), look: mix('look'), guess: mix('guess'), line: mix('line'),
+    // (what a driver learns one at a time, so the ladder has no big steps: drifting by hand, then
+    // braking, late at first, then the gold clock on the second lap, then on both)
+    flick: c >= 1.15, brake: c >= 1.2, brakeLate: c >= 1.2 ? Math.max(0, (1.7 - c) * 16) : 0,
+    grab: c >= 1.5 ? ['clock', 'gold', 'ring'] : c >= 0.5 ? ['clock', 'ring'] : [], goldFrom: c >= 1.75 ? 0 : 1,
+  };
+}
+
+/** A driver's race of `track` (its numbers, a seed) as a ghost; null if it did not finish, or had to be rescued. */
+export function raceOf(track, level, { reach = 70, seed = 'h' } = {}) {
+  const drive = driver(level, { reach, seed });
+  const g = E.newGame({ track }), rec = recorder();
+  for (let i = 0; i < 120 * 240 && g.mode !== 'done'; i++) {
+    E.step(g, drive(g)); g.events.length = 0;
+    rec.add(g);
+  }
+  const ghost = rec.ghost(g);
+  return ghost && !g.rescues ? ghost : null;
 }
 
 /**

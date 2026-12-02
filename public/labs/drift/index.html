@@ -72,7 +72,8 @@
       </div>
       <div class="stack">
         <div id="resume-slot"></div>
-        <!-- Who the run races (the owner, 2026-11-28): my record, the intermediate driver or the expert -->
+        <!-- Who the run races: my record, or the three rivals just above me on the circuit's board (the
+             owner, 2026-12-01); who they are and my place go under «Jugar», which stays above the fold -->
         <div class="seg" id="ghost-pick" role="group"></div>
         <!-- The car (the redesign B1; the owner, 2026-12-01: above «Jugar», seen from above and turning in
              3D): its colour, its number, the name on its flank, kept on this phone. Folded it is one row,
@@ -99,6 +100,7 @@
           </div>
         </div>
         <button type="button" class="btn btn--yellow" id="btn-play" data-i18n="play"></button>
+        <p class="dr-rivals" id="ghost-rivals" aria-live="polite" hidden></p>
         <!-- The rules go after the main action (U-39): the goal first and three points (U-18) -->
         <div class="panel">
           <p class="lead" data-i18n="howTitle"></p>

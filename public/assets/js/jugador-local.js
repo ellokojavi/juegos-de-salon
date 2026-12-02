@@ -222,6 +222,16 @@ export function crearAlmacenLocal({ storage = globalThis.localStorage, uid = nul
       return p.length === 3 && /^[a-z0-9]{10}$/.test(b || '') && leerEn(viejo, ruta) == null && leerEn(viejo, `duelos/${b}`) == null && !!d
         && sentado(viejo, d.a) && (d.a === a || d.b === a) && leerEn(nuevo, ruta) === t;
     }
+    // Drift's board (lab, public/labs/drift/board.js): a player's best time on a circuit and its run,
+    // written together by a phone seated as the player, only lower than the one kept
+    if (rama === 'driftTimes' || rama === 'driftGhosts') {
+      const x = leerEn(nuevo, ruta), antes = leerEn(viejo, ruta), otro = rama === 'driftTimes' ? 'driftGhosts' : 'driftTimes';
+      if (p.length !== 3 || !/^[a-z0-9]{1,12}-[0-9]{2,5}$/.test(a || '') || !/^[a-z0-9]{8}$/.test(b || '') || !x || !sentado(viejo, b)) return false;
+      if (antes && !(x.t < antes.t) || leerEn(nuevo, `${otro}/${a}/${b}/t`) !== x.t) return false;
+      if (rama === 'driftGhosts') return typeof x.t === 'number' && typeof x.g === 'string' && x.g.length >= 100 && x.g.length <= 60000 && Object.keys(x).every(k => ['t', 'g'].includes(k));
+      return Number.isInteger(x.t) && x.t >= 15000 && x.t <= 900000 && x.n === leerEn(viejo, `jugadores/${b}/n`) && typeof x.at === 'number' && x.at <= t && x.at > t - 60000
+        && (x.co === undefined || /^[A-Z]{2}$/.test(x.co)) && Object.keys(x).every(k => ['t', 'n', 'at', 'co'].includes(k));
+    }
     return false;
   }
 
@@ -243,6 +253,11 @@ export function crearAlmacenLocal({ storage = globalThis.localStorage, uid = nul
     async vecinos(t, periodo, k, n) {
       const todas = await this.top(t, periodo, Infinity);
       return { arriba: todas.filter(f => f.k < k).slice(-n), abajo: todas.filter(f => f.k > k).slice(0, n) };
+    },
+    /** The `n` rows of `ruta` with `campo` just under `hasta` (any, with hasta null), lowest first: [{ id, ...row }]. */
+    async debajo(ruta, campo, hasta, n) {
+      return Object.entries(leerEn(db(), ruta) || {}).map(([id, r]) => ({ id, ...r }))
+        .filter(r => typeof r[campo] === 'number' && (hasta == null || r[campo] < hasta)).sort((a, b) => a[campo] - b[campo]).slice(-n);
     },
     async recientes(ruta, n) {
       return Object.fromEntries(Object.entries(leerEn(db(), ruta) || {}).sort((a, b) => a[1] - b[1]).slice(-n));

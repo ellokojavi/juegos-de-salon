@@ -208,6 +208,9 @@ body.jugando { overflow: hidden; }
 .dr-colours { display: grid; grid-template-columns: repeat(3, 1fr); }
 .dr-livery-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--s-8); }
 .dr-livery-who { margin: 0; align-self: center; font-size: var(--fs-90); color: var(--muted); }
+/* Who the rivals are, under the choice of ghost (rivals.js): one line each, quiet */
+.dr-rivals { margin: 0; display: flex; flex-direction: column; gap: var(--s-2); text-align: center; font-size: var(--fs-90); color: var(--muted); }
+.dr-rivals a { color: var(--cyan); }
 .dr-livery-who a { color: var(--cyan); }
 .dr-dot { display: inline-block; width: 1.5rem; height: 1.5rem; border-radius: var(--r-pill); background: var(--c); box-shadow: 0 0 0 2px var(--ink); vertical-align: middle; }
 .dr-number button { flex: 0 0 2.75rem; font-size: var(--fs-120); color: var(--ink); }

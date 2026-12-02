@@ -19,14 +19,15 @@ import { MODES } from './input.js';
  * `ahead` is the road in view around the car in 2D (m), `reach` the thumb's travel for full lock (px),
  * `control` how the thumb steers (input.js MODES: the lab's second way to try, a tester, 2026-12-01).
  */
-export const DEFAULT_VIEW = Object.freeze({ ahead: 70, reach: 85, stage: DEFAULT_TRACK, scene: '3d', ghost: 'mine', control: 'drag' });
+export const DEFAULT_VIEW = Object.freeze({ ahead: 70, reach: 85, stage: DEFAULT_TRACK, scene: '3d', ghost: 'rivals', control: 'drag' });
 /** The two views: from behind the car (scene3d.js, the game) and from above (scene.js, its fallback). */
 export const SCENES = ['3d', '2d'];
 /**
- * Who the run races, picked on the cover (the owner, 2026-11-28, option C): the record on this phone
- * (the intermediate driver until there is one), the intermediate driver, or the expert.
+ * Who the run races, picked on the cover: the record on this phone (the intermediate driver until there
+ * is one), or the three rivals just above the player on the circuit's board (rivals.js; the owner,
+ * 2026-12-01, «dos opciones de fantasmas»; until then the intermediate or the expert could be picked).
  */
-export const GHOSTS = ['mine', 'intermediate', 'expert'];
+export const GHOSTS = ['mine', 'rivals'];
 
 /**
  * The save's version: 5 since v2's car (one set of values for both views, a thumb's travel of 70 px):

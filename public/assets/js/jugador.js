@@ -233,6 +233,8 @@ export function crearJugador({ almacen, storage = globalThis.localStorage, now =
     yo: () => leerYo(storage),
     /** Avisa cuando se entra o se sale (para redibujar). Devuelve cómo dejar de escuchar. */
     escuchar(f) { oyentes.add(f); return () => oyentes.delete(f); },
+    /** The store itself (Firebase on the site, the test one elsewhere), for a lab game's own board (drift's, board.js). */
+    almacen,
 
     /**
      * Entrar con nombre y PIN. `{ estado: 'dentro', jid }` si algún jugador con ese nombre tiene

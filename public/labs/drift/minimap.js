@@ -4,7 +4,7 @@
  * north up: what is still to drive is a faint line, what is driven is yellow, the finish a white tick
  * and the car a dot. The same in 2D and 3D; it only reads the run, it never changes it.
  *
- *   minimap(canvas) → { draw(g, ghost) }   draws the run `g` (its track, its progress, its gate) and the ghost's pose, if any
+ *   minimap(canvas) → { draw(g, ghost) }   draws the run `g` (its track, its progress, its gate) and the ghost's pose, if any (or each of a list)
  *   doneShare(g) → 0…1               the share of the lap behind the car
  */
 import { COLOURS, current as livery } from './livery.js';
@@ -63,7 +63,7 @@ export function minimap(canvas) {
       x.strokeStyle = ink.ring; x.lineWidth = 2; x.lineCap = 'butt';
       x.beginPath(); x.moveTo(a.x - Math.sin(h) * 5, a.y + Math.cos(h) * 5); x.lineTo(a.x + Math.sin(h) * 5, a.y - Math.cos(h) * 5); x.stroke();
       // The ghost (ghost.js): a pale dot, under the car's
-      if (ghost) { const q = fit.at(ghost); x.fillStyle = ink.ghost; x.beginPath(); x.arc(q.x, q.y, 3, 0, Math.PI * 2); x.fill(); }
+      for (const gh of [].concat(ghost || [])) { const q = fit.at(gh); x.fillStyle = ink.ghost; x.beginPath(); x.arc(q.x, q.y, 3, 0, Math.PI * 2); x.fill(); }
       // The car, where it really is (off the road or on a fork too)
       const c = fit.at({ x: g.car.x, y: g.car.y });
       x.fillStyle = ink.ring; x.beginPath(); x.arc(c.x, c.y, 4.5, 0, Math.PI * 2); x.fill();
