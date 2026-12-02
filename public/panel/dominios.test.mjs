@@ -77,6 +77,15 @@ test("an ending's detail and the difficulty of each individual game", () => {
   assert.deepEqual(tango.puntaje, [70, 70, 90]);
   assert.ok(d.find(x => x.k === 'pintaminas · hard'), 'a variant counts apart');
   assert.ok(!d.some(x => x.game === 'dudo'), 'only individual modes');
+  // The variant recorded at start (`va`) puts a game left halfway under its variant, and wins over the ending's detail
+  const conVa = { 100: { live: {
+    a: { game: 'sudoku', mode: 'solo', va: 'hard', at: 100 * DAY, beat: 100 * DAY },
+    b: { game: 'sudoku', mode: 'solo', va: 'hard', at: 100 * DAY, beat: 100 * DAY, fin: { at: 100 * DAY, d: '80/100 · 2:00' } },
+    c: { game: 'sudoku', mode: 'solo', at: 100 * DAY, beat: 100 * DAY, fin: { at: 100 * DAY, d: 'hard · 60/100 · 3:00' } },
+  } } };
+  const dv = dificultad(conVa, { from: 100, to: 100 }, 100 * DAY + ABANDONO_MS + 1);
+  assert.deepEqual(dv.map(x => [x.k, x.empezadas, x.terminadas, x.abandonos]), [['sudoku · hard', 3, 2, 1]]);
+  assert.deepEqual(dificultad(conVa, { from: 100, to: 100 }, 0, { byVariant: false }).map(x => x.k), ['sudoku'], 'the weekly report still reads one game');
 });
 
 test('versions on the timeline: when each one first shows up, and old phones do not move a mark', () => {

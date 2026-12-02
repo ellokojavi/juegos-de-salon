@@ -2328,7 +2328,7 @@ function jugarPractica(id, semilla, variante = null) {
   // A lab key's simulated game (Babel's «Simular final») is not a game: no signal, no daily attempt
   const simulado = !!JUEGOS[id].simulando?.();
   if (DUELO && !DUELO.ok) DUELO.ok = jugador().then(Jg => Jg.duelos()).then(D => D.empezar(DUELO.did, DUELO.i)).catch(() => 'tarde');
-  if ((!LABS || gameById(id)?.diario) && !PRUEBA && !simulado) trackStart({ game: id, mode: HOY ? MODO_UNO_AL_DIA : 'solo', players: 1 });
+  if ((!LABS || gameById(id)?.diario) && !PRUEBA && !simulado) trackStart({ game: id, mode: HOY ? MODO_UNO_AL_DIA : 'solo', players: 1, variant: variante });
   // Un juego `diario` sigue donde iba al recargar (D-267): las jugadas y el tiempo, por caso
   let guardado = gameById(id)?.diario && !HOY ? partidaGuardada(id, semilla) : null;
   // Today's first attempt (D-433): it counts from here, and it goes on where it was if left

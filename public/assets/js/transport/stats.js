@@ -395,8 +395,14 @@ export function nombresDe(lista) {
   return vistos.join(', ').slice(0, NOMBRE_MAX);
 }
 
-/** Registro de una partida sin red que empieza: juego, modo, cuántos juegan, el país y, si se sabe, quién (D-210). */
-export function liveRecord(fp, { game, mode, players, name = '', origin = '' }) {
+/** A variant id a live record can carry (`hard`, `pro-x`), the same shape the rules accept. */
+export const VARIANT_KEY = /^[a-z][a-z-]{0,15}$/;
+/**
+ * Registro de una partida sin red que empieza: juego, modo, cuántos juegan, el país y, si se sabe, quién (D-210).
+ * A game with variants (difficulties) passes `variant` and it is kept as `va` from the start, so a game left
+ * halfway still counts under its variant in the panel's difficulty table.
+ */
+export function liveRecord(fp, { game, mode, players, name = '', origin = '', variant = null }) {
   const n = Math.min(MAX_PLAYERS, Math.max(1, Number(players) || 1));
   const r = { game, mode, n, at: STAMP, beat: STAMP, v: fp.v };
   if (fp.co) r.co = fp.co;
@@ -404,6 +410,7 @@ export function liveRecord(fp, { game, mode, players, name = '', origin = '' }) 
   if (name) r.name = String(name).slice(0, NOMBRE_MAX);
   if (ORIGINS.includes(origin)) r.o = origin;
   if (fp.bot) r.r = true;
+  if (typeof variant === 'string' && VARIANT_KEY.test(variant)) r.va = variant;
   return r;
 }
 
@@ -423,12 +430,12 @@ export function finRecord({ ganador = '', empate = false, detalle = '' } = {}) {
  * Arranca el latido de una partida sin red y devuelve con qué pararlo. Todo lo de afuera
  * (reloj, documento, temporizador) entra por parámetro para probarlo con node.
  */
-export function startLive(api, fp, { game, mode, players, name = '', origin = '' }, {
+export function startLive(api, fp, { game, mode, players, name = '', origin = '', variant = null }, {
   id = liveId(), now = Date.now, doc = globalThis.document,
   every = (f, ms) => setInterval(f, ms), stopEvery = clearInterval,
 } = {}) {
   const path = dayPath(fp.env, dayOf(now()));
-  quiet(() => api.patch(path, { [`live/${id}`]: liveRecord(fp, { game, mode, players, name, origin }) }));
+  quiet(() => api.patch(path, { [`live/${id}`]: liveRecord(fp, { game, mode, players, name, origin, variant }) }));
   let tocado = now();
   const toque = () => { tocado = now(); };
   const opts = { capture: true, passive: true };

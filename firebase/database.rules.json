@@ -472,6 +472,9 @@
                 "l": {
                   ".validate": "newData.isString() && newData.val().matches(/^[a-z]{2}$/)"
                 },
+                "va": {
+                  ".validate": "newData.isString() && newData.val().matches(/^[a-z][a-z-]{0,15}$/)"
+                },
                 "$other": {
                   ".validate": false
                 }
