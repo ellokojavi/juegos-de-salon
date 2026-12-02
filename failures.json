@@ -8755,6 +8755,19 @@
         "stat": "2 file(s) +5 −4: public/labs/drift/scene3d.js, tools/e2e/drift/game.mjs"
       },
       "flaky": false
+    },
+    {
+      "run": 46979621380,
+      "check": "end-to-end",
+      "pr": 2076,
+      "branch": "drift-steer-grip",
+      "commit": "e247909d890d58424941b68ff97a99cffb6ba7a2",
+      "test": "drift/game.mjs",
+      "error": "✗ 320: rivals: the standings follow the race (the gaps change)",
+      "signature": "2af9f7d892",
+      "date": "2026-12-02T22:09:48.785Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
