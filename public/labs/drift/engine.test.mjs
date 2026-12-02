@@ -5,7 +5,8 @@
  */
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
-import { TRACKS, STAGES, ROTATION, SPECIAL_IDS, specialFor, weekOf, circuitFor, dayOf, circuitOfDay, loadDay } from './tracks.js';
+import { TRACKS, STAGES, ROTATION, SPECIAL_IDS, WEEKS, weekOf, courseFor, dayOf, circuitOfDay, loadDay } from './tracks.js';
+import { pacerGhost } from './pacer.js';
 import { CIRCUITS } from './circuits.js';
 import { DAILY } from './circuits-day.js';
 import { steerOf, brakeOf, follow, BRAKE_FROM, BRAKE_FULL } from './input.js';
@@ -136,7 +137,7 @@ ok('one circuit a day for everyone (decision 20): the day pool in turn, from mid
   assert.equal(id, circuitOfDay(mon, DAILY)); assert.ok(TRACKS[id]);
 });
 
-ok('one circuit a week for everyone: weeks start on Monday at midnight in the Rankings\' zone, the pool in turn', () => {
+ok('one course a week for everyone, a circuit or a special stage: weeks start on Monday at midnight in the Rankings\' zone, the rotation in turn', () => {
   // Sunday 23:59 and Monday 00:01 in Chile (UTC-3 in November)
   const sun = Date.UTC(2026, 10, 30, 2, 59), mon = Date.UTC(2026, 10, 30, 3, 1);
   assert.equal(weekOf(mon) - weekOf(sun), 1);
@@ -144,9 +145,22 @@ ok('one circuit a week for everyone: weeks start on Monday at midnight in the Ra
   // Across a year's end the count goes on
   assert.equal(weekOf(Date.UTC(2027, 0, 4, 12)) - weekOf(Date.UTC(2026, 11, 28, 12)), 1);
   const seen = new Set();
-  for (let w = 0; w < ROTATION.length; w++) seen.add(circuitFor(mon + w * 7 * 864e5));
-  assert.equal(seen.size, ROTATION.length, 'every circuit once in as many weeks');
-  assert.equal(circuitFor(mon), circuitFor(mon + 3 * 864e5));
+  for (let w = 0; w < WEEKS.length; w++) seen.add(courseFor(mon + w * 7 * 864e5));
+  assert.equal(seen.size, WEEKS.length, 'every course once in as many weeks');
+  assert.deepEqual([...seen].sort(), [...ROTATION, ...SPECIAL_IDS].sort(), 'every circuit and every special stage');
+  assert.equal(courseFor(mon), courseFor(mon + 3 * 864e5));
+  // (the rotation began keeping the week's circuit: the week of 2026-11-30 races c07, the next two c08 and ss02)
+  assert.deepEqual([0, 1, 2].map(w => courseFor(mon + w * 7 * 864e5)), ['c07', 'c08', 'ss02']);
+  // (a stage now and then, never two in a row)
+  assert.ok(WEEKS.every((id, i) => !(SPECIAL_IDS.includes(id) && SPECIAL_IDS.includes(WEEKS[(i + 1) % WEEKS.length]))));
+});
+
+ok('every week alike: the simulated expert races each course of the rotation within 8 % of their median, so a week\'s times compare with another\'s', () => {
+  // (the owner, 2026-12-02: «de dificultad y complejidad similar … de manera tal de que los puntajes sean comparables semana a semana»)
+  const times = WEEKS.map(id => [id, pacerGhost(E.buildTrack(TRACKS[id]), { level: 'expert' })?.time]);
+  assert.ok(times.every(([, t]) => t > 0), 'the expert finishes every one');
+  const sorted = times.map(([, t]) => t).sort((a, b) => a - b), mid = sorted[Math.floor(sorted.length / 2)];
+  for (const [id, t] of times) assert.ok(Math.abs(t / mid - 1) <= 0.08, `${id}: the expert's ${(t / 1000).toFixed(1)} s, the median ${(mid / 1000).toFixed(1)} s`);
 });
 
 /* ---------------- The car ---------------- */
@@ -521,14 +535,12 @@ ok('nothing to pick up stands in a ford or on a bridge, and no jump lands in one
 
 ok('a special stage: a road from A to B raced once, with boost pads on its straights, its finish 100 m before its end, where the car stops', () => {
   assert.equal(SPECIAL_IDS.length, 3);
-  assert.equal(specialFor(Date.UTC(2026, 11, 1)), specialFor(Date.UTC(2026, 11, 3)));
-  assert.notEqual(specialFor(Date.UTC(2026, 11, 1)), specialFor(Date.UTC(2026, 11, 9)));
   for (const id of SPECIAL_IDS) {
     const t = E.buildTrack(TRACKS[id]);
-    assert.ok(!t.loop && t.laps === 1 && t.length >= 2500 && t.length <= 3100, `${id}: ${t.length.toFixed(0)} m`);
+    assert.ok(!t.loop && t.laps === 1 && t.length >= 3300 && t.length <= 3550, `${id}: ${t.length.toFixed(0)} m`);
     assert.ok(Math.abs(t.length - t.gates.at(-1).s - 100) < 4, `${id}: the finish 100 m before the end`);
-    assert.ok(t.pickups.length >= 1, `${id}: its pads`);
-    assert.ok(t.pickups.every(p => p.s >= 100 && p.s < t.gates.at(-1).s - 15), `${id}: a pad on the start or the finish`);
+    assert.ok(t.pickups.length >= 2, `${id}: its pads`);
+    assert.ok(t.pickups.every(p => p.s >= 100 && p.s < t.gates.at(-1).s - 100), `${id}: a pad on the start, or pushing over the finish`);
     for (let i = 0; i < t.pts.length; i += 2) for (let j = i + 2; j < t.pts.length; j += 2) {
       if (t.pts[j].s - t.pts[i].s > 80) assert.ok(Math.hypot(t.pts[i].x - t.pts[j].x, t.pts[i].y - t.pts[j].y) >= 45, `${id} comes near itself`);
     }

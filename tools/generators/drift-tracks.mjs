@@ -40,8 +40,10 @@
  *      bridge (`narrow`: the road eases to 8 m), a ford on a dirt road (`fords`) and a ramp (`features`).
  *      A bridge and a ford stand on a straight stretch, away from the start, the lines, the ramp's
  *      landing and each other (`extras`).
- *  A special stage: 2 500 to 3 100 m, 6 or 7 lines, its finish SPECIAL_RUNOUT m before its end, where
- *  the car stops on its road; every standard above but 1 and 11.
+ *  A special stage: 3 300 to 3 550 m, as long as a circuit's two laps (2 500 to 3 100 m until the one
+ *  course a week, D-632: the expert raced it about as fast as a circuit), 6 or 7 lines, two boost pads
+ *  or more, its finish SPECIAL_RUNOUT m before its end, where the car stops on its road; every standard
+ *  above but 1 and 11. `--special` draws the special stages alone, the circuits left as they are.
  *
  * (Until v2: laps of 500 to 850 m on a road 7 m wide, hairpins of 16 m, narrow stretches, forks,
  * animals, gravel; the git history has those standards.)
@@ -62,8 +64,8 @@ const POOL = 12, POOL_DAY = 28;
 /** The special stages (the rally turn, 2026-12-01: a road from A to B, raced once, a trial in the lab). */
 const POOL_SPECIAL = 3;
 /** A special stage's length, m, the autopilot's time over it, ms, and the road it keeps past its finish to stop on, m. */
-export const SPECIAL = [2500, 3100];
-const SPECIAL_RACE = [56000, 80000];
+export const SPECIAL = [3300, 3550];
+const SPECIAL_RACE = [68000, 84000];
 export const SPECIAL_RUNOUT = 100;
 /** The hairpin's radius, m: the one bend a lap that every driver brakes for (a drift holds 26 m/s round it). */
 export const HAIRPIN = 26;
@@ -108,7 +110,7 @@ function pieces(rnd, open = false) {
     // allows). One bend a lap at most is the tight one (TIGHT), and only now and then
     // An open stage (`open`: a road from A to B) is as long as two laps, with twice the bends, and
     // closes on nothing: every bend takes its own angle, and the road only has to stay clear of itself
-    const n = open ? 18 + Math.floor(rnd() * 6) : 9 + Math.floor(rnd() * 4), arcs = [];
+    const n = open ? 21 + Math.floor(rnd() * 6) : 9 + Math.floor(rnd() * 4), arcs = [];
     for (let i = 0; i < n; i++) {
       const prev = arcs[i - 1], left = prev && rnd() < 0.6 ? prev[0] !== 'L' : rnd() < (open ? 0.5 : 0.6);
       arcs.push([left ? 'L' : 'R', pick(RADII.slice(1)), left && !open ? 0 : 5 * Math.round((45 + rnd() * 65) / 5)]);
@@ -343,6 +345,8 @@ export function standards(stage, { expert = true } = {}) {
   if (features(stage).length < FEATURES && no('plain')) return null;
   if ((t.length < LEN[0] || t.length > LEN[1]) && no('len ' + Math.round(t.length / 200) * 200)) return null;
   if (!clear(t) && no('clear')) return null;
+  // (a stage's boost pads, two or more: pickups.js places them where the road lets a push end clear)
+  if (!t.loop && t.pickups.length < 2 && no('pads')) return null;
   const gap = (a, b) => { const d = Math.abs(b - a); return t.loop ? Math.min(d, t.length - d) : d; };
   if (t.ramps.some(r => t.gates.some(gt => gap(gt.s, r.s) < 25)) && no('ramp line')) return null;
   if (!t.ramps.length && !t.relief.some(f => f.kind === 'crest' || f.kind === 'whoops') && no('jump')) return null;
@@ -494,8 +498,10 @@ async function check() {
 
 async function main() {
   if (process.argv.includes('--check')) return check();
-  const week = pool('c', POOL);
-  console.log('week', week.length, JSON.stringify(WHY));
-  const files = [[OUT, write(week)], [OUT_DAY, write(pool('d', POOL_DAY), true)], [OUT_SPECIAL, write(pool('ss', POOL_SPECIAL), 'special')]];
+  // (--special: the special stages alone, the circuits as they are)
+  const only = process.argv.includes('--special');
+  const week = only ? null : pool('c', POOL);
+  if (week) console.log('week', week.length, JSON.stringify(WHY));
+  const files = [...(only ? [] : [[OUT, write(week)], [OUT_DAY, write(pool('d', POOL_DAY), true)]]), [OUT_SPECIAL, write(pool('ss', POOL_SPECIAL), 'special')]];
   for (const [f, text] of files) { writeFileSync(f, text); console.log(`wrote ${f}`); }
 }

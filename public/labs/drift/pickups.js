@@ -94,10 +94,11 @@ export function place(track) {
   // (a short open stage, the test's three lines, has none: under SHORT m there is no room to drive for one)
   if (!track.loop && track.length < SHORT) return [];
   const P = track.pts, L = track.length;
-  // (on an open stage a distance is a distance: nothing wraps round a line; and nothing before the start's first metres)
+  // (on an open stage a distance is a distance: nothing wraps round a line; nothing before the start's first metres,
+  // nor in the last 100 m before the finish, where a push would end past it)
   const gapOf = track.loop ? (a, b) => wrapGap(L, a, b) : (a, b) => Math.abs(b - a);
   const banned = s => track.gates.some(g => gapOf(g.s, s) < LINE_CLEAR) || track.ramps.some(r => { const past = track.loop ? ((s - r.s) % L + L) % L : s - r.s, before = track.loop ? L - past : -past; return before < CLEAR + 10 && before > 0 || (past >= 0 && past < AIR); })
-    || (!track.loop && (s < 100 || s > track.gates.at(-1).s - LINE_CLEAR))
+    || (!track.loop && (s < 100 || s > track.gates.at(-1).s - 100))
     // (nor in the water of a ford, nor where the road narrows to a bridge)
     || (track.fords || []).some(f => s > f.from - CLEAR && s < f.to + CLEAR)
     || (track.narrow || []).some(n => gapOf(n.s, s) < n.len / 2 + CLEAR)
