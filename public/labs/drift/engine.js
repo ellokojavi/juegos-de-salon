@@ -30,9 +30,10 @@
  * × (1 + `streakStep` × the turbos before it, up to `streakMax` of them). A hit ends it.
  * Events: `streakLost`.
  *
- * **What lies on the road** (pickups.js): clocks that take time off the race clock and rings that fire a
- * turbo, taken once a lap by driving through them. The race clock, the one the player reads and the
- * medals count, is `raceTime(g)`: the steps' clock `g.t` less what the clocks took off (`g.bonus`).
+ * **What lies on the road** (pickups.js): boost pads, taken once a lap by driving over them, that fire the
+ * turbo for the pad's seconds (`padTurbo`; level 1's look on a short pad, level 3's on a long one). The
+ * race clock, the one the player reads and the medals count, is `raceTime(g)`: the steps' clock `g.t`,
+ * the time the car crossed the line (since 2026-12-02 nothing takes seconds off it).
  * Events: `pickup`.
  *
  * **The kerb and the barrier.** Beside the road runs a kerb `kerb` m wide (a wheel on it drags) and
@@ -61,7 +62,7 @@
  */
 
 import { relief, heightAt, gradeAt } from './relief.js';
-import { place as placePickups, collect, ARCH_TIME } from './pickups.js';
+import { place as placePickups, collect } from './pickups.js';
 
 /** The fixed step: 1/120 s. */
 export const STEP = 1 / 120;
@@ -294,7 +295,7 @@ function frame(p, x, y) {
 /* ------------------------------------------------------------------ */
 
 /** The saved runs' version: a run saved by an older engine is not resumed (game.js). */
-export const RUN_VERSION = 4;   // 3 since two laps (2026-12-01); 4 since the circuits were drawn again with fords and bridges
+export const RUN_VERSION = 5;   // 3 since two laps (2026-12-01); 4 since the circuits were drawn again with fords and bridges; 5 since the pads push (2026-12-02)
 
 /**
  * A new run on `track` (from buildTrack). `mode`: 'ready' waits for the first throttle to start the
@@ -309,7 +310,7 @@ export function newGame({ track, mode = 'ready' }) {
     idx: 0, progress: 0, side: 0, events: [],
     boost: 0, boostLevel: 0, drift: 0, driftLevel: 0, hold: 0, letGo: 0, rate: 1,
     touches: 0, hitCool: 0, stall: 0, rescues: 0,
-    bonus: 0, taken: [], picked: {}, streak: 0,
+    taken: [], streak: 0,
   };
 }
 
@@ -352,7 +353,7 @@ export function step(g, input = IDLE) {
       g.events.push({ type: 'land', impact: Math.round(Math.max(0, w - car.vz) * 10) / 10, t: Math.round(car.airT * 100) / 100 });
       car.z = 0; car.vz = 0; car.air = false; car.w = w; car.airT = 0;
     }
-    collect(g, () => archTurbo(g));
+    collect(g, sec => padTurbo(g, sec));
     lines(g);
     if (g.mode === 'play') g.t += dt * 1000;
     return;
@@ -421,14 +422,14 @@ export function step(g, input = IDLE) {
     }
   }
   if (car.air && car.drifting) endDrift(g, go);
-  collect(g, () => archTurbo(g));
+  collect(g, sec => padTurbo(g, sec));
   lines(g);
   rescue(g, go, dt);
   if (g.mode === 'play') g.t += dt * 1000;
 }
 
-/** An arch driven under (pickups.js): level 2's push for ARCH_TIME s, or what burns already if longer. */
-function archTurbo(g) { g.boost = Math.max(g.boost, ARCH_TIME); g.boostLevel = Math.max(g.boostLevel, 2); }
+/** A pad driven over (pickups.js): the turbo for `sec` s, or what burns already if longer; level 1's look under a second, level 3's past it. */
+function padTurbo(g, sec) { g.boost = Math.max(g.boost, sec); g.boostLevel = Math.max(g.boostLevel, sec < 1 ? 1 : 3); }
 
 /** The level a charge of `t` s has reached: 0 (none yet) to 3. */
 export const levelOf = t => TUNING.driftLevels.filter(x => t >= x).length;
@@ -584,8 +585,8 @@ export const lastStretch = g => g.mode === 'done' || (g.track.laps > 1 ? finalLa
 /** The best lap so far (ms), or null. */
 export const bestLap = g => (g.lapTimes?.length ? Math.min(...g.lapTimes) : null);
 
-/** The race clock (ms): the steps' clock less what the clocks on the road took off it (pickups.js). */
-export const raceTime = g => g.t - (g.bonus || 0);
+/** The race clock (ms): the steps' clock, the time the car crossed the line. */
+export const raceTime = g => g.t;
 /** The time that counts: the race clock, in ms. */
 export const total = g => Math.max(0, Math.round(raceTime(g)));
 

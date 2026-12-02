@@ -6,7 +6,7 @@
  * board race as rivals (rivals.js, board.js; the owner, 2026-12-01).
  *
  * A run is recorded as the car's pose every SAMPLE_MS of the race clock (`g.t`): x, y, heading, height and progress along the race (v 2, the redesign A4: over its
- * laps; v 1, along one lap, is dropped; v 3 since the race is two laps, 2026-12-01: a three-lap record is dropped), and the race clock at each line (`gates`, the redesign A6;
+ * laps; v 1, along one lap, is dropped; v 3 since the race is two laps, 2026-12-01: a three-lap record is dropped; v 4 since the pads on the road push instead of taking seconds off, 2026-12-02: a time with clocks taken off is dropped), and the race clock at each line (`gates`, the redesign A6;
  * a ghost kept before has none, and its lines are read off its poses). Poses, not the thumb's inputs, so
  * a ghost stays right when the car's handling is tuned. It is kept per circuit, with the circuit's
  * length, so a circuit drawn again drops its old ghost. A real player's run keeps their profile's name
@@ -18,8 +18,7 @@
  *   poseAt(ghost, tMs, pace = 1)            where the ghost is at the race clock tMs (pace 1.01: 1 % faster),
  *                                           with the name to show over it (`ghostName`: none for a simulated driver)
  *   gapAt(ghost, progress, tMs, pace = 1)   seconds behind the ghost (negative: ahead) at this progress,
- *                                           tMs on the race clock (the clocks on the road counted:
- *                                           the ghost keeps when it took its own, `b`)
+ *                                           tMs on the race clock
  *   lapProgress(g)                          the car's progress (m), 0 on the start line until the first gate
  *   raceProgress(g)                         the same over the race: the laps done and this one's (the redesign A4)
  */
@@ -27,6 +26,8 @@ import { doneShare } from './minimap.js';
 import { leerYo } from '../../assets/js/jugador.js';
 
 export const SAMPLE_MS = 100;
+/** The ghosts' version: 4 since the race clock is the crossing time (no clocks taken off it). */
+export const GHOST_V = 4;
 /** How far along the lap the car is (m), the start line counted as 0 until the first gate (as the minimap). */
 export const lapProgress = g => doneShare(g) * g.track.length;
 /** How far along the race (m): the laps behind the car and this one's progress. */
@@ -35,13 +36,11 @@ const KEY = id => `juegos-de-salon:drift:ghost:${id}`;
 const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
 
 export function recorder() {
-  let s = [], next = 0, b = [], got = 0;
+  let s = [], next = 0;
   return {
     /** Adds the car's pose when the race clock has passed the next sample. */
     add(g) {
       if (g.mode !== 'play' && g.mode !== 'done') return;
-      // What the clocks on the road took off, and when (pickups.js)
-      if ((g.bonus || 0) !== got) { got = g.bonus || 0; b.push(Math.round(g.t), got); }
       while (g.t >= next) {
         const c = g.car;
         s.push(r1(c.x), r1(c.y), r2(c.h), r1((c.e || 0) + Math.max(0, c.z || 0)), r1(raceProgress(g)));
@@ -52,9 +51,9 @@ export function recorder() {
     ghost(g) {
       if (g.mode !== 'done') return null;
       const name = playerName();
-      return { v: 3, track: g.track.id, len: Math.round(g.track.length), time: Math.max(0, Math.round(g.t - (g.bonus || 0))), clock: Math.round(g.t), s: s.slice(), gates: g.splits.slice(), ...(b.length ? { b: b.slice() } : {}), ...(name ? { name } : {}) };
+      return { v: GHOST_V, track: g.track.id, len: Math.round(g.track.length), time: Math.round(g.t), clock: Math.round(g.t), s: s.slice(), gates: g.splits.slice(), ...(name ? { name } : {}) };
     },
-    reset() { s = []; next = 0; b = []; got = 0; },
+    reset() { s = []; next = 0; },
   };
 }
 
@@ -81,7 +80,7 @@ const nameOf = ghost => { if (!names.has(ghost)) names.set(ghost, ghostName(ghos
 export function load(trackId, length, storage = globalThis.localStorage) {
   try {
     const o = JSON.parse(storage?.getItem(KEY(trackId)) || 'null');
-    return o && o.v === 3 && o.len === Math.round(length) && Array.isArray(o.s) && o.s.length >= 10 ? o : null;
+    return o && o.v === GHOST_V && o.len === Math.round(length) && Array.isArray(o.s) && o.s.length >= 10 ? o : null;
   } catch (_) { return null; }
 }
 
@@ -107,38 +106,12 @@ export function poseAt(ghost, tMs, pace = 1) {
   return { x, y, h, z, pitch, done: f >= n - 1, name: nameOf(ghost) };
 }
 
-/** What the clocks on the road had taken off the ghost's race clock by its steps' clock tMs (ms). */
-export function bonusAt(ghost, tMs) {
-  const b = ghost.b || [];
-  let got = 0;
-  for (let i = 0; i < b.length; i += 2) { if (b[i] > tMs) break; got = b[i + 1]; }
-  return got;
-}
-
 /**
  * How far behind the ghost (s) the car is at this progress: the race clock now minus the ghost's race
- * clock when it first got this far. Null before the ghost has data for it.
+ * clock when it first got this far, so + means the ghost is ahead on the road right now (the live
+ * standings, standings.js). Past the ghost's last sample it has finished: ahead by how long ago it did.
+ * Null before the ghost has data for it.
  */
-/**
- * The same on the road (s): the steps' clock now (`g.t`) minus the ghost's when it first got this far,
- * the clocks taken off by either not counted, so + means the ghost is ahead on the road right now (the
- * live standings, standings.js).
- */
-export function roadGapAt(ghost, progress, stepsMs) {
-  const s = ghost.s, n = s.length / 5;
-  let best = -Infinity;
-  for (let i = 0; i < n; i++) {
-    const p = s[i * 5 + 4];
-    if (p > best) best = p;
-    if (best >= progress && progress > 1) {
-      const prev = i ? s[(i - 1) * 5 + 4] : 0, k = p > prev ? (progress - prev) / (p - prev) : 1;
-      return (stepsMs - (i - 1 + Math.max(0, Math.min(1, k))) * SAMPLE_MS) / 1000;
-    }
-  }
-  // (past its last sample: the ghost has finished, so it is ahead by how long ago it did)
-  return n && progress > 1 ? (stepsMs - (n - 1) * SAMPLE_MS) / 1000 : null;
-}
-
 export function gapAt(ghost, progress, tMs, pace = 1) {
   const s = ghost.s, n = s.length / 5;
   let best = -Infinity;
@@ -149,8 +122,8 @@ export function gapAt(ghost, progress, tMs, pace = 1) {
     if (best >= progress && progress > 1) {
       const prev = i ? s[(i - 1) * 5 + 4] : 0, k = p > prev ? (progress - prev) / (p - prev) : 1;
       const tg = (i - 1 + Math.max(0, Math.min(1, k))) * SAMPLE_MS / pace;
-      return (tMs - (tg - bonusAt(ghost, tg * pace))) / 1000;
+      return (tMs - tg) / 1000;
     }
   }
-  return null;
+  return n && progress > 1 ? (tMs - (n - 1) * SAMPLE_MS / pace) / 1000 : null;
 }

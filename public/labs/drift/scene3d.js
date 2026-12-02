@@ -23,7 +23,7 @@ import { renderer, Mesh, mat4, rgb } from './gl3d.js';
 import { TUNING, opening, lastStretch } from './engine.js';
 import { carMeshes } from './car3d.js';
 import { current as livery, key as liveryKey, COLOURS as PAINTS } from './livery.js';
-import { addProp, addStand, addPit, personMesh, crewMesh, pitFanMesh, marshalMesh, pickupMesh, bannerMesh } from './props3d.js';
+import { addProp, addStand, addPit, personMesh, crewMesh, pitFanMesh, marshalMesh, archMesh, padsMesh, bannerMesh } from './props3d.js';
 import { cheer, FLASH_LIFE } from './cheer.js';
 import { ghostLabel } from './ghost-label.js';
 import { SWING, SWING_M, left } from './finale.js';
@@ -560,7 +560,7 @@ export function escena3d(canvas) {
     // Every fan variant, calm and cheering: 32 × 2 small meshes drawn where each fan stands
     // The pit crew (calm, cheering) and the flag marshal (at rest, then 12 steps of a swing)
     crewParts();
-    if (!pickBufs) pickBufs = Object.fromEntries(['clock', 'gold', 'arch'].map(k => [k, R.buffer(pickupMesh(new Mesh(), k))]));
+    if (!pickBufs) pickBufs = { arch: R.buffer(archMesh(new Mesh())) };
     if (!flagBufs) flagBufs = [R.buffer(marshalMesh(new Mesh(), null)), ...Array.from({ length: FLAG_STEPS }, (_, i) => R.buffer(marshalMesh(new Mesh(), i / FLAG_STEPS)))];
     // (dressed as the setting dresses its people, scenery.js `crowd`: made again when the setting changes;
     // calm, cheering, and ducking when the car hits the barrier in front of them)
@@ -574,7 +574,7 @@ export function escena3d(canvas) {
     gateBufs?.forEach(b => R.free(b));
     gateBufs = track.gates.map((gt, i) => R.buffer(gateMesh(gt, i === track.gates.length - 1, track.pts[gt.i]?.e || 0)));
     carParts();
-    if (!dyn) dyn = { marks: R.buffer(null, true), parts: R.buffer(null, true), confetti: R.buffer(null, true) };
+    if (!dyn) dyn = { marks: R.buffer(null, true), parts: R.buffer(null, true), confetti: R.buffer(null, true), pads: R.buffer(null, true) };
     return world;
   }
 
@@ -896,15 +896,14 @@ export function escena3d(canvas) {
         R.draw(flagBufs[waving], { m: F });
       }
     }
-    // What lies on the road (pickups.js): the clocks turning slowly and bobbing, the arch over the
-    // road; a clock the car took this lap is gone until the next (the arch stays: a gateway)
-    for (const [k, pk] of (g.track.pickups || []).entries()) {
-      if (g.taken?.[k] === g.lap && g.mode !== 'demo' && pk.kind !== 'arch') continue;
-      if (Math.hypot(pk.x - eye[0], pk.y - eye[1]) > FAN_REACH * 2) continue;
-      const arch = pk.kind === 'arch', spin = arch || quiet() ? 0 : now / 500 + k;
-      const bob = arch || quiet() ? 0 : 0.12 * Math.sin(now / 260 + k);
-      mat4.pose(F, pk.x, pk.y, world.elev(pk.x, pk.y) + bob, pk.h + spin);
-      R.draw(pickBufs[pk.kind], { m: F });
+    // What lies on the road (pickups.js): the pads, their chevrons sliding up the road (still for a
+    // player who asked for less motion), and the arch over its pad; a pad is paint, there every lap
+    const pads = (g.track.pickups || []);
+    if (pads.length) {
+      const near = pk => Math.hypot(pk.x - eye[0], pk.y - eye[1]) < FAN_REACH * 2;
+      R.upload(dyn.pads, padsMesh(new Mesh(), pads, quiet() ? 0 : now, world.elev, near));
+      R.draw(dyn.pads, { lit: 0 });
+      for (const pk of pads) if (pk.kind === 'arch' && near(pk)) { mat4.pose(F, pk.x, pk.y, world.elev(pk.x, pk.y), pk.h); R.draw(pickBufs.arch, { m: F }); }
     }
     // The tyre tracks, rebuilt from the ring
     if (count) {

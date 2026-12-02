@@ -1,52 +1,71 @@
 /**
- * Drift: what lies on the road (pickups.js), the race clock it changes (engine.js `raceTime`), the
- * streak of turbos, and the ghost that keeps when it took its own clocks (ghost.js `bonusAt`).
+ * Drift: the boost pads on the road (pickups.js): where they lie (never pushing into a bend), the turbo
+ * they fire, the race clock untouched (engine.js `raceTime`), their look, and the streak of turbos.
  *   node public/labs/drift/pickups.test.mjs
  */
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
-import { TRACKS, ROTATION, STAGES } from './tracks.js';
-import { WORTH, ARCH_TIME, ARCH_HALF, ARCH_OFF, R } from './pickups.js';
-import { recorder, bonusAt, gapAt } from './ghost.js';
+import { TRACKS, ROTATION, STAGES, SPECIAL_IDS } from './tracks.js';
+import { BOOST, PAD, ARCH_HALF, ARCH_OFF, R, need, straightAhead, bendAfter, padLook, PAD_COLOURS, SLIDE_MS } from './pickups.js';
+import { driver, LEVELS } from './pacer.js';
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('✓', name); };
 const gap = (L, a, b) => { const d = Math.abs(b - a) % L; return Math.min(d, L - d); };
+const COURSES = [...ROTATION, ...SPECIAL_IDS, 'mercer'];
 
-ok('every circuit has a clock of −1 s per 500 m (three or four), a gold one of −3 s and an arch, clear of the lines, the ramps and each other', () => {
-  for (const id of ROTATION) {
-    const t = E.buildTrack(TRACKS[id]), count = k => t.pickups.filter(p => p.kind === k).length;
-    assert.equal(count('clock'), Math.round(t.length / 500), `${id}: ${count('clock')} clocks`);
-    assert.ok(count('gold') === 1 && count('arch') === 1 && t.pickups.length === count('clock') + 2, id);
+ok('every course has pads, each where the road ahead stays nearly straight for its push and a margin to brake, clear of the lines, the ramps and each other', () => {
+  for (const id of COURSES) {
+    const t = E.buildTrack(TRACKS[id]), ahead = straightAhead(t);
+    assert.ok(t.pickups.length >= 1, `${id}: no pad`);
+    assert.ok(t.pickups.filter(p => p.kind === 'arch').length <= 1 && t.pickups.filter(p => p.kind === 'long').length <= 1, id);
     for (const p of t.pickups) {
-      assert.ok(t.gates.every(g => gap(t.length, g.s, p.s) >= 35), `${id}: a ${p.kind} by a line`);
-      assert.ok(t.ramps.every(r => gap(t.length, r.s, p.s) >= 45), `${id}: a ${p.kind} by a ramp`);
-      assert.ok(t.pickups.every(o => o === p || gap(t.length, o.s, p.s) >= 40), `${id}: two pieces too close`);
-      assert.ok(Math.abs(p.side) <= t.pts[p.i].w / 2 - 1, `${id}: a ${p.kind} off the road`);
+      // (the owner: «un empujón que da hacia una curva y que genera un choque no sirve de nada»)
+      assert.ok(ahead[p.i] >= need(p.kind), `${id}: a ${p.kind} pad with ${ahead[p.i].toFixed(0)} m of straight, it needs ${need(p.kind)}`);
+      assert.ok(t.gates.every(g => gap(t.length, g.s, p.s) >= 15), `${id}: a ${p.kind} on a line`);
+      assert.ok(t.ramps.every(r => gap(t.length, r.s, p.s) >= 45 && !((((p.s - r.s) % t.length) + t.length) % t.length < 120)), `${id}: a ${p.kind} by a ramp, or where the car flies off it`);
+      assert.ok(t.pickups.every(o => o === p || gap(t.length, o.s, p.s) >= 40), `${id}: two pads too close`);
+      assert.ok(Math.abs(p.side) + (p.kind === 'arch' ? ARCH_HALF : 1.6) <= t.pts[p.i].w / 2, `${id}: a ${p.kind} off the road`);
+      assert.equal(p.len, PAD[p.kind]);
     }
-    // The clocks one side then the other; the gold one by the kerb on the outside of its bend; the arch over
-    // part of the road, on the inside of the bend that follows
-    const clocks = t.pickups.filter(p => p.kind === 'clock');
-    assert.ok(clocks.every(p => Math.abs(p.side) === 3.5) && new Set(clocks.map(p => Math.sign(p.side))).size === 2, id);
-    const gold = t.pickups.find(p => p.kind === 'gold');
-    assert.ok(Math.abs(gold.side) > 4.5, `${id}: the gold clock ${gold.side} m off the centre`);
+    // The short pads 3.5 m off the centre; the arch over part of the road, on the inside of the bend that follows
+    assert.ok(t.pickups.filter(p => p.kind === 'short').every(p => Math.abs(p.side) === 3.5), id);
     const arch = t.pickups.find(p => p.kind === 'arch');
-    assert.equal(Math.abs(arch.side), ARCH_OFF, id);
-    let j = arch.i; while (Math.abs(t.pts[j].k) < 1 / 400) j++;
-    assert.equal(Math.sign(arch.side), Math.sign(t.pts[j].k), `${id}: the arch on the inside of the bend ahead`);
+    if (arch) {
+      assert.equal(Math.abs(arch.side), ARCH_OFF, id);
+      assert.equal(Math.sign(arch.side), Math.sign(t.pts[bendAfter(t, arch.i)].k) || 1, `${id}: the arch on the inside of the bend ahead`);
+    }
   }
-  // Mercer Island, three times as long: more clocks; a stage that is not a circuit: nothing
-  assert.ok(E.buildTrack(TRACKS.mercer).pickups.filter(p => p.kind === 'clock').length >= 6);
   assert.deepEqual(E.buildTrack(TRACKS.test).pickups, []);
+  // (a long push needs more road than a short one)
+  assert.ok(need('long') > need('short') && BOOST.long > BOOST.short);
 });
 
-ok('the same pieces for everyone: built twice, the same places', () => {
+ok('the expert, who takes every pad, never meets the barrier in the push and the margin after one', () => {
+  for (const id of COURSES) {
+    const t = E.buildTrack(TRACKS[id]), drive = driver(LEVELS.expert, { seed: 'h' }), g = E.newGame({ track: t });
+    let from = null, took = 0;
+    for (let i = 0; i < 120 * 300 && g.mode !== 'done'; i++) {
+      const before = g.touches;
+      E.step(g, drive(g));
+      const at = g.progress + (g.lap || 0) * t.length;
+      for (const e of g.events) if (e.type === 'pickup') { took++; from = { at, kind: e.kind }; }
+      g.events.length = 0;
+      if (g.touches > before && from) assert.ok(at - from.at > need(from.kind), `${id}: the barrier ${(at - from.at).toFixed(0)} m after a ${from.kind} pad`);
+    }
+    assert.equal(g.mode, 'done', id);
+    assert.ok(took >= t.pickups.length, `${id}: the expert took ${took} of ${t.pickups.length} a lap`);
+  }
+});
+
+ok('the same pads for everyone: built twice, the same places', () => {
   for (const id of STAGES) assert.deepEqual(E.buildTrack(TRACKS[id]).pickups, E.buildTrack(TRACKS[id]).pickups);
 });
 
-/** A car put just short of a piece, on its line or `off` m beside it, rolling at 30 m/s through it. */
+/** A car put just short of a pad, on its line or `off` m beside it, rolling at 30 m/s over it. */
 function through(kind, off = 0) {
-  const t = E.buildTrack(TRACKS[ROTATION[0]]), k = t.pickups.findIndex(p => p.kind === kind), pk = t.pickups[k];
+  const id = COURSES.find(c => E.buildTrack(TRACKS[c]).pickups.some(p => p.kind === kind));
+  const t = E.buildTrack(TRACKS[id]), k = t.pickups.findIndex(p => p.kind === kind), pk = t.pickups[k];
   const g = E.newGame({ track: t });
   g.mode = 'play'; g.t = 20000; g.idx = Math.max(0, pk.i - 3);
   const c = Math.cos(pk.h), s = Math.sin(pk.h), x = pk.x - c * 3 - s * off, y = pk.y - s * 3 + c * off;
@@ -56,35 +75,35 @@ function through(kind, off = 0) {
   return { g, seen, k };
 }
 
-ok('a clock driven through takes its seconds off the race clock, once a lap; one passed beside is left', () => {
-  const { g, seen, k } = through('clock');
-  assert.equal(g.bonus, WORTH.clock);
-  assert.deepEqual(seen.filter(e => e.type === 'pickup'), [{ type: 'pickup', kind: 'clock', ms: 1000, k }]);
-  assert.equal(E.raceTime(g), g.t - 1000);
-  assert.equal(E.total(g), Math.round(g.t - 1000));
-  assert.equal(g.taken[k], g.lap);
-  const gold = through('gold');
-  assert.equal(gold.g.bonus, WORTH.gold);
-  assert.equal(through('clock', R + 0.4).g.bonus, 0, 'beside it, out of reach');
-  assert.equal(through('clock', R - 0.3).g.bonus, 1000, 'just within reach');
+ok('a pad driven over fires the turbo for its seconds, once a lap, and takes nothing off the race clock; one passed beside is left', () => {
+  for (const kind of ['short', 'long', 'arch']) {
+    const { g, seen, k } = through(kind);
+    assert.deepEqual(seen.filter(e => e.type === 'pickup'), [{ type: 'pickup', kind, k }], kind);
+    assert.ok(g.boost > BOOST[kind] - 0.4 && g.boost <= BOOST[kind], `${kind}: ${g.boost}`);
+    assert.equal(g.boostLevel, kind === 'short' ? 1 : 3);
+    assert.equal(E.raceTime(g), g.t, 'the race clock is the clock');
+    assert.equal(g.taken[k], g.lap);
+  }
+  assert.equal(through('short', R + 0.4).g.boost, 0, 'beside it, out of reach');
+  assert.ok(through('short', R - 0.3).g.boost > 0, 'just within reach');
+  // The arch: only for a car under it (the owner: «para que un usuario que no pase por él no tenga el beneficio»)
+  for (const off of [ARCH_HALF + 0.4, -(ARCH_HALF + 0.4)]) assert.equal(through('arch', off).g.boost, 0, `${off} m off its middle`);
+  assert.ok(2 * ARCH_HALF < E.ROAD_WIDTH / 2);
 });
 
-ok('an arch fires a turbo: level 2’s push for ARCH_TIME s, and no time off; only for a car under it', () => {
-  for (const off of [0, ARCH_HALF - 0.3, -(ARCH_HALF - 0.3)]) {
-    const { g, seen } = through('arch', off);
-    assert.equal(g.bonus, 0);
-    assert.ok(seen.some(e => e.type === 'pickup' && e.kind === 'arch'), `${off} m off the middle`);
-    assert.equal(g.boostLevel, 2);
-    assert.ok(g.boost > ARCH_TIME - 0.4 && g.boost <= ARCH_TIME, `${g.boost}`);
-  }
-  // Beside it, on the rest of the road: nothing (the owner: «para que un usuario que no pase por él no tenga el beneficio»)
-  for (const off of [ARCH_HALF + 0.4, -(ARCH_HALF + 0.4)]) {
-    const { g, seen } = through('arch', off);
-    assert.ok(!seen.some(e => e.type === 'pickup'), `${off} m off its middle`);
-    assert.equal(g.boost, 0);
-  }
-  // (it leaves most of the road free: less than half of its 12 m)
-  assert.ok(2 * ARCH_HALF < E.ROAD_WIDTH / 2);
+ok('a pad’s look: dark with a coloured edge, its chevrons sliding up the road, cyan to magenta on a long one, none in a bend’s colours', () => {
+  const s0 = padLook('short', 0), l0 = padLook('long', 0), l1 = padLook('long', SLIDE_MS / 6);
+  assert.equal(s0.chevrons.length, 1);
+  assert.equal(l0.chevrons.length, 3);
+  // (they move forward, +x, with the clock, and stay on the pad)
+  assert.ok(l1.chevrons.every((c, i) => c.x > l0.chevrons[i].x || c.x < l0.chevrons[i].x - 2), 'forward, or round to the back');
+  for (const L of [s0, l0, l1, padLook('arch', 300)]) for (const c of L.chevrons) assert.ok(c.x >= L.x0 && c.x + 1.4 <= L.x0 + L.len + 0.01);
+  // A still pad (less motion) is drawn the same every time
+  assert.deepEqual(padLook('long', 0), padLook('long', 0));
+  assert.ok(!PAD_COLOURS.glow.some(c => ['#b8f000', '#ffd23f', '#ff8a1f', '#ff3b30'].includes(c.toLowerCase())));
+  // The arch's pad lies before it and ends under it
+  const a = padLook('arch', 0);
+  assert.ok(Math.abs(a.x0 + a.len) < 1e-9);
 });
 
 ok('the autopilot’s race: the splits and the laps on the race clock, adding up to the time that counts', () => {
@@ -110,26 +129,6 @@ ok('a streak: each turbo after another with no hit between burns longer, up to s
   for (let i = 0; i < 30 && g.streak; i++) { E.step(g, { steer: 0, go: true, brake: 0, drift: false }); seen.push(...g.events); g.events.length = 0; }
   assert.equal(g.streak, 0);
   assert.ok(seen.some(e => e.type === 'streakLost' && e.streak === 6));
-});
-
-ok('the ghost keeps when it took its clocks, so the gap to it is on the race clock', () => {
-  const t = E.buildTrack(TRACKS[ROTATION[0]]), g = E.newGame({ track: t }), rec = recorder();
-  // (the autopilot, made to drive through every piece: a ghost with clocks to its name)
-  while (g.mode !== 'done' && g.t < 200000) {
-    const pk = t.pickups.find((p, k) => g.taken[k] !== g.lap && p.kind !== 'arch' && ((p.s - g.progress) % t.length + t.length) % t.length < 40);
-    const a = E.autopilot(g);
-    E.step(g, pk ? { ...a, steer: Math.max(-1, Math.min(1, (g.side - pk.side) * 0.25)) } : a); g.events.length = 0; rec.add(g);
-  }
-  const gh = rec.ghost(g);
-  assert.ok(g.bonus >= 2000, `took ${g.bonus} ms`);
-  assert.equal(gh.time, E.total(g));
-  assert.equal(bonusAt(gh, gh.clock), g.bonus);
-  assert.equal(bonusAt(gh, 0), 0);
-  // At its own finish, on its own race clock, the gap to itself is nothing
-  const end = gh.s[gh.s.length - 1];
-  assert.ok(Math.abs(gapAt(gh, end - 1, E.raceTime(g)) ?? 9) < 0.3, `${gapAt(gh, end - 1, E.raceTime(g))}`);
-  // An old ghost (no `b`) took nothing
-  assert.equal(bonusAt({ s: [] }, 99999), 0);
 });
 
 console.log(`\n${n} tests, all green`);
