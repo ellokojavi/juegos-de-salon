@@ -3,21 +3,27 @@
  * público y que además puedan lanzar serpentina … una sensación explosiva de alegría»). The same for
  * both views; each scene draws it its own way.
  *
- *   cheer() → { setup(fans, stands), update(car, dt, still), lift(fan, now), excite(x, y), parts }
+ *   cheer() → { setup(fans, stands), update(car, dt, still), lift(fan, now), excite(x, y), parts, flashes }
  *
  * - Every fan jumps, more the nearer the car is (`lift`: metres off the ground, 0 with reduced motion).
  * - A crowd (the fans at one bend, or one grandstand) bursts when the car comes near at speed:
  *   confetti thrown up from its people, fluttering down and turning, and a few streamers whose long
  *   tails follow them. Once per pass: it bursts again only after the car has gone away.
- * - Reduced motion: no jumping, no bursts.
+ * - The photographers among them (scenery.js `fanPose`, one fan in four) shoot as the car comes: a
+ *   camera's flash, a white burst of FLASH_LIFE s at the camera, every FLASH_GAP s or so, faster the
+ *   nearer the car (the owner, 2026-12-01: «público que saca fotos en las esquinas … con flashes,
+ *   combinándolos con los que lanzan serpentina»).
+ * - Reduced motion: no jumping, no bursts, no flashes.
  *
  * Particles live in world metres (x, y on the ground, z up), like the rest of the scenes.
  */
-import { CROWD } from './scenery.js';
+import { CROWD, fanPose, PHOTO } from './scenery.js';
 
 /** How near (m) the car must be for a crowd to burst, how fast (m/s), and how far it must go to arm it again. */
 const BURST_NEAR = 55, BURST_SPEED = 8, REARM = 90;
 const MAX_PARTS = 600, TAIL = 12;
+/** A flash lasts FLASH_LIFE s; a photographer within FLASH_NEAR m of the car shoots every FLASH_GAP s (a range), sooner when it is near. */
+export const FLASH_LIFE = 0.15, FLASH_NEAR = 60, FLASH_GAP = [0.2, 0.8];
 export const CONFETTI = [...CROWD.shirts, '#ffffff', '#ffd23f', '#3ad1ff'];
 
 /** Fans within `gap` metres of each other are one crowd. */
@@ -35,8 +41,8 @@ function groupsOf(fans, gap = 14) {
 }
 
 export function cheer() {
-  let groups = [], car = { x: 0, y: 0 }, quiet = false;
-  const parts = [];
+  let groups = [], car = { x: 0, y: 0 }, quiet = false, shooters = [];
+  const parts = [], flashes = [];
 
   /** A crowd bursts: confetti from its people, and a few streamers. */
   function burst(from, toward) {
@@ -60,11 +66,13 @@ export function cheer() {
   }
 
   return {
-    parts,
+    parts, flashes,
     /** The fans (scenery's crowd) and the grandstands' front rows, once per track. */
     setup(fans, stands = []) {
-      parts.length = 0;
+      parts.length = 0; flashes.length = 0;
       groups = groupsOf(fans);
+      // (the camera at the face, 0.3 m in front of it toward the road the fan faces)
+      shooters = fans.filter(f => fanPose(f.v || 0) === PHOTO).map((f, i) => ({ f, wait: (i * 0.37) % 1 }));
       for (const st of stands) {
         // A grandstand's people, as points along its tiers (enough to throw from)
         const c = Math.cos(st.h), s = Math.sin(st.h), from = [];
@@ -95,6 +103,17 @@ export function cheer() {
           burst(g.fans, [(c.x - g.x) / k, (c.y - g.y) / k]);
         }
       }
+      // The photographers: each near the car shoots now and then, sooner the nearer it is
+      for (let i = flashes.length - 1; i >= 0; i--) if ((flashes[i].age += dt) >= FLASH_LIFE) flashes.splice(i, 1);
+      if (!quiet) for (const sh of shooters) {
+        // (only the car coming or alongside: the camera follows it from behind, so a flash behind is never seen)
+        const dx = sh.f.x - c.x, dy = sh.f.y - c.y, d = Math.hypot(dx, dy), v = Math.hypot(c.vx || 0, c.vy || 0) || 1;
+        if (d > FLASH_NEAR || (dx * (c.vx || 0) + dy * (c.vy || 0)) / v < -8) continue;
+        if ((sh.wait -= dt) > 0) continue;
+        const h = sh.f.h || 0, near = d / FLASH_NEAR;
+        flashes.push({ x: sh.f.x + Math.cos(h) * 0.3, y: sh.f.y + Math.sin(h) * 0.3, z: (sh.f.z || 0) + 1.7, age: 0 });
+        sh.wait = FLASH_GAP[0] + (FLASH_GAP[1] - FLASH_GAP[0]) * (0.3 + 0.7 * near) * (0.6 + 0.8 * Math.random());
+      }
       // Confetti flutters: strong drag, a slow fall, a sideways wobble; streamers fall a bit faster
       for (let i = parts.length - 1; i >= 0; i--) {
         const p = parts[i];
@@ -115,6 +134,6 @@ export function cheer() {
         }
       }
     },
-    reset() { parts.length = 0; groups.forEach(g => { g.armed = true; }); },
+    reset() { parts.length = 0; flashes.length = 0; groups.forEach(g => { g.armed = true; }); },
   };
 }
