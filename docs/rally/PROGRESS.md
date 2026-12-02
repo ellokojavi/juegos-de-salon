@@ -86,6 +86,7 @@ A feature that tempts a phase beyond its exit list is written here instead of bu
 
 Newest first. One or two lines: the date (Pacific), what happened, what changed in the design.
 
+- **2026-12-02** · The owner asked for a look for rendering inconsistencies along the route: the right side of every road was wound inside out (lit from below, darker than the left), a dirt road's shoulders and banks took a shade per side, a stream's water was a flat sheet that floated up to 15 m over the ground (and ran across other stretches of road), and the 16 m ground grid came up through the road in dips. Fixed in `scene3d.js` (mirrored faces wound back, one shade a step, water laid on the ground grid in its bed, reaches stopped short of other roads, fords' streams up to the bank, the ground lowered under the road); `scene3d.test.mjs` holds every stage to it.
 - **2026-12-02** · The owner: the result was too full. Now the time, the medal, the finish table (one line a car, no «🏁 Llegada»), the record and the buttons; the score, the sum, the laps and the squares left the screen (the squares stay in the share).
 - **2026-12-02** · The owner: ⏸ and the phone's Back open the same pause (the dark veil), with «Reiniciar» and «Abandonar»; the back guard lets a game ask with its own pause (`askWith`).
 - **2026-12-02** · The owner: the finish table was pressed against the widgets above it; it now starts below the clock and the corner buttons (120 px), with more padding, and the car rolling to the pits is still in sight under it.
