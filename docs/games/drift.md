@@ -1,7 +1,8 @@
 # 🏁 Derrape (Drift, lab, in Juegos en prueba)
 
-A one-player arcade time trial: a car raced against the clock and a ghost, two laps of a paved
-circuit between barriers, seen from behind. The player reads **Derrape** (es), **Drift** (en),
+A one-player arcade time trial: a rally car raced against the clock and a ghost, two laps of a
+circuit between barriers, on dirt or on tarmac as its setting has it, seen from behind; or, as a trial,
+a special stage, a road from A to B raced once. The player reads **Derrape** (es), **Drift** (en),
 **Derrapagem** (pt); the id is `drift` (C-20, the owner, 2026-11-25).
 
 This file describes **what is built**. The plan is [docs/rally/v2/](../rally/v2/README.md) (the
@@ -41,7 +42,7 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   the three slowest. A **virtual driver** is a simulated driver (`pacer.js` `levelAt`, a skill between
   the novice's and the ace's) racing the circuit through the real engine on the phone: 22 of them,
   from the novice's time to the ace's, no step between two over 12 %. **Realistic** (the owner: «todo
-  usuario tiene que ser realista»): no virtual driver beats the ace (`ACE`, the quickest hands a person
+  usuario tiene que ser realista»): no virtual driver beats the ace by more than a few tenths (2.5 % at most since the hairpins; `ACE`, the quickest hands a person
   brings, 0 to 5 % faster than the expert: the car's ceiling); a real run counts only if the car could
   have driven it (`realistic`: its circuit, every lap, never over 66 m/s between two samples, its clock
   matching its samples, no more clocks than the road holds, and no faster than 0.97 × the ace's time),
@@ -136,9 +137,53 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   first touch after it, and counts in engine steps, so a slow phone plays in slow motion and never gets a different
   time.
 
+## The rally turn (2026-12-01)
+
+The owner asked for a deep read of the game («elementos visuales que quisieras arreglar … que el público
+… se cambie en su forma de celebrar … cambiarías el pavimento por tierra … nuevas curvas o nuevos
+circuitos») and then for all of it at once («construye todo de una vez. Y si quiero deshacerlo, te lo
+digo»). What it built, each part in its file's header:
+
+- **Dirt** (`scenery.js` `surface`, decision 29): the meadow and the burnt forest are dirt roads (earth
+  in its own shades, two wheel ruts, no painted lines; loose earth where the kerb was, an earth bank and
+  a tape on stakes where the rail was; dust from the wheels at speed, a cloud of it in a drift); the
+  plain keeps its paved road, kerbs and rail, and got lone trees and half again as many props. **Only a
+  look**: one set of values drives the car on both, so the medals and the ghosts mean the same.
+- **The circuits** (`tools/generators/drift-tracks.mjs`, its header has the standards): every other
+  circuit of a pool runs clockwise (all 40 ran anticlockwise); most laps have a **hairpin** (26 m, 165°
+  to 180°: the one bend every driver brakes for; the gold clock waits at its exit), a **chicane** or a
+  **sweeper** (the generator described both and drew none: no straight was long enough), a **bridge**
+  (`narrow`: the road eases to 8 m over 44 m, planks and a wooden rail, a stream under it; the barrier
+  there meets a car at the angle it stands at) and, on dirt, a **ford** (`fords`: 14 m of water that
+  drags the car, `fordDrag`, and splashes). A crest stands as late on its straight as it fits, so the
+  bend comes right after the landing. Every circuit has three of these or more (`features`). 9 to 13
+  bends a lap beside them (11 to 14 until then), laps still 1 450 to 1 750 m.
+- **The special stage** (`specials.js`, three of them, one a week: `specialFor`): a road from A to B of
+  2 500 to 3 100 m raced once, about as long as a circuit's two laps, with clocks, a gold one and an
+  arch, its finish 100 m before its end (the car stops on the road: no pits). Picked on the cover under
+  «Empezar» («🏁 Circuito · 🚩 Etapa», kept on this phone), each one also in the 🔧 panel; its own board,
+  rivals and medals. A trial: whether it stays is the owner's call after playing it.
+- **The crowd** (`cheer.js`, `props3d.js`, `scenery.js` `people`): a drift in front of a crowd lifts it
+  (it jumps higher and throws a second, bigger burst); a hit on the barrier in front of it makes it duck,
+  hands on the head, and groan (`audio.js` `ooh`); half as many again come for the last lap (`late`),
+  when one fan in eight holds a flare, smoke in the car's colour, and cowbells ring; a banner in front
+  of every other crowd carries the player's flag and name (the number without a profile); gazebos and
+  parked vans with a few people along the straights; each setting dresses its people (sun hats in the
+  meadow, wool hats in the burnt forest, caps on the plain, their own shirts).
+- **What was fixed in the view** (`scene3d.js`, `game.js`, `style.css`): the ghosts are a pale car of
+  their own (they were the player's colour) and fade within 8 m of the player's car (at the start three
+  of them stood on it); the standings fold to the player's row («2/4» and the gap) and open into the
+  table for 3 s at the start and whenever the player's place changes; the camera stands 12.5 m back and
+  6.2 m up (11 and 5.2), so the car is a third smaller; a line's banner hangs 7.3 m up, over the camera
+  (at 3.4 m the camera saw it from above as a yellow stripe across the road); the ramp has chevrons, a
+  yellow lip and flags.
+- **Not built**: a real blind crest (a crest that hides the road throws the car, and one that does not
+  is too low to hide anything); the 2D fallback draws a ford and a bridge as bands at the road's full
+  width.
+
 ## Modos
 
-One: alone (`solo`). `?test` plays the three-line test stage instead of the week's circuit.
+One: alone (`solo`), on the week's circuit or the week's special stage. `?test` plays the three-line test stage instead of the week's circuit.
 
 ## Flujo
 
@@ -150,7 +195,7 @@ from above, six colours, the number, and a line saying the flank carries the pro
 typed: the owner, 2026-12-01, «solo permitas el nombre del usuario oficial … junto con la bandera
 correspondiente»), painted as `font5x7.js` `carText` writes it (capitals, no accents, 12 characters,
 whole words) after the profile country's flag; without a profile, no name and a link to make one. Then «📖 Instrucciones» and «👤 Entrar» in one row (`cover-dialogs.js`, as every cover; with that flag off, how to play folded), the rivals, the ranking and the footer) → the stage, the whole screen while racing, clear of the notch (the clock, «Vuelta n de 3»,
-the gap to the ghost, the standings (every car's place and its gap to the leader, worked out ten times a second, a row sliding when a car passes; `standings.js`), the pace note, the turbo's gauge, the minimap, ⏸, and 🔧 with a lab key; a hint
+the gap to the ghost, the standings (every car's place and its gap to the leader, worked out ten times a second, a row sliding when a car passes; `standings.js`; folded to the player's row but at the start and when its place changes), the pace note, the turbo's gauge, the minimap, ⏸, and 🔧 with a lab key; a hint
 until the first touch) → past the line the car rolls through the opening in the barrier onto the pits' apron and stops in its
 box in front of the crew (in full suits and helmets of the player's car's colour, 2026-12-01; race boots, sponsor patches, a wraparound visor, and in their hands the lollipop board, two wheel guns and a fresh tyre); behind them, the two who come to cheer the driver, one blonde and one black-haired, in the team's jacket, hands on hips, then jumping with pom-poms when the car is in (`props3d.js` `pitFanMesh`) while the camera swings round (`finale.js`; a tap
 skips it) → the result (the time, the laps with the best in gold, the medal and
@@ -167,7 +212,7 @@ the next one's time, the score, the squares against the record, «Jugar otra vez
   `follow` are pure and tested in `engine.test.mjs`.
 - `tracks.js`, `circuits.js`, `circuits-day.js`, `mercer.js`: the stages as data. The week's 12
   circuits and the day's 28 come from `tools/generators/drift-tracks.mjs`, whose header has the
-  standards (laps of 1 450 to 1 750 m, about 41 s for the intermediate, with 11 to 14 bends of 36 to 140 m,
+  standards (laps of 1 450 to 1 750 m, about 41 s for the intermediate, with 9 to 13 bends of 36 to 140 m beside its hairpin, chicane, sweeper, bridge or ford (11 to 14 bends until the rally turn),
   at most one under 42 m, the rights 45° to 110°: the owner, 2026-12-01, «dale más voluptuosidad a las
   curvas … curvas hacia la izquierda y curvas hacia la derecha … 40 o 45 segundos»; five bends or more
   each way and three «S»s or more (a bend answered by one the other way within 40 m), 45 m clear of
@@ -179,7 +224,7 @@ the next one's time, the score, the squares against the record, «Jugar otra vez
   road they use, whether they brake and drift by hand). All three keep a finger down the whole lap.
   The game uses them for the ghosts and the medals; `tools/generators/drift-humans.mjs` prints what
   each gets, and `drift-humans.test.mjs` holds the game to it (measured on 2026-12-01 with the
-  pickups: the expert laps in 23.7 s on the race clock, the intermediate 28 % and the novice 42 %
+  pickups: the expert laps in 34.4 s on the race clock since the rally turn's circuits, the intermediate 23 % and the novice 39 %
   slower; a driver who rides the barrier at every bend is 62 % slower, a thumb that never steers 2.65 ×).
   The expert and the intermediate go for the clocks (`grab`: they move over to a piece's side 60 m
   ahead).
@@ -198,7 +243,7 @@ the next one's time, the score, the squares against the record, «Jugar otra vez
   plates: «no … una especie de parche blanco», 2026-12-01), the roof's stripes stopping round the number;
   from above, the roof's number the same way.
 - `scene3d.js`, `gl3d.js`, `car3d.js`, `props3d.js`: the game's view, from behind the car, on our own
-  small WebGL renderer: the road with its lines, a red and white kerb, a steel rail on posts (plain
+  small WebGL renderer: the road (dirt or tarmac, above), with its lines, a red and white kerb and a steel rail on posts where it is paved (plain
   until phase V4 dresses the venue), the scenery behind it, white smoke from the rear tyres in a drift
   (soft puffs: a colour per corner of a triangle, no texture), sparks of the drift's level, sparks
   where the car slides along the barrier.

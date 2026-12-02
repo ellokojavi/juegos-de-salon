@@ -363,12 +363,48 @@ for (const width of [375, 320]) {
     ok(s1.length === 4 && s1.map(r => r[0].replace(/\u00a0/g, ' ')).sort().join() === [...rv.map(r => r.name.replace(/\u00a0/g, ' ')), 'Tú'].sort().join() && s1.map(r => r[1]).join() === '1,2,3,4' && s1[0][2] === 'Líder', `320: rivals: the standings name every car in places 1 to 4 (${JSON.stringify(s1)})`);
     ok(await b.until(`JSON.stringify(window.__drift.standings) !== ${JSON.stringify(JSON.stringify(s1))}`, 3000), '320: rivals: the standings follow the race (the gaps change)');
     await b.shot('rivals-race-320');
+    // The rally turn (2026-12-01). The standings fold to the player's row once the race is under way, so
+    // the road ahead shows; the table is still worked out under it (the hook above reads it)
+    ok(await b.until('!window.__drift.standingsOpen', 9000), '320: rally: the standings fold to the player\'s row');
+    ok(await b.evaluate("(p => /^[1-4]$/.test(p.textContent) && p.dataset.of === '4')(document.querySelector('#stand .dr-stand-me .dr-stand-pos'))"), '320: rally: folded, the place of how many');
+    await b.shot('rivals-folded-320');
+    // The world in 3D: a dirt road or a paved one as the circuit's setting says, banners for the player
+    // in front of the crowds, and more people for the last lap
+    if (await b.evaluate("window.__drift.scene === '3d'")) {
+      const w1 = JSON.parse(await b.evaluate(`(async () => { const S = await import('/labs/drift/scenery.js'); const w = window.__drift.world; return JSON.stringify({ ...w, want: S.SETTINGS[S.settingOf(window.__drift.g.track)].surface === 'dirt' }); })()`));
+      ok(w1.dirt === w1.want && w1.banners >= 2, `320: rally: the road is the setting's (${w1.dirt ? 'dirt' : 'tarmac'}), ${w1.banners} banners for the player`);
+      await b.evaluate('window.__drift.g.lap = 1; 1'); await sleep(300);
+      const w2 = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.world)'));
+      ok(w2.fans > w1.fans, `320: rally: more people for the last lap (${w1.fans} → ${w2.fans})`);
+    } else console.log('· 320: no WebGL here: the 2D fallback has no crowd to count');
     await b.evaluate('window.__drift.drive(); 1');
     ok(await b.until("document.querySelector('#screen-result.active')", 8000), '320: rivals: the run reaches the result');
     const res = await b.evaluate("document.getElementById('result-ghost').textContent");
     ok(/^🏁 Contra tus rivales llegaste [1-4]\.º de 4\./.test(res), `320: rivals: the result says the place among them («${res.replace(/\n/g, ' / ')}»)`);
     await b.shot('rivals-result-320');
     ok(!b.errors.length, '320: rivals: no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
+    // The special stage (the rally turn, a trial in the lab): picked on the cover, a road from A to B raced
+    // once: no laps, gates counted, its own goal in the rules, and the result with no pits to roll to
+    await b.go(SITE + '/labs/drift/?z');
+    ok(await b.evaluate("document.querySelectorAll('#course-pick button').length === 2 && document.querySelector('#course-pick [data-course=circuit]').getAttribute('aria-pressed') === 'true'"), '320: stage: the cover offers the circuit (picked) or the stage');
+    ok(/^🏁 Da 2 vueltas/.test(await b.evaluate("document.getElementById('how').children[0].textContent")), '320: stage: the circuit\'s goal is two laps');
+    await b.evaluate("document.querySelector('#course-pick [data-course=special]').click(); 1");
+    ok(/^🚩 Corre la etapa de punta a punta/.test(await b.evaluate("document.getElementById('how').children[0].textContent")), `320: stage: its goal says end to end («${await b.evaluate("document.getElementById('how').children[0].textContent")}»)`);
+    await b.go(SITE + '/labs/drift/?z');
+    ok(await b.evaluate("document.querySelector('#course-pick [data-course=special]').getAttribute('aria-pressed') === 'true'"), '320: stage: the choice is kept on this phone');
+    await b.shot('cover-stage-320');
+    await doubleTap(b, '#btn-play');
+    ok(await b.until('window.__drift.S && window.__drift.S.live', 9000), '320: stage: «Jugar» starts it');
+    ok(await b.evaluate("(g => /^ss\\d\\d$/.test(g.track.id) && !g.track.loop && g.track.laps === 1 && g.track.pickups.length >= 5)(window.__drift.g)"), `320: stage: a road from A to B with its clocks (${await b.evaluate('window.__drift.g.track.id')})`);
+    ok(/^Puerta 1 de [67]$/.test(await b.evaluate("document.getElementById('gate').textContent")), `320: stage: the HUD counts its gates («${await b.evaluate("document.getElementById('gate').textContent")}»)`);
+    await b.evaluate('window.__drift.autopilot(true); 1'); await sleep(2500);
+    await b.shot('stage-320');
+    await b.evaluate('window.__drift.drive(); 1');
+    ok(await b.until("document.querySelector('#screen-result.active')", 8000), '320: stage: the run reaches the result');
+    ok(await b.evaluate("document.getElementById('result-laps').hidden && window.__drift.g.lapTimes.length === 1 && !document.getElementById('result-medal').hidden"), '320: stage: one time, no laps, its medal');
+    ok(await b.evaluate('document.documentElement.scrollWidth <= innerWidth'), '320: stage: no sideways scroll');
+    await b.shot('stage-result-320');
+    ok(!b.errors.length, '320: stage: no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
   }
   b.close();
 }

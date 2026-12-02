@@ -27,11 +27,11 @@ import { cuentaRegresiva, CUENTA_SALE_MS } from '../../assets/js/cuenta-regresiv
 import { labAccess } from '../../assets/js/lab-access.js';
 import { backGuard } from '../../assets/js/back-guard.js';
 import { GAME_ID, LOCALES } from './rules.js';
-import { TRACKS, STAGES, circuitFor, loadDay } from './tracks.js';
+import { TRACKS, STAGES, SPECIAL_IDS, circuitFor, specialFor, loadDay } from './tracks.js';
 import * as E from './engine.js';
 import { escena } from './scene.js';
 import { escena3d } from './scene3d.js';
-import { scenery, settingOf, people } from './scenery.js';
+import { scenery, settingOf, people, SETTINGS } from './scenery.js';
 import { controls } from './input.js';
 import { minimap } from './minimap.js';
 import { raceAudio } from './audio.js';
@@ -44,7 +44,7 @@ import { pacerGhost, medalsOf, medalFor } from './pacer.js';
 import { paceNotes, notesAhead, arrowPath } from './notes.js';
 import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, raceProgress, ghostName } from './ghost.js';
 import { order as standOrder, EVERY_MS as STAND_MS } from './standings.js';
-import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS } from './tuning.js';
+import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS, COURSES } from './tuning.js';
 import { ladder, floorOf, realistic, choose as chooseRivals } from './rivals.js';
 import { above, mine as boardMine, ghostOf, submit as boardSubmit } from './board.js';
 import { standIns, standRows, boardRows } from './cover-board.js';
@@ -69,7 +69,11 @@ const view = loadTuning();
 /** The day's circuit, once its pool is loaded (`loadDay`: only when a run needs it). */
 let DAY = null;
 const dayPool = () => loadDay().then(id => { DAY = id; return id; });
-const stage = () => TRACKS[TEST ? 'test' : STAGES.includes(view.stage) ? view.stage : view.stage === 'day' && DAY ? DAY : circuitFor(Date.now())];
+// (the cover's choice, `view.course`: the week's circuit or the week's special stage, a road from A to B)
+const stage = () => TRACKS[TEST ? 'test' : STAGES.includes(view.stage) || SPECIAL_IDS.includes(view.stage) ? view.stage : view.stage === 'day' && DAY ? DAY
+  : view.course === 'special' ? specialFor(Date.now()) : circuitFor(Date.now())];
+/** Whether the stage a run would play is a road from A to B (its texts say «etapa», not «circuito»). */
+const isSpecial = () => !TEST && !stage()?.loop;
 
 /** The run on screen: the engine's state and the loop's own. */
 const S = { g: null, track: null, acc: 0, last: 0, live: false, paused: false, auto: false, frameMs: 0, raf: 0, tuned: false };
@@ -334,7 +338,25 @@ function sceneFor(want) {
 
 /** The rules (the thumb's in step 2). */
 function renderHow() {
-  $('#how').replaceChildren(...L.como.map(s => el('li', {}, s)));
+  // (a road from A to B has no laps: its goal says so)
+  $('#how').replaceChildren(...L.como.map((s, i) => el('li', {}, !i && isSpecial() ? L.comoStage : s)));
+}
+
+/**
+ * The cover's choice of what to race (the rally turn, the owner, 2026-12-01, «un tramo de A a B, sin
+ * vueltas», a trial in the lab): the week's circuit, or the week's special stage; kept on this phone.
+ * The 🔧 panel's own pick of one circuit, when it has one, wins over it (tuning.js).
+ */
+function renderCoursePick() {
+  const pick = $('#course-pick');
+  pick.hidden = TEST;
+  pick.setAttribute('aria-label', T.courseLabel);
+  const name = { circuit: T.courseCircuit, special: T.courseSpecial };
+  const paint = () => pick.replaceChildren(...COURSES.map(k => el('button', {
+    type: 'button', class: view.course === k ? 'on' : '', 'aria-pressed': String(view.course === k), 'data-course': k,
+    onClick: () => { if (view.course === k) return; SFX.tap(); view.course = k; view.stage = 'week'; saveView(view); paint(); renderHow(); refreshRivals(); },
+  }, name[k])));
+  paint();
 }
 
 /** The cover's choice of ghost: my record, or the three rivals just above me (the owner, 2026-12-01), kept on this phone. */
@@ -472,7 +494,7 @@ function frame(now) {
     S.acc = E.run(g, pitting(g) ? x => park(x, x.track.pit) : S.auto ? E.autopilot : () => input.read(), dt, S.acc);
     if (G.recording) G.rec.add(g);
     if (g.events.length) g.events.splice(0).forEach(play);
-    A.update(g, S.track.crowds);
+    A.update(g, S.track.crowds, { dirt: SETTINGS[settingOf(g.track)]?.surface === 'dirt', final: E.lastStretch(g) });
   } else A.quiet();
   const ghost = g.mode === 'done' ? null : G.ghosts.length ? G.ghosts.map(gh => poseAt(gh, g.t)) : G.ghost ? poseAt(G.ghost, g.t) : null;
   sc.draw(g, S.live ? S.acc / E.STEP : 0, view, ghost);
@@ -499,8 +521,10 @@ function play(e) {
     if (best) SFX.pass();
   }
   // The barrier: a hard hit bangs and buzzes; a scrape only buzzes (the engine spaces them 0.15 s apart)
-  else if (e.type === 'crash') { SFX.hit(); vibrate(60); }
-  else if (e.type === 'scrape') vibrate(20);
+  // (and the crowd it happens in front of groans)
+  else if (e.type === 'crash') { SFX.hit(); vibrate(60); groan(); }
+  else if (e.type === 'scrape') { vibrate(20); groan(); }
+  else if (e.type === 'splash') vibrate(30);
   else if (e.type === 'rescue') SFX.tap();
   else if (e.type === 'charge') vibrate(12 * e.level);
   else if (e.type === 'turbo') { SFX.pass(); vibrate([20, 30, 20 * e.level]); boom(e.level, e.streak >= 2 ? fmt(T.streak, { n: e.streak }) : ''); }
@@ -512,6 +536,13 @@ function play(e) {
   else if (e.type === 'jump' && !e.crest) SFX.flip();
   else if (e.type === 'land' && e.t > 0.25) { SFX.dice(); vibrate(40); }
   else if (e.type === 'finish') finish();
+}
+
+/** A hit on the barrier within GROAN m of a crowd: the crowd groans (audio.js `ooh`; cheer.js makes it duck). */
+const GROAN = 45;
+function groan() {
+  const car = S.g.car;
+  if ((S.track.crowds || []).some(p => Math.hypot(p.x - car.x, p.y - car.y) < GROAN)) A.ooh();
 }
 
 /**
@@ -563,7 +594,9 @@ function paintHud(ghost = null) {
 }
 
 /* ---------------- The standings (standings.js): every car's place and gap to the leader ---------------- */
-const ST = { cars: [], ids: [], rows: new Map(), at: -Infinity };
+const ST = { cars: [], ids: [], rows: new Map(), at: -Infinity, mine: null, until: 0 };
+/** How long the table stays open at the start and after the player's place changes, ms. */
+const STAND_OPEN = 3000;
 
 /** One row per car for this run: the rivals (fastest first) or the record, then the player. */
 function buildStandings() {
@@ -577,18 +610,23 @@ function buildStandings() {
     }),
     { id: 'me', ghost: null, name: T.standYou },
   ];
-  ST.ids = []; ST.rows.clear(); ST.at = -Infinity;
+  ST.ids = []; ST.rows.clear(); ST.at = -Infinity; ST.mine = null; ST.until = 0;
+  box.classList.add('dr-stand--open');
   box.hidden = !ghosts.length;
   box.setAttribute('aria-label', T.standTitle);
   box.style.setProperty('--rows', ST.cars.length);
   box.replaceChildren(...ST.cars.map(c => {
-    const row = el('li', { class: c.id === 'me' ? 'dr-stand-me' : '' }, el('span', { class: 'dr-stand-pos' }), el('span', { class: 'dr-stand-name' }, c.name), el('span', { class: 'dr-stand-gap' }));
+    const row = el('li', { class: c.id === 'me' ? 'dr-stand-me' : '' }, el('span', { class: 'dr-stand-pos', 'data-of': ST.cars.length }), el('span', { class: 'dr-stand-name' }, c.name), el('span', { class: 'dr-stand-gap' }));
     ST.rows.set(c.id, row);
     return row;
   }));
 }
 
-/** The table, worked out ten times a second: each row slides to its place, its gap to the leader. */
+/**
+ * The table, worked out ten times a second: each row slides to its place, its gap to the leader. It is
+ * open before the start and for STAND_OPEN ms after it, and again whenever the player's place changes;
+ * the rest of the race it folds to the player's row («2/4», the gap), clear of the road ahead.
+ */
 function paintStandings(g) {
   if (!ST.cars.length || $('#stand').hidden) return;
   const now = performance.now();
@@ -603,6 +641,10 @@ function paintStandings(g) {
     pos.textContent = r.pos;
     gap.textContent = r.gap === null ? '' : r.pos === 1 ? T.standLeader : GAP.format(Math.round(r.gap * 10) / 10);
   }
+  const mine = list.find(r => r.id === 'me')?.pos ?? null;
+  if (g.mode !== 'play' || (ST.mine !== null && mine !== ST.mine)) ST.until = now + STAND_OPEN;
+  ST.mine = mine;
+  $('#stand').classList.toggle('dr-stand--open', now < ST.until);
 }
 
 /** The drift's charge: each segment filled as far as the drift has gone toward its level; lit while the turbo burns. */
@@ -810,6 +852,7 @@ function init() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   addEventListener('pagehide', pause);
   addEventListener('resize', () => sc?.resize());
+  renderCoursePick();
   renderGhostPick();
   refreshRivals();
   renderLivery();
@@ -836,6 +879,10 @@ window.__drift = {
   get tuning() { return { ...E.TUNING }; },
   /** The view on screen: '2d' or '3d' (a phone without WebGL plays 2D whatever it chose). */
   get scene() { return sc ? sc.kind || '2d' : null; },
+  /** What the 3D scene shows now: { dirt, fans (there now), ducking, smoke (flare puffs), banners, flashes, chunks }, or null in 2D. */
+  get world() { return sc?.stats ? sc.stats() : null; },
+  /** Whether the standings are open as a table (folded: the player's row alone). */
+  get standingsOpen() { return $('#stand').classList.contains('dr-stand--open'); },
   /** How many photographers' flashes glow now (cheer.js; 3D only). */
   get flashes() { return sc?.stats?.().flashes ?? 0; },
   /** Where the 3D camera looks from behind the car (rad), or null in 2D. */

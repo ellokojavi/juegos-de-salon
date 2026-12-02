@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { buildTrack, TUNING } from './engine.js';
 import { TRACKS, STAGES } from './tracks.js';
-import { SETTINGS, SETTING_NAMES, scenery, near, seeded, people } from './scenery.js';
+import { SETTINGS, SETTING_NAMES, scenery, near, seeded, people, CAMP, BANNER } from './scenery.js';
+import { SPECIAL_IDS } from './tracks.js';
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('✓ ' + name); };
@@ -72,6 +73,35 @@ ok('people: grandstands round the finish line and halfway, a crowd on the outsid
     // No tree grows in a grandstand
     const trees = all(scenery(t, 'meadow').cells).filter(it => it.kind === 'tree');
     for (const st of stands) assert.ok(trees.every(it => Math.hypot(it.x - st.x, it.y - st.y) > st.len / 2), `${id}: a tree in a grandstand`);
+  }
+});
+
+ok('the rally turn: two settings are dirt roads and one is paved, each with its own crowd', () => {
+  assert.deepEqual(SETTING_NAMES.map(k => SETTINGS[k].surface), ['dirt', 'dirt', 'tarmac']);
+  for (const [name, S] of Object.entries(SETTINGS)) {
+    if (S.surface === 'dirt') assert.ok(S.ruts && S.bank && !S.lines && !S.centre, `${name}: ruts and a bank, no painted lines`);
+    else assert.ok(S.lines && S.centre && !S.ruts, `${name}: painted lines`);
+    assert.ok(S.crowd.shirts.length >= 6 && S.crowd.hats.length >= 3 && ['brim', 'beanie', 'cap'].includes(S.crowd.hat), `${name}: its people`);
+  }
+  assert.equal(new Set(SETTING_NAMES.map(k => SETTINGS[k].crowd.hat)).size, 3, 'a hat of its own each');
+});
+
+ok('more people for the last lap, banners in front of the crowds and camps along the straights, all behind the barrier and the same for everyone', () => {
+  for (const id of [...STAGES.filter(s => s !== 'mercer'), ...SPECIAL_IDS]) {
+    const t = buildTrack(TRACKS[id]), a = people(t), b = people(buildTrack(TRACKS[id]));
+    assert.deepEqual(a.crowd, b.crowd); assert.deepEqual(a.banners, b.banners); assert.deepEqual(a.camps, b.camps);
+    const fromRoad = it => Math.min(...t.pts.map(p => Math.hypot(p.x - it.x, p.y - it.y) - p.w / 2));
+    const late = a.crowd.filter(f => f.late), early = a.crowd.filter(f => !f.late);
+    assert.ok(late.length >= early.length * 0.2 && late.length <= early.length, `${id}: ${late.length} come late, ${early.length} are there`);
+    assert.ok(early.length >= 30, `${id}: a crowd from the first lap`);
+    assert.ok(a.banners.length >= 2, `${id}: ${a.banners.length} banners`);
+    for (const bn of a.banners) assert.ok(fromRoad(bn) > BANNER.out - 0.7, `${id}: a banner ${fromRoad(bn).toFixed(1)} m from the road`);
+    assert.ok(a.camps.length >= 1 && a.camps.every(c => c.kind === 'tent' || c.kind === 'van'), `${id}: ${a.camps.length} camps`);
+    for (const c of a.camps) assert.ok(fromRoad(c) > CAMP.r + TUNING.kerb + 2, `${id}: a ${c.kind} ${fromRoad(c).toFixed(1)} m from the road`);
+    // No tree grows in a camp, and the camps are among the scene's props
+    const props = all(scenery(t, 'meadow').cells);
+    assert.equal(props.filter(it => it.kind === 'tent' || it.kind === 'van').length, a.camps.length);
+    for (const c of a.camps) assert.ok(props.filter(it => it.kind === 'tree').every(it => Math.hypot(it.x - c.x, it.y - c.y) > CAMP.r + it.r), `${id}: a tree in a camp`);
   }
 });
 

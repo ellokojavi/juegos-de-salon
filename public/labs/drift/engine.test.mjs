@@ -5,7 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
-import { TRACKS, STAGES, ROTATION, weekOf, circuitFor, dayOf, circuitOfDay, loadDay } from './tracks.js';
+import { TRACKS, STAGES, ROTATION, SPECIAL_IDS, specialFor, weekOf, circuitFor, dayOf, circuitOfDay, loadDay } from './tracks.js';
 import { CIRCUITS } from './circuits.js';
 import { DAILY } from './circuits-day.js';
 import { steerOf, brakeOf, follow, BRAKE_FROM, BRAKE_FULL } from './input.js';
@@ -36,7 +36,10 @@ ok('the track: starts at the origin facing north, points every 2 m, 12 m wide, l
   for (const t of [test(), first()]) {
     assert.equal(t.pts[0].x, 0); assert.equal(t.pts[0].h, Math.PI / 2);
     for (let i = 1; i < t.pts.length; i++) assert.ok(Math.abs(t.pts[i].s - t.pts[i - 1].s - 2) < 0.5);
-    assert.ok(t.pts.every(p => p.w === E.ROAD_WIDTH && E.ROAD_WIDTH === 12));
+    // (12 m everywhere but on a bridge, a narrow stretch, where it eases to NARROW m)
+    assert.equal(E.ROAD_WIDTH, 12);
+    const onBridge = p => t.narrow.some(n => Math.min(Math.abs(p.s - n.s), t.length - Math.abs(p.s - n.s)) < n.len / 2 + E.NARROW_TAPER);
+    assert.ok(t.pts.every(p => (onBridge(p) ? p.w >= E.NARROW && p.w <= E.ROAD_WIDTH : p.w === E.ROAD_WIDTH)));
     assert.ok(t.gates.length >= 3);
     assert.ok(t.length - t.gates.at(-1).s < 12);
     for (let i = 1; i < t.gates.length; i++) assert.ok(t.gates[i].s > t.gates[i - 1].s);
@@ -44,12 +47,12 @@ ok('the track: starts at the origin facing north, points every 2 m, 12 m wide, l
 });
 
 ok('the barriers: two lines the scenes draw, a kerb outside the road\'s edge, one point per road point', () => {
-  const t = first(), d = E.ROAD_WIDTH / 2 + T.kerb;
+  const t = first();
   assert.equal(t.walls.left.length, t.pts.length); assert.equal(t.walls.right.length, t.pts.length);
   t.pts.forEach((p, i) => {
     for (const [w, sd] of [[t.walls.left[i], 1], [t.walls.right[i], -1]]) {
       const side = -(w.x - p.x) * Math.sin(p.h) + (w.y - p.y) * Math.cos(p.h);
-      assert.ok(Math.abs(side - sd * d) < 1e-6, `${p.s} m`);
+      assert.ok(Math.abs(side - sd * (p.w / 2 + T.kerb)) < 1e-6, `${p.s} m`);
       assert.equal(w.e, p.e);
     }
   });
@@ -71,10 +74,11 @@ ok('the road eases from one piece into the next: its curvature never jumps, a be
   for (const t of [test(), ...all()]) {
     for (let i = 1; i < t.pts.length; i++) assert.ok(Math.abs(t.pts[i].k - t.pts[i - 1].k) <= 2 / 36 / (2 * E.EASE + 1) + 1e-9, `${t.id}: the curvature jumps at ${t.pts[i].s.toFixed(0)} m`);
   }
-  for (const c of all()) assert.ok(Math.abs(c.pts.at(-1).h - c.pts[0].h - 2 * Math.PI) < 1e-6, `${c.id} turns 360°`);
+  // (anticlockwise, or clockwise: every other circuit of a pool is mirrored)
+  for (const c of all()) assert.ok(Math.abs(Math.abs(c.pts.at(-1).h - c.pts[0].h) - 2 * Math.PI) < 1e-6, `${c.id} turns 360°`);
 });
 
-ok('a circuit is closed: it ends where it starts, on a straight, its finish the start line; laps of 1 450 to 1 750 m, bends of 36 m or more, a jump a lap', () => {
+ok('a circuit is closed: it ends where it starts, on a straight, its finish the start line; laps of 1 450 to 1 750 m, bends of 36 m or more but the hairpin (26 m), a jump a lap', () => {
   assert.equal(CIRCUITS.length, 12); assert.equal(DAILY.length, 28);
   for (const t of all()) {
     assert.ok(t.loop, t.id);
@@ -83,7 +87,7 @@ ok('a circuit is closed: it ends where it starts, on a straight, its finish the 
     assert.ok(Math.abs(Math.cos(z.h - a.h) - 1) < 1e-9, `${t.id} ends facing the start`);
     assert.ok(Math.hypot(t.gates.at(-1).x - a.x, t.gates.at(-1).y - a.y) < 0.05, `${t.id}: the finish is the start line`);
     assert.equal(a.k, 0, `${t.id} starts on a straight`);
-    assert.ok(t.pts.every(p => !p.k || 1 / Math.abs(p.k) >= 36 - 1e-6), `${t.id}: no bend under 36 m`);
+    assert.ok(t.pts.every(p => !p.k || 1 / Math.abs(p.k) >= 26 - 1e-6), `${t.id}: no bend under the hairpin's 26 m`);
     for (const f of t.ramps) assert.ok(t.gates.every(g => apart(t, g.s, f.s) >= 25), `${t.id}: a ramp 25 m from every line`);
     if (t.id === 'mercer') continue;
     assert.ok(t.gates.length >= 4 && t.gates.length <= 5 && t.laps === 2, `${t.id}: 4 or 5 lines a lap, two laps`);
@@ -453,6 +457,90 @@ ok('the centre follows a thumb gone past its travel, so the way back answers at 
   // 30 px back from 100 px out is already less than full lock
   const x0 = follow(100, 200, 70);
   assert.ok(steerOf((170 - x0) / 70) < 1);
+});
+
+/* ---------------- The rally turn (2026-12-01): both ways round, hairpins, bridges, fords, special stages ---------------- */
+
+ok('half the circuits of each pool run clockwise, and most laps have a hairpin every driver brakes for', () => {
+  for (const pool of [CIRCUITS, DAILY]) {
+    const turn = c => c.pieces.reduce((t, [k, , d]) => t + (k === 'L' ? d : k === 'R' ? -d : 0), 0);
+    assert.equal(pool.filter(c => turn(c) === -360).length, pool.length / 2);
+    assert.equal(pool.filter(c => turn(c) === 360).length, pool.length / 2);
+    assert.ok(pool.filter(c => c.pieces.some(p => p[1] === 26 && p[2] >= 165)).length >= pool.length * 0.6);
+  }
+  // Flat out into a 26 m hairpin the autopilot brakes: a drift holds about 26 m/s round it
+  const t = E.buildTrack({ id: 'hair', gates: 1, relief: false, pieces: [['S', 300], ['L', 26, 180], ['S', 200]] });
+  const g = rolling(t, 44), seen = [];
+  let braked = false, slowest = 99;
+  for (let i = 0; i < 120 * 14 && g.progress < 300 + 26 * Math.PI; i++) { const inp = E.autopilot(g); braked ||= inp.brake > 0; E.step(g, inp); seen.push(...g.events); g.events.length = 0; if (g.progress > 300) slowest = Math.min(slowest, g.car.v); }
+  assert.ok(braked && slowest < 32 && slowest > 15, `${slowest}`);
+  assert.ok(!seen.some(e => e.type === 'crash'), 'round it with no hard hit');
+});
+
+ok('a bridge: the road eases to 8 m and back, and the barrier stands where the narrow road ends', () => {
+  const t = E.buildTrack({ id: 'bridge', gates: 1, relief: false, pieces: [['S', 600]], narrow: [{ s: 300, len: 40 }] });
+  const at = s => t.pts.find(p => p.s >= s);
+  assert.equal(at(100).w, 12); assert.equal(at(300).w, E.NARROW); assert.equal(at(500).w, 12);
+  assert.ok(at(275).w > E.NARROW && at(275).w < 12 && at(325).w > E.NARROW, 'easing in and out');
+  for (let i = 1; i < t.pts.length; i++) assert.ok(Math.abs(t.pts[i].w - t.pts[i - 1].w) < 0.8, 'no step in the width');
+  // The barriers' lines follow it
+  const i = t.pts.indexOf(at(300)), w = t.walls.left[i];
+  assert.ok(Math.abs(Math.hypot(w.x - t.pts[i].x, w.y - t.pts[i].y) - (E.NARROW / 2 + T.kerb)) < 1e-6);
+  // A car 5 m left of the centre fits the road before the bridge and meets the barrier on it
+  const g = rolling(t, 30), seen = [];
+  g.car.y = 200; g.car.x = -4.9; g.car.px = g.car.x; g.car.py = g.car.y; g.idx = 100;
+  steps(g, GO, 120 * 5, seen);
+  assert.ok(seen.some(e => e.type === 'scrape' || e.type === 'crash'), 'it meets the barrier as the road narrows');
+  assert.ok(Math.abs(g.side) <= 12 / 2 + T.kerb && g.progress > 330, 'and goes on');
+});
+
+ok('a ford: the car that wades it is slowed and splashes once; a car in the air over it is not', () => {
+  const t = E.buildTrack({ id: 'ford', gates: 1, relief: false, pieces: [['S', 600]], fords: [{ s: 200 }] });
+  assert.equal(t.fords.length, 1); assert.equal(t.fords[0].to - t.fords[0].from, E.FORD_LEN);
+  assert.ok(E.inFord(t, 200) && !E.inFord(t, 180) && !E.inFord(t, 220));
+  const dry = E.buildTrack({ id: 'dry', gates: 1, relief: false, pieces: [['S', 600]] });
+  const through = (track, more, from = 150) => { const g = rolling(track, 40, more), seen = []; g.car.y = from; g.car.py = from; g.idx = from / 2; steps(g, GO, 120 * 2, seen); return { g, seen }; };
+  const wet = through(t), same = through(dry);
+  assert.equal(wet.seen.filter(e => e.type === 'splash').length, 1);
+  assert.ok(wet.g.car.v < same.g.car.v - 1.5 && wet.g.car.v > same.g.car.v - 8, `${wet.g.car.v} against ${same.g.car.v}`);
+  assert.equal(wet.g.car.wet, false, 'dry again past it');
+  // (thrown up 12 m before it, it comes down 40 m past it)
+  const flying = through(t, { air: true, z: 3, vz: 6 }, 180);
+  assert.equal(flying.seen.filter(e => e.type === 'splash').length, 0);
+});
+
+ok('nothing to pick up stands in a ford or on a bridge, and no jump lands in one', () => {
+  for (const t of all()) {
+    const near = (s, list, d) => list.some(([a, b]) => s > a - d && s < b + d);
+    const wet = t.fords.map(f => [f.from, f.to]), tight = t.narrow.map(n => [n.s - n.len / 2, n.s + n.len / 2]);
+    for (const pk of t.pickups) assert.ok(!near(pk.s, wet, 30) && !near(pk.s, tight, 30), `${t.id}: a ${pk.kind} at ${pk.s.toFixed(0)} m`);
+    for (const f of t.relief.filter(f => f.kind === 'crest' || f.kind === 'whoops')) assert.ok(!near(f.from, wet, 0) && !near(f.from + f.len + 60, wet, 0) && !near(f.from + f.len + 60, tight, 0), `${t.id}: a ${f.kind} at ${f.from} m`);
+    for (const r of t.ramps) assert.ok(!near(r.s + 60, wet, 0) && !near(r.s + 60, tight, 0), `${t.id}: its ramp`);
+  }
+});
+
+ok('a special stage: a road from A to B raced once, with clocks to take, its finish 100 m before its end, where the car stops', () => {
+  assert.equal(SPECIAL_IDS.length, 3);
+  assert.equal(specialFor(Date.UTC(2026, 11, 1)), specialFor(Date.UTC(2026, 11, 3)));
+  assert.notEqual(specialFor(Date.UTC(2026, 11, 1)), specialFor(Date.UTC(2026, 11, 9)));
+  for (const id of SPECIAL_IDS) {
+    const t = E.buildTrack(TRACKS[id]);
+    assert.ok(!t.loop && t.laps === 1 && t.length >= 2500 && t.length <= 3100, `${id}: ${t.length.toFixed(0)} m`);
+    assert.ok(Math.abs(t.length - t.gates.at(-1).s - 100) < 4, `${id}: the finish 100 m before the end`);
+    assert.ok(t.pickups.filter(p => p.kind === 'clock').length >= 4 && t.pickups.some(p => p.kind === 'gold') && t.pickups.some(p => p.kind === 'arch'), `${id}: its clocks and its arch`);
+    assert.ok(t.pickups.every(p => p.s >= 100 && p.s < t.gates.at(-1).s - 30));
+    for (let i = 0; i < t.pts.length; i += 2) for (let j = i + 2; j < t.pts.length; j += 2) {
+      if (t.pts[j].s - t.pts[i].s > 80) assert.ok(Math.hypot(t.pts[i].x - t.pts[j].x, t.pts[i].y - t.pts[j].y) >= 45, `${id} comes near itself`);
+    }
+    const g = E.newGame({ track: t }), seen = [];
+    for (let i = 0; i < 120 * 120 && g.mode !== 'done'; i++) { E.step(g, E.autopilot(g)); seen.push(...g.events); g.events.length = 0; }
+    assert.equal(g.mode, 'done', `${id}: the autopilot finishes`);
+    assert.ok(!g.rescues && !seen.some(e => e.type === 'crash') && g.lapTimes.length === 1);
+    steps(g, undefined, 120 * 8);
+    assert.ok(g.car.v < 0.5 && g.progress < t.length - 4, `${id}: stopped on its road, ${(t.length - g.progress).toFixed(0)} m before its end`);
+  }
+  // The test's three lines stay bare: too short to drive for anything
+  assert.equal(test().pickups.length, 0);
 });
 
 console.log(`\n${n} tests, all green`);

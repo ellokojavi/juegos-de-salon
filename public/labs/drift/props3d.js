@@ -6,6 +6,11 @@
  *
  *   addProp(m, it, ctx)   a tree, a dead tree, a stump, a bush, a rock, a hay bale or a fan
  *   addStand(m, st, ctx)  a grandstand: three tiers of seated fans, a roof on posts, a rail and a banner
+ *   bannerMesh(m, livery) the crowd's banner for the player: their flag and name on a cloth between two poles
+ *
+ * A fan is dressed as its setting dresses its people (scenery.js `crowd`: the shirts, and sun hats in
+ * the meadow, wool hats in the burnt forest, caps on the plain), and has a third state besides calm and
+ * cheering: ducking, hands on the head, when the car hits the barrier in front of it (cheer.js).
  *
  * `ctx` is { S (the setting), wetK, shadow(m, x, y, r, len), face(x, y) (the heading toward the
  * road), trackId, z (the ground's height there, 0 on a flat circuit) }. Every height below is above z.
@@ -14,8 +19,10 @@
  * standing), so the scene can lift them in a wave.
  */
 import { rgb } from './gl3d.js';
-import { CROWD, PIT, seeded, fanPose, PHOTO } from './scenery.js';
-import { runs } from './font5x7.js';
+import { CROWD, PIT, BANNER, seeded, fanPose, PHOTO } from './scenery.js';
+import { runs, carText } from './font5x7.js';
+import { flagGrid, runsOf } from './flagpix.js';
+import { COLOURS as PAINTS, flagOf } from './livery.js';
 import { ARCH_HALF } from './pickups.js';
 
 const LOOK = {
@@ -28,8 +35,12 @@ const LOOK = {
 const col = (list, i) => rgb(list[i % list.length]);
 
 /** One person standing at (x, y) facing `h`: legs, hips, a jacket, arms in one of five poses, a head with hair or a cap. */
-function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null) {
+function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null, style = null) {
   const c = Math.cos(h), s = Math.sin(h);
+  // Ducking (the car hit the barrier in front of them): smaller, as crouched, hands on the head
+  const duck = cheering === 'duck';
+  if (duck) k *= 0.8;
+  const shirts = style?.shirts || CROWD.shirts;
   // A point `f` m forward (toward the road), `l` m to the person's left, `u` m up
   const P = (f, l, u) => [x + c * f - s * l, y + s * f + c * l, z + u * k];
   const box = (f, l, u, hf, hl, hu, colour) => { const [bx, by, bz] = P(f, l, u); m.box(bx, by, bz, hf * k, hl * k, hu * k, h, colour); };
@@ -38,9 +49,9 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null) {
   const suit = !!outfit?.suit;
   // (slimmer, a cinched waist: the two who cheer in the pits, pitFanMesh)
   const slim = outfit?.long ? 0.84 : 1;
-  const shirt = outfit ? rgb(outfit.shirt) : col(CROWD.shirts, v), legs = outfit ? rgb(outfit.legs) : col(LOOK.jeans, v >> 1);
+  const shirt = outfit ? rgb(outfit.shirt) : col(shirts, v), legs = outfit ? rgb(outfit.legs) : col(LOOK.jeans, v >> 1);
   const skin = suit ? rgb(outfit.gloves) : col(CROWD.skin, v >> 3), face = col(CROWD.skin, v >> 3);
-  const shoe = rgb(LOOK.shoe), dark = outfit ? rgb(outfit.shirt, 0.72) : rgb(CROWD.shirts[v % CROWD.shirts.length], 0.72);
+  const shoe = rgb(LOOK.shoe), dark = outfit ? rgb(outfit.shirt, 0.72) : rgb(shirts[v % shirts.length], 0.72);
   // Legs, apart; shoes pointing at the road
   for (const l of [-0.09 * slim, 0.09 * slim]) {
     box(0, l, 0.42, 0.08 * slim, 0.075 * slim, 0.38, legs);
@@ -85,6 +96,7 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null) {
   // The head: a face with a nose, then hair or a cap with its peak toward the road
   box(0, 0, 1.68, 0.1, 0.095, 0.12, face);
   box(0.11, 0, 1.66, 0.02, 0.02, 0.025, face);
+  const hat = outfit ? 'cap' : style?.hat || 'cap', hats = style?.hats || CROWD.caps;
   if (outfit?.long) {
     // Long hair: a crown, a fringe, and the length down the back past the shoulders, strands by the cheeks
     const hair = rgb(outfit.long), shade = rgb(outfit.long, 0.9);
@@ -95,8 +107,15 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null) {
     // Lips and two eyes toward the road
     box(0.102, 0, 1.635, 0.004, 0.025, 0.007, rgb(LOOK.lips));
     for (const l of [-0.035, 0.035]) box(0.102, l, 1.7, 0.004, 0.012, 0.01, rgb(LOOK.eyes));
-  } else if (outfit || v % 3 === 0) {
-    const cap = outfit ? rgb(outfit.cap) : col(CROWD.caps, v >> 2);
+  } else if (!outfit && hat === 'brim' && v % 3 === 0) {
+    // A sun hat: a low crown on a wide brim
+    box(0, 0, 1.79, 0.2, 0.2, 0.012, col(hats, v >> 2)); box(-0.01, 0, 1.84, 0.1, 0.1, 0.045, col(hats, v >> 2));
+  } else if (!outfit && hat === 'beanie' && v % 2 === 0) {
+    // A wool hat: pulled down over the ears, a turned-up band, a bobble
+    const wool = col(hats, v >> 2);
+    box(-0.01, 0, 1.8, 0.108, 0.106, 0.055, wool); box(-0.01, 0, 1.755, 0.113, 0.111, 0.02, rgb(hats[(v >> 2) % hats.length], 0.8)); box(-0.01, 0, 1.875, 0.03, 0.03, 0.03, wool);
+  } else if (outfit || (hat === 'cap' && v % 3 === 0)) {
+    const cap = outfit ? rgb(outfit.cap) : col(hats, v >> 2);
     box(-0.01, 0, 1.81, 0.11, 0.105, 0.04, cap); box(0.13, 0, 1.775, 0.07, 0.085, 0.01, cap);
   } else {
     const hair = col(CROWD.hair, v >> 1);
@@ -106,11 +125,14 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null) {
   // The arms: 0 down, 1 both up (cheering), 2 one up with a flag, 3 a camera or a phone up to the face
   // (scenery.js `fanPose`), 4 hands on hips, 5 the lollipop board out, 6 the marshal's, 7 a tool at the waist
   // Cheering (the car near): whoever had their arms down or on their hips throws them up
-  const calm = outfit ? outfit.pose : fanPose(v), pose = cheering && calm !== 2 && calm !== 3 && calm !== 5 ? 1 : calm;
+  const calm = outfit ? outfit.pose : fanPose(v), pose = duck ? 8 : cheering && calm !== 2 && calm !== 3 && calm !== 5 ? 1 : calm;
   for (const side of [1, -1]) {
     if (pose === 6 && side < 0) continue;   // the marshal's right arm: drawn with the flag (marshalMesh)
     const l = side * 0.27 * (slim < 1 ? 0.88 : 1);
-    if (pose === 1 || (pose === 2 && side > 0)) {
+    if (pose === 8) {
+      // Ducking: the arms up and bent in, the hands over the head
+      box(0.02, l * 0.95, 1.58, 0.055, 0.055, 0.17, shirt); box(0, l * 0.55, 1.86, 0.06, 0.1, 0.04, shirt); box(0, l * 0.2, 1.87, 0.055, 0.06, 0.035, skin);
+    } else if (pose === 1 || (pose === 2 && side > 0)) {
       box(0, l * 1.05, 1.68, 0.055 * slim, 0.055 * slim, 0.22, shirt); box(0, l * 1.1, 1.95, 0.05, 0.05, 0.06, skin);
       // Pom-poms, in the hands of the two who cheer in the pits
       // (a fluffy ball: small tufts round a core, every other one in the car's colour)
@@ -171,7 +193,34 @@ const fanScale = v => 0.94 + ((v * 7) % 5) * 0.03;
  * A fan of variant `v` (0…31) at the origin facing +x, calm or cheering: the scene draws it each frame
  * where the fan stands, lifted while it jumps.
  */
-export function personMesh(m, v, cheering) { person(m, 0, 0, 0, 0, v, fanScale(v), cheering); return m; }
+export function personMesh(m, v, cheering, style = null) { person(m, 0, 0, 0, 0, v, fanScale(v), cheering, null, style); return m; }
+
+/** The camps' colours: a gazebo's roof and a van's body, by variant. */
+const CAMP_COLS = ['#e8443a', '#3ad1ff', '#ffd23f', '#f4f1e6', '#7ee06a', '#ff7a1a', '#2f6bff', '#b38cff'];
+
+/**
+ * The crowd's banner for the player (the owner, 2026-12-01: «elementos de variedad … el público»), at the
+ * origin, its face toward +x (the road): a cloth BANNER.len m long between two poles, edged in the
+ * car's colour, painted with the profile's flag (flagpix.js) and name (font5x7.js) as the car's flank
+ * carries them; without a profile, the car's number. Drawn where each banner stands (scenery.js `banners`).
+ */
+export function bannerMesh(m, lv) {
+  const L = BANNER.len / 2, z0 = 0.95, z1 = 2.05, paint = rgb(PAINTS[lv.colour] || PAINTS.pink), cloth = rgb('#f6f2e6'), ink = rgb('#1c1c22');
+  for (const y of [-L, L]) m.box(-0.02, y, (z1 + 0.15) / 2, 0.04, 0.04, (z1 + 0.15) / 2, 0, rgb('#d9d4c4'));
+  // (read from +x, the reader's right is +y)
+  const rect = (y0, y1, a, b, colour, x = 0) => m.quad([x, y0, a], [x, y1, a], [x, y1, b], [x, y0, b], colour);
+  rect(-L, L, z0, z1, paint); rect(-L + 0.1, L - 0.1, z0 + 0.1, z1 - 0.1, cloth, 0.01);
+  const name = carText(lv.name || '') || String(lv.number ?? ''), { runs: list, cols, rows } = runs(name);
+  const grid = lv.name ? flagGrid(flagOf(lv.co)) : null;
+  const fw = grid ? 11 : 0, gap = grid ? 3 : 0, wide = cols + fw + gap;
+  const px = Math.min(0.1, (2 * L - 0.5) / Math.max(1, wide), (z1 - z0 - 0.3) / rows), y0 = -wide * px / 2, top = (z0 + z1) / 2 + rows * px / 2;
+  if (grid) {
+    const cw = fw / grid.cols, ch = rows / grid.rows;
+    for (const r of runsOf(grid)) rect(y0 + r.col * cw * px, y0 + (r.col + r.len) * cw * px, top - (r.row + 1) * ch * px, top - r.row * ch * px, r.rgb.map(v => v / 255), 0.02);
+  }
+  for (const r of list) rect(y0 + (fw + gap + r.col) * px, y0 + (fw + gap + r.col + r.len) * px, top - (r.row + 1) * px, top - r.row * px, ink, 0.02);
+  return m;
+}
 
 export function addProp(m, it, { S, wetK = 1, shadow, face, z = 0, fans = null }) {
   const { x, y, r, v } = it, tw = v * 0.7 + x * 0.01;
@@ -243,12 +292,34 @@ export function addProp(m, it, { S, wetK = 1, shadow, face, z = 0, fans = null }
     shadow(m, x, y, 0.35, 0.3);
     const h = face ? face(x, y) : tw;
     // With a list to fill, the fan is drawn on its own each frame (it jumps: cheer.js), else baked in
-    if (fans) fans.push({ x, y, z: z + (m.lift || 0), h, v, ph: it.ph || 0 });
-    else person(m, x, y, z, h, v, fanScale(v));
+    if (fans) fans.push({ x, y, z: z + (m.lift || 0), h, v, ph: it.ph || 0, late: !!it.late });
+    else if (!it.late) person(m, x, y, z, h, v, fanScale(v), false, null, S?.crowd);
+  } else if (it.kind === 'tent') {
+    // A gazebo: four posts, a pitched roof in one colour with a white valance, a table under it
+    const h = it.h || 0, c = Math.cos(h), s = Math.sin(h), roof = col(CAMP_COLS, v), R = 1.5;
+    shadow(m, x, y, 2.2, 1.6);
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) m.box(x + c * a * R - s * b * R, y + s * a * R + c * b * R, z + 1.1, 0.04, 0.04, 1.1, h, rgb('#e8e8ea'));
+    m.box(x, y, z + 2.25, R + 0.08, R + 0.08, 0.1, h, rgb('#f4f1e6'));
+    m.cone(x, y, z + 2.35, z + 3.2, (R + 0.08) * Math.SQRT2, 0, 4, roof, h + Math.PI / 4);
+    m.box(x - c * 0.6, y - s * 0.6, z + 0.72, 0.4, 0.8, 0.03, h, rgb('#c9ced6'));
+    for (const b of [-0.7, 0.7]) m.box(x - c * 0.6 - s * b, y - s * 0.6 + c * b, z + 0.36, 0.03, 0.03, 0.36, h, rgb('#9aa1ad'));
+    m.box(x - c * 0.6 - s * 0.3, y - s * 0.6 + c * 0.3, z + 0.9, 0.16, 0.22, 0.14, h, col(CAMP_COLS, v + 3));
+  } else if (it.kind === 'van') {
+    // A parked van, side-on to the road: the body, a cab with its windows, four wheels, a rack on the roof
+    const h = (it.h || 0) + Math.PI / 2, c = Math.cos(h), s = Math.sin(h), body = col(CAMP_COLS, v + 1), glass = rgb('#22283a'), tyre = rgb(LOOK.tyre);
+    const at = (a, b) => [x + c * a - s * b, y + s * a + c * b];
+    shadow(m, x, y, 2.4, 1.5);
+    m.box(x, y, z + 1.05, 2.2, 0.92, 0.7, h, [rgb(CAMP_COLS[(v + 1) % CAMP_COLS.length], 1.1), body]);
+    m.box(...at(1.55, 0), z + 1.3, 0.56, 0.94, 0.28, h, glass);
+    for (const b of [-0.93, 0.93]) m.box(...at(-0.3, b), z + 1.3, 0.8, 0.012, 0.22, h, glass);
+    for (const a of [-1.4, 1.4]) for (const b of [-0.85, 0.85]) m.box(...at(a, b), z + 0.34, 0.34, 0.12, 0.34, h, tyre);
+    for (const a of [-1.3, 0, 1.3]) m.box(...at(a - 0.3, 0), z + 1.82, 0.03, 0.8, 0.03, h, rgb('#9aa1ad'));
+    m.box(...at(2.18, 0), z + 0.75, 0.04, 0.6, 0.1, h, rgb('#d9dce2'));
   }
 }
 
-export function addStand(m, st, { trackId, z = 0, rows = null, newMesh = null }) {
+export function addStand(m, st, { trackId, z = 0, rows = null, newMesh = null, S = null }) {
+  const SHIRTS = S?.crowd?.shirts || CROWD.shirts;
   const c = Math.cos(st.h), s = Math.sin(st.h), out = st.side;   // out 1: the stand is on the road's left
   const toRoad = st.h - out * Math.PI / 2;
   // Three tiers rising away from the road, each with a seat rail and its fans seated on it
@@ -266,7 +337,7 @@ export function addStand(m, st, { trackId, z = 0, rows = null, newMesh = null })
       if (rs() < 0.12) continue;   // a gap here and there
       const v = Math.floor(rs() * 32), fo = o - out * 0.05;
       const fx = st.x + c * a - s * fo, fy = st.y + s * a + c * fo, zz = z + 1 + t * 1.2;
-      const shirt = col(CROWD.shirts, v), skin = col(CROWD.skin, v >> 3);
+      const shirt = col(SHIRTS, v), skin = col(CROWD.skin, v >> 3);
       const P = (f, l, u) => { const hc = Math.cos(toRoad), hs = Math.sin(toRoad); return [fx + hc * f - hs * l, fy + hs * f + hc * l, zz + u]; };
       const seated = (pm, up) => {
         const box = (f, l, u, hf, hl, hu, cl) => { const [bx, by, bz] = P(f, l, u); pm.box(bx, by, bz, hf, hl, hu, toRoad, cl); };
@@ -400,13 +471,13 @@ export function addPit(m, pit, { z = 0 } = {}) {
  * What lies on the road (pickups.js), at the origin, its face toward ±x (the road's direction): a clock
  * is a coin standing on its edge, cyan for −1 s and gold for −3 s, its worth painted on both faces in
  * the 5 × 7 font; the arch is a gateway over part of the road (pickups.js `ARCH_HALF` either side of its middle),
- * high enough that the chase camera (5.2 m up) passes under its banner, orange and yellow in
+ * high enough that the chase camera (6.2 m up) passes under its banner, orange and yellow in
  * bands, its banner painted with chevrons pointing up the road, and three chevrons on the road under
  * and before it: a car that passes speeds up.
  */
 export function pickupMesh(m, kind) {
   if (kind === 'arch') {
-    const Y = ARCH_HALF + 0.6, top = 6.6, rise = 0.5, t = 0.22, n = 10, dark = rgb('#2a2a33');
+    const Y = ARCH_HALF + 0.6, top = 7.8, rise = 0.5, t = 0.22, n = 10, dark = rgb('#2a2a33');
     const band = i => rgb(i % 2 ? '#ffd23f' : '#ff8a1f');
     // The two legs, banded, from the ground up
     for (const y of [-Y, Y]) for (let i = 0; i < 4; i++) m.box(0, y, (i + 0.5) * top / 4, t, t, top / 8 + 0.005, 0, band(i));

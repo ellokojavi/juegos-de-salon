@@ -153,7 +153,8 @@ function numberDecal(m, number, P, C, ref, k = 1) {
 
 export function carMeshes(livery = DEFAULT) {
   const body = new Mesh(), glass = new Mesh(), trim = new Mesh(), wheelFront = new Mesh(), wheelBack = new Mesh(), lights = new Mesh(), brake = new Mesh(), shadow = new Mesh();
-  const paint = shades(COLOURS[livery.colour] || COLOURS[DEFAULT.colour]);
+  // (`paint`: a body colour of its own, a hex, for the ghosts' pale car; the player's is one of COLOURS)
+  const paint = shades(livery.paint || COLOURS[livery.colour] || COLOURS[DEFAULT.colour]);
   const C = Object.fromEntries(Object.entries({ ...CAR3D, body: paint.body, roof: paint.roof }).map(([k, v]) => [k, rgb(v)]));
   C.deep = rgb(paint.deep);
   const B = C.body, DUST = mix(C.body, C.mud, 0.45), ROOF = C.roof, name = carText(livery.name || '');

@@ -1,7 +1,7 @@
 /**
  * Drift: the small map in the corner of the race (the owner, 2026-11-27: «un pequeño mapa … simple,
  * minimalista … cuánto va quedando para terminar el circuito»). The circuit's outline seen from above,
- * north up: what is still to drive is a faint line, what is driven is yellow, the finish a white tick
+ * north up: what is still to drive is a faint line, what is driven is yellow, the finish a white tick (the start line of a circuit; near the end of a road from A to B)
  * and the car a dot. The same in 2D and 3D; it only reads the run, it never changes it.
  *
  *   minimap(canvas) → { draw(g, ghost) }   draws the run `g` (its track, its progress, its gate) and the ghost's pose, if any (or each of a list)
@@ -59,7 +59,9 @@ export function minimap(canvas) {
       line(0, pts.length - 1, ink.left, 2.5);
       line(0, i, ink.done, 3);
       // The finish: a short white bar across the road at its start
-      const a = pts[0], b = pts[Math.min(2, pts.length - 1)], h = Math.atan2(b.y - a.y, b.x - a.x);
+      // (on a road from A to B, where its last line stands, near its end)
+      const fin = track.loop ? 0 : Math.max(0, pts.findIndex(q => q.s >= track.gates.at(-1).s) - 1);
+      const a = pts[fin], b = pts[Math.min(fin + 2, pts.length - 1)], h = Math.atan2(b.y - a.y, b.x - a.x);
       x.strokeStyle = ink.ring; x.lineWidth = 2; x.lineCap = 'butt';
       x.beginPath(); x.moveTo(a.x - Math.sin(h) * 5, a.y + Math.cos(h) * 5); x.lineTo(a.x + Math.sin(h) * 5, a.y - Math.cos(h) * 5); x.stroke();
       // The ghost (ghost.js): a pale dot, under the car's

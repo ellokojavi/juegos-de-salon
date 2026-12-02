@@ -103,11 +103,18 @@ export function escena(canvas) {
 
     // The road: the barriers, the kerbs (red on white), the asphalt, the centre's dashes
     const w = track.pts[0].w, kerb = TUNING.kerb;
-    along(track, x, y, reach, w + 2 * kerb + 0.8, COLOURS.rail);
-    along(track, x, y, reach, w + 2 * kerb, COLOURS.kerb);
-    along(track, x, y, reach, w + 2 * kerb, COLOURS.kerbRed, [4, 4]);
+    // (a dirt road, scenery.js `surface`: its bank and its loose earth where the rail and the kerb are, no
+    // dashes. This view is the fallback, frozen: it draws a ford as a blue band and a bridge as planks,
+    // both at the road's full width; the barrier on a bridge is the engine's, 2 m nearer each side)
+    const dirt = S.surface === 'dirt';
+    along(track, x, y, reach, w + 2 * kerb + 0.8, dirt ? S.bank : COLOURS.rail);
+    along(track, x, y, reach, w + 2 * kerb, dirt ? S.shoulder : COLOURS.kerb);
+    if (!dirt) along(track, x, y, reach, w + 2 * kerb, COLOURS.kerbRed, [4, 4]);
     along(track, x, y, reach, w, S.road);
-    along(track, x, y, reach, 0.25, COLOURS.centre, [4, 6]);
+    if (!dirt) along(track, x, y, reach, 0.25, COLOURS.centre, [4, 6]);
+    const across = (p, len, colour) => { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.h); ctx.fillStyle = colour; ctx.fillRect(-len / 2, -w / 2, len, w); ctx.restore(); };
+    for (const f of track.fords || []) across(f, f.len, 'rgba(63, 134, 184, 0.75)');
+    for (const n of track.narrow || []) { const p = track.pts.find(q => q.s >= n.s) || track.pts[0]; across(p, n.len, '#8f6d47'); }
 
     // The ramps: a wedge across the road, its lip lighter
     for (const r of track.ramps) {

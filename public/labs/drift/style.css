@@ -126,14 +126,18 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 }
 @keyframes dr-ready { to { transform: translateX(-50%) scale(1.08); } }
 
-/* The standings (standings.js): a small table on the left under the turbo, one row a car, each row
-   sliding to its place when a car passes another; the player's row lit, the leader's gap «Líder» */
+/* The standings (standings.js): on the left under the turbo. Folded, one row: the player's place of how
+   many and its gap to the leader, so the road ahead shows (the rally turn, 2026-12-01: four rows covered
+   where the next bend comes into view). It opens into the table, one row a car, each row sliding to its
+   place, for a few seconds at the start and whenever the player passes a car or is passed (game.js):
+   the player's row lit, the leader's gap «Líder» */
 .dr-stand {
   --row: 24px;
   position: absolute; top: calc(var(--s-32) * 3 + 96px + env(safe-area-inset-top)); left: calc(var(--s-10) + env(safe-area-inset-left));
-  width: 148px; height: calc(var(--rows, 2) * var(--row) + var(--s-4) * 2); margin: 0; padding: var(--s-4); list-style: none;
+  width: 96px; height: calc(var(--row) + var(--s-4) * 2); margin: 0; padding: var(--s-4); list-style: none; overflow: hidden;
   border-radius: var(--r-12); background: var(--drift-shade); pointer-events: none; text-shadow: var(--shadow-text);
 }
+.dr-stand--open { width: 148px; height: calc(var(--rows, 2) * var(--row) + var(--s-4) * 2); }
 .dr-stand li {
   position: absolute; left: var(--s-4); right: var(--s-4); top: var(--s-4); height: var(--row);
   display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: var(--s-6); padding: 0 var(--s-6);
@@ -145,8 +149,15 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 .dr-stand-gap { justify-self: end; }
 .dr-stand-me { background: rgb(var(--ink-rgb) / 0.16); }
 .dr-stand-me .dr-stand-name { font-weight: 900; color: var(--yellow); }
+/* Folded: only the player's row, at the top, its place as «2/4» and no name */
+.dr-stand:not(.dr-stand--open) li { opacity: 0; }
+.dr-stand:not(.dr-stand--open) .dr-stand-me { opacity: 1; transform: none; background: none; grid-template-columns: auto auto; justify-content: space-between; }
+.dr-stand:not(.dr-stand--open) .dr-stand-me .dr-stand-name { display: none; }
+.dr-stand:not(.dr-stand--open) .dr-stand-me .dr-stand-pos { color: var(--yellow); }
+.dr-stand:not(.dr-stand--open) .dr-stand-me .dr-stand-pos::after { content: '/' attr(data-of); color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) {
-  .dr-stand li { transition: transform 0.35s ease; }
+  .dr-stand { transition: width 0.25s ease, height 0.25s ease; }
+  .dr-stand li { transition: transform 0.35s ease, opacity 0.2s ease; }
 }
 
 /* The edge: ⏸ always, 🔧 with a lab key; clear of the bottom bar */
@@ -210,7 +221,7 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 .dr-sectors p { margin: 0; }
 .dr-squares { font-size: var(--fs-100); line-height: 1.2; white-space: pre-line; }
 /* The ghost picker: three short choices on one line, even at 320 px */
-#ghost-pick button { flex: 1 1 auto; padding-inline: var(--s-6); white-space: nowrap; }
+#ghost-pick button, #course-pick button { flex: 1 1 auto; padding-inline: var(--s-6); white-space: nowrap; }
 
 /* The cover's car (the redesign B1): the car drawn as it races, the colours as dots, the number between − and + */
 /* Its head is one button (not a details.panel: that is the cover's one how-to-play block, DESIGN.md):
