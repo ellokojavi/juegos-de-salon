@@ -45,11 +45,12 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   have driven it (`realistic`: its circuit, every lap, never over 66 m/s between two samples, its clock
   matching its samples, no more clocks than the road holds, and no faster than 0.97 × the ace's time),
   and one that fails is dropped for the next. Under «Jugar» the cover names them («Tus rivales: 🇨🇱 Ana
-  0:46.0 · Luis 0:59.2 · 🤖 Cometa 1:06.4.»; each virtual driver has a name of its
-  own, `rules.js` `bots`, picked by its rung on the ladder so it keeps it from race to race), says what 🤖 is and the player's place («Vas 3.º en este
-  circuito.»); without a profile, a link to make one. Up to three ghosts race, each with its name over
-  its car, see-through like the ghost itself (`ghost-label.js` `SEE_THROUGH`, the owner: «el nombre debe
-  aparecer arriba para incentivar al usuario a alcanzarlos … con cierta transparencia»); the HUD's gap is to the one just ahead (ahead of all, the nearest behind); the result says
+  0:46.0 · Luis 0:59.2 · 🤖 1:06.4.»), says what 🤖 is and the player's place («Vas 3.º en este
+  circuito.»); without a profile, a link to make one. Up to three ghosts race. A real player's name floats
+  over their car, small and see-through like the ghost (`ghost-label.js` `SEE_THROUGH` 0.5; the owner,
+  2026-12-01: «el nombre debe aparecer arriba para incentivar al usuario a alcanzarlos … que no se vea
+  tanto para que no distraiga al jugador. Solo que lo pueda leer»); a virtual driver races as a plain
+  ghost with nothing over it («no agregues un icono de computador ni un nombre de computador arriba»); the HUD's gap is to the one just ahead (ahead of all, the nearest behind); the result says
   the place among them («🏁 Contra tus rivales llegaste 2.º de 4.») and, once the board took the time,
   its place there. No rival found (offline, or nobody faster): the run races the record.
 - **The board** (`board.js`, Firebase `driftTimes`, `driftGhosts`; firebase/README.md): a player with a
