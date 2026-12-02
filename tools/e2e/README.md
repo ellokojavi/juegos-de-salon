@@ -36,6 +36,27 @@ SITE=http://localhost:8791 node tools/e2e/hangman/online.mjs /tmp/e2e
 script's Chromes, for example): the script's first Chrome uses `CDP_PORT`, the second the next one, and
 so on. It is optional; without it there is nothing to coordinate.
 
+## The tests' own database (D-631)
+
+The pages the scripts open never talk to the production Realtime Database, whose download is billed past
+10 GB a month (D-512) and was mostly the tests' in November 2026. `launch()` in `cdp.mjs` adds a page script
+(`pageShim` in `db.mjs`) that sends every request for production (fetch, XMLHttpRequest, the SDK's
+WebSocket, EventSource, sendBeacon) to Firebase's **Database Emulator** on `127.0.0.1:9000`; what it
+cannot see (the SDK's long-polling `<script>` tags) `launch()` moves there at the network, and cuts only
+what cannot be moved, with a line in `b.logs`. The emulator runs the branch's
+`firebase/database.rules.json`, starts with the flags snapshot (below) and a copy of `controls/` and
+`splash/`, and keeps what the scripts write until it stops. Nothing changes on the live site (`SITE=https://…`).
+
+```bash
+node tools/e2e/db.mjs start     # once: downloads the jar (34 MB, checked by SHA-256) and starts it; needs Java 11+
+node tools/e2e/db.mjs status    # does it answer?
+node tools/e2e/db.mjs rules     # after editing the rules
+```
+
+`E2E_DB` chooses: `emulator` (the default on GitHub: started if needed, a failure if it cannot be),
+`auto` (the default on a laptop: the emulator if it runs, production otherwise, saying so once) or
+`production`. `b.db` says which one a browser got. `E2E_DB_PORT` moves the port, `E2E_DB_CACHE` the jar.
+
 ## The flags the tests see (D-578)
 
 The site reads its runtime flags live from Firebase, and the owner launches a feature by flipping its

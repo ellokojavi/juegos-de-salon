@@ -3,6 +3,7 @@
 // Chrome's own dialog, "open the link in Safari" inside another app, the ✕ that turns it off for
 // good, and that it fits at 320 px in the four languages.
 import { output as output } from './output.mjs';
+import { FLAGS_URLS } from './db.mjs';
 import { launch, sleep } from './cdp.mjs';
 import { COMMON, IDIOMAS } from '../../public/assets/js/i18n.js';
 
@@ -16,7 +17,7 @@ const ev = x => b.evaluate(x);
 // 2026-11-17 its launch to 'all' turned every old-bubble check red on main. flags.json is blocked, so
 // flags.js reads the copy each part leaves on the phone: 'off' for the old bubble, 'all' for the new.
 await b.send('Network.enable');
-await b.send('Network.setBlockedURLs', { urls: ['*firebaseio.com/flags.json*'] });
+await b.send('Network.setBlockedURLs', { urls: FLAGS_URLS });
 const pin = state => `localStorage.setItem('juegos-de-salon:flags',JSON.stringify({'install-invite':{state:'${state}'}}));`;
 const click = sel => ev(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e)return false;e.click();return true})()`);
 const text = sel => ev(`document.querySelector(${JSON.stringify(sel)})?.innerText || ''`);

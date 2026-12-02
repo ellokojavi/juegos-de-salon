@@ -114,6 +114,15 @@ jobs:
           # The first start on a freshly booted runner is slow: it is paid here, not in the test
           timeout 60 "$RUNNER_TEMP/chrome" --headless=new --dump-dom about:blank > /dev/null 2>&1 || true
 
+      # The tests' own Realtime Database (D-631): the pages never download from production, which
+      # bills per GB past 10 a month (D-512). The jar is kept between runs; db.mjs checks its SHA-256.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/juegos-de-salon/firebase-database-emulator-v4.11.2.jar
+          key: firebase-database-emulator-4.11.2
+      - name: The tests' database
+        run: node tools/e2e/db.mjs start
+
       # One after another, each with its second attempt if it fails (CI_RETRIES, D-299): if it
       # passes on the second, it stays green with a ⚠️ "Flaky" warning naming it. The run summary
       # has the table with each script, its time and its result.

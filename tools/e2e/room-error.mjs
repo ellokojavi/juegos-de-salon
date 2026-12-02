@@ -100,5 +100,5 @@ for (const [ok, what] of checks) {
   if (!ok) process.exitCode = 1;
 }
 console.log('errors:', JSON.stringify(b.errors));
-console.log('logs:', JSON.stringify(b.logs.filter(l => !/firebaseio|net::ERR_BLOCKED/.test(l))));
+console.log('logs:', JSON.stringify(b.logs.filter(l => !/firebaseio|127\.0\.0\.1:\d+|net::ERR_BLOCKED/.test(l))));
 b.close();

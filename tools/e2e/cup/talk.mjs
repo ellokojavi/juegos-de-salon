@@ -6,6 +6,7 @@
 // edits theirs (the field opens filled) and deletes it; a balloon (D-566) says it exists, once per phone; the row's player hides one and shows it again. Three languages, no sideways scroll.
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
+import { snapshot, held } from '../../agents/flags-snapshot.mjs';
 import { LOCALES } from '../../../public/cup/rules.js';
 
 const SITE = process.env.SITE || process.env.SITIO || 'http://localhost:8765';
@@ -48,7 +49,8 @@ for (const lang of ['es', 'en', 'pt']) {
     ok(!await ev(`!!document.querySelector('.charla-pista')`), 'es: ✕ closes it');
     // Once the owner launched the balloon (flags/cup-talk-hint: all), the tester tab has neither its control nor
     // its switch (D-567); while it is in the lab, the tab brings it back and switches it off and on
-    const launched = await ev(`fetch('https://juegos-de-salon-default-rtdb.firebaseio.com/flags/cup-talk-hint.json').then(r => r.json()).then(v => v?.state === 'all').catch(() => false)`);
+    // The state the page sees: the tests' flags snapshot (D-578), not production (D-631)
+    const launched = ({ ...snapshot(), ...held() })['cup-talk-hint']?.state === 'all';
     if (launched) {
       ok(!await ev(`!!document.querySelector('.tr-flags [data-flag="cup-talk-hint"]') || [...document.querySelectorAll('.tr-ctx button')].some(x => x.textContent === ${JSON.stringify(LOCALES.es.talkHintAgain)})`), 'es: launched, the tester tab has no control or switch for it (D-567)');
     } else {

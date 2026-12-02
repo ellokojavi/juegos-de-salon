@@ -9,6 +9,7 @@ import { checkSiteOnce } from './same-tree.mjs';
 // CHROME: another path to the browser (Linux, a cloud session)
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 import { snapshot, held } from '../agents/flags-snapshot.mjs';
+import { database, pageShim, toEmulator, FLAGS_URLS, PROD_HOST } from './db.mjs';
 // The snapshot of Firebase (D-578), then the flags the tests hold at a state of their own (flags-held.json)
 const SNAPSHOT = { ...snapshot(), ...held() };
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -116,6 +117,8 @@ export async function launch({ port: requested, dir, out, width = 390, height = 
       ? `Chrome closed while opening (CHROME=${CHROME}). Is another Chrome still using the profile ${dir}?`
       : `Chrome didn't open ${port ? `port ${port}` : 'its port'} in 60 s (CHROME=${CHROME})`);
   }
+  // The tests' own Realtime Database (D-631), or null for production (db.mjs)
+  const db = await database();
   const ws = new WebSocket(targets.find(t => t.type === 'page').webSocketDebuggerUrl);
   await new Promise(r => ws.onopen = r);
   const flagOverrides = {};
@@ -127,8 +130,19 @@ export async function launch({ port: requested, dir, out, width = 390, height = 
     if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
     // The flags the page asks Firebase for come from the snapshot (D-578), plus what the script set
     if (m.method === 'Fetch.requestPaused') {
-      const body = Buffer.from(JSON.stringify({ ...SNAPSHOT, ...flagOverrides })).toString('base64');
-      send('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }, { name: 'Access-Control-Allow-Origin', value: '*' }], body });
+      const url = new URL(m.params.request.url);
+      if (url.pathname === '/flags.json') {
+        const body = Buffer.from(JSON.stringify({ ...SNAPSHOT, ...flagOverrides })).toString('base64');
+        send('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }, { name: 'Access-Control-Allow-Origin', value: '*' }], body });
+      } else {
+        // With the tests' own database (D-631), what the page script cannot see (the SDK's long-polling
+        // <script> tags) goes to the emulator here, never to production
+        send('Fetch.continueRequest', { requestId: m.params.requestId, url: toEmulator(url.href, db) }).then(r => {
+          if (!r.error) return;
+          logs.push(`e2e: cut a request to the production Firebase (D-631): ${url.origin}${url.pathname}`);
+          send('Fetch.failRequest', { requestId: m.params.requestId, errorReason: 'BlockedByClient' });
+        });
+      }
     }
     if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.text + ' ' + (m.params.exceptionDetails.exception?.description || ''));
     if (m.method === 'Runtime.consoleAPICalled' && (m.params.type === 'error' || m.params.type === 'warning')) logs.push(m.params.args.map(a => a.value ?? a.description).join(' '));
@@ -140,10 +154,14 @@ export async function launch({ port: requested, dir, out, width = 390, height = 
   const labKey = liveLabKey();
   if (labKey) await send('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('juegos-de-salon:labs-llave', ${JSON.stringify(labKey)}); } catch (_) {}` });
   if (clock) await send('Page.addScriptToEvaluateOnNewDocument', { source: clockAt(clock === true ? E2E_DAY : clock) });
-  await send('Fetch.enable', { patterns: [{ urlPattern: '*firebaseio.com/flags.json*' }] });
+  // The tests' own Realtime Database (D-631): the page's requests for production go to the emulator,
+  // and anything that still reaches production is cut (the pattern below)
+  if (db) await send('Page.addScriptToEvaluateOnNewDocument', { source: pageShim(db) });
+  await send('Fetch.enable', { patterns: [...FLAGS_URLS, ...(db ? [`*${PROD_HOST}/*`] : [])].map(urlPattern => ({ urlPattern })) });
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true });
   const api = {
     errors, logs,
+    db, // the tests' database the pages use (D-631), or null when they use production
     port, // the Chrome port actually used (the one the system chose, or CDP_PORT's)
     dir,
     /** Sets flag states for this browser on top of the snapshot (D-578): `flags({ 'my-flag': 'all' })`; the next load sees them. */
