@@ -40,7 +40,7 @@ const VIEW_VERSION = 6;
 /** What the panel offers, with each slider's range and step (docs/rally/v2/handling.md §2). */
 const SLIDERS = [
   ['top', 30, 60, 0.5], ['accel', 8, 22, 0.5], ['brake', 15, 40, 1], ['coast', 0, 12, 0.5], ['lat', 14, 32, 0.5],
-  ['assist', 0, 3, 0.1], ['scrub', 0, 6, 0.25], ['steerTime', 0.03, 0.3, 0.01],
+  ['assist', 0, 3, 0.1], ['scrub', 0, 6, 0.25], ['steerTime', 0.03, 0.3, 0.01], ['gripTime', 0, 0.5, 0.01], ['swapTime', 0, 0.8, 0.01],
   ['driftGrip', 1, 1.8, 0.05], ['driftDrag', 0, 4, 0.25], ['driftAngle', 6, 35, 1], ['autoDrift', 0.5, 1.05, 0.05], ['autoHold', 0.05, 0.6, 0.05], ['autoRate', 0.2, 1, 0.05],
   ['boostTop', 1, 1.6, 0.05], ['boostAccel', 0, 40, 1],
   ['wallMu', 0, 2, 0.1], ['wallFlat', 0, 0.5, 0.01], ['hardLoss', 0, 0.6, 0.05], ['stun', 0, 1, 0.05], ['wallDrag', 0, 8, 0.5],

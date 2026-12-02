@@ -201,6 +201,23 @@ ok('the wheel gets what it asks: full lock at the top speed turns a circle of to
   assert.ok(rd / (vd * vd) < r / (v * v), 'tighter than the grip alone could');
 });
 
+ok('the tyres take a moment to swap sides: an early counter-steer does not swing the car at once; the turn-in from straight is crisp', () => {
+  const turnAfter = (g, input, k) => { const th = g.car.th; steps(g, input, k); return E.travelOf(g.car) - th; };
+  // From straight, the turn-in comes at once (as before the tyres took their moment)
+  const a = rolling(straight(), 30);
+  const inAt = turnAfter(a, { ...GO, steer: 0.5 }, 24);
+  // Turning left, then the wheel thrown right: over the next 0.2 s the car turns right less than half as much
+  // (at once, as until 2026-12-02, it was 0.7 of it: a tester, «anticipo la curva… pero dobla inmediato»)
+  const b = rolling(straight(), 30);
+  steps(b, { ...GO, steer: -0.5 }, 36);
+  const swap = turnAfter(b, { ...GO, steer: 0.5 }, 24);
+  assert.ok(inAt < 0, `turned right at once: ${inAt.toFixed(3)} rad`);
+  assert.ok(swap > inAt / 2, `the counter-steer swung the car at once: ${swap.toFixed(3)} rad against ${inAt.toFixed(3)}`);
+  // …and the right turn is there by swapTime × 3 (most of it: by then the road pulls the car back a little)
+  steps(b, { ...GO, steer: 0.5 }, Math.round(120 * T.swapTime * 3));
+  assert.ok(b.car.turn < 0 && b.car.turn <= 0.6 * a.car.turn, `${b.car.turn.toFixed(3)} against ${a.car.turn.toFixed(3)} rad/s`);
+});
+
 ok('turning costs a little speed, and with the thumb centred the car turns back along the road', () => {
   const a = rolling(straight(), 40), b = rolling(straight(), 40);
   steps(a, GO, 60); steps(b, { ...GO, steer: 0.6 }, 60);
