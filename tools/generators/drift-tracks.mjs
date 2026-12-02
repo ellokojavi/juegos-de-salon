@@ -2,21 +2,24 @@
  * Drift: draws the circuits (docs/rally/v2/handling.md §6). A circuit is a closed lap of straights and
  * arcs the engine expands (tracks.js), raced twice, the same for everyone; this tool draws each
  * from a seed, keeps only the draws that meet the standards below, and writes two pools: the week's
- * (circuits.js) and the day's (circuits-day.js).
+ * (circuits.js) and the day's (circuits-day.js); and a third, the special stages (specials.js): roads
+ * from A to B raced once, with the same standards but the closing and the pits (the rally turn, 2026-12-01).
  *
- *   node tools/generators/drift-tracks.mjs            writes both pools (a minute or two)
+ *   node tools/generators/drift-tracks.mjs            writes the pools (a minute or two)
  *   node tools/generators/drift-tracks.mjs --check    says whether the committed circuits meet the standards
  *
  * The standards, proportioned for the car of v2 (flat out near its top speed, drifting through the
  * bends, a barrier each side), each checked here and again by the tests:
  *
  *   1. Closed: the pieces turn exactly 360° and two straights are solved so the road meets its start;
+ *      every other circuit of a pool is mirrored, so half run clockwise (`mirror`);
  *      the start and the finish are one line, on a straight of 170 m or more (110 m after the line).
  *   2. Two laps of 1 450 to 1 750 m: the autopilot (par) races them, from a standing start, in RACE s
  *      (about 40 s a lap; the intermediate's about 41 s, drift-humans.test.mjs).
  *   3. 4 or 5 lines a lap, evenly spaced; none within 25 m of a ramp.
  *   4. Clear of itself: the road never comes within 45 m of another part of itself (80 m apart along it).
- *   5. 11 to 14 bends a lap, both ways: five or more each way of 30° or more and three «S»s or more
+ *   5. 9 to 13 bends a lap (11 to 14 until the rally turn, which gave the lap its hairpin, its chicane
+ *      and its sweeper instead), both ways: five or more each way of 30° or more and three «S»s or more
  *      (`bothWays`); the rights take 45° to 110°. Bends of 36 to 140 m radius, at most one under 42 m a lap (the one to brake for). Long straights
  *      often bend gently on the way (sweepers of 300 to 500 m) or carry a chicane (60 to 85 m, 14° to
  *      22°); some long bends tighten to 0.7 of their radius halfway round. At least one chicane or
@@ -32,6 +35,13 @@
  *  11. After the finish the pits' driver parks the car in its box (within 2 m) in 8 s (finale.js).
  *  12. The simulated expert (pacer.js) races it twice with no rescue, no hard hit and at most two
  *      touches of the barrier in all.
+ *  13. Its own: three or more of a hairpin (one bend, either way, of 165° to 180° at HAIRPIN m, the
+ *      one every driver brakes for), a chicane, a sweeper (a straight made long enough to carry it), a
+ *      bridge (`narrow`: the road eases to 8 m), a ford on a dirt road (`fords`) and a ramp (`features`).
+ *      A bridge and a ford stand on a straight stretch, away from the start, the lines, the ramp's
+ *      landing and each other (`extras`).
+ *  A special stage: 2 500 to 3 100 m, 6 or 7 lines, its finish SPECIAL_RUNOUT m before its end, where
+ *  the car stops on its road; every standard above but 1 and 11.
  *
  * (Until v2: laps of 500 to 850 m on a road 7 m wide, hairpins of 16 m, narrow stretches, forks,
  * animals, gravel; the git history has those standards.)

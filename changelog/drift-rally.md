@@ -1,0 +1,5 @@
+level: minor
+
+- Derrape (lab), the rally turn: two of its three settings are now dirt roads, with wheel ruts, an earth bank and a tape instead of the kerb and the rail, and dust from the wheels; the plain keeps its paved road. Half the circuits run clockwise, and each has three or more of a hairpin to brake for, a chicane, a long sweeper, a narrow bridge, a ford that slows the car, or a ramp. A new choice under «Empezar»: «🚩 Etapa», a road from A to B raced once, as a trial.
+- Derrape (lab): the crowd answers the driver. A drift in front of it makes it jump higher and throw more confetti; a hit on the barrier makes it duck and groan. On the last lap more people come, some hold flares in the car's colour and cowbells ring. Banners carry the player's flag and name, tents and vans stand along the straights, and each setting dresses its people its own way.
+- Derrape (lab): the ghosts are a pale car of their own and no longer stand on the player's car at the start; the standings fold to the player's place and open when it changes; the camera stands further back, so more road shows; a line's banner hangs over the road instead of reading as a yellow stripe on it.
