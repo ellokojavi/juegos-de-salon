@@ -26,6 +26,7 @@
  *   encode(ghost) / decode(text)    → a ghost as the board keeps it (a string) and back
  */
 import { SAMPLE_MS, GHOST_V } from './ghost.js';
+import { weekOf } from './tracks.js';
 import { levelAt, raceOf } from './pacer.js';
 
 export const RIVALS = 3;
@@ -120,10 +121,26 @@ export function decode(text) {
 }
 
 /**
- * The circuit's key on the board: its id and its length, so a circuit drawn again starts a new board;
- * the id carries ERA, so the boards started again when the pads began to push instead of taking seconds
- * off (2026-12-02: a time with clocks taken off is not the same race). The rules allow
- * `[a-z0-9]{1,12}-[0-9]{2,5}` (firebase/database.rules.json): the ids are 6 letters at most.
+ * The course's key on the board, `<id><ERA><week>-<length>` (c07b2970-1612): its id and its length, so a
+ * course drawn again starts a new board; ERA, so the boards started again when the pads began to push
+ * instead of taking seconds off (2026-12-02: a time with clocks taken off is not the same race); and the
+ * week (tracks.js `weekOf`), so each week's ranking starts empty (the owner, 2026-12-02: «agrega ranking
+ * semanal. Una pista nueva vendrá cada semana»), and a course that comes back weeks later starts again.
+ * The rules allow `[a-z0-9]{1,12}-[0-9]{2,5}` (firebase/database.rules.json): an id of 6 letters at
+ * most, the era and a week of 4 digits (until the year 2161) fit.
  */
 export const ERA = 'b';
-export const boardKey = track => `${track.id}${ERA}-${Math.round(track.length)}`;
+export const boardKey = (track, ms = Date.now()) => `${track.id}${ERA}${weekOf(ms)}-${Math.round(track.length)}`;
+/** Whether a run kept on this phone was driven this week (`wk`, set at the finish): only such a run goes on the week's board. */
+export const thisWeek = (ghost, ms = Date.now()) => !!ghost && ghost.wk === weekOf(ms);
+
+/**
+ * Who the rivals are, in words (the owner, 2026-12-02: «Daddy + dos computadores con niveles distintos» o
+ * «Daddy, Juanjo y un computador»): the players by the names the ranking shows, the virtual drivers
+ * counted with `bots` (rules.js `rivalsBots`: one, two, three of them); a 🤖 each until then, and a line
+ * saying what the robot is.
+ */
+export function rivalsWords(rivals, bots, lang) {
+  const names = rivals.filter(r => r.kind !== 'virtual').map(r => r.n || r.name), n = rivals.length - names.length;
+  return new Intl.ListFormat(lang, { type: 'conjunction' }).format([...names, ...(n ? [bots[Math.min(n, bots.length) - 1]] : [])]);
+}

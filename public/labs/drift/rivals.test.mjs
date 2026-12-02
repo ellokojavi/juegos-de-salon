@@ -5,8 +5,10 @@
  */
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
-import { TRACKS, ROTATION } from './tracks.js';
-import { SPREAD, EASY, ladder, floorOf, realistic, choose, encode, decode, boardKey, RIVALS, LADDER, FLOOR } from './rivals.js';
+import { TRACKS, ROTATION, WEEKS, weekOf, courseName } from './tracks.js';
+import { LOCALES } from './rules.js';
+const RULES_ES = LOCALES.es.ui, RULES_EN = LOCALES.en.ui;
+import { SPREAD, EASY, ladder, floorOf, realistic, choose, encode, decode, boardKey, thisWeek, rivalsWords, RIVALS, LADDER, FLOOR } from './rivals.js';
 import { pacerGhost, raceOf, ACE } from './pacer.js';
 
 let n = 0;
@@ -104,10 +106,32 @@ await ok('a real run is believed only if it could have been driven', () => {
   assert.equal(realistic(null, track, floor), false);
 });
 
-await ok('a circuit’s key on the board is its id and length', () => {
-  assert.match(boardKey(track), /^c\d\db-\d{3,4}$/);
-  assert.match(boardKey(E.buildTrack(TRACKS.mercer)), /^mercerb-\d{4}$/);
-  assert.match(boardKey(E.buildTrack(TRACKS.mercer)), /^[a-z0-9]{1,12}-[0-9]{2,5}$/, 'the rules\' key');
+await ok('a course’s key on the board is its id, the era, the week and its length: each week a board of its own', () => {
+  const now = Date.UTC(2026, 11, 2, 18), week = weekOf(now), next = now + 7 * 864e5;
+  assert.equal(boardKey(track, now), `${track.id}b${week}-${Math.round(track.length)}`);
+  assert.notEqual(boardKey(track, now), boardKey(track, next), 'next week, another board');
+  assert.equal(boardKey(track, now), boardKey(track, now + 864e5), 'the same week, the same board');
+  // (the longest id, a week of 4 digits until 2161: the rules' key)
+  for (const id of [...WEEKS, 'mercer']) assert.match(boardKey(E.buildTrack(TRACKS[id]), Date.UTC(2161, 0, 1)), /^[a-z0-9]{1,12}-[0-9]{2,5}$/, id);
+  // (only a run of this week goes on the week's board)
+  assert.ok(thisWeek({ wk: week }, now) && !thisWeek({ wk: week - 15 }, now) && !thisWeek({}, now) && !thisWeek(null, now));
+});
+
+await ok('every course of the weeks has a name for the cover', () => {
+  for (const id of [...WEEKS, 'mercer']) assert.ok(courseName(id).length >= 4, id);
+  assert.equal(courseName('mercer'), 'Mercer Island');
+  assert.equal(new Set(WEEKS.map(courseName)).size, WEEKS.length, 'no two alike');
+});
+
+await ok('who the rivals are, in words: the players by name, the computers counted', () => {
+  const p = n => ({ kind: 'real', n }), s = n => ({ kind: 'stand', n }), v = { kind: 'virtual' };
+  const es = list => rivalsWords(list, RULES_ES.rivalsBots, 'es');
+  assert.equal(es([p('Daddy'), p('Juanjo'), v]), 'Daddy, Juanjo y un computador');
+  assert.equal(es([p('Daddy'), v, v]), 'Daddy y dos computadores con niveles distintos');
+  assert.equal(es([v, v, v]), 'tres computadores con niveles distintos');
+  assert.equal(es([p('Luis'), s('Pedro'), s('Jiri')]), 'Luis, Pedro y Jiri');
+  assert.equal(rivalsWords([p('Daddy'), v, v], RULES_EN.rivalsBots, 'en'), 'Daddy and two computers at different levels');
+  assert.ok(!/🤖/.test(es([v, v, v])) && !/ [,.]/.test(es([p('A'), v, v])), 'no robot, no space before a comma');
 });
 
 console.log(`\n${n} tests, all green`);

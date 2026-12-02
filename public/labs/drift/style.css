@@ -14,7 +14,9 @@
 #screen-play.active { display: block; animation: none; }
 body.jugando { overflow: hidden; }
 /* The shared 3, 2, 1, ¡A jugar! (base.css .cuenta) seen through: over the stage, the car behind it */
-body.jugando .cuenta { background: transparent; backdrop-filter: none; text-shadow: var(--shadow-text); }
+/* (and touched through: a thumb put down during the count is on the stage, the controls have it at «¡A jugar!»;
+   the owner, 2026-12-02: «si el jugador tiene el pulgar presionado en el countdown, no lo ignores») */
+body.jugando .cuenta { background: transparent; backdrop-filter: none; text-shadow: var(--shadow-text); pointer-events: none; }
 body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) var(--s-16); border-radius: var(--r-pill); background: var(--drift-shade); }
 .dr-stage {
   position: fixed; inset: 0; z-index: 20; overflow: hidden; background: var(--bg);
@@ -263,6 +265,10 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 .dr-livery-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--s-8); }
 .dr-livery-who { margin: 0; align-self: center; font-size: var(--fs-90); color: var(--muted); }
 /* Who the rivals are, under the choice of ghost (rivals.js): one line each, quiet */
+/* The week's course on the cover: its shape and «Esta semana: …» on one line (the owner, 2026-12-02) */
+.dr-week { display: flex; align-items: center; justify-content: center; gap: var(--s-8); font: 900 var(--fs-100) var(--font-body); color: var(--ink); }
+.dr-week[hidden] { display: none; }
+.dr-week-shape { width: 36px; height: 36px; flex: none; }
 .dr-rivals { margin: 0; display: flex; flex-direction: column; gap: var(--s-2); text-align: center; font-size: var(--fs-90); color: var(--muted); }
 .dr-rivals a { color: var(--cyan); }
 .dr-livery-who a { color: var(--cyan); }
@@ -272,11 +278,14 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 .dr-number input::-webkit-inner-spin-button, .dr-number input::-webkit-outer-spin-button { appearance: none; margin: 0; }
 
 
-/* A short phone (320×568): with every choice above «Empezar» (the circuit or the stage, whom you race, the car;
+/* A short phone (320×568): with every choice above «Empezar» (the week's course, whom you race, the car;
    the owner, 2026-12-01), a smaller icon and a lower folded car keep «Empezar» above the fold, as Picas y Famas
    and Tambaleo do */
 @media (max-height: 620px) {
   #screen-intro .intro-hero .icon { font-size: var(--fs-200); }
+  /* With the week's line on the cover its shape is the picture, so the 🏁 over the title steps aside
+     (the owner, 2026-12-02: «Esta semana: …» added above the choices) */
+  body:has(#week:not([hidden])) #screen-intro .intro-hero .icon { display: none; }
   .dr-livery-head:not([aria-expanded="true"]) .dr-livery-3d { height: 3rem; }
 }
 

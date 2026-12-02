@@ -60,14 +60,14 @@ for (const width of [375, 320]) {
   await b.evaluate("scrollTo(0, 0); 1");
   await doubleTap(b, '#btn-play');
   ok(await b.until("document.querySelector('#screen-play.active') && !!window.__drift.g", 2000), `${width}: «Jugar» opens the stage`);
-  // The 3, 2, 1, ¡A jugar! over the stage, the car seen through it (the owner, 2026-12-01); no control
-  // until «¡A jugar!» has gone
+  // The 3, 2, 1, ¡A jugar! over the stage, the car seen through it (the owner, 2026-12-01); control with
+  // «¡A jugar!», while it fades (the owner, 2026-12-02: «poco o nada de tiempo entre el "A jugar" y la partida»)
   ok(await b.until("!!document.getElementById('cuenta')", 1000), `${width}: the countdown starts over the stage`);
   ok(await b.evaluate("getComputedStyle(document.getElementById('cuenta')).backgroundColor === 'rgba(0, 0, 0, 0)'"), `${width}: the countdown is see-through (the car behind it)`);
   ok(await b.until("document.querySelector('.cuenta-num')?.textContent === '¡A jugar!'", 4500), `${width}: it ends «¡A jugar!»`);
-  ok(await b.evaluate("!window.__drift.S.live"), `${width}: no control while «¡A jugar!» shows`);
+  ok(await b.until("window.__drift.S.live && !!document.getElementById('cuenta')", 300), `${width}: control comes with «¡A jugar!», while it still shows`);
   await b.shot(`countdown-${width}`);
-  ok(await b.until("!document.getElementById('cuenta') && window.__drift.S.live", 2500), `${width}: control comes when it has gone`);
+  ok(await b.until("!document.getElementById('cuenta')", 2500), `${width}: then «¡A jugar!» goes`);
   // Touch, through the page's real controls: pointer events on the stage, relative to where each thumb lands
   const box = JSON.parse(await b.evaluate("JSON.stringify(document.getElementById('stage').getBoundingClientRect())"));
   const finger = (id, x, y) => b.evaluate(`(() => { const s = document.getElementById('stage'), o = { pointerId: ${id}, clientX: ${x}, clientY: ${y}, bubbles: true, button: 0 };
@@ -148,7 +148,20 @@ for (const width of [375, 320]) {
   if (width === 375) {
     // Paused when hidden, and a reload offers to continue the run
     await b.evaluate("document.getElementById('btn-again').click(); 1");
-    ok(await b.until("!document.getElementById('cuenta') && window.__drift.S.live", 7000), `${width}: «Jugar otra vez» starts a new run`);
+    // A thumb put down during the count is not ignored: it drives from «¡A jugar!» (the owner, 2026-12-02:
+    // «si el jugador tiene el pulgar presionado en el countdown, no lo ignores»); the count lets it through
+    ok(await b.until("document.querySelector('.cuenta-num')?.textContent === '2'", 4000), `${width}: «Jugar otra vez» counts again`);
+    const under = "document.elementFromPoint(innerWidth / 2, innerHeight * 0.7)";
+    ok(await b.evaluate(`(e => !!e && !e.closest('.cuenta') && !!e.closest('#stage'))(${under})`), `${width}: a thumb during the count lands on the stage, not on the count`);
+    await b.evaluate(`(e => { e.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 9, clientX: innerWidth / 2, clientY: innerHeight * 0.7, bubbles: true, button: 0 })); return 1 })(${under})`);
+    await sleep(300);
+    ok(!(await b.evaluate('window.__drift.S.live')) && (await b.evaluate('window.__drift.g.car.v')) === 0, `${width}: no control during the count, the car still`);
+    ok(await b.until("document.querySelector('.cuenta-num')?.textContent === '¡A jugar!'", 3000), `${width}: the count reaches «¡A jugar!» with the thumb down`);
+    const go = Date.now();
+    const moved = await b.until("window.__drift.S.live && window.__drift.g.car.v > 0.5", 1500), after = Date.now() - go;
+    ok(moved && after < 400, `${width}: the thumb held through the count drives at «¡A jugar!» (the car moving ${after} ms after it)`);
+    await lift(9);
+    ok(await b.until("!document.getElementById('cuenta') && window.__drift.S.live", 3000), `${width}: «Jugar otra vez» starts a new run`);
     // The phone's Back mid-run: the same pause as ⏸ (back-guard.js askWith; the owner, 2026-12-02), never the sheet
     await b.evaluate("window.__oldRun = window.__drift.g; history.back(); 1");
     ok(await b.until("!document.getElementById('pause').hidden && window.__drift.S.paused", 2000) && await b.evaluate("!document.getElementById('back-guard') && !!document.getElementById('btn-restart').textContent && !!document.getElementById('btn-leave').textContent"), `${width}: Back mid-run opens the pause: go on, restart or quit`);
@@ -327,7 +340,8 @@ for (const width of [375, 320]) {
       const P = await import('/labs/drift/pacer.js'), R = await import('/labs/drift/rivals.js');
       const track = E.buildTrack(T.TRACKS[T.courseFor(Date.now())]), k = R.boardKey(track);
       const ana = P.pacerGhost(track, { level: 'expert' }), luis = P.pacerGhost(track, { level: 'intermediate' }), me = P.pacerGhost(track, { level: 'novice' });
-      Gh.keep({ ...me, sim: undefined });
+      // (a run of this week: only such a run goes on the week's board)
+      Gh.keep({ ...me, sim: undefined, wk: T.weekOf(Date.now()) });
       const at = Date.now(), cheat = { ...ana, time: 30000, clock: 30000 + (ana.clock - ana.time) };
       const times = { aaaa0001: { t: ana.time, n: 'Ana', co: 'CL', at }, aaaa0002: { t: luis.time, n: 'Luis', at }, aaaa0003: { t: 30000, n: 'Rayo', at } };
       const ghosts = { aaaa0001: { t: ana.time, g: R.encode(ana) }, aaaa0002: { t: luis.time, g: R.encode(luis) }, aaaa0003: { t: 30000, g: R.encode(cheat) } };
@@ -349,6 +363,12 @@ for (const width of [375, 320]) {
     ok(JSON.stringify(aboveMe) === JSON.stringify(rv.map(r => r.n)), `320: rivals: the very three the ranking shows above the player (${JSON.stringify(aboveMe)})`);
     const box = (await b.evaluate("document.getElementById('ghost-rivals').hidden ? '' : document.getElementById('ghost-rivals').textContent")).replace(/ /g, ' ');
     ok(box === `Tus rivales: ${rv[0].n}, ${rv[1].n} y ${rv[2].n}.`, `320: rivals: the cover names them, nothing more («${box}»)`);
+    // (under the choice of whom to race: the owner, 2026-12-02)
+    ok(await b.evaluate("document.getElementById('ghost-pick').nextElementSibling?.id === 'ghost-rivals'"), '320: rivals: the line sits right under the choice');
+    // The week's course on the cover, its name and its shape (the owner, 2026-12-02: «Esta semana: Mercer Island»)
+    const week = await b.evaluate("document.getElementById('week').hidden ? '' : document.getElementById('week-name').textContent");
+    ok(/^Esta semana: \S/.test(week) && await b.evaluate("(c => c.width > 0 && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0))(document.getElementById('week-shape'))"), `320: cover: the week's course by name, its shape drawn («${week}»)`);
+    ok(await b.evaluate(`(k => /^[a-z0-9]{1,12}-[0-9]{2,5}$/.test(k) && /b\\d{4}-/.test(k))('${seeded.k}')`), `320: the board is the week's (${seeded.k})`);
     ok(await b.evaluate("document.querySelector('#ghost-pick [data-v=rivals], #ghost-pick button:last-child').textContent.includes('Los 3 de arriba')"), '320: rivals: the choice says they are the three above');
     ok(await b.evaluate(`(r => r?.t === ${seeded.me})(JSON.parse(localStorage.getItem('juegos-de-salon:prueba:records-db')).driftTimes['${seeded.k}']['${seeded.jid}'])`), '320: rivals: the record on this phone went up to the board');
     // The circuit's ranking on the cover (the owner, 2026-12-01): the first three with their medals, among
@@ -358,7 +378,7 @@ for (const width of [375, 320]) {
     ok(board.some(x => /Jiri|Mica|Pedro|Sofía/.test(x)) && !board.some(x => /Rayo/.test(x)), '320: cover ranking: the stand-ins from the all-round ranking, no impossible time');
     ok(board.some(x => /Eva \(tú\)/.test(x)), "320: cover ranking: the player's own row");
     // As every game's cover (C-8, cover-dialogs): «Empezar», then «📖 Instrucciones» and «👤 Entrar» in one
-    // row, the steps folded into a dialog; the ranking with its tabs «Siempre» and «Amigos»
+    // row, the steps folded into a dialog; the ranking with its tabs «Semana» and «Amigos» (the week's, since 2026-12-02)
     ok(await b.evaluate("!!document.getElementById('btn-instrucciones') && !!document.getElementById('btn-cuenta') && !document.querySelector('#screen-intro details.panel')"), '320: cover: «Instrucciones» and «Entrar» as every cover, the steps not on the page');
     // The instructions show the thumb at work (how-demo.js; the owner, 2026-12-01): open, the car is driven
     // and the mark's dot moves; closed, it stops
@@ -371,11 +391,11 @@ for (const width of [375, 320]) {
     await sleep(400);
     const still = await b.evaluate(dotAt); await sleep(800);
     ok(await b.evaluate(dotAt) === still, '320: instructions: closed, the demo stops');
-    ok(await b.evaluate("[...document.querySelectorAll('#board .rk-seg button')].map(x => x.textContent).join() === 'Siempre,Amigos' && document.querySelector('#board .rk-seg .on').dataset.p === 'siempre'"), '320: cover ranking: the tabs «Siempre» (on) and «Amigos»');
+    ok(await b.evaluate("[...document.querySelectorAll('#board .rk-seg button')].map(x => x.textContent).join() === 'Semana,Amigos' && document.querySelector('#board .rk-seg .on').dataset.p === 'semana'"), '320: cover ranking: the tabs «Semana» (on) and «Amigos»');
     await b.evaluate("document.querySelector('#board .rk-seg [data-p=amigos]').click(); 1");
     const friends = await b.evaluate("document.querySelector('#board .rk-lista').innerText.replace(/\\s+/g, ' ')");
     ok(/Eva \(tú\)/.test(friends) && !/Mica|Pedro|Jiri/.test(friends), `320: cover ranking: «Amigos» has the player and no stand-in («${friends}»)`);
-    await b.evaluate("document.querySelector('#board .rk-seg [data-p=siempre]').click(); 1");
+    await b.evaluate("document.querySelector('#board .rk-seg [data-p=semana]').click(); 1");
     await b.evaluate("document.getElementById('board').scrollIntoView({ block: 'center' }); 1");
     await b.shot('cover-ranking-320');
     await b.evaluate("scrollTo(0, 0); 1");

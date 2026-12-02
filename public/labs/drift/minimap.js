@@ -6,6 +6,7 @@
  *
  *   minimap(canvas) → { draw(g, ghost) }   draws the run `g` (its track, its progress, its gate) and the ghost's pose, if any (or each of a list)
  *   doneShare(g) → 0…1               the share of the lap behind the car
+ *   outline(canvas, track)           the course's shape alone, for the cover's «Esta semana» (the owner, 2026-12-02)
  */
 import { COLOURS, current as livery } from './livery.js';
 const SIZE = 76, PAD = 7, STEP = 3;
@@ -72,4 +73,30 @@ export function minimap(canvas) {
       x.fillStyle = COLOURS[livery().colour] || ink.car; x.beginPath(); x.arc(c.x, c.y, 3, 0, Math.PI * 2); x.fill();
     },
   };
+}
+
+/**
+ * The course's shape alone (the cover's «Esta semana: …», the owner, 2026-12-02: «un indicador que
+ * muestre el circuito actual con su nombre y su forma»): its road, north up, fitted into the canvas's
+ * square, in yellow, and a white dot where it starts.
+ */
+export function outline(canvas, track) {
+  const css = canvas.clientWidth || canvas.width, dpr = Math.min(3, globalThis.devicePixelRatio || 1);
+  canvas.width = canvas.height = Math.round(css * dpr);
+  const x = canvas.getContext('2d'), pad = css * 0.1;
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  x.clearRect(0, 0, css, css);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of track.pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+  const k = (css - 2 * pad) / Math.max(x1 - x0, y1 - y0, 1), ox = (css - (x1 - x0) * k) / 2, oy = (css - (y1 - y0) * k) / 2;
+  const at = p => [ox + (p.x - x0) * k, css - oy - (p.y - y0) * k];
+  x.lineJoin = x.lineCap = 'round';
+  x.strokeStyle = getComputedStyle(canvas).getPropertyValue('--yellow').trim() || '#ffd23f';
+  x.lineWidth = Math.max(2, css / 22);
+  x.beginPath();
+  track.pts.forEach((p, i) => { if (i % STEP && i !== track.pts.length - 1) return; const [a, b] = at(p); i ? x.lineTo(a, b) : x.moveTo(a, b); });
+  if (track.loop) x.closePath();
+  x.stroke();
+  const [sx, sy] = at(track.pts[0]);
+  x.fillStyle = '#ffffff'; x.beginPath(); x.arc(sx, sy, x.lineWidth * 1.1, 0, Math.PI * 2); x.fill();
 }
