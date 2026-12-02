@@ -14,7 +14,7 @@
  * standing), so the scene can lift them in a wave.
  */
 import { rgb } from './gl3d.js';
-import { CROWD, PIT, seeded } from './scenery.js';
+import { CROWD, PIT, seeded, fanPose, PHOTO } from './scenery.js';
 import { runs } from './font5x7.js';
 
 const LOOK = {
@@ -67,9 +67,10 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null) {
     box(-0.02, 0, 1.8, 0.105, 0.105, 0.03, hair); box(-0.08, 0, 1.7, 0.04, 0.1, 0.09, hair);
   }
   }
-  // The arms: 0 down, 1 both up (cheering), 2 one up with a flag, 3 holding a phone up, 4 hands on hips
+  // The arms: 0 down, 1 both up (cheering), 2 one up with a flag, 3 a camera or a phone up to the face
+  // (scenery.js `fanPose`), 4 hands on hips
   // Cheering (the car near): whoever had their arms down or on their hips throws them up
-  const calm = outfit ? outfit.pose : (v >> 2) % 5, pose = cheering && calm !== 2 && calm !== 3 && calm !== 5 ? 1 : calm;
+  const calm = outfit ? outfit.pose : fanPose(v), pose = cheering && calm !== 2 && calm !== 3 && calm !== 5 ? 1 : calm;
   for (const side of [1, -1]) {
     if (pose === 6 && side < 0) continue;   // the marshal's right arm: drawn with the flag (marshalMesh)
     const l = side * 0.27;
@@ -80,9 +81,18 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null) {
         m.box(bx, by, bz, 0.012 * k, 0.012 * k, 0.3 * k, h, rgb('#e8e8ea'));
         box(0, l * 1.1 + 0.25, 2.35, 0.006, 0.24, 0.15, col(CROWD.flags, v));
       }
-    } else if (pose === 3) {
-      box(0.12, l * 0.75, 1.36, 0.14, 0.05, 0.05, shirt);
-      if (side > 0) { box(0.3, 0, 1.52, 0.012, 0.06, 0.1, rgb(LOOK.phone)); box(0.29, 0, 1.52, 0.005, 0.05, 0.085, rgb(LOOK.screen)); }
+    } else if (pose === PHOTO) {
+      // Both forearms up to the face, holding it there: a camera (half of them, a lens toward the road)
+      // or a phone held up flat, its screen toward the fan
+      box(0.08, l * 0.8, 1.42, 0.05, 0.05, 0.14, shirt); box(0.17, l * 0.45, 1.6, 0.1, 0.045, 0.045, shirt);
+      box(0.26, l * 0.3, 1.66, 0.04, 0.04, 0.04, skin);
+      if (side > 0 && v % 2) {
+        box(0.3, 0, 1.69, 0.05, 0.11, 0.065, rgb(LOOK.phone)); box(0.3, 0.06, 1.77, 0.035, 0.035, 0.02, rgb(LOOK.phone));
+        box(0.39, -0.02, 1.68, 0.05, 0.045, 0.045, rgb('#2a2a30')); box(0.445, -0.02, 1.68, 0.006, 0.035, 0.035, rgb('#6a8ab0'));
+        box(0.33, 0.07, 1.77, 0.012, 0.02, 0.015, rgb('#f4f4f4'));
+      } else if (side > 0) {
+        box(0.3, 0, 1.72, 0.008, 0.075, 0.12, rgb(LOOK.phone)); box(0.29, 0, 1.72, 0.004, 0.065, 0.105, rgb(LOOK.screen));
+      }
     } else if (pose === 5 && side > 0) {
       // The lollipop: the arm out toward the road, a stick and a round board facing the car
       box(0.22, l * 0.9, 1.4, 0.2, 0.05, 0.05, shirt); box(0.44, l * 0.9, 1.4, 0.05, 0.05, 0.05, skin);
