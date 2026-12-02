@@ -46,6 +46,7 @@ import { order as standOrder, EVERY_MS as STAND_MS } from './standings.js';
 import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS } from './tuning.js';
 import { ladder, floorOf, realistic, choose as chooseRivals } from './rivals.js';
 import { above, mine as boardMine, ghostOf, submit as boardSubmit } from './board.js';
+import { standIns, boardRows } from './cover-board.js';
 import { jugador } from '../../assets/js/jugador.js';
 import { bandera } from '../../assets/js/records.js';
 // Its game.json as a module (node tools/generators/manifests.mjs): the facts are read from there
@@ -136,8 +137,53 @@ async function findRivals(track) {
   }
   return { rivals: [], rank: null, profile: !!jid };
 }
+/* ---------------- The circuit's ranking on the cover (cover-board.js) ---------------- */
+const BD = { id: '', data: null, names: new Map() };
+const STAND_PICK = [0, 2, 5];
+/** The board's first three (real times, and for now the stand-ins), and the player's row under them. */
+async function findBoard(track) {
+  const virtual = await ladderFor(track), floor = floorOf(virtual);
+  const J = await jugador().catch(() => null), jid = J?.yo()?.jid || null;
+  const own = loadGhost(track.id, track.length);
+  const [real, online] = J ? await Promise.all([
+    above(J, track, null).then(v => v.rows.filter(r => r.t >= floor)).catch(() => []),
+    jid ? boardMine(J, track).catch(() => null) : null,
+  ]) : [[], null];
+  if (J && !BD.names.has(track.id)) BD.names.set(track.id, await standIns(J, track.id).catch(() => []));
+  const t = [own?.time, online].filter(Number.isFinite);
+  // (the fastest, the third and the sixth of the ladder: three times apart like a real board's, not a tie)
+  const fastest = virtual.slice().sort((a, b) => a.ghost.time - b.ghost.time);
+  return boardRows({ real, virtual: STAND_PICK.map(i => fastest[i]).filter(Boolean), names: BD.names.get(track.id) || [], me: { jid, t: t.length ? Math.min(...t) : null, n: J?.yo()?.n, co: J?.yo()?.co } });
+}
+function refreshBoard() {
+  if (TEST) return;
+  const def = stage();
+  if (!def) return;
+  if (BD.id !== def.id) { BD.id = def.id; BD.data = null; }
+  const id = def.id;
+  BD.busy = findBoard(builtOf(def)).catch(() => ({ top: [], mine: null }))
+    .then(d => { if (BD.id === id) { BD.data = d; paintBoard(); } return d; });
+  paintBoard();
+}
+/** The ranking panel, as the site's (ranking.css): a medal or the place, the flag and name, the time. */
+function paintBoard() {
+  const box = $('#board');
+  box.hidden = TEST;
+  if (TEST) return;
+  const R = C.rk, d = BD.data;
+  const row = r => el('div', { class: 'rk-fila' + (r.yo ? ' yo' : '') },
+    el('span', { class: 'rk-puesto' }, ['🥇', '🥈', '🥉'][r.place - 1] || `${r.place}`),
+    el('span', { class: 'rk-nombre' }, el('span', { class: 'rk-n' }, r.yo && !r.n ? T.boardYou : [bandera(r.co), r.n].filter(Boolean).join('\u00a0')), r.yo && r.n ? el('small', {}, `(${R.you})`) : null),
+    el('span', { class: 'rk-puntos' }, E.clock(r.t).slice(0, -1)));
+  const list = !d ? [el('p', { class: 'muted rk-centro' }, R.loading)]
+    : !d.top.length ? [el('p', { class: 'muted rk-centro' }, R.empty)]
+    : [...d.top.map(row), ...(d.mine ? [el('div', { class: 'rk-sep', 'aria-hidden': 'true' }, '⋯'), row(d.mine)] : [])];
+  box.replaceChildren(el('p', { class: 'lead rk-titulo' }, fmt(R.titleOf, { game: T.title })), el('p', { class: 'muted rk-hint' }, T.boardHint), el('div', { class: 'rk-lista' }, ...list));
+}
+
 /** Works the rivals out for the stage the cover shows (kept while it does it, if it is the same stage). */
 function refreshRivals() {
+  refreshBoard();
   if (TEST) return;
   const def = stage();
   if (!def) return;
@@ -159,7 +205,7 @@ function paintRivals() {
   const named = r => r.kind === 'virtual' ? `🤖\u00a0${E.clock(r.t).slice(0, -2)}` : `${r.name}\u00a0${E.clock(r.t).slice(0, -2)}`;
   const lines = [d.rivals.length ? fmt(T.rivalsList, { list: d.rivals.map(named).join(' · ') }) : T.rivalsNone];
   if (d.rivals.some(r => r.kind === 'virtual')) lines.push(T.rivalsVirtual);
-  if (d.rank) lines.push(fmt(T.rivalsRank, { n: d.rank }));
+  // (the player's place is the ranking's, under it: one number, not two)
   const nodes = lines.map(x => el('span', {}, x));
   if (!d.profile) {
     const [before, after] = T.rivalsNoProfile.split('{perfil}');

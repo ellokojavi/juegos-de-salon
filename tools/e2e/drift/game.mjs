@@ -307,7 +307,7 @@ for (const width of [375, 320]) {
       const at = Date.now(), cheat = { ...ana, time: 30000, clock: 30000 + (ana.clock - ana.time) };
       const times = { aaaa0001: { t: ana.time, n: 'Ana', co: 'CL', at }, aaaa0002: { t: luis.time, n: 'Luis', at }, aaaa0003: { t: 30000, n: 'Rayo', at } };
       const ghosts = { aaaa0001: { t: ana.time, g: R.encode(ana) }, aaaa0002: { t: luis.time, g: R.encode(luis) }, aaaa0003: { t: 30000, g: R.encode(cheat) } };
-      localStorage.setItem('juegos-de-salon:prueba:records-db', JSON.stringify({ driftTimes: { [k]: times }, driftGhosts: { [k]: ghosts } }));
+      localStorage.setItem('juegos-de-salon:prueba:records-db', JSON.stringify({ driftTimes: { [k]: times }, driftGhosts: { [k]: ghosts }, records: { todoterreno: { siempre: { bbbb0001: { n: 'Jiri', co: 'US', s: 90, ms: 1, k: 1 }, bbbb0002: { n: 'Mica', co: 'CL', s: 80, ms: 1, k: 2 }, bbbb0003: { n: 'Pedro', co: 'BR', s: 70, ms: 1, k: 3 }, bbbb0004: { n: 'Sofía', co: 'AR', s: 60, ms: 1, k: 4 } } } } }));
       // A profile on this phone (the test store), so its record goes up to the board from the cover
       const { jugador } = await import('/assets/js/jugador.js'); const J = await jugador(); await J.crear('Eva', '1234');
       return JSON.stringify({ k, ana: ana.time, luis: luis.time, me: me.time, jid: J.yo().jid });
@@ -318,8 +318,18 @@ for (const width of [375, 320]) {
     ok(rv.length === 3 && rv[0].name === '🇨🇱\u00a0Ana' && rv[1].name === 'Luis' && rv[2].kind === 'virtual' && rv[2].t < seeded.me && rv[2].t > seeded.luis, `320: rivals: the two real players above, then a virtual driver just above this phone's time (${JSON.stringify(rv)})`);
     ok(!rv.some(r => r.name === 'Rayo'), '320: rivals: a time no person could drive is left out');
     const box = (await b.evaluate("document.getElementById('ghost-rivals').hidden ? '' : document.getElementById('ghost-rivals').textContent")).replace(/\u00a0/g, ' ');
-    ok(/^Tus rivales: 🇨🇱 Ana \d:\d\d\.\d · Luis \d:\d\d\.\d · 🤖 \d:\d\d\.\d\.🤖 = piloto virtual de tu nivel\.Vas 3\.º en este circuito\.$/.test(box), `320: rivals: the cover names them and the place («${box}»)`);
+    ok(/^Tus rivales: 🇨🇱 Ana \d:\d\d\.\d · Luis \d:\d\d\.\d · 🤖 \d:\d\d\.\d\.🤖 = piloto virtual de tu nivel\.$/.test(box), `320: rivals: the cover names them and the place («${box}»)`);
     ok(await b.evaluate(`(r => r?.t === ${seeded.me})(JSON.parse(localStorage.getItem('juegos-de-salon:prueba:records-db')).driftTimes['${seeded.k}']['${seeded.jid}'])`), '320: rivals: the record on this phone went up to the board');
+    // The circuit's ranking on the cover (the owner, 2026-12-01): the first three with their medals, among
+    // them names borrowed from the all-round ranking for now, and the player's own row
+    ok(await b.until("document.querySelectorAll('#board .rk-fila').length >= 3", 15000), '320: cover ranking: shown under «Jugar»');
+    const board = JSON.parse(await b.evaluate("JSON.stringify([...document.querySelectorAll('#board .rk-fila')].map(f => f.innerText.replace(/\\s+/g, ' ').trim()))"));
+    ok(/^🥇 /.test(board[0]) && /^🥈 /.test(board[1]) && /^🥉 /.test(board[2]) && board.every(x => /\d:\d\d\.\d\d$/.test(x)), `320: cover ranking: medals and times (${JSON.stringify(board)})`);
+    ok(board.some(x => /Jiri|Mica|Pedro|Sofía/.test(x)) && !board.some(x => /Rayo/.test(x)), '320: cover ranking: the stand-ins from the all-round ranking, no impossible time');
+    ok(board.some(x => /Eva \(tú\)/.test(x)), "320: cover ranking: the player's own row");
+    await b.evaluate("document.getElementById('board').scrollIntoView({ block: 'center' }); 1");
+    await b.shot('cover-ranking-320');
+    await b.evaluate("scrollTo(0, 0); 1");
     await b.shot('rivals-cover-320');
     await b.evaluate("document.getElementById('btn-play').click(); 1");
     ok(await b.until('window.__drift.S.live && window.__drift.ghosts === 3', 7000), '320: rivals: the run races three ghosts');
