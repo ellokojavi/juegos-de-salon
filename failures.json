@@ -8783,7 +8783,11 @@
       "error": "✗ 320: rivals: the standings follow the race (the gaps change)",
       "signature": "2af9f7d892",
       "date": "2026-12-02T22:43:26.496Z",
-      "fix": null,
+      "fix": {
+        "commit": "9efb537b8609b345720b28da88947c82b1aba288",
+        "date": "2026-12-02T23:18:08.339Z",
+        "stat": "5 file(s) +25 −7: changelog/drift-record-line.md, docs/games/drift.md, public/labs/drift/game.js, public/labs/drift/rules.js, tools/e2e/drift/game.mjs"
+      },
       "flaky": false
     }
   ]
