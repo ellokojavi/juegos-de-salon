@@ -14,7 +14,9 @@
  * tyres hold at that speed (`lat`), and gets it. A finger down is full throttle (`go`); the top speed
  * is low (`top`) and most of a lap is driven near it. Turning costs a little speed (`scrub`); with the
  * thumb centred the car turns back along the road by itself (`assist`), and it can never be turned
- * more than `offMost` away from the road's direction.
+ * more than `offMost` away from the road's direction. The tyres take a moment to swap sides (`car.turn`, the
+ * turn they give, eases to what the wheel asks over `swapTime` while the car's weight, `car.load`,
+ * still leans the other way; over `gripTime` otherwise), so a counter-steer started early, as a rally driver does, does not swing the car at once.
  *
  * **The drift and its turbo.** Held past `autoDrift` of full lock at speed for `autoHold` s, the car
  * drifts by itself; a second finger (`drift`) starts it at once and charges it faster. In a drift
@@ -82,6 +84,8 @@ export const TUNING = {
   assist: 0.6,            // 1/s: how fast the car turns back along the road with the thumb centred (1.2 until a tester, 2026-12-01: «no hay mucha optimización»: the car drove itself, a thumb that never steered still finished)
   scrub: 3,               // m/s² at full lock at the top speed
   steerTime: 0.1,         // s from centre to full lock
+  gripTime: 0,            // s the tyres take to bite into a turn from straight (0: at once, the turn-in stays crisp; 0.06 and more drove the simulated drivers into the barrier)
+  swapTime: 0.3,          // s they take to swap sides, from a turn one way to the other (the car's weight crossing over; a tester, 2026-12-02: «anticipo la curva doblando pal otro lado… pero dobla inmediato, entonces choco al otro lado»)
   gripAngle: 4,           // degrees the nose leans into a bend without drifting (a look)
   driftGrip: 1.4,         // lat × this in a drift
   driftDrag: 1.5,         // m/s² a drift costs
@@ -303,7 +307,7 @@ export const RUN_VERSION = 5;   // 3 since two laps (2026-12-01); 4 since the ci
  */
 export function newGame({ track, mode = 'ready' }) {
   const p = track.pts[0];
-  const car = { x: p.x, y: p.y, h: p.h, th: p.h, v: 0, vx: 0, vy: 0, lead: 0, steer: 0, throttle: 0, brake: 0, surface: 'road', wet: false, slip: 0, speed: 0, px: p.x, py: p.y, ph: p.h, z: 0, vz: 0, air: false, airT: 0, e: heightAt(track, 0), w: 0, drifting: 0, scraping: 0, stun: 0 };
+  const car = { x: p.x, y: p.y, h: p.h, th: p.h, v: 0, vx: 0, vy: 0, lead: 0, steer: 0, turn: 0, load: 0, throttle: 0, brake: 0, surface: 'road', wet: false, slip: 0, speed: 0, px: p.x, py: p.y, ph: p.h, z: 0, vz: 0, air: false, airT: 0, e: heightAt(track, 0), w: 0, drifting: 0, scraping: 0, stun: 0 };
   return {
     v: RUN_VERSION, track, car, mode,
     t: 0, gate: 0, lap: 0, lapStart: 0, lapTimes: [], splits: [],
@@ -375,14 +379,23 @@ export function step(g, input = IDLE) {
   // 3. The drift: starts, charges, or ends (firing its turbo)
   drifting(g, go, !!drift, v, dt);
 
-  // 4. The turn: the wheel asks for a share of what the tyres hold; centred, the car turns back along the road
-  let w = -car.steer * mostTurn(car, v);
-  w += T.assist * wrap(p0.h - car.th) * (1 - Math.abs(car.steer)) * Math.min(1, v / 10);
-  car.th = wrap(car.th + w * dt);
+  // 4. The turn: the wheel asks for a share of what the tyres hold; centred, the car turns back along the road.
+  // The tyres take a moment to give it (`gripTime`), and longer while the car's weight still leans the
+  // other way (`car.load`, the turn of the last `swapTime` s): a turn swapped from one side to the other
+  // builds up over `swapTime`, however fast the wheel came across
+  const most = mostTurn(car, v);
+  const ask = -car.steer * most + T.assist * wrap(p0.h - car.th) * (1 - Math.abs(car.steer)) * Math.min(1, v / 10);
+  car.turn = car.turn || 0; car.load = car.load || 0;   // (a run saved before the tyres took their moment has none)
+  const against = clamp(-Math.sign(ask) * car.load / Math.max(0.5 * most, 1e-3), 0, 1);
+  const lag = T.gripTime + (T.swapTime - T.gripTime) * against;
+  car.turn += (ask - car.turn) * (lag > 0 ? 1 - Math.exp(-dt / lag) : 1);
+  car.turn = clamp(car.turn, -Math.max(most, Math.abs(ask)), Math.max(most, Math.abs(ask)));
+  car.load += (car.turn - car.load) * (T.swapTime > 0 ? 1 - Math.exp(-dt / T.swapTime) : 1);
+  car.th = wrap(car.th + car.turn * dt);
   // (never more than `offMost` off the road's own direction: the car cannot be turned round, so no
   // thumb held at full lock from the line ends up facing back)
-  const off = wrap(car.th - p0.h), most = T.offMost * DEG;
-  if (Math.abs(off) > most) car.th = wrap(p0.h + Math.sign(off) * most);
+  const off = wrap(car.th - p0.h), offMost = T.offMost * DEG;
+  if (Math.abs(off) > offMost) { car.th = wrap(p0.h + Math.sign(off) * offMost); if (car.turn * off > 0) car.turn = 0; }
 
   // 5. What turning, drifting and the kerb cost
   v = Math.max(0, v - (T.scrub * car.steer * car.steer * v / T.top + (car.drifting ? T.driftDrag : 0) + (car.surface === 'kerb' ? T.kerbDrag : 0) + (car.scraping ? T.wallDrag : 0) + (car.wet ? T.fordDrag : 0)) * dt);
@@ -493,10 +506,10 @@ function barrier(g) {
   if (vn <= 0) return;
   // Under `wallFrom` it is a graze: the car is turned along the barrier and slides on (what that costs
   // is `wallDrag`, while it lasts), so a thumb held into the barrier still drives, slowly
-  if (vn < T.wallFrom) { car.th = wrap(p.h - sg * (lean + T.wallOut * vn / T.wallFrom)); car.vx = Math.cos(car.th) * car.v; car.vy = Math.sin(car.th) * car.v; return; }
+  if (vn < T.wallFrom) { car.th = wrap(p.h - sg * (lean + T.wallOut * vn / T.wallFrom)); car.turn = 0; car.vx = Math.cos(car.th) * car.v; car.vy = Math.sin(car.th) * car.v; return; }
   const full = clamp((vn - T.wallFrom) / (T.wallFull - T.wallFrom), 0, 1), hard = vn > T.hardVn;
   car.v = Math.max(0, (car.v * Math.cos(d * sg + lean) - T.wallMu * vn) * (1 - T.wallFlat * full - (hard ? T.hardLoss : 0)));
-  car.th = wrap(p.h - sg * (lean + T.wallOut));
+  car.th = wrap(p.h - sg * (lean + T.wallOut)); car.turn = 0;
   car.vx = Math.cos(car.th) * car.v; car.vy = Math.sin(car.th) * car.v;
   car.stun = Math.max(car.stun, T.stun * full);
   g.boost = 0; g.boostLevel = 0;
@@ -567,7 +580,7 @@ function rescue(g, go, dt) {
   const stuck = g.mode === 'play' && !car.air && go && car.v < 3;
   g.stall = stuck ? g.stall + dt : 0;
   if (g.stall < T.rescueAfter) return;
-  Object.assign(car, { x: p.x, y: p.y, th: p.h, h: p.h, lead: 0, v: T.rescueSpeed, vx: Math.cos(p.h) * T.rescueSpeed, vy: Math.sin(p.h) * T.rescueSpeed, speed: T.rescueSpeed, steer: 0, slip: 0, drifting: 0, scraping: 0, stun: 0 });
+  Object.assign(car, { x: p.x, y: p.y, th: p.h, h: p.h, lead: 0, v: T.rescueSpeed, vx: Math.cos(p.h) * T.rescueSpeed, vy: Math.sin(p.h) * T.rescueSpeed, speed: T.rescueSpeed, steer: 0, turn: 0, load: 0, slip: 0, drifting: 0, scraping: 0, stun: 0 });
   g.boost = 0; g.boostLevel = 0; g.drift = 0; g.driftLevel = 0; g.hold = 0; g.stall = 0; g.side = 0; g.progress = p.s;
   g.rescues++;
   g.events.push({ type: 'rescue' });
