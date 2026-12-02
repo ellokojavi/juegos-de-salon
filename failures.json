@@ -8674,6 +8674,19 @@
       "date": "2026-12-01T21:19:52.504Z",
       "fix": null,
       "flaky": true
+    },
+    {
+      "run": 46783207597,
+      "check": "end-to-end",
+      "pr": 2044,
+      "branch": "drift-curves",
+      "commit": "c589fefabc7893324f3cfb446fc2dc8d7b512ba4",
+      "test": "drift/game.mjs",
+      "error": "✗ 320: rivals: only real players' names float over the cars, see-through ([])",
+      "signature": "105b238565",
+      "date": "2026-12-02T01:12:49.002Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
