@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
 import { TRACKS, ROTATION } from './tracks.js';
-import { ladder, floorOf, realistic, choose, encode, decode, boardKey, RIVALS, LADDER, FLOOR } from './rivals.js';
+import { SPREAD, ladder, floorOf, realistic, choose, encode, decode, boardKey, RIVALS, LADDER, FLOOR } from './rivals.js';
 import { pacerGhost, raceOf, ACE } from './pacer.js';
 
 let n = 0;
@@ -37,8 +37,22 @@ await ok('nobody faster, real or virtual: nobody (the run races the record)', ()
 
 await ok('no time yet: the three slowest on the board; an empty board: the slowest virtual drivers', () => {
   assert.deepEqual(who(choose({ rows, me: {}, virtual })), ['P7', 'P8', 'P9']);
-  assert.deepEqual(who(choose({ rows: [], me: {}, virtual })), ['v68', 'v69', 'v70']);
+  // (each 2 % of the race from the others: on a ladder a second apart, every other one)
+  assert.deepEqual(who(choose({ rows: [], me: {}, virtual })), ['v66', 'v68', 'v70']);
   assert.equal(choose({ rows, me: {}, virtual }).length, RIVALS);
+});
+
+await ok('the virtual rivals finish apart from each other, not as one car; near the top, as far apart as the ladder has', () => {
+  // A ladder as dense as the real one near a player's level: a step of 0.3 s
+  const dense = Array.from({ length: 60 }, (_, i) => ({ q: i, ghost: { time: 80000 - i * 300 } }));
+  const picked = choose({ rows: [], me: { t: 71000 }, virtual: dense }).map(r => r.t);
+  assert.equal(picked.length, RIVALS);
+  assert.ok(picked.at(-1) < 71000 && picked.at(-1) > 71000 - 500, 'the nearest is just above the player');
+  for (let i = 1; i < picked.length; i++) assert.ok(picked[i] - picked[i - 1] >= SPREAD * picked[i - 1] && picked[i] - picked[i - 1] < 2000, `${picked}`);
+  // Only two a spread apart above the player: the third is the nearest left, still not a hair from another
+  const top = choose({ rows: [], me: { t: 62900 + 1500 }, virtual: dense }).map(r => r.t);
+  assert.equal(top.length, RIVALS);
+  for (let i = 1; i < top.length; i++) assert.ok(top[i] - top[i - 1] >= 300, `${top}`);
 });
 
 await ok('a virtual driver a hair from a real rival is skipped for the next', () => {
