@@ -90,7 +90,8 @@ for f in $(git ls-files '*.test.py'); do python3 "$f" || echo "FALLA $f"; done
 
 **End-to-end** (D-193, D-199, D-204): `tools/e2e/` plays complete games in headless Chrome,
 and GitHub runs on each PR every script its changes reach, except those that open rooms in the
-production Firebase. For a script to fail red, it must print ✗ or ❌ or exit with an error.
+production Firebase. The pages of the scripts that do run use Firebase's Database Emulator, never
+production (D-631, `tools/e2e/README.md`). For a script to fail red, it must print ✗ or ❌ or exit with an error.
 
 **The `end-to-end` check is the gate, not your machine** (D-428): GitHub runs the PR's scripts in
 18 parallel jobs in 6–7 minutes; the same list one after another here took up to 10, and in October

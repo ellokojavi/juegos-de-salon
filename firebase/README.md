@@ -641,7 +641,7 @@ database. Blaze keeps the free quotas below and charges only beyond them, so the
 | Resource | Free each month | What it means when playing |
 |---|---|---|
 | Simultaneous connections | ~200,000 per database (not billed) | Was ~100 on Spark (≈50 two-phone games); no longer the ceiling |
-| Download | ~10 GB/month, then billed per GB | The one that costs money: keep reads small (D-470, D-473, D-499) |
+| Download | ~10 GB/month, then billed per GB | The one that costs money: keep reads small (D-470, D-473, D-499); the end-to-end tests use their own emulator, never this database (D-631) |
 | Storage | 1 GB, then billed per GB | Barely relevant since D-39: the trash bin deletes what expired |
 
 **Past the free quota the database does not go down: it bills.** The budget email (above) and the
