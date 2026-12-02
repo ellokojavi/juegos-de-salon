@@ -54,7 +54,8 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   profile keeps their best time on each circuit and the run that made it, written at the finish if
   better than the one kept, and from the cover when this phone's record beats it (one made before the
   profile). **Before the launch**: the privacy page must say a Derrape player's time and run are kept
-  with their name (D-617 keeps the lab out of it until then).- **What lies on the road** (`pickups.js`; the owner, 2026-12-01: «objetos en el camino que permitan
+  with their name (D-617 keeps the lab out of it until then).
+- **What lies on the road** (`pickups.js`; the owner, 2026-12-01: «objetos en el camino que permitan
   hacer una aceleración o bien ganar tiempo»): the same places every lap and for everyone, worked out
   from the circuit's shape. Two cyan clocks a lap (one per 500 m), 3.5 m off the centre on straighter
   stretches, one each side: «−1 s» each. One gold clock at the exit of the lap's tightest bend, a metre
