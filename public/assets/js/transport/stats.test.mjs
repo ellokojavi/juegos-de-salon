@@ -209,6 +209,9 @@ assert.equal(dayPath('prod', 20342), 'stats/prod/days/20342');
   assert.deepEqual(r, { game: 'batalla-naval', mode: 'cpu', n: 1, at: { '.sv': 'timestamp' }, beat: { '.sv': 'timestamp' }, v: '0.65.0', co: 'CL' });
   assert.equal('co' in liveRecord({ v: '1' }, { game: 'x', mode: 'cpu' }), false, 'sin país no se manda la llave');
   assert.equal(JSON.stringify(r).includes('name'), false, 'de un modo sin red no sale ningún nombre');
+  assert.equal(liveRecord({ v: '1' }, { game: 'sudoku', mode: 'solo', players: 1, variant: 'hard' }).va, 'hard', 'the variant is recorded at start');
+  assert.equal('va' in liveRecord({ v: '1' }, { game: 'sudoku', mode: 'solo', variant: 'Bad Key!' }), false, 'a variant the rules would refuse is dropped');
+  assert.equal('va' in liveRecord({ v: '1' }, { game: 'sudoku', mode: 'solo', variant: null }), false, 'no variant, no key');
 
   // Un reloj, un documento y un temporizador de mentira
   let t = 20342 * DAY + 5000;
