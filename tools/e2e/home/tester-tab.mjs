@@ -28,6 +28,11 @@ for (const width of [390, 320]) {
   ok(JSON.parse(await ev(shown)).length === 0 && await ev(`document.getElementById('tr-empty').offsetHeight > 0`), `${width}: nothing pinned: the first view shows no row, only the line that says how to pick`);
   ok(await ev(`document.getElementById('tr-all').textContent.includes('Experimentos · ${rows}')`), `${width}: the way to every experiment counts them (${rows})`);
   ok(await ev(`!!document.getElementById('tr-labs').offsetHeight`), `${width}: Labs is still a tap away`);
+  // The version (the owner, 2026-12-02): «🔄 Cargar la última» only when a newer one is live, or when the site cannot say
+  const ver = async (live, at) => JSON.parse(await ev(`import('/assets/js/tester-ribbon.js').then(m => m.checkVersion({ page: () => 'a', live: async () => ${live}, now: ${at} })).then(() => JSON.stringify(['tr-new', 'tr-fresh', 'tr-latest'].map(id => !!document.getElementById(id).offsetHeight)))`));
+  ok(JSON.stringify(await ver(`'a'`, 1e13)) === '[false,false,true]', `${width}: version: the latest, «Es la última» and no button`);
+  ok(JSON.stringify(await ver(`'b'`, 1e13 + 60000)) === '[true,true,false]', `${width}: version: a newer one, «Hay una versión nueva» and the button`);
+  ok(JSON.stringify(await ver('null', 1e13 + 120000)) === '[false,true,false]', `${width}: version: the site cannot say, the button just in case`);
   await b.shot(`${width}-1-empty`);
 
   // Second view: every row, each with its 📌 and its switch, wider panel
