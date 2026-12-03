@@ -276,18 +276,22 @@ for (const width of [375, 320]) {
     // (the brake begins further down: a thumb turning hard also slides down; the owner, 2026-12-02)
     const yDown = dy => b.evaluate(`(() => { document.getElementById('stage').dispatchEvent(new PointerEvent('pointermove', { pointerId: 5, clientX: ${sb.x + sb.width / 2}, clientY: ${sb.y + sb.height * 0.6} + ${dy}, bubbles: true })); return 1 })()`);
     await at('pointerdown', sb.x + sb.width / 2);
+    // (the dot's lower edge against the mark's height: the red begins at 0.8; the owner, 2026-12-03: «si el
+    // cursor toca la banda roja, obviamente frena»)
+    const dotEdge = () => b.evaluate("(r => (document.querySelector('.dr-touch--circle .dr-touch-dot').getBoundingClientRect().bottom - r.top) / r.height)(document.querySelector('.dr-touch--circle').getBoundingClientRect())");
     await yDown(40);
-    const soft = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.input)'));
+    const soft = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.input)')), softEdge = await dotEdge();
+    await yDown(48);
+    const touch = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.input)')), touchEdge = await dotEdge();
     // (with the 40 px steering the brake keeps its own travel; a tester, 2026-12-03: «el dedo se le va para abajo»)
     const sag = JSON.parse(await b.evaluate(`(() => { document.getElementById('stage').dispatchEvent(new PointerEvent('pointermove', { pointerId: 5, clientX: ${sb.x + sb.width / 2 + 30}, clientY: ${sb.y + sb.height * 0.6} + 55, bubbles: true })); return JSON.stringify(window.__drift.input) })()`));
     await yDown(80);
     const hard = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.input)'));
     const band = await b.evaluate("getComputedStyle(document.querySelector('.dr-touch--circle')).getPropertyValue('--brake-from').trim()");
-    // (braking, the dot sits in the red fifth: its middle below 80 % of the mark's height)
-    const inRed = await b.evaluate("(r => (d => (d.top + d.height / 2 - r.top) / r.height)(document.querySelector('.dr-touch--circle .dr-touch-dot').getBoundingClientRect()))(document.querySelector('.dr-touch--circle').getBoundingClientRect())");
+    const hardEdge = await dotEdge();
     await b.shot(`brake-band-${width}`);
     await at('pointerup', sb.x + sb.width / 2);
-    ok(inRed > 0.8 && inRed <= 1, `${width}: auto: braking, the mark's dot is in its red fifth (${inRed.toFixed(2)} of its height)`);
+    ok(soft.brake === 0 && softEdge < 0.8 && touch.brake > 0 && touchEdge > 0.8 && hardEdge > touchEdge && hardEdge <= 1.001, `${width}: auto: the dot touches the red fifth exactly when the brake begins (its edge at 40 px ${softEdge.toFixed(3)}, no brake; at 48 px ${touchEdge.toFixed(3)}, brake ${touch.brake.toFixed(2)}; at 80 px ${hardEdge.toFixed(3)})`);
     ok(soft.brake === 0 && hard.brake > 0.5 && sag.brake === 0 && band === '80%', `${width}: auto, 40 px steering: 40 px down does not brake, nor 55 px while turning, 80 px does; the mark's bottom fifth is red (${soft.brake}, ${sag.brake}, ${hard.brake.toFixed(2)}, ${band})`);
     await b.evaluate('window.__drift.pause(); window.__drift.unpause(); 1');
     ok(await gas() === false, `${width}: auto: after a pause it waits for a touch again`);
