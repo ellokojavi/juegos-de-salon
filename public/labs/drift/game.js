@@ -43,7 +43,7 @@ import { scoreOf, sectors, squares } from './result.js';
 import { park, parked } from './finale.js';
 import { pacerGhost, medalsOf, medalFor } from './pacer.js';
 import { paceNotes, notesAhead, arrowPath, bandOf } from './notes.js';
-import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, raceProgress, ghostName, SAMPLE_MS } from './ghost.js';
+import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, hastened, raceProgress, ghostName, SAMPLE_MS } from './ghost.js';
 import { order as standOrder } from './standings.js';
 import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS, carChanges, resetCar } from './tuning.js';
 import { ladder, floorOf, realistic, choose as chooseRivals, thisWeek, rivalsWords } from './rivals.js';
@@ -143,7 +143,7 @@ async function findRivals(track) {
     const rivals = picks.map((p, i) => {
       // (a virtual driver races as a plain ghost, nothing over it: the owner, 2026-12-01, «no agregues un
       // icono de computador ni un nombre de computador arriba … una especie de usuario fantasma»)
-      if (p.kind === 'virtual') return { ...p, name: label, ghost: virtual.find(v => v.q === p.q).ghost };
+      if (p.kind === 'virtual') { const gh = virtual.find(v => v.q === p.q).ghost; return { ...p, name: label, ghost: p.beyond ? hastened(gh, p.t) : gh }; }
       const name = [bandera(p.co), p.n].filter(Boolean).join('\u00a0');
       // (a stand-in races under its ranking name, as a player would: not a plain `sim` ghost)
       return { ...p, ...(standOf.has(p.jid) ? { kind: 'stand' } : {}), name, ghost: { ...runs[i], sim: undefined, name } };
@@ -746,7 +746,7 @@ function paintNote(g) {
 /*
  * One pause for ⏸ and for the phone's Back (the owner, 2026-12-02: «exactamente la misma interfaz para
  * pausar, reiniciar o abandonar»): the stage under its dark veil, a tap goes on, «Reiniciar» starts the
- * run over, «Abandonar» goes to the cover, which offers to continue it. Back asks through it
+ * run over, «Abandonar» gives it up and goes to the cover. Back asks through it
  * (back-guard.js `askWith`): `S.asked` is the guard's answer while it waits.
  */
 function answerPause(r) { const a = S.asked; S.asked = null; a?.(r); }
@@ -773,12 +773,16 @@ function unpause() {
   countdown();
 }
 
-/** Out of a paused run to the cover: the run stays saved, offered there to resume. */
+/**
+ * Out of a paused run to the cover: the run is given up, not kept (the owner, 2026-12-02: «cuando
+ * presiono abandonar … no repitas el banner que dice que hay una carrera a medias»). Only a run the page
+ * lost (closed, reloaded) is offered there to continue.
+ */
 function leaveRun() {
   cancelAnimationFrame(S.raf);
   cancelCountdown();
   input?.release();
-  if (S.g && S.g.mode !== 'done') save();
+  store.clear();
   S.paused = false; $('#pause').hidden = true;
   answerPause(false);
   showScreen('screen-intro');
@@ -897,7 +901,7 @@ function init() {
   backGuard().restartWith(() => { if ($('#screen-play').classList.contains('active')) { SFX.tap(); A.wake(); newRun(); } });
   backGuard().askWith(askByPause);
   $('#pause').addEventListener('pointerdown', ev => { ev.stopPropagation(); unpause(); });
-  // ⏸ pauses; while paused, «Reiniciar» starts over and «Abandonar» goes to the cover (the run is kept, to resume there)
+  // ⏸ pauses; while paused, «Reiniciar» starts over and «Abandonar» gives the run up and goes to the cover
   $('#btn-pause').setAttribute('aria-label', T.pauseLabel);
   $('#btn-pause').addEventListener('click', () => { SFX.tap(); pause(); });
   const restart = $('#btn-restart'), leave = $('#btn-leave');

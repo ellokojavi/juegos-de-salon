@@ -93,6 +93,20 @@ export const better = (ghost, saved) => !!ghost && (!saved || ghost.time < saved
 
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
+/**
+ * The same race driven in `time` ms (a little less than its own): every sample taken that much sooner,
+ * the line and the heading as they were (rivals.js: a virtual rival faster than a player who beat the
+ * whole ladder, the owner, 2026-12-02).
+ */
+export function hastened(ghost, time) {
+  const f = ghost.time / time, n = Math.floor(time / SAMPLE_MS) + 1, src = ghost.s, m = src.length / 5, s = [];
+  for (let k = 0; k < n; k++) {
+    const g = Math.min(m - 1, k * f), i = Math.floor(g), j = Math.min(m - 1, i + 1), u = g - i, a = i * 5, b = j * 5;
+    s.push(...[0, 1, 2, 3, 4].map(c => Math.round((src[a + c] + (c === 2 ? wrap(src[b + c] - src[a + c]) : src[b + c] - src[a + c]) * u) * 100) / 100));
+  }
+  return { ...ghost, time: Math.round(time), clock: Math.round(time), s, gates: (ghost.gates || []).map(t => Math.round(t / f)) };
+}
+
 /** The ghost's pose at the race clock tMs; with pace above 1 it runs that much faster. Past its finish it stays there. */
 export function poseAt(ghost, tMs, pace = 1) {
   const s = ghost.s, n = s.length / 5;

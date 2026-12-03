@@ -185,9 +185,11 @@ for (const width of [375, 320]) {
     const t = await b.evaluate('window.__drift.g.t'); await sleep(500);
     ok(await b.evaluate('window.__drift.g.t') === t, `${width}: the clock stops while paused`);
     await b.shot(`pause-${width}`);
-    // The pause leads out: back to the cover, which offers to continue the run
+    // The pause leads out: back to the cover, the run given up (no «partida a medias» offered for it)
     await b.evaluate("document.getElementById('btn-leave').click(); 1");
-    ok(await b.until("document.querySelector('#screen-intro.active') && document.querySelector('#resume-slot .btn')", 2000), `${width}: the pause's «Abandonar» goes to the cover, which offers to continue`);
+    ok(await b.until("document.querySelector('#screen-intro.active')", 2000) && await b.evaluate("!document.querySelector('#resume-slot .btn')"), `${width}: the pause's «Abandonar» goes to the cover, the run given up: nothing offered to continue`);
+    await b.go(URL);
+    ok(await b.until("document.querySelector('#screen-intro.active')", 3000) && (await sleep(500), await b.evaluate("!document.querySelector('#resume-slot .btn')")), `${width}: nor after a reload`);
     await b.evaluate("document.getElementById('btn-play').click(); 1");
     await b.until("window.__drift.S.live", 7000);
     await b.evaluate('window.__drift.pause(); 1');
@@ -449,7 +451,7 @@ for (const width of [375, 320]) {
     const week = await b.evaluate("document.getElementById('week').hidden ? '' : document.getElementById('week-name').textContent");
     ok(/^Esta semana: \S/.test(week) && await b.evaluate("(c => c.width > 0 && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0))(document.getElementById('week-shape'))"), `320: cover: the week's course by name, its shape drawn («${week}»)`);
     ok(await b.evaluate(`(k => /^[a-z0-9]{1,12}-[0-9]{2,5}$/.test(k) && /b\\d{4}-/.test(k))('${seeded.k}')`), `320: the board is the week's (${seeded.k})`);
-    ok(await b.evaluate("document.querySelector('#ghost-pick [data-v=rivals], #ghost-pick button:last-child').textContent.includes('Los 3 de arriba')"), '320: rivals: the choice says they are the three above');
+    ok(await b.evaluate("document.querySelector('#ghost-pick [data-v=rivals], #ghost-pick button:last-child').textContent.includes('vs. 3 mejores')"), '320: rivals: the choice says vs. 3 mejores');
     ok(await b.evaluate(`(r => r?.t === ${seeded.me})(JSON.parse(localStorage.getItem('juegos-de-salon:prueba:records-db')).driftTimes['${seeded.k}']['${seeded.jid}'])`), '320: rivals: the record on this phone went up to the board');
     // The circuit's ranking on the cover (the owner, 2026-12-01): the first three with their medals, among
     // them names borrowed from the all-round ranking for now, and the player's own row
