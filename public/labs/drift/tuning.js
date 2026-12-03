@@ -22,7 +22,9 @@ import { MODES, GAS, AUTO_BRAKE, BRAKE_RANGE, SIDE_BASE, SIDE_MAX } from './inpu
  * `autoBrake` where the brake begins then, a share of the thumb's travel down (the owner, 2026-12-02),
  * `sideBase` the share of the lock a touch gives at once when steering by the car's side (`control: 'side'`).
  */
-export const DEFAULT_VIEW = Object.freeze({ ahead: 70, reach: 85, stage: DEFAULT_TRACK, scene: '3d', ghost: 'rivals', control: 'drag', gas: 'hold', autoBrake: AUTO_BRAKE, sideBase: SIDE_BASE });
+// (by default since 2026-12-03, the owner: «Cómo giras: deslizando · Cómo aceleras: Solo, desde el primer
+// toque · Recorrido del pulgar: 40 px»; until then the finger held and 85 px)
+export const DEFAULT_VIEW = Object.freeze({ ahead: 70, reach: 40, stage: DEFAULT_TRACK, scene: '3d', ghost: 'rivals', control: 'drag', gas: 'auto', autoBrake: AUTO_BRAKE, sideBase: SIDE_BASE });
 // (what the run is was picked on the cover, the week's circuit or the week's special stage, until the
 // owner, 2026-12-02: one course a week, tracks.js `courseFor`; a `course` kept on a phone is dropped below)
 /** The two views: from behind the car (scene3d.js, the game) and from above (scene.js, its fallback). */
@@ -38,7 +40,7 @@ export const GHOSTS = ['mine', 'rivals'];
  * The save's version: 5 since v2's car (one set of values for both views, a thumb's travel of 70 px):
  * an older save keeps its view and loses its values, which were another car's.
  */
-const VIEW_VERSION = 6;
+const VIEW_VERSION = 7;   // 7 since the default controls changed (2026-12-03): a phone saved before gets them, and the shipped car
 
 /** What the panel offers, with each slider's range and step (docs/rally/v2/handling.md §2). */
 const SLIDERS = [
@@ -58,6 +60,7 @@ export function loadTuning() {
   const view = { ...DEFAULT_VIEW, ...(saved.view || {}) };
   if (!fresh || !Number.isFinite(view.ahead)) view.ahead = DEFAULT_VIEW.ahead;
   if (!fresh || !Number.isFinite(view.reach)) view.reach = DEFAULT_VIEW.reach;
+  if (!fresh) { view.gas = DEFAULT_VIEW.gas; view.control = DEFAULT_VIEW.control; }
   if (view.stage !== 'week' && view.stage !== 'day' && !STAGES.includes(view.stage) && !SPECIAL_IDS.includes(view.stage)) view.stage = DEFAULT_VIEW.stage;
   if (!SCENES.includes(view.scene)) view.scene = DEFAULT_VIEW.scene;
   if (!GHOSTS.includes(view.ghost)) view.ghost = DEFAULT_VIEW.ghost;

@@ -144,7 +144,7 @@ export const CAMP = { out: 9.5, r: 3, every: [170, 260] };
  * camera behind the car (the owner, 2026-12-01: «los carteles de apoyo al jugador son altos para hacerse
  * visibles por sobre las barreras»; until then 0.95 to 2.05).
  */
-export const BANNER = { len: 4.6, out: 4.6, z0: 2.3, z1: 3.6 };
+export const BANNER = { len: 4.6, out: 4.6, z0: 2.0, z1: 3.5 };   // (held up by two fans since 2026-12-03: its foot just over their heads)
 
 /** The props' size range, m (radius). */
 const SIZE = { tree: [2.2, 4.2], dead: [1.6, 3], bush: [0.9, 1.8], rock: [0.6, 1.4], hay: [0.9, 1.1], stump: [0.5, 0.8] };
