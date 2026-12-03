@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "0fbf4d74129ba7a86eba2e741058ca34c6f6de70",
+  "checkedUpTo": "49dfcc911f5c622a249380cd570301c94250df5f",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -1214,6 +1214,11 @@
           "date": "2026-12-02",
           "what": "2026-12-02: documentation read only --stat, skipped diffs of public/firebase/workflow PRs; sent back",
           "commit": null
+        },
+        {
+          "date": "2026-12-03",
+          "what": "Documentation round 2026-12-03 read the 95-commit range by path and stat, not line by line (said so itself); criteria met, not sent back",
+          "commit": null
         }
       ],
       "mechanism": {
@@ -1731,32 +1736,33 @@
     "#1597:1",
     "#1900:1",
     "#1900:2",
-    "#1998:1"
+    "#1998:1",
+    "#1895:1"
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-12-02",
-      "to": "0fbf4d74129ba7a86eba2e741058ca34c6f6de70"
+      "date": "2026-12-03",
+      "to": "49dfcc911f5c622a249380cd570301c94250df5f"
     },
     "usability": {
-      "date": "2026-12-02",
-      "to": "0fbf4d74129ba7a86eba2e741058ca34c6f6de70"
+      "date": "2026-12-03",
+      "to": "49dfcc911f5c622a249380cd570301c94250df5f"
     },
     "ideas": {
-      "date": "2026-11-26",
-      "to": "73d65fbbebf2f886f1b2de58bad941f323bd1fc4"
+      "date": "2026-12-03",
+      "to": "49dfcc911f5c622a249380cd570301c94250df5f"
     },
     "ci-health": {
-      "date": "2026-11-26",
-      "to": "73d65fbbebf2f886f1b2de58bad941f323bd1fc4"
+      "date": "2026-12-03",
+      "to": "49dfcc911f5c622a249380cd570301c94250df5f"
     },
     "backlog": {
-      "date": "2026-11-26",
-      "to": "48a50ae6c88b1a971db614a30f8a9dde7c4dae3b"
+      "date": "2026-12-03",
+      "to": "49dfcc911f5c622a249380cd570301c94250df5f"
     },
     "retention": {
-      "date": "2026-11-26",
-      "to": "73d65fbbebf2f886f1b2de58bad941f323bd1fc4"
+      "date": "2026-12-03",
+      "to": "49dfcc911f5c622a249380cd570301c94250df5f"
     }
   },
   "rounds": [
@@ -2079,6 +2085,14 @@
       "issue": null,
       "pr": null,
       "note": "dispatched docs (#2062; sent back once for --stat-only reading, second pass read diffs, fixed drift flashes + e2e README; pattern 11x) + usability (#2064, no app fixes); queue #1998:1 built in #2063; collected 36 entries; durations remeasured, groups test green; flags snapshot matched"
+    },
+    {
+      "date": "2026-12-03",
+      "from": "0fbf4d74129ba7a86eba2e741058ca34c6f6de70",
+      "to": "49dfcc911f5c622a249380cd570301c94250df5f",
+      "issue": "https://github.com/ellokojavi/juegos-de-salon/issues/1895",
+      "pr": null,
+      "note": "catch-up round; 6 dispatched; #1895:1 already in place (D-230); durations 532 s over target, not committed"
     }
   ],
   "ownerDecisions": [

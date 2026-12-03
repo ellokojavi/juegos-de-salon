@@ -1,5 +1,84 @@
 # Changelog
 
+## 1.59.33 — 2026-12-02
+- **Derrape (lab): a car off its shipped values is said on the cover.** The 🔧 panel's car values were kept on the phone, and a thumb scrolling the panel could nudge one without noticing: the car then drove slower for good. The cover now says «🔧 Tu auto no tiene los valores de fábrica», which values and their shipped ones, with «Volver a los de fábrica»; in the panel the car's values are folded away (open, and marked in yellow, when one is changed); and such a car's runs are not kept as a record nor go on the ranking.
+- **e2e: a reused Chrome profile no longer serves an older page.** `cdp.mjs` `launch` empties the profile's HTTP cache, compiled scripts and service-worker copies at start (stored data kept).
+
+## 1.59.32 — 2026-12-02
+- **Derrape (lab): «Abandonar» gives the race up.** After leaving a race from the pause, the cover no longer offers «⏯ Hay una partida a medias» for it. A race the page lost (closed or reloaded mid-race) is still offered there to continue.
+
+## 1.59.31 — 2026-12-02
+- **Derrape (lab): «🏁 vs. 3 mejores» always has three cars to chase.** The choice «Los 3 de arriba» is now «vs. 3 mejores». A player faster than everyone on the board and every virtual driver used to race only their own record; now three virtual rivals run ahead of them, at random times 0.5 to about 5.5 % faster, each a little apart.
+
+## 1.59.30 — 2026-12-02
+- **Testers: «🔄 Cargar la última» shows only when there is something newer to load.** The «T» tab offered the button all the time. It now asks the site for its live version and shows the button with «🆕 Hay una versión nueva» only when a newer one is out; otherwise it says «Es la última». When the site cannot be asked (offline), the button stays, just in case.
+
+## 1.59.29 — 2026-12-02
+- **Derrape (lab): «◀▶ Lado del auto» no longer slows the car down.** A finger on a side of the car turned 0.3 of the lock at once, more than the 0.25 under which a drift lets go, so a finger at rest never ended a drift: the car went on sliding down the straights, losing speed, and its turbo came late. A touch now turns 0.15 (the panel's slider goes up to 0.2, and a saved 0.3 goes back to it), and sliding back toward the car eases the turn down to none without lifting.
+
+## 1.59.28 — 2026-12-02
+- **Derrape (lab): the 3, 2, 1 stops with the pause.** Pausing during the countdown (⏸, the phone's Back or the 🔧 panel) left it counting over the pause menu; now it goes with the race and counts again when the race comes back.
+
+## 1.59.27 — 2026-12-02
+- **Testers: the «T» tab says when a new version is out and loads it.** A phone could keep showing a page from before a release for up to 10 minutes, longer in an app left open. The tab now shows this page's version, a red dot and «🆕 Hay una versión nueva» when a newer one is live (checked when the tab comes up, when it is opened and when the page comes back to the screen), and «🔄 Cargar la última», which loads the page past every cache.
+
+## 1.59.26 — 2026-12-02
+- **Derrape (lab): a third way to steer, beside the car.** With the car accelerating by itself, «◀▶ Lado del auto» in the 🔧 panel turns the car toward the side of it the finger is on, at once, and harder as the finger slides up to 40 px further out; lifted, the car goes straight. A short bar above the finger shows how sharp the turn is, red while braking. «Giro al tocar al lado del auto» sets how much a touch turns at once.
+
+## 1.59.25 — 2026-12-02
+- **Derrape (lab): accelerating by itself, the brake begins further down.** A thumb turning hard also slides down and braked by mistake; with «Solo, desde el primer toque» the brake now begins at 55 % of the thumb's travel down instead of 30 %, and the 🔧 panel's «Freno al acelerar solo» moves it. The red band on the thumb's mark follows.
+
+## 1.59.24 — 2026-12-02
+- **Derrape (lab): the road's left half is no longer darker at the start on some phones.** The grain drawn on the ground and the road came out flat and dark wherever the world's coordinates were large for the phone's graphics chip, which at the start was exactly the left half of the road. It is now computed with small numbers only, and looks the same everywhere.
+
+## 1.59.23 — 2026-12-02
+- **Derrape (lab): a second way to accelerate, to try.** In the 🔧 panel, «Cómo aceleras» → «Solo, desde el primer toque»: the first touch starts the car and it accelerates by itself to the finish; the thumb only steers and brakes, and can be lifted on a straight and put down anywhere as a new centre. After a pause the car waits for a touch.
+
+## 1.59.22 — 2026-12-02
+- **Derrape (lab): «Mi récord» says what you race.** Under the choice of whom to race, «👻 Mi récord» now shows «Compites contra tu mejor marca: 1:23.3» in the same line the three rivals use, or that there is no time yet and you race an intermediate driver.
+
+## 1.59.21 — 2026-12-02
+- **Derrape (lab): the car takes a moment to swap sides.** Turning one way and then the other, the new turn builds up over a third of a second while the car's weight crosses over, so a counter-steer started early, as on a rally stage, no longer throws the car into the other barrier. Turning in from straight is as sharp as before.
+
+## 1.59.20 — 2026-12-02
+- Derrape (lab): the ranking of all time is back, as the first tab «Siempre»; «Semana» is the second and «Amigos» the third. A run goes on both the week's board and the course's board of all time.
+
+## 1.59.19 — 2026-12-02
+- **Derrape (lab)**: the ranking is the week's, a new board each week; the cover says «Esta semana: Lomas Suaves» with the course's shape, every course with a place name; «Tus rivales» sits under the choice and names the computers in words («Daddy y dos computadores con niveles distintos»), the 🤖 line gone; the car answers at «¡A jugar!», and a thumb held through the count drives at once.
+
+## 1.59.18 — 2026-12-02
+- **Derrape (lab):** the race's top widgets are lined up: the standings sit right under the time and the lap, and the next-bend arrow with the turbo bar moves up between the time and the pause button.
+
+## 1.59.17 — 2026-12-02
+- **Derrape (lab):** after a stage (start and finish in different places) the finish table stays on the road for 3 seconds before the result (a tap skips it); the 👻 gap under the clock is gone, since the standings already show it; and each ghost car now wears the colour its driver chose for that run.
+
+## 1.59.16 — 2026-12-02
+- **Derrape (lab): one race a week, no choice.** The cover no longer asks circuit or stage: each week everyone races the same course, a circuit most weeks and a stage from A to B now and then, all of a similar length and difficulty so a week's times compare with another's. The stages are longer, as long as a circuit's two laps.
+
+## 1.59.15 — 2026-12-02
+- **Derrape (lab): boost pads instead of clocks.** The road no longer takes seconds off: dark pads with glowing chevrons that slide forward give a turbo (short ones 0.7 s, the long one and the arch 1.5 s), placed only where the road stays straight long enough to use it and brake after. The time is simply the time from start to finish, so the result and the finish table show one line per car, and the rankings start from zero.
+
+## 1.59.14 — 2026-12-02
+- **Derrape (lab)**: the road looks the same on both sides (the right kerb, shoulder, bank and rail were drawn darker); the rivers under bridges and through fords lie in their beds and meet the banks, never floating over the ground nor crossing another stretch of road; earth and grass no longer show through the road in dips.
+
+## 1.59.13 — 2026-12-02
+- **Derrape (lab)**: a simpler result: the time, the medal, the finish table one line a car and the record; no score, sum, laps or squares.
+
+## 1.59.12 — 2026-12-02
+- **Derrape (lab)**: ⏸ and the phone's Back open the same pause, with «Reiniciar» and «Abandonar».
+
+## 1.59.11 — 2026-12-02
+- **Derrape (lab)**: the finish table sits lower, under the clock and the corner buttons, with more air inside; the car rolling to the pits stays in sight under it.
+
+## 1.59.10 — 2026-12-02
+- **Owner panel**: a solo game with difficulties now records its variant when it starts (`va` in its live record), so the difficulty table counts a game left halfway under its variant too (#1998). Nothing changes for players.
+
+## 1.59.9 — 2026-12-02
+- Usability round: the whole Cup, the practices and the demos pass; marketing review recorded (Sudoku «Coming soon» still behind the app).
+
+## 1.59.8 — 2026-12-02
+- Documentation brought up to date (no change for players).
+
 ## 1.59.7 — 2026-12-01
 - **Derrape (lab): the finish, a show.** The standings follow the cars on the road with no delay; past the line the
   table grows into the middle of the screen with each car's time on the road and the clocks it took, as the result's
