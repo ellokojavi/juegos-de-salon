@@ -734,7 +734,7 @@ function paintNote(g) {
 /*
  * One pause for ⏸ and for the phone's Back (the owner, 2026-12-02: «exactamente la misma interfaz para
  * pausar, reiniciar o abandonar»): the stage under its dark veil, a tap goes on, «Reiniciar» starts the
- * run over, «Abandonar» goes to the cover, which offers to continue it. Back asks through it
+ * run over, «Abandonar» gives it up and goes to the cover. Back asks through it
  * (back-guard.js `askWith`): `S.asked` is the guard's answer while it waits.
  */
 function answerPause(r) { const a = S.asked; S.asked = null; a?.(r); }
@@ -761,12 +761,16 @@ function unpause() {
   countdown();
 }
 
-/** Out of a paused run to the cover: the run stays saved, offered there to resume. */
+/**
+ * Out of a paused run to the cover: the run is given up, not kept (the owner, 2026-12-02: «cuando
+ * presiono abandonar … no repitas el banner que dice que hay una carrera a medias»). Only a run the page
+ * lost (closed, reloaded) is offered there to continue.
+ */
 function leaveRun() {
   cancelAnimationFrame(S.raf);
   cancelCountdown();
   input?.release();
-  if (S.g && S.g.mode !== 'done') save();
+  store.clear();
   S.paused = false; $('#pause').hidden = true;
   answerPause(false);
   showScreen('screen-intro');
@@ -885,7 +889,7 @@ function init() {
   backGuard().restartWith(() => { if ($('#screen-play').classList.contains('active')) { SFX.tap(); A.wake(); newRun(); } });
   backGuard().askWith(askByPause);
   $('#pause').addEventListener('pointerdown', ev => { ev.stopPropagation(); unpause(); });
-  // ⏸ pauses; while paused, «Reiniciar» starts over and «Abandonar» goes to the cover (the run is kept, to resume there)
+  // ⏸ pauses; while paused, «Reiniciar» starts over and «Abandonar» gives the run up and goes to the cover
   $('#btn-pause').setAttribute('aria-label', T.pauseLabel);
   $('#btn-pause').addEventListener('click', () => { SFX.tap(); pause(); });
   const restart = $('#btn-restart'), leave = $('#btn-leave');
