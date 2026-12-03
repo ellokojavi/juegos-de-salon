@@ -127,7 +127,7 @@ main { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; paddin
 .mo-small { font-size: var(--fs-90); }
 
 /* Nine weeks: a horizontal line of milestones */
-.mo-timeline { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--s-20) var(--s-16); }
+.mo-timeline { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-20) var(--s-16); }
 .mo-timeline li { display: flex; flex-direction: column; gap: var(--s-4); border-top: 3px solid var(--cyan); padding-top: var(--s-10); }
 .mo-timeline time { color: var(--cyan); font-weight: 900; font-size: var(--fs-90); }
 .mo-timeline b { font-size: var(--fs-110); }
