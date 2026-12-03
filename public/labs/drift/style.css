@@ -242,6 +242,14 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 }
 .dr-touch-bar.dr-touch--brake { background-color: rgb(var(--red-rgb) / 0.5); }
 .dr-touch-bar .dr-touch-dot { left: 50%; }
+/* The side way (input.js, with the car accelerating by itself): a short bar just above the finger, filled
+   from its middle toward the turn as sharp as it is (SIDE_REACH px out is full), red while braking */
+.dr-touch-side {
+  position: absolute; width: 96px; height: 12px; transform: translate(-50%, -50%); pointer-events: none;
+  border-radius: var(--r-pill); border: 2px solid rgb(var(--ink-rgb) / 0.6); background: rgb(var(--ink-rgb) / 0.18); overflow: hidden;
+}
+.dr-touch-side-fill { position: absolute; top: 0; bottom: 0; background: var(--yellow); }
+.dr-touch-side.dr-touch--brake { border-color: var(--red); background: rgb(var(--red-rgb) / 0.55); }
 
 /* The medal on the result (option B): the line above the ghost's */
 .dr-medal { font: 900 var(--fs-110) var(--font-body); }

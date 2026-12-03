@@ -5,7 +5,7 @@
  *   node public/labs/drift/input.test.mjs
  */
 import assert from 'node:assert/strict';
-import { pointSteer, POINT_FULL, steerOf, curve, MODES, GAS, goOf, brakeOf, brakeFull, BRAKE_FROM, BRAKE_FULL, AUTO_BRAKE, BRAKE_RANGE } from './input.js';
+import { pointSteer, POINT_FULL, steerOf, curve, MODES, GAS, goOf, brakeOf, brakeFull, BRAKE_FROM, BRAKE_FULL, AUTO_BRAKE, BRAKE_RANGE, sideSteer, sideAnchor, SIDE_REACH, SIDE_BASE } from './input.js';
 
 const W = 390;
 assert.equal(pointSteer(W / 2, W), 0, 'the middle goes straight');
@@ -14,7 +14,7 @@ assert.equal(pointSteer(0, W), -1, 'the left edge is full lock left');
 assert.equal(pointSteer(W / 2 + POINT_FULL * W / 2, W), 1, 'full lock from POINT_FULL of the way out');
 assert.equal(pointSteer(W * 0.75, W), curve(0.25 / (POINT_FULL / 2)), 'between, the soft curve');
 assert.equal(pointSteer(W * 0.75, W), steerOf(0.25 / (POINT_FULL / 2)), 'the same curve as the thumb that slides');
-assert.deepEqual(MODES, ['drag', 'point'], 'the game’s way first');
+assert.deepEqual(MODES, ['drag', 'point', 'side'], 'the game’s way first');
 console.log('✓ input: the point mode steers by the finger’s place, the middle straight, full lock near the edges');
 
 // The second way to accelerate (a tester, 2026-12-02: «me gustaría que acelerara siempre automático»)
@@ -36,3 +36,21 @@ assert.ok(brakeOf(0.5) > 0 && brakeOf(0.5, AUTO_BRAKE) === 0, 'by itself: half t
 assert.equal(brakeOf(brakeFull(AUTO_BRAKE), AUTO_BRAKE), 1, 'by itself: full further down');
 for (const f of BRAKE_RANGE) assert.ok(brakeFull(f) <= 1 && brakeFull(f) - f >= 0.15, `from ${f}: full within the mark, with room to grade it`);
 console.log('✓ input: accelerating by itself, the brake begins further down, where the panel sets it, and is full within the mark');
+
+// Beside the car (the owner, 2026-12-02: «doblar … manteniendo el dedo a la izquierda o la derecha del auto»;
+// 40 px from the tap to full lock). The car is at x = 195
+let a = sideAnchor({}, 100, 195);
+assert.deepEqual([a.side, sideSteer(a.side, 0)], [-1, -SIDE_BASE], 'a touch left of the car turns left at once, base of the lock');
+assert.equal(SIDE_REACH, 40, '40 px from the tap to full lock');
+a = sideAnchor(a, 100 - SIDE_REACH, 195);
+assert.equal(sideSteer(a.side, (100 - SIDE_REACH - a.x0) * a.side), -1, 'slid 40 px further out: full lock');
+a = sideAnchor(a, 100 - SIDE_REACH - 30, 195);
+assert.equal(a.x0, 100 - 30, 'past it the anchor follows…');
+a = sideAnchor(a, 100 - SIDE_REACH - 30 + 10, 195);
+assert.ok(Math.abs(sideSteer(a.side, (100 - SIDE_REACH - 30 + 10 - a.x0) * a.side) + (SIDE_BASE + (1 - SIDE_BASE) * 30 / 40)) < 1e-9, '…so 10 px back in already turns less');
+a = sideAnchor(a, 150, 195);
+assert.deepEqual([a.x0, sideSteer(a.side, 0)], [150, -SIDE_BASE], 'back in toward the car: the base turn, no less');
+a = sideAnchor(a, 260, 195);
+assert.deepEqual([a.side, a.x0, sideSteer(a.side, 0)], [1, 260, SIDE_BASE], 'over the car: the other way, from where the finger is');
+assert.equal(sideSteer(1, 20, 0), 0.5, 'with no base, half way out is half the lock');
+console.log('✓ input: beside the car, a touch turns that way at once, 40 px further out is full lock, over the car the other way');

@@ -119,7 +119,7 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   is drawn above the thumb (its lower part red: the brake). A second finger, held or tapped, starts a
   drift by hand. Keyboard: ←/→ or A/D steer, ↑/W accelerates, ↓/S brakes, space drifts.
 - **A second way to steer, to try** (the same tester: «el control es difícil»): the 🔧 panel's «Cómo
-  giras» switches to «Según dónde está el dedo» (`view.control = 'point'`, kept on this phone): the
+  giras» switches to «📍 Según el dedo» («Según dónde está el dedo» until 2026-12-02) (`view.control = 'point'`, kept on this phone): the
   finger's place across the stage steers, the middle straight and 80 % of the way to an edge full lock
   (`pointSteer`), shown by a bar across the stage above the finger; braking and drifting are the same.
   The cover's instructions still describe the thumb that slides, the game's way until one is chosen.
@@ -136,6 +136,16 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   `brakeFull`; the held finger's stays at 0.3 and 0.75): a thumb turns about the hand, so a hard turn
   also slides it down and braked by mistake (the owner, 2026-12-02). The panel's «Freno al acelerar solo»
   sets it, 0.3 to 0.85 (`view.autoBrake`, kept on this phone, not a tuned car); the mark's red band starts there.
+- **A third way to steer, with the car accelerating by itself** (the owner, 2026-12-02: «doblar a la
+  izquierda o derecha manteniendo el dedo a la izquierda o la derecha del auto, en vez de mediante un
+  slider»): «◀▶ Lado del auto» (`view.control = 'side'`; picking it picks «Solo» too, and the held finger
+  goes back to sliding). A finger down on one side of the car (the stage's middle) turns that way at once,
+  0.3 of the lock (`SIDE_BASE`; the panel's «Giro al tocar al lado del auto», 0 to 0.8, `view.sideBase`),
+  and slid further out, up to 40 px from where it landed (`SIDE_REACH`), up to full lock; slid back in, back
+  to the base turn; over the car, the other way. Lifted, the car goes straight on. Down brakes as in the
+  other ways (from «Freno al acelerar solo»). The mark is a short bar just above the finger, filled from
+  its middle toward the turn, red while braking; no ring, no bar across the stage (`input.js` `sideSteer`,
+  `sideAnchor`). The steering buttons' labels were shortened to fit three at 320 px.
 - **The car** (`engine.js`; every value in `TUNING`, its ranges in the plan's handling.md §2): it
   has a direction of travel and a speed along it, and no sideways velocity. The wheel asks for a share
   of what the tyres hold at that speed (`lat` 22 m/s²) and gets it; the top speed is 44 m/s and most of
