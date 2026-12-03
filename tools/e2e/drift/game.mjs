@@ -169,8 +169,14 @@ for (const width of [375, 320]) {
     // A tap goes on, and Back asks again
     await b.evaluate("document.getElementById('pause').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); 1");
     ok(await b.until("document.getElementById('pause').hidden && !window.__drift.S.paused", 1000), `${width}: a tap on the pause goes on`);
+    // (going on counts 3, 2, 1 again; Back during the count stops it with the race, under the menu nothing
+    // goes on counting: the owner, 2026-12-02)
+    ok(await b.until("!!document.getElementById('cuenta')", 1000), `${width}: going on counts again`);
     await b.evaluate("history.back(); 1");
     ok(await b.until("!document.getElementById('pause').hidden", 2000), `${width}: and Back pauses again`);
+    ok(await b.evaluate("!document.getElementById('cuenta')"), `${width}: Back during the count stops it: no 3, 2, 1 over the pause`);
+    await sleep(3500);
+    ok(await b.evaluate("!window.__drift.S.live && window.__drift.S.paused && !document.getElementById('cuenta')"), `${width}: and nothing starts under the pause when the count would have ended`);
     await b.evaluate("document.getElementById('btn-restart').click(); 1");
     ok(await b.until("document.getElementById('pause').hidden && document.querySelector('#screen-play.active') && window.__drift.g !== window.__oldRun && window.__drift.g.t === 0", 3000) && await b.until("window.__drift.S.live && !window.__drift.S.paused", 7000), `${width}: «Reiniciar» starts the run over on the same stage`);
     ok(await b.evaluate("!!history.state?.backGuard"), `${width}: and Back still asks during the new run`);
