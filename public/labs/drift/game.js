@@ -45,7 +45,7 @@ import { pacerGhost, medalsOf, medalFor } from './pacer.js';
 import { paceNotes, notesAhead, arrowPath, bandOf } from './notes.js';
 import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, hastened, raceProgress, ghostName, SAMPLE_MS } from './ghost.js';
 import { order as standOrder } from './standings.js';
-import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS } from './tuning.js';
+import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS, carChanges, resetCar } from './tuning.js';
 import { ladder, floorOf, realistic, choose as chooseRivals, thisWeek, rivalsWords } from './rivals.js';
 import { above, mine as boardMine, ghostOf, submit as boardSubmit } from './board.js';
 import { standIns, standRows, boardRows, standPick } from './cover-board.js';
@@ -311,6 +311,18 @@ function renderResumeSlot() {
       el('button', { class: 'btn btn--ghost btn--sm', onClick: () => { store.clear(); renderResumeSlot(); } }, T.delete),
     ),
   ));
+}
+
+/**
+ * The car this phone drives with, when it is not the shipped one (tuning.js `carChanges`): said on the
+ * cover with each value and the shipped one, and one tap back. Its runs are not kept nor go on the board.
+ */
+function renderTunedSlot() {
+  const slot = $('#tuned-slot'), changed = carChanges();
+  slot.replaceChildren(...(changed.length ? [el('div', { class: 'panel pop', id: 'tuned-note' },
+    el('p', { class: 'lead' }, T.tunedTitle),
+    el('p', { class: 'muted' }, changed.map(c => `${c.k} ${c.v} (${c.d})`).join(' · ')),
+    el('div', { class: 'btn-row' }, el('button', { class: 'btn btn--yellow btn--sm', id: 'btn-untune', onClick: () => { SFX.tap(); resetCar(view); S.tuned = isTuned(view); renderTunedSlot(); } }, T.tuneDefaults)))] : []));
 }
 
 /* ---------------- A run ---------------- */
@@ -774,7 +786,7 @@ function leaveRun() {
   S.paused = false; $('#pause').hidden = true;
   answerPause(false);
   showScreen('screen-intro');
-  renderResumeSlot();
+  renderResumeSlot(); renderTunedSlot();
 }
 
 /* ---------------- Result (C-19) ---------------- */
@@ -783,7 +795,7 @@ function finish() {
   const time = E.clock(E.total(g));
   // A clean run faster than the record becomes the ghost (not the autopilot's, nor the test stage's)
   // (with the colour the car raced in: its ghost wears it, here and on other phones)
-  const rec = G.recording && !S.auto && !TEST ? G.rec.ghost(g) : null, run = rec && { ...rec, colour: livery().colour, wk: weekOf(Date.now()) };
+  const rec = G.recording && !S.auto && !TEST && !carChanges().length ? G.rec.ghost(g) : null, run = rec && { ...rec, colour: livery().colour, wk: weekOf(Date.now()) };
   // (the pace driver's ghost is never kept: a first clean run is the player's own record)
   if (better(run, G.own)) G.newRecord = keepGhost(run);
   // On the circuit's board, if better than the player's time there (a profile needed); then the rivals
@@ -911,7 +923,7 @@ function init() {
     // (a count under way stops with it; closing the panel counts again)
     if (cancelCountdown()) S.live = true;
     openTuning({ T, view, frameMs: () => S.frameMs, onClose: () => {
-      S.tuned = S.tuned || isTuned(view);
+      S.tuned = S.tuned || isTuned(view); renderTunedSlot();
       // Another stage picked in the panel: a new run on it (the day's, once its pool is here)
       if (view.stage === 'day' && !DAY) { dayPool().then(() => { if (S.g) newRun(); if (!was) S.paused = false; }); return; }
       if (S.g && S.track.id !== stage().id) { newRun(); return; }
@@ -929,7 +941,7 @@ function init() {
   renderGhostPick();
   refreshRivals();
   renderLivery();
-  renderResumeSlot();
+  renderResumeSlot(); renderTunedSlot();
   // The day's pool, when the panel chose it or a saved run is on it
   if (view.stage === 'day' || /^d\d/.test(store.load()?.track || '')) dayPool().then(renderResumeSlot).catch(() => {});
 }

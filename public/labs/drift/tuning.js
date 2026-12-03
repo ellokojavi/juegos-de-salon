@@ -73,6 +73,17 @@ export function loadTuning() {
   return view;
 }
 
+/**
+ * The car's values this phone drives with that are not the shipped ones: [{ k, v, d }]. The panel's car
+ * sliders sit under a phone's scrolling thumb, and a nudge was kept for good: the owner drove a slower car
+ * for a day without knowing (2026-12-02: «los fantasmas sacan ventaja importante en línea recta … voy al
+ * máximo de velocidad»). The cover says so (game.js `renderTunedSlot`), the panel marks them, and such a
+ * car's runs are not kept nor go on the board.
+ */
+export const carChanges = () => SLIDERS.map(([k]) => k).filter(k => TUNING[k] !== DEFAULT_TUNING[k]).map(k => ({ k, v: TUNING[k], d: DEFAULT_TUNING[k] }));
+/** Back to the shipped car (the controls and the view as they are). */
+export function resetCar(view) { Object.assign(TUNING, DEFAULT_TUNING); save(view); }
+
 /** Whether any value differs from the shipped one. */
 export const isTuned = view => Object.keys(DEFAULT_TUNING).some(k => TUNING[k] !== DEFAULT_TUNING[k])
   || Object.keys(DEFAULT_VIEW).some(k => k !== 'scene' && k !== 'ghost' && k !== 'control' && k !== 'gas' && k !== 'autoBrake' && k !== 'sideBase' && view[k] !== DEFAULT_VIEW[k]);
@@ -126,22 +137,30 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
   }, k === 'auto' ? T.gasAuto : T.gasHold)));
   paintGas();
 
-  const slider = (label, get, set, min, max, stepBy) => {
-    const out = el('output', { class: 'dr-tune-value' }, String(get()));
+  // (a car value not the shipped one shows it beside, «38 (44)», and its row is marked)
+  const shown = r => r.d === undefined || r.get() === r.d ? String(r.get()) : `${r.get()} (${r.d})`;
+  const paint = () => {
+    rows.forEach(r => { r.input.value = r.get(); r.out.textContent = shown(r); r.row.classList.toggle('cambiado', r.d !== undefined && r.get() !== r.d); });
+    const n = carChanges().length;
+    carSum.textContent = n ? T.tuneCarChanged.replace('{n}', n) : T.tuneCar;
+  };
+  const slider = (label, get, set, min, max, stepBy, d) => {
+    const out = el('output', { class: 'dr-tune-value' });
     const input = el('input', { type: 'range', min, max, step: stepBy, value: get(), 'aria-label': label });
-    input.addEventListener('input', () => {
-      set(Number(input.value)); save(view);
-      rows.forEach(r => { r.input.value = r.get(); r.out.textContent = String(r.get()); });
-    });
-    rows.push({ input, out, get });
-    return el('label', { class: 'dr-tune-row' }, el('span', { class: 'dr-tune-name' }, label, out), input);
+    input.addEventListener('input', () => { set(Number(input.value)); save(view); paint(); });
+    const row = el('label', { class: 'dr-tune-row' }, el('span', { class: 'dr-tune-name' }, label, out), input);
+    rows.push({ input, out, get, d, row });
+    return row;
   };
   const ahead = slider(T.tuneAhead, () => view.ahead, v => { view.ahead = v; }, 70, 160, 5);
   const reach = slider(T.tuneReach, () => view.reach, v => { view.reach = v; }, 25, 140, 5);
   // Where the brake begins with the car accelerating by itself, as a share of the travel down (0.3: as with the finger held)
   const sideBase = slider(T.tuneSideBase, () => view.sideBase, v => { view.sideBase = v; }, 0, SIDE_MAX, 0.05);
   const autoBrake = slider(T.tuneAutoBrake, () => view.autoBrake, v => { view.autoBrake = v; }, BRAKE_RANGE[0], BRAKE_RANGE[1], 0.05);
-  const cars = SLIDERS.map(([k, min, max, s]) => slider(k, () => TUNING[k], v => { TUNING[k] = v; }, min, max, s));
+  const cars = SLIDERS.map(([k, min, max, s]) => slider(k, () => TUNING[k], v => { TUNING[k] = v; }, min, max, s, DEFAULT_TUNING[k]));
+  // The car's values folded away, out of a scrolling thumb's reach (open when one is changed)
+  const carSum = el('summary', { class: 'dr-tune-name' });
+  const car = el('details', { class: 'dr-tune-car', id: 'tune-car', ...(carChanges().length ? { open: true } : {}) }, carSum, ...cars);
 
   const frame = el('p', { class: 'muted dr-tune-frame' });
   const tick = setInterval(() => { frame.textContent = T.tuneFrame.replace('{ms}', frameMs().toFixed(1)); }, 250);
@@ -151,7 +170,7 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
   } }, T.tuneCopy);
   const defaults = el('button', { type: 'button', class: 'btn btn--ghost btn--sm', onClick: () => {
     Object.assign(TUNING, DEFAULT_TUNING); Object.assign(view, DEFAULT_VIEW, { scene: view.scene, control: view.control, gas: view.gas, autoBrake: view.autoBrake, sideBase: view.sideBase }); save(view);
-    rows.forEach(r => { r.input.value = r.get(); r.out.textContent = String(r.get()); });
+    paint();
   } }, T.tuneDefaults);
 
   const close = () => { clearInterval(tick); layer.remove(); removeEventListener('keydown', onKey); onClose(); };
@@ -167,8 +186,9 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
     el('p', { class: 'dr-tune-name' }, T.gasLabel), gases,
     el('p', { class: 'dr-tune-name' }, T.tuneControls), reach, autoBrake, sideBase,
     ahead,
-    ...cars,
+    car,
     el('div', { class: 'btn-row' }, copy, defaults));
+  paint();
   const layer = el('div', { class: 'hoja-capa', id: 'tuning-layer' }, el('div', { class: 'hoja-fondo', onClick: close }), sheet);
   document.body.append(layer);
 }

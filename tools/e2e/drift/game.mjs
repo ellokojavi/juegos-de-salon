@@ -277,6 +277,21 @@ for (const width of [375, 320]) {
     ok(soft.brake === 0 && hard.brake > 0.5 && band === '77.5%', `${width}: auto: 40 px down does not brake (it did with the finger held), 80 px does; the mark's red band starts there (${soft.brake}, ${hard.brake.toFixed(2)}, ${band})`);
     await b.evaluate('window.__drift.pause(); window.__drift.unpause(); 1');
     ok(await gas() === false, `${width}: auto: after a pause it waits for a touch again`);
+    // A car value nudged in the panel and kept (the owner drove a slower car a day without knowing,
+    // 2026-12-02): the cover says which, one tap back; the panel folds the car's values, marked
+    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 6, tuning: { top: 38 }, view: {} })); 1`);
+    await b.go(URL);
+    ok(await b.until("document.getElementById('tuned-note')", 3000) && /top 38 \(44\)/.test(await b.evaluate("document.getElementById('tuned-note').textContent")), `${width}: tuned: the cover says the car is not the shipped one, and which value («top 38 (44)»)`);
+    await b.shot(`tuned-${width}`);
+    if (await b.evaluate("!!document.getElementById('btn-tune')")) {
+      await b.evaluate("document.getElementById('btn-tune').click(); 1");
+      ok(await b.until("document.getElementById('tune-car')?.open && document.querySelector('#tune-car .cambiado')", 2000), `${width}: tuned: in the panel the car's values are open, the changed one marked`);
+      await b.evaluate("document.getElementById('btn-tune-close').click(); 1");
+    }
+    await b.evaluate("document.getElementById('btn-untune').click(); 1");
+    ok(await b.until("!document.getElementById('tuned-note') && window.__drift.tuning.top === 44", 2000), `${width}: tuned: one tap back to the shipped car`);
+    await b.go(URL);
+    ok(await b.evaluate("!document.getElementById('tuned-note')"), `${width}: tuned: and it stays so`);
     // Beside the car (the owner, 2026-12-02): a finger on a side of the car turns that way, 40 px further out
     // full lock; a short bar above the finger, no bar across the stage
     await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 6, tuning: {}, view: { gas: 'auto', control: 'side', sideBase: 0.3 } })); 1`);

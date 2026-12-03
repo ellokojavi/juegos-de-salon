@@ -154,6 +154,7 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   other ways (from «Freno al acelerar solo»). The mark is a short bar just above the finger, filled from
   its middle toward the turn, red while braking; no ring, no bar across the stage (`input.js` `sideSteer`,
   `sideAnchor`). The steering buttons' labels were shortened to fit three at 320 px.
+- **A car off its shipped values** (the owner, 2026-12-02: «en 4 segundos de carrera me sacaron 1 de ventaja y voy al máximo de velocidad»; the panel's car sliders, kept on the phone, sat under a scrolling thumb): the cover says so (`#tuned-slot`, `renderTunedSlot`: each value and its shipped one, «Volver a los de fábrica»); the panel folds the car's values (`#tune-car`, open and marked when one is changed, `tuning.js` `carChanges`); such a car's runs are not kept nor go on the board.
 - **The car** (`engine.js`; every value in `TUNING`, its ranges in the plan's handling.md §2): it
   has a direction of travel and a speed along it, and no sideways velocity. The wheel asks for a share
   of what the tyres hold at that speed (`lat` 22 m/s²) and gets it; the top speed is 44 m/s and most of
