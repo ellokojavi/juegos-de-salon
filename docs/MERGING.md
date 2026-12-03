@@ -115,7 +115,7 @@ On 2026-11-25 a scheduled evaluation decides: remove, keep, or build on it judge
   the change is actually seen: a splash campaign still off is `/panel/#/campaigns/splash/<id>`, on is
   `/?splash=<id>`; a lab game `/labs/<game>/`; a flag `/labs/`; a panel change `/panel/#/<section>`.
   Without the line it is worked out from the files (`destination` in release.mjs). Report to the
-  owner only once it is live, with that same link: a merged PR is not live yet.
+  owner only once it is live, with that same link: a merged PR is not live yet, and "live" means step 6 (`live-look.mjs`) saw it.
 - The entry goes without a number in `changelog/<branch>.md` (D-300), with its level by D-530: `patch` for fixes and internal work, `minor` for something new a player sees, `major` only when the owner asks. Today's version is the first
   entry of `CHANGELOG.md` bumped once for each `changelog/` entry not yet collected,
   in the order they reached `main`; the processes agent collects them into `CHANGELOG.md`, with their
