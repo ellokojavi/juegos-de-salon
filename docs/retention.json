@@ -37,10 +37,10 @@
       "hypothesis": "Launch weeks (Sudoku, ¡Al toque!) pulled one-off play to the new game and nothing called players back the next day; a morning reminder to yesterday's players restores next-day return.",
       "action": "push: morning 'Your Uno al día is ready' to subscribed players who played the day before (panel 📣)",
       "verdictRule": "worked if next-day return (any game) >= 59.3% both weeks after it ships; secondary Uno al día d1",
-      "status": "approved-not-shipped",
+      "status": "already-in-place",
       "shipped": null,
       "verdictDate": null,
-      "verdict": null
+      "verdict": "hypothesis-falsified: the morning Uno al día push (tools/push/daily.mjs, D-230) was already live through the drop weeks; nothing to ship, no verdict date"
     }
   ]
 }
