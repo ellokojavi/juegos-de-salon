@@ -9,9 +9,11 @@
  * Two views (D-592): «Testing now» shows only the rows the tester pinned (📌) and any row out of its normal
  * state (a flag turned off, offline mode forced), with the screen's control; «Experiments» lists every row,
  * each with its 📌 and its switch. Hiding a row never changes it. (iii) The version (fresh-version.js; the owner,
- * 2026-12-02): which release this page is, «🔄 Cargar la última» to load the live one past every cache, and
- * when a newer one is live (asked as the tab comes up and as the page comes back to the screen), the red dot
- * on the folded tab and «🆕 Hay una versión nueva». On every screen (tester-boot.js), hidden while playing. Texts in the three languages (C-3). lab: #seccion-tester-ribbon
+ * 2026-12-02): which release this page is and, asked as the tab comes up, when it is opened and as the page
+ * comes back to the screen, whether a newer one is live: then the red dot on the folded tab, «🆕 Hay una
+ * versión nueva» and «🔄 Cargar la última», which loads it past every cache; else «Es la última» and no
+ * button (the owner, 2026-12-02: «solo entonces ofrecer el botón»). Before the first answer, or when the
+ * site cannot be asked (offline), the button shows: there is no telling. On every screen (tester-boot.js), hidden while playing. Texts in the three languages (C-3). lab: #seccion-tester-ribbon
  */
 import { el } from './ui.js';
 import { openTesterSheet } from './tester-badge.js';
@@ -94,7 +96,7 @@ html[data-en-juego] .tr:not(.con-ctx), body.jugando .tr:not(.con-ctx) { display:
 .tr-ver { border-top: 1px solid var(--glass-border); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
 .tr-ver small { color: var(--muted); font-weight: 800; font-size: 0.75rem; }
 .tr-ver .tr-new { color: var(--yellow); font-weight: 900; font-size: 0.9rem; }
-.tr-ver .tr-new[hidden] { display: none; }
+.tr-ver .tr-new[hidden], .tr-ver [hidden] { display: none; }
 .tr-fresh { background: none; border: 0; padding: 0; color: var(--cyan); font: 900 1rem var(--font-body); min-height: 44px; cursor: pointer; text-align: left; }
 .tr-fresh:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
 .tr.nueva .tr-punto { display: block; }
@@ -178,6 +180,7 @@ function versionRow() {
   const r = pageRelease();
   return el('div', { class: 'tr-ver', id: 'tr-ver' },
     el('span', { class: 'tr-new', id: 'tr-new', hidden: true }, t.newer),
+    el('small', { id: 'tr-latest', hidden: true }, t.latest),
     el('button', { type: 'button', class: 'tr-fresh', id: 'tr-fresh', onClick: e => { e.currentTarget.disabled = true; reloadFresh(); } }, t.fresh),
     el('small', { id: 'tr-release' }, t.version.replace('{r}', r || 'dev')));
 }
@@ -189,10 +192,13 @@ export async function checkVersion({ live = liveRelease, page = pageRelease, now
   if (!ribbon || !p) return false;
   if (now - lastCheck < 30000) return null;
   lastCheck = now;
-  const stale = isStale(p, await live());
+  const r = await live(), stale = isStale(p, r);
   ribbon.classList.toggle('nueva', stale);
-  const msg = ribbon.querySelector('#tr-new');
-  if (msg) msg.hidden = !stale;
+  const $ = id => ribbon.querySelector(id) || {};
+  $('#tr-new').hidden = !stale;
+  // (the button only when there is something newer to load, or when the site could not say)
+  $('#tr-fresh').hidden = !!r && !stale;
+  $('#tr-latest').hidden = !r || stale;
   return stale;
 }
 
