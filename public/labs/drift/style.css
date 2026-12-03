@@ -218,6 +218,11 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 .dr-tune-name { display: flex; justify-content: space-between; gap: var(--s-8); margin: 0; font-weight: 900; font-size: var(--fs-90); }
 .dr-tune-value { font-family: var(--font-num); font-variant-numeric: tabular-nums; color: var(--cyan); }
 .dr-tune-row input { width: 100%; min-height: 32px; accent-color: var(--cyan); }
+/* The car's values, folded away from a scrolling thumb; one not the shipped one in yellow, «38 (44)» */
+.dr-tune-car { display: grid; gap: var(--s-12); }
+.dr-tune-car[open] > summary { margin-bottom: var(--s-4); }
+.dr-tune-car > summary { min-height: 44px; align-items: center; cursor: pointer; color: var(--cyan); }
+.dr-tune-row.cambiado .dr-tune-value { color: var(--yellow); }
 .dr-tune-frame { margin: 0; font-size: var(--fs-85); }
 
 /* ---------- The thumb's mark: drawn just above where the thumb landed, a dot that follows it (input.js) ---------- */
