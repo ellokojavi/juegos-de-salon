@@ -19,7 +19,7 @@
  * standing), so the scene can lift them in a wave.
  */
 import { rgb } from './gl3d.js';
-import { CROWD, PIT, BANNER, seeded, fanPose, PHOTO } from './scenery.js';
+import { CROWD, PIT, BANNER, seeded, fanPose, PHOTO, fanScale, HAND } from './scenery.js';
 import { runs, carText, bannerText } from './font5x7.js';
 import { flagGrid, runsOf } from './flagpix.js';
 import { COLOURS as PAINTS, flagOf } from './livery.js';
@@ -137,7 +137,7 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null, style 
       // Ducking: the arms up and bent in, the hands over the head
       box(0.02, l * 0.95, 1.58, 0.055, 0.055, 0.17, shirt); box(0, l * 0.55, 1.86, 0.06, 0.1, 0.04, shirt); box(0, l * 0.2, 1.87, 0.055, 0.06, 0.035, skin);
     } else if (pose === 1 || (pose === 2 && side > 0)) {
-      box(0, l * 1.05, 1.68, 0.055 * slim, 0.055 * slim, 0.22, shirt); box(0, l * 1.1, 1.95, 0.05, 0.05, 0.06, skin);
+      box(0, l * 1.05, 1.68, 0.055 * slim, 0.055 * slim, 0.22, shirt); box(0, l * 1.1, HAND.up, 0.05, 0.05, 0.06, skin);
       // Pom-poms, in the hands of the two who cheer in the pits
       // (a fluffy ball: small tufts round a core, every other one in the car's colour)
       if (slim < 1 && pose === 1) {
@@ -191,7 +191,6 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null, style 
   }
 }
 
-const fanScale = v => 0.94 + ((v * 7) % 5) * 0.03;
 
 /**
  * A fan of variant `v` (0…31) at the origin facing +x, calm or cheering: the scene draws it each frame

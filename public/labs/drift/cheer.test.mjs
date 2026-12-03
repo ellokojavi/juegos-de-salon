@@ -140,3 +140,36 @@ console.log('cheer: jumps near the car, one burst a pass, none slow or with redu
   assert.ok(!l.shown(fans2[15]) && l.smoke.length === 0, 'a new run starts with the first lap\'s crowd');
   console.log('✓ the crowd answers a drift and a hit; the last lap brings more people and flares');
 }
+
+// Streamers leave a raised hand (the owner, 2026-12-03: «que la serpentina salga desde los brazos … y no
+// desde muy arriba»): the ribbon starts in the hand, rises 1 to 3.5 m, and the crowd has its arms up then
+{
+  const { HAND, fanScale } = await import('./scenery.js');
+  const fan = { x: 100, y: 10, z: 2, h: -Math.PI / 2, v: 4, ph: 0 };   // (variant 4: arms up when cheering)
+  const c = cheer(); c.setup([fan]);
+  let first = null, top = 0, arms = false;
+  for (let x = -20; x <= 140 && !first; x += 0.5) { c.update({ x, y: 0, vx: 30, vy: 0 }, 1 / 60, false); first = c.parts.find(p => p.kind === 'streamer') || null; if (first) arms = c.state(fan) === 'cheer'; }
+  assert.ok(first, 'a streamer');
+  // (its ribbon's far end is where it left: a hand, HAND.out to a side and HAND.up high, with the fan's jump)
+  const k = fanScale(fan.v), [sx, sy, sz] = first.tail.at(-1), d = Math.hypot(sx - fan.x, sy - fan.y);
+  assert.ok(Math.abs(d - HAND.out * k) < 0.01 && sz >= fan.z + HAND.up * k - 0.01 && sz <= fan.z + HAND.up * k + 0.8, `from a hand: ${d.toFixed(2)} m aside, ${(sz - fan.z).toFixed(2)} m up`);
+  assert.ok(Math.hypot(first.x - sx, first.y - sy, first.z - sz) < 0.3, 'and its ribbon runs from the hand to it');
+  assert.ok(arms, 'the crowd has its arms up as it throws');
+  const z0 = sz;
+  for (let i = 0; i < 120; i++) { c.update({ x: 140, y: 0, vx: 30, vy: 0 }, 1 / 60, false); top = Math.max(top, first.z); }
+  assert.ok(top - z0 > 1 && top - z0 < 3.5, `thrown as by an arm: ${(top - z0).toFixed(1)} m up`);
+  console.log('✓ cheer: streamers leave a raised hand, the ribbon from it, thrown 1 to 3.5 m up');
+}
+
+// A grandstand throws from its people's raised hands and out over the road, never up through its roof (5 m)
+{
+  const { STAND_HAND } = await import('./cheer.js');
+  const st = { x: 100, y: 14, h: 0, side: 1, len: 18, dep: 4, z: 0, v: 0 };
+  const c = cheer(); c.setup([], [st]);
+  for (let x = -20; x <= 140 && !c.parts.length; x += 0.5) c.update({ x, y: 0, vx: 30, vy: 0 }, 1 / 60, false);
+  assert.ok(c.parts.length, 'it throws');
+  const tops = c.parts.map(p => p.z);
+  for (let i = 0; i < 120; i++) { c.update({ x: 140, y: 0, vx: 30, vy: 0 }, 1 / 60, false); c.parts.forEach((p, j) => { tops[j] = Math.max(tops[j] ?? 0, p.z); }); }
+  assert.ok(Math.max(...tops) < STAND_HAND + 2 * 1.2 + 1, `under the roof: at most ${Math.max(...tops).toFixed(1)} m`);
+  console.log('✓ cheer: a grandstand throws from its hands, out over the road, under its roof');
+}

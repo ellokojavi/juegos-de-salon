@@ -5,8 +5,9 @@
  *   node public/labs/drift/how-demo.test.mjs
  */
 import assert from 'node:assert/strict';
-import { thumbOf, lifts, REACH, LIFT_EVERY } from './how-demo.js';
-import { curve, BRAKE_FROM } from './input.js';
+import { thumbOf, lifts, REACH, LIFT_EVERY, DOT_R } from './how-demo.js';
+import { RING_BRAKE } from './input.js';
+import { curve } from './input.js';
 import * as E from './engine.js';
 import { TRACKS, courseFor } from './tracks.js';
 import { driver, LEVELS } from './pacer.js';
@@ -25,9 +26,10 @@ ok('the thumb: sideways as far as the steering asks (the inverse of the curve), 
     assert.ok(near(thumbOf({ go: true, steer: -curve(x), brake: 0 }).dx, -x * REACH, 0.1));
   }
 });
-ok('the thumb: braking, it goes down into the red (from BRAKE_FROM of the travel)', () => {
-  const t = thumbOf({ go: false, steer: 0, brake: 1 });
-  assert.ok(t.down && t.dy > BRAKE_FROM * REACH);
+ok('the thumb: braking, its dot touches the red as in a run (the mark\'s bottom fifth), the rim at full', () => {
+  const red = RING_BRAKE * REACH;
+  assert.ok(thumbOf({ go: false, steer: 0, brake: 0.01 }).dy + DOT_R >= red - 0.5, 'a light brake: on the red');
+  assert.ok(Math.abs(thumbOf({ go: false, steer: 0, brake: 1 }).dy + DOT_R - REACH) < 0.01, 'full: at the rim');
 });
 const track = E.buildTrack(TRACKS[courseFor(Date.now())]);
 ok('lifting: not again within LIFT_EVERY s', () => {

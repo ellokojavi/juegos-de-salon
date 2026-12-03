@@ -17,24 +17,28 @@ import * as E from './engine.js';
 import { escena } from './scene.js';
 import { escena3d } from './scene3d.js';
 import { driver, LEVELS } from './pacer.js';
-import { curve, BRAKE_FROM, BRAKE_FULL } from './input.js';
+import { curve, RING_BRAKE } from './input.js';
 
 /** The demo's thumb: lifted LIFT_S s at a time, at most once every LIFT_EVERY s, and only on a straight. */
 export const LIFT_S = 0.9, LIFT_EVERY = 3.5;
 /** It starts lifted (the car still), presses after START_S s; a lap of the demo is LOOP_S s at most. */
 export const START_S = 1.2, LOOP_S = 45;
-/** The mark's travel in the demo, px (a run's is 85: input.js; smaller, to fit the panel). */
-export const REACH = 34;
+/** The mark's travel in the demo, px (smaller than a run's, to fit the panel), and its dot's half (style.css `.dr-how-ring .dr-touch-dot`: 20 px). */
+export const REACH = 34, DOT_R = 10;
 /** A bend this sharp (1/m) within the next stretch is not a straight. */
 const BEND = 1 / 250;
 
-/** The thumb's offset in the mark for an input: sideways the steering's travel (the inverse of input.js `curve`), down the brake. */
+/**
+ * The thumb's offset in the mark for an input: sideways the steering's travel (the inverse of input.js `curve`),
+ * down the brake: the dot's edge on the red as it begins, on the rim when it is full, as in a run (input.js `ringDrop`).
+ */
 export function thumbOf(input, reach = REACH) {
   if (!input?.go && !input?.brake) return { down: false, dx: 0, dy: 0 };
   const s = Math.max(-1, Math.min(1, input.steer || 0));
   let lo = 0, hi = 1;
   for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (curve(m) < Math.abs(s)) lo = m; else hi = m; }
-  const dy = input.brake ? (BRAKE_FROM + (BRAKE_FULL - BRAKE_FROM) * Math.min(1, input.brake)) * reach : 0;
+  const touch = RING_BRAKE * reach - DOT_R, rim = reach - DOT_R;
+  const dy = input.brake ? touch + (rim - touch) * Math.min(1, input.brake) : 0;
   return { down: true, dx: Math.sign(s) * lo * reach, dy };
 }
 
