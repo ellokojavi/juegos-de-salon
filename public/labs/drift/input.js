@@ -49,6 +49,19 @@ export const BRAKE_FROM = 0.3, BRAKE_FULL = 0.75;
 export const AUTO_BRAKE = 0.55, BRAKE_RANGE = [0.3, 0.85];
 /** Where the brake is full for one beginning at `from`: the same 0.45 of travel further, never past the mark's rim (at least 0.15). */
 export const brakeFull = from => Math.max(from + 0.15, Math.min(1, from + (BRAKE_FULL - BRAKE_FROM)));
+/**
+ * The brake's own travel, px: its shares are of the steering's `reach` or BRAKE_REACH, the longer. A short
+ * steering travel (40 px since 2026-12-02) had brought the brake to 22 px under the thumb, and a tester
+ * braked without meaning to (2026-12-03: «el dedo se le va para abajo … y frena sin que él lo quiera»).
+ */
+export const BRAKE_REACH = 85;
+/**
+ * A thumb turns about the hand, so sliding sideways also sags down: the brake reads the drop less ARC of
+ * the sideways offset from the wheel's centre (at most ARC_MAX px), a deliberate pull down still brakes.
+ */
+export const ARC = 0.4, ARC_MAX = 20;
+/** The drop the brake reads, px, for a thumb `dx` px aside and `dy` px below where it landed. */
+export const sagOf = (dx, dy) => dy - Math.min(ARC * Math.abs(dx), ARC_MAX);
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 /**
@@ -117,6 +130,8 @@ export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoB
   sideBase = clamp(sideBase, 0, SIDE_MAX);
   // Where the brake begins and is full, as shares of the travel: further down with the car accelerating by itself
   const from = gas === 'auto' ? clamp(autoBrake, BRAKE_RANGE[0], BRAKE_RANGE[1]) : BRAKE_FROM, full = brakeFull(from);
+  const drop = Math.max(reach, BRAKE_REACH);
+  const braking = t => brakeOf(sagOf(t.x - t.x0, t.y - t.y0) / drop, from);
   const touches = new Map();   // id → { role: 'thumb' | 'hand', x0, y0, x, y, at, ring, dot, gx, gy }
   const keys = new Set();
   const off = new AbortController();
@@ -131,8 +146,10 @@ export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoB
     const ring = document.createElement('div');
     ring.className = 'dr-touch dr-touch--circle';
     Object.assign(ring.style, { width: `${2 * reach}px`, height: `${2 * reach}px` });
-    // (its red band starts where the brake does: the mark's middle is the landing point, its rim the full travel)
-    ring.style.setProperty('--brake-from', `${50 + 50 * from}%`); ring.style.setProperty('--brake-full', `${50 + 50 * full}%`);
+    // (its red band starts where the brake does, the mark's middle the landing point: past its rim when the
+    // steering's travel is shorter than the brake's, and then only the red edge shows the brake)
+    const band = f => `${Math.min(100, 50 + 50 * f * drop / reach)}%`;
+    ring.style.setProperty('--brake-from', band(from)); ring.style.setProperty('--brake-full', band(full));
     const dot = document.createElement('div');
     dot.className = 'dr-touch-dot';
     ring.append(dot);
@@ -183,20 +200,20 @@ export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoB
       Object.assign(t.ring.style, { left: `${t.x - t.left}px`, top: `${y}px` });
       const s = sideSteer(t.side, (t.x - t.x0) * t.side, sideBase);
       Object.assign(t.dot.style, { width: `${Math.abs(s) * 50}%`, left: s < 0 ? 'auto' : '50%', right: s < 0 ? '50%' : 'auto' });
-      t.ring.classList.toggle('dr-touch--brake', brakeOf((t.y - t.y0) / reach, from) > 0);
+      t.ring.classList.toggle('dr-touch--brake', braking(t) > 0);
       return;
     }
     if (t.bar) {
       t.dot.style.left = `${clamp(t.x - t.left, 0, t.width)}px`;
-      t.ring.classList.toggle('dr-touch--brake', brakeOf((t.y - t.y0) / reach, from) > 0);
+      t.ring.classList.toggle('dr-touch--brake', braking(t) > 0);
       return;
     }
     t.ring.style.left = `${t.gx}px`;
     t.ring.style.top = `${t.gy}px`;
     // The dot inside the mark: where the thumb is against its centre (up is not read)
-    const dx = clamp(t.x - t.x0, -reach, reach), dy = clamp(t.y - t.y0, 0, reach * full);
+    const dx = clamp(t.x - t.x0, -reach, reach), dy = clamp(t.y - t.y0, 0, Math.min(reach, drop * full));
     t.dot.style.transform = `translate(${dx}px, ${dy}px)`;
-    t.ring.classList.toggle('dr-touch--brake', brakeOf((t.y - t.y0) / reach, from) > 0);
+    t.ring.classList.toggle('dr-touch--brake', braking(t) > 0);
   }
   const unmark = t => t.ring?.remove();
 
@@ -221,7 +238,9 @@ export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoB
     if (t.role === 'thumb') {
       if (t.sideMark) { const a = sideAnchor(t, t.x, t.cx, sideBase); t.side = a.side; t.x0 = a.x0; }
       else t.x0 = follow(t.x0, t.x, reach);
-      t.y0 = Math.max(t.y0, t.y - reach * full);
+      // (the arc's allowance kept, or a thumb turning hard could never reach the full brake)
+      const give = t.y - t.y0 - sagOf(t.x - t.x0, t.y - t.y0);
+      t.y0 = Math.max(t.y0, t.y - drop * full - give);
     }
     place(t);
   }, opt);
@@ -259,7 +278,7 @@ export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoB
       const hand = all.some(x => x.role === 'hand') || performance.now() < tapUntil;
       const L = keys.has('ArrowLeft') || keys.has('KeyA'), R = keys.has('ArrowRight') || keys.has('KeyD');
       const up = keys.has('ArrowUp') || keys.has('KeyW'), stop = keys.has('ArrowDown') || keys.has('KeyS');
-      const brake = Math.max(t ? brakeOf((t.y - t.y0) / reach, from) : 0, stop ? 1 : 0);
+      const brake = Math.max(t ? braking(t) : 0, stop ? 1 : 0);
       return {
         steer: clamp((!t ? 0 : t.sideMark ? sideSteer(t.side, (t.x - t.x0) * t.side, sideBase) : t.bar ? pointSteer(t.x - t.left, t.width) : steerOf((t.x - t.x0) / reach)) + (R ? 1 : 0) - (L ? 1 : 0), -1, 1),
         go: goOf({ gas, armed, thumb: !!t, key: up, brake }),

@@ -5,7 +5,7 @@
  *   node public/labs/drift/input.test.mjs
  */
 import assert from 'node:assert/strict';
-import { pointSteer, POINT_FULL, steerOf, curve, MODES, GAS, goOf, brakeOf, brakeFull, BRAKE_FROM, BRAKE_FULL, AUTO_BRAKE, BRAKE_RANGE, sideSteer, sideAnchor, SIDE_REACH, SIDE_BASE, SIDE_MAX, sideIn } from './input.js';
+import { pointSteer, POINT_FULL, steerOf, curve, MODES, GAS, goOf, brakeOf, brakeFull, BRAKE_FROM, BRAKE_FULL, AUTO_BRAKE, BRAKE_RANGE, BRAKE_REACH, ARC_MAX, sagOf, sideSteer, sideAnchor, SIDE_REACH, SIDE_BASE, SIDE_MAX, sideIn } from './input.js';
 import { TUNING } from './engine.js';
 
 const W = 390;
@@ -58,3 +58,13 @@ a = sideAnchor(a, 260, 195);
 assert.deepEqual([a.side, a.x0, sideSteer(a.side, 0)], [1, 260, SIDE_BASE], 'over the car: the other way, from where the finger is');
 assert.equal(sideSteer(1, 20, 0), 0.5, 'with no base, half way out is half the lock');
 console.log('✓ input: beside the car, a touch turns that way at once, 40 px further out is full lock, over the car the other way');
+
+// A thumb that sags down (a tester, 2026-12-03: «el dedo se le va para abajo … y frena»): the brake keeps
+// its own travel whatever the steering's, and forgives part of the drop a sideways slide brings
+assert.ok(AUTO_BRAKE * BRAKE_REACH > 45, 'by itself: the brake begins over 45 px down, even with a 40 px steering travel');
+assert.equal(sagOf(0, 50), 50, 'straight down: all of it');
+assert.equal(sagOf(-30, 50), 38, 'turning: 0.4 of the slide aside forgiven');
+assert.equal(sagOf(200, 50), 50 - ARC_MAX, 'never more than ARC_MAX');
+assert.equal(brakeOf(sagOf(40, 60) / BRAKE_REACH, AUTO_BRAKE), 0, 'by itself: 60 px down in a hard turn does not brake');
+assert.ok(brakeOf(sagOf(0, 80) / BRAKE_REACH, AUTO_BRAKE) > 0.5, 'a pull straight down still does');
+console.log('✓ input: the brake has its own travel and forgives the sag of a thumb turning');
