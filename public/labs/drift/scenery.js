@@ -78,6 +78,10 @@ export const SETTING_NAMES = Object.keys(SETTINGS);
  */
 export const fanPose = v => [0, 1, 2, 3, 4, 3, 1, 2][(v >> 2) & 7];
 export const PHOTO = 3;
+/** A fan's height, by its variant: 0.94 to 1.06 of a person's. */
+export const fanScale = v => 0.94 + ((v * 7) % 5) * 0.03;
+/** A raised hand (props3d.js `person`, arms up): `up` m above the feet, `out` m to each side of the body, both times the fan's height. */
+export const HAND = { up: 1.95, out: 0.297 };
 export const CROWD = {
   shirts: ['#ff2e88', '#ffd23f', '#3ad1ff', '#ffffff', '#ff7a1a', '#7ee06a', '#b38cff', '#e8443a'],
   skin: ['#f1c9a5', '#d9a47a', '#a8724c', '#6e4a32'],

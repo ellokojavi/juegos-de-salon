@@ -47,7 +47,7 @@ const ES = {
     tuneReach: 'Recorrido del pulgar (px)', tuneAutoBrake: 'Freno al acelerar solo',
     tuneStage: 'Circuito (empieza de nuevo)', stageWeek: '📅 El de la semana', stageDay: '📆 El del día',
   },
-  comoAuto: '☝️ Toca la pantalla para arrancar: el auto acelera solo. Desliza el dedo a los lados para girar; hacia abajo frena.',
+  comoAuto: '☝️ Toca la pantalla para arrancar: el auto acelera solo. Desliza el dedo a los lados para girar. Para frenar, bájalo hasta que el punto toque lo rojo del círculo. Si lo sueltas, sigues derecho.',
   comoStage: '🚩 Corre la etapa de punta a punta en el menor tiempo: pasa sobre las placas del camino y te dan un turbo.',
   como: [
     '🏁 Da 2 vueltas en el menor tiempo: pasa sobre las placas del camino y te dan un turbo.',
@@ -95,7 +95,7 @@ const EN = {
     tuneReach: 'Thumb travel (px)', tuneAutoBrake: 'Brake when auto-accelerating',
     tuneStage: 'Circuit (starts again)', stageWeek: '📅 This week’s', stageDay: '📆 Today’s',
   },
-  comoAuto: '☝️ Touch the screen to start: the car accelerates by itself. Slide your finger sideways to steer; down brakes.',
+  comoAuto: '☝️ Touch the screen to start: the car accelerates by itself. Slide your finger sideways to steer. To brake, slide it down until the dot touches the red of the circle. Let go and you go straight.',
   comoStage: '🚩 Drive the stage from end to end in the shortest time: drive over the pads on the road for a turbo.',
   como: [
     '🏁 Drive 2 laps in the shortest time: drive over the pads on the road for a turbo.',
@@ -143,7 +143,7 @@ const PT = {
     tuneReach: 'Curso do polegar (px)', tuneAutoBrake: 'Freio ao acelerar sozinho',
     tuneStage: 'Circuito (começa de novo)', stageWeek: '📅 O da semana', stageDay: '📆 O do dia',
   },
-  comoAuto: '☝️ Toque na tela para largar: o carro acelera sozinho. Deslize o dedo para os lados para virar; para baixo freia.',
+  comoAuto: '☝️ Toque na tela para largar: o carro acelera sozinho. Deslize o dedo para os lados para virar. Para frear, desça-o até o ponto tocar o vermelho do círculo. Se soltar, segue reto.',
   comoStage: '🚩 Corra a etapa de ponta a ponta no menor tempo: passe sobre as placas do caminho e ganhe um turbo.',
   como: [
     '🏁 Dê 2 voltas no menor tempo: passe sobre as placas do caminho e ganhe um turbo.',

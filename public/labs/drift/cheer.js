@@ -27,11 +27,15 @@
  *
  * Particles live in world metres (x, y on the ground, z up), like the rest of the scenes.
  */
-import { CROWD, fanPose, PHOTO } from './scenery.js';
+import { CROWD, fanPose, PHOTO, fanScale, HAND } from './scenery.js';
 
 /** How near (m) the car must be for a crowd to burst, how fast (m/s), and how far it must go to arm it again. */
 const BURST_NEAR = 55, BURST_SPEED = 8, REARM = 90;
 const MAX_PARTS = 600, TAIL = 12;
+/** A grandstand's raised hands, m over its ground on the first tier (props3d.js `addStand`: seat 1 m, arms to 1.19 m over it). */
+export const STAND_HAND = 2.2;
+/** How long a crowd that has thrown keeps its arms up, s. */
+export const THROW = 1.2;
 /** A flash lasts FLASH_LIFE s; a photographer within FLASH_NEAR m of the car shoots every FLASH_GAP s (a range), sooner when it is near. */
 export const FLASH_LIFE = 0.15, FLASH_NEAR = 60, FLASH_GAP = [0.2, 0.8];
 export const CONFETTI = [...CROWD.shirts, '#ffffff', '#ffd23f', '#3ad1ff'];
@@ -60,30 +64,47 @@ export function cheer() {
   const parts = [], flashes = [], smoke = [];
   const here = f => !f.late || final;
 
+  /**
+   * Where a throw leaves from: a fan's raised hand, the left or the right (props3d.js draws them, HAND),
+   * lifted with the fan's jump; a grandstand's people, the point given.
+   */
+  function handOf(f, i) {
+    if (f.hand !== undefined) return [f.x, f.y, f.hand];
+    const k = fanScale(f.v || 0), side = i % 2 ? 1 : -1, h = f.h || 0;
+    const jump = api.lift(f, globalThis.performance?.now() ?? 0);
+    return [f.x - Math.sin(h) * side * HAND.out * k, f.y + Math.cos(h) * side * HAND.out * k, (f.z || 0) + jump + HAND.up * k];
+  }
+
   /** A crowd bursts: confetti from its people, and a few streamers (`k` times as much: a drift's burst is bigger). */
   function burst(all, toward, k = 1) {
     const from = all.filter(here);
     if (!from.length) return;
     const n = Math.min(130, 30 + from.length * 4) * k, room = MAX_PARTS - parts.length;
+    // (streamers only from those whose two hands go up: not the photographers nor the flags)
+    const throwers = from.filter(f => f.hand !== undefined || (fanPose(f.v || 0) !== PHOTO && fanPose(f.v || 0) !== 2));
     for (let i = 0; i < Math.min(n, room); i++) {
-      const f = from[Math.floor(Math.random() * from.length)];
-      const streamer = i % 9 === 0;
-      // Up and a little toward the road, spread
-      const a = Math.random() * Math.PI * 2, out = 1.5 + Math.random() * 3;
+      const streamer = i % 9 === 0 && throwers.length > 0;
+      const f = (streamer ? throwers : from)[Math.floor(Math.random() * (streamer ? throwers : from).length)];
+      // Up and a little toward the road, spread; a streamer thrown as by an arm, 2 to 3 m up and out
+      // (the owner, 2026-12-03: «que la serpentina salga desde los brazos … y no desde muy arriba»;
+      // until then 10 to 14 m/s up from over the head, its tail drawn only once it was high)
+      const a = Math.random() * Math.PI * 2, out = streamer ? 1 + Math.random() * 1.5 : 1.5 + Math.random() * 3;
+      const [x, y, z] = handOf(f, i);
       parts.push({
         kind: streamer ? 'streamer' : 'confetti',
-        // From the hands: a fan's are 1.9 m above the ground it stands on (z), a grandstand's are given
-        x: f.x, y: f.y, z: f.hand ?? (f.z || 0) + 1.9,
-        vx: Math.cos(a) * out + toward[0] * 4.5, vy: Math.sin(a) * out + toward[1] * 4.5,
-        vz: (streamer ? 10 : 7) + Math.random() * 4,
+        x, y, z,
+        // (from a grandstand, under its roof: low and out toward the road)
+        vx: Math.cos(a) * out + toward[0] * (f.roofed ? 6 : streamer ? 3.5 : 4.5), vy: Math.sin(a) * out + toward[1] * (f.roofed ? 6 : streamer ? 3.5 : 4.5),
+        vz: f.roofed ? 2 + Math.random() * 2 : (streamer ? 6.5 : 7) + Math.random() * (streamer ? 1.5 : 4),
         spin: Math.random() * 6, rate: 4 + Math.random() * 8, w: streamer ? 0.12 : 0.16 + Math.random() * 0.08,
         col: CONFETTI[Math.floor(Math.random() * CONFETTI.length)],
-        age: 0, life: streamer ? 3.6 : 3 + Math.random() * 1.8, tail: streamer ? [] : null, tailT: 0,
+        // (a streamer's tail starts in the hand: the ribbon unrolls from it)
+        age: 0, life: streamer ? 3.6 : 3 + Math.random() * 1.8, tail: streamer ? [[x, y, z]] : null, tailT: 0,
       });
     }
   }
 
-  return {
+  const api = {
     parts, flashes, smoke,
     /** The fans (scenery's crowd) and the grandstands' front rows, once per track. */
     setup(fans, stands = []) {
@@ -95,11 +116,13 @@ export function cheer() {
       // (the camera at the face, 0.3 m in front of it toward the road the fan faces)
       shooters = fans.filter(f => fanPose(f.v || 0) === PHOTO).map((f, i) => ({ f, wait: (i * 0.37) % 1 }));
       for (const st of stands) {
-        // A grandstand's people, as points along its tiers (enough to throw from)
+        // A grandstand's people, as points along its tiers (enough to throw from): a raised hand of each,
+        // a side along the tier, as props3d.js `addStand` draws them on their feet (STAND_HAND m over the
+        // tier's first seat, 1.2 m a tier); under the roof, they throw out over the road, not up
         const c = Math.cos(st.h), s = Math.sin(st.h), from = [];
-        for (let t = 0; t < 3; t++) for (let a = -st.len / 2 + 1; a < st.len / 2 - 0.5; a += 1.5) {
-          const o = (-st.dep / 2 + st.dep / 6 + t * st.dep / 3) * st.side;
-          from.push({ x: st.x + c * a - s * o, y: st.y + s * a + c * o, hand: (st.z || 0) + 2 + t * 1.2 });
+        for (let t = 0; t < 3; t++) for (let a = -st.len / 2 + 1, i = 0; a < st.len / 2 - 0.5; a += 1.5, i++) {
+          const o = (-st.dep / 2 + st.dep / 6 + t * st.dep / 3 - 0.05) * st.side, l = a + (i % 2 ? 0.24 : -0.24);
+          from.push({ x: st.x + c * l - s * o, y: st.y + s * l + c * o, hand: (st.z || 0) + STAND_HAND + t * 1.2, roofed: true });
         }
         groups.push({ x: st.x, y: st.y, r: st.len / 2, fans: from, armed: true, hype: 0, duck: 0, drifted: false });
       }
@@ -109,7 +132,8 @@ export function cheer() {
     /** What a fan does now: 'duck' (its crowd saw a hit), 'cheer' (the car is near), or 'calm'. */
     state(f) {
       if (f.crowd?.duck > 0) return 'duck';
-      return !quiet && this.excite(f.x, f.y) > 0.25 ? 'cheer' : 'calm';
+      // (a crowd that has just thrown has its arms up: the streamers leave its hands, THROW s)
+      return !quiet && (this.excite(f.x, f.y) > 0.25 || f.crowd?.thrown > 0) ? 'cheer' : 'calm';
     },
     /** 0…1: how excited a fan at (x, y) is, by the car's distance. */
     excite(x, y) { return Math.max(0, 1 - Math.hypot(x - car.x, y - car.y) / 40); },
@@ -128,19 +152,19 @@ export function cheer() {
       seenTouches = c.touches || 0;
       for (const g of groups) {
         const d = Math.hypot(g.x - c.x, g.y - c.y) - g.r, k = Math.hypot(c.x - g.x, c.y - g.y) || 1, toward = [(c.x - g.x) / k, (c.y - g.y) / k];
-        g.hype = Math.max(0, g.hype - dt / HYPE_FADE); g.duck = Math.max(0, g.duck - dt);
+        g.hype = Math.max(0, g.hype - dt / HYPE_FADE); g.duck = Math.max(0, g.duck - dt); g.thrown = Math.max(0, (g.thrown || 0) - dt);
         if (d > REARM) { g.armed = true; g.drifted = false; }
         else if (g.armed && d < BURST_NEAR && speed > BURST_SPEED && !quiet) {
-          g.armed = false;
+          g.armed = false; g.thrown = THROW;
           burst(g.fans, toward);
         }
         // A drift in front of them: they go wild, and throw again, more, once a pass
         if (c.drifting && d < HYPE_NEAR && speed > BURST_SPEED && !g.duck) {
           g.hype = 1;
-          if (!g.drifted && !quiet) { g.drifted = true; burst(g.fans, toward, 1.5); }
+          if (!g.drifted && !quiet) { g.drifted = true; g.thrown = THROW; burst(g.fans, toward, 1.5); }
         }
         // A hit in front of them: they duck, and whatever lifted them is gone
-        if (hit && d < HIT_NEAR) { g.duck = DUCK; g.hype = 0; }
+        if (hit && d < HIT_NEAR) { g.duck = DUCK; g.hype = 0; g.thrown = 0; }
       }
       // The flares of the last lap: smoke in the car's colour from the hand of whoever holds one, while the car is near
       for (let i = smoke.length - 1; i >= 0; i--) {
@@ -192,4 +216,5 @@ export function cheer() {
     /** A new run (`touches`: the hits it already counts, so a run resumed does not start with a crowd ducking). */
     reset(touches = 0) { parts.length = 0; flashes.length = 0; smoke.length = 0; seenTouches = touches; final = false; groups.forEach(g => { g.armed = true; g.hype = 0; g.duck = 0; g.drifted = false; }); },
   };
+  return api;
 }
