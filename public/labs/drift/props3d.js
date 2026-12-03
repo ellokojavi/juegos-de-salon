@@ -52,16 +52,20 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null, style 
   const shirt = outfit ? rgb(outfit.shirt) : col(shirts, v), legs = outfit ? rgb(outfit.legs) : col(LOOK.jeans, v >> 1);
   const skin = suit ? rgb(outfit.gloves) : col(CROWD.skin, v >> 3), face = col(CROWD.skin, v >> 3);
   const shoe = rgb(LOOK.shoe), dark = outfit ? rgb(outfit.shirt, 0.72) : rgb(shirts[v % shirts.length], 0.72);
+  // (a short skirt, `outfit.skirt`: the legs bare under it; the two who cheer in the pits)
+  const skirt = !!outfit?.skirt;
   // Legs, apart; shoes pointing at the road
   for (const l of [-0.09 * slim, 0.09 * slim]) {
-    box(0, l, 0.42, 0.08 * slim, 0.075 * slim, 0.38, legs);
+    box(0, l, 0.42, 0.08 * slim, 0.075 * slim, 0.38, skirt ? face : legs);
     if (suit) {
       // Race boots with a white sole, and a knee pad
       box(0.02, l, 0.11, 0.1, 0.082, 0.1, rgb(LOOK.boot)); box(0.04, l, 0.015, 0.125, 0.085, 0.015, rgb(LOOK.sole));
       box(0.078, l, 0.5, 0.012, 0.065, 0.065, rgb(LOOK.boot));
     } else box(0.04, l, 0.04, 0.12, 0.08, 0.04, shoe);
   }
-  box(0, 0, 0.86, 0.11 * slim, 0.18 * slim, 0.08, legs);
+  // The hips, or a short flared skirt over them, to mid-thigh
+  if (skirt) { box(0, 0, 0.84, 0.135 * slim, 0.2 * slim, 0.12, [legs, rgb(outfit.legs, 0.85)]); box(0, 0, 0.73, 0.145 * slim, 0.21 * slim, 0.015, rgb(outfit.shirt)); }
+  else box(0, 0, 0.86, 0.11 * slim, 0.18 * slim, 0.08, legs);
   // The jacket: the body, a darker collar and a zip down its front
   if (slim < 1) {
     // Fitted: narrow at the waist with a white belt, wider at the chest
@@ -391,10 +395,11 @@ export function crewMesh(m, v, cheering, colour = PIT.overalls) {
 /**
  * One of the two who come to the pits to cheer the driver (the owner, 2026-12-01: «a blonde and a black
  * haired model lady, cheering and emulating the pilot's girlfriends»): long hair (`v` 0 blonde, 1 black),
- * the team's jacket in the car's colour over white trousers, hands on hips; arms up when the car has come in.
+ * the team's jacket in the car's colour over a short white skirt trimmed in it (the owner, 2026-12-03: «mini
+ * skirts, not pants»), hands on hips; arms up when the car has come in.
  */
 export function pitFanMesh(m, v, cheering, colour = PIT.overalls) {
-  person(m, 0, 0, 0, 0, v * 11 + 3, 0.97, cheering, { shirt: colour, legs: PIT.fanLegs, long: PIT.fanHair[v % PIT.fanHair.length], pose: 4 });
+  person(m, 0, 0, 0, 0, v * 11 + 3, 0.97, cheering, { shirt: colour, legs: PIT.fanLegs, long: PIT.fanHair[v % PIT.fanHair.length], pose: 4, skirt: true });
   return m;
 }
 
