@@ -43,6 +43,15 @@ main { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; paddin
 .mo-next span { display: inline-block; animation: mo-nudge 1.6s ease-in-out infinite; }
 @keyframes mo-nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(var(--s-4)); } }
 @media (prefers-reduced-motion: reduce) { .mo-next span { animation: none; } }
+/* The way back: a quiet ghost button to the left of the yellow one, up one section */
+.mo-steps { align-self: center; display: flex; align-items: center; gap: var(--s-12); margin-top: var(--s-12); }
+.mo-steps .mo-next { margin-top: 0; }
+.mo-back {
+  display: inline-flex; align-items: center; gap: var(--s-8); padding: var(--s-10) var(--s-18); border-radius: var(--r-pill);
+  border: 2px solid var(--glass-border); background: var(--glass); color: var(--muted);
+  font-weight: 800; font-size: var(--fs-100); text-decoration: none;
+}
+.mo-back:hover { color: var(--ink); border-color: var(--muted); }
 
 .mo-aka { margin: calc(-1 * var(--s-12)) 0 0; color: var(--muted); font-weight: 700; font-size: var(--fs-140); }
 
@@ -211,3 +220,6 @@ main { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; paddin
   .mo-count { display: none; } /* a presenting aid: on a phone it would sit on the text */
 }
 .mo-stats i { font-style: normal; }
+/* On a narrow phone the way back keeps only its arrow, so the yellow label stays on one line */
+.mo-steps .mo-next { white-space: nowrap; }
+@media (max-width: 420px) { .mo-back { padding: var(--s-10) var(--s-16); } .mo-back-t { display: none; } .mo-steps { gap: var(--s-8); } .mo-steps .mo-next { padding: var(--s-10) var(--s-16); font-size: var(--fs-100); } }
