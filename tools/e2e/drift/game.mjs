@@ -26,7 +26,14 @@ for (const width of [375, 320]) {
   const b = await launch({ port: 0, dir: OUT + '/p' + width, out: OUT, width, height: 700, clock: CIRCUIT_WEEK });
   await b.go(URL); await b.evaluate('localStorage.clear(); sessionStorage.clear(); 1');
   // The 375 run plays the 2D fallback, as the lab's panel saves it; the 320 run the default: 3D (2D where this Chrome has no WebGL)
-  if (width === 375) await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 4, tuning: {}, view: { scene: '2d' } })); 1`);
+  // (the default controls since 2026-12-03: sliding, the car accelerating by itself, 40 px; checked on a new phone)
+  if (width === 320) {
+    ok(await b.evaluate(`(v => v.gas === 'auto' && v.control === 'drag' && v.reach === 40)(JSON.parse(localStorage.getItem('juegos-de-salon:drift:tuning') || '{"view":{}}').view || {}) || /arrancar: el auto acelera solo/.test(document.getElementById('how').children[1].textContent)`), `${width}: by default the car accelerates by itself from the first touch, and the rules say so`);
+    const cheers = await b.evaluate("import('/labs/drift/rules.js').then(m => JSON.stringify(m.LOCALES.es.ui.cheers))");
+    ok(JSON.parse(cheers)[0] === '¡Vamos, {n}!' && JSON.parse(cheers).length >= 5, `${width}: the crowd's banner cheers by name, «¡Vamos, {n}!» and more (${cheers})`);
+  }
+  // (the checks below drive with the finger held and 85 px, as they were written)
+  await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 7, tuning: {}, view: { ${width === 375 ? "scene: '2d', " : ''}gas: 'hold', reach: 85 } })); 1`);
   await b.go(URL);
   // One control, the thumb (decision 24): no choice of controls on the cover, the rules explain it
   ok(await b.evaluate("!document.getElementById('controls-pick')"), `${width}: the cover offers no choice of controls`);
@@ -237,7 +244,7 @@ for (const width of [375, 320]) {
     ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.scene === '2d'", 3000), `${width}: the 2D fallback draws the stage from above`);
     ok(await b.evaluate('JSON.stringify(window.__drift.tuning)') === tuning3d && await b.evaluate("/☝️/.test(document.getElementById('hint').textContent)"), `${width}: 2D drives the same car as 3D; an old save's values are dropped`);
     // The lab's second way to steer (a tester, 2026-12-01), as the 🔧 panel saves it: where the finger is across the stage
-    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 6, tuning: {}, view: { control: 'point' } })); 1`);
+    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 7, tuning: {}, view: { control: 'point', gas: 'hold', reach: 85 } })); 1`);
     await b.go(URL);
     await b.evaluate("document.getElementById('btn-play').click(); 1");
     ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 7000), `${width}: point: the stage opens`);
@@ -255,7 +262,7 @@ for (const width of [375, 320]) {
     await at('pointerup', sb.x + sb.width * 0.3);
     await b.shot(`point-${width}`);
     // The lab's second way to accelerate (a tester, 2026-12-02): by itself from the first touch, lifted or not
-    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 6, tuning: {}, view: { gas: 'auto' } })); 1`);
+    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 7, tuning: {}, view: { gas: 'auto', reach: 85 } })); 1`);
     await b.go(URL);
     await b.evaluate("document.getElementById('btn-play').click(); 1");
     ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 7000), `${width}: auto: the stage opens`);
@@ -279,7 +286,7 @@ for (const width of [375, 320]) {
     ok(await gas() === false, `${width}: auto: after a pause it waits for a touch again`);
     // A car value nudged in the panel and kept (the owner drove a slower car a day without knowing,
     // 2026-12-02): the cover says which, one tap back; the panel folds the car's values, marked
-    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 6, tuning: { top: 38 }, view: {} })); 1`);
+    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 7, tuning: { top: 38 }, view: { gas: 'hold', reach: 85 } })); 1`);
     await b.go(URL);
     ok(await b.until("document.getElementById('tuned-note')", 3000) && /top 38 \(44\)/.test(await b.evaluate("document.getElementById('tuned-note').textContent")), `${width}: tuned: the cover says the car is not the shipped one, and which value («top 38 (44)»)`);
     await b.shot(`tuned-${width}`);
@@ -294,7 +301,7 @@ for (const width of [375, 320]) {
     ok(await b.evaluate("!document.getElementById('tuned-note')"), `${width}: tuned: and it stays so`);
     // Beside the car (the owner, 2026-12-02): a finger on a side of the car turns that way, 40 px further out
     // full lock; a short bar above the finger, no bar across the stage
-    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 6, tuning: {}, view: { gas: 'auto', control: 'side', sideBase: 0.3 } })); 1`);
+    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 7, tuning: {}, view: { gas: 'auto', control: 'side', sideBase: 0.3, reach: 85 } })); 1`);
     await b.go(URL);
     await b.evaluate("document.getElementById('btn-play').click(); 1");
     ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 7000), `${width}: side: the stage opens`);

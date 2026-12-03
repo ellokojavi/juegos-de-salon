@@ -28,6 +28,8 @@ import { cheer, FLASH_LIFE } from './cheer.js';
 import { ghostLabel } from './ghost-label.js';
 import { SWING, SWING_M, left } from './finale.js';
 import { paceNotes } from './notes.js';
+import { LOCALES } from './rules.js';
+import { getLang } from '../../assets/js/i18n.js';
 
 /** Per setting: the sky (top, horizon = fog), the sun's direction (x, y, z, unit-ish), the fog's start and end, m. */
 const SKY = {
@@ -515,10 +517,10 @@ function gateMesh(gt, finish, e = 0, m = new Mesh()) {
 
 /* ---------------- The scene ---------------- */
 export function escena3d(canvas) {
-  let world = null, carBufs = null, carKey = '', gateBufs = null, dyn = null, fanBufs = null, fanKey = '', crewBufs = null, pitFanBufs = null, crewColour = '', flagBufs = null, pickBufs = null, ghostBufs = null, bannerBuf = null, waterBuf = null;
+  let world = null, carBufs = null, carKey = '', gateBufs = null, dyn = null, fanBufs = null, fanKey = '', crewBufs = null, pitFanBufs = null, crewColour = '', flagBufs = null, pickBufs = null, ghostBufs = null, bannerBufs = null, waterBuf = null, cheerRun = null, cheerOff = 0;
   const crowd = cheer();
   const R = renderer(canvas, {
-    lost: () => { world = null; carBufs = null; gateBufs = null; dyn = null; fanBufs = null; fanKey = ''; crewBufs = null; pitFanBufs = null; flagBufs = null; pickBufs = null; ghostBufs = null; bannerBuf = null; waterBuf = null; },
+    lost: () => { world = null; carBufs = null; gateBufs = null; dyn = null; fanBufs = null; fanKey = ''; crewBufs = null; pitFanBufs = null; flagBufs = null; pickBufs = null; ghostBufs = null; bannerBufs = null; waterBuf = null; },
     restored: () => {},
   });
   if (!R) return null;
@@ -619,9 +621,11 @@ export function escena3d(canvas) {
     if (carBufs) Object.values(carBufs).forEach(b => R.free(b));
     carKey = liveryKey(lv);
     carBufs = Object.fromEntries(Object.entries(carMeshes(lv)).map(([k, m]) => [k, R.buffer(m)]));
-    // The crowd's banner carries what the car carries: the profile's flag and name (props3d.js)
-    if (bannerBuf) R.free(bannerBuf);
-    bannerBuf = R.buffer(bannerMesh(new Mesh(), lv));
+    // The crowd's banners carry what the car carries, the profile's flag and name, each with its own cheer
+    // (rules.js `cheers`, in the page's language; props3d.js)
+    bannerBufs?.forEach(b => R.free(b));
+    const cheers = (LOCALES[getLang()] || LOCALES.es).ui.cheers;
+    bannerBufs = cheers.map((c, i) => R.buffer(bannerMesh(new Mesh(), lv, c, i)));
   }
 
   function draw(g, alpha = 0, viewOpts = {}, ghost = null) {
@@ -854,12 +858,14 @@ export function escena3d(canvas) {
       mat4.pose(F, f.x, f.y, f.z + crowd.lift(f, now), f.h);
       R.draw(fanBufs[f.v % 32][st === 'duck' ? 2 : st === 'cheer' ? 1 : 0], { m: F });
     }
-    // The banners in front of the crowds: the player's flag and name
-    for (const b of world.banners) {
+    // The banners in front of the crowds: the player's flag and name, a different cheer on each and from
+    // another one each run (the owner, 2026-12-03: «cuando el usuario lo vea siempre sea distinto»)
+    if (cheerRun !== g) { cheerRun = g; cheerOff = Math.floor(Math.random() * 1000); }
+    for (const [i, b] of (bannerBufs?.length ? world.banners : []).entries()) {
       const dx = b.x - eye[0], dy = b.y - eye[1], d = Math.hypot(dx, dy);
       if (d > FAN_REACH * 1.3 || (d > 20 && (dx * ca + dy * sa) / d < 0)) continue;
       mat4.pose(F, b.x, b.y, b.z, b.h);
-      R.draw(bannerBuf, { m: F, lit: 0.45 });
+      R.draw(bannerBufs[(cheerOff + i) % bannerBufs.length], { m: F, lit: 0.45 });
     }
     for (const r of world.rows) {
       const dx = r.x - eye[0], dy = r.y - eye[1];

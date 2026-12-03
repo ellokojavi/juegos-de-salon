@@ -374,7 +374,8 @@ function sceneFor(want) {
 /** The rules (the thumb's in step 2). */
 function renderHow() {
   // (a road from A to B has no laps: its goal says so)
-  $('#how').replaceChildren(...L.como.map((s, i) => el('li', {}, !i && isSpecial() ? L.comoStage : s)));
+  // (the thumb's step as the car accelerates on this phone: by itself, the default since 2026-12-03, or held)
+  $('#how').replaceChildren(...L.como.map((s, i) => el('li', {}, !i && isSpecial() ? L.comoStage : i === 1 && view.gas === 'auto' ? L.comoAuto : s)));
 }
 
 /** The cover's choice of ghost: my record, or the three rivals just above me (the owner, 2026-12-01), kept on this phone. */
@@ -923,7 +924,7 @@ function init() {
     // (a count under way stops with it; closing the panel counts again)
     if (cancelCountdown()) S.live = true;
     openTuning({ T, view, frameMs: () => S.frameMs, onClose: () => {
-      S.tuned = S.tuned || isTuned(view); renderTunedSlot();
+      S.tuned = S.tuned || isTuned(view); renderTunedSlot(); renderHow();
       // Another stage picked in the panel: a new run on it (the day's, once its pool is here)
       if (view.stage === 'day' && !DAY) { dayPool().then(() => { if (S.g) newRun(); if (!was) S.paused = false; }); return; }
       if (S.g && S.track.id !== stage().id) { newRun(); return; }

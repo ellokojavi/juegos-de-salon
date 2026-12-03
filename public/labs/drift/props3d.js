@@ -20,7 +20,7 @@
  */
 import { rgb } from './gl3d.js';
 import { CROWD, PIT, BANNER, seeded, fanPose, PHOTO } from './scenery.js';
-import { runs, carText } from './font5x7.js';
+import { runs, carText, bannerText } from './font5x7.js';
 import { flagGrid, runsOf } from './flagpix.js';
 import { COLOURS as PAINTS, flagOf } from './livery.js';
 import { ARCH_HALF, CHEV, padLook } from './pickups.js';
@@ -202,27 +202,48 @@ export function personMesh(m, v, cheering, style = null) { person(m, 0, 0, 0, 0,
 /** The camps' colours: a gazebo's roof and a van's body, by variant. */
 const CAMP_COLS = ['#e8443a', '#3ad1ff', '#ffd23f', '#f4f1e6', '#7ee06a', '#ff7a1a', '#2f6bff', '#b38cff'];
 
+/** The fans who hold the banners up: those whose arms go both up when they cheer (scenery.js `fanPose`). */
+const HOLDERS = Array.from({ length: 32 }, (_, v) => v).filter(v => [0, 1, 4].includes(fanPose(v)));
+
 /**
  * The crowd's banner for the player (the owner, 2026-12-01: «elementos de variedad … el público»), at the
- * origin, its face toward +x (the road): a cloth BANNER.len m long between two poles, edged in the
- * car's colour, painted with the profile's flag (flagpix.js) and name (font5x7.js) as the car's flank
- * carries them; without a profile, the car's number. Drawn where each banner stands (scenery.js `banners`).
+ * origin, its face toward +x (the road): a cloth BANNER.len m long on two poles, held up by two fans
+ * standing behind it, arms up (the owner, 2026-12-03: «lo sostengan dos personas en vez de estar plantado
+ * al suelo»). Edged in the car's colour, it cheers the player by name in two lines: `cheer` (rules.js
+ * `cheers`, «¡Vamos, {n}!») up to the name, then the profile's flag (flagpix.js) and name (font5x7.js) as
+ * the car's flank carries them, and what follows it. Without a profile, the cheer alone. `k` picks the
+ * two who hold it. Drawn where each banner stands (scenery.js `banners`).
  */
-export function bannerMesh(m, lv) {
+export function bannerMesh(m, lv, cheer = '{n}', k = 0) {
   const L = BANNER.len / 2, z0 = BANNER.z0, z1 = BANNER.z1, paint = rgb(PAINTS[lv.colour] || PAINTS.pink), cloth = rgb('#f6f2e6'), ink = rgb('#1c1c22');
-  for (const y of [-L, L]) m.box(-0.02, y, (z1 + 0.15) / 2, 0.04, 0.04, (z1 + 0.15) / 2, 0, rgb('#d9d4c4'));
+  const X = -0.22, pole = rgb('#d9d4c4'), foot = 1.55, tip = z1 + 0.15;
+  // The two who hold it, a step behind, each with a hand on a pole
+  [-1, 1].forEach((side, i) => {
+    person(m, X - 0.12, side * (L - 0.3), 0, 0, HOLDERS[(2 * k + i) % HOLDERS.length], 1, true);
+    m.box(X - 0.1, side * L, (foot + tip) / 2, 0.035, 0.035, (tip - foot) / 2, 0, pole);
+  });
   // (read from +x, the reader's right is +y)
-  const rect = (y0, y1, a, b, colour, x = 0) => m.quad([x, y0, a], [x, y1, a], [x, y1, b], [x, y0, b], colour);
-  rect(-L, L, z0, z1, paint); rect(-L + 0.1, L - 0.1, z0 + 0.1, z1 - 0.1, cloth, 0.01);
-  const name = carText(lv.name || '') || String(lv.number ?? ''), { runs: list, cols, rows } = runs(name);
-  const grid = lv.name ? flagGrid(flagOf(lv.co)) : null;
-  const fw = grid ? 11 : 0, gap = grid ? 3 : 0, wide = cols + fw + gap;
-  const px = Math.min(0.1, (2 * L - 0.5) / Math.max(1, wide), (z1 - z0 - 0.3) / rows), y0 = -wide * px / 2, top = (z0 + z1) / 2 + rows * px / 2;
-  if (grid) {
-    const cw = fw / grid.cols, ch = rows / grid.rows;
-    for (const r of runsOf(grid)) rect(y0 + r.col * cw * px, y0 + (r.col + r.len) * cw * px, top - (r.row + 1) * ch * px, top - r.row * ch * px, r.rgb.map(v => v / 255), 0.02);
+  const rect = (y0, y1, a, b, colour, x = X) => m.quad([x, y0, a], [x, y1, a], [x, y1, b], [x, y0, b], colour);
+  rect(-L, L, z0, z1, paint); rect(-L + 0.1, L - 0.1, z0 + 0.1, z1 - 0.1, cloth, X + 0.01);
+  const name = carText(lv.name || '');
+  const [head, tail = ''] = String(cheer).split('{n}');
+  // Two lines: the cheer up to the name, then the flag, the name and the rest («¡VAMOS,» / «🇨🇱 ANA!»);
+  // without a name, the cheer alone on one («¡VAMOS!»)
+  const lines = name ? [bannerText(head), bannerText(name + tail)] : [bannerText(head.replace(/[,\s]+$/, '') + tail)];
+  const grid = name ? flagGrid(flagOf(lv.co)) : null, fw = grid ? 11 : 0, gap = grid ? 3 : 0;
+  const set = lines.map((t, i) => ({ ...runs(t), flag: i === lines.length - 1 && grid }));
+  const wide = Math.max(1, ...set.map(r => r.cols + (r.flag ? fw + gap : 0))), tall = set.length * 7 + (set.length - 1) * 3;
+  const px = Math.min(0.1, (2 * L - 0.5) / wide, (z1 - z0 - 0.3) / tall);
+  let top = (z0 + z1) / 2 + tall * px / 2;
+  for (const r of set) {
+    const w = r.cols + (r.flag ? fw + gap : 0), y0 = -w * px / 2, lead = r.flag ? fw + gap : 0;
+    if (r.flag) {
+      const cw = fw / grid.cols, ch = 7 / grid.rows;
+      for (const g of runsOf(grid)) rect(y0 + g.col * cw * px, y0 + (g.col + g.len) * cw * px, top - (g.row + 1) * ch * px, top - g.row * ch * px, g.rgb.map(v => v / 255), X + 0.02);
+    }
+    for (const q of r.runs) rect(y0 + (lead + q.col) * px, y0 + (lead + q.col + q.len) * px, top - (q.row + 1) * px, top - q.row * px, ink, X + 0.02);
+    top -= 10 * px;
   }
-  for (const r of list) rect(y0 + (fw + gap + r.col) * px, y0 + (fw + gap + r.col + r.len) * px, top - (r.row + 1) * px, top - r.row * px, ink, 0.02);
   return m;
 }
 
