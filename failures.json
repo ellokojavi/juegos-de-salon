@@ -8800,7 +8800,11 @@
       "error": "",
       "signature": "000802302f",
       "date": "2026-12-03T12:33:49.658Z",
-      "fix": null,
+      "fix": {
+        "commit": "2d6b6edb08fe461b6f04f1e76a003dd862bf24f8",
+        "date": "2026-12-03T12:42:19.101Z",
+        "stat": "3 file(s) +13 −7: changelog/retention-2026-12-03.md, docs/documentation.json, docs/retention.json"
+      },
       "flaky": false
     },
     {
@@ -8813,7 +8817,11 @@
       "error": "",
       "signature": "000802302f",
       "date": "2026-12-03T12:34:14.109Z",
-      "fix": null,
+      "fix": {
+        "commit": "2d6b6edb08fe461b6f04f1e76a003dd862bf24f8",
+        "date": "2026-12-03T12:42:19.101Z",
+        "stat": "3 file(s) +12 −5: changelog/retention-2026-12-03.md, docs/documentation.json, docs/retention.json"
+      },
       "flaky": false
     }
   ]
