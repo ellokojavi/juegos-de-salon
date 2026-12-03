@@ -68,6 +68,14 @@ job's log, find the cause, fix it on the branch and push, without asking the own
    this PR now" (D-323), but no longer holds the check two minutes for the monitor (D-400), and
    `publish.yml` comments on the merged PR with the version that went live, as a record.
 
+6. **Seeing it live** (the owner, 2026-12-03): after `merged`, the session runs
+   `node tools/agents/live-look.mjs <path> --pr <n> --until "<expression that shows the change>" [--do "<js>"] [--shot <name>]`.
+   It waits until the site's release holds the PR, opens the page in the e2e browser with its lab key (`e2e-live`,
+   D-629), checks the expression, runs `--do` (drive to where the change shows) and saves a screenshot in
+   `/tmp/live-look/`. Only after looking at that screenshot does the session tell the owner it is live, saying what
+   it saw; a `curl` of a file is not enough. Where the change cannot be framed (a detail too small in the scene),
+   it says what it saw and what it could not.
+
 ## The merge queue (D-586, trial from 2026-11-19)
 
 `main` requires branches up to date, so auto-merge only merges a PR whose checks ran on today's main.
@@ -107,7 +115,7 @@ On 2026-11-25 a scheduled evaluation decides: remove, keep, or build on it judge
   the change is actually seen: a splash campaign still off is `/panel/#/campaigns/splash/<id>`, on is
   `/?splash=<id>`; a lab game `/labs/<game>/`; a flag `/labs/`; a panel change `/panel/#/<section>`.
   Without the line it is worked out from the files (`destination` in release.mjs). Report to the
-  owner only once it is live, with that same link: a merged PR is not live yet.
+  owner only once it is live, with that same link: a merged PR is not live yet, and "live" means step 6 (`live-look.mjs`) saw it.
 - The entry goes without a number in `changelog/<branch>.md` (D-300), with its level by D-530: `patch` for fixes and internal work, `minor` for something new a player sees, `major` only when the owner asks. Today's version is the first
   entry of `CHANGELOG.md` bumped once for each `changelog/` entry not yet collected,
   in the order they reached `main`; the processes agent collects them into `CHANGELOG.md`, with their

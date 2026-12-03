@@ -1,0 +1,82 @@
+// Opens a page of the live site and sees the change working there, before a session says it is live
+// (the owner, 2026-12-03: «cuando dices "no abrí el juego publicado" … ¿por qué no puedes hacerlo?»;
+// the rule since 2026-11-09: never say a change is live until it was opened and seen working).
+// A merged PR is not live yet (publish.yml tests again first), and a file on the server is not a page
+// that works: this waits for the release that holds the PR, then opens the page in the e2e browser with
+// its own lab key (`e2e-live`, D-629: a lab game opens), runs a check and takes a screenshot.
+//
+//   node tools/agents/live-look.mjs <path> [--pr <n>] [--until "<js>"] [--do "<js>"] [--shot <name>]
+//                                          [--width 390] [--wait <minutes>]
+//
+//   <path>     the page, from the site's root: /labs/drift/, /?splash=x …
+//   --pr n     first wait (up to --wait minutes, default 25) until the live site's release holds PR n's merge
+//   --until    a page expression that must turn true within 20 s (default: the page has loaded)
+//   --do       a page expression run after it (awaited), its value printed: drive to where the change shows
+//   --shot     the screenshot's name: /tmp/live-look/<name>.png (default: the path's)
+//
+// Prints `✓ live: <url> …` and exits 0, or `✗ …` and exits 1. Look at the screenshot before saying so.
+import { execFileSync } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { launch, sleep } from '../e2e/cdp.mjs';
+
+export const SITE = 'https://juegosdesalon.cl';
+
+/** The arguments: the path and the options (`--x value`). */
+export function parse(argv) {
+  const o = { path: null, pr: null, until: "document.readyState === 'complete'", do: null, shot: null, width: 390, wait: 25 };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith('--')) { const k = a.slice(2), v = argv[++i]; o[k] = ['pr', 'width', 'wait'].includes(k) ? Number(v) : v; } else o.path = a;
+  }
+  if (o.path && !o.path.startsWith('/')) o.path = '/' + o.path;
+  return o;
+}
+
+/** The commit a page's `<meta name="release" content="X.Y.Z-<sha7>">` names, or null. */
+export const releaseSha = html => html.match(/<meta name="release" content="[^"]*-([0-9a-f]{7,40})"/)?.[1] || null;
+
+const git = (...a) => { try { return execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch (_) { return null; } };
+
+/** Whether the live site's release holds `merge` (the commit itself or one after it on main). */
+async function holds(url, merge) {
+  const html = await fetch(`${url}${url.includes('?') ? '&' : '?'}fresh=${Date.now()}`, { cache: 'no-store' }).then(r => r.text()).catch(() => '');
+  const live = releaseSha(html);
+  if (!live) return { ok: false, live };
+  if (merge.startsWith(live) || live.startsWith(merge.slice(0, live.length))) return { ok: true, live };
+  git('fetch', '-q', 'origin', 'main');
+  return { ok: git('merge-base', '--is-ancestor', merge, live) !== null, live };
+}
+
+async function main() {
+  const o = parse(process.argv.slice(2));
+  if (!o.path) { console.error('usage: node tools/agents/live-look.mjs <path> [--pr <n>] [--until "<js>"] [--do "<js>"] [--shot <name>]'); process.exit(2); }
+  const url = SITE + o.path;
+  if (o.pr) {
+    const merge = (() => { try { return JSON.parse(execFileSync('gh', ['pr', 'view', String(o.pr), '--json', 'mergeCommit', '-q', '.mergeCommit'], { encoding: 'utf8' }) || 'null')?.oid; } catch (_) { return null; } })();
+    if (!merge) { console.log(`✗ #${o.pr} is not merged: nothing of it can be live`); process.exit(1); }
+    const end = Date.now() + o.wait * 60000;
+    for (;;) {
+      const h = await holds(url, merge);
+      if (h.ok) { console.error(`live-look: the site's release ${h.live} holds #${o.pr}`); break; }
+      if (Date.now() > end) { console.log(`✗ after ${o.wait} min the site still shows ${h.live || 'no release'}, without #${o.pr} (publish.yml may have failed)`); process.exit(1); }
+      await sleep(30000);
+    }
+  }
+  const out = '/tmp/live-look';
+  mkdirSync(out, { recursive: true });
+  // (SITE is the live site: launch() puts the browser's lab key in, so a lab page opens)
+  process.env.SITE = SITE;
+  const b = await launch({ port: 0, dir: `${out}/profile`, out, width: o.width, height: Math.round(o.width * 2.16) });
+  let ok = false, said = '';
+  try {
+    await b.go(url);
+    ok = await b.until(o.until, 20000);
+    if (ok && o.do) said = JSON.stringify(await b.evaluate(o.do));
+    const name = o.shot || o.path.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'home';
+    await b.shot(name);
+    console.log(`${ok ? '✓ live' : '✗ not seen'}: ${url} — ${o.until}${said ? ` — ${said}` : ''} — shot ${out}/${name}.png`);
+  } finally { await b.close(); }
+  process.exit(ok ? 0 : 1);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) main();
