@@ -6,6 +6,7 @@
  *   carText(name)     the name as the car can paint it: capitals A to Z, digits, space, - . ' (accents
  *                     dropped, Ñ as N), at most CAR_TEXT_MAX characters, whole words while they fit;
  *                     '' when nothing is left
+ *   bannerText(text)  a cheer as the crowd's banner paints it: capitals, accents dropped, with ! ¡ and ,
  *   runs(text)        the lit runs, { col, row, len } (col from the left, row from the top), and the
  *                     text's size in pixels, { runs, cols, rows: 7 } (a character is 5 wide and 1 apart)
  */
@@ -31,13 +32,19 @@ const GLYPHS = {
   4: [0x02, 0x06, 0x0a, 0x12, 0x1f, 0x02, 0x02], 5: [0x1f, 0x10, 0x1e, 0x01, 0x01, 0x11, 0x0e],
   6: [0x06, 0x08, 0x10, 0x1e, 0x11, 0x11, 0x0e], 7: [0x1f, 0x01, 0x02, 0x04, 0x08, 0x08, 0x08],
   8: [0x0e, 0x11, 0x11, 0x0e, 0x11, 0x11, 0x0e], 9: [0x0e, 0x11, 0x11, 0x0f, 0x01, 0x02, 0x0c],
+  '!': [0x04, 0x04, 0x04, 0x04, 0x04, 0, 0x04], '¡': [0x04, 0, 0x04, 0x04, 0x04, 0x04, 0x04], ',': [0, 0, 0, 0, 0x0c, 0x04, 0x08],
   '-': [0, 0, 0, 0x0e, 0, 0, 0], '.': [0, 0, 0, 0, 0, 0x0c, 0x0c], "'": [0x0c, 0x04, 0x08, 0, 0, 0, 0], ' ': [0, 0, 0, 0, 0, 0, 0],
 };
+
+// (what only the crowd's banner paints, never a name: «¡VAMOS, ANA!»)
+const CHEER_ONLY = new Set(['!', '¡', ',']);
+/** A cheer as the banner paints it: capitals, accents dropped, what the font has (the cheer's marks too). */
+export const bannerText = text => [...String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()].filter(ch => GLYPHS[ch]).join('').trim();
 
 export function carText(name) {
   if (typeof name !== 'string') return '';
   const plain = name.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
-  const words = [...plain].filter(ch => GLYPHS[ch]).join('').split(/\s+/).filter(Boolean);
+  const words = [...plain].filter(ch => GLYPHS[ch] && !CHEER_ONLY.has(ch)).join('').split(/\s+/).filter(Boolean);
   // Whole words while they fit (a long name keeps its first ones); a first word too long is cut
   let out = '';
   for (const w of words) { const next = out ? `${out} ${w}` : w; if (next.length > CAR_TEXT_MAX) break; out = next; }
