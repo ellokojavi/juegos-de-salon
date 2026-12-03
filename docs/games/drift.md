@@ -140,6 +140,12 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   `brakeFull`; the held finger's stays at 0.3 and 0.75): a thumb turns about the hand, so a hard turn
   also slides it down and braked by mistake (the owner, 2026-12-02). The panel's «Freno al acelerar solo»
   sets it, 0.3 to 0.85 (`view.autoBrake`, kept on this phone, not a tuned car); the mark's red band starts there.
+  The brake's shares are of its own travel, `BRAKE_REACH` 85 px or the steering's `reach` if longer: with
+  the 40 px default steering the brake had come to 22 px under the thumb, and a tester braked without
+  meaning to (2026-12-03: «el dedo se le va para abajo … y frena»); and it reads the drop less 0.4 of the
+  thumb's offset aside, at most 20 px (`ARC`, `sagOf`: a thumb turning sags down). The circle mark's bottom
+  fifth is red, deeper red where the brake is full (the owner, 2026-12-03); its dot enters the red as the
+  brake begins, wherever that is in px (`RING_BRAKE`, `RING_FULL`, `ringDrop`).
 - **A third way to steer, with the car accelerating by itself** (the owner, 2026-12-02: «doblar a la
   izquierda o derecha manteniendo el dedo a la izquierda o la derecha del auto, en vez de mediante un
   slider»): «◀▶ Lado del auto» (`view.control = 'side'`; picking it picks «Solo» too, and the held finger
@@ -156,6 +162,7 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   `sideAnchor`). The steering buttons' labels were shortened to fit three at 320 px.
 - **Default controls** (the owner, 2026-12-03: «Cómo giras: deslizando · Cómo aceleras: Solo, desde el primer toque · Recorrido del pulgar: 40 px»): `DEFAULT_VIEW` `control: 'drag'`, `gas: 'auto'`, `reach: 40` (until then the finger held and 85 px); `VIEW_VERSION` 7 gives a phone saved before them (and the shipped car); the rules' step 2 follows the gas (`comoAuto`).
 - **The crowd's banner** (the owner, 2026-12-03: «que diga "Vamos, [nombre]!" … y lo sostengan dos personas en vez de estar plantado al suelo. Crea variantes del mensaje»): held up by two fans with their arms up, on two poles; two lines, the cheer up to the name, then the flag and the name (`props3d.js` `bannerMesh`, `font5x7.js` `bannerText` with ! ¡ and ,); six cheers a language (`rules.js` `cheers`), a different one on each banner and from another one each run (`scene3d.js`).
+- **The car's height on the screen** (the owner, 2026-12-03: «subir la posición del vehículo … para que haya un poquito más de espacio debajo de él para poder poner el pulgar … comerse un poco de cielo»): the panel's «Altura del auto en pantalla (%)», 0 to 24 in steps of 2, 10 by default (`view.carUp`, `CAR_UP`; kept on this phone, not a tuned car). In 3D the picture slides up (a lens shift, `proj[9]`: the camera's angle stays, the sky gives way); in 2D the car sits that much higher (`scene.js` `CAR_AT`). A special stage now draws 30 m of road behind its start (`scene3d.js` `LEAD`, drawn only): raised, the camera looked over bare grass there.
 - **A car off its shipped values** (the owner, 2026-12-02: «en 4 segundos de carrera me sacaron 1 de ventaja y voy al máximo de velocidad»; the panel's car sliders, kept on the phone, sat under a scrolling thumb): the cover says so (`#tuned-slot`, `renderTunedSlot`: each value and its shipped one, «Volver a los de fábrica»); the panel folds the car's values (`#tune-car`, open and marked when one is changed, `tuning.js` `carChanges`); such a car's runs are not kept nor go on the board.
 - **The car** (`engine.js`; every value in `TUNING`, its ranges in the plan's handling.md §2): it
   has a direction of travel and a speed along it, and no sideways velocity. The wheel asks for a share

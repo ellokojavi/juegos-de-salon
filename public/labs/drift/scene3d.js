@@ -57,6 +57,8 @@ const CAR_L = 4.2, CAR_W = 1.8;
 // (11 m behind, 5.2 up and looking 24 m ahead until the rally turn, 2026-12-01: the car took four tenths
 // of the screen's width and the next bend showed late; now it is a third smaller and the road shows 30 m on)
 const CAM = { back: 12.5, up: 6.2, look: 30, fov: 58 * Math.PI / 180, fovFast: 70 * Math.PI / 180, fovSpeed: 60, ease: 0.22 };
+/** The road drawn behind a stage's start, m (buildWorld). */
+const LEAD = 30;
 /** The world's chunks, m a side, and how far around the camera they are drawn. */
 const CHUNK = 120;
 /** The flag marshal's swing, drawn in this many steps, and how long one swing takes, ms. */
@@ -105,6 +107,14 @@ export function buildWorld(track, settingName) {
   };
   const wetK = 1;   // (rain left with the redesign; kept as the shade every colour goes through)
   const roads = [track.pts];
+  // A road from A to B begins under the car: behind its start LEAD m more of it, drawn only (nothing drives
+  // there), so the camera behind the car never looks over bare grass at the start (the car raised up the
+  // screen, the panel's `carUp`, showed it; the owner, 2026-12-03)
+  if (!track.loop) {
+    const p = track.pts[0], lead = [];
+    for (let d = LEAD; d > 0; d -= 2) lead.push({ ...p, x: p.x - Math.cos(p.h) * d, y: p.y - Math.sin(p.h) * d, s: -d, k: 0 });
+    roads.push([...lead, p]);
+  }
 
   // The ground: a grid of 16 m cells over the stage and well beyond it, each face its own shade
   const all = roads.flat();
@@ -245,7 +255,7 @@ export function buildWorld(track, settingName) {
       // A point `f(r)` m left of the centre at this step's start (u 0) or end (u 1), z above the road there
       const edge = (f, z, u) => { const r = u ? q : p, o = f(r); return [r.x - Math.sin(r.h) * o, r.y + Math.cos(r.h) * o, z + (r.e || 0)]; };
       const strip = (f0, f1, z, col) => m.quad(edge(f0, z, 0), edge(f0, z, 1), edge(f1, z, 1), edge(f1, z, 0), col);
-      const span = Math.floor(p.s / 4), deck = onDeck(p.s);
+      const span = ((Math.floor(p.s / 4) % 2) + 2) % 2, deck = onDeck(p.s);   // (0 or 1, also behind a stage's start, s < 0)
       // (the road in strips at most 1.5 m wide: on a bend that also climbs a hill a quad is twisted, and a
       // wide one folded up through the layer 1 cm above it, in steps)
       const shade0 = dirt ? 0.95 + 0.09 * rj() : i % 2 ? 1 : 0.985;
@@ -717,6 +727,9 @@ export function escena3d(canvas) {
     const look = Math.atan2(target[1] - eye[1], target[0] - eye[0]), ca = Math.cos(look), sa = Math.sin(look);
     const punch = kick * kick * [0, 5, 8, 12][kickLevel] * Math.PI / 180 * (quiet() ? 0.5 : 1);
     mat4.perspective(proj, cam.fov + punch, W / H, 1, sky.fog[1] + 40);
+    // The car raised up the screen by `carUp` % (the panel; tuning.js): the picture slides up, the camera's
+    // angle stays, the sky gives way and the thumb rests under the car (the owner, 2026-12-03)
+    proj[9] = -2 * Math.min(0.3, Math.max(0, (viewOpts.carUp || 0) / 100));
     mat4.lookAt(view, eye, target, [0, 0, 1]);
     mat4.multiply(vp, proj, view);
 
