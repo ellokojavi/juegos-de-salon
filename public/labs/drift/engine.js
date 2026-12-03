@@ -49,8 +49,11 @@
  *
  * **Narrow stretches and fords** (the rally turn, 2026-12-01). A stage's `narrow: [{ s, len }]` closes
  * the road to `NARROW` m round `s` (a bridge), easing in and out over `NARROW_TAPER` m: the kerb and
- * the barrier follow each point's own width (`p.w`). Its `fords: [{ s, len }]` are water across the
- * road: a car on the ground in one drags (`fordDrag`) and `car.wet` says so. Events: `splash` (in).
+ * the barrier follow each point's own width (`p.w`). Its `fords: [{ s, len }]` are where a stream
+ * crosses under the road: a small stone bridge over a culvert, the road humped over it (relief.js
+ * `hump`), dry (the owner, 2026-12-03: «parecieran ser unas pozas que no tienen mucho sentido. Quizás
+ * hacer un pequeño bump a modo de puente y eliminar el agua de la pista»; until then water across the
+ * road, which dragged a car wading it, `fordDrag`, and splashed).
  *
  * The road rises and falls (relief.js): uphill takes speed and downhill gives it (`slope`), and over a
  * crest or a ramp taken fast the car flies (`car.air`): `car.z` is its height above the ground under it,
@@ -119,7 +122,6 @@ export const TUNING = {
   rescueSpeed: 12,        // m/s it is put back at
   streakStep: 0.2,        // a streak's turbo burns this share longer for each turbo before it…
   streakMax: 3,           // …counting this many at most (× 1.6)
-  fordDrag: 12,           // m/s² while the car wades a ford (a 14 m ford at the top speed costs about 4 m/s)
 };
 /** The values as shipped, to compare a tuned run against and to put back. */
 export const DEFAULT_TUNING = Object.freeze({ ...TUNING });
@@ -238,7 +240,7 @@ export function buildTrack(stage) {
   }
   // A ramp: a wedge across the whole road at `s` m
   const ramps = (stage.ramps || []).map(r => { const p = pts[at(r.s)]; return { x: p.x, y: p.y, h: p.h, s: p.s, half, len: 5 }; });
-  // A ford: water across the whole road from `from` to `to` m
+  // A ford: a stream under the road from `from` to `to` m (a humped bridge over it: relief.js `hump`)
   const fords = (stage.fords || []).map(f => { const len = f.len || FORD_LEN, p = pts[at(f.s)]; return { x: p.x, y: p.y, h: p.h, s: p.s, e: 0, len, from: p.s - len / 2, to: p.s + len / 2, half: p.w / 2 + TUNING.kerb }; });
   const narrow = (stage.narrow || []).map(n => ({ s: n.s, len: n.len }));
   const track = { id: stage.id, loop: !!stage.loop, laps: stage.loop ? Math.max(1, stage.laps || 1) : 1, setting: stage.setting || 'meadow', pts, length, gates, ramps, fords, narrow };
@@ -300,7 +302,7 @@ function frame(p, x, y) {
 /* ------------------------------------------------------------------ */
 
 /** The saved runs' version: a run saved by an older engine is not resumed (game.js). */
-export const RUN_VERSION = 5;   // 3 since two laps (2026-12-01); 4 since the circuits were drawn again with fords and bridges; 5 since the pads push (2026-12-02)
+export const RUN_VERSION = 6;   // 3 since two laps (2026-12-01); 4 since the circuits were drawn again with fords and bridges; 5 since the pads push (2026-12-02); 6 since a ford is a humped bridge (2026-12-03)
 
 /**
  * A new run on `track` (from buildTrack). `mode`: 'ready' waits for the first throttle to start the
@@ -308,7 +310,7 @@ export const RUN_VERSION = 5;   // 3 since two laps (2026-12-01); 4 since the ci
  */
 export function newGame({ track, mode = 'ready' }) {
   const p = track.pts[0];
-  const car = { x: p.x, y: p.y, h: p.h, th: p.h, v: 0, vx: 0, vy: 0, lead: 0, steer: 0, turn: 0, load: 0, throttle: 0, brake: 0, surface: 'road', wet: false, slip: 0, speed: 0, px: p.x, py: p.y, ph: p.h, z: 0, vz: 0, air: false, airT: 0, e: heightAt(track, 0), w: 0, drifting: 0, scraping: 0, stun: 0 };
+  const car = { x: p.x, y: p.y, h: p.h, th: p.h, v: 0, vx: 0, vy: 0, lead: 0, steer: 0, turn: 0, load: 0, throttle: 0, brake: 0, surface: 'road', slip: 0, speed: 0, px: p.x, py: p.y, ph: p.h, z: 0, vz: 0, air: false, airT: 0, e: heightAt(track, 0), w: 0, drifting: 0, scraping: 0, stun: 0 };
   return {
     v: RUN_VERSION, track, car, mode,
     t: 0, gate: 0, lap: 0, lapStart: 0, lapTimes: [], splits: [],
@@ -348,7 +350,7 @@ export function step(g, input = IDLE) {
     car.vx = Math.cos(car.th) * car.v; car.vy = Math.sin(car.th) * car.v;
     car.x += car.vx * dt; car.y += car.vy * dt;
     car.lead *= Math.exp(-dt / 0.15); car.h = wrap(car.th + car.lead);
-    car.slip = 0; car.speed = car.v; car.scraping = 0; car.wet = false;
+    car.slip = 0; car.speed = car.v; car.scraping = 0;
     locate(g);
     barrier(g);
     const e = heightAt(track, g.progress);
@@ -399,7 +401,7 @@ export function step(g, input = IDLE) {
   if (Math.abs(off) > offMost) { car.th = wrap(p0.h + Math.sign(off) * offMost); if (car.turn * off > 0) car.turn = 0; }
 
   // 5. What turning, drifting and the kerb cost
-  v = Math.max(0, v - (T.scrub * car.steer * car.steer * v / T.top + (car.drifting ? T.driftDrag : 0) + (car.surface === 'kerb' ? T.kerbDrag : 0) + (car.scraping ? T.wallDrag : 0) + (car.wet ? T.fordDrag : 0)) * dt);
+  v = Math.max(0, v - (T.scrub * car.steer * car.steer * v / T.top + (car.drifting ? T.driftDrag : 0) + (car.surface === 'kerb' ? T.kerbDrag : 0) + (car.scraping ? T.wallDrag : 0)) * dt);
 
   // 6. Move, and find the car on the road
   car.v = v;
@@ -407,9 +409,8 @@ export function step(g, input = IDLE) {
   car.x += car.vx * dt; car.y += car.vy * dt;
   locate(g);
 
-  // 7. The kerb and the barrier, and the water of a ford
+  // 7. The kerb and the barrier
   barrier(g);
-  wade(g);
 
   // 8. The heading, which is only a look: the nose leans into a bend, and leads it in a drift
   const lead = car.drifting ? car.drifting * T.driftAngle * DEG * (0.6 + 0.4 * Math.abs(car.steer)) : -car.steer * T.gripAngle * DEG * Math.min(1, car.v / T.top);
@@ -525,15 +526,9 @@ function barrier(g) {
   }
 }
 
-/** Whether `s` m round the lap is in a ford. */
+/** Whether `s` m round the lap is on a ford's bridge. */
 export const inFord = (track, s) => (track.fords || []).some(f => s >= f.from && s <= f.to);
 
-/** A ford under the car: `car.wet` while it wades (the drag is step 5's), `splash` as it goes in. */
-function wade(g) {
-  const car = g.car, wet = !car.air && inFord(g.track, g.progress);
-  if (wet && !car.wet && g.mode === 'play') g.events.push({ type: 'splash', speed: Math.round(car.v) });
-  car.wet = wet;
-}
 
 /** How fast the ground under the car rises (m/s): the road's grade times the car's speed along it. */
 function groundSpeed(g) {

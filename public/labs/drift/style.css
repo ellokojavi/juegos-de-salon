@@ -173,6 +173,17 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
   .dr-stand--final li { transition: transform 0.45s ease 0.3s; }
 }
 @keyframes dr-stand-pop { 0% { transform: translateX(-50%) scale(0.6); } 60% { transform: translateX(-50%) scale(1.06); } 100% { transform: translateX(-50%) scale(1); } }
+/* A wide screen (the phone on its side): the finish's table stays at the left, where the standings are, and
+   grows there; the car by the pits, in the middle (and the camera puts it right of the middle as the race
+   ends, scene3d.js), stays in sight (the owner, 2026-12-03: «la tabla final al finalizar la carrera tapa al
+   vehículo, cosa que no debería ocurrir»; in the middle it covered it in landscape) */
+@media (orientation: landscape) and (min-aspect-ratio: 4/3) {
+  .dr-stand--final { left: calc(var(--s-10) + env(safe-area-inset-left)); top: calc(var(--s-10) + 62px + env(safe-area-inset-top)); width: min(40vw, 340px); transform: none; transform-origin: left top; }
+  @media (prefers-reduced-motion: no-preference) {
+    .dr-stand--final { animation-name: dr-stand-pop-side; }
+  }
+}
+@keyframes dr-stand-pop-side { 0% { transform: scale(0.6); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
 
 /* The cover's ranking on a narrow phone: its rows carry a time and a gap, so the name's column was a
    flag and «…» for the player's own row («🇺🇸 … (tú)»); tighter, the name has its letters */

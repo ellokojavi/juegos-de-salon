@@ -133,14 +133,14 @@ export class Mesh {
 const VS = `
 attribute vec3 aPos; attribute vec3 aNor; attribute vec4 aCol;
 uniform mat4 uVP; uniform mat4 uM; uniform vec3 uEye; uniform vec4 uTint;
-uniform vec2 uFog;
+uniform vec2 uFog; uniform float uFogK;
 varying vec4 vCol; varying float vFog; varying vec3 vNor; varying vec3 vW;
 void main() {
   vec4 w = uM * vec4(aPos, 1.0);
   vNor = normalize((uM * vec4(aNor, 0.0)).xyz);
   vW = w.xyz;
   vCol = vec4(aCol.rgb * uTint.rgb, aCol.a * uTint.a);
-  vFog = clamp((distance(w.xyz, uEye) - uFog.x) / (uFog.y - uFog.x), 0.0, 1.0);
+  vFog = clamp((distance(w.xyz, uEye) - uFog.x) / (uFog.y - uFog.x), 0.0, 1.0) * uFogK;
   gl_Position = uVP * w;
 }`;
 export const FS = `
@@ -286,9 +286,10 @@ export function renderer(canvas, { lost = () => {}, restored = () => {} } = {}) 
     /**
      * Draws a buffer with a model matrix (null: as built), a tint, lit or not, how glossy and how grainy,
      * writing depth or not, writing colour or not (`colour: false` lays only its depth, so a see-through
-     * body drawn again over it shows only its nearest faces).
+     * body drawn again over it shows only its nearest faces), and how much the fog takes it (`fog`: 0 for
+     * the far backdrop, its haze already in its colours).
      */
-    draw(b, { m = null, tint = WHITE, lit = 1, shine = 0, grain = 0, depth = true, colour = true } = {}) {
+    draw(b, { m = null, tint = WHITE, lit = 1, shine = 0, grain = 0, depth = true, colour = true, fog = 1 } = {}) {
       if (!b || !b.count) return;
       gl.bindBuffer(gl.ARRAY_BUFFER, b.buf);
       gl.vertexAttribPointer(prog.a.aPos, 3, gl.FLOAT, false, 28, 0);
@@ -300,12 +301,15 @@ export function renderer(canvas, { lost = () => {}, restored = () => {} } = {}) 
       gl.uniform1f(prog.u.uLit, lit);
       gl.uniform1f(prog.u.uShine, shine);
       gl.uniform1f(prog.u.uGrain, grain);
+      gl.uniform1f(prog.u.uFogK, fog);
       if (!depth) gl.depthMask(false);
       if (!colour) gl.colorMask(false, false, false, false);
       gl.drawArrays(gl.TRIANGLES, 0, b.count);
       if (!depth) gl.depthMask(true);
       if (!colour) gl.colorMask(true, true, true, true);
     },
+    /** Forgets the depth drawn so far: what comes next is drawn over it (the backdrop is behind everything). */
+    clearDepth() { gl.clear(gl.DEPTH_BUFFER_BIT); },
     free(b) { if (b) gl.deleteBuffer(b.buf); },
     dispose() {
       canvas.removeEventListener('webglcontextlost', onLost);

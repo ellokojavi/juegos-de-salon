@@ -601,4 +601,30 @@ for (const width of [375, 320]) {
   }
   b.close();
 }
+// The finish on its side and upright (the owner, 2026-12-03: «la tabla final al finalizar la carrera tapa al
+// vehículo … optimicemos la experiencia para modo Portrait y modo Landscape separadamente»): the finish's
+// table never covers the car by the pits; and the horizon has its backdrop, a range and a volcano (backdrop.js)
+for (const [w, h] of [[844, 390], [390, 844]]) {
+  const fb = await launch({ port: 0, dir: OUT + `/finish${w}`, out: OUT, width: w, height: h, clock: CIRCUIT_WEEK });
+  await fb.go(SITE + '/labs/drift/?z'); await fb.evaluate('localStorage.clear(); sessionStorage.clear(); 1');
+  await fb.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 7, tuning: {}, view: { ghost: 'mine' } })); 1`);
+  await fb.go(SITE + '/labs/drift/?z');
+  await fb.evaluate("document.getElementById('btn-play').click(); 1");
+  ok(await fb.until('window.__drift.S && window.__drift.S.live', 9000), `${w}×${h}: the run starts`);
+  if (await fb.evaluate("window.__drift.scene !== '3d'")) { console.log(`· ${w}×${h}: no WebGL here: the 2D fallback has no finish camera`); fb.close(); continue; }
+  const bd = JSON.parse(await fb.evaluate('JSON.stringify(window.__drift.world.backdrop)'));
+  ok(bd && bd.peaks >= 20 && bd.volcano && bd.solid > 300 && bd.haze > 0, `${w}×${h}: the horizon has its backdrop: a range, a volcano and its plume (${JSON.stringify(bd)})`);
+  await fb.evaluate('window.__drift.autopilot(true); 1');
+  // (driven by the engine to 160 m before the line, then by the page: the finish's camera turns as in a race)
+  await fb.evaluate(`(async () => { const E = await import('/labs/drift/engine.js'); const g = window.__drift.g, t = g.track, total = t.laps * t.length;
+    for (let i = 0; i < 120 * 600 && g.mode !== 'done' && g.lap * t.length + g.progress < total - 160; i++) E.step(g, E.autopilot(g)); g.events.length = 0; return 1; })()`);
+  ok(await fb.until("window.__drift.g.mode === 'done' && document.getElementById('stand').classList.contains('dr-stand--final')", 20000), `${w}×${h}: the finish's table`);
+  await sleep(2800);
+  const seen = JSON.parse(await fb.evaluate("(r => JSON.stringify({ car: window.__drift.carAt, table: { l: r.left, t: r.top, r: r.right, b: r.bottom }, result: !!document.querySelector('#screen-result.active') }))(document.getElementById('stand').getBoundingClientRect())"));
+  await fb.shot(`finish-${w}x${h}`);
+  const { car, table } = seen, clear = car && (car.x < table.l - 20 || car.x > table.r + 20 || car.y < table.t - 20 || car.y > table.b + 20);
+  ok(!seen.result && clear && car.x > 60 && car.x < w - 60 && car.y > 0 && car.y < h, `${w}×${h}: the car by the pits is in sight (its middle 60 px in from the edges), clear of the finish's table (${JSON.stringify(seen)})`);
+  ok(!fb.errors.length, `${w}×${h}: no console errors` + (fb.errors.length ? ': ' + fb.errors[0].slice(0, 160) : ''));
+  fb.close();
+}
 process.exit(failures ? 1 : 0);

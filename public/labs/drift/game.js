@@ -975,6 +975,8 @@ window.__drift = {
   get finish() { return [...$('#result-final').querySelectorAll('.rk-fila')].map(r => [...r.children].map(c => c.textContent)); },
   /** How many photographers' flashes glow now (cheer.js; 3D only). */
   get flashes() { return sc?.stats?.().flashes ?? 0; },
+  /** Where the car's middle is on the screen (CSS px from the stage's top left), or null in 2D. */
+  get carAt() { return sc?.carAt ? sc.carAt() : null; },
   /** Where the 3D camera looks from behind the car (rad), or null in 2D. */
   get camAngle() { return sc?.camAngle ? sc.camAngle() : null; },
   /** What the controls read now ({ steer, go, brake, drift }). */

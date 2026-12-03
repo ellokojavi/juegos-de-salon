@@ -1,0 +1,3 @@
+level: patch
+
+- **Derrape (lab): a volcano on the horizon, fords become small stone bridges, and the finish fits a wide screen.** Every course now has a horizon: a mountain range with snowy peaks (mesas on the plain at night), a volcano with its plume (glowing lava at sunset and at night), clouds by day and stars at night, the same for everyone on the week's course. A river no longer floods the road in pools: it runs under a small stone bridge, and the road humps gently over it without throwing the car. With the phone turned sideways, the finish's table stands at the left and the car at the right, never behind it; upright, the car stays on the screen and under the table as the camera turns at the end.
