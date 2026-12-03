@@ -14,8 +14,12 @@ job's log, find the cause, fix it on the branch and push, without asking the own
    (🟢/🟡/🔴), the files that set it, the stage (D-304) and what that lane requires before merging: which
    agents run (the usability and documentation agents together, `.claude/agents/usability.md` and
    `documentation.md`, D-132, D-172, fixing on the same branch, D-213, D-303) and whether it may auto-merge.
-   A PR that changes a game also gets the **player agent** (`.claude/agents/player.md`): it plays the
-   touched games on the preview like a first-time player and comments the friction it met; it never pushes.
+   A change to a game also gets the **player agent** (`.claude/agents/player.md`): it plays the
+   touched games like a first-time player and reports the friction it met; it never pushes. It runs
+   **with usability and documentation, before the single push**, on a local server of the session's
+   worktree: no wait for the preview, and no race with auto-merge, which deletes the preview when the
+   PR closes (#2032 merged before its player agent reached the preview). The session puts its report
+   in the PR description; a friction it fixes rides the same push (D-303).
 2. **Is anyone playing?** `node tools/firebase/in-progress.mjs` (exits with 3 if there are live rooms
    or Cups in progress; needs the owner's key).
 3. **No merge without ✅ on GitHub in `tests` and in `end-to-end`** (D-143,
