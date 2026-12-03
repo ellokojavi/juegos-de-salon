@@ -23,15 +23,15 @@ const T = {
   es: { tab: 'Tester', info: 'Qué es ser tester', labs: 'Ir a Labs', offline: '📴 Modo sin conexión', offlineHint: 'Con los estados de la nube', flagsHint: 'Solo en este celular; la página se recarga',
     now: 'Probando ahora', all: 'Experimentos', back: 'Probando ahora', pin: 'Fijar en Probando ahora', markOff: 'Apagado', markOn: 'Encendido',
     hint: '📌 deja el experimento en Probando ahora. Lo que no fijas sigue igual, solo se esconde.', empty: 'Nada fijado todavía. Elige en Experimentos qué estás probando.',
-    version: 'Versión {r}', fresh: '🔄 Cargar la última', newer: '🆕 Hay una versión nueva', latest: 'Es la última' },
+    version: 'Versión {r}', fresh: '🔄 Cargar la última', newer: '🆕 Hay una versión nueva', latest: 'Es la última versión' },
   en: { tab: 'Tester', info: 'What being a tester means', labs: 'Go to Labs', offline: '📴 Offline mode', offlineHint: 'With the cloud states', flagsHint: 'On this phone only; the page reloads',
     now: 'Testing now', all: 'Experiments', back: 'Testing now', pin: 'Pin to Testing now', markOff: 'Off', markOn: 'On',
     hint: '📌 keeps the experiment in Testing now. What you do not pin stays as it is, just hidden.', empty: 'Nothing pinned yet. Pick in Experiments what you are testing.',
-    version: 'Version {r}', fresh: '🔄 Load the latest', newer: '🆕 A new version is out', latest: 'It is the latest' },
+    version: 'Version {r}', fresh: '🔄 Load the latest', newer: '🆕 A new version is out', latest: 'This is the latest version' },
   pt: { tab: 'Tester', info: 'O que é ser tester', labs: 'Ir para o Labs', offline: '📴 Modo sem conexão', offlineHint: 'Com os estados da nuvem', flagsHint: 'Só neste celular; a página recarrega',
     now: 'Testando agora', all: 'Experimentos', back: 'Testando agora', pin: 'Fixar em Testando agora', markOff: 'Desligado', markOn: 'Ligado',
     hint: '📌 deixa o experimento em Testando agora. O que você não fixa continua igual, só fica escondido.', empty: 'Nada fixado ainda. Escolha em Experimentos o que está testando.',
-    version: 'Versão {r}', fresh: '🔄 Carregar a última', newer: '🆕 Há uma versão nova', latest: 'É a última' },
+    version: 'Versão {r}', fresh: '🔄 Carregar a última', newer: '🆕 Há uma versão nova', latest: 'É a última versão' },
 };
 export const RIBBON_TEXTS = T;
 
