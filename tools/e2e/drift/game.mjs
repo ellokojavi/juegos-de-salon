@@ -185,9 +185,11 @@ for (const width of [375, 320]) {
     const t = await b.evaluate('window.__drift.g.t'); await sleep(500);
     ok(await b.evaluate('window.__drift.g.t') === t, `${width}: the clock stops while paused`);
     await b.shot(`pause-${width}`);
-    // The pause leads out: back to the cover, which offers to continue the run
+    // The pause leads out: back to the cover, the run given up (no «partida a medias» offered for it)
     await b.evaluate("document.getElementById('btn-leave').click(); 1");
-    ok(await b.until("document.querySelector('#screen-intro.active') && document.querySelector('#resume-slot .btn')", 2000), `${width}: the pause's «Abandonar» goes to the cover, which offers to continue`);
+    ok(await b.until("document.querySelector('#screen-intro.active')", 2000) && await b.evaluate("!document.querySelector('#resume-slot .btn')"), `${width}: the pause's «Abandonar» goes to the cover, the run given up: nothing offered to continue`);
+    await b.go(URL);
+    ok(await b.until("document.querySelector('#screen-intro.active')", 3000) && (await sleep(500), await b.evaluate("!document.querySelector('#resume-slot .btn')")), `${width}: nor after a reload`);
     await b.evaluate("document.getElementById('btn-play').click(); 1");
     await b.until("window.__drift.S.live", 7000);
     await b.evaluate('window.__drift.pause(); 1');
