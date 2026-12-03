@@ -47,7 +47,7 @@ main { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; paddin
 .mo-steps { align-self: center; display: flex; align-items: center; gap: var(--s-12); margin-top: var(--s-12); }
 .mo-steps .mo-next { margin-top: 0; }
 .mo-back {
-  display: inline-flex; align-items: center; gap: var(--s-8); padding: var(--s-10) var(--s-18); border-radius: var(--r-pill);
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: calc(var(--s-20) * 2 + var(--s-4)); height: calc(var(--s-20) * 2 + var(--s-4)); border-radius: 50%;
   border: 2px solid var(--glass-border); background: var(--glass); color: var(--muted);
   font-weight: 800; font-size: var(--fs-100); text-decoration: none;
 }
@@ -219,6 +219,6 @@ main { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; paddin
   .mo-count { display: none; } /* a presenting aid: on a phone it would sit on the text */
 }
 .mo-stats i { font-style: normal; }
-/* On a narrow phone the way back keeps only its arrow, so the yellow label stays on one line */
+/* On a narrow phone the yellow label stays on one line */
 .mo-steps .mo-next { white-space: nowrap; }
-@media (max-width: 420px) { .mo-back { padding: var(--s-10) var(--s-16); } .mo-back-t { display: none; } .mo-steps { gap: var(--s-8); } .mo-steps .mo-next { padding: var(--s-10) var(--s-16); font-size: var(--fs-100); } }
+@media (max-width: 420px) { .mo-steps { gap: var(--s-8); } .mo-steps .mo-next { padding: var(--s-10) var(--s-16); font-size: var(--fs-100); } }
