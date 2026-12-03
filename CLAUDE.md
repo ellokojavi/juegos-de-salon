@@ -103,7 +103,8 @@ marks the old decision (`amended by` / `replaced by`). A canon that contradicts 
 ## Before proposing a merge (detail in [docs/MERGING.md](docs/MERGING.md))
 
 1. The lane (D-519): `node tools/agents/lanes.mjs check` says 🟢/🟡/🔴 and what it requires
-   (agents, auto-merge or not): [docs/LANES.md](docs/LANES.md).
+   (agents, auto-merge or not): [docs/LANES.md](docs/LANES.md). A game change also gets the player agent, run with the other
+   agents before the push, on a local server of the worktree (never waiting for the preview).
 2. `node tools/firebase/in-progress.mjs` (is anyone playing?).
 3. No merge without ✅ `tests` and `end-to-end` on GitHub (D-143, D-216).
 4. Ready → `gh pr merge <n> --auto --merge` (D-216), unless the PR is 🔴 (the owner's Yes approves and merges it, D-519; the session ticks it itself with `node tools/agents/lanes.mjs tick <n>` when the owner asked for the work in its dialogue, D-540, D-575), the owner said not to (D-419) or is

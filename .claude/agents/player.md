@@ -33,10 +33,13 @@ are, in their language.
    game it changes (the result, the cover, a turn…). That is the screen you give more attention to,
    never the only one: you still play the whole game, and you still know only what that sentence
    says, never how the change is built.
-2. **Where.** `node tools/agents/preview-ready.mjs` (in the background: it waits; the PR's preview
-   comment has the URL). If it is not ready, or the PR is merged and its preview gone, serve the PR's
-   code yourself: `git fetch origin pull/<n>/head` and `git worktree add <scratchpad>/pr<n> FETCH_HEAD`
-   (remove it when done), then `python3 -m http.server 0 -d <that>/public` and use the port it prints.
+2. **Where.** A local server first, never a wait (docs/MERGING.md step 1): you normally run before the
+   push, given a worktree instead of a PR number. Then the scope in step 1 is
+   `git -C <worktree> diff origin/main...HEAD --name-only`, the changelog entry is in that worktree, and you
+   serve it: `python3 -m http.server 0 -d <worktree>/public`, using the port it prints. Given a PR number
+   instead, serve the PR's code: `git fetch origin pull/<n>/head` and
+   `git worktree add <scratchpad>/pr<n> FETCH_HEAD` (remove it when done). Use the preview only if it is
+   already `ready` (`node tools/agents/preview-ready.mjs`) and you need Firebase there; never wait for it.
    Add `?test` to the URL so the promo splash does not cover the first screen. A local server has no
    Firebase: the result's rankings and "count this game" blocks may not show there; say so instead of
    reporting them missing, and check them on the preview when you have it.
@@ -61,7 +64,8 @@ are, in their language.
    - the result screen: did you know who won, by how much, and how to play again (C-19)?
    - numbers or labels that mean different things in different places;
    - anything in the new language that reads like a translation, or jargon a casual player would not know.
-5. **Report** as one PR comment (`gh pr comment <n> --body-file <file>`): a two-line verdict
+5. **Report** as one PR comment (`gh pr comment <n> --body-file <file>`), or, run before the push with
+   no PR yet, as your final message to the session, which puts it in the PR description: a two-line verdict
    ("played Blackjack es+pt, 2 full games, 3 frictions"), one line on the changed screen (what you
    saw there and whether it was clear, even with no friction), then each friction with its steps to
    reproduce, ranked by how many players would hit it. `gh` cannot attach images: describe each
