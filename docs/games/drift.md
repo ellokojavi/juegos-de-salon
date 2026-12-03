@@ -34,12 +34,16 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   the short pads and the arch, the novice none).
 - **Who the run races** (the cover's two choices, kept on this phone; the owner, 2026-12-01: «dos
   opciones de fantasmas»; until then the record, the intermediate or the expert): «👻 Mi récord», the
-  record on this phone (the intermediate driver until there is one), or «🏁 Los 3 de arriba» («Next 3 rivals»; the owner, 2026-12-01: «que se entienda que son los 3 que vienen
+  record on this phone (the intermediate driver until there is one), or «🏁 vs. 3 mejores» («vs. top 3»; «Los 3 de arriba» until the owner, 2026-12-02, renamed it; the owner, 2026-12-01: «que se entienda que son los 3 que vienen
   arriba tuyo en el ranking»), the default: the three times just above the player's on the circuit's board, the
   ranking's stand-ins among them (each races its virtual driver's run under its ranking name) (`rivals.js`, `board.js`). Sixth, the
   run races the fifth, the fourth and the third; second or third, the ones above and virtual drivers
   just above the player's time; first, or with nobody on the board, virtual drivers only (each 2 % of the race from the others, `SPREAD`, about 1.4 s: the owner, 2026-12-01, «están un poco juntos y eso no da tanto realismo»; the three nearest finished within a second of each other); no time yet,
-  the three slowest. A **virtual driver** is a simulated driver (`pacer.js` `levelAt`, a skill between
+  the three slowest. Faster than every row and the whole ladder (the owner, 2026-12-02: «si … soy el
+  mejor, agrega 3 IAs realistas con tiempos aleatorios, que corran mejor que yo»): three virtual rivals
+  beyond the ladder, the ace's race driven sooner (`ghost.js` `hastened`), the first 0.5–1.5 % of the race
+  ahead of the player at random (`BEYOND`), each next one 1–2 % more (`SPREAD_BEYOND`), none slower; a
+  place left beside rivals above is filled the same way. A **virtual driver** is a simulated driver (`pacer.js` `levelAt`, a skill between
   the novice's and the ace's) racing the circuit through the real engine on the phone: 22 of them,
   from the novice's time to the ace's, no step between two over 12 %. **Realistic** (the owner: «todo
   usuario tiene que ser realista»): no virtual driver beats the ace by more than a few tenths (2.5 % at most since the hairpins; `ACE`, the quickest hands a person
@@ -73,7 +77,7 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   tanto para que no distraiga al jugador. Solo que lo pueda leer»); a virtual driver races as a plain
   ghost with nothing over it («no agregues un icono de computador ni un nombre de computador arriba»); the HUD's gap is to the one just ahead (ahead of all, the nearest behind); the result says
   the place among them («🏁 Contra tus rivales llegaste 2.º de 4.») and, once the board took the time,
-  its place there. No rival found (offline, or nobody faster): the run races the record.
+  its place there. No rival found (offline, or the ladder not raced): the run races the record.
 - **The board** (`board.js`, Firebase `driftTimes`, `driftGhosts`; firebase/README.md): a player with a
   profile keeps their best time on each circuit and the run that made it, written at the finish if
   better than the one kept, and from the cover when this phone's record beats it (one made before the
