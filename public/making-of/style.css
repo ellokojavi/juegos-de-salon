@@ -80,6 +80,7 @@ main { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; paddin
 .mo-split { display: grid; grid-template-columns: 1fr 1.15fr; gap: var(--s-32); align-items: center; }
 .mo-points { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-16); font-size: var(--fs-120); line-height: 1.4; }
 .mo-points b { color: var(--yellow); }
+.mo-points a { color: var(--cyan); }
 .mo-shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-12); }
 .mo-shots img { width: 100%; height: auto; border-radius: var(--r-16); border: 2px solid var(--glass-border); box-shadow: var(--shadow-panel); }
 

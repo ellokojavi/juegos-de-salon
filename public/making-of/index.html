@@ -26,6 +26,7 @@
     <a href="#panel">The panel</a>
     <a href="#factory">How it's built</a>
     <a href="#lab">The lab</a>
+    <a href="#design">Design system</a>
     <a href="#setup">The setup</a>
     <a href="#team">The agents</a>
     <a href="#weeks">How it grew</a>
@@ -131,7 +132,7 @@
         </ul>
         <div class="mo-shots">
           <img src="img/panel-wbr.jpg" alt="The panel's weekly business review: the week against the weeks before" loading="lazy">
-          <img src="img/panel-screens.jpg" alt="The panel's screens view: the width bands of the visits" loading="lazy">
+          <img src="img/panel-screens.jpg" alt="The panel's screens view: the curve of the visits' screen widths and the table of how narrow a design must go" loading="lazy">
           <img src="img/panel-feedback.jpg" alt="The panel's feedback view: messages by stage, from new to closed" loading="lazy">
         </div>
       </div>
@@ -169,6 +170,31 @@
           <img src="img/labs.jpg" alt="The /labs/ page: the games and features on trial" loading="lazy">
           <img src="img/tester-tab.jpg" alt="The tester tab open on the home page, with a switch for each experiment" loading="lazy">
           <img src="img/lab-home.jpg" alt="The home page redesign in rows of icons, seen only in the lab" loading="lazy">
+        </div>
+      </div>
+      <a class="mo-next" href="#design">Next: The design system <span aria-hidden="true">↓</span></a>
+    </section>
+
+    <section id="design" class="mo-section">
+      <p class="mo-kicker">The design system</p>
+      <h2 class="display display--lg">One look for every game, kept by an agent</h2>
+      <div class="mo-split">
+        <ul class="mo-points">
+          <li><b>🎨 What it is.</b> One visual language for every screen: colours, spacing, corners, shadows,
+            titles, buttons, and the frame every game is built on (cover, modes, room, result).</li>
+          <li><b>🧩 How it works.</b> Every value is a named token in one shared stylesheet. A game uses the
+            name, never the value, so changing a token changes every game at once.</li>
+          <li><b>🖼 A live page.</b> Every token and component is drawn from the real stylesheets. New games
+            copy from it, and agents check it before designing a screen.</li>
+          <li><b>🤖 Kept by an agent.</b> The usability agent owns the rules, and a check fails any change that
+            writes a raw colour or size instead of a token. Before it, the games had 148 stray colours.</li>
+          <li><b>🔗 See it.</b> <a href="https://github.com/ellokojavi/juegos-de-salon/blob/main/docs/DESIGN.md">The rules (DESIGN.md)</a>
+            · <a href="../labs/design/">the live components page</a> (lab key needed).</li>
+        </ul>
+        <div class="mo-shots">
+          <img src="img/design-tokens.jpg" alt="The design system page: the colour tokens, each with its name and value" loading="lazy">
+          <img src="img/design-buttons.jpg" alt="The design system page: every button style, drawn live" loading="lazy">
+          <img src="img/design-frame.jpg" alt="The design system page: the frame every game shares, cover, modes and fields" loading="lazy">
         </div>
       </div>
       <a class="mo-next" href="#setup">Next: The setup <span aria-hidden="true">↓</span></a>
