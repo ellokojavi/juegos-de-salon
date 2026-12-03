@@ -108,7 +108,8 @@ for (const width of [375, 320]) {
   await move(8, rx + 160, y); i = await read();
   ok(i.steer > 0 && i.steer < 0.6, `${width}: the centre followed the thumb: 40 px back answers at once (${i.steer.toFixed(2)})`);
   // Down brakes, and the wheel still steers
-  await move(8, rx + 160, y + 70); i = await read();
+  // (90 px: the brake forgives part of the drop a thumb turning brings, a tester, 2026-12-03)
+  await move(8, rx + 160, y + 90); i = await read();
   ok(i.brake === 1 && i.go === false && i.steer > 0, `${width}: slid down it brakes while it steers (${JSON.stringify(i)})`);
   ok(await b.evaluate("document.querySelector('.dr-touch--circle').classList.contains('dr-touch--brake')"), `${width}: the mark shows the brake`);
   ok(await b.until('window.__drift.g.car.brake > 0.5 && window.__drift.g.car.steer > 0.1', 2000), `${width}: the car knows the brake and the wheel applied (its brake lights and front wheels)`);
@@ -262,7 +263,7 @@ for (const width of [375, 320]) {
     await at('pointerup', sb.x + sb.width * 0.3);
     await b.shot(`point-${width}`);
     // The lab's second way to accelerate (a tester, 2026-12-02): by itself from the first touch, lifted or not
-    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 7, tuning: {}, view: { gas: 'auto', reach: 85 } })); 1`);
+    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 7, tuning: {}, view: { gas: 'auto', reach: 40 } })); 1`);
     await b.go(URL);
     await b.evaluate("document.getElementById('btn-play').click(); 1");
     ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 7000), `${width}: auto: the stage opens`);
@@ -277,11 +278,13 @@ for (const width of [375, 320]) {
     await at('pointerdown', sb.x + sb.width / 2);
     await yDown(40);
     const soft = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.input)'));
+    // (with the 40 px steering the brake keeps its own travel; a tester, 2026-12-03: «el dedo se le va para abajo»)
+    const sag = JSON.parse(await b.evaluate(`(() => { document.getElementById('stage').dispatchEvent(new PointerEvent('pointermove', { pointerId: 5, clientX: ${sb.x + sb.width / 2 + 30}, clientY: ${sb.y + sb.height * 0.6} + 55, bubbles: true })); return JSON.stringify(window.__drift.input) })()`));
     await yDown(80);
     const hard = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.input)'));
     const band = await b.evaluate("document.querySelector('.dr-touch--circle').style.getPropertyValue('--brake-from')");
     await at('pointerup', sb.x + sb.width / 2);
-    ok(soft.brake === 0 && hard.brake > 0.5 && band === '77.5%', `${width}: auto: 40 px down does not brake (it did with the finger held), 80 px does; the mark's red band starts there (${soft.brake}, ${hard.brake.toFixed(2)}, ${band})`);
+    ok(soft.brake === 0 && hard.brake > 0.5 && sag.brake === 0 && band === '100%', `${width}: auto, 40 px steering: 40 px down does not brake, nor 55 px while turning, 80 px does; the red band past the mark's rim (${soft.brake}, ${sag.brake}, ${hard.brake.toFixed(2)}, ${band})`);
     await b.evaluate('window.__drift.pause(); window.__drift.unpause(); 1');
     ok(await gas() === false, `${width}: auto: after a pause it waits for a touch again`);
     // A car value nudged in the panel and kept (the owner drove a slower car a day without knowing,
