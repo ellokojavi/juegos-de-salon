@@ -99,6 +99,9 @@ marks the old decision (`amended by` / `replaced by`). A canon that contradicts 
   before asking the owner; ask only for what cannot be had, saying what was tried.
 - **A preview link only when it is live**: run `node tools/agents/preview-ready.mjs` and give the owner the
   link only after it says `ready` ([docs/PREVIEWS.md](docs/PREVIEWS.md)); the PR's comment does the same.
+- **Live only when seen live**: a merged change is reported live only after
+  `node tools/agents/live-look.mjs <path> --pr <n> --until "<what shows it>"` opened the page on the site (with the
+  browser's lab key) and its screenshot shows the change; a file on the server is not a page that works ([docs/MERGING.md](docs/MERGING.md), D-633).
 
 ## Before proposing a merge (detail in [docs/MERGING.md](docs/MERGING.md))
 
