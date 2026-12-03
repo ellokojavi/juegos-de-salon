@@ -43,7 +43,7 @@ import { scoreOf, sectors, squares } from './result.js';
 import { park, parked } from './finale.js';
 import { pacerGhost, medalsOf, medalFor } from './pacer.js';
 import { paceNotes, notesAhead, arrowPath, bandOf } from './notes.js';
-import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, raceProgress, ghostName, SAMPLE_MS } from './ghost.js';
+import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, hastened, raceProgress, ghostName, SAMPLE_MS } from './ghost.js';
 import { order as standOrder } from './standings.js';
 import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS } from './tuning.js';
 import { ladder, floorOf, realistic, choose as chooseRivals, thisWeek, rivalsWords } from './rivals.js';
@@ -143,7 +143,7 @@ async function findRivals(track) {
     const rivals = picks.map((p, i) => {
       // (a virtual driver races as a plain ghost, nothing over it: the owner, 2026-12-01, «no agregues un
       // icono de computador ni un nombre de computador arriba … una especie de usuario fantasma»)
-      if (p.kind === 'virtual') return { ...p, name: label, ghost: virtual.find(v => v.q === p.q).ghost };
+      if (p.kind === 'virtual') { const gh = virtual.find(v => v.q === p.q).ghost; return { ...p, name: label, ghost: p.beyond ? hastened(gh, p.t) : gh }; }
       const name = [bandera(p.co), p.n].filter(Boolean).join('\u00a0');
       // (a stand-in races under its ranking name, as a player would: not a plain `sim` ghost)
       return { ...p, ...(standOf.has(p.jid) ? { kind: 'stand' } : {}), name, ghost: { ...runs[i], sim: undefined, name } };

@@ -8,8 +8,9 @@ import * as E from './engine.js';
 import { TRACKS, ROTATION, WEEKS, weekOf, courseName } from './tracks.js';
 import { LOCALES } from './rules.js';
 const RULES_ES = LOCALES.es.ui, RULES_EN = LOCALES.en.ui;
-import { SPREAD, EASY, ladder, floorOf, realistic, choose, encode, decode, boardKey, everKey, thisWeek, rivalsWords, RIVALS, LADDER, FLOOR } from './rivals.js';
+import { SPREAD, EASY, BEYOND, SPREAD_BEYOND, ladder, floorOf, realistic, choose, encode, decode, boardKey, everKey, thisWeek, rivalsWords, RIVALS, LADDER, FLOOR } from './rivals.js';
 import { pacerGhost, raceOf, ACE } from './pacer.js';
+import { hastened } from './ghost.js';
 
 let n = 0;
 const ok = async (name, fn) => { await fn(); n++; console.log('✓', name); };
@@ -33,8 +34,25 @@ await ok('second: the first and virtual drivers just above the player; first: vi
   assert.deepEqual(who(first), ['v38', 'v39', 'v42'], 'the two virtual times under 40 s here, and one behind');
 });
 
-await ok('nobody faster, real or virtual: nobody (the run races the record)', () => {
-  assert.deepEqual(choose({ rows, me: { jid: 'zzzzzzzz', t: 30000 }, virtual }), []);
+await ok('nobody faster, real or virtual: three virtual rivals beyond the ladder, all faster, at random, apart', () => {
+  // (the owner, 2026-12-02: «agrega 3 IAs realistas con tiempos aleatorios, que corran mejor que yo»)
+  for (const r of [0, 0.5, 0.999]) {
+    const out = choose({ rows, me: { jid: 'zzzzzzzz', t: 30000 }, virtual, rnd: () => r });
+    assert.equal(out.length, RIVALS);
+    assert.ok(out.every(o => o.kind === 'virtual' && o.beyond && o.q === 32 && o.t < 30000 * (1 - BEYOND[0]) + 1 && o.t > 30000 * 0.94), JSON.stringify(out));
+    for (let i = 1; i < out.length; i++) assert.ok(out[i].t - out[i - 1].t >= SPREAD_BEYOND[0] * out[i].t - 1, JSON.stringify(out));
+  }
+  const a = choose({ rows, me: { t: 30000 }, virtual, rnd: () => 0.1 }), b = choose({ rows, me: { t: 30000 }, virtual, rnd: () => 0.9 });
+  assert.notDeepEqual(a.map(o => o.t), b.map(o => o.t), 'random times');
+  // No ladder at all (it did not finish): nobody, the run races the record
+  assert.deepEqual(choose({ rows: [], me: { t: 30000 }, virtual: [] }), []);
+});
+
+await ok('a hastened race: the same line, every sample sooner, finishing at the time asked', () => {
+  const s = []; for (let i = 0; i <= 100; i++) s.push(i, 0, 0, 0, i);
+  const h = hastened({ time: 10000, clock: 10000, s, gates: [5000, 10000] }, 9000);
+  assert.deepEqual([h.time, h.clock, h.gates, h.s.length / 5], [9000, 9000, [4500, 9000], 91]);
+  assert.ok(Math.abs(h.s[90 * 5] - 100) < 0.5 && Math.abs(h.s[45 * 5] - 50) < 0.1, 'it gets as far, sooner');
 });
 
 await ok('no time yet: the three slowest on the board; an empty board: the slowest virtual drivers', () => {
@@ -57,8 +75,8 @@ await ok('the virtual rivals finish apart from each other, and one is behind the
   const last = choose({ rows: [], me: { t: 95000 }, virtual: dense }).map(r => r.t);
   assert.ok(last.length === RIVALS && last.every(t => t < 95000));
   for (let i = 1; i < last.length; i++) assert.ok(last[i] - last[i - 1] >= SPREAD * last[i - 1], `${last}`);
-  // Nobody ahead, real or virtual: no rival at all, not even the one behind (the run races the record)
-  assert.deepEqual(choose({ rows: [], me: { t: 60000 }, virtual: dense }), []);
+  // Nobody ahead, real or virtual: three beyond the ladder, none behind
+  assert.ok(choose({ rows: [], me: { t: 60000 }, virtual: dense }).every(r => r.beyond && r.t < 60000));
   // Three real players above: the board's own, no virtual driver at all
   assert.ok(choose({ rows, me: { t: 49000 }, virtual: dense }).every(r => r.kind === 'real'));
 });

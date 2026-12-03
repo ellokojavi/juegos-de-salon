@@ -14,6 +14,12 @@
  * others, so they race as three cars and not as one; and one of them is slower than the player (EASY),
  * a car to pass and leave behind.
  *
+ * Faster than everyone (the owner, 2026-12-02: «si selecciono el modo "los 3 de arriba" soy el mejor,
+ * agrega 3 IAs realistas con tiempos aleatorios, que corran mejor que yo»): with nobody above, real or
+ * virtual, the places go to the ladder's fastest race driven a little sooner (ghost.js `hastened`), at
+ * random times BEYOND of the player's own ahead, each SPREAD_BEYOND further: three cars to chase, none
+ * out of reach, and no slower one. Where a place is still left beside rivals above, it is filled the same way.
+ *
  * Realistic: a virtual rival is a real race by construction, and none is faster than the ace (the
  * quickest hands a person brings: the circuit's ceiling). A real player's run counts only if it is one
  * the car could have driven (`realistic`): the right circuit, its laps all done, never faster between
@@ -22,7 +28,8 @@
  *
  *   ladder(track, each?)            → [{ q, ghost }] the virtual drivers, slowest first (LADDER of them)
  *   realistic(ghost, track, floor)  → whether a real run could have been driven
- *   choose({ rows, me, virtual })   → up to RIVALS: { kind: 'real', jid, n, co, t } | { kind: 'virtual', q, t }, fastest first
+ *   choose({ rows, me, virtual, rnd }) → up to RIVALS: { kind: 'real', jid, n, co, t } | { kind: 'virtual', q, t } (q: the ladder's
+ *                                    fastest, `beyond`: its race hastened to t), fastest first
  *   encode(ghost) / decode(text)    → a ghost as the board keeps it (a string) and back
  */
 import { SAMPLE_MS, GHOST_V } from './ghost.js';
@@ -42,6 +49,8 @@ const APART = 300;
 export const SPREAD = 0.035;
 /** The virtual rival to leave behind: this share of the race slower than the player (3.5 s on 70 s), never over EASY_MOST. */
 export const EASY = 0.05, EASY_MOST = 0.15;
+/** A rival beyond the ladder: the first this share of the race ahead of the player (at random), each next one SPREAD_BEYOND more. */
+export const BEYOND = [0.005, 0.015], SPREAD_BEYOND = [0.01, 0.02];
 
 /** The virtual drivers of a circuit, slowest first; `each(i)` is called between races (a page yields there). */
 export async function ladder(track, each = async () => {}) {
@@ -79,7 +88,7 @@ export function realistic(ghost, track, floor = 0) {
  * first, up to RIVALS; the places left go to a virtual driver EASY slower than `me.t` and to those above it, SPREAD apart. Rows are { jid, t, n, co }
  * already checked; `virtual` is the ladder. Fastest first.
  */
-export function choose({ rows = [], me = {}, virtual = [], n = RIVALS }) {
+export function choose({ rows = [], me = {}, virtual = [], n = RIVALS, rnd = Math.random }) {
   const mine = Number.isFinite(me.t) ? me.t : Infinity;
   const above = rows.filter(r => r.jid !== me.jid && r.t < mine).sort((a, b) => a.t - b.t);
   const out = above.slice(-n).map(r => ({ kind: 'real', jid: r.jid, n: r.n, co: r.co, t: r.t }));
@@ -90,7 +99,9 @@ export function choose({ rows = [], me = {}, virtual = [], n = RIVALS }) {
   // A player with no time yet has none: the slowest of the ladder is already the one to beat
   // (and only beside a rival ahead: with nobody faster the run races the record, as before)
   let slower = null;
-  if (out.length < n && Number.isFinite(mine)) {
+  // (nobody faster at all: all three go beyond, none slower)
+  const best = !out.length && !virtual.some(v => v.ghost.time < mine);
+  if (out.length < n && Number.isFinite(mine) && !best) {
     const want = mine * (1 + EASY);
     slower = virtual.filter(v => v.ghost.time > mine + APART && v.ghost.time <= mine * (1 + EASY_MOST))
       .sort((a, b) => Math.abs(a.ghost.time - want) - Math.abs(b.ghost.time - want))[0] || null;
@@ -111,6 +122,14 @@ export function choose({ rows = [], me = {}, virtual = [], n = RIVALS }) {
     }
   }
   if (slower && out.length) add(slower);
+  // The places still left: the ladder's fastest, hastened ahead of the player (and of every rival in)
+  const top = virtual.reduce((a, v) => !a || v.ghost.time < a.ghost.time ? v : a, null);
+  const between = ([lo, hi]) => lo + (hi - lo) * rnd();
+  let ahead = Math.min(mine, ...out.map(o => o.t)) * (1 - between(BEYOND));
+  while (top && Number.isFinite(mine) && out.length < n) {
+    out.push({ kind: 'virtual', q: top.q, beyond: true, t: Math.round(ahead) });
+    ahead *= 1 - between(SPREAD_BEYOND);
+  }
   return out.sort((a, b) => a.t - b.t);
 }
 
