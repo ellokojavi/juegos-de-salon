@@ -5,7 +5,7 @@
  *   node public/labs/drift/input.test.mjs
  */
 import assert from 'node:assert/strict';
-import { pointSteer, POINT_FULL, steerOf, curve, MODES, GAS, goOf, brakeOf, brakeFull, BRAKE_FROM, BRAKE_FULL, AUTO_BRAKE, BRAKE_RANGE, BRAKE_REACH, ARC_MAX, sagOf, ringDrop, RING_BRAKE, RING_FULL, sideSteer, sideAnchor, SIDE_REACH, SIDE_BASE, SIDE_MAX, sideIn } from './input.js';
+import { pointSteer, POINT_FULL, steerOf, curve, MODES, GAS, goOf, brakeOf, brakeFull, BRAKE_FROM, BRAKE_FULL, AUTO_BRAKE, BRAKE_RANGE, BRAKE_REACH, ARC_MAX, sagOf, ringDrop, RING_BRAKE, DOT_R, sideSteer, sideAnchor, SIDE_REACH, SIDE_BASE, SIDE_MAX, sideIn } from './input.js';
 import { TUNING } from './engine.js';
 
 const W = 390;
@@ -69,11 +69,17 @@ assert.equal(brakeOf(sagOf(40, 60) / BRAKE_REACH, AUTO_BRAKE), 0, 'by itself: 60
 assert.ok(brakeOf(sagOf(0, 80) / BRAKE_REACH, AUTO_BRAKE) > 0.5, 'a pull straight down still does');
 console.log('✓ input: the brake has its own travel and forgives the sag of a thumb turning');
 
-// The mark's bottom fifth is the brake (the owner, 2026-12-03): the dot reaches it as the brake begins
+// The mark's bottom fifth is the brake (the owner, 2026-12-03): the dot's edge touches the red as the
+// brake begins («si el cursor toca la banda roja, obviamente frena»), never before, and the rim when full
 assert.equal(RING_BRAKE, 0.6, 'the red begins at 80 % of the mark\'s height (0.6 of the radius below its middle)');
 const fromPx = AUTO_BRAKE * BRAKE_REACH, fullPx = brakeFull(AUTO_BRAKE) * BRAKE_REACH;
-assert.equal(ringDrop(0, fromPx, fullPx), 0);
-assert.ok(ringDrop(fromPx - 1, fromPx, fullPx) < RING_BRAKE && brakeOf((fromPx - 1) / BRAKE_REACH, AUTO_BRAKE) === 0, 'not braking: out of the red');
-assert.equal(ringDrop(fromPx, fromPx, fullPx), RING_BRAKE, 'the brake begins: at the red');
-assert.equal(ringDrop(fullPx + 50, fromPx, fullPx), RING_FULL, 'full: the deep red, never past it');
-console.log('✓ input: the mark\'s bottom fifth is red, and its dot enters it as the brake begins');
+for (const r of [25, 40, 85, 140]) {
+  const edge = sag => ringDrop(sag, fromPx, fullPx, r) + DOT_R, red = RING_BRAKE * r;
+  assert.equal(ringDrop(0, fromPx, fullPx, r), 0, `${r}: still, the dot in the middle`);
+  for (let sag = 0; sag <= fullPx + 40; sag += 0.5) {
+    const braking = brakeOf(sag / BRAKE_REACH, AUTO_BRAKE) > 0, touching = edge(sag) > red + 1e-9;
+    if (r - DOT_R > red - DOT_R + 1) assert.equal(touching, braking, `${r} px mark, ${sag} px down: the dot touches the red ${touching}, the brake ${braking}`);
+  }
+  assert.ok(edge(fullPx + 40) <= r + 1e-9, `${r}: never past the rim`);
+}
+console.log('✓ input: the mark\'s bottom fifth is red, and the dot touches it exactly when the brake begins');

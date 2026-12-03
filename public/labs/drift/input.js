@@ -62,12 +62,23 @@ export const BRAKE_REACH = 85;
 export const ARC = 0.4, ARC_MAX = 20;
 /**
  * The thumb's mark shows the brake as its bottom fifth, red (the owner, 2026-12-03: «el 20% de la parte
- * inferior del círculo de color rojo, para que denote que pasar por ahí significa frenar»): RING_BRAKE and
- * RING_FULL of the radius below its middle, where the brake begins and is full, wherever those are in px.
+ * inferior del círculo de color rojo, para que denote que pasar por ahí significa frenar»): from RING_BRAKE
+ * of the radius below its middle, deeper red from RING_FULL. The brake begins as the dot's lower edge
+ * touches the red and is full as it reaches the rim, wherever those are in px (the owner, 2026-12-03:
+ * «si el cursor toca la banda roja … frena»: until then its middle had to reach it, and the dot, DOT_R px
+ * a side, showed in the red before the brake).
  */
-export const RING_BRAKE = 0.6, RING_FULL = 0.84;
-/** Where the mark's dot sits down from its middle, a share of the radius, for a drop of `sag` px: the brake's `fromPx` at the red, `fullPx` at the deep red. */
-export const ringDrop = (sag, fromPx, fullPx) => sag <= 0 ? 0 : sag <= fromPx ? RING_BRAKE * sag / fromPx : RING_BRAKE + (RING_FULL - RING_BRAKE) * Math.min(1, (sag - fromPx) / (fullPx - fromPx));
+export const RING_BRAKE = 0.6, RING_FULL = 0.84, DOT_R = 14;
+/**
+ * Where the mark's dot sits down from its middle, px, in a mark of radius `r`, for a drop of `sag` px: its
+ * lower edge at the red as the brake begins (`fromPx`), at the rim as it is full (`fullPx`).
+ */
+export function ringDrop(sag, fromPx, fullPx, r, dotR = DOT_R) {
+  const touch = Math.max(0, RING_BRAKE * r - dotR), rim = Math.max(touch, r - dotR);
+  if (sag <= 0) return 0;
+  if (sag <= fromPx) return touch * sag / fromPx;
+  return touch + (rim - touch) * Math.min(1, (sag - fromPx) / (fullPx - fromPx));
+}
 /** The drop the brake reads, px, for a thumb `dx` px aside and `dy` px below where it landed. */
 export const sagOf = (dx, dy) => dy - Math.min(ARC * Math.abs(dx), ARC_MAX);
 
@@ -154,7 +165,7 @@ export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoB
     const ring = document.createElement('div');
     ring.className = 'dr-touch dr-touch--circle';
     Object.assign(ring.style, { width: `${2 * reach}px`, height: `${2 * reach}px` });
-    // (its bottom fifth is red, the brake: the CSS's --brake-from; the dot reaches it as the brake begins, ringDrop)
+    // (its bottom fifth is red, the brake: the CSS's --brake-from; the dot's edge touches it as the brake begins, ringDrop)
     const dot = document.createElement('div');
     dot.className = 'dr-touch-dot';
     ring.append(dot);
@@ -217,7 +228,7 @@ export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoB
     t.ring.style.top = `${t.gy}px`;
     // The dot inside the mark: where the thumb is against its centre (up is not read); down, it enters the
     // red fifth as the brake begins and reaches its deep red as the brake is full
-    const dx = clamp(t.x - t.x0, -reach, reach), dy = ringDrop(sagOf(t.x - t.x0, t.y - t.y0), from * drop, full * drop) * reach;
+    const dx = clamp(t.x - t.x0, -reach, reach), dy = ringDrop(sagOf(t.x - t.x0, t.y - t.y0), from * drop, full * drop, reach);
     t.dot.style.transform = `translate(${dx}px, ${dy}px)`;
     t.ring.classList.toggle('dr-touch--brake', braking(t) > 0);
   }
