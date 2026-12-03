@@ -5,6 +5,7 @@
  */
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
+import { HUMP, HUMP_LEN, heightAt } from './relief.js';
 import { TRACKS, STAGES, ROTATION, SPECIAL_IDS, WEEKS, weekOf, courseFor, dayOf, circuitOfDay, loadDay } from './tracks.js';
 import { pacerGhost } from './pacer.js';
 import { CIRCUITS } from './circuits.js';
@@ -525,19 +526,24 @@ ok('a bridge: the road eases to 8 m and back, and the barrier stands where the n
   assert.ok(Math.abs(g.side) <= 12 / 2 + T.kerb && g.progress > 330, 'and goes on');
 });
 
-ok('a ford: the car that wades it is slowed and splashes once; a car in the air over it is not', () => {
-  const t = E.buildTrack({ id: 'ford', gates: 1, relief: false, pieces: [['S', 600]], fords: [{ s: 200 }] });
+ok('a ford is a small humped bridge, dry (the owner, 2026-12-03): nothing slows or splashes, and at the top speed, even over a hill, the car keeps to the ground', () => {
+  const t = E.buildTrack({ id: 'ford', gates: 1, pieces: [['S', 900]], fords: [{ s: 450 }] });
   assert.equal(t.fords.length, 1); assert.equal(t.fords[0].to - t.fords[0].from, E.FORD_LEN);
-  assert.ok(E.inFord(t, 200) && !E.inFord(t, 180) && !E.inFord(t, 220));
-  const dry = E.buildTrack({ id: 'dry', gates: 1, relief: false, pieces: [['S', 600]] });
-  const through = (track, more, from = 150) => { const g = rolling(track, 40, more), seen = []; g.car.y = from; g.car.py = from; g.idx = from / 2; steps(g, GO, 120 * 2, seen); return { g, seen }; };
-  const wet = through(t), same = through(dry);
-  assert.equal(wet.seen.filter(e => e.type === 'splash').length, 1);
-  assert.ok(wet.g.car.v < same.g.car.v - 1.5 && wet.g.car.v > same.g.car.v - 8, `${wet.g.car.v} against ${same.g.car.v}`);
-  assert.equal(wet.g.car.wet, false, 'dry again past it');
-  // (thrown up 12 m before it, it comes down 40 m past it)
-  const flying = through(t, { air: true, z: 3, vz: 6 }, 180);
-  assert.equal(flying.seen.filter(e => e.type === 'splash').length, 0);
+  assert.ok(E.inFord(t, 450) && !E.inFord(t, 430) && !E.inFord(t, 470));
+  const hump = t.relief.find(f => f.kind === 'hump');
+  assert.ok(hump && Math.abs(hump.from + hump.len / 2 - 450) < 0.2 && hump.a === HUMP && hump.len === HUMP_LEN, 'a hump centred on the ford');
+  // (its top HUMP m over the road the hills make there)
+  const rise = heightAt(t, 450) - heightAt({ ...t, relief: t.relief.filter(f => f.kind !== 'hump') }, 450);
+  assert.ok(Math.abs(rise - HUMP) < 0.1, `the road rises ${rise.toFixed(2)} m over it`);
+  // (its sharpest downward bend, a hill's under it, under what a car at the top speed leaves the ground over)
+  assert.ok(HUMP * 2 * Math.PI ** 2 / HUMP_LEN ** 2 + 0.0014 < T.gravity / T.top ** 2, 'never a jump at the top speed');
+  const seen = [], g = rolling(t, T.top);
+  g.car.y = 400; g.car.py = 400; g.idx = 200;
+  steps(g, GO, 120 * 2, seen);
+  assert.ok(g.progress > 480, 'over it');
+  assert.equal(seen.filter(e => e.type === 'splash' || e.type === 'jump').length, 0, 'no splash, no jump');
+  assert.ok(g.car.v > T.top - 1.5, `not slowed: ${g.car.v.toFixed(1)} m/s`);
+  assert.ok(!('fordDrag' in T) && !('wet' in g.car), 'no water left in the engine');
 });
 
 ok('nothing to pick up stands in a ford or on a bridge, and no jump lands in one', () => {

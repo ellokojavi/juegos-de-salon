@@ -166,6 +166,10 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
 - **The instructions** (2026-12-03): step 2 with the car accelerating by itself says how to brake (the dot to the circle's red) and that letting go goes straight; the demo's dot touches the red as the car brakes, as in a run (`how-demo.js` `thumbOf`).
 - **The crowd's banner** (the owner, 2026-12-03: «que diga "Vamos, [nombre]!" … y lo sostengan dos personas en vez de estar plantado al suelo. Crea variantes del mensaje»): held up by two fans with their arms up, on two poles; two lines, the cheer up to the name, then the flag and the name (`props3d.js` `bannerMesh`, `font5x7.js` `bannerText` with ! ¡ and ,); six cheers a language (`rules.js` `cheers`), a different one on each banner and from another one each run (`scene3d.js`).
 - **The car's height on the screen** (the owner, 2026-12-03: «subir la posición del vehículo … para que haya un poquito más de espacio debajo de él para poder poner el pulgar … comerse un poco de cielo»): the panel's «Altura del auto en pantalla (%)», 0 to 24 in steps of 2, 10 by default (`view.carUp`, `CAR_UP`; kept on this phone, not a tuned car). In 3D the picture slides up (a lens shift, `proj[9]`: the camera's angle stays, the sky gives way); in 2D the car sits that much higher (`scene.js` `CAR_AT`). A special stage now draws 30 m of road behind its start (`scene3d.js` `LEAD`, drawn only): raised, the camera looked over bare grass there.
+- **Scenery and the wide screen** (the owner, 2026-12-03: «agregar más detalles al juego, como por ejemplo un volcán al fondo … la tabla final al finalizar la carrera tapa al vehículo … optimicemos la experiencia para modo Portrait y modo Landscape separadamente … el modo Landscape requiere más detalles … el río, al cruzar la pista … parecieran ser unas pozas … un pequeño bump a modo de puente y eliminar el agua de la pista»):
+  - **A horizon** (`backdrop.js`): a ring round the camera just inside the far plane, drawn first, unfogged (its haze is in its colours; `gl3d.js` `fog: 0`, `clearDepth`), the world over it: a mountain range (snow on the tall peaks by day and at sunset, mesas on the plain at night), a volcano with its plume (a stage's ahead of it, within 32°; lava on its near side at sunset and at night), clouds by day, stars at night. Seeded per course, so everyone sees the same horizon; still, nothing on it moves. A wide screen sees more of it.
+  - **A ford is a bridge**: no water on the road, no drag (`fordDrag`, `car.wet` gone), no splash; the road is humped 0.4 m over 54 m (`relief.js` `hump`), too gentle to lift a car at top speed (the test checks it), a stone kerb and parapet over an 11 m culvert, the stream's bed cut on under it. `RUN_VERSION` 6.
+  - **The finish on a wide screen** (`orientation: landscape` and wider than 4:3, `style.css`; `scene3d.js` `WIDE`): the table stands at the left under the clock, a third of the screen, and the picture slides right (`SIDE_SHIFT`) so the car by the pits stands clear of it. Upright the raise of the car (`carUp`) eases out and the picture drops a little (`DROP`), so the car sits under the table. In both, as the camera turns at the finish, the picture follows the car if it leaves its band (`KEEP_WIDE`, `KEEP_UPRIGHT`): upright it ran off the screen for a second and a half. `__drift.carAt` gives where the car is on the screen.
 - **A car off its shipped values** (the owner, 2026-12-02: «en 4 segundos de carrera me sacaron 1 de ventaja y voy al máximo de velocidad»; the panel's car sliders, kept on the phone, sat under a scrolling thumb): the cover says so (`#tuned-slot`, `renderTunedSlot`: each value and its shipped one, «Volver a los de fábrica»); the panel folds the car's values (`#tune-car`, open and marked when one is changed, `tuning.js` `carChanges`); such a car's runs are not kept nor go on the board.
 - **The car** (`engine.js`; every value in `TUNING`, its ranges in the plan's handling.md §2): it
   has a direction of travel and a speed along it, and no sideways velocity. The wheel asks for a share
@@ -241,8 +245,8 @@ digo»). What it built, each part in its file's header:
   to 180°: the one bend every driver brakes for), a **chicane** or a
   **sweeper** (the generator described both and drew none: no straight was long enough), a **bridge**
   (`narrow`: the road eases to 8 m over 44 m, planks and a wooden rail, a stream under it; the barrier
-  there meets a car at the angle it stands at) and, on dirt, a **ford** (`fords`: 14 m of water that
-  drags the car, `fordDrag`, and splashes). A crest stands as late on its straight as it fits, so the
+  there meets a car at the angle it stands at) and, on dirt, a **ford** (`fords`; since 2026-12-03 a small stone
+  bridge over a culvert, the road humped 0.4 m over 54 m and dry: see «Scenery and the wide screen»). A crest stands as late on its straight as it fits, so the
   bend comes right after the landing. Every circuit has three of these or more (`features`). 9 to 13
   bends a lap beside them (11 to 14 until then), laps still 1 450 to 1 750 m.
 - **One course a week** (D-632; the owner, 2026-12-02: «cada carrera, cada circuito o pista se
@@ -277,7 +281,7 @@ digo»). What it built, each part in its file's header:
   (at 3.4 m the camera saw it from above as a yellow stripe across the road); the ramp has chevrons, a
   yellow lip and flags.
 - **Not built**: a real blind crest (a crest that hides the road throws the car, and one that does not
-  is too low to hide anything); the 2D fallback draws a ford and a bridge as bands at the road's full
+  is too low to hide anything); the 2D fallback draws a ford (grey, stone) and a bridge as bands at the road's full
   width.
 
 ## The finish and the rivals' spread (2026-12-01)
@@ -375,7 +379,7 @@ no laps, no squares on the screen.
   is the left mirrored and wound back, and a dirt road's shoulders and banks take one shade a step for
   both sides); a stream's water lies in its bed, laid on the ground's own grid 0.8 m under the ground as
   it would be without the bed, so it never floats and always meets its bank, each side running out 90 m
-  or stopping short of another stretch of road, and a ford's stream comes up to the foot of the road's bank.
+  or stopping short of another stretch of road, and a ford's stream runs on under the road, through the culvert of its stone bridge.
 - `scene.js`, `car2d.js`: the fallback for a phone without WebGL (decision 27: frozen): the road, its
   kerbs and barriers, the lines, the ramps, the cars and the scenery as plain shapes, from above, the
   map turning with the car. The same car as in 3D: one `TUNING` for both views.
@@ -408,7 +412,7 @@ game's, for the rivals; it shows only as the player's place on the cover and the
   finger drifts), full lock held into the barrier and the car keeps going, the test stage driven to
   the result by the autopilot, Back opening the pause, its restart, ⏸ and resume, a hit on the barrier, the stage filling
   the screen, and on a circuit's week (the pages' clock pinned to one; the stage raced in its own week) the ghost, the laps, the turbo's gauge, a pad driven over and its «⚡ ¡Turbo!», the pace note and the
-  result. `languages.mjs` checks the three languages. `look.mjs drift intro|stage|result`.
+  result; at 844×390 and 390×844, the horizon's backdrop and the car by the pits clear of the finish's table and on the screen. `languages.mjs` checks the three languages. `look.mjs drift intro|stage|result`.
 
 ## Excepciones a los cánones
 

@@ -13,6 +13,10 @@
  *           gains coming down. On a closed circuit they run over the line too: the start may be on a slope
  *   crest   a short sharp bump (1.4–2 m over 34–44 m): fast, the car leaves the ground over its top
  *   whoops  three small bumps in a row (0.45 m, 12 m each): little hops at speed
+ *   hump    a ford's small bridge (HUMP m over HUMP_LEN m round it, the owner, 2026-12-03: «un pequeño
+ *           bump a modo de puente»): the stream runs under it. Fords lie near bends, so it never throws
+ *           the car: its sharpest downward bend, with a hill's under it, stays under what a car at the
+ *           top speed leaves the ground over (only the turbo's last metres per second lift it, by cm)
  *
  * (Until 2026-11-30 the hills were up to 6 m, between the jumps, with small dips: 2.5 m.)
  *
@@ -35,7 +39,10 @@ const KINDS = {
   valley: { a: [-1, -0.75], len: [280, 520], jumps: false },
   crest: { a: [1.4, 2], len: [34, 44], jumps: true },
   whoops: { a: [0.45, 0.45], len: [36, 36], jumps: true },
+  hump: { a: [0.4, 0.4], len: [54, 54], jumps: false },
 };
+/** A ford's bridge: its height and its length, m (KINDS.hump; HUMP × BEND / HUMP_LEN² + CALM < gravity / top²). */
+export const HUMP = KINDS.hump.a[0], HUMP_LEN = KINDS.hump.len[0];
 /** The highest hill and the deepest valley, m. */
 const TALLEST = 14;
 const FLAT_START = 70, FLAT_END = 50, STRAIGHT_BEFORE = 20, STRAIGHT_AFTER = 90, STRAIGHT_K = 1 / 90;
@@ -64,7 +71,7 @@ const BEND = 2 * Math.PI ** 2;
 const S2 = u => Math.sin(Math.PI * u) ** 2;
 const dS2 = u => Math.PI * Math.sin(2 * Math.PI * u);
 const SHAPE = {
-  hill: [S2, dS2], valley: [S2, dS2], crest: [S2, dS2],
+  hill: [S2, dS2], valley: [S2, dS2], crest: [S2, dS2], hump: [S2, dS2],
   // Three bumps: the same small crest three times over the length
   whoops: [u => S2((u * 3) % 1), u => 3 * dS2((u * 3) % 1)],
 };
@@ -143,6 +150,8 @@ export function relief(track) {
     add(kind, loop ? s % L : s, len, a);
     s += len; up = !up;
   }
+  // Last, a ford's bridge: a hump round it, the stream under it (on a circuit it may run over the line)
+  for (const f of track.fords || []) add('hump', loop ? ((f.s - HUMP_LEN / 2) % L + L) % L : f.s - HUMP_LEN / 2, HUMP_LEN, HUMP);
   features.sort((a, b) => a.from - b.from);
   track.relief = features;
   for (const p of P) { p.e = heightAt(track, p.s); p.g = gradeAt(track, p.s); }
