@@ -282,9 +282,13 @@ for (const width of [375, 320]) {
     const sag = JSON.parse(await b.evaluate(`(() => { document.getElementById('stage').dispatchEvent(new PointerEvent('pointermove', { pointerId: 5, clientX: ${sb.x + sb.width / 2 + 30}, clientY: ${sb.y + sb.height * 0.6} + 55, bubbles: true })); return JSON.stringify(window.__drift.input) })()`));
     await yDown(80);
     const hard = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.input)'));
-    const band = await b.evaluate("document.querySelector('.dr-touch--circle').style.getPropertyValue('--brake-from')");
+    const band = await b.evaluate("getComputedStyle(document.querySelector('.dr-touch--circle')).getPropertyValue('--brake-from').trim()");
+    // (braking, the dot sits in the red fifth: its middle below 80 % of the mark's height)
+    const inRed = await b.evaluate("(r => (d => (d.top + d.height / 2 - r.top) / r.height)(document.querySelector('.dr-touch--circle .dr-touch-dot').getBoundingClientRect()))(document.querySelector('.dr-touch--circle').getBoundingClientRect())");
+    await b.shot(`brake-band-${width}`);
     await at('pointerup', sb.x + sb.width / 2);
-    ok(soft.brake === 0 && hard.brake > 0.5 && sag.brake === 0 && band === '100%', `${width}: auto, 40 px steering: 40 px down does not brake, nor 55 px while turning, 80 px does; the red band past the mark's rim (${soft.brake}, ${sag.brake}, ${hard.brake.toFixed(2)}, ${band})`);
+    ok(inRed > 0.8 && inRed <= 1, `${width}: auto: braking, the mark's dot is in its red fifth (${inRed.toFixed(2)} of its height)`);
+    ok(soft.brake === 0 && hard.brake > 0.5 && sag.brake === 0 && band === '80%', `${width}: auto, 40 px steering: 40 px down does not brake, nor 55 px while turning, 80 px does; the mark's bottom fifth is red (${soft.brake}, ${sag.brake}, ${hard.brake.toFixed(2)}, ${band})`);
     await b.evaluate('window.__drift.pause(); window.__drift.unpause(); 1');
     ok(await gas() === false, `${width}: auto: after a pause it waits for a touch again`);
     // A car value nudged in the panel and kept (the owner drove a slower car a day without knowing,
@@ -296,6 +300,8 @@ for (const width of [375, 320]) {
     if (await b.evaluate("!!document.getElementById('btn-tune')")) {
       await b.evaluate("document.getElementById('btn-tune').click(); 1");
       ok(await b.until("document.getElementById('tune-car')?.open && document.querySelector('#tune-car .cambiado')", 2000), `${width}: tuned: in the panel the car's values are open, the changed one marked`);
+      // (the car's height on the screen, the owner's to change: 10 % up by default, 2026-12-03)
+      ok(await b.evaluate("(i => !!i && i.value === '10' && i.max === '24')(document.querySelector('#tuning-layer input[aria-label^=\"Altura del auto\"]'))"), `${width}: tuned: the panel offers the car's height on the screen, 10 % by default`);
       await b.evaluate("document.getElementById('btn-tune-close').click(); 1");
     }
     await b.evaluate("document.getElementById('btn-untune').click(); 1");

@@ -20,13 +20,18 @@ import { MODES, GAS, AUTO_BRAKE, BRAKE_RANGE, SIDE_BASE, SIDE_MAX } from './inpu
  * `control` how the thumb steers (input.js MODES: the lab's second way to try, a tester, 2026-12-01),
  * `gas` how the car accelerates (input.js GAS: a finger held, or by itself; a tester, 2026-12-02),
  * `autoBrake` where the brake begins then, a share of the thumb's travel down (the owner, 2026-12-02),
- * `sideBase` the share of the lock a touch gives at once when steering by the car's side (`control: 'side'`).
+ * `sideBase` the share of the lock a touch gives at once when steering by the car's side (`control: 'side'`),
+ * `carUp` how far up the screen the car is raised, % of its height (CAR_UP; the owner, 2026-12-03: «subir la
+ * posición del vehículo … para que haya un poquito más de espacio debajo de él para poder poner el pulgar»):
+ * the sky gives way, the thumb rests under the car and not over it.
  */
 // (by default since 2026-12-03, the owner: «Cómo giras: deslizando · Cómo aceleras: Solo, desde el primer
 // toque · Recorrido del pulgar: 40 px»; until then the finger held and 85 px)
-export const DEFAULT_VIEW = Object.freeze({ ahead: 70, reach: 40, stage: DEFAULT_TRACK, scene: '3d', ghost: 'rivals', control: 'drag', gas: 'auto', autoBrake: AUTO_BRAKE, sideBase: SIDE_BASE });
+export const DEFAULT_VIEW = Object.freeze({ ahead: 70, reach: 40, carUp: 10, stage: DEFAULT_TRACK, scene: '3d', ghost: 'rivals', control: 'drag', gas: 'auto', autoBrake: AUTO_BRAKE, sideBase: SIDE_BASE });
 // (what the run is was picked on the cover, the week's circuit or the week's special stage, until the
 // owner, 2026-12-02: one course a week, tracks.js `courseFor`; a `course` kept on a phone is dropped below)
+/** What the panel offers for `carUp`: from where the car sat until 2026-12-03 (0) to a quarter of the screen up, % and step. */
+export const CAR_UP = [0, 24, 2];
 /** The two views: from behind the car (scene3d.js, the game) and from above (scene.js, its fallback). */
 export const SCENES = ['3d', '2d'];
 /**
@@ -69,6 +74,7 @@ export function loadTuning() {
   if (!Number.isFinite(view.sideBase) || view.sideBase < 0 || view.sideBase > SIDE_MAX) view.sideBase = DEFAULT_VIEW.sideBase;
   // (the car's side to turn needs the car accelerating by itself)
   if (view.control === 'side') view.gas = 'auto';
+  if (!Number.isFinite(view.carUp) || view.carUp < CAR_UP[0] || view.carUp > CAR_UP[1]) view.carUp = DEFAULT_VIEW.carUp;
   if (!Number.isFinite(view.autoBrake) || view.autoBrake < BRAKE_RANGE[0] || view.autoBrake > BRAKE_RANGE[1]) view.autoBrake = DEFAULT_VIEW.autoBrake;
   for (const k of Object.keys(view)) if (!(k in DEFAULT_VIEW)) delete view[k];
   Object.assign(TUNING, DEFAULT_TUNING);
@@ -89,7 +95,7 @@ export function resetCar(view) { Object.assign(TUNING, DEFAULT_TUNING); save(vie
 
 /** Whether any value differs from the shipped one. */
 export const isTuned = view => Object.keys(DEFAULT_TUNING).some(k => TUNING[k] !== DEFAULT_TUNING[k])
-  || Object.keys(DEFAULT_VIEW).some(k => k !== 'scene' && k !== 'ghost' && k !== 'control' && k !== 'gas' && k !== 'autoBrake' && k !== 'sideBase' && view[k] !== DEFAULT_VIEW[k]);
+  || Object.keys(DEFAULT_VIEW).some(k => k !== 'scene' && k !== 'ghost' && k !== 'control' && k !== 'gas' && k !== 'autoBrake' && k !== 'sideBase' && k !== 'carUp' && view[k] !== DEFAULT_VIEW[k]);
 
 /** Keeps the panel's values and the view on this phone. */
 export function save(view) {
@@ -155,6 +161,7 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
     rows.push({ input, out, get, d, row });
     return row;
   };
+  const carUp = slider(T.tuneCarUp, () => view.carUp, v => { view.carUp = v; }, CAR_UP[0], CAR_UP[1], CAR_UP[2]);
   const ahead = slider(T.tuneAhead, () => view.ahead, v => { view.ahead = v; }, 70, 160, 5);
   const reach = slider(T.tuneReach, () => view.reach, v => { view.reach = v; }, 25, 140, 5);
   // Where the brake begins with the car accelerating by itself, as a share of the travel down (0.3: as with the finger held)
@@ -172,7 +179,7 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
     try { await navigator.clipboard.writeText(text); copy.textContent = T.tuneCopied; } catch (_) { copy.textContent = text.length + ' …'; }
   } }, T.tuneCopy);
   const defaults = el('button', { type: 'button', class: 'btn btn--ghost btn--sm', onClick: () => {
-    Object.assign(TUNING, DEFAULT_TUNING); Object.assign(view, DEFAULT_VIEW, { scene: view.scene, control: view.control, gas: view.gas, autoBrake: view.autoBrake, sideBase: view.sideBase }); save(view);
+    Object.assign(TUNING, DEFAULT_TUNING); Object.assign(view, DEFAULT_VIEW, { scene: view.scene, control: view.control, gas: view.gas, autoBrake: view.autoBrake, sideBase: view.sideBase, carUp: view.carUp }); save(view);
     paint();
   } }, T.tuneDefaults);
 
@@ -184,7 +191,7 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
       el('button', { type: 'button', class: 'icon-btn', 'aria-label': T.tuneClose, id: 'btn-tune-close', onClick: close }, '✕')),
     frame,
     el('p', { class: 'dr-tune-name' }, T.tuneStage), stages,
-    el('p', { class: 'dr-tune-name' }, T.sceneLabel), scenes,
+    el('p', { class: 'dr-tune-name' }, T.sceneLabel), scenes, carUp,
     el('p', { class: 'dr-tune-name' }, T.controlLabel), modes,
     el('p', { class: 'dr-tune-name' }, T.gasLabel), gases,
     el('p', { class: 'dr-tune-name' }, T.tuneControls), reach, autoBrake, sideBase,

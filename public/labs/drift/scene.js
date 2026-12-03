@@ -80,7 +80,9 @@ export function escena(canvas) {
     const x = car.px + (car.x - car.px) * alpha, y = car.py + (car.y - car.py) * alpha;
     let dh = car.h - car.ph; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI;
     const h = car.ph + dh * alpha;
-    const ppm = CAR_AT * H / Math.max(AHEAD, view.ahead || 0), reach = Math.hypot(W, H) / ppm + 20;
+    // (raised up the screen by the panel's `carUp` %, tuning.js: room for the thumb under the car)
+    const carAt = CAR_AT - Math.min(0.3, Math.max(0, (view.carUp || 0) / 100));
+    const ppm = carAt * H / Math.max(AHEAD, view.ahead || 0), reach = Math.hypot(W, H) / ppm + 20;
     // The camera's angle follows where the car goes, eased over a quarter of a second (at once on a new run)
     const now = globalThis.performance?.now() ?? 0, dt = Math.min(0.1, lastNow ? (now - lastNow) / 1000 : 0);
     lastNow = now;
@@ -89,7 +91,7 @@ export function escena(canvas) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = S.ground; ctx.fillRect(0, 0, W, H);
     // The world: metres, y up, turned so the car's way is up the screen, the car in its lower part
-    ctx.translate(W / 2, CAR_AT * H); ctx.scale(ppm, -ppm); ctx.rotate(Math.PI / 2 - camA); ctx.translate(-x, -y);
+    ctx.translate(W / 2, carAt * H); ctx.scale(ppm, -ppm); ctx.rotate(Math.PI / 2 - camA); ctx.translate(-x, -y);
 
     // The scenery, as plain shapes
     near(cells, x, y, reach, seen);

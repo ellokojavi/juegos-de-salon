@@ -5,7 +5,7 @@
  *   node public/labs/drift/input.test.mjs
  */
 import assert from 'node:assert/strict';
-import { pointSteer, POINT_FULL, steerOf, curve, MODES, GAS, goOf, brakeOf, brakeFull, BRAKE_FROM, BRAKE_FULL, AUTO_BRAKE, BRAKE_RANGE, BRAKE_REACH, ARC_MAX, sagOf, sideSteer, sideAnchor, SIDE_REACH, SIDE_BASE, SIDE_MAX, sideIn } from './input.js';
+import { pointSteer, POINT_FULL, steerOf, curve, MODES, GAS, goOf, brakeOf, brakeFull, BRAKE_FROM, BRAKE_FULL, AUTO_BRAKE, BRAKE_RANGE, BRAKE_REACH, ARC_MAX, sagOf, ringDrop, RING_BRAKE, RING_FULL, sideSteer, sideAnchor, SIDE_REACH, SIDE_BASE, SIDE_MAX, sideIn } from './input.js';
 import { TUNING } from './engine.js';
 
 const W = 390;
@@ -68,3 +68,12 @@ assert.equal(sagOf(200, 50), 50 - ARC_MAX, 'never more than ARC_MAX');
 assert.equal(brakeOf(sagOf(40, 60) / BRAKE_REACH, AUTO_BRAKE), 0, 'by itself: 60 px down in a hard turn does not brake');
 assert.ok(brakeOf(sagOf(0, 80) / BRAKE_REACH, AUTO_BRAKE) > 0.5, 'a pull straight down still does');
 console.log('✓ input: the brake has its own travel and forgives the sag of a thumb turning');
+
+// The mark's bottom fifth is the brake (the owner, 2026-12-03): the dot reaches it as the brake begins
+assert.equal(RING_BRAKE, 0.6, 'the red begins at 80 % of the mark\'s height (0.6 of the radius below its middle)');
+const fromPx = AUTO_BRAKE * BRAKE_REACH, fullPx = brakeFull(AUTO_BRAKE) * BRAKE_REACH;
+assert.equal(ringDrop(0, fromPx, fullPx), 0);
+assert.ok(ringDrop(fromPx - 1, fromPx, fullPx) < RING_BRAKE && brakeOf((fromPx - 1) / BRAKE_REACH, AUTO_BRAKE) === 0, 'not braking: out of the red');
+assert.equal(ringDrop(fromPx, fromPx, fullPx), RING_BRAKE, 'the brake begins: at the red');
+assert.equal(ringDrop(fullPx + 50, fromPx, fullPx), RING_FULL, 'full: the deep red, never past it');
+console.log('✓ input: the mark\'s bottom fifth is red, and its dot enters it as the brake begins');

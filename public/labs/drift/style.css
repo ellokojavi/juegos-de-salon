@@ -226,14 +226,14 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 .dr-tune-frame { margin: 0; font-size: var(--fs-85); }
 
 /* ---------- The thumb's mark: drawn just above where the thumb landed, a dot that follows it (input.js) ---------- */
-/* Clear above and at the sides (a finger down accelerates; sideways it steers), red below from where
-   the brake begins (input.js BRAKE_FROM: 0.3 of the travel, 65 % down) and deeper where it is full
-   (BRAKE_FULL: 0.75, 87.5 % down; further down with the car accelerating by itself: input.js sets
-   --brake-from and --brake-full on the mark); its edge turns red while the brake is on */
+/* Clear above and at the sides (a finger down accelerates; sideways it steers), its bottom fifth red,
+   the brake (the owner, 2026-12-03), deeper red where it is full (input.js RING_BRAKE, RING_FULL: the dot
+   enters it as the brake begins, wherever that is in px); its edge turns red while the brake is on */
 .dr-touch {
   position: absolute; transform: translate(-50%, -50%); pointer-events: none; border-radius: 50%;
   border: 2px solid rgb(var(--ink-rgb) / 0.5);
-  background: linear-gradient(to bottom, rgb(var(--ink-rgb) / 0.06) 0 var(--brake-from, 65%), rgb(var(--red-rgb) / 0.22) var(--brake-from, 65%) var(--brake-full, 87.5%), rgb(var(--red-rgb) / 0.42) var(--brake-full, 87.5%) 100%);
+  --brake-from: 80%; --brake-full: 92%;
+  background: linear-gradient(to bottom, rgb(var(--ink-rgb) / 0.06) 0 var(--brake-from), rgb(var(--red-rgb) / 0.38) var(--brake-from) var(--brake-full), rgb(var(--red-rgb) / 0.6) var(--brake-full) 100%);
 }
 .dr-touch--brake { border-color: var(--red); }
 .dr-touch-dot {
