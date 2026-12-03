@@ -144,8 +144,9 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   the 40 px default steering the brake had come to 22 px under the thumb, and a tester braked without
   meaning to (2026-12-03: «el dedo se le va para abajo … y frena»); and it reads the drop less 0.4 of the
   thumb's offset aside, at most 20 px (`ARC`, `sagOf`: a thumb turning sags down). The circle mark's bottom
-  fifth is red, deeper red where the brake is full (the owner, 2026-12-03); its dot enters the red as the
-  brake begins, wherever that is in px (`RING_BRAKE`, `RING_FULL`, `ringDrop`).
+  fifth is red, deeper red where the brake is full (the owner, 2026-12-03); the brake begins as the dot's
+  lower edge touches the red and is full as it reaches the rim, wherever those are in px (`RING_BRAKE`,
+  `DOT_R`, `ringDrop`; the owner, 2026-12-03: «si el cursor toca la banda roja, obviamente frena»).
 - **A third way to steer, with the car accelerating by itself** (the owner, 2026-12-02: «doblar a la
   izquierda o derecha manteniendo el dedo a la izquierda o la derecha del auto, en vez de mediante un
   slider»): «◀▶ Lado del auto» (`view.control = 'side'`; picking it picks «Solo» too, and the held finger

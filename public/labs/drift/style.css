@@ -248,6 +248,7 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 }
 .dr-touch--brake { border-color: var(--red); }
 .dr-touch-dot {
+  /* (28 px: input.js DOT_R is its half, the brake begins as its edge touches the red) */
   position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%;
   background: rgb(var(--ink-rgb) / 0.85); box-shadow: var(--shadow-text);
 }
