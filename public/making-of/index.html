@@ -392,66 +392,31 @@
       <ol class="mo-learnings">
         <li>
           <h3>The job moves from doing to deciding</h3>
-          <p>The AI writes the code; the value I add is the call: what, why, and what "good" means. I've written <span data-stat="decisions">628</span> decisions, each with its reason.</p>
+          <p>The AI writes the code; my value is the call: what, why, and what "good" means. <span data-stat="decisions">628</span> written decisions so far.</p>
         </li>
         <li>
-          <h3>Attention is the scarce resource. Design for it</h3>
-          <p>Agents could produce more than I could review. So every question to me is a one-tap choice on my phone, with a recommendation.</p>
+          <h3>Attention is the scarce resource</h3>
+          <p>Agents produce more than one person can review, so every question to me is a one-tap choice on my phone, with a recommendation.</p>
         </li>
         <li>
-          <h3>Review by the cost of a mistake, not the AI's confidence</h3>
-          <p>A text tweak merges on its own. Anything touching privacy, stored data or emails waits for my explicit Yes.</p>
+          <h3>Review by the cost of a mistake</h3>
+          <p>A text tweak merges on its own; anything touching privacy, data or emails waits for my Yes. Production is a switch: new work ships hidden, launching is a tap.</p>
         </li>
         <li>
-          <h3>The same mistake twice becomes a mechanism</h3>
-          <p>An AI repeats errors happily. The second time something breaks, the fix ships with the test that stops a third.</p>
+          <h3>Every repeated mistake becomes a mechanism</h3>
+          <p>A rule without a test drifts. The second time something breaks, the fix ships with the check that stops a third, and each check is tested to fire.</p>
         </li>
         <li>
-          <h3>Production is a switch, not a deploy</h3>
-          <p>Everything new ships hidden behind a lab flag. Launching is me flipping it on; rolling back is flipping it off.</p>
+          <h3>Run AI like a team</h3>
+          <p>One job per agent, only the access it needs, a boss to answer for them, and the plumbing of a parallel team: own branches, no shared files to collide on.</p>
+        </li>
+        <li>
+          <h3>Measure the AI, and keep it off the bill</h3>
+          <p>A model that matched me 16 times in 20 stays off: my bar was 9 in 10. AI runs at build time on a flat plan, so no player ever costs money.</p>
         </li>
       </ol>
       <div class="mo-steps">
         <a class="mo-back" href="#weeks" aria-label="Back: How it grew"><span aria-hidden="true">↑</span><span class="mo-back-t"> Back</span></a>
-        <a class="mo-next" href="#learnings-2">Next: More learnings <span aria-hidden="true">↓</span></a>
-      </div>
-    </section>
-
-    <section id="learnings-2" class="mo-section">
-      <p class="mo-kicker">Learnings of building Parlor Games · continued</p>
-      <h2 class="display display--lg">Running AI like a team</h2>
-      <ol class="mo-learnings" start="6">
-        <li>
-          <h3>Parallel AI needs the plumbing of a parallel team</h3>
-          <p>Several sessions at once collided on the same shared files. The fixes were classic team tools: own branches, reserved numbers, one changelog file per change.</p>
-        </li>
-        <li>
-          <h3>Give agents a boss and narrow powers</h3>
-          <p>Each agent has one job and only the access that job needs. The one that reads strangers' emails can't touch code, git or keys.</p>
-        </li>
-        <li>
-          <h3>Context is a budget</h3>
-          <p>The rulebook every session loaded grew to 35 KB and slowed all of them. I cut it to an 8 KB index; the detail is read only when a task needs it.</p>
-        </li>
-        <li>
-          <h3>A rule without an enforcer drifts</h3>
-          <p>Rules written only as prose drifted until a check caught them. Now every rule says how it is kept: a test that fails, a number that can only improve, or a named reviewer.</p>
-        </li>
-        <li>
-          <h3>Keep the cost per use at zero</h3>
-          <p>AI runs in the factory, at build time, on a flat plan. Nothing a player does costs money, so growth is never a risk.</p>
-        </li>
-        <li>
-          <h3>Measure the AI before you trust it</h3>
-          <p>A model judging new game clues agreed with me 16 times in 20. My bar was 9 in 10, so it stays off and the clues stay hand-written.</p>
-        </li>
-        <li>
-          <h3>Check that the checks fire</h3>
-          <p>For 11 days the guard meant to stop a bad push let everything through: one line turned its "stop" into "go". A check that never fires looks just like one that works, so now each guard has a test that it blocks, and each scheduled launch a second task that checks it.</p>
-        </li>
-      </ol>
-      <div class="mo-steps">
-        <a class="mo-back" href="#learnings" aria-label="Back: Learnings"><span aria-hidden="true">↑</span><span class="mo-back-t"> Back</span></a>
         <a class="mo-next" href="#end">Next: Try it <span aria-hidden="true">↓</span></a>
       </div>
     </section>
