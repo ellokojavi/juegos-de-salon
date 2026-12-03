@@ -11,7 +11,7 @@ import { el } from '../../assets/js/ui.js';
 import { TUNING, DEFAULT_TUNING } from './engine.js';
 import { TUNING_KEY } from './rules.js';
 import { STAGES, SPECIAL_IDS, DEFAULT_TRACK, TRACKS } from './tracks.js';
-import { MODES, GAS, AUTO_BRAKE, BRAKE_RANGE, SIDE_BASE } from './input.js';
+import { MODES, GAS, AUTO_BRAKE, BRAKE_RANGE, SIDE_BASE, SIDE_MAX } from './input.js';
 
 /**
  * The view's defaults: 3D is the game (the owner, 2026-11-28); the 2D view from above is its fallback
@@ -63,7 +63,7 @@ export function loadTuning() {
   if (!GHOSTS.includes(view.ghost)) view.ghost = DEFAULT_VIEW.ghost;
   if (!MODES.includes(view.control)) view.control = DEFAULT_VIEW.control;
   if (!GAS.includes(view.gas)) view.gas = DEFAULT_VIEW.gas;
-  if (!Number.isFinite(view.sideBase) || view.sideBase < 0 || view.sideBase > 0.8) view.sideBase = DEFAULT_VIEW.sideBase;
+  if (!Number.isFinite(view.sideBase) || view.sideBase < 0 || view.sideBase > SIDE_MAX) view.sideBase = DEFAULT_VIEW.sideBase;
   // (the car's side to turn needs the car accelerating by itself)
   if (view.control === 'side') view.gas = 'auto';
   if (!Number.isFinite(view.autoBrake) || view.autoBrake < BRAKE_RANGE[0] || view.autoBrake > BRAKE_RANGE[1]) view.autoBrake = DEFAULT_VIEW.autoBrake;
@@ -139,7 +139,7 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
   const ahead = slider(T.tuneAhead, () => view.ahead, v => { view.ahead = v; }, 70, 160, 5);
   const reach = slider(T.tuneReach, () => view.reach, v => { view.reach = v; }, 25, 140, 5);
   // Where the brake begins with the car accelerating by itself, as a share of the travel down (0.3: as with the finger held)
-  const sideBase = slider(T.tuneSideBase, () => view.sideBase, v => { view.sideBase = v; }, 0, 0.8, 0.05);
+  const sideBase = slider(T.tuneSideBase, () => view.sideBase, v => { view.sideBase = v; }, 0, SIDE_MAX, 0.05);
   const autoBrake = slider(T.tuneAutoBrake, () => view.autoBrake, v => { view.autoBrake = v; }, BRAKE_RANGE[0], BRAKE_RANGE[1], 0.05);
   const cars = SLIDERS.map(([k, min, max, s]) => slider(k, () => TUNING[k], v => { TUNING[k] = v; }, min, max, s));
 

@@ -140,9 +140,13 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   izquierda o derecha manteniendo el dedo a la izquierda o la derecha del auto, en vez de mediante un
   slider»): «◀▶ Lado del auto» (`view.control = 'side'`; picking it picks «Solo» too, and the held finger
   goes back to sliding). A finger down on one side of the car (the stage's middle) turns that way at once,
-  0.3 of the lock (`SIDE_BASE`; the panel's «Giro al tocar al lado del auto», 0 to 0.8, `view.sideBase`),
-  and slid further out, up to 40 px from where it landed (`SIDE_REACH`), up to full lock; slid back in, back
-  to the base turn; over the car, the other way. Lifted, the car goes straight on. Down brakes as in the
+  0.15 of the lock (`SIDE_BASE`; the panel's «Giro al tocar al lado del auto», 0 to 0.2, `view.sideBase`),
+  and slid further out, up to 40 px from where it landed (`SIDE_REACH`), up to full lock; slid back in, down
+  through the base turn to none, at the same slope (`sideIn`); over the car, the other way. The base stays
+  under the drift's let-go (`SIDE_MAX` 0.2 < `TUNING.letGo` 0.25): it began at 0.3, and a finger at rest
+  never let a drift end, so the car slid on down the straights losing speed and its turbo came late (the
+  owner, 2026-12-02: «parece que lentifica al auto… ya no puedo hacer mejores tiempos»); a saved 0.3 goes
+  back to the default. Lifted, the car goes straight on. Down brakes as in the
   other ways (from «Freno al acelerar solo»). The mark is a short bar just above the finger, filled from
   its middle toward the turn, red while braking; no ring, no bar across the stage (`input.js` `sideSteer`,
   `sideAnchor`). The steering buttons' labels were shortened to fit three at 320 px.
