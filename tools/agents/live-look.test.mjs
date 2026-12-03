@@ -8,4 +8,7 @@ assert.deepEqual([o.path, o.pr, o.until, o.shot, o.width, o.wait], ['/labs/drift
 assert.equal(parse(['/']).until, "document.readyState === 'complete'", 'by default, the page has loaded');
 assert.equal(releaseSha('<meta name="release" content="2026.12.3-15a9e48">'), '15a9e48');
 assert.equal(releaseSha('<html></html>'), null);
-console.log('✓ live-look: arguments, and the commit a live page names');
+const side = parse(['/labs/drift/', '--width', '844', '--height', '390']);
+assert.deepEqual([side.width, side.height], [844, 390], 'a page seen sideways');
+assert.equal(o.height, null, 'by default, upright (2.16 × the width)');
+console.log('✓ live-look: arguments, sideways too, and the commit a live page names');

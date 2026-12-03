@@ -6,13 +6,15 @@
 // its own lab key (`e2e-live`, D-629: a lab game opens), runs a check and takes a screenshot.
 //
 //   node tools/agents/live-look.mjs <path> [--pr <n>] [--until "<js>"] [--do "<js>"] [--shot <name>]
-//                                          [--width 390] [--wait <minutes>]
+//                                          [--width 390] [--height <px>] [--wait <minutes>]
 //
 //   <path>     the page, from the site's root: /labs/drift/, /?splash=x …
 //   --pr n     first wait (up to --wait minutes, default 25) until the live site's release holds PR n's merge
 //   --until    a page expression that must turn true within 20 s (default: the page has loaded)
 //   --do       a page expression run after it (awaited), its value printed: drive to where the change shows
 //   --shot     the screenshot's name: /tmp/live-look/<name>.png (default: the path's)
+//   --height   the window's height, px (default: a phone upright, 2.16 × the width); `--width 844 --height 390`
+//              sees a page sideways (a landscape layout is seen live as the upright one is)
 //
 // Prints `✓ live: <url> …` and exits 0, or `✗ …` and exits 1. Look at the screenshot before saying so.
 import { execFileSync } from 'node:child_process';
@@ -23,10 +25,10 @@ export const SITE = 'https://juegosdesalon.cl';
 
 /** The arguments: the path and the options (`--x value`). */
 export function parse(argv) {
-  const o = { path: null, pr: null, until: "document.readyState === 'complete'", do: null, shot: null, width: 390, wait: 25 };
+  const o = { path: null, pr: null, until: "document.readyState === 'complete'", do: null, shot: null, width: 390, height: null, wait: 25 };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a.startsWith('--')) { const k = a.slice(2), v = argv[++i]; o[k] = ['pr', 'width', 'wait'].includes(k) ? Number(v) : v; } else o.path = a;
+    if (a.startsWith('--')) { const k = a.slice(2), v = argv[++i]; o[k] = ['pr', 'width', 'height', 'wait'].includes(k) ? Number(v) : v; } else o.path = a;
   }
   if (o.path && !o.path.startsWith('/')) o.path = '/' + o.path;
   return o;
@@ -66,7 +68,7 @@ async function main() {
   mkdirSync(out, { recursive: true });
   // (SITE is the live site: launch() puts the browser's lab key in, so a lab page opens)
   process.env.SITE = SITE;
-  const b = await launch({ port: 0, dir: `${out}/profile`, out, width: o.width, height: Math.round(o.width * 2.16) });
+  const b = await launch({ port: 0, dir: `${out}/profile`, out, width: o.width, height: o.height || Math.round(o.width * 2.16) });
   let ok = false, said = '';
   try {
     await b.go(url);
