@@ -23,7 +23,7 @@ import { finDePartida, bloqueJugador } from '../../assets/js/ranking.js';
 import { flag } from '../../assets/js/flags.js';
 import { botonCompartir, taglineLine } from '../../assets/js/compartir.js';
 import { result } from '../../assets/js/share-templates.js';
-import { cuentaRegresiva } from '../../assets/js/cuenta-regresiva.js';
+import { cuentaRegresiva, cancelCountdown } from '../../assets/js/cuenta-regresiva.js';
 import { labAccess } from '../../assets/js/lab-access.js';
 import { backGuard, askLeave } from '../../assets/js/back-guard.js';
 import { GAME_ID, LOCALES } from './rules.js';
@@ -747,6 +747,9 @@ function askByPause(o) {
 function pause() {
   if (!S.g || S.g.mode === 'done' || S.paused || !$('#screen-play').classList.contains('active')) return;
   S.paused = true;
+  // (the 3, 2, 1 is the race's, not the menu's: it stops with the race, and counts again on the way back;
+  // the owner, 2026-12-02: it went on over the pause menu)
+  cancelCountdown();
   input?.release();
   $('#pause').hidden = false;
 }
@@ -761,6 +764,7 @@ function unpause() {
 /** Out of a paused run to the cover: the run stays saved, offered there to resume. */
 function leaveRun() {
   cancelAnimationFrame(S.raf);
+  cancelCountdown();
   input?.release();
   if (S.g && S.g.mode !== 'done') save();
   S.paused = false; $('#pause').hidden = true;
@@ -900,6 +904,8 @@ function init() {
   tune.addEventListener('click', () => {
     const was = S.paused;
     S.paused = true; input?.release();
+    // (a count under way stops with it; closing the panel counts again)
+    if (cancelCountdown()) S.live = true;
     openTuning({ T, view, frameMs: () => S.frameMs, onClose: () => {
       S.tuned = S.tuned || isTuned(view);
       // Another stage picked in the panel: a new run on it (the day's, once its pool is here)

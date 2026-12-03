@@ -199,6 +199,9 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   after it). The clock starts with the
   first touch after it, and counts in engine steps, so a slow phone plays in slow motion and never gets a different
   time.
+- The count stops with the pause: pausing (⏸, Back), opening the 🔧 panel or leaving the run calls the shared
+  `cancelCountdown()` (`cuenta-regresiva.js`: the layer goes, its promise never settles), and coming back
+  starts the 3, 2, 1 again.
 
 ## The rally turn (2026-12-01)
 
