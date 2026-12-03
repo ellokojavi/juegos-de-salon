@@ -8789,6 +8789,19 @@
         "stat": "5 file(s) +25 −7: changelog/drift-record-line.md, docs/games/drift.md, public/labs/drift/game.js, public/labs/drift/rules.js, tools/e2e/drift/game.mjs"
       },
       "flaky": false
+    },
+    {
+      "run": 47106586415,
+      "check": "tests",
+      "pr": 2089,
+      "branch": "retention-2026-12-03",
+      "commit": "3fbfc969e2553561c1c97c53b0cab9497d2938bc",
+      "test": "tools/release/changelog.test.mjs",
+      "error": "",
+      "signature": "000802302f",
+      "date": "2026-12-03T12:33:49.658Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
