@@ -25,7 +25,8 @@ This programme works on the border between the two halves, with two goals of equ
    with the panel's own functions (`tools/firebase/traction.mjs`, D-554). Its gameplay clips
    (`public/making-of/clips/`) are recorded by `node tools/generators/making-of-clips.mjs`. Its lab screenshots (`public/making-of/img/labs.jpg`, `tester-tab.jpg`,
    `lab-home.jpg`) are taken by hand, not generated: `tools/e2e/cdp.mjs` at 390 px on the lab, with the
-   `home-carousels` flags on; retake them if `/labs/`, the «T» tab or the home page change a lot.
+   `home-carousels` flags on; retake them if `/labs/`, the «T» tab or the home page change a lot. Its design-system shots (`design-tokens.jpg`, `design-buttons.jpg`, `design-frame.jpg`) are
+   taken by hand from `/labs/design/` and `panel-screens.jpg` from the panel's Width curve; retake them if those pages change a lot.
 
 The owner is a product-management lead. The programme is a conversation (2026-11-04) turned into
 a plan; this file is its memory, so a later session does not need to rediscover it.
