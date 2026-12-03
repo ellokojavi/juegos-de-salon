@@ -277,7 +277,7 @@ for (const width of [375, 320]) {
     ok(await gas() === false, `${width}: auto: after a pause it waits for a touch again`);
     // Beside the car (the owner, 2026-12-02): a finger on a side of the car turns that way, 40 px further out
     // full lock; a short bar above the finger, no bar across the stage
-    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 6, tuning: {}, view: { gas: 'auto', control: 'side' } })); 1`);
+    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 6, tuning: {}, view: { gas: 'auto', control: 'side', sideBase: 0.3 } })); 1`);
     await b.go(URL);
     await b.evaluate("document.getElementById('btn-play').click(); 1");
     ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 7000), `${width}: side: the stage opens`);
@@ -291,7 +291,7 @@ for (const width of [375, 320]) {
     const l1 = await inp();
     await b.shot(`side-${width}`);
     const bar = JSON.parse(await b.evaluate("JSON.stringify((e => e && (r => ({ w: Math.round(r.width), b: Math.round(r.bottom), fill: e.firstChild.getBoundingClientRect().width }))(e.getBoundingClientRect()))(document.querySelector('.dr-touch-side')))"));
-    ok(l0.steer < -0.2 && l0.steer > -0.4 && l1.steer === -1 && l1.brake === 0 && l1.go, `${width}: side: left of the car it turns left at once, 40 px further full lock (${l0.steer.toFixed(2)}, ${l1.steer})`);
+    ok(l0.steer < -0.1 && l0.steer > -0.2 && l1.steer === -1 && l1.brake === 0 && l1.go, `${width}: side: left of the car it turns left at once (under a drift's let-go, even saved at 0.3), 40 px further full lock (${l0.steer.toFixed(2)}, ${l1.steer})`);
     ok(bar && bar.w < 120 && bar.b < yy - 30 && bar.fill > 40 && await b.evaluate("!document.querySelector('.dr-touch-bar, .dr-touch--circle')"), `${width}: side: a short bar above the finger, filled toward the turn, nothing across the stage (${JSON.stringify(bar)})`);
     await ptr('pointermove', mid + 50, yy);
     const r0 = await inp();
@@ -299,7 +299,7 @@ for (const width of [375, 320]) {
     const r1 = await inp();
     const red = await b.evaluate("document.querySelector('.dr-touch-side').classList.contains('dr-touch--brake')");
     await ptr('pointerup', mid + 50, yy + 80);
-    ok(r0.steer > 0.2 && r0.brake === 0 && r1.brake > 0.5 && red, `${width}: side: over the car it turns the other way; down it brakes and the bar turns red (${r0.steer.toFixed(2)}, ${r1.brake.toFixed(2)})`);
+    ok(r0.steer > 0.1 && r0.brake === 0 && r1.brake > 0.5 && red, `${width}: side: over the car it turns the other way; down it brakes and the bar turns red (${r0.steer.toFixed(2)}, ${r1.brake.toFixed(2)})`);
     ok(!b.errors.length, `${width}: 3D: no console errors` + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
   }
   // The ghost (ghost.js), on this week's circuit (the test stage never has one): a record kept on the

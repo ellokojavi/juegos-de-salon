@@ -5,7 +5,8 @@
  *   node public/labs/drift/input.test.mjs
  */
 import assert from 'node:assert/strict';
-import { pointSteer, POINT_FULL, steerOf, curve, MODES, GAS, goOf, brakeOf, brakeFull, BRAKE_FROM, BRAKE_FULL, AUTO_BRAKE, BRAKE_RANGE, sideSteer, sideAnchor, SIDE_REACH, SIDE_BASE } from './input.js';
+import { pointSteer, POINT_FULL, steerOf, curve, MODES, GAS, goOf, brakeOf, brakeFull, BRAKE_FROM, BRAKE_FULL, AUTO_BRAKE, BRAKE_RANGE, sideSteer, sideAnchor, SIDE_REACH, SIDE_BASE, SIDE_MAX, sideIn } from './input.js';
+import { TUNING } from './engine.js';
 
 const W = 390;
 assert.equal(pointSteer(W / 2, W), 0, 'the middle goes straight');
@@ -49,7 +50,10 @@ assert.equal(a.x0, 100 - 30, 'past it the anchor follows…');
 a = sideAnchor(a, 100 - SIDE_REACH - 30 + 10, 195);
 assert.ok(Math.abs(sideSteer(a.side, (100 - SIDE_REACH - 30 + 10 - a.x0) * a.side) + (SIDE_BASE + (1 - SIDE_BASE) * 30 / 40)) < 1e-9, '…so 10 px back in already turns less');
 a = sideAnchor(a, 150, 195);
-assert.deepEqual([a.x0, sideSteer(a.side, 0)], [150, -SIDE_BASE], 'back in toward the car: the base turn, no less');
+assert.deepEqual([a.x0 + sideIn(), sideSteer(a.side, (150 - a.x0) * a.side)], [150, -0], 'back in toward the car: down to no turn at all, and the anchor follows past it');
+assert.ok(Math.abs(sideSteer(-1, -sideIn() / 2) + SIDE_BASE / 2) < 1e-9, '…half way in, half the base: the same slope as out');
+// A finger at rest must let a drift end (and fire its turbo): with 0.3 it never did, and the car went slower
+assert.ok(SIDE_BASE <= SIDE_MAX && SIDE_MAX < TUNING.letGo, 'a touch turns less than a drift lets go at');
 a = sideAnchor(a, 260, 195);
 assert.deepEqual([a.side, a.x0, sideSteer(a.side, 0)], [1, 260, SIDE_BASE], 'over the car: the other way, from where the finger is');
 assert.equal(sideSteer(1, 20, 0), 0.5, 'with no base, half way out is half the lock');

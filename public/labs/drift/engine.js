@@ -93,6 +93,7 @@ export const TUNING = {
   autoDrift: 0.8,         // the share of full lock that starts a drift by itself…
   autoHold: 0.25,         // …held this many s, above autoSpeed × top
   autoSpeed: 0.5,
+  letGo: 0.25,            // the share of full lock under which a drift lets go (held 0.2 s), and fires its turbo
   autoRate: 0.6,          // how fast an automatic drift charges against one started by hand
   driftLevels: [0.45, 1.0, 1.7],   // s of charge to each level
   turboTime: [0.5, 1.1, 2.0],      // s the turbo burns at each level (the full drift pays most: [0.6, 1.0, 1.5] until 2026-12-01)
@@ -470,7 +471,7 @@ function drifting(g, go, hand, v, dt) {
   g.drift += dt * g.rate;
   const lv = levelOf(g.drift);
   if (lv > g.driftLevel) { g.driftLevel = lv; g.events.push({ type: 'charge', level: lv }); }
-  g.letGo = Math.abs(steer) < 0.25 || Math.sign(-steer) !== car.drifting ? g.letGo + dt : 0;
+  g.letGo = Math.abs(steer) < T.letGo || Math.sign(-steer) !== car.drifting ? g.letGo + dt : 0;
   if (g.letGo > 0.2 || v < 0.35 * T.top) endDrift(g, go);
 }
 
