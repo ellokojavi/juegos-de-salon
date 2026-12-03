@@ -8802,6 +8802,19 @@
       "date": "2026-12-03T12:33:49.658Z",
       "fix": null,
       "flaky": false
+    },
+    {
+      "run": 47106636783,
+      "check": "tests",
+      "pr": 2089,
+      "branch": "retention-2026-12-03",
+      "commit": "a067737443ce8bf8f024b9cc3315f940fade54bc",
+      "test": "tools/release/changelog.test.mjs",
+      "error": "",
+      "signature": "000802302f",
+      "date": "2026-12-03T12:34:14.109Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
