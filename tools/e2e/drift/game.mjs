@@ -667,8 +667,13 @@ for (const [w, h] of [[844, 390], [390, 844]]) {
   ok(await live() && await ob.evaluate("!document.getElementById('orient-turn')"), 'orient: «Seguir vertical» starts the race upright');
   // Next time it does not ask; Horizontal still waits for the turn, and turning the phone starts the race
   await leave();
+  // (a browser that never answers the full screen or the lock, as one did on the owner's phone, 2026-12-03:
+  // «se queda pegado»: the turn screen still comes, after orient.js SIDEWAYS_S)
+  await ob.evaluate('document.documentElement.requestFullscreen = () => new Promise(() => {}); 1');
   await play();
-  ok(await ob.until("!!document.getElementById('orient-turn')", 3000) && await ob.evaluate("!document.getElementById('orient-ask')"), 'orient: asked once: next time straight to «Gira tu teléfono»');
+  ok(await ob.until("!!document.getElementById('orient-turn')", 3000) && await ob.evaluate("!document.getElementById('orient-ask')"), 'orient: asked once: next time straight to «Gira tu teléfono», even when the browser never answers the full screen');
+  // Still upright a while: the note on the phone's rotation lock is lit (orient.js NUDGE_S)
+  ok(await ob.until("!!document.querySelector('#orient-turn .dr-turn-note--lit')", 6000), 'orient: still upright, the rotation lock note is lit');
   await ob.resize(844, 390);
   ok(await live() && await ob.evaluate("!document.getElementById('orient-turn')"), 'orient: turned sideways, the race starts');
   await ob.resize(390, 844);

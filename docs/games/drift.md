@@ -315,7 +315,10 @@ and then; picking Horizontal opens D» (`orient.js`, called from `startRun` in `
   the tap itself asks for full screen held sideways (`screen.orientation.lock`); where that fails (iPhone's
   Safari, a desktop) the screen waits for the turn and the race starts the moment it comes, or «Seguir vertical»
   starts it upright. A player who picked Horizontal gets D straight on every later race started upright.
-  Leaving the race lets the phone turn again (`release`).
+  Leaving the race lets the phone turn again (`release`). A browser that never answers the full screen or the lock
+  gives up after `SIDEWAYS_S` (1.5 s) and the turn screen comes; the turn is read from the media query, resize,
+  orientationchange and a 0.4 s check; still upright after `NUDGE_S` (4 s), the rotation-lock note is lit
+  (the owner, 2026-12-03: «Hago el giro horizontal … el juego se queda pegado»).
 - **C, the pill:** upright, every `HINT_EVERY` (4) races after the question, «🔄 También puedes jugar horizontal»
   over the countdown for 3.2 s.
 - Kept on the phone (`juegos-de-salon:drift:orient`, a device key in `storage-keys.js`). `?test` skips it all

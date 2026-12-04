@@ -358,6 +358,8 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 .dr-turn h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-200); color: var(--yellow); text-transform: uppercase; }
 .dr-turn p { margin: 0; max-width: 20rem; }
 .dr-turn-note { font-size: var(--fs-85); }
+/* (still upright after a few seconds: the phone's rotation lock is the likely cause, so its note is lit) */
+.dr-turn .dr-turn-note--lit { font-size: var(--fs-100); font-weight: 700; color: var(--yellow); }
 @keyframes dr-turn { 0%, 25% { transform: scale(2.4) rotate(0); } 55%, 100% { transform: scale(2.4) rotate(-90deg); } }
 @media (prefers-reduced-motion: reduce) { .dr-turn-phone { animation: none; transform: scale(2.4) rotate(-45deg); } }
 /* C: a pill over the countdown (z-index over its layer, .cuenta 50), for a few seconds */
