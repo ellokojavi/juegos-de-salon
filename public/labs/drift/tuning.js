@@ -11,7 +11,7 @@ import { el } from '../../assets/js/ui.js';
 import { TUNING, DEFAULT_TUNING } from './engine.js';
 import { TUNING_KEY } from './rules.js';
 import { STAGES, SPECIAL_IDS, VENUE_IDS, DEFAULT_TRACK, TRACKS, courseName } from './tracks.js';
-import { AUTO_BRAKE, BRAKE_RANGE, EDGE_PUSH, EDGE_RANGE } from './input.js';
+import { AUTO_BRAKE, BRAKE_RANGE, EDGE_PUSH, EDGE_RANGE, MARK_OPACITY, OPACITY_RANGE } from './input.js';
 
 /**
  * The view's defaults: 3D is the game (the owner, 2026-11-28); the 2D view from above is its fallback
@@ -26,7 +26,7 @@ import { AUTO_BRAKE, BRAKE_RANGE, EDGE_PUSH, EDGE_RANGE } from './input.js';
  */
 // (by default since 2026-12-03, the owner: «Cómo giras: deslizando · Cómo aceleras: Solo, desde el primer
 // toque · Recorrido del pulgar: 40 px»; until then the finger held and 85 px)
-export const DEFAULT_VIEW = Object.freeze({ ahead: 70, reach: 40, carUp: 10, stage: DEFAULT_TRACK, scene: '3d', ghost: 'rivals', gas: 'auto', autoBrake: AUTO_BRAKE, edgeBrake: false, edgePush: EDGE_PUSH });
+export const DEFAULT_VIEW = Object.freeze({ ahead: 70, reach: 40, carUp: 10, stage: DEFAULT_TRACK, scene: '3d', ghost: 'rivals', gas: 'auto', autoBrake: AUTO_BRAKE, edgeBrake: false, edgePush: EDGE_PUSH, markOpacity: MARK_OPACITY });
 // (what the run is was picked on the cover, the week's circuit or the week's special stage, until the
 // owner, 2026-12-02: one course a week, tracks.js `courseFor`; a `course` kept on a phone is dropped below)
 /** What the panel offers for `carUp`: from where the car sat until 2026-12-03 (0) to a quarter of the screen up, % and step. */
@@ -73,6 +73,7 @@ export function loadTuning() {
   if (!Number.isFinite(view.carUp) || view.carUp < CAR_UP[0] || view.carUp > CAR_UP[1]) view.carUp = DEFAULT_VIEW.carUp;
   if (!Number.isFinite(view.autoBrake) || view.autoBrake < BRAKE_RANGE[0] || view.autoBrake > BRAKE_RANGE[1]) view.autoBrake = DEFAULT_VIEW.autoBrake;
   if (typeof view.edgeBrake !== 'boolean') view.edgeBrake = DEFAULT_VIEW.edgeBrake;
+  if (!Number.isFinite(view.markOpacity) || view.markOpacity < OPACITY_RANGE[0] || view.markOpacity > OPACITY_RANGE[1]) view.markOpacity = DEFAULT_VIEW.markOpacity;
   if (!Number.isFinite(view.edgePush) || view.edgePush < EDGE_RANGE[0] || view.edgePush > EDGE_RANGE[1]) view.edgePush = DEFAULT_VIEW.edgePush;
   for (const k of Object.keys(view)) if (!(k in DEFAULT_VIEW)) delete view[k];
   Object.assign(TUNING, DEFAULT_TUNING);
@@ -93,7 +94,7 @@ export function resetCar(view) { Object.assign(TUNING, DEFAULT_TUNING); save(vie
 
 /** Whether any value differs from the shipped one. */
 export const isTuned = view => Object.keys(DEFAULT_TUNING).some(k => TUNING[k] !== DEFAULT_TUNING[k])
-  || Object.keys(DEFAULT_VIEW).some(k => k !== 'scene' && k !== 'ghost' && k !== 'gas' && k !== 'autoBrake' && k !== 'edgeBrake' && k !== 'edgePush' && k !== 'carUp' && view[k] !== DEFAULT_VIEW[k]);
+  || Object.keys(DEFAULT_VIEW).some(k => k !== 'scene' && k !== 'ghost' && k !== 'gas' && k !== 'autoBrake' && k !== 'edgeBrake' && k !== 'edgePush' && k !== 'markOpacity' && k !== 'carUp' && view[k] !== DEFAULT_VIEW[k]);
 
 /** Keeps the panel's values and the view on this phone. */
 export function save(view) {
@@ -156,6 +157,7 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
   // Where the brake begins with the car accelerating by itself, as a share of the travel down (0.3: as with the finger held)
   const autoBrake = slider(T.tuneAutoBrake, () => view.autoBrake, v => { view.autoBrake = v; }, BRAKE_RANGE[0], BRAKE_RANGE[1], 0.05);
   const edgePush = slider(T.tuneEdgePush, () => view.edgePush, v => { view.edgePush = v; }, EDGE_RANGE[0], EDGE_RANGE[1], 5);
+  const markOpacity = slider(T.tuneMarkOpacity, () => view.markOpacity, v => { view.markOpacity = v; }, OPACITY_RANGE[0], OPACITY_RANGE[1], 0.1);
   const cars = SLIDERS.map(([k, min, max, s]) => slider(k, () => TUNING[k], v => { TUNING[k] = v; }, min, max, s, DEFAULT_TUNING[k]));
   // The car's values folded away, out of a scrolling thumb's reach (open when one is changed)
   const carSum = el('summary', { class: 'dr-tune-name' });
@@ -168,7 +170,7 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
     try { await navigator.clipboard.writeText(text); copy.textContent = T.tuneCopied; } catch (_) { copy.textContent = text.length + ' …'; }
   } }, T.tuneCopy);
   const defaults = el('button', { type: 'button', class: 'btn btn--ghost btn--sm', onClick: () => {
-    Object.assign(TUNING, DEFAULT_TUNING); Object.assign(view, DEFAULT_VIEW, { scene: view.scene, gas: view.gas, autoBrake: view.autoBrake, edgeBrake: view.edgeBrake, edgePush: view.edgePush, carUp: view.carUp }); save(view);
+    Object.assign(TUNING, DEFAULT_TUNING); Object.assign(view, DEFAULT_VIEW, { scene: view.scene, gas: view.gas, autoBrake: view.autoBrake, edgeBrake: view.edgeBrake, edgePush: view.edgePush, markOpacity: view.markOpacity, carUp: view.carUp }); save(view);
     paint();
   } }, T.tuneDefaults);
 
@@ -182,7 +184,7 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
     el('p', { class: 'dr-tune-name' }, T.tuneStage), stages,
     el('p', { class: 'dr-tune-name' }, T.sceneLabel), scenes, carUp,
     el('p', { class: 'dr-tune-name' }, T.brakeLabel), brakes, edgePush,
-    el('p', { class: 'dr-tune-name' }, T.tuneControls), reach, autoBrake,
+    el('p', { class: 'dr-tune-name' }, T.tuneControls), reach, autoBrake, markOpacity,
     ahead,
     car,
     el('div', { class: 'btn-row' }, copy, defaults));
