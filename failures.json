@@ -8834,7 +8834,11 @@
       "error": "no failing test found in the log",
       "signature": "f2f83772a2",
       "date": "2026-12-04T01:26:07.305Z",
-      "fix": null,
+      "fix": {
+        "commit": "d684bdf66e9769c52508b3c59852fd80be9c4138",
+        "date": "2026-12-04T01:52:04.991Z",
+        "stat": "16 file(s) +235 −79: changelog/drift-no-gate-split.md, changelog/drift-orientation.md, changelog/drift-pit-wheels-peaks.md, docs/games/drift.md, public/labs/drift/backdrop.js, …"
+      },
       "flaky": false
     }
   ]
