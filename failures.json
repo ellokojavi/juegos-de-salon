@@ -8870,6 +8870,19 @@
       "date": "2026-12-04T16:44:24.237Z",
       "fix": null,
       "flaky": false
+    },
+    {
+      "run": 47376244299,
+      "check": "end-to-end",
+      "pr": 2120,
+      "branch": "drift-wheel-icon",
+      "commit": "39658df3070abb586477a89753a94c9cadf38cb2",
+      "test": "drift/game.mjs",
+      "error": "✗ 320: a tap of a second finger drifts",
+      "signature": "05383009bf",
+      "date": "2026-12-04T16:50:31.404Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
