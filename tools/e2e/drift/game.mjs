@@ -17,8 +17,6 @@ const SITE = process.env.SITE || 'http://localhost:8765';
 const OUT = output();
 const URL = SITE + '/labs/drift/?test';
 // A phone that already answered «¿Cómo juegas?» (upright), so «Empezar» goes straight to the race
-const SEED = `localStorage.setItem('juegos-de-salon:drift:orient', '{"asked":true,"pick":"portrait","runs":1}')`;
-// (a cleared phone is told «¿Cómo juegas?» was answered, upright: the window is checked on its own, below, orient.js)
 let failures = 0;
 const ok = (cond, msg) => { console.log((cond ? '✓ ' : '✗ ') + msg); if (!cond) failures++; };
 
@@ -27,7 +25,7 @@ const ok = (cond, msg) => { console.log((cond ? '✓ ' : '✗ ') + msg); if (!co
 const CIRCUIT_WEEK = '2026-12-02', STAGE_WEEK = '2026-12-16';
 for (const width of [375, 320]) {
   const b = await launch({ port: 0, dir: OUT + '/p' + width, out: OUT, width, height: 700, clock: CIRCUIT_WEEK });
-  await b.go(URL); await b.evaluate('localStorage.clear(); sessionStorage.clear(); ' + SEED + '; 1');
+  await b.go(URL); await b.evaluate('localStorage.clear(); sessionStorage.clear(); 1');
   // The 375 run plays the 2D fallback, as the lab's panel saves it; the 320 run the default: 3D (2D where this Chrome has no WebGL)
   // (the default controls since 2026-12-03: sliding, the car accelerating by itself, 40 px; checked on a new phone)
   if (width === 320) {
@@ -219,7 +217,7 @@ for (const width of [375, 320]) {
 
     // The default view (the redesign, 2026-11-28): 3D from behind the car, with no choice on the cover
     await b.go(URL);
-    await b.evaluate("localStorage.clear(); localStorage.setItem('juegos-de-salon:drift:orient', JSON.stringify({ asked: true, pick: 'portrait', runs: 1 })); 1");
+    await b.evaluate("localStorage.clear(); 1");
     await b.go(URL);
     ok(await b.evaluate("!document.getElementById('scene-pick')"), `${width}: the cover offers no 2D/3D choice: 3D is the game`);
     await b.shot(`cover-3d-${width}`);
@@ -346,7 +344,7 @@ for (const width of [375, 320]) {
   // phone races the run, the HUD shows the gap to it, the result shows the record
   await b.go(SITE + '/labs/drift/?x');
   const made = await b.evaluate(`(async () => {
-    localStorage.clear(); sessionStorage.clear(); localStorage.setItem('juegos-de-salon:drift:orient', JSON.stringify({ asked: true, pick: 'portrait', runs: 1 }));
+    localStorage.clear(); sessionStorage.clear();
     const E = await import('/labs/drift/engine.js'), T = await import('/labs/drift/tracks.js'), Gh = await import('/labs/drift/ghost.js');
     const track = E.buildTrack(T.TRACKS[T.courseFor(Date.now())]), g = E.newGame({ track, mode: 'play' }), rec = Gh.recorder();
     for (let i = 0; i < 120 * 400 && g.mode !== 'done'; i++) { E.step(g, E.autopilot(g)); rec.add(g); }
@@ -434,7 +432,7 @@ for (const width of [375, 320]) {
   if (width === 320) {
     await b.go(SITE + '/labs/drift/?x');
     const seeded = JSON.parse(await b.evaluate(`(async () => {
-      localStorage.clear(); sessionStorage.clear(); localStorage.setItem('juegos-de-salon:drift:orient', JSON.stringify({ asked: true, pick: 'portrait', runs: 1 }));
+      localStorage.clear(); sessionStorage.clear();
       const E = await import('/labs/drift/engine.js'), T = await import('/labs/drift/tracks.js'), Gh = await import('/labs/drift/ghost.js');
       const P = await import('/labs/drift/pacer.js'), R = await import('/labs/drift/rivals.js');
       const track = E.buildTrack(T.TRACKS[T.courseFor(Date.now())]), k = R.boardKey(track), ke = R.everKey(track);
@@ -587,7 +585,7 @@ for (const width of [375, 320]) {
     await b.go(SITE + '/labs/drift/?z');
     ok(/^🏁 Da 2 vueltas/.test(await b.evaluate("document.getElementById('how').children[0].textContent")) && await b.evaluate("!document.getElementById('course-pick')"), '320: a circuit\'s week: its goal is two laps');
     const sb = await launch({ port: 0, dir: OUT + '/stage320', out: OUT, width: 320, height: 700, clock: STAGE_WEEK });
-    await sb.go(SITE + '/labs/drift/?z'); await sb.evaluate('localStorage.clear(); sessionStorage.clear(); ' + SEED + '; 1');
+    await sb.go(SITE + '/labs/drift/?z'); await sb.evaluate('localStorage.clear(); sessionStorage.clear(); 1');
     await sb.go(SITE + '/labs/drift/?z');
     ok(await sb.evaluate("!document.getElementById('course-pick') && !document.querySelector('[data-course]')"), '320: stage: no choice of circuit or stage on the cover: the week\'s course');
     ok(await sb.evaluate("(c => ['#livery', '#btn-play'].every(q => c.compareDocumentPosition(document.querySelector(q)) & Node.DOCUMENT_POSITION_FOLLOWING))(document.getElementById('ghost-pick'))"), '320: stage: the ghost is the first choice, every choice above «Empezar»');
@@ -618,7 +616,7 @@ for (const width of [375, 320]) {
 // table never covers the car by the pits; and the horizon has its backdrop, a range and a volcano (backdrop.js)
 for (const [w, h] of [[844, 390], [390, 844]]) {
   const fb = await launch({ port: 0, dir: OUT + `/finish${w}`, out: OUT, width: w, height: h, clock: CIRCUIT_WEEK });
-  await fb.go(SITE + '/labs/drift/?z'); await fb.evaluate('localStorage.clear(); sessionStorage.clear(); ' + SEED + '; 1');
+  await fb.go(SITE + '/labs/drift/?z'); await fb.evaluate('localStorage.clear(); sessionStorage.clear(); 1');
   await fb.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 7, tuning: {}, view: { ghost: 'mine' } })); 1`);
   await fb.go(SITE + '/labs/drift/?z');
   await fb.evaluate("document.getElementById('btn-play').click(); 1");
@@ -639,77 +637,57 @@ for (const [w, h] of [[844, 390], [390, 844]]) {
   ok(!fb.errors.length, `${w}×${h}: no console errors` + (fb.errors.length ? ': ' + fb.errors[0].slice(0, 160) : ''));
   fb.close();
 }
-// Upright or sideways (orient.js; the owner, 2026-12-03: «A the first time, then C now and then; picking
-// Horizontal opens D»): the first «Empezar» asks «¿Cómo juegas?»; Horizontal on an upright phone waits for
-// the turn (a page cannot turn it: this Chrome holds nothing sideways), «Seguir vertical» goes on, a turn
-// starts the race; now and then a pill over the countdown says the phone can be turned
-{
-  const ob = await launch({ port: 0, dir: OUT + '/orient', out: OUT, width: 390, height: 844, clock: CIRCUIT_WEEK });
-  const OURL = SITE + '/labs/drift/?test&orient';
+// Upright or sideways (orient.js; the owner, 2026-12-03: «pongamos el control que decida si se juega vertical
+// u horizontal en la portada … mantén el menú en pantalla vertical y solamente cambia a horizontal una vez que
+// empieza la cuenta regresiva»): the cover's choice, kept; Horizontal on an upright screen (this Chrome's
+// rotation never turns: as a phone with its rotation locked) draws the race on its side from the countdown,
+// a thumb read in the race's frame; the browser turned sideways, its own landscape; the menus upright
+for (const [w, h] of [[390, 844], [320, 640]]) {
+  const ob = await launch({ port: 0, dir: OUT + '/orient-' + w, out: OUT, width: w, height: h, clock: CIRCUIT_WEEK });
+  const OURL = SITE + '/labs/drift/?test';
   await ob.go(OURL); await ob.evaluate('localStorage.clear(); sessionStorage.clear(); 1'); await ob.go(OURL);
-  const play = () => ob.evaluate("document.getElementById('btn-play').click(); 1");
   const live = () => ob.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 9000);
   const leave = async () => { await ob.evaluate('window.__drift.pause(); 1'); await ob.evaluate("document.getElementById('btn-leave').click(); 1"); await ob.until("document.querySelector('#screen-intro.active')", 3000); };
-  const stored = async () => JSON.parse(await ob.evaluate("localStorage.getItem('juegos-de-salon:drift:orient') || 'null'"));
-  await play();
-  ok(await ob.until("!!document.getElementById('orient-ask')", 3000), 'orient: the first «Empezar» asks «¿Cómo juegas?»');
-  const ask = JSON.parse(await ob.evaluate("JSON.stringify({ title: document.getElementById('orient-ask-title').textContent, on: document.querySelector('.dr-orient-card.on')?.dataset.pick, cards: document.querySelectorAll('.dr-orient-card').length, remember: document.getElementById('orient-remember').checked, stage: !!document.querySelector('#screen-play.active') })"));
-  ok(/Cómo juegas/.test(ask.title) && ask.on === 'portrait' && ask.cards === 2 && ask.remember && !ask.stage, `orient: two cards, Vertical picked, «No volver a preguntar» ticked, the race not started (${JSON.stringify(ask)})`);
-  await ob.shot('orient-ask-390');
-  // Horizontal, upright: D waits for the turn; «Seguir vertical» goes on
-  await ob.evaluate("document.querySelector('.dr-orient-card[data-pick=landscape]').click(); document.getElementById('orient-go').click(); 1");
-  ok(await ob.until("!!document.getElementById('orient-turn') && !document.getElementById('orient-ask')", 3000), 'orient: Horizontal with the phone upright: «Gira tu teléfono»');
-  ok(await ob.evaluate("!document.querySelector('#screen-play.active')"), 'orient: and the race waits for it');
-  await ob.shot('orient-turn-390');
-  const kept = await stored();
-  ok(kept?.asked === true && kept.pick === 'landscape', `orient: the choice is kept (${JSON.stringify(kept)})`);
-  await ob.evaluate("document.getElementById('orient-stay').click(); 1");
-  ok(await live() && await ob.evaluate("!document.getElementById('orient-turn')"), 'orient: «Seguir vertical» starts the race upright');
-  // Next time it does not ask; Horizontal still waits for the turn, and turning the phone starts the race
+  const turned = () => ob.evaluate("document.body.classList.contains('dr-turned')");
+  const frame = async () => JSON.parse(await ob.evaluate("(s => JSON.stringify({ w: s.clientWidth, h: s.clientHeight, canvas: [document.querySelector('#stage canvas').clientWidth, document.querySelector('#stage canvas').clientHeight] }))(document.getElementById('stage'))"));
+  ok(await ob.until("document.querySelectorAll('#orient-pick button').length === 2", 5000), `orient ${w}: the cover offers «Vertical» and «Horizontal»`);
+  const cover = JSON.parse(await ob.evaluate("(p => JSON.stringify({ on: document.querySelector('#orient-pick .on')?.dataset.pick, names: [...document.querySelectorAll('#orient-pick button')].map(b => b.getAttribute('aria-label')), pick: [p.left, p.right, p.top, p.bottom].map(Math.round), play: (b => [b.left, b.right, b.top, b.bottom].map(Math.round))(document.getElementById('btn-play').getBoundingClientRect()), small: Math.min(...[...document.querySelectorAll('#orient-pick button')].map(b => Math.min(b.offsetWidth, b.offsetHeight))) }))(document.getElementById('orient-pick').getBoundingClientRect())"));
+  ok(cover.on === 'portrait' && cover.names.join('|') === 'Vertical|Horizontal', `orient ${w}: a new phone plays upright (${JSON.stringify(cover)})`);
+  ok(cover.pick[0] >= cover.play[1] && cover.pick[1] <= w && Math.abs(cover.pick[2] - cover.play[2]) <= 8 && cover.small >= 44, `orient ${w}: the choice beside «Empezar», in its row, inside the screen, its buttons 44 px at least`);
+  await ob.evaluate("document.querySelector('#orient-pick [data-pick=landscape]').click(); 1");
+  ok(JSON.parse(await ob.evaluate("localStorage.getItem('juegos-de-salon:drift:orient')")).pick === 'landscape' && await ob.evaluate("document.querySelector('#orient-pick .on').dataset.pick === 'landscape'"), `orient ${w}: Horizontal picked and kept`);
+  ok(!(await turned()), `orient ${w}: the cover stays upright`);
+  await ob.shot('orient-cover-' + w);
+  await ob.evaluate("document.getElementById('btn-play').click(); 1");
+  ok(await ob.until("!!document.getElementById('cuenta') && document.body.classList.contains('dr-turned')", 3000), `orient ${w}: from the countdown, the race on its side`);
+  const f = await frame();
+  ok(f.w === h && f.h === w && f.canvas[0] === h && f.canvas[1] === w, `orient ${w}: the stage and its picture as wide as the screen is tall (${JSON.stringify(f)})`);
+  await ob.shot('orient-count-' + w);
+  ok(await live(), `orient ${w}: the race goes live`);
+  // A thumb, on the screen as the player holds it: its top to the left, so the race's right is the screen's
+  // bottom and the race's down is the screen's left
+  const sx = Math.round(w * 0.5), sy = Math.round(h * 0.6);
+  const ev = (type, id, x, y) => ob.evaluate(`(() => { document.getElementById('stage').dispatchEvent(new PointerEvent('${type}', { pointerId: ${id}, clientX: ${x}, clientY: ${y}, bubbles: true, button: 0 })); return 1 })()`);
+  const read = async () => JSON.parse(await ob.evaluate('JSON.stringify(window.__drift.input)'));
+  await ev('pointerdown', 8, sx, sy);
+  await ev('pointermove', 8, sx, sy + 30);
+  let i = await read();
+  ok(i.go && i.steer > 0.2 && i.brake === 0, `orient ${w}: the thumb slid toward the screen's bottom steers right (${JSON.stringify(i)})`);
+  await ev('pointermove', 8, sx - 90, sy + 30);
+  i = await read();
+  ok(i.brake > 0, `orient ${w}: slid toward the screen's left, down in the race, it brakes (${JSON.stringify(i)})`);
+  await ev('pointerup', 8, sx - 90, sy + 30);
+  await ob.shot('orient-race-' + w);
+  // The browser turned sideways (a phone whose rotation is unlocked): its own landscape, the same picture
+  await ob.resize(h, w);
+  ok(await ob.until("!document.body.classList.contains('dr-turned')", 2000) && (await frame()).w === h, `orient ${w}: the browser sideways, its own landscape`);
+  await ob.resize(w, h);
+  ok(await ob.until("document.body.classList.contains('dr-turned')", 2000), `orient ${w}: upright again, on its side again`);
   await leave();
-  // (a browser that never answers the full screen or the lock, as one did on the owner's phone, 2026-12-03:
-  // «se queda pegado»: the turn screen still comes, after orient.js SIDEWAYS_S)
-  await ob.evaluate('document.documentElement.requestFullscreen = () => new Promise(() => {}); 1');
-  await play();
-  ok(await ob.until("!!document.getElementById('orient-turn')", 3000) && await ob.evaluate("!document.getElementById('orient-ask')"), 'orient: asked once: next time straight to «Gira tu teléfono», even when the browser never answers the full screen');
-  // Still upright a while: the note on the phone's rotation lock is lit (orient.js NUDGE_S)
-  ok(await ob.until("!!document.querySelector('#orient-turn .dr-turn-note--lit')", 6000), 'orient: still upright, the rotation lock note is lit');
-  await ob.shot('orient-turn-lit-390');
-  await ob.resize(844, 390);
-  ok(await live() && await ob.evaluate("!document.getElementById('orient-turn')"), 'orient: turned sideways, the race starts');
-  await ob.resize(390, 844);
-  await leave();
-  // C: upright, the fourth race since shows the pill over the countdown
-  await ob.evaluate("localStorage.setItem('juegos-de-salon:drift:orient', JSON.stringify({ asked: true, pick: 'portrait', runs: 4 })); 1");
-  await play();
-  ok(await ob.until("!!document.querySelector('.dr-orient-pill')", 3000), 'orient: now and then, a pill over the countdown');
-  const pill = JSON.parse(await ob.evaluate("(p => JSON.stringify({ text: p.textContent, z: getComputedStyle(p).zIndex }))(document.querySelector('.dr-orient-pill'))"));
-  await ob.shot('orient-pill-390');
-  ok(/horizontal/.test(pill.text) && Number(pill.z) > 50, `orient: it says the phone can be turned, over the countdown (${JSON.stringify(pill)})`);
-  ok(await ob.until("!document.querySelector('.dr-orient-pill')", 5000), 'orient: and it goes');
-  await leave(); await play();
-  ok(await live() && await ob.evaluate("!document.querySelector('.dr-orient-pill')"), 'orient: not every race');
-  ok(!ob.errors.length, 'orient: no console errors' + (ob.errors.length ? ': ' + ob.errors[0].slice(0, 160) : ''));
+  ok(!(await turned()), `orient ${w}: left the race, the cover upright`);
+  await ob.evaluate("document.querySelector('#orient-pick [data-pick=portrait]').click(); document.getElementById('btn-play').click(); 1");
+  ok(await live() && !(await turned()), `orient ${w}: Vertical: the race upright`);
+  ok(!ob.errors.length, `orient ${w}: no console errors` + (ob.errors.length ? ': ' + ob.errors[0].slice(0, 160) : ''));
   ob.close();
-}
-// The window and the turn screen on the narrowest phone (D-570): inside the screen, the two cards side by side
-for (const [w, h] of [[320, 640]]) {
-  const nb = await launch({ port: 0, dir: OUT + '/orient-' + w, out: OUT, width: w, height: h, clock: CIRCUIT_WEEK });
-  const NURL = SITE + '/labs/drift/?test&orient';
-  await nb.go(NURL); await nb.evaluate('localStorage.clear(); sessionStorage.clear(); 1'); await nb.go(NURL);
-  await nb.evaluate("document.getElementById('btn-play').click(); 1");
-  await nb.until("!!document.getElementById('orient-ask')", 3000);
-  const fit = JSON.parse(await nb.evaluate(`(() => { const r = e => e.getBoundingClientRect(), s = r(document.getElementById('orient-ask')), c = [...document.querySelectorAll('.dr-orient-card')].map(r), go = r(document.getElementById('orient-go'));
-    return JSON.stringify({ sheet: [s.left, s.right, s.top, s.bottom].map(Math.round), cards: c.map(x => [x.left, x.right, x.top].map(Math.round)), go: [go.left, go.right].map(Math.round), scroll: document.documentElement.scrollWidth }); })()`));
-  ok(fit.sheet[0] >= 0 && fit.sheet[1] <= w && fit.sheet[2] >= 0 && fit.sheet[3] <= h && fit.scroll <= w, `orient ${w}: the window fits the screen (${JSON.stringify(fit)})`);
-  ok(fit.cards.length === 2 && fit.cards[0][1] <= fit.cards[1][0] && fit.cards[0][2] === fit.cards[1][2] && fit.cards[1][1] <= fit.sheet[1], `orient ${w}: the two cards side by side, inside it`);
-  await nb.shot('orient-ask-' + w);
-  await nb.evaluate("document.querySelector('.dr-orient-card[data-pick=landscape]').click(); document.getElementById('orient-go').click(); 1");
-  await nb.until("!!document.getElementById('orient-turn')", 3000);
-  const stay = JSON.parse(await nb.evaluate("(b => JSON.stringify([b.left, b.right, b.bottom].map(Math.round)))(document.getElementById('orient-stay').getBoundingClientRect())"));
-  ok(stay[0] >= 0 && stay[1] <= w && stay[2] <= h, `orient ${w}: «Seguir vertical» in sight (${stay})`);
-  await nb.shot('orient-turn-' + w);
-  ok(!nb.errors.length, `orient ${w}: no console errors` + (nb.errors.length ? ': ' + nb.errors[0].slice(0, 160) : ''));
-  nb.close();
 }
 process.exit(failures ? 1 : 0);

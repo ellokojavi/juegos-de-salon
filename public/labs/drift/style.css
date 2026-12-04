@@ -13,6 +13,9 @@
 /* (no slide-in: its kept transform would make the fixed stage fixed to the screen block, not the screen) */
 #screen-play.active { display: block; animation: none; }
 body.jugando { overflow: hidden; }
+/* The screen's edges the stage keeps clear of (the notch, the home bar), through variables: Horizontal on an
+   upright screen turns them with the race (body.dr-turned, below) */
+body { --dr-safe-top: env(safe-area-inset-top); --dr-safe-right: env(safe-area-inset-right); --dr-safe-bottom: env(safe-area-inset-bottom); --dr-safe-left: env(safe-area-inset-left); }
 /* The shared 3, 2, 1, ¡A jugar! (base.css .cuenta) seen through: over the stage, the car behind it */
 /* (and touched through: a thumb put down during the count is on the stage, the controls have it at «¡A jugar!»;
    the owner, 2026-12-02: «si el jugador tiene el pulgar presionado en el countdown, no lo ignores») */
@@ -26,7 +29,7 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 .dr-canvas { display: block; width: 100%; height: 100%; }
 
 /* What is read over the run: the clock and the penalties, the gate count */
-.dr-hud { position: absolute; top: calc(var(--s-10) + env(safe-area-inset-top)); left: var(--s-12); right: var(--s-12); display: grid; gap: var(--s-2); pointer-events: none; text-shadow: var(--shadow-text); }
+.dr-hud { position: absolute; top: calc(var(--s-10) + var(--dr-safe-top)); left: calc(var(--s-12) + var(--dr-safe-left)); right: calc(var(--s-12) + var(--dr-safe-right)); display: grid; gap: var(--s-2); pointer-events: none; text-shadow: var(--shadow-text); }
 .dr-clock { display: flex; align-items: baseline; gap: var(--s-8); font: 900 var(--fs-200)/1 var(--font-num); font-variant-numeric: tabular-nums; color: var(--ink); }
 .dr-gate { font: 900 var(--fs-90) var(--font-body); color: var(--muted); }
 /* The gap to the ghost (ghost.js): green while ahead of it */
@@ -89,7 +92,7 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 /* (the top row since 2026-12-02, the owner: «reorganizar los widgets superiores para que queden mejor
    alineados»: centred in the gap between the clock, 145 px wide, and ⏸, 54 px from the right: 50% + 46 px) */
 .dr-note {
-  position: absolute; top: calc(var(--s-10) + env(safe-area-inset-top)); left: calc(50% + 46px); transform: translateX(-50%); pointer-events: none;
+  position: absolute; top: calc(var(--s-10) + var(--dr-safe-top)); left: calc(50% + 46px); transform: translateX(-50%); pointer-events: none;
   display: flex; align-items: center; gap: var(--s-8); padding: var(--s-4) var(--s-12) var(--s-4) var(--s-6);
   border-radius: var(--r-pill); background: var(--drift-shade); color: var(--ink); text-shadow: var(--shadow-text);
 }
@@ -107,7 +110,7 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
    drifts, each its level's colour (blue, orange, purple, as its sparks); lit while the turbo burns */
 /* (under the note, in the same column; its top in line with the standings') */
 .dr-turbo {
-  position: absolute; top: calc(var(--s-10) + 62px + env(safe-area-inset-top)); left: calc(50% + 46px); transform: translateX(-50%);
+  position: absolute; top: calc(var(--s-10) + 62px + var(--dr-safe-top)); left: calc(50% + 46px); transform: translateX(-50%);
   display: flex; gap: var(--s-4); padding: var(--s-4); border-radius: var(--r-pill); background: var(--drift-shade); pointer-events: none;
 }
 .dr-turbo i { width: 26px; height: 8px; border-radius: var(--r-pill); background: linear-gradient(90deg, var(--seg) var(--fill, 0%), rgb(var(--ink-rgb) / 0.18) var(--fill, 0%)); }
@@ -127,7 +130,7 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
    «Líder». Past the finish it is the result: each car's final time and its gap to the winner, wider */
 .dr-stand {
   --row: 24px;
-  position: absolute; top: calc(var(--s-10) + 62px + env(safe-area-inset-top)); left: calc(var(--s-10) + env(safe-area-inset-left));
+  position: absolute; top: calc(var(--s-10) + 62px + var(--dr-safe-top)); left: calc(var(--s-10) + var(--dr-safe-left));
   width: 140px; height: calc(var(--rows, 2) * var(--row) + var(--s-4) * 2); margin: 0; padding: var(--s-4); list-style: none;
   border-radius: var(--r-12); background: var(--drift-shade); pointer-events: none; text-shadow: var(--shadow-text);
 }
@@ -148,7 +151,7 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 .dr-stand--final {
   --row: 40px;
   /* below the clock and the corner's buttons, with air around it; the car by the pits stays in sight under it */
-  left: 50%; top: calc(var(--s-32) * 3 + var(--s-24) + env(safe-area-inset-top)); width: min(92vw, 360px);
+  left: 50%; top: calc(var(--s-32) * 3 + var(--s-24) + var(--dr-safe-top)); width: min(92vw, 360px);
   height: calc(var(--rows, 2) * var(--row) + var(--s-12) * 2 + var(--s-32)); padding: var(--s-12);
   transform: translateX(-50%); background: rgb(var(--bg1-rgb) / 0.85);
   box-shadow: 0 0 0 2px rgb(var(--yellow-rgb) / 0.7), var(--shadow-text);
@@ -177,11 +180,14 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
    ends, scene3d.js), stays in sight (the owner, 2026-12-03: «la tabla final al finalizar la carrera tapa al
    vehículo, cosa que no debería ocurrir»; in the middle it covered it in landscape) */
 @media (orientation: landscape) and (min-aspect-ratio: 4/3) {
-  .dr-stand--final { left: calc(var(--s-10) + env(safe-area-inset-left)); top: calc(var(--s-10) + 62px + env(safe-area-inset-top)); width: min(40vw, 340px); transform: none; transform-origin: left top; }
+  .dr-stand--final { left: calc(var(--s-10) + var(--dr-safe-left)); top: calc(var(--s-10) + 62px + var(--dr-safe-top)); width: min(40vw, 340px); transform: none; transform-origin: left top; }
   @media (prefers-reduced-motion: no-preference) {
     .dr-stand--final { animation-name: dr-stand-pop-side; }
   }
 }
+/* (and on a page that turns itself, orient.js: the screen reads as upright, the race is on its side) */
+body.dr-turned .dr-stand--final { left: calc(var(--s-10) + var(--dr-safe-left)); top: calc(var(--s-10) + 62px + var(--dr-safe-top)); width: min(40%, 340px); transform: none; transform-origin: left top; }
+@media (prefers-reduced-motion: no-preference) { body.dr-turned .dr-stand--final { animation-name: dr-stand-pop-side; } }
 @keyframes dr-stand-pop-side { 0% { transform: scale(0.6); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
 
 /* The cover's ranking on a narrow phone: its rows carry a time and a gap, so the name's column was a
@@ -200,14 +206,14 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 .dr-final-gap { justify-self: end; font-variant-numeric: tabular-nums; color: var(--muted); }
 
 /* The edge: ⏸ always, 🔧 with a lab key; clear of the bottom bar */
-.dr-edge { position: absolute; top: calc(var(--s-10) + env(safe-area-inset-top)); right: calc(var(--s-10) + env(safe-area-inset-right)); display: grid; justify-items: end; gap: var(--s-8); }
+.dr-edge { position: absolute; top: calc(var(--s-10) + var(--dr-safe-top)); right: calc(var(--s-10) + var(--dr-safe-right)); display: grid; justify-items: end; gap: var(--s-8); }
 .dr-edge .icon-btn { background: var(--drift-shade); }
 /* The small map under the buttons: the circuit, what is left of it, the car (minimap.js) */
 .dr-map { width: 76px; height: 76px; border-radius: var(--r-14); background: var(--drift-shade); pointer-events: none; }
 
 /* The first-run hint, until the first touch: its two lines one over the other, each the screen's width */
 .dr-hint {
-  position: absolute; left: 0; right: 0; bottom: calc(var(--s-24) + env(safe-area-inset-bottom)); margin: 0; padding: 0 var(--s-12);
+  position: absolute; left: 0; right: 0; bottom: calc(var(--s-24) + var(--dr-safe-bottom)); margin: 0; padding: 0 var(--s-12);
   display: grid; gap: var(--s-6); text-align: center; pointer-events: none;
   font: 900 var(--fs-100) var(--font-body); color: var(--ink); text-shadow: var(--shadow-text); transition: opacity 0.3s;
 }
@@ -335,37 +341,21 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 .dr-how-demo:empty { display: none; }
 
 /* ---------- Upright or sideways (orient.js; the owner, 2026-12-03) ---------- */
-/* A, «¿Cómo juegas?»: two cards, the picked one ringed in yellow; «Empezar»; «No volver a preguntar» */
-.dr-orient-cards { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-12); }
-.dr-orient-card {
-  display: flex; flex-direction: column; align-items: center; gap: var(--s-6); padding: var(--s-16) var(--s-8);
-  border-radius: var(--r-16); border: 2px solid rgb(var(--ink-rgb) / 0.15); background: rgb(var(--ink-rgb) / 0.06);
-  color: inherit; font: inherit; cursor: pointer;
-}
-.dr-orient-card.on { border-color: var(--yellow); background: rgb(var(--ink-rgb) / 0.1); }
-.dr-orient-phone { display: block; font-size: var(--fs-200); line-height: 1.15; }
+/* The cover's choice, beside «Empezar»: a phone upright, a phone on its side, the one picked lit */
+.dr-play-row { display: flex; gap: var(--s-8); align-items: stretch; }
+.dr-play-row #btn-play { flex: 1 1 auto; width: auto; min-width: 0; }
+#orient-slot { display: flex; }
+.dr-play-row .seg { align-items: stretch; }
+#orient-pick button { flex: none; width: 48px; padding-inline: 0; font-size: var(--fs-140); line-height: 1; }
+.dr-orient-phone { display: inline-block; }
 .dr-orient-phone--side { transform: rotate(-90deg); }
-.dr-orient-name { font-family: var(--font-display); font-size: var(--fs-140); color: var(--yellow); text-transform: uppercase; }
-.dr-orient-sub { font-size: var(--fs-85); color: var(--muted); text-align: center; }
-.dr-orient-check { display: flex; gap: var(--s-8); align-items: center; justify-content: center; font-size: var(--fs-85); color: var(--muted); }
-/* D, «Gira tu teléfono»: over everything until the phone is turned, or «Seguir vertical» */
-.dr-turn {
-  position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: var(--s-16); padding: var(--s-24); text-align: center; background: var(--bg1); background-image: var(--fondo);
-}
-/* (the largest step, drawn 2.4 times over: a phone you see turning) */
-.dr-turn-phone { font-size: var(--fs-200); line-height: 1; margin: var(--s-32) 0; transform: scale(2.4); animation: dr-turn 2.4s ease-in-out infinite; }
-.dr-turn h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-200); color: var(--yellow); text-transform: uppercase; }
-.dr-turn p { margin: 0; max-width: 20rem; }
-.dr-turn-note { font-size: var(--fs-85); }
-/* (still upright after a few seconds: the phone's rotation lock is the likely cause, so its note is lit) */
-.dr-turn .dr-turn-note--lit { font-size: var(--fs-100); font-weight: 700; color: var(--yellow); }
-@keyframes dr-turn { 0%, 25% { transform: scale(2.4) rotate(0); } 55%, 100% { transform: scale(2.4) rotate(-90deg); } }
-@media (prefers-reduced-motion: reduce) { .dr-turn-phone { animation: none; transform: scale(2.4) rotate(-45deg); } }
-/* C: a pill over the countdown (z-index over its layer, .cuenta 50), for a few seconds */
-.dr-orient-pill {
-  position: fixed; z-index: 55; left: 50%; top: 31%; transform: translateX(-50%); max-width: calc(100% - 2 * var(--s-16));
-  padding: var(--s-10) var(--s-16); border-radius: var(--r-pill); background: rgb(var(--well-rgb) / 0.55); color: var(--ink);
-  font-weight: 700; font-size: var(--fs-100); text-align: center; text-shadow: var(--shadow-text); pointer-events: none;
-  animation: fadeIn 0.3s both;
+/* Horizontal on a screen taller than wide (a phone held upright, or its rotation locked): from the countdown
+   the page draws the race on its side, a quarter clockwise, for the phone held with its top to the left;
+   the stage, its layers and the countdown are fixed to this turned body, so they all turn with it */
+body.jugando.dr-turned {
+  position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; width: 100dvh; height: 100dvw; min-height: 0; max-width: none; margin: 0;
+  transform-origin: 0 0; transform: translateX(100vw) rotate(90deg); overflow: hidden;
+  /* (the screen's edges turned too: the notch, the screen's top, is now the race's left; the home bar its right) */
+  --dr-safe-top: env(safe-area-inset-right); --dr-safe-right: env(safe-area-inset-bottom);
+  --dr-safe-bottom: env(safe-area-inset-left); --dr-safe-left: env(safe-area-inset-top);
 }

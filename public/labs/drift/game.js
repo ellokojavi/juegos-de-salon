@@ -66,8 +66,6 @@ const C = COMMON[lang] || COMMON.es;
 const GAP = new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'always' });
 const fmt = (s, vars = {}) => s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : '{' + k + '}'));
 const TEST = new URLSearchParams(location.search).has('test');
-/** With `?test`, «¿Cómo juegas?» only where the test asks for it (`&orient`): the other tests start at once. */
-const ORIENT = !TEST || new URLSearchParams(location.search).has('orient');
 const view = loadTuning();
 /** The circuit a run plays: the test stage with `?test`, else the lab panel's pick, by default this week's. */
 /** The day's circuit, once its pool is loaded (`loadDay`: only when a run needs it). */
@@ -286,6 +284,8 @@ function paintRivals() {
 function showScreen(id) {
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
   document.body.classList.toggle('jugando', id === 'screen-play');
+  // (the menus stay upright: off the stage, the race is never drawn on its side, orient.js)
+  if (id !== 'screen-play') O.sideways(false);
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
@@ -447,27 +447,10 @@ function arm(track) {
   return track;
 }
 
-let starting = false;
-async function startRun() {
-  // One tap, one run (C-14): a second tap while the stage is already up, or the window is open, does nothing
-  if ($('#screen-play').classList.contains('active') || starting) return;
-  if (!ORIENT) return newRun();
-  starting = true;
-  try {
-    // Upright or sideways (orient.js; the owner, 2026-12-03): the first time «¿Cómo juegas?»; Horizontal
-    // with the phone upright holds it sideways where the browser can, else waits for the turn
-    let o = O.load(), side = null;
-    if (!o.asked) {
-      const a = await O.ask({ T });
-      if (!a) return;
-      side = a.sideways; o = O.load(); o.asked = true;
-    } else if (o.pick === 'landscape' && O.upright()) side = O.sideways();   // (from the tap on «Empezar»)
-    if (o.pick === 'landscape' && side && !(await side) && O.upright()) await O.turn({ T });
-    const up = O.upright(), hintHere = O.hintNow(o, up);
-    o.runs += 1; O.keep({ ...O.load(), runs: o.runs });
-    newRun();
-    if (hintHere) O.hint({ T, parent: document.body });
-  } finally { starting = false; }
+function startRun() {
+  // One tap, one run (C-14): a second tap while the stage is already up does nothing
+  if ($('#screen-play').classList.contains('active')) return;
+  newRun();
 }
 
 /** A fresh run on the stage the panel picks. */
@@ -510,6 +493,8 @@ function setControls() {
  */
 function countdown() {
   S.live = false;
+  // Horizontal (the cover's choice, orient.js): on its side from the countdown on (the owner, 2026-12-03)
+  O.sideways(O.load().pick === 'landscape', () => sc?.resize());
   cuentaRegresiva({ titulo: T.title, ya: T.go }).then(() => {
     if (S.g.mode === 'done' || !$('#screen-play').classList.contains('active')) return;
     S.live = true;
@@ -793,7 +778,6 @@ function leaveRun() {
   cancelCountdown();
   input?.release();
   store.clear();
-  O.release();
   S.paused = false; $('#pause').hidden = true;
   answerPause(false);
   showScreen('screen-intro');
@@ -950,6 +934,7 @@ function init() {
   addEventListener('pagehide', pause);
   addEventListener('resize', () => sc?.resize());
   renderGhostPick();
+  $('#orient-slot').replaceChildren(O.pickRow({ T, onPick: () => SFX.tap() }));
   refreshRivals();
   renderLivery();
   renderResumeSlot(); renderTunedSlot();

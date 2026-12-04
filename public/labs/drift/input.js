@@ -171,7 +171,7 @@ export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoB
     ring.append(dot);
     stage.append(ring);
     t.ring = ring; t.dot = dot;
-    const r = stage.getBoundingClientRect(), half = reach + 8, tall = 2 * reach;
+    const r = box(), half = reach + 8, tall = 2 * reach;
     const x = clamp(t.x0 - r.left, half, Math.max(half, r.width - half));
     let y = t.y0 - r.top - LIFT - tall / 2;
     if (y - tall / 2 < 8) y = t.y0 - r.top + LIFT + tall / 2;
@@ -187,7 +187,7 @@ export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoB
     ring.append(dot);
     stage.append(ring);
     t.ring = ring; t.dot = dot; t.bar = true;
-    const r = stage.getBoundingClientRect();
+    const r = box();
     t.left = r.left; t.width = r.width;
     let y = t.y0 - r.top - LIFT;
     if (y < 40) y = t.y0 - r.top + LIFT;
@@ -196,7 +196,7 @@ export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoB
   }
   /** The side way's mark: a short bar just above the finger, filled from its middle toward the turn. */
   function sideMark(t) {
-    const r = stage.getBoundingClientRect();
+    const r = box();
     t.cx = r.left + r.width / 2; t.left = r.left; t.top = r.top;
     Object.assign(t, sideAnchor({}, t.x, t.cx, sideBase));
     const ring = document.createElement('div');
@@ -234,6 +234,18 @@ export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoB
   }
   const unmark = t => t.ring?.remove();
 
+  /**
+   * A touch in the stage's own frame (its top-left 0, 0), and the stage's box in it. Horizontal on an upright
+   * screen draws the race on its side (orient.js, style.css body.dr-turned: a quarter clockwise), so a touch
+   * read on the screen is turned back: the stage's laid-out width is then its box's height on the screen.
+   */
+  const box = () => ({ left: 0, top: 0, width: stage.clientWidth, height: stage.clientHeight });
+  const at = ev => {
+    const r = stage.getBoundingClientRect();
+    const turned = Math.abs(r.width - stage.clientWidth) > 1 && Math.abs(r.width - stage.clientHeight) <= 1;
+    return turned ? { x: ev.clientY - r.top, y: r.right - ev.clientX } : { x: ev.clientX - r.left, y: ev.clientY - r.top };
+  };
+
   stage.addEventListener('pointerdown', ev => {
     if (ev.button > 0 || ev.target.closest?.('button, a')) return;
     ev.preventDefault();
@@ -242,7 +254,7 @@ export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoB
     const role = !all.some(t => t.role === 'thumb') ? 'thumb' : !all.some(t => t.role === 'hand') ? 'hand' : null;
     if (!role) return;
     try { stage.setPointerCapture(ev.pointerId); } catch (_) { /* an old browser: the move events still come */ }
-    const t = { role, x0: ev.clientX, y0: ev.clientY, x: ev.clientX, y: ev.clientY, at: performance.now() };
+    const p = at(ev), t = { role, x0: p.x, y0: p.y, x: p.x, y: p.y, at: performance.now() };
     touches.set(ev.pointerId, t);
     if (role === 'thumb') { mark(t); armed = true; }
     first();
@@ -250,7 +262,7 @@ export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoB
   stage.addEventListener('pointermove', ev => {
     const t = touches.get(ev.pointerId);
     if (!t) return;
-    t.x = ev.clientX; t.y = ev.clientY;
+    ({ x: t.x, y: t.y } = at(ev));
     // The centre follows a thumb gone past its travel (sideways, and down past the full brake)
     if (t.role === 'thumb') {
       if (t.sideMark) { const a = sideAnchor(t, t.x, t.cx, sideBase); t.side = a.side; t.x0 = a.x0; }
