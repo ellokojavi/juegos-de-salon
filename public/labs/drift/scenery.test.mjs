@@ -20,7 +20,7 @@ ok('the three settings of the rally, the four venues and the island (2026-12-04)
     assert.ok(Math.abs(p - 1) < 1e-9, `${name}: the props' shares add to 1 (${p})`);
     // Every prop kind a setting grows has its colours
     for (const kind of Object.keys(S.props)) {
-      const need = { tree: 'trees', dead: 'dead', stump: 'dead', bush: 'bush', rock: 'rock', hay: 'hay', cactus: 'cactus', oak: 'oak', building: 'building', house: 'house' }[kind];
+      const need = { tree: 'trees', fir: 'firs', dead: 'dead', stump: 'dead', bush: 'bush', rock: 'rock', hay: 'hay', cactus: 'cactus', oak: 'oak', building: 'building', house: 'house' }[kind];
       assert.ok(S[need], `${name}: ${kind} needs ${need}`);
     }
   }
@@ -117,6 +117,21 @@ ok('Mercer Island: big houses between the road and the lake all round, none and 
   for (const h of lakeSide) assert.ok(!water.inside(h.x, h.y) && water.edge(h.x, h.y) + h.r * 0.6 < ISLAND.shore, 'a house past the shore');
   // The same for everyone
   assert.deepEqual(all(scenery(buildTrack(TRACKS.mercer), 'island').cells).filter(it => it.kind === 'house'), houses);
+  // The Pacific Northwest (the owner, 2026-12-04: «mucho más denso en casas y árboles y la arena debe ser negra …
+  // árboles altos, casas entre medio, gente y algunos espacios donde se vea la playa»): the firs most of the
+  // trees and 16 m tall or more, a house every 30 m of lap or closer, the sand black, people on every beach and
+  // nothing else on one
+  const firs = props.filter(it => it.kind === 'fir'), km = t.length / 1000;
+  assert.ok(firs.length / km > 200 && firs.every(f => f.r * 7.5 >= 16), `${firs.length} firs`);
+  assert.ok(firs.length > props.filter(it => it.kind === 'tree' || it.kind === 'oak').length * 3);
+  assert.ok(houses.length >= t.length / 30, `${houses.length} houses on ${Math.round(t.length)} m`);
+  const lum = c => { const [r, g, b] = c.match(/\w\w/g).map(h => parseInt(h, 16)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  assert.ok(lum(SETTINGS.island.house.sand) < 60, 'black sand');
+  assert.ok(water.beaches.length >= 4);
+  const onBeach = props.filter(it => water.onBeach(it.x, it.y));
+  assert.ok(onBeach.every(it => it.kind === 'fan'), `a ${onBeach.find(it => it.kind !== 'fan')?.kind} on a beach`);
+  const at = b => { const p = t.pts.find(q => q.s >= (b.s0 + b.s1) / 2); return { x: p.x, y: p.y }; };
+  for (const b of water.beaches) assert.ok(onBeach.filter(f => Math.hypot(f.x - at(b).x, f.y - at(b).y) < (b.s1 - b.s0) / 2 + 30).length >= 4, `${Math.round(b.s0)} m: a beach with nobody on it`);
 });
 
 console.log(`${n} tests, all green`);

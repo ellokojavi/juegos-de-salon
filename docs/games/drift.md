@@ -340,9 +340,14 @@ bend at least («asegúrate que cada pista tenga una curva roja/cerrada al menos
   76 %, turbos 5 to 11.5, hits 1.8 to 6.5: `drift-difficulty.test.mjs`); the generators draw to it narrowed 15 % each end.
 - **Mercer Island** (`mercer`, setting `island`, its own profile): the shore road traced from the island's map,
   driven once and anticlockwise, so the lake runs along the car's right the whole lap; its long shoreline
-  straights wind in coves (`drift-mercer.mjs` `COVES`) to the difficulty band. On the lake side a strip of 30 m
-  (`scenery.js` `ISLAND`): big houses facing the road (`props3d.js` `house`), lawns and shrubs, a sand beach, and
-  the water past it (the ground sinks under one flat lake, `scene3d.js`); firs and fewer houses inland; the
+  straights wind in coves (`drift-mercer.mjs` `COVES`) to the difficulty band. The look is the Pacific
+  Northwest (the owner, 2026-12-04: denser houses and trees, black sand, tall trees, people, some beach): tall
+  Douglas firs (`props3d.js` `fir`, 16–25 m) thick on both sides, a setting that may try more props per spot
+  (`density` over 2.5), and big houses facing the road among them (`props3d.js` `house`), every 14–20 m on the
+  lake side, inside a strip of 30 m (`scenery.js` `ISLAND`), and every 18–28 m inland. Past the strip, the water
+  (the ground sinks under one flat lake, `scene3d.js`). Five or so beaches of black sand break the row where the
+  road runs low (`ISLAND.beaches`, `waterOf().onBeach`): no house or tree, the ground down to the water from 7 m
+  past the road, people on the sand. The
   Cascades and a snow volcano across the water. Listed in 🔧 right after the four venues.
 - `tools/e2e/drift/venues.mjs` opens one circuit of each of the eight settings (Mercer Island's the island's) with
   its own road; `--shots` races and shoots them at 390 and 320 px.

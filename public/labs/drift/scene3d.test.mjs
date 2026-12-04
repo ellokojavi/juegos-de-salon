@@ -133,7 +133,7 @@ ok('the grain is the same on both sides of the start: its hash takes no sin of a
   assert.ok(!/mod\(vW\.xy, *4096/.test(FS), 'the world is not wrapped');
 });
 
-ok('Mercer Island: the lake along the car\'s right the whole lap, dry land between the road and the shore and on the left', () => {
+ok('Mercer Island: the lake along the car\'s right the whole lap, dry land between the road and the shore and on the left, but on its beaches of black sand, where the water comes near', () => {
   const [, track, w] = worlds.find(([id]) => id === 'mercer');
   assert.equal(track.setting, 'island');
   assert.ok(w.shoreZ !== null && w.waters.count > 1000, 'the island\'s lake');
@@ -147,11 +147,20 @@ ok('Mercer Island: the lake along the car\'s right the whole lap, dry land betwe
     const [lx, ly] = off(p, -1, ISLAND.shore + 25), [hx, hy] = off(p, -1, 18), [ix, iy] = off(p, 1, 18);
     n++;
     if (w.groundZ(lx, ly) < w.shoreZ - 0.5) wet++;
-    assert.ok(w.groundZ(hx, hy) > w.shoreZ + 0.3, `${Math.round(p.s)} m: the houses' strip under water`);
+    const onBeach = w.water.onBeach(hx, hy);
+    assert.ok(onBeach || w.groundZ(hx, hy) > w.shoreZ + 0.3, `${Math.round(p.s)} m: the houses' strip under water`);
     assert.ok(w.groundZ(ix, iy) > w.shoreZ + 0.3, `${Math.round(p.s)} m: the island under water`);
   }
   // (where the road turns right hard, the lake's side is the inside of the bend and another stretch may be near)
   assert.ok(wet / n > 0.9, `the lake on the right at ${(wet / n * 100).toFixed(0)} % of the lap`);
+  // The beaches (the owner: «algunos espacios donde se vea la playa»): dry sand by the road, the water within 25 m
+  assert.ok(w.water.beaches.length >= 5, `${w.water.beaches.length} beaches`);
+  for (const b of w.water.beaches) {
+    const p = track.pts.find(q => q.s >= (b.s0 + b.s1) / 2);
+    const [sx, sy] = off(p, -1, ISLAND.sand + 1), [wx, wy] = off(p, -1, 25);
+    assert.ok(w.water.onBeach(sx, sy) && w.groundZ(sx, sy) > w.shoreZ + 0.2, `${Math.round(p.s)} m: the beach's sand under water`);
+    assert.ok(w.groundZ(wx, wy) < w.shoreZ, `${Math.round(p.s)} m: no water 25 m from the road on a beach`);
+  }
 });
 
 console.log(`\n${n} checks passed`);

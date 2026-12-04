@@ -261,6 +261,17 @@ export function addProp(m, it, { S, wetK = 1, shadow, face, z = 0, fans = null, 
     m.cone(x, y, z + r * 1.25, z + r * 2.25, r * 0.82, r * 0.25, 8, rgb(S.trees[v % S.trees.length][0], wetK * 1.12), tw + 0.4, true);
     m.cone(x, y, z + r * 1.85, z + r * 2.75, r * 0.6, 0, 7, mid, tw + 0.8);
     m.cone(x, y, z + r * 2.4, z + r * 3.15, r * 0.34, 0, 6, light, tw + 1.2);
+  } else if (it.kind === 'fir') {
+    // A Douglas fir of the island (2026-12-04, the owner: «árboles altos»): a bare trunk up to a fifth of its
+    // height, then six tiers of drooping needles, narrower each one, to a thin tip; about 7.5 r tall
+    const F = S.firs, Hf = r * 7.5, needles = F.needles.map(c => rgb(c, wetK));
+    shadow(m, x, y, r * 0.8, r * 1.6);
+    m.cone(x, y, z, z + Hf * 0.92, r * 0.17, r * 0.05, 6, rgb(F.trunk, wetK), tw, false);
+    for (let i = 0; i < 6; i++) {
+      const u = i / 6, z0 = z + Hf * (0.18 + u * 0.68), wide = r * (1.05 - u * 0.78);
+      m.cone(x, y, z0, z0 + Hf * 0.2, wide, wide * 0.18, 7, needles[(i + v) % needles.length], tw + i * 0.9, i === 0);
+    }
+    m.cone(x, y, z + Hf * 0.86, z + Hf, r * 0.22, 0, 6, rgb(F.tip, wetK), tw + 5);
   } else if (it.kind === 'dead') {
     const { trunk, branch, ember } = S.dead;
     shadow(m, x, y, r * 0.35, r * 1.4);

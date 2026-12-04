@@ -113,19 +113,22 @@ export const SETTINGS = {
     dust: [190, 160, 115], tint: null, tyre: 'rgba(60, 42, 24, A)',
   },
   // Mercer Island (the owner, 2026-12-04: «a la derecha del auto haya borde de lago continuo … entre el borde
-  // del lago y la pista agrega casas grandes»): a summer afternoon on the shore road, lawns and firs, the
-  // big houses between the road and the lake (ISLAND), the water beyond them all the way round
+  // del lago y la pista agrega casas grandes»; then «mucho más denso en casas y árboles y la arena debe ser negra
+  // … parecido al Pacific Northwest. Árboles altos, casas entre medio, gente y algunos espacios donde se vea la
+  // playa»): a grey summer afternoon, tall Douglas firs on both sides with the big houses among them, the lake
+  // beyond them all round, and now and then a beach of black sand down to the water, with people on it
   island: {
     surface: 'tarmac', hour: 'afternoon',
-    ground: '#4f7d3c', patches: ['rgba(120, 165, 80, 0.2)', 'rgba(40, 85, 35, 0.2)', 'rgba(170, 160, 110, 0.12)'],
-    shoulder: '#8a8a7a', road: '#55565c', ruts: null, lines: 'rgba(245, 245, 240, 0.8)', centre: 'rgba(255, 214, 90, 0.85)',
-    crowd: { shirts: ['#2f6bff', '#ffffff', '#7ee06a', '#ffd23f', '#ff7a1a', '#3ad1ff', '#e8443a', '#b38cff'], hat: 'cap', hats: ['#2f6bff', '#ffffff', '#1c1c22', '#7ee06a'] },
-    shadow: 'rgba(10, 30, 20, 0.38)', sun: [-0.9, -0.6],
-    trees: [['#1b3f2a', '#24553a', '#31694a'], ['#1f4630', '#2a5c40', '#386e50'], ['#173826', '#204b33', '#2c6043']], bush: ['#4a7f38', '#62994a'], rock: ['#8a877e', '#aca99e'], hay: null, dead: null,
-    oak: ['#3a7030', '#4a8a3c', '#62a24c'],
-    house: { walls: ['#f2efe6', '#d9e2e8', '#e8dcc4', '#b9c7cf', '#c79a6e', '#f4f1ea'], roofs: ['#3b3f47', '#5a4636', '#2f4a3a', '#6b6f76'], trim: '#ffffff', glass: '#9cc4dc', sand: '#d8c9a0', water: '#2c6a96', deep: '#22577f', shine: '#ffffff' },
-    props: { tree: 0.55, oak: 0.2, bush: 0.17, rock: 0.08 }, density: 1.05, gap: 4.5,
-    dust: [200, 200, 195], tint: null, tyre: 'rgba(20, 20, 24, A)',
+    ground: '#3f6a34', patches: ['rgba(90, 135, 60, 0.22)', 'rgba(30, 60, 30, 0.25)', 'rgba(110, 95, 70, 0.14)'],
+    shoulder: '#7d7d72', road: '#505157', ruts: null, lines: 'rgba(245, 245, 240, 0.8)', centre: 'rgba(255, 214, 90, 0.85)',
+    crowd: { shirts: ['#2f6bff', '#ffffff', '#7ee06a', '#ffd23f', '#ff7a1a', '#3ad1ff', '#e8443a', '#b38cff'], hat: 'beanie', hats: ['#2f6bff', '#e8443a', '#1c1c22', '#7ee06a'] },
+    shadow: 'rgba(8, 24, 14, 0.42)', sun: [-0.9, -0.6],
+    trees: [['#173322', '#1f452d', '#2a5a3a'], ['#1a3a26', '#234b32', '#2f5f40'], ['#13301e', '#1b4029', '#265436']], bush: ['#3e6f30', '#557f3c'], rock: ['#5a5853', '#76736b'], hay: null, dead: null,
+    oak: ['#2f6028', '#3d7834', '#4f8f40'],
+    firs: { trunk: '#4a3324', needles: ['#122b1c', '#183623', '#1f432b', '#163020'], tip: '#2a5636' },
+    house: { walls: ['#e9e6dc', '#c9d3d6', '#8a6e52', '#5f6b70', '#b39a7a', '#f1eee6', '#3e4a4c'], roofs: ['#2c3036', '#4a3c30', '#26372c', '#55595f'], trim: '#ffffff', glass: '#9cc4dc', sand: '#2a2927', water: '#2a5f86', deep: '#1f4c70', shine: '#ffffff' },
+    props: { fir: 0.62, tree: 0.1, oak: 0.06, bush: 0.16, rock: 0.06 }, density: 4, gap: 4,
+    dust: [190, 190, 185], tint: null, tyre: 'rgba(20, 20, 24, A)',
   },
 };
 export const SETTING_NAMES = Object.keys(SETTINGS);
@@ -241,11 +244,13 @@ export function lakeOf(track, edge = edgeDistance(track)) {
 /**
  * Mercer Island's shore (the owner, 2026-12-04): the road runs round the island anticlockwise, so its outside,
  * the car's right, is the lake. `shore` m past the road's edge the land ends; between them stand the big
- * houses, one every `every` m along the lake side, their fronts `out` m from the road's edge, facing it, on lawns with
- * shrubs and no tall tree, so the water shows past them from the car (and fewer houses on the island's side,
- * among its firs). Every layer reads the water from `waterOf`, so nothing stands in it.
+ * houses, one every `every` m along the lake side, their fronts `out` m from the road's edge, facing it, among
+ * tall firs, and more of them every `inland` m on the island's side. Every `beaches` m a stretch of `beach` m
+ * of the lake side is left open: no house and no tree, the ground going down to the water in black sand
+ * (`sand` m from the road's edge on), where the road runs within `low` m of its lowest, and `people` on it. Every layer reads the water from `waterOf`, so
+ * nothing stands in it.
  */
-export const ISLAND = { shore: 30, beach: 4, out: [5, 16], every: [26, 38], inland: [60, 110] };
+export const ISLAND = { shore: 30, beach: 4, out: [5, 14], every: [14, 20], inland: [18, 28], beaches: [300, 440], open: [55, 85], sand: 7, people: [7, 11], low: 3.5 };
 
 /** Whether (x, y) is inside a closed track's loop: rows of crossings `cell` m apart, read in O(crossings). */
 export function insideOf(track, cell = 6) {
@@ -267,12 +272,38 @@ export function insideOf(track, cell = 6) {
   };
 }
 
-/** The island's water: `wet(x, y)` (the lake, outside the loop past the shore) and the shore's distance; null off the island. */
+/**
+ * The island's water: `wet(x, y)` (the lake, outside the loop past the shore), the shore's distance, and its
+ * beaches (`beaches`, each `{ s0, s1 }` along the lap; `onBeach(x, y)` on the lake side of one); null off the island.
+ */
 export function waterOf(track) {
   if (track.setting !== 'island' || !track.loop) return null;
-  // (its own reach, cells of 80 m: the shore is 46 m out, past what the props' grid of 40 m always sees)
+  // (its own reach, cells of 80 m: the shore is 30 m out, past what the props' grid of 40 m always sees)
   const inside = insideOf(track), edge = edgeDistance(track, 80);
-  return { shore: ISLAND.shore, wet: (x, y) => !inside(x, y) && edge(x, y) > ISLAND.shore, inside, edge };
+  const rnd = seeded(`${track.id}:beaches`), beaches = [], L = track.length;
+  // (each where the road runs low, within `low` m of its lowest: a beach under a bluff read as a mistake;
+  // the next one is looked for from the end of the last, up to `beaches` m on)
+  const P = track.pts, low = Math.min(...P.map(p => p.e || 0)) + ISLAND.low;
+  const lowAll = (a, b) => P.every(p => p.s < a || p.s > b || (p.e || 0) <= low);
+  for (let s = 150 + rnd() * 100; s < L - 200;) {
+    const len = ISLAND.open[0] + rnd() * (ISLAND.open[1] - ISLAND.open[0]), next = ISLAND.beaches[0] + rnd() * (ISLAND.beaches[1] - ISLAND.beaches[0]);
+    let at = s;
+    while (at < s + next && !lowAll(at, at + len)) at += 10;
+    if (at < s + next && at + len < L - 60) { beaches.push({ s0: at, s1: at + len }); s = at + next; } else s += next;
+  }
+  // (a beach's ground: circles every 5 m along it on the lake side, reaching the water; read through a grid)
+  const spots = new Map(), R = ISLAND.shore / 2 + 4, gk = (x, y) => `${Math.floor(x / 20)},${Math.floor(y / 20)}`;
+  for (const p of track.pts) {
+    if (!beaches.some(b => p.s >= b.s0 && p.s <= b.s1)) continue;
+    const d = p.w / 2 + ISLAND.shore / 2, c = { x: p.x + Math.sin(p.h) * d, y: p.y - Math.cos(p.h) * d };
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
+      const k = `${Math.floor(c.x / 20) + i},${Math.floor(c.y / 20) + j}`;
+      if (!spots.has(k)) spots.set(k, []);
+      spots.get(k).push(c);
+    }
+  }
+  const onBeach = (x, y) => !inside(x, y) && (spots.get(gk(x, y)) || []).some(c => Math.hypot(c.x - x, c.y - y) < R);
+  return { shore: ISLAND.shore, wet: (x, y) => !inside(x, y) && edge(x, y) > ISLAND.shore, inside, edge, beaches, onBeach };
 }
 
 /** A camp's tent or van: how far its middle stands from the road's edge, m, and the room it takes (a radius, m). */
@@ -286,7 +317,7 @@ export const CAMP = { out: 9.5, r: 3, every: [170, 260] };
 export const BANNER = { len: 4.6, out: 4.6, z0: 2.0, z1: 3.5 };   // (held up by two fans since 2026-12-03: its foot just over their heads)
 
 /** The props' size range, m (radius). */
-const SIZE = { tree: [2.2, 4.2], dead: [1.6, 3], bush: [0.9, 1.8], rock: [0.6, 1.4], hay: [0.9, 1.1], stump: [0.5, 0.8], cactus: [0.5, 0.9], oak: [2.4, 4.4], building: [6, 11], house: [5.5, 8] };
+const SIZE = { tree: [2.2, 4.2], dead: [1.6, 3], bush: [0.9, 1.8], rock: [0.6, 1.4], hay: [0.9, 1.1], stump: [0.5, 0.8], cactus: [0.5, 0.9], oak: [2.4, 4.4], building: [6, 11], house: [5.5, 8], fir: [2.2, 3.4] };
 
 /**
  * Where the people stand on `track`: `{ stands, crowd, clear, pit, marshal }`. `stands` are the
@@ -453,17 +484,21 @@ export function scenery(track, setting) {
   const free = (x, y, r) => clear.every(c => Math.hypot(c.x - x, c.y - y) > c.r + r);
   const P = track.pts, blocks = [];
   // (on the island: dry land only, and the houses first, from a seed of their own)
-  const dry = (x, y, r) => !water || water.inside(x, y) || water.edge(x, y) + r < ISLAND.shore - 1;
-  if (water) for (const h of houses(track, water.edge, water, free)) { put(cells, h); clear.push({ x: h.x, y: h.y, r: h.r + 1.5 }); }
+  const dry = (x, y, r) => !water || water.inside(x, y) || (water.edge(x, y) + r < ISLAND.shore - 1 && !water.onBeach(x, y));
+  if (water) {
+    for (const h of houses(track, water.edge, water, free)) { put(cells, h); clear.push({ x: h.x, y: h.y, r: h.r + 1.5 }); }
+    for (const f of bathers(track, water)) { put(cells, f); clear.push({ x: f.x, y: f.y, r: 1.2 }); }
+  }
   for (let i = 0; i < P.length; i += 2) {
     const p = P[i], nx = -Math.sin(p.h), ny = Math.cos(p.h);
     for (const side of [-1, 1]) {
-      // Props: up to two every 4 m on each side, most of them near the road where the player sees them
-      for (let tries = 0; tries < 2; tries++) {
+      // Props: up to two every 4 m on each side (more where a setting is thicker than 2.5, the island's
+      // firs), most of them near the road where the player sees them
+      for (let tries = 0; tries < Math.max(2, Math.ceil(0.8 * S.density)); tries++) {
         if (rnd() >= 0.8 * S.density) continue;
         const kind = pick();
         const r = SIZE[kind][0] + rnd() * (SIZE[kind][1] - SIZE[kind][0]);
-        // (the island's lake side: lawns and shrubs between the houses, no tall tree hiding the water)
+        // (the island's lake side: firs between the houses, but no broad tree hiding the water)
         if (water && side === -1 && (kind === 'tree' || kind === 'oak')) continue;
         const d = p.w / 2 + (S.gap ?? 4.5) + r + Math.pow(rnd(), 2) * 50;
         const along = (rnd() - 0.5) * 4;
@@ -499,8 +534,28 @@ function houses(track, edge, water, free) {
       const d = p.w / 2 + ISLAND.out[0] + rnd() * (ISLAND.out[1] - ISLAND.out[0]) + r * 0.6;
       const x = p.x - Math.sin(p.h) * side * d, y = p.y + Math.cos(p.h) * side * d;
       const room = edge(x, y) > r * 0.6 + ISLAND.out[0] - 0.5 && free(x, y, r * 0.7) && !out.some(o => Math.hypot(o.x - x, o.y - y) < o.r + r + 2);
-      const lakeSide = side === -1 ? !water.inside(x, y) && edge(x, y) + r * 0.6 < ISLAND.shore - ISLAND.beach : water.inside(x, y);
+      const lakeSide = side === -1 ? !water.inside(x, y) && edge(x, y) + r * 0.6 < ISLAND.shore - ISLAND.beach && !water.onBeach(x, y) : water.inside(x, y);
       if (room && lakeSide) out.push({ kind: 'house', x, y, r, h: p.h - side * Math.PI / 2, v });
+    }
+  }
+  return out;
+}
+
+/**
+ * The people on the island's beaches (ISLAND.people on each), on the sand between the road and the water,
+ * watching the road: fans, as the crowds are, from a seed of their own.
+ */
+function bathers(track, water) {
+  const rnd = seeded(`${track.id}:bathers`), out = [], P = track.pts, L = track.length;
+  const near = s => P[Math.min(P.length - 1, Math.max(0, Math.round(s / (L / (P.length - 1)))))];
+  for (const b of water.beaches) {
+    const n = ISLAND.people[0] + Math.floor(rnd() * (ISLAND.people[1] - ISLAND.people[0] + 1));
+    for (let k = 0; k < n; k++) {
+      const p = near(b.s0 + 6 + rnd() * (b.s1 - b.s0 - 12)), d = p.w / 2 + ISLAND.sand + rnd() * 8;
+      const x = p.x + Math.sin(p.h) * d, y = p.y - Math.cos(p.h) * d;
+      if (water.onBeach(x, y) && water.edge(x, y) > ISLAND.sand - 1 && !out.some(o => Math.hypot(o.x - x, o.y - y) < 1.4)) {
+        out.push({ kind: 'fan', x, y, r: 0.5, v: Math.floor(rnd() * 32), ph: rnd() * Math.PI * 2 });
+      }
     }
   }
   return out;
