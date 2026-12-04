@@ -83,3 +83,47 @@ for (const r of [25, 40, 85, 140]) {
   assert.ok(edge(fullPx + 40) <= r + 1e-9, `${r}: never past the rim`);
 }
 console.log('✓ input: the mark\'s bottom fifth is red, and the dot touches it exactly when the brake begins');
+
+// The brake at the turn's end (the owner, 2026-12-04): only a push past full lock brakes, EDGE_PUSH px out, full EDGE_SPAN further
+{
+  const { edgeBrakeOf, edgeDot, edgeBand, DOT_R: R, EDGE_PUSH, EDGE_SPAN, EDGE_RANGE, controls } = await import('./input.js');
+  assert.equal(edgeBrakeOf(0), 0, 'at full lock: no brake, a sharp turn is not a brake');
+  assert.equal(edgeBrakeOf(EDGE_PUSH), 0, 'pushed up to the threshold: still none');
+  assert.equal(edgeBrakeOf(EDGE_PUSH + EDGE_SPAN), 1, 'further: full brake');
+  assert.ok(edgeBrakeOf(EDGE_PUSH + EDGE_SPAN / 2) > 0 && edgeBrakeOf(EDGE_PUSH + EDGE_SPAN / 2) < 1, 'graded between');
+  assert.ok(edgeBand(40) <= 6, 'the red rim is thin');
+  assert.ok(edgeDot(1, 0, EDGE_PUSH, 40) + R < 40 - edgeBand(40), 'at full lock the dot is still short of the red');
+  assert.equal(edgeDot(1, EDGE_PUSH, EDGE_PUSH, 40) + R, 40 - edgeBand(40), 'it touches the red as the brake begins');
+  assert.equal(edgeDot(1, EDGE_PUSH + EDGE_SPAN, EDGE_PUSH, 40) + R, 40, 'and reaches the rim at full brake');
+  assert.ok(EDGE_RANGE[0] <= EDGE_PUSH && EDGE_PUSH <= EDGE_RANGE[1]);
+
+  // A thumb on a fake stage: slid all the way left it brakes and the wheel stays at full lock left; down does not brake
+  const node = () => { const n = { style: { setProperty() {} }, classList: { add() {}, toggle() {} }, append() {}, remove() {} }; return n; };
+  const listeners = {};
+  const stage = { ...node(), clientWidth: 400, clientHeight: 700, addEventListener: (k, f) => { listeners[k] = f; },
+    getBoundingClientRect: () => ({ left: 0, top: 0, right: 400, width: 400, height: 700 }), setPointerCapture() {} };
+  const saved = { document: globalThis.document, addEventListener: globalThis.addEventListener };
+  globalThis.document = { createElement: node, addEventListener() {} };
+  globalThis.addEventListener = () => {};
+  try {
+    const c = controls(stage, { reach: 40, gas: 'auto', edgeBrake: true });
+    const ev = (x, y) => ({ pointerId: 1, button: 0, clientX: x, clientY: y, target: {}, preventDefault() {} });
+    listeners.pointerdown(ev(200, 500));
+    listeners.pointermove(ev(200, 600));
+    assert.equal(c.read().brake, 0, 'with the turning brake, down does not brake');
+    listeners.pointermove(ev(150, 500));
+    assert.equal(c.read().brake, 0, 'full lock left and 10 px past it: steering, no brake');
+    assert.equal(c.read().steer, -1);
+    listeners.pointermove(ev(140, 500));
+    assert.equal(c.read().brake, 0, '20 px past: the threshold, no brake yet');
+    listeners.pointermove(ev(120, 500));
+    const r = c.read();
+    assert.equal(r.brake, 1, 'pushed 40 px past: full brake');
+    assert.equal(r.steer, -1, 'and the wheel stays at full lock left');
+    assert.equal(r.go, false);
+    listeners.pointermove(ev(130, 500));
+    assert.equal(c.read().brake, 0, 'eased back in: the brake lets go at once');
+    c.dispose();
+  } finally { Object.assign(globalThis, saved); }
+}
+console.log('input edge brake ok');
