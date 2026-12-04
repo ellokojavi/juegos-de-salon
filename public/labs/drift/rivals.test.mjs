@@ -157,3 +157,11 @@ await ok('who the rivals are, in words: the players by name, the computers count
 });
 
 console.log(`\n${n} tests, all green`);
+
+await ok('beside the own record (easy: false): two rivals, never one slower than the player', () => {
+  // (the owner, 2026-12-04: «de no haber 2 jugadores mejores, 2 fantasmas que le representen algún tipo de desafío»)
+  const second = choose({ rows, me: { jid: rows[1].jid, t: rows[1].t }, virtual, n: 2, easy: false });
+  assert.equal(second.length, 2);
+  assert.ok(second.every(r => r.t < rows[1].t), JSON.stringify(second));
+  assert.deepEqual(who(choose({ rows, me: { jid: rows[5].jid, t: rows[5].t }, virtual, n: 2, easy: false })), ['P4', 'P5']);
+});

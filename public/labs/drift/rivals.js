@@ -37,6 +37,12 @@ import { weekOf } from './tracks.js';
 import { levelAt, raceOf } from './pacer.js';
 
 export const RIVALS = 3;
+/**
+ * The race the cover always starts (the owner, 2026-12-04: «siempre jugar contra el récord de uno mismo …
+ * más los 2 mejores jugadores por encima … de no haber 2 jugadores mejores, 2 fantasmas que le
+ * representen algún tipo de desafío»): the player's own record, by their name under a 👻, and ABOVE rivals.
+ */
+export const ABOVE = 2;
 /** The virtual drivers' skills, novice (0) to ace (3): closer where a skill learnt makes a big step (22 races, about 6 ms each). */
 export const LADDER = [0, 0.25, 0.4, 0.5, 0.75, 1, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.5, 1.6, 1.7, 1.8, 2, 2.25, 2.5, 2.75, 3];
 /** A real run faster than this share of the ace's time is not one a person drove. */
@@ -88,7 +94,7 @@ export function realistic(ghost, track, floor = 0) {
  * first, up to RIVALS; the places left go to a virtual driver EASY slower than `me.t` and to those above it, SPREAD apart. Rows are { jid, t, n, co }
  * already checked; `virtual` is the ladder. Fastest first.
  */
-export function choose({ rows = [], me = {}, virtual = [], n = RIVALS, rnd = Math.random }) {
+export function choose({ rows = [], me = {}, virtual = [], n = RIVALS, easy = true, rnd = Math.random }) {
   const mine = Number.isFinite(me.t) ? me.t : Infinity;
   const above = rows.filter(r => r.jid !== me.jid && r.t < mine).sort((a, b) => a.t - b.t);
   const out = above.slice(-n).map(r => ({ kind: 'real', jid: r.jid, n: r.n, co: r.co, t: r.t }));
@@ -101,7 +107,8 @@ export function choose({ rows = [], me = {}, virtual = [], n = RIVALS, rnd = Mat
   let slower = null;
   // (nobody faster at all: all three go beyond, none slower)
   const best = !out.length && !virtual.some(v => v.ghost.time < mine);
-  if (out.length < n && Number.isFinite(mine) && !best) {
+  // (`easy: false`, the race beside the player's own record: every fill is a challenge, none slower)
+  if (easy && out.length < n && Number.isFinite(mine) && !best) {
     const want = mine * (1 + EASY);
     slower = virtual.filter(v => v.ghost.time > mine + APART && v.ghost.time <= mine * (1 + EASY_MOST))
       .sort((a, b) => Math.abs(a.ghost.time - want) - Math.abs(b.ghost.time - want))[0] || null;

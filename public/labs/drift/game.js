@@ -46,8 +46,8 @@ import { pacerGhost, medalsOf, medalFor } from './pacer.js';
 import { paceNotes, notesAhead, arrowPath, bandOf } from './notes.js';
 import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, hastened, raceProgress, ghostName, SAMPLE_MS } from './ghost.js';
 import { order as standOrder } from './standings.js';
-import { loadTuning, openTuning, isTuned, save as saveView, GHOSTS, carChanges, resetCar } from './tuning.js';
-import { ladder, floorOf, realistic, choose as chooseRivals, thisWeek, rivalsWords } from './rivals.js';
+import { loadTuning, openTuning, isTuned, save as saveView, carChanges, resetCar } from './tuning.js';
+import { ladder, floorOf, realistic, choose as chooseRivals, thisWeek, rivalsWords, ABOVE } from './rivals.js';
 import { above, mine as boardMine, ghostOf, submit as boardSubmit } from './board.js';
 import { standIns, standRows, boardRows, standPick } from './cover-board.js';
 import { jugador } from '../../assets/js/jugador.js';
@@ -136,7 +136,7 @@ async function findRivals(track) {
   if (rank !== null) rank = rows.length + 1;
   // The real ones' runs, each checked; one that could not have been driven is dropped and the next taken
   for (let tries = 0; tries < 4; tries++) {
-    const picks = chooseRivals({ rows, me, virtual });
+    const picks = chooseRivals({ rows, me, virtual, n: ABOVE, easy: false });
     const real = p => p.kind === 'real' && !standOf.has(p.jid);
     const runs = await Promise.all(picks.map(p => real(p) ? ghostOf(J, track, p.jid).catch(() => null) : standOf.get(p.jid)?.ghost || null));
     const bad = picks.find((p, i) => real(p) && !(realistic(runs[i], track, floor) && runs[i].time === p.t));
@@ -149,9 +149,9 @@ async function findRivals(track) {
       // (a stand-in races under its ranking name, as a player would: not a plain `sim` ghost)
       return { ...p, ...(standOf.has(p.jid) ? { kind: 'stand' } : {}), name, ghost: { ...runs[i], sim: undefined, name } };
     });
-    return { rivals, rank: online !== null ? rank : null, profile: !!jid };
+    return { rivals, rank: online !== null ? rank : null, profile: !!jid, me: J?.yo()?.n || '' };
   }
-  return { rivals: [], rank: null, profile: !!jid };
+  return { rivals: [], rank: null, profile: !!jid, me: J?.yo()?.n || '' };
 }
 /* ---------------- The circuit's ranking on the cover (cover-board.js) ---------------- */
 const BD = { id: '', data: null, names: new Map(), tab: 'siempre' };
@@ -267,14 +267,19 @@ function paintRivals() {
   const box = $('#ghost-rivals');
   box.hidden = TEST;
   if (box.hidden) return;
-  if (view.ghost === 'mine') {
-    const def = stage(), own = def && loadGhost(def.id, builtOf(def).length);
-    box.replaceChildren(el('span', {}, own ? fmt(T.mineBest, { clock: finalClock(own.time) }) : T.mineNone));
-    return;
+  // (one race, no choice: the record, then the rivals above it)
+  const def = stage(), own = def && loadGhost(def.id, builtOf(def).length), d = RV.data;
+  // One sentence on exactly who (the owner, 2026-12-04: «juegas contra ti mismo y 2 mejores jugadores: …»,
+  // «… más un computador o más 2 computadores»); with no record yet, a second line says the first run makes it
+  const lines = [];
+  if (!d) lines.push(T.rivalsLoading);
+  else {
+    const names = d.rivals.filter(r => r.kind !== 'virtual').map(r => r.n || r.name), bots = d.rivals.length - names.length;
+    const list = new Intl.ListFormat(getLang(), { type: 'conjunction' });
+    const items = [own && d.rivals.length ? T.vsSelf : null, names.length === 2 ? fmt(T.vsTwo, { names: list.format(names) }) : names[0] || null, bots ? T.rivalsBots[Math.min(bots, T.rivalsBots.length) - 1] : null].filter(Boolean);
+    lines.push(items.length ? fmt(T.vsLine, { list: list.format(items) }) : T.rivalsNone);
   }
-  const d = RV.data;
-  if (!d) { box.replaceChildren(el('span', {}, T.rivalsLoading)); return; }
-  const lines = [d.rivals.length ? fmt(T.rivalsList, { list: rivalsWords(d.rivals, T.rivalsBots, getLang()) }) : T.rivalsNone];
+  if (own) lines.push(fmt(T.mineBest, { clock: finalClock(own.time) })); else lines.push(T.mineFirst);
   // (the player's place is the ranking's, under it: one number, not two)
   const nodes = lines.map(x => el('span', {}, x));
   // (signing in is the cover's «👤 Entrar», as on every cover: no line of its own here)
@@ -327,10 +332,11 @@ function begin(g, track) {
   $('#map').hidden = false;
   // The ghost of this circuit's record on this phone; a run is recorded only from its start
   G.own = TEST ? null : loadGhost(g.track.id, g.track.length);
-  // Who it races (the cover's pick): the three rivals found for this stage, or the record (the
-  // intermediate until there is one), also when no rival was found
-  const rivals = !TEST && view.ghost === 'rivals' && RV.id === g.track.id ? RV.data?.rivals || [] : [];
-  G.ghosts = rivals.map(r => r.ghost);
+  // Who it races: the player's own record, by their name under a 👻, and the rivals found above it
+  // (rivals.js ABOVE); with neither, the intermediate
+  const rivals = !TEST && RV.id === g.track.id ? RV.data?.rivals || [] : [];
+  const mine = G.own && rivals.length ? [{ ...G.own, name: `👻\u00a0${RV.data?.me || T.standRecord}` }] : [];
+  G.ghosts = [...mine, ...rivals.map(r => r.ghost)];
   G.ghost = TEST || G.ghosts.length ? null : G.own || pacerFor(g.track);
   G.board = null;
   // What the result's squares measure each stretch against: the record, or the intermediate until there is one
@@ -372,20 +378,8 @@ function renderHow() {
   $('#how').replaceChildren(...L.como.map((s, i) => el('li', {}, !i && isSpecial() ? L.comoStage : i === 1 && view.gas === 'auto' ? L.comoAuto : s)));
 }
 
-/** The cover's choice of ghost: my record, or the three rivals just above me (the owner, 2026-12-01), kept on this phone. */
-function renderGhostPick() {
-  const pick = $('#ghost-pick');
-  pick.setAttribute('aria-label', T.ghostLabel);
-  const name = { mine: T.ghostMine, rivals: T.ghostRivals };
-  const paint = () => {
-    pick.replaceChildren(...GHOSTS.map(k => el('button', {
-      type: 'button', class: view.ghost === k ? 'on' : '', 'aria-pressed': String(view.ghost === k), 'data-ghost': k,
-      onClick: () => { SFX.tap(); view.ghost = k; saveView(view); paint(); },
-    }, name[k])));
-    paintRivals();
-  };
-  paint();
-}
+/** Who the run races, under the week (no choice since 2026-12-04: the record and the rivals above it, rivals.js ABOVE). */
+function renderGhostPick() { paintRivals(); }
 
 /**
  * The cover's car (the redesign B1; the owner, 2026-12-01): its colour and its number, kept on this
