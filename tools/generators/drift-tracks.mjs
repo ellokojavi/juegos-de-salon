@@ -55,6 +55,7 @@ import { scenery, seeded, people, lakeOf, SETTINGS as LOOKS } from '../../public
 import { park, parked } from '../../public/labs/drift/finale.js';
 import { LEVELS, driver } from '../../public/labs/drift/pacer.js';
 import { race } from './drift-humans.mjs';
+import { difficultyOf, outside } from './drift-difficulty.mjs';
 import { paceNotes } from '../../public/labs/drift/notes.js';
 import { PROFILES, PROFILE_OF, VENUES, measure, breaks } from '../../public/labs/drift/profiles.js';
 
@@ -447,11 +448,13 @@ export function pool(kind = 'c', size = POOL) {
  * 180°; `tighten` the share of bends that close up halfway round; `red` the radii of the one bend a lap
  * tighter than TIGHT m where nothing else is (a red pace note, grade 1: every course has one).
  */
+/** The difficulty band's share the venues are drawn inside of, at each end (drift-difficulty.mjs `outside`). */
+const DRAW_MARGIN = 0.15;
 export const LAYOUT = {
-  desert: { n: [5, 6], radii: [110, 130, 160, 200], red: [30, 34, 38], redAng: [70, 110], ang: [40, 115], right: [35, 60], most: 150, short: [20, 40], plain: [20, 60], long: 0.2, longLen: [110, 160], ess: 0.25, chicane: 0, sweeper: 0.7, sweepR: [350, 500], sweepLen: [150, 200], forceChicane: 0, forceSweeper: 0.9, hairpins: 0, tighten: 0.25 },
+  desert: { n: [5, 7], radii: [45, 50, 58, 66, 75], red: [32, 36, 40], redAng: [70, 110], ang: [50, 120], right: [40, 90], most: 150, short: [20, 40], plain: [90, 150], long: 0.45, longLen: [170, 240], ess: 0.3, chicane: 0, sweeper: 0.3, sweepR: [350, 500], sweepLen: [150, 200], forceChicane: 0, forceSweeper: 0.95, hairpins: 0, tighten: 0.2 },
   lakes: { n: [11, 14], radii: [55, 65, 75, 90], red: [32, 36, 38], redAng: [60, 100], ang: [40, 100], short: [4, 18], plain: [12, 45], long: 0.08, longLen: [100, 140], ess: 0.85, chicane: 0, sweeper: 0.5, sweepR: [300, 400], forceChicane: 0, forceSweeper: 0, hairpins: 0, tighten: 0.3 },
-  city: { n: [10, 13], radii: [20, 24, 28], ang: [80, 100], short: [40, 70], plain: [45, 120], long: 0.25, longLen: [120, 170], ess: 0.5, chicane: 0.5, chicaneR: [40, 50], sweeper: 0, forceChicane: 1, forceSweeper: 0, hairpins: 0, tighten: 0 },
-  woods: { n: [16, 20], radii: [32, 38, 45, 52], ang: [35, 105], short: [3, 14], plain: [8, 30], long: 0.06, longLen: [70, 100], ess: 0.9, chicane: 0, sweeper: 0, forceChicane: 0, forceSweeper: 0, hairpins: 2, tighten: 0.15 },
+  city: { n: [8, 11], radii: [46, 50, 56, 62], red: [30, 34, 38], redAng: [80, 95], ang: [70, 95], short: [30, 55], plain: [35, 80], long: 0.25, longLen: [120, 170], ess: 0.5, chicane: 0.4, chicaneR: [45, 55], sweeper: 0, forceChicane: 1, forceSweeper: 0, hairpins: 0, tighten: 0 },
+  woods: { n: [16, 20], radii: [56, 60, 64, 68], red: [32, 36, 40], redAng: [60, 100], ang: [30, 55], right: [30, 50], short: [2, 8], plain: [4, 12], long: 0.04, longLen: [60, 90], ess: 0.9, chicane: 0, sweeper: 0, forceChicane: 0, forceSweeper: 0, hairpins: 2, tighten: 0.2 },
 };
 
 /** A venue's pieces, closed (as `pieces`, by its LAYOUT): null when 200 draws do not close. */
@@ -640,6 +643,9 @@ export function venueCircuit(setting, n, tries = 400) {
     if (par === null && stage.ramps) { delete stage.ramps; par = venueStandards(stage); }
     if (par === null && stage.fords) { delete stage.fords; par = venueStandards(stage); }
     if (par === null) continue;
+    // (as hard to drive as the rally's courses, not only as long: drift-difficulty.mjs BAND)
+    const off = outside(difficultyOf(E.buildTrack(stage)), DRAW_MARGIN);
+    if (off.length && no(`${setting} difficulty ${off[0].split(' ')[0]}`)) continue;
     return { ...stage, par };
   }
   return null;

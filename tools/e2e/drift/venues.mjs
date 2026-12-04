@@ -1,4 +1,4 @@
-// Drift (lab): the venues (the owner, 2026-12-04): each of the seven settings' circuits picked from the 🔧
+// Drift (lab): the venues (the owner, 2026-12-04): each of the eight settings' circuits (Mercer Island's the island's) picked from the 🔧
 // panel's list (`view.stage`), raced by the autopilot through the page's own loop, shot from the race camera
 // at the start and on the run (D-570). It asserts the circuit raced is the one picked, in its setting, with its
 // own road (profiles.js width), never on pixels. By default (CI) one width and one shot each, ~30 s: the
@@ -13,9 +13,9 @@ const OUT = output();
 let failures = 0;
 const ok = (cond, msg) => { console.log((cond ? '✓ ' : '✗ ') + msg); if (!cond) failures++; };
 const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
-// The seven: one circuit of each rally setting (meadow, forest, plain) and the four venues
-const ALL = { c01: 'meadow', c02: 'forest', c03: 'plain', v01: 'desert', v02: 'lakes', v03: 'city', v04: 'woods' };
-const WIDTH = { desert: 14, lakes: 12, city: 11, woods: 9.5, meadow: 12, forest: 12, plain: 12 };
+// The eight: one circuit of each rally setting (meadow, forest, plain), the four venues and Mercer Island
+const ALL = { c01: 'meadow', c02: 'forest', c03: 'plain', v01: 'desert', v02: 'lakes', v03: 'city', v04: 'woods', mercer: 'island' };
+const WIDTH = { desert: 14, lakes: 12, city: 11, woods: 9.5, island: 10.5, meadow: 12, forest: 12, plain: 12 };
 const shots = process.argv.includes('--shots');
 const only = arg('--only'), at = (arg('--at') || (shots ? '5,16' : '2')).split(',').map(Number);
 const widths = (arg('--widths') || (shots ? '390,320' : '390')).split(',').map(Number);
@@ -42,5 +42,5 @@ for (const width of widths) {
   }
   await b.close();
 }
-console.log(failures ? `✗ ${failures} failed` : '✓ venues: the seven settings raced and shot');
+console.log(failures ? `✗ ${failures} failed` : '✓ venues: the eight settings raced and shot');
 process.exit(failures ? 1 : 0);

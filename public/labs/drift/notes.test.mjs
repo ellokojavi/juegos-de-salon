@@ -32,7 +32,8 @@ ok('a straight road has no notes; one bend has one, its way and its grade', () =
 ok('every circuit reads between 3 and 30 bends, in order, each a real bend', () => {
   for (const t of circuits) {
     const notes = paceNotes(t);
-    assert.ok(notes.length >= 3 && notes.length <= 30, `${t.id}: ${notes.length} notes`);
+    // (30 on a circuit of 1 750 m, more on a longer lap: the island's is twice as long)
+    assert.ok(notes.length >= 3 && notes.length <= 30 * Math.max(1, t.length / 1750), `${t.id}: ${notes.length} notes`);
     for (let i = 0; i < notes.length; i++) {
       const a = notes[i];
       assert.ok(a.end >= a.s && a.grade >= 1 && a.grade <= 6 && (a.dir === 'L' || a.dir === 'R'), `${t.id}: ${JSON.stringify(a)}`);
