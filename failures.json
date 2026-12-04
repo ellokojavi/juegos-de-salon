@@ -8823,6 +8823,19 @@
         "stat": "3 file(s) +12 −5: changelog/retention-2026-12-03.md, docs/documentation.json, docs/retention.json"
       },
       "flaky": false
+    },
+    {
+      "run": 47240586528,
+      "check": "end-to-end",
+      "pr": 2112,
+      "branch": "drift-orientation",
+      "commit": "4e7cb802eca7b058da675ede93a05b0d6270e999",
+      "test": "(end-to-end)",
+      "error": "no failing test found in the log",
+      "signature": "f2f83772a2",
+      "date": "2026-12-04T01:26:07.305Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
