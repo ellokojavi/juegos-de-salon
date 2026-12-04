@@ -11,26 +11,13 @@
  * TAP s). The car also drifts by itself when the thumb is held near full lock (engine.js).
  * The keyboard is always on: ←/→ or A/D steer, ↑/W accelerates, ↓/S brakes, space drifts.
  *
- * The lab tries a second way to steer (a tester, 2026-12-01: «el control es difícil»), picked in the
- * 🔧 panel (`mode: 'point'`): the finger's place across the stage is the steering, its middle straight
- * ahead and POINT_FULL of the way to an edge full lock, wherever it landed; braking and drifting stay.
- * A bar across the stage, above the finger, shows where it is against the middle.
- *
- * And a second way to accelerate (a tester, 2026-12-02: «me gustaría que acelerara siempre automático…
- * tu dedo puede terminar en cualquier lado y obstruir tu visibilidad»), picked in the panel (`gas: 'auto'`):
- * the first touch starts the car and from then on it accelerates by itself, the thumb only steers and
- * brakes. Lifted, the wheel centres and the car goes on at full throttle; the next touch is a new centre.
- * A pause (or the panel) disarms it: the car waits for a touch again.
- *
- * With the car accelerating by itself the lab tries a third way (the owner, 2026-12-02: «doblar a la
- * izquierda o derecha manteniendo el dedo a la izquierda o la derecha del auto, en vez de mediante un
- * slider»), `mode: 'side'`: a finger down on one side of the car (the stage's middle) turns that way at
- * once, `base` of the lock, and slid further out, up to SIDE_REACH px from where it landed, up to full
- * lock; slid back in, the turn eases back through `base` to none, and over the middle it turns the other
- * way. Lifted, the car goes straight on. `base` stays under the drift's let-go (SIDE_MAX < TUNING.letGo):
- * with 0.3 a finger at rest never let a drift end, it went on dragging down the straights and its turbo
- * came late (the owner, 2026-12-02: «parece que lentifica al auto»). Down brakes as in the other ways. Its mark is a short bar just above the
- * finger: filled toward the turn as sharp as it is, red while braking.
+ * The car accelerates by itself (a tester, 2026-12-02: «me gustaría que acelerara siempre automático…
+ * tu dedo puede terminar en cualquier lado y obstruir tu visibilidad»; the only way since 2026-12-04, when the
+ * owner kept the circle: «ya nos casamos con la opción del círculo»): the first touch starts the car and from
+ * then on it accelerates by itself, the thumb only steers and brakes. Lifted, the wheel centres and the car
+ * goes on at full throttle; the next touch is a new centre. A pause disarms it: the car waits for a touch again.
+ * (`gas: 'hold'`, a finger held down, is kept for the engine's tests; the 🔧 panel no longer offers it, nor
+ * the two other ways to steer it tried: by the finger's place across the stage, and beside the car.)
  *
  * (Until v2 this was a circle that read the same thumb for the throttle, the brake and the wheel; and
  * before it two halves, a wheel and a pedal, and Simple and Pro.)
@@ -92,35 +79,11 @@ export const SOFT = 0.5;
 export const curve = x => x * (SOFT + (1 - SOFT) * x * x);
 /** The steering for a thumb `dx` (a share of reach) right of where it landed. */
 export const steerOf = dx => curve(clamp(dx, -1, 1));
-/** The steering of the point mode: the finger `x` px across a stage `width` px wide. */
-export const POINT_FULL = 0.8;
-export const pointSteer = (x, width) => curve(clamp((x - width / 2) / (POINT_FULL * width / 2), -1, 1));
-/** The ways to steer the lab offers: slide the thumb from where it landed, put it where the car should turn, or on the car's side to turn (only accelerating by itself). */
-export const MODES = ['drag', 'point', 'side'];
-/** The side way: px out from where the finger landed to full lock, and the share of the lock a touch gives at once (the panel sets it, up to SIDE_MAX). */
-export const SIDE_REACH = 40, SIDE_BASE = 0.15, SIDE_MAX = 0.2;
-/** The side way's px in from where the finger landed to no turn at all: the same slope as out to full lock. */
-export const sideIn = (base = SIDE_BASE) => SIDE_REACH * base / (1 - base);
-/** The side way's steering: `side` −1 (left of the car) or 1, the finger `out` px out from its anchor (in, below 0). */
-export const sideSteer = (side, out, base = SIDE_BASE) => side * clamp(base + (1 - base) * out / SIDE_REACH, 0, 1);
-/**
- * The side way's anchor after the finger moved to `x` (px), the car at `cx`: on the other side of the car it
- * starts again where the finger is; slid back in past no turn (sideIn), it comes in with the finger;
- * slid further out than SIDE_REACH, it follows, so the way back answers at once.
- */
-export function sideAnchor(a, x, cx, base = SIDE_BASE) {
-  const side = x < cx ? -1 : x > cx ? 1 : a.side || 1;
-  if (side !== a.side) return { side, x0: x };
-  const out = (x - a.x0) * side, inward = sideIn(base);
-  return { side, x0: out < -inward ? x + side * inward : out > SIDE_REACH ? x - side * SIDE_REACH : a.x0 };
-}
-/** The ways to accelerate the lab offers: a finger held down (the game's), or by itself from the first touch. */
-export const GAS = ['hold', 'auto'];
 /**
  * Whether the car accelerates: never while braking; with a thumb down or ↑; and in the `auto` way once
  * `armed` (a touch or a key since the start or the last pause), the thumb lifted or not.
  */
-export const goOf = ({ gas = 'hold', armed = false, thumb = false, key = false, brake = 0 }) => brake === 0 && (thumb || key || (gas === 'auto' && armed));
+export const goOf = ({ gas = 'auto', armed = false, thumb = false, key = false, brake = 0 }) => brake === 0 && (thumb || key || (gas === 'auto' && armed));
 /** The brake for a thumb `dy` (a share of reach) below where it landed, the brake beginning at `from`. */
 export const brakeOf = (dy, from = BRAKE_FROM) => clamp((dy - from) / (brakeFull(from) - from), 0, 1);
 /**
@@ -165,25 +128,18 @@ const LIFT = 56;
  * @param {HTMLElement} stage   the element touched (it carries `touch-action: none` in the CSS)
  * @param {object} [o]
  * @param {number} [o.reach]    px of thumb travel for full steering
- * @param {'drag' | 'point' | 'side'} [o.mode]  how the thumb steers (MODES; 'side' only with gas 'auto', else 'drag')
- * @param {number} [o.sideBase]  the side way's share of the lock a touch gives at once
  * @param {'hold' | 'auto'} [o.gas]  how the car accelerates (GAS)
  * @param {number} [o.autoBrake]  with `gas: 'auto'`, the share of the travel down where the brake begins
  * @param {boolean} [o.edgeBrake]  brake at the turn's end instead of sliding down
  * @param {number} [o.edgePush]  then, the px pushed past full lock where the brake begins
  * @param {() => void} [o.onFirst]   called on the first input of a run (the hint leaves)
  */
-export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoBrake = AUTO_BRAKE, sideBase = SIDE_BASE, edgeBrake = false, edgePush = EDGE_PUSH, onFirst = () => {} } = {}) {
+export function controls(stage, { reach = 85, gas = 'auto', autoBrake = AUTO_BRAKE, edgeBrake = false, edgePush = EDGE_PUSH, onFirst = () => {} } = {}) {
   edgePush = clamp(edgePush, EDGE_RANGE[0], EDGE_RANGE[1]);
-  // (on the car's side to turn needs the car accelerating by itself: a finger down always turns)
-  if (mode === 'side' && gas !== 'auto') mode = 'drag';
-  // (a touch's turn stays under the drift's let-go, whatever an older panel saved)
-  sideBase = clamp(sideBase, 0, SIDE_MAX);
   // Where the brake begins and is full, as shares of the travel: further down with the car accelerating by itself
   const from = gas === 'auto' ? clamp(autoBrake, BRAKE_RANGE[0], BRAKE_RANGE[1]) : BRAKE_FROM, full = brakeFull(from);
   const drop = Math.max(reach, BRAKE_REACH);
-  // (the brake at the turn's end reads the thumb that slides; the other ways keep the brake down)
-  const edge = edgeBrake && mode === 'drag';
+  const edge = edgeBrake;
   const braking = t => edge ? edgeBrakeOf(t.over || 0, edgePush) : brakeOf(sagOf(t.x - t.x0, t.y - t.y0) / drop, from);
   const touches = new Map();   // id → { role: 'thumb' | 'hand', x0, y0, x, y, at, ring, dot, gx, gy }
   const keys = new Set();
@@ -194,8 +150,6 @@ export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoB
 
   /** The thumb's mark, drawn just above where it landed (below it when it lands near the top), kept inside the stage. */
   function mark(t) {
-    if (mode === 'point') return bar(t);
-    if (mode === 'side') return sideMark(t);
     const ring = document.createElement('div');
     ring.className = 'dr-touch dr-touch--circle';
     Object.assign(ring.style, { width: `${2 * reach}px`, height: `${2 * reach}px` });
@@ -213,52 +167,8 @@ export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoB
     t.gx = x; t.gy = clamp(y, tall / 2 + 8, Math.max(tall / 2 + 8, r.height - tall / 2 - 8));
     place(t);
   }
-  /** The point mode's mark: a bar across the stage above the finger, its middle marked, a dot where the finger is. */
-  function bar(t) {
-    const ring = document.createElement('div');
-    ring.className = 'dr-touch-bar';
-    const dot = document.createElement('div');
-    dot.className = 'dr-touch-dot';
-    ring.append(dot);
-    stage.append(ring);
-    t.ring = ring; t.dot = dot; t.bar = true;
-    const r = box();
-    t.left = r.left; t.width = r.width;
-    let y = t.y0 - r.top - LIFT;
-    if (y < 40) y = t.y0 - r.top + LIFT;
-    ring.style.top = `${y}px`;
-    place(t);
-  }
-  /** The side way's mark: a short bar just above the finger, filled from its middle toward the turn. */
-  function sideMark(t) {
-    const r = box();
-    t.cx = r.left + r.width / 2; t.left = r.left; t.top = r.top;
-    Object.assign(t, sideAnchor({}, t.x, t.cx, sideBase));
-    const ring = document.createElement('div');
-    ring.className = 'dr-touch-side';
-    const dot = document.createElement('div');
-    dot.className = 'dr-touch-side-fill';
-    ring.append(dot);
-    stage.append(ring);
-    t.ring = ring; t.dot = dot; t.sideMark = true;
-    place(t);
-  }
   function place(t) {
     if (!t.ring) return;
-    if (t.sideMark) {
-      let y = t.y - t.top - LIFT;
-      if (y < 40) y = t.y - t.top + LIFT;
-      Object.assign(t.ring.style, { left: `${t.x - t.left}px`, top: `${y}px` });
-      const s = sideSteer(t.side, (t.x - t.x0) * t.side, sideBase);
-      Object.assign(t.dot.style, { width: `${Math.abs(s) * 50}%`, left: s < 0 ? 'auto' : '50%', right: s < 0 ? '50%' : 'auto' });
-      t.ring.classList.toggle('dr-touch--brake', braking(t) > 0);
-      return;
-    }
-    if (t.bar) {
-      t.dot.style.left = `${clamp(t.x - t.left, 0, t.width)}px`;
-      t.ring.classList.toggle('dr-touch--brake', braking(t) > 0);
-      return;
-    }
     t.ring.style.left = `${t.gx}px`;
     t.ring.style.top = `${t.gy}px`;
     // The dot inside the mark: where the thumb is against its centre (up is not read); down, it enters the
@@ -300,14 +210,11 @@ export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoB
     ({ x: t.x, y: t.y } = at(ev));
     // The centre follows a thumb gone past its travel (sideways, and down past the full brake)
     if (t.role === 'thumb') {
-      if (t.sideMark) { const a = sideAnchor(t, t.x, t.cx, sideBase); t.side = a.side; t.x0 = a.x0; }
-      else {
-        // (pushed past full lock: how far, for the brake at the turn's end; back inside, none)
-        const dx = t.x - t.x0, side = Math.sign(dx);
-        if (Math.abs(dx) >= reach) { t.over = (side === t.overSide ? t.over || 0 : 0) + Math.abs(dx) - reach; t.overSide = side; }
-        else t.over = 0;
-        t.x0 = follow(t.x0, t.x, reach);
-      }
+      // (pushed past full lock: how far, for the brake at the turn's end; back inside, none)
+      const dx = t.x - t.x0, side = Math.sign(dx);
+      if (Math.abs(dx) >= reach) { t.over = (side === t.overSide ? t.over || 0 : 0) + Math.abs(dx) - reach; t.overSide = side; }
+      else t.over = 0;
+      t.x0 = follow(t.x0, t.x, reach);
       // (the arc's allowance kept, or a thumb turning hard could never reach the full brake)
       const give = t.y - t.y0 - sagOf(t.x - t.x0, t.y - t.y0);
       t.y0 = Math.max(t.y0, t.y - drop * full - give);
@@ -351,7 +258,7 @@ export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoB
       const pushed = t ? braking(t) : 0;
       const brake = Math.max(pushed, stop ? 1 : 0);
       // (braking at the turn's end, the wheel stays at full lock that way)
-      const wheel = !t ? 0 : edge && pushed > 0 ? t.overSide : t.sideMark ? sideSteer(t.side, (t.x - t.x0) * t.side, sideBase) : t.bar ? pointSteer(t.x - t.left, t.width) : steerOf((t.x - t.x0) / reach);
+      const wheel = !t ? 0 : edge && pushed > 0 ? t.overSide : steerOf((t.x - t.x0) / reach);
       return {
         steer: clamp(wheel + (R ? 1 : 0) - (L ? 1 : 0), -1, 1),
         go: goOf({ gas, armed, thumb: !!t, key: up, brake }),
