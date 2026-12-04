@@ -296,6 +296,25 @@ for (const width of [375, 320]) {
     ok(soft.brake === 0 && hard.brake > 0.5 && sag.brake === 0 && band === '80%', `${width}: auto, 40 px steering: 40 px down does not brake, nor 55 px while turning, 80 px does; the mark's bottom fifth is red (${soft.brake}, ${sag.brake}, ${hard.brake.toFixed(2)}, ${band})`);
     await b.evaluate('window.__drift.pause(); window.__drift.unpause(); 1');
     ok(await gas() === false, `${width}: auto: after a pause it waits for a touch again`);
+    // The lab's brake at the turn's end (the owner, 2026-12-04), as the 🔧 panel saves it: the mark's sides red,
+    // the thumb all the way to a side brakes with the wheel at full lock that way; down does not brake
+    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 7, tuning: {}, view: { gas: 'auto', reach: 40, edgeBrake: true } })); 1`);
+    await b.go(URL);
+    await b.evaluate("document.getElementById('btn-play').click(); 1");
+    ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 7000), `${width}: edge brake: the stage opens`);
+    const cx = sb.x + sb.width / 2, input = async () => JSON.parse(await b.evaluate('JSON.stringify(window.__drift.input)'));
+    await at('pointerdown', cx);
+    await yDown(80);
+    const down = await input();
+    await at('pointermove', cx - 30);
+    const turning = await input(), marked = await b.evaluate("(r => r.classList.contains('dr-touch--edge') && !r.classList.contains('dr-touch--brake'))(document.querySelector('.dr-touch--circle'))");
+    await b.shot(`edge-band-${width}`);
+    await at('pointermove', cx - 45);
+    const edge = await input(), edgeRed = await b.evaluate("document.querySelector('.dr-touch--circle').classList.contains('dr-touch--brake')");
+    await b.shot(`edge-brake-${width}`);
+    await at('pointerup', cx - 45);
+    ok(down.brake === 0 && turning.brake === 0 && turning.steer < -0.3 && marked, `${width}: edge brake: down does not brake, three quarters left steers left, the mark's sides are red (${down.brake}, ${turning.steer.toFixed(2)})`);
+    ok(edge.brake === 1 && edge.steer === -1 && edgeRed, `${width}: edge brake: all the way left brakes fully, the wheel at full lock left, the mark red (${edge.brake}, ${edge.steer})`);
     // A car value nudged in the panel and kept (the owner drove a slower car a day without knowing,
     // 2026-12-02): the cover says which, one tap back; the panel folds the car's values, marked
     await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 7, tuning: { top: 38 }, view: { gas: 'hold', reach: 85 } })); 1`);

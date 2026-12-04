@@ -124,6 +124,21 @@ export const goOf = ({ gas = 'hold', armed = false, thumb = false, key = false, 
 /** The brake for a thumb `dy` (a share of reach) below where it landed, the brake beginning at `from`. */
 export const brakeOf = (dy, from = BRAKE_FROM) => clamp((dy - from) / (brakeFull(from) - from), 0, 1);
 /**
+ * The brake at the turn's end (the owner, 2026-12-04: «en vez de hacer hacia abajo con el dedo para frenar,
+ * el freno se active cuando una curva es extrema»), picked in the 🔧 panel (`edgeBrake`): the thumb slid
+ * past `from` of its way to full lock, to either side, brakes, full at the end of it, while the wheel stays
+ * at full lock that way, so the car brakes without leaving the bend. The brake down is off then (↓ still brakes).
+ * The mark shows it: its sides red from there out, the whole mark red while braking.
+ */
+export const EDGE_FROM = 0.85, EDGE_RANGE = [0.7, 0.95];
+/** Where the mark's dot sits aside from its middle, px, for a thumb `share` of its way to full lock: its edge at the red (`from` of the radius `r`) as the brake begins, at the rim as it is full. */
+export function edgeDot(share, from, r, dotR = DOT_R) {
+  const a = Math.min(1, Math.abs(share)), touch = Math.max(0, from * r - dotR), rim = Math.max(touch, r - dotR);
+  return Math.sign(share) * (a <= from ? touch * a / from : touch + (rim - touch) * (a - from) / (1 - from));
+}
+/** The brake for a thumb `share` of its way to full lock (either side), the brake beginning at `from`. */
+export const edgeBrakeOf = (share, from = EDGE_FROM) => clamp((Math.abs(share) - from) / (1 - from), 0, 1);
+/**
  * Where the thumb's landing point is after the thumb moved to `p` (px): it follows a thumb gone further
  * than `most` px from it, so the way back answers at once.
  */
@@ -140,9 +155,12 @@ const LIFT = 56;
  * @param {number} [o.sideBase]  the side way's share of the lock a touch gives at once
  * @param {'hold' | 'auto'} [o.gas]  how the car accelerates (GAS)
  * @param {number} [o.autoBrake]  with `gas: 'auto'`, the share of the travel down where the brake begins
+ * @param {boolean} [o.edgeBrake]  brake at the turn's end instead of sliding down
+ * @param {number} [o.edgeFrom]  then, the share of the way to full lock where the brake begins
  * @param {() => void} [o.onFirst]   called on the first input of a run (the hint leaves)
  */
-export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoBrake = AUTO_BRAKE, sideBase = SIDE_BASE, onFirst = () => {} } = {}) {
+export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoBrake = AUTO_BRAKE, sideBase = SIDE_BASE, edgeBrake = false, edgeFrom = EDGE_FROM, onFirst = () => {} } = {}) {
+  edgeFrom = clamp(edgeFrom, EDGE_RANGE[0], EDGE_RANGE[1]);
   // (on the car's side to turn needs the car accelerating by itself: a finger down always turns)
   if (mode === 'side' && gas !== 'auto') mode = 'drag';
   // (a touch's turn stays under the drift's let-go, whatever an older panel saved)
@@ -150,7 +168,13 @@ export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoB
   // Where the brake begins and is full, as shares of the travel: further down with the car accelerating by itself
   const from = gas === 'auto' ? clamp(autoBrake, BRAKE_RANGE[0], BRAKE_RANGE[1]) : BRAKE_FROM, full = brakeFull(from);
   const drop = Math.max(reach, BRAKE_REACH);
-  const braking = t => brakeOf(sagOf(t.x - t.x0, t.y - t.y0) / drop, from);
+  // The thumb's share of its way to full lock, signed (right positive)
+  const share = t => t.sideMark ? t.side * Math.max(0, (t.x - t.x0) * t.side) / SIDE_REACH
+    : t.bar ? (t.x - t.left - t.width / 2) / (POINT_FULL * t.width / 2) : (t.x - t.x0) / reach;
+  const braking = t => edgeBrake ? edgeBrakeOf(share(t), edgeFrom) : brakeOf(sagOf(t.x - t.x0, t.y - t.y0) / drop, from);
+  // (the red at the sides begins `edgeFrom` of the radius out; the dot is drawn so its edge touches it as the
+  // brake begins and reaches the rim as it is full, edgeDot)
+  const edgeIn = r => edgeFrom * r;
   const touches = new Map();   // id → { role: 'thumb' | 'hand', x0, y0, x, y, at, ring, dot, gx, gy }
   const keys = new Set();
   const off = new AbortController();
@@ -165,6 +189,7 @@ export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoB
     const ring = document.createElement('div');
     ring.className = 'dr-touch dr-touch--circle';
     Object.assign(ring.style, { width: `${2 * reach}px`, height: `${2 * reach}px` });
+    if (edgeBrake) { ring.classList.add('dr-touch--edge'); ring.style.setProperty('--edge', `${(reach - edgeIn(reach)) / (2 * reach) * 100}%`); }
     // (its bottom fifth is red, the brake: the CSS's --brake-from; the dot's edge touches it as the brake begins, ringDrop)
     const dot = document.createElement('div');
     dot.className = 'dr-touch-dot';
@@ -189,6 +214,7 @@ export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoB
     t.ring = ring; t.dot = dot; t.bar = true;
     const r = box();
     t.left = r.left; t.width = r.width;
+    if (edgeBrake) { ring.classList.add('dr-touch--edge'); ring.style.setProperty('--edge', `${(1 - edgeFrom * POINT_FULL) * 50}%`); }
     let y = t.y0 - r.top - LIFT;
     if (y < 40) y = t.y0 - r.top + LIFT;
     ring.style.top = `${y}px`;
@@ -201,6 +227,7 @@ export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoB
     Object.assign(t, sideAnchor({}, t.x, t.cx, sideBase));
     const ring = document.createElement('div');
     ring.className = 'dr-touch-side';
+    if (edgeBrake) { ring.classList.add('dr-touch--edge'); ring.style.setProperty('--edge', `${(1 - edgeFrom) * 50}%`); }
     const dot = document.createElement('div');
     dot.className = 'dr-touch-side-fill';
     ring.append(dot);
@@ -228,7 +255,7 @@ export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoB
     t.ring.style.top = `${t.gy}px`;
     // The dot inside the mark: where the thumb is against its centre (up is not read); down, it enters the
     // red fifth as the brake begins and reaches its deep red as the brake is full
-    const dx = clamp(t.x - t.x0, -reach, reach), dy = ringDrop(sagOf(t.x - t.x0, t.y - t.y0), from * drop, full * drop, reach);
+    const dx = edgeBrake ? edgeDot(share(t), edgeFrom, reach) : clamp(t.x - t.x0, -reach, reach), dy = edgeBrake ? 0 : ringDrop(sagOf(t.x - t.x0, t.y - t.y0), from * drop, full * drop, reach);
     t.dot.style.transform = `translate(${dx}px, ${dy}px)`;
     t.ring.classList.toggle('dr-touch--brake', braking(t) > 0);
   }
@@ -307,9 +334,12 @@ export function controls(stage, { reach = 85, mode = 'drag', gas = 'hold', autoB
       const hand = all.some(x => x.role === 'hand') || performance.now() < tapUntil;
       const L = keys.has('ArrowLeft') || keys.has('KeyA'), R = keys.has('ArrowRight') || keys.has('KeyD');
       const up = keys.has('ArrowUp') || keys.has('KeyW'), stop = keys.has('ArrowDown') || keys.has('KeyS');
-      const brake = Math.max(t ? braking(t) : 0, stop ? 1 : 0);
+      const edge = t ? braking(t) : 0;
+      const brake = Math.max(edge, stop ? 1 : 0);
+      // (braking at the turn's end, the wheel stays at full lock that way)
+      const wheel = !t ? 0 : edgeBrake && edge > 0 ? Math.sign(share(t)) : t.sideMark ? sideSteer(t.side, (t.x - t.x0) * t.side, sideBase) : t.bar ? pointSteer(t.x - t.left, t.width) : steerOf((t.x - t.x0) / reach);
       return {
-        steer: clamp((!t ? 0 : t.sideMark ? sideSteer(t.side, (t.x - t.x0) * t.side, sideBase) : t.bar ? pointSteer(t.x - t.left, t.width) : steerOf((t.x - t.x0) / reach)) + (R ? 1 : 0) - (L ? 1 : 0), -1, 1),
+        steer: clamp(wheel + (R ? 1 : 0) - (L ? 1 : 0), -1, 1),
         go: goOf({ gas, armed, thumb: !!t, key: up, brake }),
         brake,
         drift: keys.has('Space') || hand,
