@@ -8885,7 +8885,11 @@
       "error": "✗ 320: a tap of a second finger drifts",
       "signature": "05383009bf",
       "date": "2026-12-04T16:50:31.404Z",
-      "fix": null,
+      "fix": {
+        "commit": "c58b3228825c0b1c952205a6b5abd48c6a8ac90f",
+        "date": "2026-12-04T17:04:30.265Z",
+        "stat": "2 file(s) +5 −3: changelog/drift-wheel-icon.md, tools/e2e/drift/game.mjs"
+      },
       "flaky": false
     },
     {
