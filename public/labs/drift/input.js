@@ -88,33 +88,49 @@ export const goOf = ({ gas = 'auto', armed = false, thumb = false, key = false, 
 export const brakeOf = (dy, from = BRAKE_FROM) => clamp((dy - from) / (brakeFull(from) - from), 0, 1);
 /**
  * The brake at the turn's end (the owner, 2026-12-04: «en vez de hacer hacia abajo con el dedo para frenar,
- * el freno se active cuando una curva es extrema»), picked in the 🔧 panel (`edgeBrake`), with the thumb
- * that slides: past full lock, the thumb pushed EDGE_PUSH px further out (the panel sets it, EDGE_RANGE)
- * brakes, fully EDGE_SPAN px beyond, while the wheel stays at full lock that way, so the car brakes without
- * leaving the bend. A sharp turn alone never reaches it: it takes a push over the normal (the owner, the
- * same day: «el esfuerzo hecho por el usuario sea por sobre lo normal»). The brake down is off then (↓ still
- * brakes). The mark shows it: a thin red rim at its sides (EDGE_BAND of the radius, at least EDGE_BAND_MIN
- * px); the dot nears it as the push grows, its edge touches it as the brake begins, and the whole mark
- * turns red while braking.
+ * el freno se active cuando una curva es extrema»), picked in the 🔧 panel (`edgeBrake`): past full lock, the
+ * thumb pushed EDGE_PUSH px further out (the panel sets it, EDGE_RANGE, up to 80 px the same day: «necesito más
+ * rango») brakes, fully EDGE_SPAN px beyond, while the wheel stays at full lock that way, so the car brakes
+ * without leaving the bend. A sharp turn alone never reaches it (the owner: «el esfuerzo hecho por el usuario
+ * sea por sobre lo normal»). The brake down is off then (↓ still brakes).
+ * The mark grows with the push (the owner: «aumenta el tamaño del círculo para que se vea la progresión»): its
+ * radius is the thumb's whole way out, `edgeRadius`, the dot following it px for px: a faint line where the
+ * wheel reaches full lock, the push beyond it, and a red rim, EDGE_SPAN px, the brake; its edge touches the red
+ * as the brake begins, the rim as it is full, and the whole mark turns red while braking.
  */
-export const EDGE_PUSH = 20, EDGE_RANGE = [10, 40], EDGE_SPAN = 15, EDGE_BAND = 0.12, EDGE_BAND_MIN = 5;
+export const EDGE_PUSH = 20, EDGE_RANGE = [10, 80], EDGE_SPAN = 15;
 /** The brake for a thumb pushed `over` px past full lock, the brake beginning `push` px out. */
 export const edgeBrakeOf = (over, push = EDGE_PUSH) => clamp((over - push) / EDGE_SPAN, 0, 1);
-/** The red rim's width, px, in a mark of radius `r`. */
-export const edgeBand = r => Math.max(EDGE_BAND_MIN, EDGE_BAND * r);
-/** The dot's last px of travel before the red, shown while the thumb pushes past full lock. */
-const EDGE_NEAR = 6;
+/** The mark's radius with the brake at the turn's end: full lock, the push, the brake's span. */
+export const edgeRadius = (reach, push = EDGE_PUSH) => reach + push + EDGE_SPAN;
 /**
- * Where the mark's dot sits aside from its middle, px (unsigned), in a mark of radius `r`: `share` of the way
- * to full lock, then `over` px past it: its edge EDGE_NEAR px shy of the red at full lock, touching it as the
- * brake begins (`push`), at the rim as it is full.
+ * Where the mark's dot sits aside from its middle, px (unsigned), for a thumb `out` px from where it landed
+ * (past full lock, the steering's travel plus the push): its edge touches the red as the brake begins (`out`
+ * = reach + push) and reaches the rim as it is full.
  */
-export function edgeDot(share, over, push, r, dotR = DOT_R) {
-  const inner = r - edgeBand(r), touch = Math.max(0, inner - dotR), near = Math.max(0, touch - EDGE_NEAR);
-  if (over <= 0) return near * Math.min(1, Math.abs(share));
-  if (over <= push) return near + (touch - near) * over / push;
-  return touch + (r - dotR - touch) * Math.min(1, (over - push) / EDGE_SPAN);
+export function edgeDot(out, push, reach, dotR = DOT_R) {
+  const r = edgeRadius(reach, push), inner = reach + push, touch = Math.max(0, inner - dotR);
+  if (out <= inner) return touch * Math.max(0, out) / inner;
+  return touch + (r - dotR - touch) * Math.min(1, (out - inner) / EDGE_SPAN);
 }
+/**
+ * The mark with the brake at the turn's end, an SVG `2 rad` wide and `tall` high: a circle of radius `rad` with
+ * its poles cut flat, a faint line where the wheel reaches full lock (`reach` out), a red EDGE_SPAN at its sides.
+ */
+export function edgeShape(rad, reach, tall) {
+  const h = Math.min(tall, 2 * rad), w = Math.sqrt(Math.max(0, rad * rad - (h / 2) ** 2)), W = 2 * rad;
+  const f = n => +n.toFixed(2);
+  const d = `M${f(rad - w)} 0H${f(rad + w)}A${rad} ${rad} 0 0 1 ${f(rad + w)} ${h}H${f(rad - w)}A${rad} ${rad} 0 0 1 ${f(rad - w)} 0Z`;
+  const id = `dr-cut-${rad}-${h}`;
+  return `<svg class="dr-shape" width="${W}" height="${h}" viewBox="-1 -1 ${W + 2} ${h + 2}" aria-hidden="true">`
+    + `<defs><clipPath id="${id}"><path d="${d}"/></clipPath></defs>`
+    + `<path class="dr-shape-fill" d="${d}"/>`
+    + `<g clip-path="url(#${id})"><rect class="dr-shape-brake" x="0" y="0" width="${EDGE_SPAN}" height="${h}"/><rect class="dr-shape-brake" x="${W - EDGE_SPAN}" y="0" width="${EDGE_SPAN}" height="${h}"/>`
+    + `<circle class="dr-shape-lock" cx="${rad}" cy="${h / 2}" r="${reach}"/></g>`
+    + `<path class="dr-shape-line" d="${d}"/></svg>`;
+}
+/** The mark's opacity the panel offers (the owner: «dale opacity al 50 % … permite variarlo»). */
+export const MARK_OPACITY = 0.5, OPACITY_RANGE = [0.2, 1];
 /**
  * Where the thumb's landing point is after the thumb moved to `p` (px): it follows a thumb gone further
  * than `most` px from it, so the way back answers at once.
@@ -131,11 +147,13 @@ const LIFT = 56;
  * @param {'hold' | 'auto'} [o.gas]  how the car accelerates (GAS)
  * @param {number} [o.autoBrake]  with `gas: 'auto'`, the share of the travel down where the brake begins
  * @param {boolean} [o.edgeBrake]  brake at the turn's end instead of sliding down
+ * @param {number} [o.markOpacity]  the thumb's mark's opacity
  * @param {number} [o.edgePush]  then, the px pushed past full lock where the brake begins
  * @param {() => void} [o.onFirst]   called on the first input of a run (the hint leaves)
  */
-export function controls(stage, { reach = 85, gas = 'auto', autoBrake = AUTO_BRAKE, edgeBrake = false, edgePush = EDGE_PUSH, onFirst = () => {} } = {}) {
+export function controls(stage, { reach = 85, gas = 'auto', autoBrake = AUTO_BRAKE, edgeBrake = false, edgePush = EDGE_PUSH, markOpacity = MARK_OPACITY, onFirst = () => {} } = {}) {
   edgePush = clamp(edgePush, EDGE_RANGE[0], EDGE_RANGE[1]);
+  markOpacity = clamp(markOpacity, OPACITY_RANGE[0], OPACITY_RANGE[1]);
   // Where the brake begins and is full, as shares of the travel: further down with the car accelerating by itself
   const from = gas === 'auto' ? clamp(autoBrake, BRAKE_RANGE[0], BRAKE_RANGE[1]) : BRAKE_FROM, full = brakeFull(from);
   const drop = Math.max(reach, BRAKE_REACH);
@@ -152,15 +170,20 @@ export function controls(stage, { reach = 85, gas = 'auto', autoBrake = AUTO_BRA
   function mark(t) {
     const ring = document.createElement('div');
     ring.className = 'dr-touch dr-touch--circle';
-    Object.assign(ring.style, { width: `${2 * reach}px`, height: `${2 * reach}px` });
-    if (edge) { ring.classList.add('dr-touch--edge'); ring.style.setProperty('--edge', `${edgeBand(reach) / (2 * reach) * 100}%`); }
+    // (with the brake at the turn's end the mark spans the whole way out, the push and the brake included)
+    // and only grows sideways: a circle with its poles cut flat, as tall as the plain one (the thumb only
+    // moves across then; the owner, 2026-12-04: «círculos con los polos achatados»)
+    const rad = edge ? edgeRadius(reach, edgePush) : reach;
+    const wide = 2 * rad, tall = 2 * reach;
+    Object.assign(ring.style, { width: `${wide}px`, height: `${tall}px`, opacity: String(markOpacity) });
+    if (edge) { ring.classList.add('dr-touch--edge'); ring.innerHTML = edgeShape(rad, reach, tall); }
     // (its bottom fifth is red, the brake: the CSS's --brake-from; the dot's edge touches it as the brake begins, ringDrop)
     const dot = document.createElement('div');
     dot.className = 'dr-touch-dot';
     ring.append(dot);
     stage.append(ring);
     t.ring = ring; t.dot = dot;
-    const r = box(), half = reach + 8, tall = 2 * reach;
+    const r = box(), half = rad + 8;
     const x = clamp(t.x0 - r.left, half, Math.max(half, r.width - half));
     let y = t.y0 - r.top - LIFT - tall / 2;
     if (y - tall / 2 < 8) y = t.y0 - r.top + LIFT + tall / 2;
@@ -173,7 +196,7 @@ export function controls(stage, { reach = 85, gas = 'auto', autoBrake = AUTO_BRA
     t.ring.style.top = `${t.gy}px`;
     // The dot inside the mark: where the thumb is against its centre (up is not read); down, it enters the
     // red fifth as the brake begins and reaches its deep red as the brake is full
-    const dx = edge ? Math.sign(t.x - t.x0) * edgeDot((t.x - t.x0) / reach, t.over || 0, edgePush, reach) : clamp(t.x - t.x0, -reach, reach), dy = edge ? 0 : ringDrop(sagOf(t.x - t.x0, t.y - t.y0), from * drop, full * drop, reach);
+    const dx = edge ? Math.sign(t.x - t.x0) * edgeDot(Math.abs(t.x - t.x0) + (t.over || 0), edgePush, reach) : clamp(t.x - t.x0, -reach, reach), dy = edge ? 0 : ringDrop(sagOf(t.x - t.x0, t.y - t.y0), from * drop, full * drop, reach);
     t.dot.style.transform = `translate(${dx}px, ${dy}px)`;
     t.ring.classList.toggle('dr-touch--brake', braking(t) > 0);
   }
