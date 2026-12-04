@@ -343,12 +343,16 @@ body.dr-turned .dr-stand--final { left: calc(var(--s-10) + var(--dr-safe-left));
 /* ---------- Upright or sideways (orient.js; the owner, 2026-12-03) ---------- */
 /* The cover's choice, beside «Empezar»: a phone upright, a phone on its side, the one picked lit */
 .dr-play-row { display: flex; gap: var(--s-8); align-items: stretch; }
-.dr-play-row #btn-play { flex: 1 1 auto; width: auto; min-width: 0; }
+.dr-play-row #btn-play { flex: 1 1 auto; width: auto; min-width: 0; white-space: nowrap; padding-inline: var(--s-12); }
+/* (on the narrowest phone «Empezar» shares its row: one line still, a step smaller, or it wrapped below the fold) */
+@media (max-width: 360px) { .dr-play-row #btn-play { font-size: var(--fs-140); letter-spacing: 0.02em; } }
 #orient-slot { display: flex; }
 .dr-play-row .seg { align-items: stretch; }
-#orient-pick button { flex: none; width: 48px; padding-inline: 0; font-size: var(--fs-140); line-height: 1; }
-.dr-orient-phone { display: inline-block; }
-.dr-orient-phone--side { transform: rotate(-90deg); }
+#orient-pick button { flex: none; display: grid; place-items: center; align-content: center; gap: var(--s-4); padding: var(--s-4) var(--s-6); line-height: 1; }
+/* (a phone's outline: the emoji turned on its side read as a keyboard, usability) */
+.dr-orient-phone { display: block; width: 12px; height: 20px; border: 2px solid currentColor; border-radius: calc(var(--r-8) / 2); box-sizing: border-box; }
+.dr-orient-phone--side { width: 20px; height: 12px; }
+.dr-orient-cap { font-size: var(--fs-75); }
 /* Horizontal on a screen taller than wide (a phone held upright, or its rotation locked): from the countdown
    the page draws the race on its side, a quarter clockwise, for the phone held with its top to the left;
    the stage, its layers and the countdown are fixed to this turned body, so they all turn with it */

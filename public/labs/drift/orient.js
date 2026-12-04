@@ -5,7 +5,8 @@
  * que empieza la cuenta regresiva»).
  *
  * - The cover's choice, `pickRow`, beside «Empezar»: a phone upright (Vertical, picked on a new phone) or on
- *   its side (Horizontal), the one picked lit, kept on this phone (ORIENT_KEY). Icons in «Empezar»'s row:
+ *   its side (Horizontal), each drawn as an outline over its name, the one picked lit, kept on this phone
+ *   (ORIENT_KEY). In «Empezar»'s row:
  *   a row of its own pushed «Empezar» below the fold of a short phone (landing-fold, 27 to 63 px).
  * - Horizontal, `sideways(on)`: from the countdown on, the race is drawn on its side. A page cannot turn a
  *   phone, and one whose rotation is locked never turns the page, so the page turns itself: while the
@@ -58,7 +59,7 @@ export function sideways(on, onChange) {
   fit();
 }
 
-/** The cover's choice: two icon buttons (named for a screen reader and on hover), the one kept lit. */
+/** The cover's choice: two buttons, a phone's outline over its name, the one kept lit. */
 export function pickRow({ T, onPick }) {
   const row = el('div', { class: 'seg dr-orient-pick', id: 'orient-pick', role: 'group', 'aria-label': T.orientLabel });
   const paint = () => {
@@ -67,7 +68,8 @@ export function pickRow({ T, onPick }) {
       type: 'button', class: now === k ? 'on' : '', 'aria-pressed': String(now === k), 'data-pick': k,
       onClick: () => { keep({ pick: k }); paint(); onPick?.(k); },
       'aria-label': k === 'landscape' ? T.orientLandscape : T.orientPortrait, title: k === 'landscape' ? T.orientLandscape : T.orientPortrait,
-    }, el('span', { class: 'dr-orient-phone' + (k === 'landscape' ? ' dr-orient-phone--side' : ''), 'aria-hidden': 'true' }, '📱'))));
+    }, el('span', { class: 'dr-orient-phone' + (k === 'landscape' ? ' dr-orient-phone--side' : ''), 'aria-hidden': 'true' }),
+      el('span', { class: 'dr-orient-cap', 'aria-hidden': 'true' }, k === 'landscape' ? T.orientLandscape : T.orientPortrait))));
   };
   paint();
   return row;

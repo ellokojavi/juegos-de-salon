@@ -19,7 +19,7 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   `localStorage` (`juegos-de-salon:drift:session`, the run; `juegos-de-salon:drift:tuning`, the lab's
   tuning panel; `juegos-de-salon:drift:ghost:<circuit>`, the record run; `juegos-de-salon:drift:livery`,
   the car's colour and number, kept so the car is ready on every visit; the name on its flank is the profile's;
-  `juegos-de-salon:drift:orient`, upright or sideways and the races started, `orient.js`). Its facts are in `game.json`.
+  `juegos-de-salon:drift:orient`, upright or sideways, `orient.js`). Its facts are in `game.json`.
 - **For whom:** one player, on a phone held upright or sideways (the player's choice), or a keyboard. In es, en and pt.
 - **Hook:** `window.__drift` (`g`, the engine's state; `S`, the loop's; `input`, what the controls
   read; `tuning`; `scene`; `audio`; `autopilot(on)`, `pause()`, `unpause()`, `restart()`, `drive()` to
@@ -312,8 +312,8 @@ el juego se queda pegado»), so: «pongamos el control que decida si se juega ve
 mantén el menú en pantalla vertical y solamente cambia a horizontal una vez que empieza la cuenta regresiva»
 (`orient.js`).
 
-- **The cover's choice**, beside «Empezar» in its row: a phone upright (Vertical, picked on a new phone) and a
-  phone on its side (Horizontal), icons named for a screen reader, the picked one lit, kept on the phone
+- **The cover's choice**, beside «Empezar» in its row: a phone's outline upright over «Vertical» (picked on a new
+  phone) and on its side over «Horizontal», the picked one lit (the emoji turned on its side read as a keyboard), kept on the phone
   (`juegos-de-salon:drift:orient`, a device key in `storage-keys.js`). In «Empezar»'s row because a row of its
   own pushed «Empezar» 27 to 63 px below the fold of a short phone (landing-fold).
 - **Horizontal:** from the countdown on, the race is on its side. A page cannot turn a phone, and a phone whose
