@@ -44,15 +44,19 @@ export const hintNow = (o, up) => up && o.asked && o.runs > 0 && o.runs % HINT_E
 export const upright = () => !!globalThis.matchMedia?.('(orientation: portrait)').matches;
 
 let held = false;
-/** Full screen, held sideways, where the browser allows it (Android's Chrome); from a tap. False where it does not. */
+/** How long `sideways` waits for the browser (s): a promise it never settles must not hold the race (the owner, 2026-12-03: «se queda pegado»). */
+export const SIDEWAYS_S = 1.5;
+const within = (p, s) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), s * 1000))]);
+/** Full screen, held sideways, where the browser allows it (Android's Chrome); from a tap. False where it does not, or not within SIDEWAYS_S. */
 export async function sideways() {
   try {
     const root = document.documentElement;
-    if (!document.fullscreenElement && root.requestFullscreen) await root.requestFullscreen({ navigationUI: 'hide' });
-    await screen.orientation.lock('landscape');
+    if (!document.fullscreenElement && root.requestFullscreen) await within(root.requestFullscreen({ navigationUI: 'hide' }), SIDEWAYS_S);
+    await within(screen.orientation.lock('landscape'), SIDEWAYS_S);
     held = true;
     return true;
   } catch (_) {
+    try { screen.orientation?.unlock?.(); } catch (_) { /* nothing held */ }
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
     return false;
   }
@@ -106,12 +110,25 @@ export function ask({ T }) {
   });
 }
 
-/** D: waits for the phone to be turned sideways; «Seguir vertical» goes on upright. */
+/** The turn screen's note on the phone's rotation lock is lit after NUDGE_S s still upright. */
+export const NUDGE_S = 4;
+/**
+ * D: waits for the phone to be turned sideways; «Seguir vertical» goes on upright. The turn is read from
+ * every signal a browser may give (the media query's change, resize, orientationchange) and, as some give
+ * none in time, checked every 0.4 s too; the screen is the page's width against its height, the same as
+ * the media query (the owner, 2026-12-03: «Hago el giro horizontal … el juego se queda pegado»).
+ */
 export function turn({ T }) {
   return new Promise(done => {
     const mq = globalThis.matchMedia?.('(orientation: portrait)');
-    const end = r => { mq?.removeEventListener?.('change', onTurn); layer.remove(); done(r); };
-    const onTurn = () => { if (!upright()) end('landscape'); };
+    const sideNow = () => !upright() || innerWidth > innerHeight;
+    let over = false;
+    const end = r => {
+      if (over) return; over = true;
+      mq?.removeEventListener?.('change', onTurn); removeEventListener('resize', onTurn); removeEventListener('orientationchange', onTurn);
+      clearInterval(poll); clearTimeout(nudge); layer.remove(); done(r);
+    };
+    const onTurn = () => { if (sideNow()) end('landscape'); };
     const layer = el('div', { class: 'dr-turn', id: 'orient-turn', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'orient-turn-title' },
       el('div', { class: 'dr-turn-phone', 'aria-hidden': 'true' }, '📱'),
       el('h2', { id: 'orient-turn-title' }, T.turnTitle),
@@ -119,7 +136,9 @@ export function turn({ T }) {
       el('p', { class: 'muted dr-turn-note' }, T.turnLock),
       el('button', { type: 'button', class: 'btn btn--ghost btn--sm', id: 'orient-stay', onClick: () => end('portrait') }, T.turnStay));
     document.body.append(layer);
-    mq?.addEventListener?.('change', onTurn);
+    mq?.addEventListener?.('change', onTurn); addEventListener('resize', onTurn); addEventListener('orientationchange', onTurn);
+    const poll = setInterval(onTurn, 400);
+    const nudge = setTimeout(() => layer.querySelector('.dr-turn-note')?.classList.add('dr-turn-note--lit'), NUDGE_S * 1000);
     onTurn();
   });
 }
