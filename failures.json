@@ -8851,7 +8851,11 @@
       "error": "✗ 375: standings: «Tú» and the ghosts, the leader and the gaps to it ([[\"🇧🇷 Bruno Leal\",1,\"Líder\",\"\"],[\"🇺🇾 Sole Ibarra\",2,\"+0,0\",\"\"],[\"🇨🇱 Nico Rebolledo\",3,\"+0,0\",\"\"],[\"Tú\",4,\"+0,0\",\"\"]])",
       "signature": "94f055ee85",
       "date": "2026-12-04T16:00:16.806Z",
-      "fix": null,
+      "fix": {
+        "commit": "55c19692dad3e3c4dd4837757c1f05d7783c206b",
+        "date": "2026-12-04T16:22:02.415Z",
+        "stat": "1 file(s) +5 −2: tools/e2e/drift/game.mjs"
+      },
       "flaky": false
     }
   ]
