@@ -52,6 +52,8 @@ const CLEAR = 35, LINE_CLEAR = 15;
 const AIR = 120;
 /** The short pads' place: this far off the centre, m. */
 const OFF = 3.5;
+/** How far off the centre a pad of half-width `half` stands on a road of width `w`: `off`, or less where the road is narrower (2026-12-04). */
+export const offOn = (w, off, half) => Math.min(off, w / 2 - half - 0.2);
 
 /**
  * How a pad looks (the owner, 2026-12-02, treatment 3: «dark pad, glowing chevrons … make it animated, the
@@ -125,7 +127,8 @@ export function place(track) {
   for (const st of starts) {
     const i = into(st, 'arch');
     if (i < 0) continue;
-    put('arch', i, (Math.sign(P[bendAfter(track, i)].k) || 1) * ARCH_OFF);
+    // (no further out than leaves it on the road: the island's and the woods' roads are narrower, 2026-12-04)
+    put('arch', i, (Math.sign(P[bendAfter(track, i)].k) || 1) * offOn(P[i].w, ARCH_OFF, ARCH_HALF));
     break;
   }
   // The long pad: on the next long straight, on the centre line
@@ -142,7 +145,7 @@ export function place(track) {
     // (25 m into its straight at least, and 120 m from another pad: a driver has the room to move over to its side)
     const near = P.map((p, i) => i).filter(i => Math.abs(P[i].k) < STRAIGHT && since[i] >= 25 && fits(i, 'short') && free(P[i].s, 120))
       .sort((a, b) => gapOf(P[a].s, want) - gapOf(P[b].s, want));
-    if (near.length && gapOf(P[near[0]].s, want) < L / n / 2) put('short', near[0], (c % 2 ? -1 : 1) * OFF);
+    if (near.length && gapOf(P[near[0]].s, want) < L / n / 2) put('short', near[0], (c % 2 ? -1 : 1) * offOn(P[near[0]].w, OFF, PAD_HALF));
   }
   return out.sort((a, b) => a.s - b.s);
 }

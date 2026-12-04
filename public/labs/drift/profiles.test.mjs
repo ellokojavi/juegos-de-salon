@@ -10,6 +10,7 @@ import { buildTrack } from './engine.js';
 import { PROFILES, PROFILE_OF, VENUES, measure, breaks } from './profiles.js';
 import { CIRCUITS } from './circuits.js';
 import { VENUE_CIRCUITS } from './circuits-venues.js';
+import { MERCER } from './mercer.js';
 import { SETTINGS } from './scenery.js';
 
 const { DAILY } = await import('./circuits-day.js');
@@ -25,12 +26,13 @@ for (let i = 0; i < NAMES.length; i++) for (let j = i + 1; j < NAMES.length; j++
 }
 console.log('✓ every pair of profiles apart in 3 measures or more:\n  ' + table.join('\n  '));
 
-// Every circuit inside its profile's rules: the rally's 40 and the venues'
-for (const c of [...CIRCUITS, ...DAILY, ...VENUE_CIRCUITS]) {
+// Every circuit inside its profile's rules: the rally's 40, the venues' and the island's
+for (const c of [...CIRCUITS, ...DAILY, ...VENUE_CIRCUITS, MERCER]) {
   const broken = breaks(PROFILE_OF[c.setting], measure(buildTrack(c)));
   assert.deepEqual(broken, [], `${c.id} (${c.setting}): ${broken.join('; ')}`);
 }
-console.log(`✓ the ${CIRCUITS.length + DAILY.length} rally circuits and the ${VENUE_CIRCUITS.length} venues' keep inside their profiles' rules`);
+assert.equal(MERCER.setting, 'island', 'Mercer Island on its island');
+console.log(`✓ the ${CIRCUITS.length + DAILY.length} rally circuits, the ${VENUE_CIRCUITS.length} venues' and Mercer Island keep inside their profiles' rules`);
 
 // One circuit of each venue, in VENUES' order, in its own setting, with its own road
 assert.deepEqual(VENUE_CIRCUITS.map(c => c.setting), VENUES);

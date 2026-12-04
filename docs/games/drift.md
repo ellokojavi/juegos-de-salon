@@ -337,7 +337,7 @@ bend at least («asegúrate que cada pista tenga una curva roja/cerrada al menos
 |---|---|---|---|---|
 | Setting, hour | `desert`, dawn | `lakes`, golden hour | `city`, night | `woods`, day |
 | The road | 14 m of dirt, loose sand beside it (drags 3.2 ×) | 12 m of tarmac, a bridge over the lake | 11 m of tarmac, more grip (1.12), concrete walls, an underpass | 9.5 m of earth |
-| Its layout | 4 to 7 bends, long straights, wide sweepers, crests to fly | 12 to 16 bends linked, hills twice the rally's | 9 to 14 near-90° corners and chicanes, flat | 14 to 22 bends, S after S, two hairpins |
+| Its layout | 5 to 7 bends, long straights into hard corners, a sweeper, crests to fly | 12 to 16 bends linked, hills twice the rally's | 8 to 13 sharp corners near 90°, a chicane, flat | S after S, two hairpins and a red bend, low hills |
 | Beside it | cactus, rocks, dunes; crowds at the jumps | conifers, reeds, the lake; crowds on the shore | lamp posts both sides, buildings with lit windows and neon, a skyline | dense oaks and pines; crowds in clearings |
 
 - **A profile each** (`profiles.js`): the road's numbers (width, grip, sand, easing), the relief (tallest hill,
@@ -351,7 +351,19 @@ bend at least («asegúrate que cada pista tenga una curva roja/cerrada al menos
   shares of it solved so the intermediate scores 81 and the novice 70 on average over 120 seeds, on every course
   (the 40, the specials, Mercer, the venues). `medals.test.mjs` checks 24 other seeds: on each of the 🔧 panel's
   courses every level scores the same within 3. `result.js` scores 100 gold, 81 silver, 70 bronze, linear between.
-- `tools/e2e/drift/venues.mjs` races and shoots one circuit of each of the seven settings at 390 and 320 px.
+- **As hard to drive everywhere** (D-635; the owner: «no solo por tiempo, sino también por gravedad de curvas … el
+  derrape es parte crítica»): `difficulty.js` measures a course by its tight bends a minute (red and sharp pace notes
+  over the expert's time), the expert's share of the race drifting, and the intermediate's turbos and hits a minute.
+  Every course of the 🔧 panel keeps inside the band the rally's 15 courses span (tight 3 to 9.5, drifting 52 to
+  76 %, turbos 5 to 11.5, hits 1.8 to 6.5: `difficulty.test.mjs`); the generators draw to it narrowed 15 % each end.
+- **Mercer Island** (`mercer`, setting `island`, its own profile): the shore road traced from the island's map,
+  driven once and anticlockwise, so the lake runs along the car's right the whole lap; its long shoreline
+  straights wind in coves (`drift-mercer.mjs` `COVES`) to the difficulty band. On the lake side a strip of 30 m
+  (`scenery.js` `ISLAND`): big houses facing the road (`props3d.js` `house`), lawns and shrubs, a sand beach, and
+  the water past it (the ground sinks under one flat lake, `scene3d.js`); firs and fewer houses inland; the
+  Cascades and a snow volcano across the water. Listed in 🔧 right after the four venues.
+- `tools/e2e/drift/venues.mjs` opens one circuit of each of the eight settings (Mercer Island's the island's) with
+  its own road; `--shots` races and shoots them at 390 and 320 px.
 
 ## Modos
 
@@ -394,8 +406,8 @@ no laps, no squares on the screen.
   each way and three «S»s or more (a bend answered by one the other way within 40 m), 45 m clear of
   itself, a jump a lap, people, the pits, a clean race by the autopilot and by the simulated expert);
   `--check` verifies the committed files. Mercer Island (the owner, 2026-11-28) is traced by
-  `drift-mercer.mjs` at a scale where its tightest bend is 36 m (a lap of 3.7 km, raced once), and is
-  offered only in the 🔧 panel.
+  `drift-mercer.mjs` (a lap of 3.6 km, raced once, its coves drawn to the difficulty band; «The venues» above),
+  and is offered only in the 🔧 panel.
 - `pacer.js`: the simulated drivers (what a person brings: delay, hand speed, shake, how much of the
   road they use, whether they brake and drift by hand). All three keep a finger down the whole lap.
   The game uses them for the ghosts and the medals; `tools/generators/drift-humans.mjs` prints what

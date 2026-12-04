@@ -112,6 +112,21 @@ export const SETTINGS = {
     props: { tree: 0.48, oak: 0.34, bush: 0.18 }, density: 1.9, gap: 4,
     dust: [190, 160, 115], tint: null, tyre: 'rgba(60, 42, 24, A)',
   },
+  // Mercer Island (the owner, 2026-12-04: «a la derecha del auto haya borde de lago continuo … entre el borde
+  // del lago y la pista agrega casas grandes»): a summer afternoon on the shore road, lawns and firs, the
+  // big houses between the road and the lake (ISLAND), the water beyond them all the way round
+  island: {
+    surface: 'tarmac', hour: 'afternoon',
+    ground: '#4f7d3c', patches: ['rgba(120, 165, 80, 0.2)', 'rgba(40, 85, 35, 0.2)', 'rgba(170, 160, 110, 0.12)'],
+    shoulder: '#8a8a7a', road: '#55565c', ruts: null, lines: 'rgba(245, 245, 240, 0.8)', centre: 'rgba(255, 214, 90, 0.85)',
+    crowd: { shirts: ['#2f6bff', '#ffffff', '#7ee06a', '#ffd23f', '#ff7a1a', '#3ad1ff', '#e8443a', '#b38cff'], hat: 'cap', hats: ['#2f6bff', '#ffffff', '#1c1c22', '#7ee06a'] },
+    shadow: 'rgba(10, 30, 20, 0.38)', sun: [-0.9, -0.6],
+    trees: [['#1b3f2a', '#24553a', '#31694a'], ['#1f4630', '#2a5c40', '#386e50'], ['#173826', '#204b33', '#2c6043']], bush: ['#4a7f38', '#62994a'], rock: ['#8a877e', '#aca99e'], hay: null, dead: null,
+    oak: ['#3a7030', '#4a8a3c', '#62a24c'],
+    house: { walls: ['#f2efe6', '#d9e2e8', '#e8dcc4', '#b9c7cf', '#c79a6e', '#f4f1ea'], roofs: ['#3b3f47', '#5a4636', '#2f4a3a', '#6b6f76'], trim: '#ffffff', glass: '#9cc4dc', sand: '#d8c9a0', water: '#2c6a96', deep: '#22577f', shine: '#ffffff' },
+    props: { tree: 0.55, oak: 0.2, bush: 0.17, rock: 0.08 }, density: 1.05, gap: 4.5,
+    dust: [200, 200, 195], tint: null, tyre: 'rgba(20, 20, 24, A)',
+  },
 };
 export const SETTING_NAMES = Object.keys(SETTINGS);
 
@@ -159,6 +174,7 @@ export const VENUE_CROWD = {
   lakes: { radius: 130, n: [12, 17], out: [6.5, 10], shore: true },
   city: { radius: 40, n: [9, 13], out: [3.4, 4.8], walk: 90 },
   woods: { radius: 60, n: [6, 9], out: [5, 7.5] },
+  island: { radius: 70, n: [7, 11], out: [5, 8] },
 };
 
 /** The scene's own seeded random (mulberry32). */
@@ -179,15 +195,15 @@ export const CELL = 40;
 const key = (x, y) => `${Math.floor(x / CELL)},${Math.floor(y / CELL)}`;
 
 /** How far a point is from the road's edge, m (negative on the road), from a grid of the centreline's points. */
-function edgeDistance(track) {
-  const grid = new Map();
+function edgeDistance(track, cell = CELL) {
+  const grid = new Map(), key = (x, y) => `${Math.floor(x / cell)},${Math.floor(y / cell)}`;
   for (const p of track.pts) {
     const k = key(p.x, p.y);
     if (!grid.has(k)) grid.set(k, []);
     grid.get(k).push(p);
   }
   return (x, y) => {
-    const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
+    const cx = Math.floor(x / cell), cy = Math.floor(y / cell);
     let best = Infinity;
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
       for (const p of grid.get(`${cx + i},${cy + j}`) || []) {
@@ -222,6 +238,43 @@ export function lakeOf(track, edge = edgeDistance(track)) {
   return { x: best.x, y: best.y, r: Math.min(LAKE.most, best.d - LAKE.shore) };
 }
 
+/**
+ * Mercer Island's shore (the owner, 2026-12-04): the road runs round the island anticlockwise, so its outside,
+ * the car's right, is the lake. `shore` m past the road's edge the land ends; between them stand the big
+ * houses, one every `every` m along the lake side, their fronts `out` m from the road's edge, facing it, on lawns with
+ * shrubs and no tall tree, so the water shows past them from the car (and fewer houses on the island's side,
+ * among its firs). Every layer reads the water from `waterOf`, so nothing stands in it.
+ */
+export const ISLAND = { shore: 30, beach: 4, out: [5, 16], every: [26, 38], inland: [60, 110] };
+
+/** Whether (x, y) is inside a closed track's loop: rows of crossings `cell` m apart, read in O(crossings). */
+export function insideOf(track, cell = 6) {
+  const P = track.pts, ys = P.map(p => p.y), y0 = Math.min(...ys), rows = [];
+  const n = Math.ceil((Math.max(...ys) - y0) / cell) + 1;
+  for (let r = 0; r < n; r++) {
+    const y = y0 + (r + 0.5) * cell, xs = [];
+    for (let i = 0; i < P.length; i++) {
+      const a = P[i], b = P[(i + 1) % P.length];
+      if ((a.y > y) !== (b.y > y)) xs.push(a.x + (y - a.y) / (b.y - a.y) * (b.x - a.x));
+    }
+    rows.push(xs.sort((u, v) => u - v));
+  }
+  return (x, y) => {
+    const xs = rows[Math.floor((y - y0) / cell)];
+    if (!xs) return false;
+    let k = 0; while (k < xs.length && xs[k] < x) k++;
+    return k % 2 === 1;
+  };
+}
+
+/** The island's water: `wet(x, y)` (the lake, outside the loop past the shore) and the shore's distance; null off the island. */
+export function waterOf(track) {
+  if (track.setting !== 'island' || !track.loop) return null;
+  // (its own reach, cells of 80 m: the shore is 46 m out, past what the props' grid of 40 m always sees)
+  const inside = insideOf(track), edge = edgeDistance(track, 80);
+  return { shore: ISLAND.shore, wet: (x, y) => !inside(x, y) && edge(x, y) > ISLAND.shore, inside, edge };
+}
+
 /** A camp's tent or van: how far its middle stands from the road's edge, m, and the room it takes (a radius, m). */
 export const CAMP = { out: 9.5, r: 3, every: [170, 260] };
 /**
@@ -233,7 +286,7 @@ export const CAMP = { out: 9.5, r: 3, every: [170, 260] };
 export const BANNER = { len: 4.6, out: 4.6, z0: 2.0, z1: 3.5 };   // (held up by two fans since 2026-12-03: its foot just over their heads)
 
 /** The props' size range, m (radius). */
-const SIZE = { tree: [2.2, 4.2], dead: [1.6, 3], bush: [0.9, 1.8], rock: [0.6, 1.4], hay: [0.9, 1.1], stump: [0.5, 0.8], cactus: [0.5, 0.9], oak: [2.4, 4.4], building: [6, 11] };
+const SIZE = { tree: [2.2, 4.2], dead: [1.6, 3], bush: [0.9, 1.8], rock: [0.6, 1.4], hay: [0.9, 1.1], stump: [0.5, 0.8], cactus: [0.5, 0.9], oak: [2.4, 4.4], building: [6, 11], house: [5.5, 8] };
 
 /**
  * Where the people stand on `track`: `{ stands, crowd, clear, pit, marshal }`. `stands` are the
@@ -395,10 +448,13 @@ export function scenery(track, setting) {
   const put = (map, item) => { const k = key(item.x, item.y); if (!map.has(k)) map.set(k, []); map.get(k).push(item); };
   const { stands, crowd, clear, pit, marshal, banners, camps } = people(track, edge);
   for (const it of [...crowd, ...camps]) put(cells, it);
-  const lake = lakeOf(track, edge);
+  const lake = lakeOf(track, edge), water = waterOf(track);
   if (lake) clear.push({ x: lake.x, y: lake.y, r: lake.r + 3 });
   const free = (x, y, r) => clear.every(c => Math.hypot(c.x - x, c.y - y) > c.r + r);
   const P = track.pts, blocks = [];
+  // (on the island: dry land only, and the houses first, from a seed of their own)
+  const dry = (x, y, r) => !water || water.inside(x, y) || water.edge(x, y) + r < ISLAND.shore - 1;
+  if (water) for (const h of houses(track, water.edge, water, free)) { put(cells, h); clear.push({ x: h.x, y: h.y, r: h.r + 1.5 }); }
   for (let i = 0; i < P.length; i += 2) {
     const p = P[i], nx = -Math.sin(p.h), ny = Math.cos(p.h);
     for (const side of [-1, 1]) {
@@ -407,6 +463,8 @@ export function scenery(track, setting) {
         if (rnd() >= 0.8 * S.density) continue;
         const kind = pick();
         const r = SIZE[kind][0] + rnd() * (SIZE[kind][1] - SIZE[kind][0]);
+        // (the island's lake side: lawns and shrubs between the houses, no tall tree hiding the water)
+        if (water && side === -1 && (kind === 'tree' || kind === 'oak')) continue;
         const d = p.w / 2 + (S.gap ?? 4.5) + r + Math.pow(rnd(), 2) * 50;
         const along = (rnd() - 0.5) * 4;
         const x = p.x + nx * side * d + Math.cos(p.h) * along, y = p.y + ny * side * d + Math.sin(p.h) * along;
@@ -414,7 +472,7 @@ export function scenery(track, setting) {
         // (a building never stands in another: the city's blocks side by side, `blocks`)
         if (kind === 'building' && blocks.some(o => Math.hypot(o.x - x, o.y - y) < (o.r + r) * 0.95)) continue;
         if (kind === 'building' && edge(x, y) > r + (S.gap ?? 4.5) - 0.5 && free(x, y, r)) blocks.push({ x, y, r });
-        if (edge(x, y) > r + (S.gap ?? 4.5) - 0.5 && free(x, y, r)) put(cells, { kind, x, y, r, v: Math.floor(rnd() * 3), ...(kind === 'building' ? { h: p.h } : {}) });
+        if (edge(x, y) > r + (S.gap ?? 4.5) - 0.5 && free(x, y, r) && dry(x, y, r)) put(cells, { kind, x, y, r, v: Math.floor(rnd() * 3), ...(kind === 'building' ? { h: p.h } : {}) });
       }
       // The ground's patches: under everything, the road paints over them
       if (rnd() < 0.5) {
@@ -423,7 +481,29 @@ export function scenery(track, setting) {
       }
     }
   }
-  return { patches, cells, stands, pit, marshal, banners, lake };
+  return { patches, cells, stands, pit, marshal, banners, lake, water };
+}
+
+/**
+ * The island's houses (ISLAND): along the lake side every ISLAND.every m, between the road and the shore, each
+ * `{ kind: 'house', x, y, r, h, v }` facing the road (`h` its front's heading); fewer on the island's side.
+ * None on another, on the road, in the people's room or in the water.
+ */
+function houses(track, edge, water, free) {
+  const rnd = seeded(`${track.id}:houses`), out = [], P = track.pts, L = track.length;
+  const near = s => P[Math.min(P.length - 1, Math.max(0, Math.round(s / (L / (P.length - 1)))))];
+  for (const [side, every] of [[-1, ISLAND.every], [1, ISLAND.inland]]) {
+    for (let s = 40 + rnd() * 20; s < L - 30; s += every[0] + rnd() * (every[1] - every[0])) {
+      const p = near(s), r = SIZE.house[0] + rnd() * (SIZE.house[1] - SIZE.house[0]), v = Math.floor(rnd() * 6);
+      // (its front `out` m from the road's edge; a house is 0.6 r deep each side of its middle, props3d.js)
+      const d = p.w / 2 + ISLAND.out[0] + rnd() * (ISLAND.out[1] - ISLAND.out[0]) + r * 0.6;
+      const x = p.x - Math.sin(p.h) * side * d, y = p.y + Math.cos(p.h) * side * d;
+      const room = edge(x, y) > r * 0.6 + ISLAND.out[0] - 0.5 && free(x, y, r * 0.7) && !out.some(o => Math.hypot(o.x - x, o.y - y) < o.r + r + 2);
+      const lakeSide = side === -1 ? !water.inside(x, y) && edge(x, y) + r * 0.6 < ISLAND.shore - ISLAND.beach : water.inside(x, y);
+      if (room && lakeSide) out.push({ kind: 'house', x, y, r, h: p.h - side * Math.PI / 2, v });
+    }
+  }
+  return out;
 }
 
 /** The items of `map` in the cells within `reach` of (cx, cy), into `out`. */

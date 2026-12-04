@@ -343,6 +343,38 @@ export function addProp(m, it, { S, wetK = 1, shadow, face, z = 0, fans = null, 
       }
     }
     if (v === 0) { const nc = rgb(S.neon[Math.floor(Math.abs(x + y)) % S.neon.length], 1.3); (glow || m).box(x - s * (D + 0.3), y + c * (D + 0.3), z + H * 0.6, W * 0.6, 0.06, 0.7, h, nc); }
+  } else if (it.kind === 'house') {
+    // A big house of the island (2026-12-04): walls of one or two floors, a gable roof along the road, the
+    // windows, the door and (on one in two) the garage on the face toward the road (`it.h`, its heading)
+    const H = S.house, h = it.h ?? tw, fx = Math.cos(h), fy = Math.sin(h), ax = -fy, ay = fx;
+    const W = r * 0.85, D = r * 0.58, two = v % 3 !== 2, Hw = two ? 5.8 : 3.3, rise = D * 0.62;
+    const at = (u, w, zz) => [x + ax * u + fx * w, y + ay * u + fy * w, z + zz];
+    // (each face wound to look the way `out` points: the local frame is mirrored, and the light reads the winding)
+    const face = (P, col, out) => {
+      const [a, b, c] = P, n = [(b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])];
+      const Q = n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0 ? [P[0], ...P.slice(1).reverse()] : P;
+      if (Q.length === 3) m.tri(Q[0], Q[1], Q[2], col); else m.quad(Q[0], Q[1], Q[2], Q[3], col);
+    };
+    const wall = rgb(H.walls[(v + Math.floor(Math.abs(x * 0.37))) % H.walls.length], wetK), roofIx = (v + Math.floor(Math.abs(y * 0.29))) % H.roofs.length;
+    shadow(m, x, y, W * 1.1, D * 1.1);
+    m.box(x, y, z + Hw / 2, W, D, Hw / 2, h + Math.PI / 2, wall);
+    // The gable ends, in the wall's colour, and the roof's two slopes overhanging the walls
+    for (const u of [-W, W]) face([at(u, -D, Hw), at(u, D, Hw), at(u, 0, Hw + rise)], wall, [ax * Math.sign(u), ay * Math.sign(u), 0]);
+    const o = 0.5;
+    face([at(-W - o, D + o, Hw - 0.3), at(W + o, D + o, Hw - 0.3), at(W + o, 0, Hw + rise + 0.05), at(-W - o, 0, Hw + rise + 0.05)], rgb(H.roofs[roofIx], wetK), [fx, fy, 1.5]);
+    face([at(W + o, -D - o, Hw - 0.3), at(-W - o, -D - o, Hw - 0.3), at(-W - o, 0, Hw + rise + 0.05), at(W + o, 0, Hw + rise + 0.05)], rgb(H.roofs[roofIx], wetK * 0.9), [-fx, -fy, 1.5]);
+    // The front: windows in a row on each floor, the door, the garage
+    const glass = rgb(H.glass, wetK), trim = rgb(H.trim, wetK), cols = Math.max(2, Math.floor(W / 1.9));
+    for (let f = 0; f < (two ? 2 : 1); f++) for (let k = 0; k < cols; k++) {
+      const u = -W + (k + 0.5) * (2 * W / cols);
+      if (f === 0 && k === 0 && v % 2 === 0) continue;
+      const [cx, cy] = at(u, D + 0.03, 0);
+      m.box(cx, cy, z + 1.6 + f * 2.7, 0.62, 0.03, 0.55, h + Math.PI / 2, trim);
+      m.box(cx + fx * 0.02, cy + fy * 0.02, z + 1.6 + f * 2.7, 0.5, 0.03, 0.45, h + Math.PI / 2, glass);
+    }
+    const [dx, dy] = at(W * 0.15, D + 0.04, 0);
+    m.box(dx, dy, z + 1.05, 0.5, 0.04, 1.05, h + Math.PI / 2, rgb(H.roofs[v % H.roofs.length], 1.1));
+    if (v % 2 === 0) { const [gx, gy] = at(-W * 0.62, D + 0.04, 0); m.box(gx, gy, z + 1.2, W * 0.3, 0.04, 1.2, h + Math.PI / 2, trim); }
   } else if (it.kind === 'hay') {
     const cols = S.hay, c0 = rgb(cols[v % 2], wetK), c1 = rgb(cols[(v + 1) % 2], wetK * 0.9);
     shadow(m, x, y, r * 0.9, r * 0.6);

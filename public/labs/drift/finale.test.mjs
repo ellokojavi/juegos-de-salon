@@ -8,13 +8,13 @@
  */
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
-import { TRACKS, STAGES } from './tracks.js';
+import { TRACKS, STAGES, VENUE_IDS } from './tracks.js';
 import { scenery } from './scenery.js';
 import { park, parked } from './finale.js';
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('✓', name); };
-const circuits = STAGES.map(id => { const t = E.buildTrack(TRACKS[id]), land = scenery(t, t.setting); return { t, land }; });
+const circuits = [...STAGES, ...VENUE_IDS].map(id => { const t = E.buildTrack(TRACKS[id]), land = scenery(t, t.setting); return { t, land }; });
 
 ok('every circuit has its pits past the line and a flag marshal before it, off the road', () => {
   for (const { t, land: { pit, marshal } } of circuits) {
@@ -28,7 +28,7 @@ ok('every circuit has its pits past the line and a flag marshal before it, off t
     assert.ok(fromRoad(pit.stop) > E.TUNING.kerb + 0.5 && fromRoad(pit.stop) < pit.apron, `${t.id}: the stop ${fromRoad(pit.stop).toFixed(1)} m off the road, not on the apron`);
     assert.ok(E.opening(t, pit.s, pit.side) > 3 && E.opening(t, pit.s, -pit.side) === 0, `${t.id}: the barrier not open at the pits`);
     assert.ok(E.opening(t, pit.s + 40, pit.side) === 0 && E.opening(t, pit.s - 40, pit.side) === 0, `${t.id}: the barrier open away from the pits`);
-    const reach = E.ROAD_WIDTH / 2 + E.TUNING.kerb + E.opening(t, pit.s, pit.side);
+    const reach = t.pts[0].w / 2 + E.TUNING.kerb + E.opening(t, pit.s, pit.side);
     assert.ok(pit.crew.every(c => fromRoad(c) + t.pts[0].w / 2 > reach + 0.3), `${t.id}: the crew where a car can reach`);
     assert.ok(fromRoad(marshal) > 1.5, `${t.id}: the marshal on the road`);
   }

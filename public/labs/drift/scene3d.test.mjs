@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { buildTrack, TUNING, newGame, step, autopilot } from './engine.js';
 import { TRACKS, loadDay } from './tracks.js';
-import { settingOf } from './scenery.js';
+import { settingOf, ISLAND } from './scenery.js';
 import { buildWorld, UNDER, ROAD_TOP, RIDE, pitFloor, pitZ } from './scene3d.js';
 import { AXLE_Z, TYRE_R } from './car3d.js';
 import { PIT_TOP } from './props3d.js';
@@ -75,6 +75,9 @@ ok("a stream's water lies in its bed: never over the ground by more than its dep
     for (let t = 0; t < P.length; t += 9) {
       const x = (P[t] + P[t + 3] + P[t + 6]) / 3, y = (P[t + 1] + P[t + 4] + P[t + 7]) / 3, { p, d } = road(x, y);
       if (p && d < p.w / 2 + TUNING.kerb + 0.5) continue;   // a ford's water across its own road
+      // (a lake's water lies over its own sunk bed, deeper than a stream's: the lakes' disc, the island's lake)
+      if (w.lake && Math.hypot(x - w.lake.x, y - w.lake.y) < w.lake.r + 3) continue;
+      if (w.shoreZ !== null && [2, 5, 8].every(k => P[t + k] === w.shoreZ)) continue;
       for (let k = 0; k < 9; k += 3) {
         const over = P[t + k + 2] - w.groundZ(P[t + k], P[t + k + 1]);
         assert.ok(over <= 1.0 + 1e-6, `${id}: water floats ${over.toFixed(2)} m over the ground at (${P[t + k].toFixed(0)}, ${P[t + k + 1].toFixed(0)})`);
@@ -128,6 +131,27 @@ ok('the grain is the same on both sides of the start: its hash takes no sin of a
   const hash = FS.slice(FS.indexOf('float hash'), FS.indexOf('float noise'));
   assert.ok(hash && !/\bsin\(/.test(hash) && /mod\(p, 289\.0\)/.test(hash), hash);
   assert.ok(!/mod\(vW\.xy, *4096/.test(FS), 'the world is not wrapped');
+});
+
+ok('Mercer Island: the lake along the car\'s right the whole lap, dry land between the road and the shore and on the left', () => {
+  const [, track, w] = worlds.find(([id]) => id === 'mercer');
+  assert.equal(track.setting, 'island');
+  assert.ok(w.shoreZ !== null && w.waters.count > 1000, 'the island\'s lake');
+  // (driven anticlockwise: the right is the loop's outside, the lake)
+  const turned = track.pts.reduce((t, p, i, P) => i ? t + Math.atan2(Math.sin(p.h - P[i - 1].h), Math.cos(p.h - P[i - 1].h)) : 0, 0);
+  assert.ok(turned > 6, `anticlockwise: it turns ${(turned * 180 / Math.PI).toFixed(0)}° left a lap`);
+  const off = (p, side, d) => [p.x - Math.sin(p.h) * side * (p.w / 2 + d), p.y + Math.cos(p.h) * side * (p.w / 2 + d)];
+  let wet = 0, n = 0;
+  for (let i = 0; i < track.pts.length; i += 15) {
+    const p = track.pts[i];
+    const [lx, ly] = off(p, -1, ISLAND.shore + 25), [hx, hy] = off(p, -1, 18), [ix, iy] = off(p, 1, 18);
+    n++;
+    if (w.groundZ(lx, ly) < w.shoreZ - 0.5) wet++;
+    assert.ok(w.groundZ(hx, hy) > w.shoreZ + 0.3, `${Math.round(p.s)} m: the houses' strip under water`);
+    assert.ok(w.groundZ(ix, iy) > w.shoreZ + 0.3, `${Math.round(p.s)} m: the island under water`);
+  }
+  // (where the road turns right hard, the lake's side is the inside of the bend and another stretch may be near)
+  assert.ok(wet / n > 0.9, `the lake on the right at ${(wet / n * 100).toFixed(0)} % of the lap`);
 });
 
 console.log(`\n${n} checks passed`);

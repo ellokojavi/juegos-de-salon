@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { buildTrack, TUNING } from './engine.js';
 import { TRACKS, STAGES } from './tracks.js';
-import { SETTINGS, SETTING_NAMES, scenery, near, seeded, people, CAMP, BANNER } from './scenery.js';
+import { SETTINGS, SETTING_NAMES, scenery, near, seeded, people, CAMP, BANNER, waterOf, ISLAND } from './scenery.js';
 import { SPECIAL_IDS } from './tracks.js';
 
 let n = 0;
@@ -11,8 +11,8 @@ const ok = (name, fn) => { fn(); n++; console.log('✓ ' + name); };
 const track = buildTrack(TRACKS[STAGES[0]]);
 const all = map => [...map.values()].flat();
 
-ok('the three settings of the rally and the four venues (2026-12-04), each with its palette and props', () => {
-  assert.deepEqual(SETTING_NAMES, ['meadow', 'forest', 'plain', 'desert', 'lakes', 'city', 'woods']);
+ok('the three settings of the rally, the four venues and the island (2026-12-04), each with its palette and props', () => {
+  assert.deepEqual(SETTING_NAMES, ['meadow', 'forest', 'plain', 'desert', 'lakes', 'city', 'woods', 'island']);
   for (const [name, S] of Object.entries(SETTINGS)) {
     for (const k of ['ground', 'shoulder', 'road', 'shadow', 'tyre']) assert.ok(S[k], `${name}.${k}`);
     assert.ok(S.ruts || S.lines, `${name}: ruts on gravel or lines on asphalt`);
@@ -20,7 +20,7 @@ ok('the three settings of the rally and the four venues (2026-12-04), each with 
     assert.ok(Math.abs(p - 1) < 1e-9, `${name}: the props' shares add to 1 (${p})`);
     // Every prop kind a setting grows has its colours
     for (const kind of Object.keys(S.props)) {
-      const need = { tree: 'trees', dead: 'dead', stump: 'dead', bush: 'bush', rock: 'rock', hay: 'hay', cactus: 'cactus', oak: 'oak', building: 'building' }[kind];
+      const need = { tree: 'trees', dead: 'dead', stump: 'dead', bush: 'bush', rock: 'rock', hay: 'hay', cactus: 'cactus', oak: 'oak', building: 'building', house: 'house' }[kind];
       assert.ok(S[need], `${name}: ${kind} needs ${need}`);
     }
   }
@@ -77,7 +77,7 @@ ok('people: grandstands round the finish line and halfway, a crowd on the outsid
 });
 
 ok('the rally turn: two settings are dirt roads and one is paved, each with its own crowd', () => {
-  assert.deepEqual(SETTING_NAMES.map(k => SETTINGS[k].surface), ['dirt', 'dirt', 'tarmac', 'dirt', 'tarmac', 'tarmac', 'dirt']);
+  assert.deepEqual(SETTING_NAMES.map(k => SETTINGS[k].surface), ['dirt', 'dirt', 'tarmac', 'dirt', 'tarmac', 'tarmac', 'dirt', 'tarmac']);
   for (const [name, S] of Object.entries(SETTINGS)) {
     if (S.surface === 'dirt') assert.ok(S.ruts && S.bank && !S.lines && !S.centre, `${name}: ruts and a bank, no painted lines`);
     else assert.ok(S.lines && S.centre && !S.ruts, `${name}: painted lines`);
@@ -103,6 +103,20 @@ ok('more people for the last lap, banners in front of the crowds and camps along
     assert.equal(props.filter(it => it.kind === 'tent' || it.kind === 'van').length, a.camps.length);
     for (const c of a.camps) assert.ok(props.filter(it => it.kind === 'tree').every(it => Math.hypot(it.x - c.x, it.y - c.y) > CAMP.r + it.r), `${id}: a tree in a camp`);
   }
+});
+
+ok('Mercer Island: big houses between the road and the lake all round, none and nothing else in the water', () => {
+  const t = buildTrack(TRACKS.mercer), land = scenery(t, 'island'), water = waterOf(t);
+  assert.ok(water && land.water, 'the island has its lake');
+  const props = all(land.cells), houses = props.filter(it => it.kind === 'house');
+  const side = it => { const p = t.pts.reduce((a, q) => (Math.hypot(q.x - it.x, q.y - it.y) < Math.hypot(a.x - it.x, a.y - it.y) ? q : a)); return Math.sign(-(it.x - p.x) * Math.sin(p.h) + (it.y - p.y) * Math.cos(p.h)); };
+  const lakeSide = houses.filter(h => side(h) < 0);
+  // (one every ISLAND.every m or so along the lake side, where the road leaves room)
+  assert.ok(lakeSide.length >= t.length / ISLAND.every[1] * 0.6, `${lakeSide.length} houses on the lake side of a ${Math.round(t.length)} m lap`);
+  for (const it of props) assert.ok(!water.wet(it.x, it.y), `a ${it.kind} in the lake at (${it.x.toFixed(0)}, ${it.y.toFixed(0)})`);
+  for (const h of lakeSide) assert.ok(!water.inside(h.x, h.y) && water.edge(h.x, h.y) + h.r * 0.6 < ISLAND.shore, 'a house past the shore');
+  // The same for everyone
+  assert.deepEqual(all(scenery(buildTrack(TRACKS.mercer), 'island').cells).filter(it => it.kind === 'house'), houses);
 });
 
 console.log(`${n} tests, all green`);
