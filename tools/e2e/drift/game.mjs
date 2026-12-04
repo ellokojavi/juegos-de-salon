@@ -30,14 +30,14 @@ for (const width of [375, 320]) {
   const b = await launch({ port: 0, dir: OUT + '/p' + width, out: OUT, width, height: 700, clock: CIRCUIT_WEEK });
   await b.go(URL); await b.evaluate('localStorage.clear(); sessionStorage.clear(); 1');
   // The 375 run plays the 2D fallback, as the lab's panel saves it; the 320 run the default: 3D (2D where this Chrome has no WebGL)
-  // (the default controls since 2026-12-03: sliding, the car accelerating by itself, 40 px; checked on a new phone)
+  // (the default controls since 2026-12-03: sliding, the car accelerating by itself; 70 px since 2026-12-04; checked on a new phone)
   if (width === 320) {
-    ok(await b.evaluate(`(v => v.gas === 'auto' && v.control === 'drag' && v.reach === 40)(JSON.parse(localStorage.getItem('juegos-de-salon:drift:tuning') || '{"view":{}}').view || {}) || /arrancar: el auto acelera solo/.test(document.getElementById('how').children[1].textContent)`), `${width}: by default the car accelerates by itself from the first touch, and the rules say so`);
+    ok(await b.evaluate(`(v => v.gas === 'auto' && v.reach === 70)(JSON.parse(localStorage.getItem('juegos-de-salon:drift:tuning') || '{"view":{}}').view || {}) || /arrancar: el auto acelera solo/.test(document.getElementById('how').children[1].textContent)`), `${width}: by default the car accelerates by itself from the first touch, and the rules say so`);
     const cheers = await b.evaluate("import('/labs/drift/rules.js').then(m => JSON.stringify(m.LOCALES.es.ui.cheers))");
     ok(JSON.parse(cheers)[0] === '¡Vamos, {n}!' && JSON.parse(cheers).length >= 5, `${width}: the crowd's banner cheers by name, «¡Vamos, {n}!» and more (${cheers})`);
   }
   // (the checks below drive with the finger held and 85 px, as they were written)
-  await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 8, tuning: {}, view: { ${width === 375 ? "scene: '2d', " : ''}gas: 'hold', reach: 85 } })); 1`);
+  await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 9, tuning: {}, view: { ${width === 375 ? "scene: '2d', " : ''}gas: 'hold', reach: 85 } })); 1`);
   await b.go(URL);
   // One control, the thumb (decision 24): no choice of controls on the cover, the rules explain it
   ok(await b.evaluate("!document.getElementById('controls-pick')"), `${width}: the cover offers no choice of controls`);
@@ -253,7 +253,7 @@ for (const width of [375, 320]) {
     const sb = JSON.parse(await b.evaluate("JSON.stringify(document.getElementById('stage').getBoundingClientRect())"));
     const at = (type, x) => b.evaluate(`(() => { document.getElementById('stage').dispatchEvent(new PointerEvent('${type}', { pointerId: 5, clientX: ${x}, clientY: ${sb.y + sb.height * 0.6}, bubbles: true, button: 0 })); return 1 })()`);
     // The lab's second way to accelerate (a tester, 2026-12-02): by itself from the first touch, lifted or not
-    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 7, tuning: {}, view: { gas: 'auto', reach: 40 } })); 1`);
+    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 9, tuning: {}, view: { gas: 'auto', reach: 40 } })); 1`);
     await b.go(URL);
     await b.evaluate("document.getElementById('btn-play').click(); 1");
     ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 7000), `${width}: auto: the stage opens`);
@@ -288,7 +288,7 @@ for (const width of [375, 320]) {
     // The lab's brake at the turn's end (the owner, 2026-12-04), as the 🔧 panel saves it: a thin red rim at the
     // mark's sides; full lock, even pushed a little further, does not brake; pushed well past it, the car brakes
     // with the wheel at full lock that way and the mark turns red; down does not brake
-    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 7, tuning: {}, view: { gas: 'auto', reach: 40, edgeBrake: true } })); 1`);
+    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 9, tuning: {}, view: { gas: 'auto', reach: 40, edgeBrake: true, edgePush: 20 } })); 1`);
     await b.go(URL);
     await b.evaluate("document.getElementById('btn-play').click(); 1");
     ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 7000), `${width}: edge brake: the stage opens`);
@@ -299,17 +299,17 @@ for (const width of [375, 320]) {
     await at('pointermove', cx);
     await at('pointermove', cx - 40);
     await at('pointermove', cx - 55);
-    const turning = await input(), marked = await b.evaluate("(r => r.classList.contains('dr-touch--edge') && !r.classList.contains('dr-touch--brake') && Math.abs(r.getBoundingClientRect().width - 2 * (40 + 20 + 15)) < 2 && getComputedStyle(r).opacity === '0.5')(document.querySelector('.dr-touch--circle'))");
+    const turning = await input(), marked = await b.evaluate("(r => r.classList.contains('dr-touch--edge') && !r.classList.contains('dr-touch--brake') && Math.abs(r.getBoundingClientRect().width - 2 * (40 + 20 + 15)) < 2 && getComputedStyle(r).opacity === '0.3')(document.querySelector('.dr-touch--circle'))");
     await b.shot(`edge-band-${width}`);
     await at('pointermove', cx - 90);
     const edge = await input(), edgeRed = await b.evaluate("document.querySelector('.dr-touch--circle').classList.contains('dr-touch--brake')");
     await b.shot(`edge-brake-${width}`);
     await at('pointerup', cx - 90);
-    ok(down.brake === 0 && turning.brake === 0 && turning.steer === -1 && marked, `${width}: edge brake: down does not brake; full lock left, 15 px past, steers without braking; the mark spans the whole way out (full lock, the push, the red rim) at half opacity (${down.brake}, ${turning.steer})`);
+    ok(down.brake === 0 && turning.brake === 0 && turning.steer === -1 && marked, `${width}: edge brake: down does not brake; full lock left, 15 px past, steers without braking; the mark spans the whole way out (full lock, the push, the red rim) at 30 % opacity (${down.brake}, ${turning.steer})`);
     ok(edge.brake === 1 && edge.steer === -1 && edgeRed, `${width}: edge brake: pushed well past full lock it brakes fully, the wheel at full lock left, the mark red (${edge.brake}, ${edge.steer})`);
     // A car value nudged in the panel and kept (the owner drove a slower car a day without knowing,
     // 2026-12-02): the cover says which, one tap back; the panel folds the car's values, marked
-    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 8, tuning: { top: 38 }, view: { gas: 'hold', reach: 85 } })); 1`);
+    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 9, tuning: { top: 38 }, view: { gas: 'hold', reach: 85 } })); 1`);
     await b.go(URL);
     ok(await b.until("document.getElementById('tuned-note')", 3000) && /top 38 \(44\)/.test(await b.evaluate("document.getElementById('tuned-note').textContent")), `${width}: tuned: the cover says the car is not the shipped one, and which value («top 38 (44)»)`);
     await b.shot(`tuned-${width}`);
@@ -603,7 +603,7 @@ for (const width of [375, 320]) {
 for (const [w, h] of [[844, 390], [390, 844]]) {
   const fb = await launch({ port: 0, dir: OUT + `/finish${w}`, out: OUT, width: w, height: h, clock: CIRCUIT_WEEK });
   await fb.go(SITE + '/labs/drift/?z'); await fb.evaluate('localStorage.clear(); sessionStorage.clear(); 1');
-  await fb.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 7, tuning: {}, view: { ghost: 'mine' } })); 1`);
+  await fb.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 9, tuning: {}, view: { ghost: 'mine' } })); 1`);
   await fb.go(SITE + '/labs/drift/?z');
   await fb.evaluate("document.getElementById('btn-play').click(); 1");
   ok(await fb.until('window.__drift.S && window.__drift.S.live', 9000), `${w}×${h}: the run starts`);

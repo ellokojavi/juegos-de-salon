@@ -66,7 +66,8 @@ console.log('✓ input: the mark\'s bottom fifth is red, and the dot touches it 
     assert.equal(edgeDot(40 + push, push, 40) + R, r - EDGE_SPAN, `${push} px: it touches the red as the brake begins`);
     assert.equal(edgeDot(40 + push + EDGE_SPAN, push, 40) + R, r, `${push} px: and reaches the rim at full brake`);
   }
-  assert.equal(MARK_OPACITY, 0.5, 'the mark at half opacity by default');
+  assert.equal(MARK_OPACITY, 0.3, 'the mark at 30 % by default (the owner, 2026-12-04)');
+  assert.equal(EDGE_PUSH, 70, 'the push 70 px by default (the owner, 2026-12-04)');
 
   // A thumb on a fake stage: slid all the way left it brakes and the wheel stays at full lock left; down does not brake
   const node = () => { const n = { style: { setProperty() {} }, classList: { add() {}, toggle() {} }, append() {}, remove() {} }; return n; };
@@ -77,7 +78,7 @@ console.log('✓ input: the mark\'s bottom fifth is red, and the dot touches it 
   globalThis.document = { createElement: node, addEventListener() {} };
   globalThis.addEventListener = () => {};
   try {
-    const c = controls(stage, { reach: 40, gas: 'auto', edgeBrake: true });
+    const c = controls(stage, { reach: 40, gas: 'auto', edgeBrake: true, edgePush: 20 });
     const ev = (x, y) => ({ pointerId: 1, button: 0, clientX: x, clientY: y, target: {}, preventDefault() {} });
     listeners.pointerdown(ev(200, 500));
     listeners.pointermove(ev(200, 600));
