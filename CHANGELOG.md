@@ -1,5 +1,95 @@
 # Changelog
 
+## 1.59.57 — 2026-12-03
+- **Derrape (lab): upright or sideways is chosen on the cover**, beside «Empezar» (a phone upright, a phone on its side). Horizontal turns the race itself from the countdown, so it works with the phone's rotation locked and never waits for a turn; the cover and the result stay upright. The «¿Cómo juegas?» window, «Gira tu teléfono» and the pill are gone (the owner: the turn screen got stuck).
+
+## 1.59.56 — 2026-12-03
+- **Derrape (lab): Horizontal no longer gets stuck**: a browser that never answers the full screen or the screen lock no longer holds «Empezar» (it gives up after 1.5 s and «Gira tu teléfono» comes); the turn is read from every signal a browser gives and checked every 0.4 s; still upright after 4 s, the note on the phone's rotation lock is lit.
+
+## 1.59.55 — 2026-12-03
+- **Derrape (lab) asks how you play, upright or sideways**: the first «Empezar» opens «📱 ¿Cómo juegas?» (Vertical or Horizontal, «No volver a preguntar»); Horizontal with the phone upright holds it sideways on Android or waits for the turn («Gira tu teléfono», «Seguir vertical»); upright, every fourth race a pill says it can be turned. Kept on the phone (`orient.js`).
+- **Tests: a game's start steps stay the same in both e2e tables** (`tools/e2e/start-steps.test.mjs`): a path in `paths.mjs` that starts a game as `conformance.mjs` START does takes all of START's steps; the languages check had stopped on «¿Cómo juegas?», red on CI only.
+
+## 1.59.54 — 2026-12-03
+- **Derrape (Labs): the car parks on the pits' apron, not in it; broader mountains.** At the finish the pits stand at the road's height and follow its slope, so the car's wheels rest on the apron instead of sinking into it (and its tyres stand on the road everywhere, not 6 cm into it). The horizon's thin spikes become broad massifs with shoulders, lesser peaks, faceted faces and foothills in front, snow only on the highest; the volcano stays.
+
+## 1.59.53 — 2026-12-03
+- **Derrape (lab): no «👻 +1,2 s» over the road at each gate**: the standings table, always on, already says who is ahead and by how much (the owner).
+
+## 1.59.52 — 2026-12-03
+- **The making-of home screenshot is the real home page**: the carousel home with the profile pill, taken by `tools/generators/making-of-shots.mjs` with production's live flags instead of the e2e browser's held ones.
+
+## 1.59.51 — 2026-12-03
+- **Agents: `live-look.mjs` can look at a page sideways.** The new `--height` option, for example `--width 844 --height 390`, lets a landscape layout be checked on the live site the same way as a portrait one. Before, the tool always shot a phone held upright, and the session that checked Derrape's landscape finish had to write a one-off script.
+
+## 1.59.50 — 2026-12-03
+- **Derrape (lab): a volcano on the horizon, fords become small stone bridges, and the finish fits a wide screen.** Every course now has a horizon: a mountain range with snowy peaks (mesas on the plain at night), a volcano with its plume (glowing lava at sunset and at night), clouds by day and stars at night, the same for everyone on the week's course. A river no longer floods the road in pools: it runs under a small stone bridge, and the road humps gently over it without throwing the car. With the phone turned sideways, the finish's table stands at the left and the car at the right, never behind it; upright, the car stays on the screen and under the table as the camera turns at the end.
+
+## 1.59.49 — 2026-12-03
+- **Derrape (lab): the crowd throws from its hands, and the instructions explain the brake.** The owner asked for both.
+  - Streamers and confetti now leave a raised hand and rise 1 to 3.5 m. Before, they shot 4 to 5 m up from above the heads.
+  - A crowd raises its arms when it throws.
+  - The grandstands throw out over the road instead of up through their roof.
+  - The instructions now say: to brake, slide down until the dot touches the red of the circle, and if you let go you go straight.
+  - The instructions' animation brakes as soon as its dot touches the red, as in a race.
+
+## 1.59.48 — 2026-12-03
+- **Derrape (lab): the dot touching the circle's red band always means braking.** The owner asked for it.
+  - Until now the dot's centre had to reach the red, so the dot showed in the red a moment before the car braked.
+  - Now the brake begins as soon as the dot's edge touches the red, and it is full when the dot reaches the rim.
+  - A test checks this for every thumb travel the panel allows.
+
+## 1.59.47 — 2026-12-03
+- **Derrape (lab): the car sits higher on the screen, and the thumb's circle shows the brake.** The owner asked for both.
+  - The car sits 10 % higher by default, giving up some sky, so the thumb rests under the car instead of over it.
+  - The 🔧 panel's «Altura del auto en pantalla» slider changes it, from 0 to 24 %.
+  - A special stage now draws road behind its start, because the raised view showed bare grass there.
+  - The bottom fifth of the thumb's circle is red, so going there means braking. The dot enters the red as the brake begins.
+
+## 1.59.46 — 2026-12-03
+- **Derrape (lab): a thumb that slips down no longer brakes by mistake.** A tester braked without meaning to. When the default steering travel became 40 px, the brake also moved closer, to 22 px below the thumb, because it was measured as a share of that travel.
+  - The brake now has its own travel of at least 85 px, so it starts 47 px down again.
+  - A thumb moving sideways turns about the hand and also drops a little, so the brake ignores 0.4 of the sideways slide, up to 20 px.
+  - A deliberate pull down still brakes.
+  - `input.test.mjs` checks that the brake starts more than 45 px down whatever the steering travel.
+
+## 1.59.45 — 2026-12-03
+- **The making-of player screenshots show today's app**: the home page with its carousels and the Cup board and podium, retaken.
+
+## 1.59.44 — 2026-12-03
+- **The making-of learnings are the owner's eight**: context, taste, deciding, attention, team, mechanisms, narrow powers and test speed.
+
+## 1.59.43 — 2026-12-03
+- **Sessions see a change on the live site before saying it is live.** `tools/agents/live-look.mjs` waits for the release that holds a PR, opens the page on juegosdesalon.cl in the test browser with its own lab key, checks that the change shows and takes a screenshot; CLAUDE.md and docs/MERGING.md make it the step before telling the owner.
+
+## 1.59.42 — 2026-12-03
+- **The player agent plays before the push.** It runs with the usability and documentation agents on a local server of the worktree, so it no longer waits for the PR preview or loses the race to auto-merge, which deletes the preview (#2032 merged before its player agent could play).
+
+## 1.59.41 — 2026-12-03
+- **Derrape (lab): the two who cheer in the pits wear short skirts.** Under the team's jacket, a short white skirt trimmed in the car's colour instead of white trousers.
+
+## 1.59.40 — 2026-12-03
+- **Derrape (lab): the car accelerates by itself by default, and the crowd cheers you by name.** The default controls are now sliding to steer, the car accelerating by itself from the first touch, and a thumb travel of 40 px (a phone saved before gets them once, with the shipped car); the rules on the cover say so. The crowd's banner now reads «¡Vamos, [nombre]!» or one of five other cheers in each language, a different one on each banner and each run, held up by two fans instead of standing on the ground.
+
+## 1.59.39 — 2026-12-03
+- **The making-of Back button is just an arrow**: a round ↑ button, the height of the yellow Next one, at every width.
+
+## 1.59.38 — 2026-12-03
+- **The making-of timeline is up to date in eight steps**: it adds players' profiles and duels and the self-fixing factory, and folds the older steps.
+
+## 1.59.37 — 2026-12-03
+- **The making-of learnings are one block**: the two learnings sections (12 points) are now one of six takeaways.
+
+## 1.59.36 — 2026-12-03
+- **The making-of page has a way back**: a quiet ↑ Back button sits left of every yellow Next button and goes up one section (only the arrow on narrow phones).
+
+## 1.59.35 — 2026-12-03
+- **The making-of page has a design system section**: what it is, how it works, links to DESIGN.md and /labs/design/, and three screenshots of the components page.
+- **The panel section shows the Width curve**: its Screens screenshot is now the chart of visit widths and its coverage table, from the real last 7 days.
+
+## 1.59.34 — 2026-12-03
+- **Retention ledger**: week of 2026-11-22 read (next-day return 52.5%, 39 players, within noise); no new proposal, the morning push proposed in #1895 already existed (tools/push/daily.mjs, D-230) during the drop weeks, so its hypothesis is falsified and no verdict is pending.
+
 ## 1.59.33 — 2026-12-02
 - **Derrape (lab): a car off its shipped values is said on the cover.** The 🔧 panel's car values were kept on the phone, and a thumb scrolling the panel could nudge one without noticing: the car then drove slower for good. The cover now says «🔧 Tu auto no tiene los valores de fábrica», which values and their shipped ones, with «Volver a los de fábrica»; in the panel the car's values are folded away (open, and marked in yellow, when one is changed); and such a car's runs are not kept as a record nor go on the ranking.
 - **e2e: a reused Chrome profile no longer serves an older page.** `cdp.mjs` `launch` empties the profile's HTTP cache, compiled scripts and service-worker copies at start (stored data kept).
