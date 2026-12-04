@@ -1,4 +1,18 @@
-# Derrape · 4 pistas nuevas (propuesta, espera tu OK)
+# Derrape · 4 pistas nuevas
+
+## Actualización: una curva roja en cada pista
+
+Ahora todas las pistas tienen al menos una curva roja (cerrada, menos de 42 m de radio), y un test lo exige en las 48.
+
+| 🏜️ Médanos del Alba: izquierda roja a los 908 m (30 m de radio) | 🏞️ Lago Dorado: derecha roja a los 604 m (35 m) |
+|---|---|
+| <img src="img/red-v01.png" width="300"> | <img src="img/red-v02.png" width="300"> |
+| <img src="img/plan-v01.png" width="300"> | <img src="img/plan-v02.png" width="300"> |
+
+En las capturas, la nota de ruta arriba ya la marca en rojo. Las medallas se recalcularon: cada nivel sigue sacando lo mismo en todas las pistas (±3).
+
+---
+
 
 Capturas reales del juego (lab, 390 px, piloto automático), y los planos dibujados desde los datos de cada pista. Las 3 actuales no cambian.
 
@@ -11,7 +25,7 @@ Capturas reales del juego (lab, 390 px, piloto automático), y los planos dibuja
 | Curvas por vuelta | 8–11 | **4–7** | **12–16** | 9–14 | **14–22** |
 | % de recta | 22–40 % | 30–70 % | 12–30 % | **33–60 %** | **8–21 %** |
 | Radio medio de curva | 60–105 m | **130–400 m** | 68–95 m | **24–42 m** | 44–58 m |
-| Curvas cerradas (< 42 m) | 1–2 | **0** | **0** | **8–16** | **5–12** |
+| Curvas cerradas (< 42 m) | 1–2 | **1** | 1–2 | **8–16** | **5–12** |
 | Desnivel | 10–28 m | 6–22 m | **32–60 m** | **0–4 m** | 22–50 m |
 | Ancho | 12 m | **14 m** | 12 m | **11 m** | **9,5 m** |
 | Piso | tierra o asfalto | tierra, **arena suelta a los lados (frena 3× más)** | asfalto | asfalto **con 12 % más agarre**, muros | tierra |
