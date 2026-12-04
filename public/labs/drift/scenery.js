@@ -66,6 +66,52 @@ export const SETTINGS = {
     props: { bush: 0.4, hay: 0.22, rock: 0.2, tree: 0.18 }, density: 1.15,
     dust: [150, 150, 150], tint: 'rgba(40, 40, 120, 0.22)', tyre: 'rgba(20, 20, 24, A)',
   },
+  // The venues (the owner, 2026-12-04; docs/rally/v2/look.md §4.1): each its own hour, ground, props and
+  // people, and its own road (profiles.js). `gap` how far past the road's edge the props may stand (m):
+  // the woods' trees right at the barrier, the city's buildings across the pavement
+  desert: {
+    surface: 'dirt', hour: 'dawn',
+    ground: '#c3925a', patches: ['rgba(235, 205, 150, 0.22)', 'rgba(240, 235, 220, 0.18)', 'rgba(150, 95, 55, 0.16)'],
+    shoulder: '#dcb47e', road: '#b98858', ruts: '#a3754a', bank: '#cfa069', lines: null, centre: null,
+    crowd: { shirts: ['#ffffff', '#ff7a1a', '#3ad1ff', '#ffd23f', '#e8443a', '#f4f1e6', '#2ec4b6', '#ff2e88'], hat: 'brim', hats: ['#f4f1e6', '#e9d9a8', '#ffffff', '#c9a86a'] },
+    shadow: 'rgba(90, 40, 10, 0.4)', sun: [1.3, -0.5],
+    trees: null, bush: ['#8f8650', '#a99d62'], rock: ['#a2593a', '#c07a52'], hay: null, dead: null,
+    cactus: ['#4f7a3c', '#6a9450', '#3f6630'],
+    props: { cactus: 0.42, rock: 0.33, bush: 0.25 }, density: 0.75, gap: 5,
+    dust: [226, 196, 146], tint: 'rgba(255, 160, 90, 0.1)', tyre: 'rgba(120, 80, 45, A)',
+  },
+  lakes: {
+    surface: 'tarmac', hour: 'golden',
+    ground: '#4c7a3a', patches: ['rgba(110, 150, 70, 0.18)', 'rgba(40, 80, 35, 0.2)', 'rgba(200, 170, 80, 0.12)'],
+    shoulder: '#7d7a62', road: '#4e4e55', ruts: null, lines: 'rgba(245, 245, 240, 0.8)', centre: 'rgba(255, 214, 90, 0.85)',
+    crowd: { shirts: ['#ff7a1a', '#3ad1ff', '#ffffff', '#ffd23f', '#7ee06a', '#ff2e88', '#2f6bff', '#e8443a'], hat: 'cap', hats: ['#ffffff', '#ffd23f', '#2f6bff', '#e8443a'] },
+    shadow: 'rgba(30, 20, 0, 0.42)', sun: [-1.2, 0.9],
+    trees: [['#1f4a2e', '#2b6040', '#3c7a52'], ['#24503a', '#30664a', '#447f5c'], ['#2a5530', '#376b3c', '#4c8650']], bush: ['#4e7d36', '#679a48'], rock: ['#8d8a80', '#b0aca0'], hay: null, dead: null,
+    props: { tree: 0.6, bush: 0.25, rock: 0.15 }, density: 1.1, gap: 4.5,
+    dust: [200, 200, 195], tint: 'rgba(255, 170, 60, 0.12)', tyre: 'rgba(20, 20, 24, A)',
+  },
+  city: {
+    surface: 'tarmac', hour: 'night',
+    ground: '#30333c', patches: ['rgba(90, 95, 110, 0.25)', 'rgba(20, 20, 28, 0.25)', 'rgba(70, 70, 80, 0.2)'],
+    shoulder: '#5a5d66', road: '#2f3038', ruts: null, lines: 'rgba(245, 245, 240, 0.85)', centre: 'rgba(255, 214, 90, 0.9)',
+    crowd: { shirts: ['#3ad1ff', '#ff2e88', '#ffffff', '#b38cff', '#ffd23f', '#2ec4b6', '#1c1c22', '#ff7a1a'], hat: 'cap', hats: ['#1c1c22', '#ff2e88', '#3ad1ff', '#ffffff'] },
+    shadow: 'rgba(0, 0, 10, 0.35)', sun: [0.4, -0.8],
+    trees: null, bush: ['#2f5a3a', '#3f7048'], rock: ['#6a6d76', '#80838c'], hay: null, dead: null,
+    building: ['#3a3f52', '#454a60', '#2e3244', '#4d4560'], windows: ['#ffd98a', '#9fe8ff', '#ffb36b'], neon: ['#ff2e88', '#3ad1ff', '#b38cff', '#ffd23f'],
+    props: { building: 0.75, bush: 0.25 }, density: 0.7, gap: 7,
+    dust: [180, 180, 200], tint: 'rgba(30, 30, 110, 0.22)', tyre: 'rgba(10, 10, 14, A)',
+  },
+  woods: {
+    surface: 'dirt', hour: 'day',
+    ground: '#2f5a2a', patches: ['rgba(80, 130, 60, 0.2)', 'rgba(20, 50, 20, 0.25)', 'rgba(110, 90, 50, 0.16)'],
+    shoulder: '#6e5a3a', road: '#86663f', ruts: '#6f5233', bank: '#5f4c30', lines: null, centre: null,
+    crowd: { shirts: ['#e8443a', '#ffd23f', '#3ad1ff', '#ffffff', '#ff7a1a', '#2f6bff', '#b38cff', '#7ee06a'], hat: 'beanie', hats: ['#e8443a', '#ffd23f', '#2f6bff', '#f4f1e6'] },
+    shadow: 'rgba(5, 25, 5, 0.45)', sun: [0.4, -0.35],
+    trees: [['#1d4422', '#285a2c', '#367238'], ['#22502a', '#2e6634', '#3f8044'], ['#1a3c20', '#244e2a', '#326636']], bush: ['#3e6f2e', '#548a3e'], rock: ['#7a786e', '#9a978a'], hay: null, dead: null,
+    oak: ['#2f6a2a', '#3f8236', '#55993f'],
+    props: { tree: 0.48, oak: 0.34, bush: 0.18 }, density: 1.9, gap: 4,
+    dust: [190, 160, 115], tint: null, tyre: 'rgba(60, 42, 24, A)',
+  },
 };
 export const SETTING_NAMES = Object.keys(SETTINGS);
 
@@ -101,6 +147,19 @@ export const PIT = {
 
 /** A bend tighter than this (m of radius) gets a crowd on its outside. */
 const CROWD_RADIUS = 80;
+/**
+ * Where each venue's people stand (the owner, 2026-12-04: «veredas detrás de muros en city, grupos junto a
+ * los saltos en desert, orilla del lago en lakes, claros entre árboles en woods»): `radius` the bends they
+ * gather at (tighter than it), `n` how many at each, `out` how far beyond the road's edge (m); and what each
+ * adds: `jumps` a group by each jump's landing, `walk` a pavement of people behind the wall every so many m
+ * of straight, `shore` the lake's bank where the road passes it. The rally's settings keep CROWD_RADIUS.
+ */
+export const VENUE_CROWD = {
+  desert: { radius: 300, n: [9, 13], out: [7, 11], jumps: true },
+  lakes: { radius: 130, n: [12, 17], out: [6.5, 10], shore: true },
+  city: { radius: 40, n: [9, 13], out: [3.4, 4.8], walk: 90 },
+  woods: { radius: 60, n: [6, 9], out: [5, 7.5] },
+};
 
 /** The scene's own seeded random (mulberry32). */
 export function seeded(text) {
@@ -140,6 +199,29 @@ function edgeDistance(track) {
   };
 }
 
+/**
+ * The lake of a `lakes` circuit (look.md §4.1: «one lake, a flat patch 80 to 200 m across in the widest
+ * infield»): the point inside the lap furthest from the road, and a radius that keeps LAKE.shore m of bank
+ * to the road; null on any other setting, or where the infield has no room for LAKE.least m of water.
+ */
+export const LAKE = { shore: 16, least: 30, most: 100 };
+export function lakeOf(track, edge = edgeDistance(track)) {
+  if (track.setting !== 'lakes' || !track.loop) return null;
+  const P = track.pts;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const p of P) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+  const inside = (x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) c = !c; } return c; };
+  const far = (x, y) => { let best = Infinity; for (let i = 0; i < P.length; i += 2) best = Math.min(best, Math.hypot(P[i].x - x, P[i].y - y) - P[i].w / 2); return best; };
+  let best = null;
+  for (let x = x0; x <= x1; x += 10) for (let y = y0; y <= y1; y += 10) {
+    if (!inside(x, y)) continue;
+    const d = far(x, y);
+    if (!best || d > best.d) best = { x, y, d };
+  }
+  if (!best || best.d - LAKE.shore < LAKE.least) return null;
+  return { x: best.x, y: best.y, r: Math.min(LAKE.most, best.d - LAKE.shore) };
+}
+
 /** A camp's tent or van: how far its middle stands from the road's edge, m, and the room it takes (a radius, m). */
 export const CAMP = { out: 9.5, r: 3, every: [170, 260] };
 /**
@@ -151,7 +233,7 @@ export const CAMP = { out: 9.5, r: 3, every: [170, 260] };
 export const BANNER = { len: 4.6, out: 4.6, z0: 2.0, z1: 3.5 };   // (held up by two fans since 2026-12-03: its foot just over their heads)
 
 /** The props' size range, m (radius). */
-const SIZE = { tree: [2.2, 4.2], dead: [1.6, 3], bush: [0.9, 1.8], rock: [0.6, 1.4], hay: [0.9, 1.1], stump: [0.5, 0.8] };
+const SIZE = { tree: [2.2, 4.2], dead: [1.6, 3], bush: [0.9, 1.8], rock: [0.6, 1.4], hay: [0.9, 1.1], stump: [0.5, 0.8], cactus: [0.5, 0.9], oak: [2.4, 4.4], building: [6, 11] };
 
 /**
  * Where the people stand on `track`: `{ stands, crowd, clear, pit, marshal }`. `stands` are the
@@ -233,22 +315,39 @@ export function people(track, edge = edgeDistance(track)) {
   const byPit = q => pit && Math.hypot(q.x - pit.x, q.y - pit.y) < pit.len / 2 + 12;
   // The crowds: at the middle of every tight bend, on its outside, where a car that goes wide would go
   const spots = [];
+  const V = VENUE_CROWD[track.setting], R = V ? V.radius : CROWD_RADIUS, minEdge = V ? V.out[0] - 2 : 4.5;
+  const group = (p, side, n, spread = 15) => {
+    for (let f = 0; f < n; f++) {
+      const q = at(p, side, p.w / 2 + (V ? V.out[0] + rnd() * (V.out[1] - V.out[0]) : 6.5 + rnd() * 3.5), (rnd() - 0.5) * spread);
+      if (edge(q.x, q.y) > minEdge && !byPit(q)) crowd.push({ kind: 'fan', x: q.x, y: q.y, r: 0.5, v: Math.floor(rnd() * 32), ph: rnd() * Math.PI * 2 });
+    }
+  };
   for (let i = 0; i < P.length; i++) {
-    if (Math.abs(P[i].k) < 1 / CROWD_RADIUS) continue;
+    if (Math.abs(P[i].k) < 1 / R) continue;
     let j = i;
-    while (j + 1 < P.length && Math.sign(P[j + 1].k) === Math.sign(P[i].k) && Math.abs(P[j + 1].k) >= 1 / CROWD_RADIUS) j++;
+    while (j + 1 < P.length && Math.sign(P[j + 1].k) === Math.sign(P[i].k) && Math.abs(P[j + 1].k) >= 1 / R) j++;
     const p = P[(i + j) >> 1], side = -Math.sign(p.k);
     i = j;
     if (p.s < 60) continue;
     // The people, behind the barrier (the row of bales left with v2: the barrier is there)
-    const n = 16 + Math.floor(rnd() * 9);
-    for (let f = 0; f < n; f++) {
-      const q = at(p, side, p.w / 2 + 6.5 + rnd() * 3.5, (rnd() - 0.5) * 15);
-      if (edge(q.x, q.y) > 4.5 && !byPit(q)) crowd.push({ kind: 'fan', x: q.x, y: q.y, r: 0.5, v: Math.floor(rnd() * 32), ph: rnd() * Math.PI * 2 });
-    }
+    group(p, side, V ? V.n[0] + Math.floor(rnd() * (V.n[1] - V.n[0] + 1)) : 16 + Math.floor(rnd() * 9));
     const c = at(p, side, p.w / 2 + 8);
     clear.push({ x: c.x, y: c.y, r: 12 });
     spots.push({ p, side });
+  }
+  // What each venue adds, from a seed of its own: by the jumps, along the pavements, on the lake's shore
+  if (V) {
+    const vr = seeded(`${track.id}:venue-crowd`);
+    const extra = [];
+    if (V.jumps) for (const j of [...(track.ramps || []).map(r => r.s + 45), ...(track.relief || []).filter(f => f.kind === 'crest').map(f => f.from + f.len + 30)]) extra.push(near(j));
+    if (V.walk) for (let s = 140 + vr() * 60; s < track.length - 80; s += V.walk * (0.8 + 0.4 * vr())) { const p = near(s); if (Math.abs(p.k) < 1 / 200) extra.push(p); }
+    if (V.shore) { const lk = lakeOf(track); if (lk) for (let i = 0; i < P.length; i += 30) { const p = P[i]; if (Math.hypot(p.x - lk.x, p.y - lk.y) < lk.r + 40 && p.s > 60) extra.push({ ...p, toward: Math.sign((lk.x - p.x) * -Math.sin(p.h) + (lk.y - p.y) * Math.cos(p.h)) || 1 }); } }
+    for (const p of extra) {
+      const side = p.toward || (vr() < 0.5 ? 1 : -1);
+      if (opening(track, p.s, side)) continue;
+      group(p, side, V.n[0] + Math.floor(vr() * (V.n[1] - V.n[0] + 1)), V.walk ? 26 : 15);
+      spots.push({ p, side });
+    }
   }
   // What the rally turn added, from its own seed
   const more = seeded(`${track.id}:camp`), banners = [], camps = [];
@@ -296,8 +395,10 @@ export function scenery(track, setting) {
   const put = (map, item) => { const k = key(item.x, item.y); if (!map.has(k)) map.set(k, []); map.get(k).push(item); };
   const { stands, crowd, clear, pit, marshal, banners, camps } = people(track, edge);
   for (const it of [...crowd, ...camps]) put(cells, it);
+  const lake = lakeOf(track, edge);
+  if (lake) clear.push({ x: lake.x, y: lake.y, r: lake.r + 3 });
   const free = (x, y, r) => clear.every(c => Math.hypot(c.x - x, c.y - y) > c.r + r);
-  const P = track.pts;
+  const P = track.pts, blocks = [];
   for (let i = 0; i < P.length; i += 2) {
     const p = P[i], nx = -Math.sin(p.h), ny = Math.cos(p.h);
     for (const side of [-1, 1]) {
@@ -306,11 +407,14 @@ export function scenery(track, setting) {
         if (rnd() >= 0.8 * S.density) continue;
         const kind = pick();
         const r = SIZE[kind][0] + rnd() * (SIZE[kind][1] - SIZE[kind][0]);
-        const d = p.w / 2 + 4.5 + r + Math.pow(rnd(), 2) * 50;
+        const d = p.w / 2 + (S.gap ?? 4.5) + r + Math.pow(rnd(), 2) * 50;
         const along = (rnd() - 0.5) * 4;
         const x = p.x + nx * side * d + Math.cos(p.h) * along, y = p.y + ny * side * d + Math.sin(p.h) * along;
         // Behind the barrier everywhere (it stands 1.5 m from the road's edge), also where another bend passes near
-        if (edge(x, y) > r + 4 && free(x, y, r)) put(cells, { kind, x, y, r, v: Math.floor(rnd() * 3) });
+        // (a building never stands in another: the city's blocks side by side, `blocks`)
+        if (kind === 'building' && blocks.some(o => Math.hypot(o.x - x, o.y - y) < (o.r + r) * 0.95)) continue;
+        if (kind === 'building' && edge(x, y) > r + (S.gap ?? 4.5) - 0.5 && free(x, y, r)) blocks.push({ x, y, r });
+        if (edge(x, y) > r + (S.gap ?? 4.5) - 0.5 && free(x, y, r)) put(cells, { kind, x, y, r, v: Math.floor(rnd() * 3), ...(kind === 'building' ? { h: p.h } : {}) });
       }
       // The ground's patches: under everything, the road paints over them
       if (rnd() < 0.5) {
@@ -319,7 +423,7 @@ export function scenery(track, setting) {
       }
     }
   }
-  return { patches, cells, stands, pit, marshal, banners };
+  return { patches, cells, stands, pit, marshal, banners, lake };
 }
 
 /** The items of `map` in the cells within `reach` of (cx, cy), into `out`. */

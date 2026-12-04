@@ -51,14 +51,16 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as E from '../../public/labs/drift/engine.js';
-import { scenery, seeded, people, SETTINGS as LOOKS } from '../../public/labs/drift/scenery.js';
+import { scenery, seeded, people, lakeOf, SETTINGS as LOOKS } from '../../public/labs/drift/scenery.js';
 import { park, parked } from '../../public/labs/drift/finale.js';
 import { LEVELS, driver } from '../../public/labs/drift/pacer.js';
 import { race } from './drift-humans.mjs';
+import { PROFILES, PROFILE_OF, VENUES, measure, breaks } from '../../public/labs/drift/profiles.js';
 
 const OUT = fileURLToPath(new URL('../../public/labs/drift/circuits.js', import.meta.url));
 const OUT_DAY = fileURLToPath(new URL('../../public/labs/drift/circuits-day.js', import.meta.url));
 const OUT_SPECIAL = fileURLToPath(new URL('../../public/labs/drift/specials.js', import.meta.url));
+const OUT_VENUES = fileURLToPath(new URL('../../public/labs/drift/circuits-venues.js', import.meta.url));
 /** The pools (decision 20): the week's circuits, for the ranking and its ghosts, and the day's, for La Copa, Uno al día and Duels. */
 const POOL = 12, POOL_DAY = 28;
 /** The special stages (the rally turn, 2026-12-01: a road from A to B, raced once, a trial in the lab). */
@@ -431,9 +433,232 @@ export function pool(kind = 'c', size = POOL) {
   return out;
 }
 
+/* ------------------------------------------------------------------ */
+/* The venues (the owner, 2026-12-04): four settings, each its own road */
+/* ------------------------------------------------------------------ */
+
+/**
+ * How each venue's circuits are laid out (profiles.js says why each is so; `PROFILES[x].rules` the bounds
+ * its circuits are held to). `n` bends a lap; their radii; `ang` the degrees a bend turns; straights between
+ * bends `short` m (an S, linked to the bend before it the other way, `ess` of the time), else `plain` m, and
+ * `long` of the time a long one; `chicane` / `sweeper` the share of long straights that carry one, `forceChicane`
+ * and `forceSweeper` the chance a lap is given one on purpose; `hairpins` bends of HAIRPIN m turning 160° to
+ * 180°; `tighten` the share of bends that close up halfway round.
+ */
+export const LAYOUT = {
+  desert: { n: [5, 6], radii: [110, 130, 160, 200], ang: [40, 115], right: [35, 60], most: 150, short: [20, 40], plain: [20, 60], long: 0.2, longLen: [110, 160], ess: 0.25, chicane: 0, sweeper: 0.7, sweepR: [350, 500], sweepLen: [150, 200], forceChicane: 0, forceSweeper: 0.9, hairpins: 0, tighten: 0.25 },
+  lakes: { n: [11, 14], radii: [55, 65, 75, 90], ang: [40, 100], short: [4, 18], plain: [12, 45], long: 0.08, longLen: [100, 140], ess: 0.85, chicane: 0, sweeper: 0.5, sweepR: [300, 400], forceChicane: 0, forceSweeper: 0, hairpins: 0, tighten: 0.3 },
+  city: { n: [10, 13], radii: [20, 24, 28], ang: [80, 100], short: [40, 70], plain: [45, 120], long: 0.25, longLen: [120, 170], ess: 0.5, chicane: 0.5, chicaneR: [40, 50], sweeper: 0, forceChicane: 1, forceSweeper: 0, hairpins: 0, tighten: 0 },
+  woods: { n: [16, 20], radii: [32, 38, 45, 52], ang: [35, 105], short: [3, 14], plain: [8, 30], long: 0.06, longLen: [70, 100], ess: 0.9, chicane: 0, sweeper: 0, forceChicane: 0, forceSweeper: 0, hairpins: 2, tighten: 0.15 },
+};
+
+/** A venue's pieces, closed (as `pieces`, by its LAYOUT): null when 200 draws do not close. */
+export function piecesBy(lay, rnd) {
+  const pick = a => a[Math.floor(rnd() * a.length)], span = ([a, b]) => a + rnd() * (b - a), int = r => Math.round(span(r));
+  const most = r => lay.most || Math.min(lay.ang[1] + 40, r < 50 ? 160 : r < 80 ? 140 : 120);
+  for (let tries = 0; tries < 200; tries++) {
+    const n = lay.n[0] + Math.floor(rnd() * (lay.n[1] - lay.n[0] + 1)), arcs = [];
+    for (let i = 0; i < n; i++) {
+      const prev = arcs[i - 1], left = prev && rnd() < lay.ess ? prev[0] !== 'L' : rnd() < 0.6;
+      arcs.push([left ? 'L' : 'R', pick(lay.radii), left ? 0 : 5 * Math.round(span(lay.right || lay.ang) / 5)]);
+    }
+    // (a bend each way at least: a lap of lefts alone is an oval)
+    if (!arcs.some(a => a[0] === 'R')) { const a = arcs[1 + Math.floor(rnd() * (n - 1))]; a[0] = 'R'; a[2] = 5 * Math.round(span(lay.right || lay.ang) / 5); }
+    // The hairpins: as far apart round the lap as they fall, each its own angle
+    const hairs = [];
+    for (let k = 0; k < lay.hairpins; k++) {
+      const a = arcs[1 + Math.floor(((k + rnd() * 0.6 + 0.2) / lay.hairpins) * (n - 2))];
+      if (!hairs.includes(a)) { a[1] = HAIRPIN; a[2] = 160 + 5 * Math.floor(rnd() * 5); hairs.push(a); }
+    }
+    const lefts = arcs.filter(a => a[0] === 'L' && !hairs.includes(a));
+    const need = 360 + arcs.reduce((t, a) => t + (a[0] === 'R' ? a[2] : hairs.includes(a) ? -a[2] : 0), 0);
+    if (lefts.length < 2 || lefts.reduce((t, a) => t + most(a[1]), 0) < need || lefts.length * lay.ang[0] > need) continue;
+    const w = lefts.map(() => 0.5 + rnd()), W = w.reduce((t, x) => t + x, 0);
+    lefts.forEach((a, k) => { a[2] = Math.max(lay.ang[0], Math.min(most(a[1]), 5 * Math.round(need * w[k] / W / 5))); });
+    let rest = need - lefts.reduce((t, a) => t + a[2], 0);
+    for (let guard = 0; rest !== 0 && guard < 400; guard++) {
+      const a = lefts[guard % lefts.length];
+      if (rest > 0 && a[2] + 5 <= most(a[1])) { a[2] += 5; rest -= 5; } else if (rest < 0 && a[2] - 5 >= lay.ang[0]) { a[2] -= 5; rest += 5; }
+    }
+    if (rest !== 0) continue;
+    const S = Array.from({ length: n + 1 }, (_, k) => k > 0 && k < n && arcs[k][0] !== arcs[k - 1][0] && rnd() < lay.ess ? int(lay.short)
+      : rnd() < lay.long ? int(lay.longLen) : int(lay.plain));
+    const chicaneOf = () => ({ r: Math.round(span(lay.chicaneR || [60, 85])), wave: true, left: rnd() < 0.5, lead: rnd(), chicane: 14 + Math.floor(rnd() * 9) });
+    const sweeperOf = () => ({ r: Math.round(span(lay.sweepR || [300, 500]) / 50) * 50, wave: rnd() < 0.5, left: rnd() < 0.5, lead: rnd() });
+    const sweep = S.map(() => { const u = rnd(); return u < lay.chicane ? chicaneOf() : u < lay.chicane + lay.sweeper ? sweeperOf() : null; });
+    const forced = [];
+    for (const [chance, make, len] of [[lay.forceChicane, chicaneOf, () => 125 + Math.round(rnd() * 30)], [lay.forceSweeper, sweeperOf, () => Math.round(span(lay.sweepLen || [200, 280]))]]) {
+      const m = 1 + Math.floor(rnd() * (n - 1));
+      if (rnd() < chance && !forced.includes(m)) { forced.push(m); S[m] = Math.max(S[m], len()); sweep[m] = make(); }
+    }
+    const straightOf = (m, out) => {
+      const L = S[m], w = sweep[m];
+      const arcs4 = w && w.wave ? 4 : 2, d = !w ? 0 : w.chicane ? (arcs4 * w.r * w.chicane * DEG <= 0.7 * L ? w.chicane : 0) : Math.min(14, Math.floor(0.6 * L / (arcs4 * w.r * DEG)));
+      if (!w || m === 0 || m === n || L < 100 || d < 3) { out.push(['S', L]); return; }
+      const A = arcs4 * w.r * d * DEG, a = Math.round((L - A) * (0.2 + 0.6 * w.lead));
+      const [one, two] = w.left ? ['L', 'R'] : ['R', 'L'];
+      out.push(['S', a], [one, w.r, d], ...(w.wave ? [[two, w.r, 2 * d], [one, w.r, d]] : [[two, w.r, d]]), ['S', Math.round((L - A - a) * 10) / 10]);
+    };
+    const tighten = arcs.map(a => a[1] >= 60 && a[2] >= 50 && rnd() < lay.tighten);
+    const arcOf = (i, out) => {
+      const [k, r, d] = arcs[i];
+      if (!tighten[i]) { out.push(arcs[i]); return; }
+      const d1 = 5 * Math.round(d / 2 / 5);
+      out.push([k, r, d1], [k, Math.round(r * 0.7), d - d1]);
+    };
+    const seq = () => { const out = []; arcs.forEach((a, i) => { straightOf(i, out); arcOf(i, out); }); straightOf(n, out); return out; };
+    const heads = []; let h = Math.PI / 2;
+    arcs.forEach(a => { heads.push(h); h += (a[0] === 'L' ? 1 : -1) * a[2] * DEG; });
+    const cand = [];
+    for (let i = 1; i < n; i++) for (let j = i + 1; j < n; j++) if (!forced.includes(i) && !forced.includes(j) && Math.abs(Math.sin(heads[j] - heads[i])) > 0.6) cand.push([i, j]);
+    if (!cand.length) continue;
+    const [i, j] = pick(cand);
+    sweep[i] = sweep[j] = null;
+    S[0] = Math.max(S[0], 110); S[n] = Math.max(S[n], 60);
+    S[i] = 0; S[j] = 0;
+    const g = end(seq());
+    const ui = [Math.cos(heads[i]), Math.sin(heads[i])], uj = [Math.cos(heads[j]), Math.sin(heads[j])];
+    const det = ui[0] * uj[1] - ui[1] * uj[0];
+    const Li = (-g.x * uj[1] + g.y * uj[0]) / det, Lj = (-ui[0] * g.y + ui[1] * g.x) / det;
+    const [lo, hi] = [Math.max(3, lay.short[0]), Math.max(lay.longLen[1], lay.plain[1]) + 60];
+    if (!(Li >= lo && Li <= hi && Lj >= lo && Lj <= hi)) continue;
+    S[i] = Math.round(Li * 10) / 10; S[j] = Math.round(Lj * 10) / 10;
+    return seq();
+  }
+  return null;
+}
+
+/** What only a venue has, from its built track: a list of what it lacks (empty: it has its own). */
+export function ownOf(setting, stage, t) {
+  const lacks = [];
+  const f = features(stage);
+  if (setting === 'lakes' && !stage.narrow?.length) lacks.push('a bridge over the lake');
+  if (setting === 'city' && !stage.tunnels?.length) lacks.push('an underpass');
+  if (setting === 'city' && !f.includes('chicane')) lacks.push('a chicane');
+  if (setting === 'woods' && stage.pieces.filter(p => p[1] === HAIRPIN).length < 2) lacks.push('two hairpins');
+  if (setting === 'desert' && !f.includes('sweeper')) lacks.push('a sweeper');
+  // (bends both ways: a lap of lefts alone is an oval)
+  if (!stage.pieces.some(p => p[0] === 'R' && p[2] >= 30) || !stage.pieces.some(p => p[0] === 'L' && p[2] >= 30)) lacks.push('a bend each way');
+  return lacks;
+}
+
+/**
+ * A lakes circuit's bridge (the owner, 2026-12-04: «cruza un terraplén o puente sobre el agua»): on the
+ * straight stretch nearest the lake (scenery.js lakeOf), with extras' room from the start and the lines;
+ * the stream under it runs out of the lake.
+ */
+function lakeBridge(stage) {
+  const t = E.buildTrack({ ...stage, relief: false }), lake = lakeOf(t);
+  if (!lake) return null;
+  const gap = (a, b) => { const d = Math.abs(a - b); return Math.min(d, t.length - d); };
+  let best = null;
+  for (const st of straights(t, 1 / 300).filter(st => st.to - st.from >= EXTRA.bridgeRun)) {
+    for (let s = st.from + EXTRA.bridge / 2 + 16; s <= st.to - EXTRA.bridge / 2 - 16; s += 4) {
+      if (s < EXTRA.from || s > t.length - EXTRA.end || t.gates.some(g => gap(g.s, s) <= EXTRA.gate)) continue;
+      const p = t.pts.reduce((a, q) => (Math.abs(q.s - s) < Math.abs(a.s - s) ? q : a)), d = Math.hypot(p.x - lake.x, p.y - lake.y) - lake.r;
+      if (!best || d < best.d) best = { s: Math.round(s), d };
+    }
+  }
+  return best && best.d < 60 ? { s: best.s, len: EXTRA.bridge } : null;
+}
+
+/** A city's underpass: a straight stretch of TUNNEL.len m, away from the start, the lines and the other things. */
+export const TUNNEL = { len: 26, run: 70 };
+function tunnel(stage, rnd) {
+  const t = E.buildTrack({ ...stage, relief: false });
+  const gap = (a, b) => { const d = Math.abs(a - b); return Math.min(d, t.length - d); };
+  for (const st of straights(t, 1 / 600).filter(st => st.to - st.from >= TUNNEL.run).sort(() => rnd() - 0.5)) {
+    const s = Math.round((st.from + st.to) / 2);
+    if (s > 260 && s < t.length - 140 && t.gates.every(g => gap(g.s, s) > 40)) return [{ s, len: TUNNEL.len }];
+  }
+  return [];
+}
+
+/**
+ * A venue's standards: every standard of a circuit that is not about the rally's own shape (1–4, 6–12:
+ * closed, two laps raced in RACE ms, the lines, clear of itself, the people, the pits, raced clean by the
+ * autopilot and the expert), its profile's rules on the built track (`breaks`) in place of 5 and 13, and
+ * what only it has (`ownOf`). Its par, or null.
+ */
+export function venueStandards(stage, { expert = true } = {}) {
+  const t = E.buildTrack(stage), P = PROFILES[PROFILE_OF[stage.setting]];
+  if ((t.length < P.lap[0] || t.length > P.lap[1]) && no(`${stage.setting} len ` + Math.round(t.length / 100) * 100)) return null;
+  if (!clear(t, P.clear ?? 30 + P.width * 1.5) && no(`${stage.setting} clear`)) return null;
+  const broken = breaks(PROFILE_OF[stage.setting], measure(t));
+  if (broken.length && no(`${stage.setting} ${broken[0].split(' ')[0]}`)) return null;
+  if (ownOf(stage.setting, stage, t).length && no(`${stage.setting} own`)) return null;
+  const gap = (a, b) => { const d = Math.abs(b - a); return Math.min(d, t.length - d); };
+  if (t.ramps.some(r => t.gates.some(gt => gap(gt.s, r.s) < 25)) && no('ramp line')) return null;
+  const { stands, crowd } = people(t);
+  if ((stands.length < 2 || crowd.filter(c => c.kind === 'fan').length < 30) && no(`${stage.setting} people`)) return null;
+  const land = scenery(t, stage.setting);
+  if ((!land.pit || !land.marshal) && no(`${stage.setting} pits`)) return null;
+  const g = E.newGame({ track: t });
+  let hard = 0;
+  const rampV = t.ramps.map(() => 0);
+  for (let i = 0; i < 120 * 150 && g.mode !== 'done'; i++) {
+    E.step(g, E.autopilot(g));
+    for (const e of g.events) if (e.type === 'crash') hard++;
+    g.events.length = 0;
+    t.ramps.forEach((r, k) => { if (Math.abs(g.progress - r.s) < 3) rampV[k] = Math.max(rampV[k], g.car.speed); });
+  }
+  const runs = straights(t);
+  if (t.ramps.some((r, k) => { const st = runs.find(x => r.s >= x.from && r.s <= x.to); return !st || st.to - r.s < rampRun(rampV[k]); }) && no('ramp run')) return null;
+  if ((g.mode !== 'done' || g.rescues || hard) && no(`${stage.setting} clean`)) return null;
+  if ((g.t < RACE[0] || g.t > RACE[1]) && no(`${stage.setting} race ` + Math.round(g.t / 5000) * 5)) return null;
+  const par = Math.round(g.t);
+  if (!intoPits(g, land.pit) && no(`${stage.setting} park`)) return null;
+  if (expert && !expertClean(t) && no(`${stage.setting} expert`)) return null;
+  return par;
+}
+
+/** The venue `setting`'s circuit drawn from seed n (id `v0<k>`), or null if no draw meets its standards. */
+export function venueCircuit(setting, n, tries = 400) {
+  const k = VENUES.indexOf(setting), lay = LAYOUT[setting];
+  const rnd = seeded(`drift:venue:${setting}:${n}`);
+  for (let a = 0; a < tries; a++) {
+    let p = piecesBy(lay, rnd);
+    if (!p && no(`${setting} pieces`)) continue;
+    if (k % 2) p = mirror(p);
+    const stage = { id: `v${String(k + 1).padStart(2, '0')}`, loop: true, laps: LAPS, gates: 4 + Math.floor(rnd() * 2), setting, pieces: p };
+    const t = E.buildTrack({ ...stage, relief: false });
+    const P = PROFILES[PROFILE_OF[setting]];
+    if ((t.length < P.lap[0] || t.length > P.lap[1]) && no(`${setting} len ` + Math.round(t.length / 100) * 100)) continue;
+    if (!clear(t, P.clear ?? 30 + P.width * 1.5) && no(`${setting} clear`)) continue;
+    if (setting === 'desert') { const r = ramp(stage, rnd); if (r.length) stage.ramps = r; }
+    if (setting === 'city') { const tn = tunnel(stage, rnd); if (tn.length) stage.tunnels = tn; }
+    if (setting === 'lakes') { const b = lakeBridge(stage); if (b) stage.narrow = [b]; }
+    if (setting === 'woods') { const x = extras(stage, rnd); if (x.fords) stage.fords = x.fords; }
+    let par = venueStandards(stage);
+    if (par === null && stage.ramps) { delete stage.ramps; par = venueStandards(stage); }
+    if (par === null && stage.fords) { delete stage.fords; par = venueStandards(stage); }
+    if (par === null) continue;
+    return { ...stage, par };
+  }
+  return null;
+}
+
+/** The venues' pool: one circuit each, in VENUES' order. */
+export function venuePool() {
+  return VENUES.map(setting => {
+    for (let n = 0; n < 40; n++) { const c = venueCircuit(setting, n); if (c) return c; }
+    throw new Error(`no ${setting} circuit meets its standards: ${JSON.stringify(WHY)}`);
+  });
+}
+
 const line = c => '  ' + JSON.stringify(c).replace(/"(\w+)":/g, '$1:').replace(/"/g, "'") + ',';
 function write(list, day = false) {
   const lines = list.map(line);
+  if (day === 'venues') return `/**
+ * Drift: the venues' circuits (the owner, 2026-12-04), generated by tools/generators/drift-tracks.mjs (do
+ * not edit by hand: change the generator and run it with --venues). One a venue, each drawn by its own
+ * profile (profiles.js: desert, lakes, city, woods), with the standards of every circuit but the rally's
+ * own shape, and its profile's rules in their place. In the lab only: the 🔧 panel offers them.
+ */
+export const VENUE_CIRCUITS = [
+${lines.join('\n')}
+];
+`;
   if (day === 'special') return `/**
  * Drift: the special stages (the rally turn, 2026-12-01), generated by tools/generators/drift-tracks.mjs
  * (do not edit by hand: change the generator and run it). Each is a road from A to B raced once, about
@@ -492,12 +717,21 @@ async function check() {
       else if (Math.abs(again - par) > par * PAR_DRIFT) bad.push(`${c.id}: par ${again} against ${par}`);
     });
   }
-  console.log(!bad.length ? `✓ the ${POOL + POOL_DAY} circuits and the ${POOL_SPECIAL} special stages meet the standards` : `✗ ${bad.join('; ')}: run node tools/generators/drift-tracks.mjs`);
+  // The venues' circuits: each its venue's, by its own standards (venueStandards)
+  const { VENUE_CIRCUITS } = await import('../../public/labs/drift/circuits-venues.js');
+  if (VENUE_CIRCUITS.map(c => c.setting).join() !== VENUES.join()) bad.push('circuits-venues.js: not one circuit of each venue in order');
+  for (const c of VENUE_CIRCUITS) {
+    const { par, ...stage } = c, again = venueStandards(stage, { expert: false });
+    if (again === null) bad.push(`${c.id}: fails a standard of the ${c.setting}`);
+    else if (Math.abs(again - par) > par * PAR_DRIFT) bad.push(`${c.id}: par ${again} against ${par}`);
+  }
+  console.log(!bad.length ? `✓ the ${POOL + POOL_DAY} circuits, the ${POOL_SPECIAL} special stages and the ${VENUE_CIRCUITS.length} venues' circuits meet the standards` : `✗ ${bad.join('; ')}: run node tools/generators/drift-tracks.mjs`);
   process.exit(bad.length ? 1 : 0);
 }
 
 async function main() {
   if (process.argv.includes('--check')) return check();
+  if (process.argv.includes('--venues')) { writeFileSync(OUT_VENUES, write(venuePool(), 'venues')); console.log(`wrote ${OUT_VENUES}`); return; }
   // (--special: the special stages alone, the circuits as they are)
   const only = process.argv.includes('--special');
   const week = only ? null : pool('c', POOL);

@@ -246,7 +246,7 @@ export function bannerMesh(m, lv, cheer = '{n}', k = 0) {
   return m;
 }
 
-export function addProp(m, it, { S, wetK = 1, shadow, face, z = 0, fans = null }) {
+export function addProp(m, it, { S, wetK = 1, shadow, face, z = 0, fans = null, glow = null }) {
   const { x, y, r, v } = it, tw = v * 0.7 + x * 0.01;
   if (it.kind === 'tree') {
     const [dark, mid, light] = S.trees[v % S.trees.length].map(c => rgb(c, wetK));
@@ -303,6 +303,46 @@ export function addProp(m, it, { S, wetK = 1, shadow, face, z = 0, fans = null }
       const a = tw + i * 2.3 + 0.5;
       m.blob(x + Math.cos(a) * r * 1.15, y + Math.sin(a) * r * 1.15, z, r * 0.18, r * 0.16, 5, rgb(S.rock[i % 2], wetK), a);
     }
+  } else if (it.kind === 'cactus') {
+    // A saguaro (the desert, 2026-12-04): a ribbed column, one or two arms bent up, a pale flower on top
+    const cols = S.cactus, body = rgb(cols[v % cols.length], wetK), dark = rgb(cols[(v + 2) % cols.length], wetK), H = r * 5.2;
+    shadow(m, x, y, r * 0.5, r * 2.4);
+    m.cone(x, y, z, z + H, r * 0.42, r * 0.34, 7, body, tw, false);
+    m.blob(x, y, z + H - r * 0.1, r * 0.34, r * 0.3, 6, body, tw);
+    for (let k = 0; k < 1 + (v % 2); k++) {
+      const a = tw + k * Math.PI + 0.4, out = r * 0.95, z0 = z + H * (0.38 + 0.14 * k), up = H * (0.3 - 0.06 * k);
+      const ax = x + Math.cos(a) * out, ay = y + Math.sin(a) * out;
+      m.box((x + ax) / 2, (y + ay) / 2, z0, out / 2, r * 0.2, r * 0.2, a, dark);
+      m.cone(ax, ay, z0 - r * 0.2, z0 + up, r * 0.26, r * 0.22, 6, body, a, false);
+      m.blob(ax, ay, z0 + up - r * 0.05, r * 0.22, r * 0.2, 5, body, a);
+    }
+    if (v === 1) m.blob(x, y, z + H + r * 0.15, r * 0.14, r * 0.1, 5, rgb('#fff1c9'), tw);
+  } else if (it.kind === 'oak') {
+    // A broad-leaved tree (the woods, 2026-12-04): a stout trunk and a round crown of three clumps
+    const [dark, mid, light] = S.oak.map(c => rgb(c, wetK));
+    shadow(m, x, y, r * 0.9, r * 1.1);
+    m.cone(x, y, z, z + r * 1.3, r * 0.2, r * 0.13, 6, rgb(LOOK.trunk, wetK), tw, false);
+    m.blob(x, y, z + r * 1.1, r * 1.05, r * 1.25, 8, dark, tw);
+    m.blob(x + r * 0.35, y - r * 0.2, z + r * 1.7, r * 0.75, r * 0.95, 7, mid, tw + 1);
+    m.blob(x - r * 0.3, y + r * 0.3, z + r * 1.55, r * 0.7, r * 0.85, 7, light, tw + 2);
+  } else if (it.kind === 'building') {
+    // A block of the city (2026-12-04): a box as tall as two to six floors, lit windows in rows on every
+    // face, a flat roof with its parapet, and on one in three a neon sign facing the street
+    const h = it.h ?? tw, c = Math.cos(h), s = Math.sin(h), W = r * 0.9, D = r * 0.7, H = 6 + (v * 7 + Math.floor(Math.abs(x * 3 + y))) % 5 * 3.2;
+    const wall = rgb(S.building[(v + Math.floor(Math.abs(x))) % S.building.length], wetK);
+    m.box(x, y, z + H / 2, W, D, H / 2, h, wall);
+    m.box(x, y, z + H + 0.25, W + 0.15, D + 0.15, 0.25, h, rgb(S.building[0], 0.8));
+    const lit = S.windows, floors = Math.floor(H / 3.2);
+    for (const [fw, fd, a0] of [[W, D, 0], [D, W, Math.PI / 2], [W, D, Math.PI], [D, W, -Math.PI / 2]]) {
+      const a = h + a0, nx = Math.cos(a - Math.PI / 2), ny = Math.sin(a - Math.PI / 2), ux = Math.cos(a), uy = Math.sin(a);
+      const cols = Math.max(1, Math.floor(fw / 1.8));
+      for (let f = 0; f < floors; f++) for (let k = 0; k < cols; k++) {
+        if ((f * 5 + k * 3 + v) % 4 === 0) continue;
+        const along = (k - (cols - 1) / 2) * (2 * fw / cols), cx = x + nx * (fd + 0.02) + ux * along, cy = y + ny * (fd + 0.02) + uy * along;
+        (glow || m).box(cx, cy, z + 1.7 + f * 3.2, 0.42, 0.02, 0.55, a, rgb(lit[(f + k + v) % lit.length], 1.15));
+      }
+    }
+    if (v === 0) { const nc = rgb(S.neon[Math.floor(Math.abs(x + y)) % S.neon.length], 1.3); (glow || m).box(x - s * (D + 0.3), y + c * (D + 0.3), z + H * 0.6, W * 0.6, 0.06, 0.7, h, nc); }
   } else if (it.kind === 'hay') {
     const cols = S.hay, c0 = rgb(cols[v % 2], wetK), c1 = rgb(cols[(v + 1) % 2], wetK * 0.9);
     shadow(m, x, y, r * 0.9, r * 0.6);

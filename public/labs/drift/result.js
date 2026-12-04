@@ -1,9 +1,12 @@
 /**
  * Drift: what the result adds to the time (the redesign A6), pure so it is tested on its own.
  *
- *   scoreOf(ms, medals)            0…100 against par: 100 at the gold time or under it, 70 at bronze,
- *                                  and 30 points less for every gold-to-bronze gap past it, down to 0
- *                                  (one number La Copa can add up later; none without medals)
+ *   scoreOf(ms, medals)            0…100 against par: 100 at the gold time or under it, SCORE.silver at
+ *                                  silver, SCORE.bronze at bronze, straight between them, and 30 points
+ *                                  less for every gold-to-bronze gap past bronze, down to 0 (one number La
+ *                                  Copa can add up later; none without medals). Each course's silver and
+ *                                  bronze are where the simulated intermediate and novice finish on it
+ *                                  (medals.js), so a level scores the same on every course (2026-12-04)
  *   sectors(track, splits, ghost)  one mark per line crossed, lap by lap: how the stretch up to it went
  *                                  against the ghost raced (the player's record, or the intermediate's):
  *                                  'ahead' (as fast or faster), 'close' (under CLOSE_MS slower) or
@@ -16,11 +19,17 @@ import { gapAt } from './ghost.js';
 export const CLOSE_MS = 300;
 export const SQUARE = { ahead: '🟩', close: '🟨', behind: '🟥' };
 
+/** The score at silver and at bronze: 81 at silver is what the shared medals (1.13 and 1.21 of gold) gave it. */
+export const SCORE = { silver: 81, bronze: 70 };
 export function scoreOf(ms, medals) {
   if (!medals) return null;
-  if (ms <= medals.gold) return 100;
-  const k = (ms - medals.gold) / Math.max(1, medals.bronze - medals.gold);
-  return Math.max(0, Math.round(100 - 30 * k));
+  const { gold, bronze } = medals, silver = medals.silver > gold && medals.silver < bronze ? medals.silver : null;
+  if (ms <= gold) return 100;
+  const gap = Math.max(1, bronze - gold);
+  if (silver && ms <= silver) return Math.round(100 - (100 - SCORE.silver) * (ms - gold) / (silver - gold));
+  if (silver && ms <= bronze) return Math.round(SCORE.silver - (SCORE.silver - SCORE.bronze) * (ms - silver) / (bronze - silver));
+  if (!silver && ms <= bronze) return Math.round(100 - (100 - SCORE.bronze) * (ms - gold) / gap);
+  return Math.max(0, Math.round(SCORE.bronze - 30 * (ms - bronze) / gap));
 }
 
 /** Where (m along the race) gate `i` of the run is: a lap's last gate is its line, at the lap's end. */

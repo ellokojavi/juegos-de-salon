@@ -24,6 +24,12 @@ import { seeded } from './scenery.js';
 export const LOOKS = {
   meadow: { haze: '#cfe3ef', k: 0.42, rock: ['#76828f', '#8b96a3'], hills: ['#5d7a6c', '#678573'], snow: '#f4f7fb', volcano: ['#6d6870', '#5a555e'], crater: '#3e3a42', plume: '#eef1f5', cloud: '#ffffff', glow: null, mesas: false, clouds: 9, stars: 0 },
   forest: { haze: '#e59a68', k: 0.36, rock: ['#694860', '#7b566f'], hills: ['#5a3a4c', '#634254'], snow: '#f6cdb4', volcano: ['#503646', '#432c3b'], crater: '#2e1f29', plume: '#c99aa2', cloud: '#f3a37e', glow: '#ff8a3a', mesas: false, clouds: 6, stars: 0 },
+  // The venues (2026-12-04, look.md §4.1): rust and violet at dawn; pine and blue at the golden hour; the
+  // city's skyline at night (`skyline`: towers with lit windows); the woods' green hills by day
+  desert: { haze: '#ffd9a0', k: 0.38, rock: ['#8a4f3a', '#9b5d45'], hills: ['#b07a4e', '#bc8658'], snow: '#fff6e6', volcano: ['#6a5a8a', '#5c4d7a'], crater: '#3a3050', plume: '#f2dcc8', cloud: '#ffe2c4', glow: null, mesas: true, clouds: 4, stars: 0 },
+  lakes: { haze: '#ffc46b', k: 0.34, rock: ['#3d5a8c', '#4a6798'], hills: ['#27503a', '#2f5c43'], snow: '#fff1dc', volcano: ['#3d5a8c', '#34507e'], crater: '#25344e', plume: '#f4dcc0', cloud: '#ffd2a0', glow: null, mesas: false, clouds: 7, stars: 0 },
+  city: { haze: '#3a2a5c', k: 0.2, rock: ['#151529', '#1b1b33'], hills: ['#101022', '#14142a'], snow: null, volcano: ['#151529', '#121226'], crater: '#0c0c18', plume: '#2a2440', cloud: null, glow: null, mesas: true, clouds: 0, stars: 150, skyline: { towers: 54, near: 0.55, far: 0.72, body: ['#1c2036', '#232842', '#191c30'], windows: ['#ffd98a', '#9fe8ff', '#ffb36b', '#ff7ac8'] } },
+  woods: { haze: '#d6e8d2', k: 0.4, rock: ['#5f7a86', '#6d8894'], hills: ['#2f5a36', '#38663e'], snow: '#f4f7fb', volcano: ['#5c6a74', '#4e5b64'], crater: '#38424a', plume: '#eef1f5', cloud: '#ffffff', glow: null, mesas: false, clouds: 10, stars: 0 },
   plain: { haze: '#8d8fb4', k: 0.28, rock: ['#3b3654', '#463f63'], hills: ['#2c2942', '#312d49'], snow: null, volcano: ['#2d2942', '#25223a'], crater: '#1a1828', plume: '#5f5a78', cloud: null, glow: '#ff6a24', mesas: true, clouds: 0, stars: 170 },
 };
 /** How far the ring stands, as a share of the far plane; its foot under the ground's horizon, m. */
@@ -163,6 +169,23 @@ export function backdrop({ setting = 'meadow', seed = '', far = 340, ahead = nul
     for (let p = 0; p < n; p++) {
       const o = (p - (n - 1) / 2) * size * 0.8, r = size * (0.6 + 0.5 * rnd()) * (p === Math.floor(n / 2) ? 1.3 : 1);
       haze.blob(cx + sx * o, cy + sy * o, cz - r * 0.2 + rnd() * size * 0.15, r, r * 0.55, 7, hazed(look.cloud, look, look.k * 0.3, 0.78), rnd() * 6);
+    }
+  }
+
+  // The city's skyline (look.md §4.1): towers all round, nearer than the range, their windows lit
+  if (look.skyline) {
+    const SK = look.skyline;
+    for (let k = 0; k < SK.towers; k++) {
+      const a = (k + rnd() * 0.7) / SK.towers * Math.PI * 2, d = D * (SK.near + rnd() * (SK.far - SK.near)), [tx, ty] = at(a, d);
+      const w = d * (0.012 + 0.014 * rnd()), hgt = rise(2.5 + rnd() * 7, d), body = hazed(SK.body[k % SK.body.length], look, look.k);
+      solid.box(tx, ty, (FOOT + hgt) / 2, w, w * (0.7 + 0.5 * rnd()), (hgt - FOOT) / 2, a, body);
+      // Its windows on the face toward the camera: dots in rows, one in three dark
+      const fx = -Math.cos(a), fy = -Math.sin(a), sx = -Math.sin(a), sy = Math.cos(a), ws = w * 0.16;
+      for (let z = hgt * 0.1; z < hgt * 0.95; z += w * 0.42) for (let u = -0.75; u <= 0.75; u += 0.5) {
+        if (rnd() < 0.35) continue;
+        const cx = tx + fx * (w * 1.02) + sx * u * w, cy = ty + fy * (w * 1.02) + sy * u * w, col = [...rgb(SK.windows[Math.floor(rnd() * SK.windows.length)]), 0.9];
+        glow.quad([cx - sx * ws, cy - sy * ws, z], [cx + sx * ws, cy + sy * ws, z], [cx + sx * ws, cy + sy * ws, z + ws * 1.4], [cx - sx * ws, cy - sy * ws, z + ws * 1.4], col);
+      }
     }
   }
 

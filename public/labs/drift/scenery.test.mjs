@@ -11,8 +11,8 @@ const ok = (name, fn) => { fn(); n++; console.log('✓ ' + name); };
 const track = buildTrack(TRACKS[STAGES[0]]);
 const all = map => [...map.values()].flat();
 
-ok('the three settings the plan names, each with its palette and props', () => {
-  assert.deepEqual(SETTING_NAMES, ['meadow', 'forest', 'plain']);
+ok('the three settings of the rally and the four venues (2026-12-04), each with its palette and props', () => {
+  assert.deepEqual(SETTING_NAMES, ['meadow', 'forest', 'plain', 'desert', 'lakes', 'city', 'woods']);
   for (const [name, S] of Object.entries(SETTINGS)) {
     for (const k of ['ground', 'shoulder', 'road', 'shadow', 'tyre']) assert.ok(S[k], `${name}.${k}`);
     assert.ok(S.ruts || S.lines, `${name}: ruts on gravel or lines on asphalt`);
@@ -20,7 +20,7 @@ ok('the three settings the plan names, each with its palette and props', () => {
     assert.ok(Math.abs(p - 1) < 1e-9, `${name}: the props' shares add to 1 (${p})`);
     // Every prop kind a setting grows has its colours
     for (const kind of Object.keys(S.props)) {
-      const need = { tree: 'trees', dead: 'dead', stump: 'dead', bush: 'bush', rock: 'rock', hay: 'hay' }[kind];
+      const need = { tree: 'trees', dead: 'dead', stump: 'dead', bush: 'bush', rock: 'rock', hay: 'hay', cactus: 'cactus', oak: 'oak', building: 'building' }[kind];
       assert.ok(S[need], `${name}: ${kind} needs ${need}`);
     }
   }
@@ -77,7 +77,7 @@ ok('people: grandstands round the finish line and halfway, a crowd on the outsid
 });
 
 ok('the rally turn: two settings are dirt roads and one is paved, each with its own crowd', () => {
-  assert.deepEqual(SETTING_NAMES.map(k => SETTINGS[k].surface), ['dirt', 'dirt', 'tarmac']);
+  assert.deepEqual(SETTING_NAMES.map(k => SETTINGS[k].surface), ['dirt', 'dirt', 'tarmac', 'dirt', 'tarmac', 'tarmac', 'dirt']);
   for (const [name, S] of Object.entries(SETTINGS)) {
     if (S.surface === 'dirt') assert.ok(S.ruts && S.bank && !S.lines && !S.centre, `${name}: ruts and a bank, no painted lines`);
     else assert.ok(S.lines && S.centre && !S.ruts, `${name}: painted lines`);

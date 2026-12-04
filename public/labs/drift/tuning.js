@@ -10,7 +10,7 @@
 import { el } from '../../assets/js/ui.js';
 import { TUNING, DEFAULT_TUNING } from './engine.js';
 import { TUNING_KEY } from './rules.js';
-import { STAGES, SPECIAL_IDS, DEFAULT_TRACK, TRACKS } from './tracks.js';
+import { STAGES, SPECIAL_IDS, VENUE_IDS, DEFAULT_TRACK, TRACKS, courseName } from './tracks.js';
 import { MODES, GAS, AUTO_BRAKE, BRAKE_RANGE, SIDE_BASE, SIDE_MAX } from './input.js';
 
 /**
@@ -66,7 +66,7 @@ export function loadTuning() {
   if (!fresh || !Number.isFinite(view.ahead)) view.ahead = DEFAULT_VIEW.ahead;
   if (!fresh || !Number.isFinite(view.reach)) view.reach = DEFAULT_VIEW.reach;
   if (!fresh) { view.gas = DEFAULT_VIEW.gas; view.control = DEFAULT_VIEW.control; }
-  if (view.stage !== 'week' && view.stage !== 'day' && !STAGES.includes(view.stage) && !SPECIAL_IDS.includes(view.stage)) view.stage = DEFAULT_VIEW.stage;
+  if (view.stage !== 'week' && view.stage !== 'day' && !STAGES.includes(view.stage) && !SPECIAL_IDS.includes(view.stage) && !VENUE_IDS.includes(view.stage)) view.stage = DEFAULT_VIEW.stage;
   if (!SCENES.includes(view.scene)) view.scene = DEFAULT_VIEW.scene;
   if (!GHOSTS.includes(view.ghost)) view.ghost = DEFAULT_VIEW.ghost;
   if (!MODES.includes(view.control)) view.control = DEFAULT_VIEW.control;
@@ -116,10 +116,10 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
   // Each circuit's weather, as the scene draws it (scenery.js SETTINGS, scene3d.js SKY): a sunny meadow,
   // a burnt forest at sunset, a plain at night (the owner, 2026-11-29: «distintos circuitos que tienen
   // asignados ciertos climas y reflejados en cómo se ve… en el testeo solo deba elegir la etapa»)
-  const EMOJI = { meadow: '☀️', forest: '🌅', plain: '🌙' };
+  const EMOJI = { meadow: '☀️', forest: '🌅', plain: '🌙', desert: '🏜️', lakes: '🏞️', city: '🌃', woods: '🌲' };
   // (a special stage, a road from A to B: its flag before its weather)
-  const label = id => id === 'week' ? T.stageWeek : id === 'day' ? T.stageDay : TRACKS[id].name ? `🏝️ ${TRACKS[id].name}` : SPECIAL_IDS.includes(id) ? `🚩${EMOJI[TRACKS[id].setting]} ${Number(id.slice(2))}` : `${EMOJI[TRACKS[id].setting]} ${Number(id.slice(1))}`;
-  const paintStages = () => stages.replaceChildren(...['week', 'day', ...STAGES, ...SPECIAL_IDS].map(m =>
+  const label = id => id === 'week' ? T.stageWeek : id === 'day' ? T.stageDay : VENUE_IDS.includes(id) ? `${EMOJI[TRACKS[id].setting]} ${courseName(id)}` : TRACKS[id].name ? `🏝️ ${TRACKS[id].name}` : SPECIAL_IDS.includes(id) ? `🚩${EMOJI[TRACKS[id].setting]} ${Number(id.slice(2))}` : `${EMOJI[TRACKS[id].setting]} ${Number(id.slice(1))}`;
+  const paintStages = () => stages.replaceChildren(...['week', 'day', ...VENUE_IDS, ...STAGES, ...SPECIAL_IDS].map(m =>
     el('button', { type: 'button', class: 'chip-btn' + (view.stage === m ? ' on' : ''), 'aria-pressed': String(view.stage === m), onClick: () => { view.stage = m; save(view); paintStages(); } }, label(m))));
   paintStages();
   // The view: 3D (the game) or 2D from above (its fallback); the car is the same in both

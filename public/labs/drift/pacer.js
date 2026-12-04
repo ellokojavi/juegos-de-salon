@@ -31,6 +31,7 @@ import * as E from './engine.js';
 import { seeded } from './scenery.js';
 import { curve as gameCurve } from './input.js';
 import { recorder } from './ghost.js';
+import { MEDAL_SHARES } from './medals.js';
 
 export const LEVELS = {
   expert: { delay: 0.16, hand: 1400, shake: 3, look: 0.55, guess: 0.8, line: 0.8, brake: true, flick: true, grab: ['short', 'long', 'arch'] },
@@ -81,7 +82,7 @@ export function driver({ delay, hand, shake, look, guess = 0, line = 0, brake = 
     const px = car.x + car.vx * lead, py = car.y + car.vy * lead, ph = car.th + yaw * lead;
     const dist = Math.hypot(target.x - px, target.y - py) || 1, err = wrap(Math.atan2(target.y - py, target.x - px) - ph);
     // The steering that bends the car's path through that point, as a share of what the tyres hold now
-    const most = Math.min(T.lat * (car.drifting ? T.driftGrip : 1) / Math.max(v, 1), v / T.rMin);
+    const most = Math.min(T.lat * (g.track.grip || 1) * (car.drifting ? T.driftGrip : 1) / Math.max(v, 1), v / T.rMin);
     const want = inverse(curve, clamp(-(2 * Math.sin(err) / dist * v) / Math.max(most, 1e-3), -1, 1)) * reach;
     // Who brakes: for a bend ahead that a drift could not hold at this speed
     let slow = 0;
@@ -91,7 +92,7 @@ export function driver({ delay, hand, shake, look, guess = 0, line = 0, brake = 
       for (let i = 0; i < n; i++) {
         const k = Math.abs(E.pointAhead(g.track, g.idx, i).k);
         if (!k) continue;
-        const vmax = Math.sqrt(T.lat * T.driftGrip * 0.92 / k);
+        const vmax = Math.sqrt(T.lat * (g.track.grip || 1) * T.driftGrip * 0.92 / k);
         limit = Math.min(limit, Math.sqrt(vmax * vmax + 2 * T.brake * 0.7 * i * E.SAMPLE));
       }
       if (v > limit + 1 + brakeLate) slow = 1;
@@ -166,10 +167,13 @@ export function pacerGhost(track, { reach = 70, level = 'intermediate' } = {}) {
 // hit cost more; 1.25 and 1.4 since the clocks on the road, 2026-12-01: the expert takes them all, the
 // intermediate the plain ones, the novice what lies on its way; 1.13 and 1.21 since the pads, 2026-12-02:
 // nothing comes off the clock, and a pad pushes every level)
+// (and since 2026-12-04 each course's own, medals.js: where the intermediate and the novice finish on that
+// course, so one level scores the same everywhere; MEDALS only for a course that has none, the test stage)
 export const MEDALS = { silver: 1.13, bronze: 1.21 };
-export function medalsOf(expert) {
+export function medalsOf(expert, id = null) {
   if (!expert) return null;
-  return { gold: expert.time, silver: Math.round(expert.time * MEDALS.silver), bronze: Math.round(expert.time * MEDALS.bronze) };
+  const [silver, bronze] = MEDAL_SHARES[id] || [MEDALS.silver, MEDALS.bronze];
+  return { gold: expert.time, silver: Math.round(expert.time * silver), bronze: Math.round(expert.time * bronze) };
 }
 
 /** The medal a time that counts earns: 'gold', 'silver', 'bronze' or null. */

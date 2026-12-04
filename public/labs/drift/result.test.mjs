@@ -11,11 +11,15 @@ import { recorder } from './ghost.js';
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('✓', name); };
 
-ok('the score: 100 at gold or under, 70 at bronze, down to 0 and never under', () => {
+ok('the score: 100 at gold or under, 81 at silver, 70 at bronze, down to 0 and never under', () => {
   const m = { gold: 80000, silver: 85000, bronze: 90000 };
   assert.equal(scoreOf(70000, m), 100);
   assert.equal(scoreOf(80000, m), 100);
-  assert.equal(scoreOf(85000, m), 85);
+  assert.equal(scoreOf(85000, m), 81);
+  assert.equal(scoreOf(87500, m), 76);
+  // (silver anywhere between gold and bronze: each course's own, medals.js)
+  assert.equal(scoreOf(82000, { gold: 80000, silver: 82000, bronze: 90000 }), 81);
+  assert.equal(scoreOf(95000, m), 55);
   assert.equal(scoreOf(90000, m), 70);
   assert.equal(scoreOf(400000, m), 0);
   assert.equal(scoreOf(80000, null), null);

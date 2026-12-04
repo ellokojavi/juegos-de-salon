@@ -50,3 +50,20 @@ test('with no SITE, launch() checks the default port too, except on CI', async (
   const { DEFAULT_SITE } = await import('./same-tree.mjs');
   assert.ok(isLocal(DEFAULT_SITE));
 });
+
+test('sameTree fails for another worktree that serves the same games.js but not the files this tree changed (2026-12-04)', async () => {
+  // Two worktrees of one main: games.js alike, a game's file changed only in this one
+  const { execSync } = await import('node:child_process');
+  const mine = tree('export const A = 1;\n'), other = tree('export const A = 1;\n');
+  mkdirSync(`${mine}public/labs`, { recursive: true }); mkdirSync(`${other}public/labs`, { recursive: true });
+  writeFileSync(`${other}public/labs/x.js`, 'old\n');
+  const git = c => execSync(`git -C "${mine}" ${c}`, { stdio: 'ignore' });
+  git('init -q -b main'); git('-c user.email=t@t -c user.name=t add -A'); git('-c user.email=t@t -c user.name=t commit -qm base');
+  git('update-ref refs/remotes/origin/main HEAD');
+  writeFileSync(`${mine}public/labs/x.js`, 'new\n');
+  const s = await serve(other);
+  const site = `http://127.0.0.1:${s.address().port}`;
+  try {
+    await assert.rejects(sameTree(site, mine), /serves another tree/);
+  } finally { s.close(); }
+});

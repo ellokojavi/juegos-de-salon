@@ -68,6 +68,7 @@
 
 import { relief, heightAt, gradeAt } from './relief.js';
 import { place as placePickups, collect } from './pickups.js';
+import { profileOf } from './profiles.js';
 
 /** The fixed step: 1/120 s. */
 export const STEP = 1 / 120;
@@ -160,7 +161,7 @@ const DEG = Math.PI / 180;
  * turns what its piece turns, a straight far from a bend stays exactly straight, and on a circuit the
  * spread wraps round the start. Then the road is laid again from those turns.
  */
-function ease(pts, loop) {
+function ease(pts, loop, EASE_N = EASE) {
   const n = pts.length, first = 1, N = n - 1;   // the steps are points 1..n-1 (each from the one before)
   const ds = pts.map((p, i) => (i ? p.s - pts[i - 1].s : 0));
   let dh = pts.map((p, i) => p.k * ds[i]);
@@ -168,7 +169,7 @@ function ease(pts, loop) {
     const out = dh.slice();
     for (let i = first; i < n; i++) {
       let sum = 0, w = 0;
-      for (let d = -EASE; d <= EASE; d++) {
+      for (let d = -EASE_N; d <= EASE_N; d++) {
         let j = i + d;
         if (loop) j = first + (((j - first) % N) + N) % N;
         else if (j < first || j >= n) continue;
@@ -197,8 +198,10 @@ function ease(pts, loop) {
  */
 export function buildTrack(stage) {
   const pts = [];
+  // (the road's width and grip, and what drags beside it, are its setting's: profiles.js; the rally's are ROAD_WIDTH and 1)
+  const prof = profileOf(stage.setting), WIDE = prof.width;
   let x = 0, y = 0, h = Math.PI / 2, s = 0;
-  const push = k => pts.push({ x, y, h, s, k, w: ROAD_WIDTH });
+  const push = k => pts.push({ x, y, h, s, k, w: WIDE });
   push(0);
   for (const [kind, a, b] of stage.pieces) {
     const len = kind === 'S' ? a : a * b * DEG;
@@ -216,7 +219,7 @@ export function buildTrack(stage) {
     }
   }
   const length = s;
-  ease(pts, !!stage.loop);
+  ease(pts, !!stage.loop, prof.ease ?? EASE);
   // A circuit (`loop`) ends where it starts: its pieces turn a whole 360° and the generator solved
   // their straights so the road closes; what rounding and the easing leave open (a few metres in a
   // kilometre) is spread along the lap
@@ -229,9 +232,9 @@ export function buildTrack(stage) {
   const apart = (a, b) => { const d = Math.abs(a - b); return stage.loop ? Math.min(d, length - d) : d; };
   for (const n of stage.narrow || []) for (const p of pts) {
     const u = clamp(1 - (apart(p.s, n.s) - n.len / 2) / NARROW_TAPER, 0, 1);
-    if (u > 0) p.w = Math.min(p.w, ROAD_WIDTH - (ROAD_WIDTH - NARROW) * u * u * (3 - 2 * u));
+    if (u > 0) p.w = Math.min(p.w, WIDE - (WIDE - Math.min(NARROW, WIDE)) * u * u * (3 - 2 * u));
   }
-  const half = ROAD_WIDTH / 2 + TUNING.kerb;
+  const half = WIDE / 2 + TUNING.kerb;
   const gates = [];
   for (let i = 1; i <= stage.gates; i++) {
     // The finish sits a little before the end of the road; on a circuit it is the start line itself
@@ -243,7 +246,7 @@ export function buildTrack(stage) {
   // A ford: a stream under the road from `from` to `to` m (a humped bridge over it: relief.js `hump`)
   const fords = (stage.fords || []).map(f => { const len = f.len || FORD_LEN, p = pts[at(f.s)]; return { x: p.x, y: p.y, h: p.h, s: p.s, e: 0, len, from: p.s - len / 2, to: p.s + len / 2, half: p.w / 2 + TUNING.kerb }; });
   const narrow = (stage.narrow || []).map(n => ({ s: n.s, len: n.len }));
-  const track = { id: stage.id, loop: !!stage.loop, laps: stage.loop ? Math.max(1, stage.laps || 1) : 1, setting: stage.setting || 'meadow', pts, length, gates, ramps, fords, narrow };
+  const track = { id: stage.id, loop: !!stage.loop, laps: stage.loop ? Math.max(1, stage.laps || 1) : 1, setting: stage.setting || 'meadow', pts, length, gates, ramps, fords, narrow, grip: prof.grip, sand: prof.sand, tunnels: (stage.tunnels || []).map(n => ({ s: n.s, len: n.len })) };
   // The relief last: it keeps its jumps away from the ramps
   if (stage.relief !== false) relief(track); else { track.relief = []; for (const p of pts) { p.e = 0; p.g = 0; } }
   for (const f of fords) f.e = heightAt(track, f.s);
@@ -310,7 +313,7 @@ export const RUN_VERSION = 6;   // 3 since two laps (2026-12-01); 4 since the ci
  */
 export function newGame({ track, mode = 'ready' }) {
   const p = track.pts[0];
-  const car = { x: p.x, y: p.y, h: p.h, th: p.h, v: 0, vx: 0, vy: 0, lead: 0, steer: 0, turn: 0, load: 0, throttle: 0, brake: 0, surface: 'road', slip: 0, speed: 0, px: p.x, py: p.y, ph: p.h, z: 0, vz: 0, air: false, airT: 0, e: heightAt(track, 0), w: 0, drifting: 0, scraping: 0, stun: 0 };
+  const car = { x: p.x, y: p.y, h: p.h, th: p.h, v: 0, vx: 0, vy: 0, lead: 0, steer: 0, turn: 0, load: 0, throttle: 0, brake: 0, surface: 'road', slip: 0, speed: 0, px: p.x, py: p.y, ph: p.h, z: 0, vz: 0, air: false, airT: 0, e: heightAt(track, 0), w: 0, drifting: 0, scraping: 0, stun: 0, grip: track.grip || 1 };
   return {
     v: RUN_VERSION, track, car, mode,
     t: 0, gate: 0, lap: 0, lapStart: 0, lapTimes: [], splits: [],
@@ -325,7 +328,7 @@ export function newGame({ track, mode = 'ready' }) {
 export const IDLE = Object.freeze({ steer: 0, go: false, brake: 0, drift: false });
 
 /** The most the car can turn (rad/s) at speed `v`: what the tyres hold, or the tightest turn when slow. */
-const mostTurn = (car, v) => Math.min(TUNING.lat * (car.surface === 'kerb' ? TUNING.kerbGrip : 1) * (car.drifting ? TUNING.driftGrip : 1) / Math.max(v, 1), v / TUNING.rMin);
+const mostTurn = (car, v) => Math.min(TUNING.lat * (car.grip || 1) * (car.surface === 'kerb' ? TUNING.kerbGrip : 1) * (car.drifting ? TUNING.driftGrip : 1) / Math.max(v, 1), v / TUNING.rMin);
 
 /** One fixed step of STEP seconds. Pushes what happened to `g.events`; the caller empties it. */
 export function step(g, input = IDLE) {
@@ -401,7 +404,7 @@ export function step(g, input = IDLE) {
   if (Math.abs(off) > offMost) { car.th = wrap(p0.h + Math.sign(off) * offMost); if (car.turn * off > 0) car.turn = 0; }
 
   // 5. What turning, drifting and the kerb cost
-  v = Math.max(0, v - (T.scrub * car.steer * car.steer * v / T.top + (car.drifting ? T.driftDrag : 0) + (car.surface === 'kerb' ? T.kerbDrag : 0) + (car.scraping ? T.wallDrag : 0)) * dt);
+  v = Math.max(0, v - (T.scrub * car.steer * car.steer * v / T.top + (car.drifting ? T.driftDrag : 0) + (car.surface === 'kerb' ? T.kerbDrag * (g.track.sand || 1) : 0) + (car.scraping ? T.wallDrag : 0)) * dt);
 
   // 6. Move, and find the car on the road
   car.v = v;
@@ -636,7 +639,7 @@ export function autopilot(g) {
   for (let i = 0; i < look; i++) {
     const k = Math.abs(pointAhead(g.track, g.idx, i).k);
     if (!k) continue;
-    const vmax = Math.sqrt(T.lat * T.driftGrip * 0.9 / k);
+    const vmax = Math.sqrt(T.lat * (g.track.grip || 1) * T.driftGrip * 0.9 / k);
     limit = Math.min(limit, Math.sqrt(vmax * vmax + 2 * T.brake * 0.7 * i * SAMPLE));
   }
   return { steer, go: true, brake: v > limit + 1 ? 1 : 0, drift: false };
