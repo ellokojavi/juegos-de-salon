@@ -263,6 +263,12 @@ body.dr-turned .dr-stand--final { left: calc(var(--s-10) + var(--dr-safe-left));
 .dr-shape-line { fill: none; stroke: rgb(var(--ink-rgb) / 0.5); stroke-width: 2; }
 .dr-touch--brake .dr-shape-fill { fill: rgb(var(--red-rgb) / 0.55); }
 .dr-touch--brake .dr-shape-line { stroke: var(--red); }
+/* The brake's cue at the screen's edge (input.js cue 'glow', glowOf): red from the side of the bend (the bottom
+   with the brake down), wider and stronger as the thumb nears the brake, strong while braking; no mark */
+.dr-glow { position: absolute; inset: 0; pointer-events: none; --ga: 0; --gw: 8%; }
+.dr-glow--right { background: linear-gradient(to left, rgb(var(--red-rgb) / var(--ga)) 0, rgb(var(--red-rgb) / 0) var(--gw)); }
+.dr-glow--left { background: linear-gradient(to right, rgb(var(--red-rgb) / var(--ga)) 0, rgb(var(--red-rgb) / 0) var(--gw)); }
+.dr-glow--bottom { background: linear-gradient(to top, rgb(var(--red-rgb) / var(--ga)) 0, rgb(var(--red-rgb) / 0) var(--gw)); }
 .dr-touch-dot {
   /* (28 px: input.js DOT_R is its half, the brake begins as its edge touches the red) */
   position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%;

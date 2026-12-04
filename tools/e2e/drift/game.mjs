@@ -307,6 +307,21 @@ for (const width of [375, 320]) {
     await at('pointerup', cx - 90);
     ok(down.brake === 0 && turning.brake === 0 && turning.steer === -1 && marked, `${width}: edge brake: down does not brake; full lock left, 15 px past, steers without braking; the mark spans the whole way out (full lock, the push, the red rim) at 30 % opacity (${down.brake}, ${turning.steer})`);
     ok(edge.brake === 1 && edge.steer === -1 && edgeRed, `${width}: edge brake: pushed well past full lock it brakes fully, the wheel at full lock left, the mark red (${edge.brake}, ${edge.steer})`);
+    // The brake's cue at the screen's edge instead of the mark (the owner, 2026-12-04): no mark, a red glow on
+    // the side of the bend, faint while pushing toward the brake, strong while braking
+    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 9, tuning: {}, view: { gas: 'auto', reach: 40, edgeBrake: true, edgePush: 20, cue: 'glow' } })); 1`);
+    await b.go(URL);
+    await b.evaluate("document.getElementById('btn-play').click(); 1");
+    ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 7000), `${width}: glow: the stage opens`);
+    const glowAt = () => b.evaluate("JSON.stringify((g => g && { cls: g.className, a: Number(g.style.getPropertyValue('--ga')), mark: !!document.querySelector('.dr-touch--circle') })(document.querySelector('.dr-glow')))").then(JSON.parse);
+    await at('pointerdown', cx); await at('pointermove', cx - 40); await at('pointermove', cx - 50);
+    const nearing = await glowAt();
+    await at('pointermove', cx - 90);
+    const glowBrake = await glowAt(), glowIn = await input();
+    await b.shot(`glow-brake-${width}`);
+    await at('pointerup', cx - 90);
+    ok(nearing && !nearing.mark && /dr-glow--left/.test(nearing.cls) && nearing.a > 0 && nearing.a < 0.45 && !/dr-touch--brake/.test(nearing.cls), `${width}: glow: no mark; pushing left toward the brake a faint red at the left edge (${JSON.stringify(nearing)})`);
+    ok(glowBrake && /dr-touch--brake/.test(glowBrake.cls) && glowBrake.a > 0.8 && glowIn.brake === 1 && glowIn.steer === -1, `${width}: glow: braking, strong red, the wheel at full lock (${JSON.stringify(glowBrake)})`);
     // A car value nudged in the panel and kept (the owner drove a slower car a day without knowing,
     // 2026-12-02): the cover says which, one tap back; the panel folds the car's values, marked
     await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 9, tuning: { top: 38 }, view: { gas: 'hold', reach: 85 } })); 1`);
