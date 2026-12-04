@@ -30,6 +30,8 @@ export const LOOKS = {
   lakes: { haze: '#ffc46b', k: 0.34, rock: ['#3d5a8c', '#4a6798'], hills: ['#27503a', '#2f5c43'], snow: '#fff1dc', volcano: ['#3d5a8c', '#34507e'], crater: '#25344e', plume: '#f4dcc0', cloud: '#ffd2a0', glow: null, mesas: false, clouds: 7, stars: 0 },
   city: { haze: '#3a2a5c', k: 0.2, rock: ['#151529', '#1b1b33'], hills: ['#101022', '#14142a'], snow: null, volcano: ['#151529', '#121226'], crater: '#0c0c18', plume: '#2a2440', cloud: null, glow: null, mesas: true, clouds: 0, stars: 150, skyline: { towers: 54, near: 0.55, far: 0.72, body: ['#1c2036', '#232842', '#191c30'], windows: ['#ffd98a', '#9fe8ff', '#ffb36b', '#ff7ac8'] } },
   woods: { haze: '#d6e8d2', k: 0.4, rock: ['#5f7a86', '#6d8894'], hills: ['#2f5a36', '#38663e'], snow: '#f4f7fb', volcano: ['#5c6a74', '#4e5b64'], crater: '#38424a', plume: '#eef1f5', cloud: '#ffffff', glow: null, mesas: false, clouds: 10, stars: 0 },
+  // Mercer Island: the Cascades across the lake, blue in the haze, a great snow volcano among them
+  island: { haze: '#d8e8f2', k: 0.38, rock: ['#5d7088', '#6a7d95'], hills: ['#2c4c3a', '#335642'], snow: '#ffffff', volcano: ['#7a8aa0', '#6b7b91'], crater: '#4a5666', plume: '#eef3f8', cloud: '#ffffff', glow: null, mesas: false, clouds: 8, stars: 0 },
   plain: { haze: '#8d8fb4', k: 0.28, rock: ['#3b3654', '#463f63'], hills: ['#2c2942', '#312d49'], snow: null, volcano: ['#2d2942', '#25223a'], crater: '#1a1828', plume: '#5f5a78', cloud: null, glow: '#ff6a24', mesas: true, clouds: 0, stars: 170 },
 };
 /** How far the ring stands, as a share of the far plane; its foot under the ground's horizon, m. */

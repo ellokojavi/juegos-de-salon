@@ -116,10 +116,10 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
   // Each circuit's weather, as the scene draws it (scenery.js SETTINGS, scene3d.js SKY): a sunny meadow,
   // a burnt forest at sunset, a plain at night (the owner, 2026-11-29: «distintos circuitos que tienen
   // asignados ciertos climas y reflejados en cómo se ve… en el testeo solo deba elegir la etapa»)
-  const EMOJI = { meadow: '☀️', forest: '🌅', plain: '🌙', desert: '🏜️', lakes: '🏞️', city: '🌃', woods: '🌲' };
+  const EMOJI = { meadow: '☀️', forest: '🌅', plain: '🌙', desert: '🏜️', lakes: '🏞️', city: '🌃', woods: '🌲', island: '🏝️' };
   // (a special stage, a road from A to B: its flag before its weather)
   const label = id => id === 'week' ? T.stageWeek : id === 'day' ? T.stageDay : VENUE_IDS.includes(id) ? `${EMOJI[TRACKS[id].setting]} ${courseName(id)}` : TRACKS[id].name ? `🏝️ ${TRACKS[id].name}` : SPECIAL_IDS.includes(id) ? `🚩${EMOJI[TRACKS[id].setting]} ${Number(id.slice(2))}` : `${EMOJI[TRACKS[id].setting]} ${Number(id.slice(1))}`;
-  const paintStages = () => stages.replaceChildren(...['week', 'day', ...VENUE_IDS, ...STAGES, ...SPECIAL_IDS].map(m =>
+  const paintStages = () => stages.replaceChildren(...['week', 'day', ...VENUE_IDS, 'mercer', ...STAGES.filter(id => id !== 'mercer'), ...SPECIAL_IDS].map(m =>
     el('button', { type: 'button', class: 'chip-btn' + (view.stage === m ? ' on' : ''), 'aria-pressed': String(view.stage === m), onClick: () => { view.stage = m; save(view); paintStages(); } }, label(m))));
   paintStages();
   // The view: 3D (the game) or 2D from above (its fallback); the car is the same in both

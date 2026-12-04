@@ -5,14 +5,14 @@
  */
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
-import { TRACKS, ROTATION, STAGES, SPECIAL_IDS } from './tracks.js';
-import { BOOST, PAD, ARCH_HALF, ARCH_OFF, R, need, straightAhead, bendAfter, padLook, PAD_COLOURS, SLIDE_MS } from './pickups.js';
+import { TRACKS, ROTATION, STAGES, SPECIAL_IDS, VENUE_IDS } from './tracks.js';
+import { BOOST, PAD, PAD_HALF, offOn, ARCH_HALF, ARCH_OFF, R, need, straightAhead, bendAfter, padLook, PAD_COLOURS, SLIDE_MS } from './pickups.js';
 import { driver, LEVELS } from './pacer.js';
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('✓', name); };
 const gap = (L, a, b) => { const d = Math.abs(b - a) % L; return Math.min(d, L - d); };
-const COURSES = [...ROTATION, ...SPECIAL_IDS, 'mercer'];
+const COURSES = [...ROTATION, ...SPECIAL_IDS, 'mercer', ...VENUE_IDS];
 
 ok('every course has pads, each where the road ahead stays nearly straight for its push and a margin to brake, clear of the lines, the ramps and each other', () => {
   for (const id of COURSES) {
@@ -29,10 +29,11 @@ ok('every course has pads, each where the road ahead stays nearly straight for i
       assert.equal(p.len, PAD[p.kind]);
     }
     // The short pads 3.5 m off the centre; the arch over part of the road, on the inside of the bend that follows
-    assert.ok(t.pickups.filter(p => p.kind === 'short').every(p => Math.abs(p.side) === 3.5), id);
+    // (less where the road is narrower: the island's and the woods')
+    assert.ok(t.pickups.filter(p => p.kind === 'short').every(p => Math.abs(p.side) === offOn(t.pts[p.i].w, 3.5, PAD_HALF)), id);
     const arch = t.pickups.find(p => p.kind === 'arch');
     if (arch) {
-      assert.equal(Math.abs(arch.side), ARCH_OFF, id);
+      assert.equal(Math.abs(arch.side), offOn(t.pts[arch.i].w, ARCH_OFF, ARCH_HALF), id);
       assert.equal(Math.sign(arch.side), Math.sign(t.pts[bendAfter(t, arch.i)].k) || 1, `${id}: the arch on the inside of the bend ahead`);
     }
   }
