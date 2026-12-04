@@ -363,7 +363,7 @@ for (const width of [375, 320]) {
   // the others' «+n,n»; ghosts with no name are «Fantasma n»
   ok(await b.until("window.__drift.standings.length === window.__drift.ghosts + 1 && window.__drift.standings.every(r => r[2] !== '')", 8000), `${width}: standings: a row for each car, with its gap`);
   const st = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.standings)'));
-  ok(st.some(r => r[0] === 'Tú') && st.every(r => r[0] === 'Tú' || r[0] === 'Tu récord' || /^Fantasma( \d)?$/.test(r[0]) || STAND.test(r[0])) && st[0][2] === 'Líder' && st.slice(1).every(r => /^\+\d+[.,]\d$/.test(r[2])), `${width}: standings: «Tú» and the ghosts, the leader and the gaps to it (${JSON.stringify(st)})`);
+  ok(st.some(r => r[0] === 'Tú') && st.every(r => r[0] === 'Tú' || /^👻\s/.test(r[0]) || /^Fantasma( \d)?$/.test(r[0]) || STAND.test(r[0])) && st[0][2] === 'Líder' && st.slice(1).every(r => /^\+\d+[.,]\d$/.test(r[2])), `${width}: standings: «Tú» and the ghosts, the leader and the gaps to it (${JSON.stringify(st)})`);
   await b.shot(`ghost-${width}`);
   // Three laps (the redesign A4): the HUD counts them; a gate passed flashes no split against the ghost
   // (the owner, 2026-12-03: «No la incluyas porque ahora tenemos la tabla de posiciones always-on»)
@@ -455,30 +455,25 @@ for (const width of [375, 320]) {
     const rv = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.rivals.rivals.map(r => ({ kind: r.kind, n: r.n, name: r.name, t: r.t, ghost: r.ghost?.name, laps: !!r.ghost?.s })))'));
     // (the stand-ins are spread, from the fastest to one a third behind: the three nearest above a novice's
     // time are Luis and the two slower stand-ins, apart, not three times in a pack)
-    ok(rv.length === 3 && rv.some(r => r.name === 'Luis') && rv.every(r => r.t < seeded.me) && rv[2].t - rv[0].t > 5000 && rv.every(r => r.ghost === r.name && r.laps), `320: rivals: the three just above this phone's time, each racing a run under its name (${JSON.stringify(rv)})`);
+    ok(rv.length === 2 && rv.every(r => r.t < seeded.me) && rv.every(r => r.ghost === r.name && r.laps), `320: rivals: the two just above this phone's time, each racing a run under its name (${JSON.stringify(rv)})`);
     ok(!rv.some(r => r.name === 'Rayo'), '320: rivals: a time no person could drive is left out');
     // The rivals are the ranking's three just above the player, by the names it shows (the owner, 2026-12-01)
     ok(await b.until("document.querySelectorAll('#board .rk-fila').length >= 3", 15000), '320: cover ranking: shown under «Jugar»');
     // (the week's ranking: the rivals are this week's; «Siempre», the first tab, also has other weeks' times)
     await b.evaluate("document.querySelector('#board .rk-seg [data-p=semana]').click(); 1");
-    const aboveMe = JSON.parse(await b.evaluate("(f => JSON.stringify(f.slice(Math.max(0, f.findIndex(x => x.classList.contains('yo')) - 3), f.findIndex(x => x.classList.contains('yo'))).map(x => x.querySelector('.rk-n').textContent.replace(/^\\S+\\u00a0/, ''))))([...document.querySelectorAll('#board .rk-fila')])"));
-    ok(JSON.stringify(aboveMe) === JSON.stringify(rv.map(r => r.n)), `320: rivals: the very three the ranking shows above the player (${JSON.stringify(aboveMe)})`);
+    const aboveMe = JSON.parse(await b.evaluate("(f => JSON.stringify(f.slice(Math.max(0, f.findIndex(x => x.classList.contains('yo')) - 2), f.findIndex(x => x.classList.contains('yo'))).map(x => x.querySelector('.rk-n').textContent.replace(/^\\S+\\u00a0/, ''))))([...document.querySelectorAll('#board .rk-fila')])"));
+    ok(JSON.stringify(aboveMe) === JSON.stringify(rv.map(r => r.n)), `320: rivals: the very two the ranking shows above the player (${JSON.stringify(aboveMe)})`);
     await b.evaluate("document.querySelector('#board .rk-seg [data-p=siempre]').click(); 1");
-    const box = (await b.evaluate("document.getElementById('ghost-rivals').hidden ? '' : document.getElementById('ghost-rivals').textContent")).replace(/ /g, ' ');
-    ok(box === `Tus rivales: ${rv[0].n}, ${rv[1].n} y ${rv[2].n}.`, `320: rivals: the cover names them, nothing more («${box}»)`);
-    // (under the choice of whom to race: the owner, 2026-12-02)
-    ok(await b.evaluate("document.getElementById('ghost-pick').nextElementSibling?.id === 'ghost-rivals'"), '320: rivals: the line sits right under the choice');
-    // «👻 Mi récord»: the same line says the record it races, and its time (the owner, 2026-12-02)
-    await b.evaluate("document.querySelector('#ghost-pick [data-ghost=mine]').click(); 1");
-    const mine = (await b.evaluate("document.getElementById('ghost-rivals').hidden ? '' : document.getElementById('ghost-rivals').textContent")).replace(/\u00a0/g, ' ');
-    ok(/^Compites contra tu mejor marca: \d+:\d{2}\.\d$/.test(mine) && await b.evaluate("document.getElementById('ghost-pick').nextElementSibling?.id === 'ghost-rivals'"), `320: mine: the same line names the record and its time («${mine}»)`);
+    // One race, no choice (the owner, 2026-12-04): under the week, exactly who, then the record's time
+    ok(!(await b.evaluate("!!document.getElementById('ghost-pick')")), '320: rivals: no choice of whom to race');
+    const lines = JSON.parse(await b.evaluate("JSON.stringify([...document.querySelectorAll('#ghost-rivals span')].map(s => s.textContent.replace(/\\u00a0/g, ' ')))"));
+    ok(lines[0] === `Juegas contra ti mismo y 2 jugadores mejores: ${rv[0].n} y ${rv[1].n}.` && /^Tu récord: \d+:\d{2}\.\d$/.test(lines[1]), `320: rivals: the cover says exactly who, and the record's time (${JSON.stringify(lines)})`);
+    ok(await b.evaluate("document.getElementById('week').nextElementSibling?.id === 'ghost-rivals'"), '320: rivals: the line sits right under the week');
     await b.shot('mine-cover-320');
-    await b.evaluate("document.querySelector('#ghost-pick [data-ghost=rivals]').click(); 1");
     // The week's course on the cover, its name and its shape (the owner, 2026-12-02: «Esta semana: Mercer Island»)
     const week = await b.evaluate("document.getElementById('week').hidden ? '' : document.getElementById('week-name').textContent");
     ok(/^Esta semana: \S/.test(week) && await b.evaluate("(c => c.width > 0 && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0))(document.getElementById('week-shape'))"), `320: cover: the week's course by name, its shape drawn («${week}»)`);
     ok(await b.evaluate(`(k => /^[a-z0-9]{1,12}-[0-9]{2,5}$/.test(k) && /b\\d{4}-/.test(k))('${seeded.k}')`), `320: the board is the week's (${seeded.k})`);
-    ok(await b.evaluate("document.querySelector('#ghost-pick [data-v=rivals], #ghost-pick button:last-child').textContent.includes('vs. 3 mejores')"), '320: rivals: the choice says vs. 3 mejores');
     ok(await b.evaluate(`(r => r?.t === ${seeded.me})(JSON.parse(localStorage.getItem('juegos-de-salon:prueba:records-db')).driftTimes['${seeded.k}']['${seeded.jid}'])`), '320: rivals: the record on this phone went up to the board');
     // The circuit's ranking on the cover (the owner, 2026-12-01): the first three with their medals, among
     // them names borrowed from the all-round ranking for now, and the player's own row
@@ -534,10 +529,10 @@ for (const width of [375, 320]) {
       await sleep(200);
     }
     ok(seen.length && seen.every(([n, o]) => o > 0 && o <= 0.5 && !n.includes('🤖')), `320: rivals: the rivals' names float over the cars, see-through (${JSON.stringify(seen)})`);
-    // The standings: four rows (the player and the three rivals by name, the ranking's stand-in too),
+    // The standings: four rows (the player, their record as «👻 Eva» and the two rivals by name, the ranking's stand-in too),
     // places 1 to 4, refreshed as the race goes (a gap changes within a second)
     const s1 = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.standings)'));
-    ok(s1.length === 4 && s1.map(r => r[0].replace(/\u00a0/g, ' ')).sort().join() === [...rv.map(r => r.name.replace(/\u00a0/g, ' ')), 'Tú'].sort().join() && s1.map(r => r[1]).join() === '1,2,3,4' && s1[0][2] === 'Líder', `320: rivals: the standings name every car in places 1 to 4 (${JSON.stringify(s1)})`);
+    ok(s1.length === 4 && s1.map(r => r[0].replace(/\u00a0/g, ' ')).sort().join() === [...rv.map(r => r.name.replace(/\u00a0/g, ' ')), '👻 Eva', 'Tú'].sort().join() && s1.map(r => r[1]).join() === '1,2,3,4' && s1[0][2] === 'Líder', `320: rivals: the standings name every car in places 1 to 4 (${JSON.stringify(s1)})`);
     // (10 s, not 3: CI's Chrome draws in software and a race second can take several there; the rows printed when it fails)
     ok(await b.until(`JSON.stringify(window.__drift.standings) !== ${JSON.stringify(JSON.stringify(s1))}`, 10000), `320: rivals: the standings follow the race (the gaps change: ${JSON.stringify(s1)} → ${await b.evaluate('JSON.stringify(window.__drift.standings)')}, race ${await b.evaluate('Math.round(window.__drift.g.t)')} ms)`);
     await b.shot('rivals-race-320');
@@ -556,7 +551,7 @@ for (const width of [375, 320]) {
     // A ghost past its finish runs on and fades, moving (the owner, 2026-12-01: «la rebasan y luego, en
     // movimiento, desaparecen»), and is gone after RUN_OUT_MS
     const run = JSON.parse(await b.evaluate(`(() => { const D = window.__drift, end = (D.rivals.rivals[0].ghost.s.length / 5 - 1) * 100;
-      const at = t => D.ghostPose(0, t); const a = at(end - 1), b = at(end + 400), c = at(end + 900), z = at(end + 1700);
+      const at = t => D.ghostPose(1, t); const a = at(end - 1), b = at(end + 400), c = at(end + 900), z = at(end + 1700);
       return JSON.stringify({ moved: b && Math.hypot(b.x - a.x, b.y - a.y), on: c && Math.hypot(c.x - b.x, c.y - b.y), fade: [b?.vanish, c?.vanish], gone: z === null }); })()`));
     ok(run.moved > 4 && run.on > 4 && run.fade[0] < 1 && run.fade[1] < run.fade[0] && run.fade[1] > 0 && run.gone, `320: rivals: a ghost past its finish runs on, fades and is gone (${JSON.stringify(run)})`);
     await b.evaluate('window.__drift.drive(); 1');
@@ -589,7 +584,7 @@ for (const width of [375, 320]) {
     await sb.go(SITE + '/labs/drift/?z'); await sb.evaluate('localStorage.clear(); sessionStorage.clear(); 1');
     await sb.go(SITE + '/labs/drift/?z');
     ok(await sb.evaluate("!document.getElementById('course-pick') && !document.querySelector('[data-course]')"), '320: stage: no choice of circuit or stage on the cover: the week\'s course');
-    ok(await sb.evaluate("(c => ['#livery', '#btn-play'].every(q => c.compareDocumentPosition(document.querySelector(q)) & Node.DOCUMENT_POSITION_FOLLOWING))(document.getElementById('ghost-pick'))"), '320: stage: the ghost is the first choice, every choice above «Empezar»');
+    ok(await sb.evaluate("(c => ['#livery', '#btn-play'].every(q => c.compareDocumentPosition(document.querySelector(q)) & Node.DOCUMENT_POSITION_FOLLOWING))(document.getElementById('ghost-rivals'))"), '320: stage: who the run races comes first, every choice above «Empezar»');
     ok(/^🚩 Corre la etapa de punta a punta/.test(await sb.evaluate("document.getElementById('how').children[0].textContent")), `320: stage: its goal says end to end («${await sb.evaluate("document.getElementById('how').children[0].textContent")}»)`);
     await sb.shot('cover-stage-320');
     await doubleTap(sb, '#btn-play');
