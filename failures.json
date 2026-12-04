@@ -8840,6 +8840,19 @@
         "stat": "16 file(s) +235 −79: changelog/drift-no-gate-split.md, changelog/drift-orientation.md, changelog/drift-pit-wheels-peaks.md, docs/games/drift.md, public/labs/drift/backdrop.js, …"
       },
       "flaky": false
+    },
+    {
+      "run": 47367367662,
+      "check": "end-to-end",
+      "pr": 2119,
+      "branch": "drift-record-testers",
+      "commit": "6d842713d74513ac01795527e6d3186cf2616d18",
+      "test": "drift/game.mjs",
+      "error": "✗ 375: standings: «Tú» and the ghosts, the leader and the gaps to it ([[\"🇧🇷 Bruno Leal\",1,\"Líder\",\"\"],[\"🇺🇾 Sole Ibarra\",2,\"+0,0\",\"\"],[\"🇨🇱 Nico Rebolledo\",3,\"+0,0\",\"\"],[\"Tú\",4,\"+0,0\",\"\"]])",
+      "signature": "94f055ee85",
+      "date": "2026-12-04T16:00:16.806Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
