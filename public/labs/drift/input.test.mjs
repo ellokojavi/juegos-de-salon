@@ -84,16 +84,18 @@ for (const r of [25, 40, 85, 140]) {
 }
 console.log('✓ input: the mark\'s bottom fifth is red, and the dot touches it exactly when the brake begins');
 
-// The brake at the turn's end (the owner, 2026-12-04): none before EDGE_FROM of the way to full lock, full at the end, either side
+// The brake at the turn's end (the owner, 2026-12-04): only a push past full lock brakes, EDGE_PUSH px out, full EDGE_SPAN further
 {
-  const { edgeBrakeOf, edgeDot, DOT_R: R, EDGE_FROM, EDGE_RANGE, controls } = await import('./input.js');
-  assert.equal(edgeBrakeOf(0.8), 0, 'short of the threshold: no brake');
-  assert.equal(edgeBrakeOf(1), 1, 'at full lock: full brake');
-  assert.equal(edgeBrakeOf(-1), 1, 'to the left too');
-  assert.ok(edgeBrakeOf(EDGE_FROM + 0.05) > 0 && edgeBrakeOf(EDGE_FROM + 0.05) < 1, 'graded between');
-  assert.equal(edgeDot(EDGE_FROM, EDGE_FROM, 40) + R, EDGE_FROM * 40, 'the dot touches the red as the brake begins');
-  assert.equal(edgeDot(-1, EDGE_FROM, 40) - R, -40, 'and the rim at full brake, left');
-  assert.ok(EDGE_RANGE[0] <= EDGE_FROM && EDGE_FROM <= EDGE_RANGE[1]);
+  const { edgeBrakeOf, edgeDot, edgeBand, DOT_R: R, EDGE_PUSH, EDGE_SPAN, EDGE_RANGE, controls } = await import('./input.js');
+  assert.equal(edgeBrakeOf(0), 0, 'at full lock: no brake, a sharp turn is not a brake');
+  assert.equal(edgeBrakeOf(EDGE_PUSH), 0, 'pushed up to the threshold: still none');
+  assert.equal(edgeBrakeOf(EDGE_PUSH + EDGE_SPAN), 1, 'further: full brake');
+  assert.ok(edgeBrakeOf(EDGE_PUSH + EDGE_SPAN / 2) > 0 && edgeBrakeOf(EDGE_PUSH + EDGE_SPAN / 2) < 1, 'graded between');
+  assert.ok(edgeBand(40) <= 6, 'the red rim is thin');
+  assert.ok(edgeDot(1, 0, EDGE_PUSH, 40) + R < 40 - edgeBand(40), 'at full lock the dot is still short of the red');
+  assert.equal(edgeDot(1, EDGE_PUSH, EDGE_PUSH, 40) + R, 40 - edgeBand(40), 'it touches the red as the brake begins');
+  assert.equal(edgeDot(1, EDGE_PUSH + EDGE_SPAN, EDGE_PUSH, 40) + R, 40, 'and reaches the rim at full brake');
+  assert.ok(EDGE_RANGE[0] <= EDGE_PUSH && EDGE_PUSH <= EDGE_RANGE[1]);
 
   // A thumb on a fake stage: slid all the way left it brakes and the wheel stays at full lock left; down does not brake
   const node = () => { const n = { style: { setProperty() {} }, classList: { add() {}, toggle() {} }, append() {}, remove() {} }; return n; };
@@ -109,13 +111,18 @@ console.log('✓ input: the mark\'s bottom fifth is red, and the dot touches it 
     listeners.pointerdown(ev(200, 500));
     listeners.pointermove(ev(200, 600));
     assert.equal(c.read().brake, 0, 'with the turning brake, down does not brake');
-    listeners.pointermove(ev(170, 500));
-    assert.equal(c.read().brake, 0, 'three quarters left: steering, no brake');
-    listeners.pointermove(ev(158, 500));
+    listeners.pointermove(ev(150, 500));
+    assert.equal(c.read().brake, 0, 'full lock left and 10 px past it: steering, no brake');
+    assert.equal(c.read().steer, -1);
+    listeners.pointermove(ev(140, 500));
+    assert.equal(c.read().brake, 0, '20 px past: the threshold, no brake yet');
+    listeners.pointermove(ev(120, 500));
     const r = c.read();
-    assert.equal(r.brake, 1, 'all the way left: full brake');
+    assert.equal(r.brake, 1, 'pushed 40 px past: full brake');
     assert.equal(r.steer, -1, 'and the wheel stays at full lock left');
     assert.equal(r.go, false);
+    listeners.pointermove(ev(130, 500));
+    assert.equal(c.read().brake, 0, 'eased back in: the brake lets go at once');
     c.dispose();
   } finally { Object.assign(globalThis, saved); }
 }

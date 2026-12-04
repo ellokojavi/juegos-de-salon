@@ -252,10 +252,11 @@ body.dr-turned .dr-stand--final { left: calc(var(--s-10) + var(--dr-safe-left));
   background: linear-gradient(to bottom, rgb(var(--ink-rgb) / 0.06) 0 var(--brake-from), rgb(var(--red-rgb) / 0.38) var(--brake-from) var(--brake-full), rgb(var(--red-rgb) / 0.6) var(--brake-full) 100%);
 }
 .dr-touch--brake { border-color: var(--red); }
-/* The brake at the turn's end (input.js edgeBrake): no red below, its sides red from where the brake
-   begins (--edge of the width, set by input.js), the whole mark red while braking */
+/* The brake at the turn's end (input.js edgeBrake): no red below, a thin red rim at its sides (--edge of the
+   width, set by input.js), its outline red there; the whole mark red while braking */
 .dr-touch--edge {
-  background: linear-gradient(to right, rgb(var(--red-rgb) / 0.5) 0 var(--edge), rgb(var(--ink-rgb) / 0.06) var(--edge) calc(100% - var(--edge)), rgb(var(--red-rgb) / 0.5) calc(100% - var(--edge)) 100%);
+  border-left-color: var(--red); border-right-color: var(--red);
+  background: linear-gradient(to right, rgb(var(--red-rgb) / 0.8) 0 var(--edge), rgb(var(--ink-rgb) / 0.06) var(--edge) calc(100% - var(--edge)), rgb(var(--red-rgb) / 0.8) calc(100% - var(--edge)) 100%);
 }
 .dr-touch--edge.dr-touch--brake { background: rgb(var(--red-rgb) / 0.55); }
 .dr-touch-dot {
