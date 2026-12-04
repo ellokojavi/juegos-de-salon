@@ -10,7 +10,7 @@ export const TUNING_KEY = 'juegos-de-salon:drift:tuning';
 
 const ES = {
   ui: {
-    docTitle: 'Derrape 🏁 · Juegos de Salón', gameChip: '🏁 Derrape', menu: '‹ Laboratorio',
+    docTitle: 'Derrape 🛞 · Juegos de Salón', gameChip: '🛞 Derrape', menu: '‹ Laboratorio',
     title: 'Derrape', lead: 'Corre contra tu fantasma y derrapa en cada curva para cargar el turbo.',
     liveryTitle: '🎨 Tu auto', liveryColour: 'Color', liveryNumber: 'Número', liveryLess: 'Bajar el número', liveryMore: 'Subir el número', liveryWho: 'En el costado va el nombre de tu perfil.', liveryNoProfile: 'Con un {perfil}, tu auto lleva tu nombre y tu bandera.', liveryProfile: 'perfil',
     colours: { pink: 'Rosado', red: 'Rojo', orange: 'Naranjo', green: 'Verde', blue: 'Azul', black: 'Negro' },
@@ -54,7 +54,7 @@ const ES = {
 
 const EN = {
   ui: {
-    docTitle: 'Drift 🏁 · Parlor Games', gameChip: '🏁 Drift', menu: '‹ Lab',
+    docTitle: 'Drift 🛞 · Parlor Games', gameChip: '🛞 Drift', menu: '‹ Lab',
     title: 'Drift', lead: 'Race your ghost and drift through every bend to charge the turbo.',
     liveryTitle: '🎨 Your car', liveryColour: 'Colour', liveryNumber: 'Number', liveryLess: 'Lower the number', liveryMore: 'Raise the number', liveryWho: 'The side carries your profile’s name.', liveryNoProfile: 'With a {perfil}, your car carries your name and flag.', liveryProfile: 'profile',
     colours: { pink: 'Pink', red: 'Red', orange: 'Orange', green: 'Green', blue: 'Blue', black: 'Black' },
@@ -98,7 +98,7 @@ const EN = {
 
 const PT = {
   ui: {
-    docTitle: 'Derrapagem 🏁 · Jogos de Salão', gameChip: '🏁 Derrapagem', menu: '‹ Laboratório',
+    docTitle: 'Derrapagem 🛞 · Jogos de Salão', gameChip: '🛞 Derrapagem', menu: '‹ Laboratório',
     title: 'Derrapagem', lead: 'Corra contra seu fantasma e derrape em cada curva para carregar o turbo.',
     liveryTitle: '🎨 Seu carro', liveryColour: 'Cor', liveryNumber: 'Número', liveryLess: 'Diminuir o número', liveryMore: 'Aumentar o número', liveryWho: 'Na lateral vai o nome do seu perfil.', liveryNoProfile: 'Com um {perfil}, seu carro leva seu nome e sua bandeira.', liveryProfile: 'perfil',
     colours: { pink: 'Rosa', red: 'Vermelho', orange: 'Laranja', green: 'Verde', blue: 'Azul', black: 'Preto' },
