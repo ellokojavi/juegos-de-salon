@@ -55,6 +55,7 @@ import { scenery, seeded, people, lakeOf, SETTINGS as LOOKS } from '../../public
 import { park, parked } from '../../public/labs/drift/finale.js';
 import { LEVELS, driver } from '../../public/labs/drift/pacer.js';
 import { race } from './drift-humans.mjs';
+import { paceNotes } from '../../public/labs/drift/notes.js';
 import { PROFILES, PROFILE_OF, VENUES, measure, breaks } from '../../public/labs/drift/profiles.js';
 
 const OUT = fileURLToPath(new URL('../../public/labs/drift/circuits.js', import.meta.url));
@@ -443,11 +444,12 @@ export function pool(kind = 'c', size = POOL) {
  * bends `short` m (an S, linked to the bend before it the other way, `ess` of the time), else `plain` m, and
  * `long` of the time a long one; `chicane` / `sweeper` the share of long straights that carry one, `forceChicane`
  * and `forceSweeper` the chance a lap is given one on purpose; `hairpins` bends of HAIRPIN m turning 160° to
- * 180°; `tighten` the share of bends that close up halfway round.
+ * 180°; `tighten` the share of bends that close up halfway round; `red` the radii of the one bend a lap
+ * tighter than TIGHT m where nothing else is (a red pace note, grade 1: every course has one).
  */
 export const LAYOUT = {
-  desert: { n: [5, 6], radii: [110, 130, 160, 200], ang: [40, 115], right: [35, 60], most: 150, short: [20, 40], plain: [20, 60], long: 0.2, longLen: [110, 160], ess: 0.25, chicane: 0, sweeper: 0.7, sweepR: [350, 500], sweepLen: [150, 200], forceChicane: 0, forceSweeper: 0.9, hairpins: 0, tighten: 0.25 },
-  lakes: { n: [11, 14], radii: [55, 65, 75, 90], ang: [40, 100], short: [4, 18], plain: [12, 45], long: 0.08, longLen: [100, 140], ess: 0.85, chicane: 0, sweeper: 0.5, sweepR: [300, 400], forceChicane: 0, forceSweeper: 0, hairpins: 0, tighten: 0.3 },
+  desert: { n: [5, 6], radii: [110, 130, 160, 200], red: [30, 34, 38], redAng: [70, 110], ang: [40, 115], right: [35, 60], most: 150, short: [20, 40], plain: [20, 60], long: 0.2, longLen: [110, 160], ess: 0.25, chicane: 0, sweeper: 0.7, sweepR: [350, 500], sweepLen: [150, 200], forceChicane: 0, forceSweeper: 0.9, hairpins: 0, tighten: 0.25 },
+  lakes: { n: [11, 14], radii: [55, 65, 75, 90], red: [32, 36, 38], redAng: [60, 100], ang: [40, 100], short: [4, 18], plain: [12, 45], long: 0.08, longLen: [100, 140], ess: 0.85, chicane: 0, sweeper: 0.5, sweepR: [300, 400], forceChicane: 0, forceSweeper: 0, hairpins: 0, tighten: 0.3 },
   city: { n: [10, 13], radii: [20, 24, 28], ang: [80, 100], short: [40, 70], plain: [45, 120], long: 0.25, longLen: [120, 170], ess: 0.5, chicane: 0.5, chicaneR: [40, 50], sweeper: 0, forceChicane: 1, forceSweeper: 0, hairpins: 0, tighten: 0 },
   woods: { n: [16, 20], radii: [32, 38, 45, 52], ang: [35, 105], short: [3, 14], plain: [8, 30], long: 0.06, longLen: [70, 100], ess: 0.9, chicane: 0, sweeper: 0, forceChicane: 0, forceSweeper: 0, hairpins: 2, tighten: 0.15 },
 };
@@ -464,6 +466,9 @@ export function piecesBy(lay, rnd) {
     }
     // (a bend each way at least: a lap of lefts alone is an oval)
     if (!arcs.some(a => a[0] === 'R')) { const a = arcs[1 + Math.floor(rnd() * (n - 1))]; a[0] = 'R'; a[2] = 5 * Math.round(span(lay.right || lay.ang) / 5); }
+    // The red bend (the owner, 2026-12-04: «asegúrate que cada pista tenga una curva roja/cerrada al menos»):
+    // where a layout has no hairpin and no tight radius of its own, one bend tightens under TIGHT m
+    if (lay.red) { const a = arcs[1 + Math.floor(rnd() * (n - 1))]; a[1] = pick(lay.red); a[2] = Math.max(a[2], 5 * Math.round(span(lay.redAng || [60, 110]) / 5)); }
     // The hairpins: as far apart round the lap as they fall, each its own angle
     const hairs = [];
     for (let k = 0; k < lay.hairpins; k++) {
@@ -587,6 +592,8 @@ export function venueStandards(stage, { expert = true } = {}) {
   const broken = breaks(PROFILE_OF[stage.setting], measure(t));
   if (broken.length && no(`${stage.setting} ${broken[0].split(' ')[0]}`)) return null;
   if (ownOf(stage.setting, stage, t).length && no(`${stage.setting} own`)) return null;
+  // (a red pace note at least: a bend every driver brakes for, notes.js grade 1)
+  if (!paceNotes(t).some(n => n.grade === 1) && no(`${stage.setting} red`)) return null;
   const gap = (a, b) => { const d = Math.abs(b - a); return Math.min(d, t.length - d); };
   if (t.ramps.some(r => t.gates.some(gt => gap(gt.s, r.s) < 25)) && no('ramp line')) return null;
   const { stands, crowd } = people(t);

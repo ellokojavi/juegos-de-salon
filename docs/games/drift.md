@@ -327,6 +327,32 @@ mantén el menú en pantalla vertical y solamente cambia a horizontal una vez qu
 - The clock waits for the first throttle as always, so the countdown hurries nobody: the player turns the phone
   and starts when ready (the owner: «le va a dar tiempo para poder partir cuando él lo desee»).
 
+## The venues (2026-12-04)
+
+The owner: four new circuits, one a place each, «NO PUEDE SER LA MISMA PISTA CON OTRA SKIN», each with a red
+bend at least («asegúrate que cada pista tenga una curva roja/cerrada al menos»). In the lab only, picked from the
+🔧 panel (v01 to v04, after the day's circuits); the week, the day and the cover are as they were.
+
+| | v01 Médanos del Alba 🏜️ | v02 Lago Dorado 🏞️ | v03 Barrio Neón 🌃 | v04 Los Robles 🌲 |
+|---|---|---|---|---|
+| Setting, hour | `desert`, dawn | `lakes`, golden hour | `city`, night | `woods`, day |
+| The road | 14 m of dirt, loose sand beside it (drags 3.2 ×) | 12 m of tarmac, a bridge over the lake | 11 m of tarmac, more grip (1.12), concrete walls, an underpass | 9.5 m of earth |
+| Its layout | 4 to 7 bends, long straights, wide sweepers, crests to fly | 12 to 16 bends linked, hills twice the rally's | 9 to 14 near-90° corners and chicanes, flat | 14 to 22 bends, S after S, two hairpins |
+| Beside it | cactus, rocks, dunes; crowds at the jumps | conifers, reeds, the lake; crowds on the shore | lamp posts both sides, buildings with lit windows and neon, a skyline | dense oaks and pines; crowds in clearings |
+
+- **A profile each** (`profiles.js`): the road's numbers (width, grip, sand, easing), the relief (tallest hill,
+  jumps or crests) and the `rules` its circuits keep: bends, straight share, mean radius, tight bends, rise,
+  width, jumps (`measure`). The rally's profile is the engine's values, so the 40 circuits did not change.
+  `profiles.test.mjs` holds every pair of profiles apart in three measures at least, every circuit inside its
+  rules, and every course with a red pace note (grade 1).
+- **The generator** draws each venue by its `LAYOUT` (`drift-tracks.mjs --venues`, into `circuits-venues.js`);
+  `--check` checks them with the rest.
+- **Medals per course** (`medals.js`, by `drift-medals.mjs`): gold is the expert's time; silver and bronze are
+  shares of it solved so the intermediate scores 81 and the novice 70 on average over 120 seeds, on every course
+  (the 40, the specials, Mercer, the venues). `medals.test.mjs` checks 24 other seeds: on each of the 🔧 panel's
+  courses every level scores the same within 3. `result.js` scores 100 gold, 81 silver, 70 bronze, linear between.
+- `tools/e2e/drift/venues.mjs` races and shoots one circuit of each of the seven settings at 390 and 320 px.
+
 ## Modos
 
 One: alone (`solo`), on the week's course, a circuit or a special stage. `?test` plays the three-line test stage instead.

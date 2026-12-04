@@ -49,3 +49,12 @@ assert.ok(woods.pieces.filter(p => p[1] === 26).length >= 2, 'the woods: two hai
 // The rally's circuits are built as they were: the rally's profile is the engine's own values
 assert.ok(PROFILES.rally.width === 12 && PROFILES.rally.grip === 1 && PROFILES.rally.sand === 1 && PROFILES.rally.ease === undefined, 'the rally: the engine\'s own road');
 console.log('✓ the four venues: one circuit each, its own road and what only it has');
+
+// Every course has a red pace note at least (the owner, 2026-12-04: «asegúrate que cada pista tenga una curva
+// roja/cerrada al menos»): a bend of grade 1 (notes.js, under 42 m), the one every driver brakes for
+const { paceNotes } = await import('./notes.js');
+const { TRACKS } = await import('./tracks.js');
+for (const c of [...Object.values(TRACKS).filter(c => c.id !== 'test'), ...DAILY]) {
+  assert.ok(paceNotes(buildTrack(c)).some(n => n.grade === 1), `${c.id} (${c.setting}): no red bend (grade 1)`);
+}
+console.log('✓ every course has a red bend');

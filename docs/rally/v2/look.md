@@ -195,6 +195,11 @@ of §4 are the feeling of speed; the car itself is slower.
 
 # Phase V4 · The venue
 
+> **As built (2026-12-04):** the three settings came as four new circuits beside the rally's three settings,
+> not in their place, each with a road and layout of its own (`profiles.js`, the woods a fourth); see
+> [docs/games/drift.md](../../games/drift.md) «The venues». Kept from this plan: the hours, palettes, lake,
+> lamps and skyline. Not built yet: the billboards, marker boards, tyre walls, gantry and headlights.
+
 **Goal.** The circuit is a place: a race track in one of three settings.
 **Touches**: `scenery.js` (the settings, where things stand), a new `venue3d.js` (how they are drawn),
 `props3d.js`, `scene3d.js`, `tracks.js`/the generator (the settings' names), `scene.js` (palettes

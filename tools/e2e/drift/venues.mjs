@@ -1,8 +1,9 @@
 // Drift (lab): the venues (the owner, 2026-12-04): each of the seven settings' circuits picked from the 🔧
 // panel's list (`view.stage`), raced by the autopilot through the page's own loop, shot from the race camera
-// at the start, in a bend and on the run, at 390 and 320 px (D-570). It asserts the circuit raced is the one
-// picked, in its setting, with its own road (profiles.js width), never on pixels.
-//   node tools/e2e/drift/venues.mjs [--only v03] [--at 6,14,24]
+// at the start and on the run (D-570). It asserts the circuit raced is the one picked, in its setting, with its
+// own road (profiles.js width), never on pixels. By default (CI) one width and one shot each, ~30 s: the
+// end-to-end groups sat 3 s under their alarm on 2026-12-04, and the full set of shots is for a person's eyes.
+//   node tools/e2e/drift/venues.mjs [--shots] [--only v03] [--at 5,16] [--widths 390,320]
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
 import { doubleTap } from '../double-tap.mjs';
@@ -15,8 +16,9 @@ const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.arg
 // The seven: one circuit of each rally setting (meadow, forest, plain) and the four venues
 const ALL = { c01: 'meadow', c02: 'forest', c03: 'plain', v01: 'desert', v02: 'lakes', v03: 'city', v04: 'woods' };
 const WIDTH = { desert: 14, lakes: 12, city: 11, woods: 9.5, meadow: 12, forest: 12, plain: 12 };
-const only = arg('--only'), at = (arg('--at') || '5,16').split(',').map(Number);
-const widths = (arg('--widths') || '390,320').split(',').map(Number);
+const shots = process.argv.includes('--shots');
+const only = arg('--only'), at = (arg('--at') || (shots ? '5,16' : '2')).split(',').map(Number);
+const widths = (arg('--widths') || (shots ? '390,320' : '390')).split(',').map(Number);
 for (const width of widths) {
   const b = await launch({ port: 0, dir: OUT + '/venues-' + width, out: OUT, width, height: 760, clock: '2026-12-02' });
   for (const [id, setting] of Object.entries(ALL)) {
@@ -28,6 +30,8 @@ for (const width of widths) {
     await doubleTap(b, '#btn-play');
     ok(await b.until("document.querySelector('#screen-play.active') && !!window.__drift.g", 4000), `${width} ${id}: «Jugar» opens the stage`);
     ok(await b.evaluate(`window.__drift.g.track.id === '${id}' && window.__drift.g.track.setting === '${setting}' && window.__drift.g.track.pts[0].w === ${WIDTH[setting]}`), `${width} ${id}: the ${setting} circuit, its road ${WIDTH[setting]} m wide`);
+    // (quick, for CI: the stage as it opens, on the line; with --shots it is raced)
+    if (!shots) { await b.shot(`${id}-${setting}-start-${width}`); continue; }
     await b.until("window.__drift.S.live", 6000);
     await b.evaluate('window.__drift.autopilot(true); 1');
     let t0 = 0;

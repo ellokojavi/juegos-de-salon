@@ -31,13 +31,13 @@ export const PROFILES = {
     width: 14, grip: 1, sand: 3.2, surface: 'dirt', walls: false,
     relief: { tallest: 9, jumps: true, jumpGap: 80, crests: true },
     lap: [1600, 1950],
-    rules: { bends: [4, 7], straight: [0.3, 0.7], radius: [130, 400], tight: [0, 0], rise: [6, 22], width: [14, 14], jumps: [2, 9] },
+    rules: { bends: [4, 7], straight: [0.3, 0.7], radius: [110, 400], tight: [1, 1], rise: [6, 22], width: [14, 14], jumps: [2, 9] },
   },
   lakes: {
     width: 12, grip: 1, sand: 1, surface: 'tarmac', walls: false,
     relief: { tallest: 24, jumps: false, hillLen: [480, 700] },
     lap: [1500, 1850],
-    rules: { bends: [12, 16], straight: [0.12, 0.3], radius: [68, 95], tight: [0, 0], rise: [32, 60], width: [12, 12], jumps: [0, 0] },
+    rules: { bends: [12, 16], straight: [0.12, 0.3], radius: [62, 95], tight: [1, 2], rise: [32, 60], width: [12, 12], jumps: [0, 0] },
   },
   city: {
     width: 11, grip: 1.12, sand: 1, surface: 'tarmac', walls: true, clear: 36,
