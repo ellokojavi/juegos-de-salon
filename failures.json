@@ -8902,7 +8902,11 @@
       "error": "✗ 320: a tap of a second finger drifts",
       "signature": "05383009bf",
       "date": "2026-12-04T16:53:02.188Z",
-      "fix": null,
+      "fix": {
+        "commit": "24f03dcf961a0cb461718cd30e63a6fe1d235f8b",
+        "date": "2026-12-04T18:22:07.186Z",
+        "stat": "18 file(s) +241 −296: changelog/drift-dust-turn.md, changelog/drift-edge-brake.md, changelog/drift-one-control.md, changelog/drift-push-ring.md, changelog/drift-wheel-icon.md, …"
+      },
       "flaky": false
     }
   ]
