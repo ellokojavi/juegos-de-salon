@@ -460,6 +460,8 @@ export function marshalMesh(m, phase) {
   return m;
 }
 
+/** The apron's top over the pits' base, m (scene3d.js sets the base so it is flush with the road). */
+export const PIT_TOP = 0.1;
 /**
  * The pits' hangar (scenery.js `people().pit`): a slab apron between the road and an open-fronted
  * building, its back and side walls, a flat roof with the team's banner over the opening, tyre stacks
@@ -472,8 +474,11 @@ export function addPit(m, pit, { z = 0 } = {}) {
   const L = pit.len / 2, D = pit.dep / 2;
   const box = (a, o, u, ha, ho, hu, cl) => { const [x, y] = P(a, o); m.box(x, y, z + u, ha, ho, hu, pit.h, cl); };
   const flat = (a0, a1, o0, o1, u, cl) => { const p = (a, o) => [...P(a, o), z + u]; m.quad(p(a0, o0), p(a1, o0), p(a1, o1), p(a0, o1), cl); };
-  // The apron, from the road's edge to the hangar, and the floor inside
-  flat(-L - 1, L + 1, -D - pit.apron - 0.2, -D, 0.1, rgb(PIT.apron));
+  // The slab under it all, its sides down into the ground (where the ground falls away from the road, its
+  // edge shows as a kerb of concrete, not a gap), then the apron from the road's edge to the hangar, and the floor inside
+  const o0 = -D - pit.apron - 0.2;
+  box(0, (o0 + D) / 2, PIT_TOP - 0.6, L + 1, (D - o0) / 2, 0.59, [rgb(PIT.apron, 0.8), rgb(PIT.apron, 0.86)]);
+  flat(-L - 1, L + 1, o0, -D, PIT_TOP, rgb(PIT.apron));
   flat(-L, L, -D, D, 0.11, rgb(PIT.floor));
   // The walls: the back and two sides, 4 m high, and the roof over them
   box(0, D - 0.15, 2, L, 0.15, 2, [rgb(PIT.wallDark), rgb(PIT.wall)]);

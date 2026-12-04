@@ -1,5 +1,5 @@
-// Drift's far backdrop (backdrop.js): a volcano and a range on the horizon of every setting, the same for
-// everyone on a stage, inside the far plane and far from the road, still.
+// Drift's far backdrop (backdrop.js): a volcano and a range of broad massifs on the horizon of every setting,
+// the same for everyone on a stage, inside the far plane and far from the road, still.
 import assert from 'node:assert/strict';
 import { backdrop, LOOKS } from './backdrop.js';
 
@@ -10,6 +10,13 @@ for (const setting of Object.keys(LOOKS)) {
   assert.deepEqual(a.solid.p, b.solid.p, `${setting}: the same stage, the same horizon`);
   assert.notDeepEqual(a.solid.p, c.solid.p, `${setting}: another stage, another horizon`);
   assert.ok(a.peaks >= 20 && a.volcano.top > 40, `${setting}: a range (${a.peaks}) and a volcano ${a.volcano.top.toFixed(0)} m high`);
+  // Broad massifs, not thin spikes (the owner, 2026-12-03: «haz las montañas del fondo más anchas … Se ve muy
+  // extraño con tantos picos delgados»): a dozen to a score of them round the ring, each standing over 10 m at
+  // least as wide at half its height as it is high, with its lesser peaks; and still cheap to draw
+  assert.ok(a.massifs.length >= 12 && a.massifs.length <= 22, `${setting}: ${a.massifs.length} massifs`);
+  for (const m of a.massifs) if (m.top > 10) assert.ok(m.wide >= m.top, `${setting}: a massif ${m.top.toFixed(0)} m high only ${m.wide.toFixed(0)} m wide at half its height`);
+  assert.ok(a.massifs.some(m => m.peaks > 1), `${setting}: massifs with lesser peaks`);
+  assert.ok(a.solid.count < 3200, `${setting}: ${a.solid.count} triangles in the range and the volcano`);
   for (const [k, m] of Object.entries({ solid: a.solid, glow: a.glow, haze: a.haze })) {
     for (const [x, y, z] of pts(m)) {
       const d = Math.hypot(x, y, z);
