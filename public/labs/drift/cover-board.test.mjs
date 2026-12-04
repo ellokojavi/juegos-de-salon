@@ -4,7 +4,7 @@
  *   node public/labs/drift/cover-board.test.mjs
  */
 import assert from 'node:assert/strict';
-import { boardRows, standIns, standPick, STAND_INS, STAND_PACE, TOP } from './cover-board.js';
+import { boardRows, standIns, standPick, STAND_INS, STAND_NAMES, STAND_PACE, TOP } from './cover-board.js';
 
 let n = 0;
 const ok = async (name, fn) => { await fn(); n++; console.log('✓', name); };
@@ -35,12 +35,12 @@ await ok("the player's row: marked in the three, or under them with its place", 
   assert.equal(r.top.length, TOP); assert.equal(r.mine.place, 13); assert.equal(r.mine.n, 'Eva');
 });
 
-await ok('the borrowed names: the all-round ranking, the same for a circuit, others for another', async () => {
-  const top = ['Jiri', 'Chan', 'Mica', 'Sofía', 'Pedro', 'Ana', 'Luis'].map((x, i) => ({ jid: `j${i}`, n: x, co: 'CL' }));
-  const J = { tabla: async () => ({ top }) };
+await ok('the made-up names: no real player, the same for a circuit, others for another', async () => {
+  const J = { tabla: async () => { throw new Error('the ranking is not read any more'); } };
   const a = await standIns(J, 'S1'), b = await standIns(J, 'S1');
   assert.equal(a.length, STAND_INS); assert.deepEqual(a, b);
-  assert.ok(a.every(x => /^j\d$/.test(x.jid)), 'each with its jid, for its sheet');
+  assert.ok(a.every(x => x.jid === null && STAND_NAMES.some(s => s.n === x.n)), 'made up: no jid, no sheet');
+  assert.equal(new Set(STAND_NAMES.map(x => x.n.split(' ')[0])).size, STAND_NAMES.length, 'no two share a first name');
   const others = await Promise.all(['S2', 'S3', 'S4', 'S5'].map(s => standIns(J, s)));
   assert.ok(others.some(o => JSON.stringify(o) !== JSON.stringify(a)), 'another circuit, other names');
 });
