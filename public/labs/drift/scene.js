@@ -38,9 +38,10 @@ export function escena(canvas) {
   const seen = [];
 
   function resize() {
+    // (its laid-out size, not its box on the screen: a race drawn on its side, orient.js, has them swapped)
     const r = canvas.getBoundingClientRect();
     dpr = Math.min(MAX_DPR, globalThis.devicePixelRatio || 1);
-    W = Math.max(1, r.width); H = Math.max(1, r.height);
+    W = Math.max(1, canvas.clientWidth || r.width); H = Math.max(1, canvas.clientHeight || r.height);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
   }
   resize();

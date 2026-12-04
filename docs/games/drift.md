@@ -19,7 +19,7 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   `localStorage` (`juegos-de-salon:drift:session`, the run; `juegos-de-salon:drift:tuning`, the lab's
   tuning panel; `juegos-de-salon:drift:ghost:<circuit>`, the record run; `juegos-de-salon:drift:livery`,
   the car's colour and number, kept so the car is ready on every visit; the name on its flank is the profile's;
-  `juegos-de-salon:drift:orient`, upright or sideways and the races started, `orient.js`). Its facts are in `game.json`.
+  `juegos-de-salon:drift:orient`, upright or sideways, `orient.js`). Its facts are in `game.json`.
 - **For whom:** one player, on a phone held upright or sideways (the player's choice), or a keyboard. In es, en and pt.
 - **Hook:** `window.__drift` (`g`, the engine's state; `S`, the loop's; `input`, what the controls
   read; `tuning`; `scene`; `audio`; `autopilot(on)`, `pause()`, `unpause()`, `restart()`, `drive()` to
@@ -306,23 +306,26 @@ diferencias … una tabla con los tiempos y los bonos obtenidos para mostrar un 
 
 ## Upright or sideways (2026-12-03)
 
-The owner: «El uso del teléfono horizontal es voluntario»; of the four mockups, «A the first time, then C now
-and then; picking Horizontal opens D» (`orient.js`, called from `startRun` in `game.js`).
+The owner: «El uso del teléfono horizontal es voluntario». A first version asked «¿Cómo juegas?» in a window and
+waited for the phone to be turned; on the owner's phone it stuck before the countdown («Hago el giro horizontal …
+el juego se queda pegado»), so: «pongamos el control que decida si se juega vertical u horizontal en la portada …
+mantén el menú en pantalla vertical y solamente cambia a horizontal una vez que empieza la cuenta regresiva»
+(`orient.js`).
 
-- **A, «📱 ¿Cómo juegas?»:** the first «Empezar» on a phone opens a window: Vertical (picked) and Horizontal,
-  «Empezar», and «No volver a preguntar» ticked (unticked, it asks again next race). ✕ goes back to the cover.
-- **D, «Gira tu teléfono»:** Horizontal with the phone upright. A page cannot turn a phone: on Android's Chrome
-  the tap itself asks for full screen held sideways (`screen.orientation.lock`); where that fails (iPhone's
-  Safari, a desktop) the screen waits for the turn and the race starts the moment it comes, or «Seguir vertical»
-  starts it upright. A player who picked Horizontal gets D straight on every later race started upright.
-  Leaving the race lets the phone turn again (`release`). A browser that never answers the full screen or the lock
-  gives up after `SIDEWAYS_S` (1.5 s) and the turn screen comes; the turn is read from the media query, resize,
-  orientationchange and a 0.4 s check; still upright after `NUDGE_S` (4 s), the rotation-lock note is lit
-  (the owner, 2026-12-03: «Hago el giro horizontal … el juego se queda pegado»).
-- **C, the pill:** upright, every `HINT_EVERY` (4) races after the question, «🔄 También puedes jugar horizontal»
-  over the countdown for 3.2 s.
-- Kept on the phone (`juegos-de-salon:drift:orient`, a device key in `storage-keys.js`). `?test` skips it all
-  unless `&orient` is in the address (the e2e checks it so; every other step seeds a phone that answered upright).
+- **The cover's choice**, beside «Empezar» in its row: a phone's outline upright over «Vertical» (picked on a new
+  phone) and on its side over «Horizontal», the picked one lit (the emoji turned on its side read as a keyboard), kept on the phone
+  (`juegos-de-salon:drift:orient`, a device key in `storage-keys.js`). In «Empezar»'s row because a row of its
+  own pushed «Empezar» 27 to 63 px below the fold of a short phone (landing-fold).
+- **Horizontal:** from the countdown on, the race is on its side. A page cannot turn a phone, and a phone whose
+  rotation is locked never turns the page, so the page turns itself: while the screen is taller than wide,
+  `body.jugando.dr-turned` (style.css) turns the page a quarter clockwise, for the phone held with its top to
+  the left; the stage, its layers, the pause and the countdown are fixed to that body and turn with it, the
+  screen's safe areas are swapped with them (`--dr-safe-*`), the finish's table takes its sideways layout, the
+  scene sizes itself by its laid-out size (`clientWidth`), and `input.js` reads a touch in the race's own frame.
+  A phone that does turn the page (rotation unlocked) makes the screen wider than tall: the class goes and the
+  browser's own landscape shows, the same picture. Off the stage (the cover, the result) it is always upright.
+- The clock waits for the first throttle as always, so the countdown hurries nobody: the player turns the phone
+  and starts when ready (the owner: «le va a dar tiempo para poder partir cuando él lo desee»).
 
 ## Modos
 
@@ -433,7 +436,7 @@ game's, for the rivals; it shows only as the player's place on the cover and the
   finger drifts), full lock held into the barrier and the car keeps going, the test stage driven to
   the result by the autopilot, Back opening the pause, its restart, ⏸ and resume, a hit on the barrier, the stage filling
   the screen, and on a circuit's week (the pages' clock pinned to one; the stage raced in its own week) the ghost, the laps, the turbo's gauge, a pad driven over and its «⚡ ¡Turbo!», the pace note and the
-  result; at 844×390 and 390×844, the horizon's backdrop and the car by the pits clear of the finish's table and on the screen; at 390×844 and 320×640, «¿Cómo juegas?», «Gira tu teléfono», the choice kept, the turn starting the race, and the pill. `languages.mjs` checks the three languages. `look.mjs drift intro|stage|result`.
+  result; at 844×390 and 390×844, the horizon's backdrop and the car by the pits clear of the finish's table and on the screen; at 390×844 and 320×640, the cover's choice beside «Empezar» and kept, Horizontal turning the race from the countdown (the stage and its picture as wide as the screen is tall, a thumb steering and braking in the race's frame), the browser's own landscape, the cover upright again, and Vertical. `languages.mjs` checks the three languages. `look.mjs drift intro|stage|result`.
 
 ## Excepciones a los cánones
 

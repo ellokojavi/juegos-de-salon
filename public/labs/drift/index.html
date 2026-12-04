@@ -107,7 +107,13 @@
           </div>
           </div>
         </div>
-        <button type="button" class="btn btn--yellow" id="btn-play" data-i18n="play"></button>
+        <!-- «Empezar», and beside it upright or sideways (orient.js; the owner, 2026-12-03: «pongamos el
+             control … en la portada»): the cover stays upright; Horizontal turns the race from its countdown.
+             In «Empezar»'s row, so the cover's fold keeps it on the shortest phone -->
+        <div class="dr-play-row">
+          <button type="button" class="btn btn--yellow" id="btn-play" data-i18n="play"></button>
+          <div id="orient-slot"></div>
+        </div>
         <!-- The rules, folded, after the main action (C-8, D-550, U-39): the goal first and three points
              (U-18); with cover-dialogs they become «📖 Instrucciones» beside «👤 Entrar», as every cover -->
         <details class="panel">
