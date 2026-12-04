@@ -279,15 +279,6 @@ function paintRivals() {
   // (signing in is the cover's «👤 Entrar», as on every cover: no line of its own here)
   box.replaceChildren(...nodes);
 }
-/** The gap (s) the HUD shows: to the record; with rivals, to the one just ahead (ahead of all three, the nearest behind). */
-function gapNow(g) {
-  const p = raceProgress(g), t = E.raceTime(g);
-  if (!G.ghosts.length) return G.ghost ? gapAt(G.ghost, p, t) : null;
-  const gaps = G.ghosts.map(gh => gapAt(gh, p, t)).filter(x => x !== null);
-  if (!gaps.length) return null;
-  const behind = gaps.filter(x => x > 0);
-  return behind.length ? Math.min(...behind) : Math.max(...gaps);
-}
 
 function showScreen(id) {
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
@@ -555,9 +546,7 @@ function play(e) {
   A.event(e);
   if (e.type === 'gate') {
     SFX.reveal(); vibrate(15);
-    // The split against the ghost (not at a lap's end: the lap's time shows there)
-    const gap = e.gate < S.g.track.gates.length - 1 ? gapNow(S.g) : null;
-    if (gap !== null) { const d = Math.round(gap * 10) / 10 || 0; flash(fmt(T.ghostGap, { d: GAP.format(d) }), d < 0 ? 'ahead' : ''); }
+    // (no 👻 split over the road since 2026-12-03: the standings, always on, say it; the owner)
     if (S.g.mode !== 'done') save();
   }
   // A lap's time; the best so far in gold, from the second lap on
@@ -603,7 +592,7 @@ function boom(level, streak = '', name = T[`turbo${level}`]) {
   setTimeout(() => { flare.remove(); word.remove(); }, 900);
 }
 
-/** A pill over the road for a moment: a lap's time, a split (`kind`: 'ahead' green, 'best' gold). */
+/** A pill over the road for a moment: a lap's time (`kind`: 'best' gold, 'lost' red). */
 function flash(text, kind = '') {
   $('#stage').querySelectorAll('.dr-flash').forEach(x => x.remove());
   const tag = el('div', { class: 'dr-flash' + (kind ? ` dr-flash--${kind}` : ''), role: 'status' }, text);
