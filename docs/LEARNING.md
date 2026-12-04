@@ -26,7 +26,7 @@ This programme works on the border between the two halves, with two goals of equ
    (`public/making-of/clips/`) are recorded by `node tools/generators/making-of-clips.mjs`. Its lab screenshots (`public/making-of/img/labs.jpg`, `tester-tab.jpg`,
    `lab-home.jpg`) are taken by hand, not generated: `tools/e2e/cdp.mjs` at 390 px on the lab, with the
    `home-carousels` flags on; retake them if `/labs/`, the «T» tab or the home page change a lot. Its design-system shots (`design-tokens.jpg`, `design-buttons.jpg`, `design-frame.jpg`) are
-   taken by hand from `/labs/design/` and `panel-screens.jpg` from the panel's Width curve; retake them if those pages change a lot. Its player shots (`home.jpg`, `cup-board.jpg`, `cup-podium.jpg`) are taken by hand too: `cdp.mjs` at 390 px with `clock: true`, in English, on `/` and on `/cup/?test&demo=player` and `demo=podium`, the demo cup renamed "Office Cup" in the page before the shot; retake them when the home page or La Copa change a lot.
+   taken by hand from `/labs/design/` and `panel-screens.jpg` from the panel's Width curve; retake them if those pages change a lot. Its player shots (`home.jpg`, `cup-board.jpg`, `cup-podium.jpg`) are made by `node tools/generators/making-of-shots.mjs`, which sets every flag the e2e browser holds back to its live production state (a held `home-carousels: off` once put the old home page there) and fails if the home page lacks what its live flags promise; rerun it when the home page or La Copa change.
 
 The owner is a product-management lead. The programme is a conversation (2026-11-04) turned into
 a plan; this file is its memory, so a later session does not need to rediscover it.
