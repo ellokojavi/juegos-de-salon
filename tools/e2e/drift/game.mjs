@@ -118,10 +118,12 @@ for (const width of [375, 320]) {
   ok(await b.evaluate("document.querySelector('.dr-touch--circle').classList.contains('dr-touch--brake')"), `${width}: the mark shows the brake`);
   ok(await b.until('window.__drift.g.car.brake > 0.5 && window.__drift.g.car.steer > 0.1', 2000), `${width}: the car knows the brake and the wheel applied (its brake lights and front wheels)`);
   // A tap of a second finger drifts, for a moment (the drift's way in by hand); held, it drifts while it is down
-  await b.evaluate(`(() => { const s = document.getElementById('stage');
+  // (read in the same call as the tap: it drifts for PULL, 0.25 s, and on a loaded runner the next call came
+  // 0.5 s later and read it over, three times in a row on 2026-12-04)
+  const tapped = JSON.parse(await b.evaluate(`(() => { const s = document.getElementById('stage');
     s.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 11, clientX: ${lx}, clientY: ${y}, bubbles: true, button: 0 }));
-    s.dispatchEvent(new PointerEvent('pointerup', { pointerId: 11, bubbles: true })); return 1 })()`);
-  ok((await read()).drift === true, `${width}: a tap of a second finger drifts`);
+    s.dispatchEvent(new PointerEvent('pointerup', { pointerId: 11, bubbles: true })); return JSON.stringify(window.__drift.input) })()`));
+  ok(tapped.drift === true, `${width}: a tap of a second finger drifts`);
   await sleep(400);
   ok((await read()).drift === false, `${width}: only for a moment`);
   await lift(8); await sleep(100);
