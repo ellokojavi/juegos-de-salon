@@ -26,7 +26,7 @@ import { AUTO_BRAKE, BRAKE_RANGE, EDGE_PUSH, EDGE_RANGE, MARK_OPACITY, OPACITY_R
  */
 // (by default since 2026-12-03, the owner: «Cómo giras: deslizando · Cómo aceleras: Solo, desde el primer
 // toque · Recorrido del pulgar: 40 px»; until then the finger held and 85 px)
-export const DEFAULT_VIEW = Object.freeze({ ahead: 70, reach: 40, carUp: 10, stage: DEFAULT_TRACK, scene: '3d', ghost: 'rivals', gas: 'auto', autoBrake: AUTO_BRAKE, edgeBrake: false, edgePush: EDGE_PUSH, markOpacity: MARK_OPACITY });
+export const DEFAULT_VIEW = Object.freeze({ ahead: 70, reach: 70, carUp: 10, stage: DEFAULT_TRACK, scene: '3d', ghost: 'rivals', gas: 'auto', autoBrake: AUTO_BRAKE, edgeBrake: false, edgePush: EDGE_PUSH, markOpacity: MARK_OPACITY });
 // (what the run is was picked on the cover, the week's circuit or the week's special stage, until the
 // owner, 2026-12-02: one course a week, tracks.js `courseFor`; a `course` kept on a phone is dropped below)
 /** What the panel offers for `carUp`: from where the car sat until 2026-12-03 (0) to a quarter of the screen up, % and step. */
@@ -44,7 +44,7 @@ export const GHOSTS = ['mine', 'rivals'];
  * The save's version: 5 since v2's car (one set of values for both views, a thumb's travel of 70 px):
  * an older save keeps its view and loses its values, which were another car's.
  */
-const VIEW_VERSION = 8;   // 8 since the panel stopped offering how the car accelerates (2026-12-04): a save before it drives by itself
+const VIEW_VERSION = 9;   // 9 since the owner's defaults of 2026-12-04 (thumb travel 70 px, push 70 px, circle 30 %): a save before gets them; 8 since the panel stopped offering how the car accelerates (2026-12-04): a save before it drives by itself
 const VIEW_KEPT = 7;   // 7 since the default controls changed (2026-12-03): a phone saved before gets them, and the shipped car
 
 /** What the panel offers, with each slider's range and step (docs/rally/v2/handling.md §2). */
@@ -67,6 +67,7 @@ export function loadTuning() {
   if (!fresh || !Number.isFinite(view.reach)) view.reach = DEFAULT_VIEW.reach;
   // (a finger held down is kept only for the tests' saves, 8 on: the panel no longer offers it)
   if (!(saved.v >= VIEW_VERSION) || view.gas !== 'hold') view.gas = DEFAULT_VIEW.gas;
+  if (!(saved.v >= VIEW_VERSION)) { view.reach = DEFAULT_VIEW.reach; view.edgePush = DEFAULT_VIEW.edgePush; view.markOpacity = DEFAULT_VIEW.markOpacity; }
   if (view.stage !== 'week' && view.stage !== 'day' && !STAGES.includes(view.stage) && !SPECIAL_IDS.includes(view.stage) && !VENUE_IDS.includes(view.stage)) view.stage = DEFAULT_VIEW.stage;
   if (!SCENES.includes(view.scene)) view.scene = DEFAULT_VIEW.scene;
   if (!GHOSTS.includes(view.ghost)) view.ghost = DEFAULT_VIEW.ghost;

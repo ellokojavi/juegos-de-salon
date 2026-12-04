@@ -89,7 +89,7 @@ export const brakeOf = (dy, from = BRAKE_FROM) => clamp((dy - from) / (brakeFull
 /**
  * The brake at the turn's end (the owner, 2026-12-04: «en vez de hacer hacia abajo con el dedo para frenar,
  * el freno se active cuando una curva es extrema»), picked in the 🔧 panel (`edgeBrake`): past full lock, the
- * thumb pushed EDGE_PUSH px further out (the panel sets it, EDGE_RANGE, up to 80 px the same day: «necesito más
+ * thumb pushed EDGE_PUSH px further out (70 by default since the owner's settings of 2026-12-04; the panel sets it, EDGE_RANGE, up to 80 px the same day: «necesito más
  * rango») brakes, fully EDGE_SPAN px beyond, while the wheel stays at full lock that way, so the car brakes
  * without leaving the bend. A sharp turn alone never reaches it (the owner: «el esfuerzo hecho por el usuario
  * sea por sobre lo normal»). The brake down is off then (↓ still brakes).
@@ -98,7 +98,7 @@ export const brakeOf = (dy, from = BRAKE_FROM) => clamp((dy - from) / (brakeFull
  * wheel reaches full lock, the push beyond it, and a red rim, EDGE_SPAN px, the brake; its edge touches the red
  * as the brake begins, the rim as it is full, and the whole mark turns red while braking.
  */
-export const EDGE_PUSH = 20, EDGE_RANGE = [10, 80], EDGE_SPAN = 15;
+export const EDGE_PUSH = 70, EDGE_RANGE = [10, 80], EDGE_SPAN = 15;
 /** The brake for a thumb pushed `over` px past full lock, the brake beginning `push` px out. */
 export const edgeBrakeOf = (over, push = EDGE_PUSH) => clamp((over - push) / EDGE_SPAN, 0, 1);
 /** The mark's radius with the brake at the turn's end: full lock, the push, the brake's span. */
@@ -129,8 +129,8 @@ export function edgeShape(rad, reach, tall) {
     + `<circle class="dr-shape-lock" cx="${rad}" cy="${h / 2}" r="${reach}"/></g>`
     + `<path class="dr-shape-line" d="${d}"/></svg>`;
 }
-/** The mark's opacity the panel offers (the owner: «dale opacity al 50 % … permite variarlo»). */
-export const MARK_OPACITY = 0.5, OPACITY_RANGE = [0.2, 1];
+/** The mark's opacity the panel offers (the owner: «dale opacity al 50 % … permite variarlo»; 30 % by default since the same day). */
+export const MARK_OPACITY = 0.3, OPACITY_RANGE = [0.2, 1];
 /**
  * Where the thumb's landing point is after the thumb moved to `p` (px): it follows a thumb gone further
  * than `most` px from it, so the way back answers at once.
