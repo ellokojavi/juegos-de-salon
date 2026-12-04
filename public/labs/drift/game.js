@@ -477,7 +477,7 @@ function resume(saved) {
 /** The controls (input.js), with the thumb travel and the way to steer the panel set, and the first-run hint. */
 function setControls() {
   input?.dispose();
-  input = controls($('#stage'), { reach: view.reach, gas: view.gas, autoBrake: view.autoBrake, edgeBrake: view.edgeBrake, edgePush: view.edgePush, markOpacity: view.markOpacity, cue: view.cue, onFirst: () => $('#hint').classList.add('fuera') });
+  input = controls($('#stage'), { reach: view.reach, gas: view.gas, autoBrake: view.autoBrake, edgeBrake: view.edgeBrake, edgePush: view.edgePush, markOpacity: view.markOpacity, cue: view.cue, glowWidth: view.glowWidth, glowCurve: view.glowCurve, onFirst: () => $('#hint').classList.add('fuera') });
   const hint = $('#hint');
   const text = view.gas === 'auto' ? T.hintAuto : T.hint;
   hint.replaceChildren(...text.split('\n').map(x => el('span', {}, x)));

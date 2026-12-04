@@ -137,8 +137,18 @@ export function edgeShape(rad, reach, tall) {
  * and is strong red while braking.
  */
 export const CUES = ['ring', 'glow'];
-/** The glow for a thumb `near` (0…1) the brake and braking `brake` (0…1): { alpha, width } (width a share of the screen). */
-export const glowOf = (near, brake) => brake > 0 ? { alpha: 0.85, width: 0.38 } : { alpha: 0.45 * clamp(near, 0, 1), width: 0.08 + 0.16 * clamp(near, 0, 1) };
+/**
+ * The glow follows the thumb's whole way, from the middle to the full brake, with no jump (the owner, 2026-12-04:
+ * «más gradual … que no se encuentre con una sorpresa de rojo … reduce el radio … al 75 %»): its strength is
+ * GLOW_ALPHA × way^curve (a higher curve keeps it faint longer), its reach into the screen `width` × (0.3 + 0.7 ×
+ * way). The panel sets the width (GLOW_WIDTH, 0.38 × 0.75 by default; GLOW_WIDTHS) and the curve (GLOW_CURVES).
+ */
+export const GLOW_ALPHA = 0.85, GLOW_WIDTH = 0.28, GLOW_WIDTHS = [0.1, 0.5], GLOW_CURVE = 2, GLOW_CURVES = [1, 4];
+/** The glow for a thumb `way` (0…1) to the full brake: { alpha, width } (width a share of the screen). */
+export function glowOf(way, width = GLOW_WIDTH, curve = GLOW_CURVE) {
+  const k = clamp(way, 0, 1);
+  return { alpha: GLOW_ALPHA * k ** curve, width: width * (0.3 + 0.7 * k) };
+}
 /** The mark's opacity the panel offers (the owner: «dale opacity al 50 % … permite variarlo»; 30 % by default since the same day). */
 export const MARK_OPACITY = 0.3, OPACITY_RANGE = [0.2, 1];
 /**
@@ -158,11 +168,13 @@ const LIFT = 56;
  * @param {number} [o.autoBrake]  with `gas: 'auto'`, the share of the travel down where the brake begins
  * @param {boolean} [o.edgeBrake]  brake at the turn's end instead of sliding down
  * @param {'ring' | 'glow'} [o.cue]  how the brake shows: the thumb's mark, or a glow at the screen's edge (CUES)
+ * @param {number} [o.glowWidth]  the glow's reach into the screen at full brake, a share of it
+ * @param {number} [o.glowCurve]  how long the glow stays faint (way^curve)
  * @param {number} [o.markOpacity]  the thumb's mark's opacity
  * @param {number} [o.edgePush]  then, the px pushed past full lock where the brake begins
  * @param {() => void} [o.onFirst]   called on the first input of a run (the hint leaves)
  */
-export function controls(stage, { reach = 85, gas = 'auto', autoBrake = AUTO_BRAKE, edgeBrake = false, edgePush = EDGE_PUSH, markOpacity = MARK_OPACITY, cue = 'ring', onFirst = () => {} } = {}) {
+export function controls(stage, { reach = 85, gas = 'auto', autoBrake = AUTO_BRAKE, edgeBrake = false, edgePush = EDGE_PUSH, markOpacity = MARK_OPACITY, cue = 'ring', glowWidth = GLOW_WIDTH, glowCurve = GLOW_CURVE, onFirst = () => {} } = {}) {
   edgePush = clamp(edgePush, EDGE_RANGE[0], EDGE_RANGE[1]);
   markOpacity = clamp(markOpacity, OPACITY_RANGE[0], OPACITY_RANGE[1]);
   // Where the brake begins and is full, as shares of the travel: further down with the car accelerating by itself
@@ -211,10 +223,10 @@ export function controls(stage, { reach = 85, gas = 'auto', autoBrake = AUTO_BRA
   function place(t) {
     if (!t.ring) return;
     if (t.glow) {
-      // How near the brake: past full lock, the push against its threshold; down, the drop against where it begins
-      const brake = braking(t), side = edge ? (t.over > 0 ? t.overSide : 0) : 0;
-      const near = edge ? (t.over || 0) / edgePush : sagOf(t.x - t.x0, t.y - t.y0) / (from * drop);
-      const g = glowOf(edge && !side ? 0 : near, brake);
+      // The thumb's way to the full brake: sideways, the turn then the push then the brake's span; down, the drop
+      const brake = braking(t), dx = t.x - t.x0, side = (t.over || 0) > 0 ? t.overSide : Math.sign(dx) || t.overSide || 1;
+      const way = edge ? (Math.min(Math.abs(dx), reach) + (t.over || 0)) / (reach + edgePush + EDGE_SPAN) : sagOf(dx, t.y - t.y0) / (full * drop);
+      const g = glowOf(way, clamp(glowWidth, GLOW_WIDTHS[0], GLOW_WIDTHS[1]), clamp(glowCurve, GLOW_CURVES[0], GLOW_CURVES[1]));
       t.ring.className = `dr-glow dr-glow--${edge ? (side < 0 ? 'left' : 'right') : 'bottom'}`;
       t.ring.classList.toggle('dr-touch--brake', brake > 0);
       t.ring.style.setProperty('--ga', String(g.alpha));

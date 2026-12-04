@@ -99,10 +99,15 @@ console.log('✓ input: the mark\'s bottom fifth is red, and the dot touches it 
   } finally { Object.assign(globalThis, saved); }
 }
 {
-  const { glowOf, CUES } = await import('./input.js');
+  const { glowOf, CUES, GLOW_WIDTH, GLOW_ALPHA } = await import('./input.js');
   assert.deepEqual(CUES, ['ring', 'glow'], 'the mark first, the game\u2019s way');
-  assert.equal(glowOf(0, 0).alpha, 0, 'a turn short of the push: no glow');
-  assert.ok(glowOf(0.5, 0).alpha > 0 && glowOf(0.5, 0).alpha < glowOf(0.9, 0).alpha, 'nearing the brake, it grows');
-  assert.ok(glowOf(1, 0).alpha < glowOf(1, 0.1).alpha && glowOf(1, 0).width < glowOf(1, 0.1).width, 'braking: strong red, wider');
+  assert.equal(glowOf(0).alpha, 0, 'the thumb in the middle: no glow');
+  const steps = [0.2, 0.4, 0.6, 0.8, 0.9, 1].map(k => glowOf(k).alpha);
+  assert.ok(steps.every((a, i) => i === 0 || a > steps[i - 1]), 'it grows all the way');
+  assert.ok(steps.every((a, i) => i === 0 || a - steps[i - 1] < 0.3), 'with no jump to strong red (the owner, 2026-12-04)');
+  assert.ok(glowOf(0.5).alpha < 0.25, 'half way, still faint');
+  assert.equal(glowOf(1).alpha, GLOW_ALPHA, 'strong at the full brake');
+  assert.ok(Math.abs(GLOW_WIDTH - 0.38 * 0.75) < 0.01 && glowOf(1).width === GLOW_WIDTH, 'its reach three quarters of the first one');
+  assert.ok(glowOf(0.5, 0.28, 3).alpha < glowOf(0.5, 0.28, 1).alpha, 'a higher curve keeps it faint longer');
 }
 console.log('input edge brake ok');
