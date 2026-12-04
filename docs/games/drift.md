@@ -18,8 +18,9 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   🎲 Juegos en prueba. Not in `games.js` while it is in the lab. Id `drift` in the usage signal and in
   `localStorage` (`juegos-de-salon:drift:session`, the run; `juegos-de-salon:drift:tuning`, the lab's
   tuning panel; `juegos-de-salon:drift:ghost:<circuit>`, the record run; `juegos-de-salon:drift:livery`,
-  the car's colour and number, kept so the car is ready on every visit; the name on its flank is the profile's). Its facts are in `game.json`.
-- **For whom:** one player, on a phone held upright, or a keyboard. In es, en and pt.
+  the car's colour and number, kept so the car is ready on every visit; the name on its flank is the profile's;
+  `juegos-de-salon:drift:orient`, upright or sideways and the races started, `orient.js`). Its facts are in `game.json`.
+- **For whom:** one player, on a phone held upright or sideways (the player's choice), or a keyboard. In es, en and pt.
 - **Hook:** `window.__drift` (`g`, the engine's state; `S`, the loop's; `input`, what the controls
   read; `tuning`; `scene`; `audio`; `autopilot(on)`, `pause()`, `unpause()`, `restart()`, `drive()` to
   finish the run at once).
@@ -303,6 +304,23 @@ diferencias … una tabla con los tiempos y los bonos obtenidos para mostrar un 
   over the road too. With the table, the 🏁 flag and the line «llegaste n.º de 4» are not shown (the
   table says it), so the three buttons stay on the first screen at 390 and 320 px.
 
+## Upright or sideways (2026-12-03)
+
+The owner: «El uso del teléfono horizontal es voluntario»; of the four mockups, «A the first time, then C now
+and then; picking Horizontal opens D» (`orient.js`, called from `startRun` in `game.js`).
+
+- **A, «📱 ¿Cómo juegas?»:** the first «Empezar» on a phone opens a window: Vertical (picked) and Horizontal,
+  «Empezar», and «No volver a preguntar» ticked (unticked, it asks again next race). ✕ goes back to the cover.
+- **D, «Gira tu teléfono»:** Horizontal with the phone upright. A page cannot turn a phone: on Android's Chrome
+  the tap itself asks for full screen held sideways (`screen.orientation.lock`); where that fails (iPhone's
+  Safari, a desktop) the screen waits for the turn and the race starts the moment it comes, or «Seguir vertical»
+  starts it upright. A player who picked Horizontal gets D straight on every later race started upright.
+  Leaving the race lets the phone turn again (`release`).
+- **C, the pill:** upright, every `HINT_EVERY` (4) races after the question, «🔄 También puedes jugar horizontal»
+  over the countdown for 3.2 s.
+- Kept on the phone (`juegos-de-salon:drift:orient`, a device key in `storage-keys.js`). `?test` skips it all
+  unless `&orient` is in the address (the e2e checks it so; every other step seeds a phone that answered upright).
+
 ## Modos
 
 One: alone (`solo`), on the week's course, a circuit or a special stage. `?test` plays the three-line test stage instead.
@@ -412,7 +430,7 @@ game's, for the rivals; it shows only as the player's place on the cover and the
   finger drifts), full lock held into the barrier and the car keeps going, the test stage driven to
   the result by the autopilot, Back opening the pause, its restart, ⏸ and resume, a hit on the barrier, the stage filling
   the screen, and on a circuit's week (the pages' clock pinned to one; the stage raced in its own week) the ghost, the laps, the turbo's gauge, a pad driven over and its «⚡ ¡Turbo!», the pace note and the
-  result; at 844×390 and 390×844, the horizon's backdrop and the car by the pits clear of the finish's table and on the screen. `languages.mjs` checks the three languages. `look.mjs drift intro|stage|result`.
+  result; at 844×390 and 390×844, the horizon's backdrop and the car by the pits clear of the finish's table and on the screen; at 390×844 and 320×640, «¿Cómo juegas?», «Gira tu teléfono», the choice kept, the turn starting the race, and the pill. `languages.mjs` checks the three languages. `look.mjs drift intro|stage|result`.
 
 ## Excepciones a los cánones
 
