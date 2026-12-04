@@ -328,7 +328,7 @@ export function newGame({ track, mode = 'ready' }) {
 export const IDLE = Object.freeze({ steer: 0, go: false, brake: 0, drift: false });
 
 /** The most the car can turn (rad/s) at speed `v`: what the tyres hold, or the tightest turn when slow. */
-const mostTurn = (car, v) => Math.min(TUNING.lat * (car.grip || 1) * (car.surface === 'kerb' ? TUNING.kerbGrip : 1) * (car.drifting ? TUNING.driftGrip : 1) / Math.max(v, 1), v / TUNING.rMin);
+export const mostTurn = (car, v) => Math.min(TUNING.lat * (car.grip || 1) * (car.surface === 'kerb' ? TUNING.kerbGrip : 1) * (car.drifting ? TUNING.driftGrip : 1) / Math.max(v, 1), v / TUNING.rMin);
 
 /** One fixed step of STEP seconds. Pushes what happened to `g.events`; the caller empties it. */
 export function step(g, input = IDLE) {

@@ -20,7 +20,7 @@
  */
 import { SETTINGS, DRIFT_COLOURS, PIT, CROWD, scenery, settingOf, seeded } from './scenery.js';
 import { renderer, Mesh, mat4, rgb } from './gl3d.js';
-import { TUNING, opening, lastStretch } from './engine.js';
+import { TUNING, opening, lastStretch, mostTurn } from './engine.js';
 import { carMeshes, AXLE_Z, TYRE_R } from './car3d.js';
 import { heightAt } from './relief.js';
 import { current as livery, key as liveryKey, COLOURS as PAINTS } from './livery.js';
@@ -89,7 +89,7 @@ const LEAD = 30;
 const CHUNK = 120;
 /** The flag marshal's swing, drawn in this many steps, and how long one swing takes, ms. */
 const FLAG_STEPS = 12, FLAG_MS = 900;
-const TRACKS = 500, MARK_SLIP = 1.4, DUST = 240, BITS = 128;
+const TRACKS = 500, MARK_SLIP = 1.4, DUST = 480, BITS = 128;
 /** A ghost nearer the player's car than FADE[0] m is not drawn, and is whole from FADE[1] m: at the start they stand in the same place. */
 const GHOST_FADE = [2.5, 8];
 /** How far the stream of a ford or under a bridge is drawn either side of the road, m, and how deep its bed is cut, m. */
@@ -906,7 +906,11 @@ export function escena3d(canvas) {
       const dirt = world.dirt, onGround = !(z > 0);
       const smoking = !!car.drifting && onGround, kerb = car.surface === 'kerb' && onGround && car.speed > 6;
       const trail = dirt && onGround && !smoking && car.speed > 12;
-      let rate = smoking ? (dirt ? 85 : 70) : kerb ? (dirt ? 30 : 14) : trail ? 22 * Math.min(1, car.speed / 40) : 0;
+      // How tight the turn is (`bend`, 0 straight to 1 all the tyres hold): a wide sweeper raises a little,
+      // a hairpin a cloud, more puffs, bigger, longer-lived, thrown back off the rear wheels
+      const bend = Math.min(1, Math.abs(car.turn || 0) / Math.max(mostTurn(car, car.speed), 1e-3)) ** 1.3;
+      const more = 0.25 + 2.75 * bend, big = 0.7 + 1.1 * bend, fling = 1.5 + 7 * bend;
+      let rate = smoking ? (dirt ? 85 : 70) * more : kerb ? (dirt ? 30 : 14) : trail ? 22 * Math.min(1, car.speed / 40) * (0.4 + 2.6 * bend) : 0;
       if (quiet()) rate /= 2;
       owed += rate * dt;
       const dustCol = S.dust.map(v => v / 255);
@@ -914,9 +918,9 @@ export function escena3d(canvas) {
         owed -= 1;
         const p = puffs[nextPuff]; nextPuff = (nextPuff + 1) % DUST;
         const [wx, wy] = rear[nextPuff % 2];
-        if (smoking && dirt) Object.assign(p, { x: wx, y: wy, z: 0.15 + ge, vx: car.vx * 0.12 + (Math.random() - 0.5) * 3, vy: car.vy * 0.12 + (Math.random() - 0.5) * 3, vz: 0.4 + Math.random() * 0.7, age: 0, life: 1.1 + Math.random() * 0.8, r: 0.4 + Math.random() * 0.3, col: dustCol, alpha: 0.5, grow: 5 });
-        else if (trail && !kerb) Object.assign(p, { x: wx, y: wy, z: 0.15 + ge, vx: car.vx * 0.1 + (Math.random() - 0.5) * 1.5, vy: car.vy * 0.1 + (Math.random() - 0.5) * 1.5, vz: 0.3 + Math.random() * 0.4, age: 0, life: 0.7 + Math.random() * 0.5, r: 0.3 + Math.random() * 0.2, col: dustCol, alpha: 0.3, grow: 3 });
-        else if (smoking) Object.assign(p, { x: wx, y: wy, z: 0.12 + ge, vx: car.vx * 0.1 + (Math.random() - 0.5) * 2.5, vy: car.vy * 0.1 + (Math.random() - 0.5) * 2.5, vz: 0.25 + Math.random() * 0.5, age: 0, life: 0.9 + Math.random() * 0.7, r: 0.3 + Math.random() * 0.25, col: [0.93, 0.93, 0.95], alpha: 0.4, grow: 4.5 });
+        if (smoking && dirt) Object.assign(p, { x: wx, y: wy, z: 0.15 + ge, vx: car.vx * 0.12 - c * fling + (Math.random() - 0.5) * 3, vy: car.vy * 0.12 - s * fling + (Math.random() - 0.5) * 3, vz: 0.4 + Math.random() * 0.7 * big, age: 0, life: (1.1 + Math.random() * 0.8) * (0.7 + 0.6 * bend), r: (0.4 + Math.random() * 0.3) * big, col: dustCol, alpha: 0.35 + 0.3 * bend, grow: 5 * big });
+        else if (trail && !kerb) Object.assign(p, { x: wx, y: wy, z: 0.15 + ge, vx: car.vx * 0.1 - c * fling * 0.6 + (Math.random() - 0.5) * 1.5, vy: car.vy * 0.1 - s * fling * 0.6 + (Math.random() - 0.5) * 1.5, vz: 0.3 + Math.random() * 0.4, age: 0, life: (0.7 + Math.random() * 0.5) * (0.8 + 0.6 * bend), r: (0.3 + Math.random() * 0.2) * big, col: dustCol, alpha: 0.22 + 0.25 * bend, grow: 3 * big });
+        else if (smoking) Object.assign(p, { x: wx, y: wy, z: 0.12 + ge, vx: car.vx * 0.1 - c * fling + (Math.random() - 0.5) * 2.5, vy: car.vy * 0.1 - s * fling + (Math.random() - 0.5) * 2.5, vz: 0.25 + Math.random() * 0.5, age: 0, life: (0.9 + Math.random() * 0.7) * (0.7 + 0.6 * bend), r: (0.3 + Math.random() * 0.25) * big, col: [0.93, 0.93, 0.95], alpha: 0.3 + 0.25 * bend, grow: 4.5 * big });
         else Object.assign(p, { x: wx, y: wy, z: 0.2 + ge, vx: car.vx * 0.15 + (Math.random() - 0.5) * 2, vy: car.vy * 0.15 + (Math.random() - 0.5) * 2, vz: 0.5 + Math.random() * 0.6, age: 0, life: 0.6 + Math.random() * 0.5, r: 0.25 + Math.random() * 0.3, col: dustCol, alpha: 0.4, grow: 1.4 });
       }
     }
