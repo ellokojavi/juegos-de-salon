@@ -298,13 +298,13 @@ for (const width of [375, 320]) {
     await at('pointermove', cx);
     await at('pointermove', cx - 40);
     await at('pointermove', cx - 55);
-    const turning = await input(), marked = await b.evaluate("(r => r.classList.contains('dr-touch--edge') && !r.classList.contains('dr-touch--brake') && parseFloat(getComputedStyle(r).getPropertyValue('--edge')) <= 8)(document.querySelector('.dr-touch--circle'))");
+    const turning = await input(), marked = await b.evaluate("(r => r.classList.contains('dr-touch--edge') && !r.classList.contains('dr-touch--brake') && Math.abs(r.getBoundingClientRect().width - 2 * (40 + 20 + 15)) < 2 && getComputedStyle(r).opacity === '0.5')(document.querySelector('.dr-touch--circle'))");
     await b.shot(`edge-band-${width}`);
     await at('pointermove', cx - 90);
     const edge = await input(), edgeRed = await b.evaluate("document.querySelector('.dr-touch--circle').classList.contains('dr-touch--brake')");
     await b.shot(`edge-brake-${width}`);
     await at('pointerup', cx - 90);
-    ok(down.brake === 0 && turning.brake === 0 && turning.steer === -1 && marked, `${width}: edge brake: down does not brake; full lock left, 15 px past, steers without braking; the mark's sides a thin red rim (${down.brake}, ${turning.steer})`);
+    ok(down.brake === 0 && turning.brake === 0 && turning.steer === -1 && marked, `${width}: edge brake: down does not brake; full lock left, 15 px past, steers without braking; the mark spans the whole way out (full lock, the push, the red rim) at half opacity (${down.brake}, ${turning.steer})`);
     ok(edge.brake === 1 && edge.steer === -1 && edgeRed, `${width}: edge brake: pushed well past full lock it brakes fully, the wheel at full lock left, the mark red (${edge.brake}, ${edge.steer})`);
     // A car value nudged in the panel and kept (the owner drove a slower car a day without knowing,
     // 2026-12-02): the cover says which, one tap back; the panel folds the car's values, marked
