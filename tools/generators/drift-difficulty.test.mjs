@@ -1,13 +1,13 @@
-// Drift's difficulty (difficulty.js; the owner, 2026-12-04: «Comprueba que todas las pistas sean equivalentes
+// Drift's difficulty (drift-difficulty.mjs; the owner, 2026-12-04: «Comprueba que todas las pistas sean equivalentes
 // en dificultad, particularmente no solo por tiempo, sino también por gravedad de curvas … el derrape es parte
 // crítica del desarrollo de la habilidad del jugador»): every course of the 🔧 panel (the week's circuits, the
 // special stages, the four venues and Mercer Island) asks as many bends to brake or drift for a minute, as much
 // drifting of the expert, as many turbos and as many hits of the intermediate as the rally's courses do: inside
-// BAND, measured on fixed seeds. Run: node public/labs/drift/difficulty.test.mjs
+// BAND, measured on fixed seeds. Run: node tools/generators/drift-difficulty.test.mjs
 import assert from 'node:assert/strict';
-import { buildTrack } from './engine.js';
-import { TRACKS, STAGES, SPECIAL_IDS, VENUE_IDS } from './tracks.js';
-import { BAND, difficultyOf, outside, gradesOf } from './difficulty.js';
+import { buildTrack } from '../../public/labs/drift/engine.js';
+import { TRACKS, STAGES, SPECIAL_IDS, VENUE_IDS } from '../../public/labs/drift/tracks.js';
+import { BAND, difficultyOf, outside, gradesOf } from './drift-difficulty.mjs';
 
 const ids = [...STAGES, ...SPECIAL_IDS, ...VENUE_IDS];
 assert.ok(ids.includes('mercer') && VENUE_IDS.length === 4, 'the panel\'s courses');
@@ -15,7 +15,7 @@ const got = {};
 for (const id of ids) {
   const t = buildTrack(TRACKS[id]), d = difficultyOf(t), off = outside(d);
   got[id] = d;
-  assert.deepEqual(off, [], `${id} (${t.setting}): ${off.join('; ')}: not as hard to drive as the others (difficulty.js BAND)`);
+  assert.deepEqual(off, [], `${id} (${t.setting}): ${off.join('; ')}: not as hard to drive as the others (drift-difficulty.mjs BAND)`);
   // (and a red bend, the hardest note, on every one: profiles.test.mjs checks every course of the game)
   assert.ok(gradesOf(t)[1] >= 1, `${id}: no red bend`);
 }

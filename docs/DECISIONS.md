@@ -673,7 +673,7 @@ Where today's rule is and which decisions explain it: those in force that still 
 | [D-631](decisions/D-631.md) | The end-to-end tests use their own Realtime Database, the emulator, never production | current |
 | [D-632](decisions/D-632.md) | Derrape races one course a week, a circuit or a special stage, all of them alike | current |
 | [D-633](decisions/D-633.md) | A merged change is called live only after live-look.mjs saw it on the site | current |
-| [D-634](decisions/D-634.md) | Derrape: a setting is a road of its own, and medals are set per circuit by the drivers' levels | current |
+| [D-634](decisions/D-634.md) | Derrape: a setting is a road of its own, and medals are set per circuit by the drivers' levels | amended by D-635 |
 | [D-635](decisions/D-635.md) | Derrape: every course as hard to drive as the rally's, bends included; Mercer Island on its island | current |
 
 ## No longer in force (14)

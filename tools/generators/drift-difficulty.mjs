@@ -13,12 +13,13 @@
  *
  * BAND is what the 15 courses of the rally turn measure (the week's 12 circuits and the 3 special stages,
  * 2026-12-04: tight 3.0 to 9.0, drift 55 to 69 %, turbos 5.8 to 9.6, hits 2.3 to 5.7), with a little room.
- * Every course of the 🔧 panel keeps inside it (difficulty.test.mjs), and the generator draws the venues
- * and the island to it.
+ * Every course of the 🔧 panel keeps inside it (tools/generators/drift-difficulty.test.mjs), and the generators
+ * draw the venues and the island to it. A tool, not the game's: no page loads it (the game plays the courses
+ * it measures).
  */
-import * as E from './engine.js';
-import { paceNotes } from './notes.js';
-import { LEVELS, driver } from './pacer.js';
+import * as E from '../../public/labs/drift/engine.js';
+import { paceNotes } from '../../public/labs/drift/notes.js';
+import { LEVELS, driver } from '../../public/labs/drift/pacer.js';
 
 export const BAND = { tight: [3, 9.5], drift: [52, 76], turbos: [5, 11.5], hits: [1.8, 6.5] };
 /** Races each level drives to measure a course (fixed seeds: the same numbers on every machine). */

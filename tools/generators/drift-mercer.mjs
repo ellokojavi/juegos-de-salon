@@ -3,7 +3,7 @@
  * Island», with a map of its shore as reference). The shore, traced by hand from that map as points
  * (pixels, y down), is smoothed, scaled, cut into the engine's pieces (straights and arcs), its long
  * straights wound into coves (COVES), closed, and checked (drift-tracks.mjs: people, the pits, the
- * autopilot's clean lap; profiles.js: the island's rules; difficulty.js: as hard to drive as the rally's
+ * autopilot's clean lap; profiles.js: the island's rules; drift-difficulty.mjs: as hard to drive as the rally's
  * courses, 2026-12-04). It starts on the east shore heading north and runs round anticlockwise, so the
  * lake is on the car's right the whole lap (the owner, 2026-12-04) and the minimap shows the island the
  * right way up. Its setting is the island's (scenery.js ISLAND: the houses, the shore, the lake). It is
@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import * as E from '../../public/labs/drift/engine.js';
 import { scenery, seeded, people } from '../../public/labs/drift/scenery.js';
 import { end, clear, intoPits } from './drift-tracks.mjs';
-import { difficultyOf, outside } from '../../public/labs/drift/difficulty.js';
+import { difficultyOf, outside } from './drift-difficulty.mjs';
 import { PROFILES, measure, breaks } from '../../public/labs/drift/profiles.js';
 import { paceNotes } from '../../public/labs/drift/notes.js';
 
@@ -109,7 +109,7 @@ function piecesOf(scale) {
  * The shore road's coves (the owner, 2026-12-04: the island as hard to drive as every other course, bends
  * and all): each long straight of the traced outline winds `every` m apart in an S, a bend one way, twice
  * as much the other, and back (`radii`, `ang`°), its chord as long as what it replaces, so the outline, its
- * size and its closing do not move. The difficulty the draw keeps is difficulty.js's.
+ * size and its closing do not move. The difficulty the draw keeps is drift-difficulty.mjs's.
  */
 export const COVES = { min: 120, every: [150, 230], radii: [44, 50, 58, 66], ang: [32, 50] };
 function coves(pieces, rnd) {
@@ -166,7 +166,7 @@ function circuit(scale, n) {
   const stage = { id: 'mercer', name: 'Mercer Island', loop: true, gates: 10, setting: 'island', pieces: close(coves(piecesOf(scale), rnd)) };
   if (!clear(E.buildTrack({ ...stage, relief: false }), 46)) return { fail: { scale, n, clear: false } };
   const t = E.buildTrack(stage);
-  // (its profile's rules, a red bend, and as hard to drive as the rally's courses: profiles.js, difficulty.js)
+  // (its profile's rules, a red bend, and as hard to drive as the rally's courses: profiles.js, drift-difficulty.mjs)
   const broken = breaks('island', measure(t));
   if (broken.length) return { fail: { scale, n, rules: broken[0] } };
   if (!paceNotes(t).some(q => q.grade === 1)) return { fail: { scale, n, red: false } };

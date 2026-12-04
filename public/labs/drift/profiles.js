@@ -18,7 +18,7 @@
  *           road and the water; a residential road (paved, narrower, no jumps), nearly flat, winding with
  *           the shore's coves: more bends a lap than any circuit, the lap being the island's
  *
- * And every course, whatever its profile, as hard to drive as the rally's: difficulty.js.
+ * And every course, whatever its profile, as hard to drive as the rally's: drift-difficulty.mjs.
  *
  * Only the road's own numbers live here; how each is drawn is scenery.js and scene3d.js. Each profile's
  * `rules` are the bounds its circuits are held to (`measure` below), and the tests hold every pair of

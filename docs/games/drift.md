@@ -352,10 +352,10 @@ bend at least («asegúrate que cada pista tenga una curva roja/cerrada al menos
   (the 40, the specials, Mercer, the venues). `medals.test.mjs` checks 24 other seeds: on each of the 🔧 panel's
   courses every level scores the same within 3. `result.js` scores 100 gold, 81 silver, 70 bronze, linear between.
 - **As hard to drive everywhere** (D-635; the owner: «no solo por tiempo, sino también por gravedad de curvas … el
-  derrape es parte crítica»): `difficulty.js` measures a course by its tight bends a minute (red and sharp pace notes
+  derrape es parte crítica»): `tools/generators/drift-difficulty.mjs` measures a course by its tight bends a minute (red and sharp pace notes
   over the expert's time), the expert's share of the race drifting, and the intermediate's turbos and hits a minute.
   Every course of the 🔧 panel keeps inside the band the rally's 15 courses span (tight 3 to 9.5, drifting 52 to
-  76 %, turbos 5 to 11.5, hits 1.8 to 6.5: `difficulty.test.mjs`); the generators draw to it narrowed 15 % each end.
+  76 %, turbos 5 to 11.5, hits 1.8 to 6.5: `drift-difficulty.test.mjs`); the generators draw to it narrowed 15 % each end.
 - **Mercer Island** (`mercer`, setting `island`, its own profile): the shore road traced from the island's map,
   driven once and anticlockwise, so the lake runs along the car's right the whole lap; its long shoreline
   straights wind in coves (`drift-mercer.mjs` `COVES`) to the difficulty band. On the lake side a strip of 30 m

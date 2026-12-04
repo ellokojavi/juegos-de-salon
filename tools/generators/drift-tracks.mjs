@@ -55,7 +55,7 @@ import { scenery, seeded, people, lakeOf, SETTINGS as LOOKS } from '../../public
 import { park, parked } from '../../public/labs/drift/finale.js';
 import { LEVELS, driver } from '../../public/labs/drift/pacer.js';
 import { race } from './drift-humans.mjs';
-import { difficultyOf, outside } from '../../public/labs/drift/difficulty.js';
+import { difficultyOf, outside } from './drift-difficulty.mjs';
 import { paceNotes } from '../../public/labs/drift/notes.js';
 import { PROFILES, PROFILE_OF, VENUES, measure, breaks } from '../../public/labs/drift/profiles.js';
 
@@ -448,7 +448,7 @@ export function pool(kind = 'c', size = POOL) {
  * 180°; `tighten` the share of bends that close up halfway round; `red` the radii of the one bend a lap
  * tighter than TIGHT m where nothing else is (a red pace note, grade 1: every course has one).
  */
-/** The difficulty band's share the venues are drawn inside of, at each end (difficulty.js `outside`). */
+/** The difficulty band's share the venues are drawn inside of, at each end (drift-difficulty.mjs `outside`). */
 const DRAW_MARGIN = 0.15;
 export const LAYOUT = {
   desert: { n: [5, 7], radii: [45, 50, 58, 66, 75], red: [32, 36, 40], redAng: [70, 110], ang: [50, 120], right: [40, 90], most: 150, short: [20, 40], plain: [90, 150], long: 0.45, longLen: [170, 240], ess: 0.3, chicane: 0, sweeper: 0.3, sweepR: [350, 500], sweepLen: [150, 200], forceChicane: 0, forceSweeper: 0.95, hairpins: 0, tighten: 0.2 },
@@ -643,7 +643,7 @@ export function venueCircuit(setting, n, tries = 400) {
     if (par === null && stage.ramps) { delete stage.ramps; par = venueStandards(stage); }
     if (par === null && stage.fords) { delete stage.fords; par = venueStandards(stage); }
     if (par === null) continue;
-    // (as hard to drive as the rally's courses, not only as long: difficulty.js BAND)
+    // (as hard to drive as the rally's courses, not only as long: drift-difficulty.mjs BAND)
     const off = outside(difficultyOf(E.buildTrack(stage)), DRAW_MARGIN);
     if (off.length && no(`${setting} difficulty ${off[0].split(' ')[0]}`)) continue;
     return { ...stage, par };
