@@ -252,6 +252,13 @@ body.dr-turned .dr-stand--final { left: calc(var(--s-10) + var(--dr-safe-left));
   background: linear-gradient(to bottom, rgb(var(--ink-rgb) / 0.06) 0 var(--brake-from), rgb(var(--red-rgb) / 0.38) var(--brake-from) var(--brake-full), rgb(var(--red-rgb) / 0.6) var(--brake-full) 100%);
 }
 .dr-touch--brake { border-color: var(--red); }
+/* The brake at the turn's end (input.js edgeBrake): no red below, a thin red rim at its sides (--edge of the
+   width, set by input.js), its outline red there; the whole mark red while braking */
+.dr-touch--edge {
+  border-left-color: var(--red); border-right-color: var(--red);
+  background: linear-gradient(to right, rgb(var(--red-rgb) / 0.8) 0 var(--edge), rgb(var(--ink-rgb) / 0.06) var(--edge) calc(100% - var(--edge)), rgb(var(--red-rgb) / 0.8) calc(100% - var(--edge)) 100%);
+}
+.dr-touch--edge.dr-touch--brake { background: rgb(var(--red-rgb) / 0.55); }
 .dr-touch-dot {
   /* (28 px: input.js DOT_R is its half, the brake begins as its edge touches the red) */
   position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%;
@@ -263,6 +270,7 @@ body.dr-turned .dr-stand--final { left: calc(var(--s-10) + var(--dr-safe-left));
   background: linear-gradient(to right, transparent calc(50% - 1px), rgb(var(--ink-rgb) / 0.8) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)), rgb(var(--ink-rgb) / 0.25);
 }
 .dr-touch-bar.dr-touch--brake { background-color: rgb(var(--red-rgb) / 0.5); }
+.dr-touch-bar.dr-touch--edge:not(.dr-touch--brake) { background: linear-gradient(to right, rgb(var(--red-rgb) / 0.6) 0 var(--edge), rgb(var(--ink-rgb) / 0.25) var(--edge) calc(100% - var(--edge)), rgb(var(--red-rgb) / 0.6) calc(100% - var(--edge)) 100%); }
 .dr-touch-bar .dr-touch-dot { left: 50%; }
 /* The side way (input.js, with the car accelerating by itself): a short bar just above the finger, filled
    from its middle toward the turn as sharp as it is (SIDE_REACH px out is full), red while braking */
@@ -271,6 +279,7 @@ body.dr-turned .dr-stand--final { left: calc(var(--s-10) + var(--dr-safe-left));
   border-radius: var(--r-pill); border: 2px solid rgb(var(--ink-rgb) / 0.6); background: rgb(var(--ink-rgb) / 0.18); overflow: hidden;
 }
 .dr-touch-side-fill { position: absolute; top: 0; bottom: 0; background: var(--yellow); }
+.dr-touch-side.dr-touch--edge:not(.dr-touch--brake) { border-color: rgb(var(--ink-rgb) / 0.6); background: linear-gradient(to right, rgb(var(--red-rgb) / 0.6) 0 var(--edge), rgb(var(--ink-rgb) / 0.18) var(--edge) calc(100% - var(--edge)), rgb(var(--red-rgb) / 0.6) calc(100% - var(--edge)) 100%); }
 .dr-touch-side.dr-touch--brake { border-color: var(--red); background: rgb(var(--red-rgb) / 0.55); }
 
 /* The medal on the result (option B): the line above the ghost's */
