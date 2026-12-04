@@ -8887,6 +8887,19 @@
       "date": "2026-12-04T16:50:31.404Z",
       "fix": null,
       "flaky": false
+    },
+    {
+      "run": 47376411883,
+      "check": "end-to-end",
+      "pr": 2121,
+      "branch": "drift-venues",
+      "commit": "8f7950eb8d4f5514a348038ccd576ab9aedf23c7",
+      "test": "drift/game.mjs",
+      "error": "✗ 320: a tap of a second finger drifts",
+      "signature": "05383009bf",
+      "date": "2026-12-04T16:53:02.188Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
