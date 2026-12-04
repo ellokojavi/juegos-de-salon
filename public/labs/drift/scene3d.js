@@ -18,7 +18,7 @@
  * about half a second, never rolling, never shaking; its field of view opens a little with speed, eased
  * over almost a second. With reduced motion it is eased twice as much and opens half as far.
  */
-import { SETTINGS, DRIFT_COLOURS, PIT, CROWD, scenery, settingOf, seeded } from './scenery.js';
+import { SETTINGS, DRIFT_COLOURS, PIT, CROWD, scenery, settingOf, seeded, ISLAND } from './scenery.js';
 import { renderer, Mesh, mat4, rgb } from './gl3d.js';
 import { TUNING, opening, lastStretch, mostTurn } from './engine.js';
 import { carMeshes, AXLE_Z, TYRE_R } from './car3d.js';
@@ -44,6 +44,8 @@ const SKY = {
   lakes: { top: '#2c4f9e', low: '#ffc46b', sun: [-0.6, 0.5, 0.18], fog: [110, 380] },
   city: { top: '#070b1e', low: '#3a2a5c', sun: [0.3, -0.6, 0.6], fog: [90, 340], dark: 0.55 },
   woods: { top: '#4a8fd8', low: '#d6e8d2', sun: [0.4, -0.3, 0.85], fog: [70, 260] },
+  // Mercer Island: a clear summer afternoon over the lake, the sun low in the west
+  island: { top: '#3f86d6', low: '#d8e8f2', sun: [-0.55, -0.35, 0.6], fog: [130, 440] },
 };
 /**
  * What the venues add to the road (2026-12-04): the city's kerb in cyan and magenta and its concrete walls
@@ -145,7 +147,7 @@ export function pitFloor(pit) {
  */
 export function buildWorld(track, settingName) {
   // The scenery first: it finds the pits, which open the barrier the road is drawn with
-  const { cells, stands, pit, marshal, banners, lake } = scenery(track, settingName);
+  const { cells, stands, pit, marshal, banners, lake, water } = scenery(track, settingName);
   // The pits' crew and the two behind them stand on the apron and the hangar's floor
   if (pit) for (const p of [...pit.crew, ...(pit.fans || [])]) p.z = pitZ(track, pit, p.x, p.y);
   const S = SETTINGS[settingName];
@@ -240,6 +242,8 @@ export function buildWorld(track, settingName) {
   const nx = (x1 - x0) / G, ny = (y1 - y0) / G;
   // H: the ground's height at each corner of the grid; B: how deep a stream's bed cuts it there
   const H = [], B = [];
+  // The island's water level: a little under the lowest of the road, which runs along the shore
+  const shoreZ = water ? Math.min(...track.pts.map(p => p.e || 0)) - 1.2 : 0;
   for (let i = 0; i <= nx; i++) {
     H.push([]); B.push([]);
     // The road's own height near it (sunk a little under the road's skirt), the hills far from it
@@ -249,7 +253,11 @@ export function buildWorld(track, settingName) {
       const x = x0 + i * G, y = y0 + j * G, d = dist(x, y), far = smooth(70, 190, d), e = d < 30 ? elev(x, y) : nearP?.e || 0;
       const cut = bed(x, y);
       B[i].push(cut);
-      H[i].push(e * (1 - far) + hill(x, y) * far - 0.02 - 0.35 * (1 - smooth(10, 28, d)) - cut);
+      const h = e * (1 - far) + hill(x, y) * far - 0.02 - 0.35 * (1 - smooth(10, 28, d)) - cut;
+      // (the island: past the shore, on the lake's side, the ground goes down under the water, `shoreZ`)
+      // (on a beach it starts going down a few metres past the road, ISLAND.sand, so the water comes nearer)
+      const sink = water && !water.inside(x, y) ? (water.onBeach(x, y) ? smooth(ISLAND.sand - 2, water.shore - 4, water.edge(x, y)) : smooth(water.shore - 6, water.shore + 6, water.edge(x, y))) : 0;
+      H[i].push(h * (1 - sink) + (shoreZ - 2.5) * sink);
     }
   }
   // The ground's height at (x, y) exactly as its mesh has it: the same two triangles per cell
@@ -289,6 +297,9 @@ export function buildWorld(track, settingName) {
     const mix = (pc, k) => [0, 1, 2].map(n => ground[n] * (1 - pc[3] * k) + pc[n] * pc[3] * k);
     const col1 = mix(patchCols[Math.floor(rnd() * patchCols.length)], 1.4 * rnd()), col2 = mix(patchCols[Math.floor(rnd() * patchCols.length)], 1.4 * rnd());
     const m = at(x + G / 2, y + G / 2);
+    // (the island's beach: the cells round the water's edge in sand)
+    const beach = water && ((Math.min(a[2], b[2], c[2], d[2]) < shoreZ + 0.6 && Math.max(a[2], b[2], c[2], d[2]) > shoreZ - 1.5) || [a, b, c, d].some(q => water.onBeach(q[0], q[1]) && water.edge(q[0], q[1]) > 1));
+    if (beach) { const sand = rgb(S.house.sand, wetK * (0.96 + 0.08 * rnd())); m.tri(a, b, c, sand).tri(a, c, d, sand); continue; }
     m.tri(a, b, c, col1).tri(a, c, d, col2);
   }
 
@@ -419,6 +430,21 @@ export function buildWorld(track, settingName) {
     if (under(i, j) || under(i + 1, j + 1) || under(i, j + 1)) waters.tri(wet(i, j), wet(i + 1, j + 1), wet(i, j + 1), col);
   }
 
+  // The island's lake (scenery.js waterOf): flat water at `shoreZ` over every cell of the ground's grid that
+  // sinks under it, so its edge is where the ground meets it, all round the island; the sun's glitter on it
+  if (water) {
+    const rw = seeded(`${track.id}:water`);
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+      if (Math.min(H[i][j], H[i + 1][j], H[i + 1][j + 1], H[i][j + 1]) > shoreZ) continue;
+      const x = x0 + i * G, y = y0 + j * G, deepness = Math.min(1, Math.max(0, (shoreZ - Math.max(H[i][j], H[i + 1][j + 1])) / 2.5));
+      const col = [...rgb(deepness > 0.9 ? S.house.deep : S.house.water, 0.97 + 0.06 * rw()), 0.95];
+      waters.quad([x, y, shoreZ], [x + G, y, shoreZ], [x + G, y + G, shoreZ], [x, y + G, shoreZ], col);
+      if (deepness > 0.9 && rw() < 0.18) {
+        const gx = x + rw() * G, gy = y + rw() * G, w = 1.2 + rw() * 2.5;
+        glows.quad([gx - w, gy - 0.12, shoreZ + 0.03], [gx + w, gy - 0.12, shoreZ + 0.03], [gx + w, gy + 0.12, shoreZ + 0.03], [gx - w, gy + 0.12, shoreZ + 0.03], [...rgb(S.house.shine), 0.55]);
+      }
+    }
+  }
   // The lake (a `lakes` circuit, scenery.js lakeOf): a flat disc of water in the infield, a little under
   // its bank, with a ring of shallows and the sun's glitter on it; reeds round its shore
   if (lake) {
@@ -495,7 +521,7 @@ export function buildWorld(track, settingName) {
         const x = p.x + nxp * side * d + Math.cos(p.h) * a, y = p.y + nyp * side * d + Math.sin(p.h) * a;
         const m = at(x, y), col = tuftCols[Math.floor(rt() * tuftCols.length)], blades = 3 + Math.floor(rt() * 2), turn = rt() * 6;
         // On the skirt falling from the shoulder, or on the ground beyond it, whichever is higher
-        const keep = offRoad(x, y) > KERB + skirt0 + 0.2 && !(pit && Math.hypot(x - pit.x, y - pit.y) < pit.len / 2 + 10) && !onDeck(p.s) && !onCulvert(p.s) && bed(x, y) < 0.2, skirt = (p.e || 0) + 0.05 - 0.75 * Math.min(1, Math.max(0, (d - p.w / 2 - KERB - skirt0) / (4.2 - skirt0)));
+        const keep = offRoad(x, y) > KERB + skirt0 + 0.2 && !(pit && Math.hypot(x - pit.x, y - pit.y) < pit.len / 2 + 10) && !onDeck(p.s) && !onCulvert(p.s) && bed(x, y) < 0.2 && !water?.onBeach(x, y), skirt = (p.e || 0) + 0.05 - 0.75 * Math.min(1, Math.max(0, (d - p.w / 2 - KERB - skirt0) / (4.2 - skirt0)));
         const ez = Math.max(groundZ(x, y), d < p.w / 2 + KERB + 4.2 ? skirt : -Infinity);
         for (let b = 0; b < blades; b++) {
           const ang = turn + b * Math.PI * 2 / blades, lean = 0.12 + rt() * 0.12, wb = 0.05;
@@ -580,10 +606,10 @@ export function buildWorld(track, settingName) {
 
   for (const m of chunks.values()) m.mesh.lift = 0;
   // What could stand between the finish's camera and the car: the trees and bushes, as circles
-  const tall = [...cells.values()].flat().filter(it => it.kind === 'tree' || it.kind === 'dead' || it.kind === 'bush').map(it => ({ x: it.x, y: it.y, r: it.r }));
+  const tall = [...cells.values()].flat().filter(it => it.kind === 'tree' || it.kind === 'fir' || it.kind === 'dead' || it.kind === 'bush').map(it => ({ x: it.x, y: it.y, r: it.r }));
   // The banners, each on the ground where it stands
   const flags = (banners || []).filter(b => bed(b.x, b.y) < 0.2).map(b => ({ ...b, z: groundZ(b.x, b.y) }));
-  return { groundZ, bed, streams, track, setting: settingName, S, sky, chunks: [...chunks.values()], fans, rows, stands, pit, marshal, tall, bufs: null, elev, waters, glows, lake, banners: flags, dirt };
+  return { groundZ, bed, streams, track, setting: settingName, S, sky, chunks: [...chunks.values()], fans, rows, stands, pit, marshal, tall, bufs: null, elev, waters, glows, lake, shoreZ: water ? shoreZ : null, water, banners: flags, dirt };
 }
 
 /** Where a chevron board stands: the outside of each bend of grade 2 or 1, every 12 m or so along it (not in the pits' opening). */
