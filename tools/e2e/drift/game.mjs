@@ -34,7 +34,7 @@ for (const width of [375, 320]) {
     ok(JSON.parse(cheers)[0] === '¡Vamos, {n}!' && JSON.parse(cheers).length >= 5, `${width}: the crowd's banner cheers by name, «¡Vamos, {n}!» and more (${cheers})`);
   }
   // (the checks below drive with the finger held and 85 px, as they were written)
-  await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 7, tuning: {}, view: { ${width === 375 ? "scene: '2d', " : ''}gas: 'hold', reach: 85 } })); 1`);
+  await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 8, tuning: {}, view: { ${width === 375 ? "scene: '2d', " : ''}gas: 'hold', reach: 85 } })); 1`);
   await b.go(URL);
   // One control, the thumb (decision 24): no choice of controls on the cover, the rules explain it
   ok(await b.evaluate("!document.getElementById('controls-pick')"), `${width}: the cover offers no choice of controls`);
@@ -245,24 +245,9 @@ for (const width of [375, 320]) {
     await b.evaluate("document.getElementById('btn-play').click(); 1");
     ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.scene === '2d'", 3000), `${width}: the 2D fallback draws the stage from above`);
     ok(await b.evaluate('JSON.stringify(window.__drift.tuning)') === tuning3d && await b.evaluate("/☝️/.test(document.getElementById('hint').textContent)"), `${width}: 2D drives the same car as 3D; an old save's values are dropped`);
-    // The lab's second way to steer (a tester, 2026-12-01), as the 🔧 panel saves it: where the finger is across the stage
-    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 7, tuning: {}, view: { control: 'point', gas: 'hold', reach: 85 } })); 1`);
-    await b.go(URL);
-    await b.evaluate("document.getElementById('btn-play').click(); 1");
-    ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 7000), `${width}: point: the stage opens`);
-    ok(/más a un lado/.test(await b.evaluate("document.getElementById('hint').textContent")), `${width}: point: the hint explains the finger's place`);
+    // (the stage's box and a touch on it, for the checks below)
     const sb = JSON.parse(await b.evaluate("JSON.stringify(document.getElementById('stage').getBoundingClientRect())"));
     const at = (type, x) => b.evaluate(`(() => { document.getElementById('stage').dispatchEvent(new PointerEvent('${type}', { pointerId: 5, clientX: ${x}, clientY: ${sb.y + sb.height * 0.6}, bubbles: true, button: 0 })); return 1 })()`);
-    const steer = async () => JSON.parse(await b.evaluate('JSON.stringify(window.__drift.input)')).steer;
-    await at('pointerdown', sb.x + sb.width / 2);
-    ok(Math.abs(await steer()) < 1e-9 && await b.evaluate("document.querySelectorAll('.dr-touch-bar').length === 1"), `${width}: point: a finger in the middle goes straight, and the bar shows`);
-    await at('pointermove', sb.x + sb.width * 0.95);
-    const right = await steer();
-    await at('pointermove', sb.x + sb.width * 0.3);
-    const left = await steer();
-    ok(right >= 0.99 && left < -0.1 && left > -0.6, `${width}: point: near the right edge it is full lock right, a little left of the middle a little left (${right.toFixed(2)}, ${left.toFixed(2)})`);
-    await at('pointerup', sb.x + sb.width * 0.3);
-    await b.shot(`point-${width}`);
     // The lab's second way to accelerate (a tester, 2026-12-02): by itself from the first touch, lifted or not
     await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 7, tuning: {}, view: { gas: 'auto', reach: 40 } })); 1`);
     await b.go(URL);
@@ -320,7 +305,7 @@ for (const width of [375, 320]) {
     ok(edge.brake === 1 && edge.steer === -1 && edgeRed, `${width}: edge brake: pushed well past full lock it brakes fully, the wheel at full lock left, the mark red (${edge.brake}, ${edge.steer})`);
     // A car value nudged in the panel and kept (the owner drove a slower car a day without knowing,
     // 2026-12-02): the cover says which, one tap back; the panel folds the car's values, marked
-    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 7, tuning: { top: 38 }, view: { gas: 'hold', reach: 85 } })); 1`);
+    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 8, tuning: { top: 38 }, view: { gas: 'hold', reach: 85 } })); 1`);
     await b.go(URL);
     ok(await b.until("document.getElementById('tuned-note')", 3000) && /top 38 \(44\)/.test(await b.evaluate("document.getElementById('tuned-note').textContent")), `${width}: tuned: the cover says the car is not the shipped one, and which value («top 38 (44)»)`);
     await b.shot(`tuned-${width}`);
@@ -335,31 +320,6 @@ for (const width of [375, 320]) {
     ok(await b.until("!document.getElementById('tuned-note') && window.__drift.tuning.top === 44", 2000), `${width}: tuned: one tap back to the shipped car`);
     await b.go(URL);
     ok(await b.evaluate("!document.getElementById('tuned-note')"), `${width}: tuned: and it stays so`);
-    // Beside the car (the owner, 2026-12-02): a finger on a side of the car turns that way, 40 px further out
-    // full lock; a short bar above the finger, no bar across the stage
-    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 7, tuning: {}, view: { gas: 'auto', control: 'side', sideBase: 0.3, reach: 85 } })); 1`);
-    await b.go(URL);
-    await b.evaluate("document.getElementById('btn-play').click(); 1");
-    ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 7000), `${width}: side: the stage opens`);
-    ok(/a un lado del auto/.test(await b.evaluate("document.getElementById('hint').textContent")), `${width}: side: the hint explains it`);
-    const ptr = (type, x, y) => b.evaluate(`(() => { document.getElementById('stage').dispatchEvent(new PointerEvent('${type}', { pointerId: 6, clientX: ${x}, clientY: ${y}, bubbles: true, button: 0 })); return 1 })()`);
-    const inp = async () => JSON.parse(await b.evaluate('JSON.stringify(window.__drift.input)'));
-    const mid = sb.x + sb.width / 2, yy = sb.y + sb.height * 0.7;
-    await ptr('pointerdown', mid - 60, yy);
-    const l0 = await inp();
-    await ptr('pointermove', mid - 100, yy);
-    const l1 = await inp();
-    await b.shot(`side-${width}`);
-    const bar = JSON.parse(await b.evaluate("JSON.stringify((e => e && (r => ({ w: Math.round(r.width), b: Math.round(r.bottom), fill: e.firstChild.getBoundingClientRect().width }))(e.getBoundingClientRect()))(document.querySelector('.dr-touch-side')))"));
-    ok(l0.steer < -0.1 && l0.steer > -0.2 && l1.steer === -1 && l1.brake === 0 && l1.go, `${width}: side: left of the car it turns left at once (under a drift's let-go, even saved at 0.3), 40 px further full lock (${l0.steer.toFixed(2)}, ${l1.steer})`);
-    ok(bar && bar.w < 120 && bar.b < yy - 30 && bar.fill > 40 && await b.evaluate("!document.querySelector('.dr-touch-bar, .dr-touch--circle')"), `${width}: side: a short bar above the finger, filled toward the turn, nothing across the stage (${JSON.stringify(bar)})`);
-    await ptr('pointermove', mid + 50, yy);
-    const r0 = await inp();
-    await ptr('pointermove', mid + 50, yy + 80);
-    const r1 = await inp();
-    const red = await b.evaluate("document.querySelector('.dr-touch-side').classList.contains('dr-touch--brake')");
-    await ptr('pointerup', mid + 50, yy + 80);
-    ok(r0.steer > 0.1 && r0.brake === 0 && r1.brake > 0.5 && red, `${width}: side: over the car it turns the other way; down it brakes and the bar turns red (${r0.steer.toFixed(2)}, ${r1.brake.toFixed(2)})`);
     ok(!b.errors.length, `${width}: 3D: no console errors` + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
   }
   // The ghost (ghost.js), on this week's circuit (the test stage never has one): a record kept on the

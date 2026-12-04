@@ -123,12 +123,8 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   sets it), and the centre follows a thumb that goes past it, so the way back answers at once. A mark
   is drawn above the thumb (its lower part red: the brake). A second finger, held or tapped, starts a
   drift by hand. Keyboard: ←/→ or A/D steer, ↑/W accelerates, ↓/S brakes, space drifts.
-- **A second way to steer, to try** (the same tester: «el control es difícil»): the 🔧 panel's «Cómo
-  giras» switches to «📍 Según el dedo» («Según dónde está el dedo» until 2026-12-02) (`view.control = 'point'`, kept on this phone): the
-  finger's place across the stage steers, the middle straight and 80 % of the way to an edge full lock
-  (`pointSteer`), shown by a bar across the stage above the finger; braking and drifting are the same.
-  The cover's instructions still describe the thumb that slides, the game's way until one is chosen.
-- **A second way to accelerate, to try** (a tester, 2026-12-02: «me gustaría que acelerara siempre
+- **One way to drive since 2026-12-04** (the owner: «ya nos casamos con la opción del círculo … este círculo lo vamos a mejorar»): the 🔧 panel no longer offers «Cómo giras» nor «Cómo aceleras». The thumb slides in the circle and the car accelerates by itself, on every phone (a save before it, view v8, drives by itself; `gas: 'hold'` is read only from the tests' saves). The two other ways to steer it had tried are gone with their code: «📍 Según el dedo», the finger's place across the stage (a tester, 2026-12-01: «el control es difícil»), and «◀▶ Lado del auto», a finger on the car's side (the owner, 2026-12-02), with its «Giro al tocar al lado del auto» slider.
+- **Accelerating by itself** (a tester, 2026-12-02: «me gustaría que acelerara siempre
   automático… tu dedo puede terminar en cualquier lado y obstruir tu visibilidad… hace difícil el
   control»): the 🔧 panel's «Cómo aceleras» switches to «Solo, desde el primer toque» (`view.gas =
   'auto'`, kept on this phone, with either way to steer; `input.js` `GAS`, `goOf`). The first touch (or
@@ -148,20 +144,6 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   fifth is red, deeper red where the brake is full (the owner, 2026-12-03); the brake begins as the dot's
   lower edge touches the red and is full as it reaches the rim, wherever those are in px (`RING_BRAKE`,
   `DOT_R`, `ringDrop`; the owner, 2026-12-03: «si el cursor toca la banda roja, obviamente frena»).
-- **A third way to steer, with the car accelerating by itself** (the owner, 2026-12-02: «doblar a la
-  izquierda o derecha manteniendo el dedo a la izquierda o la derecha del auto, en vez de mediante un
-  slider»): «◀▶ Lado del auto» (`view.control = 'side'`; picking it picks «Solo» too, and the held finger
-  goes back to sliding). A finger down on one side of the car (the stage's middle) turns that way at once,
-  0.15 of the lock (`SIDE_BASE`; the panel's «Giro al tocar al lado del auto», 0 to 0.2, `view.sideBase`),
-  and slid further out, up to 40 px from where it landed (`SIDE_REACH`), up to full lock; slid back in, down
-  through the base turn to none, at the same slope (`sideIn`); over the car, the other way. The base stays
-  under the drift's let-go (`SIDE_MAX` 0.2 < `TUNING.letGo` 0.25): it began at 0.3, and a finger at rest
-  never let a drift end, so the car slid on down the straights losing speed and its turbo came late (the
-  owner, 2026-12-02: «parece que lentifica al auto… ya no puedo hacer mejores tiempos»); a saved 0.3 goes
-  back to the default. Lifted, the car goes straight on. Down brakes as in the
-  other ways (from «Freno al acelerar solo»). The mark is a short bar just above the finger, filled from
-  its middle toward the turn, red while braking; no ring, no bar across the stage (`input.js` `sideSteer`,
-  `sideAnchor`). The steering buttons' labels were shortened to fit three at 320 px.
 - **Default controls** (the owner, 2026-12-03: «Cómo giras: deslizando · Cómo aceleras: Solo, desde el primer toque · Recorrido del pulgar: 40 px»): `DEFAULT_VIEW` `control: 'drag'`, `gas: 'auto'`, `reach: 40` (until then the finger held and 85 px); `VIEW_VERSION` 7 gives a phone saved before them (and the shipped car); the rules' step 2 follows the gas (`comoAuto`).
 - **Thrown from the hands** (the owner, 2026-12-03: «que la serpentina … salga desde los brazos de las personas y no desde muy arriba»): a fan's streamers and confetti leave a raised hand, left or right, at its height and with its jump (`cheer.js` `handOf`, `scenery.js` `HAND`, `fanScale`), thrown 1 to 3.5 m up, the ribbon unrolling from the hand; only those whose two hands go up throw streamers, and a crowd that has thrown keeps its arms up for `THROW` s (it threw at 55 m, its arms went up only at 30). A grandstand throws from its people's hands (`STAND_HAND`), low and out over the road, never up through its roof (until then 10 to 14 m/s up from over the heads).
 - **The instructions** (2026-12-03): step 2 with the car accelerating by itself says how to brake (the dot to the circle's red) and that letting go goes straight; the demo's dot touches the red as the car brakes, as in a run (`how-demo.js` `thumbOf`).
