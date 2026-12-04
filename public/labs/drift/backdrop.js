@@ -1,28 +1,30 @@
 /**
  * Drift: the far backdrop of the 3D view (the owner, 2026-12-03: «agregar más detalles al juego, como por
  * ejemplo un volcán al fondo que aparezca, o bien otros paisajes interesantes … el modo Landscape requiere
- * más detalles»). A ring of what stands on the horizon all round the camera: a mountain range, snow on its
- * tallest peaks (by day and at sunset), flat-topped mesas on the plain at night, a volcano with its plume,
- * clouds high in the sky, stars at night. A wide screen sees more of it.
+ * más detalles»). A ring of what stands on the horizon all round the camera: a mountain range of broad
+ * massifs with their shoulders and lesser peaks (not thin spikes: the owner, the same day), foothills in
+ * front of it, snow on the highest (by day and at sunset), some massifs cut flat into mesas on the plain at
+ * night, a volcano with its plume, clouds high in the sky, stars at night. A wide screen sees more of it.
  *
  * It is drawn round the camera, not on the ground: it moves with the eye (as anything that far away seems
  * to), turns with the view, never stands on the road and costs three buffers. It lies just inside the far
  * plane, drawn first, unfogged (its haze is in its colours), and the world is drawn over it (scene3d.js).
  * Still: nothing on it moves, the plume included (the owner is sensitive to movement on the screen).
  *
- *   backdrop({ setting, seed, far, ahead }) → { solid, glow, haze, volcano: { a, d, top }, peaks }
+ *   backdrop({ setting, seed, far, ahead }) → { solid, glow, haze, volcano: { a, d, top }, peaks, massifs }
  *     `far` the far plane (m); `ahead` the direction a stage runs, start to finish (rad, or null on a
  *     circuit: the volcano anywhere round it). `solid` is lit, `glow` unlit (lava, stars), `haze` see-through
- *     (the plume, the clouds); all in metres from the camera's ground, x east, y north, z up.
+ *     (the plume, the clouds); all in metres from the camera's ground, x east, y north, z up. `peaks` counts
+ *     the range's summits and lesser peaks; `massifs` lists each massif's { a0, span, d, top, peaks, wide }.
  */
 import { Mesh, rgb } from './gl3d.js';
 import { seeded } from './scenery.js';
 
 /** Per setting: its colours, how much of the horizon's colour is in them, and what stands there. */
 export const LOOKS = {
-  meadow: { haze: '#cfe3ef', k: 0.42, rock: ['#76828f', '#8b96a3'], snow: '#f4f7fb', volcano: ['#6d6870', '#5a555e'], crater: '#3e3a42', plume: '#eef1f5', cloud: '#ffffff', glow: null, mesas: false, clouds: 9, stars: 0 },
-  forest: { haze: '#e59a68', k: 0.36, rock: ['#694860', '#7b566f'], snow: '#f6cdb4', volcano: ['#503646', '#432c3b'], crater: '#2e1f29', plume: '#c99aa2', cloud: '#f3a37e', glow: '#ff8a3a', mesas: false, clouds: 6, stars: 0 },
-  plain: { haze: '#8d8fb4', k: 0.28, rock: ['#3b3654', '#463f63'], snow: null, volcano: ['#2d2942', '#25223a'], crater: '#1a1828', plume: '#5f5a78', cloud: null, glow: '#ff6a24', mesas: true, clouds: 0, stars: 170 },
+  meadow: { haze: '#cfe3ef', k: 0.42, rock: ['#76828f', '#8b96a3'], hills: ['#5d7a6c', '#678573'], snow: '#f4f7fb', volcano: ['#6d6870', '#5a555e'], crater: '#3e3a42', plume: '#eef1f5', cloud: '#ffffff', glow: null, mesas: false, clouds: 9, stars: 0 },
+  forest: { haze: '#e59a68', k: 0.36, rock: ['#694860', '#7b566f'], hills: ['#5a3a4c', '#634254'], snow: '#f6cdb4', volcano: ['#503646', '#432c3b'], crater: '#2e1f29', plume: '#c99aa2', cloud: '#f3a37e', glow: '#ff8a3a', mesas: false, clouds: 6, stars: 0 },
+  plain: { haze: '#8d8fb4', k: 0.28, rock: ['#3b3654', '#463f63'], hills: ['#2c2942', '#312d49'], snow: null, volcano: ['#2d2942', '#25223a'], crater: '#1a1828', plume: '#5f5a78', cloud: null, glow: '#ff6a24', mesas: true, clouds: 0, stars: 170 },
 };
 /** How far the ring stands, as a share of the far plane; its foot under the ground's horizon, m. */
 const AT = 0.74, FOOT = -40;
@@ -30,6 +32,54 @@ const DEG = Math.PI / 180;
 
 /** A colour with the horizon's haze in it (`k` of it), and an alpha. */
 const hazed = (hex, look, k = look.k, a = 1) => { const c = rgb(hex), h = rgb(look.haze); return [...c.map((v, i) => v * (1 - k) + h[i] * k), a]; };
+
+/**
+ * A massif on the ring, round the camera, drawn into `m`: a ridge from angle `a0` over `span` rad at `d` m,
+ * its summit `top` m high and `subs` lesser peaks along it, falling to FOOT at both ends. Its face toward the
+ * camera comes down in three bands (the ridge to the snow line or a little under, to the spurs half way down,
+ * to the foot nearer in), the spurs pushed out and the gullies in between, so each facet takes its own light.
+ * `mesa`: its top cut flat; `round`: a foothill, its ridge smooth; `dip(a)`: how near the volcano (the ridge
+ * dips there). Returns { a0, span, d, top, peaks, wide } (`wide`: its width at half its height, m).
+ */
+function massif(m, rnd, { a0, span, d, top, subs, cols, snow = null, mesa = false, round = false, dip = null }) {
+  const n = 10 + subs * 3, low = FOOT * 0.25;
+  // The summit and the lesser peaks: where along it (0…1), how high (share of the top), how wide
+  const bumps = [{ t: 0.35 + 0.3 * rnd(), k: 1, w: 0.3 + 0.12 * rnd() }];
+  for (let i = 0; i < subs; i++) bumps.push({ t: 0.12 + 0.76 * rnd(), k: 0.55 + 0.3 * rnd(), w: 0.14 + 0.1 * rnd() });
+  const ridge = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, a = a0 + t * span;
+    // The envelope: broad shoulders falling to both ends; the peaks rise from it
+    const env = Math.pow(Math.sin(Math.PI * t), round ? 0.9 : 0.55);
+    let pk = 0;
+    for (const b of bumps) pk = Math.max(pk, b.k * (1 - Math.min(1, Math.abs(t - b.t) / b.w)) ** (round ? 1.6 : 1.2));
+    let k = env * (0.5 + 0.5 * pk);
+    if (!round && i % n) k *= 0.97 + 0.06 * rnd();          // a craggy ridge
+    if (mesa) k = Math.min(k, 0.78) / 0.78 * Math.min(1, env * 1.6);
+    if (dip) k *= 0.25 + 0.75 * Math.min(1, Math.max(0, (dip(a) - 0.1) / 0.2));
+    ridge.push({ a, z: low + (top - low) * k, spur: (i % 2 ? 1.25 : 0.8) * (0.9 + 0.2 * rnd()) });
+  }
+  // Each column's points: the ridge, the snow line (or a band just under the ridge), the spur, the foot
+  const run = Math.max(14, (top - FOOT) * 0.55), snowLine = top * (0.72 + 0.06 * rnd());
+  const P = (a, r, z) => [Math.cos(a) * r, Math.sin(a) * r, z];
+  const col = ridge.map(({ a, z, spur }) => {
+    const band = snow && z > snowLine ? snowLine + (z - snowLine) * (0.25 + 0.3 * rnd()) : z - (z - FOOT) * 0.18;
+    return [P(a, d, z), P(a, d - run * 0.16 * spur, band), P(a, d - run * 0.5 * spur, low + (z - low) * 0.42), P(a, d - run, FOOT)];
+  });
+  const tone = (c, k) => [c[0] * k, c[1] * k, c[2] * k, c[3]];
+  for (let i = 0; i < n; i++) {
+    const A = col[i], B = col[i + 1], base = cols[i % cols.length];
+    for (let r = 0; r < 3; r++) {
+      const white = r === 0 && snow && ridge[i].z > snowLine && ridge[i + 1].z > snowLine;
+      const c = white ? snow : tone(base, (r === 2 ? 0.9 : 1) * (0.95 + 0.08 * rnd()));
+      // (two triangles each, the fold along alternate diagonals: the facets of a worn rock face)
+      if ((i + r) % 2) { m.tri(A[r], B[r], B[r + 1], c); m.tri(A[r], B[r + 1], A[r + 1], c); }
+      else { m.tri(A[r], B[r], A[r + 1], c); m.tri(B[r], B[r + 1], A[r + 1], c); }
+    }
+  }
+  const zs = ridge.map(p => p.z), half = (Math.max(...zs) + low) / 2, over = ridge.filter(p => p.z > half);
+  return { a0, span, d, top: Math.max(...zs), peaks: bumps.length, wide: over.length ? (over.at(-1).a - over[0].a) * d : 0 };
+}
 
 export function backdrop({ setting = 'meadow', seed = '', far = 340, ahead = null }) {
   const look = LOOKS[setting] || LOOKS.meadow, rnd = seeded(`${seed}:${setting}:backdrop`);
@@ -44,31 +94,32 @@ export function backdrop({ setting = 'meadow', seed = '', far = 340, ahead = nul
   const va = (ahead ?? rnd() * Math.PI * 2) + (rnd() - 0.5) * 1.1;
   const vd = D * 0.9, vTop = rise(9.5 + rnd() * 1.5, vd), vR0 = D * 0.3, vR1 = vR0 * 0.15;
 
-  // The range: peaks all round, clustered in massifs (two waves of height round the ring), none in front
-  // of the volcano; on the plain at night, flat-topped mesas and a few low peaks
+  // The range (the owner, 2026-12-03: «haz las montañas del fondo más anchas y mejora el detalle de ellas. Se
+  // ve muy extraño con tantos picos delgados»; until then 58 thin five-sided cones): broad massifs all round,
+  // each a ridge with its summit, shoulders and sub-peaks, overlapping one another at different distances;
+  // their faces fold in spurs and gullies, so the sun lights them in facets; snow only on the highest. In
+  // front of them, nearer and lower, rounded foothills. The range dips where the volcano stands.
   const phase = [rnd() * 6.28, rnd() * 6.28];
-  const N = look.mesas ? 30 : 58;
-  let peaks = 0;
-  for (let i = 0; i < N; i++) {
-    const a = (i + rnd() * 0.8) / N * Math.PI * 2;
-    if (Math.abs(Math.atan2(Math.sin(a - va), Math.cos(a - va))) < 0.24) continue;
-    const wave = 0.55 + 0.25 * Math.sin(2 * a + phase[0]) + 0.2 * Math.sin(5 * a + phase[1]);
-    const d = D * (0.96 + 0.05 * rnd()), [x, y] = at(a, d), shade = look.rock[i % 2];
-    if (look.mesas && i % 3) {
-      // A mesa: a wide frustum, its top flat
-      const h = rise(2.6 + 2.6 * wave * (0.7 + 0.6 * rnd()), d), r0 = D * (0.09 + 0.07 * rnd());
-      solid.cone(x, y, FOOT, h, r0, r0 * 0.72, 7, hazed(shade, look), rnd() * 6, true);
-    } else {
-      const h = rise(3.4 + 5.4 * wave * (0.7 + 0.6 * rnd()), d), r0 = D * (0.07 + 0.08 * rnd()), tw = rnd() * 6;
-      solid.cone(x, y, FOOT, h, r0, 0, 5, hazed(shade, look), tw);
-      // Snow on the tall ones: the same faces from 0.7 of the way up, a hair wider
-      if (look.snow && h > rise(6, d)) {
-        const z0 = h * 0.7, r = r0 * (h - z0) / (h - FOOT) * 1.05;
-        solid.cone(x, y, z0, h + 0.4, r, 0, 5, hazed(look.snow, look, look.k * 0.6), tw);
-      }
-    }
-    peaks++;
+  const near = a => Math.abs(Math.atan2(Math.sin(a - va), Math.cos(a - va)));
+  const massifs = [];
+  // The far ring: one massif after another, each overlapping the last by a third or so
+  for (let a = rnd() * 0.3, end = a + Math.PI * 2 - 0.2; a < end;) {
+    const span = 0.4 + 0.35 * rnd(), mid = a + span / 2;
+    const wave = 0.55 + 0.25 * Math.sin(2 * mid + phase[0]) + 0.2 * Math.sin(5 * mid + phase[1]);
+    const d = D * (0.93 + 0.07 * rnd());
+    const top = rise(look.mesas ? 3.6 + 3.6 * wave * (0.7 + 0.6 * rnd()) : 4.4 + 4.6 * wave * (0.75 + 0.5 * rnd()), d);
+    massifs.push(massif(solid, rnd, { a0: a, span, d, top, subs: 1 + Math.floor(rnd() * 3), mesa: look.mesas && rnd() < 0.5,
+      cols: look.rock.map(c => hazed(c, look)), snow: look.snow && top > rise(7.4, d) ? hazed(look.snow, look, look.k * 0.6) : null, dip: near }));
+    a += span * (0.55 + 0.2 * rnd());
   }
+  // The foothills: nearer, low and round, less hazed (nearer), a few gaps between them
+  const hillCols = look.hills.map(c => hazed(c, look, look.k * 0.7));
+  for (let a = rnd() * 0.5, end = a + Math.PI * 2 - 0.3; a < end;) {
+    const span = 0.45 + 0.4 * rnd(), d = D * (0.8 + 0.05 * rnd());
+    if (rnd() < 0.8) massif(solid, rnd, { a0: a, span, d, top: rise(2.2 + 1.8 * rnd(), d), subs: Math.floor(rnd() * 2), round: true, cols: hillCols });
+    a += span * (0.7 + 0.35 * rnd());
+  }
+  const peaks = massifs.reduce((n, m) => n + m.peaks, 0);
 
   // The volcano: a broad cone cut flat at the top, its crater dark; at sunset and at night it glows, lava
   // running down the side that faces the camera's way
@@ -123,5 +174,5 @@ export function backdrop({ setting = 'meadow', seed = '', far = 340, ahead = nul
     glow.tri([x - tx, y - ty, z - r * 0.5], [x + tx, y + ty, z - r * 0.5], [x, y, z + r], col);
   }
 
-  return { solid, glow, haze, volcano: { a: va, d: vd, top: vTop }, peaks };
+  return { solid, glow, haze, volcano: { a: va, d: vd, top: vTop }, peaks, massifs };
 }

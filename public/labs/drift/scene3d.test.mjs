@@ -6,10 +6,13 @@
 // through the road in dips).
 // Run: node public/labs/drift/scene3d.test.mjs
 import assert from 'node:assert/strict';
-import { buildTrack, TUNING } from './engine.js';
+import { buildTrack, TUNING, newGame, step, autopilot } from './engine.js';
 import { TRACKS, loadDay } from './tracks.js';
 import { settingOf } from './scenery.js';
-import { buildWorld, UNDER } from './scene3d.js';
+import { buildWorld, UNDER, ROAD_TOP, RIDE, pitFloor, pitZ } from './scene3d.js';
+import { AXLE_Z, TYRE_R } from './car3d.js';
+import { PIT_TOP } from './props3d.js';
+import { park, parked } from './finale.js';
 import { FS } from './gl3d.js';
 
 let n = 0;
@@ -93,6 +96,29 @@ ok("a stream's water lies in its bed: never over the ground by more than its dep
     });
   }
   assert.ok(streams > 20, `the stages have their streams (${streams})`);
+});
+
+ok('the car\'s tyres stand on the road\'s surface, and parked in the pits on their apron, with the ground under it', () => {
+  // (the owner, 2026-12-03: «cuando el auto se detiene en Pits, las ruedas se ven hundidas en el suelo»:
+  // the car's base sat on the road's height, its tyres 6 cm into the road, and the pits stood on the
+  // ground at the hangar's middle, up to 0.4 m off the road where the car stops)
+  const tyreUnder = e => e + RIDE + AXLE_Z - TYRE_R;
+  assert.ok(Math.abs(tyreUnder(0) - ROAD_TOP) < 1e-9, `on the road the tyres are ${(tyreUnder(0) - ROAD_TOP).toFixed(3)} m off its surface`);
+  let pits = 0;
+  for (const [id, track, w] of worlds) {
+    const pit = w.pit;
+    if (!pit) continue;
+    pits++;
+    const g = newGame({ track });
+    while (g.mode !== 'done') { step(g, autopilot(g)); g.events.length = 0; }
+    for (let k = 0; k < 120 * 10 && !parked(g, pit); k++) { step(g, park(g, pit)); g.events.length = 0; }
+    assert.ok(parked(g, pit), `${id}: the car never parked`);
+    const gap = tyreUnder(g.car.e) - pitZ(track, pit, g.car.x, g.car.y);
+    assert.ok(Math.abs(gap) < 0.03, `${id}: parked, the tyres ${gap > 0 ? 'float' : 'sink'} ${Math.abs(gap).toFixed(2)} m ${gap > 0 ? 'over' : 'into'} the apron`);
+    const worst = Math.max(...pitFloor(pit).map(([x, y]) => w.groundZ(x, y) - (pitZ(track, pit, x, y) - PIT_TOP / 2)));
+    assert.ok(worst <= 1e-6, `${id}: the ground comes ${worst.toFixed(2)} m up through the pits' apron`);
+  }
+  assert.ok(pits >= 10, `the circuits have their pits (${pits})`);
 });
 
 ok('the grain is the same on both sides of the start: its hash takes no sin of a large number, and the world is not wrapped at x = 0', () => {
