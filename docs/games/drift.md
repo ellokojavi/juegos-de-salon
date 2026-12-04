@@ -72,7 +72,7 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   in grey) and, after «⋯», the player's own row with its place. For now (TEMPORARY, while
   the boards are nearly empty: the owner, «usa data temporal de ranking de otros juegos para simular los
   top-3 contendores») three stand-ins stand among the real times: the ladder's fastest, third and sixth
-  virtual times under names borrowed from the all-round ranking, fixed per circuit. Up to three ghosts race. A real player's name floats
+  virtual times under made-up names no player has (`cover-board.js` `STAND_NAMES`; the owner, 2026-12-04: «usemos nombres de usuarios que hoy no existen para que no se confundan con los reales»; until then borrowed from the all-round ranking), fixed per circuit. They are worked out on the phone and never written to the board, so at the launch removing `standIns` takes every made-up time away and the testers' real times stay. Up to three ghosts race. A real player's name floats
   over their car, small and see-through like the ghost (`ghost-label.js` `SEE_THROUGH` 0.5; the owner,
   2026-12-01: «el nombre debe aparecer arriba para incentivar al usuario a alcanzarlos … que no se vea
   tanto para que no distraiga al jugador. Solo que lo pueda leer»); a virtual driver races as a plain
@@ -82,7 +82,7 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
 - **The board** (`board.js`, Firebase `driftTimes`, `driftGhosts`; firebase/README.md): a player with a
   profile keeps their best time on each circuit and the run that made it, written at the finish if
   better than the one kept, and from the cover when this phone's record beats it (one made before the
-  profile). **Each board is the week's** (the owner, 2026-12-02: «Agrega ranking semanal. Una pista nueva
+  profile). Without a profile on the phone the result says the time is not on the ranking and links the profile page; the record goes up by itself once there is one (2026-12-04: testers raced without one and nobody knew). A tuned car (🔧) or a resumed run is never written. **Each board is the week's** (the owner, 2026-12-02: «Agrega ranking semanal. Una pista nueva
   vendrá cada semana»): keyed `<id><era><week>-<length>` (`rivals.js` `boardKey`, `ERA`, `tracks.js`
   `weekOf`), for example `c07b2970-1680`, so a course that comes back in another week starts a new board
   (the Firebase rules' `^[a-z0-9]{1,12}-[0-9]{2,5}$` holds it, four digits of week until 2161). The

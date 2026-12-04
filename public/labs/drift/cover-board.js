@@ -3,19 +3,20 @@
  * portada (según el canon de portada). Usa data temporal de ranking de otros juegos para simular los
  * top-3 contendores y dar una sensación más real de juego»).
  *
- *   standIns(J, seed)                          → up to STAND_INS { jid, n, co } from the site's all-round ranking
- *                                                (a tap on one opens that player's sheet, as in every ranking)
+ *   standIns(J, seed)                          → STAND_INS { jid: null, n, co } of STAND_NAMES, made-up names
+ *                                                no player has (no sheet to open: there is no player)
  *   standPick(virtual)                         → the three virtual drivers that stand in: the fastest, one behind, one well behind
  *   standRows({ real, virtual, names, me })    → the stand-ins alone, each with its virtual driver's ghost
  *   boardRows({ real, virtual, names, me })    → { top: the first TOP, mine: the player's row below them or null }
  *
  * TEMPORARY, while the lab's boards are nearly empty: three virtual drivers' times, spread from the
  * fastest to one easy to beat (`standPick`; rivals.js
- * `ladder`, real races through the engine, none faster than the ace) carry names borrowed from the
- * all-round ranking of the other games, and stand among the circuit's real times. Remove `standIns` once
- * the circuits' boards have their own players (docs/rally/PROGRESS.md, Later).
+ * `ladder`, real races through the engine, none faster than the ace) carry made-up names (`STAND_NAMES`;
+ * the owner, 2026-12-04: «usemos nombres de usuarios que hoy no existen para que no se confundan con los
+ * reales»; until then they borrowed the all-round ranking's), and stand among the circuit's real times.
+ * They are worked out on the phone, never written to the board: the testers' times there are real and
+ * stay. At the launch `standIns` goes, and with it every made-up time (docs/rally/PROGRESS.md, Later).
  */
-import { TODOTERRENO, SIEMPRE } from '../../assets/js/records.js';
 
 export const STAND_INS = 3;
 /**
@@ -39,14 +40,22 @@ export function standPick(virtual) {
 /** Rows shown, as every ranking's (ranking.js reads ten). */
 export const TOP = 10;
 
-/** The names to borrow: the all-round ranking's players, in an order fixed by `seed` (the circuit), so a circuit keeps its names. */
+/**
+ * The made-up names (none a player had on 2026-12-04, not even the first name), each with a flag.
+ * A circuit takes three of them in an order fixed by its id, so it keeps its names.
+ */
+export const STAND_NAMES = [
+  ['Tato Bravo', 'CL'], ['Nico Rebolledo', 'CL'], ['Vale Ugarte', 'AR'], ['Lalo Pizarro', 'PE'],
+  ['Fede Aráoz', 'AR'], ['Caro Mendes', 'BR'], ['Bruno Leal', 'BR'], ['Maite Ochoa', 'MX'],
+  ['Rafa Quintana', 'CO'], ['Sole Ibarra', 'UY'], ['Tomi Varela', 'ES'], ['Lu Cardoso', 'PT'],
+].map(([n, co]) => ({ jid: null, n, co }));
+
+/** The three made-up names of the circuit `seed` (async, and `J` unused, as when they were read from the ranking). */
 export async function standIns(J, seed = '') {
-  const v = await J.tabla(TODOTERRENO, SIEMPRE, { top: 12 });
-  const rows = (v?.top || []).filter(r => typeof r.n === 'string' && r.n.trim());
   let h = 2166136261;
   for (const ch of String(seed)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
-  return rows.map((r, i) => ({ r, k: Math.imul(h ^ (i + 1), 2654435761) >>> 0 }))
-    .sort((a, b) => a.k - b.k).slice(0, STAND_INS).map(({ r }) => ({ jid: r.jid || null, n: r.n, co: r.co || '' }));
+  return STAND_NAMES.map((r, i) => ({ r, k: Math.imul(h ^ (i + 1), 2654435761) >>> 0 }))
+    .sort((a, b) => a.k - b.k).slice(0, STAND_INS).map(({ r }) => ({ ...r }));
 }
 
 /**

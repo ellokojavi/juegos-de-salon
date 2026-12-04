@@ -795,7 +795,9 @@ function finish() {
   if (better(run, G.own)) G.newRecord = keepGhost(run);
   // On the circuit's board, if better than the player's time there (a profile needed); then the rivals
   // again, for the next run (this one may have passed some)
-  if (run) G.board = jugador().then(J => boardSubmit(J, g.track, run).then(async ({ week: took }) => ({ took, rank: took ? (await above(J, g.track, run.time)).rank : null })))
+  // (without one the result says so: testers' times did not reach the board and nobody knew, 2026-12-04)
+  if (run) G.board = jugador().then(J => !J?.yo()?.jid ? { noProfile: true }
+    : boardSubmit(J, g.track, run).then(async ({ week: took }) => ({ took, rank: took ? (await above(J, g.track, run.time)).rank : null })))
     .catch(() => null).finally(refreshRivals);
   save(true);
   finalStandings(g);
@@ -855,7 +857,16 @@ function renderResult() {
   paintRec();
   // The run's place on the circuit's board, once it is there
   const run = S.g;
-  G.board?.then(b => { if (b?.took && b.rank && S.g === run) { lines.push(fmt(T.boardRank, { n: b.rank })); paintRec(); } });
+  G.board?.then(b => {
+    if (S.g !== run) return;
+    if (b?.took && b.rank) { lines.push(fmt(T.boardRank, { n: b.rank })); paintRec(); }
+    // No profile on this phone: the time stays here, and goes up by itself once there is one
+    if (b?.noProfile) {
+      const [before, after] = T.boardNoProfile.split('{perfil}');
+      rec.replaceChildren([...lines, ''].join('\n') + before, el('a', { href: '../../profile/' }, T.liveryProfile), after);
+      rec.hidden = false;
+    }
+  });
   // (the stretches against the record go on the share only, its squares; the owner, 2026-12-02)
   const grid = squares(sectors(g.track, g.splits, G.par));
   const shareLines = [fmt(T.shareLine, { time }), ...(grid ? [grid] : [])];
