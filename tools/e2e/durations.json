@@ -126,6 +126,7 @@
  "dominorama/page.mjs": 34,
  "drift/game.mjs": 278,
  "drift/languages.mjs": 76,
+ "drift/venues.mjs": 40,
  "duels/challenge.mjs": 21,
  "duels/create.mjs": 26,
  "duels/duel-page.mjs": 19,

@@ -30,6 +30,7 @@ import { ghostLabel } from './ghost-label.js';
 import { SWING, SWING_M, left } from './finale.js';
 import { paceNotes } from './notes.js';
 import { backdrop } from './backdrop.js';
+import { profileOf } from './profiles.js';
 import { LOCALES } from './rules.js';
 import { getLang } from '../../assets/js/i18n.js';
 
@@ -38,7 +39,23 @@ const SKY = {
   meadow: { top: '#4f93dc', low: '#cfe3ef', sun: [0.45, -0.4, 0.8], fog: [90, 320] },
   forest: { top: '#3b2448', low: '#e59a68', sun: [0.85, -0.2, 0.35], fog: [70, 280] },
   plain: { top: '#1f2650', low: '#8d8fb4', sun: [-0.6, -0.4, 0.5], fog: [80, 300] },
+  // The venues (docs/rally/v2/look.md §4.1, 2026-12-04): dawn, the golden hour, night, a green day
+  desert: { top: '#3f6fb5', low: '#ffd9a0', sun: [0.7, 0.3, 0.25], fog: [120, 420] },
+  lakes: { top: '#2c4f9e', low: '#ffc46b', sun: [-0.6, 0.5, 0.18], fog: [110, 380] },
+  city: { top: '#070b1e', low: '#3a2a5c', sun: [0.3, -0.6, 0.6], fog: [90, 340], dark: 0.55 },
+  woods: { top: '#4a8fd8', low: '#d6e8d2', sun: [0.4, -0.3, 0.85], fog: [70, 260] },
 };
+/**
+ * What the venues add to the road (2026-12-04): the city's kerb in cyan and magenta and its concrete walls
+ * in place of the rail, its lamp posts every LAMP.every m both sides; the lake's water; the underpass.
+ */
+const VENUE_LOOK = {
+  city: { kerb: ['#2ee6d6', '#ff2e88'], wall: '#8a8e98', wallTop: '#b4b8c2', wallBack: '#5e626c', lampPost: '#4a4f5c', lamp: '#fff1c4', glow: '#ffd98a' },
+  lake: { water: '#2f6f9e', deep: '#245a86', shine: '#ffd28a', reed: '#5a7a34' },
+  tunnel: { deck: '#7a7e88', side: '#5e626c', pillar: '#8a8e98', stripe: '#ffd23f' },
+};
+// (8.5 m up: the camera rides 6.2 m over the road, and lamps at 7 m crossed the top of the screen as yellow bars)
+export const LAMP = { every: 30, out: 1.2, high: 8.5, arm: 1.5 };
 /** The colours that are the same everywhere. */
 const COLOURS = {
   asphalt: '#4a4a50', line: '#f2f2ee', centre: '#ffd65a', gate: '#ffffff', gateNext: '#ffd23f', post: '#1b1b22',
@@ -128,7 +145,7 @@ export function pitFloor(pit) {
  */
 export function buildWorld(track, settingName) {
   // The scenery first: it finds the pits, which open the barrier the road is drawn with
-  const { cells, stands, pit, marshal, banners } = scenery(track, settingName);
+  const { cells, stands, pit, marshal, banners, lake } = scenery(track, settingName);
   // The pits' crew and the two behind them stand on the apron and the hangar's floor
   if (pit) for (const p of [...pit.crew, ...(pit.fans || [])]) p.z = pitZ(track, pit, p.x, p.y);
   const S = SETTINGS[settingName];
@@ -282,7 +299,9 @@ export function buildWorld(track, settingName) {
   // barrier (the engine's), another look. On a bridge (a narrow stretch) either gives way to a deck of
   // planks with a wooden rail. Every offset is taken from each end's own width, so the road narrows smoothly.
   const C = Object.fromEntries(Object.entries(VENUE).map(([k, v]) => [k, rgb(v)])), KERB = TUNING.kerb;
-  const dirt = S.surface === 'dirt', LANES = 8, RUTS = [2, 5];
+  const dirt = S.surface === 'dirt', LANES = 8, RUTS = [2, 5], VL = profileOf(settingName).walls ? VENUE_LOOK.city : null;
+  // What glows at night (the city's lamps and windows): drawn unlit, over the fog (`glows`)
+  const glows = new Mesh();
   const rj = seeded(`${track.id}:${settingName}:road`);
   const along = (a, b) => { const d = Math.abs(a - b); return track.loop ? Math.min(d, track.length - d) : d; };
   const onDeck = s => (track.narrow || []).some(n => along(s, n.s) <= n.len / 2 + 2);
@@ -365,12 +384,15 @@ export function buildWorld(track, settingName) {
           continue;
         }
         // The kerb, red and white in 4 m steps, rising 8 cm to its outer edge; then a dark verge at the barrier's foot
-        flat(0, 0.04, KERB, 0.12, span % 2 ? C.kerbRed : C.kerbWhite);
+        flat(0, 0.04, KERB, 0.12, VL ? rgb(VL.kerb[span % 2]) : span % 2 ? C.kerbRed : C.kerbWhite);
         flat(KERB, 0.12, KERB + 0.9, 0.05, verge);
         if (op || oq) face(edge(r => sd * (r.w / 2 + KERB + 0.9), 0.05, 0), edge(r => sd * (r.w / 2 + KERB + 0.9), 0.05, 1), edge(r => sd * (r.w / 2 + KERB + 0.9 + oq), 0.05, 1), edge(r => sd * (r.w / 2 + KERB + 0.9 + op), 0.05, 0), verge);
         // The barrier: a rail's inner face, its top and its back, and a post every 4 m (none along the hangar's front)
         const o = KERB + 0.15, col = span % 2 ? C.rail : C.railDark;
-        if (!open) {
+        if (!open && VL) {
+          // The city's wall: concrete, 1.1 m tall, its inner face, its top, its back (profiles.js `walls`)
+          out(o, 0.05, o, 1.1, rgb(VL.wall, span % 2 ? 1 : 0.94)); out(o, 1.1, o + 0.3, 1.1, rgb(VL.wallTop)); out(o + 0.3, 1.1, o + 0.3, 0.05, rgb(VL.wallBack));
+        } else if (!open) {
           out(o, 0.42, o, 0.82, col); out(o, 0.82, o + 0.12, 0.82, shade(col, 1.1)); out(o + 0.12, 0.82, o + 0.12, 0.42, shade(col, 0.7));
           if (i % 2 === 0) post(o + 0.2, 0.42, 0.42, 0.07, C.post);
         }
@@ -395,6 +417,60 @@ export function buildWorld(track, settingName) {
     const col = (i + j) % 2 ? blue : deep;
     if (under(i, j) || under(i + 1, j) || under(i + 1, j + 1)) waters.tri(wet(i, j), wet(i + 1, j), wet(i + 1, j + 1), col);
     if (under(i, j) || under(i + 1, j + 1) || under(i, j + 1)) waters.tri(wet(i, j), wet(i + 1, j + 1), wet(i, j + 1), col);
+  }
+
+  // The lake (a `lakes` circuit, scenery.js lakeOf): a flat disc of water in the infield, a little under
+  // its bank, with a ring of shallows and the sun's glitter on it; reeds round its shore
+  if (lake) {
+    const z0 = Math.min(...[0, 1, 2, 3, 4, 5, 6, 7].map(k => groundZ(lake.x + Math.cos(k) * lake.r, lake.y + Math.sin(k) * lake.r))) - 0.25;
+    const ring = (r, z, col, col2) => { for (let k = 0; k < 40; k++) { const a0 = k / 40 * Math.PI * 2, a1 = (k + 1) / 40 * Math.PI * 2; waters.tri([lake.x, lake.y, z], [lake.x + Math.cos(a0) * r, lake.y + Math.sin(a0) * r, z], [lake.x + Math.cos(a1) * r, lake.y + Math.sin(a1) * r, z], k % 2 ? col : col2); } };
+    ring(lake.r + 2, z0 - 0.02, [...rgb(VENUE_LOOK.lake.water), 0.9], [...rgb(VENUE_LOOK.lake.water, 1.04), 0.9]);
+    ring(lake.r * 0.8, z0, [...rgb(VENUE_LOOK.lake.deep), 0.95], [...rgb(VENUE_LOOK.lake.deep, 1.05), 0.95]);
+    const rl = seeded(`${track.id}:lake`);
+    for (let k = 0; k < 26; k++) {
+      const a = rl() * Math.PI * 2, d = rl() * lake.r * 0.7, gx = lake.x + Math.cos(a) * d, gy = lake.y + Math.sin(a) * d, w = 1.5 + rl() * 3;
+      glows.quad([gx - w, gy - 0.15, z0 + 0.03], [gx + w, gy - 0.15, z0 + 0.03], [gx + w, gy + 0.15, z0 + 0.03], [gx - w, gy + 0.15, z0 + 0.03], [...rgb(VENUE_LOOK.lake.shine), 0.7]);
+    }
+    for (let k = 0; k < 90; k++) {
+      const a = rl() * Math.PI * 2, d = lake.r + 1 + rl() * 3, rx = lake.x + Math.cos(a) * d, ry = lake.y + Math.sin(a) * d, m = at(rx, ry), zr = groundZ(rx, ry);
+      m.tri([rx - 0.08, ry, zr], [rx + 0.08, ry, zr], [rx + (rl() - 0.5) * 0.3, ry + (rl() - 0.5) * 0.3, zr + 0.9 + rl() * 0.8], rgb(VENUE_LOOK.lake.reed, 0.9 + 0.2 * rl()));
+    }
+  }
+  // The city's lamp posts (look.md §4.4): every LAMP.every m both sides behind the wall, an arm over the
+  // road and a lamp that glows at night (in `glows`), with a pool of light on the road under it
+  if (VL) for (let s0 = 6; s0 < track.length; s0 += LAMP.every) {
+    const p = track.pts.reduce((a, q) => (Math.abs(q.s - s0) < Math.abs(a.s - s0) ? q : a));
+    for (const sd of [-1, 1]) {
+      if (opening(track, p.s, sd) || onDeck(p.s)) continue;
+      const nxl = -Math.sin(p.h) * sd, nyl = Math.cos(p.h) * sd, o = p.w / 2 + KERB + 0.45 + LAMP.out, e = p.e || 0;
+      const bx = p.x + nxl * o, by = p.y + nyl * o, m = at(bx, by), hx = p.x + nxl * (o - LAMP.arm), hy = p.y + nyl * (o - LAMP.arm);
+      m.box(bx, by, e + LAMP.high / 2, 0.09, 0.09, LAMP.high / 2, p.h, rgb(VL.lampPost));
+      m.box((bx + hx) / 2, (by + hy) / 2, e + LAMP.high, 0.06, LAMP.arm / 2, 0.05, p.h, rgb(VL.lampPost));
+      glows.box(hx, hy, e + LAMP.high - 0.1, 0.22, 0.12, 0.05, p.h, [...rgb(VL.lamp), 1]);
+      const pool = (r, a) => { for (let k = 0; k < 10; k++) { const a0 = k / 10 * Math.PI * 2, a1 = (k + 1) / 10 * Math.PI * 2; glows.tri([hx, hy, e + 0.07], [hx + Math.cos(a0) * r, hy + Math.sin(a0) * r, e + 0.07], [hx + Math.cos(a1) * r, hy + Math.sin(a1) * r, e + 0.07], [...rgb(VL.glow), a]); } };
+      pool(3.2, 0.13);
+    }
+  }
+  // The underpass (a city's `tunnels`): a road crossing over this one on a concrete deck, on pillars
+  // behind the walls, its edge striped; the road under it in its shade
+  for (const tn of track.tunnels || []) {
+    const p = track.pts.reduce((a, q) => (Math.abs(q.s - tn.s) < Math.abs(a.s - tn.s) ? q : a)), T = VENUE_LOOK.tunnel;
+    const e = p.e || 0, c = Math.cos(p.h), sn = Math.sin(p.h), half = p.w / 2 + KERB + 3, Z = 6.2, m = at(p.x, p.y);
+    const P2 = (a, o, z) => [p.x + c * a - sn * o, p.y + sn * a + c * o, e + z];
+    // The deck: across the road, `len` m along it, 1.2 m thick, its far ends running off as the road it carries
+    const L = tn.len / 2, W = half + 60;
+    m.quad(P2(-L, -W, Z), P2(-L, W, Z), P2(L, W, Z), P2(L, -W, Z), rgb(T.deck, 1.05));
+    m.quad(P2(-L, W, Z - 1.2), P2(-L, -W, Z - 1.2), P2(L, -W, Z - 1.2), P2(L, W, Z - 1.2), rgb(T.side, 0.7));
+    for (const a of [-L, L]) {
+      const [q0, q1, q2, q3] = a < 0 ? [P2(a, W, Z - 1.2), P2(a, W, Z), P2(a, -W, Z), P2(a, -W, Z - 1.2)] : [P2(a, -W, Z - 1.2), P2(a, -W, Z), P2(a, W, Z), P2(a, W, Z - 1.2)];
+      m.quad(q0, q1, q2, q3, rgb(T.side));
+      for (let k = -W; k < W; k += 4) m.quad(...(a < 0 ? [P2(a - 0.01, k + 2, Z - 0.45), P2(a - 0.01, k + 2, Z - 0.15), P2(a - 0.01, k, Z - 0.15), P2(a - 0.01, k, Z - 0.45)] : [P2(a + 0.01, k, Z - 0.45), P2(a + 0.01, k, Z - 0.15), P2(a + 0.01, k + 2, Z - 0.15), P2(a + 0.01, k + 2, Z - 0.45)]), rgb(T.stripe));
+    }
+    // Its pillars, both sides behind the walls, and its parapets
+    for (const sd of [-1, 1]) for (const a of [-L * 0.6, L * 0.6]) { const [px, py] = P2(a, sd * (half + 0.6), 0); m.box(px, py, e + (Z - 1.2) / 2, 0.7, 0.7, (Z - 1.2) / 2, p.h, rgb(T.pillar)); }
+    for (const a of [-L, L]) { const [px, py] = P2(a, 0, 0); m.box(px, py, e + Z + 0.45, 0.15, W, 0.45, p.h, rgb(T.pillar, 1.1)); }
+    // The shade under it, on the road
+    glows.quad(P2(-L - 2, -p.w / 2, ROAD_TOP + 0.02), P2(-L - 2, p.w / 2, ROAD_TOP + 0.02), P2(L + 2, p.w / 2, ROAD_TOP + 0.02), P2(L + 2, -p.w / 2, ROAD_TOP + 0.02), [0, 0, 0.02, 0.45]);
   }
 
   // Tufts of grass behind the barrier, where the camera passes close: the detail that
@@ -476,12 +552,12 @@ export function buildWorld(track, settingName) {
   };
   // The fans and the grandstands' tiers are listed, not baked: they jump and cheer (cheer.js)
   const fans = [], rows = [];
-  const ctx = { S, wetK, shadow, face, trackId: track.id, z: 0, fans, rows, newMesh: () => new Mesh() };
+  const ctx = { S, wetK, shadow, face, trackId: track.id, z: 0, fans, rows, newMesh: () => new Mesh(), glow: glows };
   // (nothing grows in a stream's bed: a tree standing in the water of a ford read as a mistake)
   const dryLand = it => it.kind === 'fan' || it.kind === 'tent' || it.kind === 'van' || bed(it.x, it.y) < 0.3;
   // Each on the ground where it stands (the relief): built from 0 and lifted (Mesh.lift; a fan and a
   // tier take the lift of the mesh they were added with)
-  const lifted = (m, x, y, add) => { m.lift = groundZ(x, y); add(m); m.lift = 0; };
+  const lifted = (m, x, y, add) => { m.lift = glows.lift = groundZ(x, y); add(m); m.lift = glows.lift = 0; };
   for (const it of [...cells.values()].flat()) if (dryLand(it)) lifted(at(it.x, it.y), it.x, it.y, m => addProp(m, it, ctx));
 
   // Chevron boards on the outside of the tight bends (pace notes of grade 2 and 1, notes.js): red boards
@@ -507,7 +583,7 @@ export function buildWorld(track, settingName) {
   const tall = [...cells.values()].flat().filter(it => it.kind === 'tree' || it.kind === 'dead' || it.kind === 'bush').map(it => ({ x: it.x, y: it.y, r: it.r }));
   // The banners, each on the ground where it stands
   const flags = (banners || []).filter(b => bed(b.x, b.y) < 0.2).map(b => ({ ...b, z: groundZ(b.x, b.y) }));
-  return { groundZ, bed, streams, track, setting: settingName, S, sky, chunks: [...chunks.values()], fans, rows, stands, pit, marshal, tall, bufs: null, elev, waters, banners: flags, dirt };
+  return { groundZ, bed, streams, track, setting: settingName, S, sky, chunks: [...chunks.values()], fans, rows, stands, pit, marshal, tall, bufs: null, elev, waters, glows, lake, banners: flags, dirt };
 }
 
 /** Where a chevron board stands: the outside of each bend of grade 2 or 1, every 12 m or so along it (not in the pits' opening). */
@@ -579,10 +655,10 @@ function gateMesh(gt, finish, e = 0, m = new Mesh()) {
 
 /* ---------------- The scene ---------------- */
 export function escena3d(canvas) {
-  let world = null, carBufs = null, carKey = '', gateBufs = null, dyn = null, fanBufs = null, fanKey = '', crewBufs = null, pitFanBufs = null, crewColour = '', flagBufs = null, pickBufs = null, ghostBufs = null, bannerBufs = null, waterBuf = null, cheerRun = null, cheerOff = 0, back = null;
+  let world = null, carBufs = null, carKey = '', gateBufs = null, dyn = null, fanBufs = null, fanKey = '', crewBufs = null, pitFanBufs = null, crewColour = '', flagBufs = null, pickBufs = null, ghostBufs = null, bannerBufs = null, waterBuf = null, glowBuf = null, cheerRun = null, cheerOff = 0, back = null;
   const crowd = cheer();
   const R = renderer(canvas, {
-    lost: () => { back = null; world = null; carBufs = null; gateBufs = null; dyn = null; fanBufs = null; fanKey = ''; crewBufs = null; pitFanBufs = null; flagBufs = null; pickBufs = null; ghostBufs = null; bannerBufs = null; waterBuf = null; },
+    lost: () => { back = null; world = null; carBufs = null; gateBufs = null; dyn = null; fanBufs = null; fanKey = ''; crewBufs = null; pitFanBufs = null; flagBufs = null; pickBufs = null; ghostBufs = null; bannerBufs = null; waterBuf = null; glowBuf = null; },
     restored: () => {},
   });
   if (!R) return null;
@@ -618,7 +694,7 @@ export function escena3d(canvas) {
   function settle(track) {
     const setting = settingOf(track);
     if (world && world.track === track && world.setting === setting) return world;
-    if (world) { world.chunks.forEach(c => R.free(c.buf)); world.rows.forEach(r => { R.free(r.calm); R.free(r.up); }); if (waterBuf) R.free(waterBuf); }
+    if (world) { world.chunks.forEach(c => R.free(c.buf)); world.rows.forEach(r => { R.free(r.calm); R.free(r.up); }); if (waterBuf) R.free(waterBuf); if (glowBuf) R.free(glowBuf); }
     if (back) ['solid', 'glow', 'haze'].forEach(k => R.free(back[k]));
     world = buildWorld(track, setting);
     // The far backdrop (backdrop.js): the volcano ahead of a stage, anywhere round a circuit
@@ -627,6 +703,7 @@ export function escena3d(canvas) {
     back = { solid: R.buffer(bd.solid), glow: R.buffer(bd.glow), haze: R.buffer(bd.haze), peaks: bd.peaks, volcano: bd.volcano, m: mat4.create() };
     for (const c of world.chunks) { c.buf = R.buffer(c.mesh); c.mesh = null; }
     waterBuf = world.waters.count ? R.buffer(world.waters) : null; world.waters = null;
+    glowBuf = world.glows.count ? R.buffer(world.glows) : null; world.glows = null;
     for (const r of world.rows) { r.calm = R.buffer(r.calm); r.up = R.buffer(r.up); }
     crowd.setup(world.fans, world.stands);
     // Every fan variant, calm and cheering: 32 × 2 small meshes drawn where each fan stands
@@ -911,7 +988,7 @@ export function escena3d(canvas) {
     const skyTop = rgb(sky.top), low = rgb(sky.low);
     const sunL = Math.hypot(...sky.sun), sun = sky.sun.map(v => v / sunL);
     // The ambient light: the horizon's colour from above, the ground's own from below
-    const ambient = [low.map(v => 0.36 + 0.34 * v), rgb(world.S.ground).map(v => 0.3 + 0.3 * v)];
+    const ambient = [low.map(v => (0.36 + 0.34 * v) * (sky.dark || 1)), rgb(world.S.ground).map(v => (0.3 + 0.3 * v) * (sky.dark || 1))];
     R.begin({ vp, eye, sun, fog: sky.fog, fogColour: low, skyTop, horizon: 0.1, ambient });
     // The far backdrop round the camera, on the ground's height here: unfogged, then the world over it
     if (back) {
@@ -931,6 +1008,8 @@ export function escena3d(canvas) {
     }
     // The water of the fords and the streams, see-through over what is under it
     if (waterBuf) R.draw(waterBuf, { shine: 0.8 });
+    // What glows (the city's lamps, the lake's glitter, the underpass's shade): unlit, see-through
+    if (glowBuf) R.draw(glowBuf, { lit: 0, fog: 0.4, depth: false });
     // The people: each fan near the camera where it stands, lifted while it jumps, its arms up when the
     // car is near; each grandstand tier rises to its feet in a wave
     const FAN_REACH = 110, F = MF;
@@ -1158,7 +1237,7 @@ export function escena3d(canvas) {
 
   function dispose() {
     labels.forEach(l => l?.dispose()); labels.length = 0;
-    if (world && !R.lost) { world.chunks.forEach(ch => R.free(ch.buf)); world.rows.forEach(r => { R.free(r.calm); R.free(r.up); }); if (waterBuf) R.free(waterBuf); }
+    if (world && !R.lost) { world.chunks.forEach(ch => R.free(ch.buf)); world.rows.forEach(r => { R.free(r.calm); R.free(r.up); }); if (waterBuf) R.free(waterBuf); if (glowBuf) R.free(glowBuf); }
     R.dispose();
   }
 

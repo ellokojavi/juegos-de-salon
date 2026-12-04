@@ -32,6 +32,7 @@
  *   gradeAt(track, s)    → its slope there (m per m, + uphill going forward)
  */
 import { seeded } from './scenery.js';
+import { profileOf } from './profiles.js';
 
 /** The kinds, with their heights (m, + up) and lengths (m) as [min, max]. */
 const KINDS = {
@@ -105,6 +106,8 @@ export function gradeAt(track, s) {
 export function relief(track) {
   const P = track.pts, L = track.length;
   const rnd = seeded(`${track.id}:relief`);
+  // (how high its ground rises and whether it jumps are its setting's: profiles.js; the rally's are TALLEST, JUMP_GAP)
+  const R = profileOf(track.setting).relief, tallest = R.tallest ?? TALLEST, gapJ = R.jumpGap ?? JUMP_GAP;
   const between = ([a, b]) => a + rnd() * (b - a);
   // Where a jump may not go: the ramps (with room around them)
   const busy = (track.ramps || []).map(r => [r.s - 40, r.s + 60]);
@@ -119,9 +122,9 @@ export function relief(track) {
   const add = (kind, from, len, a) => features.push({ kind, from: Math.round(from * 10) / 10, len: Math.round(len * 10) / 10, a: Math.round(a * 100) / 100 });
   // First the jumps, wherever the road runs straight enough, crests and whoops in turn, apart from each other
   let jumps = Math.floor(rnd() * 2);
-  for (let s = FLAT_START; s < L - FLAT_END;) {
+  for (let s = FLAT_START; R.jumps !== false && s < L - FLAT_END;) {
     s = Math.round(s * 10) / 10;
-    const kind = jumps % 2 ? 'whoops' : 'crest', K = KINDS[kind], len = Math.round(between(K.len) * 10) / 10, to = s + len;
+    const kind = jumps % 2 && !R.crests ? 'whoops' : 'crest', K = KINDS[kind], len = Math.round(between(K.len) * 10) / 10, to = s + len;
     // …and no gate on it or just past it: a car hopping cannot steer through the posts
     const gateFree = (track.gates || []).every(g => g.s < s - 10 || g.s > to + 25);
     const fits = at => at + len <= L - FLAT_END && (track.gates || []).every(g => g.s < at - 10 || g.s > at + len + 25)
@@ -134,19 +137,19 @@ export function relief(track) {
       add(kind, s, len, between(K.a));
       const to = s + len;
       jumps++;
-      s = to + JUMP_GAP + rnd() * JUMP_GAP;
+      s = to + gapJ + rnd() * gapJ;
     } else s += 10;
   }
   // Then the hills and valleys under them, in turn, end to end: round the whole lap on a circuit (from a
   // seeded point, over the line), from FLAT_START to FLAT_END on an open stage. As many as fit at
   // their lengths, each as high as its length allows (its sharpest downward bend is |a| × BEND / len²)
   const loop = !!track.loop, from0 = loop ? rnd() * L : FLAT_START, span = loop ? L : L - FLAT_START - FLAT_END;
-  const n = Math.max(2, Math.round(span / between(KINDS.hill.len)));
+  const n = Math.max(2, Math.round(span / between(R.hillLen ?? KINDS.hill.len)));
   const lens = Array.from({ length: n }, () => 0.8 + rnd() * 0.4), sum = lens.reduce((a, b) => a + b, 0);
   let s = from0, up = rnd() < 0.5;
   for (const w of lens) {
     const kind = up ? 'hill' : 'valley', len = (span * w) / sum;
-    const a = Math.min(TALLEST, CALM * len * len / BEND) * between(KINDS[kind].a);
+    const a = Math.min(tallest, CALM * len * len / BEND) * between(KINDS[kind].a);
     add(kind, loop ? s % L : s, len, a);
     s += len; up = !up;
   }

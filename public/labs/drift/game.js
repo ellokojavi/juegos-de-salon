@@ -27,7 +27,7 @@ import { cuentaRegresiva, cancelCountdown } from '../../assets/js/cuenta-regresi
 import { labAccess } from '../../assets/js/lab-access.js';
 import { backGuard, askLeave } from '../../assets/js/back-guard.js';
 import { GAME_ID, LOCALES } from './rules.js';
-import { TRACKS, STAGES, SPECIAL_IDS, courseFor, loadDay, weekOf, courseName } from './tracks.js';
+import { TRACKS, STAGES, SPECIAL_IDS, VENUE_IDS, courseFor, loadDay, weekOf, courseName } from './tracks.js';
 import * as E from './engine.js';
 import { escena } from './scene.js';
 import { escena3d } from './scene3d.js';
@@ -72,7 +72,7 @@ const view = loadTuning();
 let DAY = null;
 const dayPool = () => loadDay().then(id => { DAY = id; return id; });
 // (no choice on the cover: the week's course, a circuit or a special stage, the owner, 2026-12-02)
-const stage = () => TRACKS[TEST ? 'test' : STAGES.includes(view.stage) || SPECIAL_IDS.includes(view.stage) ? view.stage : view.stage === 'day' && DAY ? DAY : courseFor(Date.now())];
+const stage = () => TRACKS[TEST ? 'test' : STAGES.includes(view.stage) || SPECIAL_IDS.includes(view.stage) || VENUE_IDS.includes(view.stage) ? view.stage : view.stage === 'day' && DAY ? DAY : courseFor(Date.now())];
 /** Whether the stage a run would play is a road from A to B (its texts say «etapa», not «circuito»). */
 const isSpecial = () => !TEST && !stage()?.loop;
 
@@ -94,7 +94,7 @@ function pacerFor(track, level = 'intermediate') {
   return pacers.get(key);
 }
 /** The medals of a circuit (option B): from the simulated expert's race. */
-const medalsFor = track => medalsOf(pacerFor(track, 'expert'));
+const medalsFor = track => medalsOf(pacerFor(track, 'expert'), track.id);
 
 /**
  * The rivals (the cover's second choice; rivals.js, board.js): the three times just above the player's

@@ -28,12 +28,16 @@
 import { CIRCUITS } from './circuits.js';
 import { MERCER } from './mercer.js';
 import { SPECIALS } from './specials.js';
+import { VENUE_CIRCUITS } from './circuits-venues.js';
 import { ZONA_SEMANA } from '../../assets/js/records.js';
 
 export const TRACKS = {
   ...Object.fromEntries(CIRCUITS.map(c => [c.id, c])),
   // The special stages (the rally turn, 2026-12-01): a road from A to B, raced once, a trial in the lab
   ...Object.fromEntries(SPECIALS.map(c => [c.id, c])),
+  // The venues (the owner, 2026-12-04): one circuit each of the desert, the lakes, the city and the woods,
+  // drawn by its own profile (profiles.js); in the lab only, from the 🔧 panel
+  ...Object.fromEntries(VENUE_CIRCUITS.map(c => [c.id, c])),
   // Traced from a real shore (the owner, 2026-11-28): tools/generators/drift-mercer.mjs
   mercer: MERCER,
   // About 9 seconds for the autopilot: three lines, two gentle bends
@@ -49,6 +53,9 @@ export const ROTATION = CIRCUITS.map(c => c.id);
 
 /** The circuits the lab's 🔧 panel offers: the pool, then the traced ones (the test stage is only for `?test`). */
 export const STAGES = [...ROTATION, MERCER.id];
+
+/** The venues' circuits (the lab's 🔧 panel only: not in the rotation, no week races them yet). */
+export const VENUE_IDS = VENUE_CIRCUITS.map(c => c.id);
 
 /** The day of a moment, counted from 1970, as it is where the Rankings' week starts (`ZONA_SEMANA`, records.js). */
 export function dayOf(ms, tz = ZONA_SEMANA) {
@@ -105,6 +112,7 @@ export const COURSE_NAMES = {
   c05: 'Pinar Hondo', c06: 'Pampa Seca', c07: 'Lomas Suaves', c08: 'Quebrada Oscura', ss02: 'Paso del Bosque',
   c09: 'Llanura del Sol', c10: 'Campo Abierto', c11: 'Los Coigües', c12: 'Pampa del Ocaso', ss03: 'Ruta del Ocaso',
   mercer: 'Mercer Island',
+  v01: 'Médanos del Alba', v02: 'Lago Dorado', v03: 'Barrio Neón', v04: 'Los Robles',
 };
 /** A course's name; a day's circuit or the test stage, none. */
 export const courseName = id => COURSE_NAMES[id] || '';

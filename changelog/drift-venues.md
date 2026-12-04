@@ -1,0 +1,5 @@
+level: minor
+
+- **Derrape (lab): four new circuits, each a place with a road of its own**, in the 🔧 panel: 🏜️ Médanos del Alba (desert at dawn: a wide dirt road with loose sand beside it, long straights, sweepers and crests to fly), 🏞️ Lago Dorado (golden hour: bends linked round a lake, over it on a bridge, big hills), 🌃 Barrio Neón (night: narrow streets of near-90° corners and chicanes between lit buildings, concrete walls, an underpass) and 🌲 Los Robles (a narrow earth road through a dense wood, S after S, two hairpins). Each setting keeps its own rules (`profiles.js`), every pair differs in three measures at least, and every circuit has a red bend at least.
+- **Derrape (lab): the medals are set per circuit**, so the same driver scores the same anywhere: on every circuit the intermediate earns about silver (81) and the novice about bronze (70), within 3 points.
+- **End-to-end tests no longer shoot another worktree's site**: the same-tree guard also compares every file the branch changed under `public/`, not only `games.js`.
