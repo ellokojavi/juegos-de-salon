@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "49dfcc911f5c622a249380cd570301c94250df5f",
+  "checkedUpTo": "5d96bcba76881c33a71555d975c45543eef37305",
   "pending": [],
   "known": [],
   "rounds": [
@@ -515,6 +515,13 @@
       "date": "2026-12-03",
       "from": "0fbf4d74129ba7a86eba2e741058ca34c6f6de70",
       "to": "49dfcc911f5c622a249380cd570301c94250df5f",
+      "pr": null,
+      "pending": []
+    },
+    {
+      "date": "2026-12-04",
+      "from": "49dfcc911f5c622a249380cd570301c94250df5f",
+      "to": "5d96bcba76881c33a71555d975c45543eef37305",
       "pr": null,
       "pending": []
     }
