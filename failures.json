@@ -8857,6 +8857,19 @@
         "stat": "1 file(s) +5 −2: tools/e2e/drift/game.mjs"
       },
       "flaky": false
+    },
+    {
+      "run": 47379059020,
+      "check": "tests",
+      "pr": 2122,
+      "branch": "drift-dust-turn",
+      "commit": "bda5e0359796c242462776826839e95811af9bd6",
+      "test": "tools/release/changelog.test.mjs",
+      "error": "",
+      "signature": "000802302f",
+      "date": "2026-12-04T16:44:24.237Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
