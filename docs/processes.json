@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "49dfcc911f5c622a249380cd570301c94250df5f",
+  "checkedUpTo": "5d96bcba76881c33a71555d975c45543eef37305",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -1476,7 +1476,11 @@
           "commit": "a067737443ce8bf8f024b9cc3315f940fade54bc"
         }
       ],
-      "mechanism": null,
+      "mechanism": {
+        "date": "2026-12-04",
+        "what": "push-guard.mjs badChangelog stops a push whose changelog entry parseEntry refuses (push-guard.test.mjs)",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2118"
+      },
       "signatures": [
         "000802302f"
       ]
@@ -1746,6 +1750,12 @@
       "key": "drift-e2e-brake",
       "what": "drift/game.mjs checks reverse from a known place (reset to the last gate, a short run, then the brake) instead of wherever the earlier slides left the car, and prints the car's state on failure; no red since (fix 2249ca8ea)",
       "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2007"
+    },
+    {
+      "date": "2026-12-04",
+      "key": "changelog-entry-no-level",
+      "what": "push-guard.mjs badChangelog stops a push whose changelog entry parseEntry refuses (push-guard.test.mjs)",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2118"
     }
   ],
   "queueDone": [
@@ -2118,6 +2128,14 @@
       "issue": "https://github.com/ellokojavi/juegos-de-salon/issues/1895",
       "pr": null,
       "note": "catch-up round; 6 dispatched; #1895:1 already in place (D-230); durations 532 s over target, not committed"
+    },
+    {
+      "date": "2026-12-04",
+      "from": "49dfcc911f5c622a249380cd570301c94250df5f",
+      "to": "5d96bcba76881c33a71555d975c45543eef37305",
+      "issue": null,
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2118",
+      "note": "dispatched docs (#2117, criteria met) + usability (no fixes, 477 checks green); collected 24 entries; mechanism changelog-entry-no-level (signature 000802302f); flags snapshot matched; durations not remeasured (ci-health's pattern)"
     }
   ],
   "ownerDecisions": [
