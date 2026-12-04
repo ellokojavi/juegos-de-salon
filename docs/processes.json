@@ -1455,6 +1455,31 @@
         "34596a475d",
         "51b3239ac1"
       ]
+    },
+    {
+      "key": "changelog-entry-no-level",
+      "what": "CI tests: tools/release/changelog.test.mjs · ",
+      "seen": [
+        {
+          "date": "2026-11-30T03:38:42.122Z",
+          "what": "#2006 tests: tools/release/changelog.test.mjs",
+          "commit": "9a7d0fa7c7f39622083b06a354ea126ec27e456b"
+        },
+        {
+          "date": "2026-12-03T12:33:49.658Z",
+          "what": "#2089 tests: tools/release/changelog.test.mjs",
+          "commit": "3fbfc969e2553561c1c97c53b0cab9497d2938bc"
+        },
+        {
+          "date": "2026-12-03T12:34:14.109Z",
+          "what": "#2089 tests: tools/release/changelog.test.mjs",
+          "commit": "a067737443ce8bf8f024b9cc3315f940fade54bc"
+        }
+      ],
+      "mechanism": null,
+      "signatures": [
+        "000802302f"
+      ]
     }
   ],
   "mechanisms": [
@@ -1741,12 +1766,12 @@
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-12-03",
-      "to": "49dfcc911f5c622a249380cd570301c94250df5f"
+      "date": "2026-12-04",
+      "to": "5d96bcba76881c33a71555d975c45543eef37305"
     },
     "usability": {
-      "date": "2026-12-03",
-      "to": "49dfcc911f5c622a249380cd570301c94250df5f"
+      "date": "2026-12-04",
+      "to": "5d96bcba76881c33a71555d975c45543eef37305"
     },
     "ideas": {
       "date": "2026-12-03",

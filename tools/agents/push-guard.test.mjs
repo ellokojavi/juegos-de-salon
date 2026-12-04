@@ -4,7 +4,7 @@ import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'nod
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { isPush, problems, pushDir, missingChangelog } from './push-guard.mjs';
+import { isPush, problems, pushDir, missingChangelog, badChangelog } from './push-guard.mjs';
 
 test('isPush sees a git push, not other commands', () => {
   assert.ok(isPush('git push -u origin x'));
@@ -166,3 +166,13 @@ test('a hook whose script blocks with exit 2 passes the 2 on to Claude Code (#15
   const crash = (cmd, args) => cmd === 'node' && /architecture|identifiers/.test(args[0]) ? { status: 1, stdout: '', stderr: 'boom' } : { status: 0, stdout: '' };
   assert.ok(!problems(process.cwd(), crash).some(p => /architecture hit|Spanish exported/.test(p)), 'an unexpected crash lets it through');
 }
+
+test('badChangelog stops a branch entry changelog.test.mjs would refuse (signature 000802302f)', () => {
+  const git = (files, text) => (cmd, args) => args[0] === 'diff' ? { status: 0, stdout: files } : args[0] === 'show' ? { status: 0, stdout: text } : { status: 0, stdout: '' };
+  const bad = badChangelog(git('changelog/topic.md\npublic/a.js\n', '- **Something** new.\n'));
+  assert.equal(bad.length, 1);
+  assert.match(bad[0], /changelog\/topic\.md.*level: patch/);
+  assert.deepEqual(badChangelog(git('changelog/topic.md\n', 'level: patch\n\n- **Something** new.\n')), []);
+  assert.deepEqual(badChangelog(git('changelog/README.md\n', 'anything')), []);
+  assert.deepEqual(badChangelog(() => ({ status: 128, stdout: '' })), []);
+});

@@ -21,10 +21,13 @@
 //     (signature 965641ffe6: red `tests` on #1667 four times, #1886)
 //   - a branch that brings changes but no changelog/<branch>.md entry (D-300)
 //     → node tools/release/changelog.mjs new [patch|minor]
+//   - a changelog entry changelog.test.mjs would refuse (no "level:" first line, no "- …" line)
+//     (signature 000802302f: red `tests` on #2006, #2089, entries written by hand)
 // Exit 2 blocks the push and tells the session what to run; anything unexpected lets it through.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { parseEntry } from '../release/changelog.mjs';
 
 export function isPush(command) {
   return /(^|[;&|\s(])git\s+(-C\s+\S+\s+)?push(\s|$)/.test(command || '');
@@ -95,6 +98,7 @@ export function problems(cwd, run = (cmd, args) => spawnSync(cmd, args, { cwd, e
     if (r.status === 1 && line) out.push(`a new Spanish exported name (D-316): name it in English, then commit it\n  ${line.replace(/^.*?:\s*(public|tools)/, '$1').replace(/^.*D-316\):\s*/, '')}`);
   }
   out.push(...missingChangelog(run));
+  out.push(...badChangelog(run));
   return out;
 }
 
@@ -109,6 +113,21 @@ export function missingChangelog(run) {
   const files = (diff.stdout || '').split('\n').filter(Boolean);
   if (!files.length || files.some(f => /^changelog\/[^/]+\.md$/.test(f) && f !== 'changelog/README.md')) return [];
   return [`the branch has no changelog entry (D-300): node tools/release/changelog.mjs new [patch|minor], write it, then commit it`];
+}
+
+/** The branch's changelog entries, as committed, must parse (signature 000802302f): a hand-written
+ *  entry without its "level:" line turned `tests` red on #2006 and #2089. Silent when git cannot answer. */
+export function badChangelog(run) {
+  const diff = run('git', ['diff', '--name-only', '--diff-filter=AM', 'origin/main...HEAD']);
+  if (diff.status !== 0) return [];
+  const out = [];
+  for (const f of (diff.stdout || '').split('\n').filter(f => /^changelog\/[^/]+\.md$/.test(f) && f !== 'changelog/README.md')) {
+    const r = run('git', ['show', `HEAD:${f}`]);
+    if (r.status !== 0) continue;
+    const { error } = parseEntry(r.stdout || '');
+    if (error) out.push(`${f} would fail changelog.test.mjs: ${error}; fix it, then commit it`);
+  }
+  return out;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
