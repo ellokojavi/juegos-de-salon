@@ -46,7 +46,6 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
   font: 900 var(--fs-140) var(--font-body); font-variant-numeric: tabular-nums; text-shadow: var(--shadow-text);
   animation: dr-flash 1.6s ease-out forwards;
 }
-.dr-flash--ahead { color: var(--lime); }
 .dr-flash--best { color: var(--yellow); }
 .dr-flash--lost { color: var(--red); }
 /* A turbo in a streak (engine.js): the streak's count under its name */

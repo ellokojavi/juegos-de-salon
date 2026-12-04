@@ -366,9 +366,14 @@ for (const width of [375, 320]) {
   const st = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.standings)'));
   ok(st.some(r => r[0] === 'Tú') && st.every(r => r[0] === 'Tú' || r[0] === 'Tu récord' || /^Fantasma( \d)?$/.test(r[0])) && st[0][2] === 'Líder' && st.slice(1).every(r => /^\+\d+[.,]\d$/.test(r[2])), `${width}: standings: «Tú» and the ghosts, the leader and the gaps to it (${JSON.stringify(st)})`);
   await b.shot(`ghost-${width}`);
-  // Three laps (the redesign A4): the HUD counts them; a gate shows the split against the ghost
+  // Three laps (the redesign A4): the HUD counts them; a gate passed flashes no split against the ghost
+  // (the owner, 2026-12-03: «No la incluyas porque ahora tenemos la tabla de posiciones always-on»)
   ok(/^Vuelta 1 de 2$/.test(await b.evaluate("document.getElementById('gate').textContent")), `${width}: laps: the HUD reads «Vuelta 1 de 2»`);
-  ok(await b.until("!!document.querySelector('.dr-flash')", 30000), `${width}: laps: a gate flashes the split against the ghost («${await b.evaluate("document.querySelector('.dr-flash')?.textContent || ''")}»)`);
+  await b.evaluate("window.__flashes = []; new MutationObserver(() => document.querySelectorAll('#stage .dr-flash').forEach(f => window.__flashes.push(f.textContent))).observe(document.getElementById('stage'), { childList: true }); 1");
+  const gate0 = await b.evaluate('window.__drift.g.gate');
+  ok(await b.until(`window.__drift.g.gate > ${gate0}`, 30000), `${width}: laps: a gate passed`);
+  const flashes = JSON.parse(await b.evaluate('JSON.stringify(window.__flashes)'));
+  ok(!flashes.some(f => f.includes('👻')), `${width}: laps: no 👻 split over the road, the standings say it (${JSON.stringify(flashes)})`);
   // The drift's charge (the redesign, A2): the gauge shows how far it has gone, and lights with the turbo
   // (the run held still meanwhile, so the engine does not fire or drop the charge set here)
   // (and no turbo burning: the autopilot drifts by itself now and may have just fired one, which shows

@@ -21,9 +21,10 @@
 import { SETTINGS, DRIFT_COLOURS, PIT, CROWD, scenery, settingOf, seeded } from './scenery.js';
 import { renderer, Mesh, mat4, rgb } from './gl3d.js';
 import { TUNING, opening, lastStretch } from './engine.js';
-import { carMeshes } from './car3d.js';
+import { carMeshes, AXLE_Z, TYRE_R } from './car3d.js';
+import { heightAt } from './relief.js';
 import { current as livery, key as liveryKey, COLOURS as PAINTS } from './livery.js';
-import { addProp, addStand, addPit, personMesh, crewMesh, pitFanMesh, marshalMesh, archMesh, padsMesh, bannerMesh } from './props3d.js';
+import { addProp, addStand, addPit, PIT_TOP, personMesh, crewMesh, pitFanMesh, marshalMesh, archMesh, padsMesh, bannerMesh } from './props3d.js';
 import { cheer, FLASH_LIFE } from './cheer.js';
 import { ghostLabel } from './ghost-label.js';
 import { SWING, SWING_M, left } from './finale.js';
@@ -80,6 +81,11 @@ const STREAM = { reach: 90, wide: 14, bed: 1.8, level: 0.8 };
 const CULVERT = 11;
 /** How far under the road's surface the ground lies at least, m, across the road, its kerbs and its verges. */
 export const UNDER = 0.06;
+/** The road's surface over its height (`p.e`, the car's `car.e`), m. */
+export const ROAD_TOP = 0.04;
+/** The car's base over the road's height, m: its tyres stand on the surface (until 2026-12-03 its base sat
+ *  on the road's height itself, the tyres 6 cm into the road, and deeper still into the pits' apron). */
+export const RIDE = ROAD_TOP + TYRE_R - AXLE_Z;
 const MAX_DPR = 2;
 const quiet = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
@@ -98,6 +104,23 @@ function hills(seedText) {
 }
 
 /**
+ * The pits' surface at (x, y) (`pit` as scenery.js finds it): level with the road's surface beside it, two
+ * centimetres over it and over the verge (no flicker where they meet). The pits follow the road's slope along their length, as
+ * a building on a hill does (the road climbs or falls up to a metre past a hangar's ends).
+ */
+export function pitZ(track, pit, x, y) {
+  const along = (x - pit.x) * Math.cos(pit.h) + (y - pit.y) * Math.sin(pit.h);
+  return heightAt(track, pit.s + along) + ROAD_TOP + 0.02;
+}
+
+/** Points over the pits' apron and floor, 1 m or so apart (`pit` as scenery.js finds it): the ground stays under them. */
+export function pitFloor(pit) {
+  const c = Math.cos(pit.h), s = Math.sin(pit.h), L = pit.len / 2 + 1, D = pit.dep / 2, o0 = -D - pit.apron - 0.2, pts = [];
+  for (let a = -L; a <= L + 1e-6; a += L / 20) for (let o = o0; o <= D + 1e-6; o += (D - o0) / 15) pts.push([pit.x + c * a - s * o * pit.side, pit.y + s * a + c * o * pit.side]);
+  return pts;
+}
+
+/**
  * The world of `track` in `settingName`, its meshes not yet on the GPU: exported for scene3d.test.mjs,
  * which holds it to what it must look like (the ground under the road, the water in its bed, both sides
  * of the road lit alike). `groundZ(x, y)` is the ground's height exactly as its mesh has it; `streams`
@@ -106,6 +129,8 @@ function hills(seedText) {
 export function buildWorld(track, settingName) {
   // The scenery first: it finds the pits, which open the barrier the road is drawn with
   const { cells, stands, pit, marshal, banners } = scenery(track, settingName);
+  // The pits' crew and the two behind them stand on the apron and the hangar's floor
+  if (pit) for (const p of [...pit.crew, ...(pit.fans || [])]) p.z = pitZ(track, pit, p.x, p.y);
   const S = SETTINGS[settingName];
   const sky = SKY[settingName];
   const sunXY = S.sun;   // the top-down shadow's offset: the same direction here
@@ -221,17 +246,21 @@ export function buildWorld(track, settingName) {
   // over the relief between them, so where a cell's flat triangle rose above the road (in a dip, or by
   // another stretch at another height) its corners are lowered until it lies under the road, its kerbs
   // and its verges everywhere (until 2026-12-02, earth and grass showed through the road in patches)
+  // (lowers the corners of the cell's triangle under (x, y) until the ground there lies under `top`: 1 if it moved)
+  const press = (x, y, top) => {
+    const over = groundZ(x, y) - top;
+    if (over <= 0) return 0;
+    const fi = (x - x0) / G, fj = (y - y0) / G, i = Math.max(0, Math.min(nx - 1, Math.floor(fi))), j = Math.max(0, Math.min(ny - 1, Math.floor(fj)));
+    for (const [a, b] of fi - i >= fj - j ? [[i, j], [i + 1, j], [i + 1, j + 1]] : [[i, j], [i + 1, j + 1], [i, j + 1]]) H[a][b] -= over + 0.01;
+    return 1;
+  };
   for (let pass = 0; pass < 8; pass++) {
     let moved = 0;
+    // (and none through the pits' apron and floor: under them wherever they stand)
+    if (pit) for (const [x, y] of pitFloor(pit)) moved += press(x, y, pitZ(track, pit, x, y) - PIT_TOP / 2);
     for (const P of roads) for (const p of P) {
       const reach = p.w / 2 + TUNING.kerb + 0.9, top = (p.e || 0) - UNDER;
-      for (let o = -reach; o <= reach + 1e-6; o += reach / 6) {
-        const x = p.x - Math.sin(p.h) * o, y = p.y + Math.cos(p.h) * o, over = groundZ(x, y) - top;
-        if (over <= 0) continue;
-        const fi = (x - x0) / G, fj = (y - y0) / G, i = Math.max(0, Math.min(nx - 1, Math.floor(fi))), j = Math.max(0, Math.min(ny - 1, Math.floor(fj)));
-        for (const [a, b] of fi - i >= fj - j ? [[i, j], [i + 1, j], [i + 1, j + 1]] : [[i, j], [i + 1, j + 1], [i, j + 1]]) H[a][b] -= over + 0.01;
-        moved++;
-      }
+      for (let o = -reach; o <= reach + 1e-6; o += reach / 6) moved += press(p.x - Math.sin(p.h) * o, p.y + Math.cos(p.h) * o, top);
     }
     if (!moved) break;
   }
@@ -274,7 +303,7 @@ export function buildWorld(track, settingName) {
         const col = deck ? rgb(i % 2 ? COLOURS.plank : COLOURS.plankDark, 0.96 + 0.08 * ((i * 7 + k * 3) % 5) / 4)
           : !dirt ? rgb(S.road, shade0)
           : RUTS.includes(k) ? rgb(S.ruts, shade0) : rgb(S.road, shade0 * (k === 0 || k === LANES - 1 ? 1.07 : k === 3 || k === 4 ? 1.04 : 1));
-        strip(r => -r.w / 2 + (r.w * k) / LANES, r => -r.w / 2 + (r.w * (k + 1)) / LANES, 0.04, col);
+        strip(r => -r.w / 2 + (r.w * k) / LANES, r => -r.w / 2 + (r.w * (k + 1)) / LANES, ROAD_TOP, col);
       }
       if (!dirt && !deck) {
         for (const sd of [-1, 1]) strip(r => sd * (r.w / 2 - 0.45) - 0.09, r => sd * (r.w / 2 - 0.45) + 0.09, 0.05, rgb(COLOURS.line));
@@ -463,7 +492,15 @@ export function buildWorld(track, settingName) {
     lifted(at(b.x, b.y), b.x, b.y, m => addChevron(m, b));
   }
   for (const st of stands) lifted(at(st.x, st.y), st.x, st.y, m => addStand(m, st, ctx));
-  if (pit) lifted(at(pit.x, pit.y), pit.x, pit.y, m => addPit(m, pit));
+  // The pits at the road's own height, along its slope, their apron level with the road's surface where the
+  // car rolls onto it and stops (until 2026-12-03 they stood flat on the ground at the hangar's middle, up to
+  // 0.4 m off the road: the car parked on the apron with its wheels sunk into it, the owner)
+  if (pit) {
+    const pm = new Mesh(), m = at(pit.x, pit.y);
+    addPit(pm, pit);
+    for (let i = 0; i < pm.p.length; i += 3) m.p.push(pm.p[i], pm.p[i + 1], pm.p[i + 2] + pitZ(track, pit, pm.p[i], pm.p[i + 1]) - PIT_TOP);
+    m.c.push(...pm.c);
+  }
 
   for (const m of chunks.values()) m.mesh.lift = 0;
   // What could stand between the finish's camera and the car: the trees and bushes, as circles
@@ -926,14 +963,14 @@ export function escena3d(canvas) {
       pit.crew.forEach((cw, i) => {
         if (Math.hypot(cw.x - eye[0], cw.y - eye[1]) > FAN_REACH) return;
         const hop = home && i && !quiet() ? 0.18 * Math.abs(Math.sin(now / 160 + i * 1.3)) : 0;
-        mat4.pose(F, cw.x, cw.y, world.elev(cw.x, cw.y) + hop, toRoad);
+        mat4.pose(F, cw.x, cw.y, cw.z + hop, toRoad);
         R.draw(crewBufs[i][home && i ? 1 : 0], { m: F });
       });
       // The two behind the crew: hands on hips while the car is out, jumping and cheering once it is in
       (pit.fans || []).forEach((f, i) => {
         if (Math.hypot(f.x - eye[0], f.y - eye[1]) > FAN_REACH) return;
         const hop = home && !quiet() ? 0.22 * Math.abs(Math.sin(now / 150 + i * 2.1)) : 0;
-        mat4.pose(F, f.x, f.y, world.elev(f.x, f.y) + hop, toRoad);
+        mat4.pose(F, f.x, f.y, f.z + hop, toRoad);
         R.draw(pitFanBufs[i][home ? 1 : 0], { m: F });
       });
     }
@@ -979,7 +1016,7 @@ export function escena3d(canvas) {
     // The car: its shadow on the ground (further below while it flies), then its body and parts
     mat4.pose(M, x, y, ge + 0.02, h, -pose.grade);
     R.draw(carBufs.shadow, { m: M, lit: 0, tint: [1, 1, 1, Math.max(0.25, 1 - z * 0.25)], depth: false });
-    mat4.pose(M, x, y, ge + z, h, pose.pitch - pose.grade + (z > 0 && car.vz ? -car.vz * 0.02 : 0), pose.roll);
+    mat4.pose(M, x, y, ge + RIDE + z, h, pose.pitch - pose.grade + (z > 0 && car.vz ? -car.vz * 0.02 : 0), pose.roll);
     R.draw(carBufs.body, { m: M, shine: 0.55 });
     R.draw(carBufs.trim, { m: M, shine: 0.25 });
     R.draw(carBufs.glass, { m: M, shine: 1 });
@@ -1013,7 +1050,7 @@ export function escena3d(canvas) {
       if (fade > 0) {
         const GT = [1, 1, 1, 0.62 * fade], paint = PAINTS[ghost.colour] ? ghost.colour : 'pink';
         const bufs = ghostBufs[paint];
-        mat4.pose(MF, ghost.x, ghost.y, ghost.z, ghost.h, ghost.pitch);
+        mat4.pose(MF, ghost.x, ghost.y, ghost.z + RIDE, ghost.h, ghost.pitch);
         const wheels = fn => { for (const [fx, front] of [[CAR_L * 0.31, true], [-CAR_L * 0.3, false]]) for (const side of [-1, 1]) {
           mat4.pose(MW, fx, side * (CAR_W / 2 - 0.05), 0.36, 0, 0); mat4.multiply(MW, MF, MW); fn(front ? bufs.wheelFront : bufs.wheelBack);
         } };

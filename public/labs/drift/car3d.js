@@ -45,7 +45,9 @@ export const CAR3D = {
 const L = 2.1;                       // half length (the car is 4.2 m)
 const W = 0.86;                      // half width of the body (the flares stick out past it)
 const WHEELS = [1.302, -1.26];       // the axles' x (scene3d.js places the wheels there)
-const R_ARCH = 0.47, AXLE_Z = 0.36;
+const R_ARCH = 0.47;
+/** The axles' height over the car's base and the tyres' radius, m: the scene sets the base so the tyres touch the road (scene3d.js RIDE). */
+export const AXLE_Z = 0.36, TYRE_R = 0.378;
 
 /* ---------------- The profiles ---------------- */
 /** Half width at x: a rounded plan, the nose rounder than the tail. */
@@ -389,7 +391,7 @@ export function carMeshes(livery = DEFAULT) {
   const wheel = m => {
     const n = 40;
     // The tyre's cross-section, from one bead round the tread to the other: [radius, y]
-    const prof = [[0.25, 0.155], [0.31, 0.172], [0.355, 0.165], [0.372, 0.14], [0.378, 0.08], [0.378, 0], [0.378, -0.08], [0.372, -0.14], [0.355, -0.165], [0.31, -0.172], [0.25, -0.155]];
+    const prof = [[0.25, 0.155], [0.31, 0.172], [0.355, 0.165], [0.372, 0.14], [TYRE_R, 0.08], [TYRE_R, 0], [TYRE_R, -0.08], [0.372, -0.14], [0.355, -0.165], [0.31, -0.172], [0.25, -0.155]];
     const P = (a, r, y) => [Math.cos(a) * r, y, Math.sin(a) * r];
     for (let i = 0; i < n; i++) {
       const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2;
