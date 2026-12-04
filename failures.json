@@ -8868,7 +8868,11 @@
       "error": "",
       "signature": "000802302f",
       "date": "2026-12-04T16:44:24.237Z",
-      "fix": null,
+      "fix": {
+        "commit": "4e70a0bed2bdb6f4e0daa4afec886c6ed3fb24f3",
+        "date": "2026-12-04T16:50:44.969Z",
+        "stat": "1 file(s) +3 −1: changelog/drift-dust-turn.md"
+      },
       "flaky": false
     },
     {
