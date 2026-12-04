@@ -98,4 +98,11 @@ console.log('✓ input: the mark\'s bottom fifth is red, and the dot touches it 
     c.dispose();
   } finally { Object.assign(globalThis, saved); }
 }
+{
+  const { glowOf, CUES } = await import('./input.js');
+  assert.deepEqual(CUES, ['ring', 'glow'], 'the mark first, the game\u2019s way');
+  assert.equal(glowOf(0, 0).alpha, 0, 'a turn short of the push: no glow');
+  assert.ok(glowOf(0.5, 0).alpha > 0 && glowOf(0.5, 0).alpha < glowOf(0.9, 0).alpha, 'nearing the brake, it grows');
+  assert.ok(glowOf(1, 0).alpha < glowOf(1, 0.1).alpha && glowOf(1, 0).width < glowOf(1, 0.1).width, 'braking: strong red, wider');
+}
 console.log('input edge brake ok');

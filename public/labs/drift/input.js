@@ -129,6 +129,16 @@ export function edgeShape(rad, reach, tall) {
     + `<circle class="dr-shape-lock" cx="${rad}" cy="${h / 2}" r="${reach}"/></g>`
     + `<path class="dr-shape-line" d="${d}"/></svg>`;
 }
+/**
+ * The brake's cue the panel offers (the owner, 2026-12-04: «una forma mucho más minimalista … un overlay rojo en
+ * cada una de las direcciones de la pantalla … te estás acercando al freno, pero no lo estás, y una vez que estás
+ * frenado, ya un rojo fuerte»): the thumb's mark (`ring`), or no mark and a red glow from the screen's edge on
+ * the side of the bend (`glow`; the bottom edge with the brake down): it grows as the thumb nears the brake
+ * and is strong red while braking.
+ */
+export const CUES = ['ring', 'glow'];
+/** The glow for a thumb `near` (0…1) the brake and braking `brake` (0…1): { alpha, width } (width a share of the screen). */
+export const glowOf = (near, brake) => brake > 0 ? { alpha: 0.85, width: 0.38 } : { alpha: 0.45 * clamp(near, 0, 1), width: 0.08 + 0.16 * clamp(near, 0, 1) };
 /** The mark's opacity the panel offers (the owner: «dale opacity al 50 % … permite variarlo»; 30 % by default since the same day). */
 export const MARK_OPACITY = 0.3, OPACITY_RANGE = [0.2, 1];
 /**
@@ -147,11 +157,12 @@ const LIFT = 56;
  * @param {'hold' | 'auto'} [o.gas]  how the car accelerates (GAS)
  * @param {number} [o.autoBrake]  with `gas: 'auto'`, the share of the travel down where the brake begins
  * @param {boolean} [o.edgeBrake]  brake at the turn's end instead of sliding down
+ * @param {'ring' | 'glow'} [o.cue]  how the brake shows: the thumb's mark, or a glow at the screen's edge (CUES)
  * @param {number} [o.markOpacity]  the thumb's mark's opacity
  * @param {number} [o.edgePush]  then, the px pushed past full lock where the brake begins
  * @param {() => void} [o.onFirst]   called on the first input of a run (the hint leaves)
  */
-export function controls(stage, { reach = 85, gas = 'auto', autoBrake = AUTO_BRAKE, edgeBrake = false, edgePush = EDGE_PUSH, markOpacity = MARK_OPACITY, onFirst = () => {} } = {}) {
+export function controls(stage, { reach = 85, gas = 'auto', autoBrake = AUTO_BRAKE, edgeBrake = false, edgePush = EDGE_PUSH, markOpacity = MARK_OPACITY, cue = 'ring', onFirst = () => {} } = {}) {
   edgePush = clamp(edgePush, EDGE_RANGE[0], EDGE_RANGE[1]);
   markOpacity = clamp(markOpacity, OPACITY_RANGE[0], OPACITY_RANGE[1]);
   // Where the brake begins and is full, as shares of the travel: further down with the car accelerating by itself
@@ -168,6 +179,13 @@ export function controls(stage, { reach = 85, gas = 'auto', autoBrake = AUTO_BRA
 
   /** The thumb's mark, drawn just above where it landed (below it when it lands near the top), kept inside the stage. */
   function mark(t) {
+    if (cue === 'glow') {
+      const glow = document.createElement('div');
+      glow.className = 'dr-glow';
+      stage.append(glow);
+      t.ring = glow; t.glow = true;
+      return place(t);
+    }
     const ring = document.createElement('div');
     ring.className = 'dr-touch dr-touch--circle';
     // (with the brake at the turn's end the mark spans the whole way out, the push and the brake included)
@@ -192,6 +210,17 @@ export function controls(stage, { reach = 85, gas = 'auto', autoBrake = AUTO_BRA
   }
   function place(t) {
     if (!t.ring) return;
+    if (t.glow) {
+      // How near the brake: past full lock, the push against its threshold; down, the drop against where it begins
+      const brake = braking(t), side = edge ? (t.over > 0 ? t.overSide : 0) : 0;
+      const near = edge ? (t.over || 0) / edgePush : sagOf(t.x - t.x0, t.y - t.y0) / (from * drop);
+      const g = glowOf(edge && !side ? 0 : near, brake);
+      t.ring.className = `dr-glow dr-glow--${edge ? (side < 0 ? 'left' : 'right') : 'bottom'}`;
+      t.ring.classList.toggle('dr-touch--brake', brake > 0);
+      t.ring.style.setProperty('--ga', String(g.alpha));
+      t.ring.style.setProperty('--gw', `${g.width * 100}%`);
+      return;
+    }
     t.ring.style.left = `${t.gx}px`;
     t.ring.style.top = `${t.gy}px`;
     // The dot inside the mark: where the thumb is against its centre (up is not read); down, it enters the
