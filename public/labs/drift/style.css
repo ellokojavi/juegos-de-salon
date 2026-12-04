@@ -252,13 +252,17 @@ body.dr-turned .dr-stand--final { left: calc(var(--s-10) + var(--dr-safe-left));
   background: linear-gradient(to bottom, rgb(var(--ink-rgb) / 0.06) 0 var(--brake-from), rgb(var(--red-rgb) / 0.38) var(--brake-from) var(--brake-full), rgb(var(--red-rgb) / 0.6) var(--brake-full) 100%);
 }
 .dr-touch--brake { border-color: var(--red); }
-/* The brake at the turn's end (input.js edgeBrake): no red below, a thin red rim at its sides (--edge of the
-   width, set by input.js), its outline red there; the whole mark red while braking */
-.dr-touch--edge {
-  border-left-color: var(--red); border-right-color: var(--red);
-  background: linear-gradient(to right, rgb(var(--red-rgb) / 0.8) 0 var(--edge), rgb(var(--ink-rgb) / 0.06) var(--edge) calc(100% - var(--edge)), rgb(var(--red-rgb) / 0.8) calc(100% - var(--edge)) 100%);
-}
-.dr-touch--edge.dr-touch--brake { background: rgb(var(--red-rgb) / 0.55); }
+/* The brake at the turn's end (input.js edgeBrake, edgeShape): the mark spans the thumb's whole way out, a
+   circle with its poles cut flat (an SVG); a faint line where the wheel reaches full lock, a red rim at its
+   sides, the brake; no red below; the whole mark red while braking */
+.dr-touch--edge { border: 0; border-radius: 0; background: none; }
+.dr-shape { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.dr-shape-fill { fill: rgb(var(--ink-rgb) / 0.06); }
+.dr-shape-brake { fill: rgb(var(--red-rgb) / 0.8); }
+.dr-shape-lock { fill: none; stroke: rgb(var(--ink-rgb) / 0.45); stroke-width: 2; }
+.dr-shape-line { fill: none; stroke: rgb(var(--ink-rgb) / 0.5); stroke-width: 2; }
+.dr-touch--brake .dr-shape-fill { fill: rgb(var(--red-rgb) / 0.55); }
+.dr-touch--brake .dr-shape-line { stroke: var(--red); }
 .dr-touch-dot {
   /* (28 px: input.js DOT_R is its half, the brake begins as its edge touches the red) */
   position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%;

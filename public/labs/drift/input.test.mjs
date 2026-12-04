@@ -52,16 +52,21 @@ console.log('✓ input: the mark\'s bottom fifth is red, and the dot touches it 
 
 // The brake at the turn's end (the owner, 2026-12-04): only a push past full lock brakes, EDGE_PUSH px out, full EDGE_SPAN further
 {
-  const { edgeBrakeOf, edgeDot, edgeBand, DOT_R: R, EDGE_PUSH, EDGE_SPAN, EDGE_RANGE, controls } = await import('./input.js');
+  const { edgeBrakeOf, edgeDot, edgeRadius, DOT_R: R, EDGE_PUSH, EDGE_SPAN, EDGE_RANGE, MARK_OPACITY, controls } = await import('./input.js');
   assert.equal(edgeBrakeOf(0), 0, 'at full lock: no brake, a sharp turn is not a brake');
   assert.equal(edgeBrakeOf(EDGE_PUSH), 0, 'pushed up to the threshold: still none');
   assert.equal(edgeBrakeOf(EDGE_PUSH + EDGE_SPAN), 1, 'further: full brake');
   assert.ok(edgeBrakeOf(EDGE_PUSH + EDGE_SPAN / 2) > 0 && edgeBrakeOf(EDGE_PUSH + EDGE_SPAN / 2) < 1, 'graded between');
-  assert.ok(edgeBand(40) <= 6, 'the red rim is thin');
-  assert.ok(edgeDot(1, 0, EDGE_PUSH, 40) + R < 40 - edgeBand(40), 'at full lock the dot is still short of the red');
-  assert.equal(edgeDot(1, EDGE_PUSH, EDGE_PUSH, 40) + R, 40 - edgeBand(40), 'it touches the red as the brake begins');
-  assert.equal(edgeDot(1, EDGE_PUSH + EDGE_SPAN, EDGE_PUSH, 40) + R, 40, 'and reaches the rim at full brake');
-  assert.ok(EDGE_RANGE[0] <= EDGE_PUSH && EDGE_PUSH <= EDGE_RANGE[1]);
+  assert.deepEqual(EDGE_RANGE, [10, 80], 'the push goes up to 80 px (the owner, 2026-12-04)');
+  for (const push of [10, EDGE_PUSH, 80]) {
+    const r = edgeRadius(40, push);
+    assert.equal(r, 40 + push + EDGE_SPAN, `the mark grows with the push (${push} px)`);
+    assert.ok(edgeDot(40, push, 40) + R < r - EDGE_SPAN, `${push} px: at full lock the dot is short of the red`);
+    assert.ok(edgeDot(40 + push / 2, push, 40) > edgeDot(40, push, 40), `${push} px: pushing, the dot goes on out`);
+    assert.equal(edgeDot(40 + push, push, 40) + R, r - EDGE_SPAN, `${push} px: it touches the red as the brake begins`);
+    assert.equal(edgeDot(40 + push + EDGE_SPAN, push, 40) + R, r, `${push} px: and reaches the rim at full brake`);
+  }
+  assert.equal(MARK_OPACITY, 0.5, 'the mark at half opacity by default');
 
   // A thumb on a fake stage: slid all the way left it brakes and the wheel stays at full lock left; down does not brake
   const node = () => { const n = { style: { setProperty() {} }, classList: { add() {}, toggle() {} }, append() {}, remove() {} }; return n; };
