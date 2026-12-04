@@ -674,6 +674,7 @@ for (const [w, h] of [[844, 390], [390, 844]]) {
   ok(await ob.until("!!document.getElementById('orient-turn')", 3000) && await ob.evaluate("!document.getElementById('orient-ask')"), 'orient: asked once: next time straight to «Gira tu teléfono», even when the browser never answers the full screen');
   // Still upright a while: the note on the phone's rotation lock is lit (orient.js NUDGE_S)
   ok(await ob.until("!!document.querySelector('#orient-turn .dr-turn-note--lit')", 6000), 'orient: still upright, the rotation lock note is lit');
+  await ob.shot('orient-turn-lit-390');
   await ob.resize(844, 390);
   ok(await live() && await ob.evaluate("!document.getElementById('orient-turn')"), 'orient: turned sideways, the race starts');
   await ob.resize(390, 844);
