@@ -333,3 +333,37 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
 .dr-how--down .dr-how-ring { opacity: 1; }
 .dr-how--down .dr-how-finger { margin-top: 0; opacity: 1; }
 .dr-how-demo:empty { display: none; }
+
+/* ---------- Upright or sideways (orient.js; the owner, 2026-12-03) ---------- */
+/* A, «¿Cómo juegas?»: two cards, the picked one ringed in yellow; «Empezar»; «No volver a preguntar» */
+.dr-orient-cards { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-12); }
+.dr-orient-card {
+  display: flex; flex-direction: column; align-items: center; gap: var(--s-6); padding: var(--s-16) var(--s-8);
+  border-radius: var(--r-16); border: 2px solid rgb(var(--ink-rgb) / 0.15); background: rgb(var(--ink-rgb) / 0.06);
+  color: inherit; font: inherit; cursor: pointer;
+}
+.dr-orient-card.on { border-color: var(--yellow); background: rgb(var(--ink-rgb) / 0.1); }
+.dr-orient-phone { display: block; font-size: var(--fs-200); line-height: 1.15; }
+.dr-orient-phone--side { transform: rotate(-90deg); }
+.dr-orient-name { font-family: var(--font-display); font-size: var(--fs-140); color: var(--yellow); text-transform: uppercase; }
+.dr-orient-sub { font-size: var(--fs-85); color: var(--muted); text-align: center; }
+.dr-orient-check { display: flex; gap: var(--s-8); align-items: center; justify-content: center; font-size: var(--fs-85); color: var(--muted); }
+/* D, «Gira tu teléfono»: over everything until the phone is turned, or «Seguir vertical» */
+.dr-turn {
+  position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: var(--s-16); padding: var(--s-24); text-align: center; background: var(--bg1); background-image: var(--fondo);
+}
+/* (the largest step, drawn 2.4 times over: a phone you see turning) */
+.dr-turn-phone { font-size: var(--fs-200); line-height: 1; margin: var(--s-32) 0; transform: scale(2.4); animation: dr-turn 2.4s ease-in-out infinite; }
+.dr-turn h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-200); color: var(--yellow); text-transform: uppercase; }
+.dr-turn p { margin: 0; max-width: 20rem; }
+.dr-turn-note { font-size: var(--fs-85); }
+@keyframes dr-turn { 0%, 25% { transform: scale(2.4) rotate(0); } 55%, 100% { transform: scale(2.4) rotate(-90deg); } }
+@media (prefers-reduced-motion: reduce) { .dr-turn-phone { animation: none; transform: scale(2.4) rotate(-45deg); } }
+/* C: a pill over the countdown (z-index over its layer, .cuenta 50), for a few seconds */
+.dr-orient-pill {
+  position: fixed; z-index: 55; left: 50%; top: 31%; transform: translateX(-50%); max-width: calc(100% - 2 * var(--s-16));
+  padding: var(--s-10) var(--s-16); border-radius: var(--r-pill); background: rgb(var(--well-rgb) / 0.55); color: var(--ink);
+  font-weight: 700; font-size: var(--fs-100); text-align: center; text-shadow: var(--shadow-text); pointer-events: none;
+  animation: fadeIn 0.3s both;
+}
