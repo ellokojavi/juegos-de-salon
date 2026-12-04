@@ -13,6 +13,9 @@ import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
 import { doubleTap } from '../double-tap.mjs';
 
+const { STAND_NAMES } = await import('../../../public/labs/drift/cover-board.js');
+// (the stand-ins' made-up names, cover-board.js: a rival or a row by one of them is a stand-in)
+const STAND = new RegExp(STAND_NAMES.map(x => x.n).join('|'));
 const SITE = process.env.SITE || 'http://localhost:8765';
 const OUT = output();
 const URL = SITE + '/labs/drift/?test';
@@ -362,7 +365,7 @@ for (const width of [375, 320]) {
   // the others' «+n,n»; ghosts with no name are «Fantasma n»
   ok(await b.until("window.__drift.standings.length === window.__drift.ghosts + 1 && window.__drift.standings.every(r => r[2] !== '')", 8000), `${width}: standings: a row for each car, with its gap`);
   const st = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.standings)'));
-  ok(st.some(r => r[0] === 'Tú') && st.every(r => r[0] === 'Tú' || r[0] === 'Tu récord' || /^Fantasma( \d)?$/.test(r[0])) && st[0][2] === 'Líder' && st.slice(1).every(r => /^\+\d+[.,]\d$/.test(r[2])), `${width}: standings: «Tú» and the ghosts, the leader and the gaps to it (${JSON.stringify(st)})`);
+  ok(st.some(r => r[0] === 'Tú') && st.every(r => r[0] === 'Tú' || r[0] === 'Tu récord' || /^Fantasma( \d)?$/.test(r[0]) || STAND.test(r[0])) && st[0][2] === 'Líder' && st.slice(1).every(r => /^\+\d+[.,]\d$/.test(r[2])), `${width}: standings: «Tú» and the ghosts, the leader and the gaps to it (${JSON.stringify(st)})`);
   await b.shot(`ghost-${width}`);
   // Three laps (the redesign A4): the HUD counts them; a gate passed flashes no split against the ghost
   // (the owner, 2026-12-03: «No la incluyas porque ahora tenemos la tabla de posiciones always-on»)
@@ -483,7 +486,7 @@ for (const width of [375, 320]) {
     // them names borrowed from the all-round ranking for now, and the player's own row
     const board = JSON.parse(await b.evaluate("JSON.stringify([...document.querySelectorAll('#board .rk-fila')].map(f => f.innerText.replace(/\\s+/g, ' ').trim()))"));
     ok(/^🥇 /.test(board[0]) && /^🥈 /.test(board[1]) && /^🥉 /.test(board[2]) && board.every((x, i) => (i ? /\d:\d\d\.\d \+\d+,\d$/ : /\d:\d\d\.\d$/).test(x)), `320: cover ranking: medals and times (${JSON.stringify(board)})`);
-    ok(board.some(x => /Jiri|Mica|Pedro|Sofía/.test(x)) && !board.some(x => /Rayo/.test(x)), '320: cover ranking: the stand-ins from the all-round ranking, no impossible time');
+    ok(board.some(x => STAND.test(x)) && !board.some(x => /Rayo|Jiri|Mica|Pedro|Sofía/.test(x)), '320: cover ranking: the stand-ins by made-up names, no real player, no impossible time');
     ok(board.some(x => /Eva \(tú\)/.test(x)), "320: cover ranking: the player's own row");
     // As every game's cover (C-8, cover-dialogs): «Empezar», then «📖 Instrucciones» and «👤 Entrar» in one
     // row, the steps folded into a dialog; the ranking with its tabs «Siempre», «Semana» and «Amigos»
