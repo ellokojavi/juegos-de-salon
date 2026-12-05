@@ -89,7 +89,7 @@ export const brakeOf = (dy, from = BRAKE_FROM) => clamp((dy - from) / (brakeFull
 /**
  * The brake at the turn's end (the owner, 2026-12-04: «en vez de hacer hacia abajo con el dedo para frenar,
  * el freno se active cuando una curva es extrema»), picked in the 🔧 panel (`edgeBrake`): past full lock, the
- * thumb pushed EDGE_PUSH px further out (70 by default since the owner's settings of 2026-12-04; the panel sets it, EDGE_RANGE, up to 80 px the same day: «necesito más
+ * thumb pushed EDGE_PUSH px further out (140 by default since the owner's settings of 2026-12-04, 70 before; the panel sets it, EDGE_RANGE, up to 80 px the same day: «necesito más
  * rango») brakes, fully EDGE_SPAN px beyond, while the wheel stays at full lock that way, so the car brakes
  * without leaving the bend. A sharp turn alone never reaches it (the owner: «el esfuerzo hecho por el usuario
  * sea por sobre lo normal»). The brake down is off then (↓ still brakes).
@@ -98,7 +98,7 @@ export const brakeOf = (dy, from = BRAKE_FROM) => clamp((dy - from) / (brakeFull
  * wheel reaches full lock, the push beyond it, and a red rim, EDGE_SPAN px, the brake; its edge touches the red
  * as the brake begins, the rim as it is full, and the whole mark turns red while braking.
  */
-export const EDGE_PUSH = 70, EDGE_RANGE = [10, 160], EDGE_SPAN = 15;
+export const EDGE_PUSH = 140, EDGE_RANGE = [10, 160], EDGE_SPAN = 15;
 /** The brake for a thumb pushed `over` px past full lock, the brake beginning `push` px out. */
 export const edgeBrakeOf = (over, push = EDGE_PUSH) => clamp((over - push) / EDGE_SPAN, 0, 1);
 /** The mark's radius with the brake at the turn's end: full lock, the push, the brake's span. */
@@ -143,9 +143,9 @@ export const CUES = ['ring', 'glow'];
  * o a punto de frenar»). Before: the thumb's whole way, from the middle (the owner, 2026-12-04:
  * «más gradual … que no se encuentre con una sorpresa de rojo … reduce el radio … al 75 %»): its strength is
  * GLOW_ALPHA × way^curve (a higher curve keeps it faint longer), its reach into the screen `width` × (0.3 + 0.7 ×
- * way). The panel sets the width (GLOW_WIDTH, 0.38 × 0.75 by default; GLOW_WIDTHS) and the curve (GLOW_CURVES).
+ * way). The panel sets the width (GLOW_WIDTH, 0.2 by default since the owner, 2026-12-04; GLOW_WIDTHS) and the curve (GLOW_CURVE 7 by default, the same day; GLOW_CURVES).
  */
-export const GLOW_ALPHA = 0.85, GLOW_WIDTH = 0.28, GLOW_WIDTHS = [0.1, 0.5], GLOW_CURVE = 2, GLOW_CURVES = [1, 8];
+export const GLOW_ALPHA = 0.85, GLOW_WIDTH = 0.2, GLOW_WIDTHS = [0.1, 0.5], GLOW_CURVE = 7, GLOW_CURVES = [1, 8];
 /** The glow for a thumb `way` (0…1) to the full brake: { alpha, width } (width a share of the screen). */
 export function glowOf(way, width = GLOW_WIDTH, curve = GLOW_CURVE) {
   const k = clamp(way, 0, 1);

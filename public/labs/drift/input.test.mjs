@@ -67,7 +67,7 @@ console.log('✓ input: the mark\'s bottom fifth is red, and the dot touches it 
     assert.equal(edgeDot(40 + push + EDGE_SPAN, push, 40) + R, r, `${push} px: and reaches the rim at full brake`);
   }
   assert.equal(MARK_OPACITY, 0.3, 'the mark at 30 % by default (the owner, 2026-12-04)');
-  assert.equal(EDGE_PUSH, 70, 'the push 70 px by default (the owner, 2026-12-04)');
+  assert.equal(EDGE_PUSH, 140, 'the push 140 px by default (the owner, 2026-12-04)');
 
   // A thumb on a fake stage: slid all the way left it brakes and the wheel stays at full lock left; down does not brake
   const node = () => { const n = { style: { setProperty() {} }, classList: { add() {}, toggle() {} }, append() {}, remove() {} }; return n; };
@@ -109,15 +109,15 @@ console.log('✓ input: the mark\'s bottom fifth is red, and the dot touches it 
   } finally { Object.assign(globalThis, saved); }
 }
 {
-  const { glowOf, CUES, GLOW_WIDTH, GLOW_ALPHA } = await import('./input.js');
+  const { glowOf, CUES, GLOW_WIDTH, GLOW_CURVE, GLOW_ALPHA } = await import('./input.js');
   assert.deepEqual(CUES, ['ring', 'glow'], 'the mark first, the game\u2019s way');
   assert.equal(glowOf(0).alpha, 0, 'the thumb in the middle: no glow');
-  const steps = [0.2, 0.4, 0.6, 0.8, 0.9, 1].map(k => glowOf(k).alpha);
+  const steps = [0.2, 0.4, 0.6, 0.8, 0.9, 1].map(k => glowOf(k, GLOW_WIDTH, 2).alpha);
   assert.ok(steps.every((a, i) => i === 0 || a > steps[i - 1]), 'it grows all the way');
-  assert.ok(steps.every((a, i) => i === 0 || a - steps[i - 1] < 0.3), 'with no jump to strong red (the owner, 2026-12-04)');
+  assert.ok(steps.every((a, i) => i === 0 || a - steps[i - 1] < 0.3), 'with no jump to strong red at a gentle curve (the owner, 2026-12-04)');
   assert.ok(glowOf(0.5).alpha < 0.25, 'half way, still faint');
   assert.equal(glowOf(1).alpha, GLOW_ALPHA, 'strong at the full brake');
-  assert.ok(Math.abs(GLOW_WIDTH - 0.38 * 0.75) < 0.01 && glowOf(1).width === GLOW_WIDTH, 'its reach three quarters of the first one');
+  assert.ok(GLOW_WIDTH === 0.2 && GLOW_CURVE === 7 && glowOf(1).width === GLOW_WIDTH, 'the owner\u2019s defaults: width 0.2, curve 7 (2026-12-04)');
   assert.ok(glowOf(0.5, 0.28, 3).alpha < glowOf(0.5, 0.28, 1).alpha, 'a higher curve keeps it faint longer');
 }
 console.log('input edge brake ok');
