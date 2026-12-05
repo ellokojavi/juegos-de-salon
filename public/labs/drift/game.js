@@ -238,11 +238,16 @@ function paintBoard() {
 
 /** The cover's «Esta semana: <name>» and the course's shape (the owner, 2026-12-02); none without a name. */
 function paintWeek() {
-  const def = stage(), name = def && courseName(def.id), box = $('#week');
-  box.hidden = TEST || !name;
+  const def = stage(), name = def && courseName(def.id), box = $('#week'), shape = $('#week-shape');
+  box.hidden = TEST;
   if (box.hidden) return;
-  $('#week-name').textContent = fmt(T.thisWeek, { name });
-  outline($('#week-shape'), builtOf(def));
+  // (without a name, the card keeps whom you race; the shape and the name step aside)
+  box.classList.toggle('dr-week--plain', !name);
+  shape.hidden = !name;
+  $('#week-kicker').textContent = name ? T.weekKicker : '';
+  $('#week-name').textContent = name || '';
+  box.setAttribute('aria-label', name ? fmt(T.thisWeek, { name }) : '');
+  if (name) outline(shape, builtOf(def));
 }
 
 /** Works the rivals out for the stage the cover shows (kept while it does it, if it is the same stage). */
@@ -265,8 +270,7 @@ function refreshRivals() {
  */
 function paintRivals() {
   const box = $('#ghost-rivals');
-  box.hidden = TEST;
-  if (box.hidden) return;
+  if (TEST) return;
   // (one race, no choice: the record, then the rivals above it)
   const def = stage(), own = def && loadGhost(def.id, builtOf(def).length), d = RV.data;
   // One sentence on exactly who (the owner, 2026-12-04: «juegas contra ti mismo y 2 mejores jugadores: …»,
@@ -279,9 +283,11 @@ function paintRivals() {
     const items = [own && d.rivals.length ? T.vsSelf : null, names.length === 2 ? fmt(T.vsTwo, { names: list.format(names) }) : names[0] || null, bots ? T.rivalsBots[Math.min(bots, T.rivalsBots.length) - 1] : null].filter(Boolean);
     lines.push(items.length ? fmt(T.vsLine, { list: list.format(items) }) : T.rivalsNone);
   }
-  if (own) lines.push(fmt(T.mineBest, { clock: finalClock(own.time) })); else lines.push(T.mineFirst);
+  // (the record's clock stands out, in the ranking's yellow)
+  const [pre, post] = T.mineBest.split('{clock}');
+  const record = own && el('span', { class: 'dr-week-record' }, pre, el('b', {}, finalClock(own.time)), post);
   // (the player's place is the ranking's, under it: one number, not two)
-  const nodes = lines.map(x => el('span', {}, x));
+  const nodes = [...lines.map(x => el('span', {}, x)), record || el('span', {}, T.mineFirst)];
   // (signing in is the cover's «👤 Entrar», as on every cover: no line of its own here)
   box.replaceChildren(...nodes);
 }
