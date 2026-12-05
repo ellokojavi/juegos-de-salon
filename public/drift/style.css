@@ -360,6 +360,7 @@ body.jugando.dr-turned .dr-tune { max-height: 85vw; max-height: 85dvw; }
 .dr-week-record b { font: 900 var(--fs-100) var(--font-num); color: var(--yellow); }
 .dr-rivals a { color: var(--cyan); }
 .dr-livery-who a { color: var(--cyan); }
+#result-ghost a { color: var(--cyan); }
 .dr-dot { display: inline-block; width: 1.5rem; height: 1.5rem; border-radius: var(--r-pill); background: var(--c); box-shadow: 0 0 0 2px var(--ink); vertical-align: middle; }
 .dr-number button { flex: 0 0 2.75rem; font-size: var(--fs-120); color: var(--ink); }
 .dr-number input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; color: var(--ink); text-align: center; font: 900 var(--fs-120) var(--font-body); appearance: textfield; -moz-appearance: textfield; }
