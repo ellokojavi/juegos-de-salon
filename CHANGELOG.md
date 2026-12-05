@@ -1,5 +1,113 @@
 # Changelog
 
+## 1.64.2 — 2026-12-04
+- **Derrape (lab), getting ready to launch**: a clean run on the week's course also counts on a global Derrape table for Rankings (the score and the time scaled to an 80 s course, so courses of every length compare), and the privacy page has its line, both shown only once the game launches.
+
+## 1.64.1 — 2026-12-04
+- **In the lab (flag `splash-lock`): the page stays still behind a splash.** From the moment a news window is chosen until it closes, the home page behind it no longer scrolls up, down or sideways (a phone's pull-to-refresh included), takes no tap on a game or icon and keeps no focus, so nothing interrupts the window's show; only the window itself scrolls when it does not fit. Players see no change until the owner turns it on from its `/labs/` card. `tools/e2e/splash/lock.mjs` checks it with real taps.
+
+## 1.64.0 — 2026-12-04
+- **Derrape (lab): the circuit at your own hour.** The sky, the light and the far mountains follow the phone's clock: dawn, morning, midday, afternoon, sunset and night (with stars), so the same circuit looks different through the day. The look only: times compare at any hour. The 🔧 panel can pick an hour to look at.
+
+## 1.63.3 — 2026-12-04
+- **Derrape (lab): the instructions follow the brake you drive with.** With the brake past the turn (🔧 «Cómo frenas»), the cover and the race's hint say «para frenar, empújalo más allá del giro» instead of «hacia abajo».
+
+## 1.63.2 — 2026-12-04
+- **Derrape (lab): the cover's 🛞 turns on its own axle**, no longer wobbling: the turn's centre is the glyph's ink, measured on each phone, not its text box.
+
+## 1.63.1 — 2026-12-04
+- **Derrape (lab)**: the boost pads pay: a pad adds to the turbo that burns (up to 3 s) and links the streak; short pads now wait 15 m past the slowest bends, on their outside, pushing 1 s; no pad pushes into a hairpin's brake; the arch leaves the start straight for the longest other one, kept free of jumps. Boards and ghosts start over (era c, ghost v5); pars and medals raced again. New `drift-tracks.mjs --par`.
+
+## 1.63.0 — 2026-12-04
+- **Derrape (lab): your car gets a design.** Under the colour and the number, «Tu auto» now offers a design: Liso, Píxel, Degradé, Atardecer, Holográfico, Llamas and Noche estrellada, painted from the chosen colour on the 3D car and the car from above. Three more are the week's champion's prizes, one per week won and in this order: Cuadros (a chequered tail), Dorado (gold, with the stripes in the chosen colour) and Bandera (the profile's flag printed over the car). They follow the profile, so they come back on a new phone.
+
+## 1.62.7 — 2026-12-04
+- **Derrape (lab): «Nuevo circuito en X días» on the week's card**, a small pill next to «Esta semana» («mañana» on the last day).
+
+## 1.62.6 — 2026-12-04
+- **Derrape (lab): the cover's 🛞 spins now and then.** It rests, speeds up, turns fast on its axle and slows to a rest again; still for players who ask for reduced motion.
+
+## 1.62.5 — 2026-12-04
+- **Derrape (lab): the week's card on the cover.** The circuit drawn large on the left, as tall as the text; on the right «Esta semana», the course's name in the display face, whom you race and your record with its time in yellow, in one card, each line with its emoji (🏎️ whom you race, ⏱️ the record, 👻 the first run).
+
+## 1.62.4 — 2026-12-04
+- **Derrape (lab)**: the instructions on the cover and under the car at the start are two lines with the default controls; the turbo streak reads «🔥 3x» («🔥 5x!» from five on); no «⭐ Mejor vuelta» on a two-lap race; the 🔧 button sits under the minimap.
+
+## 1.62.3 — 2026-12-04
+- **Derrape (lab)**: with the 🔧 panel's brake cue on 🚫 Nada, the brake lights flare while braking: a red halo round each light and a red glow on the road behind the car, as strong as the brake.
+
+## 1.62.2 — 2026-12-04
+- **Derrape (lab)**: the 🔧 panel's «Cómo se ve el freno» offers 🚫 Nada too: no circle and no red edge, to try the brake unannounced.
+
+## 1.62.1 — 2026-12-04
+- **Owner tools**: `live-look.mjs` fails a page with console errors; the release check alone proves the code is live, so `--until` never re-fetches a file, and a visual check is kept for what the player sees (docs/MERGING.md step 6).
+
+## 1.62.0 — 2026-12-04
+- **Drift (lab): weather.** Each race rolls its weather (clear, drizzle, rain, mist or humid haze): it changes the sky, the fog, the wet road and brings rain, never the car's speed. The lab panel can pick one to look at it.
+
+## 1.61.9 — 2026-12-04
+- **Derrape (lab)**: the owner's defaults for the turning brake: extra push 140 px, red edge width 0.2, how slowly it turns red 7.
+
+## 1.61.8 — 2026-12-04
+- **Tests no longer fill the disk** (D-636): each end-to-end Chrome's profile is slimmed to its stored data when it closes (100 to 200 MB less a phone), and a nightly `clean-temp` job on the Mac mini removes the temp folders and Chrome profiles nothing wrote to for two days. On 2026-12-04 they were 77 GB and the Mac mini's disk was full.
+
+## 1.61.7 — 2026-12-04
+- **Derrape (lab)**: the pits come alive: spare wheels on a rack and in heating blankets, an engine hoist, a compressor, a fuel rig, a trolley jack, a pegboard of tools over a workbench, the engineers' desk of screens, a timing monitor, headsets on a rail, strip lights, and mechanics and engineers in headsets at work behind the crew.
+
+## 1.61.6 — 2026-12-04
+- **Derrape (lab)**: with the brake at the turn's end, a thumb held at the edge now keeps braking; a small tremble back eases it by as much instead of dropping it. The red edge starts only past full lock, so plain turning stays clear (a tester's feedback).
+
+## 1.61.5 — 2026-12-04
+- **Drift (lab): the panel asks more of the brake.** «Extra push to brake» now goes up to 160 px (was 80) and «How slowly it turns red» up to 8 (was 4).
+
+## 1.61.4 — 2026-12-04
+- **Drift (lab): one race, no choice**: every run races the player's own record, under their name and a 👻, and the two players just above them; where there are not two, computer drivers faster than the player fill in. Under the week's course one sentence says exactly who («Juegas contra ti mismo y 2 jugadores mejores: Sole y Luis.»), then the record's time.
+
+## 1.61.3 — 2026-12-04
+- **Derrape (lab)**: the red edge comes in gradually with the thumb's whole way (the turn, the push, the brake) instead of jumping to strong red, and reaches three quarters as far into the screen (28 %). Two new 🔧 panel sliders tune it: «Ancho del borde rojo» and «Cuánto tarda en enrojecer».
+
+## 1.61.2 — 2026-12-04
+- **Derrape (lab)**: a new 🔧 panel choice, «Cómo se ve el freno»: the thumb's circle (as before) or 🟥 a red edge: no mark at all, a red glow from the screen's edge on the side of the bend that grows as the thumb pushes toward the brake and turns strong red while braking (the bottom edge with the brake down).
+
+## 1.61.1 — 2026-12-04
+- **Derrape (lab)**: new defaults from the owner's testing: thumb travel 70 px, the turning brake's extra push 70 px, the thumb's mark at 30 % opacity. A phone that saved the panel before gets them (view v9).
+
+## 1.61.0 — 2026-12-04
+- **Derrape (lab): Mercer Island is an island.** Driven anticlockwise, with the lake along the car's right the whole lap, the look of the Pacific Northwest: tall firs thick on both sides with big houses among them, beaches of black sand down to the water with people on them, and a snowy volcano across the lake; its long shoreline straights now wind through coves. In the 🔧 panel right after the four new circuits.
+- **Derrape (lab): every circuit is as hard to drive as the others, bends included**, not only in time: each asks about as many bends to brake or drift for a minute, as much drifting, as many turbos and as many hits on the wall as the rally's circuits. The desert gained hard corners, the city's corners are sharp but no longer hairpin after hairpin, and the woods keep two hairpins and a red bend on gentler hills.
+- **Derrape (lab): the boost pads and the arch stay on narrow roads** (the woods and the island): they stood partly off the road.
+- **Tools: `preview-ready.mjs` takes a PR number** (or #n) and checks that PR's branch and head commit; given a number it used to wait on a preview folder that never exists.
+
+## 1.60.0 — 2026-12-04
+- **Derrape (lab): four new circuits, each a place with a road of its own**, in the 🔧 panel: 🏜️ Médanos del Alba (desert at dawn: a wide dirt road with loose sand beside it, long straights, sweepers and crests to fly), 🏞️ Lago Dorado (golden hour: bends linked round a lake, over it on a bridge, big hills), 🌃 Barrio Neón (night: narrow streets of near-90° corners and chicanes between lit buildings, concrete walls, an underpass) and 🌲 Los Robles (a narrow earth road through a dense wood, S after S, two hairpins). Each setting keeps its own rules (`profiles.js`), every pair differs in three measures at least, and every circuit has a red bend at least.
+- **Derrape (lab): the medals are set per circuit**, so the same driver scores the same anywhere: on every circuit the intermediate earns about silver (81) and the novice about bronze (70), within 3 points.
+- **End-to-end tests no longer shoot another worktree's site**: the same-tree guard also compares every file the branch changed under `public/`, not only `games.js`.
+
+## 1.59.65 — 2026-12-04
+- **Derrape (lab)**: the turning brake's extra push goes up to 80 px. With it on, the thumb's mark spans the whole way out (full lock, the push, the red rim) and grows sideways with the setting, a circle with its poles cut flat (as tall as before: the thumb only moves across) and the dot follows the thumb px for px; a faint line marks where full lock is. The circle is at half opacity by default, with a new «Opacidad del círculo» slider (20–100 %) in the 🔧 panel.
+
+## 1.59.64 — 2026-12-04
+- **Derrape (lab)**: the 🔧 panel no longer offers «Cómo giras» nor «Cómo aceleras»: the thumb slides in the circle and the car accelerates by itself on every phone. The two other ways to steer (by the finger's place, beside the car) are gone with their code, texts and tests.
+
+## 1.59.63 — 2026-12-04
+- Derrape (lab) shows a car wheel 🛞 as its icon instead of the chequered flag; the flag stays for the finish line.
+- Derrape end-to-end: the second finger's tap is checked in the same call as the tap, so a slow CI runner no longer lets the moment pass (it failed on two PRs).
+
+## 1.59.62 — 2026-12-04
+- **Drift (lab): the dust and smoke of a turn grow with how tight it is**: a wide sweeper raises a little, a hairpin a big cloud, with more, bigger and longer-lived puffs thrown back off the rear wheels.
+
+## 1.59.61 — 2026-12-04
+- **Derrape (lab)**: the 🔧 panel can now brake at the turn's end instead of with the thumb down ("Cómo frenas"). With the thumb at full lock, pushed further out past a threshold (20 px by default, a slider from 10 to 40), the car brakes, fully 15 px beyond, with the wheel kept at full lock that way; a sharp turn alone never brakes. The thumb's mark shows a thin red rim at its sides, the dot nears it as the push grows, and the whole mark turns red while braking.
+
+## 1.59.60 — 2026-12-04
+- **Drift (lab): the stand-ins on each course's ranking go by made-up names** no player has, so they are never taken for real testers; they live only on the phone, so at the launch they go and the testers' times stay. A run finished without a profile now says its time is not on the ranking and links the profile page (the record goes up by itself once there is one).
+
+## 1.59.59 — 2026-12-04
+- **Workshop:** the push guard stops a push whose changelog entry the tests would refuse (no `level:` first line), so a hand-written entry no longer turns `tests` red.
+
+## 1.59.58 — 2026-12-04
+- **Documentation caught up.** The end-to-end guide now names the start-steps test.
+
 ## 1.59.57 — 2026-12-03
 - **Derrape (lab): upright or sideways is chosen on the cover**, beside «Empezar» (a phone upright, a phone on its side). Horizontal turns the race itself from the countdown, so it works with the phone's rotation locked and never waits for a turn; the cover and the result stay upright. The «¿Cómo juegas?» window, «Gira tu teléfono» and the pill are gone (the owner: the turn screen got stuck).
 

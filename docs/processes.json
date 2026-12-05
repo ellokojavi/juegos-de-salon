@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "5d96bcba76881c33a71555d975c45543eef37305",
+  "checkedUpTo": "a0f39d213995e2c9ea3f6128fbd9f4253aece7c8",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -1484,6 +1484,41 @@
       "signatures": [
         "000802302f"
       ]
+    },
+    {
+      "key": "drift-e2e-behavior-change",
+      "what": "CI end-to-end: drift/game.mjs · ✗ 320: rivals: the standings follow the race (the gaps change)",
+      "seen": [
+        {
+          "date": "2026-12-02T22:09:48.785Z",
+          "what": "#2076 end-to-end: drift/game.mjs",
+          "commit": "e247909d890d58424941b68ff97a99cffb6ba7a2"
+        },
+        {
+          "date": "2026-12-02T22:43:26.496Z",
+          "what": "#2077 end-to-end: drift/game.mjs",
+          "commit": "180ca859d4b51a692262f21b39478a55a510863f"
+        },
+        {
+          "date": "2026-12-04T16:50:31.404Z",
+          "what": "#2120 end-to-end: drift/game.mjs",
+          "commit": "39658df3070abb586477a89753a94c9cadf38cb2"
+        },
+        {
+          "date": "2026-12-04T16:53:02.188Z",
+          "what": "#2121 end-to-end: drift/game.mjs",
+          "commit": "8f7950eb8d4f5514a348038ccd576ab9aedf23c7"
+        }
+      ],
+      "mechanism": {
+        "date": "2026-12-05",
+        "what": "none added: each red was drift/game.mjs catching a Derrape (lab) behaviour change inside the same PR, fixed there before merge; the end-to-end gate is the mechanism",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2153"
+      },
+      "signatures": [
+        "2af9f7d892",
+        "05383009bf"
+      ]
     }
   ],
   "mechanisms": [
@@ -1756,6 +1791,18 @@
       "key": "changelog-entry-no-level",
       "what": "push-guard.mjs badChangelog stops a push whose changelog entry parseEntry refuses (push-guard.test.mjs)",
       "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2118"
+    },
+    {
+      "date": "2026-12-05",
+      "key": "drift-e2e-behavior-change",
+      "what": "none added: each red was drift/game.mjs catching a Derrape (lab) behaviour change inside the same PR, fixed there before merge; the end-to-end gate is the mechanism",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2152"
+    },
+    {
+      "date": "2026-12-05",
+      "key": "drift-e2e-behavior-change",
+      "what": "none added: each red was drift/game.mjs catching a Derrape (lab) behaviour change inside the same PR, fixed there before merge; the end-to-end gate is the mechanism",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2153"
     }
   ],
   "queueDone": [
@@ -1776,12 +1823,12 @@
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-12-04",
-      "to": "5d96bcba76881c33a71555d975c45543eef37305"
+      "date": "2026-12-05",
+      "to": "a0f39d213995e2c9ea3f6128fbd9f4253aece7c8"
     },
     "usability": {
-      "date": "2026-12-04",
-      "to": "5d96bcba76881c33a71555d975c45543eef37305"
+      "date": "2026-12-05",
+      "to": "a0f39d213995e2c9ea3f6128fbd9f4253aece7c8"
     },
     "ideas": {
       "date": "2026-12-03",
@@ -2136,6 +2183,14 @@
       "issue": null,
       "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2118",
       "note": "dispatched docs (#2117, criteria met) + usability (no fixes, 477 checks green); collected 24 entries; mechanism changelog-entry-no-level (signature 000802302f); flags snapshot matched; durations not remeasured (ci-health's pattern)"
+    },
+    {
+      "date": "2026-12-05",
+      "from": "5d96bcba76881c33a71555d975c45543eef37305",
+      "to": "a0f39d213995e2c9ea3f6128fbd9f4253aece7c8",
+      "issue": null,
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2153",
+      "note": "dispatched docs (#2152, criteria met) + usability (no fixes, tournament green); collected 34 entries; drift signatures promoted, no mechanism needed; flags snapshot matched; durations green 542 s"
     }
   ],
   "ownerDecisions": [
