@@ -302,7 +302,12 @@ body.dr-turned .dr-stand--final { left: calc(var(--s-10) + var(--dr-safe-left));
 .dr-livery-body { display: grid; grid-template-columns: auto 1fr; gap: var(--s-10); align-items: center; margin-bottom: var(--s-10); }
 .dr-livery-car { height: 6.5rem; }
 .dr-colours { display: grid; grid-template-columns: repeat(3, 1fr); }
-.dr-livery-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--s-8); }
+/* The car's design (patterns.js): a wrap of chips, the prizes faded with their lock */
+.dr-patterns { display: grid; grid-template-columns: 1fr 1fr; margin-top: var(--s-10); }
+.dr-patterns button { padding-block: var(--s-6); font-size: var(--fs-90); }
+.dr-patterns button.locked { opacity: 0.55; }
+.dr-livery-locked { margin: var(--s-6) 0 0; font-size: var(--fs-90); color: var(--muted); }
+.dr-livery-row { display: grid; grid-template-columns: minmax(8.5rem, 1fr) minmax(0, 1.4fr); gap: var(--s-8); }
 .dr-livery-who { margin: 0; align-self: center; font-size: var(--fs-90); color: var(--muted); }
 /* Who the rivals are, under the choice of ghost (rivals.js): one line each, quiet */
 /* The week's course on the cover: its shape and «Esta semana: …» on one line (the owner, 2026-12-02) */

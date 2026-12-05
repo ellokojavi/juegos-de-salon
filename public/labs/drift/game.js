@@ -39,6 +39,7 @@ import { minimap, outline } from './minimap.js';
 import { raceAudio } from './audio.js';
 import { COLOURS, NUMBER, current as livery, choose as chooseLivery, flagOf, ghostColour } from './livery.js';
 import { carSprite } from './car2d.js';
+import { PATTERNS, usable } from './patterns.js';
 import { garage } from './garage.js';
 import { scoreOf, sectors, squares } from './result.js';
 import { park, parked } from './finale.js';
@@ -392,6 +393,8 @@ function renderLivery() {
   $('#livery-title').textContent = T.liveryTitle;
   const colours = $('#livery-colours'), num = $('#livery-number'), car = $('#livery-car'), who = $('#livery-who');
   colours.setAttribute('aria-label', T.liveryColour);
+  const patterns = $('#livery-patterns');
+  patterns.setAttribute('aria-label', T.liveryPattern);
   if (showroom === undefined) showroom = garage($('#livery-3d'));
   // Folded until it is opened: the head shows the car turning and what it carries
   const head = $('#livery-head');
@@ -404,7 +407,7 @@ function renderLivery() {
     showroom?.show(lv);
     // Folded, what the car carries: its colour, its number, its flag and name
     const driver = lv.name ? [flagOf(lv.co), lv.name].filter(Boolean).join(' ') : '';
-    $('#livery-line').textContent = [T.colours[lv.colour], lv.number, driver].filter(Boolean).join(' · ');
+    $('#livery-line').textContent = [T.colours[lv.colour], lv.pattern !== 'plain' && T.patterns[lv.pattern], lv.number, driver].filter(Boolean).join(' · ');
     // Where the name comes from: the profile; without one, a link to make it
     if (lv.name) who.textContent = T.liveryWho;
     else {
@@ -415,6 +418,16 @@ function renderLivery() {
       type: 'button', class: lv.colour === k ? 'on' : '', 'aria-pressed': String(lv.colour === k), 'aria-label': T.colours[k], 'data-colour': k,
       onClick: () => { SFX.tap(); set({ colour: k }); },
     }, el('span', { class: 'dr-dot', style: `--c: ${c}` }))));
+    // The design (patterns.js): the free ones, then the prizes, locked until the week is won
+    const locked = $('#livery-locked');
+    patterns.replaceChildren(...PATTERNS.map(k => {
+      const open = usable(k), on = lv.pattern === k;
+      return el('button', {
+        type: 'button', class: [on ? 'on' : '', open ? '' : 'locked'].filter(Boolean).join(' '), 'aria-pressed': String(on), 'data-pattern': k,
+        'aria-disabled': String(!open),
+        onClick: () => { SFX.tap(); if (open) { locked.hidden = true; set({ pattern: k }); } else { locked.textContent = T.liveryLocked; locked.hidden = false; } },
+      }, (open ? '' : '🔒 ') + T.patterns[k]);
+    }));
     if (document.activeElement !== num) num.value = lv.number;
     // The car itself, pointing up as it races, from the race's own sprite (drawn y up, as the scenes do)
     const dpr = Math.min(3, window.devicePixelRatio || 1), h = car.clientHeight || 104, art = carSprite(h * dpr / 4.9, lv);

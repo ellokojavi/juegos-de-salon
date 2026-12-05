@@ -409,6 +409,14 @@ no laps, no squares on the screen.
   `almacen`, so tests and localhost use the test store).
 - `relief.js`, `notes.js`, `ghost.js`, `result.js`, `minimap.js`, `finale.js`, `livery.js`,
   `cheer.js`, `audio.js`: as their headers say; each has its test.
+- `patterns.js`: the car's design, a third choice under the colour and the number (the owner, 2026-12-04:
+  «una dimensión de "pattern" … que una opción sea "liso"»): Liso, Píxel, Degradé, Atardecer, Holográfico,
+  Llamas and Noche estrellada, each painted from the chosen colour (one colour a triangle in 3D, a 6 cm
+  square from above), and three prizes for the week's champion, shown locked (🔒, a tap says how to win
+  them): Meta (a chequered tail), Dorado (gold, the stripes in the chosen colour) and Bandera (the
+  profile's flag printed over the car, plain without one). Kept with the livery (`pattern`); a prize this
+  phone does not hold (`juegos-de-salon:drift:prizes`) reads as plain. Awarding them to the champion, kept
+  on the account, is still to come. The ghosts race in their colour, without a design.
 - `livery.js`, `font5x7.js`, `flagpix.js`, `garage.js`: the car's colour and number (kept) with the
   profile's name and country (`current()`: `{ colour, number, name, co }`), the 5 × 7 font the name is
   painted in (no textures: each run of pixels a quad), the flag as squares read off the phone's own

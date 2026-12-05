@@ -33,6 +33,7 @@
  */
 import { Mesh, rgb } from './gl3d.js';
 import { COLOURS, DEFAULT, shades, flagOf } from './livery.js';
+import { paintAt, stripeOf } from './patterns.js';
 import { flagGrid, runsOf } from './flagpix.js';
 import { carText, runs } from './font5x7.js';
 
@@ -250,18 +251,19 @@ export function carMeshes(livery = DEFAULT) {
   }
 
   /* ---- The livery ---- */
-  // Two white stripes over the bonnet and the roof, a hair above the paint
+  // Two white stripes over the bonnet and the roof, a hair above the paint (the pattern may colour them: patterns.js)
+  const STRIPE = stripeOf(livery.pattern, paint.body) || C.stripe;
   for (const o of [-0.2, 0.2]) {
     for (let i = 0; i < 14; i++) {
       const x0 = 2.0 - i * 0.09, x1 = x0 - 0.09;
       if (x1 < 0.8) break;
-      quadOut(body, [x0, o - 0.085, topZ(x0) + 0.024], [x0, o + 0.085, topZ(x0) + 0.024], [x1, o + 0.085, topZ(x1) + 0.024], [x1, o - 0.085, topZ(x1) + 0.024], C.stripe, [0, 0, 0]);
+      quadOut(body, [x0, o - 0.085, topZ(x0) + 0.024], [x0, o + 0.085, topZ(x0) + 0.024], [x1, o + 0.085, topZ(x1) + 0.024], [x1, o - 0.085, topZ(x1) + 0.024], STRIPE, [0, 0, 0]);
     }
     for (let i = 0; i < 10; i++) {
       const x0 = -0.02 - i * 0.15, x1 = x0 - 0.15;
       // (the stripes stop round the roof's number, so its white digits read on the paint)
       if (x1 < -0.48 && x0 > -1.02) continue;
-      quadOut(body, [x0, o - 0.085, roofZ(x0) + 0.007], [x0, o + 0.085, roofZ(x0) + 0.007], [x1, o + 0.085, roofZ(x1) + 0.007], [x1, o - 0.085, roofZ(x1) + 0.007], C.stripe, [0, 0, 0]);
+      quadOut(body, [x0, o - 0.085, roofZ(x0) + 0.007], [x0, o + 0.085, roofZ(x0) + 0.007], [x1, o + 0.085, roofZ(x1) + 0.007], [x1, o - 0.085, roofZ(x1) + 0.007], STRIPE, [0, 0, 0]);
     }
   }
   // Along each door: a yellow band; a door line at each end; a handle; the number on a white disc
@@ -426,6 +428,17 @@ export function carMeshes(livery = DEFAULT) {
     for (let i = 0; i < n; i++) {
       const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2, ex = L * 1.24 * k, ey = 1.26 * k;
       shadow.tri([0, 0, 0.06], [Math.cos(a0) * ex, Math.sin(a0) * ey, 0.06], [Math.cos(a1) * ex, Math.sin(a1) * ey, 0.06], [0, 0, 0, al]);
+    }
+  }
+  /* ---- The pattern (patterns.js): each triangle of paint takes the pattern's colour at its middle ---- */
+  if (livery.pattern && livery.pattern !== 'plain') {
+    const p = body.p, flag = livery.pattern === 'flag' ? flagGrid(flagOf(livery.co)) : null;
+    for (let i = 0; i < body.c.length; i++) {
+      const col = body.c[i];
+      if (col !== B && col !== ROOF) continue;
+      const q = i * 9, at = paintAt(livery.pattern, paint.body, [(p[q] + p[q + 3] + p[q + 6]) / 3, (p[q + 1] + p[q + 4] + p[q + 7]) / 3, (p[q + 2] + p[q + 5] + p[q + 8]) / 3], flag);
+      // (the roof a shade darker, as its own paint is)
+      if (at) body.c[i] = col === ROOF ? at.map(v => v * 0.92) : at;
     }
   }
   return { body, glass, trim, wheelFront, wheelBack, lights, brake, shadow };

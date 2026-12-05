@@ -13,7 +13,24 @@
  *                                       painted in the player's colour with their number on the roof (livery.js)
  *   shadowSprite(ppm) → { img, hx, hy } a soft shadow, darker under the middle
  */
-import { COLOURS, DEFAULT, shades } from './livery.js';
+import { COLOURS, DEFAULT, shades, flagOf } from './livery.js';
+import { flagGrid } from './flagpix.js';
+import { paintAt, stripeOf } from './patterns.js';
+
+const css = c => `rgb(${c.map(v => Math.round(v * 255)).join(', ')})`;
+/** The pattern (patterns.js) over what `path` outlines, in squares of CELL m, at the height z it lies at. */
+const CELL = 0.06;
+function patternOver(x, id, body, path, z, flag) {
+  if (!id || id === 'plain') return;
+  x.save(); path(); x.clip();
+  for (let px = -L / 2 - CELL; px < L / 2 + CELL; px += CELL) for (let py = -W / 2 - CELL; py < W / 2 + CELL; py += CELL) {
+    // (seen from above the flag's height runs across the car: its rows from one flank to the other)
+    const zz = flag ? 1.5 - (py + CELL / 2 + W / 2) / W * 1.15 : z;
+    const at = paintAt(id, body, [px + CELL / 2, py + CELL / 2, zz], flag);
+    if (at) { x.fillStyle = css(at); x.fillRect(px, py, CELL + 0.005, CELL + 0.005); }
+  }
+  x.restore();
+}
 
 /** The car's paint and fittings (the body's shades are the livery's: livery.js). */
 export const BASE = {
@@ -51,6 +68,9 @@ const rrect = (x, bx, by, w, h, r) => { x.beginPath(); if (x.roundRect) x.roundR
 /** The sprite of the body, at `ppm` pixels a metre. Drawn in the car frame, x forward and y to its left. */
 export function carSprite(ppm, livery = DEFAULT) {
   const CAR = { ...BASE, ...shades(COLOURS[livery.colour] || COLOURS[DEFAULT.colour]) };
+  const stripe = stripeOf(livery.pattern, CAR.body);
+  if (stripe) CAR.stripe = css(stripe);
+  const flag = livery.pattern === 'flag' ? flagGrid(flagOf(livery.co)) : null;
   const hx = L / 2 + PAD, hy = W / 2 + PAD;
   const c = canvasOf(2 * hx * ppm, 2 * hy * ppm), x = c.getContext('2d');
   // Row 0 is the car's −y: the scene draws the sprite from (−hx, −hy) in the car's frame, so it lands right
@@ -69,6 +89,14 @@ export function carSprite(ppm, livery = DEFAULT) {
   side.addColorStop(0, CAR.dark); side.addColorStop(0.12, CAR.body); side.addColorStop(0.4, CAR.body);
   side.addColorStop(0.5, CAR.light); side.addColorStop(0.6, CAR.body); side.addColorStop(0.88, CAR.body); side.addColorStop(1, CAR.dark);
   bodyPath(x); x.fillStyle = side; x.fill();
+  // The pattern over the paint (the bonnet's height), then the volume's light again, fainter
+  if (livery.pattern && livery.pattern !== 'plain') {
+    patternOver(x, livery.pattern, CAR.body, () => bodyPath(x), 1.0, flag);
+    const sheen = x.createLinearGradient(0, -W / 2, 0, W / 2);
+    sheen.addColorStop(0, 'rgba(0, 0, 0, 0.3)'); sheen.addColorStop(0.15, 'rgba(0, 0, 0, 0)'); sheen.addColorStop(0.5, 'rgba(255, 255, 255, 0.18)');
+    sheen.addColorStop(0.85, 'rgba(0, 0, 0, 0)'); sheen.addColorStop(1, 'rgba(0, 0, 0, 0.3)');
+    bodyPath(x); x.fillStyle = sheen; x.fill();
+  }
   // Nose and tail a touch darker, where the body curves down
   const ends = x.createLinearGradient(-L / 2, 0, L / 2, 0);
   ends.addColorStop(0, `rgba(${CAR.shade}, 0.25)`); ends.addColorStop(0.1, `rgba(${CAR.shade}, 0)`);
@@ -97,6 +125,7 @@ export function carSprite(ppm, livery = DEFAULT) {
   const roof = x.createLinearGradient(0, -0.62, 0, 0.62);
   roof.addColorStop(0, CAR.roof); roof.addColorStop(0.5, CAR.light); roof.addColorStop(1, CAR.roof);
   x.fillStyle = roof; rrect(x, -1.52, -0.62, 1.57, 1.24, 0.18); x.fill();
+  patternOver(x, livery.pattern, CAR.body, () => rrect(x, -1.52, -0.62, 1.57, 1.24, 0.18), 1.4, flag);
   // (stopping round the roof's number, so its white digits read on the paint)
   for (const o of [-0.2, 0.2]) { x.fillStyle = CAR.stripe; x.fillRect(-0.55, o - 0.085, 0.55, 0.17); x.fillRect(-1.5, o - 0.085, 0.12, 0.17); }
   x.fillStyle = CAR.vent; rrect(x, -0.52, -0.16, 0.34, 0.32, 0.06); x.fill();
