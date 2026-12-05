@@ -5,12 +5,13 @@
  * arrows»). Every pad fires the turbo (engine.js `g.boost`): the same push, for longer on a longer pad.
  * Three kinds, each lap, the same for everyone (placed from the circuit's own shape, no randomness):
  *
- *   short   ⚡ one chevron: the turbo for BOOST.short s. One per 500 m of the lap where the road allows,
- *           3.5 m off the centre, one side then the other: the car must be put there.
+ *   short   ⚡ one chevron: the turbo for BOOST.short s. One per 500 m of the lap (two at least) where the
+ *           road allows, 3.5 m off the centre: first EXIT_AFTER m past the slowest bends' ends, on their
+ *           outside, where a clean exit runs; then on straights, on the outside of the bend ahead.
  *   long    ⚡ three chevrons: the turbo for BOOST.long s. One a lap, at the start of a long straight.
  *   arch    ⚡ a long pad under an arch over part of the road (the owner, 2026-12-01: «un arco de velocidad
  *           … que denote que al pasar debiese el auto acelerar»), at the start of the lap's longest
- *           straight, ARCH_OFF m off the centre on the inside of the bend that follows; ARCH_HALF m either
+ *           straight that does not hold the start line (2026-12-04), ARCH_OFF m off the centre on the inside of the bend that follows; ARCH_HALF m either
  *           side of its middle, so a car that does not go under it gets nothing («debe cubrir parte de la
  *           pista, no completamente»).
  *
@@ -31,12 +32,31 @@
 
 /** Each kind's turbo, s (the arch is a long pad). */
 export const BOOST = { short: 0.7, long: 1.5, arch: 1.5 };
+/** A short pad at a slow bend's exit pushes longer (the review of 2026-12-04: worth 0.35–0.47 s there). */
+export const EXIT_BOOST = 1.0;
 /** Each kind's pad, m along the road (the arch's under it as long as a long one). */
 export const PAD = { short: 3.6, long: 7.5, arch: 7.5 };
 /** The boosted car's speed, m/s (engine.js TUNING top × boostTop, 44 × 1.28), and the room to brake after the push, m. */
 export const BOOSTED = 56, MARGIN = 40;
+/** Out of a slow bend the car is slower: a pad there is reckoned from EXIT_SPEED m/s (about 30 out of the bend, pushed toward 56 over the turbo). */
+export const EXIT_SPEED = 42;
+/** More room when the bend ahead is one the boosted car must brake hard for (tighter than HARD, 1/m: a hairpin under 45 m, about 31 m/s at the car's grip): MARGIN + HARD_EXTRA. */
+export const HARD = 1 / 45, HARD_EXTRA = 10;
 /** m of straight road a pad of this kind needs ahead of it: the push and the margin. */
-export const need = kind => Math.round(BOOSTED * BOOST[kind] + MARGIN + PAD[kind]);
+export const need = (kind, from = BOOSTED, sec = BOOST[kind]) => Math.round(from * sec + MARGIN + PAD[kind]);
+/** What a pad at point i needs: from its speed (an exit's slower), with more room before a hard bend. */
+export const needAt = (track, i, kind, exit = false) => need(kind, exit ? EXIT_SPEED : BOOSTED, exit ? EXIT_BOOST : BOOST[kind]) + (hardAhead(track, i) ? HARD_EXTRA : 0);
+/** Whether the bend after point i tightens past HARD within its first 60 m. */
+function hardAhead(track, i) {
+  const P = track.pts, n = P.length, b = bendAfter(track, i);
+  for (let k = 0; k < n; k++) {
+    const j = track.loop ? (b + k) % n : b + k;
+    if (j >= n || ((P[j].s - P[b].s) % track.length + track.length) % track.length > 60 + roomGap(track, i, b)) break;
+    if (Math.abs(P[j].k) > HARD) return true;
+  }
+  return false;
+}
+const roomGap = (track, i, b) => Math.max(0, roomAhead(track, i) - ((track.pts[b].s - track.pts[i].s) % track.length + track.length) % track.length);
 /**
  * Straight enough for a push: a point bends less than this (1/m), a bend the boosted car takes with room
  * to spare (engine.js TUNING lat 22 m/s² holds 1/142 at 56 m/s; this asks for 70 % of it: 1/200).
@@ -112,10 +132,10 @@ export function place(track) {
   for (let i = 1; i < P.length; i++) since[i] = Math.abs(P[i].k) < STRAIGHT && Math.abs(P[i - 1].k) < STRAIGHT ? since[i - 1] + (P[i].s - P[i - 1].s) : 0;
   const out = [];
   const free = (s, apart = 40) => !banned(s) && out.every(o => gapOf(o.s, s) >= apart);
-  const fits = (i, kind) => i < P.length - 1 && ahead[i] >= need(kind) && free(P[i].s);
-  const put = (kind, i, side) => {
+  const fits = (i, kind, exit = false) => i < P.length - 1 && ahead[i] >= needAt(track, i, kind, exit) && free(P[i].s);
+  const put = (kind, i, side, exit = false) => {
     const p = P[i];
-    out.push({ kind, s: p.s, side, x: p.x - Math.sin(p.h) * side, y: p.y + Math.cos(p.h) * side, h: p.h, e: p.e || 0, i, len: PAD[kind] });
+    out.push({ kind, exit, s: p.s, side, x: p.x - Math.sin(p.h) * side, y: p.y + Math.cos(p.h) * side, h: p.h, e: p.e || 0, i, len: PAD[kind] });
   };
   // The straights, longest first: where each starts (a point nearly straight after a bending one)
   const starts = [];
@@ -123,8 +143,10 @@ export function place(track) {
   starts.sort((a, b) => ahead[b] - ahead[a]);
   // The first point 20 m into a straight where a pad of this kind fits (a driver has come out of the bend and lined up)
   const into = (st, kind) => { let i = st; while (i < P.length - 1 && P[i].s - P[st].s < 20) i++; while (i < P.length - 1 && Math.abs(P[i].k) < STRAIGHT && !fits(i, kind)) i++; return fits(i, kind) ? i : -1; };
-  // The arch: on the longest straight that has room for it, on the inside of the bend the straight leads to
-  for (const st of starts) {
+  // The arch: on the longest straight that has room for it and does not hold the start line (a push off the
+  // line toward the first bend only meets the brake), on the inside of the bend the straight leads to
+  const holdsLine = st => track.loop && P[st].s + ahead[st] > L;
+  for (const st of [...starts.filter(st => !holdsLine(st)), ...starts.filter(holdsLine)]) {
     const i = into(st, 'arch');
     if (i < 0) continue;
     // (no further out than leaves it on the road: the island's and the woods' roads are narrower, 2026-12-04)
@@ -138,16 +160,60 @@ export function place(track) {
     put('long', i, 0);
     break;
   }
-  // The short pads: one per 500 m, each near its share of the lap, where the road ahead allows
+  // Then the exit pads (the review of 2026-12-04: a pad pays 2 to 3 times more out of a slow bend than on a
+  // straight, and rewards a clean exit): 15 m past the end of each bend tighter than SLOW, on its outside, where
+  // a clean line ends; the slowest bends first, one per 500 m of the lap at most
+  const quota = Math.max(2, Math.round(L / 500));
+  for (const e of exits(track)) {
+    if (out.filter(o => o.kind === 'short').length >= quota) break;
+    let i = e.i;
+    while (i < P.length - 1 && P[i].s - P[e.i].s < EXIT_AFTER) i++;
+    // (out of a bend the road may keep curving gently: what counts is the room to the next bend the pushed car
+    // cannot take flat, EASY)
+    if (i >= P.length - 1 || roomAhead(track, i) < needAt(track, i, 'short', true) || !free(P[i].s, 120)) continue;
+    put('short', i, -e.turn * offOn(P[i].w, OFF, PAD_HALF), true);
+  }
+  // The short pads on straights: what the exits left of one per 500 m, each near its share of the lap, where
+  // the road ahead allows, on the outside of the bend ahead (where the line into it runs)
   const n = Math.max(1, Math.round(L / 500));
-  for (let c = 0; c < n; c++) {
+  for (let c = 0; c < n && out.filter(o => o.kind === 'short').length < quota; c++) {
     const want = L * (c + 0.5) / n;
     // (25 m into its straight at least, and 120 m from another pad: a driver has the room to move over to its side)
     const near = P.map((p, i) => i).filter(i => Math.abs(P[i].k) < STRAIGHT && since[i] >= 25 && fits(i, 'short') && free(P[i].s, 120))
       .sort((a, b) => gapOf(P[a].s, want) - gapOf(P[b].s, want));
-    if (near.length && gapOf(P[near[0]].s, want) < L / n / 2) put('short', near[0], (c % 2 ? -1 : 1) * offOn(P[near[0]].w, OFF, PAD_HALF));
+    if (near.length && gapOf(P[near[0]].s, want) < L / n / 2) put('short', near[0], -(Math.sign(P[bendAfter(track, near[0])].k) || (c % 2 ? -1 : 1)) * offOn(P[near[0]].w, OFF, PAD_HALF));
   }
   return out.sort((a, b) => a.s - b.s);
+}
+
+/** A bend the car takes flat while pushed out of a slow one (1/m: a radius over 120 m). */
+export const EASY = 1 / 120;
+/** m from point i to the first point bending more than EASY (round the lap on a circuit). */
+export function roomAhead(track, i) {
+  const P = track.pts, n = P.length;
+  for (let k = 1; k < n; k++) {
+    const j = track.loop ? (i + k) % n : i + k;
+    if (j >= n) return P[n - 1].s - P[i].s;
+    if (Math.abs(P[j].k) > EASY) return ((P[j].s - P[i].s) % track.length + track.length) % track.length;
+  }
+  return track.length;
+}
+/** A bend tighter than this (1/m: a radius under 45 m) is slow: an exit pad follows it, EXIT_AFTER m past its end. */
+export const SLOW = 1 / 45, EXIT_AFTER = 15;
+/**
+ * The slow bends' exits, slowest first: { i (the first point past the bend, bending less than 1/150), turn
+ * (its side: +1 left), k (its tightest) }.
+ */
+export function exits(track) {
+  const P = track.pts, list = [];
+  for (let i = 0; i < P.length; i++) {
+    if (Math.abs(P[i].k) < SLOW) continue;
+    let j = i, top = 0;
+    while (j < P.length - 1 && Math.abs(P[j].k) >= 1 / 150 && Math.sign(P[j].k) === Math.sign(P[i].k)) { top = Math.max(top, Math.abs(P[j].k)); j++; }
+    list.push({ i: j, turn: Math.sign(P[i].k), k: top });
+    i = j;
+  }
+  return list.sort((a, b) => b.k - a.k);
 }
 
 /** The first point that bends after point i (round the lap on a circuit; the last point on an open stage). */
@@ -198,7 +264,7 @@ export function collect(g, fire) {
     const side = -(car.x - pk.x) * s + (car.y - pk.y) * c;
     if (Math.abs(side) > (pk.kind === 'arch' ? ARCH_HALF : R) || car.z > 1.5) continue;
     g.taken[k] = g.lap;
-    fire(BOOST[pk.kind] || 0);
+    fire(pk.exit ? EXIT_BOOST : BOOST[pk.kind] || 0);
     g.events.push({ type: 'pickup', kind: pk.kind, k });
   }
 }

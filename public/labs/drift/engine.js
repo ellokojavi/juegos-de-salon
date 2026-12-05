@@ -305,7 +305,7 @@ function frame(p, x, y) {
 /* ------------------------------------------------------------------ */
 
 /** The saved runs' version: a run saved by an older engine is not resumed (game.js). */
-export const RUN_VERSION = 6;   // 3 since two laps (2026-12-01); 4 since the circuits were drawn again with fords and bridges; 5 since the pads push (2026-12-02); 6 since a ford is a humped bridge (2026-12-03)
+export const RUN_VERSION = 7;   // 7 since the pads add to the turbo and sit at the bends' exits (2026-12-04); 3 since two laps (2026-12-01); 4 since the circuits were drawn again with fords and bridges; 5 since the pads push (2026-12-02); 6 since a ford is a humped bridge (2026-12-03)
 
 /**
  * A new run on `track` (from buildTrack). `mode`: 'ready' waits for the first throttle to start the
@@ -446,8 +446,16 @@ export function step(g, input = IDLE) {
   if (g.mode === 'play') g.t += dt * 1000;
 }
 
-/** A pad driven over (pickups.js): the turbo for `sec` s, or what burns already if longer; level 1's look under a second, level 3's past it. */
-function padTurbo(g, sec) { g.boost = Math.max(g.boost, sec); g.boostLevel = Math.max(g.boostLevel, sec < 1 ? 1 : 3); }
+/** A pad driven over (pickups.js): `sec` s of turbo on top of what burns (up to PAD_CAP), a link of the streak; level 1's look on a short pad, level 3's on a long one. */
+export function padTurbo(g, sec) {
+  // Added to what burns already, up to PAD_CAP s, and one more link of the streak (the review of 2026-12-04:
+  // taking the larger of the two, a pad on a drift's turbo paid the expert nothing)
+  g.streak = (g.streak || 0) + 1;
+  const burn = sec * (1 + TUNING.streakStep * Math.min(TUNING.streakMax, g.streak - 1));
+  g.boost = Math.min(PAD_CAP, Math.max(g.boost, 0) + burn); g.boostLevel = Math.max(g.boostLevel, sec < 1.2 ? 1 : 3);
+}
+/** The most turbo a pad tops up to, s. */
+export const PAD_CAP = 3;
 
 /** The level a charge of `t` s has reached: 0 (none yet) to 3. */
 export const levelOf = t => TUNING.driftLevels.filter(x => t >= x).length;

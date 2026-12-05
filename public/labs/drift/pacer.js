@@ -19,7 +19,7 @@
  *   flick   whether they start their drifts by hand (a second finger) as they turn in
  *   brakeLate m/s over a bend's speed before they brake (0: in time; the rivals' ladder, levelAt)
  *   longFrom the lap from which they go for the long pad (0: every lap)
- *   grab    what on the road they drive for (pickups.js): the expert takes every pad and the arch,
+ *   grab    what on the road they drive for (pickups.js): the expert takes every pad and the arch (the exit pads too, `exit`),
  *           the intermediate the short pads and the arch, the novice only what lies on its way;
  *           so the medals' times count the pushes a good driver takes
  *
@@ -34,7 +34,7 @@ import { recorder } from './ghost.js';
 import { MEDAL_SHARES } from './medals.js';
 
 export const LEVELS = {
-  expert: { delay: 0.16, hand: 1400, shake: 3, look: 0.55, guess: 0.8, line: 0.8, brake: true, flick: true, grab: ['short', 'long', 'arch'] },
+  expert: { delay: 0.16, hand: 1400, shake: 3, look: 0.55, guess: 0.8, line: 0.8, brake: true, flick: true, grab: ['short', 'exit', 'long', 'arch'] },
   intermediate: { delay: 0.24, hand: 900, shake: 6, look: 0.5, guess: 0.65, line: 0.3, brake: false, flick: false, grab: ['short', 'arch'] },
   novice: { delay: 0.34, hand: 600, shake: 10, look: 0.5, guess: 0.5, line: 0, brake: false, flick: false, grab: [] },
 };
@@ -54,7 +54,8 @@ function nextPickup(g, grab, far, longFrom = 0) {
   const L = g.track.length;
   let best = null, bd = far;
   (g.track.pickups || []).forEach((pk, k) => {
-    if (!grab.includes(pk.kind) || g.taken?.[k] === g.lap || (pk.kind === 'long' && (g.lap || 0) < longFrom)) return;
+    // (an exit pad, past a slow bend on its outside, only for the drivers who go for `exit`: the skilled ones)
+    if (!grab.includes(pk.kind) || (pk.exit && !grab.includes('exit')) || g.taken?.[k] === g.lap || (pk.kind === 'long' && (g.lap || 0) < longFrom)) return;
     const d = ((pk.s - g.progress) % L + L) % L;
     if (d > 4 && d < bd) { bd = d; best = pk; }
   });
@@ -115,7 +116,7 @@ export function driver({ delay, hand, shake, look, guess = 0, line = 0, brake = 
  * the expert (1 % on most): the expert already drives near what the car can do, so this is the
  * ceiling a time can realistically reach, and no virtual rival is ever faster.
  */
-export const ACE = { delay: 0.11, hand: 2000, shake: 1.5, look: 0.55, guess: 0.9, line: 0.95, brake: true, flick: true, grab: ['short', 'long', 'arch'] };
+export const ACE = { delay: 0.11, hand: 2000, shake: 1.5, look: 0.55, guess: 0.9, line: 0.95, brake: true, flick: true, grab: ['short', 'exit', 'long', 'arch'] };
 /** The skill `q` from 0 (the novice) through 1 (the intermediate) and 2 (the expert) to 3 (the ace), as a driver's numbers. */
 export function levelAt(q) {
   const steps = [LEVELS.novice, LEVELS.intermediate, LEVELS.expert, ACE], c = clamp(q, 0, 3);

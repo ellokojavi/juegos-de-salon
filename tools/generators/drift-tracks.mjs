@@ -7,6 +7,7 @@
  *
  *   node tools/generators/drift-tracks.mjs            writes the pools (a minute or two)
  *   node tools/generators/drift-tracks.mjs --check    says whether the committed circuits meet the standards
+ *   node tools/generators/drift-tracks.mjs --par      races the committed circuits again and writes only their pars
  *
  * The standards, proportioned for the car of v2 (flat out near its top speed, drifting through the
  * bends, a barrier each side), each checked here and again by the tests:
@@ -714,6 +715,30 @@ if (import.meta.url === `file://${process.argv[1]}`) main();
  */
 /** How far a re-raced par may stray from the committed one in --check (a share of it). */
 export const PAR_DRIFT = 0.02;
+/**
+ * --par: races each committed circuit again and writes only its new par, the circuits kept as they are (an
+ * engine change that makes the autopilot faster, such as the pads of 2026-12-04, moves the pars, not the roads).
+ * A circuit that no longer meets a standard is reported and left; the full run picks new ones.
+ */
+async function repar() {
+  const { readFileSync } = await import('node:fs');
+  const files = [[OUT, 'circuits.js', 'CIRCUITS', standards], [OUT_DAY, 'circuits-day.js', 'DAILY', standards], [OUT_SPECIAL, 'specials.js', 'SPECIALS', standards],
+    [OUT_VENUES, 'circuits-venues.js', 'VENUE_CIRCUITS', venueStandards]];
+  for (const [f, name, key, std] of files) {
+    let text = readFileSync(f, 'utf8'), moved = 0;
+    for (const c of (await import(`../../public/labs/drift/${name}`))[key]) {
+      const { par, ...stage } = c, again = std(stage, { expert: false });
+      if (again === null) { console.log(`✗ ${c.id}: fails a standard, left as it is`); continue; }
+      if (again === par) continue;
+      const at = text.indexOf(`{id:'${c.id}'`), end = text.indexOf('\n', at);
+      const line = text.slice(at, end), next = line.replace(`par:${par}`, `par:${again}`);
+      if (at < 0 || next === line) { console.log(`✗ ${c.id}: its par not found`); continue; }
+      text = text.slice(0, at) + next + text.slice(end); moved++;
+    }
+    writeFileSync(f, text); console.log(`${f.split('/').pop()}: ${moved} pars raced again`);
+  }
+}
+
 async function check() {
   const pools = [['c', OUT, POOL, (await import('../../public/labs/drift/circuits.js')).CIRCUITS],
     ['d', OUT_DAY, POOL_DAY, (await import('../../public/labs/drift/circuits-day.js')).DAILY],
@@ -744,6 +769,7 @@ async function check() {
 
 async function main() {
   if (process.argv.includes('--check')) return check();
+  if (process.argv.includes('--par')) return repar();
   if (process.argv.includes('--venues')) { writeFileSync(OUT_VENUES, write(venuePool(), 'venues')); console.log(`wrote ${OUT_VENUES}`); return; }
   // (--special: the special stages alone, the circuits as they are)
   const only = process.argv.includes('--special');
