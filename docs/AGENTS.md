@@ -106,7 +106,8 @@ or any other here), launch it and report what it found; do not ask the owner fir
   `promo-video` skill loads it) and when done, record the round there and in `marketing/log.json`.
   `node tools/agents/marketing.mjs check` says which asset fell behind (U-34).
 - **Live look** (`tools/agents/live-look.mjs`, the owner, 2026-12-03): opens a page of the live site in the e2e
-  browser with its lab key, after waiting for the release that holds a PR (`--pr`), checks an expression and takes
+  browser with its lab key, after waiting for the release that holds a PR (`--pr`, which alone proves the code is live: `--until` never
+  re-fetches a file), fails on any console error, checks an optional expression for what a player sees and takes
   a screenshot: the step before telling the owner a change is live ([docs/MERGING.md](docs/MERGING.md)). A change
   to a sideways layout is seen sideways: `--width 844 --height 390`.
 - **Lab keys** (D-281, D-284, D-345): each person who enters `/labs/` has their own link.

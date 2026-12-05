@@ -10,7 +10,8 @@
 //
 //   <path>     the page, from the site's root: /labs/drift/, /?splash=x …
 //   --pr n     first wait (up to --wait minutes, default 25) until the live site's release holds PR n's merge
-//   --until    a page expression that must turn true within 20 s (default: the page has loaded)
+//   --until    a page expression that must turn true within 20 s (default: the page has loaded); with --pr
+//              the release already proves the code is there: never re-fetch a file here, only what the player sees
 //   --do       a page expression run after it (awaited), its value printed: drive to where the change shows
 //   --shot     the screenshot's name: /tmp/live-look/<name>.png (default: the path's)
 //   --height   the window's height, px (default: a phone upright, 2.16 × the width); `--width 844 --height 390`
@@ -74,6 +75,9 @@ async function main() {
     await b.go(url);
     ok = await b.until(o.until, 20000);
     if (ok && o.do) said = JSON.stringify(await b.evaluate(o.do));
+    // (a page that loads but throws is not a page that works: its console errors fail the look)
+    const errs = b.errors || [];
+    if (errs.length) { ok = false; console.log(`✗ console errors on the page: ${errs[0].slice(0, 200)}`); }
     const name = o.shot || o.path.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'home';
     await b.shot(name);
     console.log(`${ok ? '✓ live' : '✗ not seen'}: ${url} — ${o.until}${said ? ` — ${said}` : ''} — shot ${out}/${name}.png`);
