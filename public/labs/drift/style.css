@@ -256,6 +256,9 @@ body.dr-turned .dr-stand--final { left: calc(var(--s-10) + var(--dr-safe-left));
 
 /* ---------- The tuning panel (lab key only) ---------- */
 .dr-tune { max-height: 85svh; overflow-y: auto; }
+/* (turned sideways, the screen's height is the body's width: measured by the screen's, the sheet ran past
+   the turned top and its first rows, the circuits, could not be reached; the owner, 2026-12-05) */
+body.jugando.dr-turned .dr-tune { max-height: 85vw; max-height: 85dvw; }
 .dr-tune-row { display: grid; gap: var(--s-4); }
 /* The panel's seven hours wrap onto two rows */
 .dr-tune-wrap { flex-wrap: wrap; }

@@ -12,7 +12,7 @@ import { TUNING, DEFAULT_TUNING } from './engine.js';
 import { TUNING_KEY } from './rules.js';
 import { WEATHER_IDS } from './weather.js';
 import { HOUR_IDS } from './daylight.js';
-import { STAGES, SPECIAL_IDS, VENUE_IDS, DEFAULT_TRACK, TRACKS, courseName } from './tracks.js';
+import { STAGES, SPECIAL_IDS, VENUE_IDS, DEFAULT_TRACK, TRACKS, courseName, courseFor } from './tracks.js';
 import { AUTO_BRAKE, BRAKE_RANGE, EDGE_PUSH, EDGE_RANGE, MARK_OPACITY, OPACITY_RANGE, CUES, GLOW_WIDTH, GLOW_WIDTHS, GLOW_CURVE, GLOW_CURVES } from './input.js';
 
 /**
@@ -125,7 +125,8 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
   // asignados ciertos climas y reflejados en cómo se ve… en el testeo solo deba elegir la etapa»)
   const EMOJI = { meadow: '☀️', forest: '🌅', plain: '🌙', desert: '🏜️', lakes: '🏞️', city: '🌃', woods: '🌲', island: '🏝️' };
   // (a special stage, a road from A to B: its flag before its weather)
-  const label = id => id === 'week' ? T.stageWeek : VENUE_IDS.includes(id) ? `${EMOJI[TRACKS[id].setting]} ${courseName(id)}` : TRACKS[id].name ? `🏝️ ${TRACKS[id].name}` : SPECIAL_IDS.includes(id) ? `🚩${EMOJI[TRACKS[id].setting]} ${Number(id.slice(2))}` : `${EMOJI[TRACKS[id].setting]} ${Number(id.slice(1))}`;
+  // (every chip by its course's name, the week's too: the owner, 2026-12-05, «pongámosle nombre a todos los circuitos»)
+  const label = id => id === 'week' ? `📅 ${courseName(courseFor(Date.now()))}` : `${SPECIAL_IDS.includes(id) ? '🚩' : ''}${EMOJI[TRACKS[id].setting]} ${courseName(id)}`;
   const paintStages = () => stages.replaceChildren(...['week', ...VENUE_IDS, 'mercer', ...STAGES.filter(id => id !== 'mercer'), ...SPECIAL_IDS].map(m =>
     el('button', { type: 'button', class: 'chip-btn' + (view.stage === m ? ' on' : ''), 'aria-pressed': String(view.stage === m), onClick: () => { view.stage = m; save(view); paintStages(); } }, label(m))));
   paintStages();
