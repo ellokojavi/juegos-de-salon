@@ -98,7 +98,7 @@ export const brakeOf = (dy, from = BRAKE_FROM) => clamp((dy - from) / (brakeFull
  * wheel reaches full lock, the push beyond it, and a red rim, EDGE_SPAN px, the brake; its edge touches the red
  * as the brake begins, the rim as it is full, and the whole mark turns red while braking.
  */
-export const EDGE_PUSH = 70, EDGE_RANGE = [10, 80], EDGE_SPAN = 15;
+export const EDGE_PUSH = 70, EDGE_RANGE = [10, 160], EDGE_SPAN = 15;
 /** The brake for a thumb pushed `over` px past full lock, the brake beginning `push` px out. */
 export const edgeBrakeOf = (over, push = EDGE_PUSH) => clamp((over - push) / EDGE_SPAN, 0, 1);
 /** The mark's radius with the brake at the turn's end: full lock, the push, the brake's span. */
@@ -145,7 +145,7 @@ export const CUES = ['ring', 'glow'];
  * GLOW_ALPHA × way^curve (a higher curve keeps it faint longer), its reach into the screen `width` × (0.3 + 0.7 ×
  * way). The panel sets the width (GLOW_WIDTH, 0.38 × 0.75 by default; GLOW_WIDTHS) and the curve (GLOW_CURVES).
  */
-export const GLOW_ALPHA = 0.85, GLOW_WIDTH = 0.28, GLOW_WIDTHS = [0.1, 0.5], GLOW_CURVE = 2, GLOW_CURVES = [1, 4];
+export const GLOW_ALPHA = 0.85, GLOW_WIDTH = 0.28, GLOW_WIDTHS = [0.1, 0.5], GLOW_CURVE = 2, GLOW_CURVES = [1, 8];
 /** The glow for a thumb `way` (0…1) to the full brake: { alpha, width } (width a share of the screen). */
 export function glowOf(way, width = GLOW_WIDTH, curve = GLOW_CURVE) {
   const k = clamp(way, 0, 1);

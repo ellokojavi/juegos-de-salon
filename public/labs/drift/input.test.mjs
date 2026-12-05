@@ -57,8 +57,8 @@ console.log('✓ input: the mark\'s bottom fifth is red, and the dot touches it 
   assert.equal(edgeBrakeOf(EDGE_PUSH), 0, 'pushed up to the threshold: still none');
   assert.equal(edgeBrakeOf(EDGE_PUSH + EDGE_SPAN), 1, 'further: full brake');
   assert.ok(edgeBrakeOf(EDGE_PUSH + EDGE_SPAN / 2) > 0 && edgeBrakeOf(EDGE_PUSH + EDGE_SPAN / 2) < 1, 'graded between');
-  assert.deepEqual(EDGE_RANGE, [10, 80], 'the push goes up to 80 px (the owner, 2026-12-04)');
-  for (const push of [10, EDGE_PUSH, 80]) {
+  assert.deepEqual(EDGE_RANGE, [10, 160], 'the push goes up to 160 px (the owner, 2026-12-04: more than 80)');
+  for (const push of [10, EDGE_PUSH, 160]) {
     const r = edgeRadius(40, push);
     assert.equal(r, 40 + push + EDGE_SPAN, `the mark grows with the push (${push} px)`);
     assert.ok(edgeDot(40, push, 40) + R < r - EDGE_SPAN, `${push} px: at full lock the dot is short of the red`);
