@@ -4,8 +4,8 @@
  * horizontal en la portada … mantén el menú en pantalla vertical y solamente cambia a horizontal una vez
  * que empieza la cuenta regresiva»).
  *
- * - The cover's choice, `pickRow`, beside «Empezar»: a phone upright (Vertical, picked on a new phone) or on
- *   its side (Horizontal), each drawn as an outline over its name, the one picked lit, kept on this phone
+ * - The cover's choice, `pickRow`, beside «Empezar»: a phone upright (Vertical) or on
+ *   its side (Horizontal, picked on a new phone: the owner, 2026-12-05), each drawn as an outline over its name, the one picked lit, kept on this phone
  *   (ORIENT_KEY). In «Empezar»'s row:
  *   a row of its own pushed «Empezar» below the fold of a short phone (landing-fold, 27 to 63 px).
  * - Horizontal, `sideways(on)`: from the countdown on, the race is drawn on its side. A page cannot turn a
@@ -29,10 +29,10 @@ export const PICKS = ['portrait', 'landscape'];
 export function load() {
   let o = {};
   try { o = JSON.parse(globalThis.localStorage?.getItem(ORIENT_KEY) || '{}') || {}; } catch (_) { o = {}; }
-  return { pick: PICKS.includes(o.pick) ? o.pick : 'portrait' };
+  return { pick: PICKS.includes(o.pick) ? o.pick : 'landscape' };
 }
 export function keep(o) {
-  try { globalThis.localStorage?.setItem(ORIENT_KEY, JSON.stringify({ pick: PICKS.includes(o.pick) ? o.pick : 'portrait' })); } catch (_) { /* private mode: this visit */ }
+  try { globalThis.localStorage?.setItem(ORIENT_KEY, JSON.stringify({ pick: PICKS.includes(o.pick) ? o.pick : 'landscape' })); } catch (_) { /* private mode: this visit */ }
 }
 
 export const upright = () => !!globalThis.matchMedia?.('(orientation: portrait)').matches;
