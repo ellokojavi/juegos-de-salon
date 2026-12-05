@@ -69,12 +69,18 @@ job's log, find the cause, fix it on the branch and push, without asking the own
    `publish.yml` comments on the merged PR with the version that went live, as a record.
 
 6. **Seeing it live** (the owner, 2026-12-03): after `merged`, the session runs
-   `node tools/agents/live-look.mjs <path> --pr <n> --until "<expression that shows the change>" [--do "<js>"] [--shot <name>] [--width 844 --height 390]`.
+   `node tools/agents/live-look.mjs <path> --pr <n> [--until "<expression that shows what a player sees>"] [--do "<js>"] [--shot <name>] [--width 844 --height 390]`.
    It waits until the site's release holds the PR, opens the page in the e2e browser with its lab key (`e2e-live`,
    D-629), checks the expression, runs `--do` (drive to where the change shows) and saves a screenshot in
    `/tmp/live-look/`. Only after looking at that screenshot does the session tell the owner it is live, saying what
    it saw (`--width 844 --height 390` for a sideways layout); a `curl` of a file is not enough. Where the change cannot be framed (a detail too small in the scene),
    it says what it saw and what it could not.
+   **Two checks, each doing its own job** (the owner, 2026-12-04: «¿no es más fácil chequear la versión activa?»):
+   `--pr` compares the live release with the PR's merge, and that alone proves the code reached the site; so
+   `--until` never re-fetches a file to look for the new code. The page is still opened, since a release can hold
+   the code and the page still fail (a stale service worker, a broken import): it must load with no console errors,
+   which fail the look. A real visual check (`--until`/`--do` driven to the change, the screenshot looked at) only for
+   what the player sees and the release cannot prove; a lab-only setting or a logic fix needs only the default `--until`.
 
 ## The merge queue (D-586, trial from 2026-11-19)
 
