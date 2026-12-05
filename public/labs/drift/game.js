@@ -27,7 +27,7 @@ import { cuentaRegresiva, cancelCountdown } from '../../assets/js/cuenta-regresi
 import { labAccess } from '../../assets/js/lab-access.js';
 import { backGuard, askLeave } from '../../assets/js/back-guard.js';
 import { GAME_ID, LOCALES } from './rules.js';
-import { TRACKS, STAGES, SPECIAL_IDS, VENUE_IDS, courseFor, loadDay, weekOf, courseName } from './tracks.js';
+import { TRACKS, STAGES, SPECIAL_IDS, VENUE_IDS, courseFor, loadDay, weekOf, daysToNextWeek, courseName } from './tracks.js';
 import * as E from './engine.js';
 import { escena } from './scene.js';
 import { escena3d } from './scene3d.js';
@@ -245,6 +245,9 @@ function paintWeek() {
   box.classList.toggle('dr-week--plain', !name);
   shape.hidden = !name;
   $('#week-kicker').textContent = name ? T.weekKicker : '';
+  // (when the next course comes, the owner, 2026-12-04: «nuevo circuito en X días»)
+  const left = daysToNextWeek(Date.now());
+  $('#week-next').textContent = name ? (left === 1 ? T.weekNextOne : fmt(T.weekNext, { n: left })) : '';
   $('#week-name').textContent = name || '';
   box.setAttribute('aria-label', name ? fmt(T.thisWeek, { name }) : '');
   if (name) outline(shape, builtOf(def));

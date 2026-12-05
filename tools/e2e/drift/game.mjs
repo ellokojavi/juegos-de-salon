@@ -471,6 +471,8 @@ for (const width of [375, 320]) {
     ok(await b.evaluate("(w => w.contains(document.getElementById('ghost-rivals')) && document.getElementById('week-name').compareDocumentPosition(document.getElementById('ghost-rivals')) & Node.DOCUMENT_POSITION_FOLLOWING)(document.getElementById('week'))"), '320: rivals: the line sits in the week\'s card, under its name');
     // The card (the owner, 2026-12-04): the circuit on the left as tall as the text, the record's clock in yellow
     const card = JSON.parse(await b.evaluate("(s => JSON.stringify({ w: s.getBoundingClientRect().width, h: s.getBoundingClientRect().height, left: s.getBoundingClientRect().right <= document.querySelector('.dr-week-text').getBoundingClientRect().left, rec: !!document.querySelector('#ghost-rivals .dr-week-record b') }))(document.getElementById('week-shape'))"));
+    const next = await b.evaluate("document.getElementById('week-next').textContent");
+    ok(/^Nuevo circuito (mañana|en [2-7] días)$/.test(next), `320: cover: the week's card says when the next circuit comes («${next}»)`);
     ok(card.w >= 56 && card.h >= 56 && card.left && card.rec, `320: cover: the week's card, the circuit large on the left and the record's clock marked (${JSON.stringify(card)})`);
     await b.shot('mine-cover-320');
     // The week's course on the cover, its name and its shape (the owner, 2026-12-02: «Esta semana: Mercer Island»)
