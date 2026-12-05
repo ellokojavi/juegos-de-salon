@@ -16,22 +16,22 @@ const mem = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null
 
 ok('a new phone races the car’s own: pink, 17', () => {
   assert.deepEqual(load(mem()), DEFAULT);
-  assert.deepEqual(DEFAULT, { colour: 'pink', number: 17 });
+  assert.deepEqual(DEFAULT, { colour: 'pink', number: 17, pattern: 'plain' });
   assert.equal(COLOURS.pink, '#ff2e88');
 });
 
 ok('a choice is kept on the phone and read back', () => {
   const s = mem();
-  save({ colour: 'blue', number: 7 }, s);
-  assert.deepEqual(load(s), { colour: 'blue', number: 7 });
+  save({ colour: 'blue', number: 7, pattern: 'holo' }, s);
+  assert.deepEqual(load(s), { colour: 'blue', number: 7, pattern: 'holo' });
   assert.notEqual(key(load(s)), key(DEFAULT));
   // A save from when the name was typed: the name is dropped (it is the profile's now)
   s.setItem('juegos-de-salon:drift:livery', JSON.stringify({ colour: 'red', number: 3, name: 'CUALQUIERA' }));
-  assert.deepEqual(load(s), { colour: 'red', number: 3 });
+  assert.deepEqual(load(s), { colour: 'red', number: 3, pattern: 'plain' });
 });
 
 ok('anything else falls back to the car’s own: an unknown colour, a number out of 1…99, a broken save', () => {
-  assert.deepEqual(clean({ colour: 'gold', number: 7 }), { colour: 'pink', number: 7 });
+  assert.deepEqual(clean({ colour: 'gold', number: 7 }), { colour: 'pink', number: 7, pattern: 'plain' });
   for (const bad of [0, 100, -3, 'x', null]) assert.equal(clean({ colour: 'red', number: bad }).number, 17, String(bad));
   assert.equal(clean({ colour: 'red', number: '42' }).number, 42);
   assert.equal(clean({ number: NUMBER.max }).number, 99);
