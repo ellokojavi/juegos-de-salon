@@ -228,6 +228,23 @@
       ]
     },
     {
+      "id": "clean-temp",
+      "where": "mac",
+      "at": {
+        "hour": 3,
+        "minute": 40
+      },
+      "timeout": 1800,
+      "command": [
+        "node",
+        "tools/jobs/clean-temp.mjs"
+      ],
+      "what": "Every night at 3:40: removes from the temp directory and /tmp the folders this repo's scripts left (mkdtemp folders named after a script) and the Chrome profiles of end-to-end runs, once nothing inside was written for two days. No Claude. They filled the Mac mini's disk on 2026-12-04.",
+      "decisions": [
+        "D-636"
+      ]
+    },
+    {
       "id": "clean-worktrees",
       "where": "hook",
       "trigger": "SessionStart (.claude/settings.json)",
