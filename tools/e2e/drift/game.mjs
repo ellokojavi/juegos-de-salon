@@ -586,6 +586,11 @@ for (const width of [375, 320]) {
     // buttons stay on the first screen of a phone, measured with look.mjs)
     const res = await b.evaluate("document.getElementById('result-ghost').textContent");
     ok(!/Contra tus rivales/.test(res) && await b.evaluate("getComputedStyle(document.getElementById('result-trophy')).display === 'none'"), `320: finish: the table says the place, once («${res.replace(/\n/g, ' / ')}»)`);
+    // The podium (the owner, 2026-12-05, «P1d»): 2nd · 1st · 3rd, the medal and the time inside each step, the name
+    // over it, the 4th in a row under it; over the result, the course's shape and name
+    const pod = JSON.parse(await b.evaluate("JSON.stringify({ cols: [...document.querySelectorAll('#result-final .dr-pod-col')].map(c => [c.dataset.place, c.querySelector('.dr-pod-name').textContent, c.querySelector('.dr-pod-step .dr-pod-medal').textContent, c.querySelector('.dr-pod-step .dr-pod-time').textContent, Math.round(c.querySelector('.dr-pod-step').getBoundingClientRect().height)]), rows: document.querySelectorAll('#result-final .rk-fila').length, course: document.getElementById('result-course').hidden ? null : document.getElementById('result-course-name').textContent })"));
+    ok(pod.cols.map(c => c[0]).join() === '2,1,3' && pod.cols.every(c => /^\d:\d\d\.\d\d$/.test(c[3]) && c[2] === ['🥇', '🥈', '🥉'][c[0] - 1]) && pod.cols[1][4] > pod.cols[0][4] && pod.cols[0][4] > pod.cols[2][4] && pod.rows === 1, `320: finish: the podium, 2nd · 1st · 3rd, medal and time in each step, the 4th in a row (${JSON.stringify(pod)})`);
+    ok(!!pod.course, `320: finish: the course's name over the result («${pod.course}»)`);
     await b.shot('rivals-result-320');
     ok(!b.errors.length, '320: rivals: no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
     // The special stage (the rally turn): a road from A to B raced once, in its week (no choice on the

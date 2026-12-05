@@ -204,6 +204,27 @@ body.dr-turned .dr-stand--final { left: calc(var(--s-10) + var(--dr-safe-left));
 .dr-final { width: 100%; margin-block: var(--s-12); }
 /* (and the flag gives its place to the table: its medals are the trophy) */
 .result-hero:has(.dr-final:not([hidden])) .trophy { display: none; }
+/* The podium (the owner, 2026-12-05, «P1d»): 2nd · 1st · 3rd, the medal and the time inside each step, the name over it */
+.dr-podium { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); align-items: end; gap: var(--s-6); }
+.dr-podium:has([data-place="1"]):has([data-place="3"]) { grid-template-columns: 1fr 1.1fr 1fr; }
+.dr-pod-col { display: grid; gap: var(--s-4); justify-items: center; min-width: 0; }
+.dr-pod-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 var(--fs-90) var(--font-body); }
+.dr-pod-col.yo .dr-pod-name { color: var(--cyan); }
+.dr-pod-step { width: 100%; box-sizing: border-box; display: grid; place-items: center; align-content: center; gap: var(--s-6); padding-block: var(--s-8); border-radius: var(--r-12) var(--r-12) 0 0; background: rgb(var(--ink-rgb) / 0.10); }
+.dr-pod-col[data-place="1"] .dr-pod-step { min-height: 122px; }
+.dr-pod-col[data-place="2"] .dr-pod-step { min-height: 96px; }
+.dr-pod-col[data-place="3"] .dr-pod-step { min-height: 80px; }
+.dr-pod-col.yo .dr-pod-step { background: linear-gradient(180deg, rgb(var(--cyan-rgb) / 0.45), rgb(var(--cyan-rgb) / 0.12)); box-shadow: 0 0 0 2px var(--cyan) inset; }
+.dr-pod-medal { font-size: var(--fs-160); line-height: 1; text-shadow: var(--shadow-text); }
+.dr-pod-col[data-place="1"] .dr-pod-medal { font-size: var(--fs-200); }
+.dr-pod-time { font: 900 var(--fs-90) var(--font-num); font-variant-numeric: tabular-nums; color: var(--yellow); }
+.dr-final .rk-lista { margin-top: var(--s-6); }
+/* The course over the result: its shape and its name; «Tu tiempo» small under it */
+.dr-res-course { display: flex; align-items: center; justify-content: center; gap: var(--s-10); }
+.dr-res-course[hidden] { display: none; }
+.dr-res-shape { width: 2.6rem; height: 2.6rem; filter: drop-shadow(0 0 6px rgb(var(--yellow-rgb) / 0.45)); }
+.dr-res-name { font: var(--fs-160)/1 var(--font-display); letter-spacing: 0.02em; }
+#screen-result #result-title { margin: 0; font: 700 var(--fs-85) var(--font-body); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
 .dr-final .rk-fila { grid-template-columns: 2.2em minmax(0, 1fr) auto 52px; align-items: center; padding-block: var(--s-4); text-align: left; }
 .dr-final .rk-nombre, .dr-final .rk-puntos { min-height: 0; line-height: 1.25; }
 .dr-final-gap { justify-self: end; font-variant-numeric: tabular-nums; color: var(--muted); }
