@@ -389,7 +389,7 @@ function sceneFor(want) {
 function renderHow() {
   // (a road from A to B has no laps: its goal says so)
   // (the thumb's step as the car accelerates on this phone: by itself, the default since 2026-12-03, or held)
-  $('#how').replaceChildren(...L.como.filter((_, i) => i < 2 || view.gas !== 'auto').map((s, i) => el('li', {}, !i && isSpecial() ? L.comoStage : i === 1 && view.gas === 'auto' ? L.comoAuto : s)));
+  $('#how').replaceChildren(...L.como.filter((_, i) => i < 2 || view.gas !== 'auto').map((s, i) => el('li', {}, !i && isSpecial() ? L.comoStage : i === 1 && view.gas === 'auto' ? (view.edgeBrake ? L.comoEdge : L.comoAuto) : s)));
 }
 
 /** Who the run races, under the week (no choice since 2026-12-04: the record and the rivals above it, rivals.js ABOVE). */
@@ -517,7 +517,8 @@ function setControls() {
   input?.dispose();
   input = controls($('#stage'), { reach: view.reach, gas: view.gas, autoBrake: view.autoBrake, edgeBrake: view.edgeBrake, edgePush: view.edgePush, markOpacity: view.markOpacity, cue: view.cue, glowWidth: view.glowWidth, glowCurve: view.glowCurve, onFirst: () => $('#hint').classList.add('fuera') });
   const hint = $('#hint');
-  const text = view.gas === 'auto' ? T.hintAuto : T.hint;
+  // (the brake as it is set: slid down, or pushed past the turn's end, the owner, 2026-12-04)
+  const text = view.gas === 'auto' ? (view.edgeBrake ? T.hintEdge : T.hintAuto) : T.hint;
   hint.replaceChildren(...text.split('\n').map(x => el('span', {}, x)));
 }
 
