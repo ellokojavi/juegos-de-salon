@@ -287,7 +287,9 @@ function paintRivals() {
   const [pre, post] = T.mineBest.split('{clock}');
   const record = own && el('span', { class: 'dr-week-record' }, pre, el('b', {}, finalClock(own.time)), post);
   // (the player's place is the ranking's, under it: one number, not two)
-  const nodes = [...lines.map(x => el('span', {}, x)), record || el('span', {}, T.mineFirst)];
+  // (an emoji bullet on each line, the owner, 2026-12-04: 🏎️ whom you race, ⏱️ the record, 👻 the first run's ghost)
+  if (record) record.dataset.icon = '⏱️';
+  const nodes = [...lines.map(x => el('span', { 'data-icon': '🏎️' }, x)), record || el('span', { 'data-icon': '👻' }, T.mineFirst)];
   // (signing in is the cover's «👤 Entrar», as on every cover: no line of its own here)
   box.replaceChildren(...nodes);
 }

@@ -320,6 +320,8 @@ body.dr-turned .dr-stand--final { left: calc(var(--s-10) + var(--dr-safe-left));
 .dr-week-name { font: var(--fs-160)/1.05 var(--font-display); letter-spacing: 0.02em; color: var(--ink); overflow-wrap: anywhere; }
 .dr-rivals { margin: var(--s-4) 0 0; display: flex; flex-direction: column; gap: var(--s-2); font-size: var(--fs-85); line-height: 1.3; color: var(--muted); }
 @media (max-width: 360px) { .dr-week { grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--s-12); } .dr-week-shape { width: 4.5rem; height: 4.5rem; } }
+.dr-rivals [data-icon] { position: relative; padding-left: 1.5em; }
+.dr-rivals [data-icon]::before { content: attr(data-icon); position: absolute; left: 0; top: 0; }
 .dr-week-record b { font: 900 var(--fs-100) var(--font-num); color: var(--yellow); }
 .dr-rivals a { color: var(--cyan); }
 .dr-livery-who a { color: var(--cyan); }
