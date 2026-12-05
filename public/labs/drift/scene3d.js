@@ -1002,7 +1002,10 @@ export function escena3d(canvas) {
       while (owed >= 1) {
         owed -= 1;
         const p = puffs[nextPuff]; nextPuff = (nextPuff + 1) % DUST;
-        const [wx, wy] = rear[nextPuff % 2];
+        const [rwx, rwy] = rear[nextPuff % 2];
+        // each puff a little off the tyre, turned its own way: no row of identical tiles
+        const wx = rwx + (Math.random() - 0.5) * 0.5, wy = rwy + (Math.random() - 0.5) * 0.5;
+        p.spin = Math.random() * Math.PI * 2;
         if (smoking && dirt) Object.assign(p, { x: wx, y: wy, z: 0.15 + ge, vx: car.vx * 0.12 - c * fling + (Math.random() - 0.5) * 3, vy: car.vy * 0.12 - s * fling + (Math.random() - 0.5) * 3, vz: 0.4 + Math.random() * 0.7 * big, age: 0, life: (1.1 + Math.random() * 0.8) * (0.7 + 0.6 * bend), r: (0.4 + Math.random() * 0.3) * big, col: dustCol, alpha: 0.35 + 0.3 * bend, grow: 5 * big });
         else if (trail && !kerb) Object.assign(p, { x: wx, y: wy, z: 0.15 + ge, vx: car.vx * 0.1 - c * fling * 0.6 + (Math.random() - 0.5) * 1.5, vy: car.vy * 0.1 - s * fling * 0.6 + (Math.random() - 0.5) * 1.5, vz: 0.3 + Math.random() * 0.4, age: 0, life: (0.7 + Math.random() * 0.5) * (0.8 + 0.6 * bend), r: (0.3 + Math.random() * 0.2) * big, col: dustCol, alpha: 0.22 + 0.25 * bend, grow: 3 * big });
         else if (smoking) Object.assign(p, { x: wx, y: wy, z: 0.12 + ge, vx: car.vx * 0.1 - c * fling + (Math.random() - 0.5) * 2.5, vy: car.vy * 0.1 - s * fling + (Math.random() - 0.5) * 2.5, vz: 0.25 + Math.random() * 0.5, age: 0, life: (0.9 + Math.random() * 0.7) * (0.7 + 0.6 * bend), r: (0.3 + Math.random() * 0.25) * big, col: [0.93, 0.93, 0.95], alpha: 0.3 + 0.25 * bend, grow: 4.5 * big });
@@ -1247,15 +1250,26 @@ export function escena3d(canvas) {
     const m = new Mesh();
     // A soft puff: ten sides facing the camera, its colour at the centre and clear at its rim (the
     // look's spike, V0: no texture needed); a spark keeps its edge
-    const square = (px, py, pz, r, col, soft) => {
-      const N = soft ? 10 : 6, P = i => { const a = i / N * Math.PI * 2; return [px + rx * Math.cos(a) * r, py + ry * Math.cos(a) * r, pz + Math.sin(a) * r]; };
-      const rim = soft ? [col[0], col[1], col[2], 0] : col;
-      for (let i = 0; i < N; i++) m.tri([px, py, pz], P(i), P(i + 1), soft ? [col, rim, rim] : col);
+    // facing the camera fully (its up tilted with the camera's pitch, so a puff seen from above is round,
+    // not a squashed slice); a soft one in two rings, its alpha falling as a curve, not a straight cone
+    const fl = Math.hypot(target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]) || 1;
+    const fz = (target[2] - eye[2]) / fl, fh = Math.sqrt(Math.max(0, 1 - fz * fz));
+    const ux = -ca * fz, uy = -sa * fz, uz = fh;     // the camera's up: right × forward
+    const square = (px, py, pz, r, col, soft, spin = 0) => {
+      const N = soft ? 16 : 6, P = (i, k) => { const a = spin + i / N * Math.PI * 2, cx = Math.cos(a) * r * k, cy = Math.sin(a) * r * k; return [px + rx * cx + ux * cy, py + ry * cx + uy * cy, pz + uz * cy]; };
+      if (!soft) { for (let i = 0; i < N; i++) m.tri([px, py, pz], P(i, 1), P(i + 1, 1), col); return; }
+      const mid = [col[0], col[1], col[2], col[3] * 0.55], rim = [col[0], col[1], col[2], 0];
+      for (let i = 0; i < N; i++) {
+        m.tri([px, py, pz], P(i, 0.5), P(i + 1, 0.5), [col, mid, mid]);
+        m.tri(P(i, 0.5), P(i, 1), P(i + 1, 1), [mid, rim, rim]).tri(P(i, 0.5), P(i + 1, 1), P(i + 1, 0.5), [mid, rim, mid]);
+      }
     };
     for (const p of puffs) {
       if (p.age >= p.life) continue;
-      const u = p.age / p.life, r = p.r * (1 + u * (p.grow || 0));
-      square(p.x, p.y, p.z, r, [...p.col, (p.alpha ?? 1) * (1 - u) * (1 - u)], true);
+      const u = p.age / p.life;
+      // it swells fast and then slows, and thins late: a cloud that hangs, not a tile that fades
+      const r2 = p.r * (1 + (1 - (1 - u) ** 2) * (p.grow || 0)), a = (p.alpha ?? 1) * Math.min(1, u * 8) * (1 - u * u);
+      square(p.x, p.y, p.z, r2, [...p.col, a], true, p.spin || 0);
     }
     for (const p of bits) {
       if (p.age >= p.life) continue;
