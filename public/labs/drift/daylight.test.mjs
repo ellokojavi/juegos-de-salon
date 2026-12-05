@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import { hourOf, hourSky, hourLook, HOURS } from './daylight.js';
+
+const at = (h, m = 0) => new Date(2026, 11, 4, h, m);
+assert.equal(hourOf(at(21)), 'night', '21:00 is night (the owner: «si son las 9 de la noche … de noche»)');
+assert.equal(hourOf(at(3)), 'night');
+assert.equal(hourOf(at(6, 30)), 'dawn');
+assert.equal(hourOf(at(10)), 'morning');
+assert.equal(hourOf(at(13)), 'midday');
+assert.equal(hourOf(at(16)), 'afternoon');
+assert.equal(hourOf(at(19)), 'sunset');
+const sky = { top: '#4f93dc', low: '#cfe3ef', sun: [0.45, -0.4, 0.8], fog: [90, 320] };
+const night = hourSky(sky, 'night');
+assert.ok(night.dark < 0.6 && night.fog === sky.fog && night.top !== sky.top, 'night: darker, the sky pulled to the night');
+assert.equal(sky.top, '#4f93dc', 'the setting\'s own sky is kept');
+assert.equal(hourSky(sky, 'nope'), sky);
+assert.ok(hourLook({ haze: '#cfe3ef', clouds: 9, cloud: '#ffffff', stars: 0 }, 'night').stars > 100, 'stars at night');
+assert.equal(hourLook({ haze: '#cfe3ef', clouds: 9, cloud: '#ffffff', stars: 0 }, 'midday').stars, 0);
+assert.ok(Object.values(HOURS).every(h => /^#[0-9a-f]{6}$/.test(h.top) && /^#[0-9a-f]{6}$/.test(h.low)));
+console.log('✓ daylight: the hour by the local clock, its sky and its backdrop');

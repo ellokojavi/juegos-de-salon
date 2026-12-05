@@ -11,7 +11,7 @@
  * plane, drawn first, unfogged (its haze is in its colours), and the world is drawn over it (scene3d.js).
  * Still: nothing on it moves, the plume included (the owner is sensitive to movement on the screen).
  *
- *   backdrop({ setting, seed, far, ahead }) → { solid, glow, haze, volcano: { a, d, top }, peaks, massifs }
+ *   backdrop({ setting, seed, far, ahead, hour }) → { solid, glow, haze, volcano: { a, d, top }, peaks, massifs }
  *     `far` the far plane (m); `ahead` the direction a stage runs, start to finish (rad, or null on a
  *     circuit: the volcano anywhere round it). `solid` is lit, `glow` unlit (lava, stars), `haze` see-through
  *     (the plume, the clouds); all in metres from the camera's ground, x east, y north, z up. `peaks` counts
@@ -19,6 +19,7 @@
  */
 import { Mesh, rgb } from './gl3d.js';
 import { seeded } from './scenery.js';
+import { hourLook } from './daylight.js';
 
 /** Per setting: its colours, how much of the horizon's colour is in them, and what stands there. */
 export const LOOKS = {
@@ -89,8 +90,9 @@ function massif(m, rnd, { a0, span, d, top, subs, cols, snow = null, mesa = fals
   return { a0, span, d, top: Math.max(...zs), peaks: bumps.length, wide: over.length ? (over.at(-1).a - over[0].a) * d : 0 };
 }
 
-export function backdrop({ setting = 'meadow', seed = '', far = 340, ahead = null }) {
-  const look = LOOKS[setting] || LOOKS.meadow, rnd = seeded(`${seed}:${setting}:backdrop`);
+export function backdrop({ setting = 'meadow', seed = '', far = 340, ahead = null, hour = null }) {
+  // (at the player's hour, daylight.js: its haze, its stars, no clouds at night)
+  const look = hourLook(LOOKS[setting] || LOOKS.meadow, hour), rnd = seeded(`${seed}:${setting}:backdrop`);
   const solid = new Mesh(), glow = new Mesh(), haze = new Mesh();
   const D = far * AT;
   // Where a thing at angle a, distance d, stands
