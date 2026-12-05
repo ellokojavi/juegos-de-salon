@@ -64,6 +64,11 @@ Learned the hard way, so a new session does not repeat it:
 
 ## The jobs on the Mac
 
+- **`clean-temp`** ([`clean-temp.mjs`](clean-temp.mjs)), every night at 3:40, no Claude (D-636): removes from the
+  temp directory and `/tmp` what this repo's scripts left and nothing wrote to for two days: the mkdtemp
+  folders named after a script (whole), and the Chrome profiles of end-to-end runs inside any other folder
+  (only the profiles: an agent's screenshots and notes stay). `--show` says what it would remove. They filled
+  the Mac mini's disk on 2026-12-04; `cdp.mjs` also slims each profile when its Chrome closes.
 - **`inbox-watch`** ([`inbox-watch.mjs`](inbox-watch.mjs)), every 5 minutes: counts the emails in
   `buzon/` (D-318). With one, runs the support agent headless with Haiku and uploads the reports
   right away so the issue appears at once. The agent reads strangers' emails, so its session gets
