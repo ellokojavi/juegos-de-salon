@@ -39,7 +39,8 @@ import { minimap, outline } from './minimap.js';
 import { raceAudio } from './audio.js';
 import { COLOURS, NUMBER, current as livery, choose as chooseLivery, flagOf, ghostColour } from './livery.js';
 import { carSprite } from './car2d.js';
-import { PATTERNS, usable } from './patterns.js';
+import { PATTERNS, usable, owned, own } from './patterns.js';
+import { wins, prizesFor } from './champions.js';
 import { garage } from './garage.js';
 import { scoreOf, sectors, squares } from './result.js';
 import { park, parked } from './finale.js';
@@ -425,7 +426,7 @@ function renderLivery() {
       return el('button', {
         type: 'button', class: [on ? 'on' : '', open ? '' : 'locked'].filter(Boolean).join(' '), 'aria-pressed': String(on), 'data-pattern': k,
         'aria-disabled': String(!open),
-        onClick: () => { SFX.tap(); if (open) { locked.hidden = true; set({ pattern: k }); } else { locked.textContent = T.liveryLocked; locked.hidden = false; } },
+        onClick: () => { SFX.tap(); if (open) { locked.hidden = true; set({ pattern: k }); } else { locked.textContent = T.liveryLocked[k]; locked.hidden = false; } },
       }, (open ? '' : '🔒 ') + T.patterns[k]);
     }));
     if (document.activeElement !== num) num.value = lv.number;
@@ -442,6 +443,24 @@ function renderLivery() {
   num.setAttribute('aria-label', T.liveryNumber); num.min = NUMBER.min; num.max = NUMBER.max;
   num.onchange = () => { set({ number: num.value }); num.value = livery().number; };
   paint();
+}
+
+/**
+ * The week's champion's prizes (champions.js): the weeks this profile won give the designs in order
+ * (Cuadros, Dorado, Bandera), kept on the phone; one just won opens «Tu auto» and says which.
+ */
+async function award() {
+  if (TEST) return;
+  const J = await jugador().catch(() => null), jid = J?.yo()?.jid;
+  if (!jid) return;
+  const won = prizesFor(await wins(J, jid).catch(() => 0)), had = owned(), fresh = won.filter(p => !had.includes(p));
+  if (!fresh.length) return;
+  own(won);
+  renderLivery();
+  const head = $('#livery-head'), locked = $('#livery-locked');
+  head.setAttribute('aria-expanded', 'true'); $('#livery-edit').hidden = false;
+  locked.textContent = T.liveryWon.replace('{d}', fresh.map(p => T.patterns[p]).join(', '));
+  locked.hidden = false;
 }
 
 /** What a run needs of the stage's scenery: its pits and its crowds. */
@@ -956,6 +975,7 @@ function init() {
   $('#orient-slot').replaceChildren(O.pickRow({ T, onPick: () => SFX.tap() }));
   refreshRivals();
   renderLivery();
+  award();
   renderResumeSlot(); renderTunedSlot();
   // The day's pool, when the panel chose it or a saved run is on it
   if (view.stage === 'day' || /^d\d/.test(store.load()?.track || '')) dayPool().then(renderResumeSlot).catch(() => {});

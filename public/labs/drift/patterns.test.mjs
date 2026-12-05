@@ -38,3 +38,7 @@ test('an unknown pattern is plain; a prize not held reads as plain, held it stay
   assert.deepEqual(owned(s), ['gold']);
   assert.ok(usable('gold', s) && usable('pixel', s) && !usable('flag', s));
 });
+
+test('the prizes come in order: Cuadros, Dorado, Bandera', () => {
+  assert.deepEqual(PRIZES, ['checker', 'gold', 'flag']);
+});

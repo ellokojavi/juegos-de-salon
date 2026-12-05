@@ -413,10 +413,17 @@ no laps, no squares on the screen.
   «una dimensión de "pattern" … que una opción sea "liso"»): Liso, Píxel, Degradé, Atardecer, Holográfico,
   Llamas and Noche estrellada, each painted from the chosen colour (one colour a triangle in 3D, a 6 cm
   square from above), and three prizes for the week's champion, shown locked (🔒, a tap says how to win
-  them): Meta (a chequered tail), Dorado (gold, the stripes in the chosen colour) and Bandera (the
+  them): Cuadros (a chequered tail), Dorado (gold, the stripes in the chosen colour) and Bandera (the
   profile's flag printed over the car, plain without one). Kept with the livery (`pattern`); a prize this
-  phone does not hold (`juegos-de-salon:drift:prizes`) reads as plain. Awarding them to the champion, kept
-  on the account, is still to come. The ghosts race in their colour, without a design.
+  phone does not hold (`juegos-de-salon:drift:prizes`) reads as plain.
+- `champions.js`: who wins them (the owner, 2026-12-04: «hay que salir campeón 3 semanas para obtener los
+  tres patrones. En orden sería: Cuadros, Dorado y Bandera»). A week's champion is the fastest time on
+  that week's board, read once the week is over (a closed board takes no more runs, so each week is read
+  once and kept, `juegos-de-salon:drift:champions`), from the week the boards began (2026-12-02). Each week
+  won gives the next prize in that order. It hangs on the profile's `jid`, so a new phone with the same
+  profile gets the same designs: nothing new is written. On the cover, a prize just won opens «Tu auto»
+  with «🏆 ¡Ganaste una semana de Derrape! Desbloqueaste …». A locked one says which week wins it.
+  The champion is the board's fastest as written: the board's rules check the writer, not the run. The ghosts race in their colour, without a design.
 - `livery.js`, `font5x7.js`, `flagpix.js`, `garage.js`: the car's colour and number (kept) with the
   profile's name and country (`current()`: `{ colour, number, name, co }`), the 5 × 7 font the name is
   painted in (no textures: each run of pixels a quad), the flag as squares read off the phone's own
