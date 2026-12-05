@@ -493,6 +493,12 @@ Firebase project, so they need internet and leave test rooms that expire after h
 - **Moving the clock** (D-518): the first `__copa.store.adelantar()` in a script jumps to a time anchored
   with `medianoche(start, tz)` from `/cup/engine.js`, never a fixed day: a fixed jump lands on another day
   depending on the hour CI runs and on summer time. `clock-jumps.test.mjs` fails otherwise.
+- **The profile's weight** (D-636): a Chrome downloads 100 to 200 MB of its own components into each
+  profile. When a Chrome closes, and when the script ends however it ends, `cdp.mjs` slims its profile to
+  the stored data (`chrome-profile.mjs`: `Default/` without its caches, `Local State`), so a profile opened again
+  still has its `localStorage` (`chrome-profile.test.mjs`). `E2E_KEEP_PROFILE=1` leaves it whole, to look inside. What a `kill -9`
+  leaves, and the output folders themselves, the Mac mini's nightly `clean-temp` job removes after two
+  days without a write (`tools/jobs/clean-temp.mjs`): keep nothing in a temp folder you want next week.
 - **Zombie Chromes:** each Chrome dies with its script, however it ends: fine, with an
   exception, with Ctrl-C or with a `kill` (SIGINT, SIGTERM, SIGHUP; `cdp.mjs`). No need for
   `pkill`. The only exit that skips it is a `kill -9` to the node process. If one is ever left
