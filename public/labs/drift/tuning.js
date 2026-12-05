@@ -153,7 +153,7 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
   const paintCues = () => cues.replaceChildren(...CUES.map(k => el('button', {
     type: 'button', class: view.cue === k ? 'on' : '', 'aria-pressed': String(view.cue === k), 'data-cue': k,
     onClick: () => { view.cue = k; save(view); paintCues(); },
-  }, k === 'glow' ? T.cueGlow : T.cueRing)));
+  }, k === 'glow' ? T.cueGlow : k === 'none' ? T.cueNone : T.cueRing)));
   paintCues();
 
   // (a car value not the shipped one shows it beside, «38 (44)», and its row is marked)

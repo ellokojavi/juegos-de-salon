@@ -110,7 +110,7 @@ console.log('✓ input: the mark\'s bottom fifth is red, and the dot touches it 
 }
 {
   const { glowOf, CUES, GLOW_WIDTH, GLOW_CURVE, GLOW_ALPHA } = await import('./input.js');
-  assert.deepEqual(CUES, ['ring', 'glow'], 'the mark first, the game\u2019s way');
+  assert.deepEqual(CUES, ['ring', 'glow', 'none'], 'the mark first, the game\u2019s way; none to try the brake unannounced');
   assert.equal(glowOf(0).alpha, 0, 'the thumb in the middle: no glow');
   const steps = [0.2, 0.4, 0.6, 0.8, 0.9, 1].map(k => glowOf(k, GLOW_WIDTH, 2).alpha);
   assert.ok(steps.every((a, i) => i === 0 || a > steps[i - 1]), 'it grows all the way');
