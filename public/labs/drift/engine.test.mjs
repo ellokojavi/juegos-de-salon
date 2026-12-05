@@ -464,9 +464,10 @@ ok('no input for a whole run never throws, and the run waits', () => {
 });
 
 ok('the clock reads m:ss.mmm', () => {
-  assert.equal(E.clock(0), '0:00.000');
-  assert.equal(E.clock(73592), '1:13.592');
-  assert.equal(E.clock(600000 + 5007), '10:05.007');
+  assert.equal(E.clock(0), '0:00.00');
+  assert.equal(E.clock(73592), '1:13.59');
+  assert.equal(E.clock(600000 + 5007), '10:05.01');
+  assert.equal(E.clock(59996), '1:00.00');
 });
 
 ok('the engine never reads a clock, a random number or the page', async () => {
