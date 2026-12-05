@@ -12,6 +12,7 @@
  * («En pausa · Toca para seguir»). A reload offers to continue: the car comes back stopped where it
  * was saved, with the clock as it was. A run saved by an older engine is not offered.
  */
+import { emojiAxle } from '../../assets/js/emoji-axle.js';
 import { $, $$, el, vibrate, confetti } from '../../assets/js/ui.js';
 import { getLang, coverLangToggle, applyStatic, COMMON } from '../../assets/js/i18n.js';
 import { SFX, soundToggle, initSound } from '../../assets/js/sound.js';
@@ -37,7 +38,7 @@ import { howDemo } from './how-demo.js';
 import * as O from './orient.js';
 import { minimap, outline } from './minimap.js';
 import { raceAudio } from './audio.js';
-import { COLOURS, NUMBER, current as livery, choose as chooseLivery, flagOf, ghostColour } from './livery.js';
+import { COLOURS, NUMBER, current as livery, choose as chooseLivery, flagOf, ghostColour, ghostPattern } from './livery.js';
 import { carSprite } from './car2d.js';
 import { PATTERNS, usable, owned, own } from './patterns.js';
 import { wins, prizesFor } from './champions.js';
@@ -149,7 +150,7 @@ async function findRivals(track) {
       if (p.kind === 'virtual') { const gh = virtual.find(v => v.q === p.q).ghost; return { ...p, name: label, ghost: p.beyond ? hastened(gh, p.t) : gh }; }
       const name = [bandera(p.co), p.n].filter(Boolean).join('\u00a0');
       // (a stand-in races under its ranking name, as a player would: not a plain `sim` ghost)
-      return { ...p, ...(standOf.has(p.jid) ? { kind: 'stand' } : {}), name, ghost: { ...runs[i], sim: undefined, name } };
+      return { ...p, ...(standOf.has(p.jid) ? { kind: 'stand' } : {}), name, ghost: { ...runs[i], sim: undefined, name, co: runs[i].co || p.co || '' } };
     });
     return { rivals, rank: online !== null ? rank : null, profile: !!jid, me: J?.yo()?.n || '' };
   }
@@ -575,8 +576,8 @@ function frame(now) {
     if (g.events.length) g.events.splice(0).forEach(play);
     A.update(g, S.track.crowds, { dirt: SETTINGS[settingOf(g.track)]?.surface === 'dirt', final: E.lastStretch(g) });
   } else A.quiet();
-  // (each in the colour its driver raced in: livery.js ghostColour)
-  const painted = (gh, i) => { const p = ghostPose(gh, g); return p && { ...p, colour: ghostColour(gh, i) }; };
+  // (each in the colour and the design its driver raced in: livery.js ghostColour, ghostPattern)
+  const painted = (gh, i) => { const p = ghostPose(gh, g); return p && { ...p, colour: ghostColour(gh, i), pattern: ghostPattern(gh), co: gh.co || '' }; };
   const ghost = g.mode === 'done' ? null : G.ghosts.length ? G.ghosts.map(painted).filter(Boolean) : G.ghost ? painted(G.ghost, 0) : null;
   sc.draw(g, S.live ? S.acc / E.STEP : 0, view, ghost);
   paintHud(ghost);
@@ -830,7 +831,7 @@ function finish() {
   const time = E.clock(E.total(g));
   // A clean run faster than the record becomes the ghost (not the autopilot's, nor the test stage's)
   // (with the colour the car raced in: its ghost wears it, here and on other phones)
-  const rec = G.recording && !S.auto && !TEST && !carChanges().length ? G.rec.ghost(g) : null, run = rec && { ...rec, colour: livery().colour, wk: weekOf(Date.now()) };
+  const rec = G.recording && !S.auto && !TEST && !carChanges().length ? G.rec.ghost(g) : null, run = rec && { ...rec, colour: livery().colour, pattern: livery().pattern, ...(livery().co ? { co: livery().co } : {}), wk: weekOf(Date.now()) };
   // (the pace driver's ghost is never kept: a first clean run is the player's own record)
   if (better(run, G.own)) G.newRecord = keepGhost(run);
   // On the circuit's board, if better than the player's time there (a profile needed); then the rivals
@@ -944,31 +945,9 @@ function renderResult() {
 }
 
 /* ---------------- Start ---------------- */
-/**
- * The cover's 🛞 turns on its own axle (the owner, 2026-12-04: «pareciera que el eje está corrido»): an
- * emoji's ink is not centred in its box (each phone's emoji font has its own ascent and side bearings),
- * so the glyph is drawn on a canvas in the icon's font to find its ink's centre from the baseline, and
- * that point, measured on the page by a probe at the baseline, becomes the turn's origin.
- */
+/** The cover's 🛞 turns on its own axle (emoji-axle.js). */
 function wheelAxle() {
-  const icon = $('#screen-intro .intro-hero .icon');
-  if (!icon) return;
-  icon.classList.remove('dr-spin');
-  const probe = el('span', { style: 'display:inline-block;width:0;height:0' });
-  icon.prepend(probe);
-  const box = icon.getBoundingClientRect(), at = probe.getBoundingClientRect();
-  probe.remove();
-  if (!box.width) return;
-  const cs = getComputedStyle(icon), size = parseFloat(cs.fontSize), n = Math.ceil(size * 3);
-  const c = document.createElement('canvas'); c.width = c.height = n;
-  const x = c.getContext('2d', { willReadFrequently: true });
-  x.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
-  x.fillText(icon.textContent.trim(), size, size * 2);
-  const d = x.getImageData(0, 0, n, n).data;
-  let x0 = n, y0 = n, x1 = -1, y1 = -1;
-  for (let y = 0; y < n; y++) for (let i = 0; i < n; i++) if (d[(y * n + i) * 4 + 3] > 24) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  if (x1 >= 0) icon.style.setProperty('--axle', `${(at.left - box.left + (x0 + x1 + 1) / 2 - size).toFixed(1)}px ${(at.top - box.top + (y0 + y1 + 1) / 2 - size * 2).toFixed(1)}px`);
-  icon.classList.add('dr-spin');
+  emojiAxle($('#screen-intro .intro-hero .icon'));
 }
 
 function init() {
@@ -1051,6 +1030,8 @@ window.__drift = {
   get ghosts() { return G.ghosts.length || (G.ghost ? 1 : 0); },
   /** Each ghost's car colour (livery.js ghostColour). */
   get ghostPaints() { return (G.ghosts.length ? G.ghosts : G.ghost ? [G.ghost] : []).map(ghostColour); },
+  /** Each ghost's colour and design, `colour:pattern` (livery.js ghostColour, ghostPattern). */
+  get ghostDesigns() { return (G.ghosts.length ? G.ghosts : G.ghost ? [G.ghost] : []).map((gh, i) => `${ghostColour(gh, i)}:${ghostPattern(gh)}`); },
   /** Ghost i's pose at the steps' clock t (ms): past its finish it runs on and fades (null once gone). */
   ghostPose: (i, t) => { const gh = G.ghosts[i] || G.ghost; return gh && S.g ? ghostPose(gh, { ...S.g, t }) : null; },
   /** The standings as shown: [name, place, gap] from the top. */

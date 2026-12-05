@@ -36,7 +36,7 @@ Not launched. The owner's plan: launching it is only turning `flags/drift` on, a
    as a La Copa game (`SUELTOS`, so its table is `drift` with no `SOLO_TABLES` row), `copa` and `unoAlDia`,
    the `FLAGS` row with its 🚀 (not before: flipping it would launch nothing), its e2e, and
    `launch-check.mjs drift --screens` green.
-3. The splash and the hour.
+3. The splash and the hour. The splash is built, in the lab: campaign `derrape-ya`, a full-screen `look: 'launch'` sequence (D-637, `splash-launch.js`, clip `public/assets/splash/drift-launch-*.mp4` recorded by `marketing/splash/drift-clip.mjs`); players see nothing until Derrape launches.
 
 ## Reglas
 
@@ -458,7 +458,13 @@ no laps, no squares on the screen.
   The champion's run must be one the car could have driven (the owner, 2026-12-05): its run on the board
   (`driftGhosts`) passes rivals.js `realistic` with the floor of the course's virtual drivers, as the
   rivals' runs do; a time that does not is passed over for the next of the ten fastest. The board is
-  keyed by the built course (`buildTrack`: its length), as the game writes it. The ghosts race in their colour, without a design.
+  keyed by the built course (`buildTrack`: its length), as the game writes it.
+  The ghosts race in their driver's design too (the owner, 2026-12-05: «los fantasmas corren con su color y
+  pattern correspondiente para darle realismo a la imitación»): a run keeps `pattern` (and `co`, the
+  country, for the flag) beside its `colour`, on the phone and on the board (rivals.js `encode`);
+  livery.js `ghostPattern` reads it back (plain for an older run or a virtual driver), and each scene
+  builds one car per colour and design (`ghostCarKey`), the plain ones with the world, the rest the first
+  time they are drawn.
 - `livery.js`, `font5x7.js`, `flagpix.js`, `garage.js`: the car's colour and number (kept) with the
   profile's name and country (`current()`: `{ colour, number, name, co }`), the 5 × 7 font the name is
   painted in (no textures: each run of pixels a quad), the flag as squares read off the phone's own
