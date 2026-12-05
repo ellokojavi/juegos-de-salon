@@ -55,5 +55,7 @@ let checked = null;
 export const DEFAULT_SITE = 'http://localhost:8765';
 export function checkSiteOnce(site = process.env.SITE || process.env.SITIO || (process.env.CI ? '' : DEFAULT_SITE)) {
   if (!isLocal(site)) return Promise.resolve();
-  return (checked ??= sameTree(site));
+  // SITE_ROOT: a script that serves another tree's public/ on purpose names it (drift-clip.mjs --root, a branch's
+  // `git archive`); on 2026-12-05 the check compared that server with this worktree and stopped the clip
+  return (checked ??= sameTree(site, process.env.SITE_ROOT || ROOT));
 }
