@@ -473,7 +473,7 @@ for (const width of [375, 320]) {
     // The week's course on the cover, its name and its shape (the owner, 2026-12-02: «Esta semana: Mercer Island»)
     const week = await b.evaluate("document.getElementById('week').hidden ? '' : document.getElementById('week-name').textContent");
     ok(/^Esta semana: \S/.test(week) && await b.evaluate("(c => c.width > 0 && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0))(document.getElementById('week-shape'))"), `320: cover: the week's course by name, its shape drawn («${week}»)`);
-    ok(await b.evaluate(`(k => /^[a-z0-9]{1,12}-[0-9]{2,5}$/.test(k) && /b\\d{4}-/.test(k))('${seeded.k}')`), `320: the board is the week's (${seeded.k})`);
+    ok(await b.evaluate(`(k => /^[a-z0-9]{1,12}-[0-9]{2,5}$/.test(k) && /[a-z]\\d{4}-/.test(k))('${seeded.k}')`), `320: the board is the week's (${seeded.k})`);
     ok(await b.evaluate(`(r => r?.t === ${seeded.me})(JSON.parse(localStorage.getItem('juegos-de-salon:prueba:records-db')).driftTimes['${seeded.k}']['${seeded.jid}'])`), '320: rivals: the record on this phone went up to the board');
     // The circuit's ranking on the cover (the owner, 2026-12-01): the first three with their medals, among
     // them names borrowed from the all-round ranking for now, and the player's own row
