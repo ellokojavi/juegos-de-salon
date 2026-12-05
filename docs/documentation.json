@@ -1,6 +1,8 @@
 {
-  "checkedUpTo": "5d96bcba76881c33a71555d975c45543eef37305",
-  "pending": [],
+  "checkedUpTo": "a0f39d213995e2c9ea3f6128fbd9f4253aece7c8",
+  "pending": [
+    "Screenshot staleness warnings (readme.py check, 12 sections) not redone: warnings only, judgment; cloud lacks Firebase for online captures"
+  ],
   "known": [],
   "rounds": [
     {
@@ -524,6 +526,15 @@
       "to": "5d96bcba76881c33a71555d975c45543eef37305",
       "pr": null,
       "pending": []
+    },
+    {
+      "date": "2026-12-05",
+      "from": "5d96bcba76881c33a71555d975c45543eef37305",
+      "to": "a0f39d213995e2c9ea3f6128fbd9f4253aece7c8",
+      "pr": null,
+      "pending": [
+        "Screenshot staleness warnings (readme.py check, 12 sections) not redone: warnings only, judgment; cloud lacks Firebase for online captures"
+      ]
     }
   ],
   "note": "Memoria del agente de documentación (D-172). La lee y la escribe tools/document.mjs: hasta qué commit de main se revisó, lo que quedó pendiente, los problemas ya conocidos que esperan al dueño y las rondas anteriores."
