@@ -232,7 +232,7 @@ export function showLaunch(id, c, { lang = 'es', record = true, onClose, h }) {
         try { await first; } catch (_) { /* failed */ }
         clearTimeout(late);
         if (done) return;
-        if (failed) { waitText.textContent = pick(UI.failed, lang); waitText.classList.remove('waiting--screen'); stalled = true; on(wait); return; }
+        if (failed) { waitText.textContent = pick(UI.failed, lang); waitText.classList.remove('waiting--screen'); waitLater.textContent = pick(UI.close, lang); stalled = true; on(wait); return; }
         on(wait, false);
         stalled = false;
       }
