@@ -65,7 +65,7 @@ const lang = getLang();
 const L = LOCALES[lang] || LOCALES.es;
 const T = L.ui;
 const C = COMMON[lang] || COMMON.es;
-const GAP = new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'always' });
+const GAP = new Intl.NumberFormat(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'always' });
 const fmt = (s, vars = {}) => s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : '{' + k + '}'));
 const TEST = new URLSearchParams(location.search).has('test');
 const view = loadTuning();
@@ -220,7 +220,7 @@ function paintBoard() {
   const row = r => el('div', { class: 'rk-fila' + (r.yo ? ' yo' : ''), 'data-jid': r.jid || '', 'data-puesto': r.place },
     el('span', { class: 'rk-puesto' }, ['🥇', '🥈', '🥉'][r.place - 1] || `${r.place}`),
     el('span', { class: 'rk-nombre' }, el('span', { class: 'rk-n' }, r.yo && !r.n ? T.boardYou : [bandera(r.co), r.n].filter(Boolean).join('\u00a0')), r.yo && r.n ? el('small', {}, `(${R.you})`) : null),
-    el('span', { class: 'rk-puntos' }, E.clock(r.t).slice(0, -2)),
+    el('span', { class: 'rk-puntos' }, E.clock(r.t)),
     el('small', { class: 'rk-tiempo' }, r.place === 1 ? '' : `+${GAP.format((r.t - lead) / 1000).replace(/^\+/, '')}`));
   const empty = BD.tab === 'amigos' ? R.emptyFriends : R.empty;
   const list = !d ? [el('p', { class: 'muted rk-centro' }, R.loading)]
@@ -700,7 +700,7 @@ function paintStandings(g) {
   ST.ids = list.map(r => r.id);
   for (const r of list) {
     const row = ST.rows.get(r.id), [pos, , , gap] = row.children;
-    const text = r.gap === null ? '' : r.pos === 1 ? T.standLeader : GAP.format(Math.round(r.gap * 10) / 10);
+    const text = r.gap === null ? '' : r.pos === 1 ? T.standLeader : GAP.format(Math.round(r.gap * 100) / 100);
     if (row.dataset.i !== String(r.pos - 1)) { row.dataset.i = r.pos - 1; row.style.setProperty('--i', r.pos - 1); pos.textContent = r.pos; }
     if (gap.textContent !== text) gap.textContent = text;
   }
@@ -712,8 +712,8 @@ function finalOrder(g) {
   return list.map((r, i) => ({ ...r, pos: i + 1, gap: r.t - list[0].t }));
 }
 /** A final time as the tables show it («1:08.3»), and a gap to the winner («+1,4», none for the winner). */
-const finalClock = ms => E.clock(ms).slice(0, -2);
-const finalGap = ms => (ms ? GAP.format(Math.round(ms / 100) / 10) : '');
+const finalClock = ms => E.clock(ms);
+const finalGap = ms => (ms ? GAP.format(Math.round(ms / 10) / 100) : '');
 
 /**
  * Past the finish the table becomes the result (the owner, 2026-12-01: «al final del juego convierte la

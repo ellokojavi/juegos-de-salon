@@ -81,7 +81,7 @@ Not launched. The owner's plan: launching it is only turning `flags/drift` on, a
   shows, so «Empezar» stays above the fold. Under «Empezar», **the course's ranking** (`cover-board.js`, the owner, 2026-12-01, «según el canon
   de portada», as every cover's `bloqueRanking`): «Ranking de Derrape», the tabs «Siempre» (the course's board of all time, first and on: the owner, 2026-12-02, «por alguna razón eliminaste el ranking global de Derrape, que es para todos los tiempos. Agreguémoslo como primer tab. El ranking de la semana queda como segundo y el de amigos tercero»), «Semana» (the week's board) and «Amigos»
   (the friends' real times of the week and the player's), ten rows (🥇🥈🥉 or the place, the flag and the name, a tap
-  opening the player's sheet under `ranking-peek`, the time to a tenth in yellow and the gap to the first
+  opening the player's sheet under `ranking-peek`, the time to the hundredth in yellow and the gap to the first
   in grey) and, after «⋯», the player's own row with its place. For now (TEMPORARY, while
   the boards are nearly empty: the owner, «usa data temporal de ranking de otros juegos para simular los
   top-3 contendores») three stand-ins stand among the real times: the ladder's fastest, third and sixth
@@ -292,6 +292,13 @@ digo»). What it built, each part in its file's header:
 - **Not built**: a real blind crest (a crest that hides the road throws the car, and one that does not
   is too low to hide anything); the 2D fallback draws a ford (grey, stone) and a bridge as bands at the road's full
   width.
+
+## Times to the hundredth (2026-12-05)
+
+Every time on the screen reads m:ss.cc and every gap +s,cc: the clock while racing, the standings, the
+finish table, the result, the record, the medals and the cover's ranking (the owner, 2026-12-05: «ponle 2
+cifras significativas a las centésimas de segundo»; it was thousandths on the clock and tenths in the tables).
+`engine.js` `clock` rounds to the hundredth; the boards still keep milliseconds.
 
 ## The finish and the rivals' spread (2026-12-01)
 
