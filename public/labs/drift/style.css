@@ -308,7 +308,6 @@ body.jugando.dr-turned .dr-tune { max-height: 85vw; max-height: 85dvw; }
 }
 
 /* The medal on the result (option B): the line above the ghost's */
-.dr-medal { font: 900 var(--fs-110) var(--font-body); }
 /* The result's laps (the best in gold), score and squares (the redesign A6) */
 /* The ghost picker: three short choices on one line, even at 320 px */
 
