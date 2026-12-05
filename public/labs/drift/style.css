@@ -192,6 +192,9 @@ body.dr-turned .dr-stand--final { left: calc(var(--s-10) + var(--dr-safe-left));
 
 /* The cover's ranking on a narrow phone: its rows carry a time and a gap, so the name's column was a
    flag and «…» for the player's own row («🇺🇸 … (tú)»); tighter, the name has its letters */
+/* On a phone up to 700 px tall the card's circuit is the cover's picture: the tire over the title steps
+   aside so «Empezar» stays above the fold (landing-fold.mjs) */
+@media (max-height: 700px) { body:has(#week:not([hidden])) #screen-intro .intro-hero .icon { display: none; } }
 @media (max-width: 360px) {
   #board .rk-fila { grid-template-columns: 1.6em 1fr auto auto; gap: var(--s-4); padding-inline: var(--s-6); }
   #board .rk-tiempo { min-width: 2.8em; }
@@ -306,7 +309,7 @@ body.dr-turned .dr-stand--final { left: calc(var(--s-10) + var(--dr-safe-left));
 /* The week's course on the cover, one card (the owner, 2026-12-04: «que le dé prominencia al mapa … usar el
    alto de las dos líneas para renderear el circuito a la izquierda»): the shape large on the left, as tall as
    the text; on the right a small «Esta semana», the name in the display face, whom you race and the record */
-.dr-week { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; gap: var(--s-14); text-align: left; padding: var(--s-12) var(--s-14); border-radius: var(--r-16); background: var(--well); border: 1px solid var(--glass-border); }
+.dr-week { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; gap: var(--s-14); text-align: left; padding: var(--s-10) var(--s-14); border-radius: var(--r-16); background: var(--well); border: 1px solid var(--glass-border); }
 .dr-week[hidden] { display: none; }
 .dr-week--plain { grid-template-columns: minmax(0, 1fr); }
 .dr-week-shape { width: 5.5rem; height: 5.5rem; filter: drop-shadow(0 0 8px rgb(var(--yellow-rgb) / 0.45)); }
@@ -335,6 +338,11 @@ body.dr-turned .dr-stand--final { left: calc(var(--s-10) + var(--dr-safe-left));
      (the owner, 2026-12-02: «Esta semana: …» added above the choices) */
   body:has(#week:not([hidden])) #screen-intro .intro-hero .icon { display: none; }
   .dr-livery-head:not([aria-expanded="true"]) .dr-livery-3d { height: 3rem; }
+  /* the week's card tighter: a smaller circuit gives the text a wider column, so fewer lines */
+  .dr-week { grid-template-columns: 3.75rem minmax(0, 1fr); gap: var(--s-10); padding: var(--s-8) var(--s-12); }
+  .dr-week-shape { width: 3.75rem; height: 3.75rem; }
+  .dr-week-name { font-size: var(--fs-140); }
+  .dr-rivals { font-size: var(--fs-75); line-height: 1.25; }
 }
 
 /* ---------- The instructions' demo (how-demo.js): the stage, the car driven, the thumb's mark and a 👆 under it ---------- */
