@@ -342,8 +342,8 @@ el juego se queda pegado»), so: «pongamos el control que decida si se juega ve
 mantén el menú en pantalla vertical y solamente cambia a horizontal una vez que empieza la cuenta regresiva»
 (`orient.js`).
 
-- **The cover's choice**, beside «Empezar» in its row: a phone's outline upright over «Vertical» (picked on a new
-  phone) and on its side over «Horizontal», the picked one lit (the emoji turned on its side read as a keyboard), kept on the phone
+- **The cover's choice**, beside «Empezar» in its row: a phone's outline upright over «Vertical» and on its side over
+  «Horizontal» (picked on a new phone: the owner, 2026-12-05, for the launch), the picked one lit (the emoji turned on its side read as a keyboard), kept on the phone
   (`juegos-de-salon:drift:orient`, a device key in `storage-keys.js`). In «Empezar»'s row because a row of its
   own pushed «Empezar» 27 to 63 px below the fold of a short phone (landing-fold).
 - **Horizontal:** from the countdown on, the race is on its side. A page cannot turn a phone, and a phone whose
