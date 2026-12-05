@@ -10,6 +10,7 @@
 import { el } from '../../assets/js/ui.js';
 import { TUNING, DEFAULT_TUNING } from './engine.js';
 import { TUNING_KEY } from './rules.js';
+import { WEATHER_IDS } from './weather.js';
 import { STAGES, SPECIAL_IDS, VENUE_IDS, DEFAULT_TRACK, TRACKS, courseName } from './tracks.js';
 import { AUTO_BRAKE, BRAKE_RANGE, EDGE_PUSH, EDGE_RANGE, MARK_OPACITY, OPACITY_RANGE, CUES, GLOW_WIDTH, GLOW_WIDTHS, GLOW_CURVE, GLOW_CURVES } from './input.js';
 
@@ -26,7 +27,7 @@ import { AUTO_BRAKE, BRAKE_RANGE, EDGE_PUSH, EDGE_RANGE, MARK_OPACITY, OPACITY_R
  */
 // (by default since 2026-12-03, the owner: «Cómo giras: deslizando · Cómo aceleras: Solo, desde el primer
 // toque · Recorrido del pulgar: 40 px»; until then the finger held and 85 px)
-export const DEFAULT_VIEW = Object.freeze({ ahead: 70, reach: 70, carUp: 10, stage: DEFAULT_TRACK, scene: '3d', ghost: 'rivals', gas: 'auto', autoBrake: AUTO_BRAKE, edgeBrake: false, edgePush: EDGE_PUSH, markOpacity: MARK_OPACITY, cue: 'ring', glowWidth: GLOW_WIDTH, glowCurve: GLOW_CURVE });
+export const DEFAULT_VIEW = Object.freeze({ ahead: 70, reach: 70, carUp: 10, stage: DEFAULT_TRACK, scene: '3d', ghost: 'rivals', gas: 'auto', autoBrake: AUTO_BRAKE, edgeBrake: false, edgePush: EDGE_PUSH, markOpacity: MARK_OPACITY, cue: 'ring', glowWidth: GLOW_WIDTH, glowCurve: GLOW_CURVE, weather: 'random' });
 // (what the run is was picked on the cover, the week's circuit or the week's special stage, until the
 // owner, 2026-12-02: one course a week, tracks.js `courseFor`; a `course` kept on a phone is dropped below)
 /** What the panel offers for `carUp`: from where the car sat until 2026-12-03 (0) to a quarter of the screen up, % and step. */
@@ -76,6 +77,7 @@ export function loadTuning() {
   if (typeof view.edgeBrake !== 'boolean') view.edgeBrake = DEFAULT_VIEW.edgeBrake;
   if (!Number.isFinite(view.glowWidth) || view.glowWidth < GLOW_WIDTHS[0] || view.glowWidth > GLOW_WIDTHS[1]) view.glowWidth = DEFAULT_VIEW.glowWidth;
   if (!Number.isFinite(view.glowCurve) || view.glowCurve < GLOW_CURVES[0] || view.glowCurve > GLOW_CURVES[1]) view.glowCurve = DEFAULT_VIEW.glowCurve;
+  if (view.weather !== 'random' && !WEATHER_IDS.includes(view.weather)) view.weather = DEFAULT_VIEW.weather;
   if (!CUES.includes(view.cue)) view.cue = DEFAULT_VIEW.cue;
   if (!Number.isFinite(view.markOpacity) || view.markOpacity < OPACITY_RANGE[0] || view.markOpacity > OPACITY_RANGE[1]) view.markOpacity = DEFAULT_VIEW.markOpacity;
   if (!Number.isFinite(view.edgePush) || view.edgePush < EDGE_RANGE[0] || view.edgePush > EDGE_RANGE[1]) view.edgePush = DEFAULT_VIEW.edgePush;
@@ -98,7 +100,7 @@ export function resetCar(view) { Object.assign(TUNING, DEFAULT_TUNING); save(vie
 
 /** Whether any value differs from the shipped one. */
 export const isTuned = view => Object.keys(DEFAULT_TUNING).some(k => TUNING[k] !== DEFAULT_TUNING[k])
-  || Object.keys(DEFAULT_VIEW).some(k => k !== 'scene' && k !== 'ghost' && k !== 'gas' && k !== 'autoBrake' && k !== 'edgeBrake' && k !== 'edgePush' && k !== 'markOpacity' && k !== 'cue' && k !== 'glowWidth' && k !== 'glowCurve' && k !== 'carUp' && view[k] !== DEFAULT_VIEW[k]);
+  || Object.keys(DEFAULT_VIEW).some(k => k !== 'scene' && k !== 'ghost' && k !== 'gas' && k !== 'autoBrake' && k !== 'edgeBrake' && k !== 'edgePush' && k !== 'markOpacity' && k !== 'cue' && k !== 'glowWidth' && k !== 'glowCurve' && k !== 'carUp' && k !== 'weather' && view[k] !== DEFAULT_VIEW[k]);
 
 /** Keeps the panel's values and the view on this phone. */
 export function save(view) {
@@ -139,6 +141,13 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
     onClick: () => { view.edgeBrake = k; save(view); paintBrakes(); },
   }, k ? T.brakeEdge : T.brakeDown)));
   paintBrakes();
+  // The race's weather (weather.js): rolled each race, or one picked to look at it (the owner, 2026-12-04)
+  const weathers = el('div', { class: 'seg', role: 'group', 'aria-label': T.weatherLabel });
+  const paintWeathers = () => weathers.replaceChildren(...['random', ...WEATHER_IDS].map(k => el('button', {
+    type: 'button', class: view.weather === k ? 'on' : '', 'aria-pressed': String(view.weather === k), 'data-weather': k,
+    onClick: () => { view.weather = k; save(view); paintWeathers(); },
+  }, T.weatherNames[k])));
+  paintWeathers();
   // How the brake shows: the thumb's mark, or a red glow at the screen's edge (to try, the owner 2026-12-04)
   const cues = el('div', { class: 'seg', role: 'group', 'aria-label': T.cueLabel });
   const paintCues = () => cues.replaceChildren(...CUES.map(k => el('button', {
@@ -183,7 +192,7 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
     try { await navigator.clipboard.writeText(text); copy.textContent = T.tuneCopied; } catch (_) { copy.textContent = text.length + ' …'; }
   } }, T.tuneCopy);
   const defaults = el('button', { type: 'button', class: 'btn btn--ghost btn--sm', onClick: () => {
-    Object.assign(TUNING, DEFAULT_TUNING); Object.assign(view, DEFAULT_VIEW, { scene: view.scene, gas: view.gas, autoBrake: view.autoBrake, edgeBrake: view.edgeBrake, edgePush: view.edgePush, markOpacity: view.markOpacity, cue: view.cue, glowWidth: view.glowWidth, glowCurve: view.glowCurve, carUp: view.carUp }); save(view);
+    Object.assign(TUNING, DEFAULT_TUNING); Object.assign(view, DEFAULT_VIEW, { scene: view.scene, gas: view.gas, autoBrake: view.autoBrake, edgeBrake: view.edgeBrake, edgePush: view.edgePush, markOpacity: view.markOpacity, cue: view.cue, glowWidth: view.glowWidth, glowCurve: view.glowCurve, carUp: view.carUp, weather: view.weather }); save(view);
     paint();
   } }, T.tuneDefaults);
 
@@ -196,6 +205,7 @@ export function openTuning({ T, view, frameMs, onClose = () => {} }) {
     frame,
     el('p', { class: 'dr-tune-name' }, T.tuneStage), stages,
     el('p', { class: 'dr-tune-name' }, T.sceneLabel), scenes, carUp,
+    el('p', { class: 'dr-tune-name' }, T.weatherLabel), weathers,
     el('p', { class: 'dr-tune-name' }, T.brakeLabel), brakes, edgePush,
     el('p', { class: 'dr-tune-name' }, T.cueLabel), cues, glowWidth, glowCurve,
     el('p', { class: 'dr-tune-name' }, T.tuneControls), reach, autoBrake, markOpacity,
