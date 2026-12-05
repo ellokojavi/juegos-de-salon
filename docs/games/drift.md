@@ -36,7 +36,7 @@ Not launched. The owner's plan: launching it is only turning `flags/drift` on, a
    as a La Copa game (`SUELTOS`, so its table is `drift` with no `SOLO_TABLES` row), `copa` and `unoAlDia`,
    the `FLAGS` row with its 🚀 (not before: flipping it would launch nothing), its e2e, and
    `launch-check.mjs drift --screens` green.
-3. The splash and the hour.
+3. The splash and the hour. The splash is built, in the lab: campaign `derrape-ya`, a full-screen `look: 'launch'` sequence (D-637, `splash-launch.js`, clip `public/assets/splash/drift-launch-*.mp4` recorded by `marketing/splash/drift-clip.mjs`); players see nothing until Derrape launches.
 
 ## Reglas
 

@@ -11,6 +11,7 @@ that has not paid, and until then stays unseen. This folder is its memory: every
 |---|---|
 | The code | `public/assets/js/splash.js` (`CAMPAIGNS` and the `ACTIVE` line, the fallback), Firebase `splash/` (the switches the panel writes, D-454) and `public/assets/css/splash.css` |
 | Turned on and off | `node tools/agents/splash.mjs list \| on <id> [--until YYYY-MM-DD] \| off [<id>]`, in a PR (`on` adds it at the end of the queue) |
+| Launch look | a campaign may be `look: 'launch'`: a full-screen sequence with its clip in two parts, one not shown whole comes back up to 3 times (D-637, `splash-launch.js`; first: `derrape-ya`, clip by [`drift-clip.mjs`](drift-clip.mjs)); `tools/e2e/splash/launch.mjs` plays it |
 | Seen on demand | `/?splash=<id>` (a campaign that is not on: only with a lab key, D-395), and `node tools/e2e/look.mjs splash <id> [--width 320] [--lang de]` |
 | Clips | [`capture.mjs`](capture.mjs), see [clips.md](clips.md) |
 | Teasers | a drawn scene of a game that is coming, as a looping MP4 (a GIF weighed five times as much, #846): [`teaser.mjs`](teaser.mjs) records a page of [`teaser/`](teaser/) frame by frame (D-430). **A teaser follows [TEASERS.md](TEASERS.md)** (its rules and the engine, `teaser/_teaser.js`; a new one starts with `teaser.mjs new`). It looks like its game: the same view and the same drawing (Stack's draws with the game's own `scene.js`, in isometric view, not a flat side view of it), so the player recognizes it on launch day |

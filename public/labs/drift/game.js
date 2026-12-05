@@ -12,6 +12,7 @@
  * («En pausa · Toca para seguir»). A reload offers to continue: the car comes back stopped where it
  * was saved, with the clock as it was. A run saved by an older engine is not offered.
  */
+import { emojiAxle } from '../../assets/js/emoji-axle.js';
 import { $, $$, el, vibrate, confetti } from '../../assets/js/ui.js';
 import { getLang, coverLangToggle, applyStatic, COMMON } from '../../assets/js/i18n.js';
 import { SFX, soundToggle, initSound } from '../../assets/js/sound.js';
@@ -930,31 +931,9 @@ function renderResult() {
 }
 
 /* ---------------- Start ---------------- */
-/**
- * The cover's 🛞 turns on its own axle (the owner, 2026-12-04: «pareciera que el eje está corrido»): an
- * emoji's ink is not centred in its box (each phone's emoji font has its own ascent and side bearings),
- * so the glyph is drawn on a canvas in the icon's font to find its ink's centre from the baseline, and
- * that point, measured on the page by a probe at the baseline, becomes the turn's origin.
- */
+/** The cover's 🛞 turns on its own axle (emoji-axle.js). */
 function wheelAxle() {
-  const icon = $('#screen-intro .intro-hero .icon');
-  if (!icon) return;
-  icon.classList.remove('dr-spin');
-  const probe = el('span', { style: 'display:inline-block;width:0;height:0' });
-  icon.prepend(probe);
-  const box = icon.getBoundingClientRect(), at = probe.getBoundingClientRect();
-  probe.remove();
-  if (!box.width) return;
-  const cs = getComputedStyle(icon), size = parseFloat(cs.fontSize), n = Math.ceil(size * 3);
-  const c = document.createElement('canvas'); c.width = c.height = n;
-  const x = c.getContext('2d', { willReadFrequently: true });
-  x.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
-  x.fillText(icon.textContent.trim(), size, size * 2);
-  const d = x.getImageData(0, 0, n, n).data;
-  let x0 = n, y0 = n, x1 = -1, y1 = -1;
-  for (let y = 0; y < n; y++) for (let i = 0; i < n; i++) if (d[(y * n + i) * 4 + 3] > 24) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  if (x1 >= 0) icon.style.setProperty('--axle', `${(at.left - box.left + (x0 + x1 + 1) / 2 - size).toFixed(1)}px ${(at.top - box.top + (y0 + y1 + 1) / 2 - size * 2).toFixed(1)}px`);
-  icon.classList.add('dr-spin');
+  emojiAxle($('#screen-intro .intro-hero .icon'));
 }
 
 function init() {
