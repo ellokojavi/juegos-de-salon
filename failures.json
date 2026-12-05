@@ -8942,6 +8942,19 @@
         "stat": "1 file(s) +2 −0: docs/facts.json"
       },
       "flaky": false
+    },
+    {
+      "run": 47557416748,
+      "check": "tests",
+      "pr": 2164,
+      "branch": "drift-track-picker",
+      "commit": "34dbfdc57724fd10d7497f26f5a88676fb1de53d",
+      "test": "tools/release/changelog.test.mjs",
+      "error": "",
+      "signature": "000802302f",
+      "date": "2026-12-05T19:06:39.256Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
