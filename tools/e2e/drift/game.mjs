@@ -257,7 +257,7 @@ for (const width of [375, 320]) {
     await b.go(URL);
     await b.evaluate("document.getElementById('btn-play').click(); 1");
     ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 7000), `${width}: auto: the stage opens`);
-    ok(/aceleras solo/.test(await b.evaluate("document.getElementById('hint').textContent")), `${width}: auto: the hint says the car accelerates by itself`);
+    ok((t => /A los lados: giras/.test(t) && t.split('|').length === 2)(await b.evaluate("[...document.querySelectorAll('#hint span')].map(x => x.textContent).join('|')")), `${width}: auto: the hint is two lines, steering and drifting (the owner, 2026-12-04)`);
     const gas = async () => JSON.parse(await b.evaluate('JSON.stringify(window.__drift.input)')).go;
     ok(await gas() === false && await b.evaluate("window.__drift.g.mode === 'ready'"), `${width}: auto: before the first touch the car waits`);
     await at('pointerdown', sb.x + sb.width / 2);
