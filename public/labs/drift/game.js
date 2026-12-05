@@ -45,7 +45,7 @@ import { wins, prizesFor } from './champions.js';
 import { garage } from './garage.js';
 import { scoreOf, sectors, squares, globalEntry } from './result.js';
 import { park, parked } from './finale.js';
-import { pacerGhost, medalsOf, medalFor } from './pacer.js';
+import { pacerGhost, medalsOf } from './pacer.js';
 import { paceNotes, notesAhead, arrowPath, bandOf } from './notes.js';
 import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, hastened, raceProgress, ghostName, SAMPLE_MS } from './ghost.js';
 import { order as standOrder } from './standings.js';
@@ -898,12 +898,7 @@ function renderResult() {
   // Against a driver's ghost: by how much the run beat it or was beaten
   const vs = G.ghost?.sim ? E.total(g) - G.ghost.time : null;
   const pacer = vs === null ? '' : fmt(vs < 0 ? T.pacerBeat : T.pacerLost, { s: GAP.format(Math.abs(vs) / 1000).replace(/^[+−-]/, '') });
-  // The medal it earned, and the time of the next one up (option B; none on the test stage)
-  const medals = TEST ? null : medalsFor(g.track), medal = medalFor(E.total(g), medals);
-  const m = $('#result-medal');
-  m.hidden = !medals;
-  if (medals) m.textContent = medal === 'gold' ? T.medalGold
-    : fmt({ silver: T.medalSilver, bronze: T.medalBronze }[medal] || T.medalNone, { clock: E.clock(medals[{ silver: 'gold', bronze: 'silver' }[medal] || 'bronze']) });
+  // (no medal line: the podium's medals are the places, and a time medal beside them read as a contradiction; the owner, 2026-12-05)
   // Against the rivals: the place among them (themselves and the player)
   // (said by the finish table when it is there: the line only where no table shows)
   const place = G.ghosts.length && !order.length ? fmt(T.rivalsPlace, { n: G.ghosts.filter(gh => gh.time < E.total(g)).length + 1, of: G.ghosts.length + 1 }) : '';
