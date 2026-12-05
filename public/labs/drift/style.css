@@ -400,9 +400,12 @@ body.jugando.dr-turned {
 
 /* The cover's 🛞 rests, then now and then spins on its axle: it speeds up, turns fast and slows to a rest
    again (the owner, 2026-12-04); the cycle is 7 s, of which 3.5 s is the spin. Still with reduced motion */
-#screen-intro .intro-hero .icon { width: fit-content; margin-inline: auto; line-height: 1; transform-origin: 50% 50%; }
+#screen-intro .intro-hero .icon { width: fit-content; margin-inline: auto; line-height: 1; transform-origin: var(--axle, 50% 50%); }
 @media (prefers-reduced-motion: no-preference) {
-  #screen-intro .intro-hero .icon { animation: dr-wheel-spin 7s infinite; }
+  /* (spins only once wheelAxle() has found the glyph's own centre: an emoji's ink sits off its box by a
+     font's metrics, so a box-centred turn wobbles on some phones; the owner, 2026-12-04) */
+  #screen-intro .intro-hero .icon { animation: none; }
+  #screen-intro .intro-hero .icon.dr-spin { animation: dr-wheel-spin 7s infinite; }
 }
 @media (prefers-reduced-motion: reduce) {
   #screen-intro .intro-hero .icon { animation: none; }
