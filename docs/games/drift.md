@@ -530,7 +530,7 @@ game's, for the rivals; it shows only as the player's place on the cover and the
 
 ## Archivos
 
-- `public/labs/drift/`: the files above, `game.json`, `rules.js` (LOCALES), `style.css`, the tests.
+- `public/drift/`: the files above, `game.json`, `rules.js` (LOCALES), `style.css`, the tests.
 - `tools/generators/`: `drift-tracks.mjs`, `drift-mercer.mjs`, `drift-humans.mjs` and their tests.
 - `tools/e2e/drift/game.mjs`: at 375 (the 2D fallback) and 320 px (3D): the cover, real touch through
   the thumb (a finger down accelerates, sideways steers, the centre follows it, down brakes, a second
@@ -543,4 +543,4 @@ game's, for the rivals; it shows only as the player's place on the cover and the
 
 None.
 
-- **No circuit of the day** (the owner, 2026-12-05: «Al ser la copa y uno al día, duelos one-off, podemos simplemente elegir aleatoriamente un circuito»): the day's pool of 28 (decision 20) is gone; La Copa, Uno al día and Duels race any course at random (`tracks.js` `randomCourse`, seeded by the race so everyone in it gets the same). The 🔧 panel lists every course there is.
+- **No circuit of the day** (the owner, 2026-12-05: «Al ser la copa y uno al día, duelos one-off, podemos simplemente elegir aleatoriamente un circuito»): the day's pool of 28 (decision 20) is gone; the cup, a daily and Duels would race any course at random (only Duels do today; La Copa and Uno al día are not wired yet, they wait for the owner's decision) (`tracks.js` `randomCourse`, seeded by the race so everyone in it gets the same). The 🔧 panel lists every course there is.

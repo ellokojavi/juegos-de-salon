@@ -9,7 +9,7 @@ in the other files.
 - **The arcade turn (v2)** ([v2/README.md](v2/README.md), the owner, 2026-11-30): a second review, with nothing taken as given, and a plan in phases V0 to V8: flat out on one finger, the drift by itself in every bend, barriers instead of trees and penalties, five rivals and a place, a race venue in three settings, effects, music, the first run. **Agreed by the owner on 2026-12-01** (decision 25: a time trial with one ghost, not the rivals). V0 is done: the look was shown in real screenshots (branch `mockups-drift-v0`). **V1 (flat out) is built and waits for the owner's feel round on its preview**; next, V2 (the start and the medals' texts) and V3 (the renderer). Nothing of it is built; `tools/generators/drift-v2-proto.mjs` is the measured prototype of its handling.
 - **The redesign** ([redesign.md](redesign.md), the owner, 2026-11-28): the review, decisions 15 to 22 and the plan in phases A0 to C4. Layers A and B are built one PR per phase, in one go.
 - **Next phase**: layers A and B are built (B1 · Your car the last); the owner plays them on the lab before the next round.
-- **Code**: `public/labs/drift/` (spec: [docs/games/drift.md](../games/drift.md)), from [#1928](https://github.com/ellokojavi/juegos-de-salon/pull/1928).
+- **Code**: `public/drift/` (was `public/labs/drift/` until 2026-12-05) (spec: [docs/games/drift.md](../games/drift.md)), from [#1928](https://github.com/ellokojavi/juegos-de-salon/pull/1928).
 - **Name**: Derrape / Drift / Derrapagem 🏁, id `drift` (decision 1)
 
 ## Phases
