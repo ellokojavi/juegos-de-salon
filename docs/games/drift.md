@@ -38,6 +38,12 @@ Not launched. The owner's plan: launching it is only turning `flags/drift` on, a
    `launch-check.mjs drift --screens` green.
 3. The splash and the hour. The splash is built, in the lab: campaign `derrape-ya`, a full-screen `look: 'launch'` sequence (D-637, `splash-launch.js`, clip `public/assets/splash/drift-launch-*.mp4` recorded by `marketing/splash/drift-clip.mjs`); players see nothing until Derrape launches.
 
+## The week (from 2026-12-06)
+
+A new course every Sunday at midnight in the Rankings' zone (America/Santiago; Monday until then; the owner,
+2026-12-05). The launch's week, Sunday 2026-12-06 to Saturday 12-12, races 🏁 Lomas Suaves (c07), the gentlest,
+whole for everyone, though the lab raced it the week before (`tracks.js` `SUNDAY_WEEKS`, `courseFor`).
+
 ## Reglas
 
 - **Two laps in the shortest time** (three until a tester, 2026-12-01: «se torna un poco aburrido en la segunda vuelta»), against ghosts (the cover's choice, below). The time that counts is the race clock,

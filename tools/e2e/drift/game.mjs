@@ -25,7 +25,11 @@ const ok = (cond, msg) => { console.log((cond ? '✓ ' : '✗ ') + msg); if (!co
 
 // (the week's course is a circuit or a special stage, tracks.js `courseFor`: the pages' clock is pinned to
 // a circuit's week, CIRCUIT_WEEK, and the special stage is raced in a stage's week, STAGE_WEEK)
-const CIRCUIT_WEEK = '2026-12-02', STAGE_WEEK = '2026-12-16';
+// (STAGE_WEEK is found from the rotation, not written: a change to the weeks moved ss02 and this script raced a circuit, 2026-12-05)
+const { courseFor: weekCourse, SPECIAL_IDS: STAGE_IDS } = await import('../../../public/labs/drift/tracks.js');
+const CIRCUIT_WEEK = '2026-12-02';
+const STAGE_WEEK = [...Array(30).keys()].map(w => new Date(Date.UTC(2026, 11, 9) + w * 7 * 864e5).toISOString().slice(0, 10))
+  .find(d => STAGE_IDS.includes(weekCourse(Date.parse(d + 'T15:00:00Z'))));
 for (const width of [375, 320]) {
   const b = await launch({ port: 0, dir: OUT + '/p' + width, out: OUT, width, height: 700, clock: CIRCUIT_WEEK });
   await b.go(URL); await b.evaluate('localStorage.clear(); sessionStorage.clear(); 1');

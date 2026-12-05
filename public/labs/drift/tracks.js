@@ -65,12 +65,22 @@ export function dayOf(ms, tz = ZONA_SEMANA) {
 }
 
 /**
- * The week of a moment, counted from 1970: weeks start on Monday at midnight where the Rankings'
- * week starts (`ZONA_SEMANA`, records.js), so a week's table holds one circuit.
+ * The day the weeks start on Sunday (the owner, 2026-12-05: «cada medianoche … de un domingo aparece una
+ * pista nueva»): Sunday 2026-12-06, from midnight where the Rankings' week starts. Until then weeks started
+ * on Monday; the numbering goes on with no gap and no week counted twice (the Monday week of 2026-11-30
+ * is the one before the first Sunday week).
  */
-export const weekOf = (ms, tz = ZONA_SEMANA) => Math.floor((dayOf(ms, tz) + 3) / 7);   // 1970-01-01 was a Thursday
-/** Days until the next week's course (1 on Sunday, 7 on Monday): the cover's «Nuevo circuito en X días». */
-export const daysToNextWeek = (ms, tz = ZONA_SEMANA) => 7 - ((dayOf(ms, tz) + 3) % 7);
+export const SUNDAY_WEEKS = Date.UTC(2026, 11, 6) / 864e5;
+/**
+ * The week of a moment, counted from 1970, where the Rankings' week starts (`ZONA_SEMANA`, records.js),
+ * so a week's table holds one course: from Sunday at midnight (`SUNDAY_WEEKS`), Monday before it.
+ */
+export const weekOf = (ms, tz = ZONA_SEMANA) => {
+  const d = dayOf(ms, tz);
+  return Math.floor((d + (d >= SUNDAY_WEEKS ? 4 : 3)) / 7);   // 1970-01-01 was a Thursday
+};
+/** Days until the next week's course (1 on Saturday, 7 on Sunday): the cover's «Nuevo circuito en X días». */
+export const daysToNextWeek = (ms, tz = ZONA_SEMANA) => 7 - ((dayOf(ms, tz) + 4) % 7);
 
 /** The special stages, in their order: each one a week of the rotation (`WEEKS`), and each one in the 🔧 panel. */
 export const SPECIAL_IDS = SPECIALS.map(c => c.id);
@@ -83,14 +93,20 @@ export const SPECIAL_IDS = SPECIALS.map(c => c.id);
  * times compare with another's (engine.test.mjs holds them within a band).
  */
 export const WEEKS = ROTATION.flatMap((id, i) => i % 4 === 3 && SPECIAL_IDS[(i - 3) / 4] ? [id, SPECIAL_IDS[(i - 3) / 4]] : [id]);
-/** Where the rotation stands: the week it began (2026-12-02) kept the circuit it already had, c07. */
+/**
+ * Where the rotation stands: the week it began (2026-12-02) kept the circuit it already had, c07; and the
+ * first Sunday week (2026-12-06 to 12, the launch's) races c07 again, a whole week for everyone (the owner,
+ * 2026-12-05: «al estrenarse el juego sea una pista que esté disponible por una semana»), so the
+ * rotation goes on one later from there.
+ */
 const SHIFT = 7;
+const FIRST_SUNDAY_WEEK = (SUNDAY_WEEKS + 4) / 7;
 
 /** The n-th of a list, round and round. */
 const turn = (n, list) => list[((n % list.length) + list.length) % list.length];
 
 /** The course everyone races in the week of `ms` (decision 7: one a week, the rotation in turn): a circuit or a special stage. */
-export const courseFor = ms => turn(weekOf(ms) + SHIFT, WEEKS);
+export const courseFor = ms => { const w = weekOf(ms); return turn(w + SHIFT - (w >= FIRST_SUNDAY_WEEK ? 1 : 0), WEEKS); };
 
 /**
  * A course for a one-off race (La Copa, Uno al día, Duels): any of them at random, with no rule to it (the owner,
