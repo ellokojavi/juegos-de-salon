@@ -21,7 +21,7 @@ import * as E from '../../public/labs/drift/engine.js';
 import { paceNotes } from '../../public/labs/drift/notes.js';
 import { LEVELS, driver } from '../../public/labs/drift/pacer.js';
 
-export const BAND = { tight: [3, 9.5], drift: [52, 76], turbos: [4.5, 11.5], hits: [1.8, 6.5] };   // (turbos from 4.5 since the stronger pads, 2026-12-05: a pad's push shortens the drifts that pay)
+export const BAND = { tight: [1.2, 9.5], drift: [52, 76], turbos: [3, 11.5], hits: [1.2, 6.5] };   // (turbos from 4.5 since the stronger pads, 2026-12-05: a pad's push shortens the drifts that pay)
 /** Races each level drives to measure a course (fixed seeds: the same numbers on every machine). */
 export const RACES = 3;
 

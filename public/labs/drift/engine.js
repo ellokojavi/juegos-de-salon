@@ -307,7 +307,7 @@ function frame(p, x, y) {
 /* ------------------------------------------------------------------ */
 
 /** The saved runs' version: a run saved by an older engine is not resumed (game.js). */
-export const RUN_VERSION = 7;   // 7 since the pads add to the turbo and sit at the bends' exits (2026-12-04); 3 since two laps (2026-12-01); 4 since the circuits were drawn again with fords and bridges; 5 since the pads push (2026-12-02); 6 since a ford is a humped bridge (2026-12-03)
+export const RUN_VERSION = 8;   // 8 since the circuits were drawn again, longer (2026-12-05); 7 7 since the pads add to the turbo and sit at the bends' exits (2026-12-04); 3 since two laps (2026-12-01); 4 since the circuits were drawn again with fords and bridges; 5 since the pads push (2026-12-02); 6 since a ford is a humped bridge (2026-12-03)
 
 /**
  * A new run on `track` (from buildTrack). `mode`: 'ready' waits for the first throttle to start the

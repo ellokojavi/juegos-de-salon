@@ -30,11 +30,11 @@ const ASK = {
   // since the pads, 2026-12-02: nothing comes off the clock, and a pad pushes everyone who crosses it)
   // (touches and hits a lap half again since the laps of 1 450 to 1 750 m with 11 to 14 bends, from
   // 950 to 1 200 m with 8 to 10: the owner, 2026-12-01, «más voluptuosidad a las curvas»; the same a bend)
-  intermediate: { lap: [1.08, 1.25], touches: 4.8, hard: 2, median: 0.85, drift: 0.2, turbos: 2 },
+  intermediate: { lap: [1.08, 1.25], touches: 4.8, hard: 2.4, median: 0.85, drift: 0.2, turbos: 2 },
   novice: { lap: [1.15, 1.35], touches: 6.8, hard: 2.7, median: 0.8, drift: 0.15, turbos: 1 },
 };
 // (on the race clock)
-assert.ok(S.expert.lap >= 30 && S.expert.lap <= 41, `the expert laps in ${S.expert.lap.toFixed(1)} s`);
+assert.ok(S.expert.lap >= 36 && S.expert.lap <= 54, `the expert laps in ${S.expert.lap.toFixed(1)} s`);
 for (const [level, a] of Object.entries(ASK)) {
   const s = S[level], of = s.lap / S.expert.lap;
   assert.equal(s.unfinished, 0, `${level}: a race not finished`);

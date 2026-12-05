@@ -155,7 +155,7 @@ export function decode(text) {
  * The rules allow `[a-z0-9]{1,12}-[0-9]{2,5}` (firebase/database.rules.json): an id of 6 letters at
  * most, the era and a week of 4 digits (until the year 2161) fit.
  */
-export const ERA = 'c';   // 'c' since the pads add to the turbo and sit at the bends' exits (2026-12-04): times before it are not comparable
+export const ERA = 'd';   // 'd' since the circuits were drawn again, longer, with room after the slow bends (2026-12-05); 'c' since the pads added to the turbo (2026-12-04)
 export const boardKey = (track, ms = Date.now()) => `${track.id}${ERA}${weekOf(ms)}-${Math.round(track.length)}`;
 /**
  * The course's board of all time, `<id><ERA>-<length>` (c07b-1612, the key every board had before the
