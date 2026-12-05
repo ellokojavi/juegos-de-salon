@@ -838,7 +838,8 @@ PATHS.copa['support-thanks'] = [`location.href='/?support=thanks&test'`, `1`, `1
  * Each promotional splash campaign over the home page (D-351), as `?splash=<id>` shows it: with
  * this the language tests go through every campaign, and `look.mjs splash <id>` opens one (D-355).
  */
-PATHS.splash = Object.fromEntries(Object.keys(CAMPAIGNS).map(id => [id, [`location.href='/?splash=${id}'`, `1`, `1`, `1`]]));
+// A launch (a full-screen sequence) is looked at on its last screen: the panel's still preview
+PATHS.splash = Object.fromEntries(Object.keys(CAMPAIGNS).map(id => [id, [`location.href='/?splash=${id}${CAMPAIGNS[id].look === 'launch' ? '&paused' : ''}'`, `1`, `1`, `1`]]));
 
 /** The home page share sheet (D-410): the Short in its tab, and the two ways to share under it. */
 PATHS.copa['share-sheet'] = [`location.href='/?test'`, `1`, `1`, `document.getElementById('btn-compartir-portada')?.click()`, `1`];

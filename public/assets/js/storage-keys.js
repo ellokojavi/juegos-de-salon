@@ -31,7 +31,7 @@ export const DEVICE = [
   'offline-flag', 'offline-forced', 'offline-ready-last', 'offline-sheet-seen', 'instalar:*', 'avisos:celular', 'uno-al-dia:avisos', 'duel-alerts',
   'labs-avisos', 'labs-idioma', 'labs-llave', 'labs-quien', 'labs-rankings', 'flags', 'flags-off', 'flags-pinned', 'duels-demo',
   'activo', 'activo-juegos', 'dispositivo', 'origin', 'ref', 'ultima', 'vino', 'visita', 'visita-jugo', 'visita-via', 'not-counted', 'rooms-created', 'dias',
-  'splash-alcance', 'splash-suave', 'splash-via', 'splash-visto', 'season-guess', 'lanza-recarga', 'cover-dialogs', 'support', 'buzon',
+  'splash-alcance', 'splash-lanzamiento', 'splash-suave', 'splash-via', 'splash-visto', 'season-guess', 'lanza-recarga', 'cover-dialogs', 'support', 'buzon',
   // What was already told or shown (achievements, recaps, challenges, tables): never told again after
   // signing out and in (the owner's report); the badges seen are kept per player id
   'logros-anunciados', 'logros-base', 'profile-badges:*', 'uno-al-dia:temporada-vista', 'copa:resumen-visto', 'duels-challenged', 'rk-visto:*',
