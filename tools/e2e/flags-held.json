@@ -64,5 +64,8 @@
   },
   "splash-lock": {
     "state": "off"
+  },
+  "drift": {
+    "state": "lab"
   }
 }

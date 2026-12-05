@@ -86,6 +86,7 @@ A feature that tempts a phase beyond its exit list is written here instead of bu
 
 Newest first. One or two lines: the date (Pacific), what happened, what changed in the design.
 
+- **2026-12-05** · The owner: «prepara el juego para el lanzamiento». Out of the lab to `/drift/`, in the catalogue behind `flags/drift`, its Rankings table, the splash pointing at it; La Copa and Uno al día wait for a cup version.
 - **2026-12-04** · The owner: launch prep in three PRs (now, without moving the game; when the tuning is done, the move to `/drift/` with its catalogue entry, flag, La Copa and Uno al día; then the splash and the hour). PR 1: a clean run on the week's course also goes on Rankings' global table `drift` (`globalEntry`, silent: the result already says its place on the course's board), and the privacy page's line for its board and ghosts, shown once it is launched.
 - **2026-12-02** · A tester: the car swapped sides at once, so a counter-steer anticipated as in a rally put it into the other barrier. A turn from one side to the other now builds up over `swapTime` 0.3 s (`car.load`, the car's weight, still leaning the old way); the turn-in from straight stays crisp (`gripTime` 0: 0.06 s already sent the simulated drivers into the barrier). Both on the 🔧 panel. The tester liked the barrier's cost to speed and turbo: kept.
 

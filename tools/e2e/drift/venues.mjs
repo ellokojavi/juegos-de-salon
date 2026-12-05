@@ -23,9 +23,9 @@ for (const width of widths) {
   const b = await launch({ port: 0, dir: OUT + '/venues-' + width, out: OUT, width, height: 760, clock: '2026-12-02' });
   for (const [id, setting] of Object.entries(ALL)) {
     if (only && !only.split(',').includes(id)) continue;
-    await b.go(SITE + '/labs/drift/');
+    await b.go(SITE + '/drift/');
     await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 7, tuning: {}, view: { stage: '${id}' } })); localStorage.setItem('juegos-de-salon:drift:orient', 'portrait'); 1`);
-    await b.go(SITE + '/labs/drift/');
+    await b.go(SITE + '/drift/');
     await b.evaluate("document.querySelectorAll('.splash-close, [data-close]').forEach(x => x.click()); 1");
     await doubleTap(b, '#btn-play');
     ok(await b.until("document.querySelector('#screen-play.active') && !!window.__drift.g", 4000), `${width} ${id}: «Jugar» opens the stage`);

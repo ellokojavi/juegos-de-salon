@@ -27,7 +27,7 @@ test('problems names the stale index and the stale README block', () => {
 });
 
 test('problems names a sealed README fact that moved, as a new module (#2054)', () => {
-  const out = 'ERROR · appeared modules: public/labs/drift/specials.js\n     reread the Layout tree; then: python3 tools/release/readme.py seal\nERROR · screenshot x outdated\n';
+  const out = 'ERROR · appeared modules: public/drift/specials.js\n     reread the Layout tree; then: python3 tools/release/readme.py seal\nERROR · screenshot x outdated\n';
   const run = cmd => (cmd === 'python3' ? { status: 1, stdout: out } : { status: 0, stdout: '' });
   const found = problems(process.cwd(), run);
   assert.equal(found.length, 1);

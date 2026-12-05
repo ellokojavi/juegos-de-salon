@@ -13,12 +13,12 @@ import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
 import { doubleTap } from '../double-tap.mjs';
 
-const { STAND_NAMES } = await import('../../../public/labs/drift/cover-board.js');
+const { STAND_NAMES } = await import('../../../public/drift/cover-board.js');
 // (the stand-ins' made-up names, cover-board.js: a rival or a row by one of them is a stand-in)
 const STAND = new RegExp(STAND_NAMES.map(x => x.n).join('|'));
 const SITE = process.env.SITE || 'http://localhost:8765';
 const OUT = output();
-const URL = SITE + '/labs/drift/?test';
+const URL = SITE + '/drift/?test';
 // A phone that already answered «¿Cómo juegas?» (upright), so «Empezar» goes straight to the race
 let failures = 0;
 const ok = (cond, msg) => { console.log((cond ? '✓ ' : '✗ ') + msg); if (!cond) failures++; };
@@ -26,7 +26,7 @@ const ok = (cond, msg) => { console.log((cond ? '✓ ' : '✗ ') + msg); if (!co
 // (the week's course is a circuit or a special stage, tracks.js `courseFor`: the pages' clock is pinned to
 // a circuit's week, CIRCUIT_WEEK, and the special stage is raced in a stage's week, STAGE_WEEK)
 // (STAGE_WEEK is found from the rotation, not written: a change to the weeks moved ss02 and this script raced a circuit, 2026-12-05)
-const { courseFor: weekCourse, SPECIAL_IDS: STAGE_IDS } = await import('../../../public/labs/drift/tracks.js');
+const { courseFor: weekCourse, SPECIAL_IDS: STAGE_IDS } = await import('../../../public/drift/tracks.js');
 const CIRCUIT_WEEK = '2026-12-02';
 const STAGE_WEEK = [...Array(30).keys()].map(w => new Date(Date.UTC(2026, 11, 9) + w * 7 * 864e5).toISOString().slice(0, 10))
   .find(d => STAGE_IDS.includes(weekCourse(Date.parse(d + 'T15:00:00Z'))));
@@ -37,7 +37,7 @@ for (const width of [375, 320]) {
   // (the default controls since 2026-12-03: sliding, the car accelerating by itself; 70 px since 2026-12-04; checked on a new phone)
   if (width === 320) {
     ok(await b.evaluate(`(v => v.gas === 'auto' && v.reach === 70)(JSON.parse(localStorage.getItem('juegos-de-salon:drift:tuning') || '{"view":{}}').view || {}) || /arrancar: el auto acelera solo/.test(document.getElementById('how').children[1].textContent)`), `${width}: by default the car accelerates by itself from the first touch, and the rules say so`);
-    const cheers = await b.evaluate("import('/labs/drift/rules.js').then(m => JSON.stringify(m.LOCALES.es.ui.cheers))");
+    const cheers = await b.evaluate("import('/drift/rules.js').then(m => JSON.stringify(m.LOCALES.es.ui.cheers))");
     ok(JSON.parse(cheers)[0] === '¡Vamos, {n}!' && JSON.parse(cheers).length >= 5, `${width}: the crowd's banner cheers by name, «¡Vamos, {n}!» and more (${cheers})`);
   }
   // (the checks below drive with the finger held and 85 px, as they were written)
@@ -164,7 +164,7 @@ for (const width of [375, 320]) {
   const g = JSON.parse(await b.evaluate('JSON.stringify({ mode: window.__drift.g.mode, gates: window.__drift.g.splits.length, t: window.__drift.g.t })'));
   ok(g.mode === 'done' && g.gates === 3, `${width}: three lines and the finish (${g.gates}, ${g.mode})`);
   ok(/^\d:\d\d\.\d\d$/.test(await b.evaluate("document.getElementById('result-time').textContent")), `${width}: the result shows the time as m:ss.cc`);
-  ok(await b.evaluate("!!document.querySelector('#fin-salidas a[href$=\"labs/\"]')"), `${width}: the result goes back to the lab (C-19)`);
+  ok(await b.evaluate("!!document.querySelector('#fin-salidas a#btn-fin-menu')"), `${width}: the result goes back to the menu (C-19)`);
   ok(await b.evaluate('!!document.getElementById("btn-share") && !!document.getElementById("btn-again")'), `${width}: the result offers to play again and to share`);
   ok(await b.evaluate('document.documentElement.scrollWidth <= innerWidth'), `${width}: no sideways scroll`);
   await b.shot(`result-${width}`);
@@ -355,10 +355,10 @@ for (const width of [375, 320]) {
   }
   // The ghost (ghost.js), on this week's circuit (the test stage never has one): a record kept on the
   // phone races the run, the HUD shows the gap to it, the result shows the record
-  await b.go(SITE + '/labs/drift/?x');
+  await b.go(SITE + '/drift/?x');
   const made = await b.evaluate(`(async () => {
     localStorage.clear(); sessionStorage.clear();
-    const E = await import('/labs/drift/engine.js'), T = await import('/labs/drift/tracks.js'), Gh = await import('/labs/drift/ghost.js');
+    const E = await import('/drift/engine.js'), T = await import('/drift/tracks.js'), Gh = await import('/drift/ghost.js');
     const track = E.buildTrack(T.TRACKS[T.courseFor(Date.now())]), g = E.newGame({ track, mode: 'play' }), rec = Gh.recorder();
     for (let i = 0; i < 120 * 400 && g.mode !== 'done'; i++) { E.step(g, E.autopilot(g)); rec.add(g); }
     const gh = rec.ghost(g);
@@ -366,7 +366,7 @@ for (const width of [375, 320]) {
     return !!gh && Gh.keep({ ...gh, colour: 'blue', pattern: 'flames' }) && gh.time;
   })()`);
   ok(made > 0, `${width}: ghost: an autopilot race is kept as the circuit's record`);
-  await b.go(SITE + '/labs/drift/?x');
+  await b.go(SITE + '/drift/?x');
   await b.evaluate("document.getElementById('btn-play').click(); 1");
   ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 7000), `${width}: ghost: the stage opens`);
   await b.evaluate('window.__drift.autopilot(true); window.__drift.g.mode = "play"; 1');
@@ -445,11 +445,11 @@ for (const width of [375, 320]) {
   // The three rivals (rivals.js, board.js; the owner, 2026-12-01), once, at 320: a board of two real
   // players and one who could not have driven their time; this phone's record slower than all of them
   if (width === 320) {
-    await b.go(SITE + '/labs/drift/?x');
+    await b.go(SITE + '/drift/?x');
     const seeded = JSON.parse(await b.evaluate(`(async () => {
       localStorage.clear(); sessionStorage.clear();
-      const E = await import('/labs/drift/engine.js'), T = await import('/labs/drift/tracks.js'), Gh = await import('/labs/drift/ghost.js');
-      const P = await import('/labs/drift/pacer.js'), R = await import('/labs/drift/rivals.js');
+      const E = await import('/drift/engine.js'), T = await import('/drift/tracks.js'), Gh = await import('/drift/ghost.js');
+      const P = await import('/drift/pacer.js'), R = await import('/drift/rivals.js');
       const track = E.buildTrack(T.TRACKS[T.courseFor(Date.now())]), k = R.boardKey(track), ke = R.everKey(track);
       const ana = P.pacerGhost(track, { level: 'expert' }), luis = P.pacerGhost(track, { level: 'intermediate' }), me = P.pacerGhost(track, { level: 'novice' });
       // (a run of this week: only such a run goes on the week's board)
@@ -464,7 +464,7 @@ for (const width of [375, 320]) {
       const { jugador } = await import('/assets/js/jugador.js'); const J = await jugador(); await J.crear('Eva', '1234');
       return JSON.stringify({ k, ke, ana: ana.time, luis: luis.time, me: me.time, jid: J.yo().jid });
     })()`));
-    await b.go(SITE + '/labs/drift/?x');
+    await b.go(SITE + '/drift/?x');
     ok(await b.until('!!window.__drift.rivals', 15000), `320: rivals: found on the cover`);
     const rv = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.rivals.rivals.map(r => ({ kind: r.kind, n: r.n, name: r.name, t: r.t, ghost: r.ghost?.name, laps: !!r.ghost?.s })))'));
     // (the stand-ins are spread, from the fastest to one a third behind: the three nearest above a novice's
@@ -561,7 +561,7 @@ for (const width of [375, 320]) {
     // The world in 3D: a dirt road or a paved one as the circuit's setting says, banners for the player
     // in front of the crowds, and more people for the last lap
     if (await b.evaluate("window.__drift.scene === '3d'")) {
-      const w1 = JSON.parse(await b.evaluate(`(async () => { const S = await import('/labs/drift/scenery.js'); const w = window.__drift.world; return JSON.stringify({ ...w, want: S.SETTINGS[S.settingOf(window.__drift.g.track)].surface === 'dirt' }); })()`));
+      const w1 = JSON.parse(await b.evaluate(`(async () => { const S = await import('/drift/scenery.js'); const w = window.__drift.world; return JSON.stringify({ ...w, want: S.SETTINGS[S.settingOf(window.__drift.g.track)].surface === 'dirt' }); })()`));
       ok(w1.dirt === w1.want && w1.banners >= 2, `320: rally: the road is the setting's (${w1.dirt ? 'dirt' : 'tarmac'}), ${w1.banners} banners for the player`);
       await b.evaluate('window.__drift.g.lap = 1; 1'); await sleep(300);
       const w2 = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.world)'));
@@ -602,11 +602,11 @@ for (const width of [375, 320]) {
     // The special stage (the rally turn): a road from A to B raced once, in its week (no choice on the
     // cover since the owner, 2026-12-02: one course a week): no laps, gates counted, its own goal in the
     // rules, and the result with no pits to roll to
-    await b.go(SITE + '/labs/drift/?z');
+    await b.go(SITE + '/drift/?z');
     ok(/^🏁 Da 2 vueltas/.test(await b.evaluate("document.getElementById('how').children[0].textContent")) && await b.evaluate("!document.getElementById('course-pick')"), '320: a circuit\'s week: its goal is two laps');
     const sb = await launch({ port: 0, dir: OUT + '/stage320', out: OUT, width: 320, height: 700, clock: STAGE_WEEK });
-    await sb.go(SITE + '/labs/drift/?z'); await sb.evaluate('localStorage.clear(); sessionStorage.clear(); 1');
-    await sb.go(SITE + '/labs/drift/?z');
+    await sb.go(SITE + '/drift/?z'); await sb.evaluate('localStorage.clear(); sessionStorage.clear(); 1');
+    await sb.go(SITE + '/drift/?z');
     ok(await sb.evaluate("!document.getElementById('course-pick') && !document.querySelector('[data-course]')"), '320: stage: no choice of circuit or stage on the cover: the week\'s course');
     ok(await sb.evaluate("(c => ['#livery', '#btn-play'].every(q => c.compareDocumentPosition(document.querySelector(q)) & Node.DOCUMENT_POSITION_FOLLOWING))(document.getElementById('ghost-rivals'))"), '320: stage: who the run races comes first, every choice above «Empezar»');
     ok(/^🚩 Corre la etapa de punta a punta/.test(await sb.evaluate("document.getElementById('how').children[0].textContent")), `320: stage: its goal says end to end («${await sb.evaluate("document.getElementById('how').children[0].textContent")}»)`);
@@ -636,9 +636,9 @@ for (const width of [375, 320]) {
 // table never covers the car by the pits; and the horizon has its backdrop, a range and a volcano (backdrop.js)
 for (const [w, h] of [[844, 390], [390, 844]]) {
   const fb = await launch({ port: 0, dir: OUT + `/finish${w}`, out: OUT, width: w, height: h, clock: CIRCUIT_WEEK });
-  await fb.go(SITE + '/labs/drift/?z'); await fb.evaluate('localStorage.clear(); sessionStorage.clear(); 1');
+  await fb.go(SITE + '/drift/?z'); await fb.evaluate('localStorage.clear(); sessionStorage.clear(); 1');
   await fb.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 9, tuning: {}, view: { ghost: 'mine' } })); 1`);
-  await fb.go(SITE + '/labs/drift/?z');
+  await fb.go(SITE + '/drift/?z');
   await fb.evaluate("document.getElementById('btn-play').click(); 1");
   ok(await fb.until('window.__drift.S && window.__drift.S.live', 9000), `${w}×${h}: the run starts`);
   if (await fb.evaluate("window.__drift.scene !== '3d'")) { console.log(`· ${w}×${h}: no WebGL here: the 2D fallback has no finish camera`); fb.close(); continue; }
@@ -646,7 +646,7 @@ for (const [w, h] of [[844, 390], [390, 844]]) {
   ok(bd && bd.peaks >= 20 && bd.volcano && bd.solid > 300 && bd.haze > 0, `${w}×${h}: the horizon has its backdrop: a range, a volcano and its plume (${JSON.stringify(bd)})`);
   await fb.evaluate('window.__drift.autopilot(true); 1');
   // (driven by the engine to 160 m before the line, then by the page: the finish's camera turns as in a race)
-  await fb.evaluate(`(async () => { const E = await import('/labs/drift/engine.js'); const g = window.__drift.g, t = g.track, total = t.laps * t.length;
+  await fb.evaluate(`(async () => { const E = await import('/drift/engine.js'); const g = window.__drift.g, t = g.track, total = t.laps * t.length;
     for (let i = 0; i < 120 * 600 && g.mode !== 'done' && g.lap * t.length + g.progress < total - 160; i++) E.step(g, E.autopilot(g)); g.events.length = 0; return 1; })()`);
   ok(await fb.until("window.__drift.g.mode === 'done' && document.getElementById('stand').classList.contains('dr-stand--final')", 20000), `${w}×${h}: the finish's table`);
   await sleep(2800);
@@ -664,7 +664,7 @@ for (const [w, h] of [[844, 390], [390, 844]]) {
 // a thumb read in the race's frame; the browser turned sideways, its own landscape; the menus upright
 for (const [w, h] of [[390, 844], [320, 640]]) {
   const ob = await launch({ port: 0, dir: OUT + '/orient-' + w, out: OUT, width: w, height: h, clock: CIRCUIT_WEEK });
-  const OURL = SITE + '/labs/drift/?test';
+  const OURL = SITE + '/drift/?test';
   await ob.go(OURL); await ob.evaluate('localStorage.clear(); sessionStorage.clear(); 1'); await ob.go(OURL);
   const live = () => ob.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 9000);
   const leave = async () => { await ob.evaluate('window.__drift.pause(); 1'); await ob.evaluate("document.getElementById('btn-leave').click(); 1"); await ob.until("document.querySelector('#screen-intro.active')", 3000); };

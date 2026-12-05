@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#150726">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Derrape 🛞 · Juegos de Salón</title>
+  <!-- No language flash (D-194): the page waits for the chosen language's texts, 1.5 s at most -->
+  <script>
+    (function () {
+      try {
+        var u = (new URLSearchParams(location.search).get('lang') || '').toLowerCase();
+        var l = u || localStorage.getItem('juegos-de-salon:lang') || 'es';
+        if (l === 'es') return;
+        var h = document.documentElement, listo = function () { h.classList.remove('i18n-pendiente'); };
+        h.classList.add('i18n-pendiente');
+        document.addEventListener('DOMContentLoaded', listo);
+        setTimeout(listo, 1500);
+      } catch (_) { /* no storage: it paints as always */ }
+    })();
+    // Offline mode (D-538): a phone already offline paints its first frame in the offline palette,
+    // with no flash of the normal one (offline-ui.js takes over once the page has loaded)
+    (function () {
+      try {
+        var f = localStorage.getItem('juegos-de-salon:offline-forced');
+        if (localStorage.getItem('juegos-de-salon:offline-flag') === '1' && f !== '0' && (f === '1' || navigator.onLine === false)) document.documentElement.classList.add('offline', 'offline-shell');
+      } catch (_) { /* no storage: it paints as always */ }
+    })();
+  </script>
+  <!-- generated: og · rewritten by node tools/release/og.mjs cards -->
+  <meta name="description" content="Corre contra tu fantasma y derrapa en cada curva para cargar el turbo. Un jugador, 1–3 min. Gratis, sin instalar y sin cuenta.">
+  <link rel="canonical" href="https://juegosdesalon.cl/drift/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Juegos de Salón">
+  <meta property="og:url" content="https://juegosdesalon.cl/drift/">
+  <meta property="og:title" content="Derrape 🛞 · Juegos de Salón">
+  <meta property="og:description" content="Corre contra tu fantasma y derrapa en cada curva para cargar el turbo. Un jugador, 1–3 min. Gratis, sin instalar y sin cuenta.">
+  <meta property="og:image" content="https://juegosdesalon.cl/assets/og/drift.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Derrape: Corre contra tu fantasma y derrapa en cada curva para cargar el turbo.">
+  <meta property="og:locale" content="es_CL">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="pt_BR">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Derrape 🛞 · Juegos de Salón">
+  <meta name="twitter:description" content="Corre contra tu fantasma y derrapa en cada curva para cargar el turbo. Un jugador, 1–3 min. Gratis, sin instalar y sin cuenta.">
+  <meta name="twitter:image" content="https://juegosdesalon.cl/assets/og/drift.jpg">
+  <meta name="twitter:image:alt" content="Derrape: Corre contra tu fantasma y derrapa en cada curva para cargar el turbo.">
+  <!-- /generated -->
+  <link rel="manifest" href="../manifest.webmanifest">
+  <script>
+    // The chosen language's manifest, before the browser reads it (D-222)
+    (function () {
+      try {
+        var l = (new URLSearchParams(location.search).get('lang') || localStorage.getItem('juegos-de-salon:lang') || '').toLowerCase();
+        var m = document.querySelector('link[rel="manifest"]');
+        if (m && /^(en|pt)$/.test(l)) m.href = m.href.replace(/manifest\.webmanifest$/, 'manifest.' + l + '.webmanifest');
+      } catch (_) { /* the Spanish one stays */ }
+    })();
+  </script>
+  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+  <script src="../assets/js/vigia.js"></script>
+  <link rel="preload" href="../assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/bangers-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/ranking.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Juegos de Salón">
+  <script type="module">import '../assets/js/instalable.js';</script>
+</head>
+<body>
+  <main class="app" id="app">
+    <div class="topbar">
+      <a class="back" href="../" id="btn-menu" data-i18n="menu">‹ Menú</a>
+      <div class="tools"><span class="chip" data-i18n="gameChip">🛞 Derrape</span><span id="sound-slot"></span></div>
+    </div>
+
+    <!-- ============ INTRO ============ -->
+    <section class="screen stack active" id="screen-intro">
+      <div class="intro-hero">
+        <span class="icon">🛞</span>
+        <h1 class="display display--xl rainbow" data-i18n="title">Derrape</h1>
+        <p class="lead" data-i18n="lead"></p>
+        <div id="lang-slot"></div>
+      </div>
+      <div class="stack">
+        <div id="resume-slot"></div>
+        <div id="tuned-slot"></div>
+        <!-- What the run is has no choice: the week's course, a circuit or a special stage (the owner,
+             2026-12-02: one a week, all alike, so the weeks' times compare). Every choice sits above
+             «Empezar» (the owner, 2026-12-01) -->
+        <!-- The week's course, its name and its shape (the owner, 2026-12-02: «Esta semana: Mercer Island») -->
+        <!-- One card (the owner, 2026-12-04: «que le dé prominencia al mapa»): the circuit large on the left, as
+             tall as the text; on the right the week's name, whom you race and your record -->
+        <div class="dr-week" id="week" hidden>
+          <canvas class="dr-week-shape" id="week-shape" aria-hidden="true"></canvas>
+          <div class="dr-week-text">
+            <span class="dr-week-top"><span class="dr-week-kicker" id="week-kicker"></span><span class="dr-week-next" id="week-next"></span></span>
+            <span class="dr-week-name" id="week-name"></span>
+            <!-- Who the run races: the record and the rivals above it (the owner, 2026-12-04: no choice) -->
+            <p class="dr-rivals" id="ghost-rivals" aria-live="polite"></p>
+          </div>
+        </div>
+        <!-- The car (the redesign B1; the owner, 2026-12-01: above «Jugar», seen from above and turning in
+             3D): its colour, its number, the name on its flank, kept on this phone. Folded it is one row,
+             the car turning and what it carries, so «Jugar» stays above the fold; open, the car larger,
+             seen from above, and the choices -->
+        <div class="dr-livery" id="livery">
+          <button type="button" class="dr-livery-head" id="livery-head" aria-expanded="false" aria-controls="livery-edit">
+            <canvas class="dr-livery-3d" id="livery-3d" aria-hidden="true"></canvas>
+            <span class="dr-livery-sum"><span id="livery-title"></span><small id="livery-line"></small></span>
+          </button>
+          <div class="dr-livery-edit" id="livery-edit" hidden>
+          <div class="dr-livery-body">
+            <canvas class="dr-livery-car" id="livery-car" aria-hidden="true"></canvas>
+            <div class="seg dr-colours" id="livery-colours" role="group"></div>
+          </div>
+          <div class="dr-livery-row">
+            <div class="seg dr-number">
+              <button type="button" id="livery-less">−</button>
+              <input type="number" inputmode="numeric" id="livery-number">
+              <button type="button" id="livery-more">+</button>
+            </div>
+            <p class="dr-livery-who" id="livery-who"></p>
+          </div>
+          <div class="seg dr-patterns" id="livery-patterns" role="group"></div>
+          <p class="dr-livery-locked" id="livery-locked" hidden></p>
+          </div>
+        </div>
+        <!-- «Empezar», and beside it upright or sideways (orient.js; the owner, 2026-12-03: «pongamos el
+             control … en la portada»): the cover stays upright; Horizontal turns the race from its countdown.
+             In «Empezar»'s row, so the cover's fold keeps it on the shortest phone -->
+        <div class="dr-play-row">
+          <button type="button" class="btn btn--yellow" id="btn-play" data-i18n="play"></button>
+          <div id="orient-slot"></div>
+        </div>
+        <!-- The rules, folded, after the main action (C-8, D-550, U-39): the goal first and three points
+             (U-18); with cover-dialogs they become «📖 Instrucciones» beside «👤 Entrar», as every cover -->
+        <details class="panel">
+          <summary data-i18n="howTitle"></summary>
+          <ol class="how" id="how"></ol>
+          <!-- The thumb at work over the car drifting (how-demo.js; the owner, 2026-12-01) -->
+          <div class="dr-how-demo" id="how-demo"></div>
+        </details>
+        <!-- The circuit's ranking (cover-board.js), as the site's rankings: «Siempre», «Semana» and «Amigos» -->
+        <div class="panel rk-ranking" id="board" hidden></div>
+        <!-- The sign-in (ranking.js bloqueJugador): «👤 Entrar» opens it -->
+        <div id="account"></div>
+      </div>
+    </section>
+
+    <!-- ============ PLAY: the stage, the HUD over it, the edge buttons ============ -->
+    <section class="screen" id="screen-play">
+      <div class="dr-stage" id="stage" data-tablero="etapa">
+        <canvas class="dr-canvas" id="canvas" aria-hidden="true"></canvas>
+        <div class="dr-hud" aria-live="polite">
+          <div class="dr-clock"><span id="clock">0:00.000</span></div>
+          <div class="dr-gate" id="gate"></div>
+        </div>
+        <!-- The standings: every car's place and its gap to the leader (standings.js) -->
+        <ol class="dr-stand" id="stand" hidden></ol>
+        <!-- The pace note: the next bend, its direction and grade (notes.js) -->
+        <div class="dr-note" id="note" role="img" hidden></div>
+        <!-- The drift's charge: three levels, then the turbo (engine.js) -->
+        <div class="dr-turbo" id="turbo" aria-hidden="true" hidden><i></i><i></i><i></i></div>
+        <div class="dr-edge">
+          <button type="button" class="icon-btn" id="btn-pause">⏸</button>
+          <canvas class="dr-map" id="map" width="76" height="76" aria-hidden="true"></canvas>
+          <!-- (under the map: it leaves for everyone in production, the owner, 2026-12-04) -->
+          <button type="button" class="icon-btn" id="btn-tune" hidden>🔧</button>
+        </div>
+        <p class="dr-hint" id="hint"></p>
+        <div class="dr-pause" id="pause" hidden>
+          <span class="display display--lg" data-i18n="paused"></span>
+          <span data-i18n="tapToGo"></span>
+          <div class="dr-pause-btns">
+            <button type="button" class="btn btn--cyan btn--sm" id="btn-restart"></button>
+            <button type="button" class="btn btn--ghost btn--sm" id="btn-leave"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ RESULT (C-19) ============ -->
+    <section class="screen stack" id="screen-result">
+      <div class="result-hero">
+        <!-- The course: its shape and its name, as the cover's «Esta semana» (the owner, 2026-12-05) -->
+        <div class="dr-res-course" id="result-course" hidden><canvas class="dr-res-shape" id="result-shape" aria-hidden="true"></canvas><span class="dr-res-name" id="result-course-name"></span></div>
+        <span class="trophy" id="result-trophy">🏁</span>
+        <p class="lead" id="result-title" data-i18n="resultTitle"></p>
+        <div class="display display--xl dr-time" id="result-time">—</div>
+        <!-- Only what the player reads at a glance (the owner, 2026-12-02: «simplifiquemos … legible y fácil de
+             entender»): the time; no medal line (the owner, 2026-12-05: it read against the podium's medals), no score, no sum, no laps, no squares -->
+        <!-- The finish: a podium, the medal and the time inside each step, the name over it; the rest in rows
+             (the owner, 2026-12-05, «P1d») -->
+        <div class="dr-final" id="result-final" hidden></div>
+        <p class="center dr-ghost-line" id="result-ghost" hidden></p>
+      </div>
+      <div class="stack" id="result-actions"></div>
+      <div id="result-exits"></div>
+    </section>
+  </main>
+
+  <script type="module">import './game.js';</script>
+  <!-- The cover ends with the site footer (C-17, site-footer.test.mjs) -->
+  <script type="module">import('../assets/js/site-footer.js').then(m => m.mountFooter(document.getElementById('screen-intro'), { screen: 'drift-cover' }));</script>
+</body>
+</html>

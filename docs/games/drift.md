@@ -1,4 +1,4 @@
-# 🏁 Derrape (Drift, lab, in Juegos en prueba)
+# 🛞 Derrape (Drift), ready to launch
 
 A one-player arcade time trial: a rally car raced against the clock and a ghost, two laps of a
 circuit between barriers, on dirt or on tarmac as its setting has it, seen from behind; or, some weeks,
@@ -14,8 +14,8 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
 
 ## Resumen
 
-- **Where:** `/labs/drift/`, behind the lab's door (D-281, D-395), `noindex`, its card in /labs/'s
-  🎲 Juegos en prueba. Not in `games.js` while it is in the lab. Id `drift` in the usage signal and in
+- **Where:** `/drift/`, launched by `flags/drift` (until then the page sends visitors home, and the home
+  page hides it); `/labs/drift/` is a bridge. Id `drift` in the usage signal and in
   `localStorage` (`juegos-de-salon:drift:session`, the run; `juegos-de-salon:drift:tuning`, the lab's
   tuning panel; `juegos-de-salon:drift:ghost:<circuit>`, the record run; `juegos-de-salon:drift:livery`,
   the car's colour and number, kept so the car is ready on every visit; the name on its flank is the profile's;
@@ -32,10 +32,12 @@ Not launched. The owner's plan: launching it is only turning `flags/drift` on, a
    `globalEntry`: the score 0 to 100 and the time scaled to an 80 s course, × 80 s / the course's gold; the
    owner, 2026-12-04), so the best carries from week to week; the privacy page's line (`game: 'drift'`),
    shown once the game is in the catalogue and not hidden.
-2. **When the owner's tuning is done:** the move to `/drift/` (the lab path a bridge), its catalogue entry
-   as a La Copa game (`SUELTOS`, so its table is `drift` with no `SOLO_TABLES` row), `copa` and `unoAlDia`,
-   the `FLAGS` row with its 🚀 (not before: flipping it would launch nothing), its e2e, and
-   `launch-check.mjs drift --screens` green.
+2. **Done (2026-12-05):** out of the lab to `/drift/` (`/labs/drift/` a bridge, from `deLabs`), its catalogue
+   entry (`lanza: 'drift'`, hidden until the flag; `nuevoDesde` 2026-12-06 is a placeholder the launch-day PR
+   moves), `SOLO_TABLES.drift`, the `FLAGS` row and its /labs/ card «Listo para lanzar» with 🚀, its link card,
+   the splash `derrape-ya` pointing at `/drift/`. `launch-check.mjs drift --screens` green.
+   **Not La Copa and not Uno al día yet**: no `copa` and no `unoAlDia`. A cup game is a module the cup mounts
+   (`montar(raíz, ctx)`, `resultado`), and this page is a whole-page 3D game, so its cup version is later work.
 3. The splash and the hour. The splash is built, in the lab: campaign `derrape-ya`, a full-screen `look: 'launch'` sequence (D-637, `splash-launch.js`, clip `public/assets/splash/drift-launch-*.mp4` recorded by `marketing/splash/drift-clip.mjs`); players see nothing until Derrape launches.
 
 ## The week (from 2026-12-06)
