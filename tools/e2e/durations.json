@@ -189,6 +189,7 @@
  "share-home.mjs": 21,
  "smoke.mjs": 117,
  "splash/languages.mjs": 164,
+ "splash/lock.mjs": 11,
  "splash/margins.mjs": 176,
  "stack/game.mjs": 20,
  "stack/lab.mjs": 11,

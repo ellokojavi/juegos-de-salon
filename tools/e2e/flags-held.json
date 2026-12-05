@@ -61,5 +61,8 @@
   },
   "chip-emoji": {
     "state": "off"
+  },
+  "splash-lock": {
+    "state": "off"
   }
 }

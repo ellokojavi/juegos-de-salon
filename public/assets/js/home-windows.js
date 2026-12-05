@@ -16,7 +16,7 @@
  *
  * The choice is pure (`readPending`, `choose`), so node tests it without a DOM.
  */
-import { queue, seenIds, readProfile, playedIds, PLAYED_KEY, SEEN_KEY as SPLASH_SEEN_KEY, showSplash, startSplash, loadActive } from './splash.js';
+import { queue, seenIds, readProfile, playedIds, PLAYED_KEY, SEEN_KEY as SPLASH_SEEN_KEY, openSplash, startSplash, loadActive } from './splash.js';
 import { flag } from './flags.js';
 import { dueCup, startRecap, MINE_KEY, SEEN_KEY as CUP_SEEN_KEY } from './recap.js';
 import { dueSeason, DAILY_KEY, SEASON_SEEN_KEY, localDate } from './daily-recap.js';
@@ -95,7 +95,7 @@ export async function startHomeWindows({ lang = 'es', T, url, tap, search = glob
   for (const w of candidates(pending)) {
     if (w.kind === 'recap' && await recap()) return w;
     // After the home page has drawn its list, so the window lands on a page that is already there
-    if (w.kind === 'splash') { setTimeout(() => showSplash(w.id, { lang }), 350); return w; }
+    if (w.kind === 'splash') { openSplash(w.id, { lang }); return w; }
     if (w.kind === 'install' && install()) return w;
   }
   return null;
