@@ -6,6 +6,7 @@ import { measureOverlap } from './spacing-common.mjs';
 import { measureMargins } from './margins-common.mjs';
 import { isFolder as isFolder } from './output.mjs';
 import { checkSiteOnce } from './same-tree.mjs';
+import { slim } from './chrome-profile.mjs';
 // CHROME: another path to the browser (Linux, a cloud session)
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 import { snapshot, held } from '../agents/flags-snapshot.mjs';
@@ -39,7 +40,24 @@ const fixedPort = port => {
  * skips this; then the Chrome is found by its profile (README).
  */
 const alive = new Set();
-const killAll = () => { for (const c of alive) { try { c.kill('SIGKILL'); } catch (_) {} } alive.clear(); };
+/**
+ * And each profile is slimmed when its Chrome closes (D-636): the components Chrome downloads into
+ * it and the page caches, 100 to 200 MB a run that nothing read again, filled the Mac mini's disk.
+ * The stored data stays (chrome-profile.mjs). E2E_KEEP_PROFILE=1 leaves a profile whole, to look inside it.
+ */
+const profiles = new Map();
+const slimProfile = chrome => {
+  const p = profiles.get(chrome);
+  profiles.delete(chrome);
+  // A script that closes a phone and opens it again with the same profile: the new Chrome is using it
+  const reopened = p && [...profiles.values()].some(q => q.dir === p.dir);
+  if (p && !reopened && !process.env.E2E_KEEP_PROFILE) slim(p.dir, p.out);
+};
+const killAll = () => {
+  for (const c of alive) { try { c.kill('SIGKILL'); } catch (_) {} }
+  alive.clear();
+  for (const c of [...profiles.keys()]) slimProfile(c);
+};
 process.on('exit', killAll);
 for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) {
   process.on(signal, () => { killAll(); process.exit(code); });
@@ -104,8 +122,9 @@ export async function launch({ port: requested, dir, out, width = 390, height = 
   // navigator.languages (D-536); `--accept-lang` sets it from the first page, `--lang` does not on Linux
   const chrome = spawn(CHROME, ['--headless=new', '--accept-lang=es-CL,es', `--remote-debugging-port=${fixed}`, `--window-size=${width},${height + 60}`, '--hide-scrollbars', '--no-first-run', `--user-data-dir=${dir}`, 'about:blank'], { stdio: 'ignore' });
   alive.add(chrome);
+  profiles.set(chrome, { dir, out });
   let exited = false;
-  chrome.on('exit', () => { exited = true; alive.delete(chrome); });
+  chrome.on('exit', () => { exited = true; alive.delete(chrome); slimProfile(chrome); });
   let port = fixed;
   let targets;
   // Up to 60 s: the first Chrome on a freshly booted machine (a GitHub runner, D-193) takes more
