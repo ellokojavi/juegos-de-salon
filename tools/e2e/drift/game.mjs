@@ -430,9 +430,9 @@ for (const width of [375, 320]) {
   ok(await b.until("document.querySelector('#screen-result.active')", 8000), `${width}: ghost: the run reaches the result`);
   ok(await b.evaluate('(g => g.lapTimes.length === 2 && g.lap === 1 && g.lapTimes.every(t => t > 15000))(window.__drift.g)'), `${width}: laps: two laps, each timed (${await b.evaluate('JSON.stringify(window.__drift.g.lapTimes)')})`);
   ok(/(^|\n)👻 Tu récord: \d:\d\d\.\d\d\.$/.test(await b.evaluate("document.getElementById('result-ghost').hidden ? '' : document.getElementById('result-ghost').textContent")), `${width}: ghost: the result shows the standing record (the autopilot's run is never one)`);
-  // The result, simple (the owner, 2026-12-02: «simplifiquemos … legible y fácil de entender»): the big time and
-  // the medal; no score, no sum, no laps, no squares, no «🏁 Llegada» over the table
-  ok(await b.evaluate("!document.getElementById('result-medal').hidden && !document.querySelector('#screen-result .dr-sum, #result-sum, #result-laps, #result-score, #result-sectors') && !/Puntaje|Llegada|🏁 \\d/.test(document.getElementById('screen-result').textContent)"), `${width}: result: the time and the medal, nothing else above the table`);
+  // The result, simple (the owner, 2026-12-02: «simplifiquemos … legible y fácil de entender»): the big time; no
+  // medal line (the owner, 2026-12-05), no score, no sum, no laps, no squares, no «🏁 Llegada» over the table
+  ok(await b.evaluate("!document.getElementById('result-medal') && !/Medalla de/.test(document.getElementById('screen-result').textContent) && !document.querySelector('#screen-result .dr-sum, #result-sum, #result-laps, #result-score, #result-sectors') && !/Puntaje|Llegada|🏁 \\d/.test(document.getElementById('screen-result').textContent)"), `${width}: result: the time, no medal line, nothing else above the table`);
   // The share keeps the squares, one line a lap
   ok(await b.evaluate("(m => !!m)(window.__drift.result.marks)"), `${width}: result: the stretches are still measured, for the share`);
   ok(await b.evaluate('document.documentElement.scrollWidth <= innerWidth'), `${width}: ghost: no sideways scroll`);
@@ -619,7 +619,7 @@ for (const width of [375, 320]) {
     ok(await sb.evaluate("!document.querySelector('#screen-result.active') && document.getElementById('stand').classList.contains('dr-stand--final')"), '320: stage: the finish table stays over the road before the result');
     await sb.shot('stage-finish-320');
     ok(await sb.until("document.querySelector('#screen-result.active')", 8000), '320: stage: the run reaches the result');
-    ok(await sb.evaluate("window.__drift.g.lapTimes.length === 1 && !document.getElementById('result-medal').hidden"), '320: stage: one time, its medal');
+    ok(await sb.evaluate("window.__drift.g.lapTimes.length === 1 && !document.getElementById('result-medal')"), '320: stage: one time, no medal line');
     ok(await sb.evaluate('document.documentElement.scrollWidth <= innerWidth'), '320: stage: no sideways scroll');
     await sb.shot('stage-result-320');
     ok(!sb.errors.length, '320: stage: no console errors' + (sb.errors.length ? ': ' + sb.errors[0].slice(0, 160) : ''));
@@ -681,6 +681,12 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
   const f = await frame();
   ok(f.w === h && f.h === w && f.canvas[0] === h && f.canvas[1] === w, `orient ${w}: the stage and its picture as wide as the screen is tall (${JSON.stringify(f)})`);
   await ob.shot('orient-count-' + w);
+  // The 🔧 panel, turned with the race: the whole sheet on the screen, its first row (the circuits) in reach
+  // (the owner, 2026-12-05: sideways its top ran off the screen and no circuit could be picked)
+  await ob.evaluate("document.getElementById('btn-tune').click(); 1");
+  ok(await ob.until(`(() => { const s = document.querySelector('.dr-tune')?.getBoundingClientRect(), c = document.querySelector('.dr-tune .chip-btn')?.getBoundingClientRect(); return !!s && !!c && s.left >= -1 && s.right <= ${w} + 1 && s.top >= -1 && s.bottom <= ${h} + 1 && c.right <= s.right && c.left >= s.left; })()`, 2000), `orient ${w}: sideways, the 🔧 panel fits the screen and its circuits show`);
+  await ob.shot('orient-tune-' + w);
+  await ob.evaluate("document.getElementById('btn-tune-close').click(); 1");
   ok(await live(), `orient ${w}: the race goes live`);
   // A thumb, on the screen as the player holds it: its top to the left, so the race's right is the screen's
   // bottom and the race's down is the screen's left
