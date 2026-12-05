@@ -8953,7 +8953,11 @@
       "error": "",
       "signature": "000802302f",
       "date": "2026-12-05T19:06:39.256Z",
-      "fix": null,
+      "fix": {
+        "commit": "0bd01c3c99ac812233c637221feb3d848ae05f8e",
+        "date": "2026-12-05T19:14:09.729Z",
+        "stat": "27 file(s) +165 −209: changelog/drift-pads-stronger.md, changelog/drift-track-picker.md, docs/facts.json, docs/games/drift.md, public/labs/drift/circuits-day.js, …"
+      },
       "flaky": false
     }
   ]
