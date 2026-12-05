@@ -38,7 +38,7 @@ import { howDemo } from './how-demo.js';
 import * as O from './orient.js';
 import { minimap, outline } from './minimap.js';
 import { raceAudio } from './audio.js';
-import { COLOURS, NUMBER, current as livery, choose as chooseLivery, flagOf, ghostColour } from './livery.js';
+import { COLOURS, NUMBER, current as livery, choose as chooseLivery, flagOf, ghostColour, ghostPattern } from './livery.js';
 import { carSprite } from './car2d.js';
 import { PATTERNS, usable, owned, own } from './patterns.js';
 import { wins, prizesFor } from './champions.js';
@@ -150,7 +150,7 @@ async function findRivals(track) {
       if (p.kind === 'virtual') { const gh = virtual.find(v => v.q === p.q).ghost; return { ...p, name: label, ghost: p.beyond ? hastened(gh, p.t) : gh }; }
       const name = [bandera(p.co), p.n].filter(Boolean).join('\u00a0');
       // (a stand-in races under its ranking name, as a player would: not a plain `sim` ghost)
-      return { ...p, ...(standOf.has(p.jid) ? { kind: 'stand' } : {}), name, ghost: { ...runs[i], sim: undefined, name } };
+      return { ...p, ...(standOf.has(p.jid) ? { kind: 'stand' } : {}), name, ghost: { ...runs[i], sim: undefined, name, co: runs[i].co || p.co || '' } };
     });
     return { rivals, rank: online !== null ? rank : null, profile: !!jid, me: J?.yo()?.n || '' };
   }
@@ -576,8 +576,8 @@ function frame(now) {
     if (g.events.length) g.events.splice(0).forEach(play);
     A.update(g, S.track.crowds, { dirt: SETTINGS[settingOf(g.track)]?.surface === 'dirt', final: E.lastStretch(g) });
   } else A.quiet();
-  // (each in the colour its driver raced in: livery.js ghostColour)
-  const painted = (gh, i) => { const p = ghostPose(gh, g); return p && { ...p, colour: ghostColour(gh, i) }; };
+  // (each in the colour and the design its driver raced in: livery.js ghostColour, ghostPattern)
+  const painted = (gh, i) => { const p = ghostPose(gh, g); return p && { ...p, colour: ghostColour(gh, i), pattern: ghostPattern(gh), co: gh.co || '' }; };
   const ghost = g.mode === 'done' ? null : G.ghosts.length ? G.ghosts.map(painted).filter(Boolean) : G.ghost ? painted(G.ghost, 0) : null;
   sc.draw(g, S.live ? S.acc / E.STEP : 0, view, ghost);
   paintHud(ghost);
@@ -831,7 +831,7 @@ function finish() {
   const time = E.clock(E.total(g));
   // A clean run faster than the record becomes the ghost (not the autopilot's, nor the test stage's)
   // (with the colour the car raced in: its ghost wears it, here and on other phones)
-  const rec = G.recording && !S.auto && !TEST && !carChanges().length ? G.rec.ghost(g) : null, run = rec && { ...rec, colour: livery().colour, wk: weekOf(Date.now()) };
+  const rec = G.recording && !S.auto && !TEST && !carChanges().length ? G.rec.ghost(g) : null, run = rec && { ...rec, colour: livery().colour, pattern: livery().pattern, ...(livery().co ? { co: livery().co } : {}), wk: weekOf(Date.now()) };
   // (the pace driver's ghost is never kept: a first clean run is the player's own record)
   if (better(run, G.own)) G.newRecord = keepGhost(run);
   // On the circuit's board, if better than the player's time there (a profile needed); then the rivals
@@ -880,9 +880,22 @@ function renderResult() {
   const fin = $('#result-final'), order = ST.cars.length > 1 ? finalOrder(g) : [];
   fin.hidden = !order.length;
   // (no title over it and one line a car: the place, the name, the time, the gap; the owner, 2026-12-02)
-  fin.replaceChildren(...(order.length ? [el('div', { class: 'rk-lista' }, ...order.map(r => el('div', { class: 'rk-fila' + (r.me ? ' yo' : '') },
-    el('span', { class: 'rk-puesto' }, ['🥇', '🥈', '🥉'][r.pos - 1] || `${r.pos}`), el('span', { class: 'rk-nombre' }, el('span', { class: 'rk-n' }, r.name)),
-    el('span', { class: 'rk-puntos' }, finalClock(r.t)), el('span', { class: 'dr-final-gap' }, finalGap(r.gap)))))] : []));
+  // (a podium for the first three, the medal and the time inside each step and the name over it, 2nd · 1st · 3rd;
+  // the rest in a ranking's rows: the owner, 2026-12-05, «P1d»)
+  const MEDALS = ['🥇', '🥈', '🥉'];
+  S.finish = order.map(r => [MEDALS[r.pos - 1] || `${r.pos}`, r.name, finalClock(r.t), finalGap(r.gap)]);
+  const step = r => el('div', { class: 'dr-pod-col' + (r.me ? ' yo' : ''), 'data-place': r.pos },
+    el('span', { class: 'dr-pod-name' }, r.name),
+    el('div', { class: 'dr-pod-step' }, el('span', { class: 'dr-pod-medal', 'aria-hidden': 'true' }, MEDALS[r.pos - 1]), el('span', { class: 'dr-pod-time' }, finalClock(r.t))));
+  const top = [order[1], order[0], order[2]].filter(Boolean);
+  fin.replaceChildren(...(order.length ? [el('div', { class: 'dr-podium', style: `--cols: ${top.length}` }, ...top.map(step)),
+    ...(order.length > 3 ? [el('div', { class: 'rk-lista' }, ...order.slice(3).map(r => el('div', { class: 'rk-fila' + (r.me ? ' yo' : '') },
+      el('span', { class: 'rk-puesto' }, `${r.pos}`), el('span', { class: 'rk-nombre' }, el('span', { class: 'rk-n' }, r.name)),
+      el('span', { class: 'rk-puntos' }, finalClock(r.t)), el('span', { class: 'dr-final-gap' }, finalGap(r.gap)))))] : [])] : []));
+  // The course: its shape and its name over the result (none on the test stage or a day's circuit)
+  const course = courseName(g.track.id);
+  $('#result-course').hidden = !course;
+  $('#result-course-name').textContent = course;
   // The record: a new one, or the one still standing
   const rec = $('#result-ghost');
   // Against a driver's ghost: by how much the run beat it or was beaten
@@ -928,6 +941,7 @@ function renderResult() {
   finDePartida({ juego: GAME_ID, modo: 'solo', alTocar: () => SFX.tap() });
   confetti();
   showScreen('screen-result');
+  if (course) outline($('#result-shape'), g.track);
 }
 
 /* ---------------- Start ---------------- */
@@ -1016,6 +1030,8 @@ window.__drift = {
   get ghosts() { return G.ghosts.length || (G.ghost ? 1 : 0); },
   /** Each ghost's car colour (livery.js ghostColour). */
   get ghostPaints() { return (G.ghosts.length ? G.ghosts : G.ghost ? [G.ghost] : []).map(ghostColour); },
+  /** Each ghost's colour and design, `colour:pattern` (livery.js ghostColour, ghostPattern). */
+  get ghostDesigns() { return (G.ghosts.length ? G.ghosts : G.ghost ? [G.ghost] : []).map((gh, i) => `${ghostColour(gh, i)}:${ghostPattern(gh)}`); },
   /** Ghost i's pose at the steps' clock t (ms): past its finish it runs on and fades (null once gone). */
   ghostPose: (i, t) => { const gh = G.ghosts[i] || G.ghost; return gh && S.g ? ghostPose(gh, { ...S.g, t }) : null; },
   /** The standings as shown: [name, place, gap] from the top. */
@@ -1029,7 +1045,7 @@ window.__drift = {
   /** What the 3D scene shows now: { dirt, fans (there now), ducking, smoke (flare puffs), banners, flashes, chunks }, or null in 2D. */
   get world() { return sc?.stats ? sc.stats() : null; },
   /** The result's finish table: [place, name, time, gap] rows. */
-  get finish() { return [...$('#result-final').querySelectorAll('.rk-fila')].map(r => [...r.children].map(c => c.textContent)); },
+  get finish() { return S.finish || []; },
   /** How many photographers' flashes glow now (cheer.js; 3D only). */
   get flashes() { return sc?.stats?.().flashes ?? 0; },
   /** Where the car's middle is on the screen (CSS px from the stage's top left), or null in 2D. */

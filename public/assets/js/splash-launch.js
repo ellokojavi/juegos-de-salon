@@ -13,8 +13,9 @@
  *
  * Seen (D-351): a sequence shown whole (its buttons on screen), or left by Play, ✕ or Not now while it was
  * running fine, counts as seen. Left while it waited for its clip or after a failed load, it comes back on
- * the next visit (counted in LAUNCH_KEY), at most RETRIES times, so a phone that can never load it is not
- * held at every visit. A tab closed mid-way never marks it.
+ * the next visit (counted in LAUNCH_KEY), at most RETRIES times and once a day (three visits in an hour on
+ * a bad signal spend one), so a phone that can never load it is not held at every visit. A tab closed
+ * mid-way never marks it. A wait past T.slow says the connection is slow.
  *
  * `?paused` (the panel's preview) and reduced motion: the last screen at once, over the clip's still.
  */
@@ -23,28 +24,38 @@ import { emojiAxle } from './emoji-axle.js';
 export const LAUNCH_KEY = 'juegos-de-salon:splash-lanzamiento';
 export const RETRIES = 3;
 // The beats of the sequence, in ms
-export const T = { hold: 1200, dark: 1800, line: 1300, ready: 1400, read: 3000, out: 900, beat: 850, point: 1800, wait: 400 };
+export const T = { hold: 2000, dark: 1800, line: 1300, ready: 1400, read: 3000, out: 900, beat: 850, point: 1800, wait: 400, slow: 15000 };
 
-const UI = {
+export const UI = {
   play: { es: 'Jugar', en: 'Play', pt: 'Jogar' },
   later: { es: 'Ahora no', en: 'Not now', pt: 'Agora não' },
   close: { es: 'Cerrar', en: 'Close', pt: 'Fechar' },
   loading: { es: 'Cargando el juego…', en: 'Loading the game…', pt: 'Carregando o jogo…' },
+  slow: { es: 'Tu conexión está lenta. Puedes esperar o volver más tarde.', en: 'Your connection is slow. You can wait or come back later.', pt: 'Sua conexão está lenta. Você pode esperar ou voltar mais tarde.' },
   failed: { es: 'No se pudo cargar. Te lo mostramos en tu próxima visita.', en: 'It could not load. We will show it on your next visit.', pt: 'Não deu para carregar. Mostramos na sua próxima visita.' },
 };
 const pick = (v, lang) => (v && typeof v === 'object' ? v[lang] ?? v.es : v);
 
-/** A came-back count: how many times this campaign was left unfinished on this phone. Pure apart from the store. */
+/** Today on this phone, YYYY-MM-DD in its own time zone. */
+const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** What LAUNCH_KEY holds for `id`: `{ n, day }` (n unfinished days, the last on `day`). */
+const entry = v => (v && typeof v === 'object' ? { n: +v.n || 0, day: v.day || '' } : { n: +v || 0, day: '' });
+/** A came-back count: on how many days this campaign was left unfinished on this phone. Pure apart from the store. */
 export function retriesOf(id, store = globalThis.localStorage) {
-  try { const v = JSON.parse(store?.getItem(LAUNCH_KEY) || '{}'); return +v?.[id] || 0; } catch (_) { return 0; }
+  try { return entry(JSON.parse(store?.getItem(LAUNCH_KEY) || '{}')?.[id]).n; } catch (_) { return 0; }
 }
-/** Counts one unfinished showing of `id`; true when it has come back enough and now counts as seen. */
-export function leftUnfinished(id, store = globalThis.localStorage) {
+/**
+ * Counts one unfinished showing of `id`, once a day (`day`, today by default): a second one the same day
+ * is not counted. True when it has come back on RETRIES days and now counts as seen.
+ */
+export function leftUnfinished(id, store = globalThis.localStorage, day = today()) {
   let v = {};
   try { v = JSON.parse(store?.getItem(LAUNCH_KEY) || '{}') || {}; } catch (_) { v = {}; }
-  v[id] = (+v[id] || 0) + 1;
+  const e = entry(v[id]);
+  if (e.day === day) return false;
+  v[id] = { n: e.n + 1, day };
   try { store?.setItem(LAUNCH_KEY, JSON.stringify(v)); } catch (_) { return true; }
-  return v[id] >= RETRIES;
+  return v[id].n >= RETRIES;
 }
 
 /** A point's text: `*words*` in bold, the rest as it is (never HTML). */
@@ -229,8 +240,9 @@ export function showLaunch(id, c, { lang = 'es', record = true, onClose, h }) {
       // The fall needs the first clip: wait for it on the starry sky, with a spinner and Not now
       if (!ready[0]) {
         const late = setTimeout(() => { stalled = true; on(wait); }, T.wait);
+        const slow = setTimeout(() => { waitText.textContent = pick(UI.slow, lang); }, T.wait + T.slow);
         try { await first; } catch (_) { /* failed */ }
-        clearTimeout(late);
+        clearTimeout(late); clearTimeout(slow);
         if (done) return;
         if (failed) { waitText.textContent = pick(UI.failed, lang); waitText.classList.remove('waiting--screen'); waitLater.textContent = pick(UI.close, lang); stalled = true; on(wait); return; }
         on(wait, false);

@@ -285,11 +285,12 @@ export const CAMPAIGNS = {
       },
     }],
   },
-  // 🏁 Derrape's launch (the owner, 2026-12-03: variants to choose from): the real car drifting on the week's
-  // circuit, its turbos firing, two rivals' ghosts passed (marketing/splash/drift-clip.mjs)
-  // 🛞 Derrape's launch (the owner, 2026-12-04/05): a full-screen sequence, not a window (splash-launch.js)
+  // 🛞 Derrape's launch (the owner, 2026-12-04/05): a full-screen sequence, not a window (splash-launch.js).
+  // `launches` names its game for launch-check.mjs; the launch PR points `href` at the game's folder out of the lab
+  // (splash-launch.test.mjs fails once flags/drift is all and it still points into labs/)
   'derrape-ya': {
     look: 'launch',
+    launches: 'drift',
     emoji: '🛞',
     requires: ['drift'],
     href: 'labs/drift/',

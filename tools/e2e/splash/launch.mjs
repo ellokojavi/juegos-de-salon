@@ -8,7 +8,7 @@ import { mkdirSync } from 'node:fs';
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
 import { CAMPAIGNS, SEEN_KEY } from '../../../public/assets/js/splash.js';
-import { LAUNCH_KEY } from '../../../public/assets/js/splash-launch.js';
+import { LAUNCH_KEY, UI } from '../../../public/assets/js/splash-launch.js';
 
 const SITE = process.env.SITE || process.env.SITIO || 'http://localhost:8765';
 const OUT = output('/tmp/splash-launch');
@@ -18,7 +18,7 @@ const ids = Object.keys(CAMPAIGNS).filter(id => CAMPAIGNS[id].look === 'launch')
 let failures = 0;
 const ok = (cond, msg) => { console.log(`${cond ? '✓' : '✗'} ${msg}`); if (!cond) failures++; };
 // The beats, short (a tenth): what is checked is the order and what shows, not the pace
-const FAST = `{ hold: 120, dark: 200, line: 130, ready: 140, read: 300, out: 200, beat: 250, point: 200, wait: 300 }`;
+const FAST = `{ hold: 120, dark: 200, line: 130, ready: 140, read: 300, out: 200, beat: 250, point: 200, wait: 300, slow: 900 }`;
 // The clip's fetch, held back or failing: `hold` ms, or 'fail'
 const clipFetch = mode => `(() => { const f = window.fetch; window.fetch = (u, o) => String(u).includes('-1.mp4')
   ? (${JSON.stringify(mode)} === 'fail' ? Promise.reject(new TypeError('offline')) : new Promise(r => setTimeout(r, ${typeof mode === 'number' ? mode : 0})).then(() => f(u, o)))
@@ -63,17 +63,19 @@ for (const id of ids) {
   const gone = await state(b);
   ok(!gone.layer && !gone.inert, `${id}: ✕ closes it and the page takes taps again`);
 
-  // 2. Its clip late: the spinner and Not now; left there, it comes back
+  // 2. Its clip late: the spinner and Not now, then «slow»; left there, it comes back
   await b.open(`${SITE}/?test`, 1500);
   await reset(b);
   await b.evaluate(clipFetch(60000));
   await open(b, id);
   ok(await b.until(`!!document.querySelector('.launch-wait.on')`, 8000), `${id}: its clip late, a spinner and Not now on the starry sky`);
   await b.shot(`${id}-waiting`);
+  ok(await b.until(`document.querySelector('.launch-wait p')?.textContent === ${JSON.stringify(UI.slow)}[document.querySelector('.launch').lang] && !!document.querySelector('.launch-wait .waiting--screen')`, 4000), `${id}: a long wait says the connection is slow, its spinner still on`);
+  await b.shot(`${id}-slow`);
   await b.evaluate(`document.querySelector('.launch-wait .splash-luego').click(); 1`);
   await sleep(600);
   const left = await state(b);
-  ok(!left.seen.includes(id) && left.retries[id] === 1, `${id}: left while waiting, it comes back on the next visit (retries ${JSON.stringify(left.retries)})`);
+  ok(!left.seen.includes(id) && left.retries[id]?.n === 1, `${id}: left while waiting, it comes back on the next visit (retries ${JSON.stringify(left.retries)})`);
   ok(!left.layer && !left.inert, `${id}: Not now while waiting gives the page back`);
 
   // 3. Its clip failing: says so

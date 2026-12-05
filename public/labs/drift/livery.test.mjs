@@ -5,7 +5,7 @@
  *   node public/labs/drift/livery.test.mjs
  */
 import assert from 'node:assert/strict';
-import { COLOURS, NUMBER, DEFAULT, clean, load, save, shades, mixHex, key, driver, flagOf, ghostColour } from './livery.js';
+import { COLOURS, NUMBER, DEFAULT, clean, load, save, shades, mixHex, key, driver, flagOf, ghostColour, ghostPattern, ghostCarKey } from './livery.js';
 import { encode, decode } from './rivals.js';
 import { runsOf, flagGrid } from './flagpix.js';
 import { carText, runs, CAR_TEXT_MAX } from './font5x7.js';
@@ -104,3 +104,16 @@ ok('a ghost wears the colour its driver raced in; one without, a colour of its o
 });
 
 console.log(`${n} tests, all green`);
+
+ok('a ghost races in the design its driver raced in; an old run or a simulated one, plain', () => {
+  assert.equal(ghostPattern({ pattern: 'holo' }), 'holo');
+  assert.equal(ghostPattern({ pattern: 'gold' }), 'gold', 'a prize its driver won');
+  for (const g of [{}, { pattern: 'tiger' }, null]) assert.equal(ghostPattern(g), 'plain');
+  // Kept with the run on the board, with the country for the flag
+  const back = decode(encode({ v: 4, time: 1, colour: 'blue', pattern: 'flag', co: 'CL' }));
+  assert.equal(back.pattern, 'flag'); assert.equal(back.co, 'CL');
+  assert.ok(!('pattern' in decode(encode({ v: 4, pattern: 'plain' }))));
+  // One car per colour and design; the flag's also per country
+  assert.notEqual(ghostCarKey('blue', 'flag', 'CL'), ghostCarKey('blue', 'flag', 'AR'));
+  assert.equal(ghostCarKey('blue', 'holo', 'CL'), ghostCarKey('blue', 'holo', 'AR'));
+});

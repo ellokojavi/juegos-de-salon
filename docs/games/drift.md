@@ -405,8 +405,7 @@ the standings, on the left right under the clock and the lap, with the pace note
 until the first touch) → past the line the car rolls through the opening in the barrier onto the pits' apron and stops in its
 box in front of the crew (the pits stand at the road's height and follow its slope along their length, their apron level with the road's surface, and the car's tyres stand on whichever surface is under them: the owner, 2026-12-03, «las ruedas se ven hundidas en el suelo»; until then the pits stood flat on the ground at the hangar's middle, up to 0.4 m off the road, and the car's base sat on the road's height, its tyres 6 cm into it; `scene3d.js` `pitZ`, `RIDE`; in full suits and helmets of the player's car's colour, 2026-12-01; race boots, sponsor patches, a wraparound visor, and in their hands the lollipop board, two wheel guns and a fresh tyre); behind them, the two who come to cheer the driver, one blonde and one black-haired, in the team's jacket over a short white skirt trimmed in its colour (the owner, 2026-12-03: «mini skirts, not pants»), hands on hips, then jumping with pom-poms when the car is in (`props3d.js` `pitFanMesh`) while the camera swings round (`finale.js`; a tap
 skips it) → the result, kept simple (the owner, 2026-12-02: «simplifiquemos bastante bien para que quede
-legible y fácil de entender»): the time, the medal and the next one's time, the finish table (one line a
-car: place, name, time, gap; no title), the record, «Jugar otra vez», Share through `compartir.js` (the time
+legible y fácil de entender»): over it the course's shape and name (as the cover's «Esta semana»; none on the test stage or a day's circuit), the time, the finish as a podium (the owner, 2026-12-05, «P1d»: 2nd · 1st · 3rd, each step the medal and the time inside, the name over it; the 4th and after in a ranking's rows under it, with the gap), the medal and the next one's time, the record, «Jugar otra vez», Share through `compartir.js` (the time
 and the squares against the record), the exit to the lab from `fin.js`, C-19. No score, no sum of the clocks,
 no laps, no squares on the screen.
 
@@ -459,7 +458,13 @@ no laps, no squares on the screen.
   The champion's run must be one the car could have driven (the owner, 2026-12-05): its run on the board
   (`driftGhosts`) passes rivals.js `realistic` with the floor of the course's virtual drivers, as the
   rivals' runs do; a time that does not is passed over for the next of the ten fastest. The board is
-  keyed by the built course (`buildTrack`: its length), as the game writes it. The ghosts race in their colour, without a design.
+  keyed by the built course (`buildTrack`: its length), as the game writes it.
+  The ghosts race in their driver's design too (the owner, 2026-12-05: «los fantasmas corren con su color y
+  pattern correspondiente para darle realismo a la imitación»): a run keeps `pattern` (and `co`, the
+  country, for the flag) beside its `colour`, on the phone and on the board (rivals.js `encode`);
+  livery.js `ghostPattern` reads it back (plain for an older run or a virtual driver), and each scene
+  builds one car per colour and design (`ghostCarKey`), the plain ones with the world, the rest the first
+  time they are drawn.
 - `livery.js`, `font5x7.js`, `flagpix.js`, `garage.js`: the car's colour and number (kept) with the
   profile's name and country (`current()`: `{ colour, number, name, co }`), the 5 × 7 font the name is
   painted in (no textures: each run of pixels a quad), the flag as squares read off the phone's own
