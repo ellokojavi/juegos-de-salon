@@ -34,6 +34,7 @@ The games with their own section below come first; after them, the one-player ga
 | 🍹 [Julep / Julepe / Paga o Bolo](#-julep-julepe) | 1 to 6 | One phone · Several phones · Versus the phone | 🧪 lab |
 | 👑 [Fourth King / Cuarto Rey / Quarto Rei](#-fourth-king-cuarto-rey) | 4 to 6 | One phone | 🧪 lab |
 | ⚖️ [The Wobbles / Tembleque / Tremelique](#-the-wobbles-tembleque) | 1 | One phone | - |
+| 🛞 [Drift / Derrape / Derrapagem](#-drift-derrape) | 1 | One phone | - |
 | 🔗 [Connections / Conexiones / Conexões](https://juegosdesalon.cl/connections/) | 1 | Play alone | 📦 La Bodega |
 | 🔤 [Bulls and Cows: Word / Toque y Fama: Palabra / Toque e Fama: Palavra](https://juegosdesalon.cl/word/) | 1 | Play alone | Also in The Cup |
 | 📅 [What Year? / ¿En qué año? / Em que ano?](https://juegosdesalon.cl/year/) | 1 | Play alone | Also in The Cup |
@@ -591,6 +592,7 @@ The whole app is translated, Portuguese as spoken in Brazil (German left in D-51
 | Julepe | Julep | Paga o Bolo |
 | Cuarto Rey | Fourth King | Quarto Rei |
 | Tembleque | The Wobbles | Tremelique |
+| Derrape | Drift | Derrapagem |
 | Conexiones | Connections | Conexões |
 | Toque y Fama: Palabra | Bulls and Cows: Word | Toque e Fama: Palavra |
 | ¿En qué año? | What Year? | Em que ano? |
