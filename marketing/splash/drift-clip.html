@@ -1,0 +1,117 @@
+<!doctype html>
+<!-- The Derrape splash's clip (drift-clip.mjs): the week's circuit drawn by the game's own 3D scene, the car
+     driven through the real engine by the simulated expert (pacer.js), drifting and firing its turbos, with
+     two rivals' ghosts racing (one a friend, named over the car; one the computer, unnamed, as in a run).
+     The page's clock is driven from outside: window.step() moves one frame on. No words on the picture
+     but a friend's name, so one clip serves every language. -->
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  // The clock, frozen between frames, so the scene's own dt (tyre marks, smoke, the camera) is the frame's
+  window.__vt = 1000; performance.now = () => window.__vt;
+</script>
+<link rel="stylesheet" href="/public/assets/css/base.css">
+<link rel="stylesheet" href="/public/labs/drift/style.css">
+<style>
+  html, body { margin: 0; background: #000; overflow: hidden; }
+  .dr-stage { position: fixed; inset: 0; }
+  .venue { position: absolute; inset: 0; }
+</style>
+</head><body>
+<div class="dr-stage" id="stage"></div>
+<script type="module">
+import * as E from '/public/labs/drift/engine.js';
+import { TRACKS, courseFor } from '/public/labs/drift/tracks.js';
+import { escena3d } from '/public/labs/drift/scene3d.js';
+import { scenery, settingOf, people } from '/public/labs/drift/scenery.js';
+import { driver, LEVELS } from '/public/labs/drift/pacer.js';
+import { loadTuning } from '/public/labs/drift/tuning.js';
+import { raceProgress, recorder, poseAt } from '/public/labs/drift/ghost.js';
+
+const q = new URLSearchParams(location.search);
+const id = q.get('track') || courseFor(Date.now());
+// The take: FROM s into the race, SECONDS long, at FPS; WARM s drawn before it so marks and smoke are there
+const FROM = +(q.get('from') || 16.5), SECONDS = +(q.get('seconds') || 12.5), FPS = 30, WARM = 2;
+// The rivals: an intermediate driver's race, shifted in time so each starts the take LEAD m ahead along the road
+// (the expert catches the friend at its second turbo, the computer at its last)
+const RIVALS = [{ name: q.get('friend') || 'Cami', colour: 'blue', lead: 30, seed: 'r1' }, { name: '', colour: 'orange', lead: 60, seed: 'r2' }];
+
+const arm = tr => { const land = scenery(tr, settingOf(tr)); tr.pit = land.pit; tr.crowds = [...(land.stands || []), ...people(tr).crowd.filter(c => c.kind === 'fan')]; return tr; };
+const track = arm(E.buildTrack(TRACKS[id]));
+// A race as the game keeps it: the expert's progress per step (to place the rivals), and each rival's run
+// recorded by the game's own ghost recorder and played back by its poseAt, so a rival sits on the ground,
+// over the hills and with its nose along the slope, exactly as a ghost in a run (ghost.js)
+const progressOf = (level, seed) => {
+  const g = E.newGame({ track, mode: 'ready' }), d = driver(LEVELS[level], { reach: 70, seed: `clip:${seed}` }), out = [];
+  for (let t = 0; t < 140 && g.mode !== 'done'; t += E.STEP) { E.step(g, d(g)); g.events.length = 0; out.push(raceProgress(g)); }
+  return out;
+};
+const ghostOf = (level, seed) => {
+  const g = E.newGame({ track, mode: 'ready' }), d = driver(LEVELS[level], { reach: 70, seed: `clip:${seed}` }), rec = recorder();
+  for (let t = 0; t < 140 && g.mode !== 'done'; t += E.STEP) { E.step(g, d(g)); g.events.length = 0; rec.add(g); }
+  return rec.ghost(g);
+};
+const me = progressOf('expert', id);
+const at = (run, t) => run[Math.max(0, Math.min(run.length - 1, Math.round(t / E.STEP)))];
+const ghosts = RIVALS.map(r => {
+  const gh = ghostOf('intermediate', r.seed), want = at(me, FROM) + r.lead;
+  // (the ghost's samples: x, y, h, z, progress every SAMPLE_MS)
+  let k = 0; while (k * 5 + 4 < gh.s.length && gh.s[k * 5 + 4] < want) k++;
+  return { ...r, gh, shift: k * 0.1 - FROM };
+});
+
+const g = E.newGame({ track, mode: 'ready' });
+const drive = driver(LEVELS.expert, { reach: 70, seed: `clip:${id}` });
+// The venues (`?venues=woods,meadow,…`): the same road, the same car, each venue's scenery, sky and light in
+// turn, one dissolving into the next. Each venue draws this very track (its points, its hills) dressed as
+// itself, so the car never leaves its road; the real venue circuits differ in width and bends, not shown here.
+// Without it, the track's own setting.
+// (each venue may name its share of the loop and its weather, `city:1.6:rain`: 1 and clear by default; the game
+// rolls a weather per race, weather.js, which would put rain on the desert)
+const VENUES = (q.get('venues') || track.setting).split(',').map(x => x.split(':')).map(([v, w, sky]) => ({ v, w: +(w || 1), sky: sky || 'clear' }));
+const WSUM = VENUES.reduce((a, x) => a + x.w, 0);
+const START = VENUES.map((x, i) => VENUES.slice(0, i).reduce((a, y) => a + y.w, 0) / WSUM * (SECONDS - 0.8));
+const MIX = 0.6;   // s each dissolve takes
+const LOOP = SECONDS - 0.8;   // the loop drift-clip.mjs keeps: the take from 0.8 s, its last 0.8 s faded into its start
+const view = loadTuning();
+const stage = document.getElementById('stage');
+const shows = VENUES.map(({ v, sky }) => {
+  const box = Object.assign(document.createElement('div'), { className: 'venue' });
+  const canvas = Object.assign(document.createElement('canvas'), { className: 'dr-canvas' });
+  box.append(canvas); stage.append(box);
+  const sc = escena3d(canvas); sc.resize();
+  // (the run seen through this venue: the same state, its track dressed as the venue)
+  const vt = { ...track, setting: v };
+  return { v, box, sc, look: { ...view, weather: sky }, gv: new Proxy(g, { get: (o, k) => (k === 'track' ? vt : o[k]) }) };
+});
+let t = 0;
+// Each venue's share of the loop, and how opaque it is at loop time τ (the next one dissolves in over it)
+const opacity = (i, tau) => {
+  const n = shows.length, a = START[i], z = i === n - 1 ? Infinity : START[i + 1];
+  if (n === 1) return 1;
+  if (tau >= a - MIX / 2 && tau < a + MIX / 2) return i === 0 ? 1 : (tau - (a - MIX / 2)) / MIX;
+  return tau >= a && tau < z + MIX / 2 ? 1 : i === 0 && tau < a ? 1 : 0;
+};
+let frameNo = 0;
+const frame = () => {
+  const until = t + 1 / FPS;
+  while (t < until - 1e-9) { E.step(g, drive(g)); g.events.length = 0; t += E.STEP; }
+  window.__vt += 1000 / FPS;
+  const poses = ghosts.map(r => { const p = poseAt(r.gh, (t + r.shift) * 1000); return { ...p, colour: r.colour, name: r.name || undefined }; });
+  const tau = frameNo++ / FPS - WARM - 0.8;
+  shows.forEach((s, i) => {
+    const o = Math.max(0, Math.min(1, opacity(i, tau)));
+    s.box.style.opacity = o; s.box.style.zIndex = i;
+    // (a venue draws from 2 s before it shows, so its camera, tyre marks and dust are there when it does)
+    const end = i === shows.length - 1 ? Infinity : START[i + 1];
+    if (o > 0 || (tau > START[i] - 2 && tau < end + MIX)) s.sc.draw(s.gv, 0, s.look, poses);
+  });
+};
+// To the take's start, silently, then the warm-up drawn
+while (t < FROM - WARM) { E.step(g, drive(g)); g.events.length = 0; t += E.STEP; }
+for (let i = 0; i < WARM * FPS; i++) frame();
+window.FRAMES = Math.round(SECONDS * FPS); window.FPS = FPS;
+window.step = () => { frame(); return { t: +t.toFixed(2), drifting: !!g.car.drifting, level: g.driftLevel, boost: +g.boost.toFixed(2) }; };
+window.ready = true;
+</script>
+</body></html>
