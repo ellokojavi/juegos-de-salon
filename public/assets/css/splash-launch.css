@@ -48,7 +48,8 @@
 .launch-count .cuenta-num.word { font-size: clamp(3rem, 16vw, 5.5rem); }
 
 /* The sky over the race: what the game is */
-.launch-sky { position: absolute; left: 0; right: 0; top: calc(var(--s-24) + env(safe-area-inset-top)); display: grid; justify-items: center; gap: var(--s-8); padding-inline: var(--s-16); pointer-events: none; }
+/* Its top clears a phone's camera hole even where the page draws under the status bar (the owner's Pixel 9, 2026-12-05) */
+.launch-sky { position: absolute; left: 0; right: 0; top: max(calc(var(--s-32) * 2), calc(var(--s-24) + env(safe-area-inset-top))); display: grid; justify-items: center; gap: var(--s-8); padding-inline: var(--s-16); pointer-events: none; }
 /* The icon is the cover's hero (base.css `.intro-hero .icon`): its size and glow; here it turns instead of bouncing */
 .launch-sky .intro-hero { display: grid; justify-items: center; }
 .launch-sky .intro-hero .launch-icon { line-height: 1; width: fit-content; transform-origin: var(--axle, 50% 50%); animation: none;
@@ -88,4 +89,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .launch-sky .intro-hero .launch-icon.on.launch-spin { animation: none; }
+}
+/* A short screen (an older 4-inch phone): the icon, the name and the gaps smaller, so five points still end above Play */
+@media (max-height: 620px) {
+  .launch-sky { top: calc(var(--s-12) + env(safe-area-inset-top)); gap: var(--s-4); }
+  .launch-sky .intro-hero .launch-icon { font-size: calc(var(--fs-200) * 1.4); }
+  .launch-title { font-size: calc(var(--fs-200) * 1.2); }
+  .launch-points { gap: var(--s-6); }
 }

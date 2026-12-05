@@ -308,6 +308,7 @@ export const CAMPAIGNS = {
       { emoji: '🔥', text: { es: 'Más derrapas, *más rápido andas*', en: 'The more you drift, *the faster you go*', pt: 'Quanto mais derrapa, *mais rápido anda*' } },
       { emoji: '👻', text: { es: 'Compite contra ti, *tus amigos* y el computador', en: 'Race yourself, *your friends* and the computer', pt: 'Corra contra você, *seus amigos* e o computador' } },
       { emoji: '🏆', text: { es: 'Disponible solo, en *La Copa* y *Uno al día*', en: 'Play it solo, in *La Copa* and *One a Day*', pt: 'Para jogar sozinho, na *La Copa* e no *Um por dia*' } },
+      { emoji: '👆', text: { es: 'Juega solo *con un dedo*', en: 'Play *with just one finger*', pt: 'Jogue *com um dedo só*' } },
     ],
   },
   // A teaser of 🐤 Aletazo, still in the lab, for a weekend (the owner's request): the bird glides
