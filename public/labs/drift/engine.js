@@ -103,6 +103,8 @@ export const TUNING = {
   turboTime: [0.5, 1.1, 2.0],      // s the turbo burns at each level (the full drift pays most: [0.6, 1.0, 1.5] until 2026-12-01)
   boostTop: 1.28,         // top × this while the turbo burns (1.2 until 2026-12-01)
   boostAccel: 26,         // m/s² of extra push while it burns (22 until 2026-12-01)
+  padTop: 1.45,            // top × this while a pad's push lasts (`g.pad`): stronger than a drift's turbo, so a pad is felt (the owner, 2026-12-05)
+  padAccel: 45,           // m/s² of extra push while it lasts
   kerb: 1.5,              // m of kerb between the road's edge and the barrier
   kerbDrag: 2,            // m/s² with a wheel on the kerb
   kerbGrip: 0.9,          // lat × this on the kerb
@@ -345,7 +347,7 @@ export function step(g, input = IDLE) {
   const rate = dt / Math.max(0.01, T.steerTime);
   car.steer += clamp(clamp(steer, -1, 1) - car.steer, -rate, rate);
   car.throttle = go ? 1 : 0; car.brake = brake;
-  g.boost = Math.max(0, g.boost - dt); car.stun = Math.max(0, car.stun - dt); g.hitCool = Math.max(0, g.hitCool - dt);
+  g.boost = Math.max(0, g.boost - dt); g.pad = Math.max(0, (g.pad || 0) - dt); car.stun = Math.max(0, car.stun - dt); g.hitCool = Math.max(0, g.hitCool - dt);
 
   // In the air: it flies on, steering a little, falls, and lands where it lands (no harm done)
   if (car.air) {
@@ -371,11 +373,11 @@ export function step(g, input = IDLE) {
 
   // 2. The speed: the brake, the throttle (a finger down), or coasting; then the hill
   const boosting = g.boost > 0;
-  if (brake > 0.3 && boosting) { g.boost = 0; g.boostLevel = 0; }   // braking ends the turbo
-  const top = T.top * (g.boost > 0 ? T.boostTop : 1);
+  if (brake > 0.3 && boosting) { g.boost = 0; g.boostLevel = 0; g.pad = 0; }   // braking ends the turbo (a pad's push too)
+  const padding = g.pad > 0, top = T.top * (padding ? T.padTop : g.boost > 0 ? T.boostTop : 1);
   let v = car.v;
   if (brake > 0) v -= T.brake * brake * dt;
-  else if (go && car.stun === 0) v += (T.accel * Math.max(0, 1 - (v / top) ** 2) + (g.boost > 0 ? T.boostAccel * Math.max(0, 1 - v / top) : 0)) * dt;
+  else if (go && car.stun === 0) v += (T.accel * Math.max(0, 1 - (v / top) ** 2) + (padding ? T.padAccel * Math.max(0, 1 - v / top) : g.boost > 0 ? T.boostAccel * Math.max(0, 1 - v / top) : 0)) * dt;
   else if (!go) v -= T.coast * dt;
   const p0 = track.pts[g.idx];
   if (v > 0 || go) v -= T.slope * gradeAt(track, g.progress) * Math.cos(car.th - p0.h) * dt;
@@ -452,7 +454,7 @@ export function padTurbo(g, sec) {
   // taking the larger of the two, a pad on a drift's turbo paid the expert nothing)
   g.streak = (g.streak || 0) + 1;
   const burn = sec * (1 + TUNING.streakStep * Math.min(TUNING.streakMax, g.streak - 1));
-  g.boost = Math.min(PAD_CAP, Math.max(g.boost, 0) + burn); g.boostLevel = Math.max(g.boostLevel, sec < 1.2 ? 1 : 3);
+  g.boost = Math.min(PAD_CAP, Math.max(g.boost, 0) + burn); g.pad = Math.min(PAD_CAP, (g.pad || 0) + burn); g.boostLevel = Math.max(g.boostLevel, sec < 1.8 ? 1 : 3);
 }
 /** The most turbo a pad tops up to, s. */
 export const PAD_CAP = 3;
@@ -525,7 +527,7 @@ function barrier(g) {
   car.th = wrap(p.h - sg * (lean + T.wallOut)); car.turn = 0;
   car.vx = Math.cos(car.th) * car.v; car.vy = Math.sin(car.th) * car.v;
   car.stun = Math.max(car.stun, T.stun * full);
-  g.boost = 0; g.boostLevel = 0;
+  g.boost = 0; g.boostLevel = 0; g.pad = 0;
   // A hit ends the drift and loses its charge
   if (car.drifting) { if (g.driftLevel) g.events.push({ type: 'lost', level: g.driftLevel }); car.drifting = 0; g.hold = 0; g.drift = 0; g.driftLevel = 0; }
   if (g.mode === 'play' && g.hitCool === 0) {
@@ -588,7 +590,7 @@ function rescue(g, go, dt) {
   g.stall = stuck ? g.stall + dt : 0;
   if (g.stall < T.rescueAfter) return;
   Object.assign(car, { x: p.x, y: p.y, th: p.h, h: p.h, lead: 0, v: T.rescueSpeed, vx: Math.cos(p.h) * T.rescueSpeed, vy: Math.sin(p.h) * T.rescueSpeed, speed: T.rescueSpeed, steer: 0, turn: 0, load: 0, slip: 0, drifting: 0, scraping: 0, stun: 0 });
-  g.boost = 0; g.boostLevel = 0; g.drift = 0; g.driftLevel = 0; g.hold = 0; g.stall = 0; g.side = 0; g.progress = p.s;
+  g.boost = 0; g.boostLevel = 0; g.pad = 0; g.drift = 0; g.driftLevel = 0; g.hold = 0; g.stall = 0; g.side = 0; g.progress = p.s;
   g.rescues++;
   g.events.push({ type: 'rescue' });
 }
