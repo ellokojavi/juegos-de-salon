@@ -18,6 +18,7 @@
  * about half a second, never rolling, never shaking; its field of view opens a little with speed, eased
  * over almost a second. With reduced motion it is eased twice as much and opens half as far.
  */
+import { rollWeather, weatherSky, WEATHERS } from './weather.js';
 import { SETTINGS, DRIFT_COLOURS, PIT, CROWD, scenery, settingOf, seeded, ISLAND } from './scenery.js';
 import { renderer, Mesh, mat4, rgb } from './gl3d.js';
 import { TUNING, opening, lastStretch, mostTurn } from './engine.js';
@@ -707,6 +708,9 @@ export function escena3d(canvas) {
   // The turbo's reward: `kick` (1 at the moment it fires, easing to 0) widens the view and pulls the
   // camera back as the car leaps away; `lastBoost` sees it fire (the scene reads the state, not events)
   let kick = 0, kickLevel = 0, lastBoost = 0, trailOwed = 0;
+  // The race's weather (weather.js): rolled at each new race, the look only; its rain round the camera
+  let weather = 'clear';
+  const drops = Array.from({ length: 220 }, () => ({ x: 0, y: 0, z: -1e9 }));
 
   function resize() {
     // (its laid-out size, not its box on the screen: a race drawn on its side, orient.js, has them swapped)
@@ -806,14 +810,15 @@ export function escena3d(canvas) {
     const now = globalThis.performance?.now() ?? 0;
     const dt = Math.min(0.1, lastNow ? (now - lastNow) / 1000 : 0);
     lastNow = now;
-    const car = g.car, { S, sky } = settle(g.track);
+    const car = g.car, { S, sky: base } = settle(g.track);
     carParts(); crewParts();
     if (g !== lastG) {
-      lastG = g; head = 0; count = 0; prevRear = null; lastCar = null; cam.ready = false;
+      lastG = g; weather = rollWeather(viewOpts.weather); drops.forEach(d => { d.z = -1e9; }); head = 0; count = 0; prevRear = null; lastCar = null; cam.ready = false;
       seenTouches = g.touches || 0;
       for (const p of [...puffs, ...bits]) p.age = p.life;
       crowd.reset(g.touches || 0);
     }
+    const sky = weatherSky(base, weather), WX = WEATHERS[weather];
     const x = car.px + (car.x - car.px) * alpha, y = car.py + (car.y - car.py) * alpha;
     const h = car.ph + wrap(car.h - car.ph) * alpha;
     const c = Math.cos(h), s = Math.sin(h);
@@ -889,7 +894,7 @@ export function escena3d(canvas) {
     // Where the camera looks, flat: what is behind it is not drawn
     const look = Math.atan2(target[1] - eye[1], target[0] - eye[0]), ca = Math.cos(look), sa = Math.sin(look);
     const punch = kick * kick * [0, 5, 8, 12][kickLevel] * Math.PI / 180 * (quiet() ? 0.5 : 1);
-    mat4.perspective(proj, cam.fov + punch, W / H, 1, sky.fog[1] + 40);
+    mat4.perspective(proj, cam.fov + punch, W / H, 1, base.fog[1] + 40);
     // The car raised up the screen by `carUp` % (the panel; tuning.js): the picture slides up, the camera's
     // angle stays, the sky gives way and the thumb rests under the car (the owner, 2026-12-03)
     // As the race ends (as the finish's camera turns, `fin` 0 → 1) the finish's table takes its place
@@ -1019,9 +1024,9 @@ export function escena3d(canvas) {
     // The far backdrop round the camera, on the ground's height here: unfogged, then the world over it
     if (back) {
       mat4.pose(back.m, eye[0], eye[1], cam.z);
-      R.draw(back.solid, { m: back.m, fog: 0 });
-      R.draw(back.glow, { m: back.m, fog: 0, lit: 0 });
-      R.draw(back.haze, { m: back.m, fog: 0, lit: 0.6, depth: false });
+      R.draw(back.solid, { m: back.m, fog: WX.hide });
+      R.draw(back.glow, { m: back.m, fog: WX.hide, lit: 0 });
+      R.draw(back.haze, { m: back.m, fog: WX.hide, lit: 0.6, depth: false });
       R.clearDepth();
     }
     // The chunks near the camera and not behind it
@@ -1030,7 +1035,7 @@ export function escena3d(canvas) {
       const dx = ch.x - eye[0], dy = ch.y - eye[1], d = Math.hypot(dx, dy);
       if (d > reach) continue;
       if (d > CHUNK && (dx * ca + dy * sa) / d < -0.3) continue;
-      R.draw(ch.buf, { grain: 1 });
+      R.draw(ch.buf, { grain: 1, shine: WX.wet });
     }
     // The water of the fords and the streams, see-through over what is under it
     if (waterBuf) R.draw(waterBuf, { shine: 0.8 });
@@ -1208,6 +1213,21 @@ export function escena3d(canvas) {
       }
       square(bx, by, ge + z + 0.6, w * 0.5, [1, 0.98, 0.9, 0.9], true);
     }
+    // The rain (weather.js): thin streaks falling round the camera, slanted by the wind and the car's speed
+    if (WX.drops && dt >= 0) {
+      const n = quiet() ? WX.drops >> 2 : WX.drops, fall = 26, len = 1.1, col = [0.82, 0.87, 0.95, 0.32];
+      for (let i = 0; i < n; i++) {
+        const d = drops[i];
+        d.z -= fall * dt;
+        const ddx = d.x - eye[0], ddy = d.y - eye[1];
+        if (d.z < eye[2] - 4 || ddx * ddx + ddy * ddy > 26 * 26) {
+          const a = Math.random() * Math.PI * 2, rr = 2 + Math.random() * 22, fwd = ca * 10, side = sa * 10;
+          d.x = eye[0] + fwd + Math.cos(a) * rr; d.y = eye[1] + side + Math.sin(a) * rr; d.z = eye[2] - 4 + Math.random() * 14;
+        }
+        const tx = -car.vx * 0.03 + 0.15, ty = -car.vy * 0.03, w = 0.025;
+        m.quad([d.x - rx * w, d.y - ry * w, d.z], [d.x + rx * w, d.y + ry * w, d.z], [d.x + rx * w + tx, d.y + ry * w + ty, d.z + len], [d.x - rx * w + tx, d.y - ry * w + ty, d.z + len], col);
+      }
+    }
     if (m.count) { R.upload(dyn.parts, m); R.draw(dyn.parts, { lit: 0, depth: false }); }
     confetti(rx, ry);
   }
@@ -1274,5 +1294,5 @@ export function escena3d(canvas) {
     const nx = (vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / w, ny = (vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / w;
     return { x: (nx + 1) / 2 * W, y: (1 - ny) / 2 * H };
   }
-  return { draw, resize, dispose, carAt, kind: '3d', stats: () => ({ backdrop: back ? { peaks: back.peaks, volcano: !!back.volcano, solid: back.solid?.count || 0, glow: back.glow?.count || 0, haze: back.haze?.count || 0 } : null, chunks: world?.chunks.length || 0, flashes: crowd.flashes.length, smoke: crowd.smoke.length, banners: world?.banners.length || 0, dirt: !!world?.dirt, fans: world ? world.fans.filter(f => crowd.shown(f)).length : 0, ducking: world ? world.fans.filter(f => crowd.state(f) === 'duck').length : 0 }), camAngle: () => cam.a };
+  return { draw, resize, dispose, carAt, kind: '3d', stats: () => ({ weather, backdrop: back ? { peaks: back.peaks, volcano: !!back.volcano, solid: back.solid?.count || 0, glow: back.glow?.count || 0, haze: back.haze?.count || 0 } : null, chunks: world?.chunks.length || 0, flashes: crowd.flashes.length, smoke: crowd.smoke.length, banners: world?.banners.length || 0, dirt: !!world?.dirt, fans: world ? world.fans.filter(f => crowd.shown(f)).length : 0, ducking: world ? world.fans.filter(f => crowd.state(f) === 'duck').length : 0 }), camAngle: () => cam.a };
 }
