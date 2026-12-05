@@ -41,6 +41,15 @@ export function ghostColour(ghost, i = 0) {
   for (const c of name) h = (h * 31 + c.codePointAt(0)) >>> 0;
   return keys[h % keys.length];
 }
+/**
+ * A ghost's design (the owner, 2026-12-05: «los fantasmas corren con su color y pattern correspondiente
+ * para darle realismo a la imitación»): the one its driver raced in, kept with the run (`pattern`), and
+ * for the flag their country (`co`); a run kept before that, or a simulated driver's, plain.
+ */
+export const ghostPattern = ghost => (ghost?.pattern && cleanPattern(ghost.pattern)) || 'plain';
+/** The key of a ghost's car (its colour, its design and, for the flag, its country): one car built per key. */
+export const ghostCarKey = (colour, pattern, co) => `${colour}:${pattern}${pattern === 'flag' ? ':' + (co || '') : ''}`;
+
 const KEY = 'juegos-de-salon:drift:livery';
 
 /**
