@@ -15,8 +15,8 @@
  *   1. Closed: the pieces turn exactly 360° and two straights are solved so the road meets its start;
  *      every other circuit of a pool is mirrored, so half run clockwise (`mirror`);
  *      the start and the finish are one line, on a straight of 170 m or more (110 m after the line).
- *   2. Two laps of 1 450 to 1 750 m: the autopilot (par) races them, from a standing start, in RACE s
- *      (about 40 s a lap; the intermediate's about 41 s, drift-humans.test.mjs).
+ *   2. Two laps of 1 500 to 2 150 m: the autopilot (par) races them, from a standing start, in RACE s
+ *      (about 45 s a lap; an average player's race 1.5 to 2 minutes, the owner, 2026-12-05).
  *   3. 4 or 5 lines a lap, evenly spaced; none within 25 m of a ramp.
  *   4. Clear of itself: the road never comes within 45 m of another part of itself (80 m apart along it).
  *   5. 9 to 13 bends a lap (11 to 14 until the rally turn, which gave the lap its hairpin, its chicane
@@ -69,8 +69,8 @@ const POOL = 12, POOL_DAY = 28;
 /** The special stages (the rally turn, 2026-12-01: a road from A to B, raced once, a trial in the lab). */
 const POOL_SPECIAL = 3;
 /** A special stage's length, m, the autopilot's time over it, ms, and the road it keeps past its finish to stop on, m. */
-export const SPECIAL = [3300, 3550];
-const SPECIAL_RACE = [68000, 84000];
+export const SPECIAL = [4150, 4550];   // (3 300 to 3 550 until the circuits' laps grew, 2026-12-05: a stage races as long as a circuit)
+const SPECIAL_RACE = [86000, 108000];
 export const SPECIAL_RUNOUT = 100;
 /** The hairpin's radius, m: the one bend a lap that every driver brakes for (a drift holds 26 m/s round it). */
 export const HAIRPIN = 26;
@@ -78,8 +78,8 @@ export const HAIRPIN = 26;
 export const LAPS = 2;   // (3 until a tester, 2026-12-01: «se torna un poco aburrido en la segunda vuelta»)
 const DEG = Math.PI / 180;
 /** A lap's length, m, and the autopilot's race, its two laps from a standing start (ms). */
-export const LAP = [1450, 1750];
-const RACE = [68000, 84000];
+export const LAP = [1500, 2150];   // (1 450 to 1 750 until the owner, 2026-12-05: «una carrera promedio dure entre 1.5 y 2 minutos»)
+const RACE = [78000, 104000];   // the autopilot's two laps: an average player's race, about 1.15 × it, 90 to 120 s
 const SETTINGS = ['meadow', 'forest', 'plain'];
 /** A bend under this radius is the lap's tight one, m. */
 const TIGHT = 42;
@@ -115,7 +115,7 @@ function pieces(rnd, open = false) {
     // allows). One bend a lap at most is the tight one (TIGHT), and only now and then
     // An open stage (`open`: a road from A to B) is as long as two laps, with twice the bends, and
     // closes on nothing: every bend takes its own angle, and the road only has to stay clear of itself
-    const n = open ? 21 + Math.floor(rnd() * 6) : 9 + Math.floor(rnd() * 4), arcs = [];
+    const n = open ? 26 + Math.floor(rnd() * 7) : 9 + Math.floor(rnd() * 4), arcs = [];
     for (let i = 0; i < n; i++) {
       const prev = arcs[i - 1], left = prev && rnd() < 0.6 ? prev[0] !== 'L' : rnd() < (open ? 0.5 : 0.6);
       arcs.push([left ? 'L' : 'R', pick(RADII.slice(1)), left && !open ? 0 : 5 * Math.round((45 + rnd() * 65) / 5)]);
@@ -162,6 +162,11 @@ function pieces(rnd, open = false) {
       const m = 1 + Math.floor(rnd() * (arcs.length - 1));
       if (rnd() < chance && !forced.includes(m)) { forced.push(m); S[m] = len(); sweep[m] = make(); }
     }
+    // Room out of every slow bend (the owner, 2026-12-05: «al menos 120 m de recta tras cada curva lenta»):
+    // the straight after a bend under SLOW_EXIT m is EXIT_RUN m or more, plain (no chicane, no sweeper), so its
+    // exit pad (pickups.js) has the room to push; on a circuit the last straight closes the lap and is left
+    const roomy = new Set();
+    arcs.forEach((a, k) => { if (a[1] < SLOW_EXIT && (open || k + 1 < arcs.length)) { S[k + 1] = Math.max(S[k + 1], EXIT_RUN + Math.round(rnd() * 15)); sweep[k + 1] = null; roomy.add(k + 1); } });
     const straightOf = (m, out) => {
       const L = S[m], w = sweep[m];
       const arcs4 = w && w.wave ? 4 : 2, d = !w ? 0 : w.chicane ? (arcs4 * w.r * w.chicane * DEG <= 0.7 * L ? w.chicane : 0) : Math.min(14, Math.floor(0.6 * L / (arcs4 * w.r * DEG)));
@@ -334,6 +339,10 @@ export function features(stage) {
 }
 /** A stage has this many of them at least. */
 export const FEATURES = 3;
+/** The boost pads a circuit's lap has at least (pickups.js; 2026-12-05). */
+export const PADS = 3;
+/** A bend under SLOW_EXIT m (the pads' slow bends, pickups.js SLOW) opens onto EXIT_RUN m of straight or more. */
+export const SLOW_EXIT = 50, EXIT_RUN = 110;
 
 /** Why draws were turned down, by standard (for tuning the generator: `WHY` after `pool()`). */
 export const WHY = {};
@@ -352,6 +361,11 @@ export function standards(stage, { expert = true } = {}) {
   if (!clear(t) && no('clear')) return null;
   // (a stage's boost pads, two or more: pickups.js places them where the road lets a push end clear)
   if (!t.loop && t.pickups.length < 2 && no('pads')) return null;
+  // (a circuit's, PADS a lap or more: the slow bends open onto room for an exit pad; the owner, 2026-12-05,
+  // «regenerar los circuitos … con al menos 120 m de recta tras cada curva lenta», so a pad is worth taking)
+  if (t.loop && t.pickups.length < PADS && no('pads')) return null;
+  // (and inside its profile's rules, profiles.js: what profiles.test.mjs holds every circuit to)
+  if (t.loop && breaks(PROFILE_OF[stage.setting], measure(t)).length && no('profile')) return null;
   const gap = (a, b) => { const d = Math.abs(b - a); return t.loop ? Math.min(d, t.length - d) : d; };
   if (t.ramps.some(r => t.gates.some(gt => gap(gt.s, r.s) < 25)) && no('ramp line')) return null;
   if (!t.ramps.length && !t.relief.some(f => f.kind === 'crest' || f.kind === 'whoops') && no('jump')) return null;
@@ -431,7 +445,7 @@ export function pool(kind = 'c', size = POOL) {
   const out = [];
   for (let n = 0; out.length < size && n < size * 40; n++) {
     const c = circuit(out.length, n, kind);
-    if (c) out.push(c);
+    if (c) { out.push(c); console.error(`${kind}: ${out.length}/${size} (seed ${n})`); }
   }
   return out;
 }

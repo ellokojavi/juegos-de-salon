@@ -27,7 +27,7 @@ import { leerYo } from '../../assets/js/jugador.js';
 
 export const SAMPLE_MS = 100;
 /** The ghosts' version: 4 since the race clock is the crossing time (no clocks taken off it); 5 since the pads add to the turbo and sit at the bends' exits (2026-12-04). */
-export const GHOST_V = 5;
+export const GHOST_V = 6;   // 6 since the circuits were drawn again (2026-12-05)
 /** How far along the lap the car is (m), the start line counted as 0 until the first gate (as the minimap). */
 export const lapProgress = g => doneShare(g) * g.track.length;
 /** How far along the race (m): the laps behind the car and this one's progress. */

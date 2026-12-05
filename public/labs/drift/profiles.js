@@ -30,9 +30,9 @@ export const PROFILES = {
   rally: {
     width: 12, grip: 1, sand: 1, surface: null, walls: false,
     relief: { tallest: 14, jumps: true, jumpGap: 160 },
-    lap: [1450, 1750],
+    lap: [1500, 2150],   // (1 450 to 1 750 until 2026-12-05: a race of 1.5 to 2 minutes)
     // (measured on the 40 circuits of the week and the day, 2026-12-04, with a little room)
-    rules: { bends: [8, 11], straight: [0.22, 0.4], radius: [60, 105], tight: [1, 2], rise: [10, 28], width: [12, 12], jumps: [1, 2] },
+    rules: { bends: [8, 11], straight: [0.22, 0.415], radius: [60, 110], tight: [1, 2], rise: [10, 28], width: [12, 12], jumps: [1, 2] },
   },
   desert: {
     width: 14, grip: 1, sand: 3.2, surface: 'dirt', walls: false,

@@ -134,6 +134,15 @@ Not launched. The owner's plan: launching it is only turning `flags/drift` on, a
   lap would be left with fewer jumps than its setting asks. Only the expert goes for the exit pads (`grab: 'exit'`,
   pacer.js). Boards went to era `c` and ghosts to v 5: a time from before is not comparable. The pars and the
   medals were raced again (`drift-tracks.mjs --par`, new, rewrites only the pars; `drift-medals.mjs`).
+  **Stronger, and room for them** (the owner, 2026-12-05: «más placas … placas más fuertes»; «una carrera promedio
+  dure entre 1.5 y 2 minutos»): a pad has its own push (`g.pad`, `padTop` 1.45 × top, `padAccel` 45), stronger than a
+  drift's turbo; short 1 s, exit 1.5 s, long and arch 2 s; an exit pad after every bend under 60 m (`SLOW`), up to
+  70 m past it where a line or a bridge leaves room, its room reckoned from the exit's speed (`exitPace`). The
+  circuits were drawn again: laps of 1 500 to 2 150 m (the autopilot's race 78 to 104 s; an average player's 1.5 to
+  2 minutes), the straight after a bend under 50 m 110 m at least, 3 pads a lap at least, every circuit inside its
+  profile (the generator now rejects what profiles.test.mjs would); the special stages 4 150 to 4 550 m. Boards to
+  era `d`, ghosts v 6. Measured (the expert taking every pad against none): about 1.3 s a race on the circuits, up
+  to 2.9 s; 3 to 4 pads a lap.
   **Their look** (the owner's pick, 2026-12-02: «Dark pad, glowing chevrons… animated, the chevrons
   move in the direction of the arrows»): a dark pad with a coloured edge, its chevrons sliding up the
   road (`padLook`, 0.9 s a step): cyan on a short one, cyan to violet to magenta on a long one; the
