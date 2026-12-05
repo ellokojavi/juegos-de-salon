@@ -358,7 +358,8 @@ for (const width of [375, 320]) {
     const track = E.buildTrack(T.TRACKS[T.courseFor(Date.now())]), g = E.newGame({ track, mode: 'play' }), rec = Gh.recorder();
     for (let i = 0; i < 120 * 400 && g.mode !== 'done'; i++) { E.step(g, E.autopilot(g)); rec.add(g); }
     const gh = rec.ghost(g);
-    return !!gh && Gh.keep(gh) && gh.time;
+    // (raced in blue with flames: the ghost wears its driver's colour and design)
+    return !!gh && Gh.keep({ ...gh, colour: 'blue', pattern: 'flames' }) && gh.time;
   })()`);
   ok(made > 0, `${width}: ghost: an autopilot race is kept as the circuit's record`);
   await b.go(SITE + '/labs/drift/?x');
@@ -372,6 +373,7 @@ for (const width of [375, 320]) {
   ok(await b.until("window.__drift.standings.length === window.__drift.ghosts + 1 && window.__drift.standings.every(r => r[2] !== '')", 8000), `${width}: standings: a row for each car, with its gap`);
   const st = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.standings)'));
   ok(st.some(r => r[0] === 'Tú') && st.every(r => r[0] === 'Tú' || /^👻\s/.test(r[0]) || /^Fantasma( \d)?$/.test(r[0]) || STAND.test(r[0])) && st[0][2] === 'Líder' && st.slice(1).every(r => /^\+\d+[.,]\d$/.test(r[2])), `${width}: standings: «Tú» and the ghosts, the leader and the gaps to it (${JSON.stringify(st)})`);
+  ok(await b.evaluate("window.__drift.ghostDesigns[0] === 'blue:flames'"), `${width}: ghost: the record races in its driver's colour and design, the rivals in theirs (${await b.evaluate('JSON.stringify(window.__drift.ghostDesigns)')})`);
   await b.shot(`ghost-${width}`);
   // Three laps (the redesign A4): the HUD counts them; a gate passed flashes no split against the ghost
   // (the owner, 2026-12-03: «No la incluyas porque ahora tenemos la tabla de posiciones always-on»)
