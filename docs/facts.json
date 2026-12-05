@@ -1561,7 +1561,6 @@
     "public/labs/drift/car3d.js",
     "public/labs/drift/champions.js",
     "public/labs/drift/cheer.js",
-    "public/labs/drift/circuits-day.js",
     "public/labs/drift/circuits-venues.js",
     "public/labs/drift/circuits.js",
     "public/labs/drift/cover-board.js",

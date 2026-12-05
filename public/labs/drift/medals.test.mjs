@@ -16,8 +16,7 @@ import { LEVELS, driver } from './pacer.js';
 
 const MARGIN = 3, TARGET = { expert: 100, intermediate: SCORE.silver, novice: SCORE.bronze };
 const ids = [...STAGES, ...SPECIAL_IDS, ...VENUE_IDS];
-const { DAILY } = await import('./circuits-day.js');
-for (const id of [...Object.keys(TRACKS).filter(k => k !== 'test'), ...DAILY.map(c => c.id)]) assert.ok(MEDAL_SHARES[id], `${id}: its medals (node tools/generators/drift-medals.mjs)`);
+for (const id of [...Object.keys(TRACKS).filter(k => k !== 'test')]) assert.ok(MEDAL_SHARES[id], `${id}: its medals (node tools/generators/drift-medals.mjs)`);
 const worst = {};
 for (const id of ids) {
   const t = E.buildTrack(TRACKS[id]), medals = medalsOf(pacerGhost(t, { level: 'expert' }), id);

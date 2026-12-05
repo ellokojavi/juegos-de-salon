@@ -28,7 +28,7 @@ import { cuentaRegresiva, cancelCountdown } from '../../assets/js/cuenta-regresi
 import { labAccess } from '../../assets/js/lab-access.js';
 import { backGuard, askLeave } from '../../assets/js/back-guard.js';
 import { GAME_ID, LOCALES } from './rules.js';
-import { TRACKS, STAGES, SPECIAL_IDS, VENUE_IDS, courseFor, loadDay, weekOf, daysToNextWeek, courseName } from './tracks.js';
+import { TRACKS, STAGES, SPECIAL_IDS, VENUE_IDS, courseFor, weekOf, daysToNextWeek, courseName } from './tracks.js';
 import * as E from './engine.js';
 import { escena } from './scene.js';
 import { escena3d } from './scene3d.js';
@@ -71,11 +71,8 @@ const fmt = (s, vars = {}) => s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== und
 const TEST = new URLSearchParams(location.search).has('test');
 const view = loadTuning();
 /** The circuit a run plays: the test stage with `?test`, else the lab panel's pick, by default this week's. */
-/** The day's circuit, once its pool is loaded (`loadDay`: only when a run needs it). */
-let DAY = null;
-const dayPool = () => loadDay().then(id => { DAY = id; return id; });
 // (no choice on the cover: the week's course, a circuit or a special stage, the owner, 2026-12-02)
-const stage = () => TRACKS[TEST ? 'test' : STAGES.includes(view.stage) || SPECIAL_IDS.includes(view.stage) || VENUE_IDS.includes(view.stage) ? view.stage : view.stage === 'day' && DAY ? DAY : courseFor(Date.now())];
+const stage = () => TRACKS[TEST ? 'test' : STAGES.includes(view.stage) || SPECIAL_IDS.includes(view.stage) || VENUE_IDS.includes(view.stage) ? view.stage : courseFor(Date.now())];
 /** Whether the stage a run would play is a road from A to B (its texts say «etapa», not «circuito»). */
 const isSpecial = () => !TEST && !stage()?.loop;
 
@@ -995,7 +992,6 @@ function init() {
     openTuning({ T, view, frameMs: () => S.frameMs, onClose: () => {
       S.tuned = S.tuned || isTuned(view); renderTunedSlot(); renderHow();
       // Another stage picked in the panel: a new run on it (the day's, once its pool is here)
-      if (view.stage === 'day' && !DAY) { dayPool().then(() => { if (S.g) newRun(); if (!was) S.paused = false; }); return; }
       if (S.g && S.track.id !== stage().id) { newRun(); return; }
       // Another view: its scene on a fresh canvas, its own values already in TUNING
       if (S.g && (sc?.kind || '2d') !== view.scene) { sc = sceneFor(view.scene); sc.resize(); }
@@ -1014,8 +1010,6 @@ function init() {
   renderLivery();
   award();
   renderResumeSlot(); renderTunedSlot();
-  // The day's pool, when the panel chose it or a saved run is on it
-  if (view.stage === 'day' || /^d\d/.test(store.load()?.track || '')) dayPool().then(renderResumeSlot).catch(() => {});
 }
 
 // The hook for the end-to-end tests (C-14): the run, the autopilot and pause

@@ -6,10 +6,9 @@
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
 import { HUMP, HUMP_LEN, heightAt } from './relief.js';
-import { TRACKS, STAGES, ROTATION, SPECIAL_IDS, WEEKS, weekOf, courseFor, dayOf, circuitOfDay, loadDay } from './tracks.js';
+import { TRACKS, STAGES, ROTATION, SPECIAL_IDS, WEEKS, weekOf, courseFor, dayOf, COURSES, randomCourse } from './tracks.js';
 import { pacerGhost } from './pacer.js';
 import { CIRCUITS } from './circuits.js';
-import { DAILY } from './circuits-day.js';
 import { steerOf, brakeOf, follow, BRAKE_FROM, BRAKE_FULL } from './input.js';
 
 let n = 0;
@@ -18,7 +17,7 @@ const T = E.TUNING, DEG = Math.PI / 180;
 const test = () => E.buildTrack(TRACKS.test);
 const first = () => E.buildTrack(TRACKS[STAGES[0]]);
 // (every circuit: the week's, mercer and the day's, decision 20)
-const all = () => [...STAGES.map(id => TRACKS[id]), ...DAILY].map(E.buildTrack);
+const all = () => [...STAGES.map(id => TRACKS[id])].map(E.buildTrack);
 /** How far apart two distances are along a track (the short way round on a circuit). */
 const apart = (t, a, b) => { const d = Math.abs(b - a); return t.loop ? Math.min(d, t.length - d) : d; };
 const GO = { steer: 0, go: true, brake: 0, drift: false };
@@ -81,7 +80,7 @@ ok('the road eases from one piece into the next: its curvature never jumps, a be
 });
 
 ok('a circuit is closed: it ends where it starts, on a straight, its finish the start line; laps of 1 450 to 1 750 m, bends of 36 m or more but the hairpin (26 m), a jump a lap', () => {
-  assert.equal(CIRCUITS.length, 12); assert.equal(DAILY.length, 28);
+  assert.equal(CIRCUITS.length, 12);
   for (const t of all()) {
     assert.ok(t.loop, t.id);
     const a = t.pts[0], z = t.pts.at(-1);
@@ -125,17 +124,14 @@ ok('the Mercer Island circuit is closed, offered in the panel and kept out of th
   assert.ok(TRACKS.mercer.par >= 60000 && TRACKS.mercer.par <= 100000);
 });
 
-ok('one circuit a day for everyone (decision 20): the day pool in turn, from midnight in the Rankings zone, loaded only when asked', async () => {
+ok('a one-off race (La Copa, Uno al día, Duels) gets any course at random, the same for everyone with the same seed (the owner, 2026-12-05)', () => {
   const sun = Date.UTC(2026, 10, 30, 2, 59), mon = Date.UTC(2026, 10, 30, 3, 1);
   assert.equal(dayOf(mon) - dayOf(sun), 1);
-  assert.equal(circuitOfDay(mon, DAILY), circuitOfDay(mon + 20 * 36e5, DAILY));
+  assert.ok(COURSES.every(id => TRACKS[id]) && COURSES.length === new Set(COURSES).size);
   const seen = new Set();
-  for (let d = 0; d < DAILY.length; d++) seen.add(circuitOfDay(mon + d * 864e5, DAILY));
-  assert.equal(seen.size, DAILY.length, 'every circuit once in as many days');
-  assert.ok(DAILY.every(c => c.id.startsWith('d') && !ROTATION.includes(c.id)));
-  assert.ok(!TRACKS[DAILY[0].id], 'not in TRACKS until loaded');
-  const id = await loadDay(mon);
-  assert.equal(id, circuitOfDay(mon, DAILY)); assert.ok(TRACKS[id]);
+  for (let i = 0; i < COURSES.length; i++) seen.add(randomCourse(() => (i + 0.5) / COURSES.length));
+  assert.equal(seen.size, COURSES.length, 'every course can come up');
+  assert.ok(COURSES.includes(randomCourse()));
 });
 
 ok('one course a week for everyone, a circuit or a special stage: weeks start on Monday at midnight in the Rankings\' zone, the rotation in turn', () => {
@@ -495,7 +491,7 @@ ok('the centre follows a thumb gone past its travel, so the way back answers at 
 /* ---------------- The rally turn (2026-12-01): both ways round, hairpins, bridges, fords, special stages ---------------- */
 
 ok('half the circuits of each pool run clockwise, and most laps have a hairpin every driver brakes for', () => {
-  for (const pool of [CIRCUITS, DAILY]) {
+  for (const pool of [CIRCUITS]) {
     const turn = c => c.pieces.reduce((t, [k, , d]) => t + (k === 'L' ? d : k === 'R' ? -d : 0), 0);
     assert.equal(pool.filter(c => turn(c) === -360).length, pool.length / 2);
     assert.equal(pool.filter(c => turn(c) === 360).length, pool.length / 2);

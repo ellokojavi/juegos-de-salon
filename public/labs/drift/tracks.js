@@ -21,8 +21,8 @@
  *   runout: n                     on an open stage, the road kept past the finish to stop on, m
  *
  * The real ones are circuits raced three times, about 26 s a lap, generated with their standards by
- * tools/generators/drift-tracks.mjs into circuits.js, one a week for everyone (decision 7), and into
- * circuits-day.js, one a day (decision 20). Only the three-line test stage (the e2e script, `?test`)
+ * tools/generators/drift-tracks.mjs into circuits.js, one a week for everyone (decision 7); a one-off race
+ * takes any course at random (`randomCourse`, 2026-12-05; the day's pool of decision 20 went). Only the three-line test stage (the e2e script, `?test`)
  * is written by hand. (Forks, surfaces and boost pads left with v2; narrow stretches came back as bridges, 2026-12-01.)
  */
 import { CIRCUITS } from './circuits.js';
@@ -93,16 +93,12 @@ const turn = (n, list) => list[((n % list.length) + list.length) % list.length];
 export const courseFor = ms => turn(weekOf(ms) + SHIFT, WEEKS);
 
 /**
- * The circuit of the day (decision 20): one of the day's pool (circuits-day.js) in turn, the same for
- * everyone, for La Copa, Uno al día and Duels. The pool is loaded only when a run needs it: `loadDay`
- * adds it to TRACKS and says the day's circuit.
+ * A course for a one-off race (La Copa, Uno al día, Duels): any of them at random, with no rule to it (the owner,
+ * 2026-12-05: «podemos simplemente elegir aleatoriamente un circuito»). `rnd` is the race's own seeded random,
+ * so everyone in it gets the same course.
  */
-export const circuitOfDay = (ms, list) => turn(dayOf(ms), list).id;
-export async function loadDay(ms = Date.now()) {
-  const { DAILY } = await import('./circuits-day.js');
-  for (const c of DAILY) TRACKS[c.id] ??= c;
-  return circuitOfDay(ms, DAILY);
-}
+export const COURSES = [...STAGES, ...VENUE_IDS, ...SPECIAL_IDS];
+export const randomCourse = (rnd = Math.random) => COURSES[Math.floor(rnd() * COURSES.length) % COURSES.length];
 
 /**
  * Each course's name, as the cover says it («Esta semana: Mercer Island»; the owner, 2026-12-02). A place's

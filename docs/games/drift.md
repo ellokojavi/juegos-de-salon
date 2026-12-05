@@ -426,8 +426,8 @@ no laps, no squares on the screen.
   engine is not resumed).
 - `input.js`: the thumb and the keyboard into `{ steer, go, brake, drift }`; `steerOf`, `brakeOf` and
   `follow` are pure and tested in `engine.test.mjs`.
-- `tracks.js`, `circuits.js`, `circuits-day.js`, `mercer.js`: the stages as data. The week's 12
-  circuits and the day's 28 come from `tools/generators/drift-tracks.mjs`, whose header has the
+- `tracks.js`, `circuits.js`, `mercer.js`: the stages as data. The week's 12
+  circuits come from `tools/generators/drift-tracks.mjs`, whose header has the
   standards (laps of 1 450 to 1 750 m, about 41 s for the intermediate, with 9 to 13 bends of 36 to 140 m beside its hairpin, chicane, sweeper, bridge or ford (11 to 14 bends until the rally turn),
   at most one under 42 m, the rights 45° to 110°: the owner, 2026-12-01, «dale más voluptuosidad a las
   curvas … curvas hacia la izquierda y curvas hacia la derecha … 40 o 45 segundos»; five bends or more
@@ -534,3 +534,5 @@ game's, for the rivals; it shows only as the player's place on the cover and the
 ## Excepciones a los cánones
 
 None.
+
+- **No circuit of the day** (the owner, 2026-12-05: «Al ser la copa y uno al día, duelos one-off, podemos simplemente elegir aleatoriamente un circuito»): the day's pool of 28 (decision 20) is gone; La Copa, Uno al día and Duels race any course at random (`tracks.js` `randomCourse`, seeded by the race so everyone in it gets the same). The 🔧 panel lists every course there is.

@@ -26,10 +26,9 @@ export const SEEDS = 120;
 /** Races of each level the test holds to them (medals.test.mjs), from other seeds. */
 export const HELD = 24;
 
-/** Every course that can be raced: the week's, the day's, the special stages, the traced one and the venues. */
+/** Every course that can be raced: the week's, the special stages, the traced one and the venues. */
 export async function courses() {
-  const { DAILY } = await import('../../public/labs/drift/circuits-day.js');
-  const all = { ...TRACKS, ...Object.fromEntries(DAILY.map(c => [c.id, c])) };
+  const all = { ...TRACKS };
   delete all.test;
   return all;
 }
