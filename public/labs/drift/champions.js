@@ -3,7 +3,10 @@
  * semana uno de los tres premios … hay que salir campeón 3 semanas para obtener los tres patrones. En
  * orden sería: Cuadros, Dorado y Bandera»).
  *
- * The champion of a week is the fastest time on that week's board (board.js `driftTimes/<boardKey>`),
+ * The champion of a week is the fastest time on that week's board (board.js `driftTimes/<boardKey>`)
+ * whose run is one the car could have driven (the owner, 2026-12-05: a made-up time must not win):
+ * its run (`driftGhosts`) passes rivals.js `realistic`, as the rivals' runs do, with the floor of the
+ * course's virtual drivers (`floorOf(ladder)`); a time that does not is passed over for the next. It is
  * read once the week is over: a closed week's board takes no more runs (a run goes up to the week it was
  * driven in, rivals.js `thisWeek`), so its champion never changes and is kept on the phone once read.
  * Each week won gives the next prize in PRIZES' order (patterns.js), so the prizes follow the profile
@@ -12,12 +15,13 @@
  *   FIRST_WEEK                         the first week whose board counts (the week boards began, 2026-12-02)
  *   weeksToCheck(now)                  the closed weeks, FIRST_WEEK up to last week
  *   msOfWeek(wk)                       a moment in the middle of week wk
- *   championOf(J, wk)                  the jid of that week's fastest, or null (no times)
- *   wins(J, jid, now, storage)         how many closed weeks the player won (read once per week, then kept)
+ *   championOf(J, wk, { floorFor, check }) the jid of that week's fastest believable run, or null (none)
+ *   wins(J, jid, now, storage, opts)       how many closed weeks the player won (read once per week, then kept)
  *   prizesFor(n)                       the designs n weeks won give: the first n of PRIZES
  */
 import { TRACKS, courseFor, weekOf } from './tracks.js';
-import { boardKey } from './rivals.js';
+import { buildTrack } from './engine.js';
+import { boardKey, decode, realistic, ladder, floorOf } from './rivals.js';
 import { PRIZES } from './patterns.js';
 
 export const FIRST_WEEK = weekOf(Date.UTC(2026, 11, 2, 12));
@@ -32,26 +36,41 @@ export function weeksToCheck(now = Date.now()) {
 
 /** How many rows of a week's board are read to find its fastest (the store reads the slowest under a limit). */
 const READ = 100;
-export async function championOf(J, wk) {
-  const track = TRACKS[courseFor(msOfWeek(wk))];
-  if (!track) return null;
-  const rows = (await J.almacen.debajo(`driftTimes/${boardKey(track, msOfWeek(wk))}`, 't', null, READ))
-    .filter(r => /^[a-z0-9]{8}$/.test(r.id) && Number.isFinite(r.t));
+/** The fastest runs checked, at most: past them a week has no believable champion. */
+const CHECK = 10;
+/** The floor of a course's believable times (rivals.js): FLOOR × its fastest virtual driver. */
+const ladderFloor = async track => floorOf(await ladder(track));
+
+export async function championOf(J, wk, { floorFor = ladderFloor, check = realistic } = {}) {
+  // (the course as raced: its length is the built road's, which the board's key carries)
+  const def = TRACKS[courseFor(msOfWeek(wk))];
+  if (!def) return null;
+  const track = buildTrack(def);
+  const key = boardKey(track, msOfWeek(wk));
+  const rows = (await J.almacen.debajo(`driftTimes/${key}`, 't', null, READ))
+    .filter(r => /^[a-z0-9]{8}$/.test(r.id) && Number.isFinite(r.t))
+    .sort((a, b) => a.t - b.t).slice(0, CHECK);
   if (!rows.length) return null;
-  return rows.reduce((a, b) => (b.t < a.t ? b : a)).id;
+  const floor = await floorFor(track);
+  for (const r of rows) {
+    const row = await J.almacen.get(`driftGhosts/${key}/${r.id}`);
+    const ghost = typeof row?.g === 'string' ? decode(row.g) : null;
+    if (ghost && ghost.time === r.t && check(ghost, track, floor)) return r.id;
+  }
+  return null;
 }
 
 const KEY = 'juegos-de-salon:drift:champions';
 const read = storage => { try { const o = JSON.parse(storage.getItem(KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (_) { return {}; } };
 const write = (storage, o) => { try { storage.setItem(KEY, JSON.stringify(o)); } catch (_) {} };
 
-export async function wins(J, jid, now = Date.now(), storage = globalThis.localStorage) {
+export async function wins(J, jid, now = Date.now(), storage = globalThis.localStorage, opts = {}) {
   if (!J || !jid) return 0;
   const kept = read(storage);
   let n = 0, changed = false;
   for (const wk of weeksToCheck(now)) {
     if (!(wk in kept)) {
-      try { kept[wk] = await championOf(J, wk); changed = true; } catch (_) { continue; }
+      try { kept[wk] = await championOf(J, wk, opts); changed = true; } catch (_) { continue; }
     }
     if (kept[wk] === jid) n++;
   }
