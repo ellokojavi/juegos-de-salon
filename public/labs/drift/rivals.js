@@ -141,7 +141,7 @@ export function choose({ rows = [], me = {}, virtual = [], n = RIVALS, easy = tr
 }
 
 /** A ghost as the board keeps it: its race, without the name (the board row carries it). */
-export const encode = ghost => JSON.stringify({ v: ghost.v, track: ghost.track, len: ghost.len, time: ghost.time, clock: ghost.clock, s: ghost.s, gates: ghost.gates, ...(ghost.colour ? { colour: ghost.colour } : {}) });
+export const encode = ghost => JSON.stringify({ v: ghost.v, track: ghost.track, len: ghost.len, time: ghost.time, clock: ghost.clock, s: ghost.s, gates: ghost.gates, ...(ghost.colour ? { colour: ghost.colour } : {}), ...(ghost.pattern && ghost.pattern !== 'plain' ? { pattern: ghost.pattern } : {}), ...(ghost.co ? { co: ghost.co } : {}) });
 export function decode(text) {
   try { const o = JSON.parse(text); return o && typeof o === 'object' ? o : null; } catch (_) { return null; }
 }

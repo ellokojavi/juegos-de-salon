@@ -36,7 +36,7 @@ Not launched. The owner's plan: launching it is only turning `flags/drift` on, a
    as a La Copa game (`SUELTOS`, so its table is `drift` with no `SOLO_TABLES` row), `copa` and `unoAlDia`,
    the `FLAGS` row with its 🚀 (not before: flipping it would launch nothing), its e2e, and
    `launch-check.mjs drift --screens` green.
-3. The splash and the hour.
+3. The splash and the hour. The splash is built, in the lab: campaign `derrape-ya`, a full-screen `look: 'launch'` sequence (D-637, `splash-launch.js`, clip `public/assets/splash/drift-launch-*.mp4` recorded by `marketing/splash/drift-clip.mjs`); players see nothing until Derrape launches.
 
 ## Reglas
 
@@ -81,7 +81,7 @@ Not launched. The owner's plan: launching it is only turning `flags/drift` on, a
   shows, so «Empezar» stays above the fold. Under «Empezar», **the course's ranking** (`cover-board.js`, the owner, 2026-12-01, «según el canon
   de portada», as every cover's `bloqueRanking`): «Ranking de Derrape», the tabs «Siempre» (the course's board of all time, first and on: the owner, 2026-12-02, «por alguna razón eliminaste el ranking global de Derrape, que es para todos los tiempos. Agreguémoslo como primer tab. El ranking de la semana queda como segundo y el de amigos tercero»), «Semana» (the week's board) and «Amigos»
   (the friends' real times of the week and the player's), ten rows (🥇🥈🥉 or the place, the flag and the name, a tap
-  opening the player's sheet under `ranking-peek`, the time to a tenth in yellow and the gap to the first
+  opening the player's sheet under `ranking-peek`, the time to the hundredth in yellow and the gap to the first
   in grey) and, after «⋯», the player's own row with its place. For now (TEMPORARY, while
   the boards are nearly empty: the owner, «usa data temporal de ranking de otros juegos para simular los
   top-3 contendores») three stand-ins stand among the real times: the ladder's fastest, third and sixth
@@ -302,6 +302,13 @@ digo»). What it built, each part in its file's header:
   is too low to hide anything); the 2D fallback draws a ford (grey, stone) and a bridge as bands at the road's full
   width.
 
+## Times to the hundredth (2026-12-05)
+
+Every time on the screen reads m:ss.cc and every gap +s,cc: the clock while racing, the standings, the
+finish table, the result, the record, the medals and the cover's ranking (the owner, 2026-12-05: «ponle 2
+cifras significativas a las centésimas de segundo»; it was thousandths on the clock and tenths in the tables).
+`engine.js` `clock` rounds to the hundredth; the boards still keep milliseconds.
+
 ## The finish and the rivals' spread (2026-12-01)
 
 The owner: «dale más separación a los corredores virtuales y que el tercero sea algo más lento … mantén
@@ -407,8 +414,7 @@ the standings, on the left right under the clock and the lap, with the pace note
 until the first touch) → past the line the car rolls through the opening in the barrier onto the pits' apron and stops in its
 box in front of the crew (the pits stand at the road's height and follow its slope along their length, their apron level with the road's surface, and the car's tyres stand on whichever surface is under them: the owner, 2026-12-03, «las ruedas se ven hundidas en el suelo»; until then the pits stood flat on the ground at the hangar's middle, up to 0.4 m off the road, and the car's base sat on the road's height, its tyres 6 cm into it; `scene3d.js` `pitZ`, `RIDE`; in full suits and helmets of the player's car's colour, 2026-12-01; race boots, sponsor patches, a wraparound visor, and in their hands the lollipop board, two wheel guns and a fresh tyre); behind them, the two who come to cheer the driver, one blonde and one black-haired, in the team's jacket over a short white skirt trimmed in its colour (the owner, 2026-12-03: «mini skirts, not pants»), hands on hips, then jumping with pom-poms when the car is in (`props3d.js` `pitFanMesh`) while the camera swings round (`finale.js`; a tap
 skips it) → the result, kept simple (the owner, 2026-12-02: «simplifiquemos bastante bien para que quede
-legible y fácil de entender»): the time, the medal and the next one's time, the finish table (one line a
-car: place, name, time, gap; no title), the record, «Jugar otra vez», Share through `compartir.js` (the time
+legible y fácil de entender»): over it the course's shape and name (as the cover's «Esta semana»; none on the test stage or a day's circuit), the time, the finish as a podium (the owner, 2026-12-05, «P1d»: 2nd · 1st · 3rd, each step the medal and the time inside, the name over it; the 4th and after in a ranking's rows under it, with the gap), the medal and the next one's time, the record, «Jugar otra vez», Share through `compartir.js` (the time
 and the squares against the record), the exit to the lab from `fin.js`, C-19. No score, no sum of the clocks,
 no laps, no squares on the screen.
 
@@ -451,6 +457,9 @@ no laps, no squares on the screen.
   them): Cuadros (a chequered tail), Dorado (gold, the stripes in the chosen colour) and Bandera (the
   profile's flag printed over the car, plain without one). Kept with the livery (`pattern`); a prize this
   phone does not hold (`juegos-de-salon:drift:prizes`) reads as plain.
+  On a design the flag and the name on the left door sit on a dark strip (`car3d.js` `nameDecal`,
+  `PLATE`), so the white reads on any paint (the owner, 2026-12-05: «siempre el nombre del usuario … se
+  vea claramente»); the plain car has none.
 - `champions.js`: who wins them (the owner, 2026-12-04: «hay que salir campeón 3 semanas para obtener los
   tres patrones. En orden sería: Cuadros, Dorado y Bandera»). A week's champion is the fastest time on
   that week's board, read once the week is over (a closed board takes no more runs, so each week is read
@@ -458,7 +467,16 @@ no laps, no squares on the screen.
   won gives the next prize in that order. It hangs on the profile's `jid`, so a new phone with the same
   profile gets the same designs: nothing new is written. On the cover, a prize just won opens «Tu auto»
   with «🏆 ¡Ganaste una semana de Derrape! Desbloqueaste …». A locked one says which week wins it.
-  The champion is the board's fastest as written: the board's rules check the writer, not the run. The ghosts race in their colour, without a design.
+  The champion's run must be one the car could have driven (the owner, 2026-12-05): its run on the board
+  (`driftGhosts`) passes rivals.js `realistic` with the floor of the course's virtual drivers, as the
+  rivals' runs do; a time that does not is passed over for the next of the ten fastest. The board is
+  keyed by the built course (`buildTrack`: its length), as the game writes it.
+  The ghosts race in their driver's design too (the owner, 2026-12-05: «los fantasmas corren con su color y
+  pattern correspondiente para darle realismo a la imitación»): a run keeps `pattern` (and `co`, the
+  country, for the flag) beside its `colour`, on the phone and on the board (rivals.js `encode`);
+  livery.js `ghostPattern` reads it back (plain for an older run or a virtual driver), and each scene
+  builds one car per colour and design (`ghostCarKey`), the plain ones with the world, the rest the first
+  time they are drawn.
 - `livery.js`, `font5x7.js`, `flagpix.js`, `garage.js`: the car's colour and number (kept) with the
   profile's name and country (`current()`: `{ colour, number, name, co }`), the 5 × 7 font the name is
   painted in (no textures: each run of pixels a quad), the flag as squares read off the phone's own

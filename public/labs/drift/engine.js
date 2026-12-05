@@ -672,8 +672,8 @@ export function restore(json, track) {
   return { ...JSON.parse(JSON.stringify(rest)), track, events: [] };
 }
 
-/** The clock as the player reads it: m:ss.mmm. */
+/** The clock as the player reads it: m:ss.cc, to the hundredth everywhere (the owner, 2026-12-05). */
 export function clock(ms) {
-  const v = Math.max(0, Math.round(ms)), m = Math.floor(v / 60000), s = Math.floor(v / 1000) % 60, r = v % 1000;
-  return `${m}:${String(s).padStart(2, '0')}.${String(r).padStart(3, '0')}`;
+  const v = Math.max(0, Math.round(ms / 10)), m = Math.floor(v / 6000), s = Math.floor(v / 100) % 60, r = v % 100;
+  return `${m}:${String(s).padStart(2, '0')}.${String(r).padStart(2, '0')}`;
 }

@@ -12,6 +12,7 @@
  * («En pausa · Toca para seguir»). A reload offers to continue: the car comes back stopped where it
  * was saved, with the clock as it was. A run saved by an older engine is not offered.
  */
+import { emojiAxle } from '../../assets/js/emoji-axle.js';
 import { $, $$, el, vibrate, confetti } from '../../assets/js/ui.js';
 import { getLang, coverLangToggle, applyStatic, COMMON } from '../../assets/js/i18n.js';
 import { SFX, soundToggle, initSound } from '../../assets/js/sound.js';
@@ -37,7 +38,7 @@ import { howDemo } from './how-demo.js';
 import * as O from './orient.js';
 import { minimap, outline } from './minimap.js';
 import { raceAudio } from './audio.js';
-import { COLOURS, NUMBER, current as livery, choose as chooseLivery, flagOf, ghostColour } from './livery.js';
+import { COLOURS, NUMBER, current as livery, choose as chooseLivery, flagOf, ghostColour, ghostPattern } from './livery.js';
 import { carSprite } from './car2d.js';
 import { PATTERNS, usable, owned, own } from './patterns.js';
 import { wins, prizesFor } from './champions.js';
@@ -65,7 +66,7 @@ const lang = getLang();
 const L = LOCALES[lang] || LOCALES.es;
 const T = L.ui;
 const C = COMMON[lang] || COMMON.es;
-const GAP = new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'always' });
+const GAP = new Intl.NumberFormat(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'always' });
 const fmt = (s, vars = {}) => s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : '{' + k + '}'));
 const TEST = new URLSearchParams(location.search).has('test');
 const view = loadTuning();
@@ -149,7 +150,7 @@ async function findRivals(track) {
       if (p.kind === 'virtual') { const gh = virtual.find(v => v.q === p.q).ghost; return { ...p, name: label, ghost: p.beyond ? hastened(gh, p.t) : gh }; }
       const name = [bandera(p.co), p.n].filter(Boolean).join('\u00a0');
       // (a stand-in races under its ranking name, as a player would: not a plain `sim` ghost)
-      return { ...p, ...(standOf.has(p.jid) ? { kind: 'stand' } : {}), name, ghost: { ...runs[i], sim: undefined, name } };
+      return { ...p, ...(standOf.has(p.jid) ? { kind: 'stand' } : {}), name, ghost: { ...runs[i], sim: undefined, name, co: runs[i].co || p.co || '' } };
     });
     return { rivals, rank: online !== null ? rank : null, profile: !!jid, me: J?.yo()?.n || '' };
   }
@@ -220,7 +221,7 @@ function paintBoard() {
   const row = r => el('div', { class: 'rk-fila' + (r.yo ? ' yo' : ''), 'data-jid': r.jid || '', 'data-puesto': r.place },
     el('span', { class: 'rk-puesto' }, ['🥇', '🥈', '🥉'][r.place - 1] || `${r.place}`),
     el('span', { class: 'rk-nombre' }, el('span', { class: 'rk-n' }, r.yo && !r.n ? T.boardYou : [bandera(r.co), r.n].filter(Boolean).join('\u00a0')), r.yo && r.n ? el('small', {}, `(${R.you})`) : null),
-    el('span', { class: 'rk-puntos' }, E.clock(r.t).slice(0, -2)),
+    el('span', { class: 'rk-puntos' }, E.clock(r.t)),
     el('small', { class: 'rk-tiempo' }, r.place === 1 ? '' : `+${GAP.format((r.t - lead) / 1000).replace(/^\+/, '')}`));
   const empty = BD.tab === 'amigos' ? R.emptyFriends : R.empty;
   const list = !d ? [el('p', { class: 'muted rk-centro' }, R.loading)]
@@ -575,8 +576,8 @@ function frame(now) {
     if (g.events.length) g.events.splice(0).forEach(play);
     A.update(g, S.track.crowds, { dirt: SETTINGS[settingOf(g.track)]?.surface === 'dirt', final: E.lastStretch(g) });
   } else A.quiet();
-  // (each in the colour its driver raced in: livery.js ghostColour)
-  const painted = (gh, i) => { const p = ghostPose(gh, g); return p && { ...p, colour: ghostColour(gh, i) }; };
+  // (each in the colour and the design its driver raced in: livery.js ghostColour, ghostPattern)
+  const painted = (gh, i) => { const p = ghostPose(gh, g); return p && { ...p, colour: ghostColour(gh, i), pattern: ghostPattern(gh), co: gh.co || '' }; };
   const ghost = g.mode === 'done' ? null : G.ghosts.length ? G.ghosts.map(painted).filter(Boolean) : G.ghost ? painted(G.ghost, 0) : null;
   sc.draw(g, S.live ? S.acc / E.STEP : 0, view, ghost);
   paintHud(ghost);
@@ -700,7 +701,7 @@ function paintStandings(g) {
   ST.ids = list.map(r => r.id);
   for (const r of list) {
     const row = ST.rows.get(r.id), [pos, , , gap] = row.children;
-    const text = r.gap === null ? '' : r.pos === 1 ? T.standLeader : GAP.format(Math.round(r.gap * 10) / 10);
+    const text = r.gap === null ? '' : r.pos === 1 ? T.standLeader : GAP.format(Math.round(r.gap * 100) / 100);
     if (row.dataset.i !== String(r.pos - 1)) { row.dataset.i = r.pos - 1; row.style.setProperty('--i', r.pos - 1); pos.textContent = r.pos; }
     if (gap.textContent !== text) gap.textContent = text;
   }
@@ -712,8 +713,8 @@ function finalOrder(g) {
   return list.map((r, i) => ({ ...r, pos: i + 1, gap: r.t - list[0].t }));
 }
 /** A final time as the tables show it («1:08.3»), and a gap to the winner («+1,4», none for the winner). */
-const finalClock = ms => E.clock(ms).slice(0, -2);
-const finalGap = ms => (ms ? GAP.format(Math.round(ms / 100) / 10) : '');
+const finalClock = ms => E.clock(ms);
+const finalGap = ms => (ms ? GAP.format(Math.round(ms / 10) / 100) : '');
 
 /**
  * Past the finish the table becomes the result (the owner, 2026-12-01: «al final del juego convierte la
@@ -830,7 +831,7 @@ function finish() {
   const time = E.clock(E.total(g));
   // A clean run faster than the record becomes the ghost (not the autopilot's, nor the test stage's)
   // (with the colour the car raced in: its ghost wears it, here and on other phones)
-  const rec = G.recording && !S.auto && !TEST && !carChanges().length ? G.rec.ghost(g) : null, run = rec && { ...rec, colour: livery().colour, wk: weekOf(Date.now()) };
+  const rec = G.recording && !S.auto && !TEST && !carChanges().length ? G.rec.ghost(g) : null, run = rec && { ...rec, colour: livery().colour, pattern: livery().pattern, ...(livery().co ? { co: livery().co } : {}), wk: weekOf(Date.now()) };
   // (the pace driver's ghost is never kept: a first clean run is the player's own record)
   if (better(run, G.own)) G.newRecord = keepGhost(run);
   // On the circuit's board, if better than the player's time there (a profile needed); then the rivals
@@ -879,9 +880,22 @@ function renderResult() {
   const fin = $('#result-final'), order = ST.cars.length > 1 ? finalOrder(g) : [];
   fin.hidden = !order.length;
   // (no title over it and one line a car: the place, the name, the time, the gap; the owner, 2026-12-02)
-  fin.replaceChildren(...(order.length ? [el('div', { class: 'rk-lista' }, ...order.map(r => el('div', { class: 'rk-fila' + (r.me ? ' yo' : '') },
-    el('span', { class: 'rk-puesto' }, ['🥇', '🥈', '🥉'][r.pos - 1] || `${r.pos}`), el('span', { class: 'rk-nombre' }, el('span', { class: 'rk-n' }, r.name)),
-    el('span', { class: 'rk-puntos' }, finalClock(r.t)), el('span', { class: 'dr-final-gap' }, finalGap(r.gap)))))] : []));
+  // (a podium for the first three, the medal and the time inside each step and the name over it, 2nd · 1st · 3rd;
+  // the rest in a ranking's rows: the owner, 2026-12-05, «P1d»)
+  const MEDALS = ['🥇', '🥈', '🥉'];
+  S.finish = order.map(r => [MEDALS[r.pos - 1] || `${r.pos}`, r.name, finalClock(r.t), finalGap(r.gap)]);
+  const step = r => el('div', { class: 'dr-pod-col' + (r.me ? ' yo' : ''), 'data-place': r.pos },
+    el('span', { class: 'dr-pod-name' }, r.name),
+    el('div', { class: 'dr-pod-step' }, el('span', { class: 'dr-pod-medal', 'aria-hidden': 'true' }, MEDALS[r.pos - 1]), el('span', { class: 'dr-pod-time' }, finalClock(r.t))));
+  const top = [order[1], order[0], order[2]].filter(Boolean);
+  fin.replaceChildren(...(order.length ? [el('div', { class: 'dr-podium', style: `--cols: ${top.length}` }, ...top.map(step)),
+    ...(order.length > 3 ? [el('div', { class: 'rk-lista' }, ...order.slice(3).map(r => el('div', { class: 'rk-fila' + (r.me ? ' yo' : '') },
+      el('span', { class: 'rk-puesto' }, `${r.pos}`), el('span', { class: 'rk-nombre' }, el('span', { class: 'rk-n' }, r.name)),
+      el('span', { class: 'rk-puntos' }, finalClock(r.t)), el('span', { class: 'dr-final-gap' }, finalGap(r.gap)))))] : [])] : []));
+  // The course: its shape and its name over the result (none on the test stage or a day's circuit)
+  const course = courseName(g.track.id);
+  $('#result-course').hidden = !course;
+  $('#result-course-name').textContent = course;
   // The record: a new one, or the one still standing
   const rec = $('#result-ghost');
   // Against a driver's ghost: by how much the run beat it or was beaten
@@ -927,34 +941,13 @@ function renderResult() {
   finDePartida({ juego: GAME_ID, modo: 'solo', alTocar: () => SFX.tap() });
   confetti();
   showScreen('screen-result');
+  if (course) outline($('#result-shape'), g.track);
 }
 
 /* ---------------- Start ---------------- */
-/**
- * The cover's 🛞 turns on its own axle (the owner, 2026-12-04: «pareciera que el eje está corrido»): an
- * emoji's ink is not centred in its box (each phone's emoji font has its own ascent and side bearings),
- * so the glyph is drawn on a canvas in the icon's font to find its ink's centre from the baseline, and
- * that point, measured on the page by a probe at the baseline, becomes the turn's origin.
- */
+/** The cover's 🛞 turns on its own axle (emoji-axle.js). */
 function wheelAxle() {
-  const icon = $('#screen-intro .intro-hero .icon');
-  if (!icon) return;
-  icon.classList.remove('dr-spin');
-  const probe = el('span', { style: 'display:inline-block;width:0;height:0' });
-  icon.prepend(probe);
-  const box = icon.getBoundingClientRect(), at = probe.getBoundingClientRect();
-  probe.remove();
-  if (!box.width) return;
-  const cs = getComputedStyle(icon), size = parseFloat(cs.fontSize), n = Math.ceil(size * 3);
-  const c = document.createElement('canvas'); c.width = c.height = n;
-  const x = c.getContext('2d', { willReadFrequently: true });
-  x.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
-  x.fillText(icon.textContent.trim(), size, size * 2);
-  const d = x.getImageData(0, 0, n, n).data;
-  let x0 = n, y0 = n, x1 = -1, y1 = -1;
-  for (let y = 0; y < n; y++) for (let i = 0; i < n; i++) if (d[(y * n + i) * 4 + 3] > 24) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  if (x1 >= 0) icon.style.setProperty('--axle', `${(at.left - box.left + (x0 + x1 + 1) / 2 - size).toFixed(1)}px ${(at.top - box.top + (y0 + y1 + 1) / 2 - size * 2).toFixed(1)}px`);
-  icon.classList.add('dr-spin');
+  emojiAxle($('#screen-intro .intro-hero .icon'));
 }
 
 function init() {
@@ -1037,6 +1030,8 @@ window.__drift = {
   get ghosts() { return G.ghosts.length || (G.ghost ? 1 : 0); },
   /** Each ghost's car colour (livery.js ghostColour). */
   get ghostPaints() { return (G.ghosts.length ? G.ghosts : G.ghost ? [G.ghost] : []).map(ghostColour); },
+  /** Each ghost's colour and design, `colour:pattern` (livery.js ghostColour, ghostPattern). */
+  get ghostDesigns() { return (G.ghosts.length ? G.ghosts : G.ghost ? [G.ghost] : []).map((gh, i) => `${ghostColour(gh, i)}:${ghostPattern(gh)}`); },
   /** Ghost i's pose at the steps' clock t (ms): past its finish it runs on and fades (null once gone). */
   ghostPose: (i, t) => { const gh = G.ghosts[i] || G.ghost; return gh && S.g ? ghostPose(gh, { ...S.g, t }) : null; },
   /** The standings as shown: [name, place, gap] from the top. */
@@ -1050,7 +1045,7 @@ window.__drift = {
   /** What the 3D scene shows now: { dirt, fans (there now), ducking, smoke (flare puffs), banners, flashes, chunks }, or null in 2D. */
   get world() { return sc?.stats ? sc.stats() : null; },
   /** The result's finish table: [place, name, time, gap] rows. */
-  get finish() { return [...$('#result-final').querySelectorAll('.rk-fila')].map(r => [...r.children].map(c => c.textContent)); },
+  get finish() { return S.finish || []; },
   /** How many photographers' flashes glow now (cheer.js; 3D only). */
   get flashes() { return sc?.stats?.().flashes ?? 0; },
   /** Where the car's middle is on the screen (CSS px from the stage's top left), or null in 2D. */

@@ -17,7 +17,7 @@
  */
 import { SETTINGS, CROWD, DRIFT_COLOURS, scenery, near, settingOf } from './scenery.js';
 import { carSprite, shadowSprite } from './car2d.js';
-import { current as livery, key as liveryKey } from './livery.js';
+import { current as livery, key as liveryKey, ghostCarKey } from './livery.js';
 import { TUNING } from './engine.js';
 import { ARCH_HALF, CHEV, padLook } from './pickups.js';
 const REDUCED = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -158,9 +158,10 @@ export function escena(canvas) {
     const lv = livery(), lk = liveryKey(lv);
     if (!art || art.lk !== lk || Math.abs(art.ppm - ppm) > art.ppm * 0.1) art = { ppm, lk, body: carSprite(ppm * dpr, lv), shadow: shadowSprite(ppm * dpr, S.shadow), ghosts: {} };
     const sprite = (a, sx, sy, sh, k = 1) => { ctx.save(); ctx.translate(sx, sy); ctx.rotate(sh); ctx.scale(k, k); ctx.drawImage(a.img, -a.hx, -a.hy, 2 * a.hx, 2 * a.hy); ctx.restore(); };
-    // (each ghost in the colour its driver raced in: livery.js ghostColour)
+    // (each ghost in the colour and the design its driver raced in: livery.js ghostColour, ghostPattern)
     for (const gh of [].concat(ghost || [])) if (Math.hypot(gh.x - x, gh.y - y) > 0.5) {
-      const paint = gh.colour || 'pink', body = art.ghosts[paint] ||= carSprite(ppm * dpr, { colour: paint, number: 0 });
+      const paint = gh.colour || 'pink', pattern = gh.pattern || 'plain', gk = ghostCarKey(paint, pattern, gh.co);
+      const body = art.ghosts[gk] ||= carSprite(ppm * dpr, { colour: paint, number: 0, pattern, co: gh.co });
       ctx.globalAlpha = 0.45 * (gh.vanish ?? 1); sprite(body, gh.x, gh.y, gh.h); ctx.globalAlpha = 1;
     }
     const z = Math.max(0, car.z || 0);

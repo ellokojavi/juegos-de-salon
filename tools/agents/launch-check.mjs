@@ -86,9 +86,10 @@ for (const id of ids) {
   console.log(' The lab, the splash, the cards and the docs');
   const card = `id="seccion-${flagId}"`;
   ok(labs.includes(card), `its /labs/ card is #seccion-${flagId}, so it moves to La Bodega when the flag is all (launched.js, D-534)`, 'the card\'s id must be seccion-<flag>');
-  const camp = Object.entries(CAMPAIGNS).find(([, c]) => (c.items || []).some(i => i.game === id));
-  ok(!!camp, `a splash campaign names it: ${camp?.[0] || '—'}`, 'LAUNCH.md §2: an item with game: \'<id>\'');
+  const camp = Object.entries(CAMPAIGNS).find(([, c]) => c.launches === id || (c.items || []).some(i => i.game === id));
+  ok(!!camp, `a splash campaign names it: ${camp?.[0] || '—'}`, 'LAUNCH.md §2: an item with game: \'<id>\', or a launch look with launches: \'<id>\'');
   if (camp) ok((camp[1].requires || []).includes(flagId), `the campaign waits for its flag (requires: ${(camp[1].requires || []).join(', ')})`);
+  if (camp?.[1].look === 'launch') ok((camp[1].href || '').split('?')[0] === pageOf(g), `its launch sequence's Play opens ${pageOf(g)} (href: ${camp[1].href})`, 'point href at the game\'s folder out of the lab');
   ok(existsSync(ROOT + `public/assets/og/${id}.jpg`), `its link card public/assets/og/${id}.jpg`, 'node tools/release/og.mjs cards');
   ok(existsSync(ROOT + `docs/games/${id}.md`), `its spec docs/games/${id}.md (C-13)`);
   ok(existsSync(ROOT + `tools/e2e/${id}`) && paths.includes(id), `its e2e folder tools/e2e/${id}/ and its screens in paths.mjs (C-12)`);

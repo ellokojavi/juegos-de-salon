@@ -1,0 +1,3 @@
+level: patch
+
+- **In the lab: Derrape's launch as a full-screen sequence** (`derrape-ya`, D-637). The home page goes to black, «Un nuevo juego de destreza ha llegado a Juegos de Salón» and «¿Estás listo?» appear while the stars come in, the countdown 3, 2, 1, «¡A jugar!» is the fall onto the race, and over it the 🛞, «Derrape», four points and Play. Its clip comes in two parts so it starts on a weak signal; while it waits there is a spinner and «Ahora no», and one that could not be shown whole comes back on the next visit (up to 3 times). Players see nothing until Derrape launches. `tools/e2e/splash/launch.mjs` plays it whole, with its clip late and failing.

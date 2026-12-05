@@ -285,6 +285,31 @@ export const CAMPAIGNS = {
       },
     }],
   },
+  // 🛞 Derrape's launch (the owner, 2026-12-04/05): a full-screen sequence, not a window (splash-launch.js).
+  // `launches` names its game for launch-check.mjs; the launch PR points `href` at the game's folder out of the lab
+  // (splash-launch.test.mjs fails once flags/drift is all and it still points into labs/)
+  'derrape-ya': {
+    look: 'launch',
+    launches: 'drift',
+    emoji: '🛞',
+    requires: ['drift'],
+    href: 'labs/drift/',
+    title: { es: 'Derrape', en: 'Drift', pt: 'Derrapagem' },
+    intro: { es: 'Un nuevo juego de destreza ha llegado a Juegos de Salón', en: 'A new skill game has arrived at Juegos de Salón', pt: 'Um novo jogo de habilidade chegou ao Juegos de Salón' },
+    ready: { es: '¿Estás listo?', en: 'Ready?', pt: 'Preparado?' },
+    go: { es: '¡A jugar!', en: "Let's play!", pt: 'Vamos jogar!' },
+    // the clip in two (drift-clip.mjs --split): what the fall lands on, then the rest of the loop
+    clips: ['assets/splash/drift-launch-1.mp4', 'assets/splash/drift-launch-2.mp4'],
+    poster: 'assets/splash/drift-launch-start.jpg',
+    still: 'assets/splash/drift-launch.jpg',
+    sky: '#070b1e',
+    points: [
+      { emoji: '📅', text: { es: 'Una pista nueva *cada semana*', en: 'A new track *every week*', pt: 'Uma pista nova *toda semana*' } },
+      { emoji: '🔥', text: { es: 'Más derrapas, *más rápido andas*', en: 'The more you drift, *the faster you go*', pt: 'Quanto mais derrapa, *mais rápido anda*' } },
+      { emoji: '👻', text: { es: 'Compite contra ti, *tus amigos* y el computador', en: 'Race yourself, *your friends* and the computer', pt: 'Corra contra você, *seus amigos* e o computador' } },
+      { emoji: '🏆', text: { es: 'Disponible solo, en *La Copa* y *Uno al día*', en: 'Play it solo, in *La Copa* and *One a Day*', pt: 'Para jogar sozinho, na *La Copa* e no *Um por dia*' } },
+    ],
+  },
   // A teaser of 🐤 Aletazo, still in the lab, for a weekend (the owner's request): the bird glides
   // calmly over the city from day into night, drawn with the game's own scene. No hoops, no walls, no
   // link; the line under the clip says where it is coming
@@ -485,15 +510,14 @@ function splashTracker(id) {
 
 const ROOT = new URL('../../', import.meta.url);
 
-function loadStyle() {
-  if (document.getElementById('splash-css')) return;
+function loadStyle(href = new URL('assets/css/splash.css', ROOT), id = 'splash-css') {
+  if (document.getElementById(id)) return;
   // Versioned with the release (the meta set-version.py stamps): built here, not in the page's HTML, so the
   // content hashes do not reach it, and a browser kept the old splash.css next to the new splash.js (the
   // owner saw Sudoku's icon at its natural size in the panel's preview)
   const release = document.querySelector('meta[name="release"]')?.content;
-  const href = new URL('assets/css/splash.css', ROOT);
   if (release) href.searchParams.set('v', release);
-  const link = Object.assign(document.createElement('link'), { id: 'splash-css', rel: 'stylesheet', href: href.href });
+  const link = Object.assign(document.createElement('link'), { id, rel: 'stylesheet', href: href.href });
   document.head.append(link);
 }
 
@@ -574,6 +598,19 @@ export function evenHeroMargins(card) {
 export const ICON_MAX = 64;
 export function splashHealth(doc = document) {
   const win = doc.defaultView || globalThis, out = [];
+  // A launch (splash-launch.js): the whole screen; once still (the panel's preview), its points clear of Play
+  const launch = doc.querySelector('.launch');
+  if (launch) {
+    const r = launch.getBoundingClientRect();
+    if (r.width < win.innerWidth - 1 || r.height < win.innerHeight - 1) out.push('the launch does not cover the screen');
+    if (!launch.querySelector('.launch-title')?.textContent.trim()) out.push('it has no title');
+    const release = doc.querySelector('meta[name="release"]')?.content;
+    const css = doc.getElementById('splash-launch-css')?.getAttribute('href') || '';
+    if (release && !css.includes(release)) out.push('its stylesheet is not this release\'s');
+    const list = launch.querySelector('.launch-points'), foot = launch.querySelector('.launch-bottom.on .btn');
+    if (launch.classList.contains('still') && list && foot && list.getBoundingClientRect().bottom > foot.getBoundingClientRect().top + 1) out.push('its points run under Play');
+    return out;
+  }
   const card = doc.querySelector('.splash');
   if (!card) return ['the window did not open'];
   if (!card.querySelector('.splash-titulo')?.textContent.trim()) out.push('it has no title');
@@ -692,6 +729,18 @@ export async function showSplash(id, { lang = 'es', record = true, onClose } = {
   const c = CAMPAIGNS[id];
   if (!c || document.querySelector('.splash-capa')) return;
   lang = campaignLang(c, lang);
+  // A launch (`look: 'launch'`): the full-screen sequence, its page always still (splash-launch.js)
+  if (c.look === 'launch') {
+    // offline it could never load its clip: it waits for a visit with signal, unseen
+    if (globalThis.navigator?.onLine === false) return;
+    loadStyle();
+    loadStyle(new URL('assets/css/splash-launch.css', ROOT), 'splash-launch-css');
+    const { showLaunch } = await import('./splash-launch.js');
+    return showLaunch(id, c, { lang, record, onClose, h: {
+      root: ROOT, lock: lockPage, track: record ? splashTracker(id) : () => {}, seen: () => markSeen(id), via: () => markVia(id),
+      firstReach, whenVisible, pageState: () => pageState(), dwellBand, paused: param('paused') !== null,
+    } });
+  }
   const unlock = await stillPage();
   loadStyle();
   const items = await resolve(c.items || [], lang);
