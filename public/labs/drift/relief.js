@@ -103,14 +103,34 @@ export function gradeAt(track, s) {
   return d;
 }
 
+/** The lap's longest nearly-straight run kept for a pad, [from, to] m: the longest not over the start line on a circuit, else the longest; null if none is 150 m. */
+export function padRun(track) {
+  const P = track.pts, L = track.length, runs = [];
+  let a = -1;
+  for (let i = 0; i <= P.length; i++) {
+    const flat = i < P.length && Math.abs(P[i].k) < 1 / 200;
+    if (flat && a < 0) a = i;
+    if (!flat && a >= 0) { runs.push([P[a].s, P[i - 1].s]); a = -1; }
+  }
+  // (a circuit's run over the line: its two ends joined)
+  if (track.loop && runs.length > 1 && runs[0][0] <= P[1].s && runs.at(-1)[1] >= P.at(-2).s) { const last = runs.pop(); runs[0] = [last[0], runs[0][1] + L]; runs[0].line = true; }
+  const long = runs.filter(r => r[1] - r[0] >= 150).sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]));
+  return long.find(r => !r.line) || long[0] || null;
+}
+
 export function relief(track) {
   const P = track.pts, L = track.length;
-  const rnd = seeded(`${track.id}:relief`);
+  let rnd = seeded(`${track.id}:relief`);
   // (how high its ground rises and whether it jumps are its setting's: profiles.js; the rally's are TALLEST, JUMP_GAP)
   const R = profileOf(track.setting).relief, tallest = R.tallest ?? TALLEST, gapJ = R.jumpGap ?? JUMP_GAP;
   const between = ([a, b]) => a + rnd() * (b - a);
   // Where a jump may not go: the ramps (with room around them)
   const busy = (track.ramps || []).map(r => [r.s - 40, r.s + 60]);
+  // …and the first metres of the lap's longest straight (not the one over the start line, if another has room):
+  // kept clear for the long pad or the arch (pickups.js; the review of 2026-12-04: the jumps had taken every
+  // long straight, so the arch ended on the start straight, pushing into the first bend's brake)
+  // (unless that leaves the lap no jump at all: then the jumps keep it)
+  const run = padRun(track), kept = run ? [run[0] - 20, run[0] + 170] : null;
   // Whether the road runs nearly straight from `from` to `to` m (round the start line on a circuit)
   const inside = (x, from, to) => (x >= from && x <= to) || (track.loop && (x + L <= to || x - L >= from));
   const straight = (from, to, most = STRAIGHT_K) => P.every(p => !inside(p.s, from, to) || Math.abs(p.k) <= most);
@@ -121,25 +141,31 @@ export function relief(track) {
   const features = [];
   const add = (kind, from, len, a) => features.push({ kind, from: Math.round(from * 10) / 10, len: Math.round(len * 10) / 10, a: Math.round(a * 100) / 100 });
   // First the jumps, wherever the road runs straight enough, crests and whoops in turn, apart from each other
-  let jumps = Math.floor(rnd() * 2);
-  for (let s = FLAT_START; R.jumps !== false && s < L - FLAT_END;) {
-    s = Math.round(s * 10) / 10;
-    const kind = jumps % 2 && !R.crests ? 'whoops' : 'crest', K = KINDS[kind], len = Math.round(between(K.len) * 10) / 10, to = s + len;
-    // …and no gate on it or just past it: a car hopping cannot steer through the posts
-    const gateFree = (track.gates || []).every(g => g.s < s - 10 || g.s > to + 25);
-    const fits = at => at + len <= L - FLAT_END && (track.gates || []).every(g => g.s < at - 10 || g.s > at + len + 25)
-      && straight(at - STRAIGHT_BEFORE, at + len + STRAIGHT_AFTER) && straight(at, at + len + FLIGHT, FLIGHT_K) && free(at, at + len + STRAIGHT_AFTER) && dry(at - 20, at + len + STRAIGHT_AFTER);
-    if (gateFree && fits(s)) {
-      // As near the bend that ends its straight as it may stand (the rally turn, 2026-12-01: «cresta
-      // antes de una curva»): the car lands and the bend is there, instead of a jump lost in the middle
-      // of a straight. A crest only: whoops stay where they fall
-      if (kind === 'crest') for (let k = 0; k < LATE / 10 && fits(Math.round((s + 10) * 10) / 10); k++) s = Math.round((s + 10) * 10) / 10;
-      add(kind, s, len, between(K.a));
-      const to = s + len;
-      jumps++;
-      s = to + gapJ + rnd() * gapJ;
-    } else s += 10;
-  }
+  const placeJumps = () => {
+    let jumps = Math.floor(rnd() * 2);
+    for (let s = FLAT_START; R.jumps !== false && s < L - FLAT_END;) {
+      s = Math.round(s * 10) / 10;
+      const kind = jumps % 2 && !R.crests ? 'whoops' : 'crest', K = KINDS[kind], len = Math.round(between(K.len) * 10) / 10, to = s + len;
+      // …and no gate on it or just past it: a car hopping cannot steer through the posts
+      const gateFree = (track.gates || []).every(g => g.s < s - 10 || g.s > to + 25);
+      const fits = at => at + len <= L - FLAT_END && (track.gates || []).every(g => g.s < at - 10 || g.s > at + len + 25)
+        && straight(at - STRAIGHT_BEFORE, at + len + STRAIGHT_AFTER) && straight(at, at + len + FLIGHT, FLIGHT_K) && free(at, at + len + STRAIGHT_AFTER) && dry(at - 20, at + len + STRAIGHT_AFTER);
+      if (gateFree && fits(s)) {
+        // As near the bend that ends its straight as it may stand (the rally turn, 2026-12-01: «cresta
+        // antes de una curva»): the car lands and the bend is there, instead of a jump lost in the middle
+        // of a straight. A crest only: whoops stay where they fall
+        if (kind === 'crest') for (let k = 0; k < LATE / 10 && fits(Math.round((s + 10) * 10) / 10); k++) s = Math.round((s + 10) * 10) / 10;
+        add(kind, s, len, between(K.a));
+        const to = s + len;
+        jumps++;
+        s = to + gapJ + rnd() * gapJ;
+      } else s += 10;
+    }
+  };
+  // (the run is kept unless the lap is then left with fewer jumps than its setting asks for)
+  const attempt = keep => { features.length = 0; rnd = seeded(`${track.id}:relief`); if (keep) busy.push(kept); placeJumps(); if (keep) busy.pop(); return features.length; };
+  if (kept && R.jumps !== false) { const least = Math.max(1, profileOf(track.setting).rules?.jumps?.[0] ?? 1); if (attempt(true) < least) attempt(false); }
+  else placeJumps();
   // Then the hills and valleys under them, in turn, end to end: round the whole lap on a circuit (from a
   // seeded point, over the line), from FLAT_START to FLAT_END on an open stage. As many as fit at
   // their lengths, each as high as its length allows (its sharpest downward bend is |a| × BEND / len²)

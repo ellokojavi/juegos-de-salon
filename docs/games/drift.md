@@ -109,6 +109,18 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   and one arch (over 5.2 m of the road's 12, its middle 3 m off the centre on the inside of the bend
   ahead: «debe cubrir parte de la pista, no completamente», high enough that the camera passes under
   it). A short circuit may have a single pad: a pad where it would push into a bend is worse than none.
+  **Since the review of 2026-12-04** (the owner: «haz todo directamente en Derrape en Labs»; the pads paid the
+  expert nothing, pushed into the first bend's brake and sat away from the line): a pad **adds** its seconds to
+  the turbo that burns, up to `PAD_CAP` 3 s, and is a link of the streak (`padTurbo`). **Exit pads** come first
+  after the arch and the long pad: a short pad 15 m past each bend tighter than 45 m (`exits`, slowest first), on
+  its outside where a clean exit runs, pushing `EXIT_BOOST` 1 s (worth 2 to 3 times a straight's pad); its room is
+  measured to the next bend the pushed car cannot take flat (`roomAhead`, |k| over 1/120) from 42 m/s. A pad before
+  a hairpin (under 45 m) needs 10 m more. Short pads on straights go on the outside of the bend ahead, no longer
+  one side then the other, two a lap at least where they fit. The arch prefers the longest straight that does
+  not hold the start line, and the relief keeps that straight's first 170 m free of jumps (`padRun`) unless the
+  lap would be left with fewer jumps than its setting asks. Only the expert goes for the exit pads (`grab: 'exit'`,
+  pacer.js). Boards went to era `c` and ghosts to v 5: a time from before is not comparable. The pars and the
+  medals were raced again (`drift-tracks.mjs --par`, new, rewrites only the pars; `drift-medals.mjs`).
   **Their look** (the owner's pick, 2026-12-02: «Dark pad, glowing chevrons… animated, the chevrons
   move in the direction of the arrows»): a dark pad with a coloured edge, its chevrons sliding up the
   road (`padLook`, 0.9 s a step): cyan on a short one, cyan to violet to magenta on a long one; the

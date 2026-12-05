@@ -202,7 +202,7 @@ The owner (their UID) can write and delete in all these branches, to moderate: a
 
 Each circuit's best time per player and the run that made it, for the game's rivals
 (`public/labs/drift/board.js`, `rivals.js`; docs/games/drift.md). `<k>` is the course's id, era, week and length
-(`c07b2970-1680`, the week's board) or the same without the week (`c07b-1680`, the board of all time): a
+(`c07c2970-1680`, the week's board; era `c` since 2026-12-04) or the same without the week (`c07c-1680`, the board of all time): a
 run goes on both, and a course drawn again starts new boards.
 
 - `driftTimes/<k>/<jid>` = `{ t, n, at, co? }`: the time that counts (ms, whole, 15 s to 15 min), the

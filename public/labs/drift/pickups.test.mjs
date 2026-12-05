@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
 import { TRACKS, ROTATION, STAGES, SPECIAL_IDS, VENUE_IDS } from './tracks.js';
-import { BOOST, PAD, PAD_HALF, offOn, ARCH_HALF, ARCH_OFF, R, need, straightAhead, bendAfter, padLook, PAD_COLOURS, SLIDE_MS } from './pickups.js';
+import { BOOST, PAD, PAD_HALF, offOn, ARCH_HALF, ARCH_OFF, R, need, straightAhead, bendAfter, padLook, PAD_COLOURS, SLIDE_MS, needAt, roomAhead, exits, EXIT_SPEED, EXIT_BOOST } from './pickups.js';
 import { driver, LEVELS } from './pacer.js';
 
 let n = 0;
@@ -21,7 +21,9 @@ ok('every course has pads, each where the road ahead stays nearly straight for i
     assert.ok(t.pickups.filter(p => p.kind === 'arch').length <= 1 && t.pickups.filter(p => p.kind === 'long').length <= 1, id);
     for (const p of t.pickups) {
       // (the owner: «un empujón que da hacia una curva y que genera un choque no sirve de nada»)
-      assert.ok(ahead[p.i] >= need(p.kind), `${id}: a ${p.kind} pad with ${ahead[p.i].toFixed(0)} m of straight, it needs ${need(p.kind)}`);
+      // (an exit pad: the room to the next bend the pushed car cannot take flat, from the exit's speed; more before a hairpin)
+      const room = p.exit ? roomAhead(t, p.i) : ahead[p.i], want = needAt(t, p.i, p.kind, p.exit);
+      assert.ok(room >= want && want >= need(p.kind, p.exit ? EXIT_SPEED : 56, p.exit ? EXIT_BOOST : BOOST[p.kind]), `${id}: a ${p.kind} pad with ${room.toFixed(0)} m of room, it needs ${want}`);
       assert.ok(t.gates.every(g => gap(t.length, g.s, p.s) >= 15), `${id}: a ${p.kind} on a line`);
       assert.ok(t.ramps.every(r => gap(t.length, r.s, p.s) >= 45 && !((((p.s - r.s) % t.length) + t.length) % t.length < 120)), `${id}: a ${p.kind} by a ramp, or where the car flies off it`);
       assert.ok(t.pickups.every(o => o === p || gap(t.length, o.s, p.s) >= 40), `${id}: two pads too close`);
@@ -31,6 +33,11 @@ ok('every course has pads, each where the road ahead stays nearly straight for i
     // The short pads 3.5 m off the centre; the arch over part of the road, on the inside of the bend that follows
     // (less where the road is narrower: the island's and the woods')
     assert.ok(t.pickups.filter(p => p.kind === 'short').every(p => Math.abs(p.side) === offOn(t.pts[p.i].w, 3.5, PAD_HALF)), id);
+    // An exit pad on the outside of the bend it follows; a short pad on a straight on the outside of the bend ahead
+    for (const p of t.pickups.filter(p => p.kind === 'short')) {
+      if (p.exit) { const e = exits(t).find(e => t.pts[p.i].s - t.pts[e.i].s >= 0 && t.pts[p.i].s - t.pts[e.i].s < 20); assert.ok(e && Math.sign(p.side) === -e.turn, `${id}: an exit pad on the outside`); }
+      else assert.equal(Math.sign(p.side), -(Math.sign(t.pts[bendAfter(t, p.i)].k) || Math.sign(p.side)), `${id}: a short pad on the outside of the bend ahead`);
+    }
     const arch = t.pickups.find(p => p.kind === 'arch');
     if (arch) {
       assert.equal(Math.abs(arch.side), offOn(t.pts[arch.i].w, ARCH_OFF, ARCH_HALF), id);
@@ -80,7 +87,9 @@ ok('a pad driven over fires the turbo for its seconds, once a lap, and takes not
   for (const kind of ['short', 'long', 'arch']) {
     const { g, seen, k } = through(kind);
     assert.deepEqual(seen.filter(e => e.type === 'pickup'), [{ type: 'pickup', kind, k }], kind);
-    assert.ok(g.boost > BOOST[kind] - 0.4 && g.boost <= BOOST[kind], `${kind}: ${g.boost}`);
+    const sec = g.track.pickups[k].exit ? EXIT_BOOST : BOOST[kind];
+    assert.ok(g.boost > sec - 0.4 && g.boost <= sec, `${kind}: ${g.boost}`);
+    assert.equal(g.streak, 1, `${kind}: a link of the streak`);
     assert.equal(g.boostLevel, kind === 'short' ? 1 : 3);
     assert.equal(E.raceTime(g), g.t, 'the race clock is the clock');
     assert.equal(g.taken[k], g.lap);
@@ -112,6 +121,22 @@ ok('the autopilot’s race: the splits and the laps on the race clock, adding up
   while (g.mode !== 'done' && g.t < 200000) { E.step(g, E.autopilot(g)); g.events.length = 0; }
   assert.equal(g.lapTimes.reduce((a, b) => a + b, 0), E.total(g));
   assert.ok(g.splits.at(-1) === E.total(g));
+});
+
+ok('a pad tops up the turbo that burns (up to PAD_CAP) and links the streak: a pad on a drift\u2019s turbo pays', () => {
+  const { g } = through('long');
+  assert.ok(g.boost > 0);
+  const { g: h, k } = (() => { const id = COURSES.find(c => E.buildTrack(TRACKS[c]).pickups.some(p => p.kind === 'long'));
+    const t = E.buildTrack(TRACKS[id]); return { g: E.newGame({ track: t }), k: 0 }; })();
+  void k;
+  h.boost = 1.2; h.streak = 2; h.boostLevel = 3;
+  // (fire a pad by hand, as collect does)
+  const before = h.boost;
+  E.padTurbo(h, BOOST.long);
+  assert.ok(h.boost > before + BOOST.long - 1e-9 && h.boost <= E.PAD_CAP, `added: ${h.boost}`);
+  assert.equal(h.streak, 3);
+  h.boost = 2.8; E.padTurbo(h, BOOST.long);
+  assert.equal(h.boost, E.PAD_CAP, 'capped');
 });
 
 ok('a streak: each turbo after another with no hit between burns longer, up to streakMax; a hit ends it', () => {
