@@ -164,3 +164,16 @@ ok('Mercer Island: the lake along the car\'s right the whole lap, dry land betwe
 });
 
 console.log(`\n${n} checks passed`);
+{
+  // The brake lights' flare (the 🚫 cue): a halo round each light, behind it, and a glow on the road behind the car
+  const { brakeFlare } = await import('./scene3d.js');
+  const { carMeshes } = await import('./car3d.js');
+  const { brake } = carMeshes({ colour: Object.keys((await import('./livery.js')).COLOURS)[0], number: 7, name: '' });
+  const f = brakeFlare(brake);
+  let bx = Infinity; for (let i = 0; i < brake.p.length; i += 3) bx = Math.min(bx, brake.p[i]);
+  let fx = Infinity, fxMax = -Infinity; for (let i = 0; i < f.p.length; i += 3) { fx = Math.min(fx, f.p[i]); fxMax = Math.max(fxMax, f.p[i]); }
+  assert.ok(f.count >= 12, 'two halos and the road glow');
+  assert.ok(fxMax <= bx + 1e-9, 'all of it at or behind the lights');
+  assert.ok(fx < bx - 2, 'the road glow reaches 2 m behind');
+  console.log('brake flare ok');
+}
