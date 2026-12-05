@@ -93,8 +93,18 @@ console.log('✓ input: the mark\'s bottom fifth is red, and the dot touches it 
     assert.equal(r.brake, 1, 'pushed 40 px past: full brake');
     assert.equal(r.steer, -1, 'and the wheel stays at full lock left');
     assert.equal(r.go, false);
+    listeners.pointermove(ev(110, 500)); listeners.pointermove(ev(100, 500));
+    listeners.pointermove(ev(101, 500));
+    assert.ok(c.read().brake > 0.9, 'held at the edge, a 1 px tremble back keeps the brake (a tester, 2026-12-04)');
+    for (let i = 0; i < 30; i++) listeners.pointermove(ev(100 + (i % 2), 500));
+    assert.ok(c.read().brake > 0.9, 'and it holds while the thumb stays there');
+    listeners.pointermove(ev(110, 500));
+    assert.ok(c.read().brake > 0 && c.read().brake < 1, 'eased back 10 px: the brake eases by as much');
     listeners.pointermove(ev(130, 500));
-    assert.equal(c.read().brake, 0, 'eased back in: the brake lets go at once');
+    assert.equal(c.read().brake, 0, 'back under the threshold: no brake');
+    assert.equal(c.read().steer, -1, 'still at full lock');
+    listeners.pointermove(ev(170, 500));
+    assert.ok(c.read().steer > -1, 'back past full lock: it steers back');
     c.dispose();
   } finally { Object.assign(globalThis, saved); }
 }
