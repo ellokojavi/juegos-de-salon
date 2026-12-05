@@ -628,6 +628,63 @@ async function resolve(items, lang) {
 }
 
 /**
+ * The page behind a splash stays still (flag splash-lock, lab: #seccion-splash-lock; the owner, 2026-12-04):
+ * from the moment a campaign is chosen until its window has gone, the page behind neither scrolls (up,
+ * down or sideways, a phone's pull-to-refresh included) nor takes a tap, a focus or a scroll key, so
+ * nothing breaks the window's show. Only the window itself scrolls, when it does not fit the screen.
+ * Locks nest: the page moves again when the last one is undone. Returns the undo (safe to call twice).
+ */
+let locks = 0;
+let undoLock = null;
+export function lockPage(doc = globalThis.document) {
+  if (!doc?.body) return () => {};
+  if (locks++ === 0) undoLock = freeze(doc);
+  let undone = false;
+  return () => {
+    if (undone) return;
+    undone = true;
+    if (--locks === 0) { undoLock?.(); undoLock = null; }
+  };
+}
+// What can scroll while the page is locked: a splash window taller than its room
+const scrollsInside = t => { const s = t?.closest?.('.splash'); return !!s && s.scrollHeight > s.clientHeight; };
+const SCROLL_KEYS = new Set([' ', 'PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+function freeze(doc) {
+  const html = doc.documentElement, body = doc.body;
+  const was = [html.style.overflow, html.style.overscrollBehavior, body.style.overflow];
+  html.style.overflow = 'hidden'; html.style.overscrollBehavior = 'none'; body.style.overflow = 'hidden';
+  // Everything on the page but the window: no tap, no focus (inert), until the undo
+  const asleep = [...body.children].filter(n => !n.inert && !n.classList?.contains('splash-capa'));
+  for (const n of asleep) n.inert = true;
+  // A finger or a wheel still asks the page to move on an older iPhone, where overflow alone does not hold it
+  const hold = e => { if (!scrollsInside(e.target)) e.preventDefault(); };
+  const keys = e => { if (SCROLL_KEYS.has(e.key) && !e.target?.closest?.('.splash')) e.preventDefault(); };
+  const opts = { capture: true, passive: false };
+  doc.addEventListener('touchmove', hold, opts);
+  doc.addEventListener('wheel', hold, opts);
+  doc.addEventListener('keydown', keys, true);
+  return () => {
+    [html.style.overflow, html.style.overscrollBehavior, body.style.overflow] = was;
+    for (const n of asleep) n.inert = false;
+    doc.removeEventListener('touchmove', hold, opts);
+    doc.removeEventListener('wheel', hold, opts);
+    doc.removeEventListener('keydown', keys, true);
+  };
+}
+/** The lock, when this visitor has the flag on; otherwise an undo that does nothing. */
+const stillPage = () => import('./flags.js').then(m => m.flag('splash-lock')).catch(() => false).then(on => (on ? lockPage() : () => {}));
+
+/**
+ * Opens campaign `id` after `wait` ms, once the home page has drawn its list (D-431). With the flag, the
+ * page is still from this moment, not only once the window shows: a tap in that gap would leave the show.
+ */
+export async function openSplash(id, opts = {}, wait = 350) {
+  const unlock = await stillPage();
+  await new Promise(r => setTimeout(r, wait));
+  try { await showSplash(id, opts); } finally { unlock(); }
+}
+
+/**
  * Opens the window for a campaign. `record: false` (the preview and the lab demo) does not mark it
  * as seen. Returns a promise that resolves when it closes.
  */
@@ -635,6 +692,7 @@ export async function showSplash(id, { lang = 'es', record = true, onClose } = {
   const c = CAMPAIGNS[id];
   if (!c || document.querySelector('.splash-capa')) return;
   lang = campaignLang(c, lang);
+  const unlock = await stillPage();
   loadStyle();
   const items = await resolve(c.items || [], lang);
 
@@ -774,7 +832,7 @@ export async function showSplash(id, { lang = 'es', record = true, onClose } = {
       if (record && (!soft || softClose(id))) markSeen(id);
       document.removeEventListener('keydown', onKey);
       layer.classList.add('sale');
-      setTimeout(() => { layer.remove(); document.body.style.overflow = prevOverflow; before?.focus?.({ preventScroll: true }); }, 180);
+      setTimeout(() => { layer.remove(); document.body.style.overflow = prevOverflow; unlock(); before?.focus?.({ preventScroll: true }); }, 180);
       onClose?.();
       res();
     };
@@ -799,7 +857,7 @@ export async function startSplash({ lang = 'es', search = globalThis.location?.s
     if (!ids.length) return null;
     // After the home page has drawn its list, so the window lands on a page that is already there.
     // Only the first: one window per visit, the rest wait for the next one (D-431)
-    setTimeout(() => showSplash(ids[0], { lang, record: !forced }), 350);
+    openSplash(ids[0], { lang, record: !forced });
     return ids.slice(0, 1);
   };
   // A campaign that is not on previews only with a lab key (D-395). lab: #seccion-portada
