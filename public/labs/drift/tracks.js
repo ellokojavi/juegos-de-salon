@@ -69,6 +69,8 @@ export function dayOf(ms, tz = ZONA_SEMANA) {
  * week starts (`ZONA_SEMANA`, records.js), so a week's table holds one circuit.
  */
 export const weekOf = (ms, tz = ZONA_SEMANA) => Math.floor((dayOf(ms, tz) + 3) / 7);   // 1970-01-01 was a Thursday
+/** Days until the next week's course (1 on Sunday, 7 on Monday): the cover's «Nuevo circuito en X días». */
+export const daysToNextWeek = (ms, tz = ZONA_SEMANA) => 7 - ((dayOf(ms, tz) + 3) % 7);
 
 /** The special stages, in their order: each one a week of the rotation (`WEEKS`), and each one in the 🔧 panel. */
 export const SPECIAL_IDS = SPECIALS.map(c => c.id);
