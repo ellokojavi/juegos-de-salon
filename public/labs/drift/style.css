@@ -210,6 +210,8 @@ body.dr-turned .dr-stand--final { left: calc(var(--s-10) + var(--dr-safe-left));
 .dr-edge .icon-btn { background: var(--drift-shade); }
 /* The small map under the buttons: the circuit, what is left of it, the car (minimap.js) */
 .dr-map { width: 76px; height: 76px; border-radius: var(--r-14); background: var(--drift-shade); pointer-events: none; }
+/* (a narrow phone: the note and the turbo's gauge reach over the map's column, so the map starts under the gauge) */
+@media (max-width: 370px) { .dr-map { margin-top: calc(62px + 16px + var(--s-8) - 44px - var(--s-8)); } }
 
 /* The first-run hint, until the first touch: its two lines one over the other, each the screen's width */
 .dr-hint {

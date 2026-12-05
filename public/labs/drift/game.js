@@ -375,7 +375,7 @@ function sceneFor(want) {
 function renderHow() {
   // (a road from A to B has no laps: its goal says so)
   // (the thumb's step as the car accelerates on this phone: by itself, the default since 2026-12-03, or held)
-  $('#how').replaceChildren(...L.como.map((s, i) => el('li', {}, !i && isSpecial() ? L.comoStage : i === 1 && view.gas === 'auto' ? L.comoAuto : s)));
+  $('#how').replaceChildren(...L.como.filter((_, i) => i < 2 || view.gas !== 'auto').map((s, i) => el('li', {}, !i && isSpecial() ? L.comoStage : i === 1 && view.gas === 'auto' ? L.comoAuto : s)));
 }
 
 /** Who the run races, under the week (no choice since 2026-12-04: the record and the rivals above it, rivals.js ABOVE). */
@@ -550,7 +550,8 @@ function play(e) {
   }
   // A lap's time; the best so far in gold, from the second lap on
   else if (e.type === 'lap' && S.g.track.laps > 1) {
-    const best = e.best && e.lap > 0;
+    // (a best lap only means something over more than two laps: the owner, 2026-12-04)
+    const best = e.best && e.lap > 0 && S.g.track.laps > 2;
     flash(fmt(best ? T.lapBest : T.lapTime, { n: e.lap + 1, clock: E.clock(e.ms) }), best ? 'best' : '');
     if (best) SFX.pass();
   }
@@ -561,7 +562,7 @@ function play(e) {
   else if (e.type === 'splash') vibrate(30);
   else if (e.type === 'rescue') SFX.tap();
   else if (e.type === 'charge') vibrate(12 * e.level);
-  else if (e.type === 'turbo') { SFX.pass(); vibrate([20, 30, 20 * e.level]); boom(e.level, e.streak >= 2 ? fmt(T.streak, { n: e.streak }) : ''); }
+  else if (e.type === 'turbo') { SFX.pass(); vibrate([20, 30, 20 * e.level]); boom(e.level, e.streak >= 2 ? fmt(e.streak >= 5 ? T.streakBig : T.streak, { n: e.streak }) : ''); }
   // What lies on the road (pickups.js): a pad fires the turbo, its name over the car (a long pad and the arch, level 3's flare)
   else if (e.type === 'pickup') { SFX.pass(); vibrate(e.kind === 'short' ? [20, 30, 20] : [20, 30, 60]); boom(e.kind === 'short' ? 1 : 3, '', e.kind === 'arch' ? T.arch : e.kind === 'long' ? T.padLong : T.padShort); }
   else if (e.type === 'streakLost') flash(fmt(T.streakLost, { n: e.streak }), 'lost');
