@@ -430,9 +430,9 @@ for (const width of [375, 320]) {
   ok(await b.until("document.querySelector('#screen-result.active')", 8000), `${width}: ghost: the run reaches the result`);
   ok(await b.evaluate('(g => g.lapTimes.length === 2 && g.lap === 1 && g.lapTimes.every(t => t > 15000))(window.__drift.g)'), `${width}: laps: two laps, each timed (${await b.evaluate('JSON.stringify(window.__drift.g.lapTimes)')})`);
   ok(/(^|\n)👻 Tu récord: \d:\d\d\.\d\d\.$/.test(await b.evaluate("document.getElementById('result-ghost').hidden ? '' : document.getElementById('result-ghost').textContent")), `${width}: ghost: the result shows the standing record (the autopilot's run is never one)`);
-  // The result, simple (the owner, 2026-12-02: «simplifiquemos … legible y fácil de entender»): the big time and
-  // the medal; no score, no sum, no laps, no squares, no «🏁 Llegada» over the table
-  ok(await b.evaluate("!document.getElementById('result-medal').hidden && !document.querySelector('#screen-result .dr-sum, #result-sum, #result-laps, #result-score, #result-sectors') && !/Puntaje|Llegada|🏁 \\d/.test(document.getElementById('screen-result').textContent)"), `${width}: result: the time and the medal, nothing else above the table`);
+  // The result, simple (the owner, 2026-12-02: «simplifiquemos … legible y fácil de entender»): the big time; no
+  // medal line (the owner, 2026-12-05), no score, no sum, no laps, no squares, no «🏁 Llegada» over the table
+  ok(await b.evaluate("!document.getElementById('result-medal') && !/Medalla de/.test(document.getElementById('screen-result').textContent) && !document.querySelector('#screen-result .dr-sum, #result-sum, #result-laps, #result-score, #result-sectors') && !/Puntaje|Llegada|🏁 \\d/.test(document.getElementById('screen-result').textContent)"), `${width}: result: the time, no medal line, nothing else above the table`);
   // The share keeps the squares, one line a lap
   ok(await b.evaluate("(m => !!m)(window.__drift.result.marks)"), `${width}: result: the stretches are still measured, for the share`);
   ok(await b.evaluate('document.documentElement.scrollWidth <= innerWidth'), `${width}: ghost: no sideways scroll`);
@@ -619,7 +619,7 @@ for (const width of [375, 320]) {
     ok(await sb.evaluate("!document.querySelector('#screen-result.active') && document.getElementById('stand').classList.contains('dr-stand--final')"), '320: stage: the finish table stays over the road before the result');
     await sb.shot('stage-finish-320');
     ok(await sb.until("document.querySelector('#screen-result.active')", 8000), '320: stage: the run reaches the result');
-    ok(await sb.evaluate("window.__drift.g.lapTimes.length === 1 && !document.getElementById('result-medal').hidden"), '320: stage: one time, its medal');
+    ok(await sb.evaluate("window.__drift.g.lapTimes.length === 1 && !document.getElementById('result-medal')"), '320: stage: one time, no medal line');
     ok(await sb.evaluate('document.documentElement.scrollWidth <= innerWidth'), '320: stage: no sideways scroll');
     await sb.shot('stage-result-320');
     ok(!sb.errors.length, '320: stage: no console errors' + (sb.errors.length ? ': ' + sb.errors[0].slice(0, 160) : ''));
