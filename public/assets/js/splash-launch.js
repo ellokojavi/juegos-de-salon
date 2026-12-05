@@ -24,7 +24,7 @@ import { emojiAxle } from './emoji-axle.js';
 export const LAUNCH_KEY = 'juegos-de-salon:splash-lanzamiento';
 export const RETRIES = 3;
 // The beats of the sequence, in ms
-export const T = { hold: 2000, dark: 1800, line: 1300, ready: 1400, read: 3000, out: 900, beat: 850, point: 1800, wait: 400, slow: 15000 };
+export const T = { hold: 2000, dark: 1800, line: 1300, ready: 1400, read: 2600, out: 450, beat: 850, point: 1800, wait: 400, slow: 15000 };
 
 export const UI = {
   play: { es: 'Jugar', en: 'Play', pt: 'Jogar' },
