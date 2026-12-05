@@ -136,7 +136,7 @@ export function edgeShape(rad, reach, tall) {
  * the side of the bend (`glow`; the bottom edge with the brake down): it grows as the thumb nears the brake
  * and is strong red while braking.
  */
-export const CUES = ['ring', 'glow'];
+export const CUES = ['ring', 'glow', 'none'];
 /**
  * The glow follows the thumb's way to the full brake with no jump; with the brake at the turn's end it starts at
  * full lock, so plain turning stays clear (a tester, 2026-12-04: «se prende todo el rato … sólo cuando está frenando
@@ -169,7 +169,7 @@ const LIFT = 56;
  * @param {'hold' | 'auto'} [o.gas]  how the car accelerates (GAS)
  * @param {number} [o.autoBrake]  with `gas: 'auto'`, the share of the travel down where the brake begins
  * @param {boolean} [o.edgeBrake]  brake at the turn's end instead of sliding down
- * @param {'ring' | 'glow'} [o.cue]  how the brake shows: the thumb's mark, or a glow at the screen's edge (CUES)
+ * @param {'ring' | 'glow' | 'none'} [o.cue]  how the brake shows: the thumb's mark, a glow at the screen's edge, or nothing (CUES)
  * @param {number} [o.glowWidth]  the glow's reach into the screen at full brake, a share of it
  * @param {number} [o.glowCurve]  how long the glow stays faint (way^curve)
  * @param {number} [o.markOpacity]  the thumb's mark's opacity
@@ -193,6 +193,8 @@ export function controls(stage, { reach = 85, gas = 'auto', autoBrake = AUTO_BRA
 
   /** The thumb's mark, drawn just above where it landed (below it when it lands near the top), kept inside the stage. */
   function mark(t) {
+    // (`none`: no cue at all, the brake unannounced; the owner, 2026-12-04: «quiero ver qué pasa si no anuncia el freno»)
+    if (cue === 'none') return;
     if (cue === 'glow') {
       const glow = document.createElement('div');
       glow.className = 'dr-glow';
