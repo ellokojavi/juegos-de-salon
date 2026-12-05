@@ -456,7 +456,10 @@ no laps, no squares on the screen.
   won gives the next prize in that order. It hangs on the profile's `jid`, so a new phone with the same
   profile gets the same designs: nothing new is written. On the cover, a prize just won opens «Tu auto»
   with «🏆 ¡Ganaste una semana de Derrape! Desbloqueaste …». A locked one says which week wins it.
-  The champion is the board's fastest as written: the board's rules check the writer, not the run. The ghosts race in their colour, without a design.
+  The champion's run must be one the car could have driven (the owner, 2026-12-05): its run on the board
+  (`driftGhosts`) passes rivals.js `realistic` with the floor of the course's virtual drivers, as the
+  rivals' runs do; a time that does not is passed over for the next of the ten fastest. The board is
+  keyed by the built course (`buildTrack`: its length), as the game writes it. The ghosts race in their colour, without a design.
 - `livery.js`, `font5x7.js`, `flagpix.js`, `garage.js`: the car's colour and number (kept) with the
   profile's name and country (`current()`: `{ colour, number, name, co }`), the 5 × 7 font the name is
   painted in (no textures: each run of pixels a quad), the flag as squares read off the phone's own
