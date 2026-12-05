@@ -138,7 +138,9 @@ export function edgeShape(rad, reach, tall) {
  */
 export const CUES = ['ring', 'glow'];
 /**
- * The glow follows the thumb's whole way, from the middle to the full brake, with no jump (the owner, 2026-12-04:
+ * The glow follows the thumb's way to the full brake with no jump; with the brake at the turn's end it starts at
+ * full lock, so plain turning stays clear (a tester, 2026-12-04: «se prende todo el rato … sólo cuando está frenando
+ * o a punto de frenar»). Before: the thumb's whole way, from the middle (the owner, 2026-12-04:
  * «más gradual … que no se encuentre con una sorpresa de rojo … reduce el radio … al 75 %»): its strength is
  * GLOW_ALPHA × way^curve (a higher curve keeps it faint longer), its reach into the screen `width` × (0.3 + 0.7 ×
  * way). The panel sets the width (GLOW_WIDTH, 0.38 × 0.75 by default; GLOW_WIDTHS) and the curve (GLOW_CURVES).
@@ -225,7 +227,7 @@ export function controls(stage, { reach = 85, gas = 'auto', autoBrake = AUTO_BRA
     if (t.glow) {
       // The thumb's way to the full brake: sideways, the turn then the push then the brake's span; down, the drop
       const brake = braking(t), dx = t.x - t.x0, side = (t.over || 0) > 0 ? t.overSide : Math.sign(dx) || t.overSide || 1;
-      const way = edge ? (Math.min(Math.abs(dx), reach) + (t.over || 0)) / (reach + edgePush + EDGE_SPAN) : sagOf(dx, t.y - t.y0) / (full * drop);
+      const way = edge ? (t.over || 0) / (edgePush + EDGE_SPAN) : sagOf(dx, t.y - t.y0) / (full * drop);
       const g = glowOf(way, clamp(glowWidth, GLOW_WIDTHS[0], GLOW_WIDTHS[1]), clamp(glowCurve, GLOW_CURVES[0], GLOW_CURVES[1]));
       t.ring.className = `dr-glow dr-glow--${edge ? (side < 0 ? 'left' : 'right') : 'bottom'}`;
       t.ring.classList.toggle('dr-touch--brake', brake > 0);
@@ -237,7 +239,7 @@ export function controls(stage, { reach = 85, gas = 'auto', autoBrake = AUTO_BRA
     t.ring.style.top = `${t.gy}px`;
     // The dot inside the mark: where the thumb is against its centre (up is not read); down, it enters the
     // red fifth as the brake begins and reaches its deep red as the brake is full
-    const dx = edge ? Math.sign(t.x - t.x0) * edgeDot(Math.abs(t.x - t.x0) + (t.over || 0), edgePush, reach) : clamp(t.x - t.x0, -reach, reach), dy = edge ? 0 : ringDrop(sagOf(t.x - t.x0, t.y - t.y0), from * drop, full * drop, reach);
+    const dx = edge ? Math.sign(t.x - t.x0) * edgeDot(Math.abs(t.x - t.x0), edgePush, reach) : clamp(t.x - t.x0, -reach, reach), dy = edge ? 0 : ringDrop(sagOf(t.x - t.x0, t.y - t.y0), from * drop, full * drop, reach);
     t.dot.style.transform = `translate(${dx}px, ${dy}px)`;
     t.ring.classList.toggle('dr-touch--brake', braking(t) > 0);
   }
@@ -275,10 +277,18 @@ export function controls(stage, { reach = 85, gas = 'auto', autoBrake = AUTO_BRA
     // The centre follows a thumb gone past its travel (sideways, and down past the full brake)
     if (t.role === 'thumb') {
       // (pushed past full lock: how far, for the brake at the turn's end; back inside, none)
-      const dx = t.x - t.x0, side = Math.sign(dx);
-      if (Math.abs(dx) >= reach) { t.over = (side === t.overSide ? t.over || 0 : 0) + Math.abs(dx) - reach; t.overSide = side; }
-      else t.over = 0;
-      t.x0 = follow(t.x0, t.x, reach);
+      // The push is the thumb's way past full lock, read from a centre that only follows it past the full
+      // brake: held at the edge, a thumb's tremble back eases the brake by as much, never drops it (a tester,
+      // 2026-12-04: «frena, se activa el rojo, pero después se desactiva y sigue andando»)
+      const dx = t.x - t.x0;
+      if (edge) {
+        t.x0 = follow(t.x0, t.x, reach + edgePush + EDGE_SPAN);
+        const out = t.x - t.x0;
+        t.over = Math.max(0, Math.abs(out) - reach); t.overSide = Math.sign(out) || t.overSide;
+      } else {
+        t.over = Math.max(0, Math.abs(dx) - reach); t.overSide = Math.sign(dx) || t.overSide;
+        t.x0 = follow(t.x0, t.x, reach);
+      }
       // (the arc's allowance kept, or a thumb turning hard could never reach the full brake)
       const give = t.y - t.y0 - sagOf(t.x - t.x0, t.y - t.y0);
       t.y0 = Math.max(t.y0, t.y - drop * full - give);
