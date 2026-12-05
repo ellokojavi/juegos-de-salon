@@ -11,7 +11,8 @@
  *
  *   COLOURS                      the paints to choose from (id → the body's colour); pink is the car's own
  *   NUMBER                       the numbers to choose from, 1…99; 17 is the car's own
- *   load(storage) / save(l)      the choice kept on this phone: { colour, number }
+ *   load(storage) / save(l)      the choice kept on this phone: { colour, number, pattern } (patterns.js;
+ *                                a prize this phone does not hold reads as plain)
  *   driver(storage)              the profile's { name, co }: the name as the car paints it (font5x7.js
  *                                `carText`, '' with no profile) and its country (ISO code, '' unknown)
  *   flagOf(co)                   the country's flag as an emoji ('' unknown)
@@ -20,11 +21,12 @@
  *   key(l)                       one string per livery (the scenes redraw the car when it changes)
  */
 import { carText } from './font5x7.js';
+import { cleanPattern, usable } from './patterns.js';
 import { leerYo } from '../../assets/js/jugador.js';
 
 export const COLOURS = { pink: '#ff2e88', red: '#e8302a', orange: '#ff8a1f', green: '#22b35e', blue: '#2f6bff', black: '#2a2a33' };
 export const NUMBER = { min: 1, max: 99 };
-export const DEFAULT = { colour: 'pink', number: 17 };
+export const DEFAULT = { colour: 'pink', number: 17, pattern: 'plain' };
 
 /**
  * A ghost's paint (the owner, 2026-12-02: «que el color de los autos de los fantasmas cambiase de
@@ -48,7 +50,8 @@ const KEY = 'juegos-de-salon:drift:livery';
 export function clean(l) {
   const colour = COLOURS[l?.colour] ? l.colour : DEFAULT.colour;
   const n = Math.round(Number(l?.number));
-  return { colour, number: n >= NUMBER.min && n <= NUMBER.max ? n : DEFAULT.number };
+  const p = cleanPattern(l?.pattern);
+  return { colour, number: n >= NUMBER.min && n <= NUMBER.max ? n : DEFAULT.number, pattern: usable(p) ? p : DEFAULT.pattern };
 }
 
 const isCountry = co => typeof co === 'string' && /^[A-Z]{2}$/.test(co);
@@ -81,7 +84,7 @@ export const current = () => {
 };
 export function choose(l) { now = clean(l); save(now); return current(); }
 
-export const key = l => `${l.colour}:${l.number}:${l.name || ''}:${l.co || ''}`;
+export const key = l => `${l.colour}:${l.pattern || 'plain'}:${l.number}:${l.name || ''}:${l.co || ''}`;
 
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const css = c => '#' + c.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');

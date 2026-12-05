@@ -27,7 +27,7 @@ import { cuentaRegresiva, cancelCountdown } from '../../assets/js/cuenta-regresi
 import { labAccess } from '../../assets/js/lab-access.js';
 import { backGuard, askLeave } from '../../assets/js/back-guard.js';
 import { GAME_ID, LOCALES } from './rules.js';
-import { TRACKS, STAGES, SPECIAL_IDS, VENUE_IDS, courseFor, loadDay, weekOf, courseName } from './tracks.js';
+import { TRACKS, STAGES, SPECIAL_IDS, VENUE_IDS, courseFor, loadDay, weekOf, daysToNextWeek, courseName } from './tracks.js';
 import * as E from './engine.js';
 import { escena } from './scene.js';
 import { escena3d } from './scene3d.js';
@@ -39,6 +39,8 @@ import { minimap, outline } from './minimap.js';
 import { raceAudio } from './audio.js';
 import { COLOURS, NUMBER, current as livery, choose as chooseLivery, flagOf, ghostColour } from './livery.js';
 import { carSprite } from './car2d.js';
+import { PATTERNS, usable, owned, own } from './patterns.js';
+import { wins, prizesFor } from './champions.js';
 import { garage } from './garage.js';
 import { scoreOf, sectors, squares } from './result.js';
 import { park, parked } from './finale.js';
@@ -245,6 +247,9 @@ function paintWeek() {
   box.classList.toggle('dr-week--plain', !name);
   shape.hidden = !name;
   $('#week-kicker').textContent = name ? T.weekKicker : '';
+  // (when the next course comes, the owner, 2026-12-04: «nuevo circuito en X días»)
+  const left = daysToNextWeek(Date.now());
+  $('#week-next').textContent = name ? (left === 1 ? T.weekNextOne : fmt(T.weekNext, { n: left })) : '';
   $('#week-name').textContent = name || '';
   box.setAttribute('aria-label', name ? fmt(T.thisWeek, { name }) : '');
   if (name) outline(shape, builtOf(def));
@@ -400,6 +405,8 @@ function renderLivery() {
   $('#livery-title').textContent = T.liveryTitle;
   const colours = $('#livery-colours'), num = $('#livery-number'), car = $('#livery-car'), who = $('#livery-who');
   colours.setAttribute('aria-label', T.liveryColour);
+  const patterns = $('#livery-patterns');
+  patterns.setAttribute('aria-label', T.liveryPattern);
   if (showroom === undefined) showroom = garage($('#livery-3d'));
   // Folded until it is opened: the head shows the car turning and what it carries
   const head = $('#livery-head');
@@ -412,7 +419,7 @@ function renderLivery() {
     showroom?.show(lv);
     // Folded, what the car carries: its colour, its number, its flag and name
     const driver = lv.name ? [flagOf(lv.co), lv.name].filter(Boolean).join(' ') : '';
-    $('#livery-line').textContent = [T.colours[lv.colour], lv.number, driver].filter(Boolean).join(' · ');
+    $('#livery-line').textContent = [T.colours[lv.colour], lv.pattern !== 'plain' && T.patterns[lv.pattern], lv.number, driver].filter(Boolean).join(' · ');
     // Where the name comes from: the profile; without one, a link to make it
     if (lv.name) who.textContent = T.liveryWho;
     else {
@@ -423,6 +430,16 @@ function renderLivery() {
       type: 'button', class: lv.colour === k ? 'on' : '', 'aria-pressed': String(lv.colour === k), 'aria-label': T.colours[k], 'data-colour': k,
       onClick: () => { SFX.tap(); set({ colour: k }); },
     }, el('span', { class: 'dr-dot', style: `--c: ${c}` }))));
+    // The design (patterns.js): the free ones, then the prizes, locked until the week is won
+    const locked = $('#livery-locked');
+    patterns.replaceChildren(...PATTERNS.map(k => {
+      const open = usable(k), on = lv.pattern === k;
+      return el('button', {
+        type: 'button', class: [on ? 'on' : '', open ? '' : 'locked'].filter(Boolean).join(' '), 'aria-pressed': String(on), 'data-pattern': k,
+        'aria-disabled': String(!open),
+        onClick: () => { SFX.tap(); if (open) { locked.hidden = true; set({ pattern: k }); } else { locked.textContent = T.liveryLocked[k]; locked.hidden = false; } },
+      }, (open ? '' : '🔒 ') + T.patterns[k]);
+    }));
     if (document.activeElement !== num) num.value = lv.number;
     // The car itself, pointing up as it races, from the race's own sprite (drawn y up, as the scenes do)
     const dpr = Math.min(3, window.devicePixelRatio || 1), h = car.clientHeight || 104, art = carSprite(h * dpr / 4.9, lv);
@@ -437,6 +454,24 @@ function renderLivery() {
   num.setAttribute('aria-label', T.liveryNumber); num.min = NUMBER.min; num.max = NUMBER.max;
   num.onchange = () => { set({ number: num.value }); num.value = livery().number; };
   paint();
+}
+
+/**
+ * The week's champion's prizes (champions.js): the weeks this profile won give the designs in order
+ * (Cuadros, Dorado, Bandera), kept on the phone; one just won opens «Tu auto» and says which.
+ */
+async function award() {
+  if (TEST) return;
+  const J = await jugador().catch(() => null), jid = J?.yo()?.jid;
+  if (!jid) return;
+  const won = prizesFor(await wins(J, jid).catch(() => 0)), had = owned(), fresh = won.filter(p => !had.includes(p));
+  if (!fresh.length) return;
+  own(won);
+  renderLivery();
+  const head = $('#livery-head'), locked = $('#livery-locked');
+  head.setAttribute('aria-expanded', 'true'); $('#livery-edit').hidden = false;
+  locked.textContent = T.liveryWon.replace('{d}', fresh.map(p => T.patterns[p]).join(', '));
+  locked.hidden = false;
 }
 
 /** What a run needs of the stage's scenery: its pits and its crowds. */
@@ -951,6 +986,7 @@ function init() {
   $('#orient-slot').replaceChildren(O.pickRow({ T, onPick: () => SFX.tap() }));
   refreshRivals();
   renderLivery();
+  award();
   renderResumeSlot(); renderTunedSlot();
   // The day's pool, when the panel chose it or a saved run is on it
   if (view.stage === 'day' || /^d\d/.test(store.load()?.track || '')) dayPool().then(renderResumeSlot).catch(() => {});

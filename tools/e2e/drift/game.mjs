@@ -57,6 +57,14 @@ for (const width of [375, 320]) {
   await b.evaluate("document.querySelector('#livery-colours [data-colour=green]').click(); const n = document.getElementById('livery-number'); n.value = '41'; n.dispatchEvent(new Event('change')); document.getElementById('livery-more').click(); 1");
   ok(await b.evaluate("(l => l.colour === 'green' && l.number === 42)(JSON.parse(localStorage.getItem('juegos-de-salon:drift:livery')))") && await b.evaluate("document.querySelector('#livery-colours [data-colour=green]').getAttribute('aria-pressed') === 'true' && document.getElementById('livery-number').value === '42'"), `${width}: the cover's car: green, 41 typed and + makes 42, kept on the phone`);
   ok(await b.evaluate("(c => c.width > 0 && c.height > c.width)(document.getElementById('livery-car'))"), `${width}: the cover's car is drawn, pointing up`);
+  // The design (patterns.js): ten, plain to start; a free one is kept, a prize stays locked and says how to win it
+  ok(await b.evaluate("document.querySelectorAll('#livery-patterns button').length === 10 && document.querySelector('#livery-patterns [data-pattern=plain]').getAttribute('aria-pressed') === 'true' && document.querySelectorAll('#livery-patterns [aria-disabled=true]').length === 3"), `${width}: the design: ten, plain on, three locked`);
+  await b.evaluate("document.querySelector('#livery-patterns [data-pattern=gold]').click(); 1");
+  ok(await b.evaluate("!document.getElementById('livery-locked').hidden && JSON.parse(localStorage.getItem('juegos-de-salon:drift:livery')).pattern === 'plain'"), `${width}: a locked design says how to win it and is not taken («${await b.evaluate("document.getElementById('livery-locked').textContent")}»)`);
+  await b.evaluate("document.querySelector('#livery-patterns [data-pattern=holo]').click(); 1");
+  ok(await b.evaluate("JSON.parse(localStorage.getItem('juegos-de-salon:drift:livery')).pattern === 'holo' && document.querySelector('#livery-patterns [data-pattern=holo]').getAttribute('aria-pressed') === 'true' && /Holográfico/.test(document.getElementById('livery-line').textContent)"), `${width}: the design: Holográfico taken, kept and in the folded line`);
+  await b.shot(`livery-design-${width}`);
+  await b.evaluate("document.querySelector('#livery-patterns [data-pattern=plain]').click(); 1");
   // The name on its flank is the profile's, never typed (the owner, 2026-12-01): without one, a link to make it
   ok(await b.evaluate("!document.getElementById('livery-name') && /perfil/.test(document.getElementById('livery-who').textContent) && !!document.querySelector('#livery-who a[href$=\"profile/\"]')"), `${width}: no profile: no name to type, a link to make one («${await b.evaluate("document.getElementById('livery-who').textContent")}»)`);
   ok(/^Verde · 42$/.test(await b.evaluate("document.getElementById('livery-line').textContent")), `${width}: no profile: the row reads the colour and the number`);
@@ -471,6 +479,8 @@ for (const width of [375, 320]) {
     ok(await b.evaluate("(w => w.contains(document.getElementById('ghost-rivals')) && document.getElementById('week-name').compareDocumentPosition(document.getElementById('ghost-rivals')) & Node.DOCUMENT_POSITION_FOLLOWING)(document.getElementById('week'))"), '320: rivals: the line sits in the week\'s card, under its name');
     // The card (the owner, 2026-12-04): the circuit on the left as tall as the text, the record's clock in yellow
     const card = JSON.parse(await b.evaluate("(s => JSON.stringify({ w: s.getBoundingClientRect().width, h: s.getBoundingClientRect().height, left: s.getBoundingClientRect().right <= document.querySelector('.dr-week-text').getBoundingClientRect().left, rec: !!document.querySelector('#ghost-rivals .dr-week-record b') }))(document.getElementById('week-shape'))"));
+    const next = await b.evaluate("document.getElementById('week-next').textContent");
+    ok(/^Nuevo circuito (mañana|en [2-7] días)$/.test(next), `320: cover: the week's card says when the next circuit comes («${next}»)`);
     ok(card.w >= 56 && card.h >= 56 && card.left && card.rec, `320: cover: the week's card, the circuit large on the left and the record's clock marked (${JSON.stringify(card)})`);
     await b.shot('mine-cover-320');
     // The week's course on the cover, its name and its shape (the owner, 2026-12-02: «Esta semana: Mercer Island»)
