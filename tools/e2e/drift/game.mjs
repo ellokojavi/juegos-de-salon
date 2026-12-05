@@ -28,11 +28,14 @@ const ok = (cond, msg) => { console.log((cond ? '✓ ' : '✗ ') + msg); if (!co
 // (STAGE_WEEK is found from the rotation, not written: a change to the weeks moved ss02 and this script raced a circuit, 2026-12-05)
 const { courseFor: weekCourse, SPECIAL_IDS: STAGE_IDS } = await import('../../../public/drift/tracks.js');
 const CIRCUIT_WEEK = '2026-12-02';
+// The phone upright for the runs that measure the thumb on an upright screen: a new phone plays sideways since 2026-12-05 (orient.js)
+const UPRIGHT = `localStorage.setItem('juegos-de-salon:drift:orient', '{"pick":"portrait"}'); 1`;
 const STAGE_WEEK = [...Array(30).keys()].map(w => new Date(Date.UTC(2026, 11, 9) + w * 7 * 864e5).toISOString().slice(0, 10))
   .find(d => STAGE_IDS.includes(weekCourse(Date.parse(d + 'T15:00:00Z'))));
 for (const width of [375, 320]) {
   const b = await launch({ port: 0, dir: OUT + '/p' + width, out: OUT, width, height: 700, clock: CIRCUIT_WEEK });
   await b.go(URL); await b.evaluate('localStorage.clear(); sessionStorage.clear(); 1');
+  await b.evaluate(UPRIGHT);
   // The 375 run plays the 2D fallback, as the lab's panel saves it; the 320 run the default: 3D (2D where this Chrome has no WebGL)
   // (the default controls since 2026-12-03: sliding, the car accelerating by itself; 70 px since 2026-12-04; checked on a new phone)
   if (width === 320) {
@@ -234,6 +237,7 @@ for (const width of [375, 320]) {
     // The default view (the redesign, 2026-11-28): 3D from behind the car, with no choice on the cover
     await b.go(URL);
     await b.evaluate("localStorage.clear(); 1");
+    await b.evaluate(UPRIGHT);
     await b.go(URL);
     ok(await b.evaluate("!document.getElementById('scene-pick')"), `${width}: the cover offers no 2D/3D choice: 3D is the game`);
     await b.shot(`cover-3d-${width}`);
@@ -357,7 +361,7 @@ for (const width of [375, 320]) {
   // phone races the run, the HUD shows the gap to it, the result shows the record
   await b.go(SITE + '/drift/?x');
   const made = await b.evaluate(`(async () => {
-    localStorage.clear(); sessionStorage.clear();
+    localStorage.clear(); sessionStorage.clear(); localStorage.setItem('juegos-de-salon:drift:orient', '{"pick":"portrait"}');
     const E = await import('/drift/engine.js'), T = await import('/drift/tracks.js'), Gh = await import('/drift/ghost.js');
     const track = E.buildTrack(T.TRACKS[T.courseFor(Date.now())]), g = E.newGame({ track, mode: 'play' }), rec = Gh.recorder();
     for (let i = 0; i < 120 * 400 && g.mode !== 'done'; i++) { E.step(g, E.autopilot(g)); rec.add(g); }
@@ -447,7 +451,7 @@ for (const width of [375, 320]) {
   if (width === 320) {
     await b.go(SITE + '/drift/?x');
     const seeded = JSON.parse(await b.evaluate(`(async () => {
-      localStorage.clear(); sessionStorage.clear();
+      localStorage.clear(); sessionStorage.clear(); localStorage.setItem('juegos-de-salon:drift:orient', '{"pick":"portrait"}');
       const E = await import('/drift/engine.js'), T = await import('/drift/tracks.js'), Gh = await import('/drift/ghost.js');
       const P = await import('/drift/pacer.js'), R = await import('/drift/rivals.js');
       const track = E.buildTrack(T.TRACKS[T.courseFor(Date.now())]), k = R.boardKey(track), ke = R.everKey(track);
@@ -606,6 +610,7 @@ for (const width of [375, 320]) {
     ok(/^🏁 Da 2 vueltas/.test(await b.evaluate("document.getElementById('how').children[0].textContent")) && await b.evaluate("!document.getElementById('course-pick')"), '320: a circuit\'s week: its goal is two laps');
     const sb = await launch({ port: 0, dir: OUT + '/stage320', out: OUT, width: 320, height: 700, clock: STAGE_WEEK });
     await sb.go(SITE + '/drift/?z'); await sb.evaluate('localStorage.clear(); sessionStorage.clear(); 1');
+    await sb.evaluate(UPRIGHT);
     await sb.go(SITE + '/drift/?z');
     ok(await sb.evaluate("!document.getElementById('course-pick') && !document.querySelector('[data-course]')"), '320: stage: no choice of circuit or stage on the cover: the week\'s course');
     ok(await sb.evaluate("(c => ['#livery', '#btn-play'].every(q => c.compareDocumentPosition(document.querySelector(q)) & Node.DOCUMENT_POSITION_FOLLOWING))(document.getElementById('ghost-rivals'))"), '320: stage: who the run races comes first, every choice above «Empezar»');
@@ -637,6 +642,7 @@ for (const width of [375, 320]) {
 for (const [w, h] of [[844, 390], [390, 844]]) {
   const fb = await launch({ port: 0, dir: OUT + `/finish${w}`, out: OUT, width: w, height: h, clock: CIRCUIT_WEEK });
   await fb.go(SITE + '/drift/?z'); await fb.evaluate('localStorage.clear(); sessionStorage.clear(); 1');
+  await fb.evaluate(UPRIGHT);
   await fb.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 9, tuning: {}, view: { ghost: 'mine' } })); 1`);
   await fb.go(SITE + '/drift/?z');
   await fb.evaluate("document.getElementById('btn-play').click(); 1");
@@ -672,7 +678,7 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
   const frame = async () => JSON.parse(await ob.evaluate("(s => JSON.stringify({ w: s.clientWidth, h: s.clientHeight, canvas: [document.querySelector('#stage canvas').clientWidth, document.querySelector('#stage canvas').clientHeight] }))(document.getElementById('stage'))"));
   ok(await ob.until("document.querySelectorAll('#orient-pick button').length === 2", 5000), `orient ${w}: the cover offers «Vertical» and «Horizontal»`);
   const cover = JSON.parse(await ob.evaluate("(p => JSON.stringify({ on: document.querySelector('#orient-pick .on')?.dataset.pick, names: [...document.querySelectorAll('#orient-pick button')].map(b => b.getAttribute('aria-label')), pick: [p.left, p.right, p.top, p.bottom].map(Math.round), play: (b => [b.left, b.right, b.top, b.bottom].map(Math.round))(document.getElementById('btn-play').getBoundingClientRect()), small: Math.min(...[...document.querySelectorAll('#orient-pick button')].map(b => Math.min(b.offsetWidth, b.offsetHeight))) }))(document.getElementById('orient-pick').getBoundingClientRect())"));
-  ok(cover.on === 'portrait' && cover.names.join('|') === 'Vertical|Horizontal', `orient ${w}: a new phone plays upright (${JSON.stringify(cover)})`);
+  ok(cover.on === 'landscape' && cover.names.join('|') === 'Vertical|Horizontal', `orient ${w}: a new phone plays sideways (the owner, 2026-12-05) (${JSON.stringify(cover)})`);
   const words = JSON.parse(await ob.evaluate("(b => JSON.stringify({ fits: b.scrollWidth <= b.clientWidth, lines: Math.round(b.getBoundingClientRect().height / parseFloat(getComputedStyle(b).lineHeight || '0')) || 1, caps: [...document.querySelectorAll('#orient-pick .dr-orient-cap')].map(c => [c.textContent, c.scrollWidth <= c.parentElement.clientWidth]) }))(document.getElementById('btn-play'))"));
   ok(words.fits && words.caps.map(c => c[0]).join('|') === 'Vertical|Horizontal' && words.caps.every(c => c[1]), `orient ${w}: «Empezar» whole on its line; each phone named under it, inside its button (${JSON.stringify(words)})`);
   ok(cover.pick[0] >= cover.play[1] && cover.pick[1] <= w && Math.abs(cover.pick[2] - cover.play[2]) <= 8 && cover.small >= 44, `orient ${w}: the choice beside «Empezar», in its row, inside the screen, its buttons 44 px at least`);
