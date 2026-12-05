@@ -66,23 +66,24 @@ const drive = driver(LEVELS.expert, { reach: 70, seed: `clip:${id}` });
 // turn, one dissolving into the next. Each venue draws this very track (its points, its hills) dressed as
 // itself, so the car never leaves its road; the real venue circuits differ in width and bends, not shown here.
 // Without it, the track's own setting.
-// (each venue may name its share of the loop and its weather, `city:1.6:rain`: 1 and clear by default; the game
-// rolls a weather per race, weather.js, which would put rain on the desert)
-const VENUES = (q.get('venues') || track.setting).split(',').map(x => x.split(':')).map(([v, w, sky]) => ({ v, w: +(w || 1), sky: sky || 'clear' }));
+// (each venue may name its share of the loop, its weather and its hour, `city:1.6:rain:morning`: 1, clear and
+// the clock's hour by default; the game rolls a weather per race, weather.js, which would put rain on the desert,
+// and lights a venue by the player's clock, daylight.js, so a clip shot at another hour looks different: pin it)
+const VENUES = (q.get('venues') || track.setting).split(',').map(x => x.split(':')).map(([v, w, sky, hour]) => ({ v, w: +(w || 1), sky: sky || 'clear', hour }));
 const WSUM = VENUES.reduce((a, x) => a + x.w, 0);
 const START = VENUES.map((x, i) => VENUES.slice(0, i).reduce((a, y) => a + y.w, 0) / WSUM * (SECONDS - 0.8));
 const MIX = 0.6;   // s each dissolve takes
 const LOOP = SECONDS - 0.8;   // the loop drift-clip.mjs keeps: the take from 0.8 s, its last 0.8 s faded into its start
 const view = loadTuning();
 const stage = document.getElementById('stage');
-const shows = VENUES.map(({ v, sky }) => {
+const shows = VENUES.map(({ v, sky, hour }) => {
   const box = Object.assign(document.createElement('div'), { className: 'venue' });
   const canvas = Object.assign(document.createElement('canvas'), { className: 'dr-canvas' });
   box.append(canvas); stage.append(box);
   const sc = escena3d(canvas); sc.resize();
   // (the run seen through this venue: the same state, its track dressed as the venue)
   const vt = { ...track, setting: v };
-  return { v, box, sc, look: { ...view, weather: sky }, gv: new Proxy(g, { get: (o, k) => (k === 'track' ? vt : o[k]) }) };
+  return { v, box, sc, look: { ...view, weather: sky, ...(hour ? { hour } : {}) }, gv: new Proxy(g, { get: (o, k) => (k === 'track' ? vt : o[k]) }) };
 });
 let t = 0;
 // Each venue's share of the loop, and how opaque it is at loop time τ (the next one dissolves in over it)
