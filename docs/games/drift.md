@@ -25,6 +25,19 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   read; `tuning`; `scene`; `audio`; `autopilot(on)`, `pause()`, `unpause()`, `restart()`, `drive()` to
   finish the run at once).
 
+## Launch (prepared in steps, 2026-12-04)
+
+Not launched. The owner's plan: launching it is only turning `flags/drift` on, after three PRs.
+1. **Done here:** Rankings' global table `drift` gets every clean run on the week's course (`result.js`
+   `globalEntry`: the score 0 to 100 and the time scaled to an 80 s course, × 80 s / the course's gold; the
+   owner, 2026-12-04), so the best carries from week to week; the privacy page's line (`game: 'drift'`),
+   shown once the game is in the catalogue and not hidden.
+2. **When the owner's tuning is done:** the move to `/drift/` (the lab path a bridge), its catalogue entry
+   as a La Copa game (`SUELTOS`, so its table is `drift` with no `SOLO_TABLES` row), `copa` and `unoAlDia`,
+   the `FLAGS` row with its 🚀 (not before: flipping it would launch nothing), its e2e, and
+   `launch-check.mjs drift --screens` green.
+3. The splash and the hour.
+
 ## Reglas
 
 - **Two laps in the shortest time** (three until a tester, 2026-12-01: «se torna un poco aburrido en la segunda vuelta»), against ghosts (the cover's choice, below). The time that counts is the race clock,

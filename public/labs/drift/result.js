@@ -32,6 +32,20 @@ export function scoreOf(ms, medals) {
   return Math.max(0, Math.round(SCORE.bronze - 30 * (ms - bronze) / gap));
 }
 
+/** The standard course of the global table: every run's time is told as if raced on an 80 s course. */
+export const STANDARD_MS = 80000;
+/**
+ * The run's row on Rankings' global table (`drift`, the owner, 2026-12-04): each week brings another
+ * course, and the courses differ in length (the expert's time from 72 s to 83 s), so the table keeps the
+ * score above (0 to 100, the same on every course) and the time scaled to a standard course: the time
+ * × 80 s / the course's gold (the simulated expert's time). The best stays from one week to the next.
+ */
+export function globalEntry(ms, medals) {
+  const s = scoreOf(ms, medals);
+  if (s === null || !(medals.gold > 0) || !(ms > 0)) return null;
+  return { s, ms: Math.round(ms * STANDARD_MS / medals.gold) };
+}
+
 /** Where (m along the race) gate `i` of the run is: a lap's last gate is its line, at the lap's end. */
 const gateAt = (track, i) => {
   const n = track.gates.length, lap = Math.floor(i / n), k = i % n;

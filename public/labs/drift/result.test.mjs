@@ -61,3 +61,16 @@ ok('a ghost kept before it timed its gates: read off its poses, never red agains
 });
 
 console.log(`${n} tests, all green`);
+
+// The global table (the owner, 2026-12-04): the score, and the time scaled to an 80 s course
+{
+  const { globalEntry, STANDARD_MS } = await import('./result.js');
+  const m = { gold: 72000, silver: 81000, bronze: 90000 };
+  assert.deepEqual(globalEntry(72000, m), { s: 100, ms: STANDARD_MS });
+  const short = globalEntry(79200, m), long = globalEntry(79200 * 83 / 72, { gold: 83000, silver: 83000 * 1.125, bronze: 83000 * 1.25 });
+  assert.equal(short.ms, 88000);
+  // The same pace on a short course and a long one ranks the same
+  assert.ok(Math.abs(short.ms - long.ms) <= 1 && short.s === long.s);
+  assert.equal(globalEntry(80000, null), null);
+  console.log('ok · globalEntry');
+}

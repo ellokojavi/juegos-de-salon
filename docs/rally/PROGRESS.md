@@ -48,7 +48,7 @@ answer and its date here; a decision that sets a policy someone could undo also 
 | 5 | Controls: two halves with auto-throttle, or something else. | in 1.2, by playing | Two halves, auto-throttle. | Not auto-throttle (the owner, 2026-11-26: it pulls all the time and braking into a bend is impossible). **Wheel and pedal** (default), with one finger in 🔧; the brake held when stopped reverses. «Me gusta», 2026-11-26 |
 | 6 | Penalties: a missed gate and a reset. | in 1.3 | +10 s and +5 s. | The recommended: +10 s and +5 s. 2026-11-26 |
 | 7 | How often the stage changes. | before 1.3 | One stage a week, the same for everyone. | **One circuit a week**, the same for everyone. 2026-11-27 |
-| 8 | Does the game record scores in Rankings? | before 1.5 | Yes: the table `drift`, score 0 to 100 against par, then time. | **Yes, by time** (the week's circuit). 2026-11-27 |
+| 8 | Does the game record scores in Rankings? | before 1.5 | Yes: the table `drift`, score 0 to 100 against par, then time. | **Yes, by time** (the week's circuit). 2026-11-27. **One global table** `drift` over every week (the owner, 2026-12-04): the score (`result.js` `scoreOf`) and the time scaled to an 80 s course (× 80 s / the course's gold, `globalEntry`), since the courses' expert times run from 72 to 83 s; the cover keeps each course's board and its weekly winner. |
 | 9 | The bar for the lab verdict. | before 1.6 | Half or more of the testers who finish a run start a second one in the same visit, over at least 10 testers. | |
 | 10 | After 1.6: launch, iterate, park, or path 2. | at 1.6 | Depends on the number. | |
 | 11 | The renderer for path 2: our own small WebGL renderer, or Three.js vendored. | at 2.0, with measurements | Our own. | |
@@ -86,6 +86,7 @@ A feature that tempts a phase beyond its exit list is written here instead of bu
 
 Newest first. One or two lines: the date (Pacific), what happened, what changed in the design.
 
+- **2026-12-04** · The owner: launch prep in three PRs (now, without moving the game; when the tuning is done, the move to `/drift/` with its catalogue entry, flag, La Copa and Uno al día; then the splash and the hour). PR 1: a clean run on the week's course also goes on Rankings' global table `drift` (`globalEntry`, silent: the result already says its place on the course's board), and the privacy page's line for its board and ghosts, shown once it is launched.
 - **2026-12-02** · A tester: the car swapped sides at once, so a counter-steer anticipated as in a rally put it into the other barrier. A turn from one side to the other now builds up over `swapTime` 0.3 s (`car.load`, the car's weight, still leaning the old way); the turn-in from straight stays crisp (`gripTime` 0: 0.06 s already sent the simulated drivers into the barrier). Both on the 🔧 panel. The tester liked the barrier's cost to speed and turbo: kept.
 
 - **2026-12-02** · The owner: a weekly ranking (each board keyed by its week, `c07b2970-1680`), «Esta semana: Lomas Suaves» with the course's shape on the cover, every course a place name; the rivals' line under the choice, computers in words («Daddy y dos computadores con niveles distintos»); control at «¡A jugar!», a thumb held through the count drives at once.
