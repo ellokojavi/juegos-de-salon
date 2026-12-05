@@ -191,7 +191,7 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
   nothing.
 - **The streak** (the owner's «otro tipo de incentivo»): each turbo fired after another with no hit
   between burns 20 % longer, up to 60 % at the fourth (`streakStep`, `streakMax`); the turbo's name pops
-  with «🔥 Racha de n turbos» under it. A hit ends it, and says so («💥 Se cortó la racha»).
+  with «🔥 nx» under it («🔥 nx!» from 5 on; the owner, 2026-12-04). A hit ends it, and says so («💥 Se cortó la racha»).
 - **The kerb and the barrier** (decision 26): 1.5 m of kerb each side (a wheel on it drags), then a
   barrier, the whole lap. A car into it keeps the speed it has along it, less what the hit costs (a
   fifth of its speed from 6 m/s into it, a third more over 12 m/s: a hard hit, which stops a car that

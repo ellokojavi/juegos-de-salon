@@ -77,9 +77,17 @@
              2026-12-02: one a week, all alike, so the weeks' times compare). Every choice sits above
              «Empezar» (the owner, 2026-12-01) -->
         <!-- The week's course, its name and its shape (the owner, 2026-12-02: «Esta semana: Mercer Island») -->
-        <div class="dr-week" id="week" hidden><canvas class="dr-week-shape" id="week-shape" aria-hidden="true"></canvas><span id="week-name"></span></div>
-        <!-- Who the run races, under the week: the record and the rivals above it (the owner, 2026-12-04: no choice) -->
-        <p class="dr-rivals" id="ghost-rivals" aria-live="polite" hidden></p>
+        <!-- One card (the owner, 2026-12-04: «que le dé prominencia al mapa»): the circuit large on the left, as
+             tall as the text; on the right the week's name, whom you race and your record -->
+        <div class="dr-week" id="week" hidden>
+          <canvas class="dr-week-shape" id="week-shape" aria-hidden="true"></canvas>
+          <div class="dr-week-text">
+            <span class="dr-week-kicker" id="week-kicker"></span>
+            <span class="dr-week-name" id="week-name"></span>
+            <!-- Who the run races: the record and the rivals above it (the owner, 2026-12-04: no choice) -->
+            <p class="dr-rivals" id="ghost-rivals" aria-live="polite"></p>
+          </div>
+        </div>
         <!-- The car (the redesign B1; the owner, 2026-12-01: above «Jugar», seen from above and turning in
              3D): its colour, its number, the name on its flank, kept on this phone. Folded it is one row,
              the car turning and what it carries, so «Jugar» stays above the fold; open, the car larger,
@@ -142,8 +150,9 @@
         <div class="dr-turbo" id="turbo" aria-hidden="true" hidden><i></i><i></i><i></i></div>
         <div class="dr-edge">
           <button type="button" class="icon-btn" id="btn-pause">⏸</button>
-          <button type="button" class="icon-btn" id="btn-tune" hidden>🔧</button>
           <canvas class="dr-map" id="map" width="76" height="76" aria-hidden="true"></canvas>
+          <!-- (under the map: it leaves for everyone in production, the owner, 2026-12-04) -->
+          <button type="button" class="icon-btn" id="btn-tune" hidden>🔧</button>
         </div>
         <p class="dr-hint" id="hint"></p>
         <div class="dr-pause" id="pause" hidden>

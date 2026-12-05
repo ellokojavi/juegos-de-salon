@@ -680,6 +680,40 @@ function gateMesh(gt, finish, e = 0, m = new Mesh()) {
   return m;
 }
 
+/**
+ * The brake lights' flare, in the car's frame, from the lights' own mesh (`brake`, car3d.js): a soft red halo
+ * round each light, wider than it and just behind it, and a glow on the road behind the car (see-through).
+ */
+export function brakeFlare(brake) {
+  const m = new Mesh(), p = brake.p;
+  let x = Infinity, z0 = Infinity, z1 = -Infinity, yl = [Infinity, -Infinity], yr = [Infinity, -Infinity];
+  for (let i = 0; i < p.length; i += 3) {
+    x = Math.min(x, p[i]); z0 = Math.min(z0, p[i + 2]); z1 = Math.max(z1, p[i + 2]);
+    const side = p[i + 1] < 0 ? yl : yr;
+    side[0] = Math.min(side[0], p[i + 1]); side[1] = Math.max(side[1], p[i + 1]);
+  }
+  if (!Number.isFinite(x)) return m;
+  const zc = (z0 + z1) / 2, red = rgb(COLOURS.brakeOn);
+  for (const [a, b] of [yl, yr]) {
+    const yc = (a + b) / 2, hw = (b - a) / 2;
+    // Three layers, each wider and fainter, the core almost white-hot
+    for (const [k, alpha, hot] of [[2.6, 0.22, 0], [1.7, 0.4, 0], [1.05, 0.85, 0.45]]) {
+      const c = [red[0] + (1 - red[0]) * hot, red[1] + (1 - red[1]) * hot, red[2] + (1 - red[2]) * hot, alpha];
+      const w = hw * k + 0.04 * k, h = (z1 - z0) / 2 * k + 0.03 * k, xx = x - 0.02;
+      m.quad([xx, yc - w, zc - h], [xx, yc + w, zc - h], [xx, yc + w, zc + h], [xx, yc - w, zc + h], c);
+      m.quad([xx, yc - w, zc - h], [xx, yc - w, zc + h], [xx, yc + w, zc + h], [xx, yc + w, zc - h], c);
+    }
+  }
+  // The glow on the road behind: a fan from the bumper, fading out 2.5 m back
+  const zr = AXLE_Z - TYRE_R + 0.03, half = Math.max(yr[1], -yl[0]) + 0.2;
+  for (let k = 0; k < 6; k++) {
+    const t0 = k / 6, t1 = (k + 1) / 6, a = 0.32 * (1 - t0);
+    const x0 = x - t0 * 2.5, x1 = x - t1 * 2.5, w0 = half * (1 + t0 * 0.4), w1 = half * (1 + t1 * 0.4);
+    m.quad([x0, -w0, zr], [x0, w0, zr], [x1, w1, zr], [x1, -w1, zr], [...red, a]);
+  }
+  return m;
+}
+
 /* ---------------- The scene ---------------- */
 export function escena3d(canvas) {
   let world = null, carBufs = null, carKey = '', gateBufs = null, dyn = null, fanBufs = null, fanKey = '', crewBufs = null, pitFanBufs = null, crewColour = '', flagBufs = null, pickBufs = null, ghostBufs = null, bannerBufs = null, waterBuf = null, glowBuf = null, cheerRun = null, cheerOff = 0, back = null;
@@ -797,7 +831,9 @@ export function escena3d(canvas) {
     if (carBufs && carKey === liveryKey(lv)) return;
     if (carBufs) Object.values(carBufs).forEach(b => R.free(b));
     carKey = liveryKey(lv);
-    carBufs = Object.fromEntries(Object.entries(carMeshes(lv)).map(([k, m]) => [k, R.buffer(m)]));
+    const parts = carMeshes(lv);
+    carBufs = Object.fromEntries(Object.entries(parts).map(([k, m]) => [k, R.buffer(m)]));
+    carBufs.flare = R.buffer(brakeFlare(parts.brake));
     // The crowd's banners carry what the car carries, the profile's flag and name, each with its own cheer
     // (rules.js `cheers`, in the page's language; props3d.js)
     bannerBufs?.forEach(b => R.free(b));
@@ -1138,6 +1174,10 @@ export function escena3d(canvas) {
     R.draw(carBufs.lights, { m: M, lit: 0 });
     const braking = car.brake > 0.05 && vf > 0.5;
     R.draw(carBufs.brake, { m: M, lit: 0, tint: [...rgb(braking ? COLOURS.brakeOn : COLOURS.brakeOff), 1] });
+    // With no brake cue on the screen (the 🔧 panel's 🚫), the brake lights say it: a red halo round each
+    // light and a red glow on the road behind, as strong as the brake (the owner, 2026-12-04: «más notoriedad
+    // a las luces rojas de freno al frenar para cuando la opción 🚫 Nada está activa»)
+    if (braking && viewOpts.cue === 'none' && carBufs.flare) R.draw(carBufs.flare, { m: M, lit: 0, depth: false, tint: [1, 1, 1, 0.45 + 0.55 * Math.min(1, car.brake)] });
     // The wheels: the front ones turn with the steering (steer +1 is right: the heading decreases)
     const steerA = -(car.steer || 0) * 0.5;
     for (const [fx, front] of [[CAR_L * 0.31, true], [-CAR_L * 0.3, false]]) for (const side of [-1, 1]) {

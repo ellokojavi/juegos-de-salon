@@ -257,7 +257,7 @@ for (const width of [375, 320]) {
     await b.go(URL);
     await b.evaluate("document.getElementById('btn-play').click(); 1");
     ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 7000), `${width}: auto: the stage opens`);
-    ok(/aceleras solo/.test(await b.evaluate("document.getElementById('hint').textContent")), `${width}: auto: the hint says the car accelerates by itself`);
+    ok((t => /A los lados: giras/.test(t) && t.split('|').length === 2)(await b.evaluate("[...document.querySelectorAll('#hint span')].map(x => x.textContent).join('|')")), `${width}: auto: the hint is two lines, steering and drifting (the owner, 2026-12-04)`);
     const gas = async () => JSON.parse(await b.evaluate('JSON.stringify(window.__drift.input)')).go;
     ok(await gas() === false && await b.evaluate("window.__drift.g.mode === 'ready'"), `${width}: auto: before the first touch the car waits`);
     await at('pointerdown', sb.x + sb.width / 2);
@@ -468,11 +468,14 @@ for (const width of [375, 320]) {
     ok(!(await b.evaluate("!!document.getElementById('ghost-pick')")), '320: rivals: no choice of whom to race');
     const lines = JSON.parse(await b.evaluate("JSON.stringify([...document.querySelectorAll('#ghost-rivals span')].map(s => s.textContent.replace(/\\u00a0/g, ' ')))"));
     ok(lines[0] === `Juegas contra ti mismo y 2 jugadores mejores: ${rv[0].n} y ${rv[1].n}.` && /^Tu récord: \d+:\d{2}\.\d$/.test(lines[1]), `320: rivals: the cover says exactly who, and the record's time (${JSON.stringify(lines)})`);
-    ok(await b.evaluate("document.getElementById('week').nextElementSibling?.id === 'ghost-rivals'"), '320: rivals: the line sits right under the week');
+    ok(await b.evaluate("(w => w.contains(document.getElementById('ghost-rivals')) && document.getElementById('week-name').compareDocumentPosition(document.getElementById('ghost-rivals')) & Node.DOCUMENT_POSITION_FOLLOWING)(document.getElementById('week'))"), '320: rivals: the line sits in the week\'s card, under its name');
+    // The card (the owner, 2026-12-04): the circuit on the left as tall as the text, the record's clock in yellow
+    const card = JSON.parse(await b.evaluate("(s => JSON.stringify({ w: s.getBoundingClientRect().width, h: s.getBoundingClientRect().height, left: s.getBoundingClientRect().right <= document.querySelector('.dr-week-text').getBoundingClientRect().left, rec: !!document.querySelector('#ghost-rivals .dr-week-record b') }))(document.getElementById('week-shape'))"));
+    ok(card.w >= 56 && card.h >= 56 && card.left && card.rec, `320: cover: the week's card, the circuit large on the left and the record's clock marked (${JSON.stringify(card)})`);
     await b.shot('mine-cover-320');
     // The week's course on the cover, its name and its shape (the owner, 2026-12-02: «Esta semana: Mercer Island»)
-    const week = await b.evaluate("document.getElementById('week').hidden ? '' : document.getElementById('week-name').textContent");
-    ok(/^Esta semana: \S/.test(week) && await b.evaluate("(c => c.width > 0 && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0))(document.getElementById('week-shape'))"), `320: cover: the week's course by name, its shape drawn («${week}»)`);
+    const week = await b.evaluate("document.getElementById('week').hidden ? '' : document.getElementById('week').getAttribute('aria-label')");
+    ok(/^Esta semana: \S/.test(week) && await b.evaluate("document.getElementById('week-kicker').textContent === 'Esta semana' && !!document.getElementById('week-name').textContent") && await b.evaluate("(c => c.width > 0 && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0))(document.getElementById('week-shape'))"), `320: cover: the week's course by name, its shape drawn («${week}»)`);
     ok(await b.evaluate(`(k => /^[a-z0-9]{1,12}-[0-9]{2,5}$/.test(k) && /[a-z]\\d{4}-/.test(k))('${seeded.k}')`), `320: the board is the week's (${seeded.k})`);
     ok(await b.evaluate(`(r => r?.t === ${seeded.me})(JSON.parse(localStorage.getItem('juegos-de-salon:prueba:records-db')).driftTimes['${seeded.k}']['${seeded.jid}'])`), '320: rivals: the record on this phone went up to the board');
     // The circuit's ranking on the cover (the owner, 2026-12-01): the first three with their medals, among
