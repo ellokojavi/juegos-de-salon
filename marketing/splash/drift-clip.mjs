@@ -3,7 +3,7 @@
 //
 //   node marketing/splash/drift-clip.mjs [--w 540 --h 540] [--from 16.5 --seconds 12.5] [--name drift]
 //                                        [--venues woods,meadow,…] [--root <a tree whose public/ the scene draws>]
-//                                        [--split <seconds> --crf 28]
+//                                        [--split <seconds> --crf 28 --crf2 32]
 //
 // `--venues`: the same road dressed as each venue in turn, one dissolving into the next. `--root`: the game's
 // files from another tree (a branch's `git archive`, to shoot venues not yet on main); the page is this one's.
@@ -13,6 +13,7 @@
 // /tmp/drift-clip/<name>.json: each frame's { t, drifting, level, boost } (for words timed to the clip).
 // `--split s`: the loop in two files instead of one, <name>-1.mp4 (its first s seconds) and <name>-2.mp4 (the rest),
 // so a page can start with the first while the second is still on its way (the launch splash plays 1, 2, 1, 2…).
+// `--crf2`: the second part's own quality (the owner, 2026-12-05: 2.0 MB at 32, behind the points' bands it does not show).
 import { mkdirSync, rmSync, writeFileSync, readFileSync, existsSync, statSync, copyFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { execFileSync } from 'node:child_process';
@@ -27,7 +28,7 @@ const W = +arg('w', 540), H = +arg('h', 540), NAME = arg('name', 'drift');
 const OUT = `/tmp/drift-clip/${NAME}`;
 const GAME = arg('root', ROOT);
 const XF = 0.8;
-const SPLIT = +arg('split', 0), CRF = arg('crf', '26');
+const SPLIT = +arg('split', 0), CRF = arg('crf', '26'), CRF2 = arg('crf2', CRF);
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
 const server = createServer((req, res) => {
@@ -68,8 +69,8 @@ try {
     '-filter_complex', `[0]scale=${W}:${H}:flags=lanczos,split[a][b];[a]trim=start_frame=${B},setpts=PTS-STARTPTS[main];[b]trim=end_frame=${B},setpts=PTS-STARTPTS[head];[main][head]xfade=transition=fade:duration=${XF}:offset=${(len - XF).toFixed(3)},format=yuv420p[v]`,
     '-map', '[v]', '-c:v', 'libx264', '-preset', 'slow', '-crf', SPLIT ? '12' : CRF, '-movflags', '+faststart', '-an', SPLIT ? `${OUT}/loop.mp4` : clip]);
   // Split: each part from the near-lossless loop, a keyframe at its start, so the page can join them without a seam
-  const parts = SPLIT ? [[`${NAME}-1.mp4`, ['-t', String(SPLIT)]], [`${NAME}-2.mp4`, ['-ss', String(SPLIT)]]] : [];
-  for (const [file, cut] of parts) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', `${OUT}/loop.mp4`, ...cut, '-c:v', 'libx264', '-preset', 'slow', '-crf', CRF, '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', join(DEST, file)]);
+  const parts = SPLIT ? [[`${NAME}-1.mp4`, ['-t', String(SPLIT)], CRF], [`${NAME}-2.mp4`, ['-ss', String(SPLIT)], CRF2]] : [];
+  for (const [file, cut, crf] of parts) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', `${OUT}/loop.mp4`, ...cut, '-c:v', 'libx264', '-preset', 'slow', '-crf', crf, '-pix_fmt', 'yuv420p', '-movflags', '+faststart', '-an', join(DEST, file)]);
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', `${OUT}/f/${String(B).padStart(4, '0')}.jpg`, '-vf', `scale=${W}:${H}`, '-q:v', '4', join(DEST, `${NAME}-start.jpg`)]);
   const still = log.findIndex((s, i) => i > n * 0.4 && s.level >= 2) ;
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', `${OUT}/f/${String(still > 0 ? still : Math.floor(n * 0.6)).padStart(4, '0')}.jpg`, '-vf', `scale=${W}:${H}`, '-q:v', '4', join(DEST, `${NAME}.jpg`)]);
