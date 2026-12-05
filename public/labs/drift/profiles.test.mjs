@@ -13,7 +13,6 @@ import { VENUE_CIRCUITS } from './circuits-venues.js';
 import { MERCER } from './mercer.js';
 import { SETTINGS } from './scenery.js';
 
-const { DAILY } = await import('./circuits-day.js');
 const NAMES = Object.keys(PROFILES), APART = 3;
 // (two ranges [a, b] and [c, d] are apart when one ends before the other begins)
 const apart = ([a, b], [c, d]) => b < c || d < a;
@@ -27,12 +26,12 @@ for (let i = 0; i < NAMES.length; i++) for (let j = i + 1; j < NAMES.length; j++
 console.log('✓ every pair of profiles apart in 3 measures or more:\n  ' + table.join('\n  '));
 
 // Every circuit inside its profile's rules: the rally's 40, the venues' and the island's
-for (const c of [...CIRCUITS, ...DAILY, ...VENUE_CIRCUITS, MERCER]) {
+for (const c of [...CIRCUITS, ...VENUE_CIRCUITS, MERCER]) {
   const broken = breaks(PROFILE_OF[c.setting], measure(buildTrack(c)));
   assert.deepEqual(broken, [], `${c.id} (${c.setting}): ${broken.join('; ')}`);
 }
 assert.equal(MERCER.setting, 'island', 'Mercer Island on its island');
-console.log(`✓ the ${CIRCUITS.length + DAILY.length} rally circuits, the ${VENUE_CIRCUITS.length} venues' and Mercer Island keep inside their profiles' rules`);
+console.log(`✓ the ${CIRCUITS.length} rally circuits, the ${VENUE_CIRCUITS.length} venues' and Mercer Island keep inside their profiles' rules`);
 
 // One circuit of each venue, in VENUES' order, in its own setting, with its own road
 assert.deepEqual(VENUE_CIRCUITS.map(c => c.setting), VENUES);
@@ -56,7 +55,7 @@ console.log('✓ the four venues: one circuit each, its own road and what only i
 // roja/cerrada al menos»): a bend of grade 1 (notes.js, under 42 m), the one every driver brakes for
 const { paceNotes } = await import('./notes.js');
 const { TRACKS } = await import('./tracks.js');
-for (const c of [...Object.values(TRACKS).filter(c => c.id !== 'test'), ...DAILY]) {
+for (const c of [...Object.values(TRACKS).filter(c => c.id !== 'test')]) {
   assert.ok(paceNotes(buildTrack(c)).some(n => n.grade === 1), `${c.id} (${c.setting}): no red bend (grade 1)`);
 }
 console.log('✓ every course has a red bend');

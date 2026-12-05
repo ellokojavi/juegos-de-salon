@@ -1,8 +1,8 @@
 /**
  * Drift: draws the circuits (docs/rally/v2/handling.md §6). A circuit is a closed lap of straights and
  * arcs the engine expands (tracks.js), raced twice, the same for everyone; this tool draws each
- * from a seed, keeps only the draws that meet the standards below, and writes two pools: the week's
- * (circuits.js) and the day's (circuits-day.js); and a third, the special stages (specials.js): roads
+ * from a seed, keeps only the draws that meet the standards below, and writes the week's pool
+ * (circuits.js; La Copa, Uno al día and Duels race any course at random, tracks.js randomCourse); and, the special stages (specials.js): roads
  * from A to B raced once, with the same standards but the closing and the pits (the rally turn, 2026-12-01).
  *
  *   node tools/generators/drift-tracks.mjs            writes the pools (a minute or two)
@@ -61,11 +61,10 @@ import { paceNotes } from '../../public/labs/drift/notes.js';
 import { PROFILES, PROFILE_OF, VENUES, measure, breaks } from '../../public/labs/drift/profiles.js';
 
 const OUT = fileURLToPath(new URL('../../public/labs/drift/circuits.js', import.meta.url));
-const OUT_DAY = fileURLToPath(new URL('../../public/labs/drift/circuits-day.js', import.meta.url));
 const OUT_SPECIAL = fileURLToPath(new URL('../../public/labs/drift/specials.js', import.meta.url));
 const OUT_VENUES = fileURLToPath(new URL('../../public/labs/drift/circuits-venues.js', import.meta.url));
-/** The pools (decision 20): the week's circuits, for the ranking and its ghosts, and the day's, for La Copa, Uno al día and Duels. */
-const POOL = 12, POOL_DAY = 28;
+/** The week's circuits, for the ranking and its ghosts (the day's pool of decision 20 went on 2026-12-05). */
+const POOL = 12;
 /** The special stages (the rally turn, 2026-12-01: a road from A to B, raced once, a trial in the lab). */
 const POOL_SPECIAL = 3;
 /** A special stage's length, m, the autopilot's time over it, ms, and the road it keeps past its finish to stop on, m. */
@@ -736,7 +735,7 @@ export const PAR_DRIFT = 0.02;
  */
 async function repar() {
   const { readFileSync } = await import('node:fs');
-  const files = [[OUT, 'circuits.js', 'CIRCUITS', standards], [OUT_DAY, 'circuits-day.js', 'DAILY', standards], [OUT_SPECIAL, 'specials.js', 'SPECIALS', standards],
+  const files = [[OUT, 'circuits.js', 'CIRCUITS', standards], [OUT_SPECIAL, 'specials.js', 'SPECIALS', standards],
     [OUT_VENUES, 'circuits-venues.js', 'VENUE_CIRCUITS', venueStandards]];
   for (const [f, name, key, std] of files) {
     let text = readFileSync(f, 'utf8'), moved = 0;
@@ -755,7 +754,6 @@ async function repar() {
 
 async function check() {
   const pools = [['c', OUT, POOL, (await import('../../public/labs/drift/circuits.js')).CIRCUITS],
-    ['d', OUT_DAY, POOL_DAY, (await import('../../public/labs/drift/circuits-day.js')).DAILY],
     ['ss', OUT_SPECIAL, POOL_SPECIAL, (await import('../../public/labs/drift/specials.js')).SPECIALS]];
   const bad = [];
   for (const [kind, f, size, list] of pools) {
@@ -777,7 +775,7 @@ async function check() {
     if (again === null) bad.push(`${c.id}: fails a standard of the ${c.setting}`);
     else if (Math.abs(again - par) > par * PAR_DRIFT) bad.push(`${c.id}: par ${again} against ${par}`);
   }
-  console.log(!bad.length ? `✓ the ${POOL + POOL_DAY} circuits, the ${POOL_SPECIAL} special stages and the ${VENUE_CIRCUITS.length} venues' circuits meet the standards` : `✗ ${bad.join('; ')}: run node tools/generators/drift-tracks.mjs`);
+  console.log(!bad.length ? `✓ the ${POOL} circuits, the ${POOL_SPECIAL} special stages and the ${VENUE_CIRCUITS.length} venues' circuits meet the standards` : `✗ ${bad.join('; ')}: run node tools/generators/drift-tracks.mjs`);
   process.exit(bad.length ? 1 : 0);
 }
 
@@ -789,6 +787,6 @@ async function main() {
   const only = process.argv.includes('--special');
   const week = only ? null : pool('c', POOL);
   if (week) console.log('week', week.length, JSON.stringify(WHY));
-  const files = [...(only ? [] : [[OUT, write(week)], [OUT_DAY, write(pool('d', POOL_DAY), true)]]), [OUT_SPECIAL, write(pool('ss', POOL_SPECIAL), 'special')]];
+  const files = [...(only ? [] : [[OUT, write(week)]]), [OUT_SPECIAL, write(pool('ss', POOL_SPECIAL), 'special')]];
   for (const [f, text] of files) { writeFileSync(f, text); console.log(`wrote ${f}`); }
 }

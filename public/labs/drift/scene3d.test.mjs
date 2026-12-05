@@ -7,7 +7,7 @@
 // Run: node public/labs/drift/scene3d.test.mjs
 import assert from 'node:assert/strict';
 import { buildTrack, TUNING, newGame, step, autopilot } from './engine.js';
-import { TRACKS, loadDay } from './tracks.js';
+import { TRACKS } from './tracks.js';
 import { settingOf, ISLAND } from './scenery.js';
 import { buildWorld, UNDER, ROAD_TOP, RIDE, pitFloor, pitZ } from './scene3d.js';
 import { AXLE_Z, TYRE_R } from './car3d.js';
@@ -17,7 +17,6 @@ import { FS } from './gl3d.js';
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('✓ ' + name); };
-await loadDay(0);
 const ids = Object.keys(TRACKS).filter(id => id !== 'test');
 const worlds = ids.map(id => { const track = buildTrack(TRACKS[id]); return [id, track, buildWorld(track, settingOf(track))]; });
 
