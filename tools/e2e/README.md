@@ -264,7 +264,7 @@ node tools/e2e/contact-sheet.mjs cuarto-rey --out /tmp/contact-sheet
 | `landing-stamp.test.mjs` | The landing-fold stamp the push guard reads (`landing-stamp.mjs`): which changed files reach a cover (the page files directly in its folder, not the engine or tests, and its `visual/ref` PNG), and when a touched cover counts as measured (same hash, both widths) |
 | `hangman/local.mjs` | Chain of three on one phone, buying a letter, resuming and solitaire |
 | `hangman/online.mjs` | Three phones against real Firebase: chain, reconnection midway and rematch |
-| `drift/game.mjs` | Derrape (lab, `/labs/drift/`): the one-thumb controls by real touch (accelerate, steer, brake, second-finger drift, the barrier at full lock), the test stage driven to the result by the autopilot through the page's real loop at 375 (2D fallback) and 320 px (3D), pause and resume, the cover's car (above «Jugar», folded, turning in 3D, opened by a tap, colour, number and name kept on the phone), and on the week's circuit the ghost, laps, turbo gauge and pace note |
+| `drift/game.mjs` | Derrape (lab, `/labs/drift/`): the one-thumb controls by real touch (accelerate, steer, brake, second-finger drift, the barrier at full lock), the test stage driven to the result by the autopilot through the page's real loop at 375 (2D fallback) and 320 px (3D), pause and resume, the cover's car (above «Jugar», folded, turning in 3D, opened by a tap, colour, number, name and design kept on the phone; a prize design stays locked), and on the week's circuit the ghost, laps, turbo gauge and pace note |
 | `cosmic-marble/game.mjs` | Cosmic Marble (lab, `/labs/cosmic-marble/`): starts a run, rolls the marble, reloads and resumes it (C-6), ends it and checks the result (C-19) |
 | `liars-dice/local.mjs` | Duel against the phone and a three-player game on one phone, with resuming midway |
 | `liars-dice/online.mjs` | Three phones against real Firebase: room, verified reveal, reload midway and rematch |
@@ -353,6 +353,7 @@ node tools/e2e/contact-sheet.mjs cuarto-rey --out /tmp/contact-sheet
 | `lang-from-url.mjs` | The language that comes in the link, in each language: `?lang=`, the gates (`/en/`, `/pt/`; the old `/de/` opens English, D-514) and the invitations to a room and to a cup |
 | `room-cap.mjs` | Past the cap of rooms per phone, warns instantly and without touching the network |
 | `hangman/languages.mjs` | El Ahorcado in all languages: each screen in `paths.mjs` against the Spanish one (D-199) |
+| `drift/venues.mjs` | Derrape (lab): each of the eight settings' circuits picked from the 🔧 panel, raced by the autopilot through the page's loop and shot from the race camera; asserts the circuit raced is the one picked, in its setting, with its own road width (`--full` for every shot, if the script takes it) |
 | `drift/languages.mjs` | Derrape in all languages: each screen in `paths.mjs` against the Spanish one (D-199) |
 | `cosmic-marble/languages.mjs` | Cosmic Marble in all languages: each screen in `paths.mjs` against the Spanish one (D-199) |
 | `battleship/languages.mjs` | Batalla Naval in all languages: each screen in `paths.mjs` against the Spanish one (D-199) |
