@@ -134,11 +134,11 @@ ok('a one-off race (La Copa, Uno al día, Duels) gets any course at random, the 
   assert.ok(COURSES.includes(randomCourse()));
 });
 
-ok('one course a week for everyone, a circuit or a special stage: weeks start on Sunday at midnight in the Rankings\' zone (Monday until 2026-12-06), the rotation in turn', () => {
+ok('one course a week for everyone, a circuit or a special stage: weeks start on Sunday at midnight Pacific (Monday in Chile until 2026-12-06), the rotation in turn', () => {
   // Before: Sunday 23:59 and Monday 00:01 in Chile (UTC-3) were two weeks
   assert.equal(weekOf(Date.UTC(2026, 10, 30, 3, 1)) - weekOf(Date.UTC(2026, 10, 30, 2, 59)), 1);
-  // From 2026-12-06: Saturday 23:59 and Sunday 00:01 are two weeks, the numbering with no gap
-  const sat = Date.UTC(2026, 11, 6, 2, 59), sun = Date.UTC(2026, 11, 6, 3, 1);
+  // From 2026-12-06: Saturday 23:59 and Sunday 00:01 Pacific (UTC-8) are two weeks, the numbering with no gap
+  const sat = Date.UTC(2026, 11, 6, 7, 59), sun = Date.UTC(2026, 11, 6, 8, 1);
   assert.equal(weekOf(sun) - weekOf(sat), 1);
   assert.equal(weekOf(sun), weekOf(sun + 6 * 864e5 + 20 * 36e5));
   assert.equal(weekOf(sun + 7 * 864e5) - weekOf(sun), 1);

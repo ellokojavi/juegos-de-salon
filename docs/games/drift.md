@@ -40,8 +40,8 @@ Not launched. The owner's plan: launching it is only turning `flags/drift` on, a
 
 ## The week (from 2026-12-06)
 
-A new course every Sunday at midnight in the Rankings' zone (America/Santiago; Monday until then; the owner,
-2026-12-05). The launch's week, Sunday 2026-12-06 to Saturday 12-12, races 🏁 Lomas Suaves (c07), the gentlest,
+A new course every Sunday at midnight Pacific (`WEEK_ZONE`, America/Los_Angeles; until then Monday at midnight in
+Chile; the owner, 2026-12-05). The launch's week, Sunday 2026-12-06 to Saturday 12-12, races 🏁 Lomas Suaves (c07), the gentlest,
 whole for everyone, though the lab raced it the week before (`tracks.js` `SUNDAY_WEEKS`, `courseFor`).
 
 ## Reglas

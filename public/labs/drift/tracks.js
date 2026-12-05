@@ -64,23 +64,21 @@ export function dayOf(ms, tz = ZONA_SEMANA) {
   return Date.UTC(p.year, p.month - 1, p.day) / 864e5;
 }
 
+/** Where a Derrape week turns (the owner, 2026-12-05: «la hora de lanzamiento de una nueva pista es hora Pacific»). */
+export const WEEK_ZONE = 'America/Los_Angeles';
 /**
- * The day the weeks start on Sunday (the owner, 2026-12-05: «cada medianoche … de un domingo aparece una
- * pista nueva»): Sunday 2026-12-06, from midnight where the Rankings' week starts. Until then weeks started
- * on Monday; the numbering goes on with no gap and no week counted twice (the Monday week of 2026-11-30
- * is the one before the first Sunday week).
+ * The moment the weeks start on Sunday at midnight Pacific (the owner, 2026-12-05: «cada medianoche … de un
+ * domingo aparece una pista nueva»): Sunday 2026-12-06, 00:00 Pacific (08:00 UTC). Until then weeks started
+ * on Monday at midnight in the Rankings' zone (`ZONA_SEMANA`); the numbering goes on with no gap and no week
+ * counted twice (the Monday week of 2026-11-30 is the one before the first Sunday week).
  */
-export const SUNDAY_WEEKS = Date.UTC(2026, 11, 6) / 864e5;
-/**
- * The week of a moment, counted from 1970, where the Rankings' week starts (`ZONA_SEMANA`, records.js),
- * so a week's table holds one course: from Sunday at midnight (`SUNDAY_WEEKS`), Monday before it.
- */
-export const weekOf = (ms, tz = ZONA_SEMANA) => {
-  const d = dayOf(ms, tz);
-  return Math.floor((d + (d >= SUNDAY_WEEKS ? 4 : 3)) / 7);   // 1970-01-01 was a Thursday
-};
-/** Days until the next week's course (1 on Saturday, 7 on Sunday): the cover's «Nuevo circuito en X días». */
-export const daysToNextWeek = (ms, tz = ZONA_SEMANA) => 7 - ((dayOf(ms, tz) + 4) % 7);
+export const SUNDAY_WEEKS = Date.UTC(2026, 11, 6, 8);
+/** The week of a moment, counted from 1970: from Sunday at midnight Pacific (`SUNDAY_WEEKS`), Monday in Chile before it. */
+export const weekOf = ms => ms >= SUNDAY_WEEKS
+  ? Math.floor((dayOf(ms, WEEK_ZONE) + 4) / 7)   // 1970-01-01 was a Thursday
+  : Math.floor((dayOf(ms, ZONA_SEMANA) + 3) / 7);
+/** Days until the next week's course (1 on Saturday, 7 on Sunday, Pacific): the cover's «Nuevo circuito en X días». */
+export const daysToNextWeek = ms => 7 - ((dayOf(ms, WEEK_ZONE) + 4) % 7);
 
 /** The special stages, in their order: each one a week of the rotation (`WEEKS`), and each one in the 🔧 panel. */
 export const SPECIAL_IDS = SPECIALS.map(c => c.id);
@@ -100,7 +98,7 @@ export const WEEKS = ROTATION.flatMap((id, i) => i % 4 === 3 && SPECIAL_IDS[(i -
  * rotation goes on one later from there.
  */
 const SHIFT = 7;
-const FIRST_SUNDAY_WEEK = (SUNDAY_WEEKS + 4) / 7;
+const FIRST_SUNDAY_WEEK = weekOf(SUNDAY_WEEKS);
 
 /** The n-th of a list, round and round. */
 const turn = (n, list) => list[((n % list.length) + list.length) % list.length];
