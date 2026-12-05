@@ -575,9 +575,106 @@ export function addPit(m, pit, { z = 0 } = {}) {
     for (let t = 0; t < 4; t++) m.cone(...P(a, o), z + 0.04 + t * 0.26, z + 0.28 + t * 0.26, 0.36, 0.36, 10, rgb(PIT.tyre, t % 2 ? 1 : 1.25), 0, true);
   }
   for (const a of [-2.5, 0, 2.5]) { box(a, D - 0.8, 0.55, 0.9, 0.4, 0.55, [rgb(PIT.chestTop), rgb(PIT.chest)]); }
+  pitDetail(m, pit, P, box, z, L, D);
   // The box on the apron where the car stops: two yellow lines across, one along the road's edge
   const st = (pit.stop.x - pit.x) * c + (pit.stop.y - pit.y) * s;   // the stop, m along from the hangar's middle
   for (const a of [st - 2.8, st + 2.8]) flat(a - 0.1, a + 0.1, -D - pit.apron - 0.1, -D - 0.8, 0.12, rgb(PIT.line));
+}
+
+/**
+ * The garage's working life (the owner, 2026-12-04: «ruedas de repuesto, maquinaria, más gente trabajando en el
+ * fondo, pantallas de computador, audífonos, herramientas»), drawn once with the hangar: spare wheels on a rack
+ * and in blankets, an engine hoist, a compressor and a fuel rig, a pegboard of tools over a workbench, the
+ * engineers' desk of screens with a timing monitor on the wall, headsets on a rail, strip lights under the roof,
+ * and people at work behind the crew: mechanics at the bench and the hoist, engineers in headsets at the screens.
+ */
+function pitDetail(m, pit, P, box, z, L, D) {
+  const out = pit.side;
+  // Facing the road, and facing the back wall
+  const toRoad = pit.h - out * Math.PI / 2, toBack = pit.h + out * Math.PI / 2;
+  const steel = rgb(LOOK.rim), dark = rgb('#2a2d34'), yellow = rgb('#f2c230'), red = rgb(PIT.chest), screen = rgb('#3ad1ff'), green = rgb('#7ee06a');
+  const wheel = (a, o, u, blanket) => {
+    const [x, y] = P(a, o);
+    m.cone(x, y, z + u, z + u + 0.3, 0.33, 0.33, 12, blanket ? rgb(PIT.banner) : rgb(LOOK.tyre), 0, true);
+    m.cone(x, y, z + u + 0.3, z + u + 0.31, 0.22, 0.22, 10, blanket ? rgb(PIT.banner, 0.8) : steel, 0, true);
+    if (!blanket) m.cone(x, y, z + u + 0.31, z + u + 0.32, 0.06, 0.06, 6, rgb(LOOK.hub), 0, true);
+  };
+  // A two-shelf rack of spare wheels on the left side, and four in their heating blankets by the opening
+  box(-L + 0.9, 1.2, 0.02, 0.5, 2.4, 0.02, dark);
+  for (const u of [0.04, 1.05]) {
+    box(-L + 0.9, 1.2, u + 0.9, 0.5, 2.4, 0.03, steel);
+    for (const o of [-0.6, 0.4, 1.4, 2.4, 3.2]) wheel(-L + 0.9, o, u + (u > 0.5 ? 0.92 : 0), false);
+  }
+  for (const o of [-1.1, 3.55]) box(-L + 0.9, o, 1.05, 0.5, 0.04, 1.05, steel);
+  for (const [a, o] of [[-5.6, -3.8], [-4.8, -3.8], [5.6, -3.8], [4.8, -3.8]]) wheel(a, o, 0.12, true);
+  // The engine hoist: a yellow A-frame base, the mast and its boom with the chain and hook
+  const hx = -5.2, ho = 1.6;
+  for (const l of [-0.45, 0.45]) box(hx + 0.6, ho + l, 0.2, 0.75, 0.05, 0.05, yellow);
+  box(hx, ho, 1.15, 0.07, 0.07, 1.05, yellow);
+  box(hx + 0.65, ho, 2.15, 0.8, 0.06, 0.06, yellow);
+  box(hx + 1.4, ho, 1.75, 0.015, 0.015, 0.38, dark);
+  box(hx + 1.4, ho, 1.32, 0.35, 0.3, 0.22, rgb('#59606c'));   // an engine on the hook
+  box(hx + 1.4, ho, 1.56, 0.2, 0.18, 0.05, red);
+  // A compressor (a red tank on a frame) and a fuel rig (a tall cabinet with its hose)
+  const [cx, cy] = P(L - 1.3, 1.2);
+  m.cone(cx, cy, z + 0.2, z + 1.2, 0.32, 0.32, 12, red, 0, true);
+  box(L - 1.3, 1.2, 1.35, 0.25, 0.3, 0.15, dark);
+  box(L - 1.1, -1.4, 1.1, 0.35, 0.45, 1.0, [rgb('#e8e8ea'), rgb('#c9ced6')]);
+  box(L - 1.1, -1.88, 1.6, 0.25, 0.02, 0.18, rgb(PIT.banner));
+  box(L - 1.5, -1.9, 0.9, 0.04, 0.04, 0.8, rgb(LOOK.hose));
+  // A trolley jack waiting on the floor by the opening
+  box(-1.2, -3.9, 0.2, 0.7, 0.18, 0.08, red); box(-2.1, -3.9, 0.6, 0.03, 0.03, 0.45, dark);
+  // A pegboard of tools on the back wall over a workbench (a vice, a drill, spanners, a toolbox)
+  box(4.4, D - 0.32, 2.2, 2.3, 0.02, 0.75, rgb('#c8a46a'));
+  for (let i = 0; i < 11; i++) box(2.4 + i * 0.4, D - 0.35, 2.15 + (i % 3) * 0.2, 0.03, 0.01, 0.16 + (i % 2) * 0.08, i % 4 === 0 ? red : dark);
+  box(4.4, D - 0.75, 0.95, 2.3, 0.4, 0.04, rgb('#7a5a3a'));
+  for (const a of [2.3, 6.5]) for (const o of [D - 1.05, D - 0.45]) box(a, o, 0.47, 0.04, 0.04, 0.47, dark);
+  box(2.8, D - 0.75, 1.08, 0.12, 0.1, 0.09, dark); box(3.6, D - 0.75, 1.04, 0.22, 0.1, 0.05, yellow);
+  box(5.6, D - 0.8, 1.13, 0.45, 0.22, 0.14, [red, rgb(PIT.chest, 0.8)]);
+  // The engineers' desk facing the road: three screens on it, data in coloured bands, a laptop
+  const da = 3, dO = -0.4;
+  box(da, dO, 0.76, 1.6, 0.45, 0.03, rgb('#e8e8ea'));
+  for (const l of [-1.45, 1.45]) box(da + l, dO, 0.38, 0.04, 0.4, 0.38, dark);
+  for (const k of [-1, 0, 1]) {
+    box(da + k * 0.95, dO + 0.15, 0.95, 0.03, 0.03, 0.16, dark);
+    box(da + k * 0.95, dO + 0.12, 1.3, 0.44, 0.03, 0.27, dark);
+    box(da + k * 0.95, dO + 0.085, 1.3, 0.4, 0.008, 0.23, screen);
+    for (let r = 0; r < 4; r++) box(da + k * 0.95 - 0.12 + (r % 2) * 0.1, dO + 0.075, 1.15 + r * 0.1, 0.18 - (r % 3) * 0.04, 0.004, 0.018, r % 2 ? green : rgb('#ffffff'));
+  }
+  // A timing monitor high on the right wall, facing into the garage
+  box(L - 0.35, 1.5, 3.0, 0.05, 1.0, 0.55, dark);
+  box(L - 0.41, 1.5, 3.0, 0.01, 0.92, 0.48, rgb('#15202e'));
+  for (let r = 0; r < 6; r++) box(L - 0.42, 1.5 - 0.3 + (r % 2) * 0.15, 2.65 + r * 0.13, 0.005, 0.5 - (r % 3) * 0.12, 0.03, r === 5 ? yellow : r % 2 ? green : rgb('#ffffff'));
+  // Headsets on a rail by the desk: a band and two cups each
+  box(da + 2.2, D - 0.35, 1.7, 0.6, 0.03, 0.02, steel);
+  for (let i = 0; i < 4; i++) {
+    const a = da + 1.75 + i * 0.3;
+    box(a, D - 0.4, 1.62, 0.09, 0.015, 0.015, dark);
+    for (const l of [-0.08, 0.08]) box(a + l, D - 0.42, 1.52, 0.035, 0.035, 0.05, i % 2 ? rgb(PIT.banner) : dark);
+  }
+  // Strip lights under the roof
+  for (const a of [-5, 0, 5]) for (const o of [-1.5, 2]) box(a, o, 3.95, 1.4, 0.08, 0.03, rgb('#fffbe8'));
+  // The people at work behind the crew: two mechanics at the bench, one at the hoist, two engineers
+  // at the screens in headsets, a third reading the timing monitor
+  const mech = { shirt: '#4a5160', legs: '#3a404c', cap: PIT.overalls, pose: 7, hold: 'gun' };
+  const eng = { shirt: '#f4f1e6', legs: '#2a2f45', cap: PIT.overalls, pose: 0 };
+  const who = [
+    [3.6, D - 1.6, toBack, mech, 21], [5.4, D - 1.6, toBack, { ...mech, pose: 0 }, 22],
+    [hx + 2.2, ho, pit.h + Math.PI, { ...mech, pose: 0 }, 23],
+    [da - 0.6, dO + 0.9, toBack, eng, 24], [da + 0.8, dO + 0.9, toBack, eng, 25],
+    [L - 2.2, 1.5, pit.h, { ...eng, pose: 4 }, 26],
+  ];
+  for (const [a, o, h, outfit, v] of who) {
+    const [x, y] = P(a, o);
+    person(m, x, y, z + 0.11, h, v, 1, false, outfit);
+    // A headset on each engineer: a band over the cap and a cup at each ear
+    if (outfit.shirt === eng.shirt) {
+      const c = Math.cos(h), s = Math.sin(h), Q = (f, l) => [x + c * f - s * l, y + s * f + c * l];
+      const [bx, by] = Q(-0.01, 0); m.box(bx, by, z + 0.11 + 1.87, 0.025, 0.12, 0.012, h, dark);
+      for (const l of [-0.11, 0.11]) { const [ex, ey] = Q(0, l); m.box(ex, ey, z + 0.11 + 1.69, 0.045, 0.025, 0.05, h, dark); }
+      const [mx, my] = Q(0.09, 0.09); m.box(mx, my, z + 0.11 + 1.62, 0.05, 0.008, 0.008, h, dark);
+    }
+  }
 }
 
 /**
