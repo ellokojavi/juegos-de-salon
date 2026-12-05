@@ -448,6 +448,9 @@ no laps, no squares on the screen.
   them): Cuadros (a chequered tail), Dorado (gold, the stripes in the chosen colour) and Bandera (the
   profile's flag printed over the car, plain without one). Kept with the livery (`pattern`); a prize this
   phone does not hold (`juegos-de-salon:drift:prizes`) reads as plain.
+  On a design the flag and the name on the left door sit on a dark strip (`car3d.js` `nameDecal`,
+  `PLATE`), so the white reads on any paint (the owner, 2026-12-05: «siempre el nombre del usuario … se
+  vea claramente»); the plain car has none.
 - `champions.js`: who wins them (the owner, 2026-12-04: «hay que salir campeón 3 semanas para obtener los
   tres patrones. En orden sería: Cuadros, Dorado y Bandera»). A week's champion is the fastest time on
   that week's board, read once the week is over (a closed board takes no more runs, so each week is read

@@ -109,6 +109,8 @@ const DIGITS = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'ab
 
 /** How far out from the flank a decal's shadow and its paint stand, m (out of the paint, never sunk in it). */
 const SHADOW_OUT = 0.03, PAINT_OUT = 0.036;
+/** The name's dark strip on a design: under the shadow, over the paint, and its colour. */
+const PLATE_OUT = 0.024, PLATE = [0.08, 0.08, 0.11];
 /** The shadow's shift, as a share of the decal's pixel: down and to its reader's right. */
 const SHIFT = 0.45;
 
@@ -117,7 +119,7 @@ const SHIFT = 0.45;
  * profile's flag (flagpix.js: the phone's emoji as coloured squares; none where it has no flag emoji)
  * and the name in the 5 × 7 font (font5x7.js), white with the body's deep shade as their shadow.
  */
-function nameDecal(m, name, co, C) {
+function nameDecal(m, name, co, C, plate = false) {
   const { runs: list, cols, rows } = runs(name);
   const grid = flagGrid(flagOf(co));
   const fw = grid ? 11 : 0, fh = grid ? 7 : 0, gap = grid ? 3 : 0;
@@ -129,6 +131,10 @@ function nameDecal(m, name, co, C) {
     const a = x0 - (u + du) * px, b = a - len * px, top = top0 - (v + dv) * px, bot = top - h * px;
     quadOut(m, [a, y(a, d), bot], [b, y(b, d), bot], [b, y(b, d), top], [a, y(a, d), top], col, [(a + b) / 2, 0, zc]);
   };
+  // On a design (patterns.js) a dark strip under the flag and the name, a pixel and a half round them, so
+  // the white reads on any paint (the owner, 2026-12-05: «siempre el nombre del usuario … se vea
+  // claramente. A veces los patrones lo muestran un tanto poco nítido»); plain paint has none
+  if (plate) rect(-1.5, -1.5, cols + fw + gap + 3, rows + 3, PLATE, PLATE_OUT);
   if (grid) {
     // The flag: its shadow, then its squares (fw × fh px across the name's height)
     rect(0, 0, fw, fh, C.deep, SHADOW_OUT, SHIFT, SHIFT);
@@ -278,7 +284,7 @@ export function carMeshes(livery = DEFAULT) {
     trim.box(-0.62, y(-0.62) * 1.01, 0.88, 0.07, 0.01, 0.015, 0, [C.plastic, C.plastic]);
     // The driver's flag and name on the left flank, when the profile has one (the owner, 2026-12-01: «a
     // un lado del auto el nombre … y a otro lado y arriba el número»; «junto con la bandera»)
-    if (side > 0 && name) { nameDecal(trim, name, livery.co, C); continue; }
+    if (side > 0 && name) { nameDecal(trim, name, livery.co, C, !!livery.pattern && livery.pattern !== 'plain'); continue; }
     // The number, painted on the door: drawn the right way round from its own side (on the left flank the viewer's right is −x)
     const nx = 0.0, nz = 0.75, sr = side > 0 ? -1 : 1;
     const P = (u, v, o) => [nx + sr * u, side * (halfW(nx) + (o ? PAINT_OUT : SHADOW_OUT)), nz + v];
