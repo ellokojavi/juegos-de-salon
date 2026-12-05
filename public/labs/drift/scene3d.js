@@ -19,6 +19,7 @@
  * over almost a second. With reduced motion it is eased twice as much and opens half as far.
  */
 import { rollWeather, weatherSky, WEATHERS } from './weather.js';
+import { hourOf, hourSky, HOURS } from './daylight.js';
 import { SETTINGS, DRIFT_COLOURS, PIT, CROWD, scenery, settingOf, seeded, ISLAND } from './scenery.js';
 import { renderer, Mesh, mat4, rgb } from './gl3d.js';
 import { TUNING, opening, lastStretch, mostTurn } from './engine.js';
@@ -743,7 +744,7 @@ export function escena3d(canvas) {
   // camera back as the car leaps away; `lastBoost` sees it fire (the scene reads the state, not events)
   let kick = 0, kickLevel = 0, lastBoost = 0, trailOwed = 0;
   // The race's weather (weather.js): rolled at each new race, the look only; its rain round the camera
-  let weather = 'clear';
+  let weather = 'clear', hour = hourOf();
   const drops = Array.from({ length: 220 }, () => ({ x: 0, y: 0, z: -1e9 }));
 
   function resize() {
@@ -755,16 +756,25 @@ export function escena3d(canvas) {
   }
   resize();
 
-  function settle(track) {
+  /** The far backdrop (backdrop.js) at the player's hour: the volcano ahead of a stage, anywhere round a circuit. */
+  function backOf(track, setting, hour) {
+    const end = track.pts.at(-1), ahead = track.loop ? null : Math.atan2(end.y - track.pts[0].y, end.x - track.pts[0].x);
+    const bd = backdrop({ setting, seed: track.id, far: SKY[setting].fog[1] + 40, ahead, hour });
+    return { solid: R.buffer(bd.solid), glow: R.buffer(bd.glow), haze: R.buffer(bd.haze), peaks: bd.peaks, volcano: bd.volcano, m: mat4.create(), hour };
+  }
+
+  function settle(track, hour) {
     const setting = settingOf(track);
-    if (world && world.track === track && world.setting === setting) return world;
+    if (world && world.track === track && world.setting === setting) {
+      // (the same world at another hour: only its backdrop is built again)
+      if (back && back.hour !== hour) { ['solid', 'glow', 'haze'].forEach(k => R.free(back[k])); back = backOf(track, setting, hour); }
+      return world;
+    }
     if (world) { world.chunks.forEach(c => R.free(c.buf)); world.rows.forEach(r => { R.free(r.calm); R.free(r.up); }); if (waterBuf) R.free(waterBuf); if (glowBuf) R.free(glowBuf); }
     if (back) ['solid', 'glow', 'haze'].forEach(k => R.free(back[k]));
     world = buildWorld(track, setting);
     // The far backdrop (backdrop.js): the volcano ahead of a stage, anywhere round a circuit
-    const end = track.pts.at(-1), ahead = track.loop ? null : Math.atan2(end.y - track.pts[0].y, end.x - track.pts[0].x);
-    const bd = backdrop({ setting, seed: track.id, far: SKY[setting].fog[1] + 40, ahead });
-    back = { solid: R.buffer(bd.solid), glow: R.buffer(bd.glow), haze: R.buffer(bd.haze), peaks: bd.peaks, volcano: bd.volcano, m: mat4.create() };
+    back = backOf(track, setting, hour);
     for (const c of world.chunks) { c.buf = R.buffer(c.mesh); c.mesh = null; }
     waterBuf = world.waters.count ? R.buffer(world.waters) : null; world.waters = null;
     glowBuf = world.glows.count ? R.buffer(world.glows) : null; world.glows = null;
@@ -846,7 +856,9 @@ export function escena3d(canvas) {
     const now = globalThis.performance?.now() ?? 0;
     const dt = Math.min(0.1, lastNow ? (now - lastNow) / 1000 : 0);
     lastNow = now;
-    const car = g.car, { S, sky: base } = settle(g.track);
+    // The hour by the player's clock (daylight.js), read at each new race; the 🔧 panel can pick one to look at
+    if (g !== lastG) hour = HOURS[viewOpts.hour] ? viewOpts.hour : hourOf();
+    const car = g.car, { S, sky: base } = settle(g.track, hour);
     carParts(); crewParts();
     if (g !== lastG) {
       lastG = g; weather = rollWeather(viewOpts.weather); drops.forEach(d => { d.z = -1e9; }); head = 0; count = 0; prevRear = null; lastCar = null; cam.ready = false;
@@ -854,7 +866,7 @@ export function escena3d(canvas) {
       for (const p of [...puffs, ...bits]) p.age = p.life;
       crowd.reset(g.touches || 0);
     }
-    const sky = weatherSky(base, weather), WX = WEATHERS[weather];
+    const sky = weatherSky(hourSky(base, hour), weather), WX = WEATHERS[weather];
     const x = car.px + (car.x - car.px) * alpha, y = car.py + (car.y - car.py) * alpha;
     const h = car.ph + wrap(car.h - car.ph) * alpha;
     const c = Math.cos(h), s = Math.sin(h);
@@ -1053,7 +1065,7 @@ export function escena3d(canvas) {
 
     // Drawing
     const skyTop = rgb(sky.top), low = rgb(sky.low);
-    const sunL = Math.hypot(...sky.sun), sun = sky.sun.map(v => v / sunL);
+    const sunL = Math.hypot(...sky.sun) / (sky.sunK ?? 1), sun = sky.sun.map(v => v / sunL);
     // The ambient light: the horizon's colour from above, the ground's own from below
     const ambient = [low.map(v => (0.36 + 0.34 * v) * (sky.dark || 1)), rgb(world.S.ground).map(v => (0.3 + 0.3 * v) * (sky.dark || 1))];
     R.begin({ vp, eye, sun, fog: sky.fog, fogColour: low, skyTop, horizon: 0.1, ambient });
@@ -1334,5 +1346,5 @@ export function escena3d(canvas) {
     const nx = (vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / w, ny = (vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / w;
     return { x: (nx + 1) / 2 * W, y: (1 - ny) / 2 * H };
   }
-  return { draw, resize, dispose, carAt, kind: '3d', stats: () => ({ weather, backdrop: back ? { peaks: back.peaks, volcano: !!back.volcano, solid: back.solid?.count || 0, glow: back.glow?.count || 0, haze: back.haze?.count || 0 } : null, chunks: world?.chunks.length || 0, flashes: crowd.flashes.length, smoke: crowd.smoke.length, banners: world?.banners.length || 0, dirt: !!world?.dirt, fans: world ? world.fans.filter(f => crowd.shown(f)).length : 0, ducking: world ? world.fans.filter(f => crowd.state(f) === 'duck').length : 0 }), camAngle: () => cam.a };
+  return { draw, resize, dispose, carAt, kind: '3d', stats: () => ({ weather, hour, backdrop: back ? { peaks: back.peaks, volcano: !!back.volcano, solid: back.solid?.count || 0, glow: back.glow?.count || 0, haze: back.haze?.count || 0 } : null, chunks: world?.chunks.length || 0, flashes: crowd.flashes.length, smoke: crowd.smoke.length, banners: world?.banners.length || 0, dirt: !!world?.dirt, fans: world ? world.fans.filter(f => crowd.shown(f)).length : 0, ducking: world ? world.fans.filter(f => crowd.state(f) === 'duck').length : 0 }), camAngle: () => cam.a };
 }

@@ -236,6 +236,9 @@ body.dr-turned .dr-stand--final { left: calc(var(--s-10) + var(--dr-safe-left));
 /* ---------- The tuning panel (lab key only) ---------- */
 .dr-tune { max-height: 85svh; overflow-y: auto; }
 .dr-tune-row { display: grid; gap: var(--s-4); }
+/* The panel's seven hours wrap onto two rows */
+.dr-tune-wrap { flex-wrap: wrap; }
+.dr-tune-wrap button { flex: 1 0 30%; }
 .dr-tune-name { display: flex; justify-content: space-between; gap: var(--s-8); margin: 0; font-weight: 900; font-size: var(--fs-90); }
 .dr-tune-value { font-family: var(--font-num); font-variant-numeric: tabular-nums; color: var(--cyan); }
 .dr-tune-row input { width: 100%; min-height: 32px; accent-color: var(--cyan); }
