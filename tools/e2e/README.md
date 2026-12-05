@@ -353,7 +353,7 @@ node tools/e2e/contact-sheet.mjs cuarto-rey --out /tmp/contact-sheet
 | `lang-from-url.mjs` | The language that comes in the link, in each language: `?lang=`, the gates (`/en/`, `/pt/`; the old `/de/` opens English, D-514) and the invitations to a room and to a cup |
 | `room-cap.mjs` | Past the cap of rooms per phone, warns instantly and without touching the network |
 | `hangman/languages.mjs` | El Ahorcado in all languages: each screen in `paths.mjs` against the Spanish one (D-199) |
-| `drift/venues.mjs` | Derrape (lab): each of the eight settings' circuits picked from the 🔧 panel, raced by the autopilot through the page's loop and shot from the race camera; asserts the circuit raced is the one picked, in its setting, with its own road width (`--full` for every shot, if the script takes it) |
+| `drift/venues.mjs` | Derrape (lab): each of the eight settings' circuits picked from the 🔧 panel, raced by the autopilot through the page's loop and shot from the race camera; asserts the circuit raced is the one picked, in its setting, with its own road width (`--shots` for every shot) |
 | `drift/languages.mjs` | Derrape in all languages: each screen in `paths.mjs` against the Spanish one (D-199) |
 | `cosmic-marble/languages.mjs` | Cosmic Marble in all languages: each screen in `paths.mjs` against the Spanish one (D-199) |
 | `battleship/languages.mjs` | Batalla Naval in all languages: each screen in `paths.mjs` against the Spanish one (D-199) |
