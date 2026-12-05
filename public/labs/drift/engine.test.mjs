@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
 import { HUMP, HUMP_LEN, heightAt } from './relief.js';
-import { TRACKS, STAGES, ROTATION, SPECIAL_IDS, WEEKS, weekOf, courseFor, dayOf, COURSES, randomCourse } from './tracks.js';
+import { TRACKS, STAGES, ROTATION, SPECIAL_IDS, WEEKS, weekOf, courseFor, daysToNextWeek, dayOf, COURSES, randomCourse } from './tracks.js';
 import { pacerGhost } from './pacer.js';
 import { CIRCUITS } from './circuits.js';
 import { steerOf, brakeOf, follow, BRAKE_FROM, BRAKE_FULL } from './input.js';
@@ -134,20 +134,28 @@ ok('a one-off race (La Copa, Uno al día, Duels) gets any course at random, the 
   assert.ok(COURSES.includes(randomCourse()));
 });
 
-ok('one course a week for everyone, a circuit or a special stage: weeks start on Monday at midnight in the Rankings\' zone, the rotation in turn', () => {
-  // Sunday 23:59 and Monday 00:01 in Chile (UTC-3 in November)
-  const sun = Date.UTC(2026, 10, 30, 2, 59), mon = Date.UTC(2026, 10, 30, 3, 1);
-  assert.equal(weekOf(mon) - weekOf(sun), 1);
-  assert.equal(weekOf(mon), weekOf(mon + 6 * 864e5 + 20 * 36e5));
+ok('one course a week for everyone, a circuit or a special stage: weeks start on Sunday at midnight Pacific (Monday in Chile until 2026-12-06), the rotation in turn', () => {
+  // Before: Sunday 23:59 and Monday 00:01 in Chile (UTC-3) were two weeks
+  assert.equal(weekOf(Date.UTC(2026, 10, 30, 3, 1)) - weekOf(Date.UTC(2026, 10, 30, 2, 59)), 1);
+  // From 2026-12-06: Saturday 23:59 and Sunday 00:01 Pacific (UTC-8) are two weeks, the numbering with no gap
+  const sat = Date.UTC(2026, 11, 6, 7, 59), sun = Date.UTC(2026, 11, 6, 8, 1);
+  assert.equal(weekOf(sun) - weekOf(sat), 1);
+  assert.equal(weekOf(sun), weekOf(sun + 6 * 864e5 + 20 * 36e5));
+  assert.equal(weekOf(sun + 7 * 864e5) - weekOf(sun), 1);
+  assert.equal(daysToNextWeek(sat), 1);
+  assert.equal(daysToNextWeek(sun), 7);
   // Across a year's end the count goes on
-  assert.equal(weekOf(Date.UTC(2027, 0, 4, 12)) - weekOf(Date.UTC(2026, 11, 28, 12)), 1);
+  assert.equal(weekOf(Date.UTC(2027, 0, 3, 12)) - weekOf(Date.UTC(2026, 11, 27, 12)), 1);
   const seen = new Set();
-  for (let w = 0; w < WEEKS.length; w++) seen.add(courseFor(mon + w * 7 * 864e5));
+  for (let w = 0; w < WEEKS.length; w++) seen.add(courseFor(sun + w * 7 * 864e5));
   assert.equal(seen.size, WEEKS.length, 'every course once in as many weeks');
   assert.deepEqual([...seen].sort(), [...ROTATION, ...SPECIAL_IDS].sort(), 'every circuit and every special stage');
-  assert.equal(courseFor(mon), courseFor(mon + 3 * 864e5));
-  // (the rotation began keeping the week's circuit: the week of 2026-11-30 races c07, the next two c08 and ss02)
-  assert.deepEqual([0, 1, 2].map(w => courseFor(mon + w * 7 * 864e5)), ['c07', 'c08', 'ss02']);
+  assert.equal(courseFor(sun), courseFor(sun + 3 * 864e5));
+  // (the Monday week of 2026-11-30 raced c07, and the launch's week, Sunday 2026-12-06 to 12, races it again
+  // whole, the owner 2026-12-05; then c08 and ss02, each from a Sunday at midnight)
+  assert.equal(courseFor(sat), 'c07');
+  assert.deepEqual([0, 1, 2].map(w => courseFor(sun + w * 7 * 864e5)), ['c07', 'c08', 'ss02']);
+  assert.equal(courseFor(sun + 7 * 864e5 - 2 * 6e4), 'c07');
   // (a stage now and then, never two in a row)
   assert.ok(WEEKS.every((id, i) => !(SPECIAL_IDS.includes(id) && SPECIAL_IDS.includes(WEEKS[(i + 1) % WEEKS.length]))));
 });
