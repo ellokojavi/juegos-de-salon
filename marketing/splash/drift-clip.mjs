@@ -46,6 +46,8 @@ const SITE = `http://127.0.0.1:${server.address().port}`;
 // The browser's check that SITE serves this tree (cdp.mjs launch → same-tree.mjs) is pointed at this server, which
 // serves the site too: the clip never depends on another server being up (2026-12-05: one left behind had died)
 process.env.SITE = SITE;
+// (its public/ is GAME's, another tree's with --root: the check compares the server with that tree)
+if (GAME !== ROOT) process.env.SITE_ROOT = join(GAME, '/');
 
 rmSync(OUT, { recursive: true, force: true }); mkdirSync(`${OUT}/f`, { recursive: true });
 const b = await launch({ dir: '/tmp/drift-clip/p', out: '/tmp/drift-clip', width: W, height: H });
