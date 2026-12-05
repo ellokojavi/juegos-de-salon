@@ -8,7 +8,7 @@
   --launch-sky: #070b1e;                      /* the clip's own sky at its top edge (the campaign's `sky`) */
   --launch-band: rgba(0, 0, 0, 0.55);         /* a point's band as it comes in */
   --launch-band-thin: rgba(0, 0, 0, 0.4);     /* …once in place: the race shows through */
-  --launch-band-all: rgba(0, 0, 0, 0.6);      /* …once all are in */
+  --launch-band-all: rgba(0, 0, 0, 0.3);      /* …once all are in: lighter, the race behind them (the owner, 2026-12-05) */
   --launch-ink-shade: rgba(0, 0, 0, 0.9);     /* the words' shadow over the clip */
   --launch-foot: rgba(0, 0, 0, 0.72);         /* under the buttons */
   --launch-fall: 650px;                       /* how much night sky the fall goes through */
@@ -69,7 +69,7 @@
 .launch-points li.on { opacity: 1; transform: none; }
 .launch-points li.settled { background: var(--launch-band-thin); backdrop-filter: none; -webkit-backdrop-filter: none; }
 .launch-points.all-in li.settled { background: var(--launch-band-all); }
-.launch-points li.settled > span:last-child { text-shadow: 0 1px 3px var(--launch-ink-shade), 0 0 8px var(--launch-band-all); }
+.launch-points li.settled > span:last-child { text-shadow: 0 1px 3px var(--launch-ink-shade), 0 0 8px var(--launch-band); }
 .launch-points b { color: var(--yellow); font-weight: 900; }
 
 /* Waiting for the clip: the spinner, its line and Not now, on the starry sky */
