@@ -37,6 +37,8 @@
   padding-inline: max(var(--s-24), env(safe-area-inset-left)) max(var(--s-24), env(safe-area-inset-right)); }
 .launch-intro p { margin: 0; opacity: 0; transform: translateY(8px); transition: opacity 0.9s, transform 0.9s; }
 .launch-intro p.on { opacity: 1; transform: none; }
+/* …and they leave quicker than they came, so the countdown follows «¿Estás listo?» at once (the owner, 2026-12-05) */
+.launch-intro p:not(.on) { transition-duration: 0.45s; }
 .launch-line { font: 800 var(--fs-120)/1.35 var(--font-body); color: var(--ink); text-wrap: balance; }
 .launch-ready { font: var(--fs-200)/1 var(--font-display); font-size: clamp(2.6rem, 12vw, 3.6rem); letter-spacing: 0.04em; color: var(--yellow); text-shadow: 0 0 24px rgb(var(--yellow-rgb) / 0.45); }
 
