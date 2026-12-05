@@ -2,10 +2,10 @@
 // ghosts) shot frame by frame in headless Chrome, the page's clock driven from here, then an MP4 that loops.
 //
 //   node marketing/splash/drift-clip.mjs [--w 540 --h 540] [--from 16.5 --seconds 12.5] [--name drift]
-//                                        [--venues woods,meadow,…] [--root <a tree whose public/ the scene draws>]
+//                                        [--venues woods,meadow,city:3.2:clear:night,…] [--root <a tree whose public/ the scene draws>]
 //                                        [--split <seconds> --crf 28 --crf2 32]
 //
-// `--venues`: the same road dressed as each venue in turn, one dissolving into the next. `--root`: the game's
+// `--venues`: the same road dressed as each venue in turn, one dissolving into the next (each `venue[:share:weather:hour]`, its share of the loop 1 by default, the hour pinned since the game lights a venue by the clock). `--root`: the game's
 // files from another tree (a branch's `git archive`, to shoot venues not yet on main); the page is this one's.
 //
 // Output: public/assets/splash/<name>.mp4 (w×h, 30 fps, muted, the last 0.8 s crossfaded into the start),
