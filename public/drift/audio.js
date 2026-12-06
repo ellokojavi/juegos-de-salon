@@ -6,7 +6,8 @@
  *            (`revs`, GEARS); the throttle opens the filter and lifts the level
  *   skid     noise through a band-pass, as loud as the tyres slide (`car.slip`), louder in a drift
  *   kerb     noise through a low-pass, while a wheel is on the kerb or the car slides along the barrier
- *   crowd    noise through a band-pass, swelling as the car passes a grandstand or a crowd of fans
+ *   crowd    noise through a band-pass, swelling as the car passes a grandstand or a crowd of fans; in the
+ *            lab (`drift-crowd`, `recorded()`), recorded applause and shouts instead (crowd-mix.js)
  *   events   the turbo (a rising whoosh), a drift level reached (a blip, higher each level), a
  *            landing (a thump), a crash (a crunch), a ford (a splash)
  *
@@ -19,10 +20,16 @@
  * start from a gesture), so nothing here changes the site's other sounds.
  *
  *   revs(speed, top) → { gear, rev }            pure: the gear (0…) and how far up it (0…1)
- *   raceAudio()      → { wake(), update(g, crowds, { dirt, final }), event(e), ooh(), quiet(), stop(), state }
+ *   raceAudio()      → { wake(), recorded(on), update(g, crowds, { dirt, final, stands, groups }), event(e), ooh(), quiet(), stop(), state }
  */
 import { isMuted } from '../assets/js/sound.js';
 import { TUNING } from './engine.js';
+import { nearestStand, nearestGroup, heard, groupSize, HALF, GROUP_LEVEL, GROUP_CLIPS } from './crowd-mix.js';
+
+/** The recordings (crowd-mix.js): a grandstand's applause, then the small groups' shouts. */
+const SOUNDS = ['stand', ...Array.from({ length: GROUP_CLIPS }, (_, i) => `group-${i + 1}`)].map(n => new URL(`sounds/${n}.mp3`, import.meta.url).href);
+/** The level of a grandstand's applause at its loudest, under `out`. */
+const STAND_GAIN = 0.55;
 
 /** The gears: where each tops out, as a share of the top speed (the last runs to the top and past it on the turbo). */
 export const GEARS = [0.16, 0.3, 0.46, 0.63, 0.81, 1.3];
@@ -49,6 +56,8 @@ export function raceAudio() {
   let c = null, out = null, nodes = null, noiseBuf = null;
   const state = { running: false, hz: 0, gear: 0, skid: 0, kerb: 0, crowd: 0, bells: 0, oohs: 0 };
   let nextBell = 0;
+  // The recorded crowds: asked for (`recorded(true)`), their chains once decoded ([stand, group-1…]), where the car was
+  let wantRecorded = false, rec = null, loading = null, lastAt = null;
 
   const loop = (filter, freq, q) => {
     const src = c.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
@@ -79,13 +88,44 @@ export function raceAudio() {
         nodes = { saw, sq, lp, eg, skid: loop('bandpass', 1500, 2.5), kerb: loop('lowpass', 500, 0.7), crowd: loop('bandpass', 900, 0.8) };
       }
       if (c.state !== 'running') c.resume().catch(() => {});
+      if (wantRecorded) loadRecorded();
     } catch (_) { c = null; }
+  }
+
+  /** The recorded crowds on (the lab's `drift-crowd` and the 🔧 panel) or off (the filtered noise). Loaded once, at the first wake. */
+  function recorded(on) { wantRecorded = !!on; if (on && c) loadRecorded(); }
+  function loadRecorded() {
+    if (loading || !c) return;
+    const ctx = c;
+    loading = Promise.all(SOUNDS.map(u => fetch(u).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)))))
+      .then(bufs => {
+        if (c !== ctx) return;
+        rec = bufs.map(buf => {
+          const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
+          const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 800;
+          const g = c.createGain(); g.gain.value = 0;
+          const pan = c.createStereoPanner ? c.createStereoPanner() : null;
+          src.connect(lp).connect(g); (pan ? (g.connect(pan), pan) : g).connect(out);
+          src.start(0, Math.random() * buf.duration);
+          return { src, lp, g, pan };
+        });
+      })
+      .catch(() => { loading = null; });
+  }
+  /** Steers one recorded crowd's chain: its level, Doppler, muffling and side. */
+  function steerRec(ch, near, car, level) {
+    const s = near ? heard(near, car, level.half) : { gain: 0, rate: 1, cutoff: 700, pan: 0 };
+    set(ch.src.playbackRate, s.rate, 0.05);
+    set(ch.g.gain, level.gain * s.gain, 0.05);
+    set(ch.lp.frequency, s.cutoff, 0.05);
+    if (ch.pan) set(ch.pan.pan, s.pan, 0.05);
+    return s.gain;
   }
 
   const set = (param, v, tc = 0.06) => param.setTargetAtTime(v, c.currentTime, tc);
 
   /** Every frame of a live run: the engine, the tyres and the crowds follow the car. */
-  function update(g, crowds = [], { dirt = false, final = false } = {}) {
+  function update(g, crowds = [], { dirt = false, final = false, stands = [], groups = [] } = {}) {
     if (!c || !nodes) return;
     if (isMuted()) { quiet(); return; }
     if (c.state !== 'running') c.resume().catch(() => {});
@@ -107,8 +147,24 @@ export function raceAudio() {
     // The crowds: the nearest, louder the faster the car goes by
     let near = Infinity;
     for (const p of crowds) { const d = Math.hypot(p.x - car.x, p.y - car.y); if (d < near) near = d; }
-    const crowd = near < CROWD_NEAR ? (1 - near / CROWD_NEAR) * Math.min(1, 0.4 + car.speed / 40) : 0;
-    set(nodes.crowd.g.gain, 0.12 * crowd * (final ? 1.3 : 1), 0.25);
+    let crowd = near < CROWD_NEAR ? (1 - near / CROWD_NEAR) * Math.min(1, 0.4 + car.speed / 40) : 0;
+    // The recorded crowds in place of the noise: the nearest stand, and for each group recording the nearest group singing it
+    const useRec = wantRecorded && rec;
+    set(nodes.crowd.g.gain, useRec ? 0 : 0.12 * crowd * (final ? 1.3 : 1), 0.25);
+    if (rec) {
+      const t = c.currentTime, dt = lastAt ? t - lastAt.t : 0;
+      const v = dt > 0.005 && dt < 0.5 ? { vx: (car.x - lastAt.x) / dt, vy: (car.y - lastAt.y) / dt } : { vx: 0, vy: 0 };
+      lastAt = { t, x: car.x, y: car.y };
+      const me = { x: car.x, y: car.y, h: car.h, ...v };
+      const off = { gain: 0, half: 1 };
+      const sg = steerRec(rec[0], useRec ? nearestStand(stands, car.x, car.y) : null, me, useRec ? { gain: STAND_GAIN * (final ? 1.3 : 1), half: HALF.stand } : off);
+      let gg = 0;
+      for (let k = 1; k < rec.length; k++) {
+        const ng = useRec ? nearestGroup(groups, k - 1, car.x, car.y) : null;
+        gg = Math.max(gg, steerRec(rec[k], ng, me, ng ? { gain: GROUP_LEVEL * groupSize(ng.n), half: HALF.group } : off));
+      }
+      if (useRec) crowd = Math.max(sg, gg);
+    }
     // The last stretch: cowbells from the crowd the car passes, two notes, never in time
     if (final && crowd > 0.15 && c.currentTime >= nextBell) {
       blip(state.bells % 2 ? 1060 : 790, state.bells % 2 ? 1040 : 775, 0.09, 0.05 + 0.07 * crowd, 'square');
@@ -153,7 +209,8 @@ export function raceAudio() {
   /** Silent (paused, off screen, muted): every level to 0, the context asleep. */
   function quiet() {
     if (!c || !nodes) return;
-    for (const g of [nodes.eg.gain, nodes.skid.g.gain, nodes.kerb.g.gain, nodes.crowd.g.gain]) g.setTargetAtTime(0, c.currentTime, 0.03);
+    for (const g of [nodes.eg.gain, nodes.skid.g.gain, nodes.kerb.g.gain, nodes.crowd.g.gain, ...(rec || []).map(r => r.g.gain)]) g.setTargetAtTime(0, c.currentTime, 0.03);
+    lastAt = null;
     state.running = false;
   }
 
@@ -161,9 +218,9 @@ export function raceAudio() {
   function stop() {
     if (!c) return;
     quiet();
-    const old = c; c = null; nodes = null;
+    const old = c; c = null; nodes = null; rec = null; loading = null;
     setTimeout(() => old.close().catch(() => {}), 200);
   }
 
-  return { wake, update, event, ooh, quiet, stop, state };
+  return { wake, recorded, update, event, ooh, quiet, stop, state };
 }

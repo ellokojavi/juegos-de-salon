@@ -26,6 +26,7 @@ import { botonCompartir, taglineLine } from '../assets/js/compartir.js';
 import { result } from '../assets/js/share-templates.js';
 import { cuentaRegresiva, cancelCountdown } from '../assets/js/cuenta-regresiva.js';
 import { labAccess } from '../assets/js/lab-access.js';
+import { fanGroups } from './crowd-mix.js';
 import { backGuard, askLeave } from '../assets/js/back-guard.js';
 import { GAME_ID, LOCALES } from './rules.js';
 import { TRACKS, STAGES, SPECIAL_IDS, VENUE_IDS, courseFor, weekOf, daysToNextCourse, courseName, randomCourse } from './tracks.js';
@@ -89,6 +90,10 @@ const S = { g: null, track: null, acc: 0, last: 0, live: false, paused: false, a
 let sc = null, input = null;
 /** The race's own sound (audio.js): the engine, the tyres, the crowds; woken at the first touch. */
 const A = raceAudio();
+// The recorded crowds (crowd-mix.js), in the lab (`drift-crowd`): on unless the 🔧 panel picked the old noise
+let crowdLab = false;
+const crowdOn = () => crowdLab && view.crowd !== 'old';
+flag('drift-crowd').then(on => { crowdLab = on; A.recorded(crowdOn()); }).catch(() => {});
 /** The ghost: this run's recorder (none for a resumed run, which lost its start) and the record it races. */
 const G = { rec: recorder(), ghost: null, ghosts: [], own: null, recording: false, newRecord: false, board: null };
 /**
@@ -487,7 +492,11 @@ function arm(track) {
   // Where the car parks after the finish (finale.js): the pits, on a circuit with room for them
   track.pit = land.pit;
   // Where the crowds are heard (audio.js): the grandstands and the fans at the bends
-  track.crowds = [...(land.stands || []), ...people(track).crowd.filter(c => c.kind === 'fan')];
+  const fans = people(track).crowd.filter(c => c.kind === 'fan');
+  track.crowds = [...(land.stands || []), ...fans];
+  // The same crowds for the recorded sound: the stands as they stand, the fans in groups
+  track.stands = land.stands || [];
+  track.fanGroups = fanGroups(fans);
   return track;
 }
 
@@ -579,7 +588,7 @@ function frame(now) {
     S.acc = E.run(g, pitting(g) ? x => park(x, x.track.pit) : S.auto ? E.autopilot : () => input.read(), dt, S.acc);
     if (G.recording) G.rec.add(g);
     if (g.events.length) g.events.splice(0).forEach(play);
-    A.update(g, S.track.crowds, { dirt: SETTINGS[settingOf(g.track)]?.surface === 'dirt', final: E.lastStretch(g) });
+    A.update(g, S.track.crowds, { dirt: SETTINGS[settingOf(g.track)]?.surface === 'dirt', final: E.lastStretch(g), stands: S.track.stands, groups: S.track.fanGroups });
   } else A.quiet();
   // (each in the colour and the design its driver raced in: livery.js ghostColour, ghostPattern)
   const painted = (gh, i) => { const p = ghostPose(gh, g); return p && { ...p, colour: ghostColour(gh, i), pattern: ghostPattern(gh), co: gh.co || '' }; };
@@ -998,7 +1007,8 @@ function init() {
     S.paused = true; input?.release();
     // (a count under way stops with it; closing the panel counts again)
     if (cancelCountdown()) S.live = true;
-    openTuning({ T, view, frameMs: () => S.frameMs, onClose: () => {
+    openTuning({ T, view, crowdLab, frameMs: () => S.frameMs, onClose: () => {
+      A.recorded(crowdOn());
       S.tuned = S.tuned || isTuned(view); renderTunedSlot(); renderHow();
       // Another stage picked in the panel: a new run on it (the day's, once its pool is here)
       if (S.g && S.track.id !== stage().id) { newRun(); return; }

@@ -67,5 +67,8 @@
   },
   "drift": {
     "state": "lab"
+  },
+  "drift-crowd": {
+    "state": "lab"
   }
 }
