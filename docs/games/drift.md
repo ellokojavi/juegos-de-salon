@@ -555,3 +555,5 @@ game's, for the rivals; it shows only as the player's place on the cover and the
 None.
 
 - **No circuit of the day** (the owner, 2026-12-05: «Al ser la copa y uno al día, duelos one-off, podemos simplemente elegir aleatoriamente un circuito»): the day's pool of 28 (decision 20) is gone; the cup, a daily and Duels would race any course at random (La Copa and Uno al día through `cup/games/drift/engine.js` `generateDay`, Duels) (`tracks.js` `randomCourse`, seeded by the race so everyone in it gets the same). The 🔧 panel lists every course there is.
+
+- **A new player's first car** (the owner, 2026-12-06): on a phone with no car chosen and no Derrape run kept, the car is a colour and a number at random (plain), kept at once (`livery.js` `firstCar`), and on that visit only a hint over «Tu auto» says «¡Personaliza tu auto aquí!» (the install invitation's iridescent border; gone at the first tap on the card). A player who already raced keeps their car, pink 17 included.

@@ -5,7 +5,7 @@
  *   node public/drift/livery.test.mjs
  */
 import assert from 'node:assert/strict';
-import { COLOURS, NUMBER, DEFAULT, clean, load, save, shades, mixHex, key, driver, flagOf, ghostColour, ghostPattern, ghostCarKey } from './livery.js';
+import { COLOURS, NUMBER, DEFAULT, clean, load, save, shades, mixHex, key, driver, flagOf, ghostColour, ghostPattern, ghostCarKey, firstCar } from './livery.js';
 import { encode, decode } from './rivals.js';
 import { runsOf, flagGrid } from './flagpix.js';
 import { carText, runs, CAR_TEXT_MAX } from './font5x7.js';
@@ -116,4 +116,14 @@ ok('a ghost races in the design its driver raced in; an old run or a simulated o
   // One car per colour and design; the flag's also per country
   assert.notEqual(ghostCarKey('blue', 'flag', 'CL'), ghostCarKey('blue', 'flag', 'AR'));
   assert.equal(ghostCarKey('blue', 'holo', 'CL'), ghostCarKey('blue', 'holo', 'AR'));
+});
+
+ok('a new player gets a first car at random, once; a phone with a car or a run keeps its own (the owner, 2026-12-06)', () => {
+  const mem = (o = {}) => ({ o, get length() { return Object.keys(this.o).length; }, key(i) { return Object.keys(this.o)[i]; }, getItem(k) { return k in this.o ? this.o[k] : null; }, setItem(k, v) { this.o[k] = String(v); } });
+  const fresh = mem();
+  assert.equal(firstCar(fresh, () => 0.99), true);
+  const car = JSON.parse(fresh.getItem('juegos-de-salon:drift:livery'));
+  assert.deepEqual(car, { colour: Object.keys(COLOURS).at(-1), number: 99, pattern: 'plain' });
+  assert.equal(firstCar(fresh), false, 'only once');
+  assert.equal(firstCar(mem({ 'juegos-de-salon:drift:ghost:c01': '{}' })), false, 'a player who raced keeps the car they had');
 });

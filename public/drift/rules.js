@@ -12,7 +12,7 @@ const ES = {
   ui: {
     docTitle: 'Derrape 🛞 · Juegos de Salón', gameChip: '🛞 Derrape', menu: '‹ Menú',
     title: 'Derrape', lead: 'Corre contra tu fantasma y derrapa en cada curva para cargar el turbo.',
-    liveryTitle: '🎨 Tu auto', liveryColour: 'Color', liveryNumber: 'Número', liveryLess: 'Bajar el número', liveryMore: 'Subir el número', liveryWho: 'En el costado va el nombre de tu perfil.', liveryNoProfile: 'Con un {perfil}, tu auto lleva tu nombre y tu bandera.', liveryProfile: 'perfil',
+    liveryHint: '¡{b}Personaliza{/b} tu auto aquí!', liveryTitle: '🎨 Tu auto', liveryColour: 'Color', liveryNumber: 'Número', liveryLess: 'Bajar el número', liveryMore: 'Subir el número', liveryWho: 'En el costado va el nombre de tu perfil.', liveryNoProfile: 'Con un {perfil}, tu auto lleva tu nombre y tu bandera.', liveryProfile: 'perfil',
     colours: { pink: 'Rosado', red: 'Rojo', orange: 'Naranjo', green: 'Verde', blue: 'Azul', black: 'Negro' },
     liveryPattern: 'Diseño', liveryLocked: { checker: '🔒 Premio por tu primera semana ganada en Derrape.', gold: '🔒 Premio por tu segunda semana ganada en Derrape.', flag: '🔒 Premio por tu tercera semana ganada en Derrape.' },
     liveryWon: '🏆 ¡Ganaste una semana de Derrape! Desbloqueaste {d}.',
@@ -61,7 +61,7 @@ const EN = {
   ui: {
     docTitle: 'Drift 🛞 · Parlor Games', gameChip: '🛞 Drift', menu: '‹ Menu',
     title: 'Drift', lead: 'Race your ghost and drift through every bend to charge the turbo.',
-    liveryTitle: '🎨 Your car', liveryColour: 'Colour', liveryNumber: 'Number', liveryLess: 'Lower the number', liveryMore: 'Raise the number', liveryWho: 'The side carries your profile’s name.', liveryNoProfile: 'With a {perfil}, your car carries your name and flag.', liveryProfile: 'profile',
+    liveryHint: '{b}Customize{/b} your car here!', liveryTitle: '🎨 Your car', liveryColour: 'Colour', liveryNumber: 'Number', liveryLess: 'Lower the number', liveryMore: 'Raise the number', liveryWho: 'The side carries your profile’s name.', liveryNoProfile: 'With a {perfil}, your car carries your name and flag.', liveryProfile: 'profile',
     colours: { pink: 'Pink', red: 'Red', orange: 'Orange', green: 'Green', blue: 'Blue', black: 'Black' },
     liveryPattern: 'Design', liveryLocked: { checker: '🔒 A prize for your first week won in Drift.', gold: '🔒 A prize for your second week won in Drift.', flag: '🔒 A prize for your third week won in Drift.' },
     liveryWon: '🏆 You won a week of Drift! You unlocked {d}.',
@@ -110,7 +110,7 @@ const PT = {
   ui: {
     docTitle: 'Derrapagem 🛞 · Jogos de Salão', gameChip: '🛞 Derrapagem', menu: '‹ Menu',
     title: 'Derrapagem', lead: 'Corra contra seu fantasma e derrape em cada curva para carregar o turbo.',
-    liveryTitle: '🎨 Seu carro', liveryColour: 'Cor', liveryNumber: 'Número', liveryLess: 'Diminuir o número', liveryMore: 'Aumentar o número', liveryWho: 'Na lateral vai o nome do seu perfil.', liveryNoProfile: 'Com um {perfil}, seu carro leva seu nome e sua bandeira.', liveryProfile: 'perfil',
+    liveryHint: '{b}Personalize{/b} seu carro aqui!', liveryTitle: '🎨 Seu carro', liveryColour: 'Cor', liveryNumber: 'Número', liveryLess: 'Diminuir o número', liveryMore: 'Aumentar o número', liveryWho: 'Na lateral vai o nome do seu perfil.', liveryNoProfile: 'Com um {perfil}, seu carro leva seu nome e sua bandeira.', liveryProfile: 'perfil',
     colours: { pink: 'Rosa', red: 'Vermelho', orange: 'Laranja', green: 'Verde', blue: 'Azul', black: 'Preto' },
     liveryPattern: 'Design', liveryLocked: { checker: '🔒 Prêmio pela sua primeira semana vencida em Derrapagem.', gold: '🔒 Prêmio pela sua segunda semana vencida em Derrapagem.', flag: '🔒 Prêmio pela sua terceira semana vencida em Derrapagem.' },
     liveryWon: '🏆 Você venceu uma semana de Derrapagem! Desbloqueou {d}.',
