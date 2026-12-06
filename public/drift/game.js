@@ -486,7 +486,9 @@ async function award() {
   locked.hidden = false;
 }
 
-/** What a run needs of the stage's scenery: its pits and its crowds. */
+/** What a run needs of the stage's scenery: its pits and its crowds, on the BUILT track (g.track; S.track is the stage's plan and never has them: the crowds were silent until 2026-12-06). */
+/** The crowds the sound hears: the built track's (the e2e reads `__drift.heardCrowds`). */
+const heard = () => S.g?.track || {};
 function arm(track) {
   const land = scenery(track, settingOf(track));
   // Where the car parks after the finish (finale.js): the pits, on a circuit with room for them
@@ -588,7 +590,7 @@ function frame(now) {
     S.acc = E.run(g, pitting(g) ? x => park(x, x.track.pit) : S.auto ? E.autopilot : () => input.read(), dt, S.acc);
     if (G.recording) G.rec.add(g);
     if (g.events.length) g.events.splice(0).forEach(play);
-    A.update(g, S.track.crowds, { dirt: SETTINGS[settingOf(g.track)]?.surface === 'dirt', final: E.lastStretch(g), stands: S.track.stands, groups: S.track.fanGroups });
+    A.update(g, heard().crowds, { dirt: SETTINGS[settingOf(g.track)]?.surface === 'dirt', final: E.lastStretch(g), stands: heard().stands, groups: heard().fanGroups });
   } else A.quiet();
   // (each in the colour and the design its driver raced in: livery.js ghostColour, ghostPattern)
   const painted = (gh, i) => { const p = ghostPose(gh, g); return p && { ...p, colour: ghostColour(gh, i), pattern: ghostPattern(gh), co: gh.co || '' }; };
@@ -636,7 +638,7 @@ function play(e) {
 const GROAN = 45;
 function groan() {
   const car = S.g.car;
-  if ((S.track.crowds || []).some(p => Math.hypot(p.x - car.x, p.y - car.y) < GROAN)) A.ooh();
+  if ((heard().crowds || []).some(p => Math.hypot(p.x - car.x, p.y - car.y) < GROAN)) A.ooh();
 }
 
 /**
@@ -1038,6 +1040,8 @@ window.__drift = {
   /** The cover's car turning in 3D (garage.js), or null without WebGL. */
   get garage() { return showroom || null; },
   S,
+  /** How many crowds the race's sound hears (venues.mjs: none meant a silent crowd, 2026-12-06). */
+  get heardCrowds() { return (heard().crowds || []).length; },
   get g() { return S.g; },
   /** The rivals found for the cover's stage: { rivals: [{ kind, name, t, ghost }], rank, profile } or null while looking. */
   get rivals() { return RV.data; },
