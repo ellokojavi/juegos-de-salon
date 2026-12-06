@@ -10,7 +10,7 @@ import { slim } from './chrome-profile.mjs';
 // CHROME: another path to the browser (Linux, a cloud session)
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 import { snapshot, held } from '../agents/flags-snapshot.mjs';
-import { database, pageShim, toEmulator, FLAGS_URLS, PROD_HOST } from './db.mjs';
+import { database, liveSite, pageShim, toEmulator, FLAGS_URLS, PROD_HOST } from './db.mjs';
 // The snapshot of Firebase (D-578), then the flags the tests hold at a state of their own (flags-held.json)
 const SNAPSHOT = { ...snapshot(), ...held() };
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -140,8 +140,9 @@ export async function launch({ port: requested, dir, out, width = 390, height = 
       ? `Chrome closed while opening (CHROME=${CHROME}). Is another Chrome still using the profile ${dir}?`
       : `Chrome didn't open ${port ? `port ${port}` : 'its port'} in 60 s (CHROME=${CHROME})`);
   }
-  // The tests' own Realtime Database (D-631), or null for production (db.mjs)
-  const db = await database();
+  // The tests' own Realtime Database (D-631), or null for production (db.mjs). A check of the live site keeps
+  // production: its requests went to the emulator too, so the live Derrape board read empty (2026-12-06)
+  const db = liveSite() ? null : await database();
   const ws = new WebSocket(targets.find(t => t.type === 'page').webSocketDebuggerUrl);
   await new Promise(r => ws.onopen = r);
   const flagOverrides = {};

@@ -2,7 +2,7 @@
 // The tests' own database (D-631): which one the pages use, and the page code that sends them there.
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { mode, pageShim, seedData, toEmulator, NS, PROD, PROD_HOST, FLAGS_URLS } from './db.mjs';
+import { mode, liveSite, pageShim, seedData, toEmulator, NS, PROD, PROD_HOST, FLAGS_URLS } from './db.mjs';
 
 // Which database: GitHub (CI set) always the emulator; a laptop the emulator only if it already runs
 assert.equal(mode({ CI: 'true' }), 'emulator');
@@ -10,6 +10,12 @@ assert.equal(mode({}), 'auto');
 assert.equal(mode({ E2E_DB: 'production', CI: 'true' }), 'production');
 assert.equal(mode({ E2E_DB: 'Emulator' }), 'emulator');
 assert.equal(mode({ E2E_DB: 'nonsense' }), 'auto');
+// A check of the live site keeps production, whatever runs here (live-look.mjs, a session's own check: the
+// emulator's empty board passed for the live one, 2026-12-06)
+assert.equal(liveSite({ SITE: 'https://juegosdesalon.cl' }), true);
+assert.equal(liveSite({ SITE: 'http://localhost:8765' }), false);
+assert.equal(liveSite({ SITE: 'http://127.0.0.1:8765' }), false);
+assert.equal(liveSite({}), false);
 assert.equal(NS, 'juegos-de-salon-default-rtdb');
 assert.ok(FLAGS_URLS.some(p => p.includes(PROD_HOST)) && FLAGS_URLS.some(p => p.includes('127.0.0.1')));
 
