@@ -8970,7 +8970,11 @@
       "error": "✗ 320: rivals: a rival's name over its car («»)",
       "signature": "4f69d4cd48",
       "date": "2026-12-06T00:08:14.181Z",
-      "fix": null,
+      "fix": {
+        "commit": "08ae03f7427eacffeaf679dfe87e888064592761",
+        "date": "2026-12-06T00:49:21.341Z",
+        "stat": "2 file(s) +3 −1: tools/e2e/drift/game.mjs, tools/e2e/paths.mjs"
+      },
       "flaky": false
     },
     {
@@ -8983,7 +8987,11 @@
       "error": "❌ drift-intro: no reference (run node tools/e2e/visual.mjs --update --part drift and commit it)",
       "signature": "c397a61488",
       "date": "2026-12-06T00:08:14.181Z",
-      "fix": null,
+      "fix": {
+        "commit": "08ae03f7427eacffeaf679dfe87e888064592761",
+        "date": "2026-12-06T00:49:21.341Z",
+        "stat": "2 file(s) +3 −1: tools/e2e/drift/game.mjs, tools/e2e/paths.mjs"
+      },
       "flaky": false
     },
     {
@@ -8996,7 +9004,11 @@
       "error": "❌ drift-intro: no reference (run node tools/e2e/visual.mjs --update --part drift and commit it)",
       "signature": "c397a61488",
       "date": "2026-12-06T00:28:55.651Z",
-      "fix": null,
+      "fix": {
+        "commit": "08ae03f7427eacffeaf679dfe87e888064592761",
+        "date": "2026-12-06T00:49:21.341Z",
+        "stat": "1 file(s) +1 −0: tools/e2e/paths.mjs"
+      },
       "flaky": false
     },
     {
