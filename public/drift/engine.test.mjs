@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
 import { HUMP, HUMP_LEN, heightAt } from './relief.js';
-import { TRACKS, STAGES, ROTATION, SPECIAL_IDS, WEEKS, weekOf, courseFor, daysToNextWeek, dayOf, COURSES, randomCourse } from './tracks.js';
+import { TRACKS, STAGES, ROTATION, SPECIAL_IDS, WEEKS, weekOf, courseFor, daysToNextWeek, daysToNextCourse, dayOf, COURSES, randomCourse } from './tracks.js';
 import { pacerGhost } from './pacer.js';
 import { CIRCUITS } from './circuits.js';
 import { steerOf, brakeOf, follow, BRAKE_FROM, BRAKE_FULL } from './input.js';
@@ -144,6 +144,11 @@ ok('one course a week for everyone, a circuit or a special stage: weeks start on
   assert.equal(weekOf(sun + 7 * 864e5) - weekOf(sun), 1);
   assert.equal(daysToNextWeek(sat), 1);
   assert.equal(daysToNextWeek(sun), 7);
+  // The cover counts to the next different course: on the launch's eve c07 stays a week more (8 days, then 7)
+  assert.equal(courseFor(sat), courseFor(sun));
+  assert.equal(daysToNextCourse(sat), 8);
+  assert.equal(daysToNextCourse(sun), 7);
+  assert.notEqual(courseFor(sun + 7 * 864e5), courseFor(sun));
   // Across a year's end the count goes on
   assert.equal(weekOf(Date.UTC(2027, 0, 3, 12)) - weekOf(Date.UTC(2026, 11, 27, 12)), 1);
   const seen = new Set();
