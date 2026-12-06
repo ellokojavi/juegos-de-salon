@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "a0f39d213995e2c9ea3f6128fbd9f4253aece7c8",
+  "checkedUpTo": "c9aa28f321f1a8be65fe3d9f2980ccb091d31e4c",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -1377,6 +1377,11 @@
           "date": "2026-12-01",
           "what": "2026-11-30: heaviest group 511 s failed groups.test.mjs (fourth round); 2026-12-01: green after Artefactos' PR raised TARGET_S to 460 (517 s, 12 s of headroom), sixth raise since D-447: the creep goes to ci-health's weekly round",
           "commit": null
+        },
+        {
+          "date": "2026-12-06",
+          "what": "groups.mjs measure: heaviest group 553 s fails groups.test.mjs (TARGET_S); durations.json left out of round 2026-12-06",
+          "commit": null
         }
       ],
       "mechanism": null
@@ -1508,16 +1513,61 @@
           "date": "2026-12-04T16:53:02.188Z",
           "what": "#2121 end-to-end: drift/game.mjs",
           "commit": "8f7950eb8d4f5514a348038ccd576ab9aedf23c7"
+        },
+        {
+          "date": "2026-12-02T06:31:11.070Z",
+          "what": "#2060 end-to-end: drift/game.mjs",
+          "commit": "7eabf80bd6d696810d9c674f909cebeaff968908"
+        },
+        {
+          "date": "2026-12-02T12:57:30.456Z",
+          "what": "#2063 end-to-end: drift/game.mjs",
+          "commit": "2fa92b90e574ae40c8c3f5e41a33e2e813feb311"
+        },
+        {
+          "date": "2026-12-06T00:08:14.181Z",
+          "what": "#2174 end-to-end: drift/game.mjs",
+          "commit": "9fba9d5740c0aa3e65b6684bdf3a2b718103c49c"
         }
       ],
       "mechanism": {
-        "date": "2026-12-05",
-        "what": "none added: each red was drift/game.mjs catching a Derrape (lab) behaviour change inside the same PR, fixed there before merge; the end-to-end gate is the mechanism",
-        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2153"
+        "date": "2026-12-06",
+        "what": "none added: drift/game.mjs caught Derrape behaviour changes inside their own PRs (#2063, #2174) and they were fixed before merge; the end-to-end gate is the mechanism",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2174"
       },
       "signatures": [
         "2af9f7d892",
-        "05383009bf"
+        "05383009bf",
+        "4f69d4cd48"
+      ]
+    },
+    {
+      "key": "visual-ref-missing",
+      "what": "CI end-to-end: visual.mjs:drift · ❌ drift-intro: no reference (run node tools/e2e/visual.mjs --update --part drift and commit it)",
+      "seen": [
+        {
+          "date": "2026-12-06T00:08:14.181Z",
+          "what": "#2174 end-to-end: visual.mjs:drift",
+          "commit": "9fba9d5740c0aa3e65b6684bdf3a2b718103c49c"
+        },
+        {
+          "date": "2026-12-06T00:28:55.651Z",
+          "what": "#2174 end-to-end: visual.mjs:drift",
+          "commit": "e36810aa6f7f79ac73ee99beae19591e175efd43"
+        },
+        {
+          "date": "2026-12-06T00:38:08.514Z",
+          "what": "#2175 end-to-end: visual.mjs:drift",
+          "commit": "18bb64110a1fbca1a4bf2d71e94f1d7e39491016"
+        }
+      ],
+      "mechanism": {
+        "date": "2026-12-06",
+        "what": "tools/e2e/visual-coverage.test.mjs fails in tests when a visual screen has no reference and no VISUAL_SKIP reason",
+        "pr": "pending"
+      },
+      "signatures": [
+        "c397a61488"
       ]
     }
   ],
@@ -1803,6 +1853,18 @@
       "key": "drift-e2e-behavior-change",
       "what": "none added: each red was drift/game.mjs catching a Derrape (lab) behaviour change inside the same PR, fixed there before merge; the end-to-end gate is the mechanism",
       "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2153"
+    },
+    {
+      "date": "2026-12-06",
+      "key": "visual-ref-missing",
+      "what": "tools/e2e/visual-coverage.test.mjs fails in tests when a visual screen has no reference and no VISUAL_SKIP reason",
+      "pr": "pending"
+    },
+    {
+      "date": "2026-12-06",
+      "key": "drift-e2e-behavior-change",
+      "what": "none added: drift/game.mjs caught Derrape behaviour changes inside their own PRs (#2063, #2174) and they were fixed before merge; the end-to-end gate is the mechanism",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2174"
     }
   ],
   "queueDone": [
@@ -1823,12 +1885,12 @@
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-12-05",
-      "to": "a0f39d213995e2c9ea3f6128fbd9f4253aece7c8"
+      "date": "2026-12-06",
+      "to": "c9aa28f321f1a8be65fe3d9f2980ccb091d31e4c"
     },
     "usability": {
-      "date": "2026-12-05",
-      "to": "a0f39d213995e2c9ea3f6128fbd9f4253aece7c8"
+      "date": "2026-12-06",
+      "to": "c9aa28f321f1a8be65fe3d9f2980ccb091d31e4c"
     },
     "ideas": {
       "date": "2026-12-03",
@@ -2191,6 +2253,14 @@
       "issue": null,
       "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2153",
       "note": "dispatched docs (#2152, criteria met) + usability (no fixes, tournament green); collected 34 entries; drift signatures promoted, no mechanism needed; flags snapshot matched; durations green 542 s"
+    },
+    {
+      "date": "2026-12-06",
+      "from": "a0f39d213995e2c9ea3f6128fbd9f4253aece7c8",
+      "to": "c9aa28f321f1a8be65fe3d9f2980ccb091d31e4c",
+      "issue": null,
+      "pr": null,
+      "note": "dispatched docs + usability; collected 30 entries; flags snapshot refreshed (drift → all); mechanism visual-coverage.test.mjs (visual-ref-missing); durations over target 553 s, left out"
     }
   ],
   "ownerDecisions": [

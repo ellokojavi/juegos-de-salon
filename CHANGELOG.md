@@ -1,5 +1,95 @@
 # Changelog
 
+## 1.67.1 — 2026-12-06
+- **End-to-end tools: a check of the live site reads the live database.** With the tests' own database running on the machine, a script pointed at juegosdesalon.cl had its Firebase requests sent to that database too, so a live board looked empty (Derrape's week board, 2026-12-06); `liveSite()` keeps production for it.
+
+## 1.67.0 — 2026-12-05
+- **Derrape (Labs, `drift-crowd`): a real crowd.** Recorded applause at each grandstand and continuous shouts from the fans by the road, louder near, higher closing in and lower leaving (Doppler), muffled far and in the ear on their side, in place of the filtered noise. Testers hear it by default; the 🔧 panel's first row goes back to the old sound. Players hear nothing new until the flag is on for all.
+
+## 1.66.6 — 2026-12-05
+- **Derrape: headlights at night.** When the course is raced at night (the player's clock, or the city), the car lights the road ahead; the ghosts stay dark.
+
+## 1.66.5 — 2026-12-05
+- **🛞 Derrape: the cover counts the days until the course really changes.** On the launch's eve it said a new circuit came in 1 day, while Lomas Suaves stays until Saturday 12.
+
+## 1.66.4 — 2026-12-05
+- **🛞 Derrape: you race the real players above you.** A check on the car's speed was too tight and threw out honest runs, so a computer took their place.
+
+## 1.66.3 — 2026-12-05
+- **🛞 Derrape: your finishes on the week's course reach Rankings again.** Since launch a clean run on the week's course stayed off the global table; now it counts, as it did in the lab.
+
+## 1.66.2 — 2026-12-05
+- **Derrape**: its launch hour recorded (2026-12-05, 16:53 Pacific), and one course a week kept.
+
+## 1.66.1 — 2026-12-05
+- **Derrape: the instructions demo shows only the thumb's dot**. The circle with its red bottom band, the old steering mark, is gone from the cover's how-to-play animation; the 👆 and its dot still show how to steer and brake.
+
+## 1.66.0 — 2026-12-05
+- **🛞 Derrape in La Copa and Uno al día**: a cup day races one course for everyone, drawn at random, on the game's own page full screen; its score is 0 to 100 against the course's medals. In Uno al día from 6 December.
+
+## 1.65.1 — 2026-12-05
+- **Derrape**: the circuit rankings and the rivals show only real players; the made-up names that filled the boards in the lab are gone.
+
+## 1.65.0 — 2026-12-05
+- **Derrape, ready to launch**: out of the lab to /drift/, hidden until its flag is on; then it shows on the home page, the search and Rankings. A game launched by a flag now also shows on the very first visit to the home page.
+
+## 1.64.21 — 2026-12-05
+- **Derrape (lab)**: a new phone plays sideways (Horizontal) by default; Vertical is still one tap away on the cover, and the choice is kept.
+
+## 1.64.20 — 2026-12-05
+- **In the lab: Derrape's launch points in a new order, lighter once all are in** (the owner, 2026-12-05). How you play comes first: «Juega con un solo dedo» (was «Juega solo con un dedo», which read as «alone» next to «Disponible solo»), then the drift, the weekly track, the rivals and where to play it. Once all five are in, their bands go from 60 % to 30 % dark, so the race shows behind them; the words keep their shadow.
+
+## 1.64.19 — 2026-12-05
+- **Derrape (lab)**: a new course every Sunday at midnight Pacific, not Monday in Chile; the first Sunday week, from 6 December, races Lomas Suaves again, a whole week for the launch.
+
+## 1.64.18 — 2026-12-05
+- **In the lab: Derrape's launch clip shot again with the softer drift smoke** (#2167, the owner 2026-12-05), on the week's circuit as it is drawn now. The night city it lands on is a real night, its sky the same colour as the stars it falls through, and the clip is lighter (2.6 MB, was 3.3). `drift-clip.mjs` takes each venue's hour (`city:3.2:clear:night`), since the game lights a venue by the clock; and with `--root` (another tree's game) its server check compares against that tree, not this worktree's (`SITE_ROOT` in `same-tree.mjs`).
+
+## 1.64.17 — 2026-12-05
+- **In the lab: Derrape's launch sequence, a fifth point and its icon lower** (the owner, 2026-12-05). «Juega solo con un dedo» joins the points (👆, in three languages). The 🛞 sits at least 64 px from the top, so a phone that draws the page under its camera hole (the owner's Pixel 9) no longer bites it. On a short screen (4-inch phones) the icon, the name and the gaps are smaller, so the five points still end above Play.
+
+## 1.64.16 — 2026-12-05
+- **Drift (lab): softer drift smoke.** The smoke and dust behind the tyres now face the camera fully, fade in a soft curve and vary in size and turn, so the trail reads as one cloud instead of cut-off slices.
+
+## 1.64.15 — 2026-12-05
+- Drift (lab): the 🔧 panel reaches its circuits when the race is sideways (the sheet was measured by the upright screen and its top was cut off), and every circuit chip shows its course's name, this week's too.
+
+## 1.64.14 — 2026-12-05
+- **Derrape (lab): no medal line under the podium.** «Medalla de plata» under a podium you had won read as a contradiction; the podium says how the race went.
+
+## 1.64.13 — 2026-12-05
+- Drift (lab): no circuit of the day; La Copa, Uno al día and Duels will race any course at random (the owner, 2026-12-05). The 28 day circuits and their 🔧 chip are gone; the 🔧 panel lists every course there is.
+
+## 1.64.12 — 2026-12-05
+- **Derrape (lab)**: stronger boost pads with their own push (faster than a drift's turbo), an exit pad after every slow bend; the circuits drawn again, longer (an average race of 1.5 to 2 minutes) with room after the slow bends for 3 to 4 pads a lap; the special stages longer to match. Boards and ghosts start over.
+
+## 1.64.11 — 2026-12-05
+- **Derrape (lab): the name on the car reads on every design.** With a design, the flag and the name on the car's side sit on a dark strip, so the white letters read on gold, rainbow or a pixel camo; the plain car is as it was.
+
+## 1.64.10 — 2026-12-05
+- **In the lab: Derrape's launch sequence moves quicker into the countdown** (the owner, 2026-12-05). «¿Estás listo?» stays 2.6 s (was 3), the words leave twice as fast and the 3 follows half a second later (was almost one): the countdown starts 1 s sooner. The fall onto the night city is unchanged.
+
+## 1.64.9 — 2026-12-05
+- **In the lab: Derrape's launch clip is lighter** (the owner, 2026-12-05). Its second part, the race behind the four points, goes from 3.1 to 2.0 MB, so the whole sequence downloads 3.4 MB instead of 4.5 MB. `drift-clip.mjs --crf2` sets the second part's quality.
+
+## 1.64.8 — 2026-12-05
+- **Derrape (lab): the result is a podium.** The first three on steps (2nd · 1st · 3rd) with the medal and the time inside each, the name over it, the rest in rows; over it, the course's shape and name.
+
+## 1.64.7 — 2026-12-05
+- **In the lab: Derrape's launch sequence, tuned** (the owner, 2026-12-05, D-637). The home page holds 2 s before going to black; a wait for the clip past 15 s says «Tu conexión está lenta. Puedes esperar o volver más tarde.»; a launch left unfinished comes back on up to 3 different days, counted once a day. `splash-launch.test.mjs` fails if a campaign whose flags are on for everyone still sends Play into `/labs/`, and `launch-check.mjs` checks a launch sequence's Play opens the game's folder.
+
+## 1.64.6 — 2026-12-05
+- **Derrape (lab): the ghosts race in their driver's design.** A run keeps the design its driver raced in (and their country, for the flag), so your record and the rivals above you race in the colour and the design they had; older runs and the virtual drivers stay plain.
+
+## 1.64.5 — 2026-12-05
+- **In the lab: Derrape's launch as a full-screen sequence** (`derrape-ya`, D-637). The home page goes to black, «Un nuevo juego de destreza ha llegado a Juegos de Salón» and «¿Estás listo?» appear while the stars come in, the countdown 3, 2, 1, «¡A jugar!» is the fall onto the race, and over it the 🛞, «Derrape», four points and Play. Its clip comes in two parts so it starts on a weak signal; while it waits there is a spinner and «Ahora no», and one that could not be shown whole comes back on the next visit (up to 3 times). Players see nothing until Derrape launches. `tools/e2e/splash/launch.mjs` plays it whole, with its clip late and failing.
+
+## 1.64.4 — 2026-12-05
+- **Derrape (lab): every time to the hundredth.** The race clock, the standings, the finish table, the result, the record, the medals and the cover ranking all read m:ss.cc, and gaps +s,cc (they mixed thousandths and tenths).
+
+## 1.64.3 — 2026-12-05
+- **Derrape (lab): a made-up time can't win the week's design.** The week's champion is now the fastest time whose run the car could really have driven (the same check the rivals pass); a time that fails it is passed over for the next. The champion is also read from the right board: it was keyed without the course's length and would have found nobody.
+
 ## 1.64.2 — 2026-12-04
 - **Derrape (lab), getting ready to launch**: a clean run on the week's course also counts on a global Derrape table for Rankings (the score and the time scaled to an 80 s course, so courses of every length compare), and the privacy page has its line, both shown only once the game launches.
 
