@@ -12,7 +12,7 @@ await loadCss(new URL('./style.css', import.meta.url));
 const mmss = ms => { const t = Math.max(0, Math.round(ms / 100)); return `${Math.floor(t / 600)}:${String(Math.floor(t / 10) % 60).padStart(2, '0')}.${t % 10}`; };
 
 /** The run as it is saved and handed to the cup. */
-const as = m => ({ fin: true, s: score(m), ms: Math.round(m.ms) || 0, grid: String(m.grid || '').slice(0, 120) });
+const as = m => ({ fin: true, s: score(m), ms: Math.round(m.ms) || 0, ms80: Number.isFinite(m.ms80) ? Math.round(m.ms80) : undefined, grid: String(m.grid || '').slice(0, 120) });
 
 export const pantallaCompleta = true;
 export const caro = true;
@@ -44,7 +44,7 @@ export function mount(raiz, ctx) {
 /** What goes to the cup: the score, the stretches' squares as its card, the race time (the tiebreak). */
 export function result(e) {
   const s = score(e);
-  return { s, t: String(e?.grid || ''), resumen: String(s), ms: Number.isFinite(e?.ms) ? Math.round(e.ms) : undefined };
+  return { s, t: String(e?.grid || ''), resumen: String(s), ms: Number.isFinite(e?.ms80) ? e.ms80 : Number.isFinite(e?.ms) ? Math.round(e.ms) : undefined };   // (the time on an 80 s course, as the Rankings table `drift` keeps every run: result.js globalEntry)
 }
 
 /** How the score was reached (D-106): the race time. */

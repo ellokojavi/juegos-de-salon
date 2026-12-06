@@ -880,7 +880,7 @@ function endNow() {
 function renderResult() {
   const g = S.g;
   // In La Copa or Uno al día the cup shows the result: the run's time and score go to it (cup/games/drift/ui.js)
-  if (CUP) { toCup({ done: true, ms: E.total(g), s: scoreOf(E.total(g), medalsFor(g.track)) ?? 0, grid: squares(sectors(g.track, g.splits, G.par)) || '' }); return; }
+  if (CUP) { toCup({ done: true, ms: E.total(g), ms80: globalEntry(E.total(g), medalsFor(g.track))?.ms, s: scoreOf(E.total(g), medalsFor(g.track)) ?? 0, grid: squares(sectors(g.track, g.splits, G.par)) || '' }); return; }
   const time = E.clock(E.total(g));
   $('#result-time').textContent = time;
   // The finish: every car's final time and its gap to the winner (none racing but the player: no table)
