@@ -9078,6 +9078,19 @@
         "stat": "26 file(s) +292 −38: README.md, changelog/drift-cup.md, docs/AGENTS.md, docs/UNO-AL-DIA.md, docs/facts.json, …"
       },
       "flaky": false
+    },
+    {
+      "run": 47611679041,
+      "check": "end-to-end",
+      "pr": 2180,
+      "branch": "drift-countdown",
+      "commit": "d8b21264e023aa697be3cdede6988fe85dbcdf21",
+      "test": "drift/game.mjs",
+      "error": "✗ 320: cover: the week's card says when the next circuit comes («Nuevo circuito en 11 días»)",
+      "signature": "3812ebf53f",
+      "date": "2026-12-06T05:26:34.700Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
