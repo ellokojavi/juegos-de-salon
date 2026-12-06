@@ -9095,6 +9095,19 @@
         "stat": "5 file(s) +17 −5: changelog/drift-real-rivals.md, docs/games/drift.md, public/drift/rivals.js, public/drift/rivals.test.mjs, tools/e2e/drift/game.mjs"
       },
       "flaky": false
+    },
+    {
+      "run": 47685650250,
+      "check": "end-to-end",
+      "pr": 2194,
+      "branch": "drift-first-car",
+      "commit": "b7db7d5e3382650488099001002d3daa8127f239",
+      "test": "Scripts",
+      "error": "SyntaxError: Invalid regular expression: /^¡.+Personaliza{/b} tu auto aquí!$/iu: Incomplete quantifier\n##[warning]drift/languages.mjs failed on the first attempt (exited with 1); repeating it once (D-299)\nSyntaxError: Invalid regular expression: /^¡.+Personaliza{/b} tu auto aquí!$/iu: Incomplete quantifier",
+      "signature": "7abf5365e9",
+      "date": "2026-12-06T18:42:09.825Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
