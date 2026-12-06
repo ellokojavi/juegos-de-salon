@@ -118,10 +118,10 @@ const PT = {
     ],
   },
   ui: {
-    docTitle: 'Tremelique ⚖️ · Juegos de Salón',
+    docTitle: 'Equilíbrio ⚖️ · Juegos de Salón',
     menu: '‹ Menu',
-    gameChip: '⚖️ Tremelique',
-    title: 'Tremelique',
+    gameChip: '⚖️ Equilíbrio',
+    title: 'Equilíbrio',
     lead: 'Empilhe peças na balança sem deixá-las cair.',
     howTitle: 'Como se joga',
     play: 'Começar',
