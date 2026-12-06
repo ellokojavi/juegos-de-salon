@@ -323,6 +323,20 @@ body.jugando.dr-turned .dr-tune { max-height: 85vw; max-height: 85dvw; }
 /* A control above «Jugar», as the ghost's choice is (a .seg's well, not a .panel: the cover's panels
    are its blocks, 12 px apart, DESIGN.md §3 rule 6, and «Jugar» sits between) */
 .dr-livery { background: var(--well-deep); border-radius: var(--r-14); padding: var(--s-10) var(--s-14); }
+/* The first car's hint (the owner, 2026-12-06: «más tranqui … el tornasol»): once, for a new player, over the
+   card's top edge, the install invitation's iridescent border turning slowly; gone at the first tap on the card */
+#livery { position: relative; }
+.dr-livery-hint {
+  position: absolute; right: var(--s-12); bottom: calc(100% - 14px); z-index: 5; white-space: nowrap; pointer-events: none;
+  padding: var(--s-6) var(--s-14); border-radius: 999px; border: 2px solid transparent;
+  background: linear-gradient(135deg, var(--bg2), var(--bg1)) padding-box, conic-gradient(from var(--tornasol), var(--pink), var(--yellow), var(--lime), var(--cyan), var(--purple), var(--pink)) border-box;
+  box-shadow: var(--shadow-panel), 0 0 18px rgb(var(--pink-rgb) / 0.18), 0 0 18px rgb(var(--cyan-rgb) / 0.15);
+  font-weight: 900; font-size: var(--fs-90); line-height: 1.2; color: var(--ink);
+  animation: globoSube 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) both, tornasolGira 6s linear infinite;
+}
+.dr-livery-hint b { background: linear-gradient(90deg, var(--pink), var(--yellow), var(--cyan)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.dr-livery-hint::after { content: ''; position: absolute; right: 2.2rem; top: 100%; border: 7px solid transparent; border-top-color: var(--cyan); border-bottom: 0; }
+@media (prefers-reduced-motion: reduce) { .dr-livery-hint { animation: none; } }
 .dr-livery-3d { flex: 0 0 auto; width: 7.5rem; height: 4rem; border-radius: var(--r-10); background: var(--well-deep); }
 .dr-livery-sum { display: grid; gap: var(--s-2); font-weight: 900; font-size: var(--fs-100); }
 .dr-livery-sum small { color: var(--muted); font-weight: 800; font-size: var(--fs-90); }

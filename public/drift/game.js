@@ -40,7 +40,7 @@ import { howDemo } from './how-demo.js';
 import * as O from './orient.js';
 import { minimap, outline } from './minimap.js';
 import { raceAudio } from './audio.js';
-import { COLOURS, NUMBER, current as livery, choose as chooseLivery, flagOf, ghostColour, ghostPattern } from './livery.js';
+import { COLOURS, NUMBER, firstCar, current as livery, choose as chooseLivery, flagOf, ghostColour, ghostPattern } from './livery.js';
 import { carSprite } from './car2d.js';
 import { PATTERNS, usable, owned, own } from './patterns.js';
 import { wins, prizesFor } from './champions.js';
@@ -413,6 +413,9 @@ function renderGhostPick() { paintRivals(); }
  * from above and turning in 3D (garage.js). Without a profile, a line says what one would add.
  */
 let showroom;
+// A new player's first car, at random, and its hint shown on this visit only: from the next one the car is
+// kept, so firstCar() says no (the owner, 2026-12-06: «algo que se ve una sola vez por un jugador nuevo»)
+const liveryHint = { show: firstCar() };
 function renderLivery() {
   $('#livery-title').textContent = T.liveryTitle;
   const colours = $('#livery-colours'), num = $('#livery-number'), car = $('#livery-car'), who = $('#livery-who');
@@ -422,7 +425,12 @@ function renderLivery() {
   if (showroom === undefined) showroom = garage($('#livery-3d'));
   // Folded until it is opened: the head shows the car turning and what it carries
   const head = $('#livery-head');
-  head.onclick = () => { SFX.tap(); const open = head.getAttribute('aria-expanded') !== 'true'; head.setAttribute('aria-expanded', String(open)); $('#livery-edit').hidden = !open; paint(); };
+  $('#livery-hint')?.remove();
+  if (liveryHint.show) {
+    const [pre, rest] = T.liveryHint.split('{b}'), [word, post] = rest.split('{/b}');
+    $('#livery').append(el('div', { class: 'dr-livery-hint', id: 'livery-hint', 'aria-hidden': 'true' }, pre, el('b', {}, word), post));
+  }
+  head.onclick = () => { liveryHint.show = false; $('#livery-hint')?.remove(); SFX.tap(); const open = head.getAttribute('aria-expanded') !== 'true'; head.setAttribute('aria-expanded', String(open)); $('#livery-edit').hidden = !open; paint(); };
   // No WebGL: the view from above alone
   $('#livery-3d').hidden = !showroom;
   const set = change => { chooseLivery({ ...livery(), ...change }); paint(); };

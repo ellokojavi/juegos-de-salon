@@ -80,6 +80,21 @@ export function save(l, storage = globalThis.localStorage) {
   try { storage.setItem(KEY, JSON.stringify(clean(l))); } catch (_) {}
 }
 
+/**
+ * A first car for a new player (the owner, 2026-12-06): on a phone with no car chosen and no run of
+ * Derrape (no ghost kept), a colour and a number at random, plain (the designs are won), kept at once.
+ * True when it gave one: the cover then shows its hint once (game.js `liveryHint`).
+ */
+export function firstCar(storage = globalThis.localStorage, rnd = Math.random) {
+  try {
+    if (storage.getItem(KEY) !== null) return false;
+    for (let i = 0; i < storage.length; i++) if (String(storage.key(i)).startsWith('juegos-de-salon:drift:ghost:')) return false;
+    const colours = Object.keys(COLOURS);
+    save({ colour: colours[Math.floor(rnd() * colours.length) % colours.length], number: NUMBER.min + Math.floor(rnd() * (NUMBER.max - NUMBER.min + 1)), pattern: 'plain' }, storage);
+    return storage.getItem(KEY) !== null;
+  } catch (_) { return false; }
+}
+
 let now = null;
 /**
  * The livery in use: the choice (read once from the phone) and the profile's name and flag, read again

@@ -58,9 +58,12 @@ for (const width of [375, 320]) {
     const a0 = await b.evaluate('window.__drift.garage.angle'); await sleep(600);
     ok(await b.evaluate(`window.__drift.garage.angle > ${a0} + 0.1`), `${width}: the cover's car turns in 3D`);
   } else console.log(`· ${width}: no WebGL here: the car from above only`);
+  // A new player: a first car at random, kept, and the hint over the card until the first tap (once)
+  ok(await b.evaluate("!!document.getElementById('livery-hint') && !!localStorage.getItem('juegos-de-salon:drift:livery')"), `${width}: a new player gets a car at random and the hint to customise it`);
+  await b.shot(`livery-hint-${width}`);
   await b.evaluate("document.getElementById('livery-head').click(); 1");
-  ok(await b.evaluate("!document.getElementById('livery-edit').hidden && document.getElementById('livery-head').getAttribute('aria-expanded') === 'true'"), `${width}: a tap opens it`);
-  ok(await b.evaluate("document.querySelectorAll('#livery-colours button').length === 6 && document.querySelector('#livery-colours [data-colour=pink]').getAttribute('aria-pressed') === 'true' && document.getElementById('livery-number').value === '17'"), `${width}: the cover's car: six colours, pink and 17 to start`);
+  ok(await b.evaluate("!document.getElementById('livery-edit').hidden && document.getElementById('livery-head').getAttribute('aria-expanded') === 'true' && !document.getElementById('livery-hint')"), `${width}: a tap opens it, and the hint is gone`);
+  ok(await b.evaluate("(l => document.querySelectorAll('#livery-colours button').length === 6 && document.querySelector('#livery-colours [data-colour=' + l.colour + ']').getAttribute('aria-pressed') === 'true' && document.getElementById('livery-number').value === String(l.number) && l.pattern === 'plain')(JSON.parse(localStorage.getItem('juegos-de-salon:drift:livery')))"), `${width}: the cover's car: six colours, the first car's colour and number, plain`);
   await b.evaluate("document.querySelector('#livery-colours [data-colour=green]').click(); const n = document.getElementById('livery-number'); n.value = '41'; n.dispatchEvent(new Event('change')); document.getElementById('livery-more').click(); 1");
   ok(await b.evaluate("(l => l.colour === 'green' && l.number === 42)(JSON.parse(localStorage.getItem('juegos-de-salon:drift:livery')))") && await b.evaluate("document.querySelector('#livery-colours [data-colour=green]').getAttribute('aria-pressed') === 'true' && document.getElementById('livery-number').value === '42'"), `${width}: the cover's car: green, 41 typed and + makes 42, kept on the phone`);
   ok(await b.evaluate("(c => c.width > 0 && c.height > c.width)(document.getElementById('livery-car'))"), `${width}: the cover's car is drawn, pointing up`);
