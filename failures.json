@@ -9106,7 +9106,11 @@
       "error": "SyntaxError: Invalid regular expression: /^¡.+Personaliza{/b} tu auto aquí!$/iu: Incomplete quantifier\n##[warning]drift/languages.mjs failed on the first attempt (exited with 1); repeating it once (D-299)\nSyntaxError: Invalid regular expression: /^¡.+Personaliza{/b} tu auto aquí!$/iu: Incomplete quantifier",
       "signature": "7abf5365e9",
       "date": "2026-12-06T18:42:09.825Z",
-      "fix": null,
+      "fix": {
+        "commit": "6df2212e4f7988f56f58a35df78e8fa3ae709d3c",
+        "date": "2026-12-06T19:10:27.339Z",
+        "stat": "1 file(s) +2 −2: tools/e2e/languages-common.mjs"
+      },
       "flaky": false
     }
   ]
