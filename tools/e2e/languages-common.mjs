@@ -94,10 +94,10 @@ export async function checkLanguages(game, { dicts = [], port, screens, allowed 
   // What the language says the same as Spanish on purpose ("Tango", a proper name)
   const ofLang = Object.fromEntries(LANGS.map(l => [l, all.flatMap(d => leaves(d[l]).map(([, v]) => v)).join('\n')]));
   // And its templates already filled in ("Entrar como {name}" comes out "ENTRAR COMO JAVI" on a button)
-  const escape = t => t.replace(/[.*+?^$()|[\]\\]/g, '\\$&');
+  const escape = t => t.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&'); // {/b} too: an unescaped brace broke the RegExp
   const templates = Object.fromEntries(LANGS.map(l => [l, all.flatMap(d => leaves(d[l]).map(([, v]) => v))
     .filter(v => typeof v === 'string' && /\{\w+\}/.test(v) && (v.replace(/\{\w+\}/g, '').match(/\p{L}{3,}/gu) || []).length >= 2)
-    .map(v => new RegExp(`^${escape(v).replace(/\\?\{\w+\\?\}/g, '.+')}$`, 'iu'))]));
+    .map(v => new RegExp(`^${escape(v).replace(/\\\{\\?\/?\w+\\\}/g, '.*')}$`, 'iu'))]));
   const isOfLang = (lang, l) => ofLang[lang].includes(l) || templates[lang].some(re => re.test(l));
 
   const b = await launch({ port, dir: `${OUT}/profile`, out: OUT, width, height, clock: true });
