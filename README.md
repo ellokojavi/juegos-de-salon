@@ -426,7 +426,7 @@ Spec and design: [docs/games/wobbles.md](docs/games/wobbles.md)
 
 ## 🛞 Drift (Derrape)
 
-> **Launched 2026-12-05** (TODO: the hour, Pacific; flag `drift`, D-517's way): the home page, the search, Rankings, La Copa and Uno al día (from 2026-12-06).
+> **Launched 2026-12-05** (16:53 Pacific; flag `drift`, D-517's way): the home page, the search, Rankings, La Copa and Uno al día (from 2026-12-06).
 
 An arcade time trial for one player, in 3D from behind the car: one finger drives, the car drifts through every bend by itself and the drift charges a turbo. Two laps of the week's course, between barriers, against three rivals from its ranking (or your own ghost); a new course every Sunday at midnight Pacific. Rankings keeps one table over every week (the score and the time scaled to an 80 s course). It moved from `/labs/drift/` to `/drift/` (the old path is a bridge). Spec: [docs/games/drift.md](docs/games/drift.md).
 
