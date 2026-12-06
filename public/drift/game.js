@@ -551,9 +551,12 @@ function setControls() {
  */
 function countdown() {
   S.live = false;
+  // The crowds are heard from the countdown on, not from the go (the owner, 2026-12-06)
+  S.counting = true;
   // Horizontal (the cover's choice, orient.js): on its side from the countdown on (the owner, 2026-12-03)
   O.sideways(O.load().pick === 'landscape', () => sc?.resize());
   cuentaRegresiva({ titulo: T.title, ya: T.go }).then(() => {
+    S.counting = false;
     if (S.g.mode === 'done' || !$('#screen-play').classList.contains('active')) return;
     S.live = true;
     S.last = performance.now();
@@ -593,7 +596,8 @@ function frame(now) {
     if (G.recording) G.rec.add(g);
     if (g.events.length) g.events.splice(0).forEach(play);
     A.update(g, heard().crowds, { dirt: SETTINGS[settingOf(g.track)]?.surface === 'dirt', final: E.lastStretch(g), stands: heard().stands, groups: heard().fanGroups });
-  } else A.quiet();
+  } else if (S.counting && !S.paused && g) A.update(g, heard().crowds, { dirt: SETTINGS[settingOf(g.track)]?.surface === 'dirt', stands: heard().stands, groups: heard().fanGroups });
+  else A.quiet();
   // (each in the colour and the design its driver raced in: livery.js ghostColour, ghostPattern)
   const painted = (gh, i) => { const p = ghostPose(gh, g); return p && { ...p, colour: ghostColour(gh, i), pattern: ghostPattern(gh), co: gh.co || '' }; };
   const ghost = g.mode === 'done' ? null : G.ghosts.length ? G.ghosts.map(painted).filter(Boolean) : G.ghost ? painted(G.ghost, 0) : null;
@@ -815,7 +819,7 @@ function pause() {
   S.paused = true;
   // (the 3, 2, 1 is the race's, not the menu's: it stops with the race, and counts again on the way back;
   // the owner, 2026-12-02: it went on over the pause menu)
-  cancelCountdown();
+  cancelCountdown(); S.counting = false;
   input?.release();
   $('#pause').hidden = false;
 }
@@ -834,7 +838,7 @@ function unpause() {
  */
 function leaveRun() {
   cancelAnimationFrame(S.raf);
-  cancelCountdown();
+  cancelCountdown(); S.counting = false;
   input?.release();
   store.clear();
   S.paused = false; $('#pause').hidden = true;
@@ -1010,7 +1014,7 @@ function init() {
     const was = S.paused;
     S.paused = true; input?.release();
     // (a count under way stops with it; closing the panel counts again)
-    if (cancelCountdown()) S.live = true;
+    if (cancelCountdown()) { S.live = true; S.counting = false; }
     openTuning({ T, view, crowdLab, frameMs: () => S.frameMs, onClose: () => {
       A.recorded(crowdOn());
       S.tuned = S.tuned || isTuned(view); renderTunedSlot(); renderHow();
