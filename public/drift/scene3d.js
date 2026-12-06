@@ -715,6 +715,42 @@ export function brakeFlare(brake) {
   return m;
 }
 
+/**
+ * The headlights' beams, in the car's frame, from the lights' mesh (`lights`, car3d.js; only its two
+ * headlights, low in the nose, not the roof pod): a warm halo round each lens and a pool of light on the
+ * road ahead, drawn at night only and only on the player's car (the owner, 2026-12-05: «cuando el circuito
+ * es de noche, agrégale luces frontales al auto. No es necesario que le agregues luces a los fantasmas»).
+ */
+export function headFlare(lights) {
+  const m = new Mesh(), p = lights.p;
+  let x = -Infinity, z0 = Infinity, z1 = -Infinity, yl = [Infinity, -Infinity], yr = [Infinity, -Infinity];
+  for (let i = 0; i < p.length; i += 3) {
+    if (p[i + 2] > 0.8 || Math.abs(p[i + 1]) < 0.3) continue;
+    x = Math.max(x, p[i]); z0 = Math.min(z0, p[i + 2]); z1 = Math.max(z1, p[i + 2]);
+    const side = p[i + 1] < 0 ? yl : yr;
+    side[0] = Math.min(side[0], p[i + 1]); side[1] = Math.max(side[1], p[i + 1]);
+  }
+  if (!Number.isFinite(x) || !Number.isFinite(yl[0]) || !Number.isFinite(yr[0])) return m;
+  const zc = (z0 + z1) / 2, warm = [1, 0.95, 0.78];
+  for (const [a, b] of [yl, yr]) {
+    const yc = (a + b) / 2, hw = (b - a) / 2;
+    for (const [k, alpha] of [[2.4, 0.2], [1.6, 0.38], [1.05, 0.8]]) {
+      const w = hw * k + 0.04 * k, h = (z1 - z0) / 2 * k + 0.03 * k, xx = x + 0.02;
+      m.quad([xx, yc - w, zc - h], [xx, yc + w, zc - h], [xx, yc + w, zc + h], [xx, yc - w, zc + h], [...warm, alpha]);
+      m.quad([xx, yc - w, zc - h], [xx, yc - w, zc + h], [xx, yc + w, zc + h], [xx, yc + w, zc - h], [...warm, alpha]);
+    }
+  }
+  // The beams on the road: a fan from the bumper, widening and fading out 18 m ahead
+  const zr = AXLE_Z - TYRE_R + 0.05, half = Math.max(yr[1], -yl[0]), N = 16, L = 18;
+  for (let k = 0; k < N; k++) {
+    const t0 = k / N, t1 = (k + 1) / N, a = 0.28 * Math.sin(Math.PI * Math.min(1, t0 * 1.15 + 0.08)) ** 0.8 * (1 - t0 * 0.5);
+    const x0 = x + t0 * L, x1 = x + t1 * L, w0 = half * (0.8 + t0 * 4), w1 = half * (0.8 + t1 * 4);
+    m.quad([x0, -w0, zr], [x1, -w1, zr], [x1, w1, zr], [x0, w0, zr], [...warm, a]);
+    m.quad([x0, -w0, zr], [x0, w0, zr], [x1, w1, zr], [x1, -w1, zr], [...warm, a]);
+  }
+  return m;
+}
+
 /* ---------------- The scene ---------------- */
 export function escena3d(canvas) {
   let world = null, carBufs = null, carKey = '', gateBufs = null, dyn = null, fanBufs = null, fanKey = '', crewBufs = null, pitFanBufs = null, crewColour = '', flagBufs = null, pickBufs = null, ghostBufs = null, bannerBufs = null, waterBuf = null, glowBuf = null, cheerRun = null, cheerOff = 0, back = null;
@@ -850,6 +886,7 @@ export function escena3d(canvas) {
     const parts = carMeshes(lv);
     carBufs = Object.fromEntries(Object.entries(parts).map(([k, m]) => [k, R.buffer(m)]));
     carBufs.flare = R.buffer(brakeFlare(parts.brake));
+    carBufs.beams = R.buffer(headFlare(parts.lights));
     // The crowd's banners carry what the car carries, the profile's flag and name, each with its own cheer
     // (rules.js `cheers`, in the page's language; props3d.js)
     bannerBufs?.forEach(b => R.free(b));
@@ -1199,6 +1236,8 @@ export function escena3d(canvas) {
     // light and a red glow on the road behind, as strong as the brake (the owner, 2026-12-04: «más notoriedad
     // a las luces rojas de freno al frenar para cuando la opción 🚫 Nada está activa»)
     if (braking && viewOpts.cue === 'none' && carBufs.flare) R.draw(carBufs.flare, { m: M, lit: 0, depth: false, tint: [1, 1, 1, 0.45 + 0.55 * Math.min(1, car.brake)] });
+    // At night, by the player's clock or on a night venue (the city), the headlights light the road ahead
+    if ((hour === 'night' || SKY[settingOf(g.track)]?.dark) && carBufs.beams) R.draw(carBufs.beams, { m: M, lit: 0, depth: false });
     // The wheels: the front ones turn with the steering (steer +1 is right: the heading decreases)
     const steerA = -(car.steer || 0) * 0.5;
     for (const [fx, front] of [[CAR_L * 0.31, true], [-CAR_L * 0.3, false]]) for (const side of [-1, 1]) {

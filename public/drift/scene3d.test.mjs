@@ -176,3 +176,17 @@ console.log(`\n${n} checks passed`);
   assert.ok(fx < bx - 2, 'the road glow reaches 2 m behind');
   console.log('brake flare ok');
 }
+{
+  // The headlights' beams (at night, the player's car only): a halo at each headlight, ahead of it, and a pool on the road ahead
+  const { headFlare } = await import('./scene3d.js');
+  const { carMeshes } = await import('./car3d.js');
+  const { lights } = carMeshes({ colour: Object.keys((await import('./livery.js')).COLOURS)[0], number: 7, name: '' });
+  const f = headFlare(lights);
+  let hx = -Infinity; for (let i = 0; i < lights.p.length; i += 3) if (lights.p[i + 2] < 0.8) hx = Math.max(hx, lights.p[i]);
+  let fx = Infinity, fxMax = -Infinity, fz = -Infinity; for (let i = 0; i < f.p.length; i += 3) { fx = Math.min(fx, f.p[i]); fxMax = Math.max(fxMax, f.p[i]); fz = Math.max(fz, f.p[i + 2]); }
+  assert.ok(f.count >= 12, 'two halos and the beams');
+  assert.ok(fx >= hx - 1e-9, 'all of it at or ahead of the headlights');
+  assert.ok(fxMax > hx + 8, 'the beams reach 8 m ahead');
+  assert.ok(fz < 0.9, 'round the nose lights, not the roof pod (0.92 m)');
+  console.log('headlight beams ok');
+}
