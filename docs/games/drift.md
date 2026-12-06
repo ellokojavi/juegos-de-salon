@@ -1,4 +1,4 @@
-# 🛞 Derrape (Drift), ready to launch
+# 🛞 Derrape (Drift), launched 2026-12-05
 
 A one-player arcade time trial: a rally car raced against the clock and a ghost, two laps of a
 circuit between barriers, on dirt or on tarmac as its setting has it, seen from behind; or, some weeks,
