@@ -9049,6 +9049,19 @@
       "date": "2026-12-06T02:11:04.343Z",
       "fix": null,
       "flaky": false
+    },
+    {
+      "run": 47595262782,
+      "check": "end-to-end",
+      "pr": 2177,
+      "branch": "drift-how-no-ring",
+      "commit": "5c3667bee5528b5c88a2643c756db9ef95397992",
+      "test": "drift/game.mjs",
+      "error": "✗ 375: laps: a gate passed",
+      "signature": "3ef55190de",
+      "date": "2026-12-06T02:22:02.457Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
