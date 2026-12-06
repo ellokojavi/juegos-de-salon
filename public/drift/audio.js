@@ -12,8 +12,8 @@
  *            landing (a thump), a crash (a crunch), a ford (a splash)
  *
  * Since the rally turn (2026-12-01): on a dirt road (`dirt`) the wheels are heard on the loose earth,
- * louder with speed, and a slide is a lower hiss; on the last stretch (`final`) the crowd the car passes
- * rings cowbells; `ooh()` is a crowd's groan when the car hits the barrier in front of it.
+ * louder with speed, and a slide is a lower hiss; on the last stretch (`final`) the crowds are louder
+ * (its cowbells went on 2026-12-06); `ooh()` is a crowd's groan when the car hits the barrier in front of it.
  *
  * It follows the site's sound switch (sound.js `isMuted`, read every frame) and is silent while the run
  * is paused or off screen. It has its own AudioContext, made at the first touch (a phone only lets one
@@ -54,8 +54,7 @@ export const pitchOf = rev => IDLE_HZ + (TOP_HZ - IDLE_HZ) * rev;
 
 export function raceAudio() {
   let c = null, out = null, nodes = null, noiseBuf = null;
-  const state = { running: false, hz: 0, gear: 0, skid: 0, kerb: 0, crowd: 0, bells: 0, oohs: 0 };
-  let nextBell = 0;
+  const state = { running: false, hz: 0, gear: 0, skid: 0, kerb: 0, crowd: 0, oohs: 0 };
   // The recorded crowds: asked for (`recorded(true)`), their chains once decoded ([stand, group-1…]), where the car was
   let wantRecorded = false, rec = null, loading = null, lastAt = null;
 
@@ -165,11 +164,7 @@ export function raceAudio() {
       }
       if (useRec) crowd = Math.max(sg, gg);
     }
-    // The last stretch: cowbells from the crowd the car passes, two notes, never in time
-    if (final && crowd > 0.15 && c.currentTime >= nextBell) {
-      blip(state.bells % 2 ? 1060 : 790, state.bells % 2 ? 1040 : 775, 0.09, 0.05 + 0.07 * crowd, 'square');
-      nextBell = c.currentTime + 0.14 + Math.random() * 0.22; state.bells++;
-    }
+    // (no cowbells on the last stretch: their two notes read as a «tik tok» clicking, the owner, 2026-12-06)
     Object.assign(state, { running: c.state === 'running', hz, gear, skid, kerb: loose, crowd });
   }
 
