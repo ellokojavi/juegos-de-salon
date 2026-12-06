@@ -9089,7 +9089,11 @@
       "error": "✗ 320: cover: the week's card says when the next circuit comes («Nuevo circuito en 11 días»)",
       "signature": "3812ebf53f",
       "date": "2026-12-06T05:26:34.700Z",
-      "fix": null,
+      "fix": {
+        "commit": "76fdd0f572dfa5e7db18f815b3c10ddfa2f46242",
+        "date": "2026-12-06T05:36:18.750Z",
+        "stat": "5 file(s) +17 −5: changelog/drift-real-rivals.md, docs/games/drift.md, public/drift/rivals.js, public/drift/rivals.test.mjs, tools/e2e/drift/game.mjs"
+      },
       "flaky": false
     }
   ]
