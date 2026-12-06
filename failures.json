@@ -9023,6 +9023,19 @@
       "date": "2026-12-06T00:38:08.514Z",
       "fix": null,
       "flaky": false
+    },
+    {
+      "run": 47589765833,
+      "check": "end-to-end",
+      "pr": 2175,
+      "branch": "drift-cup",
+      "commit": "4eeb2d2a1dc1dad107a0c8058ef06a3416317717",
+      "test": "launch-check drift --screens",
+      "error": "✗ drift: its card on the home page\n✗ drift: with ✨ Nuevo\n✗ 2 to fix, ⚠ 1 to look at",
+      "signature": "e31cf55ac9",
+      "date": "2026-12-06T01:01:59.189Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
