@@ -1,7 +1,7 @@
 {
-  "checkedUpTo": "a0f39d213995e2c9ea3f6128fbd9f4253aece7c8",
+  "checkedUpTo": "c9aa28f321f1a8be65fe3d9f2980ccb091d31e4c",
   "pending": [
-    "Screenshot staleness warnings (readme.py check, 12 sections) not redone: warnings only, judgment; cloud lacks Firebase for online captures"
+    "Screenshot staleness warnings (12 sections) not redone: judgment; cloud lacks Firebase"
   ],
   "known": [],
   "rounds": [
@@ -534,6 +534,15 @@
       "pr": null,
       "pending": [
         "Screenshot staleness warnings (readme.py check, 12 sections) not redone: warnings only, judgment; cloud lacks Firebase for online captures"
+      ]
+    },
+    {
+      "date": "2026-12-06",
+      "from": "a0f39d213995e2c9ea3f6128fbd9f4253aece7c8",
+      "to": "c9aa28f321f1a8be65fe3d9f2980ccb091d31e4c",
+      "pr": null,
+      "pending": [
+        "Screenshot staleness warnings (12 sections) not redone: judgment; cloud lacks Firebase"
       ]
     }
   ],
