@@ -3,7 +3,7 @@
  *   node public/drift/audio.test.mjs
  */
 import assert from 'node:assert/strict';
-import { revs, pitchOf, GEARS, IDLE_HZ, TOP_HZ } from './audio.js';
+import { revs, pitchOf, GEARS, IDLE_HZ, TOP_HZ, crowdSwell, CROWD_FADE } from './audio.js';
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('✓', name); };
@@ -28,6 +28,14 @@ ok('the revs climb through a gear and drop at the change, never to idle', () => 
 ok('the pitch runs from idle to the top of the revs', () => {
   assert.equal(pitchOf(0), IDLE_HZ); assert.equal(pitchOf(1), TOP_HZ);
   assert.ok(pitchOf(0.5) > IDLE_HZ && pitchOf(0.5) < TOP_HZ);
+});
+
+ok('the crowds swell in quickly, never a jump (the owner, 2026-12-06)', () => {
+  assert.equal(crowdSwell(0), 0);
+  assert.equal(crowdSwell(CROWD_FADE), 1);
+  assert.ok(CROWD_FADE >= 0.8 && CROWD_FADE <= 1.5, 'quick, but not abrupt');
+  assert.ok(crowdSwell(0.1) < 0.05, 'the first tenth of a second is near silent');
+  for (let t = 0; t < CROWD_FADE; t += 0.05) assert.ok(crowdSwell(t + 0.05) >= crowdSwell(t));
 });
 
 console.log(`\n${n} tests, all green`);
