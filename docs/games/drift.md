@@ -79,7 +79,7 @@ coming back mid-week: the rhythm is one rule in `tracks.js` (`weekOf`).
   from the novice's time to the ace's, no step between two over 12 %. **Realistic** (the owner: «todo
   usuario tiene que ser realista»): no virtual driver beats the ace by more than a few tenths (2.5 % at most since the hairpins; `ACE`, the quickest hands a person
   brings, 0 to 5 % faster than the expert: the car's ceiling); a real run counts only if the car could
-  have driven it (`realistic`: its circuit, every lap, never over 66 m/s between two samples, its clock
+  have driven it (`realistic`: its circuit, every lap, never over 80 m/s between two samples, its clock
   matching its samples, no time taken off it (ghost v4), and no faster than 0.97 × the ace's time),
   and one that fails is dropped for the next. Right under the choice (the owner, 2026-12-02: «pon este
   label debajo del selector de tipo de oponente») the cover names them, their names alone, the very

@@ -47,8 +47,13 @@ export const ABOVE = 2;
 export const LADDER = [0, 0.25, 0.4, 0.5, 0.75, 1, 1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.5, 1.6, 1.7, 1.8, 2, 2.25, 2.5, 2.75, 3];
 /** A real run faster than this share of the ace's time is not one a person drove. */
 export const FLOOR = 0.97;
-/** The car's fastest between two samples, m/s: the turbo's top (44 × 1.28) and a hill's push, with room. */
-export const TOP_SPEED = 66;
+/**
+ * The car's fastest between two samples, m/s: the turbo's top (44 × 1.28) and a hill's push, with room
+ * for a phone's late frame (a sample taken a few ms after its 100). At 66 honest launch-day runs (Daddy,
+ * Joseto, Carmen: 67–70 between two samples) were dropped and a player second on the board raced two
+ * computers instead of the one above (2026-12-05). The FLOOR on the time still keeps an impossible run out.
+ */
+export const TOP_SPEED = 80;
 /** Two rivals this close (ms) are one: the next is taken instead. */
 const APART = 300;
 /** How far apart two virtual rivals finish, as a share of the race: 3.5 %, about 2.5 s on a race of 70 s (2 % at first). */
