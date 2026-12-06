@@ -9,9 +9,9 @@ export default {
     "pt": "Derrapagem"
   },
   "tagline": {
-    "es": "Corre contra tu fantasma y derrapa en cada curva para cargar el turbo.",
-    "en": "Race your ghost and drift through every bend to charge the turbo.",
-    "pt": "Corra contra seu fantasma e derrape em cada curva para carregar o turbo."
+    "es": "Corre contra tu mejor tiempo y amigos. Derrapa en cada curva para cargar el turbo.",
+    "en": "Race your best time and your friends. Drift through every bend to charge the turbo.",
+    "pt": "Corra contra seu melhor tempo e seus amigos. Derrape em cada curva para carregar o turbo."
   },
   "keywords": {
     "es": [
