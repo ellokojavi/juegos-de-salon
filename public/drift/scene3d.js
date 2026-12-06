@@ -1037,7 +1037,9 @@ export function escena3d(canvas) {
       const smoking = !!car.drifting && onGround, kerb = car.surface === 'kerb' && onGround && car.speed > 6;
       const trail = dirt && onGround && !smoking && car.speed > 12;
       // How tight the turn is (`bend`, 0 straight to 1 all the tyres hold): a wide sweeper raises a little,
-      // a hairpin a cloud, more puffs, bigger, longer-lived, thrown back off the rear wheels
+      // a hairpin a cloud, more puffs, bigger, thrown back off the rear wheels; a drift's puff lives 1.1 s at
+      // most (it was 2.5: the puffs stack, so the screen stays white until the last one dies; the owner,
+      // 2026-12-06: the cloud that covers the screen stays, but short)
       const bend = Math.min(1, Math.abs(car.turn || 0) / Math.max(mostTurn(car, car.speed), 1e-3)) ** 1.3;
       const more = 0.25 + 2.75 * bend, big = 0.7 + 1.1 * bend, fling = 1.5 + 7 * bend;
       let rate = smoking ? (dirt ? 85 : 70) * more : kerb ? (dirt ? 30 : 14) : trail ? 22 * Math.min(1, car.speed / 40) * (0.4 + 2.6 * bend) : 0;
@@ -1051,9 +1053,9 @@ export function escena3d(canvas) {
         // each puff a little off the tyre, turned its own way: no row of identical tiles
         const wx = rwx + (Math.random() - 0.5) * 0.5, wy = rwy + (Math.random() - 0.5) * 0.5;
         p.spin = Math.random() * Math.PI * 2;
-        if (smoking && dirt) Object.assign(p, { x: wx, y: wy, z: 0.15 + ge, vx: car.vx * 0.12 - c * fling + (Math.random() - 0.5) * 3, vy: car.vy * 0.12 - s * fling + (Math.random() - 0.5) * 3, vz: 0.4 + Math.random() * 0.7 * big, age: 0, life: (1.1 + Math.random() * 0.8) * (0.7 + 0.6 * bend), r: (0.4 + Math.random() * 0.3) * big, col: dustCol, alpha: 0.35 + 0.3 * bend, grow: 5 * big });
+        if (smoking && dirt) Object.assign(p, { x: wx, y: wy, z: 0.15 + ge, vx: car.vx * 0.12 - c * fling + (Math.random() - 0.5) * 3, vy: car.vy * 0.12 - s * fling + (Math.random() - 0.5) * 3, vz: 0.4 + Math.random() * 0.7 * big, age: 0, life: (0.7 + Math.random() * 0.4) * (0.8 + 0.2 * bend), r: (0.4 + Math.random() * 0.3) * big, col: dustCol, alpha: 0.35 + 0.3 * bend, grow: 5 * big });
         else if (trail && !kerb) Object.assign(p, { x: wx, y: wy, z: 0.15 + ge, vx: car.vx * 0.1 - c * fling * 0.6 + (Math.random() - 0.5) * 1.5, vy: car.vy * 0.1 - s * fling * 0.6 + (Math.random() - 0.5) * 1.5, vz: 0.3 + Math.random() * 0.4, age: 0, life: (0.7 + Math.random() * 0.5) * (0.8 + 0.6 * bend), r: (0.3 + Math.random() * 0.2) * big, col: dustCol, alpha: 0.22 + 0.25 * bend, grow: 3 * big });
-        else if (smoking) Object.assign(p, { x: wx, y: wy, z: 0.12 + ge, vx: car.vx * 0.1 - c * fling + (Math.random() - 0.5) * 2.5, vy: car.vy * 0.1 - s * fling + (Math.random() - 0.5) * 2.5, vz: 0.25 + Math.random() * 0.5, age: 0, life: (0.9 + Math.random() * 0.7) * (0.7 + 0.6 * bend), r: (0.3 + Math.random() * 0.25) * big, col: [0.93, 0.93, 0.95], alpha: 0.3 + 0.25 * bend, grow: 4.5 * big });
+        else if (smoking) Object.assign(p, { x: wx, y: wy, z: 0.12 + ge, vx: car.vx * 0.1 - c * fling + (Math.random() - 0.5) * 2.5, vy: car.vy * 0.1 - s * fling + (Math.random() - 0.5) * 2.5, vz: 0.25 + Math.random() * 0.5, age: 0, life: (0.7 + Math.random() * 0.4) * (0.8 + 0.2 * bend), r: (0.3 + Math.random() * 0.25) * big, col: [0.93, 0.93, 0.95], alpha: 0.3 + 0.25 * bend, grow: 4.5 * big });
         else Object.assign(p, { x: wx, y: wy, z: 0.2 + ge, vx: car.vx * 0.15 + (Math.random() - 0.5) * 2, vy: car.vy * 0.15 + (Math.random() - 0.5) * 2, vz: 0.5 + Math.random() * 0.6, age: 0, life: 0.6 + Math.random() * 0.5, r: 0.25 + Math.random() * 0.3, col: dustCol, alpha: 0.4, grow: 1.4 });
       }
     }
