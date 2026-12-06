@@ -1,5 +1,5 @@
 /**
- * 🛞 Derrape in La Copa and Uno al día: the game's own page (/drift/?cup=<course>), framed full screen,
+ * 🛞 Derrape in La Copa and Uno al día: the game's own page (/drift/?cup=<the day's seed>), framed full screen,
  * races the day's course once and tells the cup its time and score (drift/game.js `toCup`). The page is
  * the game: its car, its controls, its 3, 2, 1 and its pause; the cup keeps the clock and the result.
  * A run already finished (the page reloaded after it) goes straight to the result.
@@ -21,7 +21,7 @@ export function mount(raiz, ctx) {
   const { p = {}, T, el, fmt } = ctx;
   const previa = ctx.jugadas && typeof ctx.jugadas === 'object' && ctx.jugadas.fin ? ctx.jugadas : null;
   if (previa) { ctx.pararReloj?.(previa); setTimeout(() => ctx.terminar(previa), 0); return; }
-  const src = new URL(`../../../drift/?cup=${encodeURIComponent(p.course || '')}`, import.meta.url);
+  const src = new URL(`../../../drift/?cup=${p.seed >>> 0}`, import.meta.url);
   const marco = el('iframe', { class: 'dr-marco', id: 'dr-marco', title: T.juegos?.drift?.nombre || 'Derrape', allow: 'autoplay; fullscreen', src: src.href });
   const espera = el('p', { class: 'dr-espera', id: 'dr-espera' }, T.drLoading);
   raiz.append(el('div', { class: 'dr-juego' }, espera, marco));

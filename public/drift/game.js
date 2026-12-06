@@ -28,7 +28,8 @@ import { cuentaRegresiva, cancelCountdown } from '../assets/js/cuenta-regresiva.
 import { labAccess } from '../assets/js/lab-access.js';
 import { backGuard, askLeave } from '../assets/js/back-guard.js';
 import { GAME_ID, LOCALES } from './rules.js';
-import { TRACKS, STAGES, SPECIAL_IDS, VENUE_IDS, courseFor, weekOf, daysToNextWeek, courseName, COURSES } from './tracks.js';
+import { TRACKS, STAGES, SPECIAL_IDS, VENUE_IDS, courseFor, weekOf, daysToNextWeek, courseName, randomCourse } from './tracks.js';
+import { rng } from '../assets/js/rng.js';
 import * as E from './engine.js';
 import { escena } from './scene.js';
 import { escena3d } from './scene3d.js';
@@ -59,8 +60,9 @@ import { bandera } from '../assets/js/records.js';
 import manifest from '../assets/js/manifests/drift.js';
 // Launched by a flag (D-517's way, lab: #seccion-drift): until flags/drift is on for this visitor (🚀 everyone,
 // or 🧪 with a lab key) the page sends them to the home page. If Firebase cannot answer, it stays
-// (inside La Copa or Uno al día, `?cup=<course>`, it always opens: they chose it for everyone alike)
-const CUP = (c => (TRACKS[c] && COURSES.includes(c) ? c : null))(new URLSearchParams(location.search).get('cup'));
+// (inside La Copa or Uno al día, `?cup`, it always opens: they chose it for everyone alike)
+// (`?cup=<seed>`, the day's seed from cup/games/drift/engine.js: the course drawn from every course with it)
+const CUP = (c => (/^\d{1,10}$/.test(c || '') ? randomCourse(rng(Number(c))) : null))(new URLSearchParams(location.search).get('cup'));
 if (!CUP) flag('drift').then(on => { if (!on) location.replace(new URL('../', import.meta.url).href); }).catch(() => {});
 
 

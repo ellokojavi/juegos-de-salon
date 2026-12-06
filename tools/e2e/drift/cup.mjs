@@ -1,5 +1,5 @@
 // 🛞 Derrape in La Copa (cup/games/drift/): its practice in the cup's page (`/cup/?drift`), the waiting
-// room, Empezar framing the game's own page full screen on the day's course (`?cup=<course>`), the race
+// room, Empezar framing the game's own page full screen on the day's course (`?cup=<seed>`), the race
 // up with no cover, driven to the finish, and the cup's result with the score 0 to 100 and the race time.
 // The flag pinned to all (as after the launch). Prints ✗ if anything fails.
 import { output } from '../output.mjs';
@@ -23,8 +23,9 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
   await ev(`document.getElementById('btn-empezar').click(); 1`);
   ok(await waitFor(`!!document.getElementById('dr-marco')`, 12000), `${w}: Empezar frames the game`);
   ok(await waitFor(`!!${F}?.__drift?.g && ${F}.document.querySelector('#screen-play.active') !== null`, 20000), `${w}: the race is up, no cover`);
-  const course = await ev(`new URL(document.getElementById('dr-marco').src).searchParams.get('cup')`);
-  ok(!!course && await ev(`${F}.__drift.g.track.id === ${JSON.stringify(course)}`), `${w}: on the day's course (${course})`);
+  const seed = await ev(`new URL(document.getElementById('dr-marco').src).searchParams.get('cup')`);
+  const course = await ev(`Promise.all([import('/drift/tracks.js'), import('/assets/js/rng.js')]).then(([t, r]) => t.randomCourse(r.rng(${Number(seed)})))`);
+  ok(/^\d+$/.test(seed || '') && await ev(`${F}.__drift.g.track.id === ${JSON.stringify(course)}`), `${w}: on the day's course, drawn from its seed (${course})`);
   ok(await ev(`document.body.classList.contains('pantalla-completa')`), `${w}: full screen`);
   ok(await ev(`${F}.document.getElementById('btn-leave').hidden && ${F}.document.getElementById('btn-restart').hidden`), `${w}: one race: no restart, no giving up inside`);
   await sleep(4000);

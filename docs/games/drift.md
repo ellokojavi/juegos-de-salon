@@ -36,8 +36,8 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
    entry (`lanza: 'drift'`, hidden until the flag; `nuevoDesde` 2026-12-05, the launch day), `SOLO_TABLES.drift`, the `FLAGS` row and its /labs/ card «Listo para lanzar» with 🚀, its link card,
    the splash `derrape-ya` pointing at `/drift/`. `launch-check.mjs drift --screens` green.
    **La Copa and Uno al día** (`copa: { pozo: 22 }`, `unoAlDia: { orden: 27, desde: '2026-12-06' }`, by date):
-   `cup/games/drift/` frames this page full screen as `/drift/?cup=<course>` (`game.js` `CUP`): the day's
-   course for everyone in it, drawn from every course with the day's seed (`tracks.js` `randomCourse`), one
+   `cup/games/drift/` frames this page full screen as `/drift/?cup=<the day's seed>` (`game.js` `CUP`): the day's
+   course for everyone in it, drawn on the page from every course with that seed (`tracks.js` `randomCourse`), one
    race with no cover, no restart and no giving up inside (the cup's ‹ leaves), no rivals, no record kept and
    nothing sent to the boards; at the finish the page posts `{ done, ms, s, grid }` to the cup (`toCup`): the
    score 0 to 100 (`scoreOf`, as Rankings' table), the time as the tiebreak, the stretches' squares as its
