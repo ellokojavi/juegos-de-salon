@@ -112,7 +112,9 @@ if (SCREENS && games.length) {
 
   await b.go(`${SITE}/?test`, 2500);
   for (const { g } of games) {
-    ok(await until(`!!document.querySelector('.game-card[data-id="${g.id}"]')`, 12000), `${g.id}: its card on the home page`);
+    // (25 s: a first visit draws the list from no cached flags, then reloads once with them, index.html; it took
+    // 13 to 15 s on a local server and on GitHub for Derrape's cup PR, 2026-12-05, so 12 s failed a launched game)
+    ok(await until(`!!document.querySelector('.game-card[data-id="${g.id}"]')`, 25000), `${g.id}: its card on the home page`);
     ok(await ev(`/Nuevo/i.test(document.querySelector('.game-card[data-id="${g.id}"]')?.textContent || '')`), `${g.id}: with ✨ Nuevo`);
   }
   // The icon view's sheet, the home page the lab holds (home-carousels, home-carousels-sheet)
