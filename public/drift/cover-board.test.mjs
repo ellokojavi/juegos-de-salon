@@ -37,11 +37,14 @@ await ok("the player's row: marked in the three, or under them with its place", 
 
 await ok('the made-up names: no real player, the same for a circuit, others for another', async () => {
   const J = { tabla: async () => { throw new Error('the ranking is not read any more'); } };
-  const a = await standIns(J, 'S1'), b = await standIns(J, 'S1');
+  // Since the launch none show (the owner, 2026-12-05): only real players on the boards
+  assert.deepEqual(await standIns(J, 'S1'), []);
+  const on = { on: true };
+  const a = await standIns(J, 'S1', on), b = await standIns(J, 'S1', on);
   assert.equal(a.length, STAND_INS); assert.deepEqual(a, b);
   assert.ok(a.every(x => x.jid === null && STAND_NAMES.some(s => s.n === x.n)), 'made up: no jid, no sheet');
   assert.equal(new Set(STAND_NAMES.map(x => x.n.split(' ')[0])).size, STAND_NAMES.length, 'no two share a first name');
-  const others = await Promise.all(['S2', 'S3', 'S4', 'S5'].map(s => standIns(J, s)));
+  const others = await Promise.all(['S2', 'S3', 'S4', 'S5'].map(s => standIns(J, s, on)));
   assert.ok(others.some(o => JSON.stringify(o) !== JSON.stringify(a)), 'another circuit, other names');
 });
 
