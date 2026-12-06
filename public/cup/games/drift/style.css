@@ -7,3 +7,5 @@
 .dr-juego { pointer-events: auto; }
 /* The rules were read in the waiting room: their fold would sit over the road while racing */
 body.pantalla-completa:has(.dr-juego) #jugar-reglas { display: none; }
+/* The race is turned sideways with its own sound in its bar: the cup's sound and language sat over its clock (U-12) */
+body.pantalla-completa:has(.dr-juego) .topbar .tools { display: none; }
