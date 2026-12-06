@@ -9072,7 +9072,11 @@
       "error": "✗ 375: laps: a gate passed",
       "signature": "3ef55190de",
       "date": "2026-12-06T02:22:02.457Z",
-      "fix": null,
+      "fix": {
+        "commit": "aae1a39c722e94a3aa0b45df84ade2dca4a89e4a",
+        "date": "2026-12-06T02:39:52.150Z",
+        "stat": "26 file(s) +292 −38: README.md, changelog/drift-cup.md, docs/AGENTS.md, docs/UNO-AL-DIA.md, docs/facts.json, …"
+      },
       "flaky": false
     }
   ]
