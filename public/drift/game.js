@@ -28,7 +28,8 @@ import { cuentaRegresiva, cancelCountdown } from '../assets/js/cuenta-regresiva.
 import { labAccess } from '../assets/js/lab-access.js';
 import { backGuard, askLeave } from '../assets/js/back-guard.js';
 import { GAME_ID, LOCALES } from './rules.js';
-import { TRACKS, STAGES, SPECIAL_IDS, VENUE_IDS, courseFor, weekOf, daysToNextWeek, courseName } from './tracks.js';
+import { TRACKS, STAGES, SPECIAL_IDS, VENUE_IDS, courseFor, weekOf, daysToNextWeek, courseName, randomCourse } from './tracks.js';
+import { rng } from '../assets/js/rng.js';
 import * as E from './engine.js';
 import { escena } from './scene.js';
 import { escena3d } from './scene3d.js';
@@ -59,7 +60,10 @@ import { bandera } from '../assets/js/records.js';
 import manifest from '../assets/js/manifests/drift.js';
 // Launched by a flag (D-517's way, lab: #seccion-drift): until flags/drift is on for this visitor (🚀 everyone,
 // or 🧪 with a lab key) the page sends them to the home page. If Firebase cannot answer, it stays
-flag('drift').then(on => { if (!on) location.replace(new URL('../', import.meta.url).href); }).catch(() => {});
+// (inside La Copa or Uno al día, `?cup`, it always opens: they chose it for everyone alike)
+// (`?cup=<seed>`, the day's seed from cup/games/drift/engine.js: the course drawn from every course with it)
+const CUP = (c => (/^\d{1,10}$/.test(c || '') ? randomCourse(rng(Number(c))) : null))(new URLSearchParams(location.search).get('cup'));
+if (!CUP) flag('drift').then(on => { if (!on) location.replace(new URL('../', import.meta.url).href); }).catch(() => {});
 
 
 // Counts the visit on load, even if nobody plays (D-208)
@@ -76,7 +80,7 @@ const TEST = new URLSearchParams(location.search).has('test');
 const view = loadTuning();
 /** The circuit a run plays: the test stage with `?test`, else the lab panel's pick, by default this week's. */
 // (no choice on the cover: the week's course, a circuit or a special stage, the owner, 2026-12-02)
-const stage = () => TRACKS[TEST ? 'test' : STAGES.includes(view.stage) || SPECIAL_IDS.includes(view.stage) || VENUE_IDS.includes(view.stage) ? view.stage : courseFor(Date.now())];
+const stage = () => TRACKS[CUP || (TEST ? 'test' : STAGES.includes(view.stage) || SPECIAL_IDS.includes(view.stage) || VENUE_IDS.includes(view.stage) ? view.stage : courseFor(Date.now()))];
 /** Whether the stage a run would play is a road from A to B (its texts say «etapa», not «circuito»). */
 const isSpecial = () => !TEST && !stage()?.loop;
 
@@ -310,7 +314,7 @@ function showScreen(id) {
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
-const save = (done = false) => store.save({ mode: 'solo', track: S.track.id, snap: E.snapshot(S.g), done });
+const save = (done = false) => CUP ? null : store.save({ mode: 'solo', track: S.track.id, snap: E.snapshot(S.g), done });
 
 /* ---------------- Cover ---------------- */
 function renderResumeSlot() {
@@ -347,10 +351,10 @@ function begin(g, track) {
   S.acc = 0; S.live = false; S.paused = false; S.tuned = isTuned(view); S.ending = null;
   $('#map').hidden = false;
   // The ghost of this circuit's record on this phone; a run is recorded only from its start
-  G.own = TEST ? null : loadGhost(g.track.id, g.track.length);
+  G.own = TEST || CUP ? null : loadGhost(g.track.id, g.track.length);
   // Who it races: the player's own record, by their name under a 👻, and the rivals found above it
   // (rivals.js ABOVE); with neither, the intermediate
-  const rivals = !TEST && RV.id === g.track.id ? RV.data?.rivals || [] : [];
+  const rivals = !TEST && !CUP && RV.id === g.track.id ? RV.data?.rivals || [] : [];
   const mine = G.own && rivals.length ? [{ ...G.own, name: `👻\u00a0${RV.data?.me || T.standRecord}` }] : [];
   G.ghosts = [...mine, ...rivals.map(r => r.ghost)];
   G.ghost = TEST || G.ghosts.length ? null : G.own || pacerFor(g.track);
@@ -832,7 +836,7 @@ function finish() {
   const time = E.clock(E.total(g));
   // A clean run faster than the record becomes the ghost (not the autopilot's, nor the test stage's)
   // (with the colour the car raced in: its ghost wears it, here and on other phones)
-  const rec = G.recording && !S.auto && !TEST && !carChanges().length ? G.rec.ghost(g) : null, run = rec && { ...rec, colour: livery().colour, pattern: livery().pattern, ...(livery().co ? { co: livery().co } : {}), wk: weekOf(Date.now()) };
+  const rec = G.recording && !S.auto && !TEST && !CUP && !carChanges().length ? G.rec.ghost(g) : null, run = rec && { ...rec, colour: livery().colour, pattern: livery().pattern, ...(livery().co ? { co: livery().co } : {}), wk: weekOf(Date.now()) };
   // (the pace driver's ghost is never kept: a first clean run is the player's own record)
   if (better(run, G.own)) G.newRecord = keepGhost(run);
   // On the circuit's board, if better than the player's time there (a profile needed); then the rivals
@@ -875,6 +879,8 @@ function endNow() {
 
 function renderResult() {
   const g = S.g;
+  // In La Copa or Uno al día the cup shows the result: the run's time and score go to it (cup/games/drift/ui.js)
+  if (CUP) { toCup({ done: true, ms: E.total(g), ms80: globalEntry(E.total(g), medalsFor(g.track))?.ms, s: scoreOf(E.total(g), medalsFor(g.track)) ?? 0, grid: squares(sectors(g.track, g.splits, G.par)) || '' }); return; }
   const time = E.clock(E.total(g));
   $('#result-time').textContent = time;
   // The finish: every car's final time and its gap to the winner (none racing but the player: no table)
@@ -946,8 +952,12 @@ function wheelAxle() {
   emojiAxle($('#screen-intro .intro-hero .icon'));
 }
 
+/** A message to the cup that framed this page (`?cup`): `{ ready }` when the race is up, `{ done, ms, s, grid }` at the finish. */
+function toCup(m) { try { parent.postMessage({ drift: true, course: CUP, ...m }, location.origin); } catch (_) { /* not framed */ } }
+
 function init() {
   document.documentElement.lang = lang;
+  if (CUP) document.body.classList.add('dr-cup');
   document.title = T.docTitle;
   applyStatic(T);
   $('#lang-slot').append(coverLangToggle());
@@ -964,8 +974,8 @@ function init() {
   $('#btn-play').addEventListener('click', () => { SFX.tap(); A.wake(); startRun(); });
   // The phone's Back mid-run asks to stay, leave or start over (back-guard.js; the owner, 2026-11-29:
   // «no solamente pueda retomar el juego o salir, sino también reiniciarlo»): a new run on the same stage
-  backGuard().restartWith(() => { if ($('#screen-play').classList.contains('active')) { SFX.tap(); A.wake(); newRun(); } });
-  backGuard().askWith(askByPause);
+  if (!CUP) backGuard().restartWith(() => { if ($('#screen-play').classList.contains('active')) { SFX.tap(); A.wake(); newRun(); } });
+  if (!CUP) backGuard().askWith(askByPause);
   $('#pause').addEventListener('pointerdown', ev => { ev.stopPropagation(); unpause(); });
   // ⏸ pauses; while paused, «Reiniciar» starts over and «Abandonar» gives the run up and goes to the cover
   $('#btn-pause').setAttribute('aria-label', T.pauseLabel);
@@ -1009,6 +1019,8 @@ function init() {
   renderLivery();
   award();
   renderResumeSlot(); renderTunedSlot();
+  // In the cup the race starts at once, one run: no cover, no restart, no giving up (the cup's ‹ leaves)
+  if (CUP) { $('#btn-restart').hidden = true; $('#btn-leave').hidden = true; newRun(); toCup({ ready: true }); }
 }
 
 // The hook for the end-to-end tests (C-14): the run, the autopilot and pause

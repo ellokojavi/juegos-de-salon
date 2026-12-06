@@ -5,9 +5,10 @@
  *
  * The week's stage, drawn by the game's own scene, with the car driven through the real engine by the
  * expert (pacer.js `driver`), and over it the thumb's mark as a run draws it (input.js, style.css
- * `.dr-touch`): a 👆 lands and the circle shows (the car accelerates), slides sideways and the dot follows
- * (it steers, a full lock into a bend drifts), slides down into the red (it brakes); on a straight it
- * lifts now and then and the circle goes (the car coasts). It runs only while it is on the screen.
+ * `.dr-touch-dot`): a 👆 lands and its dot shows (the car accelerates), slides sideways and the dot follows
+ * (it steers, a full lock into a bend drifts), slides down (it brakes); on a straight it lifts now and then
+ * and the dot goes (the car coasts). Only the dot, no circle round it (the owner, 2026-12-05: the circle with
+ * its red rim was the old mark). It runs only while it is on the screen.
  *
  *   howDemo(box, { track, view }) → { stop() }   `track()` the armed stage now, `view` the game's view
  *   thumbOf(input, reach)        → { down, dx, dy } where the thumb sits for an input (px from the mark's centre)
@@ -54,7 +55,7 @@ export function howDemo(box, { track, view }) {
   canvas.className = 'dr-how-canvas';
   canvas.setAttribute('aria-hidden', 'true');
   const ring = document.createElement('div');
-  ring.className = 'dr-touch dr-touch--circle dr-how-ring';
+  ring.className = 'dr-how-ring';
   const dot = document.createElement('div');
   dot.className = 'dr-touch-dot';
   ring.append(dot);
@@ -84,7 +85,6 @@ export function howDemo(box, { track, view }) {
     const th = thumbOf(shown);
     box.classList.toggle('dr-how--down', th.down);
     dot.style.transform = `translate(${th.dx}px, ${th.dy}px)`;
-    ring.classList.toggle('dr-touch--brake', th.dy > 0);
     finger.style.transform = `translate(calc(-50% + ${th.dx}px), ${th.dy}px)`;
   };
   const frame = now => {

@@ -426,7 +426,7 @@ Spec and design: [docs/games/wobbles.md](docs/games/wobbles.md)
 
 ## 🛞 Drift (Derrape)
 
-> **Ready to launch, not launched** (flag `drift`, D-517's way): the home page, the search and Rankings; not La Copa or Uno al día yet, which wait for its cup version. The owner picks the hour.
+> **Launched 2026-12-05** (16:53 Pacific; flag `drift`, D-517's way): the home page, the search, Rankings, La Copa and Uno al día (from 2026-12-06).
 
 An arcade time trial for one player, in 3D from behind the car: one finger drives, the car drifts through every bend by itself and the drift charges a turbo. Two laps of the week's course, between barriers, against three rivals from its ranking (or your own ghost); a new course every Sunday at midnight Pacific. Rankings keeps one table over every week (the score and the time scaled to an 80 s course). It moved from `/labs/drift/` to `/drift/` (the old path is a bridge). Spec: [docs/games/drift.md](docs/games/drift.md).
 
@@ -655,7 +655,7 @@ public/                     The site (juegosdesalon.cl/): the only folder that g
   timeline/ · bulls-and-cows/ · hangman/ · liars-dice/ · generala/ · battleship/
                               The group games (engine.js + tests, game.js, rules.js, decks/ where needed)
   agents/ · queens/ …         The Cup's games played on their own (generated from cup/suelto/)
-  drift/                      🛞 Derrape: the arcade time trial, out of the lab, launched by flags/drift
+  drift/                      🛞 Derrape: the arcade time trial, launched by flags/drift (La Copa's screen in cup/games/drift/)
   wobbles/                    ⚖️ Tembleque: its cover and its two levels, easy/ and hard/, the owner's prototypes kept whole (D-601)
   labs/                       The lab, behind a per-person key (D-281, D-284): Active projects and the Storeroom (D-280, D-422); launched.js moves a card whose flag is live for everyone into the Storeroom when the page opens (D-534); index-nav.js draws the index of the cards still being tried at the top; marquee/marquee.js, a news strip above the home page drawn into the real home page, six treatments that open the real splash
   records/                    Leaderboards (D-212)

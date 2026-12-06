@@ -390,8 +390,8 @@ body.jugando.dr-turned .dr-tune { max-height: 85vw; max-height: 85dvw; }
 /* ---------- The instructions' demo (how-demo.js): the stage, the car driven, the thumb's mark and a 👆 under it ---------- */
 .dr-how-demo { position: relative; overflow: hidden; aspect-ratio: 16 / 11; border-radius: var(--r-14); background: var(--well-deep); }
 .dr-how-canvas { display: block; width: 100%; height: 100%; }
-/* The mark as a run draws it, smaller (how-demo.js REACH 34 px), low on the right where a right thumb lands, clear of the car; the 👆 just under it */
-.dr-how-ring { left: 76%; top: 62%; width: 68px; height: 68px; opacity: 0; transition: opacity 0.15s; }
+/* The thumb's dot alone, no circle round it (the owner, 2026-12-05), moving as a run's within REACH 34 px, low on the right where a right thumb lands, clear of the car; the 👆 just under it */
+.dr-how-ring { position: absolute; transform: translate(-50%, -50%); pointer-events: none; left: 76%; top: 62%; width: 68px; height: 68px; opacity: 0; transition: opacity 0.15s; }
 .dr-how-ring .dr-touch-dot { width: 20px; height: 20px; margin: calc(-1 * var(--s-10)) 0 0 calc(-1 * var(--s-10)); }
 .dr-how-finger {
   position: absolute; left: 76%; top: calc(62% + 30px); font-size: var(--fs-200); line-height: 1; pointer-events: none;
