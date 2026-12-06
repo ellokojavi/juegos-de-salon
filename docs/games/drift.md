@@ -27,7 +27,7 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
 
 ## Launch (prepared in steps, 2026-12-04)
 
-**Launched 2026-12-05** (TODO: the hour, Pacific) by `flags/drift` (the owner: «lanza todo inmediatamente con la copa y uno al día»), with La Copa and Uno al día.
+**Launched 2026-12-05** at 16:53 Pacific (00:53 UTC on 12-06) by `flags/drift`, its splash `derrape-ya` first until 2026-12-13 00:00 Pacific (the owner: «lanza todo inmediatamente con la copa y uno al día»), with La Copa and Uno al día.
 1. **Done here:** Rankings' global table `drift` gets every clean run on the week's course (`result.js`
    `globalEntry`: the score 0 to 100 and the time scaled to an 80 s course, × 80 s / the course's gold; the
    owner, 2026-12-04), so the best carries from week to week; the privacy page's line (`game: 'drift'`),
@@ -49,6 +49,11 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
 A new course every Sunday at midnight Pacific (`WEEK_ZONE`, America/Los_Angeles; until then Monday at midnight in
 Chile; the owner, 2026-12-05). The launch's week, Sunday 2026-12-06 to Saturday 12-12, races 🏁 Lomas Suaves (c07), the gentlest,
 whole for everyone, though the lab raced it the week before (`tracks.js` `SUNDAY_WEEKS`, `courseFor`).
+
+**One course a week, kept** (the owner, 2026-12-05, asked whether one every 3 days would be better): weekly while
+the boards are thin (4 players on launch day), so each board fills and a player has days to learn a course; La Copa
+and Uno al día already bring a random course each time. Revisit if a week's board fills in 2–3 days or players stop
+coming back mid-week: the rhythm is one rule in `tracks.js` (`weekOf`).
 
 ## Reglas
 
