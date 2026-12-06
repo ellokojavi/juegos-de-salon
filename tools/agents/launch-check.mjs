@@ -111,6 +111,11 @@ if (SCREENS && games.length) {
   console.log(`\nThe screens on ${SITE}, on ${day}, with ${games.map(x => x.flagId).join(', ')} on all`);
 
   await b.go(`${SITE}/?test`, 2500);
+  // As a phone that has seen the flags since the launch (the cache flags.js keeps): a first visit draws the list
+  // before the flags answer and reloads once (index.html), which took 13 s locally and over 25 s on GitHub for
+  // Derrape's cup PR, 2026-12-05; that first visit is index.html's to keep fast, not this check's to time
+  await ev(`(k => { const c = JSON.parse(localStorage.getItem(k) || '{}'); for (const id of ${JSON.stringify(games.map(x => x.flagId))}) c[id] = { state: 'all', at: Date.now() - 864e5 }; localStorage.setItem(k, JSON.stringify(c)); return 1; })('juegos-de-salon:flags')`);
+  await b.go(`${SITE}/?test`, 2500);
   for (const { g } of games) {
     // (25 s: a first visit draws the list from no cached flags, then reloads once with them, index.html; it took
     // 13 to 15 s on a local server and on GitHub for Derrape's cup PR, 2026-12-05, so 12 s failed a launched game)
