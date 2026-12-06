@@ -499,10 +499,10 @@ for (const width of [375, 320]) {
     ok(await b.evaluate(`(k => /^[a-z0-9]{1,12}-[0-9]{2,5}$/.test(k) && /[a-z]\\d{4}-/.test(k))('${seeded.k}')`), `320: the board is the week's (${seeded.k})`);
     ok(await b.evaluate(`(r => r?.t === ${seeded.me})(JSON.parse(localStorage.getItem('juegos-de-salon:prueba:records-db')).driftTimes['${seeded.k}']['${seeded.jid}'])`), '320: rivals: the record on this phone went up to the board');
     // The circuit's ranking on the cover (the owner, 2026-12-01): the first three with their medals, among
-    // them names borrowed from the all-round ranking for now, and the player's own row
+    // them only real players (no made-up names since the launch), and the player's own row
     const board = JSON.parse(await b.evaluate("JSON.stringify([...document.querySelectorAll('#board .rk-fila')].map(f => f.innerText.replace(/\\s+/g, ' ').trim()))"));
     ok(/^🥇 /.test(board[0]) && /^🥈 /.test(board[1]) && /^🥉 /.test(board[2]) && board.every((x, i) => (i ? /\d:\d\d\.\d\d \+\d+,\d\d$/ : /\d:\d\d\.\d\d$/).test(x)), `320: cover ranking: medals and times (${JSON.stringify(board)})`);
-    ok(board.some(x => STAND.test(x)) && !board.some(x => /Rayo|Jiri|Mica|Pedro|Sofía/.test(x)), '320: cover ranking: the stand-ins by made-up names, no real player, no impossible time');
+    ok(!board.some(x => STAND.test(x)) && !board.some(x => /Rayo|Jiri|Mica|Pedro|Sofía/.test(x)), `320: cover ranking: real players only, no made-up name since the launch (the owner, 2026-12-05), no impossible time (${JSON.stringify(board)})`);
     ok(board.some(x => /Eva \(tú\)/.test(x)), "320: cover ranking: the player's own row");
     // As every game's cover (C-8, cover-dialogs): «Empezar», then «📖 Instrucciones» and «👤 Entrar» in one
     // row, the steps folded into a dialog; the ranking with its tabs «Siempre», «Semana» and «Amigos»

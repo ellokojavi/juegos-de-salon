@@ -50,8 +50,15 @@ export const STAND_NAMES = [
   ['Rafa Quintana', 'CO'], ['Sole Ibarra', 'UY'], ['Tomi Varela', 'ES'], ['Lu Cardoso', 'PT'],
 ].map(([n, co]) => ({ jid: null, n, co }));
 
-/** The three made-up names of the circuit `seed` (async, and `J` unused, as when they were read from the ranking). */
-export async function standIns(J, seed = '') {
+/**
+ * The made-up names of the circuit `seed`: none since the launch (the owner, 2026-12-05: «aparecen nombres de
+ * jugadores ficticios en el ranking … elimínalos … usa los nombres de los jugadores reales»). The boards show
+ * only real players' times, and a rival missing above the player is a virtual driver, named as one.
+ * `STAND_ON` brings the made-up names back (the lab's tests of the stand-ins read it).
+ */
+export const STAND_ON = false;
+export async function standIns(J, seed = '', { on = STAND_ON } = {}) {
+  if (!on) return [];
   let h = 2166136261;
   for (const ch of String(seed)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
   return STAND_NAMES.map((r, i) => ({ r, k: Math.imul(h ^ (i + 1), 2654435761) >>> 0 }))
