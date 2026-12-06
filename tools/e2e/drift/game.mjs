@@ -388,7 +388,8 @@ for (const width of [375, 320]) {
   ok(/^Vuelta 1 de 2$/.test(await b.evaluate("document.getElementById('gate').textContent")), `${width}: laps: the HUD reads «Vuelta 1 de 2»`);
   await b.evaluate("window.__flashes = []; new MutationObserver(() => document.querySelectorAll('#stage .dr-flash').forEach(f => window.__flashes.push(f.textContent))).observe(document.getElementById('stage'), { childList: true }); 1");
   const gate0 = await b.evaluate('window.__drift.g.gate');
-  ok(await b.until(`window.__drift.g.gate > ${gate0}`, 30000), `${width}: laps: a gate passed`);
+  // (60 s: driven in real frames, and a slow GitHub runner took over 30, 2026-12-05; the poll returns as soon as it passes)
+  ok(await b.until(`window.__drift.g.gate > ${gate0}`, 60000), `${width}: laps: a gate passed`);
   const flashes = JSON.parse(await b.evaluate('JSON.stringify(window.__flashes)'));
   ok(!flashes.some(f => f.includes('👻')), `${width}: laps: no 👻 split over the road, the standings say it (${JSON.stringify(flashes)})`);
   // The drift's charge (the redesign, A2): the gauge shows how far it has gone, and lights with the turbo
@@ -655,7 +656,7 @@ for (const [w, h] of [[844, 390], [390, 844]]) {
   // (driven by the engine to 160 m before the line, then by the page: the finish's camera turns as in a race)
   await fb.evaluate(`(async () => { const E = await import('/drift/engine.js'); const g = window.__drift.g, t = g.track, total = t.laps * t.length;
     for (let i = 0; i < 120 * 600 && g.mode !== 'done' && g.lap * t.length + g.progress < total - 160; i++) E.step(g, E.autopilot(g)); g.events.length = 0; return 1; })()`);
-  ok(await fb.until("window.__drift.g.mode === 'done' && document.getElementById('stand').classList.contains('dr-stand--final')", 20000), `${w}×${h}: the finish's table`);
+  ok(await fb.until("window.__drift.g.mode === 'done' && document.getElementById('stand').classList.contains('dr-stand--final')", 45000), `${w}×${h}: the finish's table`); // (45 s: the last 160 m in real frames; a slow runner took over 20)
   await sleep(2800);
   const seen = JSON.parse(await fb.evaluate("(r => JSON.stringify({ car: window.__drift.carAt, table: { l: r.left, t: r.top, r: r.right, b: r.bottom }, result: !!document.querySelector('#screen-result.active') }))(document.getElementById('stand').getBoundingClientRect())"));
   await fb.shot(`finish-${w}x${h}`);
