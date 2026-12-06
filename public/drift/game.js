@@ -487,7 +487,9 @@ async function award() {
 }
 
 /** The crowds the sound hears: the built track's (g.track); S.track is the stage's plan and never has them, so the crowds were silent until 2026-12-06 (the e2e reads `__drift.heardCrowds`). */
-const heard = () => S.g?.track || {};
+// Only testers hear them while the crowds are tried (the owner, 2026-12-06: «solo pueda ser escuchado por testers
+// de labs»): without the lab's `drift-crowd`, none
+const heard = () => crowdLab ? S.g?.track || {} : {};
 /** What a run needs of the stage's scenery: its pits and its crowds. */
 function arm(track) {
   const land = scenery(track, settingOf(track));
@@ -1042,6 +1044,8 @@ window.__drift = {
   S,
   /** How many crowds the race's sound hears (venues.mjs: none meant a silent crowd, 2026-12-06). */
   get heardCrowds() { return (heard().crowds || []).length; },
+  /** Whether this phone has the lab's `drift-crowd` (the crowds heard only then). */
+  get crowdLab() { return crowdLab; },
   get g() { return S.g; },
   /** The rivals found for the cover's stage: { rivals: [{ kind, name, t, ghost }], rank, profile } or null while looking. */
   get rivals() { return RV.data; },
