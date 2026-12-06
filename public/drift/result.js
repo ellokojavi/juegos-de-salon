@@ -14,6 +14,7 @@
  *   squares(marks)                 the marks as lines of 🟩 🟨 🟥, one line per lap (for the share)
  */
 import { gapAt } from './ghost.js';
+import { courseFor } from './tracks.js';
 
 /** How much slower a stretch can be and still count as close (ms). */
 export const CLOSE_MS = 300;
@@ -71,3 +72,12 @@ export function sectors(track, splits, ghost) {
 }
 
 export const squares = marks => (marks || []).map(lap => lap.map(m => SQUARE[m]).join('')).join('\n');
+
+/**
+ * What a finish puts on Rankings' global table, or null: a clean run (`run`) on the week's course
+ * only. `courseFor` gives the course's id, a string: comparing its `.id` kept every launch-day finish
+ * off the table (2026-12-05).
+ */
+export function rankedEntry({ run, trackId, ms, medals, now = Date.now() }) {
+  return run && courseFor(now) === trackId ? globalEntry(ms, medals) : null;
+}

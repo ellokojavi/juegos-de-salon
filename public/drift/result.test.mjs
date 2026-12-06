@@ -74,3 +74,16 @@ console.log(`${n} tests, all green`);
   assert.equal(globalEntry(80000, null), null);
   console.log('ok · globalEntry');
 }
+
+{
+  // Rankings' global table takes a clean run on the week's course, and nothing else (launch day: none got in)
+  const { rankedEntry } = await import('./result.js');
+  const { courseFor } = await import('./tracks.js');
+  const now = Date.UTC(2026, 11, 6, 3), week = courseFor(now), other = Object.keys(TRACKS).find(id => id !== week && id !== 'test');
+  const medals = { gold: 80000, silver: 85000, bronze: 90000 };
+  assert.equal(typeof week, 'string');
+  assert.ok(rankedEntry({ run: {}, trackId: week, ms: 82000, medals, now }), 'a clean run on the week\'s course reaches Rankings');
+  assert.equal(rankedEntry({ run: null, trackId: week, ms: 82000, medals, now }), null);
+  assert.equal(rankedEntry({ run: {}, trackId: other, ms: 82000, medals, now }), null);
+  console.log('ok · rankedEntry');
+}
