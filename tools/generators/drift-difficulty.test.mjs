@@ -5,8 +5,8 @@
 // drifting of the expert, as many turbos and as many hits of the intermediate as the rally's courses do: inside
 // BAND, measured on fixed seeds. Run: node tools/generators/drift-difficulty.test.mjs
 import assert from 'node:assert/strict';
-import { buildTrack } from '../../public/labs/drift/engine.js';
-import { TRACKS, STAGES, SPECIAL_IDS, VENUE_IDS } from '../../public/labs/drift/tracks.js';
+import { buildTrack } from '../../public/drift/engine.js';
+import { TRACKS, STAGES, SPECIAL_IDS, VENUE_IDS } from '../../public/drift/tracks.js';
 import { BAND, difficultyOf, outside, gradesOf } from './drift-difficulty.mjs';
 
 const ids = [...STAGES, ...SPECIAL_IDS, ...VENUE_IDS];

@@ -11,7 +11,7 @@
   window.__vt = 1000; performance.now = () => window.__vt;
 </script>
 <link rel="stylesheet" href="/public/assets/css/base.css">
-<link rel="stylesheet" href="/public/labs/drift/style.css">
+<link rel="stylesheet" href="/public/drift/style.css">
 <style>
   html, body { margin: 0; background: #000; overflow: hidden; }
   .dr-stage { position: fixed; inset: 0; }
@@ -20,13 +20,13 @@
 </head><body>
 <div class="dr-stage" id="stage"></div>
 <script type="module">
-import * as E from '/public/labs/drift/engine.js';
-import { TRACKS, courseFor } from '/public/labs/drift/tracks.js';
-import { escena3d } from '/public/labs/drift/scene3d.js';
-import { scenery, settingOf, people } from '/public/labs/drift/scenery.js';
-import { driver, LEVELS } from '/public/labs/drift/pacer.js';
-import { loadTuning } from '/public/labs/drift/tuning.js';
-import { raceProgress, recorder, poseAt } from '/public/labs/drift/ghost.js';
+import * as E from '/public/drift/engine.js';
+import { TRACKS, courseFor } from '/public/drift/tracks.js';
+import { escena3d } from '/public/drift/scene3d.js';
+import { scenery, settingOf, people } from '/public/drift/scenery.js';
+import { driver, LEVELS } from '/public/drift/pacer.js';
+import { loadTuning } from '/public/drift/tuning.js';
+import { raceProgress, recorder, poseAt } from '/public/drift/ghost.js';
 
 const q = new URLSearchParams(location.search);
 const id = q.get('track') || courseFor(Date.now());

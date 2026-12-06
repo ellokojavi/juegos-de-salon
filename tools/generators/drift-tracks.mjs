@@ -51,18 +51,18 @@
  */
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import * as E from '../../public/labs/drift/engine.js';
-import { scenery, seeded, people, lakeOf, SETTINGS as LOOKS } from '../../public/labs/drift/scenery.js';
-import { park, parked } from '../../public/labs/drift/finale.js';
-import { LEVELS, driver } from '../../public/labs/drift/pacer.js';
+import * as E from '../../public/drift/engine.js';
+import { scenery, seeded, people, lakeOf, SETTINGS as LOOKS } from '../../public/drift/scenery.js';
+import { park, parked } from '../../public/drift/finale.js';
+import { LEVELS, driver } from '../../public/drift/pacer.js';
 import { race } from './drift-humans.mjs';
 import { difficultyOf, outside } from './drift-difficulty.mjs';
-import { paceNotes } from '../../public/labs/drift/notes.js';
-import { PROFILES, PROFILE_OF, VENUES, measure, breaks } from '../../public/labs/drift/profiles.js';
+import { paceNotes } from '../../public/drift/notes.js';
+import { PROFILES, PROFILE_OF, VENUES, measure, breaks } from '../../public/drift/profiles.js';
 
-const OUT = fileURLToPath(new URL('../../public/labs/drift/circuits.js', import.meta.url));
-const OUT_SPECIAL = fileURLToPath(new URL('../../public/labs/drift/specials.js', import.meta.url));
-const OUT_VENUES = fileURLToPath(new URL('../../public/labs/drift/circuits-venues.js', import.meta.url));
+const OUT = fileURLToPath(new URL('../../public/drift/circuits.js', import.meta.url));
+const OUT_SPECIAL = fileURLToPath(new URL('../../public/drift/specials.js', import.meta.url));
+const OUT_VENUES = fileURLToPath(new URL('../../public/drift/circuits-venues.js', import.meta.url));
 /** The week's circuits, for the ranking and its ghosts (the day's pool of decision 20 went on 2026-12-05). */
 const POOL = 12;
 /** The special stages (the rally turn, 2026-12-01: a road from A to B, raced once, a trial in the lab). */
@@ -739,7 +739,7 @@ async function repar() {
     [OUT_VENUES, 'circuits-venues.js', 'VENUE_CIRCUITS', venueStandards]];
   for (const [f, name, key, std] of files) {
     let text = readFileSync(f, 'utf8'), moved = 0;
-    for (const c of (await import(`../../public/labs/drift/${name}`))[key]) {
+    for (const c of (await import(`../../public/drift/${name}`))[key]) {
       const { par, ...stage } = c, again = std(stage, { expert: false });
       if (again === null) { console.log(`✗ ${c.id}: fails a standard, left as it is`); continue; }
       if (again === par) continue;
@@ -753,8 +753,8 @@ async function repar() {
 }
 
 async function check() {
-  const pools = [['c', OUT, POOL, (await import('../../public/labs/drift/circuits.js')).CIRCUITS],
-    ['ss', OUT_SPECIAL, POOL_SPECIAL, (await import('../../public/labs/drift/specials.js')).SPECIALS]];
+  const pools = [['c', OUT, POOL, (await import('../../public/drift/circuits.js')).CIRCUITS],
+    ['ss', OUT_SPECIAL, POOL_SPECIAL, (await import('../../public/drift/specials.js')).SPECIALS]];
   const bad = [];
   for (const [kind, f, size, list] of pools) {
     if (list.length !== size) bad.push(`${f.split('/').pop()}: ${list.length} circuits, not ${size}`);
@@ -768,7 +768,7 @@ async function check() {
     });
   }
   // The venues' circuits: each its venue's, by its own standards (venueStandards)
-  const { VENUE_CIRCUITS } = await import('../../public/labs/drift/circuits-venues.js');
+  const { VENUE_CIRCUITS } = await import('../../public/drift/circuits-venues.js');
   if (VENUE_CIRCUITS.map(c => c.setting).join() !== VENUES.join()) bad.push('circuits-venues.js: not one circuit of each venue in order');
   for (const c of VENUE_CIRCUITS) {
     const { par, ...stage } = c, again = venueStandards(stage, { expert: false });

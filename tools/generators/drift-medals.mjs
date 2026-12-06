@@ -9,18 +9,18 @@
  * time, so a tuned car keeps its medals in proportion): every level scores the same on every course.
  * medals.test.mjs races SEEDS other races of each level and holds each mean within MARGIN points.
  *
- *   node tools/generators/drift-medals.mjs           writes public/labs/drift/medals.js (about a minute and a half)
+ *   node tools/generators/drift-medals.mjs           writes public/drift/medals.js (about a minute and a half)
  *   node tools/generators/drift-medals.mjs --check   says whether it is up to date with the courses and the car
  */
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import * as E from '../../public/labs/drift/engine.js';
-import { TRACKS } from '../../public/labs/drift/tracks.js';
-import { LEVELS, driver, pacerGhost } from '../../public/labs/drift/pacer.js';
+import * as E from '../../public/drift/engine.js';
+import { TRACKS } from '../../public/drift/tracks.js';
+import { LEVELS, driver, pacerGhost } from '../../public/drift/pacer.js';
 import { race } from './drift-humans.mjs';
-import { scoreOf, SCORE } from '../../public/labs/drift/result.js';
+import { scoreOf, SCORE } from '../../public/drift/result.js';
 
-const OUT = fileURLToPath(new URL('../../public/labs/drift/medals.js', import.meta.url));
+const OUT = fileURLToPath(new URL('../../public/drift/medals.js', import.meta.url));
 /** Races of each level a course's medals are worked out from (with 6 a held-out mean strayed 6 points, with 40 three: one race scores ±4 about its mean). */
 export const SEEDS = 120;
 /** Races of each level the test holds to them (medals.test.mjs), from other seeds. */
@@ -74,7 +74,7 @@ ${Object.entries(ratios).map(([id, r]) => `  ${id}: [${r.join(', ')}],`).join('\
 };
 `;
   if (process.argv.includes('--check')) {
-    const { MEDAL_SHARES } = await import('../../public/labs/drift/medals.js');
+    const { MEDAL_SHARES } = await import('../../public/drift/medals.js');
     const bad = Object.keys(ratios).filter(id => JSON.stringify(MEDAL_SHARES[id]) !== JSON.stringify(ratios[id]));
     console.log(bad.length ? `✗ medals out of date for ${bad.join(', ')}: run node tools/generators/drift-medals.mjs` : '✓ every course\'s medals are up to date');
     process.exit(bad.length ? 1 : 0);

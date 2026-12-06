@@ -177,7 +177,7 @@ const TYF_RESULT = [
 
 export const PATHS = {
   'cosmic-marble': { intro: [] },
-  // Derrape (lab, docs/rally/): its cover (landing-fold.mjs, D-579), the stage after the 3, 2, 1, and the result
+  // Derrape (out of the lab, launched by flags/drift, docs/rally/): its cover (landing-fold.mjs, D-579), the stage after the 3, 2, 1, and the result
   'drift': {
     intro: [],
     stage: [`document.getElementById('btn-play').click()`, `1`, `1`, `1`, `1`, `1`],
@@ -867,6 +867,7 @@ for (const g of ['ahorcado', 'batalla-naval', 'toque-y-fama']) {
  * Remove an entry once its screen renders the same in two runs on GitHub's runner.
  */
 export const VISUAL_SKIP = {
+  drift: 'its cover turns the 🛞 and shows the car in 3D in real time, and the page reads the live flags/drift value (launch by flag, like Sudoku); tools/e2e/drift/game.mjs and landing-fold check the cover instead',
   'in-a-flash': 'its cover never stands still: the ⚡ jolts and the three ways to play each move a finger through their gesture in a loop, so GitHub drew it 2.42 % apart from a local reference; tools/e2e/in-a-flash/page.mjs checks the cover instead',
   babel: 'its cover depends on the live flags/stack value from Firebase, so the end-to-end job and the Visual references workflow draw it differently (7.63 %)',
   flap: 'its cover is the live demo flying over a city drawn with Math.random (scene.js skyline) and the autopilot in real time, so no two loads draw the same pixels; tools/e2e/flap/game.mjs checks the cover instead',

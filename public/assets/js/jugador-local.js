@@ -222,7 +222,7 @@ export function crearAlmacenLocal({ storage = globalThis.localStorage, uid = nul
       return p.length === 3 && /^[a-z0-9]{10}$/.test(b || '') && leerEn(viejo, ruta) == null && leerEn(viejo, `duelos/${b}`) == null && !!d
         && sentado(viejo, d.a) && (d.a === a || d.b === a) && leerEn(nuevo, ruta) === t;
     }
-    // Drift's board (lab, public/labs/drift/board.js): a player's best time on a circuit and its run,
+    // Drift's board (lab, public/drift/board.js): a player's best time on a circuit and its run,
     // written together by a phone seated as the player, only lower than the one kept
     if (rama === 'driftTimes' || rama === 'driftGhosts') {
       const x = leerEn(nuevo, ruta), antes = leerEn(viejo, ruta), otro = rama === 'driftTimes' ? 'driftGhosts' : 'driftTimes';

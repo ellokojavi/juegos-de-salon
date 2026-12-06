@@ -1,0 +1,443 @@
+/* ==========================================================
+   Derrape (Drift): the game's own styles (lab). The shell (screens, the cover's hero, the result's hero,
+   panels, buttons, the bottom sheet) lives once in base.css (DESIGN.md §2); this file keeps only what
+   is the game's own, on the tokens (DESIGN.md §1). What is drawn inside the canvas is declared at the
+   top of scene.js.
+   ========================================================== */
+:root { --drift-shade: rgba(0, 0, 0, 0.55); }
+
+.how { margin: 0; padding-left: 1.3em; display: grid; gap: var(--s-6); }
+
+/* ---------- The stage: the whole screen while racing (the redesign, A1), both halves are the controls;
+   the top bar waits under it and ⏸ leads out. What sits at an edge keeps clear of the notch. ---------- */
+/* (no slide-in: its kept transform would make the fixed stage fixed to the screen block, not the screen) */
+#screen-play.active { display: block; animation: none; }
+body.jugando { overflow: hidden; }
+/* The screen's edges the stage keeps clear of (the notch, the home bar), through variables: Horizontal on an
+   upright screen turns them with the race (body.dr-turned, below) */
+body { --dr-safe-top: env(safe-area-inset-top); --dr-safe-right: env(safe-area-inset-right); --dr-safe-bottom: env(safe-area-inset-bottom); --dr-safe-left: env(safe-area-inset-left); }
+/* The shared 3, 2, 1, ¡A jugar! (base.css .cuenta) seen through: over the stage, the car behind it */
+/* (and touched through: a thumb put down during the count is on the stage, the controls have it at «¡A jugar!»;
+   the owner, 2026-12-02: «si el jugador tiene el pulgar presionado en el countdown, no lo ignores») */
+body.jugando .cuenta { background: transparent; backdrop-filter: none; text-shadow: var(--shadow-text); pointer-events: none; }
+body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) var(--s-16); border-radius: var(--r-pill); background: var(--drift-shade); }
+.dr-stage {
+  position: fixed; inset: 0; z-index: 20; overflow: hidden; background: var(--bg);
+  --aire-tablero: 0px;   /* (the board's air below it, D-309: none on a stage that is the whole screen; it has no buttons under it) */
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.dr-canvas { display: block; width: 100%; height: 100%; }
+
+/* What is read over the run: the clock and the penalties, the gate count */
+.dr-hud { position: absolute; top: calc(var(--s-10) + var(--dr-safe-top)); left: calc(var(--s-12) + var(--dr-safe-left)); right: calc(var(--s-12) + var(--dr-safe-right)); display: grid; gap: var(--s-2); pointer-events: none; text-shadow: var(--shadow-text); }
+.dr-clock { display: flex; align-items: baseline; gap: var(--s-8); font: 900 var(--fs-200)/1 var(--font-num); font-variant-numeric: tabular-nums; color: var(--ink); }
+.dr-gate { font: 900 var(--fs-90) var(--font-body); color: var(--muted); }
+/* The gap to the ghost (ghost.js): green while ahead of it */
+/* (the result's line about the ghost raced and the one about the record, each on its own line) */
+.dr-ghost-line { margin: 0; font-weight: 700; white-space: pre-line; }
+/* The name over a real player's ghost (ghost-label.js): placed by the scene each frame, pale like the ghost */
+.dr-ghost-name {
+  position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap; max-width: 40%; overflow: hidden; text-overflow: ellipsis;
+  font: 700 var(--fs-85) var(--font-body); color: var(--ink); text-shadow: var(--shadow-text);
+  padding: var(--s-2) var(--s-8); border-radius: var(--r-pill); background: var(--drift-shade);
+}
+
+/* A lap's time, and the gap to the ghost at a gate: a pill over the road that rises and fades (the redesign A4) */
+.dr-flash {
+  position: absolute; left: 50%; top: 40%; transform: translate(-50%, 0); pointer-events: none; white-space: nowrap;
+  padding: var(--s-4) var(--s-12); border-radius: var(--r-pill); background: var(--drift-shade); color: var(--ink);
+  font: 900 var(--fs-140) var(--font-body); font-variant-numeric: tabular-nums; text-shadow: var(--shadow-text);
+  animation: dr-flash 1.6s ease-out forwards;
+}
+.dr-flash--best { color: var(--yellow); }
+.dr-flash--lost { color: var(--red); }
+/* A turbo in a streak (engine.js): the streak's count under its name */
+.dr-streak { display: block; text-align: center; font: 900 var(--fs-120) var(--font-body); -webkit-text-stroke: 0; color: var(--yellow); }
+@keyframes dr-flash { 0%, 70% { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -24px); } }
+@media (prefers-reduced-motion: reduce) {
+  @keyframes dr-flash { 0%, 70% { opacity: 1; } to { opacity: 0; } }
+}
+
+/* The turbo's reward (game.js boom): the edges flare in the level's colour and its name pops and flies
+   up, bigger each level */
+.dr-flare {
+  position: absolute; inset: 0; pointer-events: none; --burst: var(--cyan); --burst-rgb: var(--cyan-rgb);
+  background: radial-gradient(ellipse at 50% 62%, transparent 45%, rgb(var(--burst-rgb) / 0.55) 100%);
+  animation: dr-flare 0.7s ease-out forwards;
+}
+.dr-flare--2 { --burst: var(--orange); --burst-rgb: var(--orange-rgb); }
+.dr-flare--3 { --burst: var(--purple); --burst-rgb: var(--purple-rgb); }
+.dr-boom {
+  position: absolute; left: 50%; top: 52%; pointer-events: none; white-space: nowrap; --burst: var(--cyan); --burst-rgb: var(--cyan-rgb); --k: 1;
+  font: var(--fs-200) var(--font-display); letter-spacing: 0.04em; color: var(--ink);
+  -webkit-text-stroke: 2px var(--burst); text-shadow: 0 0 var(--s-12) var(--burst), var(--shadow-text);
+  animation: dr-boom 0.85s cubic-bezier(.2, 1.6, .4, 1) forwards;
+}
+.dr-boom--2 { --burst: var(--orange); --burst-rgb: var(--orange-rgb); --k: 1.25; }
+.dr-boom--3 { --burst: var(--purple); --burst-rgb: var(--purple-rgb); --k: 1.5; }
+@keyframes dr-flare { from { opacity: 1; } to { opacity: 0; } }
+@keyframes dr-boom {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(calc(var(--k) * 0.4)); }
+  25% { opacity: 1; transform: translate(-50%, -50%) scale(calc(var(--k) * 1.15)); }
+  60% { opacity: 1; transform: translate(-50%, -60%) scale(var(--k)); }
+  to { opacity: 0; transform: translate(-50%, -110%) scale(calc(var(--k) * 0.9)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  @keyframes dr-boom { 0% { opacity: 0; transform: translate(-50%, -50%) scale(var(--k)); } 20%, 60% { opacity: 1; transform: translate(-50%, -50%) scale(var(--k)); } to { opacity: 0; transform: translate(-50%, -50%) scale(var(--k)); } }
+}
+
+/* The pace note: the next bend under the clock, centred, an arrow bent as far as the bend turns, its colour
+   how sharp it is (notes.js BANDS: the owner, 2026-12-01, option C without the chevron board): lime easy,
+   yellow medium, orange sharp, red a hairpin; a chicane's second bend smaller */
+/* (the top row since 2026-12-02, the owner: «reorganizar los widgets superiores para que queden mejor
+   alineados»: centred in the gap between the clock, 145 px wide, and ⏸, 54 px from the right: 50% + 46 px) */
+.dr-note {
+  position: absolute; top: calc(var(--s-10) + var(--dr-safe-top)); left: calc(50% + 46px); transform: translateX(-50%); pointer-events: none;
+  display: flex; align-items: center; gap: var(--s-8); padding: var(--s-4) var(--s-12) var(--s-4) var(--s-6);
+  border-radius: var(--r-pill); background: var(--drift-shade); color: var(--ink); text-shadow: var(--shadow-text);
+}
+.dr-note-bend { display: flex; align-items: center; }
+.dr-note-bend svg { width: 48px; height: 48px; fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.dr-note-bend svg .head { fill: currentColor; stroke: none; }
+.dr-note-bend[data-band='soft'] { color: var(--lime); }
+.dr-note-bend[data-band='medium'] { color: var(--yellow); }
+.dr-note-bend[data-band='sharp'] { color: var(--orange); }
+.dr-note-bend[data-band='hairpin'] { color: var(--red); }
+.dr-note-bend + .dr-note-bend { opacity: 0.85; }
+.dr-note-bend + .dr-note-bend svg { width: 30px; height: 30px; }
+
+/* The drift's charge (engine.js, the redesign A2): three segments under the note, filling as the car
+   drifts, each its level's colour (blue, orange, purple, as its sparks); lit while the turbo burns */
+/* (under the note, in the same column; its top in line with the standings') */
+.dr-turbo {
+  position: absolute; top: calc(var(--s-10) + 62px + var(--dr-safe-top)); left: calc(50% + 46px); transform: translateX(-50%);
+  display: flex; gap: var(--s-4); padding: var(--s-4); border-radius: var(--r-pill); background: var(--drift-shade); pointer-events: none;
+}
+.dr-turbo i { width: 26px; height: 8px; border-radius: var(--r-pill); background: linear-gradient(90deg, var(--seg) var(--fill, 0%), rgb(var(--ink-rgb) / 0.18) var(--fill, 0%)); }
+.dr-turbo i:nth-child(1) { --seg: var(--cyan); }
+.dr-turbo i:nth-child(2) { --seg: var(--orange); }
+.dr-turbo i:nth-child(3) { --seg: var(--purple); }
+.dr-turbo--on i { box-shadow: 0 0 var(--s-8) var(--seg); }
+@media (prefers-reduced-motion: no-preference) {
+  .dr-turbo--ready { animation: dr-ready 0.5s ease-in-out infinite alternate; }
+}
+@keyframes dr-ready { to { transform: translateX(-50%) scale(1.08); } }
+
+/* The standings (standings.js): a small table on the left right under the clock and the lap (under the
+   turbo, 192 px down, until 2026-12-02: the owner, «cae debajo de los otros»), always there (it folded to
+   the player's row for a day; the owner, 2026-12-01: «mantén la tabla siempre visible»), one row a car,
+   each row sliding to its place when a car passes another; the player's row lit, the leader's gap
+   «Líder». Past the finish it is the result: each car's final time and its gap to the winner, wider */
+.dr-stand {
+  --row: 24px;
+  position: absolute; top: calc(var(--s-10) + 62px + var(--dr-safe-top)); left: calc(var(--s-10) + var(--dr-safe-left));
+  width: 140px; height: calc(var(--rows, 2) * var(--row) + var(--s-4) * 2); margin: 0; padding: var(--s-4); list-style: none;
+  border-radius: var(--r-12); background: var(--drift-shade); pointer-events: none; text-shadow: var(--shadow-text);
+}
+.dr-stand li {
+  position: absolute; left: var(--s-4); right: var(--s-4); top: var(--s-4); height: var(--row);
+  display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: var(--s-6); padding: 0 var(--s-6);
+  border-radius: var(--r-8); transform: translateY(calc(var(--i, 0) * var(--row)));
+  font: 700 var(--fs-75) var(--font-body); font-variant-numeric: tabular-nums; color: var(--ink);
+}
+.dr-stand-pos { font: 900 var(--fs-85) var(--font-num); color: var(--muted); }
+.dr-stand-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dr-stand-gap { justify-self: end; }
+.dr-stand-time { display: none; justify-self: end; font-weight: 900; }
+.dr-stand-me { background: rgb(var(--ink-rgb) / 0.16); }
+.dr-stand-me .dr-stand-name { font-weight: 900; color: var(--yellow); }
+/* Past the finish: it grows and moves to the middle, the result of the race (the owner, 2026-12-01), its
+   title over it; each row on one line, the final time and the gap */
+.dr-stand--final {
+  --row: 40px;
+  /* below the clock and the corner's buttons, with air around it; the car by the pits stays in sight under it */
+  left: 50%; top: calc(var(--s-32) * 3 + var(--s-24) + var(--dr-safe-top)); width: min(92vw, 360px);
+  height: calc(var(--rows, 2) * var(--row) + var(--s-12) * 2 + var(--s-32)); padding: var(--s-12);
+  transform: translateX(-50%); background: rgb(var(--bg1-rgb) / 0.85);
+  box-shadow: 0 0 0 2px rgb(var(--yellow-rgb) / 0.7), var(--shadow-text);
+}
+.dr-stand--final::before {
+  content: attr(data-title); display: block; height: var(--s-32); text-align: center;
+  font: 900 var(--fs-110) var(--font-display); color: var(--yellow); letter-spacing: 0.02em;
+}
+.dr-stand--final li {
+  top: calc(var(--s-12) + var(--s-32)); left: var(--s-12); right: var(--s-12);
+  grid-template-columns: 20px minmax(0, 1fr) auto 44px;
+  font-size: var(--fs-100);
+}
+.dr-stand--final .dr-stand-pos { font-size: var(--fs-110); }
+.dr-stand--final .dr-stand-time { display: block; color: var(--yellow); }
+.dr-stand--final .dr-stand-gap { color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .dr-stand li { transition: transform 0.12s linear; }
+  .dr-stand { transition: left 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.15), top 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.15), width 0.6s ease, height 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.15), background-color 0.6s; }
+  .dr-stand--final { animation: dr-stand-pop 0.9s ease-out; }
+  .dr-stand--final li { transition: transform 0.45s ease 0.3s; }
+}
+@keyframes dr-stand-pop { 0% { transform: translateX(-50%) scale(0.6); } 60% { transform: translateX(-50%) scale(1.06); } 100% { transform: translateX(-50%) scale(1); } }
+/* A wide screen (the phone on its side): the finish's table stays at the left, where the standings are, and
+   grows there; the car by the pits, in the middle (and the camera puts it right of the middle as the race
+   ends, scene3d.js), stays in sight (the owner, 2026-12-03: «la tabla final al finalizar la carrera tapa al
+   vehículo, cosa que no debería ocurrir»; in the middle it covered it in landscape) */
+@media (orientation: landscape) and (min-aspect-ratio: 4/3) {
+  .dr-stand--final { left: calc(var(--s-10) + var(--dr-safe-left)); top: calc(var(--s-10) + 62px + var(--dr-safe-top)); width: min(40vw, 340px); transform: none; transform-origin: left top; }
+  @media (prefers-reduced-motion: no-preference) {
+    .dr-stand--final { animation-name: dr-stand-pop-side; }
+  }
+}
+/* (and on a page that turns itself, orient.js: the screen reads as upright, the race is on its side) */
+body.dr-turned .dr-stand--final { left: calc(var(--s-10) + var(--dr-safe-left)); top: calc(var(--s-10) + 62px + var(--dr-safe-top)); width: min(40%, 340px); transform: none; transform-origin: left top; }
+@media (prefers-reduced-motion: no-preference) { body.dr-turned .dr-stand--final { animation-name: dr-stand-pop-side; } }
+@keyframes dr-stand-pop-side { 0% { transform: scale(0.6); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
+
+/* The cover's ranking on a narrow phone: its rows carry a time and a gap, so the name's column was a
+   flag and «…» for the player's own row («🇺🇸 … (tú)»); tighter, the name has its letters */
+/* On a phone up to 700 px tall the card's circuit is the cover's picture: the tire over the title steps
+   aside so «Empezar» stays above the fold (landing-fold.mjs) */
+@media (max-height: 700px) { body:has(#week:not([hidden])) #screen-intro .intro-hero .icon { display: none; } }
+@media (max-width: 360px) {
+  #board .rk-fila { grid-template-columns: 1.6em 1fr auto auto; gap: var(--s-4); padding-inline: var(--s-6); }
+  #board .rk-tiempo { min-width: 2.8em; }
+}
+/* The finish on the result: every car's final time and its gap to the winner, as a ranking's rows */
+/* (short rows and no card around them: with the table, the result's buttons still fit the first screen) */
+.dr-final { width: 100%; margin-block: var(--s-12); }
+/* (and the flag gives its place to the table: its medals are the trophy) */
+.result-hero:has(.dr-final:not([hidden])) .trophy { display: none; }
+/* The podium (the owner, 2026-12-05, «P1d»): 2nd · 1st · 3rd, the medal and the time inside each step, the name over it */
+.dr-podium { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); align-items: end; gap: var(--s-6); }
+.dr-podium:has([data-place="1"]):has([data-place="3"]) { grid-template-columns: 1fr 1.1fr 1fr; }
+.dr-pod-col { display: grid; gap: var(--s-4); justify-items: center; min-width: 0; }
+.dr-pod-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 var(--fs-90) var(--font-body); }
+.dr-pod-col.yo .dr-pod-name { color: var(--cyan); }
+.dr-pod-step { width: 100%; box-sizing: border-box; display: grid; place-items: center; align-content: center; gap: var(--s-6); padding-block: var(--s-8); border-radius: var(--r-12) var(--r-12) 0 0; background: rgb(var(--ink-rgb) / 0.10); }
+.dr-pod-col[data-place="1"] .dr-pod-step { min-height: 122px; }
+.dr-pod-col[data-place="2"] .dr-pod-step { min-height: 96px; }
+.dr-pod-col[data-place="3"] .dr-pod-step { min-height: 80px; }
+.dr-pod-col.yo .dr-pod-step { background: linear-gradient(180deg, rgb(var(--cyan-rgb) / 0.45), rgb(var(--cyan-rgb) / 0.12)); box-shadow: 0 0 0 2px var(--cyan) inset; }
+.dr-pod-medal { font-size: var(--fs-160); line-height: 1; text-shadow: var(--shadow-text); }
+.dr-pod-col[data-place="1"] .dr-pod-medal { font-size: var(--fs-200); }
+.dr-pod-time { font: 900 var(--fs-90) var(--font-num); font-variant-numeric: tabular-nums; color: var(--yellow); }
+.dr-final .rk-lista { margin-top: var(--s-6); }
+/* The course over the result: its shape and its name; «Tu tiempo» small under it */
+.dr-res-course { display: flex; align-items: center; justify-content: center; gap: var(--s-10); }
+.dr-res-course[hidden] { display: none; }
+.dr-res-shape { width: 2.6rem; height: 2.6rem; filter: drop-shadow(0 0 6px rgb(var(--yellow-rgb) / 0.45)); }
+.dr-res-name { font: var(--fs-160)/1 var(--font-display); letter-spacing: 0.02em; }
+#screen-result #result-title { margin: 0; font: 700 var(--fs-85) var(--font-body); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.dr-final .rk-fila { grid-template-columns: 2.2em minmax(0, 1fr) auto 52px; align-items: center; padding-block: var(--s-4); text-align: left; }
+.dr-final .rk-nombre, .dr-final .rk-puntos { min-height: 0; line-height: 1.25; }
+.dr-final-gap { justify-self: end; font-variant-numeric: tabular-nums; color: var(--muted); }
+
+/* The edge: ⏸ always, 🔧 with a lab key; clear of the bottom bar */
+.dr-edge { position: absolute; top: calc(var(--s-10) + var(--dr-safe-top)); right: calc(var(--s-10) + var(--dr-safe-right)); display: grid; justify-items: end; gap: var(--s-8); }
+.dr-edge .icon-btn { background: var(--drift-shade); }
+/* The small map under the buttons: the circuit, what is left of it, the car (minimap.js) */
+.dr-map { width: 76px; height: 76px; border-radius: var(--r-14); background: var(--drift-shade); pointer-events: none; }
+/* (a narrow phone: the note and the turbo's gauge reach over the map's column, so the map starts under the gauge) */
+@media (max-width: 370px) { .dr-map { margin-top: calc(62px + 16px + var(--s-8) - 44px - var(--s-8)); } }
+
+/* The first-run hint, until the first touch: its two lines one over the other, each the screen's width */
+.dr-hint {
+  position: absolute; left: 0; right: 0; bottom: calc(var(--s-24) + var(--dr-safe-bottom)); margin: 0; padding: 0 var(--s-12);
+  display: grid; gap: var(--s-6); text-align: center; pointer-events: none;
+  font: 900 var(--fs-100) var(--font-body); color: var(--ink); text-shadow: var(--shadow-text); transition: opacity 0.3s;
+}
+.dr-hint span { white-space: pre-line; text-wrap: balance; }
+.dr-hint.fuera { opacity: 0; }
+
+/* Paused: over the run, until a tap; its button leads back to the cover (the run kept to resume) */
+.dr-pause { position: absolute; inset: 0; display: grid; place-content: center; gap: var(--s-6); text-align: center; font-weight: 700; background: var(--drift-shade); }
+/* Its ways out, under «Toca para seguir»: start over, or quit to the cover */
+.dr-pause-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-12); margin-top: var(--s-16); }
+
+/* ---------- The result ---------- */
+.dr-time { font-family: var(--font-num); font-variant-numeric: tabular-nums; color: var(--yellow); }
+
+/* ---------- The tuning panel (lab key only) ---------- */
+.dr-tune { max-height: 85svh; overflow-y: auto; }
+/* (turned sideways, the screen's height is the body's width: measured by the screen's, the sheet ran past
+   the turned top and its first rows, the circuits, could not be reached; the owner, 2026-12-05) */
+body.jugando.dr-turned .dr-tune { max-height: 85vw; max-height: 85dvw; }
+.dr-tune-row { display: grid; gap: var(--s-4); }
+/* The panel's seven hours wrap onto two rows */
+.dr-tune-wrap { flex-wrap: wrap; }
+.dr-tune-wrap button { flex: 1 0 30%; }
+.dr-tune-name { display: flex; justify-content: space-between; gap: var(--s-8); margin: 0; font-weight: 900; font-size: var(--fs-90); }
+.dr-tune-value { font-family: var(--font-num); font-variant-numeric: tabular-nums; color: var(--cyan); }
+.dr-tune-row input { width: 100%; min-height: 32px; accent-color: var(--cyan); }
+/* The car's values, folded away from a scrolling thumb; one not the shipped one in yellow, «38 (44)» */
+.dr-tune-car { display: grid; gap: var(--s-12); }
+.dr-tune-car[open] > summary { margin-bottom: var(--s-4); }
+.dr-tune-car > summary { min-height: 44px; align-items: center; cursor: pointer; color: var(--cyan); }
+.dr-tune-row.cambiado .dr-tune-value { color: var(--yellow); }
+.dr-tune-frame { margin: 0; font-size: var(--fs-85); }
+
+/* ---------- The thumb's mark: drawn just above where the thumb landed, a dot that follows it (input.js) ---------- */
+/* Clear above and at the sides (a finger down accelerates; sideways it steers), its bottom fifth red,
+   the brake (the owner, 2026-12-03), deeper red where it is full (input.js RING_BRAKE, RING_FULL: the dot
+   enters it as the brake begins, wherever that is in px); its edge turns red while the brake is on */
+.dr-touch {
+  position: absolute; transform: translate(-50%, -50%); pointer-events: none; border-radius: 50%;
+  border: 2px solid rgb(var(--ink-rgb) / 0.5);
+  --brake-from: 80%; --brake-full: 92%;
+  background: linear-gradient(to bottom, rgb(var(--ink-rgb) / 0.06) 0 var(--brake-from), rgb(var(--red-rgb) / 0.38) var(--brake-from) var(--brake-full), rgb(var(--red-rgb) / 0.6) var(--brake-full) 100%);
+}
+.dr-touch--brake { border-color: var(--red); }
+/* The brake at the turn's end (input.js edgeBrake, edgeShape): the mark spans the thumb's whole way out, a
+   circle with its poles cut flat (an SVG); a faint line where the wheel reaches full lock, a red rim at its
+   sides, the brake; no red below; the whole mark red while braking */
+.dr-touch--edge { border: 0; border-radius: 0; background: none; }
+.dr-shape { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.dr-shape-fill { fill: rgb(var(--ink-rgb) / 0.06); }
+.dr-shape-brake { fill: rgb(var(--red-rgb) / 0.8); }
+.dr-shape-lock { fill: none; stroke: rgb(var(--ink-rgb) / 0.45); stroke-width: 2; }
+.dr-shape-line { fill: none; stroke: rgb(var(--ink-rgb) / 0.5); stroke-width: 2; }
+.dr-touch--brake .dr-shape-fill { fill: rgb(var(--red-rgb) / 0.55); }
+.dr-touch--brake .dr-shape-line { stroke: var(--red); }
+/* The brake's cue at the screen's edge (input.js cue 'glow', glowOf): red from the side of the bend (the bottom
+   with the brake down), wider and stronger as the thumb nears the brake, strong while braking; no mark */
+.dr-glow { position: absolute; inset: 0; pointer-events: none; --ga: 0; --gw: 8%; }
+.dr-glow--right { background: linear-gradient(to left, rgb(var(--red-rgb) / var(--ga)) 0, rgb(var(--red-rgb) / 0) var(--gw)); }
+.dr-glow--left { background: linear-gradient(to right, rgb(var(--red-rgb) / var(--ga)) 0, rgb(var(--red-rgb) / 0) var(--gw)); }
+.dr-glow--bottom { background: linear-gradient(to top, rgb(var(--red-rgb) / var(--ga)) 0, rgb(var(--red-rgb) / 0) var(--gw)); }
+.dr-touch-dot {
+  /* (28 px: input.js DOT_R is its half, the brake begins as its edge touches the red) */
+  position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%;
+  background: rgb(var(--ink-rgb) / 0.85); box-shadow: var(--shadow-text);
+}
+
+/* The medal on the result (option B): the line above the ghost's */
+/* The result's laps (the best in gold), score and squares (the redesign A6) */
+/* The ghost picker: three short choices on one line, even at 320 px */
+
+/* The cover's car (the redesign B1): the car drawn as it races, the colours as dots, the number between − and + */
+/* Its head is one button (not a details.panel: that is the cover's one how-to-play block, DESIGN.md):
+   the car turning, what it carries, and ▾; open, the car turning as wide as the card */
+.dr-livery-head {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-12); width: 100%; min-height: 44px;
+  border: 0; background: none; padding: 0; color: var(--ink); font: inherit; text-align: start; cursor: pointer;
+}
+.dr-livery-head::after { content: '▾'; margin-left: auto; font-size: var(--fs-120); transition: transform 0.2s; }
+.dr-livery-head[aria-expanded="true"]::after { transform: rotate(180deg); }
+/* A control above «Jugar», as the ghost's choice is (a .seg's well, not a .panel: the cover's panels
+   are its blocks, 12 px apart, DESIGN.md §3 rule 6, and «Jugar» sits between) */
+.dr-livery { background: var(--well-deep); border-radius: var(--r-14); padding: var(--s-10) var(--s-14); }
+.dr-livery-3d { flex: 0 0 auto; width: 7.5rem; height: 4rem; border-radius: var(--r-10); background: var(--well-deep); }
+.dr-livery-sum { display: grid; gap: var(--s-2); font-weight: 900; font-size: var(--fs-100); }
+.dr-livery-sum small { color: var(--muted); font-weight: 800; font-size: var(--fs-90); }
+.dr-livery-head[aria-expanded="true"] .dr-livery-3d { order: 3; width: 100%; height: 10rem; }
+.dr-livery-edit { margin-top: var(--s-12); }
+.dr-livery-body { display: grid; grid-template-columns: auto 1fr; gap: var(--s-10); align-items: center; margin-bottom: var(--s-10); }
+.dr-livery-car { height: 6.5rem; }
+.dr-colours { display: grid; grid-template-columns: repeat(3, 1fr); }
+/* The car's design (patterns.js): a wrap of chips, the prizes faded with their lock */
+.dr-patterns { display: grid; grid-template-columns: 1fr 1fr; margin-top: var(--s-10); }
+.dr-patterns button { padding-block: var(--s-6); font-size: var(--fs-90); }
+.dr-patterns button.locked { opacity: 0.55; }
+.dr-livery-locked { margin: var(--s-6) 0 0; font-size: var(--fs-90); color: var(--muted); }
+.dr-livery-row { display: grid; grid-template-columns: minmax(8.5rem, 1fr) minmax(0, 1.4fr); gap: var(--s-8); }
+.dr-livery-who { margin: 0; align-self: center; font-size: var(--fs-90); color: var(--muted); }
+/* Who the rivals are, under the choice of ghost (rivals.js): one line each, quiet */
+/* The week's course on the cover, one card (the owner, 2026-12-04: «que le dé prominencia al mapa … usar el
+   alto de las dos líneas para renderear el circuito a la izquierda»): the shape large on the left, as tall as
+   the text; on the right a small «Esta semana», the name in the display face, whom you race and the record */
+.dr-week { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; gap: var(--s-14); text-align: left; padding: var(--s-10) var(--s-14); border-radius: var(--r-16); background: var(--well); border: 1px solid var(--glass-border); }
+.dr-week[hidden] { display: none; }
+.dr-week--plain { grid-template-columns: minmax(0, 1fr); }
+.dr-week-shape { width: 5.5rem; height: 5.5rem; filter: drop-shadow(0 0 8px rgb(var(--yellow-rgb) / 0.45)); }
+.dr-week-shape[hidden] { display: none; }
+.dr-week-text { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
+.dr-week-kicker { font: 900 var(--fs-75) var(--font-body); text-transform: uppercase; letter-spacing: 0.08em; color: var(--cyan); }
+.dr-week-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-4) var(--s-8); }
+.dr-week-next { font: 800 var(--fs-75) var(--font-body); color: var(--ink); padding: var(--s-2) var(--s-8); border-radius: var(--r-pill); background: rgb(var(--cyan-rgb) / 0.12); border: 1px solid rgb(var(--cyan-rgb) / 0.45); white-space: nowrap; }
+.dr-week-kicker:empty, .dr-week-name:empty, .dr-week-next:empty { display: none; }
+.dr-week-name { font: var(--fs-160)/1.05 var(--font-display); letter-spacing: 0.02em; color: var(--ink); overflow-wrap: anywhere; }
+.dr-rivals { margin: var(--s-4) 0 0; display: flex; flex-direction: column; gap: var(--s-2); font-size: var(--fs-85); line-height: 1.3; color: var(--muted); }
+@media (max-width: 360px) { .dr-week { grid-template-columns: 4.5rem minmax(0, 1fr); gap: var(--s-12); } .dr-week-shape { width: 4.5rem; height: 4.5rem; } }
+.dr-rivals [data-icon] { position: relative; padding-left: 1.5em; }
+.dr-rivals [data-icon]::before { content: attr(data-icon); position: absolute; left: 0; top: 0; }
+.dr-week-record b { font: 900 var(--fs-100) var(--font-num); color: var(--yellow); }
+.dr-rivals a { color: var(--cyan); }
+.dr-livery-who a { color: var(--cyan); }
+#result-ghost a { color: var(--cyan); }
+.dr-dot { display: inline-block; width: 1.5rem; height: 1.5rem; border-radius: var(--r-pill); background: var(--c); box-shadow: 0 0 0 2px var(--ink); vertical-align: middle; }
+.dr-number button { flex: 0 0 2.75rem; font-size: var(--fs-120); color: var(--ink); }
+.dr-number input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: transparent; color: var(--ink); text-align: center; font: 900 var(--fs-120) var(--font-body); appearance: textfield; -moz-appearance: textfield; }
+.dr-number input::-webkit-inner-spin-button, .dr-number input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+
+
+/* A short phone (320×568): with every choice above «Empezar» (the week's course, whom you race, the car;
+   the owner, 2026-12-01), a smaller icon and a lower folded car keep «Empezar» above the fold, as Picas y Famas
+   and Tambaleo do */
+@media (max-height: 620px) {
+  #screen-intro .intro-hero .icon { font-size: var(--fs-200); }
+  /* With the week's line on the cover its shape is the picture, so the 🏁 over the title steps aside
+     (the owner, 2026-12-02: «Esta semana: …» added above the choices) */
+  body:has(#week:not([hidden])) #screen-intro .intro-hero .icon { display: none; }
+  .dr-livery-head:not([aria-expanded="true"]) .dr-livery-3d { height: 3rem; }
+  /* the week's card tighter: a smaller circuit gives the text a wider column, so fewer lines */
+  .dr-week { grid-template-columns: 3.75rem minmax(0, 1fr); gap: var(--s-10); padding: var(--s-8) var(--s-12); }
+  .dr-week-shape { width: 3.75rem; height: 3.75rem; }
+  .dr-week-name { font-size: var(--fs-120); }
+  .dr-week-text { gap: 0; }
+  .dr-rivals { margin-top: var(--s-2); }
+  .dr-rivals { font-size: var(--fs-75); line-height: 1.25; }
+  /* «Nuevo circuito en X días» says it is the week's: the kicker steps aside so the pill keeps one line */
+  .dr-week-top:has(.dr-week-next:not(:empty)) .dr-week-kicker { display: none; }
+}
+
+/* ---------- The instructions' demo (how-demo.js): the stage, the car driven, the thumb's mark and a 👆 under it ---------- */
+.dr-how-demo { position: relative; overflow: hidden; aspect-ratio: 16 / 11; border-radius: var(--r-14); background: var(--well-deep); }
+.dr-how-canvas { display: block; width: 100%; height: 100%; }
+/* The mark as a run draws it, smaller (how-demo.js REACH 34 px), low on the right where a right thumb lands, clear of the car; the 👆 just under it */
+.dr-how-ring { left: 76%; top: 62%; width: 68px; height: 68px; opacity: 0; transition: opacity 0.15s; }
+.dr-how-ring .dr-touch-dot { width: 20px; height: 20px; margin: calc(-1 * var(--s-10)) 0 0 calc(-1 * var(--s-10)); }
+.dr-how-finger {
+  position: absolute; left: 76%; top: calc(62% + 30px); font-size: var(--fs-200); line-height: 1; pointer-events: none;
+  text-shadow: var(--shadow-text); transition: margin-top 0.15s, opacity 0.15s; margin-top: -6px; opacity: 0.75;
+}
+.dr-how--down .dr-how-ring { opacity: 1; }
+.dr-how--down .dr-how-finger { margin-top: 0; opacity: 1; }
+.dr-how-demo:empty { display: none; }
+
+/* ---------- Upright or sideways (orient.js; the owner, 2026-12-03) ---------- */
+/* The cover's choice, beside «Empezar»: a phone upright, a phone on its side, the one picked lit */
+.dr-play-row { display: flex; gap: var(--s-8); align-items: stretch; }
+.dr-play-row #btn-play { flex: 1 1 auto; width: auto; min-width: 0; white-space: nowrap; padding-inline: var(--s-12); }
+/* (on the narrowest phone «Empezar» shares its row: one line still, a step smaller, or it wrapped below the fold) */
+@media (max-width: 360px) { .dr-play-row #btn-play { font-size: var(--fs-140); letter-spacing: 0.02em; } }
+#orient-slot { display: flex; }
+.dr-play-row .seg { align-items: stretch; }
+#orient-pick button { flex: none; display: grid; place-items: center; align-content: center; gap: var(--s-4); padding: var(--s-4) var(--s-6); line-height: 1; }
+/* (a phone's outline: the emoji turned on its side read as a keyboard, usability) */
+.dr-orient-phone { display: block; width: 12px; height: 20px; border: 2px solid currentColor; border-radius: calc(var(--r-8) / 2); box-sizing: border-box; }
+.dr-orient-phone--side { width: 20px; height: 12px; }
+.dr-orient-cap { font-size: var(--fs-75); }
+/* Horizontal on a screen taller than wide (a phone held upright, or its rotation locked): from the countdown
+   the page draws the race on its side, a quarter clockwise, for the phone held with its top to the left;
+   the stage, its layers and the countdown are fixed to this turned body, so they all turn with it */
+body.jugando.dr-turned {
+  position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; width: 100dvh; height: 100dvw; min-height: 0; max-width: none; margin: 0;
+  transform-origin: 0 0; transform: translateX(100vw) rotate(90deg); overflow: hidden;
+  /* (the screen's edges turned too: the notch, the screen's top, is now the race's left; the home bar its right) */
+  --dr-safe-top: env(safe-area-inset-right); --dr-safe-right: env(safe-area-inset-bottom);
+  --dr-safe-bottom: env(safe-area-inset-left); --dr-safe-left: env(safe-area-inset-top);
+}
+
+/* The cover's 🛞 rests, then now and then spins on its axle: it speeds up, turns fast and slows to a rest
+   again (the owner, 2026-12-04); the cycle is 7 s, of which 3.5 s is the spin. Still with reduced motion */
+#screen-intro .intro-hero .icon { width: fit-content; margin-inline: auto; line-height: 1; transform-origin: var(--axle, 50% 50%); }
+@media (prefers-reduced-motion: no-preference) {
+  /* (spins only once wheelAxle() has found the glyph's own centre: an emoji's ink sits off its box by a
+     font's metrics, so a box-centred turn wobbles on some phones; the owner, 2026-12-04) */
+  #screen-intro .intro-hero .icon { animation: none; }
+  #screen-intro .intro-hero .icon.dr-spin { animation: dr-wheel-spin 7s infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #screen-intro .intro-hero .icon { animation: none; }
+}
+@keyframes dr-wheel-spin {
+  0%, 50% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.55, 0, 0.45, 1); }
+  100% { transform: rotate(1800deg); }
+}

@@ -293,7 +293,7 @@ export const CAMPAIGNS = {
     launches: 'drift',
     emoji: '🛞',
     requires: ['drift'],
-    href: 'labs/drift/',
+    href: 'drift/',
     title: { es: 'Derrape', en: 'Drift', pt: 'Derrapagem' },
     intro: { es: 'Un nuevo juego de destreza ha llegado a Juegos de Salón', en: 'A new skill game has arrived at Juegos de Salón', pt: 'Um novo jogo de habilidade chegou ao Juegos de Salón' },
     ready: { es: '¿Estás listo?', en: 'Ready?', pt: 'Preparado?' },

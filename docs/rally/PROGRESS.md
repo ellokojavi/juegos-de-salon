@@ -9,7 +9,7 @@ in the other files.
 - **The arcade turn (v2)** ([v2/README.md](v2/README.md), the owner, 2026-11-30): a second review, with nothing taken as given, and a plan in phases V0 to V8: flat out on one finger, the drift by itself in every bend, barriers instead of trees and penalties, five rivals and a place, a race venue in three settings, effects, music, the first run. **Agreed by the owner on 2026-12-01** (decision 25: a time trial with one ghost, not the rivals). V0 is done: the look was shown in real screenshots (branch `mockups-drift-v0`). **V1 (flat out) is built and waits for the owner's feel round on its preview**; next, V2 (the start and the medals' texts) and V3 (the renderer). Nothing of it is built; `tools/generators/drift-v2-proto.mjs` is the measured prototype of its handling.
 - **The redesign** ([redesign.md](redesign.md), the owner, 2026-11-28): the review, decisions 15 to 22 and the plan in phases A0 to C4. Layers A and B are built one PR per phase, in one go.
 - **Next phase**: layers A and B are built (B1 · Your car the last); the owner plays them on the lab before the next round.
-- **Code**: `public/labs/drift/` (spec: [docs/games/drift.md](../games/drift.md)), from [#1928](https://github.com/ellokojavi/juegos-de-salon/pull/1928).
+- **Code**: `public/drift/` (was `public/labs/drift/` until 2026-12-05) (spec: [docs/games/drift.md](../games/drift.md)), from [#1928](https://github.com/ellokojavi/juegos-de-salon/pull/1928).
 - **Name**: Derrape / Drift / Derrapagem 🏁, id `drift` (decision 1)
 
 ## Phases
@@ -86,6 +86,7 @@ A feature that tempts a phase beyond its exit list is written here instead of bu
 
 Newest first. One or two lines: the date (Pacific), what happened, what changed in the design.
 
+- **2026-12-05** · The owner: «prepara el juego para el lanzamiento». Out of the lab to `/drift/`, in the catalogue behind `flags/drift`, its Rankings table, the splash pointing at it; La Copa and Uno al día wait for a cup version.
 - **2026-12-04** · The owner: launch prep in three PRs (now, without moving the game; when the tuning is done, the move to `/drift/` with its catalogue entry, flag, La Copa and Uno al día; then the splash and the hour). PR 1: a clean run on the week's course also goes on Rankings' global table `drift` (`globalEntry`, silent: the result already says its place on the course's board), and the privacy page's line for its board and ghosts, shown once it is launched.
 - **2026-12-02** · A tester: the car swapped sides at once, so a counter-steer anticipated as in a rally put it into the other barrier. A turn from one side to the other now builds up over `swapTime` 0.3 s (`car.load`, the car's weight, still leaning the old way); the turn-in from straight stays crisp (`gripTime` 0: 0.06 s already sent the simulated drivers into the barrier). Both on the 🔧 panel. The tester liked the barrier's cost to speed and turbo: kept.
 

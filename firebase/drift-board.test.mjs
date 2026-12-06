@@ -1,4 +1,4 @@
-// Drift's board (lab, public/labs/drift/board.js): `driftTimes/<circuit>/<jid>` and `driftGhosts/<circuit>/<jid>`
+// Drift's board (lab, public/drift/board.js): `driftTimes/<circuit>/<jid>` and `driftGhosts/<circuit>/<jid>`
 // are written together by a phone seated as the player, only lower than the time kept, the name the
 // player's own; anyone reads a circuit's times and one player's run. The test store (jugador-local.js)
 // refuses the same, and board.js reads and writes through it. Runs the real rules in tools/firebase/rules-sim.mjs.
