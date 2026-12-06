@@ -9112,6 +9112,19 @@
         "stat": "1 file(s) +2 −2: tools/e2e/languages-common.mjs"
       },
       "flaky": false
+    },
+    {
+      "run": 47704444158,
+      "check": "tests",
+      "pr": 2197,
+      "branch": "wobbles-pt-name",
+      "commit": "48d13089c3789674c64baef06d8bbc99cce89353",
+      "test": "Social cards up to date",
+      "error": "ERROR · public/assets/og/wobbles.jpg was made with another drawing or other texts  →  node tools/release/og.mjs images",
+      "signature": "237c598240",
+      "date": "2026-12-06T21:39:35.845Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
