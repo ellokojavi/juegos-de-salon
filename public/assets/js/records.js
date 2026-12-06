@@ -26,8 +26,11 @@ export function nuevoJid(rand = Math.random) {
   return s;
 }
 
-/** El nombre tal como se muestra: sin espacios de más y a lo más 20 caracteres. */
-export const limpiarNombre = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, NOMBRE_MAX);
+/**
+ * The name as shown: no extra spaces, at most 20 characters, and no 🏆: the trophy beside a name is the
+ * Uno al día champion's badge (ranking.js), never part of a name ("Pancho 🏆", the owner, 2026-12-06).
+ */
+export const limpiarNombre = s => String(s || '').replace(/🏆/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, NOMBRE_MAX);
 
 /**
  * La clave de un nombre en Firebase: "Cata", " cata " y "CATA" son el mismo; también "Ñandú" y
