@@ -9123,7 +9123,11 @@
       "error": "ERROR · public/assets/og/wobbles.jpg was made with another drawing or other texts  →  node tools/release/og.mjs images",
       "signature": "237c598240",
       "date": "2026-12-06T21:39:35.845Z",
-      "fix": null,
+      "fix": {
+        "commit": "405a73e171d8c62ace4c4cbe4e0f292c9a4a9cf6",
+        "date": "2026-12-06T21:42:20.642Z",
+        "stat": "1 file(s) +1 −1: public/assets/og/huellas.json"
+      },
       "flaky": false
     }
   ]
