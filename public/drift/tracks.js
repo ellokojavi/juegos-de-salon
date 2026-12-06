@@ -105,6 +105,15 @@ const turn = (n, list) => list[((n % list.length) + list.length) % list.length];
 
 /** The course everyone races in the week of `ms` (decision 7: one a week, the rotation in turn): a circuit or a special stage. */
 export const courseFor = ms => { const w = weekOf(ms); return turn(w + SHIFT - (w >= FIRST_SUNDAY_WEEK ? 1 : 0), WEEKS); };
+/**
+ * Days until the course changes: the cover's «Nuevo circuito en X días». Not the next week's turn but the
+ * next different course: the launch week races c07 again, and the cover said «1 day» on its eve (2026-12-05).
+ */
+export const daysToNextCourse = ms => {
+  let d = daysToNextWeek(ms);
+  while (d < 400 && courseFor(ms + d * 864e5) === courseFor(ms)) d += 7;
+  return d;
+};
 
 /**
  * A course for a one-off race (La Copa, Uno al día, Duels): any of them at random, with no rule to it (the owner,
