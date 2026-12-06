@@ -8985,6 +8985,19 @@
       "date": "2026-12-06T00:08:14.181Z",
       "fix": null,
       "flaky": false
+    },
+    {
+      "run": 47586755752,
+      "check": "end-to-end",
+      "pr": 2174,
+      "branch": "drift-launch",
+      "commit": "e36810aa6f7f79ac73ee99beae19591e175efd43",
+      "test": "visual.mjs:drift",
+      "error": "❌ drift-intro: no reference (run node tools/e2e/visual.mjs --update --part drift and commit it)",
+      "signature": "c397a61488",
+      "date": "2026-12-06T00:28:55.651Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
