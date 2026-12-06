@@ -164,7 +164,7 @@ con la tabla final, el lugar de cada uno después de cada día y el detalle de c
 
 ## Juegos
 
-Each game has its own page (C-21): [connections.md](connections.md), [word.md](word.md), [year.md](year.md), [queens.md](queens.md), [tango.md](tango.md), [zip.md](zip.md), [untangle.md](untangle.md), [where.md](where.md), [case.md](case.md), [routes.md](routes.md), [plots.md](plots.md), [paint-mines.md](paint-mines.md), [agents.md](agents.md), [bridges.md](bridges.md), [stick.md](stick.md) and [stack.md](stack.md). This section keeps what La Copa does with them.
+Each game has its own page (C-21): [connections.md](connections.md), [word.md](word.md), [year.md](year.md), [queens.md](queens.md), [tango.md](tango.md), [zip.md](zip.md), [untangle.md](untangle.md), [where.md](where.md), [case.md](case.md), [routes.md](routes.md), [plots.md](plots.md), [paint-mines.md](paint-mines.md), [agents.md](agents.md), [bridges.md](bridges.md), [stick.md](stick.md), [stack.md](stack.md) and [drift.md](drift.md). This section keeps what La Copa does with them.
 
 Todo el contenido de un día sale de una semilla `código:día:sal` (D-97): es idéntico para todos
 sin que nada viaje por la red.
@@ -359,6 +359,7 @@ por ciudad menos 4 cada 100 km, D-155, D-156, D-200).
 - **👀 Memorice** (2026-11-19, D-517's way) is ready to come from the lab into the pool (`copa: { pozo: 19 }`), launched by
   `flags/memory` (not yet on); its page is [memory.md](memory.md). Endless with 3 lives: its score is the rounds cleared,
   no cap (Uno al día takes `dayScore`, 0 to 100), its tiebreak the pictures found, its trial 1 life and 3 rounds.
+- **🛞 Derrape** (2026-12-05, D-517's way) came into the pool (`copa: { pozo: 22 }`), launched by `flags/drift`; its page is [drift.md](drift.md). A day races one course drawn at random from the day's seed, on the game's own page (`/drift/?cup=<seed>`) framed full screen: no cover, no restart, no giving up, no rivals. Its score is 0 to 100 against the course's medals (as Rankings' table), the race time the tiebreak. Its e2e: `tools/e2e/drift/cup.mjs`.
 - **🚂 Tren en Vilo** (D-456) came from the lab into the pool (`POZO`); its page is [bridges.md](bridges.md).
   It brings its texts, styles and breakdown (`games/bridges/`), its trial is two easy crossings in a minute and
   a half (`NIVELES_ENSAYO`, `TIEMPO_ENSAYO_S`), and a stage's summary pauses the cup's clock (`ctx.pausa`). It is
