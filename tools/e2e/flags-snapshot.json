@@ -80,6 +80,9 @@
   "dominorama": {
     "state": "all"
   },
+  "drift": {
+    "state": "all"
+  },
   "extended-offline": {
     "state": "all"
   },
