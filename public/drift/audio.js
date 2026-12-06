@@ -38,6 +38,11 @@ export const IDLE_HZ = 55, TOP_HZ = 150;
 /** How near (m) a crowd is heard, and its loudest. */
 const CROWD_NEAR = 70;
 
+/** How long the crowds take to swell in when the sound starts, s. */
+export const CROWD_FADE = 1.2;
+/** The crowds' share of their level `t` s after the sound started: 0 → 1 over CROWD_FADE, a smooth step. */
+export const crowdSwell = t => { const k = Math.min(1, Math.max(0, t / CROWD_FADE)); return k * k * (3 - 2 * k); };
+
 /** The gear and how far up its revs the car is, at `speed` m/s against a top speed `top`. */
 export function revs(speed, top) {
   const u = Math.max(0, speed) / Math.max(1, top);
@@ -56,7 +61,7 @@ export function raceAudio() {
   let c = null, out = null, nodes = null, noiseBuf = null;
   const state = { running: false, hz: 0, gear: 0, skid: 0, kerb: 0, crowd: 0, oohs: 0 };
   // The recorded crowds: asked for (`recorded(true)`), their chains once decoded ([stand, group-1…]), where the car was
-  let wantRecorded = false, rec = null, loading = null, lastAt = null;
+  let wantRecorded = false, rec = null, loading = null, lastAt = null, heardFrom = null, lastUpdate = 0;
 
   const loop = (filter, freq, q) => {
     const src = c.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
@@ -143,24 +148,30 @@ export function raceAudio() {
     const edge = !car.air && (car.surface === 'kerb' || car.scraping) ? Math.min(1, car.speed / 30) : 0;
     const loose = Math.max(edge, dirt && !car.air ? 0.3 * Math.min(1, car.speed / 40) : 0);
     set(nodes.kerb.g.gain, 0.22 * loose);
+    // The crowds swell in over CROWD_FADE s when the sound starts (the countdown, a resume): quick, never a
+    // jump (the owner, 2026-12-06: «un fade in rápido, pero que no sea brusco»); a smooth step, not a line
+    const now = c.currentTime;
+    if (heardFrom === null || now - lastUpdate > 0.5) heardFrom = now;
+    lastUpdate = now;
+    const swell = crowdSwell(now - heardFrom);
     // The crowds: the nearest, louder the faster the car goes by
     let near = Infinity;
     for (const p of crowds) { const d = Math.hypot(p.x - car.x, p.y - car.y); if (d < near) near = d; }
     let crowd = near < CROWD_NEAR ? (1 - near / CROWD_NEAR) * Math.min(1, 0.4 + car.speed / 40) : 0;
     // The recorded crowds in place of the noise: the nearest stand, and for each group recording the nearest group singing it
     const useRec = wantRecorded && rec;
-    set(nodes.crowd.g.gain, useRec ? 0 : 0.12 * crowd * (final ? 1.3 : 1), 0.25);
+    set(nodes.crowd.g.gain, useRec ? 0 : 0.12 * crowd * swell * (final ? 1.3 : 1), 0.25);
     if (rec) {
       const t = c.currentTime, dt = lastAt ? t - lastAt.t : 0;
       const v = dt > 0.005 && dt < 0.5 ? { vx: (car.x - lastAt.x) / dt, vy: (car.y - lastAt.y) / dt } : { vx: 0, vy: 0 };
       lastAt = { t, x: car.x, y: car.y };
       const me = { x: car.x, y: car.y, h: car.h, ...v };
       const off = { gain: 0, half: 1 };
-      const sg = steerRec(rec[0], useRec ? nearestStand(stands, car.x, car.y) : null, me, useRec ? { gain: STAND_GAIN * (final ? 1.3 : 1), half: HALF.stand } : off);
+      const sg = steerRec(rec[0], useRec ? nearestStand(stands, car.x, car.y) : null, me, useRec ? { gain: STAND_GAIN * swell * (final ? 1.3 : 1), half: HALF.stand } : off);
       let gg = 0;
       for (let k = 1; k < rec.length; k++) {
         const ng = useRec ? nearestGroup(groups, k - 1, car.x, car.y) : null;
-        gg = Math.max(gg, steerRec(rec[k], ng, me, ng ? { gain: GROUP_LEVEL * groupSize(ng.n), half: HALF.group } : off));
+        gg = Math.max(gg, steerRec(rec[k], ng, me, ng ? { gain: GROUP_LEVEL * groupSize(ng.n) * swell, half: HALF.group } : off));
       }
       if (useRec) crowd = Math.max(sg, gg);
     }
@@ -205,7 +216,7 @@ export function raceAudio() {
   function quiet() {
     if (!c || !nodes) return;
     for (const g of [nodes.eg.gain, nodes.skid.g.gain, nodes.kerb.g.gain, nodes.crowd.g.gain, ...(rec || []).map(r => r.g.gain)]) g.setTargetAtTime(0, c.currentTime, 0.03);
-    lastAt = null;
+    lastAt = null; heardFrom = null;
     state.running = false;
   }
 
