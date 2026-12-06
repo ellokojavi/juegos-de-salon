@@ -29,7 +29,7 @@ which is later work.
   ¡Al toque! did; the sitemap leaves it out while it carries `lanza`. Its `games.js` entry comes from
   `game.json` with `lanza`, `oculto`, `deLabs` and `diasNuevo: 10` by hand. Its /labs/ card, in
   🎲 Juegos en prueba, carries the 🚀 switch and points to `/wobbles/`.
-- **For whom:** one player, one phone. In es, en and pt (Tembleque / The Wobbles / Tremelique).
+- **For whom:** one player, one phone. In es, en and pt (Tembleque / The Wobbles / Equilíbrio).
 
 ## Reglas
 

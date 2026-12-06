@@ -6,7 +6,7 @@ export default {
   "name": {
     "es": "Tembleque",
     "en": "The Wobbles",
-    "pt": "Tremelique"
+    "pt": "Equilíbrio"
   },
   "tagline": {
     "es": "Apila piezas en la balanza sin que se caigan, en modo fácil o difícil.",
@@ -40,7 +40,7 @@ export default {
       "physics"
     ],
     "pt": [
-      "tremelique",
+      "equilibrio",
       "equilíbrio",
       "balança",
       "empilhar",
