@@ -124,6 +124,7 @@
  "design/page.mjs": 8,
  "dominorama/lab.mjs": 16,
  "dominorama/page.mjs": 34,
+ "drift/cup.mjs": 60,
  "drift/game.mjs": 465,
  "drift/languages.mjs": 72,
  "drift/venues.mjs": 63,

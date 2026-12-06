@@ -89,6 +89,7 @@ const CODE = {
   dominorama: () => Promise.all([import('./dominorama/engine.js'), import('./dominorama/ui.js')]),
   microgames: () => Promise.all([import('./microgames/engine.js'), import('./microgames/ui.js')]),
   croc: () => Promise.all([import('./croc/engine.js'), import('./croc/ui.js')]),
+  drift: () => Promise.all([import('./drift/engine.js'), import('./drift/ui.js')]),
   final: () => Promise.all([import('./final/engine.js'), import('./final/ui.js')]),
 };
 CODE.trio = CODE.final;
@@ -162,6 +163,10 @@ const BUILD = {
   croc: ([m, ui]) => delLab('croc', {
     generarDia: m.generateDay, puntajeDia: m.dayScore,
   }, { portada: ui.cover, titulo: ui.title, montar: ui.mount, resultado: ui.result, desglose: ui.breakdown, selector: ui.selector }),
+  // 🛞 Derrape (D-517's way, launched by flags/drift): its own page framed full screen, one race on the day's course
+  drift: ([m, ui]) => delLab('drift', {
+    generarDia: m.generateDay, puntajeDia: m.dayScore,
+  }, { montar: ui.mount, resultado: ui.result, desglose: ui.breakdown, pantallaCompleta: ui.pantallaCompleta, caro: ui.caro }),
   final: ([final, uiFinal]) => ({
     ...juego(final, uiFinal),
     // A round with no short version is the game whole, built with its own generator for the final

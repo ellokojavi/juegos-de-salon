@@ -27,17 +27,21 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
 
 ## Launch (prepared in steps, 2026-12-04)
 
-Not launched. The owner's plan: launching it is only turning `flags/drift` on, after three PRs.
+**Launched 2026-12-05** (TODO: the hour, Pacific) by `flags/drift` (the owner: «lanza todo inmediatamente con la copa y uno al día»), with La Copa and Uno al día.
 1. **Done here:** Rankings' global table `drift` gets every clean run on the week's course (`result.js`
    `globalEntry`: the score 0 to 100 and the time scaled to an 80 s course, × 80 s / the course's gold; the
    owner, 2026-12-04), so the best carries from week to week; the privacy page's line (`game: 'drift'`),
    shown once the game is in the catalogue and not hidden.
 2. **Done (2026-12-05):** out of the lab to `/drift/` (`/labs/drift/` a bridge, from `deLabs`), its catalogue
-   entry (`lanza: 'drift'`, hidden until the flag; `nuevoDesde` 2026-12-06 is a placeholder the launch-day PR
-   moves), `SOLO_TABLES.drift`, the `FLAGS` row and its /labs/ card «Listo para lanzar» with 🚀, its link card,
+   entry (`lanza: 'drift'`, hidden until the flag; `nuevoDesde` 2026-12-05, the launch day), `SOLO_TABLES.drift`, the `FLAGS` row and its /labs/ card «Listo para lanzar» with 🚀, its link card,
    the splash `derrape-ya` pointing at `/drift/`. `launch-check.mjs drift --screens` green.
-   **Not La Copa and not Uno al día yet**: no `copa` and no `unoAlDia`. A cup game is a module the cup mounts
-   (`montar(raíz, ctx)`, `resultado`), and this page is a whole-page 3D game, so its cup version is later work.
+   **La Copa and Uno al día** (`copa: { pozo: 22 }`, `unoAlDia: { orden: 27, desde: '2026-12-06' }`, by date):
+   `cup/games/drift/` frames this page full screen as `/drift/?cup=<course>` (`game.js` `CUP`): the day's
+   course for everyone in it, drawn from every course with the day's seed (`tracks.js` `randomCourse`), one
+   race with no cover, no restart and no giving up inside (the cup's ‹ leaves), no rivals, no record kept and
+   nothing sent to the boards; at the finish the page posts `{ done, ms, s, grid }` to the cup (`toCup`): the
+   score 0 to 100 (`scoreOf`, as Rankings' table), the time as the tiebreak, the stretches' squares as its
+   card. End to end: `tools/e2e/drift/cup.mjs`.
 3. The splash and the hour. The splash is built, in the lab: campaign `derrape-ya`, a full-screen `look: 'launch'` sequence (D-637, `splash-launch.js`, clip `public/assets/splash/drift-launch-*.mp4` recorded by `marketing/splash/drift-clip.mjs`); players see nothing until Derrape launches.
 
 ## The week (from 2026-12-06)
@@ -543,4 +547,4 @@ game's, for the rivals; it shows only as the player's place on the cover and the
 
 None.
 
-- **No circuit of the day** (the owner, 2026-12-05: «Al ser la copa y uno al día, duelos one-off, podemos simplemente elegir aleatoriamente un circuito»): the day's pool of 28 (decision 20) is gone; the cup, a daily and Duels would race any course at random (only Duels do today; La Copa and Uno al día are not wired yet, they wait for the owner's decision) (`tracks.js` `randomCourse`, seeded by the race so everyone in it gets the same). The 🔧 panel lists every course there is.
+- **No circuit of the day** (the owner, 2026-12-05: «Al ser la copa y uno al día, duelos one-off, podemos simplemente elegir aleatoriamente un circuito»): the day's pool of 28 (decision 20) is gone; the cup, a daily and Duels would race any course at random (La Copa and Uno al día through `cup/games/drift/engine.js` `generateDay`, Duels) (`tracks.js` `randomCourse`, seeded by the race so everyone in it gets the same). The 🔧 panel lists every course there is.

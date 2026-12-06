@@ -97,10 +97,11 @@ export const GAMES = [
   // /labs/wobbles/ is a bridge (`deLabs`)
   { ...catalogEntry(wobblesManifest), deLabs: 'wobbles', lanza: 'wobbles', diasNuevo: 10, oculto: !lanzado('wobbles') },
   // drift: from public/drift/game.json. 🛞 Derrape out of the lab (D-517's way), launched by flags/drift: until then
-  // hidden (`oculto`). Home page, search and Rankings (its table `drift`, the score and the time scaled to an 80 s
-  // course, drift/result.js globalEntry); La Copa and Uno al día wait for its cup version. `nuevoDesde` in game.json
-  // is a placeholder the launch PR moves. The id is the lab's; /labs/drift/ is a bridge (`deLabs`)
-  { ...catalogEntry(driftManifest), deLabs: 'drift', lanza: 'drift', diasNuevo: 10, oculto: !lanzado('drift') },
+  // hidden (`oculto`). Home page, search, Rankings (its table `drift`, the score and the time scaled to an 80 s
+  // course, drift/result.js globalEntry), La Copa and Uno al día. Launched 2026-12-05 (`nuevoDesde` in game.json). The id is the lab's; /labs/drift/ is a bridge (`deLabs`)
+  // La Copa and Uno al día race its page framed (cup/games/drift/): a cup day is one course for everyone,
+  // drawn from all of them; Uno al día joins by date, from the day after the launch (never by flag)
+  { ...catalogEntry(driftManifest), copa: { pozo: 22 }, deLabs: 'drift', lanza: 'drift', diasNuevo: 10, oculto: !lanzado('drift') },
 ];
 
 /**
