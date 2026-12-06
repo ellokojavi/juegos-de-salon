@@ -44,7 +44,7 @@ import { carSprite } from './car2d.js';
 import { PATTERNS, usable, owned, own } from './patterns.js';
 import { wins, prizesFor } from './champions.js';
 import { garage } from './garage.js';
-import { scoreOf, sectors, squares, globalEntry } from './result.js';
+import { scoreOf, sectors, squares, globalEntry, rankedEntry } from './result.js';
 import { park, parked } from './finale.js';
 import { pacerGhost, medalsOf } from './pacer.js';
 import { paceNotes, notesAhead, arrowPath, bandOf } from './notes.js';
@@ -847,7 +847,7 @@ function finish() {
     .catch(() => null).finally(refreshRivals);
   // On Rankings' global table (`drift`, result.js globalEntry): the week's course only, a clean run
   // (the same as the board's), silently: the result already says the run's place on the course's board
-  const entry = run && courseFor(Date.now()).id === g.track.id ? globalEntry(E.total(g), medalsFor(g.track)) : null;
+  const entry = rankedEntry({ run, trackId: g.track.id, ms: E.total(g), medals: medalsFor(g.track) });
   if (entry) jugador().then(J => J?.yo()?.jid && J.anotar({ juego: GAME_ID, ...entry })).catch(() => {});
   save(true);
   finalStandings(g);
