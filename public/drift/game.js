@@ -486,9 +486,9 @@ async function award() {
   locked.hidden = false;
 }
 
-/** What a run needs of the stage's scenery: its pits and its crowds, on the BUILT track (g.track; S.track is the stage's plan and never has them: the crowds were silent until 2026-12-06). */
-/** The crowds the sound hears: the built track's (the e2e reads `__drift.heardCrowds`). */
+/** The crowds the sound hears: the built track's (g.track); S.track is the stage's plan and never has them, so the crowds were silent until 2026-12-06 (the e2e reads `__drift.heardCrowds`). */
 const heard = () => S.g?.track || {};
+/** What a run needs of the stage's scenery: its pits and its crowds. */
 function arm(track) {
   const land = scenery(track, settingOf(track));
   // Where the car parks after the finish (finale.js): the pits, on a circuit with room for them
