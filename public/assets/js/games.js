@@ -25,6 +25,7 @@ import generalaManifest from './manifests/generala.js';
 import julepManifest from './manifests/labs/julep.js';
 import fourthKingManifest from './manifests/labs/fourth-king.js';
 import wobblesManifest from './manifests/wobbles.js';
+import driftManifest from './manifests/drift.js';
 import cupManifest from './manifests/cup.js';
 
 /**
@@ -95,6 +96,11 @@ export const GAMES = [
   // 21:00 Pacific). The id is the lab's (usage signal, the `wobbles_easy` and `wobbles_hard` tables);
   // /labs/wobbles/ is a bridge (`deLabs`)
   { ...catalogEntry(wobblesManifest), deLabs: 'wobbles', lanza: 'wobbles', diasNuevo: 10, oculto: !lanzado('wobbles') },
+  // drift: from public/drift/game.json. 🛞 Derrape out of the lab (D-517's way), launched by flags/drift: until then
+  // hidden (`oculto`). Home page, search and Rankings (its table `drift`, the score and the time scaled to an 80 s
+  // course, drift/result.js globalEntry); La Copa and Uno al día wait for its cup version. `nuevoDesde` in game.json
+  // is a placeholder the launch PR moves. The id is the lab's; /labs/drift/ is a bridge (`deLabs`)
+  { ...catalogEntry(driftManifest), deLabs: 'drift', lanza: 'drift', diasNuevo: 10, oculto: !lanzado('drift') },
 ];
 
 /**
@@ -605,6 +611,8 @@ export const SOLO_TABLES = {
   generala: 'generala_solo',
   // Its first level's table: the profile and the home page's sheet show it; Rankings shows every level (SOLO_LEVELS)
   wobbles: 'wobbles_easy',
+  // 🛞 Derrape: one table over every week's course, the score and the time scaled to an 80 s course (drift/result.js globalEntry)
+  drift: 'drift',
 };
 
 /**
@@ -670,7 +678,7 @@ export const TIPOS_VIEJOS = { palabras: 'words', logica: 'logic', cultura: 'triv
  * goes after the ones that are, in the order of GAMES and SUELTOS.
  */
 export const POPULARIDAD_FECHA = '2026-12-01';
-export const POPULARIDAD = ['aletazo', 'stick', 'tango', 'copa', 'pintaminas', 'reinas', 'stack', 'microgames', 'zip', 'croc', 'agentes', 'donde', 'letras', 'loteo', 'generala', 'rutas', 'puentes', 'toque-y-fama', 'ahorcado', 'anio', 'sudoku', 'memory', 'batalla-naval', 'dominorama', 'desenredo', 'dudo', 'linea-de-tiempo', 'conexiones', 'wobbles'];
+export const POPULARIDAD = ['aletazo', 'stick', 'tango', 'copa', 'pintaminas', 'reinas', 'stack', 'microgames', 'zip', 'croc', 'agentes', 'donde', 'letras', 'loteo', 'generala', 'rutas', 'puentes', 'toque-y-fama', 'ahorcado', 'anio', 'sudoku', 'memory', 'batalla-naval', 'dominorama', 'desenredo', 'dudo', 'linea-de-tiempo', 'conexiones', 'wobbles', 'drift'];
 const puesto = id => { const i = POPULARIDAD.indexOf(id); return i < 0 ? POPULARIDAD.length : i; };
 
 /**
@@ -778,7 +786,6 @@ export const idDeSlug = s => (Object.hasOwn(SLUG_DE, s) ? s : Object.hasOwn(ID_D
  */
 export const LAB_NAMES = {
   'cosmic-marble': { emoji: '🔮', name: { es: 'Canica Cósmica', en: 'Cosmic Marble', pt: 'Bolinha Cósmica' } },
-  'drift': { emoji: '🛞', name: { es: 'Derrape', en: 'Drift', pt: 'Derrapagem' } },
   twins: { emoji: '🔢', name: { es: 'Gemelos', en: 'Twins', pt: 'Gêmeos' } },
   'cryptic': { emoji: '🗝️', name: { es: 'Críptico', en: 'Cryptic', pt: 'Críptico' } },
   blackjack: { emoji: '♠️', name: { es: 'Blackjack', en: 'Blackjack', pt: 'Blackjack' } },

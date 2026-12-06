@@ -34,6 +34,7 @@ The games with their own section below come first; after them, the one-player ga
 | 🍹 [Julep / Julepe / Paga o Bolo](#-julep-julepe) | 1 to 6 | One phone · Several phones · Versus the phone | 🧪 lab |
 | 👑 [Fourth King / Cuarto Rey / Quarto Rei](#-fourth-king-cuarto-rey) | 4 to 6 | One phone | 🧪 lab |
 | ⚖️ [The Wobbles / Tembleque / Tremelique](#-the-wobbles-tembleque) | 1 | One phone | - |
+| 🛞 [Drift / Derrape / Derrapagem](#-drift-derrape) | 1 | One phone | - |
 | 🔗 [Connections / Conexiones / Conexões](https://juegosdesalon.cl/connections/) | 1 | Play alone | 📦 La Bodega |
 | 🔤 [Bulls and Cows: Word / Toque y Fama: Palabra / Toque e Fama: Palavra](https://juegosdesalon.cl/word/) | 1 | Play alone | Also in The Cup |
 | 📅 [What Year? / ¿En qué año? / Em que ano?](https://juegosdesalon.cl/year/) | 1 | Play alone | Also in The Cup |
@@ -423,6 +424,12 @@ The levels are the owner's own prototypes, brought whole from another tool (D-60
 
 Spec and design: [docs/games/wobbles.md](docs/games/wobbles.md)
 
+## 🛞 Drift (Derrape)
+
+> **Ready to launch, not launched** (flag `drift`, D-517's way): the home page, the search and Rankings; not La Copa or Uno al día yet, which wait for its cup version. The owner picks the hour.
+
+An arcade time trial for one player, in 3D from behind the car: one finger drives, the car drifts through every bend by itself and the drift charges a turbo. Two laps of the week's course, between barriers, against three rivals from its ranking (or your own ghost); a new course every Sunday at midnight Pacific. Rankings keeps one table over every week (the score and the time scaled to an 80 s course). It moved from `/labs/drift/` to `/drift/` (the old path is a bridge). Spec: [docs/games/drift.md](docs/games/drift.md).
+
 ## 🍹 Julep (Julepe)
 
 > **In the lab's Storeroom since D-434**: off the home page and the search (it had been paused there as "Coming soon" since D-88). It still plays at `/labs/julep/` for lab key holders, rooms included.
@@ -585,6 +592,7 @@ The whole app is translated, Portuguese as spoken in Brazil (German left in D-51
 | Julepe | Julep | Paga o Bolo |
 | Cuarto Rey | Fourth King | Quarto Rei |
 | Tembleque | The Wobbles | Tremelique |
+| Derrape | Drift | Derrapagem |
 | Conexiones | Connections | Conexões |
 | Toque y Fama: Palabra | Bulls and Cows: Word | Toque e Fama: Palavra |
 | ¿En qué año? | What Year? | Em que ano? |
@@ -647,6 +655,7 @@ public/                     The site (juegosdesalon.cl/): the only folder that g
   timeline/ · bulls-and-cows/ · hangman/ · liars-dice/ · generala/ · battleship/
                               The group games (engine.js + tests, game.js, rules.js, decks/ where needed)
   agents/ · queens/ …         The Cup's games played on their own (generated from cup/suelto/)
+  drift/                      🛞 Derrape: the arcade time trial, out of the lab, launched by flags/drift
   wobbles/                    ⚖️ Tembleque: its cover and its two levels, easy/ and hard/, the owner's prototypes kept whole (D-601)
   labs/                       The lab, behind a per-person key (D-281, D-284): Active projects and the Storeroom (D-280, D-422); launched.js moves a card whose flag is live for everyone into the Storeroom when the page opens (D-534); index-nav.js draws the index of the cards still being tried at the top; marquee/marquee.js, a news strip above the home page drawn into the real home page, six treatments that open the real splash
   records/                    Leaderboards (D-212)
@@ -717,7 +726,7 @@ These documents are being moved to English (D-316); the ones with a Spanish titl
 - [La Copa](docs/games/cup.md)
 - [🎨 The components page (the design system, in the lab)](docs/games/design.md)
 - [🎲 Dominorama (La Copa game, launched 2026-11-19 18:54 Pacific; the lab prototype stays until the cleanup)](docs/games/dominorama.md)
-- [🏁 Derrape (Drift, lab, in Juegos en prueba)](docs/games/drift.md)
+- [🛞 Derrape (Drift), ready to launch](docs/games/drift.md)
 - [💥 Números explosivos (prototipo del laboratorio, en Juegos en prueba)](docs/games/exploding-numbers.md)
 - [🐤 Aletazo (La Copa game, launched by flag; the lab prototype stays until the cleanup)](docs/games/flap.md)
 - [Especificación: Cuarto Rey](docs/games/fourth-king.md)

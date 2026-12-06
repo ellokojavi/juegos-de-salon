@@ -14,9 +14,9 @@
  *   node tools/generators/drift-humans.test.mjs
  */
 import assert from 'node:assert/strict';
-import * as E from '../../public/labs/drift/engine.js';
+import * as E from '../../public/drift/engine.js';
 import { races, summary, race, armed, WALL_RIDER } from './drift-humans.mjs';
-import { ROTATION } from '../../public/labs/drift/tracks.js';
+import { ROTATION } from '../../public/drift/tracks.js';
 
 const top = E.TUNING.top;
 const S = Object.fromEntries(['expert', 'intermediate', 'novice'].map(level => [level, summary(races(level))]));

@@ -9,19 +9,19 @@
  * right way up. Its setting is the island's (scenery.js ISLAND: the houses, the shore, the lake). It is
  * raced once, a long lap (RACE), and is offered only in the lab's 🔧 panel, after the venues.
  *
- *   node tools/generators/drift-mercer.mjs            writes public/labs/drift/mercer.js
+ *   node tools/generators/drift-mercer.mjs            writes public/drift/mercer.js
  *   node tools/generators/drift-mercer.mjs --check    says whether the committed file is what it would write
  */
 import { writeFileSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import * as E from '../../public/labs/drift/engine.js';
-import { scenery, seeded, people } from '../../public/labs/drift/scenery.js';
+import * as E from '../../public/drift/engine.js';
+import { scenery, seeded, people } from '../../public/drift/scenery.js';
 import { end, clear, intoPits } from './drift-tracks.mjs';
 import { difficultyOf, outside } from './drift-difficulty.mjs';
-import { PROFILES, measure, breaks } from '../../public/labs/drift/profiles.js';
-import { paceNotes } from '../../public/labs/drift/notes.js';
+import { PROFILES, measure, breaks } from '../../public/drift/profiles.js';
+import { paceNotes } from '../../public/drift/notes.js';
 
-const OUT = fileURLToPath(new URL('../../public/labs/drift/mercer.js', import.meta.url));
+const OUT = fileURLToPath(new URL('../../public/drift/mercer.js', import.meta.url));
 const DEG = Math.PI / 180;
 /** The most a 20 m chunk turns (°) and still counts as straight. */
 const STRAIGHT = 4.5;

@@ -13,9 +13,9 @@
  *   node tools/generators/drift-humans.mjs --quick    four circuits
  *   CHANGES='{"top":46}' node tools/generators/drift-humans.mjs   with TUNING values changed
  */
-import * as E from '../../public/labs/drift/engine.js';
-import { TRACKS, ROTATION } from '../../public/labs/drift/tracks.js';
-import { LEVELS, driver } from '../../public/labs/drift/pacer.js';
+import * as E from '../../public/drift/engine.js';
+import { TRACKS, ROTATION } from '../../public/drift/tracks.js';
+import { LEVELS, driver } from '../../public/drift/pacer.js';
 
 export { LEVELS, driver };
 

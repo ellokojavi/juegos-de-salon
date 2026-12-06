@@ -8,7 +8,7 @@
 //   node tools/agents/live-look.mjs <path> [--pr <n>] [--until "<js>"] [--do "<js>"] [--shot <name>]
 //                                          [--width 390] [--height <px>] [--wait <minutes>]
 //
-//   <path>     the page, from the site's root: /labs/drift/, /?splash=x …
+//   <path>     the page, from the site's root: /drift/, /?splash=x …
 //   --pr n     first wait (up to --wait minutes, default 25) until the live site's release holds PR n's merge
 //   --until    a page expression that must turn true within 20 s (default: the page has loaded); with --pr
 //              the release already proves the code is there: never re-fetch a file here, only what the player sees

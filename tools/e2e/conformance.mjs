@@ -51,7 +51,7 @@ const START = {
   // The yellow button opens today's clue, already saved
   'labs/cryptic': [`document.getElementById('btn-play').click()`],
   // «Jugar» opens the stage, and the run is saved as it starts
-  'labs/drift': [`document.getElementById('btn-play').click()`],
+  'drift': [`document.getElementById('btn-play').click()`],
   // The yellow button opens today's board, already saved
   'labs/twins': [`document.getElementById('btn-play').click()`],
   // «Jugar» opens the first stage, saved as it loads
