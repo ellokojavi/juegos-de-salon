@@ -48,6 +48,7 @@ el contenido del día:
 | ⚓ Batalla Naval | 🤖 Contra el celular | La flota del celular | Menos disparos para hundirla, más puntos. Si te hunden antes, cuentan las casillas de barco que acertaste |
 | 🎲 Dudo | 🤖 Contra el celular | Los dados de cada ronda | Ganar vale 60, y cada dado que te queda suma; perder suma por las rondas que aguantaste |
 | 📝 Generala (from 2026-10-23, D-247, D-405) | 🧍 Jugar solo | Los dados de cada tiro: quien guarda lo mismo recibe lo mismo | Un tercio del total, hasta 100 |
+| 🛞 Derrape (from 2026-12-06) | 🧍 Jugar solo | One race on a course drawn at random from the day's seed: everyone races the same one, full screen, no restart | The score 0 to 100 against the course's medals; the time breaks ties |
 
 - **Cuarto Rey no entra:** es un juego de mesa para 4 a 6 personas y no tiene modo para uno (su
   documento lo explica), and since D-420 it is in the lab's La Bodega, off the home page. **Julepe** tampoco, porque hoy no se ofrece en la portada; si vuelve,

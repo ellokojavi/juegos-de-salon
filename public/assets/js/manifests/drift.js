@@ -44,7 +44,7 @@ export default {
   "tipos": [
     "skill"
   ],
-  "nuevoDesde": "2026-12-06",
+  "nuevoDesde": "2026-12-05",
   "available": true,
   "modes": [
     "solo"
@@ -57,5 +57,9 @@ export default {
     "pt"
   ],
   "firebasePaths": [],
-  "canonExceptions": []
+  "canonExceptions": [],
+  "unoAlDia": {
+    "orden": 27,
+    "desde": "2026-12-06"
+  }
 };
