@@ -50,6 +50,11 @@ const LIVE_COPY = ['controls', 'splash'];
 const OWNER = { Authorization: 'Bearer owner' }; // the emulator's administrator: over the rules
 
 /** `emulator`, `auto` or `production` (see the header). */
+/** Whether the scripts test the live site (SITE not on this machine): its pages then keep the production database. */
+export function liveSite(env = process.env) {
+  try { return !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(new URL(env.SITE || 'http://localhost').hostname); } catch (_) { return false; }
+}
+
 export function mode(env = process.env) {
   const m = String(env.E2E_DB || '').toLowerCase();
   if (['emulator', 'auto', 'production'].includes(m)) return m;
