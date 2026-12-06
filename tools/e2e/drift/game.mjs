@@ -698,8 +698,7 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
   // the lab, the crowd's sound (the owner, 2026-12-05: «pon la opción primera en la lista»)
   await ob.evaluate("document.getElementById('btn-tune').click(); 1");
   ok(await ob.until("!!document.querySelector('.dr-tune [data-crowd=new][aria-pressed=true]')", 2000), `orient ${w}: the 🔧 panel opens on the crowd's sound, the recordings picked (lab)`);
-  await ob.evaluate("document.querySelector('.dr-tune .chip-btn')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); 1");
-  ok(await ob.until(`(() => { const s = document.querySelector('.dr-tune')?.getBoundingClientRect(), c = document.querySelector('.dr-tune .chip-btn')?.getBoundingClientRect(); return !!s && !!c && s.left >= -1 && s.right <= ${w} + 1 && s.top >= -1 && s.bottom <= ${h} + 1 && c.right <= s.right && c.left >= s.left; })()`, 2000), `orient ${w}: sideways, the 🔧 panel fits the screen and its circuits show`);
+  ok(await ob.until(`(() => { document.querySelector('.dr-tune .chip-btn')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); const s = document.querySelector('.dr-tune')?.getBoundingClientRect(), c = document.querySelector('.dr-tune .chip-btn')?.getBoundingClientRect(); return !!s && !!c && s.left >= -1 && s.right <= ${w} + 1 && s.top >= -1 && s.bottom <= ${h} + 1 && c.right <= s.right && c.left >= s.left; })()`, 2000), `orient ${w}: sideways, the 🔧 panel fits the screen and its circuits show`);
   await ob.shot('orient-tune-' + w);
   await ob.evaluate("document.getElementById('btn-tune-close').click(); 1");
   ok(await live(), `orient ${w}: the race goes live`);
