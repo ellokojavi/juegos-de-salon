@@ -9021,7 +9021,11 @@
       "error": "❌ drift-intro: no reference (run node tools/e2e/visual.mjs --update --part drift and commit it)",
       "signature": "c397a61488",
       "date": "2026-12-06T00:38:08.514Z",
-      "fix": null,
+      "fix": {
+        "commit": "123d689e720fb3e9101319b9b9a25e8d8dbc09e4",
+        "date": "2026-12-06T02:28:01.143Z",
+        "stat": "6 file(s) +30 −8: changelog/drift-real-names.md, public/drift/cover-board.js, public/drift/cover-board.test.mjs, tools/agents/launch-check.mjs, tools/e2e/drift/game.mjs, …"
+      },
       "flaky": false
     },
     {
@@ -9034,7 +9038,11 @@
       "error": "✗ drift: its card on the home page\n✗ drift: with ✨ Nuevo\n✗ 2 to fix, ⚠ 1 to look at",
       "signature": "e31cf55ac9",
       "date": "2026-12-06T01:01:59.189Z",
-      "fix": null,
+      "fix": {
+        "commit": "123d689e720fb3e9101319b9b9a25e8d8dbc09e4",
+        "date": "2026-12-06T02:28:01.143Z",
+        "stat": "5 file(s) +27 −7: changelog/drift-real-names.md, public/drift/cover-board.js, public/drift/cover-board.test.mjs, tools/agents/launch-check.mjs, tools/e2e/drift/game.mjs"
+      },
       "flaky": false
     },
     {
@@ -9047,7 +9055,11 @@
       "error": "✗ drift: its card on the home page\n✗ drift: with ✨ Nuevo\n✗ 2 to fix, ⚠ 1 to look at",
       "signature": "e31cf55ac9",
       "date": "2026-12-06T02:11:04.343Z",
-      "fix": null,
+      "fix": {
+        "commit": "123d689e720fb3e9101319b9b9a25e8d8dbc09e4",
+        "date": "2026-12-06T02:28:01.143Z",
+        "stat": "1 file(s) +5 −0: tools/agents/launch-check.mjs"
+      },
       "flaky": false
     },
     {
