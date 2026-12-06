@@ -28,8 +28,9 @@ export const SOUND = 343;
 export const FAR = 140;
 /** Where each is half as loud (m past its first few metres): a stand carries further than a group. */
 export const HALF = { stand: 22, group: 20 };
-/** The groups' level against the stands' (the owner, 2026-12-05: «usa 150 % para volumen de grupo»). */
-export const GROUP_LEVEL = 1.5;
+/** The groups' level against the stands' (the owner, 2026-12-05: «usa 150 % para volumen de grupo»; then
+ * 2026-12-06: «bájale el volumen al público de tamaño pequeño … un 20 % más tenue»: 1.5 × 0.8). */
+export const GROUP_LEVEL = 1.2;
 /** How many group recordings there are. */
 export const GROUP_CLIPS = 3;
 
