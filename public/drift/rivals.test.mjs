@@ -8,7 +8,7 @@ import * as E from './engine.js';
 import { TRACKS, ROTATION, WEEKS, weekOf, courseName } from './tracks.js';
 import { LOCALES } from './rules.js';
 const RULES_ES = LOCALES.es.ui, RULES_EN = LOCALES.en.ui;
-import { SPREAD, EASY, BEYOND, SPREAD_BEYOND, ladder, floorOf, realistic, choose, encode, decode, boardKey, everKey, thisWeek, rivalsWords, RIVALS, LADDER, FLOOR, ERA } from './rivals.js';
+import { SPREAD, EASY, BEYOND, SPREAD_BEYOND, ladder, floorOf, realistic, choose, encode, decode, boardKey, everKey, thisWeek, rivalsWords, RIVALS, LADDER, FLOOR, ERA, TOP_SPEED } from './rivals.js';
 import { pacerGhost, raceOf, ACE } from './pacer.js';
 import { hastened } from './ghost.js';
 
@@ -165,3 +165,7 @@ await ok('beside the own record (easy: false): two rivals, never one slower than
   assert.ok(second.every(r => r.t < rows[1].t), JSON.stringify(second));
   assert.deepEqual(who(choose({ rows, me: { jid: rows[5].jid, t: rows[5].t }, virtual, n: 2, easy: false })), ['P4', 'P5']);
 });
+
+// Honest runs measured 67–70 m/s between two samples on launch day (turbo downhill, a late frame): kept
+assert.ok(TOP_SPEED >= 75, 'the speed check drops honest runs');
+console.log('ok · TOP_SPEED leaves room for honest runs');
