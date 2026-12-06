@@ -7,12 +7,14 @@ import { fanGroups, nearestStand, nearestGroup, heard, groupSize, FAR, HALF, GRO
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('✓ ' + name); };
 
-ok('fans within 10 m are one group, apart ones another; each sings a recording in turn', () => {
-  const g = fanGroups([{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 12, y: 0 }, { x: 100, y: 0 }, { x: 200, y: 0 }, { x: 300, y: 0 }]);
+ok('fans within 10 m are one group, apart ones another; each sings a recording picked at random', () => {
+  const picks = [0.1, 0.9, 0.6, 0.2];
+  const g = fanGroups([{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 12, y: 0 }, { x: 100, y: 0 }, { x: 200, y: 0 }, { x: 300, y: 0 }], () => picks.shift());
   assert.equal(g.length, 4);
   assert.deepEqual(g.map(x => x.n), [3, 1, 1, 1]);
   assert.equal(g[0].x, 6);
-  assert.deepEqual(g.map(x => x.clip), [0, 1, 2, 0].map(k => k % GROUP_CLIPS));
+  assert.deepEqual(g.map(x => x.clip), [0, 1, 1, 0]);
+  assert.ok(fanGroups([{ x: 0, y: 0 }]).every(x => x.clip >= 0 && x.clip < GROUP_CLIPS));
 });
 
 ok('a stand is as near all along it, and nearer than its middle past its end', () => {

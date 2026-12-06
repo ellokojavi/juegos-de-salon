@@ -8,9 +8,8 @@
  *   stands   the grandstands (scenery.js `stands`, 22 m along the road): a big crowd's applause
  *            (stand.mp3, 15 s of a freesound crowd, the loop's end faded into its start)
  *   groups   the fans by the road (scenery.js `crowd`, kind 'fan'), gathered in groups of the fans within
- *            GROUP_GAP of each other: three cuts of small groups shouting without a break (group-1…3.mp3;
- *            the owner: never the «eh, eh, eh» in bursts, which a small group barely makes heard), each
- *            group singing one of them, louder the bigger it is
+ *            GROUP_GAP of each other: two cuts of small groups (group-1…2.mp3, the owner's own, 2026-12-06), each group one at random, from a random point;
+ *            louder the bigger it is
  * For each, the one nearest the car: loud by the distance to its nearest point (so a stand sounds the same
  * all along it), higher as the car closes in and lower as it leaves (Doppler), muffled far, and in the ear
  * on its side.
@@ -32,10 +31,10 @@ export const HALF = { stand: 22, group: 20 };
  * 2026-12-06: «bájale el volumen al público de tamaño pequeño … un 20 % más tenue»: 1.5 × 0.8). */
 export const GROUP_LEVEL = 1.2;
 /** How many group recordings there are. */
-export const GROUP_CLIPS = 3;
+export const GROUP_CLIPS = 2;
 
 /** The fans gathered into groups (single link within GROUP_GAP): their middle, how many, and which recording each sings. */
-export function fanGroups(fans) {
+export function fanGroups(fans, rnd = Math.random) {
   const id = new Array(fans.length).fill(-1), groups = [];
   for (let i = 0; i < fans.length; i++) {
     if (id[i] >= 0) continue;
@@ -46,7 +45,7 @@ export function fanGroups(fans) {
       for (let j = 0; j < fans.length; j++) if (id[j] < 0 && Math.hypot(fans[a].x - fans[j].x, fans[a].y - fans[j].y) < GROUP_GAP) { id[j] = k; todo.push(j); }
     }
     const x = mem.reduce((s, a) => s + fans[a].x, 0) / mem.length, y = mem.reduce((s, a) => s + fans[a].y, 0) / mem.length;
-    groups.push({ x, y, n: mem.length, clip: k % GROUP_CLIPS });
+    groups.push({ x, y, n: mem.length, clip: Math.floor(rnd() * GROUP_CLIPS) % GROUP_CLIPS });
   }
   return groups;
 }
