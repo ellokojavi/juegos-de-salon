@@ -740,13 +740,21 @@ export function headFlare(lights) {
       m.quad([xx, yc - w, zc - h], [xx, yc - w, zc + h], [xx, yc + w, zc + h], [xx, yc + w, zc - h], [...warm, alpha]);
     }
   }
-  // The beams on the road: a fan from the bumper, widening and fading out 18 m ahead
-  const zr = AXLE_Z - TYRE_R + 0.05, half = Math.max(yr[1], -yl[0]), N = 16, L = 18;
+  // The beams on the road: a wide fan from the bumper, 18 m long, in cells so it fades softly ahead and
+  // to each side (brightest in the middle, nothing at its edges) and stays see-through over the road
+  const zr = AXLE_Z - TYRE_R + 0.05, half = Math.max(yr[1], -yl[0]), N = 20, M = 12, L = 18;
+  const along = t => Math.sin(Math.PI * Math.min(1, t * 1.1 + 0.06)) ** 0.7 * (1 - t * 0.4);
+  const across = u => (1 - Math.abs(u)) ** 1.1;
   for (let k = 0; k < N; k++) {
-    const t0 = k / N, t1 = (k + 1) / N, a = 0.28 * Math.sin(Math.PI * Math.min(1, t0 * 1.15 + 0.08)) ** 0.8 * (1 - t0 * 0.5);
-    const x0 = x + t0 * L, x1 = x + t1 * L, w0 = half * (0.8 + t0 * 4), w1 = half * (0.8 + t1 * 4);
-    m.quad([x0, -w0, zr], [x1, -w1, zr], [x1, w1, zr], [x0, w0, zr], [...warm, a]);
-    m.quad([x0, -w0, zr], [x0, w0, zr], [x1, w1, zr], [x1, -w1, zr], [...warm, a]);
+    const t0 = k / N, t1 = (k + 1) / N, tm = (t0 + t1) / 2;
+    const x0 = x + t0 * L, x1 = x + t1 * L, w0 = half * (1.3 + t0 * 9), w1 = half * (1.3 + t1 * 9);
+    for (let j = 0; j < M; j++) {
+      const u0 = -1 + 2 * j / M, u1 = -1 + 2 * (j + 1) / M, a = 0.26 * along(tm) * across((u0 + u1) / 2);
+      if (a < 0.004) continue;
+      const p00 = [x0, u0 * w0, zr], p01 = [x0, u1 * w0, zr], p10 = [x1, u0 * w1, zr], p11 = [x1, u1 * w1, zr];
+      m.quad(p00, p10, p11, p01, [...warm, a]);
+      m.quad(p00, p01, p11, p10, [...warm, a]);
+    }
   }
   return m;
 }
