@@ -221,8 +221,9 @@ export const COMMON = {
     uad: {
       nombre: 'Uno al día',
       jugar: 'Jugar hoy', unirse: 'Únete al mes',
-      // Under the result of a game played on its own (lab flag solo-result-today-card, #1597): «📅 Uno al día de hoy: 👑 Reinas · Jugar»
-      endToday: 'Uno al día de hoy: {juego}', endPlay: 'Jugar',
+      // Under the result of a game played on its own (flag solo-result-today-card, #1597): the ticket's line, by the player's place in the month
+      endToday: 'Hoy toca {juego}.', endJoin: 'Hoy toca {juego}. Tu primer día ya te pone en el ranking del mes.',
+      endFirst: 'Vas #1 del mes. Hoy toca {juego}: que nadie te alcance.', endBehind: 'Estás a {f} pts de {n} (#{p}). Hoy toca {juego}.',
       tusPuntos: '✅ Tus puntos',
       ariaJugarHoy: 'Jugar hoy el Uno al día',
       ariaTusPuntos: 'Uno al día: tus puntos del mes',
@@ -499,7 +500,8 @@ export const COMMON = {
     uad: {
       nombre: 'One a Day',
       jugar: 'Play today', unirse: 'Join this month',
-      endToday: "Today's One a Day: {juego}", endPlay: 'Play',
+      endToday: "Today it's {juego}.", endJoin: "Today it's {juego}. Your first day puts you on this month's leaderboard.",
+      endFirst: "You're #1 this month. Today it's {juego}: keep everyone behind you.", endBehind: "You're {f} pts behind {n} (#{p}). Today it's {juego}.",
       tusPuntos: '✅ Your points',
       ariaJugarHoy: "Play today's One a Day",
       ariaTusPuntos: 'One a Day: your points this month',
@@ -773,7 +775,8 @@ export const COMMON = {
     uad: {
       nombre: 'Um por dia',
       jugar: 'Jogar hoje', unirse: 'Entre no mês',
-      endToday: 'Um por dia de hoje: {juego}', endPlay: 'Jogar',
+      endToday: 'Hoje é {juego}.', endJoin: 'Hoje é {juego}. Seu primeiro dia já te coloca no ranking do mês.',
+      endFirst: 'Você é #1 do mês. Hoje é {juego}: que ninguém te alcance.', endBehind: 'Você está a {f} pts de {n} (#{p}). Hoje é {juego}.',
       tusPuntos: '✅ Seus pontos',
       ariaJugarHoy: 'Jogar hoje o Um por dia',
       ariaTusPuntos: 'Um por dia: seus pontos do mês',

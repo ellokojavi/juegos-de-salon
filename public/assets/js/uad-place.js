@@ -6,7 +6,7 @@
  * is played (before that the chip says ▶ Jugar hoy) and for someone signed in. Loaded by the home
  * page alone, after the list is drawn.
  */
-import { tarjetaUnoAlDia, fmt } from './uno-al-dia-ui.js';
+import { tarjetaUnoAlDia, fmt, ticketMsg } from './uno-al-dia-ui.js';
 import { estado, fechaLocal, leer } from './uno-al-dia.js';
 import { walk } from './daily-points.js';
 import { nocheTotales, conMiCuenta } from './uno-al-dia-red.js';
@@ -44,6 +44,31 @@ export async function refreshPlace(card, { lang, alTocar } = {}) {
     const nuevo = tarjetaUnoAlDia({ lang, alTocar }).querySelector('#btn-uad-chip');
     if (!nuevo || !chip.isConnected) return false;
     chip.replaceWith(nuevo);
+    return true;
+  } catch (_) { return false; }
+}
+
+/**
+ * The ticket under a result (`todayLine`, flag solo-result-today-card): its line swapped for one about the
+ * player's place in the month, read the way the home card reads it. Only for someone signed in with a row
+ * this month; otherwise the line stays as drawn. Resolves true when it changed the line; never throws.
+ */
+export async function ticketPlace(ticket, { lang } = {}) {
+  try {
+    const msg = ticket?.querySelector('.uad-fin-msg');
+    if (!msg) return false;
+    const { jugador, rankingsVisibles } = await import('./jugador.js');
+    if (!rankingsVisibles()) return false;
+    const J = await jugador(), yo = J.yo();
+    if (!yo) return false;
+    const hoy = fechaLocal(), v = await J.tabla(UAD_PUNTOS, periodoMes(hoy), { top: 100 });
+    const filas = v ? [...v.top, ...(v.vecinos || [])] : [];
+    const i = filas.findIndex(f => f.jid === yo.jid);
+    if (i < 0) return false;
+    let fila = filas[i], delante = i > 0 ? filas[i - 1] : null;
+    if (await nocheTotales()) ({ fila, delante } = conMiCuenta({ filas, jid: yo.jid, w: walk(leer().dias, hoy, { gifts: leer().regalos || [] }), hoy }));
+    if (!msg.isConnected) return false;
+    msg.textContent = ticketMsg(lang, { juego: ticket.dataset.juego, puesto: fila.puesto, s: fila.s, delante });
     return true;
   } catch (_) { return false; }
 }

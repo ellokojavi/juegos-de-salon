@@ -165,17 +165,32 @@ function tarjetaDosDestinos({ lang, raiz, alTocar }) {
 }
 
 /**
- * The line under the exits of a game played on its own (lab flag `solo-result-today-card`, #1597):
- * «📅 Uno al día de hoy: 👑 Reinas · Jugar», a quiet cyan link to today's game, only while it is not
- * played yet; null otherwise. `fin.js` puts it, never in La Copa or in Uno al día itself (C-19).
+ * The ticket under the exits of a game played on its own (lab flag `solo-result-today-card`, #1597; the
+ * owner's pick «A · Boleto»): Uno al día's own card in small (its pink-purple, «📅 Uno al día», the month's
+ * tab and the yellow «▶ Jugar hoy» chip), so it never reads as one more game, with one line about
+ * today's game. It draws at once with what this phone knows; `ticketPlace` (uad-place.js) then swaps
+ * the line for one about the player's place in the month. Null once today is played. `fin.js` puts it,
+ * never in La Copa or in Uno al día itself (C-19).
  */
 export function todayLine({ lang, raiz = '', e = estado() }) {
   const p = todayPending(e, lang);
   if (!p) return null;
+  const T = textos(lang).uad, juego = `${p.emoji} ${p.name}`, hoy = fechaLocal();
+  const nuevo = !Object.keys(e.dias || {}).some(f => f.startsWith(hoy.slice(0, 7)));
+  return el('a', { class: 'uad-fin', id: 'btn-uad-fin', href: raiz + rutaHoy(p.id), 'data-juego': juego },
+    el('span', { class: 'uad-fin-mes', 'aria-hidden': 'true' }, mesTemporada(lang, hoy)),
+    el('span', { class: 'uad-fin-txt' },
+      el('span', { class: 'uad-fin-n' }, el('span', { 'aria-hidden': 'true' }, '📅'), el('span', {}, T.nombre)),
+      el('span', { class: 'uad-fin-msg' }, fmt(nuevo ? T.endJoin : T.endToday, { juego }))),
+    el('span', { class: 'uad-fin-ir' }, `▶ ${T.jugar}`));
+}
+
+/** The ticket's line for a place in the month: #1, or how far the one above is. Pure, for node. */
+export function ticketMsg(lang, { juego, puesto, s = 0, delante } = {}) {
   const T = textos(lang).uad;
-  return el('a', { class: 'uad-fin', href: raiz + rutaHoy(p.id) },
-    el('span', { class: 'uad-fin-txt' }, `📅 ${fmt(T.endToday, { juego: `${p.emoji} ${p.name}` })}`),
-    el('span', { class: 'uad-fin-ir' }, `· ${T.endPlay}`));
+  if (puesto === 1) return fmt(T.endFirst, { juego });
+  if (delante && puesto > 1) return fmt(T.endBehind, { juego, p: delante.puesto || puesto - 1, n: delante.n, f: Number(Math.max(1, delante.s - s + 1)).toLocaleString(lang) });
+  return fmt(T.endToday, { juego });
 }
 
 /** The season's month and year, short and without a dot: «Oct 2026», «Out 2026». Pure, for node. */

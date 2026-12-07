@@ -83,12 +83,18 @@ const e0 = estado({ storage: st });
 assert.ok(e0.juego && todayPending(e0, 'es')?.id === e0.juego, 'a phone that never played: the line names today\'s game');
 st.setItem(KEY, JSON.stringify({ dias: { [fechaLocal()]: { j: e0.juego, s: 70, ms: 60000, at: Date.now(), n: 1 } } }));
 assert.equal(todayPending(estado({ storage: st }), 'es'), null, 'once today\'s game is on this phone: no line');
-// One quiet cyan line, not a second yellow button (C-19); every result of a game on its own gets it (C-21)
-const linea = ui.slice(ui.indexOf('export function todayLine('), ui.indexOf('export function todayLine(') + 700);
-assert.match(linea, /class: 'uad-fin'/, 'the line is .uad-fin');
-assert.doesNotMatch(linea, /btn--yellow|btn--cyan/, 'the line is not a button competing with the main action');
-assert.match(linea, /rutaHoy\(p\.id\)/, 'Jugar opens today\'s game');
-assert.match(leer('assets/css/base.css'), /\.uad-fin \{[^}]*cyan/, '.uad-fin is drawn in cyan');
+// Uno al día's ticket (the owner's pick «A · Boleto»): its card's own look, never a game's or a duel's (C-19, C-21)
+const linea = ui.slice(ui.indexOf('export function todayLine('), ui.indexOf('export function ticketMsg('));
+assert.match(linea, /class: 'uad-fin'/, 'the ticket is .uad-fin');
+assert.match(linea, /T\.nombre/, 'it names Uno al día, so it never reads as one more game');
+assert.match(linea, /mesTemporada/, 'it wears the month\'s tab, as the home card does');
+assert.doesNotMatch(linea, /btn--yellow|btn--cyan/, 'its chip is not a big button competing with the main action');
+assert.match(linea, /rutaHoy\(p\.id\)/, 'it opens today\'s game');
+assert.match(leer('assets/css/base.css'), /\.uad-fin \{[^}]*pink-rgb[^}]*purple-rgb/, '.uad-fin wears the home card\'s pink-purple');
+const { ticketMsg } = await import('./uno-al-dia-ui.js');
+assert.equal(ticketMsg('es', { juego: '👑 Reinas', puesto: 1, s: 500 }), 'Vas #1 del mes. Hoy toca 👑 Reinas: que nadie te alcance.', '#1: keep it');
+assert.equal(ticketMsg('es', { juego: '👑 Reinas', puesto: 4, s: 412, delante: { n: 'Ana', s: 446, puesto: 3 } }), 'Estás a 35 pts de Ana (#3). Hoy toca 👑 Reinas.', 'behind someone: how far, to pass them');
+assert.equal(ticketMsg('en', { juego: '👑 Queens' }), "Today it's 👑 Queens.", 'no place known: today\'s game');
 for (const p of juegos) for (const m of leer(p).matchAll(/salidasFin\('(?:suelto|lab)'[^)]*\)/g)) assert.doesNotMatch(m[0], /portada/, `${p}: a result's exits carry the line; only a cover passes portada`);
 assert.match(copa, /volverDePractica\(\{ portada: true \}\)/, 'the standalone cover passes portada: nothing a result offers before playing');
 assert.equal((copa.match(/volverDePractica\(\{ portada: true \}\)/g) || []).length, 1, 'only the cover passes portada');
