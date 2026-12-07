@@ -9140,7 +9140,11 @@
       "error": "",
       "signature": "7634b25fbc",
       "date": "2026-12-07T19:05:38.478Z",
-      "fix": null,
+      "fix": {
+        "commit": "666492139c646f7e141be70bbc5cbbe281949bb7",
+        "date": "2026-12-07T20:01:30.471Z",
+        "stat": "3 file(s) +21 −3: changelog/push-round-paths.md, tools/release/changelog.mjs, tools/release/changelog.test.mjs"
+      },
       "flaky": false
     }
   ]
