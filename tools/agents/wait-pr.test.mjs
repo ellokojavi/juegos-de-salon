@@ -1,6 +1,6 @@
 // What a waiting session is told about its PR (D-400).
 import assert from 'node:assert/strict';
-import { outcome, fromRest, MAX_ERRORS, settle, CONFLICT_READS, staleHead, holdRed, FAILED_READS } from './wait-pr.mjs';
+import { outcome, fromRest, MAX_ERRORS, settle, CONFLICT_READS, staleHead, holdRed, FAILED_READS, unstarted, NO_CHECKS_MIN } from './wait-pr.mjs';
 
 const open = (checks = [], mergeable = 'MERGEABLE') => ({ state: 'OPEN', mergeable, checks });
 assert.equal(outcome({ state: 'MERGED', mergeable: 'UNKNOWN', checks: [] }), 'merged');
@@ -42,3 +42,10 @@ for (let i = 1; i < FAILED_READS; i++) hr = holdRed('failed: tests', hr.reds);
 assert.equal(hr.seen, 'failed: tests', 'red every time: report it');
 assert.deepEqual(holdRed('merged', 1), { seen: 'merged', reds: 0 }, 'merged passes at once');
 console.log('wait-pr: merged, closed, a red required check or a conflict, green');
+
+// A PR with no check at all (#2211: GitHub fired none of its workflows) is woken after NO_CHECKS_MIN minutes, not waited on for hours
+const MIN = 60 * 1000;
+assert.equal(unstarted(open([]), 0, (NO_CHECKS_MIN - 1) * MIN), false, 'a fresh PR gets time for its checks to start');
+assert.equal(unstarted(open([]), 0, NO_CHECKS_MIN * MIN), true, 'no check after NO_CHECKS_MIN minutes: wake it');
+assert.equal(unstarted(open([{ name: 'tests', conclusion: null }]), 0, 99 * MIN), false, 'a check running is not unstarted');
+assert.equal(unstarted({ state: 'MERGED', checks: [] }, 0, 99 * MIN), false, 'a merged PR is not unstarted');
