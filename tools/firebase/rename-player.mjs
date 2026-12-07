@@ -3,7 +3,7 @@
  * Renames a rankings player (D-513), for an offensive name that slipped past the sign-up list or
  * was there before it. The rules require every table row to carry the player's name
  * (`records/<t>/<p>/<jid>.n === jugadores/<jid>/n`), so it changes the name, its search key and
- * every row of that player, in one write. The player keeps their scores and their PIN, and signs
+ * every row of that player in every table that copies it (NAMED_ROWS: the rankings and Derrape's laps), in one write. The player keeps their scores and their PIN, and signs
  * in with the new name; their phone picks it up the next time it signs in. The month's season
  * view (`uadTemporada`) takes the new name on the next hourly rebuild.
  *
@@ -46,6 +46,23 @@ export function cambiosPendientes(filas, antes, despues) {
   return c;
 }
 
+/**
+ * Every table that keeps a copy of the player's name in its rows, as [root, levels above the jid]:
+ * the rankings (`records/<t>/<p>/<jid>`) and Derrape's best laps (`driftTimes/<course>/<jid>`, board.js).
+ * A new table with a name in its rows joins here, or a rename leaves its old name behind there ("Pancho 🏆"
+ * stayed on Derrape's board after the rankings had dropped it, the owner, 2026-12-06).
+ */
+export const NAMED_ROWS = [['records', 2], ['driftTimes', 1]];
+
+/** The paths of `jids`' rows in every NAMED_ROWS table (whether or not each row exists). */
+async function rutasDe(t, jids) {
+  const out = [];
+  const bajar = async (path, n) => n === 0 ? [path] : (await Promise.all((await hijos(path, t)).map(k => bajar(`${path}/${k}`, n - 1)))).flat();
+  for (const [root, n] of NAMED_ROWS) for (const p of await bajar(root, n)) for (const jid of jids) out.push({ path: `${p}/${jid}`, jid });
+  return out;
+}
+const esFila = k => NAMED_ROWS.some(([root]) => k.startsWith(`${root}/`));
+
 /** Runs `fn` over `xs`, `n` at a time. */
 async function enParalelo(xs, n, fn) {
   let i = 0;
@@ -57,12 +74,11 @@ async function pendientes(t, aplicar) {
   if (!jids.length) { console.log('No self-renames waiting.'); return; }
   const leerNombres = async () => Object.fromEntries(await Promise.all(jids.map(async j => [j, await read(`jugadores/${j}/n`, t)])));
   const antes = await leerNombres();
-  const rutas = [];
-  for (const tb of await hijos('records', t)) for (const p of await hijos(`records/${tb}`, t)) for (const jid of jids) rutas.push({ path: `records/${tb}/${p}/${jid}`, jid });
+  const rutas = await rutasDe(t, jids);
   const filas = [];
   await enParalelo(rutas, 16, async r => { filas.push({ ...r, n: await read(`${r.path}/n`, t) }); });
   const c = cambiosPendientes(filas, antes, await leerNombres());
-  const n = Object.keys(c).filter(k => k.startsWith('records/')).length;
+  const n = Object.keys(c).filter(esFila).length;
   console.log(`${jids.length} self-rename(s): ${n} table row(s) to carry the new name.`);
   if (!aplicar) { console.log('Dry run: add --apply to write it.'); return; }
   await write('', 'PATCH', c, t);
@@ -95,11 +111,7 @@ async function main() {
   const nuevo = limpiarNombre(nombre && nombre !== '--write' ? nombre : `Jugador ${jid.slice(0, 4).toUpperCase()}`);
 
   const filas = [];
-  for (const tb of await hijos('records', t)) {
-    for (const p of await hijos(`records/${tb}`, t)) {
-      if ((await read(`records/${tb}/${p}/${jid}/n`, t)) != null) filas.push(`records/${tb}/${p}/${jid}`);
-    }
-  }
+  await enParalelo(await rutasDe(t, [jid]), 16, async r => { if ((await read(`${r.path}/n`, t)) != null) filas.push(r.path); });
   const c = cambiosRenombre(jid, viejo, nuevo, filas);
   console.log(`${jid}: "${viejo}" → "${nuevo}", ${filas.length} table rows.`);
   if (![nombre, ...resto].includes('--write')) { console.log('Dry run: add --write to write it.'); return; }
