@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "c9aa28f321f1a8be65fe3d9f2980ccb091d31e4c",
+  "checkedUpTo": "cb79ae5131d4655c66f545c73f87c987228c4ed3",
   "pending": [
     "Screenshot staleness warnings (12 sections) not redone: judgment; cloud lacks Firebase"
   ],
@@ -540,6 +540,15 @@
       "date": "2026-12-06",
       "from": "a0f39d213995e2c9ea3f6128fbd9f4253aece7c8",
       "to": "c9aa28f321f1a8be65fe3d9f2980ccb091d31e4c",
+      "pr": null,
+      "pending": [
+        "Screenshot staleness warnings (12 sections) not redone: judgment; cloud lacks Firebase"
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "from": "c9aa28f321f1a8be65fe3d9f2980ccb091d31e4c",
+      "to": "cb79ae5131d4655c66f545c73f87c987228c4ed3",
       "pr": null,
       "pending": [
         "Screenshot staleness warnings (12 sections) not redone: judgment; cloud lacks Firebase"
