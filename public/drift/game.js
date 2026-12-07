@@ -12,6 +12,7 @@
  * («En pausa · Toca para seguir»). A reload offers to continue: the car comes back stopped where it
  * was saved, with the clock as it was. A run saved by an older engine is not offered.
  */
+import { reveal } from '../assets/js/reveal.js';
 import { emojiAxle } from '../assets/js/emoji-axle.js';
 import { $, $$, el, vibrate, confetti } from '../assets/js/ui.js';
 import { getLang, coverLangToggle, applyStatic, COMMON } from '../assets/js/i18n.js';
@@ -432,7 +433,7 @@ function renderLivery() {
     const [pre, rest] = T.liveryHint.split('{b}'), [word, post] = rest.split('{/b}');
     $('#livery').append(el('div', { class: 'dr-livery-hint', id: 'livery-hint', 'aria-hidden': 'true' }, pre, el('b', {}, word), post));
   }
-  head.onclick = () => { liveryHint.show = false; $('#livery-hint')?.remove(); SFX.tap(); const open = head.getAttribute('aria-expanded') !== 'true'; head.setAttribute('aria-expanded', String(open)); $('#livery-edit').hidden = !open; paint(); };
+  head.onclick = () => { liveryHint.show = false; $('#livery-hint')?.remove(); SFX.tap(); const open = head.getAttribute('aria-expanded') !== 'true'; head.setAttribute('aria-expanded', String(open)); $('#livery-edit').hidden = !open; paint(); if (open) reveal($('#livery')); };
   // No WebGL: the view from above alone
   $('#livery-3d').hidden = !showroom;
   const set = change => { chooseLivery({ ...livery(), ...change }); paint(); };
