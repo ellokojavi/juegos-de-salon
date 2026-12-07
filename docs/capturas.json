@@ -145,6 +145,11 @@
       "archivo": "paint-mines/game.mjs",
       "red": false,
       "que": "Pintaminas fácil y difícil"
+    },
+    "derrape": {
+      "archivo": "drift/game.mjs",
+      "red": false,
+      "que": "Derrape: portada, carrera contra rivales y resultado"
     }
   },
   "capturas": [
@@ -826,6 +831,34 @@
       "pie": "Painted whole, the drawing shows",
       "guion": "pintaminas",
       "toma": "05-revealed"
+    },
+    {
+      "seccion": "derrape",
+      "imagen": "docs/screenshots/drift/01-cover.png",
+      "pie": "The cover: the week's course and three rivals",
+      "guion": "derrape",
+      "toma": "rivals-cover-320"
+    },
+    {
+      "seccion": "derrape",
+      "imagen": "docs/screenshots/drift/02-race.png",
+      "pie": "Racing the rivals",
+      "guion": "derrape",
+      "toma": "rivals-race-320"
+    },
+    {
+      "seccion": "derrape",
+      "imagen": "docs/screenshots/drift/03-result.png",
+      "pie": "Result against the rivals",
+      "guion": "derrape",
+      "toma": "rivals-result-320"
+    },
+    {
+      "seccion": "derrape",
+      "imagen": "docs/screenshots/drift/04-ranking.png",
+      "pie": "The week's ranking on the cover",
+      "guion": "derrape",
+      "toma": "cover-ranking-320"
     }
   ],
   "fuentes": {
