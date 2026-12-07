@@ -38,7 +38,7 @@ import { audienciaDe } from './games/audiencia.js';
 import { desglose } from './desglose.js';
 import { imagenDeTabla, cabeceraTabla, colorDe, llegada } from './table-image.js';
 import { planilla } from './planilla.js';
-import { bloqueJugador, bloqueRanking, avisoPartida, bloqueCampeones, URL_RECORDS } from '../assets/js/ranking.js';
+import { bloqueJugador, bloqueRanking, avisoPartida, bloqueCampeones, botonGuardar, URL_RECORDS } from '../assets/js/ranking.js';
 import { jugador, leerYo, rankingsVisibles, guardarPendienteLocal } from '../assets/js/jugador.js';
 import { queueResult, uploadCup, canSyncClosed } from '../assets/js/cup-outbox.js';
 import { crearAvisos } from './avisos.js';
@@ -2529,7 +2529,12 @@ function resultadoPractica(id, semilla, r, variante = null) {
   if (cuentaRk) {
     // Plegado: los botones del final tienen que verse sin desplazar (C-8)
     // En Uno al día, entrar ya lo ofrece su tarjeta (con la racha): no se ofrece dos veces
-    if (leerYo()) anotar(); else if (!hoy) aviso.append(bloqueJugador({ destacado: true, alTocar: () => SFX.tap() }));
+    if (leerYo()) anotar(); else if (!hoy) {
+      aviso.append(bloqueJugador({ destacado: true, alTocar: () => SFX.tap() }));
+      // In the lab (flag save-score-button): the big «🏅 Crear perfil y subir mi puntaje» instead; signing in from it counts the game (anotar, below)
+      // lab: #seccion-save-score-button
+      flag('save-score-button').then(on => { if (on && !leerYo() && !anotada) aviso.replaceChildren(botonGuardar({ que: r.s == null ? 'time' : 'score', alTocar: () => SFX.tap() })); }).catch(() => {});
+    }
     jugador().then(Jg => { const off = Jg.escuchar(() => { if (S.pantalla !== 'resultado') { off(); return; } anotar(); }); }).catch(() => {});
   }
   // How it went, for the panel (D-210); with the variant first when the game has one (D-331): "hard · 80/100 · 2:30"

@@ -77,6 +77,7 @@ export const FLAGS = {
   'cover-dialogs': '🎮 Game covers: under Empezar, Instrucciones and Entrar (or your name) open as dialogs, the rankings open below; no «Volver al menú» and no game name chip on top, ‹ Menú as tall as the icons',
   'splash-lock': '🎉 Splash: while a news window is chosen and open, the page behind it does not scroll (up, down or sideways) and takes no tap, so nothing breaks the show',
   'install-invite': '📲 Install the app: «Instala Juegos de Salón» in an iridescent card that waits for a first finished game, a ✕ that snoozes 14 then 60 days, an invitation from the top a moment after a game (once a week), iPhone steps that draw Safari\'s buttons with an arrow at its toolbar, and a 📲 tile in the home footer',
+  'save-score-button': '🏅 A result played with no profile: a big «🏅 Crear perfil y subir mi tiempo» (puntaje, victoria) instead of the one sign-in line, in every game and in Derrape; signing in from it counts the game',
   'solo-result-today-card': '📅 A game played on its own: under its result, Uno al día\'s ticket (its card in small, «📅 Uno al día», the month, «▶ Jugar hoy») with a line by the player\'s place in the month, for whoever has not played today\'s Uno al día yet; never in La Copa or in Uno al día itself (#1597)',
   'lab-ready': '✅ Labs: lab use of each flag is counted, and its card says when it is ready to 🚀 (D-528)',
 };

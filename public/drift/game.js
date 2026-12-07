@@ -21,7 +21,7 @@ import { createSessionStore } from '../assets/js/session.js';
 import { trackStart, trackVisit, trackFinish } from '../assets/js/transport/stats.js';
 import { salidasFin } from '../assets/js/fin.js';
 import { coverWithDialogs } from '../assets/js/cover-dialogs.js';
-import { finDePartida, bloqueJugador } from '../assets/js/ranking.js';
+import { finDePartida, bloqueJugador, botonGuardar } from '../assets/js/ranking.js';
 import { flag } from '../assets/js/flags.js';
 import { botonCompartir, taglineLine } from '../assets/js/compartir.js';
 import { result } from '../assets/js/share-templates.js';
@@ -57,7 +57,7 @@ import { loadTuning, openTuning, isTuned, save as saveView, carChanges, resetCar
 import { ladder, floorOf, realistic, choose as chooseRivals, thisWeek, rivalsWords, ABOVE } from './rivals.js';
 import { above, mine as boardMine, ghostOf, submit as boardSubmit } from './board.js';
 import { standIns, standRows, boardRows, standPick } from './cover-board.js';
-import { jugador } from '../assets/js/jugador.js';
+import { jugador, leerYo } from '../assets/js/jugador.js';
 import { bandera } from '../assets/js/records.js';
 // Its game.json as a module (node tools/generators/manifests.mjs): the facts are read from there
 import manifest from '../assets/js/manifests/drift.js';
@@ -103,7 +103,9 @@ flag('drift-crowd').then(on => { crowdLab = on; A.recorded(crowdOn()); }).catch(
 let gauge = null;
 const stillMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 /** The ghost: this run's recorder (none for a resumed run, which lost its start) and the record it races. */
-const G = { rec: recorder(), ghost: null, ghosts: [], own: null, recording: false, newRecord: false, board: null };
+const G = { rec: recorder(), ghost: null, ghosts: [], own: null, recording: false, newRecord: false, board: null, pending: null, saveButton: false };
+// lab: #seccion-save-score-button (the result's big 🏅 button with no profile)
+flag('save-score-button').then(on => { G.saveButton = !!on; }).catch(() => {});
 /**
  * The pace driver's ghost (pacer.js): until a circuit has a record on this phone, the run races the
  * intermediate driver's race of it (the owner, 2026-11-27). Driven once per circuit.
@@ -371,7 +373,7 @@ function begin(g, track) {
   const mine = G.own && rivals.length ? [{ ...G.own, name: `👻\u00a0${RV.data?.me || T.standRecord}` }] : [];
   G.ghosts = [...mine, ...rivals.map(r => r.ghost)];
   G.ghost = TEST || G.ghosts.length ? null : G.own || pacerFor(g.track);
-  G.board = null;
+  G.board = null; G.pending = null; { const sl = document.getElementById('save-slot'); if (sl) { sl.hidden = true; sl.replaceChildren(); } }
   // What the result's squares measure each stretch against: the record, or the intermediate until there is one
   G.par = TEST ? null : G.own || pacerFor(g.track);
   G.rec.reset(); G.recording = !g.t; G.newRecord = false;
@@ -897,6 +899,8 @@ function finish() {
   // (the same as the board's), silently: the result already says the run's place on the course's board
   const entry = rankedEntry({ run, trackId: g.track.id, ms: E.total(g), medals: medalsFor(g.track) });
   if (entry) jugador().then(J => J?.yo()?.jid && J.anotar({ juego: GAME_ID, ...entry })).catch(() => {});
+  // (with no profile, the run waits: signing in from the result's 🏅 button posts it to Rankings too)
+  G.pending = entry && !leerYo() ? entry : null;
   save(true);
   finalStandings(g);
   trackFinish({ ganador: null, detalle: time });
@@ -969,7 +973,17 @@ function renderResult() {
     if (S.g !== run) return;
     if (b?.took && b.rank) { lines.push(fmt(T.boardRank, { n: b.rank })); paintRec(); }
     // No profile on this phone: the time stays here, and goes up by itself once there is one
-    if (b?.noProfile) {
+    if (b?.noProfile && G.saveButton) {
+      // In the lab (flag save-score-button): the big «🏅 Crear perfil y subir mi tiempo» above the actions;
+      // signing in from it puts the run on the course's board (findRivals) and on Rankings
+      const slot = $('#save-slot'), entry = G.pending;
+      slot.replaceChildren(botonGuardar({ que: 'time', alTocar: () => SFX.tap() })); slot.hidden = false;
+      jugador().then(J => { const off = J.escuchar(() => {
+        if (!leerYo()) return; off?.();
+        if (entry && G.pending === entry) { G.pending = null; J.anotar({ juego: GAME_ID, ...entry }).catch(() => {}); }
+        setTimeout(() => { slot.hidden = true; slot.replaceChildren(); }, 2500);
+      }); }).catch(() => {});
+    } else if (b?.noProfile) {
       const [before, after] = T.boardNoProfile.split('{perfil}');
       rec.replaceChildren([...lines, ''].join('\n') + before, el('a', { href: '../profile/' }, T.liveryProfile), after);
       rec.hidden = false;
