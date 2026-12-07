@@ -213,6 +213,8 @@ run goes on both, and a course drawn again starts new boards.
 - Both are written together, only by a phone seated as the player, only with a lower `t`, the same `t`
   in both; never deleted (except by the owner). The game believes a run only if the car could have
   driven it (`rivals.js` `realistic`), so a forged row is left out of everyone's rivals.
+- Every hour the heartbeat runs `tools/firebase/drift-week-check.mjs --alarm` (2026-12-07): a week's board (`<id><era><week>-<length>`)
+  must hold only rows whose `at` falls in its week; it keeps one issue open while any does not, and never deletes.
 - A rename (`rename-player.mjs`) leaves these rows' `n` as it was; the player's next better time carries
   the new one. `firebase/drift-board.test.mjs` checks the rules and the test store.
 
