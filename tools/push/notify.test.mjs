@@ -140,3 +140,13 @@ await test("One a Day: sends today's, records it and deletes a gone subscription
 });
 
 console.log(`notify: ${n} cases green`);
+
+// A round never writes a path and its parent together: Firebase refuses the whole update, nothing is
+// recorded, and the same notification goes out again every round (2026-12-07, a One a Day farewell)
+{
+  const { withoutShadowed } = await import('./notify.mjs');
+  const kept = withoutShadowed({ 'pushEnviadosDia/s1/adios': 1, 'pushEnviadosDia/s1': null, 'pushDia/s1': null, 'pushDia/s10/x': 2, 'stats/prod/push/vuelta': 3 });
+  assert.deepEqual(Object.keys(kept).sort(), ['pushDia/s1', 'pushDia/s10/x', 'pushEnviadosDia/s1', 'stats/prod/push/vuelta'], 'the child under a removed parent goes; a sibling with a longer id stays');
+  const src = (await import('node:fs')).readFileSync(new URL('./notify.mjs', import.meta.url), 'utf8');
+  assert.match(src, /db\.update\(withoutShadowed\(changes\)\)/, 'the round records through withoutShadowed');
+}
