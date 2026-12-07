@@ -562,3 +562,7 @@ None.
 ## Guests on the road (flyby.js)
 
 Once a race at most, each at a random spot whose road ahead is open (`guestSpots`): Aletazo's bird hops across about 55 m ahead, coming in from behind, and flies on; Croc's frog hops across far ahead and sits by the road. At least one every race, both half the time (`GUEST_CHANCE`, a quarter of the road apart), never twice; once across, each goes only when the camera no longer sees it (the owner, 2026-12-06). 3D only. `?guest=bird` or `?guest=frog` shows one 2 s in.
+
+## The making-of clip
+
+`/making-of/` ("See it played") shows Derrape sideways (844×390, `public/making-of/clips/drift.mp4`), recorded by `node tools/generators/making-of-clips.mjs drift`: it picks the landscape orientation, starts the race and turns `window.__drift.autopilot(true)` on, filming nine seconds live from the chase camera. Rerun it if the car, the camera or the HUD change a lot.
