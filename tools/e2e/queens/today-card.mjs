@@ -1,7 +1,7 @@
 // 📅 Today's Uno al día under the result of a game played on its own (lab flag `solo-result-today-card`, #1597):
 // Reinas on /queens/, given up to its result. With the flag held off (what players see) there is no line; with it on
-// (localhost holds the lab key), one cyan line under «Volver al menú» names today's game and opens it, not on the
-// cover, and gone once today's game is on this phone. Uno al día's ticket (the owner's pick «A · Boleto»). Spanish at 390 px and English at 320 px. Prints ✗ if anything fails.
+// (localhost holds the lab key), Uno al día's ticket under «Volver al menú» names today's game and opens it, not on the
+// cover, and gone once today's game is on this phone. Spanish at 390 px and English at 320 px. Prints ✗ if anything fails.
 import { output } from '../output.mjs';
 import { launch, E2E_DAY } from '../cdp.mjs';
 import { juegoDel, JUEGOS_DIA, KEY } from '../../../public/assets/js/uno-al-dia.js';
