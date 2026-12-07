@@ -156,8 +156,13 @@ export async function launch({ port: requested, dir, out, width = 390, height = 
     if (m.method === 'Fetch.requestPaused') {
       const url = new URL(m.params.request.url);
       if (url.pathname === '/flags.json') {
-        const body = Buffer.from(JSON.stringify({ ...SNAPSHOT, ...flagOverrides })).toString('base64');
-        send('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }, { name: 'Access-Control-Allow-Origin', value: '*' }], body });
+        const serve = base => send('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }, { name: 'Access-Control-Allow-Origin', value: '*' }], body: Buffer.from(JSON.stringify({ ...base, ...flagOverrides })).toString('base64') });
+        // Against the live site the page sees production's flags (plus what the script set), never the
+        // tests' snapshot and held states: live-look.mjs reported Derrape's lab gauge missing on the live
+        // site because flags-held.json holds it off (#2211, 2026-12-07), and a making-of shot showed the
+        // old home page the same way (2026-12-03)
+        if (liveSite()) fetch(url.href, { cache: 'no-store' }).then(r => r.json()).then(v => serve(v || {})).catch(() => send('Fetch.continueRequest', { requestId: m.params.requestId }));
+        else serve(SNAPSHOT);
       } else {
         // With the tests' own database (D-631), what the page script cannot see (the SDK's long-polling
         // <script> tags) goes to the emulator here, never to production

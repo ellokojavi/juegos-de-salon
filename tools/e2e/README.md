@@ -73,7 +73,8 @@ Against the **live site** (`SITE=https://…`, not localhost), `launch()` also p
 opens there; without the file nothing changes.
 
 **Flags the tests hold** (`tools/e2e/flags-held.json`): localhost holds the lab key, so a flag in *lab* is on in
-every script. A lab treatment that replaces a whole page (the home page as carousels, `home-carousels`), or adds to a
+every script. Against the live site (`SITE=https://…`, `live-look.mjs`) the page reads production's `flags/` instead, plus
+what the script sets with `browser.flags()`: a live check sees what players and testers see (#2211). A lab treatment that replaces a whole page (the home page as carousels, `home-carousels`), or adds to a
 screen every game shares (the Uno al día ticket under a result, `solo-result-today-card`), is listed
 there at *off*, on top of the snapshot, so the scripts that open that page keep testing what players see; its own
 script (`home/carousels.mjs`, `queens/today-card.mjs`) turns it on with `browser.flags()`. The row leaves in the PR that removes the gate.
@@ -357,6 +358,7 @@ node tools/e2e/contact-sheet.mjs cuarto-rey --out /tmp/contact-sheet
 | `hangman/languages.mjs` | El Ahorcado in all languages: each screen in `paths.mjs` against the Spanish one (D-199) |
 | `drift/cup.mjs` | Derrape in La Copa: the practice in the cup's page, Empezar framing the game full screen on the day's course (`?cup=<seed>`), the race driven to the finish with no cover, and the cup's result with the score 0 to 100 and the time, at 390 and 320 px |
 | `drift/venues.mjs` | Derrape: each of the eight settings' circuits picked from the 🔧 panel, raced by the autopilot through the page's loop and shot from the race camera; asserts the circuit raced is the one picked, in its setting, with its own road width (`--shots` for every shot) |
+| `drift/storm.mjs` | Derrape, lab flag `drift-storm` turned on (the other scripts hold it off): drifting, the gauge's canvas shows in place of the pills, a fired turbo pops its crackling name, and the 🔧 panel offers its length |
 | `drift/languages.mjs` | Derrape in all languages: each screen in `paths.mjs` against the Spanish one (D-199) |
 | `cosmic-marble/languages.mjs` | Cosmic Marble in all languages: each screen in `paths.mjs` against the Spanish one (D-199) |
 | `battleship/languages.mjs` | Batalla Naval in all languages: each screen in `paths.mjs` against the Spanish one (D-199) |
