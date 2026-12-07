@@ -183,6 +183,7 @@
  "plots/numbers.mjs": 46,
  "plots/utilities.mjs": 28,
  "profile/page.mjs": 341,
+ "profile/save-button.mjs": 40,
  "queens/today-card.mjs": 36,
  "room-cap.mjs": 28,
  "room-error.mjs": 124,

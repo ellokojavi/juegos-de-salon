@@ -70,5 +70,8 @@
   },
   "drift-storm": {
     "state": "off"
+  },
+  "save-score-button": {
+    "state": "off"
   }
 }

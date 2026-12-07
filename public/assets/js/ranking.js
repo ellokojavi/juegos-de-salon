@@ -333,7 +333,22 @@ function nombreLocal() {
   return '';
 }
 
-function ofrecerContar(caja, { nombre = '', alTocar = () => {}, alEntrar }) {
+/**
+ * The big «🏅 Crear perfil y subir mi tiempo» button (flag `save-score-button`) for a result played with no
+ * profile: `que` is 'time', 'score' or 'win', the words on it. A tap swaps it for the sign-in form, open,
+ * with the name in; signing in from it counts the game as the one line does.
+ */
+export function botonGuardar({ que = 'time', nombre = '', alTocar = () => {} } = {}) {
+  const T = R();
+  const caja = el('div', { class: 'rk-guardar' });
+  const b = el('button', { type: 'button', class: 'btn btn--cyan rk-guardar-btn', id: 'rk-guardar' },
+    ({ time: T.saveTime, score: T.saveScore, win: T.saveWin })[que] || T.saveTime);
+  b.addEventListener('click', () => { alTocar(); caja.replaceChildren(bloqueJugador({ abierto: true, destacado: true, leyenda: T.countThis, nombre, alTocar })); caja.querySelector('#rk-pin')?.focus(); });
+  caja.append(b);
+  return caja;
+}
+
+function ofrecerContar(caja, { nombre = '', alTocar = () => {}, alEntrar, que = '' }) {
   const T = R();
   // A seat label ("Jugador 1") is not a name: the one this phone knows comes instead
   nombre = (esRelleno(nombre) ? '' : nombre) || nombreLocal();
@@ -341,6 +356,13 @@ function ofrecerContar(caja, { nombre = '', alTocar = () => {}, alEntrar }) {
   // One line with its Sign in button, the same card as everywhere (C-19): tapping it opens the form with the
   // name already in, so the PIN is still all it takes (D-274)
   caja.replaceChildren(bloqueJugador({ destacado: true, compacto: true, leyenda: T.countThis, nombre, alTocar }));
+  // In the lab (flag `save-score-button`): a big button instead, «🏅 Crear perfil y subir mi tiempo», that
+  // opens the same form (Cris and Koriki raced Derrape eight times past the one line, 2026-12-07)
+  // lab: #seccion-save-score-button
+  if (que) flag('save-score-button').then(on => {
+    if (!on || leerYo()) return;
+    caja.replaceChildren(botonGuardar({ que, nombre, alTocar }));
+  }).catch(() => {});
   let hecho = false;
   jugador().then(J => {
     const off = J.escuchar(() => {
@@ -403,7 +425,7 @@ export function avisoPartida({ juego, variante = '', s, ms, alAnotar = () => {},
     }
   };
   if (!rankingsVisibles()) return caja;
-  if (!leerYo()) ofrecerContar(caja, { nombre, alTocar, alEntrar: anotar });
+  if (!leerYo()) ofrecerContar(caja, { nombre, alTocar, alEntrar: anotar, que: s == null ? 'time' : 'score' });
   else anotar();
   return caja;
 }
@@ -514,7 +536,7 @@ export function finDePartida({ juego, modo, rol = null, ganadores = [], nombres 
     if (leerYo()) { anotar(); return null; }
     // El nombre que escribió para jugar: el de su rol (en sala o contra el celular)
     const caja = el('div', { class: 'rk-resultado rk-fin-partida', 'aria-live': 'polite' });
-    ofrecerContar(caja, { nombre: rol ? nombres[rol] || '' : '', alTocar, alEntrar: () => anotar(caja) });
+    ofrecerContar(caja, { nombre: rol ? nombres[rol] || '' : '', alTocar, alEntrar: () => anotar(caja), que: 'win' });
     const acciones = globalThis.document?.querySelector('#screen-result #result-actions');
     // Después de los botones, para que sigan a la vista sin desplazar (C-8)
     if (acciones) { acciones.parentElement.querySelector('.rk-fin-partida')?.remove(); acciones.after(caja); }
