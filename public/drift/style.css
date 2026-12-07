@@ -122,6 +122,19 @@ body.jugando .cuenta-juego { opacity: 1; font-weight: 900; padding: var(--s-4) v
   .dr-turbo--ready { animation: dr-ready 0.5s ease-in-out infinite alternate; }
 }
 @keyframes dr-ready { to { transform: translateX(-50%) scale(1.08); } }
+/* The storm gauge (lab, `drift-storm`, storm.js): a canvas over the stage, drawn each frame; its turbo's
+   name a third bigger and crackling, and a white flash at levels 2 and 3 */
+.dr-storm { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.dr-boom--zap { --k: 1.25; }
+.dr-boom--zap.dr-boom--2 { --k: 1.5; }
+.dr-boom--zap.dr-boom--3 { --k: 1.75; }
+/* (on a narrow phone, today's sizes: «¡Mega turbo!» a third bigger is wider than 320 px) */
+@media (max-width: 360px) { .dr-boom--zap { --k: 1; } .dr-boom--zap.dr-boom--2 { --k: 1.25; } .dr-boom--zap.dr-boom--3 { --k: 1.5; } }
+.dr-flare--white { background: rgb(var(--ink-rgb) / 0.3); animation-duration: 0.25s; }
+@media (prefers-reduced-motion: no-preference) {
+  .dr-boom--zap { animation: dr-boom 0.85s cubic-bezier(.2, 1.6, .4, 1) forwards, dr-zap 0.08s steps(2) infinite; }
+}
+@keyframes dr-zap { 50% { -webkit-text-stroke-color: var(--ink); text-shadow: 0 0 var(--s-16) var(--burst), 0 0 var(--s-4) var(--ink), var(--shadow-text); } }
 
 /* The standings (standings.js): a small table on the left right under the clock and the lap (under the
    turbo, 192 px down, until 2026-12-02: the owner, «cae debajo de los otros»), always there (it folded to
