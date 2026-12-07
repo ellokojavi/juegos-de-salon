@@ -53,7 +53,8 @@ job's log, find the cause, fix it on the branch and push, without asking the own
 5. **Waiting for the merge** (D-400): right after turning on auto-merge, the session runs
    `node tools/agents/wait-pr.mjs <n>` in the background. It asks GitHub every minute and exits when
    the PR merges or closes, a required check goes red, or a conflict lasts three reads in a row (D-486): the only things that need
-   someone. It costs no tokens while it waits and works wherever `gh` does. The app's PR monitor
+   someone. A PR on which GitHub started no check at all in 10 minutes is woken once by updating its
+   branch (#2211's workflows never fired); still none, it exits with `no checks`. It costs no tokens while it waits and works wherever `gh` does. The app's PR monitor
    (`set_monitor` with `auto_fix` and `address_comments`, D-218) may also be turned on where available,
    for review comments, but a session no longer depends on it to learn of the merge. What happens
    after the merge no longer waits for anyone: `publish.yml` runs the tests and the end-to-end run on

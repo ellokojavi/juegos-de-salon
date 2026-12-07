@@ -6,7 +6,7 @@
 //
 //   node tools/agents/wait-pr.mjs <n> [--every 60] [--max-hours 2]
 //
-// It prints one line and exits: `merged`, `closed`, `failed: <check>`, `conflict` or `timeout`,
+// It prints one line and exits: `merged`, `closed`, `failed: <check>`, `conflict`, `no checks` or `timeout`,
 // with code 0 for merged and 1 otherwise, or `unreadable` (code 3) when GitHub could not be read
 // several times in a row. The session then checks on GitHub and does what follows.
 // It reads the PR with `gh pr view` and, where that fails (some cloud sessions refuse GitHub's
@@ -18,6 +18,9 @@
 // `conflict` for PRs that were mergeable (#919, #928). A conflict only in generated files (the
 // decisions index, docs/facts.json, the README's generated blocks) is resolved by sync-pr.mjs, once,
 // when run from the PR's own worktree, and the wait goes on (D-580); a real one is reported.
+// A PR on which GitHub started no check at all (#2211, 2026-12-07: not even its preview, for 43 minutes,
+// while other PRs ran) is woken once with `gh pr update-branch` after NO_CHECKS_MIN minutes, which sends
+// the event its workflows wait for; if that cannot wake it, `no checks` is reported instead of a silent timeout.
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { sync } from './sync-pr.mjs';
@@ -50,6 +53,14 @@ export function settle(seen, conflicts = 0) {
   if (seen !== 'conflict') return { stop: !!seen, conflicts: 0 };
   const n = conflicts + 1;
   return { stop: n >= CONFLICT_READS, conflicts: n };
+}
+
+/** Minutes an open PR may show no check at all before it is woken (and then reported). */
+export const NO_CHECKS_MIN = 10;
+
+/** Whether an open PR has waited NO_CHECKS_MIN minutes since `since` (ms) with no check started. */
+export function unstarted({ state, checks }, since, now = Date.now()) {
+  return state === 'OPEN' && !checks.length && now - since >= NO_CHECKS_MIN * 60 * 1000;
 }
 
 /** The checks `main` requires (D-216). */
@@ -118,12 +129,21 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!/^\d+$/.test(pr || '')) { console.error('usage: node tools/agents/wait-pr.mjs <n> [--every 60] [--max-hours 2]'); process.exit(2); }
   const every = arg('--every', 60) * 1000;
   const until = Date.now() + arg('--max-hours', 2) * 3600 * 1000;
-  let errors = 0, conflicts = 0, reds = 0, synced = false;
+  let errors = 0, conflicts = 0, reds = 0, synced = false, woken = false, since = Date.now();
   for (;;) {
     let seen = null;
     try {
       const r = read(pr);
       seen = outcome(r);
+      // No check started at all: wake the PR once by updating its branch; still nothing after that, say so
+      if (!seen && unstarted(r, since)) {
+        if (woken) seen = 'no checks';
+        else {
+          woken = true; since = Date.now();
+          try { execFileSync('gh', ['pr', 'update-branch', pr], { stdio: 'ignore' }); console.error(`wait-pr: no check started in ${NO_CHECKS_MIN} min; updated the branch to wake them`); }
+          catch (_) { seen = 'no checks'; }
+        }
+      }
       errors = 0;
       const h = holdRed(seen, reds);
       if (h.reds && !h.seen) console.error(`wait-pr: GitHub says ${seen} (${h.reds}/${FAILED_READS}); reading again to be sure it is this commit's`);
