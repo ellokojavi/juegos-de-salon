@@ -81,6 +81,17 @@ export function fromRemote(val) {
     .map(([id, c]) => ({ id, ...(c.from ? { from: c.from } : {}), ...(c.until ? { until: c.until } : {}) }));
 }
 
+/**
+ * The campaigns the owner archived in the panel (`archived: true`): already shown and put away, so their
+ * preview needs no lab key (the owner, 2026-12-06: the panel's previews of archived campaigns were empty
+ * in a browser without one). A campaign never on and not archived still previews only with a key (D-395).
+ */
+export function archivedFrom(val) {
+  if (!val || typeof val !== 'object' || Array.isArray(val)) return [];
+  return Object.entries(val).filter(([, c]) => c && c.archived === true).map(([id]) => id);
+}
+let archived = [];
+
 let remote = null;
 /** The queue this visit uses: Firebase's, or ACTIVE if it does not answer in time. Asked once per page. */
 export function loadActive({ fetchFn = globalThis.fetch, timeout = 2500 } = {}) {
@@ -90,7 +101,9 @@ export function loadActive({ fetchFn = globalThis.fetch, timeout = 2500 } = {}) 
       const t = setTimeout(() => ctl.abort(), timeout);
       const r = await fetchFn(REMOTE, { signal: ctl.signal, cache: 'no-store' });
       clearTimeout(t);
-      return (r.ok && fromRemote(await r.json())) || ACTIVE;
+      const val = r.ok ? await r.json() : null;
+      archived = archivedFrom(val);
+      return fromRemote(val) || ACTIVE;
     } catch (_) { return ACTIVE; }
   })();
   return remote;
@@ -910,9 +923,9 @@ export async function startSplash({ lang = 'es', search = globalThis.location?.s
     openSplash(ids[0], { lang, record: !forced });
     return ids.slice(0, 1);
   };
-  // A campaign that is not on previews only with a lab key (D-395). lab: #seccion-portada
+  // A campaign that is not on previews only with a lab key (D-395), unless the owner archived it. lab: #seccion-portada
   const active = automated ? [] : await loadActive();
-  if (forced && !active.some(a => a.id === forced)) return import('./lab-access.js').then(({ labAccess }) => labAccess()).then(yes => show(yes ? queue({ forced }) : []));
+  if (forced && !active.some(a => a.id === forced) && !archived.includes(forced)) return import('./lab-access.js').then(({ labAccess }) => labAccess()).then(yes => show(yes ? queue({ forced }) : []));
   // The games' launch flags, fresh (D-517): only a campaign that `requires` some asks
   const asks = active.some(a => CAMPAIGNS[a.id]?.requires);
   const flags = asks ? await import('./flags.js').then(m => m.loadFlags()).catch(() => ({})) : {};
