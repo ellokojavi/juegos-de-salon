@@ -16,7 +16,7 @@
     { "file": "public/labs/fourth-king/rules.js", "path": "LOCALES.*.ui.hoDrinkOne", "lang": "*", "reason": "One is the number of drinkers; {n} is SORBOS, a constant above 1." }
   ],
   "U-17": [
-    { "file": "public/assets/js/i18n.js", "path": "COMMON.*.rk.save*", "lang": "*", "reason": "The owner's own wording (2026-12-07, «🏅 Crear perfil y subir mi tiempo»): a full-width button alone on its row under a result (flag save-score-button), measured whole at 320 px in the three languages." },
+    { "file": "public/assets/js/i18n.js", "path": "COMMON.*.rk.save*", "lang": "*", "reason": "The owner's own wording (2026-12-07, «🏅 Crear perfil y subir mi tiempo»): a full-width button alone on its row under a result, measured whole at 320 px in the three languages." },
     { "file": "public/assets/js/how-to-play-facts.js", "path": "TEXTS.*.one", "lang": "*", "reason": "Not a button: its key «one» is the same as search.js's list button in public/assets." },
     { "file": "public/assets/js/search.js", "path": "TEXTS.*.one", "lang": "*", "reason": "A full-width row at the end of the search list (.buscar-todos), not a centered button: it may wrap with a long query." },
     { "file": "public/cup/rules.js", "path": "LOCALES.*.reportButton", "lang": "*", "reason": "A small text link (link-btn) at the bottom, the secondary kind U-17 allows to be longer." },

@@ -102,7 +102,7 @@ details.panel.rk-invita--destacada:not([open]) summary::after { content: none; }
 .rk-contar .rk-jugador { margin: 0; }
 @keyframes rk-contar-entra { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .rk-contar { animation: none; } }
-/* The big «🏅 Crear perfil y subir mi tiempo» under a result with no profile (flag save-score-button) */
+/* The big «🏅 Crear perfil y subir mi tiempo» under a result with no profile */
 .rk-guardar { margin: 0 0 14px; }
 .rk-guardar .rk-jugador { margin: 0; }
 
