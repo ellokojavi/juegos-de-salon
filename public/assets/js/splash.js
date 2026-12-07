@@ -524,15 +524,25 @@ function splashTracker(id) {
 
 const ROOT = new URL('../../', import.meta.url);
 
+/**
+ * Adds a stylesheet once. Resolves true once it is in (false if it failed): a launch draws nothing before
+ * its sheet is in, or its texts flashed unstyled over the home page before they hid (the owner, 2026-12-06).
+ */
+const styles = new Map();
 function loadStyle(href = new URL('assets/css/splash.css', ROOT), id = 'splash-css') {
-  if (document.getElementById(id)) return;
+  if (styles.has(id)) return styles.get(id);
+  const there = document.getElementById(id);
+  if (there) { const p = Promise.resolve(true); styles.set(id, p); return p; }
   // Versioned with the release (the meta set-version.py stamps): built here, not in the page's HTML, so the
   // content hashes do not reach it, and a browser kept the old splash.css next to the new splash.js (the
   // owner saw Sudoku's icon at its natural size in the panel's preview)
   const release = document.querySelector('meta[name="release"]')?.content;
   if (release) href.searchParams.set('v', release);
   const link = Object.assign(document.createElement('link'), { id, rel: 'stylesheet', href: href.href });
+  const p = new Promise(res => { link.onload = () => res(true); link.onerror = () => res(false); });
+  styles.set(id, p);
   document.head.append(link);
+  return p;
 }
 
 const node = (tag, cls, text) => {
@@ -747,9 +757,9 @@ export async function showSplash(id, { lang = 'es', record = true, onClose } = {
   if (c.look === 'launch') {
     // offline it could never load its clip: it waits for a visit with signal, unseen
     if (globalThis.navigator?.onLine === false) return;
-    loadStyle();
-    loadStyle(new URL('assets/css/splash-launch.css', ROOT), 'splash-launch-css');
-    const { showLaunch } = await import('./splash-launch.js');
+    // Both sheets in before anything is drawn; without them it waits for the next visit, unseen
+    const [base, own, { showLaunch }] = await Promise.all([loadStyle(), loadStyle(new URL('assets/css/splash-launch.css', ROOT), 'splash-launch-css'), import('./splash-launch.js')]);
+    if (!base || !own || document.querySelector('.splash-capa, .launch')) return;
     return showLaunch(id, c, { lang, record, onClose, h: {
       root: ROOT, lock: lockPage, track: record ? splashTracker(id) : () => {}, seen: () => markSeen(id), via: () => markVia(id),
       firstReach, whenVisible, pageState: () => pageState(), dwellBand, paused: param('paused') !== null,
