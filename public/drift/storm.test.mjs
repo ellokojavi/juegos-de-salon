@@ -1,4 +1,4 @@
-// The storm gauge (storm.js, lab `drift-storm`): where the bar goes under the HUD, and how full each tube is.
+// The storm gauge (storm.js): where the bar goes under the HUD, and how full each tube is.
 import assert from 'node:assert/strict';
 import { gaugeBox, tubeFills, STORM_LENGTH, STORM_LENGTHS } from './storm.js';
 

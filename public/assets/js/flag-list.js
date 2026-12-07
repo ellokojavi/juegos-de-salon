@@ -4,7 +4,6 @@
  * end-to-end scripts of every page (D-515). A new flag is a row here and its card in /labs/.
  */
 export const FLAGS = {
-  'drift-storm': '🛞 Derrape: the drift\'s charge as three big tubes of live current under the HUD, a bolt on the car at each level and each turbo, the turbo\'s name bigger and crackling; its length in the 🔧 panel',
   'drift-crowd': '🛞 Derrape: recorded applause at each grandstand and shouts from the fans by the road, near and far with the Doppler shift, in place of the filtered noise; the 🔧 panel can go back to the old sound',
   'zip-hard': '〰️ Zip: a 🔴 Hard mode on its own page, with walls the line cannot cross, more walls and fewer numbers each level',
   'chip-emoji': '🏆 Every game\'s top bar: when the game\'s name does not fit whole, its chip shows only its emoji, never a cut word like «La Co…» (D-630)',
