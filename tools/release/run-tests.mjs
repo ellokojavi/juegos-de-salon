@@ -4,7 +4,8 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 
-const files = execFileSync('git', ['ls-files', '*.test.mjs'], { encoding: 'utf8' }).split('\n').filter(Boolean);
+// (the new ones too, not yet added to git: a test written before `git add` was skipped without a word, 2026-12-07)
+const files = [...new Set(execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '*.test.mjs'], { encoding: 'utf8' }).split('\n').filter(Boolean))];
 const jobs = Number(process.env.JOBS) || availableParallelism();
 const ci = !!process.env.GITHUB_ACTIONS;
 const results = new Array(files.length);

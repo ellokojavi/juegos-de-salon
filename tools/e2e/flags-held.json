@@ -68,6 +68,9 @@
   "drift-crowd": {
     "state": "lab"
   },
+  "drift-board-cars": {
+    "state": "lab"
+  },
   "save-score-button": {
     "state": "off"
   }

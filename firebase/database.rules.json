@@ -1849,6 +1849,15 @@
           "co": {
             ".validate": "newData.isString() && newData.val().matches(/^[A-Z]{2}$/)"
           },
+          "c": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-z]{2,12}$/)"
+          },
+          "p": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-z]{2,12}$/)"
+          },
+          "num": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 99"
+          },
           "$other": {
             ".validate": false
           }

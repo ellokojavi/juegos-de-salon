@@ -146,7 +146,9 @@ export function choose({ rows = [], me = {}, virtual = [], n = RIVALS, easy = tr
 }
 
 /** A ghost as the board keeps it: its race, without the name (the board row carries it). */
-export const encode = ghost => JSON.stringify({ v: ghost.v, track: ghost.track, len: ghost.len, time: ghost.time, clock: ghost.clock, s: ghost.s, gates: ghost.gates, ...(ghost.colour ? { colour: ghost.colour } : {}), ...(ghost.pattern && ghost.pattern !== 'plain' ? { pattern: ghost.pattern } : {}), ...(ghost.co ? { co: ghost.co } : {}) });
+export const encode = ghost => JSON.stringify({ v: ghost.v, track: ghost.track, len: ghost.len, time: ghost.time, clock: ghost.clock, s: ghost.s, gates: ghost.gates, ...(ghost.colour ? { colour: ghost.colour } : {}), ...(ghost.pattern && ghost.pattern !== 'plain' ? { pattern: ghost.pattern } : {}), ...(ghost.co ? { co: ghost.co } : {}), ...(carNumber(ghost.number) ? { number: ghost.number } : {}) });
+/** A car's number (livery.js NUMBER), or null. */
+export const carNumber = n => (Number.isInteger(n) && n >= 1 && n <= 99 ? n : null);
 export function decode(text) {
   try { const o = JSON.parse(text); return o && typeof o === 'object' ? o : null; } catch (_) { return null; }
 }

@@ -87,7 +87,7 @@ export function boardRows({ real = [], virtual = [], names = [], me = { jid: nul
   const rows = [...real.map(r => ({ ...r, yo: !!me.jid && r.jid === me.jid })), ...stand].sort((a, b) => a.t - b.t);
   // The player's own time, if the board does not hold it yet (kept on this phone only)
   if (Number.isFinite(me.t) && !rows.some(r => r.yo)) {
-    rows.push({ jid: me.jid, t: me.t, n: me.n || '', co: me.co || '', yo: true });
+    rows.push({ jid: me.jid, t: me.t, n: me.n || '', co: me.co || '', ...(me.c ? { c: me.c, p: me.p } : {}), yo: true });
     rows.sort((a, b) => a.t - b.t);
   }
   rows.forEach((r, i) => { r.place = i + 1; });
