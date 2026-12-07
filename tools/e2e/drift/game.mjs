@@ -395,16 +395,16 @@ for (const width of [375, 320]) {
   ok(await b.until(`window.__drift.g.gate > ${gate0}`, 60000), `${width}: laps: a gate passed`);
   const flashes = JSON.parse(await b.evaluate('JSON.stringify(window.__flashes)'));
   ok(!flashes.some(f => f.includes('👻')), `${width}: laps: no 👻 split over the road, the standings say it (${JSON.stringify(flashes)})`);
-  // The drift's charge (the redesign, A2): the gauge shows how far it has gone, and lights with the turbo
+  // The drift's charge (the redesign, A2; the storm gauge since 2026-12-07, storm.js): the gauge shows it charging, then burning
   // (the run held still meanwhile, so the engine does not fire or drop the charge set here)
   // (and no turbo burning: the autopilot drifts by itself now and may have just fired one, which shows
   // the gauge lit, not charging; on CI's slower page it had, 2026-12-01)
   await b.evaluate('(g => { window.__drift.S.paused = true; g.mode = "play"; g.boost = 0; g.boostLevel = 0; g.drift = 1.2; g.driftLevel = 2; return 1 })(window.__drift.g)');
-  const charging = await b.until("!document.getElementById('turbo').hidden && document.getElementById('turbo').classList.contains('dr-turbo--ready')", 3000);
-  ok(charging, `${width}: drifting, the turbo gauge shows its charge` + (charging ? '' : ` (${await b.evaluate("JSON.stringify({ mode: window.__drift.g.mode, drift: window.__drift.g.drift, level: window.__drift.g.driftLevel, boost: window.__drift.g.boost, paused: window.__drift.S.paused, live: window.__drift.S.live, cls: document.getElementById('turbo').className, hidden: document.getElementById('turbo').hidden })")})`));
+  const charging = await b.until("!document.getElementById('storm').hidden && document.getElementById('storm').dataset.charge === 'charging'", 3000);
+  ok(charging, `${width}: drifting, the turbo gauge shows its charge` + (charging ? '' : ` (${await b.evaluate("JSON.stringify({ mode: window.__drift.g.mode, drift: window.__drift.g.drift, level: window.__drift.g.driftLevel, boost: window.__drift.g.boost, paused: window.__drift.S.paused, live: window.__drift.S.live, charge: document.getElementById('storm').dataset.charge, hidden: document.getElementById('storm').hidden })")})`));
   await b.shot(`turbo-${width}`);
   await b.evaluate('(g => { g.drift = 0; g.driftLevel = 0; g.boost = 0.8; g.boostLevel = 2; return 1 })(window.__drift.g)');
-  ok(await b.until("document.getElementById('turbo').classList.contains('dr-turbo--on')", 2000), `${width}: the turbo lights the gauge while it burns (${await b.evaluate("JSON.stringify({ mode: window.__drift.g.mode, boost: window.__drift.g.boost, cls: document.getElementById('turbo').className, hidden: document.getElementById('turbo').hidden })")})`);
+  ok(await b.until("document.getElementById('storm').dataset.charge === 'burning'", 2000), `${width}: the gauge burns with the turbo (${await b.evaluate("JSON.stringify({ mode: window.__drift.g.mode, boost: window.__drift.g.boost, charge: document.getElementById('storm').dataset.charge })")})`);
   await b.evaluate('window.__drift.S.paused = false; 1');
   // A turbo fired is a reward: its name pops over the car and the screen's edges flare in its colour
   ok(await b.until("!!document.querySelector('.dr-boom') && !!document.querySelector('.dr-flare')", 30000), `${width}: a turbo fired pops its name («${await b.evaluate("document.querySelector('.dr-boom')?.textContent || ''")}»)`);
@@ -430,13 +430,15 @@ for (const width of [375, 320]) {
   // The top widgets in line (the owner, 2026-12-02: «reorganizar los widgets superiores para que queden mejor
   // alineados»): the standings right under the clock and the lap; the note and the turbo's gauge in the gap
   // between the clock and ⏸, the turbo under the note; nothing touching anything else
-  const hud = JSON.parse(await b.evaluate(`(() => { const D = window.__drift; D.S.paused = true; const t = document.getElementById('turbo'), was = t.hidden; t.hidden = false;
-    const r = Object.fromEntries(['clock', 'gate', 'note', 'turbo', 'stand', 'btn-pause', 'btn-tune', 'map'].map(id => [id, (b => ({ l: b.left, t: b.top, r: b.right, b: b.bottom }))(document.getElementById(id).getBoundingClientRect())]));
-    t.hidden = was; D.S.paused = false; return JSON.stringify(r); })()`));
+  // (the storm gauge's bar where it was last drawn, in the stage's pixels: the stage fills the screen upright)
+  const hud = JSON.parse(await b.evaluate(`(() => { const D = window.__drift; D.S.paused = true;
+    const r = Object.fromEntries(['clock', 'gate', 'note', 'stand', 'btn-pause', 'btn-tune', 'map'].map(id => [id, (b => ({ l: b.left, t: b.top, r: b.right, b: b.bottom }))(document.getElementById(id).getBoundingClientRect())]));
+    const s = D.stormBox, at = document.getElementById('stage').getBoundingClientRect(); if (s) r.turbo = { l: at.left + s.left, t: at.top + s.top, r: at.left + s.right, b: at.top + s.bottom };
+    D.S.paused = false; return JSON.stringify(r); })()`));
   const apart = (a, c) => a.r <= c.l || c.r <= a.l || a.b <= c.t || c.b <= a.t;
   const ids = Object.keys(hud).filter(k => k !== 'btn-tune' || hud[k].r > hud[k].l);
   const touching = ids.flatMap((a, i) => ids.slice(i + 1).filter(c => !(a === 'gate' || c === 'gate') && !apart(hud[a], hud[c])).map(c => `${a}×${c}`));
-  ok(hud.stand.t - hud.gate.b <= 12 && hud.stand.t > hud.gate.b && hud.note.t < hud.clock.b && hud.note.l > hud.clock.r && hud.note.r < hud['btn-pause'].l && hud.turbo.t >= hud.note.b && !touching.length,
+  ok(hud.stand.t - hud.gate.b <= 12 && hud.stand.t > hud.gate.b && hud.note.t < hud.clock.b && hud.note.l > hud.clock.r && hud.note.r < hud['btn-pause'].l && !!hud.turbo && hud.turbo.t >= hud.note.b && !touching.length,
     `${width}: the top widgets in line: the standings under the clock, the note and the turbo between the clock and ⏸ (${touching.join(', ') || 'none touching'})`);
   await b.evaluate('window.__drift.drive(); 1');
   ok(await b.until("document.querySelector('#screen-result.active')", 8000), `${width}: ghost: the run reaches the result`);

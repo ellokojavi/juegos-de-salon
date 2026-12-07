@@ -1,11 +1,12 @@
 /**
- * Drift: the storm gauge (lab, `drift-storm`; the owner, 2026-12-07, «Tormenta» out of five electric
+ * Drift: the storm gauge (the owner, 2026-12-07, «Tormenta» out of five electric
  * variants in an artifact): the drift's charge as three big tubes of live current under the HUD, in
  * place of the three small pills (game.js `paintTurbo`). The current crawls along each tube as it fills,
  * a level reached flashes its tube and throws a small bolt down to the car, and a turbo fired strikes the
  * car with a branched bolt in its level's colour (the turbo's name pops as it hits, bigger and crackling,
  * with a white flash at levels 2 and 3), then the car crackles with current while the turbo burns and
- * the tubes drain. A charge lost fizzles grey. No numbers in the tubes (the owner).
+ * the tubes drain. A charge lost fizzles grey. No numbers in the tubes (the owner). Tried in the lab
+ * (`drift-storm`) and on for all the same day, in place of three small pills under the note.
  *
  * Its length is the 🔧 panel's «Largo de la barra de turbo» (`view.stormLength`, tuning.js); its
  * thickness follows it. It sits centred under whatever HUD is above it (the standings, the note, the
@@ -72,7 +73,7 @@ function flicker(seed, t, ms = 45) { let s = (Math.floor(t / ms) * 7919 + seed) 
  */
 export function storm(canvas, { quiet = () => false } = {}) {
   const ctx = canvas.getContext('2d');
-  let W = 0, H = 0, dpr = 1, box = null, boxAt = -1e9;
+  let W = 0, H = 0, dpr = 1, box = null, boxAt = -1e9, box_ = null;
   const sparks = [], minis = [], flashAt = [-1e9, -1e9, -1e9];
   let last = { level: 0, drift: 0, boost: 0 }, bmax = 1, fireAt = -1e9, fireLv = 1, lostAt = -1e9, lostFills = [0, 0, 0], popAt = -1e9;
 
@@ -106,6 +107,7 @@ export function storm(canvas, { quiet = () => false } = {}) {
     const { cx, cy, length, thick: Hh, seg: Wt } = box, x0 = cx - length / 2;
     const car = s.car || { x: W / 2, y: H * 0.6 }, roof = car.y - H * 0.07;
     const segX = i => x0 + i * (Wt + GAP);
+    box_ = { left: x0 - PAD, top: cy - Hh / 2 - PAD, right: x0 + length + PAD, bottom: cy + Hh / 2 + PAD };
 
     // What changed since the last frame
     if (s.drift > 0 && !(last.drift > 0)) popAt = now;
@@ -206,6 +208,8 @@ export function storm(canvas, { quiet = () => false } = {}) {
     fireAt = (frame.t ?? 0); fireLv = Math.max(1, Math.min(3, level));
     if (!quiet() && frame.car) spark(frame.car.x, frame.roof, fireLv, 18 + 8 * fireLv, 150, 0.6, 160);
   }
+  /** Where the bar was last drawn: { left, top, right, bottom } in CSS px, or null before the first. */
+  const drawn = () => box_;
   function reset() { sparks.length = 0; minis.length = 0; fireAt = lostAt = popAt = -1e9; last = { level: 0, drift: 0, boost: 0 }; frame.t = undefined; ctx.clearRect(0, 0, canvas.width, canvas.height); }
-  return { frame, fire, reset };
+  return { frame, fire, reset, box: drawn };
 }

@@ -119,7 +119,7 @@ export function save(view) {
  * Opens the panel. `view` is changed in place; `frameMs()` reads the last frame time; `onClose` runs
  * when it closes.
  */
-export function openTuning({ T, view, crowdLab = false, stormLab = false, frameMs, onClose = () => {} }) {
+export function openTuning({ T, view, crowdLab = false, frameMs, onClose = () => {} }) {
   document.querySelector('#tuning-layer')?.remove();
   const rows = [];
   // The stage: a new one starts a new run on it when the panel closes (the owner's track ideas, 2026-11-27)
@@ -201,7 +201,7 @@ export function openTuning({ T, view, crowdLab = false, stormLab = false, frameM
   const edgePush = slider(T.tuneEdgePush, () => view.edgePush, v => { view.edgePush = v; }, EDGE_RANGE[0], EDGE_RANGE[1], 5);
   const glowWidth = slider(T.tuneGlowWidth, () => view.glowWidth, v => { view.glowWidth = v; }, GLOW_WIDTHS[0], GLOW_WIDTHS[1], 0.02);
   const glowCurve = slider(T.tuneGlowCurve, () => view.glowCurve, v => { view.glowCurve = v; }, GLOW_CURVES[0], GLOW_CURVES[1], 0.5);
-  // The storm gauge's length (the lab's `drift-storm`, storm.js; the owner, 2026-12-07: «un control del tamaño de la barra»)
+  // The storm gauge's length (storm.js; the owner, 2026-12-07: «un control del tamaño de la barra»)
   const stormLength = slider(T.tuneStormLength, () => view.stormLength, v => { view.stormLength = v; }, STORM_LENGTHS[0], STORM_LENGTHS[1], STORM_LENGTHS[2]);
   const markOpacity = slider(T.tuneMarkOpacity, () => view.markOpacity, v => { view.markOpacity = v; }, OPACITY_RANGE[0], OPACITY_RANGE[1], 0.1);
   const cars = SLIDERS.map(([k, min, max, s]) => slider(k, () => TUNING[k], v => { TUNING[k] = v; }, min, max, s, DEFAULT_TUNING[k]));
@@ -227,7 +227,7 @@ export function openTuning({ T, view, crowdLab = false, stormLab = false, frameM
     el('div', { class: 'hoja-cabeza' }, el('h3', { id: 'tuning-title' }, T.tuneTitle),
       el('button', { type: 'button', class: 'icon-btn', 'aria-label': T.tuneClose, id: 'btn-tune-close', onClick: close }, '✕')),
     ...(crowdLab ? [el('p', { class: 'dr-tune-name' }, T.crowdLabel), crowds] : []),
-    ...(stormLab ? [stormLength] : []),
+    stormLength,
     frame,
     el('p', { class: 'dr-tune-name' }, T.tuneStage), stages,
     el('p', { class: 'dr-tune-name' }, T.sceneLabel), scenes, carUp,
