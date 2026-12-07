@@ -13,7 +13,7 @@ ok('spots only where the road ahead is open, inside the race', () => {
   assert.ok(sp.length > 10);
   for (const s of sp) assert.ok(s >= 2400 * 0.12 && s <= 2400 * 0.85 && !(s > 960 && s < 1340), `open at ${s}`);
 });
-ok('each guest once at most; both can show; never close together; places vary', () => {
+ok('each guest once at most; at least one always; both can show; never close together; places vary', () => {
   const where = { bird: new Set(), frog: new Set() }; let both = 0, none = 0;
   for (let k = 1; k < 400; k++) {
     const g = planGuests(pts, seeded(k));
@@ -22,7 +22,8 @@ ok('each guest once at most; both can show; never close together; places vary', 
     if (!g.length) none++;
     for (const x of g) where[x.kind].add(x.s);
   }
-  assert.ok(both > 40 && none > 40, `both ${both}, none ${none}`);
+  assert.equal(none, 0, 'never a race without a guest');
+  assert.ok(both > 100 && both < 300, `both ${both}`);
   assert.ok(where.bird.size > 10 && where.frog.size > 10, 'at many places');
 });
 ok('across, the bird flies on and the frog sits: never gone while in sight', () => {

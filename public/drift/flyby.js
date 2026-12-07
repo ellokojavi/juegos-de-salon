@@ -152,7 +152,7 @@ export function frogMesh(m, p, col) {
 /*
  * Where they show (the owner, 2026-12-06: «el pájaro debe poder aparecer en más de un lugar durante la carrera,
  * pero su aparición es una y de forma aleatoria… pueden aparecer la rana y el pájaro en la misma carrera, pero
- * nunca repetir la aparición»): each race draws, for each guest, whether it shows (GUEST_CHANCE) and where, a
+ * nunca repetir la aparición»): each race draws, for each guest, one always and the other by chance (GUEST_CHANCE), and where, a
  * spot of the road with an open view ahead; a guest shows once at most, and two never close together.
  */
 export const GUEST_CHANCE = 0.5, VIEW = 140, OPEN = 0.45, FROM = 0.12, TO = 0.85, APART = 0.25;
@@ -174,13 +174,14 @@ export function guestSpots(pts, open = OPEN) {
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 /**
- * The race's guests: [{ kind: 'bird' | 'frog', s }], each at most once, drawn with `rnd` (Math.random in play):
- * whether it shows, then a spot among `guestSpots`, far from the other guest's (APART of the road).
+ * The race's guests: [{ kind: 'bird' | 'frog', s }], each at most once, at least one, drawn with `rnd` (Math.random
+ * in play): which is sure, whether the other shows, then a spot among `guestSpots`, far from the other guest's (APART of the road).
  */
 export function planGuests(pts, rnd = Math.random) {
   const spots = guestSpots(pts), len = pts.at(-1).s, out = [];
-  for (const kind of rnd() < 0.5 ? ['bird', 'frog'] : ['frog', 'bird']) {
-    if (rnd() >= GUEST_CHANCE) continue;
+  // one of the two always shows (the owner, 2026-12-06: «always to see at least one»); the other, by chance
+  for (const [n, kind] of (rnd() < 0.5 ? ['bird', 'frog'] : ['frog', 'bird']).entries()) {
+    if (n > 0 && rnd() >= GUEST_CHANCE) continue;
     const free = spots.filter(s => out.every(o => Math.abs(o.s - s) >= len * APART));
     if (free.length) out.push({ kind, s: free[Math.floor(rnd() * free.length)] });
   }

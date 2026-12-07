@@ -560,4 +560,4 @@ None.
 
 ## Guests on the road (flyby.js)
 
-Once a race at most, each at a random spot whose road ahead is open (`guestSpots`): Aletazo's bird hops across about 55 m ahead, coming in from behind, and flies on; Croc's frog hops across far ahead and sits by the road. Either, both (a quarter of the road apart) or neither (`GUEST_CHANCE` each), never twice; once across, each goes only when the camera no longer sees it (the owner, 2026-12-06). 3D only. `?guest=bird` or `?guest=frog` shows one 2 s in.
+Once a race at most, each at a random spot whose road ahead is open (`guestSpots`): Aletazo's bird hops across about 55 m ahead, coming in from behind, and flies on; Croc's frog hops across far ahead and sits by the road. At least one every race, both half the time (`GUEST_CHANCE`, a quarter of the road apart), never twice; once across, each goes only when the camera no longer sees it (the owner, 2026-12-06). 3D only. `?guest=bird` or `?guest=frog` shows one 2 s in.
