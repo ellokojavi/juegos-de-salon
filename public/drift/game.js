@@ -98,10 +98,9 @@ const A = raceAudio();
 let crowdLab = false;
 const crowdOn = () => crowdLab && view.crowd !== 'old';
 flag('drift-crowd').then(on => { crowdLab = on; A.recorded(crowdOn()); }).catch(() => {});
-// The storm gauge (lab, `drift-storm`, storm.js; the owner, 2026-12-07): big tubes of current and a bolt
-// on the car at each turbo, in place of the three pills; its length is the 🔧 panel's
-let stormLab = false, gauge = null;
-flag('drift-storm').then(on => { stormLab = on; }).catch(() => {});
+// The drift's charge: the storm gauge (storm.js; the owner, 2026-12-07, for all the same day): big tubes of
+// current and a bolt on the car at each turbo, in place of the three pills it had until then; its length is the 🔧 panel's
+let gauge = null;
 const stillMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 /** The ghost: this run's recorder (none for a resumed run, which lost its start) and the record it races. */
 const G = { rec: recorder(), ghost: null, ghosts: [], own: null, recording: false, newRecord: false, board: null };
@@ -652,8 +651,7 @@ function play(e) {
     SFX.pass(); vibrate([20, 30, 20 * e.level]);
     const streak = e.streak >= 2 ? fmt(e.streak >= 5 ? T.streakBig : T.streak, { n: e.streak }) : '';
     // (the storm gauge: the bolt strikes first, and the name pops as it lands, bigger and crackling)
-    if (stormLab) { gauge?.fire(e.level); setTimeout(() => boom(e.level, streak, T[`turbo${e.level}`], true), 80); }
-    else boom(e.level, streak);
+    gauge?.fire(e.level); setTimeout(() => boom(e.level, streak, T[`turbo${e.level}`], true), 80);
   }
   // What lies on the road (pickups.js): a pad fires the turbo, its name over the car (a long pad and the arch, level 3's flare)
   else if (e.type === 'pickup') { SFX.pass(); vibrate(e.kind === 'short' ? [20, 30, 20] : [20, 30, 60]); boom(e.kind === 'short' ? 1 : 3, '', e.kind === 'arch' ? T.arch : e.kind === 'long' ? T.padLong : T.padShort); }
@@ -679,7 +677,7 @@ function boom(level, streak = '', name = T[`turbo${level}`], zap = false) {
   const stage = $('#stage');
   stage.querySelectorAll('.dr-boom, .dr-flare').forEach(x => x.remove());
   const flare = el('div', { class: `dr-flare dr-flare--${level}`, 'aria-hidden': 'true' });
-  // (the storm gauge's, lab `drift-storm`: a third bigger and crackling, a white flash at levels 2 and 3)
+  // (a drift's turbo, with the storm gauge: bigger and crackling, a white flash at levels 2 and 3; a pad's stays as it was)
   const word = el('div', { class: `dr-boom dr-boom--${level}` + (zap ? ' dr-boom--zap' : ''), 'aria-hidden': 'true' }, name, ...(streak ? [el('small', { class: 'dr-streak' }, streak)] : []));
   const white = zap && level >= 2 && !stillMotion() ? [el('div', { class: 'dr-flare dr-flare--white', 'aria-hidden': 'true' })] : [];
   stage.append(flare, ...white, word);
@@ -704,7 +702,7 @@ function paintHud(ghost = null) {
   $('#gate').textContent = laps > 1 ? fmt(T.lapOf, { n: Math.min(g.lap + 1, laps), total: laps }) : fmt(T.gateOf, { n: Math.min(g.gate + 1, total), total });
   // (no 👻 gap under the clock since 2026-12-02: the standings say it, the owner)
   paintNote(g);
-  paintTurbo(g);
+  paintStorm(g);
   paintStandings(g);
 }
 
@@ -783,31 +781,18 @@ function finalStandings(g) {
   }
 }
 
-/** The drift's charge: each segment filled as far as the drift has gone toward its level; lit while the turbo burns. */
-function paintTurbo(g) {
-  if (stormLab) { $('#turbo').hidden = true; paintStorm(g); return; }
-  const box = $('#turbo'), L = E.TUNING.driftLevels, on = g.boost > 0;
-  const show = g.mode === 'play' && (g.drift > 0 || on);
-  box.hidden = !show;
-  if (!show) return;
-  [...box.children].forEach((seg, i) => {
-    const from = i ? L[i - 1] : 0, fill = on ? (i < g.boostLevel ? 1 : 0) : Math.max(0, Math.min(1, (g.drift - from) / (L[i] - from)));
-    seg.style.setProperty('--fill', `${Math.round(fill * 100)}%`);
-  });
-  box.classList.toggle('dr-turbo--on', on);
-  box.classList.toggle('dr-turbo--ready', !on && g.driftLevel > 0);
-}
-
 /** A box of the HUD in the stage's own pixels (offsets, so a stage turned sideways measures the same). */
 function boxIn(node, stage) {
   let left = 0, top = 0;
   for (let n = node; n && n !== stage; n = n.offsetParent) { left += n.offsetLeft; top += n.offsetTop; }
   return { left, top, right: left + node.offsetWidth, bottom: top + node.offsetHeight };
 }
-/** The storm gauge (storm.js), under the HUD: the clock, the standings, the note and the edge's buttons. */
+/** The drift's charge, the storm gauge (storm.js), under the HUD: the clock, the standings, the note and the edge's buttons. */
 function paintStorm(g) {
   const stage = $('#stage'), canvas = $('#storm');
   canvas.hidden = false;
+  // (what it shows, for the tests: charging, burning or idle)
+  canvas.dataset.charge = g.mode !== 'play' ? 'idle' : g.drift > 0 ? 'charging' : g.boost > 0 ? 'burning' : 'idle';
   gauge ||= storm(canvas, { quiet: stillMotion });
   gauge.frame({
     now: performance.now(), on: g.mode === 'play', drift: g.drift, level: g.driftLevel, boost: g.boost, boostLevel: g.boostLevel,
@@ -1061,7 +1046,7 @@ function init() {
     S.paused = true; input?.release();
     // (a count under way stops with it; closing the panel counts again)
     if (cancelCountdown()) { S.live = true; S.counting = false; }
-    openTuning({ T, view, crowdLab, stormLab, frameMs: () => S.frameMs, onClose: () => {
+    openTuning({ T, view, crowdLab, frameMs: () => S.frameMs, onClose: () => {
       A.recorded(crowdOn());
       S.tuned = S.tuned || isTuned(view); renderTunedSlot(); renderHow();
       // Another stage picked in the panel: a new run on it (the day's, once its pool is here)
@@ -1096,6 +1081,8 @@ window.__drift = {
   get heardCrowds() { return (heard().crowds || []).length; },
   /** Whether this phone has the lab's `drift-crowd` (the crowds heard only then). */
   get crowdLab() { return crowdLab; },
+  /** Where the storm gauge's bar was last drawn (CSS px in the stage), for the tests. */
+  get stormBox() { return gauge?.box() || null; },
   get g() { return S.g; },
   /** The rivals found for the cover's stage: { rivals: [{ kind, name, t, ghost }], rank, profile } or null while looking. */
   get rivals() { return RV.data; },
