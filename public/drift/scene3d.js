@@ -28,6 +28,7 @@ import { heightAt } from './relief.js';
 import { current as livery, key as liveryKey, COLOURS as PAINTS, ghostCarKey } from './livery.js';
 import { addProp, addStand, addPit, PIT_TOP, personMesh, crewMesh, pitFanMesh, marshalMesh, archMesh, padsMesh, bannerMesh } from './props3d.js';
 import { cheer, FLASH_LIFE } from './cheer.js';
+import { flybyPlan, flybyPose, birdMesh, frogPlan, frogPose, frogMesh, planGuests, FLY_S, FROG_S } from './flyby.js';
 import { ghostLabel } from './ghost-label.js';
 import { SWING, SWING_M, left } from './finale.js';
 import { paceNotes } from './notes.js';
@@ -761,6 +762,10 @@ export function headFlare(lights) {
 
 /* ---------------- The scene ---------------- */
 export function escena3d(canvas) {
+  // Aletazo's bird, once a race (flyby.js): when it starts (race s), its plan once started
+  let guests = { g: null, list: [] };
+  const BIRD = { body: rgb('#ffd23f'), belly: rgb('#ff9a1a'), beak: rgb('#ff7a1a'), tail: rgb('#ff2e88'), wing: rgb('#2ee6d6'), eye: [1, 1, 1] };
+  const FROG = { head: rgb('#5de65a'), leg: rgb('#2eb840'), arm: rgb('#46d654'), shirt: rgb('#2563eb'), band: rgb('#60a5fa'), eye: [1, 1, 1], pupil: rgb('#150726'), cheek: rgb('#ff76a8') };
   let world = null, carBufs = null, carKey = '', gateBufs = null, dyn = null, fanBufs = null, fanKey = '', crewBufs = null, pitFanBufs = null, crewColour = '', flagBufs = null, pickBufs = null, ghostBufs = null, bannerBufs = null, waterBuf = null, glowBuf = null, cheerRun = null, cheerOff = 0, back = null;
   const crowd = cheer();
   const R = renderer(canvas, {
@@ -1295,6 +1300,33 @@ export function escena3d(canvas) {
     for (let i = ghosts.length; i < labels.length; i++) labels[i]?.hide();
 
     // The particles last: camera-facing squares, with the boost's flame behind the car
+    // The race's guests (flyby.js): Aletazo's bird and Croc's frog, each once at most, at a random open spot
+    // on every track (viewOpts.guest: 'bird' or 'frog' shows that one 2 s in, for a test or a look)
+    if (g.mode === 'play') {
+      if (guests.g !== g) {
+        const forced = viewOpts.guest ? [{ kind: viewOpts.guest, t: 2 }] : null;
+        guests = { g, list: (forced || planGuests(g.track.pts)).map(q => ({ ...q, plan: null, gone: false, unseen: 0 })) };
+      }
+      // (its spot reached: a circuit's car starts at the end of the lap's numbering, so the spot is a window, not a mark)
+      const ts = g.t / 1000, sNow = g.progress || 0;
+      for (const q of guests.list) {
+        if (q.gone) continue;
+        const frog = q.kind === 'frog';
+        if (!q.plan && (q.t != null ? ts >= q.t : ts > 3 && sNow >= q.s && sNow < q.s + 60)) q.plan = { ...(frog ? frogPlan : flybyPlan)(g.track.pts, g.idx || 0, ge, Math.random() < 0.5 ? 1 : -1, car.speed || 0), t0: ts };
+        if (!q.plan) continue;
+        const bp = (frog ? frogPose : flybyPose)(q.plan, ts - q.plan.t0);
+        if (!bp) continue;
+        // Once across, it goes only out of sight: behind the camera or off the screen for a moment (never vanishing in view)
+        if (ts - q.plan.t0 > (frog ? FROG_S : FLY_S)) {
+          const w = vp[3] * bp.x + vp[7] * bp.y + vp[11] * bp.z + vp[15];
+          const nx = (vp[0] * bp.x + vp[4] * bp.y + vp[8] * bp.z + vp[12]) / w, ny = (vp[1] * bp.x + vp[5] * bp.y + vp[9] * bp.z + vp[13]) / w;
+          q.unseen = w > 0.1 && Math.abs(nx) < 1.25 && Math.abs(ny) < 1.25 ? 0 : q.unseen + dt;
+          if (q.unseen > 0.3 || ts - q.plan.t0 > 40) { q.gone = true; continue; }
+        }
+        if (!dyn.bird) dyn.bird = R.buffer(null, true);
+        R.upload(dyn.bird, frog ? frogMesh(new Mesh(), bp, FROG) : birdMesh(new Mesh(), bp, BIRD)); R.draw(dyn.bird, {});
+      }
+    }
     const rx = -sa, ry = ca;                       // the camera's right, flat
     const m = new Mesh();
     // A soft puff: ten sides facing the camera, its colour at the centre and clear at its rim (the
@@ -1415,5 +1447,5 @@ export function escena3d(canvas) {
     const nx = (vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / w, ny = (vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / w;
     return { x: (nx + 1) / 2 * W, y: (1 - ny) / 2 * H };
   }
-  return { draw, resize, dispose, carAt, kind: '3d', stats: () => ({ weather, hour, backdrop: back ? { peaks: back.peaks, volcano: !!back.volcano, solid: back.solid?.count || 0, glow: back.glow?.count || 0, haze: back.haze?.count || 0 } : null, chunks: world?.chunks.length || 0, flashes: crowd.flashes.length, smoke: crowd.smoke.length, banners: world?.banners.length || 0, dirt: !!world?.dirt, fans: world ? world.fans.filter(f => crowd.shown(f)).length : 0, ducking: world ? world.fans.filter(f => crowd.state(f) === 'duck').length : 0 }), camAngle: () => cam.a };
+  return { draw, resize, dispose, carAt, kind: '3d', stats: () => ({ guests: guests.list.map(q => ({ kind: q.kind, s: q.s, on: !!q.plan && !q.gone, gone: q.gone })), weather, hour, backdrop: back ? { peaks: back.peaks, volcano: !!back.volcano, solid: back.solid?.count || 0, glow: back.glow?.count || 0, haze: back.haze?.count || 0 } : null, chunks: world?.chunks.length || 0, flashes: crowd.flashes.length, smoke: crowd.smoke.length, banners: world?.banners.length || 0, dirt: !!world?.dirt, fans: world ? world.fans.filter(f => crowd.shown(f)).length : 0, ducking: world ? world.fans.filter(f => crowd.state(f) === 'duck').length : 0 }), camAngle: () => cam.a };
 }
