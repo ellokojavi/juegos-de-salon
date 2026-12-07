@@ -25,6 +25,14 @@ for (const width of [390, 320]) {
   ok(await b.evaluate("!document.getElementById('storm').hidden && document.getElementById('turbo').hidden"), `${width}: drifting, the storm gauge shows in place of the pills`);
   await b.shot(`storm-charge-${width}`);
   ok(await b.until("!!document.querySelector('.dr-boom--zap')", 60000), `${width}: a turbo fired pops its name crackling («${await b.evaluate("document.querySelector('.dr-boom')?.textContent || ''")}»)`);
+  // The widest name, level 3's, at its biggest (×1.15 its scale, the pop's peak) stays inside the screen
+  // (U-10: it ran off at 390 and 320 px while being tuned), and is never smaller than today's (the owner wants it bigger)
+  const peak = JSON.parse(await b.evaluate(`(() => {
+    const at = zap => { const d = document.createElement('div'); d.className = 'dr-boom dr-boom--3' + (zap ? ' dr-boom--zap' : ''); d.style.animation = 'none'; d.textContent = window.__drift.T?.turbo3 || '¡Mega turbo!'; document.getElementById('stage').append(d);
+      const w = Math.round(d.offsetWidth * parseFloat(getComputedStyle(d).getPropertyValue('--k')) * 1.15); d.remove(); return w; };
+    return JSON.stringify({ zap: at(true), today: at(false), vw: innerWidth });
+  })()`));
+  ok(peak.zap <= peak.vw && peak.zap >= peak.today, `${width}: «¡Mega turbo!» crackling at its peak fits the screen and is not smaller than today's (${peak.zap} px, today ${peak.today}, screen ${peak.vw})`);
   // The 🔧 panel: the bar's length, kept on this phone
   await b.evaluate("document.getElementById('btn-tune').click(); 1");
   ok(await b.until("[...document.querySelectorAll('#tuning-layer input[type=range]')].some(i => /barra de turbo/.test(i.getAttribute('aria-label')))", 3000), `${width}: the 🔧 panel offers «Largo de la barra de turbo»`);
