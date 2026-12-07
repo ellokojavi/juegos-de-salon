@@ -428,7 +428,25 @@ Spec and design: [docs/games/wobbles.md](docs/games/wobbles.md)
 
 > **Launched 2026-12-05** (16:53 Pacific; flag `drift`, D-517's way): the home page, the search, Rankings, La Copa and Uno al día (from 2026-12-06).
 
-An arcade time trial for one player, in 3D from behind the car: one finger drives, the car drifts through every bend by itself and the drift charges a turbo. Two laps of the week's course, between barriers, against three rivals from its ranking (or your own ghost); a new course every Sunday at midnight Pacific. Rankings keeps one table over every week (the score and the time scaled to an 80 s course). It moved from `/labs/drift/` to `/drift/` (the old path is a bridge). Spec: [docs/games/drift.md](docs/games/drift.md).
+An arcade time trial for one player, in 3D from behind the car: one finger drives, the car drifts through every bend by itself and the drift charges a turbo. Two laps of the week's course, between barriers, against three rivals from its ranking (or your own ghost); a new course every Sunday at midnight Pacific. Rankings keeps one table over every week (the score and the time scaled to an 80 s course). It moved from `/labs/drift/` to `/drift/` (the old path is a bridge).
+
+- **One thumb**: slide it sideways to steer, down to brake; the car accelerates by itself. Steer hard into a bend and it drifts, charging the turbo; chained turbos with no hit build a streak.
+- **The week's course**: a circuit or a special stage (A to B), with hills, jumps, dirt and pace notes that show each bend about 2.5 s ahead. The sky follows the phone's own hour, from dawn to night.
+- **Rivals**: the cover picks three from the ranking (or your own ghost), raced as ghost cars; times to the hundredth.
+- **Upright or sideways**, the player's choice on the cover. In three languages.
+
+<!-- generated: screenshots:derrape -->
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/drift/01-cover.png" width="180" alt="The cover: the week's course and three rivals"><br><sub>The cover: the week's course and three rivals</sub></td>
+    <td align="center"><img src="docs/screenshots/drift/02-race.png" width="180" alt="Racing the rivals"><br><sub>Racing the rivals</sub></td>
+    <td align="center"><img src="docs/screenshots/drift/03-result.png" width="180" alt="Result against the rivals"><br><sub>Result against the rivals</sub></td>
+    <td align="center"><img src="docs/screenshots/drift/04-ranking.png" width="180" alt="The week's ranking on the cover"><br><sub>The week's ranking on the cover</sub></td>
+  </tr>
+</table>
+<!-- /generated -->
+
+Spec: [docs/games/drift.md](docs/games/drift.md)
 
 ## 🍹 Julep (Julepe)
 

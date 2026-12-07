@@ -2055,6 +2055,7 @@
     "tools/e2e/visual-coverage.test.mjs",
     "tools/e2e/visual-refs.test.mjs",
     "tools/firebase/archive.test.mjs",
+    "tools/firebase/drift-week-check.test.mjs",
     "tools/firebase/launch.test.mjs",
     "tools/firebase/memory-points-x10.test.mjs",
     "tools/firebase/rankings-history.test.mjs",
@@ -2718,6 +2719,6 @@
     "julepe": 10,
     "cuarto-rey": 12,
     "wobbles": 0,
-    "drift": 0
+    "drift": 4
   }
 }
