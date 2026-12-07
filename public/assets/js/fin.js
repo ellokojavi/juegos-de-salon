@@ -9,8 +9,8 @@
  * A Cup day has no exit here: its only way out is back to the board, the Cup's home.
  *
  * Under the exits of a game played on its own (`suelto`, `lab`), behind the lab flag
- * `solo-result-today-card` (#1597): one cyan line to today's Uno al día game, for whoever has not
- * played it yet (`todayLine` in uno-al-dia-ui.js). Never on a cover (`portada`), in Uno al día
+ * `solo-result-today-card` (#1597): Uno al día's ticket, its card in small with a line by the player's
+ * place in the month, for whoever has not played today's game yet (`todayLine` in uno-al-dia-ui.js). Never on a cover (`portada`), in Uno al día
  * (`?today`, or the `hoy` context) or in La Copa (a Cup day has no exits here; the podium is `podio`).
  * lab: #seccion-solo-result-today-card
  */
@@ -48,6 +48,9 @@ async function addTodayLine(caja, { lang, raiz }) {
     if (!(await flag('solo-result-today-card'))) return;
     const { todayLine } = await import('./uno-al-dia-ui.js');
     const linea = todayLine({ lang, raiz });
-    if (linea && !caja.querySelector('.uad-fin')) caja.append(linea);
+    if (!linea || caja.querySelector('.uad-fin')) return;
+    caja.append(linea);
+    // Its line by the player's place in the month, once the server answers
+    import('./uad-place.js').then(m => m.ticketPlace(linea, { lang })).catch(() => {});
   } catch (_) { /* without it the result is as always */ }
 }

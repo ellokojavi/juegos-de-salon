@@ -1,6 +1,6 @@
 // 📅 Today's Uno al día under the result of a game played on its own (lab flag `solo-result-today-card`, #1597):
 // Reinas on /queens/, given up to its result. With the flag held off (what players see) there is no line; with it on
-// (localhost holds the lab key), one cyan line under «Volver al menú» names today's game and opens it, not on the
+// (localhost holds the lab key), Uno al día's ticket under «Volver al menú» names today's game and opens it, not on the
 // cover, and gone once today's game is on this phone. Spanish at 390 px and English at 320 px. Prints ✗ if anything fails.
 import { output } from '../output.mjs';
 import { launch, E2E_DAY } from '../cdp.mjs';
@@ -16,8 +16,10 @@ const ok = (cond, msg) => { console.log(`${cond ? '✓' : '✗'} ${msg}`); if (!
 const today = juegoDel(E2E_DAY);
 const j = JUEGOS_DIA.find(x => x.id === today);
 const nameOf = lang => { const n = ALL_GAMES.find(g => g.id === today)?.name || j.name; return `${j.emoji} ${n[lang] || n.es}`; };
-const LINE = { es: `📅 Uno al día de hoy: ${nameOf('es')}`, en: `📅 Today's One a Day: ${nameOf('en')}` };
-const PLAY = { es: '· Jugar', en: '· Play' };
+// A phone that never played this month: today's game and the invitation to the month's leaderboard
+const LINE = { es: `Hoy toca ${nameOf('es')}. Tu primer día ya te pone en el ranking del mes.`, en: `Today it's ${nameOf('en')}. Your first day puts you on this month's leaderboard.` };
+const NAME = { es: 'Uno al día', en: 'One a Day' };
+const PLAY = { es: '▶ Jugar hoy', en: '▶ Play today' };
 
 for (const [lang, width] of [['es', 390], ['en', 320]]) {
   const b = await launch({ dir: `${OUT}/p-${lang}`, out: OUT, width, height: 812, clock: true });
@@ -53,17 +55,17 @@ for (const [lang, width] of [['es', 390], ['en', 320]]) {
     await toResult();
     ok(await b.until(`!!document.querySelector('#fin-salidas .uad-fin')`, 5000), `${lang}: flag on, the line comes under the exits`);
     const r = JSON.parse(await ev(`(()=>{const a=document.querySelector('.uad-fin'),m=document.getElementById('btn-fin-menu'),ir=a.querySelector('.uad-fin-ir'),ra=a.getBoundingClientRect(),rm=m.getBoundingClientRect();
-      return JSON.stringify({txt:a.querySelector('.uad-fin-txt').textContent, ir:ir.textContent, href:a.getAttribute('href'), after:ra.top>=rm.bottom, gap:Math.round(ra.top-rm.bottom), h:ra.height, l:ra.left, rr:innerWidth-ra.right,
+      return JSON.stringify({txt:a.querySelector('.uad-fin-msg').textContent, name:a.querySelector('.uad-fin-n').textContent, mes:!!a.querySelector('.uad-fin-mes'), ir:ir.textContent, href:a.getAttribute('href'), after:ra.top>=rm.bottom, gap:Math.round(ra.top-rm.bottom), h:ra.height, l:ra.left, rr:innerWidth-ra.right,
         color:getComputedStyle(ir).color, btn:a.classList.contains('btn'), yellow:[...document.querySelectorAll('.btn--yellow')].filter(x=>x.offsetParent).length, hscroll:document.documentElement.scrollWidth>innerWidth,
-        cut:a.querySelector('.uad-fin-txt').scrollWidth>a.querySelector('.uad-fin-txt').clientWidth})})()`));
+        bg:getComputedStyle(a).backgroundImage, cut:a.querySelector('.uad-fin-msg').scrollWidth>a.querySelector('.uad-fin-msg').clientWidth})})()`));
     console.log(`  ${lang} ${width}px: «${r.txt} ${r.ir}» ${r.h}px tall, ${r.gap}px under «Volver al menú», margins ${Math.round(r.l)}/${Math.round(r.rr)}px, name cut: ${r.cut}`);
     ok(r.txt === LINE[lang], `${lang}: it names today's game (${r.txt})`);
-    ok(r.ir === PLAY[lang], `${lang}: and says ${PLAY[lang]}`);
+    ok(r.name.includes(NAME[lang]) && r.mes, `${lang}: it says ${NAME[lang]} and wears the month's tab, so it is not one more game`);
+    ok(r.ir === PLAY[lang], `${lang}: and its chip says ${PLAY[lang]}`);
     ok(new RegExp(`${ALL_GAMES.find(g => g.id === today)?.slug || ''}.*[?&]today`).test(r.href), `${lang}: it opens today's game in Uno al día (${r.href})`);
     ok(r.after && r.gap >= 8, `${lang}: under «Volver al menú», with its gap (${r.gap} px)`);
-    // One line at 390 px; at 320 a long name may take a second one, never cut
-    ok(r.h >= 44 && r.h < (width >= 390 ? 60 : 80) && !r.cut, `${lang}: ${width >= 390 ? 'one line' : 'at most two lines'}, nothing cut, 44 px or more to tap (${r.h} px)`);
-    ok(r.color === 'rgb(46, 230, 214)' && !r.btn, `${lang}: «Jugar» in cyan, not a button (C-19)`);
+    ok(r.h >= 60 && r.h < 200 && !r.cut, `${lang}: a ticket, nothing cut (${r.h} px)`);
+    ok(/gradient/.test(r.bg) && !r.btn, `${lang}: the home card's gradient, not a button (C-19)`);
     ok(r.yellow <= 1, `${lang}: still one yellow button on the result`);
     ok(!r.hscroll, `${lang}: no sideways scroll at ${width} px`);
     ok(Math.abs(r.l - r.rr) <= 1, `${lang}: even margins`);
