@@ -81,6 +81,17 @@ export function fromRemote(val) {
     .map(([id, c]) => ({ id, ...(c.from ? { from: c.from } : {}), ...(c.until ? { until: c.until } : {}) }));
 }
 
+/**
+ * The campaigns the owner archived in the panel (`archived: true`): already shown and put away, so their
+ * preview needs no lab key (the owner, 2026-12-06: the panel's previews of archived campaigns were empty
+ * in a browser without one). A campaign never on and not archived still previews only with a key (D-395).
+ */
+export function archivedFrom(val) {
+  if (!val || typeof val !== 'object' || Array.isArray(val)) return [];
+  return Object.entries(val).filter(([, c]) => c && c.archived === true).map(([id]) => id);
+}
+let archived = [];
+
 let remote = null;
 /** The queue this visit uses: Firebase's, or ACTIVE if it does not answer in time. Asked once per page. */
 export function loadActive({ fetchFn = globalThis.fetch, timeout = 2500 } = {}) {
@@ -90,7 +101,9 @@ export function loadActive({ fetchFn = globalThis.fetch, timeout = 2500 } = {}) 
       const t = setTimeout(() => ctl.abort(), timeout);
       const r = await fetchFn(REMOTE, { signal: ctl.signal, cache: 'no-store' });
       clearTimeout(t);
-      return (r.ok && fromRemote(await r.json())) || ACTIVE;
+      const val = r.ok ? await r.json() : null;
+      archived = archivedFrom(val);
+      return fromRemote(val) || ACTIVE;
     } catch (_) { return ACTIVE; }
   })();
   return remote;
@@ -511,15 +524,25 @@ function splashTracker(id) {
 
 const ROOT = new URL('../../', import.meta.url);
 
+/**
+ * Adds a stylesheet once. Resolves true once it is in (false if it failed): a launch draws nothing before
+ * its sheet is in, or its texts flashed unstyled over the home page before they hid (the owner, 2026-12-06).
+ */
+const styles = new Map();
 function loadStyle(href = new URL('assets/css/splash.css', ROOT), id = 'splash-css') {
-  if (document.getElementById(id)) return;
+  if (styles.has(id)) return styles.get(id);
+  const there = document.getElementById(id);
+  if (there) { const p = Promise.resolve(true); styles.set(id, p); return p; }
   // Versioned with the release (the meta set-version.py stamps): built here, not in the page's HTML, so the
   // content hashes do not reach it, and a browser kept the old splash.css next to the new splash.js (the
   // owner saw Sudoku's icon at its natural size in the panel's preview)
   const release = document.querySelector('meta[name="release"]')?.content;
   if (release) href.searchParams.set('v', release);
   const link = Object.assign(document.createElement('link'), { id, rel: 'stylesheet', href: href.href });
+  const p = new Promise(res => { link.onload = () => res(true); link.onerror = () => res(false); });
+  styles.set(id, p);
   document.head.append(link);
+  return p;
 }
 
 const node = (tag, cls, text) => {
@@ -734,9 +757,9 @@ export async function showSplash(id, { lang = 'es', record = true, onClose } = {
   if (c.look === 'launch') {
     // offline it could never load its clip: it waits for a visit with signal, unseen
     if (globalThis.navigator?.onLine === false) return;
-    loadStyle();
-    loadStyle(new URL('assets/css/splash-launch.css', ROOT), 'splash-launch-css');
-    const { showLaunch } = await import('./splash-launch.js');
+    // Both sheets in before anything is drawn; without them it waits for the next visit, unseen
+    const [base, own, { showLaunch }] = await Promise.all([loadStyle(), loadStyle(new URL('assets/css/splash-launch.css', ROOT), 'splash-launch-css'), import('./splash-launch.js')]);
+    if (!base || !own || document.querySelector('.splash-capa, .launch')) return;
     return showLaunch(id, c, { lang, record, onClose, h: {
       root: ROOT, lock: lockPage, track: record ? splashTracker(id) : () => {}, seen: () => markSeen(id), via: () => markVia(id),
       firstReach, whenVisible, pageState: () => pageState(), dwellBand, paused: param('paused') !== null,
@@ -910,9 +933,9 @@ export async function startSplash({ lang = 'es', search = globalThis.location?.s
     openSplash(ids[0], { lang, record: !forced });
     return ids.slice(0, 1);
   };
-  // A campaign that is not on previews only with a lab key (D-395). lab: #seccion-portada
+  // A campaign that is not on previews only with a lab key (D-395), unless the owner archived it. lab: #seccion-portada
   const active = automated ? [] : await loadActive();
-  if (forced && !active.some(a => a.id === forced)) return import('./lab-access.js').then(({ labAccess }) => labAccess()).then(yes => show(yes ? queue({ forced }) : []));
+  if (forced && !active.some(a => a.id === forced) && !archived.includes(forced)) return import('./lab-access.js').then(({ labAccess }) => labAccess()).then(yes => show(yes ? queue({ forced }) : []));
   // The games' launch flags, fresh (D-517): only a campaign that `requires` some asks
   const asks = active.some(a => CAMPAIGNS[a.id]?.requires);
   const flags = asks ? await import('./flags.js').then(m => m.loadFlags()).catch(() => ({})) : {};

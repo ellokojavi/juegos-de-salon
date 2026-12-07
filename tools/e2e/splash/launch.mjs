@@ -43,8 +43,12 @@ for (const id of ids) {
   // 1. Whole
   await b.open(`${SITE}/?test`, 1500);
   await reset(b);
+  // The moment the layer enters the page its own sheet must already be in: drawn before it, its texts
+  // flashed unstyled over the home page and hid again (the owner, 2026-12-06)
+  await b.evaluate(`window.__styledAtStart = null; new MutationObserver((ms, o) => { if (document.querySelector('.launch')) { window.__styledAtStart = !!document.getElementById('splash-launch-css')?.sheet && getComputedStyle(document.querySelector('.launch-line')).opacity === '0'; o.disconnect(); } }).observe(document.body, { childList: true }); 1`);
   await open(b, id);
   await b.until(`!!document.querySelector('.launch-ready.on')`, 6000);
+  ok(await b.evaluate(`window.__styledAtStart === true`), `${id}: drawn only once its stylesheet is in, no unstyled flash`);
   const r = await b.evaluate(`(() => { const l = document.querySelector('.launch').getBoundingClientRect(); return l.width >= innerWidth - 1 && l.height >= innerHeight - 1; })()`);
   ok(r, `${id}: covers the whole screen`);
   ok((await state(b)).inert, `${id}: the page behind takes no tap`);
