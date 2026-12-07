@@ -2,13 +2,14 @@
 // in headless Chrome in English, encoded by ffmpeg as small looping MP4s.
 // - Shinobi and Babel: the demo their cover plays by itself, recorded in the page from its canvas
 //   (captureStream and MediaRecorder, as marketing/splash/capture.mjs does): real time, native resolution.
+// - Drift: played by its autopilot, filmed sideways (844×390) as Liar's Dice below.
 // - Liar's Dice (against the phone) and Where Is It? (spun to the city, pin, confirm, the arc), played by
 //   this script and filmed as 2x screenshots. CDP's screencast would be smoother but only gives 1x
 //   frames, too soft when projected; screenshots manage ~7 a second, so `live` films in real time and
 //   `step` films a scripted motion (the globe's spin) one frame per step, played back at 24 fps.
 //
 //   python3 -m http.server 8791 -d public &
-//   SITE=http://localhost:8791 node tools/generators/making-of-clips.mjs [shinobi|babel|liars-dice|where]
+//   SITE=http://localhost:8791 node tools/generators/making-of-clips.mjs [shinobi|babel|liars-dice|drift|where]
 //
 // Output: public/making-of/clips/<game>.mp4 and <game>.jpg (a frame near the end, the poster).
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -17,11 +18,12 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { launch, sleep } from '../e2e/cdp.mjs';
+import { doubleTap } from '../e2e/double-tap.mjs';
 
 const SITE = process.env.SITE || 'http://localhost:8791';
 const DEST = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'public', 'making-of', 'clips');
 const WORK = join(tmpdir(), 'making-of-clips');
-const W = 390, H = 844;
+const W = 390, H = 844, LW = 844, LH = 390;
 
 const mp4 = (name, input, vf) => {
   mkdirSync(DEST, { recursive: true });
@@ -113,6 +115,24 @@ const GAMES = {
       await ev(`document.querySelector('#actions .btn--yellow')?.click(); 1`); await f.live(1800);
     }
     encodeFilm('liars-dice', f, { width: 600 });
+  },
+
+  // Drift, sideways (a new phone plays it landscape since 2026-12-05, orient.js): the week's course in 3D,
+  // the autopilot drifting through the bends, filmed live from the chase camera
+  drift: async b => {
+    const ev = e => b.evaluate(e);
+    await b.resize(LW, LH);
+    await b.go(`${SITE}/drift/?lang=en`, 2000);
+    await ev(`localStorage.clear(); localStorage.setItem('juegos-de-salon:drift:orient', '{"pick":"landscape"}'); 1`);
+    await b.go(`${SITE}/drift/?lang=en`, 3000); await ev(clean);
+    await ev(`document.querySelectorAll('dialog[open], .splash').forEach(d => d.remove()); 1`);
+    await doubleTap(b, '#btn-play');
+    await b.until(`window.__drift.S.live`, 9000);
+    await ev(`window.__drift.autopilot(true); 1`);
+    await sleep(2500); await ev(clean);
+    const f = film(b);
+    await f.live(9000);
+    encodeFilm('drift', f, { width: 720 });
   },
 
   // The globe: spun to the city, a pin near it, confirm, the arc and the distance; twice
