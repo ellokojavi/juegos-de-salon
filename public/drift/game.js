@@ -79,6 +79,8 @@ const GAP = new Intl.NumberFormat(lang, { minimumFractionDigits: 2, maximumFract
 const fmt = (s, vars = {}) => s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : '{' + k + '}'));
 const TEST = new URLSearchParams(location.search).has('test');
 const view = loadTuning();
+// The race's guests (flyby.js) on cue for a test or a look: ?guest=bird or ?guest=frog shows that one 2 s in
+{ const q = new URLSearchParams(location.search).get('guest'); if (q === 'bird' || q === 'frog') view.guest = q; }
 /** The circuit a run plays: the test stage with `?test`, else the lab panel's pick, by default this week's. */
 // (no choice on the cover: the week's course, a circuit or a special stage, the owner, 2026-12-02)
 const stage = () => TRACKS[CUP || (TEST ? 'test' : STAGES.includes(view.stage) || SPECIAL_IDS.includes(view.stage) || VENUE_IDS.includes(view.stage) ? view.stage : courseFor(Date.now()))];
