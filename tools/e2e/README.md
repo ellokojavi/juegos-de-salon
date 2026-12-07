@@ -73,7 +73,8 @@ Against the **live site** (`SITE=https://…`, not localhost), `launch()` also p
 opens there; without the file nothing changes.
 
 **Flags the tests hold** (`tools/e2e/flags-held.json`): localhost holds the lab key, so a flag in *lab* is on in
-every script. A lab treatment that replaces a whole page (the home page as carousels, `home-carousels`), or adds to a
+every script. Against the live site (`SITE=https://…`, `live-look.mjs`) the page reads production's `flags/` instead, plus
+what the script sets with `browser.flags()`: a live check sees what players and testers see (#2211). A lab treatment that replaces a whole page (the home page as carousels, `home-carousels`), or adds to a
 screen every game shares (the Uno al día ticket under a result, `solo-result-today-card`), is listed
 there at *off*, on top of the snapshot, so the scripts that open that page keep testing what players see; its own
 script (`home/carousels.mjs`, `queens/today-card.mjs`) turns it on with `browser.flags()`. The row leaves in the PR that removes the gate.
