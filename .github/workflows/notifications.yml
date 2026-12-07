@@ -96,6 +96,7 @@ jobs:
               bash tools/jobs/uad-hourly.sh --apply || echo "::warning::the Uno al día rebuild failed; the next hour tries again"
               node tools/agents/lab-ready.mjs check || echo "::warning::lab readiness failed; the next hour tries again"
               node tools/agents/pending.mjs nudge || echo "::warning::the stalled-PR nudge failed; the next hour tries again"
+              node tools/firebase/drift-week-check.mjs --alarm || echo "::warning::the Derrape week-board check failed; the next hour tries again"
               last_uad=$(date +%s)
             fi
             [ $(( $(date +%s) + 300 )) -lt "$end" ] || break
