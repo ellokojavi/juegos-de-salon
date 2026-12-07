@@ -103,9 +103,7 @@ flag('drift-crowd').then(on => { crowdLab = on; A.recorded(crowdOn()); }).catch(
 let gauge = null;
 const stillMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 /** The ghost: this run's recorder (none for a resumed run, which lost its start) and the record it races. */
-const G = { rec: recorder(), ghost: null, ghosts: [], own: null, recording: false, newRecord: false, board: null, pending: null, saveButton: false };
-// lab: #seccion-save-score-button (the result's big 🏅 button with no profile)
-flag('save-score-button').then(on => { G.saveButton = !!on; }).catch(() => {});
+const G = { rec: recorder(), ghost: null, ghosts: [], own: null, recording: false, newRecord: false, board: null, pending: null };
 /**
  * The pace driver's ghost (pacer.js): until a circuit has a record on this phone, the run races the
  * intermediate driver's race of it (the owner, 2026-11-27). Driven once per circuit.
@@ -973,8 +971,8 @@ function renderResult() {
     if (S.g !== run) return;
     if (b?.took && b.rank) { lines.push(fmt(T.boardRank, { n: b.rank })); paintRec(); }
     // No profile on this phone: the time stays here, and goes up by itself once there is one
-    if (b?.noProfile && G.saveButton) {
-      // In the lab (flag save-score-button): the big «🏅 Crear perfil y subir mi tiempo» above the actions;
+    if (b?.noProfile) {
+      // The big «🏅 Crear perfil y subir mi tiempo» above the actions;
       // signing in from it puts the run on the course's board (findRivals) and on Rankings
       const slot = $('#save-slot'), entry = G.pending;
       slot.replaceChildren(botonGuardar({ que: 'time', alTocar: () => SFX.tap() })); slot.hidden = false;
@@ -983,10 +981,6 @@ function renderResult() {
         if (entry && G.pending === entry) { G.pending = null; J.anotar({ juego: GAME_ID, ...entry }).catch(() => {}); }
         setTimeout(() => { slot.hidden = true; slot.replaceChildren(); }, 2500);
       }); }).catch(() => {});
-    } else if (b?.noProfile) {
-      const [before, after] = T.boardNoProfile.split('{perfil}');
-      rec.replaceChildren([...lines, ''].join('\n') + before, el('a', { href: '../profile/' }, T.liveryProfile), after);
-      rec.hidden = false;
     }
   });
   // (the stretches against the record go on the share only, its squares; the owner, 2026-12-02)

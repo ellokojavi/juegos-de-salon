@@ -2530,10 +2530,8 @@ function resultadoPractica(id, semilla, r, variante = null) {
     // Plegado: los botones del final tienen que verse sin desplazar (C-8)
     // En Uno al día, entrar ya lo ofrece su tarjeta (con la racha): no se ofrece dos veces
     if (leerYo()) anotar(); else if (!hoy) {
-      aviso.append(bloqueJugador({ destacado: true, alTocar: () => SFX.tap() }));
-      // In the lab (flag save-score-button): the big «🏅 Crear perfil y subir mi puntaje» instead; signing in from it counts the game (anotar, below)
-      // lab: #seccion-save-score-button
-      flag('save-score-button').then(on => { if (on && !leerYo() && !anotada) aviso.replaceChildren(botonGuardar({ que: r.s == null ? 'time' : 'score', alTocar: () => SFX.tap() })); }).catch(() => {});
+      // The big «🏅 Crear perfil y subir mi puntaje»; signing in from it counts the game (anotar, below)
+      aviso.append(botonGuardar({ que: r.s == null ? 'time' : 'score', alTocar: () => SFX.tap() }));
     }
     jugador().then(Jg => { const off = Jg.escuchar(() => { if (S.pantalla !== 'resultado') { off(); return; } anotar(); }); }).catch(() => {});
   }
