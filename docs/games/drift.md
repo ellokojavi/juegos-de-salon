@@ -119,7 +119,7 @@ coming back mid-week: the rhythm is one rule in `tracks.js` (`weekOf`).
   era letter went to `b` with the pads (2026-12-02), so every board, and the record on each phone
   (ghost v4), started from zero: a time with clocks off it does not race one without. A run on this
   phone carries its week (`wk`); a record from another week neither goes up to the week's board nor counts
-  among the rivals (`thisWeek`). **And each course has its board of all time** (the owner, 2026-12-02), keyed
+  among the rivals (`thisWeek`). An hourly check (`tools/firebase/drift-week-check.mjs`, in the heartbeat) keeps an issue open if a week's board ever holds a row written in another week (four Saturday runs were found in Sunday's board, 2026-12-07, and removed by hand). **And each course has its board of all time** (the owner, 2026-12-02), keyed
   without the week (`everKey`, `c07b-1680`, the key every board had before the week's): a run goes on
   both, each keeping the player's best (`submit` → `{ week, ever }`), and a record on this phone from
   another week goes up to that one alone. «Siempre» shows it joined with the week's times (a time driven

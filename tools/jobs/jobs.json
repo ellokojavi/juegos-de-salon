@@ -266,6 +266,16 @@
       "trigger": "each hour of the heartbeat (D-569)"
     },
     {
+      "id": "drift-week-check",
+      "where": "github",
+      "what": "Every hour, inside the heartbeat (notifications.yml), without Claude: `tools/firebase/drift-week-check.mjs --alarm` keeps one issue open while a Derrape week board holds a row written in another week (Saturday runs copied into Sunday's week, 2026-12-07); it never deletes.",
+      "decisions": [
+        "D-569"
+      ],
+      "workflow": "notifications.yml",
+      "trigger": "each hour of the heartbeat (D-569)"
+    },
+    {
       "id": "contributions",
       "where": "cloud",
       "cron": "0 * * * *",
