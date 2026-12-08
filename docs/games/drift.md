@@ -112,7 +112,13 @@ coming back mid-week: the rhythm is one rule in `tracks.js` (`weekOf`).
 - **The board** (`board.js`, Firebase `driftTimes`, `driftGhosts`; firebase/README.md): a player with a
   profile keeps their best time on each circuit and the run that made it, written at the finish if
   better than the one kept, and from the cover when this phone's record beats it (one made before the
-  profile). The record goes up by itself once there is one (2026-12-04: testers raced without one and nobody knew). **Launched 2026-12-07, after two players raced eight times with no profile:** with no profile the result shows C-19's big «🏅 Crear perfil y subir mi tiempo» in `#save-slot`, above the actions; a tap opens the sign-in form, and once signed in the run waiting in `G.pending` goes to Rankings (`J.anotar`) and the course's board, and the button fades after 2.5 s. `tools/e2e/profile/save-button.mjs` covers it. A tuned car (🔧) or a resumed run is never written. **Each board is the week's** (the owner, 2026-12-02: «Agrega ranking semanal. Una pista nueva
+  profile). Each time keeps the car it was driven in (`c`, `p`, `num`: colour, design and number, `board.js` `carOf`;
+  the owner, 2026-12-07, «empieza a registrar los números para el futuro»; times kept before have none).
+  **In the lab (flag `drift-board-cars`, 2026-12-07):** the cover's ranking shows each time's car left of it, seen
+  from above in its colour and design and with no number for now («el auto desde arriba sin números por ahora»,
+  out of three variants in an artifact; `board-car.js`); a time kept before, or a stand-in's, in its ghost's
+  colour (its name's), plain. Under 360 px the gap to the first goes under the time so a short name keeps its
+  letters. `tools/e2e/drift/game.mjs` checks it at 320 (held *lab* in `flags-held.json`). The record goes up by itself once there is one (2026-12-04: testers raced without one and nobody knew). **Launched 2026-12-07, after two players raced eight times with no profile:** with no profile the result shows C-19's big «🏅 Crear perfil y subir mi tiempo» in `#save-slot`, above the actions; a tap opens the sign-in form, and once signed in the run waiting in `G.pending` goes to Rankings (`J.anotar`) and the course's board, and the button fades after 2.5 s. `tools/e2e/profile/save-button.mjs` covers it. A tuned car (🔧) or a resumed run is never written. **Each board is the week's** (the owner, 2026-12-02: «Agrega ranking semanal. Una pista nueva
   vendrá cada semana»): keyed `<id><era><week>-<length>` (`rivals.js` `boardKey`, `ERA`, `tracks.js`
   `weekOf`), for example `c07b2970-1680`, so a course that comes back in another week starts a new board
   (the Firebase rules' `^[a-z0-9]{1,12}-[0-9]{2,5}$` holds it, four digits of week until 2161). The

@@ -205,8 +205,9 @@ Each circuit's best time per player and the run that made it, for the game's riv
 (`c07c2970-1680`, the week's board; era `c` since 2026-12-04) or the same without the week (`c07c-1680`, the board of all time): a
 run goes on both, and a course drawn again starts new boards.
 
-- `driftTimes/<k>/<jid>` = `{ t, n, at, co? }`: the time that counts (ms, whole, 15 s to 15 min), the
-  player's name as `jugadores/<jid>/n`, the server time, the country. Indexed on `t`; anyone reads a
+- `driftTimes/<k>/<jid>` = `{ t, n, at, co?, c?, p?, num? }`: the time that counts (ms, whole, 15 s to 15 min), the
+  player's name as `jugadores/<jid>/n`, the server time, the country, and the car it was driven in
+  (since 2026-12-07: its colour and design as short ids, its number 1–99; the ranking shows the car). Indexed on `t`; anyone reads a
   circuit's times (the game asks for the 100 just under the player's).
 - `driftGhosts/<k>/<jid>` = `{ t, g }`: the run (a string of 100 to 60 000 characters). Read one by one,
   never listed.

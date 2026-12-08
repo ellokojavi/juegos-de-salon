@@ -483,6 +483,17 @@ for (const width of [375, 320]) {
     ok(!rv.some(r => r.name === 'Rayo'), '320: rivals: a time no person could drive is left out');
     // The rivals are the ranking's three just above the player, by the names it shows (the owner, 2026-12-01)
     ok(await b.until("document.querySelectorAll('#board .rk-fila').length >= 3", 15000), '320: cover ranking: shown under «Jugar»');
+    // Each time's car beside it (lab drift-board-cars, held on for the scripts; board-car.js): one per row, left
+    // of the time; at 320 the gap goes under the time and a short name keeps its letters (the owner, 2026-12-07)
+    const cars = JSON.parse(await b.evaluate(`(() => { const f = [...document.querySelectorAll('#board .rk-fila')];
+      return JSON.stringify({ rows: f.length, cars: f.filter(x => x.querySelector('.dr-car canvas')?.width > 0).length,
+        left: f.every(x => { const c = x.querySelector('.dr-car'), t = x.querySelector('.rk-puntos'); return c && c.getBoundingClientRect().right <= t.getBoundingClientRect().left; }),
+        under: f.filter(x => x.querySelector('.rk-tiempo').textContent).every(x => x.querySelector('.rk-tiempo').getBoundingClientRect().top >= x.querySelector('.rk-puntos').getBoundingClientRect().bottom - 2),
+        cut: f.map(x => x.querySelector('.rk-n')).filter(n => n.textContent.length <= 8 && n.scrollWidth > n.clientWidth + 1).map(n => n.textContent),
+        sw: document.documentElement.scrollWidth, vw: innerWidth }); })()`));
+    ok(cars.cars === cars.rows && cars.left && cars.under && !cars.cut.length && cars.sw <= cars.vw, `320: cover ranking: each time's car left of it, the gap under the time, no short name cut (${JSON.stringify(cars)})`);
+    await b.evaluate("(e => scrollTo(0, e.getBoundingClientRect().top + scrollY - 12))(document.getElementById('board')); 1");
+    await b.shot('board-cars-320');
     // (the week's ranking: the rivals are this week's; «Siempre», the first tab, also has other weeks' times)
     await b.evaluate("document.querySelector('#board .rk-seg [data-p=semana]').click(); 1");
     const aboveMe = JSON.parse(await b.evaluate("(f => JSON.stringify(f.slice(Math.max(0, f.findIndex(x => x.classList.contains('yo')) - 2), f.findIndex(x => x.classList.contains('yo'))).map(x => x.querySelector('.rk-n').textContent.replace(/^\\S+\\u00a0/, ''))))([...document.querySelectorAll('#board .rk-fila')])"));

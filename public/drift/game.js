@@ -55,7 +55,8 @@ import { order as standOrder } from './standings.js';
 import { storm } from './storm.js';
 import { loadTuning, openTuning, isTuned, save as saveView, carChanges, resetCar } from './tuning.js';
 import { ladder, floorOf, realistic, choose as chooseRivals, thisWeek, rivalsWords, ABOVE } from './rivals.js';
-import { above, mine as boardMine, ghostOf, submit as boardSubmit } from './board.js';
+import { above, mine as boardMine, ghostOf, submit as boardSubmit, carOf } from './board.js';
+import { carIcon } from './board-car.js';
 import { standIns, standRows, boardRows, standPick } from './cover-board.js';
 import { jugador, leerYo } from '../assets/js/jugador.js';
 import { bandera } from '../assets/js/records.js';
@@ -175,7 +176,9 @@ async function findRivals(track) {
   return { rivals: [], rank: null, profile: !!jid, me: J?.yo()?.n || '' };
 }
 /* ---------------- The circuit's ranking on the cover (cover-board.js) ---------------- */
-const BD = { id: '', data: null, names: new Map(), tab: 'siempre' };
+const BD = { id: '', data: null, names: new Map(), tab: 'siempre', cars: false };
+// Each time's car beside it (lab `drift-board-cars`, board-car.js)
+flag('drift-board-cars').then(on => { BD.cars = on; if (on && BD.data) paintBoard(); }).catch(() => {});
 /** The stand-ins' virtual drivers: the ladder's fastest, one an eighth behind and one a third behind (cover-board.js `standPick`). */
 const standVirtual = standPick;
 /** The borrowed names of a circuit's stand-ins, read once. */
@@ -200,7 +203,8 @@ async function findBoard(track) {
   const ever = [...best.values()].sort((a, b) => a.t - b.t);
   if (J) await namesFor(J, track);
   const t = [own?.time, online].filter(Number.isFinite);
-  const me = { jid, t: t.length ? Math.min(...t) : null, n: J?.yo()?.n, co: J?.yo()?.co };
+  // (the player's own car: the one their record was driven in, else the one they have now)
+  const me = { jid, t: t.length ? Math.min(...t) : null, n: J?.yo()?.n, co: J?.yo()?.co, ...carOf(kept?.colour ? kept : livery()) };
   const tEver = [kept?.time, online, onlineEver].filter(Number.isFinite);
   const meEver = { ...me, t: tEver.length ? Math.min(...tEver) : null };
   const names = BD.names.get(track.id) || [];
@@ -236,9 +240,12 @@ function paintBoard() {
   if (TEST) return;
   const R = C.rk, all = BD.data, d = all?.[BD.tab];
   const lead = d?.top[0]?.t;
+  const named = r => [bandera(r.co), r.n].filter(Boolean).join('\u00a0');
   const row = r => el('div', { class: 'rk-fila' + (r.yo ? ' yo' : ''), 'data-jid': r.jid || '', 'data-puesto': r.place },
     el('span', { class: 'rk-puesto' }, ['🥇', '🥈', '🥉'][r.place - 1] || `${r.place}`),
-    el('span', { class: 'rk-nombre' }, el('span', { class: 'rk-n' }, r.yo && !r.n ? T.boardYou : [bandera(r.co), r.n].filter(Boolean).join('\u00a0')), r.yo && r.n ? el('small', {}, `(${R.you})`) : null),
+    el('span', { class: 'rk-nombre' }, el('span', { class: 'rk-n' }, r.yo && !r.n ? T.boardYou : named(r)), r.yo && r.n ? el('small', {}, `(${R.you})`) : null),
+    // (the car its time was driven in; one kept before, in the colour its ghost races in: its name's)
+    BD.cars ? el('span', { class: 'dr-car', 'aria-hidden': 'true' }, carIcon(r, named(r))) : null,
     el('span', { class: 'rk-puntos' }, E.clock(r.t)),
     el('small', { class: 'rk-tiempo' }, r.place === 1 ? '' : `+${GAP.format((r.t - lead) / 1000).replace(/^\+/, '')}`));
   const empty = BD.tab === 'amigos' ? R.emptyFriends : R.empty;
@@ -251,6 +258,7 @@ function paintBoard() {
     onClick: () => { SFX.tap(); BD.tab = p; paintBoard(); },
   }, { siempre: R.always, semana: R.week, amigos: R.friends }[p])));
   box.dataset.pestana = BD.tab;
+  box.classList.toggle('dr-board--cars', BD.cars);
   box.replaceChildren(el('p', { class: 'lead rk-titulo' }, fmt(R.titleOf, { game: T.title })), tabs, el('div', { class: 'rk-lista', 'aria-live': 'polite' }, ...list));
   // A tap on a name opens that player's sheet, as in every ranking (player-peek.js; lab: #seccion-ranking-peek)
   flag('ranking-peek').then(on => on && import('../assets/js/player-peek.js'))
@@ -883,8 +891,9 @@ function finish() {
   const g = S.g;
   const time = E.clock(E.total(g));
   // A clean run faster than the record becomes the ghost (not the autopilot's, nor the test stage's)
-  // (with the colour the car raced in: its ghost wears it, here and on other phones)
-  const rec = G.recording && !S.auto && !TEST && !CUP && !carChanges().length ? G.rec.ghost(g) : null, run = rec && { ...rec, colour: livery().colour, pattern: livery().pattern, ...(livery().co ? { co: livery().co } : {}), wk: weekOf(Date.now()) };
+  // (with the colour the car raced in: its ghost wears it, here and on other phones; and its design and
+  // number, kept with the time on the board so the ranking can show the car: the owner, 2026-12-07)
+  const rec = G.recording && !S.auto && !TEST && !CUP && !carChanges().length ? G.rec.ghost(g) : null, run = rec && { ...rec, colour: livery().colour, pattern: livery().pattern, number: livery().number, ...(livery().co ? { co: livery().co } : {}), wk: weekOf(Date.now()) };
   // (the pace driver's ghost is never kept: a first clean run is the player's own record)
   if (better(run, G.own)) G.newRecord = keepGhost(run);
   // On the circuit's board, if better than the player's time there (a profile needed); then the rivals

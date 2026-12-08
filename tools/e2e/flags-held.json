@@ -67,5 +67,8 @@
   },
   "drift-crowd": {
     "state": "lab"
+  },
+  "drift-board-cars": {
+    "state": "lab"
   }
 }

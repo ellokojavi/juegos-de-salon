@@ -84,7 +84,7 @@ a new test is not added to any list: one that tests something special says so on
 line. Run them here anyway before opening the PR, in parallel (~20 s instead of a minute):
 
 ```bash
-node tools/release/run-tests.mjs   # the same parallel runner GitHub uses; prints only failures
+node tools/release/run-tests.mjs   # the same parallel runner GitHub uses; prints only failures (it includes test files not yet `git add`ed)
 for f in $(git ls-files '*.test.py'); do python3 "$f" || echo "FALLA $f"; done
 ```
 

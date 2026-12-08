@@ -230,7 +230,8 @@ export function crearAlmacenLocal({ storage = globalThis.localStorage, uid = nul
       if (antes && !(x.t < antes.t) || leerEn(nuevo, `${otro}/${a}/${b}/t`) !== x.t) return false;
       if (rama === 'driftGhosts') return typeof x.t === 'number' && typeof x.g === 'string' && x.g.length >= 100 && x.g.length <= 60000 && Object.keys(x).every(k => ['t', 'g'].includes(k));
       return Number.isInteger(x.t) && x.t >= 15000 && x.t <= 900000 && x.n === leerEn(viejo, `jugadores/${b}/n`) && typeof x.at === 'number' && x.at <= t && x.at > t - 60000
-        && (x.co === undefined || /^[A-Z]{2}$/.test(x.co)) && Object.keys(x).every(k => ['t', 'n', 'at', 'co'].includes(k));
+        && (x.co === undefined || /^[A-Z]{2}$/.test(x.co)) && [x.c, x.p].every(v => v === undefined || /^[a-z]{2,12}$/.test(v))
+        && (x.num === undefined || Number.isInteger(x.num) && x.num >= 1 && x.num <= 99) && Object.keys(x).every(k => ['t', 'n', 'at', 'co', 'c', 'p', 'num'].includes(k));
     }
     return false;
   }

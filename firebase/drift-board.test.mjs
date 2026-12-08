@@ -25,13 +25,19 @@ const row = (t, extra = {}) => ({ [`driftTimes/${k}/${jid}`]: { t, n: 'Ana', at:
   assert.equal(w(row(46000, { n: 'Bea' })), false, 'another name');
   assert.equal(w(row(46000, { co: 'chile' })), false, 'a country is two letters');
   assert.equal(w(row(46000, { x: 1 })), false, 'nothing else');
+  // The car it was driven in: its colour, its design and its number (the ranking shows it, 2026-12-07)
+  assert.equal(w(row(46000, { c: 'Pink' })), false, 'a colour is an id');
+  assert.equal(w(row(46000, { p: 'x'.repeat(13) })), false, 'a design is a short id');
+  assert.equal(w(row(46000, { num: 100 })), false, 'a number is 1 to 99');
+  assert.equal(w(row(46000, { num: 7.5 })), false, 'a whole number');
   assert.equal(w(row(46000.5)), false, 'whole ms');
   assert.equal(w(row(9000)), false, 'no race is that short');
   assert.equal(w({ ...row(46000), [`driftGhosts/${k}/${jid}`]: { t: 46000, g: 'x'.repeat(60001) } }), false, 'a run of a sane size');
   assert.equal(w({ ...row(46000), [`driftTimes/${k}/${jid}`]: { t: 46000, n: 'Ana', at: T0 - 120000 } }), false, 'written now');
   assert.equal(db.update(Object.fromEntries(Object.entries(row(46000)).map(([p, v]) => [p.replace(k, 'C01_x'), v])), { uid: 'u1', now: T0 }), false, 'a circuit key is its id and length');
   assert.equal(w({ [`driftTimes/${k}/${jid}`]: null, [`driftGhosts/${k}/${jid}`]: null }), false, 'not deleted');
-  assert.equal(db.get(`driftTimes/${k}/${jid}/t`), 47000);
+  assert.equal(w(row(46900, { c: 'pink', p: 'flames', num: 7 })), true, 'with the car it was driven in');
+  assert.deepEqual([46900, 'pink', 'flames', 7], ['t', 'c', 'p', 'num'].map(f => db.get(`driftTimes/${k}/${jid}/${f}`)));
 }
 {
   const r = loadRules();
@@ -54,11 +60,24 @@ const row = (t, extra = {}) => ({ [`driftTimes/${k}/${jid}`]: { t, n: 'Ana', at:
   await assert.rejects(almacen.update({ [kk]: { t: 49000, n: 'Ana', at: t }, [gk]: { t: 49000, g: G } }), /permiso/, 'never worse');
   await assert.rejects(almacen.update({ [kk]: { t: 47000, n: 'Ana', at: t } }), /permiso/, 'never alone');
   await assert.rejects(almacen.update({ [kk]: { t: 47000, n: 'Bea', at: t }, [gk]: { t: 47000, g: G } }), /permiso/, 'never another name');
+  await assert.rejects(almacen.update({ [kk]: { t: 47000, n: 'Ana', at: t, num: 100 }, [gk]: { t: 47000, g: G } }), /permiso/, 'never a number over 99');
   // The rows just under a time, the nearest last
   const DB = 'juegos-de-salon:prueba:records-db', d = JSON.parse(mem.get(DB));
   for (const [j, tt] of [['aaaa0001', 40000], ['aaaa0002', 44000], ['aaaa0003', 46000], ['aaaa0004', 52000]]) d.driftTimes[k][j] = { t: tt, n: j, at: t };
   mem.set(DB, JSON.stringify(d));
   assert.deepEqual((await almacen.debajo(`driftTimes/${k}`, 't', 48000, 2)).map(r => r.id), ['aaaa0002', 'aaaa0003']);
   assert.deepEqual((await almacen.debajo(`driftTimes/${k}`, 't', null, 2)).map(r => r.id), [yo.jid, 'aaaa0004'], 'with no time: the slowest');
+  await almacen.update({ [kk]: { t: 47900, n: 'Ana', at: t, c: 'blue', p: 'checker', num: 9 }, [gk]: { t: 47900, g: G } });
+  assert.deepEqual(await almacen.get(kk), { t: 47900, n: 'Ana', at: t, c: 'blue', p: 'checker', num: 9 }, 'with the car it was driven in');
 }
 console.log('✓ drift board: rules and test store');
+
+// The car a run is kept with on the board (board.js carOf): only an id and a number from 1 to 99
+{
+  const { carOf } = await import('../public/drift/board.js');
+  assert.deepEqual(carOf({ colour: 'pink', pattern: 'flames', number: 7 }), { c: 'pink', p: 'flames', num: 7 });
+  assert.deepEqual(carOf({ colour: 'pink' }), { c: 'pink' }, 'a run kept before the number: its colour alone');
+  assert.deepEqual(carOf({ colour: '<b>', pattern: 'x'.repeat(13), number: 0 }), {}, 'nothing odd');
+  assert.deepEqual(carOf(null), {});
+  console.log('✓ drift board: the car kept with the time');
+}

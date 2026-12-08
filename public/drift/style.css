@@ -197,6 +197,17 @@ body.dr-turned .dr-stand--final { left: calc(var(--s-10) + var(--dr-safe-left));
   #board .rk-fila { grid-template-columns: 1.6em 1fr auto auto; gap: var(--s-4); padding-inline: var(--s-6); }
   #board .rk-tiempo { min-width: 2.8em; }
 }
+/* Each time's car, seen from above, left of the time (lab drift-board-cars, board-car.js); on a narrow
+   phone the gap to the first goes under the time, so the name keeps its letters beside the car */
+#board.dr-board--cars .rk-fila { grid-template-columns: 2.2em minmax(0, 1fr) auto auto auto; }
+.dr-car { display: flex; align-items: center; }
+.dr-car canvas { display: block; }
+@media (max-width: 360px) {
+  #board.dr-board--cars .rk-fila { grid-template-columns: 1.6em minmax(0, 1fr) auto auto; row-gap: 0; }
+  #board.dr-board--cars .rk-fila > * { grid-row: 1 / span 2; }
+  #board.dr-board--cars .rk-puntos { grid-row: 1; align-self: end; }
+  #board.dr-board--cars .rk-tiempo { grid-column: 4; grid-row: 2; align-self: start; min-width: 0; min-height: 1.2em; font-size: var(--fs-75); }
+}
 /* The finish on the result: every car's final time and its gap to the winner, as a ranking's rows */
 /* (short rows and no card around them: with the table, the result's buttons still fit the first screen) */
 .dr-final { width: 100%; margin-block: var(--s-12); }
