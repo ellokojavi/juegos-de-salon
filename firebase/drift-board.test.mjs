@@ -32,12 +32,20 @@ const row = (t, extra = {}) => ({ [`driftTimes/${k}/${jid}`]: { t, n: 'Ana', at:
   assert.equal(w(row(46000, { num: 7.5 })), false, 'a whole number');
   assert.equal(w(row(46000.5)), false, 'whole ms');
   assert.equal(w(row(9000)), false, 'no race is that short');
-  assert.equal(w({ ...row(46000), [`driftGhosts/${k}/${jid}`]: { t: 46000, g: 'x'.repeat(60001) } }), false, 'a run of a sane size');
+  // A run's size goes with its time, half a character a ms (they measure up to 0.33): a fixed 60,000
+  // refused every race past about 185 s, and a beginner's time never reached the board (2026-12-07)
+  assert.equal(w({ ...row(46000), [`driftGhosts/${k}/${jid}`]: { t: 46000, g: 'x'.repeat(25001) } }), false, 'a run of a sane size for its time');
   assert.equal(w({ ...row(46000), [`driftTimes/${k}/${jid}`]: { t: 46000, n: 'Ana', at: T0 - 120000 } }), false, 'written now');
   assert.equal(db.update(Object.fromEntries(Object.entries(row(46000)).map(([p, v]) => [p.replace(k, 'C01_x'), v])), { uid: 'u1', now: T0 }), false, 'a circuit key is its id and length');
   assert.equal(w({ [`driftTimes/${k}/${jid}`]: null, [`driftGhosts/${k}/${jid}`]: null }), false, 'not deleted');
   assert.equal(w(row(46900, { c: 'pink', p: 'flames', num: 7 })), true, 'with the car it was driven in');
   assert.deepEqual([46900, 'pink', 'flames', 7], ['t', 'c', 'p', 'num'].map(f => db.get(`driftTimes/${k}/${jid}/${f}`)));
+}
+{
+  // A beginner's slow race goes up with its run (202 s, about 66,000 characters: refused before)
+  const db = createDb(undefined, { jugadores: { [jid]: { n: 'Ana', at: T0 } }, jugadorSeats: { [jid]: { u1: 'x'.repeat(64) } } });
+  const slow = { [`driftTimes/${k}/${jid}`]: { t: 202000, n: 'Ana', at: T0 }, [`driftGhosts/${k}/${jid}`]: { t: 202000, g: 'x'.repeat(66000) } };
+  assert.equal(db.update(slow, { uid: 'u1', now: T0 }), true, 'a slow race and its run');
 }
 {
   const r = loadRules();
@@ -61,6 +69,7 @@ const row = (t, extra = {}) => ({ [`driftTimes/${k}/${jid}`]: { t, n: 'Ana', at:
   await assert.rejects(almacen.update({ [kk]: { t: 47000, n: 'Ana', at: t } }), /permiso/, 'never alone');
   await assert.rejects(almacen.update({ [kk]: { t: 47000, n: 'Bea', at: t }, [gk]: { t: 47000, g: G } }), /permiso/, 'never another name');
   await assert.rejects(almacen.update({ [kk]: { t: 47000, n: 'Ana', at: t, num: 100 }, [gk]: { t: 47000, g: G } }), /permiso/, 'never a number over 99');
+  await assert.rejects(almacen.update({ [kk]: { t: 47000, n: 'Ana', at: t }, [gk]: { t: 47000, g: 'x'.repeat(25501) } }), /permiso/, 'never a run too big for its time');
   // The rows just under a time, the nearest last
   const DB = 'juegos-de-salon:prueba:records-db', d = JSON.parse(mem.get(DB));
   for (const [j, tt] of [['aaaa0001', 40000], ['aaaa0002', 44000], ['aaaa0003', 46000], ['aaaa0004', 52000]]) d.driftTimes[k][j] = { t: tt, n: j, at: t };

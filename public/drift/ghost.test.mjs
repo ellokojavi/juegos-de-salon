@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
 import { CIRCUITS } from './circuits.js';
-import { recorder, load, keep, better, poseAt, gapAt, lapProgress, SAMPLE_MS, ghostName, playerName } from './ghost.js';
+import { recorder, load, keep, better, poseAt, gapAt, lapProgress, SAMPLE_MS, ghostName, playerName, pack, unpack } from './ghost.js';
 
 const mem = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
 const track = E.buildTrack(Object.values(CIRCUITS)[0]);
@@ -32,6 +32,17 @@ const st = mem();
 assert.equal(load(track.id, track.length, st), null);
 keep(ghost, st);
 assert.equal(load(track.id, track.length, st).time, ghost.time);
+// Kept packed (the review of 2026-12-07): the same samples back, in a fraction of the room
+const same = (a, b, why) => assert.equal(JSON.stringify(a), JSON.stringify(b), why);   // (-0 is 0 once stored)
+same(load(track.id, track.length, st).s, ghost.s, 'the samples, exactly');
+same(unpack(pack(ghost.s)), ghost.s, 'lossless');
+assert.ok(pack(ghost.s).length * 3 < JSON.stringify(ghost.s).length, 'at least three times smaller');
+assert.deepEqual(unpack(pack([-3.1, 1234.5, -3.14, 0, 9999.9, 2.5, -0.1, 3.14, 12.3, 0])), [-3.1, 1234.5, -3.14, 0, 9999.9, 2.5, -0.1, 3.14, 12.3, 0], 'signs, big numbers, the heading in hundredths');
+assert.equal(unpack('A*'), null, 'a broken text');
+assert.equal(unpack('g'), null, 'cut in the middle of a number');
+// A record kept before, its samples as `s`, still loads
+st.setItem(`juegos-de-salon:drift:ghost:${track.id}`, JSON.stringify(ghost));
+same(load(track.id, track.length, st).s, ghost.s, 'a record kept before');
 assert.equal(load(track.id, track.length + 50, st), null);
 
 // Only a faster run replaces it; an unfinished run is no ghost

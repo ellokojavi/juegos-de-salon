@@ -79,7 +79,7 @@ coming back mid-week: the rhythm is one rule in `tracks.js` (`weekOf`).
   from the novice's time to the ace's, no step between two over 12 %. **Realistic** (the owner: «todo
   usuario tiene que ser realista»): no virtual driver beats the ace by more than a few tenths (2.5 % at most since the hairpins; `ACE`, the quickest hands a person
   brings, 0 to 5 % faster than the expert: the car's ceiling); a real run counts only if the car could
-  have driven it (`realistic`: its circuit, every lap, never over 80 m/s between two samples, its clock
+  have driven it (`realistic`: its circuit, every lap, never over `TOP_SPEED` (a pad's 64 m/s and a tenth, 70) over half a second and no jump over twice that between two samples, so a phone's late frame is not taken for a cheat (2026-12-07: 80 between two samples dropped Tomas and Sebastian), its clock
   matching its samples, no time taken off it (ghost v4), and no faster than 0.97 × the ace's time),
   and one that fails is dropped for the next. Right under the choice (the owner, 2026-12-02: «pon este
   label debajo del selector de tipo de oponente») the cover names them, their names alone, the very
@@ -109,13 +109,20 @@ coming back mid-week: the rhythm is one rule in `tracks.js` (`weekOf`).
   ghost with nothing over it («no agregues un icono de computador ni un nombre de computador arriba»); the HUD's gap is to the one just ahead (ahead of all, the nearest behind); the result says
   the place among them («🏁 Contra tus rivales llegaste 2.º de 4.») and, once the board took the time,
   its place there. No rival found (offline, or the ladder not raced): the run races the record.
+- **A run's samples, packed** (ghost.js `pack` / `unpack`, the review of 2026-12-07): on the board (rivals.js `encode`, field `d`)
+  and on the phone (`keep`), each channel in whole tenths (the heading in hundredths, as it is recorded), the change of its
+  change from sample to sample, zigzagged into URL-safe characters of 5 bits: about 5 KB a run instead of 29 KB of JSON,
+  lossless (all 55 runs on the board came back identical), so no ghost version was raised and a run kept as `s` still reads.
 - **Closed weeks pruned** (D-638, `tools/firebase/drift-prune.mjs`, the Drift prune workflow every Monday): a week board
   closed more than a week ago keeps only its champion's run (the one `champions.js` still reads); a board no phone reads
   loses all its runs. The times and the board of all time stay; the deleted runs are backed up as the run's artifact (90 days).
 - **The board** (`board.js`, Firebase `driftTimes`, `driftGhosts`; firebase/README.md): a player with a
   profile keeps their best time on each circuit and the run that made it, written at the finish if
   better than the one kept, and from the cover when this phone's record beats it (one made before the
-  profile). Each time keeps the car it was driven in (`c`, `p`, `num`: colour, design and number, `board.js` `carOf`;
+  profile). A run's size goes with its time (the rules: half a character a ms, plus 2,000; a fixed 60,000 kept every race over about 185 s off the board, 2026-12-07).
+  A rival's run is downloaded once and kept on the phone while the board's time is the same (`ghostOf(…, t)`,
+  `juegos-de-salon:drift:rivals`, the last 6, about 35 KB each, about 6 KB once packed), and a retry on the cover never reads one twice:
+  a repeat visit downloaded 207 KB of runs out of 217 (the review of 2026-12-07). Each time keeps the car it was driven in (`c`, `p`, `num`: colour, design and number, `board.js` `carOf`;
   the owner, 2026-12-07, «empieza a registrar los números para el futuro»; times kept before have none).
   **In the lab (flag `drift-board-cars`, 2026-12-07):** the cover's ranking shows each time's car left of it, seen
   from above in its colour and design and with no number for now («el auto desde arriba sin números por ahora»,

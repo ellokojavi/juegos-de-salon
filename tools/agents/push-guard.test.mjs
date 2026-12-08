@@ -76,6 +76,17 @@ test('problems names a /labs/ card over its word limit (#1696, #1699, #1667)', (
   assert.deepEqual(problems(process.cwd(), (cmd, args) => cmd === 'node' && args[0].includes('short-cards') ? { status: 1, stdout: '', stderr: 'boom' } : { status: 0, stdout: '' }), []);
 });
 
+test('problems names a file that gives a Cryptic answer away (#1873, #2210)', () => {
+  const err = 'AssertionError [ERR_ASSERTION]: changelog/push-adios-loop.md: the file name gives an answer away\n';
+  const run = (cmd, args) => cmd === 'node' && args[0].includes('cryptic') ? { status: 1, stdout: '', stderr: err } : { status: 0, stdout: '' };
+  const found = problems(process.cwd(), run);
+  assert.equal(found.length, 1);
+  assert.match(found[0], /Cryptic answer away/);
+  assert.match(found[0], /changelog\/push-adios-loop\.md: the file name gives an answer away/);
+  // any other failure of that test is not this guard's to stop
+  assert.deepEqual(problems(process.cwd(), (cmd, args) => cmd === 'node' && args[0].includes('cryptic') ? { status: 1, stdout: '', stderr: 'boom' } : { status: 0, stdout: '' }), []);
+});
+
 test('problems is empty when everything is up to date', () => {
   assert.deepEqual(problems(process.cwd(), () => ({ status: 0, stdout: '' })), []);
 });

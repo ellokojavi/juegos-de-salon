@@ -157,10 +157,13 @@ async function findRivals(track) {
   rows = [...rows, ...stand];
   if (rank !== null) rank = rows.length + 1;
   // The real ones' runs, each checked; one that could not have been driven is dropped and the next taken
+  // (each run read once: a retry downloaded again the ones it already had, the review of 2026-12-07)
+  const read = new Map();
+  const runOf = p => { if (!read.has(p.jid)) read.set(p.jid, ghostOf(J, track, p.jid, p.t).catch(() => null)); return read.get(p.jid); };
   for (let tries = 0; tries < 4; tries++) {
     const picks = chooseRivals({ rows, me, virtual, n: ABOVE, easy: false });
     const real = p => p.kind === 'real' && !standOf.has(p.jid);
-    const runs = await Promise.all(picks.map(p => real(p) ? ghostOf(J, track, p.jid).catch(() => null) : standOf.get(p.jid)?.ghost || null));
+    const runs = await Promise.all(picks.map(p => real(p) ? runOf(p) : standOf.get(p.jid)?.ghost || null));
     const bad = picks.find((p, i) => real(p) && !(realistic(runs[i], track, floor) && runs[i].time === p.t));
     if (bad) { rows = rows.filter(r => r.jid !== bad.jid); continue; }
     const rivals = picks.map((p, i) => {

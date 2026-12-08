@@ -30,11 +30,12 @@
  *   realistic(ghost, track, floor)  → whether a real run could have been driven
  *   choose({ rows, me, virtual, rnd }) → up to RIVALS: { kind: 'real', jid, n, co, t } | { kind: 'virtual', q, t } (q: the ladder's
  *                                    fastest, `beyond`: its race hastened to t), fastest first
- *   encode(ghost) / decode(text)    → a ghost as the board keeps it (a string) and back
+ *   encode(ghost) / decode(text)    → a ghost as the board keeps it (a string, its samples packed: ghost.js `pack`) and back
  */
-import { SAMPLE_MS, GHOST_V } from './ghost.js';
+import { SAMPLE_MS, GHOST_V, pack, unpack } from './ghost.js';
 import { weekOf } from './tracks.js';
 import { levelAt, raceOf } from './pacer.js';
+import { DEFAULT_TUNING } from './engine.js';
 
 export const RIVALS = 3;
 /**
@@ -48,12 +49,16 @@ export const LADDER = [0, 0.25, 0.4, 0.5, 0.75, 1, 1.1, 1.15, 1.2, 1.25, 1.3, 1.
 /** A real run faster than this share of the ace's time is not one a person drove. */
 export const FLOOR = 0.97;
 /**
- * The car's fastest between two samples, m/s: the turbo's top (44 × 1.28) and a hill's push, with room
- * for a phone's late frame (a sample taken a few ms after its 100). At 66 honest launch-day runs (Daddy,
- * Joseto, Carmen: 67–70 between two samples) were dropped and a player second on the board raced two
- * computers instead of the one above (2026-12-05). The FLOOR on the time still keeps an impossible run out.
+ * The car's fastest, m/s, over SPAN samples (half a second): a pad's push (top × padTop, 64 m/s) and a
+ * hill's, with a tenth for the slope. Measured between two samples it dropped honest runs: a phone takes
+ * a sample a frame late now and then, and the gap after it reads 81–86 m/s (Tomas and Sebastian, 123 s,
+ * 2026-12-07; at 66, Daddy, Joseto and Carmen on launch day, 2026-12-05), while no stored run went past 64
+ * over half a second. A single gap only has to stay under STEP (twice that speed: a sample a whole
+ * interval late), so a jump across the map is still caught; the FLOOR on the time keeps a fast run out.
  */
-export const TOP_SPEED = 80;
+export const TOP_SPEED = Math.round(DEFAULT_TUNING.top * DEFAULT_TUNING.padTop * 1.1);
+export const SPAN = 5;
+export const STEP = TOP_SPEED * 2 * SAMPLE_MS / 1000;
 /** Two rivals this close (ms) are one: the next is taken instead. */
 const APART = 300;
 /** How far apart two virtual rivals finish, as a share of the race: 3.5 %, about 2.5 s on a race of 70 s (2 % at first). */
@@ -89,8 +94,12 @@ export function realistic(ghost, track, floor = 0) {
   let far = 0;
   for (let i = 0; i < n; i++) far = Math.max(far, s[i * 5 + 4]);
   if (far < laps * track.length - 40) return false;
-  // Never faster between two samples than the car goes
-  for (let i = 1; i < n; i++) if (Math.hypot(s[i * 5] - s[i * 5 - 5], s[i * 5 + 1] - s[i * 5 - 4]) > TOP_SPEED * SAMPLE_MS / 1000) return false;
+  // Never faster than the car goes over half a second, and no jump between two samples
+  const apart = (i, j) => Math.hypot(s[i * 5] - s[j * 5], s[i * 5 + 1] - s[j * 5 + 1]);
+  for (let i = 1; i < n; i++) {
+    if (apart(i, i - 1) > STEP) return false;
+    if (i >= SPAN && apart(i, i - SPAN) > TOP_SPEED * SPAN * SAMPLE_MS / 1000) return false;
+  }
   return true;
 }
 
@@ -146,11 +155,17 @@ export function choose({ rows = [], me = {}, virtual = [], n = RIVALS, easy = tr
 }
 
 /** A ghost as the board keeps it: its race, without the name (the board row carries it). */
-export const encode = ghost => JSON.stringify({ v: ghost.v, track: ghost.track, len: ghost.len, time: ghost.time, clock: ghost.clock, s: ghost.s, gates: ghost.gates, ...(ghost.colour ? { colour: ghost.colour } : {}), ...(ghost.pattern && ghost.pattern !== 'plain' ? { pattern: ghost.pattern } : {}), ...(ghost.co ? { co: ghost.co } : {}), ...(carNumber(ghost.number) ? { number: ghost.number } : {}) });
+export const encode = ghost => JSON.stringify({ v: ghost.v, track: ghost.track, len: ghost.len, time: ghost.time, clock: ghost.clock, ...(Array.isArray(ghost.s) ? { d: pack(ghost.s) } : {}), gates: ghost.gates, ...(ghost.colour ? { colour: ghost.colour } : {}), ...(ghost.pattern && ghost.pattern !== 'plain' ? { pattern: ghost.pattern } : {}), ...(ghost.co ? { co: ghost.co } : {}), ...(carNumber(ghost.number) ? { number: ghost.number } : {}) });
 /** A car's number (livery.js NUMBER), or null. */
 export const carNumber = n => (Number.isInteger(n) && n >= 1 && n <= 99 ? n : null);
 export function decode(text) {
-  try { const o = JSON.parse(text); return o && typeof o === 'object' ? o : null; } catch (_) { return null; }
+  try {
+    const o = JSON.parse(text);
+    if (!o || typeof o !== 'object') return null;
+    // (`d`: the samples packed, ghost.js `pack`, since 2026-12-07; a run kept before has them as `s`)
+    if (typeof o.d === 'string') { const s = unpack(o.d); if (!s) return null; o.s = s; delete o.d; }
+    return o;
+  } catch (_) { return null; }
 }
 
 /**

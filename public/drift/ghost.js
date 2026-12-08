@@ -35,6 +35,41 @@ export const raceProgress = g => (g.mode === 'done' ? g.track.laps - 1 : g.lap |
 const KEY = id => `juegos-de-salon:drift:ghost:${id}`;
 const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
 
+/**
+ * A run's samples as a short text (the review of 2026-12-07: a run was ~29 KB of JSON, 6 of them on a cover):
+ * each channel as whole tenths (the heading hundredths, the precision it is kept at), the change of its
+ * change from one sample to the next (a car's speed changes little in 0.1 s), each number zigzagged into
+ * one URL-safe character per 5 bits, the 6th saying "more follows". Lossless: `unpack(pack(s))` is s.
+ */
+const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const SCALE = [10, 10, 100, 10, 10];
+export function pack(s) {
+  const n = s.length / 5, last = [0, 0, 0, 0, 0], step = [0, 0, 0, 0, 0];
+  let out = '';
+  for (let i = 0; i < n; i++) for (let c = 0; c < 5; c++) {
+    const k = Math.round(s[i * 5 + c] * SCALE[c]), d = k - last[c], dd = d - step[c];
+    last[c] = k; step[c] = d;
+    let z = dd < 0 ? -2 * dd - 1 : 2 * dd;
+    do { const b = z & 31; z = Math.floor(z / 32); out += ABC[b | (z ? 32 : 0)]; } while (z);
+  }
+  return out;
+}
+export function unpack(text) {
+  const out = [], last = [0, 0, 0, 0, 0], step = [0, 0, 0, 0, 0];
+  let c = 0, z = 0, mul = 1;
+  for (const ch of text) {
+    const b = ABC.indexOf(ch);
+    if (b < 0) return null;
+    z += (b & 31) * mul; mul *= 32;
+    if (b & 32) continue;
+    const dd = z % 2 ? -(z + 1) / 2 : z / 2;
+    step[c] += dd; last[c] += step[c];
+    out.push(last[c] / SCALE[c]);
+    c = (c + 1) % 5; z = 0; mul = 1;
+  }
+  return c === 0 && mul === 1 ? out : null;
+}
+
 export function recorder() {
   let s = [], next = 0;
   return {
@@ -80,12 +115,14 @@ const nameOf = ghost => { if (!names.has(ghost)) names.set(ghost, ghostName(ghos
 export function load(trackId, length, storage = globalThis.localStorage) {
   try {
     const o = JSON.parse(storage?.getItem(KEY(trackId)) || 'null');
+    // (kept packed since 2026-12-07, `pack`; one kept before has its samples as `s`)
+    if (o && typeof o.d === 'string') { o.s = unpack(o.d); delete o.d; }
     return o && o.v === GHOST_V && o.len === Math.round(length) && Array.isArray(o.s) && o.s.length >= 10 ? o : null;
   } catch (_) { return null; }
 }
 
 export function keep(ghost, storage = globalThis.localStorage) {
-  try { storage?.setItem(KEY(ghost.track), JSON.stringify(ghost)); return true; } catch (_) { return false; }
+  try { const { s, ...rest } = ghost; storage?.setItem(KEY(ghost.track), JSON.stringify({ ...rest, d: pack(s) })); return true; } catch (_) { return false; }
 }
 
 /** A run beats the saved record with a lower time. */
