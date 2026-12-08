@@ -109,6 +109,9 @@ coming back mid-week: the rhythm is one rule in `tracks.js` (`weekOf`).
   ghost with nothing over it («no agregues un icono de computador ni un nombre de computador arriba»); the HUD's gap is to the one just ahead (ahead of all, the nearest behind); the result says
   the place among them («🏁 Contra tus rivales llegaste 2.º de 4.») and, once the board took the time,
   its place there. No rival found (offline, or the ladder not raced): the run races the record.
+- **Closed weeks pruned** (D-638, `tools/firebase/drift-prune.mjs`, the Drift prune workflow every Monday): a week board
+  closed more than a week ago keeps only its champion's run (the one `champions.js` still reads); a board no phone reads
+  loses all its runs. The times and the board of all time stay; the deleted runs are backed up as the run's artifact (90 days).
 - **The board** (`board.js`, Firebase `driftTimes`, `driftGhosts`; firebase/README.md): a player with a
   profile keeps their best time on each circuit and the run that made it, written at the finish if
   better than the one kept, and from the cover when this phone's record beats it (one made before the
