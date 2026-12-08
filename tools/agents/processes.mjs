@@ -39,6 +39,7 @@
  * `nothing`): prepare the work beforehand, so the Yes only has to merge it. The issue is written
  * in English (D-316), like everything the repo writes on GitHub; the markers stay as they were.
  */
+import { ghJson } from './gh-json.mjs';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -234,7 +235,8 @@ export function recordPattern(memory, key, what, { date, commit = null }) {
 /* ------------------------------------------------------------------ */
 
 const sh = (cmd, args) => execFileSync(cmd, args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-const gh = (...args) => JSON.parse(sh('gh', [...args, '-R', REPO]));
+// through REST where a cloud session refuses GraphQL (gh-json.mjs, #2224)
+const gh = (...args) => ghJson(args, REPO, sh);
 const empty = () => ({ checkedUpTo: null, patterns: [], mechanisms: [], queueDone: [], dispatches: {}, rounds: [] });
 export const readMemory = () => (existsSync(MEMORY) ? { ...empty(), ...JSON.parse(readFileSync(MEMORY, 'utf8')) } : empty());
 const save = m => writeFileSync(MEMORY, JSON.stringify(m, null, 2) + '\n');
