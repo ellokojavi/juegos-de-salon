@@ -786,6 +786,7 @@ export const idDeSlug = s => (Object.hasOwn(SLUG_DE, s) ? s : Object.hasOwn(ID_D
  * when a game sends signals with an id that has no name.
  */
 export const LAB_NAMES = {
+  'mirrors': { emoji: '🪞', name: { es: 'Espejos', en: 'Mirrors', pt: 'Espelhos' } },
   'cosmic-marble': { emoji: '🔮', name: { es: 'Canica Cósmica', en: 'Cosmic Marble', pt: 'Bolinha Cósmica' } },
   twins: { emoji: '🔢', name: { es: 'Gemelos', en: 'Twins', pt: 'Gêmeos' } },
   'cryptic': { emoji: '🗝️', name: { es: 'Críptico', en: 'Cryptic', pt: 'Críptico' } },

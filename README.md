@@ -754,6 +754,7 @@ These documents are being moved to English (D-316); the ones with a Spanish titl
 - [Diseño: Dudo](docs/games/liars-dice.md)
 - [👀 Memorice (La Copa game, launched 2026-11-19 18:54 Pacific; the lab prototype stays until the cleanup)](docs/games/memory.md)
 - [⚡ ¡Al toque! (/in-a-flash/, La Copa and Uno al día)](docs/games/microgames.md)
+- [🪞 Espejos (lab, in Juegos en prueba)](docs/games/mirrors.md)
 - [🖌️ Pintaminas (Paint Mines · Pinta-Minas · Malminen)](docs/games/paint-mines.md)
 - [📐 Loteo (Plots · Loteamento · Parzellen)](docs/games/plots.md)
 - [👑 Queens (Reinas)](docs/games/queens.md)

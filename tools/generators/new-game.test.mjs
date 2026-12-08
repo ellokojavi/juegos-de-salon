@@ -53,6 +53,8 @@ try {
   const html = readFileSync(join(dir, 'index.html'), 'utf8');
   assert.match(html, /labs-puerta\.js/);
   assert.match(html, /noindex, nofollow/);
+  // Candlelight from the first frame (D-538, D-609): Espejos was born without it and offline-first-paint.test.mjs caught it only on the full run
+  assert.match(html.slice(0, html.indexOf('</head>')), /classList\.add\('offline', 'offline-shell'\)/, 'the offline first-paint script in its head');
   assert.match(html, /<a class="back" href="\.\.\/"/);
   assert.match(readFileSync(join(root, 'public/labs/index.html'), 'utf8'), new RegExp(`id="seccion-${id}"[\\s\\S]*href="${id}/"`));
 

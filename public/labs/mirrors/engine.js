@@ -1,0 +1,130 @@
+/**
+ * Mirrors: the rules as pure functions (C-2): no DOM, no global state, testable in node.
+ *
+ * A board of COLS × ROWS cells. A lantern fires one beam of light along its row or column; the player
+ * places the level's mirrors (each a «/» or a «\») on free cells so that the beam lights every star.
+ * Fixed on the board: stars (the beam goes through and lights them), asteroids (they stop it), a prism
+ * (the beam goes on and also turns, as off a mirror), and a pair of wormholes (in by one, out by the
+ * other, the same way). The beam is traced cell by cell, so the same board always gives the same beam.
+ *
+ * A level: { id, tier, emitter: [c, r, dir], stars: [[c, r]…], rocks: [[c, r]…], prisms: [[c, r, d]…],
+ * portals: [[c1, r1, c2, r2]…], mirrors: n, solution: [[c, r, d]…] }; dir is 0 east, 1 south, 2 west,
+ * 3 north; d is 0 for «/» and 1 for «\».
+ */
+export const COLS = 6, ROWS = 8;
+export const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
+/** Where a beam going `dir` leaves a mirror `d`: «/» sends east to north, «\» sends east to south. */
+export const TURN = [[3, 2, 1, 0], [1, 0, 3, 2]];
+const key = (c, r) => c + r * COLS;
+export const inside = (c, r) => c >= 0 && c < COLS && r >= 0 && r < ROWS;
+
+/** What is fixed on each cell of a level: Map of cell → { type, … }. */
+export function fixedMap(level) {
+  const m = new Map();
+  m.set(key(level.emitter[0], level.emitter[1]), { type: 'emitter' });
+  level.stars.forEach(([c, r], i) => m.set(key(c, r), { type: 'star', i }));
+  for (const [c, r] of level.rocks || []) m.set(key(c, r), { type: 'rock' });
+  for (const [c, r, d] of level.prisms || []) m.set(key(c, r), { type: 'prism', d });
+  (level.portals || []).forEach(([c1, r1, c2, r2], i) => {
+    m.set(key(c1, r1), { type: 'portal', i, to: [c2, r2] });
+    m.set(key(c2, r2), { type: 'portal', i, to: [c1, r1] });
+  });
+  return m;
+}
+
+/** A mirror may go on any cell of the board with nothing fixed on it. */
+export const canPlace = (level, c, r) => inside(c, r) && !fixedMap(level).has(key(c, r));
+
+/**
+ * The beam for these mirrors ([[c, r, d]…]).
+ * → { segs: [{ x1, y1, x2, y2, t0, t1 }…] in cells (a cell's middle is c + 0.5), with the time the light
+ *     takes (one per cell), for the drawing;
+ *     events: [{ t, type: 'mirror' | 'star' | 'rock' | 'out' | 'prism' | 'portal' | 'back' | 'loop', c, r, … }…] by time;
+ *     lit: the stars lit (indexes), live: the mirrors the beam touches (indexes),
+ *     cells: the free cells the beam crosses ([c, r, t]), won: every star lit, T: when the light stops }
+ */
+export function trace(level, mirrors = []) {
+  const fixed = fixedMap(level), placed = new Map();
+  mirrors.forEach(([c, r, d], i) => placed.set(key(c, r), { d, i }));
+  const segs = [], events = [], lit = new Set(), live = new Set(), cells = new Map(), seen = new Set();
+  const [ec, er, edir] = level.emitter;
+  const rays = [{ c: ec, r: er, dir: edir, t: 0 }];
+  let T = 0;
+  while (rays.length) {
+    let { c, r, dir, t } = rays.shift();
+    let x1 = c + 0.5, y1 = r + 0.5, t0 = t;
+    const end = (x2, y2, t1) => { if (t1 > t0) segs.push({ x1, y1, x2, y2, t0, t1 }); T = Math.max(T, t1); };
+    for (;;) {
+      const nc = c + DX[dir], nr = r + DY[dir];
+      if (!inside(nc, nr)) { end(c + 0.5 + DX[dir] * 0.5, r + 0.5 + DY[dir] * 0.5, t + 0.5); events.push({ t: t + 0.5, type: 'out', c, r, dir }); break; }
+      const k = key(nc, nr), f = fixed.get(k), m = placed.get(k);
+      if (f && (f.type === 'rock' || f.type === 'emitter')) {
+        end(nc + 0.5 - DX[dir] * 0.34, nr + 0.5 - DY[dir] * 0.34, t + 0.66);
+        events.push({ t: t + 0.66, type: f.type === 'rock' ? 'rock' : 'back', c: nc, r: nr, dir }); break;
+      }
+      c = nc; r = nr; t += 1;
+      if (seen.has(k * 4 + dir)) { end(c + 0.5, r + 0.5, t); events.push({ t, type: 'loop', c, r }); break; }
+      seen.add(k * 4 + dir);
+      if (f && f.type === 'star') { if (!lit.has(f.i)) { lit.add(f.i); events.push({ t, type: 'star', c, r, i: f.i }); } continue; }
+      if (m) {
+        live.add(m.i); end(c + 0.5, r + 0.5, t); events.push({ t, type: 'mirror', c, r, i: m.i, d: m.d, from: dir });
+        dir = TURN[m.d][dir]; x1 = c + 0.5; y1 = r + 0.5; t0 = t; continue;
+      }
+      if (f && f.type === 'prism') {
+        end(c + 0.5, r + 0.5, t); events.push({ t, type: 'prism', c, r });
+        rays.push({ c, r, dir: TURN[f.d][dir], t });
+        x1 = c + 0.5; y1 = r + 0.5; t0 = t; continue;
+      }
+      if (f && f.type === 'portal') {
+        end(c + 0.5, r + 0.5, t); events.push({ t, type: 'portal', c, r, to: f.to });
+        [c, r] = f.to; x1 = c + 0.5; y1 = r + 0.5; t0 = t; continue;
+      }
+      if (!cells.has(k)) cells.set(k, [c, r, t]);
+    }
+  }
+  events.sort((a, b) => a.t - b.t);
+  return { segs, events, lit: [...lit], live: [...live], cells: [...cells.values()], won: lit.size === level.stars.length, T };
+}
+
+const canon = ms => ms.map(m => m.join(',')).sort().join(';');
+
+/**
+ * Every way to light all the stars with at most the level's mirrors, each as its mirrors the beam
+ * touches (a mirror off the beam changes nothing): up to `limit` of them. Exact: a mirror only matters
+ * on a cell the beam crosses, so the search walks the beam, one mirror at a time, in the order the light
+ * meets them; a board with a mirror the beam no longer touches is the same as a smaller one.
+ */
+export function solve(level, limit = 2) {
+  const found = new Map(), seen = new Set();
+  (function go(ms) {
+    if (found.size >= limit) return;
+    const k = canon(ms);
+    if (seen.has(k)) return;
+    seen.add(k);
+    const t = trace(level, ms);
+    if (t.live.length < ms.length) return;
+    if (t.won) found.set(k, ms);
+    if (ms.length >= level.mirrors) return;
+    for (const [c, r] of t.cells) for (const d of [0, 1]) go([...ms, [c, r, d]]);
+  })([]);
+  return [...found.values()];
+}
+
+/** The same mirrors, whatever their order. */
+export const sameMirrors = (a, b) => canon(a) === canon(b);
+
+/** Stars for a stage: 3 lit on the first try, 2 on the second or third, 1 after; each hint takes one. */
+export const starsOf = (tries, hints = 0) => Math.max(0, (tries <= 1 ? 3 : tries <= 3 ? 2 : 1) - hints);
+
+/* A game: five stages against one clock, as Artefactos' and Tren en Vilo's */
+export const STAGES = 5, CLOCK_MS = 6 * 60 * 1000, FAST_MS = 2 * 60 * 1000;
+export const STAGE_POINTS = 10, STAR_POINTS = [0, 1, 3, 5], SPEED_POINTS = 10;
+export const MAX_SCORE = STAGES * (STAGE_POINTS + STAR_POINTS[3]) + SPEED_POINTS;
+/** A passed stage's points. */
+export const stagePoints = stars => STAGE_POINTS + STAR_POINTS[stars];
+/** The points for speed: all of them with the game done in FAST_MS or less, none at the end of the clock, scaled by the stages passed. */
+export function speedPoints(leftMs, passed) {
+  if (leftMs <= 0) return 0;
+  const k = Math.max(0, Math.min(1, leftMs / (CLOCK_MS - FAST_MS)));
+  return Math.round(SPEED_POINTS * k * passed / STAGES);
+}
