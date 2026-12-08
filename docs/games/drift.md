@@ -109,6 +109,10 @@ coming back mid-week: the rhythm is one rule in `tracks.js` (`weekOf`).
   ghost with nothing over it («no agregues un icono de computador ni un nombre de computador arriba»); the HUD's gap is to the one just ahead (ahead of all, the nearest behind); the result says
   the place among them («🏁 Contra tus rivales llegaste 2.º de 4.») and, once the board took the time,
   its place there. No rival found (offline, or the ladder not raced): the run races the record.
+- **A run's samples, packed** (ghost.js `pack` / `unpack`, the review of 2026-12-07): on the board (rivals.js `encode`, field `d`)
+  and on the phone (`keep`), each channel in whole tenths (the heading in hundredths, as it is recorded), the change of its
+  change from sample to sample, zigzagged into URL-safe characters of 5 bits: about 5 KB a run instead of 29 KB of JSON,
+  lossless (all 55 runs on the board came back identical), so no ghost version was raised and a run kept as `s` still reads.
 - **The board** (`board.js`, Firebase `driftTimes`, `driftGhosts`; firebase/README.md): a player with a
   profile keeps their best time on each circuit and the run that made it, written at the finish if
   better than the one kept, and from the cover when this phone's record beats it (one made before the
