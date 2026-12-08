@@ -21,7 +21,7 @@ export const LOCALES = {
     ],
     play: '🪞 Jugar', fire: '▶ Encender', undo: '↶ Deshacer', hint: '💡 Pista', giveUp: '🏳️ Rendirse', sure: '¿Seguro?',
     trayLabel: 'Espejos por poner: {n}',
-    meet: ['', '', 'Los asteroides frenan la luz.', '', 'El prisma divide la luz en dos.', 'Un portal lleva la luz al otro.'],
+    meet: ['', '', 'Los asteroides detienen la luz.', '', 'El prisma divide la luz en dos.', 'Un portal lleva la luz al otro.'],
     sayStart: 'Toca una casilla para poner un espejo.', sayPlaced: 'Tócalo para girarlo.', sayTurned: 'Tócalo otra vez para quitarlo.',
     sayRemoved: 'De vuelta a la bandeja.', sayNoneLeft: 'No quedan espejos: quita uno.', sayTaken: 'Ahí no cabe un espejo.',
     sayUndone: 'Deshecho.', sayHint: 'Pon un espejo donde brilla (−1 ★).', sayNoHint: 'Ya están todos: toca Encender.', saySkipped: 'Etapa saltada.',
