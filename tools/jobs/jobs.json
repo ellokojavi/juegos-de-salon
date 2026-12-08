@@ -327,6 +327,16 @@
         "D-577"
       ],
       "trigger": "trig_01DyV3Zw7Pb9bQotxSVSzkjJ"
+    },
+    {
+      "id": "drift-prune",
+      "where": "github",
+      "cron": "37 13 * * 1",
+      "what": "Every Monday, without Claude: deletes the runs of Derrape's closed week boards except each week's champion's (the one a phone still reads), after a backup kept as the run's artifact; the times and the board of all time stay.",
+      "decisions": [
+        "D-638"
+      ],
+      "workflow": "drift-prune.yml"
     }
   ]
 }

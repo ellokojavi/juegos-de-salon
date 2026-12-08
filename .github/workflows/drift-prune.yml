@@ -1,0 +1,63 @@
+# Derrape: the runs of closed week boards, pruned every Monday (tools/firebase/drift-prune.mjs, the
+# review of 2026-12-07): of a closed week only its champion's run stays, the one a phone still reads;
+# a board of a course or era no phone reads loses all its runs. The times stay. Before deleting, the
+# runs go to a backup kept as this run's artifact (90 days). Not time-critical: a late GitHub cron
+# only prunes later.
+#
+# It needs the FIREBASE_ADMIN_JSON secret (the same as publish.yml's, D-218); without it, it warns
+# and ends green.
+
+name: Drift prune
+
+on:
+  schedule:
+    # Mondays 13:37 UTC: the week (Sunday to Saturday, Pacific) closed more than a day before
+    - cron: '37 13 * * 1'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only list what it would delete'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: drift-prune
+  cancel-in-progress: false
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Prune the closed weeks' runs
+        env:
+          KEY_JSON: ${{ secrets.FIREBASE_ADMIN_JSON }}
+          APPLY: ${{ inputs.dry_run && 'false' || 'true' }}
+        run: |
+          if [ -z "$KEY_JSON" ]; then
+            echo "::warning::The FIREBASE_ADMIN_JSON secret is missing: nothing pruned"
+            exit 0
+          fi
+          umask 077
+          printf '%s' "$KEY_JSON" > "$RUNNER_TEMP/key.json"
+          export FIREBASE_KEY="$RUNNER_TEMP/key.json"
+          mkdir -p backup
+          if [ "$APPLY" = true ]; then
+            node tools/firebase/drift-prune.mjs --apply --backup "backup/drift-ghosts-$(date -u +%Y-%m-%d).json" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            node tools/firebase/drift-prune.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: drift-ghosts-backup
+          path: backup/
+          retention-days: 90
+          if-no-files-found: ignore

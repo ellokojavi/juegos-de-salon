@@ -113,12 +113,15 @@ coming back mid-week: the rhythm is one rule in `tracks.js` (`weekOf`).
   and on the phone (`keep`), each channel in whole tenths (the heading in hundredths, as it is recorded), the change of its
   change from sample to sample, zigzagged into URL-safe characters of 5 bits: about 5 KB a run instead of 29 KB of JSON,
   lossless (all 55 runs on the board came back identical), so no ghost version was raised and a run kept as `s` still reads.
+- **Closed weeks pruned** (D-638, `tools/firebase/drift-prune.mjs`, the Drift prune workflow every Monday): a week board
+  closed more than a week ago keeps only its champion's run (the one `champions.js` still reads); a board no phone reads
+  loses all its runs. The times and the board of all time stay; the deleted runs are backed up as the run's artifact (90 days).
 - **The board** (`board.js`, Firebase `driftTimes`, `driftGhosts`; firebase/README.md): a player with a
   profile keeps their best time on each circuit and the run that made it, written at the finish if
   better than the one kept, and from the cover when this phone's record beats it (one made before the
   profile). A run's size goes with its time (the rules: half a character a ms, plus 2,000; a fixed 60,000 kept every race over about 185 s off the board, 2026-12-07).
   A rival's run is downloaded once and kept on the phone while the board's time is the same (`ghostOf(…, t)`,
-  `juegos-de-salon:drift:rivals`, the last 6, about 35 KB each), and a retry on the cover never reads one twice:
+  `juegos-de-salon:drift:rivals`, the last 6, about 35 KB each, about 6 KB once packed), and a retry on the cover never reads one twice:
   a repeat visit downloaded 207 KB of runs out of 217 (the review of 2026-12-07). Each time keeps the car it was driven in (`c`, `p`, `num`: colour, design and number, `board.js` `carOf`;
   the owner, 2026-12-07, «empieza a registrar los números para el futuro»; times kept before have none).
   **In the lab (flag `drift-board-cars`, 2026-12-07):** the cover's ranking shows each time's car left of it, seen
