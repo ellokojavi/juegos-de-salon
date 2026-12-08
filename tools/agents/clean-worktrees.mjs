@@ -30,6 +30,12 @@
  * from before rewriting it). Never `main`, the branch of a live worktree nor that of an open PR;
  * without `gh` it only deletes those that already entered `main`.
  *
+ * And the **orphan local servers** (pattern stale-port-server): a `python3 -m http.server` whose
+ * folder is a removed worktree of this repo serves nothing and keeps its port. On 2026-12-08, 18 of
+ * them held ports for up to three weeks, one on the usability round's 8799, and the round could not
+ * serve its tree. It stops (SIGTERM) only a server whose served folder no longer exists and whose
+ * path is a `juegos-de-salon` worktree; any other server is never touched. CLEAN_SERVERS=off skips it.
+ *
  *   node tools/agents/clean-worktrees.mjs           # removes the merged, empty and abandoned ones, and says what is left
  *   node tools/agents/clean-worktrees.mjs --show    # only says what it would remove
  *   node tools/agents/clean-worktrees.mjs --hook    # same as with nothing, in one line (for the session)
@@ -121,6 +127,28 @@ export function classifyBranches(branches, { inWorktree, merged, hasPr = () => n
     else what = unpushed(branch) > 0 ? 'unpushed' : 'no-remote';
     return { branch, what };
   });
+}
+
+/**
+ * `rows`: [{ pid, command, cwd }] of running processes; returns those that are a `http.server` of a
+ * juegos-de-salon worktree whose served folder (`-d <dir>`, resolved against cwd) is gone.
+ */
+export function orphanServers(rows, exists) {
+  return rows.filter(({ command, cwd }) => {
+    if (!/-m http\.server\b/.test(command) || !cwd) return false;
+    const d = command.match(/(?:^|\s)(?:-d|--directory)\s+(\S+)/)?.[1];
+    const served = d ? resolve(cwd, d) : cwd;
+    return /juegos-de-salon/.test(served) && !exists(served);
+  }).map(r => ({ ...r, port: r.command.match(/http\.server\s+(\d+)/)?.[1] || '8000' }));
+}
+
+/** The running http.server processes with their cwd (ps + lsof, macOS and Linux); [] when it cannot tell. */
+function runningServers() {
+  const ps = attempt(() => execFileSync('ps', ['-axo', 'pid=,command='], { encoding: 'utf8' })) || '';
+  const lsof = ['/usr/sbin/lsof', '/usr/bin/lsof'].find(f => attempt(() => statSync(f))) || 'lsof';
+  return ps.split('\n').map(l => l.trim().match(/^(\d+)\s+(.*)$/)).filter(m => m && /-m http\.server\b/.test(m[2]))
+    .map(([, pid, command]) => ({ pid: Number(pid), command,
+      cwd: (attempt(() => execFileSync(lsof, ['-a', '-p', pid, '-d', 'cwd', '-Fn'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })) || '').split('\n').find(x => x.startsWith('n'))?.slice(1) || null }));
 }
 
 export const EMPTY_DAYS = 1;
@@ -222,6 +250,10 @@ function main() {
     if (SHOW || attempt(() => { git(root, 'branch', '-D', b.branch); return true; })) deletedBranches.push(b.branch);
   }
   const unpushed = branchPlan.filter(b => b.what === 'unpushed').map(b => b.branch);
+  // The orphan local servers (pattern stale-port-server)
+  const orphans = process.env.CLEAN_SERVERS === 'off' ? [] : orphanServers(runningServers(), p => attempt(() => statSync(p)) != null);
+  const stopped = orphans.filter(o => SHOW || attempt(() => { process.kill(o.pid, 'SIGTERM'); return true; }));
+  const servers = stopped.map(o => `${o.port} (pid ${o.pid})`).join(', ');
   const withLitter = plan.filter(w => status(w.path).litter.length && ['remove', 'empty', 'abandoned'].includes(w.what));
 
   const name = w => `${w.path.split(sep).pop()} (${w.branch || 'no branch'})`;
@@ -236,6 +268,7 @@ function main() {
     if (withLitter.length) parts.push(`with test litter (${withLitter.map(w => status(w.path).litter.join(', ')).join('; ')}), which went with the worktree`);
     if (deletedBranches.length) parts.push(`deleted ${deletedBranches.length} local branch(es) already merged or without a branch on GitHub: ${deletedBranches.join(', ')}`);
     if (unpushed.length) parts.push(`branches with commits that are not on GitHub (left): ${unpushed.join(', ')}`);
+    if (stopped.length) parts.push(`stopped ${stopped.length} local server(s) of removed worktrees, on port(s) ${servers}`);
     if (parts.length) console.log(`Worktrees (D-252): ${parts.join(' · ')}.`);
     return;
   }
@@ -247,6 +280,7 @@ function main() {
   for (const w of plan.filter(x => status(x.path).litter.length)) console.log(`Test litter in ${w.path.split(sep).pop()}: ${status(w.path).litter.join(', ')} (does not count as a change${withLitter.includes(w) ? (SHOW ? '; would go with the worktree' : '; went with the worktree') : ''})`);
   console.log(SHOW ? 'Local branches it would delete:' : 'Local branches deleted:', deletedBranches.length ? deletedBranches.join(', ') : 'none');
   if (unpushed.length) console.log(`Branches with commits that are not on GitHub (left; look at them): ${unpushed.join(', ')}`);
+  console.log(SHOW ? 'Local servers of removed worktrees it would stop:' : 'Local servers of removed worktrees stopped:', servers || 'none');
   const remaining = branchPlan.filter(b => ['open', 'on-github', 'unknown'].includes(b.what));
   if (remaining.length) console.log(`Branches that stay: ${remaining.map(b => `${b.branch} (${{ open: 'open PR', 'on-github': 'its branch is still on GitHub', unknown: 'no gh, unknown whether it has a PR' }[b.what]})`).join(', ')}`);
 }
