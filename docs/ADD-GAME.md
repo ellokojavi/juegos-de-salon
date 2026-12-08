@@ -42,6 +42,7 @@ The game inside is a placeholder (a race to ten). Replace it, keeping what surro
   is about (the line is live for everyone; flag `share-tagline` is on for all). The game's link from its cover and the
   home page needs nothing from the game: it reads `tagline` from the manifest. `share-templates.test.mjs`
   checks every game's room, link and result messages in three languages and fails a hand-built header.
+- **What it keeps on the phone:** a best or record goes under `juegos-de-salon:<id>:record-solo` and the game in play under `…:<id>:session`, which `storage-keys.js` already knows by pattern. A key of another shape means editing that shared module, and one line there runs every end-to-end script of the site (239 jobs; Espejos, 2026-12-08).
 - **Memory, the pass screen** with the shared modules: `session.js` (C-6), `compartir.js`,
   `handoff.js`, `chat.js`, `sound.js`, `arrastre.js` (C-4, C-7, C-8, C-9, C-15); the board carries
   `data-tablero` (D-309).

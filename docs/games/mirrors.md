@@ -18,7 +18,7 @@ first time it shows up (the help line under the board), and nothing here needs a
 
 - **Where:** `/labs/mirrors/`, behind the lab's door (D-281, D-395), `noindex`, its card in /labs/'s
   🎲 Juegos en prueba. One name inside and out (C-20): the player reads Espejos, everything internal is
-  `mirrors`: the folder, the id in the usage signal, `juegos-de-salon:mirrors` (the best and the day
+  `mirrors`: the folder, the id in the usage signal, `juegos-de-salon:mirrors:record-solo` (the best and the day
   played), `juegos-de-salon:mirrors:session` (the game to resume), the hook `window.__mirrors`,
   `tools/e2e/mirrors/`, `tools/generators/mirrors-levels.mjs`. Its facts are in `game.json`.
 - **For whom:** one player. Spanish, English and Portuguese (C-3).

@@ -26,7 +26,8 @@ import { COLS, ROWS, trace, canPlace, starsOf, stagePoints, speedPoints, CLOCK_M
 
 trackVisit();   // the site's traffic (D-208)
 
-const KEY = 'juegos-de-salon:mirrors';
+// The best and the day last played, under the key every game's solo record uses (storage-keys.js knows `*:record-solo`)
+const KEY = 'juegos-de-salon:mirrors:record-solo';
 const store = createSessionStore(GAME_ID);
 const lang = getLang();
 const L = LOCALES[lang] || LOCALES.es;

@@ -144,7 +144,7 @@ ok(await ev(`document.querySelectorAll('#result-table tbody tr').length`) === 7,
 ok(await ev(`document.getElementById('solution').hidden`), 'nothing left dark: no answers to show');
 ok(await ev(`!!document.querySelector('#result-share #btn-compartir-resultado')`), 'the result can be shared (C-7)');
 ok(await ev(`!!document.querySelector('#result-exits a[href$="labs/"]')`), 'the result goes back to the lab (C-19)');
-ok(await ev(`JSON.parse(localStorage.getItem('juegos-de-salon:mirrors')).best`) === score && await ev(`localStorage.getItem('juegos-de-salon:mirrors:session')`) === null, 'the best is kept and the finished game is not offered again');
+ok(await ev(`JSON.parse(localStorage.getItem('juegos-de-salon:mirrors:record-solo')).best`) === score && await ev(`localStorage.getItem('juegos-de-salon:mirrors:session')`) === null, 'the best is kept and the finished game is not offered again');
 await b.shot('10-result');
 
 // Jugar otra vez, every stage given up (two taps each): the result shows how each one lit
