@@ -5,6 +5,7 @@
  *
  *   node tools/agents/popularity.mjs check     # today's count against the list, and whether it is due
  *   node tools/agents/popularity.mjs update    # rewrites the two lines (only if the order changed)
+ *   … --report <file>                          # also writes last week's and this week's table (the PR's body)
  *
  * It reads Firebase as administrator (the owner's key, tools/firebase/firebase-admin.mjs) with the
  * panel's own accounts, so the order and the panel's "games finished" never disagree:
@@ -82,6 +83,21 @@ export function vence(fecha, hoy = Date.now()) {
   return { dias, toca: !(dias < EVERY) };
 }
 
+/**
+ * The weekly PR's table: each game's place and games finished this week and last week, so the PR
+ * itself shows what moved. Last week's place is the list games.js held (`viejo`), its count the same
+ * four-week window a week earlier (`previo`). `nombre(id)` gives the name the player reads.
+ */
+export function informe({ orden, viejo, conteo, previo, nombre = id => id, ahora, antes }) {
+  const sube = (i, was) => was < 0 ? '🆕' : was > i ? `⬆️ ${was - i}` : was < i ? `⬇️ ${i - was}` : '=';
+  const filas = orden.map((id, i) => {
+    const was = viejo.indexOf(id);
+    return `| ${i + 1} | ${nombre(id)} | ${conteo[id] || 0} | ${was < 0 ? '—' : was + 1} | ${previo[id] || 0} | ${sube(i, was)} |`;
+  });
+  return [`Games finished in four weeks: **this week** ${ahora}, **last week** ${antes}.`, '',
+    '| This week | Game | Finished | Last week | Finished | Move |', '|---:|---|---:|---:|---:|:---:|', ...filas].join('\n') + '\n';
+}
+
 /** games.js with the two generated lines rewritten. Throws if either line is not where it should be. */
 export function reescribir(src, orden, fecha) {
   const fl = /^export const POPULARIDAD_FECHA = '\d{4}-\d{2}-\d{2}';$/m, ll = /^export const POPULARIDAD = \[.*\];$/m;
@@ -118,18 +134,26 @@ async function contar() {
     return (await r.json()) || {};
   };
   const range = ventana();
-  const [days, torneos] = await Promise.all([leer('stats/prod/days', { orderBy: '$key', startAt: String(range.from) }), leer('torneos')]);
-  return { range, conteo: await contarDe(days, torneos, range) };
+  const prev = { from: range.from - EVERY, to: range.to - EVERY };
+  const [days, torneos] = await Promise.all([leer('stats/prod/days', { orderBy: '$key', startAt: String(prev.from) }), leer('torneos')]);
+  return { range, prev, conteo: await contarDe(days, torneos, range), previo: await contarDe(days, torneos, prev) };
 }
 
-async function main([command]) {
-  if (!['check', 'update'].includes(command)) { console.error('Usage: node tools/agents/popularity.mjs check | update'); process.exit(2); }
+async function main([command, ...rest]) {
+  if (!['check', 'update'].includes(command)) { console.error('Usage: node tools/agents/popularity.mjs check | update [--report <file>]'); process.exit(2); }
+  const report = rest[rest.indexOf('--report') + 1];
   const { POPULARIDAD, POPULARIDAD_FECHA, ALL_GAMES } = await import('../../public/assets/js/games.js');
   const ofrecidos = ALL_GAMES.filter(g => !g.labs).map(g => g.id);
   const { dias, toca } = vence(POPULARIDAD_FECHA);
-  const { range, conteo } = await contar();
+  const { range, prev, conteo, previo } = await contar();
   const orden = nuevoOrden(conteo, ofrecidos, POPULARIDAD);
   const fecha = d => new Date(d * DAY).toISOString().slice(0, 10);
+  if (rest.includes('--report')) {
+    if (!report) throw new Error('--report needs a file');
+    const nombres = Object.fromEntries(ALL_GAMES.map(g => [g.id, g.name?.es || g.id]));
+    writeFileSync(report, informe({ orden, viejo: POPULARIDAD, conteo, previo, nombre: id => nombres[id] || id,
+      ahora: `${fecha(range.from)} to ${fecha(range.to)}`, antes: `${fecha(prev.from)} to ${fecha(prev.to)}` }));
+  }
   console.log(`Games finished, ${fecha(range.from)} to ${fecha(range.to)} (UTC days). The list is from ${POPULARIDAD_FECHA}, ${dias} day(s) ago${toca ? ': due' : ''}.`);
   orden.forEach((id, i) => {
     const was = POPULARIDAD.indexOf(id);
