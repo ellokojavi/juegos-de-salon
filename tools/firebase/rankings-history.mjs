@@ -128,14 +128,15 @@ export function history(cups, base = {}, now = Date.now(), { withLabs = false } 
     changes[`records/${PARTIDAS}/${SIEMPRE}/${jid}`] = { s: total, ms: 0, k: claveOrden(total, 0), at: now, n: j.n, ...(esPais(j.co) ? { co: j.co } : {}) };
   }
   for (const [code, p] of Object.entries(podiums)) changes[`torneoPodios/${code}`] = p;
-  // Each player's cups (D-220), the lab's too: the linked one and, if there is none, the legacy
-  // one from their name if it exists. One already recorded is not touched.
+  // Each player's cups (D-220), the lab's too: only to the player the cup links (`players/<pid>/j`).
+  // Never by name: a cup player with no link may be a stranger with the same name (a «Cris» in the
+  // US got a «Cris» in Austria a cup he never played). One already recorded is not touched.
   const exists = jid => !!base.jugadores?.[jid] || [...people.values()].some(p => p.jid === jid);
   for (const [code, L] of Object.entries(cups || {})) {
     if (!L?.meta) continue;
     for (const [pid, x] of Object.entries(L.players || {})) {
-      if (!x?.name) continue;
-      const jid = esJid(x.j) ? x.j : legacyJid(claveNombre(x.name));
+      if (!x?.name || !esJid(x.j)) continue;
+      const jid = x.j;
       if (!exists(jid) || base.jugadorCopas?.[jid]?.[code]) continue;
       changes[`jugadorCopas/${jid}/${code}`] = { p: pid, at: Number(x.at) || L.meta.createdAt || now };
     }
