@@ -334,7 +334,7 @@ function nombreLocal() {
 }
 
 /**
- * The big «🏅 Crear perfil y subir mi tiempo» button (flag `save-score-button`) for a result played with no
+ * The big «🏅 Crear perfil y subir mi tiempo» button for a result played with no
  * profile: `que` is 'time', 'score' or 'win', the words on it. A tap swaps it for the sign-in form, open,
  * with the name in; signing in from it counts the game as the one line does.
  */
@@ -355,14 +355,10 @@ function ofrecerContar(caja, { nombre = '', alTocar = () => {}, alEntrar, que = 
   caja.classList.add('rk-contar');
   // One line with its Sign in button, the same card as everywhere (C-19): tapping it opens the form with the
   // name already in, so the PIN is still all it takes (D-274)
-  caja.replaceChildren(bloqueJugador({ destacado: true, compacto: true, leyenda: T.countThis, nombre, alTocar }));
-  // In the lab (flag `save-score-button`): a big button instead, «🏅 Crear perfil y subir mi tiempo», that
-  // opens the same form (Cris and Koriki raced Derrape eight times past the one line, 2026-12-07)
-  // lab: #seccion-save-score-button
-  if (que) flag('save-score-button').then(on => {
-    if (!on || leerYo()) return;
-    caja.replaceChildren(botonGuardar({ que, nombre, alTocar }));
-  }).catch(() => {});
+  // With what it keeps (que): a big button instead, «🏅 Crear perfil y subir mi tiempo», that opens the same
+  // form (Cris and Koriki raced Derrape eight times past the one line; launched 2026-12-07)
+  caja.replaceChildren(que ? botonGuardar({ que, nombre, alTocar })
+    : bloqueJugador({ destacado: true, compacto: true, leyenda: T.countThis, nombre, alTocar }));
   let hecho = false;
   jugador().then(J => {
     const off = J.escuchar(() => {

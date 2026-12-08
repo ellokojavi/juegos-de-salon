@@ -1,7 +1,7 @@
-// 🏅 The big «Crear perfil y subir mi tiempo» under a result played with no profile (lab flag `save-score-button`):
+// 🏅 The big «Crear perfil y subir mi tiempo» under a result played with no profile (launched 2026-12-07):
 // Reinas given up to its result: the house engine's result (cup/game.js), as every game built on it; the
-// games in their own folder go through `avisoPartida`/`finDePartida` → `ofrecerContar`, the same button. Flag
-// held off: the one sign-in line, no button. On: the big cyan button (puntaje) instead, full width, its text whole,
+// games in their own folder go through `avisoPartida`/`finDePartida` → `ofrecerContar`, the same button.
+// The big cyan button (puntaje), full width, its text whole,
 // one yellow button still, and a tap opens the sign-in form with the PIN field. Then Derrape's result (a ?test run
 // never reaches the board) with the button put in its #save-slot: above «Jugar otra vez», which stays above the fold.
 // Spanish at 390 px and Portuguese, the longest texts, at 320 px (Derrape there); English is measured by the lint's budget. Prints ✗ if anything fails.
@@ -11,7 +11,6 @@ import { doubleTap } from '../double-tap.mjs';
 
 const OUT = output('/tmp/profile-save-button');
 const SITE = process.env.SITE || 'http://localhost:8765';
-const FLAG = 'save-score-button';
 let failures = 0;
 const ok = (cond, msg) => { console.log(`${cond ? '✓' : '✗'} ${msg}`); if (!cond) failures++; };
 const TEXT = { es: '🏅 Crear perfil y subir mi puntaje', en: '🏅 Make a profile and post my score', pt: '🏅 Criar perfil e enviar minha pontuação' };
@@ -37,13 +36,7 @@ for (const [lang, width] of [['es', 390], ['pt', 320]]) {
   };
   try {
     await toResult();
-    ok(await b.until(`!!document.querySelector('.rk-invita--destacada')`, 6000), `${lang}: flag off, the one sign-in card`);
-    await new Promise(r => setTimeout(r, 1200));
-    ok(!(await ev(`!!document.getElementById('rk-guardar')`)), `${lang}: flag off, no big button`);
-
-    b.flags({ [FLAG]: 'lab' });
-    await toResult();
-    ok(await b.until(`!!document.getElementById('rk-guardar')`, 6000), `${lang}: flag on, the big button`);
+    ok(await b.until(`!!document.getElementById('rk-guardar')`, 6000), `${lang}: the big button`);
     const r = JSON.parse(await ev(MEASURE));
     console.log(`  ${lang} ${width}px: «${r.txt}» ${Math.round(r.w)} px wide, margins ${Math.round(r.l)}/${Math.round(r.rr)}`);
     ok(r.txt === TEXT[lang], `${lang}: it says «${TEXT[lang]}» (${r.txt})`);
