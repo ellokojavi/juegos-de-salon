@@ -25,6 +25,13 @@ await ok('a real time stands among them by time; a real name is not borrowed twi
   assert.equal(top.filter(r => r.n === 'Chan').length, 1);
 });
 
+await ok("the player's own car (board-car.js): its time's, else the one they have now", () => {
+  const me = { jid: 'meme0001', t: 69000, c: 'green', p: 'pixel' };
+  assert.deepEqual((({ c, p }) => [c, p])(boardRows({ real: [{ jid: 'meme0001', t: 69000, n: 'Eva' }], virtual, names, me }).top.find(r => r.yo)), ['green', 'pixel'], 'a time kept before its car: the car they have');
+  assert.equal(boardRows({ real: [{ jid: 'meme0001', t: 69000, n: 'Eva', c: 'red' }], virtual, names, me }).top.find(r => r.yo).c, 'red', 'a time with its car: that one');
+  assert.equal(boardRows({ real: [{ jid: 'aaaa0001', t: 69000, n: 'Ana' }], virtual, names, me: { ...me, t: null } }).top.find(r => r.n === 'Ana').c, undefined, "another player's: never the player's car");
+});
+
 await ok("the player's row: marked in the three, or under them with its place", () => {
   let r = boardRows({ real: [{ jid: 'meme0001', t: 69000, n: 'Eva', co: 'CL' }], virtual, names, me: { jid: 'meme0001', t: 69000 } });
   assert.equal(r.top[0].yo, true); assert.equal(r.mine, null);

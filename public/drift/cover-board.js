@@ -84,7 +84,9 @@ export function standRows({ real = [], virtual = [], names = [], me = { jid: nul
  */
 export function boardRows({ real = [], virtual = [], names = [], me = { jid: null, t: null } }) {
   const stand = standRows({ real, virtual, names, me });
-  const rows = [...real.map(r => ({ ...r, yo: !!me.jid && r.jid === me.jid })), ...stand].sort((a, b) => a.t - b.t);
+  // (the player's own time kept before its car was: the car they have, as «Tu auto» shows it)
+  const isMe = r => !!me.jid && r.jid === me.jid;
+  const rows = [...real.map(r => ({ ...r, yo: isMe(r), ...(isMe(r) && !r.c && me.c ? { c: me.c, p: me.p } : {}) })), ...stand].sort((a, b) => a.t - b.t);
   // The player's own time, if the board does not hold it yet (kept on this phone only)
   if (Number.isFinite(me.t) && !rows.some(r => r.yo)) {
     rows.push({ jid: me.jid, t: me.t, n: me.n || '', co: me.co || '', ...(me.c ? { c: me.c, p: me.p } : {}), yo: true });
