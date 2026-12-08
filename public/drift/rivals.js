@@ -30,9 +30,9 @@
  *   realistic(ghost, track, floor)  → whether a real run could have been driven
  *   choose({ rows, me, virtual, rnd }) → up to RIVALS: { kind: 'real', jid, n, co, t } | { kind: 'virtual', q, t } (q: the ladder's
  *                                    fastest, `beyond`: its race hastened to t), fastest first
- *   encode(ghost) / decode(text)    → a ghost as the board keeps it (a string) and back
+ *   encode(ghost) / decode(text)    → a ghost as the board keeps it (a string, its samples packed: ghost.js `pack`) and back
  */
-import { SAMPLE_MS, GHOST_V } from './ghost.js';
+import { SAMPLE_MS, GHOST_V, pack, unpack } from './ghost.js';
 import { weekOf } from './tracks.js';
 import { levelAt, raceOf } from './pacer.js';
 import { DEFAULT_TUNING } from './engine.js';
@@ -155,11 +155,17 @@ export function choose({ rows = [], me = {}, virtual = [], n = RIVALS, easy = tr
 }
 
 /** A ghost as the board keeps it: its race, without the name (the board row carries it). */
-export const encode = ghost => JSON.stringify({ v: ghost.v, track: ghost.track, len: ghost.len, time: ghost.time, clock: ghost.clock, s: ghost.s, gates: ghost.gates, ...(ghost.colour ? { colour: ghost.colour } : {}), ...(ghost.pattern && ghost.pattern !== 'plain' ? { pattern: ghost.pattern } : {}), ...(ghost.co ? { co: ghost.co } : {}), ...(carNumber(ghost.number) ? { number: ghost.number } : {}) });
+export const encode = ghost => JSON.stringify({ v: ghost.v, track: ghost.track, len: ghost.len, time: ghost.time, clock: ghost.clock, ...(Array.isArray(ghost.s) ? { d: pack(ghost.s) } : {}), gates: ghost.gates, ...(ghost.colour ? { colour: ghost.colour } : {}), ...(ghost.pattern && ghost.pattern !== 'plain' ? { pattern: ghost.pattern } : {}), ...(ghost.co ? { co: ghost.co } : {}), ...(carNumber(ghost.number) ? { number: ghost.number } : {}) });
 /** A car's number (livery.js NUMBER), or null. */
 export const carNumber = n => (Number.isInteger(n) && n >= 1 && n <= 99 ? n : null);
 export function decode(text) {
-  try { const o = JSON.parse(text); return o && typeof o === 'object' ? o : null; } catch (_) { return null; }
+  try {
+    const o = JSON.parse(text);
+    if (!o || typeof o !== 'object') return null;
+    // (`d`: the samples packed, ghost.js `pack`, since 2026-12-07; a run kept before has them as `s`)
+    if (typeof o.d === 'string') { const s = unpack(o.d); if (!s) return null; o.s = s; delete o.d; }
+    return o;
+  } catch (_) { return null; }
 }
 
 /**
