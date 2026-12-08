@@ -8,17 +8,19 @@
  * the tubes drain. A charge lost fizzles grey. No numbers in the tubes (the owner). Tried in the lab
  * (`drift-storm`) and on for all the same day, in place of three small pills under the note.
  *
- * Its length is the 🔧 panel's «Largo de la barra de turbo» (`view.stormLength`, tuning.js); its
- * thickness follows it. It sits centred under whatever HUD is above it (the standings, the note, the
+ * Its length is a share of the screen's width (the owner, 2026-12-07: «proporcional al ancho», 190 px
+ * looked right on a Pixel 9 Pro, 412 px wide: 46 %), the 🔧 panel's «Largo de la barra de turbo»
+ * (`view.stormShare`, tuning.js), never under 120 px; its thickness follows it. It sits centred under whatever HUD is above it (the standings, the note, the
  * map), wherever those are on this screen.
  *
  * With reduced motion: the tubes fill, flash and drain; no bolts, no flash, no current on the car.
  */
 import { DRIFT_COLOURS } from './scenery.js';
 
-/** The bar's length the panel offers (px, the three tubes and their gaps): min, max, step, default. */
-export const STORM_LENGTHS = [120, 340, 10];
-export const STORM_LENGTH = 230;
+/** The bar's length the panel offers, in % of the screen's width (the three tubes and their gaps): min, max, step; the default. */
+export const STORM_SHARES = [25, 85, 1];
+export const STORM_SHARE = 46;
+const MIN_LENGTH = 120;  // px: the shortest bar, on the narrowest phone
 
 const GAP = 10;          // px between tubes
 const PAD = 7;           // px of the dark housing around them
@@ -28,12 +30,12 @@ const rgba = (lv, a) => `rgba(${RGB[lv][0]},${RGB[lv][1]},${RGB[lv][2]},${a})`;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
 /**
- * Where the bar goes (pure, for node): `length` px wide, centred on a `W` × `H` stage, under the lowest
+ * Where the bar goes (pure, for node): `share` % of the width wide (at least 120 px), centred on a `W` × `H` stage, under the lowest
  * of the `above` boxes ({ left, right, top, bottom }) it would overlap, in the top 45 % of the screen.
  * Returns { cx, cy, length, thick, seg }.
  */
-export function gaugeBox({ W, H, length = STORM_LENGTH, above = [] }) {
-  const len = Math.max(STORM_LENGTHS[0], Math.min(length, W - 2 * (PAD + 16)));
+export function gaugeBox({ W, H, share = STORM_SHARE, above = [] }) {
+  const len = Math.max(MIN_LENGTH, Math.min(Math.round(W * share / 100), W - 2 * (PAD + 16)));
   const thick = Math.round(clamp(len / 12.5, 12, 26));
   const cx = W / 2, l = cx - len / 2 - PAD - 6, r = cx + len / 2 + PAD + 6;
   const floor = above.filter(b => b.right > l && b.left < r && b.top < H * 0.45).reduce((m, b) => Math.max(m, b.bottom), 0);
@@ -103,7 +105,7 @@ export function storm(canvas, { quiet = () => false } = {}) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     if (!s.on) { last = { level: 0, drift: 0, boost: 0 }; return; }
     const calm = quiet();
-    if (now - boxAt > 0.25 || box?.wanted !== s.length) { box = { ...gaugeBox({ W, H, length: s.length, above: s.above() }), wanted: s.length }; boxAt = now; }
+    if (now - boxAt > 0.25 || box?.wanted !== s.share) { box = { ...gaugeBox({ W, H, share: s.share, above: s.above() }), wanted: s.share }; boxAt = now; }
     const { cx, cy, length, thick: Hh, seg: Wt } = box, x0 = cx - length / 2;
     const car = s.car || { x: W / 2, y: H * 0.6 }, roof = car.y - H * 0.07;
     const segX = i => x0 + i * (Wt + GAP);

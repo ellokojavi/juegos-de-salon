@@ -31,11 +31,14 @@ for (const width of [390, 320]) {
     return JSON.stringify({ zap: at(true), today: at(false), vw: innerWidth });
   })()`));
   ok(peak.zap <= peak.vw && peak.zap >= peak.today, `${width}: «¡Mega turbo!» crackling at its peak fits the screen and is not smaller than today's (${peak.zap} px, today ${peak.today}, screen ${peak.vw})`);
+  // The bar is a share of the width (the owner, 2026-12-07: «proporcional al ancho»): 46 %, at least 120 px
+  const len = await b.evaluate("(w => Math.max(120, Math.round(w * 0.46)))(innerWidth)");
+  ok(await b.evaluate(`(b => b && Math.round(b.right - b.left - 14) === ${len})(window.__drift.stormBox)`), `${width}: the bar is ${len} px, 46 % of the width (${await b.evaluate('(b => b && Math.round(b.right - b.left - 14))(window.__drift.stormBox)')})`);
   // The 🔧 panel: the bar's length, kept on this phone
   await b.evaluate("document.getElementById('btn-tune').click(); 1");
   ok(await b.until("[...document.querySelectorAll('#tuning-layer input[type=range]')].some(i => /barra de turbo/.test(i.getAttribute('aria-label')))", 3000), `${width}: the 🔧 panel offers «Largo de la barra de turbo»`);
-  await b.evaluate("(i => { i.value = 150; i.dispatchEvent(new Event('input', { bubbles: true })); })([...document.querySelectorAll('#tuning-layer input[type=range]')].find(i => /barra de turbo/.test(i.getAttribute('aria-label')))); 1");
-  ok(await b.evaluate("JSON.parse(localStorage.getItem('juegos-de-salon:drift:tuning')).view.stormLength === 150"), `${width}: the length picked is kept`);
+  await b.evaluate("(i => { i.value = 60; i.dispatchEvent(new Event('input', { bubbles: true })); })([...document.querySelectorAll('#tuning-layer input[type=range]')].find(i => /barra de turbo/.test(i.getAttribute('aria-label')))); 1");
+  ok(await b.evaluate("JSON.parse(localStorage.getItem('juegos-de-salon:drift:tuning')).view.stormShare === 60"), `${width}: the length picked is kept`);
   await b.close();
 }
 console.log(failures ? `✗ ${failures} failed` : '✓ storm: the gauge charges, strikes and takes its length from the 🔧 panel');
