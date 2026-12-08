@@ -100,14 +100,16 @@ ok(await text('summary-title') === '¡Etapa 1 iluminada!' && await text('summary
 ok(/^En 2 intentos\. En \d:\d\d\. \+13$/.test(await text('summary-line')), `its line: tries, time, points («${await text('summary-line')}»)`);
 const c1 = await text('clock'); await sleep(1300);
 ok(await text('clock') === c1, 'the summary stops the clock');
-ok(await ev(`getComputedStyle(document.getElementById('btn-fire')).visibility`) === 'hidden', 'only the summary speaks: Encender steps aside');
+ok(await ev(`getComputedStyle(document.getElementById('controls')).display`) === 'none', 'only the summary speaks: Encender and the helpers step aside');
+ok(await ev(`document.getElementById('summary').getBoundingClientRect().top >= document.getElementById('board').getBoundingClientRect().bottom`), 'the summary sits under the board: the lit stars stay in view');
+// Left here, with the summary open, the game goes on at stage 2 (not stage 1 again)
+ok(await ev(`(() => { const s = JSON.parse(localStorage.getItem('juegos-de-salon:mirrors:session')).state; return s.at === 0 && s.done.length === 1; })()`), 'the passed stage is saved before Siguiente');
 await b.shot('06-summary');
 
 // A double tap on «Siguiente etapa» moves one stage (C-14)
 await ev(`document.getElementById('btn-next').click(); document.getElementById('btn-next').click(); 1`); await sleep(300);
 ok(await text('stage') === 'Etapa 2 de 5' && await text('difficulty') === 'Fácil +', 'a double tap on Siguiente moves one stage: 2 of 5, Fácil +');
 ok(await ev(`document.querySelectorAll('#dots .ok').length`) === 1, 'the first dot is green');
-ok(await text('message') === LOCALES.es.meet[2], 'what is new says what it does: the asteroids');
 
 // Stage 2 with a hint: one star less
 L = await level();
@@ -161,7 +163,7 @@ await sleep(2500); await b.shot('11-result-dark');
 // A started game resumes after a reload (C-6); the cover shows the best
 await ev(`document.getElementById('btn-again').click(); 1`); await sleep(300);
 L = await level(); await placeAnswer(L); await fire(); await summary();
-await ev(`document.getElementById('btn-next').click(); 1`); await sleep(300);
+// left with stage 1's summary open, before Siguiente: the game goes on at stage 2, never stage 1 again
 await b.go(`${SITE}/labs/mirrors/?test`, 1200);
 ok(await text('best-chip') === `🏆 Récord: ${score}`, 'the cover shows the best');
 ok(await ev(`document.querySelector('#resume-slot .resume-title')?.textContent`) === 'Tienes una partida sin terminar (etapa 2 de 5).', 'the cover offers the game left at stage 2');
@@ -181,14 +183,14 @@ for (const [lang, title] of [['en', 'Mirrors'], ['pt', 'Espelhos']]) {
 ok(!b.errors.length, 'no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
 b.close();
 
-// 320 px: nothing scrolls sideways, the board down to Encender fits the first screen, every help line fits one line in every language
+// 320 px: nothing scrolls sideways, the board and every button fit the first screen (the player agent found the helpers under the fold), every help line fits one line in every language
 const n = await launch({ port: 0, dir: `${OUT}/p320`, out: OUT, width: 320, height: 568 });
 for (const lang of ['es', 'en', 'pt']) {
   await n.go(`${SITE}/labs/mirrors/?test&lang=${lang}`, 1200);
   ok(await n.evaluate(`document.getElementById('btn-play').getBoundingClientRect().bottom <= innerHeight`), `320 px, ${lang}: Jugar in the first screen (U-39)`);
   await n.evaluate(`document.getElementById('btn-play').click(); 1`); await sleep(500);
   ok(await n.evaluate(`document.documentElement.scrollWidth <= innerWidth`), `320 px, ${lang}: no sideways scroll on the board`);
-  ok(await n.evaluate(`document.getElementById('btn-fire').getBoundingClientRect().bottom <= innerHeight`), `320 px, ${lang}: the board, the tray and Encender fit the first screen`);
+  ok(await n.evaluate(`document.getElementById('btn-give-up').getBoundingClientRect().bottom <= innerHeight`), `320 px, ${lang}: the board, Encender and the three helpers fit the first screen`);
   const T = LOCALES[lang], lines = [T.sayStart, T.sayPlaced, T.sayTurned, T.sayRemoved, T.sayNoneLeft, T.sayTaken, T.sayUndone, T.sayHint, T.sayNoHint, T.saySkipped, ...T.meet.filter(Boolean), T.missed[0], T.missed[1].replace('{n}', 5)];
   const cut = JSON.parse(await n.evaluate(`(() => { const m = document.getElementById('message'); return JSON.stringify(${JSON.stringify(lines)}.filter(t => { m.textContent = t; return m.scrollWidth > m.clientWidth; })); })()`));
   ok(!cut.length, `320 px, ${lang}: every help line fits one line${cut.length ? ` (cut: ${cut.join(' | ')})` : ''}`);

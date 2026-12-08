@@ -92,15 +92,17 @@ function saveSession() {
   if (!game || game.over) return;
   store.save({ mode: 'solo', state: { seed: game.seed, at: game.at, done: game.done, left: game.left, stageAt: game.stageAt } });
 }
+// A game left with a stage's summary open was saved before «Siguiente»: it goes on at the stage after the ones it already scored
+const resumeAt = st => Math.max(st.at, st.done.length);
 function resumeGame(st) {
-  game = { seed: st.seed, stages: stagesFor(st.seed), at: st.at, done: Array.isArray(st.done) ? st.done : [], left: Math.max(1000, st.left || CLOCK_MS), stageAt: 0, paused: true, over: false };
-  startLevel(game.stages[game.at]);
+  game = { seed: st.seed, stages: stagesFor(st.seed), at: resumeAt(st), done: st.done, left: Math.max(1000, st.left || CLOCK_MS), stageAt: 0, paused: true, over: false };
+  if (game.at >= STAGE_TIERS.length) endGame(); else startLevel(game.stages[game.at]);
 }
 function renderResumeSlot() {
   const st = store.load()?.state;
   if (!st || st.seed == null || !Array.isArray(st.done) || !(st.at >= 0 && st.at < STAGE_TIERS.length)) { $('resume-slot').replaceChildren(); return; }
   $('resume-slot').replaceChildren(el('div', { class: 'panel stack resume-card' },
-    el('p', { class: 'resume-title' }, fmt(L.resumeTitle, st.at + 1)),
+    el('p', { class: 'resume-title' }, fmt(L.resumeTitle, Math.min(resumeAt(st) + 1, STAGE_TIERS.length))),
     el('div', { class: 'resume-actions' },
       el('button', { type: 'button', class: 'btn btn--yellow btn--sm', id: 'btn-resume', onClick: () => { unlockAudio(); resumeGame(st); } }, L.resume),
       el('button', { type: 'button', class: 'btn btn--ghost btn--sm', id: 'btn-discard', onClick: () => { store.clear(); renderResumeSlot(); } }, L.discard))));

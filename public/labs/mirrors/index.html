@@ -84,20 +84,21 @@
         <canvas id="canvas"></canvas>
         <!-- Each stage starts announced big over the board for a moment, then the header keeps it -->
         <div class="announce" id="announce" aria-hidden="true"><b id="announce-stage"></b><span id="announce-difficulty"></span></div>
-        <div class="overlay" id="summary" hidden>
-          <div class="panel card stack">
-            <p class="display display--lg" id="summary-title"></p>
-            <p class="stars" id="summary-stars"></p>
-            <p class="muted" id="summary-line"></p>
-            <button type="button" class="btn btn--yellow" id="btn-next"></button>
-          </div>
-        </div>
+      </div>
+      <!-- A stage lit: its summary takes the place of the help, the tray and the buttons, so the lit board stays in view -->
+      <div class="panel card stack" id="summary" hidden>
+        <p class="display display--lg" id="summary-title"></p>
+        <p class="stars" id="summary-stars"></p>
+        <p class="muted" id="summary-line"></p>
+        <button type="button" class="btn btn--yellow" id="btn-next"></button>
       </div>
       <p class="message" id="message" aria-live="polite"></p>
-      <div class="tray" id="tray" role="img"></div>
-      <div class="stack">
-        <!-- Encender first, the three helpers under it in one row, as Artefactos' and Tren en Vilo's -->
-        <button type="button" class="btn btn--yellow" id="btn-fire"></button>
+      <div class="stack" id="controls">
+        <!-- The mirrors left and Encender (side by side on a short phone), the three helpers under them in one row, as Artefactos' -->
+        <div class="fire-row">
+          <div class="tray" id="tray" role="img"></div>
+          <button type="button" class="btn btn--yellow" id="btn-fire"></button>
+        </div>
         <div class="tools-row">
           <button type="button" class="btn btn--ghost btn--sm" id="btn-undo"></button>
           <button type="button" class="btn btn--ghost btn--sm" id="btn-hint"></button>

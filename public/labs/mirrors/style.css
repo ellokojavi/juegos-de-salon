@@ -54,21 +54,25 @@
 /* The tray: one mirror per one the level gives, faint once it is on the board */
 .tray { display: flex; gap: var(--s-8); justify-content: center; min-height: 44px; }
 .tray canvas { display: block; width: 44px; height: 44px; }
-/* A short phone keeps Encender in the first screen: smaller mirrors in the tray */
-@media (max-height: 620px) { .tray { min-height: 32px; } .tray canvas { width: 32px; height: 32px; } }
+/* The mirrors left over Encender; on a short phone beside it, smaller, so the three helpers stay in the first screen */
+.fire-row { display: grid; gap: var(--s-12); }
+@media (max-height: 620px) {
+  .fire-row { grid-template-columns: auto 1fr; align-items: center; gap: var(--s-8); }
+  .tray { min-height: 0; gap: var(--s-2); }
+  .tray canvas { width: 24px; height: 24px; }
+}
 .tray.shake { animation: mirrors-shake 0.3s ease-in-out; }
 @keyframes mirrors-shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 @media (prefers-reduced-motion: reduce) { .tray.shake { animation: none; } }
 
-/* A stage's summary, over the board */
-.overlay { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: var(--s-14); animation: mirrors-in 0.3s ease-out; }
-.overlay[hidden] { display: none; }
+/* A stage's summary, under the lit board, where the help, the tray and the buttons were */
+.card { text-align: center; animation: mirrors-in 0.3s ease-out; }
+.card[hidden] { display: none; }
 @keyframes mirrors-in { from { opacity: 0; } }
-.card { text-align: center; width: 100%; background: rgb(var(--bg1-rgb) / 0.86); }
+@media (prefers-reduced-motion: reduce) { .card { animation: none; } }
 .card p { margin: 0; }
 .stars { font-size: var(--fs-200); letter-spacing: 0.2em; color: var(--yellow); text-shadow: var(--shadow-text); }
-/* Once lit, only the summary speaks: the tray and the buttons under the board step aside */
-body.lit #s-play > .tray, body.lit #s-play .tools-row, body.lit #s-play .message, body.lit #btn-fire { visibility: hidden; }
+body.lit #s-play .message, body.lit #controls { display: none; }
 .tools-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-8); }
 .tools-row .btn { padding-inline: var(--s-6); white-space: nowrap; min-width: 0; }
 @media (max-width: 360px) { .tools-row .btn { font-size: var(--fs-90); } }

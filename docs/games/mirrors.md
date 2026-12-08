@@ -50,7 +50,7 @@ first time it shows up (the help line under the board), and nothing here needs a
   | Stage | Label | Mirrors | New on the board |
   |---|---|---|---|
   | 1 | Fácil | 1 | |
-  | 2 | Fácil + | 2 | «Los asteroides detienen la luz.» |
+  | 2 | Fácil + | 2 | |
   | 3 | Medio | 3 | |
   | 4 | Difícil | 3 | the prism: «El prisma divide la luz en dos.» |
   | 5 | Experto | 4 | the prism and the portals: «Un portal lleva la luz al otro.» |
