@@ -1875,7 +1875,7 @@
             ".validate": "newData.isNumber()"
           },
           "g": {
-            ".validate": "newData.isString() && newData.val().length >= 100 && newData.val().length <= 60000"
+            ".validate": "newData.isString() && newData.val().length >= 100 && newData.parent().child('t').isNumber() && newData.val().length <= newData.parent().child('t').val() / 2 + 2000"
           },
           "$other": {
             ".validate": false

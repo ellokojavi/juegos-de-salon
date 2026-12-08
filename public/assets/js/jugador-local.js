@@ -228,7 +228,7 @@ export function crearAlmacenLocal({ storage = globalThis.localStorage, uid = nul
       const x = leerEn(nuevo, ruta), antes = leerEn(viejo, ruta), otro = rama === 'driftTimes' ? 'driftGhosts' : 'driftTimes';
       if (p.length !== 3 || !/^[a-z0-9]{1,12}-[0-9]{2,5}$/.test(a || '') || !/^[a-z0-9]{8}$/.test(b || '') || !x || !sentado(viejo, b)) return false;
       if (antes && !(x.t < antes.t) || leerEn(nuevo, `${otro}/${a}/${b}/t`) !== x.t) return false;
-      if (rama === 'driftGhosts') return typeof x.t === 'number' && typeof x.g === 'string' && x.g.length >= 100 && x.g.length <= 60000 && Object.keys(x).every(k => ['t', 'g'].includes(k));
+      if (rama === 'driftGhosts') return typeof x.t === 'number' && typeof x.g === 'string' && x.g.length >= 100 && x.g.length <= x.t / 2 + 2000 && Object.keys(x).every(k => ['t', 'g'].includes(k));
       return Number.isInteger(x.t) && x.t >= 15000 && x.t <= 900000 && x.n === leerEn(viejo, `jugadores/${b}/n`) && typeof x.at === 'number' && x.at <= t && x.at > t - 60000
         && (x.co === undefined || /^[A-Z]{2}$/.test(x.co)) && [x.c, x.p].every(v => v === undefined || /^[a-z]{2,12}$/.test(v))
         && (x.num === undefined || Number.isInteger(x.num) && x.num >= 1 && x.num <= 99) && Object.keys(x).every(k => ['t', 'n', 'at', 'co', 'c', 'p', 'num'].includes(k));
