@@ -1,7 +1,7 @@
 {
-  "checkedUpTo": "cb79ae5131d4655c66f545c73f87c987228c4ed3",
+  "checkedUpTo": "e7d208332a6b561810fd8cec1300a858fc34e3b6",
   "pending": [
-    "Screenshot staleness warnings (12 sections) not redone: judgment; cloud lacks Firebase"
+    "Screenshot staleness warnings (13 sections incl. derrape) not redone: judgment; cloud lacks Firebase"
   ],
   "known": [],
   "rounds": [
@@ -552,6 +552,15 @@
       "pr": null,
       "pending": [
         "Screenshot staleness warnings (12 sections) not redone: judgment; cloud lacks Firebase"
+      ]
+    },
+    {
+      "date": "2026-12-08",
+      "from": "cb79ae5131d4655c66f545c73f87c987228c4ed3",
+      "to": "e7d208332a6b561810fd8cec1300a858fc34e3b6",
+      "pr": null,
+      "pending": [
+        "Screenshot staleness warnings (13 sections incl. derrape) not redone: judgment; cloud lacks Firebase"
       ]
     }
   ],
