@@ -354,11 +354,6 @@
           <p class="muted" style="margin:0">Pintaminas parte sin pincel: hay que elegir uno antes de pintar, para no pintar por error.</p>
           <a class="btn btn--yellow" id="btn-pm-pick-brush" href="../paint-mines/">🖌️ Jugar Pintaminas</a>
         </section>
-        <section class="panel seccion" id="seccion-save-score-button">
-          <h2>🏅 Al terminar sin perfil, un botón grande</h2>
-          <p class="muted" style="margin:0">Si terminas un juego sin perfil, aparece un botón grande para crearlo y subir tu tiempo o puntaje al ranking.</p>
-          <a class="btn btn--yellow" id="btn-save-score-button" href="../drift/">🛞 Jugar Derrape</a>
-        </section>
         <section class="panel seccion" id="seccion-solo-result-today-card">
           <h2>📅 Al terminar un juego, el Uno al día de hoy</h2>
           <p class="muted" style="margin:0">Al terminar un juego suelto, un boleto del Uno al día te invita al de hoy, con una frase según tu puesto del mes.</p>
@@ -583,6 +578,15 @@
           <!-- Each card carries the day it launched; bodega.js folds them by week this month and by month before (#956) -->
           <input type="search" class="bodega-buscar" id="bodega-buscar" placeholder="🔎 Buscar una mejora" aria-label="Buscar una mejora">
           <p class="muted bodega-nada" id="bodega-nada" hidden>Ninguna mejora lanzada tiene esa palabra.</p>
+          <section class="panel seccion plegada" id="seccion-save-score-button" data-launched="2026-12-07">
+            <details>
+              <summary><h2>🏅 Al terminar sin perfil, un botón grande</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. Si terminas un juego sin perfil, aparece un botón grande para crearlo y subir tu tiempo o puntaje al ranking.</p>
+                <a class="btn btn--yellow" id="btn-save-score-button" href="../drift/">🛞 Jugar Derrape</a>
+              </div>
+            </details>
+          </section>
           <section class="panel seccion plegada" id="seccion-drift-storm" data-launched="2026-12-07">
             <details>
               <summary><h2>⚡ La tormenta de Derrape</h2><span class="flecha" aria-hidden="true">›</span></summary>
