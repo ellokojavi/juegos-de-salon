@@ -65,9 +65,6 @@
   "splash-lock": {
     "state": "off"
   },
-  "drift-crowd": {
-    "state": "lab"
-  },
   "drift-board-cars": {
     "state": "lab"
   }

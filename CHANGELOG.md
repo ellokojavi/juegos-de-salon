@@ -1,5 +1,105 @@
 # Changelog
 
+## 1.73.2 — 2026-12-07
+- **Weekly popularity PR shows the week's numbers**: its description now holds a table with each game's place and games finished this week beside last week's, and how it moved (internal).
+
+## 1.73.1 — 2026-12-07
+- **Derrape: the turbo bar grows with the screen.** Its length is now 46 % of the screen's width (190 px on a Pixel 9 Pro, at least 120 px on the narrowest phones) instead of a fixed 230 px; the 🔧 panel's «Largo de la barra de turbo» is now in % of the width (the owner, 2026-12-07).
+
+## 1.73.0 — 2026-12-07
+- **Derrape: each time keeps the car it was driven in, and the ranking can show it (lab).** A time on a circuit's board now keeps its car's colour, design and number (the number for the future: the ranking does not show it yet); the privacy page says so. In the lab (`drift-board-cars`), the cover's ranking shows each time's car seen from above, left of the time; under 360 px the gap goes under the time so names keep their letters.
+- **Tests:** `run-tests.mjs` also runs a test file not yet added to git (it skipped one without a word).
+
+## 1.72.0 — 2026-12-07
+- **🏅 «Crear perfil y subir mi tiempo» for every player.** A game finished with no profile shows one big cyan button (tiempo, puntaje or victoria) above the actions; a tap opens the sign-in form and the game counts. Tried in the lab and launched the same day (the owner, 2026-12-07): the code no longer asks the `save-score-button` flag, Derrape's old line «your time is not on the ranking» is gone, and its card is in La Bodega's ✨ Mejoras lanzadas.
+
+## 1.71.1 — 2026-12-07
+- **A cup no longer lands on someone else's account because the names match**: the backfill of «Tus copas» (`rankings-history.mjs`, D-220) records a cup only to the player the cup links, never to the account with the same name. A «Cris» who never played Ohana had it on his profile; it was removed from his account.
+
+## 1.71.0 — 2026-12-07
+- **In the lab, a big button to keep a game played with no profile**: «🏅 Crear perfil y subir mi tiempo» (or puntaje, or victoria) on every game's result and on Derrape's, instead of the one easy-to-miss line; a tap opens the sign-in form, and signing in from it saves that game (flag `save-score-button`).
+
+## 1.70.0 — 2026-12-07
+- **Derrape: the storm gauge for every player.** The drift charges three big tubes of electricity under the HUD, and the turbo strikes the car with a bolt and pops its name bigger; the 🔧 panel sets the bar's length. Tried in the lab and launched the same day (the owner, 2026-12-07): the code no longer asks the `drift-storm` flag, the three old pills are gone, and its card is in La Bodega's ✨ Mejoras lanzadas.
+
+## 1.69.10 — 2026-12-07
+- **The README shows Derrape**: how it plays (one thumb, drift and turbo, the week's course, rivals, upright or sideways) and a gallery of four screens; every stale gallery retaken.
+
+## 1.69.9 — 2026-12-07
+- Internal: against the live site the test browser (and `live-look.mjs`) reads production's flags, not the tests' held states, so a live check sees what players and testers see.
+
+## 1.69.8 — 2026-12-07
+- **The making-of page shows Drift in play**: "See it played" gets a fifth clip, Derrape filmed sideways (844×390, the way a new phone plays it), recorded by `tools/generators/making-of-clips.mjs drift` with the autopilot on the week's course.
+
+## 1.69.7 — 2026-12-07
+- Derrape (lab, `drift-storm`): the drift's charge as three big tubes of live current under the HUD, a bolt on the car at each level and each turbo, the turbo's name bigger and crackling; its length in the 🔧 panel.
+
+## 1.69.6 — 2026-12-07
+- Internal: the PR waiter wakes a PR on which GitHub started no check (it updates its branch after 10 minutes) and says `no checks` instead of waiting two hours in silence.
+
+## 1.69.5 — 2026-12-07
+- **📅 Uno al día: el aviso de despedida ya no se repite.** Desde el 7 de diciembre a las 16:00 UTC, un jugador recibía «Tu mejor racha fue de 2 días…» cada 5 minutos: la vuelta de avisos borraba y anotaba en el mismo lugar a la vez, Firebase rechazaba todo y nada quedaba registrado, ni el envío ni la vuelta (por eso el panel mostraba el heartbeat atrasado). Ahora nunca escribe una ruta junto con su ruta padre, y un test lo cuida.
+
+## 1.69.4 — 2026-12-07
+- **🛞 Derrape: el ranking de la semana vuelve a ser solo de la semana.** Cuatro tiempos del sábado habían quedado copiados en la semana que empezó el domingo, y el ranking semanal se veía igual al global. Se sacaron (siguen en el global, con respaldo), y un chequeo cada hora abre un aviso si vuelve a pasar.
+
+## 1.69.3 — 2026-12-06
+- **Derrape (lab): opening «Tu auto» brings it on screen.** The page scrolls by itself, quick, speeding up and slowing down, just enough to show the whole car panel (from its top when it is taller than the screen); a finger stops it.
+
+## 1.69.2 — 2026-12-06
+- **Derrape (lab): a guest every race.** Aletazo's bird or Croc's frog now shows in every race, and both in half of them; still once each at most.
+
+## 1.69.1 — 2026-12-06
+- **A renamed player's name reaches Derrape's board.** Renaming a player (by hand or the hourly self-rename) now also updates their rows in Derrape's best laps, which kept the old name ("Pancho 🏆"); a test makes any new table that copies names join the rename.
+
+## 1.69.0 — 2026-12-06
+- **📅 Al terminar un juego suelto, un boleto del Uno al día** te invita al de hoy si todavía no lo juegas: la tarjeta del Uno al día en chico (su rosado‑morado, el mes y «▶ Jugar hoy»), con una frase según tu puesto del mes: el #1 a defender, o cuántos puntos te faltan para pasar al de arriba. Reemplaza la línea cian que se probaba en Labs (flag `solo-result-today-card`, #1597), y sale para todos.
+
+## 1.68.0 — 2026-12-06
+- **Derrape (lab): guests on the road.** Once a race at most, at a random spot with an open view, Aletazo's bird hops across far ahead and flies on, and Croc's frog hops across in the distance and sits by the road; either, both or neither, never twice, and each leaves only once out of sight. On every track, in the 3D view.
+
+## 1.67.15 — 2026-12-06
+- **🛞 Derrape's launch no longer flashes its texts over the home page as it opens**: the sequence waits for its stylesheet before drawing anything; the e2e checks it.
+
+## 1.67.14 — 2026-12-06
+- **Panel: an archived campaign's preview shows in any browser.** The preview and the Live Preview of an archived campaign were empty in a browser without a lab key; an archived campaign was already shown to players, so it now previews without one. A campaign that was never on still needs the key.
+
+## 1.67.13 — 2026-12-06
+- **⚖️ Tembleque is called Equilíbrio in Portuguese** (it was Tremelique), as a Portuguese speaker suggested: cover, levels, search and README.
+
+## 1.67.12 — 2026-12-06
+- **Derrape (lab): the crowd fades in.** The crowd heard from the countdown on swells in over 1.2 s on a smooth curve instead of starting at full volume; the same after a pause.
+
+## 1.67.11 — 2026-12-06
+- **Derrape (lab): a hard drift's smoke clears sooner.** Each puff lived up to 2.5 s and they stack, so a cloud that covered the screen stayed until the last one died; now a puff lives 1.1 s at most, and the cloud still covers the screen, briefly.
+
+## 1.67.10 — 2026-12-06
+- Derrape: a new player starts with a car at random (colour and number) and, on that first visit only, a hint over «Tu auto»: «¡Personaliza tu auto aquí!».
+
+## 1.67.9 — 2026-12-06
+- Derrape: the small crowds by the road shout with two new recordings, each group one of them at random, from a random point.
+
+## 1.67.8 — 2026-12-06
+- **🏆 is the champion's badge only.** A player's name can no longer carry the trophy, so nobody looks like the Uno al día champion without being one.
+
+## 1.67.7 — 2026-12-06
+- Derrape (lab sound, `drift-crowd`): the crowds are heard from the countdown on, not from the go.
+
+## 1.67.6 — 2026-12-06
+- **Derrape has a new invite and link card**: «Corre contra tu mejor tiempo y amigos. Derrapa en cada curva para cargar el turbo.» Every game's invite now ends with «👉 ¿Jugamos? Es gratis, sin cuenta y directo desde el celular:».
+
+## 1.67.5 — 2026-12-06
+- Derrape: the crowds are heard only by lab testers (`drift-crowd`) while they are tried; players hear none, the groan on a hit included.
+
+## 1.67.4 — 2026-12-06
+- Derrape: the small crowds (the fans in groups at the bends) are 20 % quieter, and the cowbells of the last stretch are gone: their two notes clicked «tik tok».
+
+## 1.67.3 — 2026-12-06
+- Derrape: the crowds are heard again. The race's sound looked for them on the stage's plan instead of the built track, so the grandstands and the fans were always silent (the recorded crowds of `drift-crowd` too).
+
+## 1.67.2 — 2026-12-06
+- **What changed**, for players.
+
 ## 1.67.1 — 2026-12-06
 - **End-to-end tools: a check of the live site reads the live database.** With the tests' own database running on the machine, a script pointed at juegosdesalon.cl had its Firebase requests sent to that database too, so a live board looked empty (Derrape's week board, 2026-12-06); `liveSite()` keeps production for it.
 

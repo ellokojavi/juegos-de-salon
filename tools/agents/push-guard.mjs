@@ -19,6 +19,9 @@
 //     (signature ea485401a9: red `tests` on #1655, #1912)
 //   - a new Spanish exported name (D-316)         → node tools/agents/identifiers.test.mjs
 //     (signature 965641ffe6: red `tests` on #1667 four times, #1886)
+//   - a file whose name or text gives a Cryptic clue's answer away (D-595), mostly a changelog entry
+//     named after its branch → node public/labs/cryptic/engine.test.mjs
+//     (signature 7634b25fbc: red `tests` on #1873 three times, #2210 with changelog/push-adios-loop.md)
 //   - a branch that brings changes but no changelog/<branch>.md entry (D-300)
 //     → node tools/release/changelog.mjs new [patch|minor]
 //   - a changelog entry changelog.test.mjs would refuse (no "level:" first line, no "- …" line)
@@ -96,6 +99,11 @@ export function problems(cwd, run = (cmd, args) => spawnSync(cmd, args, { cwd, e
     const r = run('node', ['tools/agents/identifiers.test.mjs']);
     const line = `${r.stdout || ''}${r.stderr || ''}`.split('\n').find(l => /new Spanish exported names/.test(l));
     if (r.status === 1 && line) out.push(`a new Spanish exported name (D-316): name it in English, then commit it\n  ${line.replace(/^.*?:\s*(public|tools)/, '$1').replace(/^.*D-316\):\s*/, '')}`);
+  }
+  if (existsSync(join(cwd, 'public/labs/cryptic/engine.test.mjs'))) {
+    const r = run('node', ['public/labs/cryptic/engine.test.mjs']);
+    const line = `${r.stdout || ''}${r.stderr || ''}`.split('\n').find(l => /gives an answer away|names a clue's answer/.test(l));
+    if (r.status === 1 && line) out.push(`a file gives a Cryptic answer away (D-595): rename it (a changelog entry: git mv it to another name) or reword it, then commit it\n  ${line.replace(/^.*?ERR_ASSERTION\]:\s*/, '')}`);
   }
   out.push(...missingChangelog(run));
   out.push(...badChangelog(run));

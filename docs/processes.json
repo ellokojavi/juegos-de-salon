@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "c9aa28f321f1a8be65fe3d9f2980ccb091d31e4c",
+  "checkedUpTo": "e7d208332a6b561810fd8cec1300a858fc34e3b6",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -391,12 +391,17 @@
           "date": "2026-11-24",
           "what": "Usability 2026-11-24: another session's http.server held 8799; tournament.mjs crashed with no ✗",
           "commit": null
+        },
+        {
+          "date": "2026-12-08",
+          "what": "Usability round 2026-12-08 could not serve its tree: 8799 and 8797 held by http.server processes of removed worktrees (18 orphans, oldest from 2026-11-14); tournament.mjs never ran",
+          "commit": null
         }
       ],
       "mechanism": {
-        "date": "2026-11-28",
-        "what": "launch() in tools/e2e/cdp.mjs refuses a local SITE that serves another worktree, naming the port (same-tree.mjs, same-tree.test.mjs)",
-        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/1974"
+        "date": "2026-12-08",
+        "what": "clean-worktrees.mjs (every session start and every round) stops the http.server of a removed juegos-de-salon worktree (orphanServers, clean-worktrees.test.mjs)",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2231"
       }
     },
     {
@@ -942,6 +947,11 @@
         {
           "date": "2026-11-26",
           "what": "Weekly popularity failed a third Monday (run 45292320743, #1825 behind main, base branch policy refused the plain merge); owner enabled auto-merge by hand",
+          "commit": null
+        },
+        {
+          "date": "2026-12-08",
+          "what": "Weekly popularity #2222 sat open 9 h: behind main with auto-merge on, but its tests/end-to-end were workflow_dispatch runs the PR's check rollup does not show, so the merge queue saw tests missing and never took it; the round updated its branch by hand",
           "commit": null
         }
       ],
@@ -1569,6 +1579,40 @@
       "signatures": [
         "c397a61488"
       ]
+    },
+    {
+      "key": "cryptic-answer-filename",
+      "what": "CI tests: public/labs/cryptic/engine.test.mjs · ",
+      "seen": [
+        {
+          "date": "2026-11-24T17:47:32.411Z",
+          "what": "#1873 tests: public/labs/cryptic/engine.test.mjs",
+          "commit": "93eae282576d9d1922abc706b9719436f5ec1d6a"
+        },
+        {
+          "date": "2026-11-24T17:48:13.115Z",
+          "what": "#1873 tests: public/labs/cryptic/engine.test.mjs",
+          "commit": "97072503e6935e43fea2670123d3f2855b2ae51d"
+        },
+        {
+          "date": "2026-11-24T17:50:31.585Z",
+          "what": "#1873 tests: public/labs/cryptic/engine.test.mjs",
+          "commit": "ed38539939fcf3913819c02773fedd46d3371174"
+        },
+        {
+          "date": "2026-12-07T19:05:38.478Z",
+          "what": "#2210 tests: public/labs/cryptic/engine.test.mjs",
+          "commit": "d0d781f0d3910b29cd608b6b750814febf4a3ebf"
+        }
+      ],
+      "mechanism": {
+        "date": "2026-12-08",
+        "what": "push-guard.mjs runs public/labs/cryptic/engine.test.mjs and stops a push with a file that gives an answer away (push-guard.test.mjs)",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2231"
+      },
+      "signatures": [
+        "7634b25fbc"
+      ]
     }
   ],
   "mechanisms": [
@@ -1865,6 +1909,18 @@
       "key": "drift-e2e-behavior-change",
       "what": "none added: drift/game.mjs caught Derrape behaviour changes inside their own PRs (#2063, #2174) and they were fixed before merge; the end-to-end gate is the mechanism",
       "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2174"
+    },
+    {
+      "date": "2026-12-08",
+      "key": "cryptic-answer-filename",
+      "what": "push-guard.mjs runs public/labs/cryptic/engine.test.mjs and stops a push with a file that gives an answer away (push-guard.test.mjs)",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2231"
+    },
+    {
+      "date": "2026-12-08",
+      "key": "stale-port-server",
+      "what": "clean-worktrees.mjs (every session start and every round) stops the http.server of a removed juegos-de-salon worktree (orphanServers, clean-worktrees.test.mjs)",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2231"
     }
   ],
   "queueDone": [
@@ -1885,12 +1941,12 @@
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-12-06",
-      "to": "c9aa28f321f1a8be65fe3d9f2980ccb091d31e4c"
+      "date": "2026-12-08",
+      "to": "e7d208332a6b561810fd8cec1300a858fc34e3b6"
     },
     "usability": {
-      "date": "2026-12-06",
-      "to": "c9aa28f321f1a8be65fe3d9f2980ccb091d31e4c"
+      "date": "2026-12-08",
+      "to": "e7d208332a6b561810fd8cec1300a858fc34e3b6"
     },
     "ideas": {
       "date": "2026-12-03",
@@ -2261,6 +2317,14 @@
       "issue": null,
       "pr": null,
       "note": "dispatched docs + usability; collected 30 entries; flags snapshot refreshed (drift → all); mechanism visual-coverage.test.mjs (visual-ref-missing); durations over target 553 s, left out"
+    },
+    {
+      "date": "2026-12-08",
+      "from": "c9aa28f321f1a8be65fe3d9f2980ccb091d31e4c",
+      "to": "e7d208332a6b561810fd8cec1300a858fc34e3b6",
+      "issue": null,
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2231",
+      "note": "catch-up round (12-07 missed); docs #2230 merged; usability sent back (orphan servers held 8799/8797), rerun pending; collected 33 entries; flags snapshot refreshed (drift-crowd, drift-storm, save-score-button, solo-result-today-card → all); durations remeasured (longest 615 s, green); mechanisms cryptic-answer-filename and stale-port-server; popularity #2222 branch updated by hand (pattern 3x)"
     }
   ],
   "ownerDecisions": [
