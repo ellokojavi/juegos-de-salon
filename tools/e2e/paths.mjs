@@ -182,6 +182,8 @@ export const PATHS = {
     intro: [],
     stage: [`document.getElementById('btn-play').click()`, `1`, `1`, `1`, `1`, `1`],
     result: [`document.getElementById('btn-play').click()`, `1`, `1`, `1`, `1`, `1`, `window.__drift.drive()`, `1`, `1`],
+    // the 🔧 tester panel over the stage: the turbo bar's length and thickness first (2026-12-08)
+    tune: [`document.getElementById('btn-play').click()`, `1`, `1`, `1`, `1`, `1`, `document.getElementById('btn-tune').click()`, `1`],
   },
   // Gemelos (lab): today's board, one with a 💡 hint showing, and the result once solved
   twins: {

@@ -807,7 +807,7 @@ function paintStorm(g) {
   gauge ||= storm(canvas, { quiet: stillMotion });
   gauge.frame({
     now: performance.now(), on: g.mode === 'play', drift: g.drift, level: g.driftLevel, boost: g.boost, boostLevel: g.boostLevel,
-    levels: E.TUNING.driftLevels, share: view.stormShare,
+    levels: E.TUNING.driftLevels, share: view.stormShare, thick: view.stormThick,
     above: () => ['#clock', '#gate', '#stand', '#note', '#btn-pause', '#map', '#btn-tune'].map(q => $(q)).filter(n => n && !n.hidden && n.offsetParent).map(n => boxIn(n, stage)),
     car: sc?.carAt?.() || null,
   });

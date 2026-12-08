@@ -1,6 +1,6 @@
 // The storm gauge (storm.js): where the bar goes under the HUD, and how full each tube is.
 import assert from 'node:assert/strict';
-import { gaugeBox, tubeFills, STORM_SHARE, STORM_SHARES } from './storm.js';
+import { gaugeBox, tubeFills, STORM_SHARE, STORM_SHARES, STORM_THICK, STORM_THICKS } from './storm.js';
 
 const LEVELS = [0.45, 1.0, 1.7];
 
@@ -21,7 +21,13 @@ assert.equal(gaugeBox({ W: 240, H: 600, share: STORM_SHARES[0] }).length, 90);
 // A box beside it, not over it, does not push it down
 assert.equal(gaugeBox({ W: 390, H: 844, share: 30, above: [{ left: 0, right: 60, top: 0, bottom: 300 }] }).cy, gaugeBox({ W: 390, H: 844, share: 30 }).cy);
 // Longer is thicker, and never wider than the screen with its margins
-assert.ok(gaugeBox({ W: 390, H: 844, share: 80 }).thick > gaugeBox({ W: 390, H: 844, share: 30 }).thick);
+// The thickness is the panel's own (the owner, 2026-12-08), 11 px by default, within its range, whatever the length
+assert.equal(STORM_THICK, 11);
+assert.equal(gaugeBox({ W: 390, H: 844, share: 80 }).thick, STORM_THICK);
+assert.equal(gaugeBox({ W: 390, H: 844, thick: 16 }).thick, 16);
+assert.equal(gaugeBox({ W: 390, H: 844, thick: 99 }).thick, STORM_THICKS[1]);
+assert.equal(gaugeBox({ W: 390, H: 844, thick: 1 }).thick, STORM_THICKS[0]);
+assert.ok(gaugeBox({ W: 390, H: 844, thick: 20 }).cy > gaugeBox({ W: 390, H: 844, thick: 8 }).cy, 'a thicker bar grows downward, its top under the HUD');
 assert.ok(gaugeBox({ W: 320, H: 700, share: STORM_SHARES[1] }).length <= 320 - 2 * 23);
 
 // Charging: each tube as far as the drift has gone toward its level
@@ -43,8 +49,11 @@ console.log('storm: ok');
   const KEY = 'juegos-de-salon:drift:tuning';
   store.set(KEY, JSON.stringify({ v: 99, view: { stormShare: 46 } }));
   assert.equal(loadTuning().stormShare, STORM_SHARE, 'the old default becomes the new one');
-  store.set(KEY, JSON.stringify({ v: 99, view: { stormShare: 60 } }));
+  store.set(KEY, JSON.stringify({ v: 99, view: { stormShare: 60, stormThick: 15 } }));
   assert.equal(loadTuning().stormShare, 60, 'a share chosen on the panel stays');
+  assert.equal(loadTuning().stormThick, 15, 'and a thickness');
+  store.set(KEY, JSON.stringify({ v: 99, view: { stormThick: 'x' } }));
+  assert.equal(loadTuning().stormThick, STORM_THICK, 'a broken one is the default');
   delete globalThis.localStorage;
   console.log('storm: the old default moves to the new one');
 }

@@ -10,7 +10,7 @@
  *
  * Its length is a share of the screen's width (the owner, 2026-12-07: «proporcional al ancho», 190 px
  * looked right on a Pixel 9 Pro, 412 px wide: 46 %; 30 % since 2026-12-08, «30% del ancho del viewport»), the 🔧 panel's
- * «Largo de la barra de turbo» (`view.stormShare`, tuning.js), never under 90 px; its thickness follows it. It sits centred under whatever HUD is above it (the standings, the note, the
+ * «Largo de la barra de turbo» (`view.stormShare`, tuning.js), never under 90 px; its thickness is the panel's «Grosor» (`view.stormThick`, 11 px). It sits centred under whatever HUD is above it (the standings, the note, the
  * map), wherever those are on this screen.
  *
  * With reduced motion: the tubes fill, flash and drain; no bolts, no flash, no current on the car.
@@ -20,6 +20,9 @@ import { DRIFT_COLOURS } from './scenery.js';
 /** The bar's length the panel offers, in % of the screen's width (the three tubes and their gaps): min, max, step; the default. */
 export const STORM_SHARES = [25, 85, 1];
 export const STORM_SHARE = 30;   // the owner, 2026-12-08: «30% del ancho del viewport y un poco más delgada» (46 until then)
+/** The bar's thickness the panel offers, px (the tubes, not the housing): min, max, step; the default (the owner, 2026-12-08: «un control de alto de la barra»). */
+export const STORM_THICKS = [6, 24, 1];
+export const STORM_THICK = 11;
 export const OLD_SHARE = 46;     // the default until 2026-12-08: a view that kept it gets the new one (tuning.js)
 const MIN_LENGTH = 90;   // px: the shortest bar, on the narrowest phone (120 until 2026-12-08: it held 30 % of a 390 px phone at 120)
 
@@ -35,9 +38,10 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
  * of the `above` boxes ({ left, right, top, bottom }) it would overlap, in the top 45 % of the screen.
  * Returns { cx, cy, length, thick, seg }.
  */
-export function gaugeBox({ W, H, share = STORM_SHARE, above = [] }) {
+export function gaugeBox({ W, H, share = STORM_SHARE, thick: wanted = STORM_THICK, above = [] }) {
   const len = Math.max(MIN_LENGTH, Math.min(Math.round(W * share / 100), W - 2 * (PAD + 16)));
-  const thick = Math.round(clamp(len / 10.5, 9, 22));   // 11 px at 30 % of 375–390 px (14 at 46 % until 2026-12-08: «un poco más delgada»)
+  // (the panel's «Grosor», 11 px by default: it followed the length until 2026-12-08, 14 px at 46 % of 375–390 px)
+  const thick = Math.round(clamp(wanted, STORM_THICKS[0], STORM_THICKS[1]));
   const cx = W / 2, l = cx - len / 2 - PAD - 6, r = cx + len / 2 + PAD + 6;
   const floor = above.filter(b => b.right > l && b.left < r && b.top < H * 0.45).reduce((m, b) => Math.max(m, b.bottom), 0);
   return { cx, cy: floor + BELOW + PAD + thick / 2, length: len, thick, seg: (len - 2 * GAP) / 3 };
@@ -106,7 +110,7 @@ export function storm(canvas, { quiet = () => false } = {}) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     if (!s.on) { last = { level: 0, drift: 0, boost: 0 }; return; }
     const calm = quiet();
-    if (now - boxAt > 0.25 || box?.wanted !== s.share) { box = { ...gaugeBox({ W, H, share: s.share, above: s.above() }), wanted: s.share }; boxAt = now; }
+    if (now - boxAt > 0.25 || box?.wanted !== `${s.share}/${s.thick}`) { box = { ...gaugeBox({ W, H, share: s.share, thick: s.thick, above: s.above() }), wanted: `${s.share}/${s.thick}` }; boxAt = now; }
     const { cx, cy, length, thick: Hh, seg: Wt } = box, x0 = cx - length / 2;
     const car = s.car || { x: W / 2, y: H * 0.6 }, roof = car.y - H * 0.07;
     const segX = i => x0 + i * (Wt + GAP);
