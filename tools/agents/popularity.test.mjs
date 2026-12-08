@@ -1,7 +1,7 @@
 // The home page's weekly order (D-361): what counts as finished, the new order, when it is due and the rewrite of games.js.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { terminadasLog, terminadas, nuevoOrden, vence, reescribir, FILE } from './popularity.mjs';
+import { terminadasLog, terminadas, nuevoOrden, vence, reescribir, informe, FILE } from './popularity.mjs';
 import { POPULARIDAD, POPULARIDAD_FECHA, ALL_GAMES } from '../../public/assets/js/games.js';
 
 // Offline endings, ended rooms and cup days, the cup days under their game and all together as La Copa
@@ -21,6 +21,13 @@ const viejo = ['copa', 'a', 'b', 'c'];
 assert.deepEqual(nuevoOrden({ copa: 9, c: 5, a: 2, b: 2, labgame: 99 }, ['copa', 'a', 'b', 'c', 'd'], viejo), ['copa', 'c', 'a', 'b', 'd']);
 assert.deepEqual(nuevoOrden({}, ['copa', 'a', 'b', 'c'], viejo), viejo, 'nothing finished: the order holds');
 assert.deepEqual(nuevoOrden({ d: 1 }, ['copa', 'a', 'd'], viejo), ['d', 'copa', 'a']);
+
+// The PR's table: this week's place and count beside last week's, and the move between them
+const tabla = informe({ orden: ['b', 'a', 'n'], viejo: ['a', 'b'], conteo: { b: 9, a: 4, n: 1 }, previo: { a: 7, b: 3 }, nombre: id => id.toUpperCase(), ahora: 'X', antes: 'Y' });
+assert.match(tabla, /\*\*this week\*\* X, \*\*last week\*\* Y/);
+assert.match(tabla, /^\| 1 \| B \| 9 \| 2 \| 3 \| ⬆️ 1 \|$/m);
+assert.match(tabla, /^\| 2 \| A \| 4 \| 1 \| 7 \| ⬇️ 1 \|$/m);
+assert.match(tabla, /^\| 3 \| N \| 1 \| — \| 0 \| 🆕 \|$/m);
 
 // Due once the list is a week old
 assert.deepEqual(vence('2026-10-11', Date.parse('2026-10-17T12:00:00Z')), { dias: 6, toca: false });
