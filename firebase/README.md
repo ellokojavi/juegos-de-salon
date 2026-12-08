@@ -209,11 +209,11 @@ run goes on both, and a course drawn again starts new boards.
   player's name as `jugadores/<jid>/n`, the server time, the country, and the car it was driven in
   (since 2026-12-07: its colour and design as short ids, its number 1–99; the ranking shows the car). Indexed on `t`; anyone reads a
   circuit's times (the game asks for the 100 just under the player's).
-- `driftGhosts/<k>/<jid>` = `{ t, g }`: the run (a string of 100 to 60 000 characters). Read one by one,
-  never listed.
+- `driftGhosts/<k>/<jid>` = `{ t, g }`: the run (a string of 100 characters up to `t / 2 + 2000`, sized by its time, since 2026-12-07). Read one by one,
+  never listed; the phone keeps the ones it downloaded (`juegos-de-salon:drift:rivals`) while the board's `t` for that player is the same.
 - Both are written together, only by a phone seated as the player, only with a lower `t`, the same `t`
   in both; never deleted (except by the owner). The game believes a run only if the car could have
-  driven it (`rivals.js` `realistic`), so a forged row is left out of everyone's rivals.
+  driven it (`rivals.js` `realistic`, over half-second windows), so a forged row is left out of everyone's rivals.
 - Every hour the heartbeat runs `tools/firebase/drift-week-check.mjs --alarm` (2026-12-07): a week's board (`<id><era><week>-<length>`)
   must hold only rows whose `at` falls in its week; it keeps one issue open while any does not, and never deletes.
 - A rename (`rename-player.mjs`) leaves these rows' `n` as it was; the player's next better time carries
