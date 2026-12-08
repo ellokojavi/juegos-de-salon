@@ -190,3 +190,9 @@ console.log(`\n${n} checks passed`);
   assert.ok(fz < 0.9, 'round the nose lights, not the roof pod (0.92 m)');
   console.log('headlight beams ok');
 }
+{
+  // A drift's cloud is see-through: 80 % of the opacity it had (the owner, 2026-12-08, from clips at 100, 60, 40 and 25 %)
+  const { SMOKE_OPACITY } = await import('./scene3d.js');
+  assert.equal(SMOKE_OPACITY, 0.8);
+  console.log('drift cloud opacity ok');
+}
