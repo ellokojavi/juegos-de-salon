@@ -9157,7 +9157,11 @@
       "error": "✗ 390: the bar is 179 px, 46 % of the width (117)",
       "signature": "82456b31ed",
       "date": "2026-12-08T19:50:49.423Z",
-      "fix": null,
+      "fix": {
+        "commit": "b6edcbfa689d0abfe4eb265b01d3d7744364606e",
+        "date": "2026-12-08T20:10:46.691Z",
+        "stat": "2 file(s) +21 −9: tools/e2e/drift/languages.mjs, tools/e2e/drift/storm.mjs"
+      },
       "flaky": false
     },
     {
@@ -9170,7 +9174,11 @@
       "error": "✗ tune · en: no line identical to the Spanish one: \"🏜️ Médanos del Alba\", \"🌙 Llanura del Sol\", \"🌙 Pampa del Ocaso\"",
       "signature": "6c436b9145",
       "date": "2026-12-08T19:50:49.423Z",
-      "fix": null,
+      "fix": {
+        "commit": "b6edcbfa689d0abfe4eb265b01d3d7744364606e",
+        "date": "2026-12-08T20:10:46.691Z",
+        "stat": "2 file(s) +21 −9: tools/e2e/drift/languages.mjs, tools/e2e/drift/storm.mjs"
+      },
       "flaky": false
     }
   ]
