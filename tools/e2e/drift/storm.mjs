@@ -5,6 +5,8 @@
 //   node tools/e2e/drift/storm.mjs
 import { output } from '../output.mjs';
 import { launch } from '../cdp.mjs';
+// The bar's size comes from storm.js itself, so a new default never leaves this script behind (46 % stayed here on 2026-12-08)
+import { gaugeBox, STORM_SHARE, STORM_THICK } from '../../../public/drift/storm.js';
 
 const SITE = process.env.SITE || 'http://localhost:8765';
 const OUT = output();
@@ -31,15 +33,23 @@ for (const width of [390, 320]) {
     return JSON.stringify({ zap: at(true), today: at(false), vw: innerWidth });
   })()`));
   ok(peak.zap <= peak.vw && peak.zap >= peak.today, `${width}: «¡Mega turbo!» crackling at its peak fits the screen and is not smaller than today's (${peak.zap} px, today ${peak.today}, screen ${peak.vw})`);
-  // The bar is a share of the width (the owner, 2026-12-07: «proporcional al ancho»): 46 %, at least 120 px
-  const len = await b.evaluate("(w => Math.max(120, Math.round(w * 0.46)))(innerWidth)");
-  ok(await b.evaluate(`(b => b && Math.round(b.right - b.left - 14) === ${len})(window.__drift.stormBox)`), `${width}: the bar is ${len} px, 46 % of the width (${await b.evaluate('(b => b && Math.round(b.right - b.left - 14))(window.__drift.stormBox)')})`);
-  // The 🔧 panel: the bar's length, kept on this phone
+  // The bar is a share of the width (the owner, 2026-12-07: «proporcional al ancho»), its default from storm.js
+  const size = () => b.evaluate('(b => b ? JSON.stringify({ len: Math.round(b.right - b.left - 14), thick: Math.round(b.bottom - b.top - 14) }) : "null")(window.__drift.stormBox)').then(JSON.parse);
+  const want = gaugeBox({ W: await b.evaluate('innerWidth'), H: await b.evaluate('innerHeight') });
+  let got = await size();
+  ok(got?.len === want.length && got?.thick === want.thick, `${width}: the bar is ${want.length}×${want.thick} px, ${STORM_SHARE} % of the width and ${STORM_THICK} px thick (${got?.len}×${got?.thick})`);
+  // The 🔧 panel: the bar's length and thickness, kept on this phone, and the bar redrawn with them
+  const slider = re => `[...document.querySelectorAll('#tuning-layer input[type=range]')].find(i => ${re}.test(i.getAttribute('aria-label')))`;
+  const set = (re, v) => b.evaluate(`(i => { i.value = ${v}; i.dispatchEvent(new Event('input', { bubbles: true })); })(${slider(re)}); 1`);
   await b.evaluate("document.getElementById('btn-tune').click(); 1");
-  ok(await b.until("[...document.querySelectorAll('#tuning-layer input[type=range]')].some(i => /barra de turbo/.test(i.getAttribute('aria-label')))", 3000), `${width}: the 🔧 panel offers «Largo de la barra de turbo»`);
-  await b.evaluate("(i => { i.value = 60; i.dispatchEvent(new Event('input', { bubbles: true })); })([...document.querySelectorAll('#tuning-layer input[type=range]')].find(i => /barra de turbo/.test(i.getAttribute('aria-label')))); 1");
-  ok(await b.evaluate("JSON.parse(localStorage.getItem('juegos-de-salon:drift:tuning')).view.stormShare === 60"), `${width}: the length picked is kept`);
+  ok(await b.until(`!!${slider('/Largo de la barra de turbo/')} && !!${slider('/Grosor de la barra de turbo/')}`, 3000), `${width}: the 🔧 panel offers «Largo» and «Grosor de la barra de turbo»`);
+  await set('/Largo de la barra de turbo/', 60);
+  await set('/Grosor de la barra de turbo/', 20);
+  ok(await b.evaluate("(v => v.stormShare === 60 && v.stormThick === 20)(JSON.parse(localStorage.getItem('juegos-de-salon:drift:tuning')).view)"), `${width}: the length and thickness picked are kept`);
+  await b.evaluate("document.getElementById('btn-tune-close').click(); window.__drift.autopilot(true); 1");
+  const big = gaugeBox({ W: await b.evaluate('innerWidth'), H: await b.evaluate('innerHeight'), share: 60, thick: 20 });
+  ok(await b.until(`(b => b && Math.round(b.right - b.left - 14) === ${big.length} && Math.round(b.bottom - b.top - 14) === 20)(window.__drift.stormBox)`, 8000), `${width}: closed, the bar is redrawn ${big.length}×20 px (${JSON.stringify(await size())})`);
   await b.close();
 }
-console.log(failures ? `✗ ${failures} failed` : '✓ storm: the gauge charges, strikes and takes its length from the 🔧 panel');
+console.log(failures ? `✗ ${failures} failed` : '✓ storm: the gauge charges, strikes and takes its length and thickness from the 🔧 panel');
 process.exit(failures ? 1 : 0);

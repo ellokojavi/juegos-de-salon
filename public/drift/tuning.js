@@ -13,7 +13,7 @@ import { TUNING_KEY } from './rules.js';
 import { WEATHER_IDS } from './weather.js';
 import { HOUR_IDS } from './daylight.js';
 import { STAGES, SPECIAL_IDS, VENUE_IDS, DEFAULT_TRACK, TRACKS, courseName, courseFor } from './tracks.js';
-import { STORM_SHARE, STORM_SHARES } from './storm.js';
+import { STORM_SHARE, STORM_SHARES, STORM_THICK, STORM_THICKS, OLD_SHARE } from './storm.js';
 import { AUTO_BRAKE, BRAKE_RANGE, EDGE_PUSH, EDGE_RANGE, MARK_OPACITY, OPACITY_RANGE, CUES, GLOW_WIDTH, GLOW_WIDTHS, GLOW_CURVE, GLOW_CURVES } from './input.js';
 
 /**
@@ -29,7 +29,7 @@ import { AUTO_BRAKE, BRAKE_RANGE, EDGE_PUSH, EDGE_RANGE, MARK_OPACITY, OPACITY_R
  */
 // (by default since 2026-12-03, the owner: «Cómo giras: deslizando · Cómo aceleras: Solo, desde el primer
 // toque · Recorrido del pulgar: 40 px»; until then the finger held and 85 px)
-export const DEFAULT_VIEW = Object.freeze({ ahead: 70, reach: 70, carUp: 10, stage: DEFAULT_TRACK, scene: '3d', ghost: 'rivals', gas: 'auto', autoBrake: AUTO_BRAKE, edgeBrake: false, edgePush: EDGE_PUSH, markOpacity: MARK_OPACITY, cue: 'ring', glowWidth: GLOW_WIDTH, glowCurve: GLOW_CURVE, weather: 'random', hour: 'clock', crowd: 'new', stormShare: STORM_SHARE });
+export const DEFAULT_VIEW = Object.freeze({ ahead: 70, reach: 70, carUp: 10, stage: DEFAULT_TRACK, scene: '3d', ghost: 'rivals', gas: 'auto', autoBrake: AUTO_BRAKE, edgeBrake: false, edgePush: EDGE_PUSH, markOpacity: MARK_OPACITY, cue: 'ring', glowWidth: GLOW_WIDTH, glowCurve: GLOW_CURVE, weather: 'random', hour: 'clock', crowd: 'new', stormShare: STORM_SHARE, stormThick: STORM_THICK });
 // (what the run is was picked on the cover, the week's circuit or the week's special stage, until the
 // owner, 2026-12-02: one course a week, tracks.js `courseFor`; a `course` kept on a phone is dropped below)
 /** What the panel offers for `carUp`: from where the car sat until 2026-12-03 (0) to a quarter of the screen up, % and step. */
@@ -85,7 +85,9 @@ export function loadTuning() {
   if (view.hour !== 'clock' && !HOUR_IDS.includes(view.hour)) view.hour = DEFAULT_VIEW.hour;
   if (!CROWDS.includes(view.crowd)) view.crowd = DEFAULT_VIEW.crowd;
   delete view.stormLength; // (px until 2026-12-07; now a share of the width)
+  if (view.stormShare === OLD_SHARE) view.stormShare = DEFAULT_VIEW.stormShare; // (every saved view kept the old default, 46, until 2026-12-08)
   if (!Number.isFinite(view.stormShare) || view.stormShare < STORM_SHARES[0] || view.stormShare > STORM_SHARES[1]) view.stormShare = DEFAULT_VIEW.stormShare;
+  if (!Number.isFinite(view.stormThick) || view.stormThick < STORM_THICKS[0] || view.stormThick > STORM_THICKS[1]) view.stormThick = DEFAULT_VIEW.stormThick;
   if (!CUES.includes(view.cue)) view.cue = DEFAULT_VIEW.cue;
   if (!Number.isFinite(view.markOpacity) || view.markOpacity < OPACITY_RANGE[0] || view.markOpacity > OPACITY_RANGE[1]) view.markOpacity = DEFAULT_VIEW.markOpacity;
   if (!Number.isFinite(view.edgePush) || view.edgePush < EDGE_RANGE[0] || view.edgePush > EDGE_RANGE[1]) view.edgePush = DEFAULT_VIEW.edgePush;
@@ -108,7 +110,7 @@ export function resetCar(view) { Object.assign(TUNING, DEFAULT_TUNING); save(vie
 
 /** Whether any value differs from the shipped one. */
 export const isTuned = view => Object.keys(DEFAULT_TUNING).some(k => TUNING[k] !== DEFAULT_TUNING[k])
-  || Object.keys(DEFAULT_VIEW).some(k => k !== 'scene' && k !== 'ghost' && k !== 'gas' && k !== 'autoBrake' && k !== 'edgeBrake' && k !== 'edgePush' && k !== 'markOpacity' && k !== 'cue' && k !== 'glowWidth' && k !== 'glowCurve' && k !== 'carUp' && k !== 'weather' && k !== 'hour' && k !== 'crowd' && k !== 'stormShare' && view[k] !== DEFAULT_VIEW[k]);
+  || Object.keys(DEFAULT_VIEW).some(k => k !== 'scene' && k !== 'ghost' && k !== 'gas' && k !== 'autoBrake' && k !== 'edgeBrake' && k !== 'edgePush' && k !== 'markOpacity' && k !== 'cue' && k !== 'glowWidth' && k !== 'glowCurve' && k !== 'carUp' && k !== 'weather' && k !== 'hour' && k !== 'crowd' && k !== 'stormShare' && k !== 'stormThick' && view[k] !== DEFAULT_VIEW[k]);
 
 /** Keeps the panel's values and the view on this phone. */
 export function save(view) {
@@ -204,6 +206,8 @@ export function openTuning({ T, view, crowdLab = false, frameMs, onClose = () =>
   const glowCurve = slider(T.tuneGlowCurve, () => view.glowCurve, v => { view.glowCurve = v; }, GLOW_CURVES[0], GLOW_CURVES[1], 0.5);
   // The storm gauge's length, in % of the width (storm.js; the owner, 2026-12-07: «un control del tamaño de la barra», then «proporcional al ancho»)
   const stormLength = slider(T.tuneStormLength, () => view.stormShare, v => { view.stormShare = v; }, STORM_SHARES[0], STORM_SHARES[1], STORM_SHARES[2]);
+  // …and its thickness, px (the owner, 2026-12-08: «un control de alto de la barra o de grosor de la barra … junto con el largo»)
+  const stormThick = slider(T.tuneStormThick, () => view.stormThick, v => { view.stormThick = v; }, STORM_THICKS[0], STORM_THICKS[1], STORM_THICKS[2]);
   const markOpacity = slider(T.tuneMarkOpacity, () => view.markOpacity, v => { view.markOpacity = v; }, OPACITY_RANGE[0], OPACITY_RANGE[1], 0.1);
   const cars = SLIDERS.map(([k, min, max, s]) => slider(k, () => TUNING[k], v => { TUNING[k] = v; }, min, max, s, DEFAULT_TUNING[k]));
   // The car's values folded away, out of a scrolling thumb's reach (open when one is changed)
@@ -217,7 +221,7 @@ export function openTuning({ T, view, crowdLab = false, frameMs, onClose = () =>
     try { await navigator.clipboard.writeText(text); copy.textContent = T.tuneCopied; } catch (_) { copy.textContent = text.length + ' …'; }
   } }, T.tuneCopy);
   const defaults = el('button', { type: 'button', class: 'btn btn--ghost btn--sm', onClick: () => {
-    Object.assign(TUNING, DEFAULT_TUNING); Object.assign(view, DEFAULT_VIEW, { scene: view.scene, gas: view.gas, autoBrake: view.autoBrake, edgeBrake: view.edgeBrake, edgePush: view.edgePush, markOpacity: view.markOpacity, cue: view.cue, glowWidth: view.glowWidth, glowCurve: view.glowCurve, carUp: view.carUp, weather: view.weather, hour: view.hour, crowd: view.crowd, stormShare: view.stormShare }); save(view);
+    Object.assign(TUNING, DEFAULT_TUNING); Object.assign(view, DEFAULT_VIEW, { scene: view.scene, gas: view.gas, autoBrake: view.autoBrake, edgeBrake: view.edgeBrake, edgePush: view.edgePush, markOpacity: view.markOpacity, cue: view.cue, glowWidth: view.glowWidth, glowCurve: view.glowCurve, carUp: view.carUp, weather: view.weather, hour: view.hour, crowd: view.crowd, stormShare: view.stormShare, stormThick: view.stormThick }); save(view);
     paint();
   } }, T.tuneDefaults);
 
@@ -229,6 +233,7 @@ export function openTuning({ T, view, crowdLab = false, frameMs, onClose = () =>
       el('button', { type: 'button', class: 'icon-btn', 'aria-label': T.tuneClose, id: 'btn-tune-close', onClick: close }, '✕')),
     ...(crowdLab ? [el('p', { class: 'dr-tune-name' }, T.crowdLabel), crowds] : []),
     stormLength,
+    stormThick,
     frame,
     el('p', { class: 'dr-tune-name' }, T.tuneStage), stages,
     el('p', { class: 'dr-tune-name' }, T.sceneLabel), scenes, carUp,
