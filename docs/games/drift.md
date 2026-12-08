@@ -524,7 +524,8 @@ no laps, no squares on the screen.
 - `scene3d.js`, `gl3d.js`, `car3d.js`, `props3d.js`: the game's view, from behind the car, on our own
   small WebGL renderer: the road (dirt or tarmac, above), with its lines, a red and white kerb and a steel rail on posts where it is paved (plain
   until phase V4 dresses the venue), the scenery behind it, white smoke from the rear tyres in a drift
-  (soft puffs: a colour per corner of a triangle, no texture), sparks of the drift's level, sparks
+  (soft puffs: a colour per corner of a triangle, no texture; a drift's cloud, smoke or dust, at 80 % of its old
+  opacity, `SMOKE_OPACITY`, so the car and the road show through it: the owner, 2026-12-08), sparks of the drift's level, sparks
   where the car slides along the barrier. The world (`buildWorld`) keeps three rules, which
   `scene3d.test.mjs` checks on every stage (2026-12-02, the owner: «look for rendering inconsistencies
   across the route»): the ground lies at least 6 cm under the road, its kerbs and verges (the 16 m grid's
