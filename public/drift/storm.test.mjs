@@ -1,22 +1,25 @@
 // The storm gauge (storm.js): where the bar goes under the HUD, and how full each tube is.
 import assert from 'node:assert/strict';
-import { gaugeBox, tubeFills, STORM_LENGTH, STORM_LENGTHS } from './storm.js';
+import { gaugeBox, tubeFills, STORM_SHARE, STORM_SHARES } from './storm.js';
 
 const LEVELS = [0.45, 1.0, 1.7];
 
 // Centred, under the lowest HUD box it would overlap, and only those in the top of the screen
 const stand = { left: 10, right: 150, top: 72, bottom: 152 }, map = { left: 304, right: 380, top: 62, bottom: 138 };
-const b = gaugeBox({ W: 390, H: 844, length: STORM_LENGTH, above: [stand, map, { left: 120, right: 270, top: 700, bottom: 760 }] });
+const b = gaugeBox({ W: 390, H: 844, share: STORM_SHARE, above: [stand, map, { left: 120, right: 270, top: 700, bottom: 760 }] });
 assert.equal(b.cx, 195);
-assert.equal(b.length, STORM_LENGTH);
+assert.equal(b.length, 179, '46 % of 390 px');
 assert.ok(b.cy - b.thick / 2 > stand.bottom, 'the bar sits under the standings');
 assert.ok(b.cy < 844 * 0.3, 'a box low on the screen (the hint) does not push it down');
-assert.equal(Math.round(b.seg * 3 + 20), STORM_LENGTH, 'three tubes and two gaps make the length');
+assert.equal(Math.round(b.seg * 3 + 20), b.length, 'three tubes and two gaps make the length');
+// A share of the width (the owner, 2026-12-07): 190 px on a Pixel 9 Pro (412 px), never under 120 px
+assert.equal(gaugeBox({ W: 412, H: 915 }).length, 190);
+assert.equal(gaugeBox({ W: 240, H: 600, share: STORM_SHARES[0] }).length, 120);
 // A box beside it, not over it, does not push it down
-assert.equal(gaugeBox({ W: 390, H: 844, length: 120, above: [{ left: 0, right: 60, top: 0, bottom: 300 }] }).cy, gaugeBox({ W: 390, H: 844, length: 120 }).cy);
+assert.equal(gaugeBox({ W: 390, H: 844, share: 30, above: [{ left: 0, right: 60, top: 0, bottom: 300 }] }).cy, gaugeBox({ W: 390, H: 844, share: 30 }).cy);
 // Longer is thicker, and never wider than the screen with its margins
-assert.ok(gaugeBox({ W: 390, H: 844, length: 340 }).thick > gaugeBox({ W: 390, H: 844, length: 120 }).thick);
-assert.ok(gaugeBox({ W: 320, H: 700, length: STORM_LENGTHS[1] }).length <= 320 - 2 * 23);
+assert.ok(gaugeBox({ W: 390, H: 844, share: 80 }).thick > gaugeBox({ W: 390, H: 844, share: 30 }).thick);
+assert.ok(gaugeBox({ W: 320, H: 700, share: STORM_SHARES[1] }).length <= 320 - 2 * 23);
 
 // Charging: each tube as far as the drift has gone toward its level
 assert.deepEqual(tubeFills({ drift: 0 }, LEVELS), [0, 0, 0]);
