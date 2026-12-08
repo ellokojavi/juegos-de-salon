@@ -9,8 +9,8 @@
  * (`drift-storm`) and on for all the same day, in place of three small pills under the note.
  *
  * Its length is a share of the screen's width (the owner, 2026-12-07: «proporcional al ancho», 190 px
- * looked right on a Pixel 9 Pro, 412 px wide: 46 %), the 🔧 panel's «Largo de la barra de turbo»
- * (`view.stormShare`, tuning.js), never under 120 px; its thickness follows it. It sits centred under whatever HUD is above it (the standings, the note, the
+ * looked right on a Pixel 9 Pro, 412 px wide: 46 %; 30 % since 2026-12-08, «30% del ancho del viewport»), the 🔧 panel's
+ * «Largo de la barra de turbo» (`view.stormShare`, tuning.js), never under 90 px; its thickness follows it. It sits centred under whatever HUD is above it (the standings, the note, the
  * map), wherever those are on this screen.
  *
  * With reduced motion: the tubes fill, flash and drain; no bolts, no flash, no current on the car.
@@ -19,8 +19,9 @@ import { DRIFT_COLOURS } from './scenery.js';
 
 /** The bar's length the panel offers, in % of the screen's width (the three tubes and their gaps): min, max, step; the default. */
 export const STORM_SHARES = [25, 85, 1];
-export const STORM_SHARE = 46;
-const MIN_LENGTH = 120;  // px: the shortest bar, on the narrowest phone
+export const STORM_SHARE = 30;   // the owner, 2026-12-08: «30% del ancho del viewport y un poco más delgada» (46 until then)
+export const OLD_SHARE = 46;     // the default until 2026-12-08: a view that kept it gets the new one (tuning.js)
+const MIN_LENGTH = 90;   // px: the shortest bar, on the narrowest phone (120 until 2026-12-08: it held 30 % of a 390 px phone at 120)
 
 const GAP = 10;          // px between tubes
 const PAD = 7;           // px of the dark housing around them
@@ -36,7 +37,7 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
  */
 export function gaugeBox({ W, H, share = STORM_SHARE, above = [] }) {
   const len = Math.max(MIN_LENGTH, Math.min(Math.round(W * share / 100), W - 2 * (PAD + 16)));
-  const thick = Math.round(clamp(len / 12.5, 12, 26));
+  const thick = Math.round(clamp(len / 10.5, 9, 22));   // 11 px at 30 % of 375–390 px (14 at 46 % until 2026-12-08: «un poco más delgada»)
   const cx = W / 2, l = cx - len / 2 - PAD - 6, r = cx + len / 2 + PAD + 6;
   const floor = above.filter(b => b.right > l && b.left < r && b.top < H * 0.45).reduce((m, b) => Math.max(m, b.bottom), 0);
   return { cx, cy: floor + BELOW + PAD + thick / 2, length: len, thick, seg: (len - 2 * GAP) / 3 };

@@ -13,7 +13,7 @@ import { TUNING_KEY } from './rules.js';
 import { WEATHER_IDS } from './weather.js';
 import { HOUR_IDS } from './daylight.js';
 import { STAGES, SPECIAL_IDS, VENUE_IDS, DEFAULT_TRACK, TRACKS, courseName, courseFor } from './tracks.js';
-import { STORM_SHARE, STORM_SHARES } from './storm.js';
+import { STORM_SHARE, STORM_SHARES, OLD_SHARE } from './storm.js';
 import { AUTO_BRAKE, BRAKE_RANGE, EDGE_PUSH, EDGE_RANGE, MARK_OPACITY, OPACITY_RANGE, CUES, GLOW_WIDTH, GLOW_WIDTHS, GLOW_CURVE, GLOW_CURVES } from './input.js';
 
 /**
@@ -85,6 +85,7 @@ export function loadTuning() {
   if (view.hour !== 'clock' && !HOUR_IDS.includes(view.hour)) view.hour = DEFAULT_VIEW.hour;
   if (!CROWDS.includes(view.crowd)) view.crowd = DEFAULT_VIEW.crowd;
   delete view.stormLength; // (px until 2026-12-07; now a share of the width)
+  if (view.stormShare === OLD_SHARE) view.stormShare = DEFAULT_VIEW.stormShare; // (every saved view kept the old default, 46, until 2026-12-08)
   if (!Number.isFinite(view.stormShare) || view.stormShare < STORM_SHARES[0] || view.stormShare > STORM_SHARES[1]) view.stormShare = DEFAULT_VIEW.stormShare;
   if (!CUES.includes(view.cue)) view.cue = DEFAULT_VIEW.cue;
   if (!Number.isFinite(view.markOpacity) || view.markOpacity < OPACITY_RANGE[0] || view.markOpacity > OPACITY_RANGE[1]) view.markOpacity = DEFAULT_VIEW.markOpacity;
