@@ -27,6 +27,15 @@ assert.equal(gets, 3);
 // Only the last KEEP are kept
 for (let i = 0; i < KEEP + 3; i++) { const jid = `b${i}bbbbbbb`.slice(0, 8); board[at(jid)] = run(90000 + i); await ghostOf(J, track, jid, 90000 + i, storage); }
 assert.equal(JSON.parse(storage.getItem(RIVALS_KEY)).length, KEEP);
+// Two read at once (the cover's rivals): both kept, neither overwrites the other
+{
+  const st = mem(); let n = 0;
+  board[at('cccccccc')] = run(80000); board[at('dddddddd')] = run(81000);
+  const slow = { almacen: { get: async path => { n++; await new Promise(r => setTimeout(r, path.endsWith('cccccccc') ? 20 : 5)); return board[path] ?? null; } } };
+  await Promise.all([ghostOf(slow, track, 'cccccccc', 80000, st), ghostOf(slow, track, 'dddddddd', 81000, st)]);
+  await Promise.all([ghostOf(slow, track, 'cccccccc', 80000, st), ghostOf(slow, track, 'dddddddd', 81000, st)]);
+  assert.equal(n, 2, 'the second visit downloads neither');
+}
 // No run on the board, a broken store or a full one: the run as read, nothing thrown
 assert.equal(await ghostOf(J, track, 'zzzzzzzz', 5, storage), null);
 storage.setItem(RIVALS_KEY, '{oops');

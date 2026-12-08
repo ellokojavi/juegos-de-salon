@@ -68,7 +68,9 @@ export async function ghostOf(J, track, jid, t = null, storage = globalThis.loca
   const row = await J.almacen.get(path);
   if (typeof row?.g !== 'string') return null;
   if (Number.isFinite(row.t)) {
-    try { storage?.setItem(RIVALS_KEY, JSON.stringify([{ p: path, t: row.t, g: row.g }, ...kept.filter(x => x.p !== path)].slice(0, KEEP))); } catch (_) {}
+    // (read again: the cover reads two or three runs at once, and a list read before the download lost
+    // the run another call kept meanwhile, so a repeat visit downloaded it again, live on 2026-12-08)
+    try { storage?.setItem(RIVALS_KEY, JSON.stringify([{ p: path, t: row.t, g: row.g }, ...readKept(storage).filter(x => x.p !== path)].slice(0, KEEP))); } catch (_) {}
   }
   return decode(row.g);
 }
