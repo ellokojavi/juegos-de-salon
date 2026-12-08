@@ -9146,6 +9146,32 @@
         "stat": "3 file(s) +21 −3: changelog/push-round-paths.md, tools/release/changelog.mjs, tools/release/changelog.test.mjs"
       },
       "flaky": false
+    },
+    {
+      "run": 48144164467,
+      "check": "end-to-end",
+      "pr": 2236,
+      "branch": "drift-gauge-30",
+      "commit": "e3109fac198b69e7880b95f634d0935c005f4554",
+      "test": "drift/storm.mjs",
+      "error": "✗ 390: the bar is 179 px, 46 % of the width (117)",
+      "signature": "82456b31ed",
+      "date": "2026-12-08T19:50:49.423Z",
+      "fix": null,
+      "flaky": false
+    },
+    {
+      "run": 48144164467,
+      "check": "end-to-end",
+      "pr": 2236,
+      "branch": "drift-gauge-30",
+      "commit": "e3109fac198b69e7880b95f634d0935c005f4554",
+      "test": "drift/languages.mjs",
+      "error": "✗ tune · en: no line identical to the Spanish one: \"🏜️ Médanos del Alba\", \"🌙 Llanura del Sol\", \"🌙 Pampa del Ocaso\"",
+      "signature": "6c436b9145",
+      "date": "2026-12-08T19:50:49.423Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
