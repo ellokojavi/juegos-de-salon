@@ -43,7 +43,7 @@ export async function sameTree(site, root = ROOT) {
     const r = await fetch(`${base}/${f}`).catch(() => null);
     if (!r?.ok || (await r.text()) !== readFileSync(`${root}public/${f}`, 'utf8')) { differs = true; break; }
   }
-  if (differs) throw new Error(`SITE ${base} serves another tree, not ${root} (a leftover server from another worktree?). Find it with lsof -nP -iTCP:${new URL(base).port || 80} -sTCP:LISTEN, stop that PID, and serve this tree`);
+  if (differs) throw new Error(`SITE ${base} serves another tree, not ${root} (a leftover server from another worktree?). node tools/agents/clean-worktrees.mjs stops those of removed worktrees; else find it with /usr/sbin/lsof -nP -iTCP:${new URL(base).port || 80} -sTCP:LISTEN, stop that PID, and serve this tree`);
 }
 
 let checked = null;

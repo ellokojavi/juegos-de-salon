@@ -83,6 +83,12 @@
   "drift": {
     "state": "all"
   },
+  "drift-crowd": {
+    "state": "all"
+  },
+  "drift-storm": {
+    "state": "all"
+  },
   "extended-offline": {
     "state": "all"
   },
@@ -152,6 +158,9 @@
   "routes-hint": {
     "state": "all"
   },
+  "save-score-button": {
+    "state": "all"
+  },
   "settings-in-profile": {
     "state": "all"
   },
@@ -159,6 +168,9 @@
     "state": "all"
   },
   "shinobi-light-fx": {
+    "state": "all"
+  },
+  "solo-result-today-card": {
     "state": "all"
   },
   "stack": {

@@ -8,9 +8,9 @@ import * as E from './engine.js';
 import { TRACKS, ROTATION, WEEKS, weekOf, courseName } from './tracks.js';
 import { LOCALES } from './rules.js';
 const RULES_ES = LOCALES.es.ui, RULES_EN = LOCALES.en.ui;
-import { SPREAD, EASY, BEYOND, SPREAD_BEYOND, ladder, floorOf, realistic, choose, encode, decode, boardKey, everKey, thisWeek, rivalsWords, RIVALS, LADDER, FLOOR, ERA, TOP_SPEED } from './rivals.js';
+import { SPREAD, EASY, BEYOND, SPREAD_BEYOND, ladder, floorOf, realistic, choose, encode, decode, boardKey, everKey, thisWeek, rivalsWords, RIVALS, LADDER, FLOOR, ERA, TOP_SPEED, SPAN, STEP } from './rivals.js';
 import { pacerGhost, raceOf, ACE } from './pacer.js';
-import { hastened } from './ghost.js';
+import { hastened, SAMPLE_MS } from './ghost.js';
 
 let n = 0;
 const ok = async (name, fn) => { await fn(); n++; console.log('✓', name); };
@@ -166,6 +166,18 @@ await ok('beside the own record (easy: false): two rivals, never one slower than
   assert.deepEqual(who(choose({ rows, me: { jid: rows[5].jid, t: rows[5].t }, virtual, n: 2, easy: false })), ['P4', 'P5']);
 });
 
-// Honest runs measured 67–70 m/s between two samples on launch day (turbo downhill, a late frame): kept
-assert.ok(TOP_SPEED >= 75, 'the speed check drops honest runs');
+// Honest runs: no stored one went past 64 m/s over half a second, but a late frame made a single gap read
+// 81–86 m/s (Tomas and Sebastian, 2026-12-07): both kept; a car held at 75 m/s, or one jump across the map, dropped
+assert.ok(TOP_SPEED >= 66 && TOP_SPEED <= 75 && SPAN * SAMPLE_MS === 500 && STEP >= 8.7, `${TOP_SPEED} ${STEP}`);
+await ok('the speed check keeps a late frame and drops a car faster than it goes', () => {
+  const real = decode(encode(pacerGhost(track, { level: 'expert' })));
+  assert.ok(realistic(real, track, floor));
+  const at = 300, s = real.s.slice(), dx = s[(at + 1) * 5] - s[at * 5], dy = s[(at + 1) * 5 + 1] - s[at * 5 + 1], d = Math.hypot(dx, dy) || 1;
+  // A sample taken a frame late: this gap 8.6 m long, the next one shorter by as much
+  s[at * 5 + 5] = Math.round((s[at * 5] + dx / d * 8.6) * 10) / 10; s[at * 5 + 6] = Math.round((s[at * 5 + 1] + dy / d * 8.6) * 10) / 10;
+  assert.ok(realistic({ ...real, s }, track, floor), 'a late frame is an honest run');
+  const fast = real.s.slice();
+  for (let i = 0; i < real.s.length / 5; i++) { fast[i * 5] = i * 7.5; fast[i * 5 + 1] = 0; }
+  assert.equal(realistic({ ...real, s: fast }, track, floor), false, '75 m/s held');
+});
 console.log('ok · TOP_SPEED leaves room for honest runs');

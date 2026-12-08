@@ -17,7 +17,8 @@
  *   above(J, track, t)        → { rows: [{ jid, t, n, co }] (up to ABOVE just under t, any with t null; slowest last),
  *                                 rank (t's place, null when more than ABOVE are faster or t is null) }
  *   mine(J, track)            → this player's time there, or null
- *   ghostOf(J, track, jid)    → their run, decoded (not yet checked: rivals.js `realistic`), or null
+ *   ghostOf(J, track, jid, t) → their run, decoded (not yet checked: rivals.js `realistic`), or null; the
+ *                               one kept on this phone when it is the run of time t (no download)
  *   submit(J, track, ghost, { week })   → { week, ever }: which boards took the run (each only one better
  *                                           than the one it keeps; `week: false` for a run of another week)
  */
@@ -50,9 +51,28 @@ export async function mine(J, track, { ever = false } = {}) {
   return Number.isFinite(t) ? t : null;
 }
 
-export async function ghostOf(J, track, jid) {
-  const row = await J.almacen.get(`driftGhosts/${boardKey(track)}/${jid}`);
-  return typeof row?.g === 'string' ? decode(row.g) : null;
+/**
+ * The rivals' runs kept on this phone (the review of 2026-12-07: every visit downloaded them again, 207 KB
+ * of a 217 KB repeat visit). A run on the board changes only with its time, which the board's row says
+ * (`t`), so a kept run with that time is the same run: no download. The last KEEP read, about 35 KB each.
+ */
+export const RIVALS_KEY = 'juegos-de-salon:drift:rivals';
+export const KEEP = 6;
+const readKept = storage => { try { const a = JSON.parse(storage?.getItem(RIVALS_KEY) || '[]'); return Array.isArray(a) ? a.filter(x => x && typeof x.p === 'string' && typeof x.g === 'string') : []; } catch (_) { return []; } };
+
+/** A rival's run on this week's board; with `t` (their row's time), the one kept on the phone when it is that time's. */
+export async function ghostOf(J, track, jid, t = null, storage = globalThis.localStorage) {
+  const path = `driftGhosts/${boardKey(track)}/${jid}`, kept = readKept(storage);
+  const hit = Number.isFinite(t) && kept.find(x => x.p === path && x.t === t);
+  if (hit) return decode(hit.g);
+  const row = await J.almacen.get(path);
+  if (typeof row?.g !== 'string') return null;
+  if (Number.isFinite(row.t)) {
+    // (read again: the cover reads two or three runs at once, and a list read before the download lost
+    // the run another call kept meanwhile, so a repeat visit downloaded it again, live on 2026-12-08)
+    try { storage?.setItem(RIVALS_KEY, JSON.stringify([{ p: path, t: row.t, g: row.g }, ...readKept(storage).filter(x => x.p !== path)].slice(0, KEEP))); } catch (_) {}
+  }
+  return decode(row.g);
 }
 
 export async function submit(J, track, ghost, { week = true } = {}) {

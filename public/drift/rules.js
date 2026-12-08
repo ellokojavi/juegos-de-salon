@@ -62,7 +62,7 @@ const EN = {
   ui: {
     docTitle: 'Drift 🛞 · Parlor Games', gameChip: '🛞 Drift', menu: '‹ Menu',
     title: 'Drift', lead: 'Race your ghost and drift through every bend to charge the turbo.',
-    liveryHint: '{b}Customize{/b} your car here!', liveryTitle: '🎨 Your car', liveryColour: 'Colour', liveryNumber: 'Number', liveryLess: 'Lower the number', liveryMore: 'Raise the number', liveryWho: 'The side carries your profile’s name.', liveryNoProfile: 'With a {perfil}, your car carries your name and flag.', liveryProfile: 'profile',
+    liveryHint: '{b}Customise{/b} your car here!', liveryTitle: '🎨 Your car', liveryColour: 'Colour', liveryNumber: 'Number', liveryLess: 'Lower the number', liveryMore: 'Raise the number', liveryWho: 'The side carries your profile’s name.', liveryNoProfile: 'With a {perfil}, your car carries your name and flag.', liveryProfile: 'profile',
     colours: { pink: 'Pink', red: 'Red', orange: 'Orange', green: 'Green', blue: 'Blue', black: 'Black' },
     liveryPattern: 'Design', liveryLocked: { checker: '🔒 A prize for your first week won in Drift.', gold: '🔒 A prize for your second week won in Drift.', flag: '🔒 A prize for your third week won in Drift.' },
     liveryWon: '🏆 You won a week of Drift! You unlocked {d}.',
