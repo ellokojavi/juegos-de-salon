@@ -156,7 +156,7 @@ with its link card `assets/og/sudoku.jpg`), La Copa and Uno al día. The id stay
   prototype. The whole board is saved after every move with `ctx.guardar`, so a reloaded day resumes.
 - **Pool and deck:** `copa: { pozo: 17 }`, `unoAlDia: { orden: 22, desde: '2026-11-12' }` (joining the next deck; no
   day before changes). Not in `POZO_FIJO` until the cleanup PR.
-- **The look:** the drawn icon beside the title, under the demo (C-22, flag `cover-anatomy`; it sat over the demo before; where only text fits, #️⃣), the lever, and the
+- **The look:** the drawn icon beside the title, under the demo (C-22; it sat over the demo before; where only text fits, #️⃣), the lever, and the
   red-violet page in hard (`body.sd-hard`, following the screen, as Pintaminas' hard).
 - **A small phone** (lab, flag `sudoku-small-phone`, card `#seccion-sudoku-small-phone`; off, nothing changes). A usability
   review at 320×568 found the cover's demo board 66 px wide (the short-phone zoom of `cup/style.css` on a 110 px

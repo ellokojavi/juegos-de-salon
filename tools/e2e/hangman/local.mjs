@@ -210,7 +210,7 @@ console.log('until the result:', await untilResult(), '| screen:', await b.activ
 console.log('no one-player ranking:', await b.evaluate(`document.getElementById('ranking-panel').hidden`));
 await sleep(2600); await b.shot('10-solo-result');
 // Playing solo, the score goes to its table (D-274): with no player signed in, "¿quieres que cuente?" above the
-// actions (C-22, flag cover-anatomy, on for all) and the table
+// actions (C-22) and the table
 {
   const rk = await b.evaluate(`JSON.stringify({ pts: document.querySelector('.rk-solo-fin p')?.textContent || '', count: (() => { const c = document.querySelector('#screen-result .rk-contar'), a = document.getElementById('result-actions'); return !!c && !!(c.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING); })(), table: !!document.querySelector('.rk-solo-fin .rk-ranking') })`).then(JSON.parse);
   console.log(`${/\d+ (de|out of) 100/.test(rk.pts) && rk.count && rk.table ? '✓' : '✗'} playing solo: the score (${rk.pts}), ¿quieres que cuente? and the solo table`);

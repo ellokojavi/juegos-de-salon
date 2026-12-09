@@ -80,7 +80,7 @@ body.wb-hard .wb-title { background: linear-gradient(90deg, var(--wb-knob-hard),
 
 /* ---------- The cover's picture: the level the lever shows, a loop of its real play (2D: the claw and the plank; 3D: the disc) ---------- */
 /* On a short phone (320×568) the picture shrinks with the height, so the lever and ¡A jugar! stay above the fold (U-39) */
-/* The cover as the canon (C-22, flag cover-anatomy): the picture first, then the icon beside the title */
+/* The cover as the canon (C-22): the picture first, then the icon beside the title */
 .wb-title-line { display: flex; justify-content: center; align-items: center; gap: var(--s-4); }
 .wb-title-line .wb-title { margin: 0; }
 .wb-title-icon { font-size: var(--fs-200); }
