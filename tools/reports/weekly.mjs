@@ -65,7 +65,7 @@ const nombre = `juegos-de-salon-weekly-${new Date((w.to) * 864e5).toISOString().
 const tmp = mkdtempSync(join(tmpdir(), 'weekly-report-'));
 const html = join(tmp, `${nombre}.html`);
 writeFileSync(html, htmlDelInforme(r));
-const b = await launch({ dir: join(tmp, 'chrome'), out: tmp, width: 900, height: 1200 });
+const b = await launch({ dir: join(tmp, 'chrome'), out: tmp, width: 900, height: 1200, ownSite: true });
 await b.go(`file://${html}`, 1500);
 await sleep(300);
 const pdf = await b.send('Page.printToPDF', { printBackground: true, preferCSSPageSize: true });
