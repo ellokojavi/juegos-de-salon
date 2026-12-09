@@ -9193,6 +9193,32 @@
       "date": "2026-12-09T13:01:58.660Z",
       "fix": null,
       "flaky": true
+    },
+    {
+      "run": 48364183244,
+      "check": "end-to-end",
+      "pr": 2264,
+      "branch": "anatomy-sudoku-wobbles",
+      "commit": "19292f3602d43ea15089667b7598e313e4356a70",
+      "test": "photon/game.mjs",
+      "error": "✗ photon · result anatomy: it has «order» now, remove it from docs/anatomy-debt.json (the debt only shrinks)",
+      "signature": "e58503de7f",
+      "date": "2026-12-09T17:52:48.166Z",
+      "fix": null,
+      "flaky": false
+    },
+    {
+      "run": 48364183244,
+      "check": "end-to-end",
+      "pr": 2264,
+      "branch": "anatomy-sudoku-wobbles",
+      "commit": "19292f3602d43ea15089667b7598e313e4356a70",
+      "test": "blackjack/game.mjs",
+      "error": "✗ blackjack · result anatomy: it has «order» now, remove it from docs/anatomy-debt.json (the debt only shrinks)",
+      "signature": "e7815e1048",
+      "date": "2026-12-09T17:52:48.166Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
