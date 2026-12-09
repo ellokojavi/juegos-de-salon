@@ -74,6 +74,8 @@
       <div id="resume-slot"></div>
       <button type="button" class="btn btn--yellow" id="btn-play"></button>
       <details class="panel" id="how"><summary id="how-title"></summary><ul class="steps" id="steps"></ul></details>
+      <!-- The rankings (D-212): signing in (behind cover-dialogs, the «👤 Entrar» dialog) and Espejos' table -->
+      <div class="stack" id="rk-slot"></div>
     </section>
 
     <!-- The board, the mirrors left to place and the buttons -->
@@ -114,16 +116,19 @@
         <div class="score-big" id="result-score">0</div>
         <p class="muted" id="result-line"></p>
       </div>
+      <p class="muted center" id="result-best"></p>
+      <!-- C-19's order: the actions, the ranking's one line, the exits, then the long detail and the table -->
+      <button type="button" class="btn btn--yellow" id="btn-again"></button>
+      <div id="result-count"></div>
+      <div id="result-share"></div>
+      <div id="result-exits"></div>
       <div class="panel"><table class="result-table" id="result-table"></table><p class="muted legend" id="result-legend"></p></div>
       <div class="panel stack solution" id="solution" hidden>
         <p class="solution-title" id="solution-title"></p>
         <div class="chips solution-tabs" id="solution-tabs"></div>
         <div class="solution-board" aria-hidden="true"><canvas id="solution-canvas"></canvas></div>
       </div>
-      <p class="muted center" id="result-best"></p>
-      <button type="button" class="btn btn--yellow" id="btn-again"></button>
-      <div id="result-share"></div>
-      <div id="result-exits"></div>
+      <section class="stack" id="result-ranking"></section>
     </section>
     <div id="foot" class="foot"></div>
   </main>
