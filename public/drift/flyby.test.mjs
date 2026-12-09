@@ -1,6 +1,6 @@
 // The race's guests (flyby.js): Aletazo's bird and Croc's frog, once at most, at random, never vanishing in sight
 import assert from 'node:assert/strict';
-import { planGuests, guestSpots, flybyPose, frogPose, FLY_S, FROG_S } from './flyby.js';
+import { planGuests, guestSpots, flybyPose, frogPose, flybyPlan, frogPlan, FLY_S, FROG_S } from './flyby.js';
 let n = 0; const ok = (name, f) => { f(); n++; console.log('✓', name); };
 
 // A road: 1 km straight, a hairpin, 1 km straight (points every 5 m)
@@ -32,4 +32,12 @@ ok('across, the bird flies on and the frog sits: never gone while in sight', () 
   const a = frogPose(plan, FROG_S + 1), b = frogPose(plan, FROG_S + 9);
   assert.deepEqual([a.x, a.y, a.air], [b.x, b.y, 0]);
 });
+// The frog and the bird stand on the road's height where they cross, not the car's (the owner, 2026-12-09: the frog floated over Médanos del Alba)
+{
+  const pts = Array.from({ length: 200 }, (_, i) => ({ x: i * 2, y: 0, h: 0, e: i * 0.1 }));
+  const f = frogPlan(pts, 0, 0, 1, 20), b = flybyPlan(pts, 0, 0, 1, 20);
+  const fi = pts.findIndex(p => p.x === f.x), bi = pts.findIndex(p => p.x === b.x);
+  assert.ok(fi > 0 && f.ground === pts[fi].e && frogPose(f, FROG_S / 2).z >= pts[fi].e, `the frog on the ground where it crosses (${f.ground} at ${fi})`);
+  assert.ok(bi > 0 && b.ground === pts[bi].e, 'the bird over the ground where it crosses');
+}
 console.log(`\n${n} tests, all green`);
