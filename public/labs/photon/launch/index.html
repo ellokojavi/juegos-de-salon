@@ -36,7 +36,7 @@
     const barra = document.getElementById('barra'), frame = document.querySelector('iframe');
     const ver = () => {
       barra.hidden = true;
-      showPhotonLaunch({ page: frame.contentDocument, lang: document.getElementById('idioma').value, href: '../../photon/' }).then(how => { if (how !== 'play') barra.hidden = false; });
+      showPhotonLaunch({ page: frame.contentDocument, lang: document.getElementById('idioma').value, href: '../' }).then(how => { if (how !== 'play') barra.hidden = false; });
     };
     document.getElementById('ver').addEventListener('click', ver);
     // Like the home page's own windows: it comes once the page behind has drawn

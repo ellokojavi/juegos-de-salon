@@ -17,10 +17,10 @@
  * for good): cancelling the animations is the whole undo. The board is the game's real scene and engine.
  * Reduced motion: the last screen at once, the page only faded.
  */
-import { escena, PAD } from '../../photon/scene.js';
-import { trace, COLS, ROWS } from '../../photon/engine.js';
-import { LOCALES } from '../../photon/rules.js';
-import { POOL } from '../../photon/levels.js';
+import { escena, PAD } from '../scene.js';
+import { trace, COLS, ROWS } from '../engine.js';
+import { LOCALES } from '../rules.js';
+import { POOL } from '../levels.js';
 import { UI } from '../../../assets/js/splash-launch.js';
 
 /** The beats, in ms. */
@@ -98,7 +98,7 @@ export function piecesOf(doc, max = 90) {
  * Plays the sequence over `page` (the document whose page is taken: this one, or the home page in a frame
  * that fills the window). → a promise that resolves with how it was left: 'play' | 'close'.
  */
-export function showPhotonLaunch({ page = document, lang = 'es', href = '../../photon/', times = T } = {}) {
+export function showPhotonLaunch({ page = document, lang = 'es', href = '../', times = T } = {}) {
   const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const L = LOCALES[lang] || LOCALES.es;
   let dead = false, raf = 0;
