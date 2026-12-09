@@ -16,6 +16,10 @@ export function pageRelease(doc = globalThis.document) {
   const r = doc?.querySelector('meta[name="release"]')?.content || '';
   return r && r !== 'dev' ? r : null;
 }
+/** What made this page's release (the PR's number and title, set-version.py), or ''. */
+export function pageWhat(doc = globalThis.document) {
+  return (doc?.querySelector('meta[name="release-what"]')?.content || '').trim();
+}
 /** The live release, or null when the site cannot be asked (offline, an error). */
 export async function liveRelease({ fetcher = globalThis.fetch, root = new URL('../../', import.meta.url), now = Date.now() } = {}) {
   try {

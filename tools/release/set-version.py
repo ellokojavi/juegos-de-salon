@@ -13,6 +13,10 @@ the pages of `public/` in git carry no version, so two open PRs no longer collid
   social card images (og:image, twitter:image), so a change of drawing does not get stuck in
   WhatsApp's cache (D-72).
 - Writes `<meta name="release" content="KEY">` and puts the version number in the menu footer.
+- Writes `<meta name="release-what" content="#N Title">`: the PR that made this release, read from the
+  merge commit (`Merge pull request #N from …` and the PR's title below it), so a tester sees in the
+  «T» tab what changed (tester-ribbon.js; the owner, 2026-12-08). A commit that is no PR merge gives
+  its own subject.
 
 The number is the first entry of CHANGELOG.md (`## X.Y.Z — date`) bumped by each entry in
 changelog/ not yet collected, in the order they reached main (D-300). The release KEY is that number
@@ -26,7 +30,7 @@ Usage:
   python3 tools/release/set-version.py --site _site [--commit <sha>]   stamps that copy
   python3 tools/release/set-version.py --version                       prints X.Y.Z
 """
-import re, sys, json, hashlib, pathlib, subprocess
+import re, sys, json, html as htmlmod, hashlib, pathlib, subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 CHANGELOG = ROOT / 'CHANGELOG.md'
@@ -58,11 +62,31 @@ def digest(file):
     return hashlib.sha256(file.read_bytes()).hexdigest()[:8]
 
 
-def stamp(site, number, key):
+def what(message):
+    """What a release is, from its commit's message: `#N Title` for a PR merge, else the subject; '' for none."""
+    lines = [l.strip() for l in str(message or '').strip().splitlines()]
+    if not lines or not lines[0]:
+        return ''
+    m = re.match(r'Merge pull request #(\d+)\b', lines[0])
+    title = next((l for l in lines[1:] if l), '') if m else lines[0]
+    text = f'#{m.group(1)} {title}'.strip() if m else title
+    return text[:140]
+
+
+def commit_what(commit):
+    """`what` of a commit in this repository; '' when git cannot say."""
+    if not commit:
+        return ''
+    r = subprocess.run(['git', 'log', '-1', '--format=%B', commit], cwd=ROOT, capture_output=True, text=True)
+    return what(r.stdout) if r.returncode == 0 else ''
+
+
+def stamp(site, number, key, about=''):
     site = pathlib.Path(site).resolve()
     mods = modules(site)
     hashes = {m: digest(site / m) for m in mods}
-    meta = f'<meta name="release" content="{key}">'
+    meta = f'<meta name="release" content="{key}">' + \
+        (f'\n  <meta name="release-what" content="{htmlmod.escape(about, quote=True)}">' if about else '')
 
     def hashed(page, url):
         """`url` (a page's href/src, relative or from the root) with ?h= of the file it names; as is if it names none."""
@@ -98,7 +122,8 @@ def stamp(site, number, key):
                     sys.exit(f'{path}: it loads modules and has no stylesheet or head to put the import map before')
             # The release, which the URLs no longer carry: stats and the watchdog read its X.Y.Z, and
             # publish.yml checks it to know the new site is live
-            html = re.sub(r'<meta name="release" content="[^"]*">', meta, html) if 'name="release"' in html else \
+            html = re.sub(r'\n\s*<meta name="release-what" content="[^"]*">', '', html)
+            html = re.sub(r'<meta name="release" content="[^"]*">', lambda _: meta, html) if 'name="release"' in html else \
                 html.replace(block, meta + '\n  ' + block, 1)
             html = re.sub(r'(<link rel="stylesheet" href=")([^"?]+)(\?[vh]=[^"]*)?"', lambda m: f'{m.group(1)}{hashed(path, m.group(2))}"', html)
             # The preloads are URLs, not specifiers: the import map does not reach them, and without
@@ -130,7 +155,7 @@ def main(args):
     commit = args[args.index('--commit') + 1] if '--commit' in args else \
         subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     number = version()
-    stamp(site, number, f'{number}-{commit[:7]}' if commit else number)
+    stamp(site, number, f'{number}-{commit[:7]}' if commit else number, commit_what(commit))
 
 
 if __name__ == '__main__':

@@ -10,28 +10,29 @@
  * state (a flag turned off, offline mode forced), with the screen's control; «Experiments» lists every row,
  * each with its 📌 and its switch. Hiding a row never changes it. (iii) The version (fresh-version.js; the owner,
  * 2026-12-02): which release this page is and, asked as the tab comes up, when it is opened and as the page
- * comes back to the screen, whether a newer one is live: then the red dot on the folded tab, «🆕 Hay una
- * versión nueva» and «🔄 Cargar la última», which loads it past every cache; else «Es la última» and no
- * button (the owner, 2026-12-02: «solo entonces ofrecer el botón»). Before the first answer, or when the
- * site cannot be asked (offline), the button shows: there is no telling. On every screen (tester-boot.js), hidden while playing. Texts in the three languages (C-3). lab: #seccion-tester-ribbon
+ * comes back to the screen, whether a newer one is live: then the red dot on the folded tab and one button, «🔄 Cargar la última
+ * versión» (the owner, 2026-12-08: one label that loads it, not a notice and a button), which loads it past
+ * every cache; else «Es la última» and no button (the owner, 2026-12-02: «solo entonces ofrecer el botón»). Before the first answer, or when the
+ * site cannot be asked (offline), the button shows: there is no telling. Under the version, a small line with what the PR that made it
+ * changed (`<meta name="release-what">`, stamped by set-version.py from the merge commit). On every screen (tester-boot.js), hidden while playing. Texts in the three languages (C-3). lab: #seccion-tester-ribbon
  */
 import { el } from './ui.js';
 import { openTesterSheet } from './tester-badge.js';
-import { pageRelease, liveRelease, isStale, reloadFresh, stripFresh } from './fresh-version.js';
+import { pageRelease, pageWhat, liveRelease, isStale, reloadFresh, stripFresh } from './fresh-version.js';
 
 const T = {
   es: { tab: 'Tester', info: 'Qué es ser tester', labs: 'Ir a Labs', offline: '📴 Modo sin conexión', offlineHint: 'Con los estados de la nube', flagsHint: 'Solo en este celular; la página se recarga',
     now: 'Probando ahora', all: 'Experimentos', back: 'Probando ahora', pin: 'Fijar en Probando ahora', markOff: 'Apagado', markOn: 'Encendido',
     hint: '📌 deja el experimento en Probando ahora. Lo que no fijas sigue igual, solo se esconde.', empty: 'Nada fijado todavía. Elige en Experimentos qué estás probando.',
-    version: 'Versión {r}', fresh: '🔄 Cargar la última', newer: '🆕 Hay una versión nueva', latest: 'Es la última versión' },
+    version: 'Versión {r}', fresh: '🔄 Cargar la última versión', latest: 'Es la última versión' },
   en: { tab: 'Tester', info: 'What being a tester means', labs: 'Go to Labs', offline: '📴 Offline mode', offlineHint: 'With the cloud states', flagsHint: 'On this phone only; the page reloads',
     now: 'Testing now', all: 'Experiments', back: 'Testing now', pin: 'Pin to Testing now', markOff: 'Off', markOn: 'On',
     hint: '📌 keeps the experiment in Testing now. What you do not pin stays as it is, just hidden.', empty: 'Nothing pinned yet. Pick in Experiments what you are testing.',
-    version: 'Version {r}', fresh: '🔄 Load the latest', newer: '🆕 A new version is out', latest: 'This is the latest version' },
+    version: 'Version {r}', fresh: '🔄 Load the latest version', latest: 'This is the latest version' },
   pt: { tab: 'Tester', info: 'O que é ser tester', labs: 'Ir para o Labs', offline: '📴 Modo sem conexão', offlineHint: 'Com os estados da nuvem', flagsHint: 'Só neste celular; a página recarrega',
     now: 'Testando agora', all: 'Experimentos', back: 'Testando agora', pin: 'Fixar em Testando agora', markOff: 'Desligado', markOn: 'Ligado',
     hint: '📌 deixa o experimento em Testando agora. O que você não fixa continua igual, só fica escondido.', empty: 'Nada fixado ainda. Escolha em Experimentos o que está testando.',
-    version: 'Versão {r}', fresh: '🔄 Carregar a última', newer: '🆕 Há uma versão nova', latest: 'É a última versão' },
+    version: 'Versão {r}', fresh: '🔄 Carregar a última versão', latest: 'É a última versão' },
 };
 export const RIBBON_TEXTS = T;
 
@@ -95,11 +96,12 @@ html[data-en-juego] .tr:not(.con-ctx), body.jugando .tr:not(.con-ctx) { display:
 /* The version: this page's release, the way to the live one; a newer one live lights the dot even folded */
 .tr-ver { border-top: 1px solid var(--glass-border); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
 .tr-ver small { color: var(--muted); font-weight: 800; font-size: 0.75rem; }
-.tr-ver .tr-new { color: var(--yellow); font-weight: 900; font-size: 0.9rem; }
-.tr-ver .tr-new[hidden], .tr-ver [hidden] { display: none; }
+.tr-ver [hidden] { display: none; }
+.tr-ver .tr-what { font-weight: 600; margin-top: -4px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .tr-fresh { background: none; border: 0; padding: 0; color: var(--cyan); font: 900 1rem var(--font-body); min-height: 44px; cursor: pointer; text-align: left; }
 .tr-fresh:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
 .tr.nueva .tr-punto { display: block; }
+.tr.nueva .tr-fresh { color: var(--yellow); }
 .tr.v2 .tr-ver { display: none; }
 @media (prefers-reduced-motion: reduce) { .tr { transition: none; } }
 `;
@@ -175,14 +177,14 @@ export function testerRibbon({ lang = 'es', labsUrl = new URL('../../labs/', imp
   return ribbon;
 }
 
-/** The version row: this page's release, whether a newer one is live, and the way to it. */
+/** The version row: the way to the live one (or that this is it), this page's release and what made it. */
 function versionRow() {
-  const r = pageRelease();
+  const r = pageRelease(), what = pageWhat();
   return el('div', { class: 'tr-ver', id: 'tr-ver' },
-    el('span', { class: 'tr-new', id: 'tr-new', hidden: true }, t.newer),
     el('small', { id: 'tr-latest', hidden: true }, t.latest),
     el('button', { type: 'button', class: 'tr-fresh', id: 'tr-fresh', onClick: e => { e.currentTarget.disabled = true; reloadFresh(); } }, t.fresh),
-    el('small', { id: 'tr-release' }, t.version.replace('{r}', r || 'dev')));
+    el('small', { id: 'tr-release' }, t.version.replace('{r}', r || 'dev')),
+    ...(what ? [el('small', { class: 'tr-what', id: 'tr-what', title: what }, what)] : []));
 }
 
 let lastCheck = 0;
@@ -195,7 +197,6 @@ export async function checkVersion({ live = liveRelease, page = pageRelease, now
   const r = await live(), stale = isStale(p, r);
   ribbon.classList.toggle('nueva', stale);
   const $ = id => ribbon.querySelector(id) || {};
-  $('#tr-new').hidden = !stale;
   // (the button only when there is something newer to load, or when the site could not say)
   $('#tr-fresh').hidden = !!r && !stale;
   $('#tr-latest').hidden = !r || stale;
