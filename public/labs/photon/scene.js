@@ -641,8 +641,9 @@ export function escena(canvas, { view = null } = {}) {
   /**
    * One frame. `s`: { level, mirrors: [[c, r, d]…], beam: { tr, t, ghost?, alpha? } | null, lit: Set of
    * star indexes, hint: [c, r, d] | null, ghost: { c, r, d, ok } | null (a mirror being dragged), off: it
-   * would go back to the tray (the frame turns red), floating: { x, y, d } | null (a mirror gliding in, for the
-   * demos), stage, idle: the lantern waits }.
+   * would go back to the tray (the frame turns red), floating: { x, y, d, lift?, turn? } | null (a mirror carried in, for the
+   * demos), drag: { hand: { x, y, alpha }, cell: [c, r] | null } | null (the demos' hand dragging a mirror, and
+   * the cell it will land on), stage, idle: the lantern waits }.
    */
   function draw(s) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -680,7 +681,30 @@ export function escena(canvas, { view = null } = {}) {
     // the lit stars over the beam, so the light goes into them
     if (s.beam && !s.beam.ghost) L.stars.forEach(([c, r], i) => { if (s.lit && s.lit.has(i)) star(c, r, i, true); });
     lantern(L.emitter[0], L.emitter[1], L.emitter[2], !!s.idle);
-    if (s.floating) mirror(s.floating.x, s.floating.y, s.floating.d, { scale: 1.08 });
+    if (s.drag && s.drag.cell) {
+      // the demo's drag: the cell the mirror will land on, green, as the game's own drag
+      const [c, r] = s.drag.cell; ctx.save(); ctx.globalAlpha = 0.28; ctx.fillStyle = C.lime; ctx.beginPath(); ctx.roundRect(X(c + 0.06), X(r + 0.06), X(0.88), X(0.88), X(0.16)); ctx.fill();
+      ctx.globalAlpha = 0.9; ctx.strokeStyle = C.lime; ctx.lineWidth = X(0.04); ctx.stroke(); ctx.restore();
+    }
+    if (s.floating) {
+      const lift = s.floating.lift ?? 0;
+      if (lift > 0) {
+        // lifted off the board: its shadow falls further and softer
+        ctx.save(); ctx.translate(X(s.floating.x + 0.12 * lift), X(s.floating.y + 0.28 * lift)); ctx.rotate((s.floating.d ? 1 : -1) * Math.PI / 4 + (s.floating.turn || 0));
+        ctx.filter = `blur(${X(0.05 + 0.06 * lift)}px)`; ctx.fillStyle = `rgba(0,0,0,${0.45 - 0.15 * lift})`;
+        ctx.beginPath(); ctx.roundRect(X(-0.5), X(-0.1), X(1), X(0.2), X(0.1)); ctx.fill(); ctx.restore();
+      }
+      mirror(s.floating.x, s.floating.y, s.floating.d, { scale: s.floating.lift === undefined ? 1.08 : 1 + 0.14 * lift, turn: s.floating.turn || 0 });
+    }
+    if (s.drag && s.drag.hand.alpha > 0) {
+      // the hand dragging it: a 👆, its fingertip on the point, a soft shadow under it
+      const { x, y, alpha } = s.drag.hand;
+      ctx.save(); ctx.globalAlpha = alpha; ctx.translate(X(x), X(y)); ctx.rotate(-0.25); ctx.scale(0.92, 0.92);
+      ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = X(0.12); ctx.shadowOffsetY = X(0.06);
+      ctx.font = `${X(1.15)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText('👆', X(0.05), X(-0.1));
+      ctx.restore();
+    }
     if (s.ghost) {
       // the dragged mirror, snapped to its cell: a green cell where it fits, a red one where it does not
       const { c, r, d, ok } = s.ghost, col = ok ? C.lime : C.red;
