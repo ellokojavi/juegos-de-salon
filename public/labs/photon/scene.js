@@ -2,7 +2,7 @@
  * Fotón's drawing: all on the canvas, no image files, in the site's flat neon with Cosmic Marble's
  * depth (a glowing tube round the board, soft shadows under what floats, light that spills).
  *
- * Deep space behind (a gradient per stage, drifting nebulae, two layers of twinkling stars, a comet now
+ * Deep space behind, going by as if we travelled through it (a gradient per stage, drifting nebulae, two layers of twinkling stars, a comet now
  * and then) under a faint grid; the board framed by a neon tube in the stage's colour; the lantern, a
  * dark capsule with a glowing lens and chevrons that say where it fires; the stars to light, pale
  * outlines in a turning dashed ring that burst into gold; asteroids, each its own rock, slowly rocking;
@@ -68,6 +68,15 @@ export function escena(canvas, { view = null } = {}) {
   const K = (c, r) => c + r * COLS;
 
   /* ---------------- Space ---------------- */
+  /*
+   * We travel through space (the owner, 2026-12-09: slow, but you notice it): everything behind the board drifts
+   * down and a little left, each layer at its own speed by how far it is (parallax), and wraps round out of
+   * sight: the nebulae 0.03 cells a second, the planet 0.06, the far stars 0.14, the near ones 0.32. The board,
+   * its grid and its pieces stay put. Still under reduced motion.
+   */
+  const DRIFT = [-0.24, 0.97];
+  const wrap = (v, lo, hi) => lo + ((((v - lo) % (hi - lo)) + (hi - lo)) % (hi - lo));
+  const travel = speed => (reducedMotion ? 0 : clock * speed);
   function space(stage) {
     const [a, b, c] = SKIES[stage % SKIES.length];
     const g = ctx.createLinearGradient(0, 0, 0, X(ROWS));
@@ -77,7 +86,7 @@ export function escena(canvas, { view = null } = {}) {
     ctx.globalCompositeOperation = 'lighter';
     const clouds = [[1.2, 1.6, 2.6, C.pink, 0.13, 0.05], [4.8, 4.2, 3.1, C.cyan, 0.1, 0.037], [2.2, 6.8, 2.8, C.purple, 0.2, 0.043]];
     clouds.forEach(([x, y, r, col, al, sp], i) => {
-      const cx = X(x + Math.sin(clock * sp + i * 2) * 0.5), cy = X(y + Math.cos(clock * sp * 1.3 + i) * 0.4);
+      const d = travel(0.03), cx = X(wrap(x + DRIFT[0] * d + Math.sin(clock * sp + i * 2) * 0.5, -r, COLS + r)), cy = X(wrap(y + DRIFT[1] * d + Math.cos(clock * sp * 1.3 + i) * 0.4, -r, ROWS + r));
       const n = ctx.createRadialGradient(cx, cy, 0, cx, cy, X(r));
       n.addColorStop(0, col); n.addColorStop(1, 'transparent');
       ctx.globalAlpha = al; ctx.fillStyle = n; ctx.fillRect(0, 0, X(COLS), X(ROWS));
@@ -85,11 +94,11 @@ export function escena(canvas, { view = null } = {}) {
     ctx.globalAlpha = 1;
     planet(stage);
     ctx.globalCompositeOperation = 'lighter';
-    // Stars: the far ones still, the near ones sliding a little, all twinkling
+    // Stars: two layers going by, the near ones faster, all twinkling
     ctx.fillStyle = '#ffffff';
     for (const s of sky) {
-      const tw = 0.45 + 0.55 * Math.sin(clock * (s.far ? 1.1 : 1.9) + s.ph);
-      const x = X((s.x + (s.far ? 0 : clock * 0.012)) % COLS), y = X(s.y), r = X(s.s) * (s.far ? 0.7 : 1.15);
+      const tw = 0.45 + 0.55 * Math.sin(clock * (s.far ? 1.1 : 1.9) + s.ph), d = travel(s.far ? 0.14 : 0.32);
+      const x = X(wrap(s.x + DRIFT[0] * d, -0.2, COLS + 0.2)), y = X(wrap(s.y + DRIFT[1] * d, -0.2, ROWS + 0.2)), r = X(s.s) * (s.far ? 0.7 : 1.15);
       ctx.globalAlpha = (s.far ? 0.35 : 0.75) * (0.4 + 0.6 * tw);
       ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
       if (!s.far && s.s > 0.034) { ctx.fillRect(x - r * 3, y - r * 0.25, r * 6, r * 0.5); ctx.fillRect(x - r * 0.25, y - r * 3, r * 0.5, r * 6); }
@@ -107,11 +116,12 @@ export function escena(canvas, { view = null } = {}) {
     ctx.strokeStyle = 'rgba(255,255,255,0.055)'; ctx.lineWidth = Math.max(1, X(0.012));
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { ctx.beginPath(); ctx.roundRect(X(c + 0.06), X(r + 0.06), X(0.88), X(0.88), X(0.16)); ctx.stroke(); }
   }
-  /** A ringed planet far away, in a corner that changes with the stage: half in shadow, its ring tilted. */
+  /** A ringed planet far away, starting in a corner that changes with the stage and drifting by: half in shadow, its ring tilted. */
   function planet(stage) {
     const spots = [[4.9, 6.6, 0.62], [1.1, 6.9, 0.5], [5.0, 1.3, 0.55], [0.9, 1.2, 0.66], [4.7, 4.1, 0.46]], tints = [C.purple, C.cyan, C.pink, C.orange, C.lime];
-    const [x, y, r] = spots[stage % spots.length], col = tints[stage % tints.length];
-    ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.translate(X(x), X(y + Math.sin(clock * 0.2) * 0.04)); ctx.rotate(-0.42);
+    const [x0, y0, r] = spots[stage % spots.length], col = tints[stage % tints.length], d = travel(0.06), m = r * 1.9;
+    const x = wrap(x0 + DRIFT[0] * d, -m, COLS + m), y = wrap(y0 + DRIFT[1] * d, -m, ROWS + m);
+    ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.translate(X(x), X(y)); ctx.rotate(-0.42);
     ctx.globalAlpha = 0.36;
     const ringHalf = front => { ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = X(0.05); ctx.beginPath(); ctx.ellipse(0, 0, X(r * 1.75), X(r * 0.42), 0, front ? 0 : Math.PI, front ? Math.PI : TAU); ctx.stroke(); };
     ringHalf(false);
