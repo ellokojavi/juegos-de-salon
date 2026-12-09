@@ -2,6 +2,9 @@
    the board, the tray and the result card, on the design system's tokens (D-533, docs/DESIGN.md).
    The board itself (space, the neon frame, every piece, the beam) is drawn on the canvas: scene.js. */
 
+/* The tray's own colour (DESIGN.md §4): a darker well behind each mirror, as Artefactos' tray */
+:root { --mirrors-well: rgba(10, 4, 24, 0.45); }
+
 /* The cover's demo: a board lighting itself; the canvas draws its own frame, so no box around it */
 .demo { width: min(64%, 240px); aspect-ratio: 6.8 / 8.8; margin: 0 auto var(--s-8); }
 .demo canvas { display: block; width: 100%; height: 100%; }
@@ -34,9 +37,9 @@
 /* The board: 6 × 8 cells plus the frame's room, as wide as the screen allows and never taller than it */
 .board {
   position: relative; width: min(100%, max(200px, calc((100svh - 390px) * 6.8 / 8.8))); aspect-ratio: 6.8 / 8.8; margin: 0 auto;
-  touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
 }
-#canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+#canvas { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: none; }
 /* The stage announced over the board as it starts: big, then gone (the header keeps it) */
 .announce {
   position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; gap: var(--s-4); text-align: center;
@@ -52,14 +55,24 @@
 @media (max-width: 360px) { .message { font-size: var(--fs-85); } }
 
 /* The tray: one mirror per one the level gives, faint once it is on the board */
-.tray { display: flex; gap: var(--s-8); justify-content: center; min-height: 44px; }
-.tray canvas { display: block; width: 44px; height: 44px; }
+.tray { display: flex; gap: var(--s-8); justify-content: center; min-height: 48px; }
+/* Each mirror as itself, to drag straight onto the board; one already on it stays faint */
+.tray .tray-mirror {
+  position: relative; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border-radius: var(--radius);
+  border: 1px solid var(--glass-border); background: var(--mirrors-well); touch-action: none; cursor: grab; -webkit-tap-highlight-color: transparent;
+}
+.tray .tray-mirror:disabled { cursor: default; }
+.tray .tray-mirror.used { border-style: dashed; }
+.tray canvas { display: block; width: 40px; height: 40px; pointer-events: none; }
+.tray .tray-mirror b { position: absolute; right: -6px; top: -8px; font-size: var(--fs-85); color: var(--yellow); background: var(--bg1); border-radius: 999px; padding: 0 var(--s-4); }
+body.dragging, body.dragging * { cursor: grabbing; -webkit-user-select: none; user-select: none; }
 /* The mirrors left over Encender; on a short phone beside it, smaller, so the three helpers stay in the first screen */
 .fire-row { display: grid; gap: var(--s-12); }
 @media (max-height: 620px) {
   .fire-row { grid-template-columns: auto 1fr; align-items: center; gap: var(--s-8); }
-  .tray { min-height: 0; gap: var(--s-2); }
-  .tray canvas { width: 24px; height: 24px; }
+  .tray { min-height: 0; }
+  .tray .tray-mirror { width: 44px; height: 44px; }
+  .tray canvas { width: 36px; height: 36px; }
 }
 .tray.shake { animation: mirrors-shake 0.3s ease-in-out; }
 @keyframes mirrors-shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }

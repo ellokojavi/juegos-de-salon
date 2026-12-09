@@ -32,9 +32,18 @@ first time it shows up (the help line under the board), and nothing here needs a
   stage 4 a **prism**, which lets the beam through and also turns it as a mirror would (the bright line
   across it shows which way); on stage 5 two **portals**, cyan and pink: in by one, out by the other,
   going the same way.
-- **The mirrors:** each stage gives one to four. A tap on a free cell places one as «/»; a tap on it
-  turns it to «\»; a third tap takes it back to the tray. Both faces reflect. ↶ Deshacer undoes up to
-  40 changes (Ctrl/⌘+Z too).
+- **The mirrors:** each stage gives one to four, waiting in the tray under the board. They are placed
+  **by dragging, as Artefactos' parts** (the owner, 2026-12-08): press a mirror of the tray and drag it
+  onto the board; it floats as a ghost snapped to the grid, over a green cell where it fits and a red one
+  where it does not (a fixed piece or another mirror), lifted about a cell above the finger on a touch
+  screen so the finger never hides it (with a mouse, none); a tick on each snap. Let go to place it, as
+  «/». A tap on a placed mirror turns it round («/» ↔ «\», as Artefactos' ramps); dragged, it moves,
+  keeping its lie; dragged off the board it goes back to the tray, and the board's neon frame turns red
+  while it would. A tap on a free cell still places one directly. The help line under the board says each
+  step («Suelta para ponerlo.», «Suelta para quitarlo.», «Llévalo al tablero.»). The tray shows one
+  mirror per mirror of the stage, those on the board faint and dashed; on a short phone (620 px tall or
+  less) it sits beside Encender as one mirror with its ×n, so every button keeps 44 px. Both faces
+  reflect. ↶ Deshacer undoes up to 40 changes (Ctrl/⌘+Z too).
 - **▶ Encender** fires the lantern: the light runs the board at 10 cells a second, bouncing, splitting
   and jumping, and lights each star it crosses. Every star lit: the stage is passed. Otherwise the help
   line says how many were left dark, and the beam stays on the board, faint and dashed, until a mirror
@@ -117,14 +126,13 @@ Under reduced motion the beam is drawn at once and nothing flies.
 `game.json`, `rules.js` (`LOCALES`, `STAGE_TIERS`), `engine.js` (the beam, the search, the score;
 `engine.test.mjs`), `levels.js` (generated), `scene.js` (the drawing), `game.js` (the page),
 `style.css`. Test hook: `window.__mirrors` (`game`, `level`, `mirrors`, `beam`, `firing`, `tries`,
-`tap(c, r)`, `fire()`, `startGame(seed)`, `stagesFor(seed)`, `POOL`). End to end:
-`tools/e2e/mirrors/game.mjs` (the whole game by real taps, the result, giving up, resuming, the clock
+`dragging`, `tap(c, r)` (a free cell places, a mirror turns), `fire()`, `startGame(seed)`, `stagesFor(seed)`, `POOL`). End to end:
+`tools/e2e/mirrors/game.mjs` (the whole game by real taps and drags (from the tray, moving, off the board, a finger's lift), the result, giving up, resuming, the clock
 running out, three languages, 320 px) and `languages.mjs`.
 
 ## Open questions for the owner
 
 - Whether Encender should cost stars at all, or only time.
-- Dragging a mirror from one cell to another (today: remove and place).
 - A sixth piece for a later tier (a one-way gate, a coloured filter) once these five are tried.
 - Sharing a level by link (the level fits in a URL: no server, no moderation).
 

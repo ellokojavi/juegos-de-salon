@@ -1,8 +1,9 @@
 // Espejos (Mirrors) in the lab end to end, at /labs/mirrors/: the lab offers it; the cover has the
 // tagline, three steps, the language toggle and a yellow Jugar in the first screen; Jugar starts stage 1
 // of 5 with its difficulty, the five dots, the tray and the clock running; Encender with no mirrors
-// leaves stars dark and says so, keeping the beam faint; a tap places a mirror, a second turns it, a
-// third takes it back; Deshacer undoes; a fixed cell takes none, and neither does a full tray; a hint
+// leaves stars dark and says so, keeping the beam faint; mirrors are dragged from the tray onto the board
+// (a ghost over green or red cells, a cell above a finger), a tap turns one, a drag moves it and dragging
+// it off removes it; Deshacer undoes; a fixed cell takes none, and neither does a full tray; a hint
 // costs a star; each of the five stages is lit with its answer, placed by real taps: a summary per stage
 // that stops the clock, then the next; after the fifth, the result: the total, a row per stage, the
 // speed, «Jugar otra vez», the share and the way back to the lab; the best is kept; a game given up
@@ -27,6 +28,20 @@ const M = 'window.__mirrors';
 const TAP = (c, r) => `(() => { const k = document.getElementById('canvas'), b = k.getBoundingClientRect(), u = b.width / 6.8;
   const o = { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'touch', clientX: b.left + (${c} + 0.4 + 0.5) * u, clientY: b.top + (${r} + 0.4 + 0.5) * u };
   k.dispatchEvent(new PointerEvent('pointerdown', o)); k.dispatchEvent(new PointerEvent('pointerup', o)); return 1; })()`;
+// Real drags, as Artefactos' script makes them: press on a mirror of the tray (a selector) or a cell of the
+// board, a few moves, let go on a cell (null: off the board, below it); `hold` keeps the press for RELEASE
+const AT = `(p => { const b = document.getElementById('canvas').getBoundingClientRect(), u = b.width / 6.8;
+  return p ? [b.left + (p[0] + 0.4 + 0.5) * u, b.top + (p[1] + 0.4 + 0.5) * u] : [b.left + b.width / 2, b.bottom + 160]; })`;
+const DRAG = (from, to, { hold = false, touch = false } = {}) => `(async () => {
+  const at = ${AT}, w = t => new Promise(r => setTimeout(r, t)), k = document.getElementById('canvas');
+  const src = typeof ${JSON.stringify(from)} === 'string' ? document.querySelector(${JSON.stringify(from)}) : k;
+  const [x0, y0] = typeof ${JSON.stringify(from)} === 'string' ? (r => [r.left + r.width / 2, r.top + r.height / 2])(src.getBoundingClientRect()) : at(${JSON.stringify(from)});
+  const [x1, y1] = at(${JSON.stringify(to)}), o = { bubbles: true, cancelable: true, pointerId: 7, pointerType: '${touch ? 'touch' : 'mouse'}' };
+  src.dispatchEvent(new PointerEvent('pointerdown', { ...o, clientX: x0, clientY: y0 }));
+  for (let i = 1; i <= 8; i++) { (document.elementFromPoint(x0 + (x1 - x0) * i / 8, y0 + (y1 - y0) * i / 8) || document.body).dispatchEvent(new PointerEvent('pointermove', { ...o, clientX: x0 + (x1 - x0) * i / 8, clientY: y0 + (y1 - y0) * i / 8 })); await w(16); }
+  ${hold ? '' : "document.body.dispatchEvent(new PointerEvent('pointerup', { ...o, clientX: x1, clientY: y1 }));"}
+  return 1; })()`;
+const RELEASE = to => `(() => { const [x, y] = ${AT}(${JSON.stringify(to)}); document.body.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 7, pointerType: 'mouse', clientX: x, clientY: y })); return 1; })()`;
 const text = id => ev(`document.getElementById('${id}').textContent`);
 const level = async () => JSON.parse(await ev(`JSON.stringify(${M}.level)`));
 const mirrors = async () => JSON.parse(await ev(`JSON.stringify(${M}.mirrors)`));
@@ -54,11 +69,11 @@ ok(await waitFor(`document.getElementById('s-play').classList.contains('active')
 let L = await level();
 ok(await text('stage') === 'Etapa 1 de 5' && await text('difficulty') === 'Fácil', 'stage 1 of 5, Fácil');
 ok(await ev(`document.querySelectorAll('#dots span').length`) === 5 && await ev(`document.querySelectorAll('#dots .now').length`) === 1, 'five dots, the first in play');
-ok(await ev(`document.querySelectorAll('#tray canvas').length`) === L.mirrors, `the tray shows the stage's mirrors (${L.mirrors})`);
+ok(await ev(`document.querySelectorAll('#tray .tray-mirror').length`) === L.mirrors, `the tray shows the stage's mirrors (${L.mirrors})`);
 ok(await ev(`document.getElementById('tray').getAttribute('aria-label')`) === `Espejos por poner: ${L.mirrors}`, 'and says how many are left');
 const c0 = await text('clock');
 ok(await waitFor(`document.getElementById('clock').textContent !== '${c0}'`, 5000), 'the clock runs');
-ok(await text('message') === LOCALES.es.sayStart, 'the help says where to tap');
+ok(await text('message') === LOCALES.es.sayStart, 'the help says to drag a mirror onto the board');
 await b.shot('02-stage-1');
 
 // Encender with nothing placed: stars stay dark, the beam is left faint, and Encender only counts once on a double tap (C-14)
@@ -69,28 +84,52 @@ ok(await ev(`${M}.tries`) === 1, 'a double tap on Encender is one try (C-14)');
 ok(/^Falt(ó 1 estrella|aron \d estrellas)\. Mueve un espejo\.$/.test(await text('message')), `it says how many stars were left dark («${await text('message')}»)`);
 await b.shot('03-missed');
 
-// A tap places, a second turns, a third removes; Deshacer brings it back
+// Placing by dragging, as Artefactos': from the tray onto the board, over a green cell where it fits and
+// a red one where it does not; one tap turns it; dragged to another cell it moves; dragged off it goes
+// back to the tray; Deshacer undoes each; on a touch screen the mirror floats a cell above the finger
 const taken = [[L.emitter[0], L.emitter[1]], ...L.stars, ...L.rocks, ...L.solution.map(s => [s[0], s[1]])].map(x => x.join());
-let free = null;
-for (let r = 7; r >= 0 && !free; r--) for (let c = 0; c < 6 && !free; c++) if (!taken.includes([c, r].join())) free = [c, r];
+const frees = [];
+for (let r = 7; r >= 0; r--) for (let c = 0; c < 6; c++) if (!taken.includes([c, r].join())) frees.push([c, r]);
+const [free, free2] = [frees[0], frees.find(([c, r]) => r < frees[0][1] - 1)];
+ok(await ev(`document.querySelectorAll('#tray .tray-mirror:not(:disabled)').length`) === L.mirrors, 'each mirror of the tray is there to drag');
+await ev(DRAG('#tray .tray-mirror:not(:disabled)', free, { hold: true }));
+ok(await ev(`${M}.dragging`) && await text('message') === LOCALES.es.sayDrop, 'dragged over a free cell, it says to let go');
+await sleep(150); await b.shot('04-drag');
+await ev(RELEASE(free));
+ok(JSON.stringify(await mirrors()) === JSON.stringify([[...free, 0]]) && await ev(`${M}.beam === null`), 'let go, the mirror is placed «/» where it was let go, and the old beam goes');
+ok(await text('message') === LOCALES.es.sayPlaced && !await ev(`${M}.dragging`), 'the help says a tap turns it');
+ok(await ev(`document.getElementById('tray').getAttribute('aria-label')`) === `Espejos por poner: ${L.mirrors - 1}`, 'the tray has one less');
 await ev(TAP(...free));
-ok(JSON.stringify(await mirrors()) === JSON.stringify([[...free, 0]]) && await ev(`${M}.beam === null`), 'a tap on a free cell places a «/» mirror, and the old beam goes');
-ok(await text('message') === LOCALES.es.sayPlaced, 'the help says a tap turns it');
+ok((await mirrors())[0][2] === 1 && await text('message') === LOCALES.es.sayTurned, 'a tap turns it to «\\», and the help says it can be dragged');
 await ev(TAP(...free));
-ok((await mirrors())[0][2] === 1 && await text('message') === LOCALES.es.sayTurned, 'a second tap turns it to «\\»');
-await sleep(350); await b.shot('04-mirror');
+ok((await mirrors())[0][2] === 0, 'another tap turns it back');
 await ev(TAP(...free));
-ok((await mirrors()).length === 0 && await text('message') === LOCALES.es.sayRemoved, 'a third tap takes it back to the tray');
+await ev(DRAG(free, free2));
+ok(JSON.stringify(await mirrors()) === JSON.stringify([[...free2, 1]]), 'dragged, it moves to the cell it is let go on, turned as it was');
+await ev(DRAG(free2, [L.emitter[0], L.emitter[1]], { hold: true }));
+ok(await text('message') === LOCALES.es.sayTaken, "over the lantern's cell it says it does not fit");
+await ev(RELEASE([L.emitter[0], L.emitter[1]]));
+ok(JSON.stringify(await mirrors()) === JSON.stringify([[...free2, 1]]), 'let go there, it stays where it was');
+await ev(DRAG(free2, null, { hold: true }));
+ok(await text('message') === LOCALES.es.sayDropOff, 'dragged off the board, it says letting go removes it');
+await sleep(150); await b.shot('05-drag-off');
+await ev(RELEASE(null));
+ok((await mirrors()).length === 0 && await text('message') === LOCALES.es.sayRemoved, 'let go off the board, it goes back to the tray');
 await ev(`document.getElementById('btn-undo').click(); 1`);
-ok(JSON.stringify(await mirrors()) === JSON.stringify([[...free, 1]]), 'Deshacer brings it back, turned');
-await ev(`document.getElementById('btn-undo').click(); document.getElementById('btn-undo').click(); document.getElementById('btn-undo').click(); 1`);
+ok(JSON.stringify(await mirrors()) === JSON.stringify([[...free2, 1]]), 'Deshacer brings it back');
+for (let i = 0; i < 6; i++) await ev(`document.getElementById('btn-undo').click(); 1`);
 ok((await mirrors()).length === 0 && await ev(`document.getElementById('btn-undo').disabled`), 'undone to the empty board, Deshacer has nothing left');
+await ev(DRAG('#tray .tray-mirror:not(:disabled)', [free[0], free[1] + 1], { touch: true }));
+ok(JSON.stringify(await mirrors()) === JSON.stringify([[...free, 0]]), 'with a finger, the mirror floats a cell above it: let go one cell below, it lands on the cell above');
+await ev(`document.getElementById('btn-undo').click(); 1`);
+await ev(DRAG('#tray .tray-mirror:not(:disabled)', null));
+ok((await mirrors()).length === 0, 'a mirror of the tray let go off the board places nothing');
 await ev(TAP(L.emitter[0], L.emitter[1]));
 ok((await mirrors()).length === 0 && await text('message') === LOCALES.es.sayTaken, 'the lantern\'s cell takes no mirror');
 await placeAnswer(L);
 await ev(TAP(...free));
-ok((await mirrors()).length === L.mirrors && await text('message') === LOCALES.es.sayNoneLeft, 'with the tray empty, a free cell takes no more');
-ok(await ev(`document.getElementById('tray').getAttribute('aria-label')`) === 'Espejos por poner: 0', 'the tray says none are left');
+ok((await mirrors()).length === L.mirrors && await text('message') === LOCALES.es.sayNoneLeft, 'with the tray empty, a tap on a free cell places nothing more');
+ok(await ev(`document.getElementById('tray').getAttribute('aria-label')`) === 'Espejos por poner: 0' && await ev(`document.querySelectorAll('#tray .tray-mirror:not(:disabled)').length`) === 0, 'the tray says none are left, and has none to drag');
 
 // Stage 1 lit on the second try: two stars, the clock stops under the summary
 await fire();
@@ -190,11 +229,14 @@ for (const lang of ['es', 'en', 'pt']) {
   ok(await n.evaluate(`document.getElementById('btn-play').getBoundingClientRect().bottom <= innerHeight`), `320 px, ${lang}: Jugar in the first screen (U-39)`);
   await n.evaluate(`document.getElementById('btn-play').click(); 1`); await sleep(500);
   ok(await n.evaluate(`document.documentElement.scrollWidth <= innerWidth`), `320 px, ${lang}: no sideways scroll on the board`);
-  ok(await n.evaluate(`document.getElementById('btn-give-up').getBoundingClientRect().bottom <= innerHeight`), `320 px, ${lang}: the board, Encender and the three helpers fit the first screen`);
-  const T = LOCALES[lang], lines = [T.sayStart, T.sayPlaced, T.sayTurned, T.sayRemoved, T.sayNoneLeft, T.sayTaken, T.sayUndone, T.sayHint, T.sayNoHint, T.saySkipped, ...T.meet.filter(Boolean), T.missed[0], T.missed[1].replace('{n}', 5)];
+  // (measured once the fonts have loaded: the fallback font is taller)
+  await n.evaluate(`document.fonts.ready.then(() => 1)`);
+  ok(await (async () => { for (let t = 0; t < 3000; t += 100) { if (await n.evaluate(`document.getElementById('btn-give-up').getBoundingClientRect().bottom <= innerHeight`)) return true; await sleep(100); } return false; })(), `320 px, ${lang}: the board, Encender and the three helpers fit the first screen`);
+  const T = LOCALES[lang], lines = [T.sayStart, T.sayPlaced, T.sayTurned, T.sayDrop, T.sayDropOff, T.sayToBoard, T.sayRemoved, T.sayNoneLeft, T.sayTaken, T.sayUndone, T.sayHint, T.sayNoHint, T.saySkipped, ...T.meet.filter(Boolean), T.missed[0], T.missed[1].replace('{n}', 5)];
   const cut = JSON.parse(await n.evaluate(`(() => { const m = document.getElementById('message'); return JSON.stringify(${JSON.stringify(lines)}.filter(t => { m.textContent = t; return m.scrollWidth > m.clientWidth; })); })()`));
   ok(!cut.length, `320 px, ${lang}: every help line fits one line${cut.length ? ` (cut: ${cut.join(' | ')})` : ''}`);
   ok(await n.evaluate(`[...document.querySelectorAll('.tools-row .btn, #btn-fire')].every(x => x.scrollWidth <= x.clientWidth + 1)`), `320 px, ${lang}: every button's label fits`);
+  ok(await n.evaluate(`(() => { const t = [...document.querySelectorAll('#tray .tray-mirror')], r = t[0]?.getBoundingClientRect(); return t.length === 1 && r.width >= 44 && r.height >= 44; })()`), `320 × 568, ${lang}: the tray is one mirror of 44 px beside Encender`);
   if (lang === 'es') await n.shot('13-320');
 }
 ok(!n.errors.length, '320 px: no console errors' + (n.errors.length ? ': ' + n.errors[0].slice(0, 160) : ''));
