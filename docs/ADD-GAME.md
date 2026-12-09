@@ -78,7 +78,8 @@ the work is to keep it passing while the placeholder becomes the real game.
 | `result-anatomy` | that script measures the result it reaches: `failures += await checkResult(b, '<id>')` from `tools/e2e/anatomy.mjs` (the blocks in the canon's order, on the page as it renders) | C-22, D-639 |
 
 A canon the game breaks on purpose is a `canonExceptions` entry whose reason names the subject
-(`cover`, `fin.js`, `rankings`, `cover-dialogs`, `trackStart`, `e2e`, `result`), copied from its spec. The lab
+(`cover`, `fin.js`, `rankings`, `cover-dialogs`, `trackStart`, `e2e`), copied from its spec; `result-anatomy`
+accepts none (C-22: the result is measured, always). The lab
 games older than the rule owe what `docs/labs-canon-debt.json` lists: a ratchet, each list only
 shrinks, no new game joins it, and a game pays its debt before it leaves the lab. The check reads all of
 a game's code (every `.js` and `.html` in its folder, inline scripts included), and accepts any of the

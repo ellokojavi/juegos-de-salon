@@ -4,28 +4,19 @@
     "dominorama": {
       "missing": [
         "manifest",
-        "rankings",
-        "dialogs",
-        "e2e",
-        "result-anatomy"
+        "e2e"
       ]
     },
     "exploding-numbers": {
       "missing": [
         "manifest",
-        "rankings",
-        "dialogs",
-        "e2e",
-        "result-anatomy"
+        "e2e"
       ]
     },
     "memory": {
       "missing": [
         "manifest",
-        "rankings",
-        "dialogs",
-        "e2e",
-        "result-anatomy"
+        "e2e"
       ]
     }
   }

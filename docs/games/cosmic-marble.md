@@ -25,9 +25,13 @@ Solo (`solo`).
 
 ## Flujo
 
-Cover (resume panel, 🔮 Empezar, how to play, footer) → the run (`course.js` draws it; ⏸ pauses, and on a
-phone offers to level again) → result (points, stage by stage, lives, time, best mark, Again, Share,
-the exits from `fin.js`, C-19). The top bar's ‹ during a run goes back to the cover.
+Cover, as the canon's (C-22): the icon and the title, the tagline, the resume panel, 🔮 Empezar, the row
+«📖 Instrucciones · 👤 Entrar» (the steps open in its dialog), «Ranking de Canica Cósmica», the footer → the
+run (`course.js` draws it; ⏸ pauses, and on a phone offers to level again) → result, in C-22's order (the
+points and the best mark; with no profile «🏅 Crear perfil y subir mi puntaje», else the ranking's line;
+Again, Share; the exits from `fin.js`, C-19; «🧮 Cómo se suma» folded: stage by stage, lives, time; the
+ranking). Every run counts in the table `cosmic-marble` (the points, the time to break ties; D-640); while in
+the lab the table shows only on its own pages: it is not in `SOLO_TABLES` (D-617). The top bar's ‹ during a run goes back to the cover.
 
 ## Protocolo de mensajes
 

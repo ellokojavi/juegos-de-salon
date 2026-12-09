@@ -8,6 +8,7 @@
 // worth the exploded part. Prints ✗ if anything fails.
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
+import { checkResult } from '../anatomy.mjs';
 const OUT = output('/tmp/exploding-numbers-lab');
 const b = await launch({ dir: `${OUT}/p`, out: OUT, width: 375, height: 812 });
 const ev = e => b.evaluate(e);
@@ -89,6 +90,8 @@ ok(await ev(`!!document.getElementById('btn-de-hoy')`), 'and since it was not to
 ok(await ev(`(()=>{const k=[...document.querySelector('.resultado').children].filter(x=>x.offsetParent!==null);return k.at(-1)?.classList.contains('comentario') && k.at(-2)?.classList.contains('divisor')})()`), 'the comment comes last, separated by a line');
 ok(await ev(`document.documentElement.scrollWidth <= innerWidth`), 'no sideways scroll at 375 px');
 await b.shot('03-final');
+// The result's anatomy (C-22): its blocks in the canon's order, on the page as it renders
+failures += await checkResult(b, 'labs/exploding-numbers');
 
 // ➕ with no pairs in view, and giving up: a second tap, and it's worth the exploded part
 await b.go(`${SITE}/labs/exploding-numbers/?seed=${SEED}&test`, 1200);

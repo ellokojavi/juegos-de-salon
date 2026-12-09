@@ -104,16 +104,16 @@ Solo (`solo`).
 ## Flujo
 
 Cover, as the canon's (C-5, C-8, D-212; the owner asked for it whole, 2026-12-08): a board lighting
-itself, the title, the tagline, the language toggle, the best on this phone, the game to resume, 💫 Empezar,
+itself, the 💫 icon beside the title (C-22), the tagline, the language toggle, the best on this phone, the game to resume, 💫 Empezar,
 then «📖 Instrucciones» (the three steps, each with its animated picture: a few cells of the real board drawn by `scene.js` with a `view`, a mirror gliding in and the light bouncing to a star; a mirror dragged in, turned by a tap and dragged off; and the five stages lit against the clock with ★★★; still under reduced motion; the owner, 2026-12-08) and «👤 Entrar» (signing in) side by side as dialogs
 (`coverWithDialogs`), then **«Ranking de Fotón»** (the `photon` table: Semana · Siempre · Amigos,
 `bloqueTabla`), and the footer with the game's own comment
 → the board (the five dots, «Etapa n de 5» and its difficulty, the clock; the stage announced big for a
 moment; the help line; the tray; ▶ Encender · 🧹 Borrar todo; ↶ Deshacer · 💡 Pista · 🏳️ Rendirse) → a summary over the
-board per stage passed (stars, tries, time, points, «Siguiente etapa ›») → the result, in C-19's order:
-the stamp, the total, the stages lit and the best; «Jugar otra vez»; the ranking's line (`avisoPartida`:
+board per stage passed (stars, tries, time, points, «Siguiente etapa ›») → the result, in C-22's order:
+the stamp, the total, the stages lit and the best; the ranking's line above the actions (`avisoPartida`:
 signed in, the game's total and time are recorded in `photon`; not yet, «Crear perfil y subir mi
-puntaje»); the share (`botonResultadoSolo`); the exits (`salidasFin('lab')`); then the detail (a row per
+puntaje»); «Jugar otra vez»; the share (`botonResultadoSolo`); the exits (`salidasFin('lab')`); then the detail (a row per
 stage, the speed, the legend; each stage left dark lighting itself with its answer, one tab each) and the
 ranking's table. While it is in the lab the table shows only on its own pages: it is not in `SOLO_TABLES`,
 so Rankings, the home page and the profile do not list it (D-617); its launch adds it there (D-559).

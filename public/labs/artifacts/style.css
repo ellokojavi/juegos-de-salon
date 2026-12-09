@@ -6,7 +6,9 @@
 
 /* The cover's demo: a level solving itself, framed like the board */
 .demo {
-  width: min(72%, 270px); aspect-ratio: 8 / 11; margin: 0 auto var(--s-12); border-radius: var(--r-16);
+  /* As wide as Fotón's (its spec's 240 px): a part of the hero, not a block of its own the ranking under the row
+     would be measured against (the cover's 12 px, tools/e2e/cover-gaps.mjs) */
+  width: min(64%, 240px); aspect-ratio: 8 / 11; margin: 0 auto var(--s-12); border-radius: var(--r-16);
   border: 1px solid var(--glass-border); background: var(--artifacts-floor); overflow: hidden; box-shadow: var(--shadow-panel);
 }
 .demo canvas { display: block; width: 100%; height: 100%; }

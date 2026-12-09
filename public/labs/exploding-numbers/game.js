@@ -6,6 +6,8 @@
  * mismo para todos. El motor está en engine.js.
  */
 import { salidasFin } from '../../assets/js/fin.js';
+import { coverWithDialogs } from '../../assets/js/cover-dialogs.js';
+import { bloqueJugador, bloqueTabla, avisoPartida } from '../../assets/js/ranking.js';
 import { el, vibrate, sparkles, confetti } from '../../assets/js/ui.js';
 import { SFX, soundToggle, initSound } from '../../assets/js/sound.js';
 import { COMMON, SITIO } from '../../assets/js/i18n.js';
@@ -31,6 +33,7 @@ const NUMBER_MATCH = 'https://easybrain.com/numbermatch';
 const T = {
   nombre: 'Números explosivos',
   lema: 'Haz estallar los números de a pares hasta dejar el tablero limpio.',
+  comoTitulo: '📖 Cómo se juega',
   hoy: 'El tablero de hoy es el mismo para todos.',
   como: [
     ['💥', 'Toca dos números iguales (7 y 7) o que sumen 10 (4 y 6): estallan.'],
@@ -165,17 +168,26 @@ function casillas(p, { botones = false } = {}) {
 // La portada: una partida de verdad, en chico, que se juega sola en su orden: cada par se marca y
 // estalla, las filas se van, y al limpiarse dice «¡Limpio!». Después, otro tablero.
 let demoVez = 0;
+/** The game's table (D-212): «Ranking de Números explosivos», Semana · Siempre · Amigos. */
+const tablaRanking = () => bloqueTabla({ tabla: GAME_ID, titulo: COMMON.es.rk.titleOf.replace('{game}', T.nombre), entrar: false, alTocar: () => SFX.tap() });
+
 function portada() {
   // El tablero chico y, encima, al centro, el «¡Limpio!» que lo reemplaza al terminar (pedido del dueño)
   const caja = el('div', { class: 'demo-tablero' });
   const rotulo = el('p', { class: 'demo-rotulo' }, '');
   vista.replaceChildren(...[
-    el('div', { class: 'portada' }, tituloJuego(), el('p', { class: 'lead', style: 'margin:0' }, T.lema), credito(), el('div', { class: 'demo', 'aria-hidden': 'true' }, caja, rotulo)),
+    // The cover's anatomy (C-22): the board clearing itself first, then the icon and the title, the tagline, the credit
+    el('div', { class: 'portada' }, el('div', { class: 'demo', 'aria-hidden': 'true' }, caja, rotulo), tituloJuego(), el('p', { class: 'lead', style: 'margin:0' }, T.lema), credito()),
     SEMILLA_URL ? null : el('p', { class: 'muted center', style: 'margin:0' }, `📅 ${T.hoy}`),
     el('button', { type: 'button', class: 'btn btn--yellow', id: 'btn-empezar', onClick: () => { SFX.tap(); empezar(); } }, T.empezar),
-    // The steps go after Empezar, so it is seen without scrolling on a small phone (U-39)
-    el('div', { class: 'panel' }, el('ol', { class: 'pasos' }, ...T.como.map(([ico, x]) => el('li', {}, el('span', { class: 'paso-ico', 'aria-hidden': 'true' }, ...conMas(ico)), el('span', {}, ...conMas(x)))))),
+    // The steps folded after Empezar: coverWithDialogs turns them and the sign-in into the row «📖 Instrucciones ·
+    // 👤 Entrar», so no step shows on the cover (C-22)
+    el('details', { class: 'panel' }, el('summary', {}, T.comoTitulo),
+      el('ul', { class: 'pasos' }, ...T.como.map(([ico, x]) => el('li', {}, el('span', { class: 'paso-ico', 'aria-hidden': 'true' }, ...conMas(ico)), el('span', {}, ...conMas(x)))))),
+    // The ranking under the row, with its sign-in; while in the lab only on the game's own pages (D-617)
+    el('div', { class: 'stack', id: 'rk-slot' }, bloqueJugador({ alTocar: () => SFX.tap() }), tablaRanking()),
   ].filter(Boolean));
+  coverWithDialogs(vista, { lang: 'es', alTocar: () => SFX.tap() });
   pieComentario('portada');
   partidaDemo(caja, rotulo);
 }
@@ -396,15 +408,21 @@ function resultado() {
   }
   if (p.ayudas) lineas.push(fmt(T.desglose.ayudas[p.ayudas === 1 ? 0 : 1], { n: p.ayudas, pts: RESTA_AYUDA * p.ayudas }));
   vista.replaceChildren(el('div', { class: 'resultado' },
-    tituloJuego(true),
-    el('p', { class: `sello-ne${limpio ? '' : ' mal'}` }, T.fin[P.fin]),
-    el('div', { class: 'score-big', id: 'puntaje' }, `${s}/${MAXIMO}`),
-    el('ul', { class: 'desglose muted' }, ...lineas.map(x => el('li', {}, ...conMas(x)))),
-    el('p', { class: 'lead', style: 'margin:0' }, fmt(T.tiempo, { t: mmss(ms) })),
+    // The result first (C-22): the title, the stamp, the score, its short breakdown and the time are the hero
+    el('div', { class: 'result-hero' },
+      tituloJuego(true),
+      el('p', { class: `sello-ne${limpio ? '' : ' mal'}` }, T.fin[P.fin]),
+      el('div', { class: 'score-big', id: 'puntaje' }, `${s}/${MAXIMO}`),
+      el('ul', { class: 'desglose muted' }, ...lineas.map(x => el('li', {}, ...conMas(x)))),
+      el('p', { class: 'lead', style: 'margin:0' }, fmt(T.tiempo, { t: mmss(ms) }))),
+    // The day's board counts in the ranking: the offer to save it, or how it went, above the actions (C-22)
+    SEMILLA_URL ? null : avisoPartida({ juego: GAME_ID, s, ms, alTocar: () => SFX.tap() }),
     botonResultadoSolo({ bajada: taglineLine(LAB_NAMES[GAME_ID]?.tagline, 'es'), C: COMMON.es, emoji: '💥', juego: T.nombre, puntaje: `${s}/${MAXIMO}`, tiempo: mmss(ms), tarjeta: tarjeta(p), url: `${SITIO}labs/exploding-numbers/${enlace(SEMILLA_URL)}`, alTocar: () => SFX.tap() }),
     el('a', { class: 'btn btn--yellow', id: 'btn-otro', href: enlace(Math.random().toString(36).slice(2, 8)) }, T.otraVez),
     SEMILLA_URL ? el('a', { class: 'btn btn--ghost btn--sm', id: 'btn-de-hoy', href: location.pathname }, T.deHoy) : null,
     salidasFin('lab', { raiz: '../../' }),
+    // The game's ranking after the exits (C-22)
+    tablaRanking(),
     // Una línea separa lo del juego del comentario para quienes lo prueban, como en los otros del laboratorio
     el('hr', { class: 'divisor' }),
     formularioComentario({ T: T.comentario, contexto: contexto('resultado') })));

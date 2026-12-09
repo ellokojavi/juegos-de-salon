@@ -32,7 +32,7 @@ ok(await ev(`document.querySelector('#seccion-artifacts h2')?.textContent`) === 
 
 await b.go(`${SITE}/labs/artifacts/?test`, 1000);
 ok(await waitFor(`!!document.getElementById('btn-jugar')?.textContent`), 'the cover has Jugar');
-ok(await ev(`document.querySelector('h1').textContent`) === 'Artefactos' && /^Artefactos/.test(await ev(`document.title`)), 'the title: Artefactos');
+ok(await ev(`document.querySelector('h1').textContent`) === '⚙️ Artefactos' && await ev(`document.querySelectorAll('h1 .titulo-icono').length`) === 1 && /^Artefactos/.test(await ev(`document.title`)), 'the title: Artefactos, its icon beside it once (C-22)');
 ok(await ev(`document.getElementById('lema').textContent`) === 'Lleva la pelota a la canasta.', 'the tagline, short');
 ok(await ev(`(() => { const e = document.getElementById('lema'); return e.getBoundingClientRect().height < parseFloat(getComputedStyle(e).lineHeight) * 1.5; })()`), 'the tagline in one line');
 ok(/The Incredible Machine/.test(await ev(`document.getElementById('credito').textContent`)) && /wikipedia/.test(await ev(`document.getElementById('link-tim')?.href || ''`)), 'the credit, with its link');
@@ -51,8 +51,10 @@ await ev(`(() => { const P = Date.prototype, k = ['getFullYear', 'getMonth', 'ge
 ok(await waitFor(`document.getElementById('s-juego').classList.contains('active')`), 'Jugar opens the board');
 ok(await ev(`document.getElementById('nivel').textContent`) === 'Etapa 1 de 5' && await ev(`document.getElementById('dificultad').textContent`) === 'Fácil', '«Etapa 1 de 5», Fácil');
 ok(await ev(`document.querySelectorAll('#etapas span').length`) === 5 && await ev(`document.querySelectorAll('#etapas .ahora').length`) === 1, 'the five stages as dots, the first one lit');
-const c0 = await ev(`__artifacts.game.left`); await sleep(1300);
-ok(await ev(`__artifacts.game.left`) < c0 - 900 && /^[56]:\d\d$/.test(await ev(`document.getElementById('reloj').textContent`)), `the clock runs (${await ev(`document.getElementById('reloj').textContent`)})`);
+// The clock counts at most 50 ms a frame, so on a machine that draws 13 frames a second it runs at two thirds of
+// the real time and a fixed 1.3 s sleep saw 0.85 s go by (2026-12-09): wait for the 0.9 s instead
+const c0 = await ev(`__artifacts.game.left`);
+ok(await waitFor(`__artifacts.game.left < ${c0} - 900`, 5000) && /^[56]:\d\d$/.test(await ev(`document.getElementById('reloj').textContent`)), `the clock runs (${await ev(`document.getElementById('reloj').textContent`)})`);
 ok(await ev(`(() => { const r = document.getElementById('btn-probar').getBoundingClientRect(); return r.bottom <= innerHeight; })()`), 'Probar in view with the board');
 await ev(`document.getElementById('btn-probar').click(); 1`);
 ok(await waitFor(`/Bum|Pinchazo|atascó/.test(document.getElementById('mensaje').textContent)`, 8000), 'with no parts the ball does not make it, and it says why');

@@ -13,7 +13,7 @@ import { createSessionStore } from '../../assets/js/session.js';
 import { trackStart, trackVisit, trackFinish } from '../../assets/js/transport/stats.js';
 import { salidasFin } from '../../assets/js/fin.js';
 import { coverWithDialogs } from '../../assets/js/cover-dialogs.js';
-import { finDePartida } from '../../assets/js/ranking.js';
+import { bloqueTabla, avisoPartida } from '../../assets/js/ranking.js';
 import { botonCompartir, taglineLine } from '../../assets/js/compartir.js';
 import { result } from '../../assets/js/share-templates.js';
 import { GAME_ID, LOCALES } from './rules.js';
@@ -35,6 +35,9 @@ const fmt = (s, vars = {}) => s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== und
 const mmss = s => { s = Math.max(0, Math.ceil(s - 1e-6)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 let last = null;   // the run that just ended, for the result
+
+/** The game's table (D-212): «Ranking de …», Semana · Siempre · Amigos; while in the lab only on its own pages (D-617). On the cover with signing in, on the result without. */
+const rankingTable = ({ entrar = true } = {}) => bloqueTabla({ tabla: GAME_ID, titulo: fmt(C.rk.titleOf, { game: T.title }), entrar, alTocar: () => SFX.tap() });
 
 function showScreen(id) {
   if (id !== 'screen-play') course.stop();
@@ -101,9 +104,11 @@ function renderResult() {
       armar: async () => ({ titulo: T.title, url: location.origin + location.pathname, texto: result({ head: { emoji: manifest.emoji, title: T.title, context: T.shareContext }, tagline: taglineLine(manifest.tagline, lang), lines: [fmt(T.shareLine, { s: score.pts, n: Math.min(results.length, STAGES) })] }) }),
     }));
   $('#result-exits').replaceChildren(salidasFin('lab', { lang, raiz: '../../' }));
-  // Whether this game records scores is the owner's call (D-212): until then a run is a game played
-  // alone, which the rankings do not count
-  finDePartida({ juego: GAME_ID, modo: 'solo', alTocar: () => SFX.tap() });
+  // The ranking (C-22): the run counts for the signed-in player; with no profile the offer to save it sits
+  // above the actions. The table goes after the exits and the breakdown
+  const table = rankingTable({ entrar: false });
+  $('#result-ranking').replaceChildren(table);
+  $('#result-count').replaceChildren(avisoPartida({ juego: GAME_ID, s: score.pts, ms: Math.round(elapsed * 1000), alAnotar: () => table.recargar(), alTocar: () => SFX.tap() }));
   if (won) confetti();
   showScreen('screen-result');
   renderResumeSlot();
@@ -118,7 +123,9 @@ function init() {
   $('#sound-slot').append(soundToggle());
   initSound();
   $('#how').replaceChildren(...L.como.map(step => el('li', {}, step)));
-  // Instrucciones and Entrar as dialogs behind the lab flag cover-dialogs (C-8)
+  // The cover's ranking with its sign-in under it; the steps and the sign-in become the row
+  // «📖 Instrucciones · 👤 Entrar» and their dialogs (C-22)
+  $('#rk-slot').append(rankingTable());
   coverWithDialogs($('#screen-intro'), { lang, alTocar: () => SFX.tap() });
   $('#btn-play').addEventListener('click', () => { SFX.tap(); startRun(); });
   // Back from the run: the top bar's ‹ leaves the course for the cover, where it can be resumed

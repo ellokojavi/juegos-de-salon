@@ -952,6 +952,9 @@ function startCoverDemo() {
   box.dataset.on = '1';
   box.hidden = false;
   $('.intro-hero .bj-logo')?.setAttribute('hidden', '');
+  // The demo takes the logo's place, so the game's icon goes beside its title, at the title's height (C-22)
+  const h1 = $('.intro-hero h1');
+  if (h1 && !h1.querySelector('.titulo-icono')) h1.prepend(el('img', { class: 'bj-icon titulo-icono', src: 'icon.svg', alt: '' }), ' ');
   const dealer = el('div', { class: 'cards-row' });
   const player = el('div', { class: 'cards-row' });
   const score = el('span', { class: 'score-pill' }, '');
@@ -1326,7 +1329,7 @@ function renderResult() {
 
 /**
  * The rankings of a result (C-19, D-212): alone against the house, the coins left are the score (blackjack_solo):
- * a signed-in player's notice under the hero, otherwise «¿Quieres que esta partida cuente?» after the buttons,
+ * a signed-in player's notice under the hero, otherwise the offer to save the score above the buttons (C-22),
  * and the game's table after the exits; online, the win goes to the victories (finDePartida). The feedback link
  * last. Recorded once per game, not on each redraw.
  */
@@ -1356,7 +1359,8 @@ function resultRankings() {
     if (rankingsVisibles()) {
       const offer = avisoPartida({ juego: GAME_ID, variante: 'solo', s, ms, alAnotar: () => table.recargar(), nombre: me.name, alTocar: () => SFX.tap() });
       offer.classList.add('rk-contar-solo');
-      $('#result-actions').after(offer);
+      // Above the actions, where it is seen (C-22)
+      $('#result-actions').before(offer);
     }
   }
   ponerBuzon($('#screen-result'), { juego: GAME_ID });
@@ -1399,7 +1403,10 @@ function init() {
     }
     if (state && $('#screen-play').classList.contains('active')) renderPlay();
   }).catch(() => {});
-  $('#rk-slot')?.append(bloqueJugador({ alTocar: () => SFX.tap() }));
+  // The cover's ranking (C-22): signing in (the row's «👤 Entrar») and the table of the game against the house,
+  // the one that keeps a score; while in the lab only on the game's own pages (D-617)
+  $('#rk-slot')?.append(bloqueJugador({ alTocar: () => SFX.tap() }),
+    bloqueTabla({ tabla: `${GAME_ID}_solo`, titulo: fmt(C.rk.titleOf, { game: T.title }), alTocar: () => SFX.tap(), entrar: false }));
   coverWithDialogs($('#screen-intro'), { lang, alTocar: () => SFX.tap() });
 
   const roomCode = (param('room') || '').toUpperCase();

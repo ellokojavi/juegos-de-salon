@@ -7,23 +7,8 @@
     "anio": [
       "tagline"
     ],
-    "blackjack": [
-      "icon",
-      "ranking"
-    ],
     "conexiones": [
       "tagline"
-    ],
-    "cosmic-marble": [
-      "dialogs",
-      "steps-folded",
-      "ranking"
-    ],
-    "cryptic": [
-      "icon",
-      "dialogs",
-      "steps-folded",
-      "ranking"
     ],
     "desenredo": [
       "tagline"
@@ -32,35 +17,12 @@
       "icon",
       "tagline"
     ],
-    "labs/artifacts": [
-      "icon",
-      "ranking"
-    ],
-    "labs/dominorama": [
-      "dialogs",
-      "steps-folded",
-      "ranking"
-    ],
-    "labs/exploding-numbers": [
-      "dialogs",
-      "steps-folded",
-      "ranking"
-    ],
-    "labs/memory": [
-      "stage-first",
-      "dialogs",
-      "steps-folded",
-      "ranking"
-    ],
     "letras": [
       "tagline"
     ],
     "loteo": [
       "icon",
       "tagline"
-    ],
-    "photon": [
-      "icon"
     ],
     "pintaminas": [
       "tagline"
@@ -87,11 +49,6 @@
     "tango": [
       "tagline"
     ],
-    "twins": [
-      "dialogs",
-      "steps-folded",
-      "ranking"
-    ],
     "wobbles": [
       "stage-first"
     ],
@@ -99,15 +56,5 @@
       "tagline"
     ]
   },
-  "result": {
-    "blackjack": [
-      "order"
-    ],
-    "labs/artifacts": [
-      "no-open-detail"
-    ],
-    "photon": [
-      "order"
-    ]
-  }
+  "result": {}
 }

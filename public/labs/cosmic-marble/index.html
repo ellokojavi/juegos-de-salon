@@ -86,11 +86,14 @@
       <div class="stack">
         <div id="resume-slot"></div>
         <button type="button" class="btn btn--yellow" id="btn-play" data-i18n="play"></button>
-        <!-- The rules go after the main action (U-39): the goal first and three points (U-18) -->
-        <div class="panel">
-          <p class="lead" data-i18n="howTitle"></p>
+        <!-- The cover's anatomy (C-22): after the main action, the steps folded (the goal first and three points,
+             U-18) and the ranking with its sign-in; coverWithDialogs turns the steps and the sign-in into the row
+             «📖 Instrucciones · 👤 Entrar», so no step shows on the cover -->
+        <details class="panel">
+          <summary data-i18n="howTitle"></summary>
           <ol class="how" id="how"></ol>
-        </div>
+        </details>
+        <div class="stack" id="rk-slot"></div>
       </div>
     </section>
 
@@ -117,9 +120,16 @@
         <div class="display display--xl cm-score" id="result-score">—</div>
         <p class="muted center" id="result-best"></p>
       </div>
-      <ul class="panel cm-breakdown" id="result-lines"></ul>
+      <!-- The offer to save the score, or how it went against the player's best: above the actions (C-22) -->
+      <div id="result-count"></div>
       <div class="stack" id="result-actions"></div>
       <div id="result-exits"></div>
+      <!-- How the score adds up: folded, after the exits (C-22) -->
+      <details class="panel">
+        <summary data-i18n="breakdownTitle"></summary>
+        <ul class="cm-breakdown" id="result-lines"></ul>
+      </details>
+      <section class="stack" id="result-ranking"></section>
     </section>
   </main>
 
