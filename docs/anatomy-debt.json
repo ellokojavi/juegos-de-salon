@@ -46,14 +46,8 @@
     ]
   },
   "result": {
-    "blackjack": [
-      "order"
-    ],
     "labs/artifacts": [
       "no-open-detail"
-    ],
-    "photon": [
-      "order"
     ]
   }
 }
