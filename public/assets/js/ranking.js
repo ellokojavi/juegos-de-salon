@@ -400,6 +400,15 @@ function raiseSave(caja) {
   const later = globalThis.requestAnimationFrame || (f => setTimeout(f, 0));
   if (flagGuess('cover-anatomy')) later(raise);
   flag('cover-anatomy').then(on => on && later(raise), () => {});
+  // Behind the lab flag solo-result-compact (lab: #seccion-solo-result-compact), the move is tried once more:
+  // when the screen has come to rest (it slides in 30 px while the first measure is taken, so a result with
+  // less room than that kept the offer below: Generala's and Ahorcado's at 320 px), and when a result makes
+  // itself shorter afterwards (compactResult in fin.js)
+  const again = () => flag('cover-anatomy').then(on => on && later(raise), () => {});
+  flag('solo-result-compact').then(on => {
+    if (on) Promise.all(caja.closest?.('.screen')?.getAnimations?.().map(a => a.finished) || []).then(again, again);
+  }, () => {});
+  globalThis.addEventListener?.('result-compact', again, { once: true });
 }
 
 /**

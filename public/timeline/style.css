@@ -75,3 +75,20 @@
 #solo-juego .lt-juego > .stack:not(:empty) { margin-bottom: var(--s-12); }
 .solo-como ol { margin: 0; padding-left: var(--s-20); display: grid; gap: var(--s-4); font-weight: 700; font-size: var(--fs-90); line-height: 1.4; }
 .solo-como .muted { margin: 0; font-size: var(--fs-90); line-height: 1.4; }
+/* ---------- The shorter solo result (lab flag solo-result-compact; compactResult in fin.js) ----------
+   «Cambiar modo» and the way out share a row in halves, the folded line goes after them, and the offer to save,
+   raised into the actions' stack (raiseSave in ranking.js), is spaced by the stack's gap alone: so it fits above the
+   actions with the way out in sight (C-22, C-19). These rules move to base.css when the flag's gate goes. */
+.result-compact .replay { margin-top: 0; }
+.btn-row.result-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.result-row .btn { min-width: 0; font-size: var(--fs-90); padding: var(--s-8) var(--s-10); line-height: 1.15; }
+.result-compact .stack > .rk-contar { margin-top: 0; }
+.result-compact .stack > .rk-contar .rk-guardar { margin-bottom: 0; }
+/* On a phone still too short for it (.result-short, 320×568): the trophy beside the title, the hero's lines closed
+   up, and the big buttons one step smaller and as tall as a ghost one, so «Compartir mi resultado» takes one line */
+#screen-solo-result.result-short .result-hero { display: grid; grid-template-columns: 1fr auto auto 1fr; justify-items: center; align-items: center; gap: var(--s-2) var(--s-8); padding: 0; }
+#screen-solo-result.result-short .result-hero > * { grid-column: 1 / -1; margin: 0; }
+#screen-solo-result.result-short .result-hero > .trophy { grid-column: 2; font-size: var(--fs-200); }
+#screen-solo-result.result-short .result-hero > .trophy + * { grid-column: 3; }
+#screen-solo-result.result-short .stack > .btn:not(.btn--sm), #screen-solo-result.result-short .rk-guardar-btn { font-size: var(--fs-120); min-height: 50px; padding-block: var(--s-10); }
+#screen-solo-result.result-short .tarjeta { font-size: var(--fs-110); margin: 0; }

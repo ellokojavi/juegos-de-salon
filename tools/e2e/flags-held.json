@@ -64,5 +64,8 @@
   },
   "splash-lock": {
     "state": "off"
+  },
+  "solo-result-compact": {
+    "state": "off"
   }
 }

@@ -201,3 +201,10 @@ width, so six players still fit.
 Its catalogue entry, modes, session key, Firebase paths and the exceptions above live in
 `public/generala/game.json`, moved out of games.js by `node tools/generators/manifests.mjs migrate`. Edit it there
 and run `node tools/generators/manifests.mjs`; games.js reads the generated module.
+
+## The offer to save at 320 px (lab flag `solo-result-compact`, C-22)
+
+The solo result had room for «🏅 Crear perfil y subir mi puntaje» above its actions at 320×568, and kept it
+below: `raiseSave` measured while the screen slid in (30 px lower than where it rests). With the flag on the
+move is tried once more when the screen has come to rest, and the offer goes up with the way out in sight
+(`tools/e2e/solo-result-compact.mjs`). Nothing of Generala's own changed.
