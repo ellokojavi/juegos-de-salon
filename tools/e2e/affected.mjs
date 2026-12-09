@@ -36,6 +36,15 @@ export const READ_BY = [
   { test: f => /(^|\/)game\.json$/.test(f), scripts: [], why: 'a game\'s facts, read through its module in assets/js/manifests/' },
 ];
 
+/**
+ * tools/e2e's shared files that do not run every script when they change (D-639, as D-391 asks: no doubt, no
+ * "everything"). BY_HAND: tools a person runs, which no script imports. RUNS_ITS_IMPORTERS: a measure evaluated
+ * in the page (it opens nothing, it drives nothing), which reaches only the scripts whose source imports it; a
+ * script born later that imports it is found the same way. Anything else in tools/e2e/ still runs everything.
+ */
+export const BY_HAND = new Set(['look.mjs', 'contact-sheet.mjs']);
+export const RUNS_ITS_IMPORTERS = new Set(['anatomy.mjs']);
+
 /** Does a closure file other than `f` name one of `uses` (D-516)? Word match on the uncommented source. */
 export function names(text, uses) {
   const src = uncommented(text);
@@ -252,6 +261,14 @@ export function select({ changes, graph, scripts, shared, exists = () => true, f
       if (scripts.some(s => s.name === rel)) changedScripts.add(rel);
       // A visual reference (#1249) is visual.mjs's data: it runs that script, not every one
       else if (rel.startsWith('visual/') && scripts.some(s => s.name === 'visual.mjs')) changedScripts.add('visual.mjs');
+      // A tool run only by hand (it looks at a screen, it builds a sheet): no script imports it, none can change by it
+      else if (BY_HAND.has(rel)) continue;
+      // A page measure only some scripts import (D-639): those scripts, not every one
+      else if (RUNS_ITS_IMPORTERS.has(rel)) {
+        const who = scripts.filter(s => uncommented(s.source).includes(`/${rel}'`));
+        if (!who.length) return null;
+        who.forEach(s => changedScripts.add(s.name));
+      }
       else return null; // cdp.mjs, ci.mjs, paths.mjs…: everything
     }
     // The workshop the scripts don't import (tools/release/, tools/generators/…): it never reaches them

@@ -1,0 +1,3 @@
+level: patch
+
+- **One anatomy for every cover and every result (C-22, D-639):** a new canon says the blocks of a game's cover (animation, icon and title, tagline, one start button, «📖 Instrucciones · 👤 Entrar», ranking, footer) and of its result (hero, save, actions, exits, detail, ranking, feedback), in one order. It is measured on the page as it renders (`tools/e2e/anatomy.mjs`): every game's cover in `landing-fold.mjs`, a lab game's result in its own play script. A new lab game is born with it: the generator's cover now folds its steps and carries its ranking and sign-in, and its result offers to save above the actions. What older games still break is listed in `docs/anatomy-debt.json`, which only shrinks. Nothing changes for players.

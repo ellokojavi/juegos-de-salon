@@ -42,7 +42,14 @@ try {
     inPaths: readFileSync(join(root, 'tools/e2e/paths.mjs'), 'utf8').includes(`  '${id}': { intro: [] },`),
     hasSpec: existsSync(join(root, `docs/games/${id}.md`)),
     e2e: readdirSync(join(root, 'tools/e2e', id)),
+    scripts: readFileSync(join(root, 'tools/e2e', id, 'game.mjs'), 'utf8'),
   }), [], 'passes the lab entry gate as born (D-579)');
+  // The cover's anatomy as born (C-22): the steps folded, so «📖 Instrucciones» opens them, and the ranking with its
+  // sign-in for «👤 Entrar»; an open panel of steps was how Gemelos, Críptico and Canica cósmica were born (2026-12-08)
+  const born = readFileSync(join(dir, 'index.html'), 'utf8'), bornJs = readFileSync(join(dir, 'game.js'), 'utf8');
+  assert.match(born, /<details class="panel">\s*<summary data-i18n="howTitle">/, 'the steps are born folded (C-22)');
+  assert.match(bornJs, /\$\('#rk-slot'\)\.append\(bloqueVictorias\(/, 'the cover is born with its ranking and sign-in (C-22)');
+  assert.match(bornJs, /if \(save\) \$\('#result-actions'\)\.before\(save\)/, 'the save offer is born above the actions (C-22)');
 
   assert.match(readFileSync(join(root, 'public/assets/js/games.js'), 'utf8'), new RegExp(`'${id}': \\{ emoji: '🏁', name: \\{ es: 'Carrera'`), 'its name in LAB_NAMES');
 

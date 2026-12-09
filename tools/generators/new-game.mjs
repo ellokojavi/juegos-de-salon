@@ -196,11 +196,14 @@ const INDEX = `<!DOCTYPE html>
       <div class="stack">
         <div id="resume-slot"></div>
         <div class="modes" id="modes"></div>
-        <!-- The rules go after the main action (U-39): the goal first and three points (U-18) -->
-        <div class="panel">
-          <p class="lead" data-i18n="howTitle"></p>
+        <!-- The cover's anatomy (C-22): after the main action, the steps folded (the goal first and three points,
+             U-18) and the ranking with its sign-in; coverWithDialogs turns the steps and the sign-in into the row
+             «📖 Instrucciones · 👤 Entrar», so no step shows on the cover -->
+        <details class="panel">
+          <summary data-i18n="howTitle"></summary>
           <ol class="how" id="how"></ol>
-        </div>
+        </details>
+        <div class="stack" id="rk-slot"></div>
       </div>
     </section>
 
@@ -373,7 +376,7 @@ import { createSessionStore, createNameStore } from '../../assets/js/session.js'
 import { trackStart, trackVisit, trackFinish } from '../../assets/js/transport/stats.js';
 import { salidasFin } from '../../assets/js/fin.js';
 import { coverWithDialogs } from '../../assets/js/cover-dialogs.js';
-import { finDePartida } from '../../assets/js/ranking.js';
+import { finDePartida, bloqueVictorias } from '../../assets/js/ranking.js';
 import { botonCompartir, taglineLine } from '../../assets/js/compartir.js';
 import { result } from '../../assets/js/share-templates.js';
 import { GAME_ID, MIN_PLAYERS, MAX_PLAYERS, DEFAULT_CONFIG, LOCALES } from './rules.js';
@@ -474,7 +477,9 @@ function renderResult() {
     }));
   $('#result-exits').replaceChildren(salidasFin('lab', { lang, raiz: '../../' }));
   // The result in the rankings (C-19): a played game counts for the signed-in player
-  finDePartida({ juego: GAME_ID, modo: 'local', ganadores: [String(state.winner)], nombres: Object.fromEntries(state.players.map((p, i) => [String(i), p.name])), alTocar: () => SFX.tap() });
+  // With no profile it offers «🏅 Crear perfil y guardar mi victoria»: above the actions, where it is seen (C-22)
+  const save = finDePartida({ juego: GAME_ID, modo: 'local', ganadores: [String(state.winner)], nombres: Object.fromEntries(state.players.map((p, i) => [String(i), p.name])), alTocar: () => SFX.tap() });
+  if (save) $('#result-actions').before(save);
   confetti();
   showScreen('screen-result');
 }
@@ -487,10 +492,13 @@ function init() {
   $('#lang-slot').append(coverLangToggle());
   $('#sound-slot').append(soundToggle());
   initSound();
-  // Instrucciones and Entrar as dialogs behind the lab flag cover-dialogs (C-8)
+  renderModes();
+  // The cover's ranking, with its sign-in under it (C-22): this placeholder has winners, so its wins table;
+  // a game played alone for a score shows bloqueRanking instead
+  $('#rk-slot').append(bloqueVictorias({ juego: GAME_ID, nombre: T.title, alTocar: () => SFX.tap() }));
+  // The steps and the sign-in become the row «📖 Instrucciones · 👤 Entrar» and their dialogs (C-22)
   coverWithDialogs($('#screen-intro'), { lang, alTocar: () => SFX.tap() });
   $('#btn-start').addEventListener('click', () => { SFX.tap(); start(); });
-  renderModes();
   renderResumeSlot();
 }
 
@@ -552,6 +560,7 @@ const E2E = `// __NAME_EN__ (lab): plays a game on one phone to the result, then
 // every language (tools/e2e/conformance.mjs). Born from tools/generators/new-game.mjs.
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
+import { checkResult } from '../anatomy.mjs';
 
 const SITE = process.env.SITE || 'http://localhost:8765';
 const OUT = output();
@@ -568,6 +577,8 @@ for (let i = 0; i < 12 && await b.active() === 'screen-play'; i++) { await b.eva
 ok(await b.active() === 'screen-result', 'it reaches the result');
 ok(await b.evaluate("!!document.querySelector('#fin-salidas a[href$=\\"labs/\\"]')"), 'the result goes back to the lab (C-19)');
 await b.shot('result');
+// The result's anatomy (C-22): the hero, one yellow button, the exits under it, in sight
+failures += await checkResult(b, '__ID__');
 ok(!b.errors.length, 'no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
 b.close();
 process.exit(failures ? 1 : 0);

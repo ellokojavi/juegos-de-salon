@@ -2,6 +2,7 @@
 // checks the result (C-19). The conformance checks run it in every language (tools/e2e/conformance.mjs).
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
+import { checkResult } from '../anatomy.mjs';
 
 const SITE = process.env.SITE || 'http://localhost:8765';
 const OUT = output();
@@ -35,6 +36,8 @@ ok(await b.active() === 'screen-result', 'it reaches the result');
 ok(/^11 /.test(await b.evaluate("document.getElementById('result-score').textContent")), 'the score: 20 − 3 × 3 = 11');
 ok(await b.evaluate("!!document.querySelector('#fin-salidas a[href$=\"labs/\"]')"), 'the result goes back to the lab (C-19)');
 await b.shot('result');
+// The result's anatomy (C-22): its blocks in the canon's order, on the page as it renders
+failures += await checkResult(b, 'cosmic-marble');
 ok(!b.errors.length, 'no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
 b.close();
 process.exit(failures ? 1 : 0);

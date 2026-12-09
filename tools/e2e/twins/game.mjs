@@ -5,6 +5,7 @@
 // The conformance checks run it in every language (tools/e2e/conformance.mjs).
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
+import { checkResult } from '../anatomy.mjs';
 
 const SITE = process.env.SITE || 'http://localhost:8765';
 const OUT = output();
@@ -110,6 +111,8 @@ for (const width of [390, 320]) {
   ok(await b.evaluate("!!document.querySelector('#fin-salidas a[href$=\"labs/\"]')"), `${width}: the result goes back to the lab (C-19)`);
   ok(await b.evaluate("!!document.getElementById('btn-share')"), `${width}: a share button`);
   await b.shot('result' + tag);
+  // The result's anatomy (C-22): its blocks in the canon's order, on the page as it renders
+  failures += await checkResult(b, 'twins');
 
   // Today is done: the cover says so, and the day opens on its result
   await b.go(SITE + '/labs/twins/');

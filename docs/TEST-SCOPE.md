@@ -188,6 +188,11 @@ catch in the PR) and moving the declared facts to their own module (tidier, but 
 - **The lab's own index is a lab page** (`labs`, not only `labs/…`).
 - **"When in doubt, run everything" hides the doubt.** Keep the safe fallback, but a guard must fail the
   PR that creates it.
+- **A page measure runs the scripts that import it, not every script** (D-639). A file of `tools/e2e/` that is
+  not a script used to run everything, whatever it was. A measure evaluated in the page (`anatomy.mjs`, in
+  `RUNS_ITS_IMPORTERS` of `affected.mjs`) reaches only the scripts whose source imports it (8 jobs, not 239), and
+  a tool run only by hand (`look.mjs`, `contact-sheet.mjs`, in `BY_HAND`) reaches none. The runner's own files
+  (`cdp.mjs`, `ci.mjs`, `affected.mjs`) still run everything.
 - **A narrowed run must not vouch for more than it tested.** A first version of D-392 left the tree's
   mark after an incremental run, which would have let `publish.yml` skip the whole suite on a tree only
   partly tested.

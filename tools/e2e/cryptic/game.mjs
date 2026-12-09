@@ -3,6 +3,7 @@
 // practice clue given up. The conformance checks run it in every language (tools/e2e/conformance.mjs).
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
+import { checkResult } from '../anatomy.mjs';
 
 const SITE = process.env.SITE || 'http://localhost:8765';
 const OUT = output();
@@ -94,6 +95,8 @@ ok(await b.evaluate("document.querySelectorAll('#result-solutions .solution').le
 ok(/1/.test(await b.evaluate("document.getElementById('result-line').textContent")), 'the streak starts');
 ok(await b.evaluate("!!document.querySelector('#fin-salidas a[href$=\"labs/\"]')"), 'the result goes back to the lab (C-19)');
 await b.shot('result');
+// The result's anatomy (C-22): its blocks in the canon's order, on the page as it renders
+failures += await checkResult(b, 'cryptic');
 
 // Today is done: the cover says so, and the day opens on its result
 await b.go(SITE + '/labs/cryptic/');

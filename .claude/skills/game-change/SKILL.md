@@ -19,7 +19,8 @@ The index is `docs/CANONS.md` (one line per canon, then the checklist); each can
 | passing the phone, hidden info | C-9, C-10 |
 | rooms, Firebase, sharing, the watchdog | C-7, C-14, C-15 |
 | modes or resuming | C-5, C-6 |
-| the result screen | C-19 |
+| a cover (its blocks, their order, the instructions, the ranking on it) | C-22, C-8 |
+| the result screen | C-19, C-22 |
 | the home page, its order, the dice | C-17 |
 | a URL, a parameter, a name, a folder | C-18, C-20 |
 | something for all games | C-21 (`ALL_GAMES`, never only `GAMES`) |

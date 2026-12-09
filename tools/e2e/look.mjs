@@ -26,6 +26,7 @@ import { PATHS, routeOf } from './paths.mjs';
 import { measureSpacing, lacksSpacing, MIN_SPACING } from './spacing-common.mjs';
 import { measureOverlap } from './spacing-common.mjs';
 import { measureMargins } from './margins-common.mjs';
+import { coverAnatomyOff, resultAnatomyOff, anatomyDebt } from './anatomy.mjs';
 
 const args = process.argv.slice(2);
 const pos = args.filter(a => !a.startsWith('--'));
@@ -144,5 +145,14 @@ console.log(`  the page is taller than the screen: ${review.excess > 0 ? `⚠️
 console.log(`  buttons off screen: ${review.belowBottom.length ? '⚠️  ' + review.belowBottom.join(', ') : 'none'}`);
 if (review.underChat) console.log(`  buttons under the chat bubble: ${review.underChat.length ? '⚠️  ' + review.underChat.join(', ') : 'none'}`);
 console.log(`  built with the small height (svh): ${review.usesSmallHeight ? 'yes' : '⚠️  NO (uses dvh: what rests at the bottom falls off on a phone)'}`);
+// The anatomy (C-22): a cover's blocks, or a result's, in the canon's order; what the game still owes is named apart
+{
+  const kind = screen === 'intro' ? 'cover' : await b.evaluate(`!!(document.querySelector('.screen.active') || document.body).querySelector('.result-hero')`) ? 'result' : null;
+  if (kind) {
+    const off = JSON.parse(await b.evaluate(kind === 'cover' ? coverAnatomyOff : resultAnatomyOff)), owed = anatomyDebt()[kind][game] || [];
+    const fresh = off.filter(r => !owed.includes(r)), old = off.filter(r => owed.includes(r));
+    console.log(`  ${kind} anatomy (C-22): ${fresh.length ? '⚠️  ' + fresh.join(', ') : 'as the canon'}${old.length ? ` (owed in docs/anatomy-debt.json: ${old.join(', ')})` : ''}`);
+  }
+}
 if (b.errors.length) console.log('  console errors:', JSON.stringify(b.errors.slice(0, 2)));
 b.close();

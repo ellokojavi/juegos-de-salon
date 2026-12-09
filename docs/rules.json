@@ -1257,6 +1257,32 @@
    ],
    "reviewer": "the session building or changing the game, the usability agent (.claude/agents/usability.md) and, for a contributor, the contributions agent",
    "why": "Whether a screen is an unneeded step before the result is a reading of each game's flow: a check cannot tell a result page from a step that only leads to it."
+  },
+  {
+   "id": "C-22",
+   "title": "One anatomy: the cover and the result",
+   "doc": "docs/CANONS.md",
+   "form": [
+    "check",
+    "ratchet",
+    "judged"
+   ],
+   "enforcedBy": [
+    "tools/e2e/landing-fold.mjs",
+    "tools/e2e/anatomy.test.mjs",
+    "public/labs/canons.test.mjs",
+    "tools/generators/new-game.test.mjs"
+   ],
+   "debt": "docs/anatomy-debt.json",
+   "reviewer": "usability agent (.claude/agents/usability.md)",
+   "why": "the blocks and their order are measured on the page; the words on the start button, whether the animation explains the game and a control that does not belong on a cover need a look",
+   "applies": [
+    "public/**/game.js",
+    "public/**/index.html",
+    "public/cup/game.js",
+    "public/assets/js/cover-dialogs.js",
+    "tools/generators/new-game.mjs"
+   ]
   }
  ]
 }

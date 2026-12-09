@@ -27,6 +27,7 @@ born (`tools/generators/new-game.test.mjs` proves it on a fresh one, untouched):
 - `docs/games/<id>.md` with C-13's sections, `tools/e2e/<id>/game.mjs`, a script that plays it to the result, and `tools/e2e/<id>/languages.mjs`.
 - A game La Copa plays shows its `portada` (or else its `ejemplo`) alone in `cup/cover/?game=<id>`, which the home page's game sheet frames in the lab (sub-flag `home-carousels-sheet` of `home-carousels`): keep that animation self-contained: the frame may show it from 0.5× to 3× its size (it fills the room the sheet leaves), and a paragraph with a link inside it (a credit line) is hidden there.
 - Its cover in `tools/e2e/paths.mjs` (`'<id>': { intro: [] }`), so `landing-fold.mjs` measures it; the cover goes through `coverWithDialogs` and the result through `finDePartida` (the rankings).
+- **The cover's and the result's anatomy (C-22)**, as born: the steps folded and the ranking with its sign-in, so the cover shows «📖 Instrucciones · 👤 Entrar» and no step; the offer to save above the result's actions; `checkResult` in its play script.
 
 The game inside is a placeholder (a race to ten). Replace it, keeping what surrounds it:
 
@@ -74,9 +75,10 @@ the work is to keep it passing while the placeholder becomes the real game.
 | `footer` | the cover ends with the site footer (`footerInto` or `mountFooter`) and keeps a feedback option: the general inbox, or the game's own comment in `options` when it passes `inbox: false` | C-17 |
 | `spec` | its `docs/games/<id>.md`, with its exceptions to the canons | C-13 |
 | `e2e` | `tools/e2e/<id>/` with a script that plays it to the result and its `languages.mjs` | C-12, D-199 |
+| `result-anatomy` | that script measures the result it reaches: `failures += await checkResult(b, '<id>')` from `tools/e2e/anatomy.mjs` (the blocks in the canon's order, on the page as it renders) | C-22, D-639 |
 
 A canon the game breaks on purpose is a `canonExceptions` entry whose reason names the subject
-(`cover`, `fin.js`, `rankings`, `cover-dialogs`, `trackStart`, `e2e`), copied from its spec. The lab
+(`cover`, `fin.js`, `rankings`, `cover-dialogs`, `trackStart`, `e2e`, `result`), copied from its spec. The lab
 games older than the rule owe what `docs/labs-canon-debt.json` lists: a ratchet, each list only
 shrinks, no new game joins it, and a game pays its debt before it leaves the lab. The check reads all of
 a game's code (every `.js` and `.html` in its folder, inline scripts included), and accepts any of the
@@ -94,6 +96,7 @@ left for "later":
 | Styles on the tokens and the shared shell only (C-1, DESIGN.md) | `node tools/agents/design-lint.mjs public/labs/<id>/style.css` = 0 (`design-lint.test.mjs`) |
 | The cover ends with the site footer and a feedback option (C-17) | `public/labs/canons.test.mjs` (`footer`), `site-footer.test.mjs` for its links |
 | Start button above the fold at 320×568 and 375×667, every language (U-39, D-344) | `node tools/e2e/landing-fold.mjs <id>` (its `cover` above puts it there) |
+| The cover's anatomy: its blocks and their order, no step in sight (C-22, D-639) | the same `landing-fold.mjs` run, on the rendered cover; `docs/anatomy-debt.json` takes no new game |
 | Its screens in every language (C-12, D-199) | `node tools/e2e/<id>/languages.mjs` |
 | Watchdog before the stylesheets, `trackVisit()` (C-7, D-251) | `vigia.test.mjs` |
 | The lab's door and `noindex` (D-395) | `labs-puerta.test.mjs` |
