@@ -104,7 +104,10 @@ Solo (`solo`).
 ## Flujo
 
 Cover, as the canon's (C-5, C-8, D-212; the owner asked for it whole, 2026-12-08): a board lighting
-itself, the 💫 icon beside the title (C-22), the tagline, the language toggle, the game to resume, 💫 Empezar,
+itself (a 👆 drags each mirror of the answer in as the game drags one on a phone: the mirror floats a cell above
+the fingertip, lifted and leaning with the motion, its landing cell green, then let go with a pop; the owner chose
+it, 2026-12-09, over a hand on top of the mirror and a bare touch mark, because the old glide read as a browser
+effect, not a hand; the result's boards that light themselves do the same), the 💫 icon beside the title (C-22), the tagline, the language toggle, the game to resume, 💫 Empezar,
 then «📖 Instrucciones» (the three steps, each with its animated picture: a few cells of the real board drawn by `scene.js` with a `view`, a mirror gliding in and the light bouncing to a star; a mirror dragged in, turned by a tap and dragged off; and the five stages lit against the clock with ★★★; still under reduced motion; the owner, 2026-12-08) and «👤 Entrar» (signing in) side by side as dialogs
 (`coverWithDialogs`), then **«Ranking de Fotón»** (the `photon` table: Semana · Siempre · Amigos,
 `bloqueTabla`), and the footer with the game's own comment. No 🏆 Récord pill on the cover: the ranking already says it (the owner, 2026-12-09); the best on this phone is still kept, for the result's «Tu récord» line
