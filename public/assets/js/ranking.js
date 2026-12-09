@@ -14,7 +14,7 @@ import { semana, SIEMPRE, tablaId, VARIANTE_COPA, VARIANTE_VICTORIAS, esVictoria
 import { sumarDias } from './uno-al-dia.js';
 import { fechaLocal, numDia, semanaDe } from './uno-al-dia.js';
 import { ponerBuzon } from './buzon.js';
-import { flag, flagGuess } from './flags.js';
+import { flag } from './flags.js';
 import { nombreOfensivo } from './name-guard.js';
 
 /**
@@ -376,8 +376,7 @@ function ofrecerContar(caja, { nombre = '', alTocar = () => {}, alEntrar, que = 
  * The result's anatomy (C-22, D-639): the offer to save a game played with no profile goes above the result's
  * actions, where it is seen (the owner, 2026-12-07 and 2026-12-09), in every game: whichever game placed `caja`
  * under its actions, it moves above them once it is on the page (their `#result-actions`, or else the screen's
- * yellow button). Behind the lab flag `cover-anatomy`; off, the offer stays where the game put it.
- * lab: #seccion-cover-anatomy
+ * yellow button). For everyone since 2026-12-09.
  */
 function raiseSave(caja) {
   const raise = () => {
@@ -396,10 +395,8 @@ function raiseSave(caja) {
     first.before(caja);
     if (was && !inSight()) mark.replaceWith(caja); else mark.remove();
   };
-  // After the game has put the node on the page: at once with this phone's last answer, then the flag's own
-  const later = globalThis.requestAnimationFrame || (f => setTimeout(f, 0));
-  if (flagGuess('cover-anatomy')) later(raise);
-  flag('cover-anatomy').then(on => on && later(raise), () => {});
+  // After the game has put the node on the page
+  (globalThis.requestAnimationFrame || (f => setTimeout(f, 0)))(raise);
 }
 
 /**

@@ -67,7 +67,8 @@ function coverInPage() {
 
   // The stage: a picture that plays itself, wide, above the start
   const stage = all('canvas, video, .demo, figure, [class*="portada"]:not(.portada-acciones):not(.portada-ventana)')
-    .filter(e => box(e).width >= 150 && box(e).height >= 90 && box(e).top < mainTop && !e.closest('button, .mode, .panel'))[0];
+    // not a wrapper that holds the title too (a cover's own `.portada` box): the picture itself
+    .filter(e => box(e).width >= 150 && box(e).height >= 90 && box(e).top < mainTop && !e.closest('button, .mode, .panel') && !(title && e.contains(title)))[0];
   if (stage && t && box(stage).top > t.top) off.push('stage-first');
 
   // Icon: an emoji or a small drawing touching the title, above it or on its line
