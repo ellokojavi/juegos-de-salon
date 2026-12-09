@@ -9180,6 +9180,19 @@
         "stat": "2 file(s) +21 −9: tools/e2e/drift/languages.mjs, tools/e2e/drift/storm.mjs"
       },
       "flaky": false
+    },
+    {
+      "run": 48303227194,
+      "check": "end-to-end",
+      "pr": 2257,
+      "branch": "processes-2026-12-09",
+      "commit": "95a2b09197a0c7b1014b9f38bb0fb7d3c2f6047f",
+      "test": "drift/game.mjs",
+      "error": "✗ 375: ghost: no gap under the clock, the standings say it",
+      "signature": "3d02ee88fd",
+      "date": "2026-12-09T13:01:58.660Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
