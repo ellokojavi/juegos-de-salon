@@ -627,6 +627,16 @@ export function buildWorld(track, settingName) {
 
 /** Where a chevron board stands: the outside of each bend of grade 2 or 1, every 12 m or so along it (not in the pits' opening). */
 export const CHEVRON = { grade: 2, every: 12, out: 3.2 };
+/**
+ * What a guest on the ground stands on at pose `bp` of its crossing `plan` (flyby.js frogPlan): the road's top while
+ * it is on the road, else the ground's own height there, as its mesh has it (the owner, 2026-12-09: the frog
+ * floated over the dunes of Médanos del Alba, set at the car's height).
+ */
+export function guestFloor(world, plan, bp) {
+  const off = Math.hypot(bp.x - plan.x, bp.y - plan.y);
+  return off < (plan.w || 8) / 2 + TUNING.kerb ? plan.ground + ROAD_TOP : world.groundZ(bp.x, bp.y);
+}
+
 export function chevronBoards(track) {
   const P = track.pts, L = track.length, out = [];
   const pointAt = s => {
@@ -1328,6 +1338,9 @@ export function escena3d(canvas) {
         if (!q.plan) continue;
         const bp = (frog ? frogPose : flybyPose)(q.plan, ts - q.plan.t0);
         if (!bp) continue;
+        // The frog stands on what is under it: the road while on it, then the ground's own height beside it
+        // (the owner, 2026-12-09: it floated over the dunes of Médanos del Alba)
+        if (frog && world) bp.z += guestFloor(world, q.plan, bp) - q.plan.ground;
         // Once across, it goes only out of sight: behind the camera or off the screen for a moment (never vanishing in view)
         if (ts - q.plan.t0 > (frog ? FROG_S : FLY_S)) {
           const w = vp[3] * bp.x + vp[7] * bp.y + vp[11] * bp.z + vp[15];

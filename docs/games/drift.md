@@ -580,7 +580,7 @@ None.
 
 ## Guests on the road (flyby.js)
 
-Once a race at most, each at a random spot whose road ahead is open (`guestSpots`): Aletazo's bird hops across about 55 m ahead, coming in from behind, and flies on; Croc's frog hops across far ahead and sits by the road. At least one every race, both half the time (`GUEST_CHANCE`, a quarter of the road apart), never twice; once across, each goes only when the camera no longer sees it (the owner, 2026-12-06). 3D only. `?guest=bird` or `?guest=frog` shows one 2 s in.
+Once a race at most, each at a random spot whose road ahead is open (`guestSpots`): Aletazo's bird hops across about 55 m ahead, coming in from behind, and flies on; Croc's frog hops across far ahead and sits by the road, standing on what is under it: the road's top where it crosses, then the ground's own height beside it (`guestFloor`; it took the car's height until 2026-12-09 and floated over Médanos del Alba's dunes, the owner; `scene3d.test.mjs` checks it on every track). The bird's height is counted from the road where it crosses too. At least one every race, both half the time (`GUEST_CHANCE`, a quarter of the road apart), never twice; once across, each goes only when the camera no longer sees it (the owner, 2026-12-06). 3D only. `?guest=bird` or `?guest=frog` shows one 2 s in.
 
 ## The making-of clip
 

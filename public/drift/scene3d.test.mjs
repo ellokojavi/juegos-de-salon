@@ -196,3 +196,21 @@ console.log(`\n${n} checks passed`);
   assert.equal(SMOKE_OPACITY, 0.8);
   console.log('drift cloud opacity ok');
 }
+{
+  // Croc's frog stands on what is under it wherever it crosses, never at the car's height (the owner, 2026-12-09:
+  // it floated over the dunes of Médanos del Alba): on the road its top, off it the ground's own mesh
+  const { guestFloor } = await import('./scene3d.js');
+  const { frogPlan, frogPose, FROG_HOP, FROG_REST } = await import('./flyby.js');
+  let poses = 0;
+  for (const [id, track, world] of worlds) for (let i = 0; i < track.pts.length; i += 23) {
+    const plan = frogPlan(track.pts, i, 1000, 1, 30), at = track.pts.find(p => p.x === plan.x && p.y === plan.y);
+    assert.equal(plan.ground, at.e || 0, `${id}: the frog's ground is the road's where it crosses`);
+    for (let n = 0; n < 6; n++) {
+      const bp = frogPose(plan, n * (FROG_HOP + FROG_REST) + FROG_HOP + 0.05), floor = guestFloor(world, plan, bp);
+      const off = Math.hypot(bp.x - plan.x, bp.y - plan.y) >= (plan.w || 8) / 2 + TUNING.kerb;
+      assert.ok(Math.abs(floor - (off ? world.groundZ(bp.x, bp.y) : plan.ground + ROAD_TOP)) < 1e-9, `${id}: the frog on the surface under it`);
+      poses++;
+    }
+  }
+  console.log(`frog on the ground on every track (${poses} poses)`);
+}
