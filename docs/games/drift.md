@@ -87,7 +87,7 @@ coming back mid-week: the rhythm is one rule in `tracks.js` (`weekOf`).
   «simplemente pon los nombres de los rivales»), and a virtual fill in words, counted, after the names
   (`rivals.js` `rivalsWords`, `Intl.ListFormat`; the owner, 2026-12-02: «Tus rivales: Daddy + dos
   computadores con niveles distintos» or «Daddy, Juanjo y un computador»): «Tus rivales: Daddy y dos
-  computadores con niveles distintos.»; no 🤖 and no line explaining it any more. With «👻 Mi récord» picked, the same line says what it races (the owner, 2026-12-02): «Compites contra tu mejor marca: 1:23.3» (the record on this phone, its time as the ranking writes it), or «Aún no tienes marca aquí: compites contra un piloto intermedio.» Above the choice,
+  computadores con niveles distintos.»; no 🤖 and no line explaining it any more. With «👻 Mi récord» picked, the same line says what it races (the owner, 2026-12-02): «Compites contra tu mejor marca: 1:23.3» (the record on this phone, its time as the ranking writes it; since 2026-12-09 the better of it and the player's time on the week's board, so a run driven on another phone counts: the owner), or «Aún no tienes marca aquí: compites contra un piloto intermedio.» Above the choice,
   **the week's course** (`#week`; the owner, 2026-12-02: «Esta semana: Mercer Island»): its shape drawn
   small in yellow with a white dot at the start (`minimap.js` `outline`) and «Esta semana: Lomas Suaves»;
   each course has a place name, the same in the three languages (`tracks.js` `COURSE_NAMES`, `courseName`:
@@ -525,7 +525,9 @@ no laps, no squares on the screen.
   small WebGL renderer: the road (dirt or tarmac, above), with its lines, a red and white kerb and a steel rail on posts where it is paved (plain
   until phase V4 dresses the venue), the scenery behind it, white smoke from the rear tyres in a drift
   (soft puffs: a colour per corner of a triangle, no texture; a drift's cloud, smoke or dust, at 80 % of its old
-  opacity, `SMOKE_OPACITY`, so the car and the road show through it: the owner, 2026-12-08), sparks of the drift's level, sparks
+  opacity, `SMOKE_OPACITY`, so the car and the road show through it: the owner, 2026-12-08; and thinner at a low
+  charge, `DRIFT_DUST`: half the puffs before the first level and at level 1, 65 % at level 2, the full cloud at
+  level 3, each puff fainter by as much, so a short drift no longer hides the car: the owner, 2026-12-09), sparks of the drift's level, sparks
   where the car slides along the barrier. The world (`buildWorld`) keeps three rules, which
   `scene3d.test.mjs` checks on every stage (2026-12-02, the owner: «look for rendering inconsistencies
   across the route»): the ground lies at least 6 cm under the road, its kerbs and verges (the 16 m grid's
