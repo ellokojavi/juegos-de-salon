@@ -196,34 +196,16 @@ export function escena(canvas) {
     ctx.restore(); noGlow();
   }
   /*
-   * Asteroids tumble in 3D, each its own lumpy body turning on its own tilted axis: a cloud of points on a
-   * sphere pushed out by a few bumps (from the cell, so a rock is always the same rock), turned and seen
-   * from the front. Its outline is the hull of what it shows, so it changes as it turns; its craters cross
-   * its face, squash as they near the edge and slip behind it; the light stays up-left whatever the rock
-   * does, which is what reads as depth (the owner, 2026-12-08). Under reduced motion it holds still.
+   * Asteroids are faceted rocks tumbling slowly in 3D (the owner chose it among five treatments,
+   * 2026-12-08): an icosahedron whose corners each sit at their own distance, stretched a little, turning
+   * on its own tilted axis; each flat face lit by where it looks, the light fixed up-left; craters lying on
+   * the faces, turning with them, squashed as a face leans and hidden when it turns away, their rim lit on
+   * the side away from the light. The shadow is the rock's own outline, a little down-right, never wider
+   * than the rock (the first 3D try, smooth potatoes over a round shadow, did not please). Everything comes
+   * from the cell, so a rock is always the same rock; under reduced motion it holds still.
    */
-  const rocks = new Map();
-  function rockBody(c, r) {
-    const k = K(c, r);
-    if (rocks.has(k)) return rocks.get(k);
-    const h = i => hash(c, r, 50 + i), unit = (a, b) => { const z = 2 * a - 1, t = Math.sqrt(1 - z * z), f = b * TAU; return [t * Math.cos(f), t * Math.sin(f), z]; };
-    const bumps = Array.from({ length: 7 }, (_, i) => ({ n: unit(h(i * 3), h(i * 3 + 1)), s: (h(i * 3 + 2) - 0.3) * 0.8 }));
-    // a potato more than a ball: longer one way, flatter another, so the tumble shows in the outline
-    const stretch = [1.25 + h(80) * 0.2, 0.9 + h(81) * 0.1, 0.7 + h(82) * 0.12];
-    const pts = [], N = 48, golden = Math.PI * (3 - Math.sqrt(5));
-    for (let i = 0; i < N; i++) {
-      const z = 1 - 2 * (i + 0.5) / N, t = Math.sqrt(1 - z * z), n = [t * Math.cos(golden * i), t * Math.sin(golden * i), z];
-      let rr = 1;
-      for (const b of bumps) { const d = n[0] * b.n[0] + n[1] * b.n[1] + n[2] * b.n[2]; if (d > 0) rr += b.s * d * d * d; }
-      pts.push([n[0] * rr * stretch[0], n[1] * rr * stretch[1], n[2] * rr * stretch[2]]);
-    }
-    const scale = 0.4 / Math.max(...pts.map(p => Math.hypot(...p)));
-    const craters = Array.from({ length: 6 }, (_, i) => ({ n: unit(h(40 + i * 2), h(41 + i * 2)), rr: 0.05 + h(60 + i) * 0.045 }));
-    const axis = unit(0.25 + h(70) * 0.5, h(71)), speed = (0.35 + h(72) * 0.45) * (h(73) < 0.5 ? -1 : 1);
-    const body = { pts: pts.map(p => p.map(v => v * scale)), craters, axis, speed, phase: h(74) * TAU };
-    rocks.set(k, body);
-    return body;
-  }
+  const spinOf = (c, r) => (hash(c, r, 73) < 0.5 ? -1 : 1);
+  const heatOver = hot => { if (hot > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,122,26,${0.75 * hot})`; ctx.fillRect(X(-0.5), X(-0.5), X(1), X(1)); ctx.restore(); } };
   /** Turns a point by `a` round a unit axis (Rodrigues). */
   function spin([x, y, z], [ux, uy, uz], a) {
     const co = Math.cos(a), si = Math.sin(a), d = (ux * x + uy * y + uz * z) * (1 - co);
@@ -237,33 +219,70 @@ export function escena(canvas) {
     for (const q of p.reverse()) { while (hi.length > 1 && cross(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); }
     return lo.slice(0, -1).concat(hi.slice(0, -1));
   }
-  function asteroid(c, r) {
-    const hot = Math.max(0, (heat.get(K(c, r)) || 0) / 0.7), b = rockBody(c, r), a = b.phase + (reducedMotion ? 0 : clock * b.speed);
-    const outline = hull(b.pts.map(p => spin(p, b.axis, a)));
-    ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(X(c + 0.56), X(r + 0.6), X(0.36), X(0.32), 0, 0, TAU); ctx.fill();
-    ctx.save(); ctx.translate(X(c + 0.5), X(r + 0.5));
-    ctx.beginPath(); outline.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](X(x), X(y))); ctx.closePath();
-    // lit from up-left, whatever way the rock has turned
-    const g = ctx.createRadialGradient(X(-0.13), X(-0.15), X(0.02), X(0), X(0), X(0.44));
-    g.addColorStop(0, '#9d8dc6'); g.addColorStop(0.45, '#5a4a86'); g.addColorStop(1, '#1f1638');
-    ctx.fillStyle = g; ctx.fill();
-    ctx.strokeStyle = 'rgba(8,3,20,0.9)'; ctx.lineWidth = X(0.045); ctx.lineJoin = 'round'; ctx.stroke();
-    ctx.save(); ctx.clip();
-    for (const cr of b.craters) {
-      const [nx, ny, nz] = spin(cr.n, b.axis, a);
-      if (nz < 0.05) continue;   // behind the rock
-      const d = 0.27, x = X(nx * d), y = X(ny * d), along = Math.atan2(ny, nx), fade = Math.min(1, (nz - 0.05) * 4);
-      ctx.save(); ctx.translate(x, y); ctx.rotate(along); ctx.globalAlpha = fade;
-      // squashed towards the edge: round in the middle of the face, a sliver at the rim
-      ctx.fillStyle = 'rgba(20,10,45,0.6)'; ctx.beginPath(); ctx.ellipse(0, 0, X(cr.rr * nz), X(cr.rr), 0, 0, TAU); ctx.fill();
-      ctx.rotate(-along);
-      ctx.strokeStyle = 'rgba(190,170,235,0.45)'; ctx.lineWidth = X(0.018); ctx.beginPath();
-      ctx.ellipse(0, 0, X(cr.rr * (0.4 + 0.6 * nz)), X(cr.rr * (0.4 + 0.6 * nz)), 0, 0.6, 2.6); ctx.stroke();
-      ctx.restore();
+  /** The twenty faces of an icosahedron, by its twelve corners. */
+  const ICO_F = [[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+  const lowpoly = new Map();
+  function lowpolyBody(c, r) {
+    const k = K(c, r); if (lowpoly.has(k)) return lowpoly.get(k);
+    const t = (1 + Math.sqrt(5)) / 2, raw = [[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]];
+    const st = [1.15 + hash(c, r, 80) * 0.15, 0.95, 0.85];
+    const v = raw.map((p, i) => { const n = Math.hypot(...p), j = 0.82 + hash(c, r, 90 + i) * 0.3; return p.map((q, a) => q / n * j * st[a]); });
+    const sc = 0.37 / Math.max(...v.map(p => Math.hypot(...p)));
+    const h = i => hash(c, r, 60 + i), z = 2 * (0.25 + h(0) * 0.5) - 1, tt = Math.sqrt(1 - z * z);
+    const b = { v: v.map(p => p.map(q => q * sc)), axis: [tt * Math.cos(h(1) * TAU), tt * Math.sin(h(1) * TAU), z], speed: (0.22 + h(2) * 0.2) * spinOf(c, r), phase: h(3) * TAU };
+    // craters: each on its own face, near its middle, a little smaller than the face can hold
+    const order = ICO_F.map((_, i) => i).sort((x, y) => hash(c, r, 100 + x) - hash(c, r, 100 + y));
+    b.craters = order.slice(0, 7).map((f, i) => ({ f, u: 0.28 + hash(c, r, 120 + i) * 0.16, w: 0.28 + hash(c, r, 130 + i) * 0.16, k: 0.55 + hash(c, r, 140 + i) * 0.35 }));
+    lowpoly.set(k, b); return b;
+  }
+  /** A crater lying on a face: a circle in the face's plane, seen at its angle; the floor in shade, the rim lit on the far side from the light. */
+  function crater(f, cr, k, L) {
+    const [p, q, w] = f.pts, n = f.n;
+    // its middle at the face's barycentric point, its size what the face can hold (its inradius)
+    const ctr = [0, 1, 2].map(a => p[a] * (1 - cr.u - cr.w) + q[a] * cr.u + w[a] * cr.w);
+    const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), A = len(p, q), B = len(q, w), Cc = len(w, p), sp = (A + B + Cc) / 2;
+    const inr = Math.sqrt(Math.max(0, sp * (sp - A) * (sp - B) * (sp - Cc))) / sp, rad = inr * cr.k * 0.75;
+    let t1 = [q[0] - p[0], q[1] - p[1], q[2] - p[2]]; const m1 = Math.hypot(...t1); t1 = t1.map(x => x / m1);
+    const t2 = [n[1] * t1[2] - n[2] * t1[1], n[2] * t1[0] - n[0] * t1[2], n[0] * t1[1] - n[1] * t1[0]];
+    const rim = Array.from({ length: 16 }, (_, i) => { const a = i / 16 * TAU, co = Math.cos(a) * rad, si = Math.sin(a) * rad; return [ctr[0] + t1[0] * co + t2[0] * si, ctr[1] + t1[1] * co + t2[1] * si, ctr[2] + t1[2] * co + t2[2] * si]; });
+    const shade = m => `rgb(${Math.round((36 + 125 * k) * m)},${Math.round((26 + 105 * k) * m)},${Math.round((64 + 140 * k) * m)})`;
+    ctx.beginPath(); rim.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](X(x), X(y))); ctx.closePath();
+    ctx.fillStyle = shade(0.62); ctx.fill();
+    // the rim lit where its inner wall faces the light: the side away from it (the light along the face)
+    const lx = L[0] - n[0] * (L[0] * n[0] + L[1] * n[1] + L[2] * n[2]), ly = L[1] - n[1] * (L[0] * n[0] + L[1] * n[1] + L[2] * n[2]), lz = L[2] - n[2] * (L[0] * n[0] + L[1] * n[1] + L[2] * n[2]);
+    ctx.lineWidth = X(0.018); ctx.lineCap = 'round';
+    for (let i = 0; i < rim.length; i++) {
+      const a = rim[i], b2 = rim[(i + 1) % rim.length], dx = a[0] - ctr[0], dy = a[1] - ctr[1], dz = a[2] - ctr[2];
+      const facing = -(dx * lx + dy * ly + dz * lz) / (rad || 1);   // the rim's far side from the light catches it
+      if (facing <= 0.1) continue;
+      ctx.strokeStyle = `rgba(215,200,250,${Math.min(0.75, facing * 0.8)})`;
+      ctx.beginPath(); ctx.moveTo(X(a[0]), X(a[1])); ctx.lineTo(X(b2[0]), X(b2[1])); ctx.stroke();
     }
-    ctx.globalAlpha = 1;
-    if (hot > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,122,26,${0.75 * hot})`; ctx.fillRect(X(-0.5), X(-0.5), X(1), X(1)); }
-    ctx.restore(); ctx.restore();
+  }
+  /** An asteroid: its faces back to front, its craters on them, its outline, and its glow where the beam hits. */
+  function asteroid(c, r) {
+    const hot = Math.max(0, (heat.get(K(c, r)) || 0) / 0.7), b = lowpolyBody(c, r), a = b.phase + (reducedMotion ? 0 : clock * b.speed);
+    const v = b.v.map(p => spin(p, b.axis, a)), L = [-0.45, -0.6, 0.66];
+    const faces = ICO_F.map((f, fi) => {
+      const [p, q, w] = f.map(i => v[i]), u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], e = [w[0] - p[0], w[1] - p[1], w[2] - p[2]];
+      let n = [u[1] * e[2] - u[2] * e[1], u[2] * e[0] - u[0] * e[2], u[0] * e[1] - u[1] * e[0]]; const m = Math.hypot(...n) || 1; n = n.map(x => x / m);
+      const cz = (p[2] + q[2] + w[2]) / 3, out = p[0] * n[0] + p[1] * n[1] + p[2] * n[2] < 0 ? -1 : 1; n = n.map(x => x * out);
+      return { pts: [p, q, w], n, cz, fi };
+    }).filter(f => f.n[2] > 0).sort((x, y) => x.cz - y.cz);
+    const sil = hull(v);
+    ctx.save(); ctx.translate(X(c + 0.5), X(r + 0.5));
+    ctx.save(); ctx.translate(X(0.05), X(0.08)); ctx.beginPath(); sil.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](X(x), X(y))); ctx.closePath(); ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.fill(); ctx.restore();
+    for (const f of faces) {
+      const lit = Math.max(0, f.n[0] * L[0] + f.n[1] * L[1] + f.n[2] * L[2]), k = 0.22 + 0.78 * lit;
+      const col = `rgb(${Math.round(36 + 125 * k)},${Math.round(26 + 105 * k)},${Math.round(64 + 140 * k)})`;
+      ctx.beginPath(); f.pts.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](X(x), X(y))); ctx.closePath();
+      ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = X(0.008); ctx.lineJoin = 'round'; ctx.stroke();
+      for (const cr of b.craters) if (cr.f === f.fi) crater(f, cr, k, L);
+    }
+    ctx.beginPath(); sil.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](X(x), X(y))); ctx.closePath();
+    ctx.strokeStyle = 'rgba(8,3,20,0.9)'; ctx.lineWidth = X(0.04); ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.save(); ctx.clip(); heatOver(hot); ctx.restore();
+    ctx.restore();
   }
   function prism(c, r, d) {
     const fl = Math.max(0, (flashes.get(K(c, r)) || 0) / 0.5);
