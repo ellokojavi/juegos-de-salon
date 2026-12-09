@@ -120,6 +120,59 @@ export function escena(canvas) {
     ringHalf(true);
     ctx.restore(); ctx.globalAlpha = 1;
   }
+  /*
+   * The stage lit: when the light leaves the board with every star lit, the whole neon tube takes the beam's
+   * gold, running both ways round from where the light touched it until it closes, then breathing while the
+   * summary shows (the owner, 2026-12-08). `win` is { s0: where along the tube it starts, t: seconds }.
+   */
+  let win = null, lastLevel = null, tube = null;
+  /** The tube's middle line as points every ~0.05 cell, with the distance along it: [[x, y, s]…], P. */
+  function tubePath() {
+    const o = 0.13, rr = 0.55, x0 = -o, y0 = -o, x1 = COLS + o, y1 = ROWS + o, pts = [];
+    const corner = (cx, cy, a0) => { for (let i = 0; i <= 8; i++) { const a = a0 + i / 8 * Math.PI / 2; pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]); } };
+    const line = (xa, ya, xb, yb) => { const n = Math.max(1, Math.round(Math.hypot(xb - xa, yb - ya) / 0.05)); for (let i = 1; i < n; i++) pts.push([xa + (xb - xa) * i / n, ya + (yb - ya) * i / n]); };
+    corner(x1 - rr, y0 + rr, -Math.PI / 2); line(x1, y0 + rr, x1, y1 - rr);
+    corner(x1 - rr, y1 - rr, 0); line(x1 - rr, y1, x0 + rr, y1);
+    corner(x0 + rr, y1 - rr, Math.PI / 2); line(x0, y1 - rr, x0, y0 + rr);
+    corner(x0 + rr, y0 + rr, Math.PI); line(x0 + rr, y0, x1 - rr, y0);
+    let s = 0;
+    const out = pts.map((q, i) => { if (i) s += Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]); return [q[0], q[1], s]; });
+    return { pts: out, P: s + Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) };
+  }
+  /** Lights the tube from the point of the board's edge nearest (x, y). */
+  function winFrame(x, y) {
+    if (win) return;
+    tube = tube || tubePath();
+    let best = tube.pts[0], bd = Infinity;
+    for (const q of tube.pts) { const d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; best = q; } }
+    win = { s0: best[2], t: 0 };
+  }
+  /** The gold over the tube: the part reached so far, a flare at each running end, then a slow breath. */
+  function frameGold() {
+    if (!win) return;
+    const { pts, P } = tube, run = 0.7, k = reducedMotion ? 1 : Math.min(1, win.t / run), reach = k * P / 2;
+    const near = q => { const d = Math.abs(q[2] - win.s0); return Math.min(d, P - d) <= reach; };
+    const path = () => {
+      ctx.beginPath(); let open = false;
+      for (let i = 0; i <= pts.length; i++) {
+        const q = pts[i % pts.length];
+        if (near(q)) { ctx[open ? 'lineTo' : 'moveTo'](X(q[0]), X(q[1])); open = true; } else open = false;
+      }
+    };
+    const breath = k < 1 ? 1 : 0.85 + 0.15 * Math.sin((win.t - run) * 3);
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    glow(C.orange, 0.5 * breath); path(); ctx.globalAlpha = 0.5 * breath; ctx.strokeStyle = C.orange; ctx.lineWidth = X(0.3); ctx.stroke();
+    noGlow(); ctx.globalAlpha = 1;
+    glow(C.yellow, 0.3); path(); ctx.strokeStyle = C.yellow; ctx.lineWidth = X(0.15); ctx.stroke();
+    noGlow(); path(); ctx.strokeStyle = '#fff6c8'; ctx.lineWidth = X(0.05); ctx.stroke();
+    if (k < 1) for (const dir of [-1, 1]) {
+      const s = ((win.s0 + dir * reach) % P + P) % P, q = pts.reduce((a, b) => Math.abs(b[2] - s) < Math.abs(a[2] - s) ? b : a);
+      const fg = ctx.createRadialGradient(X(q[0]), X(q[1]), 0, X(q[0]), X(q[1]), X(0.6));
+      fg.addColorStop(0, 'rgba(255,255,255,0.95)'); fg.addColorStop(0.35, 'rgba(255,220,110,0.6)'); fg.addColorStop(1, 'transparent');
+      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = fg; ctx.fillRect(X(q[0] - 0.6), X(q[1] - 0.6), X(1.2), X(1.2));
+    }
+    ctx.restore();
+  }
   /** The neon tube round the board, in the stage's colour, with the shadow it casts inwards. */
   function frame(stage, off) {
     // a mirror dragged off the board would go back to the tray: the frame turns red, as Artefactos' edge
@@ -509,7 +562,11 @@ export function escena(canvas) {
     if (e.type === 'mirror') { glints.set(K(e.c, e.r), 0.4); burst(x, y, [C.cyan, '#ffffff', C.yellow], 9, 3.2); ring(x, y, C.cyan, 0.3, 0.45); }
     else if (e.type === 'star') { ignited.set(e.i, 0); burst(x, y, [C.yellow, '#ffffff', C.orange], 22, 4.2); ring(x, y, C.yellow, 0.55, 0.8); ring(x, y, '#ffffff', 0.35, 0.5); }
     else if (e.type === 'rock') { heat.set(K(e.c, e.r), 0.7); burst(x - DX[e.dir] * 0.34, y - DY[e.dir] * 0.34, [C.orange, C.red, C.yellow], 14, 3.4); }
-    else if (e.type === 'out') { const ox = x + DX[e.dir] * 0.5, oy = y + DY[e.dir] * 0.5; burst(ox, oy, ['#ffffff', C.yellow], 8, 2.4); ring(ox, oy, '#ffffff', 0.35, 0.4); }
+    else if (e.type === 'out') {
+      const ox = x + DX[e.dir] * 0.5, oy = y + DY[e.dir] * 0.5; burst(ox, oy, ['#ffffff', C.yellow], 8, 2.4); ring(ox, oy, '#ffffff', 0.35, 0.4);
+      // every star already lit: the light touching the edge lights the whole tube
+      if (lastLevel && ignited.size >= lastLevel.stars.length) winFrame(ox, oy);
+    }
     else if (e.type === 'prism') { flashes.set(K(e.c, e.r), 0.5); burst(x, y, [C.cyan, C.pink, C.lime, C.yellow], 12, 3); ring(x, y, '#ffffff', 0.35, 0.5); }
     else if (e.type === 'portal') { flashes.set(K(e.c, e.r), 0.5); implode(x, y, [C.cyan, '#ffffff'], 14); }
     else if (e.type === 'emerge') { flashes.set(K(e.c, e.r), 0.5); burst(x, y, [C.pink, '#ffffff', C.yellow], 14, 3.2); ring(x, y, C.pink, 0.45, 0.7); }
@@ -518,17 +575,19 @@ export function escena(canvas) {
   /** The lantern firing: its lens flares for a moment. */
   const fire = () => { charge = 0.5; };
   /** A new board or a new try: no star lit, nothing hot. */
-  function reset(all = false) { ignited.clear(); heat.clear(); glints.clear(); flashes.clear(); if (all) { pops.clear(); flips.clear(); gone.length = 0; sparks.length = 0; rings.length = 0; } }
+  function reset(all = false) { win = null; ignited.clear(); heat.clear(); glints.clear(); flashes.clear(); if (all) { pops.clear(); flips.clear(); gone.length = 0; sparks.length = 0; rings.length = 0; } }
   const placed = (c, r) => { pops.set(K(c, r), 0); flips.delete(K(c, r)); burst(c + 0.5, r + 0.5, [C.cyan, '#ffffff'], 8, 2.4); };
   const turned = (c, r) => { flips.set(K(c, r), 0); };
   const removed = (c, r, d) => { pops.delete(K(c, r)); flips.delete(K(c, r)); gone.push({ c, r, d, t: 0 }); };
   /** Every star at once: the stage is lit. */
   function celebrate(level) {
+    // a beam that ended on an asteroid or in a loop lit the tube from the lantern's side instead
+    if (!win) winFrame(level.emitter[0] + 0.5, level.emitter[1] + 0.5);
     for (const [c, r] of level.stars) { burst(c + 0.5, r + 0.5, [C.yellow, C.pink, C.cyan, C.lime, '#ffffff'], 26, 5.5); ring(c + 0.5, r + 0.5, C.yellow, 0.8, 1.6); }
   }
 
   function tick(dt) {
-    clock += dt; charge = Math.max(0, charge - dt);
+    clock += dt; charge = Math.max(0, charge - dt); if (win) win.t += dt;
     for (const m of [pops, flips, ignited]) for (const [k, v] of m) m.set(k, v + dt);
     for (const m of [glints, heat, flashes]) for (const [k, v] of m) { if (v - dt <= 0) m.delete(k); else m.set(k, v - dt); }
     for (let i = gone.length - 1; i >= 0; i--) { gone[i].t += dt; if (gone[i].t > 0.18) gone.splice(i, 1); }
@@ -555,6 +614,7 @@ export function escena(canvas) {
     space(s.stage || 0);
     ctx.restore();
     frame(s.stage || 0, !!s.off);
+    lastLevel = s.level;
     const L = s.level;
     (L.portals || []).forEach(([c1, r1, c2, r2]) => { underground(c1, r1, c2, r2, s.beam); blackHole(c1, r1, C.cyan); whiteHole(c2, r2, C.pink); });
     for (const [c, r] of L.rocks || []) asteroid(c, r);
@@ -585,6 +645,7 @@ export function escena(canvas) {
       ctx.globalAlpha = 0.9; ctx.strokeStyle = col; ctx.lineWidth = X(0.04); ctx.stroke(); ctx.restore();
       mirror(c + 0.5, r + 0.5, d, { scale: 1.1, alpha: ok ? 0.85 : 0.45 });
     }
+    frameGold();
     particles();
   }
 
