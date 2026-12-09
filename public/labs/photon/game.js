@@ -7,7 +7,7 @@
  * The rules (the beam, the search, the score) are engine.js; the drawing is scene.js; this file is the
  * screens, the input, the sound and the game's clock. Texts in rules.js, in es, en and pt (C-3).
  */
-import { escena, PAD } from './scene.js';
+import { escena, PAD, HOLD } from './scene.js';
 import { POOL } from './levels.js';
 import { GAME_ID, STAGE_TIERS, LOCALES } from './rules.js';
 import { el, vibrate } from '../../assets/js/ui.js';
@@ -468,9 +468,10 @@ function frame(now) {
   if (onBoard && level) {
     scene.tick(dt);
     if (firing && beam && !beam.done) {
-      beam.t += dt * SPEED;
+      // the light stops inside each star it lights while it charges it (HOLD seconds, scene.js)
+      if (beam.hold > 0) beam.hold -= dt; else beam.t += dt * SPEED;
       const ev = beam.tr.events;
-      while (beam.at < ev.length && ev[beam.at].t <= beam.t) { const e = ev[beam.at++]; if (e.type === 'star') lit.add(e.i); play(e, scene); }
+      while (!(beam.hold > 0) && beam.at < ev.length && ev[beam.at].t <= beam.t) { const e = ev[beam.at++]; if (e.type === 'star') { lit.add(e.i); if (HOLD) { beam.t = e.t; beam.hold = HOLD; } } play(e, scene); }
       if (beam.t >= beam.tr.T + 2) { beam.done = true; finish(); }
     }
     draw();
@@ -509,9 +510,9 @@ function stepPlayback(pb, dt, onDone) {
       if (pb.k >= pb.level.solution.length) { pb.beam = { tr: trace(pb.level, pb.mirrors), t: 0, at: 0 }; pb.scene.fire(); }
     }
   } else if (!pb.beam.done) {
-    pb.beam.t += dt * SPEED * 0.8;
+    if (pb.beam.hold > 0) pb.beam.hold -= dt; else pb.beam.t += dt * SPEED * 0.8;
     const ev = pb.beam.tr.events;
-    while (pb.beam.at < ev.length && ev[pb.beam.at].t <= pb.beam.t) { const e = ev[pb.beam.at++]; if (e.type === 'star') pb.lit.add(e.i); play(e, pb.scene, true); }
+    while (!(pb.beam.hold > 0) && pb.beam.at < ev.length && ev[pb.beam.at].t <= pb.beam.t) { const e = ev[pb.beam.at++]; if (e.type === 'star') { pb.lit.add(e.i); if (HOLD) { pb.beam.t = e.t; pb.beam.hold = HOLD; } } play(e, pb.scene, true); }
     if (pb.beam.t >= pb.beam.tr.T + 1) { pb.beam.done = true; pb.scene.celebrate(pb.level); }
   } else if ((pb.wait += dt) > 2.2) onDone();
   pb.scene.draw({ level: pb.level, mirrors: pb.mirrors, beam: pb.beam, lit: pb.lit, floating, stage: pb.stage, idle: !pb.beam });
