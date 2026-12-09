@@ -41,6 +41,21 @@ with tempfile.TemporaryDirectory() as d:
     assert html.index('id="importmap"') < html.index('</head>') < html.index('type="module">'), html
     assert '"../a.js": "../a.js?h=' in html, html
 
+# What a release is, for the tester tab: the PR's number and title from its merge commit, escaped,
+# restamped in place (never twice)
+assert sv.what('Merge pull request #2245 from x/y\n\nEspejos (lab): asteroids tumble in 3D\n') == '#2245 Espejos (lab): asteroids tumble in 3D'
+assert sv.what('Fix a typo\n\nmore') == 'Fix a typo' and sv.what('') == ''
+with tempfile.TemporaryDirectory() as d:
+    site = pathlib.Path(d)
+    (site / 'a.js').write_text('a')
+    (site / 'index.html').write_text('<head>\n  <link rel="stylesheet" href="s.css">\n</head><script type="module">import "./a.js";</script>')
+    sv.stamp(site, '1.2.3', 'K', '#7 "Quotes" & <tags>')
+    sv.stamp(site, '1.2.3', 'K', '#8 Second')
+    html = (site / 'index.html').read_text()
+    assert html.count('name="release-what"') == 1 and '<meta name="release-what" content="#8 Second">' in html, html
+    sv.stamp(site, '1.2.3', 'K', '#7 "Quotes" & <tags>')
+    assert '<meta name="release-what" content="#7 &quot;Quotes&quot; &amp; &lt;tags&gt;">' in (site / 'index.html').read_text()
+
 # Every preload on the home page names a module that exists
 home = (ROOT / 'public/index.html').read_text()
 preloads = re.findall(r'<link rel="modulepreload" href="([^"]+)"', home)
