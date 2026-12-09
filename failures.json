@@ -9227,6 +9227,19 @@
         "stat": "3 file(s) +4 −9: docs/anatomy-debt.json, tools/e2e/anatomy.test.mjs, tools/e2e/hangman/local.mjs"
       },
       "flaky": false
+    },
+    {
+      "run": 48377032763,
+      "check": "end-to-end",
+      "pr": 2267,
+      "branch": "timeline-day-totals",
+      "commit": "b325a24f3170ea37a5a4b500fce56a3e1deeae60",
+      "test": "drift/game.mjs",
+      "error": "✗ 375: ghost: no gap under the clock, the standings say it",
+      "signature": "3d02ee88fd",
+      "date": "2026-12-09T19:08:11.492Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
