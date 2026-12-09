@@ -234,9 +234,10 @@ export function escena(canvas) {
   }
   /*
    * The portals go one way (engine.js): the light goes into the black hole and out of the white one. Each
-   * end says it by its motion, and a thread of dots joins them, flowing from the one to the other with a
-   * arrowhead halfway that points the way even when nothing moves (the owner, 2026-12-08: "uno recibe y el
-   * otro emite", hard to tell before).
+   * says it by its own motion: the black one is a sink (specks and rings fall into it), the white one a
+   * source (specks, rays and rings thrown out). Between them only a faint dotted line on the background;
+   * the light swallowed crosses under the board along it and emerges (the owner, 2026-12-08: the way must
+   * read from the holes themselves, not from an arrow on the way).
    */
   /** The black hole, where the light goes in: a dark core that swallows specks spiralling into it. */
   function blackHole(c, r, col) {
@@ -251,6 +252,12 @@ export function escena(canvas) {
       const f = ((clock * 0.55 + k / 10 + ph) % 1), rr = X(0.46 - f * 0.3), a = ph + k * 2.4 + f * 4.2;
       ctx.fillStyle = k % 3 ? col : '#ffffff'; ctx.globalAlpha = 0.9 * Math.min(1, f * 4) * (1 - f * 0.6);
       ctx.beginPath(); ctx.arc(Math.cos(a) * rr, Math.sin(a) * rr, X(0.035 * (1 - f * 0.5)), 0, TAU); ctx.fill();
+    }
+    // rings falling in: wide and faint, then tighter and brighter, then gone into the core
+    for (let k = 0; k < 2; k++) {
+      const f = (clock * 0.6 + k / 2) % 1;
+      ctx.globalAlpha = 0.65 * Math.sin(f * Math.PI); ctx.strokeStyle = col; ctx.lineWidth = X(0.02 + f * 0.025);
+      ctx.beginPath(); ctx.arc(0, 0, X(0.5 - f * 0.3), 0, TAU); ctx.stroke();
     }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     // the swirl winding in, and the core darker than space
@@ -296,27 +303,40 @@ export function escena(canvas) {
     ctx.strokeStyle = col; ctx.lineWidth = X(0.035); ctx.stroke();
     ctx.restore(); noGlow(); ctx.globalAlpha = 1;
   }
-  /** The thread from the black hole to the white one: dots flowing along a gentle curve, an arrowhead halfway. */
-  function portalThread(c1, r1, c2, r2, from, to) {
-    const x1 = c1 + 0.5, y1 = r1 + 0.5, x2 = c2 + 0.5, y2 = r2 + 0.5, dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
-    // bent sideways a little, so it does not read as a beam along a row
+  /** The way under the board, from the black hole to the white one: a gentle curve, `at(0…1)` → [x, y]. */
+  function underway(x1, y1, x2, y2) {
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+    // bent sideways a little, so it never reads as a beam along a row
     const bx = (x1 + x2) / 2 - dy / len * 0.5, by = (y1 + y2) / 2 + dx / len * 0.5;
-    const at = t => [(1 - t) ** 2 * x1 + 2 * (1 - t) * t * bx + t * t * x2, (1 - t) ** 2 * y1 + 2 * (1 - t) * t * by + t * t * y2];
-    const n = Math.max(8, Math.round(len * 4)), skip = 0.42 / len;
-    ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    for (let k = 0; k < n; k++) {
-      const t = (k + (clock * 1.4) % 1) / n;
+    return { len, at: t => [(1 - t) ** 2 * x1 + 2 * (1 - t) * t * bx + t * t * x2, (1 - t) ** 2 * y1 + 2 * (1 - t) * t * by + t * t * y2] };
+  }
+  /**
+   * On the background, under every piece: the faint dotted line between the two holes, and the light crossing
+   * along it while it is swallowed (`jumps` of the beam), a soft glow with a short tail; once across, the line
+   * stays faintly gold, so the path reads after the try.
+   */
+  function underground(c1, r1, c2, r2, b) {
+    const { len, at } = underway(c1 + 0.5, r1 + 0.5, c2 + 0.5, r2 + 0.5), n = Math.max(6, Math.round(len * 3)), skip = 0.45 / len;
+    const jump = b && b.tr.jumps && b.tr.jumps.find(j => Math.floor(j.x1) === c1 && Math.floor(j.y1) === r1);
+    const k = jump ? Math.max(0, Math.min(1, (b.t - jump.t0) / (jump.t1 - jump.t0))) : -1, crossed = jump && b.t >= jump.t0;
+    ctx.save();
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
       if (t < skip || t > 1 - skip) continue;
-      const [x, y] = at(t);
-      ctx.fillStyle = t < 0.5 ? from : to; ctx.globalAlpha = 0.75;
-      ctx.beginPath(); ctx.arc(X(x), X(y), X(0.045), 0, TAU); ctx.fill();
+      const [x, y] = at(t), passed = crossed && t <= k;
+      ctx.fillStyle = passed ? C.yellow : '#ffffff'; ctx.globalAlpha = passed ? 0.4 * (b.ghost ? 0.7 : 1) : 0.2;
+      ctx.beginPath(); ctx.arc(X(x), X(y), X(passed ? 0.03 : 0.022), 0, TAU); ctx.fill();
     }
-    // the arrowhead, pointing the way the light goes
-    const [mx, my] = at(0.5), [nx, ny] = at(0.52), a = Math.atan2(ny - my, nx - mx);
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.translate(X(mx), X(my)); ctx.rotate(a); ctx.globalAlpha = 0.95; ctx.fillStyle = '#ffffff'; ctx.strokeStyle = to; ctx.lineWidth = X(0.03); ctx.lineJoin = 'round';
-    glow(to, 0.25); ctx.beginPath(); ctx.moveTo(X(0.13), 0); ctx.lineTo(X(-0.09), X(-0.13)); ctx.lineTo(X(-0.04), 0); ctx.lineTo(X(-0.09), X(0.13)); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.restore(); noGlow(); ctx.globalAlpha = 1;
+    if (crossed && k < 1 && !b.ghost) {
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 6; i >= 0; i--) {
+        const t = Math.max(0, k - i * 0.035), [x, y] = at(t), rr = X(0.32 - i * 0.03);
+        const g = ctx.createRadialGradient(X(x), X(y), 0, X(x), X(y), rr);
+        g.addColorStop(0, 'rgba(255,240,190,0.55)'); g.addColorStop(0.5, 'rgba(255,170,60,0.22)'); g.addColorStop(1, 'transparent');
+        ctx.globalAlpha = 1 - i / 7; ctx.fillStyle = g; ctx.fillRect(X(x) - rr, X(y) - rr, rr * 2, rr * 2);
+      }
+    }
+    ctx.restore(); ctx.globalAlpha = 1;
   }
 
   /* ---------------- The player's mirror ---------------- */
@@ -390,6 +410,14 @@ export function escena(canvas) {
       sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: max, max, colour: colours[i % colours.length], size: 0.03 + Math.random() * 0.04 });
     }
   }
+  /** Sparks falling into a point from round it: the black hole swallowing the light. */
+  function implode(x, y, colours, n = 12) {
+    if (reducedMotion) return;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU, d = 0.5 + Math.random() * 0.25, v = 2.2 + Math.random() * 1.2, max = d / v;
+      sparks.push({ x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, vx: -Math.cos(a) * v, vy: -Math.sin(a) * v, life: max, max, colour: colours[i % colours.length], size: 0.03 + Math.random() * 0.03 });
+    }
+  }
   const ring = (x, y, colour, max = 0.5, reach = 0.8) => { if (!reducedMotion) rings.push({ x, y, colour, t: 0, max, reach }); };
   function particles() {
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -414,11 +442,9 @@ export function escena(canvas) {
     else if (e.type === 'rock') { heat.set(K(e.c, e.r), 0.7); burst(x - DX[e.dir] * 0.34, y - DY[e.dir] * 0.34, [C.orange, C.red, C.yellow], 14, 3.4); }
     else if (e.type === 'out') { const ox = x + DX[e.dir] * 0.5, oy = y + DY[e.dir] * 0.5; burst(ox, oy, ['#ffffff', C.yellow], 8, 2.4); ring(ox, oy, '#ffffff', 0.35, 0.4); }
     else if (e.type === 'prism') { flashes.set(K(e.c, e.r), 0.5); burst(x, y, [C.cyan, C.pink, C.lime, C.yellow], 12, 3); ring(x, y, '#ffffff', 0.35, 0.5); }
-    else if (e.type === 'portal') {
-      flashes.set(K(e.c, e.r), 0.5); flashes.set(K(e.to[0], e.to[1]), 0.5);
-      burst(x, y, [C.cyan, '#ffffff'], 10, 3); burst(e.to[0] + 0.5, e.to[1] + 0.5, [C.pink, '#ffffff'], 10, 3);
-      ring(x, y, C.cyan, 0.4, 0.6); ring(e.to[0] + 0.5, e.to[1] + 0.5, C.pink, 0.4, 0.6);
-    } else burst(x, y, ['#ffffff', C.yellow], 8, 2.5);
+    else if (e.type === 'portal') { flashes.set(K(e.c, e.r), 0.5); implode(x, y, [C.cyan, '#ffffff'], 14); }
+    else if (e.type === 'emerge') { flashes.set(K(e.c, e.r), 0.5); burst(x, y, [C.pink, '#ffffff', C.yellow], 14, 3.2); ring(x, y, C.pink, 0.45, 0.7); }
+    else burst(x, y, ['#ffffff', C.yellow], 8, 2.5);
   }
   /** The lantern firing: its lens flares for a moment. */
   const fire = () => { charge = 0.5; };
@@ -461,7 +487,7 @@ export function escena(canvas) {
     ctx.restore();
     frame(s.stage || 0, !!s.off);
     const L = s.level;
-    (L.portals || []).forEach(([c1, r1, c2, r2]) => { portalThread(c1, r1, c2, r2, C.cyan, C.pink); blackHole(c1, r1, C.cyan); whiteHole(c2, r2, C.pink); });
+    (L.portals || []).forEach(([c1, r1, c2, r2]) => { underground(c1, r1, c2, r2, s.beam); blackHole(c1, r1, C.cyan); whiteHole(c2, r2, C.pink); });
     for (const [c, r] of L.rocks || []) asteroid(c, r);
     for (const [c, r, d] of L.prisms || []) prism(c, r, d);
     if (s.beam && s.beam.ghost) beam(s.beam);
