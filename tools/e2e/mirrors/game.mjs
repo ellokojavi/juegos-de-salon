@@ -64,6 +64,12 @@ await sleep(2500);
 ok(await ev(`(() => { const c = document.getElementById('demo'); return c.width > 0 && c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data[3] > 0; })()`), 'the cover shows a board lighting itself');
 ok(await ev(`(document.querySelector('#rk-slot .rk-seg') && [...document.querySelectorAll('#s-cover h2, #s-cover h3, #s-cover p')].some(e => e.textContent === 'Ranking de Espejos'))`), 'the cover shows Espejos\' ranking, Semana · Siempre · Amigos (D-212)');
 ok(await ev(`/Entrar/.test(document.getElementById('btn-cuenta')?.textContent || '') && !!document.getElementById('btn-instrucciones')`), 'and beside «📖 Instrucciones», «👤 Entrar» (C-8, cover-dialogs)');
+// The instructions show themselves: three pictures, the first two drawn by the game's scene, moving
+await ev(`document.getElementById('btn-instrucciones').click(); 1`); await sleep(700);
+const howShot = `[...document.querySelectorAll('canvas.how-pic')].map(c => c.toDataURL().length).join()`;
+const how0 = await ev(howShot); await sleep(900);
+ok(await ev(`document.querySelectorAll('.how-pic').length`) === 3 && await ev(howShot) !== how0, 'the instructions\' three steps each have a picture, and they move');
+await ev(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); document.querySelector('dialog[open] .cerrar, dialog[open] button[aria-label]')?.click(); 1`); await sleep(400);
 await b.shot('01-cover');
 
 await ev(`document.getElementById('btn-play').click(); 1`);

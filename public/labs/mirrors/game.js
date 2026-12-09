@@ -136,7 +136,7 @@ function texts() {
   document.documentElement.lang = lang; document.title = L.docTitle;
   $('btn-back').textContent = L.lab; $('title').textContent = L.title; $('tagline').textContent = L.tagline;
   $('how-title').textContent = L.howTitle;
-  $('steps').replaceChildren(...L.how.map(([e, t]) => el('li', {}, el('span', { 'aria-hidden': 'true' }, e), el('span', {}, t))));
+  $('steps').replaceChildren(...L.how.map(([, t], i) => el('li', {}, howPic(i), el('span', {}, t))));
   $('btn-play').textContent = L.play; $('btn-fire').textContent = L.fire; $('btn-undo').textContent = L.undo;
   $('btn-hint').textContent = L.hint; $('btn-give-up').textContent = L.giveUp; $('btn-again').textContent = L.again;
   comment = () => el('button', {
@@ -459,7 +459,7 @@ function frame(now) {
     }
     draw();
   }
-  demoFrame(dt); solFrame(dt);
+  demoFrame(dt); solFrame(dt); howFrame(dt);
   requestAnimationFrame(frame);
 }
 // The page hidden (a call, another app) stops the clock; back, it runs again
@@ -500,6 +500,66 @@ function stepPlayback(pb, dt, onDone) {
   } else if ((pb.wait += dt) > 2.2) onDone();
   pb.scene.draw({ level: pb.level, mirrors: pb.mirrors, beam: pb.beam, lit: pb.lit, floating, stage: pb.stage, idle: !pb.beam });
 }
+/*
+ * The instructions' pictures (the owner, 2026-12-08): each step shows itself, animated, in a few cells of
+ * the real board drawn by the game's own scene: 1 · a mirror glides in, the lantern fires, the light
+ * bounces and lights the star; 2 · a mirror is dragged in, a tap turns it, it is dragged off again;
+ * 3 · the five stages lit one by one against the clock, and ★★★. Under reduced motion they hold still.
+ * Behind cover-dialogs they move into the «📖 Instrucciones» dialog with the steps, and draw while seen.
+ */
+const HOW_VIEW = { c: 1, r: 2, w: 3, h: 3 };
+const HOW_LEVEL = { emitter: [1, 4, 0], stars: [[3, 2]], rocks: [], prisms: [], portals: [], mirrors: 1, solution: [[3, 4, 0]] };
+const HOW_EMPTY = { emitter: [0, 0, 1], stars: [], rocks: [], prisms: [], portals: [], mirrors: 1, solution: [] };
+const how = [];
+function howPic(i) {
+  if (i === 2) {
+    const dots = el('span', { class: 'stage-dots' }, ...STAGE_TIERS.map(() => el('span'))), time = el('span', { class: 'clock' }), stars = el('b', { class: 'how-stars' });
+    const box = el('div', { class: 'how-pic how-race', 'aria-hidden': 'true' }, dots, el('span', { class: 'clock-box' }, '⏳ ', time), stars);
+    how[i] = { kind: 'race', box, dots, time, stars, t: 0 };
+    return box;
+  }
+  const canvas = el('canvas', { class: 'how-pic', 'aria-hidden': 'true' });
+  const pb = { scene: escena(canvas, { view: HOW_VIEW }), still: true, canvas, kind: i ? 'drag' : 'light', t: 0 };
+  new ResizeObserver(() => pb.scene.size()).observe(canvas);
+  how[i] = pb;
+  return canvas;
+}
+const seen = n => n.getBoundingClientRect().width > 0;
+function howFrame(dt) {
+  for (const h of how) {
+    if (!h || !seen(h.box || h.canvas)) continue;
+    if (h.kind === 'light') {
+      if (!h.level) loadPlayback(h, HOW_LEVEL);
+      stepPlayback(h, dt, () => loadPlayback(h, HOW_LEVEL));
+    } else if (h.kind === 'drag') howDrag(h, dt);
+    else howRace(h, dt);
+  }
+}
+/** Step 2: dragged in from below, a tap turns it, dragged off to the side; then again. */
+function howDrag(h, dt) {
+  const T = 4.6, cell = [2, 3], cx = cell[0] + 0.5, cy = cell[1] + 0.5, t = reducedMotion ? 1.2 : (h.t = (h.t + dt) % T);
+  const prev = h.prev ?? 0; h.prev = t;
+  const at = x => prev < x && t >= x;
+  if (t < prev) { h.mirrors = []; h.d = 0; h.scene.reset(true); }
+  h.mirrors = h.mirrors || []; h.d = h.d || 0;
+  let floating = null;
+  if (t < 0.9) { const k = easeOut(t / 0.9); floating = { x: cx, y: 5.9 + (cy - 5.9) * k, d: 0 }; }
+  if (at(0.9) || (reducedMotion && !h.mirrors.length)) { h.mirrors = [[cell[0], cell[1], 0]]; h.scene.placed(...cell); }
+  if (at(1.8)) { h.mirrors[0][2] = 1; h.scene.turned(...cell); h.scene.ring(cx, cy, '#ffffff', 0.35, 0.45); }
+  if (at(3.0)) h.mirrors = [];
+  if (t >= 3.0 && t < 3.8) { const k = easeOut((t - 3.0) / 0.8); floating = { x: cx + 2.4 * k, y: cy - Math.sin(k * Math.PI) * 0.5, d: 1 }; }
+  if (!reducedMotion) h.scene.tick(dt);
+  h.scene.draw({ level: HOW_EMPTY, mirrors: h.mirrors, floating, beam: null, lit: new Set(), stage: 1, idle: true });
+}
+/** Step 3: the five stages lit one by one while the clock runs, then ★★★. */
+function howRace(h, dt) {
+  const T = 5.2, t = reducedMotion ? 4 : (h.t = (h.t + dt) % T), lit = Math.min(STAGE_TIERS.length, Math.floor(t / 0.6));
+  [...h.dots.children].forEach((d, i) => { d.className = i < lit ? 'ok' : i === lit ? 'now' : ''; });
+  h.time.textContent = mmss(CLOCK_MS - Math.min(t, 3.2) * 50 * 1000);
+  const show = t >= 3.3;
+  if (show !== h.shown) { h.shown = show; h.stars.textContent = show ? '★★★' : ''; h.stars.classList.toggle('pop', show && !reducedMotion); }
+}
+
 const demo = { scene: escena($('demo')), level: null };
 // the cover shows boards that read at a glance: two or three mirrors, no prism
 const DEMOS = POOL.filter(l => l.tier === 1 || l.tier === 2);
