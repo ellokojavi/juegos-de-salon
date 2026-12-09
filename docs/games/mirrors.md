@@ -153,7 +153,10 @@ along it as a soft glow with a tail (`JUMP`, 5 cells' time, in `trace().jumps`),
 line stays faintly gold. The player's **mirror** is a glass slab with Tren en Vilo's pink joints and a sheen
 that sweeps along it: it pops in when placed, swings round when turned, shrinks away when removed, and
 flashes white when the light bounces off it. The **beam** is light added on top: a wide orange halo, a
-golden body, a white core with energy running along it and a flare at its head. Sound: a rising zap on
+golden body, a white core with energy running along it and a flare at its head. **The stage lit:** when the light leaves the board with every star already lit, the neon tube round
+the board takes the beam's gold, running both ways round from where the light touched it until it closes
+(0.7 s), then breathing while the summary shows (the owner, 2026-12-08); a beam that won but ended on an
+asteroid lights it from the lantern's side. Under reduced motion the tube turns gold at once. Sound: a rising zap on
 Encender, one note higher per bounce on a pentatonic scale, a chime per star, a thud on an asteroid.
 Under reduced motion the beam is drawn at once and nothing flies.
 
