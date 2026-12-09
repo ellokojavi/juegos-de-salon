@@ -62,6 +62,8 @@ ok(await ev(`!!(document.getElementById('lang-slot').compareDocumentPosition(doc
 ok(await ev(`document.getElementById('btn-play').getBoundingClientRect().bottom <= innerHeight`), 'Jugar in the first screen');
 await sleep(2500);
 ok(await ev(`(() => { const c = document.getElementById('demo'); return c.width > 0 && c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data[3] > 0; })()`), 'the cover shows a board lighting itself');
+ok(await ev(`(document.querySelector('#rk-slot .rk-seg') && [...document.querySelectorAll('#s-cover h2, #s-cover h3, #s-cover p')].some(e => e.textContent === 'Ranking de Espejos'))`), 'the cover shows Espejos\' ranking, Semana · Siempre · Amigos (D-212)');
+ok(await ev(`/Entrar/.test(document.getElementById('btn-cuenta')?.textContent || '') && !!document.getElementById('btn-instrucciones')`), 'and beside «📖 Instrucciones», «👤 Entrar» (C-8, cover-dialogs)');
 await b.shot('01-cover');
 
 await ev(`document.getElementById('btn-play').click(); 1`);
@@ -183,6 +185,9 @@ ok(await ev(`document.querySelectorAll('#result-table tbody tr').length`) === 7,
 ok(await ev(`document.getElementById('solution').hidden`), 'nothing left dark: no answers to show');
 ok(await ev(`!!document.querySelector('#result-share #btn-compartir-resultado')`), 'the result can be shared (C-7)');
 ok(await ev(`!!document.querySelector('#result-exits a[href$="labs/"]')`), 'the result goes back to the lab (C-19)');
+ok(await ev(`!!document.querySelector('#result-ranking .rk-seg')`), 'the result shows the ranking\'s table under the detail (C-19)');
+ok(await ev(`(() => { const ids = [...document.querySelectorAll('#s-result > *')].map(e => e.id); return ids.indexOf('btn-again') < ids.indexOf('result-exits') && ids.indexOf('result-exits') < ids.indexOf('result-ranking'); })()`), 'in C-19\'s order: the actions, the exits, then the detail and the rankings');
+ok(await ev(`(() => { const r = document.getElementById('result-exits').getBoundingClientRect(); return r.bottom <= innerHeight; })()`), 'the exits show without scrolling (C-19)');
 ok(await ev(`JSON.parse(localStorage.getItem('juegos-de-salon:mirrors:record-solo')).best`) === score && await ev(`localStorage.getItem('juegos-de-salon:mirrors:session')`) === null, 'the best is kept and the finished game is not offered again');
 await b.shot('10-result');
 

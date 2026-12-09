@@ -16,7 +16,8 @@ import { getLang, coverLangToggle, COMMON } from '../../assets/js/i18n.js';
 import { footerInto } from '../../assets/js/site-footer.js';
 import { createSessionStore } from '../../assets/js/session.js';
 import { botonResultadoSolo } from '../../assets/js/compartir.js';
-import { finDePartida } from '../../assets/js/ranking.js';
+import { bloqueJugador, bloqueTabla, avisoPartida } from '../../assets/js/ranking.js';
+import { rankingsVisibles } from '../../assets/js/jugador.js';
 import { coverWithDialogs } from '../../assets/js/cover-dialogs.js';
 import { salidasFin } from '../../assets/js/fin.js';
 import { trackVisit, trackStart, trackFinish } from '../../assets/js/transport/stats.js';
@@ -143,6 +144,11 @@ function texts() {
     onClick: () => abrirComentario({ T: L.comment, contexto: { juego: GAME_ID, etapa: game ? game.at + 1 : null, nivelId: level?.id, pantalla: $('s-play').classList.contains('active') ? 'juego' : 'portada', url: location.pathname + location.search, pantallaTam: `${innerWidth}×${innerHeight}`, navegador: navigator.userAgent.slice(0, 160) } }),
   }, L.commentOpen);
   foot(); bestChip(); renderResumeSlot();
+}
+/** Espejos' table (`mirrors`, D-212): Week · All time · Friends, «Ranking de Espejos»; on the cover with signing in, on the result without. */
+function rankingTable({ entrar = true } = {}) {
+  const R = (COMMON[lang] || COMMON.es).rk;
+  return bloqueTabla({ tabla: GAME_ID, titulo: String(R.titleOf).replace('{game}', L.title), entrar, alTocar: () => SOUND.place() });
 }
 const bestChip = () => $('best').replaceChildren(save.best ? el('span', { class: 'chip', id: 'best-chip' }, fmt(L.best, save.best)) : '');
 
@@ -418,7 +424,10 @@ function endGame() {
     tarjeta: game.done.map((d, i) => `${i + 1}. ${d.ok ? '★'.repeat(d.stars) + '☆'.repeat(3 - d.stars) : '✖️'}`).join('\n'),
     url: location.href.split('?')[0], alTocar: () => SOUND.place(), bajada: L.tagline,
   }));
-  finDePartida({ juego: GAME_ID, modo: 'solo', alTocar: () => SOUND.place() });
+  // The rankings (D-212): signed in, the game is recorded and said in one line; not yet, the offer to make it count
+  const table = rankingTable({ entrar: false });
+  $('result-ranking').replaceChildren(table);
+  $('result-count').replaceChildren(rankingsVisibles() ? avisoPartida({ juego: GAME_ID, s: total, ms: CLOCK_MS - game.left, alAnotar: () => table.recargar(), alTocar: () => SOUND.place() }) : '');
   $('result-exits').replaceChildren(salidasFin('lab', { lang, raiz: '../../' }));
   show('s-result'); bestChip();
   $('btn-again').focus({ preventScroll: true });
@@ -521,6 +530,8 @@ $('sound-slot').append(soundToggle());
 $('lang-slot').append(coverLangToggle());
 initSound();
 texts();
+// The cover's rankings: the sign-in block (behind cover-dialogs it moves into «👤 Entrar») and the table, no second sign-in under it
+$('rk-slot').append(bloqueJugador({ alTocar: () => SOUND.place() }), rankingTable({ entrar: false }));
 coverWithDialogs($('s-cover'), { lang, alTocar: () => SOUND.place() });
 requestAnimationFrame(frame);
 // The hook for the end-to-end tests (C-14): the game's state, a tap on a cell, and the day's stages

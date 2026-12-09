@@ -90,14 +90,20 @@ Solo (`solo`).
 
 ## Flujo
 
-Cover (a board lighting itself, the title, the tagline, the language toggle, the best on this phone,
-the game to resume, 🪞 Jugar, «Cómo se juega» in three steps, the footer with the game's own comment)
+Cover, as the canon's (C-5, C-8, D-212; the owner asked for it whole, 2026-12-08): a board lighting
+itself, the title, the tagline, the language toggle, the best on this phone, the game to resume, 🪞 Jugar,
+then «📖 Instrucciones» (the three steps) and «👤 Entrar» (signing in) side by side as dialogs
+(`coverWithDialogs`), then **«Ranking de Espejos»** (the `mirrors` table: Semana · Siempre · Amigos,
+`bloqueTabla`), and the footer with the game's own comment
 → the board (the five dots, «Etapa n de 5» and its difficulty, the clock; the stage announced big for a
 moment; the help line; the tray; ▶ Encender; ↶ Deshacer · 💡 Pista · 🏳️ Rendirse) → a summary over the
-board per stage passed (stars, tries, time, points, «Siguiente etapa ›») → the result (C-19): the
-stamp, the total, a row per stage, the speed, the legend; each stage left dark lighting itself with its
-answer, one tab each; the best; «Jugar otra vez», the share (`botonResultadoSolo`), the rankings block
-(`finDePartida`) and the exits (`salidasFin('lab')`).
+board per stage passed (stars, tries, time, points, «Siguiente etapa ›») → the result, in C-19's order:
+the stamp, the total, the stages lit and the best; «Jugar otra vez»; the ranking's line (`avisoPartida`:
+signed in, the game's total and time are recorded in `mirrors`; not yet, «Crear perfil y subir mi
+puntaje»); the share (`botonResultadoSolo`); the exits (`salidasFin('lab')`); then the detail (a row per
+stage, the speed, the legend; each stage left dark lighting itself with its answer, one tab each) and the
+ranking's table. While it is in the lab the table shows only on its own pages: it is not in `SOLO_TABLES`,
+so Rankings, the home page and the profile do not list it (D-617); its launch adds it there (D-559).
 
 ## Protocolo de mensajes
 
