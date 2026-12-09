@@ -28,6 +28,7 @@ export const FLAGS = {
   'keyboard-lift': '⌨️ Feedback form above the iOS keyboard',
   'uad-share-grids': '🟩 Uno al día: share grids for Agentes, Dudo, Generala and Battleship',
   'cover-facts': '📖 Game pages: who plays and how long, in the rules',
+  'solo-result-compact': '🏅 Solo results of Línea Relámpago, Toque y Fama and Ahorcado: shorter (Cambiar modo beside Volver al menú, the folded detail after them) so «Crear perfil» goes above the actions with the way out in sight, at 320 px too (Generala as well) (C-22)',
   'uad-night-totals': '📅 Uno al día: totals written by the hourly rebuild',
   'rivals': '⚔️ Duels: challenge a player to 3 or 5 rounds of one game, the same levels for both, 3 days to play; from the profile (cards, See all, the nemesis), a third home card and ⚔️ on a game cover\'s ranking rows',
   'ranking-peek': '👀 Rankings: a tap on a name in any ranking (a game\'s cover, Rankings, Uno al día, a Cup\'s table) opens that player\'s profile, headed by the table, tab and row it was tapped in',

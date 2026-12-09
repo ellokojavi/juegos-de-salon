@@ -54,3 +54,47 @@ async function addTodayLine(caja, { lang, raiz }) {
     import('./uad-place.js').then(m => m.ticketPlace(linea, { lang })).catch(() => {});
   } catch (_) { /* without it the result is as always */ }
 }
+
+/**
+ * A solo result made shorter, so the offer to save fits above its actions with the exits still in sight
+ * (C-22, C-19; `raiseSave` in ranking.js refuses the move when it would push them off). Behind the lab flag
+ * `solo-result-compact`; off, the result stays as the game built it.
+ *   - «Cambiar modo» (`mode`) and the exits share one row, as in Generala;
+ *   - the folded detail (`detail`) goes after the exits (C-22: folded or after the exits);
+ *   - where the phone is still too short for the save button, the screen gets `result-short` (the game's
+ *     CSS tightens its hero) and what may sit above the actions only while there is room (`late`: Toque y
+ *     Fama's secret number) goes after the exits too.
+ * Called once the result is built and on screen, in the same tick: `raiseSave` measures on the next frame.
+ * lab: #seccion-solo-result-compact
+ */
+export function compactResult({ screen, mode, detail = null, late = null }) {
+  const exits = screen?.querySelector('#fin-salidas');
+  if (!exits || !mode || mode.parentElement !== exits.parentElement) return;
+  const compact = () => {
+    if (!exits.isConnected || exits.parentElement.classList.contains('result-row')) return;
+    screen.classList.add('result-compact');
+    screen.classList.remove('result-short');
+    const row = el('div', { class: 'btn-row result-row' });
+    mode.before(row);
+    mode.classList.add('btn--sm');
+    row.append(mode, exits);
+    if (detail) row.after(detail);
+    // Is there room for the save button above the actions? It is measured where it waits, under them
+    const exit = exits.querySelector('.btn'), save = screen.querySelector('.rk-guardar-btn');
+    const below = save && (exit.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING);
+    // (without the screen's own slide as it comes in, which is not where it will rest)
+    const slide = () => new DOMMatrixReadOnly(getComputedStyle(screen).transform).m42 || 0;
+    const need = () => exit.getBoundingClientRect().bottom - slide() + (below ? save.getBoundingClientRect().height + 12 : 0);
+    if (need() > innerHeight) {
+      screen.classList.add('result-short');
+      if (late && need() > innerHeight) row.after(late);
+    }
+    // The offer to save goes up now that there is room (raiseSave in ranking.js), measured once the screen rests
+    Promise.all(screen.getAnimations?.().map(a => a.finished) || []).catch(() => {})
+      .then(() => globalThis.dispatchEvent(new CustomEvent('result-compact')));
+  };
+  import('./flags.js').then(({ flag, flagGuess }) => {
+    if (flagGuess('solo-result-compact')) compact();
+    return flag('solo-result-compact').then(on => on && compact());
+  }).catch(() => { /* without it the result is as the game built it */ });
+}

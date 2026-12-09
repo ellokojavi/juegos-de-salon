@@ -215,3 +215,15 @@ and run `node tools/generators/manifests.mjs`; games.js reads the generated modu
 **A short phone** (2026-11-18, D-520, D-570): at 320×568 the clues of a guess fell below the fold. Under 640 px of height, `teclado.css` (scoped to `.numero-juego`, so solo and La Copa's 🔢 Número) tightens the keypad to 48 px keys, hides the block hint once there is a guess and lists the newest guess first, so the latest feedback sits right under the keypad. 390 px is unchanged. `tools/e2e/play-fold.mjs` checks it in every language.
 
 Follow-up: the solo rules ran 70-114 px past 320×568 and hid «Empezar»; under 640 px of height `#solo-intro` puts the title and the Start button first (`order`), the rules below.
+
+## The shorter solo result (lab flag `solo-result-compact`, C-22)
+
+With the flag on, the solo result is made shorter by `compactResult` (`public/assets/js/fin.js`) at the end of
+`soloFin`: «Cambiar modo» (`#btn-solo-modo`) shares a row with «Volver al menú» and the folded «Ver todos los
+intentos» (`#solo-repaso`) goes after them. With that room, `raiseSave` puts «🏅 Crear perfil y subir mi
+puntaje» above the actions and the way out stays in sight. The secret number's card (`#solo-secreto`) stays
+between the hero and the actions while there is room (390×812); on a phone too short for it (320×568) the
+screen gets `result-short`: the card goes after the exits (C-22: a short piece that is the result sits above
+only while the exits stay in sight), the trophy goes beside the title and the big buttons are one step smaller.
+Off, the result is as before. Measured by `tools/e2e/solo-result-compact.mjs` at 390×812 and 320×568; its
+rules are at the end of `style.css` and move to `base.css` when the gate goes.

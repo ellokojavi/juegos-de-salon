@@ -383,6 +383,8 @@ function raiseSave(caja) {
     if (!caja.isConnected || !caja.querySelector('.rk-guardar-btn')) return;
     const screen = caja.closest('.screen') || globalThis.document?.querySelector('.screen.active');
     if (!screen) return;
+    // An offer raised by an earlier game on this screen left the block its game clears (Ahorcado's rematch showed two)
+    screen.querySelectorAll('.rk-resultado[data-raised]').forEach(x => { if (x !== caja) x.remove(); });
     const before = x => !!(x.compareDocumentPosition(caja) & Node.DOCUMENT_POSITION_FOLLOWING);
     // The first action of the result: its #result-actions, or else its first button outside a card
     const first = [...screen.querySelectorAll('#result-actions, .btn')]
@@ -393,10 +395,20 @@ function raiseSave(caja) {
     const exit = screen.querySelector('#fin-salidas .btn'), inSight = () => !exit || exit.getBoundingClientRect().bottom <= innerHeight + 1;
     const was = inSight(), mark = globalThis.document.createComment('save'); caja.before(mark);
     first.before(caja);
-    if (was && !inSight()) mark.replaceWith(caja); else mark.remove();
+    if (was && !inSight()) mark.replaceWith(caja); else { mark.remove(); caja.dataset.raised = '1'; }
   };
   // After the game has put the node on the page
-  (globalThis.requestAnimationFrame || (f => setTimeout(f, 0)))(raise);
+  const later = globalThis.requestAnimationFrame || (f => setTimeout(f, 0));
+  later(raise);
+  // Behind the lab flag solo-result-compact (lab: #seccion-solo-result-compact), the move is tried once more:
+  // when the screen has come to rest (it slides in 30 px while the first measure is taken, so a result with
+  // less room than that kept the offer below: Generala's at 320 px), and when a result makes itself shorter
+  // afterwards (compactResult in fin.js)
+  const again = () => later(raise);
+  flag('solo-result-compact').then(on => {
+    if (on) Promise.all(caja.closest?.('.screen')?.getAnimations?.().map(a => a.finished) || []).then(again, again);
+  }, () => {});
+  globalThis.addEventListener?.('result-compact', again, { once: true });
 }
 
 /**

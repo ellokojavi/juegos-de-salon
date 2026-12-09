@@ -8,7 +8,7 @@
  * Jugar solo no pasa por el reductor: es el juego 🔢 de La Copa (D-142), con sus 10 intentos,
  * su puntaje de 0 a 100 y su reloj (cup/games/number/ui.js montado con cup/games/solo.js).
  */
-import { salidasFin } from '../assets/js/fin.js';
+import { salidasFin, compactResult } from '../assets/js/fin.js';
 import { $, $$, el, vibrate, sparkles, keepAwake, confetti } from '../assets/js/ui.js';
 import { taglineLine, botonInvitar, botonResultadoSolo } from '../assets/js/compartir.js';
 import { roomInvite } from '../assets/js/share-templates.js';
@@ -724,24 +724,26 @@ function soloFin(codigo, p, { s, t, ms, estado }) {
       // Con jugador, el aviso de los rankings reemplaza al récord del celular (D-212)
       conRanking ? avisoPartida({ juego: GAME_ID, variante: 'solo', s, ms, alAnotar: () => tablaFin.recargar() })
         : nuevo ? el('p', { class: 'lead', style: 'margin:4px 0 0' }, T.newRecord) : antes ? el('p', { class: 'muted', style: 'font-weight:900' }, recordTexto(antes)) : null),
-    el('div', { class: 'panel solo-fin' },
+    el('div', { class: 'panel solo-fin', id: 'solo-secreto' },
       el('div', {}, el('small', {}, T.soloSecretWas), el('div', { class: 'n' }, p.secreto)),
       el('div', { class: 'tarjeta' + (n > 5 ? ' tarjeta--2' : ''), 'aria-hidden': 'true' }, ...t.split('\n').map(fila => el('span', {}, fila)))),
     // El repaso va colapsado para que los botones queden a la vista (C-8)
-    el('details', { class: 'panel replay', 'data-tablero': 'repaso' }, el('summary', {}, T.replayTitle),
+    el('details', { class: 'panel replay', id: 'solo-repaso', 'data-tablero': 'repaso' }, el('summary', {}, T.replayTitle),
       // The ruled-out guesses carry ⚠️, which is what the score counts (D-453)
       uiNumero.tableroFin(el, estado, { largo: p.cifras, titulo: T.yourGuesses, lang, valor: f => el('span', { class: 'val' }, f.v) })),
     el('div', { class: 'stack', id: 'solo-actions' },
       // El mismo resultado que el juego de La Copa, con su imagen (D-165)
       botonResultadoSolo({ bajada: taglineLine(gameById(GAME_ID)?.tagline, lang), C: COMMON[lang], emoji: gameById(GAME_ID)?.emoji || '🔢', juego: T.title, puntaje: `${s}/100`, tiempo: mmss(ms), tarjeta: t, url: withLang(`${SITIO}bulls-and-cows/`), alTocar: () => SFX.tap() }),
       el('button', { class: 'btn btn--yellow', onClick: () => { SFX.tap(); soloNueva(); } }, T.playAgain),
-      el('button', { class: 'btn btn--ghost', onClick: () => { SFX.tap(); clearSession(); location.href = location.pathname; } }, T.changeMode),
+      el('button', { class: 'btn btn--ghost', id: 'btn-solo-modo', onClick: () => { SFX.tap(); clearSession(); location.href = location.pathname; } }, T.changeMode),
       salidasFin('suelto', { lang })),
     // Sin jugador abierto, "¿quieres que esta partida cuente?" en su propio bloque, después de los
     // botones para que sigan a la vista (C-8, D-274); y la tabla
     !conRanking && rankingsVisibles() ? avisoPartida({ juego: GAME_ID, variante: 'solo', s, ms, alAnotar: () => tablaFin.recargar(), alTocar: () => SFX.tap() }) : null,
     tablaFin,
   );
+  // Shorter, so «Crear perfil» fits above the actions with the way out in sight (lab flag solo-result-compact, C-22)
+  compactResult({ screen: $('#screen-solo-result'), mode: $('#btn-solo-modo'), detail: $('#solo-repaso'), late: $('#solo-secreto') });
   if (estado.resuelto) { confetti({ count: 220, duration: 3500 }); SFX.win(); vibrate([30, 50, 30]); } else { SFX.timeUp(); vibrate(60); }
 }
 
