@@ -230,7 +230,7 @@ L = await level(); await placeAnswer(L); await fire(); await summary();
 await ev(`(() => { for (const k of ['record-solo', 'session']) { const n = 'juegos-de-salon:photon:' + k; localStorage.setItem('juegos-de-salon:mirrors:' + k, localStorage.getItem(n)); localStorage.removeItem(n); } return 1; })()`);
 await b.go(`${SITE}/labs/photon/?test`, 1200);
 ok(await ev(`localStorage.getItem('juegos-de-salon:mirrors:record-solo') === null && localStorage.getItem('juegos-de-salon:mirrors:session') === null && !!localStorage.getItem('juegos-de-salon:photon:session')`), 'what a phone kept as Espejos moves to Fotón\'s keys once (C-20)');
-ok(await text('best-chip') === `🏆 Récord: ${score}`, 'the cover shows the best');
+ok(await ev(`!document.getElementById('best') && !document.getElementById('best-chip')`), 'the cover shows no best pill: its ranking says it (the owner, 2026-12-09)');
 ok(await ev(`document.querySelector('#resume-slot .resume-title')?.textContent`) === 'Tienes una partida sin terminar (etapa 2 de 5).', 'the cover offers the game left at stage 2');
 await b.shot('12-resume');
 await ev(`document.getElementById('btn-resume').click(); 1`); await sleep(300);
