@@ -7,7 +7,7 @@
  * Jugar solo es la ⏳ Línea Relámpago de La Copa (D-142): no pasa por el reductor, la monta
  * cup/games/solo.js con la pantalla de cup/games/timeline/ui.js. Ver la sección "Jugar solo".
  */
-import { salidasFin } from '../assets/js/fin.js';
+import { salidasFin, compactResult } from '../assets/js/fin.js';
 import { $, $$, el, vibrate, sparkles, keepAwake, confetti } from '../assets/js/ui.js';
 import { taglineLine, botonInvitar, botonResultadoSolo } from '../assets/js/compartir.js';
 import { roomInvite } from '../assets/js/share-templates.js';
@@ -955,16 +955,19 @@ function terminarSolo(partida, p, { s, t, ms, estado }) {
   }
   $('#sr-replay').open = false;
   if (s >= 50 || celebrar) { confetti({ count: s === 100 || celebrar ? 220 : 120, duration: 3000 }); SFX.win(); } else SFX.timeUp();
-  const box = $('#sr-actions'); box.innerHTML = '';
+  // The folded line goes back above the actions before they are rebuilt (compactResult may have moved it into them)
+  const box = $('#sr-actions'); box.before($('#sr-replay')); box.innerHTML = '';
   box.append(
     // El mismo resultado que el juego de La Copa, con su imagen; la temática va en el título (D-165)
     botonResultadoSolo({ bajada: taglineLine(gameById(GAME_ID)?.tagline, lang), C: COMMON[lang], emoji: gameById(GAME_ID)?.emoji || '⏳', juego: `${T.title}: ${deck.name[lang]}`, puntaje: `${s}/100`, tiempo: mmss(ms), tarjeta: t, url: withLang(`${SITIO}timeline/`), alTocar: () => SFX.tap() }),
     el('button', { class: 'btn btn--yellow', id: 'btn-solo-otra', onClick: () => { SFX.tap(); empezarSolo(partida.tema); } }, T.playAgain),
-    el('button', { class: 'btn btn--ghost', onClick: () => { SFX.tap(); clearSession(); renderResumeSlot(); showScreen('screen-intro'); } }, T.changeMode),
+    el('button', { class: 'btn btn--ghost', id: 'btn-solo-modo', onClick: () => { SFX.tap(); clearSession(); renderResumeSlot(); showScreen('screen-intro'); } }, T.changeMode),
     salidasFin('suelto', { lang }),
     // En el resultado, solo la tabla: entrar se ofrece en la antesala (C-8, los botones a la vista)
     tablaFin,
   );
+  // Shorter, so «Crear perfil» fits above the actions with the way out in sight (lab flag solo-result-compact, C-22)
+  compactResult({ screen: $('#screen-solo-result'), mode: $('#btn-solo-modo'), detail: $('#sr-replay') });
 }
 
 function init() {

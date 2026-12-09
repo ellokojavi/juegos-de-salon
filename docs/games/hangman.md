@@ -294,3 +294,11 @@ Its catalogue entry, modes, session key, Firebase paths and the exceptions above
 `node tools/generators/manifests.mjs`; games.js reads the generated module.
 
 Follow-up: the hit or miss banner (`FLASH_MS`, D-63) is 3 s, whole for 2.6 s of it (it was whole for only 0.6 s, too short to read); a letter's verdict that closes on its own (`VERDICT_MS`) waits 2.8 s instead of 1.7 s.
+
+## The shorter solo result (lab flag `solo-result-compact`, C-22)
+
+With the flag on, the result of a game played alone (not Uno al día's) is made shorter by `compactResult`
+(`public/assets/js/fin.js`): «Cambiar modo» (`#btn-cambiar-modo`) shares a row with «Volver al menú», and the
+words' card, empty when playing alone, takes no room. At 320×568 that is what lets `raiseSave` put «🏅 Crear
+perfil y subir mi puntaje» above the actions with the way out in sight. Off, the result is as before.
+Measured by `tools/e2e/solo-result-compact.mjs`.
