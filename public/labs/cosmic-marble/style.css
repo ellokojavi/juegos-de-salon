@@ -63,6 +63,6 @@
 
 /* ---------- The result ---------- */
 .cm-score { color: var(--yellow); }
-.cm-breakdown { list-style: none; margin: 0; display: grid; gap: var(--s-6); font-weight: 700; }
+.cm-breakdown { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-6); font-weight: 700; }
 
 @media (prefers-reduced-motion: reduce) { .cm-hearts svg, .cm-toast { animation: none !important; } }

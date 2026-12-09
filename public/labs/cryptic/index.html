@@ -74,11 +74,14 @@
       <div class="stack">
         <div id="resume-slot"></div>
         <div class="modes" id="modes"></div>
-        <!-- The rules go after the main action (U-39): the goal first and three points (U-18) -->
-        <div class="panel">
-          <p class="lead" data-i18n="howTitle"></p>
+        <!-- The cover's anatomy (C-22): after the main action, the steps folded (the goal first and three points,
+             U-18) and the ranking with its sign-in; coverWithDialogs turns the steps and the sign-in into the row
+             «📖 Instrucciones · 👤 Entrar», so no step shows on the cover -->
+        <details class="panel">
+          <summary data-i18n="howTitle"></summary>
           <ol class="how" id="how"></ol>
-        </div>
+        </details>
+        <div class="stack" id="rk-slot"></div>
       </div>
     </section>
 
@@ -128,6 +131,8 @@
         <p class="lead" id="result-line"></p>
         <p class="muted" id="result-mine" hidden></p>
       </div>
+      <!-- The offer to save the score, or how it went against the player's best: above the actions (C-22) -->
+      <div id="result-count"></div>
       <div class="stack" id="result-actions"></div>
       <div id="result-exits"></div>
       <div class="panel">
@@ -137,6 +142,8 @@
       </div>
       <!-- «Propón tu críptico» (propose.js): a player's own clue, for the owner to review -->
       <div class="panel stack center propose" id="result-propose"></div>
+      <!-- The game's ranking after the exits and the detail (C-22) -->
+      <section class="stack" id="result-ranking"></section>
     </section>
   </main>
 

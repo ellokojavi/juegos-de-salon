@@ -48,10 +48,11 @@ for (const [kind, rules] of [['cover', COVER], ['result', RESULT]]) {
     assert.equal(new Set(owed).size, owed.length, `docs/anatomy-debt.json: ${kind}.${game} repeats a rule`);
   }
 }
-// Frozen (D-639): the games with a debt when the canon came in (2026-12-08); no other game joins
+// Frozen (D-639): the games that still owe, of those with a debt when the canon came in (2026-12-08); no other
+// game joins. The lab games paid theirs on 2026-12-09: none is here, so none may owe again, and no result owes
 const FROZEN = {
-  cover: ['blackjack', 'cosmic-marble', 'cryptic', 'labs/artifacts', 'labs/dominorama', 'labs/exploding-numbers', 'labs/memory', 'photon', 'twins'],
-  result: ['labs/artifacts'],
+  cover: [],
+  result: [],
 };
 for (const kind of ['cover', 'result']) for (const game of Object.keys(debt[kind]))
   assert.ok(FROZEN[kind].includes(game), `docs/anatomy-debt.json: ${kind}.${game} is new debt; a game is born with the canon's anatomy (C-22)`);

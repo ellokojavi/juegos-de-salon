@@ -36,6 +36,8 @@
       <!-- Jugar before the rules (C-5); the credit inside «Cómo se juega», as Tren en Vilo's -->
       <button type="button" class="btn btn--yellow" id="btn-jugar"></button>
       <details class="panel" id="como"><summary id="como-titulo"></summary><p class="credito muted" id="credito"></p><ul class="pasos" id="pasos"></ul></details>
+      <!-- The ranking (C-22): signing in (the «👤 Entrar» dialog) and Artefactos' table -->
+      <div class="stack" id="rk-slot"></div>
     </section>
 
     <!-- The workshop: the board, the tray of parts and the buttons to try it -->
@@ -80,16 +82,19 @@
         <div class="score-big" id="fin-puntos">0</div>
         <p class="muted" id="fin-linea"></p>
       </div>
+      <p class="muted center" id="fin-mejor"></p>
+      <!-- C-22's order: the offer to save (or the ranking's one line) above the actions, the exits, then the long detail and the table -->
+      <div id="fin-contar"></div>
+      <button type="button" class="btn btn--yellow" id="btn-otra"></button>
+      <div id="fin-compartir"></div>
+      <div id="fin-salidas"></div>
       <div class="panel"><table class="tabla-fin" id="fin-tabla"></table><p class="muted leyenda" id="fin-leyenda"></p></div>
       <div class="panel stack fin-solucion" id="fin-solucion" hidden>
         <p class="fin-solucion-titulo" id="fin-solucion-titulo"></p>
         <div class="chips fin-solucion-tabs" id="fin-solucion-tabs"></div>
         <div class="fin-solucion-tablero" aria-hidden="true"><canvas id="solucion-lienzo"></canvas></div>
       </div>
-      <p class="muted center" id="fin-mejor"></p>
-      <button type="button" class="btn btn--yellow" id="btn-otra"></button>
-      <div id="fin-compartir"></div>
-      <div id="fin-salidas"></div>
+      <section class="stack" id="fin-ranking"></section>
     </section>
     <div id="pie" class="pie"></div>
   </main>

@@ -33,3 +33,8 @@ The index is `docs/CANONS.md` (one line per canon, then the checklist); each can
    game's engine tests and only the e2e script of the screen you changed (`tools/e2e/<game>/…`, D-428);
    look at the screen with `node tools/e2e/look.mjs <game> <screen>`; if you changed a game, the PR also
    gets the player agent (`docs/MERGING.md`).
+   **A cover or result change ends measured (C-22):** `node tools/e2e/landing-fold.mjs <out> --only <id>` for
+   the cover and the game's play script (`checkResult`) for the result must both say «as the canon»
+   (`✓ <id> · cover anatomy (C-22)` / `✓ <id> · result anatomy (C-22)` with nothing owed). Nothing is added to
+   `docs/anatomy-debt.json` or `docs/labs-canon-debt.json`, no `canonExceptions` entry excuses it, and the PR
+   says what was measured.

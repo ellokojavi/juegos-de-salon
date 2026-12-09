@@ -23,12 +23,14 @@ games (the owner chose option B of two mockups): Tren en Vilo's layout and beams
 
 ## Cover
 
-The demo board solving levels by itself, the title in white (`display--lg`, as Reinas' and Tren en Vilo's),
-the tagline, the language toggle, the best (no format chip: the owner dropped «5 etapas · 6:00» on
+The demo board solving levels by itself, the ⚙️ icon beside the title in white (`display--lg`, as Reinas' and
+Tren en Vilo's; C-22), the tagline, the language toggle, the best (no format chip: the owner dropped «5 etapas · 6:00» on
 2026-11-11; the fourth step says it), an optional resume card (`#resume-slot`) via `createSessionStore`
 when an unfinished run is saved locally, a yellow «⚙️ Empezar», and «🧠 Cómo se juega» folded
 (`details.panel`) with the credit and its link inside it, as Tren en Vilo keeps Poly Bridge's, in C-5's
-order. `coverWithDialogs` transforms `#como` into the dialog layout when the `cover-dialogs` flag is on.
+order. `coverWithDialogs` turns `#como` and the sign-in into the row «📖 Instrucciones · 👤 Entrar» and their
+dialogs; under the row, **«Ranking de Artefactos»** (the table `artifacts`: Semana · Siempre · Amigos; D-640).
+While in the lab the table shows only on its own pages: it is not in `SOLO_TABLES` (D-617).
 The tagline is one line: «Lleva la pelota a la canasta.»
 
 1. 🧩 Arrastra piezas de abajo al tablero; toca una rampa, ventilador o cañón para girarlo y suéltalo fuera para quitarlo.
@@ -116,12 +118,13 @@ its five with the day's seed, the same for everyone; «Jugar otra vez» draws an
 - **Score:** each stage passed is 10, plus 5 / 3 / 1 for its stars (3 with the parts the answer needs,
   2 with one more, 1 otherwise), plus up to 10 for speed (all of it with the five in 2:00 or less,
   none at 6:00, scaled by the stages passed): at most 85.
-- **The result** (`#s-fin`): the stamp (new best, time is up, or done), the total, how many stages
-  were passed, a table with a row per stage (difficulty, stars, time, points as 10 + bonus), the speed
-  with the time used, the total and a one-line legend; an animated replay (`#fin-solucion`) showing the
-  solution for any stage the player missed or skipped; a share card button (`#fin-compartir`, via
-  `botonResultadoSolo`); `finDePartida` ranking/inbox integration; the best on this phone; «Jugar otra vez» and
-  the way back to the lab (`salidasFin`). The cover shows the best (`juegos-de-salon:artifacts`).
+- **The result** (`#s-fin`), in C-22's order: the stamp (new best, time is up, or done), the total, how many
+  stages were passed and the best on this phone; the ranking's line above the actions (`avisoPartida`: signed
+  in, the total and the time are recorded in `artifacts`; not yet, «🏅 Crear perfil y subir mi puntaje»);
+  «Jugar otra vez»; a share card button (`#fin-compartir`, via `botonResultadoSolo`); the way back to the lab
+  (`salidasFin`); then the detail: a table with a row per stage (difficulty, stars, time, points as 10 +
+  bonus), the speed with the time used, the total and a one-line legend, and an animated replay
+  (`#fin-solucion`) showing the solution for any stage the player missed or skipped; the ranking's table last. The cover shows the best (`juegos-de-salon:artifacts`).
 
 **How the pool is made** (`tools/generators/artifacts-levels.mjs`): each level is built backwards
 from a working machine, so every one has an answer. The ball drops from a random pipe; k parts are

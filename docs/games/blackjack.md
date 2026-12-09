@@ -26,7 +26,7 @@ Vegas-style Blackjack table against the house (croupier), playable solo or with 
 
 ## Flujo
 
-Intro (resume panel, mode picker, folded how to play) → setup (player names, decks, rounds, starting coins; or create/join room in online mode) → play (betting → dealing & player turns → dealer & round payout, with folded how to play below controls) → result (standings, end reason, Play again / Rematch, Share through `compartir.js`, and exits from `fin.js`, C-19).
+Intro, as the canon's cover (C-22): the icon above the title, or beside it when the felt's demo takes its place; the tagline; the resume panel; the mode picker; the row «📖 Instrucciones · 👤 Entrar»; «Ranking de Blackjack» (the table `blackjack_solo`, the game against the house) → setup (player names, decks, rounds, starting coins; or create/join room in online mode) → play (betting → dealing & player turns → dealer & round payout, with folded how to play below controls) → result (standings, end reason, Play again / Rematch, Share through `compartir.js`, and exits from `fin.js`, C-19).
 
 ## Protocolo de mensajes
 
@@ -59,8 +59,8 @@ None.
 
 ## Result screen and rankings
 
-The result follows C-19 like every game: the hero, the signed-in player's ranking notice under it (`avisoPartida`), the
-actions (again or rematch, share, change mode), «¿Quieres que esta partida cuente?» when no one is signed in, the exit
+The result follows C-19 and C-22 like every game: the hero, the signed-in player's ranking notice under it (`avisoPartida`) or,
+when no one is signed in, «🏅 Crear perfil y subir mi puntaje» above the actions, the actions (again or rematch, share, change mode), the exit
 to the lab, the game's ranking (`bloqueTabla`), and the feedback link last. Alone, the score is the coins left
 (table `blackjack_solo`); online, the win counts in the victories (`finDePartida`). While in the lab, Rankings
 (`/records/`) has no Blackjack tab: **when it launches, add `blackjack: 'blackjack_solo'` to `SOLO_TABLES` in

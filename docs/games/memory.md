@@ -73,13 +73,14 @@ Solo (`solo`), endless: no levels to pick. In La Copa and Uno al día every phon
 
 ## Flujo
 
-The title with a 👀 that blinks and the tagline («Mira, recuerda y encuentra.»); under them, once there
-is one, this phone's best shown like a result, a yellow pill «🏆 Tu récord · 7 rondas» (the owner
-asked for it up top, not under the steps); the language flags and a small 3×3 board that plays by
-itself (the pictures show, cover, and the one asked opens with a green ring; still with reduced
-motion). Then "👀 Empezar" and the three short steps (after the button, U-39).
+The lab prototype's cover, as the canon's (C-22, D-640): a small 3×3 board that plays by itself first (the
+pictures show, cover, and the one asked opens with a green ring; still with reduced motion); the title with a
+👀 that blinks and the tagline («Mira, recuerda y encuentra.»); under them, once there is one, this phone's
+best shown like a result, a yellow pill «🏆 Tu récord · 7 rondas» (the owner asked for it up top); the
+language flags. Then "👀 Empezar", the row «📖 Instrucciones · 👤 Entrar» (the three short steps open in its
+dialog) and «Ranking de Memorice».
 
-"Fin del juego", the rounds cleared, a new best or the previous best (`juegos-de-salon:memory-best`
+The result, measured by `tools/e2e/memory/lab.mjs` (`checkResult`): "Fin del juego", the rounds cleared, a new best or the previous best (`juegos-de-salon:memory-best`
 in `localStorage`), the pictures found, the level reached and the time; share (the solo result image),
 "Jugar de nuevo", back to the lab and, after a line, the comment form.
 
@@ -103,7 +104,7 @@ None: one player, no room. In La Copa the state is saved after each round with `
 
 ## Excepciones a los cánones
 
-- The lab prototype has no ranking (D-212); the La Copa game ranks in the table `memory`.
+- The lab prototype shows the published game's table (`memory`) on its cover and sends it no score (D-640); the La Copa game ranks in that table.
 - **Design tokens** (D-533): the stylesheet uses the shared tokens and text steps; its own colours are the tokens at its top and the diamond's 2 px corner is allowlisted (`docs/DESIGN.md` §4). A tile's cover is `.face-cover`, since `.cover` is a shared class; it keeps the 24 px padding and the fade it had from that class, so the diamond keeps its size.
 - `window.__memory` exposes the state (the round's answer) for the end-to-end script.
 - **The 6×6 tiles are under 44 px at 320 px wide** (C-8): 37 px at 320×568 and 43 px at 320×640; from

@@ -18,6 +18,9 @@ await b.evaluate("const p = document.getElementById('btn-play'); p.click(); p.cl
 ok(await b.active() === 'screen-play', 'the run starts');
 ok(await b.evaluate("__cosmicMarble.S.stageIdx === 0 && __cosmicMarble.S.lives === 3"), 'stage 1 of 5, three lives');
 const x0 = await b.evaluate('__cosmicMarble.S.x + "," + __cosmicMarble.S.y');
+// The «3, 2, 1» before the marble rolls is 2.1 s of the game's own clock, longer on a slow machine: wait for it
+// (a fixed sleep left 0.6 s to spare and failed under load)
+for (let i = 0; i < 40 && await b.evaluate('__cosmicMarble.S.phase') !== 'play'; i++) await sleep(250);
 await b.evaluate("__cosmicMarble.keys.add('ArrowUp'); __cosmicMarble.keys.add('ArrowRight'); 1"); await sleep(1500);
 await b.evaluate("__cosmicMarble.keys.clear(); 1");
 ok(await b.evaluate('__cosmicMarble.S.x + "," + __cosmicMarble.S.y') !== x0, 'the keys roll the marble');

@@ -16,6 +16,13 @@ laboratorio.
 
 ## Portada
 
+Since 2026-12-09 the cover follows the canon's anatomy (C-22, D-640): the small board that plays itself first,
+then the 💥 title, the tagline and the credit, «📅 El tablero de hoy…», «💥 Empezar», the row «📖 Instrucciones ·
+👤 Entrar» (the three steps open in its dialog) and «Ranking de Números explosivos» (the table
+`numeros-explosivos`: the day's board counts, a `?seed=` one never; only on its own pages while in the lab,
+D-617). The result puts «🏅 Crear perfil y subir mi puntaje» above the actions and the ranking after the exits;
+`tools/e2e/exploding-numbers/lab.mjs` measures it (`checkResult`). What follows describes the pieces.
+
 El título con un 💥 que late, el lema («Haz estallar los números de a pares hasta dejar el tablero
 limpio.»), el crédito y un tablero chico de 2 filas que se juega solo, par por par en el orden del
 motor, hasta «¡Limpio!» (sin 💥: el título ya lo tiene), grande y al centro del espacio del tablero, que conserva su alto de 2 filas (pedido del dueño); después sigue con otro (con movimiento reducido queda quieto). Después
