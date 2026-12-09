@@ -24,7 +24,9 @@ import { POOL } from '../levels.js';
 import { UI } from '../../../assets/js/splash-launch.js';
 
 /** The beats, in ms. */
-export const T = { tube: 600, open: 450, fall: 900, spread: 650, settle: 500, piece: 90, flight: 260, lamp: 380, tip: 1500, loop: 3200 };
+// The opening takes its time (the owner, 2026-12-09: the first cut felt rushed from the menu to the board): each
+// step is seen before the next (`air` after the tube, `hold` on the hole alone in space)
+export const T = { tube: 1000, air: 300, open: 700, fall: 1300, spread: 1300, hold: 550, settle: 900, fade: 400, piece: 170, flight: 380, lamp: 550, ready: 600, tip: 1500, loop: 3200 };
 export const TEXT = {
   taking: { es: 'Algo se está tragando los juegos…', en: 'Something is swallowing the games…', pt: 'Algo está engolindo os jogos…' },
   giving: { es: '…y devuelve uno nuevo.', en: '…and gives back a new one.', pt: '…e devolve um novo.' },
@@ -339,7 +341,7 @@ export function showPhotonLaunch({ page = document, lang = 'es', href = '../', t
     }
     // 1. the tube round the screen
     tw('tubeK', 1, times.tube, outCubic);
-    await wait(times.tube * 0.75);
+    await wait(times.tube + times.air);
     // 2. the hole opens and the page goes in
     tw('holeS', 1, times.open, outBack);
     say(pick(TEXT.taking, lang));
@@ -347,12 +349,12 @@ export function showPhotonLaunch({ page = document, lang = 'es', href = '../', t
     swallow();
     await wait(times.spread + times.fall * 0.75);
     back.classList.add('on');
-    await wait(times.fall * 0.25 + 150);
+    await wait(times.fall * 0.25 + times.hold);
     // 3. the hole to its cell, the tube to the board, and the white hole gives the board out
     say(pick(TEXT.giving, lang), true);
     sceneOn = true;
     await Promise.all([tw('holeM', 1, times.settle), tw('tubeM', 1, times.settle)]);
-    tw('fxA', 0, 260); await tw('boardA', 1, 260);
+    tw('fxA', 0, times.fade); await tw('boardA', 1, times.fade);
     const [wc, wr] = [BOARD.portals[0][2], BOARD.portals[0][3]];
     scene.event({ type: 'emerge', c: wc, r: wr });
     const lilac = '#d9b8ff', orange = scene.C.orange || '#ff7a1a';
@@ -363,7 +365,7 @@ export function showPhotonLaunch({ page = document, lang = 'es', href = '../', t
     await tw('lamp', BOARD.emitter[0], times.lamp, outCubic);
     idle = true;
     say('');
-    await wait(300);
+    await wait(times.ready);
     // 4. the light, and the mirror the wrong way
     idle = false;
     await shoot(10);
