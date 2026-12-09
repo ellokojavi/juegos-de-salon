@@ -74,6 +74,11 @@ async function main() {
   try {
     await b.go(url);
     ok = await b.until(o.until, 20000);
+    // --until given a text instead of a page expression never turns true and never says why (Espejos, 2026-12-08)
+    if (!ok) {
+      const why = await b.evaluate(`(() => { try { new Function('return (' + ${JSON.stringify(o.until)} + ')')(); return ''; } catch (e) { return /^(Syntax|Reference)Error$/.test(e.name) ? e.name + ': ' + e.message : ''; } })()`).catch(() => '');
+      if (why) console.log(`✗ --until is a page expression (JavaScript), not a text to find: ${why}. For a text: --until "document.body.innerText.includes('…')"`);
+    }
     if (ok && o.do) said = JSON.stringify(await b.evaluate(o.do));
     // (a page that loads but throws is not a page that works: its console errors fail the look)
     const errs = b.errors || [];

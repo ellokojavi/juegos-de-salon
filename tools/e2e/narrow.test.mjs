@@ -1,6 +1,6 @@
 // node tools/e2e/narrow.test.mjs — a change narrowed to the names it reaches (D-516)
 import assert from 'node:assert/strict';
-import { before, changedNames, narrowed, parseChange, scan } from './narrow.mjs';
+import { before, changedNames, narrowed, parseChange, scan, newPathEntries, PATHS_FILE } from './narrow.mjs';
 import { names, usedOn, select, READ_BY } from './affected.mjs';
 
 // A unified patch from two versions (enough context to place each hunk)
@@ -104,5 +104,39 @@ assert.ok(READ_BY.some(r => r.test('manifest.pt.webmanifest')));
 assert.deepEqual(run(['public/manifest.en.webmanifest']), ['smoke.mjs', 'installable.mjs'].filter(s => run(['public/manifest.en.webmanifest']).includes(s)));
 assert.ok(run(['public/manifest.en.webmanifest']).includes('installable.mjs'));
 assert.deepEqual(run(['public/assets/og/huellas.json']), [], "the cards' fingerprints run no script");
+
+// paths.mjs: a new game's first entry reaches that game's page only (Espejos ran 239 jobs for one line, 2026-12-08)
+{
+  const base = "import { x } from './x.mjs';\nconst START = `go()`;\nexport const PATHS = {\n  'cosmic-marble': { intro: [] },\n  hangman: {\n    intro: [],\n    game: [START, `1`],\n  },\n};\nfor (const g of ['hangman']) PATHS[g].extra = [];\n";
+  const withLine = (line, at = "  'cosmic-marble': { intro: [] },\n") => base.replace(at, line + at);
+  const entries = after => newPathEntries(after, patchOf(base, after));
+  assert.deepEqual(entries(withLine("  'mirrors': { intro: [] },\n")), ['mirrors'], 'a new one-line entry');
+  assert.deepEqual(entries(withLine("  // Espejos (lab): Jugar opens stage 1\n  'mirrors': { intro: [], game: [`document.getElementById('btn-play').click(); 1`, `1`] },\n")), ['mirrors'], 'with its comment and its steps');
+  assert.deepEqual(entries(withLine("  twins: { intro: [] },\n")), ['twins'], 'a bare key');
+  assert.equal(narrowed(PATHS_FILE, withLine("  'mirrors': { intro: [] },\n"), patchOf(base, withLine("  'mirrors': { intro: [] },\n"))), `${PATHS_FILE}#uses=mirrors`);
+  assert.deepEqual(parseChange(`${PATHS_FILE}#uses=cosmic-marble,mirrors`), { file: PATHS_FILE, uses: ['cosmic-marble', 'mirrors'] }, 'a key with a hyphen travels');
+  // Anything else keeps the whole file: every script
+  assert.equal(entries(base.replace("'cosmic-marble': { intro: [] }", "'cosmic-marble': { intro: [`1`] }")), null, 'an entry changed');
+  assert.equal(entries(base.replace("const START = `go()`;", "const START = `go(); 1`;")), null, 'a shared constant changed');
+  assert.equal(entries(withLine("  'mirrors': {\n    intro: [],\n  },\n")), null, 'an entry over several lines');
+  assert.equal(entries(withLine("  'hangman': { intro: [] },\n")), null, 'a key the file names elsewhere');
+  assert.equal(entries(base + "PATHS['mirrors'] = { intro: [] };\n"), null, 'code outside the table');
+  assert.equal(entries(base.replace("  'cosmic-marble': { intro: [] },\n", '')), null, 'an entry removed');
+  assert.equal(entries(withLine("  'labs/x': { intro: [] },\n")), null, 'a key that is not a plain game name');
+  assert.equal(narrowed(PATHS_FILE, base, patchOf(base, base.replace('go()', 'gone()'))), PATHS_FILE);
+
+  const g2 = { '': new Set(['index.html']), hangman: new Set(['hangman/index.html']), 'labs/mirrors': new Set(['labs/mirrors/index.html']) };
+  const s2 = [
+    { name: 'home/cards.mjs', source: "await page(`${SITE}/`)" },
+    { name: 'hangman/local.mjs', source: "await page(`${SITE}/hangman/`)" },
+    { name: 'mirrors/game.mjs', source: "await page(`${SITE}/labs/mirrors/`)" },
+    { name: 'landing-fold.mjs', source: '', pages: ['hangman', 'labs/mirrors'] },
+  ];
+  const pick = changes => select({ changes, graph: g2, scripts: s2, shared: () => false, files: {} });
+  assert.deepEqual(pick([`${PATHS_FILE}#uses=mirrors`]).scripts, ['mirrors/game.mjs', 'landing-fold.mjs'], "a new game's entry runs that game's scripts and the covers' check");
+  assert.deepEqual([...pick([`${PATHS_FILE}#uses=mirrors`]).pages], ['labs/mirrors']);
+  assert.equal(pick([PATHS_FILE]), null, 'paths.mjs whole: every script, as before');
+  assert.equal(pick([`${PATHS_FILE}#uses=nowhere`]), null, 'an entry for a page the graph does not know: every script');
+}
 
 console.log('narrow: a change reaches only the pages that name what it changed, green');
