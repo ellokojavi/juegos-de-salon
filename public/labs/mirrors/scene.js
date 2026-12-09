@@ -6,7 +6,7 @@
  * and then) under a faint grid; the board framed by a neon tube in the stage's colour; the lantern, a
  * dark capsule with a glowing lens and chevrons that say where it fires; the stars to light, pale
  * outlines in a turning dashed ring that burst into gold; asteroids, each its own rock, slowly rocking;
- * a glass prism with a rainbow edge; two wormholes, cyan and pink, winding in; and the player's mirrors,
+ * a glass prism with a rainbow edge; a black hole (cyan) that takes the light in and a white hole (pink) that gives it out, joined by a thread of dots; and the player's mirrors,
  * glass slabs with pink joints (Tren en Vilo's) and a sheen that sweeps across. The beam is light added
  * on top: a wide halo, a golden body, a white core with energy running along it and a flare at its head;
  * where it lands there are sparks, a ring, a flash. Colours are read from the tokens of base.css.
@@ -232,24 +232,90 @@ export function escena(canvas) {
     ctx.beginPath(); ctx.moveTo(X(-0.21), 0); ctx.lineTo(X(0.21), 0); ctx.stroke();
     ctx.restore();
   }
-  function wormhole(c, r, col) {
+  /*
+   * The portals go one way (engine.js): the light goes into the black hole and out of the white one. Each
+   * end says it by its motion, and a thread of dots joins them, flowing from the one to the other with a
+   * arrowhead halfway that points the way even when nothing moves (the owner, 2026-12-08: "uno recibe y el
+   * otro emite", hard to tell before).
+   */
+  /** The black hole, where the light goes in: a dark core that swallows specks spiralling into it. */
+  function blackHole(c, r, col) {
     const fl = Math.max(0, (flashes.get(K(c, r)) || 0) / 0.5), ph = hash(c, r, 5) * TAU;
     ctx.save(); ctx.translate(X(c + 0.5), X(r + 0.5));
     ctx.globalCompositeOperation = 'lighter';
-    const hg = ctx.createRadialGradient(0, 0, X(0.1), 0, 0, X(0.6));
+    const hg = ctx.createRadialGradient(0, 0, X(0.16), 0, 0, X(0.58));
     hg.addColorStop(0, col); hg.addColorStop(1, 'transparent');
-    ctx.globalAlpha = 0.35 + 0.4 * fl; ctx.fillStyle = hg; ctx.fillRect(X(-0.6), X(-0.6), X(1.2), X(1.2)); ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = '#05010f'; ctx.beginPath(); ctx.arc(0, 0, X(0.2), 0, TAU); ctx.fill();
+    ctx.globalAlpha = 0.3 + 0.4 * fl; ctx.fillStyle = hg; ctx.fillRect(X(-0.6), X(-0.6), X(1.2), X(1.2)); ctx.globalAlpha = 1;
+    // specks falling in: each goes round as it nears the core, and fades into it
+    for (let k = 0; k < 10; k++) {
+      const f = ((clock * 0.55 + k / 10 + ph) % 1), rr = X(0.46 - f * 0.3), a = ph + k * 2.4 + f * 4.2;
+      ctx.fillStyle = k % 3 ? col : '#ffffff'; ctx.globalAlpha = 0.9 * Math.min(1, f * 4) * (1 - f * 0.6);
+      ctx.beginPath(); ctx.arc(Math.cos(a) * rr, Math.sin(a) * rr, X(0.035 * (1 - f * 0.5)), 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    // the swirl winding in, and the core darker than space
     ctx.lineCap = 'round';
     for (let arm = 0; arm < 3; arm++) {
-      ctx.save(); ctx.rotate(-clock * (1.4 + arm * 0.5) + ph + arm * TAU / 3);
-      ctx.strokeStyle = arm === 1 ? '#ffffff' : col; ctx.globalAlpha = arm === 1 ? 0.7 : 0.95; ctx.lineWidth = X(0.05 - arm * 0.008);
+      ctx.save(); ctx.rotate(clock * 2.2 + ph + arm * TAU / 3);
+      ctx.strokeStyle = col; ctx.globalAlpha = 0.85; ctx.lineWidth = X(0.04);
       ctx.beginPath();
-      for (let k = 0; k <= 14; k++) { const a = k / 14 * 3.6, rr = X(0.14 + k / 14 * 0.24); ctx[k ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr); }
+      for (let k = 0; k <= 14; k++) { const a = -k / 14 * 3.2, rr = X(0.38 - k / 14 * 0.2); ctx[k ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr); }
       ctx.stroke(); ctx.restore();
     }
-    glow(col, 0.2); ctx.strokeStyle = col; ctx.lineWidth = X(0.035); ctx.beginPath(); ctx.arc(0, 0, X(0.2), 0, TAU); ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#000000'; ctx.beginPath(); ctx.arc(0, 0, X(0.19), 0, TAU); ctx.fill();
+    glow(col, 0.2); ctx.strokeStyle = col; ctx.lineWidth = X(0.03); ctx.beginPath(); ctx.arc(0, 0, X(0.19), 0, TAU); ctx.stroke();
+    ctx.restore(); noGlow(); ctx.globalAlpha = 1;
+  }
+  /** The white hole, where the light comes out: a bright core that throws rays and rings outwards. */
+  function whiteHole(c, r, col) {
+    const fl = Math.max(0, (flashes.get(K(c, r)) || 0) / 0.5), ph = hash(c, r, 6) * TAU;
+    ctx.save(); ctx.translate(X(c + 0.5), X(r + 0.5));
+    ctx.globalCompositeOperation = 'lighter';
+    const hg = ctx.createRadialGradient(0, 0, 0, 0, 0, X(0.58));
+    hg.addColorStop(0, '#ffffff'); hg.addColorStop(0.3, col); hg.addColorStop(1, 'transparent');
+    ctx.globalAlpha = 0.45 + 0.4 * fl; ctx.fillStyle = hg; ctx.fillRect(X(-0.6), X(-0.6), X(1.2), X(1.2));
+    // rings going out, and specks thrown outwards
+    for (let k = 0; k < 2; k++) {
+      const f = (clock * 0.6 + k / 2) % 1;
+      ctx.globalAlpha = 0.7 * (1 - f); ctx.strokeStyle = col; ctx.lineWidth = X(0.03);
+      ctx.beginPath(); ctx.arc(0, 0, X(0.18 + f * 0.3), 0, TAU); ctx.stroke();
+    }
+    for (let k = 0; k < 8; k++) {
+      const f = ((clock * 0.7 + k / 8 + ph) % 1), rr = X(0.16 + f * 0.32), a = ph + k * TAU / 8;
+      ctx.fillStyle = k % 2 ? col : '#ffffff'; ctx.globalAlpha = 0.9 * (1 - f);
+      ctx.beginPath(); ctx.arc(Math.cos(a) * rr, Math.sin(a) * rr, X(0.03), 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // the rays, turning slowly the other way
+    ctx.save(); ctx.rotate(-clock * 0.6 + ph); ctx.strokeStyle = '#ffffff'; ctx.lineCap = 'round'; ctx.lineWidth = X(0.03);
+    for (let k = 0; k < 6; k++) { ctx.rotate(TAU / 6); ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.moveTo(X(0.2), 0); ctx.lineTo(X(0.34), 0); ctx.stroke(); }
+    ctx.restore();
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    glow(col, 0.35); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, X(0.15), 0, TAU); ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = X(0.035); ctx.stroke();
+    ctx.restore(); noGlow(); ctx.globalAlpha = 1;
+  }
+  /** The thread from the black hole to the white one: dots flowing along a gentle curve, an arrowhead halfway. */
+  function portalThread(c1, r1, c2, r2, from, to) {
+    const x1 = c1 + 0.5, y1 = r1 + 0.5, x2 = c2 + 0.5, y2 = r2 + 0.5, dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+    // bent sideways a little, so it does not read as a beam along a row
+    const bx = (x1 + x2) / 2 - dy / len * 0.5, by = (y1 + y2) / 2 + dx / len * 0.5;
+    const at = t => [(1 - t) ** 2 * x1 + 2 * (1 - t) * t * bx + t * t * x2, (1 - t) ** 2 * y1 + 2 * (1 - t) * t * by + t * t * y2];
+    const n = Math.max(8, Math.round(len * 4)), skip = 0.42 / len;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let k = 0; k < n; k++) {
+      const t = (k + (clock * 1.4) % 1) / n;
+      if (t < skip || t > 1 - skip) continue;
+      const [x, y] = at(t);
+      ctx.fillStyle = t < 0.5 ? from : to; ctx.globalAlpha = 0.75;
+      ctx.beginPath(); ctx.arc(X(x), X(y), X(0.045), 0, TAU); ctx.fill();
+    }
+    // the arrowhead, pointing the way the light goes
+    const [mx, my] = at(0.5), [nx, ny] = at(0.52), a = Math.atan2(ny - my, nx - mx);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.translate(X(mx), X(my)); ctx.rotate(a); ctx.globalAlpha = 0.95; ctx.fillStyle = '#ffffff'; ctx.strokeStyle = to; ctx.lineWidth = X(0.03); ctx.lineJoin = 'round';
+    glow(to, 0.25); ctx.beginPath(); ctx.moveTo(X(0.13), 0); ctx.lineTo(X(-0.09), X(-0.13)); ctx.lineTo(X(-0.04), 0); ctx.lineTo(X(-0.09), X(0.13)); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore(); noGlow(); ctx.globalAlpha = 1;
   }
 
@@ -395,7 +461,7 @@ export function escena(canvas) {
     ctx.restore();
     frame(s.stage || 0, !!s.off);
     const L = s.level;
-    (L.portals || []).forEach(([c1, r1, c2, r2]) => { wormhole(c1, r1, C.cyan); wormhole(c2, r2, C.pink); });
+    (L.portals || []).forEach(([c1, r1, c2, r2]) => { portalThread(c1, r1, c2, r2, C.cyan, C.pink); blackHole(c1, r1, C.cyan); whiteHole(c2, r2, C.pink); });
     for (const [c, r] of L.rocks || []) asteroid(c, r);
     for (const [c, r, d] of L.prisms || []) prism(c, r, d);
     if (s.beam && s.beam.ghost) beam(s.beam);

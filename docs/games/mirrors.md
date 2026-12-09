@@ -30,8 +30,11 @@ first time it shows up (the help line under the board), and nothing here needs a
 - **The board:** 6 × 8 cells. Fixed on it: the **lantern** on the edge, which fires along its row or
   column; the **stars** to light (the beam goes through them); **asteroids**, which stop the beam; from
   stage 4 a **prism**, which lets the beam through and also turns it as a mirror would (the bright line
-  across it shows which way); on stage 5 two **portals**, cyan and pink: in by one, out by the other,
-  going the same way.
+  across it shows which way); on stage 5 a pair of **portals that go one way**: the light goes into the
+  **black hole** (cyan) and comes out of the **white hole** (pink), going the same way; through the white
+  one it just goes on, and no mirror fits on either. Until 2026-12-08 they went both ways and looked
+  alike; the owner could not tell which took the light in without trying and failing, so each end now
+  says it by its motion and a thread of dots joins them (below).
 - **The mirrors:** each stage gives two to five, waiting in the tray under the board. They are placed
   **by dragging, as Artefactos' parts** (the owner, 2026-12-08): press a mirror of the tray and drag it
   onto the board; it floats as a ghost snapped to the grid, over a green cell where it fits and a red one
@@ -62,7 +65,7 @@ first time it shows up (the help line under the board), and nothing here needs a
   | 2 | Fácil + | 3 | |
   | 3 | Medio | 4 | |
   | 4 | Difícil | 4 | the prism: «El prisma divide la luz en dos.» |
-  | 5 | Experto | 5 | the prism and the portals: «Un portal lleva la luz al otro.» |
+  | 5 | Experto | 5 | the prism and the portals: «Entra al hoyo negro, sale por el blanco.» |
 
   The owner asked for levels «sustancialmente más difíciles» (2026-12-08): one more mirror per stage,
   fewer stars, and only the hardest boards of each tier (below).
@@ -124,8 +127,11 @@ walls. The lantern is a dark capsule with a yellow rim, a glowing lens and chevr
 it fires while it waits. A star to light is a pale four-point outline in a turning dashed ring; lit,
 it bursts into gold (a pop past its size, two rings, sparks) and keeps turning rays. Asteroids are each
 their own rock (shape and craters from the cell), rocking slowly over a soft shadow, and glow orange
-where the beam hits. The prism is a glass diamond whose edge cycles the rainbow; the portals wind in,
-cyan and pink. The player's **mirror** is a glass slab with Tren en Vilo's pink joints and a sheen
+where the beam hits. The prism is a glass diamond whose edge cycles the rainbow; the black hole is a dark core
+with a cyan swirl that swallows specks spiralling into it; the white hole a white core in pink that
+throws rays, specks and rings outwards; between them a gently bent thread of dots, cyan turning pink,
+flows from the black one to the white one, with an arrowhead halfway that points the way even under
+reduced motion. The player's **mirror** is a glass slab with Tren en Vilo's pink joints and a sheen
 that sweeps along it: it pops in when placed, swings round when turned, shrinks away when removed, and
 flashes white when the light bounces off it. The **beam** is light added on top: a wide orange halo, a
 golden body, a white core with energy running along it and a flare at its head. Sound: a rising zap on

@@ -4,8 +4,9 @@
  * A board of COLS × ROWS cells. A lantern fires one beam of light along its row or column; the player
  * places the level's mirrors (each a «/» or a «\») on free cells so that the beam lights every star.
  * Fixed on the board: stars (the beam goes through and lights them), asteroids (they stop it), a prism
- * (the beam goes on and also turns, as off a mirror), and a pair of wormholes (in by one, out by the
- * other, the same way). The beam is traced cell by cell, so the same board always gives the same beam.
+ * (the beam goes on and also turns, as off a mirror), and a pair of portals that go one way: the light
+ * goes into the black hole and comes out of the white one, the same way; through the white one it just
+ * goes on (2026-12-08: the owner could not tell which end took the light in). The beam is traced cell by cell, so the same board always gives the same beam.
  *
  * A level: { id, tier, emitter: [c, r, dir], stars: [[c, r]…], rocks: [[c, r]…], prisms: [[c, r, d]…],
  * portals: [[c1, r1, c2, r2]…], mirrors: n, solution: [[c, r, d]…] }; dir is 0 east, 1 south, 2 west,
@@ -27,7 +28,7 @@ export function fixedMap(level) {
   for (const [c, r, d] of level.prisms || []) m.set(key(c, r), { type: 'prism', d });
   (level.portals || []).forEach(([c1, r1, c2, r2], i) => {
     m.set(key(c1, r1), { type: 'portal', i, to: [c2, r2] });
-    m.set(key(c2, r2), { type: 'portal', i, to: [c1, r1] });
+    m.set(key(c2, r2), { type: 'exit', i });
   });
   return m;
 }
@@ -75,6 +76,7 @@ export function trace(level, mirrors = []) {
         rays.push({ c, r, dir: TURN[f.d][dir], t });
         x1 = c + 0.5; y1 = r + 0.5; t0 = t; continue;
       }
+      if (f && f.type === 'exit') continue;   // the white hole only gives light out: through it, the light goes on
       if (f && f.type === 'portal') {
         end(c + 0.5, r + 0.5, t); events.push({ t, type: 'portal', c, r, to: f.to });
         [c, r] = f.to; x1 = c + 0.5; y1 = r + 0.5; t0 = t; continue;

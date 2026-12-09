@@ -33,10 +33,15 @@ const level = over => ({ emitter: [0, 3, 0], stars: [], rocks: [], prisms: [], p
   const t = trace(level({ stars: [[5, 3], [2, 0]], prisms: [[2, 3, 0]] }));
   assert.ok(t.won); assert.equal(t.events.filter(e => e.type === 'out').length, 2);
 }
-// A portal: in by one, out by the other, the same way
+// A portal goes one way: into the black hole, out of the white one, the same way
 {
   const t = trace(level({ stars: [[4, 6]], portals: [[2, 3, 1, 6]] }));
   assert.ok(t.won); assert.ok(t.events.some(e => e.type === 'portal'));
+  // through the white one the light just goes on, and no mirror fits there
+  const back = trace(level({ stars: [[4, 3]], portals: [[1, 6, 2, 3]] }));
+  assert.ok(back.won, 'the light crosses the white hole and lights the star past it');
+  assert.ok(!back.events.some(e => e.type === 'portal'), 'and does not jump to the black one');
+  assert.ok(!back.cells.some(([c, r]) => c === 2 && r === 3), 'the white hole is no cell for a mirror');
 }
 // Mirrors in a ring: the light stops instead of going round for ever
 {
