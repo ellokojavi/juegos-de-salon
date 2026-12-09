@@ -137,9 +137,13 @@ stage's colour (cyan, lime, purple, pink, orange) that casts a shadow inwards, a
 walls. The lantern is a dark capsule with a yellow rim, a glowing lens and chevrons that flow the way
 it fires while it waits. A star to light is a pale four-point outline in a turning dashed ring; lit,
 it bursts into gold (a pop past its size, two rings, sparks) and keeps turning rays. Asteroids are each
-their own lumpy body (shape, craters, axis and speed from the cell) tumbling in 3D on a tilted axis over a soft
-shadow (the outline is the hull of what it shows, the craters cross its face and slip behind it, the
-light stays up-left; still under reduced motion), and glow orange
+a faceted rock (an icosahedron whose corners each sit at their own distance, stretched a little: shape,
+axis, speed and craters from the cell) tumbling slowly in 3D, each flat face lit by where it looks with the
+light fixed up-left; seven craters lie on its faces, turn with them, squash as a face leans and hide when it
+turns away, their rim lit on the side away from the light. Its shadow is its own outline a little
+down-right, never wider than the rock; still under reduced motion. The owner chose it (2026-12-08) among
+five treatments recorded on the real board (the smooth 3D potato over a round shadow of PR 2245 did not
+please). Asteroids glow orange
 where the beam hits. The prism is a glass diamond whose edge cycles the rainbow; the black hole is a sink: a dark
 core with a cyan swirl, specks spiralling into it and rings closing in, and sparks fall into it when it
 swallows the light (a falling sweep of sound); the white hole is a source: a white core in pink that throws
