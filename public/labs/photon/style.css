@@ -1,9 +1,9 @@
-/* Espejos (lab). The shell (screens, hero, panel, buttons, chips) is base.css's; this sheet holds only
+/* Fotón (lab). The shell (screens, hero, panel, buttons, chips) is base.css's; this sheet holds only
    the board, the tray and the result card, on the design system's tokens (D-533, docs/DESIGN.md).
    The board itself (space, the neon frame, every piece, the beam) is drawn on the canvas: scene.js. */
 
 /* The tray's own colour (DESIGN.md §4): a darker well behind each mirror, as Artefactos' tray */
-:root { --mirrors-well: rgba(10, 4, 24, 0.45); }
+:root { --photon-well: rgba(10, 4, 24, 0.45); }
 
 /* The cover's demo: a board lighting itself; the canvas draws its own frame, so no box around it */
 .demo { width: min(64%, 240px); aspect-ratio: 6.8 / 8.8; margin: 0 auto var(--s-8); }
@@ -15,7 +15,7 @@
 .steps { list-style: none; margin: var(--s-10) 0 0; padding: 0; display: grid; gap: var(--s-8); }
 .steps li { display: grid; grid-template-columns: 88px 1fr; gap: var(--s-12); align-items: center; font-size: var(--fs-90); }
 /* Each step's picture: a few cells of the real board, animated (the third, the stages against the clock) */
-.how-pic { display: block; width: 88px; aspect-ratio: 1; border-radius: var(--r-14); border: 1px solid var(--glass-border); background: var(--mirrors-well); }
+.how-pic { display: block; width: 88px; aspect-ratio: 1; border-radius: var(--r-14); border: 1px solid var(--glass-border); background: var(--photon-well); }
 .how-race { display: grid; place-content: center; justify-items: center; gap: var(--s-6); font-size: var(--fs-85); }
 .how-race .stage-dots { gap: var(--s-4); }
 .how-race .stage-dots span { width: 10px; height: 10px; }
@@ -33,12 +33,12 @@
 .stage-dots .no { background: var(--red); border-color: var(--red); }
 .stage-dots .now { background: var(--ink); border-color: var(--ink); }
 .clock { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
-.clock.late { color: var(--pink); animation: mirrors-late 1s ease-in-out infinite; }
+.clock.late { color: var(--pink); animation: photon-late 1s ease-in-out infinite; }
 .stage-title { display: grid; text-align: center; line-height: 1.1; }
 .stage-title p { margin: 0; font-size: var(--fs-75); font-weight: 700; }
 .stage { margin: 0; font: var(--fs-110) var(--font-display); letter-spacing: 0.05em; color: var(--yellow); white-space: nowrap; }
 @media (max-width: 360px) { .stage-dots { gap: var(--s-4); } .stage-dots span { width: 10px; height: 10px; } }
-@keyframes mirrors-late { 50% { opacity: 0.55; } }
+@keyframes photon-late { 50% { opacity: 0.55; } }
 
 /* The board: 6 × 8 cells plus the frame's room, as wide as the screen allows and never taller than it */
 .board {
@@ -53,8 +53,8 @@
 }
 .announce b { font: var(--fs-200) var(--font-display); letter-spacing: 0.05em; color: var(--yellow); text-shadow: var(--shadow-text); }
 .announce span { font-weight: 900; font-size: var(--fs-120); text-shadow: var(--shadow-text); }
-.announce.show { animation: mirrors-announce 1.6s ease-out; }
-@keyframes mirrors-announce { 0% { opacity: 0; transform: scale(1.08); } 15%, 65% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.announce.show { animation: photon-announce 1.6s ease-out; }
+@keyframes photon-announce { 0% { opacity: 0; transform: scale(1.08); } 15%, 65% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .announce.show { animation: none; } }
 /* The help under the board: always one line */
 .message { margin: 0; min-height: 1.4em; text-align: center; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -65,7 +65,7 @@
 /* Each mirror as itself, to drag straight onto the board; one already on it stays faint */
 .tray .tray-mirror {
   position: relative; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border-radius: var(--radius);
-  border: 1px solid var(--glass-border); background: var(--mirrors-well); touch-action: none; cursor: grab; -webkit-tap-highlight-color: transparent;
+  border: 1px solid var(--glass-border); background: var(--photon-well); touch-action: none; cursor: grab; -webkit-tap-highlight-color: transparent;
 }
 .tray .tray-mirror:disabled { cursor: default; }
 .tray .tray-mirror.used { border-style: dashed; }
@@ -80,14 +80,14 @@ body.dragging, body.dragging * { cursor: grabbing; -webkit-user-select: none; us
   .tray .tray-mirror { width: 44px; height: 44px; }
   .tray canvas { width: 36px; height: 36px; }
 }
-.tray.shake { animation: mirrors-shake 0.3s ease-in-out; }
-@keyframes mirrors-shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.tray.shake { animation: photon-shake 0.3s ease-in-out; }
+@keyframes photon-shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 @media (prefers-reduced-motion: reduce) { .tray.shake { animation: none; } }
 
 /* A stage's summary, under the lit board, where the help, the tray and the buttons were */
-.card { text-align: center; animation: mirrors-in 0.3s ease-out; }
+.card { text-align: center; animation: photon-in 0.3s ease-out; }
 .card[hidden] { display: none; }
-@keyframes mirrors-in { from { opacity: 0; } }
+@keyframes photon-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .card { animation: none; } }
 .card p { margin: 0; }
 .stars { font-size: var(--fs-200); letter-spacing: 0.2em; color: var(--yellow); text-shadow: var(--shadow-text); }

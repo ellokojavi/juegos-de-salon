@@ -1,8 +1,8 @@
 /**
- * Espejos (Mirrors), a lab game (D-395): a logic puzzle for one player. A lantern fires one beam of
+ * Fotón (Photon), a lab game (named Espejos until 2026-12-08) (D-395): a logic puzzle for one player. A lantern fires one beam of
  * light; the player places the stage's mirrors on the board so that it bounces through every star,
  * then taps ▶ Encender to watch the light run. Every stage has one answer (the pool of levels.js, made
- * by tools/generators/mirrors-levels.mjs), so it is solved by thinking, not by trying.
+ * by tools/generators/photon-levels.mjs), so it is solved by thinking, not by trying.
  *
  * The rules (the beam, the search, the score) are engine.js; the drawing is scene.js; this file is the
  * screens, the input, the sound and the game's clock. Texts in rules.js, in es, en and pt (C-3).
@@ -22,13 +22,21 @@ import { coverWithDialogs } from '../../assets/js/cover-dialogs.js';
 import { salidasFin } from '../../assets/js/fin.js';
 import { trackVisit, trackStart, trackFinish } from '../../assets/js/transport/stats.js';
 import { abrirComentario } from '../../assets/js/labs-idioma.js';
-import manifest from '../../assets/js/manifests/labs/mirrors.js';
+import manifest from '../../assets/js/manifests/labs/photon.js';
 import { COLS, ROWS, trace, canPlace, starsOf, stagePoints, speedPoints, CLOCK_MS, MAX_SCORE, STAGE_POINTS } from './engine.js';
 
 trackVisit();   // the site's traffic (D-208)
 
 // The best and the day last played, under the key every game's solo record uses (storage-keys.js knows `*:record-solo`)
-const KEY = 'juegos-de-salon:mirrors:record-solo';
+const KEY = 'juegos-de-salon:photon:record-solo';
+// Named Espejos until 2026-12-08 (C-20): what a phone kept under the old id moves over once, on load
+for (const [old, now] of [['juegos-de-salon:mirrors:record-solo', KEY], ['juegos-de-salon:mirrors:session', 'juegos-de-salon:photon:session']]) {
+  try {
+    const v = localStorage.getItem(old);
+    if (v !== null && localStorage.getItem(now) === null) localStorage.setItem(now, v);
+    if (v !== null) localStorage.removeItem(old);
+  } catch (_) { /* private mode: nothing kept to move */ }
+}
 const store = createSessionStore(GAME_ID);
 const lang = getLang();
 const L = LOCALES[lang] || LOCALES.es;
@@ -127,7 +135,7 @@ function show(id) {
 let comment = null;
 function foot() {
   if (!comment) return;
-  if ($('s-cover').classList.contains('active')) { footerInto($('foot'), { screen: 'mirrors-cover', inbox: false, options: [comment()], lang }); return; }
+  if ($('s-cover').classList.contains('active')) { footerInto($('foot'), { screen: 'photon-cover', inbox: false, options: [comment()], lang }); return; }
   const b = comment(), [ic, ...label] = b.textContent.split(' ');
   b.className = 'op-propia'; b.replaceChildren(el('span', { class: 'ic', 'aria-hidden': 'true' }, ic), ' ', el('span', {}, label.join(' ')));
   $('foot').replaceChildren(el('div', { class: 'footer-links tiles chips' }, b));
@@ -145,7 +153,7 @@ function texts() {
   }, L.commentOpen);
   foot(); bestChip(); renderResumeSlot();
 }
-/** Espejos' table (`mirrors`, D-212): Week · All time · Friends, «Ranking de Espejos»; on the cover with signing in, on the result without. */
+/** Fotón's table (`photon`, D-212): Week · All time · Friends, «Ranking de Fotón»; on the cover with signing in, on the result without. */
 function rankingTable({ entrar = true } = {}) {
   const R = (COMMON[lang] || COMMON.es).rk;
   return bloqueTabla({ tabla: GAME_ID, titulo: String(R.titleOf).replace('{game}', L.title), entrar, alTocar: () => SOUND.place() });
@@ -595,4 +603,4 @@ $('rk-slot').append(bloqueJugador({ alTocar: () => SOUND.place() }), rankingTabl
 coverWithDialogs($('s-cover'), { lang, alTocar: () => SOUND.place() });
 requestAnimationFrame(frame);
 // The hook for the end-to-end tests (C-14): the game's state, a tap on a cell, and the day's stages
-window.__mirrors = { get game() { return game; }, get level() { return level; }, get mirrors() { return mirrors; }, get beam() { return beam; }, get firing() { return firing; }, get tries() { return tries; }, get dragging() { return !!drag?.moved; }, POOL, tap, fire, startGame, stagesFor };
+window.__photon = { get game() { return game; }, get level() { return level; }, get mirrors() { return mirrors; }, get beam() { return beam; }, get firing() { return firing; }, get tries() { return tries; }, get dragging() { return !!drag?.moved; }, POOL, tap, fire, startGame, stagesFor };

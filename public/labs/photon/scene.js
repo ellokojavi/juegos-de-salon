@@ -1,5 +1,5 @@
 /**
- * Mirrors' drawing: all on the canvas, no image files, in the site's flat neon with Cosmic Marble's
+ * Fotón's drawing: all on the canvas, no image files, in the site's flat neon with Cosmic Marble's
  * depth (a glowing tube round the board, soft shadows under what floats, light that spills).
  *
  * Deep space behind (a gradient per stage, drifting nebulae, two layers of twinkling stars, a comet now

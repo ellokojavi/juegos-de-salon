@@ -1389,7 +1389,7 @@
     "public/assets/js/manifests/labs/cryptic.js",
     "public/assets/js/manifests/labs/fourth-king.js",
     "public/assets/js/manifests/labs/julep.js",
-    "public/assets/js/manifests/labs/mirrors.js",
+    "public/assets/js/manifests/labs/photon.js",
     "public/assets/js/manifests/labs/transfer.js",
     "public/assets/js/manifests/labs/twins.js",
     "public/assets/js/manifests/liars-dice.js",
@@ -1710,11 +1710,11 @@
     "public/labs/memory/game.js",
     "public/labs/memory/rules.js",
     "public/labs/memory/sprites.js",
-    "public/labs/mirrors/engine.js",
-    "public/labs/mirrors/game.js",
-    "public/labs/mirrors/levels.js",
-    "public/labs/mirrors/rules.js",
-    "public/labs/mirrors/scene.js",
+    "public/labs/photon/engine.js",
+    "public/labs/photon/game.js",
+    "public/labs/photon/levels.js",
+    "public/labs/photon/rules.js",
+    "public/labs/photon/scene.js",
     "public/labs/publish.js",
     "public/labs/stack/engine.js",
     "public/labs/stack/game.js",
@@ -1965,7 +1965,7 @@
     "public/labs/listed.test.mjs",
     "public/labs/marquee/marquee.test.mjs",
     "public/labs/memory/engine.test.mjs",
-    "public/labs/mirrors/engine.test.mjs",
+    "public/labs/photon/engine.test.mjs",
     "public/labs/short-cards.test.mjs",
     "public/labs/stack/engine.test.mjs",
     "public/labs/sudoku/engine.test.mjs",
@@ -2255,8 +2255,6 @@
     "margins-common.mjs",
     "memory/lab.mjs",
     "memory/page.mjs",
-    "mirrors/game.mjs",
-    "mirrors/languages.mjs",
     "narrow.mjs",
     "narrow.test.mjs",
     "offline.mjs",
@@ -2268,6 +2266,8 @@
     "panel/ux.mjs",
     "panel/views.mjs",
     "paths.mjs",
+    "photon/game.mjs",
+    "photon/languages.mjs",
     "play-fold.mjs",
     "plots/numbers.mjs",
     "plots/utilities.mjs",
@@ -2564,12 +2564,12 @@
       "title": "⚡ ¡Al toque! (/in-a-flash/, La Copa and Uno al día)"
     },
     {
-      "path": "docs/games/mirrors.md",
-      "title": "🪞 Espejos (lab, in Juegos en prueba)"
-    },
-    {
       "path": "docs/games/paint-mines.md",
       "title": "🖌️ Pintaminas (Paint Mines · Pinta-Minas · Malminen)"
+    },
+    {
+      "path": "docs/games/photon.md",
+      "title": "💫 Fotón (lab, in Juegos en prueba)"
     },
     {
       "path": "docs/games/plots.md",

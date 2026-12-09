@@ -1,13 +1,20 @@
-# 🪞 Espejos (lab, in Juegos en prueba)
+# 💫 Fotón (lab, in Juegos en prueba)
 
 A logic puzzle for one player: a lantern fires one beam of light and the player places mirrors so that
-it bounces through every star. Mirrors (en), Espelhos (pt).
+it bounces through every star. Photon (en), Fóton (pt).
+
+**Its name.** Born as **Espejos** (🪞, `mirrors`); renamed **Fotón** with 💫 on 2026-12-08 after a
+round of names with the owner (Reflejos, Constelación, Carambola, Periscopio, Rebota, Haz Luz…): one
+short word for the light that travels, the same in the three languages, with personality where Espejos
+only named the pieces; the tagline now says the mirrors («Rebota la luz en los espejos y enciende todas
+las estrellas.»). 💫 is the light moving with its trail, free in the catalog and drawn on every phone.
+Everything moved with it (C-20, below); `/labs/mirrors/` is a bridge to `/labs/photon/`.
 
 **Where it comes from.** The owner asked (2026-12-08) for a study of [Qom Box](https://qombox.games/)
 (Duskmoss Studio, iOS and Android, August 2026): place gadgets on a grid, press play, watch the chain
 reaction. The study found a polished game with almost no players (5 ratings, 10+ installs, an empty
 level browser), a dozen gadgets that move over time (too close to [Artefactos](artifacts.md), too
-costly to copy), and one scene that reads in two seconds: the laser off the mirrors. Espejos takes
+costly to copy), and one scene that reads in two seconds: the laser off the mirrors. Espejos (now Fotón) takes
 only that, the genre of Lazors (2010) and the board game Laser Maze, and makes it ours: generated
 levels with exactly one answer, a short daily game, our look. No name, art, sound or level comes from
 Qom Box. Three lessons from it are kept: **the light travels where you can see it** on every try (the
@@ -16,11 +23,13 @@ first time it shows up (the help line under the board), and nothing here needs a
 
 ## Resumen
 
-- **Where:** `/labs/mirrors/`, behind the lab's door (D-281, D-395), `noindex`, its card in /labs/'s
-  🎲 Juegos en prueba. One name inside and out (C-20): the player reads Espejos, everything internal is
-  `mirrors`: the folder, the id in the usage signal, `juegos-de-salon:mirrors:record-solo` (the best and the day
-  played), `juegos-de-salon:mirrors:session` (the game to resume), the hook `window.__mirrors`,
-  `tools/e2e/mirrors/`, `tools/generators/mirrors-levels.mjs`. Its facts are in `game.json`.
+- **Where:** `/labs/photon/`, behind the lab's door (D-281, D-395), `noindex`, its card in /labs/'s
+  🎲 Juegos en prueba. One name inside and out (C-20): the player reads Fotón, everything internal is
+  `photon`: the folder, the id in the usage signal, `juegos-de-salon:photon:record-solo` (the best and the day
+  played), `juegos-de-salon:photon:session` (the game to resume), the hook `window.__photon`,
+  `tools/e2e/photon/`, `tools/generators/photon-levels.mjs`, the ranking's table `photon`. A phone that
+  kept Espejos' keys (`juegos-de-salon:mirrors:*`) moves them over once on load; the `mirrors` table was
+  still empty, so nothing moved in Firebase; `LAB_NAMES` keeps `mirrors` so the old signals keep a name. Its facts are in `game.json`.
 - **For whom:** one player. Spanish, English and Portuguese (C-3).
 - **Status:** a first playable version for the owner to try. Not in `games.js`' catalogue (lab games are
   not, until they leave).
@@ -93,13 +102,13 @@ Solo (`solo`).
 Cover, as the canon's (C-5, C-8, D-212; the owner asked for it whole, 2026-12-08): a board lighting
 itself, the title, the tagline, the language toggle, the best on this phone, the game to resume, 🪞 Jugar,
 then «📖 Instrucciones» (the three steps, each with its animated picture: a few cells of the real board drawn by `scene.js` with a `view`, a mirror gliding in and the light bouncing to a star; a mirror dragged in, turned by a tap and dragged off; and the five stages lit against the clock with ★★★; still under reduced motion; the owner, 2026-12-08) and «👤 Entrar» (signing in) side by side as dialogs
-(`coverWithDialogs`), then **«Ranking de Espejos»** (the `mirrors` table: Semana · Siempre · Amigos,
+(`coverWithDialogs`), then **«Ranking de Fotón»** (the `photon` table: Semana · Siempre · Amigos,
 `bloqueTabla`), and the footer with the game's own comment
 → the board (the five dots, «Etapa n de 5» and its difficulty, the clock; the stage announced big for a
 moment; the help line; the tray; ▶ Encender; ↶ Deshacer · 💡 Pista · 🏳️ Rendirse) → a summary over the
 board per stage passed (stars, tries, time, points, «Siguiente etapa ›») → the result, in C-19's order:
 the stamp, the total, the stages lit and the best; «Jugar otra vez»; the ranking's line (`avisoPartida`:
-signed in, the game's total and time are recorded in `mirrors`; not yet, «Crear perfil y subir mi
+signed in, the game's total and time are recorded in `photon`; not yet, «Crear perfil y subir mi
 puntaje»); the share (`botonResultadoSolo`); the exits (`salidasFin('lab')`); then the detail (a row per
 stage, the speed, the legend; each stage left dark lighting itself with its answer, one tab each) and the
 ranking's table. While it is in the lab the table shows only on its own pages: it is not in `SOLO_TABLES`,
@@ -112,7 +121,7 @@ scored, the clock; C-6); a reload offers to continue from the start of that stag
 
 ## How the levels are made
 
-`node tools/generators/mirrors-levels.mjs [perTier=12] [seed=1]` writes `levels.js`: 60 levels, twelve
+`node tools/generators/photon-levels.mjs [perTier=12] [seed=1]` writes `levels.js`: 60 levels, twelve
 per tier. Each is built forwards from a working board: the lantern on the edge, the tier's prism and
 portals on its beam, a few asteroids, then the mirrors one by one on cells the beam crosses, never two
 side by side; the stars go on that beam, one on its last stretch and none before its first bounce (a
@@ -170,9 +179,9 @@ Under reduced motion the beam is drawn at once and nothing flies.
 
 `game.json`, `rules.js` (`LOCALES`, `STAGE_TIERS`), `engine.js` (the beam, the search, the score;
 `engine.test.mjs`), `levels.js` (generated), `scene.js` (the drawing), `game.js` (the page),
-`style.css`. Test hook: `window.__mirrors` (`game`, `level`, `mirrors`, `beam`, `firing`, `tries`,
+`style.css`. Test hook: `window.__photon` (`game`, `level`, `mirrors`, `beam`, `firing`, `tries`,
 `dragging`, `tap(c, r)` (a free cell places, a mirror turns), `fire()`, `startGame(seed)`, `stagesFor(seed)`, `POOL`). End to end:
-`tools/e2e/mirrors/game.mjs` (the whole game by real taps and drags (from the tray, moving, off the board, a finger's lift), the result, giving up, resuming, the clock
+`tools/e2e/photon/game.mjs` (the whole game by real taps and drags (from the tray, moving, off the board, a finger's lift), the result, giving up, resuming, the clock
 running out, three languages, 320 px) and `languages.mjs`.
 
 ## Open questions for the owner

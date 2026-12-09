@@ -1,4 +1,4 @@
-// Espejos (Mirrors) in the lab end to end, at /labs/mirrors/: the lab offers it; the cover has the
+// Fotón (Photon; Espejos until 2026-12-08) in the lab end to end, at /labs/photon/: the lab offers it; the cover has the
 // tagline, three steps, the language toggle and a yellow Jugar in the first screen; Jugar starts stage 1
 // of 5 with its difficulty, the five dots, the tray and the clock running; Encender with no mirrors
 // leaves stars dark and says so, keeping the beam faint; mirrors are dragged from the tray onto the board
@@ -13,17 +13,17 @@
 import fs from 'node:fs';
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
-import { LOCALES } from '../../../public/labs/mirrors/rules.js';
+import { LOCALES } from '../../../public/labs/photon/rules.js';
 
 const SITE = process.env.SITE || 'http://localhost:8765';
-const OUT = output('/tmp/mirrors-game');
+const OUT = output('/tmp/photon-game');
 fs.rmSync(`${OUT}/p`, { recursive: true, force: true }); fs.rmSync(`${OUT}/p320`, { recursive: true, force: true });   // a fresh phone: no best, Spanish
 const b = await launch({ port: 0, dir: `${OUT}/p`, out: OUT, width: 390, height: 844 });
 const ev = e => b.evaluate(e);
 let failures = 0;
 const ok = (cond, msg) => { console.log(`${cond ? '✓' : '✗'} ${msg}`); if (!cond) failures++; };
 const waitFor = async (expr, ms = 8000) => { for (let t = 0; t < ms; t += 100) { if (await ev(expr)) return true; await sleep(100); } return false; };
-const M = 'window.__mirrors';
+const M = 'window.__photon';
 // A tap in the middle of a cell, as a finger would (the canvas has the frame's room round the 6 × 8 cells)
 const TAP = (c, r) => `(() => { const k = document.getElementById('canvas'), b = k.getBoundingClientRect(), u = b.width / 6.8;
   const o = { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'touch', clientX: b.left + (${c} + 0.4 + 0.5) * u, clientY: b.top + (${r} + 0.4 + 0.5) * u };
@@ -51,18 +51,18 @@ const fire = () => ev(`document.getElementById('btn-fire').click(); 1`);
 const summary = () => waitFor(`!document.getElementById('summary').hidden`, 9000);
 
 await b.go(`${SITE}/labs/`);
-ok(await ev(`document.querySelector('#activos #seccion-mirrors #btn-mirrors')?.getAttribute('href')`) === 'mirrors/', 'the lab offers Espejos among the games on trial');
+ok(await ev(`document.querySelector('#activos #seccion-photon #btn-photon')?.getAttribute('href')`) === 'photon/', 'the lab offers Fotón among the games on trial');
 
-await b.go(`${SITE}/labs/mirrors/?test`, 1000);
+await b.go(`${SITE}/labs/photon/?test`, 1000);
 ok(await waitFor(`!!document.getElementById('btn-play')?.textContent`), 'the cover has Jugar');
-ok(await text('title') === 'Espejos' && /^Espejos/.test(await ev(`document.title`)), 'the title: Espejos');
+ok(await text('title') === 'Fotón' && /^Fotón/.test(await ev(`document.title`)), 'the title: Fotón');
 ok(await text('tagline') === LOCALES.es.tagline, 'the tagline');
 ok(await ev(`document.querySelectorAll('#steps li').length`) === 3, 'three steps under «Cómo se juega» (U-18)');
 ok(await ev(`!!(document.getElementById('lang-slot').compareDocumentPosition(document.getElementById('btn-play')) & Node.DOCUMENT_POSITION_FOLLOWING)`), 'the language toggle comes before Jugar (C-5)');
 ok(await ev(`document.getElementById('btn-play').getBoundingClientRect().bottom <= innerHeight`), 'Jugar in the first screen');
 await sleep(2500);
 ok(await ev(`(() => { const c = document.getElementById('demo'); return c.width > 0 && c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data[3] > 0; })()`), 'the cover shows a board lighting itself');
-ok(await ev(`(document.querySelector('#rk-slot .rk-seg') && [...document.querySelectorAll('#s-cover h2, #s-cover h3, #s-cover p')].some(e => e.textContent === 'Ranking de Espejos'))`), 'the cover shows Espejos\' ranking, Semana · Siempre · Amigos (D-212)');
+ok(await ev(`(document.querySelector('#rk-slot .rk-seg') && [...document.querySelectorAll('#s-cover h2, #s-cover h3, #s-cover p')].some(e => e.textContent === 'Ranking de Fotón'))`), 'the cover shows Fotón\'s ranking, Semana · Siempre · Amigos (D-212)');
 ok(await ev(`/Entrar/.test(document.getElementById('btn-cuenta')?.textContent || '') && !!document.getElementById('btn-instrucciones')`), 'and beside «📖 Instrucciones», «👤 Entrar» (C-8, cover-dialogs)');
 // The instructions show themselves: three pictures, the first two drawn by the game's scene, moving
 await ev(`document.getElementById('btn-instrucciones').click(); 1`); await sleep(700);
@@ -150,7 +150,7 @@ ok(await text('clock') === c1, 'the summary stops the clock');
 ok(await ev(`getComputedStyle(document.getElementById('controls')).display`) === 'none', 'only the summary speaks: Encender and the helpers step aside');
 ok(await ev(`document.getElementById('summary').getBoundingClientRect().top >= document.getElementById('board').getBoundingClientRect().bottom`), 'the summary sits under the board: the lit stars stay in view');
 // Left here, with the summary open, the game goes on at stage 2 (not stage 1 again)
-ok(await ev(`(() => { const s = JSON.parse(localStorage.getItem('juegos-de-salon:mirrors:session')).state; return s.at === 0 && s.done.length === 1; })()`), 'the passed stage is saved before Siguiente');
+ok(await ev(`(() => { const s = JSON.parse(localStorage.getItem('juegos-de-salon:photon:session')).state; return s.at === 0 && s.done.length === 1; })()`), 'the passed stage is saved before Siguiente');
 await b.shot('06-summary');
 
 // A double tap on «Siguiente etapa» moves one stage (C-14)
@@ -194,7 +194,7 @@ ok(await ev(`!!document.querySelector('#result-exits a[href$="labs/"]')`), 'the 
 ok(await ev(`!!document.querySelector('#result-ranking .rk-seg')`), 'the result shows the ranking\'s table under the detail (C-19)');
 ok(await ev(`(() => { const ids = [...document.querySelectorAll('#s-result > *')].map(e => e.id); return ids.indexOf('btn-again') < ids.indexOf('result-exits') && ids.indexOf('result-exits') < ids.indexOf('result-ranking'); })()`), 'in C-19\'s order: the actions, the exits, then the detail and the rankings');
 ok(await ev(`(() => { const r = document.getElementById('result-exits').getBoundingClientRect(); return r.bottom <= innerHeight; })()`), 'the exits show without scrolling (C-19)');
-ok(await ev(`JSON.parse(localStorage.getItem('juegos-de-salon:mirrors:record-solo')).best`) === score && await ev(`localStorage.getItem('juegos-de-salon:mirrors:session')`) === null, 'the best is kept and the finished game is not offered again');
+ok(await ev(`JSON.parse(localStorage.getItem('juegos-de-salon:photon:record-solo')).best`) === score && await ev(`localStorage.getItem('juegos-de-salon:photon:session')`) === null, 'the best is kept and the finished game is not offered again');
 await b.shot('10-result');
 
 // Jugar otra vez, every stage given up (two taps each): the result shows how each one lit
@@ -213,8 +213,11 @@ await sleep(2500); await b.shot('11-result-dark');
 // A started game resumes after a reload (C-6); the cover shows the best
 await ev(`document.getElementById('btn-again').click(); 1`); await sleep(300);
 L = await level(); await placeAnswer(L); await fire(); await summary();
-// left with stage 1's summary open, before Siguiente: the game goes on at stage 2, never stage 1 again
-await b.go(`${SITE}/labs/mirrors/?test`, 1200);
+// left with stage 1's summary open, before Siguiente: the game goes on at stage 2, never stage 1 again.
+// And as a phone from before the rename (Espejos, C-20): the best and the game under the old keys move over
+await ev(`(() => { for (const k of ['record-solo', 'session']) { const n = 'juegos-de-salon:photon:' + k; localStorage.setItem('juegos-de-salon:mirrors:' + k, localStorage.getItem(n)); localStorage.removeItem(n); } return 1; })()`);
+await b.go(`${SITE}/labs/photon/?test`, 1200);
+ok(await ev(`localStorage.getItem('juegos-de-salon:mirrors:record-solo') === null && localStorage.getItem('juegos-de-salon:mirrors:session') === null && !!localStorage.getItem('juegos-de-salon:photon:session')`), 'what a phone kept as Espejos moves to Fotón\'s keys once (C-20)');
 ok(await text('best-chip') === `🏆 Récord: ${score}`, 'the cover shows the best');
 ok(await ev(`document.querySelector('#resume-slot .resume-title')?.textContent`) === 'Tienes una partida sin terminar (etapa 2 de 5).', 'the cover offers the game left at stage 2');
 await b.shot('12-resume');
@@ -226,8 +229,8 @@ await ev(`${M}.game.left = 400; 1`);
 ok(await waitFor(`document.getElementById('s-result').classList.contains('active')`, 4000) && await text('result-stamp') === '⏱️ ¡Se acabó el tiempo!', 'a clock that runs out ends the game: «¡Se acabó el tiempo!»');
 
 // English and Portuguese
-for (const [lang, title] of [['en', 'Mirrors'], ['pt', 'Espelhos']]) {
-  await b.go(`${SITE}/labs/mirrors/?test&lang=${lang}`, 1200);
+for (const [lang, title] of [['en', 'Photon'], ['pt', 'Fóton']]) {
+  await b.go(`${SITE}/labs/photon/?test&lang=${lang}`, 1200);
   ok(await text('title') === title && await text('btn-play') === LOCALES[lang].play && await text('tagline') === LOCALES[lang].tagline, `in ${lang} the cover is in ${lang}`);
 }
 ok(!b.errors.length, 'no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
@@ -236,7 +239,7 @@ b.close();
 // 320 px: nothing scrolls sideways, the board and every button fit the first screen (the player agent found the helpers under the fold), every help line fits one line in every language
 const n = await launch({ port: 0, dir: `${OUT}/p320`, out: OUT, width: 320, height: 568 });
 for (const lang of ['es', 'en', 'pt']) {
-  await n.go(`${SITE}/labs/mirrors/?test&lang=${lang}`, 1200);
+  await n.go(`${SITE}/labs/photon/?test&lang=${lang}`, 1200);
   ok(await n.evaluate(`document.getElementById('btn-play').getBoundingClientRect().bottom <= innerHeight`), `320 px, ${lang}: Jugar in the first screen (U-39)`);
   await n.evaluate(`document.getElementById('btn-play').click(); 1`); await sleep(500);
   ok(await n.evaluate(`document.documentElement.scrollWidth <= innerWidth`), `320 px, ${lang}: no sideways scroll on the board`);
