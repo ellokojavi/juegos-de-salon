@@ -27,7 +27,11 @@ const TAU = Math.PI * 2;
 const hash = (c, r, n = 0) => { let h = Math.imul((c + 1) * 73856093 ^ (r + 1) * 19349663 ^ (n + 1) * 83492791, 2654435761) >>> 0; h ^= h >>> 13; h = Math.imul(h, 1274126177) >>> 0; return (h % 100000) / 100000; };
 const ease = x => 1 - (1 - x) ** 3;
 
-export function escena(canvas) {
+/**
+ * `view`: { c, r, w, h } draws only that window of the board, filling the canvas (the instructions' small
+ * pictures: a few cells of the real board, drawn by the same code as the game).
+ */
+export function escena(canvas, { view = null } = {}) {
   const ctx = canvas.getContext('2d');
   const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let px = 40, dpr = 1, clock = 0;
@@ -55,7 +59,7 @@ export function escena(canvas) {
     if (!r.width) return false;
     dpr = devicePixelRatio || 1;
     canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
-    px = canvas.width / (COLS + PAD * 2); colours();
+    px = canvas.width / (view ? view.w : COLS + PAD * 2); colours();
     return true;
   }
   const X = v => v * px;
@@ -609,7 +613,7 @@ export function escena(canvas) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (!s.level) return;
-    ctx.translate(X(PAD), X(PAD));
+    if (view) ctx.translate(X(-view.c), X(-view.r)); else ctx.translate(X(PAD), X(PAD));
     ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, X(COLS), X(ROWS), X(0.42)); ctx.clip();
     space(s.stage || 0);
     ctx.restore();
