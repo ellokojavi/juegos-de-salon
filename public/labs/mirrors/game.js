@@ -490,7 +490,7 @@ function stepPlayback(pb, dt, onDone) {
 }
 const demo = { scene: escena($('demo')), level: null };
 // the cover shows boards that read at a glance: two or three mirrors, no prism
-const DEMOS = POOL.filter(l => l.tier === 2 || l.tier === 3);
+const DEMOS = POOL.filter(l => l.tier === 1 || l.tier === 2);
 let demoAt = Math.floor(Math.random() * DEMOS.length);
 const demoNext = () => loadPlayback(demo, DEMOS[demoAt++ % DEMOS.length], demoAt % 5);
 new ResizeObserver(() => demo.scene.size()).observe($('demo'));
