@@ -104,7 +104,7 @@ Solo (`solo`).
 ## Flujo
 
 Cover, as the canon's (C-5, C-8, D-212; the owner asked for it whole, 2026-12-08): a board lighting
-itself, the title, the tagline, the language toggle, the best on this phone, the game to resume, 🪞 Jugar,
+itself, the title, the tagline, the language toggle, the best on this phone, the game to resume, 💫 Empezar,
 then «📖 Instrucciones» (the three steps, each with its animated picture: a few cells of the real board drawn by `scene.js` with a `view`, a mirror gliding in and the light bouncing to a star; a mirror dragged in, turned by a tap and dragged off; and the five stages lit against the clock with ★★★; still under reduced motion; the owner, 2026-12-08) and «👤 Entrar» (signing in) side by side as dialogs
 (`coverWithDialogs`), then **«Ranking de Fotón»** (the `photon` table: Semana · Siempre · Amigos,
 `bloqueTabla`), and the footer with the game's own comment

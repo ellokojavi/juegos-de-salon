@@ -28,6 +28,7 @@ export const FLAGS = {
   'keyboard-lift': '⌨️ Feedback form above the iOS keyboard',
   'uad-share-grids': '🟩 Uno al día: share grids for Agentes, Dudo, Generala and Battleship',
   'cover-facts': '📖 Game pages: who plays and how long, in the rules',
+  'cover-anatomy': '🧬 Covers and results as the canon (C-22): the game\'s line under its title, its icon beside it, and «Crear perfil» above the result\'s actions',
   'uad-night-totals': '📅 Uno al día: totals written by the hourly rebuild',
   'rivals': '⚔️ Duels: challenge a player to 3 or 5 rounds of one game, the same levels for both, 3 days to play; from the profile (cards, See all, the nemesis), a third home card and ⚔️ on a game cover\'s ranking rows',
   'ranking-peek': '👀 Rankings: a tap on a name in any ranking (a game\'s cover, Rankings, Uno al día, a Cup\'s table) opens that player\'s profile, headed by the table, tab and row it was tapped in',
