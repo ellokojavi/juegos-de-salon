@@ -9,7 +9,8 @@
  * exists. The stars go on that beam, never before its first bounce. Then the exact search of engine.js (`solve`) looks for another
  * way to light them all; while there is one, the level gets an asteroid on that other beam (or a star
  * it misses), until the answer is the only one. A level that needs too many asteroids is dropped.
- * Each tier draws DRAWS boards for every level it keeps and keeps the hardest (`hardness`).
+ * Each tier draws DRAWS[tier] boards for every level it keeps and keeps the hardest (`hardness`); each tier
+ * has its own random stream (seed × 1000 + tier), so changing one never reshuffles the others.
  */
 import fs from 'node:fs';
 import { COLS, ROWS, DX, DY, inside, trace, solve, sameMirrors, fixedMap } from '../../public/labs/mirrors/engine.js';
@@ -20,11 +21,12 @@ export const TIERS = {
   1: { mirrors: 2, stars: [1, 2], rocks: [1, 5] },
   2: { mirrors: 3, stars: [2, 3], rocks: [2, 7] },
   3: { mirrors: 4, stars: [2, 3], rocks: [2, 9] },
-  4: { mirrors: 4, stars: [3, 4], rocks: [2, 9], prism: 1 },
+  4: { mirrors: 5, stars: [3, 4], rocks: [2, 10], prism: 1 },
   5: { mirrors: 5, stars: [3, 4], rocks: [3, 10], prism: 1, portal: 1 },
 };
-/** How many boards each tier draws for every level it keeps: the hardest of them stay (`hardness`). */
-const DRAWS = 25;
+/** How many boards each tier draws for every level it keeps: the hardest of them stay (`hardness`). The last
+ * tier draws more, so it stays the hardest of all (the owner, 2026-12-08: stages 4 and 5 a big challenge). */
+const DRAWS = { 1: 25, 2: 25, 3: 25, 4: 25, 5: 60 };
 
 function seeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const K = (c, r) => c + r * COLS;
@@ -145,12 +147,14 @@ if (process.argv[2] === 'check') {
   const { POOL } = await import(OUT.href);
   process.exit(check(POOL) ? 0 : 1);
 } else if (import.meta.url === `file://${process.argv[1]}`) {
-  const per = Number(process.argv[2]) || 12, seed = Number(process.argv[3]) || 1, rnd = seeded(seed), pool = [];
+  const per = Number(process.argv[2]) || 12, seed = Number(process.argv[3]) || 1, pool = [];
   for (const tier of Object.keys(TIERS).map(Number)) {
+    // each tier its own stream: a change to one tier never reshuffles the others
+    const rnd = seeded(seed * 1000 + tier);
     const seen = new Set(), drawn = [];
     let tries = 0;
-    while (drawn.length < per * DRAWS) {
-      if (++tries > 5000000) throw new Error(`tier ${tier}: ${drawn.length} boards after ${tries} tries`);
+    while (drawn.length < per * DRAWS[tier]) {
+      if (++tries > 12000000) throw new Error(`tier ${tier}: ${drawn.length} boards after ${tries} tries`);
       const L = attempt(tier, rnd);
       if (!L) continue;
       const sig = JSON.stringify([L.emitter, L.solution]);
