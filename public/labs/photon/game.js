@@ -145,7 +145,7 @@ function texts() {
   $('btn-back').textContent = L.lab; $('title').textContent = L.title; $('tagline').textContent = L.tagline;
   $('how-title').textContent = L.howTitle;
   $('steps').replaceChildren(...L.how.map(([, t], i) => el('li', {}, howPic(i), el('span', {}, t))));
-  $('btn-play').textContent = L.play; $('btn-fire').textContent = L.fire; $('btn-undo').textContent = L.undo;
+  $('btn-play').textContent = L.play; $('btn-fire').textContent = L.fire; $('btn-undo').textContent = L.undo; $('btn-clear').textContent = L.clearAll;
   $('btn-hint').textContent = L.hint; $('btn-give-up').textContent = L.giveUp; $('btn-again').textContent = L.again;
   comment = () => el('button', {
     type: 'button', class: 'link-btn', id: 'btn-comment',
@@ -211,7 +211,7 @@ function tray() {
   requestAnimationFrame(() => { for (const [, cv, faint] of items) escena(cv).piece(0, faint); });
 }
 function controls() {
-  $('btn-fire').disabled = firing; $('btn-undo').disabled = firing || !history.length;
+  $('btn-fire').disabled = firing; $('btn-undo').disabled = firing || !history.length; $('btn-clear').disabled = firing || !mirrors.length;
   $('btn-hint').disabled = firing; $('btn-give-up').disabled = firing && !!beam?.tr.won;
 }
 const remember = () => { history.push(mirrors.map(m => [...m])); if (history.length > 40) history.shift(); };
@@ -310,6 +310,14 @@ function undo() {
   mirrors = h; scene.reset(true); SOUND.place(); say(L.sayUndone); changed();
 }
 $('btn-undo').addEventListener('click', undo);
+/** 🧹 Borrar todo: every mirror back to the tray at once, in one step Deshacer brings back (no confirmation, as Reinas'). */
+function clearAll() {
+  if (firing || !level || game.paused || !mirrors.length) return;
+  remember();
+  for (const [c, r, d] of mirrors) scene.removed(c, r, d);
+  mirrors = []; SOUND.remove(); vibrate(15); say(L.sayCleared); changed();
+}
+$('btn-clear').addEventListener('click', clearAll);
 /* A hint: where one mirror of the answer goes, and how it lies. Each one costs a star, down to none. */
 $('btn-hint').addEventListener('click', () => {
   if (firing || !level) return;

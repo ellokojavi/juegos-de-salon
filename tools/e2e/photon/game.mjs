@@ -3,7 +3,7 @@
 // of 5 with its difficulty, the five dots, the tray and the clock running; Encender with no mirrors
 // leaves stars dark and says so, keeping the beam faint; mirrors are dragged from the tray onto the board
 // (a ghost over green or red cells, a cell above a finger), a tap turns one, a drag moves it and dragging
-// it off removes it; Deshacer undoes; a fixed cell takes none, and neither does a full tray; a hint
+// it off removes it; Deshacer undoes; Borrar todo empties the board in one step Deshacer brings back; a fixed cell takes none, and neither does a full tray; a hint
 // costs a star; each of the five stages is lit with its answer, placed by real taps: a summary per stage
 // that stops the clock, then the next; after the fifth, the result: the total, a row per stage, the
 // speed, «Jugar otra vez», the share and the way back to the lab; the best is kept; a game given up
@@ -138,6 +138,15 @@ ok((await mirrors()).length === 0 && await text('message') === LOCALES.es.sayTak
 await placeAnswer(L);
 await ev(TAP(...free));
 ok((await mirrors()).length === L.mirrors && await text('message') === LOCALES.es.sayNoneLeft, 'with the tray empty, a tap on a free cell places nothing more');
+// 🧹 Borrar todo: every mirror back to the tray in one step, and Deshacer brings them all back
+ok(await text('btn-clear') === LOCALES.es.clearAll && !await ev(`document.getElementById('btn-clear').disabled`), 'with mirrors on the board, «🧹 Borrar todo» is on');
+const before = JSON.stringify(await mirrors());
+await ev(`document.getElementById('btn-clear').click(); 1`);
+ok((await mirrors()).length === 0 && await text('message') === LOCALES.es.sayCleared && await ev(`document.getElementById('btn-clear').disabled`), 'Borrar todo empties the board, says Deshacer brings them back, and turns itself off');
+ok(await ev(`document.querySelectorAll('#tray .tray-mirror:not(.used)').length`) === L.mirrors, 'every mirror is back in the tray');
+await b.shot('05b-cleared');
+await ev(`document.getElementById('btn-undo').click(); 1`);
+ok(JSON.stringify(await mirrors()) === before, 'one Deshacer puts every mirror back where it was');
 ok(await ev(`document.getElementById('tray').getAttribute('aria-label')`) === 'Espejos por poner: 0' && await ev(`document.querySelectorAll('#tray .tray-mirror:not(:disabled)').length`) === 0, 'the tray says none are left, and has none to drag');
 
 // Stage 1 lit on the second try: two stars, the clock stops under the summary
