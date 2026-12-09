@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "e7d208332a6b561810fd8cec1300a858fc34e3b6",
+  "checkedUpTo": "f9df3120e608503e4d4ea2227846fd521a42c8ae",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -1941,12 +1941,12 @@
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-12-08",
-      "to": "e7d208332a6b561810fd8cec1300a858fc34e3b6"
+      "date": "2026-12-09",
+      "to": "f9df3120e608503e4d4ea2227846fd521a42c8ae"
     },
     "usability": {
-      "date": "2026-12-08",
-      "to": "e7d208332a6b561810fd8cec1300a858fc34e3b6"
+      "date": "2026-12-09",
+      "to": "f9df3120e608503e4d4ea2227846fd521a42c8ae"
     },
     "ideas": {
       "date": "2026-12-03",
@@ -2325,6 +2325,14 @@
       "issue": null,
       "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2231",
       "note": "catch-up round (12-07 missed); docs #2230 merged; usability sent back (orphan servers held 8799/8797), rerun pending; collected 33 entries; flags snapshot refreshed (drift-crowd, drift-storm, save-score-button, solo-result-today-card → all); durations remeasured (longest 615 s, green); mechanisms cryptic-answer-filename and stale-port-server; popularity #2222 branch updated by hand (pattern 3x)"
+    },
+    {
+      "date": "2026-12-09",
+      "from": "e7d208332a6b561810fd8cec1300a858fc34e3b6",
+      "to": "f9df3120e608503e4d4ea2227846fd521a42c8ae",
+      "issue": null,
+      "pr": null,
+      "note": "docs #2256 (nothing to document); usability dispatched; collected 28 entries; flags snapshot refreshed (drift-board-cars, splash-lock → all); durations remeasured; no new patterns; rules debt unchanged"
     }
   ],
   "ownerDecisions": [

@@ -1,5 +1,111 @@
 # Changelog
 
+## 1.74.17 — 2026-12-09
+- **One anatomy for every cover and every result (C-22, D-639):** a new canon says the blocks of a game's cover (animation, icon and title, tagline, one start button, «📖 Instrucciones · 👤 Entrar», ranking, footer) and of its result (hero, save, actions, exits, detail, ranking, feedback), in one order. It is measured on the page as it renders (`tools/e2e/anatomy.mjs`): every game's cover in `landing-fold.mjs`, a lab game's result in its own play script. A new lab game is born with it: the generator's cover now folds its steps and carries its ranking and sign-in, and its result offers to save above the actions. What older games still break is listed in `docs/anatomy-debt.json`, which only shrinks. Nothing changes for players.
+
+## 1.74.16 — 2026-12-08
+- **Derrape's tagline** (the owner, 2026-12-08): «Derrapa en cada curva para ganar velocidad. Compite contra ti mismo y los mejores del circuito.» on its cover, the home page, search and its share card (es/en/pt). The owner's third sentence, «Una pista nueva cada semana», was left out with their Yes: it put the tagline over the 120 characters of a share line and «Empezar» below the fold on a 320×568 phone, and the week's card right under the title already says it.
+- **`launch({ ownSite: true })`** for the tools that never open SITE (`og.mjs`, `icons.mjs`, `weekly.mjs`): `og.mjs images` stopped on the same-tree check of an 8765 it never uses; `same-tree.test.mjs` now fails on a new one.
+
+## 1.74.15 — 2026-12-08
+- **Owner tools: live-look no longer waits in silence on a page without the release mark** (a bridge that only
+  redirects): it reads the home page's mark, published with it, and says once what it is waiting for.
+
+## 1.74.14 — 2026-12-08
+- **Espejos (lab) is now Fotón 💫** (Photon, Fóton): one short word for the light that travels, and the
+  tagline says the mirrors. It moved to `/labs/photon/`, the old address still opens it, and the best and
+  the game in progress kept on each phone come along.
+
+## 1.74.13 — 2026-12-08
+- **Espejos (lab): the instructions show themselves.** Each of the three steps has a small animated picture
+  drawn like the real board: the light bouncing off a mirror to a star, a mirror dragged in, turned and taken
+  off, and the five stages lit against the clock.
+
+## 1.74.12 — 2026-12-08
+- **Espejos (lab) has its ranking.** The cover now follows the canon: Jugar, then «Instrucciones» and «Entrar»,
+  then «Ranking de Espejos» (week, all time, friends). Every finished game can count: signed in, it is
+  recorded; if not, the result offers to create a profile and upload the score. The result keeps C-19's order.
+
+## 1.74.11 — 2026-12-08
+- **Espejos (lab): a stage lit lights the whole frame.** When the light leaves the board with every star lit,
+  the neon frame takes the beam's gold, running both ways round from where the light touched it, and keeps
+  glowing while the summary shows.
+
+## 1.74.10 — 2026-12-08
+- **Espejos (lab): the asteroids are faceted rocks with craters.** Each one tumbles slowly in 3D, each flat
+  face lit by where it looks, with craters that turn along with it. Its shadow now has the rock's own shape.
+  This replaces the smooth rocks, which looked like potatoes.
+
+## 1.74.9 — 2026-12-08
+- **The «T» tester tab: a ✅ after the version when it is the latest**, instead of the line «Es la última versión» (its words stay for screen readers). Testers only.
+
+## 1.74.8 — 2026-12-08
+- **The «T» tester tab: one «🔄 Cargar la última versión» and what the version is**: the notice «🆕 Hay una versión nueva» and its separate button become one button that loads the newer version (yellow when one is known to be live); under «Versión X», a small line with the PR that made it (`#N` and its title). `set-version.py` stamps it at publish time as `<meta name="release-what">`, read from the merge commit; `pageWhat()` in `fresh-version.js` reads it. Testers only.
+
+## 1.74.7 — 2026-12-08
+- **Espejos (lab): the asteroids tumble in 3D.** Each is its own lumpy rock turning on its own tilted
+  axis: its outline changes as it turns, its craters cross its face and slip behind it, and the light
+  stays on the same side. Under reduced motion they hold still.
+
+## 1.74.6 — 2026-12-08
+- **Espejos (lab): stages 2 and 3 climb harder, and the holes show the way themselves.** Stage 2 asks four
+  mirrors and stage 3 five, close to stage 4's challenge. The black hole now swallows the light and the
+  white one throws it out, each by its own motion; between them only a faint dotted line, along which the
+  light crosses under the board before it emerges. The arrow between them is gone.
+
+## 1.74.5 — 2026-12-08
+- **Espejos (lab): stage 4 is a big challenge too.** It asks five mirrors with the prism (was four), and
+  stage 5 keeps the hardest of more boards so it stays the top; stages 1 to 3 still climb gently.
+
+## 1.74.4 — 2026-12-08
+- **Espejos (lab): the portals say which way the light goes.** They now go one way: the light goes into
+  the black hole and comes out of the white one, which throws its light outwards; a thread of dots with
+  an arrow joins them. The help line says it: «Entra al hoyo negro, sale por el blanco.»
+
+## 1.74.3 — 2026-12-08
+- **Espejos (lab) is much harder**: every stage asks one mirror more (two to five), shows fewer stars and
+  never one straight out of the lantern, and keeps only the hardest of 25 boards drawn per level: about ten
+  times more dead ends that look like the answer until the last mirror. Each level still has exactly one answer.
+
+## 1.74.2 — 2026-12-08
+- **Lab, 🪞 Espejos:** the mirrors are placed by dragging, as Artefactos' parts: from the tray onto the board over a green or red cell, lifted above the finger, a tap turns one, a drag moves it and dragging it off the board (its frame turns red) sends it back to the tray.
+
+## 1.74.1 — 2026-12-08
+- **Workshop:** a new game's line in `tools/e2e/paths.mjs` runs that game's end-to-end scripts and its cover's check, not every script of the site (Espejos, a lab game, ran 239 jobs for it; replayed with the rule, 53). `live-look.mjs` says so when `--until` is given a text instead of a page expression.
+
+## 1.74.0 — 2026-12-08
+- **Lab, a new game: 🪞 Espejos** (Mirrors, Espelhos). A lantern fires a beam of light; place the mirrors, tap Encender and watch it bounce through every star. Five stages against a 6-minute clock, from one mirror to four with a prism and portals; every stage has exactly one answer (60 generated levels, `tools/generators/mirrors-levels.mjs`). Drawn on the canvas in the site's neon with Canica Cósmica's depth. It came out of a study of Qom Box the owner asked for (`docs/games/mirrors.md`). Only in /labs/.
+
+## 1.73.12 — 2026-12-08
+- **Derrape**: the cloud of a drift, smoke on tarmac or dust on dirt, is a little see-through (80 % of its old opacity), so the car and the road show through it while it still veils the view ahead.
+
+## 1.73.11 — 2026-12-08
+- **Derrape: a shorter, thinner turbo bar.** It measures 30 % of the screen's width (it was 46 %) and 11 px thick instead of 14, so it covers less of the road; the 🔧 tester panel now has its thickness beside its length.
+
+## 1.73.10 — 2026-12-08
+- **Derrape: the laps of closed weeks are cleaned up every Monday.** Each closed week keeps its champion's lap, the one that gives its prize; everyone's best lap stays on the board of all time (internal).
+
+## 1.73.9 — 2026-12-08
+- **Derrape: each lap weighs about five times less.** A rival's lap and your own record are kept in a short text instead of a list of numbers (about 5 KB instead of 29 KB), with the very same positions: the laps already on the board keep working.
+
+## 1.73.8 — 2026-12-08
+- **🔥 Popular, this week**: the home page's order and its three 🔥 Popular games follow the games finished in the last four weeks.
+
+## 1.73.7 — 2026-12-08
+- **Derrape: a repeat visit downloads no rival lap.** Two laps read at once on the cover no longer overwrite each other in the phone's copy, so neither is downloaded again.
+
+## 1.73.6 — 2026-12-08
+- **Workshop:** the push guard stops a push with a file whose name gives a Cryptic clue's answer away (a changelog entry named after its branch turned `tests` red on two PRs), and the worktree cleanup stops the local servers of removed worktrees, which held the usability round's port.
+
+## 1.73.5 — 2026-12-08
+- **Derrape, in English:** the livery hint says "Customise", the same British spelling as "Colour" right below it and the rest of the app.
+
+## 1.73.4 — 2026-12-08
+- **Derrape: rivals load faster and nobody is left out.** A rival's lap is downloaded once and kept on the phone, so opening Derrape again no longer downloads about 200 KB of laps; honest laps with a phone's late frame (Tomas and Sebastian) are no longer taken for a cheat and race as rivals again; and a slow race of over about three minutes now reaches the ranking.
+
+## 1.73.3 — 2026-12-08
+- **Ronda de procesos en la nube:** `processes.mjs check` vuelve a correr en las sesiones en la nube, que rechazan la API GraphQL de GitHub desde el 7 de diciembre; lee PR, issues y corridas por la API REST cuando hace falta (`tools/agents/gh-json.mjs`, con su test).
+
 ## 1.73.2 — 2026-12-07
 - **Weekly popularity PR shows the week's numbers**: its description now holds a table with each game's place and games finished this week beside last week's, and how it moved (internal).
 
