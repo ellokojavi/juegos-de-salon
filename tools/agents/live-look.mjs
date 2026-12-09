@@ -41,7 +41,6 @@ export const releaseSha = html => html.match(/<meta name="release" content="[^"]
 
 const git = (...a) => { try { return execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch (_) { return null; } };
 
-/** Whether the live site's release holds `merge` (the commit itself or one after it on main). */
 /**
  * The release a page shows: its own mark, or, for a page without one (a bridge that only redirects, as
  * /labs/mirrors/ after Fotón's rename: live-look waited 25 minutes in silence on it, 2026-12-08), the home
@@ -50,6 +49,7 @@ const git = (...a) => { try { return execFileSync('git', a, { encoding: 'utf8', 
 export const releaseOf = (pageHtml, homeHtml = '') => releaseSha(pageHtml) || releaseSha(homeHtml);
 const fresh = u => fetch(`${u}${u.includes('?') ? '&' : '?'}fresh=${Date.now()}`, { cache: 'no-store' }).then(r => r.text()).catch(() => '');
 
+/** Whether the live site's release holds `merge` (the commit itself or one after it on main). */
 async function holds(url, merge) {
   const html = await fresh(url);
   const live = releaseOf(html, releaseSha(html) ? '' : await fresh(`${SITE}/`));
