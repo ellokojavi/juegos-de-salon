@@ -105,11 +105,13 @@ export function clockAt(at = E2E_DAY) {
  * `clock`: true for E2E_DAY, a 'YYYY-MM-DD' or a time in ms, to pin every page's clock there
  * (clockAt); a script that opens a page that follows today must pass it (real-date.test.mjs).
  */
-export async function launch({ port: requested, dir, out, width = 390, height = 844, clock = null }) {
+export async function launch({ port: requested, dir, out, width = 390, height = 844, clock = null, ownSite = false }) {
   // A profile in `undefined/p` or `--part/p` stayed inside the worktree and blocked its cleanup (D-315)
   for (const [k, v] of [['dir', dir], ['out', out]]) if (v != null && !isFolder(String(v))) throw new Error(`launch: ${k} = "${v}" is not an output folder (use output() from tools/e2e/output.mjs)`);
-  // A SITE on this machine must serve this tree, not a leftover server from another worktree
-  await checkSiteOnce();
+  // A SITE on this machine must serve this tree, not a leftover server from another worktree. `ownSite`: a
+  // tool that never opens SITE (it serves its own copy or opens a file: og.mjs, icons.mjs, weekly.mjs) skips
+  // it; on 2026-12-08 og.mjs images stopped because nothing served the 8765 it never uses
+  if (!ownSite) await checkSiteOnce();
   const fixed = fixedPort(requested);
   mkdirSync(dir, { recursive: true });
   // The one from an earlier run with the same profile would name a port that is gone

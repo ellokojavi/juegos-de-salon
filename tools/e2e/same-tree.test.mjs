@@ -67,3 +67,14 @@ test('sameTree fails for another worktree that serves the same games.js but not 
     await assert.rejects(sameTree(site, mine), /serves another tree/);
   } finally { s.close(); }
 });
+
+test('a tool outside the e2e scripts that never opens SITE launches with ownSite (2026-12-08: og.mjs images stopped on an 8765 it never uses)', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const root = new URL('../../', import.meta.url);
+  const walk = d => readdirSync(new URL(d, root), { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(`${d}${e.name}/`) : e.name.endsWith('.mjs') && !e.name.endsWith('.test.mjs') ? [`${d}${e.name}`] : []);
+  const bad = walk('tools/').filter(f => !f.startsWith('tools/e2e/')).filter(f => {
+    const src = readFileSync(new URL(f, root), 'utf8');
+    return /await launch\(/.test(src) && !/\bSITE\b/.test(src) && !/ownSite: true/.test(src);
+  });
+  assert.deepEqual(bad, [], 'these launch Chrome without opening SITE: pass ownSite: true so the same-tree check does not stop them');
+});

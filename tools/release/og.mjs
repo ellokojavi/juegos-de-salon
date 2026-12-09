@@ -489,7 +489,7 @@ async function cmdImages() {
   let todo = [];
   try {
     // The canvas is 600×315 and cdp photographs at double: exactly 1200×630
-    const b = await launch({ port: CDP_PORT, dir: `${tmp}/profile`, out: tmp, width: WIDTH / 2, height: HEIGHT / 2 });
+    const b = await launch({ port: CDP_PORT, dir: `${tmp}/profile`, out: tmp, width: WIDTH / 2, height: HEIGHT / 2, ownSite: true });
     const prints = readFingerprints();
     // Only the ones that fell behind: retaking the rest only changes bytes and dirties the diff
     todo = process.argv.includes('--all') ? pages() : pages().filter(p => stale(p, prints));
@@ -578,7 +578,7 @@ async function cmdHeader() {
   await sleep(800);
   if (server.exitCode !== null) throw new Error(`port ${PORT} is taken: PORT=87xx node tools/release/og.mjs header`);
   try {
-    const b = await launch({ port: CDP_PORT, dir: `${tmp}/profile`, out: tmp, width: 600, height: 170 });
+    const b = await launch({ port: CDP_PORT, dir: `${tmp}/profile`, out: tmp, width: 600, height: 170, ownSite: true });
     await b.go(`http://localhost:${PORT}/marketing/share-cards/card.html?t=${Date.now()}&email&lang=es`, 1200);
     for (let i = 0; i < 20 && !(await b.evaluate(`document.body.dataset.ready === '1'`)); i++) await sleep(200);
     await sleep(300);
