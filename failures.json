@@ -9240,6 +9240,19 @@
       "date": "2026-12-09T19:08:11.492Z",
       "fix": null,
       "flaky": true
+    },
+    {
+      "run": 48417009496,
+      "check": "end-to-end",
+      "pr": 2275,
+      "branch": "solo-results-save-above",
+      "commit": "0ded8ff1d0e37f4f67dc6368be29f560edfa6ac9",
+      "test": "smoke.mjs",
+      "error": "✗ /labs/photon/launch is blank (1 characters of text)",
+      "signature": "6a91ced56b",
+      "date": "2026-12-09T22:22:56.657Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
