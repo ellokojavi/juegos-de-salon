@@ -4,8 +4,9 @@
  *
  * The beats:
  *   1. a neon tube draws itself round the screen, the page still whole inside;
- *   2. the page shakes, a small earthquake that grows (and the phone's vibrator, where there is one), and
- *      the game's black hole opens in the middle at its peak and takes the page in, piece by piece, the nearest first;
+ *   2. the page shakes, a small earthquake that grows (and the phone's vibrator, where there is one); at its
+ *      peak the game's black hole opens in the middle with the first line, the ground keeps trembling while
+ *      the line is read, and then the hole takes the page in, piece by piece, the nearest first;
  *   3. the hole shrinks to its cell, the tube closes in to the board's own, and the white hole gives the
  *      board out: stars, asteroids, mirrors, then the lantern slides in from the edge;
  *   4. the lantern fires: two stars lit, then a mirror the wrong way sends the light onto an asteroid;
@@ -27,7 +28,7 @@ import { UI } from '../../../assets/js/splash-launch.js';
 /** The beats, in ms. */
 // The opening takes its time (the owner, 2026-12-09: the first cut felt rushed from the menu to the board): each
 // step is seen before the next (`air` after the tube, `hold` on the hole alone in space)
-export const T = { tube: 1000, air: 300, quake: 1400, open: 700, fall: 1300, spread: 1300, hold: 550, settle: 900, fade: 400, piece: 170, flight: 380, lamp: 550, ready: 600, tip: 1500, loop: 3200 };
+export const T = { tube: 1000, air: 300, quake: 850, read: 1800, calm: 350, open: 700, fall: 1300, spread: 1300, hold: 550, settle: 900, fade: 400, piece: 170, flight: 380, lamp: 550, ready: 600, tip: 1500, loop: 3200 };
 export const TEXT = {
   taking: { es: 'Algo se está tragando los juegos…', en: 'Something is swallowing the games…', pt: 'Algo está engolindo os jogos…' },
   giving: { es: '…y devuelve uno nuevo.', en: '…and gives back a new one.', pt: '…e devolve um novo.' },
@@ -267,22 +268,33 @@ export function showPhotonLaunch({ page = document, lang = 'es', href = '../', t
 
   /* ---------- Beat 2: the page shakes, then goes in ---------- */
   const anims = [], unclipped = [], quakes = [];
-  /** How hard the ground shakes at `u` 0…1 of the quake: it grows to its peak at 0.6 (the hole opens), then dies down. */
-  const shakeAt = u => (u < 0.6 ? (u / 0.6) ** 2 : (1 - (u - 0.6) / 0.4) ** 2);
+  /**
+   * How hard the ground shakes `ms` into the quake: it grows to its peak (`quake`, when the hole opens and the
+   * line shows), keeps trembling a little lower while the line is read (`read`), then dies down (`calm`).
+   */
+  const shakeAt = ms => {
+    const { quake: q, read: r, calm: c } = times;
+    if (ms < q) return (ms / q) ** 2;
+    if (ms < q + r) return 0.6 + 0.4 * Math.max(0, 1 - (ms - q) / 300);
+    return 0.6 * Math.max(0, 1 - (ms - q - r) / c) ** 2;
+  };
   /**
    * The earthquake (the owner, 2026-12-09): the page trembles under the tube, which holds still, a few px at
    * most (never the whole screen: a big shake makes the owner dizzy), and the phone buzzes in bursts that
-   * grow. The vibrator only answers on Android, and only once the visitor has touched the page.
+   * grow and then keep on, softer, while the line is read. The vibrator only answers on Android, and only once
+   * the visitor has touched the page.
    */
   function quake() {
-    const keys = [];
-    for (let k = 0; k <= 36; k++) {
-      const u = k / 36, a = 5 * shakeAt(u);
-      keys.push({ offset: u, transform: `translate(${(a * Math.sin(u * 61)).toFixed(2)}px, ${(a * 0.7 * Math.cos(u * 83)).toFixed(2)}px) rotate(${(a * 0.05 * Math.sin(u * 47)).toFixed(3)}deg)` });
+    const total = times.quake + times.read + times.calm, n = Math.round(total / 38), keys = [];
+    for (let k = 0; k <= n; k++) {
+      const ms = k / n * total, a = 5 * shakeAt(ms), w = ms / 1000;
+      keys.push({ offset: k / n, transform: `translate(${(a * Math.sin(w * 43.6)).toFixed(2)}px, ${(a * 0.7 * Math.cos(w * 59.3)).toFixed(2)}px) rotate(${(a * 0.05 * Math.sin(w * 33.6)).toFixed(3)}deg)` });
     }
-    for (const n of page.body.children) if (n !== layer && !['SCRIPT', 'STYLE'].includes(n.tagName)) quakes.push(n.animate(keys, { duration: times.quake, easing: 'linear' }));
-    const q = times.quake / 1400;
-    try { navigator.vibrate?.([30, 90, 40, 80, 60, 60, 90, 40, 140, 30, 220, 60, 80].map(v => Math.round(v * q))); } catch (_) { /* no vibrator */ }
+    for (const node of page.body.children) if (node !== layer && !['SCRIPT', 'STYLE'].includes(node.tagName)) quakes.push(node.animate(keys, { duration: total, easing: 'linear' }));
+    // the buzz: bursts that grow to the peak, then short ones while the line is read
+    const q = times.quake / 850, grow = [30, 70, 40, 60, 60, 40, 90, 30, 180, 250].map(v => Math.round(v * q)), hum = [];
+    for (let t = 250; t + 190 <= times.read; t += 190) hum.push(50, 140);
+    try { navigator.vibrate?.([...grow, ...hum]); } catch (_) { /* no vibrator */ }
   }
   function swallow() {
     const doc = page, win = doc.defaultView;
@@ -363,10 +375,11 @@ export function showPhotonLaunch({ page = document, lang = 'es', href = '../', t
     await wait(times.tube + times.air);
     // 2. the ground shakes, the hole opens at the quake's peak, and the page goes in
     quake();
-    await wait(times.quake * 0.6);
+    await wait(times.quake);
     tw('holeS', 1, times.open, outBack);
     say(pick(TEXT.taking, lang));
-    await wait(Math.max(times.open * 0.5, times.quake * 0.4));
+    // the line is read while the ground keeps trembling; only then the page goes in
+    await wait(times.read + times.calm);
     swallow();
     await wait(times.spread + times.fall * 0.75);
     back.classList.add('on');
