@@ -48,6 +48,7 @@ export const FLAGS = {
   'aletazo': '🐤 Aletazo: the game, on the home page, the search and new cups (D-517\'s way), launched 2026-11-09 at 00:00 Pacific',
   'dominorama-corner-labels': '🎲 Dominorama: each zone\'s rule as a big number in its corner, filled with the zone\'s color, instead of the small diamond',
   'sudoku-big-keys': '#️⃣ Sudoku: the number pad on two rows of bigger keys, for fat fingers',
+  'sudoku-small-phone': '#️⃣ Sudoku on a small phone (320×568): the cover\'s demo board big enough to read, and the 9×9 board with its four buttons above the fold',
   'sudoku': '#️⃣ Sudoku: the game, on the home page, the search and new cups (D-517\'s way), launching 2026-11-11 at 21:00 Pacific',
   'memory': '👀 Memorice: the game, on the home page, the search and new cups (D-517\'s way); its launch date is the owner\'s to pick',
   'dominorama': '🎲 Dominorama: the game, on the home page, the search and new cups (D-517\'s way); prepared, not launched: the owner picks the date',

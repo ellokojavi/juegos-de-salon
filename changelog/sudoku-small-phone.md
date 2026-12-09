@@ -1,0 +1,3 @@
+level: patch
+
+- **Labs · Sudoku en teléfonos chicos (flag `sudoku-small-phone`):** on a small phone (320×568) the cover's demo board, the one that fills itself, is 144 px wide instead of 66, so its numbers can be read, with «Empezar» still above the fold; where the cover carries more (Uno al día's note) the board gives up only what the button needs. On the board, the 9×9 with its number pad and its four buttons (Notas, Deshacer, Pista, Rendirse) fits without scrolling on phones up to 700 px tall: the buttons go in one row, each word under its emoji, and the board takes the height that is left. Testers only until the owner publishes it from its /labs/ card.
