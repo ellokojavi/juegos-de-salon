@@ -19,7 +19,7 @@ import { SFX, soundToggle, initSound } from '../assets/js/sound.js';
 import { trackStart, versionOf, releaseOf, countryOf, trackVisit, trackFinish } from '../assets/js/transport/stats.js';
 import { gameIcon, withIcon, textWithIcon } from '../assets/js/game-icon.js';
 import { gameById, MODO_UNO_AL_DIA, slugDe, idDeSlug, esNuevo, FIRST_VARIANT_TABLES, DUEL_VERSIONS, DUEL_VERSION_GAME } from '../assets/js/games.js';
-import { flag, flagGuess, labHere } from '../assets/js/flags.js';
+import { flag, labHere } from '../assets/js/flags.js';
 import { factsLine } from '../assets/js/how-to-play-facts.js';
 import { shareGrid } from '../assets/js/share-grid.js';
 import { backGuard } from '../assets/js/back-guard.js';
@@ -2280,30 +2280,21 @@ function practica(id, varianteElegida = null) {
   // Tango scored by time on its own page: the cover says so too (lab: #seccion-tango-time, D-572)
   if (Jr.puntajeTiempo) flag('tango-time').then(on => { const x = on && document.getElementById('como-puntaje'); if (x) x.textContent = Jr.puntajeTiempo; }, () => {});
   // The cover's anatomy (C-22, D-639): the game's line under its title, and its icon beside a title that sits
-  // under an animation. Not in Uno al día or a duel, whose cover has its own line. lab: #seccion-cover-anatomy
+  // under an animation. Not in Uno al día or a duel, whose cover has its own line.
   if (SUELTO && !HOY && !DUELO) {
-    const dress = on => {
-      const hero = body.querySelector('.intro-hero'), title = hero?.querySelector('.display');
-      if (!title) return;
-      hero.querySelectorAll('[data-anatomy]').forEach(x => x.remove());
-      // An icon the animation carries on top of itself (Sudoku) gives way to the one beside the title
-      const onStage = hero.querySelector('[aria-hidden="true"] > img');
-      if (onStage) onStage.hidden = !!on;
-      if (!on) return;
-      // Beside the title, at its height, when the game brings an animation and shows no icon of its own
-      const apart = x => !x.closest('[aria-hidden="true"]');   // not a piece of the animation
-      const drawn = !!hero.querySelector('img:not([hidden])') || [...hero.querySelectorAll('svg, [class*="logo"], [class*="icon"]')].some(apart)
-        || [...hero.querySelectorAll('span')].some(x => apart(x) && !x.children.length && /^\p{Extended_Pictographic}/u.test(x.textContent.trim()));
-      if (mod.portada && !drawn) title.prepend(gameIcon(J, { class: 'titulo-icono' }), Object.assign(document.createElement('span'), { textContent: ' ' }));
-      title.querySelectorAll('.titulo-icono, .titulo-icono + span').forEach(x => { x.dataset.anatomy = '1'; });
-      // The line that says what the game is, unless its own title already carries one
-      const line = gameById(id)?.tagline?.[LANG] || gameById(id)?.tagline?.es;
-      const has = [...hero.querySelectorAll('p')].some(p => apart(p) && !p.querySelector('a') && p.textContent.trim().length >= 12);
-      if (line && !has) (title.closest('h1, h2, h3, p') || title).after(el('p', { class: 'muted cover-tagline', 'data-anatomy': '1' }, line));
-    };
-    // Drawn at once with this phone's last answer, so the cover does not jump; the flag's answer decides
-    dress(flagGuess('cover-anatomy'));
-    flag('cover-anatomy').then(dress, () => {});
+    const hero = body.querySelector('.intro-hero'), title = hero.querySelector('.display');
+    // An icon the animation carries on top of itself (Sudoku) gives way to the one beside the title
+    const onStage = hero.querySelector('[aria-hidden="true"] > img');
+    if (onStage) onStage.hidden = true;
+    // Beside the title, at its height, when the game brings an animation and shows no icon of its own
+    const apart = x => !x.closest('[aria-hidden="true"]');   // not a piece of the animation
+    const drawn = !!hero.querySelector('img:not([hidden])') || [...hero.querySelectorAll('svg, [class*="logo"], [class*="icon"]')].some(apart)
+      || [...hero.querySelectorAll('span')].some(x => apart(x) && !x.children.length && /^\p{Extended_Pictographic}/u.test(x.textContent.trim()));
+    if (mod.portada && !drawn) title.prepend(gameIcon(J, { class: 'titulo-icono' }), Object.assign(document.createElement('span'), { textContent: ' ' }));
+    // The line that says what the game is, unless its own title already carries one
+    const line = gameById(id)?.tagline?.[LANG] || gameById(id)?.tagline?.es;
+    const has = [...hero.querySelectorAll('p')].some(p => apart(p) && !p.querySelector('a') && p.textContent.trim().length >= 12);
+    if (line && !has) (title.closest('h1, h2, h3, p') || title).after(el('p', { class: 'muted cover-tagline' }, line));
   }
   // A game's own page: Instrucciones and Entrar as dialogs, no game chip on top (lab: #seccion-cover-dialogs)
   if (SUELTO) coverWithDialogs(body, { lang: LANG, alTocar: () => SFX.tap() });

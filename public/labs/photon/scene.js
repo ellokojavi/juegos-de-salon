@@ -2,7 +2,7 @@
  * Fotón's drawing: all on the canvas, no image files, in the site's flat neon with Cosmic Marble's
  * depth (a glowing tube round the board, soft shadows under what floats, light that spills).
  *
- * Deep space behind (a gradient per stage, drifting nebulae, two layers of twinkling stars, a comet now
+ * Deep space behind, going by as if we travelled through it (a gradient per stage, drifting nebulae, two layers of twinkling stars, a comet now
  * and then) under a faint grid; the board framed by a neon tube in the stage's colour; the lantern, a
  * dark capsule with a glowing lens and chevrons that say where it fires; the stars to light, pale
  * outlines in a turning dashed ring that burst into gold; asteroids, each its own rock, slowly rocking;
@@ -68,6 +68,15 @@ export function escena(canvas, { view = null } = {}) {
   const K = (c, r) => c + r * COLS;
 
   /* ---------------- Space ---------------- */
+  /*
+   * We travel through space (the owner, 2026-12-09: slow, but you notice it): everything behind the board drifts
+   * down and a little left, each layer at its own speed by how far it is (parallax), and wraps round out of
+   * sight: the nebulae 0.03 cells a second, the planet 0.06, the far stars 0.14, the near ones 0.32. The board,
+   * its grid and its pieces stay put. Still under reduced motion.
+   */
+  const DRIFT = [-0.24, 0.97];
+  const wrap = (v, lo, hi) => lo + ((((v - lo) % (hi - lo)) + (hi - lo)) % (hi - lo));
+  const travel = speed => (reducedMotion ? 0 : clock * speed);
   function space(stage) {
     const [a, b, c] = SKIES[stage % SKIES.length];
     const g = ctx.createLinearGradient(0, 0, 0, X(ROWS));
@@ -77,7 +86,7 @@ export function escena(canvas, { view = null } = {}) {
     ctx.globalCompositeOperation = 'lighter';
     const clouds = [[1.2, 1.6, 2.6, C.pink, 0.13, 0.05], [4.8, 4.2, 3.1, C.cyan, 0.1, 0.037], [2.2, 6.8, 2.8, C.purple, 0.2, 0.043]];
     clouds.forEach(([x, y, r, col, al, sp], i) => {
-      const cx = X(x + Math.sin(clock * sp + i * 2) * 0.5), cy = X(y + Math.cos(clock * sp * 1.3 + i) * 0.4);
+      const d = travel(0.03), cx = X(wrap(x + DRIFT[0] * d + Math.sin(clock * sp + i * 2) * 0.5, -r, COLS + r)), cy = X(wrap(y + DRIFT[1] * d + Math.cos(clock * sp * 1.3 + i) * 0.4, -r, ROWS + r));
       const n = ctx.createRadialGradient(cx, cy, 0, cx, cy, X(r));
       n.addColorStop(0, col); n.addColorStop(1, 'transparent');
       ctx.globalAlpha = al; ctx.fillStyle = n; ctx.fillRect(0, 0, X(COLS), X(ROWS));
@@ -85,11 +94,11 @@ export function escena(canvas, { view = null } = {}) {
     ctx.globalAlpha = 1;
     planet(stage);
     ctx.globalCompositeOperation = 'lighter';
-    // Stars: the far ones still, the near ones sliding a little, all twinkling
+    // Stars: two layers going by, the near ones faster, all twinkling
     ctx.fillStyle = '#ffffff';
     for (const s of sky) {
-      const tw = 0.45 + 0.55 * Math.sin(clock * (s.far ? 1.1 : 1.9) + s.ph);
-      const x = X((s.x + (s.far ? 0 : clock * 0.012)) % COLS), y = X(s.y), r = X(s.s) * (s.far ? 0.7 : 1.15);
+      const tw = 0.45 + 0.55 * Math.sin(clock * (s.far ? 1.1 : 1.9) + s.ph), d = travel(s.far ? 0.14 : 0.32);
+      const x = X(wrap(s.x + DRIFT[0] * d, -0.2, COLS + 0.2)), y = X(wrap(s.y + DRIFT[1] * d, -0.2, ROWS + 0.2)), r = X(s.s) * (s.far ? 0.7 : 1.15);
       ctx.globalAlpha = (s.far ? 0.35 : 0.75) * (0.4 + 0.6 * tw);
       ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
       if (!s.far && s.s > 0.034) { ctx.fillRect(x - r * 3, y - r * 0.25, r * 6, r * 0.5); ctx.fillRect(x - r * 0.25, y - r * 3, r * 0.5, r * 6); }
@@ -107,11 +116,12 @@ export function escena(canvas, { view = null } = {}) {
     ctx.strokeStyle = 'rgba(255,255,255,0.055)'; ctx.lineWidth = Math.max(1, X(0.012));
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { ctx.beginPath(); ctx.roundRect(X(c + 0.06), X(r + 0.06), X(0.88), X(0.88), X(0.16)); ctx.stroke(); }
   }
-  /** A ringed planet far away, in a corner that changes with the stage: half in shadow, its ring tilted. */
+  /** A ringed planet far away, starting in a corner that changes with the stage and drifting by: half in shadow, its ring tilted. */
   function planet(stage) {
     const spots = [[4.9, 6.6, 0.62], [1.1, 6.9, 0.5], [5.0, 1.3, 0.55], [0.9, 1.2, 0.66], [4.7, 4.1, 0.46]], tints = [C.purple, C.cyan, C.pink, C.orange, C.lime];
-    const [x, y, r] = spots[stage % spots.length], col = tints[stage % tints.length];
-    ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.translate(X(x), X(y + Math.sin(clock * 0.2) * 0.04)); ctx.rotate(-0.42);
+    const [x0, y0, r] = spots[stage % spots.length], col = tints[stage % tints.length], d = travel(0.06), m = r * 1.9;
+    const x = wrap(x0 + DRIFT[0] * d, -m, COLS + m), y = wrap(y0 + DRIFT[1] * d, -m, ROWS + m);
+    ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.translate(X(x), X(y)); ctx.rotate(-0.42);
     ctx.globalAlpha = 0.36;
     const ringHalf = front => { ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = X(0.05); ctx.beginPath(); ctx.ellipse(0, 0, X(r * 1.75), X(r * 0.42), 0, front ? 0 : Math.PI, front ? Math.PI : TAU); ctx.stroke(); };
     ringHalf(false);
@@ -641,8 +651,9 @@ export function escena(canvas, { view = null } = {}) {
   /**
    * One frame. `s`: { level, mirrors: [[c, r, d]…], beam: { tr, t, ghost?, alpha? } | null, lit: Set of
    * star indexes, hint: [c, r, d] | null, ghost: { c, r, d, ok } | null (a mirror being dragged), off: it
-   * would go back to the tray (the frame turns red), floating: { x, y, d } | null (a mirror gliding in, for the
-   * demos), stage, idle: the lantern waits }.
+   * would go back to the tray (the frame turns red), floating: { x, y, d, lift?, turn? } | null (a mirror carried in, for the
+   * demos), drag: { hand: { x, y, alpha }, cell: [c, r] | null } | null (the demos' hand dragging a mirror, and
+   * the cell it will land on), stage, idle: the lantern waits }.
    */
   function draw(s) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -680,7 +691,30 @@ export function escena(canvas, { view = null } = {}) {
     // the lit stars over the beam, so the light goes into them
     if (s.beam && !s.beam.ghost) L.stars.forEach(([c, r], i) => { if (s.lit && s.lit.has(i)) star(c, r, i, true); });
     lantern(L.emitter[0], L.emitter[1], L.emitter[2], !!s.idle);
-    if (s.floating) mirror(s.floating.x, s.floating.y, s.floating.d, { scale: 1.08 });
+    if (s.drag && s.drag.cell) {
+      // the demo's drag: the cell the mirror will land on, green, as the game's own drag
+      const [c, r] = s.drag.cell; ctx.save(); ctx.globalAlpha = 0.28; ctx.fillStyle = C.lime; ctx.beginPath(); ctx.roundRect(X(c + 0.06), X(r + 0.06), X(0.88), X(0.88), X(0.16)); ctx.fill();
+      ctx.globalAlpha = 0.9; ctx.strokeStyle = C.lime; ctx.lineWidth = X(0.04); ctx.stroke(); ctx.restore();
+    }
+    if (s.floating) {
+      const lift = s.floating.lift ?? 0;
+      if (lift > 0) {
+        // lifted off the board: its shadow falls further and softer
+        ctx.save(); ctx.translate(X(s.floating.x + 0.12 * lift), X(s.floating.y + 0.28 * lift)); ctx.rotate((s.floating.d ? 1 : -1) * Math.PI / 4 + (s.floating.turn || 0));
+        ctx.filter = `blur(${X(0.05 + 0.06 * lift)}px)`; ctx.fillStyle = `rgba(0,0,0,${0.45 - 0.15 * lift})`;
+        ctx.beginPath(); ctx.roundRect(X(-0.5), X(-0.1), X(1), X(0.2), X(0.1)); ctx.fill(); ctx.restore();
+      }
+      mirror(s.floating.x, s.floating.y, s.floating.d, { scale: s.floating.lift === undefined ? 1.08 : 1 + 0.14 * lift, turn: s.floating.turn || 0 });
+    }
+    if (s.drag && s.drag.hand.alpha > 0) {
+      // the hand dragging it: a 👆, its fingertip on the point, a soft shadow under it
+      const { x, y, alpha } = s.drag.hand;
+      ctx.save(); ctx.globalAlpha = alpha; ctx.translate(X(x), X(y)); ctx.rotate(-0.25); ctx.scale(0.92, 0.92);
+      ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = X(0.12); ctx.shadowOffsetY = X(0.06);
+      ctx.font = `${X(1.15)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText('👆', X(0.05), X(-0.1));
+      ctx.restore();
+    }
     if (s.ghost) {
       // the dragged mirror, snapped to its cell: a green cell where it fits, a red one where it does not
       const { c, r, d, ok } = s.ghost, col = ok ? C.lime : C.red;

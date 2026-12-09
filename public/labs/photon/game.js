@@ -483,12 +483,18 @@ function frame(now) {
 document.addEventListener('visibilitychange', () => { last = performance.now(); });
 
 /*
- * A board lighting itself (the cover's demo, and on the result each stage left dark): the answer's
- * mirrors glide in one by one, the lantern fires, the stars light, and after a moment it starts over.
+ * A board lighting itself (the cover's demo, and on the result each stage left dark): a hand drags the
+ * answer's mirrors in one by one, the lantern fires, the stars light, and after a moment it starts over.
+ * Each mirror is dragged as the game drags one on a phone (the owner chose it, 2026-12-09, over a hand on
+ * top of the mirror and a bare touch mark; the old glide looked like a browser effect, not a hand): a 👆
+ * comes up from under the board with the mirror floating a cell above its fingertip, lifted (bigger, its
+ * shadow further) and leaning with the motion, speeding up and slowing down as a hand does; the cell it will
+ * land on turns green as the game's; there it lets go, the mirror settles and pops, and the hand leaves.
  * Under reduced motion the result's one stays still, with its answer on and its beam drawn.
  */
-const GLIDE = 0.7, PAUSE = 0.25;
+const DRAG_IN = 0.95, DRAG_DROP = 0.18, DRAG_OUT = 0.45, DRAG_REST = 0.15;
 const easeOut = x => 1 - (1 - x) ** 3;
+const easeInOut = x => x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2;
 function loadPlayback(pb, lv, stage = 0) {
   Object.assign(pb, { level: lv, stage, mirrors: [], k: 0, t: 0, beam: null, lit: new Set(), wait: 0 });
   pb.scene.reset(true);
@@ -498,14 +504,28 @@ function stepPlayback(pb, dt, onDone) {
   if (!pb.level) return;
   if (reducedMotion && pb.still) { pb.scene.draw(pb); return; }
   pb.scene.tick(dt);
-  let floating = null;
+  let floating = null, drag = null;
   if (!pb.beam) {
-    const goal = pb.level.solution[pb.k];
-    pb.t += dt;
-    const k = Math.min(1, pb.t / GLIDE), e = easeOut(k), fromX = goal[0] + 0.5 + (pb.k % 2 ? -1.5 : 1.5), fromY = ROWS + 0.8;
-    if (k < 1) floating = { x: fromX + (goal[0] + 0.5 - fromX) * e, y: fromY + (goal[1] + 0.5 - fromY) * e - Math.sin(k * Math.PI) * 0.9, d: goal[2] };
-    else if (pb.mirrors.length === pb.k) { pb.mirrors.push([...goal]); pb.scene.placed(goal[0], goal[1]); }
-    if (pb.t >= GLIDE + PAUSE) {
+    const goal = pb.level.solution[pb.k], t = (pb.t += dt), side = pb.k % 2 ? 1 : -1;
+    const gx = goal[0] + 0.5, gy = goal[1] + 0.5, sx = gx - side * 1.2, sy = ROWS + 1.6;
+    // the fingertip's way: from under the board to a cell below the goal, bent a little; the mirror a cell above it
+    const at = k => { const e = easeInOut(Math.min(1, Math.max(0, k))); return [sx + (gx - sx) * e + Math.sin(e * Math.PI) * 0.6 * side, sy + (gy + 1 - sy) * e]; };
+    let hand = { x: gx, y: gy + 1, alpha: 1 }, lift = 0;
+    if (t < DRAG_IN) {
+      const [hx, hy] = at(t / DRAG_IN), [mx, my] = at((t - 0.035) / DRAG_IN);   // the mirror trails the finger a hair
+      hand = { x: hx, y: hy, alpha: 1 }; lift = 1;
+      floating = { x: mx, y: my - 1, d: goal[2], lift, turn: (hx - mx) * 0.4 };
+    } else if (t < DRAG_IN + DRAG_DROP) {
+      lift = 1 - (t - DRAG_IN) / DRAG_DROP;
+      floating = { x: gx, y: gy, d: goal[2], lift, turn: 0 };
+    } else {
+      if (pb.mirrors.length === pb.k) { pb.mirrors.push([...goal]); pb.scene.placed(goal[0], goal[1]); }
+      const o = Math.min(1, (t - DRAG_IN - DRAG_DROP) / DRAG_OUT);
+      hand = { x: gx + o * 0.5 * side, y: gy + 1 + o * 0.9, alpha: 1 - o };
+    }
+    const near = floating && Math.hypot(floating.x - gx, floating.y - gy) < 1.3;
+    drag = { hand, cell: near ? [goal[0], goal[1]] : null };
+    if (t >= DRAG_IN + DRAG_DROP + DRAG_OUT + DRAG_REST) {
       pb.k++; pb.t = 0;
       if (pb.k >= pb.level.solution.length) { pb.beam = { tr: trace(pb.level, pb.mirrors), t: 0, at: 0 }; pb.scene.fire(); }
     }
@@ -515,7 +535,7 @@ function stepPlayback(pb, dt, onDone) {
     while (pb.beam.at < ev.length && ev[pb.beam.at].t <= pb.beam.t) { const e = ev[pb.beam.at++]; if (e.type === 'star') pb.lit.add(e.i); play(e, pb.scene, true); }
     if (pb.beam.t >= pb.beam.tr.T + 1) { pb.beam.done = true; pb.scene.celebrate(pb.level); }
   } else if ((pb.wait += dt) > 2.2) onDone();
-  pb.scene.draw({ level: pb.level, mirrors: pb.mirrors, beam: pb.beam, lit: pb.lit, floating, stage: pb.stage, idle: !pb.beam });
+  pb.scene.draw({ level: pb.level, mirrors: pb.mirrors, beam: pb.beam, lit: pb.lit, floating, drag, stage: pb.stage, idle: !pb.beam });
 }
 /*
  * The instructions' pictures (the owner, 2026-12-08): each step shows itself, animated, in a few cells of

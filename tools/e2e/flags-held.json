@@ -65,6 +65,9 @@
   "splash-lock": {
     "state": "off"
   },
+  "sudoku-small-phone": {
+    "state": "off"
+  },
   "solo-result-compact": {
     "state": "off"
   }
