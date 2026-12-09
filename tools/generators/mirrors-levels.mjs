@@ -6,9 +6,10 @@
  *
  * Each level is built forwards from a working board: a lantern on the edge, the tier's prism and
  * wormholes, a few asteroids, then the mirrors one by one on cells the beam crosses, so the answer
- * exists. The stars go on that beam. Then the exact search of engine.js (`solve`) looks for another
+ * exists. The stars go on that beam, never before its first bounce. Then the exact search of engine.js (`solve`) looks for another
  * way to light them all; while there is one, the level gets an asteroid on that other beam (or a star
  * it misses), until the answer is the only one. A level that needs too many asteroids is dropped.
+ * Each tier draws DRAWS boards for every level it keeps and keeps the hardest (`hardness`).
  */
 import fs from 'node:fs';
 import { COLS, ROWS, DX, DY, inside, trace, solve, sameMirrors, fixedMap } from '../../public/labs/mirrors/engine.js';
@@ -16,12 +17,14 @@ import { COLS, ROWS, DX, DY, inside, trace, solve, sameMirrors, fixedMap } from 
 const OUT = new URL('../../public/labs/mirrors/levels.js', import.meta.url);
 /** What each tier asks: its label is in rules.js (`difficulty`). */
 export const TIERS = {
-  1: { mirrors: 1, stars: [1, 2], rocks: [1, 3] },
-  2: { mirrors: 2, stars: [2, 3], rocks: [1, 5] },
-  3: { mirrors: 3, stars: [3, 4], rocks: [2, 7] },
-  4: { mirrors: 3, stars: [3, 5], rocks: [2, 7], prism: 1 },
-  5: { mirrors: 4, stars: [4, 5], rocks: [3, 9], prism: 1, portal: 1 },
+  1: { mirrors: 2, stars: [1, 2], rocks: [1, 5] },
+  2: { mirrors: 3, stars: [2, 3], rocks: [2, 7] },
+  3: { mirrors: 4, stars: [2, 3], rocks: [2, 9] },
+  4: { mirrors: 4, stars: [3, 4], rocks: [2, 9], prism: 1 },
+  5: { mirrors: 5, stars: [3, 4], rocks: [3, 10], prism: 1, portal: 1 },
 };
+/** How many boards each tier draws for every level it keeps: the hardest of them stay (`hardness`). */
+const DRAWS = 25;
 
 function seeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const K = (c, r) => c + r * COLS;
@@ -62,7 +65,9 @@ function attempt(tier, rnd) {
   for (const a of ms) for (const b of ms) if (a !== b && Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1) return null;
   level.solution = ms.map(m => [...m]).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
   // The stars on the beam: one on its last stretch, the others spread by when the light gets there
-  const onBeam = t.cells.filter(([c, r]) => !ms.some(m => m[0] === c && m[1] === r)).sort((a, b) => a[2] - b[2]);
+  const firstBounce = t.events.find(e => e.type === 'mirror' || e.type === 'prism')?.t ?? Infinity;
+  const onBeam = t.cells.filter(([c, r, tc]) => tc > firstBounce && !ms.some(m => m[0] === c && m[1] === r)).sort((a, b) => a[2] - b[2]);
+  if (!onBeam.length) return null;
   const want = int(...spec.stars);
   const last = onBeam[onBeam.length - 1];
   level.stars.push([last[0], last[1]]);
@@ -86,13 +91,43 @@ function attempt(tier, rnd) {
     const ot = trace(level, other), theirs = ot.cells.filter(([c, r]) => !beam.has(K(c, r)) && !ms.some(m => m[0] === c && m[1] === r));
     const mine = onBeam.filter(([c, r]) => !ot.cells.some(o => o[0] === c && o[1] === r) && !other.some(m => m[0] === c && m[1] === r)
       && !level.stars.some(s => s[0] === c && s[1] === r));
-    if (mine.length && level.stars.length < spec.stars[1] && (rnd() < 0.5 || !theirs.length || level.rocks.length >= spec.rocks[1])) {
+    if (mine.length && level.stars.length < spec.stars[1] && (rnd() < 0.25 || !theirs.length || level.rocks.length >= spec.rocks[1])) {
       const [c, r] = pick(mine); level.stars.push([c, r]);
     } else if (theirs.length && level.rocks.length < spec.rocks[1]) {
       const [c, r] = pick(theirs); level.rocks.push([c, r]);
     } else return null;
   }
   return null;
+}
+
+/**
+ * How hard a board reads: every way to place up to its mirrors with the light touching all of them,
+ * walked as solve() walks it. A way that lights all the stars but one is a dead end that looks like the
+ * answer until the last mirror (the best measure of a good puzzle); the stretches of the answer's beam
+ * with no star on them are guessed, not read; and the ways tried at all count a little.
+ */
+export function hardness(level) {
+  const seen = new Set(), canon = ms => ms.map(m => m.join(',')).sort().join(';');
+  let near = 0, nodes = 0;
+  const need = level.stars.length;
+  (function go(ms) {
+    const k = canon(ms);
+    if (seen.has(k)) return;
+    seen.add(k);
+    const t = trace(level, ms);
+    if (t.live.length < ms.length) return;
+    nodes++;
+    if (!t.won && need > 1 && t.lit.length >= need - 1) near++;
+    if (ms.length >= level.mirrors) return;
+    const first = new Map();
+    for (const e of t.events) if (e.type === 'mirror' && !first.has(e.i)) first.set(e.i, e.t);
+    const after = Math.max(0, ...first.values());
+    for (const [c, r, tc] of t.cells) if (tc >= after) for (const d of [0, 1]) go([...ms, [c, r, d]]);
+  })([]);
+  const ev = trace(level, level.solution).events, stretches = [0];
+  for (const e of ev) { if (e.type === 'mirror' || e.type === 'prism' || e.type === 'portal') stretches.push(0); if (e.type === 'star') stretches[stretches.length - 1]++; }
+  const silent = stretches.filter(n => !n).length;
+  return { near, nodes, silent, score: near + 4 * silent + nodes / 200 };
 }
 
 function check(pool) {
@@ -112,19 +147,23 @@ if (process.argv[2] === 'check') {
 } else if (import.meta.url === `file://${process.argv[1]}`) {
   const per = Number(process.argv[2]) || 12, seed = Number(process.argv[3]) || 1, rnd = seeded(seed), pool = [];
   for (const tier of Object.keys(TIERS).map(Number)) {
-    const seen = new Set();
+    const seen = new Set(), drawn = [];
     let tries = 0;
-    for (let n = 0; n < per;) {
-      if (++tries > 200000) throw new Error(`tier ${tier}: no level after ${tries} tries`);
+    while (drawn.length < per * DRAWS) {
+      if (++tries > 5000000) throw new Error(`tier ${tier}: ${drawn.length} boards after ${tries} tries`);
       const L = attempt(tier, rnd);
       if (!L) continue;
       const sig = JSON.stringify([L.emitter, L.solution]);
       if (seen.has(sig)) continue;
       seen.add(sig);
       L.stars.sort((a, b) => a[1] - b[1] || a[0] - b[0]); L.rocks.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
-      pool.push({ id: `t${tier}-${++n}`, ...L });
+      drawn.push({ L, h: hardness(L) });
     }
-    console.log(`tier ${tier}: ${per} levels in ${tries} tries`);
+    drawn.sort((a, b) => b.h.score - a.h.score);
+    const kept = drawn.slice(0, per);
+    kept.forEach(({ L }, i) => pool.push({ id: `t${tier}-${i + 1}`, ...L }));
+    const avg = k => (kept.reduce((s, d) => s + d.h[k], 0) / per).toFixed(1);
+    console.log(`tier ${tier}: the ${per} hardest of ${drawn.length} boards (${tries} tries): ${avg('near')} dead ends, ${avg('silent')} silent stretches, ${avg('nodes')} ways`);
   }
   if (!check(pool)) process.exit(1);
   const body = pool.map(L => '  ' + JSON.stringify(L)).join(',\n');

@@ -32,7 +32,7 @@ first time it shows up (the help line under the board), and nothing here needs a
   stage 4 a **prism**, which lets the beam through and also turns it as a mirror would (the bright line
   across it shows which way); on stage 5 two **portals**, cyan and pink: in by one, out by the other,
   going the same way.
-- **The mirrors:** each stage gives one to four, waiting in the tray under the board. They are placed
+- **The mirrors:** each stage gives two to five, waiting in the tray under the board. They are placed
   **by dragging, as Artefactos' parts** (the owner, 2026-12-08): press a mirror of the tray and drag it
   onto the board; it floats as a ghost snapped to the grid, over a green cell where it fits and a red one
   where it does not (a fixed piece or another mirror), lifted about a cell above the finger on a touch
@@ -58,11 +58,14 @@ first time it shows up (the help line under the board), and nothing here needs a
 
   | Stage | Label | Mirrors | New on the board |
   |---|---|---|---|
-  | 1 | Fácil | 1 | |
-  | 2 | Fácil + | 2 | |
-  | 3 | Medio | 3 | |
-  | 4 | Difícil | 3 | the prism: «El prisma divide la luz en dos.» |
-  | 5 | Experto | 4 | the prism and the portals: «Un portal lleva la luz al otro.» |
+  | 1 | Fácil | 2 | |
+  | 2 | Fácil + | 3 | |
+  | 3 | Medio | 4 | |
+  | 4 | Difícil | 4 | the prism: «El prisma divide la luz en dos.» |
+  | 5 | Experto | 5 | the prism and the portals: «Un portal lleva la luz al otro.» |
+
+  The owner asked for levels «sustancialmente más difíciles» (2026-12-08): one more mirror per stage,
+  fewer stars, and only the hardest boards of each tier (below).
 
   The first game of the day draws its five stages with the day's seed, the same for everyone; «Jugar
   otra vez» draws another five. The clock runs while placing and lighting, stops while a stage's
@@ -96,11 +99,19 @@ scored, the clock; C-6); a reload offers to continue from the start of that stag
 `node tools/generators/mirrors-levels.mjs [perTier=12] [seed=1]` writes `levels.js`: 60 levels, twelve
 per tier. Each is built forwards from a working board: the lantern on the edge, the tier's prism and
 portals on its beam, a few asteroids, then the mirrors one by one on cells the beam crosses, never two
-side by side; the stars go on that beam, one on its last stretch. Then `solve()` (engine.js) looks for
+side by side; the stars go on that beam, one on its last stretch and none before its first bounce (a
+star straight out of the lantern gives the first mirror away). Then `solve()` (engine.js) looks for
 any other way to light them all: it is exact, because a mirror only matters on a cell the beam crosses,
 so the search walks the beam one mirror at a time in the order the light meets them. While another
 answer exists, the level gets an asteroid on that other beam, or a star it misses, until the answer is
-the only one; a level that would need too many is dropped. `… check` re-verifies the pool, and
+the only one (an asteroid three times out of four: a star more makes it easier); a level that would
+need too many is dropped. **Only the hardest stay:** each tier draws 25 boards for every level it keeps
+and keeps the 12 with the highest `hardness`: the ways to place the mirrors that light every star but
+one (dead ends that look like the answer until the last mirror), plus four per stretch of the answer's
+beam with no star on it (guessed, not read), plus a little for every way there is to try. Against the
+first pool (PR 2238) the dead ends went from 1 / 6 / 10 / 15 / 25 per tier to 23 / 76 / 136 / 181 / 290,
+and the silent stretches from 0.7–3.2 to 1.0–5.8. The search only adds a mirror the light meets after
+the last one it met (the beam up to there is the same), so five mirrors stay instant. `… check` re-verifies the pool, and
 `engine.test.mjs` does the same for every level on every run of the tests.
 
 ## The look (`scene.js`)
@@ -133,6 +144,7 @@ running out, three languages, 320 px) and `languages.mjs`.
 ## Open questions for the owner
 
 - Whether Encender should cost stars at all, or only time.
+- Whether the 6:00 clock still fits five stages now that they are harder (2026-12-08).
 - A sixth piece for a later tier (a one-way gate, a coloured filter) once these five are tried.
 - Sharing a level by link (the level fits in a URL: no server, no moderation).
 

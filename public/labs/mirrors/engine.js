@@ -105,7 +105,12 @@ export function solve(level, limit = 2) {
     if (t.live.length < ms.length) return;
     if (t.won) found.set(k, ms);
     if (ms.length >= level.mirrors) return;
-    for (const [c, r] of t.cells) for (const d of [0, 1]) go([...ms, [c, r, d]]);
+    // the next mirror the light meets comes after the last one it met: the beam up to there is the same
+    // (when it first met each: a mirror the light comes back to later does not count twice)
+    const first = new Map();
+    for (const e of t.events) if (e.type === 'mirror' && !first.has(e.i)) first.set(e.i, e.t);
+    const after = Math.max(0, ...first.values());
+    for (const [c, r, tc] of t.cells) if (tc >= after) for (const d of [0, 1]) go([...ms, [c, r, d]]);
   })([]);
   return [...found.values()];
 }
