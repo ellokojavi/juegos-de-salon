@@ -9251,7 +9251,11 @@
       "error": "✗ /labs/photon/launch is blank (1 characters of text)",
       "signature": "6a91ced56b",
       "date": "2026-12-09T22:22:56.657Z",
-      "fix": null,
+      "fix": {
+        "commit": "c5dced72640e9991da04b3f5c08d903fd1112681",
+        "date": "2026-12-09T22:48:16.095Z",
+        "stat": "6 file(s) +48 −4: changelog/drift-frog-ground.md, docs/games/drift.md, public/drift/flyby.js, public/drift/flyby.test.mjs, public/drift/scene3d.js, …"
+      },
       "flaky": false
     }
   ]
