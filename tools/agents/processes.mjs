@@ -230,6 +230,25 @@ export function recordPattern(memory, key, what, { date, commit = null }) {
   return p.seen.length;
 }
 
+/**
+ * The workflows that fail before any job starts (#2229): `startup_failure` runs, one line per
+ * workflow and event, newest first. Such a run has no log and the API says nothing about why: only
+ * its page's annotation does (that is how a GitHub policy blocking `pull_request_target` went
+ * unseen for five days). `runs` are REST workflow runs.
+ */
+export function notStarting(runs = []) {
+  const by = new Map();
+  for (const r of runs) {
+    if (r.conclusion !== 'startup_failure') continue;
+    const key = `${r.path || r.name} · ${r.event}`;
+    const g = by.get(key) || by.set(key, { key, count: 0, last: r }).get(key);
+    g.count++;
+    if (r.created_at > g.last.created_at) g.last = r;
+  }
+  return [...by.values()].sort((a, b) => b.last.created_at.localeCompare(a.last.created_at))
+    .map(g => `- ${g.key}: ${g.count} run(s) failed to start, last ${g.last.created_at.slice(0, 16)} ${g.last.html_url}`);
+}
+
 /* ------------------------------------------------------------------ */
 /* What reads the repo and GitHub                                     */
 /* ------------------------------------------------------------------ */
@@ -273,6 +292,16 @@ async function check() {
     try { [r] = gh('run', 'list', '--workflow', w, '--branch', 'main', '--limit', '1', '--json', 'conclusion,status,createdAt,url'); } catch (_) { console.log(`- ${w}: not found on main`); continue; }
     console.log(`- ${w}: ${r ? `${r.conclusion || r.status} (${r.createdAt.slice(0, 16)})${r.conclusion === 'failure' ? ` ${r.url}` : ''}` : 'no runs'}`);
   }
+
+  // #2229: a workflow that never starts leaves no log and no red check, only a run page annotation
+  heading('Workflows that do not start (#2229)');
+  try {
+    const since = new Date(Date.now() - 2 * DAY).toISOString().slice(0, 10);
+    const runs = JSON.parse(sh('gh', ['api', `repos/${REPO}/actions/runs?status=startup_failure&created=>=${since}&per_page=100`])).workflow_runs;
+    const lines = notStarting(runs);
+    for (const l of lines) console.log(l);
+    console.log(lines.length ? '→ Open the last run\'s page: its annotation says why (the API does not). Fix the cause (a workflow file, or an Actions policy in Settings → Actions → Policies) or ask the owner for the setting, with the annotation\'s words.' : 'None in the last two days.');
+  } catch (e) { console.log(`- could not read the runs: ${String(e.message).split('\n')[0]}`); }
 
   heading('CHANGELOG to collect, the decisions index and decision reservations (D-300, D-301, D-401)');
   const toCollect = sh('git', ['ls-tree', '--name-only', 'origin/main', 'changelog/']).split('\n').filter(f => f.endsWith('.md') && !f.endsWith('README.md'));
