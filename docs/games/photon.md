@@ -155,11 +155,10 @@ a comet now and then) under a faint grid of rounded tiles; the board framed by a
 stage's colour (cyan, lime, purple, pink, orange) that casts a shadow inwards, as Canica Cósmica's
 walls. The lantern is a dark capsule with a yellow rim, a glowing lens and chevrons that flow the way
 it fires while it waits. A star to light is a pale four-point outline in a turning dashed ring. The light
-**charges it** (the owner, 2026-12-09, option A of three treatments recorded on the real board): the beam goes
-into the star and stops there for 0.42 s (`HOLD`, scene.js; the clock of the beam waits, game.js) while gold
-rises inside it like a liquid and its ring spins faster and turns gold; then it bursts lit (a pop past its size,
-two rings, sparks), keeps turning rays, and only then the light goes on out of it. A lit star is drawn over the
-beam, so the light goes into it rather than over it. No wait under reduced motion. Asteroids are each
+passes **behind** it and lights it at once: a lit star is drawn over the beam, so the light goes through it
+rather than over it, and it bursts into gold (a pop past its size, two rings, sparks) and keeps turning rays.
+For a few hours on 2026-12-09 the light stopped 0.42 s inside each star while gold rose in it (the owner's
+option 2A); seen live, the owner did not like the wait: the charge is immediate, with no pre-charge. Asteroids are each
 a faceted rock (an icosahedron whose corners each sit at their own distance, stretched a little: shape,
 axis, speed and craters from the cell) tumbling slowly in 3D, each flat face lit by where it looks with the
 light fixed up-left; seven craters lie on its faces, turn with them, squash as a face leans and hide when it
