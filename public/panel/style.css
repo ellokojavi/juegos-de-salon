@@ -257,6 +257,8 @@ a.bar--link .label { text-decoration: underline; text-decoration-color: rgb(var(
 .historia + .historia { margin-top: var(--s-14); }
 .dia-grupo { margin: var(--s-12) 0 var(--s-4); font-size: var(--fs-75); font-weight: 900; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
 .historia .dia-grupo:first-child { margin-top: 0; }
+.dia-grupo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-4) var(--s-12); }
+.dia-totales { display: flex; flex-wrap: wrap; gap: var(--s-4) var(--s-12); font-family: var(--font-num); font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; font-weight: 800; }
 .evento { display: grid; grid-template-columns: 3.4em 1.6em 1fr; gap: var(--s-8); align-items: start; padding: var(--s-8) 0; border-bottom: 1px solid rgb(var(--ink-rgb) / 0.06); }
 .evento .hora { font-family: var(--font-num); font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 800; font-size: var(--fs-85); padding-top: 1px; }
 .evento .que { font-weight: 800; font-size: var(--fs-90); }
