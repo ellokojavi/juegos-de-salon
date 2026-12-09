@@ -245,3 +245,17 @@ body:has(#screen-play.active #keyboard:not([hidden])) .chat-fab { bottom: auto; 
 
 /* La barra de confirmar ya separa 12 px (padding-top): el resto del aire lo pone el tablero (D-309) */
 #keyboard { --aire-ya: 12px; }
+/* ---------- The shorter solo result (lab flag solo-result-compact; compactResult in fin.js) ----------
+   «Cambiar modo» and the way out share a row in halves and the words' card, empty when playing alone, takes no
+   room: so the offer to save fits above the actions with the way out in sight (C-22, C-19). These rules move to
+   base.css when the flag's gate goes. */
+.btn-row.result-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.result-row .btn { min-width: 0; font-size: var(--fs-90); padding: var(--s-8) var(--s-10); line-height: 1.15; }
+.result-compact [data-tablero="palabras"]:has(#result-words:empty) { display: none; }
+/* On a phone still too short for it (.result-short): the trophy beside the title, the hero's lines closed up, and
+   the big buttons one step smaller and as tall as a ghost one */
+.screen.result-short .result-hero { display: grid; grid-template-columns: 1fr auto auto 1fr; justify-items: center; align-items: center; gap: var(--s-2) var(--s-8); padding: 0; }
+.screen.result-short .result-hero > * { grid-column: 1 / -1; margin: 0; }
+.screen.result-short .result-hero > .trophy { grid-column: 2; font-size: var(--fs-200); }
+.screen.result-short .result-hero > .trophy + * { grid-column: 3; }
+.screen.result-short .stack > .btn:not(.btn--sm), .screen.result-short .rk-guardar-btn { font-size: var(--fs-120); min-height: 50px; padding-block: var(--s-10); }

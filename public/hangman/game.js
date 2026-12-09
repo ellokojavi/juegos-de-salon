@@ -5,7 +5,7 @@
  * Con mazo la palabra sale de la semilla y cada aparato la resuelve solo; con cadena vive en el
  * celular de quien la escribió, que responde letra por letra y la revela al final (C-10).
  */
-import { salidasFin } from '../assets/js/fin.js';
+import { salidasFin, compactResult } from '../assets/js/fin.js';
 import { $, $$, el, vibrate, sparkles, keepAwake, confetti } from '../assets/js/ui.js';
 import { taglineLine, botonInvitar } from '../assets/js/compartir.js';
 import { roomInvite } from '../assets/js/share-templates.js';
@@ -857,10 +857,12 @@ function renderResult(v) {
   }
   box.append(
     el('button', { class: 'btn btn--yellow', onClick: e => tryRematch(e.currentTarget, rematch, { T, busy: COMMON[lang].opening, reset: () => { S.switching = false; } }) }, T.rematch),
-    S.mode === 'online' ? el('button', { class: 'btn btn--ghost', onClick: e => leaveRoom(e.currentTarget) }, T.changeMode) : el('button', { class: 'btn btn--ghost', onClick: () => { clearSession(); location.href = location.pathname; } }, T.changeMode),
+    S.mode === 'online' ? el('button', { class: 'btn btn--ghost', onClick: e => leaveRoom(e.currentTarget) }, T.changeMode) : el('button', { class: 'btn btn--ghost', id: 'btn-cambiar-modo', onClick: () => { clearSession(); location.href = location.pathname; } }, T.changeMode),
     // One a Day played by several: its exit is back to One a Day, as on the card (C-19)
     S.hoy ? salidasFin('hoy', { lang }) : salidasFin('suelto', { lang }),
   );
+  // Playing alone, shorter, so «Crear perfil» fits above the actions with the way out in sight (lab flag solo-result-compact, C-22)
+  if (soloYo && !S.hoy) compactResult({ screen: $('#screen-result'), mode: $('#btn-cambiar-modo') });
 }
 
 async function rematch() {
