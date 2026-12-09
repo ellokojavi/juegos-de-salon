@@ -153,14 +153,13 @@ function texts() {
     type: 'button', class: 'link-btn', id: 'btn-comment',
     onClick: () => abrirComentario({ T: L.comment, contexto: { juego: GAME_ID, etapa: game ? game.at + 1 : null, nivelId: level?.id, pantalla: $('s-play').classList.contains('active') ? 'juego' : 'portada', url: location.pathname + location.search, pantallaTam: `${innerWidth}×${innerHeight}`, navegador: navigator.userAgent.slice(0, 160) } }),
   }, L.commentOpen);
-  foot(); bestChip(); renderResumeSlot();
+  foot(); renderResumeSlot();
 }
 /** Fotón's table (`photon`, D-212): Week · All time · Friends, «Ranking de Fotón»; on the cover with signing in, on the result without. */
 function rankingTable({ entrar = true } = {}) {
   const R = (COMMON[lang] || COMMON.es).rk;
   return bloqueTabla({ tabla: GAME_ID, titulo: String(R.titleOf).replace('{game}', L.title), entrar, alTocar: () => SOUND.place() });
 }
-const bestChip = () => $('best').replaceChildren(save.best ? el('span', { class: 'chip', id: 'best-chip' }, fmt(L.best, save.best)) : '');
 
 /* ------------------------------------------------------------------ */
 /* The board                                                           */
@@ -447,7 +446,7 @@ function endGame() {
   $('result-ranking').replaceChildren(table);
   $('result-count').replaceChildren(rankingsVisibles() ? avisoPartida({ juego: GAME_ID, s: total, ms: CLOCK_MS - game.left, alAnotar: () => table.recargar(), alTocar: () => SOUND.place() }) : '');
   $('result-exits').replaceChildren(salidasFin('lab', { lang, raiz: '../../' }));
-  show('s-result'); bestChip();
+  show('s-result');
   $('btn-again').focus({ preventScroll: true });
 }
 
