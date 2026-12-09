@@ -33,7 +33,7 @@ import {
   groupDays, periodLabel, localLog, paisesDeSalas, paisesDelRango, salaDe, mediana, idiomasDeSalas, idiomasDelRango, trafico, pantallas, origenesAgrupados, origenLabel, dayLabel,
   avisosDelRango, AVISO_TIPOS, vueltaAtrasada, latidoDelRango, unoAlDiaDelRango, salud, TRAMOS, navegadorLabel,
 } from './aggregate.js';
-import { keyEvents, periods as periodosClave, periodOf, byHour, countKinds, KINDS, pacificRange } from './timeline.js';
+import { keyEvents, periods as periodosClave, periodOf, byHour, countKinds, KINDS, pacificRange, dayTotals, GAME_KINDS } from './timeline.js';
 import { feedbackRows, countStages, STAGES, FILTERS } from './feedback.js';
 import { CAMPAIGNS, ACTIVE as SPLASH_ACTIVE, REGULARS, splashHealth } from '../assets/js/splash.js';
 import { TEXTS as SUPPORT_TEXTS } from '../assets/js/support.js';
@@ -1987,6 +1987,13 @@ function vistaTimeline(now) {
   const pr = pacificRange(r, now);
   const grupos = [];
   for (const e of visibles) { if (grupos.at(-1)?.day !== e.day) grupos.push({ day: e.day, evs: [] }); grupos.at(-1).evs.push(e); }
+  const totDia = dayTotals(enLista);
+  const cabeceraDia = day => {
+    const t = totDia.get(day) || {};
+    const partes = [[t.games, '🎮', 'finished', 'games finished'], [t.campaigns, '📣', 'seen', 'campaigns seen'], [t.players, '👤', 'players', 'unique players (named)']]
+      .filter(([v]) => v).map(([v, ico, txt, ayuda]) => el('span', { title: `${n(v)} ${ayuda}` }, `${ico} ${n(v)} ${txt}`));
+    return el('p', { class: 'dia-grupo' }, fechaLabel(Date.parse(`${day}T12:00:00Z`)), partes.length ? el('span', { class: 'dia-totales' }, ...partes) : null);
+  };
   const total = todos.filter(e => kinds.has(e.kind)).length;
   const totalA = antes.filter(e => kinds.has(e.kind)).length;
   const csv = () => enLista.map(e => ({ date: e.day, time: horaLabel(e.at), kind: e.kind, who: e.who.map(w => w.name || 'Someone').join(' + '),
@@ -1995,11 +2002,11 @@ function vistaTimeline(now) {
   return [
     ...titulo(`🕑 Timeline · ${tituloRango()}`, `Finished games, cups, feedback and campaigns seen. ${ZONA_NOMBRE}.`),
     el('div', { class: 'tiles' },
-      tile(total, `⭐ key events${kinds.size < KINDS.length ? ' (filtered)' : ''}`, { cambio: vs(total, totalA), info: `${n(evs.filter(e => ['cup-game', 'room', 'offline', 'daily'].includes(e.kind)).length)} games finished` }),
+      tile(total, `⭐ key events${kinds.size < KINDS.length ? ' (filtered)' : ''}`, { cambio: vs(total, totalA), info: `${n(evs.filter(e => GAME_KINDS.includes(e.kind)).length)} games finished` }),
       ...KINDS.map(k => tile(cuenta[k], `${KIND[k][0]} ${KIND[k][1]}`, { onClick: () => alternar(k), pressed: kinds.has(k), cambio: vs(cuenta[k], cuentaA[k]) }))),
     el('p', { class: 'muted small' }, 'Tap a kind to see only it; tap more to add them; tap the last one again to see them all.'),
     conCsv(bloque(elegido ? `Key events · ${elegido.label}` : 'Key events', `Tap one to open it. From ${periodLabelDia(pr.from)} to ${periodLabelDia(pr.to)}.`,
-      grupos.length ? el('div', { class: 'historia' }, ...grupos.flatMap(g => [el('p', { class: 'dia-grupo' }, fechaLabel(Date.parse(`${g.day}T12:00:00Z`))), ...g.evs.map(filaClave)]))
+      grupos.length ? el('div', { class: 'historia' }, ...grupos.flatMap(g => [cabeceraDia(g.day), ...g.evs.map(filaClave)]))
         : el('p', { class: 'empty' }, 'No key events in this range.'),
       enLista.length > TL_VISIBLES ? el('button', { type: 'button', class: 'btn btn--ghost btn--sm mas', onClick: () => { S.tlAll = !S.tlAll; render(); } }, S.tlAll ? 'Show fewer' : `Show all ${n(enLista.length)}`) : null),
     'timeline', csv),

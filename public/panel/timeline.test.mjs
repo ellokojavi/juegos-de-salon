@@ -145,3 +145,19 @@ assert.equal(ev.find(e => e.kind === 'offline' && e.game === 'generala').origin,
 
 // A robot keeps its row, marked
 assert.equal(ev.find(e => e.kind === 'offline' && e.game === 'generala').who[0].bot, true);
+
+// dayTotals: games, campaigns and distinct named players per day
+{
+  const { dayTotals } = await import('./timeline.js');
+  const t = dayTotals([
+    { day: '2026-12-01', kind: 'room', who: [{ name: 'Ana', co: 'CL' }, { name: 'Leo', co: 'CL' }] },
+    { day: '2026-12-01', kind: 'offline', who: [{ name: 'ana ', co: 'CL' }] },
+    { day: '2026-12-01', kind: 'campaign', who: [{ name: '', co: 'US' }] },
+    { day: '2026-12-01', kind: 'daily', who: [{ name: 'Bot', co: '', bot: true }] },
+    { day: '2026-12-02', kind: 'feedback', who: [{ name: 'Bia', co: 'BR' }] },
+  ]);
+  const a = t.get('2026-12-01'), b = t.get('2026-12-02');
+  if (a.games !== 3 || a.campaigns !== 1 || a.players !== 2) throw new Error(`dayTotals day 1: ${JSON.stringify(a)}`);
+  if (b.games !== 0 || b.players !== 1) throw new Error(`dayTotals day 2: ${JSON.stringify(b)}`);
+  console.log('✓ dayTotals');
+}

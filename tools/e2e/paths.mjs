@@ -689,6 +689,8 @@ export const PATHS = {
   panel: {
     ...Object.fromEntries([['data', '/users'], ['now', '/now'], ['summary', '/summary'], ['timeline', '/timeline'], ['tournament', '/cup'], ['games', '/group'], ['group', '/group'], ['individual', '/individual'], ['daily', '/daily'], ['users', '/users'], ['audience', '/users'],
       ['cup-card', '/cup/OFICI'], ['game-card', '/game/liars-dice'], ['room-card', '/room/CPSV'], ['traffic', '/traffic'], ['screens', '/screens'], ['health', '/health'], ['wbr', '/wbr'], ['game-report', '/game-report'], ['campaigns', '/campaigns'], ['feedback', '/feedback'], ['profile', '/profile']].map(([shot, view]) => [shot, [SEED_PANEL(view)]])),
+    // 🕑 Timeline's key events, scrolled to the first day with its totals beside the date
+    'timeline-days': [SEED_PANEL('/timeline'), `document.querySelector('.historia .dia-grupo')?.scrollIntoView({block:'start'}); 1`],
     // 📣 Campaigns' other two tabs (D-477)
     ...Object.fromEntries([['campaigns-features', 1], ['campaigns-skins', 2]].map(([shot, i]) => [shot, [SEED_PANEL('/campaigns'), `document.querySelectorAll('.campanas-tabs button')[${i}].click()`]])),
     // A splash card's Quick look, opened
