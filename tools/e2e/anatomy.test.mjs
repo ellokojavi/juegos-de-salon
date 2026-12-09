@@ -51,8 +51,7 @@ for (const [kind, rules] of [['cover', COVER], ['result', RESULT]]) {
 // Frozen (D-639): the games that still owe, of those with a debt when the canon came in (2026-12-08); no other
 // game joins. The lab games paid theirs on 2026-12-09: none is here, so none may owe again, and no result owes
 const FROZEN = {
-  cover: ['agentes', 'anio', 'conexiones', 'desenredo', 'donde', 'letras', 'loteo', 'pintaminas', 'puentes', 'reinas', 'rutas', 'stack', 'stick',
-    'sudoku', 'tango', 'wobbles', 'zip'],
+  cover: [],
   result: [],
 };
 for (const kind of ['cover', 'result']) for (const game of Object.keys(debt[kind]))
