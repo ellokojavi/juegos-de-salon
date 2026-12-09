@@ -25,7 +25,7 @@ Solo (`solo`).
 
 ## Flujo
 
-Cover (resume panel, ▶ Jugar, how to play, footer) → the run (`course.js` draws it; ⏸ pauses, and on a
+Cover (resume panel, 🔮 Empezar, how to play, footer) → the run (`course.js` draws it; ⏸ pauses, and on a
 phone offers to level again) → result (points, stage by stage, lives, time, best mark, Again, Share,
 the exits from `fin.js`, C-19). The top bar's ‹ during a run goes back to the cover.
 

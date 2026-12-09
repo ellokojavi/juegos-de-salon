@@ -26,7 +26,7 @@ games (the owner chose option B of two mockups): Tren en Vilo's layout and beams
 The demo board solving levels by itself, the title in white (`display--lg`, as Reinas' and Tren en Vilo's),
 the tagline, the language toggle, the best (no format chip: the owner dropped «5 etapas · 6:00» on
 2026-11-11; the fourth step says it), an optional resume card (`#resume-slot`) via `createSessionStore`
-when an unfinished run is saved locally, a yellow «⚙️ Jugar», and «🧠 Cómo se juega» folded
+when an unfinished run is saved locally, a yellow «⚙️ Empezar», and «🧠 Cómo se juega» folded
 (`details.panel`) with the credit and its link inside it, as Tren en Vilo keeps Poly Bridge's, in C-5's
 order. `coverWithDialogs` transforms `#como` into the dialog layout when the `cover-dialogs` flag is on.
 The tagline is one line: «Lleva la pelota a la canasta.»
