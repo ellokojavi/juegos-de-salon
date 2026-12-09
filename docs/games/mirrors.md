@@ -64,11 +64,13 @@ first time it shows up (the help line under the board), and nothing here needs a
   | 1 | Fácil | 2 | |
   | 2 | Fácil + | 3 | |
   | 3 | Medio | 4 | |
-  | 4 | Difícil | 4 | the prism: «El prisma divide la luz en dos.» |
+  | 4 | Difícil | 5 | the prism: «El prisma divide la luz en dos.» |
   | 5 | Experto | 5 | the prism and the portals: «Entra al hoyo negro, sale por el blanco.» |
 
   The owner asked for levels «sustancialmente más difíciles» (2026-12-08): one more mirror per stage,
-  fewer stars, and only the hardest boards of each tier (below).
+  fewer stars, and only the hardest boards of each tier (below). Then (same day), after playing: stages
+  1–3 progress and stay doable, 4 and 5 are a big challenge, so stage 4 went from four mirrors to five
+  and stage 5 draws more boards to stay the hardest. The 6:00 clock stays (the owner).
 
   The first game of the day draws its five stages with the day's seed, the same for everyone; «Jugar
   otra vez» draws another five. The clock runs while placing and lighting, stops while a stage's
@@ -109,11 +111,13 @@ so the search walks the beam one mirror at a time in the order the light meets t
 answer exists, the level gets an asteroid on that other beam, or a star it misses, until the answer is
 the only one (an asteroid three times out of four: a star more makes it easier); a level that would
 need too many is dropped. **Only the hardest stay:** each tier draws 25 boards for every level it keeps
-and keeps the 12 with the highest `hardness`: the ways to place the mirrors that light every star but
+(stage 5: 60) and keeps the 12 with the highest `hardness`: the ways to place the mirrors that light every star but
 one (dead ends that look like the answer until the last mirror), plus four per stretch of the answer's
 beam with no star on it (guessed, not read), plus a little for every way there is to try. Against the
 first pool (PR 2238) the dead ends went from 1 / 6 / 10 / 15 / 25 per tier to 23 / 76 / 136 / 181 / 290,
-and the silent stretches from 0.7–3.2 to 1.0–5.8. The search only adds a mirror the light meets after
+and the silent stretches from 0.7–3.2 to 1.0–5.8; with stage 4 at five mirrors they are 23 / 80 / 128 /
+361 / 387. Each tier has its own random stream (seed × 1000 + tier), so a change to one tier never
+reshuffles the others. The search only adds a mirror the light meets after
 the last one it met (the beam up to there is the same), so five mirrors stay instant. `… check` re-verifies the pool, and
 `engine.test.mjs` does the same for every level on every run of the tests.
 
@@ -150,7 +154,6 @@ running out, three languages, 320 px) and `languages.mjs`.
 ## Open questions for the owner
 
 - Whether Encender should cost stars at all, or only time.
-- Whether the 6:00 clock still fits five stages now that they are harder (2026-12-08).
 - A sixth piece for a later tier (a one-way gate, a coloured filter) once these five are tried.
 - Sharing a level by link (the level fits in a URL: no server, no moderation).
 
