@@ -12,6 +12,7 @@
 //   --pr n     first wait (up to --wait minutes, default 25) until the live site's release holds PR n's merge
 //   --until    a page expression that must turn true within 20 s (default: the page has loaded); with --pr
 //              the release already proves the code is there: never re-fetch a file here, only what the player sees
+//              a page without its own release mark (a bridge that only redirects) is compared by the home page's
 //   --do       a page expression run after it (awaited), its value printed: drive to where the change shows
 //   --shot     the screenshot's name: /tmp/live-look/<name>.png (default: the path's)
 //   --height   the window's height, px (default: a phone upright, 2.16 × the width); `--width 844 --height 390`
@@ -40,10 +41,18 @@ export const releaseSha = html => html.match(/<meta name="release" content="[^"]
 
 const git = (...a) => { try { return execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch (_) { return null; } };
 
+/**
+ * The release a page shows: its own mark, or, for a page without one (a bridge that only redirects, as
+ * /labs/mirrors/ after Fotón's rename: live-look waited 25 minutes in silence on it, 2026-12-08), the home
+ * page's, which is published with it.
+ */
+export const releaseOf = (pageHtml, homeHtml = '') => releaseSha(pageHtml) || releaseSha(homeHtml);
+const fresh = u => fetch(`${u}${u.includes('?') ? '&' : '?'}fresh=${Date.now()}`, { cache: 'no-store' }).then(r => r.text()).catch(() => '');
+
 /** Whether the live site's release holds `merge` (the commit itself or one after it on main). */
 async function holds(url, merge) {
-  const html = await fetch(`${url}${url.includes('?') ? '&' : '?'}fresh=${Date.now()}`, { cache: 'no-store' }).then(r => r.text()).catch(() => '');
-  const live = releaseSha(html);
+  const html = await fresh(url);
+  const live = releaseOf(html, releaseSha(html) ? '' : await fresh(`${SITE}/`));
   if (!live) return { ok: false, live };
   if (merge.startsWith(live) || live.startsWith(merge.slice(0, live.length))) return { ok: true, live };
   git('fetch', '-q', 'origin', 'main');
@@ -62,6 +71,8 @@ async function main() {
       const h = await holds(url, merge);
       if (h.ok) { console.error(`live-look: the site's release ${h.live} holds #${o.pr}`); break; }
       if (Date.now() > end) { console.log(`✗ after ${o.wait} min the site still shows ${h.live || 'no release'}, without #${o.pr} (publish.yml may have failed)`); process.exit(1); }
+      // never a silent wait: say once what it waits for
+      if (!o.said) { o.said = true; console.error(`live-look: waiting for the release that holds #${o.pr} (the site shows ${h.live || 'no release mark'}); up to ${o.wait} min`); }
       await sleep(30000);
     }
   }
