@@ -87,7 +87,7 @@ coming back mid-week: the rhythm is one rule in `tracks.js` (`weekOf`).
   «simplemente pon los nombres de los rivales»), and a virtual fill in words, counted, after the names
   (`rivals.js` `rivalsWords`, `Intl.ListFormat`; the owner, 2026-12-02: «Tus rivales: Daddy + dos
   computadores con niveles distintos» or «Daddy, Juanjo y un computador»): «Tus rivales: Daddy y dos
-  computadores con niveles distintos.»; no 🤖 and no line explaining it any more. With «👻 Mi récord» picked, the same line says what it races (the owner, 2026-12-02): «Compites contra tu mejor marca: 1:23.3» (the record on this phone, its time as the ranking writes it), or «Aún no tienes marca aquí: compites contra un piloto intermedio.» Above the choice,
+  computadores con niveles distintos.»; no 🤖 and no line explaining it any more. With «👻 Mi récord» picked, the same line says what it races (the owner, 2026-12-02): «Compites contra tu mejor marca: 1:23.3» (the record on this phone, its time as the ranking writes it; since 2026-12-09 the better of it and the player's time on the week's board, so a run driven on another phone counts: the owner), or «Aún no tienes marca aquí: compites contra un piloto intermedio.» Above the choice,
   **the week's course** (`#week`; the owner, 2026-12-02: «Esta semana: Mercer Island»): its shape drawn
   small in yellow with a white dot at the start (`minimap.js` `outline`) and «Esta semana: Lomas Suaves»;
   each course has a place name, the same in the three languages (`tracks.js` `COURSE_NAMES`, `courseName`:
