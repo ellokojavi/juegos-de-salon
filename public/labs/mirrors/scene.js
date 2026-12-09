@@ -195,23 +195,73 @@ export function escena(canvas) {
     }
     ctx.restore(); noGlow();
   }
+  /*
+   * Asteroids tumble in 3D, each its own lumpy body turning on its own tilted axis: a cloud of points on a
+   * sphere pushed out by a few bumps (from the cell, so a rock is always the same rock), turned and seen
+   * from the front. Its outline is the hull of what it shows, so it changes as it turns; its craters cross
+   * its face, squash as they near the edge and slip behind it; the light stays up-left whatever the rock
+   * does, which is what reads as depth (the owner, 2026-12-08). Under reduced motion it holds still.
+   */
+  const rocks = new Map();
+  function rockBody(c, r) {
+    const k = K(c, r);
+    if (rocks.has(k)) return rocks.get(k);
+    const h = i => hash(c, r, 50 + i), unit = (a, b) => { const z = 2 * a - 1, t = Math.sqrt(1 - z * z), f = b * TAU; return [t * Math.cos(f), t * Math.sin(f), z]; };
+    const bumps = Array.from({ length: 7 }, (_, i) => ({ n: unit(h(i * 3), h(i * 3 + 1)), s: (h(i * 3 + 2) - 0.3) * 0.8 }));
+    // a potato more than a ball: longer one way, flatter another, so the tumble shows in the outline
+    const stretch = [1.25 + h(80) * 0.2, 0.9 + h(81) * 0.1, 0.7 + h(82) * 0.12];
+    const pts = [], N = 48, golden = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < N; i++) {
+      const z = 1 - 2 * (i + 0.5) / N, t = Math.sqrt(1 - z * z), n = [t * Math.cos(golden * i), t * Math.sin(golden * i), z];
+      let rr = 1;
+      for (const b of bumps) { const d = n[0] * b.n[0] + n[1] * b.n[1] + n[2] * b.n[2]; if (d > 0) rr += b.s * d * d * d; }
+      pts.push([n[0] * rr * stretch[0], n[1] * rr * stretch[1], n[2] * rr * stretch[2]]);
+    }
+    const scale = 0.4 / Math.max(...pts.map(p => Math.hypot(...p)));
+    const craters = Array.from({ length: 6 }, (_, i) => ({ n: unit(h(40 + i * 2), h(41 + i * 2)), rr: 0.05 + h(60 + i) * 0.045 }));
+    const axis = unit(0.25 + h(70) * 0.5, h(71)), speed = (0.35 + h(72) * 0.45) * (h(73) < 0.5 ? -1 : 1);
+    const body = { pts: pts.map(p => p.map(v => v * scale)), craters, axis, speed, phase: h(74) * TAU };
+    rocks.set(k, body);
+    return body;
+  }
+  /** Turns a point by `a` round a unit axis (Rodrigues). */
+  function spin([x, y, z], [ux, uy, uz], a) {
+    const co = Math.cos(a), si = Math.sin(a), d = (ux * x + uy * y + uz * z) * (1 - co);
+    return [x * co + (uy * z - uz * y) * si + ux * d, y * co + (uz * x - ux * z) * si + uy * d, z * co + (ux * y - uy * x) * si + uz * d];
+  }
+  /** The outline of points seen from the front: their convex hull (monotone chain). */
+  function hull(ps) {
+    const p = [...ps].sort((a, b) => a[0] - b[0] || a[1] - b[1]), cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lo = [], hi = [];
+    for (const q of p) { while (lo.length > 1 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+    for (const q of p.reverse()) { while (hi.length > 1 && cross(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); }
+    return lo.slice(0, -1).concat(hi.slice(0, -1));
+  }
   function asteroid(c, r) {
-    const ph = hash(c, r, 1) * TAU, hot = Math.max(0, (heat.get(K(c, r)) || 0) / 0.7);
+    const hot = Math.max(0, (heat.get(K(c, r)) || 0) / 0.7), b = rockBody(c, r), a = b.phase + (reducedMotion ? 0 : clock * b.speed);
+    const outline = hull(b.pts.map(p => spin(p, b.axis, a)));
     ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(X(c + 0.56), X(r + 0.6), X(0.36), X(0.32), 0, 0, TAU); ctx.fill();
-    ctx.save(); ctx.translate(X(c + 0.5), X(r + 0.5)); ctx.rotate(Math.sin(clock * 0.35 + ph) * 0.18 + ph);
-    const n = 9; ctx.beginPath();
-    for (let i = 0; i < n; i++) { const a = i / n * TAU, rr = X(0.29 + hash(c, r, i + 2) * 0.11); ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr); }
-    ctx.closePath();
-    const g = ctx.createLinearGradient(X(-0.3), X(-0.35), X(0.3), X(0.35));
-    g.addColorStop(0, '#8f7fb8'); g.addColorStop(0.5, '#4f4078'); g.addColorStop(1, '#241a40');
+    ctx.save(); ctx.translate(X(c + 0.5), X(r + 0.5));
+    ctx.beginPath(); outline.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](X(x), X(y))); ctx.closePath();
+    // lit from up-left, whatever way the rock has turned
+    const g = ctx.createRadialGradient(X(-0.13), X(-0.15), X(0.02), X(0), X(0), X(0.44));
+    g.addColorStop(0, '#9d8dc6'); g.addColorStop(0.45, '#5a4a86'); g.addColorStop(1, '#1f1638');
     ctx.fillStyle = g; ctx.fill();
     ctx.strokeStyle = 'rgba(8,3,20,0.9)'; ctx.lineWidth = X(0.045); ctx.lineJoin = 'round'; ctx.stroke();
     ctx.save(); ctx.clip();
-    for (let i = 0; i < 3; i++) {
-      const a = hash(c, r, 20 + i) * TAU, d = 0.06 + hash(c, r, 30 + i) * 0.14, rr = 0.045 + hash(c, r, 40 + i) * 0.05, x = Math.cos(a) * X(d), y = Math.sin(a) * X(d);
-      ctx.fillStyle = 'rgba(20,10,45,0.6)'; ctx.beginPath(); ctx.arc(x, y, X(rr), 0, TAU); ctx.fill();
-      ctx.strokeStyle = 'rgba(190,170,235,0.45)'; ctx.lineWidth = X(0.018); ctx.beginPath(); ctx.arc(x, y, X(rr), 0.6, 2.6); ctx.stroke();
+    for (const cr of b.craters) {
+      const [nx, ny, nz] = spin(cr.n, b.axis, a);
+      if (nz < 0.05) continue;   // behind the rock
+      const d = 0.27, x = X(nx * d), y = X(ny * d), along = Math.atan2(ny, nx), fade = Math.min(1, (nz - 0.05) * 4);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(along); ctx.globalAlpha = fade;
+      // squashed towards the edge: round in the middle of the face, a sliver at the rim
+      ctx.fillStyle = 'rgba(20,10,45,0.6)'; ctx.beginPath(); ctx.ellipse(0, 0, X(cr.rr * nz), X(cr.rr), 0, 0, TAU); ctx.fill();
+      ctx.rotate(-along);
+      ctx.strokeStyle = 'rgba(190,170,235,0.45)'; ctx.lineWidth = X(0.018); ctx.beginPath();
+      ctx.ellipse(0, 0, X(cr.rr * (0.4 + 0.6 * nz)), X(cr.rr * (0.4 + 0.6 * nz)), 0, 0.6, 2.6); ctx.stroke();
+      ctx.restore();
     }
+    ctx.globalAlpha = 1;
     if (hot > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,122,26,${0.75 * hot})`; ctx.fillRect(X(-0.5), X(-0.5), X(1), X(1)); }
     ctx.restore(); ctx.restore();
   }
