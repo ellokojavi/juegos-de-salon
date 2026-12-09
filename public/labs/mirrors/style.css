@@ -1,0 +1,103 @@
+/* Espejos (lab). The shell (screens, hero, panel, buttons, chips) is base.css's; this sheet holds only
+   the board, the tray and the result card, on the design system's tokens (D-533, docs/DESIGN.md).
+   The board itself (space, the neon frame, every piece, the beam) is drawn on the canvas: scene.js. */
+
+/* The cover's demo: a board lighting itself; the canvas draws its own frame, so no box around it */
+.demo { width: min(64%, 240px); aspect-ratio: 6.8 / 8.8; margin: 0 auto var(--s-8); }
+.demo canvas { display: block; width: 100%; height: 100%; }
+@media (max-height: 760px) { .demo { width: min(42%, 160px); } }
+/* A short phone keeps Jugar in the first screen (U-39): the demo steps aside */
+@media (max-height: 640px) { .demo { width: min(36%, 120px); } }
+@media (max-height: 520px) { .demo { display: none; } }
+.steps { list-style: none; margin: var(--s-10) 0 0; padding: 0; display: grid; gap: var(--s-8); }
+.steps li { display: grid; grid-template-columns: 30px 1fr; gap: var(--s-8); align-items: center; font-size: var(--fs-90); }
+.lang { display: flex; justify-content: center; }
+.best { justify-content: center; }
+.best:empty, #resume-slot:empty { display: none; }
+
+.header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--s-8); font-weight: 900; }
+.header .clock-box { justify-self: end; white-space: nowrap; }
+/* The five stages as dots, as Artefactos': lit, given up, the one in play, still to come */
+.stage-dots { display: flex; gap: var(--s-6); }
+.stage-dots span { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line-faint); }
+.stage-dots .ok { background: var(--lime); border-color: var(--lime); }
+.stage-dots .no { background: var(--red); border-color: var(--red); }
+.stage-dots .now { background: var(--ink); border-color: var(--ink); }
+.clock { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.clock.late { color: var(--pink); animation: mirrors-late 1s ease-in-out infinite; }
+.stage-title { display: grid; text-align: center; line-height: 1.1; }
+.stage-title p { margin: 0; font-size: var(--fs-75); font-weight: 700; }
+.stage { margin: 0; font: var(--fs-110) var(--font-display); letter-spacing: 0.05em; color: var(--yellow); white-space: nowrap; }
+@media (max-width: 360px) { .stage-dots { gap: var(--s-4); } .stage-dots span { width: 10px; height: 10px; } }
+@keyframes mirrors-late { 50% { opacity: 0.55; } }
+
+/* The board: 6 × 8 cells plus the frame's room, as wide as the screen allows and never taller than it */
+.board {
+  position: relative; width: min(100%, max(200px, calc((100svh - 390px) * 6.8 / 8.8))); aspect-ratio: 6.8 / 8.8; margin: 0 auto;
+  touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+#canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+/* The stage announced over the board as it starts: big, then gone (the header keeps it) */
+.announce {
+  position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; gap: var(--s-4); text-align: center;
+  pointer-events: none; opacity: 0;
+}
+.announce b { font: var(--fs-200) var(--font-display); letter-spacing: 0.05em; color: var(--yellow); text-shadow: var(--shadow-text); }
+.announce span { font-weight: 900; font-size: var(--fs-120); text-shadow: var(--shadow-text); }
+.announce.show { animation: mirrors-announce 1.6s ease-out; }
+@keyframes mirrors-announce { 0% { opacity: 0; transform: scale(1.08); } 15%, 65% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .announce.show { animation: none; } }
+/* The help under the board: always one line */
+.message { margin: 0; min-height: 1.4em; text-align: center; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 360px) { .message { font-size: var(--fs-85); } }
+
+/* The tray: one mirror per one the level gives, faint once it is on the board */
+.tray { display: flex; gap: var(--s-8); justify-content: center; min-height: 44px; }
+.tray canvas { display: block; width: 44px; height: 44px; }
+/* The mirrors left over Encender; on a short phone beside it, smaller, so the three helpers stay in the first screen */
+.fire-row { display: grid; gap: var(--s-12); }
+@media (max-height: 620px) {
+  .fire-row { grid-template-columns: auto 1fr; align-items: center; gap: var(--s-8); }
+  .tray { min-height: 0; gap: var(--s-2); }
+  .tray canvas { width: 24px; height: 24px; }
+}
+.tray.shake { animation: mirrors-shake 0.3s ease-in-out; }
+@keyframes mirrors-shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) { .tray.shake { animation: none; } }
+
+/* A stage's summary, under the lit board, where the help, the tray and the buttons were */
+.card { text-align: center; animation: mirrors-in 0.3s ease-out; }
+.card[hidden] { display: none; }
+@keyframes mirrors-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .card { animation: none; } }
+.card p { margin: 0; }
+.stars { font-size: var(--fs-200); letter-spacing: 0.2em; color: var(--yellow); text-shadow: var(--shadow-text); }
+body.lit #s-play .message, body.lit #controls { display: none; }
+.tools-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-8); }
+.tools-row .btn { padding-inline: var(--s-6); white-space: nowrap; min-width: 0; }
+@media (max-width: 360px) { .tools-row .btn { font-size: var(--fs-90); } }
+
+/* The result's table: a row per stage, the speed and the total */
+.result-table { width: 100%; border-collapse: collapse; font-size: var(--fs-85); }
+.result-table th { color: var(--muted); font-weight: 700; text-align: left; padding: var(--s-4); }
+.result-table td { padding: var(--s-6) var(--s-4); border-top: 1px solid var(--glass-border); }
+.result-table td:last-child, .result-table th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.result-table .no td { color: var(--muted); }
+.result-table .stars-td { color: var(--yellow); white-space: nowrap; }
+.result-table .total td { font-weight: 900; font-size: var(--fs-100); }
+@media (max-width: 360px) { .result-table { font-size: var(--fs-75); } .result-table th, .result-table td { padding-inline: var(--s-2); } }
+.legend { font-size: var(--fs-75); margin: var(--s-8) 0 0; }
+.score-big { font: 900 clamp(3rem, 16vw, 4.4rem)/1 var(--font-num); color: var(--yellow); text-shadow: var(--shadow-text); }
+.stamp { margin: 0; font-weight: 900; }
+.solution { text-align: center; }
+.solution-title { margin: 0; font-weight: 800; }
+.solution-tabs { justify-content: center; }
+.solution-tabs .chip { cursor: pointer; font: inherit; font-weight: 700; color: inherit; }
+.solution-tabs .chip.on { border-color: var(--yellow); color: var(--yellow); }
+.solution-board { width: min(64%, 220px); aspect-ratio: 6.8 / 8.8; margin: 0 auto; }
+.solution-board canvas { display: block; width: 100%; height: 100%; }
+.resume-card { text-align: center; }
+.resume-title { margin: 0; font-weight: 700; }
+.resume-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-8); }
+#result-share .btn { width: 100%; }
+.foot { text-align: center; margin-top: var(--s-16); }

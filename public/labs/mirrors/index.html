@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#150726">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Espejos 🪞 · Juegos de Salón</title>
+  <!-- A lab game (D-395): behind the lab's door (D-281) and not indexed -->
+  <script src="../../assets/js/labs-puerta.js"></script>
+  <meta name="robots" content="noindex, nofollow">
+  <!-- No language flash (D-194): the page waits for the chosen language's texts, 1.5 s at most -->
+  <script>
+    (function () {
+      try {
+        var u = (new URLSearchParams(location.search).get('lang') || '').toLowerCase();
+        var l = u || localStorage.getItem('juegos-de-salon:lang') || 'es';
+        if (l === 'es') return;
+        var h = document.documentElement, listo = function () { h.classList.remove('i18n-pendiente'); };
+        h.classList.add('i18n-pendiente');
+        document.addEventListener('DOMContentLoaded', listo);
+        setTimeout(listo, 1500);
+      } catch (_) { /* no storage: it paints as always */ }
+    })();
+    // Offline mode (D-538): a phone already offline paints its first frame in the offline palette,
+    // with no flash of the normal one (offline-ui.js takes over once the page has loaded)
+    (function () {
+      try {
+        var f = localStorage.getItem('juegos-de-salon:offline-forced');
+        if (localStorage.getItem('juegos-de-salon:offline-flag') === '1' && f !== '0' && (f === '1' || navigator.onLine === false)) document.documentElement.classList.add('offline', 'offline-shell');
+      } catch (_) { /* no storage: it paints as always */ }
+    })();
+  </script>
+  <meta name="description" content="Rebota la luz y enciende todas las estrellas. Para 1 jugador.">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <script>
+    // The chosen language's manifest, before the browser reads it (D-222)
+    (function () {
+      try {
+        var l = (new URLSearchParams(location.search).get('lang') || localStorage.getItem('juegos-de-salon:lang') || '').toLowerCase();
+        var m = document.querySelector('link[rel="manifest"]');
+        if (m && /^(en|pt)$/.test(l)) m.href = m.href.replace(/manifest\.webmanifest$/, 'manifest.' + l + '.webmanifest');
+      } catch (_) { /* the Spanish one stays */ }
+    })();
+  </script>
+  <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+  <script src="../../assets/js/vigia.js"></script>
+  <link rel="preload" href="../../assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../assets/fonts/bangers-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/ranking.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="apple-touch-icon" href="../../assets/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Juegos de Salón">
+  <script type="module">import '../../assets/js/instalable.js';</script>
+</head>
+<body>
+  <main class="app" id="app">
+    <div class="topbar">
+      <a class="back" href="../" id="btn-back">‹ Laboratorio</a>
+      <div class="tools"><span id="sound-slot"></span></div>
+    </div>
+
+    <!-- The cover: a board lighting itself, the title, Jugar, then how to play (C-5) -->
+    <section class="screen active stack" id="s-cover">
+      <div class="intro-hero">
+        <div class="demo" aria-hidden="true"><canvas id="demo"></canvas></div>
+        <h1 class="display display--lg" id="title">Espejos</h1>
+        <p class="lead muted" id="tagline"></p>
+      </div>
+      <div class="lang" id="lang-slot"></div>
+      <div class="chips best" id="best"></div>
+      <div id="resume-slot"></div>
+      <button type="button" class="btn btn--yellow" id="btn-play"></button>
+      <details class="panel" id="how"><summary id="how-title"></summary><ul class="steps" id="steps"></ul></details>
+    </section>
+
+    <!-- The board, the mirrors left to place and the buttons -->
+    <section class="screen stack" id="s-play">
+      <!-- One line, so the board gets the height: the five dots, the stage and its difficulty, the game's clock -->
+      <div class="header"><span class="stage-dots" id="dots" aria-hidden="true"></span><div class="stage-title"><h2 class="stage" id="stage"></h2><p class="muted" id="difficulty"></p></div><span class="clock-box"><span aria-hidden="true">⏳</span> <span class="clock" id="clock" role="timer"></span></span></div>
+      <div class="board" id="board" data-tablero>
+        <canvas id="canvas"></canvas>
+        <!-- Each stage starts announced big over the board for a moment, then the header keeps it -->
+        <div class="announce" id="announce" aria-hidden="true"><b id="announce-stage"></b><span id="announce-difficulty"></span></div>
+      </div>
+      <!-- A stage lit: its summary takes the place of the help, the tray and the buttons, so the lit board stays in view -->
+      <div class="panel card stack" id="summary" hidden>
+        <p class="display display--lg" id="summary-title"></p>
+        <p class="stars" id="summary-stars"></p>
+        <p class="muted" id="summary-line"></p>
+        <button type="button" class="btn btn--yellow" id="btn-next"></button>
+      </div>
+      <p class="message" id="message" aria-live="polite"></p>
+      <div class="stack" id="controls">
+        <!-- The mirrors left and Encender (side by side on a short phone), the three helpers under them in one row, as Artefactos' -->
+        <div class="fire-row">
+          <div class="tray" id="tray" role="img"></div>
+          <button type="button" class="btn btn--yellow" id="btn-fire"></button>
+        </div>
+        <div class="tools-row">
+          <button type="button" class="btn btn--ghost btn--sm" id="btn-undo"></button>
+          <button type="button" class="btn btn--ghost btn--sm" id="btn-hint"></button>
+          <button type="button" class="btn btn--ghost btn--sm" id="btn-give-up"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- The result (C-19): the total, how it adds up stage by stage, and the way to play again -->
+    <section class="screen stack" id="s-result">
+      <div class="result-hero">
+        <p class="stamp" id="result-stamp"></p>
+        <div class="score-big" id="result-score">0</div>
+        <p class="muted" id="result-line"></p>
+      </div>
+      <div class="panel"><table class="result-table" id="result-table"></table><p class="muted legend" id="result-legend"></p></div>
+      <div class="panel stack solution" id="solution" hidden>
+        <p class="solution-title" id="solution-title"></p>
+        <div class="chips solution-tabs" id="solution-tabs"></div>
+        <div class="solution-board" aria-hidden="true"><canvas id="solution-canvas"></canvas></div>
+      </div>
+      <p class="muted center" id="result-best"></p>
+      <button type="button" class="btn btn--yellow" id="btn-again"></button>
+      <div id="result-share"></div>
+      <div id="result-exits"></div>
+    </section>
+    <div id="foot" class="foot"></div>
+  </main>
+  <script type="module">import './game.js';</script>
+</body>
+</html>

@@ -58,6 +58,7 @@ const START = {
   'labs/cosmic-marble': [`document.getElementById('btn-play').click()`, `1`],
   // «Jugar» opens stage 1, saved for resume
   'labs/artifacts': [`document.getElementById('btn-jugar').click()`],
+  'labs/mirrors': [`document.getElementById('btn-play').click()`],
 };
 
 const b = await launch({ port: 0, dir: `${OUT}/p`, out: OUT });

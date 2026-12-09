@@ -1,0 +1,133 @@
+# 🪞 Espejos (lab, in Juegos en prueba)
+
+A logic puzzle for one player: a lantern fires one beam of light and the player places mirrors so that
+it bounces through every star. Mirrors (en), Espelhos (pt).
+
+**Where it comes from.** The owner asked (2026-12-08) for a study of [Qom Box](https://qombox.games/)
+(Duskmoss Studio, iOS and Android, August 2026): place gadgets on a grid, press play, watch the chain
+reaction. The study found a polished game with almost no players (5 ratings, 10+ installs, an empty
+level browser), a dozen gadgets that move over time (too close to [Artefactos](artifacts.md), too
+costly to copy), and one scene that reads in two seconds: the laser off the mirrors. Espejos takes
+only that, the genre of Lazors (2010) and the board game Laser Maze, and makes it ours: generated
+levels with exactly one answer, a short daily game, our look. No name, art, sound or level comes from
+Qom Box. Three lessons from it are kept: **the light travels where you can see it** on every try (the
+beam is the reward, never a board that just turns green), **each new piece says what it does** the
+first time it shows up (the help line under the board), and nothing here needs a server.
+
+## Resumen
+
+- **Where:** `/labs/mirrors/`, behind the lab's door (D-281, D-395), `noindex`, its card in /labs/'s
+  🎲 Juegos en prueba. One name inside and out (C-20): the player reads Espejos, everything internal is
+  `mirrors`: the folder, the id in the usage signal, `juegos-de-salon:mirrors:record-solo` (the best and the day
+  played), `juegos-de-salon:mirrors:session` (the game to resume), the hook `window.__mirrors`,
+  `tools/e2e/mirrors/`, `tools/generators/mirrors-levels.mjs`. Its facts are in `game.json`.
+- **For whom:** one player. Spanish, English and Portuguese (C-3).
+- **Status:** a first playable version for the owner to try. Not in `games.js`' catalogue (lab games are
+  not, until they leave).
+
+## Reglas
+
+- **The board:** 6 × 8 cells. Fixed on it: the **lantern** on the edge, which fires along its row or
+  column; the **stars** to light (the beam goes through them); **asteroids**, which stop the beam; from
+  stage 4 a **prism**, which lets the beam through and also turns it as a mirror would (the bright line
+  across it shows which way); on stage 5 two **portals**, cyan and pink: in by one, out by the other,
+  going the same way.
+- **The mirrors:** each stage gives one to four. A tap on a free cell places one as «/»; a tap on it
+  turns it to «\»; a third tap takes it back to the tray. Both faces reflect. ↶ Deshacer undoes up to
+  40 changes (Ctrl/⌘+Z too).
+- **▶ Encender** fires the lantern: the light runs the board at 10 cells a second, bouncing, splitting
+  and jumping, and lights each star it crosses. Every star lit: the stage is passed. Otherwise the help
+  line says how many were left dark, and the beam stays on the board, faint and dashed, until a mirror
+  changes: it is what the player reads to fix the answer.
+- **One answer.** Every level has exactly one set of mirrors that lights every star (a mirror the beam
+  never touches does not count), so a stage is solved by reading the board, not by trying.
+- **Stars for a stage:** ★★★ lit on the first Encender, ★★ on the second or third, ★ after.
+  **💡 Pista** lights the cell and the lie of one mirror of the answer that is not there yet, and costs
+  one star (the same hint asked again costs nothing more). **🏳️ Rendirse** gives the stage up with a
+  second tap within 3 s (U-15): 0 points, and the next one starts.
+- **A game** is five stages against one clock of 6:00, as Artefactos' and Tren en Vilo's:
+
+  | Stage | Label | Mirrors | New on the board |
+  |---|---|---|---|
+  | 1 | Fácil | 1 | |
+  | 2 | Fácil + | 2 | |
+  | 3 | Medio | 3 | |
+  | 4 | Difícil | 3 | the prism: «El prisma divide la luz en dos.» |
+  | 5 | Experto | 4 | the prism and the portals: «Un portal lleva la luz al otro.» |
+
+  The first game of the day draws its five stages with the day's seed, the same for everyone; «Jugar
+  otra vez» draws another five. The clock runs while placing and lighting, stops while a stage's
+  summary is open or the page is hidden, blinks pink in the last 30 s, and at 0:00 ends the game.
+- **Score** (`engine.js`): each stage passed is 10, plus 5 / 3 / 1 for its stars, plus up to 10 for
+  speed (all of it with the game done in 2:00 or less, none at 6:00, scaled by the stages passed): 85 at
+  most.
+
+## Modos
+
+Solo (`solo`).
+
+## Flujo
+
+Cover (a board lighting itself, the title, the tagline, the language toggle, the best on this phone,
+the game to resume, 🪞 Jugar, «Cómo se juega» in three steps, the footer with the game's own comment)
+→ the board (the five dots, «Etapa n de 5» and its difficulty, the clock; the stage announced big for a
+moment; the help line; the tray; ▶ Encender; ↶ Deshacer · 💡 Pista · 🏳️ Rendirse) → a summary over the
+board per stage passed (stars, tries, time, points, «Siguiente etapa ›») → the result (C-19): the
+stamp, the total, a row per stage, the speed, the legend; each stage left dark lighting itself with its
+answer, one tab each; the best; «Jugar otra vez», the share (`botonResultadoSolo`), the rankings block
+(`finDePartida`) and the exits (`salidasFin('lab')`).
+
+## Protocolo de mensajes
+
+None. The game is saved at the start of each stage and when one is passed (seed, stage, what each
+scored, the clock; C-6); a reload offers to continue from the start of that stage.
+
+## How the levels are made
+
+`node tools/generators/mirrors-levels.mjs [perTier=12] [seed=1]` writes `levels.js`: 60 levels, twelve
+per tier. Each is built forwards from a working board: the lantern on the edge, the tier's prism and
+portals on its beam, a few asteroids, then the mirrors one by one on cells the beam crosses, never two
+side by side; the stars go on that beam, one on its last stretch. Then `solve()` (engine.js) looks for
+any other way to light them all: it is exact, because a mirror only matters on a cell the beam crosses,
+so the search walks the beam one mirror at a time in the order the light meets them. While another
+answer exists, the level gets an asteroid on that other beam, or a star it misses, until the answer is
+the only one; a level that would need too many is dropped. `… check` re-verifies the pool, and
+`engine.test.mjs` does the same for every level on every run of the tests.
+
+## The look (`scene.js`)
+
+All drawn on the canvas, no image files: the site's flat neon with Canica Cósmica's depth. Deep space
+per stage (a gradient, three drifting nebulae, two layers of twinkling stars, a ringed planet far away,
+a comet now and then) under a faint grid of rounded tiles; the board framed by a **neon tube** in the
+stage's colour (cyan, lime, purple, pink, orange) that casts a shadow inwards, as Canica Cósmica's
+walls. The lantern is a dark capsule with a yellow rim, a glowing lens and chevrons that flow the way
+it fires while it waits. A star to light is a pale four-point outline in a turning dashed ring; lit,
+it bursts into gold (a pop past its size, two rings, sparks) and keeps turning rays. Asteroids are each
+their own rock (shape and craters from the cell), rocking slowly over a soft shadow, and glow orange
+where the beam hits. The prism is a glass diamond whose edge cycles the rainbow; the portals wind in,
+cyan and pink. The player's **mirror** is a glass slab with Tren en Vilo's pink joints and a sheen
+that sweeps along it: it pops in when placed, swings round when turned, shrinks away when removed, and
+flashes white when the light bounces off it. The **beam** is light added on top: a wide orange halo, a
+golden body, a white core with energy running along it and a flare at its head. Sound: a rising zap on
+Encender, one note higher per bounce on a pentatonic scale, a chime per star, a thud on an asteroid.
+Under reduced motion the beam is drawn at once and nothing flies.
+
+## Archivos
+
+`game.json`, `rules.js` (`LOCALES`, `STAGE_TIERS`), `engine.js` (the beam, the search, the score;
+`engine.test.mjs`), `levels.js` (generated), `scene.js` (the drawing), `game.js` (the page),
+`style.css`. Test hook: `window.__mirrors` (`game`, `level`, `mirrors`, `beam`, `firing`, `tries`,
+`tap(c, r)`, `fire()`, `startGame(seed)`, `stagesFor(seed)`, `POOL`). End to end:
+`tools/e2e/mirrors/game.mjs` (the whole game by real taps, the result, giving up, resuming, the clock
+running out, three languages, 320 px) and `languages.mjs`.
+
+## Open questions for the owner
+
+- Whether Encender should cost stars at all, or only time.
+- Dragging a mirror from one cell to another (today: remove and place).
+- A sixth piece for a later tier (a one-way gate, a coloured filter) once these five are tried.
+- Sharing a level by link (the level fits in a URL: no server, no moderation).
+
+## Excepciones a los cánones
+
+None.

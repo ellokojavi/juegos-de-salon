@@ -1,0 +1,431 @@
+/**
+ * Mirrors' drawing: all on the canvas, no image files, in the site's flat neon with Cosmic Marble's
+ * depth (a glowing tube round the board, soft shadows under what floats, light that spills).
+ *
+ * Deep space behind (a gradient per stage, drifting nebulae, two layers of twinkling stars, a comet now
+ * and then) under a faint grid; the board framed by a neon tube in the stage's colour; the lantern, a
+ * dark capsule with a glowing lens and chevrons that say where it fires; the stars to light, pale
+ * outlines in a turning dashed ring that burst into gold; asteroids, each its own rock, slowly rocking;
+ * a glass prism with a rainbow edge; two wormholes, cyan and pink, winding in; and the player's mirrors,
+ * glass slabs with pink joints (Tren en Vilo's) and a sheen that sweeps across. The beam is light added
+ * on top: a wide halo, a golden body, a white core with energy running along it and a flare at its head;
+ * where it lands there are sparks, a ring, a flash. Colours are read from the tokens of base.css.
+ */
+import { COLS, ROWS, DX, DY } from './engine.js';
+
+/** The room the frame takes round the board, in cells. */
+export const PAD = 0.4;
+const SKIES = [
+  ['#16245f', '#23125c', '#330f55'],
+  ['#0f3a5c', '#1a1f5e', '#2d1054'],
+  ['#2a1a72', '#45126a', '#300b4a'],
+  ['#3a1060', '#5a0f55', '#2c0a45'],
+  ['#4a1238', '#3d0d52', '#1d0a3e'],
+];
+const ACCENTS = ['cyan', 'lime', 'purple', 'pink', 'orange'];
+const TAU = Math.PI * 2;
+const hash = (c, r, n = 0) => { let h = Math.imul((c + 1) * 73856093 ^ (r + 1) * 19349663 ^ (n + 1) * 83492791, 2654435761) >>> 0; h ^= h >>> 13; h = Math.imul(h, 1274126177) >>> 0; return (h % 100000) / 100000; };
+const ease = x => 1 - (1 - x) ** 3;
+
+export function escena(canvas) {
+  const ctx = canvas.getContext('2d');
+  const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let px = 40, dpr = 1, clock = 0;
+  const C = {};
+  const sparks = [], rings = [];
+  const pops = new Map();      // a mirror's cell → seconds since it was placed
+  const flips = new Map();     // a mirror's cell → seconds since it was turned
+  const gone = [];             // mirrors taken off: { c, r, d, t }
+  const glints = new Map();    // a mirror's cell → seconds of flash left
+  const heat = new Map();      // an asteroid's cell → seconds of glow left
+  const ignited = new Map();   // a star's index → seconds since it lit
+  const flashes = new Map();   // a prism's or wormhole's cell → seconds of flash left
+  let charge = 0, comet = null, nextComet = 4;
+  const sky = [];
+  { let a = 20261208; const rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    for (let i = 0; i < 70; i++) sky.push({ x: rnd() * COLS, y: rnd() * ROWS, s: 0.012 + rnd() * 0.03, ph: rnd() * TAU, far: i % 3 > 0 }); }
+  colours();
+
+  function colours() {
+    const s = getComputedStyle(document.documentElement);
+    for (const k of ['yellow', 'cyan', 'pink', 'lime', 'orange', 'purple', 'ink', 'red', 'bg1']) C[k] = s.getPropertyValue(`--${k}`).trim() || '#fff';
+  }
+  function size() {
+    const r = canvas.getBoundingClientRect();
+    if (!r.width) return false;
+    dpr = devicePixelRatio || 1;
+    canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+    px = canvas.width / (COLS + PAD * 2); colours();
+    return true;
+  }
+  const X = v => v * px;
+  const glow = (colour, blur) => { ctx.shadowColor = colour; ctx.shadowBlur = blur * px; };
+  const noGlow = () => { ctx.shadowBlur = 0; ctx.shadowColor = 'transparent'; };
+  const K = (c, r) => c + r * COLS;
+
+  /* ---------------- Space ---------------- */
+  function space(stage) {
+    const [a, b, c] = SKIES[stage % SKIES.length];
+    const g = ctx.createLinearGradient(0, 0, 0, X(ROWS));
+    g.addColorStop(0, a); g.addColorStop(0.55, b); g.addColorStop(1, c);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, X(COLS), X(ROWS));
+    // Nebulae: three soft clouds that drift
+    ctx.globalCompositeOperation = 'lighter';
+    const clouds = [[1.2, 1.6, 2.6, C.pink, 0.13, 0.05], [4.8, 4.2, 3.1, C.cyan, 0.1, 0.037], [2.2, 6.8, 2.8, C.purple, 0.2, 0.043]];
+    clouds.forEach(([x, y, r, col, al, sp], i) => {
+      const cx = X(x + Math.sin(clock * sp + i * 2) * 0.5), cy = X(y + Math.cos(clock * sp * 1.3 + i) * 0.4);
+      const n = ctx.createRadialGradient(cx, cy, 0, cx, cy, X(r));
+      n.addColorStop(0, col); n.addColorStop(1, 'transparent');
+      ctx.globalAlpha = al; ctx.fillStyle = n; ctx.fillRect(0, 0, X(COLS), X(ROWS));
+    });
+    ctx.globalAlpha = 1;
+    planet(stage);
+    ctx.globalCompositeOperation = 'lighter';
+    // Stars: the far ones still, the near ones sliding a little, all twinkling
+    ctx.fillStyle = '#ffffff';
+    for (const s of sky) {
+      const tw = 0.45 + 0.55 * Math.sin(clock * (s.far ? 1.1 : 1.9) + s.ph);
+      const x = X((s.x + (s.far ? 0 : clock * 0.012)) % COLS), y = X(s.y), r = X(s.s) * (s.far ? 0.7 : 1.15);
+      ctx.globalAlpha = (s.far ? 0.35 : 0.75) * (0.4 + 0.6 * tw);
+      ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+      if (!s.far && s.s > 0.034) { ctx.fillRect(x - r * 3, y - r * 0.25, r * 6, r * 0.5); ctx.fillRect(x - r * 0.25, y - r * 3, r * 0.5, r * 6); }
+    }
+    ctx.globalAlpha = 1;
+    if (comet) {
+      const k = comet.life / comet.max, tx = comet.x - comet.vx * 0.5, ty = comet.y - comet.vy * 0.5;
+      const cg = ctx.createLinearGradient(X(comet.x), X(comet.y), X(tx), X(ty));
+      cg.addColorStop(0, `rgba(255,255,255,${0.8 * Math.sin(k * Math.PI)})`); cg.addColorStop(1, 'transparent');
+      ctx.strokeStyle = cg; ctx.lineWidth = X(0.03); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(X(comet.x), X(comet.y)); ctx.lineTo(X(tx), X(ty)); ctx.stroke();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    // The grid: a faint rounded tile per cell, so a mirror's place reads
+    ctx.strokeStyle = 'rgba(255,255,255,0.055)'; ctx.lineWidth = Math.max(1, X(0.012));
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { ctx.beginPath(); ctx.roundRect(X(c + 0.06), X(r + 0.06), X(0.88), X(0.88), X(0.16)); ctx.stroke(); }
+  }
+  /** A ringed planet far away, in a corner that changes with the stage: half in shadow, its ring tilted. */
+  function planet(stage) {
+    const spots = [[4.9, 6.6, 0.62], [1.1, 6.9, 0.5], [5.0, 1.3, 0.55], [0.9, 1.2, 0.66], [4.7, 4.1, 0.46]], tints = [C.purple, C.cyan, C.pink, C.orange, C.lime];
+    const [x, y, r] = spots[stage % spots.length], col = tints[stage % tints.length];
+    ctx.save(); ctx.globalCompositeOperation = 'source-over'; ctx.translate(X(x), X(y + Math.sin(clock * 0.2) * 0.04)); ctx.rotate(-0.42);
+    ctx.globalAlpha = 0.36;
+    const ringHalf = front => { ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = X(0.05); ctx.beginPath(); ctx.ellipse(0, 0, X(r * 1.75), X(r * 0.42), 0, front ? 0 : Math.PI, front ? Math.PI : TAU); ctx.stroke(); };
+    ringHalf(false);
+    const g = ctx.createRadialGradient(X(-r * 0.35), X(-r * 0.4), X(r * 0.1), 0, 0, X(r));
+    g.addColorStop(0, '#ffffff'); g.addColorStop(0.25, col); g.addColorStop(1, '#0a0418');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, X(r), 0, TAU); ctx.fill();
+    ctx.save(); ctx.clip(); ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = X(r * 0.14);
+    for (const yy of [-0.45, 0.05, 0.5]) { ctx.beginPath(); ctx.ellipse(0, X(r * yy), X(r * 1.2), X(r * 0.22), 0, 0, Math.PI); ctx.stroke(); }
+    ctx.restore();
+    ringHalf(true);
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+  /** The neon tube round the board, in the stage's colour, with the shadow it casts inwards. */
+  function frame(stage) {
+    const col = C[ACCENTS[stage % ACCENTS.length]], o = 0.13, rr = X(0.55);
+    const path = () => { ctx.beginPath(); ctx.roundRect(X(-o), X(-o), X(COLS + o * 2), X(ROWS + o * 2), rr); };
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(0, 0, X(COLS), X(ROWS), X(0.42)); ctx.clip();
+    path(); ctx.strokeStyle = 'rgba(4,1,14,0.5)'; ctx.lineWidth = X(0.62); ctx.stroke();
+    ctx.restore();
+    path(); ctx.strokeStyle = 'rgba(8,3,20,0.95)'; ctx.lineWidth = X(0.25); ctx.stroke();
+    glow(col, 0.32); path(); ctx.strokeStyle = col; ctx.lineWidth = X(0.14); ctx.stroke(); ctx.stroke();
+    noGlow(); path(); ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = X(0.035); ctx.stroke();
+  }
+
+  /* ---------------- The fixed pieces ---------------- */
+  function lantern(c, r, dir, idle) {
+    ctx.save(); ctx.translate(X(c + 0.5), X(r + 0.5)); ctx.rotate(dir * Math.PI / 2);
+    const pulse = 0.5 + 0.5 * Math.sin(clock * 3), hot = Math.min(1, charge * 2.5);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(X(0.02), X(0.07), X(0.36), X(0.3), 0, 0, TAU); ctx.fill();
+    // light spilling from the lens
+    ctx.globalCompositeOperation = 'lighter';
+    const sp = ctx.createRadialGradient(X(0.2), 0, 0, X(0.2), 0, X(0.75 + hot * 0.4));
+    sp.addColorStop(0, `rgba(255,210,63,${0.28 + 0.12 * pulse + 0.4 * hot})`); sp.addColorStop(1, 'transparent');
+    ctx.fillStyle = sp; ctx.fillRect(X(-0.8), X(-1.2), X(2.4), X(2.4));
+    ctx.globalCompositeOperation = 'source-over';
+    glow(C.yellow, 0.14);
+    ctx.fillStyle = '#1c0c38'; ctx.strokeStyle = C.yellow; ctx.lineWidth = X(0.055);
+    ctx.beginPath(); ctx.roundRect(X(-0.36), X(-0.27), X(0.56), X(0.54), X(0.15)); ctx.fill(); ctx.stroke();
+    noGlow();
+    ctx.strokeStyle = 'rgba(255,210,63,0.5)'; ctx.lineWidth = X(0.03);
+    for (const y of [-0.11, 0, 0.11]) { ctx.beginPath(); ctx.moveTo(X(-0.26), X(y)); ctx.lineTo(X(-0.08), X(y)); ctx.stroke(); }
+    ctx.fillStyle = C.yellow; ctx.beginPath(); ctx.moveTo(X(0.18), X(-0.2)); ctx.lineTo(X(0.34), X(-0.26)); ctx.lineTo(X(0.34), X(0.26)); ctx.lineTo(X(0.18), X(0.2)); ctx.closePath(); ctx.fill();
+    glow('#fff6c8', 0.22 + 0.2 * hot);
+    const lg = ctx.createRadialGradient(X(0.3), 0, 0, X(0.3), 0, X(0.17));
+    lg.addColorStop(0, '#ffffff'); lg.addColorStop(0.6, '#fff1a8'); lg.addColorStop(1, C.yellow);
+    ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(X(0.3), 0, X(0.15 + 0.015 * pulse + 0.03 * hot), 0, TAU); ctx.fill();
+    noGlow();
+    // chevrons that say where it fires, while it waits
+    if (idle) for (let i = 0; i < 3; i++) {
+      const k = (clock * 1.2 + i / 3) % 1, x = 0.56 + k * 0.5;
+      ctx.globalAlpha = Math.sin(k * Math.PI) * 0.7; ctx.strokeStyle = C.yellow; ctx.lineWidth = X(0.045); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(X(x - 0.06), X(-0.09)); ctx.lineTo(X(x), 0); ctx.lineTo(X(x - 0.06), X(0.09)); ctx.stroke();
+    }
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+  function sparkle(R, inner) { ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, rr = i % 2 ? inner : R; ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); }
+  function star(c, r, i, lit) {
+    const ph = hash(c, r) * TAU, since = ignited.get(i);
+    ctx.save(); ctx.translate(X(c + 0.5), X(r + 0.5 + Math.sin(clock * 1.4 + ph) * 0.025));
+    if (!lit) {
+      ctx.save(); ctx.rotate(clock * 0.5 + ph);
+      ctx.strokeStyle = 'rgba(217,184,255,0.55)'; ctx.lineWidth = X(0.03); ctx.setLineDash([X(0.09), X(0.08)]);
+      ctx.beginPath(); ctx.arc(0, 0, X(0.36), 0, TAU); ctx.stroke(); ctx.restore();
+      const s = 1 + 0.05 * Math.sin(clock * 2 + ph);
+      ctx.scale(s, s); glow('#b07bff', 0.12);
+      sparkle(X(0.27), X(0.1)); ctx.fillStyle = 'rgba(176,123,255,0.22)'; ctx.fill();
+      ctx.strokeStyle = '#d9b8ff'; ctx.lineWidth = X(0.04); ctx.lineJoin = 'round'; ctx.stroke();
+    } else {
+      const pop = since === undefined ? 0 : Math.max(0, 1 - since / 0.45), s = 1 + 0.7 * pop * pop + 0.06 * Math.sin(clock * 4 + ph);
+      ctx.globalCompositeOperation = 'lighter';
+      const hg = ctx.createRadialGradient(0, 0, 0, 0, 0, X(0.85));
+      hg.addColorStop(0, 'rgba(255,210,63,0.55)'); hg.addColorStop(1, 'transparent');
+      ctx.fillStyle = hg; ctx.fillRect(X(-0.9), X(-0.9), X(1.8), X(1.8));
+      ctx.save(); ctx.rotate(-clock * 0.7 + ph); ctx.strokeStyle = 'rgba(255,236,160,0.5)'; ctx.lineWidth = X(0.025); ctx.lineCap = 'round';
+      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, r1 = 0.4, r2 = 0.5 + 0.06 * Math.sin(clock * 5 + k); ctx.beginPath(); ctx.moveTo(Math.cos(a) * X(r1), Math.sin(a) * X(r1)); ctx.lineTo(Math.cos(a) * X(r2), Math.sin(a) * X(r2)); ctx.stroke(); }
+      ctx.restore();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.scale(s, s); glow(C.yellow, 0.3);
+      const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, X(0.32));
+      sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.45, '#fff0a0'); sg.addColorStop(1, C.orange);
+      sparkle(X(0.33), X(0.13)); ctx.fillStyle = sg; ctx.fill();
+      noGlow(); ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = X(0.025); ctx.lineJoin = 'round'; ctx.stroke();
+    }
+    ctx.restore(); noGlow();
+  }
+  function asteroid(c, r) {
+    const ph = hash(c, r, 1) * TAU, hot = Math.max(0, (heat.get(K(c, r)) || 0) / 0.7);
+    ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(X(c + 0.56), X(r + 0.6), X(0.36), X(0.32), 0, 0, TAU); ctx.fill();
+    ctx.save(); ctx.translate(X(c + 0.5), X(r + 0.5)); ctx.rotate(Math.sin(clock * 0.35 + ph) * 0.18 + ph);
+    const n = 9; ctx.beginPath();
+    for (let i = 0; i < n; i++) { const a = i / n * TAU, rr = X(0.29 + hash(c, r, i + 2) * 0.11); ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr); }
+    ctx.closePath();
+    const g = ctx.createLinearGradient(X(-0.3), X(-0.35), X(0.3), X(0.35));
+    g.addColorStop(0, '#8f7fb8'); g.addColorStop(0.5, '#4f4078'); g.addColorStop(1, '#241a40');
+    ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = 'rgba(8,3,20,0.9)'; ctx.lineWidth = X(0.045); ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.save(); ctx.clip();
+    for (let i = 0; i < 3; i++) {
+      const a = hash(c, r, 20 + i) * TAU, d = 0.06 + hash(c, r, 30 + i) * 0.14, rr = 0.045 + hash(c, r, 40 + i) * 0.05, x = Math.cos(a) * X(d), y = Math.sin(a) * X(d);
+      ctx.fillStyle = 'rgba(20,10,45,0.6)'; ctx.beginPath(); ctx.arc(x, y, X(rr), 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(190,170,235,0.45)'; ctx.lineWidth = X(0.018); ctx.beginPath(); ctx.arc(x, y, X(rr), 0.6, 2.6); ctx.stroke();
+    }
+    if (hot > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,122,26,${0.75 * hot})`; ctx.fillRect(X(-0.5), X(-0.5), X(1), X(1)); }
+    ctx.restore(); ctx.restore();
+  }
+  function prism(c, r, d) {
+    const fl = Math.max(0, (flashes.get(K(c, r)) || 0) / 0.5);
+    ctx.save(); ctx.translate(X(c + 0.5), X(r + 0.5));
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(X(0.04), X(0.08), X(0.3), X(0.3), 0, 0, TAU); ctx.fill();
+    const R = X(0.36), path = () => { ctx.beginPath(); ctx.moveTo(0, -R); ctx.lineTo(R, 0); ctx.lineTo(0, R); ctx.lineTo(-R, 0); ctx.closePath(); };
+    const g = ctx.createLinearGradient(-R, -R, R, R);
+    g.addColorStop(0, 'rgba(255,255,255,0.5)'); g.addColorStop(0.5, 'rgba(46,230,214,0.2)'); g.addColorStop(1, 'rgba(138,77,255,0.4)');
+    path(); ctx.fillStyle = g; ctx.fill();
+    const rb = ctx.createLinearGradient(-R, 0, R, 0), hue = (clock * 40) % 360;
+    for (let i = 0; i <= 5; i++) rb.addColorStop(i / 5, `hsl(${(hue + i * 72) % 360} 100% 68%)`);
+    glow('#ffffff', 0.1 + 0.3 * fl); path(); ctx.strokeStyle = rb; ctx.lineWidth = X(0.05); ctx.lineJoin = 'round'; ctx.stroke(); noGlow();
+    // the face it turns the light off: a bright line across, the way a mirror would lie
+    ctx.rotate(d ? Math.PI / 4 : -Math.PI / 4);
+    ctx.strokeStyle = `rgba(255,255,255,${0.75 + 0.25 * fl})`; ctx.lineWidth = X(0.04); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(X(-0.21), 0); ctx.lineTo(X(0.21), 0); ctx.stroke();
+    ctx.restore();
+  }
+  function wormhole(c, r, col) {
+    const fl = Math.max(0, (flashes.get(K(c, r)) || 0) / 0.5), ph = hash(c, r, 5) * TAU;
+    ctx.save(); ctx.translate(X(c + 0.5), X(r + 0.5));
+    ctx.globalCompositeOperation = 'lighter';
+    const hg = ctx.createRadialGradient(0, 0, X(0.1), 0, 0, X(0.6));
+    hg.addColorStop(0, col); hg.addColorStop(1, 'transparent');
+    ctx.globalAlpha = 0.35 + 0.4 * fl; ctx.fillStyle = hg; ctx.fillRect(X(-0.6), X(-0.6), X(1.2), X(1.2)); ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#05010f'; ctx.beginPath(); ctx.arc(0, 0, X(0.2), 0, TAU); ctx.fill();
+    ctx.lineCap = 'round';
+    for (let arm = 0; arm < 3; arm++) {
+      ctx.save(); ctx.rotate(-clock * (1.4 + arm * 0.5) + ph + arm * TAU / 3);
+      ctx.strokeStyle = arm === 1 ? '#ffffff' : col; ctx.globalAlpha = arm === 1 ? 0.7 : 0.95; ctx.lineWidth = X(0.05 - arm * 0.008);
+      ctx.beginPath();
+      for (let k = 0; k <= 14; k++) { const a = k / 14 * 3.6, rr = X(0.14 + k / 14 * 0.24); ctx[k ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr); }
+      ctx.stroke(); ctx.restore();
+    }
+    glow(col, 0.2); ctx.strokeStyle = col; ctx.lineWidth = X(0.035); ctx.beginPath(); ctx.arc(0, 0, X(0.2), 0, TAU); ctx.stroke();
+    ctx.restore(); noGlow(); ctx.globalAlpha = 1;
+  }
+
+  /* ---------------- The player's mirror ---------------- */
+  function mirror(x, y, d, { scale = 1, turn = 0, alpha = 1, glint = 0, phase = 0, hint = false } = {}) {
+    ctx.save(); ctx.translate(X(x), X(y)); ctx.globalAlpha = alpha;
+    ctx.rotate((d ? 1 : -1) * Math.PI / 4 + turn); ctx.scale(scale, scale);
+    const L = X(0.4), bar = (w, fill, dy = 0) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(-L - w / 2, -w / 2 + dy, L * 2 + w, w, w / 2); ctx.fill(); };
+    if (hint) {
+      ctx.setLineDash([X(0.08), X(0.07)]); ctx.strokeStyle = C.cyan; ctx.lineWidth = X(0.05); ctx.lineCap = 'round';
+      glow(C.cyan, 0.15); ctx.beginPath(); ctx.moveTo(-L, 0); ctx.lineTo(L, 0); ctx.stroke(); ctx.restore(); noGlow(); return;
+    }
+    bar(X(0.2), 'rgba(0,0,0,0.35)', X(0.07));
+    bar(X(0.21), 'rgba(8,3,20,0.95)');
+    const g = ctx.createLinearGradient(-L, 0, L, 0);
+    g.addColorStop(0, C.cyan); g.addColorStop(0.5, '#e9fffc'); g.addColorStop(1, C.cyan);
+    glow(C.cyan, 0.16 + 0.3 * glint); bar(X(0.125), g); noGlow();
+    // the sheen: a slant of white that sweeps along the glass
+    ctx.save(); ctx.beginPath(); ctx.roundRect(-L - X(0.06), -X(0.0625), L * 2 + X(0.12), X(0.125), X(0.06)); ctx.clip();
+    const k = ((clock * 0.45 + phase) % 1.8) / 1.8, sx = -L * 1.6 + k * L * 3.2;
+    ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.moveTo(sx, -X(0.1)); ctx.lineTo(sx + X(0.1), -X(0.1)); ctx.lineTo(sx + X(0.02), X(0.1)); ctx.lineTo(sx - X(0.08), X(0.1)); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(-L, -X(0.055), L * 2, X(0.028));
+    ctx.restore();
+    for (const s of [-1, 1]) {
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(s * L, 0, X(0.085), 0, TAU); ctx.fill();
+      ctx.fillStyle = C.pink; ctx.beginPath(); ctx.arc(s * L, 0, X(0.055), 0, TAU); ctx.fill();
+    }
+    if (glint > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = alpha * glint; bar(X(0.2), '#ffffff'); }
+    ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  }
+
+  /* ---------------- The beam ---------------- */
+  function beam(b) {
+    const { tr, t } = b, parts = [], heads = [];
+    for (const s of tr.segs) {
+      if (s.t0 >= t) continue;
+      const k = Math.min(1, (t - s.t0) / (s.t1 - s.t0)), x2 = s.x1 + (s.x2 - s.x1) * k, y2 = s.y1 + (s.y2 - s.y1) * k;
+      parts.push([s.x1, s.y1, x2, y2]);
+      if (k < 1) heads.push([x2, y2]);
+    }
+    if (!parts.length) return;
+    const path = () => { ctx.beginPath(); for (const [x1, y1, x2, y2] of parts) { ctx.moveTo(X(x1), X(y1)); ctx.lineTo(X(x2), X(y2)); } };
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (b.ghost) {
+      // the last try's beam, left faint until the board changes
+      ctx.globalAlpha = 0.45 * (b.alpha ?? 1); ctx.strokeStyle = C.yellow; ctx.lineWidth = X(0.045); ctx.setLineDash([X(0.12), X(0.1)]);
+      path(); ctx.stroke(); ctx.restore(); return;
+    }
+    const a = b.alpha ?? 1, breathe = 1 + 0.12 * Math.sin(clock * 7);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.22 * a; ctx.strokeStyle = C.orange; ctx.lineWidth = X(0.42 * breathe); path(); ctx.stroke();
+    ctx.globalAlpha = 0.5 * a; ctx.strokeStyle = C.yellow; ctx.lineWidth = X(0.2 * breathe); path(); ctx.stroke();
+    ctx.globalAlpha = a; ctx.strokeStyle = '#fff6c8'; ctx.lineWidth = X(0.09); path(); ctx.stroke();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = X(0.04); path(); ctx.stroke();
+    // energy running along the core
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.9 * a; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = X(0.07);
+    ctx.setLineDash([X(0.07), X(0.5)]); ctx.lineDashOffset = -clock * X(3.2); path(); ctx.stroke(); ctx.setLineDash([]);
+    for (const [x, y] of heads) {
+      const fg = ctx.createRadialGradient(X(x), X(y), 0, X(x), X(y), X(0.5));
+      fg.addColorStop(0, 'rgba(255,255,255,0.95)'); fg.addColorStop(0.3, 'rgba(255,220,110,0.55)'); fg.addColorStop(1, 'transparent');
+      ctx.globalAlpha = a; ctx.fillStyle = fg; ctx.fillRect(X(x - 0.5), X(y - 0.5), X(1), X(1));
+    }
+    ctx.restore();
+  }
+
+  /* ---------------- Light that flies ---------------- */
+  function burst(x, y, colours, n = 10, speed = 3) {
+    if (reducedMotion) return;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * TAU, v = speed * (0.35 + Math.random() * 0.65), max = 0.35 + Math.random() * 0.4;
+      sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: max, max, colour: colours[i % colours.length], size: 0.03 + Math.random() * 0.04 });
+    }
+  }
+  const ring = (x, y, colour, max = 0.5, reach = 0.8) => { if (!reducedMotion) rings.push({ x, y, colour, t: 0, max, reach }); };
+  function particles() {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const g of rings) {
+      const k = g.t / g.max;
+      ctx.globalAlpha = (1 - k) * 0.9; ctx.strokeStyle = g.colour; ctx.lineWidth = X(0.07 * (1 - k) + 0.01);
+      ctx.beginPath(); ctx.arc(X(g.x), X(g.y), X(0.15 + ease(k) * g.reach), 0, TAU); ctx.stroke();
+    }
+    for (const s of sparks) {
+      const k = s.life / s.max;
+      ctx.globalAlpha = k; ctx.strokeStyle = s.colour; ctx.lineWidth = X(s.size * (0.4 + k)); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(X(s.x), X(s.y)); ctx.lineTo(X(s.x - s.vx * 0.045), X(s.y - s.vy * 0.045)); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /** What the light just did (an event of engine.js's trace): its flash, sparks and ring. */
+  function event(e) {
+    const x = e.c + 0.5, y = e.r + 0.5;
+    if (e.type === 'mirror') { glints.set(K(e.c, e.r), 0.4); burst(x, y, [C.cyan, '#ffffff', C.yellow], 9, 3.2); ring(x, y, C.cyan, 0.3, 0.45); }
+    else if (e.type === 'star') { ignited.set(e.i, 0); burst(x, y, [C.yellow, '#ffffff', C.orange], 22, 4.2); ring(x, y, C.yellow, 0.55, 0.8); ring(x, y, '#ffffff', 0.35, 0.5); }
+    else if (e.type === 'rock') { heat.set(K(e.c, e.r), 0.7); burst(x - DX[e.dir] * 0.34, y - DY[e.dir] * 0.34, [C.orange, C.red, C.yellow], 14, 3.4); }
+    else if (e.type === 'out') { const ox = x + DX[e.dir] * 0.5, oy = y + DY[e.dir] * 0.5; burst(ox, oy, ['#ffffff', C.yellow], 8, 2.4); ring(ox, oy, '#ffffff', 0.35, 0.4); }
+    else if (e.type === 'prism') { flashes.set(K(e.c, e.r), 0.5); burst(x, y, [C.cyan, C.pink, C.lime, C.yellow], 12, 3); ring(x, y, '#ffffff', 0.35, 0.5); }
+    else if (e.type === 'portal') {
+      flashes.set(K(e.c, e.r), 0.5); flashes.set(K(e.to[0], e.to[1]), 0.5);
+      burst(x, y, [C.cyan, '#ffffff'], 10, 3); burst(e.to[0] + 0.5, e.to[1] + 0.5, [C.pink, '#ffffff'], 10, 3);
+      ring(x, y, C.cyan, 0.4, 0.6); ring(e.to[0] + 0.5, e.to[1] + 0.5, C.pink, 0.4, 0.6);
+    } else burst(x, y, ['#ffffff', C.yellow], 8, 2.5);
+  }
+  /** The lantern firing: its lens flares for a moment. */
+  const fire = () => { charge = 0.5; };
+  /** A new board or a new try: no star lit, nothing hot. */
+  function reset(all = false) { ignited.clear(); heat.clear(); glints.clear(); flashes.clear(); if (all) { pops.clear(); flips.clear(); gone.length = 0; sparks.length = 0; rings.length = 0; } }
+  const placed = (c, r) => { pops.set(K(c, r), 0); flips.delete(K(c, r)); burst(c + 0.5, r + 0.5, [C.cyan, '#ffffff'], 8, 2.4); };
+  const turned = (c, r) => { flips.set(K(c, r), 0); };
+  const removed = (c, r, d) => { pops.delete(K(c, r)); flips.delete(K(c, r)); gone.push({ c, r, d, t: 0 }); };
+  /** Every star at once: the stage is lit. */
+  function celebrate(level) {
+    for (const [c, r] of level.stars) { burst(c + 0.5, r + 0.5, [C.yellow, C.pink, C.cyan, C.lime, '#ffffff'], 26, 5.5); ring(c + 0.5, r + 0.5, C.yellow, 0.8, 1.6); }
+  }
+
+  function tick(dt) {
+    clock += dt; charge = Math.max(0, charge - dt);
+    for (const m of [pops, flips, ignited]) for (const [k, v] of m) m.set(k, v + dt);
+    for (const m of [glints, heat, flashes]) for (const [k, v] of m) { if (v - dt <= 0) m.delete(k); else m.set(k, v - dt); }
+    for (let i = gone.length - 1; i >= 0; i--) { gone[i].t += dt; if (gone[i].t > 0.18) gone.splice(i, 1); }
+    for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.life -= dt; if (s.life <= 0) { sparks.splice(i, 1); continue; } s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.94; s.vy *= 0.94; }
+    for (let i = rings.length - 1; i >= 0; i--) { rings[i].t += dt; if (rings[i].t >= rings[i].max) rings.splice(i, 1); }
+    if (!reducedMotion) {
+      if (comet) { comet.life -= dt; comet.x += comet.vx * dt; comet.y += comet.vy * dt; if (comet.life <= 0) comet = null; }
+      else if ((nextComet -= dt) <= 0) { nextComet = 5 + Math.random() * 6; comet = { x: Math.random() * COLS, y: Math.random() * ROWS * 0.5, vx: 3 + Math.random() * 2, vy: 1.2 + Math.random(), life: 0.9, max: 0.9 }; }
+    }
+  }
+
+  /**
+   * One frame. `s`: { level, mirrors: [[c, r, d]…], beam: { tr, t, ghost?, alpha? } | null, lit: Set of
+   * star indexes, hint: [c, r, d] | null, floating: { x, y, d } | null (a mirror gliding in, for the
+   * demos), stage, idle: the lantern waits }.
+   */
+  function draw(s) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!s.level) return;
+    ctx.translate(X(PAD), X(PAD));
+    ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, X(COLS), X(ROWS), X(0.42)); ctx.clip();
+    space(s.stage || 0);
+    ctx.restore();
+    frame(s.stage || 0);
+    const L = s.level;
+    (L.portals || []).forEach(([c1, r1, c2, r2]) => { wormhole(c1, r1, C.cyan); wormhole(c2, r2, C.pink); });
+    for (const [c, r] of L.rocks || []) asteroid(c, r);
+    for (const [c, r, d] of L.prisms || []) prism(c, r, d);
+    if (s.beam && s.beam.ghost) beam(s.beam);
+    L.stars.forEach(([c, r], i) => star(c, r, i, !!s.lit && s.lit.has(i)));
+    if (s.hint) {
+      const [c, r, d] = s.hint, pulse = 0.5 + 0.5 * Math.sin(clock * 5);
+      ctx.fillStyle = `rgba(46,230,214,${0.1 + 0.12 * pulse})`; ctx.strokeStyle = C.cyan; ctx.lineWidth = X(0.035);
+      ctx.beginPath(); ctx.roundRect(X(c + 0.06), X(r + 0.06), X(0.88), X(0.88), X(0.16)); ctx.fill(); ctx.stroke();
+      mirror(c + 0.5, r + 0.5, d, { hint: true });
+    }
+    for (const g of gone) mirror(g.c + 0.5, g.r + 0.5, g.d, { scale: 1 - g.t / 0.18, alpha: 1 - g.t / 0.18 });
+    for (const [c, r, d] of s.mirrors || []) {
+      const k = K(c, r), p = pops.get(k), f = flips.get(k);
+      // placed: it pops in past its size and settles; turned: it swings round from the other lie
+      const scale = p === undefined || p > 0.28 ? 1 : 0.55 + 0.45 * ease(p / 0.28) + 0.18 * Math.sin(Math.min(1, p / 0.28) * Math.PI);
+      const turn = f === undefined || f > 0.2 || reducedMotion ? 0 : (d ? -1 : 1) * (Math.PI / 2) * (1 - ease(f / 0.2));
+      mirror(c + 0.5, r + 0.5, d, { scale, turn, glint: (glints.get(k) || 0) / 0.4, phase: hash(c, r, 9) * 1.8 });
+    }
+    if (s.beam && !s.beam.ghost) beam(s.beam);
+    lantern(L.emitter[0], L.emitter[1], L.emitter[2], !!s.idle);
+    if (s.floating) mirror(s.floating.x, s.floating.y, s.floating.d, { scale: 1.08 });
+    particles();
+  }
+
+  /** A mirror alone, for the tray: it fills the canvas. */
+  function piece(d = 0, faint = false) {
+    const r = canvas.getBoundingClientRect(); if (!r.width) return;
+    dpr = devicePixelRatio || 1; canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+    px = canvas.width; colours();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    mirror(0.5, 0.5, d, { alpha: faint ? 0.25 : 1, phase: 0.9 });
+  }
+
+  return { size, tick, draw, burst, ring, event, fire, reset, placed, turned, removed, celebrate, piece, C };
+}

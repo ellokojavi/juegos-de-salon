@@ -176,6 +176,8 @@ const TYF_RESULT = [
 ];
 
 export const PATHS = {
+  // Espejos (lab): the cover over its demo, then Jugar opens stage 1's board
+  'mirrors': { intro: [], game: [`document.getElementById('btn-play').click(); 1`, `1`] },
   'cosmic-marble': { intro: [] },
   // Derrape (out of the lab, launched by flags/drift, docs/rally/): its cover (landing-fold.mjs, D-579), the stage after the 3, 2, 1, and the result
   'drift': {
