@@ -83,6 +83,9 @@
   "drift": {
     "state": "all"
   },
+  "drift-board-cars": {
+    "state": "all"
+  },
   "drift-crowd": {
     "state": "all"
   },
@@ -171,6 +174,9 @@
     "state": "all"
   },
   "solo-result-today-card": {
+    "state": "all"
+  },
+  "splash-lock": {
     "state": "all"
   },
   "stack": {
