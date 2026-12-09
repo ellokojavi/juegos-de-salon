@@ -9257,6 +9257,32 @@
         "stat": "6 file(s) +48 −4: changelog/drift-frog-ground.md, docs/games/drift.md, public/drift/flyby.js, public/drift/flyby.test.mjs, public/drift/scene3d.js, …"
       },
       "flaky": false
+    },
+    {
+      "run": 48426551035,
+      "check": "end-to-end",
+      "pr": 2276,
+      "branch": "photon-cover-stage",
+      "commit": "edf25ec9b040a66aee6c274f574cefa3f68f822c",
+      "test": "photon/game.mjs",
+      "error": "✗ 320 × 568, en: the stage takes the room left above the fold (102 px wide; 104 before)",
+      "signature": "dba6131d05",
+      "date": "2026-12-09T23:10:42.764Z",
+      "fix": null,
+      "flaky": false
+    },
+    {
+      "run": 48426551035,
+      "check": "end-to-end",
+      "pr": 2276,
+      "branch": "photon-cover-stage",
+      "commit": "edf25ec9b040a66aee6c274f574cefa3f68f822c",
+      "test": "conformance.mjs:photon",
+      "error": "✗ labs/photon · spacing: the cover's blocks are 12 px apart (277 px demo → panel.rk-ranking)",
+      "signature": "8380b7fb91",
+      "date": "2026-12-09T23:10:42.764Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
