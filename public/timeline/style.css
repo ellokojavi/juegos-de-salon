@@ -92,3 +92,5 @@
 #screen-solo-result.result-short .result-hero > .trophy + * { grid-column: 3; }
 #screen-solo-result.result-short .stack > .btn:not(.btn--sm), #screen-solo-result.result-short .rk-guardar-btn { font-size: var(--fs-120); min-height: 50px; padding-block: var(--s-10); }
 #screen-solo-result.result-short .tarjeta { font-size: var(--fs-110); margin: 0; }
+/* The score as big as the title there: a second game's record line takes two lines ("Tu récord en Historia es…") */
+#screen-solo-result.result-short .puntos b { font-size: var(--fs-200); }

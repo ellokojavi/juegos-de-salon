@@ -23,6 +23,9 @@ const GAMES = [
   ['generala', `${SITE}/generala/`, 'Generala', 'final', false, true],
 ];
 const SIZES = [[390, 812], [320, 568]];
+// The result's «play again», and the step of the game's walk a second game starts from
+const AGAIN = { 'linea-de-tiempo': `document.getElementById('btn-solo-otra').click()`, ahorcado: `document.querySelector('#result-actions .btn--yellow').click()` };
+const AGAIN_FROM = { 'linea-de-tiempo': 2, ahorcado: 3 };
 
 /**
  * Plays the game's solo result of paths.mjs on a fresh phone. The walk's fixed pauses are short on a slow run
@@ -35,6 +38,10 @@ async function result(b, [game, url, , screen], lang) {
   await b.go(url, 1500);
   // The walk without its bare pauses (`1`): what they wait for is waited for below
   for (const s of PATHS[game][screen].filter(s => String(s).trim() !== '1')) { await b.evaluate(`(()=>{ try { ${s} } catch (_) {} return 1})()`); await sleep(600); }
+  return atResult(b);
+}
+/** Waits for the result, for up to 20 s, tapping «Ver resultado» as soon as it shows. */
+async function atResult(b) {
   for (let i = 0; i < 50; i++) {
     // On screen, and at rest: the offer to save moves up once the screen's slide has ended
     if (await b.evaluate(`!!document.querySelector('.screen.active #fin-salidas')?.getClientRects().length`)) { await sleep(900); await b.settle(600); return true; }
@@ -48,7 +55,7 @@ const measure = b => b.evaluate(`(() => {
   const scr = document.querySelector('.screen.active'), top = s => { const e = scr.querySelector(s); return e && e.getClientRects().length ? Math.round(e.getBoundingClientRect().top) : null; };
   const bottom = s => { const e = scr.querySelector(s); return e ? Math.round(e.getBoundingClientRect().bottom) : null; };
   return JSON.stringify({ off: JSON.parse(${resultAnatomyOff}), save: top('.rk-guardar-btn'), yellow: top('.btn--yellow'), exit: top('#fin-salidas .btn'), exitBottom: bottom('#fin-salidas .btn'),
-    detail: top('details.replay'), row: !!scr.querySelector('.result-row'), short: scr.classList.contains('result-short'), height: innerHeight,
+    detail: top('details.replay'), saves: [...scr.querySelectorAll('.rk-guardar-btn')].filter(x => x.getClientRects().length).length, row: !!scr.querySelector('.result-row'), short: scr.classList.contains('result-short'), height: innerHeight,
     below: [...scr.querySelectorAll('.btn')].filter(x => x.getClientRects().length && x.getBoundingClientRect().bottom > innerHeight).map(x => x.textContent.trim().slice(0, 18)) });
 })()`).then(JSON.parse);
 
@@ -73,6 +80,19 @@ for (const [width, height] of SIZES) {
     check(!m.off.length, `${at}: the result is the canon's${m.off.length ? ` (${m.off.join(', ')})` : ''}`);
     check(!m.below.length, `${at}: no button of the result below the fold${m.below.length ? ` (${m.below.join(', ')})` : ''}`);
     await b.shot(`${game}-${width}-${lang}`);
+    // A second game on the same screen: Línea Relámpago's record line is longer then (two lines at 320 px), and
+    // Ahorcado once kept the first game's offer beside the new one
+    if (width === 320 && lang === LANGS[0] && AGAIN[game]) {
+      await b.evaluate(`(()=>{ ${AGAIN[game]} ; return 1})()`); await sleep(800);
+      const play = PATHS[game][G[3]].filter(s => String(s).trim() !== '1').slice(AGAIN_FROM[game]);
+      for (const s of play) { await b.evaluate(`(()=>{ try { ${s} } catch (_) {} return 1})()`); await sleep(600); }
+      await sleep(1500);
+      if (!(await atResult(b))) { check(false, `${at}: its second result was reached`); continue; }
+      const m2 = await measure(b);
+      check(m2.saves === 1 && m2.save != null && m2.save < m2.yellow && m2.exitBottom <= m2.height && !m2.off.length,
+        `${at}, second game: one «Crear perfil», above the actions, the way out in sight (ends at ${m2.exitBottom} of ${m2.height}${m2.off.length ? `; ${m2.off.join(', ')}` : ''}; ${m2.saves} offer${m2.saves === 1 ? '' : 's'})`);
+      await b.shot(`${game}-${width}-${lang}-again`);
+    }
   }
   check(!b.errors.length, `${width}×${height}: no console errors${b.errors.length ? `: ${b.errors[0].slice(0, 160)}` : ''}`);
   b.close();
