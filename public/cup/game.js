@@ -2286,10 +2286,13 @@ function practica(id, varianteElegida = null) {
       const hero = body.querySelector('.intro-hero'), title = hero?.querySelector('.display');
       if (!title) return;
       hero.querySelectorAll('[data-anatomy]').forEach(x => x.remove());
+      // An icon the animation carries on top of itself (Sudoku) gives way to the one beside the title
+      const onStage = hero.querySelector('[aria-hidden="true"] > img');
+      if (onStage) onStage.hidden = !!on;
       if (!on) return;
       // Beside the title, at its height, when the game brings an animation and shows no icon of its own
       const apart = x => !x.closest('[aria-hidden="true"]');   // not a piece of the animation
-      const drawn = !!hero.querySelector('img') || [...hero.querySelectorAll('svg, [class*="logo"], [class*="icon"]')].some(apart)
+      const drawn = !!hero.querySelector('img:not([hidden])') || [...hero.querySelectorAll('svg, [class*="logo"], [class*="icon"]')].some(apart)
         || [...hero.querySelectorAll('span')].some(x => apart(x) && !x.children.length && /^\p{Extended_Pictographic}/u.test(x.textContent.trim()));
       if (mod.portada && !drawn) title.prepend(gameIcon(J, { class: 'titulo-icono' }), Object.assign(document.createElement('span'), { textContent: ' ' }));
       title.querySelectorAll('.titulo-icono, .titulo-icono + span').forEach(x => { x.dataset.anatomy = '1'; });
