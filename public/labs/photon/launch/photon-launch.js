@@ -28,7 +28,7 @@ import { UI } from '../../../assets/js/splash-launch.js';
 /** The beats, in ms. */
 // The opening takes its time (the owner, 2026-12-09: the first cut felt rushed from the menu to the board): each
 // step is seen before the next (`air` after the tube, `hold` on the hole alone in space)
-export const T = { tube: 1000, air: 300, quake: 850, read: 1800, calm: 350, open: 700, fall: 1300, spread: 1300, hold: 550, settle: 900, fade: 400, piece: 170, flight: 380, lamp: 550, ready: 600, tip: 1500, loop: 3200 };
+export const T = { tube: 1000, air: 300, quake: 850, read: 1800, calm: 350, open: 700, fall: 1300, spread: 1300, hold: 550, settle: 900, fade: 400, piece: 170, flight: 380, lamp: 550, ready: 600, tip: 1500, loop: 3200, back: 800 };
 export const TEXT = {
   taking: { es: 'Algo se está tragando los juegos…', en: 'Something is swallowing the games…', pt: 'Algo está engolindo os jogos…' },
   giving: { es: '…y devuelve uno nuevo.', en: '…and gives back a new one.', pt: '…e devolve um novo.' },
@@ -317,24 +317,41 @@ export function showPhotonLaunch({ page = document, lang = 'es', href = '../', t
       const keys = [];
       for (let k = 0; k <= 14; k++) {
         const u = k / 14, f = fallAt(p.x, p.y, hx, hy, u);
-        keys.push({ offset: u, transform: `translate(${(f.x - p.x).toFixed(1)}px, ${(f.y - p.y).toFixed(1)}px) rotate(${(f.e * 200).toFixed(1)}deg) scale(${(1 - 0.94 * f.e).toFixed(3)})`, opacity: u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3 });
+        keys.push({ offset: u, transform: `translate(${(f.x - p.x).toFixed(1)}px, ${(f.y - p.y).toFixed(1)}px) rotate(${(f.e * 200).toFixed(1)}deg) scale(${(1 - 0.94 * f.e).toFixed(3)})` });
       }
-      anims.push(p.node.animate(keys, { duration: times.fall, delay, fill: 'both', easing: 'linear' }));
+      // added to what the piece already does (the die's bounce, a floating dot), so it neither jumps as it leaves nor as it comes back
+      anims.push(p.node.animate(keys, { duration: times.fall, delay, fill: 'both', easing: 'linear', composite: 'add' }));
+      anims.push(p.node.animate([{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: times.fall, delay, fill: 'both', easing: 'linear' }));
       const n = Math.min(7, 2 + Math.round(p.r.width * p.r.height / 4000));
       for (let k = 0; k < n; k++) dust.push({ x: p.r.left + Math.random() * p.r.width, y: p.r.top + Math.random() * p.r.height, t: -(delay + 120 + Math.random() * 260) / 1000, dur: (times.fall - 100) / 1000, r: 1.2 + Math.random() * 2.2, col: colours[k % colours.length] });
     });
     // whatever is left of the page (a row's own background, a line) fades as the last pieces go
     for (const n of doc.body.children) if (n !== layer && !['SCRIPT', 'STYLE'].includes(n.tagName)) anims.push(n.animate({ opacity: [1, 0] }, { duration: reduced ? 1 : 500, delay: reduced ? 0 : times.spread + times.fall * 0.5, fill: 'both' }));
   }
-  /** The page as it was: the fall, backwards and quicker; then nothing of this is left on it. */
+  /**
+   * The page as it was: every piece comes out of the hole together along its own way in, fast at first and
+   * settling gently (`back` ms), while the layer fades over it; then nothing of this is left on the page.
+   * A piece that had not left yet stays where it is; one half-way turns round from there.
+   */
   function giveBack() {
     const done = () => {
       for (const a of anims) a.cancel();
       for (const a of quakes) a.cancel();
       for (const c of unclipped) { c.a.style.overflow = c.overflow; c.a.style.translate = c.translate; c.a.scrollLeft = c.sl; c.a.scrollTop = c.st; }
     };
-    if (reduced || !anims.length) return Promise.resolve(done());
-    return Promise.all(anims.map(a => { a.playbackRate = -3; a.play(); return a.finished.catch(() => {}); })).then(done);
+    // a tremor still running settles from where it is instead of stopping dead
+    let settling = false;
+    for (const a of quakes) {
+      const node = a.effect?.target;
+      if (a.playState !== 'running' || !node) continue;
+      const from = page.defaultView.getComputedStyle(node).transform;
+      a.cancel();
+      if (from && from !== 'none') { node.animate([{ transform: from }, { transform: 'none' }], { duration: 220, easing: 'ease-out' }); settling = true; }
+    }
+    if (reduced || !anims.length) return new Promise(r => setTimeout(r, settling ? 240 : 0)).then(done);
+    const rate = -times.fall / times.back;
+    for (const a of anims) { a.playbackRate = rate; a.play(); }
+    return new Promise(r => setTimeout(r, times.back + 60)).then(done);
   }
 
   /* ---------- Beats 3–6 ---------- */
@@ -434,7 +451,7 @@ export function showPhotonLaunch({ page = document, lang = 'es', href = '../', t
       document.removeEventListener('keydown', onKey);
       layer.classList.add('out');
       const gone = how === 'play' ? Promise.resolve() : giveBack();
-      Promise.all([gone, new Promise(r => setTimeout(r, 320))]).then(() => { layer.remove(); res(how); });
+      Promise.all([gone, new Promise(r => setTimeout(r, 480))]).then(() => { layer.remove(); res(how); });
     };
     const onKey = e => { if (e.key === 'Escape') close('close'); };
     document.addEventListener('keydown', onKey);

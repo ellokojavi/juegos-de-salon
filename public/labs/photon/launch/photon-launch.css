@@ -1,5 +1,6 @@
 /* PROTOTYPE (lab only): 💫 Fotón's launch as a transition from the page to the board (photon-launch.js) */
-.pl { position: fixed; inset: 0; z-index: 1000; overflow: hidden; outline: none; touch-action: manipulation; transition: opacity 0.25s; }
+/* Leaving: the layer fades slowly enough for the page's pieces to be seen coming back under it */
+.pl { position: fixed; inset: 0; z-index: 1000; overflow: hidden; outline: none; touch-action: manipulation; transition: opacity 0.45s ease-out; }
 .pl.out { opacity: 0; pointer-events: none; }
 /* Deep space, the board's own first sky (its colours are set by photon-launch.js): it comes in once the page has gone into the hole */
 .pl-back { position: absolute; inset: 0; opacity: 0; transition: opacity 0.5s; }
