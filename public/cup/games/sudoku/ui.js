@@ -88,6 +88,8 @@ const DEMOS = {
   easy: { solution: '561432432156613245254613125364346521'.split('').map(Number), holes: [0, 10, 14, 23, 25, 33] },
   hard: { solution: '534678912672195348198342567859761423426853791713924856961537284287419635345286179'.split('').map(Number), holes: [0, 16, 31, 42, 64, 62] },
 };
+/** The demo's side on a crowded cover never goes under this (px, what the short phone's cover showed before), and ¡Empezar! keeps this much to the fold. */
+const DEMO_FLOOR = 66, DEMO_AIR = 8;
 const STEP_MS = 950;
 const PHASES = ['row', 'col', 'box', 'fill'];
 let demoVez = 0;
@@ -103,6 +105,30 @@ export function cover({ variante } = {}) {
   const caption = h('p', { class: 'sd-demo-caption', id: 'sd-demo-caption' }, decir('row'));
   const raiz = h('figure', { class: `sd-portada${level === 'hard' ? ' sd-dificil' : ''}`, 'aria-hidden': 'true' },
     h('img', { class: 'sd-logo', src: ICON, alt: '', width: 96, height: 96 }), box, caption);
+  // A small phone (lab: #seccion-sudoku-small-phone): the demo board stays big enough to read on a short screen
+  // (style.css). Where the cover carries more (Uno al día's note, a cup's day), the board gives up only what
+  // ¡Empezar! needs to stay above the fold, never under the size it had before (DEMO_FLOOR).
+  const ajustar = () => {
+    box.style.removeProperty('--dside');
+    const start = document.getElementById('btn-empezar');
+    if (!raiz.classList.contains('sd-portada--fit') || !raiz.isConnected || !start?.offsetParent) return;
+    const sobra = start.getBoundingClientRect().bottom + scrollY + DEMO_AIR - innerHeight;
+    if (sobra > 0) box.style.setProperty('--dside', `${Math.max(DEMO_FLOOR, Math.floor(box.offsetWidth - sobra))}px`);
+  };
+  const fit = on => { raiz.classList.toggle('sd-portada--fit', !!on); ajustar(); };
+  fit(flagGuess('sudoku-small-phone'));
+  flag('sudoku-small-phone').then(fit).catch(() => {});
+  enLaPagina(raiz).then(si => {
+    if (!si) return;
+    ajustar();
+    // The rest of the cover arrives after the demo (the lever, Uno al día's note, the fonts): measured again as it grows
+    if (typeof ResizeObserver === 'undefined') return;
+    const ojo = new ResizeObserver(() => (raiz.isConnected ? ajustar() : ojo.disconnect()));
+    // the screen and the whole page: what sits over the screen (the top bar) changes height too
+    for (const n of [raiz.closest('.screen'), document.body]) if (n) ojo.observe(n);
+    // and once the page has settled: a block that moves without changing any height (a font arriving) is not observed
+    for (const ms of [400, 1500]) setTimeout(ajustar, ms);
+  });
   if (QUIETO()) {
     holes.forEach(i => { cells[i].textContent = String(solution[i]); cells[i].classList.add('filled'); });
     return raiz;
@@ -250,7 +276,7 @@ export function mount(raiz, ctx) {
 
   const score = el('p', { class: 'sd-puntos', id: 'sd-puntos', 'aria-live': 'polite' });
   const board = el('div', { class: 'sd-board', id: 'sd-board', 'data-tablero': 'sudoku', 'data-n': G.n, style: `--n:${G.n}`, role: 'grid' },
-    ...[...Array(G.cells)].map((_, i) => el('button', { type: 'button', class: 'sd-cell', 'data-i': i, onClick: () => select(i) })));
+    ...[...Array(G.cells)].map((_, i) => el('button', { type: 'button', class: 'sd-cell', 'data-cell': '', 'data-i': i, onClick: () => select(i) })));
   const cells = [...board.children];
   const pad = el('div', { class: 'sd-pad', id: 'sd-pad', style: `--n:${G.n}` },
     ...[...Array(G.n)].map((_, k) => el('button', { type: 'button', class: 'sd-key', 'data-d': k + 1, id: `sd-key-${k + 1}`, onClick: () => press(k + 1) },
@@ -269,6 +295,11 @@ export function mount(raiz, ctx) {
   const line = el('p', { class: 'muted center sd-line', id: 'sd-line', 'aria-live': 'polite' });
   const fin = el('div', { class: 'stack sd-fin', id: 'sd-fin' });
   const juego = el('div', { class: `stack sd-juego${dificil ? ' sd-dificil' : ''}` }, score, board, pad, tools, line, fin);
+  // A small phone (lab: #seccion-sudoku-small-phone): the board takes the height the pad and the four buttons
+  // leave, and on a short screen the buttons go in one row, so nothing falls below the fold
+  const fit = on => juego.classList.toggle('sd-juego--fit', !!on);
+  fit(flagGuess('sudoku-small-phone'));
+  flag('sudoku-small-phone').then(fit).catch(() => {});
   raiz.append(juego);
 
   const guardar = () => ctx.guardar?.({ ...state, last: undefined });
