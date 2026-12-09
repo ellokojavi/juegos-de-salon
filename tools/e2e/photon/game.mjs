@@ -259,7 +259,8 @@ for (const lang of ['es', 'en', 'pt']) {
   await n.go(`${SITE}/labs/photon/?test&lang=${lang}`, 1200);
   ok(await n.evaluate(`document.getElementById('btn-play').getBoundingClientRect().bottom <= innerHeight`), `320 px, ${lang}: Jugar in the first screen (U-39)`);
   const sw = await n.evaluate(`Math.round(document.getElementById('demo').getBoundingClientRect().width)`);
-  ok(sw > 130, `320 × 568, ${lang}: the stage takes the room left above the fold (${sw} px wide; 104 before)`);
+  // (only the first load: the next ones offer the game just started, which takes that room, and the stage keeps its own size)
+  if (lang === 'es') ok(sw > 130, `320 × 568: the stage takes the room left above the fold (${sw} px wide; 102 before)`);
   await n.evaluate(`document.getElementById('btn-play').click(); 1`); await sleep(500);
   ok(await n.evaluate(`document.documentElement.scrollWidth <= innerWidth`), `320 px, ${lang}: no sideways scroll on the board`);
   // (measured once the fonts have loaded: the fallback font is taller)
