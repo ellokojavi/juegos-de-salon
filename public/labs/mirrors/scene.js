@@ -121,8 +121,9 @@ export function escena(canvas) {
     ctx.restore(); ctx.globalAlpha = 1;
   }
   /** The neon tube round the board, in the stage's colour, with the shadow it casts inwards. */
-  function frame(stage) {
-    const col = C[ACCENTS[stage % ACCENTS.length]], o = 0.13, rr = X(0.55);
+  function frame(stage, off) {
+    // a mirror dragged off the board would go back to the tray: the frame turns red, as Artefactos' edge
+    const col = off ? C.red : C[ACCENTS[stage % ACCENTS.length]], o = 0.13, rr = X(0.55);
     const path = () => { ctx.beginPath(); ctx.roundRect(X(-o), X(-o), X(COLS + o * 2), X(ROWS + o * 2), rr); };
     ctx.save();
     ctx.beginPath(); ctx.roundRect(0, 0, X(COLS), X(ROWS), X(0.42)); ctx.clip();
@@ -380,7 +381,8 @@ export function escena(canvas) {
 
   /**
    * One frame. `s`: { level, mirrors: [[c, r, d]…], beam: { tr, t, ghost?, alpha? } | null, lit: Set of
-   * star indexes, hint: [c, r, d] | null, floating: { x, y, d } | null (a mirror gliding in, for the
+   * star indexes, hint: [c, r, d] | null, ghost: { c, r, d, ok } | null (a mirror being dragged), off: it
+   * would go back to the tray (the frame turns red), floating: { x, y, d } | null (a mirror gliding in, for the
    * demos), stage, idle: the lantern waits }.
    */
   function draw(s) {
@@ -391,7 +393,7 @@ export function escena(canvas) {
     ctx.save(); ctx.beginPath(); ctx.roundRect(0, 0, X(COLS), X(ROWS), X(0.42)); ctx.clip();
     space(s.stage || 0);
     ctx.restore();
-    frame(s.stage || 0);
+    frame(s.stage || 0, !!s.off);
     const L = s.level;
     (L.portals || []).forEach(([c1, r1, c2, r2]) => { wormhole(c1, r1, C.cyan); wormhole(c2, r2, C.pink); });
     for (const [c, r] of L.rocks || []) asteroid(c, r);
@@ -415,6 +417,13 @@ export function escena(canvas) {
     if (s.beam && !s.beam.ghost) beam(s.beam);
     lantern(L.emitter[0], L.emitter[1], L.emitter[2], !!s.idle);
     if (s.floating) mirror(s.floating.x, s.floating.y, s.floating.d, { scale: 1.08 });
+    if (s.ghost) {
+      // the dragged mirror, snapped to its cell: a green cell where it fits, a red one where it does not
+      const { c, r, d, ok } = s.ghost, col = ok ? C.lime : C.red;
+      ctx.save(); ctx.globalAlpha = 0.28; ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(X(c + 0.06), X(r + 0.06), X(0.88), X(0.88), X(0.16)); ctx.fill();
+      ctx.globalAlpha = 0.9; ctx.strokeStyle = col; ctx.lineWidth = X(0.04); ctx.stroke(); ctx.restore();
+      mirror(c + 0.5, r + 0.5, d, { scale: 1.1, alpha: ok ? 0.85 : 0.45 });
+    }
     particles();
   }
 

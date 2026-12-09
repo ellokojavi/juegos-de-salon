@@ -172,13 +172,27 @@ function startGame(seed) {
   startLevel(game.stages[0]);
 }
 function say(t) { $('message').textContent = t; }
-/** The tray: one mirror per one the stage gives; those on the board stay faint. */
+/*
+ * The tray, as Artefactos': each mirror is drawn as itself, ready to drag onto the board, one per mirror
+ * of the stage (those on the board stay faint). On a short phone it sits beside Encender as one mirror
+ * with its ×n, so every button keeps its 44 px (C-8).
+ */
+const compactTray = () => typeof matchMedia === 'function' && matchMedia('(max-height: 620px)').matches;
 function tray() {
-  const left = level.mirrors - mirrors.length, box = $('tray');
+  const left = level.mirrors - mirrors.length, box = $('tray'), compact = compactTray();
   box.setAttribute('aria-label', fmt(L.trayLabel, left));
-  const items = Array.from({ length: level.mirrors }, (_, i) => [el('canvas', { 'aria-hidden': 'true' }), i >= left]);
-  box.replaceChildren(...items.map(([cv]) => cv));
-  requestAnimationFrame(() => { for (const [cv, faint] of items) escena(cv).piece(0, faint); });
+  const n = compact ? 1 : level.mirrors;
+  const items = Array.from({ length: n }, (_, i) => {
+    const free = compact ? left > 0 : i < left;
+    const cv = el('canvas', { 'aria-hidden': 'true' });
+    const b = el('button', { type: 'button', class: `tray-mirror${free ? '' : ' used'}`, disabled: firing || !free, 'aria-label': L.mirror, title: L.mirror },
+      cv, compact && left > 1 ? el('b', {}, `×${left}`) : '');
+    // A press starts a drag; let go where it began, it is a tap, which says how to place it
+    b.addEventListener('pointerdown', e => { if (!b.disabled) grab(e, { kind: 'new' }); });
+    return [b, cv, !free];
+  });
+  box.replaceChildren(...items.map(([b]) => b));
+  requestAnimationFrame(() => { for (const [, cv, faint] of items) escena(cv).piece(0, faint); });
 }
 function controls() {
   $('btn-fire').disabled = firing; $('btn-undo').disabled = firing || !history.length;
@@ -191,26 +205,88 @@ function changed() {
   if (hint && mirrors.some(m => m[0] === hint[0] && m[1] === hint[1] && m[2] === hint[2])) hint = null;
   tray(); controls();
 }
-/** One tap on a cell: an empty one takes a mirror «/»; a mirror turns to «\»; turned, it goes back to the tray. */
+/** One tap on a cell: an empty one takes a mirror «/», a mirror turns round («/» ↔ «\\»), as Artefactos' ramps. */
 function tap(c, r) {
   if (firing || !level || game.paused) return;
   unlockAudio();
-  const i = mirrors.findIndex(m => m[0] === c && m[1] === r);
-  if (i >= 0) {
-    remember();
-    if (mirrors[i][2] === 0) { mirrors[i][2] = 1; scene.turned(c, r); SOUND.turn(); vibrate(10); say(L.sayTurned); }
-    else { mirrors.splice(i, 1); scene.removed(c, r, 1); SOUND.remove(); vibrate(12); say(L.sayRemoved); }
-  } else if (!canPlace(level, c, r)) { SOUND.no(); vibrate([10, 30, 10]); say(L.sayTaken); return; }
-  else if (mirrors.length >= level.mirrors) {
-    SOUND.no(); vibrate([10, 30, 10]); say(L.sayNoneLeft);
-    const t = $('tray'); t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake'); return;
-  } else { remember(); mirrors.push([c, r, 0]); scene.placed(c, r); SOUND.place(); vibrate(15); say(L.sayPlaced); }
+  const m = mirrors.find(x => x[0] === c && x[1] === r);
+  if (m) { remember(); m[2] = 1 - m[2]; scene.turned(c, r); SOUND.turn(); vibrate(10); say(L.sayTurned); }
+  else if (!canPlace(level, c, r)) { SOUND.no(); vibrate([10, 30, 10]); say(L.sayTaken); return; }
+  else if (mirrors.length >= level.mirrors) { noneLeft(); return; }
+  else { remember(); mirrors.push([c, r, 0]); scene.placed(c, r); SOUND.place(); vibrate(15); say(L.sayPlaced); }
   changed();
 }
+function noneLeft() {
+  SOUND.no(); vibrate([10, 30, 10]); say(L.sayNoneLeft);
+  const t = $('tray'); t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake');
+}
+
+/*
+ * Dragging, as Artefactos': a press on a mirror of the tray or of the board becomes a drag once it moves a
+ * few pixels. The mirror then floats as a ghost snapped to the grid, over a green cell where it fits and a
+ * red one where it does not, lifted about a cell above the finger on a touch screen so the finger never
+ * hides it (with a mouse, none). Let go on the board: placed or moved. Let go off it: a mirror of the
+ * board goes back to the tray, and the board's frame turns red while it would. A press that does not move
+ * is a tap: on a mirror it turns it.
+ */
+let drag = null, ghost = null, off = false;
+const SLOP = 7, LIFT = 0.9;
+/** Where a pointer is on the board, in cells (fractions, lifted on a touch screen), or null off the board. */
+function boardAt(e, lift = 0) {
+  const b = canvas.getBoundingClientRect(), u = b.width / (COLS + PAD * 2);
+  const x = (e.clientX - b.left) / u - PAD, y = (e.clientY - b.top) / u - PAD - lift;
+  return x < -0.3 || x > COLS + 0.3 || y < -0.3 || y > ROWS + 0.3 ? null : [x, y];
+}
+const snap = ([x, y]) => [Math.max(0, Math.min(COLS - 1, Math.floor(x))), Math.max(0, Math.min(ROWS - 1, Math.floor(y)))];
+const fitsAt = (c, r, moving) => canPlace(level, c, r) && !mirrors.some(m => m !== moving && m[0] === c && m[1] === r);
+function grab(e, what) {
+  if (firing || !level || game.paused) return;
+  e.preventDefault(); unlockAudio();
+  drag = { ...what, x0: e.clientX, y0: e.clientY, id: e.pointerId, moved: false, lift: e.pointerType === 'mouse' ? 0 : LIFT };
+}
+function endDrag() { drag = null; ghost = null; off = false; document.body.classList.remove('dragging'); }
+addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < SLOP) return;
+  if (!drag.moved) {
+    if (drag.kind === 'new' && mirrors.length >= level.mirrors) { endDrag(); noneLeft(); return; }
+    drag.moved = true; vibrate(8);
+    document.body.classList.add('dragging');
+  }
+  const at = boardAt(e, drag.lift);
+  off = !at;
+  if (!at) { ghost = null; say(drag.kind === 'move' ? L.sayDropOff : L.sayToBoard); return; }
+  const [c, r] = snap(at), d = drag.kind === 'move' ? drag.mirror[2] : 0, ok = fitsAt(c, r, drag.mirror);
+  if (ok && ghost && (ghost.c !== c || ghost.r !== r)) vibrate(4);   // a tick on each snap
+  ghost = { c, r, d, ok }; say(ok ? L.sayDrop : L.sayTaken);
+});
+addEventListener('pointerup', e => { if (drag && e.pointerId === drag.id) drop(e); });
+addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) endDrag(); });
+function drop(e) {
+  const d = drag, g = ghost, at = boardAt(e, d.lift);
+  endDrag();
+  if (!d.moved) {
+    if (d.kind === 'move') tap(d.mirror[0], d.mirror[1]);
+    else say(L.sayStart);
+    return;
+  }
+  if (d.kind === 'move' && !at) {
+    remember(); mirrors.splice(mirrors.indexOf(d.mirror), 1); scene.removed(d.mirror[0], d.mirror[1], d.mirror[2]);
+    SOUND.remove(); vibrate(20); say(L.sayRemoved); changed(); return;
+  }
+  if (!g) { say(L.sayStart); return; }
+  if (!g.ok) { SOUND.no(); vibrate([10, 30, 10]); say(L.sayTaken); return; }
+  if (d.kind === 'move' && d.mirror[0] === g.c && d.mirror[1] === g.r) { say(L.sayPlaced); return; }   // back where it was
+  remember();
+  if (d.kind === 'move') { d.mirror[0] = g.c; d.mirror[1] = g.r; } else mirrors.push([g.c, g.r, 0]);
+  scene.placed(g.c, g.r); SOUND.place(); vibrate(15); say(L.sayPlaced); changed();
+}
 canvas.addEventListener('pointerdown', e => {
-  const b = canvas.getBoundingClientRect(), cells = COLS + PAD * 2;
-  const c = Math.floor((e.clientX - b.left) / b.width * cells - PAD), r = Math.floor((e.clientY - b.top) / b.width * cells - PAD);
-  if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return;
+  if (firing || !level || game.paused) return;
+  const at = boardAt(e);
+  if (!at || at[0] < 0 || at[0] >= COLS || at[1] < 0 || at[1] >= ROWS) return;
+  const [c, r] = snap(at), m = mirrors.find(x => x[0] === c && x[1] === r);
+  if (m) return grab(e, { kind: 'move', mirror: m });   // a mirror: dragged to move it, or tapped to turn it
   e.preventDefault(); tap(c, r);
 });
 function undo() {
@@ -250,6 +326,7 @@ const SPEED = 10;   // cells a second
 function fire() {
   if (firing || !level || game.paused) return;
   unlockAudio();
+  endDrag();
   firing = true; tries++; hint = null; lit = new Set(); bounces = 0; starsLit = 0;
   scene.reset(); scene.fire(); SOUND.fire(); vibrate(12);
   beam = { tr: trace(level, mirrors), t: reducedMotion ? 1e9 : 0, at: 0 };
@@ -349,7 +426,8 @@ function endGame() {
 /* ------------------------------------------------------------------ */
 function size() { if (scene.size()) draw(); }
 new ResizeObserver(size).observe($('board'));
-const draw = () => scene.draw({ level, mirrors, beam, lit, hint, stage: game ? game.at : 0, idle: !firing });
+// While a mirror of the board is dragged, it leaves its cell and floats as the ghost
+const draw = () => scene.draw({ level, mirrors: drag?.moved && drag.mirror ? mirrors.filter(m => m !== drag.mirror) : mirrors, beam, lit, hint, ghost, off, stage: game ? game.at : 0, idle: !firing });
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -443,4 +521,4 @@ texts();
 coverWithDialogs($('s-cover'), { lang, alTocar: () => SOUND.place() });
 requestAnimationFrame(frame);
 // The hook for the end-to-end tests (C-14): the game's state, a tap on a cell, and the day's stages
-window.__mirrors = { get game() { return game; }, get level() { return level; }, get mirrors() { return mirrors; }, get beam() { return beam; }, get firing() { return firing; }, get tries() { return tries; }, POOL, tap, fire, startGame, stagesFor };
+window.__mirrors = { get game() { return game; }, get level() { return level; }, get mirrors() { return mirrors; }, get beam() { return beam; }, get firing() { return firing; }, get tries() { return tries; }, get dragging() { return !!drag?.moved; }, POOL, tap, fire, startGame, stagesFor };
