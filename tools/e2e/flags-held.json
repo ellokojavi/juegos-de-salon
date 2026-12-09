@@ -64,5 +64,8 @@
   },
   "splash-lock": {
     "state": "off"
+  },
+  "cover-anatomy": {
+    "state": "off"
   }
 }

@@ -77,7 +77,7 @@ The title with a 👀 that blinks and the tagline («Mira, recuerda y encuentra.
 is one, this phone's best shown like a result, a yellow pill «🏆 Tu récord · 7 rondas» (the owner
 asked for it up top, not under the steps); the language flags and a small 3×3 board that plays by
 itself (the pictures show, cover, and the one asked opens with a green ring; still with reduced
-motion). Then "👀 Jugar" and the three short steps (after the button, U-39).
+motion). Then "👀 Empezar" and the three short steps (after the button, U-39).
 
 "Fin del juego", the rounds cleared, a new best or the previous best (`juegos-de-salon:memory-best`
 in `localStorage`), the pictures found, the level reached and the time; share (the solo result image),

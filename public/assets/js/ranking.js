@@ -14,7 +14,7 @@ import { semana, SIEMPRE, tablaId, VARIANTE_COPA, VARIANTE_VICTORIAS, esVictoria
 import { sumarDias } from './uno-al-dia.js';
 import { fechaLocal, numDia, semanaDe } from './uno-al-dia.js';
 import { ponerBuzon } from './buzon.js';
-import { flag } from './flags.js';
+import { flag, flagGuess } from './flags.js';
 import { nombreOfensivo } from './name-guard.js';
 
 /**
@@ -373,6 +373,36 @@ function ofrecerContar(caja, { nombre = '', alTocar = () => {}, alEntrar, que = 
 }
 
 /**
+ * The result's anatomy (C-22, D-639): the offer to save a game played with no profile goes above the result's
+ * actions, where it is seen (the owner, 2026-12-07 and 2026-12-09), in every game: whichever game placed `caja`
+ * under its actions, it moves above them once it is on the page (their `#result-actions`, or else the screen's
+ * yellow button). Behind the lab flag `cover-anatomy`; off, the offer stays where the game put it.
+ * lab: #seccion-cover-anatomy
+ */
+function raiseSave(caja) {
+  const raise = () => {
+    if (!caja.isConnected || !caja.querySelector('.rk-guardar-btn')) return;
+    const screen = caja.closest('.screen') || globalThis.document?.querySelector('.screen.active');
+    if (!screen) return;
+    const before = x => !!(x.compareDocumentPosition(caja) & Node.DOCUMENT_POSITION_FOLLOWING);
+    // The first action of the result: its #result-actions, or else its first button outside a card
+    const first = [...screen.querySelectorAll('#result-actions, .btn')]
+      .find(x => !caja.contains(x) && !x.closest('.panel, details, .uad-fin, .result-hero') && x.getClientRects().length);
+    // Only when it sits after them: a game that already shows it above keeps its own place
+    if (!first || !before(first)) return;
+    // Never at the cost of the way out (C-19): if the exits were in sight and the move pushes them off, it goes back
+    const exit = screen.querySelector('#fin-salidas .btn'), inSight = () => !exit || exit.getBoundingClientRect().bottom <= innerHeight + 1;
+    const was = inSight(), mark = globalThis.document.createComment('save'); caja.before(mark);
+    first.before(caja);
+    if (was && !inSight()) mark.replaceWith(caja); else mark.remove();
+  };
+  // After the game has put the node on the page: at once with this phone's last answer, then the flag's own
+  const later = globalThis.requestAnimationFrame || (f => setTimeout(f, 0));
+  if (flagGuess('cover-anatomy')) later(raise);
+  flag('cover-anatomy').then(on => on && later(raise), () => {});
+}
+
+/**
  * Anota la partida (si hay jugador) y devuelve un nodo que dice cómo le fue contra su récord.
  * Sin jugador, le ofrece entrar ahí mismo para que esta partida cuente (D-274). Nunca lanza: si
  * algo falla, el nodo lo dice y nada más.
@@ -421,7 +451,7 @@ export function avisoPartida({ juego, variante = '', s, ms, alAnotar = () => {},
     }
   };
   if (!rankingsVisibles()) return caja;
-  if (!leerYo()) ofrecerContar(caja, { nombre, alTocar, alEntrar: anotar, que: s == null ? 'time' : 'score' });
+  if (!leerYo()) { ofrecerContar(caja, { nombre, alTocar, alEntrar: anotar, que: s == null ? 'time' : 'score' }); raiseSave(caja); }
   else anotar();
   return caja;
 }
@@ -535,7 +565,7 @@ export function finDePartida({ juego, modo, rol = null, ganadores = [], nombres 
     ofrecerContar(caja, { nombre: rol ? nombres[rol] || '' : '', alTocar, alEntrar: () => anotar(caja), que: 'win' });
     const acciones = globalThis.document?.querySelector('#screen-result #result-actions');
     // Después de los botones, para que sigan a la vista sin desplazar (C-8)
-    if (acciones) { acciones.parentElement.querySelector('.rk-fin-partida')?.remove(); acciones.after(caja); }
+    if (acciones) { acciones.parentElement.querySelector('.rk-fin-partida')?.remove(); acciones.after(caja); raiseSave(caja); }
     return caja;
   } catch (_) { return null; /* los rankings nunca frenan una partida */ }
 }

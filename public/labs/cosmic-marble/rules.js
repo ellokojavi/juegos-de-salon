@@ -10,7 +10,7 @@ const ES = {
   ui: {
     docTitle: 'Canica Cósmica 🔮 · Juegos de Salón', gameChip: '🔮 Canica Cósmica', menu: '‹ Laboratorio',
     title: 'Canica Cósmica', lead: 'Inclina el teléfono y lleva la canica por cinco mundos hasta el hoyo.',
-    howTitle: '🔮 Cómo se juega', play: '▶ Jugar',
+    howTitle: '🔮 Cómo se juega', play: '🔮 Empezar',
     resumeTitle: '⏯ Hay una partida a medias', resume: 'Continuar', delete: 'Borrar',
     pause: '⏸', paused: 'En pausa',
     winTitle: '¡Cruzaste los cinco mundos!', overTitle: '¡Sin vidas!', pts: 'puntos',
@@ -31,7 +31,7 @@ const EN = {
   ui: {
     docTitle: 'Cosmic Marble 🔮 · Parlor Games', gameChip: '🔮 Cosmic Marble', menu: '‹ Lab',
     title: 'Cosmic Marble', lead: 'Tilt the phone and roll the marble through five worlds to the hole.',
-    howTitle: '🔮 How to play', play: '▶ Play',
+    howTitle: '🔮 How to play', play: '🔮 Start',
     resumeTitle: '⏯ There is a game in progress', resume: 'Continue', delete: 'Delete',
     pause: '⏸', paused: 'Paused',
     winTitle: 'You crossed all five worlds!', overTitle: 'Out of lives!', pts: 'points',
@@ -52,7 +52,7 @@ const PT = {
   ui: {
     docTitle: 'Bolinha Cósmica 🔮 · Jogos de Salão', gameChip: '🔮 Bolinha Cósmica', menu: '‹ Laboratório',
     title: 'Bolinha Cósmica', lead: 'Incline o celular e leve a bolinha por cinco mundos até o buraco.',
-    howTitle: '🔮 Como se joga', play: '▶ Jogar',
+    howTitle: '🔮 Como se joga', play: '🔮 Começar',
     resumeTitle: '⏯ Há uma partida pela metade', resume: 'Continuar', delete: 'Apagar',
     pause: '⏸', paused: 'Pausado',
     winTitle: 'Você cruzou os cinco mundos!', overTitle: 'Sem vidas!', pts: 'pontos',
