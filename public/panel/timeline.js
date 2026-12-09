@@ -180,3 +180,24 @@ export function countKinds(events) {
   for (const e of events) c[e.kind] = (c[e.kind] || 0) + 1;
   return c;
 }
+
+/** The kinds that are a game reaching its end. */
+export const GAME_KINDS = ['cup-game', 'room', 'offline', 'daily'];
+
+/**
+ * Each day's headline numbers, for the line beside its date: `Map(day → { games, campaigns, players })`.
+ * `players` counts distinct named people (name and country) across the day's events, robots left out;
+ * nameless rows cannot be told apart, so they are not counted.
+ */
+export function dayTotals(events) {
+  const out = new Map(), names = new Map();
+  for (const e of events) {
+    if (!out.has(e.day)) { out.set(e.day, { games: 0, campaigns: 0, players: 0 }); names.set(e.day, new Set()); }
+    const t = out.get(e.day);
+    if (GAME_KINDS.includes(e.kind)) t.games++;
+    else if (e.kind === 'campaign') t.campaigns++;
+    for (const w of e.who || []) if (w.name && !w.bot) names.get(e.day).add(`${w.name.trim().toLowerCase()}|${w.co || ''}`);
+  }
+  for (const [day, t] of out) t.players = names.get(day).size;
+  return out;
+}
