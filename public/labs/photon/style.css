@@ -72,10 +72,20 @@
 .tray canvas { display: block; width: 40px; height: 40px; pointer-events: none; }
 .tray .tray-mirror b { position: absolute; right: -6px; top: -8px; font-size: var(--fs-85); color: var(--yellow); background: var(--bg1); border-radius: 999px; padding: 0 var(--s-4); }
 body.dragging, body.dragging * { cursor: grabbing; -webkit-user-select: none; user-select: none; }
-/* The mirrors left over Encender; on a short phone beside it, smaller, so the three helpers stay in the first screen */
-.fire-row { display: grid; gap: var(--s-12); }
+/* The mirrors left over Encender and 🧹 Borrar todo beside it. On a short phone the tray goes beside Encender,
+   smaller, and Borrar todo under the three helpers (the three do not fit one line at 320 px), so Encender and
+   the helpers stay in the first screen */
+.fire-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--s-12) var(--s-8); }
+.fire-row .tray { grid-column: 1 / -1; }
+#btn-clear { white-space: nowrap; padding-inline: var(--s-12); }
+/* at 320 px Encender and Borrar todo share the line only with Encender's sides narrower */
+@media (max-width: 360px) { #btn-fire { white-space: nowrap; padding-inline: var(--s-12); } }
 @media (max-height: 620px) {
-  .fire-row { grid-template-columns: auto 1fr; align-items: center; gap: var(--s-8); }
+  #controls { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--s-8); }
+  .fire-row { display: contents; }
+  .fire-row .tray { grid-column: auto; }
+  #controls .tools-row { grid-column: 1 / -1; grid-row: 2; }
+  #btn-clear { grid-column: 1 / -1; grid-row: 3; }
   .tray { min-height: 0; }
   .tray .tray-mirror { width: 44px; height: 44px; }
   .tray canvas { width: 36px; height: 36px; }

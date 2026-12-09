@@ -58,7 +58,11 @@ first time it shows up (the help line under the board), and nothing here needs a
   step («Suelta para ponerlo.», «Suelta para quitarlo.», «Llévalo al tablero.»). The tray shows one
   mirror per mirror of the stage, those on the board faint and dashed; on a short phone (620 px tall or
   less) it sits beside Encender as one mirror with its ×n, so every button keeps 44 px. Both faces
-  reflect. ↶ Deshacer undoes up to 40 changes (Ctrl/⌘+Z too).
+  reflect. ↶ Deshacer undoes up to 40 changes (Ctrl/⌘+Z too). 🧹 Borrar todo sends every mirror back to the tray at once
+  (the owner, 2026-12-09), with no confirmation: it is one step Deshacer brings back, as Reinas' (D-283).
+  It sits beside ▶ Encender rather than as a second row of helpers (Loteo's two rows of two, #441): the
+  board's height is what is left over the controls, and a 320 × 568 phone had 6 px to spare, so a second row
+  would have cost the board 52 px on every phone.
 - **▶ Encender** fires the lantern: the light runs the board at 10 cells a second, bouncing, splitting
   and jumping, and lights each star it crosses. Every star lit: the stage is passed. Otherwise the help
   line says how many were left dark, and the beam stays on the board, faint and dashed, until a mirror
@@ -105,7 +109,7 @@ then «📖 Instrucciones» (the three steps, each with its animated picture: a 
 (`coverWithDialogs`), then **«Ranking de Fotón»** (the `photon` table: Semana · Siempre · Amigos,
 `bloqueTabla`), and the footer with the game's own comment
 → the board (the five dots, «Etapa n de 5» and its difficulty, the clock; the stage announced big for a
-moment; the help line; the tray; ▶ Encender; ↶ Deshacer · 💡 Pista · 🏳️ Rendirse) → a summary over the
+moment; the help line; the tray; ▶ Encender · 🧹 Borrar todo; ↶ Deshacer · 💡 Pista · 🏳️ Rendirse) → a summary over the
 board per stage passed (stars, tries, time, points, «Siguiente etapa ›») → the result, in C-19's order:
 the stamp, the total, the stages lit and the best; «Jugar otra vez»; the ranking's line (`avisoPartida`:
 signed in, the game's total and time are recorded in `photon`; not yet, «Crear perfil y subir mi
