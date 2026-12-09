@@ -1,32 +1,35 @@
 // Generated from game.json by node tools/generators/manifests.mjs: do not edit by hand.
 export default {
-  "id": "mirrors",
-  "path": "labs/mirrors/",
-  "emoji": "🪞",
+  "id": "photon",
+  "path": "labs/photon/",
+  "emoji": "💫",
   "name": {
-    "es": "Espejos",
-    "en": "Mirrors",
-    "pt": "Espelhos"
+    "es": "Fotón",
+    "en": "Photon",
+    "pt": "Fóton"
   },
   "tagline": {
-    "es": "Rebota la luz y enciende todas las estrellas.",
-    "en": "Bounce the light and switch on every star.",
-    "pt": "Rebata a luz e acenda todas as estrelas."
+    "es": "Rebota la luz en los espejos y enciende todas las estrellas.",
+    "en": "Bounce the light off the mirrors and switch on every star.",
+    "pt": "Rebata a luz nos espelhos e acenda todas as estrelas."
   },
   "keywords": {
     "es": [
+      "fotón",
       "espejos",
       "luz",
       "lógica",
       "puzle"
     ],
     "en": [
+      "photon",
       "mirrors",
       "light",
       "logic",
       "puzzle"
     ],
     "pt": [
+      "fóton",
       "espelhos",
       "luz",
       "lógica",
@@ -47,7 +50,7 @@ export default {
     "solo"
   ],
   "ai": false,
-  "memory": "juegos-de-salon:mirrors:session",
+  "memory": "juegos-de-salon:photon:session",
   "languages": [
     "es",
     "en",

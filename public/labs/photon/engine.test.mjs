@@ -1,4 +1,4 @@
-// Mirrors' engine: how the light travels, and every level of the pool with exactly one answer.
+// Fotón's engine: how the light travels, and every level of the pool with exactly one answer.
 import assert from 'node:assert/strict';
 import { POOL } from './levels.js';
 import { STAGE_TIERS, LOCALES } from './rules.js';
@@ -98,4 +98,4 @@ assert.deepEqual([0, 1, 2, 3].map(stagePoints), [10, 11, 13, 15]);
 assert.equal(speedPoints(CLOCK_MS - FAST_MS, 5), 10); assert.equal(speedPoints(CLOCK_MS, 5), 10);
 assert.equal(speedPoints(0, 5), 0); assert.equal(speedPoints((CLOCK_MS - FAST_MS) / 2, 5), 5); assert.equal(speedPoints(CLOCK_MS, 2), 4);
 assert.equal(MAX_SCORE, 85);
-console.log('mirrors engine: ok');
+console.log('photon engine: ok');

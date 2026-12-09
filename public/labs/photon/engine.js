@@ -1,5 +1,5 @@
 /**
- * Mirrors: the rules as pure functions (C-2): no DOM, no global state, testable in node.
+ * Fotón (Photon): the rules as pure functions (C-2): no DOM, no global state, testable in node.
  *
  * A board of COLS × ROWS cells. A lantern fires one beam of light along its row or column; the player
  * places the level's mirrors (each a «/» or a «\») on free cells so that the beam lights every star.

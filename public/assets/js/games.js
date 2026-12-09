@@ -786,7 +786,9 @@ export const idDeSlug = s => (Object.hasOwn(SLUG_DE, s) ? s : Object.hasOwn(ID_D
  * when a game sends signals with an id that has no name.
  */
 export const LAB_NAMES = {
-  'mirrors': { emoji: '🪞', name: { es: 'Espejos', en: 'Mirrors', pt: 'Espelhos' } },
+  'photon': { emoji: '💫', name: { es: 'Fotón', en: 'Photon', pt: 'Fóton' } },
+  // Fotón's id until 2026-12-08, when it was Espejos (C-20): its old signals in the panel's history keep a name
+  'mirrors': { emoji: '💫', name: { es: 'Fotón', en: 'Photon', pt: 'Fóton' } },
   'cosmic-marble': { emoji: '🔮', name: { es: 'Canica Cósmica', en: 'Cosmic Marble', pt: 'Bolinha Cósmica' } },
   twins: { emoji: '🔢', name: { es: 'Gemelos', en: 'Twins', pt: 'Gêmeos' } },
   'cryptic': { emoji: '🗝️', name: { es: 'Críptico', en: 'Cryptic', pt: 'Críptico' } },

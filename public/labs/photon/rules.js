@@ -1,8 +1,8 @@
 /**
- * Mirrors: the game's data, no logic (C-2). Texts in LOCALES = { es, en, pt } with the same keys (C-3);
- * the rules are in engine.js. See docs/games/mirrors.md.
+ * Fotón (Photon): the game's data, no logic (C-2). Texts in LOCALES = { es, en, pt } with the same keys (C-3);
+ * the rules are in engine.js. See docs/games/photon.md.
  */
-export const GAME_ID = 'mirrors';
+export const GAME_ID = 'photon';
 /** The tier of the pool (levels.js) each of the five stages draws from. */
 export const STAGE_TIERS = [1, 2, 3, 4, 5];
 
@@ -11,15 +11,15 @@ const comment = (titulo, lead, ph, nombre, enviar, enviando, vacio, gracias, gua
 
 export const LOCALES = {
   es: {
-    docTitle: 'Espejos 🪞 · Juegos de Salón', title: 'Espejos', lab: '‹ Laboratorio',
-    tagline: 'Rebota la luz y enciende todas las estrellas.',
+    docTitle: 'Fotón 💫 · Juegos de Salón', title: 'Fotón', lab: '‹ Laboratorio',
+    tagline: 'Rebota la luz en los espejos y enciende todas las estrellas.',
     howTitle: '🧠 Cómo se juega',
     how: [
       ['🌟', 'Pon los espejos y toca Encender: la luz tiene que rebotar y pasar por todas las estrellas.'],
       ['🪞', 'Arrastra los espejos al tablero. Toca uno para girarlo y sácalo del tablero para quitarlo.'],
       ['⏱️', '5 etapas, cada una más difícil, contra un reloj de 6 minutos. Enciende a la primera para ganar ★★★.'],
     ],
-    play: '🪞 Jugar', fire: '▶ Encender', undo: '↶ Deshacer', hint: '💡 Pista', giveUp: '🏳️ Rendirse', sure: '¿Seguro?',
+    play: '💫 Jugar', fire: '▶ Encender', undo: '↶ Deshacer', hint: '💡 Pista', giveUp: '🏳️ Rendirse', sure: '¿Seguro?',
     trayLabel: 'Espejos por poner: {n}',
     meet: ['', '', '', '', 'El prisma divide la luz en dos.', 'Entra al hoyo negro, sale por el blanco.'],
     mirror: 'Espejo', sayStart: 'Arrastra un espejo al tablero.', sayPlaced: 'Tócalo para girarlo.', sayTurned: 'Arrástralo para moverlo.',
@@ -39,15 +39,15 @@ export const LOCALES = {
     comment: comment('¿Qué te pareció?', 'Cuéntanos qué etapa te costó, si los espejos se ponían fácil y qué te gustaría ver.', 'Por ejemplo: la etapa 4 me costó mucho.', 'Nombre o apodo (opcional)', 'Enviar comentario', 'Enviando…', 'Escribe algo primero.', '¡Gracias! 🙌 Tu comentario llegó.', 'Ahora no hay internet: tu comentario quedó en el celular y se envía solo después.', 'No se pudo enviar. Prueba de nuevo en un rato.', 'Cancelar', 'Cerrar'),
   },
   en: {
-    docTitle: 'Mirrors 🪞 · Parlor Games', title: 'Mirrors', lab: '‹ Lab',
-    tagline: 'Bounce the light and switch on every star.',
+    docTitle: 'Photon 💫 · Parlor Games', title: 'Photon', lab: '‹ Lab',
+    tagline: 'Bounce the light off the mirrors and switch on every star.',
     howTitle: '🧠 How to play',
     how: [
       ['🌟', 'Place the mirrors and tap Light up: the light has to bounce and go through every star.'],
       ['🪞', 'Drag the mirrors onto the board. Tap one to turn it, and drag it off the board to remove it.'],
       ['⏱️', '5 stages, each one harder, against a 6-minute clock. Light them on the first try to win ★★★.'],
     ],
-    play: '🪞 Play', fire: '▶ Light up', undo: '↶ Undo', hint: '💡 Hint', giveUp: '🏳️ Give up', sure: 'Sure?',
+    play: '💫 Play', fire: '▶ Light up', undo: '↶ Undo', hint: '💡 Hint', giveUp: '🏳️ Give up', sure: 'Sure?',
     trayLabel: 'Mirrors left to place: {n}',
     meet: ['', '', '', '', 'The prism splits the light in two.', 'In the black hole, out the white one.'],
     mirror: 'Mirror', sayStart: 'Drag a mirror onto the board.', sayPlaced: 'Tap it to turn it.', sayTurned: 'Drag it to move it.',
@@ -67,15 +67,15 @@ export const LOCALES = {
     comment: comment('What did you think?', 'Tell us which stage was hard, if placing mirrors was easy and what you would like to see.', 'For example: stage 4 was very hard.', 'Name or nickname (optional)', 'Send comment', 'Sending…', 'Write something first.', 'Thanks! 🙌 Your comment arrived.', 'There is no internet right now: your comment is saved on this phone and will be sent later.', 'It could not be sent. Try again in a while.', 'Cancel', 'Close'),
   },
   pt: {
-    docTitle: 'Espelhos 🪞 · Jogos de Salão', title: 'Espelhos', lab: '‹ Laboratório',
-    tagline: 'Rebata a luz e acenda todas as estrelas.',
+    docTitle: 'Fóton 💫 · Jogos de Salão', title: 'Fóton', lab: '‹ Laboratório',
+    tagline: 'Rebata a luz nos espelhos e acenda todas as estrelas.',
     howTitle: '🧠 Como se joga',
     how: [
       ['🌟', 'Ponha os espelhos e toque Acender: a luz tem que rebater e passar por todas as estrelas.'],
       ['🪞', 'Arraste os espelhos ao tabuleiro. Toque num para girar e arraste para fora para tirar.'],
       ['⏱️', '5 etapas, cada uma mais difícil, contra um relógio de 6 minutos. Acenda de primeira para ganhar ★★★.'],
     ],
-    play: '🪞 Jogar', fire: '▶ Acender', undo: '↶ Desfazer', hint: '💡 Dica', giveUp: '🏳️ Desistir', sure: 'Certeza?',
+    play: '💫 Jogar', fire: '▶ Acender', undo: '↶ Desfazer', hint: '💡 Dica', giveUp: '🏳️ Desistir', sure: 'Certeza?',
     trayLabel: 'Espelhos para pôr: {n}',
     meet: ['', '', '', '', 'O prisma divide a luz em dois.', 'Entra no buraco negro, sai pelo branco.'],
     mirror: 'Espelho', sayStart: 'Arraste um espelho ao tabuleiro.', sayPlaced: 'Toque nele para girar.', sayTurned: 'Arraste para mover.',
