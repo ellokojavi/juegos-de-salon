@@ -26,11 +26,6 @@ const ACCENTS = ['cyan', 'lime', 'purple', 'pink', 'orange'];
 const TAU = Math.PI * 2;
 const hash = (c, r, n = 0) => { let h = Math.imul((c + 1) * 73856093 ^ (r + 1) * 19349663 ^ (n + 1) * 83492791, 2654435761) >>> 0; h ^= h >>> 13; h = Math.imul(h, 1274126177) >>> 0; return (h % 100000) / 100000; };
 const ease = x => 1 - (1 - x) ** 3;
-/**
- * How long the light stays inside a star it lights, charging it, before it bursts lit and lets the light out
- * (the owner, 2026-12-09: the light charges the star, it does not just pass over it). None under reduced motion.
- */
-export const HOLD = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 0.42;
 
 /**
  * `view`: { c, r, w, h } draws only that window of the board, filling the canvas (the instructions' small
@@ -41,7 +36,7 @@ export function escena(canvas, { view = null } = {}) {
   const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let px = 40, dpr = 1, clock = 0;
   const C = {};
-  const sparks = [], rings = [], later = [];
+  const sparks = [], rings = [];
   const pops = new Map();      // a mirror's cell → seconds since it was placed
   const flips = new Map();     // a mirror's cell → seconds since it was turned
   const gone = [];             // mirrors taken off: { c, r, d, t }
@@ -245,31 +240,8 @@ export function escena(canvas, { view = null } = {}) {
       ctx.scale(s, s); glow('#b07bff', 0.12);
       sparkle(X(0.27), X(0.1)); ctx.fillStyle = 'rgba(176,123,255,0.22)'; ctx.fill();
       ctx.strokeStyle = '#d9b8ff'; ctx.lineWidth = X(0.04); ctx.lineJoin = 'round'; ctx.stroke();
-    } else if (HOLD && since !== undefined && since < HOLD) {
-      // the light has gone in and charges it: its gold rises inside like a liquid, the ring spins faster
-      const k = since / HOLD, e = ease(k);
-      ctx.globalCompositeOperation = 'lighter';
-      const hg = ctx.createRadialGradient(0, 0, 0, 0, 0, X(0.7));
-      hg.addColorStop(0, `rgba(255,210,63,${0.15 + 0.45 * e})`); hg.addColorStop(1, 'transparent');
-      ctx.fillStyle = hg; ctx.fillRect(X(-0.8), X(-0.8), X(1.6), X(1.6));
-      ctx.globalCompositeOperation = 'source-over';
-      {
-        ctx.save(); ctx.rotate(clock * (0.5 + 6 * e) + ph);
-        ctx.strokeStyle = `rgba(255,${Math.round(184 + 52 * e)},${Math.round(255 - 160 * e)},${0.55 + 0.4 * e})`; ctx.lineWidth = X(0.03 + 0.02 * e); ctx.setLineDash([X(0.09), X(0.08)]);
-        ctx.beginPath(); ctx.arc(0, 0, X(0.36 - 0.05 * e), 0, TAU); ctx.stroke(); ctx.restore();
-        glow(C.yellow, 0.12 + 0.2 * e);
-        sparkle(X(0.29), X(0.11)); ctx.fillStyle = 'rgba(176,123,255,0.25)'; ctx.fill();
-        ctx.save(); sparkle(X(0.29), X(0.11)); ctx.clip(); noGlow();
-        const top = 0.29 - 0.62 * k, fg = ctx.createLinearGradient(0, X(0.29), 0, X(top));
-        fg.addColorStop(0, C.orange); fg.addColorStop(0.7, '#fff0a0'); fg.addColorStop(1, '#ffffff');
-        ctx.fillStyle = fg; ctx.fillRect(X(-0.4), X(top), X(0.8), X(0.29 - top + 0.02));
-        ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(X(-0.4), X(top - 0.012), X(0.8), X(0.024));
-        ctx.restore();
-        ctx.strokeStyle = e > 0.5 ? '#fff6c8' : '#d9b8ff'; ctx.lineWidth = X(0.04); ctx.lineJoin = 'round'; sparkle(X(0.29), X(0.11)); ctx.stroke();
-      }
     } else {
-      const sinceP = since === undefined ? undefined : since - HOLD;
-      const pop = sinceP === undefined ? 0 : Math.max(0, 1 - sinceP / 0.45), s = 1 + 0.7 * pop * pop + 0.06 * Math.sin(clock * 4 + ph);
+      const pop = since === undefined ? 0 : Math.max(0, 1 - since / 0.45), s = 1 + 0.7 * pop * pop + 0.06 * Math.sin(clock * 4 + ph);
       ctx.globalCompositeOperation = 'lighter';
       const hg = ctx.createRadialGradient(0, 0, 0, 0, 0, X(0.85));
       hg.addColorStop(0, 'rgba(255,210,63,0.55)'); hg.addColorStop(1, 'transparent');
@@ -627,11 +599,7 @@ export function escena(canvas, { view = null } = {}) {
   function event(e) {
     const x = e.c + 0.5, y = e.r + 0.5;
     if (e.type === 'mirror') { glints.set(K(e.c, e.r), 0.4); burst(x, y, [C.cyan, '#ffffff', C.yellow], 9, 3.2); ring(x, y, C.cyan, 0.3, 0.45); }
-    else if (e.type === 'star') {
-      ignited.set(e.i, 0);
-      const pop = () => { burst(x, y, [C.yellow, '#ffffff', C.orange], 22, 4.2); ring(x, y, C.yellow, 0.55, 0.8); ring(x, y, '#ffffff', 0.35, 0.5); };
-      if (HOLD) later.push({ t: HOLD, fn: pop }); else pop();
-    }
+    else if (e.type === 'star') { ignited.set(e.i, 0); burst(x, y, [C.yellow, '#ffffff', C.orange], 22, 4.2); ring(x, y, C.yellow, 0.55, 0.8); ring(x, y, '#ffffff', 0.35, 0.5); }
     else if (e.type === 'rock') { heat.set(K(e.c, e.r), 0.7); burst(x - DX[e.dir] * 0.34, y - DY[e.dir] * 0.34, [C.orange, C.red, C.yellow], 14, 3.4); }
     else if (e.type === 'out') {
       const ox = x + DX[e.dir] * 0.63, oy = y + DY[e.dir] * 0.63; burst(ox, oy, ['#ffffff', C.yellow], 8, 2.4); ring(ox, oy, '#ffffff', 0.35, 0.4);
@@ -659,7 +627,6 @@ export function escena(canvas, { view = null } = {}) {
 
   function tick(dt) {
     clock += dt; charge = Math.max(0, charge - dt); if (win) win.t += dt;
-    for (let i = later.length - 1; i >= 0; i--) if ((later[i].t -= dt) <= 0) { later[i].fn(); later.splice(i, 1); }
     for (const m of [pops, flips, ignited]) for (const [k, v] of m) m.set(k, v + dt);
     for (const m of [glints, heat, flashes]) for (const [k, v] of m) { if (v - dt <= 0) m.delete(k); else m.set(k, v - dt); }
     for (let i = gone.length - 1; i >= 0; i--) { gone[i].t += dt; if (gone[i].t > 0.18) gone.splice(i, 1); }
