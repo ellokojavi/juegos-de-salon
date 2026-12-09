@@ -154,7 +154,7 @@ the last one it met (the beam up to there is the same), so five mirrors stay ins
 
 All drawn on the canvas, no image files: the site's flat neon with Canica Cósmica's depth. Deep space
 per stage (a gradient, three drifting nebulae, two layers of twinkling stars, a ringed planet far away,
-a comet now and then) under a faint grid of rounded tiles; the board framed by a **neon tube** in the
+a comet now and then) under a faint grid of rounded tiles. The space goes by as if we travelled through it (the owner, 2026-12-09: slow, but you notice it): the nebulae, the planet and both layers of stars drift down and a little left, each at its own speed by how far it is (0.03, 0.06, 0.14 and 0.32 cells a second), wrapping round out of sight, while the board and its pieces stay put; still under reduced motion; the board framed by a **neon tube** in the
 stage's colour (cyan, lime, purple, pink, orange) that casts a shadow inwards, as Canica Cósmica's
 walls. The lantern is a dark capsule with a yellow rim, a glowing lens and chevrons that flow the way
 it fires while it waits. A star to light is a pale four-point outline in a turning dashed ring. The light
