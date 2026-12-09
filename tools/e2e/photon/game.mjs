@@ -49,7 +49,8 @@ const mirrors = async () => JSON.parse(await ev(`JSON.stringify(${M}.mirrors)`))
 /** Places a level's answer by taps: one for «/», two for «\». */
 async function placeAnswer(L) { for (const [c, r, d] of L.solution) { await ev(TAP(c, r)); if (d) await ev(TAP(c, r)); await sleep(60); } }
 const fire = () => ev(`document.getElementById('btn-fire').click(); 1`);
-const summary = () => waitFor(`!document.getElementById('summary').hidden`, 9000);
+// (the light stops 0.42 s in each star it lights, scene.js HOLD: a long beam with three stars takes longer than 9 s headless)
+const summary = () => waitFor(`!document.getElementById('summary').hidden`, 15000);
 
 await b.go(`${SITE}/labs/`);
 ok(await ev(`document.querySelector('#activos #seccion-photon #btn-photon')?.getAttribute('href')`) === 'photon/', 'the lab offers Fotón among the games on trial');
@@ -88,7 +89,7 @@ await b.shot('02-stage-1');
 // Encender with nothing placed: stars stay dark, the beam is left faint, and Encender only counts once on a double tap (C-14)
 await ev(`document.getElementById('btn-fire').click(); document.getElementById('btn-fire').click(); 1`);
 ok(await ev(`${M}.firing && document.getElementById('btn-fire').disabled`), 'while the light runs, Encender waits');
-ok(await waitFor(`!${M}.firing && ${M}.beam?.ghost === true`, 9000), 'the light ran and its beam stays faint');
+ok(await waitFor(`!${M}.firing && ${M}.beam?.ghost === true`, 15000), 'the light ran and its beam stays faint');
 ok(await ev(`${M}.tries`) === 1, 'a double tap on Encender is one try (C-14)');
 ok(/^Falt(ó 1 estrella|aron \d estrellas)\. Mueve un espejo\.$/.test(await text('message')), `it says how many stars were left dark («${await text('message')}»)`);
 await b.shot('03-missed');

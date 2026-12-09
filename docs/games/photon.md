@@ -154,8 +154,12 @@ per stage (a gradient, three drifting nebulae, two layers of twinkling stars, a 
 a comet now and then) under a faint grid of rounded tiles; the board framed by a **neon tube** in the
 stage's colour (cyan, lime, purple, pink, orange) that casts a shadow inwards, as Canica Cósmica's
 walls. The lantern is a dark capsule with a yellow rim, a glowing lens and chevrons that flow the way
-it fires while it waits. A star to light is a pale four-point outline in a turning dashed ring; lit,
-it bursts into gold (a pop past its size, two rings, sparks) and keeps turning rays. Asteroids are each
+it fires while it waits. A star to light is a pale four-point outline in a turning dashed ring. The light
+**charges it** (the owner, 2026-12-09, option A of three treatments recorded on the real board): the beam goes
+into the star and stops there for 0.42 s (`HOLD`, scene.js; the clock of the beam waits, game.js) while gold
+rises inside it like a liquid and its ring spins faster and turns gold; then it bursts lit (a pop past its size,
+two rings, sparks), keeps turning rays, and only then the light goes on out of it. A lit star is drawn over the
+beam, so the light goes into it rather than over it. No wait under reduced motion. Asteroids are each
 a faceted rock (an icosahedron whose corners each sit at their own distance, stretched a little: shape,
 axis, speed and craters from the cell) tumbling slowly in 3D, each flat face lit by where it looks with the
 light fixed up-left; seven craters lie on its faces, turn with them, squash as a face leans and hide when it
@@ -172,9 +176,16 @@ along it as a soft glow with a tail (`JUMP`, 5 cells' time, in `trace().jumps`),
 line stays faintly gold. The player's **mirror** is a glass slab with Tren en Vilo's pink joints and a sheen
 that sweeps along it: it pops in when placed, swings round when turned, shrinks away when removed, and
 flashes white when the light bounces off it. The **beam** is light added on top: a wide orange halo, a
-golden body, a white core with energy running along it and a flare at its head. **The stage lit:** when the light leaves the board with every star already lit, the neon tube round
-the board takes the beam's gold, running both ways round from where the light touched it until it closes
-(0.7 s), then breathing while the summary shows (the owner, 2026-12-08); a beam that won but ended on an
+golden body, a white core with energy running along it and a flare at its head. It runs **under** the
+mirrors, and each stretch is cut where it meets a mirror's glass, on its own side, so a bounce's corner never
+shows past the mirror (the owner, 2026-12-09: the corners stuck out beyond the mirror, which is not how light
+turns; option A, the cut alone, over a gold spot on the glass). **The stage lit:** when the light leaves the board with every star already lit, it runs on into the middle
+of the neon tube, flashes there, and the tube takes **the beam's own light**, the same four layers and colours
+(`light()`, scene.js; until 2026-12-09 a deeper gold of its own, which the owner saw as a different light),
+running both ways round from where it entered, slowing as it goes (1.1 s, ease-out) with the beam's flare at
+each running front, until the two fronts meet; a warm spot stays where it entered, and the tube breathes while
+the summary shows (the owner, 2026-12-08 and 2026-12-09, option A over one where the beam also curved into the
+tube); a beam that won but ended on an
 asteroid lights it from the lantern's side. Under reduced motion the tube turns gold at once. Sound: a rising zap on
 Encender, one note higher per bounce on a pentatonic scale, a chime per star, a thud on an asteroid.
 Under reduced motion the beam is drawn at once and nothing flies.

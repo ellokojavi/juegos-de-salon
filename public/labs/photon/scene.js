@@ -26,6 +26,11 @@ const ACCENTS = ['cyan', 'lime', 'purple', 'pink', 'orange'];
 const TAU = Math.PI * 2;
 const hash = (c, r, n = 0) => { let h = Math.imul((c + 1) * 73856093 ^ (r + 1) * 19349663 ^ (n + 1) * 83492791, 2654435761) >>> 0; h ^= h >>> 13; h = Math.imul(h, 1274126177) >>> 0; return (h % 100000) / 100000; };
 const ease = x => 1 - (1 - x) ** 3;
+/**
+ * How long the light stays inside a star it lights, charging it, before it bursts lit and lets the light out
+ * (the owner, 2026-12-09: the light charges the star, it does not just pass over it). None under reduced motion.
+ */
+export const HOLD = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 0.42;
 
 /**
  * `view`: { c, r, w, h } draws only that window of the board, filling the canvas (the instructions' small
@@ -36,7 +41,7 @@ export function escena(canvas, { view = null } = {}) {
   const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let px = 40, dpr = 1, clock = 0;
   const C = {};
-  const sparks = [], rings = [];
+  const sparks = [], rings = [], later = [];
   const pops = new Map();      // a mirror's cell → seconds since it was placed
   const flips = new Map();     // a mirror's cell → seconds since it was turned
   const gone = [];             // mirrors taken off: { c, r, d, t }
@@ -144,36 +149,42 @@ export function escena(canvas, { view = null } = {}) {
     return { pts: out, P: s + Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) };
   }
   /** Lights the tube from the point of the board's edge nearest (x, y). */
-  function winFrame(x, y) {
+  function winFrame(x, y, dir = null) {
     if (win) return;
     tube = tube || tubePath();
     let best = tube.pts[0], bd = Infinity;
     for (const q of tube.pts) { const d = Math.hypot(q[0] - x, q[1] - y); if (d < bd) { bd = d; best = q; } }
-    win = { s0: best[2], t: 0 };
+    win = { s0: best[2], t: 0, x: best[0], y: best[1], dir };
   }
   /** The gold over the tube: the part reached so far, a flare at each running end, then a slow breath. */
   function frameGold() {
     if (!win) return;
-    const { pts, P } = tube, run = 0.7, k = reducedMotion ? 1 : Math.min(1, win.t / run), reach = k * P / 2;
-    const near = q => { const d = Math.abs(q[2] - win.s0); return Math.min(d, P - d) <= reach; };
-    const path = () => {
-      ctx.beginPath(); let open = false;
-      for (let i = 0; i <= pts.length; i++) {
-        const q = pts[i % pts.length];
-        if (near(q)) { ctx[open ? 'lineTo' : 'moveTo'](X(q[0]), X(q[1])); open = true; } else open = false;
-      }
-    };
-    const breath = k < 1 ? 1 : 0.85 + 0.15 * Math.sin((win.t - run) * 3);
-    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    glow(C.orange, 0.5 * breath); path(); ctx.globalAlpha = 0.5 * breath; ctx.strokeStyle = C.orange; ctx.lineWidth = X(0.3); ctx.stroke();
-    noGlow(); ctx.globalAlpha = 1;
-    glow(C.yellow, 0.3); path(); ctx.strokeStyle = C.yellow; ctx.lineWidth = X(0.15); ctx.stroke();
-    noGlow(); path(); ctx.strokeStyle = '#fff6c8'; ctx.lineWidth = X(0.05); ctx.stroke();
-    if (k < 1) for (const dir of [-1, 1]) {
-      const s = ((win.s0 + dir * reach) % P + P) % P, q = pts.reduce((a, b) => Math.abs(b[2] - s) < Math.abs(a[2] - s) ? b : a);
-      const fg = ctx.createRadialGradient(X(q[0]), X(q[1]), 0, X(q[0]), X(q[1]), X(0.6));
-      fg.addColorStop(0, 'rgba(255,255,255,0.95)'); fg.addColorStop(0.35, 'rgba(255,220,110,0.6)'); fg.addColorStop(1, 'transparent');
-      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = fg; ctx.fillRect(X(q[0] - 0.6), X(q[1] - 0.6), X(1.2), X(1.2));
+    frameLight();
+  }
+  /**
+   * The beam's own light enters the tube where it touches it and flows both ways, slowing as
+   * it goes round (ease-out), a flare at each running front, until the two fronts meet; then it breathes. The
+   * same colours as the beam, so it reads as the same light (the owner, 2026-12-09: before, a deeper gold).
+   */
+  function frameLight() {
+    const { pts, P } = tube, run = 1.1, k = reducedMotion ? 1 : Math.min(1, win.t / run), reach = ease(k) * P / 2;
+    const n = pts.length, i0 = pts.reduce((bi, q, i) => Math.abs(q[2] - win.s0) < Math.abs(pts[bi][2] - win.s0) ? i : bi, 0);
+    const half = dir => { const out = []; for (let j = 0; j < n; j++) { const q = pts[((i0 + dir * j) % n + n) % n], d = Math.abs(q[2] - win.s0), dd = Math.min(d, P - d); if (dd > reach + 0.001) break; out.push(q); } return out; };
+    const A = half(1), B = half(-1);
+    const path = () => { ctx.beginPath(); for (const h of [A, B]) h.forEach((q, j) => ctx[j ? 'lineTo' : 'moveTo'](X(q[0]), X(q[1]))); };
+    const breath = k < 1 ? 1 : 0.88 + 0.12 * Math.sin((win.t - run) * 3);
+    light(path, breath, 1 + 0.06 * Math.sin(clock * 7));
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    // the flash where it entered, fading to a warm spot
+    const hot = Math.max(0, 1 - win.t / 0.6), rr = X(0.5 + 0.5 * hot);
+    const hg = ctx.createRadialGradient(X(win.x), X(win.y), 0, X(win.x), X(win.y), rr);
+    hg.addColorStop(0, `rgba(255,255,255,${0.35 + 0.6 * hot})`); hg.addColorStop(0.35, `rgba(255,220,110,${0.25 + 0.4 * hot})`); hg.addColorStop(1, 'transparent');
+    ctx.fillStyle = hg; ctx.fillRect(X(win.x) - rr, X(win.y) - rr, rr * 2, rr * 2);
+    if (k < 1) for (const h of [A, B]) {
+      const q = h[h.length - 1]; if (!q) continue;
+      const fg = ctx.createRadialGradient(X(q[0]), X(q[1]), 0, X(q[0]), X(q[1]), X(0.5));
+      fg.addColorStop(0, 'rgba(255,255,255,0.95)'); fg.addColorStop(0.3, 'rgba(255,220,110,0.55)'); fg.addColorStop(1, 'transparent');
+      ctx.fillStyle = fg; ctx.fillRect(X(q[0] - 0.5), X(q[1] - 0.5), X(1), X(1));
     }
     ctx.restore();
   }
@@ -234,8 +245,31 @@ export function escena(canvas, { view = null } = {}) {
       ctx.scale(s, s); glow('#b07bff', 0.12);
       sparkle(X(0.27), X(0.1)); ctx.fillStyle = 'rgba(176,123,255,0.22)'; ctx.fill();
       ctx.strokeStyle = '#d9b8ff'; ctx.lineWidth = X(0.04); ctx.lineJoin = 'round'; ctx.stroke();
+    } else if (HOLD && since !== undefined && since < HOLD) {
+      // the light has gone in and charges it: its gold rises inside like a liquid, the ring spins faster
+      const k = since / HOLD, e = ease(k);
+      ctx.globalCompositeOperation = 'lighter';
+      const hg = ctx.createRadialGradient(0, 0, 0, 0, 0, X(0.7));
+      hg.addColorStop(0, `rgba(255,210,63,${0.15 + 0.45 * e})`); hg.addColorStop(1, 'transparent');
+      ctx.fillStyle = hg; ctx.fillRect(X(-0.8), X(-0.8), X(1.6), X(1.6));
+      ctx.globalCompositeOperation = 'source-over';
+      {
+        ctx.save(); ctx.rotate(clock * (0.5 + 6 * e) + ph);
+        ctx.strokeStyle = `rgba(255,${Math.round(184 + 52 * e)},${Math.round(255 - 160 * e)},${0.55 + 0.4 * e})`; ctx.lineWidth = X(0.03 + 0.02 * e); ctx.setLineDash([X(0.09), X(0.08)]);
+        ctx.beginPath(); ctx.arc(0, 0, X(0.36 - 0.05 * e), 0, TAU); ctx.stroke(); ctx.restore();
+        glow(C.yellow, 0.12 + 0.2 * e);
+        sparkle(X(0.29), X(0.11)); ctx.fillStyle = 'rgba(176,123,255,0.25)'; ctx.fill();
+        ctx.save(); sparkle(X(0.29), X(0.11)); ctx.clip(); noGlow();
+        const top = 0.29 - 0.62 * k, fg = ctx.createLinearGradient(0, X(0.29), 0, X(top));
+        fg.addColorStop(0, C.orange); fg.addColorStop(0.7, '#fff0a0'); fg.addColorStop(1, '#ffffff');
+        ctx.fillStyle = fg; ctx.fillRect(X(-0.4), X(top), X(0.8), X(0.29 - top + 0.02));
+        ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(X(-0.4), X(top - 0.012), X(0.8), X(0.024));
+        ctx.restore();
+        ctx.strokeStyle = e > 0.5 ? '#fff6c8' : '#d9b8ff'; ctx.lineWidth = X(0.04); ctx.lineJoin = 'round'; sparkle(X(0.29), X(0.11)); ctx.stroke();
+      }
     } else {
-      const pop = since === undefined ? 0 : Math.max(0, 1 - since / 0.45), s = 1 + 0.7 * pop * pop + 0.06 * Math.sin(clock * 4 + ph);
+      const sinceP = since === undefined ? undefined : since - HOLD;
+      const pop = sinceP === undefined ? 0 : Math.max(0, 1 - sinceP / 0.45), s = 1 + 0.7 * pop * pop + 0.06 * Math.sin(clock * 4 + ph);
       ctx.globalCompositeOperation = 'lighter';
       const hg = ctx.createRadialGradient(0, 0, 0, 0, 0, X(0.85));
       hg.addColorStop(0, 'rgba(255,210,63,0.55)'); hg.addColorStop(1, 'transparent');
@@ -494,29 +528,59 @@ export function escena(canvas, { view = null } = {}) {
   }
 
   /* ---------------- The beam ---------------- */
-  function beam(b) {
+  /** The one light: orange halo, gold body, cream core, white thread (beam and lit tube alike). */
+  function light(path, a = 1, breathe = 1) {
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.22 * a; ctx.strokeStyle = C.orange; ctx.lineWidth = X(0.42 * breathe); path(); ctx.stroke();
+    ctx.globalAlpha = 0.5 * a; ctx.strokeStyle = C.yellow; ctx.lineWidth = X(0.2 * breathe); path(); ctx.stroke();
+    ctx.globalAlpha = a; ctx.strokeStyle = '#fff6c8'; ctx.lineWidth = X(0.09); path(); ctx.stroke();
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a;
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = X(0.04); path(); ctx.stroke();
+    ctx.restore();
+  }
+  /** The part of a segment's stroke on its own side of each mirror it ends or starts at, cut at the glass's face. */
+  function cutPoly(x1, y1, x2, y2, mm) {
+    const len = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / len, uy = (y2 - y1) / len, nx = -uy, ny = ux, H = 0.6, g = 0.065;
+    const end = (ex, ey, sgn) => {
+      const d = mm.get(`${ex},${ey}`);
+      if (d === undefined) return [[ex + sgn * ux * H + nx * H, ey + sgn * uy * H + ny * H], [ex + sgn * ux * H - nx * H, ey + sgn * uy * H - ny * H]];
+      const r2 = Math.SQRT1_2, mx = r2, my = d ? -r2 : r2;           // the mirror's normal: «/» (1,1), «\\» (1,-1)
+      const side = Math.sign((ex - sgn * ux - ex) * mx + (ey - sgn * uy - ey) * my) || 1;   // the segment's side of it
+      const px = ex + mx * g * side, py = ey + my * g * side, um = ux * mx + uy * my;
+      const at = h => { const qx = ex + nx * h, qy = ey + ny * h, lam = ((px - qx) * mx + (py - qy) * my) / um; return [qx + ux * lam, qy + uy * lam]; };
+      return [at(H), at(-H)];
+    };
+    const [a1, a2] = end(x1, y1, -1), [b1, b2] = end(x2, y2, 1);
+    return [a1, b1, b2, a2];
+  }
+  function beam(b, mirrorsList = []) {
     const { tr, t } = b, parts = [], heads = [];
     for (const s of tr.segs) {
       if (s.t0 >= t) continue;
-      const k = Math.min(1, (t - s.t0) / (s.t1 - s.t0)), x2 = s.x1 + (s.x2 - s.x1) * k, y2 = s.y1 + (s.y2 - s.y1) * k;
+      const k = Math.min(1, (t - s.t0) / (s.t1 - s.t0));
+      let x2 = s.x1 + (s.x2 - s.x1) * k, y2 = s.y1 + (s.y2 - s.y1) * k;
+      // the light leaving the board runs on into the middle of the tube
+      if (k >= 1 && (s.x2 <= 0 || s.x2 >= COLS || s.y2 <= 0 || s.y2 >= ROWS)) { const l = Math.hypot(s.x2 - s.x1, s.y2 - s.y1) || 1; x2 += (s.x2 - s.x1) / l * 0.13; y2 += (s.y2 - s.y1) / l * 0.13; }
       parts.push([s.x1, s.y1, x2, y2]);
       if (k < 1) heads.push([x2, y2]);
     }
     if (!parts.length) return;
     const path = () => { ctx.beginPath(); for (const [x1, y1, x2, y2] of parts) { ctx.moveTo(X(x1), X(y1)); ctx.lineTo(X(x2), X(y2)); } };
     ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (!b.ghost) {
+      const mm = new Map(mirrorsList.map(([c, r, d]) => [`${c + 0.5},${r + 0.5}`, d]));
+      ctx.beginPath();
+      for (const [x1, y1, x2, y2] of parts) { const q = cutPoly(x1, y1, x2, y2, mm); const area = q.reduce((s2, p, i) => { const n = q[(i + 1) % 4]; return s2 + p[0] * n[1] - n[0] * p[1]; }, 0); (area < 0 ? q.reverse() : q).forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](X(x), X(y))); ctx.closePath(); }
+      ctx.clip();
+    }
     if (b.ghost) {
       // the last try's beam, left faint until the board changes
       ctx.globalAlpha = 0.45 * (b.alpha ?? 1); ctx.strokeStyle = C.yellow; ctx.lineWidth = X(0.045); ctx.setLineDash([X(0.12), X(0.1)]);
       path(); ctx.stroke(); ctx.restore(); return;
     }
     const a = b.alpha ?? 1, breathe = 1 + 0.12 * Math.sin(clock * 7);
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = 0.22 * a; ctx.strokeStyle = C.orange; ctx.lineWidth = X(0.42 * breathe); path(); ctx.stroke();
-    ctx.globalAlpha = 0.5 * a; ctx.strokeStyle = C.yellow; ctx.lineWidth = X(0.2 * breathe); path(); ctx.stroke();
-    ctx.globalAlpha = a; ctx.strokeStyle = '#fff6c8'; ctx.lineWidth = X(0.09); path(); ctx.stroke();
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = X(0.04); path(); ctx.stroke();
+    light(path, a, breathe);
     // energy running along the core
     ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.9 * a; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = X(0.07);
     ctx.setLineDash([X(0.07), X(0.5)]); ctx.lineDashOffset = -clock * X(3.2); path(); ctx.stroke(); ctx.setLineDash([]);
@@ -527,7 +591,6 @@ export function escena(canvas, { view = null } = {}) {
     }
     ctx.restore();
   }
-
   /* ---------------- Light that flies ---------------- */
   function burst(x, y, colours, n = 10, speed = 3) {
     if (reducedMotion) return;
@@ -564,12 +627,16 @@ export function escena(canvas, { view = null } = {}) {
   function event(e) {
     const x = e.c + 0.5, y = e.r + 0.5;
     if (e.type === 'mirror') { glints.set(K(e.c, e.r), 0.4); burst(x, y, [C.cyan, '#ffffff', C.yellow], 9, 3.2); ring(x, y, C.cyan, 0.3, 0.45); }
-    else if (e.type === 'star') { ignited.set(e.i, 0); burst(x, y, [C.yellow, '#ffffff', C.orange], 22, 4.2); ring(x, y, C.yellow, 0.55, 0.8); ring(x, y, '#ffffff', 0.35, 0.5); }
+    else if (e.type === 'star') {
+      ignited.set(e.i, 0);
+      const pop = () => { burst(x, y, [C.yellow, '#ffffff', C.orange], 22, 4.2); ring(x, y, C.yellow, 0.55, 0.8); ring(x, y, '#ffffff', 0.35, 0.5); };
+      if (HOLD) later.push({ t: HOLD, fn: pop }); else pop();
+    }
     else if (e.type === 'rock') { heat.set(K(e.c, e.r), 0.7); burst(x - DX[e.dir] * 0.34, y - DY[e.dir] * 0.34, [C.orange, C.red, C.yellow], 14, 3.4); }
     else if (e.type === 'out') {
-      const ox = x + DX[e.dir] * 0.5, oy = y + DY[e.dir] * 0.5; burst(ox, oy, ['#ffffff', C.yellow], 8, 2.4); ring(ox, oy, '#ffffff', 0.35, 0.4);
+      const ox = x + DX[e.dir] * 0.63, oy = y + DY[e.dir] * 0.63; burst(ox, oy, ['#ffffff', C.yellow], 8, 2.4); ring(ox, oy, '#ffffff', 0.35, 0.4);
       // every star already lit: the light touching the edge lights the whole tube
-      if (lastLevel && ignited.size >= lastLevel.stars.length) winFrame(ox, oy);
+      if (lastLevel && ignited.size >= lastLevel.stars.length) winFrame(ox, oy, e.dir);
     }
     else if (e.type === 'prism') { flashes.set(K(e.c, e.r), 0.5); burst(x, y, [C.cyan, C.pink, C.lime, C.yellow], 12, 3); ring(x, y, '#ffffff', 0.35, 0.5); }
     else if (e.type === 'portal') { flashes.set(K(e.c, e.r), 0.5); implode(x, y, [C.cyan, '#ffffff'], 14); }
@@ -592,6 +659,7 @@ export function escena(canvas, { view = null } = {}) {
 
   function tick(dt) {
     clock += dt; charge = Math.max(0, charge - dt); if (win) win.t += dt;
+    for (let i = later.length - 1; i >= 0; i--) if ((later[i].t -= dt) <= 0) { later[i].fn(); later.splice(i, 1); }
     for (const m of [pops, flips, ignited]) for (const [k, v] of m) m.set(k, v + dt);
     for (const m of [glints, heat, flashes]) for (const [k, v] of m) { if (v - dt <= 0) m.delete(k); else m.set(k, v - dt); }
     for (let i = gone.length - 1; i >= 0; i--) { gone[i].t += dt; if (gone[i].t > 0.18) gone.splice(i, 1); }
@@ -624,7 +692,8 @@ export function escena(canvas, { view = null } = {}) {
     for (const [c, r] of L.rocks || []) asteroid(c, r);
     for (const [c, r, d] of L.prisms || []) prism(c, r, d);
     if (s.beam && s.beam.ghost) beam(s.beam);
-    L.stars.forEach(([c, r], i) => star(c, r, i, !!s.lit && s.lit.has(i)));
+    // a lit star is drawn over the live beam (below), so the light goes into it
+    L.stars.forEach(([c, r], i) => { const lit = !!s.lit && s.lit.has(i); if (lit && s.beam && !s.beam.ghost) return; star(c, r, i, lit); });
     if (s.hint) {
       const [c, r, d] = s.hint, pulse = 0.5 + 0.5 * Math.sin(clock * 5);
       ctx.fillStyle = `rgba(46,230,214,${0.1 + 0.12 * pulse})`; ctx.strokeStyle = C.cyan; ctx.lineWidth = X(0.035);
@@ -632,6 +701,8 @@ export function escena(canvas, { view = null } = {}) {
       mirror(c + 0.5, r + 0.5, d, { hint: true });
     }
     for (const g of gone) mirror(g.c + 0.5, g.r + 0.5, g.d, { scale: 1 - g.t / 0.18, alpha: 1 - g.t / 0.18 });
+    // the beam under the mirrors, cut at each one's glass: the glass sits on the light it turns
+    if (s.beam && !s.beam.ghost) beam(s.beam, s.mirrors || []);
     for (const [c, r, d] of s.mirrors || []) {
       const k = K(c, r), p = pops.get(k), f = flips.get(k);
       // placed: it pops in past its size and settles; turned: it swings round from the other lie
@@ -639,7 +710,8 @@ export function escena(canvas, { view = null } = {}) {
       const turn = f === undefined || f > 0.2 || reducedMotion ? 0 : (d ? -1 : 1) * (Math.PI / 2) * (1 - ease(f / 0.2));
       mirror(c + 0.5, r + 0.5, d, { scale, turn, glint: (glints.get(k) || 0) / 0.4, phase: hash(c, r, 9) * 1.8 });
     }
-    if (s.beam && !s.beam.ghost) beam(s.beam);
+    // the lit stars over the beam, so the light goes into them
+    if (s.beam && !s.beam.ghost) L.stars.forEach(([c, r], i) => { if (s.lit && s.lit.has(i)) star(c, r, i, true); });
     lantern(L.emitter[0], L.emitter[1], L.emitter[2], !!s.idle);
     if (s.floating) mirror(s.floating.x, s.floating.y, s.floating.d, { scale: 1.08 });
     if (s.ghost) {
