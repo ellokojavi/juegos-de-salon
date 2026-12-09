@@ -1990,7 +1990,7 @@ function vistaTimeline(now) {
   const totDia = dayTotals(enLista);
   const cabeceraDia = day => {
     const t = totDia.get(day) || {};
-    const partes = [[t.games, '🎮', 'finished', 'games finished'], [t.campaigns, '📣', 'seen', 'campaigns seen'], [t.players, '👤', 'players', 'unique players (named)']]
+    const partes = [[t.games, '🎮', 'finished', 'games finished'], [t.campaigns, '📣', 'seen', 'campaigns seen'], [t.players, '👤', t.players === 1 ? 'player' : 'players', 'unique players (named)']]
       .filter(([v]) => v).map(([v, ico, txt, ayuda]) => el('span', { title: `${n(v)} ${ayuda}` }, `${ico} ${n(v)} ${txt}`));
     return el('p', { class: 'dia-grupo' }, fechaLabel(Date.parse(`${day}T12:00:00Z`)), partes.length ? el('span', { class: 'dia-totales' }, ...partes) : null);
   };
