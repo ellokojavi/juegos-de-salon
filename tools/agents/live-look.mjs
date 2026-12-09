@@ -12,6 +12,7 @@
 //   --pr n     first wait (up to --wait minutes, default 25) until the live site's release holds PR n's merge
 //   --until    a page expression that must turn true within 20 s (default: the page has loaded); with --pr
 //              the release already proves the code is there: never re-fetch a file here, only what the player sees
+//              a page without its own release mark (a bridge that only redirects) is compared by the home page's
 //   --do       a page expression run after it (awaited), its value printed: drive to where the change shows
 //   --shot     the screenshot's name: /tmp/live-look/<name>.png (default: the path's)
 //   --height   the window's height, px (default: a phone upright, 2.16 × the width); `--width 844 --height 390`
