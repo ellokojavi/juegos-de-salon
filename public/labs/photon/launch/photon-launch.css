@@ -1,0 +1,60 @@
+/* PROTOTYPE (lab only): 💫 Fotón's launch as a transition from the page to the board (photon-launch.js) */
+/* Leaving: the layer fades slowly enough for the page's pieces to be seen coming back under it */
+.pl { position: fixed; inset: 0; z-index: 1000; overflow: hidden; outline: none; touch-action: manipulation; transition: opacity 0.45s ease-out; }
+.pl.out { opacity: 0; pointer-events: none; }
+/* Deep space, the board's own first sky (its colours are set by photon-launch.js): it comes in once the page has gone into the hole */
+.pl-back { position: absolute; inset: 0; opacity: 0; transition: opacity 0.5s; }
+.pl-back.on { opacity: 1; }
+.pl-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pl-board { position: absolute; opacity: 0; cursor: pointer; }
+
+/* The two lines of the opening, over the page and then over space */
+.pl-line {
+  position: absolute; left: 50%; top: 11%; translate: -50% 0; width: max-content; max-width: calc(100% - var(--s-32)); box-sizing: border-box;
+  padding: var(--s-10) var(--s-18); margin: 0; border-radius: var(--r-22); background: rgb(var(--bg1-rgb) / 0.82);
+  text-align: center; opacity: 0; transition: opacity 0.22s; pointer-events: none;
+}
+.pl-line--under { background: none; }
+.pl-line.on { opacity: 1; }
+
+/* The name, once every star is lit */
+.pl-head {
+  position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: center; gap: var(--s-10);
+  padding: var(--s-20) var(--s-32) var(--s-8); opacity: 0; transform: translateY(-8px); transition: opacity 0.4s, transform 0.4s;
+}
+.pl-icon { font-size: clamp(2.2rem, 10vw, 3.4rem); line-height: 1; }
+
+/* «Turn the mirror», under the mirror the wrong way */
+.pl-tip {
+  position: absolute; transform: translate(-50%, 0) scale(0.8); display: flex; align-items: center; gap: var(--s-6);
+  padding: var(--s-6) var(--s-12); border-radius: var(--r-pill); background: rgb(var(--bg1-rgb) / 0.85); border: 1px solid var(--glass-border);
+  font-weight: 800; white-space: nowrap; opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none;
+}
+.pl-tip.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.pl-tip-hand { display: inline-block; animation: pl-tap 0.9s ease-in-out infinite; }
+@keyframes pl-tap { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-4px); } }
+
+/* Under the board: the tagline, three points, Play; Not now is there from the first frame */
+.pl-foot {
+  position: absolute; left: var(--s-16); right: var(--s-16); bottom: max(var(--s-8), env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; align-items: center; gap: var(--s-10);
+}
+.pl-foot > :not(.pl-later) { opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity 0.4s, transform 0.4s, visibility 0s 0.4s; }
+.pl-tagline { margin: 0; text-align: center; font-weight: 800; max-width: 22rem; }
+.pl-points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-4); font-size: var(--fs-90); color: var(--muted); }
+.pl-points li { display: flex; gap: var(--s-8); align-items: baseline; }
+.pl-points b { color: var(--ink); }
+.pl-play { min-width: 13rem; text-align: center; text-decoration: none; }
+.pl-later { background: rgb(var(--bg1-rgb) / 0.6); border-radius: var(--r-pill); color: var(--ink); }
+.pl.won .pl-head { opacity: 1; transform: none; }
+.pl.won .pl-foot > :not(.pl-later) { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.pl.won .pl-later { background: none; color: var(--muted); }
+.pl-x { z-index: 2; background: rgb(var(--bg1-rgb) / 0.6); }
+
+/* A short phone: the three points give their room to the board */
+@media (max-height: 700px) { .pl-points { display: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pl, .pl-back, .pl-head, .pl-foot > *, .pl-tip { transition: none; }
+  .pl-tip-hand { animation: none; }
+}
