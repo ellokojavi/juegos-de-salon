@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
+import { checkResult } from '../anatomy.mjs';
 const OUT = output('/tmp/artifacts-lab');
 fs.rmSync(`${OUT}/p`, { recursive: true, force: true }); fs.rmSync(`${OUT}/p320`, { recursive: true, force: true });   // a fresh phone: no stars, Spanish
 const b = await launch({ dir: `${OUT}/p`, out: OUT, width: 390, height: 844 });
@@ -130,6 +131,8 @@ ok(await ev(`document.querySelectorAll('#fin-tabla tbody tr').length`) === 7 && 
 ok(/Nuevo récord/.test(await ev(`document.getElementById('fin-sello').textContent`)), 'a first game is a new best');
 ok(await ev(`document.getElementById('btn-otra').textContent`) === 'Jugar otra vez' && await ev(`document.querySelector('#fin-salidas a')?.getAttribute('href')`) === '../../labs/', 'Jugar otra vez, and the way back to the lab');
 await b.shot('04-result');
+// The result's anatomy (C-22): its blocks in the canon's order, on the page as it renders
+failures += await checkResult(b, 'labs/artifacts');
 const day = await ev(`JSON.stringify(__artifacts.game.stages.map(l => l.id))`);
 await ev(`document.getElementById('btn-otra').click(); 1`);
 ok(await waitFor(`document.getElementById('nivel').textContent === 'Etapa 1 de 5'`) && await ev(`JSON.stringify(__artifacts.game.stages.map(l => l.id))`) !== day, 'Jugar otra vez: a new game, five other stages');

@@ -2,6 +2,7 @@
 // every language (tools/e2e/conformance.mjs).
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
+import { checkResult } from '../anatomy.mjs';
 import { doubleTap } from '../double-tap.mjs';
 
 const SITE = process.env.SITE || 'http://localhost:8765';
@@ -36,6 +37,8 @@ ok(await b.active() === 'screen-result', 'it reaches the result');
 ok(await b.evaluate("!!document.querySelector('#fin-salidas a[href$=\"labs/\"]')"), 'the result goes back to the lab (C-19)');
 ok(await b.evaluate("!!document.getElementById('btn-change-mode') && !!document.querySelector('#result-rank > *') && !!document.querySelector('.rk-contar-solo')"), 'the result has the standard blocks: change mode, «¿Quieres que esta partida cuente?» and the game\'s ranking (C-19)');
 await b.shot('result');
+// The result's anatomy (C-22): its blocks in the canon's order, on the page as it renders
+failures += await checkResult(b, 'blackjack');
 
 // Signed in, on the felt trial (on by default on localhost), the setup carries the account's name (D-212)
 await b.go(SITE + '/labs/blackjack/'); await b.evaluate("localStorage.clear(); localStorage.setItem('juegos-de-salon:jugador', JSON.stringify({ jid: 'abcd1234', n: 'Luz' })); 1");

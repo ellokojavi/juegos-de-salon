@@ -13,6 +13,7 @@
 import fs from 'node:fs';
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
+import { checkResult } from '../anatomy.mjs';
 import { LOCALES } from '../../../public/labs/photon/rules.js';
 
 const SITE = process.env.SITE || 'http://localhost:8765';
@@ -196,6 +197,8 @@ ok(await ev(`(() => { const ids = [...document.querySelectorAll('#s-result > *')
 ok(await ev(`(() => { const r = document.getElementById('result-exits').getBoundingClientRect(); return r.bottom <= innerHeight; })()`), 'the exits show without scrolling (C-19)');
 ok(await ev(`JSON.parse(localStorage.getItem('juegos-de-salon:photon:record-solo')).best`) === score && await ev(`localStorage.getItem('juegos-de-salon:photon:session')`) === null, 'the best is kept and the finished game is not offered again');
 await b.shot('10-result');
+// The result's anatomy (C-22): its blocks in the canon's order, on the page as it renders
+failures += await checkResult(b, 'photon');
 
 // Jugar otra vez, every stage given up (two taps each): the result shows how each one lit
 await ev(`document.getElementById('btn-again').click(); 1`); await sleep(400);

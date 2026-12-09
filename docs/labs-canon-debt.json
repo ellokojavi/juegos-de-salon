@@ -1,12 +1,13 @@
 {
-  "about": "Lab games that came in before D-579 without all of their canons, as public/labs/canons.test.mjs names them: manifest (game.json, so the conformance suite runs), cover-measured (a landing in tools/e2e/paths.mjs that landing-fold.mjs measures), exits (salidasFin, C-19), rankings (finDePartida, bloqueTabla or avisoPartida, C-19), dialogs (coverWithDialogs, C-8), signals (trackStart and trackFinish, C-7), spec (docs/games/<folder>.md, C-13), e2e (a play script and languages.mjs in tools/e2e/<folder>/, C-12). A ratchet: each list only shrinks and no new game joins; a game pays its debt before it leaves the lab. Games parked in La Bodega are outside the gate (no maintenance) and carry no debt.",
+  "about": "Lab games that came in before D-579 without all of their canons, as public/labs/canons.test.mjs names them: manifest (game.json, so the conformance suite runs), cover-measured (a landing in tools/e2e/paths.mjs that landing-fold.mjs measures), exits (salidasFin, C-19), rankings (finDePartida, bloqueTabla or avisoPartida, C-19), dialogs (coverWithDialogs, C-8), signals (trackStart and trackFinish, C-7), spec (docs/games/<folder>.md, C-13), e2e (a play script and languages.mjs in tools/e2e/<folder>/, C-12), result-anatomy (that script measures the result with checkResult, C-22). A ratchet: each list only shrinks and no new game joins; a game pays its debt before it leaves the lab. Games parked in La Bodega are outside the gate (no maintenance) and carry no debt.",
   "games": {
     "dominorama": {
       "missing": [
         "manifest",
         "rankings",
         "dialogs",
-        "e2e"
+        "e2e",
+        "result-anatomy"
       ]
     },
     "exploding-numbers": {
@@ -14,7 +15,8 @@
         "manifest",
         "rankings",
         "dialogs",
-        "e2e"
+        "e2e",
+        "result-anatomy"
       ]
     },
     "memory": {
@@ -22,7 +24,8 @@
         "manifest",
         "rankings",
         "dialogs",
-        "e2e"
+        "e2e",
+        "result-anatomy"
       ]
     }
   }

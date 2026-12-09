@@ -52,6 +52,10 @@ assert.equal(run(['public/sw.js']), 'all');
 assert.equal(run(['tools/e2e/cdp.mjs']), 'all');
 assert.equal(run(['.github/workflows/e2e.yml']), 'all');
 assert.equal(select({ changes: ['tools/push/vapid.mjs'], graph, scripts: [{ name: 'daily.mjs', source: "import '../push/vapid.mjs'" }], shared }), null);
+// A page measure only some scripts import runs those scripts, not every one (D-639); a tool run by hand, none
+assert.deepEqual(select({ changes: ['tools/e2e/anatomy.mjs'], graph, scripts: [{ name: 'landing-fold.mjs', source: "import { report } from './anatomy.mjs';" }, { name: 'mirrors/game.mjs', source: "import { checkResult } from '../anatomy.mjs';" }, { name: 'k.mjs', source: '// see ./anatomy.mjs' }], shared }).scripts, ['landing-fold.mjs', 'mirrors/game.mjs']);
+assert.equal(select({ changes: ['tools/e2e/anatomy.mjs'], graph, scripts: [{ name: 'k.mjs', source: '' }], shared }), null, 'with no importer in sight, everything');
+assert.deepEqual(run(['tools/e2e/look.mjs', 'tools/e2e/contact-sheet.mjs']), []);
 // Named only in a comment, it is not imported: no doubt, nothing runs (#1060)
 assert.deepEqual(select({ changes: ['tools/release/readme.py'], graph, scripts: [{ name: 'k.mjs', source: '// tools/release/readme.py redoes them\n/* see release/readme.py */' }], shared }).scripts, []);
 

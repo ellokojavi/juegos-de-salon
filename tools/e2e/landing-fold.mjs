@@ -25,6 +25,11 @@
  * `?today` link sends to the real day's game, so measuring on the real date checked only one game
  * a day, and a cover too tall failed every PR on the day its game came out (Generala, 2026-11-19).
  * Every other landing (/today/ among them) is opened on E2E_DAY, as every page that follows today (D-589).
+ *
+ * The cover's anatomy (C-22, D-639) is measured here too, since this script already opens every game's cover
+ * (C-21; not the hubs: La Copa's home, Duels, Uno al día): once per game, in Spanish, at 390×844 (a short phone hides a hero's icon), in the 375 part. What a
+ * cover breaks and does not owe in docs/anatomy-debt.json fails; so does a debt it no longer breaks (a ratchet).
+ * A lab game parked in La Bodega is not measured (parked work owes nothing).
  */
 import { mkdirSync, readFileSync } from 'node:fs';
 import { launch, sleep, E2E_DAY } from './cdp.mjs';
@@ -35,6 +40,7 @@ import { JUEGOS_DIA, juegoDel, fechaLocal } from '../../public/assets/js/uno-al-
 import { rutaHoy } from '../../public/assets/js/uno-al-dia-ui.js';
 import { coverFiles, record, scopeOf, landings } from './landing-stamp.mjs';
 import { execFileSync } from 'node:child_process';
+import { coverAnatomyOff, anatomyDebt, report, measuresCover } from './anatomy.mjs';
 
 const SITE = process.env.SITE || process.env.SITIO || 'http://localhost:8765';
 const OUT = output('/tmp/e2e/landing-fold');
@@ -108,7 +114,8 @@ const MEASURE = `(()=>{
   return JSON.stringify({ name: (main.textContent || main.id).trim().replace(/\\s+/g, ' ').slice(0, 30), bottom: Math.round(r.bottom + scrollY), fold: innerHeight });
 })()`;
 
-let failures = 0;
+const ANATOMY_AT = [390, 844], DEBT = anatomyDebt().cover;
+let failures = 0, offCanon = 0;
 /** The games that passed, as { id, route, width }: the push guard's stamp (landing-stamp.mjs). */
 const passed = [];
 for (const [width, height] of SIZES.filter(([w]) => !PART || String(w) === PART)) {
@@ -139,6 +146,14 @@ for (const [width, height] of SIZES.filter(([w]) => !PART || String(w) === PART)
         console.log(`✗ ${tag}: «${m.name}» ends at ${m.bottom} px, ${m.bottom - m.fold} px below the fold`);
         await b.shot(`${game.replace(/[/: ]/g, '-')}-${width}-${lang}`);
       } else console.log(`✓ ${tag}: «${m.name}» ${m.fold - m.bottom} px to spare`);
+      // The cover's anatomy (C-22): a game's own landing, once
+      if (lang === LANGS[0] && width === 375 && games.includes(game) && measuresCover(game, route)) {
+        await b.resize(...ANATOMY_AT);
+        const r = report('cover', game, JSON.parse(await b.evaluate(coverAnatomyOff)), DEBT[game]);
+        r.lines.forEach(l => console.log(l));
+        if (r.failures) { failures += r.failures; offCanon += r.failures; await b.shot(`${game.replace(/[/: ]/g, '-')}-anatomy`); }
+        await b.resize();
+      }
     }
     if (failures > before) failed.add(game.split(' ')[0]);
   }
@@ -163,5 +178,5 @@ async function stamp(list) {
   try { if (same.length) record(same); } catch { /* not in a git worktree: nothing to stamp */ }
 }
 
-console.log(failures ? `\n✗ ${failures} landing(s) with the main button below the fold` : '\n✓ every landing shows its main button without scrolling');
+console.log(failures ? `\n✗ ${failures - offCanon} landing(s) with the main button below the fold, ${offCanon} break(s) of the cover's anatomy (C-22)` : '\n✓ every landing shows its main button without scrolling, with the cover\'s anatomy (C-22)');
 process.exit(failures ? 1 : 0);
