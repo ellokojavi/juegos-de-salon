@@ -31,7 +31,7 @@ for (const width of [390, 320]) {
   // The version (the owner, 2026-12-02 and 2026-12-08): one «🔄 Cargar la última versión» only when a newer one is
   // live, or when the site cannot say; under the version, what the PR that made it changed
   const ver = async (live, at) => JSON.parse(await ev(`import('/assets/js/tester-ribbon.js').then(m => m.checkVersion({ page: () => 'a', live: async () => ${live}, now: ${at} })).then(() => JSON.stringify(['tr-fresh', 'tr-latest'].map(id => !!document.getElementById(id).offsetHeight)))`));
-  ok(JSON.stringify(await ver(`'a'`, 1e13)) === '[false,true]', `${width}: version: the latest, «Es la última» and no button`);
+  ok(JSON.stringify(await ver(`'a'`, 1e13)) === '[false,true]', `${width}: version: the latest, a ✅ after it and no button`);
   ok(JSON.stringify(await ver(`'b'`, 1e13 + 60000)) === '[true,false]' && await ev(`document.getElementById('tr-fresh').textContent === '🔄 Cargar la última versión'`), `${width}: version: a newer one, one «Cargar la última versión» button`);
   ok(JSON.stringify(await ver('null', 1e13 + 120000)) === '[true,false]', `${width}: version: the site cannot say, the button just in case`);
   ok(await ev(`!document.getElementById('tr-what')`), `${width}: version: a page without its release's PR (dev) shows no line for it`);

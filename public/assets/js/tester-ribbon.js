@@ -12,7 +12,7 @@
  * 2026-12-02): which release this page is and, asked as the tab comes up, when it is opened and as the page
  * comes back to the screen, whether a newer one is live: then the red dot on the folded tab and one button, «🔄 Cargar la última
  * versión» (the owner, 2026-12-08: one label that loads it, not a notice and a button), which loads it past
- * every cache; else «Es la última» and no button (the owner, 2026-12-02: «solo entonces ofrecer el botón»). Before the first answer, or when the
+ * every cache; else a ✅ after the version (the owner, 2026-12-08) and no button (the owner, 2026-12-02: «solo entonces ofrecer el botón»). Before the first answer, or when the
  * site cannot be asked (offline), the button shows: there is no telling. Under the version, a small line with what the PR that made it
  * changed (`<meta name="release-what">`, stamped by set-version.py from the merge commit). On every screen (tester-boot.js), hidden while playing. Texts in the three languages (C-3). lab: #seccion-tester-ribbon
  */
@@ -181,9 +181,10 @@ export function testerRibbon({ lang = 'es', labsUrl = new URL('../../labs/', imp
 function versionRow() {
   const r = pageRelease(), what = pageWhat();
   return el('div', { class: 'tr-ver', id: 'tr-ver' },
-    el('small', { id: 'tr-latest', hidden: true }, t.latest),
     el('button', { type: 'button', class: 'tr-fresh', id: 'tr-fresh', onClick: e => { e.currentTarget.disabled = true; reloadFresh(); } }, t.fresh),
-    el('small', { id: 'tr-release' }, t.version.replace('{r}', r || 'dev')),
+    // (the latest: a ✅ after the version, the owner 2026-12-08, its words for a screen reader)
+    el('small', { id: 'tr-release' }, t.version.replace('{r}', r || 'dev'),
+      el('span', { id: 'tr-latest', class: 'tr-check', role: 'img', 'aria-label': t.latest, title: t.latest, hidden: true }, ' ✅')),
     ...(what ? [el('small', { class: 'tr-what', id: 'tr-what', title: what }, what)] : []));
 }
 
