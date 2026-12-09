@@ -103,6 +103,17 @@ Solo (`solo`).
 
 ## Flujo
 
+**The expanded cover, on trial here** (the owner, 2026-12-09: «démosle un tiempo para probarla ahí, y si me
+gusta, la expandimos a otros»). It came from the launch splash prototype, whose last screen shows the board
+big. Two things differ from every other cover, and nothing in C-22's blocks or order does: **the stage takes
+every px left above the fold** once the title, the tagline and Empezar have theirs, and Instrucciones · Entrar
+too on a phone 700 px tall or more (`fitStage`, game.js: 354 px wide instead of 227 at 390×844, 201 instead
+of 102 at 320×568; never smaller than the stylesheet's own size), so on a tall phone the ranking starts below
+the first screen; and **the demo tells a story**: the hand puts the last mirror the wrong way, the light
+misses a star and stays as the faint dashed beam, the hand taps the mirror, and the light wins. `?cover=today`
+shows the cover as it was, to compare. If the owner keeps it, it goes to the other games through the shared
+cover and C-22, not copied game by game; if not, both leave with `fitStage` and `stumble`.
+
 Cover, as the canon's (C-5, C-8, D-212; the owner asked for it whole, 2026-12-08): a board lighting
 itself (a 👆 drags each mirror of the answer in as the game drags one on a phone: the mirror floats a cell above
 the fingertip, lifted and leaning with the motion, its landing cell green, then let go with a pop; the owner chose

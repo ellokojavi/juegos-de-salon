@@ -616,14 +616,14 @@ function howRace(h, dt) {
 }
 
 /*
- * Two variants of the cover to compare with today's (the owner, 2026-12-09, after Fotón's launch splash, whose
- * last screen shows the board big): `?cover=big` gives the stage every px left above the fold once the title,
- * the tagline, Empezar and Instrucciones · Entrar have theirs; `?cover=story` has the demo's last mirror put
- * the wrong way, the light miss a star, and the hand turn it; `?cover=big-story` both. Without the parameter
- * the cover is today's.
+ * The expanded cover (the owner, 2026-12-09, on trial here before any other game gets it): born from Fotón's
+ * launch splash, whose last screen shows the board big. The stage takes every px left above the fold once the
+ * title, the tagline and Empezar have theirs (`fitStage`, below), and its demo tells a story: the last mirror
+ * is put the wrong way, the light misses a star, a hand turns it, the light wins (`stumble`).
+ * `?cover=today` shows the cover as it was, to compare.
  */
-const COVER = String(param('cover') || '');
-const demo = { scene: escena($('demo')), level: null, stumble: COVER.includes('story') };
+const COVER_TODAY = param('cover') === 'today';
+const demo = { scene: escena($('demo')), level: null, stumble: !COVER_TODAY };
 // the cover shows boards that read at a glance: two or three mirrors, no prism
 const DEMOS = POOL.filter(l => l.tier === 1 || l.tier === 2);
 let demoAt = Math.floor(Math.random() * DEMOS.length);
@@ -656,20 +656,29 @@ texts();
 // The cover's rankings: the sign-in block (behind cover-dialogs it moves into «👤 Entrar») and the table, no second sign-in under it
 $('rk-slot').append(bloqueJugador({ alTocar: () => SOUND.place() }), rankingTable({ entrar: false }));
 coverWithDialogs($('s-cover'), { lang, alTocar: () => SOUND.place() });
-if (COVER.includes('big')) {
+if (!COVER_TODAY) {
   const box = $('demo').parentElement, cover = $('s-cover'), ratio = (COLS + PAD * 2) / (ROWS + PAD * 2);
-  /** The stage as tall as what is left above the fold: the start always, and the row under it where the phone is tall enough. */
+  /**
+   * The stage as big as what is left above the fold: Empezar always in the first screen (U-39), and the row
+   * under it too where the phone is tall enough. Never smaller than the stylesheet's own size, which is the
+   * one every short phone and language was measured with.
+   */
   const fitStage = () => {
     if (!cover.classList.contains('active')) return;
+    box.style.width = '';
+    const own = box.getBoundingClientRect();
+    if (!own.width) return;   // a very short phone shows no stage
     const row = cover.querySelector('.portada-acciones'), last = innerHeight >= 700 && row ? row : $('btn-play');
-    const rest = last.getBoundingClientRect().bottom + scrollY - box.getBoundingClientRect().height;
-    const h = Math.max(120, innerHeight - rest - 12), w = Math.min(cover.clientWidth, h * ratio);
-    box.style.width = `${Math.round(w)}px`;
+    const rest = last.getBoundingClientRect().bottom + scrollY - own.height;
+    const w = Math.min(cover.clientWidth, (innerHeight - rest - 12) * ratio);
+    if (w > own.width) box.style.width = `${Math.floor(w)}px`;
   };
-  document.body.classList.add('cover-big');
-  requestAnimationFrame(fitStage);
+  fitStage();
   addEventListener('resize', fitStage);
   document.fonts?.ready.then(fitStage);
+  // what sits between the stage and the fold changes its height with the language and with a game to resume
+  const ro = new ResizeObserver(fitStage);
+  for (const id of ['tagline', 'resume-slot', 'btn-play']) ro.observe($(id));
 }
 requestAnimationFrame(frame);
 // The hook for the end-to-end tests (C-14): the game's state, a tap on a cell, and the day's stages
