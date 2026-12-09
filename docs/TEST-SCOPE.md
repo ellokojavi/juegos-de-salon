@@ -94,6 +94,14 @@ common name over-tests and never under-tests. It keeps the whole file for an imp
 code, a change to a texts object's shape, a name no other file writes (reached as `M[name]`), a scan
 that does not balance or a patch that does not fit.
 
+**A new game's line in `tools/e2e/paths.mjs`** is narrowed the same way (`newPathEntries()`): every new
+game adds its entry there (the generator writes it, the lab's gate asks for it), and any change to that
+file used to run every script, 239 jobs for Espejos, a lab game (2026-12-08). When the patch removes
+nothing and each line it adds is a comment or one whole entry on one line whose key the file names
+nowhere else, the file travels as `tools/e2e/paths.mjs#uses=<game>` and reaches that game's page only
+(its scripts, and `landing-fold.mjs` for its cover). A changed entry, a shared constant, an entry over
+several lines or a key some later code names keeps the whole file: every script, as before.
+
 ### 1. Knowledge
 
 | What | How it is known | Where |

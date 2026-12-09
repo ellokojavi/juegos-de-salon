@@ -22,7 +22,7 @@ import { appendFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { validMark } from './already-tested.mjs';
 import { noticeable } from './inert.mjs';
-import { narrowed } from './narrow.mjs';
+import { narrowed, PATHS_FILE } from './narrow.mjs';
 
 export const HEAD_MARK = sha => `e2e-head-${sha}`;
 // GitHub's compare lists at most 300 files: past that, the PR's own list is safer
@@ -49,7 +49,7 @@ export function lastPassed(commits, head, passed) {
 export function narrowAll(files, patches, at) {
   return files.map(f => {
     const p = patches.get(f);
-    if (!p || p.status !== 'modified' || !/^public\/.*\.m?js$/.test(f)) return f;
+    if (!p || p.status !== 'modified' || !(/^public\/.*\.m?js$/.test(f) || f === PATHS_FILE)) return f;
     const after = at(f);
     return after == null ? f : narrowed(f, after, p.patch);
   });

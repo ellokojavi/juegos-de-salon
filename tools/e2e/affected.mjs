@@ -15,7 +15,7 @@ import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join, dirname, relative, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ALL_GAMES } from '../../public/assets/js/games.js';
-import { parseChange, reach } from './narrow.mjs';
+import { parseChange, reach, PATHS_FILE } from './narrow.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '../..');
@@ -221,6 +221,7 @@ export function select({ changes, graph, scripts, shared, exists = () => true, f
   const changedPublic = [];
   const uses = {}; // site file → the names its change reaches (narrow.mjs), or absent for the whole file
   const readers = new Set(); // scripts that READ_BY files bring in
+  const newGames = new Set(); // pages whose game got its first entry in paths.mjs (narrow.mjs newPathEntries)
   for (const change of changes.map(c => c.trim()).filter(Boolean)) {
     const { file: raw, uses: u } = parseChange(change);
     // The site's own unit tests and notes: GitHub's `tests` check runs them, no page loads them
@@ -237,6 +238,14 @@ export function select({ changes, graph, scripts, shared, exists = () => true, f
     // What no browser loads (docs, the agents, durations.json…), before tools/e2e/'s own rule: a new
     // script measured in durations.json, next to its game, used to make the whole PR run everything
     else if (shared(raw)) continue;
+    // paths.mjs with only new games' entries: each reaches its own page, under its name or in the lab
+    else if (raw === PATHS_FILE && u) {
+      for (const k of u) {
+        const own = pages.filter(p => p === k || p.endsWith(`/${k}`));
+        if (!own.length) return null; // an entry for a page the graph does not know: everything
+        own.forEach(p => newGames.add(p));
+      }
+    }
     else if (raw.startsWith('tools/e2e/')) {
       const rel = raw.slice('tools/e2e/'.length);
       if (rel.endsWith('.test.mjs') || rel.endsWith('.md')) continue;
@@ -250,9 +259,9 @@ export function select({ changes, graph, scripts, shared, exists = () => true, f
     else if (raw.startsWith('tools/') && !scripts.some(s => uncommented(s.source).includes(raw.slice('tools/'.length)))) continue;
     else return null;
   }
-  const affected = new Set();
+  const affected = new Set(newGames);
   const reached = {}; // site file → the pages it reaches
-  if (!changedPublic.length && !changedScripts.size) return { scripts: scripts.filter(s => readers.has(s.name)).map(s => s.name), pages: affected, changedScripts, reached };
+  if (!changedPublic.length && !changedScripts.size && !newGames.size) return { scripts: scripts.filter(s => readers.has(s.name)).map(s => s.name), pages: affected, changedScripts, reached };
   for (const f of changedPublic) {
     const hit = pages.filter(p => loads(graph[p], f));
     if (!hit.length && !exists(f)) continue; // deleted, and nothing names it any more

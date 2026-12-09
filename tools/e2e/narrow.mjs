@@ -231,14 +231,50 @@ export function changedNames(filename, after, patch) {
 
 /** `public/f.js#uses=a,b`, or the file as it was when it cannot be narrowed. */
 export function narrowed(filename, after, patch) {
+  if (filename === PATHS_FILE) { const keys = newPathEntries(after, patch); return keys ? `${filename}#uses=${keys.join(',')}` : filename; }
   if (!filename.startsWith('public/')) return filename;
   const names = changedNames(filename, after, patch);
   return names && names.length ? `${filename}#uses=${names.join(',')}` : filename;
 }
 
+/**
+ * The scripts' table of screens. Every new game adds its line there (new-game.mjs writes it, the lab's
+ * gate asks for it), and any change to the file used to run every script of the site: 239 jobs for
+ * Espejos, a lab game (2026-12-08).
+ */
+export const PATHS_FILE = 'tools/e2e/paths.mjs';
+
+/**
+ * The games a patch to paths.mjs gives their first entry, or null when it does anything else. Only the
+ * plainest case is placed, so nothing is ever tested less: the patch removes no line, and each line it
+ * adds is a comment or one whole entry of PATHS on one line (`'mirrors': { intro: [] },`) whose key is
+ * written nowhere else in the file. Such an entry reaches that game's page and no other: the scripts
+ * read PATHS by game. A changed entry, a shared constant, a key some later code names: the whole file.
+ */
+export function newPathEntries(after, patch) {
+  if (typeof patch !== 'string' || !patch || typeof after !== 'string') return null;
+  const own = owners(after), rows = scan(after);
+  if (!own || !rows) return null;
+  const { removed, added } = touched(patch);
+  if (removed.length || !added.length) return null;
+  const lines = after.split('\n'), keys = new Set();
+  for (const i of added) {
+    const line = lines[i] ?? '';
+    if (BLANK.test(line)) continue;
+    const m = line.match(/^\s*(?:'([a-z0-9-]+)'|([a-z][a-z0-9]*)): \{.*\},\s*$/);
+    if (!m || !own[i] || own[i].decl !== 'PATHS' || rows[i].depth !== 1 || rows[i + 1]?.depth !== 1) return null;
+    const k = m[1] || m[2];
+    const quoted = after.split(`'${k}'`).length - 1 + after.split(`"${k}"`).length - 1 + after.split('`' + k + '`').length - 1;
+    if (quoted !== (m[1] ? 1 : 0) || new RegExp(`PATHS\\.${k}\\b`).test(after)) return null;
+    if (!m[1] && lines.filter((l, j) => rows[j].depth === 1 && new RegExp(`^\\s*${k}:`).test(l)).length !== 1) return null;
+    keys.add(k);
+  }
+  return keys.size ? [...keys].sort() : null;
+}
+
 /** `public/f.js#uses=a,b` → { file: 'public/f.js', uses: ['a', 'b'] }; uses is null for a whole file. */
 export function parseChange(change) {
-  const m = change.match(/^(.*)#uses=([\w$,]+)$/);
+  const m = change.match(/^(.*)#uses=([\w$,-]+)$/);
   return m ? { file: m[1], uses: m[2].split(',').filter(Boolean) } : { file: change, uses: null };
 }
 
