@@ -156,7 +156,7 @@ with its link card `assets/og/sudoku.jpg`), La Copa and Uno al día. The id stay
   prototype. The whole board is saved after every move with `ctx.guardar`, so a reloaded day resumes.
 - **Pool and deck:** `copa: { pozo: 17 }`, `unoAlDia: { orden: 22, desde: '2026-11-12' }` (joining the next deck; no
   day before changes). Not in `POZO_FIJO` until the cleanup PR.
-- **The look:** the drawn icon over the demo on the cover (where only text fits, #️⃣), the lever, and the
+- **The look:** the drawn icon beside the title, under the demo (C-22, flag `cover-anatomy`; it sat over the demo before; where only text fits, #️⃣), the lever, and the
   red-violet page in hard (`body.sd-hard`, following the screen, as Pintaminas' hard).
 - **Tests:** `public/cup/games/sudoku/engine.test.mjs`; end to end `tools/e2e/sudoku/page.mjs` (the page:
   cover, lever, both levels played to the result, a wrong digit, a hint, giving up, the languages at 320 px).

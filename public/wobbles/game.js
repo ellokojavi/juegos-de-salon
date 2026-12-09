@@ -11,7 +11,7 @@ import { trackVisit } from '../assets/js/transport/stats.js';
 import { footerInto } from '../assets/js/site-footer.js';
 import { abrirComentario } from '../assets/js/labs-idioma.js';
 import { labAccess } from '../assets/js/lab-access.js';
-import { flag } from '../assets/js/flags.js';
+import { flag, flagGuess } from '../assets/js/flags.js';
 import { coverWithDialogs } from '../assets/js/cover-dialogs.js';
 import { bloqueJugador, avisoPartida, bloqueTabla } from '../assets/js/ranking.js';
 import { salidasFin } from '../assets/js/fin.js';
@@ -205,6 +205,19 @@ function init() {
   // Behind the lab flag cover-dialogs, the steps and the sign-in open as dialogs (C-8)
   coverWithDialogs($('#screen-intro'), { lang, alTocar: () => SFX.tap() });
   flag('wobbles-how').then(on => { howOn = on; if (on) { drawHow(); drawResume(); } }).catch(() => {});
+  // The cover's anatomy (C-22, D-639): the picture first, above the title, and the icon beside the title.
+  // lab: #seccion-cover-anatomy
+  const dress = on => {
+    const hero = $('#screen-intro .intro-hero'), title = hero.querySelector('.wb-title'), big = hero.querySelector(':scope > .icon');
+    if (!on || hero.querySelector('.wb-title-line')) return;
+    hero.prepend($('#pic'));
+    big.hidden = true;
+    // The icon is a sibling of the title, not inside it: the title's text is painted with its gradient
+    const line = el('div', { class: 'wb-title-line' }, el('span', { class: 'wb-title-icon', 'aria-hidden': 'true' }, big.textContent));
+    title.before(line); line.append(title);
+  };
+  dress(flagGuess('cover-anatomy'));
+  flag('cover-anatomy').then(dress, () => {});
 }
 
 

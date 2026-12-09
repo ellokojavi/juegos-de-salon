@@ -390,7 +390,7 @@ that says it is only to tell the player we replied: `feedback/<id>` gets only it
 and the processes agent emails the reply and deletes it (`tools/agents/feedback.mjs reply`); one nobody answered is deleted
 after 90 days (`feedback.mjs expire`, D-463). The field's note links the privacy page, `/privacy/` (D-463).
 
-**Cover anatomy** (lab, flag `cover-anatomy`, card `#seccion-cover-anatomy`, C-22, D-639): on a game's own page `practica()` adds the game's tagline (`tagline` in `games.js`) as `p.cover-tagline` under the title unless the cover already has its own line, and the game's icon beside a title that sits under an animation; not in Uno al día or a duel. Marked `data-anatomy`, redrawn when the flag answers (`tools/e2e/cover-anatomy.mjs`).
+**Cover anatomy** (flag `cover-anatomy`, published for all 2026-12-09, card `#seccion-cover-anatomy`, C-22, D-639): on a game's own page `practica()` adds the game's tagline (`tagline` in `games.js`) as `p.cover-tagline` under the title unless the cover already has its own line, and the game's icon beside a title that sits under an animation; not in Uno al día or a duel. Marked `data-anatomy`, redrawn when the flag answers (`tools/e2e/cover-anatomy.mjs`).
 
 A game's own page (`SUELTO`, `/queens/`, `/zip/`…) has one **"Cómo se juega"** (D-488), folded like every cover's (D-550): in the lab
 (flag `cover-facts`, card `#seccion-cover-facts`) it opens with the facts line of

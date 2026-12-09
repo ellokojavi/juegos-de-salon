@@ -50,9 +50,7 @@ for (const [kind, rules] of [['cover', COVER], ['result', RESULT]]) {
 }
 // Frozen (D-639): the games with a debt when the canon came in (2026-12-08); no other game joins
 const FROZEN = {
-  cover: ['agentes', 'anio', 'blackjack', 'conexiones', 'cosmic-marble', 'cryptic', 'desenredo', 'donde', 'labs/artifacts', 'labs/dominorama',
-    'labs/exploding-numbers', 'labs/memory', 'letras', 'loteo', 'photon', 'pintaminas', 'puentes', 'reinas', 'rutas', 'stack', 'stick', 'sudoku',
-    'tango', 'twins', 'wobbles', 'zip'],
+  cover: ['blackjack', 'cosmic-marble', 'cryptic', 'labs/artifacts', 'labs/dominorama', 'labs/exploding-numbers', 'labs/memory', 'photon', 'twins'],
   result: ['blackjack', 'labs/artifacts', 'photon'],
 };
 for (const kind of ['cover', 'result']) for (const game of Object.keys(debt[kind]))
