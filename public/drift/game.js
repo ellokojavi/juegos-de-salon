@@ -174,9 +174,9 @@ async function findRivals(track) {
       // (a stand-in races under its ranking name, as a player would: not a plain `sim` ghost)
       return { ...p, ...(standOf.has(p.jid) ? { kind: 'stand' } : {}), name, ghost: { ...runs[i], sim: undefined, name, co: runs[i].co || p.co || '' } };
     });
-    return { rivals, rank: online !== null ? rank : null, profile: !!jid, me: J?.yo()?.n || '' };
+    return { rivals, rank: online !== null ? rank : null, profile: !!jid, me: J?.yo()?.n || '', best: me.t };
   }
-  return { rivals: [], rank: null, profile: !!jid, me: J?.yo()?.n || '' };
+  return { rivals: [], rank: null, profile: !!jid, me: J?.yo()?.n || '', best: me.t };
 }
 /* ---------------- The circuit's ranking on the cover (cover-board.js) ---------------- */
 const BD = { id: '', data: null, names: new Map(), tab: 'siempre', cars: false };
@@ -320,7 +320,10 @@ function paintRivals() {
   }
   // (the record's clock stands out, in the ranking's yellow)
   const [pre, post] = T.mineBest.split('{clock}');
-  const record = own && el('span', { class: 'dr-week-record' }, pre, el('b', {}, finalClock(own.time)), post);
+  // (the best of this phone's record and the player's time on the week's board: a run driven on another phone
+  // is the player's record too, the owner, 2026-12-09)
+  const best = Math.min(own?.time ?? Infinity, d?.best ?? Infinity);
+  const record = Number.isFinite(best) && el('span', { class: 'dr-week-record' }, pre, el('b', {}, finalClock(best)), post);
   // (the player's place is the ranking's, under it: one number, not two)
   // (an emoji bullet on each line, the owner, 2026-12-04: 🏎️ whom you race, ⏱️ the record, 👻 the first run's ghost)
   if (record) record.dataset.icon = '⏱️';

@@ -515,6 +515,15 @@ for (const width of [375, 320]) {
     ok(/^Esta semana: \S/.test(week) && await b.evaluate("document.getElementById('week-kicker').textContent === 'Esta semana' && !!document.getElementById('week-name').textContent") && await b.evaluate("(c => c.width > 0 && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0))(document.getElementById('week-shape'))"), `320: cover: the week's course by name, its shape drawn («${week}»)`);
     ok(await b.evaluate(`(k => /^[a-z0-9]{1,12}-[0-9]{2,5}$/.test(k) && /[a-z]\\d{4}-/.test(k))('${seeded.k}')`), `320: the board is the week's (${seeded.k})`);
     ok(await b.evaluate(`(r => r?.t === ${seeded.me})(JSON.parse(localStorage.getItem('juegos-de-salon:prueba:records-db')).driftTimes['${seeded.k}']['${seeded.jid}'])`), '320: rivals: the record on this phone went up to the board');
+    // A better time of this player's on the week's board (driven on another phone): the cover's «Tu récord» shows it, not this phone's slower one (the owner, 2026-12-09)
+    const DB = 'juegos-de-salon:prueba:records-db', kept = await b.evaluate(`localStorage.getItem('${DB}')`), faster = seeded.me - 4000;
+    await b.evaluate(`(d => { d.driftTimes['${seeded.k}']['${seeded.jid}'].t = ${faster}; localStorage.setItem('${DB}', JSON.stringify(d)); return 1; })(JSON.parse(localStorage.getItem('${DB}')))`);
+    await b.go(SITE + '/drift/?x');
+    const want = await b.evaluate(`import('/drift/engine.js').then(E => E.clock(${faster}))`);
+    ok(await b.until(`(r => r?.textContent.includes('${want}'))(document.querySelector('#ghost-rivals .dr-week-record'))`, 15000), `320: rivals: «Tu récord» is the board's better time from another phone (${want}; «${await b.evaluate("document.querySelector('#ghost-rivals .dr-week-record')?.textContent")}»)`);
+    await b.evaluate(`localStorage.setItem('${DB}', ${JSON.stringify(kept)}); 1`);
+    await b.go(SITE + '/drift/?x');
+    await b.until('!!window.__drift.rivals', 15000);
     // The circuit's ranking on the cover (the owner, 2026-12-01): the first three with their medals, among
     // them only real players (no made-up names since the launch), and the player's own row
     const board = JSON.parse(await b.evaluate("JSON.stringify([...document.querySelectorAll('#board .rk-fila')].map(f => f.innerText.replace(/\\s+/g, ' ').trim()))"));
