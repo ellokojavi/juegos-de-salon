@@ -34,7 +34,10 @@ first time it shows up (the help line under the board), and nothing here needs a
   **black hole** (cyan) and comes out of the **white hole** (pink), going the same way; through the white
   one it just goes on, and no mirror fits on either. Until 2026-12-08 they went both ways and looked
   alike; the owner could not tell which took the light in without trying and failing, so each end now
-  says it by its motion and a thread of dots joins them (below).
+  says it by its own motion: the black one a sink, the white one a source (below). Swallowed, the light
+  crosses under the board for half a second along a faint dotted line and emerges from the white hole.
+  A first try with a bright thread and an arrow on the way (PR 2242) did not please the owner: the way
+  must read from the holes themselves, the line between them only a faint hint on the background.
 - **The mirrors:** each stage gives two to five, waiting in the tray under the board. They are placed
   **by dragging, as Artefactos' parts** (the owner, 2026-12-08): press a mirror of the tray and drag it
   onto the board; it floats as a ghost snapped to the grid, over a green cell where it fits and a red one
@@ -62,15 +65,17 @@ first time it shows up (the help line under the board), and nothing here needs a
   | Stage | Label | Mirrors | New on the board |
   |---|---|---|---|
   | 1 | Fácil | 2 | |
-  | 2 | Fácil + | 3 | |
-  | 3 | Medio | 4 | |
+  | 2 | Fácil + | 4 | |
+  | 3 | Medio | 5 | |
   | 4 | Difícil | 5 | the prism: «El prisma divide la luz en dos.» |
   | 5 | Experto | 5 | the prism and the portals: «Entra al hoyo negro, sale por el blanco.» |
 
   The owner asked for levels «sustancialmente más difíciles» (2026-12-08): one more mirror per stage,
   fewer stars, and only the hardest boards of each tier (below). Then (same day), after playing: stages
   1–3 progress and stay doable, 4 and 5 are a big challenge, so stage 4 went from four mirrors to five
-  and stage 5 draws more boards to stay the hardest. The 6:00 clock stays (the owner).
+  and stage 5 draws more boards to stay the hardest. The 6:00 clock stays (the owner). Then each stage got
+  its own target of dead ends on average (the owner): 120 for stage 2, a little under stage 4's 361 for
+  stage 3; stage 5 about 390, as the one the owner played and liked.
 
   The first game of the day draws its five stages with the day's seed, the same for everyone; «Jugar
   otra vez» draws another five. The clock runs while placing and lighting, stops while a stage's
@@ -110,14 +115,16 @@ any other way to light them all: it is exact, because a mirror only matters on a
 so the search walks the beam one mirror at a time in the order the light meets them. While another
 answer exists, the level gets an asteroid on that other beam, or a star it misses, until the answer is
 the only one (an asteroid three times out of four: a star more makes it easier); a level that would
-need too many is dropped. **Only the hardest stay:** each tier draws 25 boards for every level it keeps
-(stage 5: 60) and keeps the 12 with the highest `hardness`: the ways to place the mirrors that light every star but
+need too many is dropped. **Each tier keeps what it is meant to be:** each tier draws several boards for
+every level it keeps (`DRAWS`); a tier with a target (`deadEnds`) keeps the twelve in a row, by dead ends,
+whose average is closest to it, and stage 1 keeps the 12 with the highest `hardness`: the ways to place the mirrors that light every star but
 one (dead ends that look like the answer until the last mirror), plus four per stretch of the answer's
 beam with no star on it (guessed, not read), plus a little for every way there is to try. Against the
 first pool (PR 2238) the dead ends went from 1 / 6 / 10 / 15 / 25 per tier to 23 / 76 / 136 / 181 / 290,
-and the silent stretches from 0.7–3.2 to 1.0–5.8; with stage 4 at five mirrors they are 23 / 80 / 128 /
-361 / 387. Each tier has its own random stream (seed × 1000 + tier), so a change to one tier never
-reshuffles the others. The search only adds a mirror the light meets after
+and the silent stretches from 0.7–3.2 to 1.0–5.8; with the targets they are 23 / 119 / 342 /
+361 / 387 (2 / 4 / 5 / 5 + prism / 5 + prism + portals mirrors). Each tier has its own random stream (seed × 1000 + tier), so a change to one tier never
+reshuffles the others. The generator places each mirror after the last one the light meets, as the
+search walks it (a mirror before it would cut the others off, which threw away nine boards in ten). The search only adds a mirror the light meets after
 the last one it met (the beam up to there is the same), so five mirrors stay instant. `… check` re-verifies the pool, and
 `engine.test.mjs` does the same for every level on every run of the tests.
 
@@ -131,11 +138,13 @@ walls. The lantern is a dark capsule with a yellow rim, a glowing lens and chevr
 it fires while it waits. A star to light is a pale four-point outline in a turning dashed ring; lit,
 it bursts into gold (a pop past its size, two rings, sparks) and keeps turning rays. Asteroids are each
 their own rock (shape and craters from the cell), rocking slowly over a soft shadow, and glow orange
-where the beam hits. The prism is a glass diamond whose edge cycles the rainbow; the black hole is a dark core
-with a cyan swirl that swallows specks spiralling into it; the white hole a white core in pink that
-throws rays, specks and rings outwards; between them a gently bent thread of dots, cyan turning pink,
-flows from the black one to the white one, with an arrowhead halfway that points the way even under
-reduced motion. The player's **mirror** is a glass slab with Tren en Vilo's pink joints and a sheen
+where the beam hits. The prism is a glass diamond whose edge cycles the rainbow; the black hole is a sink: a dark
+core with a cyan swirl, specks spiralling into it and rings closing in, and sparks fall into it when it
+swallows the light (a falling sweep of sound); the white hole is a source: a white core in pink that throws
+rays, specks and rings outwards, and bursts when the light emerges (a rising sweep). Between them, on the
+background under every piece, a faint dotted line along a gentle curve; the swallowed light crosses
+along it as a soft glow with a tail (`JUMP`, 5 cells' time, in `trace().jumps`), and once across the
+line stays faintly gold. The player's **mirror** is a glass slab with Tren en Vilo's pink joints and a sheen
 that sweeps along it: it pops in when placed, swings round when turned, shrinks away when removed, and
 flashes white when the light bounces off it. The **beam** is light added on top: a wide orange halo, a
 golden body, a white core with energy running along it and a flare at its head. Sound: a rising zap on

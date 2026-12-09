@@ -19,20 +19,24 @@ const OUT = new URL('../../public/labs/mirrors/levels.js', import.meta.url);
 /** What each tier asks: its label is in rules.js (`difficulty`). */
 export const TIERS = {
   1: { mirrors: 2, stars: [1, 2], rocks: [1, 5] },
-  2: { mirrors: 3, stars: [2, 3], rocks: [2, 7] },
-  3: { mirrors: 4, stars: [2, 3], rocks: [2, 9] },
-  4: { mirrors: 5, stars: [3, 4], rocks: [2, 10], prism: 1 },
-  5: { mirrors: 5, stars: [3, 4], rocks: [3, 10], prism: 1, portal: 1 },
+  2: { mirrors: 4, stars: [2, 3], rocks: [2, 9], deadEnds: 120 },
+  3: { mirrors: 5, stars: [2, 3], rocks: [2, 12], deadEnds: 340 },
+  4: { mirrors: 5, stars: [3, 4], rocks: [2, 10], prism: 1, deadEnds: 361 },
+  5: { mirrors: 5, stars: [3, 4], rocks: [3, 10], prism: 1, portal: 1, deadEnds: 390 },
 };
-/** How many boards each tier draws for every level it keeps: the hardest of them stay (`hardness`). The last
- * tier draws more, so it stays the hardest of all (the owner, 2026-12-08: stages 4 and 5 a big challenge). */
-const DRAWS = { 1: 25, 2: 25, 3: 25, 4: 25, 5: 60 };
+/**
+ * How many boards each tier draws for every level it keeps. A tier with `deadEnds` keeps the twelve in a row
+ * (by dead ends) whose average is closest to it; the others keep the hardest (`hardness`). The owner,
+ * 2026-12-08: stages 1–3 climb, 4 and 5 a big challenge; then 120 dead ends for stage 2, a little under
+ * stage 4's 361 for stage 3; stage 5 a little over stage 4, as the one the owner played and liked (~390).
+ */
+const DRAWS = { 1: 25, 2: 25, 3: 120, 4: 150, 5: 160 };
 
 function seeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const K = (c, r) => c + r * COLS;
 
-function attempt(tier, rnd) {
-  const spec = TIERS[tier], pick = a => a[Math.floor(rnd() * a.length)], int = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+export function attempt(tier, rnd, spec = TIERS[tier]) {
+  const pick = a => a[Math.floor(rnd() * a.length)], int = (a, b) => a + Math.floor(rnd() * (b - a + 1));
   // The lantern on the edge, looking in
   const edge = [];
   for (let c = 0; c < COLS; c++) { edge.push([c, 0, 1], [c, ROWS - 1, 3]); }
@@ -54,7 +58,11 @@ function attempt(tier, rnd) {
   // The mirrors, each on the beam the ones before it make
   const ms = [];
   for (let i = 0; i < spec.mirrors; i++) {
-    const t = trace(level, ms), cells = t.cells.filter(([c, r]) => !ms.some(m => m[0] === c && m[1] === r));
+    // after the last mirror the light meets, as solve() walks it: one before it would cut the others off
+    const t = trace(level, ms), first = new Map();
+    for (const e of t.events) if (e.type === 'mirror' && !first.has(e.i)) first.set(e.i, e.t);
+    const after = Math.max(0, ...first.values());
+    const cells = t.cells.filter(([c, r, tc]) => tc > after && !ms.some(m => m[0] === c && m[1] === r));
     if (!cells.length) return null;
     const [c, r] = pick(cells); ms.push([c, r, int(0, 1)]);
     if (trace(level, ms).live.length < ms.length) return null;
@@ -164,10 +172,17 @@ if (process.argv[2] === 'check') {
       drawn.push({ L, h: hardness(L) });
     }
     drawn.sort((a, b) => b.h.score - a.h.score);
-    const kept = drawn.slice(0, per);
+    let kept = drawn.slice(0, per);
+    const want = TIERS[tier].deadEnds;
+    if (want) {
+      const byNear = [...drawn].sort((a, b) => b.h.near - a.h.near), avg = w => w.reduce((s, d) => s + d.h.near, 0) / w.length;
+      let best = null;
+      for (let i = 0; i + per <= byNear.length; i++) { const w = byNear.slice(i, i + per); if (!best || Math.abs(avg(w) - want) < Math.abs(avg(best) - want)) best = w; }
+      kept = best;
+    }
     kept.forEach(({ L }, i) => pool.push({ id: `t${tier}-${i + 1}`, ...L }));
     const avg = k => (kept.reduce((s, d) => s + d.h[k], 0) / per).toFixed(1);
-    console.log(`tier ${tier}: the ${per} hardest of ${drawn.length} boards (${tries} tries): ${avg('near')} dead ends, ${avg('silent')} silent stretches, ${avg('nodes')} ways`);
+    console.log(`tier ${tier}: ${want ? `the ${per} nearest ${want} dead ends` : `the ${per} hardest`} of ${drawn.length} boards (${tries} tries): ${avg('near')} dead ends, ${avg('silent')} silent stretches, ${avg('nodes')} ways`);
   }
   if (!check(pool)) process.exit(1);
   const body = pool.map(L => '  ' + JSON.stringify(L)).join(',\n');

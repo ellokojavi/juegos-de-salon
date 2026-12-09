@@ -61,7 +61,9 @@ const SOUND = {
   rock: () => { tone(150, 60, 0.2, 'sawtooth', 0.09); tone(90, 50, 0.16, 'square', 0.05); },
   out: () => tone(900, 240, 0.16, 'sine', 0.05),
   prism: () => { tone(880, 1760, 0.12, 'sine', 0.06); tone(1320, 2640, 0.14, 'triangle', 0.04, 0.03); },
-  portal: () => { tone(620, 1240, 0.14, 'sine', 0.07); tone(930, 1480, 0.16, 'triangle', 0.05, 0.04); },
+  // swallowed, a falling sweep; out of the white hole, a rising one
+  portal: () => { tone(1240, 220, 0.3, 'sine', 0.07); tone(930, 160, 0.34, 'triangle', 0.04, 0.03); },
+  emerge: () => { tone(260, 1240, 0.2, 'sine', 0.07); tone(390, 1860, 0.22, 'triangle', 0.04, 0.03); },
   won: () => { tone(660, 660, 0.1, 'triangle'); tone(880, 880, 0.1, 'triangle', 0.1, 0.1); tone(1320, 1320, 0.3, 'triangle', 0.1, 0.2); },
   fail: () => tone(300, 110, 0.3, 'sawtooth', 0.07),
 };
@@ -342,6 +344,7 @@ function play(e, sc, quiet) {
   else if (e.type === 'rock') { SOUND.rock(); vibrate(30); }
   else if (e.type === 'prism') SOUND.prism();
   else if (e.type === 'portal') SOUND.portal();
+  else if (e.type === 'emerge') SOUND.emerge();
   else SOUND.out();
 }
 function finish() {

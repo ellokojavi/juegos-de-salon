@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { POOL } from './levels.js';
 import { STAGE_TIERS, LOCALES } from './rules.js';
-import { COLS, ROWS, inside, trace, solve, sameMirrors, canPlace, fixedMap, starsOf, stagePoints, speedPoints, CLOCK_MS, FAST_MS, MAX_SCORE } from './engine.js';
+import { COLS, ROWS, inside, trace, solve, sameMirrors, canPlace, fixedMap, starsOf, stagePoints, speedPoints, CLOCK_MS, FAST_MS, MAX_SCORE, JUMP } from './engine.js';
 
 const level = over => ({ emitter: [0, 3, 0], stars: [], rocks: [], prisms: [], portals: [], mirrors: 2, ...over });
 
@@ -37,6 +37,10 @@ const level = over => ({ emitter: [0, 3, 0], stars: [], rocks: [], prisms: [], p
 {
   const t = trace(level({ stars: [[4, 6]], portals: [[2, 3, 1, 6]] }));
   assert.ok(t.won); assert.ok(t.events.some(e => e.type === 'portal'));
+  // it crosses under the board for a moment, and emerges from the white hole
+  const inE = t.events.find(e => e.type === 'portal'), outE = t.events.find(e => e.type === 'emerge');
+  assert.equal(outE.t - inE.t, JUMP); assert.deepEqual([outE.c, outE.r], [1, 6]);
+  assert.deepEqual(t.jumps, [{ x1: 2.5, y1: 3.5, x2: 1.5, y2: 6.5, t0: inE.t, t1: inE.t + JUMP }]);
   // through the white one the light just goes on, and no mirror fits there
   const back = trace(level({ stars: [[4, 3]], portals: [[1, 6, 2, 3]] }));
   assert.ok(back.won, 'the light crosses the white hole and lights the star past it');

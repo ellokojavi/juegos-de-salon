@@ -17,6 +17,8 @@ export const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
 /** Where a beam going `dir` leaves a mirror `d`: «/» sends east to north, «\» sends east to south. */
 export const TURN = [[3, 2, 1, 0], [1, 0, 3, 2]];
 const key = (c, r) => c + r * COLS;
+/** How long the light takes under the board from the black hole to the white one, in cells' time. */
+export const JUMP = 5;
 export const inside = (c, r) => c >= 0 && c < COLS && r >= 0 && r < ROWS;
 
 /** What is fixed on each cell of a level: Map of cell → { type, … }. */
@@ -39,15 +41,15 @@ export const canPlace = (level, c, r) => inside(c, r) && !fixedMap(level).has(ke
 /**
  * The beam for these mirrors ([[c, r, d]…]).
  * → { segs: [{ x1, y1, x2, y2, t0, t1 }…] in cells (a cell's middle is c + 0.5), with the time the light
- *     takes (one per cell), for the drawing;
- *     events: [{ t, type: 'mirror' | 'star' | 'rock' | 'out' | 'prism' | 'portal' | 'back' | 'loop', c, r, … }…] by time;
+ *     takes (one per cell), for the drawing; jumps: the same for each crossing under the board, portal to portal;
+ *     events: [{ t, type: 'mirror' | 'star' | 'rock' | 'out' | 'prism' | 'portal' | 'emerge' | 'back' | 'loop', c, r, … }…] by time;
  *     lit: the stars lit (indexes), live: the mirrors the beam touches (indexes),
  *     cells: the free cells the beam crosses ([c, r, t]), won: every star lit, T: when the light stops }
  */
 export function trace(level, mirrors = []) {
   const fixed = fixedMap(level), placed = new Map();
   mirrors.forEach(([c, r, d], i) => placed.set(key(c, r), { d, i }));
-  const segs = [], events = [], lit = new Set(), live = new Set(), cells = new Map(), seen = new Set();
+  const segs = [], jumps = [], events = [], lit = new Set(), live = new Set(), cells = new Map(), seen = new Set();
   const [ec, er, edir] = level.emitter;
   const rays = [{ c: ec, r: er, dir: edir, t: 0 }];
   let T = 0;
@@ -78,14 +80,17 @@ export function trace(level, mirrors = []) {
       }
       if (f && f.type === 'exit') continue;   // the white hole only gives light out: through it, the light goes on
       if (f && f.type === 'portal') {
+        // swallowed: the light crosses under the board for a moment (`jumps`, drawn in the background) and emerges
         end(c + 0.5, r + 0.5, t); events.push({ t, type: 'portal', c, r, to: f.to });
-        [c, r] = f.to; x1 = c + 0.5; y1 = r + 0.5; t0 = t; continue;
+        jumps.push({ x1: c + 0.5, y1: r + 0.5, x2: f.to[0] + 0.5, y2: f.to[1] + 0.5, t0: t, t1: t + JUMP });
+        [c, r] = f.to; t += JUMP; events.push({ t, type: 'emerge', c, r, dir });
+        x1 = c + 0.5; y1 = r + 0.5; t0 = t; continue;
       }
       if (!cells.has(k)) cells.set(k, [c, r, t]);
     }
   }
   events.sort((a, b) => a.t - b.t);
-  return { segs, events, lit: [...lit], live: [...live], cells: [...cells.values()], won: lit.size === level.stars.length, T };
+  return { segs, jumps, events, lit: [...lit], live: [...live], cells: [...cells.values()], won: lit.size === level.stars.length, T };
 }
 
 const canon = ms => ms.map(m => m.join(',')).sort().join(';');
