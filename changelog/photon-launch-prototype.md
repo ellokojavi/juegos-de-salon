@@ -1,0 +1,3 @@
+level: patch
+
+- **Lab: a prototype of 💫 Fotón's launch splash**, at `/labs/splash/photon/` (lab key only, nothing a player sees). Instead of fading to black, a neon tube frames the screen, the game's black hole takes the home page in piece by piece, and the white hole gives out Fotón's board; the lantern fires, one mirror is the wrong way, a tap (or 1.5 s) turns it, and the name, Play and Not now show. ✕ and Not now are there from the first frame, and leaving gives the page back.
