@@ -9204,7 +9204,11 @@
       "error": "✗ photon · result anatomy: it has «order» now, remove it from docs/anatomy-debt.json (the debt only shrinks)",
       "signature": "e58503de7f",
       "date": "2026-12-09T17:52:48.166Z",
-      "fix": null,
+      "fix": {
+        "commit": "87102ba97b8974a26c79dbcd6f27919bb120e854",
+        "date": "2026-12-09T18:21:01.478Z",
+        "stat": "3 file(s) +4 −9: docs/anatomy-debt.json, tools/e2e/anatomy.test.mjs, tools/e2e/hangman/local.mjs"
+      },
       "flaky": false
     },
     {
@@ -9217,7 +9221,11 @@
       "error": "✗ blackjack · result anatomy: it has «order» now, remove it from docs/anatomy-debt.json (the debt only shrinks)",
       "signature": "e7815e1048",
       "date": "2026-12-09T17:52:48.166Z",
-      "fix": null,
+      "fix": {
+        "commit": "87102ba97b8974a26c79dbcd6f27919bb120e854",
+        "date": "2026-12-09T18:21:01.478Z",
+        "stat": "3 file(s) +4 −9: docs/anatomy-debt.json, tools/e2e/anatomy.test.mjs, tools/e2e/hangman/local.mjs"
+      },
       "flaky": false
     }
   ]
