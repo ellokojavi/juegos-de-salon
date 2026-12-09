@@ -31,7 +31,9 @@ export function flybyPlan(pts, idx, ground, side, speed = 0) {
     const a = pts[i], b = pts[(i + 1) % pts.length]; d += Math.hypot(b.x - a.x, b.y - a.y); i = (i + 1) % pts.length;
   }
   const p = pts[i];
-  return { x: p.x, y: p.y, h: p.h, ground, side };
+  // (the ground where it crosses, the road's height there, not the car's: on a stage that climbs, the frog
+  // hung in the air over a dip ahead, the owner, 2026-12-09, Médanos del Alba)
+  return { x: p.x, y: p.y, h: p.h, ground: Number.isFinite(p.e) ? p.e : ground, side };
 }
 
 /**
@@ -100,7 +102,7 @@ export function frogPlan(pts, idx, ground, side, speed = 0) {
   const far = 45 + speed * FROG_S;
   let d = 0, i = idx;
   for (let n = 0; n < pts.length - 1 && d < far; n++) { const a = pts[i], b = pts[(i + 1) % pts.length]; d += Math.hypot(b.x - a.x, b.y - a.y); i = (i + 1) % pts.length; }
-  return { ...p, x: pts[i].x, y: pts[i].y, h: pts[i].h };
+  return { ...p, x: pts[i].x, y: pts[i].y, h: pts[i].h, w: pts[i].w, ground: Number.isFinite(pts[i].e) ? pts[i].e : ground };
 }
 
 /** The frog `t` s into its crossing: { x, y, z, h, air (0 resting, 1 mid-hop), squash }; across, it sits on the far side (never vanishing in sight). */
