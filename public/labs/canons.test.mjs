@@ -18,7 +18,8 @@
 //             is measured for every game by tools/e2e/landing-fold.mjs, with its debt in docs/anatomy-debt.json
 // The rest of the canons (conformance's files, languages, memory, sharing; design-lint; the footer's
 // links; the watchdog; double tap) have their own tests; the whole map is in docs/ADD-GAME.md.
-// A canonException in its game.json whose reason names the subject excuses one, as in conformance.
+// A canonException in its game.json whose reason names the subject excuses one, as in conformance; nothing
+// excuses `result-anatomy` (C-22: the result is measured, always).
 // The lab games that came before this rule are debt in docs/labs-canon-debt.json, a ratchet: an entry
 // lists exactly what its game still lacks, it only shrinks, and no new game may join it.
 import assert from 'node:assert/strict';
@@ -35,9 +36,9 @@ const DEBT_FILE = new URL('../../docs/labs-canon-debt.json', import.meta.url);
 // The games in the lab when the rule came in (2026-11-17): only these may carry debt
 const FROZEN = ['artifacts', 'blackjack', 'chameleon', 'code', 'dominorama', 'exploding-numbers', 'flap', 'fourth-king',
   'julep', 'memory', 'stack', 'sudoku', 'transfer', 'wobbles', 'wobbles-3d'];
-// The games in the lab when the result's anatomy came in (C-22, 2026-12-08): these may owe `result-anatomy`, and
-// the ones that are not in FROZEN nothing else
-const FROZEN_ANATOMY = ['artifacts', 'blackjack', 'cosmic-marble', 'cryptic', 'dominorama', 'exploding-numbers', 'memory', 'photon', 'twins'];
+// The games that may owe `result-anatomy` (C-22) and, if not in FROZEN, nothing else: none. The nine in the lab
+// when the result's anatomy came in (2026-12-08) all measure theirs since 2026-12-09, and no game may owe it again
+const FROZEN_ANATOMY = [];
 
 const read = (...p) => existsSync(join(LABS, ...p)) ? readFileSync(join(LABS, ...p), 'utf8') : '';
 // La Bodega is parked work, kept so it is not thrown away; it needs no maintenance (the owner,
@@ -83,6 +84,10 @@ for (const [g, d] of Object.entries(debt)) {
   assert.ok(games.includes(g), `docs/labs-canon-debt.json: labs/${g} is not a lab game any more, remove it (stale)`);
   assert.ok(Array.isArray(d.missing) && d.missing.length, `docs/labs-canon-debt.json: ${g} owes nothing, remove it`);
 }
+
+// No exception excuses the result's measure (C-22): a game.json that names it still owes `result-anatomy`
+assert.ok(labCanonGaps({ manifest: { canonExceptions: [{ canon: 'C-22', why: 'result: this game keeps its own result' }] } }).includes('result-anatomy'),
+  'a canonExceptions entry excused result-anatomy: the result is measured, always (C-22)');
 
 // The check catches what it claims to: a folder with nothing has no manifest, cover, exits or rankings
 assert.deepEqual(missing('no-such-game'), ['manifest', 'cover-measured', 'exits', 'rankings', 'dialogs', 'signals', 'footer', 'spec', 'e2e', 'result-anatomy']);

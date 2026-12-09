@@ -5,6 +5,8 @@
  * engine.js.
  */
 import { salidasFin } from '../../assets/js/fin.js';
+import { coverWithDialogs } from '../../assets/js/cover-dialogs.js';
+import { bloqueJugador, bloqueTabla } from '../../assets/js/ranking.js';
 import { el, vibrate, sparkles, confetti } from '../../assets/js/ui.js';
 import { SFX, soundToggle, initSound } from '../../assets/js/sound.js';
 import { COMMON, SITIO } from '../../assets/js/i18n.js';
@@ -30,6 +32,7 @@ const NYT_PIPS = 'https://www.nytimes.com/games/pips';
 const T = {
   nombre: 'Dominorama',
   lema: 'Pon todas las fichas de dominó para que cada zona cumpla su regla.',
+  comoTitulo: '📖 Cómo se juega',
   hoy: 'Los tableros de hoy son los mismos para todos.',
   como: [
     ['🎲', 'Pon todas las fichas: cada una cubre dos casillas.'],
@@ -151,18 +154,24 @@ const credito = () => el('p', { class: 'credito' }, 'Inspirado en ',
   el('a', { href: NYT_PIPS, target: '_blank', rel: 'noopener', id: 'link-nyt' }, 'Pips'), ', de The New York Times Games.');
 
 /** The three steps, on the cover and, folded, under the board. */
-const pasos = () => el('ol', { class: 'pasos' }, ...T.como.map(([ico, x]) => el('li', {}, el('span', { class: 'paso-ico', 'aria-hidden': 'true' }, ico), el('span', {}, x))));
+const pasos = () => el('ul', { class: 'pasos' }, ...T.como.map(([ico, x]) => el('li', {}, el('span', { class: 'paso-ico', 'aria-hidden': 'true' }, ico), el('span', {}, x))));
 
 let demoVez = 0;
 function portada() {
   const caja = el('div', { class: 'demo', 'aria-hidden': 'true' });
   vista.replaceChildren(...[
-    el('div', { class: 'portada' }, tituloJuego(), el('p', { class: 'lead', style: 'margin:0' }, T.lema), credito(), caja),
+    // The cover's anatomy (C-22): the board solving itself first, then the icon and the title, the tagline, the credit
+    el('div', { class: 'portada' }, caja, tituloJuego(), el('p', { class: 'lead', style: 'margin:0' }, T.lema), credito()),
     SEMILLA_URL ? null : el('p', { class: 'muted center', style: 'margin:0' }, `📅 ${T.hoy}`),
     el('button', { type: 'button', class: 'btn btn--yellow', id: 'btn-empezar', onClick: () => { SFX.tap(); empezar(); } }, T.empezar),
-    // The steps go after Empezar, so it is seen without scrolling on a small phone (U-39)
-    el('div', { class: 'panel' }, pasos()),
+    // The steps folded after Empezar: coverWithDialogs turns them and the sign-in into the row «📖 Instrucciones ·
+    // 👤 Entrar», so no step shows on the cover (C-22)
+    el('details', { class: 'panel' }, el('summary', {}, T.comoTitulo), pasos()),
+    // The ranking under the row: Dominorama's own table, the published game's (this prototype sends it no score)
+    el('div', { class: 'stack', id: 'rk-slot' }, bloqueJugador({ alTocar: () => SFX.tap() }),
+      bloqueTabla({ tabla: GAME_ID, titulo: COMMON.es.rk.titleOf.replace('{game}', T.nombre), entrar: false, alTocar: () => SFX.tap() })),
   ].filter(Boolean));
+  coverWithDialogs(vista, { lang: 'es', alTocar: () => SFX.tap() });
   pieComentario('portada');
   partidaDemo(caja);
 }
@@ -469,11 +478,13 @@ function resultado() {
   if (todos) lineas.push(fmt(T.desglose.rapidez, { pts: rapidez }));
   if (P.ayudas) lineas.push(fmt(T.desglose.ayudas[P.ayudas === 1 ? 0 : 1], { n: P.ayudas, pts: RESTA_AYUDA * P.ayudas }));
   vista.replaceChildren(el('div', { class: 'resultado' },
-    tituloJuego(true),
-    el('p', { class: `sello-dominorama${todos ? '' : ' mal'}` }, T.fin[P.fin]),
-    el('div', { class: 'score-big', id: 'puntaje' }, `${s}/${MAXIMO}`),
-    el('ul', { class: 'desglose muted' }, ...lineas.map(x => el('li', {}, x))),
-    el('p', { class: 'lead', style: 'margin:0' }, fmt(T.tiempo, { t: mmss(ms) })),
+    // The result first (C-22): the title, the stamp, the score, its short breakdown and the time are the hero
+    el('div', { class: 'result-hero' },
+      tituloJuego(true),
+      el('p', { class: `sello-dominorama${todos ? '' : ' mal'}` }, T.fin[P.fin]),
+      el('div', { class: 'score-big', id: 'puntaje' }, `${s}/${MAXIMO}`),
+      el('ul', { class: 'desglose muted' }, ...lineas.map(x => el('li', {}, x))),
+      el('p', { class: 'lead', style: 'margin:0' }, fmt(T.tiempo, { t: mmss(ms) }))),
     botonResultadoSolo({ bajada: taglineLine(gameById(GAME_ID)?.tagline, 'es'), C: COMMON.es, emoji: '🎲', juego: T.nombre, puntaje: `${s}/${MAXIMO}`, tiempo: mmss(ms), tarjeta: tarjeta({ resueltos: P.resueltos, ayudas: P.ayudas }), url: `${SITIO}labs/dominorama/${enlace(SEMILLA_URL)}`, alTocar: () => SFX.tap() }),
     el('a', { class: 'btn btn--yellow', id: 'btn-otro', href: enlace(Math.random().toString(36).slice(2, 8)) }, T.otraVez),
     SEMILLA_URL ? el('a', { class: 'btn btn--ghost btn--sm', id: 'btn-de-hoy', href: location.pathname }, T.deHoy) : null,

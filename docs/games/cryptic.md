@@ -32,7 +32,11 @@ look. Spanish clues only for now, by the owner's call: the mechanics first, the 
 - **The streak:** days in a row with the day's three clues played to the end, whatever the score.
 - **Practice:** one clue of any level at random (never today's three nor the player's own), with its own 3
   hints, scored out of its worth; it counts for nothing.
-- Rankings: none yet (D-212: whether it keeps a score is the owner's call).
+- **Ranking** (D-640): the table `cryptic`, «Ranking de Críptico» (Semana · Siempre · Amigos), open on the
+  cover and at the end of the result. The day's three clues count once (the score out of 100; the time on the
+  clues, `state.ms`, counted only while a clue is on screen, breaks ties; `ranked` in the day's record);
+  practice never. While in the lab the table shows only on its own pages: it is not in `SOLO_TABLES` (D-617);
+  its launch adds it there (D-559).
 
 ## Modos
 
@@ -40,13 +44,16 @@ Solo (`solo`): today's clue (the yellow start button) and practice (the ghost bu
 
 ## Flujo
 
-Cover (the yellow «Jugar las pistas de hoy», under it the day's number or today's score, then «Practicar
-con otras pistas», how to play) → play (the level, «pista 1 de 3» and its worth; the clue, one box per
+Cover, as the canon's (C-22): the split-flap board, the 🗝️ icon beside the title, the tagline, the yellow
+«Jugar las pistas de hoy» with the day's number or today's score under it, «Practicar con otras pistas», the
+row «📖 Instrucciones · 👤 Entrar» (the steps open in its dialog), the ranking, the footer → play (the level, «pista 1 de 3» and its worth; the clue, one box per
 letter that the player types straight into, the cursor moving on by itself (the owner, 2026-11-19), and
 «Comprobar», the hint with its cost, «Me rindo», and the day's hints left) → step (✅ and the points, or 🏳️
 and the answer; «Siguiente: 🟡 Media», then «Ver tu puntaje»; «Cómo se arma») → result (the score out of
-100, the streak; Share, spoiler-free: each level's colour with ✅, a 💡 per hint or 🏳️; «Otra pista de
-práctica», the exit to the lab from `fin.js`, C-19; then «Cómo se arma» for the three, with their points).
+100, the streak; with no profile «🏅 Crear perfil y subir mi puntaje» above the actions, else the ranking's
+line; Share, spoiler-free: each level's colour with ✅, a 💡 per hint or 🏳️; «Otra pista de
+práctica», the exit to the lab from `fin.js`, C-19; then «Cómo se arma» for the three, with their points,
+«Propón tu críptico» and the ranking).
 Today, once finished, opens on its result. A practice clue goes from play straight to its result.
 
 ## Protocolo de mensajes

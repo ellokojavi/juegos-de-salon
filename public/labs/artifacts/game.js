@@ -16,7 +16,8 @@ import { getLang, coverLangToggle, COMMON } from '../../assets/js/i18n.js';
 import { footerInto } from '../../assets/js/site-footer.js';
 import { createSessionStore } from '../../assets/js/session.js';
 import { botonResultadoSolo } from '../../assets/js/compartir.js';
-import { finDePartida } from '../../assets/js/ranking.js';
+import { bloqueJugador, bloqueTabla, avisoPartida } from '../../assets/js/ranking.js';
+import { gameIcon } from '../../assets/js/game-icon.js';
 import { coverWithDialogs } from '../../assets/js/cover-dialogs.js';
 import { salidasFin } from '../../assets/js/fin.js';
 import { trackVisit, trackStart, trackFinish } from '../../assets/js/transport/stats.js';
@@ -246,6 +247,10 @@ function texts() {
   foot();
   levelChips();
   renderResumeSlot();
+}
+/** Artefactos' table (`artifacts`, D-212): Semana · Siempre · Amigos, «Ranking de Artefactos»; while in the lab only on its own pages (D-617). */
+function rankingTable() {
+  return bloqueTabla({ tabla: GAME_ID, titulo: String(C.rk.titleOf).replace('{game}', manifest.name[lang] || manifest.name.es), entrar: false, alTocar: () => SOUND.place() });
 }
 function levelChips() {
   // The cover: the best on this phone (the format, 5 stages against the clock, is in «Cómo se juega»)
@@ -574,7 +579,10 @@ function endGame() {
       alTocar: () => SOUND.place(), bajada: L.lema,
     }));
   }
-  finDePartida({ juego: GAME_ID, modo: 'solo', alTocar: () => SOUND.place() });
+  // The rankings (D-212): signed in, the game is recorded and said in one line; not yet, the offer to make it count
+  const table = rankingTable();
+  $('fin-ranking').replaceChildren(table);
+  $('fin-contar').replaceChildren(avisoPartida({ juego: GAME_ID, s: total, ms: CLOCK_MS - game.left, alAnotar: () => table.recargar(), alTocar: () => SOUND.place() }));
   $('fin-salidas').replaceChildren(salidasFin('lab', { lang, raiz: '../../' }));
   show('s-fin');
   levelChips();
@@ -807,6 +815,10 @@ $('sound-slot').append(soundToggle());
 $('lang-slot').append(coverLangToggle());
 initSound();
 texts();
+// The game's icon beside its title, under the animation; the ranking with its sign-in, which the row
+// «📖 Instrucciones · 👤 Entrar» takes into its dialog (C-22)
+document.querySelector('#s-portada h1').prepend(gameIcon(manifest, { class: 'titulo-icono' }), ' ');
+$('rk-slot').append(bloqueJugador({ alTocar: () => SOUND.place() }), rankingTable());
 coverWithDialogs($('s-portada'), { lang, alTocar: () => SOUND.place() });
 requestAnimationFrame(frame);
 // For the end-to-end script: the game's state, and a level's solution to play it like a player would

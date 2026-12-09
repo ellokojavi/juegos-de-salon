@@ -19,6 +19,7 @@ import { botonResultadoSolo } from '../../assets/js/compartir.js';
 import { bloqueJugador, bloqueTabla, avisoPartida } from '../../assets/js/ranking.js';
 import { rankingsVisibles } from '../../assets/js/jugador.js';
 import { coverWithDialogs } from '../../assets/js/cover-dialogs.js';
+import { gameIcon } from '../../assets/js/game-icon.js';
 import { salidasFin } from '../../assets/js/fin.js';
 import { trackVisit, trackStart, trackFinish } from '../../assets/js/transport/stats.js';
 import { abrirComentario } from '../../assets/js/labs-idioma.js';
@@ -142,7 +143,8 @@ function foot() {
 }
 function texts() {
   document.documentElement.lang = lang; document.title = L.docTitle;
-  $('btn-back').textContent = L.lab; $('title').textContent = L.title; $('tagline').textContent = L.tagline;
+  $('btn-back').textContent = L.lab; $('title').replaceChildren(gameIcon(manifest, { class: 'titulo-icono' }), ' ', L.title);   // its icon beside the title, under the animation (C-22)
+  $('tagline').textContent = L.tagline;
   $('how-title').textContent = L.howTitle;
   $('steps').replaceChildren(...L.how.map(([, t], i) => el('li', {}, howPic(i), el('span', {}, t))));
   $('btn-play').textContent = L.play; $('btn-fire').textContent = L.fire; $('btn-undo').textContent = L.undo; $('btn-clear').textContent = L.clearAll;

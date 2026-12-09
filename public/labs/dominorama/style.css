@@ -108,7 +108,8 @@ button.ficha:active { transform: scale(0.94); }
 .acciones-dominorama .armado { background: var(--yellow); color: var(--ink-on-yellow); }
 
 /* The result, like the other lab games */
-.resultado { text-align: center; display: grid; gap: var(--s-10); --gap-contenedor: 10px; }
+.resultado, .resultado .result-hero { text-align: center; display: grid; gap: var(--s-10); --gap-contenedor: 10px; }
+.resultado .result-hero { padding: 0; }
 .resultado .score-big { font: 900 clamp(2.6rem, 14vw, 3.6rem)/1.1 var(--font-num); font-variant-numeric: tabular-nums; color: var(--yellow); text-shadow: var(--shadow-text); }
 .sello-dominorama { justify-self: center; margin: 0; font: var(--fs-140) var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--lime);
   padding: var(--s-2) var(--s-12); border: 3px solid currentColor; border-radius: var(--r-10); transform: rotate(-5deg); animation: pop 0.5s ease-out 0.3s both; }

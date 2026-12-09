@@ -7,6 +7,7 @@
 // giving up asks for a second tap; a drag let go anywhere, or cut short by a redraw, leaves no ghost. At 375 px. Prints ✗ if anything fails.
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
+import { checkResult } from '../anatomy.mjs';
 const OUT = output('/tmp/dominorama-lab');
 const b = await launch({ dir: `${OUT}/p`, out: OUT, width: 375, height: 812 });
 const ev = e => b.evaluate(e);
@@ -109,6 +110,9 @@ const pts = await ev(`document.getElementById('puntaje').textContent`);
 ok(/^\d+\/100$/.test(pts) && +pts.split('/')[0] >= 80 && +pts.split('/')[0] <= 90, `it pays 100 minus the help, fast (${pts})`);
 ok(await ev(`!!document.getElementById('btn-otro') && !!document.querySelector('.resultado .comentario, .resultado form') && !!document.querySelector('.resultado .divisor')`), 'other boards, and the comment form after a line');
 ok(await ev(`document.documentElement.scrollWidth <= 375`), 'no sideways scroll on the result');
+await b.shot('05-result');
+// The result's anatomy (C-22): its blocks in the canon's order, on the page as it renders
+failures += await checkResult(b, 'labs/dominorama');
 
 // Giving up asks for a second tap
 await b.go(`${SITE}/labs/dominorama/?test&seed=${SEED}`, 1200);

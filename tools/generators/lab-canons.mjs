@@ -40,7 +40,8 @@ export function labCanonGaps({ manifest: m, game = '', inPaths = false, hasSpec 
   if (!ok('C-17', 'footer', footer)) out.push('footer');
   if (!hasSpec) out.push('spec');
   if (!ok('C-12', 'e2e', e2e.includes('languages.mjs') && e2e.some(f => f !== 'languages.mjs' && f.endsWith('.mjs')))) out.push('e2e');
-  // Its play script measures the result it reaches against the canon's anatomy (C-22), on the page as it renders
-  if (!ok('C-22', 'result', /\bcheckResult\(/.test(scripts))) out.push('result-anatomy');
+  // Its play script measures the result it reaches against the canon's anatomy (C-22), on the page as it renders.
+  // No canonExceptions entry excuses it: a game that skipped the measure was how a cover that did nothing passed
+  if (!/\bcheckResult\(/.test(scripts)) out.push('result-anatomy');
   return out;
 }

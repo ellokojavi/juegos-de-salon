@@ -14,7 +14,7 @@ import { createSessionStore } from '../../assets/js/session.js';
 import { trackStart, trackVisit, trackFinish } from '../../assets/js/transport/stats.js';
 import { salidasFin } from '../../assets/js/fin.js';
 import { coverWithDialogs } from '../../assets/js/cover-dialogs.js';
-import { finDePartida } from '../../assets/js/ranking.js';
+import { finDePartida, bloqueTabla, avisoPartida } from '../../assets/js/ranking.js';
 import { botonCompartir, taglineLine } from '../../assets/js/compartir.js';
 import { result } from '../../assets/js/share-templates.js';
 import { param } from '../../assets/js/parametros.js';
@@ -53,6 +53,13 @@ function writeDay(date, game) {
   days[date] = { score: E.score(game), state: game };
   try { localStorage.setItem(DAYS_KEY, JSON.stringify(days)); } catch (_) { /* no storage: nothing kept */ }
 }
+/** The day's score reached the ranking: a day opened again is not sent twice, and one never saved keeps its offer. */
+function markRanked(date) {
+  const days = readDays();
+  if (!days[date]) return;
+  days[date].ranked = true;
+  try { localStorage.setItem(DAYS_KEY, JSON.stringify(days)); } catch (_) { /* no storage: nothing kept */ }
+}
 const doneToday = () => (SEED ? null : readDays()[today()] || null);
 /** Another board, as many times as wanted: a fresh random seed (`?seed=`), keeping the other parameters. */
 function another() {
@@ -63,6 +70,9 @@ function another() {
 }
 const anotherBtn = id => el('button', { class: 'btn btn--cyan', id, type: 'button', onClick: another }, T.another);
 const label = g => (g.seed ? fmt(T.seedLabel, { seed: g.seed }) : fmt(T.boardLabel, { n: E.numberOf(g.date) }));
+
+/** The game's table (D-212): «Ranking de …», Semana · Siempre · Amigos; while in the lab only on its own pages (D-617). On the cover with signing in, on the result without. */
+const rankingTable = ({ entrar = true } = {}) => bloqueTabla({ tabla: GAME_ID, titulo: fmt(C.rk.titleOf, { game: T.title }), entrar, alTocar: () => SFX.tap() });
 
 function showScreen(id) {
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
@@ -335,8 +345,14 @@ function renderResult() {
     armar: async () => ({ titulo: T.title, url: location.origin + location.pathname, texto: shareText() }),
   }), anotherBtn('btn-another-result'));
   $('#result-exits').replaceChildren(salidasFin('lab', { lang, raiz: '../../' }));
-  // A solo game: no win to count in the rankings yet (whether it keeps a score is the owner's call, D-212)
-  finDePartida({ juego: GAME_ID, modo: 'solo', alTocar: () => SFX.tap() });
+  // The ranking (C-22): the day's board counts once for the signed-in player; with no profile the offer to save
+  // it sits above the actions. Another board (`?seed=`) keeps no score.
+  const table = rankingTable({ entrar: false });
+  $('#result-ranking').replaceChildren(table);
+  const date = state.seed ? null : state.date;
+  const counts = !!date && !!readDays()[date] && !readDays()[date].ranked;
+  $('#result-count').replaceChildren(counts ? avisoPartida({ juego: GAME_ID, s: pts, ms: state.ms, alAnotar: () => { markRanked(date); table.recargar(); }, alTocar: () => SFX.tap() }) : '');
+  if (!counts) finDePartida({ juego: GAME_ID, modo: 'solo', alTocar: () => SFX.tap() });   // the feedback link (U-38)
   if (pts >= 50) confetti();
   renderModes();
   showScreen('screen-result');
@@ -350,7 +366,9 @@ function init() {
   $('#lang-slot').append(coverLangToggle());
   $('#sound-slot').append(soundToggle());
   initSound();
-  // Instrucciones and Entrar as dialogs behind the lab flag cover-dialogs (C-8)
+  // The cover's ranking with its sign-in under it; the steps and the sign-in become the row
+  // «📖 Instrucciones · 👤 Entrar» and their dialogs (C-22)
+  $('#rk-slot').append(rankingTable());
   coverWithDialogs($('#screen-intro'), { lang, alTocar: () => SFX.tap() });
   const board = $('#board');
   board.addEventListener('pointerdown', onDown);

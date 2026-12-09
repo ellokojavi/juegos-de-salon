@@ -56,7 +56,7 @@ ok(await ev(`document.querySelector('#activos #seccion-photon #btn-photon')?.get
 
 await b.go(`${SITE}/labs/photon/?test`, 1000);
 ok(await waitFor(`!!document.getElementById('btn-play')?.textContent`), 'the cover has Jugar');
-ok(await text('title') === 'Fotón' && /^Fotón/.test(await ev(`document.title`)), 'the title: Fotón');
+ok(await text('title') === '💫 Fotón' && await ev(`document.querySelectorAll('#title .titulo-icono').length`) === 1 && /^Fotón/.test(await ev(`document.title`)), 'the title: Fotón, its icon beside it once (C-22)');
 ok(await text('tagline') === LOCALES.es.tagline, 'the tagline');
 ok(await ev(`document.querySelectorAll('#steps li').length`) === 3, 'three steps under «Cómo se juega» (U-18)');
 ok(await ev(`!!(document.getElementById('lang-slot').compareDocumentPosition(document.getElementById('btn-play')) & Node.DOCUMENT_POSITION_FOLLOWING)`), 'the language toggle comes before Jugar (C-5)');
@@ -243,7 +243,7 @@ ok(await waitFor(`document.getElementById('s-result').classList.contains('active
 // English and Portuguese
 for (const [lang, title] of [['en', 'Photon'], ['pt', 'Fóton']]) {
   await b.go(`${SITE}/labs/photon/?test&lang=${lang}`, 1200);
-  ok(await text('title') === title && await text('btn-play') === LOCALES[lang].play && await text('tagline') === LOCALES[lang].tagline, `in ${lang} the cover is in ${lang}`);
+  ok(await text('title') === `💫 ${title}` && await text('btn-play') === LOCALES[lang].play && await text('tagline') === LOCALES[lang].tagline, `in ${lang} the cover is in ${lang}`);
 }
 ok(!b.errors.length, 'no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
 b.close();

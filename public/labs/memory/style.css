@@ -98,7 +98,8 @@
 .bar-ee.answer span { background: linear-gradient(90deg, var(--pink), var(--cyan)); }
 
 /* The result */
-.result-ee { text-align: center; display: grid; gap: 10px; }
+.result-ee, .result-ee .result-hero { text-align: center; display: grid; gap: var(--s-10); }
+.result-ee .result-hero { padding: 0; }
 .result-ee .title-ee { justify-content: center; }
 .result-ee .score-big { font: 900 clamp(2.4rem, 13vw, 3.4rem)/1.1 var(--font-num); font-variant-numeric: tabular-nums; color: var(--yellow); text-shadow: 0 4px 0 rgb(var(--shade-rgb) / 0.35); }
 .stamp-ee { justify-self: center; margin: 0; font: var(--fs-140) var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--miss-text);

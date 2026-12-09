@@ -68,18 +68,21 @@
         <span class="icon">🔢</span>
         <h1 class="display display--xl rainbow" data-i18n="title">Gemelos</h1>
         <p class="lead" data-i18n="lead"></p>
+        <!-- Honest about where it comes from: one small line under the tagline, on the cover only (C-22) -->
+        <p class="muted center credito"><a href="https://www.linkedin.com/games/sumbreak" target="_blank" rel="noopener" data-i18n="credit">Inspirado en Sumbreak, de LinkedIn.</a></p>
         <div id="lang-slot"></div>
       </div>
       <div class="stack">
         <div id="resume-slot"></div>
         <div class="modes" id="modes"></div>
-        <!-- The rules go after the main action (U-39): the goal first and three points (U-18) -->
-        <div class="panel">
-          <p class="lead" data-i18n="howTitle"></p>
+        <!-- The cover's anatomy (C-22): after the main action, the steps folded (the goal first and three points,
+             U-18) and the ranking with its sign-in; coverWithDialogs turns the steps and the sign-in into the row
+             «📖 Instrucciones · 👤 Entrar», so no step shows on the cover -->
+        <details class="panel">
+          <summary data-i18n="howTitle"></summary>
           <ol class="how" id="how"></ol>
-        </div>
-        <!-- Honest about where it comes from, on the cover only (never on the result) -->
-        <p class="muted center credito"><a href="https://www.linkedin.com/games/sumbreak" target="_blank" rel="noopener" data-i18n="credit">Inspirado en Sumbreak, de LinkedIn.</a></p>
+        </details>
+        <div class="stack" id="rk-slot"></div>
       </div>
     </section>
 
@@ -104,8 +107,12 @@
         <p class="lead" id="result-line"></p>
         <p class="muted" id="result-next"></p>
       </div>
+      <!-- The offer to save the score, or how it went against the player's best: above the actions (C-22) -->
+      <div id="result-count"></div>
       <div class="stack" id="result-actions"></div>
       <div id="result-exits"></div>
+      <!-- The game's ranking after the exits (C-22) -->
+      <section class="stack" id="result-ranking"></section>
     </section>
   </main>
 

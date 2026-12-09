@@ -7,6 +7,7 @@
 // play again and the comment after a line. At 375 px.
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
+import { checkResult } from '../anatomy.mjs';
 const OUT = output('/tmp/memory-lab');
 const b = await launch({ dir: `${OUT}/p`, out: OUT, width: 375, height: 812 });
 const ev = e => b.evaluate(e);
@@ -100,6 +101,8 @@ ok(await ev(`!!document.getElementById('btn-compartir-resultado') && !!document.
 ok(await ev(`(()=>{const k=[...document.querySelector('.result-ee').children].filter(x=>x.offsetParent!==null);return k.at(-1)?.classList.contains('comentario') && k.at(-2)?.classList.contains('divisor')})()`), 'the comment comes last, after a line');
 ok(await ev(`document.documentElement.scrollWidth <= innerWidth`), 'no sideways scroll at 375 px');
 await b.shot('04-result');
+// The result's anatomy (C-22): its blocks in the canon's order, on the page as it renders
+failures += await checkResult(b, 'labs/memory');
 ok(!b.errors.length, `no errors on the page ${JSON.stringify(b.errors)}`);
 b.close();
 if (failures) { console.log(`✗ ${failures} failures`); process.exit(1); }
