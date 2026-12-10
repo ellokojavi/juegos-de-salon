@@ -79,8 +79,8 @@
 
     <!-- The board, the mirrors left to place and the buttons -->
     <section class="screen stack" id="s-play">
-      <!-- One line, so the board gets the height: the five dots, the stage and its difficulty, the game's clock -->
-      <div class="header"><span class="stage-dots" id="dots" aria-hidden="true"></span><div class="stage-title"><h2 class="stage" id="stage"></h2><p class="muted" id="difficulty"></p></div><span class="clock-box"><span aria-hidden="true">⏳</span> <span class="clock" id="clock" role="timer"></span></span></div>
+      <!-- One line, so the board gets the height: the stages lit, the stage and its difficulty, the game's clock and what it just gained or lost -->
+      <div class="header"><span class="lit-count" id="dots" aria-hidden="true"></span><div class="stage-title"><h2 class="stage" id="stage"></h2><p class="muted" id="difficulty"></p></div><span class="clock-box"><span aria-hidden="true">⏳</span> <span class="clock" id="clock" role="timer"></span><span class="clock-delta" id="clock-delta" aria-hidden="true"></span></span></div>
       <div class="board" id="board" data-tablero>
         <canvas id="canvas"></canvas>
         <!-- Each stage starts announced big over the board for a moment, then the header keeps it -->
@@ -105,7 +105,7 @@
         <div class="tools-row">
           <button type="button" class="btn btn--ghost btn--sm" id="btn-undo"></button>
           <button type="button" class="btn btn--ghost btn--sm" id="btn-hint"></button>
-          <button type="button" class="btn btn--ghost btn--sm" id="btn-give-up"></button>
+          <button type="button" class="btn btn--ghost btn--sm" id="btn-skip"></button>
         </div>
       </div>
     </section>

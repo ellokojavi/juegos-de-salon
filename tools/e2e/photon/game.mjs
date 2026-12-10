@@ -1,13 +1,14 @@
 // Fotón (Photon; Espejos until 2026-12-08) in the lab end to end, at /labs/photon/: the lab offers it; the cover has the
 // tagline, three steps, the language toggle and a yellow Jugar in the first screen; Jugar starts stage 1
-// of 5 with its difficulty, the five dots, the tray and the clock running; Encender with no mirrors
-// leaves stars dark and says so, keeping the beam faint; mirrors are dragged from the tray onto the board
+// with its difficulty, the tray and the clock running from 2:30; Encender with no mirrors
+// leaves stars dark, says so and costs 10 s, keeping the beam faint; mirrors are dragged from the tray onto the board
 // (a ghost over green or red cells, a cell above a finger), a tap turns one, a drag moves it and dragging
 // it off removes it; Deshacer undoes; Borrar todo empties the board in one step Deshacer brings back; a fixed cell takes none, and neither does a full tray; a hint
-// costs a star; each of the five stages is lit with its answer, placed by real taps: a summary per stage
-// that stops the clock, then the next; after the fifth, the result: the total, a row per stage, the
-// speed, «Jugar otra vez», the share and the way back to the lab; the best is kept; a game given up
-// shows how each stage lit; a started game resumes after a reload; in English the cover is in English;
+// costs 20 s; stages are lit with their answers, placed by real taps: a summary per stage that stops
+// the clock and gives time back (+1:00 at once, +0:45 after), then the next, harder up to Experto, which
+// stays; skipping asks first, costs 30 s and brings another board as hard; at 0:00 the result: the stages
+// lit, a row per board, «Jugar otra vez», the share and the way back to the lab; the best is kept; the
+// boards left dark show how they lit; a started game resumes after a reload; in English the cover is in English;
 // at 320 px nothing scrolls sideways and the help fits one line; a clock that runs out ends the game.
 // Prints ✗ if anything fails.
 import fs from 'node:fs';
@@ -81,8 +82,8 @@ await b.shot('01-cover');
 await ev(`document.getElementById('btn-play').click(); 1`);
 ok(await waitFor(`document.getElementById('s-play').classList.contains('active')`), 'Jugar opens the board');
 let L = await level();
-ok(await text('stage') === 'Etapa 1 de 5' && await text('difficulty') === 'Fácil', 'stage 1 of 5, Fácil');
-ok(await ev(`document.querySelectorAll('#dots span').length`) === 5 && await ev(`document.querySelectorAll('#dots .now').length`) === 1, 'five dots, the first in play');
+ok(await text('stage') === 'Etapa 1' && await text('difficulty') === 'Fácil', 'stage 1, Fácil');
+ok(await text('dots') === '' && /^2:(30|29)$/.test(await text('clock')), 'nothing lit yet, and the clock starts at 2:30');
 ok(await ev(`document.querySelectorAll('#tray .tray-mirror').length`) === L.mirrors, `the tray shows the stage's mirrors (${L.mirrors})`);
 ok(await ev(`document.getElementById('tray').getAttribute('aria-label')`) === `Espejos por poner: ${L.mirrors}`, 'and says how many are left');
 const c0 = await text('clock');
@@ -95,6 +96,7 @@ await ev(`document.getElementById('btn-fire').click(); document.getElementById('
 ok(await ev(`${M}.firing && document.getElementById('btn-fire').disabled`), 'while the light runs, Encender waits');
 ok(await waitFor(`!${M}.firing && ${M}.beam?.ghost === true`, 9000), 'the light ran and its beam stays faint');
 ok(await ev(`${M}.tries`) === 1, 'a double tap on Encender is one try (C-14)');
+ok(await text('clock-delta') === '−0:10' && await ev(`${M}.game.left`) < 150000 - 10000, 'a miss costs 10 s, said by the clock (−0:10)');
 ok(/^Falt(ó 1 estrella|aron \d estrellas)\. Mueve un espejo\.$/.test(await text('message')), `it says how many stars were left dark («${await text('message')}»)`);
 await b.shot('03-missed');
 
@@ -154,56 +156,70 @@ await ev(`document.getElementById('btn-undo').click(); 1`);
 ok(JSON.stringify(await mirrors()) === before, 'one Deshacer puts every mirror back where it was');
 ok(await ev(`document.getElementById('tray').getAttribute('aria-label')`) === 'Espejos por poner: 0' && await ev(`document.querySelectorAll('#tray .tray-mirror:not(:disabled)').length`) === 0, 'the tray says none are left, and has none to drag');
 
-// Stage 1 lit on the second try: two stars, the clock stops under the summary
+// Stage 1 lit on the second try: 45 s back, the clock stops under the summary
+const left1 = await ev(`${M}.game.left`);
 await fire();
 await sleep(500); await b.shot('05-beam');
 ok(await summary(), 'the answer lights the stage: its summary opens');
-ok(await text('summary-title') === '¡Etapa 1 iluminada!' && await text('summary-stars') === '★★☆', 'stage 1 lit on the second try: ★★☆');
-ok(/^En 2 intentos\. En \d:\d\d\. \+13$/.test(await text('summary-line')), `its line: tries, time, points («${await text('summary-line')}»)`);
+ok(await text('summary-title') === '¡Etapa 1 iluminada!' && await text('summary-stars') === '+0:45', 'stage 1 lit on the second try: +0:45');
+ok(await ev(`${M}.game.left`) > left1 + 40000 && await text('clock-delta') === '+0:45', 'and the clock takes the 45 s (+0:45 by it)');
+ok(/^En 2 intentos\. En \d:\d\d\.$/.test(await text('summary-line')), `its line: tries and time («${await text('summary-line')}»)`);
 const c1 = await text('clock'); await sleep(1300);
 ok(await text('clock') === c1, 'the summary stops the clock');
 ok(await ev(`getComputedStyle(document.getElementById('controls')).display`) === 'none', 'only the summary speaks: Encender and the helpers step aside');
 ok(await ev(`document.getElementById('summary').getBoundingClientRect().top >= document.getElementById('board').getBoundingClientRect().bottom`), 'the summary sits under the board: the lit stars stay in view');
 // Left here, with the summary open, the game goes on at stage 2 (not stage 1 again)
-ok(await ev(`(() => { const s = JSON.parse(localStorage.getItem('juegos-de-salon:photon:session')).state; return s.at === 0 && s.done.length === 1; })()`), 'the passed stage is saved before Siguiente');
+ok(await ev(`(() => { const s = JSON.parse(localStorage.getItem('juegos-de-salon:photon:session')).state; return s.done.length === 1 && s.done[0].ok; })()`), 'the passed stage is saved before Siguiente');
 await b.shot('06-summary');
 
 // A double tap on «Siguiente etapa» moves one stage (C-14)
 await ev(`document.getElementById('btn-next').click(); document.getElementById('btn-next').click(); 1`); await sleep(300);
-ok(await text('stage') === 'Etapa 2 de 5' && await text('difficulty') === 'Fácil +', 'a double tap on Siguiente moves one stage: 2 of 5, Fácil +');
-ok(await ev(`document.querySelectorAll('#dots .ok').length`) === 1, 'the first dot is green');
+ok(await text('stage') === 'Etapa 2' && await text('difficulty') === 'Fácil +', 'a double tap on Siguiente moves one stage: 2, Fácil +');
+ok(await text('dots') === '💫 1', 'the header counts the stages lit');
 
-// Stage 2 with a hint: one star less
+// Stage 2 with a hint: 20 s, once
 L = await level();
+let lh = await ev(`${M}.game.left`);
 await ev(`document.getElementById('btn-hint').click(); 1`);
-ok(await text('message') === LOCALES.es.sayHint, 'Pista lights a cell and says it costs a star');
+ok(await text('message') === LOCALES.es.sayHint && await ev(`${M}.game.left`) <= lh - 20000, 'Pista lights a cell, says it costs 20 s and takes them');
 await sleep(300); await b.shot('07-hint');
+lh = await ev(`${M}.game.left`);
 await ev(`document.getElementById('btn-hint').click(); 1`);
+ok(await ev(`${M}.game.left`) > lh - 2000, 'the same hint asked again costs nothing more');
 await placeAnswer(L); await fire();
-ok(await summary() && await text('summary-stars') === '★★☆', 'stage 2 on the first try with one hint (asked twice, paid once): ★★☆');
+ok(await summary() && await text('summary-stars') === '+1:00', 'stage 2 on the first try (with a hint): +1:00');
 await ev(`document.getElementById('btn-next').click(); 1`); await sleep(300);
 
-// Stages 3, 4 and 5 on the first try
-for (let s = 3; s <= 5; s++) {
+// Stages 3, 4, 5 and 6 on the first try: harder up to Experto, which stays
+for (let s = 3; s <= 6; s++) {
   L = await level();
-  ok(await text('stage') === `Etapa ${s} de 5` && await text('difficulty') === LOCALES.es.difficulty[s], `stage ${s}: ${LOCALES.es.difficulty[s]}`);
-  if (LOCALES.es.meet[s]) ok(await text('message') === LOCALES.es.meet[s], `stage ${s} says what its new piece does`);
+  const tier = Math.min(s, 5);
+  ok(await text('stage') === `Etapa ${s}` && await text('difficulty') === LOCALES.es.difficulty[tier], `stage ${s}: ${LOCALES.es.difficulty[tier]}`);
+  if (s <= 5 && LOCALES.es.meet[s]) ok(await text('message') === LOCALES.es.meet[s], `stage ${s} says what its new piece does`);
   await placeAnswer(L); await sleep(200);
   if (s === 5) await b.shot('08-stage-5');
   await fire();
   if (s === 5) { await sleep(900); await b.shot('09-stage-5-beam'); }
-  ok(await summary() && await text('summary-stars') === '★★★', `stage ${s} lit on the first try: ★★★`);
-  if (s === 5) ok(await text('btn-next') === 'Ver el resultado ›', 'after the fifth, the summary leads to the result');
+  ok(await summary() && await text('summary-stars') === '+1:00', `stage ${s} lit on the first try: +1:00`);
   await ev(`document.getElementById('btn-next').click(); 1`); await sleep(300);
 }
+ok(await text('stage') === 'Etapa 7' && await text('difficulty') === 'Experto' && await text('dots') === '💫 6', 'stage 7 is Experto too, six lit');
 
-// The result (C-19)
-ok(await waitFor(`document.getElementById('s-result').classList.contains('active')`), 'the result opens');
+// Skipping asks first (U-15), costs 30 s and brings another board as hard; the stage keeps its number
+const id7 = (await level()).id, ls = await ev(`${M}.game.left`);
+await ev(`document.getElementById('btn-skip').click(); 1`);
+ok(await text('btn-skip') === LOCALES.es.sure && await text('message') === LOCALES.es.skipAsk && (await level()).id === id7, 'Saltar asks first, and the help says what it costs');
+await ev(`document.getElementById('btn-skip').click(); 1`); await sleep(200);
+ok((await level()).id !== id7 && await text('stage') === 'Etapa 7' && await text('difficulty') === 'Experto' && await text('message') === LOCALES.es.saySkipped, 'the second tap skips: another Experto board, still stage 7');
+ok(await ev(`${M}.game.left`) <= ls - 29000, 'and the clock pays 30 s');
+
+// The clock at 0:00 ends the game: the result (C-19)
+await ev(`${M}.game.left = 300; 1`);
+ok(await waitFor(`document.getElementById('s-result').classList.contains('active')`, 4000), 'the clock at 0:00 opens the result');
 const score = Number(await text('result-score'));
-ok(score === 13 + 13 + 15 * 3 + 10, `the total: 13 + 13 + 45 + 10 for speed = 81 (${score})`);
-ok(await text('result-stamp') === '🏆 ¡Nuevo récord!' && await text('result-line') === '5 de 5 etapas iluminadas.', 'a new best, five of five');
-ok(await ev(`document.querySelectorAll('#result-table tbody tr').length`) === 7, 'a row per stage, the speed and the total');
-ok(await ev(`document.getElementById('solution').hidden`), 'nothing left dark: no answers to show');
+ok(score === 6 && await text('result-stamp') === '🏆 ¡Nuevo récord!' && await text('result-line') === '6 etapas iluminadas', `six stages lit, a new best (${score})`);
+ok(await ev(`document.querySelectorAll('#result-table tbody tr').length`) === 9, 'a row for the start, one per board: six lit, one skipped, the one the clock ended');
+ok(await ev(`!document.getElementById('solution').hidden && document.querySelectorAll('#solution-tabs .chip').length`) === 2, 'the two boards left dark show how they lit, one tab each');
 ok(await ev(`!!document.querySelector('#result-share #btn-compartir-resultado')`), 'the result can be shared (C-7)');
 ok(await ev(`!!document.querySelector('#result-exits a[href$="labs/"]')`), 'the result goes back to the lab (C-19)');
 ok(await ev(`!!document.querySelector('#result-ranking .rk-seg')`), 'the result shows the ranking\'s table under the detail (C-19)');
@@ -214,16 +230,12 @@ await b.shot('10-result');
 // The result's anatomy (C-22): its blocks in the canon's order, on the page as it renders
 failures += await checkResult(b, 'photon');
 
-// Jugar otra vez, every stage given up (two taps each): the result shows how each one lit
+// Jugar otra vez: a new game at 2:30; skipping five times spends it all, nothing lit
 await ev(`document.getElementById('btn-again').click(); 1`); await sleep(400);
-ok(await text('stage') === 'Etapa 1 de 5' && await text('clock') >= '5:58', 'Jugar otra vez starts a new game with a full clock');
-await ev(`document.getElementById('btn-give-up').click(); 1`);
-ok(await text('btn-give-up') === '¿Seguro?' && await text('stage') === 'Etapa 1 de 5', 'Rendirse asks first (U-15)');
-await ev(`document.getElementById('btn-give-up').click(); 1`); await sleep(200);
-ok(await text('stage') === 'Etapa 2 de 5' && await ev(`document.querySelectorAll('#dots .no').length`) === 1, 'the second tap gives the stage up: a red dot, stage 2');
-for (let s = 2; s <= 5; s++) { await ev(`document.getElementById('btn-give-up').click(); document.getElementById('btn-give-up').click(); 1`); await sleep(200); }
-ok(await waitFor(`document.getElementById('s-result').classList.contains('active')`) && await text('result-score') === '0', 'five given up: 0 points');
-ok(await ev(`!document.getElementById('solution').hidden && document.querySelectorAll('#solution-tabs .chip').length`) === 5 && await text('solution-title') === 'Así se iluminaba la etapa 1', 'the result shows how each stage lit, one tab each');
+ok(await text('stage') === 'Etapa 1' && /^2:(30|29)$/.test(await text('clock')), 'Jugar otra vez starts a new game at 2:30');
+for (let k = 0; k < 5; k++) { await ev(`document.getElementById('btn-skip').click(); document.getElementById('btn-skip').click(); 1`); await sleep(200); }
+ok(await waitFor(`document.getElementById('s-result').classList.contains('active')`) && await text('result-score') === '0' && await text('result-stamp') === '⏱️ ¡Se acabó el tiempo!', 'five skips spend the 2:30: 0 stages, «¡Se acabó el tiempo!»');
+ok(await ev(`!document.getElementById('solution').hidden && document.querySelectorAll('#solution-tabs .chip').length`) === 5 && await text('solution-title') === 'Así se iluminaba la etapa 1', 'the result shows how each board lit, one tab each');
 ok(await text('result-best') === `Tu récord: ${score}`, 'the best stays');
 await sleep(2500); await b.shot('11-result-dark');
 
@@ -236,10 +248,10 @@ await ev(`(() => { for (const k of ['record-solo', 'session']) { const n = 'jueg
 await b.go(`${SITE}/labs/photon/?test`, 1200);
 ok(await ev(`localStorage.getItem('juegos-de-salon:mirrors:record-solo') === null && localStorage.getItem('juegos-de-salon:mirrors:session') === null && !!localStorage.getItem('juegos-de-salon:photon:session')`), 'what a phone kept as Espejos moves to Fotón\'s keys once (C-20)');
 ok(await ev(`!document.getElementById('best') && !document.getElementById('best-chip')`), 'the cover shows no best pill: its ranking says it (the owner, 2026-12-09)');
-ok(await ev(`document.querySelector('#resume-slot .resume-title')?.textContent`) === 'Tienes una partida sin terminar (etapa 2 de 5).', 'the cover offers the game left at stage 2');
+ok(await ev(`document.querySelector('#resume-slot .resume-title')?.textContent`) === 'Tienes una partida sin terminar (etapa 2).', 'the cover offers the game left at stage 2');
 await b.shot('12-resume');
 await ev(`document.getElementById('btn-resume').click(); 1`); await sleep(300);
-ok(await text('stage') === 'Etapa 2 de 5' && await ev(`document.querySelectorAll('#dots .ok').length`) === 1, 'Continuar goes back to stage 2 with stage 1 lit');
+ok(await text('stage') === 'Etapa 2' && await text('dots') === '💫 1', 'Continuar goes back to stage 2 with stage 1 lit');
 
 // The clock at 0:00 ends the game where it is
 await ev(`${M}.game.left = 400; 1`);
@@ -265,11 +277,13 @@ for (const lang of ['es', 'en', 'pt']) {
   ok(await n.evaluate(`document.documentElement.scrollWidth <= innerWidth`), `320 px, ${lang}: no sideways scroll on the board`);
   // (measured once the fonts have loaded: the fallback font is taller)
   await n.evaluate(`document.fonts.ready.then(() => 1)`);
-  ok(await (async () => { for (let t = 0; t < 3000; t += 100) { if (await n.evaluate(`document.getElementById('btn-give-up').getBoundingClientRect().bottom <= innerHeight`)) return true; await sleep(100); } return false; })(), `320 px, ${lang}: the board, Encender and the three helpers fit the first screen`);
-  const T = LOCALES[lang], lines = [T.sayStart, T.sayPlaced, T.sayTurned, T.sayDrop, T.sayDropOff, T.sayToBoard, T.sayRemoved, T.sayNoneLeft, T.sayTaken, T.sayUndone, T.sayHint, T.sayNoHint, T.saySkipped, ...T.meet.filter(Boolean), T.missed[0], T.missed[1].replace('{n}', 5)];
+  ok(await (async () => { for (let t = 0; t < 3000; t += 100) { if (await n.evaluate(`document.getElementById('btn-skip').getBoundingClientRect().bottom <= innerHeight`)) return true; await sleep(100); } return false; })(), `320 px, ${lang}: the board, Encender and the three helpers fit the first screen`);
+  const T = LOCALES[lang], lines = [T.sayStart, T.sayPlaced, T.sayTurned, T.sayDrop, T.sayDropOff, T.sayToBoard, T.sayRemoved, T.sayNoneLeft, T.sayTaken, T.sayUndone, T.sayHint, T.sayNoHint, T.saySkipped, T.skipAsk, ...T.meet.filter(Boolean), T.missed[0], T.missed[1].replace('{n}', 5)];
   const cut = JSON.parse(await n.evaluate(`(() => { const m = document.getElementById('message'); return JSON.stringify(${JSON.stringify(lines)}.filter(t => { m.textContent = t; return m.scrollWidth > m.clientWidth; })); })()`));
   ok(!cut.length, `320 px, ${lang}: every help line fits one line${cut.length ? ` (cut: ${cut.join(' | ')})` : ''}`);
   ok(await n.evaluate(`[...document.querySelectorAll('.tools-row .btn, #btn-fire')].every(x => x.scrollWidth <= x.clientWidth + 1)`), `320 px, ${lang}: every button's label fits`);
+  await n.evaluate(`document.getElementById('btn-skip').click(); 1`);
+  ok(await n.evaluate(`(x => x.scrollWidth <= x.clientWidth + 1)(document.getElementById('btn-skip'))`), `320 px, ${lang}: Saltar's «${LOCALES[lang].sure}» fits too`);
   ok(await n.evaluate(`(() => { const t = [...document.querySelectorAll('#tray .tray-mirror')], r = t[0]?.getBoundingClientRect(); return t.length === 1 && r.width >= 44 && r.height >= 44; })()`), `320 × 568, ${lang}: the tray is one mirror of 44 px beside Encender`);
   if (lang === 'es') await n.shot('13-320');
 }

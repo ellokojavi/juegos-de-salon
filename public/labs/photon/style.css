@@ -14,29 +14,29 @@
 @media (max-height: 520px) { .demo { display: none; } }
 .steps { list-style: none; margin: var(--s-10) 0 0; padding: 0; display: grid; gap: var(--s-8); }
 .steps li { display: grid; grid-template-columns: 88px 1fr; gap: var(--s-12); align-items: center; font-size: var(--fs-90); }
-/* Each step's picture: a few cells of the real board, animated (the third, the stages against the clock) */
+/* Each step's picture: a few cells of the real board, animated (the third, the clock that each stage lit fills again) */
 .how-pic { display: block; width: 88px; aspect-ratio: 1; border-radius: var(--r-14); border: 1px solid var(--glass-border); background: var(--photon-well); }
 .how-race { display: grid; place-content: center; justify-items: center; gap: var(--s-6); font-size: var(--fs-85); }
-.how-race .stage-dots { gap: var(--s-4); }
-.how-race .stage-dots span { width: 10px; height: 10px; }
-.how-stars { min-height: 1.2em; color: var(--yellow); letter-spacing: 1px; }
+.how-stage { color: var(--yellow); font-family: var(--font-display); letter-spacing: 0.05em; }
+.how-stars { min-height: 1.2em; color: var(--lime); font-family: var(--font-num); }
 .lang { display: flex; justify-content: center; }
 #resume-slot:empty { display: none; }
 
 .header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--s-8); font-weight: 900; }
-.header .clock-box { justify-self: end; white-space: nowrap; }
-/* The five stages as dots, as Artefactos': lit, given up, the one in play, still to come */
-.stage-dots { display: flex; gap: var(--s-6); }
-.stage-dots span { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line-faint); }
-.stage-dots .ok { background: var(--lime); border-color: var(--lime); }
-.stage-dots .no { background: var(--red); border-color: var(--red); }
-.stage-dots .now { background: var(--ink); border-color: var(--ink); }
+.header .clock-box { justify-self: end; white-space: nowrap; position: relative; }
+/* The stages lit so far, where the five dots were when a game had five stages */
+.lit-count { font-family: var(--font-num); color: var(--yellow); white-space: nowrap; }
+/* What the clock just gained (lime) or lost (pink), flying up from it and fading */
+.clock-delta { position: absolute; right: 0; top: 100%; font-family: var(--font-num); color: var(--lime); opacity: 0; pointer-events: none; }
+.clock-delta.minus { color: var(--pink); }
+.clock-delta.fly { animation: photon-delta 1.4s ease-out; }
+@keyframes photon-delta { 0% { opacity: 0; transform: translateY(6px) scale(0.8); } 15% { opacity: 1; transform: translateY(0) scale(1.15); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
+@media (prefers-reduced-motion: reduce) { .clock-delta.fly { animation: photon-delta-still 1.4s steps(1, end); } @keyframes photon-delta-still { 0% { opacity: 1; transform: none; } } }
 .clock { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
 .clock.late { color: var(--pink); animation: photon-late 1s ease-in-out infinite; }
 .stage-title { display: grid; text-align: center; line-height: 1.1; }
 .stage-title p { margin: 0; font-size: var(--fs-75); font-weight: 700; }
 .stage { margin: 0; font: var(--fs-110) var(--font-display); letter-spacing: 0.05em; color: var(--yellow); white-space: nowrap; }
-@media (max-width: 360px) { .stage-dots { gap: var(--s-4); } .stage-dots span { width: 10px; height: 10px; } }
 @keyframes photon-late { 50% { opacity: 0.55; } }
 
 /* The board: 6 × 8 cells plus the frame's room, as wide as the screen allows and never taller than it */
@@ -99,7 +99,8 @@ body.dragging, body.dragging * { cursor: grabbing; -webkit-user-select: none; us
 @keyframes photon-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .card { animation: none; } }
 .card p { margin: 0; }
-.stars { font-size: var(--fs-200); letter-spacing: 0.2em; color: var(--yellow); text-shadow: var(--shadow-text); }
+/* The time the stage gave back, big: «+1:00» */
+.stars { font: var(--fs-200) var(--font-num); color: var(--lime); text-shadow: var(--shadow-text); }
 body.lit #s-play .message, body.lit #controls { display: none; }
 .tools-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-8); }
 .tools-row .btn { padding-inline: var(--s-6); white-space: nowrap; min-width: 0; }
