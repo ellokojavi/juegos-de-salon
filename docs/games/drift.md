@@ -427,7 +427,10 @@ bend at least («asegúrate que cada pista tenga una curva roja/cerrada al menos
     much faster than the round before on the same course, the level, the course's record (the player's best of all time
     only when it is not the round's time) and the button to race it for its record. The week's card says «Esta semana · Fecha N de 8».
   - **The level, never the ace's time** (the owner: «¿cómo lo hacemos para no revelar el puntaje del as?»): bronze, silver,
-    gold (the medals' times, no secret) and the ace (the ladder's fastest, never shown). Under «Nivel de la marca», the
+    gold (the medals' times, no secret) and the ace (never shown: 3 % under gold, `aceOf`, D-641, since round 2 of season 1; the ladder's fastest before, which on
+    2026-12-10 was slower than gold on Los Prados, Pinar Hondo and Los Coigües and only 0.23 s ahead of Pancho's 1:34.78 on
+    Lomas Suaves; the owner: «endurezcamos el as … un muy buen piloto debiese poder pasarlo». Round 1 keeps the old ace,
+    so the level Pancho reached stays his; the floor under which no run is believed stays under the ace, `floorOf(virtual, ace)`). Under «Nivel de la marca», the
     stretch to the next level (the owner, 2026-12-10, «vamos con la 4» out of four variants in an artifact; pills and then
     a bar of steps before it: «¿qué son estos botones?»): the level held and its time on the left, the next and its time
     on the right, the driver's own car on the line between them as far as the time got, and over what is left, how much:

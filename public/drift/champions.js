@@ -23,6 +23,8 @@ import { TRACKS, courseFor, weekOf } from './tracks.js';
 import { buildTrack } from './engine.js';
 import { boardKey, decode, realistic, ladder, floorOf } from './rivals.js';
 import { PRIZES } from './patterns.js';
+import { medalsOf, pacerGhost } from './pacer.js';
+import { aceOf } from './season.js';
 
 export const FIRST_WEEK = weekOf(Date.UTC(2026, 11, 2, 12));
 const DAY = 864e5;
@@ -39,7 +41,7 @@ const READ = 100;
 /** The fastest runs checked, at most: past them a week has no believable champion. */
 const CHECK = 10;
 /** The floor of a course's believable times (rivals.js): FLOOR × its fastest virtual driver. */
-const ladderFloor = async track => floorOf(await ladder(track));
+const ladderFloor = async track => floorOf(await ladder(track), aceOf(medalsOf(pacerGhost(track, { level: 'expert' }), track.id)));
 
 export async function championOf(J, wk, { floorFor = ladderFloor, check = realistic } = {}) {
   // (the course as raced: its length is the built road's, which the board's key carries)

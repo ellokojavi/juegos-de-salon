@@ -80,7 +80,8 @@ export async function ladder(track, each = async () => {}) {
 }
 
 /** The time under which no real run is believed: FLOOR × the ladder's fastest. */
-export const floorOf = virtual => virtual.length ? Math.round(Math.min(...virtual.map(v => v.ghost.time)) * FLOOR) : 0;
+// (and under the ace's time when that is faster, `ace` from season.js aceOf: a run that beats the ace is never thrown out)
+export const floorOf = (virtual, ace = Infinity) => virtual.length ? Math.round(Math.min(...virtual.map(v => v.ghost.time), Number.isFinite(ace) ? ace : Infinity) * FLOOR) : 0;
 
 export function realistic(ghost, track, floor = 0) {
   if (!ghost || ghost.v !== GHOST_V || ghost.track !== track.id || ghost.len !== Math.round(track.length)) return false;
