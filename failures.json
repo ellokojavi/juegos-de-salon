@@ -9283,6 +9283,19 @@
       "date": "2026-12-09T23:10:42.764Z",
       "fix": null,
       "flaky": false
+    },
+    {
+      "run": 48432182186,
+      "check": "end-to-end",
+      "pr": 2276,
+      "branch": "photon-cover-stage",
+      "commit": "c3867fdec6c5f0e74f8fbfcbc034b4261eeab2b9",
+      "test": "drift/game.mjs",
+      "error": "✗ 375: ghost: no gap under the clock, the standings say it",
+      "signature": "3d02ee88fd",
+      "date": "2026-12-10T00:00:46.847Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
