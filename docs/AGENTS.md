@@ -81,6 +81,7 @@ or any other here), launch it and report what it found; do not ask the owner fir
   signatures seen on two PRs or more without a mechanism and the flaky ones apart; `promote <signature> <key>` makes one a
   `processes.mjs pattern`, so `mechanism` closes it; `classify [log]` shows a log's signatures. Records older than 90
   days whose pattern has a mechanism move to the branch's `archive.json`.
+- **Actions policy** (2026-12-09): since GitHub blocks `pull_request_target` on public repos with no Actions policy, `node tools/agents/actions-policy.mjs apply|diff` keeps the repository's allowed events as in `tools/agents/actions-policy.json`; `actions-policy.test.mjs` fails when a workflow uses an event the file lacks (details in [LANES.md](LANES.md)). `processes.mjs check` also lists runs that fail to start (`startup_failure`).
 - **Contributions** (D-568): reviews the outside PRs (from a fork or by anyone but the owner) every hour as a Claude Code
   cloud scheduled task, not on the Mac mini; its prompt is `tools/jobs/prompts/contributions.md`, which says how to recreate the task.
   `node tools/agents/contributions.mjs check` lists only the PRs with a new commit or comment since its last look (its state is a hidden
