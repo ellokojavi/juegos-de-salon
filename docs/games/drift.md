@@ -310,7 +310,10 @@ digo»). What it built, each part in its file's header:
   stage after every four, 15 weeks round; the week of 2026-11-30 kept its circuit (c07), then c08,
   ss02. Every course of it takes the simulated expert within 8 % of the rotation's median
   (`engine.test.mjs`; on 2026-12-02 the circuits 73 to 82 s, the stages 75 to 79 s, the median about
-  79 s). Each course has its own board, rivals and medals; the 🔧 panel still picks any of them.
+  79 s). Each course has its own board, rivals and medals; the 🔧 panel still picks any of them, only inside
+  a race and never kept (the owner, 2026-12-10: a tester's cover said «Esta semana: Quebrada Oscura» on Lomas
+  Suaves' week, «la portada no genera mensajes confusos para el tester»): back on the cover, or on a reload, the
+  cover and «Empezar» are the week's again (`showScreen`, `loadTuning`; `venues.mjs` picks with `__drift.tryStage`).
 - **The special stage** (`specials.js`, three of them): a road from A to B of 3 300 to 3 550 m raced
   once, as long as a circuit's two laps (2 500 to 3 100 m until the one course a week: the expert was
   10 s quicker over one), with two boost pads or more, none in the last 100 m before the finish (a
