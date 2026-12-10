@@ -73,7 +73,9 @@ export function loadTuning() {
   // (a finger held down is kept only for the tests' saves, 8 on: the panel no longer offers it)
   if (!(saved.v >= VIEW_VERSION) || view.gas !== 'hold') view.gas = DEFAULT_VIEW.gas;
   if (!(saved.v >= VIEW_VERSION)) { view.reach = DEFAULT_VIEW.reach; view.edgePush = DEFAULT_VIEW.edgePush; view.markOpacity = DEFAULT_VIEW.markOpacity; }
-  if (view.stage !== 'week' && !STAGES.includes(view.stage) && !SPECIAL_IDS.includes(view.stage) && !VENUE_IDS.includes(view.stage)) view.stage = DEFAULT_VIEW.stage;
+  // (another circuit is tried only inside a race, from the panel, and never kept: the cover and «Empezar» are
+  // always the week's, so a tester's cover says nothing confusing; the owner, 2026-12-10)
+  view.stage = DEFAULT_VIEW.stage;
   if (!SCENES.includes(view.scene)) view.scene = DEFAULT_VIEW.scene;
   if (!GHOSTS.includes(view.ghost)) view.ghost = DEFAULT_VIEW.ghost;
   if (!Number.isFinite(view.carUp) || view.carUp < CAR_UP[0] || view.carUp > CAR_UP[1]) view.carUp = DEFAULT_VIEW.carUp;

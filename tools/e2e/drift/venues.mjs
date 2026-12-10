@@ -24,11 +24,12 @@ for (const width of widths) {
   for (const [id, setting] of Object.entries(ALL)) {
     if (only && !only.split(',').includes(id)) continue;
     await b.go(SITE + '/drift/');
-    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:tuning', JSON.stringify({ v: 7, tuning: {}, view: { stage: '${id}' } })); localStorage.setItem('juegos-de-salon:drift:orient', 'portrait'); 1`);
+    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:orient', 'portrait'); 1`);
     await b.go(SITE + '/drift/');
     await b.evaluate("document.querySelectorAll('.splash-close, [data-close]').forEach(x => x.click()); 1");
     await doubleTap(b, '#btn-play');
-    ok(await b.until("document.querySelector('#screen-play.active') && !!window.__drift.g", 4000), `${width} ${id}: «Jugar» opens the stage`);
+    // (another circuit is tried only inside a race, as the panel's chip does: the cover is always the week's)
+    ok(await b.until("document.querySelector('#screen-play.active') && !!window.__drift.g", 4000) && await b.evaluate(`window.__drift.tryStage('${id}'); 1`) && await b.until(`window.__drift.g?.track.id === '${id}'`, 4000), `${width} ${id}: «Jugar» opens the stage, and the panel's pick races ${id}`);
     ok(await b.evaluate(`window.__drift.g.track.id === '${id}' && window.__drift.g.track.setting === '${setting}' && window.__drift.g.track.pts[0].w === ${WIDTH[setting]}`), `${width} ${id}: the ${setting} circuit, its road ${WIDTH[setting]} m wide`);
     ok(await b.evaluate('window.__drift.g.track.crowds.length > 0 && window.__drift.heardCrowds === (window.__drift.crowdLab ? window.__drift.g.track.crowds.length : 0)'), `${width} ${id}: the race's sound hears its crowds, only with the lab's drift-crowd`);
     // (quick, for CI: the stage as it opens, on the line; with --shots it is raced)
@@ -40,6 +41,21 @@ for (const width of widths) {
       await sleep((s - t0) * 1000); t0 = s;
       await b.shot(`${id}-${setting}-${s}s-${width}`);
     }
+  }
+  // A circuit tried in a race is let go on the cover, and never kept (the owner, 2026-12-10: the cover is always the week's)
+  if (!only) {
+    const week = `import('/drift/tracks.js').then(T => T.courseName(T.courseFor(Date.now())))`, name = () => b.evaluate("document.getElementById('week-name').textContent");
+    await b.go(SITE + '/drift/');
+    await b.evaluate("document.querySelectorAll('.splash-close, [data-close]').forEach(x => x.click()); 1");
+    await doubleTap(b, '#btn-play');
+    await b.until("document.querySelector('#screen-play.active') && !!window.__drift.g", 4000);
+    await b.evaluate("window.__drift.tryStage('v03'); 1"); await b.until("window.__drift.g?.track.id === 'v03'", 4000);
+    await b.evaluate("window.__drift.pause(); 1"); await sleep(200);
+    await b.evaluate("document.getElementById('btn-leave').click(); 1");
+    const want = (await b.evaluate(week)).toLowerCase();
+    ok(await b.until("document.querySelector('#screen-intro.active')", 4000) && (await name()).toLowerCase() === want, `${width}: back on the cover after trying Barrio Neón, the cover is the week's («${await name()}»)`);
+    await b.go(SITE + '/drift/');
+    ok((await name()).toLowerCase() === want && !/v03/.test(await b.evaluate("localStorage.getItem('juegos-de-salon:drift:tuning') || ''")), `${width}: reloaded, the week's still: the circuit tried is not kept`);
   }
   await b.close();
 }
