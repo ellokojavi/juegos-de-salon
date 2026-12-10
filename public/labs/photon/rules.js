@@ -4,7 +4,7 @@
  */
 export const GAME_ID = 'photon';
 /** The tiers of the pool (levels.js); which one each stage draws from is engine.js's `tierFor`. */
-export const STAGE_TIERS = [1, 2, 3, 4, 5];
+export const STAGE_TIERS = [1, 2, 3, 4, 5, 6, 7];
 
 const comment = (titulo, lead, ph, nombre, enviar, enviando, vacio, gracias, guardado, error, cancelar, cerrar) =>
   ({ titulo, lead, ph, nombre, enviar, enviando, vacio, gracias, guardado, error, cancelar, cerrar });
@@ -21,7 +21,7 @@ export const LOCALES = {
     ],
     play: '💫 Empezar', fire: '▶ Encender', undo: '↶ Deshacer', clearAll: '🧹 Borrar todo', hint: '💡 Pista', skip: '⏭️ Saltar', sure: '¿Seguro?', skipAsk: 'Saltar cuesta 0:30. Toca de nuevo.',
     trayLabel: 'Espejos por poner: {n}',
-    meet: ['', '', '', '', 'El prisma divide la luz en dos.', 'Entra al hoyo negro, sale por el blanco.'],
+    meet: ['', '', '', '', 'El prisma divide la luz en dos.', 'Entra al hoyo negro, sale por el blanco.', '', 'Dos prismas: la luz se divide dos veces.'],
     mirror: 'Espejo', sayStart: 'Arrastra un espejo al tablero.', sayPlaced: 'Tócalo para girarlo.', sayTurned: 'Arrástralo para moverlo.',
     sayDrop: 'Suelta para ponerlo.', sayDropOff: 'Suelta para quitarlo.', sayToBoard: 'Llévalo al tablero.',
     sayRemoved: 'De vuelta a la bandeja.', sayNoneLeft: 'No quedan espejos: quita uno.', sayTaken: 'Ahí no cabe un espejo.',
@@ -34,7 +34,7 @@ export const LOCALES = {
     legend: 'Empiezas con 2:30. Cada etapa encendida da +0:45, o +1:00 si fue al primer intento. Cada intento fallido quita 0:10, cada pista 0:20 y saltar una etapa 0:30.',
     yourBest: 'Tu récord: {n}', solutionTitle: 'Así se iluminaba la etapa {n}', solutionTab: 'Etapa {n}',
     resumeTitle: 'Tienes una partida sin terminar (etapa {n}).', resume: 'Continuar', discard: 'Empezar de nuevo',
-    difficulty: ['', 'Fácil', 'Fácil +', 'Medio', 'Difícil', 'Experto'],
+    difficulty: ['', 'Fácil', 'Fácil +', 'Medio', 'Difícil', 'Experto', 'Maestro', 'Leyenda'],
     commentOpen: '💬 Sugerencias y comentarios',
     comment: comment('¿Qué te pareció?', 'Cuéntanos qué etapa te costó, si los espejos se ponían fácil y qué te gustaría ver.', 'Por ejemplo: la etapa 4 me costó mucho.', 'Nombre o apodo (opcional)', 'Enviar comentario', 'Enviando…', 'Escribe algo primero.', '¡Gracias! 🙌 Tu comentario llegó.', 'Ahora no hay internet: tu comentario quedó en el celular y se envía solo después.', 'No se pudo enviar. Prueba de nuevo en un rato.', 'Cancelar', 'Cerrar'),
   },
@@ -49,7 +49,7 @@ export const LOCALES = {
     ],
     play: '💫 Start', fire: '▶ Light up', undo: '↶ Undo', clearAll: '🧹 Clear all', hint: '💡 Hint', skip: '⏭️ Skip', sure: 'Sure?', skipAsk: 'Skipping costs 0:30. Tap again.',
     trayLabel: 'Mirrors left to place: {n}',
-    meet: ['', '', '', '', 'The prism splits the light in two.', 'In the black hole, out the white one.'],
+    meet: ['', '', '', '', 'The prism splits the light in two.', 'In the black hole, out the white one.', '', 'Two prisms: the light splits twice.'],
     mirror: 'Mirror', sayStart: 'Drag a mirror onto the board.', sayPlaced: 'Tap it to turn it.', sayTurned: 'Drag it to move it.',
     sayDrop: 'Let go to place it.', sayDropOff: 'Let go to remove it.', sayToBoard: 'Bring it onto the board.',
     sayRemoved: 'Back in the tray.', sayNoneLeft: 'No mirrors left: remove one.', sayTaken: 'A mirror does not fit there.',
@@ -62,7 +62,7 @@ export const LOCALES = {
     legend: 'You start with 2:30. Each stage lit gives +0:45, or +1:00 on the first try. Each miss takes 0:10, each hint 0:20 and skipping a stage 0:30.',
     yourBest: 'Your best: {n}', solutionTitle: 'How stage {n} lit up', solutionTab: 'Stage {n}',
     resumeTitle: 'You have an unfinished game (stage {n}).', resume: 'Continue', discard: 'Start over',
-    difficulty: ['', 'Easy', 'Easy +', 'Medium', 'Hard', 'Expert'],
+    difficulty: ['', 'Easy', 'Easy +', 'Medium', 'Hard', 'Expert', 'Master', 'Legend'],
     commentOpen: '💬 Suggestions and comments',
     comment: comment('What did you think?', 'Tell us which stage was hard, if placing mirrors was easy and what you would like to see.', 'For example: stage 4 was very hard.', 'Name or nickname (optional)', 'Send comment', 'Sending…', 'Write something first.', 'Thanks! 🙌 Your comment arrived.', 'There is no internet right now: your comment is saved on this phone and will be sent later.', 'It could not be sent. Try again in a while.', 'Cancel', 'Close'),
   },
@@ -77,7 +77,7 @@ export const LOCALES = {
     ],
     play: '💫 Começar', fire: '▶ Acender', undo: '↶ Desfazer', clearAll: '🧹 Apagar tudo', hint: '💡 Dica', skip: '⏭️ Pular', sure: 'Certeza?', skipAsk: 'Pular custa 0:30. Toque de novo.',
     trayLabel: 'Espelhos para pôr: {n}',
-    meet: ['', '', '', '', 'O prisma divide a luz em dois.', 'Entra no buraco negro, sai pelo branco.'],
+    meet: ['', '', '', '', 'O prisma divide a luz em dois.', 'Entra no buraco negro, sai pelo branco.', '', 'Dois prismas: a luz se divide duas vezes.'],
     mirror: 'Espelho', sayStart: 'Arraste um espelho ao tabuleiro.', sayPlaced: 'Toque nele para girar.', sayTurned: 'Arraste para mover.',
     sayDrop: 'Solte para colocar.', sayDropOff: 'Solte para tirar.', sayToBoard: 'Leve ao tabuleiro.',
     sayRemoved: 'De volta à bandeja.', sayNoneLeft: 'Acabaram os espelhos: tire um.', sayTaken: 'Aí não cabe um espelho.',
@@ -90,7 +90,7 @@ export const LOCALES = {
     legend: 'Você começa com 2:30. Cada etapa acesa dá +0:45, ou +1:00 se foi na primeira tentativa. Cada erro tira 0:10, cada dica 0:20 e pular uma etapa 0:30.',
     yourBest: 'Seu recorde: {n}', solutionTitle: 'Como a etapa {n} se iluminava', solutionTab: 'Etapa {n}',
     resumeTitle: 'Você tem uma partida sem terminar (etapa {n}).', resume: 'Continuar', discard: 'Recomeçar',
-    difficulty: ['', 'Fácil', 'Fácil +', 'Médio', 'Difícil', 'Expert'],
+    difficulty: ['', 'Fácil', 'Fácil +', 'Médio', 'Difícil', 'Expert', 'Mestre', 'Lenda'],
     commentOpen: '💬 Sugestões e comentários',
     comment: comment('O que achou?', 'Conte qual etapa foi difícil, se era fácil pôr os espelhos e o que você gostaria de ver.', 'Por exemplo: a etapa 4 foi muito difícil.', 'Nome ou apelido (opcional)', 'Enviar comentário', 'Enviando…', 'Escreva algo primeiro.', 'Obrigado! 🙌 Seu comentário chegou.', 'Agora não há internet: seu comentário ficou no celular e será enviado depois.', 'Não foi possível enviar. Tente de novo daqui a pouco.', 'Cancelar', 'Fechar'),
   },
