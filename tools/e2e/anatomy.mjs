@@ -19,7 +19,7 @@ import { parkedInRepo } from '../generators/lab-canons.mjs';
 /** The cover's rules, in the order of its blocks. The canon (docs/canons/C-22.md) says each one whole. */
 export const COVER = {
   title: 'the game\'s name once, in the display font (.display)',
-  icon: 'the game\'s icon with its title: above it, or beside it under an animation',
+  icon: 'the game\'s icon with its title, once: above it, or beside it under an animation; never two',
   'stage-first': 'the animation (the stage) is the first block, above the title',
   tagline: 'one line under the title saying what the game is',
   start: 'one yellow start button, or the list of modes, as the only main action',
@@ -84,7 +84,10 @@ function coverInPage() {
       const above = mid < t.top && r.bottom >= t.top - 48;
       return beside || above; });
     const inside = /\p{Extended_Pictographic}/u.test(title.textContent) || title.querySelector('img, svg');
-    if (!near && !inside) off.push('icon');
+    // Never two on the title's line: the game's own and one more (eight covers showed two, 2026-12-10)
+    const onLine = cand.filter(e => { const r = box(e), mid = (r.top + r.bottom) / 2; return mid > t.top - 6 && mid < t.bottom + 6; })
+      .filter((e, i, all) => !all.some(o => o !== e && o.contains(e)));
+    if ((!near && !inside) || onLine.length > 1) off.push('icon');
   }
 
   // Tagline: a sentence between the title and the start, not a credit (a credit carries a link)
