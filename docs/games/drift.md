@@ -422,10 +422,13 @@ bend at least («asegúrate que cada pista tenga una curva roja/cerrada al menos
     level) and «Circuitos» (the week's course, the earlier ones to race for their record, the next one locked). The week's
     card says «Esta semana · Fecha N de 8».
   - **The level, never the ace's time** (the owner: «¿cómo lo hacemos para no revelar el puntaje del as?»): bronze, silver,
-    gold (the medals' times) and the ace (the ladder's fastest), with no time and no share. A thin bar of steps under
-    «Nivel de la marca», not pills (the owner, 2026-12-10: «¿qué son estos botones?»); three steps for everyone, and the
-    ace as a fourth, dashed, only for a time that reached gold («¿vale la pena usar As si nadie llegará ahí?»: a secret
-    last level, so gold reads as the top). The line under it says how to go up («baja la marca para llegar a Oro»).
+    gold (the medals' times, no secret) and the ace (the ladder's fastest, never shown). Under «Nivel de la marca», the
+    stretch to the next level (the owner, 2026-12-10, «vamos con la 4» out of four variants in an artifact; pills and then
+    a bar of steps before it: «¿qué son estos botones?»): the level held and its time on the left, the next and its time
+    on the right, the driver's own car on the line between them as far as the time got, and over what is left, how much:
+    «6,30 s», or under a second in hundredths, «42 centésimas» («no en fracción de segundos»). Once gold is reached the
+    next is the ace, «secreto» («¿vale la pena usar As si nadie llegará ahí?»: hidden until then): no time, «?», and the
+    car at the start whatever the time, so the line gives nothing away. Nothing in it is a button.
   - **Below the tenth place** «Semana» and «Temporada» show the first ten, «⋯» where places are skipped, the driver just
     above the player and the player's own row, whose gap is to that driver and says so, «+7,72 al 12.º» (the owner, 2026-12-10: «agrega el piloto de arriba»; the label, from the usability and player agents: the other rows' gap is to the leader). The
     ace is still simulated on the phone, so the code gives it to whoever reads it; hiding it from the screen is what was asked.
