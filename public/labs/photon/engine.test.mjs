@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { POOL } from './levels.js';
 import { STAGE_TIERS, LOCALES } from './rules.js';
-import { COLS, ROWS, inside, trace, solve, sameMirrors, canPlace, fixedMap, starsOf, stagePoints, speedPoints, CLOCK_MS, FAST_MS, MAX_SCORE, JUMP } from './engine.js';
+import { COLS, ROWS, inside, trace, solve, sameMirrors, canPlace, fixedMap, START_MS, gainOf, tierFor, JUMP } from './engine.js';
 
 const level = over => ({ emitter: [0, 3, 0], stars: [], rocks: [], prisms: [], portals: [], mirrors: 2, ...over });
 
@@ -91,11 +91,9 @@ assert.equal(trace(level({ mirrors: 4 }), [[3, 3, 0], [3, 1, 1], [0, 1, 0]]).eve
   for (const lang of Object.keys(LOCALES)) { assert.equal(LOCALES[lang].difficulty.length, 6); assert.equal(LOCALES[lang].meet.length, 6); }
 }
 
-// Stars and points: 3 on the first try, 2 by the third, then 1; a hint takes one; 85 at most
-assert.deepEqual([1, 2, 3, 4, 9].map(n => starsOf(n)), [3, 2, 2, 1, 1]);
-assert.equal(starsOf(1, 1), 2); assert.equal(starsOf(4, 3), 0);
-assert.deepEqual([0, 1, 2, 3].map(stagePoints), [10, 11, 13, 15]);
-assert.equal(speedPoints(CLOCK_MS - FAST_MS, 5), 10); assert.equal(speedPoints(CLOCK_MS, 5), 10);
-assert.equal(speedPoints(0, 5), 0); assert.equal(speedPoints((CLOCK_MS - FAST_MS) / 2, 5), 5); assert.equal(speedPoints(CLOCK_MS, 2), 4);
-assert.equal(MAX_SCORE, 85);
+// The clock that is earned: 2:30 to start, 1:00 back for a stage lit at once, 0:45 after more tries
+assert.equal(START_MS, 150000);
+assert.equal(gainOf(1), 60000); assert.equal(gainOf(2), 45000); assert.equal(gainOf(7), 45000);
+// One stage of each difficulty up to Experto, then Experto for good
+assert.deepEqual([0, 1, 2, 3, 4, 5, 9, 40].map(tierFor), [1, 2, 3, 4, 5, 5, 5, 5]);
 console.log('photon engine: ok');

@@ -9,7 +9,7 @@
  */
 import { escena, PAD } from './scene.js';
 import { POOL } from './levels.js';
-import { GAME_ID, STAGE_TIERS, LOCALES } from './rules.js';
+import { GAME_ID, LOCALES } from './rules.js';
 import { el, vibrate } from '../../assets/js/ui.js';
 import { initSound, soundToggle, isMuted } from '../../assets/js/sound.js';
 import { getLang, coverLangToggle, COMMON } from '../../assets/js/i18n.js';
@@ -25,7 +25,7 @@ import { trackVisit, trackStart, trackFinish } from '../../assets/js/transport/s
 import { abrirComentario } from '../../assets/js/labs-idioma.js';
 import manifest from '../../assets/js/manifests/labs/photon.js';
 import { param } from '../../assets/js/parametros.js';
-import { COLS, ROWS, trace, canPlace, starsOf, stagePoints, speedPoints, CLOCK_MS, MAX_SCORE, STAGE_POINTS } from './engine.js';
+import { COLS, ROWS, trace, canPlace, START_MS, gainOf, MISS_MS, HINT_MS, SKIP_MS, tierFor } from './engine.js';
 
 trackVisit();   // the site's traffic (D-208)
 
@@ -80,50 +80,60 @@ const SOUND = {
 };
 
 /*
- * A game, as Artefactos' and Tren en Vilo's: five stages of growing difficulty against one clock. Each
- * stage is drawn from its tier of the pool: 1 mirror, 2, 3, 3 with a prism, 4 with a prism and
- * wormholes. The first game of the day draws with the day's seed, the same five for everyone; «Jugar
- * otra vez» draws another five. The clock runs while placing and lighting, stops while a stage's
- * summary is open or the page is hidden; at 0:00 the game ends where it is. The score is engine.js's.
+ * A game: stages without end against a clock the player earns (engine.js: 2:30 to start, each stage lit gives
+ * time back, a miss, a hint or a skip costs some), each stage a little harder than the one before up to
+ * Experto, which stays. Every board is drawn from its tier of the pool by the game's seed and the draw's
+ * number, never one already played in the game while the tier has others; a skipped stage is drawn again at
+ * the same difficulty. The first game of the day draws with the day's seed, the same boards for everyone;
+ * «Jugar otra vez» another seed. The clock runs while placing and lighting, stops while a stage's summary is
+ * open or the page is hidden; at 0:00 the game ends. The score is the stages lit.
  */
 function seeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const daySeed = day => [...day].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261);
-/** The five stages for a seed: one level of each tier in STAGE_TIERS. */
-export function stagesFor(seed) {
-  const r = seeded(seed);
-  return STAGE_TIERS.map(t => { const tier = POOL.filter(l => l.tier === t); return tier[Math.floor(r() * tier.length)]; });
+/** The k-th board of a game: of the tier for `litSoFar` stages lit, not one of `used` (ids) while the tier has others. */
+export function boardFor(seed, k, litSoFar, used = []) {
+  const all = POOL.filter(l => l.tier === tierFor(litSoFar)), fresh = all.filter(l => !used.includes(l.id)), from = fresh.length ? fresh : all;
+  return from[Math.floor(seeded((seed >>> 0) * 1009 + k)() * from.length)];
 }
 let save = { best: 0, day: null };
 try { save = { ...save, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (_) { /* nothing kept */ }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (_) { /* not kept */ } };
 
-// The game in play: its stages, the one on the board, what each scored, and the clock
+// The game in play: the boards played (`done`: each lit, skipped or left when the clock ran out), the one on the board, and the clock
 let game = null, level = null;
 let mirrors = [], history = [], beam = null, lit = new Set(), hint = null, firing = false, tries = 0, hints = 0, bounces = 0, starsLit = 0;
-function newGame(seed) { game = { seed, stages: stagesFor(seed), at: 0, done: [], left: CLOCK_MS, stageAt: CLOCK_MS, paused: true, over: false }; }
+const litCount = () => game.done.filter(d => d.ok).length;
+/** The next board: the game's k-th draw, at the difficulty its stages lit so far ask for. */
+const nextBoard = () => boardFor(game.seed, game.done.length, litCount(), game.done.map(d => d.id));
+function newGame(seed) { game = { seed, done: [], left: START_MS, played: 0, litAt: 0, stageAt: 0, paused: true, over: false }; }
 function saveSession() {
   if (!game || game.over) return;
-  store.save({ mode: 'solo', state: { seed: game.seed, at: game.at, done: game.done, left: game.left, stageAt: game.stageAt } });
+  store.save({ mode: 'solo', state: { seed: game.seed, done: game.done, left: game.left, played: game.played, litAt: game.litAt } });
 }
-// A game left with a stage's summary open was saved before «Siguiente»: it goes on at the stage after the ones it already scored
-const resumeAt = st => Math.max(st.at, st.done.length);
 function resumeGame(st) {
-  game = { seed: st.seed, stages: stagesFor(st.seed), at: resumeAt(st), done: st.done, left: Math.max(1000, st.left || CLOCK_MS), stageAt: 0, paused: true, over: false };
-  if (game.at >= STAGE_TIERS.length) endGame(); else startLevel(game.stages[game.at]);
+  game = { seed: st.seed, done: st.done, left: Math.max(1000, st.left || START_MS), played: st.played || 0, litAt: st.litAt || 0, stageAt: 0, paused: true, over: false };
+  startLevel(nextBoard());
 }
 function renderResumeSlot() {
   const st = store.load()?.state;
-  if (!st || st.seed == null || !Array.isArray(st.done) || !(st.at >= 0 && st.at < STAGE_TIERS.length)) { $('resume-slot').replaceChildren(); return; }
+  if (!st || st.seed == null || !Array.isArray(st.done) || !(st.left > 0)) { $('resume-slot').replaceChildren(); return; }
   $('resume-slot').replaceChildren(el('div', { class: 'panel stack resume-card' },
-    el('p', { class: 'resume-title' }, fmt(L.resumeTitle, Math.min(resumeAt(st) + 1, STAGE_TIERS.length))),
+    el('p', { class: 'resume-title' }, fmt(L.resumeTitle, st.done.filter(d => d.ok).length + 1)),
     el('div', { class: 'resume-actions' },
       el('button', { type: 'button', class: 'btn btn--yellow btn--sm', id: 'btn-resume', onClick: () => { unlockAudio(); resumeGame(st); } }, L.resume),
       el('button', { type: 'button', class: 'btn btn--ghost btn--sm', id: 'btn-discard', onClick: () => { store.clear(); renderResumeSlot(); } }, L.discard))));
 }
 const mmss = ms => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
-const passedCount = () => game.done.filter(d => d.ok).length;
-const totalOf = () => game.done.reduce((a, d) => a + d.pts, 0) + speedPoints(game.left, passedCount());
+/** A change of the clock as the player reads it: «+1:00», «−0:10». */
+const delta = ms => `${ms < 0 ? '−' : '+'}${mmss(Math.abs(ms))}`;
+/** The clock gives or takes: the change flies by the clock, and at 0:00 the game ends. */
+function bank(ms) {
+  game.left = Math.max(0, game.left + ms); clock();
+  const d = $('clock-delta');
+  d.textContent = delta(ms); d.classList.toggle('minus', ms < 0); d.classList.remove('fly'); void d.offsetWidth; d.classList.add('fly');
+  if (game.left <= 0) { SOUND.fail(); endGame(); }
+}
 
 /* ------------------------------------------------------------------ */
 /* The cover                                                           */
@@ -149,10 +159,10 @@ function texts() {
   $('how-title').textContent = L.howTitle;
   $('steps').replaceChildren(...L.how.map(([, t], i) => el('li', {}, howPic(i), el('span', {}, t))));
   $('btn-play').textContent = L.play; $('btn-fire').textContent = L.fire; $('btn-undo').textContent = L.undo; $('btn-clear').textContent = L.clearAll;
-  $('btn-hint').textContent = L.hint; $('btn-give-up').textContent = L.giveUp; $('btn-again').textContent = L.again;
+  $('btn-hint').textContent = L.hint; $('btn-skip').textContent = L.skip; $('btn-again').textContent = L.again;
   comment = () => el('button', {
     type: 'button', class: 'link-btn', id: 'btn-comment',
-    onClick: () => abrirComentario({ T: L.comment, contexto: { juego: GAME_ID, etapa: game ? game.at + 1 : null, nivelId: level?.id, pantalla: $('s-play').classList.contains('active') ? 'juego' : 'portada', url: location.pathname + location.search, pantallaTam: `${innerWidth}×${innerHeight}`, navegador: navigator.userAgent.slice(0, 160) } }),
+    onClick: () => abrirComentario({ T: L.comment, contexto: { juego: GAME_ID, etapa: game ? litCount() + 1 : null, nivelId: level?.id, pantalla: $('s-play').classList.contains('active') ? 'juego' : 'portada', url: location.pathname + location.search, pantallaTam: `${innerWidth}×${innerHeight}`, navegador: navigator.userAgent.slice(0, 160) } }),
   }, L.commentOpen);
   foot(); renderResumeSlot();
 }
@@ -169,25 +179,25 @@ const canvas = $('canvas');
 const scene = escena(canvas);
 function startLevel(lv) {
   level = lv; mirrors = []; history = []; beam = null; lit = new Set(); hint = null; firing = false; tries = 0; hints = 0;
-  scene.reset(true); giveUpArmed(false);
+  scene.reset(true); skipArmed(false);
   $('summary').hidden = true; document.body.classList.remove('lit');
-  $('stage').textContent = fmt(L.stage, game.at + 1); $('difficulty').textContent = L.difficulty[lv.tier];
+  $('stage').textContent = fmt(L.stage, litCount() + 1); $('difficulty').textContent = L.difficulty[lv.tier];
   // the stage announced big over the board for a moment (restarting its animation), then only the header keeps it
   $('announce-stage').textContent = $('stage').textContent; $('announce-difficulty').textContent = $('difficulty').textContent;
   const an = $('announce'); an.classList.remove('show'); void an.offsetWidth; an.classList.add('show');
-  $('dots').replaceChildren(...STAGE_TIERS.map((_, i) => el('span', { class: i < game.at ? (game.done[i]?.ok ? 'ok' : 'no') : i === game.at ? 'now' : '' })));
+  $('dots').textContent = litCount() ? `💫 ${litCount()}` : '';   // the stages lit so far
   say(L.meet[lv.tier] || L.sayStart);   // what is new on this stage says what it does, once it shows up
-  game.stageAt = game.left; game.paused = false;
+  game.stageAt = game.played; game.current = lv.id; game.paused = false;
   saveSession(); tray(); controls(); clock();
   show('s-play');
   requestAnimationFrame(size);
 }
-function clock() { const c = $('clock'); c.textContent = mmss(game.left); c.classList.toggle('late', game.left < 30000); }
-/** Jugar: a new game of five stages (the day's five the first time today), from stage 1. */
+function clock() { const c = $('clock'); c.textContent = mmss(game.left); c.classList.toggle('late', game.left < 20000); }
+/** Empezar: a new game (the day's boards the first time today), from stage 1. */
 function startGame(seed) {
   newGame(seed);
   trackStart({ game: GAME_ID, mode: 'solo', players: 1 });
-  startLevel(game.stages[0]);
+  startLevel(nextBoard());
 }
 function say(t) { $('message').textContent = t; }
 /*
@@ -214,7 +224,7 @@ function tray() {
 }
 function controls() {
   $('btn-fire').disabled = firing; $('btn-undo').disabled = firing || !history.length; $('btn-clear').disabled = firing || !mirrors.length;
-  $('btn-hint').disabled = firing; $('btn-give-up').disabled = firing && !!beam?.tr.won;
+  $('btn-hint').disabled = firing; $('btn-skip').disabled = firing && !!beam?.tr.won;
 }
 const remember = () => { history.push(mirrors.map(m => [...m])); if (history.length > 40) history.shift(); };
 /** Any change to the board: the last try's beam and its lit stars go, and a hint already followed too. */
@@ -325,23 +335,24 @@ $('btn-hint').addEventListener('click', () => {
   if (firing || !level) return;
   const want = level.solution.find(s => !mirrors.some(m => m[0] === s[0] && m[1] === s[1] && m[2] === s[2]));
   if (!want) { hint = null; say(L.sayNoHint); return; }
-  if (!hint || hint.join() !== want.join()) hints++;   // the same hint shown again costs nothing more
+  const fresh = !hint || hint.join() !== want.join();   // the same hint shown again costs nothing more
   hint = want; SOUND.turn(); say(L.sayHint);
+  if (fresh) { hints++; bank(-HINT_MS); }
 });
-/* Giving a stage up: a second tap within 3 s confirms it (U-15); it counts as not passed and the next one starts */
+/* Skipping a stage: a second tap within 3 s confirms it (U-15); it costs 30 s and another board of the same difficulty comes */
 let armed = null;
-function giveUpArmed(on) {
-  clearTimeout(armed); armed = on ? setTimeout(() => giveUpArmed(false), 3000) : null;
-  $('btn-give-up').textContent = on ? L.sure : L.giveUp; $('btn-give-up').classList.toggle('btn--danger', on);
+function skipArmed(on) {
+  clearTimeout(armed); armed = on ? setTimeout(() => skipArmed(false), 3000) : null;
+  $('btn-skip').textContent = on ? L.sure : L.skip; $('btn-skip').classList.toggle('btn--danger', on);
 }
-$('btn-give-up').addEventListener('click', () => {
+$('btn-skip').addEventListener('click', () => {
   if (!game || game.over || !$('summary').hidden) return;
-  if (!armed) return giveUpArmed(true);
-  giveUpArmed(false); firing = false; beam = null;
-  game.done.push({ ok: false, pts: 0, stars: 0, ms: game.stageAt - game.left, id: level.id });
-  SOUND.fail(); say(L.saySkipped);
-  game.at++; saveSession();
-  if (game.at >= STAGE_TIERS.length) endGame(); else startLevel(game.stages[game.at]);
+  if (!armed) { say(L.skipAsk); return skipArmed(true); }
+  skipArmed(false); firing = false; beam = null;
+  game.done.push({ ok: false, skip: true, tier: level.tier, ms: game.played - game.stageAt, id: level.id }); game.current = null;
+  SOUND.fail(); bank(-SKIP_MS);
+  if (game.over) return;
+  saveSession(); startLevel(nextBoard()); say(L.saySkipped);
 });
 addEventListener('keydown', e => {
   if (!level || firing || !$('s-play').classList.contains('active') || e.target.closest?.('input, textarea')) return;
@@ -375,23 +386,25 @@ function finish() {
   if (game.over) return;
   if (beam.tr.won) {
     SOUND.won(); vibrate([30, 40, 30]); scene.celebrate(level);
-    const st = starsOf(tries, hints), ms = game.stageAt - game.left, pts = stagePoints(st);
-    game.done.push({ ok: true, stars: st, ms, pts, id: level.id });
+    const gain = gainOf(tries), ms = game.played - game.stageAt;
+    game.done.push({ ok: true, tier: level.tier, tries, hints, gain, ms, id: level.id }); game.current = null;
+    game.litAt = game.played;   // the ranking's time: when the last stage lit
     game.paused = true;   // the summary stops the clock
-    saveSession();
+    bank(gain); saveSession();
     setTimeout(() => {
       if (game.over || !game.paused) return;
-      $('summary-title').textContent = fmt(L.cleared, game.at + 1);
-      $('summary-stars').textContent = '★'.repeat(st) + '☆'.repeat(3 - st);
-      $('summary-line').textContent = `${fmt(L.tries[tries === 1 ? 0 : 1], tries)} ${fmt(L.inTime, mmss(ms))} +${pts}`;
+      $('summary-title').textContent = fmt(L.cleared, litCount());
+      $('summary-stars').textContent = delta(gain);
+      $('summary-line').textContent = `${fmt(L.tries[tries === 1 ? 0 : 1], tries)} ${fmt(L.inTime, mmss(ms))}`;
       document.body.classList.add('lit');
-      $('btn-next').textContent = game.at + 1 >= STAGE_TIERS.length ? L.seeResult : L.next;
+      $('btn-next').textContent = L.next;
       $('summary').hidden = false; $('btn-next').focus({ preventScroll: true });
     }, 900);
   } else {
     const dark = level.stars.length - beam.tr.lit.length;
     SOUND.fail(); vibrate(60); say(fmt(L.missed[dark === 1 ? 0 : 1], dark));
     beam.ghost = true; firing = false; controls();
+    bank(-MISS_MS);
   }
 }
 $('btn-play').addEventListener('click', () => {
@@ -402,50 +415,48 @@ $('btn-play').addEventListener('click', () => {
 });
 $('btn-next').addEventListener('click', () => {
   if ($('summary').hidden) return;
-  game.at++;
-  if (game.at >= STAGE_TIERS.length) endGame(); else startLevel(game.stages[game.at]);
+  startLevel(nextBoard());
 });
 $('btn-again').addEventListener('click', () => { unlockAudio(); startGame(Math.floor(Math.random() * 2 ** 31)); });
 
-/** The game's end: every stage played, or the clock at 0:00. The result explains the sum (C-19). */
+/** The game's end: the clock at 0:00. The result explains how far it got and what the clock did (C-19). */
 function endGame() {
   if (game.over) return;
   game.over = true; game.paused = true; firing = false;
   store.clear(); renderResumeSlot();
-  for (let i = game.done.length; i < STAGE_TIERS.length; i++) game.done.push({ ok: false, pts: 0, stars: 0, ms: 0 });
-  const total = totalOf(), passed = passedCount(), isBest = total > (save.best || 0), used = mmss(CLOCK_MS - game.left), speed = speedPoints(game.left, passed);
-  if (isBest) { save.best = total; keep(); }
-  trackFinish({ detalle: `${total} pts · ${passed}/5 stages · ${game.done.map(d => d.ok ? d.stars : 0).join('')} stars · ${used} used · seed ${game.seed}` });
-  $('result-stamp').textContent = isBest ? L.record : game.left <= 0 ? L.timeUp : L.done;
-  $('result-score').textContent = total;
-  $('result-line').textContent = fmt(L.passed, passed);
+  if (level && game.current === level.id) game.done.push({ ok: false, out: true, tier: level.tier, ms: game.played - game.stageAt, id: level.id });
+  const n = litCount(), isBest = n > (save.best || 0), played = mmss(game.played);
+  if (isBest) { save.best = n; keep(); }
+  trackFinish({ detalle: `${n} stages lit · ${game.done.filter(d => d.skip).length} skipped · ${played} played · seed ${game.seed}` });
+  $('result-stamp').textContent = isBest && n > 0 ? L.record : L.timeUp;
+  $('result-score').textContent = n;
+  $('result-line').textContent = fmt(L.passed[n === 1 ? 0 : 1], n);
+  let k = 0;
   $('result-table').replaceChildren(
     el('thead', {}, el('tr', {}, ...L.columns.map(c => el('th', {}, c)))),
-    el('tbody', {}, ...game.done.map((d, i) => el('tr', { class: d.ok ? '' : 'no' },
-      el('td', {}, String(i + 1)), el('td', {}, L.difficulty[STAGE_TIERS[i]]),
-      el('td', { class: 'stars-td' }, d.ok ? '★'.repeat(d.stars) + '☆'.repeat(3 - d.stars) : '—'),
-      el('td', {}, d.ok ? mmss(d.ms) : '—'),
-      el('td', {}, d.ok ? `${STAGE_POINTS} + ${d.pts - STAGE_POINTS}` : '0'))),
-      el('tr', { class: 'speed' }, el('td', { colspan: 4 }, fmt(L.speed, used)), el('td', {}, `+${speed}`)),
-      el('tr', { class: 'total' }, el('td', { colspan: 4 }, L.total), el('td', {}, String(total)))));
+    el('tbody', {}, el('tr', { class: 'start' }, el('td', { colspan: 3 }, L.start), el('td', {}, mmss(START_MS))),
+      ...game.done.map(d => el('tr', { class: d.ok ? '' : 'no' },
+        el('td', {}, d.ok ? String(++k) : d.skip ? '⏭️' : '⏱️'), el('td', {}, L.difficulty[d.tier] || ''),
+        el('td', {}, mmss(d.ms)),
+        el('td', {}, d.ok ? delta(d.gain) : d.skip ? delta(-SKIP_MS) : L.out)))));
   $('result-legend').textContent = L.legend;
   $('result-best').textContent = isBest ? '' : fmt(L.yourBest, save.best);
-  // The stages left dark: how each one lit, played by itself
+  // The boards left dark (skipped, or where the clock ran out): how each one lit, played by itself
   const dark = game.done.map((d, i) => d.ok ? -1 : i).filter(i => i >= 0);
   $('solution').hidden = !dark.length; sol.level = null;
   if (dark.length) {
-    $('solution-tabs').replaceChildren(...(dark.length > 1 ? dark.map(i => el('button', { type: 'button', class: 'chip', onClick: () => solPick(i) }, fmt(L.solutionTab, i + 1))) : []));
-    solPick(dark[0]);
+    $('solution-tabs').replaceChildren(...(dark.length > 1 ? dark.map(i => el('button', { type: 'button', class: 'chip', 'data-i': String(i), onClick: () => solPick(i) }, `${game.done[i].skip ? '⏭️' : '⏱️'} ${fmt(L.solutionTab, stageOf(i))}`)) : []));
+    solPick(dark[dark.length - 1]);
   }
   $('result-share').replaceChildren(botonResultadoSolo({
-    C, emoji: manifest.emoji, juego: L.title, puntaje: `${total}/${MAX_SCORE}`, tiempo: used,
-    tarjeta: game.done.map((d, i) => `${i + 1}. ${d.ok ? '★'.repeat(d.stars) + '☆'.repeat(3 - d.stars) : '✖️'}`).join('\n'),
+    C, emoji: manifest.emoji, juego: L.title, puntaje: fmt(L.passed[n === 1 ? 0 : 1], n), tiempo: played,
+    tarjeta: game.done.filter(d => d.ok).map(d => (d.tries <= 1 && !d.hints ? '🌟' : '⭐')).join('') || '—',
     url: location.href.split('?')[0], alTocar: () => SOUND.place(), bajada: L.tagline,
   }));
-  // The rankings (D-212): signed in, the game is recorded and said in one line; not yet, the offer to make it count
+  // The rankings (D-212): the stages lit, and between two alike the one who lit the last sooner
   const table = rankingTable({ entrar: false });
   $('result-ranking').replaceChildren(table);
-  $('result-count').replaceChildren(rankingsVisibles() ? avisoPartida({ juego: GAME_ID, s: total, ms: CLOCK_MS - game.left, alAnotar: () => table.recargar(), alTocar: () => SOUND.place() }) : '');
+  $('result-count').replaceChildren(rankingsVisibles() ? avisoPartida({ juego: GAME_ID, s: n, ms: Math.round(game.litAt), alAnotar: () => table.recargar(), alTocar: () => SOUND.place() }) : '');
   $('result-exits').replaceChildren(salidasFin('lab', { lang, raiz: '../../' }));
   show('s-result');
   $('btn-again').focus({ preventScroll: true });
@@ -457,14 +468,14 @@ function endGame() {
 function size() { if (scene.size()) draw(); }
 new ResizeObserver(size).observe($('board'));
 // While a mirror of the board is dragged, it leaves its cell and floats as the ghost
-const draw = () => scene.draw({ level, mirrors: drag?.moved && drag.mirror ? mirrors.filter(m => m !== drag.mirror) : mirrors, beam, lit, hint, ghost, off, stage: game ? game.at : 0, idle: !firing });
+const draw = () => scene.draw({ level, mirrors: drag?.moved && drag.mirror ? mirrors.filter(m => m !== drag.mirror) : mirrors, beam, lit, hint, ghost, off, stage: game ? game.done.length : 0, idle: !firing });
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   const onBoard = $('s-play').classList.contains('active');
   // The game's clock: it runs while a stage is being placed and lit, and ends the game at 0:00
   if (game && !game.over && !game.paused && onBoard && !document.hidden) {
-    game.left -= dt * 1000; clock();
+    game.left -= dt * 1000; game.played += dt * 1000; clock();
     if (game.left <= 0) { game.left = 0; clock(); SOUND.fail(); endGame(); }
   }
   if (onBoard && level) {
@@ -559,7 +570,7 @@ function stepPlayback(pb, dt, onDone) {
  * The instructions' pictures (the owner, 2026-12-08): each step shows itself, animated, in a few cells of
  * the real board drawn by the game's own scene: 1 · a mirror glides in, the lantern fires, the light
  * bounces and lights the star; 2 · a mirror is dragged in, a tap turns it, it is dragged off again;
- * 3 · the five stages lit one by one against the clock, and ★★★. Under reduced motion they hold still.
+ * 3 · the clock running down and each stage lit putting time back on it. Under reduced motion they hold still.
  * Behind cover-dialogs they move into the «📖 Instrucciones» dialog with the steps, and draw while seen.
  */
 const HOW_VIEW = { c: 1, r: 2, w: 3, h: 3 };
@@ -568,9 +579,9 @@ const HOW_EMPTY = { emitter: [0, 0, 1], stars: [], rocks: [], prisms: [], portal
 const how = [];
 function howPic(i) {
   if (i === 2) {
-    const dots = el('span', { class: 'stage-dots' }, ...STAGE_TIERS.map(() => el('span'))), time = el('span', { class: 'clock' }), stars = el('b', { class: 'how-stars' });
-    const box = el('div', { class: 'how-pic how-race', 'aria-hidden': 'true' }, dots, el('span', { class: 'clock-box' }, '⏳ ', time), stars);
-    how[i] = { kind: 'race', box, dots, time, stars, t: 0 };
+    const stage = el('b', { class: 'how-stage' }), time = el('span', { class: 'clock' }), gain = el('b', { class: 'how-stars' });
+    const box = el('div', { class: 'how-pic how-race', 'aria-hidden': 'true' }, stage, el('span', { class: 'clock-box' }, '⏳ ', time), gain);
+    how[i] = { kind: 'race', box, stage, time, gain, t: 0 };
     return box;
   }
   const canvas = el('canvas', { class: 'how-pic', 'aria-hidden': 'true' });
@@ -606,13 +617,14 @@ function howDrag(h, dt) {
   if (!reducedMotion) h.scene.tick(dt);
   h.scene.draw({ level: HOW_EMPTY, mirrors: h.mirrors, floating, beam: null, lit: new Set(), stage: 1, idle: true });
 }
-/** Step 3: the five stages lit one by one while the clock runs, then ★★★. */
+/** Step 3: the clock runs down from 2:30, and each stage lit puts time back on it (+1:00), stage after stage. */
 function howRace(h, dt) {
-  const T = 5.2, t = reducedMotion ? 4 : (h.t = (h.t + dt) % T), lit = Math.min(STAGE_TIERS.length, Math.floor(t / 0.6));
-  [...h.dots.children].forEach((d, i) => { d.className = i < lit ? 'ok' : i === lit ? 'now' : ''; });
-  h.time.textContent = mmss(CLOCK_MS - Math.min(t, 3.2) * 50 * 1000);
-  const show = t >= 3.3;
-  if (show !== h.shown) { h.shown = show; h.stars.textContent = show ? '★★★' : ''; h.stars.classList.toggle('pop', show && !reducedMotion); }
+  const STEP = 1.3, N = 4, T = STEP * N + 0.8, t = reducedMotion ? STEP * 2 + 1 : (h.t = (h.t + dt) % T), n = Math.min(N, Math.floor(t / STEP));
+  // the clock as it would be: 2:30, minus the time gone, plus a minute for each stage lit so far
+  h.time.textContent = mmss(START_MS - Math.min(t, STEP * N) * 25000 + n * 60000);
+  h.stage.textContent = fmt(L.stage, n + 1);
+  const show = n > 0 && t - n * STEP < 0.7;
+  if (show !== h.shown) { h.shown = show; h.gain.textContent = show ? '+1:00' : ''; h.gain.classList.toggle('pop', show && !reducedMotion); }
 }
 
 /*
@@ -635,11 +647,12 @@ function demoFrame(dt) {
   stepPlayback(demo, dt, demoNext);
 }
 const sol = { scene: escena($('solution-canvas')), level: null, still: true };
+/** The stage number a board of the game was played as: the stages lit before it, plus one. */
+const stageOf = i => game.done.slice(0, i).filter(d => d.ok).length + 1;
 function solPick(i) {
-  const lv = game?.stages?.[i]; if (!lv) return;
-  $('solution-title').textContent = fmt(L.solutionTitle, i + 1);
-  const label = fmt(L.solutionTab, i + 1);
-  for (const b of $('solution-tabs').children) b.classList.toggle('on', b.textContent === label);
+  const d = game?.done?.[i], lv = d && POOL.find(l => l.id === d.id); if (!lv) return;
+  $('solution-title').textContent = fmt(L.solutionTitle, stageOf(i));
+  for (const b of $('solution-tabs').children) b.classList.toggle('on', b.dataset.i === String(i));
   loadPlayback(sol, lv, i);
   requestAnimationFrame(() => sol.scene.size());
 }
@@ -682,4 +695,4 @@ if (!COVER_TODAY) {
 }
 requestAnimationFrame(frame);
 // The hook for the end-to-end tests (C-14): the game's state, a tap on a cell, and the day's stages
-window.__photon = { get game() { return game; }, get level() { return level; }, get mirrors() { return mirrors; }, get beam() { return beam; }, get firing() { return firing; }, get tries() { return tries; }, get dragging() { return !!drag?.moved; }, get demo() { return demo; }, POOL, tap, fire, startGame, stagesFor };
+window.__photon = { get game() { return game; }, get level() { return level; }, get mirrors() { return mirrors; }, get beam() { return beam; }, get firing() { return firing; }, get tries() { return tries; }, get dragging() { return !!drag?.moved; }, get demo() { return demo; }, POOL, tap, fire, startGame, boardFor };

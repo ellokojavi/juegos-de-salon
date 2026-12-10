@@ -69,19 +69,30 @@ first time it shows up (the help line under the board), and nothing here needs a
   changes: it is what the player reads to fix the answer.
 - **One answer.** Every level has exactly one set of mirrors that lights every star (a mirror the beam
   never touches does not count), so a stage is solved by reading the board, not by trying.
-- **Stars for a stage:** ★★★ lit on the first Encender, ★★ on the second or third, ★ after.
-  **💡 Pista** lights the cell and the lie of one mirror of the answer that is not there yet, and costs
-  one star (the same hint asked again costs nothing more). **🏳️ Rendirse** gives the stage up with a
-  second tap within 3 s (U-15): 0 points, and the next one starts.
-- **A game** is five stages against one clock of 6:00, as Artefactos' and Tren en Vilo's:
+- **💡 Pista** lights the cell and the lie of one mirror of the answer that is not there yet, and costs
+  20 s of the clock (the same hint asked again costs nothing more). **⏭️ Saltar** skips the stage with a
+  second tap within 3 s (U-15; the first tap says «Saltar cuesta 0:30. Toca de nuevo.»): 30 s of the
+  clock, and another board of the same difficulty comes, the stage keeping its number. There is no
+  Rendirse: the game ends only at 0:00 (the owner, 2026-12-10).
+- **A game: how far you get against a clock you earn** (the owner, 2026-12-10, from a proposal: a fixed
+  five stages left an expert nothing to reach for and the ranking only told speeds apart; a fixed 7:00
+  would end a game mid-stage without drama; no clock at all would measure patience, not skill). The clock
+  starts at **2:30**; each stage lit gives **+0:45**, **+1:00** when lit on the first Encender; an Encender
+  that leaves stars dark costs **0:10**, a hint **0:20**, a skip **0:30** (`engine.js`: `START_MS`,
+  `gainOf`, `MISS_MS`, `HINT_MS`, `SKIP_MS`). Each change flies by the clock («+1:00» lime, «−0:10» pink).
+  Stages never end: each is a little harder, up to Experto, which stays (`tierFor`); new tiers above it are
+  the next step. The easy stages are lit in less than they give and the hard ones take more, so the bank
+  grows early and drains late and the game ends on its own. First numbers, to be tuned on the testers'
+  games: a normal game of 6 to 9 minutes, an expert rarely past stage 10.
 
+  | Stage | Label | Mirrors | New on the board |
   | Stage | Label | Mirrors | New on the board |
   |---|---|---|---|
   | 1 | Fácil | 2 | |
   | 2 | Fácil + | 4 | |
   | 3 | Medio | 5 | |
   | 4 | Difícil | 5 | the prism: «El prisma divide la luz en dos.» |
-  | 5 | Experto | 5 | the prism and the portals: «Entra al hoyo negro, sale por el blanco.» |
+  | 5 and on | Experto | 5 | the prism and the portals: «Entra al hoyo negro, sale por el blanco.» |
 
   The owner asked for levels «sustancialmente más difíciles» (2026-12-08): one more mirror per stage,
   fewer stars, and only the hardest boards of each tier (below). Then (same day), after playing: stages
@@ -90,12 +101,14 @@ first time it shows up (the help line under the board), and nothing here needs a
   its own target of dead ends on average (the owner): 120 for stage 2, a little under stage 4's 361 for
   stage 3; stage 5 about 390, as the one the owner played and liked.
 
-  The first game of the day draws its five stages with the day's seed, the same for everyone; «Jugar
-  otra vez» draws another five. The clock runs while placing and lighting, stops while a stage's
-  summary is open or the page is hidden, blinks pink in the last 30 s, and at 0:00 ends the game.
-- **Score** (`engine.js`): each stage passed is 10, plus 5 / 3 / 1 for its stars, plus up to 10 for
-  speed (all of it with the game done in 2:00 or less, none at 6:00, scaled by the stages passed): 85 at
-  most.
+  Each board is drawn from its tier by the game's seed and the draw's number (`boardFor`), never one
+  already played in the game while the tier has others. The first game of the day uses the day's seed, the
+  same boards for everyone; «Jugar otra vez» another. The clock runs while placing and lighting, stops
+  while a stage's summary is open or the page is hidden, blinks pink in the last 20 s, and at 0:00 ends
+  the game.
+- **Score:** the stages lit. In the ranking (`photon`, `s` the stages lit, `ms` the time played when the
+  last of them lit), between two alike the one who got there sooner. Until 2026-12-10 the score was points
+  (10 a stage, its stars, speed; 85 at most); the table held only testers' games.
 
 ## Modos
 
@@ -127,16 +140,15 @@ itself (a 👆 drags each mirror of the answer in as the game drags one on a pho
 the fingertip, lifted and leaning with the motion, its landing cell green, then let go with a pop; the owner chose
 it, 2026-12-09, over a hand on top of the mirror and a bare touch mark, because the old glide read as a browser
 effect, not a hand; the result's boards that light themselves do the same), the 💫 icon beside the title (C-22), the tagline, the language toggle, the game to resume, 💫 Empezar,
-then «📖 Instrucciones» (the three steps, each with its animated picture: a few cells of the real board drawn by `scene.js` with a `view`, a mirror gliding in and the light bouncing to a star; a mirror dragged in, turned by a tap and dragged off; and the five stages lit against the clock with ★★★; still under reduced motion; the owner, 2026-12-08) and «👤 Entrar» (signing in) side by side as dialogs
+then «📖 Instrucciones» (the three steps, each with its animated picture: a few cells of the real board drawn by `scene.js` with a `view`, a mirror gliding in and the light bouncing to a star; a mirror dragged in, turned by a tap and dragged off; and the clock running down from 2:30 while each stage lit puts «+1:00» back on it; still under reduced motion; the owner, 2026-12-08) and «👤 Entrar» (signing in) side by side as dialogs
 (`coverWithDialogs`), then **«Ranking de Fotón»** (the `photon` table: Semana · Siempre · Amigos,
 `bloqueTabla`), and the footer with the game's own comment. No 🏆 Récord pill on the cover: the ranking already says it (the owner, 2026-12-09); the best on this phone is still kept, for the result's «Tu récord» line
-→ the board (the five dots, «Etapa n de 5» and its difficulty, the clock; the stage announced big for a
-moment; the help line; the tray; ▶ Encender · 🧹 Borrar todo; ↶ Deshacer · 💡 Pista · 🏳️ Rendirse) → a summary over the
-board per stage passed (stars, tries, time, points, «Siguiente etapa ›») → the result, in C-22's order:
-the stamp, the total, the stages lit and the best; the ranking's line above the actions (`avisoPartida`:
+→ the board (the stages lit so far as «💫 n», «Etapa n» and its difficulty, the clock and what it just gained or lost; the stage announced big for a
+moment; the help line; the tray; ▶ Encender · 🧹 Borrar todo; ↶ Deshacer · 💡 Pista · ⏭️ Saltar) → a summary over the
+board per stage passed (the time it gave back, big, then tries and time, «Siguiente etapa ›») → the result, in C-22's order:
+the stamp, the stages lit and the best; the ranking's line above the actions (`avisoPartida`:
 signed in, the game's total and time are recorded in `photon`; not yet, «Crear perfil y subir mi
-puntaje»); «Jugar otra vez»; the share (`botonResultadoSolo`); the exits (`salidasFin('lab')`); then the detail (a row per
-stage, the speed, the legend; each stage left dark lighting itself with its answer, one tab each) and the
+puntaje»); «Jugar otra vez»; the share (`botonResultadoSolo`); the exits (`salidasFin('lab')`); then the detail (the 2:30 it started with, then a row per board: lit, skipped or ended by the clock, its difficulty, its time and what the clock got; the legend; each board left dark lighting itself with its answer, one tab each) and the
 ranking's table. While it is in the lab the table shows only on its own pages: it is not in `SOLO_TABLES`,
 so Rankings, the home page and the profile do not list it (D-617); its launch adds it there (D-559).
 

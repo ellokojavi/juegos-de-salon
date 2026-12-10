@@ -125,18 +125,17 @@ export function solve(level, limit = 2) {
 /** The same mirrors, whatever their order. */
 export const sameMirrors = (a, b) => canon(a) === canon(b);
 
-/** Stars for a stage: 3 lit on the first try, 2 on the second or third, 1 after; each hint takes one. */
-export const starsOf = (tries, hints = 0) => Math.max(0, (tries <= 1 ? 3 : tries <= 3 ? 2 : 1) - hints);
-
-/* A game: five stages against one clock, as Artefactos' and Tren en Vilo's */
-export const STAGES = 5, CLOCK_MS = 6 * 60 * 1000, FAST_MS = 2 * 60 * 1000;
-export const STAGE_POINTS = 10, STAR_POINTS = [0, 1, 3, 5], SPEED_POINTS = 10;
-export const MAX_SCORE = STAGES * (STAGE_POINTS + STAR_POINTS[3]) + SPEED_POINTS;
-/** A passed stage's points. */
-export const stagePoints = stars => STAGE_POINTS + STAR_POINTS[stars];
-/** The points for speed: all of them with the game done in FAST_MS or less, none at the end of the clock, scaled by the stages passed. */
-export function speedPoints(leftMs, passed) {
-  if (leftMs <= 0) return 0;
-  const k = Math.max(0, Math.min(1, leftMs / (CLOCK_MS - FAST_MS)));
-  return Math.round(SPEED_POINTS * k * passed / STAGES);
-}
+/*
+ * A game: stages without end against a clock that the player earns (the owner, 2026-12-10, after a fixed five
+ * stages left an expert nothing to reach for): it starts at 2:30; each stage lit gives 45 s back, 15 s more
+ * when lit on the first Encender; an Encender that leaves stars dark costs 10 s, a hint 20 s, skipping the
+ * stage for another of the same difficulty 30 s. The easy stages are lit in less than they give, the hard
+ * ones take more, so the bank grows early and drains late, and the game ends on its own at 0:00. The score
+ * is the stages lit; between two alike, the one who lit the last of them sooner.
+ */
+export const START_MS = 150000, LIT_MS = 45000, FIRST_TRY_MS = 15000, MISS_MS = 10000, HINT_MS = 20000, SKIP_MS = 30000;
+/** The time a stage lit gives back, by how many times Encender was tapped on it. */
+export const gainOf = tries => LIT_MS + (tries <= 1 ? FIRST_TRY_MS : 0);
+/** The difficulty (the pool's tier) of the n-th stage to light, from 0: one of each up to Experto, which stays. */
+export const TIER_AT = [1, 2, 3, 4, 5];
+export const tierFor = n => TIER_AT[Math.min(n, TIER_AT.length - 1)];
