@@ -86,14 +86,16 @@ assert.equal(trace(level({ mirrors: 4 }), [[3, 3, 0], [3, 1, 1], [0, 1, 0]]).eve
     const all = solve(L, 3);
     assert.ok(all.length === 1 && sameMirrors(all[0], L.solution), `${L.id}: one answer, not ${all.length}`);
   }
-  for (const t of STAGE_TIERS) assert.equal(perTier[t], 12, `tier ${t} has its twelve levels`);
-  assert.equal(POOL.length, 12 * STAGE_TIERS.length);
-  for (const lang of Object.keys(LOCALES)) { assert.equal(LOCALES[lang].difficulty.length, 6); assert.equal(LOCALES[lang].meet.length, 6); }
+  // twelve a tier up to Experto; more above it, where an expert spends the rest of the game
+  const PER = { 1: 12, 2: 12, 3: 12, 4: 12, 5: 12, 6: 40, 7: 20 };
+  for (const t of STAGE_TIERS) assert.equal(perTier[t], PER[t], `tier ${t} has its ${PER[t]} levels`);
+  assert.equal(POOL.length, Object.values(PER).reduce((a, b) => a + b, 0));
+  for (const lang of Object.keys(LOCALES)) { assert.equal(LOCALES[lang].difficulty.length, 8); assert.equal(LOCALES[lang].meet.length, 8); }
 }
 
 // The clock that is earned: 2:30 to start, 1:00 back for a stage lit at once, 0:45 after more tries
 assert.equal(START_MS, 150000);
 assert.equal(gainOf(1), 60000); assert.equal(gainOf(2), 45000); assert.equal(gainOf(7), 45000);
-// One stage of each difficulty up to Experto, then Experto for good
-assert.deepEqual([0, 1, 2, 3, 4, 5, 9, 40].map(tierFor), [1, 2, 3, 4, 5, 5, 5, 5]);
+// Fácil to Difícil one each, Experto and Maestro two each, then Leyenda for good
+assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 40].map(tierFor), [1, 2, 3, 4, 5, 5, 6, 6, 7, 7, 7]);
 console.log('photon engine: ok');

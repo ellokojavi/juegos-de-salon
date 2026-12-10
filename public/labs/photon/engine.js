@@ -136,6 +136,6 @@ export const sameMirrors = (a, b) => canon(a) === canon(b);
 export const START_MS = 150000, LIT_MS = 45000, FIRST_TRY_MS = 15000, MISS_MS = 10000, HINT_MS = 20000, SKIP_MS = 30000;
 /** The time a stage lit gives back, by how many times Encender was tapped on it. */
 export const gainOf = tries => LIT_MS + (tries <= 1 ? FIRST_TRY_MS : 0);
-/** The difficulty (the pool's tier) of the n-th stage to light, from 0: one of each up to Experto, which stays. */
-export const TIER_AT = [1, 2, 3, 4, 5];
+/** The difficulty (the pool's tier) of the n-th stage to light, from 0: Fácil to Difícil one each, Experto and Maestro two each, then Leyenda, which stays. */
+export const TIER_AT = [1, 2, 3, 4, 5, 5, 6, 6, 7];
 export const tierFor = n => TIER_AT[Math.min(n, TIER_AT.length - 1)];

@@ -80,8 +80,7 @@ first time it shows up (the help line under the board), and nothing here needs a
   starts at **2:30**; each stage lit gives **+0:45**, **+1:00** when lit on the first Encender; an Encender
   that leaves stars dark costs **0:10**, a hint **0:20**, a skip **0:30** (`engine.js`: `START_MS`,
   `gainOf`, `MISS_MS`, `HINT_MS`, `SKIP_MS`). Each change flies by the clock («+1:00» lime, «−0:10» pink).
-  Stages never end: each is a little harder, up to Experto, which stays (`tierFor`); new tiers above it are
-  the next step. The easy stages are lit in less than they give and the hard ones take more, so the bank
+  Stages never end: each is a little harder, up to Leyenda, which stays (`tierFor`). The easy stages are lit in less than they give and the hard ones take more, so the bank
   grows early and drains late and the game ends on its own. First numbers, to be tuned on the testers'
   games: a normal game of 6 to 9 minutes, an expert rarely past stage 10.
 
@@ -92,7 +91,16 @@ first time it shows up (the help line under the board), and nothing here needs a
   | 2 | Fácil + | 4 | |
   | 3 | Medio | 5 | |
   | 4 | Difícil | 5 | the prism: «El prisma divide la luz en dos.» |
-  | 5 and on | Experto | 5 | the prism and the portals: «Entra al hoyo negro, sale por el blanco.» |
+  | 5–6 | Experto | 5 | the prism and the portals: «Entra al hoyo negro, sale por el blanco.» |
+  | 7–8 | Maestro | 6 | the prism and the portals, one mirror more |
+  | 9 and on | Leyenda | 6 | two prisms: «Dos prismas: la luz se divide dos veces.» |
+
+  Maestro and Leyenda came with the game without end (the owner, 2026-12-10), each the hardest of the boards
+  drawn (40 and 20 of them: more of Maestro, as Leyenda's two prisms are rare, about one usable board in
+  20,000 tries). Measured, the prism and the portals with six mirrors read about as hard as Experto (386 dead
+  ends on average) and two prisms much harder (672), so the first is Maestro and the second Leyenda, the
+  other way round from the proposal. Seven mirrors took about ten times as long to draw for no more dead
+  ends, so both have six.
 
   The owner asked for levels «sustancialmente más difíciles» (2026-12-08): one more mirror per stage,
   fewer stars, and only the hardest boards of each tier (below). Then (same day), after playing: stages
