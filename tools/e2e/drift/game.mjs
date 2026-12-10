@@ -492,6 +492,18 @@ for (const width of [375, 320]) {
         cut: f.map(x => x.querySelector('.rk-n')).filter(n => n.textContent.length <= 8 && n.scrollWidth > n.clientWidth + 1).map(n => n.textContent),
         sw: document.documentElement.scrollWidth, vw: innerWidth }); })()`));
     ok(cars.cars === cars.rows && cars.left && cars.under && !cars.cut.length && cars.sw <= cars.vw, `320: cover ranking: each time's car left of it, the gap under the time, no short name cut (${JSON.stringify(cars)})`);
+    // The same on a wider phone (the owner, 2026-12-09, an iPhone 15 Pro, 393 px: the names were cut to «P…» while the gap sat beside the time)
+    await b.resize(393, 852);
+    const wide = JSON.parse(await b.evaluate(`(() => { const f = [...document.querySelectorAll('#board .rk-fila')];
+      return JSON.stringify({ rows: f.length, cars: f.filter(x => x.querySelector('.dr-car canvas')?.width > 0).length,
+        left: f.every(x => { const c = x.querySelector('.dr-car'), t = x.querySelector('.rk-puntos'); return c && c.getBoundingClientRect().right <= t.getBoundingClientRect().left; }),
+        under: f.filter(x => x.querySelector('.rk-tiempo').textContent).every(x => x.querySelector('.rk-tiempo').getBoundingClientRect().top >= x.querySelector('.rk-puntos').getBoundingClientRect().bottom - 2),
+        cut: f.map(x => x.querySelector('.rk-n')).filter(n => n.textContent.length <= 8 && n.scrollWidth > n.clientWidth + 1).map(n => n.textContent),
+        sw: document.documentElement.scrollWidth, vw: innerWidth }); })()`));
+    ok(wide.cars === wide.rows && wide.left && wide.under && !wide.cut.length && wide.sw <= wide.vw, `393: cover ranking: the gap under the time too, no short name cut (${JSON.stringify(wide)})`);
+    await b.evaluate("(e => scrollTo(0, e.getBoundingClientRect().top + scrollY - 12))(document.getElementById('board')); 1");
+    await b.shot('board-cars-393');
+    await b.resize();
     await b.evaluate("(e => scrollTo(0, e.getBoundingClientRect().top + scrollY - 12))(document.getElementById('board')); 1");
     await b.shot('board-cars-320');
     // (the week's ranking: the rivals are this week's; «Siempre», the first tab, also has other weeks' times)
