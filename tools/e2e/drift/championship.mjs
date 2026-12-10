@@ -46,9 +46,9 @@ for (const width of [502, 320]) {
     `${width}: off: the three tabs, the week's kicker and «Tu auto» as everyone has them`);
   b.flags({ 'drift-championship': 'all', 'ranking-peek': 'all' });
   await b.go(SITE + '/drift/?x');
-  ok(await b.until("document.querySelectorAll('#board .dr-ch-tabs button').length === 4 && document.querySelectorAll('#board .rk-fila').length === 4", 20000), `${width}: on: the ranking has four tabs and the round's four drivers`);
+  ok(await b.until("document.querySelectorAll('#board .dr-ch-tabs button').length === 3 && document.querySelectorAll('#board .rk-fila').length === 4", 20000), `${width}: on: the ranking has three tabs and the round's four drivers`);
   await sleep(2500);   // (the simulated drivers race the course once: the level's last step waits for them)
-  ok(await b.evaluate("[...document.querySelectorAll('#board .dr-ch-tabs button')].map(x => x.textContent).join() === 'Semana,Temporada,Progreso,Circuitos'") && await b.evaluate("document.getElementById('week-kicker').textContent === 'Esta semana · Fecha 1 de 8'"),
+  ok(await b.evaluate("[...document.querySelectorAll('#board .dr-ch-tabs button')].map(x => x.textContent).join() === 'Semana,Temporada,Circuitos'") && await b.evaluate("document.getElementById('week-kicker').textContent === 'Esta semana · Fecha 1 de 8'"),
     `${width}: the tabs by name, and the week's card says the round: its two weeks are round 1 («${await b.evaluate("document.getElementById('week-kicker').textContent")}»)`);
   const week = JSON.parse(await b.evaluate(rows));
   ok(/^🥇.*Ana 25 pts/.test(week[0]) && week[0].includes(S.clock) && /^🥈.*Luis 18 pts/.test(week[1]) && /^🥉.*Eva \(tú\) 15 pts/.test(week[2]) && /^4 .*Maximiliano 12 pts/.test(week[3]),
@@ -69,10 +69,10 @@ for (const width of [502, 320]) {
   const season = JSON.parse(await b.evaluate(rows));
   ok(/Ana 1 fecha 25$/.test(season[0]) && /Luis 1 fecha 18$/.test(season[1]) && /Eva \(tú\) 1 fecha 15$/.test(season[2]), `${width}: «Temporada»: the points added, and the rounds raced (${JSON.stringify(season)})`);
   await b.shot('championship-season-' + width);
-  // «Progreso» is the player's own (a tap on a name opens the profile instead, above)
-  await b.evaluate(tab('progreso')); await sleep(300);
+  // «Circuitos» opens with the player's own season (a tap on a name opens the profile instead, above)
+  await b.evaluate(tab('circuitos')); await sleep(300);
   const mine = await b.evaluate(`${board}.innerText.replace(/\\s+/g, ' ')`);
-  ok(/Eva/.test(mine) && /15 pts provisionales/.test(mine) && /de 4 pilotos/.test(mine), `${width}: «Progreso»: the player's own, the points still provisional («${mine.slice(0, 160)}»)`);
+  ok(/Eva/.test(mine) && /15 pts provisionales/.test(mine) && /de 4 pilotos/.test(mine), `${width}: «Circuitos»: the player's own, the points still provisional («${mine.slice(0, 160)}»)`);
   // The level reached, by name; the ace's time is nowhere (the owner, 2026-12-09)
   const readLevel = `(async () => { const { ladder } = await import('/drift/rivals.js'), E = await import('/drift/engine.js'), T = await import('/drift/tracks.js'), P = await import('/drift/pacer.js');
     const track = E.buildTrack(T.TRACKS.c07), md = P.medalsOf(P.pacerGhost(track, { level: 'expert' }), 'c07'), ace = Math.min(...(await ladder(track)).map(v => v.ghost.time));
@@ -84,14 +84,13 @@ for (const width of [502, 320]) {
   // (as the clocks read: the hundredths between the player's time and the next level's)
   const toSilver = ((Math.round(S.eva / 10) - Math.round(level.marks[1] / 10)) / 100).toFixed(2).replace('.', ',') + ' s';
   ok(level.title === 'Nivel de la marca' && level.ends[0] === 'Bronce ' + level.clocks[0] && level.ends[1] === 'Plata ' + level.clocks[1] && level.left === toSilver && level.car && level.off < 1 && level.clear && !level.buttons && !level.said && !level.aceShown,
-    `${width}: «Progreso»: the level held and the next with their times, the player's car on the line between them, what is left over it, and the ace's time not on the page (${JSON.stringify({ ...level, marks: undefined })})`);
+    `${width}: «Circuitos»: the level held and the next with their times, the player's car on the line between them, what is left over it, and the ace's time not on the page (${JSON.stringify({ ...level, marks: undefined })})`);
   m = JSON.parse(await b.evaluate(fits));
-  ok(m.over <= 0 && !m.cut.length && !m.out, `${width}: «Progreso»: nothing cut, nothing out of the panel (${JSON.stringify(m)})`);
+  ok(m.over <= 0 && !m.cut.length && !m.out, `${width}: «Circuitos» (progress): nothing cut, nothing out of the panel (${JSON.stringify(m)})`);
   await b.shot('championship-progress-' + width);
-  await b.evaluate(tab('circuitos')); await sleep(300);
   const courses = await b.evaluate(`${board}.innerText.replace(/\\s+/g, ' ')`);
-  ok(/Esta semana · fecha 1 Da puntos/i.test(courses) && courses.includes(S.clock) && /récord · .*Ana/.test(courses) && /tu mejor · puesto 3 de 4/.test(courses) && /Próxima · fecha 2 🔒 En \d días/i.test(courses) && !/Correr por el récord/.test(courses),
-    `${width}: «Circuitos»: the week's course with its record and the player's best, and the next one locked («${courses.slice(0, 200)}»)`);
+  ok(/Esta semana · fecha 1 Da puntos/i.test(courses) && courses.includes(S.clock) && /récord · .*Ana/.test(courses) && !/tu mejor/.test(courses) && /Próxima · fecha 2 🔒 Quedan \d días.*Esta semana · fecha 1/i.test(courses) && !/Correr por el récord/.test(courses),
+    `${width}: «Circuitos»: the next course first, locked, then the week's with its record (the player's best of all time left out: it is the round's time shown) («${courses.slice(0, 200)}»)`);
   ok(await b.evaluate("[...document.querySelectorAll('#board canvas.dr-ch-shape')].length === 2 && [...document.querySelectorAll('#board canvas.dr-ch-shape')].every(c => c.width > 0 && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0))"), `${width}: «Circuitos»: each course's shape drawn beside its name`);
   m = JSON.parse(await b.evaluate(fits));
   ok(m.over <= 0 && !m.cut.length && !m.out, `${width}: «Circuitos»: nothing cut, nothing out of the panel (${JSON.stringify(m)})`);
@@ -141,12 +140,12 @@ for (const width of [502, 320]) {
     return JSON.stringify({ title: lv.querySelector('.dr-ch-level-title').textContent, ends: [...lv.querySelectorAll('.dr-ch-goal-end')].map(x => x.innerText.replace(/\\s+/g, ' ').trim()), left: lv.querySelector('.dr-ch-goal-left')?.textContent ?? null,
       at: lv.querySelector('.dr-ch-goal-me').dataset.at, clear: (m => [...lv.querySelectorAll('.dr-ch-goal-end')].every(e => { const r = e.getBoundingClientRect(); return m.right <= r.left + 0.5 || m.left >= r.right - 0.5; }))(lv.querySelector('.dr-ch-goal-me').getBoundingClientRect()), car: lv.querySelector('.dr-ch-goal-me canvas')?.width > 0, off: Math.abs(mid(lv.querySelector('.dr-ch-goal-me')) - mid(lv.querySelector('.dr-ch-goal-done'))), said: lv.querySelector(':scope > .muted')?.textContent ?? null,
       clocks: [md.bronze, md.silver, md.gold].map(E.clock), marks: [md.bronze, md.silver, md.gold], aceShown: document.getElementById('screen-intro').innerText.includes(E.clock(ace)), buttons: lv.querySelectorAll('button, a').length }); })()`;
-  // (Progreso is the player's own: Eva takes Axel's, Olga's or Sole's time for each level, and the cover reloads)
+  // (the progress in «Circuitos» is the player's own: Eva takes Axel's, Olga's or Sole's time for each level, and the cover reloads)
   const levelOf = async who => { await b.evaluate(`(async () => { const S = await import('/drift/season.js'), E = await import('/drift/engine.js'), T = await import('/drift/tracks.js'), k = S.boardKeyOf(E.buildTrack(T.TRACKS.c07), 2971);
     const db = JSON.parse(localStorage.getItem('juegos-de-salon:prueba:records-db')), w = db.driftTimes[k], me = Object.keys(w).find(id => w[id].n === 'Eva'); w[me].t = w['${who}'].t;
     localStorage.setItem('juegos-de-salon:prueba:records-db', JSON.stringify(db)); return 1; })()`);
-    await b.go(SITE + '/drift/?x'); await b.until("document.querySelectorAll('#board .dr-ch-tabs button').length === 4", 20000); await sleep(2500);
-    await b.evaluate(tab('progreso')); await b.until("document.querySelector('#board .dr-ch-level')", 8000); await sleep(300); return JSON.parse(await b.evaluate(READ)); };
+    await b.go(SITE + '/drift/?x'); await b.until("document.querySelectorAll('#board .dr-ch-tabs button').length === 3", 20000); await sleep(2500);
+    await b.evaluate(tab('circuitos')); await b.until("document.querySelector('#board .dr-ch-level')", 8000); await sleep(300); return JSON.parse(await b.evaluate(READ)); };
   const shotLevel = async name => { await b.evaluate("document.querySelector('#board .dr-ch-level').scrollIntoView({ block: 'center' }); 1"); await sleep(200); await b.shot(name); };
   const aceL = await levelOf('bbbb0001'); await shotLevel('championship-level-ace-390');
   const goldL = await levelOf('bbbb0002'); await shotLevel('championship-level-gold-390');
@@ -168,17 +167,16 @@ for (const width of [502, 320]) {
   const S = JSON.parse(await b.evaluate(seed));
   b.flags({ 'drift-championship': 'all' });
   await b.go(SITE + '/drift/?x');
-  ok(await b.until("document.querySelectorAll('#board .dr-ch-tabs button').length === 4 && /Fecha 2 de 8/.test(document.getElementById('week-kicker').textContent)", 20000), `next week: the new course is round 2 («${await b.evaluate("document.getElementById('week-kicker').textContent + ' · ' + document.getElementById('week-name').textContent")}»)`);
+  ok(await b.until("document.querySelectorAll('#board .dr-ch-tabs button').length === 3 && /Fecha 2 de 8/.test(document.getElementById('week-kicker').textContent)", 20000), `next week: the new course is round 2 («${await b.evaluate("document.getElementById('week-kicker').textContent + ' · ' + document.getElementById('week-name').textContent")}»)`);
   // (390 px, the commonest phone: the player agent saw «Tempora…», 2026-12-09)
-  ok(await b.evaluate("[...document.querySelectorAll('#board .dr-ch-tabs button')].every(x => x.scrollWidth <= x.clientWidth + 1)"), `390: the four tabs keep their letters (${await b.evaluate("[...document.querySelectorAll('#board .dr-ch-tabs button')].map(x => x.scrollWidth + '/' + x.clientWidth).join()")})`);
+  ok(await b.evaluate("[...document.querySelectorAll('#board .dr-ch-tabs button')].every(x => x.scrollWidth <= x.clientWidth + 1)"), `390: the three tabs keep their letters (${await b.evaluate("[...document.querySelectorAll('#board .dr-ch-tabs button')].map(x => x.scrollWidth + '/' + x.clientWidth).join()")})`);
   ok(await b.until("!!document.querySelector('#board .rk-centro')", 8000) && /Nadie ha corrido todavía/.test(await b.evaluate(`${board}.innerText`)), 'next week: «Semana» is empty: the ranking starts again for everyone');
   await b.evaluate(tab('temporada')); await sleep(300);
   const season = JSON.parse(await b.evaluate(rows));
   ok(/Ana 1 fecha 25$/.test(season[0]) && /Eva \(tú\) 1 fecha 15$/.test(season[2]), `next week: «Temporada» keeps round 1's points (${JSON.stringify(season)})`);
-  await b.evaluate(tab('progreso')); await sleep(300);
-  const mine = await b.evaluate(`${board}.innerText.replace(/\\s+/g, ' ')`);
-  ok(/Fecha 1 Cerrada/i.test(mine) && /15 puntos/.test(mine) && /Fecha 2 En curso .*Aún sin correr esta fecha/i.test(mine), `next week: «Progreso»: round 1 closed with its points, round 2 not raced yet («${mine.slice(0, 220)}»)`);
   await b.evaluate(tab('circuitos')); await sleep(300);
+  const mine = await b.evaluate(`${board}.innerText.replace(/\\s+/g, ' ')`);
+  ok(/Esta semana · fecha 2 Da puntos .*Aún sin correr esta fecha.*Archivo · fecha 1 Sin puntos .*15 puntos/i.test(mine) && /tu mejor/.test(mine) === false, `next week: «Circuitos»: round 2 not raced yet, round 1 below it with its points («${mine.slice(0, 260)}»)`);
   ok(/Archivo · fecha 1 Sin puntos/i.test(await b.evaluate(`${board}.innerText.replace(/\\s+/g, ' ')`)) && await b.evaluate("[...document.querySelectorAll('#board .dr-ch-card .btn')].map(x => x.textContent).join() === '🏁 Correr por el récord'"), 'next week: «Circuitos»: round 1\'s course in the archive, to race for its record');
   await b.shot('championship-archive-412');
   await b.evaluate("document.querySelector('#board .dr-ch-card .btn').click(); 1"); await sleep(1200);
@@ -190,5 +188,5 @@ for (const width of [502, 320]) {
   ok(await b.evaluate("/Fecha 2 de 8/.test(document.getElementById('week-kicker').textContent) && window.__drift.stage !== 'c07'"), 'next week: back, the cover is the week\'s course again');
 }
 
-console.log(failures ? `\n✗ ${failures} check(s) failed` : '\n✓ drift championship: rounds, points, the season, progress, courses, «Tu auto» in columns');
+console.log(failures ? `\n✗ ${failures} check(s) failed` : '\n✓ drift championship: rounds, points, the season, courses with the player’s progress, «Tu auto» in columns');
 process.exit(failures ? 1 : 0);
