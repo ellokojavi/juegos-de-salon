@@ -352,7 +352,8 @@ function paintSeason(box) {
       el('span', { class: 'rk-puesto' }, chMedal(i + 1)),
       el('span', { class: 'dr-ch-who' }, name(x, x.jid === me), el('span', { class: 'dr-ch-pts' }, chPts(pointsOf(i + 1)))),
       car(x),
-      el('span', { class: 'dr-ch-time' }, el('span', { class: 'rk-puntos' }, E.clock(x.t)), el('small', { class: 'rk-tiempo' }, bare || !i ? '' : `+${chSecs(x.t - (above ? above.t : lead))}`)))))]
+      el('span', { class: 'dr-ch-time' }, el('span', { class: 'rk-puntos' }, E.clock(x.t)), // (the player's own row far down: the gap to the driver above, and it says so: «+7,72 al 12.º»)
+      el('small', { class: 'rk-tiempo' }, bare || !i ? '' : above && i > 11 ? fmt(X.gapAbove, { s: chSecs(x.t - above.t), n: i }) : `+${chSecs(x.t - lead)}`)))))]
       : [el('p', { class: 'muted rk-centro' }, X.empty)];
   } else if (CH.tab === 'temporada') {
     const done = rounds.filter(r => r.closed).length;

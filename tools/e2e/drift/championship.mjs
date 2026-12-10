@@ -119,7 +119,7 @@ for (const width of [502, 320]) {
   await sleep(2500);
   const tail = JSON.parse(await b.evaluate(`(() => { const f = [...document.querySelectorAll('#board .rk-fila')].slice(-2), t = x => x.querySelector('.rk-puntos').textContent, sec = c => { const [m, s] = c.split(':'); return m * 60 + Number(s); };
     return JSON.stringify({ places: f.map(x => x.dataset.puesto), mine: f[1].classList.contains('yo'), above: f[0].querySelector('.rk-tiempo').textContent, gap: f[1].querySelector('.rk-tiempo').textContent, real: (sec(t(f[1])) - sec(t(f[0]))).toFixed(2).replace('.', ','), sepBefore: f[0].previousElementSibling.classList.contains('rk-sep'), pts: f[1].querySelector('.dr-ch-pts').textContent }); })()`));
-  ok(tail.places.join() === '12,13' && tail.mine && tail.sepBefore && tail.above === '' && Math.abs(Number(tail.gap.replace('+', '').replace(',', '.')) - Number(tail.real.replace(',', '.'))) < 0.011 && tail.pts === '1 pt', `far down: places 12 and 13 after «⋯», the player's gap is to the driver above (${JSON.stringify(tail)})`);
+  ok(tail.places.join() === '12,13' && tail.mine && tail.sepBefore && tail.above === '' && /^\+\d+,\d\d al 12\.º$/.test(tail.gap) && Math.abs(Number(tail.gap.slice(1).split(' ')[0].replace(',', '.')) - Number(tail.real.replace(',', '.'))) < 0.011 && tail.pts === '1 pt', `far down: places 12 and 13 after «⋯», the player's gap is to the driver above (${JSON.stringify(tail)})`);
   await b.evaluate("document.getElementById('board').scrollIntoView({ block: 'start' }); scrollBy(0, -12); 1"); await sleep(200);
   await b.shot('championship-far-390');
   await b.evaluate(tab('temporada')); await sleep(300);
