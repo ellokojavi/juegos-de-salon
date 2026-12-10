@@ -417,10 +417,9 @@ bend at least («asegúrate que cada pista tenga una curva roja/cerrada al menos
     written only during their week: a closed round cannot change, and nothing new is stored. The season's table is the sum;
     level on points, whoever raced more rounds, then the better best place.
   - **The cover's ranking** gets three tabs in place of «Siempre», «Semana» and «Amigos»: «Semana» (the round's times, the
-    points each place gives, provisional until it closes), «Temporada» (the table), a tap on a name in either opening that driver's profile as in every ranking,
+    points each place gives, provisional until it closes), «Temporada» (the player's season on top, points, place and rounds raced, moved there from «Circuitos» the same day: «tiene más sentido ponerlo ahí»; then the table), a tap on a name in either opening that driver's profile as in every ranking,
     and «Circuitos». «Progreso» and «Circuitos» were two tabs listing the same rounds in opposite orders until the owner
-    merged them (2026-12-10: «al parecer, la información es redundante»): the player's season on top (points, place,
-    rounds raced), then the next course, locked, with «Quedan X días» (first, so the eighth round never waits under the
+    merged them (2026-12-10: «al parecer, la información es redundante»): the next course, locked, with «Quedan X días» (first, so the eighth round never waits under the
     seven before it), then the week's and the earlier ones, newest first, each with the player's place, time, points, how
     much faster than the round before on the same course, the level, the course's record (the player's best of all time
     only when it is not the round's time) and the button to race it for its record. The week's card says «Esta semana · Fecha N de 8».

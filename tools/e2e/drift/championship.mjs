@@ -69,11 +69,13 @@ for (const width of [502, 320]) {
   await b.evaluate(tab('temporada'));
   const season = JSON.parse(await b.evaluate(rows));
   ok(/Ana 1 fecha 25$/.test(season[0]) && /Luis 1 fecha 18$/.test(season[1]) && /Eva \(tú\) 1 fecha 15$/.test(season[2]), `${width}: «Temporada»: the points added, and the rounds raced (${JSON.stringify(season)})`);
+  const head = await b.evaluate(`${board}.innerText.replace(/\\s+/g, ' ')`);
+  ok(/Ranking de Derrape Semana Temporada Circuitos Temporada 1 .*Eva 15 puntos .*de 4 pilotos 1 de 1 fechas corridas Temporada 1 ·/i.test(head), `${width}: «Temporada»: the player's season on top, then the table («${head.slice(0, 160)}»)`);
   await b.shot('championship-season-' + width);
   // «Circuitos» opens with the player's own season (a tap on a name opens the profile instead, above)
   await b.evaluate(tab('circuitos')); await sleep(300);
   const mine = await b.evaluate(`${board}.innerText.replace(/\\s+/g, ' ')`);
-  ok(/Eva/.test(mine) && /15 pts provisionales/.test(mine) && /de 4 pilotos/.test(mine), `${width}: «Circuitos»: the player's own, the points still provisional («${mine.slice(0, 160)}»)`);
+  ok(/15 pts provisionales/.test(mine) && !/de 4 pilotos/.test(mine), `${width}: «Circuitos»: the player's own round, the points still provisional, the season's sum not here («${mine.slice(0, 160)}»)`);
   // The level reached, by name; the ace's time is nowhere (the owner, 2026-12-09)
   const readLevel = `(async () => { const { ladder } = await import('/drift/rivals.js'), E = await import('/drift/engine.js'), T = await import('/drift/tracks.js'), P = await import('/drift/pacer.js');
     const track = E.buildTrack(T.TRACKS.c07), md = P.medalsOf(P.pacerGhost(track, { level: 'expert' }), 'c07'), ace = Math.min(...(await ladder(track)).map(v => v.ghost.time));
