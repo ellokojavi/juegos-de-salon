@@ -181,3 +181,15 @@ await ok('the speed check keeps a late frame and drops a car faster than it goes
   assert.equal(realistic({ ...real, s: fast }, track, floor), false, '75 m/s held');
 });
 console.log('ok · TOP_SPEED leaves room for honest runs');
+
+{
+const M = await import('./season.js'), RV = await import('./rivals.js');
+ok('the floor stays under the ace: a run that beats the ace is never thrown out (2026-12-10)', () => {
+  const { floorOf, FLOOR } = RV;
+  const v = [{ ghost: { time: 96000 } }, { ghost: { time: 98000 } }];
+  assert.equal(floorOf(v), Math.round(96000 * FLOOR));
+  assert.equal(floorOf(v, 93000), Math.round(93000 * FLOOR), 'an ace faster than the ladder lowers the floor');
+  assert.equal(floorOf(v, 99000), Math.round(96000 * FLOOR), 'a slower ace does not raise it');
+  assert.equal(floorOf([], 93000), 0);
+});
+}

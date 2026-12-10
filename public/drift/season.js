@@ -74,6 +74,17 @@ export function standings(list) {
   return [...m.values()].sort((a, b) => b.pts - a.pts || races(b) - races(a) || top(a) - top(b) || a.n.localeCompare(b.n));
 }
 
+/**
+ * The ace's time: ACE_SHARE of the course's gold (the owner, 2026-12-10: «endurezcamos el as … un muy buen piloto
+ * debiese poder pasarlo»). It was the fastest of the 22 virtual drivers' races, which was a little slower than gold
+ * on three courses and only 0.2 s under a real player's best on Lomas Suaves; 3 % under gold is about 3 s on a
+ * course, the same on every one, and the medals' scale holds. Round 1 of season 1 keeps the old ace (`OLD_ACE`):
+ * the level Pancho reached there stays his.
+ */
+export const ACE_SHARE = 0.97;
+export const aceOf = medals => (medals ? Math.round(medals.gold * ACE_SHARE) : NaN);
+export const OLD_ACE = r => r.season === 1 && r.n === 1;
+
 export function levelOf(t, medals, ace) {
   if (!Number.isFinite(t) || !medals) return 0;
   const marks = [medals.bronze, medals.silver, medals.gold, ace];

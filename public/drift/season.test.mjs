@@ -73,3 +73,16 @@ ok('a time\'s level: bronze, silver, gold, the ace, each only past the one befor
 ok('a week\'s board key, as rivals.js writes it', () => {
   assert.equal(boardKeyOf({ id: 'c07', length: 2138.2 }, 2971), 'c07d2971-2138');
 });
+
+{
+const M = await import('./season.js'), RV = await import('./rivals.js');
+ok('the ace is 3 % under gold from round 2 of season 1; round 1 keeps the old one (the owner, 2026-12-10)', () => {
+  const { aceOf, OLD_ACE, ACE_SHARE } = M;
+  assert.equal(ACE_SHARE, 0.97);
+  assert.equal(aceOf({ bronze: 120000, silver: 105000, gold: 96900 }), 93993);
+  assert.ok(Number.isNaN(aceOf(null)));
+  assert.equal(OLD_ACE({ season: 1, n: 1 }), true);
+  assert.equal(OLD_ACE({ season: 1, n: 2 }), false);
+  assert.equal(OLD_ACE({ season: 2, n: 1 }), false);
+});
+}

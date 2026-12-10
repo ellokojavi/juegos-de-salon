@@ -56,7 +56,7 @@ import { storm } from './storm.js';
 import { loadTuning, openTuning, isTuned, save as saveView, carChanges, resetCar } from './tuning.js';
 import { ladder, floorOf, realistic, choose as chooseRivals, thisWeek, rivalsWords, ABOVE, everKey } from './rivals.js';
 import { above, mine as boardMine, ghostOf, submit as boardSubmit, carOf, rowsOf } from './board.js';
-import { SEASON, seasonAt, boardKeyOf, best as bestRows, standings, pointsOf, levelOf, LEVELS } from './season.js';
+import { SEASON, seasonAt, boardKeyOf, best as bestRows, standings, pointsOf, levelOf, LEVELS, aceOf, OLD_ACE } from './season.js';
 import { carIcon } from './board-car.js';
 import { standIns, standRows, boardRows, standPick } from './cover-board.js';
 import { jugador, leerYo } from '../assets/js/jugador.js';
@@ -136,7 +136,7 @@ function ladderFor(track) {
   return ladders.get(track.id);
 }
 async function findRivals(track) {
-  const virtual = await ladderFor(track), floor = floorOf(virtual), label = `🤖\u00a0${T.virtual}`;
+  const virtual = await ladderFor(track), floor = floorOf(virtual, aceOf(medalsFor(track))), label = `🤖\u00a0${T.virtual}`;
   const J = await jugador().catch(() => null), jid = J?.yo()?.jid || null;
   // (the week's board holds the week's runs: a record on this phone from another week does not go up)
   const kept = loadGhost(track.id, track.length), own = thisWeek(kept) ? kept : null;
@@ -194,7 +194,7 @@ async function namesFor(J, track) {
 }
 /** The board's first three (real times, and for now the stand-ins), and the player's row under them. */
 async function findBoard(track) {
-  const virtual = await ladderFor(track), floor = floorOf(virtual);
+  const virtual = await ladderFor(track), floor = floorOf(virtual, aceOf(medalsFor(track)));
   const J = await jugador().catch(() => null), jid = J?.yo()?.jid || null;
   const kept = loadGhost(track.id, track.length), own = thisWeek(kept) ? kept : null;
   const rowsOf = ever => above(J, track, null, { ever }).then(v => v.rows.filter(r => r.t >= floor)).catch(() => []);
@@ -318,7 +318,7 @@ async function findSeason() {
 function known(track) {
   if (!CH.known.has(track.id)) {
     CH.known.set(track.id, null);
-    ladderFor(track).then(v => { CH.known.set(track.id, { ace: Math.min(...v.map(x => x.ghost.time)), floor: floorOf(v) }); paintBoard(); }).catch(() => {});
+    ladderFor(track).then(v => { CH.known.set(track.id, { ace: Math.min(...v.map(x => x.ghost.time)), floor: floorOf(v, aceOf(medalsFor(track))) }); paintBoard(); }).catch(() => {});
   }
   return CH.known.get(track.id);
 }
@@ -391,7 +391,7 @@ function paintSeason(box) {
     const card = r => {
       const on = !r.closed, picked = CH.pick === r.course, rec = r.ever[0], mineAt = who ? r.ever.findIndex(x => x.jid === who) : -1;
       const b = p?.by[r.n], row = r.rows.find(x => x.jid === who), delta = deltas.get(r.n);
-      const got = b ? levelOf(b.t, medalsFor(r.track), known(r.track)?.ace) : 0, names = X.levels;
+      const got = b ? levelOf(b.t, medalsFor(r.track), OLD_ACE(r) ? known(r.track)?.ace : aceOf(medalsFor(r.track))) : 0, names = X.levels;
       const mine = !who ? null : !b ? el('p', { class: 'muted' }, r.closed ? X.missed : X.notYet) : el('div', { class: 'dr-ch-stats' },
         stat(chMedal(b.place), fmt(X.ofN, { n: b.of })),
         el('div', { class: 'dr-ch-stat' }, el('b', { class: 'dr-ch-y dr-ch-with-car' }, car(row), E.clock(b.t)), el('span', {}, X.yourTime)),
