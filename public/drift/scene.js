@@ -129,7 +129,8 @@ export function escena(canvas) {
     }
     // The lines ahead: the next one yellow, the finish chequered
     track.gates.forEach((gt, i) => {
-      if (i < g.gate || g.mode === 'done') return;
+      // (a passed gate stays standing, as in the 3D scene: the owner, 2026-12-10)
+      if (g.mode === 'done') return;
       const finish = i === track.gates.length - 1;
       ctx.save(); ctx.translate(gt.x, gt.y); ctx.rotate(gt.h);
       if (finish) for (let k = 0; k < 12; k++) { ctx.fillStyle = k % 2 ? COLOURS.finishDark : COLOURS.finishLight; ctx.fillRect(-0.6, -w / 2 + k * w / 12, 1.2, w / 12); }
