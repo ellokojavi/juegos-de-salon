@@ -90,7 +90,7 @@ for (const width of [502, 320]) {
   ok(m.over <= 0 && !m.cut.length && !m.out, `${width}: «Circuitos» (progress): nothing cut, nothing out of the panel (${JSON.stringify(m)})`);
   await b.shot('championship-progress-' + width);
   const courses = await b.evaluate(`${board}.innerText.replace(/\\s+/g, ' ')`);
-  ok(/Esta semana · fecha 1 Da puntos/i.test(courses) && courses.includes(S.clock) && /récord · .*Ana/.test(courses) && !/tu mejor/.test(courses) && /Próxima · fecha 2 🔒 Quedan \d días.*Esta semana · fecha 1/i.test(courses) && !/Correr por el récord/.test(courses),
+  ok(/Esta semana · fecha 1 Por los puntos/i.test(courses) && courses.includes(S.clock) && /récord · .*Ana/.test(courses) && !/tu mejor/.test(courses) && /Próxima · fecha 2 🔒 Quedan \d días.*Esta semana · fecha 1/i.test(courses) && !/Correr por el récord/.test(courses),
     `${width}: «Circuitos»: the next course first, locked, then the week's with its record (the player's best of all time left out: it is the round's time shown) («${courses.slice(0, 200)}»)`);
   ok(await b.evaluate("[...document.querySelectorAll('#board canvas.dr-ch-shape')].length === 2 && [...document.querySelectorAll('#board canvas.dr-ch-shape')].every(c => c.width > 0 && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0))"), `${width}: «Circuitos»: each course's shape drawn beside its name`);
   m = JSON.parse(await b.evaluate(fits));
@@ -177,7 +177,7 @@ for (const width of [502, 320]) {
   ok(/Ana 1 fecha 25$/.test(season[0]) && /Eva \(tú\) 1 fecha 15$/.test(season[2]), `next week: «Temporada» keeps round 1's points (${JSON.stringify(season)})`);
   await b.evaluate(tab('circuitos')); await sleep(300);
   const mine = await b.evaluate(`${board}.innerText.replace(/\\s+/g, ' ')`);
-  ok(/Esta semana · fecha 2 Da puntos .*Aún sin correr esta fecha.*Archivo · fecha 1 Sin puntos .*15 puntos/i.test(mine) && /tu mejor/.test(mine) === false, `next week: «Circuitos»: round 2 not raced yet, round 1 below it with its points («${mine.slice(0, 260)}»)`);
+  ok(/Esta semana · fecha 2 Por los puntos .*Aún sin correr esta fecha.*Archivo · fecha 1 Sin puntos .*15 puntos/i.test(mine) && /tu mejor/.test(mine) === false, `next week: «Circuitos»: round 2 not raced yet, round 1 below it with its points («${mine.slice(0, 260)}»)`);
   ok(/Archivo · fecha 1 Sin puntos/i.test(await b.evaluate(`${board}.innerText.replace(/\\s+/g, ' ')`)) && await b.evaluate("[...document.querySelectorAll('#board .dr-ch-card .btn')].map(x => x.textContent).join() === '🏁 Correr por el récord'"), 'next week: «Circuitos»: round 1\'s course in the archive, to race for its record');
   await b.shot('championship-archive-412');
   await b.evaluate("document.querySelector('#board .dr-ch-card .btn').click(); 1"); await sleep(1200);
