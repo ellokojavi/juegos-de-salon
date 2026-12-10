@@ -82,7 +82,7 @@ const SOUND = {
 /*
  * A game: stages without end against a clock the player earns (engine.js: 2:30 to start, each stage lit gives
  * time back, a miss, a hint or a skip costs some), each stage a little harder than the one before up to
- * Experto, which stays. Every board is drawn from its tier of the pool by the game's seed and the draw's
+ * Leyenda, which stays (engine.js's `tierFor`). Every board is drawn from its tier of the pool by the game's seed and the draw's
  * number, never one already played in the game while the tier has others; a skipped stage is drawn again at
  * the same difficulty. The first game of the day draws with the day's seed, the same boards for everyone;
  * «Jugar otra vez» another seed. The clock runs while placing and lighting, stops while a stage's summary is

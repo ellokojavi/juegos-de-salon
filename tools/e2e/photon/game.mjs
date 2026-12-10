@@ -5,8 +5,8 @@
 // (a ghost over green or red cells, a cell above a finger), a tap turns one, a drag moves it and dragging
 // it off removes it; Deshacer undoes; Borrar todo empties the board in one step Deshacer brings back; a fixed cell takes none, and neither does a full tray; a hint
 // costs 20 s; stages are lit with their answers, placed by real taps: a summary per stage that stops
-// the clock and gives time back (+1:00 at once, +0:45 after), then the next, harder up to Experto, which
-// stays; skipping asks first, costs 30 s and brings another board as hard; at 0:00 the result: the stages
+// the clock and gives time back (+1:00 at once, +0:45 after), then the next, harder up to Maestro above
+// Experto; skipping asks first, costs 30 s and brings another board as hard; at 0:00 the result: the stages
 // lit, a row per board, «Jugar otra vez», the share and the way back to the lab; the best is kept; the
 // boards left dark show how they lit; a started game resumes after a reload; in English the cover is in English;
 // at 320 px nothing scrolls sideways and the help fits one line; a clock that runs out ends the game.
@@ -190,7 +190,7 @@ await placeAnswer(L); await fire();
 ok(await summary() && await text('summary-stars') === '+1:00', 'stage 2 on the first try (with a hint): +1:00');
 await ev(`document.getElementById('btn-next').click(); 1`); await sleep(300);
 
-// Stages 3, 4, 5 and 6 on the first try: harder up to Experto, which stays
+// Stages 3, 4, 5 and 6 on the first try: harder up to Experto, twice
 for (let s = 3; s <= 6; s++) {
   L = await level();
   const tier = Math.min(s, 5);
@@ -203,14 +203,14 @@ for (let s = 3; s <= 6; s++) {
   ok(await summary() && await text('summary-stars') === '+1:00', `stage ${s} lit on the first try: +1:00`);
   await ev(`document.getElementById('btn-next').click(); 1`); await sleep(300);
 }
-ok(await text('stage') === 'Etapa 7' && await text('difficulty') === 'Experto' && await text('dots') === '💫 6', 'stage 7 is Experto too, six lit');
+ok(await text('stage') === 'Etapa 7' && await text('difficulty') === 'Maestro' && await text('dots') === '💫 6', 'stage 7 is Maestro, above Experto, six lit');
 
 // Skipping asks first (U-15), costs 30 s and brings another board as hard; the stage keeps its number
 const id7 = (await level()).id, ls = await ev(`${M}.game.left`);
 await ev(`document.getElementById('btn-skip').click(); 1`);
 ok(await text('btn-skip') === LOCALES.es.sure && await text('message') === LOCALES.es.skipAsk && (await level()).id === id7, 'Saltar asks first, and the help says what it costs');
 await ev(`document.getElementById('btn-skip').click(); 1`); await sleep(200);
-ok((await level()).id !== id7 && await text('stage') === 'Etapa 7' && await text('difficulty') === 'Experto' && await text('message') === LOCALES.es.saySkipped, 'the second tap skips: another Experto board, still stage 7');
+ok((await level()).id !== id7 && await text('stage') === 'Etapa 7' && await text('difficulty') === 'Maestro' && await text('message') === LOCALES.es.saySkipped, 'the second tap skips: another Maestro board, still stage 7');
 ok(await ev(`${M}.game.left`) <= ls - 29000, 'and the clock pays 30 s');
 
 // The clock at 0:00 ends the game: the result (C-19)

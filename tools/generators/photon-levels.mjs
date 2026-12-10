@@ -1,7 +1,8 @@
 /**
  * Fotón's pool of levels (public/labs/photon/levels.js): every level has exactly one answer.
  *
- *   node tools/generators/photon-levels.mjs [perTier=12] [seed=1]     writes the pool
+ *   node tools/generators/photon-levels.mjs [seed=1]                  writes the pool (PER levels a tier)
+ *   node tools/generators/photon-levels.mjs [seed=1] --only 6,7       draws only those tiers, keeping the pool's others as they are
  *   node tools/generators/photon-levels.mjs check                      re-verifies the pool
  *
  * Each level is built forwards from a working board: a lantern on the edge, the tier's prism and
@@ -23,14 +24,23 @@ export const TIERS = {
   3: { mirrors: 5, stars: [2, 3], rocks: [2, 12], deadEnds: 340 },
   4: { mirrors: 5, stars: [3, 4], rocks: [2, 10], prism: 1, deadEnds: 361 },
   5: { mirrors: 5, stars: [3, 4], rocks: [3, 10], prism: 1, portal: 1, deadEnds: 390 },
+  // Above Experto, for the game without end (the owner, 2026-12-10): Maestro, six mirrors with the prism and the
+  // portals (~386 dead ends, as Experto's but one mirror more); Leyenda, six mirrors and two prisms (~672). Seven
+  // mirrors took about ten times as long to draw, for no more dead ends. `stream` keeps the random stream each was
+  // first drawn with (they were drawn as 7 and 6, then swapped once measured), so the pool regenerates the same.
+  6: { mirrors: 6, stars: [3, 5], rocks: [3, 12], prism: 1, portal: 1, stream: 7 },
+  7: { mirrors: 6, stars: [3, 4], rocks: [3, 12], prism: 2, stream: 6 },
 };
+/** How many levels each tier keeps: twelve, and more above Experto, where an expert spends the rest of the game. */
+export const PER = { 1: 12, 2: 12, 3: 12, 4: 12, 5: 12, 6: 40, 7: 20 };
 /**
  * How many boards each tier draws for every level it keeps. A tier with `deadEnds` keeps the twelve in a row
  * (by dead ends) whose average is closest to it; the others keep the hardest (`hardness`). The owner,
  * 2026-12-08: stages 1–3 climb, 4 and 5 a big challenge; then 120 dead ends for stage 2, a little under
  * stage 4's 361 for stage 3; stage 5 a little over stage 4, as the one the owner played and liked (~390).
  */
-const DRAWS = { 1: 25, 2: 25, 3: 120, 4: 150, 5: 160 };
+// (Leyenda's two prisms are rare: about one usable board in 20,000 tries, so it draws fewer)
+const DRAWS = { 1: 25, 2: 25, 3: 120, 4: 150, 5: 160, 6: 40, 7: 25 };
 
 function seeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const K = (c, r) => c + r * COLS;
@@ -43,9 +53,9 @@ export function attempt(tier, rnd, spec = TIERS[tier]) {
   for (let r = 1; r < ROWS - 1; r++) { edge.push([0, r, 0], [COLS - 1, r, 2]); }
   const level = { tier, emitter: pick(edge), stars: [], rocks: [], prisms: [], portals: [], mirrors: spec.mirrors, solution: [] };
   const free = () => { const f = fixedMap(level), out = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (!f.has(K(c, r))) out.push([c, r]); return out; };
-  if (spec.prism) {
-    // on the first beam, so it is always in play
-    const cells = trace(level).cells.filter(([, , t]) => t >= 2);
+  for (let p = 0; p < (spec.prism || 0); p++) {
+    // on the beam the ones before make, so each is always in play (a second one on a branch the first splits off, or on)
+    const cells = trace(level).cells.filter(([c, r, t]) => t >= 2 && !level.prisms.some(q => Math.abs(q[0] - c) + Math.abs(q[1] - r) <= 1));
     if (!cells.length) return null;
     const [c, r] = pick(cells); level.prisms.push([c, r, int(0, 1)]);
   }
@@ -155,10 +165,15 @@ if (process.argv[2] === 'check') {
   const { POOL } = await import(OUT.href);
   process.exit(check(POOL) ? 0 : 1);
 } else if (import.meta.url === `file://${process.argv[1]}`) {
-  const per = Number(process.argv[2]) || 12, seed = Number(process.argv[3]) || 1, pool = [];
+  const seed = Number(process.argv[2]) || 1, pool = [], at = process.argv.indexOf('--only');
+  const only = at > 0 ? process.argv[at + 1].split(',').map(Number) : null;
+  const before = only ? (await import(OUT.href)).POOL : [];
   for (const tier of Object.keys(TIERS).map(Number)) {
+    // a tier not asked for keeps its levels as they are (each tier draws from its own stream, so the result is the same)
+    if (only && !only.includes(tier)) { pool.push(...before.filter(l => l.tier === tier)); continue; }
+    const per = PER[tier];
     // each tier its own stream: a change to one tier never reshuffles the others
-    const rnd = seeded(seed * 1000 + tier);
+    const rnd = seeded(seed * 1000 + (TIERS[tier].stream ?? tier));
     const seen = new Set(), drawn = [];
     let tries = 0;
     while (drawn.length < per * DRAWS[tier]) {
@@ -186,6 +201,6 @@ if (process.argv[2] === 'check') {
   }
   if (!check(pool)) process.exit(1);
   const body = pool.map(L => '  ' + JSON.stringify(L)).join(',\n');
-  fs.writeFileSync(OUT, `// Generated by tools/generators/photon-levels.mjs ${per} ${seed}: do not edit by hand. One answer each (engine.test.mjs).\nexport const POOL = [\n${body},\n];\n`);
+  fs.writeFileSync(OUT, `// Generated by tools/generators/photon-levels.mjs ${seed}: do not edit by hand. One answer each (engine.test.mjs).\nexport const POOL = [\n${body},\n];\n`);
   console.log(`wrote ${pool.length} levels`);
 }
