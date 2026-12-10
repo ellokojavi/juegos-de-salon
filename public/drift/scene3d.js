@@ -1251,10 +1251,9 @@ export function escena3d(canvas) {
       R.upload(dyn.marks, m);
       R.draw(dyn.marks, { lit: 0, depth: false });
     }
-    // The gates ahead: the next one yellow, the later ones white, the finish chequered (a passed one is
-    // behind the camera, or just over it: not drawn)
+    // The gates: the next one yellow, the others white, the finish chequered. A passed one stays standing
+    // (the owner, 2026-12-10: one that vanished as the car went under it «se ve falso»)
     g.track.gates.forEach((gt, i) => {
-      if (i < g.gate) return;
       const finish = i === g.track.gates.length - 1;
       R.draw(gateBufs[i], { tint: finish ? [1, 1, 1, 1] : i === g.gate ? [...rgb(COLOURS.gateNext), 1] : [1, 1, 1, 0.85], lit: 0 });
     });
