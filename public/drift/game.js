@@ -349,6 +349,19 @@ function paintSeason(box) {
   const firstAnd = (rows, row) => { const i = rows.findIndex(x => x.jid === me); return [...rows.slice(0, 10).map((x, k) => row(x, k)),
     // («⋯» only where places are skipped: eleventh and twelfth follow the tenth)
     ...(i >= 10 ? [...(i > 11 ? [el('div', { class: 'rk-sep', 'aria-hidden': 'true' }, '⋯')] : []), ...(i > 10 ? [row(rows[i - 1], i - 1, null, i > 11)] : []), row(rows[i], i, rows[i - 1])] : [])]; };
+  // The player's season (points, place, rounds raced): the head of «Temporada» (the owner, 2026-12-10: «tiene más
+  // sentido ponerlo ahí»), the table it sums right under it
+  const who = me, i = table.findIndex(p => p.jid === who), p = table[i], days = daysToNextCourse(Date.now());
+  let top = null;
+  if (who) {
+    const lastRow = [...rounds].reverse().map(r => r.rows.find(x => x.jid === who)).find(Boolean) || rounds.map(r => r.ever.find(x => x.jid === who)).find(Boolean);
+    const shown = lastRow || { jid: who, n: who === me ? leerYo()?.n || '' : '', co: who === me ? leerYo()?.co || '' : '', ...(who === me ? carOf(livery()) : {}) };
+    const runs = p ? Object.keys(p.by).length : 0;
+    top = el('div', { class: 'dr-ch-me' },
+      el('div', { class: 'dr-ch-me-top' }, el('span', { class: 'dr-car dr-ch-bigcar', 'aria-hidden': 'true' }, carIcon(shown, chNamed(shown), (globalThis.devicePixelRatio || 1) * 2.3)),
+        el('div', { class: 'dr-week-text' }, el('span', { class: 'dr-week-kicker' }, fmt(X.seasonKicker, { s: d.season })), el('span', { class: 'dr-week-name' }, chNamed(shown)))),
+      el('div', { class: 'dr-ch-stats' }, stat(p ? `${p.pts}` : '0', p?.pts === 1 ? X.point : X.points, 'dr-ch-y'), stat(p ? chMedal(i + 1) : '–', table.length === 1 ? X.ofOne : fmt(X.ofDrivers, { n: table.length })), stat(fmt(X.nOf, { a: runs, b: rounds.length }), X.racesRun)));
+  }
   let view = [];
   if (CH.tab === 'semana') {
     const lead = live.rows[0]?.t;
@@ -361,7 +374,7 @@ function paintSeason(box) {
       : [el('p', { class: 'muted rk-centro' }, X.empty)];
   } else if (CH.tab === 'temporada') {
     const done = rounds.filter(r => r.closed).length;
-    view = [el('p', { class: 'muted dr-ch-note' }, fmt(live.rows.length ? X.seasonNoteLive : X.seasonNote, { s: d.season, done, of: SEASON.rounds })),
+    view = [top, el('p', { class: 'muted dr-ch-note' }, fmt(live.rows.length ? X.seasonNoteLive : X.seasonNote, { s: d.season, done, of: SEASON.rounds })),
       table.length ? el('div', { class: 'rk-lista', 'aria-live': 'polite' }, firstAnd(table, (p, i) => { const n = Object.keys(p.by).length; return el('div', { class: 'rk-fila dr-ch-fila' + (p.jid === me ? ' yo' : ''), 'data-jid': p.jid || '', 'data-puesto': i + 1 },
         el('span', { class: 'rk-puesto' }, chMedal(i + 1)), name(p, p.jid === me),
         el('small', { class: 'rk-tiempo dr-ch-runs' }, n === 1 ? X.race : fmt(X.races, { n })),
@@ -369,19 +382,8 @@ function paintSeason(box) {
         : el('p', { class: 'muted rk-centro' }, X.empty)];
   } else {
     // «Circuitos»: the player's progress and the courses in one list (the owner, 2026-12-10: «combinar progreso y
-    // circuitos en un solo tab»): the season's sum on top, then a card a round, the newest first, with what the
+    // circuitos en un solo tab»): a card a round, the newest first (the season's sum went to «Temporada»), with what the
     // player did in it (place, time, points, level), the course's record, and the button to race it again
-    const who = me, i = table.findIndex(p => p.jid === who), p = table[i], days = daysToNextCourse(Date.now());
-    let top = null;
-    if (who) {
-        const lastRow = [...rounds].reverse().map(r => r.rows.find(x => x.jid === who)).find(Boolean) || rounds.map(r => r.ever.find(x => x.jid === who)).find(Boolean);
-        const shown = lastRow || { jid: who, n: who === me ? leerYo()?.n || '' : '', co: who === me ? leerYo()?.co || '' : '', ...(who === me ? carOf(livery()) : {}) };
-        const runs = p ? Object.keys(p.by).length : 0;
-        top = el('div', { class: 'dr-ch-me' },
-          el('div', { class: 'dr-ch-me-top' }, el('span', { class: 'dr-car dr-ch-bigcar', 'aria-hidden': 'true' }, carIcon(shown, chNamed(shown), (globalThis.devicePixelRatio || 1) * 2.3)),
-            el('div', { class: 'dr-week-text' }, el('span', { class: 'dr-week-kicker' }, fmt(X.seasonKicker, { s: d.season })), el('span', { class: 'dr-week-name' }, chNamed(shown)))),
-          el('div', { class: 'dr-ch-stats' }, stat(p ? `${p.pts}` : '0', p?.pts === 1 ? X.point : X.points, 'dr-ch-y'), stat(p ? chMedal(i + 1) : '–', table.length === 1 ? X.ofOne : fmt(X.ofDrivers, { n: table.length })), stat(fmt(X.nOf, { a: runs, b: rounds.length }), X.racesRun)));
-    }
     // (the change against the round before on the same course, worked out in the season's order)
     const deltas = new Map();
     let before = null;
@@ -431,7 +433,7 @@ function paintSeason(box) {
       el('div', { class: 'dr-ch-top' }, el('span', { class: 'dr-week-kicker' }, fmt(X.next, { n: d.next.n })), el('span', { class: 'chip' }, days === 1 ? X.inOneDay : fmt(X.inDays, { n: days }))),
       head(builtOf(TRACKS[d.next.course])), el('p', { class: 'muted' }, X.nextNote)) : null;
     // (the next course first, then the newest round: the eighth never waits under the seven before it, the owner, 2026-12-10)
-    view = [top, el('p', { class: 'muted dr-ch-note' }, X.coursesNote), next, ...[...rounds].reverse().map(card)].filter(Boolean);
+    view = [el('p', { class: 'muted dr-ch-note' }, X.coursesNote), next, ...[...rounds].reverse().map(card)].filter(Boolean);
   }
   box.replaceChildren(title, tabs, el('div', { class: 'dr-ch-view' }, ...view.filter(Boolean)));
   for (const [c, track] of shapes) outline(c, track);
