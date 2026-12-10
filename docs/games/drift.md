@@ -563,7 +563,7 @@ no laps, no squares on the screen.
   compares it with that round's ace (season.js `levelOf`, the level the Circuitos tab shows: 3 % under gold,
   the old ace on round 1 of season 1) and the course's floor; a closed round's answer is kept on the phone
   (`juegos-de-salon:drift:aces`). It is unlocked, never put on the car (the owner: «que lo pueda escoger,
-  no que quede preseleccionado»); the cover opens «Tu auto» once with «🏆 ¡Le ganaste al As! …».
+  no que quede preseleccionado»); the cover opens «Tu auto» once with «🏆 ¡Llegaste al nivel As! …».
   The champion's run must be one the car could have driven (the owner, 2026-12-05): its run on the board
   (`driftGhosts`) passes rivals.js `realistic` with the floor of the course's virtual drivers, as the
   rivals' runs do; a time that does not is passed over for the next of the ten fastest. The board is
