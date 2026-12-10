@@ -326,7 +326,7 @@ const chNamed = r => [bandera(r.co), r.n].filter(Boolean).join(' ');
 const chMedal = place => ['🥇', '🥈', '🥉'][place - 1] || `${place}`;
 const chSecs = ms => new Intl.NumberFormat(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(ms) / 1000);
 const chPts = n => (n === 1 ? T.ch.pt : fmt(T.ch.pts, { n }));
-/** The ranking panel with the championship on: «Semana» (the round's times and the points each place gives), «Temporada» (the sum), «Progreso» (a player's rounds) and «Circuitos» (the week's, the earlier ones to race for their record, the next). */
+/** The ranking panel with the championship on: «Semana» (the round's times and the points each place gives), «Temporada» (the sum) and «Circuitos» (the player's season, then the next course, the week's and the earlier ones to race for their record, each with what the player did in it). */
 function paintSeason(box) {
   const X = T.ch, d = CH.data, shapes = [];
   const tabs = el('div', { class: 'rk-seg dr-ch-tabs', role: 'tablist' }, [['semana', X.tabWeek], ['temporada', X.tabSeason], ['circuitos', X.tabCourses]].map(([k, label]) => el('button', {
