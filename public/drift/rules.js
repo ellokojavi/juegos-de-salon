@@ -95,7 +95,7 @@ const EN = {
       seasonKicker: 'Season {s}', points: 'points', point: 'point', ofDrivers: 'of {n} drivers', ofOne: 'of 1 driver', racesRun: 'rounds raced', nOf: '{a} of {b}', mine: 'See mine',
       round: 'Round {n}', closed: 'Closed', live: 'Under way', yourTime: 'time', provisionalShort: 'provisional pts', provisionalOne: 'provisional pt',
       faster: '{s} s faster than in round {n}', slower: '{s} s slower than in round {n}', missed: 'Round not raced · 0 pts', notYet: 'Not raced yet this round', noProfile: 'Sign in with your profile to see your progress.',
-      levels: ['Bronze', 'Silver', 'Gold', 'Ace'], levelTitle: 'Level of the time', levelAt: 'Level {a} · lower the time to reach {b}', levelGold: 'Gold level · one secret level left: Ace', levelTop: 'Ace level: faster than the game\'s best driver', levelNone: 'No level yet · first: {b}',
+      levels: ['Bronze', 'Silver', 'Gold', 'Ace'], levelTitle: 'Your time\'s level', levelAt: 'Level {a} · lower the time to reach {b}', levelGold: 'Gold level · one secret level left: Ace', levelTop: 'Ace level: faster than the game\'s best driver', levelNone: 'No level yet · first: {b}',
       coursesNote: 'Only the week\'s course gives points. The earlier ones stay open to race for the record.', givesPoints: 'Gives points', noPoints: 'No points', picked: 'Chosen',
       thisWeek: 'This week · round {n}', archive: 'Archive · round {n}', next: 'Next · round {n}', inDays: '🔒 In {n} days', inOneDay: '🔒 Tomorrow', nextNote: 'It opens for everyone with an empty ranking.',
       record: 'record · {name}', yourBest: 'your best · place {a} of {b}', noMark: 'no time yet', raceRecord: '🏁 Race for the record', backToWeek: '↩ Back to the week\'s course' },
