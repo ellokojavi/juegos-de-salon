@@ -465,7 +465,10 @@ export function pool(kind = 'c', size = POOL) {
 /** The difficulty band's share the venues are drawn inside of, at each end (drift-difficulty.mjs `outside`). */
 const DRAW_MARGIN = 0.15;
 export const LAYOUT = {
-  desert: { n: [5, 7], radii: [45, 50, 58, 66, 75], red: [32, 36, 40], redAng: [70, 110], ang: [50, 120], right: [40, 90], most: 150, short: [20, 40], plain: [90, 150], long: 0.45, longLen: [170, 240], ess: 0.3, chicane: 0, sweeper: 0.3, sweepR: [350, 500], sweepLen: [150, 200], forceChicane: 0, forceSweeper: 0.95, hairpins: 0, tighten: 0.2 },
+  // (the desert longer since 2026-12-09, the owner: its ace raced it in 1:15, «similar al de lomas suaves», 1:35, without it
+  // getting easier: more bends, a hairpin, a chicane at times, longer straights, narrows on them, taller dunes;
+  // until then n [5, 7], no hairpin nor chicane, plain [90, 150], longLen [170, 240])
+  desert: { n: [6, 7], radii: [45, 50, 58, 66, 75], red: [32, 36, 40], redAng: [70, 110], ang: [50, 120], right: [40, 90], most: 150, short: [20, 40], plain: [105, 165], long: 0.45, longLen: [200, 270], ess: 0.3, chicane: 0.1, sweeper: 0.3, sweepR: [350, 500], sweepLen: [150, 200], forceChicane: 0.5, forceSweeper: 0.95, hairpins: 1, tighten: 0.2 },
   lakes: { n: [11, 14], radii: [55, 65, 75, 90], red: [32, 36, 38], redAng: [60, 100], ang: [40, 100], short: [4, 18], plain: [12, 45], long: 0.08, longLen: [100, 140], ess: 0.85, chicane: 0, sweeper: 0.5, sweepR: [300, 400], forceChicane: 0, forceSweeper: 0, hairpins: 0, tighten: 0.3 },
   city: { n: [8, 11], radii: [46, 50, 56, 62], red: [30, 34, 38], redAng: [80, 95], ang: [70, 95], short: [30, 55], plain: [35, 80], long: 0.25, longLen: [120, 170], ess: 0.5, chicane: 0.4, chicaneR: [45, 55], sweeper: 0, forceChicane: 1, forceSweeper: 0, hairpins: 0, tighten: 0 },
   woods: { n: [16, 20], radii: [56, 60, 64, 68], red: [32, 36, 40], redAng: [60, 100], ang: [30, 55], right: [30, 50], short: [2, 8], plain: [4, 12], long: 0.04, longLen: [60, 90], ess: 0.9, chicane: 0, sweeper: 0, forceChicane: 0, forceSweeper: 0, hairpins: 2, tighten: 0.2 },
@@ -584,6 +587,23 @@ function lakeBridge(stage) {
   return best && best.d < 60 ? { s: best.s, len: EXTRA.bridge } : null;
 }
 
+/**
+ * The desert's narrows (the owner, 2026-12-09: «angosturas de pista»): the road eases to a bridge's width on up to
+ * two of its longest straights, mid-straight, away from the start, the lines and each other.
+ */
+function duneNarrows(stage) {
+  const t = E.buildTrack({ ...stage, relief: false }), gap = (a, b) => { const d = Math.abs(a - b); return Math.min(d, t.length - d); };
+  const out = [];
+  for (const st of straights(t, 1 / 300).filter(st => st.to - st.from >= EXTRA.bridgeRun + 40).sort((a, b) => (b.to - b.from) - (a.to - a.from))) {
+    const s = Math.round((st.from + st.to) / 2);
+    if (s < EXTRA.from || s > t.length - EXTRA.end || t.gates.some(g => gap(g.s, s) <= EXTRA.gate) || out.some(o => gap(o.s, s) < EXTRA.apart)) continue;
+    if ((stage.ramps || []).some(r => gap(r.s, s) < 90)) continue;
+    out.push({ s, len: EXTRA.bridge });
+    if (out.length === 2) break;
+  }
+  return out;
+}
+
 /** A city's underpass: a straight stretch of TUNNEL.len m, away from the start, the lines and the other things. */
 export const TUNNEL = { len: 26, run: 70 };
 function tunnel(stage, rnd) {
@@ -649,7 +669,7 @@ export function venueCircuit(setting, n, tries = 400) {
     const P = PROFILES[PROFILE_OF[setting]];
     if ((t.length < P.lap[0] || t.length > P.lap[1]) && no(`${setting} len ` + Math.round(t.length / 100) * 100)) continue;
     if (!clear(t, P.clear ?? 30 + P.width * 1.5) && no(`${setting} clear`)) continue;
-    if (setting === 'desert') { const r = ramp(stage, rnd); if (r.length) stage.ramps = r; }
+    if (setting === 'desert') { const r = ramp(stage, rnd); if (r.length) stage.ramps = r; const nw = duneNarrows(stage); if (nw.length) stage.narrow = nw; }
     if (setting === 'city') { const tn = tunnel(stage, rnd); if (tn.length) stage.tunnels = tn; }
     if (setting === 'lakes') { const b = lakeBridge(stage); if (b) stage.narrow = [b]; }
     if (setting === 'woods') { const x = extras(stage, rnd); if (x.fords) stage.fords = x.fords; }

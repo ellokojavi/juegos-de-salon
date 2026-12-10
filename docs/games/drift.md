@@ -397,7 +397,7 @@ bend at least («asegúrate que cada pista tenga una curva roja/cerrada al menos
 |---|---|---|---|---|
 | Setting, hour | `desert`, dawn | `lakes`, golden hour | `city`, night | `woods`, day |
 | The road | 14 m of dirt, loose sand beside it (drags 3.2 ×) | 12 m of tarmac, a bridge over the lake | 11 m of tarmac, more grip (1.12), concrete walls, an underpass | 9.5 m of earth |
-| Its layout | 5 to 7 bends, long straights into hard corners, a sweeper, crests to fly | 12 to 16 bends linked, hills twice the rally's | 8 to 13 sharp corners near 90°, a chicane, flat | S after S, two hairpins and a red bend, low hills |
+| Its layout | 6 to 7 bends with a hairpin, long straights into hard corners, narrows on them, a sweeper, dunes up to 14 m and crests to fly | 12 to 16 bends linked, hills twice the rally's | 8 to 13 sharp corners near 90°, a chicane, flat | S after S, two hairpins and a red bend, low hills |
 | Beside it | cactus, rocks, dunes; crowds at the jumps | conifers, reeds, the lake; crowds on the shore | lamp posts both sides, buildings with lit windows and neon, a skyline | dense oaks and pines; crowds in clearings |
 
 - **A profile each** (`profiles.js`): the road's numbers (width, grip, sand, easing), the relief (tallest hill,
@@ -407,6 +407,12 @@ bend at least («asegúrate que cada pista tenga una curva roja/cerrada al menos
   rules, and every course with a red pace note (grade 1).
 - **The generator** draws each venue by its `LAYOUT` (`drift-tracks.mjs --venues`, into `circuits-venues.js`);
   `--check` checks them with the rest.
+- **Médanos del Alba as long as Lomas Suaves** (the owner, 2026-12-09: its ace raced it in 1:15, «que el valor del tiempo
+  del as sea similar al de lomas suaves», 1:35, «cuidado con que al agrandarla la pista quede muy fácil … angosturas,
+  curvas cerradas, lomas»): a lap of 2 000 to 2 200 m (1 600 to 1 950 before), a hairpin, a chicane most laps,
+  longer straights with two narrows (`duneNarrows`), dunes up to 14 m (9 before). v01 is now 2 065 m: the ace 1:33.6
+  (Lomas Suaves 1:35.0), 6.3 tight bends a minute and 4.1 hits for the intermediate (Lomas 5 and 2.8). Only v01 was
+  written again: a full `--venues` today also redraws Lago Dorado, which was left as it was.
 - **Medals per course** (`medals.js`, by `drift-medals.mjs`): gold is the expert's time; silver and bronze are
   shares of it solved so the intermediate scores 81 and the novice 70 on average over 120 seeds, on every course
   (the 40, the specials, Mercer, the venues). `medals.test.mjs` checks 24 other seeds: on each of the 🔧 panel's
