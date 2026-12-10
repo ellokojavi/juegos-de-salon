@@ -508,10 +508,15 @@ body.jugando.dr-turned {
 .dr-ch-y { color: var(--yellow); }
 .dr-ch-delta { font-size: var(--fs-85); }
 /* A time's level: the levels reached lit, never their times (the owner, 2026-12-09: the ace's time is not shown) */
-.dr-ch-level { display: grid; gap: var(--s-6); font-size: var(--fs-75); }
-.dr-ch-level-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-4); }
-.dr-ch-level-bar span { text-align: center; font: 900 var(--fs-75) var(--font-body); padding: var(--s-4) 0; border-radius: var(--r-pill); background: var(--well-deep); color: var(--muted); }
-.dr-ch-level-bar span.on { background: linear-gradient(180deg, var(--yellow), var(--orange)); color: var(--ink-on-yellow); }
+/* A thin bar of steps with their names under it, nothing that reads as a button (the owner, 2026-12-10) */
+.dr-ch-level { display: grid; gap: var(--s-6); font-size: var(--fs-75); padding-top: var(--s-10); border-top: 1px solid var(--glass-border); }
+.dr-ch-level-title { font: 900 var(--fs-75) var(--font-body); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.dr-ch-level-bar { display: grid; grid-template-columns: repeat(var(--steps, 3), 1fr); gap: var(--s-4); }
+.dr-ch-level-bar span { display: grid; gap: var(--s-4); font: 800 var(--fs-75) var(--font-body); color: var(--muted); }
+.dr-ch-level-bar i { display: block; height: 6px; border-radius: var(--r-pill); background: var(--well-deep); }
+.dr-ch-level-bar span.on { color: var(--ink); }
+.dr-ch-level-bar span.on i { background: linear-gradient(90deg, var(--yellow), var(--orange)); }
+.dr-ch-level-bar .dr-ch-level-secret:not(.on) i { background: none; border: 1px dashed var(--glass-border); height: 4px; }
 /* Four tabs in a 390 px phone's panel: closer, so «Temporada» keeps its letters (the player agent, 2026-12-09: «Tempora…») */
 @media (max-width: 430px) { .dr-ch-tabs button { font-size: var(--fs-75); padding-inline: var(--s-2); overflow: visible; } }
 /* A narrow phone: the four tabs two by two, tighter rows and cards, so nothing is cut */

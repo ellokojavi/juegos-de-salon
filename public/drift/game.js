@@ -340,16 +340,20 @@ function paintSeason(box) {
   const car = x => el('span', { class: 'dr-car', 'aria-hidden': 'true' }, carIcon(x, chNamed(x)));
   const stat = (big, small, cls = '') => el('div', { class: 'dr-ch-stat' }, el('b', { class: cls }, big), el('span', {}, small));
   const head = track => { const c = el('canvas', { class: 'dr-week-shape dr-ch-shape', 'aria-hidden': 'true' }); shapes.push([c, track]); return el('div', { class: 'dr-ch-head' }, c, el('div', { class: 'dr-ch-name' }, courseName(track.id) || '')); };
-  // The first ten and, further down, the player's own row
-  const firstAnd = (rows, row) => { const i = rows.findIndex(x => x.jid === me); return [...rows.slice(0, 10).map((x, k) => row(x, k)), ...(i >= 10 ? [el('div', { class: 'rk-sep', 'aria-hidden': 'true' }, '⋯'), row(rows[i], i)] : [])]; };
+  // The first ten and, further down, the player's own row with the driver just above it: whom to pass, and by how
+  // much (the owner, 2026-12-10: «agrega el piloto de arriba»); `row(x, i, above)` gets that driver for the own row
+  const firstAnd = (rows, row) => { const i = rows.findIndex(x => x.jid === me); return [...rows.slice(0, 10).map((x, k) => row(x, k)),
+    // («⋯» only where places are skipped: eleventh and twelfth follow the tenth)
+    ...(i >= 10 ? [...(i > 11 ? [el('div', { class: 'rk-sep', 'aria-hidden': 'true' }, '⋯')] : []), ...(i > 10 ? [row(rows[i - 1], i - 1, null, i > 11)] : []), row(rows[i], i, rows[i - 1])] : [])]; };
   let view = [];
   if (CH.tab === 'semana') {
     const lead = live.rows[0]?.t;
-    view = live.rows.length ? [el('p', { class: 'muted dr-ch-note' }, X.provisional), el('div', { class: 'rk-lista', 'aria-live': 'polite' }, firstAnd(live.rows, (x, i) => el('div', { class: 'rk-fila dr-ch-fila dr-ch-fila--week' + (x.jid === me ? ' yo' : ''), 'data-puesto': i + 1 },
+    view = live.rows.length ? [el('p', { class: 'muted dr-ch-note' }, X.provisional), el('div', { class: 'rk-lista', 'aria-live': 'polite' }, firstAnd(live.rows, (x, i, above, bare) => el('div', { class: 'rk-fila dr-ch-fila dr-ch-fila--week' + (x.jid === me ? ' yo' : ''), 'data-puesto': i + 1 },
       el('span', { class: 'rk-puesto' }, chMedal(i + 1)),
       el('span', { class: 'dr-ch-who' }, name(x, x.jid === me), el('span', { class: 'dr-ch-pts' }, chPts(pointsOf(i + 1)))),
       car(x),
-      el('span', { class: 'dr-ch-time' }, el('span', { class: 'rk-puntos' }, E.clock(x.t)), el('small', { class: 'rk-tiempo' }, i ? `+${chSecs(x.t - lead)}` : '')))))]
+      el('span', { class: 'dr-ch-time' }, el('span', { class: 'rk-puntos' }, E.clock(x.t)), // (the player's own row far down: the gap to the driver above, and it says so: «+7,72 al 12.º»)
+      el('small', { class: 'rk-tiempo' }, bare || !i ? '' : above && i > 11 ? fmt(X.gapAbove, { s: chSecs(x.t - above.t), n: i }) : `+${chSecs(x.t - lead)}`)))))]
       : [el('p', { class: 'muted rk-centro' }, X.empty)];
   } else if (CH.tab === 'temporada') {
     const done = rounds.filter(r => r.closed).length;
@@ -384,8 +388,14 @@ function paintSeason(box) {
             el('div', { class: 'dr-ch-stat' }, el('b', { class: 'dr-ch-y dr-ch-with-car' }, car(row), E.clock(b.t)), el('span', {}, X.yourTime)),
             stat(`${b.pts}`, r.closed ? (b.pts === 1 ? X.point : X.points) : (b.pts === 1 ? X.provisionalOne : X.provisionalShort))),
           delta !== null && delta !== 0 ? el('p', { class: 'muted dr-ch-delta' }, fmt(delta > 0 ? X.faster : X.slower, { s: chSecs(delta), n: prev })) : null,
-          el('div', { class: 'dr-ch-level' }, el('div', { class: 'dr-ch-level-bar' }, LEVELS.map((_, k) => el('span', { class: k < got ? 'on' : '' }, names[k]))),
-            el('span', { class: 'muted' }, got >= LEVELS.length ? X.levelTop : got ? fmt(X.levelAt, { a: names[got - 1], b: names[got] }) : fmt(X.levelNone, { b: names[0] }))));
+          // The time's level, a thin bar and not buttons (the owner, 2026-12-10: «¿qué son estos botones?»): bronze, silver
+          // and gold for everyone; the ace only shows to whoever has reached gold («¿vale la pena usar As si nadie
+          // llegará ahí?»: a secret last level, so gold reads as the top for the rest)
+          (() => { const shown = got >= 3 ? LEVELS.length : 3;
+            return el('div', { class: 'dr-ch-level', role: 'img', 'aria-label': `${X.levelTitle}: ${got ? names[got - 1] : '–'}` },
+              el('span', { class: 'dr-ch-level-title' }, X.levelTitle),
+              el('div', { class: 'dr-ch-level-bar', style: `--steps:${shown}` }, names.slice(0, shown).map((n, k) => el('span', { class: (k < got ? 'on' : '') + (k === 3 ? ' dr-ch-level-secret' : '') }, el('i', {}), n))),
+              el('span', { class: 'muted' }, got >= LEVELS.length ? X.levelTop : got === 3 ? X.levelGold : got ? fmt(X.levelAt, { a: names[got - 1], b: names[got] }) : fmt(X.levelNone, { b: names[0] }))); })());
       });
       view = [top, ...(CH.who && me && CH.who !== me ? [el('button', { type: 'button', class: 'rk-link dr-ch-mine', onClick: () => { SFX.tap(); CH.who = null; paintBoard(); } }, X.mine)] : []), ...cards];
     }
