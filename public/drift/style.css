@@ -369,15 +369,16 @@ body.jugando.dr-turned .dr-tune { max-height: 85vw; max-height: 85dvw; }
 /* The week's course on the cover, one card (the owner, 2026-12-04: «que le dé prominencia al mapa … usar el
    alto de las dos líneas para renderear el circuito a la izquierda»): the shape large on the left, as tall as
    the text; on the right a small «Esta semana», the name in the display face, whom you race and the record */
-.dr-week { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; gap: var(--s-14); text-align: left; padding: var(--s-10) var(--s-14); border-radius: var(--r-16); background: var(--well); border: 1px solid var(--glass-border); }
+.dr-week { position: relative; display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; gap: var(--s-14); text-align: left; padding: var(--s-10) var(--s-14); border-radius: var(--r-16); background: var(--well); border: 1px solid var(--glass-border); }
 .dr-week[hidden] { display: none; }
+.dr-week:has(.dr-week-next:not(:empty)) { padding-top: var(--s-16); }
 .dr-week--plain { grid-template-columns: minmax(0, 1fr); }
 .dr-week-shape { width: 5.5rem; height: 5.5rem; filter: drop-shadow(0 0 8px rgb(var(--yellow-rgb) / 0.45)); }
 .dr-week-shape[hidden] { display: none; }
 .dr-week-text { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
 .dr-week-kicker { font: 900 var(--fs-75) var(--font-body); text-transform: uppercase; letter-spacing: 0.08em; color: var(--cyan); }
-.dr-week-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-4) var(--s-8); }
-.dr-week-next { font: 800 var(--fs-75) var(--font-body); color: var(--ink); padding: var(--s-2) var(--s-8); border-radius: var(--r-pill); background: rgb(var(--cyan-rgb) / 0.12); border: 1px solid rgb(var(--cyan-rgb) / 0.45); white-space: nowrap; }
+/* (the next course's pill sits on the card's top-right edge like a stamp, the owner, 2026-12-10) */
+.dr-week-next { position: absolute; top: 0; right: var(--s-14); transform: translateY(-50%); background: var(--bg1); font: 800 var(--fs-75) var(--font-body); color: var(--ink); padding: var(--s-2) var(--s-8); border-radius: var(--r-pill); box-shadow: inset 0 0 0 999px rgb(var(--cyan-rgb) / 0.12); border: 1px solid rgb(var(--cyan-rgb) / 0.45); white-space: nowrap; }
 .dr-week-kicker:empty, .dr-week-name:empty, .dr-week-next:empty { display: none; }
 .dr-week-name { font: var(--fs-160)/1.05 var(--font-display); letter-spacing: 0.02em; color: var(--ink); overflow-wrap: anywhere; }
 .dr-rivals { margin: var(--s-4) 0 0; display: flex; flex-direction: column; gap: var(--s-2); font-size: var(--fs-85); line-height: 1.3; color: var(--muted); }
@@ -410,8 +411,6 @@ body.jugando.dr-turned .dr-tune { max-height: 85vw; max-height: 85dvw; }
   .dr-week-text { gap: 0; }
   .dr-rivals { margin-top: var(--s-2); }
   .dr-rivals { font-size: var(--fs-75); line-height: 1.25; }
-  /* «Nuevo circuito en X días» says it is the week's: the kicker steps aside so the pill keeps one line */
-  .dr-week-top:has(.dr-week-next:not(:empty)) .dr-week-kicker { display: none; }
 }
 
 /* ---------- The instructions' demo (how-demo.js): the stage, the car driven, the thumb's mark and a 👆 under it ---------- */
