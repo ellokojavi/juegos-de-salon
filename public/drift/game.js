@@ -88,7 +88,7 @@ const view = loadTuning();
 /** The circuit a run plays: the test stage with `?test`, else the lab panel's pick, by default this week's. */
 // (no choice on the cover: the week's course, a circuit or a special stage, the owner, 2026-12-02)
 /** The championship (lab `drift-championship`, season.js): whether it is on, its tab, what was read, whose progress, an earlier course picked to race for its record. */
-const CH = { on: false, tab: 'semana', data: null, who: null, pick: null, known: new Map() };
+const CH = { on: false, tab: 'semana', data: null, pick: null, known: new Map() };
 const stage = () => TRACKS[CUP || (TEST ? 'test' : CH.pick && TRACKS[CH.pick] ? CH.pick : STAGES.includes(view.stage) || SPECIAL_IDS.includes(view.stage) || VENUE_IDS.includes(view.stage) ? view.stage : courseFor(Date.now()))];
 /** Whether the stage a run would play is a road from A to B (its texts say «etapa», not «circuito»). */
 const isSpecial = () => !TEST && !stage()?.loop;
@@ -245,7 +245,7 @@ function paintBoard() {
   const box = $('#board');
   box.hidden = TEST;
   if (TEST) return;
-  if (CH.on) { paintSeason(box); return; }
+  if (CH.on) { paintSeason(box); peekNames(box); return; }
   const R = C.rk, all = BD.data, d = all?.[BD.tab];
   const lead = d?.top[0]?.t;
   const named = r => [bandera(r.co), r.n].filter(Boolean).join('\u00a0');
@@ -269,7 +269,11 @@ function paintBoard() {
   box.classList.toggle('dr-board--cars', BD.cars);
   box.replaceChildren(el('p', { class: 'lead rk-titulo' }, fmt(R.titleOf, { game: T.title })), tabs, el('div', { class: 'rk-lista', 'aria-live': 'polite' }, ...list));
   fitBoard(box);
-  // A tap on a name opens that player's sheet, as in every ranking (player-peek.js; lab: #seccion-ranking-peek)
+  peekNames(box);
+}
+
+/** A tap on a name opens that player's sheet, as in every ranking, the championship's too (player-peek.js; lab: #seccion-ranking-peek). */
+function peekNames(box) {
   flag('ranking-peek').then(on => on && import('../assets/js/player-peek.js'))
     .then(m => m?.peekOnTap(box, { onTap: () => SFX.tap(), contextOf: () => null })).catch(() => {});
 }
@@ -326,7 +330,7 @@ const chPts = n => (n === 1 ? T.ch.pt : fmt(T.ch.pts, { n }));
 function paintSeason(box) {
   const X = T.ch, d = CH.data, shapes = [];
   const tabs = el('div', { class: 'rk-seg dr-ch-tabs', role: 'tablist' }, [['semana', X.tabWeek], ['temporada', X.tabSeason], ['progreso', X.tabMe], ['circuitos', X.tabCourses]].map(([k, label]) => el('button', {
-    type: 'button', role: 'tab', 'data-p': k, class: k === CH.tab ? 'on' : '', 'aria-selected': String(k === CH.tab), onClick: () => { SFX.tap(); CH.tab = k; if (k !== 'progreso') CH.who = null; paintBoard(); },
+    type: 'button', role: 'tab', 'data-p': k, class: k === CH.tab ? 'on' : '', 'aria-selected': String(k === CH.tab), onClick: () => { SFX.tap(); CH.tab = k; paintBoard(); },
   }, label)));
   box.dataset.pestana = CH.tab;
   box.classList.remove('dr-board--cars', 'dr-board--stack');
@@ -348,7 +352,7 @@ function paintSeason(box) {
   let view = [];
   if (CH.tab === 'semana') {
     const lead = live.rows[0]?.t;
-    view = live.rows.length ? [el('p', { class: 'muted dr-ch-note' }, X.provisional), el('div', { class: 'rk-lista', 'aria-live': 'polite' }, firstAnd(live.rows, (x, i, above, bare) => el('div', { class: 'rk-fila dr-ch-fila dr-ch-fila--week' + (x.jid === me ? ' yo' : ''), 'data-puesto': i + 1 },
+    view = live.rows.length ? [el('p', { class: 'muted dr-ch-note' }, X.provisional), el('div', { class: 'rk-lista', 'aria-live': 'polite' }, firstAnd(live.rows, (x, i, above, bare) => el('div', { class: 'rk-fila dr-ch-fila dr-ch-fila--week' + (x.jid === me ? ' yo' : ''), 'data-jid': x.jid || '', 'data-puesto': i + 1 },
       el('span', { class: 'rk-puesto' }, chMedal(i + 1)),
       el('span', { class: 'dr-ch-who' }, name(x, x.jid === me), el('span', { class: 'dr-ch-pts' }, chPts(pointsOf(i + 1)))),
       car(x),
@@ -358,13 +362,13 @@ function paintSeason(box) {
   } else if (CH.tab === 'temporada') {
     const done = rounds.filter(r => r.closed).length;
     view = [el('p', { class: 'muted dr-ch-note' }, fmt(live.rows.length ? X.seasonNoteLive : X.seasonNote, { s: d.season, done, of: SEASON.rounds })),
-      table.length ? el('div', { class: 'rk-lista', 'aria-live': 'polite' }, firstAnd(table, (p, i) => { const n = Object.keys(p.by).length; return el('button', { type: 'button', class: 'rk-fila dr-ch-fila dr-ch-tap' + (p.jid === me ? ' yo' : ''), 'data-puesto': i + 1, onClick: () => { SFX.tap(); CH.who = p.jid; CH.tab = 'progreso'; paintBoard(); } },
+      table.length ? el('div', { class: 'rk-lista', 'aria-live': 'polite' }, firstAnd(table, (p, i) => { const n = Object.keys(p.by).length; return el('div', { class: 'rk-fila dr-ch-fila' + (p.jid === me ? ' yo' : ''), 'data-jid': p.jid || '', 'data-puesto': i + 1 },
         el('span', { class: 'rk-puesto' }, chMedal(i + 1)), name(p, p.jid === me),
         el('small', { class: 'rk-tiempo dr-ch-runs' }, n === 1 ? X.race : fmt(X.races, { n })),
         el('span', { class: 'rk-puntos dr-ch-total' }, `${p.pts}`)); }))
         : el('p', { class: 'muted rk-centro' }, X.empty)];
   } else if (CH.tab === 'progreso') {
-    const who = CH.who || me, i = table.findIndex(p => p.jid === who), p = table[i];
+    const who = me, i = table.findIndex(p => p.jid === who), p = table[i];
     if (!who) view = [el('p', { class: 'muted rk-centro' }, X.noProfile)];
     else {
       const lastRow = [...rounds].reverse().map(r => r.rows.find(x => x.jid === who)).find(Boolean) || rounds.map(r => r.ever.find(x => x.jid === who)).find(Boolean);
@@ -414,7 +418,7 @@ function paintSeason(box) {
                 end(top ? 3 : got, ' dr-ch-goal-next')),
               top ? el('span', { class: 'muted' }, X.levelTop) : null); })());
       });
-      view = [top, ...(CH.who && me && CH.who !== me ? [el('button', { type: 'button', class: 'rk-link dr-ch-mine', onClick: () => { SFX.tap(); CH.who = null; paintBoard(); } }, X.mine)] : []), ...cards];
+      view = [top, ...cards];
     }
   } else {
     const days = daysToNextCourse(Date.now());
