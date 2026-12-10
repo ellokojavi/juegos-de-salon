@@ -43,8 +43,8 @@ import { minimap, outline } from './minimap.js';
 import { raceAudio } from './audio.js';
 import { COLOURS, NUMBER, firstCar, current as livery, choose as chooseLivery, flagOf, ghostColour, ghostPattern } from './livery.js';
 import { carSprite } from './car2d.js';
-import { PATTERNS, usable, owned, own } from './patterns.js';
-import { wins, prizesFor } from './champions.js';
+import { PATTERNS, usable, owned, own, ACE_PRIZE } from './patterns.js';
+import { wins, prizesFor, beatAce } from './champions.js';
 import { garage } from './garage.js';
 import { scoreOf, sectors, squares, globalEntry, rankedEntry } from './result.js';
 import { park, parked } from './finale.js';
@@ -708,12 +708,15 @@ async function award() {
   const J = await jugador().catch(() => null), jid = J?.yo()?.jid;
   if (!jid) return;
   const won = prizesFor(await wins(J, jid).catch(() => 0)), had = owned(), fresh = won.filter(p => !had.includes(p));
-  if (!fresh.length) return;
-  own(won);
+  // La Franja, for reaching an ace on any round (champions.js `beatAce`): unlocked, never put on the car (the owner,
+  // 2026-12-10: «habilitarlo quiere decir que lo pueda escoger, no que quede preseleccionado»)
+  const ace = !had.includes(ACE_PRIZE) && await beatAce(J, jid).catch(() => false);
+  if (!fresh.length && !ace) return;
+  own([...won, ...(ace ? [ACE_PRIZE] : [])]);
   renderLivery();
   const head = $('#livery-head'), locked = $('#livery-locked');
   head.setAttribute('aria-expanded', 'true'); $('#livery-edit').hidden = false;
-  locked.textContent = T.liveryWon.replace('{d}', fresh.map(p => T.patterns[p]).join(', '));
+  locked.textContent = [fresh.length ? T.liveryWon.replace('{d}', fresh.map(p => T.patterns[p]).join(', ')) : '', ace ? T.liveryAce : ''].filter(Boolean).join(' ');
   locked.hidden = false;
 }
 

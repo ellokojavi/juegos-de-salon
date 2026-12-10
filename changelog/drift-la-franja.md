@@ -1,0 +1,3 @@
+level: patch
+
+- **Derrape**: a new car design, **La Franja**, for every driver who reaches the «As» level on any course: white with the royal-blue band and its light-blue edges, and the crest on the roof. It unlocks on its own on the cover («🏆 ¡Le ganaste al As! …») and is never put on the car: the driver picks it. Pancho, the first to beat an ace, already has it.

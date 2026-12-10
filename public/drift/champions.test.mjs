@@ -1,7 +1,8 @@
 // Drift: the week's champion and the designs they win (champions.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FIRST_WEEK, weeksToCheck, msOfWeek, championOf, wins, prizesFor } from './champions.js';
+import { FIRST_WEEK, weeksToCheck, msOfWeek, championOf, wins, prizesFor, beatAce } from './champions.js';
+import { rounds, boardKeyOf } from './season.js';
 import { weekOf, courseFor, TRACKS } from './tracks.js';
 import { boardKey, encode } from './rivals.js';
 import { buildTrack } from './engine.js';
@@ -88,4 +89,29 @@ test('with the real check: a run the engine really drove wins', async () => {
     async get() { return { t: run.time, g: encode(run) }; },
   } };
   assert.equal(await championOf(J, wk), 'aaaaaaaa');
+});
+
+test('La Franja: a time at the ace on any round gives it, once; slower, or under the floor, does not', async () => {
+  const now = Date.UTC(2026, 11, 20, 12), list = rounds(now), first = list[0];
+  const track = buildTrack(TRACKS[first.course]), key = boardKeyOf(track, first.weeks.at(-1));
+  const board = t => ({ almacen: { reads: 0, async get(path) { this.reads++; return path === `driftTimes/${key}/aaaaaaaa` ? { t } : null; } } });
+  const opts = { aceFor: async () => 90000, floorFor: async () => 80000, medalsFor: () => ({ bronze: 120000, silver: 110000, gold: 100000 }) };
+  assert.equal(await beatAce(board(89000), 'aaaaaaaa', now, mem(), opts), true);
+  assert.equal(await beatAce(board(90000), 'aaaaaaaa', now, mem(), opts), true, 'the ace\'s own time reaches it, as levelOf');
+  assert.equal(await beatAce(board(91000), 'aaaaaaaa', now, mem(), opts), false);
+  assert.equal(await beatAce(board(79000), 'aaaaaaaa', now, mem(), opts), false, 'a time no person can drive');
+  assert.equal(await beatAce(board(89000), 'bbbbbbbb', now, mem(), opts), false, 'another player');
+  assert.equal(await beatAce(null, 'aaaaaaaa', now, mem(), opts), false);
+  // A closed round is read once: kept on the phone, yes or no
+  const s = mem(), J = board(89000);
+  await beatAce(J, 'aaaaaaaa', now, s, opts); const n = J.almacen.reads;
+  assert.equal(await beatAce(J, 'aaaaaaaa', now, s, opts), true); assert.equal(J.almacen.reads, n);
+  const s2 = mem(), K = board(95000);
+  await beatAce(K, 'aaaaaaaa', now, s2, opts); const m = K.almacen.reads;
+  await beatAce(K, 'aaaaaaaa', now, s2, opts);
+  assert.ok(K.almacen.reads - m < m, 'the closed rounds are not read again');
+});
+
+test('prizesFor gives only the week\'s prizes, never La Franja', () => {
+  assert.deepEqual(prizesFor(9), ['checker', 'gold', 'flag']);
 });
