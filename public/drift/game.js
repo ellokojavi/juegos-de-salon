@@ -54,8 +54,9 @@ import { recorder, load as loadGhost, keep as keepGhost, better, poseAt, gapAt, 
 import { order as standOrder } from './standings.js';
 import { storm } from './storm.js';
 import { loadTuning, openTuning, isTuned, save as saveView, carChanges, resetCar } from './tuning.js';
-import { ladder, floorOf, realistic, choose as chooseRivals, thisWeek, rivalsWords, ABOVE } from './rivals.js';
-import { above, mine as boardMine, ghostOf, submit as boardSubmit, carOf } from './board.js';
+import { ladder, floorOf, realistic, choose as chooseRivals, thisWeek, rivalsWords, ABOVE, everKey } from './rivals.js';
+import { above, mine as boardMine, ghostOf, submit as boardSubmit, carOf, rowsOf } from './board.js';
+import { SEASON, seasonAt, boardKeyOf, best as bestRows, standings, pointsOf, levelOf, LEVELS } from './season.js';
 import { carIcon } from './board-car.js';
 import { standIns, standRows, boardRows, standPick } from './cover-board.js';
 import { jugador, leerYo } from '../assets/js/jugador.js';
@@ -86,7 +87,9 @@ const view = loadTuning();
 { const q = new URLSearchParams(location.search).get('guest'); if (q === 'bird' || q === 'frog') view.guest = q; }
 /** The circuit a run plays: the test stage with `?test`, else the lab panel's pick, by default this week's. */
 // (no choice on the cover: the week's course, a circuit or a special stage, the owner, 2026-12-02)
-const stage = () => TRACKS[CUP || (TEST ? 'test' : STAGES.includes(view.stage) || SPECIAL_IDS.includes(view.stage) || VENUE_IDS.includes(view.stage) ? view.stage : courseFor(Date.now()))];
+/** The championship (lab `drift-championship`, season.js): whether it is on, its tab, what was read, whose progress, an earlier course picked to race for its record. */
+const CH = { on: false, tab: 'semana', data: null, who: null, pick: null, known: new Map() };
+const stage = () => TRACKS[CUP || (TEST ? 'test' : CH.pick && TRACKS[CH.pick] ? CH.pick : STAGES.includes(view.stage) || SPECIAL_IDS.includes(view.stage) || VENUE_IDS.includes(view.stage) ? view.stage : courseFor(Date.now()))];
 /** Whether the stage a run would play is a road from A to B (its texts say «etapa», not «circuito»). */
 const isSpecial = () => !TEST && !stage()?.loop;
 
@@ -227,6 +230,7 @@ function refreshBoard() {
   const id = def.id;
   BD.busy = findBoard(builtOf(def)).catch(() => ({ siempre: { top: [], mine: null }, semana: { top: [], mine: null }, amigos: { top: [], mine: null } }))
     .then(d => { if (BD.id === id) { BD.data = d; paintBoard(); } return d; });
+  if (CH.on) findSeason().then(d => { CH.data = d; paintBoard(); }).catch(() => {});
   paintBoard();
 }
 /**
@@ -241,6 +245,7 @@ function paintBoard() {
   const box = $('#board');
   box.hidden = TEST;
   if (TEST) return;
+  if (CH.on) { paintSeason(box); return; }
   const R = C.rk, all = BD.data, d = all?.[BD.tab];
   const lead = d?.top[0]?.t;
   const named = r => [bandera(r.co), r.n].filter(Boolean).join('\u00a0');
@@ -286,6 +291,148 @@ function fitBoard(box) {
   }
 }
 
+/* ---------------- The championship on the cover (season.js; lab `drift-championship`) ---------------- */
+/**
+ * The season's rounds with their rows: each round's weeks' boards as one (each player's best), and the
+ * course's board of all time for its record. Read from the boards the game already keeps: nothing new is written.
+ */
+async function findSeason() {
+  const J = await jugador().catch(() => null), S = seasonAt(Date.now());
+  const read = key => (J ? rowsOf(J, key).catch(() => []) : []);
+  const list = await Promise.all(S.rounds.map(async r => {
+    const track = builtOf(TRACKS[r.course]);
+    const [weeks, ever] = await Promise.all([Promise.all(r.weeks.map(w => read(boardKeyOf(track, w)))), read(everKey(track))]);
+    return { ...r, track, rows: bestRows(weeks), ever: bestRows([ever, ...weeks]) };
+  }));
+  return { ...S, rounds: list, jid: J?.yo()?.jid || null };
+}
+/**
+ * What the simulated drivers say of a course, once they have raced it (the ladder: a second or so a course,
+ * so after the first paint): the ace's time (the last level) and the time no person could drive, under which
+ * a row is not shown (as the cover's board). null until then.
+ */
+function known(track) {
+  if (!CH.known.has(track.id)) {
+    CH.known.set(track.id, null);
+    ladderFor(track).then(v => { CH.known.set(track.id, { ace: Math.min(...v.map(x => x.ghost.time)), floor: floorOf(v) }); paintBoard(); }).catch(() => {});
+  }
+  return CH.known.get(track.id);
+}
+const chNamed = r => [bandera(r.co), r.n].filter(Boolean).join(' ');
+const chMedal = place => ['🥇', '🥈', '🥉'][place - 1] || `${place}`;
+const chSecs = ms => new Intl.NumberFormat(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.abs(ms) / 1000);
+const chPts = n => (n === 1 ? T.ch.pt : fmt(T.ch.pts, { n }));
+/** The ranking panel with the championship on: «Semana» (the round's times and the points each place gives), «Temporada» (the sum), «Progreso» (a player's rounds) and «Circuitos» (the week's, the earlier ones to race for their record, the next). */
+function paintSeason(box) {
+  const X = T.ch, d = CH.data, shapes = [];
+  const tabs = el('div', { class: 'rk-seg dr-ch-tabs', role: 'tablist' }, [['semana', X.tabWeek], ['temporada', X.tabSeason], ['progreso', X.tabMe], ['circuitos', X.tabCourses]].map(([k, label]) => el('button', {
+    type: 'button', role: 'tab', 'data-p': k, class: k === CH.tab ? 'on' : '', 'aria-selected': String(k === CH.tab), onClick: () => { SFX.tap(); CH.tab = k; if (k !== 'progreso') CH.who = null; paintBoard(); },
+  }, label)));
+  box.dataset.pestana = CH.tab;
+  box.classList.remove('dr-board--cars', 'dr-board--stack');
+  box.classList.add('dr-board--season');
+  const title = el('p', { class: 'lead rk-titulo' }, fmt(C.rk.titleOf, { game: T.title }));
+  if (!d) { box.replaceChildren(title, tabs, el('p', { class: 'muted rk-centro' }, C.rk.loading)); return; }
+  // Each round's rows without the times no person could drive, then the table
+  const rounds = d.rounds.map(r => ({ ...r, rows: r.rows.filter(x => x.t >= (known(r.track)?.floor ?? 0)), ever: r.ever.filter(x => x.t >= (known(r.track)?.floor ?? 0)) }));
+  const table = standings(rounds), live = rounds.at(-1), me = d.jid;
+  const name = (x, mine) => el('span', { class: 'rk-nombre' }, el('span', { class: 'rk-n' }, chNamed(x)), mine ? el('small', {}, `(${C.rk.you})`) : null);
+  const car = x => el('span', { class: 'dr-car', 'aria-hidden': 'true' }, carIcon(x, chNamed(x)));
+  const stat = (big, small, cls = '') => el('div', { class: 'dr-ch-stat' }, el('b', { class: cls }, big), el('span', {}, small));
+  const head = track => { const c = el('canvas', { class: 'dr-week-shape dr-ch-shape', 'aria-hidden': 'true' }); shapes.push([c, track]); return el('div', { class: 'dr-ch-head' }, c, el('div', { class: 'dr-ch-name' }, courseName(track.id) || '')); };
+  // The first ten and, further down, the player's own row
+  const firstAnd = (rows, row) => { const i = rows.findIndex(x => x.jid === me); return [...rows.slice(0, 10).map((x, k) => row(x, k)), ...(i >= 10 ? [el('div', { class: 'rk-sep', 'aria-hidden': 'true' }, '⋯'), row(rows[i], i)] : [])]; };
+  let view = [];
+  if (CH.tab === 'semana') {
+    const lead = live.rows[0]?.t;
+    view = live.rows.length ? [el('p', { class: 'muted dr-ch-note' }, X.provisional), el('div', { class: 'rk-lista', 'aria-live': 'polite' }, firstAnd(live.rows, (x, i) => el('div', { class: 'rk-fila dr-ch-fila dr-ch-fila--week' + (x.jid === me ? ' yo' : ''), 'data-puesto': i + 1 },
+      el('span', { class: 'rk-puesto' }, chMedal(i + 1)),
+      el('span', { class: 'dr-ch-who' }, name(x, x.jid === me), el('span', { class: 'dr-ch-pts' }, chPts(pointsOf(i + 1)))),
+      car(x),
+      el('span', { class: 'dr-ch-time' }, el('span', { class: 'rk-puntos' }, E.clock(x.t)), el('small', { class: 'rk-tiempo' }, i ? `+${chSecs(x.t - lead)}` : '')))))]
+      : [el('p', { class: 'muted rk-centro' }, X.empty)];
+  } else if (CH.tab === 'temporada') {
+    const done = rounds.filter(r => r.closed).length;
+    view = [el('p', { class: 'muted dr-ch-note' }, fmt(live.rows.length ? X.seasonNoteLive : X.seasonNote, { s: d.season, done, of: SEASON.rounds })),
+      table.length ? el('div', { class: 'rk-lista', 'aria-live': 'polite' }, firstAnd(table, (p, i) => { const n = Object.keys(p.by).length; return el('button', { type: 'button', class: 'rk-fila dr-ch-fila dr-ch-tap' + (p.jid === me ? ' yo' : ''), 'data-puesto': i + 1, onClick: () => { SFX.tap(); CH.who = p.jid; CH.tab = 'progreso'; paintBoard(); } },
+        el('span', { class: 'rk-puesto' }, chMedal(i + 1)), name(p, p.jid === me),
+        el('small', { class: 'rk-tiempo dr-ch-runs' }, n === 1 ? X.race : fmt(X.races, { n })),
+        el('span', { class: 'rk-puntos dr-ch-total' }, `${p.pts}`)); }))
+        : el('p', { class: 'muted rk-centro' }, X.empty)];
+  } else if (CH.tab === 'progreso') {
+    const who = CH.who || me, i = table.findIndex(p => p.jid === who), p = table[i];
+    if (!who) view = [el('p', { class: 'muted rk-centro' }, X.noProfile)];
+    else {
+      const lastRow = [...rounds].reverse().map(r => r.rows.find(x => x.jid === who)).find(Boolean) || rounds.map(r => r.ever.find(x => x.jid === who)).find(Boolean);
+      const shown = lastRow || { jid: who, n: who === me ? leerYo()?.n || '' : '', co: who === me ? leerYo()?.co || '' : '', ...(who === me ? carOf(livery()) : {}) };
+      const runs = p ? Object.keys(p.by).length : 0;
+      const top = el('div', { class: 'dr-ch-me' },
+        el('div', { class: 'dr-ch-me-top' }, el('span', { class: 'dr-car dr-ch-bigcar', 'aria-hidden': 'true' }, carIcon(shown, chNamed(shown), (globalThis.devicePixelRatio || 1) * 2.3)),
+          el('div', { class: 'dr-week-text' }, el('span', { class: 'dr-week-kicker' }, fmt(X.seasonKicker, { s: d.season })), el('span', { class: 'dr-week-name' }, chNamed(shown)))),
+        el('div', { class: 'dr-ch-stats' }, stat(p ? `${p.pts}` : '0', p?.pts === 1 ? X.point : X.points, 'dr-ch-y'), stat(p ? chMedal(i + 1) : '–', table.length === 1 ? X.ofOne : fmt(X.ofDrivers, { n: table.length })), stat(fmt(X.nOf, { a: runs, b: rounds.length }), X.racesRun)));
+      let before = null;
+      const cards = rounds.map(r => {
+        const b = p?.by[r.n], row = r.rows.find(x => x.jid === who);
+        const kick = el('div', { class: 'dr-ch-top' }, el('span', { class: 'dr-week-kicker' }, fmt(X.round, { n: r.n })), el('span', { class: 'chip' + (r.closed ? '' : ' chip--cyan') }, r.closed ? X.closed : X.live));
+        if (!b) return el('div', { class: 'dr-ch-card' }, kick, head(r.track), el('p', { class: 'muted' }, r.closed ? X.missed : X.notYet));
+        const delta = before && before.course === r.course ? before.t - b.t : null, prev = before?.n;
+        before = { course: r.course, t: b.t, n: r.n };
+        const got = levelOf(b.t, medalsFor(r.track), known(r.track)?.ace), names = X.levels;
+        return el('div', { class: 'dr-ch-card' }, kick, head(r.track),
+          el('div', { class: 'dr-ch-stats' },
+            stat(chMedal(b.place), b.of === 1 ? X.ofOne : fmt(X.ofDrivers, { n: b.of })),
+            el('div', { class: 'dr-ch-stat' }, el('b', { class: 'dr-ch-y dr-ch-with-car' }, car(row), E.clock(b.t)), el('span', {}, X.yourTime)),
+            stat(`${b.pts}`, r.closed ? (b.pts === 1 ? X.point : X.points) : (b.pts === 1 ? X.provisionalOne : X.provisionalShort))),
+          delta !== null && delta !== 0 ? el('p', { class: 'muted dr-ch-delta' }, fmt(delta > 0 ? X.faster : X.slower, { s: chSecs(delta), n: prev })) : null,
+          el('div', { class: 'dr-ch-level' }, el('div', { class: 'dr-ch-level-bar' }, LEVELS.map((_, k) => el('span', { class: k < got ? 'on' : '' }, names[k]))),
+            el('span', { class: 'muted' }, got >= LEVELS.length ? X.levelTop : got ? fmt(X.levelAt, { a: names[got - 1], b: names[got] }) : fmt(X.levelNone, { b: names[0] }))));
+      });
+      view = [top, ...(CH.who && me && CH.who !== me ? [el('button', { type: 'button', class: 'rk-link dr-ch-mine', onClick: () => { SFX.tap(); CH.who = null; paintBoard(); } }, X.mine)] : []), ...cards];
+    }
+  } else {
+    const days = daysToNextCourse(Date.now());
+    const card = r => {
+      const on = !r.closed, picked = CH.pick === r.course, rec = r.ever[0], mine = me ? r.ever.findIndex(x => x.jid === me) : -1;
+      return el('div', { class: 'dr-ch-card' },
+        el('div', { class: 'dr-ch-top' }, el('span', { class: 'dr-week-kicker' }, fmt(on ? X.thisWeek : X.archive, { n: r.n })), el('span', { class: 'chip' + (on ? ' chip--cyan' : '') }, picked ? X.picked : on ? X.givesPoints : X.noPoints)),
+        head(r.track),
+        rec ? el('div', { class: 'dr-ch-stats dr-ch-stats--2' },
+          el('div', { class: 'dr-ch-stat' }, el('b', { class: 'dr-ch-y dr-ch-with-car' }, car(rec), E.clock(rec.t)), el('span', {}, fmt(X.record, { name: chNamed(rec) }))),
+          el('div', { class: 'dr-ch-stat' }, el('b', { class: 'dr-ch-y dr-ch-with-car' }, mine >= 0 ? car(r.ever[mine]) : null, mine >= 0 ? E.clock(r.ever[mine].t) : '–'), el('span', {}, mine >= 0 ? fmt(X.yourBest, { a: mine + 1, b: r.ever.length }) : X.noMark))) : el('p', { class: 'muted' }, X.empty),
+        on ? (CH.pick ? el('button', { type: 'button', class: 'btn btn--sm btn--ghost', onClick: () => pickCourse(null) }, X.backToWeek) : null)
+          : picked ? null : el('button', { type: 'button', class: 'btn btn--sm btn--ghost', onClick: () => pickCourse(r.course) }, X.raceRecord));
+    };
+    const next = d.next && TRACKS[d.next.course] ? el('div', { class: 'dr-ch-card' },
+      el('div', { class: 'dr-ch-top' }, el('span', { class: 'dr-week-kicker' }, fmt(X.next, { n: d.next.n })), el('span', { class: 'chip' }, days === 1 ? X.inOneDay : fmt(X.inDays, { n: days }))),
+      head(builtOf(TRACKS[d.next.course])), el('p', { class: 'muted' }, X.nextNote)) : null;
+    view = [el('p', { class: 'muted dr-ch-note' }, X.coursesNote), ...[...rounds].reverse().map(card), next].filter(Boolean);
+  }
+  box.replaceChildren(title, tabs, el('div', { class: 'dr-ch-view' }, ...view.filter(Boolean)));
+  for (const [c, track] of shapes) outline(c, track);
+}
+/** An earlier course to race for its record (null: back to the week's): the cover's card, the rivals and «Empezar» follow it. */
+function pickCourse(id) {
+  SFX.tap();
+  CH.pick = id;
+  refreshRivals();
+  $('#week').scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+/**
+ * «Tu auto» in two columns (the owner, 2026-12-09: «en una columna la imagen del vehículo y en la otra todo
+ * el resto»): the car on the left (a tap on it opens the card too; open, also from above, and where its name
+ * goes), what it carries and its choices on the right. The page keeps its markup: the pieces move.
+ */
+function liveryColumns() {
+  const box = $('#livery');
+  if (!box || box.classList.contains('dr-livery--cols')) return;
+  const side = el('div', { class: 'dr-livery-side', id: 'livery-side' });
+  side.append($('#livery-3d'), $('#livery-car'), $('#livery-who'));
+  box.prepend(side);
+  box.classList.add('dr-livery--cols');
+  side.onclick = () => $('#livery-head').click();
+}
+flag('drift-championship').then(on => { if (!on || TEST || CUP) return; CH.on = true; liveryColumns(); refreshRivals(); }).catch(() => {});
+
 /** The cover's «Esta semana: <name>» and the course's shape (the owner, 2026-12-02); none without a name. */
 function paintWeek() {
   const def = stage(), name = def && courseName(def.id), box = $('#week'), shape = $('#week-shape');
@@ -294,10 +441,12 @@ function paintWeek() {
   // (without a name, the card keeps whom you race; the shape and the name step aside)
   box.classList.toggle('dr-week--plain', !name);
   shape.hidden = !name;
-  $('#week-kicker').textContent = name ? T.weekKicker : '';
+  // (the championship: the round this course is, or that it is an earlier one, raced for its record)
+  const round = CH.on && name ? seasonAt(Date.now()) : null;
+  $('#week-kicker').textContent = !name ? '' : round ? (CH.pick ? T.ch.archiveKicker : round.live.course === def.id ? fmt(T.ch.weekRound, { n: round.live.n, of: SEASON.rounds }) : T.weekKicker) : T.weekKicker;
   // (when the next course comes, the owner, 2026-12-04: «nuevo circuito en X días»)
   const left = daysToNextCourse(Date.now());
-  $('#week-next').textContent = name ? (left === 1 ? T.weekNextOne : fmt(T.weekNext, { n: left })) : '';
+  $('#week-next').textContent = name && !CH.pick ? (left === 1 ? T.weekNextOne : fmt(T.weekNext, { n: left })) : '';
   $('#week-name').textContent = name || '';
   box.setAttribute('aria-label', name ? fmt(T.thisWeek, { name }) : '');
   if (name) outline(shape, builtOf(def));
@@ -1115,6 +1264,8 @@ function init() {
 
 // The hook for the end-to-end tests (C-14): the run, the autopilot and pause
 window.__drift = {
+  /** The id of the course a run would play (the week's, or an earlier one picked in the championship's «Circuitos»). */
+  get stage() { return stage()?.id; },
   /** The cover's car turning in 3D (garage.js), or null without WebGL. */
   get garage() { return showroom || null; },
   S,

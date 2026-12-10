@@ -37,10 +37,15 @@ const keyOf = (track, ever) => (ever ? everKey(track) : boardKey(track));
 
 export const ABOVE = 100;
 
-export async function above(J, track, t, { ever = false } = {}) {
-  const rows = (await J.almacen.debajo(`driftTimes/${keyOf(track, ever)}`, 't', Number.isFinite(t) ? t : null, ABOVE))
+/** A board's rows by its key (driftTimes/<key>), fastest first, up to `t` (all of them with null): the valid ones, as the cover shows them. */
+export async function rowsOf(J, key, t = null) {
+  return (await J.almacen.debajo(`driftTimes/${key}`, 't', Number.isFinite(t) ? t : null, ABOVE))
     .filter(r => /^[a-z0-9]{8}$/.test(r.id) && Number.isFinite(r.t) && typeof r.n === 'string')
     .map(r => ({ jid: r.id, t: r.t, n: r.n, co: esPais(r.co) ? r.co : '', ...carOf({ colour: r.c, pattern: r.p, number: r.num }) }));
+}
+
+export async function above(J, track, t, { ever = false } = {}) {
+  const rows = await rowsOf(J, keyOf(track, ever), t);
   return { rows, rank: Number.isFinite(t) && rows.length < ABOVE ? rows.length + 1 : null };
 }
 
