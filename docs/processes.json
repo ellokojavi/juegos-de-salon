@@ -1613,6 +1613,35 @@
       "signatures": [
         "7634b25fbc"
       ]
+    },
+    {
+      "key": "drift-e2e-ghost-rivals",
+      "what": "CI end-to-end: drift/game.mjs · ✗ 375: ghost: no gap under the clock, the standings say it",
+      "seen": [
+        {
+          "date": "2026-12-09T13:01:58.660Z",
+          "what": "#2257 end-to-end: drift/game.mjs",
+          "commit": "95a2b09197a0c7b1014b9f38bb0fb7d3c2f6047f"
+        },
+        {
+          "date": "2026-12-09T19:08:11.492Z",
+          "what": "#2267 end-to-end: drift/game.mjs",
+          "commit": "b325a24f3170ea37a5a4b500fce56a3e1deeae60"
+        },
+        {
+          "date": "2026-12-10T00:00:46.847Z",
+          "what": "#2276 end-to-end: drift/game.mjs",
+          "commit": "c3867fdec6c5f0e74f8fbfcbc034b4261eeab2b9"
+        }
+      ],
+      "mechanism": {
+        "date": "2026-12-10",
+        "what": "drift/game.mjs waits for the cover's rivals before the ghost race (a tap before them raced the record alone) and gives 3 s of racing up to 20 s on a slow runner",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2288"
+      },
+      "signatures": [
+        "3d02ee88fd"
+      ]
     }
   ],
   "mechanisms": [
@@ -1921,6 +1950,12 @@
       "key": "stale-port-server",
       "what": "clean-worktrees.mjs (every session start and every round) stops the http.server of a removed juegos-de-salon worktree (orphanServers, clean-worktrees.test.mjs)",
       "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2231"
+    },
+    {
+      "date": "2026-12-10",
+      "key": "drift-e2e-ghost-rivals",
+      "what": "drift/game.mjs waits for the cover's rivals before the ghost race (a tap before them raced the record alone) and gives 3 s of racing up to 20 s on a slow runner",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2288"
     }
   ],
   "queueDone": [
