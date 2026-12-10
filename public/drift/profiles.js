@@ -36,9 +36,10 @@ export const PROFILES = {
   },
   desert: {
     width: 14, grip: 1, sand: 3.2, surface: 'dirt', walls: false,
-    relief: { tallest: 9, jumps: true, jumpGap: 80, crests: true },
-    lap: [1600, 1950],
-    rules: { bends: [5, 7], straight: [0.42, 0.72], radius: [45, 90], tight: [1, 3], rise: [6, 22], width: [14, 14], jumps: [2, 9] },
+    // (longer and harder since 2026-12-09, drift-tracks.mjs LAYOUT: tallest 9, a lap of 1 600 to 1 950 m, 5 to 7 bends before)
+    relief: { tallest: 14, jumps: true, jumpGap: 80, crests: true },
+    lap: [2000, 2200],
+    rules: { bends: [5, 7], straight: [0.42, 0.72], radius: [26, 90], tight: [1, 4], rise: [6, 30], width: [14, 14], jumps: [2, 9] },
   },
   lakes: {
     width: 12, grip: 1, sand: 1, surface: 'tarmac', walls: false,
