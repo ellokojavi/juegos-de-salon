@@ -482,14 +482,12 @@ body.jugando.dr-turned {
 .dr-ch-time { display: grid; justify-items: end; line-height: 1.2; min-width: 4.2em; }
 .dr-ch-time .rk-tiempo { font-size: var(--fs-75); min-width: 0; }
 .dr-ch-time .rk-tiempo:empty { display: none; }
-.dr-ch-tap { cursor: pointer; min-height: 44px; }
-.dr-ch-tap:focus-visible, .dr-ch-tabs button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+.dr-ch-tabs button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
 .dr-ch-runs { min-width: 0; font-size: var(--fs-85); }
 .dr-ch-total { min-width: 1.6em; text-align: end; }
 .dr-ch-me { display: grid; gap: var(--s-12); padding: var(--s-14); border-radius: var(--r-16); background: var(--well); border: 1px solid var(--glass-border); }
 .dr-ch-me-top { display: flex; align-items: center; gap: var(--s-14); min-width: 0; }
 .dr-ch-bigcar canvas { width: 6.25rem !important; height: auto !important; }
-.dr-ch-mine { justify-self: start; }
 .dr-ch-card { display: grid; gap: var(--s-12); padding: var(--s-14); border-radius: var(--r-10); background: rgb(var(--well-rgb) / 0.22); }
 .dr-ch-card p { margin: 0; }
 .dr-ch-card .chip { margin: 0; }
