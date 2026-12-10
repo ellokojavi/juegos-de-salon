@@ -508,15 +508,22 @@ body.jugando.dr-turned {
 .dr-ch-y { color: var(--yellow); }
 .dr-ch-delta { font-size: var(--fs-85); }
 /* A time's level: the levels reached lit, never their times (the owner, 2026-12-09: the ace's time is not shown) */
-/* A thin bar of steps with their names under it, nothing that reads as a button (the owner, 2026-12-10) */
-.dr-ch-level { display: grid; gap: var(--s-6); font-size: var(--fs-75); padding-top: var(--s-10); border-top: 1px solid var(--glass-border); }
+/* The stretch to the next level (game.js paintSeason): the two levels at the ends, a line between them, lit as far
+   as the time got, the driver's car on it and, fine, what is left; everything on the line is centred on it */
+.dr-ch-level { display: grid; gap: var(--s-10); font-size: var(--fs-75); padding-top: var(--s-10); border-top: 1px solid var(--glass-border); }
 .dr-ch-level-title { font: 900 var(--fs-75) var(--font-body); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
-.dr-ch-level-bar { display: grid; grid-template-columns: repeat(var(--steps, 3), 1fr); gap: var(--s-4); }
-.dr-ch-level-bar span { display: grid; gap: var(--s-4); font: 800 var(--fs-75) var(--font-body); color: var(--muted); }
-.dr-ch-level-bar i { display: block; height: 6px; border-radius: var(--r-pill); background: var(--well-deep); }
-.dr-ch-level-bar span.on { color: var(--ink); }
-.dr-ch-level-bar span.on i { background: linear-gradient(90deg, var(--yellow), var(--orange)); }
-.dr-ch-level-bar .dr-ch-level-secret:not(.on) i { background: none; border: 1px dashed var(--glass-border); height: 4px; }
+.dr-ch-goal { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-12); }
+.dr-ch-goal-end { display: grid; justify-items: center; gap: 1px; min-width: 3.4em; font: 900 var(--fs-75) var(--font-body); }
+.dr-ch-goal-end small { font: 800 var(--fs-75) var(--font-num); font-variant-numeric: tabular-nums; color: var(--muted); }
+.dr-ch-goal-next { color: var(--yellow); }
+.dr-ch-goal-none { color: var(--muted); }
+.dr-ch-goal-track { position: relative; height: 52px; }
+.dr-ch-goal-track > * { position: absolute; top: 50%; }
+.dr-ch-goal-rest { left: 0; right: 0; height: 1px; background: rgb(var(--ink-rgb) / 0.28); transform: translateY(-50%); }
+.dr-ch-goal-done { left: 0; height: 4px; border-radius: var(--r-pill); background: linear-gradient(90deg, var(--yellow), var(--orange)); transform: translateY(-50%); }
+.dr-ch-goal-line { right: 0; width: 2px; height: 12px; border-radius: 1px; background: var(--yellow); transform: translateY(-50%); }
+.dr-ch-goal-left { top: 0; transform: translateX(-50%); font: 900 var(--fs-75) var(--font-num); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; line-height: 1; }
+.dr-ch-goal-me { transform: translate(-50%, -50%); filter: drop-shadow(0 0 6px rgb(var(--cyan-rgb) / 0.45)); }
 /* Four tabs in a 390 px phone's panel: closer, so «Temporada» keeps its letters (the player agent, 2026-12-09: «Tempora…») */
 @media (max-width: 430px) { .dr-ch-tabs button { font-size: var(--fs-75); padding-inline: var(--s-2); overflow: visible; } }
 /* A narrow phone: the four tabs two by two, tighter rows and cards, so nothing is cut */

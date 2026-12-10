@@ -384,18 +384,35 @@ function paintSeason(box) {
         const got = levelOf(b.t, medalsFor(r.track), known(r.track)?.ace), names = X.levels;
         return el('div', { class: 'dr-ch-card' }, kick, head(r.track),
           el('div', { class: 'dr-ch-stats' },
-            stat(chMedal(b.place), b.of === 1 ? X.ofOne : fmt(X.ofDrivers, { n: b.of })),
+            // («de 14»: with «pilotos» the three numbers' labels broke in two lines on a 390 px phone)
+            stat(chMedal(b.place), fmt(X.ofN, { n: b.of })),
             el('div', { class: 'dr-ch-stat' }, el('b', { class: 'dr-ch-y dr-ch-with-car' }, car(row), E.clock(b.t)), el('span', {}, X.yourTime)),
             stat(`${b.pts}`, r.closed ? (b.pts === 1 ? X.point : X.points) : (b.pts === 1 ? X.provisionalOne : X.provisionalShort))),
           delta !== null && delta !== 0 ? el('p', { class: 'muted dr-ch-delta' }, fmt(delta > 0 ? X.faster : X.slower, { s: chSecs(delta), n: prev })) : null,
-          // The time's level, a thin bar and not buttons (the owner, 2026-12-10: «¿qué son estos botones?»): bronze, silver
-          // and gold for everyone; the ace only shows to whoever has reached gold («¿vale la pena usar As si nadie
-          // llegará ahí?»: a secret last level, so gold reads as the top for the rest)
-          (() => { const shown = got >= 3 ? LEVELS.length : 3;
-            return el('div', { class: 'dr-ch-level', role: 'img', 'aria-label': `${X.levelTitle}: ${got ? names[got - 1] : '–'}` },
+          // The time's level as the stretch to the next one (the owner, 2026-12-10, out of four variants in an artifact:
+          // «vamos con la 4»): the level held and its time on the left, the next and its time on the right, the driver's
+          // own car on the line between them as far as the time got, and over what is left, how much (under a second, in
+          // hundredths: «no en fracción de segundos»). The medals' times are no secret; the ace's is: once gold is reached
+          // it is the next, «secreto», the car stands at the start and the stretch says «?». Nothing here is a button.
+          (() => {
+            const md = medalsFor(r.track), marks = [md.bronze, md.silver, md.gold], secret = got === 3, top = got >= LEVELS.length;
+            const from = got ? marks[got - 1] : md.bronze * 1.08, to = marks[got];
+            const at = top ? 94 : secret ? 10 : Math.max(6, Math.min(94, (from - b.t) / (from - to) * 100));
+            // (as the clocks read: the hundredths between the two times shown)
+            const cs = top || secret ? 0 : Math.max(1, Math.round(b.t / 10) - Math.round(to / 10));
+            const left = top ? '' : secret ? '?' : cs < 100 ? (cs === 1 ? X.hundredth : fmt(X.hundredths, { n: cs })) : `${chSecs(cs * 10)} s`;
+            // (the car whole on the line, never over the levels at its ends: on a 320 px phone its nose covered the next
+            // level's time, the player agent, 2026-12-10)
+            const where = `clamp(22px, ${at}%, calc(100% - 22px))`;
+            const end = (k, cls = '') => el('div', { class: 'dr-ch-goal-end' + cls }, k < 0 ? X.noLevel : names[k], k >= 0 && k < 3 ? el('small', {}, E.clock(marks[k])) : k === 3 && !top ? el('small', {}, X.secret) : null);
+            return el('div', { class: 'dr-ch-level', role: 'img', 'aria-label': `${X.levelTitle}: ${got ? names[got - 1] : X.noLevel}${left && !secret ? ` · ${left} → ${names[got]}` : ''}` },
               el('span', { class: 'dr-ch-level-title' }, X.levelTitle),
-              el('div', { class: 'dr-ch-level-bar', style: `--steps:${shown}` }, names.slice(0, shown).map((n, k) => el('span', { class: (k < got ? 'on' : '') + (k === 3 ? ' dr-ch-level-secret' : '') }, el('i', {}), n))),
-              el('span', { class: 'muted' }, got >= LEVELS.length ? X.levelTop : got === 3 ? X.levelGold : got ? fmt(X.levelAt, { a: names[got - 1], b: names[got] }) : fmt(X.levelNone, { b: names[0] }))); })());
+              el('div', { class: 'dr-ch-goal' }, end(top ? 2 : got - 1, got ? '' : ' dr-ch-goal-none'),
+                el('div', { class: 'dr-ch-goal-track' }, el('i', { class: 'dr-ch-goal-rest' }), el('i', { class: 'dr-ch-goal-done', style: `width:${where}` }), el('i', { class: 'dr-ch-goal-line' }),
+                  left ? el('span', { class: 'dr-ch-goal-left', style: `left:${at > 70 ? Math.max(18, at - 22) : Math.min(84, (at + 100) / 2)}%` }, left) : null,
+                  el('span', { class: 'dr-car dr-ch-goal-me', 'data-at': `${Math.round(at)}`, style: `left:${where}` }, carIcon(row, chNamed(row)))),
+                end(top ? 3 : got, ' dr-ch-goal-next')),
+              top ? el('span', { class: 'muted' }, X.levelTop) : null); })());
       });
       view = [top, ...(CH.who && me && CH.who !== me ? [el('button', { type: 'button', class: 'rk-link dr-ch-mine', onClick: () => { SFX.tap(); CH.who = null; paintBoard(); } }, X.mine)] : []), ...cards];
     }
