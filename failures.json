@@ -9268,7 +9268,11 @@
       "error": "✗ 320 × 568, en: the stage takes the room left above the fold (102 px wide; 104 before)",
       "signature": "dba6131d05",
       "date": "2026-12-09T23:10:42.764Z",
-      "fix": null,
+      "fix": {
+        "commit": "c3867fdec6c5f0e74f8fbfcbc034b4261eeab2b9",
+        "date": "2026-12-10T00:12:23.495Z",
+        "stat": "2 file(s) +7 −1: tools/e2e/cover-gaps.mjs, tools/e2e/photon/game.mjs"
+      },
       "flaky": false
     },
     {
@@ -9281,7 +9285,11 @@
       "error": "✗ labs/photon · spacing: the cover's blocks are 12 px apart (277 px demo → panel.rk-ranking)",
       "signature": "8380b7fb91",
       "date": "2026-12-09T23:10:42.764Z",
-      "fix": null,
+      "fix": {
+        "commit": "c3867fdec6c5f0e74f8fbfcbc034b4261eeab2b9",
+        "date": "2026-12-10T00:12:23.495Z",
+        "stat": "2 file(s) +7 −1: tools/e2e/cover-gaps.mjs, tools/e2e/photon/game.mjs"
+      },
       "flaky": false
     },
     {
@@ -9295,7 +9303,7 @@
       "signature": "3d02ee88fd",
       "date": "2026-12-10T00:00:46.847Z",
       "fix": null,
-      "flaky": false
+      "flaky": true
     }
   ]
 }
