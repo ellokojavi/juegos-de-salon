@@ -521,12 +521,10 @@ body.jugando.dr-turned {
 .dr-ch-goal-line { right: 0; width: 2px; height: 12px; border-radius: 1px; background: var(--yellow); transform: translateY(-50%); }
 .dr-ch-goal-left { top: 0; transform: translateX(-50%); font: 900 var(--fs-75) var(--font-num); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; line-height: 1; }
 .dr-ch-goal-me { transform: translate(-50%, -50%); filter: drop-shadow(0 0 6px rgb(var(--cyan-rgb) / 0.45)); }
-/* Four tabs in a 390 px phone's panel: closer, so «Temporada» keeps its letters (the player agent, 2026-12-09: «Tempora…») */
+/* The tabs in a 390 px phone's panel: closer, so «Temporada» keeps its letters (the player agent, 2026-12-09: «Tempora…») */
 @media (max-width: 430px) { .dr-ch-tabs button { font-size: var(--fs-75); padding-inline: var(--s-2); overflow: visible; } }
-/* A narrow phone: the four tabs two by two, tighter rows and cards, so nothing is cut */
+/* A narrow phone: tighter rows and cards, so nothing is cut (the three tabs keep one row) */
 @media (max-width: 380px) {
-  .dr-ch-tabs { flex-wrap: wrap; }
-  .dr-ch-tabs button { flex: 1 1 40%; }
   .dr-ch-fila--week { grid-template-columns: 1.6em minmax(0, 1fr) auto auto; gap: var(--s-6); padding-inline: var(--s-6); }
   .dr-ch-time { min-width: 0; }
   .dr-ch-card, .dr-ch-me { padding: var(--s-12) var(--s-10); }
