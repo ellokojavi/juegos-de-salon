@@ -1,0 +1,132 @@
+// Drift's championship on the cover (lab drift-championship; season.js, game.js paintSeason): a round is a
+// course (Lomas Suaves' two weeks are round 1), each place gives points, the season's table adds them, a
+// player's progress shows the level reached and never the ace's time, the earlier courses are raced for
+// their record, and «Tu auto» is two columns. The boards are seeded in the tests' own store.
+//
+//   python3 -m http.server 8765 -d public &
+//   node tools/e2e/drift/championship.mjs
+import { launch, sleep } from '../cdp.mjs';
+import { output } from '../output.mjs';
+
+const SITE = process.env.SITE || 'http://localhost:8765';
+const OUT = output();
+let failures = 0;
+const ok = (cond, msg) => { console.log((cond ? '✓ ' : '✗ ') + msg); if (!cond) failures++; };
+
+// The boards of c07's two weeks (2970 and 2971) and of all time: Ana's best is the first week's, Luis' the second's
+const seed = `(async () => {
+  localStorage.clear(); sessionStorage.clear(); localStorage.setItem('juegos-de-salon:drift:orient', '{"pick":"portrait"}');
+  const E = await import('/drift/engine.js'), T = await import('/drift/tracks.js'), S = await import('/drift/season.js'), R = await import('/drift/rivals.js'), P = await import('/drift/pacer.js');
+  const track = E.buildTrack(T.TRACKS.c07), gold = P.medalsOf(P.pacerGhost(track, { level: 'expert' }), 'c07').gold, at = Date.now();
+  const { jugador } = await import('/assets/js/jugador.js'); const J = await jugador(); await J.crear('Eva', '1234'); const me = J.yo().jid;
+  const row = (n, t, extra = {}) => ({ n, t: Math.round(t), at, co: 'CL', ...extra });
+  const w1 = { aaaa0001: row('Ana', gold * 1.02), aaaa0002: row('Luis', gold * 1.2), [me]: row('Eva', gold * 1.3) };
+  const w2 = { aaaa0001: row('Ana', gold * 1.1), aaaa0002: row('Luis', gold * 1.05, { c: 'blue', p: 'starry' }), aaaa0003: row('Maximiliano', gold * 1.4), [me]: row('Eva', gold * 1.15) };
+  const ever = { aaaa0001: w1.aaaa0001, aaaa0002: w2.aaaa0002, aaaa0003: w2.aaaa0003, [me]: w2[me] };
+  const prev = JSON.parse(localStorage.getItem('juegos-de-salon:prueba:records-db') || '{}');
+  localStorage.setItem('juegos-de-salon:prueba:records-db', JSON.stringify({ ...prev, driftTimes: { [S.boardKeyOf(track, 2970)]: w1, [S.boardKeyOf(track, 2971)]: w2, [R.everKey(track)]: ever } }));
+  return JSON.stringify({ gold, ana: w1.aaaa0001.t, luis: w2.aaaa0002.t, eva: w2[me].t, clock: E.clock(w1.aaaa0001.t) });
+})()`;
+const board = "document.getElementById('board')";
+const rows = `JSON.stringify([...document.querySelectorAll('#board .rk-fila')].map(f => f.innerText.replace(/\\s+/g, ' ').trim()))`;
+const tab = k => `document.querySelector('#board .dr-ch-tabs [data-p=${k}]').click(); 1`;
+const fits = `(() => { const vis = n => { const r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0; }, all = [...document.querySelectorAll('#screen-intro *')].filter(vis), b = document.getElementById('board').getBoundingClientRect();
+  return JSON.stringify({ over: document.documentElement.scrollWidth - innerWidth, cut: all.filter(n => !n.children.length && n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).display !== 'inline' && !(n.classList.contains('rk-n') && n.textContent.length > 11)).map(n => n.textContent.trim().slice(0, 14)),
+    out: [...document.querySelectorAll('#board *')].filter(vis).filter(n => { const r = n.getBoundingClientRect(); return r.left < b.left - 0.5 || r.right > b.right + 0.5; }).length }); })()`;
+
+for (const width of [502, 320]) {
+  // The week of 2026-12-09: Lomas Suaves' second week, still round 1
+  const b = await launch({ port: 0, dir: OUT + '/c' + width, out: OUT, width, height: Math.round(width * 2), clock: '2026-12-09' });
+  await b.go(SITE + '/drift/?x');
+  const S = JSON.parse(await b.evaluate(seed));
+  // With the flag off, the cover is the one everyone has (D-617)
+  b.flags({ 'drift-championship': 'off' });
+  await b.go(SITE + '/drift/?x');
+  ok(await b.until("document.querySelectorAll('#board .rk-seg button').length === 3", 15000) && await b.evaluate(`!${board}.classList.contains('dr-board--season') && !document.getElementById('livery').classList.contains('dr-livery--cols') && document.getElementById('week-kicker').textContent === 'Esta semana' && document.getElementById('livery-head').contains(document.getElementById('livery-3d'))`),
+    `${width}: off: the three tabs, the week's kicker and «Tu auto» as everyone has them`);
+  b.flags({ 'drift-championship': 'all' });
+  await b.go(SITE + '/drift/?x');
+  ok(await b.until("document.querySelectorAll('#board .dr-ch-tabs button').length === 4 && document.querySelectorAll('#board .rk-fila').length === 4", 20000), `${width}: on: the ranking has four tabs and the round's four drivers`);
+  await sleep(2500);   // (the simulated drivers race the course once: the level's last step waits for them)
+  ok(await b.evaluate("[...document.querySelectorAll('#board .dr-ch-tabs button')].map(x => x.textContent).join() === 'Semana,Temporada,Progreso,Circuitos'") && await b.evaluate("document.getElementById('week-kicker').textContent === 'Esta semana · Fecha 1 de 8'"),
+    `${width}: the tabs by name, and the week's card says the round: its two weeks are round 1 («${await b.evaluate("document.getElementById('week-kicker').textContent")}»)`);
+  const week = JSON.parse(await b.evaluate(rows));
+  ok(/^🥇.*Ana 25 pts/.test(week[0]) && week[0].includes(S.clock) && /^🥈.*Luis 18 pts/.test(week[1]) && /^🥉.*Eva \(tú\) 15 pts/.test(week[2]) && /^4 .*Maximiliano 12 pts/.test(week[3]),
+    `${width}: «Semana»: each driver's best of the two weeks, in order, with the points of the place (${JSON.stringify(week)})`);
+  ok(await b.evaluate("[...document.querySelectorAll('#board .rk-fila')].every(f => f.querySelector('.dr-car canvas')?.width > 0)"), `${width}: «Semana»: each time's car beside it`);
+  let m = JSON.parse(await b.evaluate(fits));
+  ok(m.over <= 0 && !m.cut.length && !m.out, `${width}: «Semana»: nothing cut, nothing out of the panel (${JSON.stringify(m)})`);
+  await b.evaluate("document.getElementById('board').scrollIntoView({ block: 'start' }); scrollBy(0, -12); 1"); await sleep(200);
+  await b.shot('championship-week-' + width);
+  await b.evaluate(tab('temporada'));
+  const season = JSON.parse(await b.evaluate(rows));
+  ok(/Ana 1 fecha 25$/.test(season[0]) && /Luis 1 fecha 18$/.test(season[1]) && /Eva \(tú\) 1 fecha 15$/.test(season[2]), `${width}: «Temporada»: the points added, and the rounds raced (${JSON.stringify(season)})`);
+  await b.shot('championship-season-' + width);
+  // A tap on a driver opens their progress; «Ver el mío» comes back
+  await b.evaluate("document.querySelector('#board .rk-fila').click(); 1"); await sleep(300);
+  const ana = await b.evaluate(`${board}.innerText.replace(/\\s+/g, ' ')`);
+  ok(/Temporada 1 .*Ana/i.test(ana) && /Fecha 1 En curso Lomas Suaves/i.test(ana) && ana.includes(S.clock) && /Ver el mío/.test(ana), `${width}: «Progreso»: a tap on a driver shows their rounds («${ana.slice(0, 150)}»)`);
+  await b.evaluate("document.querySelector('#board .dr-ch-mine').click(); 1"); await sleep(300);
+  const mine = await b.evaluate(`${board}.innerText.replace(/\\s+/g, ' ')`);
+  ok(/Eva/.test(mine) && /15 pts provisionales/.test(mine) && /de 4 pilotos/.test(mine), `${width}: «Progreso»: the player's own, the points still provisional («${mine.slice(0, 160)}»)`);
+  // The level reached, by name; the ace's time is nowhere (the owner, 2026-12-09)
+  const level = JSON.parse(await b.evaluate(`(async () => { const { ladder } = await import('/drift/rivals.js'), E = await import('/drift/engine.js'), T = await import('/drift/tracks.js');
+    const ace = Math.min(...(await ladder(E.buildTrack(T.TRACKS.c07))).map(v => v.ghost.time));
+    return JSON.stringify({ bar: [...document.querySelectorAll('#board .dr-ch-level-bar span')].map(x => x.textContent + (x.classList.contains('on') ? '*' : '')), said: document.querySelector('#board .dr-ch-level > .muted').textContent, ace: E.clock(ace), shown: document.getElementById('screen-intro').innerText.includes(E.clock(ace)) }); })()`));
+  ok(level.bar.join() === 'Bronce*,Plata,Oro,As' && level.said === 'Nivel Bronce · el siguiente es Plata' && !level.shown, `${width}: «Progreso»: the level reached and the next, and the ace's time is not on the page (${JSON.stringify(level)})`);
+  m = JSON.parse(await b.evaluate(fits));
+  ok(m.over <= 0 && !m.cut.length && !m.out, `${width}: «Progreso»: nothing cut, nothing out of the panel (${JSON.stringify(m)})`);
+  await b.shot('championship-progress-' + width);
+  await b.evaluate(tab('circuitos')); await sleep(300);
+  const courses = await b.evaluate(`${board}.innerText.replace(/\\s+/g, ' ')`);
+  ok(/Esta semana · fecha 1 Da puntos/i.test(courses) && courses.includes(S.clock) && /récord · .*Ana/.test(courses) && /tu mejor · puesto 3 de 4/.test(courses) && /Próxima · fecha 2 🔒 En \d días/i.test(courses) && !/Correr por el récord/.test(courses),
+    `${width}: «Circuitos»: the week's course with its record and the player's best, and the next one locked («${courses.slice(0, 200)}»)`);
+  ok(await b.evaluate("[...document.querySelectorAll('#board canvas.dr-ch-shape')].length === 2 && [...document.querySelectorAll('#board canvas.dr-ch-shape')].every(c => c.width > 0 && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((v, i) => i % 4 === 3 && v > 0))"), `${width}: «Circuitos»: each course's shape drawn beside its name`);
+  m = JSON.parse(await b.evaluate(fits));
+  ok(m.over <= 0 && !m.cut.length && !m.out, `${width}: «Circuitos»: nothing cut, nothing out of the panel (${JSON.stringify(m)})`);
+  await b.shot('championship-courses-' + width);
+  // «Tu auto» in two columns: the car on the left, the rest on the right; a tap on the car opens it too
+  const cols = JSON.parse(await b.evaluate(`(() => { const l = document.getElementById('livery'), side = document.getElementById('livery-side'), head = document.getElementById('livery-head');
+    const closed = { cols: l.classList.contains('dr-livery--cols'), left: side.getBoundingClientRect().right <= head.getBoundingClientRect().left + 1, sameRow: Math.abs(side.getBoundingClientRect().top - head.getBoundingClientRect().top) < side.getBoundingClientRect().height, h: l.getBoundingClientRect().height };
+    side.click(); const edit = document.getElementById('livery-edit'), col = document.getElementById('livery-colours');
+    return JSON.stringify({ closed, open: head.getAttribute('aria-expanded') === 'true' && !edit.hidden, right: col.getBoundingClientRect().left >= side.getBoundingClientRect().right - 1, pieces: [...side.children].map(x => x.id).join(), carShown: document.getElementById('livery-car').getBoundingClientRect().height > 0 }); })()`));
+  await sleep(700);
+  ok(cols.closed.cols && cols.closed.left && cols.closed.sameRow && cols.open && cols.right && cols.pieces === 'livery-3d,livery-car,livery-who' && cols.carShown, `${width}: «Tu auto»: two columns, folded and open, a tap on the car opens it (${JSON.stringify(cols)})`);
+  m = JSON.parse(await b.evaluate(fits));
+  ok(m.over <= 0 && !m.cut.length, `${width}: «Tu auto» open: nothing cut, no sideways scroll (${JSON.stringify(m)})`);
+  await b.evaluate("document.getElementById('livery').scrollIntoView({ block: 'start' }); scrollBy(0, -12); 1"); await sleep(300);
+  await b.shot('championship-livery-' + width);
+  await b.close?.();
+}
+
+// The week after (2026-12-16): another course, so round 1 is closed and its course is in the archive
+{
+  const b = await launch({ port: 0, dir: OUT + '/next', out: OUT, width: 390, height: 844, clock: '2026-12-16' });
+  await b.go(SITE + '/drift/?x');
+  const S = JSON.parse(await b.evaluate(seed));
+  b.flags({ 'drift-championship': 'all' });
+  await b.go(SITE + '/drift/?x');
+  ok(await b.until("document.querySelectorAll('#board .dr-ch-tabs button').length === 4 && /Fecha 2 de 8/.test(document.getElementById('week-kicker').textContent)", 20000), `next week: the new course is round 2 («${await b.evaluate("document.getElementById('week-kicker').textContent + ' · ' + document.getElementById('week-name').textContent")}»)`);
+  // (390 px, the commonest phone: the player agent saw «Tempora…», 2026-12-09)
+  ok(await b.evaluate("[...document.querySelectorAll('#board .dr-ch-tabs button')].every(x => x.scrollWidth <= x.clientWidth + 1)"), `390: the four tabs keep their letters (${await b.evaluate("[...document.querySelectorAll('#board .dr-ch-tabs button')].map(x => x.scrollWidth + '/' + x.clientWidth).join()")})`);
+  ok(await b.until("!!document.querySelector('#board .rk-centro')", 8000) && /Nadie ha corrido todavía/.test(await b.evaluate(`${board}.innerText`)), 'next week: «Semana» is empty: the ranking starts again for everyone');
+  await b.evaluate(tab('temporada')); await sleep(300);
+  const season = JSON.parse(await b.evaluate(rows));
+  ok(/Ana 1 fecha 25$/.test(season[0]) && /Eva \(tú\) 1 fecha 15$/.test(season[2]), `next week: «Temporada» keeps round 1's points (${JSON.stringify(season)})`);
+  await b.evaluate(tab('progreso')); await sleep(300);
+  const mine = await b.evaluate(`${board}.innerText.replace(/\\s+/g, ' ')`);
+  ok(/Fecha 1 Cerrada/i.test(mine) && /15 puntos/.test(mine) && /Fecha 2 En curso .*Aún sin correr esta fecha/i.test(mine), `next week: «Progreso»: round 1 closed with its points, round 2 not raced yet («${mine.slice(0, 220)}»)`);
+  await b.evaluate(tab('circuitos')); await sleep(300);
+  ok(/Archivo · fecha 1 Sin puntos/i.test(await b.evaluate(`${board}.innerText.replace(/\\s+/g, ' ')`)) && await b.evaluate("[...document.querySelectorAll('#board .dr-ch-card .btn')].map(x => x.textContent).join() === '🏁 Correr por el récord'"), 'next week: «Circuitos»: round 1\'s course in the archive, to race for its record');
+  await b.shot('championship-archive-412');
+  await b.evaluate("document.querySelector('#board .dr-ch-card .btn').click(); 1"); await sleep(1200);
+  ok(await b.evaluate("document.getElementById('week-kicker').textContent === 'Archivo · sin puntos' && /lomas suaves/i.test(document.getElementById('week-name').textContent) && window.__drift.stage === 'c07'"), `next week: picked, the cover's card is the earlier course, with no points («${await b.evaluate("document.getElementById('week-kicker').textContent + ' · ' + document.getElementById('week-name').textContent")}»)`);
+  const line = await b.evaluate("document.getElementById('ghost-rivals').innerText.replace(/\\s+/g, ' ')");
+  ok(new RegExp('Tu récord: ' + (await b.evaluate(`import('/drift/engine.js').then(E => E.clock(${S.eva}))`)).replace('.', '\\.')).test(line), `next week: picked, the cover says the player's record there, as «Circuitos» does («${line}»)`);
+  ok(await b.evaluate("[...document.querySelectorAll('#board .dr-ch-card .btn')].map(x => x.textContent).join() === '↩ Al circuito de la semana'"), 'next week: the week\'s course offers the way back');
+  await b.evaluate("document.querySelector('#board .dr-ch-card .btn').click(); 1"); await sleep(1200);
+  ok(await b.evaluate("/Fecha 2 de 8/.test(document.getElementById('week-kicker').textContent) && window.__drift.stage !== 'c07'"), 'next week: back, the cover is the week\'s course again');
+}
+
+console.log(failures ? `\n✗ ${failures} check(s) failed` : '\n✓ drift championship: rounds, points, the season, progress, courses, «Tu auto» in columns');
+process.exit(failures ? 1 : 0);

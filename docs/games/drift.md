@@ -405,6 +405,33 @@ bend at least («asegúrate que cada pista tenga una curva roja/cerrada al menos
   width, jumps (`measure`). The rally's profile is the engine's values, so the 40 circuits did not change.
   `profiles.test.mjs` holds every pair of profiles apart in three measures at least, every circuit inside its
   rules, and every course with a red pace note (grade 1).
+- **The championship, in the lab** (flag `drift-championship`, 2026-12-09; `season.js`, `game.js` `paintSeason`,
+  `tools/e2e/drift/championship.mjs`). The owner: one player was 1.4 % from the fastest a person can drive and the cover's
+  only goal was being first; «que los jugadores nuevos no sientan que ya les es imposible ser primeros». So, one course a
+  week as before, and more than one throne:
+  - **A round («fecha») is a course, not a week**: the weeks in a row that race the same course are one round (the owner:
+    «Lomas Suaves debe ser considerada solo fecha 1, pese a que dura un poco más», weeks 2970 and 2971). A season is
+    8 rounds (`SEASON`); the first began with week 2970.
+  - **Points by place**, «suave»: 25, 18, 15, 12, 10, 8, 6, 4, 2, 1, and 1 for everyone who finished. A round's
+    places come from each player's best time on its weeks' boards (`driftTimes/<course><era><week>-<length>`), which are
+    written only during their week: a closed round cannot change, and nothing new is stored. The season's table is the sum;
+    level on points, whoever raced more rounds, then the better best place.
+  - **The cover's ranking** gets four tabs in place of «Siempre», «Semana» and «Amigos»: «Semana» (the round's times, the
+    points each place gives, provisional until it closes), «Temporada» (the table; a tap on a driver opens their progress),
+    «Progreso» (a driver's rounds: place, time, points, how much faster than the round before on the same course, and the
+    level) and «Circuitos» (the week's course, the earlier ones to race for their record, the next one locked). The week's
+    card says «Esta semana · Fecha N de 8».
+  - **The level, never the ace's time** (the owner: «¿cómo lo hacemos para no revelar el puntaje del as?»): bronze, silver,
+    gold (the medals' times) and the ace (the ladder's fastest), shown as four steps lit, with no time and no share. The
+    ace is still simulated on the phone, so the code gives it to whoever reads it; hiding it from the screen is what was asked.
+  - **An earlier course** is raced for its record («🏁 Correr por el récord»; `CH.pick`, `stage()`): the cover's card
+    says «Archivo · sin puntos», the run goes to that course's boards of this week and of all time, never to a closed
+    round's, nor to Rankings (`rankedEntry` takes the week's course only).
+  - **«Tu auto» in two columns** under the same flag (`liveryColumns`: the page's markup stays, its pieces move): the car
+    on the left (a tap on it opens the card too; open, also from above and where its name goes), the rest on the right.
+    Open it is 538 px tall at 502 and 412 px (686 before) and 574 at 320 (743).
+  - Not built yet: the «mayor mejora de la semana» award (it needs a run's first time of the week, which is not kept), and
+    where «Amigos» goes. `flags-held.json` holds the flag off for the other scripts.
 - **The generator** draws each venue by its `LAYOUT` (`drift-tracks.mjs --venues`, into `circuits-venues.js`);
   `--check` checks them with the rest.
 - **Médanos del Alba as long as Lomas Suaves** (the owner, 2026-12-09: its ace raced it in 1:15, «que el valor del tiempo

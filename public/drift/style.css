@@ -468,3 +468,91 @@ body.jugando.dr-turned {
   0%, 50% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.55, 0, 0.45, 1); }
   100% { transform: rotate(1800deg); }
 }
+
+/* ---------------- The championship on the cover (lab drift-championship, season.js, game.js paintSeason) ---------------- */
+/* One rhythm: 12 px between a view's blocks, 14 px inside each card, its three stats spread edge to edge */
+.dr-ch-tabs button { flex: 1 1 auto; font-size: var(--fs-85); padding-inline: var(--s-8); }
+.dr-ch-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-12); }
+.dr-ch-view > .rk-lista { margin-top: calc(-1 * var(--s-4)); }
+.dr-ch-note { margin: 0; font-size: var(--fs-85); line-height: 1.35; }
+.dr-ch-fila { width: 100%; color: var(--ink); font: inherit; text-align: start; border: 0; }
+.dr-ch-fila--week { grid-template-columns: 2.2em minmax(0, 1fr) auto auto; padding-block: var(--s-6); }
+.dr-ch-who { display: grid; min-width: 0; line-height: 1.2; }
+.dr-ch-pts { font: 900 var(--fs-75) var(--font-num); font-variant-numeric: tabular-nums; color: var(--cyan); }
+.dr-ch-time { display: grid; justify-items: end; line-height: 1.2; min-width: 4.2em; }
+.dr-ch-time .rk-tiempo { font-size: var(--fs-75); min-width: 0; }
+.dr-ch-time .rk-tiempo:empty { display: none; }
+.dr-ch-tap { cursor: pointer; min-height: 44px; }
+.dr-ch-tap:focus-visible, .dr-ch-tabs button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+.dr-ch-runs { min-width: 0; font-size: var(--fs-85); }
+.dr-ch-total { min-width: 1.6em; text-align: end; }
+.dr-ch-me { display: grid; gap: var(--s-12); padding: var(--s-14); border-radius: var(--r-16); background: var(--well); border: 1px solid var(--glass-border); }
+.dr-ch-me-top { display: flex; align-items: center; gap: var(--s-14); min-width: 0; }
+.dr-ch-bigcar canvas { width: 6.25rem !important; height: auto !important; }
+.dr-ch-mine { justify-self: start; }
+.dr-ch-card { display: grid; gap: var(--s-12); padding: var(--s-14); border-radius: var(--r-10); background: rgb(var(--well-rgb) / 0.22); }
+.dr-ch-card p { margin: 0; }
+.dr-ch-card .chip { margin: 0; }
+.dr-ch-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s-4) var(--s-8); }
+.dr-ch-head { display: flex; align-items: center; gap: var(--s-14); min-width: 0; }
+.dr-ch-shape { width: 3.5rem; height: 3.5rem; flex: none; }
+.dr-ch-name { font: var(--fs-160)/1.05 var(--font-display); letter-spacing: 0.02em; overflow-wrap: anywhere; }
+.dr-ch-stats { display: flex; justify-content: space-between; align-items: start; gap: var(--s-12); }
+.dr-ch-stats--2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dr-ch-stat { display: grid; gap: var(--s-2); min-width: 0; }
+.dr-ch-stats:not(.dr-ch-stats--2) > .dr-ch-stat:last-child { justify-items: end; text-align: end; }
+.dr-ch-stats:not(.dr-ch-stats--2) > .dr-ch-stat:nth-child(2) { justify-items: center; text-align: center; }
+.dr-ch-stat b { font: 900 var(--fs-120)/1.2 var(--font-num); font-variant-numeric: tabular-nums; }
+.dr-ch-stat span { font-size: var(--fs-75); color: var(--muted); line-height: 1.25; }
+.dr-ch-with-car { display: flex; align-items: center; gap: var(--s-6); }
+.dr-ch-y { color: var(--yellow); }
+.dr-ch-delta { font-size: var(--fs-85); }
+/* A time's level: the levels reached lit, never their times (the owner, 2026-12-09: the ace's time is not shown) */
+.dr-ch-level { display: grid; gap: var(--s-6); font-size: var(--fs-75); }
+.dr-ch-level-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-4); }
+.dr-ch-level-bar span { text-align: center; font: 900 var(--fs-75) var(--font-body); padding: var(--s-4) 0; border-radius: var(--r-pill); background: var(--well-deep); color: var(--muted); }
+.dr-ch-level-bar span.on { background: linear-gradient(180deg, var(--yellow), var(--orange)); color: var(--ink-on-yellow); }
+/* Four tabs in a 390 px phone's panel: closer, so «Temporada» keeps its letters (the player agent, 2026-12-09: «Tempora…») */
+@media (max-width: 430px) { .dr-ch-tabs button { font-size: var(--fs-75); padding-inline: var(--s-2); overflow: visible; } }
+/* A narrow phone: the four tabs two by two, tighter rows and cards, so nothing is cut */
+@media (max-width: 380px) {
+  .dr-ch-tabs { flex-wrap: wrap; }
+  .dr-ch-tabs button { flex: 1 1 40%; }
+  .dr-ch-fila--week { grid-template-columns: 1.6em minmax(0, 1fr) auto auto; gap: var(--s-6); padding-inline: var(--s-6); }
+  .dr-ch-time { min-width: 0; }
+  .dr-ch-card, .dr-ch-me { padding: var(--s-12) var(--s-10); }
+  .dr-ch-stats { gap: var(--s-8); }
+  .dr-ch-stats:not(.dr-ch-stats--2) > .dr-ch-stat { flex: 1 1 0; }
+  .dr-ch-stat b { font-size: var(--fs-100); }
+  .dr-ch-name { font-size: var(--fs-140); }
+}
+@media (max-width: 340px) { .dr-ch-fila--week .dr-car canvas { width: 34px !important; height: auto !important; } .dr-ch-fila--week .rk-puntos { font-size: var(--fs-90); } }
+
+/* «Tu auto» in two columns (lab drift-championship, game.js liveryColumns): the car on the left, the rest on the
+   right; open, the left column also shows the car from above and where its name goes, the right one its choices */
+.dr-livery--cols { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); column-gap: var(--s-12); align-items: center; }
+.dr-livery--cols:has(.dr-livery-3d[hidden]):not(:has(.dr-livery-head[aria-expanded="true"])) { grid-template-columns: minmax(0, 1fr); }
+.dr-livery--cols:has(.dr-livery-head[aria-expanded="true"]) { grid-template-columns: clamp(6rem, 36%, 10.5rem) minmax(0, 1fr); column-gap: var(--s-14); row-gap: var(--s-10); align-items: start; padding-block: var(--s-14); }
+.dr-livery--cols .dr-livery-side { display: grid; gap: var(--s-10); justify-items: center; min-width: 0; cursor: pointer; }
+.dr-livery--cols:has(.dr-livery-head[aria-expanded="true"]) .dr-livery-side { grid-row: 1 / span 2; }
+.dr-livery--cols:not(:has(.dr-livery-head[aria-expanded="true"])) .dr-livery-side > :not(.dr-livery-3d) { display: none; }
+.dr-livery--cols:not(:has(.dr-livery-head[aria-expanded="true"])) .dr-livery-side:has(.dr-livery-3d[hidden]) { display: none; }
+.dr-livery--cols .dr-livery-head, .dr-livery--cols .dr-livery-edit { grid-column: -2; }
+.dr-livery--cols .dr-livery-head { flex-wrap: nowrap; min-width: 0; }
+.dr-livery--cols .dr-livery-3d { width: 100%; }
+.dr-livery--cols:has(.dr-livery-head[aria-expanded="true"]) .dr-livery-3d { height: auto; aspect-ratio: 1; }
+.dr-livery--cols:has(.dr-livery-head[aria-expanded="true"]) .dr-livery-car { height: 7.5rem; }
+.dr-livery--cols .dr-livery-edit { display: grid; gap: var(--s-10); min-width: 0; margin-top: 0; }
+.dr-livery--cols .dr-livery-edit[hidden] { display: none; }
+.dr-livery--cols .dr-livery-body, .dr-livery--cols .dr-livery-row { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; }
+.dr-livery--cols .dr-patterns { margin-top: 0; }
+.dr-livery--cols .dr-patterns button { padding: var(--s-6) var(--s-4); white-space: normal; line-height: 1.15; min-width: 0; }
+.dr-livery--cols .dr-livery-locked { margin: 0; }
+.dr-livery--cols .dr-livery-who { font-size: var(--fs-75); line-height: 1.3; text-align: center; text-wrap: balance; }
+/* A narrow phone: the designs take the card's whole width under the two columns, still two by two */
+@media (max-width: 380px) {
+  .dr-livery--cols:not(:has(.dr-livery-head[aria-expanded="true"])) { grid-template-columns: 5.5rem minmax(0, 1fr); }
+  .dr-livery--cols:has(.dr-livery-head[aria-expanded="true"]) .dr-livery-side { grid-row: 1 / span 3; }
+  .dr-livery--cols .dr-livery-edit:not([hidden]) { display: contents; }
+  .dr-livery--cols .dr-livery-edit > .dr-patterns, .dr-livery--cols .dr-livery-edit > .dr-livery-locked { grid-column: 1 / -1; }
+}
