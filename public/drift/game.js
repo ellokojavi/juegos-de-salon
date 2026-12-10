@@ -489,7 +489,9 @@ function paintRivals() {
   const [pre, post] = T.mineBest.split('{clock}');
   // (the best of this phone's record and the player's time on the week's board: a run driven on another phone
   // is the player's record too, the owner, 2026-12-09)
-  const best = Math.min(own?.time ?? Infinity, d?.best ?? Infinity);
+  // (an earlier course picked in the championship: the player's best there of all time, as «Circuitos» says it)
+  const past = CH.pick ? CH.data?.rounds.find(r => r.course === CH.pick)?.ever.find(x => x.jid === CH.data.jid)?.t : null;
+  const best = Math.min(own?.time ?? Infinity, d?.best ?? Infinity, past ?? Infinity);
   const record = Number.isFinite(best) && el('span', { class: 'dr-week-record' }, pre, el('b', {}, finalClock(best)), post);
   // (the player's place is the ranking's, under it: one number, not two)
   // (an emoji bullet on each line, the owner, 2026-12-04: 🏎️ whom you race, ⏱️ the record, 👻 the first run's ghost)

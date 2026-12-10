@@ -68,7 +68,7 @@ for (const width of [502, 320]) {
   ok(/Temporada 1 .*Ana/i.test(ana) && /Fecha 1 En curso Lomas Suaves/i.test(ana) && ana.includes(S.clock) && /Ver el mío/.test(ana), `${width}: «Progreso»: a tap on a driver shows their rounds («${ana.slice(0, 150)}»)`);
   await b.evaluate("document.querySelector('#board .dr-ch-mine').click(); 1"); await sleep(300);
   const mine = await b.evaluate(`${board}.innerText.replace(/\\s+/g, ' ')`);
-  ok(/Eva/.test(mine) && /15 provisionales/.test(mine) && /de 4 pilotos/.test(mine), `${width}: «Progreso»: the player's own, the points still provisional («${mine.slice(0, 160)}»)`);
+  ok(/Eva/.test(mine) && /15 pts provisionales/.test(mine) && /de 4 pilotos/.test(mine), `${width}: «Progreso»: the player's own, the points still provisional («${mine.slice(0, 160)}»)`);
   // The level reached, by name; the ace's time is nowhere (the owner, 2026-12-09)
   const level = JSON.parse(await b.evaluate(`(async () => { const { ladder } = await import('/drift/rivals.js'), E = await import('/drift/engine.js'), T = await import('/drift/tracks.js');
     const ace = Math.min(...(await ladder(E.buildTrack(T.TRACKS.c07))).map(v => v.ghost.time));
@@ -101,12 +101,14 @@ for (const width of [502, 320]) {
 
 // The week after (2026-12-16): another course, so round 1 is closed and its course is in the archive
 {
-  const b = await launch({ port: 0, dir: OUT + '/next', out: OUT, width: 412, height: 900, clock: '2026-12-16' });
+  const b = await launch({ port: 0, dir: OUT + '/next', out: OUT, width: 390, height: 844, clock: '2026-12-16' });
   await b.go(SITE + '/drift/?x');
-  await b.evaluate(seed);
+  const S = JSON.parse(await b.evaluate(seed));
   b.flags({ 'drift-championship': 'all' });
   await b.go(SITE + '/drift/?x');
   ok(await b.until("document.querySelectorAll('#board .dr-ch-tabs button').length === 4 && /Fecha 2 de 8/.test(document.getElementById('week-kicker').textContent)", 20000), `next week: the new course is round 2 («${await b.evaluate("document.getElementById('week-kicker').textContent + ' · ' + document.getElementById('week-name').textContent")}»)`);
+  // (390 px, the commonest phone: the player agent saw «Tempora…», 2026-12-09)
+  ok(await b.evaluate("[...document.querySelectorAll('#board .dr-ch-tabs button')].every(x => x.scrollWidth <= x.clientWidth + 1)"), `390: the four tabs keep their letters (${await b.evaluate("[...document.querySelectorAll('#board .dr-ch-tabs button')].map(x => x.scrollWidth + '/' + x.clientWidth).join()")})`);
   ok(await b.until("!!document.querySelector('#board .rk-centro')", 8000) && /Nadie ha corrido todavía/.test(await b.evaluate(`${board}.innerText`)), 'next week: «Semana» is empty: the ranking starts again for everyone');
   await b.evaluate(tab('temporada')); await sleep(300);
   const season = JSON.parse(await b.evaluate(rows));
@@ -119,6 +121,8 @@ for (const width of [502, 320]) {
   await b.shot('championship-archive-412');
   await b.evaluate("document.querySelector('#board .dr-ch-card .btn').click(); 1"); await sleep(1200);
   ok(await b.evaluate("document.getElementById('week-kicker').textContent === 'Archivo · sin puntos' && /lomas suaves/i.test(document.getElementById('week-name').textContent) && window.__drift.stage === 'c07'"), `next week: picked, the cover's card is the earlier course, with no points («${await b.evaluate("document.getElementById('week-kicker').textContent + ' · ' + document.getElementById('week-name').textContent")}»)`);
+  const line = await b.evaluate("document.getElementById('ghost-rivals').innerText.replace(/\\s+/g, ' ')");
+  ok(new RegExp('Tu récord: ' + (await b.evaluate(`import('/drift/engine.js').then(E => E.clock(${S.eva}))`)).replace('.', '\\.')).test(line), `next week: picked, the cover says the player's record there, as «Circuitos» does («${line}»)`);
   ok(await b.evaluate("[...document.querySelectorAll('#board .dr-ch-card .btn')].map(x => x.textContent).join() === '↩ Al circuito de la semana'"), 'next week: the week\'s course offers the way back');
   await b.evaluate("document.querySelector('#board .dr-ch-card .btn').click(); 1"); await sleep(1200);
   ok(await b.evaluate("/Fecha 2 de 8/.test(document.getElementById('week-kicker').textContent) && window.__drift.stage !== 'c07'"), 'next week: back, the cover is the week\'s course again');
