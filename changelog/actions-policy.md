@@ -1,3 +1,0 @@
-level: patch
-
-- **The owner's Yes on a 🔴 PR merges it again** ([#2229](https://github.com/ellokojavi/juegos-de-salon/issues/2229)). Since 2026-12-02 GitHub blocks `pull_request_target` on public repositories with no Actions policy, so Approve, Lane box and Rules comment never started. A repository Actions policy now allows every event our workflows use. It is kept in `tools/agents/actions-policy.json` and applied with `actions-policy.mjs apply`; `actions-policy.test.mjs` fails when a workflow uses an event the policy lacks. `processes.mjs check` now lists runs that fail to start (`startup_failure`, which has no log).

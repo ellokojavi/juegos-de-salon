@@ -65,7 +65,9 @@ changelog entries are written in English, even inside files that are still in Sp
    decision's dated notes, or `UNO-AL-DIA.md`. The check and the flag list cannot see a data shape or a
    behaviour that no doc names: on 2026-11-25, a Duels round's level (`lv`) was missing from D-603
    after two passes that skipped the code (pattern `executor-documentation-shallow`, five times). Your
-   report names, for each such PR, the doc you compared it with. If there is nothing new or pending,
+   report names, for each such PR, the doc you compared it with, and `check` lists those PRs: `record`
+   refuses to advance until each one has its `--compared <pr>=<doc>` (`none` when no doc describes it),
+   kept in the round (13 shallow rounds by 2026-12-10, the last one skipped Fotón's eight PRs). If there is nothing new or pending,
    finish without a PR.
 2. **For each change**, make sure it is recorded where it belongs:
    - **The CHANGELOG** (D-300): each merged PR left its unnumbered entry in `changelog/` (or it is
@@ -133,7 +135,7 @@ write it in the PR as a question for the owner.
 
 - A `docs-<date>` branch from `origin/main` (in a separate worktree if other sessions are
   working, D-135), with local commits and a single push at the end (D-303). Before the last commit, close the round in your memory:
-  `node tools/agents/document.mjs record --to <commit revisado> --pending "…"` (once for each
+  `node tools/agents/document.mjs record --to <commit revisado> --pending "…" --compared <pr>=<doc>…` (once for each
   thing left pending). Do not add the PR link in a later commit: that forces a second push
   (D-303). The PR is found by its `docs-<date>` branch; `--pr` is only for a round recorded after its PR exists.
 - Browserless tests green (`*.test.mjs`, `tools/release/readme.test.py`), `readme.py check`
