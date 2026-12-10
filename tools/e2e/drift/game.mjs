@@ -484,28 +484,32 @@ for (const width of [375, 320]) {
     // The rivals are the ranking's three just above the player, by the names it shows (the owner, 2026-12-01)
     ok(await b.until("document.querySelectorAll('#board .rk-fila').length >= 3", 15000), '320: cover ranking: shown under «Jugar»');
     // Each time's car beside it (lab drift-board-cars, held on for the scripts; board-car.js): one per row, left
-    // of the time; at 320 the gap goes under the time and a short name keeps its letters (the owner, 2026-12-07)
-    const cars = JSON.parse(await b.evaluate(`(() => { const f = [...document.querySelectorAll('#board .rk-fila')];
+    // of the time; one line a row while every name fits whole, else the gap under the time (game.js fitBoard;
+    // the owner, 2026-12-07 and 2026-12-09: stacked on a 412 px Pixel was too tall, one line on a 393 px iPhone cut «P…»)
+    const measure = () => b.evaluate(`(() => { const f = [...document.querySelectorAll('#board .rk-fila')];
       return JSON.stringify({ rows: f.length, cars: f.filter(x => x.querySelector('.dr-car canvas')?.width > 0).length,
         left: f.every(x => { const c = x.querySelector('.dr-car'), t = x.querySelector('.rk-puntos'); return c && c.getBoundingClientRect().right <= t.getBoundingClientRect().left; }),
         under: f.filter(x => x.querySelector('.rk-tiempo').textContent).every(x => x.querySelector('.rk-tiempo').getBoundingClientRect().top >= x.querySelector('.rk-puntos').getBoundingClientRect().bottom - 2),
+        stack: document.getElementById('board').classList.contains('dr-board--stack'),
         cut: f.map(x => x.querySelector('.rk-n')).filter(n => n.textContent.length <= 8 && n.scrollWidth > n.clientWidth + 1).map(n => n.textContent),
-        sw: document.documentElement.scrollWidth, vw: innerWidth }); })()`));
-    ok(cars.cars === cars.rows && cars.left && cars.under && !cars.cut.length && cars.sw <= cars.vw, `320: cover ranking: each time's car left of it, the gap under the time, no short name cut (${JSON.stringify(cars)})`);
-    // The same on a wider phone (the owner, 2026-12-09, an iPhone 15 Pro, 393 px: the names were cut to «P…» while the gap sat beside the time)
-    await b.resize(393, 852);
-    const wide = JSON.parse(await b.evaluate(`(() => { const f = [...document.querySelectorAll('#board .rk-fila')];
-      return JSON.stringify({ rows: f.length, cars: f.filter(x => x.querySelector('.dr-car canvas')?.width > 0).length,
-        left: f.every(x => { const c = x.querySelector('.dr-car'), t = x.querySelector('.rk-puntos'); return c && c.getBoundingClientRect().right <= t.getBoundingClientRect().left; }),
-        under: f.filter(x => x.querySelector('.rk-tiempo').textContent).every(x => x.querySelector('.rk-tiempo').getBoundingClientRect().top >= x.querySelector('.rk-puntos').getBoundingClientRect().bottom - 2),
-        cut: f.map(x => x.querySelector('.rk-n')).filter(n => n.textContent.length <= 8 && n.scrollWidth > n.clientWidth + 1).map(n => n.textContent),
-        sw: document.documentElement.scrollWidth, vw: innerWidth }); })()`));
-    ok(wide.cars === wide.rows && wide.left && wide.under && !wide.cut.length && wide.sw <= wide.vw, `393: cover ranking: the gap under the time too, no short name cut (${JSON.stringify(wide)})`);
-    await b.evaluate("(e => scrollTo(0, e.getBoundingClientRect().top + scrollY - 12))(document.getElementById('board')); 1");
-    await b.shot('board-cars-393');
-    await b.resize();
+        sw: document.documentElement.scrollWidth, vw: innerWidth }); })()`).then(JSON.parse);
+    const cars = await measure();
+    ok(cars.cars === cars.rows && cars.left && cars.under === cars.stack && !cars.cut.length && cars.sw <= cars.vw, `320: cover ranking: each time's car left of it, the gap under the time only when stacked, no short name cut (${JSON.stringify(cars)})`);
     await b.evaluate("(e => scrollTo(0, e.getBoundingClientRect().top + scrollY - 12))(document.getElementById('board')); 1");
     await b.shot('board-cars-320');
+    // A wide phone (a Pixel 9 Pro, 412 px): short names fit, so one line a row
+    await b.resize(412, 915); await sleep(300);
+    const wide = await measure();
+    ok(wide.cars === wide.rows && wide.left && !wide.stack && !wide.under && !wide.cut.length && wide.sw <= wide.vw, `412: cover ranking: one line a row while every name fits (${JSON.stringify(wide)})`);
+    await b.evaluate("(e => scrollTo(0, e.getBoundingClientRect().top + scrollY - 12))(document.getElementById('board')); 1");
+    await b.shot('board-cars-412');
+    // A name that would be cut on one line (as «Pancho (tú)» on a 393 px iPhone): the rows stack, the gap under the time
+    await b.evaluate("document.querySelector('#board .rk-fila .rk-n').textContent = 'Maximiliano Ugarte'; 1");
+    await b.resize(393, 852); await sleep(300);
+    const long = await measure();
+    ok(long.stack && long.under && long.left && long.sw <= long.vw, `393: cover ranking: a name that does not fit stacks the rows (${JSON.stringify(long)})`);
+    await b.shot('board-cars-393');
+    await b.resize(); await sleep(300);
     // (the week's ranking: the rivals are this week's; «Siempre», the first tab, also has other weeks' times)
     await b.evaluate("document.querySelector('#board .rk-seg [data-p=semana]').click(); 1");
     const aboveMe = JSON.parse(await b.evaluate("(f => JSON.stringify(f.slice(Math.max(0, f.findIndex(x => x.classList.contains('yo')) - 2), f.findIndex(x => x.classList.contains('yo'))).map(x => x.querySelector('.rk-n').textContent.replace(/^\\S+\\u00a0/, ''))))([...document.querySelectorAll('#board .rk-fila')])"));

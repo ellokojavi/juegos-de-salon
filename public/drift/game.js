@@ -263,9 +263,27 @@ function paintBoard() {
   box.dataset.pestana = BD.tab;
   box.classList.toggle('dr-board--cars', BD.cars);
   box.replaceChildren(el('p', { class: 'lead rk-titulo' }, fmt(R.titleOf, { game: T.title })), tabs, el('div', { class: 'rk-lista', 'aria-live': 'polite' }, ...list));
+  fitBoard(box);
   // A tap on a name opens that player's sheet, as in every ranking (player-peek.js; lab: #seccion-ranking-peek)
   flag('ranking-peek').then(on => on && import('../assets/js/player-peek.js'))
     .then(m => m?.peekOnTap(box, { onTap: () => SFX.tap(), contextOf: () => null })).catch(() => {});
+}
+
+/**
+ * The cars board's rows on one line while every name fits whole; else the gap under the time (`dr-board--stack`,
+ * style.css), so no name is cut (the owner, 2026-12-09). Measured again when the board's width changes.
+ */
+function fitBoard(box) {
+  if (!box.classList.contains('dr-board--cars')) { box.classList.remove('dr-board--stack'); return; }
+  box.classList.remove('dr-board--stack');
+  const cut = [...box.querySelectorAll('.rk-n')].some(n => n.scrollWidth > n.clientWidth + 1);
+  box.classList.toggle('dr-board--stack', cut);
+  if (!box._fit && globalThis.ResizeObserver) {
+    let w = box.clientWidth;
+    box._fit = new ResizeObserver(() => { if (box.clientWidth !== w) { w = box.clientWidth; fitBoard(box); } });
+    box._fit.observe(box);
+    document.fonts?.ready.then(() => fitBoard(box)).catch(() => {});
+  }
 }
 
 /** The cover's «Esta semana: <name>» and the course's shape (the owner, 2026-12-02); none without a name. */
