@@ -374,11 +374,16 @@ for (const width of [375, 320]) {
   })()`);
   ok(made > 0, `${width}: ghost: an autopilot race is kept as the circuit's record`);
   await b.go(SITE + '/drift/?x');
+  // (the rivals found before the start: a tap before they arrive races the record alone, «Tu récord» with
+  // no 👻 and no rivals, and the standings below failed three times on 2026-12-09, runs 48303227194,
+  // 48377032763, 48432182186; the cover's rivals checks wait for them the same way)
+  await b.until('!!window.__drift.rivals', 15000);
   await b.evaluate("document.getElementById('btn-play').click(); 1");
   ok(await b.until("document.querySelector('#screen-play.active') && window.__drift.S.live", 7000), `${width}: ghost: the stage opens`);
   await b.evaluate('window.__drift.autopilot(true); window.__drift.g.mode = "play"; 1');
   // (no 👻 gap under the clock since 2026-12-02: the standings say it, the owner)
-  ok(await b.until("window.__drift.g.t > 3000 && !document.getElementById('ghost-gap')", 8000), `${width}: ghost: no gap under the clock, the standings say it`);
+  // (20 s: driven in real frames, 3 s of race took over 8 on a slow GitHub runner, 2026-12-09; the poll returns as soon as it passes)
+  ok(await b.until("window.__drift.g.t > 3000 && !document.getElementById('ghost-gap')", 20000), `${width}: ghost: no gap under the clock, the standings say it`);
   // The standings (the owner, 2026-12-01): a row for each ghost and the player, the leader's gap «Líder»,
   // the others' «+n,n»; ghosts with no name are «Fantasma n»
   ok(await b.until("window.__drift.standings.length === window.__drift.ghosts + 1 && window.__drift.standings.every(r => r[2] !== '')", 8000), `${width}: standings: a row for each car, with its gap`);
