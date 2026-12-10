@@ -417,12 +417,20 @@ bend at least («asegúrate que cada pista tenga una curva roja/cerrada al menos
     written only during their week: a closed round cannot change, and nothing new is stored. The season's table is the sum;
     level on points, whoever raced more rounds, then the better best place.
   - **The cover's ranking** gets four tabs in place of «Siempre», «Semana» and «Amigos»: «Semana» (the round's times, the
-    points each place gives, provisional until it closes), «Temporada» (the table; a tap on a driver opens their progress),
+    points each place gives, provisional until it closes), «Temporada» (the table), a tap on a name in either opening that driver's profile as in every ranking,
     «Progreso» (a driver's rounds: place, time, points, how much faster than the round before on the same course, and the
     level) and «Circuitos» (the week's course, the earlier ones to race for their record, the next one locked). The week's
     card says «Esta semana · Fecha N de 8».
   - **The level, never the ace's time** (the owner: «¿cómo lo hacemos para no revelar el puntaje del as?»): bronze, silver,
-    gold (the medals' times) and the ace (the ladder's fastest), shown as four steps lit, with no time and no share. The
+    gold (the medals' times, no secret) and the ace (the ladder's fastest, never shown). Under «Nivel de la marca», the
+    stretch to the next level (the owner, 2026-12-10, «vamos con la 4» out of four variants in an artifact; pills and then
+    a bar of steps before it: «¿qué son estos botones?»): the level held and its time on the left, the next and its time
+    on the right, the driver's own car on the line between them as far as the time got, and over what is left, how much:
+    «6,30 s», or under a second in hundredths, «42 centésimas» («no en fracción de segundos»). Once gold is reached the
+    next is the ace, «secreto» («¿vale la pena usar As si nadie llegará ahí?»: hidden until then): no time, «?», and the
+    car at the start whatever the time, so the line gives nothing away. Nothing in it is a button.
+  - **Below the tenth place** «Semana» and «Temporada» show the first ten, «⋯» where places are skipped, the driver just
+    above the player and the player's own row, whose gap is to that driver and says so, «+7,72 al 12.º» (the owner, 2026-12-10: «agrega el piloto de arriba»; the label, from the usability and player agents: the other rows' gap is to the leader). The
     ace is still simulated on the phone, so the code gives it to whoever reads it; hiding it from the screen is what was asked.
   - **An earlier course** is raced for its record («🏁 Correr por el récord»; `CH.pick`, `stage()`): the cover's card
     says «Archivo · sin puntos», the run goes to that course's boards of this week and of all time, never to a closed

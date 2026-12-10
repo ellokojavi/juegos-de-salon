@@ -88,7 +88,7 @@ const view = loadTuning();
 /** The circuit a run plays: the test stage with `?test`, else the lab panel's pick, by default this week's. */
 // (no choice on the cover: the week's course, a circuit or a special stage, the owner, 2026-12-02)
 /** The championship (lab `drift-championship`, season.js): whether it is on, its tab, what was read, whose progress, an earlier course picked to race for its record. */
-const CH = { on: false, tab: 'semana', data: null, who: null, pick: null, known: new Map() };
+const CH = { on: false, tab: 'semana', data: null, pick: null, known: new Map() };
 const stage = () => TRACKS[CUP || (TEST ? 'test' : CH.pick && TRACKS[CH.pick] ? CH.pick : STAGES.includes(view.stage) || SPECIAL_IDS.includes(view.stage) || VENUE_IDS.includes(view.stage) ? view.stage : courseFor(Date.now()))];
 /** Whether the stage a run would play is a road from A to B (its texts say «etapa», not «circuito»). */
 const isSpecial = () => !TEST && !stage()?.loop;
@@ -245,7 +245,7 @@ function paintBoard() {
   const box = $('#board');
   box.hidden = TEST;
   if (TEST) return;
-  if (CH.on) { paintSeason(box); return; }
+  if (CH.on) { paintSeason(box); peekNames(box); return; }
   const R = C.rk, all = BD.data, d = all?.[BD.tab];
   const lead = d?.top[0]?.t;
   const named = r => [bandera(r.co), r.n].filter(Boolean).join('\u00a0');
@@ -269,7 +269,11 @@ function paintBoard() {
   box.classList.toggle('dr-board--cars', BD.cars);
   box.replaceChildren(el('p', { class: 'lead rk-titulo' }, fmt(R.titleOf, { game: T.title })), tabs, el('div', { class: 'rk-lista', 'aria-live': 'polite' }, ...list));
   fitBoard(box);
-  // A tap on a name opens that player's sheet, as in every ranking (player-peek.js; lab: #seccion-ranking-peek)
+  peekNames(box);
+}
+
+/** A tap on a name opens that player's sheet, as in every ranking, the championship's too (player-peek.js; lab: #seccion-ranking-peek). */
+function peekNames(box) {
   flag('ranking-peek').then(on => on && import('../assets/js/player-peek.js'))
     .then(m => m?.peekOnTap(box, { onTap: () => SFX.tap(), contextOf: () => null })).catch(() => {});
 }
@@ -326,7 +330,7 @@ const chPts = n => (n === 1 ? T.ch.pt : fmt(T.ch.pts, { n }));
 function paintSeason(box) {
   const X = T.ch, d = CH.data, shapes = [];
   const tabs = el('div', { class: 'rk-seg dr-ch-tabs', role: 'tablist' }, [['semana', X.tabWeek], ['temporada', X.tabSeason], ['progreso', X.tabMe], ['circuitos', X.tabCourses]].map(([k, label]) => el('button', {
-    type: 'button', role: 'tab', 'data-p': k, class: k === CH.tab ? 'on' : '', 'aria-selected': String(k === CH.tab), onClick: () => { SFX.tap(); CH.tab = k; if (k !== 'progreso') CH.who = null; paintBoard(); },
+    type: 'button', role: 'tab', 'data-p': k, class: k === CH.tab ? 'on' : '', 'aria-selected': String(k === CH.tab), onClick: () => { SFX.tap(); CH.tab = k; paintBoard(); },
   }, label)));
   box.dataset.pestana = CH.tab;
   box.classList.remove('dr-board--cars', 'dr-board--stack');
@@ -340,27 +344,31 @@ function paintSeason(box) {
   const car = x => el('span', { class: 'dr-car', 'aria-hidden': 'true' }, carIcon(x, chNamed(x)));
   const stat = (big, small, cls = '') => el('div', { class: 'dr-ch-stat' }, el('b', { class: cls }, big), el('span', {}, small));
   const head = track => { const c = el('canvas', { class: 'dr-week-shape dr-ch-shape', 'aria-hidden': 'true' }); shapes.push([c, track]); return el('div', { class: 'dr-ch-head' }, c, el('div', { class: 'dr-ch-name' }, courseName(track.id) || '')); };
-  // The first ten and, further down, the player's own row
-  const firstAnd = (rows, row) => { const i = rows.findIndex(x => x.jid === me); return [...rows.slice(0, 10).map((x, k) => row(x, k)), ...(i >= 10 ? [el('div', { class: 'rk-sep', 'aria-hidden': 'true' }, '⋯'), row(rows[i], i)] : [])]; };
+  // The first ten and, further down, the player's own row with the driver just above it: whom to pass, and by how
+  // much (the owner, 2026-12-10: «agrega el piloto de arriba»); `row(x, i, above)` gets that driver for the own row
+  const firstAnd = (rows, row) => { const i = rows.findIndex(x => x.jid === me); return [...rows.slice(0, 10).map((x, k) => row(x, k)),
+    // («⋯» only where places are skipped: eleventh and twelfth follow the tenth)
+    ...(i >= 10 ? [...(i > 11 ? [el('div', { class: 'rk-sep', 'aria-hidden': 'true' }, '⋯')] : []), ...(i > 10 ? [row(rows[i - 1], i - 1, null, i > 11)] : []), row(rows[i], i, rows[i - 1])] : [])]; };
   let view = [];
   if (CH.tab === 'semana') {
     const lead = live.rows[0]?.t;
-    view = live.rows.length ? [el('p', { class: 'muted dr-ch-note' }, X.provisional), el('div', { class: 'rk-lista', 'aria-live': 'polite' }, firstAnd(live.rows, (x, i) => el('div', { class: 'rk-fila dr-ch-fila dr-ch-fila--week' + (x.jid === me ? ' yo' : ''), 'data-puesto': i + 1 },
+    view = live.rows.length ? [el('p', { class: 'muted dr-ch-note' }, X.provisional), el('div', { class: 'rk-lista', 'aria-live': 'polite' }, firstAnd(live.rows, (x, i, above, bare) => el('div', { class: 'rk-fila dr-ch-fila dr-ch-fila--week' + (x.jid === me ? ' yo' : ''), 'data-jid': x.jid || '', 'data-puesto': i + 1 },
       el('span', { class: 'rk-puesto' }, chMedal(i + 1)),
       el('span', { class: 'dr-ch-who' }, name(x, x.jid === me), el('span', { class: 'dr-ch-pts' }, chPts(pointsOf(i + 1)))),
       car(x),
-      el('span', { class: 'dr-ch-time' }, el('span', { class: 'rk-puntos' }, E.clock(x.t)), el('small', { class: 'rk-tiempo' }, i ? `+${chSecs(x.t - lead)}` : '')))))]
+      el('span', { class: 'dr-ch-time' }, el('span', { class: 'rk-puntos' }, E.clock(x.t)), // (the player's own row far down: the gap to the driver above, and it says so: «+7,72 al 12.º»)
+      el('small', { class: 'rk-tiempo' }, bare || !i ? '' : above && i > 11 ? fmt(X.gapAbove, { s: chSecs(x.t - above.t), n: i }) : `+${chSecs(x.t - lead)}`)))))]
       : [el('p', { class: 'muted rk-centro' }, X.empty)];
   } else if (CH.tab === 'temporada') {
     const done = rounds.filter(r => r.closed).length;
     view = [el('p', { class: 'muted dr-ch-note' }, fmt(live.rows.length ? X.seasonNoteLive : X.seasonNote, { s: d.season, done, of: SEASON.rounds })),
-      table.length ? el('div', { class: 'rk-lista', 'aria-live': 'polite' }, firstAnd(table, (p, i) => { const n = Object.keys(p.by).length; return el('button', { type: 'button', class: 'rk-fila dr-ch-fila dr-ch-tap' + (p.jid === me ? ' yo' : ''), 'data-puesto': i + 1, onClick: () => { SFX.tap(); CH.who = p.jid; CH.tab = 'progreso'; paintBoard(); } },
+      table.length ? el('div', { class: 'rk-lista', 'aria-live': 'polite' }, firstAnd(table, (p, i) => { const n = Object.keys(p.by).length; return el('div', { class: 'rk-fila dr-ch-fila' + (p.jid === me ? ' yo' : ''), 'data-jid': p.jid || '', 'data-puesto': i + 1 },
         el('span', { class: 'rk-puesto' }, chMedal(i + 1)), name(p, p.jid === me),
         el('small', { class: 'rk-tiempo dr-ch-runs' }, n === 1 ? X.race : fmt(X.races, { n })),
         el('span', { class: 'rk-puntos dr-ch-total' }, `${p.pts}`)); }))
         : el('p', { class: 'muted rk-centro' }, X.empty)];
   } else if (CH.tab === 'progreso') {
-    const who = CH.who || me, i = table.findIndex(p => p.jid === who), p = table[i];
+    const who = me, i = table.findIndex(p => p.jid === who), p = table[i];
     if (!who) view = [el('p', { class: 'muted rk-centro' }, X.noProfile)];
     else {
       const lastRow = [...rounds].reverse().map(r => r.rows.find(x => x.jid === who)).find(Boolean) || rounds.map(r => r.ever.find(x => x.jid === who)).find(Boolean);
@@ -380,14 +388,37 @@ function paintSeason(box) {
         const got = levelOf(b.t, medalsFor(r.track), known(r.track)?.ace), names = X.levels;
         return el('div', { class: 'dr-ch-card' }, kick, head(r.track),
           el('div', { class: 'dr-ch-stats' },
-            stat(chMedal(b.place), b.of === 1 ? X.ofOne : fmt(X.ofDrivers, { n: b.of })),
+            // («de 14»: with «pilotos» the three numbers' labels broke in two lines on a 390 px phone)
+            stat(chMedal(b.place), fmt(X.ofN, { n: b.of })),
             el('div', { class: 'dr-ch-stat' }, el('b', { class: 'dr-ch-y dr-ch-with-car' }, car(row), E.clock(b.t)), el('span', {}, X.yourTime)),
             stat(`${b.pts}`, r.closed ? (b.pts === 1 ? X.point : X.points) : (b.pts === 1 ? X.provisionalOne : X.provisionalShort))),
           delta !== null && delta !== 0 ? el('p', { class: 'muted dr-ch-delta' }, fmt(delta > 0 ? X.faster : X.slower, { s: chSecs(delta), n: prev })) : null,
-          el('div', { class: 'dr-ch-level' }, el('div', { class: 'dr-ch-level-bar' }, LEVELS.map((_, k) => el('span', { class: k < got ? 'on' : '' }, names[k]))),
-            el('span', { class: 'muted' }, got >= LEVELS.length ? X.levelTop : got ? fmt(X.levelAt, { a: names[got - 1], b: names[got] }) : fmt(X.levelNone, { b: names[0] }))));
+          // The time's level as the stretch to the next one (the owner, 2026-12-10, out of four variants in an artifact:
+          // «vamos con la 4»): the level held and its time on the left, the next and its time on the right, the driver's
+          // own car on the line between them as far as the time got, and over what is left, how much (under a second, in
+          // hundredths: «no en fracción de segundos»). The medals' times are no secret; the ace's is: once gold is reached
+          // it is the next, «secreto», the car stands at the start and the stretch says «?». Nothing here is a button.
+          (() => {
+            const md = medalsFor(r.track), marks = [md.bronze, md.silver, md.gold], secret = got === 3, top = got >= LEVELS.length;
+            const from = got ? marks[got - 1] : md.bronze * 1.08, to = marks[got];
+            const at = top ? 94 : secret ? 10 : Math.max(6, Math.min(94, (from - b.t) / (from - to) * 100));
+            // (as the clocks read: the hundredths between the two times shown)
+            const cs = top || secret ? 0 : Math.max(1, Math.round(b.t / 10) - Math.round(to / 10));
+            const left = top ? '' : secret ? '?' : cs < 100 ? (cs === 1 ? X.hundredth : fmt(X.hundredths, { n: cs })) : `${chSecs(cs * 10)} s`;
+            // (the car whole on the line, never over the levels at its ends: on a 320 px phone its nose covered the next
+            // level's time, the player agent, 2026-12-10)
+            const where = `clamp(22px, ${at}%, calc(100% - 22px))`;
+            const end = (k, cls = '') => el('div', { class: 'dr-ch-goal-end' + cls }, k < 0 ? X.noLevel : names[k], k >= 0 && k < 3 ? el('small', {}, E.clock(marks[k])) : k === 3 && !top ? el('small', {}, X.secret) : null);
+            return el('div', { class: 'dr-ch-level', role: 'img', 'aria-label': `${X.levelTitle}: ${got ? names[got - 1] : X.noLevel}${left && !secret ? ` · ${left} → ${names[got]}` : ''}` },
+              el('span', { class: 'dr-ch-level-title' }, X.levelTitle),
+              el('div', { class: 'dr-ch-goal' }, end(top ? 2 : got - 1, got ? '' : ' dr-ch-goal-none'),
+                el('div', { class: 'dr-ch-goal-track' }, el('i', { class: 'dr-ch-goal-rest' }), el('i', { class: 'dr-ch-goal-done', style: `width:${where}` }), el('i', { class: 'dr-ch-goal-line' }),
+                  left ? el('span', { class: 'dr-ch-goal-left', style: `left:${at > 70 ? Math.max(18, at - 22) : Math.min(84, (at + 100) / 2)}%` }, left) : null,
+                  el('span', { class: 'dr-car dr-ch-goal-me', 'data-at': `${Math.round(at)}`, style: `left:${where}` }, carIcon(row, chNamed(row)))),
+                end(top ? 3 : got, ' dr-ch-goal-next')),
+              top ? el('span', { class: 'muted' }, X.levelTop) : null); })());
       });
-      view = [top, ...(CH.who && me && CH.who !== me ? [el('button', { type: 'button', class: 'rk-link dr-ch-mine', onClick: () => { SFX.tap(); CH.who = null; paintBoard(); } }, X.mine)] : []), ...cards];
+      view = [top, ...cards];
     }
   } else {
     const days = daysToNextCourse(Date.now());

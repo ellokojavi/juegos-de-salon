@@ -700,4 +700,4 @@ Where today's rule is and which decisions explain it: those in force that still 
 | [D-602](decisions/D-602.md) | A player's activity stays private on their public profile unless they show it | replaced by D-604, D-605 |
 | [D-604](decisions/D-604.md) | A player's activity shows on their public profile unless they hide it | replaced by D-605 |
 
-Numbers never used: D-180, D-330, D-501, D-523.
+Numbers never used: D-180, D-330, D-501, D-523, D-625.
