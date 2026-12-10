@@ -1,5 +1,82 @@
 # Changelog
 
+## 1.75.0 — 2026-12-09
+- **Derrape (lab): the championship.** Behind the lab flag `drift-championship`, the cover's ranking becomes a season: each course is a round, each place gives points (25, 18, 15…), with the tabs Semana, Temporada, Progreso and Circuitos, a level for each time instead of the fastest driver's time, the earlier courses open to race for their record, and «Tu auto» in two columns. Nothing changes for players until it is turned on.
+
+## 1.74.40 — 2026-12-09
+- **One icon beside a cover's title, never two:** eight covers (Babel, Pintaminas, Shinobi, Aletazo, Croc, El Caso, Memorice, ¡Al toque!) showed the game's icon twice since 2026-12-09, their own and one the shared cover added; on a title painted with a gradient the added one looked like a flat silhouette. The shared cover now recognises the title's own icon and never puts one inside the title's text, and the anatomy measure (C-22) fails a cover with two icons on the title's line.
+
+## 1.74.39 — 2026-12-09
+- **Derrape (lab): Médanos del Alba is as long as Lomas Suaves, and harder.** A longer lap with a hairpin, two narrows on its straights and taller dunes: the fastest simulated driver takes about 1:34, as on Lomas Suaves (1:15 before). Its ranking starts again.
+
+## 1.74.38 — 2026-12-09
+- **Derrape (lab): the ranking stays slim when the names fit.** Each row is one line (name, car, time and gap) while every name fits whole, and the gap goes under the time only when a name would be cut.
+
+## 1.74.37 — 2026-12-09
+- **Derrape (lab): the ranking's full names on every phone.** On the cover's ranking with cars, the gap to the first now goes under the time on any phone, not only the narrowest, so names like «Pancho» or «Tomarcos» show whole beside the car.
+
+## 1.74.36 — 2026-12-09
+- **Lab, 💫 Fotón: an expanded cover, on trial.** The demo board takes all the room left above the fold (354 px wide instead of 227 on a 390×844 phone, 201 instead of 102 at 320×568), with Empezar still in the first screen in the three languages, and the demo now tells a story: the last mirror goes in the wrong way, the light misses a star, a hand turns it and the light wins. `?cover=today` shows the cover as it was. If the owner keeps it after trying it, it goes to the other games.
+
+## 1.74.35 — 2026-12-09
+- **Labs · Resultado más corto al jugar solo (flag `solo-result-compact`):** the solo results of Línea de Tiempo (Línea Relámpago), Toque y Fama and Ahorcado put «Cambiar modo» beside «Volver al menú» and the folded detail («La línea quedó así», «Ver todos los intentos») after them, so «🏅 Crear perfil y subir mi puntaje» goes above the actions with the way out still in sight, as C-22 asks. On a short phone (320×568) the trophy goes beside the title, the big buttons are one step smaller and Toque y Fama's secret number goes after the exits. Generala's offer also goes up at 320 px, where it had the room: the move is tried once more when the screen has come to rest. Measured at 390×844, 390×812 and 320×568 in Spanish, English and Portuguese (`tools/e2e/solo-result-compact.mjs`). Nothing changes for players until the flag is on for all.
+- **Ahorcado, playing alone:** after «Revancha», the result showed «🏅 Crear perfil y subir mi puntaje» twice (the first game's offer stayed above the actions). `raiseSave` now clears an offer an earlier game raised on the same screen, in every game.
+
+## 1.74.34 — 2026-12-09
+- **Derrape (lab): Croc's frog stands on the ground.** On tracks that climb and drop, like Médanos del Alba, it hopped in the air at the car's height; now it stands on the road where it crosses and on the sand beside it.
+
+## 1.74.33 — 2026-12-09
+- **Lab: a prototype of 💫 Fotón's launch splash**, at `/labs/photon/launch/` (lab key only, nothing a player sees). Instead of fading to black, a neon tube frames the screen, the game's black hole takes the home page in piece by piece, and the white hole gives out Fotón's board; the lantern fires, one mirror is the wrong way, a tap (or 1.5 s) turns it, and the name, Play and Not now show. ✕ and Not now are there from the first frame, and leaving gives the page back.
+  Second round (the owner): the opening takes its time, from the tube to the board given out, about 9 s instead of 5; the rest keeps its pace.
+  Third round (the owner): a small earthquake before the hole opens, the page trembling under the tube and the phone's vibrator buzzing where there is one.
+  Fourth round (the owner): the first line stays 1.8 s to be read while the ground keeps trembling, and only then the page whirls into the hole.
+  Fifth round (the owner): leaving by ✕ or Not now is smooth from any moment: the pieces come back out of the hole together in 0.8 s, settling gently, under a layer that fades more slowly; a tremor still running settles instead of stopping dead, and a piece with its own motion (the die's bounce, the floating dots) no longer jumps.
+
+## 1.74.32 — 2026-12-09
+- **Derrape (lab): «Tu récord» on the cover is your best anywhere.** A time driven on another phone, already on the week's board, now shows on the cover instead of this phone's slower one.
+
+## 1.74.31 — 2026-12-09
+- **Sudoku (lab): small phones (flag `sudoku-small-phone`).** On a small phone (320×568) the cover's demo board, the one that fills itself, is 144 px wide instead of 66, so its numbers can be read, with «Empezar» still above the fold; where the cover carries more (Uno al día's note) the board gives up only what the button needs. On the board, the 9×9 with its number pad and its four buttons (Notas, Deshacer, Pista, Rendirse) fits without scrolling on phones up to 700 px tall: the buttons go in one row, each word under its emoji, and the board takes the height that is left. Testers only until the owner publishes it from its /labs/ card.
+
+## 1.74.30 — 2026-12-09
+- **The flag `cover-anatomy` is gone from the code**, now that it is on for everyone: the game's line under its title, its icon beside a title under an animation and «Crear perfil» above a result's actions need no switch; Tembleque's cover has the canon's order in its own markup. Its /labs/ card moves to ✨ Mejoras lanzadas. The anatomy measure no longer takes a cover's wrapper for its animation, so «the animation first» is checked in every game.
+
+## 1.74.29 — 2026-12-09
+- **Derrape (lab): a short drift raises less dust.** Before the first turbo level and at levels 1 and 2 the cloud is thinner (half, half and two thirds of what it was), so it no longer hides the car; level 3 keeps the full cloud.
+
+## 1.74.28 — 2026-12-09
+- **Fotón (lab): we travel through space.** Behind the board, the stars, the nebulae and the planet drift slowly by, the nearest stars faster, as if the board were flying through space.
+
+## 1.74.27 — 2026-12-09
+- **Fotón (lab): a hand places the mirrors on the cover.** In the board that plays itself, a 👆 drags each mirror in with it floating just above the finger, as you drag one in the game; the cell it lands on turns green, and it drops with a pop.
+
+## 1.74.26 — 2026-12-09
+- **Panel, Timeline**: each day of the key events shows its totals beside the date: games finished, campaigns seen and unique (named) players.
+
+## 1.74.25 — 2026-12-09
+- **Sudoku y Tembleque, portadas según el canon (C-22):** Sudoku's icon sits beside its title, under the board that plays itself, instead of over it; Tembleque's picture comes first, above the title, with its icon beside the name. With the flag `cover-anatomy`, which the owner published for all on 2026-12-09: every published game's cover now has the canon's anatomy, and none is left in `docs/anatomy-debt.json`. The tests see the flag on too.
+
+## 1.74.24 — 2026-12-09
+- **Fotón (lab): no record pill on the cover.** The ranking under it already shows the scores; your best still shows on the result.
+
+## 1.74.23 — 2026-12-09
+- **Labs · Every lab game's cover and result as the canon (C-22, D-640):** Gemelos, Críptico, Canica Cósmica, Fotón, Blackjack, Artefactos, Números explosivos and the lab prototypes of Memorice and Dominorama open the same way: the animation first where there is one, the icon with the title, the start, the row «📖 Instrucciones · 👤 Entrar» with the steps inside its dialog, and the game's ranking under it. Their results put «🏅 Crear perfil y subir mi puntaje» above the actions and the long detail and the ranking after the exits. Gemelos, Críptico, Canica Cósmica, Artefactos and Números explosivos keep a ranking of their own, seen only on their own pages while in the lab. No lab game is left in the anatomy's debt, none may join it, and no exception excuses a game from measuring its result.
+
+## 1.74.22 — 2026-12-09
+- **Fotón (lab): a star lights the moment the light reaches it.** The light passes behind the star and lights it at once, with no pause to charge it.
+
+## 1.74.21 — 2026-12-09
+- **Fotón (lab): the light looks like light.** A bounce no longer shows its corner past the mirror: the beam runs under the glass and stops at it. The light goes into each star and charges it, gold rising inside, before the star bursts lit and the light goes on. When the stage is lit, the beam runs into the frame and the frame takes the very same light, flowing both ways round from where it entered.
+
+## 1.74.20 — 2026-12-09
+- **Labs · Portadas y resultados según el canon (flag `cover-anatomy`):** on a game's own page, the cover says in one line what the game is, under its title, and a title under an animation carries the game's icon (Tren en Vilo, Loteo, ¿Dónde queda?). On a result played with no profile, «🏅 Crear perfil y subir mi puntaje» goes above the actions in every game, unless that would push «Volver al menú» off the screen. Testers only until the owner publishes it from its /labs/ card. The owner's four choices for C-22 are recorded in the canon.
+
+## 1.74.19 — 2026-12-09
+- **Fotón (lab): 🧹 Borrar todo.** One tap sends every mirror on the board back to the tray, and one ↶ Deshacer brings them all back. It sits beside ▶ Encender, so the board keeps its size.
+
+## 1.74.18 — 2026-12-09
+- **The owner's Yes on a 🔴 PR merges it again** ([#2229](https://github.com/ellokojavi/juegos-de-salon/issues/2229)). Since 2026-12-02 GitHub blocks `pull_request_target` on public repositories with no Actions policy, so Approve, Lane box and Rules comment never started. A repository Actions policy now allows every event our workflows use. It is kept in `tools/agents/actions-policy.json` and applied with `actions-policy.mjs apply`; `actions-policy.test.mjs` fails when a workflow uses an event the policy lacks. `processes.mjs check` now lists runs that fail to start (`startup_failure`, which has no log).
+
 ## 1.74.17 — 2026-12-09
 - **One anatomy for every cover and every result (C-22, D-639):** a new canon says the blocks of a game's cover (animation, icon and title, tagline, one start button, «📖 Instrucciones · 👤 Entrar», ranking, footer) and of its result (hero, save, actions, exits, detail, ranking, feedback), in one order. It is measured on the page as it renders (`tools/e2e/anatomy.mjs`): every game's cover in `landing-fold.mjs`, a lab game's result in its own play script. A new lab game is born with it: the generator's cover now folds its steps and carries its ranking and sign-in, and its result offers to save above the actions. What older games still break is listed in `docs/anatomy-debt.json`, which only shrinks. Nothing changes for players.
 

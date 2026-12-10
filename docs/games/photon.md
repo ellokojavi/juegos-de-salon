@@ -103,6 +103,14 @@ Solo (`solo`).
 
 ## Flujo
 
+**The launch splash prototype** (`/labs/photon/launch/`, #2269, the owner 2026-12-09): Fotón's launch told
+as a move from the page into the game's board instead of Derrape's fade to black. A neon tube draws itself
+round the screen, the page shakes and the game's black hole takes it in piece by piece, the white hole gives
+the board out, the lantern fires onto a mirror set the wrong way, «Turn the mirror» (a tap, or by itself),
+and with every star lit the name, the tagline, Play and Not now show. ✕ and Not now are there from the first
+frame and give the page back; reduced motion shows the last screen at once. It uses the game's real scene and
+engine (`launch/photon-launch.js`) and is wired to no campaign yet.
+
 **The expanded cover, on trial here** (the owner, 2026-12-09: «démosle un tiempo para probarla ahí, y si me
 gusta, la expandimos a otros»). It came from the launch splash prototype, whose last screen shows the board
 big. Two things differ from every other cover, and nothing in C-22's blocks or order does: **the stage takes

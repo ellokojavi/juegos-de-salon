@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "f9df3120e608503e4d4ea2227846fd521a42c8ae",
+  "checkedUpTo": "09cf607747a942a4930b21ce77c8be300c628367",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -106,7 +106,11 @@
           "commit": "75ee35ad5"
         }
       ],
-      "mechanism": null
+      "mechanism": {
+        "date": "2026-12-10",
+        "what": "Already stopped: document.mjs's Status check (a Relation that amends or replaces names the other's Status) runs in push-guard and document.test.mjs; the 2026-12-02 sighting was prose in a game doc, which the documentation round reads",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2287"
+      }
     },
     {
       "key": "readme-hechos-atrasado",
@@ -1229,12 +1233,17 @@
           "date": "2026-12-03",
           "what": "Documentation round 2026-12-03 read the 95-commit range by path and stat, not line by line (said so itself); criteria met, not sent back",
           "commit": null
+        },
+        {
+          "date": "2026-12-10",
+          "what": "Documentation round 2026-12-10 (#2284) again skipped reading the code diffs of public/ PRs (Drift, Photon, anatomy); sent back",
+          "commit": null
         }
       ],
       "mechanism": {
-        "date": "2026-11-27",
-        "what": "documentation.md step 1: read the code diff of every PR touching public/, firebase/ or a workflow and name the doc compared (instruction: no test can check reading)",
-        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/1931"
+        "date": "2026-12-10",
+        "what": "document.mjs record refuses to advance until every merged PR touching public/, firebase/ or a workflow has --compared <pr>=<doc>; check lists them (document.test.mjs)",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2287"
       }
     },
     {
@@ -1921,6 +1930,18 @@
       "key": "stale-port-server",
       "what": "clean-worktrees.mjs (every session start and every round) stops the http.server of a removed juegos-de-salon worktree (orphanServers, clean-worktrees.test.mjs)",
       "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2231"
+    },
+    {
+      "date": "2026-12-10",
+      "key": "executor-documentation-shallow",
+      "what": "document.mjs record refuses to advance until every merged PR touching public/, firebase/ or a workflow has --compared <pr>=<doc>; check lists them (document.test.mjs)",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2287"
+    },
+    {
+      "date": "2026-12-10",
+      "key": "decision-sin-marcar-corregida",
+      "what": "Already stopped: document.mjs's Status check (a Relation that amends or replaces names the other's Status) runs in push-guard and document.test.mjs; the 2026-12-02 sighting was prose in a game doc, which the documentation round reads",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2287"
     }
   ],
   "queueDone": [
@@ -1941,28 +1962,28 @@
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-12-09",
-      "to": "f9df3120e608503e4d4ea2227846fd521a42c8ae"
+      "date": "2026-12-10",
+      "to": "09cf607747a942a4930b21ce77c8be300c628367"
     },
     "usability": {
-      "date": "2026-12-09",
-      "to": "f9df3120e608503e4d4ea2227846fd521a42c8ae"
+      "date": "2026-12-10",
+      "to": "09cf607747a942a4930b21ce77c8be300c628367"
     },
     "ideas": {
       "date": "2026-12-03",
       "to": "49dfcc911f5c622a249380cd570301c94250df5f"
     },
     "ci-health": {
-      "date": "2026-12-03",
-      "to": "49dfcc911f5c622a249380cd570301c94250df5f"
+      "date": "2026-12-10",
+      "to": "09cf607747a942a4930b21ce77c8be300c628367"
     },
     "backlog": {
-      "date": "2026-12-03",
-      "to": "49dfcc911f5c622a249380cd570301c94250df5f"
+      "date": "2026-12-10",
+      "to": "09cf607747a942a4930b21ce77c8be300c628367"
     },
     "retention": {
-      "date": "2026-12-03",
-      "to": "49dfcc911f5c622a249380cd570301c94250df5f"
+      "date": "2026-12-10",
+      "to": "09cf607747a942a4930b21ce77c8be300c628367"
     }
   },
   "rounds": [
@@ -2333,6 +2354,14 @@
       "issue": null,
       "pr": null,
       "note": "docs #2256 (nothing to document); usability dispatched; collected 28 entries; flags snapshot refreshed (drift-board-cars, splash-lock → all); durations remeasured; no new patterns; rules debt unchanged"
+    },
+    {
+      "date": "2026-12-10",
+      "from": "f9df3120e608503e4d4ea2227846fd521a42c8ae",
+      "to": "09cf607747a942a4930b21ce77c8be300c628367",
+      "issue": null,
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2287",
+      "note": "Dispatched documentation (sent back once, Photon finished by processes), usability, ci-health, backlog, retention; flags snapshot refreshed (cover-anatomy all); D-625 unused"
     }
   ],
   "ownerDecisions": [

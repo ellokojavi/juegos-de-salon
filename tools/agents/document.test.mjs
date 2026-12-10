@@ -6,7 +6,7 @@ import { readAll, readTopics, allText, parse } from './decision.mjs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  writtenDecisions, citedDecisions, notMentioned, changelogHas, versionOf, newMemory, recordRound, split, range,
+  writtenDecisions, citedDecisions, notMentioned, changelogHas, versionOf, newMemory, recordRound, split, range, codePRs, parseCompared, comparedProblems,
   repeatedRequirements, repeatedUsabilityRules, entries, readStatus, amendedBy, statusProblems, fileProblems, citedPaths, MEMORY,
 } from './document.mjs';
 
@@ -206,3 +206,30 @@ test('a decision file named after another number, with an old label or an unknow
 });
 
 console.log(`document: ${n} cases green`);
+
+test('record needs the doc each code PR was compared with (pattern executor-documentation-shallow)', () => {
+  const merges = [
+    { subject: 'Merge pull request #10 from x/drift', files: ['public/drift/game.js', 'docs/games/drift.md'] },
+    { subject: 'Merge pull request #11 from x/docs', files: ['docs/AGENTS.md'] },
+    { subject: 'Merge pull request #12 from x/wf', files: ['.github/workflows/tests.yml'] },
+    { subject: 'Merge pull request #13 from x/rules', files: ['firebase/rules.json'] },
+    { subject: "Merge branch 'main' into x", files: ['public/a.js'] },
+  ];
+  assert.deepEqual(codePRs(merges), [10, 12, 13], 'docs-only PRs and non-PR merges do not count');
+  const compared = parseCompared(['--to', 'abc', '--compared', '10=docs/games/drift.md', '--compared', '#12=none']);
+  assert.deepEqual(compared, { 10: 'docs/games/drift.md', 12: 'none' });
+  const problems = comparedProblems([10, 12, 13], compared, f => f === 'docs/games/drift.md');
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /#13/);
+  assert.match(comparedProblems([10], { 10: 'docs/nope.md' }, () => false)[0], /does not exist/);
+  assert.deepEqual(comparedProblems([10, 12], compared), []);
+});
+
+test('the compared docs are kept in the round, and completing the round adds to them', () => {
+  let m = recordRound(newMemory(), { date: 'd', from: null, to: 'aaa', compared: { 10: 'docs/games/drift.md' } });
+  assert.deepEqual(m.rounds[0].compared, { 10: 'docs/games/drift.md' });
+  m = recordRound(m, { date: 'd', from: null, to: 'aaa', pr: 'https://x/2', compared: { 12: 'none' } });
+  assert.deepEqual(m.rounds[0].compared, { 10: 'docs/games/drift.md', 12: 'none' });
+  m = recordRound(m, { date: 'e', from: 'aaa', to: 'bbb' });
+  assert.equal('compared' in m.rounds[1], false, 'a round with no code PRs has no compared field');
+});
