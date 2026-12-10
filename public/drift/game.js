@@ -30,7 +30,7 @@ import { labAccess } from '../assets/js/lab-access.js';
 import { fanGroups } from './crowd-mix.js';
 import { backGuard, askLeave } from '../assets/js/back-guard.js';
 import { GAME_ID, LOCALES } from './rules.js';
-import { TRACKS, STAGES, SPECIAL_IDS, VENUE_IDS, courseFor, weekOf, daysToNextCourse, courseName, randomCourse } from './tracks.js';
+import { TRACKS, STAGES, SPECIAL_IDS, VENUE_IDS, DEFAULT_TRACK, courseFor, weekOf, daysToNextCourse, courseName, randomCourse } from './tracks.js';
 import { rng } from '../assets/js/rng.js';
 import * as E from './engine.js';
 import { escena } from './scene.js';
@@ -529,6 +529,9 @@ function paintRivals() {
 
 function showScreen(id) {
   if (id === 'screen-intro') requestAnimationFrame(wheelAxle);
+  // Back on the cover, a circuit tried from the panel is let go: the cover is the week's again (the owner,
+  // 2026-12-10: «la portada no genera mensajes confusos para el tester»)
+  if (id === 'screen-intro' && view.stage !== DEFAULT_TRACK) { view.stage = DEFAULT_TRACK; refreshRivals(); }
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
   document.body.classList.toggle('jugando', id === 'screen-play');
   // (the menus stay upright: off the stage, the race is never drawn on its side, orient.js)
@@ -1342,6 +1345,8 @@ window.__drift = {
   pause, unpause,
   /** A new run on the same stage (what the back guard's «Reiniciar» does). */
   restart: () => newRun(),
+  /** Another circuit for this race, as the panel's chip picks it (venues.mjs). */
+  tryStage(id) { view.stage = id; newRun(); },
   /** Drives the rest of the run with the autopilot at once, to reach the result fast (look.mjs). */
   drive() {
     const g = S.g;
