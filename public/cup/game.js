@@ -2287,10 +2287,16 @@ function practica(id, varianteElegida = null) {
     const onStage = hero.querySelector('[aria-hidden="true"] > img');
     if (onStage) onStage.hidden = true;
     // Beside the title, at its height, when the game brings an animation and shows no icon of its own
-    const apart = x => !x.closest('[aria-hidden="true"]');   // not a piece of the animation
+    // An icon counts when it is not a piece of the animation, or when it sits in the title's own heading: a game's
+    // own title often marks its icon decorative (Babel's swaying 🗼), and adding one more showed two (2026-12-10)
+    const head = title.closest('h1, h2, h3') || title.parentElement;
+    const apart = x => !x.closest('[aria-hidden="true"]') || head.contains(x);
     const drawn = !!hero.querySelector('img:not([hidden])') || [...hero.querySelectorAll('svg, [class*="logo"], [class*="icon"]')].some(apart)
       || [...hero.querySelectorAll('span')].some(x => apart(x) && !x.children.length && /^\p{Extended_Pictographic}/u.test(x.textContent.trim()));
-    if (mod.portada && !drawn) title.prepend(gameIcon(J, { class: 'titulo-icono' }), Object.assign(document.createElement('span'), { textContent: ' ' }));
+    // Beside the title's text, never inside it: a title painted with a gradient (.rainbow) turned the emoji into
+    // a flat silhouette of its colours
+    const icon = [gameIcon(J, { class: 'titulo-icono' }), Object.assign(document.createElement('span'), { textContent: ' ' })];
+    if (mod.portada && !drawn) (title === head ? title.prepend(...icon) : title.before(...icon));
     // The line that says what the game is, unless its own title already carries one
     const line = gameById(id)?.tagline?.[LANG] || gameById(id)?.tagline?.es;
     const has = [...hero.querySelectorAll('p')].some(p => apart(p) && !p.querySelector('a') && p.textContent.trim().length >= 12);
