@@ -24,6 +24,7 @@ import { salidasFin } from '../../assets/js/fin.js';
 import { trackVisit, trackStart, trackFinish } from '../../assets/js/transport/stats.js';
 import { abrirComentario } from '../../assets/js/labs-idioma.js';
 import manifest from '../../assets/js/manifests/labs/photon.js';
+import { param } from '../../assets/js/parametros.js';
 import { COLS, ROWS, trace, canPlace, starsOf, stagePoints, speedPoints, CLOCK_MS, MAX_SCORE, STAGE_POINTS } from './engine.js';
 
 trackVisit();   // the site's traffic (D-208)
@@ -496,7 +497,7 @@ const DRAG_IN = 0.95, DRAG_DROP = 0.18, DRAG_OUT = 0.45, DRAG_REST = 0.15;
 const easeOut = x => 1 - (1 - x) ** 3;
 const easeInOut = x => x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2;
 function loadPlayback(pb, lv, stage = 0) {
-  Object.assign(pb, { level: lv, stage, mirrors: [], k: 0, t: 0, beam: null, lit: new Set(), wait: 0 });
+  Object.assign(pb, { level: lv, stage, mirrors: [], k: 0, t: 0, beam: null, lit: new Set(), wait: 0, fix: null, turned: false });
   pb.scene.reset(true);
   if (reducedMotion && pb.still) { pb.mirrors = lv.solution.map(m => [...m]); const tr = trace(lv, pb.mirrors); pb.beam = { tr, t: 1e9 }; pb.lit = new Set(tr.lit); }
 }
@@ -507,6 +508,8 @@ function stepPlayback(pb, dt, onDone) {
   let floating = null, drag = null;
   if (!pb.beam) {
     const goal = pb.level.solution[pb.k], t = (pb.t += dt), side = pb.k % 2 ? 1 : -1;
+    // the story (`stumble`): the last mirror is put the wrong way, as a first try often is
+    const lie = pb.stumble && pb.k === pb.level.solution.length - 1 ? 1 - goal[2] : goal[2];
     const gx = goal[0] + 0.5, gy = goal[1] + 0.5, sx = gx - side * 1.2, sy = ROWS + 1.6;
     // the fingertip's way: from under the board to a cell below the goal, bent a little; the mirror a cell above it
     const at = k => { const e = easeInOut(Math.min(1, Math.max(0, k))); return [sx + (gx - sx) * e + Math.sin(e * Math.PI) * 0.6 * side, sy + (gy + 1 - sy) * e]; };
@@ -514,12 +517,12 @@ function stepPlayback(pb, dt, onDone) {
     if (t < DRAG_IN) {
       const [hx, hy] = at(t / DRAG_IN), [mx, my] = at((t - 0.035) / DRAG_IN);   // the mirror trails the finger a hair
       hand = { x: hx, y: hy, alpha: 1 }; lift = 1;
-      floating = { x: mx, y: my - 1, d: goal[2], lift, turn: (hx - mx) * 0.4 };
+      floating = { x: mx, y: my - 1, d: lie, lift, turn: (hx - mx) * 0.4 };
     } else if (t < DRAG_IN + DRAG_DROP) {
       lift = 1 - (t - DRAG_IN) / DRAG_DROP;
-      floating = { x: gx, y: gy, d: goal[2], lift, turn: 0 };
+      floating = { x: gx, y: gy, d: lie, lift, turn: 0 };
     } else {
-      if (pb.mirrors.length === pb.k) { pb.mirrors.push([...goal]); pb.scene.placed(goal[0], goal[1]); }
+      if (pb.mirrors.length === pb.k) { pb.mirrors.push([goal[0], goal[1], lie]); pb.scene.placed(goal[0], goal[1]); }
       const o = Math.min(1, (t - DRAG_IN - DRAG_DROP) / DRAG_OUT);
       hand = { x: gx + o * 0.5 * side, y: gy + 1 + o * 0.9, alpha: 1 - o };
     }
@@ -533,7 +536,22 @@ function stepPlayback(pb, dt, onDone) {
     pb.beam.t += dt * SPEED * 0.8;
     const ev = pb.beam.tr.events;
     while (pb.beam.at < ev.length && ev[pb.beam.at].t <= pb.beam.t) { const e = ev[pb.beam.at++]; if (e.type === 'star') pb.lit.add(e.i); play(e, pb.scene, true); }
-    if (pb.beam.t >= pb.beam.tr.T + 1) { pb.beam.done = true; pb.scene.celebrate(pb.level); }
+    if (pb.beam.t >= pb.beam.tr.T + 1) {
+      pb.beam.done = true;
+      // the wrong try stays on the board, faint and dashed, as the game leaves it; then the hand fixes it
+      if (pb.beam.tr.won) pb.scene.celebrate(pb.level); else { pb.beam.ghost = true; pb.fix = 0; }
+    }
+  } else if (pb.fix != null) {
+    // the fix: the hand comes to the mirror the wrong way, a tap turns it, and the lantern fires again
+    const m = pb.mirrors[pb.mirrors.length - 1], t = (pb.fix += dt), mx = m[0] + 0.5, my = m[1] + 0.5;
+    const TAP_IN = 0.55, TAP = 0.2, TAP_OUT = 0.4;
+    let hand;
+    if (t < TAP_IN) { const e = easeInOut(t / TAP_IN); hand = { x: mx + (1 - e) * 0.8, y: my + 0.15 + (1 - e) * 2.2, alpha: Math.min(1, t / 0.2) }; }
+    else if (t < TAP_IN + TAP) hand = { x: mx, y: my + 0.15 - Math.sin((t - TAP_IN) / TAP * Math.PI) * 0.08, alpha: 1 };
+    else { const o = Math.min(1, (t - TAP_IN - TAP) / TAP_OUT); hand = { x: mx + o * 0.4, y: my + 0.15 + o * 0.9, alpha: 1 - o }; }
+    if (t >= TAP_IN + TAP / 2 && !pb.turned) { pb.turned = true; m[2] = 1 - m[2]; pb.scene.turned(m[0], m[1]); pb.scene.ring(mx, my, '#ffffff', 0.35, 0.45); }
+    drag = { hand, cell: null };
+    if (t >= TAP_IN + TAP + TAP_OUT + 0.15) { pb.fix = null; pb.scene.reset(); pb.lit = new Set(); pb.beam = { tr: trace(pb.level, pb.mirrors), t: 0, at: 0 }; pb.scene.fire(); }
   } else if ((pb.wait += dt) > 2.2) onDone();
   pb.scene.draw({ level: pb.level, mirrors: pb.mirrors, beam: pb.beam, lit: pb.lit, floating, drag, stage: pb.stage, idle: !pb.beam });
 }
@@ -597,7 +615,15 @@ function howRace(h, dt) {
   if (show !== h.shown) { h.shown = show; h.stars.textContent = show ? '★★★' : ''; h.stars.classList.toggle('pop', show && !reducedMotion); }
 }
 
-const demo = { scene: escena($('demo')), level: null };
+/*
+ * The expanded cover (the owner, 2026-12-09, on trial here before any other game gets it): born from Fotón's
+ * launch splash, whose last screen shows the board big. The stage takes every px left above the fold once the
+ * title, the tagline and Empezar have theirs (`fitStage`, below), and its demo tells a story: the last mirror
+ * is put the wrong way, the light misses a star, a hand turns it, the light wins (`stumble`).
+ * `?cover=today` shows the cover as it was, to compare.
+ */
+const COVER_TODAY = param('cover') === 'today';
+const demo = { scene: escena($('demo')), level: null, stumble: !COVER_TODAY };
 // the cover shows boards that read at a glance: two or three mirrors, no prism
 const DEMOS = POOL.filter(l => l.tier === 1 || l.tier === 2);
 let demoAt = Math.floor(Math.random() * DEMOS.length);
@@ -630,6 +656,30 @@ texts();
 // The cover's rankings: the sign-in block (behind cover-dialogs it moves into «👤 Entrar») and the table, no second sign-in under it
 $('rk-slot').append(bloqueJugador({ alTocar: () => SOUND.place() }), rankingTable({ entrar: false }));
 coverWithDialogs($('s-cover'), { lang, alTocar: () => SOUND.place() });
+if (!COVER_TODAY) {
+  const box = $('demo').parentElement, cover = $('s-cover'), ratio = (COLS + PAD * 2) / (ROWS + PAD * 2);
+  /**
+   * The stage as big as what is left above the fold: Empezar always in the first screen (U-39), and the row
+   * under it too where the phone is tall enough. Never smaller than the stylesheet's own size, which is the
+   * one every short phone and language was measured with.
+   */
+  const fitStage = () => {
+    if (!cover.classList.contains('active')) return;
+    box.style.width = '';
+    const own = box.getBoundingClientRect();
+    if (!own.width) return;   // a very short phone shows no stage
+    const row = cover.querySelector('.portada-acciones'), last = innerHeight >= 700 && row ? row : $('btn-play');
+    const rest = last.getBoundingClientRect().bottom + scrollY - own.height;
+    const w = Math.min(cover.clientWidth, (innerHeight - rest - 12) * ratio);
+    if (w > own.width) box.style.width = `${Math.floor(w)}px`;
+  };
+  fitStage();
+  addEventListener('resize', fitStage);
+  document.fonts?.ready.then(fitStage);
+  // what sits between the stage and the fold changes its height with the language and with a game to resume
+  const ro = new ResizeObserver(fitStage);
+  for (const id of ['tagline', 'resume-slot', 'btn-play']) ro.observe($(id));
+}
 requestAnimationFrame(frame);
 // The hook for the end-to-end tests (C-14): the game's state, a tap on a cell, and the day's stages
-window.__photon = { get game() { return game; }, get level() { return level; }, get mirrors() { return mirrors; }, get beam() { return beam; }, get firing() { return firing; }, get tries() { return tries; }, get dragging() { return !!drag?.moved; }, POOL, tap, fire, startGame, stagesFor };
+window.__photon = { get game() { return game; }, get level() { return level; }, get mirrors() { return mirrors; }, get beam() { return beam; }, get firing() { return firing; }, get tries() { return tries; }, get dragging() { return !!drag?.moved; }, get demo() { return demo; }, POOL, tap, fire, startGame, stagesFor };

@@ -63,6 +63,11 @@ ok(await ev(`!!(document.getElementById('lang-slot').compareDocumentPosition(doc
 ok(await ev(`document.getElementById('btn-play').getBoundingClientRect().bottom <= innerHeight`), 'Jugar in the first screen');
 await sleep(2500);
 ok(await ev(`(() => { const c = document.getElementById('demo'); return c.width > 0 && c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data[3] > 0; })()`), 'the cover shows a board lighting itself');
+// The expanded cover (the owner, 2026-12-09): the stage takes the room above the fold, and its demo stumbles and fixes it
+const stage = JSON.parse(await ev(`JSON.stringify({ w: Math.round(document.getElementById('demo').getBoundingClientRect().width), col: document.getElementById('s-cover').clientWidth, row: Math.round(document.querySelector('#s-cover .portada-acciones').getBoundingClientRect().bottom), vh: innerHeight })`));
+ok(stage.w >= stage.col - 8 && stage.row <= stage.vh, `the cover's stage fills the column (${stage.w} of ${stage.col} px) with Empezar and Instrucciones · Entrar in the first screen (${stage.row} of ${stage.vh} px)`);
+ok(await waitFor(`window.__photon.demo.beam?.ghost === true`, 30000), "the demo's last mirror goes in the wrong way and the light misses a star");
+ok(await waitFor(`window.__photon.demo.beam?.done && window.__photon.demo.beam.tr.won`, 20000), 'then the hand turns it and every star lights');
 ok(await ev(`(document.querySelector('#rk-slot .rk-seg') && [...document.querySelectorAll('#s-cover h2, #s-cover h3, #s-cover p')].some(e => e.textContent === 'Ranking de Fotón'))`), 'the cover shows Fotón\'s ranking, Semana · Siempre · Amigos (D-212)');
 ok(await ev(`/Entrar/.test(document.getElementById('btn-cuenta')?.textContent || '') && !!document.getElementById('btn-instrucciones')`), 'and beside «📖 Instrucciones», «👤 Entrar» (C-8, cover-dialogs)');
 // The instructions show themselves: three pictures, the first two drawn by the game's scene, moving
@@ -253,6 +258,9 @@ const n = await launch({ port: 0, dir: `${OUT}/p320`, out: OUT, width: 320, heig
 for (const lang of ['es', 'en', 'pt']) {
   await n.go(`${SITE}/labs/photon/?test&lang=${lang}`, 1200);
   ok(await n.evaluate(`document.getElementById('btn-play').getBoundingClientRect().bottom <= innerHeight`), `320 px, ${lang}: Jugar in the first screen (U-39)`);
+  const sw = await n.evaluate(`Math.round(document.getElementById('demo').getBoundingClientRect().width)`);
+  // (only the first load: the next ones offer the game just started, which takes that room, and the stage keeps its own size)
+  if (lang === 'es') ok(sw > 130, `320 × 568: the stage takes the room left above the fold (${sw} px wide; 102 before)`);
   await n.evaluate(`document.getElementById('btn-play').click(); 1`); await sleep(500);
   ok(await n.evaluate(`document.documentElement.scrollWidth <= innerWidth`), `320 px, ${lang}: no sideways scroll on the board`);
   // (measured once the fonts have loaded: the fallback font is taller)
