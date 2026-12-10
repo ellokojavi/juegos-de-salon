@@ -401,13 +401,16 @@ function paintSeason(box) {
             // (as the clocks read: the hundredths between the two times shown)
             const cs = top || secret ? 0 : Math.max(1, Math.round(b.t / 10) - Math.round(to / 10));
             const left = top ? '' : secret ? '?' : cs < 100 ? (cs === 1 ? X.hundredth : fmt(X.hundredths, { n: cs })) : `${chSecs(cs * 10)} s`;
+            // (the car whole on the line, never over the levels at its ends: on a 320 px phone its nose covered the next
+            // level's time, the player agent, 2026-12-10)
+            const where = `clamp(22px, ${at}%, calc(100% - 22px))`;
             const end = (k, cls = '') => el('div', { class: 'dr-ch-goal-end' + cls }, k < 0 ? X.noLevel : names[k], k >= 0 && k < 3 ? el('small', {}, E.clock(marks[k])) : k === 3 && !top ? el('small', {}, X.secret) : null);
             return el('div', { class: 'dr-ch-level', role: 'img', 'aria-label': `${X.levelTitle}: ${got ? names[got - 1] : X.noLevel}${left && !secret ? ` · ${left} → ${names[got]}` : ''}` },
               el('span', { class: 'dr-ch-level-title' }, X.levelTitle),
               el('div', { class: 'dr-ch-goal' }, end(top ? 2 : got - 1, got ? '' : ' dr-ch-goal-none'),
-                el('div', { class: 'dr-ch-goal-track' }, el('i', { class: 'dr-ch-goal-rest' }), el('i', { class: 'dr-ch-goal-done', style: `width:${at}%` }), el('i', { class: 'dr-ch-goal-line' }),
+                el('div', { class: 'dr-ch-goal-track' }, el('i', { class: 'dr-ch-goal-rest' }), el('i', { class: 'dr-ch-goal-done', style: `width:${where}` }), el('i', { class: 'dr-ch-goal-line' }),
                   left ? el('span', { class: 'dr-ch-goal-left', style: `left:${at > 70 ? Math.max(18, at - 22) : Math.min(84, (at + 100) / 2)}%` }, left) : null,
-                  el('span', { class: 'dr-car dr-ch-goal-me', style: `left:${at}%` }, carIcon(row, chNamed(row)))),
+                  el('span', { class: 'dr-car dr-ch-goal-me', 'data-at': `${Math.round(at)}`, style: `left:${where}` }, carIcon(row, chNamed(row)))),
                 end(top ? 3 : got, ' dr-ch-goal-next')),
               top ? el('span', { class: 'muted' }, X.levelTop) : null); })());
       });

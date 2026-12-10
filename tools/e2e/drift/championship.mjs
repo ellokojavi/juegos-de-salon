@@ -74,12 +74,12 @@ for (const width of [502, 320]) {
     const track = E.buildTrack(T.TRACKS.c07), md = P.medalsOf(P.pacerGhost(track, { level: 'expert' }), 'c07'), ace = Math.min(...(await ladder(track)).map(v => v.ghost.time));
     const lv = document.querySelector('#board .dr-ch-level'), mid = n => (r => r.top + r.height / 2)(n.getBoundingClientRect());
     return JSON.stringify({ title: lv.querySelector('.dr-ch-level-title').textContent, ends: [...lv.querySelectorAll('.dr-ch-goal-end')].map(x => x.innerText.replace(/\\s+/g, ' ').trim()), left: lv.querySelector('.dr-ch-goal-left')?.textContent ?? null,
-      at: lv.querySelector('.dr-ch-goal-me').style.left, car: lv.querySelector('.dr-ch-goal-me canvas')?.width > 0, off: Math.abs(mid(lv.querySelector('.dr-ch-goal-me')) - mid(lv.querySelector('.dr-ch-goal-done'))), said: lv.querySelector(':scope > .muted')?.textContent ?? null,
+      at: lv.querySelector('.dr-ch-goal-me').dataset.at, clear: (m => [...lv.querySelectorAll('.dr-ch-goal-end')].every(e => { const r = e.getBoundingClientRect(); return m.right <= r.left + 0.5 || m.left >= r.right - 0.5; }))(lv.querySelector('.dr-ch-goal-me').getBoundingClientRect()), car: lv.querySelector('.dr-ch-goal-me canvas')?.width > 0, off: Math.abs(mid(lv.querySelector('.dr-ch-goal-me')) - mid(lv.querySelector('.dr-ch-goal-done'))), said: lv.querySelector(':scope > .muted')?.textContent ?? null,
       clocks: [md.bronze, md.silver, md.gold].map(E.clock), marks: [md.bronze, md.silver, md.gold], aceShown: document.getElementById('screen-intro').innerText.includes(E.clock(ace)), buttons: lv.querySelectorAll('button, a').length }); })()`;
   const level = JSON.parse(await b.evaluate(readLevel));
   // (as the clocks read: the hundredths between the player's time and the next level's)
   const toSilver = ((Math.round(S.eva / 10) - Math.round(level.marks[1] / 10)) / 100).toFixed(2).replace('.', ',') + ' s';
-  ok(level.title === 'Nivel de la marca' && level.ends[0] === 'Bronce ' + level.clocks[0] && level.ends[1] === 'Plata ' + level.clocks[1] && level.left === toSilver && level.car && level.off < 1 && !level.buttons && !level.said && !level.aceShown,
+  ok(level.title === 'Nivel de la marca' && level.ends[0] === 'Bronce ' + level.clocks[0] && level.ends[1] === 'Plata ' + level.clocks[1] && level.left === toSilver && level.car && level.off < 1 && level.clear && !level.buttons && !level.said && !level.aceShown,
     `${width}: «Progreso»: the level held and the next with their times, the player's car on the line between them, what is left over it, and the ace's time not on the page (${JSON.stringify({ ...level, marks: undefined })})`);
   m = JSON.parse(await b.evaluate(fits));
   ok(m.over <= 0 && !m.cut.length && !m.out, `${width}: «Progreso»: nothing cut, nothing out of the panel (${JSON.stringify(m)})`);
@@ -135,14 +135,21 @@ for (const width of [502, 320]) {
     const track = E.buildTrack(T.TRACKS.c07), md = P.medalsOf(P.pacerGhost(track, { level: 'expert' }), 'c07'), ace = Math.min(...(await ladder(track)).map(v => v.ghost.time));
     const lv = document.querySelector('#board .dr-ch-level'), mid = n => (r => r.top + r.height / 2)(n.getBoundingClientRect());
     return JSON.stringify({ title: lv.querySelector('.dr-ch-level-title').textContent, ends: [...lv.querySelectorAll('.dr-ch-goal-end')].map(x => x.innerText.replace(/\\s+/g, ' ').trim()), left: lv.querySelector('.dr-ch-goal-left')?.textContent ?? null,
-      at: lv.querySelector('.dr-ch-goal-me').style.left, car: lv.querySelector('.dr-ch-goal-me canvas')?.width > 0, off: Math.abs(mid(lv.querySelector('.dr-ch-goal-me')) - mid(lv.querySelector('.dr-ch-goal-done'))), said: lv.querySelector(':scope > .muted')?.textContent ?? null,
+      at: lv.querySelector('.dr-ch-goal-me').dataset.at, clear: (m => [...lv.querySelectorAll('.dr-ch-goal-end')].every(e => { const r = e.getBoundingClientRect(); return m.right <= r.left + 0.5 || m.left >= r.right - 0.5; }))(lv.querySelector('.dr-ch-goal-me').getBoundingClientRect()), car: lv.querySelector('.dr-ch-goal-me canvas')?.width > 0, off: Math.abs(mid(lv.querySelector('.dr-ch-goal-me')) - mid(lv.querySelector('.dr-ch-goal-done'))), said: lv.querySelector(':scope > .muted')?.textContent ?? null,
       clocks: [md.bronze, md.silver, md.gold].map(E.clock), marks: [md.bronze, md.silver, md.gold], aceShown: document.getElementById('screen-intro').innerText.includes(E.clock(ace)), buttons: lv.querySelectorAll('button, a').length }); })()`;
   const levelOf = async i => { await b.evaluate(tab('temporada')); await sleep(200); await b.evaluate(`document.querySelectorAll('#board .rk-fila')[${i}].click(); 1`); await sleep(300); return JSON.parse(await b.evaluate(READ)); };
-  const aceL = await levelOf(0), goldL = await levelOf(1), nearL = await levelOf(2);
+  const shotLevel = async name => { await b.evaluate("document.querySelector('#board .dr-ch-level').scrollIntoView({ block: 'center' }); 1"); await sleep(200); await b.shot(name); };
+  const aceL = await levelOf(0); await shotLevel('championship-level-ace-390');
+  const goldL = await levelOf(1); await shotLevel('championship-level-gold-390');
+  const nearL = await levelOf(2); await shotLevel('championship-level-near-390');
+  // (on a 320 px phone the car's nose covered the next level's time, the player agent, 2026-12-10: the car stays on the line)
+  await b.resize(320, 640); await sleep(300);
+  const narrow = JSON.parse(await b.evaluate(READ)); await shotLevel('championship-level-near-320');
+  const aceNarrow = await levelOf(0);
+  await b.resize(); await sleep(300);
   ok(aceL.ends.join('|') === 'Oro ' + aceL.clocks[2] + '|As' && aceL.left === null && /^Nivel As/.test(aceL.said) && !aceL.aceShown, `levels: the ace: gold behind, the ace reached, and still no ace's time (${JSON.stringify({ ...aceL, marks: undefined })})`);
-  ok(goldL.ends.join('|') === 'Oro ' + goldL.clocks[2] + '|As secreto' && goldL.left === '?' && goldL.at === '10%' && !goldL.aceShown, `levels: gold: the ace is the next, secret: no time, «?», and the car stands at the start so the line says nothing of it (${JSON.stringify({ ...goldL, marks: undefined })})`);
-  ok(nearL.ends.join('|') === 'Plata ' + nearL.clocks[1] + '|Oro ' + nearL.clocks[2] && nearL.left === '42 centésimas' && nearL.off < 1, `levels: under a second from gold, in hundredths (the owner, 2026-12-10: «no en fracción de segundos»): «${nearL.left}»`);
-  await b.shot('championship-level-gold-390');
+  ok(goldL.ends.join('|') === 'Oro ' + goldL.clocks[2] + '|As secreto' && goldL.left === '?' && goldL.at === '10' && goldL.clear && !goldL.aceShown, `levels: gold: the ace is the next, secret: no time, «?», and the car stands at the start so the line says nothing of it (${JSON.stringify({ ...goldL, marks: undefined })})`);
+  ok(nearL.ends.join('|') === 'Plata ' + nearL.clocks[1] + '|Oro ' + nearL.clocks[2] && nearL.left === '42 centésimas' && nearL.off < 1 && nearL.clear && narrow.clear && narrow.off < 1 && aceNarrow.clear, `levels: under a second from gold, in hundredths (the owner, 2026-12-10: «no en fracción de segundos»): «${nearL.left}»`);
 }
 
 // The week after (2026-12-16): another course, so round 1 is closed and its course is in the archive
