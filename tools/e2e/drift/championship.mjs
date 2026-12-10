@@ -54,6 +54,7 @@ for (const width of [502, 320]) {
   ok(/^🥇.*Ana 25 pts/.test(week[0]) && week[0].includes(S.clock) && /^🥈.*Luis 18 pts/.test(week[1]) && /^🥉.*Eva \(tú\) 15 pts/.test(week[2]) && /^4 .*Maximiliano 12 pts/.test(week[3]),
     `${width}: «Semana»: each driver's best of the two weeks, in order, with the points of the place (${JSON.stringify(week)})`);
   ok(await b.evaluate("[...document.querySelectorAll('#board .rk-fila')].every(f => f.querySelector('.dr-car canvas')?.width > 0)"), `${width}: «Semana»: each time's car beside it`);
+  ok(await b.evaluate("(t => t.every(x => x.scrollWidth <= x.clientWidth + 1 && Math.abs(x.getBoundingClientRect().top - t[0].getBoundingClientRect().top) < 1))([...document.querySelectorAll('#board .dr-ch-tabs button')])"), `${width}: the three tabs on one row, each with its letters`);
   let m = JSON.parse(await b.evaluate(fits));
   ok(m.over <= 0 && !m.cut.length && !m.out, `${width}: «Semana»: nothing cut, nothing out of the panel (${JSON.stringify(m)})`);
   await b.evaluate("document.getElementById('board').scrollIntoView({ block: 'start' }); scrollBy(0, -12); 1"); await sleep(200);
