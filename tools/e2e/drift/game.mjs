@@ -67,8 +67,20 @@ for (const width of [375, 320]) {
   await b.evaluate("document.querySelector('#livery-colours [data-colour=green]').click(); const n = document.getElementById('livery-number'); n.value = '41'; n.dispatchEvent(new Event('change')); document.getElementById('livery-more').click(); 1");
   ok(await b.evaluate("(l => l.colour === 'green' && l.number === 42)(JSON.parse(localStorage.getItem('juegos-de-salon:drift:livery')))") && await b.evaluate("document.querySelector('#livery-colours [data-colour=green]').getAttribute('aria-pressed') === 'true' && document.getElementById('livery-number').value === '42'"), `${width}: the cover's car: green, 41 typed and + makes 42, kept on the phone`);
   ok(await b.evaluate("(c => c.width > 0 && c.height > c.width)(document.getElementById('livery-car'))"), `${width}: the cover's car is drawn, pointing up`);
-  // The design (patterns.js): ten, plain to start; a free one is kept, a prize stays locked and says how to win it
-  ok(await b.evaluate("document.querySelectorAll('#livery-patterns button').length === 10 && document.querySelector('#livery-patterns [data-pattern=plain]').getAttribute('aria-pressed') === 'true' && document.querySelectorAll('#livery-patterns [aria-disabled=true]').length === 3"), `${width}: the design: ten, plain on, three locked`);
+  // The design (patterns.js): eleven, plain to start; a free one is kept, a prize stays locked and says how to win it
+  ok(await b.evaluate("document.querySelectorAll('#livery-patterns button').length === 11 && document.querySelector('#livery-patterns [data-pattern=plain]').getAttribute('aria-pressed') === 'true' && document.querySelectorAll('#livery-patterns [aria-disabled=true]').length === 4"), `${width}: the design: eleven, plain on, four locked`);
+  // La Franja, the ace's prize: locked, and its tap says the ace gives it
+  await b.evaluate("document.querySelector('#livery-patterns [data-pattern=franja]').click(); 1");
+  ok(await b.evaluate("/nivel As/.test(document.getElementById('livery-locked').textContent) && JSON.parse(localStorage.getItem('juegos-de-salon:drift:livery')).pattern === 'plain'"), `${width}: La Franja is locked and says the ace gives it`);
+  // Won (game.js celebrate): the bubble over the folded card says it, seen without scrolling; opened, La Franja is
+  // ringed among the designs and its words are under them, and the car keeps its design until it is picked
+  await b.evaluate("document.getElementById('livery-head').click(); localStorage.setItem('juegos-de-salon:drift:prizes', '[\"franja\"]'); window.__drift.celebrate([], true); scrollTo(0, 0); 1");
+  await sleep(300);
+  ok(await b.evaluate("(h => !!h && /La Franja/.test(h.textContent) && h.getBoundingClientRect().bottom < innerHeight && document.getElementById('livery-head').getAttribute('aria-expanded') === 'false')(document.getElementById('livery-hint'))"), `${width}: La Franja won: the bubble says it, above the fold, the card folded`);
+  await b.evaluate("document.getElementById('livery-head').click(); 1");
+  await sleep(300);
+  ok(await b.evaluate("!document.getElementById('livery-hint') && document.querySelector('#livery-patterns [data-pattern=franja]').classList.contains('nuevo') && document.querySelector('#livery-patterns [data-pattern=franja]').getAttribute('aria-disabled') === 'false' && /nivel As/.test(document.getElementById('livery-locked').textContent) && JSON.parse(localStorage.getItem('juegos-de-salon:drift:livery')).pattern === 'plain'"), `${width}: opened: La Franja ringed and free, its words under the designs, not put on the car`);
+  await b.evaluate("localStorage.removeItem('juegos-de-salon:drift:prizes'); document.getElementById('livery-locked').hidden = true; 1");
   await b.evaluate("document.querySelector('#livery-patterns [data-pattern=gold]').click(); 1");
   ok(await b.evaluate("!document.getElementById('livery-locked').hidden && JSON.parse(localStorage.getItem('juegos-de-salon:drift:livery')).pattern === 'plain'"), `${width}: a locked design says how to win it and is not taken («${await b.evaluate("document.getElementById('livery-locked').textContent")}»)`);
   await b.evaluate("document.querySelector('#livery-patterns [data-pattern=holo]').click(); 1");

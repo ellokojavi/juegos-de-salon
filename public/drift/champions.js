@@ -17,14 +17,20 @@
  *   msOfWeek(wk)                       a moment in the middle of week wk
  *   championOf(J, wk, { floorFor, check }) the jid of that week's fastest believable run, or null (none)
  *   wins(J, jid, now, storage, opts)       how many closed weeks the player won (read once per week, then kept)
- *   prizesFor(n)                       the designs n weeks won give: the first n of PRIZES
+ *   prizesFor(n)                       the designs n weeks won give: the first n of WEEK_PRIZES
+ *   beatAce(J, jid, now, storage, opts) whether the player's best on a round of the championship reached its
+ *                                      ace (season.js `levelOf`, the level «As» the Circuitos tab shows) with a
+ *                                      time a person can drive (over the course's floor): it gives La Franja
+ *                                      (patterns.js ACE_PRIZE; the owner, 2026-12-10, for Pancho, the first to
+ *                                      beat an ace, «y para todos los que le ganen a un as»). A closed round's
+ *                                      answer is kept on the phone; the round being raced is read again each visit.
  */
 import { TRACKS, courseFor, weekOf } from './tracks.js';
 import { buildTrack } from './engine.js';
 import { boardKey, decode, realistic, ladder, floorOf } from './rivals.js';
-import { PRIZES } from './patterns.js';
+import { WEEK_PRIZES } from './patterns.js';
 import { medalsOf, pacerGhost } from './pacer.js';
-import { aceOf } from './season.js';
+import { aceOf, OLD_ACE, levelOf, rounds, boardKeyOf } from './season.js';
 
 export const FIRST_WEEK = weekOf(Date.UTC(2026, 11, 2, 12));
 const DAY = 864e5;
@@ -80,4 +86,32 @@ export async function wins(J, jid, now = Date.now(), storage = globalThis.localS
   return n;
 }
 
-export const prizesFor = n => PRIZES.slice(0, Math.max(0, Math.min(PRIZES.length, n)));
+export const prizesFor = n => WEEK_PRIZES.slice(0, Math.max(0, Math.min(WEEK_PRIZES.length, n)));
+
+/** A course's medals, as the game shows them (the expert pacer's run). */
+const medalsAt = track => medalsOf(pacerGhost(track, { level: 'expert' }), track.id);
+/** A round's ace: 3 % under gold, or on round 1 of season 1 the fastest virtual driver's (season.js `OLD_ACE`). */
+const aceAt = async (track, r, medals) => (OLD_ACE(r) ? Math.min(...(await ladder(track)).map(v => v.ghost.time)) : aceOf(medals));
+
+const ACES = 'juegos-de-salon:drift:aces';
+export async function beatAce(J, jid, now = Date.now(), storage = globalThis.localStorage, { aceFor = aceAt, floorFor = ladderFloor, medalsFor = medalsAt } = {}) {
+  if (!J || !jid) return false;
+  let kept = {};
+  try { kept = JSON.parse(storage.getItem(ACES) || '{}') || {}; } catch (_) {}
+  const keep = () => { try { storage.setItem(ACES, JSON.stringify(kept)); } catch (_) {} };
+  for (const r of rounds(now)) {
+    const id = `${jid}:${r.season}-${r.n}`;
+    if (kept[id] === true) return true;
+    if (kept[id] === false) continue;
+    const def = TRACKS[r.course];
+    if (!def) continue;
+    const track = buildTrack(def);
+    const times = (await Promise.all(r.weeks.map(w => J.almacen.get(`driftTimes/${boardKeyOf(track, w)}/${jid}`).catch(() => null))))
+      .map(x => x?.t).filter(Number.isFinite);
+    const t = times.length ? Math.min(...times) : NaN, medals = Number.isFinite(t) ? medalsFor(track) : null;
+    const won = !!medals && levelOf(t, medals, await aceFor(track, r, medals)) === 4 && t >= await floorFor(track);
+    if (won) { kept[id] = true; keep(); return true; }
+    if (r.closed) { kept[id] = false; keep(); }
+  }
+  return false;
+}

@@ -15,7 +15,7 @@
  */
 import { COLOURS, DEFAULT, shades, flagOf } from './livery.js';
 import { flagGrid } from './flagpix.js';
-import { paintAt, stripeOf } from './patterns.js';
+import { paintAt, stripeOf, crestOf, CREST_INK } from './patterns.js';
 
 const css = c => `rgb(${c.map(v => Math.round(v * 255)).join(', ')})`;
 /** The pattern (patterns.js) over what `path` outlines, in squares of CELL m, at the height z it lies at. */
@@ -127,9 +127,16 @@ export function carSprite(ppm, livery = DEFAULT) {
   x.fillStyle = roof; rrect(x, -1.52, -0.62, 1.57, 1.24, 0.18); x.fill();
   patternOver(x, livery.pattern, CAR.body, () => rrect(x, -1.52, -0.62, 1.57, 1.24, 0.18), 1.4, flag);
   // (stopping round the roof's number, so its white digits read on the paint)
-  for (const o of [-0.2, 0.2]) { x.fillStyle = CAR.stripe; x.fillRect(-0.55, o - 0.085, 0.55, 0.17); x.fillRect(-1.5, o - 0.085, 0.12, 0.17); }
-  x.fillStyle = CAR.vent; rrect(x, -0.52, -0.16, 0.34, 0.32, 0.06); x.fill();
-  x.fillStyle = 'rgba(255, 255, 255, 0.18)'; rrect(x, -0.48, -0.12, 0.12, 0.24, 0.05); x.fill();
+  // (a design's crest takes the roof, as car3d.js draws it: no stripes, vent or number there)
+  const crest = crestOf(livery.pattern);
+  if (crest) {
+    const px = 0.045, cols = crest[0].length;
+    crest.forEach((line, r) => [...line].forEach((k, c) => { x.fillStyle = css(CREST_INK[k]); x.fillRect(-0.76 + (crest.length / 2 - r - 1) * px, -(c + 1 - cols / 2) * px, px + 0.004, px + 0.004); }));
+  } else {
+    for (const o of [-0.2, 0.2]) { x.fillStyle = CAR.stripe; x.fillRect(-0.55, o - 0.085, 0.55, 0.17); x.fillRect(-1.5, o - 0.085, 0.12, 0.17); }
+    x.fillStyle = CAR.vent; rrect(x, -0.52, -0.16, 0.34, 0.32, 0.06); x.fill();
+    x.fillStyle = 'rgba(255, 255, 255, 0.18)'; rrect(x, -0.48, -0.12, 0.12, 0.24, 0.05); x.fill();
+  }
   // Side windows: thin dark strips along the roof's edges, the B pillar between them
   for (const s of [-1, 1]) {
     x.fillStyle = CAR.glass; x.beginPath(); x.moveTo(0.05, s * 0.62); x.lineTo(-1.52, s * 0.6); x.lineTo(-1.52, s * 0.7); x.lineTo(0.05, s * 0.74); x.closePath(); x.fill();
@@ -160,7 +167,7 @@ export function carSprite(ppm, livery = DEFAULT) {
   // deep shade as its shadow, no roundel under it (the owner, 2026-12-01: not «un parche blanco»)
   // (the scenes draw the world y up, which mirrors the sprite: the glyph is mirrored here to read right there)
   // (a ghost's car, number 0, carries none)
-  if (livery.number) {
+  if (livery.number && !crest) {
     x.save(); x.translate(-0.98, 0); x.rotate(Math.PI / 2); x.scale(-1, 1);
     x.textAlign = 'center'; x.textBaseline = 'middle';
     x.font = `900 ${livery.number > 9 ? 0.52 : 0.62}px system-ui, sans-serif`;

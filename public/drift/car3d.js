@@ -33,7 +33,7 @@
  */
 import { Mesh, rgb } from './gl3d.js';
 import { COLOURS, DEFAULT, shades, flagOf } from './livery.js';
-import { paintAt, stripeOf } from './patterns.js';
+import { paintAt, stripeOf, crestOf, CREST_INK } from './patterns.js';
 import { flagGrid, runsOf } from './flagpix.js';
 import { carText, runs } from './font5x7.js';
 
@@ -160,6 +160,19 @@ function numberDecal(m, number, P, C, ref, k = 1) {
   }
 }
 
+/** A design's crest on the roof (patterns.js `crestOf`), in place of the number, read with the car pointing away: a row of squares a run of one colour. */
+const CREST_PX = 0.045, CREST_X = -0.76;
+function crestDecal(m, rows) {
+  const cols = rows[0].length, P = (u, v) => [CREST_X + v, -u, roofZ(CREST_X + v) + 0.014];
+  rows.forEach((line, r) => {
+    for (let c = 0, e; c < cols; c = e + 1) {
+      for (e = c; e + 1 < cols && line[e + 1] === line[c];) e++;
+      const u0 = (c - cols / 2) * CREST_PX, u1 = (e + 1 - cols / 2) * CREST_PX, v0 = (rows.length / 2 - r) * CREST_PX, v1 = v0 - CREST_PX;
+      quadOut(m, P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1), CREST_INK[line[c]], [CREST_X, 0, 0]);
+    }
+  });
+}
+
 export function carMeshes(livery = DEFAULT) {
   const body = new Mesh(), glass = new Mesh(), trim = new Mesh(), wheelFront = new Mesh(), wheelBack = new Mesh(), lights = new Mesh(), brake = new Mesh(), shadow = new Mesh();
   // (`paint`: a body colour of its own, a hex, for the ghosts' pale car; the player's is one of COLOURS)
@@ -258,7 +271,7 @@ export function carMeshes(livery = DEFAULT) {
 
   /* ---- The livery ---- */
   // Two white stripes over the bonnet and the roof, a hair above the paint (the pattern may colour them: patterns.js)
-  const STRIPE = stripeOf(livery.pattern, paint.body) || C.stripe;
+  const STRIPE = stripeOf(livery.pattern, paint.body) || C.stripe, crest = crestOf(livery.pattern);
   for (const o of [-0.2, 0.2]) {
     for (let i = 0; i < 14; i++) {
       const x0 = 2.0 - i * 0.09, x1 = x0 - 0.09;
@@ -269,6 +282,8 @@ export function carMeshes(livery = DEFAULT) {
       const x0 = -0.02 - i * 0.15, x1 = x0 - 0.15;
       // (the stripes stop round the roof's number, so its white digits read on the paint)
       if (x1 < -0.48 && x0 > -1.02) continue;
+      // (none on the roof under a crest)
+      if (crest) continue;
       quadOut(body, [x0, o - 0.085, roofZ(x0) + 0.007], [x0, o + 0.085, roofZ(x0) + 0.007], [x1, o + 0.085, roofZ(x1) + 0.007], [x1, o - 0.085, roofZ(x1) + 0.007], STRIPE, [0, 0, 0]);
     }
   }
@@ -296,7 +311,7 @@ export function carMeshes(livery = DEFAULT) {
   {
     const rx = -0.75, rz = roofZ(rx) + 0.012;
     const P = (u, v, o) => [rx + v, -u, rz + (o ? 0.006 : 0.003)];
-    numberDecal(trim, livery.number, P, C, [rx, 0, 0], 1.6);
+    if (crest) crestDecal(trim, crest); else numberDecal(trim, livery.number, P, C, [rx, 0, 0], 1.6);
   }
 
   /* ---- The nose: headlights, grille, intake, skid plate, tow hook, the spotlight pod ---- */

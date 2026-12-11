@@ -538,7 +538,7 @@ no laps, no squares on the screen.
 - `patterns.js`: the car's design, a third choice under the colour and the number (the owner, 2026-12-04:
   «una dimensión de "pattern" … que una opción sea "liso"»): Liso, Píxel, Degradé, Atardecer, Holográfico,
   Llamas and Noche estrellada, each painted from the chosen colour (one colour a triangle in 3D, a 6 cm
-  square from above), and three prizes for the week's champion, shown locked (🔒, a tap says how to win
+  square from above), three prizes for the week's champion and one for beating an ace, shown locked (🔒, a tap says how to win
   them): Cuadros (a chequered tail), Dorado (gold, the stripes in the chosen colour) and Bandera (the
   profile's flag printed over the car, plain without one). Kept with the livery (`pattern`); a prize this
   phone does not hold (`juegos-de-salon:drift:prizes`) reads as plain.
@@ -552,6 +552,23 @@ no laps, no squares on the screen.
   won gives the next prize in that order. It hangs on the profile's `jid`, so a new phone with the same
   profile gets the same designs: nothing new is written. On the cover, a prize just won opens «Tu auto»
   with «🏆 ¡Ganaste una semana de Derrape! Desbloqueaste …». A locked one says which week wins it.
+  **La Franja** (`franja`, patterns.js `ACE_PRIZE`), the fourth prize, is won by reaching the level «As» on
+  any round of the championship (the owner, 2026-12-10, for Pancho, the first to beat an ace: «este diseño
+  podemos hacerlo para todos los que le ganen a un as, y se va a llamar la franja», after the shirt of his
+  club, the Universidad Católica). The car is white with the royal-blue band and its light-blue edges round
+  the car from the doors' front over the roof, the bonnet stripes blue, and the club's crest on the roof in
+  place of the number (`crestOf`: a white pennant, a blue cross, C D U C in red; the owner chose the full
+  crest from five designs and two crest versions, 2026-12-10), in 3D (`car3d.js` `crestDecal`) and from
+  above (`car2d.js`). `champions.js` `beatAce` reads the player's time on each round's week boards and
+  compares it with that round's ace (season.js `levelOf`, the level the Circuitos tab shows: 3 % under gold,
+  the old ace on round 1 of season 1) and the course's floor; a closed round's answer is kept on the phone
+  (`juegos-de-salon:drift:aces`). It is unlocked, never put on the car (the owner: «que lo pueda escoger,
+  no que quede preseleccionado»). Every prize just won, the week's ones too, is shown by `game.js` `celebrate`
+  (the owner, 2026-12-10, on seeing the first version: the message under the designs, ~1,200 px down, was
+  never seen): the cover's iridescent bubble over the folded «Tu auto» says it («🏆 ¡Nivel As! Ganaste La
+  Franja», above the fold, «Empezar» still in view) and the folded car turns wearing the prize; opening the
+  card rings the new design in yellow (`.nuevo`) and puts «🏆 ¡Llegaste al nivel As! …» under the designs,
+  with the car still as it was.
   The champion's run must be one the car could have driven (the owner, 2026-12-05): its run on the board
   (`driftGhosts`) passes rivals.js `realistic` with the floor of the course's virtual drivers, as the
   rivals' runs do; a time that does not is passed over for the next of the ten fastest. The board is

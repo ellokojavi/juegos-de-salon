@@ -43,8 +43,8 @@ import { minimap, outline } from './minimap.js';
 import { raceAudio } from './audio.js';
 import { COLOURS, NUMBER, firstCar, current as livery, choose as chooseLivery, flagOf, ghostColour, ghostPattern } from './livery.js';
 import { carSprite } from './car2d.js';
-import { PATTERNS, usable, owned, own } from './patterns.js';
-import { wins, prizesFor } from './champions.js';
+import { PATTERNS, usable, owned, own, ACE_PRIZE } from './patterns.js';
+import { wins, prizesFor, beatAce } from './champions.js';
 import { garage } from './garage.js';
 import { scoreOf, sectors, squares, globalEntry, rankedEntry } from './result.js';
 import { park, parked } from './finale.js';
@@ -638,7 +638,10 @@ function renderGhostPick() { paintRivals(); }
 let showroom;
 // A new player's first car, at random, and its hint shown on this visit only: from the next one the car is
 // kept, so firstCar() says no (the owner, 2026-12-06: «algo que se ve una sola vez por un jugador nuevo»)
-const liveryHint = { show: firstCar() };
+// A prize just won takes the same bubble, with its own words, and the folded car turns wearing it (`preview`)
+// until the card is opened: seen without scrolling, «Jugar» still above the fold (the owner, 2026-12-10: the
+// message under the designs was never seen)
+const liveryHint = { show: firstCar(), text: null, preview: null, won: null };
 function renderLivery() {
   $('#livery-title').textContent = T.liveryTitle;
   const colours = $('#livery-colours'), num = $('#livery-number'), car = $('#livery-car'), who = $('#livery-who');
@@ -650,16 +653,27 @@ function renderLivery() {
   const head = $('#livery-head');
   $('#livery-hint')?.remove();
   if (liveryHint.show) {
-    const [pre, rest] = T.liveryHint.split('{b}'), [word, post] = rest.split('{/b}');
+    const [pre, rest] = (liveryHint.text || T.liveryHint).split('{b}'), [word, post] = rest.split('{/b}');
     $('#livery').append(el('div', { class: 'dr-livery-hint', id: 'livery-hint', 'aria-hidden': 'true' }, pre, el('b', {}, word), post));
   }
-  head.onclick = () => { liveryHint.show = false; $('#livery-hint')?.remove(); SFX.tap(); const open = head.getAttribute('aria-expanded') !== 'true'; head.setAttribute('aria-expanded', String(open)); $('#livery-edit').hidden = !open; paint(); if (open) reveal($('#livery')); };
+  head.onclick = () => {
+    const won = liveryHint.won;
+    Object.assign(liveryHint, { show: false, preview: null, won: null }); $('#livery-hint')?.remove(); SFX.tap();
+    const open = head.getAttribute('aria-expanded') !== 'true'; head.setAttribute('aria-expanded', String(open)); $('#livery-edit').hidden = !open; paint();
+    // Opened from a prize's bubble: its words under the designs, and the new ones marked (never put on the car)
+    if (open && won) {
+      const locked = $('#livery-locked');
+      locked.textContent = won.text; locked.hidden = false;
+      for (const k of won.ids) $(`#livery-patterns [data-pattern="${k}"]`)?.classList.add('nuevo');
+    }
+    if (open) reveal($('#livery'));
+  };
   // No WebGL: the view from above alone
   $('#livery-3d').hidden = !showroom;
   const set = change => { chooseLivery({ ...livery(), ...change }); paint(); };
   const paint = () => {
     const lv = livery();
-    showroom?.show(lv);
+    showroom?.show(liveryHint.preview && head.getAttribute('aria-expanded') !== 'true' ? { ...lv, pattern: liveryHint.preview } : lv);
     // Folded, what the car carries: its colour, its number, its flag and name
     const driver = lv.name ? [flagOf(lv.co), lv.name].filter(Boolean).join(' ') : '';
     $('#livery-line').textContent = [T.colours[lv.colour], lv.pattern !== 'plain' && T.patterns[lv.pattern], lv.number, driver].filter(Boolean).join(' · ');
@@ -701,20 +715,31 @@ function renderLivery() {
 
 /**
  * The week's champion's prizes (champions.js): the weeks this profile won give the designs in order
- * (Cuadros, Dorado, Bandera), kept on the phone; one just won opens «Tu auto» and says which.
+ * (Cuadros, Dorado, Bandera), and La Franja for an ace, kept on the phone; one just won is celebrated (`celebrate`).
  */
 async function award() {
   if (TEST) return;
   const J = await jugador().catch(() => null), jid = J?.yo()?.jid;
   if (!jid) return;
   const won = prizesFor(await wins(J, jid).catch(() => 0)), had = owned(), fresh = won.filter(p => !had.includes(p));
-  if (!fresh.length) return;
-  own(won);
+  // La Franja, for reaching an ace on any round (champions.js `beatAce`): unlocked, never put on the car (the owner,
+  // 2026-12-10: «habilitarlo quiere decir que lo pueda escoger, no que quede preseleccionado»)
+  const ace = !had.includes(ACE_PRIZE) && await beatAce(J, jid).catch(() => false);
+  if (!fresh.length && !ace) return;
+  own([...won, ...(ace ? [ACE_PRIZE] : [])]);
+  celebrate(fresh, ace);
+}
+/** A prize just won, on the cover: the bubble over «Tu auto» says it and the folded car turns wearing it; opening the card says where to pick it. */
+function celebrate(fresh, ace) {
+  const ids = [...fresh, ...(ace ? [ACE_PRIZE] : [])];
+  if (!ids.length) return;
+  const name = ids.map(p => T.patterns[p]).join(', ');
+  Object.assign(liveryHint, {
+    show: true, preview: ids.at(-1),
+    text: ace && !fresh.length ? T.liveryAceHint : T.liveryWonHint.replace('{d}', name),
+    won: { ids, text: [fresh.length ? T.liveryWon.replace('{d}', fresh.map(p => T.patterns[p]).join(', ')) : '', ace ? T.liveryAce : ''].filter(Boolean).join(' ') },
+  });
   renderLivery();
-  const head = $('#livery-head'), locked = $('#livery-locked');
-  head.setAttribute('aria-expanded', 'true'); $('#livery-edit').hidden = false;
-  locked.textContent = T.liveryWon.replace('{d}', fresh.map(p => T.patterns[p]).join(', '));
-  locked.hidden = false;
 }
 
 /** The crowds the sound hears: the built track's (g.track); S.track is the stage's plan and never has them, so the crowds were silent until 2026-12-06 (the e2e reads `__drift.heardCrowds`). */
@@ -1349,6 +1374,7 @@ window.__drift = {
   restart: () => newRun(),
   /** Another circuit for this race, as the panel's chip picks it (venues.mjs). */
   tryStage(id) { view.stage = id; newRun(); },
+  celebrate,
   /** Drives the rest of the run with the autopilot at once, to reach the result fast (look.mjs). */
   drive() {
     const g = S.g;
