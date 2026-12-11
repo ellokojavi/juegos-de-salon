@@ -563,7 +563,12 @@ no laps, no squares on the screen.
   compares it with that round's ace (season.js `levelOf`, the level the Circuitos tab shows: 3 % under gold,
   the old ace on round 1 of season 1) and the course's floor; a closed round's answer is kept on the phone
   (`juegos-de-salon:drift:aces`). It is unlocked, never put on the car (the owner: «que lo pueda escoger,
-  no que quede preseleccionado»); the cover opens «Tu auto» once with «🏆 ¡Llegaste al nivel As! …».
+  no que quede preseleccionado»). Every prize just won, the week's ones too, is shown by `game.js` `celebrate`
+  (the owner, 2026-12-10, on seeing the first version: the message under the designs, ~1,200 px down, was
+  never seen): the cover's iridescent bubble over the folded «Tu auto» says it («🏆 ¡Nivel As! Ganaste La
+  Franja», above the fold, «Empezar» still in view) and the folded car turns wearing the prize; opening the
+  card rings the new design in yellow (`.nuevo`) and puts «🏆 ¡Llegaste al nivel As! …» under the designs,
+  with the car still as it was.
   The champion's run must be one the car could have driven (the owner, 2026-12-05): its run on the board
   (`driftGhosts`) passes rivals.js `realistic` with the floor of the course's virtual drivers, as the
   rivals' runs do; a time that does not is passed over for the next of the ten fastest. The board is
