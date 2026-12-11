@@ -9332,7 +9332,11 @@
       "error": "✗ 390 px, the games: it fits the screen (12–777 of 760)",
       "signature": "1822c10f03",
       "date": "2026-12-11T19:07:25.349Z",
-      "fix": null,
+      "fix": {
+        "commit": "db927cb9fe27ae21f826a0815fae2e8fe2a0d189",
+        "date": "2026-12-11T19:21:59.116Z",
+        "stat": "46 file(s) +513 −3: changelog/welcome-flag.md, marketing/splash/capture.mjs, marketing/splash/clips.md, marketing/splash/group-clips.mjs, marketing/splash/mid-takes.mjs, …"
+      },
       "flaky": false
     }
   ]
