@@ -11,6 +11,8 @@ assert.equal(releaseSha('<html></html>'), null);
 // A page without its own mark (a bridge that only redirects) reads the home page's: it never waits in silence on it
 assert.equal(releaseOf('<html><script>location.replace(\'../photon/\')</script></html>', '<meta name="release" content="2026.12.8-b7fe40b">'), 'b7fe40b');
 assert.equal(releaseOf('<meta name="release" content="2026.12.8-aaaaaaa">', '<meta name="release" content="2026.12.8-bbbbbbb">'), 'aaaaaaa');
+assert.equal(parse(['/panel/', '--text', 'active users']).until, 'document.body.innerText.includes("active users")', '--text waits for the words in the page');
+assert.equal('text' in parse(['/', '--text', 'x']), false, '--text leaves only --until behind');
 const side = parse(['/drift/', '--width', '844', '--height', '390']);
 assert.deepEqual([side.width, side.height], [844, 390], 'a page seen sideways');
 assert.equal(o.height, null, 'by default, upright (2.16 × the width)');

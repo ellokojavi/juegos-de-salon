@@ -5,11 +5,12 @@
 // that works: this waits for the release that holds the PR, then opens the page in the e2e browser with
 // its own lab key (`e2e-live`, D-629: a lab game opens), runs a check and takes a screenshot.
 //
-//   node tools/agents/live-look.mjs <path> [--pr <n>] [--until "<js>"] [--do "<js>"] [--shot <name>]
+//   node tools/agents/live-look.mjs <path> [--pr <n>] [--text "<words>" | --until "<js>"] [--do "<js>"] [--shot <name>]
 //                                          [--width 390] [--height <px>] [--wait <minutes>]
 //
 //   <path>     the page, from the site's root: /drift/, /?splash=x …
 //   --pr n     first wait (up to --wait minutes, default 25) until the live site's release holds PR n's merge
+//   --text     the words that show the change, waited for in the page's text (the plain way to give --until)
 //   --until    a page expression that must turn true within 20 s (default: the page has loaded); with --pr
 //              the release already proves the code is there: never re-fetch a file here, only what the player sees
 //              a page without its own release mark (a bridge that only redirects) is compared by the home page's
@@ -17,6 +18,9 @@
 //   --shot     the screenshot's name: /tmp/live-look/<name>.png (default: the path's)
 //   --height   the window's height, px (default: a phone upright, 2.16 × the width); `--width 844 --height 390`
 //              sees a page sideways (a landscape layout is seen live as the upright one is)
+//
+// A page behind a sign-in (the owner's /panel/) is seen with its own seeded data, which runs the live code:
+//   --until '!!window.__panel' --do "<a SEED_PANEL step of tools/e2e/paths.mjs, then read the change>"
 //
 // Prints `✓ live: <url> …` and exits 0, or `✗ …` and exits 1. Look at the screenshot before saying so.
 import { execFileSync } from 'node:child_process';
@@ -33,6 +37,10 @@ export function parse(argv) {
     if (a.startsWith('--')) { const k = a.slice(2), v = argv[++i]; o[k] = ['pr', 'width', 'height', 'wait'].includes(k) ? Number(v) : v; } else o.path = a;
   }
   if (o.path && !o.path.startsWith('/')) o.path = '/' + o.path;
+  // --text: the plain words that show the change, waited for in the page's text. --until is JavaScript,
+  // and words passed to it never turned true (Espejos 2026-12-08, the panel's Timeline 2026-12-11)
+  if (o.text) o.until = `document.body.innerText.includes(${JSON.stringify(o.text)})`;
+  delete o.text;
   return o;
 }
 
@@ -61,7 +69,7 @@ async function holds(url, merge) {
 
 async function main() {
   const o = parse(process.argv.slice(2));
-  if (!o.path) { console.error('usage: node tools/agents/live-look.mjs <path> [--pr <n>] [--until "<js>"] [--do "<js>"] [--shot <name>]'); process.exit(2); }
+  if (!o.path) { console.error('usage: node tools/agents/live-look.mjs <path> [--pr <n>] [--text "<words>" | --until "<js>"] [--do "<js>"] [--shot <name>]'); process.exit(2); }
   const url = SITE + o.path;
   if (o.pr) {
     const merge = (() => { try { return JSON.parse(execFileSync('gh', ['pr', 'view', String(o.pr), '--json', 'mergeCommit', '-q', '.mergeCommit'], { encoding: 'utf8' }) || 'null')?.oid; } catch (_) { return null; } })();
@@ -88,7 +96,7 @@ async function main() {
     // --until given a text instead of a page expression never turns true and never says why (Espejos, 2026-12-08)
     if (!ok) {
       const why = await b.evaluate(`(() => { try { new Function('return (' + ${JSON.stringify(o.until)} + ')')(); return ''; } catch (e) { return /^(Syntax|Reference)Error$/.test(e.name) ? e.name + ': ' + e.message : ''; } })()`).catch(() => '');
-      if (why) console.log(`✗ --until is a page expression (JavaScript), not a text to find: ${why}. For a text: --until "document.body.innerText.includes('…')"`);
+      if (why) console.log(`✗ --until is a page expression (JavaScript), not a text to find: ${why}. For words, use --text "…"`);
     }
     if (ok && o.do) said = JSON.stringify(await b.evaluate(o.do));
     // (a page that loads but throws is not a page that works: its console errors fail the look)

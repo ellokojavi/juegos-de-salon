@@ -112,7 +112,7 @@ Precedents: Sudoku `3f60e2d8`, ¡Al toque! `54324382`, Dominorama `ba085a29`, Me
 First `node tools/agents/launch-check.mjs <ids> --live` (flags, splash, pages, cards, README). Then by eye, on
 https://juegosdesalon.cl/ at phone width, as a new visitor and as a lab key holder. A check of a function is not
 a check of the page: the Bodega move passed `launched()` while `/labs/` kept the cards (2026-11-22).
-`node tools/agents/live-look.mjs <path> --until "<expression>"` opens a page on the site with the lab key and
+`node tools/agents/live-look.mjs <path> [--text "<words>" | --until "<js expression>"]` opens a page on the site with the lab key and
 screenshots it (D-633).
 
 - [ ] `flags/<id>` is `state: "all"`; `splash/<campaign>` is `on: true` with its `until`; the previous campaign is off.
