@@ -10,9 +10,10 @@
  *   2. The games, a row of cards that slides under the finger: each card is a game seen in play (its clip,
  *      welcome-clips.js; a game with no clip yet shows its icon), its name, its line and Play, which opens
  *      the game's cover. Only the card in the middle plays its clip; its neighbours peek from both sides,
- *      so it reads as something to swipe. Over the row, the kinds of game narrow it (thirty clips in a row
- *      tire, a kind leaves a handful); under it, «Juego al azar» throws the home page's own dice (azar.js)
- *      among the games of the kind chosen, for whoever cannot decide.
+ *      so it reads as something to swipe. Over the row, the home page's own rows narrow it (Populares, Nuevos,
+ *      Solo o con amigos, Destreza, Lógica…: `shelves` in home-carousels.js, the one classification, D-643;
+ *      thirty clips in a row tire, a row leaves a handful); under it, «Juego al azar» throws the home page's
+ *      own dice (azar.js) among the games of the row chosen, for whoever cannot decide.
  *
  * ✕, Escape, a tap outside and the link under each screen close it at any time.
  * Reduced motion: no clip plays, each card shows its still.
@@ -20,8 +21,10 @@
 import { el } from './ui.js';
 import { gameIcon } from './game-icon.js';
 import { tirar, alAzar, TEXTOS as AZAR } from './azar.js';
-import { ALL_GAMES, TIPOS, POPULARIDAD } from './games.js';
-import { clipsOf, cardsFor, ratioOf } from './welcome-clips.js';
+import { ALL_GAMES, PORTADA } from './games.js';
+import { shelves, shelfTitle } from './home-carousels.js';
+import { COMMON } from './i18n.js';
+import { clipsOf, ratioOf } from './welcome-clips.js';
 import { loadCss } from './load-css.js';
 
 /** The site's root, from this file's own address: where a game's `path` and a clip's start. */
@@ -36,7 +39,7 @@ export const TEXT = {
     lead: 'Juegos para entretenerte un rato, cuando quieras.',
     points: n => [['🎮', `Más de ${n} juegos distintos`], ['⏱', 'Cada uno se juega en pocos minutos'], ['👥', 'Solo o con amigos'], ['🎁', 'Gratis, sin instalar y sin cuenta']],
     start: 'Ver los juegos', skip: 'Ahora no',
-    find: 'Encuentra tu juego', all: 'Todos', kinds: 'Tipo de juego', games: 'Juegos',
+    find: 'Encuentra tu juego', all: 'Todos', kinds: 'Cómo elegir', games: 'Juegos',
     play: 'Jugar', browse: 'Prefiero mirar todos', close: 'Cerrar', minutes: m => `${m} min`,
   },
   en: {
@@ -44,7 +47,7 @@ export const TEXT = {
     lead: 'Games to pass the time, whenever you like.',
     points: n => [['🎮', `More than ${n} different games`], ['⏱', 'Each one takes a few minutes'], ['👥', 'Alone or with friends'], ['🎁', 'Free, no install, no account']],
     start: 'See the games', skip: 'Not now',
-    find: 'Find your game', all: 'All', kinds: 'Kind of game', games: 'Games',
+    find: 'Find your game', all: 'All', kinds: 'How to choose', games: 'Games',
     play: 'Play', browse: 'I’d rather see them all', close: 'Close', minutes: m => `${m} min`,
   },
   pt: {
@@ -52,7 +55,7 @@ export const TEXT = {
     lead: 'Jogos para se divertir um pouco, quando quiser.',
     points: n => [['🎮', `Mais de ${n} jogos diferentes`], ['⏱', 'Cada um se joga em poucos minutos'], ['👥', 'Sozinho ou com amigos'], ['🎁', 'De graça, sem instalar e sem conta']],
     start: 'Ver os jogos', skip: 'Agora não',
-    find: 'Encontre seu jogo', all: 'Todos', kinds: 'Tipo de jogo', games: 'Jogos',
+    find: 'Encontre seu jogo', all: 'Todos', kinds: 'Como escolher', games: 'Jogos',
     play: 'Jogar', browse: 'Prefiro ver todos', close: 'Fechar', minutes: m => `${m} min`,
   },
 };
@@ -63,9 +66,10 @@ const WIDE = 1.25;
 /**
  * Opens the welcome over the page, once its styles are in. `intro: false` opens on the games. Resolves
  * 'play' (a card's Play), 'dice' (the dice was thrown and the game opens by itself) or 'close'.
- * The games, their kinds and their order are the catalogue's (games.js); the arguments are for the tests.
+ * The games and their order are the home page's (`PORTADA`), grouped as its rows (`shelves`, D-643): «Todos» walks
+ * them row by row, as the page does. The arguments are for the tests.
  */
-export async function showWelcome({ lang = 'es', intro = true, base = ROOT, games = ALL_GAMES, types = TIPOS, clips = clipsOf(), cards = cardsFor(games, clips, POPULARIDAD) } = {}) {
+export async function showWelcome({ lang = 'es', intro = true, base = ROOT, games = PORTADA, clips = clipsOf(), rows = shelves(games) } = {}) {
   if (document.querySelector('.splash-capa')) return 'close';
   // Both sheets in before anything is drawn: the window is the splash's, the row is its own
   await Promise.all([loadCss(`${ROOT}assets/css/splash.css`), loadCss(`${ROOT}assets/css/welcome.css`)]);
@@ -73,7 +77,9 @@ export async function showWelcome({ lang = 'es', intro = true, base = ROOT, game
   const T = TEXT[lang] || TEXT.es;
   const name = o => (o && typeof o === 'object' ? o[lang] || o.es || '' : o || '');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const offered = games.filter(g => g.available && !g.oculto && !g.labs && !g.bodega);
+  const offered = ALL_GAMES.filter(g => g.available && !g.oculto && !g.labs && !g.bodega);
+  // Every game once, in the home page's order of rows; each row's games for its chip
+  const cards = rows.flatMap(r => r.games);
 
   return new Promise(done => {
     let closed = false, watch = null;
@@ -112,7 +118,6 @@ export async function showWelcome({ lang = 'es', intro = true, base = ROOT, game
           : el('video', { class: 'vitrina-clip', muted: true, loop: true, playsinline: true, preload: 'none', poster: base + name(clip.img), 'data-src': base + name(clip.video), 'aria-hidden': 'true' });
       // `muted` as an attribute is not enough for a video made by script: without the property a phone refuses to play it
       if (media.tagName === 'VIDEO') media.muted = true;
-      const kind = types[g.tipos?.[0]];
       return el('article', { class: 'vitrina-carta', 'data-game': g.id },
         el('div', { class: `vitrina-pantalla${wide ? ' vitrina-pantalla--entera' : ''}` },
           // A wide clip leaves bands above and below: its own still, blurred, fills them
@@ -121,12 +126,11 @@ export async function showWelcome({ lang = 'es', intro = true, base = ROOT, game
           el('h3', { class: 'vitrina-nombre' }, clip && gameIcon(g), clip && ' ', name(g.name)),
           el('p', { class: 'vitrina-frase' }, name(g.tagline)),
           el('div', { class: 'chips vitrina-datos' },
-            kind && el('span', { class: 'chip' }, `${kind.emoji} ${name(kind.name)}`),
             g.duration && el('span', { class: 'chip' }, `⏱ ${T.minutes(g.duration)}`)),
           el('a', { class: 'btn btn--yellow', href: base + g.path, onClick: () => close('play') }, `▶ ${T.play}`)));
     };
 
-    // 2. The games: the kinds over the row, the dice under it
+    // 2. The games: the home page's rows over the row of cards, the dice under it
     const browse = () => {
       const row = el('div', { class: 'vitrina-fila', role: 'group', 'aria-label': T.games });
       const count = el('p', { class: 'vitrina-cuenta', 'aria-hidden': 'true' });
@@ -147,26 +151,25 @@ export async function showWelcome({ lang = 'es', intro = true, base = ROOT, game
         const mid = seen.filter(s => s.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
         if (mid) stage(mid.target);
       }, { root: row, threshold: 0.6 });
-      const fill = kind => {
-        shown = kind ? cards.filter(g => g.tipos?.includes(kind)) : cards;
+      const fill = id => {
+        shown = id ? rows.find(r => r.id === id).games : cards;
         watch.disconnect();
         row.replaceChildren(...shown.map(card));
         row.scrollTo({ left: 0, behavior: 'instant' });
         for (const c of row.children) watch.observe(c);
         stage(row.firstElementChild);
       };
-      // The kinds that have a game to show, after «all», the one with most games first: the row of kinds slides on a
-      // phone, and the kinds a newcomer is likeliest to want are the ones in sight
-      const many = k => cards.filter(g => g.tipos?.includes(k)).length;
-      const chip = (kind, label) => el('button', { type: 'button', class: 'chip-btn', 'aria-pressed': 'false', 'data-kind': kind || '', onClick: e => {
+      // One chip per way of choosing; the one chosen in yellow, slid into sight
+      const chip = (id, label) => el('button', { type: 'button', class: 'chip-btn', 'aria-pressed': 'false', 'data-row': id || '', onClick: e => {
         for (const b of bar.children) { const on = b === e.currentTarget; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
         e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: still ? 'instant' : 'smooth' });
-        fill(kind);
+        fill(id);
       } }, label);
+      // The home page's rows, in its order, after «all»: the same names and the same games (D-643)
       const bar = el('div', { class: 'vitrina-tipos', role: 'group', 'aria-label': T.kinds }, chip(null, T.all),
-        Object.keys(types).filter(many).sort((a, b) => many(b) - many(a)).map(k => chip(k, `${types[k].emoji} ${name(types[k].name)}`)));
+        rows.map(r => chip(r.id, `${r.emoji} ${shelfTitle(r.id, lang, COMMON[lang] || COMMON.es)}`)));
       bar.firstElementChild.classList.add('on'); bar.firstElementChild.setAttribute('aria-pressed', 'true');
-      // The home page's dice, among the games of the kind on screen: it rolls over everything and opens what came out
+      // The home page's dice, among the games of the row chosen: it rolls over everything and opens what came out
       const dice = el('button', { type: 'button', class: 'btn btn--cyan btn--sm vitrina-azar', onClick: () => {
         const pool = shown.filter(alAzar);
         if (!pool.length) return;

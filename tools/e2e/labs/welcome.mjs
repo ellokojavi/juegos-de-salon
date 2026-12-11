@@ -100,7 +100,11 @@ for (const [w, h] of [[390, 760], [390, 664], [502, 1010], [320, 568]]) {
       kinds: [...document.querySelectorAll('.vitrina-tipos .chip-btn')].map(n => n.textContent), on: document.querySelector('.vitrina-tipos .on').textContent }); })()`));
   ok(m.clear, `${w} px: the ✕ covers none of the title`);
   ok(m.centred && m.peek >= 16, `${w} px: the first card (${m.first}) sits in the middle and the next one peeks ${m.peek} px`);
-  ok(m.kinds.length >= 5 && m.on === 'Todos', `the kinds over the row, «Todos» chosen (${m.kinds.join(' · ')})`);
+  // The chips are the home page's rows, with their names: never «Pulso» or «Palabras», which the home page does not show (D-643)
+  const homeRows = JSON.parse(await ev(`import('/assets/js/home-carousels.js').then(async m => { const { PORTADA } = await import('/assets/js/games.js'); const { COMMON } = await import('/assets/js/i18n.js');
+    return JSON.stringify(m.shelves(PORTADA).map(r => r.emoji + ' ' + m.shelfTitle(r.id, 'es', COMMON.es))); })`));
+  ok(JSON.stringify(m.kinds) === JSON.stringify(['Todos', ...homeRows]) && m.on === 'Todos', `the home page's rows over the cards, «Todos» chosen (${m.kinds.join(' · ')})`);
+  ok(!m.kinds.some(k => /Pulso|Palabras/.test(k)), 'no name the home page does not show');
   ok(await b.until(`(() => { const v = document.querySelector('.vitrina-carta.activa video'); return v && !v.paused && v.currentTime > 0; })()`, 6000), 'its clip plays');
   await b.shot(`carousel-1-games-${w}x${h}`);
   // A swipe: the row moves one card on, the next takes the stage and the first one stops
@@ -110,19 +114,20 @@ for (const [w, h] of [[390, 760], [390, 664], [502, 1010], [320, 568]]) {
   const href = await ev(`document.querySelector('.vitrina-carta.activa a.btn').getAttribute('href')`);
   ok(/^https?:\/\/[^/]+\/[a-z-]+\/$/.test(href), `its Play opens the game's cover (${href})`);
 
-  // A kind narrows the row to its games, back at the first; a game with no clip shows its icon
-  await click('.vitrina-tipos .chip-btn[data-kind="words"]');
+  // A row narrows the cards to its games, back at the first; the same games the home page's row holds
+  await click('.vitrina-tipos .chip-btn[data-row="friends"]');
   await b.settle();
-  const words = JSON.parse(await ev(`JSON.stringify({ n: document.querySelectorAll('.vitrina-carta').length, on: document.querySelector('.vitrina-tipos .on').dataset.kind,
-    first: document.querySelector('.vitrina-carta.activa') === document.querySelector('.vitrina-carta'), icon: !!document.querySelector('.vitrina-carta.activa .vitrina-icono') })`));
-  ok(words.n >= 2 && words.n < 10 && words.on === 'words' && words.first && words.icon, `«Palabras» leaves its ${words.n} games, the first on stage with its icon`);
-  if (w === 390 && h === 760) await b.shot(`carousel-2-words-${w}x${h}`);
-  await click('.vitrina-tipos .chip-btn[data-kind="skill"]');
+  const friends = JSON.parse(await ev(`JSON.stringify({ games: [...document.querySelectorAll('.vitrina-carta')].map(n => n.dataset.game), on: document.querySelector('.vitrina-tipos .on').dataset.row,
+    first: document.querySelector('.vitrina-carta.activa') === document.querySelector('.vitrina-carta') })`));
+  const homeOf = id => ev(`import('/assets/js/home-carousels.js').then(async m => { const { PORTADA } = await import('/assets/js/games.js'); return JSON.stringify(m.shelves(PORTADA).find(r => r.id === '${id}').games.map(g => g.id)); })`).then(JSON.parse);
+  ok(friends.on === 'friends' && friends.first && JSON.stringify(friends.games) === JSON.stringify(await homeOf('friends')), `«Solo o con amigos» leaves the home page's row (${friends.games.join(', ')})`);
+  if (w === 390 && h === 760) await b.shot(`carousel-2-friends-${w}x${h}`);
+  await click('.vitrina-tipos .chip-btn[data-row="dexterity"]');
   await b.settle();
   const skill = JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll('.vitrina-carta')].map(n => n.dataset.game))`));
-  ok(skill.length >= 4 && skill.includes('stick') && !skill.includes('tango'), `«Pulso» leaves the skill games (${skill.join(', ')})`);
-  await fitsBox('.vitrina', w, 'a kind chosen');
-  await b.shot(`carousel-3-skill-${w}x${h}`);
+  ok(skill.length >= 2 && JSON.stringify(skill) === JSON.stringify(await homeOf('dexterity')), `«Destreza» leaves the home page's row (${skill.join(', ')})`);
+  await fitsBox('.vitrina', w, 'a row chosen');
+  await b.shot(`carousel-3-dexterity-${w}x${h}`);
 
   // The dice: the home page's own, among the games of the kind on screen, and it opens what came out
   await click('.vitrina-azar');
@@ -132,7 +137,7 @@ for (const [w, h] of [[390, 760], [390, 664], [502, 1010], [320, 568]]) {
   const path = await ev(`location.pathname`);
   const { ALL_GAMES } = await import('../../../public/assets/js/games.js');
   const landed = ALL_GAMES.find(g => `/${g.path}` === path);
-  ok(landed && skill.includes(landed.id), `a game of the kind chosen (${path})`);
+  ok(landed && skill.includes(landed.id), `a game of the row chosen (${path})`);
 }
 ok(!b.errors.length, `no console errors${b.errors.length ? `: ${b.errors.slice(0, 3).join(' | ')}` : ''}`);
 b.close();
