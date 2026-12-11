@@ -220,7 +220,7 @@ try {
     }
     // The board, with a margin, as a square
     // `frame`: the rectangle itself, or the selectors whose union is the picture (`room`: px its last one grows by)
-    const r = typeof g.frame === 'function' ? g.frame() : g.frame
+    const r = typeof g.frame === 'function' ? await g.frame(ev) : g.frame
       ? JSON.parse(await ev(`(() => { const rs = ${JSON.stringify(g.frame)}.map(s => document.querySelector(s).getBoundingClientRect()), l = Math.min(...rs.map(r => r.left)), t = Math.min(...rs.map(r => r.top)); return JSON.stringify({ left: l, top: t, width: Math.max(...rs.map(r => r.right)) - l, height: Math.max(...rs.map(r => r.bottom)) + ${g.room || 0} - t }); })()`))
       : JSON.parse(await ev(`JSON.stringify(document.querySelector('${g.cover || g.board}').getBoundingClientRect())`));
     if (typeof g.frame === 'function') Object.assign(r, { left: r.x, top: r.y });
