@@ -155,6 +155,10 @@ export async function showWelcome({ lang = 'es', intro = true, base = ROOT, game
         shown = id ? rows.find(r => r.id === id).games : cards;
         watch.disconnect();
         row.replaceChildren(...shown.map(card));
+        // A name too long for a narrow card (Toque y Fama: Palabra at 320 px) shrinks until it fits on one line
+        for (const n of row.querySelectorAll('.vitrina-nombre')) {
+          for (let px = parseFloat(getComputedStyle(n).fontSize); n.scrollWidth > n.clientWidth + 1 && px > 14; px -= 1) n.style.fontSize = `${px - 1}px`;
+        }
         row.scrollTo({ left: 0, behavior: 'instant' });
         for (const c of row.children) watch.observe(c);
         stage(row.firstElementChild);

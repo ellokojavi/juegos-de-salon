@@ -59,7 +59,8 @@
 /* A game with no clip yet: its icon, big, on the screen */
 .vitrina-icono { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--carta) * 0.42); line-height: 1; background: radial-gradient(circle at 50% 45%, rgb(var(--pink-rgb) / 0.28), transparent 70%); }
 .vitrina-cuerpo { display: flex; flex-direction: column; align-items: center; gap: var(--s-8); padding: var(--s-10) var(--s-12) var(--s-12); flex: 1; }
-.vitrina-nombre { margin: 0; font: 400 var(--fs-160) var(--font-display); letter-spacing: 0.04em; line-height: 1.05; color: var(--yellow); }
+/* One line, even for the longest name (Toque y Fama: Palabra): a name on two lines made every card, and the window, taller */
+.vitrina-nombre { margin: 0; font: 400 var(--fs-140) var(--font-display); white-space: nowrap; max-width: 100%; overflow: hidden; letter-spacing: 0.04em; line-height: 1.05; color: var(--yellow); }
 .vitrina-frase {
   margin: 0; font-size: var(--fs-85); line-height: 1.35; color: var(--muted); flex: 1;
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-height: calc(3 * 1.35em);

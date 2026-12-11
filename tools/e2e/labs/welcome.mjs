@@ -105,6 +105,10 @@ for (const [w, h] of [[390, 760], [390, 664], [502, 1010], [320, 568]]) {
     return JSON.stringify(m.shelves(PORTADA).map(r => r.emoji + ' ' + m.shelfTitle(r.id, 'es', COMMON.es))); })`));
   ok(JSON.stringify(m.kinds) === JSON.stringify(['Todos', ...homeRows]) && m.on === 'Todos', `the home page's rows over the cards, «Todos» chosen (${m.kinds.join(' · ')})`);
   ok(!m.kinds.some(k => /Pulso|Palabras/.test(k)), 'no name the home page does not show');
+  const wide = await ev(`JSON.stringify([...document.querySelectorAll('.vitrina-nombre')].filter(n => n.scrollWidth > n.clientWidth + 1 || n.getBoundingClientRect().right > n.closest('.vitrina-carta').getBoundingClientRect().right).map(n => n.textContent))`);
+  ok(wide === '[]', `${w} px: every game's name fits its card on one line${wide === '[]' ? '' : ` (${wide})`}`);
+  const clips = await ev(`document.querySelectorAll('.vitrina-carta video').length === document.querySelectorAll('.vitrina-carta').length`);
+  ok(clips, 'every card plays a clip of its game, none shows only its icon');
   ok(await b.until(`(() => { const v = document.querySelector('.vitrina-carta.activa video'); return v && !v.paused && v.currentTime > 0; })()`, 6000), 'its clip plays');
   await b.shot(`carousel-1-games-${w}x${h}`);
   // A swipe: the row moves one card on, the next takes the stage and the first one stops
