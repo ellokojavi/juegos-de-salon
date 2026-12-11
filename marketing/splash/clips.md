@@ -66,6 +66,39 @@ What the owner said, so the next one starts there:
 - **Clips big enough on a real phone.** 104 px felt small on a Pixel 9: `bigClips` (README).
 - **Play opens the cover, not the game**, so a newcomer sees what it is first.
 
+## A take from the middle of a game (the welcome carousel)
+
+The welcome's carousel (`public/labs/welcome/`, a prototype) shows every game being played. The one-player
+board games had no launch campaign, so no clip: theirs are `mid` takes, in [`mid-takes.mjs`](mid-takes.mjs),
+recorded by `capture.mjs` (`node marketing/splash/capture.mjs tango`). What the owner asked for (2026-12-11):
+
+- **Real play**: moves on the real board, through real input (the mouse over the page, as a finger: taps and
+  drags). Nothing drawn, no cover, no instructions.
+- **Never the end**: the take stops before the last moves. No solved board, no result, no score summary; the
+  feedback of one move (how close a year or a pin was) is play, a game's result is not.
+- **Calm**: no camera; 6 to 10 s, a move every half second or so, and the end dissolves into the start (0.5 s).
+- **Square**, 360 px for a board alone, 480 px when the picture carries words (a clue over its cards, a keyboard
+  under its boxes; the window is made wider, `view`, so the square fits).
+- **Words**: a board with no words is one file for every language (`tango.mp4`); one with words is recorded per
+  language (`lang`): `agents-es.mp4`, and `-en` and `-pt` can follow (another `lang`, its own words to type).
+
+| | |
+|---|---|
+| Files | `<game>.mp4` (or `<game>-es.mp4`), `<game>.jpg` (a still from the middle of the take, `poster`) and `<game>-start.jpg` (the loop's first frame) |
+| Games | ☀️ `tango`, 👑 `queens`, 〰️ `zip`, 🧶 `untangle` (no words) · 🕵️ `agents-es`, 🔤 `word-es`, 📅 `year-es`, 📍 `where-es` |
+
+How they are shot, and why:
+
+1. **Chrome's screencast, not screenshots.** A screenshot took a third of a second on the Mac mini (3 frames a
+   second: a dragged line jumped). `Page.startScreencast` on a second connection gives every painted frame with
+   its time; ffmpeg lays them out by those times (the concat demuxer), so the clip plays at the pace it was played.
+2. **Drags by the clock.** Chrome answers each mouse move once it is painted, so a drag of N steps lasts as
+   long as the machine is busy: `glide` moves by elapsed time instead.
+3. **The solution from the page's own engine** (`import('/cup/games/<game>/engine.js')` with the seed `KQRST`),
+   played only part of the way. A game by levels (Zip, Desenredo) solves its first small boards before the take (`setup`).
+4. **The still is chosen** (`poster`, 0 to 1): a frame caught between two states (Agentes scrambles its clue as
+   it changes) is not a poster. Look at the `.jpg` as well as the contact sheet.
+
 ## Teasers
 
 A game that is still coming gets a drawn scene instead of its play (D-430): a page in
@@ -87,6 +120,7 @@ node marketing/splash/teaser.mjs [bridges]
   as the train leaves, before the stage's summary covers the board; the poster is that last frame.
 - **2026-11-21:** 🐸 Croc! and ⚖️ Tembleque, still in the lab, for `nos-volvimos-locos`: [`croc-wobbles-clip.mjs`](croc-wobbles-clip.mjs) drives the page's clock frame by frame while a bot plays the real game, and a camera pushes in on what happens (a dash, a fruit, a balanced drop). One clip per language (`croc-<lang>.mp4`, `wobbles-<lang>.mp4`), since both games write words on their canvas; a campaign's `video`, `img` and `still` can now be `{ es, en, pt }`. Tembleque's goes from easy into hard through a zoom. The way it was made, and what to repeat, is in
   "Real play of an action game" above. The recorder is shared: it exports `take`, `EASY` and `HARD`, and [`tools/generators/wobbles-cover.mjs`](../../tools/generators/wobbles-cover.mjs) borrows them for Tembleque's cover loops (`public/wobbles/cover/{easy,hard}.mp4`, no words, one clip for every language).
+- **2026-12-11:** the welcome carousel's eight `mid` takes (above): Tango, Reinas, Zip, Desenredo, Agentes, Toque y Fama: Palabra, ¿En qué año? and ¿Dónde queda?, not yet in any campaign or page.
 - **2026-11-21 (Tembleque's cover):** its cover's SVG drawing became a 10 s loop of each level
   (`public/wobbles/cover/{easy,hard}.mp4`, [`tools/generators/wobbles-cover.mjs`](../../tools/generators/wobbles-cover.mjs)),
   no words, a crossfade at the seam. The first camera was too much ("mucho zoom que marea"); the second is calm.

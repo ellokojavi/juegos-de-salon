@@ -4,6 +4,12 @@
 // about 12 times a second; ffmpeg turns the frames into a small looping MP4 and its poster.
 //
 //   SITE=http://localhost:8771 node marketing/splash/capture.mjs [routes|plots|paint-mines|bridges|shinobi|babel|memory]
+//   SITE=http://localhost:8771 node marketing/splash/capture.mjs [tango|queens|zip|untangle|agents|word|year|where]
+//
+// A take from the middle of a game (`mid`, the welcome carousel's clips, mid-takes.mjs): real taps and drags,
+// stopped before the last moves, so no solved board and no result ever shows. It plays at the pace it was
+// recorded (the frames' own clock), its end dissolves into its start (a loop with no cut), `<game>.jpg` is a
+// frame from its middle and `<game>-start.jpg` the loop's first. With `lang`, the files are `<game>-<lang>.*`.
 //
 // A skill game (`cover`) is not played by the script: its waiting room already plays itself (the cover's
 // demo, drawn by the game's own scene), so the clip is that canvas for `duration` ms, recorded in the page
@@ -16,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { output } from '../../tools/e2e/output.mjs';
 import { launch, sleep } from '../../tools/e2e/cdp.mjs';
+import { MID_TAKES } from './mid-takes.mjs';
 
 const SITE = process.env.SITE || 'http://localhost:8765';
 const DEST = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'public', 'assets', 'splash');
@@ -121,7 +128,45 @@ const GAMES = {
   // 🥷 Shinobi and 🗼 Babel (D-517): the waiting room's own demo, at its own shape (a cartridge's screen)
   shinobi: { url: '/shinobi/?test', cover: '.sn-demo', native: 360, duration: 9000 },
   babel: { url: '/babel/?test', cover: '.sk-demo', native: 360, duration: 9000 },
+  ...MID_TAKES,
 };
+const SEAM = 0.5; // s of a `mid` take's end dissolved into its start
+const MID_FPS = 15; // a `mid` take's frames a second: a dragged line or knot needs more than a tapped board
+
+/**
+ * Chrome's screencast of the page, on a connection of its own: every frame the page paints, with its time,
+ * saved as it comes. `stop()` gives `{ frames: [{ file, seconds }], seconds, width }` (each frame's time on
+ * screen, the take's length and the frames' width in px).
+ */
+async function screencast(port, dir) {
+  const targets = await (await fetch(`http://localhost:${port}/json`)).json();
+  const ws = new WebSocket(targets.find(t => t.type === 'page').webSocketDebuggerUrl);
+  await new Promise(r => { ws.onopen = r; });
+  let id = 0;
+  const send = (method, params = {}) => ws.send(JSON.stringify({ id: ++id, method, params }));
+  const got = [];
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.method !== 'Page.screencastFrame') return;
+    const file = `${dir}/${String(got.length).padStart(4, '0')}.jpg`;
+    writeFileSync(file, Buffer.from(m.params.data, 'base64'));
+    got.push({ file, t: m.params.metadata.timestamp });
+    send('Page.screencastFrameAck', { sessionId: m.params.sessionId });
+  };
+  send('Page.startScreencast', { format: 'jpeg', quality: 95, everyNthFrame: 1 });
+  return {
+    stop: async () => {
+      const end = Date.now() / 1000;
+      send('Page.stopScreencast');
+      await sleep(150);
+      ws.close();
+      if (!got.length) throw new Error('the screencast gave no frames');
+      const frames = got.map((f, i) => ({ file: f.file, seconds: Math.max(0.001, (got[i + 1]?.t ?? end) - f.t) }));
+      const width = Number(execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width', '-of', 'csv=p=0', got[0].file]).toString().trim());
+      return { frames, seconds: frames.reduce((a, f) => a + f.seconds, 0), width };
+    },
+  };
+}
 
 const only = process.argv[2];
 mkdirSync(DEST, { recursive: true });
@@ -135,7 +180,9 @@ try {
     rmSync(frames, { recursive: true, force: true }); mkdirSync(frames, { recursive: true });
     // A game still behind its flag (`flags`) is recorded with it on for this browser only
     if (g.flags) b.flags(g.flags);
-    await b.go(`${SITE}${g.url}`, 1500);
+    // A picture taller than a phone is wide (a clue over its cards, a keyboard under its boxes) needs a wider window
+    if (g.mid) await b.resize(...(g.view || []));
+    await b.go(`${SITE}${g.url}${g.lang ? `&lang=${g.lang}` : ''}`, 1500);
     if (g.before) await ev(g.before);
     if (!(await b.until(`document.getElementById('btn-empezar')`, 8000))) throw new Error(`${name}: no Start`);
     if (!g.cover) {
@@ -143,6 +190,7 @@ try {
       if (!(await b.until(g.ready, 10000))) throw new Error(`${name}: the board did not appear`);
     } else if (!(await b.until(`!!document.querySelector('${g.cover}')`, 8000))) throw new Error(`${name}: no cover demo`);
     await sleep(600);
+    if (g.setup) await g.setup(ev, b);
     if (g.cover) {
       const b64 = await ev(`new Promise(done => {
         // The demo's canvas is transparent (it draws over the page's night): a video has no alpha, so
@@ -171,12 +219,39 @@ try {
       continue;
     }
     // The board, with a margin, as a square
-    const r = JSON.parse(await ev(`JSON.stringify(document.querySelector('${g.cover || g.board}').getBoundingClientRect())`));
-    const side = Math.max(r.width, r.height) + 16;
+    // `frame`: the rectangle itself, or the selectors whose union is the picture (`room`: px its last one grows by)
+    const r = typeof g.frame === 'function' ? g.frame() : g.frame
+      ? JSON.parse(await ev(`(() => { const rs = ${JSON.stringify(g.frame)}.map(s => document.querySelector(s).getBoundingClientRect()), l = Math.min(...rs.map(r => r.left)), t = Math.min(...rs.map(r => r.top)); return JSON.stringify({ left: l, top: t, width: Math.max(...rs.map(r => r.right)) - l, height: Math.max(...rs.map(r => r.bottom)) + ${g.room || 0} - t }); })()`))
+      : JSON.parse(await ev(`JSON.stringify(document.querySelector('${g.cover || g.board}').getBoundingClientRect())`));
+    if (typeof g.frame === 'function') Object.assign(r, { left: r.x, top: r.y });
+    const side = Math.max(r.width, r.height) + (typeof g.frame === 'function' ? 0 : 16);
     const clip = g.native ? { x: r.left, y: r.top, width: r.width, height: r.height }
       : { x: r.left + r.width / 2 - side / 2, y: r.top + r.height / 2 - side / 2, width: side, height: side, };
-    const W = g.native || SIZE, H = g.native ? 2 * Math.round(g.native * r.height / r.width / 2) : SIZE;
+    const W = g.native || g.size || SIZE, H = g.native ? 2 * Math.round(g.native * r.height / r.width / 2) : W;
+    if (g.mid && (clip.x < 0 || clip.x + clip.width > (g.view?.[0] || 390))) throw new Error(`${name}: the picture (${Math.round(clip.width)} px) does not fit the window; give it a wider \`view\``);
     let n = 0, recording = true;
+    if (g.mid) {
+      // Shot by Chrome's own screencast, each frame with its time: a screenshot takes a third of a second here
+      const cast = await screencast(b.port, frames);
+      await sleep(700);
+      await g.play(ev, b);
+      await sleep(700);
+      const shots = await cast.stop();
+      const k = shots.width / (g.view?.[0] || 390), file = g.lang ? `${name}-${g.lang}` : name, mp4 = join(DEST, `${file}.mp4`);
+      const list = `${frames}/frames.txt`, lead = Math.round(SEAM * MID_FPS), total = Math.floor(shots.seconds * MID_FPS);
+      writeFileSync(list, shots.frames.map(f => `file '${f.file}'\nduration ${f.seconds.toFixed(4)}`).join('\n') + `\nfile '${shots.frames[shots.frames.length - 1].file}'\n`);
+      const crop = `crop=${Math.round(clip.width * k)}:${Math.round(clip.height * k)}:${Math.round(clip.x * k)}:${Math.round(clip.y * k)},scale=${W}:${H}:flags=lanczos`;
+      execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-filter_complex',
+        `[0:v]fps=${MID_FPS},${crop},format=yuv420p,trim=end_frame=${total},split[a][b];[a]trim=start_frame=${lead},setpts=PTS-STARTPTS[main];[b]trim=end_frame=${lead},setpts=PTS-STARTPTS[head];[main][head]xfade=transition=fade:duration=${lead / MID_FPS}:offset=${(total - 2 * lead) / MID_FPS}[v]`,
+        '-map', '[v]', '-c:v', 'libx264', '-crf', String(g.crf ?? 30), '-preset', 'slow', '-movflags', '+faststart', '-an', mp4]);
+      // The poster: a frame from the middle of the take; and the loop's first, for while it loads
+      const at = shots.seconds * (g.poster ?? 0.6);
+      let sum = 0; const middle = shots.frames.find(f => (sum += f.seconds) >= at) || shots.frames[shots.frames.length - 1];
+      execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', middle.file, '-vf', crop, '-q:v', '5', join(DEST, `${file}.jpg`)]);
+      execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', mp4, '-frames:v', '1', '-q:v', '5', join(DEST, `${file}-start.jpg`)]);
+      console.log(`✓ ${name}: ${shots.frames.length} frames in ${shots.seconds.toFixed(1)} s → ${mp4}`);
+      continue;
+    }
     const shoot = async () => {
       const s = await b.send('Page.captureScreenshot', { format: 'png', clip: { ...clip, scale: W / clip.width } });
       writeFileSync(`${frames}/${String(n++).padStart(4, '0')}.png`, Buffer.from(s.result.data, 'base64'));
