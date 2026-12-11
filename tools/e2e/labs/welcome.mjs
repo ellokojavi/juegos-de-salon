@@ -85,7 +85,7 @@ for (const [w, h] of [[390, 760], [390, 664], [502, 1010], [320, 568]]) {
   const title = await ev(`document.querySelector('.welcome .splash-titulo').textContent`);
   ok(/^Bienvenido a\s+Juegos de Salón$/.test(title), `it is called «${title.replace(/\s+/g, ' ')}»`);
   const points = await ev(`document.querySelector('.welcome-puntos').textContent`);
-  ok(/Más de \d+/.test(points) && /juegos/.test(points) && /Pocos minutos/.test(points) && /con amigos/.test(points) && /Gratis/.test(points), 'how many games, how short, with whom and free');
+  ok(/\d+\s*juegos/i.test(points) && /Pocos minutos/.test(points) && /con amigos/.test(points) && /Gratis/.test(points), 'how many games, how short, with whom and free');
   await fitsBox('.welcome', w, 'the welcome');
   await b.shot(`carousel-0-welcome-${w}x${h}`);
 

@@ -39,6 +39,8 @@ export const TEXT = {
     title: 'Bienvenido a\nJuegos de Salón',
     lead: 'Juegos para entretenerte un rato, cuando quieras.',
     // Each point: its emoji, its words in two parts (what stands out, and the rest) and the whole sentence
+    // The number of games as a headline (the «hero» looks, the owner 2026-12-11: «25 juegos», not «Más de 25»)
+    headline: n => [`${n}`, 'juegos', 'para elegir'],
     points: n => [['🎮', `Más de ${n}`, 'juegos distintos'], ['⏱', 'Pocos minutos', 'por partida'], ['👥', 'Solo o con amigos', 'en un celular o en varios'], ['🎁', 'Gratis', 'sin instalar y sin cuenta']],
     start: 'Ver los juegos', skip: 'Ahora no',
     find: 'Encuentra tu juego', all: 'Todos', kinds: 'Cómo elegir', games: 'Juegos',
@@ -47,6 +49,7 @@ export const TEXT = {
   en: {
     title: 'Welcome to\nJuegos de Salón',
     lead: 'Games to pass the time, whenever you like.',
+    headline: n => [`${n}`, 'games', 'to choose from'],
     points: n => [['🎮', `More than ${n}`, 'different games'], ['⏱', 'A few minutes', 'per game'], ['👥', 'Alone or with friends', 'on one phone or several'], ['🎁', 'Free', 'no install, no account']],
     start: 'See the games', skip: 'Not now',
     find: 'Find your game', all: 'All', kinds: 'How to choose', games: 'Games',
@@ -55,6 +58,7 @@ export const TEXT = {
   pt: {
     title: 'Boas-vindas ao\nJuegos de Salón',
     lead: 'Jogos para se divertir um pouco, quando quiser.',
+    headline: n => [`${n}`, 'jogos', 'para escolher'],
     points: n => [['🎮', `Mais de ${n}`, 'jogos diferentes'], ['⏱', 'Poucos minutos', 'por partida'], ['👥', 'Sozinho ou com amigos', 'num celular ou em vários'], ['🎁', 'De graça', 'sem instalar e sem conta']],
     start: 'Ver os jogos', skip: 'Agora não',
     find: 'Encontre seu jogo', all: 'Todos', kinds: 'Como escolher', games: 'Jogos',
@@ -65,24 +69,38 @@ export const TEXT = {
 /**
  * How the four points are drawn (the owner, 2026-12-11: the list of boxed lines looked dated). Compared side by
  * side at /labs/welcome/points/; `?points=<look>` shows one in the welcome itself.
- *   tiles     two by two, each a tile: the emoji in a tinted disc, what stands out, the rest under it
- *   badges    no boxes: a round badge of a colour per point, what stands out in bold and the rest beside it
- *   hero      the number of games big, in the title's type, and the other three as one row of chips
- *   stickers  two by two, each a solid colour slightly turned, like stickers on a box of games
- *   list      the first version: one boxed line each
+ * The «hero» family puts the number of games first, as a headline («25 juegos»), and the other three under it:
+ *   hero         the headline in the title's type, the three as a row of chips
+ *   hero-number  the number giant beside its word, the three as a row of chips
+ *   hero-tiles   the headline, the three as three small tiles side by side (emoji over the words)
+ *   hero-line    the headline, the three as short centred lines, no boxes
+ * The others give the four points the same weight:
+ *   tiles        two by two, each a tile: the emoji in a tinted disc, what stands out, the rest under it
+ *   badges       no boxes: a round badge of a colour per point, what stands out in bold and the rest beside it
+ *   stickers     two by two, each a solid colour slightly turned, like stickers on a box of games
+ *   list         the first version: one boxed line each
  */
-export const POINT_LOOKS = ['tiles', 'badges', 'hero', 'stickers', 'list'];
-export const POINT_LOOK = 'tiles';
+export const POINT_LOOKS = ['hero', 'hero-number', 'hero-tiles', 'hero-line', 'tiles', 'badges', 'stickers', 'list'];
+export const POINT_LOOK = 'hero';
 
-/** The four points in `look`, as one list. */
-export function pointsList(points, look = POINT_LOOK) {
-  const ul = el('ul', { class: `welcome-puntos welcome-puntos--${look}` });
+/** The four points in `look`, as one list; a «hero» look takes `headline` ([number, word, rest]) for the first. */
+export function pointsList(points, look = POINT_LOOK, headline = null) {
+  const hero = look.startsWith('hero');
+  const ul = el('ul', { class: `welcome-puntos welcome-puntos--${look}${hero ? ' welcome-puntos--hero-familia' : ''}` });
   points.forEach(([emoji, big, rest], i) => {
+    if (hero && i === 0 && headline) {
+      const [n, word, more] = headline;
+      ul.append(el('li', { class: 'welcome-punto welcome-punto--1 welcome-punto--titular' },
+        el('span', { class: 'welcome-punto-texto' },
+          el('b', { class: 'welcome-punto-grande' }, el('span', { class: 'welcome-titular-numero' }, n), ' ', el('span', { class: 'welcome-titular-palabra' }, word)),
+          el('span', { class: 'welcome-punto-resto' }, more))));
+      return;
+    }
     const icon = el('span', { class: 'welcome-punto-icono', 'aria-hidden': 'true' }, emoji);
     const words = look === 'list' ? [el('span', {}, `${big} ${rest}`)]
       : look === 'badges' ? [el('span', {}, el('b', {}, big), ` ${rest}`)]
         : [el('b', { class: 'welcome-punto-grande' }, big), el('span', { class: 'welcome-punto-resto' }, rest)];
-    ul.append(el('li', { class: `welcome-punto welcome-punto--${i + 1}${look === 'hero' && i === 0 ? ' welcome-punto--titular' : ''}` }, icon, el('span', { class: 'welcome-punto-texto' }, words)));
+    ul.append(el('li', { class: `welcome-punto welcome-punto--${i + 1}` }, icon, el('span', { class: 'welcome-punto-texto' }, words)));
   });
   return ul;
 }
@@ -99,7 +117,7 @@ export function helloWindow({ lang = 'es', count, look = POINT_LOOK, onStart, on
       el('div', { class: 'splash-emoji', 'aria-hidden': 'true' }, '🎲'),
       el('h2', { class: 'splash-titulo', id: 'vitrina-title' }, T.title),
       el('p', { class: 'splash-lead' }, T.lead)),
-    pointsList(T.points(roundDown(count)), look),
+    pointsList(T.points(roundDown(count)), look, T.headline(roundDown(count))),
     el('button', { type: 'button', class: 'btn btn--yellow', onClick: onStart }, T.start),
     el('button', { type: 'button', class: 'splash-luego', onClick: onSkip }, T.skip));
 }

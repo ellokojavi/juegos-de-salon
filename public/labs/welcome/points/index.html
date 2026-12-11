@@ -41,13 +41,13 @@
     import { ALL_GAMES } from '../../../assets/js/games.js';
     import { param } from '../../../assets/js/parametros.js';
     import { el } from '../../../assets/js/ui.js';
-    const NAMES = { tiles: 'Fichas', badges: 'Insignias', hero: 'Número grande', stickers: 'Stickers', list: 'La de hoy' };
+    const NAMES = { hero: 'C1 · Titular y píldoras', 'hero-number': 'C2 · Número gigante', 'hero-tiles': 'C3 · Titular y tres fichas', 'hero-line': 'C4 · Titular y tres líneas', tiles: 'A · Fichas', badges: 'B · Insignias', stickers: 'D · Stickers', list: 'E · La de hoy' };
     const lang = ['en', 'pt'].includes(param('lang')) ? param('lang') : 'es';
     const count = ALL_GAMES.filter(g => g.available && !g.labs && !g.bodega).length;
     const main = document.getElementById('comparar');
     document.getElementById('idiomas').append(...['es', 'en', 'pt'].map(l => el('a', { class: `chip-btn${l === lang ? ' on' : ''}`, href: `?lang=${l}` }, l.toUpperCase())));
-    POINT_LOOKS.forEach((look, i) => main.append(el('section', { class: 'opcion', id: `look-${look}`, 'data-look': look },
-      el('h2', {}, `${String.fromCharCode(65 + i)} · ${NAMES[look]}`),
+    POINT_LOOKS.forEach(look => main.append(el('section', { class: 'opcion', id: `look-${look}`, 'data-look': look },
+      el('h2', {}, NAMES[look] || look),
       helloWindow({ lang, count, look, onStart: () => {}, onSkip: () => {} }),
       el('a', { class: 'btn btn--ghost btn--sm', href: `../../../?welcome&points=${look}${lang === 'es' ? '' : `&lang=${lang}`}` }, '👋 Ver en la bienvenida'))));
   </script>
