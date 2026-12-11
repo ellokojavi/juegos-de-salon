@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "09cf607747a942a4930b21ce77c8be300c628367",
+  "checkedUpTo": "2f48ffedc2df1ba51363e29d34a1fdd0327a18e8",
   "pending": [
     "Screenshot staleness warnings (13 sections incl. derrape) not redone: judgment; cloud lacks Firebase"
   ],
@@ -580,6 +580,30 @@
       "pending": [
         "Screenshot staleness warnings (13 sections incl. derrape) not redone: judgment; cloud lacks Firebase"
       ]
+    },
+    {
+      "date": "2026-12-11",
+      "from": "09cf607747a942a4930b21ce77c8be300c628367",
+      "to": "2f48ffedc2df1ba51363e29d34a1fdd0327a18e8",
+      "pr": null,
+      "pending": [
+        "Screenshot staleness warnings (13 sections incl. derrape) not redone: judgment; cloud lacks Firebase"
+      ],
+      "compared": {
+        "2289": "docs/games/drift.md",
+        "2290": "docs/games/drift.md",
+        "2291": "docs/games/drift.md",
+        "2292": "docs/games/drift.md",
+        "2294": "docs/games/drift.md",
+        "2295": "docs/games/drift.md",
+        "2296": "docs/games/drift.md",
+        "2297": "docs/games/drift.md",
+        "2298": "docs/games/drift.md",
+        "2299": "docs/games/photon.md",
+        "2300": "docs/games/photon.md",
+        "2301": "docs/games/drift.md",
+        "2302": "docs/games/drift.md"
+      }
     }
   ],
   "note": "Memoria del agente de documentación (D-172). La lee y la escribe tools/document.mjs: hasta qué commit de main se revisó, lo que quedó pendiente, los problemas ya conocidos que esperan al dueño y las rondas anteriores."
