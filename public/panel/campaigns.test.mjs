@@ -138,3 +138,12 @@ assert.deepEqual(archive(arch, 'a', false).find(s => s.id === 'a'), { ...arch[2]
   assert.match(toLocalInput('2026-11-09T08:00:00Z'), /^\d{4}-\d\d-\d\dT\d\d:\d\d$/);
 }
 console.log('✓ campaigns: exact moments');
+
+// The welcome's id here is the one the home page counts it under (D-642)
+{
+  const { WELCOME_CAMPAIGN } = await import('./campaigns.js');
+  const home = await import('../assets/js/home-windows.js');
+  assert.equal(WELCOME_CAMPAIGN, home.WELCOME_CAMPAIGN);
+  const { CAMPAIGNS } = await import('../assets/js/splash.js');
+  assert.ok(!CAMPAIGNS[WELCOME_CAMPAIGN], 'no splash campaign takes the welcome\'s id');
+}

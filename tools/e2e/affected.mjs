@@ -15,7 +15,7 @@ import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join, dirname, relative, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ALL_GAMES } from '../../public/assets/js/games.js';
-import { parseChange, reach, PATHS_FILE } from './narrow.mjs';
+import { parseChange, reach, PATHS_FILE, HELD_FILE } from './narrow.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '../..');
@@ -247,6 +247,8 @@ export function select({ changes, graph, scripts, shared, exists = () => true, f
     // What no browser loads (docs, the agents, durations.json…), before tools/e2e/'s own rule: a new
     // script measured in durations.json, next to its game, used to make the whole PR run everything
     else if (shared(raw)) continue;
+    // flags-held.json with only new flags held off (narrow.mjs newHeldOff): no page shows anything else for it
+    else if (raw === HELD_FILE && u) continue;
     // paths.mjs with only new games' entries: each reaches its own page, under its name or in the lab
     else if (raw === PATHS_FILE && u) {
       for (const k of u) {

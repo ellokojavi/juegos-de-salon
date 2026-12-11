@@ -464,7 +464,7 @@ export const SPLASH_EVENTS = ['shown', 'reach', 'play', 'close', 't0', 't1', 't2
  * stats.js's SPLASH_VIA_KEY), so the game it opens counts `start` and `finish` for it.
  */
 export const VIA_KEY = 'juegos-de-salon:splash-via';
-const markVia = (id, now = Date.now()) => { try { globalThis.sessionStorage?.setItem(VIA_KEY, JSON.stringify({ id, at: now })); } catch (_) { /* best effort */ } };
+export const markVia = (id, now = Date.now()) => { try { globalThis.sessionStorage?.setItem(VIA_KEY, JSON.stringify({ id, at: now })); } catch (_) { /* best effort */ } };
 /** How long the window stayed open: under 3 s, 3 to 10 s, 10 s or more. */
 export const dwellBand = ms => (ms < 3000 ? 't0' : ms < 10000 ? 't1' : 't2');
 export const REACH_KEY = 'juegos-de-salon:splash-alcance';
@@ -502,10 +502,10 @@ export function whenVisible(fn, doc = globalThis.document) {
 }
 
 /**
- * Counts campaign events (D-461). The stats module is loaded when the window opens, so the tap on Play
+ * Counts campaign events (D-461), the splash's and the first-visit welcome's (id `welcome`, D-642). The stats module is loaded when the window opens, so the tap on Play
  * sends its count before the page leaves (the request goes with keepalive). Never throws.
  */
-function splashTracker(id) {
+export function splashTracker(id) {
   let mod = null;
   const ready = Promise.all([import('./transport/stats.js'), import('./transport/cleanup.js')])
     .then(([st, cl]) => { mod = { ...st, dayOf: cl.dayOf }; }).catch(() => {});

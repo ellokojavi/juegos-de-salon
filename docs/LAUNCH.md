@@ -67,6 +67,10 @@ Precedents: Sudoku `3f60e2d8`, ¡Al toque! `54324382`, Dominorama `ba085a29`, Me
   - [ ] Empezar shows without scrolling at 320×568 (U-39, `landing-fold.mjs`); «Cómo se juega» comes after it, folded (C-8, D-550);
   - [ ] the result has one share button with the game's link and level (D-162, D-165), and the yellow «Otra vez» before ‹ Menú (C-19);
   - [ ] in Uno al día, its last move goes straight to the result (C-19, D-581).
+- [ ] **The first-visit welcome** (D-642, D-644). The game joins it by itself, under the filter its home page row says
+      (its `tipos`, `players` and `duration`, D-643). What it must bring is **a clip of real play**: from the middle of
+      a game, never its end, nothing conceptual, calm, 6–10 s, square (`marketing/splash/clips.md`), named in `EXTRA` in
+      `public/assets/js/welcome-clips.js`. `welcome-clips.test.mjs` fails a game that leaves the lab without one.
 - [ ] **`node tools/agents/launch-check.mjs <id> --screens` green.**
 - [ ] **Agents.** Usability does its full pass (D-304), the player agent plays it, and documentation reviews it. Merge with everything green.
 

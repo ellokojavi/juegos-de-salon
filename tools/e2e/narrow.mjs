@@ -232,6 +232,7 @@ export function changedNames(filename, after, patch) {
 /** `public/f.js#uses=a,b`, or the file as it was when it cannot be narrowed. */
 export function narrowed(filename, after, patch) {
   if (filename === PATHS_FILE) { const keys = newPathEntries(after, patch); return keys ? `${filename}#uses=${keys.join(',')}` : filename; }
+  if (filename === HELD_FILE) { const flags = newHeldOff(after, patch); return flags ? `${filename}#uses=${flags.join(',')}` : filename; }
   if (!filename.startsWith('public/')) return filename;
   const names = changedNames(filename, after, patch);
   return names && names.length ? `${filename}#uses=${names.join(',')}` : filename;
@@ -270,6 +271,31 @@ export function newPathEntries(after, patch) {
     keys.add(k);
   }
   return keys.size ? [...keys].sort() : null;
+}
+
+/**
+ * The flags the scripts hold at a state of their own (cdp.mjs reads it for every page). Every new lab flag
+ * adds its row there (flags-snapshot.test.mjs asks for it), and any change to the file used to run every
+ * script of the site: the first-visit welcome's flag, 2026-12-11.
+ */
+export const HELD_FILE = 'tools/e2e/flags-held.json';
+
+/**
+ * The flags a patch to flags-held.json starts holding **off**, or null when it does anything else. A flag
+ * no script knew, held off, changes what no page shows: only the script that turns it on (`browser.flags()`)
+ * sees it, and that script is new or changed in the same PR. A row held at `lab` or `all` (on for every
+ * script), a row changed or a row removed: the whole file, every script.
+ */
+export function newHeldOff(after, patch) {
+  if (typeof patch !== 'string' || !patch || typeof after !== 'string') return null;
+  let now, was;
+  try { now = JSON.parse(after); was = JSON.parse(before(after, patch)); } catch (_) { return null; }
+  const plain = o => o && typeof o === 'object' && !Array.isArray(o);
+  if (!plain(now) || !plain(was)) return null;
+  if (Object.keys(was).some(k => JSON.stringify(now[k]) !== JSON.stringify(was[k]))) return null;
+  const born = Object.keys(now).filter(k => !(k in was));
+  if (!born.length || born.some(k => !/^[a-z0-9-]+$/.test(k) || JSON.stringify(now[k]) !== '{"state":"off"}')) return null;
+  return born.sort();
 }
 
 /** `public/f.js#uses=a,b` → { file: 'public/f.js', uses: ['a', 'b'] }; uses is null for a whole file. */
