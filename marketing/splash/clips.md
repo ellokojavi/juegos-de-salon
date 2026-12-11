@@ -100,6 +100,30 @@ How they are shot, and why:
 4. **The still is chosen** (`poster`, 0 to 1): a frame caught between two states (Agentes scrambles its clue as
    it changes) is not a poster. Look at the `.jpg` as well as the contact sheet.
 
+## Group games, mid-game (Dudo, Generala, Batalla naval, Ahorcado, Línea de Tiempo, Toque y Fama)
+
+[`group-clips.mjs`](group-clips.mjs) records the games played with buttons and overlays rather than on one
+board (2026-12-11, for the welcome carousel). What differs from `capture.mjs`:
+
+- **Only play, never the end.** Each take plays its way into the middle of a game first (solo or against the
+  phone, no room), films a few moves made through the page's own buttons, and stops with the game unfinished.
+- **Chrome's screencast, not screenshots.** A screenshot loop gets 4 frames a second here (each waits for a
+  frame of its own): dice tumbling looked broken. The screencast sends a frame on every change (20 to 30 a
+  second); it is 1x, so each game's screen is at least as wide as the clip (480 px).
+- **A square of a wider screen when the play is tall.** Generala's dice and card, or Toque y Fama's keypad and
+  clues, are taller than a square of a phone: the page is opened 560 to 640 px wide (its column stays centred)
+  and the square is the full width from the board down. No zoom, no camera.
+- **The loop**: the last 0.6 s fade into the first (two inputs to `xfade`; with `split` the clip ended halfway).
+- **Files**: `<name>.mp4`, `<name>-start.jpg` (its first frame) and `<name>.jpg` (a still from the middle);
+  `hangman-es` and `timeline-es` show Spanish words, the other four serve every language.
+- The dice and words change between runs (the pages' ambient animations draw from `Math.random` too), so
+  **look at the contact sheet** each run leaves in `/tmp/clips-groups/<name>-sheet.png`.
+
+```bash
+python3 -m http.server 8774 -d public &
+SITE=http://localhost:8774 node marketing/splash/group-clips.mjs [liars-dice|generala|battleship|hangman|timeline|bulls-and-cows]
+```
+
 ## Teasers
 
 A game that is still coming gets a drawn scene instead of its play (D-430): a page in
