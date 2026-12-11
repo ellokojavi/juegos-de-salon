@@ -87,6 +87,9 @@ for (const [w, h] of [[390, 760], [390, 664], [502, 1010], [320, 568]]) {
   const points = await ev(`document.querySelector('.welcome-puntos').textContent`);
   ok(/\d+\s*juegos/i.test(points) && /Pocos minutos/.test(points) && /con amigos/.test(points) && /Gratis/.test(points), 'how many games, how short, with whom and free');
   await fitsBox('.welcome', w, 'the welcome');
+  const xClear = await ev(`(() => { const x = document.querySelector('.welcome .splash-x').getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(document.querySelector('.welcome .splash-titulo'));
+    return [...g.getClientRects()].every(t => t.right <= x.left || t.bottom <= x.top || t.top >= x.bottom); })()`);
+  ok(xClear, `${w} px: the ✕ covers none of «Bienvenido a Juegos de Salón»`);
   await b.shot(`carousel-0-welcome-${w}x${h}`);
 
   await click('.welcome .btn--yellow');

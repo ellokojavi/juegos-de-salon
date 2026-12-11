@@ -39,8 +39,8 @@ export const TEXT = {
     title: 'Bienvenido a\nJuegos de Salón',
     lead: 'Juegos para entretenerte un rato, cuando quieras.',
     // Each point: its emoji, its words in two parts (what stands out, and the rest) and the whole sentence
-    // The number of games as a headline (the «hero» looks, the owner 2026-12-11: «25 juegos», not «Más de 25»)
-    headline: n => [`${n}`, 'juegos', 'para elegir'],
+    // The number of games as a headline (the «hero» looks, the owner 2026-12-11: «Más de 25 juegos», in tornasol)
+    headline: n => [`Más de ${n}`, 'juegos', 'para elegir'],
     points: n => [['🎮', `Más de ${n}`, 'juegos distintos'], ['⏱', 'Pocos minutos', 'por partida'], ['👥', 'Solo o con amigos', 'en un celular o en varios'], ['🎁', 'Gratis', 'sin instalar y sin cuenta']],
     start: 'Ver los juegos', skip: 'Ahora no',
     find: 'Encuentra tu juego', all: 'Todos', kinds: 'Cómo elegir', games: 'Juegos',
@@ -49,7 +49,7 @@ export const TEXT = {
   en: {
     title: 'Welcome to\nJuegos de Salón',
     lead: 'Games to pass the time, whenever you like.',
-    headline: n => [`${n}`, 'games', 'to choose from'],
+    headline: n => [`More than ${n}`, 'games', 'to choose from'],
     points: n => [['🎮', `More than ${n}`, 'different games'], ['⏱', 'A few minutes', 'per game'], ['👥', 'Alone or with friends', 'on one phone or several'], ['🎁', 'Free', 'no install, no account']],
     start: 'See the games', skip: 'Not now',
     find: 'Find your game', all: 'All', kinds: 'How to choose', games: 'Games',
@@ -58,7 +58,7 @@ export const TEXT = {
   pt: {
     title: 'Boas-vindas ao\nJuegos de Salón',
     lead: 'Jogos para se divertir um pouco, quando quiser.',
-    headline: n => [`${n}`, 'jogos', 'para escolher'],
+    headline: n => [`Mais de ${n}`, 'jogos', 'para escolher'],
     points: n => [['🎮', `Mais de ${n}`, 'jogos diferentes'], ['⏱', 'Poucos minutos', 'por partida'], ['👥', 'Sozinho ou com amigos', 'num celular ou em vários'], ['🎁', 'De graça', 'sem instalar e sem conta']],
     start: 'Ver os jogos', skip: 'Agora não',
     find: 'Encontre seu jogo', all: 'Todos', kinds: 'Como escolher', games: 'Jogos',
@@ -71,7 +71,6 @@ export const TEXT = {
  * side at /labs/welcome/points/; `?points=<look>` shows one in the welcome itself.
  * The «hero» family puts the number of games first, as a headline («25 juegos»), and the other three under it:
  *   hero         the headline in the title's type, the three as a row of chips
- *   hero-number  the number giant beside its word, the three as a row of chips
  *   hero-tiles   the headline, the three as three small tiles side by side (emoji over the words)
  *   hero-line    the headline, the three as short centred lines, no boxes
  * The others give the four points the same weight:
@@ -80,8 +79,8 @@ export const TEXT = {
  *   stickers     two by two, each a solid colour slightly turned, like stickers on a box of games
  *   list         the first version: one boxed line each
  */
-export const POINT_LOOKS = ['hero', 'hero-number', 'hero-tiles', 'hero-line', 'tiles', 'badges', 'stickers', 'list'];
-export const POINT_LOOK = 'hero';
+export const POINT_LOOKS = ['hero-line', 'hero', 'hero-tiles', 'tiles', 'badges', 'stickers', 'list'];
+export const POINT_LOOK = 'hero-line';  // C4, the owner's choice (2026-12-11)
 
 /** The four points in `look`, as one list; a «hero» look takes `headline` ([number, word, rest]) for the first. */
 export function pointsList(points, look = POINT_LOOK, headline = null) {

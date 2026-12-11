@@ -41,7 +41,7 @@
     import { ALL_GAMES } from '../../../assets/js/games.js';
     import { param } from '../../../assets/js/parametros.js';
     import { el } from '../../../assets/js/ui.js';
-    const NAMES = { hero: 'C1 · Titular y píldoras', 'hero-number': 'C2 · Número gigante', 'hero-tiles': 'C3 · Titular y tres fichas', 'hero-line': 'C4 · Titular y tres líneas', tiles: 'A · Fichas', badges: 'B · Insignias', stickers: 'D · Stickers', list: 'E · La de hoy' };
+    const NAMES = { 'hero-line': 'C4 · Titular y tres líneas (la elegida)', hero: 'C1 · Titular y píldoras', 'hero-tiles': 'C3 · Titular y tres fichas', tiles: 'A · Fichas', badges: 'B · Insignias', stickers: 'D · Stickers', list: 'E · La de hoy' };
     const lang = ['en', 'pt'].includes(param('lang')) ? param('lang') : 'es';
     const count = ALL_GAMES.filter(g => g.available && !g.labs && !g.bodega).length;
     const main = document.getElementById('comparar');

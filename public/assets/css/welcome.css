@@ -59,36 +59,26 @@
   flex-basis: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--s-4); padding: 0 0 var(--s-6);
 }
 .welcome-puntos--hero-familia .welcome-punto--titular .welcome-punto-texto { align-items: center; gap: var(--s-4); }
+/* «Más de 25 juegos» in the site's iridescent colours (tornasol, as the install bubble's border: base.css
+   --borde-tornasol), running slowly across the words (the owner, 2026-12-11). Its shadow is a drop-shadow: a
+   text-shadow would show through letters that are only their gradient */
 .welcome-puntos--hero-familia .welcome-punto--titular .welcome-punto-grande {
-  font: 400 clamp(2.4rem, 12vw, 3.4rem) var(--font-display); letter-spacing: 0.04em; line-height: 1.1;
-  color: var(--yellow); text-shadow: 3px 3px 0 var(--pink-deep);
+  font: 400 clamp(1.8rem, 8.5vw, 2.6rem) var(--font-display); letter-spacing: 0.04em; line-height: 1.1;
+  background: linear-gradient(100deg, var(--pink), var(--yellow), var(--lime), var(--cyan), var(--purple), var(--pink), var(--yellow));
+  background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(3px 3px 0 var(--pink-deep)); animation: shimmer 6s linear infinite;
 }
 .welcome-puntos--hero-familia .welcome-punto--titular .welcome-punto-resto { font-weight: 800; font-size: var(--fs-100); color: var(--muted); }
 
 /* hero: the three as a row of chips, each in its colour */
-.welcome-puntos--hero li:not(.welcome-punto--titular), .welcome-puntos--hero-number li:not(.welcome-punto--titular) {
+.welcome-puntos--hero li:not(.welcome-punto--titular) {
   display: inline-flex; align-items: center; gap: var(--s-6); padding: var(--s-6) var(--s-12); border-radius: var(--r-pill);
   background: rgb(var(--punto-rgb) / 0.14); border: 1px solid rgb(var(--punto-rgb) / 0.4);
 }
 .welcome-puntos--hero li:not(.welcome-punto--titular) .welcome-punto-resto,
-.welcome-puntos--hero-number li:not(.welcome-punto--titular) .welcome-punto-resto,
 .welcome-puntos--hero-line li:not(.welcome-punto--titular) .welcome-punto-resto { display: none; }
-.welcome-puntos--hero li:not(.welcome-punto--titular) .welcome-punto-grande,
-.welcome-puntos--hero-number li:not(.welcome-punto--titular) .welcome-punto-grande { font-size: var(--fs-90); }
-.welcome-puntos--hero .welcome-punto-icono, .welcome-puntos--hero-number .welcome-punto-icono { font-size: var(--fs-110); }
-
-/* hero-number: the number giant beside its word, stacked over «para elegir» */
-.welcome-puntos--hero-number .welcome-punto--titular .welcome-punto-texto {
-  display: grid; grid-template-columns: auto auto; align-items: center; column-gap: var(--s-10); row-gap: 0;
-}
-.welcome-puntos--hero-number .welcome-punto--titular .welcome-punto-grande { display: contents; }
-.welcome-puntos--hero-number .welcome-titular-numero {
-  grid-row: 1 / 3; font: 400 clamp(4.2rem, 22vw, 5.6rem) var(--font-display); line-height: 0.95; color: var(--yellow); text-shadow: 4px 4px 0 var(--pink-deep);
-}
-.welcome-puntos--hero-number .welcome-titular-palabra {
-  align-self: end; text-align: left; font: 400 var(--fs-200) var(--font-display); letter-spacing: 0.04em; line-height: 1.05; color: var(--ink);
-}
-.welcome-puntos--hero-number .welcome-punto--titular .welcome-punto-resto { align-self: start; text-align: left; }
+.welcome-puntos--hero li:not(.welcome-punto--titular) .welcome-punto-grande { font-size: var(--fs-90); }
+.welcome-puntos--hero .welcome-punto-icono { font-size: var(--fs-110); }
 
 /* hero-tiles: the three as three small tiles side by side, the emoji over the words */
 .welcome-puntos--hero-tiles { display: grid; grid-template-columns: repeat(3, 1fr); }
@@ -208,13 +198,16 @@
   .welcome-puntos--tiles .welcome-punto-icono, .welcome-puntos--stickers .welcome-punto-icono { display: none; }
   .welcome-puntos--stickers li { padding: var(--s-8) var(--s-6); }
   .welcome-puntos--stickers .welcome-punto-texto { gap: var(--s-6); }
-  .welcome-puntos--hero-familia .welcome-punto--titular .welcome-punto-grande { font-size: var(--fs-200); }
-  .welcome-puntos--hero-number .welcome-titular-numero { font-size: clamp(2.6rem, 12vw, 4.4rem); }
-  .welcome-puntos--hero-number .welcome-titular-palabra { font-size: var(--fs-160); }
+  .welcome-puntos--hero-familia .welcome-punto--titular .welcome-punto-grande { font-size: var(--fs-160); }
   .welcome .btn--yellow { min-height: 52px; padding-block: var(--s-10); }
   .welcome-puntos--hero-tiles li:not(.welcome-punto--titular) { padding: var(--s-6) var(--s-4); }
   .welcome-puntos--hero-tiles .welcome-punto-icono { font-size: var(--fs-120); }
 }
+/* A narrow phone (320 px): the title a step smaller, so its second line clears the ✕ */
+@media (max-width: 360px) {
+  .welcome .splash-titulo { font-size: var(--fs-160); }
+}
 @media (prefers-reduced-motion: reduce) {
+  .welcome-puntos--hero-familia .welcome-punto--titular .welcome-punto-grande { animation: none; }
   .vitrina, .vitrina-carta { animation: none; transition: none; }
 }
