@@ -7,8 +7,22 @@
  */
 import { CAMPAIGNS } from './splash.js';
 
-/** Clips that are not a campaign's game item: a teaser with no `game`, and a launch's own sequence. */
+/**
+ * Clips that are not a campaign's game item: a teaser with no `game`, a launch's own sequence, and the takes
+ * recorded for the welcome (marketing/splash/mid-takes.mjs): real play from the middle of a game, never its end
+ * (the owner, 2026-12-11). A clip whose game shows words is recorded per language; a language without its own
+ * take shows the Spanish one.
+ */
+const mid = (name, ratio = '1 / 1') => ({ video: `assets/splash/${name}.mp4`, img: `assets/splash/${name}-start.jpg`, still: `assets/splash/${name}.jpg`, ratio });
 export const EXTRA = {
+  tango: mid('tango'),
+  reinas: mid('queens'),
+  zip: mid('zip'),
+  desenredo: mid('untangle'),
+  agentes: mid('agents-es'),
+  letras: mid('word-es'),
+  anio: mid('year-es'),
+  donde: mid('where-es'),
   microgames: { video: 'assets/splash/microgames-teaser.mp4', img: 'assets/splash/microgames-teaser-start.png', still: 'assets/splash/microgames-teaser.png', ratio: '8 / 5' },
   drift: { video: 'assets/splash/drift-launch-2.mp4', img: 'assets/splash/drift-launch.jpg', still: 'assets/splash/drift-launch.jpg', ratio: '6 / 13' },
 };
