@@ -86,6 +86,7 @@ recorded by `capture.mjs` (`node marketing/splash/capture.mjs tango`). What the 
 |---|---|
 | Files | `<game>.mp4` (or `<game>-es.mp4`), `<game>.jpg` (a still from the middle of the take, `poster`) and `<game>-start.jpg` (the loop's first frame) |
 | Games | ☀️ `tango`, 👑 `queens`, 〰️ `zip`, 🧶 `untangle` (no words) · 🕵️ `agents-es`, 🔤 `word-es`, 📅 `year-es`, 📍 `where-es` |
+| Again from the middle | `routes-play`, `plots-play`, `paint-mines-play`, `bridges-play` (stops before 🚂 Probar: the crossing is the stage's end), `dominorama-play` (their splash clips end on the solved board), `sudoku-play` (its splash clip never ends, but zooms). The splash keeps its own clips; Memorice's (`memory.mp4`) shows rounds, never an end, so it has no `-play` |
 
 How they are shot, and why:
 

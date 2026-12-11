@@ -193,4 +193,130 @@ export const MID_TAKES = {
       await drag(b, [260, 330], [215, 345], 700);
     },
   },
+
+  /* --- The splash's older clips, again from the middle (their first takes end on the solved board) --- */
+  // 🚇 Rutas rotas: its second board (the first is solved before the take): rectangles dragged and turned, one
+  // tried and turned back, the lines coming together; stopped with one turn still to make
+  'routes-play': {
+    url: `/routes/${MID}`, mid: true, board: '#rr-tablero', ready: `${playing('#rr-tablero .rr-pieza')} && !!window.__rutas`,
+    setup: async (ev, b) => {
+      for (const r of [...JSON.parse(await ev(`JSON.stringify(window.__rutas.t.revuelta)`))].reverse()) { await ev(`window.__rutas.girar(${JSON.stringify(r)}); 1`); await sleep(600); }
+      if (!(await b.until(`window.__rutas.J.etapa === 1 && !document.querySelector('#rr-tablero.bloqueado')`, 8000))) throw new Error('routes: the second board did not come');
+      await sleep(800);
+    },
+    play: async (ev, b) => {
+      // The scramble undone, last turn first, with a turn tried and taken back after the first; never the last
+      // one, nor any turn that would leave the board solved
+      const plan = JSON.parse(await ev(`import('/cup/games/routes/engine.js').then(m => { const t = window.__rutas.t, undo = [...t.revuelta].reverse();
+        const tries = [{ f1: 0, c1: 1, f2: 1, c2: 2 }, { f1: 1, c1: 0, f2: 2, c2: 1 }, { f1: 0, c1: 0, f2: 0, c2: 1 }];
+        let e = window.__rutas.estado; const out = [];
+        const take = r => { const n = m.girar(e, r); if (m.resuelto(t.piezas, n)) return false; e = n; out.push(r); return true; };
+        for (let k = 0; k < undo.length - 1; k++) {
+          if (!take(undo[k])) break;
+          if (k === 0) { const w = tries.find(r => !m.resuelto(t.piezas, m.girar(e, r))); if (w) { take(w); take(w); } }
+        }
+        return JSON.stringify(out); })`));
+      const cell = async (f, c) => JSON.parse(await ev(`(() => { const r = document.getElementById('rr-tablero').getBoundingClientRect(), s = r.width / 3; return JSON.stringify([r.left + (${c} + 0.5) * s, r.top + (${f} + 0.5) * s]); })()`));
+      await sleep(400);
+      for (const r of plan) {
+        await drag(b, await cell(r.f1, r.c1), await cell(r.f2, r.c2), r.f1 === r.f2 && r.c1 === r.c2 ? 60 : 420);
+        await sleep(800);
+      }
+    },
+  },
+  // 📐 Loteo (numbers): plots dragged out one by one on the first board, five of its seven
+  'plots-play': {
+    url: `/plots/${MID}&mode=numbers`, mid: true, board: '#lt-tablero', ready: `${playing('#lt-tablero')} && !!window.__loteo`,
+    play: async (ev, b) => {
+      const { sol, lado } = JSON.parse(await ev(`JSON.stringify({ sol: window.__loteo.P.t.solucion, lado: window.__loteo.P.t.lado })`));
+      const cell = async (f, c) => JSON.parse(await ev(`(() => { const r = document.getElementById('lt-tablero').getBoundingClientRect(), s = r.width / ${lado}; return JSON.stringify([r.left + (${c} + 0.5) * s, r.top + (${f} + 0.5) * s]); })()`));
+      await sleep(500);
+      for (const r of sol.slice(0, -2)) {
+        await drag(b, await cell(r.f1, r.c1), await cell(r.f2, r.c2), 520);
+        await sleep(750);
+      }
+    },
+  },
+  // 🖌️ Pintaminas: the brush picked, cells painted row by row (the background ones with the other brush); the
+  // drawing is still half hidden when it stops
+  'paint-mines-play': {
+    url: `/paint-mines/${MID}`, mid: true, board: '#pm-tablero', ready: `${playing('#pm-tablero .pm-casilla')} && !!window.__pintaminas`,
+    play: async (ev, b) => {
+      const t = JSON.parse(await ev(`JSON.stringify(window.__pintaminas.p)`));
+      const brush = k => (k === 0 ? '#btn-fondo' : k === 1 ? '#btn-tinta' : '#btn-tinta2');
+      let now = null;
+      await sleep(400);
+      for (let i = 0; i < 19; i++) {
+        if (t.dadas.includes(i)) continue;
+        if (t.sol[i] !== now) { now = t.sol[i]; await tap(ev, b, brush(now)); await sleep(220); }
+        await tap(ev, b, `#pm-tablero .pm-casilla[data-i="${i}"]`);
+        await sleep(t.sol[i] ? 240 : 120);
+      }
+    },
+  },
+  // 🚅 Tren en Vilo: the stage's beams dragged in one by one with the mouse; stopped two beams short, before
+  // 🚂 Probar (the train crossing is the stage's end). The gauge's words hidden, so one clip serves every language
+  'bridges-play': {
+    url: '/bridges/?test', mid: true, view: [600, 844], size: 480,
+    before: `window.__rnd = Math.random; Math.random = () => 0.99; document.head.insertAdjacentHTML('beforeend', '<style>.tv-medidor-titulo, .tv-medidor text { display: none } #tester-ribbon { display: none !important }</style>'); 1`,
+    // The scene's middle, as a square as tall as the scene
+    frame: async ev => JSON.parse(await ev(`(() => { const r = document.querySelector('.tv-lienzo').getBoundingClientRect(); return JSON.stringify({ x: r.left + (r.width - r.height) / 2, y: r.top, width: r.height, height: r.height }); })()`)),
+    ready: `${playing('.tv-lienzo')} && !!window.__trenCopa`,
+    play: async (ev, b) => {
+      const { beams, deck } = JSON.parse(await ev(`(() => { const t = window.__trenCopa, e = t.etapas[t.J.etapa]; return JSON.stringify({ beams: e.solucion, deck: t.J.vigas.map(v => [v.a, v.b]) }); })()`));
+      const k = ([a, c]) => [a.join(','), c.join(',')].sort().join('|');
+      const has = new Set(deck.map(k));
+      const at = async ([x, y]) => JSON.parse(await ev(`(() => { const c = document.querySelector('.tv-lienzo'), r = c.getBoundingClientRect(), s = c._m.escala; return JSON.stringify([r.left + (${x} + 1.3) * s, r.top + (c._v.arriba - (${y})) * s]); })()`));
+      // In an order that can be laid (a beam starts at a joint already there), then all but the last two
+      const left = beams.filter(x => !has.has(k(x))), order = [], laid = new Set(deck.flatMap(([a, c]) => [a.join(','), c.join(',')]));
+      for (let pass = 0; pass < 4; pass++) for (const x of left) if (!order.includes(x) && (laid.has(x[0].join(',')) || laid.has(x[1].join(',')))) { order.push(x); laid.add(x[0].join(',')); laid.add(x[1].join(',')); }
+      await ev(`Math.random = window.__rnd; 1`);
+      await sleep(400);
+      const placed = new Set(deck.flatMap(([a, c]) => [a.join(','), c.join(',')]));
+      for (const beam of order.slice(0, -2)) {
+        const [p, q] = placed.has(beam[0].join(',')) ? [await at(beam[0]), await at(beam[1])] : [await at(beam[1]), await at(beam[0])];
+        await drag(b, p, q, 420);
+        placed.add(beam[0].join(',')); placed.add(beam[1].join(','));
+        await sleep(380);
+      }
+    },
+  },
+  // #️⃣ Sudoku (easy, the 6×6): a cell tapped and its digit pressed, one after another; half the board left
+  'sudoku-play': {
+    url: `/sudoku/${MID}`, flags: { sudoku: 'all' }, mid: true, board: '#sd-board', ready: `${playing('#sd-board .sd-cell')} && !!window.__sudoku`,
+    play: async (ev, b) => {
+      const st = JSON.parse(await ev(`JSON.stringify(window.__sudoku.state())`));
+      const todo = st.cells.map((d, i) => (d ? -1 : i)).filter(i => i >= 0).slice(0, 9);
+      await sleep(400);
+      for (const i of todo) {
+        await tap(ev, b, `#sd-board .sd-cell[data-i="${i}"]`);
+        await sleep(280);
+        await tap(ev, b, `#sd-key-${st.solution[i]}`);
+        await sleep(420);
+      }
+    },
+  },
+  // 🎲 Dominorama: its second board (the first is solved before the take): a domino turned in the tray with
+  // taps, then a tap lays it on the board; all but the last one
+  'dominorama-play': {
+    url: `/dominorama/${MID}`, flags: { dominorama: 'all' }, mid: true, board: '#dm-tablero', before: CLEAN,
+    ready: `${playing('#dm-tablero')} && !!window.__dominorama`,
+    setup: async (ev, b) => {
+      await ev(`window.__dominorama.solveBoard(); 1`);
+      if (!(await b.until(`/ 2 /.test(document.getElementById('dm-marcador')?.textContent || '') && !document.querySelector('#dm-tablero.resuelto')`, 8000))) throw new Error('dominorama: the second board did not come');
+      await sleep(600);
+    },
+    play: async (ev, b) => {
+      const steps = JSON.parse(await ev(`(() => { const t = window.__dominorama.board(); return JSON.stringify(t.solucion.map(s => {
+        const a = t.celdas[s.a], c = t.celdas[s.b], vertical = a.c === c.c, first = vertical ? (a.r < c.r ? 0 : 1) : (a.c < c.c ? 0 : 1);
+        return { f: s.f, giro: (vertical ? 1 : 0) + (first ? 2 : 0), cell: first ? s.b : s.a };
+      })); })()`));
+      await sleep(400);
+      for (const s of steps.slice(0, -1)) {
+        for (let k = 0; k < (s.giro || 4); k++) { await tap(ev, b, `#dm-bandeja .dm-ficha[data-f="${s.f}"]`); await sleep(60); }
+        await tap(ev, b, `#dm-tablero .dm-celda[data-i="${s.cell}"]`);
+        await sleep(650);
+      }
+    },
+  },
 };
