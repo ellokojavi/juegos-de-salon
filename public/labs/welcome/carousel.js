@@ -1,38 +1,51 @@
 /**
- * PROTOTYPE (lab only, the owner 2026-12-11): the welcome's second variant, a carousel to browse by eye
- * instead of answering questions (welcome.js is the first). Nothing here is wired to the home page yet.
+ * PROTOTYPE (lab only, the owner 2026-12-11): the welcome's second variant, to browse by eye instead of
+ * answering questions (welcome.js is the first). Nothing here is wired to the home page yet.
  *
- * Over the page, one line says what the site is and a row of cards slides under the finger: each card is
- * a game seen in play (its clip, the one its launch campaign already has, clips.js), its name, its line
- * and Play. Only the card in the middle plays its clip; its neighbours peek from both sides, so it reads
- * as something to swipe. The last card is the way to the whole list. ✕, Escape, a tap outside and
- * «I'd rather look around» close it at any time.
+ * Two screens over the page:
  *
+ *   1. «Bienvenidos a Juegos de Salón»: what the site is, in a line and four points (how many games, how
+ *      short, alone or with friends, free and with no account), and one button to the games.
+ *   2. The games, a row of cards that slides under the finger: each card is a game seen in play (its clip,
+ *      the one its launch campaign already has, clips.js; a game with no clip yet shows its icon), its
+ *      name, its line and Play. Only the card in the middle plays its clip; its neighbours peek from both
+ *      sides, so it reads as something to swipe. Over the row, the kinds of game narrow it (the owner:
+ *      thirty clips in a row tire, a kind leaves a handful); under it, «Juego al azar» throws the home
+ *      page's own dice (azar.js) among the games of the kind chosen, for whoever cannot decide.
+ *
+ * ✕, Escape, a tap outside and the link under each screen close it at any time.
  * Reduced motion: no clip plays, each card shows its still.
  */
 import { el } from '../../assets/js/ui.js';
 import { gameIcon } from '../../assets/js/game-icon.js';
+import { tirar, alAzar, TEXTOS as AZAR } from '../../assets/js/azar.js';
 import { roundDown } from './welcome.js';
 import { ratioOf } from './clips.js';
 
 export const TEXT = {
   es: {
-    kicker: 'Te damos la bienvenida', title: 'Encuentra tu juego',
-    lead: n => `Más de ${n} juegos cortos, gratis y sin cuenta. Desliza para verlos en acción.`,
-    play: 'Jugar', browse: 'Prefiero mirar todos', close: 'Cerrar', games: 'Juegos',
-    more: n => `Y ${n} juegos más`, all: 'Ver todos', minutes: m => `${m} min`,
+    title: 'Bienvenidos a\nJuegos de Salón',
+    lead: 'Juegos para entretenerte un rato, cuando quieras.',
+    points: n => [['🎮', `Más de ${n} juegos distintos`], ['⏱', 'Cada uno se juega en pocos minutos'], ['👥', 'Solo o con amigos'], ['🎁', 'Gratis, sin instalar y sin cuenta']],
+    start: 'Ver los juegos', skip: 'Ahora no',
+    find: 'Encuentra tu juego', all: 'Todos', kinds: 'Tipo de juego', games: 'Juegos',
+    play: 'Jugar', browse: 'Prefiero mirar todos', close: 'Cerrar', minutes: m => `${m} min`,
   },
   en: {
-    kicker: 'Welcome', title: 'Find your game',
-    lead: n => `More than ${n} short games, free and with no account. Swipe to see them in action.`,
-    play: 'Play', browse: 'I’d rather look around', close: 'Close', games: 'Games',
-    more: n => `And ${n} more games`, all: 'See them all', minutes: m => `${m} min`,
+    title: 'Welcome to\nJuegos de Salón',
+    lead: 'Games to enjoy for a while, whenever you like.',
+    points: n => [['🎮', `More than ${n} different games`], ['⏱', 'Each one takes a few minutes'], ['👥', 'Alone or with friends'], ['🎁', 'Free, no install, no account']],
+    start: 'See the games', skip: 'Not now',
+    find: 'Find your game', all: 'All', kinds: 'Kind of game', games: 'Games',
+    play: 'Play', browse: 'I’d rather look around', close: 'Close', minutes: m => `${m} min`,
   },
   pt: {
-    kicker: 'Boas-vindas', title: 'Encontre seu jogo',
-    lead: n => `Mais de ${n} jogos curtos, grátis e sem conta. Deslize para vê-los em ação.`,
-    play: 'Jogar', browse: 'Prefiro ver todos', close: 'Fechar', games: 'Jogos',
-    more: n => `E mais ${n} jogos`, all: 'Ver todos', minutes: m => `${m} min`,
+    title: 'Boas-vindas ao\nJuegos de Salón',
+    lead: 'Jogos para se divertir um pouco, quando quiser.',
+    points: n => [['🎮', `Mais de ${n} jogos diferentes`], ['⏱', 'Cada um se joga em poucos minutos'], ['👥', 'A sós ou com amigos'], ['🎁', 'De graça, sem instalar e sem conta']],
+    start: 'Ver os jogos', skip: 'Agora não',
+    find: 'Encontre seu jogo', all: 'Todos', kinds: 'Tipo de jogo', games: 'Jogos',
+    play: 'Jogar', browse: 'Prefiro ver todos', close: 'Fechar', minutes: m => `${m} min`,
   },
 };
 
@@ -40,11 +53,12 @@ export const TEXT = {
 const WIDE = 1.25;
 
 /**
- * Opens the carousel over the page. `cards` are the games to show, in order (clips.js cardsFor), `clips`
- * their clips, `games` the whole catalogue (for the count) and `types` the kinds (TIPOS); `base` goes
- * before a game's `path` and a clip's. Resolves 'play' or 'close'.
+ * Opens the welcome over the page. `cards` are the games to show, in order, `clips` their clips (a game
+ * with none shows its icon), `games` the whole catalogue (for the count) and `types` the kinds (TIPOS);
+ * `base` goes before a game's `path` and a clip's. `intro: false` opens on the games. Resolves 'play'
+ * (a card's Play), 'dice' (the dice was thrown and the game opens by itself) or 'close'.
  */
-export function showCarousel({ cards, clips, games, types, lang = 'es', base = '' } = {}) {
+export function showCarousel({ cards, clips, games, types, lang = 'es', base = '', intro = true } = {}) {
   if (document.querySelector('.splash-capa')) return Promise.resolve('close');
   const T = TEXT[lang] || TEXT.es;
   const name = o => (o && typeof o === 'object' ? o[lang] || o.es || '' : o || '');
@@ -52,80 +66,118 @@ export function showCarousel({ cards, clips, games, types, lang = 'es', base = '
   const offered = games.filter(g => g.available && !g.oculto && !g.labs && !g.bodega);
 
   return new Promise(done => {
-    let closed = false;
+    let closed = false, watch = null;
     const close = how => {
       if (closed) return; closed = true;
       removeEventListener('keydown', keys);
-      watch.disconnect();
+      watch?.disconnect();
       layer.classList.add('sale');
       setTimeout(() => { layer.remove(); done(how); }, 180);
     };
-    const keys = e => { if (e.key === 'Escape') close('close'); };
+    const keys = e => { if (e.key === 'Escape' && !document.querySelector('.azar-capa')) close('close'); };
+    const x = () => el('button', { type: 'button', class: 'splash-x', 'aria-label': T.close, onClick: () => close('close') }, '✕');
+    const backdrop = el('div', { class: 'splash-fondo', onClick: () => close('close') });
+    const layer = el('div', { class: 'splash-capa' }, backdrop);
+    const put = box => { layer.querySelector('section')?.remove(); layer.append(box); box.focus({ preventScroll: true }); };
+
+    // 1. What Juegos de Salón is
+    const hello = () => {
+      layer.classList.remove('vitrina-capa');
+      put(el('section', { class: 'splash splash--hero welcome', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'vitrina-title', tabindex: '-1', lang },
+        x(),
+        el('header', { class: 'splash-cabeza' },
+          el('div', { class: 'splash-emoji', 'aria-hidden': 'true' }, '🎲'),
+          el('h2', { class: 'splash-titulo', id: 'vitrina-title' }, T.title),
+          el('p', { class: 'splash-lead' }, T.lead)),
+        el('ul', { class: 'welcome-puntos' }, T.points(roundDown(offered.length)).map(([emoji, text]) =>
+          el('li', {}, el('span', { 'aria-hidden': 'true' }, emoji), el('span', {}, text)))),
+        el('button', { type: 'button', class: 'btn btn--yellow', onClick: browse }, T.start),
+        el('button', { type: 'button', class: 'splash-luego', onClick: () => close('close') }, T.skip)));
+    };
 
     const card = g => {
-      const clip = clips[g.id], wide = ratioOf(clip) > WIDE;
-      const media = still
-        ? el('img', { class: 'vitrina-clip', src: base + name(clip.still), alt: '' })
-        : el('video', { class: 'vitrina-clip', muted: true, loop: true, playsinline: true, preload: 'none', poster: base + name(clip.img), 'data-src': base + name(clip.video), 'aria-hidden': 'true' });
+      const clip = clips[g.id], wide = clip && ratioOf(clip) > WIDE;
+      const media = !clip ? el('div', { class: 'vitrina-icono', 'aria-hidden': 'true' }, gameIcon(g))
+        : still ? el('img', { class: 'vitrina-clip', src: base + name(clip.still), alt: '' })
+          : el('video', { class: 'vitrina-clip', muted: true, loop: true, playsinline: true, preload: 'none', poster: base + name(clip.img), 'data-src': base + name(clip.video), 'aria-hidden': 'true' });
       // `muted` as an attribute is not enough for a video made by script: without the property a phone refuses to play it
-      if (!still) media.muted = true;
+      if (media.tagName === 'VIDEO') media.muted = true;
       const kind = types[g.tipos?.[0]];
       return el('article', { class: 'vitrina-carta', 'data-game': g.id },
         el('div', { class: `vitrina-pantalla${wide ? ' vitrina-pantalla--entera' : ''}` },
           // A wide clip leaves bands above and below: its own still, blurred, fills them
           wide && el('div', { class: 'vitrina-fondo', style: `background-image:url("${base + name(clip.still)}")`, 'aria-hidden': 'true' }), media),
         el('div', { class: 'vitrina-cuerpo' },
-          el('h3', { class: 'vitrina-nombre' }, gameIcon(g), ` ${name(g.name)}`),
+          el('h3', { class: 'vitrina-nombre' }, clip && gameIcon(g), clip && ' ', name(g.name)),
           el('p', { class: 'vitrina-frase' }, name(g.tagline)),
           el('div', { class: 'chips vitrina-datos' },
             kind && el('span', { class: 'chip' }, `${kind.emoji} ${name(kind.name)}`),
             g.duration && el('span', { class: 'chip' }, `⏱ ${T.minutes(g.duration)}`)),
           el('a', { class: 'btn btn--yellow', href: base + g.path, onClick: () => close('play') }, `▶ ${T.play}`)));
     };
-    // The last card: the rest of the games are one tap away, on the page behind
-    const rest = offered.length - cards.length;
-    const last = el('article', { class: 'vitrina-carta vitrina-carta--final' },
-      el('div', { class: 'vitrina-cuerpo' },
-        el('div', { class: 'vitrina-final-emoji', 'aria-hidden': 'true' }, '🎲'),
-        el('h3', { class: 'vitrina-nombre' }, T.more(rest)),
-        el('button', { type: 'button', class: 'btn', onClick: () => close('close') }, T.all)));
 
-    const row = el('div', { class: 'vitrina-fila', role: 'group', 'aria-label': T.games }, cards.map(card), rest > 0 && last);
-    const count = el('p', { class: 'vitrina-cuenta', 'aria-hidden': 'true' });
-    const x = el('button', { type: 'button', class: 'splash-x vitrina-x', 'aria-label': T.close, onClick: () => close('close') }, '✕');
-    const box = el('section', { class: 'vitrina', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'vitrina-title', tabindex: '-1', lang },
-      x,
-      el('header', { class: 'splash-cabeza vitrina-cabeza' },
-        el('p', { class: 'splash-kicker' }, T.kicker),
-        el('h2', { class: 'splash-titulo', id: 'vitrina-title' }, T.title),
-        el('p', { class: 'splash-lead' }, T.lead(roundDown(offered.length)))),
-      row, count,
-      el('button', { type: 'button', class: 'splash-luego', onClick: () => close('close') }, T.browse));
-    const backdrop = el('div', { class: 'splash-fondo', onClick: () => close('close') });
-    const layer = el('div', { class: 'splash-capa vitrina-capa' }, backdrop, box);
-    // A tap on the empty room around the cards closes it too, as a tap outside a window does
-    box.addEventListener('click', e => { if (e.target === box) close('close'); });
-
-    // Only the card in the middle is the one on stage: it plays its clip, the others wait on their poster
-    const all = [...row.children];
-    const stage = now => {
-      for (const c of all) {
-        const on = c === now, v = c.querySelector('video');
-        c.classList.toggle('activa', on);
-        if (!v) continue;
-        if (on) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => { /* the poster stays */ }); } else v.pause();
-      }
-      count.textContent = `${all.indexOf(now) + 1} / ${all.length}`;
+    // 2. The games: the kinds over the row, the dice under it
+    const browse = () => {
+      const row = el('div', { class: 'vitrina-fila', role: 'group', 'aria-label': T.games });
+      const count = el('p', { class: 'vitrina-cuenta', 'aria-hidden': 'true' });
+      let shown = cards;
+      // Only the card in the middle is the one on stage: it plays its clip, the others wait on their poster
+      const stage = now => {
+        const all = [...row.children];
+        for (const c of all) {
+          const on = c === now, v = c.querySelector('video');
+          c.classList.toggle('activa', on);
+          if (!v) continue;
+          if (on) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => { /* the poster stays */ }); } else v.pause();
+        }
+        count.textContent = `${all.indexOf(now) + 1} / ${all.length}`;
+      };
+      watch?.disconnect();
+      watch = new IntersectionObserver(seen => {
+        const mid = seen.filter(s => s.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (mid) stage(mid.target);
+      }, { root: row, threshold: 0.6 });
+      const fill = kind => {
+        shown = kind ? cards.filter(g => g.tipos?.includes(kind)) : cards;
+        watch.disconnect();
+        row.replaceChildren(...shown.map(card));
+        row.scrollTo({ left: 0, behavior: 'instant' });
+        for (const c of row.children) watch.observe(c);
+        stage(row.firstElementChild);
+      };
+      // The kinds that have a game to show, after «all», the one with most games first: the row of kinds slides on a
+      // phone, and the kinds a newcomer is likeliest to want are the ones in sight
+      const many = k => cards.filter(g => g.tipos?.includes(k)).length;
+      const chip = (kind, label) => el('button', { type: 'button', class: 'chip-btn', 'aria-pressed': 'false', 'data-kind': kind || '', onClick: e => {
+        for (const b of bar.children) { const on = b === e.currentTarget; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+        e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: still ? 'instant' : 'smooth' });
+        fill(kind);
+      } }, label);
+      const bar = el('div', { class: 'vitrina-tipos', role: 'group', 'aria-label': T.kinds }, chip(null, T.all),
+        Object.keys(types).filter(many).sort((a, b) => many(b) - many(a)).map(k => chip(k, `${types[k].emoji} ${name(types[k].name)}`)));
+      bar.firstElementChild.classList.add('on'); bar.firstElementChild.setAttribute('aria-pressed', 'true');
+      // The home page's dice, among the games of the kind on screen: it rolls over everything and opens what came out
+      const dice = el('button', { type: 'button', class: 'btn btn--cyan btn--sm vitrina-azar', onClick: () => {
+        const pool = shown.filter(alAzar);
+        if (!pool.length) return;
+        for (const v of row.querySelectorAll('video')) v.pause();
+        tirar(pool, { lang, base, T: AZAR[lang] || AZAR.es });
+        done('dice');
+      } }, el('span', { 'aria-hidden': 'true' }, '🎲'), ` ${(AZAR[lang] || AZAR.es).boton}`);
+      const box = el('section', { class: 'vitrina', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'vitrina-title', tabindex: '-1', lang },
+        Object.assign(x(), { className: 'splash-x vitrina-x' }),
+        el('h2', { class: 'splash-titulo vitrina-titulo', id: 'vitrina-title' }, T.find),
+        bar, row, count, dice,
+        el('button', { type: 'button', class: 'splash-luego', onClick: () => close('close') }, T.browse));
+      // A tap on the empty room around the cards closes it too, as a tap outside a window does
+      box.addEventListener('click', e => { if (e.target === box) close('close'); });
+      layer.classList.add('vitrina-capa');
+      put(box);
+      fill(null);
     };
-    const watch = new IntersectionObserver(seen => {
-      const mid = seen.filter(s => s.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-      if (mid) stage(mid.target);
-    }, { root: row, threshold: 0.6 });
-    for (const c of all) watch.observe(c);
 
     addEventListener('keydown', keys);
     document.body.append(layer);
-    stage(all[0]);
-    box.focus({ preventScroll: true });
+    if (intro) hello(); else browse();
   });
 }

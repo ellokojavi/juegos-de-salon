@@ -18,11 +18,11 @@ assert.deepEqual(made.x, { video: 'x2.mp4', img: 'x2.jpg', still: 'x2s.jpg', rat
 assert.equal(ratioOf(made.x), 1.6);
 assert.equal(ratioOf({}), 1);
 
-// Cards: only games with a clip, most played first, never a tournament, a hidden or a lab game
+// Cards: every game, those with a clip first, each group most played first; never a tournament, a hidden or a lab game
 const g = (id, extra = {}) => ({ id, available: true, ...extra });
-const cards = cardsFor([g('a'), g('b'), g('c'), g('cup', { torneo: true }), g('h', { oculto: true }), g('n')],
-  { a: {}, b: {}, c: {}, cup: {}, h: {} }, ['c', 'a']);
-assert.deepEqual(cards.map(x => x.id), ['c', 'a', 'b']);
+const cards = cardsFor([g('a'), g('b'), g('c'), g('cup', { torneo: true }), g('h', { oculto: true }), g('n'), g('m')],
+  { a: {}, b: {}, c: {}, cup: {}, h: {} }, ['m', 'c', 'a']);
+assert.deepEqual(cards.map(x => x.id), ['c', 'a', 'b', 'm', 'n']);
 
 // The real ones: every clip names a game of the catalogue and files that exist, in every language it has
 const clips = clipsOf();

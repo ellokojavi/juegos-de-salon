@@ -54,7 +54,8 @@
       const shown = variante.value === 'carousel'
         ? showCarousel({ cards: cardsFor(ALL_GAMES, clips, POPULARIDAD), clips, games: ALL_GAMES, types: TIPOS, lang, base })
         : showWelcome({ games: ALL_GAMES, types: TIPOS, popularity: POPULARIDAD, lang, base });
-      shown.then(how => { if (how !== 'play') barra.hidden = false; });
+      // 'play' and 'dice' leave for a game: the bar stays hidden
+      shown.then(how => { if (how === 'close') barra.hidden = false; });
     };
     variante.addEventListener('change', ver);
     document.getElementById('ver').addEventListener('click', ver);
