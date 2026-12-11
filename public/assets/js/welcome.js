@@ -215,10 +215,9 @@ export async function showWelcome({ lang = 'es', intro = true, base = ROOT, game
         for (const c of row.children) watch.observe(c);
         stage(row.firstElementChild);
       };
-      // One chip per way of choosing; the one chosen in yellow, slid into sight
+      // One chip per way of choosing, all in sight; the one chosen in yellow
       const chip = (id, label) => el('button', { type: 'button', class: 'chip-btn', 'aria-pressed': 'false', 'data-row': id || '', onClick: e => {
         for (const b of bar.children) { const on = b === e.currentTarget; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
-        e.currentTarget.scrollIntoView({ inline: 'center', block: 'nearest', behavior: still ? 'instant' : 'smooth' });
         fill(id);
       } }, label);
       // The home page's rows, in its order, after «all»: the same names and the same games (D-643)
