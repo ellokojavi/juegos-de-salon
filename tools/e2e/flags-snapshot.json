@@ -89,6 +89,9 @@
   "drift-board-cars": {
     "state": "all"
   },
+  "drift-championship": {
+    "state": "all"
+  },
   "drift-crowd": {
     "state": "all"
   },
@@ -176,6 +179,9 @@
   "shinobi-light-fx": {
     "state": "all"
   },
+  "solo-result-compact": {
+    "state": "all"
+  },
   "solo-result-today-card": {
     "state": "all"
   },
@@ -189,6 +195,9 @@
     "state": "all"
   },
   "sudoku": {
+    "state": "all"
+  },
+  "sudoku-small-phone": {
     "state": "all"
   },
   "tango-time": {

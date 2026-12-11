@@ -39,8 +39,11 @@
       showPhotonLaunch({ page: frame.contentDocument, lang: document.getElementById('idioma').value, href: '../' }).then(how => { if (how !== 'play') barra.hidden = false; });
     };
     document.getElementById('ver').addEventListener('click', ver);
-    // Like the home page's own windows: it comes once the page behind has drawn
-    frame.addEventListener('load', () => setTimeout(ver, 1200), { once: true });
+    // Like the home page's own windows: it comes once the page behind has drawn. From the cache the frame can
+    // finish before this module runs, and a load listener added then never fires (smoke saw it blank)
+    const drawn = () => frame.contentDocument?.readyState === 'complete' && frame.contentWindow.location.href !== 'about:blank';
+    if (drawn()) setTimeout(ver, 1200);
+    else frame.addEventListener('load', () => setTimeout(ver, 1200), { once: true });
   </script>
 </body>
 </html>
