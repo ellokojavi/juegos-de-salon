@@ -79,8 +79,8 @@ export const TEXT = {
  *   stickers     two by two, each a solid colour slightly turned, like stickers on a box of games
  *   list         the first version: one boxed line each
  */
-export const POINT_LOOKS = ['hero-line', 'hero', 'hero-tiles', 'tiles', 'badges', 'stickers', 'list'];
-export const POINT_LOOK = 'hero-line';  // C4, the owner's choice (2026-12-11)
+export const POINT_LOOKS = ['hero-tiles', 'hero-line', 'hero', 'tiles', 'badges', 'stickers', 'list'];
+export const POINT_LOOK = 'hero-tiles';  // C3, the owner's choice (2026-12-11, after C4)
 
 /** The four points in `look`, as one list; a «hero» look takes `headline` ([number, word, rest]) for the first. */
 export function pointsList(points, look = POINT_LOOK, headline = null) {
