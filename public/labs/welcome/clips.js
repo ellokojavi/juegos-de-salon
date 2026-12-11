@@ -3,7 +3,7 @@
  *
  * No clip is made for this: they are the ones the splash campaigns already carry (splash.js, a game's
  * item with its `video`, `img` and `still`), so a game gets its card here the day its launch campaign is
- * written. Two games' clips sit outside an item and are named below. A game with no clip has no card yet.
+ * written. Two games' clips sit outside an item and are named below. A game with no clip shows its icon.
  */
 import { CAMPAIGNS } from '../../assets/js/splash.js';
 
@@ -26,11 +26,12 @@ export function clipsOf(campaigns = CAMPAIGNS, extra = EXTRA) {
 export const ratioOf = clip => { const [w, h] = String(clip?.ratio || '1 / 1').split('/').map(Number); return w / h || 1; };
 
 /**
- * The carousel's cards: the games on the home page that have a clip, most played first (`popularity`,
- * ids; one missing from it goes last). La Copa never: it is a week with friends, not a first game.
+ * The carousel's cards: every game on the home page, those with a clip first (the row opens on games seen
+ * in play), each group most played first (`popularity`, ids; one missing from it goes last). A game with
+ * no clip shows its icon. La Copa never: it is a week with friends, not a first game.
  */
 export function cardsFor(games, clips, popularity = []) {
   const rank = g => { const i = popularity.indexOf(g.id); return i < 0 ? popularity.length : i; };
-  return games.filter(g => g && g.available && !g.oculto && !g.labs && !g.bodega && !g.torneo && clips[g.id])
-    .sort((a, b) => rank(a) - rank(b));
+  return games.filter(g => g && g.available && !g.oculto && !g.labs && !g.bodega && !g.torneo)
+    .sort((a, b) => !clips[a.id] - !clips[b.id] || rank(a) - rank(b));
 }

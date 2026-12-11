@@ -2,8 +2,8 @@
 // page, says what the site is, asks who plays and what kind of game, and the dice lands on ONE game with
 // Play; «Otra opción» rolls another, ‹ Atrás goes back, ✕ closes. Measured at 390, 502 (the owner's phone)
 // and 320 px: the window fits the screen without scrolling inside, and no option is under 44 px.
-// Its second variant (`?variant=carousel`): a row of cards to swipe, each a game's clip with its name and Play; only the
-// card in the middle plays, the last card leads to the whole list.
+// Its second variant (`?variant=carousel`): «Bienvenidos a Juegos de Salón», then a row of cards to swipe, each a game's
+// clip with its name and Play; the kinds narrow the row and «Juego al azar» throws the home page's dice.
 // Prints ✗ if anything fails.
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
@@ -67,41 +67,72 @@ for (const [w, h] of [[390, 760], [502, 1010], [320, 568]]) {
   ok(await b.until(`!document.querySelector('.splash-capa') && !document.getElementById('barra').hidden`, 2000), '✕ closes it and gives the page back');
 }
 
-// The carousel: the cards, the one on stage playing, a swipe to the next, and the window inside the screen
-for (const [w, h] of [[390, 760], [502, 1010], [320, 568]]) {
+// The second variant: «Bienvenidos a Juegos de Salón» with what the site is, then the games: the kinds over the row,
+// the card on stage playing, a swipe to the next, and the dice among the games of the kind chosen. 390 × 664 is a
+// phone with the browser's bars showing
+const fitsBox = async (sel, w, what) => {
+  const m = JSON.parse(await ev(`(() => { const v = document.querySelector(${JSON.stringify(sel)}), r = v.getBoundingClientRect();
+    const small = [...v.querySelectorAll('button, a')].filter(n => n.offsetParent && n.getBoundingClientRect().height < 44).map(n => n.textContent.trim());
+    return JSON.stringify({ top: Math.round(r.top), bottom: Math.round(r.bottom), h: innerHeight, scrolls: v.scrollHeight > v.clientHeight + 1, wide: document.documentElement.scrollWidth > innerWidth, small: [...new Set(small)] }); })()`));
+  ok(m.top >= 0 && m.bottom <= m.h && !m.wide && !m.scrolls, `${w} px, ${what}: it fits the screen (${m.top}–${m.bottom} of ${m.h})`);
+  ok(!m.small.length, `${w} px, ${what}: nothing to tap under 44 px${m.small.length ? ` (${m.small.join(', ')})` : ''}`);
+};
+for (const [w, h] of [[390, 760], [390, 664], [502, 1010], [320, 568]]) {
   await b.resize(w, h);
   await b.go(`${SITE}/labs/welcome/?variant=carousel`, 800);
-  ok(await b.until(`document.querySelectorAll('.vitrina-carta').length > 10`, 8000), `${w} px: the carousel opens with its cards`);
+  ok(await b.until(`document.querySelectorAll('.welcome .welcome-puntos li').length === 4`, 8000), `${w} × ${h}: the welcome opens with the site's four points`);
   await b.settle();
-  const m = JSON.parse(await ev(`(() => { const v = document.querySelector('.vitrina'), r = v.getBoundingClientRect(), c = document.querySelector('.vitrina-carta.activa').getBoundingClientRect();
-    const small = [...v.querySelectorAll('button, a')].filter(n => n.offsetParent && n.getBoundingClientRect().height < 44).map(n => n.textContent.trim());
-    const next = document.querySelectorAll('.vitrina-carta')[1].getBoundingClientRect();
-    return JSON.stringify({ top: Math.round(r.top), bottom: Math.round(r.bottom), h: innerHeight, wide: document.documentElement.scrollWidth > innerWidth, small: [...new Set(small)],
-      centred: Math.abs((c.left + c.right) / 2 - innerWidth / 2) < 2, peek: Math.round(innerWidth - next.left), cards: document.querySelectorAll('.vitrina-carta').length,
-      first: document.querySelector('.vitrina-carta.activa').dataset.game, count: document.querySelector('.vitrina-cuenta').textContent }); })()`));
-  ok(m.top >= 0 && m.bottom <= m.h && !m.wide, `${w} px: the carousel fits the screen (${m.top}–${m.bottom} of ${m.h})`);
-  ok(!m.small.length, `${w} px: nothing to tap under 44 px${m.small.length ? ` (${m.small.join(', ')})` : ''}`);
-  const clear = await ev(`(() => { const x = document.querySelector('.vitrina .splash-x').getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(document.querySelector('.vitrina .splash-titulo'));
-    return [...g.getClientRects()].every(t => t.right <= x.left || t.bottom <= x.top || t.top >= x.bottom); })()`);
-  ok(clear, `${w} px: the ✕ covers none of the title`);
-  ok(m.centred && m.peek >= 16, `${w} px: the first card (${m.first}) sits in the middle and the next one peeks ${m.peek} px (${m.count})`);
+  const title = await ev(`document.querySelector('.welcome .splash-titulo').textContent`);
+  ok(/^Bienvenidos a\s+Juegos de Salón$/.test(title), `it is called «${title.replace(/\s+/g, ' ')}»`);
+  const points = await ev(`document.querySelector('.welcome-puntos').textContent`);
+  ok(/Más de \d+ juegos/.test(points) && /pocos minutos/.test(points) && /con amigos/.test(points) && /Gratis/.test(points), 'how many games, how short, with whom and free');
+  await fitsBox('.welcome', w, 'the welcome');
+  await b.shot(`carousel-0-welcome-${w}x${h}`);
+
+  await click('.welcome .btn--yellow');
+  ok(await b.until(`document.querySelectorAll('.vitrina-carta').length > 20`, 4000), '«Ver los juegos» opens the row with every game');
+  await b.settle();
+  await fitsBox('.vitrina', w, 'the games');
+  const m = JSON.parse(await ev(`(() => { const c = document.querySelector('.vitrina-carta.activa').getBoundingClientRect(), next = document.querySelectorAll('.vitrina-carta')[1].getBoundingClientRect();
+    const x = document.querySelector('.vitrina .splash-x').getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(document.querySelector('.vitrina-titulo'));
+    return JSON.stringify({ centred: Math.abs((c.left + c.right) / 2 - innerWidth / 2) < 2, peek: Math.round(innerWidth - next.left), first: document.querySelector('.vitrina-carta.activa').dataset.game,
+      clear: [...g.getClientRects()].every(t => t.right <= x.left || t.bottom <= x.top || t.top >= x.bottom),
+      kinds: [...document.querySelectorAll('.vitrina-tipos .chip-btn')].map(n => n.textContent), on: document.querySelector('.vitrina-tipos .on').textContent }); })()`));
+  ok(m.clear, `${w} px: the ✕ covers none of the title`);
+  ok(m.centred && m.peek >= 16, `${w} px: the first card (${m.first}) sits in the middle and the next one peeks ${m.peek} px`);
+  ok(m.kinds.length >= 5 && m.on === 'Todos', `the kinds over the row, «Todos» chosen (${m.kinds.join(' · ')})`);
   ok(await b.until(`(() => { const v = document.querySelector('.vitrina-carta.activa video'); return v && !v.paused && v.currentTime > 0; })()`, 6000), 'its clip plays');
-  await b.shot(`carousel-1-${w}`);
+  await b.shot(`carousel-1-games-${w}x${h}`);
   // A swipe: the row moves one card on, the next takes the stage and the first one stops
   await ev(`(() => { const r = document.querySelector('.vitrina-fila'), c = r.children[1]; r.scrollTo({ left: c.offsetLeft - (r.clientWidth - c.offsetWidth) / 2, behavior: 'instant' }); })()`);
   ok(await b.until(`document.querySelectorAll('.vitrina-carta')[1].classList.contains('activa')`, 3000), 'after a swipe the next card is on stage');
   ok(await ev(`document.querySelector('.vitrina-carta video').paused`), 'and the first clip stops');
   const href = await ev(`document.querySelector('.vitrina-carta.activa a.btn').getAttribute('href')`);
   ok(/^\.\.\/\.\.\/[a-z-]+\/$/.test(href), `its Play opens the game (${href})`);
-  await sleep(600);
-  await b.shot(`carousel-2-${w}`);
-  if (w === 390) {
-    await ev(`(() => { const r = document.querySelector('.vitrina-fila'); r.scrollTo({ left: r.scrollWidth, behavior: 'instant' }); })()`);
-    ok(await b.until(`document.querySelector('.vitrina-carta--final.activa')`, 3000), 'the last card leads to the whole list');
-    await b.shot(`carousel-3-last-${w}`);
-  }
-  await click('.vitrina .splash-x');
-  ok(await b.until(`!document.querySelector('.splash-capa') && !document.getElementById('barra').hidden`, 2000), '✕ closes it and gives the page back');
+
+  // A kind narrows the row to its games, back at the first; a game with no clip shows its icon
+  await click('.vitrina-tipos .chip-btn[data-kind="words"]');
+  await b.settle();
+  const words = JSON.parse(await ev(`JSON.stringify({ n: document.querySelectorAll('.vitrina-carta').length, on: document.querySelector('.vitrina-tipos .on').dataset.kind,
+    first: document.querySelector('.vitrina-carta.activa') === document.querySelector('.vitrina-carta'), icon: !!document.querySelector('.vitrina-carta.activa .vitrina-icono') })`));
+  ok(words.n >= 2 && words.n < 10 && words.on === 'words' && words.first && words.icon, `«Palabras» leaves its ${words.n} games, the first on stage with its icon`);
+  if (w === 390 && h === 760) await b.shot(`carousel-2-words-${w}x${h}`);
+  await click('.vitrina-tipos .chip-btn[data-kind="skill"]');
+  await b.settle();
+  const skill = JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll('.vitrina-carta')].map(n => n.dataset.game))`));
+  ok(skill.length >= 4 && skill.includes('stick') && !skill.includes('tango'), `«Pulso» leaves the skill games (${skill.join(', ')})`);
+  await fitsBox('.vitrina', w, 'a kind chosen');
+  await b.shot(`carousel-3-skill-${w}x${h}`);
+
+  // The dice: the home page's own, among the games of the kind on screen, and it opens what came out
+  await click('.vitrina-azar');
+  ok(await b.until(`document.querySelector('.azar-capa')`, 2000), '«Juego al azar» throws the dice over everything');
+  if (w === 390 && h === 760) { await sleep(900); await b.shot(`carousel-4-dice-${w}x${h}`); }
+  ok(await b.until(`!location.pathname.includes('/labs/welcome')`, 8000, 200), 'and the game it landed on opens');
+  const path = await ev(`location.pathname`);
+  const { ALL_GAMES } = await import('../../../public/assets/js/games.js');
+  const landed = ALL_GAMES.find(g => `/${g.path}` === path);
+  ok(landed && skill.includes(landed.id), `a game of the kind chosen (${path})`);
 }
 ok(!b.errors.length, `no console errors${b.errors.length ? `: ${b.errors.slice(0, 3).join(' | ')}` : ''}`);
 b.close();
