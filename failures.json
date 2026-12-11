@@ -9315,7 +9315,11 @@
       "error": "✗ /labs/photon/launch is blank (1 characters of text)",
       "signature": "6a91ced56b",
       "date": "2026-12-11T12:59:55.745Z",
-      "fix": null,
+      "fix": {
+        "commit": "a2b632afb82502a138f5279a62501ed26f83e7ae",
+        "date": "2026-12-11T16:59:12.097Z",
+        "stat": "3 file(s) +13 −3: changelog/processes-2026-12-11.md, public/labs/photon/launch/index.html, tools/e2e/smoke.mjs"
+      },
       "flaky": false
     }
   ]
