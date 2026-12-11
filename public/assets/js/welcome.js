@@ -31,6 +31,9 @@ import { param } from './parametros.js';
 /** The site's root, from this file's own address: where a game's `path` and a clip's start. */
 const ROOT = typeof document === 'undefined' ? '' : new URL('../../', import.meta.url).href;
 
+/** The welcome's id among the panel's campaigns (its counters, the timeline): the same as its mark in the seen list. */
+export const WELCOME_CAMPAIGN = 'welcome';
+
 /** «More than N games»: the games on offer, rounded down to a five the count is over (29 → 25, 30 → 25). */
 export const roundDown = n => Math.max(5, Math.floor((n - 1) / 5) * 5);
 
@@ -126,15 +129,23 @@ const WIDE = 1.25;
 
 /**
  * Opens the welcome over the page, once its styles are in. `intro: false` opens on the games. Resolves
- * 'play' (a card's Play), 'dice' (the dice was thrown and the game opens by itself) or 'close'.
+ * 'play' (a card's Play), 'dice' (the dice was thrown and the game opens by itself) or 'close'. `record` counts it for
+ * the panel's 📣 Campaigns as the campaign `welcome` (shown, reach, play, close; start and finish of the game it opens):
+ * only a newcomer's real welcome, never `?welcome` nor the lab.
  * The games and their order are the home page's (`PORTADA`), grouped as its rows (`shelves`, D-643): «Todos» walks
  * them row by row, as the page does. The arguments are for the tests.
  */
-export async function showWelcome({ lang = 'es', intro = true, base = ROOT, games = PORTADA, clips = clipsOf(), rows = shelves(games) } = {}) {
+export async function showWelcome({ lang = 'es', intro = true, record = false, base = ROOT, games = PORTADA, clips = clipsOf(), rows = shelves(games) } = {}) {
   if (document.querySelector('.splash-capa')) return 'close';
   // Both sheets in before anything is drawn: the window is the splash's, the row is its own
   await Promise.all([loadCss(`${ROOT}assets/css/splash.css`), loadCss(`${ROOT}assets/css/welcome.css`)]);
   if (document.querySelector('.splash-capa')) return 'close';
+  // The panel's counters (D-461): the splash's own tracker, under the campaign id `welcome`
+  const track = record ? await import('./splash.js').then(m => {
+    const t = m.splashTracker(WELCOME_CAMPAIGN);
+    m.whenVisible(() => t(m.firstReach(WELCOME_CAMPAIGN) ? ['shown', 'reach'] : ['shown']));
+    return { count: e => t(e), via: () => m.markVia(WELCOME_CAMPAIGN) };
+  }).catch(() => null) : null;
   const T = TEXT[lang] || TEXT.es;
   const name = o => (o && typeof o === 'object' ? o[lang] || o.es || '' : o || '');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -146,6 +157,8 @@ export async function showWelcome({ lang = 'es', intro = true, base = ROOT, game
     let closed = false, watch = null;
     const close = how => {
       if (closed) return; closed = true;
+      // Leaving for a game (a card's Play) counts `play` and marks the game it opens (start, finish); closing counts `close`
+      if (how === 'play') { track?.count(['play']); track?.via(); } else if (how === 'close') track?.count(['close']);
       removeEventListener('keydown', keys);
       watch?.disconnect();
       layer.classList.add('sale');
@@ -229,6 +242,7 @@ export async function showWelcome({ lang = 'es', intro = true, base = ROOT, game
         const pool = shown.filter(alAzar);
         if (!pool.length) return;
         for (const v of row.querySelectorAll('video')) v.pause();
+        track?.count(['play']); track?.via();
         tirar(pool, { lang, base, T: AZAR[lang] || AZAR.es });
         done('dice');
       } }, el('span', { 'aria-hidden': 'true' }, '🎲'), ` ${(AZAR[lang] || AZAR.es).boton}`);

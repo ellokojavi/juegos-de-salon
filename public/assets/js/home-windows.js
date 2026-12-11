@@ -34,6 +34,8 @@ export const PRIORITY = ['welcome', 'recap', 'splash', 'install'];
  * seen something, and so is no newcomer, with no key of its own.
  */
 export const WELCOME_ID = 'welcome';
+/** The same id names it among the panel's campaigns (its counters `splash/welcome/…`, the timeline). */
+export const WELCOME_CAMPAIGN = WELCOME_ID;
 
 const json = (raw, empty) => { try { const v = JSON.parse(raw ?? 'null'); return v ?? empty; } catch (_) { return empty; } };
 
@@ -113,7 +115,7 @@ export async function startHomeWindows({ lang = 'es', T, url, tap, search = glob
   // The welcome behind its flag (lab: #seccion-welcome). `?welcome` shows it on any phone that has the flag on,
   // without marking it: the owner's phone is never a newcomer's
   const welcome = await flag('welcome').catch(() => false);
-  const greet = () => import('./welcome.js').then(m => m.showWelcome({ lang })).catch(() => {});
+  const greet = (record = false) => import('./welcome.js').then(m => m.showWelcome({ lang, record })).catch(() => {});
   if (welcome && param('welcome', search) !== null) { greet(); return; }
   // Under the end-to-end scripts the splash never opens and the recap checks it itself (startRecap);
   // the install bubble does open, as it always did, so install-prompt.mjs still finds it
@@ -137,7 +139,7 @@ export async function startHomeWindows({ lang = 'es', T, url, tap, search = glob
       const { ALL_GAMES, lanzado } = await import('./games.js');
       if (staleCatalogue(ALL_GAMES, lanzado)) return null;
       try { globalThis.localStorage?.setItem(SPLASH_SEEN_KEY, JSON.stringify([...seenIds(get(SPLASH_SEEN_KEY)), WELCOME_ID])); } catch (_) { /* a phone that cannot remember is greeted again */ }
-      setTimeout(greet, 350);
+      setTimeout(() => greet(true), 350);
       return w;
     }
     if (w.kind === 'recap' && await recap()) return w;

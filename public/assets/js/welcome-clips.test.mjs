@@ -37,7 +37,18 @@ assert.ok(Object.keys(clips).length >= 10, 'at least ten games have a clip');
 {
   // Every game that reaches the home page, the ones a flag launches too (here, with no flags, they read as hidden)
   const bare = ALL_GAMES.filter(x => x.available && !x.labs && !x.bodega && !x.torneo && !clips[x.id]).map(x => x.id);
-  assert.deepEqual(bare, [], `games with no clip in the welcome: record one (marketing/splash/clips.md) and name it in EXTRA`);
+  assert.deepEqual(bare, [], `games with no clip in the welcome: record one (marketing/splash/clips.md) and name it in EXTRA (D-644)`);
+}
+// And each of them sits in exactly one of the home page's rows, the welcome's filters (D-643, D-644): a new game joins
+// the filter its entry says, with no list to edit. Launched or not yet (a flag), all are counted here
+{
+  const { shelves } = await import('./home-carousels.js');
+  const all = ALL_GAMES.filter(x => x.available && !x.labs && !x.bodega && !x.torneo).map(x => ({ ...x, oculto: false }));
+  const rows = shelves(all, { top: new Set(), isNew: () => false });
+  for (const g of all) {
+    const hits = rows.filter(r => r.games.some(x => x.id === g.id)).map(r => r.id);
+    assert.equal(hits.length, 1, `${g.id}: in one row of the home page and the welcome (${hits.join(', ') || 'none'})`);
+  }
 }
 
 console.log('✓ welcome clips');

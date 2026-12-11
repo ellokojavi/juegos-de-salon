@@ -34,6 +34,8 @@ const warn = (cond, msg, why = '') => { console.log(`  ${cond ? '✓' : '⚠'} $
 const G = await import(ROOT + 'public/assets/js/games.js');
 const { FLAGS } = await import(ROOT + 'public/assets/js/flag-list.js');
 const { CAMPAIGNS } = await import(ROOT + 'public/assets/js/splash.js');
+const welcomeClips = (await import(ROOT + 'public/assets/js/welcome-clips.js')).clipsOf();
+const { shelves } = await import(ROOT + 'public/assets/js/home-carousels.js');
 const { POZO, VARIANTES } = await import(ROOT + 'public/cup/engine.js');
 const { JUEGOS_DIA } = await import(ROOT + 'public/assets/js/uno-al-dia.js');
 const labs = read('public/labs/index.html');
@@ -94,6 +96,17 @@ for (const id of ids) {
   ok(existsSync(ROOT + `docs/games/${id}.md`), `its spec docs/games/${id}.md (C-13)`);
   ok(existsSync(ROOT + `tools/e2e/${id}`) && paths.includes(id), `its e2e folder tools/e2e/${id}/ and its screens in paths.mjs (C-12)`);
   ok(readme.includes(g.name?.es || id), 'the README has it');
+
+  // The first-visit welcome shows every game (D-642, D-644): a launched game joins it in its home page row, playing a
+  // clip of real play. The row comes by itself from the entry; the clip is the one thing a launch must bring
+  console.log(' The first-visit welcome (D-644)');
+  const clip = welcomeClips[id];
+  const media = v => (typeof v === 'string' ? [v] : Object.values(v || {}));
+  ok(!!clip && media(clip.video).concat(media(clip.img), media(clip.still)).every(f => existsSync(ROOT + 'public/' + f)),
+    `a clip of real play in the welcome: ${clip ? media(clip.video).join(', ') : '—'}`,
+    'record one from the middle of a game, never its end (marketing/splash/clips.md), and name it in EXTRA in public/assets/js/welcome-clips.js');
+  const row = shelves(G.ALL_GAMES.filter(x => !x.labs && !x.bodega).map(x => ({ ...x, oculto: false })), { top: new Set(), isNew: () => false }).find(r => r.games.some(x => x.id === id));
+  ok(!!row, `in a home page row, and so under that filter in the welcome: ${row ? row.id : '—'}`, 'its tipos, players and duration place it (shelves() in home-carousels.js, D-643)');
 }
 
 /* ---------------- The real screens, flags pinned to all ---------------- */
