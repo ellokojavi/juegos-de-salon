@@ -9321,6 +9321,19 @@
         "stat": "3 file(s) +13 −3: changelog/processes-2026-12-11.md, public/labs/photon/launch/index.html, tools/e2e/smoke.mjs"
       },
       "flaky": false
+    },
+    {
+      "run": 48852270606,
+      "check": "end-to-end",
+      "pr": 2310,
+      "branch": "welcome-flag",
+      "commit": "ba390960811fbe5613886f5630fb823c3db17daf",
+      "test": "labs/welcome.mjs",
+      "error": "✗ 390 px, the games: it fits the screen (12–777 of 760)",
+      "signature": "1822c10f03",
+      "date": "2026-12-11T19:07:25.349Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
