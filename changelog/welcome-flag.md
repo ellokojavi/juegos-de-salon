@@ -5,3 +5,4 @@ level: patch
 - **Lab: the welcome's filters are the home page's rows** (Populares, Nuevos, Solo o con amigos, Destreza, Lógica, Cultura), with the same names and games (D-643), and every game plays a clip of real play from the middle of a game in it (twenty new takes; none shows a game's end).
 - **Lab: «Bienvenido a Juegos de Salón»**, and its four points drawn anew, in looks to compare side by side at `/labs/welcome/points/`; the welcome shows «Más de 25 juegos» in tornasol over three small tiles (C3, the owner's choice); `?points=<look>` shows one in the welcome.
 - **Lab: the welcome's filters are all in sight**, on two or three lines, instead of a row that slides; on a short phone the card's clip gets wider than tall to make room.
+- **A stylesheet a page adds as it runs now carries the release in its address** (`loadCss`): after a release, a browser or the CDN could keep serving the old one for up to ten minutes.

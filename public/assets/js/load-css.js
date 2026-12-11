@@ -6,9 +6,22 @@
  */
 const pending = new Map();
 
+/**
+ * The address with the site's release (`<meta name="release">`, set-version.py) as `?v=`: a sheet added here is
+ * named in no page's HTML, so the build's content hashes (`?h=`) never reach it, and under its bare name a
+ * browser or the CDN kept the old one for up to ten minutes after a release (the owner saw the welcome's filters
+ * still sliding on a preview, 2026-12-11). An address that already says its version (`v` or `h`) is left as it is.
+ */
+export function versioned(href, release) {
+  const u = new URL(href);
+  if (!release || u.searchParams.has('v') || u.searchParams.has('h')) return u.href;
+  u.searchParams.set('v', release);
+  return u.href;
+}
+
 export function loadCss(url) {
   if (typeof document === 'undefined') return Promise.resolve();
-  const href = new URL(url, document.baseURI).href;
+  const href = versioned(new URL(url, document.baseURI).href, document.querySelector('meta[name="release"]')?.content);
   if (pending.has(href)) return pending.get(href);
   const done = new Promise(resolve => {
     const link = document.createElement('link');
