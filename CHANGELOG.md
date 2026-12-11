@@ -1,5 +1,61 @@
 # Changelog
 
+## 1.76.3 — 2026-12-10
+- **Derrape**: a new car design, **La Franja**, for every driver who reaches the «As» level on any course: white with the royal-blue band and its light-blue edges, and the crest on the roof. It unlocks on its own on the cover («🏆 ¡Llegaste al nivel As! …») and is never put on the car: the driver picks it. Pancho, the first to beat an ace, already has it.
+- **Derrape**: a prize just won (La Franja or a week's design) is now announced in the bubble over «Tu auto», seen without scrolling, with the car turning in the new design; before, the message sat under the designs, far below the fold.
+
+## 1.76.2 — 2026-12-10
+- **Derrape's championship: a harder ace from round 2.** The ace is now 3 % under gold on every course (about 3 s), a level a very good driver can still reach. It used to be the fastest simulated driver's race, which on three courses was slower than gold. Round 1 keeps its ace, so the levels reached there stay.
+- The ace's line now reads «Nivel As: más rápido que el tiempo secreto del juego» (was «… que el mejor piloto del juego», no longer true).
+
+## 1.76.1 — 2026-12-10
+- **Fotón (lab): Maestro and Leyenda.** Above Experto, two new difficulties for those who get far: Maestro (stages 7 and 8, six mirrors with the prism and the portals) and Leyenda (stage 9 on, six mirrors and two prisms), with 60 new boards.
+
+## 1.76.0 — 2026-12-10
+- **Fotón (lab): how far can you go?** A game no longer has five stages: you start with 2:30 on the clock, every stage you light gives you time back (+1:00 on the first try, +0:45 after), and the stages keep coming, harder up to Experto. A miss costs 10 s, a hint 20 s, and ⏭️ Saltar trades a stage for another as hard for 30 s. Your score is the stages lit.
+
+## 1.75.14 — 2026-12-10
+- **Derrape's championship: your season heads «Temporada».** Your points, place and rounds raced now sit on top of the season's table, where they belong, instead of at the top of «Circuitos».
+
+## 1.75.13 — 2026-12-10
+- **Derrape (testers): another circuit is tried only inside a race.** The 🔧 panel's circuit no longer changes the cover or what «Empezar» races: back on the cover, or on a reload, everything is the week's course again.
+
+## 1.75.12 — 2026-12-10
+- **Derrape's championship: this week's course reads «Por los puntos»** (was «Da puntos»), in English «For the points» and in Portuguese «Pelos pontos».
+
+## 1.75.11 — 2026-12-10
+- **Derrape: a time-check gate stays standing once you drive under it.** It used to vanish the moment the car reached it, which looked fake; now every gate stays on the course, the next one yellow and the others white.
+
+## 1.75.10 — 2026-12-10
+- **Derrape's championship: «Progreso» and «Circuitos» are one tab.** The ranking has three tabs (Semana, Temporada, Circuitos). «Circuitos» opens with the player's season (points, place, rounds raced), then the next course with «Quedan X días», then this week's and the earlier ones, newest first: each with the player's place, time, points and level, the course's record, and the button to race it for the record. The player's best of all time shows only when it is not the round's time.
+
+## 1.75.9 — 2026-12-10
+- **Derrape**: «Nuevo circuito en X días» sits on the top-right edge of the week's card, like a stamp, so the course's name stays right under the kicker.
+
+## 1.75.8 — 2026-12-10
+- **Workshop:** Derrape's end-to-end script waits for the rivals before it starts the ghost race, and gives three seconds of racing up to 20 s on a slow runner. It went red three times on 2026-12-09 when the tap came first and the record raced alone. Same checks, same counts.
+
+## 1.75.7 — 2026-12-10
+- **Derrape (lab, drift-championship)**: a tap on a driver's name in «Semana» and «Temporada» opens their profile, as in every ranking; «Progreso» is the player's own.
+
+## 1.75.6 — 2026-12-10
+- **Derrape (lab): the level shows how far the next one is.** In the lab's championship, a time's level is now the stretch to the next level: your car on a line between the level you hold and the next, with what is left over it (under a second, in hundredths). The ace stays a secret until gold.
+
+## 1.75.5 — 2026-12-10
+- **Derrape (lab): the championship's level reads as a bar, and your row shows whom to pass.** In the lab's championship, a time's level is a thin bar of three steps (the fourth, the ace, only shows once gold is reached) instead of four pills that looked like buttons; and below the tenth place the ranking shows the driver just above you, with your gap to them.
+
+## 1.75.4 — 2026-12-10
+- **Documentation caught up:** the Actions policy tool is listed in the agents guide and the cover anatomy canon records the one-icon rule. Nothing changes for players.
+
+## 1.75.3 — 2026-12-10
+- **Processes round 2026-12-10:** the documentation round can no longer close without naming the doc it compared each code PR with (`document.mjs record --compared`), Fotón's launch splash prototype is described in its doc, and the 24 changelog entries, the end-to-end durations and the flags snapshot (Cover anatomy on for everyone) are up to date. Nothing changes for players.
+
+## 1.75.2 — 2026-12-10
+- Docs: the e2e README says a live check keeps production's Realtime Database (`liveSite()` in `db.mjs`), so it reads the real boards. Carried over from the stranded branch `docs-2026-12-06`.
+
+## 1.75.1 — 2026-12-10
+- **Retention ledger**: week of 2026-11-29 recorded, next-day return 45.5% (51 players), within noise (band 57.9% ± 8.3); no proposal.
+
 ## 1.75.0 — 2026-12-09
 - **Derrape (lab): the championship.** Behind the lab flag `drift-championship`, the cover's ranking becomes a season: each course is a round, each place gives points (25, 18, 15…), with the tabs Semana, Temporada, Progreso and Circuitos, a level for each time instead of the fastest driver's time, the earlier courses open to race for their record, and «Tu auto» in two columns. Nothing changes for players until it is turned on.
 
