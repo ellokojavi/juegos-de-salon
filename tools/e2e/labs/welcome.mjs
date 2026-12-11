@@ -2,7 +2,7 @@
 // page, says what the site is, asks who plays and what kind of game, and the dice lands on ONE game with
 // Play; «Otra opción» rolls another, ‹ Atrás goes back, ✕ closes. Measured at 390, 502 (the owner's phone)
 // and 320 px: the window fits the screen without scrolling inside, and no option is under 44 px.
-// The variant behind the flag `welcome` (assets/js/welcome.js, the page's default; the dice is `?variant=dice`): «Bienvenidos a Juegos de Salón», then a row of cards to swipe, each a game's
+// The variant behind the flag `welcome` (assets/js/welcome.js, the page's default; the dice is `?variant=dice`): «Bienvenido a Juegos de Salón», then a row of cards to swipe, each a game's
 // clip with its name and Play; the kinds narrow the row and «Juego al azar» throws the home page's dice.
 // Prints ✗ if anything fails.
 import { output } from '../output.mjs';
@@ -67,7 +67,7 @@ for (const [w, h] of [[390, 760], [502, 1010], [320, 568]]) {
   ok(await b.until(`!document.querySelector('.splash-capa') && !document.getElementById('barra').hidden`, 2000), '✕ closes it and gives the page back');
 }
 
-// The second variant: «Bienvenidos a Juegos de Salón» with what the site is, then the games: the kinds over the row,
+// The second variant: «Bienvenido a Juegos de Salón» with what the site is, then the games: the kinds over the row,
 // the card on stage playing, a swipe to the next, and the dice among the games of the kind chosen. 390 × 664 is a
 // phone with the browser's bars showing
 const fitsBox = async (sel, w, what) => {
@@ -83,9 +83,9 @@ for (const [w, h] of [[390, 760], [390, 664], [502, 1010], [320, 568]]) {
   ok(await b.until(`document.querySelectorAll('.welcome .welcome-puntos li').length === 4`, 8000), `${w} × ${h}: the welcome opens with the site's four points`);
   await b.settle();
   const title = await ev(`document.querySelector('.welcome .splash-titulo').textContent`);
-  ok(/^Bienvenidos a\s+Juegos de Salón$/.test(title), `it is called «${title.replace(/\s+/g, ' ')}»`);
+  ok(/^Bienvenido a\s+Juegos de Salón$/.test(title), `it is called «${title.replace(/\s+/g, ' ')}»`);
   const points = await ev(`document.querySelector('.welcome-puntos').textContent`);
-  ok(/Más de \d+ juegos/.test(points) && /pocos minutos/.test(points) && /con amigos/.test(points) && /Gratis/.test(points), 'how many games, how short, with whom and free');
+  ok(/Más de \d+/.test(points) && /juegos/.test(points) && /Pocos minutos/.test(points) && /con amigos/.test(points) && /Gratis/.test(points), 'how many games, how short, with whom and free');
   await fitsBox('.welcome', w, 'the welcome');
   await b.shot(`carousel-0-welcome-${w}x${h}`);
 
@@ -143,6 +143,21 @@ for (const [w, h] of [[390, 760], [390, 664], [502, 1010], [320, 568]]) {
   const landed = ALL_GAMES.find(g => `/${g.path}` === path);
   ok(landed && skill.includes(landed.id), `a game of the row chosen (${path})`);
 }
+// Every look of the four points (`?points=`, compared at /labs/welcome/points/) fits the shortest phones whole
+const { POINT_LOOKS } = await import('../../../public/assets/js/welcome.js');
+for (const [w, h] of [[390, 664], [320, 568]]) {
+  await b.resize(w, h);
+  for (const look of POINT_LOOKS) {
+    await b.go(`${SITE}/labs/welcome/?points=${look}`, 800);
+    ok(await b.until(`document.querySelector('.welcome-puntos--${look}')`, 8000), `${w} × ${h}, «${look}»: the points in that look`);
+    await b.settle();
+    await fitsBox('.welcome', w, `the points as «${look}»`);
+  }
+}
+await b.resize(390, 760);
+await b.go(`${SITE}/labs/welcome/points/`, 800);
+ok(await b.until(`document.querySelectorAll('.opcion .welcome-puntos').length === ${POINT_LOOKS.length}`, 8000), 'the comparison page draws every look');
+await b.shot('points-compare-390');
 ok(!b.errors.length, `no console errors${b.errors.length ? `: ${b.errors.slice(0, 3).join(' | ')}` : ''}`);
 b.close();
 console.log(failures ? `\n✗ ${failures} failed` : '\n✓ labs welcome');

@@ -5,7 +5,7 @@
  *
  * Two screens over the page:
  *
- *   1. «Bienvenidos a Juegos de Salón»: what the site is, in a line and four points (how many games, how
+ *   1. «Bienvenido a Juegos de Salón»: what the site is, in a line and four points (how many games, how
  *      short, alone or with friends, free and with no account), and one button to the games.
  *   2. The games, a row of cards that slides under the finger: each card is a game seen in play (its clip,
  *      welcome-clips.js; a game with no clip yet shows its icon), its name, its line and Play, which opens
@@ -26,6 +26,7 @@ import { shelves, shelfTitle } from './home-carousels.js';
 import { COMMON } from './i18n.js';
 import { clipsOf, ratioOf } from './welcome-clips.js';
 import { loadCss } from './load-css.js';
+import { param } from './parametros.js';
 
 /** The site's root, from this file's own address: where a game's `path` and a clip's start. */
 const ROOT = typeof document === 'undefined' ? '' : new URL('../../', import.meta.url).href;
@@ -35,9 +36,10 @@ export const roundDown = n => Math.max(5, Math.floor((n - 1) / 5) * 5);
 
 export const TEXT = {
   es: {
-    title: 'Bienvenidos a\nJuegos de Salón',
+    title: 'Bienvenido a\nJuegos de Salón',
     lead: 'Juegos para entretenerte un rato, cuando quieras.',
-    points: n => [['🎮', `Más de ${n} juegos distintos`], ['⏱', 'Cada uno se juega en pocos minutos'], ['👥', 'Solo o con amigos'], ['🎁', 'Gratis, sin instalar y sin cuenta']],
+    // Each point: its emoji, its words in two parts (what stands out, and the rest) and the whole sentence
+    points: n => [['🎮', `Más de ${n}`, 'juegos distintos'], ['⏱', 'Pocos minutos', 'por partida'], ['👥', 'Solo o con amigos', 'en un celular o en varios'], ['🎁', 'Gratis', 'sin instalar y sin cuenta']],
     start: 'Ver los juegos', skip: 'Ahora no',
     find: 'Encuentra tu juego', all: 'Todos', kinds: 'Cómo elegir', games: 'Juegos',
     play: 'Jugar', browse: 'Prefiero mirar todos', close: 'Cerrar', minutes: m => `${m} min`,
@@ -45,7 +47,7 @@ export const TEXT = {
   en: {
     title: 'Welcome to\nJuegos de Salón',
     lead: 'Games to pass the time, whenever you like.',
-    points: n => [['🎮', `More than ${n} different games`], ['⏱', 'Each one takes a few minutes'], ['👥', 'Alone or with friends'], ['🎁', 'Free, no install, no account']],
+    points: n => [['🎮', `More than ${n}`, 'different games'], ['⏱', 'A few minutes', 'per game'], ['👥', 'Alone or with friends', 'on one phone or several'], ['🎁', 'Free', 'no install, no account']],
     start: 'See the games', skip: 'Not now',
     find: 'Find your game', all: 'All', kinds: 'How to choose', games: 'Games',
     play: 'Play', browse: 'I’d rather see them all', close: 'Close', minutes: m => `${m} min`,
@@ -53,12 +55,54 @@ export const TEXT = {
   pt: {
     title: 'Boas-vindas ao\nJuegos de Salón',
     lead: 'Jogos para se divertir um pouco, quando quiser.',
-    points: n => [['🎮', `Mais de ${n} jogos diferentes`], ['⏱', 'Cada um se joga em poucos minutos'], ['👥', 'Sozinho ou com amigos'], ['🎁', 'De graça, sem instalar e sem conta']],
+    points: n => [['🎮', `Mais de ${n}`, 'jogos diferentes'], ['⏱', 'Poucos minutos', 'por partida'], ['👥', 'Sozinho ou com amigos', 'num celular ou em vários'], ['🎁', 'De graça', 'sem instalar e sem conta']],
     start: 'Ver os jogos', skip: 'Agora não',
     find: 'Encontre seu jogo', all: 'Todos', kinds: 'Como escolher', games: 'Jogos',
     play: 'Jogar', browse: 'Prefiro ver todos', close: 'Fechar', minutes: m => `${m} min`,
   },
 };
+
+/**
+ * How the four points are drawn (the owner, 2026-12-11: the list of boxed lines looked dated). Compared side by
+ * side at /labs/welcome/points/; `?points=<look>` shows one in the welcome itself.
+ *   tiles     two by two, each a tile: the emoji in a tinted disc, what stands out, the rest under it
+ *   badges    no boxes: a round badge of a colour per point, what stands out in bold and the rest beside it
+ *   hero      the number of games big, in the title's type, and the other three as one row of chips
+ *   stickers  two by two, each a solid colour slightly turned, like stickers on a box of games
+ *   list      the first version: one boxed line each
+ */
+export const POINT_LOOKS = ['tiles', 'badges', 'hero', 'stickers', 'list'];
+export const POINT_LOOK = 'tiles';
+
+/** The four points in `look`, as one list. */
+export function pointsList(points, look = POINT_LOOK) {
+  const ul = el('ul', { class: `welcome-puntos welcome-puntos--${look}` });
+  points.forEach(([emoji, big, rest], i) => {
+    const icon = el('span', { class: 'welcome-punto-icono', 'aria-hidden': 'true' }, emoji);
+    const words = look === 'list' ? [el('span', {}, `${big} ${rest}`)]
+      : look === 'badges' ? [el('span', {}, el('b', {}, big), ` ${rest}`)]
+        : [el('b', { class: 'welcome-punto-grande' }, big), el('span', { class: 'welcome-punto-resto' }, rest)];
+    ul.append(el('li', { class: `welcome-punto welcome-punto--${i + 1}${look === 'hero' && i === 0 ? ' welcome-punto--titular' : ''}` }, icon, el('span', { class: 'welcome-punto-texto' }, words)));
+  });
+  return ul;
+}
+
+/**
+ * The first screen, «Bienvenido a Juegos de Salón», as a window: what the site is and the way on. Its own function so
+ * /labs/welcome/points/ can draw it once per look; `onStart`, `onSkip` and `x` (its ✕) come from the welcome.
+ */
+export function helloWindow({ lang = 'es', count, look = POINT_LOOK, onStart, onSkip, x = null }) {
+  const T = TEXT[lang] || TEXT.es;
+  return el('section', { class: 'splash splash--hero welcome', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'vitrina-title', tabindex: '-1', lang },
+    x,
+    el('header', { class: 'splash-cabeza' },
+      el('div', { class: 'splash-emoji', 'aria-hidden': 'true' }, '🎲'),
+      el('h2', { class: 'splash-titulo', id: 'vitrina-title' }, T.title),
+      el('p', { class: 'splash-lead' }, T.lead)),
+    pointsList(T.points(roundDown(count)), look),
+    el('button', { type: 'button', class: 'btn btn--yellow', onClick: onStart }, T.start),
+    el('button', { type: 'button', class: 'splash-luego', onClick: onSkip }, T.skip));
+}
 
 /** A clip wider than this is shown whole, with bands, not cropped to the card's square: its action runs side to side. */
 const WIDE = 1.25;
@@ -99,16 +143,7 @@ export async function showWelcome({ lang = 'es', intro = true, base = ROOT, game
     // 1. What Juegos de Salón is
     const hello = () => {
       layer.classList.remove('vitrina-capa');
-      put(el('section', { class: 'splash splash--hero welcome', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'vitrina-title', tabindex: '-1', lang },
-        x(),
-        el('header', { class: 'splash-cabeza' },
-          el('div', { class: 'splash-emoji', 'aria-hidden': 'true' }, '🎲'),
-          el('h2', { class: 'splash-titulo', id: 'vitrina-title' }, T.title),
-          el('p', { class: 'splash-lead' }, T.lead)),
-        el('ul', { class: 'welcome-puntos' }, T.points(roundDown(offered.length)).map(([emoji, text]) =>
-          el('li', {}, el('span', { 'aria-hidden': 'true' }, emoji), el('span', {}, text)))),
-        el('button', { type: 'button', class: 'btn btn--yellow', onClick: browse }, T.start),
-        el('button', { type: 'button', class: 'splash-luego', onClick: () => close('close') }, T.skip)));
+      put(helloWindow({ lang, count: offered.length, look: POINT_LOOKS.includes(param('points')) ? param('points') : POINT_LOOK, onStart: browse, onSkip: () => close('close'), x: x() }));
     };
 
     const card = g => {

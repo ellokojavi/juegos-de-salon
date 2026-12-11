@@ -1,5 +1,5 @@
 // The first-visit welcome on the home page (flag `welcome`, the owner 2026-12-11): a phone that has never been
-// here gets «Bienvenidos a Juegos de Salón» by itself, once, and `?welcome` shows it on any phone with the flag
+// here gets «Bienvenido a Juegos de Salón» by itself, once, and `?welcome` shows it on any phone with the flag
 // on. From it, «Ver los juegos» opens the row of games, a card's Play goes to the game's cover and ✕ gives the
 // page back. With the flag off, nothing opens. Prints ✗ if anything fails.
 import { output } from '../output.mjs';
