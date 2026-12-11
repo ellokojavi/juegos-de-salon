@@ -9304,6 +9304,19 @@
       "date": "2026-12-10T00:00:46.847Z",
       "fix": null,
       "flaky": true
+    },
+    {
+      "run": 48785533177,
+      "check": "end-to-end",
+      "pr": 2304,
+      "branch": "processes-2026-12-11",
+      "commit": "ce18e4ccb022d960a59f84210308822db7283098",
+      "test": "smoke.mjs",
+      "error": "✗ /labs/photon/launch is blank (1 characters of text)",
+      "signature": "6a91ced56b",
+      "date": "2026-12-11T12:59:55.745Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
