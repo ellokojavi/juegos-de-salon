@@ -11,6 +11,8 @@ import { launch, sleep } from './cdp.mjs';
 const PUBLIC = join(dirname(fileURLToPath(import.meta.url)), '../../public');
 const SITE = process.env.SITE || process.env.SITIO || 'http://localhost:8765';
 const OUT = output();
+/** How long more a page that is still blank after its first look may take to show something. */
+const GRACE = 4000;
 const bad = msg => { console.log(`✗ ${msg}`); process.exitCode = 1; };
 
 /** The site's pages, minus the bridge pages that only redirect (D-192). */
@@ -26,8 +28,12 @@ let ok = 0;
 for (const page of pages) {
   const before = b.errors.length;
   await b.go(`${SITE}/${page ? `${page}/` : ''}`, 1500);
+  const look = () => b.evaluate(`JSON.stringify({ text: (document.body?.innerText || '').trim().length, hidden: getComputedStyle(document.documentElement).visibility === 'hidden', at: location.pathname })`).then(JSON.parse).catch(() => ({ text: 0 }));
+  let seen = await look();
+  // A page may draw a moment after it opens (a lab prototype waits for the page it plays over, slower on
+  // CI): it is blank only if nothing shows within GRACE ms more, so one fixed look is never a race.
+  for (let waited = 0; !noScreen.has(page) && (seen.hidden || seen.text < 20) && waited < GRACE; waited += 250) { await sleep(250); seen = await look(); }
   const errors = b.errors.slice(before);
-  const seen = await b.evaluate(`JSON.stringify({ text: (document.body?.innerText || '').trim().length, hidden: getComputedStyle(document.documentElement).visibility === 'hidden', at: location.pathname })`).then(JSON.parse).catch(() => ({ text: 0 }));
   if (errors.length) bad(`/${page} throws: ${errors[0].slice(0, 160)}`);
   else if (!noScreen.has(page) && (seen.hidden || seen.text < 20)) bad(`/${page} is blank (${seen.text} characters of text${seen.hidden ? ', hidden' : ''})`);
   else ok++;
