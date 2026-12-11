@@ -1,0 +1,222 @@
+/* The first-visit welcome (welcome.js, flag `welcome`): «Bienvenido a Juegos de Salón» in the splash's own
+   window (splash.css, `.splash--hero`), then the games as a row of cards to swipe. Loaded only when it opens.
+   On the tokens (D-533). */
+.welcome { gap: var(--s-16); }
+/* The dice over the title is a decoration: on a phone shorter than 800 px the four points need its room */
+@media (max-height: 800px) {
+  .welcome .splash-emoji { display: none; }
+}
+@media (max-height: 620px) {
+  .welcome { padding-top: var(--s-16); padding-bottom: var(--s-8); gap: var(--s-10); }
+  .welcome .splash-lead { display: none; }
+}
+
+/* Its first screen: the site's four points, in one of POINT_LOOKS (welcome.js); each point has a colour of its own */
+.welcome-puntos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-8); text-align: left; }
+.welcome-punto { --punto: var(--pink); --punto-rgb: var(--pink-rgb); --punto-ink: var(--ink); }
+.welcome-punto--2 { --punto: var(--yellow); --punto-rgb: var(--yellow-rgb); --punto-ink: var(--ink-on-yellow); }
+.welcome-punto--3 { --punto: var(--cyan); --punto-rgb: var(--cyan-rgb); --punto-ink: var(--ink-on-cyan); }
+.welcome-punto--4 { --punto: var(--lime); --punto-rgb: var(--lime-rgb); --punto-ink: var(--ink-on-cyan); }
+.welcome-punto-icono { line-height: 1; }
+.welcome-punto-texto { display: flex; flex-direction: column; min-width: 0; }
+.welcome-punto-grande { font-weight: 900; font-size: var(--fs-100); line-height: 1.2; }
+.welcome-punto-resto { font-size: var(--fs-85); line-height: 1.3; color: var(--muted); }
+
+/* list: the first version, one boxed line each */
+.welcome-puntos--list li {
+  display: flex; align-items: center; gap: var(--s-10); padding: var(--s-8) var(--s-12); border-radius: var(--r-14);
+  background: var(--glass); border: 1px solid var(--glass-border); font-weight: 800; font-size: var(--fs-100);
+}
+.welcome-puntos--list .welcome-punto-icono { font-size: var(--fs-140); }
+
+/* tiles: two by two; the emoji in a disc of the point's colour, what stands out, the rest under it */
+.welcome-puntos--tiles { grid-template-columns: 1fr 1fr; gap: var(--s-10); }
+.welcome-puntos--tiles li {
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-8); padding: var(--s-12);
+  border-radius: var(--r-16); background: linear-gradient(160deg, rgb(var(--punto-rgb) / 0.16), rgb(var(--punto-rgb) / 0.04));
+  border: 1px solid rgb(var(--punto-rgb) / 0.35);
+}
+.welcome-puntos--tiles .welcome-punto-icono {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--r-pill);
+  background: rgb(var(--punto-rgb) / 0.22); font-size: var(--fs-140);
+}
+.welcome-puntos--tiles .welcome-punto-grande { color: var(--punto); }
+
+/* badges: no boxes; a round badge of the point's colour, what stands out in bold and the rest beside it */
+.welcome-puntos--badges { gap: var(--s-12); }
+.welcome-puntos--badges li { display: flex; align-items: center; gap: var(--s-12); font-size: var(--fs-100); line-height: 1.3; }
+.welcome-puntos--badges .welcome-punto-icono {
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-pill); font-size: var(--fs-140);
+  background: radial-gradient(circle at 35% 30%, rgb(var(--punto-rgb) / 0.55), rgb(var(--punto-rgb) / 0.18));
+  box-shadow: 0 0 0 2px rgb(var(--punto-rgb) / 0.6), 0 0 16px rgb(var(--punto-rgb) / 0.35);
+}
+.welcome-puntos--badges .welcome-punto-texto { display: block; color: var(--muted); }
+.welcome-puntos--badges b { color: var(--ink); font-weight: 900; }
+
+/* The «hero» family: the number of games as a headline, the other three under it (welcome.js POINT_LOOKS) */
+.welcome-puntos--hero-familia { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-8); text-align: center; }
+.welcome-puntos--hero-familia .welcome-punto--titular {
+  flex-basis: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--s-4); padding: 0 0 var(--s-6);
+}
+.welcome-puntos--hero-familia .welcome-punto--titular .welcome-punto-texto { align-items: center; gap: var(--s-4); }
+/* «Más de 25 juegos» in the site's iridescent colours (tornasol, as the install bubble's border: base.css
+   --borde-tornasol), running slowly across the words (the owner, 2026-12-11). Its shadow is a drop-shadow: a
+   text-shadow would show through letters that are only their gradient */
+.welcome-puntos--hero-familia .welcome-punto--titular .welcome-punto-grande {
+  font: 400 clamp(1.8rem, 8.5vw, 2.6rem) var(--font-display); letter-spacing: 0.04em; line-height: 1.1;
+  background: linear-gradient(100deg, var(--pink), var(--yellow), var(--lime), var(--cyan), var(--purple), var(--pink), var(--yellow));
+  background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(3px 3px 0 var(--pink-deep)); animation: shimmer 6s linear infinite;
+}
+.welcome-puntos--hero-familia .welcome-punto--titular .welcome-punto-resto { font-weight: 800; font-size: var(--fs-100); color: var(--muted); }
+
+/* hero: the three as a row of chips, each in its colour */
+.welcome-puntos--hero li:not(.welcome-punto--titular) {
+  display: inline-flex; align-items: center; gap: var(--s-6); padding: var(--s-6) var(--s-12); border-radius: var(--r-pill);
+  background: rgb(var(--punto-rgb) / 0.14); border: 1px solid rgb(var(--punto-rgb) / 0.4);
+}
+.welcome-puntos--hero li:not(.welcome-punto--titular) .welcome-punto-resto,
+.welcome-puntos--hero-line li:not(.welcome-punto--titular) .welcome-punto-resto { display: none; }
+.welcome-puntos--hero li:not(.welcome-punto--titular) .welcome-punto-grande { font-size: var(--fs-90); }
+.welcome-puntos--hero .welcome-punto-icono { font-size: var(--fs-110); }
+
+/* hero-tiles: the three as three small tiles side by side, the emoji over the words */
+.welcome-puntos--hero-tiles { display: grid; grid-template-columns: repeat(3, 1fr); }
+.welcome-puntos--hero-tiles .welcome-punto--titular { grid-column: 1 / -1; }
+.welcome-puntos--hero-tiles li:not(.welcome-punto--titular) {
+  display: flex; flex-direction: column; align-items: center; gap: var(--s-4); padding: var(--s-10) var(--s-6);
+  border-radius: var(--r-14); background: linear-gradient(160deg, rgb(var(--punto-rgb) / 0.18), rgb(var(--punto-rgb) / 0.05));
+  border: 1px solid rgb(var(--punto-rgb) / 0.4);
+}
+.welcome-puntos--hero-tiles .welcome-punto-icono { font-size: var(--fs-160); }
+.welcome-puntos--hero-tiles li:not(.welcome-punto--titular) .welcome-punto-texto { align-items: center; }
+.welcome-puntos--hero-tiles li:not(.welcome-punto--titular) .welcome-punto-grande { font-size: var(--fs-85); line-height: 1.2; color: var(--punto); }
+.welcome-puntos--hero-tiles li:not(.welcome-punto--titular) .welcome-punto-resto { font-size: var(--fs-75); }
+
+/* hero-line: the three as short lines under the headline, centred, no boxes: each its emoji and its words in its colour */
+.welcome-puntos--hero-line { flex-direction: column; flex-wrap: nowrap; align-items: center; gap: var(--s-6); }
+.welcome-puntos--hero-line .welcome-punto--titular { flex-basis: auto; }
+.welcome-puntos--hero-line li:not(.welcome-punto--titular) { display: inline-flex; align-items: center; gap: var(--s-8); font-size: var(--fs-100); }
+.welcome-puntos--hero-line li:not(.welcome-punto--titular) .welcome-punto-grande { color: var(--punto); }
+.welcome-puntos--hero-line .welcome-punto-icono { font-size: var(--fs-120); }
+
+/* stickers: two by two, each a solid colour slightly turned, like stickers on a box of games */
+.welcome-puntos--stickers { grid-template-columns: 1fr 1fr; gap: var(--s-12); padding: var(--s-4) var(--s-4) var(--s-8); }
+.welcome-puntos--stickers li {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--s-8); padding: var(--s-12) var(--s-8);
+  border-radius: var(--r-14); background: var(--punto); color: var(--punto-ink); transform: rotate(-2deg);
+  box-shadow: 0 4px 0 rgb(var(--well-rgb) / 0.35);
+}
+.welcome-puntos--stickers li:nth-child(even) { transform: rotate(2deg); }
+.welcome-puntos--stickers .welcome-punto-icono { font-size: var(--fs-160); }
+/* The words of a turned sticker are turned too: their boxes need room between them, or they cross */
+.welcome-puntos--stickers .welcome-punto-texto { gap: var(--s-8); }
+.welcome-puntos--stickers .welcome-punto-grande { font: 400 var(--fs-120) var(--font-display); letter-spacing: 0.04em; line-height: 1.2; }
+.welcome-puntos--stickers .welcome-punto-resto { color: inherit; opacity: 0.85; font-weight: 700; font-size: var(--fs-75); }
+
+/* Its second screen: a row of cards to swipe, each a game seen in play. No window: the cards float over the
+   darkened page, the one in the middle on stage and its neighbours peeking */
+/* One column as wide as the screen: without it the row's cards, all in a line, would set the width */
+.vitrina-capa { padding-left: 0; padding-right: 0; grid-template-columns: minmax(0, 1fr); }
+.vitrina {
+  position: relative; width: 100%; min-width: 0; max-height: 100%; display: flex; flex-direction: column; align-items: center;
+  gap: var(--s-10); color: var(--ink); text-align: center; animation: splashEntra 0.35s cubic-bezier(.2, .9, .3, 1.15) both;
+}
+.vitrina:focus { outline: none; }
+.splash-capa.sale .vitrina { animation: splashSale 0.18s ease-in both; }
+.vitrina-x { top: 0; }
+/* The title shares its line with the ✕: one line, clear of it on both sides */
+.vitrina-titulo { font-size: var(--fs-200); padding: var(--s-4) calc(44px + var(--s-16)) 0; }
+
+/* The home page's rows as chips, all in sight (the owner, 2026-12-11: no sliding to find one): they wrap onto
+   as many lines as the screen needs, centred, the one chosen in yellow (.chip-btn.on) */
+.vitrina-tipos {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-6); max-width: 100%; box-sizing: border-box; padding: 0 var(--s-12);
+}
+.vitrina-tipos .chip-btn { background: rgb(var(--bg1-rgb) / 0.8); white-space: nowrap; padding-inline: var(--s-8); font-size: var(--fs-85); }
+.vitrina-tipos .chip-btn.on { background: var(--yellow); color: var(--ink-on-yellow); }
+
+/* The row: it slides under the finger and stops with a card in the middle */
+.vitrina-fila {
+  /* The card keeps its width on every phone; on a short one its clip gets wider than tall instead (below), so the
+     chips above, on two or three lines, never push anything off the screen */
+  --carta: min(76vw, 320px);
+  display: flex; gap: var(--s-12); width: 100%; box-sizing: border-box; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; padding: var(--s-4) calc(50% - var(--carta) / 2) var(--s-8); scrollbar-width: none;
+}
+.vitrina-fila::-webkit-scrollbar { display: none; }
+.vitrina-carta {
+  flex: none; width: var(--carta); scroll-snap-align: center; scroll-snap-stop: always; display: flex; flex-direction: column;
+  border-radius: var(--r-22); border: 2px solid var(--glass-border); overflow: hidden;
+  background: linear-gradient(180deg, rgb(var(--bg2-rgb) / 0.99), rgb(var(--bg1-rgb) / 0.99));
+  box-shadow: var(--shadow-panel); opacity: 0.55; transform: scale(0.94); transition: opacity 0.25s, transform 0.25s, border-color 0.25s;
+}
+.vitrina-carta.activa { opacity: 1; transform: none; border-color: rgb(var(--yellow-rgb) / 0.6); }
+/* The clip's screen: a square; a square or tall clip fills it, a wide one shows whole over its own picture, blurred */
+.vitrina-pantalla { position: relative; aspect-ratio: 1; background: var(--sp-pantalla); overflow: hidden; }
+.vitrina-clip { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.vitrina-pantalla--entera .vitrina-clip { object-fit: contain; }
+.vitrina-fondo { position: absolute; inset: calc(-1 * var(--s-24)); background-size: cover; background-position: center; filter: blur(14px) brightness(0.55); }
+/* A game with no clip yet: its icon, big, on the screen */
+.vitrina-icono { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--carta) * 0.42); line-height: 1; background: radial-gradient(circle at 50% 45%, rgb(var(--pink-rgb) / 0.28), transparent 70%); }
+.vitrina-cuerpo { display: flex; flex-direction: column; align-items: center; gap: var(--s-8); padding: var(--s-10) var(--s-12) var(--s-12); flex: 1; }
+/* One line, even for the longest name (Toque y Fama: Palabra): a name on two lines made every card, and the window, taller */
+.vitrina-nombre { margin: 0; font: 400 var(--fs-140) var(--font-display); white-space: nowrap; max-width: 100%; overflow: hidden; letter-spacing: 0.04em; line-height: 1.05; color: var(--yellow); }
+.vitrina-frase {
+  margin: 0; font-size: var(--fs-85); line-height: 1.35; color: var(--muted); flex: 1;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-height: calc(3 * 1.35em);
+}
+.vitrina-datos { justify-content: center; }
+.vitrina-datos .chip { font-size: var(--fs-85); }
+.vitrina-carta .btn { min-height: 52px; padding-block: var(--s-10); }
+.vitrina-cuenta { margin: 0; font-weight: 800; font-size: var(--fs-85); color: var(--muted); font-variant-numeric: tabular-nums; }
+/* The dice for whoever cannot decide: cyan, the second choice beside every card's yellow Play */
+.vitrina-azar { gap: var(--s-6); }
+.vitrina .splash-luego { min-height: 44px; padding-block: 0; }
+
+/* Under 800 px of height the card keeps its clip, name, line and Play; the minutes and the «1 / 28» give way */
+@media (max-height: 800px) {
+  .vitrina-pantalla { aspect-ratio: 4 / 3; }
+  .vitrina-cuenta, .vitrina-datos { display: none; }
+  .vitrina-frase { -webkit-line-clamp: 2; min-height: calc(2 * 1.35em); }
+}
+@media (max-height: 700px) {
+  .vitrina { gap: var(--s-6); }
+  .vitrina-pantalla { aspect-ratio: 2 / 1; }
+  .vitrina-titulo { font-size: var(--fs-160); }
+  .vitrina-frase { -webkit-line-clamp: 2; min-height: calc(2 * 1.35em); }
+  .vitrina-cuerpo { padding: var(--s-8) var(--s-10) var(--s-10); gap: var(--s-6); }
+  .welcome-puntos { gap: var(--s-6); }
+  .welcome-puntos--list li { padding: var(--s-6) var(--s-10); font-size: var(--fs-90); }
+  .welcome-puntos--tiles li, .welcome-puntos--stickers li { padding: var(--s-8); }
+  .welcome-puntos--tiles .welcome-punto-icono { width: 32px; height: 32px; font-size: var(--fs-110); }
+  .welcome-punto-resto { font-size: var(--fs-75); }
+}
+@media (max-height: 620px) {
+  /* The shortest phones: the ✕ closes, so the link under the dice goes */
+  .vitrina .splash-luego { display: none; }
+  .welcome .splash-lead { display: none; }
+  .welcome-puntos--list li { padding: var(--s-4) var(--s-10); font-size: var(--fs-85); }
+  .welcome-puntos--badges .welcome-punto-icono { width: 36px; height: 36px; font-size: var(--fs-110); }
+  .welcome-puntos--badges li { font-size: var(--fs-90); }
+  .welcome-puntos--stickers li { padding: var(--s-10) var(--s-8); }
+}
+/* The shortest phones (320 × 568): after every look's own rules, so these win */
+@media (max-height: 620px) {
+  /* The tiles and the stickers keep their words and colours, not their emoji: the colour still tells them apart */
+  .welcome-puntos--tiles .welcome-punto-icono, .welcome-puntos--stickers .welcome-punto-icono { display: none; }
+  .welcome-puntos--stickers li { padding: var(--s-8) var(--s-6); }
+  .welcome-puntos--stickers .welcome-punto-texto { gap: var(--s-6); }
+  .welcome-puntos--hero-familia .welcome-punto--titular .welcome-punto-grande { font-size: var(--fs-160); }
+  .welcome .btn--yellow { min-height: 52px; padding-block: var(--s-10); }
+  .welcome-puntos--hero-tiles li:not(.welcome-punto--titular) { padding: var(--s-6) var(--s-4); }
+  .welcome-puntos--hero-tiles .welcome-punto-icono { font-size: var(--fs-120); }
+}
+/* A narrow phone (320 px): the title a step smaller, so its second line clears the ✕ */
+@media (max-width: 360px) {
+  .welcome .splash-titulo { font-size: var(--fs-160); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-puntos--hero-familia .welcome-punto--titular .welcome-punto-grande { animation: none; }
+  .vitrina, .vitrina-carta { animation: none; transition: none; }
+}

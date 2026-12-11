@@ -30,6 +30,7 @@ export const NO_FOOTER = {
   'labs/splash': 'the launch splash, a full-screen moment',
   'labs/photon/launch': "a prototype of Fotón's launch splash over the home page, a full-screen moment",
   'labs/welcome': "a prototype of the first-visit welcome over the home page, a window and nothing else",
+  'labs/welcome/points': "the welcome's first screen once per look of its points, side by side: samples, not a page of the site",
   'wobbles/easy': "a level of Tembleque played full screen; the game's cover has the footer",
   'wobbles/hard': "a level of Tembleque played full screen; the game's cover has the footer",
   'making-of': 'a long article in its own layout, not the app',

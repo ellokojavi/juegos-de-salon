@@ -9,6 +9,13 @@
  * on the phone, so the panel shows the owner's.
  */
 
+/**
+ * The first-visit welcome's id among the campaigns (D-642): its counters are `splash/welcome/…` and it has a card of
+ * its own, always on (panel.js). Written here, not imported from home-windows.js, so the panel loads none of the
+ * home page's windows; campaigns.test.mjs keeps the two equal.
+ */
+export const WELCOME_CAMPAIGN = 'welcome';
+
 const DAY = 86400000;
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 /** Today, or `n` days from it, as 'YYYY-MM-DD' in this device's time. */

@@ -1,16 +1,16 @@
 // One window per visit on the home page (D-431): what is pending on a phone, in every format it has
 // kept, and the single window the gate opens, leaving the rest for later.
 import assert from 'node:assert/strict';
-import { readPending, choose, candidates, PRIORITY } from './home-windows.js';
+import { readPending, choose, candidates, PRIORITY, isNewcomer, WELCOME_ID, staleCatalogue } from './home-windows.js';
 import { SEEN_KEY as SPLASH_SEEN_KEY } from './splash.js';
 import { MINE_KEY, SEEN_KEY as CUP_SEEN_KEY } from './recap.js';
 import { DAILY_KEY, SEASON_SEEN_KEY } from './daily-recap.js';
 import { INSTALAR_NO_KEY } from './instalar.js';
 
-assert.deepEqual(PRIORITY, ['recap', 'splash', 'install']);
+assert.deepEqual(PRIORITY, ['welcome', 'recap', 'splash', 'install']);
 
 // The choice: the first by priority opens, the rest wait
-assert.deepEqual(choose({ recap: false, splash: [], install: false }), { open: null, later: [] });
+assert.deepEqual(choose({ welcome: false, recap: false, splash: [], install: false }), { open: null, later: [] });
 assert.deepEqual(choose({ recap: true, splash: ['a', 'b'], install: true }),
   { open: { kind: 'recap' }, later: [{ kind: 'splash', id: 'a' }, { kind: 'splash', id: 'b' }, { kind: 'install' }] });
 assert.deepEqual(choose({ recap: false, splash: ['a', 'b'], install: true }),
@@ -18,7 +18,7 @@ assert.deepEqual(choose({ recap: false, splash: ['a', 'b'], install: true }),
 assert.deepEqual(choose({ recap: false, splash: [], install: true }), { open: { kind: 'install' }, later: [] });
 // What the gate tries, in order: a recap with nothing to show gives way, but never to a second campaign
 assert.deepEqual(candidates({ recap: true, splash: ['a', 'b'], install: true }), [{ kind: 'recap' }, { kind: 'splash', id: 'a' }, { kind: 'install' }]);
-assert.deepEqual(candidates({ recap: false, splash: [], install: false }), []);
+assert.deepEqual(candidates({ welcome: false, recap: false, splash: [], install: false }), []);
 
 // What a phone keeps, read from its storage
 const now = Date.parse('2026-10-25T12:00:00');
@@ -26,7 +26,7 @@ const store = o => k => (k in o ? o[k] : null);
 const active = [{ id: 'one' }, { id: 'two', until: '2026-10-28' }];
 const campaigns = { one: {}, two: {} };
 const empty = readPending({ get: store({}), now, active, campaigns });
-assert.deepEqual(empty, { recap: false, splash: ['one', 'two'], install: false });
+assert.deepEqual(empty, { welcome: false, recap: false, splash: ['one', 'two'], install: false });
 // The splash's seen ids: the list (D-430), and the bare id kept before it
 assert.deepEqual(readPending({ get: store({ [SPLASH_SEEN_KEY]: '["one"]' }), now, active, campaigns }).splash, ['two']);
 assert.deepEqual(readPending({ get: store({ [SPLASH_SEEN_KEY]: 'one' }), now, active, campaigns }).splash, ['two'], 'the legacy bare id');
@@ -53,7 +53,7 @@ const daily = JSON.stringify({ dias: { '2026-10-20': {} } });
 assert.equal(readPending({ get: store({ [DAILY_KEY]: daily }), now: nov, active: [], campaigns }).recap, true);
 assert.equal(readPending({ get: store({ [DAILY_KEY]: daily, [SEASON_SEEN_KEY]: '["2026-10"]' }), now: nov, active: [], campaigns }).recap, false);
 // Broken storage reads as nothing pending, never as an error
-assert.deepEqual(readPending({ get: store({ [MINE_KEY]: '{oops', [SPLASH_SEEN_KEY]: '' }), now, active, campaigns: [] }), { recap: false, splash: [], install: false });
+assert.deepEqual(readPending({ get: store({ [MINE_KEY]: '{oops', [SPLASH_SEEN_KEY]: '' }), now, active, campaigns: [] }), { welcome: false, recap: false, splash: [], install: false });
 // Under the end-to-end scripts no splash is pending
 assert.deepEqual(readPending({ get: store({}), now, active, campaigns, automated: true }).splash, []);
 
@@ -61,3 +61,30 @@ assert.deepEqual(readPending({ get: store({}), now, active, campaigns, automated
 const all = readPending({ get: store({ [MINE_KEY]: cup, [SPLASH_SEEN_KEY]: 'tres-juegos-demo' }), now, active, campaigns, installable: true });
 assert.deepEqual(choose(all).open, { kind: 'recap' });
 console.log('home windows ✓');
+
+// The welcome (flag `welcome`): only on the phone's first visit to the home page, before any campaign
+{
+  const fresh = store({});
+  assert.equal(isNewcomer(fresh, true), true, 'first time on the home page: new');
+  assert.equal(isNewcomer(fresh, false), false, 'the home page opened before: not new');
+  assert.equal(isNewcomer(store({ 'juegos-de-salon:partidas': '3', 'juegos-de-salon:dias': '1,2,3' }), true), true, 'games played from a shared link, other days: still new here (the owner, 2026-12-11)');
+  assert.equal(isNewcomer(store({ [SPLASH_SEEN_KEY]: '["one"]' }), true), false, 'a campaign closed');
+  assert.equal(isNewcomer(store({ [SPLASH_SEEN_KEY]: JSON.stringify([WELCOME_ID]) }), true), false, 'welcomed already');
+  // Off without its flag, and never under the end-to-end scripts
+  assert.equal(readPending({ get: fresh, now, active, campaigns, firstHome: true }).welcome, false);
+  assert.equal(readPending({ get: fresh, now, active, campaigns, welcome: true, firstHome: true, automated: true }).welcome, false);
+  assert.equal(readPending({ get: fresh, now, active, campaigns, welcome: true }).welcome, false, 'not the first visit to the home page');
+  const pending = readPending({ get: fresh, now, active, campaigns, welcome: true, firstHome: true, installable: true });
+  assert.equal(pending.welcome, true);
+  assert.deepEqual(choose(pending).open, { kind: 'welcome' }, 'the welcome opens, the campaigns wait for the next visit');
+  assert.deepEqual(candidates(pending).map(w => w.kind), ['welcome', 'splash', 'install']);
+  assert.equal(readPending({ get: store({ [SPLASH_SEEN_KEY]: JSON.stringify([WELCOME_ID]) }), now, active, campaigns, welcome: true, firstHome: true }).welcome, false, 'once');
+}
+
+// A catalogue read before the phone had flags: a launched game still hidden (or a withdrawn one still shown)
+{
+  const out = id => id === 'a';
+  assert.equal(staleCatalogue([{ id: 'a', lanza: 'a', oculto: true }], out), true, 'launched, still hidden');
+  assert.equal(staleCatalogue([{ id: 'b', lanza: 'b', oculto: false }], out), true, 'withdrawn, still shown');
+  assert.equal(staleCatalogue([{ id: 'a', lanza: 'a', oculto: false }, { id: 'b', lanza: 'b', oculto: true }, { id: 'c' }], out), false);
+}

@@ -37,6 +37,7 @@ import { keyEvents, periods as periodosClave, periodOf, byHour, countKinds, KIND
 import { feedbackRows, countStages, STAGES, FILTERS } from './feedback.js';
 import { CAMPAIGNS, ACTIVE as SPLASH_ACTIVE, REGULARS, splashHealth } from '../assets/js/splash.js';
 import { TEXTS as SUPPORT_TEXTS } from '../assets/js/support.js';
+import { WELCOME_CAMPAIGN } from './campaigns.js';
 import { dayOf as diaDe, toLocalInput, checkPick, switches, status as campaignStatus, overlaps, move, archive, toRemote, cleanLabel, span, todayOf, dayPlus, campaignStats, supportStats, EARLY_DAYS, skinRows, skinToRemote } from './campaigns.js';
 import { TEMPLATES as SKINS } from '../assets/season/templates.js';
 import { stateOf as flagState, flag } from '../assets/js/flags.js';
@@ -1911,7 +1912,7 @@ const KIND = {
   campaign: ['📣', 'Campaigns seen', 'var(--pink)'],
 };
 /** A campaign seen, by its name in the panel: the splash's label or title, or the donation card. */
-const campanaTxt = id => (id === 'support' ? '☕ the donation card'
+const campanaTxt = id => (id === 'support' ? '☕ the donation card' : id === WELCOME_CAMPAIGN ? '👋 the first-visit welcome'
   : `${CAMPAIGNS[id]?.emoji || ''} ${S.splash?.[id]?.label || CAMPAIGNS[id]?.title?.[PANEL_LANG] || CAMPAIGNS[id]?.title?.es || id}`.trim());
 const TL_GRAINS = [['day', 'By day'], ['week', 'By week'], ['month', 'By month']];
 const GRANO_TL = { dia: 'day', semana: 'week', mes: 'month' };
@@ -2149,7 +2150,8 @@ const unDecimal = x => (x === null ? '—' : x.toLocaleString(LOCALE, { maximumF
 function bloqueResultados(rows) {
   const rango = rangeOf(S.range);
   const todas = rows.map(s => campaignStats(ptDays(), s.id, rango)).filter(Boolean);
-  const nombre = id => `${CAMPAIGNS[id]?.emoji || ''} ${S.splash?.[id]?.label || (CAMPAIGNS[id]?.title?.[PANEL_LANG] || CAMPAIGNS[id]?.title?.es) || id}`.trim();
+  const nombre = id => (id === WELCOME_CAMPAIGN ? '👋 Bienvenido a Juegos de Salón'
+    : `${CAMPAIGNS[id]?.emoji || ''} ${S.splash?.[id]?.label || (CAMPAIGNS[id]?.title?.[PANEL_LANG] || CAMPAIGNS[id]?.title?.es) || id}`.trim());
   const nota = `${tituloRango()}, Pacific days (its counters carry no time, so they keep their UTC day); previews never count. Reach: phones that saw it for the first time. Tapped: taps on its Play link over reach. Finished a game: in the same tab, within 2 hours of the tap. Only the days it was shown count, so switching it off and on is fine.`;
   if (!todas.length) return bloque('📊 How they did', nota, el('p', { class: 'empty' }, S.daysLoaded ? 'No campaign was shown in this range.' : 'Loading…'));
   const elegida = todas.find(c => c.id === S.campStats) || todas[0];
@@ -2210,6 +2212,30 @@ function bloqueApoyo() {
   () => c.series.map(r => ({ day: new Date(r.day * DAY).toISOString().slice(0, 10), shown: r.shown, open: r.open, pay: r.pay, thanks: r.thanks })));
 }
 
+/**
+ * 👋 The first-visit welcome (D-642, D-644), as a campaign that never ends: always first, before any other, and only
+ * for a phone's first visit to the home page. Its one switch is its lab flag `welcome` (/labs/, D-498), so here it is
+ * shown, not switched; how it did is in «How they did» with the other campaigns (its counters are `splash/welcome/…`).
+ */
+function tarjetaBienvenida() {
+  const st = flagState(S.flags || {}, WELCOME_CAMPAIGN);
+  const estado = st === 'all' ? ['live', '🟢 Live for every new player'] : st === 'lab' ? ['scheduled', '🧪 Lab only: lab key holders'] : ['off', '⚪ Off'];
+  const fila = (k, v) => el('div', { class: 'control-parte' }, el('div', {}, el('strong', {}, k), el('p', { class: 'muted small' }, v)));
+  return el('article', { class: `campana campana--${estado[0]}`, id: 'campana-bienvenida' },
+    el('header', { class: 'campana-cabeza' },
+      el('span', { class: 'campana-emoji', 'aria-hidden': 'true' }, '👋'),
+      el('div', { class: 'campana-nombre' },
+        el('strong', { class: 'campana-titulo' }, 'Bienvenido a Juegos de Salón'),
+        el('span', { class: `campana-estado estado-${estado[0]}` }, `${estado[1]} · always on`))),
+    fila('Duration', 'Permanent: no start or end date.'),
+    fila('Who sees it', 'Only new players: a phone on its first visit to the home page, once. Games played before from a shared link do not count. Players who already came to the home page never see it.'),
+    fila('Its place', 'First of all: on that visit no campaign shows; the next one waits for the phone\'s next visit.'),
+    fila('What it shows', 'What Juegos de Salón is, then every game playing its clip, filtered by the home page\'s rows, and 🎲 Juego al azar. A new game joins by itself once it has its clip (D-644).'),
+    el('footer', { class: 'campana-pie' },
+      el('a', { class: 'campana-preview', href: '../labs/#seccion-welcome', target: '_blank', rel: 'noopener' }, 'Its switch in /labs/ 🧪'),
+      el('a', { class: 'campana-preview', href: '../?welcome', target: '_blank', rel: 'noopener' }, 'Live Preview 🔎')));
+}
+
 const PRESETS = [[7, '1 week'], [14, '2 weeks'], [30, '1 month']];
 function vistaSplash(today) {
   const todas = switches({ remote: S.splash, active: SPLASH_ACTIVE, campaigns: CAMPAIGNS });
@@ -2225,6 +2251,8 @@ function vistaSplash(today) {
   const resumen = el('div', { class: 'panel campanas-hoy' },
     el('p', { class: 'lead' }, vivas.length ? `Today the home page shows ${vivas.length === 1 ? 'one campaign' : `${vivas.length} campaigns, one per visit, in this order`}` : 'Today the home page shows no campaign'),
     vivas.length ? el('ol', { class: 'campanas-cola' }, vivas.map(s => el('li', {}, `${CAMPAIGNS[s.id].emoji || ''} ${nombreDe(s.id)}`))) : null,
+    // The welcome is not in the queue: it goes before it, for new players only (its card is below)
+    flagState(S.flags || {}, WELCOME_CAMPAIGN) === 'all' ? el('p', { class: 'muted small' }, '👋 Before any of them, a new player gets the first-visit welcome, always (below).') : null,
     ...cruces.map(c => el('p', { class: 'campanas-cruce' }, `⚠️ ${c.from === c.to ? diaCorto(c.from) : `${diaCorto(c.from)}–${diaCorto(c.to)}`}: ${c.ids.length} on together. A player sees ${c.ids.map(id => `${CAMPAIGNS[id].emoji || ''} ${nombreDe(id)}`.trim()).join(', then ')}, one per visit.`)),
     S.splash === null ? el('p', { class: 'muted small' }, 'Not saved from here yet: the home page uses the list in splash.js until the first change.') : null,
     S.splashMsg ? el('p', { class: 'campanas-msg', role: 'status' }, S.splashMsg) : null);
@@ -2326,7 +2354,7 @@ function vistaSplash(today) {
 
   return [
     el('p', { class: 'muted small' }, 'The splash over the home page. Each player sees a campaign once; with several on, one per visit, top first. New campaigns are made by asking Claude; here they are switched, dated, ordered and renamed (✏️, only you see the name).'),
-    resumen, tira, bloqueResultados(todas), tarjetas,
+    resumen, tarjetaBienvenida(), tira, bloqueResultados([{ id: WELCOME_CAMPAIGN }, ...todas]), tarjetas,
     archivadas.length ? el('section', { class: 'campanas-archivadas', 'aria-label': 'Archived campaigns' },
       el('h3', {}, `🗄️ Archived (${archivadas.length})`),
       el('p', { class: 'muted small' }, 'Off for good and out of the queue. Tap one to preview it; bring it back to switch it on again, and it returns off, at the end of the list.')) : null,

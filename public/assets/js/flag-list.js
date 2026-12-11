@@ -4,6 +4,7 @@
  * end-to-end scripts of every page (D-515). A new flag is a row here and its card in /labs/.
  */
 export const FLAGS = {
+  'welcome': '👋 First visit: a phone that has never been here gets «Bienvenido a Juegos de Salón» (what the site is, then the games as a row of clips to swipe, the kinds to narrow it and the dice) in place of a campaign\'s splash, once',
   'drift-championship': '🛞 Derrape: the championship on the cover (a round a course, points by place, the season\'s table, each player\'s progress, the earlier courses to race for their record) and «Tu auto» in two columns',
   'drift-board-cars': '🛞 Derrape: each time on the cover\'s ranking shows the car it was driven in, seen from above, in its colour and design',
   'drift-crowd': '🛞 Derrape: recorded applause at each grandstand and shouts from the fans by the road, near and far with the Doppler shift, in place of the filtered noise; the 🔧 panel can go back to the old sound',

@@ -2,7 +2,7 @@
 // page, says what the site is, asks who plays and what kind of game, and the dice lands on ONE game with
 // Play; «Otra opción» rolls another, ‹ Atrás goes back, ✕ closes. Measured at 390, 502 (the owner's phone)
 // and 320 px: the window fits the screen without scrolling inside, and no option is under 44 px.
-// Its second variant (`?variant=carousel`): «Bienvenidos a Juegos de Salón», then a row of cards to swipe, each a game's
+// The variant behind the flag `welcome` (assets/js/welcome.js, the page's default; the dice is `?variant=dice`): «Bienvenido a Juegos de Salón», then a row of cards to swipe, each a game's
 // clip with its name and Play; the kinds narrow the row and «Juego al azar» throws the home page's dice.
 // Prints ✗ if anything fails.
 import { output } from '../output.mjs';
@@ -24,7 +24,7 @@ const fits = async (w, what) => {
 
 for (const [w, h] of [[390, 760], [502, 1010], [320, 568]]) {
   await b.resize(w, h);
-  await b.go(`${SITE}/labs/welcome/`, 800);
+  await b.go(`${SITE}/labs/welcome/?variant=dice`, 800);
   ok(await b.until(`document.querySelectorAll('.welcome .welcome-opcion').length === 2`, 8000), `${w} px: the welcome opens with its two answers`);
   await b.settle();
   const lead = await ev(`document.querySelector('.welcome .splash-lead').textContent`);
@@ -67,7 +67,7 @@ for (const [w, h] of [[390, 760], [502, 1010], [320, 568]]) {
   ok(await b.until(`!document.querySelector('.splash-capa') && !document.getElementById('barra').hidden`, 2000), '✕ closes it and gives the page back');
 }
 
-// The second variant: «Bienvenidos a Juegos de Salón» with what the site is, then the games: the kinds over the row,
+// The second variant: «Bienvenido a Juegos de Salón» with what the site is, then the games: the kinds over the row,
 // the card on stage playing, a swipe to the next, and the dice among the games of the kind chosen. 390 × 664 is a
 // phone with the browser's bars showing
 const fitsBox = async (sel, w, what) => {
@@ -79,14 +79,17 @@ const fitsBox = async (sel, w, what) => {
 };
 for (const [w, h] of [[390, 760], [390, 664], [502, 1010], [320, 568]]) {
   await b.resize(w, h);
-  await b.go(`${SITE}/labs/welcome/?variant=carousel`, 800);
+  await b.go(`${SITE}/labs/welcome/`, 800);
   ok(await b.until(`document.querySelectorAll('.welcome .welcome-puntos li').length === 4`, 8000), `${w} × ${h}: the welcome opens with the site's four points`);
   await b.settle();
   const title = await ev(`document.querySelector('.welcome .splash-titulo').textContent`);
-  ok(/^Bienvenidos a\s+Juegos de Salón$/.test(title), `it is called «${title.replace(/\s+/g, ' ')}»`);
+  ok(/^Bienvenido a\s+Juegos de Salón$/.test(title), `it is called «${title.replace(/\s+/g, ' ')}»`);
   const points = await ev(`document.querySelector('.welcome-puntos').textContent`);
-  ok(/Más de \d+ juegos/.test(points) && /pocos minutos/.test(points) && /con amigos/.test(points) && /Gratis/.test(points), 'how many games, how short, with whom and free');
+  ok(/\d+\s*juegos/i.test(points) && /Pocos minutos/.test(points) && /con amigos/.test(points) && /Gratis/.test(points), 'how many games, how short, with whom and free');
   await fitsBox('.welcome', w, 'the welcome');
+  const xClear = await ev(`(() => { const x = document.querySelector('.welcome .splash-x').getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(document.querySelector('.welcome .splash-titulo'));
+    return [...g.getClientRects()].every(t => t.right <= x.left || t.bottom <= x.top || t.top >= x.bottom); })()`);
+  ok(xClear, `${w} px: the ✕ covers none of «Bienvenido a Juegos de Salón»`);
   await b.shot(`carousel-0-welcome-${w}x${h}`);
 
   await click('.welcome .btn--yellow');
@@ -100,7 +103,17 @@ for (const [w, h] of [[390, 760], [390, 664], [502, 1010], [320, 568]]) {
       kinds: [...document.querySelectorAll('.vitrina-tipos .chip-btn')].map(n => n.textContent), on: document.querySelector('.vitrina-tipos .on').textContent }); })()`));
   ok(m.clear, `${w} px: the ✕ covers none of the title`);
   ok(m.centred && m.peek >= 16, `${w} px: the first card (${m.first}) sits in the middle and the next one peeks ${m.peek} px`);
-  ok(m.kinds.length >= 5 && m.on === 'Todos', `the kinds over the row, «Todos» chosen (${m.kinds.join(' · ')})`);
+  // The chips are the home page's rows, with their names: never «Pulso» or «Palabras», which the home page does not show (D-643)
+  const homeRows = JSON.parse(await ev(`import('/assets/js/home-carousels.js').then(async m => { const { PORTADA } = await import('/assets/js/games.js'); const { COMMON } = await import('/assets/js/i18n.js');
+    return JSON.stringify(m.shelves(PORTADA).map(r => r.emoji + ' ' + m.shelfTitle(r.id, 'es', COMMON.es))); })`));
+  ok(JSON.stringify(m.kinds) === JSON.stringify(['Todos', ...homeRows]) && m.on === 'Todos', `the home page's rows over the cards, «Todos» chosen (${m.kinds.join(' · ')})`);
+  ok(!m.kinds.some(k => /Pulso|Palabras/.test(k)), 'no name the home page does not show');
+  const chipsIn = await ev(`(() => { const t = document.querySelector('.vitrina-tipos'); return t.scrollWidth <= t.clientWidth + 1 && [...t.children].every(c => { const r = c.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }); })()`);
+  ok(chipsIn, `${w} px: every filter chip is in sight, none behind a slide (the owner, 2026-12-11)`);
+  const wide = await ev(`JSON.stringify([...document.querySelectorAll('.vitrina-nombre')].filter(n => n.scrollWidth > n.clientWidth + 1 || n.getBoundingClientRect().right > n.closest('.vitrina-carta').getBoundingClientRect().right).map(n => n.textContent))`);
+  ok(wide === '[]', `${w} px: every game's name fits its card on one line${wide === '[]' ? '' : ` (${wide})`}`);
+  const clips = await ev(`document.querySelectorAll('.vitrina-carta video').length === document.querySelectorAll('.vitrina-carta').length`);
+  ok(clips, 'every card plays a clip of its game, none shows only its icon');
   ok(await b.until(`(() => { const v = document.querySelector('.vitrina-carta.activa video'); return v && !v.paused && v.currentTime > 0; })()`, 6000), 'its clip plays');
   await b.shot(`carousel-1-games-${w}x${h}`);
   // A swipe: the row moves one card on, the next takes the stage and the first one stops
@@ -108,21 +121,22 @@ for (const [w, h] of [[390, 760], [390, 664], [502, 1010], [320, 568]]) {
   ok(await b.until(`document.querySelectorAll('.vitrina-carta')[1].classList.contains('activa')`, 3000), 'after a swipe the next card is on stage');
   ok(await ev(`document.querySelector('.vitrina-carta video').paused`), 'and the first clip stops');
   const href = await ev(`document.querySelector('.vitrina-carta.activa a.btn').getAttribute('href')`);
-  ok(/^\.\.\/\.\.\/[a-z-]+\/$/.test(href), `its Play opens the game (${href})`);
+  ok(/^https?:\/\/[^/]+\/[a-z-]+\/$/.test(href), `its Play opens the game's cover (${href})`);
 
-  // A kind narrows the row to its games, back at the first; a game with no clip shows its icon
-  await click('.vitrina-tipos .chip-btn[data-kind="words"]');
+  // A row narrows the cards to its games, back at the first; the same games the home page's row holds
+  await click('.vitrina-tipos .chip-btn[data-row="friends"]');
   await b.settle();
-  const words = JSON.parse(await ev(`JSON.stringify({ n: document.querySelectorAll('.vitrina-carta').length, on: document.querySelector('.vitrina-tipos .on').dataset.kind,
-    first: document.querySelector('.vitrina-carta.activa') === document.querySelector('.vitrina-carta'), icon: !!document.querySelector('.vitrina-carta.activa .vitrina-icono') })`));
-  ok(words.n >= 2 && words.n < 10 && words.on === 'words' && words.first && words.icon, `«Palabras» leaves its ${words.n} games, the first on stage with its icon`);
-  if (w === 390 && h === 760) await b.shot(`carousel-2-words-${w}x${h}`);
-  await click('.vitrina-tipos .chip-btn[data-kind="skill"]');
+  const friends = JSON.parse(await ev(`JSON.stringify({ games: [...document.querySelectorAll('.vitrina-carta')].map(n => n.dataset.game), on: document.querySelector('.vitrina-tipos .on').dataset.row,
+    first: document.querySelector('.vitrina-carta.activa') === document.querySelector('.vitrina-carta') })`));
+  const homeOf = id => ev(`import('/assets/js/home-carousels.js').then(async m => { const { PORTADA } = await import('/assets/js/games.js'); return JSON.stringify(m.shelves(PORTADA).find(r => r.id === '${id}').games.map(g => g.id)); })`).then(JSON.parse);
+  ok(friends.on === 'friends' && friends.first && JSON.stringify(friends.games) === JSON.stringify(await homeOf('friends')), `«Solo o con amigos» leaves the home page's row (${friends.games.join(', ')})`);
+  if (w === 390 && h === 760) await b.shot(`carousel-2-friends-${w}x${h}`);
+  await click('.vitrina-tipos .chip-btn[data-row="dexterity"]');
   await b.settle();
   const skill = JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll('.vitrina-carta')].map(n => n.dataset.game))`));
-  ok(skill.length >= 4 && skill.includes('stick') && !skill.includes('tango'), `«Pulso» leaves the skill games (${skill.join(', ')})`);
-  await fitsBox('.vitrina', w, 'a kind chosen');
-  await b.shot(`carousel-3-skill-${w}x${h}`);
+  ok(skill.length >= 2 && JSON.stringify(skill) === JSON.stringify(await homeOf('dexterity')), `«Destreza» leaves the home page's row (${skill.join(', ')})`);
+  await fitsBox('.vitrina', w, 'a row chosen');
+  await b.shot(`carousel-3-dexterity-${w}x${h}`);
 
   // The dice: the home page's own, among the games of the kind on screen, and it opens what came out
   await click('.vitrina-azar');
@@ -132,8 +146,23 @@ for (const [w, h] of [[390, 760], [390, 664], [502, 1010], [320, 568]]) {
   const path = await ev(`location.pathname`);
   const { ALL_GAMES } = await import('../../../public/assets/js/games.js');
   const landed = ALL_GAMES.find(g => `/${g.path}` === path);
-  ok(landed && skill.includes(landed.id), `a game of the kind chosen (${path})`);
+  ok(landed && skill.includes(landed.id), `a game of the row chosen (${path})`);
 }
+// Every look of the four points (`?points=`, compared at /labs/welcome/points/) fits the shortest phones whole
+const { POINT_LOOKS } = await import('../../../public/assets/js/welcome.js');
+for (const [w, h] of [[390, 664], [320, 568]]) {
+  await b.resize(w, h);
+  for (const look of POINT_LOOKS) {
+    await b.go(`${SITE}/labs/welcome/?points=${look}`, 800);
+    ok(await b.until(`document.querySelector('.welcome-puntos--${look}')`, 8000), `${w} × ${h}, «${look}»: the points in that look`);
+    await b.settle();
+    await fitsBox('.welcome', w, `the points as «${look}»`);
+  }
+}
+await b.resize(390, 760);
+await b.go(`${SITE}/labs/welcome/points/`, 800);
+ok(await b.until(`document.querySelectorAll('.opcion .welcome-puntos').length === ${POINT_LOOKS.length}`, 8000), 'the comparison page draws every look');
+await b.shot('points-compare-390');
 ok(!b.errors.length, `no console errors${b.errors.length ? `: ${b.errors.slice(0, 3).join(' | ')}` : ''}`);
 b.close();
 console.log(failures ? `\n✗ ${failures} failed` : '\n✓ labs welcome');

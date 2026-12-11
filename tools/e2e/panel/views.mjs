@@ -35,6 +35,7 @@ for (const width of [900, 390]) {
         modes: [...document.querySelectorAll('.log-row[data-mode]')].map(r => r.dataset.mode),
         foco: document.querySelector('.campana--foco')?.id || '',
         archivedPeek: !!document.querySelector('article.campana--archivada .vistazo iframe[src*="splash="]'),
+        welcome: document.getElementById('campana-bienvenida')?.innerText || '',
       };
     })())`));
     const errors = b.errors.slice(before);
@@ -49,6 +50,7 @@ for (const width of [900, 390]) {
     }
     if (shot === 'campaigns-link') ok(v.foco === 'campana-stack-pronto', `${where}: a release link opens its campaign, ringed (D-504): ${v.foco || 'none'}`);
     if (shot === 'campaigns-archived') ok(v.archivedPeek, `${where}: an archived campaign opens into its splash preview`);
+    if (shot === 'campaigns') ok(/always on/.test(v.welcome) && /Permanent/.test(v.welcome) && /Only new players/.test(v.welcome), `${where}: the first-visit welcome is there as an always-on campaign, permanent, for new players only (D-642)`);
     if (failures) await b.shot(`${shot}-${width}`);
   }
   await b.close();

@@ -2,6 +2,9 @@
  * One window per visit on the home page (D-431): the windows the home page opens on its own when it
  * loads go through this gate, which opens at most one of them, by a fixed priority:
  *
+ *   0. the welcome (welcome.js, behind the flag `welcome`): only on a phone's first visit to the home page, in place of
+ *      any campaign, which waits for its next visit (the owner, 2026-12-11: a newcomer does not know what the
+ *      site is, and a splash about one game does not say)
  *   1. the recap (recap.js): La Copa's of a cup this phone played (D-423), or Uno al día's season (D-424)
  *   2. the splash (splash.js, D-351): only the first campaign still to see; the next waits for the
  *      next visit (D-430's queue keeps its order)
@@ -24,19 +27,41 @@ import { INSTALAR_NO_KEY, pasosDe, globoInstalar, pospuesto } from './instalar.j
 import { param, tiene } from './parametros.js';
 
 /** The order, first wins. A new window the home page opens on its own goes in here. */
-export const PRIORITY = ['recap', 'splash', 'install'];
+export const PRIORITY = ['welcome', 'recap', 'splash', 'install'];
+
+/**
+ * The welcome's mark, kept where the campaigns' are (the splash's seen list): a phone that was welcomed has
+ * seen something, and so is no newcomer, with no key of its own.
+ */
+export const WELCOME_ID = 'welcome';
+/** The same id names it among the panel's campaigns (its counters `splash/welcome/…`, the timeline). */
+export const WELCOME_CAMPAIGN = WELCOME_ID;
 
 const json = (raw, empty) => { try { const v = JSON.parse(raw ?? 'null'); return v ?? empty; } catch (_) { return empty; } };
+
+/** The session's mark that this visit is the phone's first on the home page (index.html writes it before anything else). */
+export const HOME_FIRST_KEY = 'juegos-de-salon:home-first';
+
+/**
+ * Whether this phone is new to the home page: it never opened it before this visit (`firstHome`, from
+ * HOME_FIRST_KEY) and has seen nothing on it yet (a campaign closed, or the welcome itself, WELCOME_ID).
+ * Games played elsewhere do not count (the owner, 2026-12-11): someone invited to a game by a link plays it
+ * first, and gets the welcome the first time they reach the home page.
+ */
+export function isNewcomer(get, firstHome = false) {
+  return !!firstHome && !seenIds(get(SPLASH_SEEN_KEY)).length;
+}
 
 /**
  * What is pending on this phone, from what it keeps (`get(key)` reads localStorage), in every format
  * it has kept: the splash's seen ids as a list or, before D-430, a bare id; the install bubble's "no
- * more" as '1'. `active` and `campaigns` default to splash.js's. `installable` says whether this phone gets the bubble at all (pasosDe).
+ * more" as '1'. `welcome` says whether the welcome's flag is on for this visitor, `firstHome` whether this is the phone's first visit to the home page. `active` and `campaigns` default to splash.js's. `installable` says whether this phone gets the bubble at all (pasosDe).
  */
-export function readPending({ get, now = Date.now(), today = localDate(now), active, campaigns, installable = false, automated = false, newsOnce = false } = {}) {
+export function readPending({ get, now = Date.now(), today = localDate(now), active, campaigns, installable = false, automated = false, newsOnce = false, welcome = false, firstHome = false } = {}) {
   const list = key => { const v = json(get(key), []); return Array.isArray(v) ? v : []; };
   const days = Object.keys(json(get(DAILY_KEY), {})?.dias || {});
   return {
+    welcome: welcome && !automated && isNewcomer(get, firstHome),
     recap: !!dueCup({ mine: list(MINE_KEY), seen: list(CUP_SEEN_KEY), now }) || !!dueSeason({ today, days, seen: list(SEASON_SEEN_KEY) }),
     splash: queue({ ...(active ? { active } : {}), ...(campaigns ? { campaigns } : {}), seen: seenIds(get(SPLASH_SEEN_KEY)), today: new Date(now), automated, profile: readProfile(get), ...(newsOnce ? { played: playedIds(get(PLAYED_KEY)) } : {}) }),
     install: installable && get(INSTALAR_NO_KEY) !== '1',
@@ -67,6 +92,13 @@ export function candidates(pending) {
 }
 
 /**
+ * Whether the catalogue this page loaded hides or shows a flag-launched game against what the flags say now
+ * (`launched(id)` is games.js's `lanzado`): it was read before this phone had any flags, a first visit.
+ * The home page loads again once when so; what must not be lost to that reload (the welcome) waits for it.
+ */
+export const staleCatalogue = (games, launched) => games.some(g => g.lanza && !!g.oculto === !!launched(g.lanza));
+
+/**
  * What the home page calls once it has drawn. `T`, `url` and `tap` are the install bubble's.
  */
 export async function startHomeWindows({ lang = 'es', T, url, tap, search = globalThis.location?.search ?? '' } = {}) {
@@ -80,6 +112,11 @@ export async function startHomeWindows({ lang = 'es', T, url, tap, search = glob
   // never yields to a recap this phone has pending (the panel's 👁 Preview, D-454)
   if (param('splash', search) !== null) { startSplash({ lang, search }); return; }
   if (param('recap', search) !== null) { recap(); return; }
+  // The welcome behind its flag (lab: #seccion-welcome). `?welcome` shows it on any phone that has the flag on,
+  // without marking it: the owner's phone is never a newcomer's
+  const welcome = await flag('welcome').catch(() => false);
+  const greet = (record = false) => import('./welcome.js').then(m => m.showWelcome({ lang, record })).catch(() => {});
+  if (welcome && param('welcome', search) !== null) { greet(); return; }
   // Under the end-to-end scripts the splash never opens and the recap checks it itself (startRecap);
   // the install bubble does open, as it always did, so install-prompt.mjs still finds it
   const automated = tiene('test', search) || globalThis.navigator?.webdriver === true;
@@ -91,8 +128,20 @@ export async function startHomeWindows({ lang = 'es', T, url, tap, search = glob
   // The campaigns on right now are the panel's, in Firebase (D-454); the scripts never ask
   const active = automated ? [] : await loadActive();
   const installable = !!pasosDe() && (!installNew || (playedIds(get(PLAYED_KEY)).length > 0 && !pospuesto()));
-  const pending = readPending({ get, active, installable, automated, newsOnce });
+  let firstHome = false;
+  try { firstHome = globalThis.sessionStorage?.getItem(HOME_FIRST_KEY) === '1'; } catch (_) { /* no storage: not new */ }
+  const pending = readPending({ get, active, installable, automated, newsOnce, welcome, firstHome });
   for (const w of candidates(pending)) {
+    // Marked as it opens, not as it closes: a newcomer who leaves for a game from it is not greeted again
+    if (w.kind === 'welcome') {
+      // A first visit draws the list from no flags at all, and the home page loads again once they arrive
+      // (index.html, D-517): on that first, stale draw the welcome waits, unmarked, for the load that follows
+      const { ALL_GAMES, lanzado } = await import('./games.js');
+      if (staleCatalogue(ALL_GAMES, lanzado)) return null;
+      try { globalThis.localStorage?.setItem(SPLASH_SEEN_KEY, JSON.stringify([...seenIds(get(SPLASH_SEEN_KEY)), WELCOME_ID])); } catch (_) { /* a phone that cannot remember is greeted again */ }
+      setTimeout(() => greet(true), 350);
+      return w;
+    }
     if (w.kind === 'recap' && await recap()) return w;
     // After the home page has drawn its list, so the window lands on a page that is already there
     if (w.kind === 'splash') { openSplash(w.id, { lang }); return w; }
