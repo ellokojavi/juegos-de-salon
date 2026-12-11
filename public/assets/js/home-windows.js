@@ -29,17 +29,20 @@ import { param, tiene } from './parametros.js';
 /** The order, first wins. A new window the home page opens on its own goes in here. */
 export const PRIORITY = ['welcome', 'recap', 'splash', 'install'];
 
-/** The mark that this phone was already welcomed: it never is again. */
-export const WELCOME_SEEN_KEY = 'juegos-de-salon:welcome-seen';
+/**
+ * The welcome's mark, kept where the campaigns' are (the splash's seen list): a phone that was welcomed has
+ * seen something, and so is no newcomer, with no key of its own.
+ */
+export const WELCOME_ID = 'welcome';
 
 const json = (raw, empty) => { try { const v = JSON.parse(raw ?? 'null'); return v ?? empty; } catch (_) { return empty; } };
 
 /**
- * Whether this phone has never been here, from what it keeps: no welcome yet, no campaign ever closed, no
- * game finished, and no visit before today (stats.js may have written today's by the time this runs).
+ * Whether this phone has never been here, from what it keeps: nothing seen yet (a campaign closed, or the
+ * welcome itself, WELCOME_ID), no game finished, and no visit before today (stats.js may have written today's by the time this runs).
  */
 export function isNewcomer(get, now = Date.now()) {
-  if (get(WELCOME_SEEN_KEY) != null || seenIds(get(SPLASH_SEEN_KEY)).length) return false;
+  if (seenIds(get(SPLASH_SEEN_KEY)).length) return false;
   const p = readProfile(get, now);
   return p.days <= 1 && p.games === 0 && !p.paid;
 }
@@ -128,7 +131,7 @@ export async function startHomeWindows({ lang = 'es', T, url, tap, search = glob
       // (index.html, D-517): on that first, stale draw the welcome waits, unmarked, for the load that follows
       const { ALL_GAMES, lanzado } = await import('./games.js');
       if (staleCatalogue(ALL_GAMES, lanzado)) return null;
-      try { globalThis.localStorage?.setItem(WELCOME_SEEN_KEY, '1'); } catch (_) { /* a phone that cannot remember is greeted again */ }
+      try { globalThis.localStorage?.setItem(SPLASH_SEEN_KEY, JSON.stringify([...seenIds(get(SPLASH_SEEN_KEY)), WELCOME_ID])); } catch (_) { /* a phone that cannot remember is greeted again */ }
       setTimeout(greet, 350);
       return w;
     }

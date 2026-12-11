@@ -102,6 +102,12 @@ nowhere else, the file travels as `tools/e2e/paths.mjs#uses=<game>` and reaches 
 (its scripts, and `landing-fold.mjs` for its cover). A changed entry, a shared constant, an entry over
 several lines or a key some later code names keeps the whole file: every script, as before.
 
+**A new flag held off in `tools/e2e/flags-held.json`** is narrowed too (`newHeldOff()`): every new lab flag
+adds its row there, and a flag no script knew, held off, changes what no page shows. When the patch only adds
+rows that say exactly `{ "state": "off" }`, the file travels as `tools/e2e/flags-held.json#uses=<flag>` and
+reaches no page: the script that turns the flag on is new or changed in the same PR and runs by itself. A row
+held at `lab` or `all`, a row changed or removed: every script, as before.
+
 ### 1. Knowledge
 
 | What | How it is known | Where |

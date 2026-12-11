@@ -18,7 +18,7 @@ await b.go(`${SITE}/?test`, 800);
 await ev(`localStorage.clear(); sessionStorage.clear(); 1`);
 await b.go(`${SITE}/?welcome`, 2500);
 ok(!(await ev(`!!document.querySelector('.splash-capa')`)), 'flag off: `?welcome` opens nothing');
-ok(await ev(`localStorage.getItem('juegos-de-salon:welcome-seen') === null`), 'and nothing is marked');
+ok(await ev(`localStorage.getItem('juegos-de-salon:splash-visto') === null`), 'and nothing is marked');
 
 // On, a phone that has never been here: it opens by itself, and is marked as it opens
 b.flags({ welcome: 'all' });
@@ -29,7 +29,7 @@ const person = await b.send('Page.addScriptToEvaluateOnNewDocument', { source: `
 await b.go(`${SITE}/`, 800);
 // The first draw knows no flags: the page loads again with them, and the welcome opens on that load, with every game
 ok(await b.until(open, 10000), 'a first visit: the welcome opens by itself');
-ok(await ev(`localStorage.getItem('juegos-de-salon:welcome-seen') === '1'`), 'marked as it opens');
+ok(await ev(`localStorage.getItem('juegos-de-salon:splash-visto') === '["welcome"]'`), 'marked as it opens, in the list of what this phone has seen');
 await b.settle();
 await b.shot('home-welcome-1');
 ok(await ev(`(() => { const r = document.querySelector('.welcome').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()`), 'it fits the screen over the home page');

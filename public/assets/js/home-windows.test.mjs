@@ -1,7 +1,7 @@
 // One window per visit on the home page (D-431): what is pending on a phone, in every format it has
 // kept, and the single window the gate opens, leaving the rest for later.
 import assert from 'node:assert/strict';
-import { readPending, choose, candidates, PRIORITY, isNewcomer, WELCOME_SEEN_KEY, staleCatalogue } from './home-windows.js';
+import { readPending, choose, candidates, PRIORITY, isNewcomer, WELCOME_ID, staleCatalogue } from './home-windows.js';
 import { SEEN_KEY as SPLASH_SEEN_KEY } from './splash.js';
 import { MINE_KEY, SEEN_KEY as CUP_SEEN_KEY } from './recap.js';
 import { DAILY_KEY, SEASON_SEEN_KEY } from './daily-recap.js';
@@ -71,7 +71,7 @@ console.log('home windows ✓');
   assert.equal(isNewcomer(store({ 'juegos-de-salon:dias': `${day - 1},${day}` }), now), false, 'here yesterday');
   assert.equal(isNewcomer(store({ 'juegos-de-salon:partidas': '1' }), now), false, 'a game finished');
   assert.equal(isNewcomer(store({ [SPLASH_SEEN_KEY]: '["one"]' }), now), false, 'a campaign closed');
-  assert.equal(isNewcomer(store({ [WELCOME_SEEN_KEY]: '1' }), now), false, 'welcomed already');
+  assert.equal(isNewcomer(store({ [SPLASH_SEEN_KEY]: JSON.stringify([WELCOME_ID]) }), now), false, 'welcomed already');
   // Off without its flag, and never under the end-to-end scripts
   assert.equal(readPending({ get: fresh, now, active, campaigns }).welcome, false);
   assert.equal(readPending({ get: fresh, now, active, campaigns, welcome: true, automated: true }).welcome, false);
@@ -79,7 +79,7 @@ console.log('home windows ✓');
   assert.equal(pending.welcome, true);
   assert.deepEqual(choose(pending).open, { kind: 'welcome' }, 'the welcome opens, the campaigns wait for the next visit');
   assert.deepEqual(candidates(pending).map(w => w.kind), ['welcome', 'splash', 'install']);
-  assert.equal(readPending({ get: store({ [WELCOME_SEEN_KEY]: '1' }), now, active, campaigns, welcome: true }).welcome, false, 'once');
+  assert.equal(readPending({ get: store({ [SPLASH_SEEN_KEY]: JSON.stringify([WELCOME_ID]) }), now, active, campaigns, welcome: true }).welcome, false, 'once');
 }
 
 // A catalogue read before the phone had flags: a launched game still hidden (or a withdrawn one still shown)
