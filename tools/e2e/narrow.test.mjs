@@ -1,6 +1,6 @@
 // node tools/e2e/narrow.test.mjs — a change narrowed to the names it reaches (D-516)
 import assert from 'node:assert/strict';
-import { before, changedNames, narrowed, parseChange, scan, newPathEntries, PATHS_FILE } from './narrow.mjs';
+import { before, changedNames, narrowed, parseChange, scan, newPathEntries, PATHS_FILE, newHeldOff, HELD_FILE } from './narrow.mjs';
 import { names, usedOn, select, READ_BY } from './affected.mjs';
 
 // A unified patch from two versions (enough context to place each hunk)
@@ -140,3 +140,28 @@ assert.deepEqual(run(['public/assets/og/huellas.json']), [], "the cards' fingerp
 }
 
 console.log('narrow: a change reaches only the pages that name what it changed, green');
+
+// flags-held.json: a new flag held off reaches no page (the welcome's flag ran every script for one row, 2026-12-11)
+{
+  const json = o => JSON.stringify(o, null, 2) + '\n';
+  const base = json({ 'home-carousels': { state: 'off' }, 'word-in-words': { state: 'off' } });
+  const born = o => newHeldOff(json(o), patchOf(base, json(o)));
+  assert.deepEqual(born({ 'home-carousels': { state: 'off' }, 'word-in-words': { state: 'off' }, welcome: { state: 'off' } }), ['welcome'], 'a new row at the end');
+  assert.deepEqual(born({ 'a-flag': { state: 'off' }, 'home-carousels': { state: 'off' }, 'word-in-words': { state: 'off' }, welcome: { state: 'off' } }), ['a-flag', 'welcome'], 'two, anywhere');
+  // Anything else keeps the whole file: every script
+  assert.equal(born({ 'home-carousels': { state: 'off' }, 'word-in-words': { state: 'off' }, welcome: { state: 'lab' } }), null, 'held on for every script');
+  assert.equal(born({ 'home-carousels': { state: 'lab' }, 'word-in-words': { state: 'off' }, welcome: { state: 'off' } }), null, 'a row changed');
+  assert.equal(born({ 'home-carousels': { state: 'off' }, welcome: { state: 'off' } }), null, 'a row removed');
+  assert.equal(born({ 'home-carousels': { state: 'off' }, 'word-in-words': { state: 'off' } }), null, 'nothing new');
+  assert.equal(born({ 'home-carousels': { state: 'off' }, 'word-in-words': { state: 'off' }, welcome: { state: 'off', at: 1 } }), null, 'a row that says more than off');
+  const after = json({ 'home-carousels': { state: 'off' }, 'word-in-words': { state: 'off' }, welcome: { state: 'off' } });
+  assert.equal(narrowed(HELD_FILE, after, patchOf(base, after)), `${HELD_FILE}#uses=welcome`);
+  assert.equal(narrowed(HELD_FILE, base, ''), HELD_FILE);
+
+  const g3 = { '': new Set(['index.html']), hangman: new Set(['hangman/index.html']) };
+  const s3 = [{ name: 'home/welcome.mjs', source: "await page(`${SITE}/`)" }, { name: 'hangman/local.mjs', source: "await page(`${SITE}/hangman/`)" }];
+  const pick = changes => select({ changes, graph: g3, scripts: s3, shared: () => false, files: {} });
+  assert.deepEqual(pick([`${HELD_FILE}#uses=welcome`]).scripts, [], 'a new flag held off alone runs no script');
+  assert.deepEqual(pick([`${HELD_FILE}#uses=welcome`, 'tools/e2e/home/welcome.mjs']).scripts, ['home/welcome.mjs'], 'its own script, changed with it, runs');
+  assert.equal(pick([HELD_FILE]), null, 'flags-held.json whole: every script, as before');
+}

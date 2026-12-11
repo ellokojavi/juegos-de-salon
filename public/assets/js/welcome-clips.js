@@ -1,14 +1,41 @@
 /**
- * PROTOTYPE (lab only, the owner 2026-12-11): the clip each game shows in the welcome's carousel.
+ * The clip each game shows in the first-visit welcome's row of games (welcome.js, flag `welcome`).
  *
  * No clip is made for this: they are the ones the splash campaigns already carry (splash.js, a game's
  * item with its `video`, `img` and `still`), so a game gets its card here the day its launch campaign is
  * written. Two games' clips sit outside an item and are named below. A game with no clip shows its icon.
  */
-import { CAMPAIGNS } from '../../assets/js/splash.js';
+import { CAMPAIGNS } from './splash.js';
 
-/** Clips that are not a campaign's game item: a teaser with no `game`, and a launch's own sequence. */
+/**
+ * Clips that are not a campaign's game item: a teaser with no `game`, a launch's own sequence, and the takes
+ * recorded for the welcome (marketing/splash/mid-takes.mjs): real play from the middle of a game, never its end
+ * (the owner, 2026-12-11). A clip whose game shows words is recorded per language; a language without its own
+ * take shows the Spanish one.
+ */
+const mid = (name, ratio = '1 / 1') => ({ video: `assets/splash/${name}.mp4`, img: `assets/splash/${name}-start.jpg`, still: `assets/splash/${name}.jpg`, ratio });
 export const EXTRA = {
+  tango: mid('tango'),
+  reinas: mid('queens'),
+  zip: mid('zip'),
+  desenredo: mid('untangle'),
+  agentes: mid('agents-es'),
+  letras: mid('word-es'),
+  anio: mid('year-es'),
+  donde: mid('where-es'),
+  dudo: mid('liars-dice'),
+  generala: mid('generala'),
+  'batalla-naval': mid('battleship'),
+  ahorcado: mid('hangman-es'),
+  'linea-de-tiempo': mid('timeline-es'),
+  'toque-y-fama': mid('bulls-and-cows'),
+  // Again from the middle: the campaigns' takes of these games end on a solved board or a cleared stage
+  rutas: mid('routes-play'),
+  loteo: mid('plots-play'),
+  pintaminas: mid('paint-mines-play'),
+  puentes: mid('bridges-play'),
+  sudoku: mid('sudoku-play'),
+  dominorama: mid('dominorama-play'),
   microgames: { video: 'assets/splash/microgames-teaser.mp4', img: 'assets/splash/microgames-teaser-start.png', still: 'assets/splash/microgames-teaser.png', ratio: '8 / 5' },
   drift: { video: 'assets/splash/drift-launch-2.mp4', img: 'assets/splash/drift-launch.jpg', still: 'assets/splash/drift-launch.jpg', ratio: '6 / 13' },
 };

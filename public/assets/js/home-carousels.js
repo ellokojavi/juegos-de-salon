@@ -64,6 +64,16 @@ export function shelves(games, { favs = [], top = populares(), isNew = esNuevo }
   }).filter(s => s.games.length);
 }
 
+/**
+ * A row's name in `lang` (`T` is i18n.js's COMMON for that language). The one name of each way of choosing a
+ * game: the home page's rows and everything else that sorts the games (the first-visit welcome's filters, D-643).
+ */
+export function shelfTitle(id, lang, T) {
+  const t = TEXTS[lang] || TEXTS.es;
+  const titles = { favorites: T.favorites, popular: T.filterPopular, new: T.filterNew, friends: t.friends, dexterity: t.dexterity };
+  return titles[id] || pickLang(TIPOS[id]?.name, lang);
+}
+
 /** A game's name in a link: the folder of its page, in English (`reinas` lives in `queens/`, C-18). */
 export const slugOf = g => String(g.path || '').replace(/^\.?\//, '').split('/')[0];
 /** The link that opens the home page with this game's sheet over it: what the sheet's share button sends. */
@@ -110,8 +120,7 @@ export async function drawCarousels({ lang, T, games, tap = () => {}, doc = docu
   root.classList.remove('filtrado');
   await loadCss(new URL('../css/home-carousels.css', import.meta.url).href);
 
-  const titles = { favorites: T.favorites, popular: T.filterPopular, new: T.filterNew, friends: t.friends, dexterity: t.dexterity };
-  const titleOf = id => titles[id] || pickLang(TIPOS[id].name, lang);
+  const titleOf = id => shelfTitle(id, lang, T);
   const unit = g => (g.durationUnit ? pickLang(g.durationUnit, lang) : T.minutes);
 
   const box = el('section', { class: 'shelves', id: 'shelves' });

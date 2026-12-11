@@ -1,6 +1,7 @@
 /**
- * PROTOTYPE (lab only, the owner 2026-12-11): the welcome a phone gets on its very first visit, in place
- * of a campaign's splash. Nothing here is wired to the home page yet.
+ * PROTOTYPE (lab only, the owner 2026-12-11): the first variant of the welcome a phone gets on its very first
+ * visit, the dice after two questions. The one the owner took on, behind the flag `welcome`, is the row of
+ * games (assets/js/welcome.js); this one stays here to compare.
  *
  * A newcomer does not know what the site is, and a splash about one game among thirty does not say. The
  * welcome says it in one line and leads to a first game in three taps:
@@ -18,6 +19,7 @@ import { el } from '../../assets/js/ui.js';
 import { gameIcon, iconUrl } from '../../assets/js/game-icon.js';
 import { crearDado } from '../../assets/js/dado3d.js';
 import { SFX } from '../../assets/js/sound.js';
+import { roundDown } from '../../assets/js/welcome.js';
 import { poolFor, typesFor, ofType, suggest } from './pick.js';
 
 export const TEXT = {
@@ -49,9 +51,6 @@ export const TEXT = {
     minutes: m => `${m} min`, close: 'Fechar', rolling: 'O dado está rolando',
   },
 };
-
-/** «More than N games»: the games on offer, rounded down to a five the count is over (29 → 25, 30 → 25). */
-export const roundDown = n => Math.max(5, Math.floor((n - 1) / 5) * 5);
 
 /** The roll, in ms, and its bounces inside the window: [moment (0–1), height in px]. */
 const ROLL = 1900;
