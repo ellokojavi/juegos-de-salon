@@ -27,7 +27,7 @@ export const PROGRESS = [
 ].map(k => P + k).concat(['uad-pts-cache']);
 
 export const DEVICE = [
-  'jugador', 'lang', 'muted', 'music', 'no-vibration', 'controls', 'stick-moving', '*:variant', '*:vistas', 'home-carousels', 'portada-foto',
+  'jugador', 'lang', 'muted', 'music', 'no-vibration', 'controls', 'stick-moving', '*:variant', '*:vistas', 'home-carousels', 'portada-foto', 'home-first',
   'offline-flag', 'offline-forced', 'offline-ready-last', 'offline-sheet-seen', 'instalar:*', 'avisos:celular', 'uno-al-dia:avisos', 'duel-alerts',
   'labs-avisos', 'labs-idioma', 'labs-llave', 'labs-quien', 'labs-rankings', 'flags', 'flags-off', 'flags-pinned', 'duels-demo',
   'activo', 'activo-juegos', 'dispositivo', 'origin', 'ref', 'ultima', 'vino', 'visita', 'visita-jugo', 'visita-via', 'not-counted', 'rooms-created', 'dias',

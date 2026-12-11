@@ -62,24 +62,23 @@ const all = readPending({ get: store({ [MINE_KEY]: cup, [SPLASH_SEEN_KEY]: 'tres
 assert.deepEqual(choose(all).open, { kind: 'recap' });
 console.log('home windows ✓');
 
-// The welcome (flag `welcome`): only a phone that has never been here, and it goes before any campaign
+// The welcome (flag `welcome`): only on the phone's first visit to the home page, before any campaign
 {
-  const day = Math.floor(now / 86400000);
   const fresh = store({});
-  assert.equal(isNewcomer(fresh, now), true, 'nothing kept: a newcomer');
-  assert.equal(isNewcomer(store({ 'juegos-de-salon:dias': String(day) }), now), true, 'today already written by the page: still a newcomer');
-  assert.equal(isNewcomer(store({ 'juegos-de-salon:dias': `${day - 1},${day}` }), now), false, 'here yesterday');
-  assert.equal(isNewcomer(store({ 'juegos-de-salon:partidas': '1' }), now), false, 'a game finished');
-  assert.equal(isNewcomer(store({ [SPLASH_SEEN_KEY]: '["one"]' }), now), false, 'a campaign closed');
-  assert.equal(isNewcomer(store({ [SPLASH_SEEN_KEY]: JSON.stringify([WELCOME_ID]) }), now), false, 'welcomed already');
+  assert.equal(isNewcomer(fresh, true), true, 'first time on the home page: new');
+  assert.equal(isNewcomer(fresh, false), false, 'the home page opened before: not new');
+  assert.equal(isNewcomer(store({ 'juegos-de-salon:partidas': '3', 'juegos-de-salon:dias': '1,2,3' }), true), true, 'games played from a shared link, other days: still new here (the owner, 2026-12-11)');
+  assert.equal(isNewcomer(store({ [SPLASH_SEEN_KEY]: '["one"]' }), true), false, 'a campaign closed');
+  assert.equal(isNewcomer(store({ [SPLASH_SEEN_KEY]: JSON.stringify([WELCOME_ID]) }), true), false, 'welcomed already');
   // Off without its flag, and never under the end-to-end scripts
-  assert.equal(readPending({ get: fresh, now, active, campaigns }).welcome, false);
-  assert.equal(readPending({ get: fresh, now, active, campaigns, welcome: true, automated: true }).welcome, false);
-  const pending = readPending({ get: fresh, now, active, campaigns, welcome: true, installable: true });
+  assert.equal(readPending({ get: fresh, now, active, campaigns, firstHome: true }).welcome, false);
+  assert.equal(readPending({ get: fresh, now, active, campaigns, welcome: true, firstHome: true, automated: true }).welcome, false);
+  assert.equal(readPending({ get: fresh, now, active, campaigns, welcome: true }).welcome, false, 'not the first visit to the home page');
+  const pending = readPending({ get: fresh, now, active, campaigns, welcome: true, firstHome: true, installable: true });
   assert.equal(pending.welcome, true);
   assert.deepEqual(choose(pending).open, { kind: 'welcome' }, 'the welcome opens, the campaigns wait for the next visit');
   assert.deepEqual(candidates(pending).map(w => w.kind), ['welcome', 'splash', 'install']);
-  assert.equal(readPending({ get: store({ [SPLASH_SEEN_KEY]: JSON.stringify([WELCOME_ID]) }), now, active, campaigns, welcome: true }).welcome, false, 'once');
+  assert.equal(readPending({ get: store({ [SPLASH_SEEN_KEY]: JSON.stringify([WELCOME_ID]) }), now, active, campaigns, welcome: true, firstHome: true }).welcome, false, 'once');
 }
 
 // A catalogue read before the phone had flags: a launched game still hidden (or a withdrawn one still shown)

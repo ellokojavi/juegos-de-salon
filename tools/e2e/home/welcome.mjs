@@ -1,5 +1,5 @@
 // The first-visit welcome on the home page (flag `welcome`, the owner 2026-12-11): a phone that has never been
-// here gets «Bienvenido a Juegos de Salón» by itself, once, and `?welcome` shows it on any phone with the flag
+// here, or has only played a game from a shared link, gets «Bienvenido a Juegos de Salón» by itself on its first visit to the home page, once, and `?welcome` shows it on any phone with the flag
 // on. From it, «Ver los juegos» opens the row of games, a card's Play goes to the game's cover and ✕ gives the
 // page back. With the flag off, nothing opens. Prints ✗ if anything fails.
 import { output } from '../output.mjs';
@@ -46,6 +46,16 @@ ok(await ev(`!document.querySelector('main')?.inert && document.elementFromPoint
 // The next visit: not again
 await b.go(`${SITE}/`, 3000);
 ok(!(await ev(`!!document.querySelector('.welcome, .vitrina')`)), 'the next visit: no welcome');
+// Invited by a link (the owner, 2026-12-11): a new phone opens a game first, plays it (here its finished games and
+// visit days are written as a game writes them), and gets the welcome the first time it reaches the home page
+await b.go(`${SITE}/tango/`, 1500);
+await ev(`localStorage.clear(); sessionStorage.clear(); localStorage.setItem('juegos-de-salon:partidas', '2'); localStorage.setItem('juegos-de-salon:dias', String(Math.floor(Date.now() / 864e5) - 1) + ',' + Math.floor(Date.now() / 864e5)); 1`);
+await b.go(`${SITE}/tango/`, 1500);
+ok(!(await ev(`!!document.querySelector('.welcome')`)), 'invited to a game: the game opens, no welcome on its page');
+await b.go(`${SITE}/`, 800);
+ok(await b.until(open, 10000), 'then the first time on the home page: the welcome, though a game was played');
+await b.go(`${SITE}/`, 3000);
+ok(!(await ev(`!!document.querySelector('.welcome, .vitrina')`)), 'and not again');
 await b.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: person.identifier });
 // `?welcome`: on demand, on a phone that already was
 await b.go(`${SITE}/?welcome`, 800);

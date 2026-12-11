@@ -586,6 +586,10 @@
          so a game opens even before the modules arrive. The copy counts only for the same version,
          language and day (a ✨ Nuevo or Uno al día's state changes with the date) and with no
          filter in the link; the module draws the real cards over it in the same instant. */
+      // The first time this phone opens the home page (the welcome's criterion, D-642): read before this visit writes
+      // its own marks (the list's copy, the carousels' hint), and kept for the session, so the reload a first visit may
+      // need (the flag-launched games) still knows it. A phone that only played a game from a shared link is still new here
+      try { if (!localStorage.getItem('juegos-de-salon:portada-foto') && !localStorage.getItem('juegos-de-salon:home-carousels')) sessionStorage.setItem('juegos-de-salon:home-first', '1'); } catch (_) { /* no storage: no welcome */ }
       // The carousels (lab flag home-carousels): what this phone last knew of the flag hides the filters at once
       try { if (localStorage.getItem('juegos-de-salon:home-carousels') === '1') document.documentElement.classList.add('carousels'); } catch (_) { /* no storage: the module decides */ }
       (function () {
