@@ -642,11 +642,15 @@
     // The games launched by a flag (D-517) are drawn from what this phone last saw of `flags/`: refresh it,
     // and if one came out (or went back) since, draw the list again once, so a launch shows on this visit
     // (or its ✨ Nuevo label started: a lab key holder already saw the game, D-556)
-    import('./assets/js/games.js').then(async ({ ALL_GAMES, launchChanges }) => {
+    import('./assets/js/games.js').then(async ({ ALL_GAMES, launchChanges, lanzado }) => {
       const { loadFlags, cachedFlags } = await import('./assets/js/flags.js');
       const before = cachedFlags();
       // Every game a flag launches, La Copa's and the manifest games (C-21): only SUELTOS left Derrape hidden on a first visit, 2026-12-05
-      const cambio = launchChanges(ALL_GAMES, before, await loadFlags());
+      const after = await loadFlags();
+      // `before` can already be the fresh flags when another module asked first and the answer was quick: then the
+      // list itself, drawn from none, says it is stale (a first visit kept the launched games hidden, 2026-12-11)
+      const { staleCatalogue } = await import('./assets/js/home-windows.js');
+      const cambio = launchChanges(ALL_GAMES, before, after) || staleCatalogue(ALL_GAMES, lanzado);
       if (!cambio) return;
       // At most once a session: a phone that cannot keep the answer would otherwise reload forever
       try { if (sessionStorage.getItem('juegos-de-salon:lanza-recarga')) return; sessionStorage.setItem('juegos-de-salon:lanza-recarga', '1'); } catch (_) { return; }

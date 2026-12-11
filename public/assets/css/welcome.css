@@ -1,0 +1,91 @@
+/* The first-visit welcome (welcome.js, flag `welcome`): «Bienvenidos a Juegos de Salón» in the splash's own
+   window (splash.css, `.splash--hero`), then the games as a row of cards to swipe. Loaded only when it opens.
+   On the tokens (D-533). */
+.welcome { gap: var(--s-16); }
+@media (max-height: 620px) {
+  .welcome { padding-top: var(--s-16); padding-bottom: var(--s-8); gap: var(--s-10); }
+  .welcome .splash-emoji { display: none; }
+}
+
+/* Its first screen: the site's points, one per row */
+.welcome-puntos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-8); text-align: left; }
+.welcome-puntos li {
+  display: flex; align-items: center; gap: var(--s-10); padding: var(--s-8) var(--s-12); border-radius: var(--r-14);
+  background: var(--glass); border: 1px solid var(--glass-border); font-weight: 800; font-size: var(--fs-100);
+}
+.welcome-puntos li > :first-child { font-size: var(--fs-140); line-height: 1; }
+
+/* Its second screen: a row of cards to swipe, each a game seen in play. No window: the cards float over the
+   darkened page, the one in the middle on stage and its neighbours peeking */
+/* One column as wide as the screen: without it the row's cards, all in a line, would set the width */
+.vitrina-capa { padding-left: 0; padding-right: 0; grid-template-columns: minmax(0, 1fr); }
+.vitrina {
+  position: relative; width: 100%; min-width: 0; max-height: 100%; display: flex; flex-direction: column; align-items: center;
+  gap: var(--s-10); color: var(--ink); text-align: center; animation: splashEntra 0.35s cubic-bezier(.2, .9, .3, 1.15) both;
+}
+.vitrina:focus { outline: none; }
+.splash-capa.sale .vitrina { animation: splashSale 0.18s ease-in both; }
+.vitrina-x { top: 0; }
+/* The title shares its line with the ✕: one line, clear of it on both sides */
+.vitrina-titulo { font-size: var(--fs-200); padding: var(--s-4) calc(44px + var(--s-16)) 0; }
+
+/* The kinds: one row that slides if it does not fit, the one chosen in yellow (.chip-btn.on) */
+.vitrina-tipos {
+  display: flex; gap: var(--s-8); max-width: 100%; box-sizing: border-box; padding: 0 var(--s-12); overflow-x: auto; scrollbar-width: none;
+}
+.vitrina-tipos::-webkit-scrollbar { display: none; }
+.vitrina-tipos .chip-btn { flex: none; background: rgb(var(--bg1-rgb) / 0.8); white-space: nowrap; }
+.vitrina-tipos .chip-btn.on { background: var(--yellow); color: var(--ink-on-yellow); }
+
+/* The row: it slides under the finger and stops with a card in the middle */
+.vitrina-fila {
+  --carta: min(76vw, 320px, 36dvh);
+  display: flex; gap: var(--s-12); width: 100%; box-sizing: border-box; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; padding: var(--s-4) calc(50% - var(--carta) / 2) var(--s-8); scrollbar-width: none;
+}
+.vitrina-fila::-webkit-scrollbar { display: none; }
+.vitrina-carta {
+  flex: none; width: var(--carta); scroll-snap-align: center; scroll-snap-stop: always; display: flex; flex-direction: column;
+  border-radius: var(--r-22); border: 2px solid var(--glass-border); overflow: hidden;
+  background: linear-gradient(180deg, rgb(var(--bg2-rgb) / 0.99), rgb(var(--bg1-rgb) / 0.99));
+  box-shadow: var(--shadow-panel); opacity: 0.55; transform: scale(0.94); transition: opacity 0.25s, transform 0.25s, border-color 0.25s;
+}
+.vitrina-carta.activa { opacity: 1; transform: none; border-color: rgb(var(--yellow-rgb) / 0.6); }
+/* The clip's screen: a square; a square or tall clip fills it, a wide one shows whole over its own picture, blurred */
+.vitrina-pantalla { position: relative; aspect-ratio: 1; background: var(--sp-pantalla); overflow: hidden; }
+.vitrina-clip { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.vitrina-pantalla--entera .vitrina-clip { object-fit: contain; }
+.vitrina-fondo { position: absolute; inset: calc(-1 * var(--s-24)); background-size: cover; background-position: center; filter: blur(14px) brightness(0.55); }
+/* A game with no clip yet: its icon, big, on the screen */
+.vitrina-icono { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--carta) * 0.42); line-height: 1; background: radial-gradient(circle at 50% 45%, rgb(var(--pink-rgb) / 0.28), transparent 70%); }
+.vitrina-cuerpo { display: flex; flex-direction: column; align-items: center; gap: var(--s-8); padding: var(--s-10) var(--s-12) var(--s-12); flex: 1; }
+.vitrina-nombre { margin: 0; font: 400 var(--fs-160) var(--font-display); letter-spacing: 0.04em; line-height: 1.05; color: var(--yellow); }
+.vitrina-frase {
+  margin: 0; font-size: var(--fs-85); line-height: 1.35; color: var(--muted); flex: 1;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; min-height: calc(3 * 1.35em);
+}
+.vitrina-datos { justify-content: center; }
+.vitrina-datos .chip { font-size: var(--fs-85); }
+.vitrina-carta .btn { min-height: 52px; padding-block: var(--s-10); }
+.vitrina-cuenta { margin: 0; font-weight: 800; font-size: var(--fs-85); color: var(--muted); font-variant-numeric: tabular-nums; }
+/* The dice for whoever cannot decide: cyan, the second choice beside every card's yellow Play */
+.vitrina-azar { gap: var(--s-6); }
+.vitrina .splash-luego { min-height: 44px; padding-block: 0; }
+
+@media (max-height: 700px) {
+  .vitrina { gap: var(--s-6); }
+  .vitrina-cuenta, .vitrina-datos { display: none; }
+  .vitrina-titulo { font-size: var(--fs-160); }
+  .vitrina-frase { -webkit-line-clamp: 2; min-height: calc(2 * 1.35em); }
+  .vitrina-cuerpo { padding: var(--s-8) var(--s-10) var(--s-10); gap: var(--s-6); }
+  .welcome-puntos { gap: var(--s-6); }
+  .welcome-puntos li { padding: var(--s-6) var(--s-10); font-size: var(--fs-90); }
+}
+@media (max-height: 620px) {
+  .vitrina-fila { --carta: min(76vw, 320px, 32dvh); }
+  .welcome .splash-lead { display: none; }
+  .welcome-puntos li { padding: var(--s-4) var(--s-10); font-size: var(--fs-85); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vitrina, .vitrina-carta { animation: none; transition: none; }
+}

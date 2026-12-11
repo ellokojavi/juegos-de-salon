@@ -1,9 +1,9 @@
-// node public/labs/welcome/clips.test.mjs
+// node public/assets/js/welcome-clips.test.mjs
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { clipsOf, cardsFor, ratioOf, EXTRA } from './clips.js';
-import { ALL_GAMES } from '../../assets/js/games.js';
+import { clipsOf, cardsFor, ratioOf, EXTRA } from './welcome-clips.js';
+import { ALL_GAMES } from './games.js';
 
 const PUBLIC = fileURLToPath(new URL('../../', import.meta.url));
 

@@ -1,11 +1,11 @@
 /**
- * PROTOTYPE (lab only, the owner 2026-12-11): the clip each game shows in the welcome's carousel.
+ * The clip each game shows in the first-visit welcome's row of games (welcome.js, flag `welcome`).
  *
  * No clip is made for this: they are the ones the splash campaigns already carry (splash.js, a game's
  * item with its `video`, `img` and `still`), so a game gets its card here the day its launch campaign is
  * written. Two games' clips sit outside an item and are named below. A game with no clip shows its icon.
  */
-import { CAMPAIGNS } from '../../assets/js/splash.js';
+import { CAMPAIGNS } from './splash.js';
 
 /** Clips that are not a campaign's game item: a teaser with no `game`, and a launch's own sequence. */
 export const EXTRA = {

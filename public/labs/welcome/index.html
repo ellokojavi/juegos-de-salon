@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="../../assets/css/base.css">
   <link rel="stylesheet" href="../../assets/css/splash.css">
   <link rel="stylesheet" href="../experiments.css">
+  <link rel="stylesheet" href="../../assets/css/welcome.css">
   <link rel="stylesheet" href="welcome.css">
   <style>
     /* The prototype (the owner, 2026-12-11): the real home page behind, as a newcomer finds it, and the welcome over it */
@@ -32,7 +33,7 @@
       <option value="es">ES</option><option value="en">EN</option><option value="pt">PT</option>
     </select>
     <select id="variante" aria-label="Variante">
-      <option value="dice">🎲 Dado</option><option value="carousel">🎞 Carrusel</option>
+      <option value="carousel">🎞 Carrusel</option><option value="dice">🎲 Dado</option>
     </select>
     <button type="button" id="ver">▶ Ver de nuevo</button>
   </div>
@@ -41,19 +42,18 @@
     // The catalogue reads which games are out from the flags this phone last saw (games.js, D-517): a phone
     // that never visited has none, so they are fetched before the catalogue is loaded
     await loadFlags();
-    const [{ showWelcome }, { showCarousel }, { clipsOf, cardsFor }, { ALL_GAMES, TIPOS, POPULARIDAD }, { param }] = await Promise.all([
-      import('./welcome.js'), import('./carousel.js'), import('./clips.js'), import('../../assets/js/games.js'), import('../../assets/js/parametros.js')]);
+    const [{ showWelcome: showDice }, { showWelcome }, { ALL_GAMES, TIPOS, POPULARIDAD }, { param }] = await Promise.all([
+      import('./welcome.js'), import('../../assets/js/welcome.js'), import('../../assets/js/games.js'), import('../../assets/js/parametros.js')]);
     const barra = document.getElementById('barra'), frame = document.querySelector('iframe');
     const idioma = document.getElementById('idioma'), variante = document.getElementById('variante');
-    // The two variants (the owner, 2026-12-11): the dice after two questions, or the carousel of clips; `?variant=carousel` opens on the second
-    if (param('variant') === 'carousel') variante.value = 'carousel';
+    // The two variants (the owner, 2026-12-11): the row of games (the one behind the flag `welcome`), or the dice after two questions; `?variant=dice` opens on the second
+    if (param('variant') === 'dice') variante.value = 'dice';
     if (['en', 'pt'].includes(param('lang'))) idioma.value = param('lang');
     const ver = () => {
       barra.hidden = true;
-      const lang = idioma.value, base = '../../', clips = clipsOf();
-      const shown = variante.value === 'carousel'
-        ? showCarousel({ cards: cardsFor(ALL_GAMES, clips, POPULARIDAD), clips, games: ALL_GAMES, types: TIPOS, lang, base })
-        : showWelcome({ games: ALL_GAMES, types: TIPOS, popularity: POPULARIDAD, lang, base });
+      const lang = idioma.value;
+      const shown = variante.value === 'carousel' ? showWelcome({ lang })
+        : showDice({ games: ALL_GAMES, types: TIPOS, popularity: POPULARIDAD, lang, base: '../../' });
       // 'play' and 'dice' leave for a game: the bar stays hidden
       shown.then(how => { if (how === 'close') barra.hidden = false; });
     };

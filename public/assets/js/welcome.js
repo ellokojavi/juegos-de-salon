@@ -1,26 +1,34 @@
 /**
- * PROTOTYPE (lab only, the owner 2026-12-11): the welcome's second variant, to browse by eye instead of
- * answering questions (welcome.js is the first). Nothing here is wired to the home page yet.
+ * The first-visit welcome (the owner, 2026-12-11), behind the flag `welcome`: what a phone that has never
+ * been here sees on the home page in place of a campaign's splash (home-windows.js opens it, once). A
+ * newcomer does not know what the site is, and a splash about one game among thirty does not say.
  *
  * Two screens over the page:
  *
  *   1. «Bienvenidos a Juegos de Salón»: what the site is, in a line and four points (how many games, how
  *      short, alone or with friends, free and with no account), and one button to the games.
  *   2. The games, a row of cards that slides under the finger: each card is a game seen in play (its clip,
- *      the one its launch campaign already has, clips.js; a game with no clip yet shows its icon), its
- *      name, its line and Play. Only the card in the middle plays its clip; its neighbours peek from both
- *      sides, so it reads as something to swipe. Over the row, the kinds of game narrow it (the owner:
- *      thirty clips in a row tire, a kind leaves a handful); under it, «Juego al azar» throws the home
- *      page's own dice (azar.js) among the games of the kind chosen, for whoever cannot decide.
+ *      welcome-clips.js; a game with no clip yet shows its icon), its name, its line and Play, which opens
+ *      the game's cover. Only the card in the middle plays its clip; its neighbours peek from both sides,
+ *      so it reads as something to swipe. Over the row, the kinds of game narrow it (thirty clips in a row
+ *      tire, a kind leaves a handful); under it, «Juego al azar» throws the home page's own dice (azar.js)
+ *      among the games of the kind chosen, for whoever cannot decide.
  *
  * ✕, Escape, a tap outside and the link under each screen close it at any time.
  * Reduced motion: no clip plays, each card shows its still.
  */
-import { el } from '../../assets/js/ui.js';
-import { gameIcon } from '../../assets/js/game-icon.js';
-import { tirar, alAzar, TEXTOS as AZAR } from '../../assets/js/azar.js';
-import { roundDown } from './welcome.js';
-import { ratioOf } from './clips.js';
+import { el } from './ui.js';
+import { gameIcon } from './game-icon.js';
+import { tirar, alAzar, TEXTOS as AZAR } from './azar.js';
+import { ALL_GAMES, TIPOS, POPULARIDAD } from './games.js';
+import { clipsOf, cardsFor, ratioOf } from './welcome-clips.js';
+import { loadCss } from './load-css.js';
+
+/** The site's root, from this file's own address: where a game's `path` and a clip's start. */
+const ROOT = typeof document === 'undefined' ? '' : new URL('../../', import.meta.url).href;
+
+/** «More than N games»: the games on offer, rounded down to a five the count is over (29 → 25, 30 → 25). */
+export const roundDown = n => Math.max(5, Math.floor((n - 1) / 5) * 5);
 
 export const TEXT = {
   es: {
@@ -53,13 +61,15 @@ export const TEXT = {
 const WIDE = 1.25;
 
 /**
- * Opens the welcome over the page. `cards` are the games to show, in order, `clips` their clips (a game
- * with none shows its icon), `games` the whole catalogue (for the count) and `types` the kinds (TIPOS);
- * `base` goes before a game's `path` and a clip's. `intro: false` opens on the games. Resolves 'play'
- * (a card's Play), 'dice' (the dice was thrown and the game opens by itself) or 'close'.
+ * Opens the welcome over the page, once its styles are in. `intro: false` opens on the games. Resolves
+ * 'play' (a card's Play), 'dice' (the dice was thrown and the game opens by itself) or 'close'.
+ * The games, their kinds and their order are the catalogue's (games.js); the arguments are for the tests.
  */
-export function showCarousel({ cards, clips, games, types, lang = 'es', base = '', intro = true } = {}) {
-  if (document.querySelector('.splash-capa')) return Promise.resolve('close');
+export async function showWelcome({ lang = 'es', intro = true, base = ROOT, games = ALL_GAMES, types = TIPOS, clips = clipsOf(), cards = cardsFor(games, clips, POPULARIDAD) } = {}) {
+  if (document.querySelector('.splash-capa')) return 'close';
+  // Both sheets in before anything is drawn: the window is the splash's, the row is its own
+  await Promise.all([loadCss(`${ROOT}assets/css/splash.css`), loadCss(`${ROOT}assets/css/welcome.css`)]);
+  if (document.querySelector('.splash-capa')) return 'close';
   const T = TEXT[lang] || TEXT.es;
   const name = o => (o && typeof o === 'object' ? o[lang] || o.es || '' : o || '');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -2,7 +2,7 @@
 // page, says what the site is, asks who plays and what kind of game, and the dice lands on ONE game with
 // Play; «Otra opción» rolls another, ‹ Atrás goes back, ✕ closes. Measured at 390, 502 (the owner's phone)
 // and 320 px: the window fits the screen without scrolling inside, and no option is under 44 px.
-// Its second variant (`?variant=carousel`): «Bienvenidos a Juegos de Salón», then a row of cards to swipe, each a game's
+// The variant behind the flag `welcome` (assets/js/welcome.js, the page's default; the dice is `?variant=dice`): «Bienvenidos a Juegos de Salón», then a row of cards to swipe, each a game's
 // clip with its name and Play; the kinds narrow the row and «Juego al azar» throws the home page's dice.
 // Prints ✗ if anything fails.
 import { output } from '../output.mjs';
@@ -24,7 +24,7 @@ const fits = async (w, what) => {
 
 for (const [w, h] of [[390, 760], [502, 1010], [320, 568]]) {
   await b.resize(w, h);
-  await b.go(`${SITE}/labs/welcome/`, 800);
+  await b.go(`${SITE}/labs/welcome/?variant=dice`, 800);
   ok(await b.until(`document.querySelectorAll('.welcome .welcome-opcion').length === 2`, 8000), `${w} px: the welcome opens with its two answers`);
   await b.settle();
   const lead = await ev(`document.querySelector('.welcome .splash-lead').textContent`);
@@ -79,7 +79,7 @@ const fitsBox = async (sel, w, what) => {
 };
 for (const [w, h] of [[390, 760], [390, 664], [502, 1010], [320, 568]]) {
   await b.resize(w, h);
-  await b.go(`${SITE}/labs/welcome/?variant=carousel`, 800);
+  await b.go(`${SITE}/labs/welcome/`, 800);
   ok(await b.until(`document.querySelectorAll('.welcome .welcome-puntos li').length === 4`, 8000), `${w} × ${h}: the welcome opens with the site's four points`);
   await b.settle();
   const title = await ev(`document.querySelector('.welcome .splash-titulo').textContent`);
@@ -108,7 +108,7 @@ for (const [w, h] of [[390, 760], [390, 664], [502, 1010], [320, 568]]) {
   ok(await b.until(`document.querySelectorAll('.vitrina-carta')[1].classList.contains('activa')`, 3000), 'after a swipe the next card is on stage');
   ok(await ev(`document.querySelector('.vitrina-carta video').paused`), 'and the first clip stops');
   const href = await ev(`document.querySelector('.vitrina-carta.activa a.btn').getAttribute('href')`);
-  ok(/^\.\.\/\.\.\/[a-z-]+\/$/.test(href), `its Play opens the game (${href})`);
+  ok(/^https?:\/\/[^/]+\/[a-z-]+\/$/.test(href), `its Play opens the game's cover (${href})`);
 
   // A kind narrows the row to its games, back at the first; a game with no clip shows its icon
   await click('.vitrina-tipos .chip-btn[data-kind="words"]');
