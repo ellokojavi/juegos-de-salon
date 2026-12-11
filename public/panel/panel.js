@@ -1996,6 +1996,8 @@ function vistaTimeline(now) {
     return el('p', { class: 'dia-grupo' }, fechaLabel(Date.parse(`${day}T12:00:00Z`)), partes.length ? el('span', { class: 'dia-totales' }, ...partes) : null);
   };
   const total = todos.filter(e => kinds.has(e.kind)).length;
+  // Active users in the selected range: unique browsers, the same count as 🌎 Users (D-349)
+  const u = usuarios(ptDays(), r), ua = usuarios(ptDays(), a);
   const totalA = antes.filter(e => kinds.has(e.kind)).length;
   const csv = () => enLista.map(e => ({ date: e.day, time: horaLabel(e.at), kind: e.kind, who: e.who.map(w => w.name || 'Someone').join(' + '),
     game: e.game || '', cup: e.cup?.name || '', campaign: e.campaign || '', detail: frase(e)[1] || '' }));
@@ -2003,6 +2005,7 @@ function vistaTimeline(now) {
   return [
     ...titulo(`🕑 Timeline · ${tituloRango()}`, `Finished games, cups, feedback and campaigns seen. ${ZONA_NOMBRE}.`),
     el('div', { class: 'tiles' },
+      tile(u.rango || '—', '👥 active users', { href: ir('usuarios'), cambio: u.rango ? vs(u.rango, ua.rango) : undefined, info: 'unique browsers in the range' }),
       tile(total, `⭐ key events${kinds.size < KINDS.length ? ' (filtered)' : ''}`, { cambio: vs(total, totalA), info: `${n(evs.filter(e => GAME_KINDS.includes(e.kind)).length)} games finished` }),
       ...KINDS.map(k => tile(cuenta[k], `${KIND[k][0]} ${KIND[k][1]}`, { onClick: () => alternar(k), pressed: kinds.has(k), cambio: vs(cuenta[k], cuentaA[k]) }))),
     el('p', { class: 'muted small' }, 'Tap a kind to see only it; tap more to add them; tap the last one again to see them all.'),
