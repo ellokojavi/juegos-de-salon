@@ -6,14 +6,16 @@
 // its own lab key (`e2e-live`, D-629: a lab game opens), runs a check and takes a screenshot.
 //
 //   node tools/agents/live-look.mjs <path> [--pr <n>] [--text "<words>" | --until "<js>"] [--do "<js>"] [--shot <name>]
-//                                          [--width 390] [--height <px>] [--wait <minutes>]
+//                                          [--width 390] [--height <px>] [--wait <minutes>] [--within <seconds>]
 //
 //   <path>     the page, from the site's root: /drift/, /?splash=x …
 //   --pr n     first wait (up to --wait minutes, default 25) until the live site's release holds PR n's merge
 //   --text     the words that show the change, waited for in the page's text (the plain way to give --until)
-//   --until    a page expression that must turn true within 20 s (default: the page has loaded); with --pr
+//   --until    a page expression that must turn true within --within seconds (default 20; the page has loaded); with --pr
 //              the release already proves the code is there: never re-fetch a file here, only what the player sees
 //              a page without its own release mark (a bridge that only redirects) is compared by the home page's
+//   --within   how long --until may take, s (default 20): a sequence that plays before what shows the change, as a
+//              launch splash's last screen (~25 s), needs more; 20 s cut Fotón's splash short on 2026-12-12
 //   --do       a page expression run after it (awaited), its value printed: drive to where the change shows
 //   --shot     the screenshot's name: /tmp/live-look/<name>.png (default: the path's)
 //   --height   the window's height, px (default: a phone upright, 2.16 × the width); `--width 844 --height 390`
@@ -31,10 +33,10 @@ export const SITE = 'https://juegosdesalon.cl';
 
 /** The arguments: the path and the options (`--x value`). */
 export function parse(argv) {
-  const o = { path: null, pr: null, until: "document.readyState === 'complete'", do: null, shot: null, width: 390, height: null, wait: 25 };
+  const o = { path: null, pr: null, until: "document.readyState === 'complete'", do: null, shot: null, width: 390, height: null, wait: 25, within: 20 };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a.startsWith('--')) { const k = a.slice(2), v = argv[++i]; o[k] = ['pr', 'width', 'height', 'wait'].includes(k) ? Number(v) : v; } else o.path = a;
+    if (a.startsWith('--')) { const k = a.slice(2), v = argv[++i]; o[k] = ['pr', 'width', 'height', 'wait', 'within'].includes(k) ? Number(v) : v; } else o.path = a;
   }
   if (o.path && !o.path.startsWith('/')) o.path = '/' + o.path;
   // --text: the plain words that show the change, waited for in the page's text. --until is JavaScript,
@@ -92,7 +94,7 @@ async function main() {
   let ok = false, said = '';
   try {
     await b.go(url);
-    ok = await b.until(o.until, 20000);
+    ok = await b.until(o.until, o.within * 1000);
     // --until given a text instead of a page expression never turns true and never says why (Espejos, 2026-12-08)
     if (!ok) {
       const why = await b.evaluate(`(() => { try { new Function('return (' + ${JSON.stringify(o.until)} + ')')(); return ''; } catch (e) { return /^(Syntax|Reference)Error$/.test(e.name) ? e.name + ': ' + e.message : ''; } })()`).catch(() => '');

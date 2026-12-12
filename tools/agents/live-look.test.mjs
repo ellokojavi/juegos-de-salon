@@ -13,6 +13,8 @@ assert.equal(releaseOf('<html><script>location.replace(\'../photon/\')</script><
 assert.equal(releaseOf('<meta name="release" content="2026.12.8-aaaaaaa">', '<meta name="release" content="2026.12.8-bbbbbbb">'), 'aaaaaaa');
 assert.equal(parse(['/panel/', '--text', 'active users']).until, 'document.body.innerText.includes("active users")', '--text waits for the words in the page');
 assert.equal('text' in parse(['/', '--text', 'x']), false, '--text leaves only --until behind');
+assert.equal(parse(['/']).within, 20, '--until waits 20 s by default');
+assert.equal(parse(['/labs/photon/launch/', '--within', '45']).within, 45, '--within gives a long sequence more time');
 const side = parse(['/drift/', '--width', '844', '--height', '390']);
 assert.deepEqual([side.width, side.height], [844, 390], 'a page seen sideways');
 assert.equal(o.height, null, 'by default, upright (2.16 × the width)');
