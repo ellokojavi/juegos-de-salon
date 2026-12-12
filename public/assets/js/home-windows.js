@@ -25,6 +25,7 @@ import { dueCup, startRecap, MINE_KEY, SEEN_KEY as CUP_SEEN_KEY } from './recap.
 import { dueSeason, DAILY_KEY, SEASON_SEEN_KEY, localDate } from './daily-recap.js';
 import { INSTALAR_NO_KEY, pasosDe, globoInstalar, pospuesto } from './instalar.js';
 import { param, tiene } from './parametros.js';
+import { returnEvents, welcomeChanges, WELCOME_DAY_KEY, WELCOME_BACK_KEY } from './welcome-measure.js';
 
 /** The order, first wins. A new window the home page opens on its own goes in here. */
 export const PRIORITY = ['welcome', 'recap', 'splash', 'install'];
@@ -98,6 +99,22 @@ export function candidates(pending) {
  */
 export const staleCatalogue = (games, launched) => games.some(g => g.lanza && !!g.oculto === !!launched(g.lanza));
 
+const automated0 = search => tiene('test', search) || globalThis.navigator?.webdriver === true;
+
+/** Counts a welcomed phone's return (welcome-measure.js `returnEvents`), once. Never throws, never waits. */
+function countReturn(now = Date.now()) {
+  try {
+    const ls = globalThis.localStorage;
+    const events = returnEvents(ls?.getItem(WELCOME_DAY_KEY), ls?.getItem(WELCOME_BACK_KEY), localDate(now));
+    if (!events.length) return;
+    ls.setItem(WELCOME_BACK_KEY, '1');
+    Promise.all([import('./transport/stats.js'), import('./transport/cleanup.js')]).then(([st, cl]) => {
+      const s = st.stats();
+      return s.api.patch(st.dayPath(s.fp.env, cl.dayOf(now)), welcomeChanges(events));
+    }).catch(() => {});
+  } catch (_) { /* best effort */ }
+}
+
 /**
  * What the home page calls once it has drawn. `T`, `url` and `tap` are the install bubble's.
  */
@@ -112,6 +129,8 @@ export async function startHomeWindows({ lang = 'es', T, url, tap, search = glob
   // never yields to a recap this phone has pending (the panel's 👁 Preview, D-454)
   if (param('splash', search) !== null) { startSplash({ lang, search }); return; }
   if (param('recap', search) !== null) { recap(); return; }
+  // A welcomed phone back on a later day (D-645): counted once, on its first home page visit after the day it was welcomed
+  if (!automated0(search)) countReturn();
   // The welcome behind its flag (lab: #seccion-welcome). `?welcome` shows it on any phone that has the flag on,
   // without marking it: the owner's phone is never a newcomer's
   const welcome = await flag('welcome').catch(() => false);

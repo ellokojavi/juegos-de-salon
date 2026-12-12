@@ -147,3 +147,30 @@ console.log('✓ campaigns: exact moments');
   const { CAMPAIGNS } = await import('../assets/js/splash.js');
   assert.ok(!CAMPAIGNS[WELCOME_CAMPAIGN], 'no splash campaign takes the welcome\'s id');
 }
+
+// 👋 The welcome's account (D-645): the funnel of the new phones reached, where they leave, how they choose, and hints only with enough data
+{
+  const { welcomeStats, MIN_WELCOMED } = await import('./campaigns.js');
+  assert.equal(welcomeStats({}, { from: 1, to: 3 }), null, 'nothing counted: no account');
+  const day = (reach, w = {}, c = {}) => ({ splash: { welcome: { reach, shown: reach, ...c } }, welcome: w });
+  const few = welcomeStats({ 1: day(10, { browse: 6, skip: 4, card: 2, dice: 1, look3: 3 }, { start: 3, finish: 2 }) }, { from: 1, to: 1 });
+  assert.equal(few.enough, false);
+  assert.deepEqual(few.hints, [], 'too few new players: no hint');
+  assert.equal(few.funnel[1][3], 0.6, 'went on to the games, of the phones reached');
+  const many = welcomeStats({
+    1: day(30, { browse: 12, skip: 18, leave: 6, card: 4, dice: 6, look1: 2, look2: 4, look3: 10, rows: { dexterity: 5, logic: 2 }, games: { stick: 3, tango: 1 }, back: 3, next: 2 }, { start: 8, finish: 3, t0: 20, t1: 6, t2: 4 }),
+    2: day(10, {}, {}),
+  }, { from: 1, to: 2 });
+  assert.equal(many.reach, 40);
+  assert.equal(many.enough, true);
+  assert.equal(many.chose, 10);
+  assert.equal(many.diceShare, 0.6);
+  assert.deepEqual(many.rows[0], ['dexterity', 5], 'rows, most used first');
+  assert.deepEqual(many.games[0], ['stick', 3]);
+  assert.equal(many.looks[2].rate, 10 / 16);
+  assert.ok(many.hints.some(h => /introduction: try a shorter/.test(h)), 'closed on the introduction');
+  assert.ok(many.hints.some(h => /6 cards or more/.test(h)), 'looked at many cards');
+  assert.ok(many.hints.some(h => /🎲: letting the dice/.test(h)), 'the dice chose most');
+  assert.ok(many.hints.some(h => /within 3 s/.test(h)), 'left the introduction fast');
+  assert.equal(MIN_WELCOMED, 30);
+}

@@ -37,7 +37,7 @@ import { keyEvents, periods as periodosClave, periodOf, byHour, countKinds, KIND
 import { feedbackRows, countStages, STAGES, FILTERS } from './feedback.js';
 import { CAMPAIGNS, ACTIVE as SPLASH_ACTIVE, REGULARS, splashHealth } from '../assets/js/splash.js';
 import { TEXTS as SUPPORT_TEXTS } from '../assets/js/support.js';
-import { WELCOME_CAMPAIGN } from './campaigns.js';
+import { WELCOME_CAMPAIGN, welcomeStats, MIN_WELCOMED } from './campaigns.js';
 import { dayOf as diaDe, toLocalInput, checkPick, switches, status as campaignStatus, overlaps, move, archive, toRemote, cleanLabel, span, todayOf, dayPlus, campaignStats, supportStats, EARLY_DAYS, skinRows, skinToRemote } from './campaigns.js';
 import { TEMPLATES as SKINS } from '../assets/season/templates.js';
 import { stateOf as flagState, flag } from '../assets/js/flags.js';
@@ -2236,6 +2236,43 @@ function tarjetaBienvenida() {
       el('a', { class: 'campana-preview', href: '../?welcome', target: '_blank', rel: 'noopener' }, 'Live Preview 🔎')));
 }
 
+/**
+ * 👋 How new players use the welcome (D-645): where they leave it, how they choose a game, which rows and games they
+ * pick and whether they come back, in the panel's range, with what the numbers suggest trying (campaigns.js
+ * welcomeStats). Under the welcome's card; its campaign numbers are also in «How they did» with the others.
+ */
+const WELCOME_ROWS = { popular: '🔥 Popular', new: '✨ New', friends: '👥 Solo or with friends', dexterity: '🤹 Dexterity', logic: '🧩 Logic', trivia: '🧠 Trivia', words: '🔤 Words', tabletop: '🎲 Dice' };
+function bloqueBienvenidaUso() {
+  const c = welcomeStats(ptDays(), rangeOf(S.range));
+  const nota = `${tituloRango()}. Rates are of the new players who saw it, unless they say otherwise; its counters keep their UTC day, and a return counts on the day the phone came back. Only a newcomer's real welcome counts, never ?welcome.`;
+  if (!c) return bloque('👋 How new players use it', nota, el('p', { class: 'empty' }, S.daysLoaded ? 'No new player was welcomed in this range.' : 'Loading…'));
+  const pct = x => (x === null || x === undefined ? '—' : tasa(x));
+  const maxF = Math.max(1, ...c.funnel.map(f => f[2]));
+  const embudo = c.funnel.map(([k, label, v, r]) => bar(label, [seg(k === 'back' ? 'var(--cyan)' : C_PLAY, v)], maxF, { cifra: v, detail: k === 'reach' ? '' : pct(r) }));
+  const maxL = Math.max(1, ...c.looks.map(l => l.n));
+  const miran = c.looks.map(l => bar(l.label, [seg(C_REST, l.n)], maxL, { cifra: l.n, detail: pct(l.rate) }));
+  const maxR = Math.max(1, ...c.rows.map(r => r[1]));
+  const filas = c.rows.map(([id, v]) => bar(WELCOME_ROWS[id] || id, [seg(C_PLAY, v)], maxR, { cifra: v }));
+  const maxG = Math.max(1, ...c.games.map(g => g[1]));
+  const juegos = c.games.slice(0, 8).map(([id, v]) => bar(gameLabel(id), [seg(C_PLAY, v)], maxG, { cifra: v }));
+  const sub = (t, ...x) => [el('h4', { class: 'bienvenida-sub' }, t), ...x];
+  return conCsv(bloque('👋 How new players use it', nota,
+    c.enough ? null : el('p', { class: 'campanas-cruce' }, `⚠️ Only ${n(c.base)} new ${c.base === 1 ? 'player' : 'players'} so far: read the rates as a direction, not a result (from ${MIN_WELCOMED} on they settle, and the suggestions below appear).`),
+    el('div', { class: 'tiles' },
+      tile(c.reach, 'new players welcomed', { info: `${n(c.shown)} times shown` }),
+      tile(pct(c.skipRate), `closed on the introduction · ${n(c.skip)}`, { info: 'of new players, before seeing the games' }),
+      tile(pct(c.leaveRate), `left the games without choosing · ${n(c.leave)}`, { info: 'of those who went on to the games' }),
+      tile(pct(c.diceShare), `chose by 🎲 · ${n(c.dice)}`, { info: `of the ${n(c.chose)} games chosen; the rest by a card` }),
+      tile(pct(c.finishOfChose), `finished a game after choosing · ${n(c.finish)}`, { info: `of the ${n(c.chose)} choices; within 2 h, in the same tab` }),
+      tile(pct(c.nextRate), `back the next day · ${n(c.next)}`, { info: `of new players; ${n(c.back)} back on any later day` })),
+    ...sub('From seeing it to finishing a game', lista(embudo, 'Nothing yet.', 'bars')),
+    ...sub('Cards looked at before choosing or leaving', el('p', { class: 'muted small' }, 'Many cards before a choice is the analysis paralysis to watch for.'), lista(miran, 'Nothing yet.', 'bars')),
+    ...sub('Rows they filtered by', lista(filas, 'No row picked yet: they stayed on «All».', 'bars')),
+    ...sub('Games they chose', lista(juegos, 'No game chosen yet.', 'bars')),
+    ...sub('What it suggests', c.hints.length ? el('ul', { class: 'bienvenida-pistas' }, c.hints.map(h => el('li', {}, h))) : el('p', { class: 'muted small' }, c.enough ? 'Nothing stands out: no step loses most of them.' : 'Waiting for enough new players.'))),
+  'welcome', () => c.series.map(r => ({ day: new Date(r.day * DAY).toISOString().slice(0, 10), ...Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'day')) })));
+}
+
 const PRESETS = [[7, '1 week'], [14, '2 weeks'], [30, '1 month']];
 function vistaSplash(today) {
   const todas = switches({ remote: S.splash, active: SPLASH_ACTIVE, campaigns: CAMPAIGNS });
@@ -2354,7 +2391,7 @@ function vistaSplash(today) {
 
   return [
     el('p', { class: 'muted small' }, 'The splash over the home page. Each player sees a campaign once; with several on, one per visit, top first. New campaigns are made by asking Claude; here they are switched, dated, ordered and renamed (✏️, only you see the name).'),
-    resumen, tarjetaBienvenida(), tira, bloqueResultados([{ id: WELCOME_CAMPAIGN }, ...todas]), tarjetas,
+    resumen, tarjetaBienvenida(), bloqueBienvenidaUso(), tira, bloqueResultados([{ id: WELCOME_CAMPAIGN }, ...todas]), tarjetas,
     archivadas.length ? el('section', { class: 'campanas-archivadas', 'aria-label': 'Archived campaigns' },
       el('h3', {}, `🗄️ Archived (${archivadas.length})`),
       el('p', { class: 'muted small' }, 'Off for good and out of the queue. Tap one to preview it; bring it back to switch it on again, and it returns off, at the end of the list.')) : null,
@@ -2516,7 +2553,7 @@ function vistaCampanas(now) {
   const skinViva = skinRows({ remote: S.controls?.skins, templates: SKINS, today }).filter(s => s.status === 'live');
   const funciones = Object.entries(FUNCIONES).map(([id, f]) => [f, f.parts.filter(([p]) => S.controls?.features?.[id]?.[p] !== false).length]);
   const TABS = [
-    ['splash', '📣 Splash screens', splashVivas ? `${splashVivas} showing` : 'none showing'],
+    ['splash', '📣 Splash screens', [flagState(S.flags || {}, WELCOME_CAMPAIGN) === 'all' ? '👋 welcome' : null, splashVivas ? `${splashVivas} showing` : (flagState(S.flags || {}, WELCOME_CAMPAIGN) === 'all' ? null : 'none showing')].filter(Boolean).join(' + ')],
     ['features', '🧩 Site features', funciones.map(([f, k]) => `${f.emoji} ${k ? 'on' : 'off'}`).join(' · ')],
     ['skins', '🎨 Site skins', skinViva.length ? skinViva.map(s => `${SKINS[s.id].icon?.emoji || '🎨'} on`).join(' · ') : 'none on'],
   ];
