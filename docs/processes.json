@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "2f48ffedc2df1ba51363e29d34a1fdd0327a18e8",
+  "checkedUpTo": "7208e4f88c097cd204af1764132601c9e71d94e0",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -1651,6 +1651,30 @@
       "signatures": [
         "3d02ee88fd"
       ]
+    },
+    {
+      "key": "lab-prototype-blank-smoke",
+      "what": "CI end-to-end: smoke.mjs · ✗ /labs/photon/launch is blank (1 characters of text)",
+      "seen": [
+        {
+          "date": "2026-12-09T22:22:56.657Z",
+          "what": "#2275 end-to-end: smoke.mjs",
+          "commit": "0ded8ff1d0e37f4f67dc6368be29f560edfa6ac9"
+        },
+        {
+          "date": "2026-12-11T12:59:55.745Z",
+          "what": "#2304 end-to-end: smoke.mjs",
+          "commit": "ce18e4ccb022d960a59f84210308822db7283098"
+        }
+      ],
+      "mechanism": {
+        "date": "2026-12-12",
+        "what": "smoke.mjs gives a still-blank page 4 s more before calling it blank, and Fotón's launch prototype starts when its frame already loaded from cache (a2b632a, #2304); its own smoke run is the test",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2304"
+      },
+      "signatures": [
+        "6a91ced56b"
+      ]
     }
   ],
   "mechanisms": [
@@ -1977,6 +2001,12 @@
       "key": "decision-sin-marcar-corregida",
       "what": "Already stopped: document.mjs's Status check (a Relation that amends or replaces names the other's Status) runs in push-guard and document.test.mjs; the 2026-12-02 sighting was prose in a game doc, which the documentation round reads",
       "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2287"
+    },
+    {
+      "date": "2026-12-12",
+      "key": "lab-prototype-blank-smoke",
+      "what": "smoke.mjs gives a still-blank page 4 s more before calling it blank, and Fotón's launch prototype starts when its frame already loaded from cache (a2b632a, #2304); its own smoke run is the test",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2304"
     }
   ],
   "queueDone": [
@@ -1997,12 +2027,12 @@
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-12-11",
-      "to": "2f48ffedc2df1ba51363e29d34a1fdd0327a18e8"
+      "date": "2026-12-12",
+      "to": "7208e4f88c097cd204af1764132601c9e71d94e0"
     },
     "usability": {
-      "date": "2026-12-11",
-      "to": "2f48ffedc2df1ba51363e29d34a1fdd0327a18e8"
+      "date": "2026-12-12",
+      "to": "7208e4f88c097cd204af1764132601c9e71d94e0"
     },
     "ideas": {
       "date": "2026-12-03",
@@ -2405,6 +2435,14 @@
       "issue": null,
       "pr": null,
       "note": "Dispatched documentation (#2303, nothing to document) and usability (no fix; Agentes result header pill cut at 390 px, unfixed); collected 18 entries; flags snapshot refreshed (drift-championship, solo-result-compact, sudoku-small-phone → all); durations remeasured, groups green (597 s longest); pull_request_target startup failures stopped after 12-09"
+    },
+    {
+      "date": "2026-12-12",
+      "from": "2f48ffedc2df1ba51363e29d34a1fdd0327a18e8",
+      "to": "7208e4f88c097cd204af1764132601c9e71d94e0",
+      "issue": null,
+      "pr": null,
+      "note": "Dispatched documentation (#2317, e2e README only) and usability; collected 12 entries; flags snapshot refreshed (welcome → all) and its held-off row dropped; durations remeasured; smoke blank-page signature promoted, its mechanism already in #2304"
     }
   ],
   "ownerDecisions": [

@@ -1,5 +1,49 @@
 # Changelog
 
+## 1.76.15 — 2026-12-11
+- **The end-to-end tests see the flags players see**: a flag the owner turns on for all can no longer stay held off in `tools/e2e/flags-held.json`, where every script tested a site no player sees (the cause of the squeezed Uno al día ticket on the solo results, PR 2315). The 16 held off from before are listed in `docs/flags-held-debt.json`, which only shrinks.
+
+## 1.76.14 — 2026-12-11
+- **Solo results of Línea Relámpago, Toque y Fama and Ahorcado: Uno al día's ticket is full width again**, under «Cambiar modo» and «Volver al menú». The ticket sat inside the exits' half of that row, squeezed to a narrow column, and stretched «Cambiar modo» into a tall oval. `solo-result-compact.mjs` now plays those results with both flags on, as production has them.
+
+## 1.76.13 — 2026-12-11
+- **Tools**: `live-look.mjs --text "<words>"` waits for the words that show a change on the live page (`--until` stays the JavaScript way); its header says how to see the owner's signed-in panel with seeded data.
+
+## 1.76.12 — 2026-12-11
+- **Fotón (lab): room round the title on the cover.** The title sits a little further from the board above it and the tagline below it; on a short phone the room stays with Empezar.
+
+## 1.76.11 — 2026-12-11
+- **Panel**: 🕑 Timeline opens with a 👥 active users card for the selected range (unique browsers, the same count as 🌎 Users), with its change against the previous range; tapping it opens Users.
+
+## 1.76.10 — 2026-12-11
+- **Every new game joins the first-visit welcome** (D-644): it shows up under the filter of its home page row by itself, and a test stops a game that leaves the lab without its clip of real play; the launch checklist and `launch-check.mjs` say so.
+- **Panel: the first-visit welcome is an always-on campaign in 📣 Campaigns**, with its state (its flag), «Permanent», who sees it (only new players, on their first visit to the home page) and its place before any campaign; its numbers (reach, taps, closes, games started and finished) sit in «How they did» with the others, and the timeline names it. Counted only on a newcomer's real welcome.
+
+## 1.76.9 — 2026-12-11
+- **Lab: the first-visit welcome on the home page, behind the flag `welcome`.** A phone that has never been here gets «Bienvenido a Juegos de Salón» (what the site is, then the games as a row of clips to swipe, the kinds to narrow it and the dice) in place of a campaign's splash, once; `/?welcome` shows it on demand. Off for players until the owner turns it on in `/labs/`.
+- **A first visit no longer misses the games launched by a flag**: when the phone's first flags arrived before the home page compared them, the list stayed without those games until the next visit.
+- **Lab: the welcome's filters are the home page's rows** (Populares, Nuevos, Solo o con amigos, Destreza, Lógica, Cultura), with the same names and games (D-643), and every game plays a clip of real play from the middle of a game in it (twenty new takes; none shows a game's end).
+- **Lab: «Bienvenido a Juegos de Salón»**, and its four points drawn anew, in looks to compare side by side at `/labs/welcome/points/`; the welcome shows «Más de 25 juegos» in tornasol over three small tiles (C3, the owner's choice); `?points=<look>` shows one in the welcome.
+- **Lab: the welcome's filters are all in sight**, on two or three lines, instead of a row that slides; on a short phone the card's clip gets wider than tall to make room.
+- **A stylesheet a page adds as it runs now carries the release in its address** (`loadCss`): after a release, a browser or the CDN could keep serving the old one for up to ten minutes.
+- **Lab: the welcome comes on the phone's first visit to the home page**, even when it first played a game from a shared link.
+
+## 1.76.8 — 2026-12-11
+- **Lab: the welcome's carousel now guides** (`/labs/welcome/?variant=carousel`). It opens on «Bienvenidos a Juegos de Salón» with what the site is in four points; then the row shows every game (those without a clip show their icon), the kinds of game narrow it, and «Juego al azar» throws the home page's dice among the games of the kind chosen. No player sees it.
+
+## 1.76.7 — 2026-12-11
+- **Lab: a second variant of the first-visit welcome**, a carousel to browse by eye, at `/labs/welcome/?variant=carousel`. Each card is a game seen in play (the clip its launch already had), with its name, its line and Play; only the card in the middle plays. The lab bar switches between the dice and the carousel. No player sees it.
+
+## 1.76.6 — 2026-12-11
+- **Lab: a prototype of the first-visit welcome** at `/labs/welcome/`. Over the home page, a window says what the site is, asks who plays and what kind of game, and the dice lands on one game with Play; «Otra opción» rolls another. Not wired to the home page: no player sees it.
+
+## 1.76.5 — 2026-12-11
+- **Merge queue doctor**: a PR is called stuck only when nothing moved on it for over 4 hours (auto-merge turned on, or a check starting or ending on its head), no longer 4 hours after auto-merge was turned on. A PR that was red for hours and just got its fix pushed raised "Merge queue needs a look" five minutes after the push, with its checks running (#2305).
+
+## 1.76.4 — 2026-12-11
+- Processes round 2026-12-11: changelog collected, end-to-end flags snapshot (drift-championship, solo-result-compact, sudoku-small-phone now on for all) and test durations refreshed.
+- End-to-end smoke: Fotón's launch prototype no longer stays blank when its home page loads from the cache before the page's script runs, and smoke gives a page that draws late a few seconds before calling it blank.
+
 ## 1.76.3 — 2026-12-10
 - **Derrape**: a new car design, **La Franja**, for every driver who reaches the «As» level on any course: white with the royal-blue band and its light-blue edges, and the crest on the roof. It unlocks on its own on the cover («🏆 ¡Llegaste al nivel As! …») and is never put on the car: the driver picks it. Pancho, the first to beat an ace, already has it.
 - **Derrape**: a prize just won (La Franja or a week's design) is now announced in the bubble over «Tu auto», seen without scrolling, with the car turning in the new design; before, the message sat under the designs, far below the fold.
