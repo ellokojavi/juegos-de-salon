@@ -65,8 +65,9 @@ ok(await ev(`document.getElementById('btn-play').getBoundingClientRect().bottom 
 await sleep(2500);
 ok(await ev(`(() => { const c = document.getElementById('demo'); return c.width > 0 && c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data[3] > 0; })()`), 'the cover shows a board lighting itself');
 // The expanded cover (the owner, 2026-12-09): the stage takes the room above the fold, and its demo stumbles and fixes it
+// (within 16 px of the column: the room round the title, 2026-12-11, leaves it 8 to 10 px short, and fonts move it 2 px)
 const stage = JSON.parse(await ev(`JSON.stringify({ w: Math.round(document.getElementById('demo').getBoundingClientRect().width), col: document.getElementById('s-cover').clientWidth, row: Math.round(document.querySelector('#s-cover .portada-acciones').getBoundingClientRect().bottom), vh: innerHeight })`));
-ok(stage.w >= stage.col - 8 && stage.row <= stage.vh, `the cover's stage fills the column (${stage.w} of ${stage.col} px) with Empezar and Instrucciones · Entrar in the first screen (${stage.row} of ${stage.vh} px)`);
+ok(stage.w >= stage.col - 16 && stage.row <= stage.vh, `the cover's stage fills the column (${stage.w} of ${stage.col} px) with Empezar and Instrucciones · Entrar in the first screen (${stage.row} of ${stage.vh} px)`);
 ok(await waitFor(`window.__photon.demo.beam?.ghost === true`, 30000), "the demo's last mirror goes in the wrong way and the light misses a star");
 ok(await waitFor(`window.__photon.demo.beam?.done && window.__photon.demo.beam.tr.won`, 20000), 'then the hand turns it and every star lights');
 ok(await ev(`(document.querySelector('#rk-slot .rk-seg') && [...document.querySelectorAll('#s-cover h2, #s-cover h3, #s-cover p')].some(e => e.textContent === 'Ranking de Fotón'))`), 'the cover shows Fotón\'s ranking, Semana · Siempre · Amigos (D-212)');
@@ -182,7 +183,10 @@ L = await level();
 let lh = await ev(`${M}.game.left`);
 await ev(`document.getElementById('btn-hint').click(); 1`);
 ok(await text('message') === LOCALES.es.sayHint && await ev(`${M}.game.left`) <= lh - 20000, 'Pista lights a cell, says it costs 20 s and takes them');
+// …and the cost pops out of the hint's cell, rises and goes (flag photon-cost-pop, held lab: on with the lab key)
+ok(await ev(`(() => { const p = document.querySelector('#board .cost-pop'); if (!p) return false; return p.textContent === '−0:20'; })()`), 'the hint\'s «−0:20» pops out on the board');
 await sleep(300); await b.shot('07-hint');
+ok(await waitFor(`!document.querySelector('#board .cost-pop')`, 3000), 'and goes away');
 lh = await ev(`${M}.game.left`);
 await ev(`document.getElementById('btn-hint').click(); 1`);
 ok(await ev(`${M}.game.left`) > lh - 2000, 'the same hint asked again costs nothing more');
@@ -291,6 +295,13 @@ for (const lang of ['es', 'en', 'pt']) {
   ok(await n.evaluate(`(x => x.scrollWidth <= x.clientWidth + 1)(document.getElementById('btn-skip'))`), `320 px, ${lang}: Saltar's «${LOCALES[lang].sure}» fits too`);
   ok(await n.evaluate(`(() => { const t = [...document.querySelectorAll('#tray .tray-mirror')], r = t[0]?.getBoundingClientRect(); return t.length === 1 && r.width >= 44 && r.height >= 44; })()`), `320 × 568, ${lang}: the tray is one mirror of 44 px beside Encender`);
   if (lang === 'es') await n.shot('13-320');
+  // A stage lit on the shortest phone: «Siguiente etapa ›» in the first screen, the summary compact (the player agent, 2026-12-12)
+  if (lang === 'es') {
+    await n.evaluate(`(() => { const P = window.__photon; for (const [c, r, d] of P.level.solution) { P.tap(c, r); if (d) P.tap(c, r); } P.fire(); return 1; })()`);
+    await n.until(`!document.getElementById('summary').hidden`, 15000); await sleep(800);
+    ok(await n.evaluate(`document.getElementById('btn-next').getBoundingClientRect().bottom <= innerHeight && scrollY === 0`), '320 × 568: a stage lit, «Siguiente etapa ›» in the first screen');
+    await n.shot('14-320-lit');
+  }
 }
 ok(!n.errors.length, '320 px: no console errors' + (n.errors.length ? ': ' + n.errors[0].slice(0, 160) : ''));
 n.close();

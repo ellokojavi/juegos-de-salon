@@ -77,7 +77,10 @@ first time it shows up (the help line under the board), and nothing here needs a
 - **One answer.** Every level has exactly one set of mirrors that lights every star (a mirror the beam
   never touches does not count), so a stage is solved by reading the board, not by trying.
 - **💡 Pista** lights the cell and the lie of one mirror of the answer that is not there yet, and costs
-  20 s of the clock (the same hint asked again costs nothing more). **⏭️ Saltar** skips the stage with a
+  20 s of the clock (the same hint asked again costs nothing more). Behind the lab flag `photon-cost-pop` (the owner,
+  2026-12-12: «como el 1-UP de Mario»), each cost also pops out where it was paid, rises and fades: «−0:20» from the
+  hint's cell, «−0:10» from the first star a failed Encender left dark, «−0:30» from the board's middle on a skip; the
+  clock's own flying change stays. **⏭️ Saltar** skips the stage with a
   second tap within 3 s (U-15; the first tap says «Saltar cuesta 0:30. Toca de nuevo.»): 30 s of the
   clock, and another board of the same difficulty comes, the stage keeping its number. There is no
   Rendirse: the game ends only at 0:00 (the owner, 2026-12-10).
@@ -162,8 +165,8 @@ then «📖 Instrucciones» (the three steps, each with its animated picture: a 
 (`coverWithDialogs`), then **«Ranking de Fotón»** (the `photon` table: Semana · Siempre · Amigos,
 `bloqueTabla`), and the footer with the game's own comment. No 🏆 Récord pill on the cover: the ranking already says it (the owner, 2026-12-09); the best on this phone is still kept, for the result's «Tu récord» line
 → the board (the stages lit so far as «💫 n», «Etapa n» and its difficulty, the clock and what it just gained or lost; the stage announced big for a
-moment; the help line; the tray; ▶ Encender · 🧹 Borrar todo; ↶ Deshacer · 💡 Pista · ⏭️ Saltar) → a summary over the
-board per stage passed (the time it gave back, big, then tries and time, «Siguiente etapa ›») → the result, in C-22's order:
+moment; the help line; the tray; ▶ Encender · 🧹 Borrar todo; ↶ Deshacer · 💡 Pista · ⏭️ Saltar) → a summary under the
+board per stage passed (compact on a phone 620 px tall or less, so «Siguiente etapa ›» shows without scrolling: the player agent, 2026-12-12) (the time it gave back, big, then tries and time, «Siguiente etapa ›») → the result, in C-22's order:
 the stamp, the stages lit and the best; the ranking's line above the actions (`avisoPartida`:
 signed in, the game's total and time are recorded in `photon`; not yet, «Crear perfil y subir mi
 puntaje»); «Jugar otra vez»; the share (`botonResultadoSolo`); the exits (`salidasFin('suelto')`: the menu, and Uno al día's ticket); then the detail (the 2:30 it started with, then a row per board: lit, skipped or ended by the clock, its difficulty, its time and what the clock got; the legend; each board left dark lighting itself with its answer, one tab each) and the
