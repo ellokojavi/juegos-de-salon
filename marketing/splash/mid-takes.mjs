@@ -319,4 +319,33 @@ export const MID_TAKES = {
       }
     },
   },
+  // 💫 Fotón (first stage of the day's seed): mirrors dragged from the tray onto the board, the last one left
+  // the wrong way, ▶ Encender, the light runs and misses a star (its faint dashed beam stays), then a tap turns
+  // that mirror; the take stops there, before the stage is lit
+  'photon-play': {
+    url: `/photon/?test`, flags: { photon: 'all' }, mid: true, board: '#board', start: 'btn-play', view: [600, 844],
+    before: CLEAN,
+    ready: `!!window.__photon?.level && document.getElementById('s-play').classList.contains('active')`,
+    // the stage's number shown big at the start goes before the take
+    setup: async () => { await sleep(2000); },
+    play: async (ev, b) => {
+      const sol = JSON.parse(await ev(`JSON.stringify(window.__photon.level.solution)`));
+      const cell = async ([c, r]) => JSON.parse(await ev(`(() => { const k = document.getElementById('canvas').getBoundingClientRect(), u = k.width / 6.8; return JSON.stringify([k.left + (0.4 + ${c} + 0.5) * u, k.top + (0.4 + ${r} + 0.5) * u]); })()`));
+      await sleep(500);
+      for (const [i, m] of sol.entries()) {
+        await drag(b, await center(ev, '#tray .tray-mirror:not(:disabled)'), await cell(m), 650);
+        await sleep(350);
+        // placed as «/»: a «\» is turned by a tap, except the last, left the wrong way for the light to show it
+        const last = i === sol.length - 1;
+        if (m[2] === 1 && !last) { const [x, y] = await cell(m); await b.tap(x, y); await sleep(300); }
+        if (m[2] === 0 && last) { const [x, y] = await cell(m); await b.tap(x, y); await sleep(300); }
+        await sleep(250);
+      }
+      await tap(ev, b, '#btn-fire');
+      await sleep(2600);
+      const lastM = sol[sol.length - 1], [x, y] = await cell(lastM);
+      await b.tap(x, y);
+      await sleep(900);
+    },
+  },
 };

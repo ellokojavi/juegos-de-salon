@@ -488,7 +488,14 @@ export const REUSES = {
   // The shared WBR page draws a week with the panel's own drawing and look (panel/wbr-view.js), no panel data
   wbr: ['panel/wbr-view.js', 'panel/style.css'],
   // The home page's lab experiments (D-363, D-387): loaded only with ?lab or their parameter
-  '': ['labs/home/', 'labs/experiments.css'],
+  // …and 💫 Fotón's launch splash (`photon-ya`, `look: 'sequence'` in splash.js): drawn with the game's own scene and
+  // engine, loaded only when the campaign opens. Every page that can open a splash, and the lab page that replays it
+  '': ['labs/home/', 'labs/experiments.css', 'photon/'],
+  'labs/photon/launch': ['photon/'],
+  'labs/home': ['photon/'],
+  'labs/splash': ['photon/'],
+  'labs/welcome': ['photon/'],
+  'labs/welcome/points': ['photon/'],
 };
 
 /** The game a file belongs to (the first folder of its path, when that folder is a page), or null. */

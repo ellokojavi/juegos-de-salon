@@ -35,6 +35,7 @@ The games with their own section below come first; after them, the one-player ga
 | 👑 [Fourth King / Cuarto Rey / Quarto Rei](#-fourth-king-cuarto-rey) | 4 to 6 | One phone | 🧪 lab |
 | ⚖️ [The Wobbles / Tembleque / Equilíbrio](#-the-wobbles-tembleque) | 1 | One phone | - |
 | 🛞 [Drift / Derrape / Derrapagem](#-drift-derrape) | 1 | One phone | - |
+| 💫 [Photon / Fotón / Fóton](#-photon-fotón) | 1 | One phone | - |
 | 🔗 [Connections / Conexiones / Conexões](https://juegosdesalon.cl/connections/) | 1 | Play alone | 📦 La Bodega |
 | 🔤 [Bulls and Cows: Word / Toque y Fama: Palabra / Toque e Fama: Palavra](https://juegosdesalon.cl/word/) | 1 | Play alone | Also in The Cup |
 | 📅 [What Year? / ¿En qué año? / Em que ano?](https://juegosdesalon.cl/year/) | 1 | Play alone | Also in The Cup |
@@ -448,6 +449,12 @@ An arcade time trial for one player, in 3D from behind the car: one finger drive
 
 Spec: [docs/games/drift.md](docs/games/drift.md)
 
+## 💫 Photon (Fotón)
+
+> **Ready to launch, not launched** (flag `photon`, D-517's way): the home page, the search and Rankings; not La Copa or Uno al día, which wait for a version of their own. The owner picks the hour.
+
+A logic puzzle of light for one player: a lantern fires one beam, and the player drags mirrors onto the board so it bounces through every star. Each board has exactly one answer; prisms split the beam and a black hole sends it out of a white one. A game has no end: each stage lit adds time to a clock that starts at 2:30, and the stages grow harder up to Leyenda; the ranking is the stages lit. It moved from `/labs/photon/` to `/photon/` (the old path is a bridge). Spec: [docs/games/photon.md](docs/games/photon.md).
+
 ## 🍹 Julep (Julepe)
 
 > **In the lab's Storeroom since D-434**: off the home page and the search (it had been paused there as "Coming soon" since D-88). It still plays at `/labs/julep/` for lab key holders, rooms included.
@@ -611,6 +618,7 @@ The whole app is translated, Portuguese as spoken in Brazil (German left in D-51
 | Cuarto Rey | Fourth King | Quarto Rei |
 | Tembleque | The Wobbles | Equilíbrio |
 | Derrape | Drift | Derrapagem |
+| Fotón | Photon | Fóton |
 | Conexiones | Connections | Conexões |
 | Toque y Fama: Palabra | Bulls and Cows: Word | Toque e Fama: Palavra |
 | ¿En qué año? | What Year? | Em que ano? |
@@ -674,6 +682,7 @@ public/                     The site (juegosdesalon.cl/): the only folder that g
                               The group games (engine.js + tests, game.js, rules.js, decks/ where needed)
   agents/ · queens/ …         The Cup's games played on their own (generated from cup/suelto/)
   drift/                      🛞 Derrape: the arcade time trial, launched by flags/drift (La Copa's screen in cup/games/drift/)
+  photon/                     💫 Fotón: the light puzzle, out of the lab, launched by flags/photon (launch.js: its launch splash)
   wobbles/                    ⚖️ Tembleque: its cover and its two levels, easy/ and hard/, the owner's prototypes kept whole (D-601)
   labs/                       The lab, behind a per-person key (D-281, D-284): Active projects and the Storeroom (D-280, D-422); launched.js moves a card whose flag is live for everyone into the Storeroom when the page opens (D-534); index-nav.js draws the index of the cards still being tried at the top; marquee/marquee.js, a news strip above the home page drawn into the real home page, six treatments that open the real splash
   records/                    Leaderboards (D-212)
@@ -755,7 +764,7 @@ These documents are being moved to English (D-316); the ones with a Spanish titl
 - [👀 Memorice (La Copa game, launched 2026-11-19 18:54 Pacific; the lab prototype stays until the cleanup)](docs/games/memory.md)
 - [⚡ ¡Al toque! (/in-a-flash/, La Copa and Uno al día)](docs/games/microgames.md)
 - [🖌️ Pintaminas (Paint Mines · Pinta-Minas · Malminen)](docs/games/paint-mines.md)
-- [💫 Fotón (lab, in Juegos en prueba)](docs/games/photon.md)
+- [💫 Fotón (ready to launch, flag `photon`)](docs/games/photon.md)
 - [📐 Loteo (Plots · Loteamento · Parzellen)](docs/games/plots.md)
 - [👑 Queens (Reinas)](docs/games/queens.md)
 - [🚇 Rutas rotas (Broken Routes)](docs/games/routes.md)

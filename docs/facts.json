@@ -856,6 +856,36 @@
         "public/drift/tuning.js",
         "public/drift/weather.js"
       ]
+    },
+    {
+      "id": "photon",
+      "emoji": "💫",
+      "name": {
+        "es": "Fotón",
+        "en": "Photon",
+        "pt": "Fóton"
+      },
+      "players": "1",
+      "duration": "6–9",
+      "available": true,
+      "labs": false,
+      "status": null,
+      "modes": [],
+      "variants": [],
+      "screens": [],
+      "chat": false,
+      "files": [
+        "public/photon/engine.js",
+        "public/photon/game.js",
+        "public/photon/game.json",
+        "public/photon/index.html",
+        "public/photon/launch.css",
+        "public/photon/launch.js",
+        "public/photon/levels.js",
+        "public/photon/rules.js",
+        "public/photon/scene.js",
+        "public/photon/style.css"
+      ]
     }
   ],
   "standalone": [
@@ -1391,10 +1421,10 @@
     "public/assets/js/manifests/labs/cryptic.js",
     "public/assets/js/manifests/labs/fourth-king.js",
     "public/assets/js/manifests/labs/julep.js",
-    "public/assets/js/manifests/labs/photon.js",
     "public/assets/js/manifests/labs/transfer.js",
     "public/assets/js/manifests/labs/twins.js",
     "public/assets/js/manifests/liars-dice.js",
+    "public/assets/js/manifests/photon.js",
     "public/assets/js/manifests/timeline.js",
     "public/assets/js/manifests/wobbles.js",
     "public/assets/js/month-end.js",
@@ -1717,12 +1747,6 @@
     "public/labs/memory/game.js",
     "public/labs/memory/rules.js",
     "public/labs/memory/sprites.js",
-    "public/labs/photon/engine.js",
-    "public/labs/photon/game.js",
-    "public/labs/photon/launch/photon-launch.js",
-    "public/labs/photon/levels.js",
-    "public/labs/photon/rules.js",
-    "public/labs/photon/scene.js",
     "public/labs/publish.js",
     "public/labs/stack/engine.js",
     "public/labs/stack/game.js",
@@ -1758,6 +1782,12 @@
     "public/panel/ux.js",
     "public/panel/wbr-view.js",
     "public/panel/wbr.js",
+    "public/photon/engine.js",
+    "public/photon/game.js",
+    "public/photon/launch.js",
+    "public/photon/levels.js",
+    "public/photon/rules.js",
+    "public/photon/scene.js",
     "public/privacy/texts.js",
     "public/profile/badge-details.js",
     "public/profile/badges.js",
@@ -1979,7 +2009,6 @@
     "public/labs/listed.test.mjs",
     "public/labs/marquee/marquee.test.mjs",
     "public/labs/memory/engine.test.mjs",
-    "public/labs/photon/engine.test.mjs",
     "public/labs/short-cards.test.mjs",
     "public/labs/stack/engine.test.mjs",
     "public/labs/sudoku/engine.test.mjs",
@@ -2002,6 +2031,7 @@
     "public/panel/timeline.test.mjs",
     "public/panel/ux.test.mjs",
     "public/panel/wbr.test.mjs",
+    "public/photon/engine.test.mjs",
     "public/privacy/texts.test.mjs",
     "public/profile/badge-details.test.mjs",
     "public/profile/badges.test.mjs",
@@ -2320,6 +2350,7 @@
     "splash/launch.mjs",
     "splash/lock.mjs",
     "splash/margins.mjs",
+    "splash/sequence.mjs",
     "stack/game.mjs",
     "stack/lab.mjs",
     "start-steps.test.mjs",
@@ -2593,7 +2624,7 @@
     },
     {
       "path": "docs/games/photon.md",
-      "title": "💫 Fotón (lab, in Juegos en prueba)"
+      "title": "💫 Fotón (ready to launch, flag `photon`)"
     },
     {
       "path": "docs/games/plots.md",
@@ -2767,6 +2798,7 @@
     "julepe": 10,
     "cuarto-rey": 12,
     "wobbles": 0,
-    "drift": 4
+    "drift": 4,
+    "photon": 0
   }
 }

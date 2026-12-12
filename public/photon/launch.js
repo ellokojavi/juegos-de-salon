@@ -1,6 +1,8 @@
 /**
- * PROTOTYPE (lab only, the owner 2026-12-09): 💫 Fotón's launch told as a transition from the page to the
- * game's board, instead of Derrape's fade to black. Nothing here is wired to a campaign yet.
+ * 💫 Fotón's launch splash (the owner, 2026-12-09 to 12): the campaign `photon-ya` (`look: 'sequence'` in
+ * splash.js, which holds the page still and keeps the counts; on for a week from the launch) tells the game's
+ * arrival as a transition from the page to the game's board, instead of Derrape's fade to black.
+ * /labs/photon/launch/ plays it over the home page in a frame, to look at it again.
  *
  * The beats:
  *   1. a neon tube draws itself round the screen, the page still whole inside;
@@ -17,13 +19,13 @@
  * ✕ and Not now are there from the first frame, and leaving gives the page back (the fall, backwards).
  * The page's pieces are its own elements moved by the Web Animations API (nothing is cloned or restyled
  * for good): cancelling the animations is the whole undo. The board is the game's real scene and engine.
- * Reduced motion: the last screen at once, the page only faded.
+ * Reduced motion, and `still` (the panel's preview): the last screen at once, the page only faded.
  */
-import { escena, PAD } from '../scene.js';
-import { trace, COLS, ROWS } from '../engine.js';
-import { LOCALES } from '../rules.js';
-import { POOL } from '../levels.js';
-import { UI } from '../../../assets/js/splash-launch.js';
+import { escena, PAD } from './scene.js';
+import { trace, COLS, ROWS } from './engine.js';
+import { LOCALES } from './rules.js';
+import { POOL } from './levels.js';
+import { UI } from '../assets/js/splash-launch.js';
 
 /** The beats, in ms. */
 // The opening takes its time (the owner, 2026-12-09: the first cut felt rushed from the menu to the board): each
@@ -103,8 +105,8 @@ export function piecesOf(doc, max = 90) {
  * Plays the sequence over `page` (the document whose page is taken: this one, or the home page in a frame
  * that fills the window). → a promise that resolves with how it was left: 'play' | 'close'.
  */
-export function showPhotonLaunch({ page = document, lang = 'es', href = '../', times = T } = {}) {
-  const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+export function showLaunch({ page = document, lang = 'es', href = './', times = T, still = false } = {}) {
+  const reduced = still || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const L = LOCALES[lang] || LOCALES.es;
   let dead = false, raf = 0;
   const wait = ms => new Promise(res => setTimeout(() => { if (!dead) res(); }, ms));
@@ -382,7 +384,7 @@ export function showPhotonLaunch({ page = document, lang = 'es', href = '../', t
   }
   async function run() {
     if (reduced) {
-      swallow(); back.classList.add('on'); S.tubeK = 0; S.holeS = 0; S.boardA = 1; S.lamp = 0; sceneOn = true;
+      swallow(); back.classList.add('on'); S.tubeK = 0; S.holeS = 0; S.boardA = 1; S.lamp = BOARD.emitter[0]; level.emitter[0] = S.lamp; sceneOn = true;
       level.stars = BOARD.stars.map(s => [...s]); level.rocks = BOARD.rocks.map(s => [...s]);
       mirrors = BOARD.mirrors.map(m => [...m]); mirrors[BOARD.wrong][2] = 0;
       await shoot(10); won();

@@ -1,4 +1,4 @@
-# 💫 Fotón (lab, in Juegos en prueba)
+# 💫 Fotón (ready to launch, flag `photon`)
 
 A logic puzzle for one player: a lantern fires one beam of light and the player places mirrors so that
 it bounces through every star. Photon (en), Fóton (pt).
@@ -8,7 +8,7 @@ round of names with the owner (Reflejos, Constelación, Carambola, Periscopio, R
 short word for the light that travels, the same in the three languages, with personality where Espejos
 only named the pieces; the tagline now says the mirrors («Rebota la luz en los espejos y enciende todas
 las estrellas.»). 💫 is the light moving with its trail, free in the catalog and drawn on every phone.
-Everything moved with it (C-20, below); `/labs/mirrors/` is a bridge to `/labs/photon/`.
+Everything moved with it (C-20, below); `/labs/mirrors/` is a bridge to `/photon/`.
 
 **Where it comes from.** The owner asked (2026-12-08) for a study of [Qom Box](https://qombox.games/)
 (Duskmoss Studio, iOS and Android, August 2026): place gadgets on a grid, press play, watch the chain
@@ -23,16 +23,21 @@ first time it shows up (the help line under the board), and nothing here needs a
 
 ## Resumen
 
-- **Where:** `/labs/photon/`, behind the lab's door (D-281, D-395), `noindex`, its card in /labs/'s
-  🎲 Juegos en prueba. One name inside and out (C-20): the player reads Fotón, everything internal is
+- **Where:** `/photon/`, out of the lab since 2026-12-12 (D-517's way): the page sends a visitor home until
+  flags/photon is on for them, and `/labs/photon/` is a bridge (`deLabs`); its /labs/ card says it is ready to
+  launch and moves to La Bodega with the flag. One name inside and out (C-20): the player reads Fotón, everything internal is
   `photon`: the folder, the id in the usage signal, `juegos-de-salon:photon:record-solo` (the best and the day
   played), `juegos-de-salon:photon:session` (the game to resume), the hook `window.__photon`,
   `tools/e2e/photon/`, `tools/generators/photon-levels.mjs`, the ranking's table `photon`. A phone that
   kept Espejos' keys (`juegos-de-salon:mirrors:*`) moves them over once on load; the `mirrors` table was
   still empty, so nothing moved in Firebase; `LAB_NAMES` keeps `mirrors` so the old signals keep a name. Its facts are in `game.json`.
 - **For whom:** one player. Spanish, English and Portuguese (C-3).
-- **Status:** a first playable version for the owner to try. Not in `games.js`' catalogue (lab games are
-  not, until they leave).
+- **Status:** ready to launch, not launched (the owner, 2026-12-12: «preparemos el lanzamiento»). In `ALL_GAMES`
+  with `lanza: 'photon'` and hidden (`oculto`) until the flag is *all*; then the home page, the search and Rankings
+  (its table `photon` in `SOLO_TABLES`). `nuevoDesde` (2026-12-20) is a placeholder the launch PR moves.
+  **Not in La Copa or Uno al día:** a game without end has no fixed day to share; they wait for a version of their
+  own. The lab's scores (three testers' games, scored before the clock you earn) were wiped on 2026-12-12, kept in
+  `~/.config/juegos-de-salon/backups/photon-lab-scores-*.json`, so Rankings starts empty.
 
 ## Reglas
 
@@ -124,13 +129,16 @@ Solo (`solo`).
 
 ## Flujo
 
-**The launch splash prototype** (`/labs/photon/launch/`, #2269, the owner 2026-12-09): Fotón's launch told
+**The launch splash** (the campaign `photon-ya`, `look: 'sequence'`; #2269 and the owner's rounds, 2026-12-09 to 12;
+on for a week from the launch): Fotón's launch told
 as a move from the page into the game's board instead of Derrape's fade to black. A neon tube draws itself
 round the screen, the page shakes and the game's black hole takes it in piece by piece, the white hole gives
 the board out, the lantern fires onto a mirror set the wrong way, «Turn the mirror» (a tap, or by itself),
 and with every star lit the name, the tagline, Play and Not now show. ✕ and Not now are there from the first
 frame and give the page back; reduced motion shows the last screen at once. It uses the game's real scene and
-engine (`launch/photon-launch.js`) and is wired to no campaign yet.
+engine (`launch.js`, `launch.css`); `/labs/photon/launch/` replays it over the home page in a frame.
+Its memory: `marketing/splash/campaigns/photon-ya/`. The first-visit welcome has a take of real play of its own
+(`assets/splash/photon-play.mp4`, `mid-takes.mjs photon-play`).
 
 **The expanded cover, on trial here** (the owner, 2026-12-09: «démosle un tiempo para probarla ahí, y si me
 gusta, la expandimos a otros»). It came from the launch splash prototype, whose last screen shows the board
@@ -156,9 +164,9 @@ moment; the help line; the tray; ▶ Encender · 🧹 Borrar todo; ↶ Deshacer 
 board per stage passed (the time it gave back, big, then tries and time, «Siguiente etapa ›») → the result, in C-22's order:
 the stamp, the stages lit and the best; the ranking's line above the actions (`avisoPartida`:
 signed in, the game's total and time are recorded in `photon`; not yet, «Crear perfil y subir mi
-puntaje»); «Jugar otra vez»; the share (`botonResultadoSolo`); the exits (`salidasFin('lab')`); then the detail (the 2:30 it started with, then a row per board: lit, skipped or ended by the clock, its difficulty, its time and what the clock got; the legend; each board left dark lighting itself with its answer, one tab each) and the
-ranking's table. While it is in the lab the table shows only on its own pages: it is not in `SOLO_TABLES`,
-so Rankings, the home page and the profile do not list it (D-617); its launch adds it there (D-559).
+puntaje»); «Jugar otra vez»; the share (`botonResultadoSolo`); the exits (`salidasFin('suelto')`: the menu, and Uno al día's ticket); then the detail (the 2:30 it started with, then a row per board: lit, skipped or ended by the clock, its difficulty, its time and what the clock got; the legend; each board left dark lighting itself with its answer, one tab each) and the
+ranking's table, also in Rankings, the home page's sheet and the profile (`SOLO_TABLES`, D-559) once the flag
+is on for the visitor.
 
 ## Protocolo de mensajes
 

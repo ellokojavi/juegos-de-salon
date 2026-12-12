@@ -184,9 +184,11 @@ try {
     if (g.mid) await b.resize(...(g.view || []));
     await b.go(`${SITE}${g.url}${g.lang ? `&lang=${g.lang}` : ''}`, 1500);
     if (g.before) await ev(g.before);
-    if (!(await b.until(`document.getElementById('btn-empezar')`, 8000))) throw new Error(`${name}: no Start`);
+    // Start: La Copa's games' «btn-empezar», or a game's own (`start`, Fotón's «btn-play»)
+    const start = g.start || 'btn-empezar';
+    if (!(await b.until(`document.getElementById('${start}')`, 8000))) throw new Error(`${name}: no Start`);
     if (!g.cover) {
-      await ev(`document.getElementById('btn-empezar').click(); 1`);
+      await ev(`document.getElementById('${start}').click(); 1`);
       if (!(await b.until(g.ready, 10000))) throw new Error(`${name}: the board did not appear`);
     } else if (!(await b.until(`!!document.querySelector('${g.cover}')`, 8000))) throw new Error(`${name}: no cover demo`);
     await sleep(600);

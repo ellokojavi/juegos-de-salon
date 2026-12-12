@@ -37,6 +37,8 @@
 /* Under the board: the tagline, three points, Play; Not now is there from the first frame */
 .pl-foot {
   position: absolute; left: var(--s-16); right: var(--s-16); bottom: max(var(--s-8), env(safe-area-inset-bottom));
+  /* on a wide screen the column a phone has, centred: Play no wider than the board */
+  max-width: 28rem; margin-inline: auto;
   display: flex; flex-direction: column; align-items: center; gap: var(--s-10);
 }
 .pl-foot > :not(.pl-later) { opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity 0.4s, transform 0.4s, visibility 0s 0.4s; }
