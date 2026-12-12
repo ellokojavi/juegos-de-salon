@@ -451,7 +451,7 @@ Spec: [docs/games/drift.md](docs/games/drift.md)
 
 ## 💫 Photon (Fotón)
 
-> **Ready to launch, not launched** (flag `photon`, D-517's way): the home page, the search and Rankings; not La Copa or Uno al día, which wait for a version of their own. The owner picks the hour.
+> **Launched 2026-12-12, 15:00 Pacific** (flag `photon`, D-517's way): the home page, the search and Rankings; not La Copa or Uno al día, which wait for a version of their own.
 
 A logic puzzle of light for one player: a lantern fires one beam, and the player drags mirrors onto the board so it bounces through every star. Each board has exactly one answer; prisms split the beam and a black hole sends it out of a white one. A game has no end: each stage lit adds time to a clock that starts at 2:30, and the stages grow harder up to Leyenda; the ranking is the stages lit. It moved from `/labs/photon/` to `/photon/` (the old path is a bridge). Spec: [docs/games/photon.md](docs/games/photon.md).
 
@@ -764,7 +764,7 @@ These documents are being moved to English (D-316); the ones with a Spanish titl
 - [👀 Memorice (La Copa game, launched 2026-11-19 18:54 Pacific; the lab prototype stays until the cleanup)](docs/games/memory.md)
 - [⚡ ¡Al toque! (/in-a-flash/, La Copa and Uno al día)](docs/games/microgames.md)
 - [🖌️ Pintaminas (Paint Mines · Pinta-Minas · Malminen)](docs/games/paint-mines.md)
-- [💫 Fotón (ready to launch, flag `photon`)](docs/games/photon.md)
+- [💫 Fotón (launched 2026-12-12, 15:00 Pacific)](docs/games/photon.md)
 - [📐 Loteo (Plots · Loteamento · Parzellen)](docs/games/plots.md)
 - [👑 Queens (Reinas)](docs/games/queens.md)
 - [🚇 Rutas rotas (Broken Routes)](docs/games/routes.md)
