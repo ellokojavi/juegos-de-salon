@@ -224,6 +224,9 @@
   "vibration-setting": {
     "state": "all"
   },
+  "welcome": {
+    "state": "all"
+  },
   "wins-hide-empty": {
     "state": "all"
   },
