@@ -487,7 +487,7 @@ bend at least («asegúrate que cada pista tenga una curva roja/cerrada al menos
   viaduct 9.5 m over the highest of the circuit where it crosses it (twice), its piers at least 4 m clear of the
   road's edge (`scene3d.test.mjs`), nothing under its deck but people (no tree, no house) and the ground kept under
   it; past the circuit it comes down ramps under 8 % to the water and floats on it, as the real floating bridges do,
-  so its traffic is seen from the shore road: 28 cars, vans and lorries going both ways at 85 to 110 km/h, keeping
+  so its traffic is seen from the shore road: 28 cars, vans and trucks going both ways at 85 to 110 km/h, keeping
   right, drawn each frame near the camera. **The far shore**: north of the island, past the highway and 175 m of
   water, land with rows of firs, not raced (`highwayOf().land`, `northFirs`).
 - `tools/e2e/drift/venues.mjs` opens one circuit of each of the eight settings (Isla Mercenario is the island's) with
