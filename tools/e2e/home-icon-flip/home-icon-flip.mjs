@@ -11,6 +11,9 @@ await b.go(`${SITE}/?lang=es`, 2500);
 // The promo splash, if any, is closed as a player would
 await b.evaluate(`document.querySelector('.splash [data-close], .splash .cerrar, #splash-close')?.click(), 1`).catch(() => {});
 await b.evaluate(`window.scrollTo(0, document.getElementById('shelves').getBoundingClientRect().top + scrollY - 40), 1`);
+// Where each name sits before anything turns: it must not move nor change size when its tile turns (the owner, 2026-12-12)
+const NAMES = `JSON.stringify(Object.fromEntries([...document.querySelectorAll('.shelf-tile')].map(t => { const r = t.querySelector('.name').getBoundingClientRect(); return [t.dataset.id, [r.left, r.top + scrollY, r.width, r.height, getComputedStyle(t.querySelector('.name')).fontSize].map(v => typeof v === 'number' ? Math.round(v) : v)]; })))`;
+const before = JSON.parse(await b.evaluate(NAMES));
 // The first tile turns about three seconds in; its animation loads first
 const flipped = await b.until(`!!document.querySelector('.shelf-tile.flipped')`, 12000);
 if (!flipped) throw new Error('no tile turned over in 12 s');
@@ -18,6 +21,9 @@ await b.shot('1-static');
 await sleep(1800);
 await b.shot('2-tuned');
 const id = await b.evaluate(`document.querySelector('.shelf-tile.flipped').dataset.id`);
+const during = JSON.parse(await b.evaluate(NAMES));
+if (JSON.stringify(during[id]) !== JSON.stringify(before[id])) throw new Error(`${id}'s name moved: ${before[id]} → ${during[id]}`);
+if (!(await b.evaluate(`!!document.querySelector('.shelf-tile.flipped video') && getComputedStyle(document.querySelector('.shelf-tile.flipped .name')).visibility === 'visible'`))) throw new Error('no clip behind the name');
 const r = await b.evaluate(`(() => { const t = document.querySelector('.shelf-tile.flipped').getBoundingClientRect(); return t.top >= 0 && t.bottom <= innerHeight; })()`);
 if (!r) throw new Error('the turned tile was not fully in sight');
 // …and back to its icon

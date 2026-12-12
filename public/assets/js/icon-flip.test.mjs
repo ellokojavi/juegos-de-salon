@@ -1,6 +1,7 @@
 // The icon view's tiles turning over (lab flag home-icon-flip): which game turns next.
 import assert from 'node:assert/strict';
-import { pickNext, GAP, SHOW, TUNE } from './icon-flip.js';
+import { pickNext, clipFile, GAP, SHOW, TUNE } from './icon-flip.js';
+import { clipsOf } from './welcome-clips.js';
 
 const ids = ['aletazo', 'croc', 'zip', 'tango'];
 // Never the one just shown, never one known to have no moving cover
@@ -16,4 +17,11 @@ assert.equal(pickNext([], {}), null);
 assert.equal(pickNext(['croc'], { last: 'croc' }), null);
 // One at a time, with a rest between: a tile shows its animation a few seconds, not a blink nor a loop
 assert.ok(GAP >= 2000 && SHOW >= 3000 && TUNE < SHOW);
+// The back is real play: a clip per language when the game shows words, Spanish when the language has none
+assert.equal(clipFile({ video: 'a.mp4' }, 'pt'), 'a.mp4');
+assert.equal(clipFile({ video: { es: 'a-es.mp4', en: 'a-en.mp4' } }, 'en'), 'a-en.mp4');
+assert.equal(clipFile({ video: { es: 'a-es.mp4' } }, 'pt'), 'a-es.mp4');
+assert.equal(clipFile(undefined, 'es'), null);
+// Al Toque, Aletazo and Derrape turn over to their games being played (the owner, 2026-12-12)
+for (const id of ['microgames', 'aletazo', 'drift', 'stick', 'stack']) assert.ok(clipFile(clipsOf()[id], 'es'), id);
 console.log('icon-flip: ok');

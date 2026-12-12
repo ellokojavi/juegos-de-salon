@@ -1,32 +1,34 @@
 /**
  * The icon view's tiles turn over now and then (lab flag `home-icon-flip`, lab: #seccion-home-icon-flip; the owner,
- * 2026-12-12): every few seconds one game the player can see turns its tile over, and on the back its cover
- * animation (cup/cover/, the one its sheet showed) tunes in like an old TV through static, plays a while, and the
- * tile turns back to its icon. One tile at a time, only a tile fully on screen, only a game whose cover moves (its
- * `portada`; a still "how to play" drawing is skipped, learnt on its first try);
- * nothing while the page is hidden or the player asked for less motion. A tap on a turned tile still opens the game.
+ * 2026-12-12): every few seconds one game the player can see turns its icon over, and behind it a clip of the game
+ * really being played (welcome-clips.js: the takes from the middle of a game, never its cover or instructions; the
+ * owner: «debería ser un gameplay real») tunes in like an old TV through static, plays a while, and the icon turns
+ * back. Only the icon and the tile's background turn: the game's name stays exactly where and as it was (the owner).
+ * One tile at a time, only a tile fully on screen, only a game with a clip; nothing while the page is hidden or the
+ * player asked for less motion. A tap on a turned tile still opens the game.
  */
-import { demoUrl } from './home-carousels.js';
+import { clipsOf } from './welcome-clips.js';
 import { loadCss } from './load-css.js';
 
-/** The timing, in ms: the rest between two tiles, how long the animation shows, the static before it clears. */
+/** The timing, in ms: the rest between two tiles, how long the clip shows, the static before it clears, a half turn. */
 export const GAP = 3000;
 export const SHOW = 5000;
 export const TUNE = 1400;
 export const TURN = 260;
-/** The longest a game's animation may take to load before another game is tried. */
+/** The longest a clip may take to start before another game is tried. */
 export const LOAD_CAP = 4000;
-/** The animation is laid out this many times the tile's size and shrunk into it: the demo is drawn for a phone's width. */
-export const SCALE = 2.6;
 
 /**
- * The next game to turn over, among the tiles in sight: never the one just shown, never one with no animation;
+ * The next game to turn over, among the tiles in sight: never the one just shown, never one known to fail;
  * random among the rest. `ids` are the visible tiles' games in page order. Pure, for node.
  */
 export function pickNext(ids, { last = null, none = new Set(), rand = Math.random } = {}) {
   const pool = ids.filter(id => id !== last && !none.has(id));
   return pool.length ? pool[Math.floor(rand() * pool.length)] : null;
 }
+
+/** A clip's file for `lang`: one per language when its game shows words (Spanish when that language has none). */
+export const clipFile = (clip, lang) => (typeof clip?.video === 'string' ? clip.video : clip?.video?.[lang] || clip?.video?.es || null);
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -56,14 +58,13 @@ function snow(canvas) {
 }
 
 /**
- * Starts turning tiles over inside `box` (the icon view's rows). `games` are the home page's games. Returns
- * `{ stop() }`. Does nothing for a player who asked for less motion.
+ * Starts turning tiles over inside `box` (the icon view's rows). Returns `{ stop() }`. Does nothing for a player
+ * who asked for less motion.
  */
-export function startFlips({ box, games, lang, win = window }) {
+export function startFlips({ box, lang, win = window, clips = clipsOf() }) {
   const doc = box.ownerDocument;
   if (win.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return { stop() {} };
   loadCss(new URL('../css/icon-flip.css', import.meta.url).href);
-  const byId = new Map(games.map(g => [g.id, g]));
   const seen = new Set();
   const io = new IntersectionObserver(es => es.forEach(e => (e.intersectionRatio >= 0.99 ? seen.add(e.target) : seen.delete(e.target))), { threshold: [0, 0.99] });
   const watch = () => { io.disconnect(); seen.clear(); box.querySelectorAll('.shelf-tile').forEach(t => io.observe(t)); };
@@ -75,64 +76,50 @@ export function startFlips({ box, games, lang, win = window }) {
   const none = new Set();
   let last = null, stopped = false, current = null;
 
-  /** Loads a game's animation in a frame on the tile's back, hidden; resolves true once it has drawn. */
-  function load(tile, g) {
-    const src = demoUrl(g, lang);
-    if (!src) return Promise.resolve(null);
-    const r = tile.getBoundingClientRect();
+  /** The clip on the tile's back, hidden behind the icon; resolves the back once it plays, or null. */
+  function load(tile, id) {
+    const file = clipFile(clips[id], lang);
+    if (!file) return Promise.resolve(null);
     const back = doc.createElement('div');
     back.className = 'flip-back';
     back.setAttribute('aria-hidden', 'true');
-    const frame = doc.createElement('iframe');
-    Object.assign(frame, { src, tabIndex: -1, title: '' });
-    frame.setAttribute('scrolling', 'no');
-    frame.style.width = `${r.width * SCALE}px`;
-    frame.style.height = `${r.height * SCALE}px`;
-    frame.style.transform = `scale(${1 / SCALE})`;
+    const video = doc.createElement('video');
+    Object.assign(video, { muted: true, loop: true, playsInline: true, autoplay: true, preload: 'auto' });
+    video.setAttribute('muted', ''); video.setAttribute('playsinline', '');
+    video.src = new URL(`../../${file}`, import.meta.url).href;
     const tv = doc.createElement('canvas');
     tv.className = 'flip-snow';
-    const name = doc.createElement('span');
-    name.className = 'flip-name';
-    name.textContent = tile.querySelector('.name')?.textContent || '';
-    back.append(frame, tv, name);
-    tile.append(back);
+    back.append(video, tv);
+    // Under the name, which keeps its place over it
+    tile.prepend(back);
     return new Promise(resolve => {
-      const done = ok => { win.removeEventListener('message', on); clearTimeout(t); if (!ok) back.remove(); resolve(ok ? back : null); };
-      const on = e => {
-        if (e.source !== frame.contentWindow || e.data?.type !== 'cover-demo') return;
-        // Only a game whose cover moves: a "how to play" drawing is still, and its captions are too small in a tile
-        let kind = null;
-        try { kind = frame.contentDocument?.getElementById('demo')?.dataset.kind; } catch (_) { /* another origin: never */ }
-        if (!(Number(e.data.height) > 0) || kind !== 'cover') { none.add(g.id); done(false); } else setTimeout(() => done(true), 350);
-      };
+      const done = ok => { clearTimeout(t); video.removeEventListener('playing', on); video.removeEventListener('error', off); if (!ok) back.remove(); resolve(ok ? back : null); };
+      const on = () => done(true);
+      const off = () => { none.add(id); done(false); };
       const t = setTimeout(() => done(false), LOAD_CAP);
-      win.addEventListener('message', on);
+      video.addEventListener('playing', on);
+      video.addEventListener('error', off);
+      video.play?.()?.catch?.(() => {});
     });
   }
 
-  async function turn(tile, cls) {
-    tile.classList.add(cls);
-    await wait(TURN);
-  }
-
   async function once() {
-    // A game found to have no moving cover is skipped at once: another one in sight is tried
     let tile = null, back = null;
-    for (let tries = 0; tries < 4 && !back && !stopped; tries++) {
-      const tiles = [...seen].filter(t => t.isConnected && byId.has(t.dataset.id) && demoUrl(byId.get(t.dataset.id), lang));
+    for (let tries = 0; tries < 3 && !back && !stopped; tries++) {
+      const tiles = [...seen].filter(t => t.isConnected && clipFile(clips[t.dataset.id], lang));
       const id = pickNext(tiles.map(t => t.dataset.id), { last, none });
       if (!id) return;
       tile = tiles.find(t => t.dataset.id === id);
       last = id;
-      back = await load(tile, byId.get(id));
+      back = await load(tile, id);
     }
     if (!back || stopped || !seen.has(tile)) { back?.remove(); return; }
     current = { tile, back };
     const tv = snow(back.querySelector('.flip-snow'));
-    // Over: the icon turns edge-on, the back takes its place, and the back turns to face the player
-    await turn(tile, 'flip-out');
-    tile.classList.add('flipped');
-    tile.classList.remove('flip-out');
+    // Over: the icon turns edge-on and the screen turns in behind the name, which does not move
+    tile.classList.add('flip-out');
+    await wait(TURN);
+    tile.classList.replace('flip-out', 'flipped');
     tile.classList.add('flip-in');
     await wait(TURN);
     tile.classList.remove('flip-in');
@@ -142,13 +129,14 @@ export function startFlips({ box, games, lang, win = window }) {
     // A flash of static, and back to the icon
     back.classList.remove('tuned');
     await wait(350);
-    await turn(tile, 'flip-out');
+    tile.classList.add('flip-away');
+    await wait(TURN);
     tv.stop();
     back.remove();
-    tile.classList.remove('flipped', 'flip-out');
-    tile.classList.add('flip-in');
+    tile.classList.remove('flipped', 'flip-away');
+    tile.classList.add('flip-back-in');
     await wait(TURN);
-    tile.classList.remove('flip-in');
+    tile.classList.remove('flip-back-in');
     current = null;
   }
 
@@ -166,7 +154,7 @@ export function startFlips({ box, games, lang, win = window }) {
     stop() {
       stopped = true;
       io.disconnect(); mo.disconnect();
-      if (current) { current.back.remove(); current.tile.classList.remove('flipped', 'flip-out', 'flip-in'); }
+      if (current) { current.back.remove(); current.tile.classList.remove('flipped', 'flip-out', 'flip-in', 'flip-away', 'flip-back-in'); }
     },
   };
 }
