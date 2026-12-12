@@ -458,14 +458,14 @@ bend at least («asegúrate que cada pista tenga una curva roja/cerrada al menos
   written again: a full `--venues` today also redraws Lago Dorado, which was left as it was.
 - **Medals per course** (`medals.js`, by `drift-medals.mjs`): gold is the expert's time; silver and bronze are
   shares of it solved so the intermediate scores 81 and the novice 70 on average over 120 seeds, on every course
-  (the 40, the specials, Mercer, the venues). `medals.test.mjs` checks 24 other seeds: on each of the 🔧 panel's
+  (the 40, the specials, Isla Mercenario, the venues). `medals.test.mjs` checks 24 other seeds: on each of the 🔧 panel's
   courses every level scores the same within 3. `result.js` scores 100 gold, 81 silver, 70 bronze, linear between.
 - **As hard to drive everywhere** (D-635; the owner: «no solo por tiempo, sino también por gravedad de curvas … el
   derrape es parte crítica»): `tools/generators/drift-difficulty.mjs` measures a course by its tight bends a minute (red and sharp pace notes
   over the expert's time), the expert's share of the race drifting, and the intermediate's turbos and hits a minute.
   Every course of the 🔧 panel keeps inside the band the rally's 15 courses span (tight 3 to 9.5, drifting 52 to
   76 %, turbos 5 to 11.5, hits 1.8 to 6.5: `drift-difficulty.test.mjs`); the generators draw to it narrowed 15 % each end.
-- **Mercer Island** (`mercer`, setting `island`, its own profile): the shore road traced from the island's map,
+- **Isla Mercenario** (`mercer`, the real Mercer Island until 2026-12-12; setting `island`, its own profile): the shore road traced from the island's map,
   driven once and anticlockwise, so the lake runs along the car's right the whole lap; its long shoreline
   straights wind in coves (`drift-mercer.mjs` `COVES`) to the difficulty band. The look is the Pacific
   Northwest (the owner, 2026-12-04: denser houses and trees, black sand, tall trees, people, some beach): tall
@@ -490,7 +490,7 @@ bend at least («asegúrate que cada pista tenga una curva roja/cerrada al menos
   so its traffic is seen from the shore road: 28 cars, vans and lorries going both ways at 85 to 110 km/h, keeping
   right, drawn each frame near the camera. **The far shore**: north of the island, past the highway and 175 m of
   water, land with rows of firs, not raced (`highwayOf().land`, `northFirs`).
-- `tools/e2e/drift/venues.mjs` opens one circuit of each of the eight settings (Mercer Island's the island's) with
+- `tools/e2e/drift/venues.mjs` opens one circuit of each of the eight settings (Isla Mercenario is the island's) with
   its own road; `--shots` races and shoots them at 390 and 320 px.
 
 ## Modos
