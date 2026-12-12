@@ -1,5 +1,8 @@
 /* The icon view's tiles turning over (lab flag home-icon-flip; drawn by icon-flip.js, which loads this sheet) */
 
+/* Its own colours (DESIGN.md §4): a switched-off TV screen, its scan lines and the shade under the name */
+.shelf-tile { --flip-screen: #0b0a16; --flip-scan: rgb(0 0 0 / 0.22); --flip-shade: rgb(0 0 0 / 0.75); }
+
 /* The turn: the tile goes edge-on, its face swaps, and it comes back facing the player */
 .shelf-tile { transform-origin: 50% 50%; }
 .shelf-tile.flip-out { transform: perspective(500px) rotateY(90deg); transition: transform 0.26s ease-in; }
@@ -7,7 +10,7 @@
 @keyframes flip-in { from { transform: perspective(500px) rotateY(-90deg); } to { transform: none; } }
 
 /* The back: the game's animation filling the tile, its name at the foot */
-.flip-back { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; background: #0b0a16; visibility: hidden; pointer-events: none; }
+.flip-back { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; background: var(--flip-screen); visibility: hidden; pointer-events: none; }
 .shelf-tile.flipped .flip-back { visibility: visible; }
 .shelf-tile.flipped > .emoji, .shelf-tile.flipped > .name { visibility: hidden; }
 .flip-back iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; background: none; color-scheme: normal;
@@ -21,7 +24,7 @@
 @keyframes tv-hold { 0% { translate: -6px 0; } 30% { translate: 4px 0; } 55% { translate: -2px 0; } 80%, 100% { translate: 0 0; } }
 /* Scan lines over everything: it is a screen */
 .flip-back::after { content: ''; position: absolute; inset: 0; pointer-events: none;
-  background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px); }
+  background: repeating-linear-gradient(to bottom, var(--flip-scan) 0 1px, transparent 1px 3px); }
 .flip-name { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: var(--s-4) var(--s-4) var(--s-6);
-  font-family: var(--font-display); font-size: var(--fs-90); letter-spacing: 0.04em; line-height: 1.05; text-transform: uppercase; color: #fff;
-  background: linear-gradient(to top, rgb(0 0 0 / 0.75), transparent); }
+  font-family: var(--font-display); font-size: var(--fs-90); letter-spacing: 0.04em; line-height: 1.05; text-transform: uppercase; color: var(--ink);
+  background: linear-gradient(to top, var(--flip-shade), transparent); }
