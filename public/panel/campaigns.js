@@ -294,8 +294,10 @@ export function welcomeStats(days, { from, to }, id = WELCOME_CAMPAIGN) {
       ['reach', 'New players who saw it', t.reach, 1],
       ['browse', 'Went on to the games', t.browse, of(t.browse, base)],
       ['chose', 'Chose a game', chose, of(chose, base)],
-      ['start', 'Started it', t.start, of(t.start, base)],
-      ['finish', 'Finished it', t.finish, of(t.finish, base)],
+      ['start', 'Started a game', t.start, of(t.start, base)],
+      // The first game started and finished in the same tab within 2 hours of choosing (stats.js splashStepChange): almost
+      // always the one chosen, but not checked to be
+      ['finish', 'Finished a game', t.finish, of(t.finish, base)],
       ['back', 'Came back another day', t.back, of(t.back, base)],
     ],
     skipRate: of(t.skip, base), leaveRate: of(t.leave, t.browse), diceShare: of(t.dice, chose), finishOfChose: of(t.finish, chose),

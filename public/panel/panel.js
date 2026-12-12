@@ -2263,7 +2263,7 @@ function bloqueBienvenidaUso() {
       tile(pct(c.skipRate), `closed on the introduction · ${n(c.skip)}`, { info: 'of new players, before seeing the games' }),
       tile(pct(c.leaveRate), `left the games without choosing · ${n(c.leave)}`, { info: 'of those who went on to the games' }),
       tile(pct(c.diceShare), `chose by 🎲 · ${n(c.dice)}`, { info: `of the ${n(c.chose)} games chosen; the rest by a card` }),
-      tile(pct(c.finishOfChose), `finished the game chosen · ${n(c.finish)}`, { info: `of the ${n(c.chose)} games chosen` }),
+      tile(pct(c.finishOfChose), `finished a game after choosing · ${n(c.finish)}`, { info: `of the ${n(c.chose)} choices; within 2 h, in the same tab` }),
       tile(pct(c.nextRate), `back the next day · ${n(c.next)}`, { info: `of new players; ${n(c.back)} back on any later day` })),
     ...sub('From seeing it to finishing a game', lista(embudo, 'Nothing yet.', 'bars')),
     ...sub('Cards looked at before choosing or leaving', el('p', { class: 'muted small' }, 'Many cards before a choice is the analysis paralysis to watch for.'), lista(miran, 'Nothing yet.', 'bars')),
