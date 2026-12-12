@@ -158,7 +158,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         if (c.langs && !c.langs.includes(lang)) { console.log(`   ${lang}: in English`); continue; }
         console.log(`   ${lang}: ${[c.kicker, c.title, c.lead].filter(Boolean).map(t => t[lang] ?? '(missing)').join(' · ')}`);
       }
-      console.log(`   items: ${c.items.map(i => i.game ?? i.title?.es ?? (i.img ? `teaser ${i.img}` : '?')).join(', ')}`);
+      console.log(`   items: ${(c.items ?? []).map(i => i.game ?? i.title?.es ?? (i.img ? `teaser ${i.img}` : '?')).join(', ')}`);
     }
   }
   const { labs, others } = touchedGames(files);
