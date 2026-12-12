@@ -306,13 +306,13 @@ export function welcomeStats(days, { from, to }, id = WELCOME_CAMPAIGN) {
   const pct = x => `${Math.round(x * 100)} %`;
   const hints = [];
   if (out.enough) {
-    if (out.skipRate >= 0.4) hints.push(`${pct(out.skipRate)} close it on the introduction: try a shorter one, or open straight on the games.`);
+    if (out.skipRate >= 0.4) hints.push(`${pct(out.skipRate)} of new players close it on the introduction: try a shorter one, or open straight on the games.`);
     if (out.leaveRate !== null && out.leaveRate >= 0.4) hints.push(`${pct(out.leaveRate)} of those who reach the games leave without choosing: the filters or 🎲 may need to stand out.`);
     const many = out.looks[2].rate;
     if (many !== null && many >= 0.3) hints.push(`${pct(many)} look at 6 cards or more before deciding: the choice may be too wide.`);
     if (out.diceShare !== null && chose >= 10 && out.diceShare >= 0.5) hints.push(`${pct(out.diceShare)} of the choices are 🎲: letting the dice choose could go first.`);
     if (out.finishOfChose !== null && chose >= 10 && out.finishOfChose < 0.5) hints.push(`Only ${pct(out.finishOfChose)} of those who chose a game finished one: look at the first minutes of the games chosen most.`);
-    if (out.quick !== null && dwell >= 10 && out.quick >= 0.5) hints.push(`${pct(out.quick)} leave the introduction within 3 s: it is barely read.`);
+    if (out.quick !== null && dwell >= 10 && out.quick >= 0.5) hints.push(`${pct(out.quick)} of the timed exits from the introduction came within 3 s: it is barely read.`);
   }
   out.hints = hints;
   return out;
