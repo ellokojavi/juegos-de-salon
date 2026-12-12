@@ -1,4 +1,4 @@
-# 💫 Fotón (ready to launch, flag `photon`)
+# 💫 Fotón (launched 2026-12-12, 15:00 Pacific)
 
 A logic puzzle for one player: a lantern fires one beam of light and the player places mirrors so that
 it bounces through every star. Photon (en), Fóton (pt).
@@ -32,9 +32,11 @@ first time it shows up (the help line under the board), and nothing here needs a
   kept Espejos' keys (`juegos-de-salon:mirrors:*`) moves them over once on load; the `mirrors` table was
   still empty, so nothing moved in Firebase; `LAB_NAMES` keeps `mirrors` so the old signals keep a name. Its facts are in `game.json`.
 - **For whom:** one player. Spanish, English and Portuguese (C-3).
-- **Status:** ready to launch, not launched (the owner, 2026-12-12: «preparemos el lanzamiento»). In `ALL_GAMES`
+- **Status:** launched on 2026-12-12 at 15:00 Pacific (23:00 UTC; the owner's hour), by `launch.yml` dispatched
+  from the session, with its splash `photon-ya` on for a week (until 2026-12-19, 15:00 Pacific) and Derrape's
+  `derrape-ya` turned off. Prepared the same day (the owner: «preparemos el lanzamiento»). In `ALL_GAMES`
   with `lanza: 'photon'` and hidden (`oculto`) until the flag is *all*; then the home page, the search and Rankings
-  (its table `photon` in `SOLO_TABLES`). `nuevoDesde` (2026-12-20) is a placeholder the launch PR moves.
+  (its table `photon` in `SOLO_TABLES`). ✨ Nuevo from the launch day (`nuevoDesde` 2026-12-12, ten days).
   **Not in La Copa or Uno al día:** a game without end has no fixed day to share; they wait for a version of their
   own. The lab's scores (three testers' games, scored before the clock you earn) were wiped on 2026-12-12, kept in
   `~/.config/juegos-de-salon/backups/photon-lab-scores-*.json`, so Rankings starts empty.
