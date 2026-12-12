@@ -34,10 +34,13 @@ for (const setting of Object.keys(LOOKS)) {
 // A stage's volcano stands ahead of it, a circuit's anywhere
 const toward = backdrop({ setting: 'meadow', seed: 'ss01', far: FAR, ahead: 1 }).volcano.a;
 assert.ok(Math.abs(Math.atan2(Math.sin(toward - 1), Math.cos(toward - 1))) <= 0.56, 'a stage\'s volcano within 32° of the way it runs');
-// Isla Mercenario (the owner, 2026-12-12): Mount Rainier always to the south-west, white, with no plume and no lava
+// Isla Mercenario (the owner, 2026-12-12): Mount Rainier always where it stands from the real island, 156°
+// (south-south-east), white, with no plume and no lava
 for (const seed of ['mercer', 'c01']) for (const hour of [null, 'sunset', 'night']) {
   const r = backdrop({ setting: 'island', seed, far: FAR, hour });
-  assert.ok(Math.abs(Math.atan2(Math.sin(r.volcano.a - Math.PI * 1.25), Math.cos(r.volcano.a - Math.PI * 1.25))) < 1e-9, 'Rainier to the south-west');
+  // (a bearing of 156°, clockwise from north, is -66° from east, anticlockwise)
+  const real = (90 - 156) * Math.PI / 180;
+  assert.ok(Math.abs(Math.atan2(Math.sin(r.volcano.a - real), Math.cos(r.volcano.a - real))) < 1e-9, 'Rainier to the south-south-east, as from the real island');
   // (its ice in the unlit mesh, never orange lava: white by day)
   // Alone: no massif of the range within `alone` of its bearing, at either end or its middle
   const off = t => Math.abs(Math.atan2(Math.sin(t - r.volcano.a), Math.cos(t - r.volcano.a)));
