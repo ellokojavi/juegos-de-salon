@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { states, diff, snapshot, held, undecided, staleLab } from './flags-snapshot.mjs';
+import { states, diff, snapshot, held, undecided, staleLab, staleOff } from './flags-snapshot.mjs';
 import { STATES } from '../../public/assets/js/flags.js';
 
 assert.deepEqual(states({ b: { state: 'all', at: 5 }, a: {} }), { a: { state: 'lab' }, b: { state: 'all' } }, 'only states, sorted, lab by default');
@@ -17,3 +17,15 @@ assert.deepEqual(missing, [], `new flag(s) ${missing.join(', ')}: the end-to-end
 const stale = staleLab(snapshot(), held());
 assert.deepEqual(stale, [], `flags-held.json: ${stale.join(', ')} held at 'lab' but the snapshot knows them now: drop the row (flags-snapshot.mjs refresh does it)`);
 console.log('✓ flags-snapshot: states, diff and a valid snapshot');
+
+// A flag on for all but held off in the tests (📈, docs/flags-held-debt.json): every script tested a site no player
+// sees, and two flags on for all (solo-result-compact, solo-result-today-card) met only in production (PR 2315)
+assert.deepEqual(staleOff({ a: { state: 'all' }, b: { state: 'all' }, c: { state: 'lab' } }, { a: { state: 'off' }, b: { state: 'lab' }, c: { state: 'off' } }), ['a'], 'off here, all there');
+{
+  const { readFileSync } = await import('node:fs');
+  const owed = JSON.parse(readFileSync(new URL('../../docs/flags-held-debt.json', import.meta.url), 'utf8')).entries;
+  const now = staleOff(snapshot(), held());
+  const added = now.filter(id => !owed.includes(id)), paid = owed.filter(id => !now.includes(id));
+  assert.deepEqual(added, [], `${added.join(', ')}: on for all in production but held off in tools/e2e/flags-held.json, so the end-to-end scripts never see what players see. Drop its row there (its own script's browser.flags() can stay) and fix the scripts that assumed it off`);
+  assert.deepEqual(paid, [], `docs/flags-held-debt.json: ${paid.join(', ')} no longer held off while on for all: remove it from the list (the debt only shrinks)`);
+}

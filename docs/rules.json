@@ -1283,6 +1283,18 @@
     "public/assets/js/cover-dialogs.js",
     "tools/generators/new-game.mjs"
    ]
+  },
+  {
+   "id": "flags-held",
+   "title": "The end-to-end scripts see the flags players see: a flag on for all is not held off in flags-held.json (PR 2315)",
+   "doc": "tools/e2e/README.md",
+   "form": [
+    "ratchet"
+   ],
+   "enforcedBy": [
+    "tools/agents/flags-snapshot.test.mjs"
+   ],
+   "debt": "docs/flags-held-debt.json"
   }
  ]
 }
