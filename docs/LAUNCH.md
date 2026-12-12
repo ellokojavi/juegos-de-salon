@@ -156,6 +156,7 @@ Tell the owner only once all of this was seen working (D-591's alarm covers the 
 | The Croc! and Tembleque cloud tasks were denied: a session started by another session cannot create them | §3: the owner creates them a day before; else the session dispatches `launch.yml` at the hour and checks it itself |
 | The README still said «ready to launch, not launched» after the launch | The launch-day PR flips it; `launch-check.mjs --live` fails while it says so |
 | Derrape's home card stayed hidden on a phone's first visit: the home page re-drew on a flag change only for La Copa's games (`SUELTOS`), not the manifest games | `public/index.html` passes `ALL_GAMES` (C-21); `games.test.mjs` checks it; `launch-check.mjs --screens` caught it |
+| Fotón's live check never said whether its splash was on: it looked only for campaigns listing the game as an item, and a sequence campaign (`launches`) has none | `launch-check.mjs --live` also finds the campaign that `launches` the game |
 | Each launch read this list and still missed a different surface | `tools/agents/launch-check.mjs`, run in the preparation PR, before scheduling and after the hour |
 
 A new miss adds its row here and its check, in the PR that fixes it (RULES.md rule 5).
