@@ -36,7 +36,7 @@ export const TEXT = {
   // What the game is today (the owner, 2026-12-12): no end, a clock that lighting a stage fills, one answer per
   // board, the day's boards the same for everyone. Not the tagline again, which says the mirrors and the stars
   points: [
-    { emoji: '⏱️', text: { es: 'Cada etapa encendida *suma tiempo al reloj*', en: 'Each stage you light *adds time to the clock*', pt: 'Cada etapa acesa *soma tempo ao relógio*' } },
+    { emoji: '⏱️', text: { es: 'Cada etapa completada *suma tiempo al reloj*', en: 'Each stage you complete *adds time to the clock*', pt: 'Cada etapa completada *soma tempo ao relógio*' } },
     { emoji: '🧠', text: { es: 'Cada tablero tiene *una sola respuesta*', en: 'Every board has *just one answer*', pt: 'Cada tabuleiro tem *uma só resposta*' } },
     { emoji: '📅', text: { es: 'Los tableros del día, *iguales para todos*', en: 'The day’s boards, *the same for everyone*', pt: 'Os tabuleiros do dia, *iguais para todos*' } },
   ],};
