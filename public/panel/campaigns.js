@@ -262,3 +262,58 @@ export const skinToRemote = (s, at = Date.now()) => ({
   ...(s.mode === 'dates' && s.from ? { from: s.from } : {}),
   ...(s.mode === 'dates' && s.until ? { until: s.until } : {}),
 });
+
+/**
+ * 👋 How new players use the first-visit welcome (D-645), for the panel's welcome card: one account the owner can
+ * decide on. From the campaign's counters (`splash/welcome/…`: reach, play, close, start, finish, time on the
+ * introduction) and the welcome's own (`welcome/…`, welcome-measure.js). Every rate is of the new phones reached,
+ * unless it says otherwise. `enough` is false under MIN_WELCOMED phones: the rates then move with a handful of people,
+ * and the hints stay quiet. `hints` are what the numbers suggest trying, each with the number behind it.
+ */
+export const MIN_WELCOMED = 30;
+export function welcomeStats(days, { from, to }, id = WELCOME_CAMPAIGN) {
+  const t = { reach: 0, shown: 0, play: 0, close: 0, start: 0, finish: 0, t0: 0, t1: 0, t2: 0, browse: 0, skip: 0, leave: 0, card: 0, dice: 0, look1: 0, look2: 0, look3: 0, back: 0, next: 0 };
+  const rows = {}, games = {}, series = [];
+  for (let d = from; d <= to; d++) {
+    const c = days?.[d]?.splash?.[id] || {}, w = days?.[d]?.welcome || {};
+    const v = (o, k) => Number(o[k]) || 0;
+    const day = { day: d };
+    for (const k of ['reach', 'shown', 'play', 'close', 'start', 'finish', 't0', 't1', 't2']) { t[k] += v(c, k); day[k] = v(c, k); }
+    for (const k of ['browse', 'skip', 'leave', 'card', 'dice', 'look1', 'look2', 'look3', 'back', 'next']) { t[k] += v(w, k); day[k] = v(w, k); }
+    for (const [r, n] of Object.entries(w.rows || {})) rows[r] = (rows[r] || 0) + (Number(n) || 0);
+    for (const [g, n] of Object.entries(w.games || {})) games[g] = (games[g] || 0) + (Number(n) || 0);
+    if (Object.values(day).some((x, i) => i && x)) series.push(day);
+  }
+  if (!t.reach && !t.shown && !t.back) return null;
+  const of = (a, b) => (b ? a / b : null);
+  const base = t.reach || t.shown;
+  const chose = t.card + t.dice, looks = t.look1 + t.look2 + t.look3, dwell = t.t0 + t.t1 + t.t2;
+  const out = {
+    ...t, chose, base, enough: base >= MIN_WELCOMED,
+    funnel: [
+      ['reach', 'New players who saw it', t.reach, 1],
+      ['browse', 'Went on to the games', t.browse, of(t.browse, base)],
+      ['chose', 'Chose a game', chose, of(chose, base)],
+      ['start', 'Started it', t.start, of(t.start, base)],
+      ['finish', 'Finished it', t.finish, of(t.finish, base)],
+      ['back', 'Came back another day', t.back, of(t.back, base)],
+    ],
+    skipRate: of(t.skip, base), leaveRate: of(t.leave, t.browse), diceShare: of(t.dice, chose), finishOfChose: of(t.finish, chose),
+    nextRate: of(t.next, base),
+    looks: [['look1', '1 card', t.look1], ['look2', '2–5 cards', t.look2], ['look3', '6 or more', t.look3]].map(([k, label, n]) => ({ k, label, n, rate: of(n, looks) })),
+    quick: of(t.t0, dwell), rows: Object.entries(rows).sort((a, b) => b[1] - a[1]), games: Object.entries(games).sort((a, b) => b[1] - a[1]), series,
+  };
+  const pct = x => `${Math.round(x * 100)} %`;
+  const hints = [];
+  if (out.enough) {
+    if (out.skipRate >= 0.4) hints.push(`${pct(out.skipRate)} close it on the introduction: try a shorter one, or open straight on the games.`);
+    if (out.leaveRate !== null && out.leaveRate >= 0.4) hints.push(`${pct(out.leaveRate)} of those who reach the games leave without choosing: the filters or 🎲 may need to stand out.`);
+    const many = out.looks[2].rate;
+    if (many !== null && many >= 0.3) hints.push(`${pct(many)} look at 6 cards or more before deciding: the choice may be too wide.`);
+    if (out.diceShare !== null && chose >= 10 && out.diceShare >= 0.5) hints.push(`${pct(out.diceShare)} of the choices are 🎲: letting the dice choose could go first.`);
+    if (out.finishOfChose !== null && chose >= 10 && out.finishOfChose < 0.5) hints.push(`Only ${pct(out.finishOfChose)} of those who chose a game finished one: look at the first minutes of the games chosen most.`);
+    if (out.quick !== null && dwell >= 10 && out.quick >= 0.5) hints.push(`${pct(out.quick)} leave the introduction within 3 s: it is barely read.`);
+  }
+  out.hints = hints;
+  return out;
+}

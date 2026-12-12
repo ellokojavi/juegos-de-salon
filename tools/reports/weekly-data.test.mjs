@@ -174,3 +174,13 @@ test('games: every one, and the share the top 3, 5, 10 and 20 take of the games 
 });
 
 console.log(`reports/weekly-data: ${n} tests OK`);
+
+test('👋 the welcome in the weekly review: new players reached and games finished from it, empty before it existed (D-645)', () => {
+  const w = semanaCerrada(Date.parse('2026-12-20T12:00:00Z'));
+  const days = { [w.from + 2]: { splash: { welcome: { reach: 7, finish: 3 } } }, [w.to]: { splash: { welcome: { reach: 5, finish: 1 } } } };
+  const t = tendencia({ days }, w);
+  const fila = nombre => t.metricas.find(m => m.nombre === nombre);
+  assert.equal(fila('👋 New players welcomed').valores[0], 12);
+  assert.equal(fila('👋 Games finished from the welcome').valores[0], 4);
+  assert.equal(fila('👋 New players welcomed').valores[1], null, 'the week before it existed: empty, not zero');
+});
