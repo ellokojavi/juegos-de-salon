@@ -480,7 +480,7 @@ bend at least («asegúrate que cada pista tenga una curva roja/cerrada al menos
   Island»): the same course renamed (its id stays `mercer`, kept in the records), and three things of the real
   island's around it. **Mount Rainier** to the south-west, always (`backdrop.js` `LOOKS.island.rainier`,
   `RAINIER`): a broad stratovolcano 12.5° over the horizon, its rounded summit and long lower slopes, white with
-  glaciers from a third up and a few thin cleavers of rock, no plume and no cloud in front of it. Its ice is drawn
+  glaciers from a third up and a few thin cleavers of rock, no plume and no cloud in front of it, and alone (the owner, the same day: «Mount Rainier no está rodeado de montañas»): no massif of the range within 66° of it, only the low foothills (`alone`). Its ice is drawn
   unlit with its shading baked in: under the scene's afternoon sun, low in the west, the side the island sees was
   in shadow and read as grey rock; at sunset it takes the horizon's glow, at night it goes dark. **The highway**
   (`highway.js`, I-90's place): four lanes east to west across the island's north end, 150 m south of its tip, on a

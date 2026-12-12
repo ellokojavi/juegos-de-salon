@@ -34,9 +34,11 @@ export const LOOKS = {
   // Isla Mercenario: the Cascades across the lake, blue in the haze, and Mount Rainier among them, always to the
   // south-west (the owner, 2026-12-12: «en su cara sur-oeste, al fondo, coloca Mount Rainier para que se vea
   // parecido a la vista que se tiene desde el fondo de la isla»): `rainier`, its bearing (rad, x east, y north)
-  // and how high it rises over the horizon (°): broad, white with glaciers from a third of its height, no plume
+  // and how high it rises over the horizon (°): broad, white with glaciers from a third of its height, no plume;
+  // and it stands alone (the owner, the same day: «Mount Rainier no está rodeado de montañas»): no massif of the
+  // range within `alone` rad either side of it, only the low foothills
   island: { haze: '#d8e8f2', k: 0.38, rock: ['#5d7088', '#6a7d95'], hills: ['#2c4c3a', '#335642'], snow: '#ffffff', volcano: ['#7a8aa0', '#6b7b91'], crater: '#4a5666', plume: '#eef3f8', cloud: '#ffffff', glow: null, mesas: false, clouds: 8, stars: 0,
-    rainier: { a: Math.PI * 1.25, deg: 12.5, rock: ['#56657c', '#4c5a70', '#62718a'], ice: ['#ffffff', '#eef4fa', '#dfe9f3'] } },
+    rainier: { a: Math.PI * 1.25, deg: 12.5, alone: 1.15, rock: ['#56657c', '#4c5a70', '#62718a'], ice: ['#ffffff', '#eef4fa', '#dfe9f3'] } },
   plain: { haze: '#8d8fb4', k: 0.28, rock: ['#3b3654', '#463f63'], hills: ['#2c2942', '#312d49'], snow: null, volcano: ['#2d2942', '#25223a'], crater: '#1a1828', plume: '#5f5a78', cloud: null, glow: '#ff6a24', mesas: true, clouds: 0, stars: 170 },
 };
 /** How far the ring stands, as a share of the far plane; its foot under the ground's horizon, m. */
@@ -177,9 +179,13 @@ export function backdrop({ setting = 'meadow', seed = '', far = 340, ahead = nul
     const span = 0.4 + 0.35 * rnd(), mid = a + span / 2;
     const wave = 0.55 + 0.25 * Math.sin(2 * mid + phase[0]) + 0.2 * Math.sin(5 * mid + phase[1]);
     const d = D * (0.93 + 0.07 * rnd());
+    // (none round Rainier: it stands alone; the draws are taken all the same, so the rest of the ring stays put)
+    const bare = real && [a, mid, a + span].some(t => near(t) < real.alone);
     const top = rise(look.mesas ? 3.6 + 3.6 * wave * (0.7 + 0.6 * rnd()) : 4.4 + 4.6 * wave * (0.75 + 0.5 * rnd()), d);
-    massifs.push(massif(solid, rnd, { a0: a, span, d, top, subs: 1 + Math.floor(rnd() * 3), mesa: look.mesas && rnd() < 0.5,
+    const m = bare ? new Mesh() : solid;
+    const one = (massif(m, rnd, { a0: a, span, d, top, subs: 1 + Math.floor(rnd() * 3), mesa: look.mesas && rnd() < 0.5,
       cols: look.rock.map(c => hazed(c, look)), snow: look.snow && top > rise(7.4, d) ? hazed(look.snow, look, look.k * 0.6) : null, dip: near }));
+    if (!bare) massifs.push(one);
     a += span * (0.55 + 0.2 * rnd());
   }
   // The foothills: nearer, low and round, less hazed (nearer), a few gaps between them
