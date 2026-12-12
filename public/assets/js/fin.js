@@ -48,11 +48,25 @@ async function addTodayLine(caja, { lang, raiz }) {
     if (!(await flag('solo-result-today-card'))) return;
     const { todayLine } = await import('./uno-al-dia-ui.js');
     const linea = todayLine({ lang, raiz });
-    if (!linea || caja.querySelector('.uad-fin')) return;
-    caja.append(linea);
+    if (!linea || ticketOf(caja)) return;
+    placeTicket(caja, linea);
     // Its line by the player's place in the month, once the server answers
     import('./uad-place.js').then(m => m.ticketPlace(linea, { lang })).catch(() => {});
   } catch (_) { /* without it the result is as always */ }
+}
+
+/** The compact result's row (`compactResult`) these exits are half of, if any. */
+const rowOf = caja => (caja.parentElement?.classList.contains('result-row') ? caja.parentElement : null);
+/** The Uno al día ticket of these exits: inside them, or under the compact row they are half of. */
+const ticketOf = caja => caja.querySelector('.uad-fin') || [...(rowOf(caja)?.parentElement?.children || [])].find(x => x.classList.contains('uad-fin')) || null;
+/**
+ * Puts the ticket under the exits: inside their box, or, when they are half of the compact result's row, under the
+ * whole row (inside the half it was squeezed to a column and stretched «Cambiar modo» to its height). Whichever
+ * comes first, the ticket or the row, the other calls this.
+ */
+function placeTicket(caja, linea) {
+  const row = rowOf(caja);
+  if (row) row.after(linea); else caja.append(linea);
 }
 
 /**
@@ -79,6 +93,9 @@ export function compactResult({ screen, mode, detail = null, late = null }) {
     mode.classList.add('btn--sm');
     row.append(mode, exits);
     if (detail) row.after(detail);
+    // Uno al día's ticket, if it came first, takes its own full line under the row
+    const linea = ticketOf(exits);
+    if (linea) placeTicket(exits, linea);
     // Is there room for the save button above the actions? It is measured where it waits, under them
     const exit = exits.querySelector('.btn'), save = screen.querySelector('.rk-guardar-btn');
     const below = save && (exit.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING);

@@ -12,7 +12,7 @@ const SITE = process.env.SITE || process.env.SITIO || 'http://localhost:8765';
 const OUT = output('/tmp/solo-result-compact');
 const LANGS = (process.env.LANGS || 'es').split(',');
 let bad = 0;
-const check = (ok, what) => { console.log(`${ok ? '✓' : '✗'} ${what}`); if (!ok) bad++; };
+const check = (ok, what) => { console.log(`${ok ? '✓' : '✗'} ${what}`); if (!ok) bad++; return ok; };
 // [paths.mjs key, its page, name, its result's screen in paths.mjs, whether compactResult makes it shorter, only at 320 px]
 const GAMES = [
   ['linea-de-tiempo', `${SITE}/timeline/`, 'Línea de Tiempo', 'solo-result', true, false],
@@ -59,6 +59,12 @@ const measure = b => b.evaluate(`(() => {
     below: [...scr.querySelectorAll('.btn')].filter(x => x.getClientRects().length && x.getBoundingClientRect().bottom > innerHeight).map(x => x.textContent.trim().slice(0, 18)) });
 })()`).then(JSON.parse);
 
+/** Where the compact row's pieces and Uno al día's ticket are. */
+const ticket = b => b.evaluate(`(() => {
+  const scr = document.querySelector('.screen.active'), box = s => { const e = scr.querySelector(s); if (!e || !e.getClientRects().length) return null; const r = e.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top), bottom: Math.round(r.bottom) }; };
+  return JSON.stringify({ row: box('.result-row'), mode: box('.result-row > .btn'), exit: box('#fin-salidas .btn'), ticket: box('.result-row + .uad-fin'), inside: !!scr.querySelector('.result-row .uad-fin'), height: innerHeight });
+})()`).then(JSON.parse);
+
 for (const [width, height] of SIZES) {
   const b = await launch({ dir: `${OUT}/p-${width}`, out: OUT, width, height, clock: true });
   // Off: the result as the game built it, its buttons one under the other
@@ -94,6 +100,22 @@ for (const [width, height] of SIZES) {
       await b.shot(`${game}-${width}-${lang}-again`);
     }
   }
+  // With Uno al día's ticket under the exits too (flag solo-result-today-card, on for all like this one): the two
+  // once met only in production, where the ticket, inside the exits' half of the row, was squeezed to a column and
+  // stretched «Cambiar modo» to its height. The ticket takes its own full line under the row.
+  b.flags({ 'solo-result-compact': 'all', 'solo-result-today-card': 'all' });
+  for (const G of GAMES.filter(g => g[4])) {
+    const at = `${width}×${height} · ${LANGS[0]} · ${G[2]} · with the Uno al día ticket`;
+    if (!(await result(b, G, LANGS[0]))) { check(false, `${at}: its solo result was reached`); continue; }
+    let t = null;
+    for (let i = 0; i < 20 && !t?.ticket; i++) { await sleep(300); t = await ticket(b); }
+    if (!check(!!t?.ticket, `${at}: the ticket shows under the row, not inside its half`)) continue;
+    check(!t.inside && Math.abs(t.ticket.w - t.row.w) <= 1 && t.ticket.top >= t.exit.bottom, `${at}: the ticket takes the row's full width, under the way out (${t.ticket.w} of ${t.row.w} px)`);
+    check(Math.abs(t.mode.h - t.exit.h) <= 1 && Math.abs(t.mode.w - t.exit.w) <= 1 && t.mode.top === t.exit.top, `${at}: «Cambiar modo» and the way out are two equal halves (${t.mode.w}×${t.mode.h} and ${t.exit.w}×${t.exit.h})`);
+    check(t.exit.bottom <= t.height, `${at}: the way out in sight (ends at ${t.exit.bottom} of ${t.height})`);
+    await b.shot(`${G[0]}-${width}-ticket`);
+  }
+  b.flags({ 'solo-result-today-card': 'off' });
   check(!b.errors.length, `${width}×${height}: no console errors${b.errors.length ? `: ${b.errors[0].slice(0, 160)}` : ''}`);
   b.close();
 }
