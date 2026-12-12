@@ -166,7 +166,7 @@ then «📖 Instrucciones» (the three steps, each with its animated picture: a 
 `bloqueTabla`), and the footer with the game's own comment. No 🏆 Récord pill on the cover: the ranking already says it (the owner, 2026-12-09); the best on this phone is still kept, for the result's «Tu récord» line
 → the board (the stages lit so far as «💫 n», «Etapa n» and its difficulty, the clock and what it just gained or lost; the stage announced big for a
 moment; the help line; the tray; ▶ Encender · 🧹 Borrar todo; ↶ Deshacer · 💡 Pista · ⏭️ Saltar) → a summary under the
-board per stage passed (compact on a phone 620 px tall or less, so «Siguiente etapa ›» shows without scrolling: the player agent, 2026-12-12) (the time it gave back, big, then tries and time, «Siguiente etapa ›») → the result, in C-22's order:
+board per stage passed (the time it gave back, big, then tries and time, «Siguiente etapa ›»; compact on a phone 620 px tall or less, so the button shows without scrolling: the player agent, 2026-12-12) → the result, in C-22's order:
 the stamp, the stages lit and the best; the ranking's line above the actions (`avisoPartida`:
 signed in, the game's total and time are recorded in `photon`; not yet, «Crear perfil y subir mi
 puntaje»); «Jugar otra vez»; the share (`botonResultadoSolo`); the exits (`salidasFin('suelto')`: the menu, and Uno al día's ticket); then the detail (the 2:30 it started with, then a row per board: lit, skipped or ended by the clock, its difficulty, its time and what the clock got; the legend; each board left dark lighting itself with its answer, one tab each) and the
