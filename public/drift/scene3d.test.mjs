@@ -60,8 +60,6 @@ ok("both sides of the road face up: no face of the road, its kerbs, banks or rai
         if (nz / l > -0.05) continue;
         const x = (P[t] + P[t + 3] + P[t + 6]) / 3, y = (P[t + 1] + P[t + 4] + P[t + 7]) / 3;
         if (pit && Math.hypot(x - pit.x, y - pit.y) < pit.len / 2 + 14) continue;
-        // (the island's highway: its deck's underside faces down on purpose, high over the road)
-        if (w.highway && w.highway.under(x, y) && Math.min(P[t + 2], P[t + 5], P[t + 8]) > w.highway.deckZ(x) - HIGHWAY.deep - 0.1) continue;
         const { p, d } = road(x, y);
         assert.ok(!p || d > p.w / 2 + 2.6, `${id}: a face ${d.toFixed(1)} m from the road at ${Math.round(p?.s)} m faces down (wound inside out: lit from below)`);
       }
@@ -165,36 +163,76 @@ ok('Mercer Island: the lake along the car\'s right the whole lap, dry land betwe
   }
 });
 
-ok('Isla Mercenario\'s highway (the owner, 2026-12-12): east to west across the island\'s north end, over the circuit and never touching it, cars both ways, the far shore\'s land past it', () => {
+ok('Isla Mercenario\'s highway (the owner, 2026-12-12): three lanes each way in a trench along the north face, under the circuit at both corners, never touching it, over the lake past them (never under it), cars both ways seen from the north face, the far shore\'s land past it', () => {
   const [, track, w] = worlds.find(([id]) => id === 'mercer'), hw = w.highway;
-  assert.ok(hw && hw.crossings.length === 2, 'it crosses the island, over the circuit twice');
-  const top = Math.max(...track.pts.map(p => p.y));
-  assert.ok(hw.y > top - 260 && hw.y < top - 60, 'across the north end');
-  assert.ok(hw.x0 < Math.min(...track.pts.map(p => p.x)) - 300 && hw.x1 > Math.max(...track.pts.map(p => p.x)) + 300, 'out over the lake both ways');
-  // Over the circuit, high enough that the camera (6.2 m over the car) passes under its deck; past it, down to
-  // the lake, floating on it (as the real one's floating bridges), its cars seen from the shore road
-  for (const c of hw.crossings) assert.ok(hw.deckZ(c.x) - HIGHWAY.deep - c.e > 7.5, `${hw.deckZ(c.x) - HIGHWAY.deep - c.e} m over the road`);
-  for (const x of [hw.x0 + 20, hw.x1 - 20]) assert.ok(hw.deckZ(x) - w.shoreZ > 0.5 && hw.deckZ(x) - w.shoreZ < 2, 'floating on the lake');
-  for (let x = hw.x0; x < hw.x1; x += 4) assert.ok(Math.abs(hw.deckZ(x + 4) - hw.deckZ(x)) / 4 < 0.08, 'ramps under 8 %');
-  // Nothing of it on the road: no pier within HIGHWAY.pierClear m of the circuit's edge, under the deck
-  for (let x = Math.ceil(hw.x0 / HIGHWAY.span) * HIGHWAY.span; x <= hw.x1; x += HIGHWAY.span) {
-    const pier = w.piers.includes(x), near = track.pts.some(p => Math.abs(p.x - x) < p.w / 2 + HIGHWAY.pierClear && Math.abs(p.y - hw.y) < hw.half + 2);
-    assert.ok(!(pier && near), `a pier at ${x} on the road`);
+  assert.equal(HIGHWAY.lanes, 3, 'three lanes each way');
+  assert.ok(hw && hw.crossings.length === 2, 'the circuit crosses over it twice, at its two north corners');
+  // East to west (within 15° of it), its open trench a little longer than the north face
+  assert.ok(Math.abs(Math.sin(hw.dir)) < Math.sin(15 * Math.PI / 180), `${(hw.dir * 180 / Math.PI).toFixed(1)}° off east`);
+  const top = Math.max(...track.pts.map(p => p.y)), face = track.pts.filter(p => p.y > top - 60 && Math.cos(p.h) < -0.9);
+  // Near the north face (its wall within 6 m of the face's barrier, the car sees down into it), never on it
+  const gap = Math.min(...face.map(p => Math.abs(hw.local(p.x, p.y)[1]) - hw.wall - p.w / 2 - TUNING.kerb));
+  assert.ok(gap > 1.5 && gap < 6, `${gap.toFixed(1)} m between the face's barrier and the trench`);
+  for (const p of track.pts) {
+    const [u, v] = hw.local(p.x, p.y), inside = u > hw.ua && u < hw.ub && Math.abs(v) < hw.wall + p.w / 2 + TUNING.kerb;
+    if (!inside) continue;
+    // (where the circuit is over the trench it is on a crossing, its road at least 6 m over the highway's)
+    assert.ok(hw.crossings.some(c => Math.abs(u - c.u) < 40), `the circuit over the trench at ${Math.round(p.s)} m, away from a crossing`);
+    assert.ok((p.e || 0) - hw.floor(u) > 6, `${((p.e || 0) - hw.floor(u)).toFixed(1)} m under the circuit at ${Math.round(p.s)} m`);
   }
-  assert.ok(w.piers.length > 12, `${w.piers.length} piers`);
-  // (the ground under the deck stays under it: no hill up through it)
-  for (let x = hw.x0; x <= hw.x1; x += 8) assert.ok(w.groundZ(x, hw.y) < hw.deckZ(x) - HIGHWAY.deep, `the ground through the deck at ${x}`);
-  // Its cars: both ways, on the deck, moving, and still between the two ends
-  const a = traffic(hw, 0).map(q => ({ ...q })), b = traffic(hw, 1);
-  assert.ok(a.some(q => q.h === 0) && a.some(q => q.h === Math.PI), 'eastbound and westbound');
-  const L = hw.x1 - hw.x0;
-  for (const [i, q] of b.entries()) {
-    assert.ok(q.x >= hw.x0 && q.x <= hw.x1 && Math.abs(q.y - hw.y) < hw.half && q.z === hw.deckZ(q.x), 'on the deck');
-    // (its way, at a highway's speed, 80 to 115 km/h; eastbound on the south side, as they keep right)
-    const moved = (((q.x - a[i].x) * (q.h ? -1 : 1)) % L + L) % L;
-    assert.ok(moved > 22 && moved < 32, `${moved.toFixed(1)} m in a second`);
-    assert.equal(q.y < hw.y, q.h === 0, 'keeping right');
+  // Under the north face by 4 to 9 m: a level down, deep enough to be a trench, shallow enough that its cars show
+  for (const p of face) {
+    const [u] = hw.local(p.x, p.y);
+    if (u < hw.ua || u > hw.ub) continue;
+    const d = (p.e || 0) - hw.floor(u);
+    assert.ok(d > 4 && d < 9.5, `${d.toFixed(1)} m under the north face at ${Math.round(p.s)} m`);
   }
+  for (let u = hw.ua; u < hw.ub; u += 2) assert.ok(Math.abs(hw.floor(u + 2) - hw.floor(u)) / 2 < 0.05, 'ramps under 5 %');
+  // Past the island, out over the lake both ways and floating on it, never under it (the owner: «no va bajo el
+  // agua, va siempre por sobre ella»)
+  const xs = track.pts.map(p => p.x);
+  assert.ok(hw.at(hw.ua, 0)[0] < Math.min(...xs) - 300 && hw.at(hw.ub, 0)[0] > Math.max(...xs) + 300, 'out over the lake both ways');
+  for (const u of [hw.ua + 20, hw.ub - 20]) assert.ok(hw.floor(u) - w.shoreZ > 0.5 && hw.floor(u) - w.shoreZ < 2, 'floating on the lake');
+  // The trench is open (no ground over its road, no tunnel) and the ground round it stands over it; nothing grows on it
+  const [W, E] = hw.crossings;
+  for (let u = W.east; u < E.west; u += 8) {
+    for (const sd of [-1, 1]) {
+      // (or the lake's water, by the corners, held back by its wall)
+      const [x, y] = hw.at(u, sd * (hw.wall + 4));
+      assert.ok(Math.max(w.groundZ(x, y), w.shoreZ) > hw.floor(u) + 2.5, `the ground by the trench at ${u.toFixed(0)}`);
+    }
+  }
+  for (const t of w.tall) assert.ok(!hw.cut(t.x, t.y, t.r), `a tree in the trench at ${t.x.toFixed(0)}, ${t.y.toFixed(0)}`);
+  for (const c of w.chunks) {
+    const P = c.mesh.p;
+    for (let t = 0; t < P.length; t += 9) {
+      const x = (P[t] + P[t + 3] + P[t + 6]) / 3, y = (P[t + 1] + P[t + 4] + P[t + 7]) / 3, [u, v] = hw.local(x, y);
+      if (u < hw.ua + 1 || u > hw.ub - 1 || Math.abs(v) > hw.half - 0.5) continue;
+      // (over its road nothing but the median's barrier and lamps, and the circuit's road at the crossings)
+      const z = Math.max(P[t + 2], P[t + 5], P[t + 8]) - hw.floor(u), crossing = hw.crossings.some(cr => u > cr.west - 4 && u < cr.east + 4);
+      assert.ok(z < 0.2 || Math.abs(v) < 4 || crossing, `something ${z.toFixed(1)} m over the highway's road at u ${u.toFixed(0)}, v ${v.toFixed(1)}`);
+    }
+  }
+  // Its cars: both ways, on its road, moving at a highway's speed, between the portals
+  const a = traffic(hw, 0).map(q => ({ ...q })), b = traffic(hw, 1).map(q => ({ ...q }));
+  assert.ok(a.some(q => Math.cos(q.h - hw.dir) > 0.9) && a.some(q => Math.cos(q.h - hw.dir) < -0.9), 'eastbound and westbound');
+  const below = a.filter(q => { const [u] = hw.local(q.x, q.y); return u > W.east && u < E.west; }).length;
+  assert.ok(below >= 6, `${below} cars in the trench beside the north face`);
+  for (const q of b) {
+    const [u, v] = hw.local(q.x, q.y);
+    assert.ok(u >= hw.ua && u <= hw.ub && Math.abs(v) < hw.half && Math.abs(q.z - hw.floor(u)) < 1e-9, 'on its road');
+    // (eastbound on the south side, as they keep right)
+    assert.equal(v < 0, Math.cos(q.h - hw.dir) > 0, "keeping right");
+  }
+  // (each car a second on: 80 to 115 km/h along its lane)
+  const lanes = new Map();
+  for (const [t, cs] of [[0, a], [1, b]]) for (const q of cs) { const k = Math.round(hw.local(q.x, q.y)[1] * 10); if (!lanes.has(k)) lanes.set(k, [[], []]); lanes.get(k)[t].push(hw.local(q.x, q.y)[0]); }
+  let checked = 0;
+  for (const [k, [u0, u1]] of lanes) for (const u of u0) {
+    const sign = k < 0 ? 1 : -1, next = u1.map(x => (x - u) * sign).filter(d => d > 0).sort((p, q) => p - q)[0];
+    if (next !== undefined && u + sign * 40 > hw.ua && u + sign * 40 < hw.ub) { assert.ok(next > 22 && next < 32, `${next.toFixed(1)} m in a second`); checked++; }
+  }
+  assert.ok(checked > 4, 'cars moving');
   // The far shore: dry land north of the island past the water, with its firs
   const ny = hw.north(-300) + 40;
   assert.ok(w.groundZ(-300, ny) > w.shoreZ + 0.5, 'land on the far shore');

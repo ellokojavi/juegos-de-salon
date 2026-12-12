@@ -27,6 +27,8 @@ import { COMMON } from './i18n.js';
 import { clipsOf, ratioOf } from './welcome-clips.js';
 import { loadCss } from './load-css.js';
 import { param } from './parametros.js';
+import { welcomeChanges, lookBand, WELCOME_DAY_KEY } from './welcome-measure.js';
+import { localDate } from './daily-recap.js';
 
 /** The site's root, from this file's own address: where a game's `path` and a clip's start. */
 const ROOT = typeof document === 'undefined' ? '' : new URL('../../', import.meta.url).href;
@@ -140,12 +142,24 @@ export async function showWelcome({ lang = 'es', intro = true, record = false, b
   // Both sheets in before anything is drawn: the window is the splash's, the row is its own
   await Promise.all([loadCss(`${ROOT}assets/css/splash.css`), loadCss(`${ROOT}assets/css/welcome.css`)]);
   if (document.querySelector('.splash-capa')) return 'close';
-  // The panel's counters (D-461): the splash's own tracker, under the campaign id `welcome`
-  const track = record ? await import('./splash.js').then(m => {
+  // The panel's counters: the campaign's (D-461, `splash/welcome/…`, the splash's own tracker) and the welcome's
+  // own (D-645, `welcome/…`, welcome-measure.js). Only a newcomer's real welcome counts (`record`)
+  const track = record ? await Promise.all([import('./splash.js'), import('./transport/stats.js'), import('./transport/cleanup.js')]).then(([m, st, cl]) => {
     const t = m.splashTracker(WELCOME_CAMPAIGN);
     m.whenVisible(() => t(m.firstReach(WELCOME_CAMPAIGN) ? ['shown', 'reach'] : ['shown']));
-    return { count: e => t(e), via: () => m.markVia(WELCOME_CAMPAIGN) };
+    // The day this phone was welcomed, to count its return on a later day (home-windows.js)
+    try { localStorage.setItem(WELCOME_DAY_KEY, localDate(Date.now())); } catch (_) { /* no return counted */ }
+    const own = (events, extra) => {
+      try { const s = st.stats(); s.api.patch(st.dayPath(s.fp.env, cl.dayOf(Date.now())), welcomeChanges(events, extra)).catch(() => {}); } catch (_) { /* best effort */ }
+    };
+    return { count: e => t(e), via: () => m.markVia(WELCOME_CAMPAIGN), own, dwell: ms => t([m.dwellBand(ms)]) };
   }).catch(() => null) : null;
+  // How the visit went, for the counts: when the introduction opened, and the cards looked at on the games
+  const opened = Date.now();
+  let onIntro = intro, introTimed = false;
+  const looked = new Set();
+  // The time on the introduction (the campaign's t0/t1/t2): counted once, when it is left, whichever way
+  const leaveIntro = () => { if (onIntro && !introTimed) { introTimed = true; track?.dwell(Date.now() - opened); } onIntro = false; };
   const T = TEXT[lang] || TEXT.es;
   const name = o => (o && typeof o === 'object' ? o[lang] || o.es || '' : o || '');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -157,8 +171,11 @@ export async function showWelcome({ lang = 'es', intro = true, record = false, b
     let closed = false, watch = null;
     const close = how => {
       if (closed) return; closed = true;
-      // Leaving for a game (a card's Play) counts `play` and marks the game it opens (start, finish); closing counts `close`
-      if (how === 'play') { track?.count(['play']); track?.via(); } else if (how === 'close') track?.count(['close']);
+      // Leaving for a game (a card's Play) counts `play` and marks the game it opens (start, finish); closing counts `close`,
+      // and where: on the introduction (`skip`) or on the games (`leave`, with how many cards were looked at)
+      if (how === 'play') { track?.count(['play']); track?.via(); }
+      else if (how === 'close') { track?.count(['close']); track?.own(onIntro ? ['skip'] : ['leave', lookBand(looked.size)]); }
+      leaveIntro();
       removeEventListener('keydown', keys);
       watch?.disconnect();
       layer.classList.add('sale');
@@ -173,7 +190,7 @@ export async function showWelcome({ lang = 'es', intro = true, record = false, b
     // 1. What Juegos de Salón is
     const hello = () => {
       layer.classList.remove('vitrina-capa');
-      put(helloWindow({ lang, count: offered.length, look: POINT_LOOKS.includes(param('points')) ? param('points') : POINT_LOOK, onStart: browse, onSkip: () => close('close'), x: x() }));
+      put(helloWindow({ lang, count: offered.length, look: POINT_LOOKS.includes(param('points')) ? param('points') : POINT_LOOK, onStart: () => { leaveIntro(); track?.own(['browse']); browse(); }, onSkip: () => close('close'), x: x() }));
     };
 
     const card = g => {
@@ -192,7 +209,7 @@ export async function showWelcome({ lang = 'es', intro = true, record = false, b
           el('p', { class: 'vitrina-frase' }, name(g.tagline)),
           el('div', { class: 'chips vitrina-datos' },
             g.duration && el('span', { class: 'chip' }, `⏱ ${T.minutes(g.duration)}`)),
-          el('a', { class: 'btn btn--yellow', href: base + g.path, onClick: () => close('play') }, `▶ ${T.play}`)));
+          el('a', { class: 'btn btn--yellow', href: base + g.path, onClick: () => { track?.own(['card', lookBand(looked.size)], { game: g.id }); close('play'); } }, `▶ ${T.play}`)));
     };
 
     // 2. The games: the home page's rows over the row of cards, the dice under it
@@ -202,6 +219,7 @@ export async function showWelcome({ lang = 'es', intro = true, record = false, b
       let shown = cards;
       // Only the card in the middle is the one on stage: it plays its clip, the others wait on their poster
       const stage = now => {
+        if (now?.dataset.game) looked.add(now.dataset.game);
         const all = [...row.children];
         for (const c of all) {
           const on = c === now, v = c.querySelector('video');
@@ -231,6 +249,7 @@ export async function showWelcome({ lang = 'es', intro = true, record = false, b
       // One chip per way of choosing, all in sight; the one chosen in yellow
       const chip = (id, label) => el('button', { type: 'button', class: 'chip-btn', 'aria-pressed': 'false', 'data-row': id || '', onClick: e => {
         for (const b of bar.children) { const on = b === e.currentTarget; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+        if (id) track?.own([], { row: id });
         fill(id);
       } }, label);
       // The home page's rows, in its order, after «all»: the same names and the same games (D-643)
@@ -242,8 +261,10 @@ export async function showWelcome({ lang = 'es', intro = true, record = false, b
         const pool = shown.filter(alAzar);
         if (!pool.length) return;
         for (const v of row.querySelectorAll('video')) v.pause();
-        track?.count(['play']); track?.via();
-        tirar(pool, { lang, base, T: AZAR[lang] || AZAR.es });
+        // The game is drawn here, not inside the dice, so the count can name it
+        const elegido = pool[Math.floor(Math.random() * pool.length)];
+        track?.count(['play']); track?.via(); track?.own(['dice', lookBand(looked.size)], { game: elegido.id });
+        tirar(pool, { lang, base, T: AZAR[lang] || AZAR.es, elegido });
         done('dice');
       } }, el('span', { 'aria-hidden': 'true' }, '🎲'), ` ${(AZAR[lang] || AZAR.es).boton}`);
       const box = el('section', { class: 'vitrina', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'vitrina-title', tabindex: '-1', lang },

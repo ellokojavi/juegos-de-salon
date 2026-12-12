@@ -36,6 +36,7 @@ for (const width of [900, 390]) {
         foco: document.querySelector('.campana--foco')?.id || '',
         archivedPeek: !!document.querySelector('article.campana--archivada .vistazo iframe[src*="splash="]'),
         welcome: document.getElementById('campana-bienvenida')?.innerText || '',
+        welcomeUse: [...document.querySelectorAll('#screen-panel .panel')].find(p => /How new players use it/.test(p.innerText))?.innerText || '',
       };
     })())`));
     const errors = b.errors.slice(before);
@@ -50,6 +51,7 @@ for (const width of [900, 390]) {
     }
     if (shot === 'campaigns-link') ok(v.foco === 'campana-stack-pronto', `${where}: a release link opens its campaign, ringed (D-504): ${v.foco || 'none'}`);
     if (shot === 'campaigns-archived') ok(v.archivedPeek, `${where}: an archived campaign opens into its splash preview`);
+    if (shot === 'campaigns') ok(/Went on to the games/.test(v.welcomeUse) && /Cards looked at/.test(v.welcomeUse) && /What it suggests/.test(v.welcomeUse) && /Dexterity/.test(v.welcomeUse), `${where}: how new players use the welcome, its funnel, cards looked at, rows and suggestions (D-645)`);
     if (shot === 'campaigns') ok(/always on/.test(v.welcome) && /Permanent/.test(v.welcome) && /Only new players/.test(v.welcome), `${where}: the first-visit welcome is there as an always-on campaign, permanent, for new players only (D-642)`);
     if (failures) await b.shot(`${shot}-${width}`);
   }

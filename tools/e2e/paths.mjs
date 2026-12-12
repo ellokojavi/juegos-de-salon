@@ -88,6 +88,8 @@ const SEED_PANEL = view => `(async()=>{const DAY=86400000,now=Date.now(),today=M
       const days={...byDay};
       days[today]={...(days[today]||{}),rooms:{...((days[today]||{}).rooms||{}),ABCD:{game:'dudo',at:now-4*60000,players:{A:'Javi',B:'Cata'},co:{A:'CL',B:'CL'},l:{A:'es',B:'pt'},end:{winner:'A',name:'Javi',at:now}},EFGH:{game:'juego-nuevo',at:now-2*3600000,players:{A:'Fausto'},co:{A:'UY'}},CPSV:{game:'batalla-naval',at:now-24*60000,players:{A:'Tomiguel',B:'SVS'},co:{A:'CL',B:'CL'}}},local:{dudo:{local:{4:6},cpu:{1:3}},'juego-nuevo':{equipos:{6:5}},ahorcado:{local:{3:4}}},origin:{America__Santiago:12,Europe__Madrid:2},lang:{'es-CL':12,'pt-BR':2},applang:{es:11,pt:2,fr:1},hour:{14:4,21:9}};
       days[today-1]={...(days[today-1]||{}),local:{'linea-de-tiempo':{solo:{1:7}}},origin:{America__Santiago:5},lang:{'es-CL':5},applang:{es:5},hour:{20:5}};
+      // 👋 The first-visit welcome's counters (D-645): enough new players for its account and its suggestions to show
+      days[today-2]={...(days[today-2]||{}),splash:{...((days[today-2]||{}).splash||{}),welcome:{shown:36,reach:34,play:14,close:20,start:12,finish:7,t0:9,t1:15,t2:10}},welcome:{browse:22,skip:12,leave:8,card:9,dice:5,look1:4,look2:12,look3:6,back:6,next:4,rows:{dexterity:5,logic:3,popular:2},games:{stick:4,tango:3,aletazo:2}}};
       
       const {nuevaMeta}=await import('/cup/engine.js');
       const Z='America/Santiago', dateOf=k=>new Date(now-k*DAY).toLocaleDateString('en-CA',{timeZone:Z});
