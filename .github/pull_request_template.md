@@ -9,6 +9,6 @@
 ## Rules
 
 <!-- generated: rules (node tools/agents/rules.mjs contributing) -->
-- [ ] The 59 🤖/📈 rules are tests: all `*.test.mjs` / `*.test.py` pass.
+- [ ] The 60 🤖/📈 rules are tests: all `*.test.mjs` / `*.test.py` pass.
 - [ ] I read the 👁 rules the bot comment lists for this diff (55 judged rules, [docs/RULES.md](https://github.com/ellokojavi/juegos-de-salon/blob/main/docs/RULES.md)).
 <!-- /generated: rules -->

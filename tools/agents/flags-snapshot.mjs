@@ -37,6 +37,8 @@ export const held = () => JSON.parse(readFileSync(HELD, 'utf8'));
 export const undecided = (ids, snap, hold) => ids.filter(id => !snap[id] && !hold[id]);
 /** The rows held at 'lab' whose flag the snapshot now knows: the snapshot says what players see, the row goes. */
 export const staleLab = (snap, hold) => Object.keys(hold).filter(id => hold[id]?.state === 'lab' && snap[id]);
+/** Held off in the tests while on for all in production: the scripts test a site no player sees (PR 2315). */
+export const staleOff = (snap, hold) => Object.keys(hold).filter(id => hold[id]?.state === 'off' && snap[id]?.state === 'all').sort();
 /** What changed: [{ id, from, to }]. */
 export const diff = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()
   .filter(id => a[id]?.state !== b[id]?.state).map(id => ({ id, from: a[id]?.state ?? '-', to: b[id]?.state ?? '-' }));

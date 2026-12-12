@@ -78,6 +78,10 @@ what the script sets with `browser.flags()`: a live check sees what players and 
 screen every game shares (the Uno al día ticket under a result, `solo-result-today-card`), is listed
 there at *off*, on top of the snapshot, so the scripts that open that page keep testing what players see; its own
 script (`home/carousels.mjs`, `queens/today-card.mjs`) turns it on with `browser.flags()`. The row leaves in the PR that removes the gate.
+**Once the owner turns it on for all, the row must go**: held off, every script then tests a site no player sees,
+and two flags on for all (`solo-result-compact`, `solo-result-today-card`) broke the solo result in production
+without any script seeing them together (PR 2315). `flags-snapshot.test.mjs` fails on a flag *all* in the snapshot and
+*off* here; the ones held off from before are in `docs/flags-held-debt.json`, a list that only shrinks.
 **Every new flag gets a row** until Firebase knows it: a flag missing from the snapshot is *lab*, so on in every
 script, and four PRs went red on scripts that never asked for one (#1662, #1777, #1812, #1829). So
 `flags-snapshot.test.mjs` fails on a flag of `FLAGS` that is neither in the snapshot nor here: its row says

@@ -1,0 +1,21 @@
+{
+  "about": "Flags on for all players in production (tools/e2e/flags-snapshot.json) that tools/e2e/flags-held.json still holds off, so every end-to-end script tests a site no player sees. Two such flags, solo-result-compact and solo-result-today-card, were never seen together and broke the solo result in production (PR 2315, 2026-12-11). flags-snapshot.test.mjs fails on a new one, and on an entry here that is no longer held off: drop the flag's held row (and fix the scripts that assumed it off) when a PR touches it, then its line here. The list only shrinks (docs/RULES.md rule 3).",
+  "entries": [
+    "chip-emoji",
+    "cloud-quiet",
+    "cup-best-day-all",
+    "drift-championship",
+    "extended-offline",
+    "home-carousels",
+    "panel-ux",
+    "profile",
+    "settings-in-profile",
+    "shinobi-light-fx",
+    "solo-result-compact",
+    "solo-result-today-card",
+    "splash-lock",
+    "sudoku-small-phone",
+    "wins-hide-empty",
+    "word-in-words"
+  ]
+}
