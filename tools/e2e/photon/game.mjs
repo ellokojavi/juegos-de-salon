@@ -186,7 +186,7 @@ ok(await text('message') === LOCALES.es.sayHint && await ev(`${M}.game.left`) <=
 // …and the cost pops out of the hint's cell, rises and goes (flag photon-cost-pop, held lab: on with the lab key)
 ok(await ev(`(() => { const p = document.querySelector('#board .cost-pop'); if (!p) return false; return p.textContent === '−0:20'; })()`), 'the hint\'s «−0:20» pops out on the board');
 await sleep(300); await b.shot('07-hint');
-ok(await waitFor(`!document.querySelector('#board .cost-pop')`, 3000), 'and goes away');
+ok(await waitFor(`!document.querySelector('#board .cost-pop')`, 3500), 'and goes away');
 lh = await ev(`${M}.game.left`);
 await ev(`document.getElementById('btn-hint').click(); 1`);
 ok(await ev(`${M}.game.left`) > lh - 2000, 'the same hint asked again costs nothing more');

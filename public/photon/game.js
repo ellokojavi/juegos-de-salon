@@ -152,7 +152,7 @@ function popAt(ms, c, r) {
   p.style.left = `${k.left - b.left + (0.4 + c + 0.5) * u}px`; p.style.top = `${k.top - b.top + (0.4 + r + 0.5) * u}px`;
   p.addEventListener('animationend', () => p.remove());
   $('board').append(p);
-  setTimeout(() => p.remove(), 2000);   // under reduced motion too
+  setTimeout(() => p.remove(), 2400);   // under reduced motion too
 }
 
 /* ------------------------------------------------------------------ */
