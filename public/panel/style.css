@@ -308,6 +308,9 @@ a.evento--link:hover, a.evento--link:focus-visible { background: var(--glass); o
 /* 📣 Campaigns (D-454): made for the phone first, one card per campaign */
 .campanas-hoy .lead { margin: 0 0 var(--s-6); }
 .campanas-cola { margin: 0 0 var(--s-8); padding-left: var(--s-24); font-weight: 800; }
+/* 👋 How new players use the welcome (D-645): its sub-headings and its suggestions */
+.bienvenida-sub { margin: var(--s-16) 0 var(--s-6); font-size: var(--fs-90); font-weight: 900; }
+.bienvenida-pistas { margin: 0; padding-left: var(--s-20); display: grid; gap: var(--s-6); font-size: var(--fs-90); }
 .campanas-cruce { margin: var(--s-6) 0 0; color: var(--yellow); font-weight: 700; font-size: var(--fs-90); }
 .campanas-msg { margin: var(--s-8) 0 0; color: var(--cyan); font-weight: 800; font-size: var(--fs-90); }
 .campanas-tira { display: grid; gap: var(--s-6); }

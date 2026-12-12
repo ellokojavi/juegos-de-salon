@@ -152,6 +152,7 @@ export function trend({ days = {}, torneos = {}, flags = {} } = {}, w, { actual 
   const primerDato = clave => Math.min(...dias.filter(d => days[d]?.[clave] && Object.keys(days[d][clave]).length), Infinity);
   const desde = { activos: primerDato('activos'), visitas: Math.min(primerDato('entradas'), primerDato('vistas')) };
   const medido = (col, k) => (desde[k] <= col.to ? undefined : null);
+  const bienvenidaDesde = Math.min(...dias.filter(d => days[d]?.splash?.welcome), Infinity);
   const filas = cols.map(col => {
     const fin = pacificEndMs(col.to), rc = resumenCopas(torneos, col, fin, { dayFn: pacificDay }), pd = partidasDominio(days, col), f = finales(days, col);
     const salas = Object.values(embudoSalas(days, col)).reduce((k, g) => k + g.terminadas, 0);
@@ -163,9 +164,13 @@ export function trend({ days = {}, torneos = {}, flags = {} } = {}, w, { actual 
         porActivo: u.rango ? Math.round(((pd.grupo.total + pd.individual.total + rc.jugadas) / u.rango) * 10) / 10 : null,
       }))(usuarios(days, col))),
       visitas: medido(col, 'visitas') === null ? null : trafico(days, col).visitas,
+      // 👋 The first-visit welcome (D-642, D-645): new players it reached, and the games finished from it. Empty
+      // before its first day, not zero: it did not exist
+      ...(bienvenidaDesde <= col.to ? (s => ({ bienvenidos: s('reach'), bienvenidosFin: s('finish') }))(k2 => { let x = 0; for (let d = col.from; d <= col.to; d++) x += Number(days[d]?.splash?.welcome?.[k2]) || 0; return x; })
+        : { bienvenidos: null, bienvenidosFin: null }),
     };
   });
-  const metricas = [['Games finished', 'terminadas'], ['Games started', 'empezadas'], ['Active browsers', 'activos'], ['Daily active browsers (average)', 'diarios'], ['Games started per active browser', 'porActivo'], ['Visits', 'visitas']].map(([nombre, m]) => ({
+  const metricas = [['Games finished', 'terminadas'], ['Games started', 'empezadas'], ['Active browsers', 'activos'], ['Daily active browsers (average)', 'diarios'], ['Games started per active browser', 'porActivo'], ['Visits', 'visitas'], ['👋 New players welcomed', 'bienvenidos'], ['👋 Games finished from the welcome', 'bienvenidosFin']].map(([nombre, m]) => ({
     nombre, valores: filas.map(x => x[m]), decimales: m === 'porActivo', cambio: filas[k][m] === null || filas[k + 1][m] === null || !filas[k + 1][m] ? null : variacion(filas[k][m], filas[k + 1][m]),
   }));
 
