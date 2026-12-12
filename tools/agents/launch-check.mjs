@@ -177,7 +177,9 @@ if (LIVE && games.length) {
   }
   // The launch's campaign: of those naming these games, one that is on, else the one switched last (an older game's is off by now)
   const splash = await get('splash') || {};
-  const named = Object.entries(CAMPAIGNS).filter(([, c]) => (c.items || []).some(i => games.some(x => x.g.id === i.game))).map(([id]) => id);
+  // A campaign names the game as an item, or launches it as a whole sequence (`launches`, Fotón's photon-ya: no items;
+  // this check skipped it on 2026-12-12)
+  const named = Object.entries(CAMPAIGNS).filter(([, c]) => games.some(x => x.g.id === c.launches) || (c.items || []).some(i => games.some(x => x.g.id === i.game))).map(([id]) => id);
   const camp = named.sort((a, b) => (splash[b]?.on === true) - (splash[a]?.on === true) || (splash[b]?.at || 0) - (splash[a]?.at || 0))[0];
   if (camp) warn(splash[camp]?.on === true, `the launch's splash, ${camp}, is on until ${splash[camp]?.until || '—'}`, 'on at the launch; off once its `until` passed is fine');
   console.log('  · still by eye: the splash on a phone, La Copa\'s create screen as a new visitor, /labs/ with a lab key (LAUNCH.md §3)');
