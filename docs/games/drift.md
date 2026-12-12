@@ -483,12 +483,19 @@ bend at least («asegúrate que cada pista tenga una curva roja/cerrada al menos
   glaciers from a third up and a few thin cleavers of rock, no plume and no cloud in front of it, and alone (the owner, the same day: «Mount Rainier no está rodeado de montañas»): no massif of the range within 66° of it, only the low foothills (`alone`). Its ice is drawn
   unlit with its shading baked in: under the scene's afternoon sun, low in the west, the side the island sees was
   in shadow and read as grey rock; at sunset it takes the horizon's glow, at night it goes dark. **The highway**
-  (`highway.js`, I-90's place): four lanes east to west across the island's north end, 150 m south of its tip, on a
-  viaduct 9.5 m over the highest of the circuit where it crosses it (twice), its piers at least 4 m clear of the
-  road's edge (`scene3d.test.mjs`), nothing under its deck but people (no tree, no house) and the ground kept under
-  it; past the circuit it comes down ramps under 8 % to the water and floats on it, as the real floating bridges do,
-  so its traffic is seen from the shore road: 28 cars, vans and trucks going both ways at 85 to 110 km/h, keeping
-  right, drawn each frame near the camera. **The far shore**: north of the island, past the highway and 175 m of
+  (`highway.js`, I-90's place; the owner, 2026-12-12: «la carretera pasa por debajo de la pista … una autopista de 3
+  líneas por lado», and «no va bajo el agua, va siempre por sobre ella»): three lanes each way, east to west. It comes
+  over the lake on a floating bridge (1.3 m over the water), goes down ramps under 5 % into a trench along the north
+  face, its north wall 3.5 m past the face's barrier and its axis following the face's bends smoothed over 30 m (a
+  straight one stood up to 21 m off and from the road only its far wall showed), passes under the circuit at the
+  north-east and north-west corners (6.5 m under the lowest of the road there, a concrete slab under the circuit's
+  road), and comes up again onto the lake westward: never a tunnel. Beside the north face its road is 4.5 m under
+  the face's, so the car sees its traffic a level down: 120 cars, vans and trucks going both ways at 85 to 110 km/h,
+  keeping right, drawn each frame near the camera. Its walls stand at least a parapet over what is beside them, the
+  ground or the lake (where the trench passes by the shore at the corners they hold the water back); the ground's
+  and the lake's grid cells it crosses are clipped round it (`groundAround`), and nothing grows on it or 6 m either
+  side (`scene3d.test.mjs`). Until the same day's first version it ran 150 m south of the tip on a viaduct over the
+  circuit. **The far shore**: north of the island, past the highway and 175 m of
   water, land with rows of firs, not raced (`highwayOf().land`, `northFirs`).
 - `tools/e2e/drift/venues.mjs` opens one circuit of each of the eight settings (Isla Mercenario is the island's) with
   its own road; `--shots` races and shoots them at 390 and 320 px.
@@ -525,7 +532,7 @@ no laps, no squares on the screen.
   engine is not resumed).
 - `input.js`: the thumb and the keyboard into `{ steer, go, brake, drift }`; `steerOf`, `brakeOf` and
   `follow` are pure and tested in `engine.test.mjs`.
-- `highway.js`: Isla Mercenario's highway (its deck, piers and lamps, its traffic) and the far shore north of it.
+- `highway.js`: Isla Mercenario's highway (its trench and floating bridges, the slabs under the circuit, its lamps, its traffic) and the far shore north of it.
 - `tracks.js`, `circuits.js`, `mercer.js`: the stages as data. The week's 12
   circuits come from `tools/generators/drift-tracks.mjs`, whose header has the
   standards (laps of 1 450 to 1 750 m, about 41 s for the intermediate, with 9 to 13 bends of 36 to 140 m beside its hairpin, chicane, sweeper, bridge or ford (11 to 14 bends until the rally turn),
