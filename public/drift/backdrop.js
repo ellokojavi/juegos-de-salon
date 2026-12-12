@@ -31,8 +31,14 @@ export const LOOKS = {
   lakes: { haze: '#ffc46b', k: 0.34, rock: ['#3d5a8c', '#4a6798'], hills: ['#27503a', '#2f5c43'], snow: '#fff1dc', volcano: ['#3d5a8c', '#34507e'], crater: '#25344e', plume: '#f4dcc0', cloud: '#ffd2a0', glow: null, mesas: false, clouds: 7, stars: 0 },
   city: { haze: '#3a2a5c', k: 0.2, rock: ['#151529', '#1b1b33'], hills: ['#101022', '#14142a'], snow: null, volcano: ['#151529', '#121226'], crater: '#0c0c18', plume: '#2a2440', cloud: null, glow: null, mesas: true, clouds: 0, stars: 150, skyline: { towers: 54, near: 0.55, far: 0.72, body: ['#1c2036', '#232842', '#191c30'], windows: ['#ffd98a', '#9fe8ff', '#ffb36b', '#ff7ac8'] } },
   woods: { haze: '#d6e8d2', k: 0.4, rock: ['#5f7a86', '#6d8894'], hills: ['#2f5a36', '#38663e'], snow: '#f4f7fb', volcano: ['#5c6a74', '#4e5b64'], crater: '#38424a', plume: '#eef1f5', cloud: '#ffffff', glow: null, mesas: false, clouds: 10, stars: 0 },
-  // Mercer Island: the Cascades across the lake, blue in the haze, a great snow volcano among them
-  island: { haze: '#d8e8f2', k: 0.38, rock: ['#5d7088', '#6a7d95'], hills: ['#2c4c3a', '#335642'], snow: '#ffffff', volcano: ['#7a8aa0', '#6b7b91'], crater: '#4a5666', plume: '#eef3f8', cloud: '#ffffff', glow: null, mesas: false, clouds: 8, stars: 0 },
+  // Isla Mercenario: the Cascades across the lake, blue in the haze, and Mount Rainier among them, always to the
+  // south-west (the owner, 2026-12-12: «en su cara sur-oeste, al fondo, coloca Mount Rainier para que se vea
+  // parecido a la vista que se tiene desde el fondo de la isla»): `rainier`, its bearing (rad, x east, y north)
+  // and how high it rises over the horizon (°): broad, white with glaciers from a third of its height, no plume;
+  // and it stands alone (the owner, the same day: «Mount Rainier no está rodeado de montañas»): no massif of the
+  // range within `alone` rad either side of it, only the low foothills
+  island: { haze: '#d8e8f2', k: 0.38, rock: ['#5d7088', '#6a7d95'], hills: ['#2c4c3a', '#335642'], snow: '#ffffff', volcano: ['#7a8aa0', '#6b7b91'], crater: '#4a5666', plume: '#eef3f8', cloud: '#ffffff', glow: null, mesas: false, clouds: 8, stars: 0,
+    rainier: { a: Math.PI * 1.25, deg: 12.5, alone: 1.15, rock: ['#56657c', '#4c5a70', '#62718a'], ice: ['#ffffff', '#eef4fa', '#dfe9f3'] } },
   plain: { haze: '#8d8fb4', k: 0.28, rock: ['#3b3654', '#463f63'], hills: ['#2c2942', '#312d49'], snow: null, volcano: ['#2d2942', '#25223a'], crater: '#1a1828', plume: '#5f5a78', cloud: null, glow: '#ff6a24', mesas: true, clouds: 0, stars: 170 },
 };
 /** How far the ring stands, as a share of the far plane; its foot under the ground's horizon, m. */
@@ -90,6 +96,60 @@ function massif(m, rnd, { a0, span, d, top, subs, cols, snow = null, mesa = fals
   return { a0, span, d, top: Math.max(...zs), peaks: bumps.length, wide: over.length ? (over.at(-1).a - over[0].a) * d : 0 };
 }
 
+/**
+ * Mount Rainier (LOOKS.island `rainier`), drawn into `m` at (x, y): a broad stratovolcano, `top` m high and
+ * `r0` m round its foot across the view (half that along it, toward the camera at bearing `toward`: it stays
+ * inside the far plane and away from the road). Its profile, from the foot up (share of the height, share of the foot's radius):
+ * long gentle lower slopes, steeper flanks, a wide rounded summit, not a cone's point (its last ring meets
+ * at the top in a low dome). Each ring's radius
+ * wanders a little round it, so its faces take the light in facets; white with glaciers from about a third
+ * of the way up, the dark rock of its ridges (cleavers) breaking through the ice here and there. Its ice goes
+ * into `glow` (unlit), its shading baked in, lit from the camera's side: by the scene's sun, low in the west, the
+ * side the island sees was in shadow and read as grey rock, while the real one shines white from the island
+ * on any clear day; at sunset it takes the horizon's glow, at night it goes dark.
+ */
+export const RAINIER = [[0, 1], [0.14, 0.8], [0.3, 0.62], [0.46, 0.46], [0.61, 0.33], [0.75, 0.23], [0.86, 0.15], [0.94, 0.1], [0.985, 0.06], [1, 0]];
+function rainier(m, glow, rnd, look, x, y, toward, top, r0, hour) {
+  const kIce = hour === 'night' ? 0.75 : hour === 'sunset' || hour === 'dawn' ? 0.42 : look.k * 0.55, dim = hour === 'night' ? 0.6 : 1;
+  const n = 24, ice = look.rainier.ice.map(c => hazed(c, look, kIce).map((v, j) => (j < 3 ? v * dim : v))), rock = look.rainier.rock.map(c => hazed(c, look, look.k * 0.8));
+  const rings = RAINIER.map(([zk, rk], i) => {
+    const z = FOOT + (top - FOOT) * zk;
+    return Array.from({ length: n }, (_, k) => {
+      const a = (k + (i % 2) * 0.5) / n * Math.PI * 2, r = r0 * rk * (i && rk ? 0.9 + 0.2 * rnd() : 1);
+      // (u along the line of sight, v across it)
+      const u = Math.cos(a) * r * 0.5, v = Math.sin(a) * r, c = Math.cos(toward), s = Math.sin(toward);
+      return [x + c * u - s * v, y + s * u + c * v, z + (rk ? (rnd() - 0.5) * top * 0.03 : 0)];
+    });
+  });
+  // The baked light: from the camera's side and above, a little from the left
+  const L = (() => { const a = toward + Math.PI + 0.6, v = [Math.cos(a), Math.sin(a), 0.9], l = Math.hypot(...v); return v.map(c => c / l); })();
+  const iceTri = (p, q, r, col) => {
+    const u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], v = [r[0] - p[0], r[1] - p[1], r[2] - p[2]];
+    let nn = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const l = Math.hypot(...nn) || 1, cx = (p[0] + q[0] + r[0]) / 3 - x, cy = (p[1] + q[1] + r[1]) / 3 - y;
+    nn = nn.map(c => c / l);
+    // (outward: away from its axis, or up)
+    if (nn[0] * cx + nn[1] * cy + nn[2] * 0.01 < 0) nn = nn.map(c => -c);
+    const k = 0.84 + 0.16 * Math.max(0, nn[0] * L[0] + nn[1] * L[1] + nn[2] * L[2]);
+    glow.tri(p, q, r, [col[0] * k, col[1] * k, col[2] * k, 1]);
+  };
+  for (let i = 0; i < rings.length - 1; i++) {
+    const lo = rings[i], hi = rings[i + 1], zk = RAINIER[i][0];
+    for (let k = 0; k < n; k++) {
+      const a = lo[k], b = lo[(k + 1) % n], c = hi[k], d = hi[(k + 1) % n];
+      // (white from a third up, ragged at the snow line; now and then a thin cleaver of rock through the ice,
+      // one triangle of the band, none near the summit)
+      const iced = zk >= 0.3 || (zk >= 0.14 && rnd() < 0.4);
+      const tri = (p, q, r, j) => {
+        const white = iced && !(zk >= 0.3 && zk < 0.75 && rnd() < 0.07), col = white ? ice[(i + k + j) % ice.length] : rock[(i * 3 + k + j) % rock.length];
+        if (white) iceTri(p, q, r, col); else m.tri(p, q, r, col);
+      };
+      // (alternate rings are turned half a step: each band is a row of triangles up and down)
+      if (i % 2) { tri(a, b, d, 0); tri(a, d, c, 1); } else { tri(a, b, c, 0); tri(b, d, c, 1); }
+    }
+  }
+}
+
 export function backdrop({ setting = 'meadow', seed = '', far = 340, ahead = null, hour = null }) {
   // (at the player's hour, daylight.js: its haze, its stars, no clouds at night)
   const look = hourLook(LOOKS[setting] || LOOKS.meadow, hour), rnd = seeded(`${seed}:${setting}:backdrop`);
@@ -100,9 +160,11 @@ export function backdrop({ setting = 'meadow', seed = '', far = 340, ahead = nul
   // How high a thing reaches that is seen `deg` degrees over the horizon from d m away
   const rise = (deg, d) => d * Math.tan(deg * DEG);
 
-  // The volcano: ahead of a stage (so it is seen as it is raced), anywhere round a circuit
-  const va = (ahead ?? rnd() * Math.PI * 2) + (rnd() - 0.5) * 1.1;
-  const vd = D * 0.9, vTop = rise(9.5 + rnd() * 1.5, vd), vR0 = D * 0.3, vR1 = vR0 * 0.15;
+  // The volcano: ahead of a stage (so it is seen as it is raced), anywhere round a circuit; a real one
+  // (`rainier`) where it stands
+  const real = look.rainier, turn = (ahead ?? rnd() * Math.PI * 2) + (rnd() - 0.5) * 1.1;
+  const va = real ? real.a : turn;
+  const vd = D * (real ? 0.82 : 0.9), vTop = rise(real ? real.deg : 9.5 + rnd() * 1.5, vd), vR0 = real ? vTop * 2.8 : D * 0.3, vR1 = vR0 * 0.15;
 
   // The range (the owner, 2026-12-03: «haz las montañas del fondo más anchas y mejora el detalle de ellas. Se
   // ve muy extraño con tantos picos delgados»; until then 58 thin five-sided cones): broad massifs all round,
@@ -117,9 +179,13 @@ export function backdrop({ setting = 'meadow', seed = '', far = 340, ahead = nul
     const span = 0.4 + 0.35 * rnd(), mid = a + span / 2;
     const wave = 0.55 + 0.25 * Math.sin(2 * mid + phase[0]) + 0.2 * Math.sin(5 * mid + phase[1]);
     const d = D * (0.93 + 0.07 * rnd());
+    // (none round Rainier: it stands alone; the draws are taken all the same, so the rest of the ring stays put)
+    const bare = real && [a, mid, a + span].some(t => near(t) < real.alone);
     const top = rise(look.mesas ? 3.6 + 3.6 * wave * (0.7 + 0.6 * rnd()) : 4.4 + 4.6 * wave * (0.75 + 0.5 * rnd()), d);
-    massifs.push(massif(solid, rnd, { a0: a, span, d, top, subs: 1 + Math.floor(rnd() * 3), mesa: look.mesas && rnd() < 0.5,
+    const m = bare ? new Mesh() : solid;
+    const one = (massif(m, rnd, { a0: a, span, d, top, subs: 1 + Math.floor(rnd() * 3), mesa: look.mesas && rnd() < 0.5,
       cols: look.rock.map(c => hazed(c, look)), snow: look.snow && top > rise(7.4, d) ? hazed(look.snow, look, look.k * 0.6) : null, dip: near }));
+    if (!bare) massifs.push(one);
     a += span * (0.55 + 0.2 * rnd());
   }
   // The foothills: nearer, low and round, less hazed (nearer), a few gaps between them
@@ -131,9 +197,13 @@ export function backdrop({ setting = 'meadow', seed = '', far = 340, ahead = nul
   }
   const peaks = massifs.reduce((n, m) => n + m.peaks, 0);
 
+  const [vx, vy] = at(va, vd);
+  if (real) rainier(solid, glow, rnd, look, vx, vy, va, vTop, vR0, hour);
+  else volcano();
   // The volcano: a broad cone cut flat at the top, its crater dark; at sunset and at night it glows, lava
-  // running down the side that faces the camera's way
-  const [vx, vy] = at(va, vd), body = hazed(look.volcano[0], look, look.k * 0.8);
+  // running down the side that faces the camera's way; its plume
+  function volcano() {
+  const body = hazed(look.volcano[0], look, look.k * 0.8);
   solid.cone(vx, vy, FOOT, vTop * 0.55, vR0, vR0 * 0.5, 11, body, 0.2);
   solid.cone(vx, vy, vTop * 0.55, vTop, vR0 * 0.5, vR1, 11, hazed(look.volcano[1], look, look.k * 0.8), 0.2);
   solid.cone(vx, vy, vTop, vTop + 0.5, vR1, vR1 * 0.6, 11, hazed(look.crater, look, look.k * 0.5), 0.2, true);
@@ -164,12 +234,15 @@ export function backdrop({ setting = 'meadow', seed = '', far = 340, ahead = nul
     const px = vx + Math.cos(wind) * lean, py = vy + Math.sin(wind) * lean, pz = vTop + 2 + u * vTop * 0.55;
     haze.blob(px, py, pz - r * 0.55, r, r * 1.6, 9, hazed(look.plume, look, look.k * 0.4, 0.42 - 0.3 * u), k * 0.9);
   }
+  }
 
   // Clouds, high and still: three to five flattened puffs each
   for (let c = 0; c < look.clouds; c++) {
     const a = rnd() * Math.PI * 2, el = (10.5 + rnd() * 4) * DEG, d = D * 0.86;
     const [cx, cy] = at(a, d * Math.cos(el)), cz = d * Math.sin(el), size = D * (0.022 + 0.018 * rnd());
     const n = 3 + Math.floor(rnd() * 3), sx = -Math.sin(a), sy = Math.cos(a);
+    // (none in front of Rainier: a cloud over it read as the plume it has not)
+    if (real && Math.abs(Math.atan2(Math.sin(a - va), Math.cos(a - va))) < 0.5) continue;
     for (let p = 0; p < n; p++) {
       const o = (p - (n - 1) / 2) * size * 0.8, r = size * (0.6 + 0.5 * rnd()) * (p === Math.floor(n / 2) ? 1.3 : 1);
       haze.blob(cx + sx * o, cy + sy * o, cz - r * 0.2 + rnd() * size * 0.15, r, r * 0.55, 7, hazed(look.cloud, look, look.k * 0.3, 0.78), rnd() * 6);

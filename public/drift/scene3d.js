@@ -33,6 +33,7 @@ import { ghostLabel } from './ghost-label.js';
 import { SWING, SWING_M, left } from './finale.js';
 import { paceNotes } from './notes.js';
 import { backdrop } from './backdrop.js';
+import { highwayOf, highwayMesh, northFirs, traffic, trafficMesh, HIGHWAY, TRAFFIC } from './highway.js';
 import { profileOf } from './profiles.js';
 import { LOCALES } from './rules.js';
 import { getLang } from '../assets/js/i18n.js';
@@ -47,7 +48,7 @@ const SKY = {
   lakes: { top: '#2c4f9e', low: '#ffc46b', sun: [-0.6, 0.5, 0.18], fog: [110, 380] },
   city: { top: '#070b1e', low: '#3a2a5c', sun: [0.3, -0.6, 0.6], fog: [90, 340], dark: 0.55 },
   woods: { top: '#4a8fd8', low: '#d6e8d2', sun: [0.4, -0.3, 0.85], fog: [70, 260] },
-  // Mercer Island: a clear summer afternoon over the lake, the sun low in the west
+  // Isla Mercenario (Mercer Island's shore): a clear summer afternoon over the lake, the sun low in the west
   island: { top: '#3f86d6', low: '#d8e8f2', sun: [-0.55, -0.35, 0.6], fog: [130, 440] },
 };
 /**
@@ -257,6 +258,9 @@ export function buildWorld(track, settingName) {
   const H = [], B = [];
   // The island's water level: a little under the lowest of the road, which runs along the shore
   const shoreZ = water ? Math.min(...track.pts.map(p => p.e || 0)) - 1.2 : 0;
+  // Its highway across the north end and the far shore past it (highway.js); the ground under the deck is
+  // kept under it, with room for its piers' caps
+  const hw = water ? highwayOf(track) : null;
   for (let i = 0; i <= nx; i++) {
     H.push([]); B.push([]);
     // The road's own height near it (sunk a little under the road's skirt), the hills far from it
@@ -269,8 +273,10 @@ export function buildWorld(track, settingName) {
       const h = e * (1 - far) + hill(x, y) * far - 0.02 - 0.35 * (1 - smooth(10, 28, d)) - cut;
       // (the island: past the shore, on the lake's side, the ground goes down under the water, `shoreZ`)
       // (on a beach it starts going down a few metres past the road, ISLAND.sand, so the water comes nearer)
-      const sink = water && !water.inside(x, y) ? (water.onBeach(x, y) ? smooth(ISLAND.sand - 2, water.shore - 4, water.edge(x, y)) : smooth(water.shore - 6, water.shore + 6, water.edge(x, y))) : 0;
-      H[i].push(h * (1 - sink) + (shoreZ - 2.5) * sink);
+      // (and north of the highway, across the water, the far shore's land: none sinks there)
+      const sink = water && !water.inside(x, y) ? (water.onBeach(x, y) ? smooth(ISLAND.sand - 2, water.shore - 4, water.edge(x, y)) : smooth(water.shore - 6, water.shore + 6, water.edge(x, y))) * (1 - (hw ? hw.land(x, y) : 0)) : 0;
+      const hh = h * (1 - sink) + (shoreZ - 2.5) * sink;
+      H[i].push(hw && hw.under(x, y, 16) ? Math.min(hh, hw.deckZ(x) - HIGHWAY.deep - 3) : hh);
     }
   }
   // The ground's height at (x, y) exactly as its mesh has it: the same two triangles per cell
@@ -593,11 +599,18 @@ export function buildWorld(track, settingName) {
   const fans = [], rows = [];
   const ctx = { S, wetK, shadow, face, trackId: track.id, z: 0, fans, rows, newMesh: () => new Mesh(), glow: glows };
   // (nothing grows in a stream's bed: a tree standing in the water of a ford read as a mistake)
-  const dryLand = it => it.kind === 'fan' || it.kind === 'tent' || it.kind === 'van' || bed(it.x, it.y) < 0.3;
+  // (and nothing but people stands under the highway's deck)
+  const dryLand = it => (it.kind === 'fan' || !hw?.under(it.x, it.y, (it.r || 1) + 2)) && (it.kind === 'fan' || it.kind === 'tent' || it.kind === 'van' || bed(it.x, it.y) < 0.3);
   // Each on the ground where it stands (the relief): built from 0 and lifted (Mesh.lift; a fan and a
   // tier take the lift of the mesh they were added with)
   const lifted = (m, x, y, add) => { m.lift = glows.lift = groundZ(x, y); add(m); m.lift = glows.lift = 0; };
   for (const it of [...cells.values()].flat()) if (dryLand(it)) lifted(at(it.x, it.y), it.x, it.y, m => addProp(m, it, ctx));
+  // The island's highway (highway.js), its piers clear of the road; the firs of the far shore, on dry land
+  let piers = [];
+  if (hw) {
+    piers = highwayMesh(at, hw, { groundZ, offRoad });
+    for (const it of northFirs(hw, track.id)) if (hw.land(it.x, it.y) > 0.98 && groundZ(it.x, it.y) > shoreZ + 0.8) lifted(at(it.x, it.y), it.x, it.y, m => addProp(m, it, ctx));
+  }
 
   // Chevron boards on the outside of the tight bends (pace notes of grade 2 and 1, notes.js): red boards
   // with white arrows pointing the way the road goes, facing the car that comes, clear of every prop
@@ -619,10 +632,10 @@ export function buildWorld(track, settingName) {
 
   for (const m of chunks.values()) m.mesh.lift = 0;
   // What could stand between the finish's camera and the car: the trees and bushes, as circles
-  const tall = [...cells.values()].flat().filter(it => it.kind === 'tree' || it.kind === 'fir' || it.kind === 'dead' || it.kind === 'bush').map(it => ({ x: it.x, y: it.y, r: it.r }));
+  const tall = [...cells.values()].flat().filter(dryLand).filter(it => it.kind === 'tree' || it.kind === 'fir' || it.kind === 'dead' || it.kind === 'bush').map(it => ({ x: it.x, y: it.y, r: it.r }));
   // The banners, each on the ground where it stands
   const flags = (banners || []).filter(b => bed(b.x, b.y) < 0.2).map(b => ({ ...b, z: groundZ(b.x, b.y) }));
-  return { groundZ, bed, streams, track, setting: settingName, S, sky, chunks: [...chunks.values()], fans, rows, stands, pit, marshal, tall, bufs: null, elev, waters, glows, lake, shoreZ: water ? shoreZ : null, water, banners: flags, dirt };
+  return { groundZ, bed, streams, track, setting: settingName, S, sky, chunks: [...chunks.values()], fans, rows, stands, pit, marshal, tall, bufs: null, elev, waters, glows, lake, shoreZ: water ? shoreZ : null, water, highway: hw, piers, banners: flags, dirt };
 }
 
 /** Where a chevron board stands: the outside of each bend of grade 2 or 1, every 12 m or so along it (not in the pits' opening). */
@@ -786,10 +799,11 @@ export function escena3d(canvas) {
   let guests = { g: null, list: [] };
   const BIRD = { body: rgb('#ffd23f'), belly: rgb('#ff9a1a'), beak: rgb('#ff7a1a'), tail: rgb('#ff2e88'), wing: rgb('#2ee6d6'), eye: [1, 1, 1] };
   const FROG = { head: rgb('#5de65a'), leg: rgb('#2eb840'), arm: rgb('#46d654'), shirt: rgb('#2563eb'), band: rgb('#60a5fa'), eye: [1, 1, 1], pupil: rgb('#150726'), cheek: rgb('#ff76a8') };
-  let world = null, carBufs = null, carKey = '', gateBufs = null, dyn = null, fanBufs = null, fanKey = '', crewBufs = null, pitFanBufs = null, crewColour = '', flagBufs = null, pickBufs = null, ghostBufs = null, bannerBufs = null, waterBuf = null, glowBuf = null, cheerRun = null, cheerOff = 0, back = null;
+  let world = null, carBufs = null, carKey = '', gateBufs = null, dyn = null, fanBufs = null, fanKey = '', crewBufs = null, pitFanBufs = null, crewColour = '', flagBufs = null, pickBufs = null, ghostBufs = null, bannerBufs = null, waterBuf = null, glowBuf = null, cheerRun = null, cheerOff = 0, back = null, trafficBufs = null;
+  const cars = [], TM = mat4.create();
   const crowd = cheer();
   const R = renderer(canvas, {
-    lost: () => { back = null; world = null; carBufs = null; gateBufs = null; dyn = null; fanBufs = null; fanKey = ''; crewBufs = null; pitFanBufs = null; flagBufs = null; pickBufs = null; ghostBufs = null; bannerBufs = null; waterBuf = null; glowBuf = null; },
+    lost: () => { back = null; world = null; carBufs = null; gateBufs = null; dyn = null; fanBufs = null; fanKey = ''; crewBufs = null; pitFanBufs = null; flagBufs = null; pickBufs = null; ghostBufs = null; bannerBufs = null; waterBuf = null; glowBuf = null; trafficBufs = null; },
     restored: () => {},
   });
   if (!R) return null;
@@ -1167,6 +1181,16 @@ export function escena3d(canvas) {
       if (d > reach) continue;
       if (d > CHUNK && (dx * ca + dy * sa) / d < -0.3) continue;
       R.draw(ch.buf, { grain: 1, shine: WX.wet });
+    }
+    // The island's highway: its cars going both ways, each one near enough to be seen (highway.js)
+    if (world.highway) {
+      if (!trafficBufs) trafficBufs = TRAFFIC.paints.map((_, v) => { const lights = new Mesh(); return { body: R.buffer(trafficMesh(new Mesh(), v, lights)), lights: R.buffer(lights) }; });
+      for (const q of traffic(world.highway, now / 1000, cars)) {
+        if (Math.hypot(q.x - eye[0], q.y - eye[1]) > sky.fog[1]) continue;
+        mat4.pose(TM, q.x, q.y, q.z, q.h, q.pitch);
+        R.draw(trafficBufs[q.v].body, { m: TM, shine: 0.5 });
+        R.draw(trafficBufs[q.v].lights, { m: TM, lit: 0 });
+      }
     }
     // The water of the fords and the streams, see-through over what is under it
     if (waterBuf) R.draw(waterBuf, { shine: 0.8 });

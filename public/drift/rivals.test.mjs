@@ -141,7 +141,7 @@ await ok('a course’s key on the board is its id, the era, the week and its len
 
 await ok('every course of the weeks has a name for the cover', () => {
   for (const id of [...WEEKS, 'mercer']) assert.ok(courseName(id).length >= 4, id);
-  assert.equal(courseName('mercer'), 'Mercer Island');
+  assert.equal(courseName('mercer'), 'Isla Mercenario');
   assert.equal(new Set(WEEKS.map(courseName)).size, WEEKS.length, 'no two alike');
 });
 
