@@ -1,5 +1,5 @@
 /**
- * Fotón (Photon), a lab game (named Espejos until 2026-12-08) (D-395): a logic puzzle for one player. A lantern fires one beam of
+ * Fotón (Photon), out of the lab and launched by flags/photon (named Espejos until 2026-12-08): a logic puzzle for one player. A lantern fires one beam of
  * light; the player places the stage's mirrors on the board so that it bounces through every star,
  * then taps ▶ Encender to watch the light run. Every stage has one answer (the pool of levels.js, made
  * by tools/generators/photon-levels.mjs), so it is solved by thinking, not by trying.
@@ -10,24 +10,27 @@
 import { escena, PAD } from './scene.js';
 import { POOL } from './levels.js';
 import { GAME_ID, LOCALES } from './rules.js';
-import { el, vibrate } from '../../assets/js/ui.js';
-import { initSound, soundToggle, isMuted } from '../../assets/js/sound.js';
-import { getLang, coverLangToggle, COMMON } from '../../assets/js/i18n.js';
-import { footerInto } from '../../assets/js/site-footer.js';
-import { createSessionStore } from '../../assets/js/session.js';
-import { botonResultadoSolo } from '../../assets/js/compartir.js';
-import { bloqueJugador, bloqueTabla, avisoPartida } from '../../assets/js/ranking.js';
-import { rankingsVisibles } from '../../assets/js/jugador.js';
-import { coverWithDialogs } from '../../assets/js/cover-dialogs.js';
-import { gameIcon } from '../../assets/js/game-icon.js';
-import { salidasFin } from '../../assets/js/fin.js';
-import { trackVisit, trackStart, trackFinish } from '../../assets/js/transport/stats.js';
-import { abrirComentario } from '../../assets/js/labs-idioma.js';
-import manifest from '../../assets/js/manifests/labs/photon.js';
-import { param } from '../../assets/js/parametros.js';
+import { el, vibrate } from '../assets/js/ui.js';
+import { initSound, soundToggle, isMuted } from '../assets/js/sound.js';
+import { getLang, coverLangToggle, COMMON } from '../assets/js/i18n.js';
+import { footerInto } from '../assets/js/site-footer.js';
+import { createSessionStore } from '../assets/js/session.js';
+import { botonResultadoSolo } from '../assets/js/compartir.js';
+import { bloqueJugador, bloqueTabla, avisoPartida } from '../assets/js/ranking.js';
+import { rankingsVisibles } from '../assets/js/jugador.js';
+import { coverWithDialogs } from '../assets/js/cover-dialogs.js';
+import { gameIcon } from '../assets/js/game-icon.js';
+import { salidasFin } from '../assets/js/fin.js';
+import { trackVisit, trackStart, trackFinish } from '../assets/js/transport/stats.js';
+import { abrirComentario } from '../assets/js/labs-idioma.js';
+import manifest from '../assets/js/manifests/photon.js';
+import { flag } from '../assets/js/flags.js';
+import { param } from '../assets/js/parametros.js';
 import { COLS, ROWS, trace, canPlace, START_MS, gainOf, MISS_MS, HINT_MS, SKIP_MS, tierFor } from './engine.js';
 
 trackVisit();   // the site's traffic (D-208)
+// Launched by a flag (D-517's way, lab: #seccion-photon): until flags/photon is on for this visitor the page sends them home
+flag('photon').then(on => { if (!on) location.replace(new URL('../', import.meta.url).href); }).catch(() => {});
 
 // The best and the day last played, under the key every game's solo record uses (storage-keys.js knows `*:record-solo`)
 const KEY = 'juegos-de-salon:photon:record-solo';
@@ -154,7 +157,7 @@ function foot() {
 }
 function texts() {
   document.documentElement.lang = lang; document.title = L.docTitle;
-  $('btn-back').textContent = L.lab; $('title').replaceChildren(gameIcon(manifest, { class: 'titulo-icono' }), ' ', L.title);   // its icon beside the title, under the animation (C-22)
+  $('btn-back').textContent = L.menu; $('title').replaceChildren(gameIcon(manifest, { class: 'titulo-icono' }), ' ', L.title);   // its icon beside the title, under the animation (C-22)
   $('tagline').textContent = L.tagline;
   $('how-title').textContent = L.howTitle;
   $('steps').replaceChildren(...L.how.map(([, t], i) => el('li', {}, howPic(i), el('span', {}, t))));
@@ -457,7 +460,7 @@ function endGame() {
   const table = rankingTable({ entrar: false });
   $('result-ranking').replaceChildren(table);
   $('result-count').replaceChildren(rankingsVisibles() ? avisoPartida({ juego: GAME_ID, s: n, ms: Math.round(game.litAt), alAnotar: () => table.recargar(), alTocar: () => SOUND.place() }) : '');
-  $('result-exits').replaceChildren(salidasFin('lab', { lang, raiz: '../../' }));
+  $('result-exits').replaceChildren(salidasFin('suelto', { lang, raiz: '../' }));
   show('s-result');
   $('btn-again').focus({ preventScroll: true });
 }

@@ -1,0 +1,3 @@
+level: patch
+
+- **💫 Fotón leaves the lab, ready to launch by its flag (D-517's way), not launched.** It moves from `/labs/photon/` to `/photon/` (the old path is a bridge) and joins the catalogue hidden until flags/photon is on: then the home page, the search and Rankings (its table `photon`), with ✨ Nuevo; not La Copa or Uno al día. Its launch splash `photon-ya` is ready and off: the game's own sequence (`look: 'sequence'`, new: the black hole takes the home page in and gives the board out), meant to run for a week from the launch, checked by `tools/e2e/splash/sequence.mjs`. The first-visit welcome gets a take of real play of it. The lab's scores were wiped so Rankings starts empty.

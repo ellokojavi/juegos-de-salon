@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="../../../assets/css/base.css">
   <link rel="stylesheet" href="../../../assets/css/splash.css">
   <link rel="stylesheet" href="../../experiments.css">
-  <link rel="stylesheet" href="photon-launch.css">
+  <link rel="stylesheet" href="../../../photon/launch.css">
   <style>
     /* The prototype (the owner, 2026-12-09): the real home page behind, as a player finds it, and Fotón's launch over it */
     html, body { height: 100%; margin: 0; overflow: hidden; }
@@ -32,11 +32,11 @@
     <button type="button" id="ver">▶ Ver de nuevo</button>
   </div>
   <script type="module">
-    import { showPhotonLaunch } from './photon-launch.js';
+    import { showLaunch } from '../../../photon/launch.js';
     const barra = document.getElementById('barra'), frame = document.querySelector('iframe');
     const ver = () => {
       barra.hidden = true;
-      showPhotonLaunch({ page: frame.contentDocument, lang: document.getElementById('idioma').value, href: '../' }).then(how => { if (how !== 'play') barra.hidden = false; });
+      showLaunch({ page: frame.contentDocument, lang: document.getElementById('idioma').value, href: '../' }).then(how => { if (how !== 'play') barra.hidden = false; });
     };
     document.getElementById('ver').addEventListener('click', ver);
     // Like the home page's own windows: it comes once the page behind has drawn. From the cache the frame can

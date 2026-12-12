@@ -26,6 +26,7 @@ import julepManifest from './manifests/labs/julep.js';
 import fourthKingManifest from './manifests/labs/fourth-king.js';
 import wobblesManifest from './manifests/wobbles.js';
 import driftManifest from './manifests/drift.js';
+import photonManifest from './manifests/photon.js';
 import cupManifest from './manifests/cup.js';
 
 /**
@@ -102,6 +103,11 @@ export const GAMES = [
   // La Copa and Uno al día race its page framed (cup/games/drift/): a cup day is one course for everyone,
   // drawn from all of them; Uno al día joins by date, from the day after the launch (never by flag)
   { ...catalogEntry(driftManifest), copa: { pozo: 22 }, deLabs: 'drift', lanza: 'drift', diasNuevo: 10, oculto: !lanzado('drift') },
+  // photon: from public/photon/game.json. 💫 Fotón out of the lab (D-517's way), launched by flags/photon: until then
+  // hidden (`oculto`). Home page, search and Rankings (its table `photon`: the stages lit, then the time). La Copa
+  // and Uno al día wait for a version of their own (a game without end has no fixed day to share). `nuevoDesde` in
+  // game.json is a placeholder the launch PR moves. The id is the lab's; /labs/photon/ is a bridge (`deLabs`)
+  { ...catalogEntry(photonManifest), deLabs: 'photon', lanza: 'photon', diasNuevo: 10, oculto: !lanzado('photon') },
 ];
 
 /**
@@ -614,6 +620,8 @@ export const SOLO_TABLES = {
   wobbles: 'wobbles_easy',
   // 🛞 Derrape: one table over every week's course, the score and the time scaled to an 80 s course (drift/result.js globalEntry)
   drift: 'drift',
+  // 💫 Fotón: the stages lit in one game, then who got there sooner
+  photon: 'photon',
 };
 
 /**
@@ -679,7 +687,7 @@ export const TIPOS_VIEJOS = { palabras: 'words', logica: 'logic', cultura: 'triv
  * goes after the ones that are, in the order of GAMES and SUELTOS.
  */
 export const POPULARIDAD_FECHA = '2026-12-08';
-export const POPULARIDAD = ['aletazo', 'tango', 'copa', 'stick', 'reinas', 'pintaminas', 'stack', 'croc', 'microgames', 'donde', 'drift', 'zip', 'loteo', 'agentes', 'letras', 'toque-y-fama', 'ahorcado', 'sudoku', 'rutas', 'anio', 'puentes', 'memory', 'dominorama', 'desenredo', 'batalla-naval', 'generala', 'linea-de-tiempo', 'dudo', 'conexiones', 'wobbles'];
+export const POPULARIDAD = ['aletazo', 'tango', 'copa', 'stick', 'reinas', 'pintaminas', 'stack', 'croc', 'microgames', 'donde', 'drift', 'zip', 'loteo', 'agentes', 'letras', 'toque-y-fama', 'ahorcado', 'sudoku', 'rutas', 'anio', 'puentes', 'memory', 'dominorama', 'desenredo', 'batalla-naval', 'generala', 'linea-de-tiempo', 'dudo', 'conexiones', 'wobbles', 'photon'];
 const puesto = id => { const i = POPULARIDAD.indexOf(id); return i < 0 ? POPULARIDAD.length : i; };
 
 /**
@@ -786,7 +794,6 @@ export const idDeSlug = s => (Object.hasOwn(SLUG_DE, s) ? s : Object.hasOwn(ID_D
  * when a game sends signals with an id that has no name.
  */
 export const LAB_NAMES = {
-  'photon': { emoji: '💫', name: { es: 'Fotón', en: 'Photon', pt: 'Fóton' } },
   // Fotón's id until 2026-12-08, when it was Espejos (C-20): its old signals in the panel's history keep a name
   'mirrors': { emoji: '💫', name: { es: 'Fotón', en: 'Photon', pt: 'Fóton' } },
   'cosmic-marble': { emoji: '🔮', name: { es: 'Canica Cósmica', en: 'Cosmic Marble', pt: 'Bolinha Cósmica' } },

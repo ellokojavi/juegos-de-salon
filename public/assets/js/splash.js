@@ -301,6 +301,20 @@ export const CAMPAIGNS = {
   // 🛞 Derrape's launch (the owner, 2026-12-04/05): a full-screen sequence, not a window (splash-launch.js).
   // `launches` names its game for launch-check.mjs; the launch PR points `href` at the game's folder out of the lab
   // (splash-launch.test.mjs fails once flags/drift is all and it still points into labs/)
+  // 💫 Fotón's launch (the owner, 2026-12-09 to 12; on for a week from the launch: its `until` in splash/photon-ya):
+  // a sequence of the game's own (`look: 'sequence'`), drawn live with its scene and engine, no clip. A neon tube
+  // round the screen, the page trembles, the black hole takes it in, the white hole gives out a board, a mirror
+  // the wrong way, a tap turns it, the light wins. `requires` keeps it unseen until flags/photon
+  'photon-ya': {
+    look: 'sequence',
+    launches: 'photon',
+    emoji: '💫',
+    requires: ['photon'],
+    href: 'photon/',
+    title: { es: 'Fotón', en: 'Photon', pt: 'Fóton' },
+    module: new URL('../../photon/launch.js', import.meta.url).href,
+    css: new URL('../../photon/launch.css', import.meta.url).href,
+  },
   'derrape-ya': {
     look: 'launch',
     launches: 'drift',
@@ -635,6 +649,20 @@ export function splashHealth(doc = document) {
     if (launch.classList.contains('still') && list && foot && list.getBoundingClientRect().bottom > foot.getBoundingClientRect().top + 1) out.push('its points run under Play');
     return out;
   }
+  // A game's own sequence (`look: 'sequence'`, Fotón's): the whole screen; once its last screen shows, a title and
+  // its points clear of Play
+  const seq = doc.querySelector('.pl');
+  if (seq) {
+    const r = seq.getBoundingClientRect();
+    if (r.width < win.innerWidth - 1 || r.height < win.innerHeight - 1) out.push('the sequence does not cover the screen');
+    if (seq.classList.contains('won')) {
+      if (!seq.querySelector('.pl-head h2')?.textContent.trim()) out.push('it has no title');
+      const list = seq.querySelector('.pl-points'), play = seq.querySelector('.pl-play');
+      if (list && play && list.offsetParent && list.getBoundingClientRect().bottom > play.getBoundingClientRect().top + 1) out.push('its points run under Play');
+      if (play && play.getBoundingClientRect().bottom > win.innerHeight) out.push('Play is out of sight');
+    }
+    return out;
+  }
   const card = doc.querySelector('.splash');
   if (!card) return ['the window did not open'];
   if (!card.querySelector('.splash-titulo')?.textContent.trim()) out.push('it has no title');
@@ -749,10 +777,33 @@ export async function openSplash(id, opts = {}, wait = 350) {
  * Opens the window for a campaign. `record: false` (the preview and the lab demo) does not mark it
  * as seen. Returns a promise that resolves when it closes.
  */
+/**
+ * A game's own launch sequence (`look: 'sequence'`): `c.module` exports `showLaunch({ page, lang, href, still })`,
+ * which draws over the page and resolves with how it was left ('play' or 'close'); `c.css` is its sheet. The page
+ * is held still under it (lockPage) and the panel's counts are kept as the window's (D-461). It needs no clip,
+ * so it never waits for one: shown, it counts as seen however it is left. `?paused` (the panel's preview) shows
+ * its last screen at once, as reduced motion does.
+ */
+async function showSequence(id, c, { lang, record, onClose }) {
+  const [base, own, mod] = await Promise.all([loadStyle(), loadStyle(new URL(c.css), `splash-seq-${id}`), import(c.module).catch(() => null)]);
+  if (!base || !own || !mod?.showLaunch || document.querySelector('.splash-capa, .launch, .pl')) return;
+  const unlock = lockPage();
+  const track = record ? splashTracker(id) : () => {};
+  whenVisible(() => track(firstReach(id) ? ['shown', 'reach'] : ['shown'], pageState()));
+  const opened = Date.now();
+  let how = 'close';
+  try { how = await mod.showLaunch({ page: document, lang, href: new URL(c.href, ROOT).href, still: param('paused') !== null }); } finally { unlock(); }
+  track([how === 'play' ? 'play' : 'close', dwellBand(Date.now() - opened)]);
+  if (record) { markSeen(id); if (how === 'play') markVia(id); }
+  onClose?.();
+}
+
 export async function showSplash(id, { lang = 'es', record = true, onClose } = {}) {
   const c = CAMPAIGNS[id];
   if (!c || document.querySelector('.splash-capa')) return;
   lang = campaignLang(c, lang);
+  // A game's own sequence (`look: 'sequence'`, Fotón's first): its module draws it over the page, held still
+  if (c.look === 'sequence') return showSequence(id, c, { lang, record, onClose });
   // A launch (`look: 'launch'`): the full-screen sequence, its page always still (splash-launch.js)
   if (c.look === 'launch') {
     // offline it could never load its clip: it waits for a visit with signal, unseen

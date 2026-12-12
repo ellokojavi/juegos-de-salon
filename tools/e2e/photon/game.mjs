@@ -1,4 +1,4 @@
-// Fotón (Photon; Espejos until 2026-12-08) in the lab end to end, at /labs/photon/: the lab offers it; the cover has the
+// Fotón (Photon; Espejos until 2026-12-08) end to end at /photon/ (out of the lab, behind flags/photon): the lab's card points at it; the cover has the
 // tagline, three steps, the language toggle and a yellow Jugar in the first screen; Jugar starts stage 1
 // with its difficulty, the tray and the clock running from 2:30; Encender with no mirrors
 // leaves stars dark, says so and costs 10 s, keeping the beam faint; mirrors are dragged from the tray onto the board
@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
 import { checkResult } from '../anatomy.mjs';
-import { LOCALES } from '../../../public/labs/photon/rules.js';
+import { LOCALES } from '../../../public/photon/rules.js';
 
 const SITE = process.env.SITE || 'http://localhost:8765';
 const OUT = output('/tmp/photon-game');
@@ -53,9 +53,9 @@ const fire = () => ev(`document.getElementById('btn-fire').click(); 1`);
 const summary = () => waitFor(`!document.getElementById('summary').hidden`, 9000);
 
 await b.go(`${SITE}/labs/`);
-ok(await ev(`document.querySelector('#activos #seccion-photon #btn-photon')?.getAttribute('href')`) === 'photon/', 'the lab offers Fotón among the games on trial');
+ok(await ev(`document.querySelector('#activos #seccion-photon #btn-photon')?.getAttribute('href')`) === '../photon/', 'the lab\'s card points at /photon/, ready to launch');
 
-await b.go(`${SITE}/labs/photon/?test`, 1000);
+await b.go(`${SITE}/photon/?test`, 1000);
 ok(await waitFor(`!!document.getElementById('btn-play')?.textContent`), 'the cover has Jugar');
 ok(await text('title') === '💫 Fotón' && await ev(`document.querySelectorAll('#title .titulo-icono').length`) === 1 && /^Fotón/.test(await ev(`document.title`)), 'the title: Fotón, its icon beside it once (C-22)');
 ok(await text('tagline') === LOCALES.es.tagline, 'the tagline');
@@ -221,7 +221,7 @@ ok(score === 6 && await text('result-stamp') === '🏆 ¡Nuevo récord!' && awai
 ok(await ev(`document.querySelectorAll('#result-table tbody tr').length`) === 9, 'a row for the start, one per board: six lit, one skipped, the one the clock ended');
 ok(await ev(`!document.getElementById('solution').hidden && document.querySelectorAll('#solution-tabs .chip').length`) === 2, 'the two boards left dark show how they lit, one tab each');
 ok(await ev(`!!document.querySelector('#result-share #btn-compartir-resultado')`), 'the result can be shared (C-7)');
-ok(await ev(`!!document.querySelector('#result-exits a[href$="labs/"]')`), 'the result goes back to the lab (C-19)');
+ok(await ev(`document.getElementById('btn-fin-menu')?.getAttribute('href')`) === '../', 'the result goes back to the menu (C-19)');
 ok(await ev(`!!document.querySelector('#result-ranking .rk-seg')`), 'the result shows the ranking\'s table under the detail (C-19)');
 ok(await ev(`(() => { const ids = [...document.querySelectorAll('#s-result > *')].map(e => e.id); return ids.indexOf('btn-again') < ids.indexOf('result-exits') && ids.indexOf('result-exits') < ids.indexOf('result-ranking'); })()`), 'in C-19\'s order: the actions, the exits, then the detail and the rankings');
 ok(await ev(`(() => { const r = document.getElementById('result-exits').getBoundingClientRect(); return r.bottom <= innerHeight; })()`), 'the exits show without scrolling (C-19)');
@@ -245,7 +245,7 @@ L = await level(); await placeAnswer(L); await fire(); await summary();
 // left with stage 1's summary open, before Siguiente: the game goes on at stage 2, never stage 1 again.
 // And as a phone from before the rename (Espejos, C-20): the best and the game under the old keys move over
 await ev(`(() => { for (const k of ['record-solo', 'session']) { const n = 'juegos-de-salon:photon:' + k; localStorage.setItem('juegos-de-salon:mirrors:' + k, localStorage.getItem(n)); localStorage.removeItem(n); } return 1; })()`);
-await b.go(`${SITE}/labs/photon/?test`, 1200);
+await b.go(`${SITE}/photon/?test`, 1200);
 ok(await ev(`localStorage.getItem('juegos-de-salon:mirrors:record-solo') === null && localStorage.getItem('juegos-de-salon:mirrors:session') === null && !!localStorage.getItem('juegos-de-salon:photon:session')`), 'what a phone kept as Espejos moves to Fotón\'s keys once (C-20)');
 ok(await ev(`!document.getElementById('best') && !document.getElementById('best-chip')`), 'the cover shows no best pill: its ranking says it (the owner, 2026-12-09)');
 ok(await ev(`document.querySelector('#resume-slot .resume-title')?.textContent`) === 'Tienes una partida sin terminar (etapa 2).', 'the cover offers the game left at stage 2');
@@ -259,7 +259,7 @@ ok(await waitFor(`document.getElementById('s-result').classList.contains('active
 
 // English and Portuguese
 for (const [lang, title] of [['en', 'Photon'], ['pt', 'Fóton']]) {
-  await b.go(`${SITE}/labs/photon/?test&lang=${lang}`, 1200);
+  await b.go(`${SITE}/photon/?test&lang=${lang}`, 1200);
   ok(await text('title') === `💫 ${title}` && await text('btn-play') === LOCALES[lang].play && await text('tagline') === LOCALES[lang].tagline, `in ${lang} the cover is in ${lang}`);
 }
 ok(!b.errors.length, 'no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
@@ -268,7 +268,7 @@ b.close();
 // 320 px: nothing scrolls sideways, the board and every button fit the first screen (the player agent found the helpers under the fold), every help line fits one line in every language
 const n = await launch({ port: 0, dir: `${OUT}/p320`, out: OUT, width: 320, height: 568 });
 for (const lang of ['es', 'en', 'pt']) {
-  await n.go(`${SITE}/labs/photon/?test&lang=${lang}`, 1200);
+  await n.go(`${SITE}/photon/?test&lang=${lang}`, 1200);
   ok(await n.evaluate(`document.getElementById('btn-play').getBoundingClientRect().bottom <= innerHeight`), `320 px, ${lang}: Jugar in the first screen (U-39)`);
   const sw = await n.evaluate(`Math.round(document.getElementById('demo').getBoundingClientRect().width)`);
   // (only the first load: the next ones offer the game just started, which takes that room, and the stage keeps its own size)

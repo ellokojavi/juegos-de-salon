@@ -1,6 +1,7 @@
-{
+// Generated from game.json by node tools/generators/manifests.mjs: do not edit by hand.
+export default {
   "id": "photon",
-  "path": "labs/photon/",
+  "path": "photon/",
   "emoji": "💫",
   "name": {
     "es": "Fotón",
@@ -39,12 +40,12 @@
     "min": 1,
     "max": 1
   },
-  "duration": "3–6",
+  "duration": "6–9",
   "tipos": [
     "logic"
   ],
-  "labs": true,
-  "available": false,
+  "nuevoDesde": "2026-12-20",
+  "available": true,
   "modes": [
     "solo"
   ],
@@ -57,4 +58,4 @@
   ],
   "firebasePaths": [],
   "canonExceptions": []
-}
+};

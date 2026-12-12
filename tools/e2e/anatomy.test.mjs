@@ -24,7 +24,7 @@ for (const [expr, rules, what] of [[coverAnatomyOff, COVER, 'cover'], [resultAna
   for (const id of Object.keys(rules)) assert.ok(expr.includes(`off.push('${id}')`), `the ${what} rule «${id}» is never measured`);
 
 // Which covers are measured: a game's, not a hub's, not a parked lab game's
-assert.ok(measuresCover('reinas', 'queens/') && measuresCover('photon', 'labs/photon/'));
+assert.ok(measuresCover('reinas', 'queens/') && measuresCover('photon', 'photon/'));
 assert.ok(!measuresCover('copa', 'cup/') && !measuresCover('today', 'today/') && !measuresCover('julepe', 'labs/julep/'));
 
 // The ratchet: a new break fails, an owed one does not, and a paid debt must be removed
