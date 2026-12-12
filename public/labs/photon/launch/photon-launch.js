@@ -33,12 +33,13 @@ export const TEXT = {
   taking: { es: 'Algo se está tragando los juegos…', en: 'Something is swallowing the games…', pt: 'Algo está engolindo os jogos…' },
   giving: { es: '…y devuelve uno nuevo.', en: '…and gives back a new one.', pt: '…e devolve um novo.' },
   tip: { es: 'Gira el espejo', en: 'Turn the mirror', pt: 'Gire o espelho' },
+  // What the game is today (the owner, 2026-12-12): no end, a clock that lighting a stage fills, one answer per
+  // board, the day's boards the same for everyone. Not the tagline again, which says the mirrors and the stars
   points: [
-    { emoji: '🪞', text: { es: 'Pon los espejos, *rebota la luz*', en: 'Place the mirrors, *bounce the light*', pt: 'Ponha os espelhos, *rebata a luz*' } },
+    { emoji: '⏱️', text: { es: 'Cada etapa encendida *suma tiempo al reloj*', en: 'Each stage you light *adds time to the clock*', pt: 'Cada etapa acesa *soma tempo ao relógio*' } },
     { emoji: '🧠', text: { es: 'Cada tablero tiene *una sola respuesta*', en: 'Every board has *just one answer*', pt: 'Cada tabuleiro tem *uma só resposta*' } },
-    { emoji: '📅', text: { es: 'Cinco etapas nuevas *cada día*', en: 'Five new stages *every day*', pt: 'Cinco etapas novas *todo dia*' } },
-  ],
-};
+    { emoji: '📅', text: { es: 'Los tableros del día, *iguales para todos*', en: 'The day’s boards, *the same for everyone*', pt: 'Os tabuleiros do dia, *iguais para todos*' } },
+  ],};
 
 /**
  * The board of the sequence, as the white hole gives it out. The third mirror comes the wrong way (`\`):
