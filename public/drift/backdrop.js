@@ -31,14 +31,16 @@ export const LOOKS = {
   lakes: { haze: '#ffc46b', k: 0.34, rock: ['#3d5a8c', '#4a6798'], hills: ['#27503a', '#2f5c43'], snow: '#fff1dc', volcano: ['#3d5a8c', '#34507e'], crater: '#25344e', plume: '#f4dcc0', cloud: '#ffd2a0', glow: null, mesas: false, clouds: 7, stars: 0 },
   city: { haze: '#3a2a5c', k: 0.2, rock: ['#151529', '#1b1b33'], hills: ['#101022', '#14142a'], snow: null, volcano: ['#151529', '#121226'], crater: '#0c0c18', plume: '#2a2440', cloud: null, glow: null, mesas: true, clouds: 0, stars: 150, skyline: { towers: 54, near: 0.55, far: 0.72, body: ['#1c2036', '#232842', '#191c30'], windows: ['#ffd98a', '#9fe8ff', '#ffb36b', '#ff7ac8'] } },
   woods: { haze: '#d6e8d2', k: 0.4, rock: ['#5f7a86', '#6d8894'], hills: ['#2f5a36', '#38663e'], snow: '#f4f7fb', volcano: ['#5c6a74', '#4e5b64'], crater: '#38424a', plume: '#eef1f5', cloud: '#ffffff', glow: null, mesas: false, clouds: 10, stars: 0 },
-  // Isla Mercenario: the Cascades across the lake, blue in the haze, and Mount Rainier among them, always to the
-  // south-west (the owner, 2026-12-12: «en su cara sur-oeste, al fondo, coloca Mount Rainier para que se vea
-  // parecido a la vista que se tiene desde el fondo de la isla»): `rainier`, its bearing (rad, x east, y north)
+  // Isla Mercenario: the Cascades across the lake, blue in the haze, and Mount Rainier among them (the owner,
+  // 2026-12-12: «coloca Mount Rainier para que se vea parecido a la vista que se tiene desde el fondo de la isla»),
+  // where it stands from the real island, south-south-east, 156° (its summit, 46.853° N 121.760° W, is 79 km south
+  // and 35 km east of Mercer Island, 47.565° N 122.225° W; until the owner asked to check it on the map, the same
+  // day, it stood to the south-west, as first asked): `rainier`, its bearing (rad, x east, y north)
   // and how high it rises over the horizon (°): broad, white with glaciers from a third of its height, no plume;
   // and it stands alone (the owner, the same day: «Mount Rainier no está rodeado de montañas»): no massif of the
   // range within `alone` rad either side of it, only the low foothills
   island: { haze: '#d8e8f2', k: 0.38, rock: ['#5d7088', '#6a7d95'], hills: ['#2c4c3a', '#335642'], snow: '#ffffff', volcano: ['#7a8aa0', '#6b7b91'], crater: '#4a5666', plume: '#eef3f8', cloud: '#ffffff', glow: null, mesas: false, clouds: 8, stars: 0,
-    rainier: { a: Math.PI * 1.25, deg: 12.5, alone: 1.15, rock: ['#56657c', '#4c5a70', '#62718a'], ice: ['#ffffff', '#eef4fa', '#dfe9f3'] } },
+    rainier: { a: (90 - 156) * Math.PI / 180, deg: 12.5, alone: 1.15, rock: ['#56657c', '#4c5a70', '#62718a'], ice: ['#ffffff', '#eef4fa', '#dfe9f3'] } },
   plain: { haze: '#8d8fb4', k: 0.28, rock: ['#3b3654', '#463f63'], hills: ['#2c2942', '#312d49'], snow: null, volcano: ['#2d2942', '#25223a'], crater: '#1a1828', plume: '#5f5a78', cloud: null, glow: '#ff6a24', mesas: true, clouds: 0, stars: 170 },
 };
 /** How far the ring stands, as a share of the far plane; its foot under the ground's horizon, m. */

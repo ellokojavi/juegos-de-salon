@@ -478,7 +478,8 @@ bend at least («asegúrate que cada pista tenga una curva roja/cerrada al menos
   Cascades across the water. Listed in 🔧 right after the four venues.
 - **Isla Mercenario** (the owner, 2026-12-12: «renómbralo a Isla Mercenario … imitar un poco la geografía de Mercer
   Island»): the same course renamed (its id stays `mercer`, kept in the records), and three things of the real
-  island's around it. **Mount Rainier** to the south-west, always (`backdrop.js` `LOOKS.island.rainier`,
+  island's around it. **Mount Rainier** where it stands from the real island, always: south-south-east, 156° (its summit is 79 km south and
+  35 km east of Mercer Island; until the owner asked to check it on the map, the same day, it stood to the south-west) (`backdrop.js` `LOOKS.island.rainier`,
   `RAINIER`): a broad stratovolcano 12.5° over the horizon, its rounded summit and long lower slopes, white with
   glaciers from a third up and a few thin cleavers of rock, no plume and no cloud in front of it, and alone (the owner, the same day: «Mount Rainier no está rodeado de montañas»): no massif of the range within 66° of it, only the low foothills (`alone`). Its ice is drawn
   unlit with its shading baked in: under the scene's afternoon sun, low in the west, the side the island sees was
