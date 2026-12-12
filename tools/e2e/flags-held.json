@@ -76,5 +76,8 @@
   },
   "photon": {
     "state": "lab"
+  },
+  "home-icon-flip": {
+    "state": "off"
   }
 }

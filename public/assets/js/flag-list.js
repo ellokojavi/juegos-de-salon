@@ -36,6 +36,7 @@ export const FLAGS = {
   'ranking-peek': '👀 Rankings: a tap on a name in any ranking (a game\'s cover, Rankings, Uno al día, a Cup\'s table) opens that player\'s profile, headed by the table, tab and row it was tapped in',
   'profile': '🎖️ Your profile: the player\'s page with badges (some locked, three secret), their places in each game\'s ranking and their settings; every top bar ends in a pill with their flag and name that opens it, the language as one flag with a ▾, and a cover drops its «🏅 <name>» button (/records/ stays meanwhile)',
   'home-carousels': '🎠 Icon view: the games in rows of three (popular, new, solo or with friends, dexterity and one per type), each game once, in place of the dice, the filters and the list; a tap opens the game\'s cover',
+  'home-icon-flip': '📺 Icon view: every few seconds one game in sight turns its tile over and its animation tunes in through TV static, plays a while and turns back to its icon',
   'home-carousels-sheet': '🎠 Icon view: a tap on an icon opens a sheet with tabs (the game\'s animation and details, its ranking, a share button and ▶ Jugar) instead of the game\'s cover',
   'cup-best-day-all': '🏅 Rankings: «Mejor día de copa» also for La Copa\'s own games (Línea Relámpago, Toque y Fama: Número, La Gran Final), whose bests were kept but shown nowhere',
   'wins-hide-empty': '🏅 Group games: the «Más victorias» table on a game\'s cover is hidden while nobody is in it',

@@ -1,0 +1,28 @@
+// The icon view's tiles turning over (lab flag home-icon-flip): a tile in sight turns, its animation tunes in, it turns back.
+// SITE=http://localhost:87xx node tools/e2e/home-icon-flip/home-icon-flip.mjs [out]
+import { launch, sleep } from '../cdp.mjs';
+import { output } from '../output.mjs';
+
+const SITE = process.env.SITE || 'http://localhost:8765';
+const OUT = output();
+const b = await launch({ dir: `${OUT}/p`, out: OUT, width: 390, height: 844, clock: true });
+b.flags({ 'home-carousels': 'all', 'home-icon-flip': 'lab' });
+await b.go(`${SITE}/?lang=es`, 2500);
+// The promo splash, if any, is closed as a player would
+await b.evaluate(`document.querySelector('.splash [data-close], .splash .cerrar, #splash-close')?.click(), 1`).catch(() => {});
+await b.evaluate(`window.scrollTo(0, document.getElementById('shelves').getBoundingClientRect().top + scrollY - 40), 1`);
+// The first tile turns about three seconds in; its animation loads first
+const flipped = await b.until(`!!document.querySelector('.shelf-tile.flipped')`, 12000);
+if (!flipped) throw new Error('no tile turned over in 12 s');
+await b.shot('1-static');
+await sleep(1800);
+await b.shot('2-tuned');
+const id = await b.evaluate(`document.querySelector('.shelf-tile.flipped').dataset.id`);
+const r = await b.evaluate(`(() => { const t = document.querySelector('.shelf-tile.flipped').getBoundingClientRect(); return t.top >= 0 && t.bottom <= innerHeight; })()`);
+if (!r) throw new Error('the turned tile was not fully in sight');
+// …and back to its icon
+const back = await b.until(`!document.querySelector('.shelf-tile.flipped')`, 9000);
+if (!back) throw new Error(`${id} never turned back`);
+if (b.errors.length) throw new Error(b.errors.join('\n'));
+console.log(`ok: ${id} turned over and back (${OUT})`);
+b.close();

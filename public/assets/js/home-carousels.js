@@ -308,10 +308,15 @@ export async function drawCarousels({ lang, T, games, tap = () => {}, doc = docu
   }
   const onFav = () => draw();
   doc.addEventListener('favoritos', onFav);
+  // Now and then a tile in sight turns over and plays its game's animation (lab flag home-icon-flip, lab: #seccion-home-icon-flip)
+  let flips = null;
+  import('./flags.js').then(({ flag }) => flag('home-icon-flip')).then(on => on && import('./icon-flip.js'))
+    .then(m => { if (m && box.isConnected) flips = m.startFlips({ box, games, lang, win: doc.defaultView }); }).catch(() => {});
 
   return {
     remove() {
       close();
+      flips?.stop();
       doc.removeEventListener('favoritos', onFav);
       box.remove();
       root.classList.remove('carousels');
