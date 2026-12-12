@@ -25,13 +25,34 @@ for (const setting of Object.keys(LOOKS)) {
     }
   }
   // (seen over the ground's far hills, under the top of the view: the volcano 9.5 to 11 degrees up)
-  const deg = Math.atan2(a.volcano.top, a.volcano.d) * 180 / Math.PI;
-  assert.ok(deg > 9 && deg < 11.5, `${setting}: the volcano ${deg.toFixed(1)}° over the horizon`);
-  assert.equal(a.glow.count > 0, !!(LOOKS[setting].glow || LOOKS[setting].skyline), `${setting}: lava only where it glows (sunset, night), and the city's windows`);
+  // (Mount Rainier, the island's: higher, 12 to 13.5 degrees, the great mountain of the horizon)
+  const deg = Math.atan2(a.volcano.top, a.volcano.d) * 180 / Math.PI, [lo, hi] = LOOKS[setting].rainier ? [12, 13.5] : [9, 11.5];
+  assert.ok(deg > lo && deg < hi, `${setting}: the volcano ${deg.toFixed(1)}° over the horizon`);
+  assert.equal(a.glow.count > 0, !!(LOOKS[setting].glow || LOOKS[setting].skyline || LOOKS[setting].rainier), `${setting}: lava only where it glows (sunset, night), the city's windows and Rainier's ice`);
 }
 // A stage's volcano stands ahead of it, a circuit's anywhere
 const toward = backdrop({ setting: 'meadow', seed: 'ss01', far: FAR, ahead: 1 }).volcano.a;
 assert.ok(Math.abs(Math.atan2(Math.sin(toward - 1), Math.cos(toward - 1))) <= 0.56, 'a stage\'s volcano within 32° of the way it runs');
+// Isla Mercenario (the owner, 2026-12-12): Mount Rainier always to the south-west, white, with no plume and no lava
+for (const seed of ['mercer', 'c01']) for (const hour of [null, 'sunset', 'night']) {
+  const r = backdrop({ setting: 'island', seed, far: FAR, hour });
+  assert.ok(Math.abs(Math.atan2(Math.sin(r.volcano.a - Math.PI * 1.25), Math.cos(r.volcano.a - Math.PI * 1.25))) < 1e-9, 'Rainier to the south-west');
+  // (its ice in the unlit mesh, never orange lava: white by day)
+  if (!hour) assert.ok(r.glow.c.every(c => c[2] >= c[0] - 0.02), 'no lava on Rainier');
+  // (nothing see-through on its bearing: no plume, and no cloud that would read as one)
+  for (const [x, y] of pts(r.haze)) assert.ok(Math.abs(Math.atan2(Math.sin(Math.atan2(y, x) - r.volcano.a), Math.cos(Math.atan2(y, x) - r.volcano.a))) > 0.3, 'no plume');
+}
+{
+  // Its ice: most of the faces over a third of its height are white
+  const r = backdrop({ setting: 'island', seed: 'mercer', far: FAR }), P = [...pts(r.solid), ...pts(r.glow)], C = [...r.solid.c, ...r.glow.c], near = (x, y) => Math.hypot(x - Math.cos(r.volcano.a) * r.volcano.d, y - Math.sin(r.volcano.a) * r.volcano.d) < r.volcano.top * 2.3;
+  let up = 0, white = 0;
+  for (let t = 0; t < C.length; t++) {
+    const [x, y, z] = P[t * 3];
+    if (!near(x, y) || z < r.volcano.top * 0.45) continue;
+    up++; if (C[t][0] > 0.72 && C[t][2] > 0.76) white++;
+  }
+  assert.ok(up > 40 && white / up > 0.7, `Rainier white with ice: ${white} of ${up} high faces`);
+}
 // Night: stars and mesas; day: snow and clouds
 assert.ok(LOOKS.plain.stars > 0 && LOOKS.plain.mesas && !LOOKS.plain.snow, 'the plain at night: stars and mesas');
 assert.ok(LOOKS.meadow.snow && LOOKS.meadow.clouds > 0, 'the meadow: snow on the peaks, clouds');

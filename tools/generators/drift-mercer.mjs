@@ -163,7 +163,7 @@ function close(pieces) {
 /** The circuit at `scale`, its coves drawn from seed n, with the generator's checks and the island's, or null (or why it failed). */
 function circuit(scale, n) {
   const rnd = seeded(`drift:mercer:${n}`);
-  const stage = { id: 'mercer', name: 'Mercer Island', loop: true, gates: 10, setting: 'island', pieces: close(coves(piecesOf(scale), rnd)) };
+  const stage = { id: 'mercer', name: 'Isla Mercenario', loop: true, gates: 10, setting: 'island', pieces: close(coves(piecesOf(scale), rnd)) };
   if (!clear(E.buildTrack({ ...stage, relief: false }), 46)) return { fail: { scale, n, clear: false } };
   const t = E.buildTrack(stage);
   // (its profile's rules, a red bend, and as hard to drive as the rally's courses: profiles.js, drift-difficulty.mjs)

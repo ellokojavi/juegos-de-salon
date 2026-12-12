@@ -14,6 +14,7 @@ import { AXLE_Z, TYRE_R } from './car3d.js';
 import { PIT_TOP } from './props3d.js';
 import { park, parked } from './finale.js';
 import { FS } from './gl3d.js';
+import { HIGHWAY, traffic } from './highway.js';
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('✓ ' + name); };
@@ -59,6 +60,8 @@ ok("both sides of the road face up: no face of the road, its kerbs, banks or rai
         if (nz / l > -0.05) continue;
         const x = (P[t] + P[t + 3] + P[t + 6]) / 3, y = (P[t + 1] + P[t + 4] + P[t + 7]) / 3;
         if (pit && Math.hypot(x - pit.x, y - pit.y) < pit.len / 2 + 14) continue;
+        // (the island's highway: its deck's underside faces down on purpose, high over the road)
+        if (w.highway && w.highway.under(x, y) && Math.min(P[t + 2], P[t + 5], P[t + 8]) > w.highway.deckZ(x) - HIGHWAY.deep - 0.1) continue;
         const { p, d } = road(x, y);
         assert.ok(!p || d > p.w / 2 + 2.6, `${id}: a face ${d.toFixed(1)} m from the road at ${Math.round(p?.s)} m faces down (wound inside out: lit from below)`);
       }
@@ -160,6 +163,42 @@ ok('Mercer Island: the lake along the car\'s right the whole lap, dry land betwe
     assert.ok(w.water.onBeach(sx, sy) && w.groundZ(sx, sy) > w.shoreZ + 0.2, `${Math.round(p.s)} m: the beach's sand under water`);
     assert.ok(w.groundZ(wx, wy) < w.shoreZ, `${Math.round(p.s)} m: no water 25 m from the road on a beach`);
   }
+});
+
+ok('Isla Mercenario\'s highway (the owner, 2026-12-12): east to west across the island\'s north end, over the circuit and never touching it, cars both ways, the far shore\'s land past it', () => {
+  const [, track, w] = worlds.find(([id]) => id === 'mercer'), hw = w.highway;
+  assert.ok(hw && hw.crossings.length === 2, 'it crosses the island, over the circuit twice');
+  const top = Math.max(...track.pts.map(p => p.y));
+  assert.ok(hw.y > top - 260 && hw.y < top - 60, 'across the north end');
+  assert.ok(hw.x0 < Math.min(...track.pts.map(p => p.x)) - 300 && hw.x1 > Math.max(...track.pts.map(p => p.x)) + 300, 'out over the lake both ways');
+  // Over the circuit, high enough that the camera (6.2 m over the car) passes under its deck; past it, down to
+  // the lake, floating on it (as the real one's floating bridges), its cars seen from the shore road
+  for (const c of hw.crossings) assert.ok(hw.deckZ(c.x) - HIGHWAY.deep - c.e > 7.5, `${hw.deckZ(c.x) - HIGHWAY.deep - c.e} m over the road`);
+  for (const x of [hw.x0 + 20, hw.x1 - 20]) assert.ok(hw.deckZ(x) - w.shoreZ > 0.5 && hw.deckZ(x) - w.shoreZ < 2, 'floating on the lake');
+  for (let x = hw.x0; x < hw.x1; x += 4) assert.ok(Math.abs(hw.deckZ(x + 4) - hw.deckZ(x)) / 4 < 0.08, 'ramps under 8 %');
+  // Nothing of it on the road: no pier within HIGHWAY.pierClear m of the circuit's edge, under the deck
+  for (let x = Math.ceil(hw.x0 / HIGHWAY.span) * HIGHWAY.span; x <= hw.x1; x += HIGHWAY.span) {
+    const pier = w.piers.includes(x), near = track.pts.some(p => Math.abs(p.x - x) < p.w / 2 + HIGHWAY.pierClear && Math.abs(p.y - hw.y) < hw.half + 2);
+    assert.ok(!(pier && near), `a pier at ${x} on the road`);
+  }
+  assert.ok(w.piers.length > 12, `${w.piers.length} piers`);
+  // (the ground under the deck stays under it: no hill up through it)
+  for (let x = hw.x0; x <= hw.x1; x += 8) assert.ok(w.groundZ(x, hw.y) < hw.deckZ(x) - HIGHWAY.deep, `the ground through the deck at ${x}`);
+  // Its cars: both ways, on the deck, moving, and still between the two ends
+  const a = traffic(hw, 0).map(q => ({ ...q })), b = traffic(hw, 1);
+  assert.ok(a.some(q => q.h === 0) && a.some(q => q.h === Math.PI), 'eastbound and westbound');
+  const L = hw.x1 - hw.x0;
+  for (const [i, q] of b.entries()) {
+    assert.ok(q.x >= hw.x0 && q.x <= hw.x1 && Math.abs(q.y - hw.y) < hw.half && q.z === hw.deckZ(q.x), 'on the deck');
+    // (its way, at a highway's speed, 80 to 115 km/h; eastbound on the south side, as they keep right)
+    const moved = (((q.x - a[i].x) * (q.h ? -1 : 1)) % L + L) % L;
+    assert.ok(moved > 22 && moved < 32, `${moved.toFixed(1)} m in a second`);
+    assert.equal(q.y < hw.y, q.h === 0, 'keeping right');
+  }
+  // The far shore: dry land north of the island past the water, with its firs
+  const ny = hw.north(-300) + 40;
+  assert.ok(w.groundZ(-300, ny) > w.shoreZ + 0.5, 'land on the far shore');
+  assert.ok(w.groundZ(-300, (top + hw.north(-300)) / 2 + 10) < w.shoreZ, 'water between the island and the far shore');
 });
 
 console.log(`\n${n} checks passed`);

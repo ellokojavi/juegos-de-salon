@@ -93,8 +93,8 @@ coming back mid-week: the rhythm is one rule in `tracks.js` (`weekOf`).
   each course has a place name, the same in the three languages (`tracks.js` `COURSE_NAMES`, `courseName`:
   c01 Los Prados, c02 Bosque Alto, c03 Llano Rojo, c04 Valle Verde, ss01 Cuesta del Viento, c05 Pinar
   Hondo, c06 Pampa Seca, c07 Lomas Suaves, c08 Quebrada Oscura, ss02 Paso del Bosque, c09 Llanura del
-  Sol, c10 Campo Abierto, c11 Los Coigües, c12 Pampa del Ocaso, ss03 Ruta del Ocaso, mercer Mercer
-  Island). On a short phone (620 px high or less) the 🏁 over the title steps aside while the week's line
+  Sol, c10 Campo Abierto, c11 Los Coigües, c12 Pampa del Ocaso, ss03 Ruta del Ocaso, mercer Isla
+  Mercenario). On a short phone (620 px high or less) the 🏁 over the title steps aside while the week's line
   shows, so «Empezar» stays above the fold. Under «Empezar», **the course's ranking** (`cover-board.js`, the owner, 2026-12-01, «según el canon
   de portada», as every cover's `bloqueRanking`): «Ranking de Derrape», the tabs «Siempre» (the course's board of all time, first and on: the owner, 2026-12-02, «por alguna razón eliminaste el ranking global de Derrape, que es para todos los tiempos. Agreguémoslo como primer tab. El ranking de la semana queda como segundo y el de amigos tercero»), «Semana» (the week's board) and «Amigos»
   (the friends' real times of the week and the player's), ten rows (🥇🥈🥉 or the place, the flag and the name, a tap
@@ -475,7 +475,21 @@ bend at least («asegúrate que cada pista tenga una curva roja/cerrada al menos
   (the ground sinks under one flat lake, `scene3d.js`). Five or so beaches of black sand break the row where the
   road runs low (`ISLAND.beaches`, `waterOf().onBeach`): no house or tree, the ground down to the water from 7 m
   past the road, people on the sand. The
-  Cascades and a snow volcano across the water. Listed in 🔧 right after the four venues.
+  Cascades across the water. Listed in 🔧 right after the four venues.
+- **Isla Mercenario** (the owner, 2026-12-12: «renómbralo a Isla Mercenario … imitar un poco la geografía de Mercer
+  Island»): the same course renamed (its id stays `mercer`, kept in the records), and three things of the real
+  island's around it. **Mount Rainier** to the south-west, always (`backdrop.js` `LOOKS.island.rainier`,
+  `RAINIER`): a broad stratovolcano 12.5° over the horizon, its rounded summit and long lower slopes, white with
+  glaciers from a third up and a few thin cleavers of rock, no plume and no cloud in front of it. Its ice is drawn
+  unlit with its shading baked in: under the scene's afternoon sun, low in the west, the side the island sees was
+  in shadow and read as grey rock; at sunset it takes the horizon's glow, at night it goes dark. **The highway**
+  (`highway.js`, I-90's place): four lanes east to west across the island's north end, 150 m south of its tip, on a
+  viaduct 9.5 m over the highest of the circuit where it crosses it (twice), its piers at least 4 m clear of the
+  road's edge (`scene3d.test.mjs`), nothing under its deck but people (no tree, no house) and the ground kept under
+  it; past the circuit it comes down ramps under 8 % to the water and floats on it, as the real floating bridges do,
+  so its traffic is seen from the shore road: 28 cars, vans and lorries going both ways at 85 to 110 km/h, keeping
+  right, drawn each frame near the camera. **The far shore**: north of the island, past the highway and 175 m of
+  water, land with rows of firs, not raced (`highwayOf().land`, `northFirs`).
 - `tools/e2e/drift/venues.mjs` opens one circuit of each of the eight settings (Mercer Island's the island's) with
   its own road; `--shots` races and shoots them at 390 and 320 px.
 
@@ -511,6 +525,7 @@ no laps, no squares on the screen.
   engine is not resumed).
 - `input.js`: the thumb and the keyboard into `{ steer, go, brake, drift }`; `steerOf`, `brakeOf` and
   `follow` are pure and tested in `engine.test.mjs`.
+- `highway.js`: Isla Mercenario's highway (its deck, piers and lamps, its traffic) and the far shore north of it.
 - `tracks.js`, `circuits.js`, `mercer.js`: the stages as data. The week's 12
   circuits come from `tools/generators/drift-tracks.mjs`, whose header has the
   standards (laps of 1 450 to 1 750 m, about 41 s for the intermediate, with 9 to 13 bends of 36 to 140 m beside its hairpin, chicane, sweeper, bridge or ford (11 to 14 bends until the rally turn),
