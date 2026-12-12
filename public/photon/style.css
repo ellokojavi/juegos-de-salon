@@ -127,8 +127,10 @@ body.lit #s-play .message, body.lit #controls { display: none; }
 .solution-tabs { justify-content: center; }
 .solution-tabs .chip { cursor: pointer; font: inherit; font-weight: 700; color: inherit; }
 .solution-tabs .chip.on { border-color: var(--yellow); color: var(--yellow); }
-.solution-board { width: min(64%, 220px); aspect-ratio: 6.8 / 8.8; margin: 0 auto; }
-.solution-board canvas { display: block; width: 100%; height: 100%; }
+/* The canvas sits over its box, out of the flow: in it, its own pixel height pushed the box taller, the
+   ResizeObserver drew it taller still, and at 390 px the board grew every frame and showed blank (2026-12-12) */
+.solution-board { position: relative; width: min(64%, 220px); aspect-ratio: 6.8 / 8.8; margin: 0 auto; }
+.solution-board canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .resume-card { text-align: center; }
 .resume-title { margin: 0; font-weight: 700; }
 .resume-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-8); }

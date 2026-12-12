@@ -7,7 +7,7 @@
 // costs 20 s; stages are lit with their answers, placed by real taps: a summary per stage that stops
 // the clock and gives time back (+1:00 at once, +0:45 after), then the next, harder up to Maestro above
 // Experto; skipping asks first, costs 30 s and brings another board as hard; at 0:00 the result: the stages
-// lit, a row per board, «Jugar otra vez», the share and the way back to the lab; the best is kept; the
+// lit, a row per board, «Jugar otra vez», the share and the way back to the menu; the best is kept; the
 // boards left dark show how they lit; a started game resumes after a reload; in English the cover is in English;
 // at 320 px nothing scrolls sideways and the help fits one line; a clock that runs out ends the game.
 // Prints ✗ if anything fails.
@@ -220,6 +220,11 @@ const score = Number(await text('result-score'));
 ok(score === 6 && await text('result-stamp') === '🏆 ¡Nuevo récord!' && await text('result-line') === '6 etapas iluminadas', `six stages lit, a new best (${score})`);
 ok(await ev(`document.querySelectorAll('#result-table tbody tr').length`) === 9, 'a row for the start, one per board: six lit, one skipped, the one the clock ended');
 ok(await ev(`!document.getElementById('solution').hidden && document.querySelectorAll('#solution-tabs .chip').length`) === 2, 'the two boards left dark show how they lit, one tab each');
+// …and the board keeps its size and draws: its canvas once grew a little every frame at 390 px and showed blank (2026-12-12)
+const solBox = () => ev(`(() => { const r = document.querySelector('.solution-board').getBoundingClientRect(); return Math.round(r.height) + ',' + Math.round(r.width * 8.8 / 6.8); })()`);
+const solA = await solBox(); await sleep(1200); const solB = await solBox();
+ok(solA === solB && solA.split(',')[0] === solA.split(',')[1], `the board that shows how a stage lit keeps its size (${solA} → ${solB}, height , width's share)`);
+ok(await waitFor(`(() => { const c = document.getElementById('solution-canvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 40) if (d[i] > 0) return true; return false; })()`, 3000), 'and it draws');
 ok(await ev(`!!document.querySelector('#result-share #btn-compartir-resultado')`), 'the result can be shared (C-7)');
 ok(await ev(`document.getElementById('btn-fin-menu')?.getAttribute('href')`) === '../', 'the result goes back to the menu (C-19)');
 ok(await ev(`!!document.querySelector('#result-ranking .rk-seg')`), 'the result shows the ranking\'s table under the detail (C-19)');
