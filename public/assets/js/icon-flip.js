@@ -34,7 +34,8 @@ export function pickNext(ids, { last = null, none = new Set(), rand = Math.rando
  * Each game's shot (the owner, 2026-12-12: «algún efecto cinemático … un zoom o un paneo»): what identifies the
  * game, close, with the camera moving, over its real clip; never a change to the play itself. `t` where the clip
  * starts (s), `rate` its speed (slow motion < 1), `z` the zoom at the start and the end, `a` and `b` the point of
- * the clip followed (% of its width and height) at the start and the end; `video` another clip of the same game; `c`
+ * the clip followed (% of its width and height) at the start and the end; `video` another clip of the same game; `once` plays it once and holds its last frame
+ * (a take that ends on its moment, whose loop would go back to the start); `c`
  * brings the point followed towards the middle of the tile (as far as the zoom leaves picture to spare at the edges); a
  * number instead of `true` is the height it is brought to (0.4: above the middle, clear of the name at the foot).
  */
@@ -72,6 +73,9 @@ export const SHOTS = {
   dominorama: { z: [1.8, 1.6], a: [65, 32], b: [70, 58] },
   desenredo: { z: [1.6, 1.4], a: [25, 35], b: [55, 60] },
   donde: { t: 2.6, z: [1.8, 2.1], a: [50, 42], b: [56, 45] },
+  // 💫 Fotón won: the last mirrors placed, fired, the beam lights every star and the stage clears (the owner: «la secuencia
+  // se hace bien y el usuario gana»); the camera starts on the lantern and the mirrors and pulls out as the beam travels, to the whole board in its gold frame (the take is from the stage photon-win was recorded on: a new recording needs a and b again)
+  photon: { video: 'assets/splash/photon-win.mp4', t: 1.8, once: true, z: [1.7, 1], a: [70, 16], b: [50, 50], c: true },
   anio: { z: [2, 1.6], a: [50, 22], b: [50, 38] },
 };
 
@@ -139,13 +143,23 @@ export function loadBack(tile, id, { lang, clips = clipsOf() } = {}) {
   Object.entries({ '--z0': z0, '--z1': z1, '--ax': `${ax}%`, '--ay': `${ay}%`, '--bx': `${bx}%`, '--by': `${by}%`, '--tx0': `${tx0}%`, '--ty0': `${ty0}%`, '--tx1': `${tx1}%`, '--ty1': `${ty1}%`, '--cam': `${TUNE + SHOW + 600}ms` })
     .forEach(([k, v]) => back.style.setProperty(k, v));
   if (shot.rate) { video.defaultPlaybackRate = shot.rate; video.playbackRate = shot.rate; }
+  // A shot that ends on its moment (Fotón's win) plays once and holds its last frame: its loop's start is an empty board
+  if (shot.once) video.loop = false;
   const tv = doc.createElement('canvas');
   tv.className = 'flip-snow';
   back.append(video, tv);
   // Under the name, which keeps its place over it
   tile.prepend(back);
   return new Promise(resolve => {
-    const done = ok => { clearTimeout(t); video.removeEventListener('playing', on); video.removeEventListener('timeupdate', on); video.removeEventListener('error', off); if (!ok) back.remove(); resolve(ok ? back : null); };
+    // Ready, it waits paused at its shot's start: it plays from there when the tile turns (playTurn), so what the
+    // shot is about never happens hidden behind the icon while the page waits for its turn
+    const done = ok => {
+      clearTimeout(t); video.removeEventListener('playing', on); video.removeEventListener('timeupdate', on); video.removeEventListener('error', off);
+      if (!ok) { back.remove(); return resolve(null); }
+      video.pause();
+      try { video.currentTime = shot.t ? Math.min(shot.t, Math.max(0, video.duration - 1)) : 0; } catch (_) { /* it plays from where it is */ }
+      resolve(back);
+    };
     const on = () => { if (!shot.t || video.currentTime >= Math.min(shot.t, video.duration - 1) - 0.5) done(true); };
     const off = () => done(false);
     const t = setTimeout(() => done(false), LOAD_CAP);
@@ -164,6 +178,7 @@ export async function playTurn(tile, back) {
   await wait(TURN);
   tile.classList.replace('flip-out', 'flipped');
   back.classList.add('rolling');
+  back.querySelector('video')?.play?.()?.catch?.(() => {});
   tile.classList.add('flip-in');
   await wait(TURN);
   tile.classList.remove('flip-in');

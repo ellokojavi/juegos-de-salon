@@ -24,7 +24,7 @@ assert.equal(clipFile({ video: { es: 'a-es.mp4', en: 'a-en.mp4' } }, 'en'), 'a-e
 assert.equal(clipFile({ video: { es: 'a-es.mp4' } }, 'pt'), 'a-es.mp4');
 assert.equal(clipFile(undefined, 'es'), null);
 // Al Toque, Aletazo and Derrape turn over to their games being played (the owner, 2026-12-12)
-for (const id of ['microgames', 'aletazo', 'drift', 'stick', 'stack']) assert.ok(clipFile(clipsOf()[id], 'es'), id);
+for (const id of ['microgames', 'aletazo', 'drift', 'stick', 'stack', 'photon']) assert.ok(clipFile(clipsOf()[id], 'es'), id);
 // The first turn three seconds after the home page opens (the owner, 2026-12-12)
 assert.equal(FIRST_AT, 3000);
 // Centred framing never shows an edge: a point in the middle stays; one at the edge moves only as far as the zoom spares

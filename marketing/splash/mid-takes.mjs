@@ -322,6 +322,31 @@ export const MID_TAKES = {
   // 💫 Fotón (first stage of the day's seed): mirrors dragged from the tray onto the board, the last one left
   // the wrong way, ▶ Encender, the light runs and misses a star (its faint dashed beam stays), then a tap turns
   // that mirror; the take stops there, before the stage is lit
+  // 💫 Fotón won (the icon view's turning tile, icon-flip.js SHOTS; the owner, 2026-12-12: «una animación en la que la
+  // secuencia se hace bien y el usuario gana»): every mirror placed the right way, fired, the beam lights every star and
+  // the stage is cleared. Unlike the welcome's takes it shows the end: the win is the point
+  'photon-win': {
+    url: `/photon/?test`, flags: { photon: 'all' }, mid: true, board: '#board', start: 'btn-play', view: [600, 844],
+    before: CLEAN, poster: 0.85,
+    ready: `!!window.__photon?.level && document.getElementById('s-play').classList.contains('active')`,
+    setup: async () => { await sleep(2000); },
+    play: async (ev, b) => {
+      const sol = JSON.parse(await ev(`JSON.stringify(window.__photon.level.solution)`));
+      const cell = async ([c, r]) => JSON.parse(await ev(`(() => { const k = document.getElementById('canvas').getBoundingClientRect(), u = k.width / 6.8; return JSON.stringify([k.left + (0.4 + ${c} + 0.5) * u, k.top + (0.4 + ${r} + 0.5) * u]); })()`));
+      await sleep(300);
+      for (const m of sol) {
+        await drag(b, await center(ev, '#tray .tray-mirror:not(:disabled)'), await cell(m), 550);
+        await sleep(250);
+        // placed as «/»: a «\» is turned by a tap
+        if (m[2] === 1) { const [x, y] = await cell(m); await b.tap(x, y); await sleep(250); }
+      }
+      await sleep(200);
+      await tap(ev, b, '#btn-fire');
+      // The cleared stage held: the icon's shot ends on it (and does not loop back to the empty board)
+      await sleep(7000);
+    },
+  },
+
   'photon-play': {
     url: `/photon/?test`, flags: { photon: 'all' }, mid: true, board: '#board', start: 'btn-play', view: [600, 844],
     before: CLEAN,
