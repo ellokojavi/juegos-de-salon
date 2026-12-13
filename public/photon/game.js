@@ -137,6 +137,23 @@ function bank(ms) {
   d.textContent = delta(ms); d.classList.toggle('minus', ms < 0); d.classList.remove('fly'); void d.offsetWidth; d.classList.add('fly');
   if (game.left <= 0) { SOUND.fail(); endGame(); }
 }
+/*
+ * What a cost takes, said where it was paid (the owner, 2026-12-12: as Mario's «1-UP» rising from the mushroom;
+ * lab: #seccion-photon-cost-pop): «−0:20» pops out of the hint's cell, «−0:10» out of the first star left dark,
+ * «−0:30» out of the board's middle on a skip, rises a cell and a half and fades. The clock's own flying change
+ * stays. Behind its flag until the owner publishes it.
+ */
+let costPop = false;
+flag('photon-cost-pop').then(on => { costPop = on; }).catch(() => {});
+function popAt(ms, c, r) {
+  if (!costPop) return;
+  const k = $('canvas').getBoundingClientRect(), b = $('board').getBoundingClientRect(), u = k.width / (COLS + 0.8);
+  const p = el('span', { class: 'cost-pop', 'aria-hidden': 'true' }, delta(ms));
+  p.style.left = `${k.left - b.left + (0.4 + c + 0.5) * u}px`; p.style.top = `${k.top - b.top + (0.4 + r + 0.5) * u}px`;
+  p.addEventListener('animationend', () => p.remove());
+  $('board').append(p);
+  setTimeout(() => p.remove(), 2400);   // under reduced motion too
+}
 
 /* ------------------------------------------------------------------ */
 /* The cover                                                           */
@@ -340,7 +357,7 @@ $('btn-hint').addEventListener('click', () => {
   if (!want) { hint = null; say(L.sayNoHint); return; }
   const fresh = !hint || hint.join() !== want.join();   // the same hint shown again costs nothing more
   hint = want; SOUND.turn(); say(L.sayHint);
-  if (fresh) { hints++; bank(-HINT_MS); }
+  if (fresh) { hints++; bank(-HINT_MS); popAt(-HINT_MS, want[0], want[1]); }
 });
 /* Skipping a stage: a second tap within 3 s confirms it (U-15); it costs 30 s and another board of the same difficulty comes */
 let armed = null;
@@ -353,7 +370,7 @@ $('btn-skip').addEventListener('click', () => {
   if (!armed) { say(L.skipAsk); return skipArmed(true); }
   skipArmed(false); firing = false; beam = null;
   game.done.push({ ok: false, skip: true, tier: level.tier, ms: game.played - game.stageAt, id: level.id }); game.current = null;
-  SOUND.fail(); bank(-SKIP_MS);
+  SOUND.fail(); bank(-SKIP_MS); popAt(-SKIP_MS, (COLS - 1) / 2, (ROWS - 1) / 2);
   if (game.over) return;
   saveSession(); startLevel(nextBoard()); say(L.saySkipped);
 });
@@ -408,6 +425,8 @@ function finish() {
     SOUND.fail(); vibrate(60); say(fmt(L.missed[dark === 1 ? 0 : 1], dark));
     beam.ghost = true; firing = false; controls();
     bank(-MISS_MS);
+    const darkStar = level.stars.find((s, i) => !beam.tr.lit.includes(i));
+    if (darkStar) popAt(-MISS_MS, darkStar[0], darkStar[1]);
   }
 }
 $('btn-play').addEventListener('click', () => {
