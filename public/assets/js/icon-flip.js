@@ -73,8 +73,8 @@ export const SHOTS = {
   desenredo: { z: [1.6, 1.4], a: [25, 35], b: [55, 60] },
   donde: { t: 2.6, z: [1.8, 2.1], a: [50, 42], b: [56, 45] },
   // 💫 Fotón won: the last mirrors placed, fired, the beam lights every star and the stage clears (the owner: «la secuencia
-  // se hace bien y el usuario gana»); the camera starts on the lantern and the mirrors and pulls out as the beam climbs
-  photon: { video: 'assets/splash/photon-win.mp4', t: 2.6, z: [1.7, 1.12], a: [70, 72], b: [55, 45], c: true },
+  // se hace bien y el usuario gana»); the camera starts on the lantern and the mirrors and pulls out as the beam climbs, to the whole board in its gold frame
+  photon: { video: 'assets/splash/photon-win.mp4', t: 2.2, z: [1.6, 1], a: [68, 72], b: [50, 50], c: true },
   anio: { z: [2, 1.6], a: [50, 22], b: [50, 38] },
 };
 
