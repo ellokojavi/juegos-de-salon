@@ -118,7 +118,9 @@ board (2026-12-11, for the welcome carousel). What differs from `capture.mjs`:
   `hangman-es` and `timeline-es` show Spanish words, the other four serve every language.
 - **More takes for the icon view** (2026-12-12, `icon-flip.js` SHOTS): `battleship-hit`, `hangman-draw-es` and
   `timeline-drag-es` are new entries of `group-clips.mjs`, which also gained a per-take `fps` (default 15) and
-  prints the frame intervals it got, so a take that stutters shows in the report.
+  prints the frame intervals it got, so a take that stutters shows in the report. Fotón's is `photon-win` in
+  `mid-takes.mjs` (`capture.mjs photon-win`): unlike the welcome's takes it plays to the win, every mirror right,
+  the beam lighting each star and the stage cleared (the owner: the win is what shows the game's power).
 - **Smooth Dudo: drive every clock.** [`liars-dice-smooth.mjs`](liars-dice-smooth.mjs) films Dudo's dice at
   30 fps by moving the page's clock (`requestAnimationFrame`, `performance.now`) **and `setTimeout`** on 1/30 s a
   frame. With only rAF virtual, the game's real 350 ms «the hand stopped» timer fired between two slow frames and
