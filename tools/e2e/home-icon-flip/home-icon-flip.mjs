@@ -6,7 +6,8 @@ import { output } from '../output.mjs';
 const SITE = process.env.SITE || 'http://localhost:8765';
 const OUT = output();
 const b = await launch({ dir: `${OUT}/p`, out: OUT, width: 390, height: 844, clock: true });
-b.flags({ 'home-carousels': 'all', 'home-icon-flip': 'lab' });
+// As players have it: a tap opens the game's cover (the sheet is a parked lab flag)
+b.flags({ 'home-carousels': 'all', 'home-carousels-sheet': 'off', 'home-icon-flip': 'lab' });
 await b.go(`${SITE}/?lang=es`, 2500);
 // The promo splash, if any, is closed as a player would
 await b.evaluate(`document.querySelector('.splash [data-close], .splash .cerrar, #splash-close')?.click(), 1`).catch(() => {});
@@ -34,5 +35,10 @@ if (!r) throw new Error('the turned tile was not fully in sight');
 const back = await b.until(`!document.querySelector('.shelf-tile.flipped')`, 9000);
 if (!back) throw new Error(`${id} never turned back`);
 if (b.errors.length) throw new Error(b.errors.join('\n'));
-console.log(`ok: ${id} turned over and back (${OUT})`);
+// A finger on a turned tile still opens its game, as on its icon: the clip behind the name takes no tap
+if (!(await b.until(`!!document.querySelector('.flip-back.tuned')`, 15000))) throw new Error('no second tile turned over');
+const [x, y, path] = JSON.parse(await b.evaluate(`(() => { const t = document.querySelector('.shelf-tile.flipped'), r = t.getBoundingClientRect(); return JSON.stringify([r.left + r.width / 2, r.top + r.height / 3, t.dataset.id]); })()`));
+await b.tap(x, y);
+if (!(await b.until(`!document.getElementById('shelves')`, 6000))) throw new Error(`a tap on turned ${path} did not open its game`);
+console.log(`ok: ${id} turned over and back; a tap on turned ${path} opened ${await b.evaluate('location.pathname')} (${OUT})`);
 b.close();
