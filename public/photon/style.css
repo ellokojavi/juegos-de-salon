@@ -51,7 +51,17 @@
   70% { opacity: 1; transform: translate(-50%, -185%) scale(1); }
   100% { opacity: 0; transform: translate(-50%, -290%) scale(1); }
 }
-@media (prefers-reduced-motion: reduce) { .cost-pop { animation: none; transform: translate(-50%, -160%); } }
+/* A short rise: from the top row, staying inside the board's frame, and a skip's from the bottom row, under the new
+   board's announcement (the usability agent, 2026-12-12) */
+.cost-pop--short { animation-name: photon-cost-short; }
+@keyframes photon-cost-short {
+  0% { opacity: 0; transform: translate(-50%, -20%) scale(0.4); }
+  14% { opacity: 1; transform: translate(-50%, -70%) scale(1.2); }
+  26% { transform: translate(-50%, -75%) scale(1); }
+  70% { opacity: 1; transform: translate(-50%, -85%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -110%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .cost-pop { animation: none; transform: translate(-50%, -160%); } .cost-pop--short { transform: translate(-50%, -75%); } }
 @media (prefers-reduced-motion: reduce) { .clock-delta.fly { animation: photon-delta-still 1.4s steps(1, end); } @keyframes photon-delta-still { 0% { opacity: 1; transform: none; } } }
 .clock { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
 .clock.late { color: var(--pink); animation: photon-late 1s ease-in-out infinite; }
@@ -72,7 +82,7 @@
   pointer-events: none; opacity: 0;
 }
 .announce b { font: var(--fs-200) var(--font-display); letter-spacing: 0.05em; color: var(--yellow); text-shadow: var(--shadow-text); }
-.announce span { font-weight: 900; font-size: var(--fs-120); text-shadow: var(--shadow-text); }
+.announce span { font-weight: 900; font-size: var(--fs-120); text-shadow: var(--shadow-text); white-space: pre-line; text-align: center; }
 .announce.show { animation: photon-announce 1.6s ease-out; }
 @keyframes photon-announce { 0% { opacity: 0; transform: scale(1.08); } 15%, 65% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .announce.show { animation: none; } }

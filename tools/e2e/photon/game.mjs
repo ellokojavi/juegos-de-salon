@@ -215,6 +215,7 @@ await ev(`document.getElementById('btn-skip').click(); 1`);
 ok(await text('btn-skip') === LOCALES.es.sure && await text('message') === LOCALES.es.skipAsk && (await level()).id === id7, 'Saltar asks first, and the help says what it costs');
 await ev(`document.getElementById('btn-skip').click(); 1`); await sleep(200);
 ok((await level()).id !== id7 && await text('stage') === 'Etapa 7' && await text('difficulty') === 'Maestro' && await text('message') === LOCALES.es.saySkipped, 'the second tap skips: another Maestro board, still stage 7');
+ok(await text('announce-difficulty') === `Maestro\n${LOCALES.es.otherBoard}`, 'and the board says it is another one, the stage keeping its number: «Maestro», «Otro tablero» under it');
 ok(await ev(`${M}.game.left`) <= ls - 29000, 'and the clock pays 30 s');
 
 // The clock at 0:00 ends the game: the result (C-19)
