@@ -1,6 +1,6 @@
 // The icon view's tiles turning over (lab flag home-icon-flip): which game turns next.
 import assert from 'node:assert/strict';
-import { pickNext, clipFile, GAP, SHOW, TUNE } from './icon-flip.js';
+import { pickNext, clipFile, GAP, SHOW, TUNE, FIRST_AT } from './icon-flip.js';
 import { clipsOf } from './welcome-clips.js';
 
 const ids = ['aletazo', 'croc', 'zip', 'tango'];
@@ -24,4 +24,6 @@ assert.equal(clipFile({ video: { es: 'a-es.mp4' } }, 'pt'), 'a-es.mp4');
 assert.equal(clipFile(undefined, 'es'), null);
 // Al Toque, Aletazo and Derrape turn over to their games being played (the owner, 2026-12-12)
 for (const id of ['microgames', 'aletazo', 'drift', 'stick', 'stack']) assert.ok(clipFile(clipsOf()[id], 'es'), id);
+// The first turn three seconds after the home page opens (the owner, 2026-12-12)
+assert.equal(FIRST_AT, 3000);
 console.log('icon-flip: ok');

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#150726">
+  <!-- El laboratorio no se anuncia: no está en el menú ni en los buscadores (D-101), y sin la llave no se entra (D-281) -->
+  <script src="../../assets/js/labs-puerta.js"></script>
+  <meta name="robots" content="noindex, nofollow">
+  <title>Íconos que se dan vuelta 📺 · Laboratorio</title>
+  <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+  <script src="../../assets/js/vigia.js"></script>
+  <link rel="preload" href="../../assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../assets/fonts/bangers-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/home-carousels.css">
+  <link rel="stylesheet" href="../../assets/css/icon-flip.css">
+  <style>
+    .gallery-row { margin-top: var(--s-12); }
+    .gallery-row .shelf-tile { cursor: pointer; }
+  </style>
+</head>
+<body>
+  <!-- Every game's turn of the icon view (lab: #seccion-home-icon-flip), all on one page to judge each shot: each tile
+       turns again and again, as the home page turns one at a time. A tap turns that one again at once -->
+  <main class="app">
+    <div class="topbar">
+      <a class="back" href="../#seccion-home-icon-flip">‹ Lab</a>
+      <div class="tools"><span class="chip">🧪 Laboratorio</span></div>
+    </div>
+    <div class="stack">
+      <h1 class="display display--md">📺 Íconos que se dan vuelta</h1>
+      <p class="muted" style="margin:0">Cada ícono se da vuelta una y otra vez con su toma. Toca uno para verlo de nuevo desde el principio.</p>
+      <div class="shelf-row gallery-row" id="gallery" role="list"></div>
+    </div>
+  </main>
+  <script type="module">
+    import { ALL_GAMES } from '../../assets/js/games.js';
+    import { gameIcon } from '../../assets/js/game-icon.js';
+    import { el } from '../../assets/js/ui.js';
+    import { getLang, pickLang } from '../../assets/js/i18n.js';
+    import { SHOTS, loadBack, playTurn } from '../../assets/js/icon-flip.js';
+    import { clipsOf } from '../../assets/js/welcome-clips.js';
+
+    const lang = getLang();
+    const clips = clipsOf();
+    const box = document.getElementById('gallery');
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    Object.keys(SHOTS).map(id => ALL_GAMES.find(g => g.id === id)).filter(Boolean).forEach((g, i) => {
+      const tile = el('div', { class: 'shelf-tile', 'data-id': g.id },
+        el('span', { class: 'emoji', 'aria-hidden': 'true' }, gameIcon(g, { size: 1 })),
+        el('span', { class: 'name' }, pickLang(g.name, lang)));
+      box.append(el('div', { role: 'listitem' }, tile));
+      let busy = false, again = false;
+      const turn = async () => {
+        if (busy) { again = true; return; }
+        busy = true;
+        const back = await loadBack(tile, g.id, { lang, clips });
+        if (back) await playTurn(tile, back);
+        busy = false;
+      };
+      tile.addEventListener('click', turn);
+      // Each tile starts a moment after the one before it, then turns every few seconds
+      (async () => { await wait(400 + i * 600); for (;;) { await turn(); await wait(again ? 0 : 2500); again = false; } })();
+    });
+  </script>
+</body>
+</html>

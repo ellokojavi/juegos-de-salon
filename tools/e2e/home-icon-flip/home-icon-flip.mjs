@@ -17,6 +17,10 @@ const before = JSON.parse(await b.evaluate(NAMES));
 // The first tile turns about three seconds in; its animation loads first
 const flipped = await b.until(`!!document.querySelector('.shelf-tile.flipped')`, 12000);
 if (!flipped) throw new Error('no tile turned over in 12 s');
+// …not before three seconds from the page's start (the owner, 2026-12-12)
+const at = await b.evaluate(`performance.now()`);
+if (at < 3000) throw new Error(`a tile turned at ${Math.round(at)} ms, before 3 s`);
+console.log(`first turn seen at ${(at / 1000).toFixed(1)} s`);
 await b.shot('1-static');
 await sleep(1800);
 await b.shot('2-tuned');
