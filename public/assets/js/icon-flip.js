@@ -163,11 +163,18 @@ export async function playTurn(tile, back) {
   tile.classList.remove('flip-back-in');
 }
 
+/** The windows a campaign opens over the home page (splash.js: the splash, a launch sequence). */
+export const CAMPAIGN_WINDOWS = '.splash-capa, .launch, .pl';
+
 /**
  * Whether the home page opens a campaign on its own on this visit (the splash's queue: on in the panel, started,
- * not expired, not yet closed on this phone): then no tile turns (the owner, 2026-12-12), so the two never compete.
+ * not expired, not yet closed on this phone): then no tile turns before it shows, and the turns start once it is
+ * closed (the owner, 2026-12-12: «no despliegue antes de que aparezca el splash agendado … después de que desaparece
+ * … ahí sí»). The home page opens one campaign per visit, so its closing leaves the queue clear for this visit.
  */
 export async function campaignDue({ get = k => { try { return globalThis.localStorage?.getItem(k) ?? null; } catch (_) { return null; } } } = {}) {
+  // Where the home page never opens one (the end-to-end scripts, `?test`: home-windows.js), none is waited for
+  if (param('test') !== null || globalThis.navigator?.webdriver === true) return false;
   try {
     const { loadActive, queue, seenIds, readProfile, SEEN_KEY } = await import('./splash.js');
     return queue({ active: await loadActive(), seen: seenIds(get(SEEN_KEY)), profile: readProfile(get) }).length > 0;
@@ -216,13 +223,19 @@ export function startFlips({ box, lang, win = window, clips = clipsOf() }) {
   }
 
   (async () => {
-    // A campaign the home page opens on its own this visit: no tile turns
-    if (!only && await campaignDue()) { stopped = true; return; }
+    // A campaign the home page opens on its own this visit: nothing turns until it has shown and closed; then the
+    // first turn comes GAP after it closed. If it never opens (another window went first), the turns start when the page is clear
+    const open = () => !!doc.querySelector(CAMPAIGN_WINDOWS);
+    if (!only && await campaignDue()) {
+      for (let t = 0; t < 100 && !open() && !stopped; t++) await wait(100);
+      while (open() && !stopped) await wait(250);
+      notBefore = win.performance.now() + GAP;
+    }
     // The clip loads while the page settles, so the tile turns at FIRST_AT, not after its clip arrives
-    await wait(Math.max(0, FIRST_AT - 1200 - win.performance.now()));
+    await wait(Math.max(0, notBefore - 1200 - win.performance.now()));
     while (!stopped) {
       // Nothing while the page is hidden or a sheet is open over it
-      if (doc.hidden || doc.getElementById('game-sheet-layer')) { await wait(1000); continue; }
+      if (doc.hidden || doc.getElementById('game-sheet-layer') || doc.querySelector(CAMPAIGN_WINDOWS)) { await wait(1000); continue; }
       try { await once(); } catch (_) { /* the next one tries again */ }
       notBefore = win.performance.now() + GAP;
       await wait(Math.max(0, GAP - 1200));
