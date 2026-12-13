@@ -107,6 +107,9 @@
   "home-carousels": {
     "state": "all"
   },
+  "home-icon-flip": {
+    "state": "all"
+  },
   "home-pill-bar": {
     "state": "all"
   },
@@ -144,6 +147,9 @@
     "state": "all"
   },
   "panel-ux": {
+    "state": "all"
+  },
+  "photon": {
     "state": "all"
   },
   "pm-pick-brush": {

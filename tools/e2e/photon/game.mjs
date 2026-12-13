@@ -1,4 +1,4 @@
-// Fotón (Photon; Espejos until 2026-12-08) end to end at /photon/ (out of the lab, behind flags/photon): the lab's card points at it; the cover has the
+// Fotón (Photon; Espejos until 2026-12-08) end to end at /photon/ (out of the lab, behind flags/photon): its card, launched, sits in La Bodega; the cover has the
 // tagline, three steps, the language toggle and a yellow Jugar in the first screen; Jugar starts stage 1
 // with its difficulty, the tray and the clock running from 2:30; Encender with no mirrors
 // leaves stars dark, says so and costs 10 s, keeping the beam faint; mirrors are dragged from the tray onto the board
@@ -53,7 +53,8 @@ const fire = () => ev(`document.getElementById('btn-fire').click(); 1`);
 const summary = () => waitFor(`!document.getElementById('summary').hidden`, 9000);
 
 await b.go(`${SITE}/labs/`);
-ok(await ev(`document.querySelector('#activos #seccion-photon #btn-photon')?.getAttribute('href')`) === '../photon/', 'the lab\'s card points at /photon/, ready to launch');
+// Launched for all (2026-12-12): its lab card moved to La Bodega, still pointing at the game (D-510)
+ok(await waitFor(`document.querySelector('#bodega-mejoras #seccion-photon #btn-photon')?.getAttribute('href') === '../photon/'`, 6000), 'the launched card sits in La Bodega and points at /photon/');
 
 await b.go(`${SITE}/photon/?test`, 1000);
 ok(await waitFor(`!!document.getElementById('btn-play')?.textContent`), 'the cover has Jugar');

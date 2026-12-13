@@ -1,5 +1,60 @@
 # Changelog
 
+## 1.78.3 — 2026-12-12
+- **Derrape: on the last day before a new circuit, the countdown shows hours.** The cover's pill says «Nuevo circuito en 12 horas» instead of «mañana», counting down while you look, and so does the championship's next round.
+
+## 1.78.2 — 2026-12-12
+- **Fotón's icon on the home page shows a win.** When its icon turns over, the last mirrors go in, the beam is fired and lights every star, and the stage clears, the camera pulling out from the lantern as the light climbs. It used to show a take that stopped before the beam reached the stars.
+
+## 1.78.1 — 2026-12-12
+- **💫 Fotón: a hint or a skip never ends the game.** With no more time left than it costs (0:20 a hint, 0:30 a skip), it is refused with «Te falta tiempo para la pista (0:20).» or «Te falta tiempo para saltar (0:30).», and the clock runs on.
+
+## 1.78.0 — 2026-12-12
+- **The home page's icons come alive.** Three seconds after the home page opens, and every few seconds after, one game in sight turns its icon over: a clip of the game really being played tunes in through old-TV static, with a camera of its own (Derrape's jeep drifting as it pulls out, the train crossing Tren en Vilo, the hanged figure drawn stroke by stroke, Dudo's dice tumbling), and turns back. The game's name never moves. One at a time, only icons fully on screen; it waits for a scheduled splash to close, and stays off in offline mode, when saving data or with reduced motion. Flag `home-icon-flip`; every shot side by side in `/labs/icon-flip/`. New takes: `battleship-hit`, `hangman-draw-es`, `timeline-drag-es` (`group-clips.mjs`) and `liars-dice-smooth` (`liars-dice-smooth.mjs`, filmed on the game's own clock).
+
+## 1.77.4 — 2026-12-12
+- **💫 Fotón: after ⏭️ Saltar the board says it is another one**: the big announcement reads the level and «Otro tablero» under it, and the help line «Otro tablero, la misma etapa (−0:30).» (it said «Etapa saltada» while the number stayed, which read as a mistake: the stage keeps its number because it is the score).
+- **Lab, 💫 Fotón (photon-cost-pop): a cost never leaves the board**: from the top row it rises less, so it no longer passes over the stage's name, and a skip's «−0:30» rises from the bottom row, under the new board's announcement.
+
+## 1.77.3 — 2026-12-12
+- **💫 Fotón: «Siguiente etapa ›» shows without scrolling on a short phone** (620 px tall or less): the summary of a lit stage is compact there (at 320 × 568 the button sat below the fold).
+- **Lab, 💫 Fotón: each cost pops out where it was paid**, as Mario's 1-UP: «−0:20» from the hint's cell, «−0:10» from the star a failed Encender left dark, «−0:30» from the board on a skip (flag `photon-cost-pop`).
+  It springs up off its cell, so the hint's mirror stays in sight, and holds a moment to be read.
+
+## 1.77.2 — 2026-12-12
+- **launch-check.mjs --live also checks a launch splash that is a game's own sequence** (`launches`, Fotón's photon-ya): it looked only for campaigns listing the game as an item, so Fotón's launch was checked without its splash.
+
+## 1.77.1 — 2026-12-12
+- **Derrape: on Isla Mercenario, Mount Rainier now stands where it does from the real Mercer Island.** It rises to the south-south-east instead of the south-west, so you see it ahead as you race south along the west shore.
+
+## 1.77.0 — 2026-12-12
+- **💫 Fotón is out for everyone** (2026-12-12, 15:00 Pacific): the light puzzle where you drag mirrors so one beam lights every star, with no end, against a clock each stage fills. On the home page with ✨ Nuevo, in the search and in Rankings. Its launch splash, the black hole that takes the home page in and gives Fotón's board out, runs for a week and takes Derrape's place.
+
+## 1.76.23 — 2026-12-12
+- **💫 Fotón leaves the lab, ready to launch by its flag (D-517's way), not launched.** It moves from `/labs/photon/` to `/photon/` (the old path is a bridge) and joins the catalogue hidden until flags/photon is on: then the home page, the search and Rankings (its table `photon`), with ✨ Nuevo; not La Copa or Uno al día. Its launch splash `photon-ya` is ready and off: the game's own sequence (`look: 'sequence'`, new: the black hole takes the home page in and gives the board out), meant to run for a week from the launch, checked by `tools/e2e/splash/sequence.mjs`. The first-visit welcome gets a take of real play of it. The lab's scores were wiped so Rankings starts empty.
+- **💫 Fotón: the result's «Así se iluminaba la etapa n» board no longer comes out blank** on a 390 px phone (its canvas made its box a little taller every frame); a check in its play script keeps it.
+
+## 1.76.22 — 2026-12-12
+- **Derrape: on Isla Mercenario the highway now runs below the circuit.** Along the north face it runs in a sunken trench just beside the road, three lanes each way with cars, vans and trucks going east and west, a level below you. The circuit crosses over it at the north-east and north-west corners, and past them the highway comes up and floats on the lake. The old viaduct over the circuit is gone.
+
+## 1.76.21 — 2026-12-12
+- **Panel: «👋 How new players use it»**, under the welcome's card in 📣 Campaigns (D-645): where new players leave the welcome, whether they choose by a card or 🎲, how many cards they look at, which rows and games they pick, whether they come back the next day, and what the numbers suggest trying once there are 30 or more of them. The WBR adds two rows: new players welcomed and games finished from the welcome. The welcome's time on its introduction now counts too, and the 📣 Splash screens tab names it.
+
+## 1.76.20 — 2026-12-12
+- **Derrape: Mercer Island is now Isla Mercenario, and looks more like the real island.** Mount Rainier stands alone to the south-west, broad and white with glaciers (pink at sunset), with no other mountains beside it; a four-lane highway crosses the island's north end high over the circuit, never touching it, then comes down to float on the lake both ways, with cars, vans and trucks going east and west; and north of the island, across the water, there is a shore of land with its firs.
+
+## 1.76.19 — 2026-12-12
+- **live-look.mjs `--within <seconds>`**: how long `--until` may take (20 s by default). Fotón's launch splash reaches its last screen after ~25 s, so a live check of its points was cut short and said «not seen» though the change was live.
+
+## 1.76.18 — 2026-12-12
+- **Lab, 💫 Fotón's launch splash: its points read bigger** (the tagline's size, in full white, instead of a smaller grey), and the first says «Cada etapa completada suma tiempo al reloj» (Each stage you complete…, Cada etapa completada…).
+
+## 1.76.17 — 2026-12-12
+- **Lab, 💫 Fotón's launch splash: its three points say what the game is today**: each stage lit adds time to the clock, every board has one answer, and the day's boards are the same for everyone. Gone: «five new stages every day» (the game has no end since 2026-12-10) and «place the mirrors, bounce the light», which repeated the tagline above it. Each fits one line at 360 and 390 px in es, en and pt.
+
+## 1.76.16 — 2026-12-12
+- **Processes round 2026-12-12**: the end-to-end scripts now see the first-visit welcome on, as players do since the owner put it on for all; 12 entries collected; end-to-end durations remeasured.
+
 ## 1.76.15 — 2026-12-11
 - **The end-to-end tests see the flags players see**: a flag the owner turns on for all can no longer stay held off in `tools/e2e/flags-held.json`, where every script tested a site no player sees (the cause of the squeezed Uno al día ticket on the solo results, PR 2315). The 16 held off from before are listed in `docs/flags-held-debt.json`, which only shrinks.
 

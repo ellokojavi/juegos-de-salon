@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "7208e4f88c097cd204af1764132601c9e71d94e0",
+  "checkedUpTo": "191f2a8ade8edac03058787f16acc1663ba0f108",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -1401,6 +1401,11 @@
           "date": "2026-12-06",
           "what": "groups.mjs measure: heaviest group 553 s fails groups.test.mjs (TARGET_S); durations.json left out of round 2026-12-06",
           "commit": null
+        },
+        {
+          "date": "2026-12-13",
+          "what": "Fresh measure on 2026-12-13: 246 jobs, 10775 s, every one of the 18 groups at 599-600 s over the 598 s alarm; TARGET_S raised 520 -> 540, the seventh raise since D-585",
+          "commit": null
         }
       ],
       "mechanism": null
@@ -2027,12 +2032,12 @@
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-12-12",
-      "to": "7208e4f88c097cd204af1764132601c9e71d94e0"
+      "date": "2026-12-13",
+      "to": "191f2a8ade8edac03058787f16acc1663ba0f108"
     },
     "usability": {
-      "date": "2026-12-12",
-      "to": "7208e4f88c097cd204af1764132601c9e71d94e0"
+      "date": "2026-12-13",
+      "to": "191f2a8ade8edac03058787f16acc1663ba0f108"
     },
     "ideas": {
       "date": "2026-12-03",
@@ -2443,6 +2448,14 @@
       "issue": null,
       "pr": null,
       "note": "Dispatched documentation (#2317, e2e README only) and usability; collected 12 entries; flags snapshot refreshed (welcome → all) and its held-off row dropped; durations remeasured; smoke blank-page signature promoted, its mechanism already in #2304"
+    },
+    {
+      "date": "2026-12-13",
+      "from": "7208e4f88c097cd204af1764132601c9e71d94e0",
+      "to": "191f2a8ade8edac03058787f16acc1663ba0f108",
+      "issue": null,
+      "pr": null,
+      "note": "Dispatched documentation (#2335, e2e README row) and usability (#2336, marketing note only); collected 17 entries; flags snapshot refreshed (photon, home-icon-flip -> all), both held rows dropped and photon/game.mjs moved to La Bodega's card; durations remeasured, TARGET_S 520 -> 540 (durations-over-target, 5th sighting)"
     }
   ],
   "ownerDecisions": [
