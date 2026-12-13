@@ -20,14 +20,14 @@
 .flip-back { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; background: var(--flip-screen); visibility: hidden; pointer-events: none; }
 .shelf-tile.flipped > .flip-back { visibility: visible; }
 .flip-back video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-  object-position: var(--ax) var(--ay); transform-origin: var(--ax) var(--ay); transform: scale(var(--z0));
+  object-position: var(--ax) var(--ay); transform-origin: var(--ax) var(--ay); transform: translate(var(--tx0, 0%), var(--ty0, 0%)) scale(var(--z0));
   filter: blur(3px) contrast(1.8) saturate(0.2) brightness(1.3); transition: filter 1.4s steps(7, end); }
 /* The camera (each game's shot, icon-flip.js SHOTS): the point it follows sits where it is in the clip, kept there
    by both the crop and the zoom, and glides from a to b while the zoom eases from z0 to z1 */
 .flip-back.rolling video { animation: flip-cam var(--cam) cubic-bezier(0.45, 0, 0.55, 1) forwards; }
 @keyframes flip-cam {
-  from { object-position: var(--ax) var(--ay); transform-origin: var(--ax) var(--ay); transform: scale(var(--z0)); }
-  to { object-position: var(--bx) var(--by); transform-origin: var(--bx) var(--by); transform: scale(var(--z1)); }
+  from { object-position: var(--ax) var(--ay); transform-origin: var(--ax) var(--ay); transform: translate(var(--tx0, 0%), var(--ty0, 0%)) scale(var(--z0)); }
+  to { object-position: var(--bx) var(--by); transform-origin: var(--bx) var(--by); transform: translate(var(--tx1, 0%), var(--ty1, 0%)) scale(var(--z1)); }
 }
 /* The static over it, clearing as the set tunes in */
 .flip-snow { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; opacity: 0.95; mix-blend-mode: screen;

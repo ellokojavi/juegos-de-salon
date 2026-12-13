@@ -34,7 +34,9 @@ export function pickNext(ids, { last = null, none = new Set(), rand = Math.rando
  * Each game's shot (the owner, 2026-12-12: «algún efecto cinemático … un zoom o un paneo»): what identifies the
  * game, close, with the camera moving, over its real clip; never a change to the play itself. `t` where the clip
  * starts (s), `rate` its speed (slow motion < 1), `z` the zoom at the start and the end, `a` and `b` the point of
- * the clip followed (% of its width and height) at the start and the end; `video` another clip of the same game.
+ * the clip followed (% of its width and height) at the start and the end; `video` another clip of the same game; `c`
+ * brings the point followed towards the middle of the tile (as far as the zoom leaves picture to spare at the edges); a
+ * number instead of `true` is the height it is brought to (0.4: above the middle, clear of the name at the foot).
  */
 export const SHOTS = {
   aletazo: { z: [2.4, 2], a: [22, 46], b: [34, 46] },
@@ -42,11 +44,15 @@ export const SHOTS = {
   stick: { z: [2.8, 2.4], a: [20, 60], b: [26, 57] },
   microgames: { z: [1.6, 1.4], a: [50, 55], b: [50, 50] },
   sudoku: { z: [2, 1.8], a: [30, 14], b: [75, 16] },
-  'toque-y-fama': { z: [2.2, 1.6], a: [50, 10], b: [50, 38] },
-  ahorcado: { z: [2, 1.6], a: [45, 28], b: [50, 55] },
-  'batalla-naval': { z: [2.4, 2.2], a: [55, 40], b: [88, 82] },
+  // The numbers being typed, close (the owner, 2026-12-12: «más foco en los números»)
+  'toque-y-fama': { z: [3, 2.6], a: [35, 9], b: [62, 9], c: true },
+  // The hanged figure being drawn, miss after miss (the owner: «que el dibujo … aparezca»)
+  ahorcado: { video: 'assets/splash/hangman-draw-es.mp4', z: [3.4, 3], a: [8, 19], b: [9, 21], c: true },
+  // A ship on fire waits for the shot, the aim lands on its last cell, and it sinks (the owner)
+  'batalla-naval': { video: 'assets/splash/battleship-hit.mp4', z: [2.4, 2.6], a: [62, 68], b: [63, 76], c: 0.36 },
   generala: { z: [3.2, 2.8], a: [25, 5], b: [75, 5] },
-  'linea-de-tiempo': { z: [2.6, 2.2], a: [15, 12], b: [60, 14] },
+  // The card dragged from the hand down to its place on the line; no verdict (the owner)
+  'linea-de-tiempo': { video: 'assets/splash/timeline-drag-es.mp4', z: [2, 1.8], a: [30, 22], b: [50, 78], c: 0.42 },
   dudo: { z: [2.2, 1.7], a: [45, 25], b: [52, 22] },
   stack: { z: [1.6, 2], a: [45, 48], b: [45, 40] },
   croc: { z: [2.2, 2], a: [35, 72], b: [40, 62] },
@@ -66,6 +72,15 @@ export const SHOTS = {
   donde: { t: 2.6, z: [1.8, 2.1], a: [50, 42], b: [56, 45] },
   anio: { z: [2, 1.6], a: [50, 22], b: [50, 38] },
 };
+
+/**
+ * How far (% of the tile) to move a point at `p` % of the picture, zoomed `z` times around itself, towards the tile's
+ * middle (or to `mid`: above it, clear of the name) without showing an edge of the picture. Pure, for node.
+ */
+export function toMiddle(p, z, mid = 0.5) {
+  const f = p / 100, want = mid - f, lo = -(1 - f) * (z - 1), hi = f * (z - 1);
+  return Math.round(Math.max(lo, Math.min(hi, want)) * 1000) / 10;
+}
 
 /** A clip's file for `lang`: one per language when its game shows words (Spanish when that language has none). */
 export const clipFile = (clip, lang) => (typeof clip?.video === 'string' ? clip.video : clip?.video?.[lang] || clip?.video?.es || null);
@@ -117,7 +132,9 @@ export function loadBack(tile, id, { lang, clips = clipsOf() } = {}) {
   video.src = new URL(`../../${file}`, import.meta.url).href;
   // The camera: from point a at zoom z0 to point b at z1 over the time the clip shows (icon-flip.css `.flip-cam`)
   const [z0, z1] = shot.z || [1.3, 1.1], [ax, ay] = shot.a || [50, 50], [bx, by] = shot.b || shot.a || [50, 50];
-  Object.entries({ '--z0': z0, '--z1': z1, '--ax': `${ax}%`, '--ay': `${ay}%`, '--bx': `${bx}%`, '--by': `${by}%`, '--cam': `${TUNE + SHOW + 600}ms` })
+  const my = typeof shot.c === 'number' ? shot.c : 0.5;
+  const [tx0, ty0, tx1, ty1] = shot.c ? [toMiddle(ax, z0), toMiddle(ay, z0, my), toMiddle(bx, z1), toMiddle(by, z1, my)] : [0, 0, 0, 0];
+  Object.entries({ '--z0': z0, '--z1': z1, '--ax': `${ax}%`, '--ay': `${ay}%`, '--bx': `${bx}%`, '--by': `${by}%`, '--tx0': `${tx0}%`, '--ty0': `${ty0}%`, '--tx1': `${tx1}%`, '--ty1': `${ty1}%`, '--cam': `${TUNE + SHOW + 600}ms` })
     .forEach(([k, v]) => back.style.setProperty(k, v));
   if (shot.rate) { video.defaultPlaybackRate = shot.rate; video.playbackRate = shot.rate; }
   const tv = doc.createElement('canvas');

@@ -1,6 +1,7 @@
 // The icon view's tiles turning over (lab flag home-icon-flip): which game turns next.
 import assert from 'node:assert/strict';
-import { pickNext, clipFile, GAP, SHOW, TUNE, FIRST_AT } from './icon-flip.js';
+import { pickNext, clipFile, toMiddle, SHOTS, GAP, SHOW, TUNE, FIRST_AT } from './icon-flip.js';
+import { existsSync } from 'node:fs';
 import { clipsOf } from './welcome-clips.js';
 
 const ids = ['aletazo', 'croc', 'zip', 'tango'];
@@ -26,4 +27,12 @@ assert.equal(clipFile(undefined, 'es'), null);
 for (const id of ['microgames', 'aletazo', 'drift', 'stick', 'stack']) assert.ok(clipFile(clipsOf()[id], 'es'), id);
 // The first turn three seconds after the home page opens (the owner, 2026-12-12)
 assert.equal(FIRST_AT, 3000);
+// Centred framing never shows an edge: a point in the middle stays; one at the edge moves only as far as the zoom spares
+assert.equal(toMiddle(50, 2), 0);
+assert.equal(toMiddle(10, 3), 20);
+assert.equal(toMiddle(90, 3), -20);
+assert.equal(toMiddle(10, 1), 0);
+assert.equal(toMiddle(70, 3, 0.4), -30);
+// Every clip a shot names is in the site
+for (const [id, s] of Object.entries(SHOTS)) if (s.video) assert.ok(existsSync(new URL(`../../${s.video}`, import.meta.url)), `${id}: ${s.video}`);
 console.log('icon-flip: ok');
