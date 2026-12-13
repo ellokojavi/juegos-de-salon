@@ -5,7 +5,7 @@
 // second fades into the first, clips.md "An endless loop") and its stills: every frame is mid-game.
 //
 //   python3 -m http.server 8774 -d public &
-//   SITE=http://localhost:8774 node marketing/splash/group-clips.mjs [liars-dice|generala|battleship|hangman|timeline|bulls-and-cows]
+//   SITE=http://localhost:8774 node marketing/splash/group-clips.mjs [liars-dice|generala|battleship|hangman|timeline|bulls-and-cows|battleship-hit|hangman-draw|timeline-drag]
 //
 // PROBE=1 also saves whole-screen shots at each step in /tmp/clips-groups/probe/, to choose a framing.
 // Math.random is pinned to a seed before each page loads, but the pages' own ambient animations draw from it
@@ -25,7 +25,8 @@ const SITE = process.env.SITE || 'http://localhost:8774';
 const DEST = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'public', 'assets', 'splash');
 const WORK = '/tmp/clips-groups';
 const PROBE = !!process.env.PROBE;
-const W = 480, H = 844, SIZE = 480, FPS = 15, SEAM_FRAMES = 9, SEAM = SEAM_FRAMES / FPS;
+const W = 480, H = 844, SIZE = 480, SEAM_FRAMES = 9;
+let FPS = 15, SEAM = SEAM_FRAMES / FPS;
 
 // The same dice, cards and words on every run
 const SEEDED = seed => `(() => { let a = ${seed} >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();`;
@@ -99,6 +100,8 @@ function encode(file, f, still = 0.5) {
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', mp4, '-frames:v', '1', '-q:v', '4', join(DEST, `${file}-start.jpg`)]);
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', ((total - SEAM) * still).toFixed(3), '-i', mp4, '-frames:v', '1', '-q:v', '4', join(DEST, `${file}.jpg`)]);
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', mp4, '-vf', `select='not(mod(n,8))',scale=240:-1,tile=6x3`, '-frames:v', '1', `${WORK}/${file}-sheet.png`]);
+  const gaps = f.frames.slice(1).map((x, i) => x.t - f.frames[i].t).sort((a, b) => a - b);
+  console.log(`  ${file}: frames came every ${(1000 * gaps[gaps.length >> 1]).toFixed(0)} ms (median), ${(1000 * gaps[Math.floor(gaps.length * 0.9)]).toFixed(0)} ms (90th)`);
   console.log(`✓ ${file}: ${f.frames.length} frames, ${(total - SEAM).toFixed(1)} s → public/assets/splash/${file}.mp4`);
 }
 
@@ -285,6 +288,125 @@ const GAMES = {
     },
   },
 
+  // The icon view's turning tiles (icon-flip.js SHOTS, the owner, 2026-12-12): takes of their own, closer to what
+  // tells each game at a glance. Each prints where its action is, as % of its square, for its shot's camera
+
+  // 🚢 A ship already on fire waits for the shot; the aim lands on its last cell, fire, and it sinks
+  'battleship-hit': {
+    seed: 3, still: 0.6,
+    play: async (b, f) => {
+      const ev = e => b.evaluate(e);
+      let wait = sleep;
+      const mine = async () => { for (let i = 0; i < 80; i++) { const v = JSON.parse(await ev(`JSON.stringify(window.__bn.view())`)); if (v.phase !== 'play') throw new Error('battleship: the game ended'); if (v.shooter === 'A' && !v.pending) return; await wait(250); } };
+      const cell = n => `#enemy-grid .cell[data-r="${Number(n.slice(1)) - 1}"][data-c="${'ABCDEFGHIJ'.indexOf(n[0])}"]`;
+      const aim = n => ev(`document.querySelector('${cell(n)}').click(); 1`);
+      const fire = () => ev(`document.getElementById('fire-btn').click(); 1`);
+      await open(b, '/battleship/');
+      await ev(`document.querySelectorAll('.mode')[2].click(); 1`); await sleep(300);
+      await name(b);
+      await ev(`document.querySelector('#setup-actions .btn').click(); 1`); await sleep(400);
+      await ev(`[...document.querySelectorAll('#place-actions .btn')].find(x => /azar/.test(x.textContent)).click(); 1`); await sleep(200);
+      await ev(`document.querySelector('#place-sail .btn').click(); 1`); await sleep(2500);
+      const fleet = JSON.parse(await ev(`(()=>{const L=__bn.session().layouts.B.layout;const S={carrier:5,battleship:4,cruiser:3,submarine:3,destroyer:2};const o={};for(const [id,p] of Object.entries(L)){o[id]=[];for(let i=0;i<S[id];i++){const r=p.dir==='h'?p.r:p.r+i,c=p.dir==='h'?p.c+i:p.c;o[id].push('ABCDEFGHIJ'[c]+(r+1))}}return JSON.stringify(o)})()`));
+      const taken = new Set(Object.values(fleet).flat());
+      const water = ['C3', 'H2', 'E6', 'B8', 'I7', 'F9', 'D5', 'G4', 'A6', 'J3'].filter(n => !taken.has(n));
+      // Before the take: a few shots in the water, and the battleship hit three times: on fire, one cell to go
+      const ship = fleet.battleship;
+      for (const n of [water[0], water[1], ...ship.slice(0, 3)]) { await mine(); await aim(n); await sleep(150); await fire(); await sleep(700); }
+      await mine(); await sleep(800);
+      f.frame(await top(b, '#enemy-grid') - 38);
+      const at = JSON.parse(await ev(`(()=>{const a=document.querySelector('${cell(ship[1])}').getBoundingClientRect(),z=document.querySelector('${cell(ship[3])}').getBoundingClientRect();return JSON.stringify([(a.left+z.right)/2,(a.top+z.bottom)/2])})()`));
+      console.log(`battleship-hit: the ship at ${(100 * at[0] / f.crop.width).toFixed(0)}% ${(100 * (at[1] - f.crop.y) / f.crop.width).toFixed(0)}% of the square (${ship.join(' ')})`);
+      await f.mark('before');
+      wait = f.live;
+      // The ship waits; the aim comes to its last cell; fire; it burns and sinks
+      await f.live(1600);
+      await aim(ship[3]); await f.live(900); await fire(); await f.live(2600);
+      await f.mark('sunk');
+    },
+  },
+
+  // 🪢 Ahorcado, the drawing growing: misses one after another, each adding a stroke to the hanged figure. Each
+  // miss's notice («No está») is shown for a moment and put away, so it does not cover the drawing (it is only the notice)
+  'hangman-draw': {
+    seed: 7, height: 700, file: 'hangman-draw-es', still: 0.8,
+    play: async (b, f) => {
+      const ev = e => b.evaluate(e);
+      const key = l => ev(`[...document.querySelectorAll('#keyboard button')].find(x => x.textContent === '${l}').click(); 1`);
+      const tryIt = () => ev(`(()=>{const bs=[...document.querySelectorAll('#confirm .btn')];bs[bs.length-1].click();return 1})()`);
+      const away = () => ev(`document.querySelectorAll('.flash').forEach(c => c.remove()); 1`);
+      // During the take the notice never shows: it darkened the panel between strokes (the owner: «sin esas pantallas»)
+      const noNotice = () => ev(`new MutationObserver(() => document.querySelectorAll('.flash').forEach(c => c.remove())).observe(document.body, { subtree: true, childList: true }); 1`);
+      await open(b, '/hangman/');
+      await ev(`document.querySelectorAll('.mode')[2].click(); 1`); await sleep(350);
+      await ev(`[...document.querySelectorAll('.theme-card')].find(x => /Animales/.test(x.textContent)).click(); 1`); await sleep(120);
+      await name(b);
+      await ev(`document.querySelector('#setup-actions .btn').click(); 1`); await sleep(900);
+      const word = (await ev(`window.__ahorcado.view().words.A`)).toUpperCase().replace(/[ÁÉÍÓÚÜ]/g, c => 'AEIOUU'['ÁÉÍÓÚÜ'.indexOf(c)]);
+      const inside = [...new Set(word)].filter(l => /[A-ZÑ]/.test(l)), outside = [...'KXWZQJVY'].filter(l => !word.includes(l));
+      // Before the take: a hit and a miss (the gallows and the head)
+      for (const l of [inside[0], outside[0]]) { await key(l); await sleep(150); await tryIt(); await sleep(900); await away(); await sleep(600); }
+      f.frame(await top(b, '.screen.active') + 2);
+      const at = JSON.parse(await ev(`(()=>{const p=document.querySelector('.screen.active');const all=[...p.querySelectorAll('svg, canvas, .gallows, .horca, [class*="dibujo"], [class*="hang"]')].map(n=>n.getBoundingClientRect()).filter(r=>r.width>10&&r.width<200);const r=all[0];return JSON.stringify(r?[r.left+r.width/2,r.top+r.height/2]:[0,0])})()`));
+      await noNotice();
+      console.log(`hangman-draw: the drawing at ${(100 * at[0] / f.crop.width).toFixed(0)}% ${(100 * (at[1] - f.crop.y) / f.crop.width).toFixed(0)}% of the square`);
+      await f.mark('before');
+      await f.live(500);
+      for (const l of outside.slice(1, 5)) { await key(l); await f.live(450); await tryIt(); await f.live(1300); }
+      await f.mark('after');
+    },
+  },
+
+  // ⏳ Línea de Tiempo, the card dragged from the hand down to its place on the line, by a finger (the mouse
+  // pressed, moving, released): over the line, past a wrong gap, into the right one. Never placed: no verdict
+  'timeline-drag': {
+    seed: 9, width: 560, height: 760, file: 'timeline-drag-es', still: 0.6,
+    play: async (b, f) => {
+      const ev = e => b.evaluate(e);
+      const place = () => ev(`(async()=>{
+        const L = await import('${SITE}/cup/games/timeline/engine.js');
+        const s = window.__ldt.solo();
+        const p = L.generar(s.codigo, 1, { tema: s.tema, excluir: s.skip });
+        const e = L.estado(p, s.jugadas);
+        const id = document.querySelector('#solo-juego .hand .card').dataset.card;
+        return L.huecoCorrecto(e.linea, p.mano.find(c => c.id === id));
+      })()`);
+      const center = async sel => JSON.parse(await ev(`(()=>{const r=document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect();return JSON.stringify([r.left+r.width/2,r.top+r.height/2])})()`));
+      const mouse = (type, [x, y]) => b.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+      const glide = async (p, q, ms, live) => { const n = Math.max(2, Math.round(ms / 33)); for (let i = 1; i <= n; i++) { const k = i / n, e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2; await mouse('mouseMoved', [p[0] + (q[0] - p[0]) * e, p[1] + (q[1] - p[1]) * e]); await live(33); } };
+      const turn = async live => {
+        const at = await place();
+        await ev(`document.querySelector('#solo-juego .hand .card').click(); 1`); await live(750);
+        await ev(`document.querySelector('#solo-juego .line .slot[data-slot="${at}"]').click(); 1`); await live(850);
+        await ev(`document.getElementById('btn-colocar').click(); 1`); await live(1700);
+        await ev(`document.getElementById('handoff').hidden || document.getElementById('handoff').click(); 1`); await live(700);
+      };
+      await open(b, '/timeline/');
+      await ev(`[...document.querySelectorAll('.mode')].find(m => /solo/i.test(m.textContent)).click(); 1`); await sleep(300);
+      await ev(`document.querySelector('.theme-card[data-tema="chile"]').click(); 1`); await sleep(100);
+      await ev(`document.getElementById('btn-solo-empezar').click(); 1`); await sleep(900);
+      // Two cards on the line first, so the dragged one has gaps to choose among
+      await turn(sleep); await turn(sleep);
+      f.frame(await top(b, '#solo-juego .hand') - 34);
+      const at = await place();
+      const from = await center('#solo-juego .hand .card');
+      await f.mark('before');
+      await f.live(700);
+      // The finger presses the card, pulls it down to the line, past a wrong gap, and lets it go in the right one
+      await mouse('mouseMoved', from); await mouse('mousePressed', from); await f.live(250);
+      await glide(from, [from[0], from[1] + 40], 250, f.live);
+      const gaps = await ev(`JSON.stringify([...document.querySelectorAll('#solo-juego .line .slot')].map(s=>{const r=s.getBoundingClientRect();return [+s.dataset.slot,r.left+r.width/2,r.top+r.height/2]}))`).then(JSON.parse);
+      // The wrong gap is the line's last (its first when that is the right one): the card travels down the line, then back
+      // to its place, never up out of the picture
+      const right = gaps.find(g => g[0] === at), byY = [...gaps].sort((x, y) => x[2] - y[2]), wrong = byY[byY.length - 1][0] !== at ? byY[byY.length - 1] : byY[1];
+      console.log(`timeline-drag: from ${(100 * from[0] / f.crop.width).toFixed(0)}% ${(100 * (from[1] - f.crop.y) / f.crop.width).toFixed(0)}% to ${(100 * right[1] / f.crop.width).toFixed(0)}% ${(100 * (right[2] - f.crop.y) / f.crop.width).toFixed(0)}% of the square`);
+      await glide([from[0], from[1] + 40], [wrong[1], wrong[2]], 1400, f.live); await f.live(500);
+      await glide([wrong[1], wrong[2]], [right[1], right[2]], 1100, f.live); await f.live(350);
+      await mouse('mouseReleased', [right[1], right[2]]); await f.live(1800);
+      await f.mark('after');
+    },
+  },
+
   // 🔢 Toque y Fama, playing solo, two guesses in: four digits typed, tried, and the clue (toques and famas)
   // joins the list; twice. The number is not guessed
   'bulls-and-cows': {
@@ -317,6 +439,8 @@ mkdirSync(WORK, { recursive: true }); mkdirSync(DEST, { recursive: true });
 for (const [id, g] of Object.entries(GAMES)) {
   if (only.length && !only.includes(id)) continue;
   const width = g.width ?? W, height = g.height ?? H;
+  // A take that needs more frames a second (dice tumbling) says so; the loop's seam keeps its length in frames
+  FPS = g.fps ?? 15; SEAM = SEAM_FRAMES / FPS;
   const b = await launch({ dir: join(WORK, `chrome-${id}`), out: WORK, width, height });
   try {
     await b.send('Page.addScriptToEvaluateOnNewDocument', { source: SEEDED(g.seed ?? 7) });

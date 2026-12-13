@@ -116,6 +116,14 @@ board (2026-12-11, for the welcome carousel). What differs from `capture.mjs`:
 - **The loop**: the last 0.6 s fade into the first (two inputs to `xfade`; with `split` the clip ended halfway).
 - **Files**: `<name>.mp4`, `<name>-start.jpg` (its first frame) and `<name>.jpg` (a still from the middle);
   `hangman-es` and `timeline-es` show Spanish words, the other four serve every language.
+- **More takes for the icon view** (2026-12-12, `icon-flip.js` SHOTS): `battleship-hit`, `hangman-draw-es` and
+  `timeline-drag-es` are new entries of `group-clips.mjs`, which also gained a per-take `fps` (default 15) and
+  prints the frame intervals it got, so a take that stutters shows in the report.
+- **Smooth Dudo: drive every clock.** [`liars-dice-smooth.mjs`](liars-dice-smooth.mjs) films Dudo's dice at
+  30 fps by moving the page's clock (`requestAnimationFrame`, `performance.now`) **and `setTimeout`** on 1/30 s a
+  frame. With only rAF virtual, the game's real 350 ms «the hand stopped» timer fired between two slow frames and
+  the dice landed early. Any take of a game with timers in its animation drives them too. Output
+  `liars-dice-smooth.mp4` and `-start.jpg`; run `SITE=http://localhost:8793 node marketing/splash/liars-dice-smooth.mjs`.
 - The dice and words change between runs (the pages' ambient animations draw from `Math.random` too), so
   **look at the contact sheet** each run leaves in `/tmp/clips-groups/<name>-sheet.png`.
 
