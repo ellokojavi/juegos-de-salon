@@ -495,6 +495,8 @@ export const REUSES = {
   'labs/home': ['photon/'],
   'labs/splash': ['photon/'],
   'labs/welcome': ['photon/'],
+  // The icon view's turning tiles, all in one gallery: their clips' list comes with splash.js
+  'labs/icon-flip': ['photon/'],
   'labs/welcome/points': ['photon/'],
 };
 

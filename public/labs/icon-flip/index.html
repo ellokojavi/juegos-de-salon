@@ -39,8 +39,9 @@
     import { gameIcon } from '../../assets/js/game-icon.js';
     import { el } from '../../assets/js/ui.js';
     import { getLang, pickLang } from '../../assets/js/i18n.js';
-    import { SHOTS, loadBack, playTurn } from '../../assets/js/icon-flip.js';
-    import { clipsOf } from '../../assets/js/welcome-clips.js';
+    // As the home page does: the clips' list comes with splash.js, which names the launch sequences' files (D-378)
+    const { SHOTS, loadBack, playTurn } = await import('../../assets/js/icon-flip.js');
+    const { clipsOf } = await import('../../assets/js/welcome-clips.js');
 
     const lang = getLang();
     const clips = clipsOf();

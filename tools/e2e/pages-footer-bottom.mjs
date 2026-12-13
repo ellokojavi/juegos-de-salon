@@ -14,6 +14,7 @@ export const PAGES = ['', 'en', 'pt', 'de', 'cup/suelto', 'records', 'profile', 
 
 /** The pages with no footer of their own, each with why (R-4). */
 export const NO_FOOTER = {
+  'labs/icon-flip': 'a lab gallery of the icon view\'s turning tiles, to judge each shot: nothing under it to keep down',
   'labs/mirrors': 'a bridge: Fotón was Espejos here, then /labs/photon/, now /photon/ (C-20)',
   case: 'a lab game of La Copa played full screen, no cover yet',
   'cup/cover': "a game's cover animation alone, framed by the home page's game sheet",
