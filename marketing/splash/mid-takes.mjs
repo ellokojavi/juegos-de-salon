@@ -342,7 +342,8 @@ export const MID_TAKES = {
       }
       await sleep(200);
       await tap(ev, b, '#btn-fire');
-      await sleep(4200);
+      // The cleared stage held: the icon's shot ends on it (and does not loop back to the empty board)
+      await sleep(7000);
     },
   },
 
