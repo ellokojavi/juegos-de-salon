@@ -540,7 +540,7 @@ for (const width of [375, 320]) {
     // The card (the owner, 2026-12-04): the circuit on the left as tall as the text, the record's clock in yellow
     const card = JSON.parse(await b.evaluate("(s => JSON.stringify({ w: s.getBoundingClientRect().width, h: s.getBoundingClientRect().height, left: s.getBoundingClientRect().right <= document.querySelector('.dr-week-text').getBoundingClientRect().left, rec: !!document.querySelector('#ghost-rivals .dr-week-record b') }))(document.getElementById('week-shape'))"));
     const next = await b.evaluate("document.getElementById('week-next').textContent");
-    ok(/^Nuevo circuito (mañana|en ([2-9]|1[0-4]) días)$/.test(next), `320: cover: the week's card says when the next circuit comes («${next}»)`);
+    ok(/^Nuevo circuito en ([2-9]|1[0-4]) días$/.test(next), `320: cover: the week's card says when the next circuit comes («${next}»)`);
     // (the pill sits on the card's top-right edge, clear of the kicker, inside the card's sides: the owner, 2026-12-10)
     const pill = JSON.parse(await b.evaluate("(() => { const r = id => document.getElementById(id).getBoundingClientRect(), p = r('week-next'), k = r('week-kicker'), c = r('week'); return JSON.stringify({ edge: Math.abs((p.top + p.bottom) / 2 - c.top) < 1.5, right: c.right - p.right, inside: p.left >= c.left, gap: k.top - p.bottom }); })()"));
     ok(pill.edge && pill.inside && pill.right > 0 && pill.right < 20 && pill.gap >= 4, `320: cover: the next-course pill on the card's top-right edge, clear of the kicker (${JSON.stringify(pill)})`);
@@ -788,5 +788,19 @@ for (const [w, h] of [[390, 844], [320, 640]]) {
   ok(await live() && !(await turned()), `orient ${w}: Vertical: the race upright`);
   ok(!ob.errors.length, `orient ${w}: no console errors` + (ob.errors.length ? ': ' + ob.errors[0].slice(0, 160) : ''));
   ob.close();
+}
+// The last day before a new circuit the pill counts hours, not «1 día» (the owner, 2026-12-12): Saturday, the
+// change at Sunday 00:00 Pacific
+{
+  const hb = await launch({ port: 0, dir: OUT + '/hours', out: OUT, width: 390, height: 844, clock: '2026-12-12' });
+  hb.flags({ drift: 'all' });
+  await hb.go(SITE + '/drift/?x'); await hb.evaluate('localStorage.clear(); 1'); await hb.go(SITE + '/drift/?x');
+  await hb.evaluate("document.querySelectorAll('.splash-close, [data-close]').forEach(x => x.click()); 1");
+  await hb.until("!!document.getElementById('week-next').textContent", 8000);
+  const left = await hb.evaluate("document.getElementById('week-next').textContent"), want = await hb.evaluate("import('/drift/tracks.js').then(m => Math.ceil(m.msToNextCourse(Date.now()) / 36e5))");
+  ok(/^Nuevo circuito en (1 hora|([2-9]|1\d|2[0-4]) horas)$/.test(left) && left.includes(String(want)), `hours: the last day the pill counts hours («${left}», ${want} h left)`);
+  await hb.shot('hours-cover-390');
+  ok(!hb.errors.length, 'hours: no console errors' + (hb.errors.length ? ': ' + hb.errors[0].slice(0, 160) : ''));
+  hb.close();
 }
 process.exit(failures ? 1 : 0);

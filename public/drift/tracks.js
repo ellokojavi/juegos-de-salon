@@ -114,6 +114,17 @@ export const daysToNextCourse = ms => {
   while (d < 400 && courseFor(ms + d * 864e5) === courseFor(ms)) d += 7;
   return d;
 };
+/**
+ * Milliseconds until the course changes (at midnight Pacific, the day `daysToNextCourse` counts to, found to the
+ * millisecond): under a day the cover counts it in hours (the owner,
+ * 2026-12-12: «cuando quedan menos de 24 horas … cambia de un día a el número de horas faltantes»).
+ */
+export const msToNextCourse = ms => {
+  const d = daysToNextCourse(ms), target = dayOf(ms, WEEK_ZONE) + d;
+  let lo = ms, hi = ms + d * 864e5 + 3 * 36e5;
+  while (hi - lo > 1) { const mid = Math.floor((lo + hi) / 2); if (dayOf(mid, WEEK_ZONE) >= target) hi = mid; else lo = mid; }
+  return hi - ms;
+};
 
 /**
  * A course for a one-off race (La Copa, Uno al día, Duels): any of them at random, with no rule to it (the owner,

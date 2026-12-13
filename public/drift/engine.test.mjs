@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
 import { HUMP, HUMP_LEN, heightAt } from './relief.js';
-import { TRACKS, STAGES, ROTATION, SPECIAL_IDS, WEEKS, weekOf, courseFor, daysToNextWeek, daysToNextCourse, dayOf, COURSES, randomCourse } from './tracks.js';
+import { TRACKS, STAGES, ROTATION, SPECIAL_IDS, WEEKS, weekOf, courseFor, daysToNextWeek, daysToNextCourse, msToNextCourse, dayOf, COURSES, randomCourse } from './tracks.js';
 import { pacerGhost } from './pacer.js';
 import { CIRCUITS } from './circuits.js';
 import { steerOf, brakeOf, follow, BRAKE_FROM, BRAKE_FULL } from './input.js';
@@ -148,6 +148,11 @@ ok('one course a week for everyone, a circuit or a special stage: weeks start on
   assert.equal(courseFor(sat), courseFor(sun));
   assert.equal(daysToNextCourse(sat), 8);
   assert.equal(daysToNextCourse(sun), 7);
+  // To the millisecond, so a whole hour is not counted as the next one up (the cover counts the last day in hours): the change is Sunday 00:00 Pacific
+  const next = Date.UTC(2026, 11, 13, 8, 0);
+  assert.ok(Math.abs(msToNextCourse(next - 5 * 36e5) - 5 * 36e5) <= 1, "five hours before the change");
+  assert.ok(Math.abs(msToNextCourse(next - 30 * 6e4) - 30 * 6e4) <= 1, "half an hour before");
+  assert.ok(Math.abs(msToNextCourse(next - 30 * 36e5) - 30 * 36e5) <= 1, "a day and six hours before (the cover says days)");
   assert.notEqual(courseFor(sun + 7 * 864e5), courseFor(sun));
   // Across a year's end the count goes on
   assert.equal(weekOf(Date.UTC(2027, 0, 3, 12)) - weekOf(Date.UTC(2026, 11, 27, 12)), 1);
