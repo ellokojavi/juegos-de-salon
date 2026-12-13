@@ -86,7 +86,10 @@ first time it shows up (the help line under the board), and nothing here needs a
   clock, and another board of the same difficulty comes, the stage keeping its number (it is the score: the stages
   lit, plus one). The announcement then adds «Otro tablero» under the level, on its own line, and the help line says
   «Otro tablero, la misma etapa (−0:30).» (`rules.js`: `otherBoard`, `saySkipped`). There is no
-  Rendirse: the game ends only at 0:00 (the owner, 2026-12-10).
+  Rendirse: the game ends only at 0:00 (the owner, 2026-12-10). **Neither a hint nor a skip ever ends it** (the owner,
+  2026-12-12): with no more time left than it costs (0:20, 0:30), it is refused with «Te falta tiempo para la pista
+  (0:20).» or «Te falta tiempo para saltar (0:30).» (a skip before it asks to confirm), and the clock runs on. A failed
+  Encender still costs its 0:10 and can end the game.
 - **A game: how far you get against a clock you earn** (the owner, 2026-12-10, from a proposal: a fixed
   five stages left an expert nothing to reach for and the ranking only told speeds apart; a fixed 7:00
   would end a game mid-stage without drama; no clock at all would measure patience, not skill). The clock

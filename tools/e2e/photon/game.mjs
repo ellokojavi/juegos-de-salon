@@ -180,6 +180,16 @@ ok(await text('dots') === '💫 1', 'the header counts the stages lit');
 
 // Stage 2 with a hint: 20 s, once
 L = await level();
+// With no more time left than a hint or a skip costs, they are refused and the game goes on (the owner, 2026-12-12)
+{
+  const keep = await ev(`${M}.game.left`);
+  await ev(`${M}.game.left = 15000; 1`);
+  await ev(`document.getElementById('btn-hint').click(); 1`);
+  ok(await text('message') === LOCALES.es.noTimeHint && await ev(`${M}.game.left`) > 14000 && !(await ev(`${M}.game.over`)), 'with 0:15 left a new hint is refused («Te falta tiempo para la pista»), the clock untouched, the game on');
+  await ev(`document.getElementById('btn-skip').click(); 1`);
+  ok(await text('message') === LOCALES.es.noTimeSkip && await ev(`${M}.game.left`) > 14000 && !(await ev(`${M}.game.over`)) && await text('btn-skip') === LOCALES.es.skip, 'and a skip too, refused before it asks to confirm');
+  await ev(`${M}.game.left = ${keep}; 1`);
+}
 let lh = await ev(`${M}.game.left`);
 await ev(`document.getElementById('btn-hint').click(); 1`);
 ok(await text('message') === LOCALES.es.sayHint && await ev(`${M}.game.left`) <= lh - 20000, 'Pista lights a cell, says it costs 20 s and takes them');
@@ -240,11 +250,14 @@ await b.shot('10-result');
 // The result's anatomy (C-22): its blocks in the canon's order, on the page as it renders
 failures += await checkResult(b, 'photon');
 
-// Jugar otra vez: a new game at 2:30; skipping five times spends it all, nothing lit
+// Jugar otra vez: a new game at 2:30; four skips spend 2:00, the fifth is refused (a skip never ends the game, the
+// owner 2026-12-12), and the clock runs out on its own: nothing lit
 await ev(`document.getElementById('btn-again').click(); 1`); await sleep(400);
 ok(await text('stage') === 'Etapa 1' && /^2:(30|29)$/.test(await text('clock')), 'Jugar otra vez starts a new game at 2:30');
 for (let k = 0; k < 5; k++) { await ev(`document.getElementById('btn-skip').click(); document.getElementById('btn-skip').click(); 1`); await sleep(200); }
-ok(await waitFor(`document.getElementById('s-result').classList.contains('active')`) && await text('result-score') === '0' && await text('result-stamp') === '⏱️ ¡Se acabó el tiempo!', 'five skips spend the 2:30: 0 stages, «¡Se acabó el tiempo!»');
+ok(await text('message') === LOCALES.es.noTimeSkip && !(await ev(`${M}.game.over`)) && (await level()).tier === 1, 'four skips spend 2:00; the fifth, with 0:30 or less left, is refused and the game goes on');
+await ev(`${M}.game.left = 1500; 1`);
+ok(await waitFor(`document.getElementById('s-result').classList.contains('active')`, 8000) && await text('result-score') === '0' && await text('result-stamp') === '⏱️ ¡Se acabó el tiempo!', 'then the clock runs out: 0 stages, «¡Se acabó el tiempo!»');
 ok(await ev(`!document.getElementById('solution').hidden && document.querySelectorAll('#solution-tabs .chip').length`) === 5 && await text('solution-title') === 'Así se iluminaba la etapa 1', 'the result shows how each board lit, one tab each');
 ok(await text('result-best') === `Tu récord: ${score}`, 'the best stays');
 await sleep(2500); await b.shot('11-result-dark');
@@ -288,7 +301,7 @@ for (const lang of ['es', 'en', 'pt']) {
   // (measured once the fonts have loaded: the fallback font is taller)
   await n.evaluate(`document.fonts.ready.then(() => 1)`);
   ok(await (async () => { for (let t = 0; t < 3000; t += 100) { if (await n.evaluate(`document.getElementById('btn-skip').getBoundingClientRect().bottom <= innerHeight`)) return true; await sleep(100); } return false; })(), `320 px, ${lang}: the board, Encender and the three helpers fit the first screen`);
-  const T = LOCALES[lang], lines = [T.sayStart, T.sayPlaced, T.sayTurned, T.sayDrop, T.sayDropOff, T.sayToBoard, T.sayRemoved, T.sayNoneLeft, T.sayTaken, T.sayUndone, T.sayHint, T.sayNoHint, T.saySkipped, T.skipAsk, ...T.meet.filter(Boolean), T.missed[0], T.missed[1].replace('{n}', 5)];
+  const T = LOCALES[lang], lines = [T.sayStart, T.sayPlaced, T.sayTurned, T.sayDrop, T.sayDropOff, T.sayToBoard, T.sayRemoved, T.sayNoneLeft, T.sayTaken, T.sayUndone, T.sayHint, T.sayNoHint, T.noTimeHint, T.noTimeSkip, T.saySkipped, T.skipAsk, ...T.meet.filter(Boolean), T.missed[0], T.missed[1].replace('{n}', 5)];
   const cut = JSON.parse(await n.evaluate(`(() => { const m = document.getElementById('message'); return JSON.stringify(${JSON.stringify(lines)}.filter(t => { m.textContent = t; return m.scrollWidth > m.clientWidth; })); })()`));
   ok(!cut.length, `320 px, ${lang}: every help line fits one line${cut.length ? ` (cut: ${cut.join(' | ')})` : ''}`);
   ok(await n.evaluate(`[...document.querySelectorAll('.tools-row .btn, #btn-fire')].every(x => x.scrollWidth <= x.clientWidth + 1)`), `320 px, ${lang}: every button's label fits`);
