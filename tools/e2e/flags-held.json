@@ -79,5 +79,8 @@
   },
   "home-icon-flip": {
     "state": "off"
+  },
+  "photon-cost-pop": {
+    "state": "lab"
   }
 }
