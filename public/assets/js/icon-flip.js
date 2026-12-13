@@ -151,7 +151,15 @@ export function loadBack(tile, id, { lang, clips = clipsOf() } = {}) {
   // Under the name, which keeps its place over it
   tile.prepend(back);
   return new Promise(resolve => {
-    const done = ok => { clearTimeout(t); video.removeEventListener('playing', on); video.removeEventListener('timeupdate', on); video.removeEventListener('error', off); if (!ok) back.remove(); resolve(ok ? back : null); };
+    // Ready, it waits paused at its shot's start: it plays from there when the tile turns (playTurn), so what the
+    // shot is about never happens hidden behind the icon while the page waits for its turn
+    const done = ok => {
+      clearTimeout(t); video.removeEventListener('playing', on); video.removeEventListener('timeupdate', on); video.removeEventListener('error', off);
+      if (!ok) { back.remove(); return resolve(null); }
+      video.pause();
+      try { video.currentTime = shot.t ? Math.min(shot.t, Math.max(0, video.duration - 1)) : 0; } catch (_) { /* it plays from where it is */ }
+      resolve(back);
+    };
     const on = () => { if (!shot.t || video.currentTime >= Math.min(shot.t, video.duration - 1) - 0.5) done(true); };
     const off = () => done(false);
     const t = setTimeout(() => done(false), LOAD_CAP);
@@ -170,6 +178,7 @@ export async function playTurn(tile, back) {
   await wait(TURN);
   tile.classList.replace('flip-out', 'flipped');
   back.classList.add('rolling');
+  back.querySelector('video')?.play?.()?.catch?.(() => {});
   tile.classList.add('flip-in');
   await wait(TURN);
   tile.classList.remove('flip-in');
