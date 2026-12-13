@@ -34,46 +34,45 @@ export function pickNext(ids, { last = null, none = new Set(), rand = Math.rando
  * Each game's shot (the owner, 2026-12-12: «algún efecto cinemático … un zoom o un paneo»): what identifies the
  * game, close, with the camera moving, over its real clip; never a change to the play itself. `t` where the clip
  * starts (s), `rate` its speed (slow motion < 1), `z` the zoom at the start and the end, `a` and `b` the point of
- * the clip followed (% of its width and height) at the start and the end; `glow` the palette colour (base.css) the tile's
- * edge lights up in while the clip shows, one that goes with its picture; `video` another clip of the same game; `c`
+ * the clip followed (% of its width and height) at the start and the end; `video` another clip of the same game; `c`
  * brings the point followed towards the middle of the tile (as far as the zoom leaves picture to spare at the edges); a
  * number instead of `true` is the height it is brought to (0.4: above the middle, clear of the name at the foot).
  */
 export const SHOTS = {
-  aletazo: { glow: 'yellow', z: [2.4, 2], a: [22, 46], b: [34, 46] },
-  tango: { glow: 'yellow', t: 2, z: [2, 1.7], a: [22, 20], b: [60, 26] },
-  stick: { glow: 'pink', z: [2.8, 2.4], a: [20, 60], b: [26, 57] },
-  microgames: { glow: 'cyan', z: [1.6, 1.4], a: [50, 55], b: [50, 50] },
-  sudoku: { glow: 'cyan', z: [2, 1.8], a: [30, 14], b: [75, 16] },
+  aletazo: { z: [2.4, 2], a: [22, 46], b: [34, 46] },
+  tango: { t: 2, z: [2, 1.7], a: [22, 20], b: [60, 26] },
+  stick: { z: [2.8, 2.4], a: [20, 60], b: [26, 57] },
+  microgames: { z: [1.6, 1.4], a: [50, 55], b: [50, 50] },
+  sudoku: { z: [2, 1.8], a: [30, 14], b: [75, 16] },
   // The numbers being typed, close (the owner, 2026-12-12: «más foco en los números»)
-  'toque-y-fama': { glow: 'cyan', z: [3, 2.6], a: [35, 9], b: [62, 9], c: true },
+  'toque-y-fama': { z: [3, 2.6], a: [35, 9], b: [62, 9], c: true },
   // The hanged figure being drawn, miss after miss (the owner: «que el dibujo … aparezca»)
-  ahorcado: { glow: 'pink', video: 'assets/splash/hangman-draw-es.mp4', z: [2.8, 2.6], a: [9, 20], b: [10, 22], c: 0.34 },
+  ahorcado: { video: 'assets/splash/hangman-draw-es.mp4', z: [2.8, 2.6], a: [9, 20], b: [10, 22], c: 0.34 },
   // A ship on fire waits for the shot, the aim lands on its last cell, and it sinks (the owner)
-  'batalla-naval': { glow: 'orange', video: 'assets/splash/battleship-hit.mp4', z: [2.4, 2.6], a: [62, 68], b: [63, 76], c: 0.36 },
-  generala: { glow: 'lime', z: [3.2, 2.8], a: [25, 5], b: [75, 5] },
+  'batalla-naval': { video: 'assets/splash/battleship-hit.mp4', z: [2.4, 2.6], a: [62, 68], b: [63, 76], c: 0.36 },
+  generala: { z: [3.2, 2.8], a: [25, 5], b: [75, 5] },
   // The card dragged from the hand down to its place on the line; no verdict (the owner)
-  'linea-de-tiempo': { glow: 'yellow', video: 'assets/splash/timeline-drag-es.mp4', z: [2, 1.8], a: [30, 22], b: [50, 78], c: 0.42 },
+  'linea-de-tiempo': { video: 'assets/splash/timeline-drag-es.mp4', z: [2, 1.8], a: [30, 22], b: [50, 78], c: 0.42 },
   // The dice tumbling, filmed frame by frame on the game's own clock (marketing/splash/liars-dice-smooth.mjs): smooth
-  dudo: { glow: 'lime', video: 'assets/splash/liars-dice-smooth.mp4', z: [1.8, 1.6], a: [50, 31], b: [50, 33], c: 0.36 },
-  stack: { glow: 'orange', z: [1.6, 2], a: [45, 48], b: [45, 40] },
-  croc: { glow: 'lime', z: [2.2, 2], a: [35, 72], b: [40, 62] },
+  dudo: { video: 'assets/splash/liars-dice-smooth.mp4', z: [1.8, 1.6], a: [50, 31], b: [50, 33], c: 0.36 },
+  stack: { z: [1.6, 2], a: [45, 48], b: [45, 40] },
+  croc: { z: [2.2, 2], a: [35, 72], b: [40, 62] },
   // From the jeep close up out to the road around it as the drift goes on (the owner: «un zoom out … conforme se va desarrollando»)
-  drift: { glow: 'pink', t: 8, rate: 0.8, z: [2.6, 1], a: [50, 64], b: [50, 55] },
-  zip: { glow: 'orange', z: [1.8, 1.6], a: [80, 70], b: [40, 72] },
-  memory: { glow: 'purple', z: [1.8, 1.6], a: [75, 25], b: [35, 55] },
-  wobbles: { glow: 'cyan', rate: 0.8, z: [2.2, 1.8], a: [38, 80], b: [45, 72] },
-  reinas: { glow: 'yellow', z: [2, 1.7], a: [42, 18], b: [65, 40] },
-  pintaminas: { glow: 'lime', z: [2, 1.7], a: [35, 12], b: [50, 25] },
-  loteo: { glow: 'cyan', z: [1.8, 1.5], a: [60, 25], b: [70, 60] },
-  agentes: { glow: 'lime', t: 1, z: [2.8, 2.6], a: [30, 47], b: [62, 47] },
-  rutas: { glow: 'purple', z: [1.8, 1.5], a: [55, 35], b: [50, 55] },
+  drift: { t: 8, rate: 0.8, z: [2.6, 1], a: [50, 64], b: [50, 55] },
+  zip: { z: [1.8, 1.6], a: [80, 70], b: [40, 72] },
+  memory: { z: [1.8, 1.6], a: [75, 25], b: [35, 55] },
+  wobbles: { rate: 0.8, z: [2.2, 1.8], a: [38, 80], b: [45, 72] },
+  reinas: { z: [2, 1.7], a: [42, 18], b: [65, 40] },
+  pintaminas: { z: [2, 1.7], a: [35, 12], b: [50, 25] },
+  loteo: { z: [1.8, 1.5], a: [60, 25], b: [70, 60] },
+  agentes: { t: 1, z: [2.8, 2.6], a: [30, 47], b: [62, 47] },
+  rutas: { z: [1.8, 1.5], a: [55, 35], b: [50, 55] },
   // The train crossing the bridge, slowed down and followed (the owner's example)
-  puentes: { glow: 'cyan', video: 'assets/splash/bridges.mp4', t: 6.9, rate: 0.5, z: [2.8, 2.6], a: [12, 52], b: [70, 52] },
-  dominorama: { glow: 'orange', z: [1.8, 1.6], a: [65, 32], b: [70, 58] },
-  desenredo: { glow: 'pink', z: [1.6, 1.4], a: [25, 35], b: [55, 60] },
-  donde: { glow: 'cyan', t: 2.6, z: [1.8, 2.1], a: [50, 42], b: [56, 45] },
-  anio: { glow: 'yellow', z: [2, 1.6], a: [50, 22], b: [50, 38] },
+  puentes: { video: 'assets/splash/bridges.mp4', t: 6.9, rate: 0.5, z: [2.8, 2.6], a: [12, 52], b: [70, 52] },
+  dominorama: { z: [1.8, 1.6], a: [65, 32], b: [70, 58] },
+  desenredo: { z: [1.6, 1.4], a: [25, 35], b: [55, 60] },
+  donde: { t: 2.6, z: [1.8, 2.1], a: [50, 42], b: [56, 45] },
+  anio: { z: [2, 1.6], a: [50, 22], b: [50, 38] },
 };
 
 /**
@@ -143,9 +142,7 @@ export function loadBack(tile, id, { lang, clips = clipsOf() } = {}) {
   const tv = doc.createElement('canvas');
   tv.className = 'flip-snow';
   back.append(video, tv);
-  // Under the name, which keeps its place over it; the tile's edge lights up in the game's colour while it shows
-  tile.style.setProperty('--flip-tint', `var(--${shot.glow || 'cyan'})`);
-  tile.style.setProperty('--flip-tint-rgb', `var(--${shot.glow || 'cyan'}-rgb)`);
+  // Under the name, which keeps its place over it
   tile.prepend(back);
   return new Promise(resolve => {
     const done = ok => { clearTimeout(t); video.removeEventListener('playing', on); video.removeEventListener('timeupdate', on); video.removeEventListener('error', off); if (!ok) back.remove(); resolve(ok ? back : null); };
