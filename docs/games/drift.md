@@ -89,7 +89,7 @@ coming back mid-week: the rhythm is one rule in `tracks.js` (`weekOf`).
   computadores con niveles distintos» or «Daddy, Juanjo y un computador»): «Tus rivales: Daddy y dos
   computadores con niveles distintos.»; no 🤖 and no line explaining it any more. With «👻 Mi récord» picked, the same line says what it races (the owner, 2026-12-02): «Compites contra tu mejor marca: 1:23.3» (the record on this phone, its time as the ranking writes it; since 2026-12-09 the better of it and the player's time on the week's board, so a run driven on another phone counts: the owner), or «Aún no tienes marca aquí: compites contra un piloto intermedio.» Above the choice,
   **the week's course** (`#week`; the owner, 2026-12-02: «Esta semana: Mercer Island»): its shape drawn
-  small in yellow with a white dot at the start (`minimap.js` `outline`) and «Esta semana: Lomas Suaves»;
+  small in yellow with a white dot at the start (`minimap.js` `outline`) and «Esta semana: Lomas Suaves»; under it a pill «Nuevo circuito en X días» ("mañana" on the last day until 2026-12-12; since then, under 24 hours, hours: «en 12 horas», «en 1 hora», counting down live from `msToNextCourse` in `tracks.js`; the owner, 2026-12-12: «cuando quedan menos de 24 horas … cambia de un día a el número de horas faltantes»);
   each course has a place name, the same in the three languages (`tracks.js` `COURSE_NAMES`, `courseName`:
   c01 Los Prados, c02 Bosque Alto, c03 Llano Rojo, c04 Valle Verde, ss01 Cuesta del Viento, c05 Pinar
   Hondo, c06 Pampa Seca, c07 Lomas Suaves, c08 Quebrada Oscura, ss02 Paso del Bosque, c09 Llanura del
@@ -422,7 +422,7 @@ bend at least («asegúrate que cada pista tenga una curva roja/cerrada al menos
   - **The cover's ranking** gets three tabs in place of «Siempre», «Semana» and «Amigos»: «Semana» (the round's times, the
     points each place gives, provisional until it closes), «Temporada» (the player's season on top, points, place and rounds raced, moved there from «Circuitos» the same day: «tiene más sentido ponerlo ahí»; then the table), a tap on a name in either opening that driver's profile as in every ranking,
     and «Circuitos». «Progreso» and «Circuitos» were two tabs listing the same rounds in opposite orders until the owner
-    merged them (2026-12-10: «al parecer, la información es redundante»): the next course, locked, with «Quedan X días» (first, so the eighth round never waits under the
+    merged them (2026-12-10: «al parecer, la información es redundante»): the next course, locked, with «Quedan X días» (under 24 hours «Quedan X horas» / «Queda 1 hora», same `msToNextCourse`; first, so the eighth round never waits under the
     seven before it), then the week's and the earlier ones, newest first, each with the player's place, time, points, how
     much faster than the round before on the same course, the level, the course's record (the player's best of all time
     only when it is not the round's time) and the button to race it for its record. The week's card says «Esta semana · Fecha N de 8».
