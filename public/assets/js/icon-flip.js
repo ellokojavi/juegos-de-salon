@@ -9,6 +9,7 @@
  */
 import { clipsOf } from './welcome-clips.js';
 import { loadCss } from './load-css.js';
+import { param } from './parametros.js';
 
 /** The timing, in ms: the rest between two tiles, how long the clip shows, the static before it clears, a half turn. */
 export const GAP = 3000;
@@ -26,6 +27,43 @@ export function pickNext(ids, { last = null, none = new Set(), rand = Math.rando
   const pool = ids.filter(id => id !== last && !none.has(id));
   return pool.length ? pool[Math.floor(rand() * pool.length)] : null;
 }
+
+/**
+ * Each game's shot (the owner, 2026-12-12: «algún efecto cinemático … un zoom o un paneo»): what identifies the
+ * game, close, with the camera moving, over its real clip; never a change to the play itself. `t` where the clip
+ * starts (s), `rate` its speed (slow motion < 1), `z` the zoom at the start and the end, `a` and `b` the point of
+ * the clip followed (% of its width and height) at the start and the end; `video` another clip of the same game.
+ */
+export const SHOTS = {
+  aletazo: { z: [2.4, 2], a: [22, 46], b: [34, 46] },
+  tango: { t: 2, z: [2, 1.7], a: [22, 20], b: [60, 26] },
+  stick: { z: [2.8, 2.4], a: [20, 60], b: [26, 57] },
+  microgames: { z: [1.6, 1.4], a: [50, 55], b: [50, 50] },
+  sudoku: { z: [2, 1.8], a: [30, 14], b: [75, 16] },
+  'toque-y-fama': { z: [2.2, 1.6], a: [50, 10], b: [50, 38] },
+  ahorcado: { z: [2, 1.6], a: [45, 28], b: [50, 55] },
+  'batalla-naval': { z: [2.4, 2.2], a: [55, 40], b: [88, 82] },
+  generala: { z: [2.8, 2.4], a: [30, 5], b: [70, 6] },
+  'linea-de-tiempo': { z: [1.6, 1.3], a: [50, 42], b: [50, 30] },
+  dudo: { z: [2.2, 1.7], a: [45, 25], b: [52, 22] },
+  stack: { z: [1.6, 2], a: [45, 48], b: [45, 40] },
+  croc: { z: [2.2, 2], a: [35, 72], b: [40, 62] },
+  drift: { t: 8, rate: 0.8, z: [2.2, 1.9], a: [48, 64], b: [52, 60] },
+  zip: { z: [1.8, 1.6], a: [80, 70], b: [40, 72] },
+  memory: { z: [1.8, 1.6], a: [75, 25], b: [35, 55] },
+  wobbles: { z: [2, 1.7], a: [40, 78], b: [45, 70] },
+  reinas: { z: [2, 1.7], a: [42, 18], b: [65, 40] },
+  pintaminas: { z: [2, 1.7], a: [35, 12], b: [50, 25] },
+  loteo: { z: [1.8, 1.5], a: [60, 25], b: [70, 60] },
+  agentes: { z: [2.2, 1.7], a: [50, 14], b: [40, 50] },
+  rutas: { z: [1.8, 1.5], a: [55, 35], b: [50, 55] },
+  // The train crossing the bridge, slowed down and followed (the owner's example)
+  puentes: { video: 'assets/splash/bridges.mp4', t: 6.9, rate: 0.5, z: [2.8, 2.6], a: [12, 52], b: [70, 52] },
+  dominorama: { z: [1.8, 1.6], a: [65, 32], b: [70, 58] },
+  desenredo: { z: [1.6, 1.4], a: [25, 35], b: [55, 60] },
+  donde: { t: 2.6, z: [1.8, 2.1], a: [50, 42], b: [56, 45] },
+  anio: { z: [2, 1.6], a: [50, 22], b: [50, 38] },
+};
 
 /** A clip's file for `lang`: one per language when its game shows words (Spanish when that language has none). */
 export const clipFile = (clip, lang) => (typeof clip?.video === 'string' ? clip.video : clip?.video?.[lang] || clip?.video?.es || null);
@@ -74,11 +112,14 @@ export function startFlips({ box, lang, win = window, clips = clipsOf() }) {
   watch();
 
   const none = new Set();
+  // `?flip=<game id>`: only that game turns, again and again, to look at its shot
+  const only = param('flip');
   let last = null, stopped = false, current = null;
 
   /** The clip on the tile's back, hidden behind the icon; resolves the back once it plays, or null. */
   function load(tile, id) {
-    const file = clipFile(clips[id], lang);
+    const shot = SHOTS[id] || {};
+    const file = shot.video || clipFile(clips[id], lang);
     if (!file) return Promise.resolve(null);
     const back = doc.createElement('div');
     back.className = 'flip-back';
@@ -87,17 +128,26 @@ export function startFlips({ box, lang, win = window, clips = clipsOf() }) {
     Object.assign(video, { muted: true, loop: true, playsInline: true, autoplay: true, preload: 'auto' });
     video.setAttribute('muted', ''); video.setAttribute('playsinline', '');
     video.src = new URL(`../../${file}`, import.meta.url).href;
+    // The camera: from point a at zoom z0 to point b at z1 over the time the clip shows (icon-flip.css `.flip-cam`)
+    const [z0, z1] = shot.z || [1.3, 1.1], [ax, ay] = shot.a || [50, 50], [bx, by] = shot.b || shot.a || [50, 50];
+    Object.entries({ '--z0': z0, '--z1': z1, '--ax': `${ax}%`, '--ay': `${ay}%`, '--bx': `${bx}%`, '--by': `${by}%`, '--cam': `${TUNE + SHOW + 600}ms` })
+      .forEach(([k, v]) => back.style.setProperty(k, v));
+    video.className = 'flip-cam';
+    // A shot that starts later in its clip: the first frame shown is already there (the seek is waited for below)
+    if (shot.t) video.addEventListener('loadedmetadata', () => { video.currentTime = Math.min(shot.t, Math.max(0, video.duration - 1)); }, { once: true });
+    if (shot.rate) { video.defaultPlaybackRate = shot.rate; video.playbackRate = shot.rate; }
     const tv = doc.createElement('canvas');
     tv.className = 'flip-snow';
     back.append(video, tv);
     // Under the name, which keeps its place over it
     tile.prepend(back);
     return new Promise(resolve => {
-      const done = ok => { clearTimeout(t); video.removeEventListener('playing', on); video.removeEventListener('error', off); if (!ok) back.remove(); resolve(ok ? back : null); };
-      const on = () => done(true);
+      const done = ok => { clearTimeout(t); video.removeEventListener('playing', on); video.removeEventListener('timeupdate', on); video.removeEventListener('error', off); if (!ok) back.remove(); resolve(ok ? back : null); };
+      const on = () => { if (!shot.t || video.currentTime >= Math.min(shot.t, video.duration - 1) - 0.5) done(true); };
       const off = () => { none.add(id); done(false); };
       const t = setTimeout(() => done(false), LOAD_CAP);
       video.addEventListener('playing', on);
+      video.addEventListener('timeupdate', on);
       video.addEventListener('error', off);
       video.play?.()?.catch?.(() => {});
     });
@@ -106,8 +156,8 @@ export function startFlips({ box, lang, win = window, clips = clipsOf() }) {
   async function once() {
     let tile = null, back = null;
     for (let tries = 0; tries < 3 && !back && !stopped; tries++) {
-      const tiles = [...seen].filter(t => t.isConnected && clipFile(clips[t.dataset.id], lang));
-      const id = pickNext(tiles.map(t => t.dataset.id), { last, none });
+      const tiles = [...seen].filter(t => t.isConnected && (SHOTS[t.dataset.id]?.video || clipFile(clips[t.dataset.id], lang)));
+      const id = only ? (tiles.some(t => t.dataset.id === only) ? only : null) : pickNext(tiles.map(t => t.dataset.id), { last, none });
       if (!id) return;
       tile = tiles.find(t => t.dataset.id === id);
       last = id;
@@ -120,6 +170,7 @@ export function startFlips({ box, lang, win = window, clips = clipsOf() }) {
     tile.classList.add('flip-out');
     await wait(TURN);
     tile.classList.replace('flip-out', 'flipped');
+    back.classList.add('rolling');
     tile.classList.add('flip-in');
     await wait(TURN);
     tile.classList.remove('flip-in');
@@ -141,7 +192,7 @@ export function startFlips({ box, lang, win = window, clips = clipsOf() }) {
   }
 
   (async () => {
-    await wait(GAP);
+    await wait(only ? 800 : GAP);
     while (!stopped) {
       // Nothing while the page is hidden or a sheet is open over it
       if (doc.hidden || doc.getElementById('game-sheet-layer')) { await wait(1000); continue; }
