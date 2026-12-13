@@ -25,7 +25,8 @@ const SITE = process.env.SITE || 'http://localhost:8774';
 const DEST = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'public', 'assets', 'splash');
 const WORK = '/tmp/clips-groups';
 const PROBE = !!process.env.PROBE;
-const W = 480, H = 844, SIZE = 480, FPS = 15, SEAM_FRAMES = 9, SEAM = SEAM_FRAMES / FPS;
+const W = 480, H = 844, SIZE = 480, SEAM_FRAMES = 9;
+let FPS = 15, SEAM = SEAM_FRAMES / FPS;
 
 // The same dice, cards and words on every run
 const SEEDED = seed => `(() => { let a = ${seed} >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();`;
@@ -99,6 +100,8 @@ function encode(file, f, still = 0.5) {
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', mp4, '-frames:v', '1', '-q:v', '4', join(DEST, `${file}-start.jpg`)]);
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', ((total - SEAM) * still).toFixed(3), '-i', mp4, '-frames:v', '1', '-q:v', '4', join(DEST, `${file}.jpg`)]);
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', mp4, '-vf', `select='not(mod(n,8))',scale=240:-1,tile=6x3`, '-frames:v', '1', `${WORK}/${file}-sheet.png`]);
+  const gaps = f.frames.slice(1).map((x, i) => x.t - f.frames[i].t).sort((a, b) => a - b);
+  console.log(`  ${file}: frames came every ${(1000 * gaps[gaps.length >> 1]).toFixed(0)} ms (median), ${(1000 * gaps[Math.floor(gaps.length * 0.9)]).toFixed(0)} ms (90th)`);
   console.log(`✓ ${file}: ${f.frames.length} frames, ${(total - SEAM).toFixed(1)} s → public/assets/splash/${file}.mp4`);
 }
 
@@ -332,6 +335,8 @@ const GAMES = {
       const key = l => ev(`[...document.querySelectorAll('#keyboard button')].find(x => x.textContent === '${l}').click(); 1`);
       const tryIt = () => ev(`(()=>{const bs=[...document.querySelectorAll('#confirm .btn')];bs[bs.length-1].click();return 1})()`);
       const away = () => ev(`document.querySelectorAll('.flash').forEach(c => c.remove()); 1`);
+      // During the take the notice never shows: it darkened the panel between strokes (the owner: «sin esas pantallas»)
+      const noNotice = () => ev(`new MutationObserver(() => document.querySelectorAll('.flash').forEach(c => c.remove())).observe(document.body, { subtree: true, childList: true }); 1`);
       await open(b, '/hangman/');
       await ev(`document.querySelectorAll('.mode')[2].click(); 1`); await sleep(350);
       await ev(`[...document.querySelectorAll('.theme-card')].find(x => /Animales/.test(x.textContent)).click(); 1`); await sleep(120);
@@ -343,10 +348,11 @@ const GAMES = {
       for (const l of [inside[0], outside[0]]) { await key(l); await sleep(150); await tryIt(); await sleep(900); await away(); await sleep(600); }
       f.frame(await top(b, '.screen.active') + 2);
       const at = JSON.parse(await ev(`(()=>{const p=document.querySelector('.screen.active');const all=[...p.querySelectorAll('svg, canvas, .gallows, .horca, [class*="dibujo"], [class*="hang"]')].map(n=>n.getBoundingClientRect()).filter(r=>r.width>10&&r.width<200);const r=all[0];return JSON.stringify(r?[r.left+r.width/2,r.top+r.height/2]:[0,0])})()`));
+      await noNotice();
       console.log(`hangman-draw: the drawing at ${(100 * at[0] / f.crop.width).toFixed(0)}% ${(100 * (at[1] - f.crop.y) / f.crop.width).toFixed(0)}% of the square`);
       await f.mark('before');
       await f.live(500);
-      for (const l of outside.slice(1, 4)) { await key(l); await f.live(450); await tryIt(); await f.live(800); await away(); await f.live(1300); }
+      for (const l of outside.slice(1, 5)) { await key(l); await f.live(450); await tryIt(); await f.live(1300); }
       await f.mark('after');
     },
   },
@@ -433,6 +439,8 @@ mkdirSync(WORK, { recursive: true }); mkdirSync(DEST, { recursive: true });
 for (const [id, g] of Object.entries(GAMES)) {
   if (only.length && !only.includes(id)) continue;
   const width = g.width ?? W, height = g.height ?? H;
+  // A take that needs more frames a second (dice tumbling) says so; the loop's seam keeps its length in frames
+  FPS = g.fps ?? 15; SEAM = SEAM_FRAMES / FPS;
   const b = await launch({ dir: join(WORK, `chrome-${id}`), out: WORK, width, height });
   try {
     await b.send('Page.addScriptToEvaluateOnNewDocument', { source: SEEDED(g.seed ?? 7) });

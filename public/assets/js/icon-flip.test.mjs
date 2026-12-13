@@ -1,6 +1,6 @@
 // The icon view's tiles turning over (lab flag home-icon-flip): which game turns next.
 import assert from 'node:assert/strict';
-import { pickNext, clipFile, toMiddle, SHOTS, GAP, SHOW, TUNE, FIRST_AT } from './icon-flip.js';
+import { pickNext, clipFile, toMiddle, lean, SHOTS, GAP, SHOW, TUNE, FIRST_AT } from './icon-flip.js';
 import { existsSync } from 'node:fs';
 import { clipsOf } from './welcome-clips.js';
 
@@ -35,4 +35,10 @@ assert.equal(toMiddle(10, 1), 0);
 assert.equal(toMiddle(70, 3, 0.4), -30);
 // Every clip a shot names is in the site
 for (const [id, s] of Object.entries(SHOTS)) if (s.video) assert.ok(existsSync(new URL(`../../${s.video}`, import.meta.url)), `${id}: ${s.video}`);
+// Lean in offline mode, offline, or saving data: nothing turns, no clip is fetched (the owner, 2026-12-12)
+const page = c => ({ documentElement: { dataset: { connection: c } } });
+assert.equal(lean(page('online'), { onLine: true }), false);
+assert.equal(lean(page('offline'), { onLine: true }), true);
+assert.equal(lean(page(undefined), { onLine: false }), true);
+assert.equal(lean(page('online'), { onLine: true, connection: { saveData: true } }), true);
 console.log('icon-flip: ok');

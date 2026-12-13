@@ -47,16 +47,18 @@ export const SHOTS = {
   // The numbers being typed, close (the owner, 2026-12-12: «más foco en los números»)
   'toque-y-fama': { z: [3, 2.6], a: [35, 9], b: [62, 9], c: true },
   // The hanged figure being drawn, miss after miss (the owner: «que el dibujo … aparezca»)
-  ahorcado: { video: 'assets/splash/hangman-draw-es.mp4', z: [3.4, 3], a: [8, 19], b: [9, 21], c: true },
+  ahorcado: { video: 'assets/splash/hangman-draw-es.mp4', z: [2.8, 2.6], a: [9, 20], b: [10, 22], c: 0.34 },
   // A ship on fire waits for the shot, the aim lands on its last cell, and it sinks (the owner)
   'batalla-naval': { video: 'assets/splash/battleship-hit.mp4', z: [2.4, 2.6], a: [62, 68], b: [63, 76], c: 0.36 },
   generala: { z: [3.2, 2.8], a: [25, 5], b: [75, 5] },
   // The card dragged from the hand down to its place on the line; no verdict (the owner)
   'linea-de-tiempo': { video: 'assets/splash/timeline-drag-es.mp4', z: [2, 1.8], a: [30, 22], b: [50, 78], c: 0.42 },
-  dudo: { z: [2.2, 1.7], a: [45, 25], b: [52, 22] },
+  // The dice tumbling, filmed frame by frame on the game's own clock (marketing/splash/dudo-smooth.mjs): smooth
+  dudo: { video: 'assets/splash/liars-dice-smooth.mp4', z: [1.8, 1.6], a: [50, 31], b: [50, 33], c: 0.36 },
   stack: { z: [1.6, 2], a: [45, 48], b: [45, 40] },
   croc: { z: [2.2, 2], a: [35, 72], b: [40, 62] },
-  drift: { t: 8, rate: 0.8, z: [2.2, 1.9], a: [48, 64], b: [52, 60] },
+  // From the jeep close up out to the road around it as the drift goes on (the owner: «un zoom out … conforme se va desarrollando»)
+  drift: { t: 8, rate: 0.8, z: [2.6, 1], a: [50, 64], b: [50, 55] },
   zip: { z: [1.8, 1.6], a: [80, 70], b: [40, 72] },
   memory: { z: [1.8, 1.6], a: [75, 25], b: [35, 55] },
   wobbles: { rate: 0.8, z: [2.2, 1.8], a: [38, 80], b: [45, 72] },
@@ -180,6 +182,12 @@ export async function playTurn(tile, back) {
   tile.classList.remove('flip-back-in');
 }
 
+/**
+ * Whether the page should stay lean: offline mode (connection.js puts it on `<html data-connection>`), a browser that
+ * says it is offline, or a phone saving data. Then no tile turns and no clip is fetched (the owner, 2026-12-12).
+ */
+export const lean = (doc = globalThis.document, nav = globalThis.navigator) => doc?.documentElement?.dataset.connection === 'offline' || nav?.onLine === false || nav?.connection?.saveData === true;
+
 /** The windows a campaign opens over the home page (splash.js: the splash, a launch sequence). */
 export const CAMPAIGN_WINDOWS = '.splash-capa, .launch, .pl';
 
@@ -252,7 +260,7 @@ export function startFlips({ box, lang, win = window, clips = clipsOf() }) {
     await wait(Math.max(0, notBefore - 1200 - win.performance.now()));
     while (!stopped) {
       // Nothing while the page is hidden or a sheet is open over it
-      if (doc.hidden || doc.getElementById('game-sheet-layer') || doc.querySelector(CAMPAIGN_WINDOWS)) { await wait(1000); continue; }
+      if (doc.hidden || lean(doc) || doc.getElementById('game-sheet-layer') || doc.querySelector(CAMPAIGN_WINDOWS)) { await wait(1000); continue; }
       try { await once(); } catch (_) { /* the next one tries again */ }
       notBefore = win.performance.now() + GAP;
       await wait(Math.max(0, GAP - 1200));
