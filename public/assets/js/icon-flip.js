@@ -54,7 +54,7 @@ export const SHOTS = {
   generala: { glow: 'lime', z: [3.2, 2.8], a: [25, 5], b: [75, 5] },
   // The card dragged from the hand down to its place on the line; no verdict (the owner)
   'linea-de-tiempo': { glow: 'yellow', video: 'assets/splash/timeline-drag-es.mp4', z: [2, 1.8], a: [30, 22], b: [50, 78], c: 0.42 },
-  // The dice tumbling, filmed frame by frame on the game's own clock (marketing/splash/dudo-smooth.mjs): smooth
+  // The dice tumbling, filmed frame by frame on the game's own clock (marketing/splash/liars-dice-smooth.mjs): smooth
   dudo: { glow: 'lime', video: 'assets/splash/liars-dice-smooth.mp4', z: [1.8, 1.6], a: [50, 31], b: [50, 33], c: 0.36 },
   stack: { glow: 'orange', z: [1.6, 2], a: [45, 48], b: [45, 40] },
   croc: { glow: 'lime', z: [2.2, 2], a: [35, 72], b: [40, 62] },
@@ -144,7 +144,8 @@ export function loadBack(tile, id, { lang, clips = clipsOf() } = {}) {
   tv.className = 'flip-snow';
   back.append(video, tv);
   // Under the name, which keeps its place over it; the tile's edge lights up in the game's colour while it shows
-  tile.style.setProperty('--glow-rgb', `var(--${shot.glow || 'cyan'}-rgb)`);
+  tile.style.setProperty('--flip-tint', `var(--${shot.glow || 'cyan'})`);
+  tile.style.setProperty('--flip-tint-rgb', `var(--${shot.glow || 'cyan'}-rgb)`);
   tile.prepend(back);
   return new Promise(resolve => {
     const done = ok => { clearTimeout(t); video.removeEventListener('playing', on); video.removeEventListener('timeupdate', on); video.removeEventListener('error', off); if (!ok) back.remove(); resolve(ok ? back : null); };

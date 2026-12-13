@@ -1,9 +1,9 @@
 /* The icon view's tiles turning over (lab flag home-icon-flip; drawn by icon-flip.js, which loads this sheet).
    Only the icon and the background turn: the game's name never moves nor changes size (the owner, 2026-12-12) */
 
-/* Its own colours (DESIGN.md §4): the edge's glow (a palette colour, set per game by icon-flip.js), a switched-off TV
+/* Its own colours (DESIGN.md §4): the edge's glow (`--flip-tint`, a palette colour, set per game by icon-flip.js), a switched-off TV
    screen, its scan lines and the shade under the name */
-.shelf-tile { --glow-rgb: var(--cyan-rgb); --flip-screen: #0b0a16; --flip-scan: rgb(0 0 0 / 0.22); --flip-shade: rgb(0 0 0 / 0.6); }
+.shelf-tile { --flip-tint: var(--cyan); --flip-tint-rgb: var(--cyan-rgb); --flip-screen: #0b0a16; --flip-scan: rgb(0 0 0 / 0.22); --flip-shade: rgb(0 0 0 / 0.6); }
 
 /* The name stays over the screen, where it always is */
 .shelf-tile > .name { position: relative; z-index: 1; }
@@ -45,7 +45,7 @@
 /* While the clip shows, the tile's edge lights up softly in the game's colour (SHOTS `glow`), breathing; the name
    is never touched (the owner, 2026-12-12, after the rainbow title was weighed and left out) */
 .shelf-tile { transition: transform 0.12s, border-color 0.5s, box-shadow 0.5s; }
-.shelf-tile.flipped { border-color: rgb(var(--glow-rgb) / 0.9); box-shadow: 0 0 10px rgb(var(--glow-rgb) / 0.45), inset 0 0 0 1px rgb(var(--glow-rgb) / 0.5);
+.shelf-tile.flipped { border-color: var(--flip-tint); box-shadow: 0 0 10px rgb(var(--flip-tint-rgb) / 0.45), inset 0 0 0 1px rgb(var(--flip-tint-rgb) / 0.5);
   animation: flip-glow 2.4s ease-in-out 0.5s infinite; }
-@keyframes flip-glow { 50% { box-shadow: 0 0 18px rgb(var(--glow-rgb) / 0.7), inset 0 0 0 1px rgb(var(--glow-rgb) / 0.7); } }
+@keyframes flip-glow { 50% { box-shadow: 0 0 18px rgb(var(--flip-tint-rgb) / 0.7), inset 0 0 0 1px rgb(var(--flip-tint-rgb) / 0.7); } }
 @media (prefers-reduced-motion: reduce) { .shelf-tile.flipped { animation: none; } }

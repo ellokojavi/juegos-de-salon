@@ -6,7 +6,7 @@
 // group-clips.mjs's: the dice wait face down, a shake rolls them (the phone's own motion events), they land.
 //
 //   python3 -m http.server 8793 -d public &
-//   SITE=http://localhost:8793 node marketing/splash/dudo-smooth.mjs
+//   SITE=http://localhost:8793 node marketing/splash/liars-dice-smooth.mjs
 //
 // Output, in public/assets/splash/: liars-dice-smooth.mp4 (480×480, 30 fps, muted, looping) and liars-dice-smooth-start.jpg.
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -17,7 +17,7 @@ import { launch, sleep } from '../../tools/e2e/cdp.mjs';
 
 const SITE = process.env.SITE || 'http://localhost:8793';
 const DEST = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'public', 'assets', 'splash');
-const WORK = '/tmp/dudo-smooth';
+const WORK = '/tmp/liars-dice-smooth';
 const W = 520, H = 700, TOP = 180, SIZE = 480, FPS = 30, STEP = 1000 / FPS, SEAM = 0.5;
 const SEEDED = seed => `(() => { let a = ${seed} >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();`;
 // The game's timers run on that clock too: «the hand stopped» is a 350 ms timer, and a real one fired between two
