@@ -1,20 +1,10 @@
 {
-  "checkedUpTo": "7208e4f88c097cd204af1764132601c9e71d94e0",
+  "checkedUpTo": "191f2a8ade8edac03058787f16acc1663ba0f108",
   "pending": [
     "Screenshot staleness warnings (13 sections) not redone: judgment; unattended, no Firebase"
   ],
   "known": [],
   "rounds": [
-    {
-      "date": "2026-10-02",
-      "from": "f405e7c3f1cab889625bccea9cae1bc8c08886f5",
-      "to": "9df433423747077be85ae6ba9efcc72ae0fff903",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/121",
-      "pending": [
-        "Capturas de partidas en línea (17: toque-y-fama 4, linea-de-tiempo 5, ahorcado 3, batalla-naval 2, dudo 2, julepe 1): el entorno en la nube no llega a www.gstatic.com ni a *.firebaseio.com (el proxy responde 403). Rehacerlas desde el Mac del dueño (python3 tools/readme.py capturas <sección>) o abrir esos dominios en el entorno.",
-        "Imágenes de las tarjetas sociales (node tools/og.mjs imagenes) con las frases viejas del menú: se rehacen en el Mac del dueño (D-177)."
-      ]
-    },
     {
       "date": "2026-10-05",
       "from": "0d4276878e73cd047753f105b4a5dd886f49e129",
@@ -613,6 +603,31 @@
         "2312": "docs/PANEL.md",
         "2313": "none",
         "2315": "docs/canons/C-22.md"
+      }
+    },
+    {
+      "date": "2026-12-13",
+      "from": "7208e4f88c097cd204af1764132601c9e71d94e0",
+      "to": "191f2a8ade8edac03058787f16acc1663ba0f108",
+      "pr": null,
+      "pending": [
+        "Screenshot staleness warnings (13 sections) not redone: judgment; unattended, no Firebase"
+      ],
+      "compared": {
+        "2319": "docs/games/photon.md",
+        "2320": "docs/games/photon.md",
+        "2322": "docs/games/drift.md",
+        "2323": "docs/decisions/D-645.md",
+        "2324": "docs/games/drift.md",
+        "2325": "docs/games/photon.md",
+        "2326": "docs/games/photon.md",
+        "2327": "docs/games/drift.md",
+        "2329": "docs/DESIGN.md",
+        "2330": "docs/games/photon.md",
+        "2331": "docs/games/photon.md",
+        "2332": "docs/DESIGN.md",
+        "2333": "docs/games/photon.md",
+        "2334": "docs/games/drift.md"
       }
     }
   ],
