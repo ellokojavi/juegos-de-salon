@@ -360,6 +360,8 @@ $('btn-hint').addEventListener('click', () => {
   const want = level.solution.find(s => !mirrors.some(m => m[0] === s[0] && m[1] === s[1] && m[2] === s[2]));
   if (!want) { hint = null; say(L.sayNoHint); return; }
   const fresh = !hint || hint.join() !== want.join();   // the same hint shown again costs nothing more
+  // a hint never ends the game: with no more time left than it costs, it is not given and the clock runs on (the owner, 2026-12-12)
+  if (fresh && game.left <= HINT_MS) { SOUND.fail(); say(L.noTimeHint); return; }
   hint = want; SOUND.turn(); say(L.sayHint);
   if (fresh) { hints++; bank(-HINT_MS); popAt(-HINT_MS, want[0], want[1]); }
 });
@@ -371,6 +373,8 @@ function skipArmed(on) {
 }
 $('btn-skip').addEventListener('click', () => {
   if (!game || game.over || !$('summary').hidden) return;
+  // nor does a skip: with no more time left than it costs, it is refused before it is asked (the owner, 2026-12-12)
+  if (game.left <= SKIP_MS) { skipArmed(false); SOUND.fail(); say(L.noTimeSkip); return; }
   if (!armed) { say(L.skipAsk); return skipArmed(true); }
   skipArmed(false); firing = false; beam = null;
   game.done.push({ ok: false, skip: true, tier: level.tier, ms: game.played - game.stageAt, id: level.id }); game.current = null;
