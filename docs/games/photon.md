@@ -79,10 +79,13 @@ first time it shows up (the help line under the board), and nothing here needs a
 - **💡 Pista** lights the cell and the lie of one mirror of the answer that is not there yet, and costs
   20 s of the clock (the same hint asked again costs nothing more). Behind the lab flag `photon-cost-pop` (the owner,
   2026-12-12: «como el 1-UP de Mario»), each cost also pops out where it was paid, rises and fades: «−0:20» from the
-  hint's cell, «−0:10» from the first star a failed Encender left dark, «−0:30» from the board's middle on a skip; the
-  clock's own flying change stays. **⏭️ Saltar** skips the stage with a
+  hint's cell, «−0:10» from the first star a failed Encender left dark, «−0:30» from the bottom row on a skip, under the new
+  board's announcement; a pop from the top row rises less (about a cell), so it stays on the board and never passes over the
+  stage's name; the clock's own flying change stays. **⏭️ Saltar** skips the stage with a
   second tap within 3 s (U-15; the first tap says «Saltar cuesta 0:30. Toca de nuevo.»): 30 s of the
-  clock, and another board of the same difficulty comes, the stage keeping its number. There is no
+  clock, and another board of the same difficulty comes, the stage keeping its number (it is the score: the stages
+  lit, plus one). The announcement then adds «Otro tablero» under the level, on its own line, and the help line says
+  «Otro tablero, la misma etapa (−0:30).» (`rules.js`: `otherBoard`, `saySkipped`). There is no
   Rendirse: the game ends only at 0:00 (the owner, 2026-12-10).
 - **A game: how far you get against a clock you earn** (the owner, 2026-12-10, from a proposal: a fixed
   five stages left an expert nothing to reach for and the ranking only told speeds apart; a fixed 7:00

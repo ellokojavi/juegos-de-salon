@@ -140,15 +140,16 @@ function bank(ms) {
 /*
  * What a cost takes, said where it was paid (the owner, 2026-12-12: as Mario's «1-UP» rising from the mushroom;
  * lab: #seccion-photon-cost-pop): «−0:20» pops out of the hint's cell, «−0:10» out of the first star left dark,
- * «−0:30» out of the board's middle on a skip, rises a cell and a half and fades. The clock's own flying change
+ * «−0:30» low on the board on a skip (the announcement of the new board takes its middle), rises a cell and a half and fades. The clock's own flying change
  * stays. Behind its flag until the owner publishes it.
  */
 let costPop = false;
 flag('photon-cost-pop').then(on => { costPop = on; }).catch(() => {});
-function popAt(ms, c, r) {
+function popAt(ms, c, r, { short = false } = {}) {
   if (!costPop) return;
   const k = $('canvas').getBoundingClientRect(), b = $('board').getBoundingClientRect(), u = k.width / (COLS + 0.8);
-  const p = el('span', { class: 'cost-pop', 'aria-hidden': 'true' }, delta(ms));
+  // from the top row it rises less, so it stays on the board instead of passing over the stage's name
+  const p = el('span', { class: short || r < 1 ? 'cost-pop cost-pop--short' : 'cost-pop', 'aria-hidden': 'true' }, delta(ms));
   p.style.left = `${k.left - b.left + (0.4 + c + 0.5) * u}px`; p.style.top = `${k.top - b.top + (0.4 + r + 0.5) * u}px`;
   p.addEventListener('animationend', () => p.remove());
   $('board').append(p);
@@ -197,13 +198,16 @@ function rankingTable({ entrar = true } = {}) {
 /* ------------------------------------------------------------------ */
 const canvas = $('canvas');
 const scene = escena(canvas);
-function startLevel(lv) {
+function startLevel(lv, { again = false } = {}) {
   level = lv; mirrors = []; history = []; beam = null; lit = new Set(); hint = null; firing = false; tries = 0; hints = 0;
   scene.reset(true); skipArmed(false);
   $('summary').hidden = true; document.body.classList.remove('lit');
   $('stage').textContent = fmt(L.stage, litCount() + 1); $('difficulty').textContent = L.difficulty[lv.tier];
   // the stage announced big over the board for a moment (restarting its animation), then only the header keeps it
-  $('announce-stage').textContent = $('stage').textContent; $('announce-difficulty').textContent = $('difficulty').textContent;
+  // after Saltar the stage keeps its number (it is the score: the stages lit, plus one), so the board says it is
+  // another one (the owner, 2026-12-12: «Etapa 1» on a new board read as a mistake)
+  $('announce-stage').textContent = $('stage').textContent;
+  $('announce-difficulty').textContent = again ? `${$('difficulty').textContent}\n${L.otherBoard}` : $('difficulty').textContent;   // on its own line: it fits at 320 px
   const an = $('announce'); an.classList.remove('show'); void an.offsetWidth; an.classList.add('show');
   $('dots').textContent = litCount() ? `💫 ${litCount()}` : '';   // the stages lit so far
   say(L.meet[lv.tier] || L.sayStart);   // what is new on this stage says what it does, once it shows up
@@ -370,9 +374,9 @@ $('btn-skip').addEventListener('click', () => {
   if (!armed) { say(L.skipAsk); return skipArmed(true); }
   skipArmed(false); firing = false; beam = null;
   game.done.push({ ok: false, skip: true, tier: level.tier, ms: game.played - game.stageAt, id: level.id }); game.current = null;
-  SOUND.fail(); bank(-SKIP_MS); popAt(-SKIP_MS, (COLS - 1) / 2, (ROWS - 1) / 2);
+  SOUND.fail(); bank(-SKIP_MS); popAt(-SKIP_MS, (COLS - 1) / 2, ROWS - 1, { short: true });   // from the bottom row, rising little: the new board's announcement takes its middle
   if (game.over) return;
-  saveSession(); startLevel(nextBoard()); say(L.saySkipped);
+  saveSession(); startLevel(nextBoard(), { again: true }); say(L.saySkipped);
 });
 addEventListener('keydown', e => {
   if (!level || firing || !$('s-play').classList.contains('active') || e.target.closest?.('input, textarea')) return;
