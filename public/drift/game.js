@@ -30,7 +30,7 @@ import { labAccess } from '../assets/js/lab-access.js';
 import { fanGroups } from './crowd-mix.js';
 import { backGuard, askLeave } from '../assets/js/back-guard.js';
 import { GAME_ID, LOCALES } from './rules.js';
-import { TRACKS, STAGES, SPECIAL_IDS, VENUE_IDS, DEFAULT_TRACK, courseFor, weekOf, daysToNextCourse, courseName, randomCourse } from './tracks.js';
+import { TRACKS, STAGES, SPECIAL_IDS, VENUE_IDS, DEFAULT_TRACK, courseFor, weekOf, daysToNextCourse, msToNextCourse, courseName, randomCourse } from './tracks.js';
 import { rng } from '../assets/js/rng.js';
 import * as E from './engine.js';
 import { escena } from './scene.js';
@@ -351,7 +351,7 @@ function paintSeason(box) {
     ...(i >= 10 ? [...(i > 11 ? [el('div', { class: 'rk-sep', 'aria-hidden': 'true' }, '⋯')] : []), ...(i > 10 ? [row(rows[i - 1], i - 1, null, i > 11)] : []), row(rows[i], i, rows[i - 1])] : [])]; };
   // The player's season (points, place, rounds raced): the head of «Temporada» (the owner, 2026-12-10: «tiene más
   // sentido ponerlo ahí»), the table it sums right under it
-  const who = me, i = table.findIndex(p => p.jid === who), p = table[i], days = daysToNextCourse(Date.now());
+  const who = me, i = table.findIndex(p => p.jid === who), p = table[i], days = daysToNextCourse(Date.now()), hours = Math.ceil(msToNextCourse(Date.now()) / 36e5);
   let top = null;
   if (who) {
     const lastRow = [...rounds].reverse().map(r => r.rows.find(x => x.jid === who)).find(Boolean) || rounds.map(r => r.ever.find(x => x.jid === who)).find(Boolean);
@@ -430,7 +430,7 @@ function paintSeason(box) {
           : picked ? null : el('button', { type: 'button', class: 'btn btn--sm btn--ghost', onClick: () => pickCourse(r.course) }, X.raceRecord));
     };
     const next = d.next && TRACKS[d.next.course] ? el('div', { class: 'dr-ch-card' },
-      el('div', { class: 'dr-ch-top' }, el('span', { class: 'dr-week-kicker' }, fmt(X.next, { n: d.next.n })), el('span', { class: 'chip' }, days === 1 ? X.inOneDay : fmt(X.inDays, { n: days }))),
+      el('div', { class: 'dr-ch-top' }, el('span', { class: 'dr-week-kicker' }, fmt(X.next, { n: d.next.n })), el('span', { class: 'chip' }, hours < 24 ? (hours === 1 ? X.inOneHour : fmt(X.inHours, { n: hours })) : fmt(X.inDays, { n: days }))),   // (under a day, in hours: the owner, 2026-12-12)
       head(builtOf(TRACKS[d.next.course])), el('p', { class: 'muted' }, X.nextNote)) : null;
     // (the next course first, then the newest round: the eighth never waits under the seven before it, the owner, 2026-12-10)
     view = [el('p', { class: 'muted dr-ch-note' }, X.coursesNote), next, ...[...rounds].reverse().map(card)].filter(Boolean);
@@ -472,13 +472,21 @@ function paintWeek() {
   // (the championship: the round this course is, or that it is an earlier one, raced for its record)
   const round = CH.on && name ? seasonAt(Date.now()) : null;
   $('#week-kicker').textContent = !name ? '' : round ? (CH.pick ? T.ch.archiveKicker : round.live.course === def.id ? fmt(T.ch.weekRound, { n: round.live.n, of: SEASON.rounds }) : T.weekKicker) : T.weekKicker;
-  // (when the next course comes, the owner, 2026-12-04: «nuevo circuito en X días»)
-  const left = daysToNextCourse(Date.now());
-  $('#week-next').textContent = name && !CH.pick ? (left === 1 ? T.weekNextOne : fmt(T.weekNext, { n: left })) : '';
+  paintNext(name && !CH.pick);
   $('#week-name').textContent = name || '';
   box.setAttribute('aria-label', name ? fmt(T.thisWeek, { name }) : '');
   if (name) outline(shape, builtOf(def));
 }
+
+/**
+ * When the next course comes, on the cover's card (the owner, 2026-12-04: «nuevo circuito en X días»): in days,
+ * and under a day in hours (the owner, 2026-12-12), counted down while the cover stays open.
+ */
+function paintNext(show) {
+  const ms = msToNextCourse(Date.now()), h = Math.ceil(ms / 36e5);
+  $('#week-next').textContent = !show ? '' : ms < 864e5 ? (h === 1 ? T.weekNextHour : fmt(T.weekNextHours, { n: h })) : fmt(T.weekNext, { n: daysToNextCourse(Date.now()) });
+}
+setInterval(() => { if ($('#week-next')?.textContent) paintNext(true); }, 60e3);
 
 /** Works the rivals out for the stage the cover shows (kept while it does it, if it is the same stage). */
 function refreshRivals() {
