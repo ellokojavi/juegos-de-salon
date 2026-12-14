@@ -9338,6 +9338,19 @@
         "stat": "46 file(s) +513 −3: changelog/welcome-flag.md, marketing/splash/capture.mjs, marketing/splash/clips.md, marketing/splash/group-clips.mjs, marketing/splash/mid-takes.mjs, …"
       },
       "flaky": false
+    },
+    {
+      "run": 49194032268,
+      "check": "end-to-end",
+      "pr": 2338,
+      "branch": "photon-prism-clear",
+      "commit": "d0a7cfac9e633ce567f2815a9ef9a3ef255fdb20",
+      "test": "cup/tournament.mjs:labs",
+      "error": "✗ the lab offers only prototypes, each in its folder (cosmic-marble/ ../drift/ twins/ cryptic/ blackjack/ exploding-numbers/ artifacts/ ../photon/ ../photon/?stage=4&board=t4-2&prism=b marquee/ ../pro",
+      "signature": "d98290eb91",
+      "date": "2026-12-14T02:04:19.056Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
