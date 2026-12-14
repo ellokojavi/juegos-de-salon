@@ -79,7 +79,7 @@ export const FLAGS = {
   'drift': '🛞 Derrape: the game, on the home page, the search and Rankings (D-517\'s way; La Copa and Uno al día wait for its cup version); prepared, not launched: the owner picks the hour',
   'photon': '💫 Fotón: the game, on the home page, the search and Rankings (D-517\'s way; La Copa and Uno al día wait for a version of their own); prepared, not launched: the owner picks the hour',
   'photon-cost-pop': '💫 Fotón: what a hint, a failed Encender or a skip costs pops out where it was paid («−0:20» from the hint\'s cell, «−0:10» from the star left dark, «−0:30» from the board), rises and fades, as Mario\'s 1-UP',
-  'photon-prism': '💫 Fotón: the prism as a striped mirror (the light bounces off the stripes and goes through the gaps), so it reads before it is tried; three looks to pick from on the lab card (still, with sparks that split on it, or a show the first time)',
+  'photon-prism': '💫 Fotón: the prism\'s tips light where the light leaves it (two at a time); three looks on the lab card: lit as the light leaves, lit two by two while the lantern waits, or always glowing',
   'wobbles-cheers':'⚖️ Tembleque: a balanced drop says one of nine cheers (¡Impecable!, ¡Clavado!, ¡Bravo!…), never the same twice in a row, instead of always ¡Perfecto!',
   'blackjack-felt': '♠️ Blackjack: a felt table, bigger fanned cards with corner indices, the bet as a chip, the shoe as a bar with its red card, each hand\'s result as a stamp',
   'pm-pick-brush': '🖌️ Pintaminas: a game starts with no brush chosen; a tap on the board first asks to pick one, so nobody paints by mistake',

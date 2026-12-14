@@ -10,7 +10,7 @@
 // lit, a row per board, «Jugar otra vez», the share and the way back to the menu; the best is kept; the
 // boards left dark show how they lit; a started game resumes after a reload; in English the cover is in English;
 // at 320 px nothing scrolls sideways and the help fits one line; a clock that runs out ends the game; the prism tried as a
-// striped mirror (flag photon-prism) opens on its board from the lab card's link.
+// prism with lit tips (flag photon-prism) opens on its board from the lab card's link.
 // Prints ✗ if anything fails.
 import fs from 'node:fs';
 import { output } from '../output.mjs';
@@ -303,7 +303,7 @@ for (const lang of ['es', 'en', 'pt']) {
   // (measured once the fonts have loaded: the fallback font is taller)
   await n.evaluate(`document.fonts.ready.then(() => 1)`);
   ok(await (async () => { for (let t = 0; t < 3000; t += 100) { if (await n.evaluate(`document.getElementById('btn-skip').getBoundingClientRect().bottom <= innerHeight`)) return true; await sleep(100); } return false; })(), `320 px, ${lang}: the board, Encender and the three helpers fit the first screen`);
-  const T = LOCALES[lang], lines = [T.sayStart, T.sayPlaced, T.sayTurned, T.sayDrop, T.sayDropOff, T.sayToBoard, T.sayRemoved, T.sayNoneLeft, T.sayTaken, T.sayUndone, T.sayHint, T.sayNoHint, T.noTimeHint, T.noTimeSkip, T.saySkipped, T.skipAsk, ...T.meet.filter(Boolean), ...T.meetStriped, T.missed[0], T.missed[1].replace('{n}', 5)];
+  const T = LOCALES[lang], lines = [T.sayStart, T.sayPlaced, T.sayTurned, T.sayDrop, T.sayDropOff, T.sayToBoard, T.sayRemoved, T.sayNoneLeft, T.sayTaken, T.sayUndone, T.sayHint, T.sayNoHint, T.noTimeHint, T.noTimeSkip, T.saySkipped, T.skipAsk, ...T.meet.filter(Boolean), T.missed[0], T.missed[1].replace('{n}', 5)];
   const cut = JSON.parse(await n.evaluate(`(() => { const m = document.getElementById('message'); return JSON.stringify(${JSON.stringify(lines)}.filter(t => { m.textContent = t; return m.scrollWidth > m.clientWidth; })); })()`));
   ok(!cut.length, `320 px, ${lang}: every help line fits one line${cut.length ? ` (cut: ${cut.join(' | ')})` : ''}`);
   ok(await n.evaluate(`[...document.querySelectorAll('.tools-row .btn, #btn-fire')].every(x => x.scrollWidth <= x.clientWidth + 1)`), `320 px, ${lang}: every button's label fits`);
@@ -319,12 +319,13 @@ for (const lang of ['es', 'en', 'pt']) {
     await n.shot('14-320-lit');
   }
 }
-// The prism tried as a striped mirror (flag photon-prism, held off): the lab card's link opens a new game on its
-// board, the striped mirror's line under it, and the show on it plays without an error
+// The prism's tips lit where the light leaves (flag photon-prism, held off): the lab card's link opens a new game
+// on its board, and the light run through it lights its tips without an error
 n.flags({ 'photon-prism': 'all' });
-await n.go(`${SITE}/photon/?stage=4&board=t4-2&prism=c&lang=es`, 1200);
-ok(await n.until(`window.__photon?.level?.id === 't4-2' && document.getElementById('message').textContent === ${JSON.stringify(LOCALES.es.meetStriped[0])}`, 6000), 'photon-prism: ?stage=4&board=t4-2 opens that board, its line says what the striped mirror does');
-await sleep(1800); await n.shot('15-prism-show');
+await n.go(`${SITE}/photon/?stage=4&board=t4-2&prism=pairs&lang=es`, 1200);
+ok(await n.until(`window.__photon?.level?.id === 't4-2'`, 6000), 'photon-prism: ?stage=4&board=t4-2 opens that board');
+await n.evaluate(`(() => { const P = window.__photon; for (const [c, r, d] of P.level.solution) { P.tap(c, r); if (d) P.tap(c, r); } P.fire(); return 1; })()`);
+await sleep(1500); await n.shot('15-prism-tips');
 ok(!n.errors.length, '320 px: no console errors' + (n.errors.length ? ': ' + n.errors[0].slice(0, 160) : ''));
 n.close();
 process.exit(failures ? 1 : 0);

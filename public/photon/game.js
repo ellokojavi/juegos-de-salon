@@ -146,15 +146,14 @@ function bank(ms) {
 let costPop = false;
 flag('photon-cost-pop').then(on => { costPop = on; }).catch(() => {});
 /*
- * The prism, easier to read before trying it (lab: #seccion-photon-prism): a tester sees the striped mirror
- * ('b', the sparks that split on it), or another look by `?prism=today|a|b|c`; `?stage=4` opens a new game
- * straight on a board with one (`&board=t4-2` that one: the card's links show the four looks on the same board). Players keep the glass diamond until the owner picks.
+ * The prism, easier to read before trying it (lab: #seccion-photon-prism): its tips light where the light leaves
+ * (scene.js). A tester sees 'pairs', or another look by `?prism=today|exit|pairs|always`; `?stage=4` opens a new
+ * game straight on a board with one (`&board=t4-2` that one: the card's links show the looks on the same board).
+ * Players keep today's diamond until the owner picks.
  */
-let prismLook = 'today';
 flag('photon-prism').then(on => {
   if (!on) return;
-  prismLook = ['today', 'a', 'b', 'c'].includes(param('prism')) ? param('prism') : 'b';
-  scene.prismStyle(prismLook);
+  scene.prismStyle(['today', 'exit', 'pairs', 'always'].includes(param('prism')) ? param('prism') : 'pairs');
   if (param('stage') === '4') {
     startGame(Date.now() >>> 0);
     const pick = POOL.filter(l => l.tier === 4);
@@ -226,10 +225,7 @@ function startLevel(lv, { again = false } = {}) {
   $('announce-difficulty').textContent = again ? `${$('difficulty').textContent}\n${L.otherBoard}` : $('difficulty').textContent;   // on its own line: it fits at 320 px
   const an = $('announce'); an.classList.remove('show'); void an.offsetWidth; an.classList.add('show');
   $('dots').textContent = litCount() ? `💫 ${litCount()}` : '';   // the stages lit so far
-  // what is new on this stage says what it does, once it shows up (the striped mirror in the lab says its own)
-  const striped = prismLook !== 'today' && L.meet[lv.tier] && (lv.tier === 4 || lv.tier === 7) ? L.meetStriped[lv.tier === 4 ? 0 : 1] : '';
-  say(striped || L.meet[lv.tier] || L.sayStart);
-  if (striped && lv.prisms?.length) setTimeout(() => level === lv && scene.prismShow(...lv.prisms[0]), 900);   // after the stage's announcement
+  say(L.meet[lv.tier] || L.sayStart);   // what is new on this stage says what it does, once it shows up
   game.stageAt = game.played; game.current = lv.id; game.paused = false;
   saveSession(); tray(); controls(); clock();
   show('s-play');

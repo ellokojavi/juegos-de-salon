@@ -227,8 +227,9 @@ turns away, their rim lit on the side away from the light. Its shadow is its own
 down-right, never wider than the rock; still under reduced motion. The owner chose it (2026-12-08) among
 five treatments recorded on the real board (the smooth 3D potato over a round shadow of PR 2245 did not
 please). Asteroids glow orange
-where the beam hits. The prism is a glass diamond whose edge cycles the rainbow (in the lab, flag `photon-prism`, a striped
-mirror instead: a player could not tell what the diamond does before trying it, 2026-12-13; looks A, B and C on its card); the black hole is a sink: a dark
+where the beam hits. The prism is a glass diamond whose edge cycles the rainbow (in the lab, flag `photon-prism`, its tips light
+where the light leaves, two at a time: a player could not tell what the diamond does before trying it, 2026-12-13; the
+owner turned down a striped mirror the same day; looks «Al salir», «En pares» and «Siempre» on its card); the black hole is a sink: a dark
 core with a cyan swirl, specks spiralling into it and rings closing in, and sparks fall into it when it
 swallows the light (a falling sweep of sound); the white hole is a source: a white core in pink that throws
 rays, specks and rings outwards, and bursts when the light emerges (a rising sweep). Between them, on the

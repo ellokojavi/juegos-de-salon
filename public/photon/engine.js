@@ -74,7 +74,7 @@ export function trace(level, mirrors = []) {
         dir = TURN[m.d][dir]; x1 = c + 0.5; y1 = r + 0.5; t0 = t; continue;
       }
       if (f && f.type === 'prism') {
-        end(c + 0.5, r + 0.5, t); events.push({ t, type: 'prism', c, r });
+        end(c + 0.5, r + 0.5, t); events.push({ t, type: 'prism', c, r, dir, out: TURN[f.d][dir] });   // the two ways it leaves
         rays.push({ c, r, dir: TURN[f.d][dir], t });
         x1 = c + 0.5; y1 = r + 0.5; t0 = t; continue;
       }
