@@ -9351,6 +9351,19 @@
       "date": "2026-12-14T02:04:19.056Z",
       "fix": null,
       "flaky": false
+    },
+    {
+      "run": 49214475614,
+      "check": "end-to-end",
+      "pr": 2338,
+      "branch": "photon-prism-clear",
+      "commit": "ad37442e2a89cd9cdf255dcbd03d7b4c5bfdc093",
+      "test": "cup/tournament.mjs:labs",
+      "error": "✗ the lab offers only prototypes, each in its folder (cosmic-marble/ ../drift/ twins/ cryptic/ blackjack/ exploding-numbers/ artifacts/ ../photon/ ../photon/?stage=4&board=t4-2&prism=pairs marquee/ ..",
+      "signature": "40b8265672",
+      "date": "2026-12-14T05:01:50.227Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
