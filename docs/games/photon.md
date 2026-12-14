@@ -227,7 +227,13 @@ turns away, their rim lit on the side away from the light. Its shadow is its own
 down-right, never wider than the rock; still under reduced motion. The owner chose it (2026-12-08) among
 five treatments recorded on the real board (the smooth 3D potato over a round shadow of PR 2245 did not
 please). Asteroids glow orange
-where the beam hits. The prism is a glass diamond whose edge cycles the rainbow; the black hole is a sink: a dark
+where the beam hits. The prism is a glass diamond whose edge cycles the rainbow, and its tips say where the light leaves
+it (a player could not tell what the diamond does before trying it, 2026-12-13): the light always leaves by two tips at
+once, straight on and turned, so while the lantern waits the tips light softly two by two (1.6 s a pair, at half light,
+a small halo and a short ray), the pairs the light leaves by together; they rest while the light runs, and the two it
+leaves by flare at full size as it goes, drawn over the beam. The owner picked this subtle look (2026-12-14) among
+brighter pairs, tips lit only as it leaves and tips always glowing, compared side by side (PR 2338), and sent it to every
+player without the lab. Under reduced motion the first pair stays faintly lit. The black hole is a sink: a dark
 core with a cyan swirl, specks spiralling into it and rings closing in, and sparks fall into it when it
 swallows the light (a falling sweep of sound); the white hole is a source: a white core in pink that throws
 rays, specks and rings outwards, and bursts when the light emerges (a rising sweep). Between them, on the

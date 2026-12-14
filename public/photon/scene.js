@@ -11,7 +11,7 @@
  * on top: a wide halo, a golden body, a white core with energy running along it and a flare at its head;
  * where it lands there are sparks, a ring, a flash. Colours are read from the tokens of base.css.
  */
-import { COLS, ROWS, DX, DY } from './engine.js';
+import { COLS, ROWS, DX, DY, TURN } from './engine.js';
 
 /** The room the frame takes round the board, in cells. */
 export const PAD = 0.4;
@@ -45,6 +45,15 @@ export function escena(canvas, { view = null } = {}) {
   const ignited = new Map();   // a star's index → seconds since it lit
   const flashes = new Map();   // a prism's or wormhole's cell → seconds of flash left
   let charge = 0, comet = null, nextComet = 4;
+  /*
+   * The prism's tips say where the light leaves it (players could not tell what the diamond does before trying
+   * it, 2026-12-13). While the lantern waits they light softly two by two, the pairs the light leaves by together
+   * (with «/», right and up, then left and down); they rest while the light runs, and the two it leaves by flare
+   * as it goes. The owner picked the subtle look (3A, 2026-12-14) over a brighter one, a lit-as-it-leaves one and
+   * an always-glowing one, compared side by side, and sent it to every player without the lab.
+   */
+  let beamOn = false;
+  const tipFlash = new Map();   // a prism's cell → { dirs: [the two ways out], t: seconds left }
   const sky = [];
   { let a = 20261208; const rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     for (let i = 0; i < 70; i++) sky.push({ x: rnd() * COLS, y: rnd() * ROWS, s: 0.012 + rnd() * 0.03, ph: rnd() * TAU, far: i % 3 > 0 }); }
@@ -374,6 +383,37 @@ export function escena(canvas, { view = null } = {}) {
     ctx.beginPath(); ctx.moveTo(X(-0.21), 0); ctx.lineTo(X(0.21), 0); ctx.stroke();
     ctx.restore();
   }
+  /** How bright each tip is (right, down, left, up, as DX / DY), by the look, and the flare of the light leaving. */
+  function tipLevels(c, r, d) {
+    const lv = [0, 0, 0, 0], f = tipFlash.get(K(c, r));
+    if (!beamOn) {
+      // two by two, at half light: the pair the light leaves by when it comes from the left (with «/»), then the other
+      const ph = (clock % 3.2) / 3.2, k = ph < 0.5 ? ph / 0.5 : (ph - 0.5) / 0.5, a = reducedMotion ? 0.3 : Math.sin(k * Math.PI) * 0.45;
+      const first = ph < 0.5 ? 0 : 2;
+      lv[first] = a; lv[TURN[d][first]] = a;
+    }
+    const out = [false, false, false, false];
+    if (f) { const a = Math.min(1, f.t / 0.9 * 1.4); for (const k of f.dirs) if (a >= lv[k]) { lv[k] = a; out[k] = true; } }
+    return { lv, out };
+  }
+  /** Each tip a point of light with a short ray out of it, as bright as tipLevels says: small while it waits, full as the light leaves. */
+  function prismTips(c, r, d, R) {
+    const { lv, out } = tipLevels(c, r, d);
+    ctx.save(); ctx.translate(X(c + 0.5), X(r + 0.5)); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+    for (let k = 0; k < 4; k++) {
+      const a = lv[k]; if (a <= 0.02) continue;
+      const tx = DX[k] * R, ty = DY[k] * R, glowR = X(out[k] ? 0.22 : 0.16), rayL = X(out[k] ? 0.2 : 0.12);
+      const g = ctx.createRadialGradient(tx, ty, 0, tx, ty, glowR);
+      g.addColorStop(0, `rgba(255,246,200,${a})`); g.addColorStop(0.45, `rgba(255,200,60,${0.6 * a})`); g.addColorStop(1, 'rgba(255,140,40,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(tx, ty, glowR, 0, TAU); ctx.fill();
+      // the ray going out of the tip, the way the light would leave
+      ctx.globalAlpha = a; ctx.strokeStyle = C.yellow; ctx.lineWidth = X(0.07);
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + DX[k] * rayL, ty + DY[k] * rayL); ctx.stroke();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = X(0.03); ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(tx, ty, X(0.035 + 0.02 * a), 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
   /*
    * The portals go one way (engine.js): the light goes into the black hole and out of the white one. Each
    * says it by its own motion: the black one is a sink (specks and rings fall into it), the white one a
@@ -616,7 +656,7 @@ export function escena(canvas, { view = null } = {}) {
       // every star already lit: the light touching the edge lights the whole tube
       if (lastLevel && ignited.size >= lastLevel.stars.length) winFrame(ox, oy, e.dir);
     }
-    else if (e.type === 'prism') { flashes.set(K(e.c, e.r), 0.5); burst(x, y, [C.cyan, C.pink, C.lime, C.yellow], 12, 3); ring(x, y, '#ffffff', 0.35, 0.5); }
+    else if (e.type === 'prism') { flashes.set(K(e.c, e.r), 0.5); if (e.out !== undefined) tipFlash.set(K(e.c, e.r), { dirs: [e.dir, e.out], t: 0.9 }); burst(x, y, [C.cyan, C.pink, C.lime, C.yellow], 12, 3); ring(x, y, '#ffffff', 0.35, 0.5); }
     else if (e.type === 'portal') { flashes.set(K(e.c, e.r), 0.5); implode(x, y, [C.cyan, '#ffffff'], 14); }
     else if (e.type === 'emerge') { flashes.set(K(e.c, e.r), 0.5); burst(x, y, [C.pink, '#ffffff', C.yellow], 14, 3.2); ring(x, y, C.pink, 0.45, 0.7); }
     else burst(x, y, ['#ffffff', C.yellow], 8, 2.5);
@@ -624,7 +664,7 @@ export function escena(canvas, { view = null } = {}) {
   /** The lantern firing: its lens flares for a moment. */
   const fire = () => { charge = 0.5; };
   /** A new board or a new try: no star lit, nothing hot. */
-  function reset(all = false) { win = null; ignited.clear(); heat.clear(); glints.clear(); flashes.clear(); if (all) { pops.clear(); flips.clear(); gone.length = 0; sparks.length = 0; rings.length = 0; } }
+  function reset(all = false) { win = null; tipFlash.clear(); ignited.clear(); heat.clear(); glints.clear(); flashes.clear(); if (all) { pops.clear(); flips.clear(); gone.length = 0; sparks.length = 0; rings.length = 0; } }
   const placed = (c, r) => { pops.set(K(c, r), 0); flips.delete(K(c, r)); burst(c + 0.5, r + 0.5, [C.cyan, '#ffffff'], 8, 2.4); };
   const turned = (c, r) => { flips.set(K(c, r), 0); };
   const removed = (c, r, d) => { pops.delete(K(c, r)); flips.delete(K(c, r)); gone.push({ c, r, d, t: 0 }); };
@@ -638,6 +678,7 @@ export function escena(canvas, { view = null } = {}) {
   function tick(dt) {
     clock += dt; charge = Math.max(0, charge - dt); if (win) win.t += dt;
     for (const m of [pops, flips, ignited]) for (const [k, v] of m) m.set(k, v + dt);
+    for (const [k, f] of tipFlash) { f.t -= dt; if (f.t <= 0) tipFlash.delete(k); }
     for (const m of [glints, heat, flashes]) for (const [k, v] of m) { if (v - dt <= 0) m.delete(k); else m.set(k, v - dt); }
     for (let i = gone.length - 1; i >= 0; i--) { gone[i].t += dt; if (gone[i].t > 0.18) gone.splice(i, 1); }
     for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.life -= dt; if (s.life <= 0) { sparks.splice(i, 1); continue; } s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 0.94; s.vy *= 0.94; }
@@ -668,6 +709,7 @@ export function escena(canvas, { view = null } = {}) {
     const L = s.level;
     (L.portals || []).forEach(([c1, r1, c2, r2]) => { underground(c1, r1, c2, r2, s.beam); blackHole(c1, r1, C.cyan); whiteHole(c2, r2, C.pink); });
     for (const [c, r] of L.rocks || []) asteroid(c, r);
+    beamOn = !!(s.beam && !s.beam.ghost);   // the pairs rest while the light runs
     for (const [c, r, d] of L.prisms || []) prism(c, r, d);
     if (s.beam && s.beam.ghost) beam(s.beam);
     // a lit star is drawn over the live beam (below), so the light goes into it
@@ -681,6 +723,8 @@ export function escena(canvas, { view = null } = {}) {
     for (const g of gone) mirror(g.c + 0.5, g.r + 0.5, g.d, { scale: 1 - g.t / 0.18, alpha: 1 - g.t / 0.18 });
     // the beam under the mirrors, cut at each one's glass: the glass sits on the light it turns
     if (s.beam && !s.beam.ghost) beam(s.beam, s.mirrors || []);
+    // the prism's tips over the light, so the two the light leaves by flare on top of it
+    for (const [c, r, d] of L.prisms || []) prismTips(c, r, d, X(0.36));
     for (const [c, r, d] of s.mirrors || []) {
       const k = K(c, r), p = pops.get(k), f = flips.get(k);
       // placed: it pops in past its size and settles; turned: it swings round from the other lie
