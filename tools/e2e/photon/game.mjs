@@ -9,7 +9,8 @@
 // Experto; skipping asks first, costs 30 s and brings another board as hard; at 0:00 the result: the stages
 // lit, a row per board, «Jugar otra vez», the share and the way back to the menu; the best is kept; the
 // boards left dark show how they lit; a started game resumes after a reload; in English the cover is in English;
-// at 320 px nothing scrolls sideways and the help fits one line; a clock that runs out ends the game.
+// at 320 px nothing scrolls sideways and the help fits one line; a clock that runs out ends the game; the prism's
+// tips light two by two while the lantern waits and flare where the light leaves (stage 4's shots).
 // Prints ✗ if anything fails.
 import fs from 'node:fs';
 import { output } from '../output.mjs';
@@ -212,8 +213,16 @@ for (let s = 3; s <= 6; s++) {
   ok(await text('stage') === `Etapa ${s}` && await text('difficulty') === LOCALES.es.difficulty[tier], `stage ${s}: ${LOCALES.es.difficulty[tier]}`);
   if (s <= 5 && LOCALES.es.meet[s]) ok(await text('message') === LOCALES.es.meet[s], `stage ${s} says what its new piece does`);
   await placeAnswer(L); await sleep(200);
+  // stage 4 brings the prism: its tips light two by two while the lantern waits, and flare where the light leaves
+  if (s === 4) { ok(L.prisms?.length === 1, 'stage 4 has its prism'); await sleep(700); await b.shot('07b-stage-4-prism-tips'); }
   if (s === 5) await b.shot('08-stage-5');
   await fire();
+  if (s === 4) {
+    // the moment the light leaves the prism (its event's t, in cells, at 10 a second), when its two tips flare
+    const tp = await ev(`(${M}.beam?.tr?.events || []).find(e => e.type === 'prism')?.t ?? -1`);
+    ok(tp >= 0, 'the light reaches the prism');
+    await waitFor(`(${M}.beam?.t ?? 0) >= ${tp} + 1.5`, 4000); await b.shot('07c-stage-4-prism-leaves');
+  }
   if (s === 5) { await sleep(900); await b.shot('09-stage-5-beam'); }
   ok(await summary() && await text('summary-stars') === '+1:00', `stage ${s} lit on the first try: +1:00`);
   await ev(`document.getElementById('btn-next').click(); 1`); await sleep(300);
