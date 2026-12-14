@@ -194,7 +194,7 @@ L = await level();
 let lh = await ev(`${M}.game.left`);
 await ev(`document.getElementById('btn-hint').click(); 1`);
 ok(await text('message') === LOCALES.es.sayHint && await ev(`${M}.game.left`) <= lh - 20000, 'Pista lights a cell, says it costs 20 s and takes them');
-// …and the cost pops out of the hint's cell, rises and goes (flag photon-cost-pop, held lab: on with the lab key)
+// …and the cost pops out of the hint's cell, rises and goes (flag photon-cost-pop, on for all since 2026-12-14)
 ok(await ev(`(() => { const p = document.querySelector('#board .cost-pop'); if (!p) return false; return p.textContent === '−0:20'; })()`), 'the hint\'s «−0:20» pops out on the board');
 await sleep(300); await b.shot('07-hint');
 ok(await waitFor(`!document.querySelector('#board .cost-pop')`, 3500), 'and goes away');

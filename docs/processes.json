@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "191f2a8ade8edac03058787f16acc1663ba0f108",
+  "checkedUpTo": "d6e119ac2796df59c608cae9a51e5d222fcb457d",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -2032,8 +2032,8 @@
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-12-13",
-      "to": "191f2a8ade8edac03058787f16acc1663ba0f108"
+      "date": "2026-12-14",
+      "to": "d6e119ac2796df59c608cae9a51e5d222fcb457d"
     },
     "usability": {
       "date": "2026-12-13",
@@ -2456,6 +2456,14 @@
       "issue": null,
       "pr": null,
       "note": "Dispatched documentation (#2335, e2e README row) and usability (#2336, marketing note only); collected 17 entries; flags snapshot refreshed (photon, home-icon-flip -> all), both held rows dropped and photon/game.mjs moved to La Bodega's card; durations remeasured, TARGET_S 520 -> 540 (durations-over-target, 5th sighting)"
+    },
+    {
+      "date": "2026-12-14",
+      "from": "191f2a8ade8edac03058787f16acc1663ba0f108",
+      "to": "d6e119ac2796df59c608cae9a51e5d222fcb457d",
+      "issue": null,
+      "pr": null,
+      "note": "Dispatched documentation (#2339, memory only, nothing new on public/); collected 2 entries; flags snapshot refreshed (photon-cost-pop -> all, its held lab row dropped); durations remeasured (longest group 602 s, 19 s headroom); 11 flaky signatures left to ci-health on 12-17"
     }
   ],
   "ownerDecisions": [

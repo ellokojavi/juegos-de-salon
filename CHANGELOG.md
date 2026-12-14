@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.78.5 — 2026-12-13
+- **Processes round 2026-12-13**: the end-to-end scripts now see Fotón and the home icons that turn to real gameplay as players do, since both are on for all; 17 entries collected; end-to-end durations remeasured, and the group target raised to 540 s because the fresh measure filled the 18 runners.
+
+## 1.78.4 — 2026-12-13
+- Usability round 2026-12-13: marketing assets reviewed (all up to date except the Sudoku "coming soon" card, still behind); nothing a player sees changes.
+
 ## 1.78.3 — 2026-12-12
 - **Derrape: on the last day before a new circuit, the countdown shows hours.** The cover's pill says «Nuevo circuito en 12 horas» instead of «mañana», counting down while you look, and so does the championship's next round.
 

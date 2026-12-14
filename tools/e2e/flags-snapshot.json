@@ -152,6 +152,9 @@
   "photon": {
     "state": "all"
   },
+  "photon-cost-pop": {
+    "state": "all"
+  },
   "pm-pick-brush": {
     "state": "all"
   },
