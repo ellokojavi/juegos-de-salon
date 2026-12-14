@@ -76,5 +76,8 @@
   },
   "photon-cost-pop": {
     "state": "lab"
+  },
+  "photon-prism": {
+    "state": "off"
   }
 }

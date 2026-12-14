@@ -1,0 +1,3 @@
+level: patch
+
+- **Fotón (lab, flag `photon-prism`):** the prism tried as a striped mirror, so what it does reads before it is tried (a player could not tell from the glass diamond): the player's own mirror with its glass in stripes, the light bounces off the stripes and goes through the gaps. Three looks on the lab card, on the same board: A the mirror alone, B with a spark that now and then comes in and splits on it, C with a show the first time it appears (the board dims round it and a beam splits on it twice). Its line says «La luz rebota en las rayas y pasa.» Players keep the diamond until the owner picks.

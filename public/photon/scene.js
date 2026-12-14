@@ -11,7 +11,7 @@
  * on top: a wide halo, a golden body, a white core with energy running along it and a flare at its head;
  * where it lands there are sparks, a ring, a flash. Colours are read from the tokens of base.css.
  */
-import { COLS, ROWS, DX, DY } from './engine.js';
+import { COLS, ROWS, DX, DY, TURN } from './engine.js';
 
 /** The room the frame takes round the board, in cells. */
 export const PAD = 0.4;
@@ -45,6 +45,14 @@ export function escena(canvas, { view = null } = {}) {
   const ignited = new Map();   // a star's index → seconds since it lit
   const flashes = new Map();   // a prism's or wormhole's cell → seconds of flash left
   let charge = 0, comet = null, nextComet = 4;
+  /*
+   * The prism's look, tried in the lab (flag photon-prism, lab: #seccion-photon-prism): players met a glass
+   * diamond and could not tell what it does before trying it. 'today' is that diamond; 'a' a striped mirror
+   * (the player's own mirror, its glass cut in stripes: the light bounces off the stripes and goes through
+   * the gaps); 'b' the same with a spark that, now and then, comes in from a side and splits in two;
+   * 'c' the same with a show the first time it appears: the board dims round it and a beam splits on it twice.
+   */
+  let prismLook = 'today', intro = null;
   const sky = [];
   { let a = 20261208; const rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     for (let i = 0; i < 70; i++) sky.push({ x: rnd() * COLS, y: rnd() * ROWS, s: 0.012 + rnd() * 0.03, ph: rnd() * TAU, far: i % 3 > 0 }); }
@@ -358,6 +366,7 @@ export function escena(canvas, { view = null } = {}) {
     ctx.restore();
   }
   function prism(c, r, d) {
+    if (prismLook !== 'today') { striped(c, r, d); return; }
     const fl = Math.max(0, (flashes.get(K(c, r)) || 0) / 0.5);
     ctx.save(); ctx.translate(X(c + 0.5), X(r + 0.5));
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(X(0.04), X(0.08), X(0.3), X(0.3), 0, 0, TAU); ctx.fill();
@@ -373,6 +382,79 @@ export function escena(canvas, { view = null } = {}) {
     ctx.strokeStyle = `rgba(255,255,255,${0.75 + 0.25 * fl})`; ctx.lineWidth = X(0.04); ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(X(-0.21), 0); ctx.lineTo(X(0.21), 0); ctx.stroke();
     ctx.restore();
+  }
+  /** The striped mirror: the player's mirror lying the same way, its glass in stripes, fixed by two square bolts. */
+  function striped(c, r, d) {
+    const fl = Math.max(0, (flashes.get(K(c, r)) || 0) / 0.5);
+    ctx.save(); ctx.translate(X(c + 0.5), X(r + 0.5)); ctx.rotate((d ? 1 : -1) * Math.PI / 4);
+    const L = X(0.4), bar = (w, fill, dy = 0) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(-L - w / 2, -w / 2 + dy, L * 2 + w, w, w / 2); ctx.fill(); };
+    bar(X(0.2), 'rgba(0,0,0,0.3)', X(0.07));
+    // the frame: a thin dark outline, the glass inside it see-through
+    ctx.strokeStyle = 'rgba(233,255,252,0.55)'; ctx.lineWidth = X(0.025);
+    ctx.beginPath(); ctx.roundRect(-L - X(0.06), -X(0.085), L * 2 + X(0.12), X(0.17), X(0.085)); ctx.stroke();
+    ctx.fillStyle = 'rgba(46,230,214,0.12)'; ctx.fill();
+    // the stripes: mirror where they are, nothing between them
+    const n = 5, w = (L * 2) / (n * 2 - 1);
+    glow(C.cyan, 0.16 + 0.3 * fl);
+    for (let i = 0; i < n; i++) {
+      const x0 = -L + i * 2 * w, g = ctx.createLinearGradient(0, -X(0.06), 0, X(0.06));
+      g.addColorStop(0, '#e9fffc'); g.addColorStop(1, C.cyan);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x0, -X(0.0625), w, X(0.125), X(0.02)); ctx.fill();
+    }
+    noGlow();
+    if (fl) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fl; bar(X(0.2), '#ffffff'); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+    // fixed: two square bolts, not the pink joints of the mirrors the player moves
+    for (const sg of [-1, 1]) {
+      ctx.save(); ctx.translate(sg * (L + X(0.02)), 0); ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(X(-0.07), X(-0.07), X(0.14), X(0.14));
+      ctx.fillStyle = C.yellow; ctx.fillRect(X(-0.045), X(-0.045), X(0.09), X(0.09));
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  /** A path of the light inside one picture: from (x1, y1) to (x2, y2), drawn up to `k` of its length. */
+  const stretch = (x1, y1, x2, y2, k) => () => { ctx.beginPath(); ctx.moveTo(X(x1), X(y1)); ctx.lineTo(X(x1 + (x2 - x1) * k), X(y1 + (y2 - y1) * k)); };
+  /**
+   * 'b': every 2.4 s a spark comes into the striped mirror from the next side round, and at its middle splits
+   * in two: one goes straight on, one turns as off a mirror. Small, a cell and a quarter each way; only while
+   * the lantern waits (no beam on the board), and not under reduced motion.
+   */
+  function prismSparks(c, r, d) {
+    const P = 2.4, n = Math.floor((clock + hash(c, r, 3) * P) / P), f = ((clock + hash(c, r, 3) * P) % P) / P;
+    if (f > 0.62) return;
+    const dir = n % 4, x = c + 0.5, y = r + 0.5, inK = Math.min(1, f / 0.26), outK = Math.max(0, (f - 0.26) / 0.3);
+    const a = f < 0.5 ? 1 : 1 - (f - 0.5) / 0.12, R = 1.25;
+    const sx = x - DX[dir] * R, sy = y - DY[dir] * R;
+    // the tail behind the head: the last 0.5 cell of the way
+    const seg = (x1, y1, x2, y2, k) => { const len = Math.hypot(x2 - x1, y2 - y1), t0 = Math.max(0, k - 0.7 / len); return stretch(x1 + (x2 - x1) * t0, y1 + (y2 - y1) * t0, x1 + (x2 - x1) * k, y1 + (y2 - y1) * k, 1); };
+    if (outK === 0) light(seg(sx, sy, x, y, inK), a, 0.7);
+    else {
+      const t = TURN[d][dir];
+      light(seg(x, y, x + DX[dir] * R, y + DY[dir] * R, outK), a, 0.7);
+      light(seg(x, y, x + DX[t] * R, y + DY[t] * R, outK), a, 0.7);
+    }
+  }
+  /**
+   * 'c': the first time a striped mirror shows up, the board dims round it and a beam comes in from two cells
+   * away and splits on it into two that run two cells on, twice from two sides: 4.2 s, then it is gone.
+   */
+  function prismIntro() {
+    const { c, r, d, t } = intro, x = c + 0.5, y = r + 0.5;
+    const fade = Math.min(1, t / 0.3, (4.2 - t) / 0.4);
+    ctx.save(); ctx.globalAlpha = 0.62 * fade; ctx.fillStyle = '#07031a';
+    ctx.beginPath(); ctx.rect(0, 0, X(COLS), X(ROWS));
+    // the window round it: its row and its column, two cells each way
+    // (three windows that do not overlap: an overlap would be dimmed again under the even-odd fill)
+    ctx.rect(X(c - 2), X(r + 0.04), X(5), X(0.92)); ctx.rect(X(c + 0.04), X(r - 2), X(0.92), X(2.04)); ctx.rect(X(c + 0.04), X(r + 0.96), X(0.92), X(2.04));
+    ctx.fill('evenodd'); ctx.restore();
+    const pass = t < 2.1 ? 0 : 1, f = (t - pass * 2.1) / 2.1, dir = pass ? 1 : 0, R = 2.4;
+    const inK = Math.min(1, f / 0.32), outK = Math.max(0, Math.min(1, (f - 0.32) / 0.36)), a = fade * Math.min(1, (1 - f) / 0.2);
+    light(stretch(x - DX[dir] * R, y - DY[dir] * R, x, y, inK), a);
+    if (outK > 0) {
+      const tn = TURN[d][dir];
+      light(stretch(x, y, x + DX[dir] * R, y + DY[dir] * R, outK), a);
+      light(stretch(x, y, x + DX[tn] * R, y + DY[tn] * R, outK), a);
+    }
   }
   /*
    * The portals go one way (engine.js): the light goes into the black hole and out of the white one. Each
@@ -624,7 +706,7 @@ export function escena(canvas, { view = null } = {}) {
   /** The lantern firing: its lens flares for a moment. */
   const fire = () => { charge = 0.5; };
   /** A new board or a new try: no star lit, nothing hot. */
-  function reset(all = false) { win = null; ignited.clear(); heat.clear(); glints.clear(); flashes.clear(); if (all) { pops.clear(); flips.clear(); gone.length = 0; sparks.length = 0; rings.length = 0; } }
+  function reset(all = false) { win = null; intro = null; ignited.clear(); heat.clear(); glints.clear(); flashes.clear(); if (all) { pops.clear(); flips.clear(); gone.length = 0; sparks.length = 0; rings.length = 0; } }
   const placed = (c, r) => { pops.set(K(c, r), 0); flips.delete(K(c, r)); burst(c + 0.5, r + 0.5, [C.cyan, '#ffffff'], 8, 2.4); };
   const turned = (c, r) => { flips.set(K(c, r), 0); };
   const removed = (c, r, d) => { pops.delete(K(c, r)); flips.delete(K(c, r)); gone.push({ c, r, d, t: 0 }); };
@@ -637,6 +719,7 @@ export function escena(canvas, { view = null } = {}) {
 
   function tick(dt) {
     clock += dt; charge = Math.max(0, charge - dt); if (win) win.t += dt;
+    if (intro && (intro.t += dt) >= 4.2) intro = null;
     for (const m of [pops, flips, ignited]) for (const [k, v] of m) m.set(k, v + dt);
     for (const m of [glints, heat, flashes]) for (const [k, v] of m) { if (v - dt <= 0) m.delete(k); else m.set(k, v - dt); }
     for (let i = gone.length - 1; i >= 0; i--) { gone[i].t += dt; if (gone[i].t > 0.18) gone.splice(i, 1); }
@@ -669,6 +752,7 @@ export function escena(canvas, { view = null } = {}) {
     (L.portals || []).forEach(([c1, r1, c2, r2]) => { underground(c1, r1, c2, r2, s.beam); blackHole(c1, r1, C.cyan); whiteHole(c2, r2, C.pink); });
     for (const [c, r] of L.rocks || []) asteroid(c, r);
     for (const [c, r, d] of L.prisms || []) prism(c, r, d);
+    if (prismLook === 'b' && !reducedMotion && !(s.beam && !s.beam.ghost) && !s.floating && !s.drag) for (const [c, r, d] of L.prisms || []) prismSparks(c, r, d);
     if (s.beam && s.beam.ghost) beam(s.beam);
     // a lit star is drawn over the live beam (below), so the light goes into it
     L.stars.forEach(([c, r], i) => { const lit = !!s.lit && s.lit.has(i); if (lit && s.beam && !s.beam.ghost) return; star(c, r, i, lit); });
@@ -722,6 +806,7 @@ export function escena(canvas, { view = null } = {}) {
       ctx.globalAlpha = 0.9; ctx.strokeStyle = col; ctx.lineWidth = X(0.04); ctx.stroke(); ctx.restore();
       mirror(c + 0.5, r + 0.5, d, { scale: 1.1, alpha: ok ? 0.85 : 0.45 });
     }
+    if (intro) prismIntro();
     frameGold();
     particles();
   }
@@ -735,5 +820,9 @@ export function escena(canvas, { view = null } = {}) {
     mirror(0.5, 0.5, d, { alpha: faint ? 0.25 : 1, phase: 0.9 });
   }
 
-  return { size, tick, draw, burst, ring, event, fire, reset, placed, turned, removed, celebrate, piece, C };
+  /** The prism's look in the lab ('today', 'a', 'b', 'c'), and 'c''s show on its cell (not under reduced motion). */
+  const prismStyle = look => { prismLook = look; };
+  const prismShow = (c, r, d) => { if (prismLook === 'c' && !reducedMotion) intro = { c, r, d, t: 0 }; };
+
+  return { size, tick, draw, burst, ring, event, fire, reset, placed, turned, removed, celebrate, piece, prismStyle, prismShow, C };
 }
