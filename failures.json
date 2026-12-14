@@ -9349,7 +9349,11 @@
       "error": "✗ the lab offers only prototypes, each in its folder (cosmic-marble/ ../drift/ twins/ cryptic/ blackjack/ exploding-numbers/ artifacts/ ../photon/ ../photon/?stage=4&board=t4-2&prism=b marquee/ ../pro",
       "signature": "d98290eb91",
       "date": "2026-12-14T02:04:19.056Z",
-      "fix": null,
+      "fix": {
+        "commit": "094a4d085e7ba05d1770ef14be97c47dcb9ebf14",
+        "date": "2026-12-14T08:53:30.362Z",
+        "stat": "10 file(s) +72 −118: changelog/photon-prism-clear.md, docs/games/photon.md, public/assets/js/flag-list.js, public/labs/index.html, public/photon/engine.js, …"
+      },
       "flaky": false
     },
     {
@@ -9362,7 +9366,11 @@
       "error": "✗ the lab offers only prototypes, each in its folder (cosmic-marble/ ../drift/ twins/ cryptic/ blackjack/ exploding-numbers/ artifacts/ ../photon/ ../photon/?stage=4&board=t4-2&prism=pairs marquee/ ..",
       "signature": "40b8265672",
       "date": "2026-12-14T05:01:50.227Z",
-      "fix": null,
+      "fix": {
+        "commit": "094a4d085e7ba05d1770ef14be97c47dcb9ebf14",
+        "date": "2026-12-14T08:53:30.362Z",
+        "stat": "1 file(s) +2 −1: tools/e2e/cup/tournament.mjs"
+      },
       "flaky": false
     }
   ]
