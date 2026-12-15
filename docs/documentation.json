@@ -1,19 +1,8 @@
 {
-  "checkedUpTo": "d6e119ac2796df59c608cae9a51e5d222fcb457d",
-  "pending": [
-    "Screenshot staleness warnings (13 sections) not redone: judgment; unattended, no Firebase"
-  ],
+  "checkedUpTo": "ab6edbeae7a2f2b9a7f2a5cd063a3ed4f316685e",
+  "pending": [],
   "known": [],
   "rounds": [
-    {
-      "date": "2026-10-09",
-      "from": "9df433423747077be85ae6ba9efcc72ae0fff903",
-      "to": "ed8838bb32915ba41d517b66b32a4f01433a35d9",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/258",
-      "pending": [
-        "Capturas del README más viejas que el código (aviso, no error): portada 1, cuarto-rey 10, toque-y-fama 4, batalla-naval 7, linea-de-tiempo 11, dudo 9, generala 8, idiomas 2, ahorcado 9, julepe 10. Esta ronda no las rehizo (sin Chrome ni red a Firebase/gstatic); rehacerlas con python3 tools/release/readme.py capturas <sección> y mirarlas en la hoja de contacto (D-76)."
-      ]
-    },
     {
       "date": "2026-10-11",
       "from": "ed8838bb32915ba41d517b66b32a4f01433a35d9",
@@ -630,6 +619,17 @@
       "pending": [
         "Screenshot staleness warnings (13 sections) not redone: judgment; unattended, no Firebase"
       ]
+    },
+    {
+      "date": "2026-12-15",
+      "from": "d6e119ac2796df59c608cae9a51e5d222fcb457d",
+      "to": "ab6edbeae7a2f2b9a7f2a5cd063a3ed4f316685e",
+      "pr": null,
+      "pending": [],
+      "compared": {
+        "2341": "docs/games/photon.md",
+        "2342": "docs/games/croc.md"
+      }
     }
   ],
   "note": "Memoria del agente de documentación (D-172). La lee y la escribe tools/document.mjs: hasta qué commit de main se revisó, lo que quedó pendiente, los problemas ya conocidos que esperan al dueño y las rondas anteriores."

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.78.8 — 2026-12-14
+- **La Copa: winning Croc! no longer asks for the PIN in a loop.** A frog that reached the pond sent a tiebreak of a billion, the rules only take up to 1000 and refused the result, and the phone read that as a lost seat: PIN, board, «Seguir jugando», PIN again. A win now scores 1000 less its seconds (always above any crash), and every day's result is brought inside the rules before it is sent (`withinRules` in `cup/engine.js`, its limits checked against `database.rules.json` by `engine.test.mjs`); the local store refuses one outside them, so a game that breaks them fails its tests instead of a player's day. A result already saved on a phone goes through as it is.
+
+## 1.78.7 — 2026-12-14
+- **Fotón:** the prism's tips say where the light leaves it, so what it does reads before it is tried (a player could not tell from the diamond alone). While the lantern waits the tips light softly two by two, the pairs the light leaves by together; they rest while the light runs, and the two it leaves by flare as it goes. The owner picked this subtle look among four and sent it to every player without the lab; it replaces the lab prototype of PR 2338.
+
+## 1.78.6 — 2026-12-14
+- **Processes round 2026-12-14**: the end-to-end scripts now see Fotón's cost pop-ups as players do, since they are on for all; 2 entries collected; end-to-end durations remeasured.
+
 ## 1.78.5 — 2026-12-13
 - **Processes round 2026-12-13**: the end-to-end scripts now see Fotón and the home icons that turn to real gameplay as players do, since both are on for all; 17 entries collected; end-to-end durations remeasured, and the group target raised to 540 s because the fresh measure filled the 18 runners.
 
