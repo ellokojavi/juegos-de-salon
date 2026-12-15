@@ -541,3 +541,13 @@ export function card(e) {
 
 export const DAY_K = 35;
 export const dayScore = s => Math.max(0, Math.min(100, Math.round(100 * (1 - Math.exp(-(Number(s) || 0) / DAY_K)))));
+
+/**
+ * The tiebreak `d` (higher is better): the rows reached, or for a frog that reached the pond, more the
+ * sooner it got there. La Copa's rules take `d` from 0 to 1000 (`RESULT_MAX` in cup/engine.js): a win
+ * is 1000 less its seconds, never below a crash's best row, so a win always ranks above a crash.
+ */
+export function tiebreak(won, ms, maxRow) {
+  if (!won) return maxRow;
+  return Math.max(FINISH_ROW + 1, Math.round((1000 - ms / 1000) * 1000) / 1000);
+}

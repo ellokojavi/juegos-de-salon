@@ -29,7 +29,7 @@ import {
   fechaEn, sumarDias, nuevaMeta, diaActual, abierto, cerrado, terminada, inscripcionAbierta, estadoDia, comodinDe, comodinEfectivo, ultimoDiaComodin, moverInicio, sinEmpezar, pasarDia, MAX_DIAS_INICIO, faltaGente,
   medianoche, menosJuegos, provisoria, ultimoDiaVisto, marcaDelDia, puedeComodin, multiplicador, posicionesDelDia, tabla, desempate, faltan, fuera, enRiesgo, medallas, evolucion, podioDecidido, visibleDia, reloj, gameClock, mmss, juegoDelDia, esFinal, finalRounds, diaDeCal, activos, ZONA, zonaDeIdioma,
   conCierre, cerradaAntes, anulado, puedeCerrar, semanaAlAzar, ESTILOS_SEMANA, tieneFinal, SIN_FINAL,
-  findeAbierto, findeAlAzar, rondasDelDia, TRIO_SEP, estadoEnLista, recorteLista, porJugar, finalByPlaces,
+  findeAbierto, findeAlAzar, rondasDelDia, TRIO_SEP, estadoEnLista, recorteLista, porJugar, finalByPlaces, withinRules, outsideRules,
 } from './engine.js';
 import { GAME_ID, LOCALES, juegosCopa, rondasFinal, conVariante, JUEGOS_COPA as JUEGOS_COPA_ES } from './rules.js';
 import { createCuenta, juntarCopas } from './cuenta.js';
@@ -2002,8 +2002,12 @@ async function jugar(d, { nuevo = false } = {}) {
 
 /** Escribe el resultado en la copa. Que ya estuviera guardado cuenta como enviado. */
 async function mandar(d, fin) {
-  const t = String(fin.t || '').slice(0, 300);
-  const res = { s: fin.s, ms: fin.ms, ...(Number.isFinite(fin.d) ? { d: fin.d } : {}), t, r: String(fin.resumen || '').slice(0, 30), ...(typeof fin.rs === 'string' ? { rs: fin.rs.slice(0, 200) } : {}) };
+  const bruto = { s: fin.s, ms: fin.ms, ...(Number.isFinite(fin.d) ? { d: fin.d } : {}), t: String(fin.t || ''), r: String(fin.resumen || ''), ...(typeof fin.rs === 'string' ? { rs: fin.rs.slice(0, 200) } : {}) };
+  // A result the rules refuse reads as a lost seat and the PIN is asked for again and again (Croc!'s
+  // win, 2026-12-14): it goes inside the rules, and the game's bug is said in the console
+  const malo = outsideRules(bruto);
+  if (malo.length) console.error(`La Copa: ${juegoDelDia(L().meta, d)} gave a result outside the rules (${malo.join(', ')})`, bruto);
+  const res = withinRules(bruto);
   try {
     await store.resultado(S.code, d, S.yo, res);
   } catch (e) {

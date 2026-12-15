@@ -693,6 +693,31 @@ export function activos(L) {
  * shares the place. In a game whose time is the same course for everyone, the milliseconds only
  * measure the phone's frames.
  */
+/**
+ * What La Copa's rules accept in a day's result (torneos/$code/results in firebase/database.rules.json):
+ * `s` and `d` from 0 to 1000, `ms` not negative, `t` up to 300 characters and `r` up to 30. A result
+ * outside them is refused like a lost seat would be, so the phone asked for the PIN again and again
+ * (Croc!'s win, 2026-12-14): `outsideRules` names what breaks them, `withinRules` brings it inside.
+ */
+export const RESULT_MAX = 1000;
+const enRango = x => Number.isFinite(x) && x >= 0 && x <= RESULT_MAX;
+export function outsideRules(r) {
+  const malo = [];
+  if (!enRango(r?.s)) malo.push('s');
+  if (!Number.isFinite(r?.ms) || r.ms < 0) malo.push('ms');
+  if (r?.d !== undefined && !enRango(r.d)) malo.push('d');
+  if (r?.t !== undefined && (typeof r.t !== 'string' || r.t.length > 300)) malo.push('t');
+  if (r?.r !== undefined && (typeof r.r !== 'string' || r.r.length > 30)) malo.push('r');
+  return malo;
+}
+const acotar = x => Math.min(RESULT_MAX, Math.max(0, Number(x) || 0));
+export function withinRules(r) {
+  const out = { ...r, s: acotar(r.s), ms: Math.max(0, Number(r.ms) || 0), t: String(r.t ?? '').slice(0, 300) };
+  if (r.d !== undefined) out.d = acotar(r.d);
+  if (r.r !== undefined) out.r = String(r.r).slice(0, 30);
+  return out;
+}
+
 const conD = f => Number.isFinite(f.d);
 const mismoDesempate = (a, b) => (conD(a) && conD(b) ? a.d === b.d : a.ms === b.ms);
 export function posicionesDelDia(resultados = {}, pids) {
