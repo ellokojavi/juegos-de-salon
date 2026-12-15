@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "d6e119ac2796df59c608cae9a51e5d222fcb457d",
+  "checkedUpTo": "ab6edbeae7a2f2b9a7f2a5cd063a3ed4f316685e",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -2032,12 +2032,12 @@
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-12-14",
-      "to": "d6e119ac2796df59c608cae9a51e5d222fcb457d"
+      "date": "2026-12-15",
+      "to": "ab6edbeae7a2f2b9a7f2a5cd063a3ed4f316685e"
     },
     "usability": {
-      "date": "2026-12-13",
-      "to": "191f2a8ade8edac03058787f16acc1663ba0f108"
+      "date": "2026-12-15",
+      "to": "ab6edbeae7a2f2b9a7f2a5cd063a3ed4f316685e"
     },
     "ideas": {
       "date": "2026-12-03",
@@ -2464,6 +2464,14 @@
       "issue": null,
       "pr": null,
       "note": "Dispatched documentation (#2339, memory only, nothing new on public/); collected 2 entries; flags snapshot refreshed (photon-cost-pop -> all, its held lab row dropped); durations remeasured (longest group 602 s, 19 s headroom); 11 flaky signatures left to ci-health on 12-17"
+    },
+    {
+      "date": "2026-12-15",
+      "from": "d6e119ac2796df59c608cae9a51e5d222fcb457d",
+      "to": "ab6edbeae7a2f2b9a7f2a5cd063a3ed4f316685e",
+      "issue": null,
+      "pr": null,
+      "note": "Dispatched documentation (#2344, photon prism tips note) and usability (no fixes, tournament green); collected 3 entries; durations remeasured; flags snapshot matches; popularity PR #2343 open by its workflow"
     }
   ],
   "ownerDecisions": [
