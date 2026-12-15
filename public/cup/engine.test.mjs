@@ -890,3 +890,21 @@ assert.equal(publicoDelHuso('America/Manaus'), 'br');
 assert.equal(publicoDelHuso('America/Los_Angeles'), 'global');
 assert.equal(publicoDelHuso('America/New_York'), 'global');
 assert.equal(publicoDelHuso(undefined), 'global');
+
+// A day's result inside the Firebase rules (torneos/$code/results): one outside them reads as a lost seat
+// and the phone asks for the PIN in a loop (Croc!'s win, 2026-12-14). The limits here are the rules' own.
+{
+  const { outsideRules, withinRules, RESULT_MAX } = await import('./engine.js');
+  const { readFileSync } = await import('node:fs');
+  const reglas = JSON.parse(readFileSync(new URL('../../firebase/database.rules.json', import.meta.url))).rules.torneos.$code.results.$d.$pid;
+  for (const k of ['s', 'd']) assert.match(reglas[k]['.validate'], new RegExp(`>= 0 && newData\\.val\\(\\) <= ${RESULT_MAX}$`), `rules' ${k} limit is RESULT_MAX`);
+  assert.match(reglas.t['.validate'], /length <= 300$/);
+  assert.match(reglas.r['.validate'], /length <= 30$/);
+  const ok = { s: 40, ms: 42303, d: 30, t: '🐸', r: '40' };
+  assert.deepEqual(outsideRules(ok), []);
+  assert.deepEqual(withinRules(ok), ok);
+  const croc = { s: 43, ms: 61000, d: 1_000_000_000 - 61000, t: '🐸', r: '43' };
+  assert.deepEqual(outsideRules(croc), ['d']);
+  assert.equal(withinRules(croc).d, RESULT_MAX);
+  assert.deepEqual(outsideRules(withinRules({ s: -3, ms: -1, d: -2, t: 'x'.repeat(400), r: 'y'.repeat(40) })), []);
+}

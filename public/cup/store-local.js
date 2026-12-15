@@ -8,7 +8,7 @@
  * sola vez, la ventana de cada día, el PIN y el comodín antes de empezar, and the PIN attempts
  * (one every 5 s per cup player, a seat or an admin's new PIN needs a fresh one, D-464).
  */
-import { aliasHasta, MAX_JUGADORES, faltaGente, claveNombre, esCodigo, abierto, puedeComodin, inscripcionAbierta, sinEmpezar, terminada, conCierre, puedeCerrar, fuera } from './engine.js';
+import { aliasHasta, MAX_JUGADORES, faltaGente, claveNombre, esCodigo, abierto, puedeComodin, inscripcionAbierta, sinEmpezar, terminada, conCierre, puedeCerrar, fuera, outsideRules } from './engine.js';
 
 const KEY = 'juegos-de-salon:copa:prueba';
 const RELOJ = 'juegos-de-salon:copa:prueba:reloj';
@@ -215,6 +215,8 @@ export function createLocalStore({ uid = null, pausa = 5000, esperar = ms => new
         if (!abierto(vista(L), dia, now())) throw falla('ventana');
         L.results[dia] ||= {};
         if (L.results[dia][pid]) throw falla('ya-jugado');
+        // As the Firebase rules' .validate: the end-to-end runs catch a game whose result they would refuse
+        if (outsideRules(r).length) throw falla('invalido');
         L.results[dia][pid] = { ...r, at: now() };
       });
     },

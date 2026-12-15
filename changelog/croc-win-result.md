@@ -1,0 +1,3 @@
+level: patch
+
+- **La Copa: winning Croc! no longer asks for the PIN in a loop.** A frog that reached the pond sent a tiebreak of a billion, the rules only take up to 1000 and refused the result, and the phone read that as a lost seat: PIN, board, «Seguir jugando», PIN again. A win now scores 1000 less its seconds (always above any crash), and every day's result is brought inside the rules before it is sent (`withinRules` in `cup/engine.js`, its limits checked against `database.rules.json` by `engine.test.mjs`); the local store refuses one outside them, so a game that breaks them fails its tests instead of a player's day. A result already saved on a phone goes through as it is.
