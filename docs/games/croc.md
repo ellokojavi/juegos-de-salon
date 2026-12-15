@@ -24,7 +24,7 @@ Cross 33 rows across three escalating sectors (Suburb Ave, City Highway, Night E
 - **Close-Call:** Passing within a narrow bumper margin (when not in ghost mode) triggers celebratory UX (particles, sound, popup) and restores `+1 ⚡` Dash charge (0 points).
 - **Lives & Ghost Mode:** `3` lives (`❤️❤️❤️`); getting hit deducts 1 life (`-1` point) and grants `1.5 s` of pulsing transparent ghost invulnerability.
 - **Fruits:** Strawberries, Mangoes, and Golden Starfruit spawn on road lanes, award `+1` point each, and restore `+1 ⚡` Dash charge.
-- **Scoring:** `+1` per lane progressed, `+10` on reaching the finish, `+1` per fruit taken, `-1` per life lost (clamped `>= 0`). In La Copa, ties among finishers break by faster completion time; crashed runs tie-break by distance reached. Uno al día takes `dayScore`, a smooth 0–100 curve of the points (`DAY_K = 35`).
+- **Scoring:** `+1` per lane progressed, `+10` on reaching the finish, `+1` per fruit taken, `-1` per life lost (clamped `>= 0`). In La Copa, ties among finishers break by faster completion time; crashed runs tie-break by distance reached (`tiebreak` in `engine.js`: a win is `1000 −` its seconds, never below 34, a crash its best row; the rules take `d` only from 0 to 1000, and a win once sent `1e9 − ms`, refused, which looped the winner on the PIN screen, 2026-12-14). Uno al día takes `dayScore`, a smooth 0–100 curve of the points (`DAY_K = 35`).
 - **Seasonal Shirts:** The frog's shirt adapts by calendar date (`halloween`, `thanksgiving`, `christmas`, `newyear`, `winter`, `summer`, or default arcade jersey; overridable via `?season=<id>` and disabled under `?test`).
 
 ## Modes
