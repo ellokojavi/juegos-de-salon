@@ -46,7 +46,7 @@ first time it shows up (the help line under the board), and nothing here needs a
 - **The board:** 6 × 8 cells. Fixed on it: the **lantern** on the edge, which fires along its row or
   column; the **stars** to light (the beam goes through them); **asteroids**, which stop the beam; from
   stage 4 a **prism**, which lets the beam through and also turns it as a mirror would (the bright line
-  across it shows which way); on stage 5 a pair of **portals that go one way**: the light goes into the
+  across it shows which way; since 2026-12-14 its four tips also light softly two by two while the lantern waits, the pairs the light leaves by, rest while the light runs, and the two it leaves by flare as it goes: `tipLevels` in `scene.js`, the `prism` event carries `dir` and `out`; the owner picked this subtle look, sent to everyone without the lab); on stage 5 a pair of **portals that go one way**: the light goes into the
   **black hole** (cyan) and comes out of the **white hole** (pink), going the same way; through the white
   one it just goes on, and no mirror fits on either. Until 2026-12-08 they went both ways and looked
   alike; the owner could not tell which took the light in without trying and failing, so each end now
