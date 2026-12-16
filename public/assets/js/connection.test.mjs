@@ -2,9 +2,9 @@
 // Offline mode's detector (D-538, PR 3): on at once when the browser says offline or after two bad
 // probes, off only after two good probes STEADY apart, and testers can force it.
 import assert from 'node:assert/strict';
-import { createConnection, FORCE_KEY, PROBE_TIMEOUT, STEADY, EVERY_ONLINE, RETRIES, CONFIRM, RETURN_WAIT, TOUCH_GAP, REFUSED_AGAIN } from './connection.js';
+import { createConnection, FORCE_KEY, PROBE_TIMEOUT, STEADY, EVERY_ONLINE, RETRIES, CONFIRM, RETURN_WAIT, TOUCH_GAP, REFUSED_AGAIN, SEEN_KEY } from './connection.js';
 
-function rig({ online = true } = {}) {
+function rig({ online = true, before = null } = {}) {
   const t = { now: 0, jobs: [] };
   const timer = {
     set: (f, ms) => { const j = { f, at: t.now + ms, id: Symbol() }; t.jobs.push(j); return j.id; },
@@ -31,6 +31,7 @@ function rig({ online = true } = {}) {
   const doc = { documentElement: { dataset: {} }, visibilityState: 'visible', addEventListener: (k, f) => { handlers[k] = f; } };
   const ls = new Map();
   const storage = { getItem: k => ls.get(k) ?? null, setItem: (k, v) => ls.set(k, v), removeItem: k => ls.delete(k) };
+  if (before) for (const [k, v] of Object.entries(before)) ls.set(k, v);
   const c = createConnection({ nav, win, doc, storage, fetcher, now: () => t.now, timer, probeUrl: 'https://x/precache.json' });
   const seen = [];
   c.onChange(m => seen.push(m));
@@ -252,6 +253,31 @@ function rig({ online = true } = {}) {
   r.handlers.offline();
   assert.equal(r.c.mode(), 'online', 'kept online');
   assert.equal(r.c.forced(), false);
+}
+
+// The next page remembers offline (the owner, 2026-12-15): a phone with Wi-Fi and no route says it is
+// online, and each game opened in the normal palette and turned Candlelight a second later
+{
+  const r = rig();
+  r.net.mode = 'down';
+  r.c.start();
+  await r.advance(REFUSED_AGAIN + 10);
+  assert.equal(r.c.mode(), 'offline', 'two refusals: offline');
+  assert.ok(r.storage.getItem(SEEN_KEY), 'kept for the next page');
+  const next = rig({ before: { [SEEN_KEY]: r.storage.getItem(SEEN_KEY) } });
+  next.net.mode = 'down';
+  assert.equal(next.c.mode(), 'offline', 'the next page starts offline, no online flash');
+  next.c.start();
+  await next.advance(0);
+  assert.deepEqual(next.seen, [], 'and stays there');
+  const back = rig({ before: { [SEEN_KEY]: '0' } });
+  assert.equal(back.c.mode(), 'online', 'no memory: online');
+  const up = rig({ before: { [SEEN_KEY]: '1' } });
+  assert.equal(up.c.mode(), 'offline', 'a fresh memory starts offline');
+  up.c.start();
+  await up.advance(0);
+  assert.equal(up.c.mode(), 'online', 'one good probe brings it back at once');
+  assert.equal(up.storage.getItem(SEEN_KEY), null, 'and forgets it');
 }
 
 console.log('✓ connection: offline at once (event) or in half a second (two refusals, touch), no flash on a hiccup, poor after two probes, online after two steady ones, testers can force it');
