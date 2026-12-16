@@ -3,7 +3,8 @@
 // three lives and the hint. A real tap (a stick far too short) costs a life and the ninja climbs back;
 // three flags in a row through the page's own hook score 2 + 3 + 4 and show the streak chip; a hidden
 // page pauses (the run freezes, a tap takes it off); the last lives go, the run ends with «Ver
-// resultado» and the result has the share card with its 🎯. At 320 × 568, in the three languages,
+// resultado» and the result has the share card with its 🎯. With the lab's shinobi-skip, a stick onto the
+// pillar after the next is a skip: «¡Salto ninja!», two bridges +1, ⏭️ on the card. At 320 × 568, in the three languages,
 // nothing scrolls sideways. Prints ✗ if anything fails.
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
@@ -83,6 +84,16 @@ try {
   await ev(`document.getElementById('btn-fin').click(); 1`);
   ok(await b.until(`/🎯🎯🎯/.test(document.body.innerText)`, 6000), 'the result has the share card with the three flags');
   await b.shot('05-result');
+
+  // ——— The secret skip (lab: shinobi-skip) ———
+  b.flags({ 'shinobi-skip': 'all' });
+  ok(await start(`${SITE}/shinobi/?test&seed=SALTO`), 'with the skip on, a run starts');
+  ok(await b.until(`${READY} && window.__stick.g.skip`, 4000), 'the skip is on');
+  await ev(`(()=>{const s=window.__stick,t=performance.now();s.presionar(t);s.soltar(t+s.sostenerSalto(t));return 1})()`);
+  ok(await b.until(`/Salto ninja/.test(document.getElementById('sn-aviso').textContent)`, 3000), `the cheer: «${await text('#sn-aviso')}»`);
+  await b.shot('07-skip');
+  ok(await b.until(`window.__stick.g.i === 2 && window.__stick.g.phase === 'ready'`, 5000), 'the ninja is on the pillar after the next');
+  ok(await ev(`window.__stick.g.score`) === 3 && await text('#sn-marcador') === '3', `two bridges and a single +1: ${await ev(`window.__stick.g.score`)}`);
 
   // ——— 320 px, three languages ———
   await b.close();

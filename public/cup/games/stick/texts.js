@@ -45,6 +45,10 @@ const ES = {
     snBdFlags1: '🚩 1 bandera: +{b} de bono.',
     snBdFlags: '🚩 {n} banderas: +{b} de bono.',
     snBdStreak: '🔥 Racha más larga de banderas: {n}.',
+    snSkip: '¡Salto ninja!',
+    snSkipSub: 'Un pilar de un salto: +{b}',
+    snBdSkips1: '⏭️ 1 salto ninja: +{b} de bono.',
+    snBdSkips: '⏭️ {n} saltos ninja: +{b} de bono.',
   },
 };
 
@@ -90,6 +94,10 @@ const EN = {
     snBdFlags1: '🚩 1 flag: +{b} bonus.',
     snBdFlags: '🚩 {n} flags: +{b} bonus.',
     snBdStreak: '🔥 Longest flag streak: {n}.',
+    snSkip: 'Ninja leap!',
+    snSkipSub: 'A pillar skipped: +{b}',
+    snBdSkips1: '⏭️ 1 ninja leap: +{b} bonus.',
+    snBdSkips: '⏭️ {n} ninja leaps: +{b} bonus.',
   },
 };
 
@@ -135,6 +143,10 @@ const PT = {
     snBdFlags1: '🚩 1 bandeira: +{b} de bônus.',
     snBdFlags: '🚩 {n} bandeiras: +{b} de bônus.',
     snBdStreak: '🔥 Maior sequência de bandeiras: {n}.',
+    snSkip: 'Salto ninja!',
+    snSkipSub: 'Um pilar num salto só: +{b}',
+    snBdSkips1: '⏭️ 1 salto ninja: +{b} de bônus.',
+    snBdSkips: '⏭️ {n} saltos ninja: +{b} de bônus.',
   },
 };
 
