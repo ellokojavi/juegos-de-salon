@@ -28,7 +28,7 @@
  *
  *   ladder(track, each?)            → [{ q, ghost }] the virtual drivers, slowest first (LADDER of them)
  *   realistic(ghost, track, floor)  → whether a real run could have been driven
- *   choose({ rows, me, virtual, rnd }) → up to RIVALS: { kind: 'real', jid, n, co, t } | { kind: 'virtual', q, t } (q: the ladder's
+ *   choose({ rows, me, virtual, medals, rnd }) → up to RIVALS: { kind: 'real', jid, n, co, t } | { kind: 'virtual', q, t } (q: the ladder's
  *                                    fastest, `beyond`: its race hastened to t), fastest first
  *   encode(ghost) / decode(text)    → a ghost as the board keeps it (a string, its samples packed: ghost.js `pack`) and back
  */
@@ -109,9 +109,27 @@ export function realistic(ghost, track, floor = 0) {
  * first, up to RIVALS; the places left go to a virtual driver EASY slower than `me.t` and to those above it, SPREAD apart. Rows are { jid, t, n, co }
  * already checked; `virtual` is the ladder. Fastest first.
  */
-export function choose({ rows = [], me = {}, virtual = [], n = RIVALS, easy = true, rnd = Math.random }) {
+/**
+ * The leader's race (the owner, 2026-12-15: «un jugador que va primero debe competir contra los tres tiempos más
+ * cercanos al As y los fantasmas que tengan mejor tiempo que él (bronce, plata, oro, etc.)»): with nobody above
+ * on the board, the medals faster than the player's time, each a ghost at its time (`kind: 'medal'`, `level` 0
+ * bronze to 3 the ace), the nearest RIVALS of them; past every medal, the ace's too, three drivers NEAR_ACE of
+ * the ace's time, a little faster and slower. Each races the ladder's driver nearest its time, at that time
+ * (ghost.js `hastened`). `medals`: [{ level, t }].
+ */
+export const NEAR_ACE = [-0.008, 0, 0.008];
+function leader(mine, medals, virtual) {
+  const nearest = t => virtual.reduce((a, v) => (Math.abs(v.ghost.time - t) < Math.abs(a.ghost.time - t) ? v : a)).q;
+  const faster = medals.filter(m => m.t < mine).sort((a, b) => b.t - a.t).slice(0, RIVALS);
+  if (faster.length) return faster.map(m => ({ kind: 'medal', level: m.level, q: nearest(m.t), beyond: true, t: m.t })).sort((a, b) => a.t - b.t);
+  const ace = Math.min(...medals.map(m => m.t));
+  return NEAR_ACE.map(k => Math.round(ace * (1 + k))).map(t => ({ kind: 'virtual', near: true, q: nearest(t), beyond: true, t }));
+}
+
+export function choose({ rows = [], me = {}, virtual = [], medals = null, n = RIVALS, easy = true, rnd = Math.random }) {
   const mine = Number.isFinite(me.t) ? me.t : Infinity;
   const above = rows.filter(r => r.jid !== me.jid && r.t < mine).sort((a, b) => a.t - b.t);
+  if (medals && Number.isFinite(mine) && !above.length && virtual.length) return leader(mine, medals, virtual);
   const out = above.slice(-n).map(r => ({ kind: 'real', jid: r.jid, n: r.n, co: r.co, t: r.t }));
   const add = v => out.push({ kind: 'virtual', q: v.q, t: v.ghost.time });
   // One to leave behind (the owner, 2026-12-01: «que el tercero sea algo más lento que los otros para

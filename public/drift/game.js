@@ -120,6 +120,8 @@ function pacerFor(track, level = 'intermediate') {
 }
 /** The medals of a circuit (option B): from the simulated expert's race. */
 const medalsFor = track => medalsOf(pacerFor(track, 'expert'), track.id);
+/** The medals' icons, bronze to the ace, over their ghosts and on the cover's line. */
+const MEDAL_ICONS = ['🥉', '🥈', '🥇', '🏆'];
 
 /**
  * The rivals (the cover's second choice; rivals.js, board.js): the three times just above the player's
@@ -164,7 +166,10 @@ async function findRivals(track) {
   const read = new Map();
   const runOf = p => { if (!read.has(p.jid)) read.set(p.jid, ghostOf(J, track, p.jid, p.t).catch(() => null)); return read.get(p.jid); };
   for (let tries = 0; tries < 4; tries++) {
-    const picks = chooseRivals({ rows, me, virtual, n: ABOVE, easy: false });
+    // (the leader, nobody above on the board: the medals faster than the player, or three near the ace: `leader` in
+    // rivals.js; only with the board read, signed in: without it nobody is known to be above)
+    const m = medalsFor(track), medals = [m.bronze, m.silver, m.gold, aceOf(m)].map((t, level) => ({ level, t }));
+    const picks = chooseRivals({ rows, me, virtual, medals: J ? medals : null, n: ABOVE, easy: false });
     const real = p => p.kind === 'real' && !standOf.has(p.jid);
     const runs = await Promise.all(picks.map(p => real(p) ? runOf(p) : standOf.get(p.jid)?.ghost || null));
     const bad = picks.find((p, i) => real(p) && !(realistic(runs[i], track, floor) && runs[i].time === p.t));
@@ -173,6 +178,8 @@ async function findRivals(track) {
       // (a virtual driver races as a plain ghost, nothing over it: the owner, 2026-12-01, «no agregues un
       // icono de computador ni un nombre de computador arriba … una especie de usuario fantasma»)
       if (p.kind === 'virtual') { const gh = virtual.find(v => v.q === p.q).ghost; return { ...p, name: label, ghost: p.beyond ? hastened(gh, p.t) : gh }; }
+      // (a medal's ghost under its medal's name, «🥇 Oro», at the medal's time)
+      if (p.kind === 'medal') { const name = `${MEDAL_ICONS[p.level]}\u00a0${T.ch.levels[p.level]}`; return { ...p, name, ghost: { ...hastened(virtual.find(v => v.q === p.q).ghost, p.t), sim: undefined, name } }; }
       const name = [bandera(p.co), p.n].filter(Boolean).join('\u00a0');
       // (a stand-in races under its ranking name, as a player would: not a plain `sim` ghost)
       return { ...p, ...(standOf.has(p.jid) ? { kind: 'stand' } : {}), name, ghost: { ...runs[i], sim: undefined, name, co: runs[i].co || p.co || '' } };
@@ -516,9 +523,13 @@ function paintRivals() {
   const lines = [];
   if (!d) lines.push(T.rivalsLoading);
   else {
-    const names = d.rivals.filter(r => r.kind !== 'virtual').map(r => r.n || r.name), bots = d.rivals.length - names.length;
+    const medals = d.rivals.filter(r => r.kind === 'medal').map(r => T.ch.levels[r.level]), near = d.rivals.some(r => r.near);
+    const names = d.rivals.filter(r => r.kind !== 'virtual' && r.kind !== 'medal').map(r => r.n || r.name), bots = d.rivals.length - names.length - medals.length;
     const list = new Intl.ListFormat(getLang(), { type: 'conjunction' });
-    const items = [own && d.rivals.length ? T.vsSelf : null, names.length === 2 ? fmt(T.vsTwo, { names: list.format(names) }) : names[0] || null, bots ? T.rivalsBots[Math.min(bots, T.rivalsBots.length) - 1] : null].filter(Boolean);
+    // (the leader: the medals' ghosts faster than the record, or three drivers near the ace, rivals.js `leader`)
+    const items = [own && d.rivals.length ? T.vsSelf : null, names.length === 2 ? fmt(T.vsTwo, { names: list.format(names) }) : names[0] || null,
+      medals.length ? (medals.length === 1 ? fmt(T.vsMedal, { name: medals[0] }) : fmt(T.vsMedals, { names: list.format(medals) })) : null,
+      near ? T.vsNearAce : bots ? T.rivalsBots[Math.min(bots, T.rivalsBots.length) - 1] : null].filter(Boolean);
     lines.push(items.length ? fmt(T.vsLine, { list: list.format(items) }) : T.rivalsNone);
   }
   // (the record's clock stands out, in the ranking's yellow)
