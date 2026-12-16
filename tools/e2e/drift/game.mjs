@@ -557,6 +557,19 @@ for (const width of [375, 320]) {
     await b.go(SITE + '/drift/?x');
     const want = await b.evaluate(`import('/drift/engine.js').then(E => E.clock(${faster}))`);
     ok(await b.until(`(r => r?.textContent.includes('${want}'))(document.querySelector('#ghost-rivals .dr-week-record'))`, 15000), `320: rivals: «Tu récord» is the board's better time from another phone (${want}; «${await b.evaluate("document.querySelector('#ghost-rivals .dr-week-record')?.textContent")}»)`);
+    // The leader (the owner, 2026-12-15): first on the board, a time between gold and the ace: the ace's ghost
+    // only, under its medal's name; past the ace, three drivers about its time
+    const medals = JSON.parse(await b.evaluate(`Promise.all([import('/drift/engine.js'), import('/drift/tracks.js'), import('/drift/pacer.js'), import('/drift/season.js')]).then(([E, T, P, S]) => { const tr = E.buildTrack(T.TRACKS[T.courseFor(Date.now())]), m = P.medalsOf(P.pacerGhost(tr, { level: 'expert' }), tr.id); return JSON.stringify({ gold: m.gold, ace: S.aceOf(m) }); })`));
+    for (const [t, want] of [[Math.round((medals.gold + medals.ace) / 2), 'ace'], [medals.ace - 300, 'near']]) {
+      await b.evaluate(`(d => { for (const j of Object.keys(d.driftTimes['${seeded.k}'])) if (j !== '${seeded.jid}') delete d.driftTimes['${seeded.k}'][j]; d.driftTimes['${seeded.k}']['${seeded.jid}'].t = ${t}; localStorage.setItem('${DB}', JSON.stringify(d)); return 1; })(JSON.parse(localStorage.getItem('${DB}')))`);
+      await b.go(SITE + '/drift/?x');
+      await b.until('!!window.__drift.rivals', 15000);
+      const lr = JSON.parse(await b.evaluate('JSON.stringify(window.__drift.rivals.rivals.map(r => ({ kind: r.kind, level: r.level, near: !!r.near, name: r.name, t: r.t, ghost: r.ghost?.name, laps: !!r.ghost?.s })))'));
+      const line = await b.evaluate("document.querySelector('#ghost-rivals span')?.textContent.replace(/\\u00a0/g, ' ')");
+      if (want === 'ace') ok(lr.length === 1 && lr[0].kind === 'medal' && lr[0].level === 3 && lr[0].t === medals.ace && lr[0].ghost === lr[0].name && /As/.test(lr[0].name) && lr[0].laps && line === 'Juegas contra ti mismo y el fantasma As.', `320: leader: between gold and the ace, the ace's ghost only («${line}», ${JSON.stringify(lr)})`);
+      else ok(lr.length === 3 && lr.every(r => r.near && r.laps) && lr.some(r => r.t < medals.ace) && lr.some(r => r.t > medals.ace) && line === 'Juegas contra ti mismo y tres pilotos cerca del As.', `320: leader: past the ace, three drivers about its time («${line}», ${JSON.stringify(lr.map(r => r.t))})`);
+      await b.shot(`leader-${want}-320`);
+    }
     await b.evaluate(`localStorage.setItem('${DB}', ${JSON.stringify(kept)}); 1`);
     await b.go(SITE + '/drift/?x');
     await b.until('!!window.__drift.rivals', 15000);

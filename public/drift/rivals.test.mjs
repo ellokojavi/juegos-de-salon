@@ -193,3 +193,22 @@ ok('the floor stays under the ace: a run that beats the ace is never thrown out 
   assert.equal(floorOf([], 93000), 0);
 });
 }
+
+// The leader (the owner, 2026-12-15): nobody above on the board, the medals faster than the record, the nearest
+// three; past every medal, three drivers about the ace's time, a little faster and slower
+ok('the leader races the medals faster than the record, then three near the ace', () => {
+  const medals = [62000, 55000, 48000, 46560].map((t, level) => ({ level, t }));
+  const lead = t => choose({ rows: rows.filter(r => r.t > t), me: { jid: 'me', t }, virtual, medals, n: 2, easy: false });
+  const lv = list => list.map(r => r.kind === 'medal' ? ['bronce', 'plata', 'oro', 'as'][r.level] : `v${r.t / 1000}`);
+  assert.deepEqual(lv(lead(58000)), ['as', 'oro', 'plata'], 'slower than silver: silver, gold and the ace');
+  assert.deepEqual(lv(lead(65000)), ['oro', 'plata', 'bronce'], 'slower than bronze: the nearest three');
+  assert.deepEqual(lv(lead(47000)), ['as'], 'only the ace is faster');
+  const near = lead(46000);
+  assert.ok(near.length === 3 && near.every(r => r.kind === 'virtual' && r.near && Math.abs(r.t - 46560) <= 46560 * 0.01), `past the ace: three near it (${near.map(r => r.t)})`);
+  assert.ok(near.some(r => r.t < 46560) && near.some(r => r.t > 46560), 'a little faster and slower than the ace');
+  for (const r of lead(58000)) assert.ok(virtual.some(v => v.q === r.q) && Math.abs(virtual.find(v => v.q === r.q).ghost.time - r.t) <= 500, 'each races the ladder driver nearest its time');
+  // (a real player above: no medals, the board's rivals as before)
+  assert.ok(choose({ rows, me: { jid: rows[3].jid, t: rows[3].t }, virtual, medals, n: 2, easy: false }).every(r => r.kind !== 'medal'));
+  // (no time yet: not a leader)
+  assert.ok(choose({ rows: [], me: {}, virtual, medals, n: 2, easy: false }).every(r => r.kind !== 'medal'));
+});
