@@ -28,7 +28,7 @@ export const PROGRESS = [
 
 export const DEVICE = [
   'jugador', 'lang', 'muted', 'music', 'no-vibration', 'controls', 'stick-moving', '*:variant', '*:vistas', 'home-carousels', 'portada-foto', 'home-first', 'welcome-day', 'welcome-back',
-  'offline-flag', 'offline-forced', 'offline-ready-last', 'offline-sheet-seen', 'instalar:*', 'avisos:celular', 'uno-al-dia:avisos', 'duel-alerts',
+  'offline-flag', 'offline-forced', 'offline-seen', 'offline-ready-last', 'offline-sheet-seen', 'instalar:*', 'avisos:celular', 'uno-al-dia:avisos', 'duel-alerts',
   'labs-avisos', 'labs-idioma', 'labs-llave', 'labs-quien', 'labs-rankings', 'flags', 'flags-off', 'flags-pinned', 'duels-demo',
   'activo', 'activo-juegos', 'dispositivo', 'origin', 'ref', 'ultima', 'vino', 'visita', 'visita-jugo', 'visita-via', 'not-counted', 'rooms-created', 'dias',
   'splash-alcance', 'splash-lanzamiento', 'splash-suave', 'splash-via', 'splash-visto', 'season-guess', 'lanza-recarga', 'cover-dialogs', 'support', 'buzon',
