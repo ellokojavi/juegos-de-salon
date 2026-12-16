@@ -109,6 +109,12 @@ coming back mid-week: the rhythm is one rule in `tracks.js` (`weekOf`).
   ghost with nothing over it («no agregues un icono de computador ni un nombre de computador arriba»); the HUD's gap is to the one just ahead (ahead of all, the nearest behind); the result says
   the place among them («🏁 Contra tus rivales llegaste 2.º de 4.») and, once the board took the time,
   its place there. No rival found (offline, or the ladder not raced): the run races the record.
+  **The leader** (nobody above on the board, signed in; the owner, 2026-12-15: «un jugador que va primero debe
+  competir contra los tres tiempos más cercanos al As y los fantasmas que tengan mejor tiempo que él»;
+  `rivals.js` `leader`, `NEAR_ACE`): the medals faster than the player's time race as ghosts (`kind: 'medal'`,
+  named «🥇 Oro» etc., at the medal's time on the nearest ladder driver's run, `hastened`), the nearest three;
+  past the ace too, three virtual drivers at the ace's time −0.8 %, 0 and +0.8 %. The cover's line says
+  «el fantasma Oro» / «tres pilotos cerca del As» (`vsMedal`, `vsMedals`, `vsNearAce`).
 - **A run's samples, packed** (ghost.js `pack` / `unpack`, the review of 2026-12-07): on the board (rivals.js `encode`, field `d`)
   and on the phone (`keep`), each channel in whole tenths (the heading in hundredths, as it is recorded), the change of its
   change from sample to sample, zigzagged into URL-safe characters of 5 bits: about 5 KB a run instead of 29 KB of JSON,
