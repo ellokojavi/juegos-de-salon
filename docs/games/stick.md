@@ -80,6 +80,12 @@ Under them: "📅 Today's course is the same for everyone. Pass the phone and co
 - **Lighter glows** (flag `shinobi-light-fx`, lab, #1939): Firefox blurs canvas shadows on the CPU and a perfect dropped
   frames there. With the flag on, each glow is drawn without blur (the flag's glow as two wide faint strokes; the
   stick, rings and CSS glows with no blurred shadow or animated filter). Off, nothing changes.
+- **The secret ninja leap** (flag `shinobi-skip`, lab, the owner's request 2026-12-15): a stick past the next pillar
+  that lands on the one after it is a `skip`: the ninja runs over both, «¡Salto ninja!» with a cyan and violet burst,
+  and it scores the two bridges plus a single +1 (`SKIP_BONUS`, never a flag's bonus, and the flag streak ends;
+  `skips` apart from the flags' `bonus` in the breakdown, ⏭️ on the share card). The owner asked for no double bonus
+  and to drop the red flag there, so with the flag on only the target pillar (and gold flags) show one. A moving pillar
+  under a skipping stick stops where the stick found it. Kept out of the rules on purpose: it is a secret.
 - **No stars** (the owner's request, 2026-10-25): the first version hung a ⭐ under the bridge in some gaps,
   grabbed by tapping while running to flip the ninja under the bridge, with a crash if it was still upside
   down at the pillar. The stars, the flip and the crash are gone: a tap while running does nothing.

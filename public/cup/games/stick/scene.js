@@ -192,6 +192,9 @@ export function escena(canvas, { compacto = false } = {}) {
     if (k === 0) return;
     // The flag at its center: the target. The one to reach waves; a hit one stays gold
     const oro = doradas.has(k), cx = sx(p.x + p.w / 2);
+    // With the secret skip (lab: shinobi-skip) only the target and the flags hit show one: a skip lands on
+    // the pillar after the target, and a flag there would promise a bonus it does not pay
+    if (lastG?.skip && !objetivo && !oro) return;
     // The perfect zone, a small lit strip at the pole's foot
     ctx.fillStyle = oro ? rgb(GOLD) : objetivo ? 'rgba(255,46,136,0.95)' : 'rgba(255,46,136,0.5)';
     ctx.fillRect(cx - PERFECT * s, G - 1, PERFECT * 2 * s, 3);
@@ -522,6 +525,14 @@ export function escena(canvas, { compacto = false } = {}) {
       [[46, 230, 214], [255, 46, 136], GOLD].forEach((c, j) => pulsos.push({ x: tip, y, born: now + j * 120, color: c, max: max + j * 8 }));
       destello = now;
       lluvia(tip, y, 18 + racha * 3, [GOLD, [255, 46, 136], [46, 230, 214], [157, 255, 58]], 1 + racha * 0.08);
+    },
+    /** A skip (lab: shinobi-skip): the stick lands past the next pillar, on the one after: a burst in cyan and violet, no gold. */
+    salto(tip) {
+      const now = performance.now(), y = G - 1;
+      if (QUIETO) return;
+      [[46, 230, 214], [138, 77, 255], [157, 255, 58]].forEach((c, j) => pulsos.push({ x: tip, y, born: now + j * 110, color: c, max: 60 + j * 10 }));
+      destello = now;
+      lluvia(tip, y, 26, [[46, 230, 214], [138, 77, 255], [157, 255, 58], [255, 255, 255]], 1.15);
     },
     /** A plain landing: a little dust where the tip hit. */
     toque(tip) { lluvia(tip, G - 1, 6, [[255, 255, 255], [190, 160, 255]], 0.5); },

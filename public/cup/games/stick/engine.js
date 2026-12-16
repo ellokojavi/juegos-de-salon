@@ -16,6 +16,10 @@
  * A moving pillar slides back and forth while it is the one to reach; where it is depends only on the
  * time since the ninja stepped on the pillar before (`g.moveT0`). The stick is judged where the pillar is
  * when the stick lands, TURN_MS after the release, and the pillar stops right there.
+ *
+ * The secret skip (lab: flag `shinobi-skip`, `g.skip`): a stick long enough to pass the next pillar and land
+ * on the one after it does not fall; the ninja runs over both. It scores like two bridges, a single +1 of
+ * bonus and nothing more: never a flag's bonus (the far pillar shows no flag) and it ends a flag streak.
  */
 import { rng } from '../../../assets/js/rng.js';
 import { hash32 } from '../semilla.js';
@@ -36,15 +40,16 @@ export const MOVE_FULL = 60;          // …and from here on they move their wid
 export const PERIOD_SLOW = 4400;      // ms for a whole swing, on the first moving pillars…
 export const PERIOD_FAST = 1900;      // …down to this
 export const LIVES = 3;               // a fall costs one; the run ends with the last
+export const SKIP_BONUS = 1;          // a skip's bonus, on top of its two bridges: once, never doubled
 
 const half = NINJA / 2;
 const right = p => p.x + p.w;
 
 /** A new game on the course of `seed`, with `lives` lives (the trial plays with one). */
-export function newGame(seed = 1, t0 = 0, lives = LIVES) {
+export function newGame(seed = 1, t0 = 0, lives = LIVES, { skip = false } = {}) {
   return {
-    seed, rand: rng(seed), pillars: [{ ...FIRST }], i: 0, moveT0: t0,
-    lives, score: 0, bridges: 0, perfects: 0, bonus: 0, streak: 0, bestStreak: 0,
+    seed, rand: rng(seed), pillars: [{ ...FIRST }], i: 0, moveT0: t0, skip: !!skip,
+    lives, score: 0, bridges: 0, perfects: 0, bonus: 0, skips: 0, streak: 0, bestStreak: 0,
     phase: 'ready',        // ready → growing → walking → ready…, or lost → ready (a life gone), or over; 'held' when paused mid-hold
     hold: null, held: 0, stick: 0, walk: null, kinds: [],
   };
@@ -128,6 +133,7 @@ export function suspend(g, t) {
  * - `land`: on the next pillar;
  * - `short`: in the gap: nothing holds its tip, so it swings on down into the gap; the ninja runs to the
  *   pillar's edge and falls after it;
+ * - `skip` (only with `g.skip`): past the next pillar and onto the one after it: the ninja runs over both;
  * - `long`: past the pillar: the ninja runs to the tip and falls.
  * The ninja starts running when the stick is down (TURN_MS later).
  */
@@ -138,12 +144,16 @@ export function release(g, t) {
   // miss leaves it sliding on, so after the climb back it is where it would be, with no jump
   const nx = pillarAt(g, g.i + 1, t + TURN_MS), real = next(g);
   const center = nx.x + nx.w / 2;
-  const kind = tip < nx.x ? 'short' : tip > right(nx) ? 'long' : Math.abs(tip - center) <= PERFECT ? 'perfect' : 'land';
-  const ok = kind === 'perfect' || kind === 'land';
+  let kind = tip < nx.x ? 'short' : tip > right(nx) ? 'long' : Math.abs(tip - center) <= PERFECT ? 'perfect' : 'land';
+  // The one after the next stands still while it waits (pillarAt), so it is judged where it is drawn
+  const far = g.skip && kind === 'long' ? pillarAt(g, g.i + 2, t + TURN_MS) : null;
+  if (far && tip >= far.x && tip <= right(far)) kind = 'skip';
+  const ok = kind === 'perfect' || kind === 'land' || kind === 'skip';
+  // A moving pillar under a skipping stick stops there too, so it does not slide out from under it
   if (real.move && ok) { real.stopAt = t + TURN_MS; real.landX = nx.x; }
   g.stick = len; g.phase = 'walking';
   g.walk = {
-    t0: t + TURN_MS, from: restX(cur), to: ok ? restX(nx) : kind === 'short' ? right(cur) : tip, kind, tip, ok, done: false,
+    t0: t + TURN_MS, from: restX(cur), to: kind === 'skip' ? restX(far) : ok ? restX(nx) : kind === 'short' ? right(cur) : tip, kind, tip, ok, done: false,
   };
   return { kind, len, tip, offset: tip - center };
 }
@@ -157,7 +167,8 @@ const timeAt = (w, x) => w.t0 + (x - w.from) / RUN * 1000;
 /**
  * Moves the game on to moment `t` and says what happened, once the ninja is done running: `{ type: 'fall',
  * kind }` (the stick missed: it ran to the tip and fell) or `{ type: 'arrive', kind, gain, bonus, streak,
- * moving }` (it is on the next pillar: a point, and a perfect's bonus). Everything follows from the
+ * moving }` (it is on the next pillar: a point, and a perfect's bonus; or, a skip, on the one after: two
+ * points and +1). Everything follows from the
  * release's timestamp, so it does not matter how often it is called.
  */
 export function advance(g, t) {
@@ -171,19 +182,29 @@ export function advance(g, t) {
     out.push({ type: 'fall', kind: w.kind, lives: g.lives, over: g.lives === 0 });
     return out;
   }
+  const salto = w.kind === 'skip';
+  if (salto) {
+    // The pillar skipped stays where the stick found it
+    const mid = g.pillars[g.i + 1];
+    if (mid.landX != null) mid.x = mid.landX;
+    g.i++; g.bridges++;
+  }
   g.i++; g.bridges++;
   // The pillars after a moving one move with where it stopped, so the gaps stay as they were made
-  const now = g.pillars[g.i], delta = now.move ? now.landX - now.x : 0;
+  const now = g.pillars[g.i], delta = now.move && now.landX != null ? now.landX - now.x : 0;
   now.x += delta;
   if (delta) for (let k = g.i + 1; k < g.pillars.length; k++) g.pillars[k].x += delta;
   g.moveT0 = timeAt(w, w.to);
   let bonus = 0;
   if (w.kind === 'perfect') { g.streak++; g.perfects++; bonus = Math.min(g.streak, MAX_BONUS); g.bonus += bonus; } else g.streak = 0;
+  // A skip: the two bridges and a single +1, kept apart from the flags' bonus
+  if (salto) { g.skips++; bonus = SKIP_BONUS; }
   g.bestStreak = Math.max(g.bestStreak, g.streak);
-  g.score += 1 + bonus;
+  const gain = (salto ? 2 : 1) + bonus;
+  g.score += gain;
   g.kinds.push(w.kind);
   g.phase = 'ready'; g.stick = 0; g.held = 0;
-  out.push({ type: 'arrive', kind: w.kind, gain: 1 + bonus, bonus, streak: g.streak, moving: !!g.pillars[g.i].move });
+  out.push({ type: 'arrive', kind: w.kind, gain, bonus, streak: g.streak, moving: !!g.pillars[g.i].move });
   return out;
 }
 
@@ -232,7 +253,7 @@ export function holdFor(g, offset = 0, t = 0) {
 
 /** The share card's line: each bridge a 🎯 perfect or a 🟩, then how it ended; the last 20, ten to a line. */
 export function card(kinds) {
-  const last = kinds.slice(-20).map(k => ({ perfect: '🎯', land: '🟩', fall: '🕳️' }[k] || '🟩'));
+  const last = kinds.slice(-20).map(k => ({ perfect: '🎯', land: '🟩', skip: '⏭️', fall: '🕳️' }[k] || '🟩'));
   const rows = [];
   for (let i = 0; i < last.length; i += 10) rows.push(last.slice(i, i + 10).join(''));
   return rows.join('\n');
