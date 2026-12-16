@@ -42,14 +42,6 @@
       <p class="mo-lead">A party-games site for friends, built and run by <strong>one product lead</strong>, a few
         <strong>contributors</strong> and a <strong>team of AI agents</strong>. I don't write the code: I set the direction, make the calls and
         design the system that builds, tests and ships it.</p>
-      <div class="mo-stats">
-        <div><b data-stat="games">25+</b><span>games, in 3 languages</span></div>
-        <div><b data-stat="weeks">12</b><span>weeks from first commit</span></div>
-        <div><b data-stat="prs">1,729</b><span>changes merged (PRs), by <i data-stat="contributors">3</i> contributors</span></div>
-        <div><b data-stat="decisions">628</b><span>written decisions</span></div>
-        <div><b data-stat="tests">307</b><span>test files, plus browser scripts</span></div>
-        <div><b>Free</b><span>for players: no ads, no accounts</span></div>
-      </div>
       <a class="mo-next" href="#product">Next: The product <span aria-hidden="true">↓</span></a>
     </section>
 
@@ -114,18 +106,26 @@
     <section id="traction" class="mo-section">
       <p class="mo-kicker">Traction</p>
       <h2 class="display display--lg">No ads. It spreads by word of mouth</h2>
-      <p class="mo-lead">Not one cent on paid marketing: people arrive because a friend sent them the link.</p>
+      <p class="mo-lead">Not one cent on marketing: people arrive because a friend sent the link.</p>
       <div class="mo-stats">
+        <div><b data-traction="phonesAll">1,650+</b><span>different players since the start</span></div>
         <div><b data-traction="total">2,000+</b><span>games finished since September</span></div>
+        <div><b data-traction="topGame">🥷 Shinobi</b><span data-traction="topGameNote">the most played game: 400+ games finished</span></div>
+        <div><b data-traction="peak30">650+</b><span>different players in the best 30 days</span></div>
+        <div><b data-traction="peak7">250+</b><span>different players in the best week</span></div>
+        <div><b data-traction="peakDay">172</b><span>different players on the best day</span></div>
         <div><b data-traction="bestWeek">600+</b><span>games finished in the best week so far</span></div>
         <div><b data-traction="best">126</b><span>games finished on the best day so far</span></div>
-        <div><b data-traction="peak7">250+</b><span>different phones in the best week</span></div>
-        <div><b data-traction="peak30">650+</b><span>different phones in the best 30 days</span></div>
-        <div><b data-traction="peakDay">172</b><span>different phones on the best day</span></div>
-        <div><b data-traction="topGame">🥷 Shinobi</b><span data-traction="topGameNote">the most played game: 400+ games finished</span></div>
-        <div><b>$0</b><span>spent on ads</span></div>
       </div>
-      <p class="mo-sub mo-small">Counted by the site itself every day, up to <span data-traction="asOf">yesterday</span>. The best day, week and 30 days are records to date, not the latest figures. A phone is one browser. Games played on a single phone, without an online room, are counted only since 18 October, so the real total is higher.</p>
+      <div class="mo-stats mo-stats--6">
+        <div><b data-stat="games">25+</b><span>games, in 3 languages</span></div>
+        <div><b data-stat="weeks">12</b><span>weeks from first commit</span></div>
+        <div><b data-stat="prs">1,729</b><span>changes merged (PRs), by <i data-stat="contributors">3</i> contributors</span></div>
+        <div><b data-stat="decisions">628</b><span>written decisions</span></div>
+        <div><b data-stat="tests">307</b><span>test files, plus browser scripts</span></div>
+        <div><b>$0</b><span>spent on ads. Free to play, no accounts</span></div>
+      </div>
+      <p class="mo-sub mo-small">Counted by the site itself every day, up to <span data-traction="asOf">yesterday</span>. The best day, week and 30 days are records to date, not the latest figures. A player is one phone (one browser). Players, and games played on a single phone without an online room, are counted only since 18 October, so the real totals are higher.</p>
       <div class="mo-steps">
         <a class="mo-back" href="#play" aria-label="Back: See it played"><span aria-hidden="true">↑</span></a>
         <a class="mo-next" href="#panel">Next: The panel <span aria-hidden="true">↓</span></a>
@@ -455,7 +455,7 @@
       .then(({ ALL_GAMES }) => put('games', plus(ALL_GAMES.filter(g => g.available !== false && !g.oculto).length)))
       .catch(() => {});
     const REPO = 'ellokojavi/juegos-de-salon';
-    // Traction: the five totals the daily `traction` workflow writes to controls/traction (D-554)
+    // Traction: the totals the daily `traction` workflow writes to controls/traction (D-554)
     import('../assets/js/firebase-config.js')
       .then(({ firebaseConfig }) => json(`${firebaseConfig.databaseURL}/controls/traction.json`))
       .then(t => {
@@ -463,7 +463,7 @@
         const day = new Date(`${t.asOf}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
         const set = (k, v) => document.querySelectorAll(`[data-traction="${k}"]`).forEach(e => { e.textContent = v; });
         if (t.peakDay > 0) set('peakDay', t.peakDay.toLocaleString('en-US'));
-        ['total', 'bestWeek', 'peak7', 'peak30'].forEach(k => { if (t[k] > 0) set(k, plus(t[k])); });
+        ['phonesAll', 'total', 'bestWeek', 'peak7', 'peak30'].forEach(k => { if (t[k] > 0) set(k, plus(t[k])); });
         if (t.best > 0) set('best', t.best.toLocaleString('en-US'));
         set('asOf', day);
         // The most played game: its id, shown with the name and emoji the player reads

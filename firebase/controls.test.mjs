@@ -20,6 +20,8 @@ const tr = { total: 2010, week: 633, best: 126, bestDay: '2026-11-07', phones7: 
 assert.equal(w({ 'controls/traction': tr }), true, 'the totals and their date');
 assert.equal(w({ 'controls/traction': { ...tr, ids: 'x' } }), false, 'no other fields');
 assert.equal(w({ 'controls/traction': { ...tr, peakDay: 172, topGame: 'stick', topGameGames: 444 } }), true, 'the best day and the most played game');
+assert.equal(w({ 'controls/traction': { ...tr, phonesAll: 1655 } }), true, 'the players since the start');
+assert.equal(w({ 'controls/traction': { ...tr, phonesAll: -1 } }), false, 'not negative');
 assert.equal(w({ 'controls/traction': { ...tr, topGame: 'Not An Id!' } }), false, 'the top game is a game id');
 assert.equal(w({ 'controls/traction': { ...tr, week: -1 } }), false, 'counts are not negative');
 assert.equal(w({ 'controls/traction': { ...tr, asOf: '13/11' } }), false, 'days are full dates');

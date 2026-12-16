@@ -1747,6 +1747,7 @@
         "asOf": { ".validate": "newData.isString() && newData.val().matches(/^\\d{4}-\\d{2}-\\d{2}$/)" },
         "at": { ".validate": "newData.isNumber()" },
         "peakDay": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "phonesAll": { ".validate": "newData.isNumber() && newData.val() >= 0" },
         "topGame": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9-]{1,40}$/)" },
         "topGameGames": { ".validate": "newData.isNumber() && newData.val() >= 0" },
         "$other": { ".validate": false }
