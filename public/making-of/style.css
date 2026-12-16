@@ -27,17 +27,24 @@ main { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; paddin
 .mo-lead strong { color: var(--yellow); }
 .mo-sub { margin: 0; color: var(--muted); font-size: var(--fs-120); }
 
-/* The numbers, all in Traction: the players (4 by 2), then the build in one row of 6 (3 by 2 narrower),
-   so the section fits a projected laptop screen */
+/* The numbers, all in Traction, in three bands by what they count (the owner, 2026-12-16): players,
+   games finished and the build, each with its own colour on its title, numbers and borders.
+   The players and the games 4 in a row, the build 6 (3 by 2 narrower), so the section fits a projected laptop screen */
 .mo-hero { text-align: left; }
 .mo-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-12); }
-.mo-stats div { background: var(--glass); border: 2px solid var(--glass-border); border-radius: var(--r-16); padding: var(--s-12) var(--s-18); }
-.mo-stats b { display: block; font-family: var(--font-num); font-weight: 900; font-size: var(--fs-200); color: var(--yellow); line-height: 1.1; }
+.mo-stats div { background: var(--glass); border: 2px solid rgb(var(--band-rgb, var(--ink-rgb)) / 0.28); border-radius: var(--r-16); padding: var(--s-12) var(--s-18); }
+.mo-stats b { display: block; font-family: var(--font-num); font-weight: 900; font-size: var(--fs-200); color: var(--band, var(--yellow)); line-height: 1.1; }
 .mo-stats span { color: var(--muted); font-size: var(--fs-100); }
 .mo-stats--6 { grid-template-columns: repeat(6, 1fr); }
 .mo-stats--6 div { padding: var(--s-12) var(--s-14); }
 .mo-stats--6 b { font-size: var(--fs-160); }
 .mo-stats--6 span { display: block; font-size: var(--fs-90); line-height: 1.3; }
+.mo-bands { display: flex; flex-direction: column; gap: var(--s-16); }
+.mo-band { display: flex; flex-direction: column; gap: var(--s-6); }
+.mo-band--players { --band: var(--cyan); --band-rgb: var(--cyan-rgb); }
+.mo-band--games { --band: var(--yellow); --band-rgb: var(--yellow-rgb); }
+.mo-band--build { --band: var(--pink); --band-rgb: var(--pink-rgb); }
+.mo-band-title { margin: 0; color: var(--band); font-weight: 900; font-size: var(--fs-110); }
 /* The way on: a yellow button at the foot of every section, its arrow nudging down */
 .mo-next {
   align-self: center; display: inline-flex; align-items: center; gap: var(--s-8); margin-top: var(--s-12);
