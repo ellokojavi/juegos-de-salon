@@ -108,14 +108,14 @@
       <h2 class="display display--lg">No ads. It spreads by word of mouth</h2>
       <p class="mo-lead">Not one cent on marketing: people arrive because a friend sent the link.</p>
       <div class="mo-bands">
-      <div class="mo-band mo-band--players">
-        <p class="mo-band-title"><span aria-hidden="true">👥</span> Players</p>
-        <div class="mo-stats">
-          <div><b data-traction="phonesAll">1,650+</b><span>so far</span></div>
-          <div><b data-traction="peak30">650+</b><span>in the best 30 days</span></div>
-          <div><b data-traction="peak7">250+</b><span>in the best week</span></div>
-          <div><b data-traction="peakDay">172</b><span>on the best day</span></div>
-        </div>
+        <div class="mo-band mo-band--players">
+          <p class="mo-band-title"><span aria-hidden="true">👥</span> Players</p>
+          <div class="mo-stats">
+            <div><b data-traction="phonesAll">1,650+</b><span>so far</span></div>
+            <div><b data-traction="peak30">650+</b><span>in the best 30 days</span></div>
+            <div><b data-traction="peak7">250+</b><span>in the best week</span></div>
+            <div><b data-traction="peakDay">172</b><span>on the best day</span></div>
+          </div>
       </div>
       <div class="mo-band mo-band--games">
         <p class="mo-band-title"><span aria-hidden="true">🎮</span> Games finished</p>
@@ -123,7 +123,7 @@
           <div><b data-traction="total">2,000+</b><span>since September</span></div>
           <div><b data-traction="bestWeek">600+</b><span>in the best week</span></div>
           <div><b data-traction="best">126</b><span>on the best day</span></div>
-          <div><b data-traction="topGame">🥷 Shinobi</b><span data-traction="topGameNote">most played: 400+</span></div>
+          <div><b data-traction="topGame">🥷 Shinobi</b><span data-traction="topGameNote">most played: 400+ finished</span></div>
         </div>
       </div>
       <div class="mo-band mo-band--build">
@@ -135,8 +135,8 @@
           <div><b data-stat="decisions">628</b><span>written decisions</span></div>
           <div><b data-stat="tests">307</b><span>test files, plus browser scripts</span></div>
           <div><b>$0</b><span>spent on ads. Free to play, no accounts</span></div>
+          </div>
         </div>
-      </div>
       </div>
       <p class="mo-sub mo-small">Counted by the site every day, up to <span data-traction="asOf">yesterday</span>. The best day, week and 30 days are records to date. A player is one phone (one browser); players and games on a single phone are counted only since 18 October, so the real totals are higher.</p>
       <div class="mo-steps">
@@ -484,7 +484,7 @@
           const g = ALL_GAMES.find(x => x.id === t.topGame);
           if (!g) return;
           set('topGame', `${g.emoji || ''} ${g.name?.en || g.name?.es || g.name || g.id}`.trim());
-          set('topGameNote', `most played: ${plus(t.topGameGames)}`);
+          set('topGameNote', `most played: ${plus(t.topGameGames)} finished`);
         }).catch(() => {});
       }).catch(() => {});
     json(`https://api.github.com/repos/${REPO}/git/trees/main?recursive=1`).then(({ tree }) => {
