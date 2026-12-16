@@ -20,7 +20,7 @@ import TEXTOS from './texts.js';
 import { onScreen } from '../../../assets/js/on-screen.js';
 import {
   newGame, pillarAt, current, next, press, release, suspend, advance, pause, walkEnd,
-  holdFor, revive, puntaje, tarjeta, PERFECT, MAX_BONUS, LIVES,
+  holdFor, revive, puntaje, tarjeta, PERFECT, MAX_BONUS, LIVES, SKIP_BONUS, GROW,
 } from './engine.js';
 import { CAIDA_MS, RESCATE_MS, escena, momento, ligero } from './scene.js';
 import { flag, flagGuess } from '../../../assets/js/flags.js';
@@ -42,7 +42,7 @@ const previaDe = j => {
 
 /** What a finished run keeps: enough for the result, the breakdown and the card. */
 const estadoDe = (g, ms) => ({
-  fin: true, score: g.score, bridges: g.bridges, perfects: g.perfects, bonus: g.bonus,
+  fin: true, score: g.score, bridges: g.bridges, perfects: g.perfects, bonus: g.bonus, ...(g.skips ? { skips: g.skips } : {}),
   bestStreak: g.bestStreak, kinds: [...g.kinds], ms: Math.round(ms) || 0,
 });
 
@@ -130,7 +130,9 @@ export function montar(raiz, ctx) {
   if (previa) { ctx.pararReloj?.(previa); fin(previa); return; }
 
   const vidasTotal = Math.max(1, p.vidas | 0 || LIVES);
-  const g = newGame(p.semilla ?? 1, performance.now(), vidasTotal);
+  // The secret skip (lab: #seccion-shinobi-skip): a stick onto the pillar after the next one
+  const g = newGame(p.semilla ?? 1, performance.now(), vidasTotal, { skip: flagGuess('shinobi-skip') });
+  flag('shinobi-skip').then(on => { g.skip = !!on; }).catch(() => {});
   const S = { g, fin: false, pausa: 0, dormido: false, logros: new Set(), activo: 0, desde: performance.now(), despertar: null };
   const quieto = QUIETO();
 
@@ -212,8 +214,9 @@ export function montar(raiz, ctx) {
     if (e.moving) marcarMovil();
     marcador.textContent = String(g.score);
     marcador.classList.remove('sn-salta'); void marcador.offsetWidth; marcador.classList.add('sn-salta');
-    sc.llegar(g, x0, len, e.kind === 'perfect');
-    if (e.kind === 'perfect') {
+    sc.llegar(g, x0, len, e.kind === 'perfect' || e.kind === 'skip');
+    if (e.kind === 'skip') sc.puntos(current(g).x + current(g).w / 2, `+${e.gain}`, '#2ee6d6');
+    else if (e.kind === 'perfect') {
       sc.puntos(current(g).x + current(g).w / 2, `+${e.gain}`, '#ffd23f');
       celebrar('primero');
       if (e.moving) celebrar('movil');
@@ -340,6 +343,13 @@ export function montar(raiz, ctx) {
           rachaChip(n);
           escenario.classList.remove('sn-pulso'); void escenario.offsetWidth; escenario.classList.add('sn-pulso');
           if (n >= MAX_BONUS && !quieto) confetti({ count: 50, duration: 900 });
+        } else if (w.kind === 'skip') {
+          // The secret skip: its own burst and cheer, worth a single +1 (engine.js SKIP_BONUS)
+          sc.salto(w.tip);
+          SFX.reveal?.(); vibrate([10, 30, 10, 30, 20]);
+          decir(el('span', {}, el('span', { class: 'rainbow' }, T.snSkip), el('small', { class: 'sn-quedan' }, fmt(T.snSkipSub, { b: SKIP_BONUS }))), 'sn-brilla');
+          rachaChip(0);
+          escenario.classList.remove('sn-pulso'); void escenario.offsetWidth; escenario.classList.add('sn-pulso');
         } else if (w.kind === 'land') { sc.toque(w.tip); SFX.tap(); vibrate(8); rachaChip(0); }
       }
       const x0 = current(g).x + current(g).w, len = g.stick;
@@ -364,6 +374,8 @@ export function montar(raiz, ctx) {
   globalThis.__stick = {
     S, g, presionar, soltar, pausar,
     sostener: (off = 0, t = performance.now()) => holdFor(g, off, t),
+    // The hold for a skip: the tip on the center of the pillar after the next (it stands still while it waits)
+    sostenerSalto: (t = performance.now()) => { const c = current(g), f = pillarAt(g, g.i + 2, t); return Math.max(0, (f.x + f.w / 2 - c.x - c.w) / GROW * 1000); },
     fin: () => walkEnd(g),
     columna: k => pillarAt(g, k, performance.now()),
   };
@@ -382,6 +394,8 @@ export function desglose(e, { T, fmt }) {
     n === 0 ? T.snBdBridges0 : n === 1 ? T.snBdBridges1 : fmt(T.snBdBridges, { n }),
     f === 0 ? T.snBdFlags0 : f === 1 ? fmt(T.snBdFlags1, { b }) : fmt(T.snBdFlags, { n: f, b }),
   ];
+  const k = e.skips | 0;
+  if (k) lineas.push(k === 1 ? fmt(T.snBdSkips1, { b: k * SKIP_BONUS }) : fmt(T.snBdSkips, { n: k, b: k * SKIP_BONUS }));
   if ((e.bestStreak | 0) > 1) lineas.push(fmt(T.snBdStreak, { n: e.bestStreak }));
   return lineas;
 }
