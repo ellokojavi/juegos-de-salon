@@ -31,13 +31,13 @@ const MIN_BOX = 12;
 
 const T = {
   es: { button: '📝 Nota de prueba', title: '📝 Nota de prueba', hint: 'Arrastra sobre la captura para marcar la zona.', noShot: 'No se pudo tomar la captura. La nota va igual.',
-    ph: '¿Qué viste? ¿Qué cambiarías?', send: 'Enviar', sending: 'Enviando…', cancel: 'Cancelar', clear: 'Borrar la zona', empty: 'Escribe la nota primero.',
+    ph: '¿Qué viste? ¿Qué cambiarías?', send: 'Enviar', sending: 'Enviando…', cancel: 'Cancelar', clear: 'Borrar la zona', marked: 'Zona marcada.', empty: 'Escribe la nota primero.',
     sent: '✅ Nota enviada', error: 'No se pudo enviar. Revisa la conexión y vuelve a intentar.', noKey: 'Este celular no tiene tu llave de tester guardada: abre tu enlace de tester y vuelve a intentar.' },
-  en: { button: '📝 Test note', title: '📝 Test note', hint: 'Drag over the picture to mark the area.', noShot: 'The picture could not be taken. The note goes anyway.',
-    ph: 'What did you see? What would you change?', send: 'Send', sending: 'Sending…', cancel: 'Cancel', clear: 'Clear the area', empty: 'Write the note first.',
-    sent: '✅ Note sent', error: 'It could not be sent. Check the connection and try again.', noKey: 'This phone does not have your tester key saved: open your tester link and try again.' },
-  pt: { button: '📝 Nota de teste', title: '📝 Nota de teste', hint: 'Arraste sobre a captura para marcar a área.', noShot: 'Não foi possível tirar a captura. A nota vai assim mesmo.',
-    ph: 'O que você viu? O que mudaria?', send: 'Enviar', sending: 'Enviando…', cancel: 'Cancelar', clear: 'Apagar a área', empty: 'Escreva a nota primeiro.',
+  en: { button: '📝 Test note', title: '📝 Test note', hint: 'Drag over the picture to mark the area.', noShot: 'The picture could not be taken. You can still send the note.',
+    ph: 'What did you see? What would you change?', send: 'Send', sending: 'Sending…', cancel: 'Cancel', clear: 'Clear the area', marked: 'Area marked.', empty: 'Write the note first.',
+    sent: '✅ Note sent', error: 'Could not send it. Check the connection and try again.', noKey: 'This phone does not have your tester key saved: open your tester link and try again.' },
+  pt: { button: '📝 Nota de teste', title: '📝 Nota de teste', hint: 'Arraste sobre a captura para marcar a área.', noShot: 'Não foi possível tirar a captura. Você pode enviar a nota mesmo assim.',
+    ph: 'O que você viu? O que mudaria?', send: 'Enviar', sending: 'Enviando…', cancel: 'Cancelar', clear: 'Apagar a área', marked: 'Área marcada.', empty: 'Escreva a nota primeiro.',
     sent: '✅ Nota enviada', error: 'Não foi possível enviar. Verifique a conexão e tente de novo.', noKey: 'Este celular não tem sua chave de tester salva: abra seu link de tester e tente de novo.' },
 };
 export const NOTE_TEXTS = T;
@@ -49,7 +49,8 @@ const CSS = `
 .tn-shot img { display: block; max-width: 100%; max-height: 42dvh; width: auto; height: auto; pointer-events: none; }
 .tn-box { position: absolute; border: 3px solid var(--yellow); border-radius: var(--r-8); box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.45); pointer-events: none; }
 .tn-box[hidden] { display: none; }
-.tn-fila { display: flex; justify-content: space-between; align-items: center; gap: var(--s-8); }
+.tn-fila { display: flex; justify-content: space-between; align-items: center; gap: var(--s-8); min-height: 3.2em; }
+.tn-fila p { margin: 0; }
 .tn-fila .btn { flex: none; width: auto; white-space: nowrap; }
 .tn-fila .btn[hidden] { display: none; }
 `;
@@ -234,15 +235,18 @@ export async function openNote({ lang = (document.documentElement.lang || 'es').
   const img = canvas ? el('img', { src: canvas.toDataURL('image/jpeg', 0.85), alt: '' }) : null;
   const mark = el('div', { class: 'tn-box', hidden: true });
   const shot = img ? el('div', { class: 'tn-shot', id: 'tn-shot' }, img, mark) : null;
-  const clear = el('button', { type: 'button', class: 'btn btn--ghost btn--sm', id: 'tn-clear', hidden: true, onClick: () => { box = null; mark.hidden = true; clear.hidden = true; } }, t.clear);
-  const text = el('textarea', { class: 'labs-texto', id: 'tn-text', maxlength: '1000', rows: '3', placeholder: t.ph, 'aria-label': t.title });
+  const clear = el('button', { type: 'button', class: 'btn btn--ghost btn--sm', id: 'tn-clear', hidden: true, onClick: () => { box = null; mark.hidden = true; marked(false); } }, t.clear);
+  // Once an area is marked, the hint gives way to «Zona marcada.» and the way to clear it: the row keeps its height
+  const hint = el('p', { class: 'muted', id: 'tn-hint' }, img ? t.hint : t.noShot);
+  const marked = on => { hint.textContent = on ? t.marked : t.hint; clear.hidden = !on; };
+  const text = el('textarea', { class: 'labs-texto', id: 'tn-text', maxlength: '1000', rows: '3', placeholder: t.ph, 'aria-label': t.ph });
   const err = el('div', { class: 'labs-error', role: 'alert' });
   const sendBtn = el('button', { type: 'button', class: 'btn btn--yellow', id: 'tn-send' }, t.send);
   const close = () => { capa.remove(); open = false; };
   const panel = el('div', { class: 'hoja', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'tn-title', id: 'tn-hoja' },
     el('div', { class: 'hoja-asa', 'aria-hidden': 'true' }),
     el('div', { class: 'hoja-cabeza' }, el('h3', { id: 'tn-title' }, t.title)),
-    el('div', { class: 'tn-fila' }, el('p', { class: 'muted' }, img ? t.hint : t.noShot), clear),
+    el('div', { class: 'tn-fila' }, hint, clear),
     ...(shot ? [shot] : []),
     text, err,
     el('div', { class: 'btn-row' }, sendBtn, el('button', { type: 'button', class: 'btn btn--ghost', id: 'tn-cancel', onClick: close }, t.cancel)));
@@ -254,7 +258,7 @@ export async function openNote({ lang = (document.documentElement.lang || 'es').
     const draw = b => { mark.hidden = !b; if (b) Object.assign(mark.style, { left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` }); };
     shot.addEventListener('pointerdown', e => { from = at(e); shot.setPointerCapture?.(e.pointerId); e.preventDefault(); });
     shot.addEventListener('pointermove', e => { if (!from) return; const p = at(e); draw(boxFrom(from, p, p.w, p.h)); });
-    const end = e => { if (!from) return; const p = at(e); const b = boxFrom(from, p, p.w, p.h); from = null; if (b) { box = b; clear.hidden = false; } draw(box); };
+    const end = e => { if (!from) return; const p = at(e); const b = boxFrom(from, p, p.w, p.h); from = null; if (b) { box = b; marked(true); } draw(box); };
     shot.addEventListener('pointerup', end);
     shot.addEventListener('pointercancel', () => { from = null; draw(box); });
   }

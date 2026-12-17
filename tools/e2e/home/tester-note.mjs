@@ -46,6 +46,8 @@ for (const width of [390, 320]) {
   const r = JSON.parse(await ev(`JSON.stringify(document.getElementById('tn-shot').getBoundingClientRect())`));
   await b.drag(r.left + r.width * 0.2, r.top + r.height * 0.1, r.left + r.width * 0.7, r.top + r.height * 0.3);
   ok(await ev(`!document.querySelector('.tn-box').hidden && !!document.getElementById('tn-clear').offsetHeight`), `${width}: a drag marks the area, and «Borrar la zona» shows`);
+  ok(await ev(`document.getElementById('tn-hint').textContent === 'Zona marcada.'`), `${width}: the hint gives way to «Zona marcada.»`);
+  { const top = await ev(`document.getElementById('tn-shot').getBoundingClientRect().top`); ok(Math.abs(top - r.top) < 2, `${width}: marking an area does not move the picture (${r.top} → ${top})`); }
   await b.shot(`${width}-3-area`);
   await ev(`document.getElementById('tn-clear').click()`); await sleep(100);
   ok(await ev(`document.querySelector('.tn-box').hidden`), `${width}: «Borrar la zona» clears it`);
