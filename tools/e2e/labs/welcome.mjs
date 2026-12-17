@@ -51,6 +51,8 @@ for (const [w, h] of [[390, 760], [502, 1010], [320, 568]]) {
   await b.shot(`welcome-2-kind-${w}`);
   await click('.welcome-opcion:nth-child(2)');
   await sleep(700);
+  // Without WebGL the dice is a flat icon and the game shows at once (welcome.js's fallback): say so, not «it did not roll»
+  ok(await ev(`!document.querySelector('.welcome-dado .azar-sin-3d')`), 'the browser draws the 3D dice (WebGL; on a machine with no GPU cdp.mjs needs --enable-unsafe-swiftshader)');
   ok(await ev(`!!document.querySelector('.welcome-dado') && !document.querySelector('.welcome-resultado.listo')`), 'the dice rolls before the game shows');
   ok(await b.until(`document.querySelector('.welcome-resultado.listo')`, 5000), 'the dice stops on a game');
   await b.settle(1200);

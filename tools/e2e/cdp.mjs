@@ -122,7 +122,10 @@ export async function launch({ port: requested, dir, out, width = 390, height = 
   for (const d of ['Cache', 'Code Cache', 'Service Worker']) rmSync(`${dir}/Default/${d}`, { recursive: true, force: true });
   // The browser in Spanish, like a player in Chile: with the flag browser-lang on, a first visit follows
   // navigator.languages (D-536); `--accept-lang` sets it from the first page, `--lang` does not on Linux
-  const chrome = spawn(CHROME, ['--headless=new', '--accept-lang=es-CL,es', `--remote-debugging-port=${fixed}`, `--window-size=${width},${height + 60}`, '--hide-scrollbars', '--no-first-run', `--user-data-dir=${dir}`, 'about:blank'], { stdio: 'ignore' });
+  // WebGL on a machine with no GPU (the GitHub runner): Chrome no longer falls back to its software renderer by
+  // itself, so the 3D dice (dado3d.js) showed a flat icon and labs/welcome.mjs's roll failed on CI only (#2356).
+  // With a GPU (the Mac mini) the flag changes nothing
+  const chrome = spawn(CHROME, ['--headless=new', '--enable-unsafe-swiftshader', '--accept-lang=es-CL,es', `--remote-debugging-port=${fixed}`, `--window-size=${width},${height + 60}`, '--hide-scrollbars', '--no-first-run', `--user-data-dir=${dir}`, 'about:blank'], { stdio: 'ignore' });
   alive.add(chrome);
   profiles.set(chrome, { dir, out });
   let exited = false;
