@@ -1,15 +1,8 @@
 {
-  "checkedUpTo": "a828e3124b5192120589eb8a320dbdbdcb6f4f38",
+  "checkedUpTo": "ab50a70b86e1c4b8922a878696249b40fbe5ae96",
   "pending": [],
   "known": [],
   "rounds": [
-    {
-      "date": "2026-10-12",
-      "from": "8cc5d6d3735f967c685b7f3e5ae9c9f737c5c3cc",
-      "to": "af149b128a9ca2980cdbce94218f5136dae4e383",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/354",
-      "pending": []
-    },
     {
       "date": "2026-10-13",
       "from": "af149b128a9ca2980cdbce94218f5136dae4e383",
@@ -633,6 +626,20 @@
         "2347": "docs/games/",
         "2348": "docs/games/stick.md",
         "2349": "docs/OFFLINE.md"
+      }
+    },
+    {
+      "date": "2026-12-17",
+      "from": "a828e3124b5192120589eb8a320dbdbdcb6f4f38",
+      "to": "ab50a70b86e1c4b8922a878696249b40fbe5ae96",
+      "pr": null,
+      "pending": [],
+      "compared": {
+        "2351": "none",
+        "2352": "none",
+        "2354": "docs/games/cup.md",
+        "2355": "docs/games/cup.md",
+        "2356": "docs/AGENTS.md"
       }
     }
   ],
