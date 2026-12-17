@@ -917,6 +917,23 @@ export function podioDecidido(L, yo, now) {
 }
 
 /**
+ * Which days the position chart's axis names (D1, D2…): every day while the labels fit, else every
+ * other one (or every third…), always the first and the last, and never a label touching the last.
+ * `paso` is the px between two days, `ancho` the px the widest label needs.
+ */
+export function axisDays(days, paso, ancho) {
+  if (days <= 1) return [1];
+  const s = Math.max(1, Math.ceil(ancho / Math.max(paso, 0.001)));
+  const dias = [];
+  for (let k = 1; k <= days; k += s) dias.push(k);
+  if (dias.at(-1) !== days) {
+    if (dias.length > 1 && (days - dias.at(-1)) * paso < ancho) dias.pop();
+    dias.push(days);
+  }
+  return dias;
+}
+
+/**
  * Cómo fue cambiando la tabla, día por día, tal como la ve `yo`: el lugar de cada jugador
  * después de cada día que ya puede ver (los que jugó o los cerrados). Para el gráfico de
  * progreso del tablero. Devuelve { dias: [1, 2, …], filas: [{ pid, name, lugares: [..] }] }.

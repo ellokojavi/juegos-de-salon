@@ -10,12 +10,20 @@ import {
   fuera, enRiesgo, AUSENCIAS, cerrarEn, conCierre, cerradaAntes, anulado, puedeCerrar, VARIANTES, diaDeCal, entradaCal, varianteDelDia, calendario, NEW_RULES, newRulesOn, withNewRules,
   semanaAlAzar, ESTILOS_SEMANA, tieneFinal, SIN_FINAL, esFinal,
   TRIO, findeAlAzar, findeAbierto, FINDE_HASTA, rondasDelDia, estadoEnLista, recorteLista, podioDecidido,
-  finalByPlaces, FINAL_PLACES_FROM, readRounds,
+  finalByPlaces, FINAL_PLACES_FROM, readRounds, axisDays,
 } from './engine.js';
 import { JUEGOS_COPA } from './rules.js';
 
 let n = 0;
 const test = (name, fn) => { fn(); n++; };
+
+test('the chart axis names only the days that fit, always the first and the last', () => {
+  assert.deepEqual(axisDays(7, 34, 22), [1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(axisDays(14, 202 / 13, 22), [1, 3, 5, 7, 9, 11, 14]);
+  assert.deepEqual(axisDays(15, 202 / 14, 22), [1, 3, 5, 7, 9, 11, 13, 15]);
+  assert.deepEqual(axisDays(1, 0, 22), [1]);
+  assert.deepEqual(axisDays(2, 5, 22), [1, 2]);
+});
 const H = 60 * 60 * 1000;
 
 test('variants (D-331): a day is `id` or `id:variant`, and the default one is written bare', () => {
