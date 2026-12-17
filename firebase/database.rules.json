@@ -1848,6 +1848,70 @@
         }
       }
     },
+    "testerNotes": {
+      ".read": "auth != null && auth.uid === 'TrNylkeOFXNhnTPWAApebKvbI3F2'",
+      ".indexOn": [
+        "at"
+      ],
+      "$id": {
+        ".write": "(!data.exists() && newData.child('k').isString() && newData.child('k').val().matches(/^[0-9a-f]{64}$/) && root.child('labsLlaves').child(newData.child('k').val()).exists()) || (auth != null && auth.uid === 'TrNylkeOFXNhnTPWAApebKvbI3F2')",
+        ".validate": "$id.matches(/^[0-9]{13}-[a-z0-9]{4}$/) && newData.hasChildren(['texto', 'k', 'ctx', 'at'])",
+        "texto": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 1000"
+        },
+        "k": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{64}$/)"
+        },
+        "tester": {
+          ".validate": "newData.isString() && newData.val().length <= 24"
+        },
+        "ctx": {
+          ".validate": "newData.isString() && newData.val().length <= 4000"
+        },
+        "v": {
+          ".validate": "newData.isString() && newData.val().length <= 16"
+        },
+        "img": {
+          ".validate": "newData.isString() && newData.val().beginsWith('data:image/jpeg;base64,') && newData.val().length <= 700000"
+        },
+        "area": {
+          ".validate": "newData.isString() && newData.val().beginsWith('data:image/jpeg;base64,') && newData.val().length <= 700000"
+        },
+        "box": {
+          ".validate": "newData.hasChildren(['x', 'y', 'w', 'h'])",
+          "x": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+          },
+          "y": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+          },
+          "w": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+          },
+          "h": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "at": {
+          ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() : newData.val() === now)"
+        },
+        "done": {
+          ".validate": "newData.isNumber()"
+        },
+        "result": {
+          ".validate": "newData.isString() && newData.val().length <= 500"
+        },
+        "pr": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
     "driftTimes": {
       ".write": "auth != null && auth.uid === 'TrNylkeOFXNhnTPWAApebKvbI3F2'",
       "$k": {

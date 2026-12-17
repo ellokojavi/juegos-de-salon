@@ -50,7 +50,7 @@ const CSS = `
 .tr-tab-wrap { position: relative; flex: none; }
 .tr-punto { position: absolute; top: -4px; left: -4px; z-index: 1; width: 13px; height: 13px; border-radius: 999px; background: var(--red); border: 2px solid var(--bg1); box-shadow: 0 0 8px rgba(224,36,60,0.8); pointer-events: none; }
 /* Hidden while a game is played (back-guard.js marks it), unless the screen has a test control */
-html[data-en-juego] .tr:not(.con-ctx), body.jugando .tr:not(.con-ctx) { display: none; }
+html[data-en-juego] .tr:not(.con-ctx):not(.con-nota), body.jugando .tr:not(.con-ctx):not(.con-nota) { display: none; }
 .tr:not(.con-ctx) .tr-punto, .tr:not(.con-ctx) .tr-ctx { display: none; }
 .tr-tab:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
 @keyframes tr-iri { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
@@ -74,14 +74,14 @@ html[data-en-juego] .tr:not(.con-ctx), body.jugando .tr:not(.con-ctx) { display:
 .tr-pin { position: relative; flex: none; width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--glass-border); background: transparent; font-size: 1rem; line-height: 1; cursor: pointer; opacity: 0.45; filter: grayscale(1); }
 .tr-pin::before { content: ''; position: absolute; inset: -4px; }
 .tr-pin.on { opacity: 1; filter: none; background: var(--glass); border-color: var(--yellow); }
-.tr-pin:focus-visible, .tr-back:focus-visible, .tr-all:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
-.tr-all, .tr-back { background: none; border: 0; padding: 0; color: var(--cyan); font: 900 1rem var(--font-body); min-height: 44px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; text-align: left; }
+.tr-pin:focus-visible, .tr-back:focus-visible, .tr-all:focus-visible, .tr-note:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.tr-all, .tr-back, .tr-note { background: none; border: 0; padding: 0; color: var(--cyan); font: 900 1rem var(--font-body); min-height: 44px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; text-align: left; }
 .tr-hint { color: var(--muted); font-size: 0.8rem; line-height: 1.3; margin: 0; }
 /* First view: only what is pinned or changed, the way to every experiment, the screen's control */
 .tr:not(.v2) .tr-flags .toggle-row:not(.fijo):not(.cambiado), .tr:not(.v2) .tr-pin, .tr:not(.v2) .tr-back, .tr:not(.v2) .tr-hint--v2 { display: none; }
 /* Second view: every row with its 📌, wider so the pin and the switch fit beside the name */
 .tr.v2 .tr-panel { width: min(300px, calc(100vw - 60px)); }
-.tr.v2 .tr-labs, .tr.v2 .tr-all, .tr.v2 .tr-ctx, .tr.v2 .tr-flags > small, .tr.v2 .tr-hint--empty { display: none; }
+.tr.v2 .tr-labs, .tr.v2 .tr-note, .tr.v2 .tr-all, .tr.v2 .tr-ctx, .tr.v2 .tr-flags > small, .tr.v2 .tr-hint--empty { display: none; }
 .tr.v2 .tr-flags { border-top: 0; padding-top: 0; }
 .tr-flags .toggle-row--sub { margin-left: var(--s-16); }
 .tr-flags .txt small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -166,6 +166,7 @@ export function testerRibbon({ lang = 'es', labsUrl = new URL('../../labs/', imp
   views(list);
   offlineSwitch(list);
   labSwitches(list);
+  noteRow(panel, lang);
   addEventListener('resize', placeSoon);
   addEventListener('scroll', placeSoon, { passive: true });
   // The version: the fresh address off the bar, then is a newer one live? Now, on opening, and back on screen
@@ -175,6 +176,21 @@ export function testerRibbon({ lang = 'es', labsUrl = new URL('../../labs/', imp
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
   document.fonts?.ready.then(place);
   return ribbon;
+}
+
+/**
+ * The tester note (flag `tester-note`): «📝 Nota de prueba» under Labs takes the screen and opens the
+ * note's sheet (tester-note.js). While it is on, the folded tab stays on screen while a game is played
+ * too, since that is where a note is taken. lab: #seccion-tester-note
+ */
+export async function noteRow(panel, lang = 'es', { isOn = () => import('./flags.js').then(m => m.flag('tester-note')) } = {}) {
+  if (!panel || !(await isOn().catch(() => false))) return null;
+  const { noteButton, watchErrors } = await import('./tester-note.js');
+  watchErrors();
+  const b = noteButton(lang, () => foldTesterRibbon());
+  panel.querySelector('.tr-labs')?.after(b);
+  ribbon?.classList.add('con-nota');
+  return b;
 }
 
 /** The version row: the way to the live one (or that this is it), this page's release and what made it. */
