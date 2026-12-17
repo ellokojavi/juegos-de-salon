@@ -384,6 +384,16 @@ finished loads, loads with a failure, and the first 8 hex of each key's SHA-256.
 time (`public/assets/js/lab-usage.js`); only the owner reads. `flagsListas/<flag>` is the verdict
 `tools/agents/lab-ready.mjs check` writes for the /labs/ card; owner only. Checked by `firebase/lab-ready.test.mjs`.
 
+## Tester notes (`testerNotes`, lab flag `tester-note`)
+
+`testerNotes/<id>` (`id` = the time in ms, a dash and four lowercase letters or digits) = `{ texto, k, ctx, at, v?, tester?, img?, area?, box? }`:
+a note a tester sent from the «T» tab (`public/assets/js/tester-note.js`). Written once, signed out, only when
+`k` (the SHA-256 of the sender's lab key, 64 hex) is a key in `labsLlaves/`: knowing the hash means holding the key.
+`texto` up to 1000, `ctx` (the page's state as JSON) up to 4000, `img` and `area` JPEG data URLs up to 700,000
+characters each, `box` `{ x, y, w, h }` as fractions 0–1 of the picture, `at` the server time. Only the owner reads
+them and writes `done`, `result` (up to 500) and `pr` (`node tools/agents/tester-notes.mjs done`), or deletes one.
+Checked by `firebase/tester-notes.test.mjs`.
+
 ## How the profile is used (`perfilUso`, D-615)
 
 `perfilUso/<jid>/<YYYY-MM-DD>` = `{ v, b, r, s, p, o, w, i, c }`: on that Pacific date, a signed-in player's

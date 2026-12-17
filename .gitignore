@@ -18,3 +18,6 @@ __pycache__/
 marketing/**/*.mp4
 marketing/**/*.mov
 marketing/**/*.webm
+
+# Tester notes pulled by tools/agents/tester-notes.mjs (pictures of the screen; never committed)
+.tester-notes/

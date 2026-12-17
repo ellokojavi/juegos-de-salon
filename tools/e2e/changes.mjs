@@ -18,6 +18,8 @@ const NO_BROWSER = [
   r => r.startsWith('.github/') && r !== '.github/workflows/e2e.yml',
   // How long each script took: it only sorts the scripts into groups, it checks nothing (D-428)
   r => r === 'tools/e2e/durations.json',
+  // What git leaves out: no page loads it, and a file it hid would show as its own change
+  r => r === '.gitignore',
 ];
 
 /** true if the list is not empty and nothing in it reaches the browser. */
