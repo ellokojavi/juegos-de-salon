@@ -853,11 +853,13 @@
       const direct = () => import('./assets/js/flags.js').then(({ flag }) => flag('home-carousels-sheet')).then(sheet => !sheet).catch(() => true);
       // The sub-flag goes in as a promise: the rows do not wait for its read from Firebase
       const draw = () => import('./assets/js/home-carousels.js').then(m => m.drawCarousels({ lang, T, games: JUEGOS_PORTADA, tap: () => SFX.tap(), openSlug: shared ? slug : null, direct: direct() }));
+      // Rows that could not be drawn (their module or sheet never arrived) leave the list in their place
+      const toList = () => document.documentElement.classList.remove('carousels');
       const drawn = document.documentElement.classList.contains('carousels') ? draw() : null;
-      drawn?.catch(() => document.documentElement.classList.remove('carousels'));
+      drawn?.catch(toList);
       import('./assets/js/flags.js').then(({ flag }) => flag('home-carousels')).then(async on => {
         try { if (on) localStorage.setItem(HINT, '1'); else localStorage.removeItem(HINT); } catch (_) { /* decided again on the next visit */ }
-        if (on && !drawn) await draw();
+        if (on && !drawn) await draw().catch(toList);
         if (!on && drawn) (await drawn).remove();
         if (!on && shared) location.replace(shared.path + (param('test') !== null ? '?test' : ''));
       }).catch(() => {});

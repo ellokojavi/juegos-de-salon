@@ -118,7 +118,12 @@ export async function drawCarousels({ lang, T, games, tap = () => {}, doc = docu
   root.classList.add('carousels');
   // A filter kept in the link hid Uno al día's card: with no filters there is nothing to filter
   root.classList.remove('filtrado');
-  await loadCss(new URL('../css/home-carousels.css', import.meta.url).href);
+  // Without its sheet the rows are bare buttons in a column (a friend's phone on a weak signal, 2026-12-17):
+  // the caller puts the list back instead
+  if (!(await loadCss(new URL('../css/home-carousels.css', import.meta.url).href))) {
+    root.classList.remove('carousels');
+    throw new Error('home-carousels.css did not load');
+  }
 
   const titleOf = id => shelfTitle(id, lang, T);
   const unit = g => (g.durationUnit ? pickLang(g.durationUnit, lang) : T.minutes);
