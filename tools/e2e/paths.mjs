@@ -317,6 +317,8 @@ export const PATHS = {
     crowd: [`location.href='/cup/?test&demo=crowd'`, `1`, `1`, `document.querySelector('.tabla.con-cambio')?.scrollIntoView({ block: 'start' })`],
     'crowd-14': [`location.href='/cup/?test&demo=crowd-14'`, `1`, `1`, `document.querySelector('.tabla.con-cambio')?.scrollIntoView({ block: 'start' })`],
     'crowd-graph': [`location.href='/cup/?test&demo=crowd'`, `1`, `1`, `document.querySelector('.grafico')?.scrollIntoView({ block: 'start' })`],
+    // A 14-day cup: the positions chart names every other day (D1 D3 … D14)
+    'long-graph': [`location.href='/cup/?test&demo=long'`, `1`, `1`, `document.querySelector('.grafico')?.scrollIntoView({ block: 'start' })`],
     'wild-today': [`location.href='/cup/?test&demo=last-day'`, `1`, `1`, `document.getElementById('comodin-hoy')?.scrollIntoView({ block: 'center' })`],
     'wild-today-cover': [`location.href='/cup/?test&demo=last-day'`, `1`, `1`, `document.querySelector('button[data-dia]').click()`, `1`, `document.getElementById('btn-empezar')?.scrollIntoView({ block: 'end' })`],
     'wild-today-three': [`location.href='/cup/?test&demo=last-day-three'`, `1`, `1`, `document.getElementById('comodin-hoy')?.scrollIntoView({ block: 'center' })`],
