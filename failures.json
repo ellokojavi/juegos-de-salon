@@ -9372,6 +9372,19 @@
         "stat": "1 file(s) +2 −1: tools/e2e/cup/tournament.mjs"
       },
       "flaky": false
+    },
+    {
+      "run": 49984848763,
+      "check": "end-to-end",
+      "pr": 2356,
+      "branch": "tester-note",
+      "commit": "1216a1e18d13cb6f8cb9b858e9d0d7131ff29db3",
+      "test": "labs/welcome.mjs",
+      "error": "✗ the dice rolls before the game shows",
+      "signature": "f9da040831",
+      "date": "2026-12-17T05:49:32.647Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
