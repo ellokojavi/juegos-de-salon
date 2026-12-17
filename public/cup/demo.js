@@ -109,8 +109,8 @@ export const ESCENAS = {
   crowd: { inicio: 4, jugadores: 20, jugaron: 4, yo: 'javi02', pantalla: 'tablero', fuerza: CROWD },
   // The longest cup (14 days) with 20 players, eight days played: the table's day blocks at their widest
   'crowd-14': { inicio: 8, jugadores: 20, jugaron: 8, yo: 'javi02', pantalla: 'tablero', cal: ['loteo', 'donde', 'microgames', 'tango', 'desenredo', 'agentes', 'rutas', 'linea', 'stick', 'numero', 'puentes', 'pintaminas', 'letras', 'final'], fuerza: CROWD_14 },
-  // A 14-day cup of seven, six days played: the position chart's day axis at its tightest
-  long: { inicio: 6, jugadores: 7, jugaron: 6, yo: 'javi02', pantalla: 'tablero', cal: ['loteo', 'donde', 'microgames', 'tango', 'desenredo', 'agentes', 'rutas', 'linea', 'stick', 'numero', 'puentes', 'pintaminas', 'letras', 'final'] },
+  // A 14-day cup of seven on its last day, thirteen days seen: the position chart's day axis at its tightest
+  long: { inicio: 13, jugadores: 7, jugaron: 13, yo: 'javi02', pantalla: 'tablero', cal: ['loteo', 'donde', 'microgames', 'tango', 'desenredo', 'agentes', 'rutas', 'linea', 'stick', 'numero', 'puentes', 'pintaminas', 'letras', 'final'] },
   // The same crowd on the last day: no arrows on the moves board
   'crowd-final': { inicio: 6, jugadores: 20, jugaron: 6, yo: 'javi02', pantalla: 'tablero' },
   // Out of the cup (D-347): whoever looks missed days 1 and 2; Tere missed day 3, one away from it

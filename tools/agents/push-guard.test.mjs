@@ -4,7 +4,16 @@ import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'nod
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { isPush, problems, pushDir, missingChangelog, badChangelog } from './push-guard.mjs';
+import { isPush, problems, pushDir, missingChangelog, badChangelog, chainedNote } from './push-guard.mjs';
+
+test('a blocked chained command says its commit did not happen either (#2354)', () => {
+  const note = chainedNote('cd wt && git commit -qm "x" && git push -u origin b && gh pr create --title y');
+  assert.match(note, /Nothing in this command ran/);
+  assert.match(note, /git commit -qm "x"/);
+  assert.match(note, /gh pr create/);
+  assert.equal(chainedNote('git push -u origin b'), '');
+  assert.equal(chainedNote('cd wt && git push'), '');
+});
 
 test('isPush sees a git push, not other commands', () => {
   assert.ok(isPush('git push -u origin x'));

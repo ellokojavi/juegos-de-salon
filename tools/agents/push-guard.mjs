@@ -138,6 +138,15 @@ export function badChangelog(run) {
   return out;
 }
 
+/** A blocked command runs none of its parts: a `git commit` chained before the push did not happen either.
+ *  #2354 merged without its second commit, made in the same command as a push this guard stopped. */
+export function chainedNote(command) {
+  const parts = String(command || '').split(/&&|\|\||;|\n/).map(s => s.trim()).filter(Boolean);
+  const others = parts.filter(s => !/^git\s+(-C\s+\S+\s+)?push\b/.test(s) && !/^cd\s/.test(s));
+  if (!others.length) return '';
+  return `\nNothing in this command ran, so these did not happen either; run them again after the fix: ${others.map(s => s.length > 60 ? `${s.slice(0, 57)}…` : s).join(' · ')}`;
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   let input = {};
   try { input = JSON.parse(readFileSync(0, 'utf8')); } catch { process.exit(0); }
@@ -147,6 +156,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   let found = [];
   try { found = problems(cwd); } catch { process.exit(0); }
   if (!found.length) process.exit(0);
-  console.error(`Push stopped (push-guard.mjs, D-518): CI would go red for something found here.\n- ${found.join('\n- ')}`);
+  console.error(`Push stopped (push-guard.mjs, D-518): CI would go red for something found here.\n- ${found.join('\n- ')}${chainedNote(command)}`);
   process.exit(2);
 }

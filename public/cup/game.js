@@ -1042,7 +1042,9 @@ function grafico(now) {
   const W = 320, fila = 24, arriba = 14, abajo = 26, izq = grande ? 10 : 26, der = 92; // espacio a la derecha para "Nombre 3º (-1J)"
   const bajoCarriles = grande ? 20 : 0; // room under the last lane for the lines that come in from below
   let H = arriba + (carriles - 1) * fila + abajo + bajoCarriles;
-  const x = k => izq + (meta.days === 1 ? 0 : ((k - 1) * (W - izq - der)) / (meta.days - 1));
+  // The axis runs to the last day seen, not to the cup's last: the lines use the whole width from day 2
+  const hasta = ev.dias[ev.dias.length - 1];
+  const x = k => izq + (hasta === 1 ? 0 : ((k - 1) * (W - izq - der)) / (hasta - 1));
   const y = lugar => arriba + (lugar - 1) * fila;
   const NS = 'http://www.w3.org/2000/svg';
   const svgEl = (tag, attrs = {}, ...hijos) => {
@@ -1060,10 +1062,10 @@ function grafico(now) {
   const defs = svgEl('defs');
   svg.append(defs);
   const diasEje = [];
-  // Many days (14) do not fit a label each: every other one, always the first and the last
-  const anchoRotulo = fmt(T.dayShort, { d: meta.days }).length * 6.5 + 6; // 10px font-num, plus a gap
-  const paso = meta.days > 1 ? (W - izq - der) / (meta.days - 1) : W;
-  for (const k of axisDays(meta.days, paso, anchoRotulo)) svg.append(diasEje[diasEje.push(svgEl('text', { x: x(k), y: H - 6, class: 'g-eje', 'text-anchor': 'middle' }, fmt(T.dayShort, { d: k }))) - 1]);
+  // Many days (up to 14) do not fit a label each: every other one, always the first and the last
+  const anchoRotulo = fmt(T.dayShort, { d: hasta }).length * 6.5 + 6; // 10px font-num, plus a gap
+  const paso = hasta > 1 ? (W - izq - der) / (hasta - 1) : W;
+  for (const k of axisDays(hasta, paso, anchoRotulo)) svg.append(diasEje[diasEje.push(svgEl('text', { x: x(k), y: H - 6, class: 'g-eje', 'text-anchor': 'middle' }, fmt(T.dayShort, { d: k }))) - 1]);
   let yRotulo = 0;
   // Cada jugador con su color (D-125), fijo por orden de inscripción; tu línea, más gruesa y encima
   const porLlegada = llegada(Lc);
