@@ -9383,7 +9383,11 @@
       "error": "✗ the dice rolls before the game shows",
       "signature": "f9da040831",
       "date": "2026-12-17T05:49:32.647Z",
-      "fix": null,
+      "fix": {
+        "commit": "5681d71075ea8975d07c7787f5ff902d9a097fba",
+        "date": "2026-12-17T06:09:23.023Z",
+        "stat": "3 file(s) +7 −1: changelog/tester-note.md, tools/e2e/cdp.mjs, tools/e2e/labs/welcome.mjs"
+      },
       "flaky": false
     }
   ]
