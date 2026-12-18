@@ -1,6 +1,6 @@
-// Dobles (lab, inspired by 2048): plays today's board and a free game to the result, swipes with the finger
+// Doblete (lab, inspired by 2048): plays today's board and a free game to the result, swipes with the finger
 // (pointer events on the board) and the keys, resumes a game after a reload, and measures the result (C-22).
-// Usage: node tools/e2e/doubles/game.mjs <output-folder>
+// Usage: node tools/e2e/double-up/game.mjs <output-folder>
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
 import { checkResult } from '../anatomy.mjs';
@@ -10,10 +10,10 @@ const OUT = output();
 const b = await launch({ port: 0, dir: OUT + '/p', out: OUT });
 let failures = 0;
 const ok = (cond, msg) => { console.log((cond ? '✓ ' : '✗ ') + msg); if (!cond) failures++; };
-const board = () => b.evaluate('JSON.stringify(window.__doubles.state().cells.map(t => t ? t.v : 0))');
+const board = () => b.evaluate('JSON.stringify(window.__doubleUp.state().cells.map(t => t ? t.v : 0))');
 const tilesOnScreen = () => b.evaluate("document.querySelectorAll('#tiles .tile').length");
 
-await b.go(SITE + '/labs/doubles/'); await b.evaluate('localStorage.clear(); 1'); await b.go(SITE + '/labs/doubles/');
+await b.go(SITE + '/labs/double-up/'); await b.evaluate('localStorage.clear(); 1'); await b.go(SITE + '/labs/double-up/');
 ok(await b.evaluate("!!document.querySelector('#credit a[href=\"https://play2048.co/\"]')"), 'the cover credits 2048 with its link');
 
 // Today's board: the same for everyone, so the same twice
@@ -30,27 +30,27 @@ const swipeFinger = (dx, dy) => b.evaluate(`(() => {
   at('pointerdown', x, y); at('pointerup', x + ${dx}, y + ${dy}); return 1; })()`);
 let moved = 0;
 for (const [dx, dy] of [[-120, 0], [0, 120], [120, 0], [0, -120]]) {
-  const before = await b.evaluate('window.__doubles.state().moves');
+  const before = await b.evaluate('window.__doubleUp.state().moves');
   await swipeFinger(dx, dy); await sleep(250);
-  moved += (await b.evaluate('window.__doubles.state().moves')) - before;
+  moved += (await b.evaluate('window.__doubleUp.state().moves')) - before;
 }
 ok(moved >= 1, `swipes with the finger move the tiles (${moved} of 4 moved)`);
-const keyBefore = await b.evaluate('window.__doubles.state().moves');
+const keyBefore = await b.evaluate('window.__doubleUp.state().moves');
 for (const k of ['ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowUp']) { await b.evaluate(`dispatchEvent(new KeyboardEvent('keydown', { key: '${k}' })); 1`); await sleep(200); }
-ok((await b.evaluate('window.__doubles.state().moves')) > keyBefore, 'the arrow keys move the tiles');
+ok((await b.evaluate('window.__doubleUp.state().moves')) > keyBefore, 'the arrow keys move the tiles');
 ok(await tilesOnScreen() === JSON.parse(await board()).filter(Boolean).length, 'the screen shows every tile of the state');
 
 // A merge throws off its effects (the owner, 2026-12-18): a ring, sparks, «+N», and with three merges a combo;
 // 1024 + 1024 celebrates 2048 over the board without moving it; the effects clean themselves up
 await sleep(1200);   // the earlier swipes' effects are gone
-const keepToday = await b.evaluate('JSON.stringify(window.__doubles.state())');
+const keepToday = await b.evaluate('JSON.stringify(window.__doubleUp.state())');
 await b.evaluate(`(() => { let id = 1; const cells = [[1024,1024,64,64],[128,128,8,8],[2,0,0,0],[0,0,4,0]].flat().map(v => v ? { id: id++, v } : null);
-  window.__doubles.set({ seed: 'fx', cells, luck: 5, nextId: id, score: 9000, moves: 300, top: 1024, reached: false, over: false }); return 1; })()`);
+  window.__doubleUp.set({ seed: 'fx', cells, luck: 5, nextId: id, score: 9000, moves: 300, top: 1024, reached: false, over: false }); return 1; })()`);
 // The layout position, not the painted one: the 2048 quake shakes the board on purpose (translate/rotate),
 // which getBoundingClientRect would read as the board moving; offsetTop ignores transforms
 const layoutTop = "(() => { let n = document.getElementById('board'), t = 0; while (n) { t += n.offsetTop; n = n.offsetParent; } return t; })()";
 const boardTop = await b.evaluate(layoutTop);
-await b.evaluate("window.__doubles.swipe('left'); 1"); await sleep(160);
+await b.evaluate("window.__doubleUp.swipe('left'); 1"); await sleep(160);
 const fx = JSON.parse(await b.evaluate(`JSON.stringify({ rings: document.querySelectorAll('#fx .ring').length, sparks: document.querySelectorAll('#fx .spark').length,
   plus: [...document.querySelectorAll('#fx .plus')].map(x => x.textContent), combo: document.getElementById('combo').textContent,
   fused: document.querySelectorAll('#tiles .tile.fuse').length })`));
@@ -61,35 +61,35 @@ ok(/2048/.test(fx.combo), 'reaching 2048 is celebrated over the board');
 ok(await b.evaluate(layoutTop) === boardTop, 'the celebration does not move the board');
 await sleep(1300);
 ok(await b.evaluate("document.querySelectorAll('#fx > *').length") === 0, 'the effects clean themselves up');
-await b.evaluate(`window.__doubles.set(${keepToday}); 1`);
+await b.evaluate(`window.__doubleUp.set(${keepToday}); 1`);
 
 // Resume (C-6): a reload offers to go on, with the same board
 const saved = await board();
-await b.go(SITE + '/labs/doubles/'); await sleep(300);
+await b.go(SITE + '/labs/double-up/'); await sleep(300);
 ok(await b.evaluate("!!document.getElementById('btn-resume')"), 'a game left halfway offers to go on');
 await b.evaluate("document.getElementById('btn-resume').click(); 1"); await sleep(300);
 ok(await board() === saved, 'it goes on with the same board');
 
 // Played out to the end: the swipes the hook takes until no move is left
-await b.evaluate(`(() => { for (let i = 0; i < 4000 && !window.__doubles.state().over; i++)
-  ['left', 'down', 'right', 'up'].some(d => window.__doubles.swipe(d)); return 1; })()`);
+await b.evaluate(`(() => { for (let i = 0; i < 4000 && !window.__doubleUp.state().over; i++)
+  ['left', 'down', 'right', 'up'].some(d => window.__doubleUp.swipe(d)); return 1; })()`);
 await sleep(1200);
 ok(await b.active() === 'screen-result', 'a full board with no moves ends on the result');
 ok(await b.evaluate("document.getElementById('result-title').textContent") !== '', 'the result names how it ended');
 ok(await b.evaluate("!!document.querySelector('#fin-salidas a[href$=\"labs/\"]')"), 'the result goes back to the lab (C-19)');
 await b.shot('result');
 // The result's anatomy (C-22): hero → save → actions (one yellow) → exits → ranking → feedback
-failures += await checkResult(b, 'doubles');
+failures += await checkResult(b, 'double-up');
 
 // Today's board again: the same first tiles
-await b.go(SITE + '/labs/doubles/'); await sleep(300);
+await b.go(SITE + '/labs/double-up/'); await sleep(300);
 await b.evaluate("document.getElementById('mode-today').click(); 1"); await sleep(300);
 ok(await board() === today1, 'today\'s board is the same every time');
 
 // Free play: a new board every time, ended by hand (two taps)
 // Two boards can open alike by chance (two tiles in 16 cells): five deals are never all the same
 const deals = new Set();
-for (let i = 0; i < 5; i++) { await b.evaluate("window.__doubles.start('free'); 1"); await sleep(150); deals.add(await board()); }
+for (let i = 0; i < 5; i++) { await b.evaluate("window.__doubleUp.start('free'); 1"); await sleep(150); deals.add(await board()); }
 ok(deals.size > 1, `free play deals a new board (${deals.size} different of 5)`);
 await b.evaluate("document.getElementById('btn-give-up').click(); 1"); await sleep(100);
 ok(await b.active() === 'screen-play', 'the first tap on «Terminar» only asks');
@@ -97,7 +97,7 @@ await b.evaluate("document.getElementById('btn-give-up').click(); 1"); await sle
 ok(await b.active() === 'screen-result', 'the second ends the game');
 ok(await b.evaluate("!!document.getElementById('btn-today')"), 'a free game\'s result offers today\'s board');
 await b.shot('result-free');
-failures += await checkResult(b, 'doubles');
+failures += await checkResult(b, 'double-up');
 
 ok(!b.errors.length, 'no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
 b.close();

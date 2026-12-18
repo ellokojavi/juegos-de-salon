@@ -1,17 +1,17 @@
 /**
- * Doubles: the game's data, no logic (C-2). Texts in LOCALES = { es, en, pt } with the same keys (C-3);
- * the rules are in engine.js. Inspired by 2048, by Gabriele Cirulli. See docs/games/doubles.md.
- * «Dobles» is a working name: the owner names it before it leaves the lab (2026-12-18).
+ * Double Up: the game's data, no logic (C-2). Texts in LOCALES = { es, en, pt } with the same keys (C-3);
+ * the rules are in engine.js. Inspired by 2048, by Gabriele Cirulli. See docs/games/double-up.md.
+ * The owner named it Doblete (Double Up, Dobradinha) on 2026-12-18, from a brainstorm.
  */
 
-export const GAME_ID = 'doubles';
+export const GAME_ID = 'double-up';
 /** The game it comes from, credited on the cover and the result (the owner, 2026-12-18). */
 export const ORIGINAL = { name: '2048', author: 'Gabriele Cirulli', url: 'https://play2048.co/' };
 
 const ES = {
   ui: {
-    docTitle: 'Dobles 🔢 · Juegos de Salón', gameChip: '🔢 Dobles', menu: '‹ Laboratorio',
-    title: 'Dobles', lead: 'Desliza las fichas y junta las iguales hasta llegar a 2048.',
+    docTitle: 'Doblete ⏫ · Juegos de Salón', gameChip: '⏫ Doblete', menu: '‹ Laboratorio',
+    title: 'Doblete', lead: 'Desliza las fichas y junta las iguales hasta llegar a 2048.',
     credit: 'Inspirado en {game}, de {author}.',
     howTitle: '📖 Cómo se juega',
     modeToday: '📅 El tablero de hoy', modeTodayHint: 'El mismo para todos: cuenta en el ranking',
@@ -34,8 +34,8 @@ const ES = {
 
 const EN = {
   ui: {
-    docTitle: 'Doubles 🔢 · Parlor Games', gameChip: '🔢 Doubles', menu: '‹ Lab',
-    title: 'Doubles', lead: 'Slide the tiles and merge matching ones until you reach 2048.',
+    docTitle: 'Double Up ⏫ · Parlor Games', gameChip: '⏫ Double Up', menu: '‹ Lab',
+    title: 'Double Up', lead: 'Slide the tiles and merge matching ones until you reach 2048.',
     credit: 'Inspired by {game}, by {author}.',
     howTitle: '📖 How to play',
     modeToday: '📅 Today\'s board', modeTodayHint: 'The same for everyone: it counts in the ranking',
@@ -58,8 +58,8 @@ const EN = {
 
 const PT = {
   ui: {
-    docTitle: 'Dobros 🔢 · Jogos de Salão', gameChip: '🔢 Dobros', menu: '‹ Laboratório',
-    title: 'Dobros', lead: 'Deslize as peças e junte as iguais até chegar a 2048.',
+    docTitle: 'Dobradinha ⏫ · Jogos de Salão', gameChip: '⏫ Dobradinha', menu: '‹ Laboratório',
+    title: 'Dobradinha', lead: 'Deslize as peças e junte as iguais até chegar a 2048.',
     credit: 'Inspirado em {game}, de {author}.',
     howTitle: '📖 Como se joga',
     modeToday: '📅 O tabuleiro de hoje', modeTodayHint: 'O mesmo para todos: conta no ranking',

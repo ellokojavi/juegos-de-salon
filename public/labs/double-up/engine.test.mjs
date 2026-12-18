@@ -1,4 +1,4 @@
-// Run: node public/labs/doubles/engine.test.mjs
+// Run: node public/labs/double-up/engine.test.mjs
 import assert from 'node:assert/strict';
 import { newGame, move, lines, canMove, maxTile, hash, card, SIZE, GOAL } from './engine.js';
 
@@ -92,4 +92,4 @@ assert.deepEqual(move(mid, 'up').state, move(move(newGame('y'), 'left').state, '
 
 assert.equal(card(stuck).split('\n').length, SIZE);
 
-console.log('✓ doubles engine');
+console.log('✓ double-up engine');

@@ -178,11 +178,11 @@ const TYF_RESULT = [
 ];
 
 export const PATHS = {
-  // Dobles (lab, inspired by 2048): its cover, a game in play, and the result after giving up
-  'doubles': {
+  // Doblete (lab, inspired by 2048): its cover, a game in play, and the result after giving up
+  'double-up': {
     intro: [],
     play: [`document.getElementById('mode-free').click(); 1`, `1`],
-    result: [`document.getElementById('mode-free').click(); 1`, `1`, `window.__doubles.finish('ended'); 1`, `1`],
+    result: [`document.getElementById('mode-free').click(); 1`, `1`, `window.__doubleUp.finish('ended'); 1`, `1`],
   },
   // Fotón (lab): the cover over its demo, then Jugar opens stage 1's board
   'photon': { intro: [], game: [`document.getElementById('btn-play').click(); 1`, `1`] },
