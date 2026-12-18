@@ -1,0 +1,71 @@
+/* ==========================================================
+   Dobles: the game's own styles (lab). The shell (screens, the cover's hero, modes, the result's hero)
+   lives once in base.css (DESIGN.md §2); this file keeps only the board and its tiles, on the tokens.
+   The tiles' colours are the game's own, declared once here (DESIGN.md §4): the site's neon on the dark
+   board, never the beige and orange of the game it comes from.
+   ========================================================== */
+
+:root {
+  --tile-2: #3b2a6b;  --tile-4: #4a2f8f;  --tile-8: #2ee6d6;  --tile-16: #26c6a0;
+  --tile-32: #9dff3a; --tile-64: #ffd23f; --tile-128: #ff8a3d; --tile-256: #ff5c6c;
+  --tile-512: #ff2e88; --tile-1024: #c45bff; --tile-2048: #fff3a8; --tile-big: #ffffff;
+  --tile-ink-light: #f4ecff; --tile-ink-dark: #1a0f33;
+  --cell: #241544;
+}
+
+.how { margin: 0; padding-left: 1.3em; display: grid; gap: var(--s-6); }
+.credit { margin: 0; color: var(--muted); font-size: var(--fs-90); }
+.credit a { color: var(--cyan); }
+
+/* ---------- The result's score, big (C-22), as the other lab games ---------- */
+.score-big { font: 900 clamp(2.8rem, 14vw, 3.8rem)/1.05 var(--font-num); font-variant-numeric: tabular-nums; color: var(--yellow); text-shadow: var(--shadow-text); }
+
+/* ---------- The scores ---------- */
+.scores { display: flex; justify-content: center; gap: var(--s-10); }
+.score-box { min-width: 6.5em; padding: var(--s-6) var(--s-14); border-radius: var(--r-12); background: var(--well); text-align: center; display: grid; }
+.score-box small { color: var(--muted); font-size: var(--fs-75); text-transform: uppercase; letter-spacing: .06em; }
+.score-box b { font-family: var(--font-num); font-size: var(--fs-140); line-height: 1.1; }
+.reached { margin: 0; text-align: center; color: var(--yellow); font-weight: 800; }
+.hint { margin: 0; font-size: var(--fs-90); }
+
+/* ---------- The board ---------- */
+.board {
+  --gap: var(--s-8);
+  position: relative; width: 100%; max-width: 26rem; aspect-ratio: 1; margin-inline: auto;
+  border-radius: var(--r-14); background: var(--well); touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.cells, .tiles { position: absolute; inset: var(--gap); }
+.cells { display: grid; grid-template: repeat(4, 1fr) / repeat(4, 1fr); gap: var(--gap); }
+.cells span { border-radius: var(--r-10); background: var(--cell); }
+.tiles { container-type: size; }
+
+.tile {
+  position: absolute; left: 0; top: 0;
+  width: calc((100% - 3 * var(--gap)) / 4); height: calc((100% - 3 * var(--gap)) / 4);
+  transform: translate(calc(var(--c) * (100% + var(--gap))), calc(var(--r) * (100% + var(--gap))));
+  transition: transform 110ms ease-out;
+  display: grid; place-items: center; border-radius: var(--r-10);
+  font-family: var(--font-num); font-weight: 800; font-size: 11cqw; line-height: 1;
+  color: var(--tile-ink-dark); background: var(--tile-big);
+}
+.tile[data-d="3"] { font-size: 9cqw; }
+.tile[data-d="4"] { font-size: 7cqw; }
+.tile[data-d="5"] { font-size: 5.6cqw; }
+.tile.under { z-index: 0; }
+.tile[data-v="2"] { background: var(--tile-2); color: var(--tile-ink-light); }
+.tile[data-v="4"] { background: var(--tile-4); color: var(--tile-ink-light); }
+.tile[data-v="8"] { background: var(--tile-8); }
+.tile[data-v="16"] { background: var(--tile-16); }
+.tile[data-v="32"] { background: var(--tile-32); }
+.tile[data-v="64"] { background: var(--tile-64); }
+.tile[data-v="128"] { background: var(--tile-128); box-shadow: 0 0 12px var(--tile-128); }
+.tile[data-v="256"] { background: var(--tile-256); box-shadow: 0 0 14px var(--tile-256); }
+.tile[data-v="512"] { background: var(--tile-512); color: var(--tile-ink-light); box-shadow: 0 0 16px var(--tile-512); }
+.tile[data-v="1024"] { background: var(--tile-1024); color: var(--tile-ink-light); box-shadow: 0 0 18px var(--tile-1024); }
+.tile[data-v="2048"] { background: var(--tile-2048); box-shadow: 0 0 24px var(--tile-64); }
+
+.tile.pop { animation: tile-pop 160ms ease-out; z-index: 2; }
+.tile.appear { animation: tile-appear 160ms ease-out both; }
+@keyframes tile-pop { 0% { scale: 1; } 50% { scale: 1.18; } 100% { scale: 1; } }
+@keyframes tile-appear { from { scale: 0; opacity: 0; } to { scale: 1; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .tile { transition: none; } }

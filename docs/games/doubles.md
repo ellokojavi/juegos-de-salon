@@ -1,0 +1,65 @@
+# 🔢 Dobles (lab, in Juegos en prueba)
+
+A sliding-tile number puzzle for one player, **inspired by [2048](https://play2048.co/), by Gabriele Cirulli**:
+the cover says so with its link, and so does its card in /labs/ (the owner, 2026-12-18). The owner showed the
+game in a video (`https://youtu.be/wnNGzMn5csQ`, watched with the `watch-video` skill) and asked for our version:
+first the game and its dynamics, the name later. **«Dobles» / `doubles` is a working name**: when the owner names
+it, a rename PR carries the folder, id, keys and docs (C-20). Only the mechanic comes from 2048; the name, the
+look (the site's neon tiles on the dark board, not 2048's beige and orange) and the layout are ours.
+
+## Resumen
+
+- **Where:** `/labs/doubles/`, behind the lab's door (D-281, D-395), `noindex`, its card in /labs/'s
+  🎲 Juegos en prueba. Not in `games.js` while it is in the lab. Id `doubles` in the usage signal and in
+  `localStorage` (`juegos-de-salon:doubles:session`, `…:record-solo`). Its facts are in `game.json`.
+- **For whom:** one player. In es, en and pt.
+
+## Reglas
+
+A 4×4 board starts with two tiles. A swipe (or an arrow key) slides every tile that way as far as it goes; two
+equal tiles that meet become one with their sum, and each tile merges once per swipe (2 2 2 2 → 4 4). Every
+swipe that changes the board adds a 2 (a 4 one time in ten) in an empty cell; a swipe that changes nothing adds
+nothing. The score adds the value of every tile made. Reaching 2048 is celebrated and the game goes on. The
+game ends when the board is full and no swipe merges anything, or when the player ends it (🏳️ Terminar, two
+taps through `createConfirm`, U-15).
+
+The luck is a seed (`engine.js`): the same seed gives the same first tiles and the same draws, and the
+generator's state is saved with the game, so a resumed game draws what it would have drawn.
+
+## Modos
+
+Solo, two ways in (the owner, 2026-12-18):
+
+- **📅 El tablero de hoy**: seed `day:<local date>`, the same for everyone; it is what the game's ranking ranks
+  (`avisoPartida`, table `doubles`, D-617: in the lab it shows only on the game's own pages). `?seed=` replays a
+  given board (a shared link).
+- **🔁 Partida libre**: a new random board every time, as often as one likes; the best score stays on the phone.
+
+Still to come (the owner, 2026-12-18): Uno al día (its fixed daily board, `unoAlDia` in the manifest) and a
+version for La Copa. Not built yet.
+
+## Flujo
+
+Intro (stage-less cover per C-22: icon and title, tagline, the 2048 credit, the two modes, «📖 Instrucciones ·
+👤 Entrar», the ranking, the footer) → play (points and best, the board, the swipe hint, 🏳️ Terminar) → result
+(the verdict, the score big, the highest tile, the moves and the time; the offer to save today's score; 🔁 Otra
+partida, 📅 El tablero de hoy after a free game, the share with the final board as squares; the exits from
+`fin.js`; the ranking).
+
+## Protocolo de mensajes
+
+None: one phone, no room. The whole state is saved after every swipe (`createSessionStore`, C-6); Back mid-game
+asks first and can start over (`backGuard().restartWith`, D-628).
+
+## Archivos
+
+- `public/labs/doubles/game.json`: the manifest (#1249), `rules.js`: data and LOCALES, `engine.js`: the pure rules,
+  `engine.test.mjs`, `game.js`: screens, the board's animation and the swipes, `style.css`: the board and tiles, on the tokens.
+- `tools/e2e/doubles/game.mjs`: plays today's board to its end, a free game ended by hand, swipes with pointer
+  events and keys, resumes after a reload, and measures the result (`checkResult`);
+  `node tools/e2e/conformance.mjs labs/doubles` checks the canons; `landing-fold.mjs --only doubles` the cover.
+- Test hook: `window.__doubles` (`state`, `mode`, `swipe`, `finish`, `start`).
+
+## Excepciones a los cánones
+
+None.
