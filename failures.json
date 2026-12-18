@@ -9400,7 +9400,11 @@
       "error": "✗ the celebration does not move the board",
       "signature": "c33f6a049c",
       "date": "2026-12-18T14:49:45.225Z",
-      "fix": null,
+      "fix": {
+        "commit": "ffd593415c1e6cfdb92bd9df6ab3bd839afd9063",
+        "date": "2026-12-18T18:48:59.151Z",
+        "stat": "1 file(s) +5 −2: tools/e2e/doubles/game.mjs"
+      },
       "flaky": false
     },
     {
