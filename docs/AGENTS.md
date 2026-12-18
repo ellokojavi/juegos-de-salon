@@ -76,7 +76,8 @@ or any other here), launch it and report what it found; do not ask the owner fir
   **CI failures reach it by themselves** (D-518): `.github/workflows/failure-log.yml` records every red `tests` or
   `end-to-end` run of a PR on the `failure-log` branch (one record per failing test: PR, branch, commit, check, test,
   error excerpt, date) and closes the records when the PR goes green, with the fixing commit's diff stat, or as flaky when
-  it passes on the same commit. `tools/agents/failures.mjs` groups them by a deterministic signature (test + error with
+  it passes on the same commit. A script that failed and passed on its second attempt inside its job (D-299) leaves a
+  green run, so it is read from that run's job logs and recorded as flaky too (`retried <run>` shows them). `tools/agents/failures.mjs` groups them by a deterministic signature (test + error with
   paths, line numbers, hashes and times stripped; no model): `check` (also a section of `processes.mjs check`) lists the
   signatures seen on two PRs or more without a mechanism and the flaky ones apart; `promote <signature> <key>` makes one a
   `processes.mjs pattern`, so `mechanism` closes it; `classify [log]` shows a log's signatures. Records older than 90
