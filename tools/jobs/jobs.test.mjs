@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-import { jobs, plist, LABEL } from './jobs.mjs';
+import { jobs, plist, LABEL, catchUpPlan } from './jobs.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const list = jobs();
@@ -73,6 +73,16 @@ check('Claude jobs keep their prompt in the repo, and it names only files that e
     for (const [, path] of text.matchAll(/`((?:\.claude|tools|docs|\.github)\/[^`\s<>*]+\.(?:mjs|md|json|py|yml))`/g))
       assert.ok(existsSync(join(ROOT, path)), `${j.prompt} names ${path}, which does not exist`);
   }
+});
+
+check('the main folder catches up with origin/main, from a merged branch too (detached), never over work', () => {
+  assert.equal(catchUpPlan({ branch: 'main', dirty: false, merged: false }), 'pull');
+  // 2026-12-18: left on cloud-arrive-consistent (merged on 11-24), every job ran 11-day-old code
+  assert.equal(catchUpPlan({ branch: 'cloud-arrive-consistent', dirty: false, merged: true }), 'to-origin-main');
+  assert.equal(catchUpPlan({ branch: 'HEAD', dirty: false, merged: true }), 'to-origin-main', 'detached, it follows origin/main every run');
+  assert.equal(catchUpPlan({ branch: 'someone-working', dirty: false, merged: false }), 'stay', 'commits not in main: someone\'s work');
+  assert.equal(catchUpPlan({ branch: 'main', dirty: true, merged: false }), 'stay', 'uncommitted changes are never touched');
+  assert.equal(catchUpPlan({ branch: 'x', dirty: true, merged: true }), 'stay');
 });
 
 if (failed) { console.log(`❌ ${failed} failed`); process.exit(1); }

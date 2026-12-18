@@ -134,15 +134,40 @@ function uninstall(id) {
 }
 
 /**
+ * What catchUp does with the main folder (pure, for the tests): on a clean `main`, pull; on another branch (or a detached
+ * HEAD) with no uncommitted change whose every commit is already in origin/main, move to origin/main itself, detached:
+ * nothing is lost, and it works even while a session's worktree holds the `main` branch (git lets one folder have it,
+ * which is how the folder got stuck). Anything else is someone's work, left alone, and the run says why.
+ */
+export function catchUpPlan({ branch, dirty, merged }) {
+  if (dirty) return 'stay';
+  if (branch === 'main') return 'pull';
+  return merged ? 'to-origin-main' : 'stay';
+}
+
+/**
  * The main folder catches up with origin/main before each run: nobody pulled it by hand, and on
- * 2026-10-22 the jobs were running code 215 commits old. Only a fast-forward, only on a clean `main`;
- * otherwise it runs what is there and says why.
+ * 2026-10-22 the jobs were running code 215 commits old. Only a fast-forward, never over work: on 2026-12-18 a
+ * session had left it on `cloud-arrive-consistent`, a branch merged on 11-24, and every job ran 11-day-old code
+ * saying only «not on main» in a log (a session's worktree held `main`, so the folder could not take it back); a
+ * merged, clean branch now moves to origin/main on its own, detached.
  */
 function catchUp(folder) {
   const git = (...a) => execFileSync('git', a, { cwd: folder, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   try {
-    if (git('rev-parse', '--abbrev-ref', 'HEAD') !== 'main') return 'not on main, not updated';
-    if (git('status', '--porcelain', '--untracked-files=no')) return 'uncommitted changes, not updated';
+    const branch = git('rev-parse', '--abbrev-ref', 'HEAD');
+    const dirty = !!git('status', '--porcelain', '--untracked-files=no');
+    let merged = false;
+    if (branch !== 'main' && !dirty) {
+      git('fetch', '-q', 'origin', 'main');
+      merged = spawnSync('git', ['merge-base', '--is-ancestor', 'HEAD', 'origin/main'], { cwd: folder }).status === 0;
+    }
+    const plan = catchUpPlan({ branch, dirty, merged });
+    if (plan === 'stay') return dirty ? 'uncommitted changes, not updated' : `on ${branch}, with commits not in main: not updated`;
+    if (plan === 'to-origin-main') {
+      git('switch', '-q', '--detach', 'origin/main');
+      return branch === 'HEAD' ? '' : `was on ${branch} (merged): now origin/main, detached`;
+    }
     git('pull', '--ff-only', '-q', 'origin', 'main');
     return '';
   } catch (e) { return `not updated: ${String(e.stderr || e.message).trim().split('\n')[0]}`; }
