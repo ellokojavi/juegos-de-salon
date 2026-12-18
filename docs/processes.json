@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "ab6edbeae7a2f2b9a7f2a5cd063a3ed4f316685e",
+  "checkedUpTo": "077a9f9238ce2c733eedd9e2618ff261f20230e0",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -1446,9 +1446,18 @@
           "date": "2026-11-27",
           "what": "Processes round 2026-11-26 (#1931) merged without record --to: no rounds entry, checkedUpTo left at 68f57da, and its push-guard mechanisms (architecture, identifiers) unrecorded, so check still showed them ready; the 2026-11-25 round never opened its PR",
           "commit": null
+        },
+        {
+          "date": "2026-12-18",
+          "what": "Processes round 2026-12-17 (headless) ended its turn on 'Only CI-health is still running.': the dispatched agents died with the session, no PR, no record, ci-health and backlog lost; jobs status showed ✅",
+          "commit": "ab50a70b86e1c4b8922a878696249b40fbe5ae96"
         }
       ],
-      "mechanism": null
+      "mechanism": {
+        "date": "2026-12-18",
+        "what": "claude-task.mjs: every headless job that launches agents is told to wait for them, and a final message saying one is still running marks the run ❌ (claude-task.test.mjs)",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2362"
+      }
     },
     {
       "key": "drift-e2e-brake",
@@ -2012,6 +2021,12 @@
       "key": "lab-prototype-blank-smoke",
       "what": "smoke.mjs gives a still-blank page 4 s more before calling it blank, and Fotón's launch prototype starts when its frame already loaded from cache (a2b632a, #2304); its own smoke run is the test",
       "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2304"
+    },
+    {
+      "date": "2026-12-18",
+      "key": "round-unrecorded",
+      "what": "claude-task.mjs: every headless job that launches agents is told to wait for them, and a final message saying one is still running marks the run ❌ (claude-task.test.mjs)",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2362"
     }
   ],
   "queueDone": [
@@ -2032,28 +2047,28 @@
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-12-15",
-      "to": "ab6edbeae7a2f2b9a7f2a5cd063a3ed4f316685e"
+      "date": "2026-12-18",
+      "to": "077a9f9238ce2c733eedd9e2618ff261f20230e0"
     },
     "usability": {
-      "date": "2026-12-15",
-      "to": "ab6edbeae7a2f2b9a7f2a5cd063a3ed4f316685e"
+      "date": "2026-12-18",
+      "to": "077a9f9238ce2c733eedd9e2618ff261f20230e0"
     },
     "ideas": {
       "date": "2026-12-03",
       "to": "49dfcc911f5c622a249380cd570301c94250df5f"
     },
     "ci-health": {
-      "date": "2026-12-10",
-      "to": "09cf607747a942a4930b21ce77c8be300c628367"
+      "date": "2026-12-18",
+      "to": "077a9f9238ce2c733eedd9e2618ff261f20230e0"
     },
     "backlog": {
-      "date": "2026-12-10",
-      "to": "09cf607747a942a4930b21ce77c8be300c628367"
+      "date": "2026-12-18",
+      "to": "077a9f9238ce2c733eedd9e2618ff261f20230e0"
     },
     "retention": {
-      "date": "2026-12-10",
-      "to": "09cf607747a942a4930b21ce77c8be300c628367"
+      "date": "2026-12-17",
+      "to": "ab50a70b86e1c4b8922a878696249b40fbe5ae96"
     }
   },
   "rounds": [
@@ -2472,6 +2487,14 @@
       "issue": null,
       "pr": null,
       "note": "Dispatched documentation (#2344, photon prism tips note) and usability (no fixes, tournament green); collected 3 entries; durations remeasured; flags snapshot matches; popularity PR #2343 open by its workflow"
+    },
+    {
+      "date": "2026-12-18",
+      "from": "ab6edbeae7a2f2b9a7f2a5cd063a3ed4f316685e",
+      "to": "077a9f9238ce2c733eedd9e2618ff261f20230e0",
+      "issue": null,
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2362",
+      "note": "Catch-up for the 12-17 round that died with its agents: dispatched documentation (#2360, memory only), usability (tournament green, no fixes), ci-health (#2361), backlog (nothing to do; contributor drafts #2009/#2010 left to contributions); retention ran 12-17 (#2357); collected 11 entries; durations remeasured (longest 600 s); flags snapshot matches; mechanism round-unrecorded"
     }
   ],
   "ownerDecisions": [
