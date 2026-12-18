@@ -10,7 +10,7 @@ look (the site's neon tiles on the dark board, not 2048's beige and orange) and 
 ## Resumen
 
 - **Where:** `/labs/doubles/`, behind the lab's door (D-281, D-395), `noindex`, its card in /labs/'s
-  🎲 Juegos en prueba. Not in `games.js` while it is in the lab. Id `doubles` in the usage signal and in
+  🎲 Juegos en prueba. Not in `GAMES` while it is in the lab (only a `LAB_NAMES` entry in `games.js`, so its signals have a name in the panel). Id `doubles` in the usage signal and in
   `localStorage` (`juegos-de-salon:doubles:session`, `…:record-solo`). Its facts are in `game.json`.
 - **For whom:** one player. In es, en and pt.
 

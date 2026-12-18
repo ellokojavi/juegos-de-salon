@@ -35,7 +35,7 @@ const ES = {
 const EN = {
   ui: {
     docTitle: 'Doubles 🔢 · Parlor Games', gameChip: '🔢 Doubles', menu: '‹ Lab',
-    title: 'Doubles', lead: 'Slide the tiles and join the equal ones until you reach 2048.',
+    title: 'Doubles', lead: 'Slide the tiles and merge matching ones until you reach 2048.',
     credit: 'Inspired by {game}, by {author}.',
     howTitle: '📖 How to play',
     modeToday: '📅 Today\'s board', modeTodayHint: 'The same for everyone: it counts in the ranking',
@@ -50,8 +50,8 @@ const EN = {
     again: '🔁 Another game', today: '📅 Today\'s board',
   },
   como: [
-    '🎯 Join equal tiles until you make a 2048.',
-    '👆 Swipe: every tile slides that way, and two equal tiles that meet become one (2 and 2 make 4).',
+    '🎯 Merge matching tiles until you make a 2048.',
+    '👆 Swipe: every tile slides that way, and two matching tiles that meet merge into one (2 and 2 make 4).',
     '🧱 Every move brings a new tile. You lose when the board fills up with no moves left. Each tile you make adds its points.',
   ],
 };
