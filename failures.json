@@ -9389,6 +9389,32 @@
         "stat": "3 file(s) +7 −1: changelog/tester-note.md, tools/e2e/cdp.mjs, tools/e2e/labs/welcome.mjs"
       },
       "flaky": false
+    },
+    {
+      "run": 50317018282,
+      "check": "end-to-end",
+      "pr": 2364,
+      "branch": "doubles-lab",
+      "commit": "fb2778099ff7e771b8e6c7832926cfd2ac819c9f",
+      "test": "doubles/game.mjs",
+      "error": "✗ the celebration does not move the board",
+      "signature": "c33f6a049c",
+      "date": "2026-12-18T14:49:45.225Z",
+      "fix": null,
+      "flaky": false
+    },
+    {
+      "run": 50317018282,
+      "check": "end-to-end",
+      "pr": 2364,
+      "branch": "doubles-lab",
+      "commit": "fb2778099ff7e771b8e6c7832926cfd2ac819c9f",
+      "test": "home/weak-signal.mjs",
+      "error": "Error: Uncaught TypeError: Cannot read properties of null (reading 'classList')",
+      "signature": "38aabee52d",
+      "date": "2026-12-18T14:49:45.225Z",
+      "fix": null,
+      "flaky": true
     }
   ]
 }
