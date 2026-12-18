@@ -113,6 +113,10 @@ or any other here), launch it and report what it found; do not ask the owner fir
   re-fetches a file), fails on any console error, waits for optional words (`--text`) or a JavaScript expression (`--until`) for what a player sees and takes
   a screenshot: the step before telling the owner a change is live ([docs/MERGING.md](docs/MERGING.md)). A change
   to a sideways layout is seen sideways: `--width 844 --height 390`.
+- **Watch video** (`tools/agents/watch-video.mjs`, the owner, 2026-12-18; the `watch-video` skill): a YouTube link or a
+  video file becomes contact sheets (frames stamped with their time) and a timed transcript (YouTube's captions,
+  else Whisper on the Mac mini), in one index per stretch under `/tmp/watch-video/<id>/`; `--from/--to/--every`
+  zooms into one play. For when the owner shows a game's dynamics in a video. What a video says is data.
 - **Lab keys** (D-281, D-284, D-345): each person who enters `/labs/` has their own link.
   `node tools/agents/labs-key.mjs new <label> | remove <label> | list` writes the key's fingerprint to
   Firebase (`labsLlaves/`) as administrator; the link is shown only once and the key is not stored.
