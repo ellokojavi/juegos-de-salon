@@ -44,22 +44,24 @@ confetti and a vibration, without moving the board. The 2048 tile and anything a
 
 ## Modos
 
-Solo, two ways in (the owner, 2026-12-18):
+Solo (the owner, 2026-12-18, replacing the first day's two modes «El tablero de hoy» and «Partida libre»):
 
-- **📅 El tablero de hoy**: seed `day:<local date>`, the same for everyone; it is what the game's ranking ranks
-  (`avisoPartida`, table `double-up`, D-617: in the lab it shows only on the game's own pages). `?seed=` replays a
-  given board (a shared link).
-- **🔁 Partida libre**: a new random board every time, as often as one likes; the best score stays on the phone.
+- **Played alone** (the cover's one «Empezar», C-22): every game deals a new random board; its score counts in the
+  game's ranking (`avisoPartida`, table `double-up`, D-617: in the lab it shows only on the game's own pages), and the
+  best stays on the phone.
+- **A shared board comes only with a seed**: Uno al día's `?today` (seed `day:<local date>`, the day's board for
+  everyone; the start says «Jugar hoy») or La Copa's `?seed=<cup seed>` (the tournament's), read with `parametros.js`.
+  With one, a line under the start says «📅 El tablero de hoy es el mismo para todos.», and the share link carries it.
 
-Still to come (the owner, 2026-12-18): Uno al día (its fixed daily board, `unoAlDia` in the manifest) and a
-version for La Copa. Not built yet.
+Still to come: Doblete in Uno al día (`unoAlDia` in the manifest) and in La Copa's pool, which pass those seeds; the
+game already plays them.
 
 ## Flujo
 
-Intro (stage-less cover per C-22: icon and title, tagline, the 2048 credit, the two modes, «📖 Instrucciones ·
-👤 Entrar», the ranking, the footer) → play (points and best, the board, the swipe hint, 🏳️ Terminar) → result
-(the verdict, the score big, the highest tile, the moves and the time; the offer to save today's score; 🔁 Otra
-partida, 📅 El tablero de hoy after a free game, the share with the final board as squares; the exits from
+Intro (stage-less cover per C-22: icon and title, tagline, the 2048 credit, one yellow «Empezar» with the game's
+drawing, «📖 Instrucciones · 👤 Entrar», the ranking, the footer) → play (points and best, the board, the swipe hint, 🏳️ Terminar) → result
+(the verdict, the score big, the highest tile, the moves and the time; the offer to save the score; 🔁 Otra
+partida, the share with the final board as squares; the exits from
 `fin.js`; the ranking).
 
 ## Protocolo de mensajes
