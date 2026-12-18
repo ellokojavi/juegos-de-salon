@@ -27,7 +27,8 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 /* The bell lit once this device is on (release-push.js) */
 .btn-avisos-dueno[data-on='1'] { opacity: 1; border-color: var(--yellow); }
 
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--s-10); margin-bottom: var(--s-12); }
+/* .stat-tiles, never bare .tiles: the site footer's row is .footer-links.tiles (design-lint `collides`, 2026-12-18) */
+.stat-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--s-10); margin-bottom: var(--s-12); }
 .tile { background: var(--glass); border: 1px solid var(--glass-border); border-radius: var(--r-16); padding: var(--s-12) var(--s-14); display: flex; flex-direction: column; gap: var(--s-2); text-align: left; color: var(--ink); font: inherit; text-decoration: none; }
 /* Una cifra que se abre en la lista que la suma (D-207): se nota que se toca */
 .tile--link { cursor: pointer; }
@@ -415,7 +416,7 @@ a.evento--link:hover, a.evento--link:focus-visible { background: var(--glass); o
 .campana-resultado { display: grid; gap: var(--s-10); margin-top: var(--s-14); padding-top: var(--s-14); border-top: 1px solid var(--glass-border); }
 .campana-resultado .lead { margin: 0; }
 .campana-resultado .leyenda span { font-size: var(--fs-100); }
-.campana-resultado .tiles { grid-template-columns: repeat(auto-fit, minmax(min(140px, 40%), 1fr)); margin-bottom: 0; }
+.campana-resultado .stat-tiles { grid-template-columns: repeat(auto-fit, minmax(min(140px, 40%), 1fr)); margin-bottom: 0; }
 
 /* 📣 Campaigns' three kinds (D-477): a tab each, with what is on today under its name */
 .campanas-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-6); margin: 0 0 var(--s-14); }

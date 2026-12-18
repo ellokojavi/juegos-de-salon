@@ -149,7 +149,7 @@ function renderPlay(fresh = false) {
   if (E.isOver(P.state)) return finish('stuck');
   P.record = readRecord();
   if (fresh) {
-    $('.cells').replaceChildren(...Array.from({ length: E.SIZE * E.SIZE }, () => el('span')));
+    $('.board-cells').replaceChildren(...Array.from({ length: E.SIZE * E.SIZE }, () => el('span')));
     const giveUp = el('button', { type: 'button', class: 'btn btn--ghost btn--sm', id: 'btn-give-up' }, T.giveUp);
     const confirm = createConfirm({ onLapse: () => { giveUp.textContent = T.giveUp; } });
     giveUp.addEventListener('click', () => {
