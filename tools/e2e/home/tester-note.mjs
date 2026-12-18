@@ -46,9 +46,19 @@ for (const width of [390, 320]) {
   const r = JSON.parse(await ev(`JSON.stringify(document.getElementById('tn-shot').getBoundingClientRect())`));
   await b.drag(r.left + r.width * 0.2, r.top + r.height * 0.1, r.left + r.width * 0.7, r.top + r.height * 0.3);
   ok(await ev(`!document.querySelector('.tn-box').hidden && !!document.getElementById('tn-clear').offsetHeight`), `${width}: a drag marks the area, and «Borrar la zona» shows`);
-  ok(await ev(`document.getElementById('tn-hint').textContent === 'Zona marcada.'`), `${width}: the hint gives way to «Zona marcada.»`);
+  ok(await ev(`document.getElementById('tn-hint').textContent === 'Arrástrala para moverla.'`), `${width}: the hint gives way to «Arrástrala para moverla.»`);
   { const top = await ev(`document.getElementById('tn-shot').getBoundingClientRect().top`); ok(Math.abs(top - r.top) < 2, `${width}: marking an area does not move the picture (${r.top} → ${top})`); }
   await b.shot(`${width}-3-area`);
+  // A drag that starts on the area moves it, its size kept, and never past the picture's edge (the owner, 2026-12-18)
+  const boxNow = () => ev(`JSON.stringify(document.querySelector('.tn-box').getBoundingClientRect())`).then(JSON.parse);
+  const before = await boxNow();
+  await b.drag(before.left + before.width / 2, before.top + before.height / 2, before.left + before.width / 2 - r.width * 0.1, before.top + before.height / 2 + r.height * 0.4);
+  const after = await boxNow();
+  ok(Math.abs(after.width - before.width) < 2 && Math.abs(after.height - before.height) < 2, `${width}: a drag on the area moves it, its size kept (${Math.round(before.width)}×${Math.round(before.height)} → ${Math.round(after.width)}×${Math.round(after.height)})`);
+  ok(after.left < before.left - r.width * 0.05 && after.top > before.top + r.height * 0.3, `${width}: it went where the finger took it (${Math.round(before.left)},${Math.round(before.top)} → ${Math.round(after.left)},${Math.round(after.top)})`);
+  await b.drag(after.left + after.width / 2, after.top + after.height / 2, after.left + after.width / 2 + r.width, after.top + after.height / 2 + r.height);
+  { const edge = await boxNow(); ok(edge.right <= r.right + 1 && edge.bottom <= r.bottom + 1, `${width}: dragged past the corner, it stops at the picture's edge`); }
+  await b.shot(`${width}-3-moved`);
   await ev(`document.getElementById('tn-clear').click()`); await sleep(100);
   ok(await ev(`document.querySelector('.tn-box').hidden`), `${width}: «Borrar la zona» clears it`);
   await b.tap(r.left + 30, r.top + 30);
