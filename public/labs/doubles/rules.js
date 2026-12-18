@@ -18,7 +18,7 @@ const ES = {
     modeFree: '🔁 Partida libre', modeFreeHint: 'Un tablero nuevo, las veces que quieras',
     score: 'Puntos', best: 'Récord',
     swipeHint: 'Desliza el dedo sobre el tablero, o usa las flechas.',
-    reached: '🎉 ¡Llegaste a 2048! Sigue jugando para sumar más.',
+    reached: '🎉 ¡Llegaste a 2048!', reachedMore: 'Sigue jugando para sumar más.',
     giveUp: '🏳️ Terminar', giveUpSure: '🏳️ ¿Terminar aquí?',
     resumeTitle: '⏯ Hay una partida a medias', resume: 'Continuar', delete: 'Borrar',
     over: { stuck: 'Sin jugadas', ended: 'Partida terminada' },
@@ -28,7 +28,7 @@ const ES = {
   como: [
     '🎯 Junta fichas iguales hasta formar una de 2048.',
     '👆 Desliza: todas las fichas van hacia ese lado y dos iguales que chocan se vuelven una (2 y 2 hacen 4).',
-    '🧱 Cada jugada trae una ficha nueva. Pierdes cuando el tablero se llena sin jugadas. Cada ficha que formas suma sus puntos.',
+    '🧱 Cada jugada trae una ficha nueva. La partida termina cuando el tablero se llena sin jugadas. Cada ficha que formas suma sus puntos.',
   ],
 };
 
@@ -42,7 +42,7 @@ const EN = {
     modeFree: '🔁 Free play', modeFreeHint: 'A new board, as many times as you like',
     score: 'Points', best: 'Best',
     swipeHint: 'Swipe across the board, or use the arrow keys.',
-    reached: '🎉 You reached 2048! Keep playing to score more.',
+    reached: '🎉 You reached 2048!', reachedMore: 'Keep playing to score more.',
     giveUp: '🏳️ End game', giveUpSure: '🏳️ End it here?',
     resumeTitle: '⏯ There is a game in progress', resume: 'Continue', delete: 'Delete',
     over: { stuck: 'No moves left', ended: 'Game ended' },
@@ -52,7 +52,7 @@ const EN = {
   como: [
     '🎯 Merge matching tiles until you make a 2048.',
     '👆 Swipe: every tile slides that way, and two matching tiles that meet merge into one (2 and 2 make 4).',
-    '🧱 Every move brings a new tile. You lose when the board fills up with no moves left. Each tile you make adds its points.',
+    '🧱 Every move brings a new tile. The game ends when the board fills up with no moves left. Each tile you make adds its points.',
   ],
 };
 
@@ -66,7 +66,7 @@ const PT = {
     modeFree: '🔁 Partida livre', modeFreeHint: 'Um tabuleiro novo, quantas vezes quiser',
     score: 'Pontos', best: 'Recorde',
     swipeHint: 'Deslize o dedo sobre o tabuleiro, ou use as setas.',
-    reached: '🎉 Você chegou a 2048! Continue jogando para somar mais.',
+    reached: '🎉 Você chegou a 2048!', reachedMore: 'Continue jogando para somar mais.',
     giveUp: '🏳️ Encerrar', giveUpSure: '🏳️ Encerrar aqui?',
     resumeTitle: '⏯ Há uma partida pela metade', resume: 'Continuar', delete: 'Apagar',
     over: { stuck: 'Sem jogadas', ended: 'Partida encerrada' },
@@ -76,7 +76,7 @@ const PT = {
   como: [
     '🎯 Junte peças iguais até formar uma de 2048.',
     '👆 Deslize: todas as peças vão para esse lado, e duas iguais que se encontram viram uma (2 e 2 dão 4).',
-    '🧱 Cada jogada traz uma peça nova. Você perde quando o tabuleiro enche sem jogadas. Cada peça que você forma soma seus pontos.',
+    '🧱 Cada jogada traz uma peça nova. A partida termina quando o tabuleiro enche sem jogadas. Cada peça que você forma soma seus pontos.',
   ],
 };
 

@@ -169,7 +169,7 @@ function fuseFx(m, tile) {
   const cell = el('div', { class: 'fx-cell' });
   place(cell, m.at);
   cell.style.setProperty('--col', col);
-  cell.style.setProperty('--ring', `${1.4 + p * 0.18}`);
+  cell.style.setProperty('--ring', `${Math.min(1.25 + p * 0.07, 1.8)}`);   // never as far as the points box
   cell.append(el('span', { class: 'ring' }));
   if (p >= 6) cell.append(el('span', { class: 'ring ring--late' }));
   const n = Math.min(5 + p * 2, 28);
@@ -233,8 +233,8 @@ function swipe(dir) {
       drawScores();
       // 2048 for the first time: the celebration over the board, which does not move (the game goes on)
       if (P.state.reached && !reachedBefore) {
-        SFX.win(); vibrate([40, 30, 40, 30, 120]); confetti();
-        const c = $('#combo'); c.textContent = T.reached; replay(c, 'show-long');
+        SFX.win(); vibrate([40, 30, 40, 30, 120]); confetti({ count: 60, duration: 1800 });   // light: the plaque stays readable
+        const c = $('#combo'); c.replaceChildren(el('b', {}, T.reached), el('small', {}, T.reachedMore)); replay(c, 'show-long');
       }
       if (E.isOver(P.state)) setTimeout(() => finish('stuck'), QUIET ? 0 : 600);
     },

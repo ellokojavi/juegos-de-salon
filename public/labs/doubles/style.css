@@ -11,6 +11,7 @@
   --tile-512: #ff2e88; --tile-1024: #c45bff; --tile-2048: #fff3a8; --tile-big: #ffffff;
   --tile-ink-light: #f4ecff; --tile-ink-dark: #1a0f33;
   --cell: #241544;
+  --plaque: rgba(26, 15, 51, 0.94);
 }
 
 .how { margin: 0; padding-left: 1.3em; display: grid; gap: var(--s-6); }
@@ -106,13 +107,14 @@
   to { transform: translate(-50%, -50%) rotate(var(--a)) translateX(calc(var(--d) * 4)) scale(0.1) rotate(200deg); opacity: 0; }
 }
 .fx-cell .plus {
-  position: absolute; left: 50%; top: 20%; translate: -50% 0;
+  /* It starts over the tile, never on its number, and rises */
+  position: absolute; left: 50%; bottom: 100%; translate: -50% 0;
   font-family: var(--font-num); font-weight: 900; font-size: 6cqw; color: var(--ink); white-space: nowrap;
   text-shadow: 0 0 8px var(--col), var(--shadow-text);
   animation: fx-plus 820ms ease-out forwards;
 }
 .fx { container-type: size; }
-@keyframes fx-plus { 0% { opacity: 0; transform: translateY(10%) scale(.6); } 20% { opacity: 1; transform: translateY(-20%) scale(1.15); } 100% { opacity: 0; transform: translateY(-160%) scale(1); } }
+@keyframes fx-plus { 0% { opacity: 0; transform: translateY(60%) scale(.6); } 20% { opacity: 1; transform: translateY(0) scale(1.15); } 100% { opacity: 0; transform: translateY(-120%) scale(1); } }
 
 /* The board answers a big merge: a thump from 128, a shake from 512, a quake at 2048 */
 .board.thump { animation: board-thump 220ms ease-out; }
@@ -132,7 +134,14 @@
 }
 .combo.show { animation: fx-combo 900ms cubic-bezier(.2, .9, .3, 1.3) forwards; }
 /* 2048 reached: the same place, longer, in two lines, the board untouched below it */
-.combo.show-long { white-space: normal; width: 90%; text-align: center; font-size: var(--fs-160); animation: fx-combo 2600ms cubic-bezier(.2, .9, .3, 1.3) forwards; }
+/* 2048 reached: a dark plaque over the board (the tiles never read as part of the text), the news big, the rest under it */
+.combo.show-long {
+  white-space: normal; width: 86%; display: grid; gap: var(--s-4); text-align: center;
+  padding: var(--s-14) var(--s-12); border-radius: var(--r-16); background: var(--plaque); box-shadow: var(--shadow-panel), 0 0 24px var(--tile-64);
+  animation: fx-combo 2600ms cubic-bezier(.2, .9, .3, 1.3) forwards;
+}
+.combo.show-long b { font-weight: inherit; font-size: var(--fs-160); line-height: 1.05; }
+.combo.show-long small { font-family: var(--font-body); font-weight: 700; font-size: var(--fs-100); color: var(--ink); text-shadow: none; }
 @keyframes fx-combo { 0% { opacity: 0; scale: 0.3; rotate: -14deg; } 25% { opacity: 1; scale: 1.15; rotate: 4deg; } 70% { opacity: 1; scale: 1; rotate: 0deg; } 100% { opacity: 0; scale: 1.3; } }
 
 /* The score box jumps when points come in */
