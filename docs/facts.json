@@ -1420,7 +1420,7 @@
     "public/assets/js/manifests/labs/blackjack.js",
     "public/assets/js/manifests/labs/cosmic-marble.js",
     "public/assets/js/manifests/labs/cryptic.js",
-    "public/assets/js/manifests/labs/doubles.js",
+    "public/assets/js/manifests/labs/double-up.js",
     "public/assets/js/manifests/labs/fourth-king.js",
     "public/assets/js/manifests/labs/julep.js",
     "public/assets/js/manifests/labs/transfer.js",
@@ -1731,9 +1731,9 @@
     "public/labs/cryptic/sealed.js",
     "public/labs/dominorama/engine.js",
     "public/labs/dominorama/game.js",
-    "public/labs/doubles/engine.js",
-    "public/labs/doubles/game.js",
-    "public/labs/doubles/rules.js",
+    "public/labs/double-up/engine.js",
+    "public/labs/double-up/game.js",
+    "public/labs/double-up/rules.js",
     "public/labs/exploding-numbers/engine.js",
     "public/labs/exploding-numbers/game.js",
     "public/labs/flap/engine.js",
@@ -2008,7 +2008,7 @@
     "public/labs/code/engine.test.mjs",
     "public/labs/cosmic-marble/engine.test.mjs",
     "public/labs/cryptic/engine.test.mjs",
-    "public/labs/doubles/engine.test.mjs",
+    "public/labs/double-up/engine.test.mjs",
     "public/labs/exploding-numbers/engine.test.mjs",
     "public/labs/flap/engine.test.mjs",
     "public/labs/fourth-king/engine.test.mjs",
@@ -2250,8 +2250,8 @@
     "dominorama/lab.mjs",
     "dominorama/page.mjs",
     "double-tap.mjs",
-    "doubles/game.mjs",
-    "doubles/languages.mjs",
+    "double-up/game.mjs",
+    "double-up/languages.mjs",
     "drift/championship.mjs",
     "drift/cup.mjs",
     "drift/game.mjs",
@@ -2596,8 +2596,8 @@
       "title": "🎲 Dominorama (La Copa game, launched 2026-11-19 18:54 Pacific; the lab prototype stays until the cleanup)"
     },
     {
-      "path": "docs/games/doubles.md",
-      "title": "🔢 Dobles (lab, in Juegos en prueba)"
+      "path": "docs/games/double-up.md",
+      "title": "🔢 Doblete (lab, in Juegos en prueba)"
     },
     {
       "path": "docs/games/drift.md",

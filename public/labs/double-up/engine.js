@@ -1,5 +1,5 @@
 /**
- * Doubles: the rules as a pure state machine (C-2): no DOM, no global state, testable in node.
+ * Double Up: the rules as a pure state machine (C-2): no DOM, no global state, testable in node.
  * Inspired by 2048, by Gabriele Cirulli (https://play2048.co/): a 4×4 board; a swipe slides every tile that
  * way, two equal tiles that meet become one with their sum (each tile merges once per swipe), and every swipe
  * that changes the board adds a 2 (or, one time in ten, a 4) in an empty cell. The game ends when the board is

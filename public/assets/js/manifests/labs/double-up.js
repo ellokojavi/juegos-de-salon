@@ -1,11 +1,12 @@
-{
-  "id": "doubles",
-  "path": "labs/doubles/",
+// Generated from game.json by node tools/generators/manifests.mjs: do not edit by hand.
+export default {
+  "id": "double-up",
+  "path": "labs/double-up/",
   "emoji": "🔢",
   "name": {
-    "es": "Dobles",
-    "en": "Doubles",
-    "pt": "Dobros"
+    "es": "Doblete",
+    "en": "Double Up",
+    "pt": "Dobradinha"
   },
   "tagline": {
     "es": "Desliza las fichas y junta las iguales hasta llegar a 2048.",
@@ -49,7 +50,7 @@
     "solo"
   ],
   "ai": false,
-  "memory": "juegos-de-salon:doubles:session",
+  "memory": "juegos-de-salon:double-up:session",
   "languages": [
     "es",
     "en",
@@ -57,4 +58,4 @@
   ],
   "firebasePaths": [],
   "canonExceptions": []
-}
+};

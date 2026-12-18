@@ -1,17 +1,21 @@
-# 🔢 Dobles (lab, in Juegos en prueba)
+# 🔢 Doblete (lab, in Juegos en prueba)
 
 A sliding-tile number puzzle for one player, **inspired by [2048](https://play2048.co/), by Gabriele Cirulli**:
 the cover says so with its link, and so does its card in /labs/ (the owner, 2026-12-18). The owner showed the
 game in a video (`https://youtu.be/wnNGzMn5csQ`, watched with the `watch-video` skill) and asked for our version:
-first the game and its dynamics, the name later. **«Dobles» / `doubles` is a working name**: when the owner names
-it, a rename PR carries the folder, id, keys and docs (C-20). Only the mechanic comes from 2048; the name, the
+first the game and its dynamics, the name later. The owner named it **Doblete** (en Double Up, pt Dobradinha) on
+2026-12-18, from a brainstorm ("Dobles" was the working name; it never left this branch, so nothing to migrate). Id `double-up` (C-20). Only the mechanic comes from 2048; the name, the
 look (the site's neon tiles on the dark board, not 2048's beige and orange) and the layout are ours.
+
+**Icon:** its own drawing, `public/labs/double-up/icon.svg` (the owner's pick of five, 2026-12-18): a mini board
+whose tiles double, 2 4 8 16, in the game's tile colours. It shows on the cover, the top bar's chip, the result and the
+/labs/ card (as Blackjack's, a lab game outside the catalog); 🔢 stands in for it in text (titles, share messages).
 
 ## Resumen
 
-- **Where:** `/labs/doubles/`, behind the lab's door (D-281, D-395), `noindex`, its card in /labs/'s
-  🎲 Juegos en prueba. Not in `GAMES` while it is in the lab (only a `LAB_NAMES` entry in `games.js`, so its signals have a name in the panel). Id `doubles` in the usage signal and in
-  `localStorage` (`juegos-de-salon:doubles:session`, `…:record-solo`). Its facts are in `game.json`.
+- **Where:** `/labs/double-up/`, behind the lab's door (D-281, D-395), `noindex`, its card in /labs/'s
+  🎲 Juegos en prueba. Not in `GAMES` while it is in the lab (only a `LAB_NAMES` entry in `games.js`, so its signals have a name in the panel). Id `double-up` in the usage signal and in
+  `localStorage` (`juegos-de-salon:double-up:session`, `…:record-solo`). Its facts are in `game.json`.
 - **For whom:** one player. In es, en and pt.
 
 ## Reglas
@@ -35,15 +39,15 @@ farther the bigger the tile (5 + 2 per doubling, up to 28), and «+N» rises fro
 (`swipeFx`): the board thumps from a 128, shakes from a 512, quakes at 2048; three merges or more in one swipe
 say «Combo ×N» over the board. Reaching 2048 for the first time puts «¡Llegaste a 2048!» over the board, with
 confetti and a vibration, without moving the board. The 2048 tile and anything above glow. Under
-`prefers-reduced-motion` none of it plays. `tools/e2e/doubles/game.mjs` checks the effects on a crafted board
-(`window.__doubles.set`) and that they clean themselves up.
+`prefers-reduced-motion` none of it plays. `tools/e2e/double-up/game.mjs` checks the effects on a crafted board
+(`window.__doubleUp.set`) and that they clean themselves up.
 
 ## Modos
 
 Solo, two ways in (the owner, 2026-12-18):
 
 - **📅 El tablero de hoy**: seed `day:<local date>`, the same for everyone; it is what the game's ranking ranks
-  (`avisoPartida`, table `doubles`, D-617: in the lab it shows only on the game's own pages). `?seed=` replays a
+  (`avisoPartida`, table `double-up`, D-617: in the lab it shows only on the game's own pages). `?seed=` replays a
   given board (a shared link).
 - **🔁 Partida libre**: a new random board every time, as often as one likes; the best score stays on the phone.
 
@@ -65,12 +69,12 @@ asks first and can start over (`backGuard().restartWith`, D-628).
 
 ## Archivos
 
-- `public/labs/doubles/game.json`: the manifest (#1249), `rules.js`: data and LOCALES, `engine.js`: the pure rules,
+- `public/labs/double-up/game.json`: the manifest (#1249), `rules.js`: data and LOCALES, `engine.js`: the pure rules,
   `engine.test.mjs`, `game.js`: screens, the board's animation and the swipes, `style.css`: the board and tiles, on the tokens.
-- `tools/e2e/doubles/game.mjs`: plays today's board to its end, a free game ended by hand, swipes with pointer
+- `tools/e2e/double-up/game.mjs`: plays today's board to its end, a free game ended by hand, swipes with pointer
   events and keys, resumes after a reload, and measures the result (`checkResult`);
-  `node tools/e2e/conformance.mjs labs/doubles` checks the canons; `landing-fold.mjs --only doubles` the cover.
-- Test hook: `window.__doubles` (`state`, `mode`, `swipe`, `finish`, `start`, `set` a given board).
+  `node tools/e2e/conformance.mjs labs/double-up` checks the canons; `landing-fold.mjs --only double-up` the cover.
+- Test hook: `window.__doubleUp` (`state`, `mode`, `swipe`, `finish`, `start`, `set` a given board).
 
 ## Excepciones a los cánones
 

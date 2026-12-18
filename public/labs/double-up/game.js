@@ -1,5 +1,5 @@
 /**
- * Doubles: state machine and drawing (C-2), the only file that touches the DOM. The rules are in
+ * Double Up: state machine and drawing (C-2), the only file that touches the DOM. The rules are in
  * engine.js, the texts in rules.js. Inspired by 2048, by Gabriele Cirulli (the cover says so, with its link).
  * Screens: intro (today's board or free play) → play → result. Played alone; today's board is the same for
  * everyone and counts in the game's ranking, free play is a new board every time, as often as one likes.
@@ -22,7 +22,17 @@ import { mmss } from '../../assets/js/time-format.js';
 import { GAME_ID, ORIGINAL, LOCALES } from './rules.js';
 import * as E from './engine.js';
 // Its game.json as a module (node tools/generators/manifests.mjs): the facts are read from there
-import manifest from '../../assets/js/manifests/labs/doubles.js';
+import manifest from '../../assets/js/manifests/labs/double-up.js';
+
+// Doblete was «Dobles» (id doubles) for its first hours in the lab: what a tester kept under the old id comes along (C-20)
+try {
+  for (const [from, to] of [['juegos-de-salon:doubles:record-solo', 'juegos-de-salon:double-up:record-solo'],
+    ['juegos-de-salon:doubles:session', 'juegos-de-salon:double-up:session']]) {
+    const v = localStorage.getItem(from);
+    if (v !== null && localStorage.getItem(to) === null) localStorage.setItem(to, v);
+    localStorage.removeItem(from);
+  }
+} catch (_) { /* no storage: nothing to carry */ }
 
 // Counts the visit on load, even if nobody plays (D-208)
 trackVisit();
@@ -286,11 +296,11 @@ function finish(how) {
 function renderResult(how, ms) {
   const s = P.state;
   const today = P.mode === 'today';
-  const url = `${SITIO}labs/doubles/${SEED_URL ? `?seed=${encodeURIComponent(SEED_URL)}` : ''}`;
+  const url = `${SITIO}labs/double-up/${SEED_URL ? `?seed=${encodeURIComponent(SEED_URL)}` : ''}`;
   $('#screen-result').replaceChildren(...[
     // The hero: the verdict, the score, and in short the highest tile, the moves and the time (C-22)
     el('div', { class: 'result-hero' },
-      el('span', { class: 'trophy', 'aria-hidden': 'true' }, s.reached ? '🏆' : '🔢'),
+      s.reached ? el('span', { class: 'trophy', 'aria-hidden': 'true' }, '🏆') : el('img', { class: 'trophy du-result', src: 'icon.svg', alt: '', width: 72, height: 72 }),
       el('div', { class: 'display display--md', id: 'result-title' }, T.over[how]),
       el('div', { class: 'score-big', id: 'result-score' }, String(s.score)),
       el('p', { class: 'muted', style: 'margin:0' }, fmt(T.top, { n: E.maxTile(s) }), ' ', fmt(T.movesTime[s.moves === 1 ? 0 : 1], { n: s.moves, t: mmss(ms) })),
@@ -334,5 +344,5 @@ function init() {
 
 // The hook for the end-to-end tests (C-14): the state, a swipe, and the end of the game
 // `set` lays out a given board (the scripts shoot a merge of 1024s without playing to it)
-window.__doubles = { state: () => P.state, mode: () => P.mode, swipe, finish, start, set: s => { flush(); P.state = s; save(); drawAll(); drawScores(); } };
+window.__doubleUp = { state: () => P.state, mode: () => P.mode, swipe, finish, start, set: s => { flush(); P.state = s; save(); drawAll(); drawScores(); } };
 init();
