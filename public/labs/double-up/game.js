@@ -96,7 +96,8 @@ function renderStart() {
   $('#btn-start').replaceChildren(el('img', { class: 'du-icon', src: 'icon.svg', alt: '' }), TODAY && !SEED_URL ? T.startToday : T.start);
   $('#btn-start').addEventListener('click', () => { SFX.tap(); start(SHARED_SEED ? 'shared' : 'free'); });
   $('#shared-line').hidden = !SHARED_SEED;
-  $('#shared-line').textContent = T.shared;
+  // Uno al día's board is today's; a cup's (or a shared link's) is only this seed's: the line must not say «hoy» then
+  $('#shared-line').textContent = SEED_URL ? T.sharedSeed : T.shared;
   $('#how').replaceChildren(...L.como.map(step => el('li', {}, step)));
 }
 

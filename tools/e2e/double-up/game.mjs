@@ -99,6 +99,8 @@ await b.go(SITE + '/labs/double-up/?today'); await sleep(300);
 ok(await b.evaluate("document.getElementById('btn-start').textContent === 'Jugar hoy' && !document.getElementById('shared-line').hidden"), 'from Uno al día: «Jugar hoy», and the line that says the board is everyone\'s');
 ok(await seeded('?today') === await seeded('?today'), 'Uno al día\'s board is the same every time');
 ok(await seeded('?seed=cup-42') === await seeded('?seed=cup-42'), 'a cup\'s seed deals the same board every time');
+await b.go(SITE + '/labs/double-up/?seed=cup-42'); await sleep(300);
+ok(await b.evaluate("document.getElementById('shared-line').textContent === '🔗 Todos juegan este mismo tablero.' && document.getElementById('btn-start').textContent === 'Empezar'"), 'a cup\'s seed says the board is everyone\'s, never «hoy»');
 ok(await seeded('?seed=cup-42') !== await seeded('?seed=cup-43'), 'another seed, another board');
 
 // Played alone: a new board every game, ended by hand (two taps)
