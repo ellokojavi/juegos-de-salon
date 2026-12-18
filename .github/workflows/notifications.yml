@@ -86,6 +86,9 @@ jobs:
           feedback() { node tools/agents/feedback.mjs sync || echo "::warning::the feedback upload failed; the next round tries again"; }
           # The merge queue's alarm (D-619): heals what needs no model, keeps the "Merge queue needs a look" issue
           queue() { node tools/agents/merge-queue.mjs doctor --heal --alarm || echo "::warning::the merge queue check failed; the next round tries again"; }
+          # The «T» tab's tester notes (no job on the Mac, 2026-12-18): only when one is new or its issue closed, the
+          # tester-notes.yml workflow copies it to an issue (its pictures to a branch) or settles it
+          notes() { if node tools/agents/tester-notes.mjs needs-sync >/dev/null 2>&1; then gh workflow run tester-notes.yml -R "$GITHUB_REPOSITORY" || echo "::warning::the tester-notes sync could not start; the next round tries again"; fi; }
           notify
           [ -z "$RELAY" ] && exit 0
           # The relay: 5h40m, a round every 5 minutes and a rebuild each hour, starting now
@@ -102,6 +105,7 @@ jobs:
             [ $(( $(date +%s) + 300 )) -lt "$end" ] || break
             feedback
             queue
+            notes
             sleep 300
             notify
           done

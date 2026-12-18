@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { notesOf, noteMd, line, jpegOf, pullNote, stateOf, takeable, STALE_MS } from './tester-notes.mjs';
+import { notesOf, noteMd, line, jpegOf, pullNote, stateOf, takeable, STALE_MS, syncPlan, issueTitle, issueBody } from './tester-notes.mjs';
 
 const K = 'f'.repeat(64);
 const ctx = JSON.stringify({ url: '/hangman/?test', screen: 'screen-game', lang: 'es', size: '412×915@2.6', release: '3.2.1', flags: { 'chip-emoji': 'on', 'cup-talk': 'off' }, errors: ['TypeError: x @ js/a.js:3'], state: { round: 3 } });
@@ -28,7 +28,7 @@ assert.match(md, /area\.jpg/, 'the area\'s picture is named');
 assert.match(md, /\(Pacific\)/, 'times in Pacific (D-561)');
 assert.match(line(['1765930000000-cccc', tree['1765930000000-cccc']]), /✓ #2400/, 'a done one says its PR');
 
-// What the watcher may hand to a session (tester-note-watch.mjs): never a failed one, never one taken in the last two hours
+// What a session working by hand may take (`pending`, `claim`): never a failed one, never one taken in the last two hours
 const now = 1765970000000;
 const busy = { ...tree,
   '1765941000000-dddd': { texto: 'no se pudo', ctx: '{}', at: 1765941000000, failed: now - 1, result: 'needs the owner' },
@@ -47,4 +47,21 @@ const files = pullNote('1765950000000-bbbb', tree['1765950000000-bbbb'], dir);
 assert.equal(files.length, 3, 'note.md, full.jpg and area.jpg');
 assert.ok(existsSync(join(dir, '1765950000000-bbbb', 'area.jpg')) && readFileSync(join(dir, '1765950000000-bbbb', 'note.md'), 'utf8').startsWith('# Tester note'));
 assert.equal(pullNote('1765940000000-aaaa', tree['1765940000000-aaaa'], dir).length, 1, 'no picture, only the note');
+
+// The notes as GitHub issues (no job on the Mac, 2026-12-18): a new note gets an issue, a note whose issue closed gets settled
+const synced = {
+  'a': { texto: 'nueva', ctx: '{}', at: 1 },
+  'b': { texto: 'con issue abierto', ctx: '{}', at: 2, issue: 10 },
+  'c': { texto: 'issue cerrado', ctx: '{}', at: 3, issue: 11 },
+  'd': { texto: 'ya hecha', ctx: '{}', at: 4, issue: 12, done: 5 },
+  'e': { texto: 'falló', ctx: '{}', at: 5, issue: 13, failed: 6 },
+};
+assert.deepEqual(syncPlan(synced, [10]), { create: ['a'], settle: ['c'] }, 'open the new one, settle the closed one; done and failed ones are left');
+assert.deepEqual(syncPlan({}, []), { create: [], settle: [] });
+assert.match(issueTitle('x', { texto: 'Problema de CSS', ctx: JSON.stringify({ url: '/labs/double-up/' }) }), /^📝 \/labs\/double-up\/: Problema de CSS$/);
+const ib = issueBody('1797630473131-nooc', { texto: 'Problema de CSS', ctx: '{}', at: 1, k: K, img: 'data:image/jpeg;base64,/9j/', area: 'data:image/jpeg;base64,/9j/' }, 'o/r');
+assert.ok(!ib.includes(K), 'the key\'s hash never reaches the issue');
+assert.match(ib, /raw\.githubusercontent\.com\/o\/r\/tester-notes\/notes\/1797630473131-nooc\/full\.jpg/, 'the picture, from the branch');
+assert.match(ib, /area\.jpg/);
+
 console.log('✓ tester notes tool');
