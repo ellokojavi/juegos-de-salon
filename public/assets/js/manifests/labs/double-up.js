@@ -2,7 +2,7 @@
 export default {
   "id": "double-up",
   "path": "labs/double-up/",
-  "emoji": "⏫",
+  "emoji": "🔢",
   "name": {
     "es": "Doblete",
     "en": "Double Up",

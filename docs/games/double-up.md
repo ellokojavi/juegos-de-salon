@@ -1,4 +1,4 @@
-# ⏫ Doblete (lab, in Juegos en prueba)
+# 🔢 Doblete (lab, in Juegos en prueba)
 
 A sliding-tile number puzzle for one player, **inspired by [2048](https://play2048.co/), by Gabriele Cirulli**:
 the cover says so with its link, and so does its card in /labs/ (the owner, 2026-12-18). The owner showed the
@@ -6,6 +6,10 @@ game in a video (`https://youtu.be/wnNGzMn5csQ`, watched with the `watch-video` 
 first the game and its dynamics, the name later. The owner named it **Doblete** (en Double Up, pt Dobradinha) on
 2026-12-18, from a brainstorm ("Dobles" was the working name; it never left this branch, so nothing to migrate). Id `double-up` (C-20). Only the mechanic comes from 2048; the name, the
 look (the site's neon tiles on the dark board, not 2048's beige and orange) and the layout are ours.
+
+**Icon:** its own drawing, `public/labs/double-up/icon.svg` (the owner's pick of five, 2026-12-18): a mini board
+whose tiles double, 2 4 8 16, in the game's tile colours. It shows on the cover, the top bar's chip, the result and the
+/labs/ card (as Blackjack's, a lab game outside the catalog); 🔢 stands in for it in text (titles, share messages).
 
 ## Resumen
 

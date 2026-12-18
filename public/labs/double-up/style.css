@@ -14,6 +14,9 @@
   --plaque: rgba(26, 15, 51, 0.94);
 }
 
+.intro-hero .du-logo { width: 6rem; height: 6rem; margin: 0 auto; filter: drop-shadow(0 0 16px rgb(var(--cyan-rgb) / 0.4)); }
+.du-result { width: 4.5rem; height: 4.5rem; margin: 0 auto; }
+.du-icon { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.2em; margin-right: var(--s-6); }
 .how { margin: 0; padding-left: 1.3em; display: grid; gap: var(--s-6); }
 .credit { margin: 0; color: var(--muted); font-size: var(--fs-90); }
 .credit a { color: var(--cyan); }

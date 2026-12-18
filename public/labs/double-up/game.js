@@ -290,7 +290,7 @@ function renderResult(how, ms) {
   $('#screen-result').replaceChildren(...[
     // The hero: the verdict, the score, and in short the highest tile, the moves and the time (C-22)
     el('div', { class: 'result-hero' },
-      el('span', { class: 'trophy', 'aria-hidden': 'true' }, s.reached ? '🏆' : '⏫'),
+      s.reached ? el('span', { class: 'trophy', 'aria-hidden': 'true' }, '🏆') : el('img', { class: 'trophy du-result', src: 'icon.svg', alt: '', width: 72, height: 72 }),
       el('div', { class: 'display display--md', id: 'result-title' }, T.over[how]),
       el('div', { class: 'score-big', id: 'result-score' }, String(s.score)),
       el('p', { class: 'muted', style: 'margin:0' }, fmt(T.top, { n: E.maxTile(s) }), ' ', fmt(T.movesTime[s.moves === 1 ? 0 : 1], { n: s.moves, t: mmss(ms) })),
