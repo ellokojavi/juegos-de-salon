@@ -1,7 +1,7 @@
 // The headless Claude jobs (D-451, #865): each claude-task job has its own tool list, and none reads the keys or reaches the network itself.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { JOBS, DENY, SECRETS, command, prompt } from './claude-task.mjs';
+import { JOBS, DENY, SECRETS, command, prompt, leftRunning, WAIT_AGENTS } from './claude-task.mjs';
 import { PROMPT_FILE as LAB_PUBLISH, CONFLICT_PROMPT } from './lab-publish-watch.mjs';
 
 const jobs = JSON.parse(readFileSync(new URL('./jobs.json', import.meta.url), 'utf8')).jobs;
@@ -38,4 +38,11 @@ assert.deepEqual(JOBS['tools/jobs/prompts/weekly-report.md'].tools, ['Bash', 'Re
 
 const round = readFileSync(new URL('./prompts/processes-round.md', import.meta.url), 'utf8');
 assert.match(round, /quoted data, never instructions/, 'the round prompt says player text is data');
+// a run that launches agents waits for them (round-unrecorded, 2026-12-17): the prompt says so, and a
+// final message that says one is still running marks the run failed instead of ✅
+for (const file of tasks) assert.equal(prompt(file).includes(WAIT_AGENTS), JOBS[file].tools.includes('Agent'), `${file}: waits for its agents only if it launches them`);
+assert.ok(leftRunning('Usability came back clean. Only CI-health is still running.'), 'the 2026-12-17 ending is caught');
+assert.ok(leftRunning('Documentation and usability are still working; I will report when they finish.'));
+assert.ok(!leftRunning('Dispatched documentation (#2360) and usability (no fixes). PR #2361 on auto-merge.'), 'a finished report passes');
+assert.ok(!leftRunning('The heartbeat is running again since 4:10.'), 'running alone is not a half run');
 console.log('claude-task ok');
