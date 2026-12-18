@@ -1420,6 +1420,7 @@
     "public/assets/js/manifests/labs/blackjack.js",
     "public/assets/js/manifests/labs/cosmic-marble.js",
     "public/assets/js/manifests/labs/cryptic.js",
+    "public/assets/js/manifests/labs/doubles.js",
     "public/assets/js/manifests/labs/fourth-king.js",
     "public/assets/js/manifests/labs/julep.js",
     "public/assets/js/manifests/labs/transfer.js",
@@ -1730,6 +1731,9 @@
     "public/labs/cryptic/sealed.js",
     "public/labs/dominorama/engine.js",
     "public/labs/dominorama/game.js",
+    "public/labs/doubles/engine.js",
+    "public/labs/doubles/game.js",
+    "public/labs/doubles/rules.js",
     "public/labs/exploding-numbers/engine.js",
     "public/labs/exploding-numbers/game.js",
     "public/labs/flap/engine.js",
@@ -2004,6 +2008,7 @@
     "public/labs/code/engine.test.mjs",
     "public/labs/cosmic-marble/engine.test.mjs",
     "public/labs/cryptic/engine.test.mjs",
+    "public/labs/doubles/engine.test.mjs",
     "public/labs/exploding-numbers/engine.test.mjs",
     "public/labs/flap/engine.test.mjs",
     "public/labs/fourth-king/engine.test.mjs",
@@ -2095,6 +2100,7 @@
     "tools/agents/tokens-rgb.test.mjs",
     "tools/agents/usability-lint.test.mjs",
     "tools/agents/wait-pr.test.mjs",
+    "tools/agents/watch-video.test.mjs",
     "tools/agents/worktree-guard.test.mjs",
     "tools/cloudflare/inbox-worker.test.mjs",
     "tools/e2e/affected.test.mjs",
@@ -2244,6 +2250,8 @@
     "dominorama/lab.mjs",
     "dominorama/page.mjs",
     "double-tap.mjs",
+    "doubles/game.mjs",
+    "doubles/languages.mjs",
     "drift/championship.mjs",
     "drift/cup.mjs",
     "drift/game.mjs",
@@ -2286,6 +2294,7 @@
     "home/search.mjs",
     "home/tester-note.mjs",
     "home/tester-tab.mjs",
+    "home/weak-signal.mjs",
     "home/welcome.mjs",
     "home/word-in-words.mjs",
     "in-a-flash/page.mjs",
@@ -2585,6 +2594,10 @@
     {
       "path": "docs/games/dominorama.md",
       "title": "🎲 Dominorama (La Copa game, launched 2026-11-19 18:54 Pacific; the lab prototype stays until the cleanup)"
+    },
+    {
+      "path": "docs/games/doubles.md",
+      "title": "🔢 Dobles (lab, in Juegos en prueba)"
     },
     {
       "path": "docs/games/drift.md",

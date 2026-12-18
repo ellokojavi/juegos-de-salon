@@ -1,0 +1,151 @@
+/* ==========================================================
+   Dobles: the game's own styles (lab). The shell (screens, the cover's hero, modes, the result's hero)
+   lives once in base.css (DESIGN.md §2); this file keeps only the board and its tiles, on the tokens.
+   The tiles' colours are the game's own, declared once here (DESIGN.md §4): the site's neon on the dark
+   board, never the beige and orange of the game it comes from.
+   ========================================================== */
+
+:root {
+  --tile-2: #3b2a6b;  --tile-4: #4a2f8f;  --tile-8: #2ee6d6;  --tile-16: #26c6a0;
+  --tile-32: #9dff3a; --tile-64: #ffd23f; --tile-128: #ff8a3d; --tile-256: #ff5c6c;
+  --tile-512: #ff2e88; --tile-1024: #c45bff; --tile-2048: #fff3a8; --tile-big: #ffffff;
+  --tile-ink-light: #f4ecff; --tile-ink-dark: #1a0f33;
+  --cell: #241544;
+  --plaque: rgba(26, 15, 51, 0.94);
+}
+
+.how { margin: 0; padding-left: 1.3em; display: grid; gap: var(--s-6); }
+.credit { margin: 0; color: var(--muted); font-size: var(--fs-90); }
+.credit a { color: var(--cyan); }
+
+/* ---------- The result's score, big (C-22), as the other lab games ---------- */
+.score-big { font: 900 clamp(2.8rem, 14vw, 3.8rem)/1.05 var(--font-num); font-variant-numeric: tabular-nums; color: var(--yellow); text-shadow: var(--shadow-text); }
+
+/* ---------- The scores ---------- */
+.scores { display: flex; justify-content: center; gap: var(--s-10); }
+.score-box { min-width: 6.5em; padding: var(--s-6) var(--s-14); border-radius: var(--r-12); background: var(--well); text-align: center; display: grid; }
+.score-box small { color: var(--muted); font-size: var(--fs-75); text-transform: uppercase; letter-spacing: .06em; }
+.score-box b { font-family: var(--font-num); font-size: var(--fs-140); line-height: 1.1; }
+.hint { margin: 0; font-size: var(--fs-90); }
+
+/* ---------- The board ---------- */
+.board {
+  --gap: var(--s-8);
+  position: relative; width: 100%; max-width: 26rem; aspect-ratio: 1; margin-inline: auto;
+  border-radius: var(--r-14); background: var(--well); touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.cells, .tiles { position: absolute; inset: var(--gap); }
+.cells { display: grid; grid-template: repeat(4, 1fr) / repeat(4, 1fr); gap: var(--gap); }
+.cells span { border-radius: var(--r-10); background: var(--cell); }
+.tiles { container-type: size; }
+
+.tile {
+  position: absolute; left: 0; top: 0;
+  width: calc((100% - 3 * var(--gap)) / 4); height: calc((100% - 3 * var(--gap)) / 4);
+  /* `translate`, not `transform`: the squash's `scale` then grows the tile in place (`scale` is applied before
+     `transform`, so it stretched the position too and a merged tile flew off its cell) */
+  translate: calc(var(--c) * (100% + var(--gap))) calc(var(--r) * (100% + var(--gap)));
+  transition: translate 110ms ease-out;
+  display: grid; place-items: center; border-radius: var(--r-10);
+  font-family: var(--font-num); font-weight: 800; font-size: 11cqw; line-height: 1;
+  color: var(--tile-ink-dark); background: var(--tile-big);
+}
+.tile[data-d="3"] { font-size: 9cqw; }
+.tile[data-d="4"] { font-size: 7cqw; }
+.tile[data-d="5"] { font-size: 5.6cqw; }
+.tile.under { z-index: 0; }
+.tile[data-v="2"] { background: var(--tile-2); color: var(--tile-ink-light); }
+.tile[data-v="4"] { background: var(--tile-4); color: var(--tile-ink-light); }
+.tile[data-v="8"] { background: var(--tile-8); }
+.tile[data-v="16"] { background: var(--tile-16); }
+.tile[data-v="32"] { background: var(--tile-32); }
+.tile[data-v="64"] { background: var(--tile-64); }
+.tile[data-v="128"] { background: var(--tile-128); box-shadow: 0 0 12px var(--tile-128); }
+.tile[data-v="256"] { background: var(--tile-256); box-shadow: 0 0 14px var(--tile-256); }
+.tile[data-v="512"] { background: var(--tile-512); color: var(--tile-ink-light); box-shadow: 0 0 16px var(--tile-512); }
+.tile[data-v="1024"] { background: var(--tile-1024); color: var(--tile-ink-light); box-shadow: 0 0 18px var(--tile-1024); }
+.tile[data-v="2048"] { background: var(--tile-2048); box-shadow: 0 0 24px var(--tile-64); }
+
+.tile[data-v="2048"], .tile[data-v="big"] { animation: tile-glow 1.6s ease-in-out infinite alternate; }
+.tile[data-v="big"] { background: var(--tile-big); box-shadow: 0 0 24px var(--tile-1024); }
+
+/* ---------- The merge (the owner, 2026-12-18): squash, flash, ring, sparks, «+N», the board's thump ---------- */
+/* The merged tile lands like jelly: squashed, stretched, then still, with a white flash that fades */
+.tile.fuse { z-index: 2; animation: tile-fuse 300ms cubic-bezier(.2, .9, .3, 1.4); }
+@keyframes tile-fuse {
+  0% { scale: 1.32 0.78; filter: brightness(2.2); }
+  35% { scale: 0.88 1.16; filter: brightness(1.5); }
+  65% { scale: 1.06 0.96; filter: brightness(1.1); }
+  100% { scale: 1 1; filter: none; }
+}
+.tile.appear { animation: tile-appear 200ms cubic-bezier(.2, .9, .3, 1.5) both; }
+@keyframes tile-appear { from { scale: 0; opacity: 0; rotate: -12deg; } to { scale: 1; opacity: 1; rotate: 0deg; } }
+@keyframes tile-glow { from { filter: brightness(1); } to { filter: brightness(1.25) saturate(1.3); } }
+
+/* The burst: a cell the size of a tile, on the merged tile, that the ring and the sparks leave from */
+.fx { position: absolute; inset: var(--gap); pointer-events: none; z-index: 3; }
+.fx-cell {
+  position: absolute; left: 0; top: 0;
+  width: calc((100% - 3 * var(--gap)) / 4); height: calc((100% - 3 * var(--gap)) / 4);
+  transform: translate(calc(var(--c) * (100% + var(--gap))), calc(var(--r) * (100% + var(--gap))));
+}
+.fx-cell .ring {
+  position: absolute; inset: 0; border-radius: var(--r-14); border: 3px solid var(--col);
+  box-shadow: 0 0 14px var(--col), inset 0 0 10px var(--col);
+  animation: fx-ring 460ms ease-out forwards;
+}
+.fx-cell .ring--late { animation-delay: 110ms; opacity: 0; }
+@keyframes fx-ring { from { scale: 0.9; opacity: 1; } to { scale: var(--ring); opacity: 0; } }
+.fx-cell .spark {
+  position: absolute; left: 50%; top: 50%; width: 9%; aspect-ratio: 1; border-radius: 50%;
+  background: var(--col); box-shadow: 0 0 6px var(--col);
+  animation: fx-spark var(--t) cubic-bezier(.1, .7, .3, 1) forwards;
+}
+.fx-cell .spark--star { border-radius: 0; width: 7%; background: var(--tile-2048); }
+@keyframes fx-spark {
+  from { transform: translate(-50%, -50%) rotate(var(--a)) translateX(0) scale(var(--z)); opacity: 1; }
+  to { transform: translate(-50%, -50%) rotate(var(--a)) translateX(calc(var(--d) * 4)) scale(0.1) rotate(200deg); opacity: 0; }
+}
+.fx-cell .plus {
+  /* It starts over the tile, never on its number, and rises */
+  position: absolute; left: 50%; bottom: 100%; translate: -50% 0;
+  font-family: var(--font-num); font-weight: 900; font-size: 6cqw; color: var(--ink); white-space: nowrap;
+  text-shadow: 0 0 8px var(--col), var(--shadow-text);
+  animation: fx-plus 820ms ease-out forwards;
+}
+.fx { container-type: size; }
+@keyframes fx-plus { 0% { opacity: 0; transform: translateY(60%) scale(.6); } 20% { opacity: 1; transform: translateY(0) scale(1.15); } 100% { opacity: 0; transform: translateY(-120%) scale(1); } }
+
+/* The board answers a big merge: a thump from 128, a shake from 512, a quake at 2048 */
+.board.thump { animation: board-thump 220ms ease-out; }
+.board.quake { animation: board-quake 360ms ease-out; }
+.board.quake-big { animation: board-quake 520ms ease-out 2; }
+@keyframes board-thump { 0%, 100% { scale: 1; } 40% { scale: 0.975; } }
+@keyframes board-quake {
+  0%, 100% { translate: 0 0; rotate: 0deg; } 20% { translate: -5px 2px; rotate: -0.6deg; }
+  40% { translate: 5px -2px; rotate: 0.6deg; } 60% { translate: -3px 1px; rotate: -0.3deg; } 80% { translate: 2px 0; rotate: 0.2deg; }
+}
+
+/* «Combo ×3»: three merges or more in one swipe, over the board's centre */
+.combo {
+  position: absolute; left: 50%; top: 50%; margin: 0; z-index: 4; pointer-events: none; opacity: 0;
+  font-family: var(--font-display); font-size: var(--fs-200); color: var(--yellow); white-space: nowrap;
+  text-shadow: 0 0 14px var(--pink), var(--shadow-text); translate: -50% -50%;
+}
+.combo.show { animation: fx-combo 900ms cubic-bezier(.2, .9, .3, 1.3) forwards; }
+/* 2048 reached: the same place, longer, in two lines, the board untouched below it */
+/* 2048 reached: a dark plaque over the board (the tiles never read as part of the text), the news big, the rest under it */
+.combo.show-long {
+  white-space: normal; width: 86%; display: grid; gap: var(--s-4); text-align: center;
+  padding: var(--s-14) var(--s-12); border-radius: var(--r-16); background: var(--plaque); box-shadow: var(--shadow-panel), 0 0 24px var(--tile-64);
+  animation: fx-combo 2600ms cubic-bezier(.2, .9, .3, 1.3) forwards;
+}
+.combo.show-long b { font-weight: inherit; font-size: var(--fs-160); line-height: 1.05; }
+.combo.show-long small { font-family: var(--font-body); font-weight: 700; font-size: var(--fs-100); color: var(--ink); text-shadow: none; }
+@keyframes fx-combo { 0% { opacity: 0; scale: 0.3; rotate: -14deg; } 25% { opacity: 1; scale: 1.15; rotate: 4deg; } 70% { opacity: 1; scale: 1; rotate: 0deg; } 100% { opacity: 0; scale: 1.3; } }
+
+/* The score box jumps when points come in */
+#score.bump { animation: score-bump 260ms ease-out; display: inline-block; }
+@keyframes score-bump { 0%, 100% { scale: 1; } 40% { scale: 1.3; color: var(--yellow); } }
+
+@media (prefers-reduced-motion: reduce) { .tile { transition: none; animation: none; } .fx, .combo { display: none; } }
