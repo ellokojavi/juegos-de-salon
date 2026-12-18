@@ -88,8 +88,8 @@ have room. When it runs, it gets a D-n (reserve it then) that replaces D-586.
 
 **Outside the repo:**
 - The Mac mini: the main clone's `origin` (`git remote set-url origin
-  https://github.com/juegosdesalon/juegos-de-salon.git`; worktrees share it), and the 5 `mac` jobs in
-  `tools/jobs/jobs.json` (inbox-watch, lab-publish-watch, referee, processes-round, weekly-report): read
+  https://github.com/juegosdesalon/juegos-de-salon.git`; worktrees share it), and the 7 `mac` jobs in
+  `tools/jobs/jobs.json` (inbox-watch, lab-publish-watch, tester-note-watch, referee, processes-round, weekly-report, …): read
   each launchd plist and script for a hard-coded repo slug.
 - Claude cloud: the 3 `cloud` jobs (contributions, stalled-takeover, session-sweep) and the launch
   tasks (D-591) name the repo in their source and prompt. List them with `list_triggers` and update
