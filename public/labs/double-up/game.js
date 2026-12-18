@@ -24,6 +24,16 @@ import * as E from './engine.js';
 // Its game.json as a module (node tools/generators/manifests.mjs): the facts are read from there
 import manifest from '../../assets/js/manifests/labs/double-up.js';
 
+// Doblete was «Dobles» (id doubles) for its first hours in the lab: what a tester kept under the old id comes along (C-20)
+try {
+  for (const [from, to] of [['juegos-de-salon:doubles:record-solo', 'juegos-de-salon:double-up:record-solo'],
+    ['juegos-de-salon:doubles:session', 'juegos-de-salon:double-up:session']]) {
+    const v = localStorage.getItem(from);
+    if (v !== null && localStorage.getItem(to) === null) localStorage.setItem(to, v);
+    localStorage.removeItem(from);
+  }
+} catch (_) { /* no storage: nothing to carry */ }
+
 // Counts the visit on load, even if nobody plays (D-208)
 trackVisit();
 

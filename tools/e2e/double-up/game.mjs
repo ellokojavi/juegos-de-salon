@@ -16,6 +16,13 @@ const tilesOnScreen = () => b.evaluate("document.querySelectorAll('#tiles .tile'
 await b.go(SITE + '/labs/double-up/'); await b.evaluate('localStorage.clear(); 1'); await b.go(SITE + '/labs/double-up/');
 ok(await b.evaluate("!!document.querySelector('#credit a[href=\"https://play2048.co/\"]')"), 'the cover credits 2048 with its link');
 
+// Its first name's link and phone keys (C-20): /labs/doubles/ opens Doblete, and a best kept under «doubles» comes along
+await b.evaluate("localStorage.setItem('juegos-de-salon:doubles:record-solo', JSON.stringify({ score: 4321 })); 1");
+await b.go(SITE + '/labs/doubles/?lang=es'); await sleep(600);
+ok(await b.evaluate('location.pathname').then(p => p.endsWith('/labs/double-up/')), 'the old /labs/doubles/ link opens Doblete');
+ok(await b.evaluate("JSON.parse(localStorage.getItem('juegos-de-salon:double-up:record-solo') || '{}').score === 4321 && localStorage.getItem('juegos-de-salon:doubles:record-solo') === null"), 'a best kept under the old id comes along');
+await b.evaluate('localStorage.clear(); 1'); await b.go(SITE + '/labs/double-up/'); await sleep(300);
+
 // Today's board: the same for everyone, so the same twice
 await b.evaluate("document.getElementById('mode-today').click(); 1"); await sleep(300);
 ok(await b.active() === 'screen-play', 'today\'s board starts');
@@ -50,7 +57,9 @@ await b.evaluate(`(() => { let id = 1; const cells = [[1024,1024,64,64],[128,128
 // which getBoundingClientRect would read as the board moving; offsetTop ignores transforms
 const layoutTop = "(() => { let n = document.getElementById('board'), t = 0; while (n) { t += n.offsetTop; n = n.offsetParent; } return t; })()";
 const boardTop = await b.evaluate(layoutTop);
-await b.evaluate("window.__doubleUp.swipe('left'); 1"); await sleep(160);
+await b.evaluate("window.__doubleUp.swipe('left'); 1");
+// Polled, never a fixed wait: on a loaded runner the slide's 110 ms timer fires late (a fixed 160 ms flaked)
+await b.until("document.querySelectorAll('#fx .plus').length === 4", 3000);
 const fx = JSON.parse(await b.evaluate(`JSON.stringify({ rings: document.querySelectorAll('#fx .ring').length, sparks: document.querySelectorAll('#fx .spark').length,
   plus: [...document.querySelectorAll('#fx .plus')].map(x => x.textContent), combo: document.getElementById('combo').textContent,
   fused: document.querySelectorAll('#tiles .tile.fuse').length })`));
@@ -59,8 +68,7 @@ ok(fx.plus.includes('+2048') && fx.plus.length === 4, `the points rise from each
 ok(fx.fused === 4, 'the four merged tiles land with the squash');
 ok(/2048/.test(fx.combo), 'reaching 2048 is celebrated over the board');
 ok(await b.evaluate(layoutTop) === boardTop, 'the celebration does not move the board');
-await sleep(1300);
-ok(await b.evaluate("document.querySelectorAll('#fx > *').length") === 0, 'the effects clean themselves up');
+ok(await b.until("document.querySelectorAll('#fx > *').length === 0", 4000), 'the effects clean themselves up');
 await b.evaluate(`window.__doubleUp.set(${keepToday}); 1`);
 
 // Resume (C-6): a reload offers to go on, with the same board
@@ -73,7 +81,7 @@ ok(await board() === saved, 'it goes on with the same board');
 // Played out to the end: the swipes the hook takes until no move is left
 await b.evaluate(`(() => { for (let i = 0; i < 4000 && !window.__doubleUp.state().over; i++)
   ['left', 'down', 'right', 'up'].some(d => window.__doubleUp.swipe(d)); return 1; })()`);
-await sleep(1200);
+await b.until("document.getElementById('screen-result').classList.contains('active')", 4000);
 ok(await b.active() === 'screen-result', 'a full board with no moves ends on the result');
 ok(await b.evaluate("document.getElementById('result-title').textContent") !== '', 'the result names how it ended');
 ok(await b.evaluate("!!document.querySelector('#fin-salidas a[href$=\"labs/\"]')"), 'the result goes back to the lab (C-19)');
