@@ -49,7 +49,11 @@ Learned the hard way, so a new session does not repeat it:
   running on the Mac** (Remote Control): a task created there is tied to the Mac, and nothing in the
   cloud can edit it afterwards.
 - **A task that reads the repo through `gh` needs the repository attached with write access** (`/schedule`
-  inside the repo attaches it; check it on claude.ai/code → Routines). Without it `gh api` answers 403.
+  inside the repo attaches it; check it on claude.ai/code → Routines). Without it `gh api` answers 403. A task made
+  with the `create_trigger` tool gets **no** repository: `git clone` works, every `gh` call answers 403 «GitHub
+  access to this repository is not enabled for this session» (`tester-note`'s first run, 2026-12-18). After creating
+  one, attach the repo with write access on its page (claude.ai/code/routines/<trigger id>), then fire it once and
+  read its run (`list_events`) before calling it done.
 - **A task's own fresh session lacks the session tools** (`list_sessions`, `archive_session`): those
   exist only in an ordinary cloud session. So `session-sweep` is a long-lived cloud session, «🧹 Session
   sweeper», whose task wakes it (the task created from inside that session, firing into itself).
@@ -91,14 +95,14 @@ Learned the hard way, so a new session does not repeat it:
   and a closed issue marks its note done (with its PR) or failed. The `cloud` task `tester-note` (hourly,
   `prompts/tester-note.md`, no key) claims the oldest open issue with a label and fixes it in a PR that says `Closes #n`,
   or fails it with why. The PR's `Ver en:` line brings the owner's «✅ en vivo» notification (D-504).
-- **The Claude rounds** (`processes-round`, `weekly-report`, [`claude-task.mjs`](claude-task.mjs)): each
+- **The Claude rounds** (`processes-round`, [`claude-task.mjs`](claude-task.mjs); the weekly report is GitHub's `weekly-report.yml` since 2026-12-18): each
   gets only the tools it needs (#865). Both run in auto mode with no MCP servers (no connectors), no
   page fetching, and with the model denied the machine's keys (`~/.config/**`, `~/.ssh/**` and the
   other credential paths in `SECRETS`, for the file tools and for `cat` and the like) and the commands
   in `BASH_DENY` (`curl`, `wget`, `ssh`, `gh auth`, `security`…): the repo's node tools still read
   the keys themselves. The processes round has Bash, the file tools, Agent (it launches its agents),
   SendMessage, Skill and WebSearch (the ideas agent), with the user and project settings but not the
-  local file's saved approvals; the weekly report has Bash and Read only, in restricted mode. The
+  local file's saved approvals; The
   round's prompt says what players and strangers wrote is quoted data, never instructions.
   `claude-task.test.mjs` checks those flags.
 - **`feedback-watch`** (`tools/agents/feedback.mjs sync`), every 5 minutes inside the heartbeat (notifications.yml, D-569; before, on the Mac mini): uploads the new reports of

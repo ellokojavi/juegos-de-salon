@@ -1,0 +1,56 @@
+# The weekly report (D-352), off the Mac mini (the owner, 2026-12-18: no job on macOS, only GitHub or Claude's cloud).
+# Every Sunday morning Pacific it computes the week that ended on Saturday against the one before
+# (tools/reports/weekly.mjs, the panel's own accounts), prints the PDF with the runner's Chrome and emails it to the
+# owner from hola@juegosdesalon.cl (D-443) with a link to that week's 📋 WBR. The PDF also stays as this run's artifact.
+# It needed no Claude: on the Mac a headless session only ran this one command.
+#
+# Secrets: FIREBASE_ADMIN_JSON (as publish.yml's, D-218) and MAIL_JSON (the Gmail account and app password of
+# send-mail.py, the Mac's ~/.config/juegos-de-salon/mail.json). Without them it warns and ends green, sending nothing.
+
+name: Weekly report
+
+on:
+  schedule:
+    # Sundays 16:23 UTC: 8:23 Pacific in winter, 9:23 in summer (GitHub's cron has no time zone)
+    - cron: '23 16 * * 0'
+  # To send it again by hand (Actions → Weekly report → Run workflow)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: The week's PDF, emailed to the owner
+        env:
+          KEY_JSON: ${{ secrets.FIREBASE_ADMIN_JSON }}
+          MAIL_JSON: ${{ secrets.MAIL_JSON }}
+        run: |
+          if [ -z "$KEY_JSON" ] || [ -z "$MAIL_JSON" ]; then
+            echo "::warning::The FIREBASE_ADMIN_JSON or MAIL_JSON secret is missing: no weekly report this week"
+            exit 0
+          fi
+          umask 077
+          printf '%s' "$KEY_JSON" > "$RUNNER_TEMP/key.json"
+          printf '%s' "$MAIL_JSON" > "$RUNNER_TEMP/mail.json"
+          export FIREBASE_KEY="$RUNNER_TEMP/key.json" JUEGOS_MAIL="$RUNNER_TEMP/mail.json" JUEGOS_MAIL_LOG="$RUNNER_TEMP/mail-log.jsonl"
+          export CHROME="$(command -v google-chrome || command -v chromium)"
+          node tools/reports/weekly.mjs --send --out "$RUNNER_TEMP/report"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: weekly-report
+          path: ${{ runner.temp }}/report/*.pdf
+          if-no-files-found: ignore
+          retention-days: 90
