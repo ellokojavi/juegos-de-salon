@@ -59,8 +59,8 @@ const START = {
   // «Jugar» opens stage 1, saved for resume
   'labs/artifacts': [`document.getElementById('btn-jugar').click()`],
   'photon': [`document.getElementById('btn-play').click()`],
-  // Either mode opens its board, already saved
-  'labs/double-up': [`document.getElementById('mode-free').click()`],
+  // «Empezar» deals its board, already saved
+  'labs/double-up': [`document.getElementById('btn-start').click()`],
 };
 
 const b = await launch({ port: 0, dir: `${OUT}/p`, out: OUT });

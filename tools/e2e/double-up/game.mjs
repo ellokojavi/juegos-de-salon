@@ -1,4 +1,5 @@
-// Doblete (lab, inspired by 2048): plays today's board and a free game to the result, swipes with the finger
+// Doblete (lab, inspired by 2048): one «Empezar» on the cover, a new board each game, the same board only from a seed
+// (Uno al día's ?today, La Copa's ?seed=); plays a game to the result, swipes with the finger
 // (pointer events on the board) and the keys, resumes a game after a reload, and measures the result (C-22).
 // Usage: node tools/e2e/double-up/game.mjs <output-folder>
 import { output } from '../output.mjs';
@@ -7,7 +8,8 @@ import { checkResult } from '../anatomy.mjs';
 
 const SITE = process.env.SITE || 'http://localhost:8765';
 const OUT = output();
-const b = await launch({ port: 0, dir: OUT + '/p', out: OUT });
+// The fixed test day (D-589): ?today deals the same board on any real date
+const b = await launch({ port: 0, dir: OUT + '/p', out: OUT, clock: true });
 let failures = 0;
 const ok = (cond, msg) => { console.log((cond ? '✓ ' : '✗ ') + msg); if (!cond) failures++; };
 const board = () => b.evaluate('JSON.stringify(window.__doubleUp.state().cells.map(t => t ? t.v : 0))');
@@ -23,9 +25,11 @@ ok(await b.evaluate('location.pathname').then(p => p.endsWith('/labs/double-up/'
 ok(await b.evaluate("JSON.parse(localStorage.getItem('juegos-de-salon:double-up:record-solo') || '{}').score === 4321 && localStorage.getItem('juegos-de-salon:doubles:record-solo') === null"), 'a best kept under the old id comes along');
 await b.evaluate('localStorage.clear(); 1'); await b.go(SITE + '/labs/double-up/'); await sleep(300);
 
-// Today's board: the same for everyone, so the same twice
-await b.evaluate("document.getElementById('mode-today').click(); 1"); await sleep(300);
-ok(await b.active() === 'screen-play', 'today\'s board starts');
+// The cover (the owner, 2026-12-18): one yellow «Empezar», no modes, no shared-board line without a seed
+ok(await b.evaluate("document.querySelectorAll('#screen-intro .btn--yellow').length === 1 && !document.querySelector('#screen-intro .mode') && document.getElementById('btn-start').textContent === 'Empezar' && !!document.querySelector('#btn-start img.du-icon')"), 'the cover has one start, «Empezar» with the game\'s drawing, and no modes');
+ok(await b.evaluate("document.getElementById('shared-line').hidden"), 'played alone, nothing says the board is shared');
+await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(300);
+ok(await b.active() === 'screen-play', 'Empezar deals a board');
 const today1 = await board();
 ok(JSON.parse(today1).filter(Boolean).length === 2 && await tilesOnScreen() === 2, 'it starts with two tiles, drawn');
 await b.shot('play');
@@ -89,21 +93,26 @@ await b.shot('result');
 // The result's anatomy (C-22): hero → save → actions (one yellow) → exits → ranking → feedback
 failures += await checkResult(b, 'double-up');
 
-// Today's board again: the same first tiles
-await b.go(SITE + '/labs/double-up/'); await sleep(300);
-await b.evaluate("document.getElementById('mode-today').click(); 1"); await sleep(300);
-ok(await board() === today1, 'today\'s board is the same every time');
+// A seed gives everyone the same board: Uno al día's ?today (the day's), La Copa's ?seed= (the cup's)
+const seeded = async q => { await b.evaluate('localStorage.clear(); 1'); await b.go(SITE + '/labs/double-up/' + q); await sleep(300); await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(300); return board(); };
+await b.go(SITE + '/labs/double-up/?today'); await sleep(300);
+ok(await b.evaluate("document.getElementById('btn-start').textContent === 'Jugar hoy' && !document.getElementById('shared-line').hidden"), 'from Uno al día: «Jugar hoy», and the line that says the board is everyone\'s');
+ok(await seeded('?today') === await seeded('?today'), 'Uno al día\'s board is the same every time');
+ok(await seeded('?seed=cup-42') === await seeded('?seed=cup-42'), 'a cup\'s seed deals the same board every time');
+ok(await seeded('?seed=cup-42') !== await seeded('?seed=cup-43'), 'another seed, another board');
 
-// Free play: a new board every time, ended by hand (two taps)
+// Played alone: a new board every game, ended by hand (two taps)
 // Two boards can open alike by chance (two tiles in 16 cells): five deals are never all the same
+await b.go(SITE + '/labs/double-up/'); await sleep(300);
 const deals = new Set();
-for (let i = 0; i < 5; i++) { await b.evaluate("window.__doubleUp.start('free'); 1"); await sleep(150); deals.add(await board()); }
-ok(deals.size > 1, `free play deals a new board (${deals.size} different of 5)`);
+for (let i = 0; i < 5; i++) { await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(150); deals.add(await board()); await b.go(SITE + '/labs/double-up/'); await sleep(250); await b.evaluate("document.querySelector('#resume-slot .btn--ghost')?.click(); 1"); }
+ok(deals.size > 1, `every game deals a new board (${deals.size} different of 5)`);
+await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(300);
 await b.evaluate("document.getElementById('btn-give-up').click(); 1"); await sleep(100);
 ok(await b.active() === 'screen-play', 'the first tap on «Terminar» only asks');
 await b.evaluate("document.getElementById('btn-give-up').click(); 1"); await sleep(400);
 ok(await b.active() === 'screen-result', 'the second ends the game');
-ok(await b.evaluate("!!document.getElementById('btn-today')"), 'a free game\'s result offers today\'s board');
+ok(await b.evaluate("!document.getElementById('btn-today') && !!document.getElementById('btn-again')"), 'the result offers another game, and no «today» of its own');
 await b.shot('result-free');
 failures += await checkResult(b, 'double-up');
 

@@ -1,8 +1,8 @@
 /**
  * Double Up: state machine and drawing (C-2), the only file that touches the DOM. The rules are in
  * engine.js, the texts in rules.js. Inspired by 2048, by Gabriele Cirulli (the cover says so, with its link).
- * Screens: intro (today's board or free play) → play → result. Played alone; today's board is the same for
- * everyone and counts in the game's ranking, free play is a new board every time, as often as one likes.
+ * Screens: intro → play → result. Played alone, every game deals a new board (the owner, 2026-12-18); only a seed
+ * from Uno al día (`?today`, the day's board) or La Copa (`?seed=`, the cup's) gives everyone the same board.
  * The game is saved after every swipe to resume it (C-6). Lab only (D-395).
  */
 import { $, $$, el, vibrate, confetti } from '../../assets/js/ui.js';
@@ -18,6 +18,7 @@ import { ponerBuzon } from '../../assets/js/buzon.js';
 import { createConfirm } from '../../assets/js/confirm-tap.js';
 import { backGuard } from '../../assets/js/back-guard.js';
 import { fechaLocal } from '../../assets/js/uno-al-dia.js';
+import { param, tiene } from '../../assets/js/parametros.js';
 import { mmss } from '../../assets/js/time-format.js';
 import { GAME_ID, ORIGINAL, LOCALES } from './rules.js';
 import * as E from './engine.js';
@@ -46,10 +47,13 @@ const C = COMMON[lang] || COMMON.es;
 const fmt = (s, vars = {}) => s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : '{' + k + '}'));
 const QUIET = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SLIDE_MS = QUIET ? 0 : 110;
-// `?seed=` replays a given board (a shared link); without it, «today» is the day's board
-const SEED_URL = (new URLSearchParams(location.search).get('seed') || '').trim();
+// The board everyone shares, only when one came (the owner, 2026-12-18): La Copa's `?seed=` (or a shared link), or
+// Uno al día's `?today`, the day's board; otherwise every game deals a new one
+const SEED_URL = (param('seed') || '').trim();
+const TODAY = tiene('today');
+const SHARED_SEED = SEED_URL || (TODAY ? `day:${fechaLocal()}` : '');
 
-/** The game in play: its mode ('today' | 'free'), the engine's state, the time played before this visit. */
+/** The game in play: its mode ('shared' with a seed that came, else 'free'), the engine's state, the time played before. */
 const P = { mode: 'free', state: null, ms: 0, since: 0, ended: false, record: 0, newBest: false };
 const elapsed = () => P.ms + (P.since ? Date.now() - P.since : 0);
 const save = () => store.save({ mode: P.mode, state: P.state, ms: elapsed(), done: P.ended || E.isOver(P.state) });
@@ -86,15 +90,18 @@ function renderResumeSlot() {
   ));
 }
 
-function renderModes() {
-  const mode = (id, title, hint) => el('button', { class: 'mode', 'data-mode': id, id: `mode-${id}`, onClick: () => { SFX.tap(); start(id); } },
-    el('span', {}, el('b', {}, title), el('small', {}, hint)), el('span', { class: 'go' }, '›'));
-  $('#modes').replaceChildren(mode('today', T.modeToday, T.modeTodayHint), mode('free', T.modeFree, T.modeFreeHint));
+/** The cover's one start (C-22): «Empezar», or «Jugar hoy» with Uno al día's board, and then the line that says it is everyone's. */
+function renderStart() {
+  // «icon Empezar» (C-22): the game's own drawing, as on the cover; 🔢 stands in for it only in text
+  $('#btn-start').replaceChildren(el('img', { class: 'du-icon', src: 'icon.svg', alt: '' }), TODAY && !SEED_URL ? T.startToday : T.start);
+  $('#btn-start').addEventListener('click', () => { SFX.tap(); start(SHARED_SEED ? 'shared' : 'free'); });
+  $('#shared-line').hidden = !SHARED_SEED;
+  $('#shared-line').textContent = T.shared;
   $('#how').replaceChildren(...L.como.map(step => el('li', {}, step)));
 }
 
 /* ---------------- Play ---------------- */
-const seedFor = mode => (mode === 'today' ? (SEED_URL || `day:${fechaLocal()}`) : Math.random().toString(36).slice(2, 10));
+const seedFor = mode => (mode === 'shared' ? SHARED_SEED : Math.random().toString(36).slice(2, 10));
 
 function start(mode) {
   P.mode = mode;
@@ -295,8 +302,9 @@ function finish(how) {
 
 function renderResult(how, ms) {
   const s = P.state;
-  const today = P.mode === 'today';
-  const url = `${SITIO}labs/double-up/${SEED_URL ? `?seed=${encodeURIComponent(SEED_URL)}` : ''}`;
+  const shared = P.mode === 'shared';
+  // A shared board's link opens that board; a solo game's, the game (its board was only this player's)
+  const url = `${SITIO}labs/double-up/${shared ? `?seed=${encodeURIComponent(P.state.seed)}` : ''}`;
   $('#screen-result').replaceChildren(...[
     // The hero: the verdict, the score, and in short the highest tile, the moves and the time (C-22)
     el('div', { class: 'result-hero' },
@@ -305,11 +313,10 @@ function renderResult(how, ms) {
       el('div', { class: 'score-big', id: 'result-score' }, String(s.score)),
       el('p', { class: 'muted', style: 'margin:0' }, fmt(T.top, { n: E.maxTile(s) }), ' ', fmt(T.movesTime[s.moves === 1 ? 0 : 1], { n: s.moves, t: mmss(ms) })),
       P.newBest ? el('p', { class: 'lead', id: 'new-best', style: 'margin:0' }, T.newBest) : null),
-    // Today's board counts in the ranking: the offer to save it, or how it went, above the actions (C-22)
-    today ? avisoPartida({ juego: GAME_ID, s: s.score, ms, alTocar: () => SFX.tap() }) : null,
+    // Every game counts in the ranking: the offer to save it, or how it went, above the actions (C-22)
+    avisoPartida({ juego: GAME_ID, s: s.score, ms, alTocar: () => SFX.tap() }),
     el('div', { class: 'stack', id: 'result-actions' },
       el('button', { class: 'btn btn--yellow', id: 'btn-again', onClick: () => { SFX.tap(); start('free'); } }, T.again),
-      today ? null : el('button', { class: 'btn btn--ghost btn--sm', id: 'btn-today', onClick: () => { SFX.tap(); start('today'); } }, T.today),
       botonResultadoSolo({
         bajada: taglineLine(manifest.tagline, lang), C, emoji: manifest.emoji, juego: T.title,
         puntaje: String(s.score), tiempo: mmss(ms), tarjeta: E.card(s), url, alTocar: () => SFX.tap(),
@@ -318,8 +325,7 @@ function renderResult(how, ms) {
     // The game's ranking after the exits (C-22)
     bloqueTabla({ tabla: GAME_ID, titulo: rankingTitle(), entrar: false, alTocar: () => SFX.tap() }),
   ].filter(Boolean));
-  // Feedback last (C-22): avisoPartida puts it on today's result; free play puts it here
-  if (!today) ponerBuzon($('#screen-result'), { juego: GAME_ID });
+  // Feedback last (C-22): avisoPartida puts it at the end of the result
   if (s.reached || P.newBest) { SFX.win(); confetti(); } else SFX.error();
   showScreen('screen-result');
 }
@@ -333,8 +339,8 @@ function init() {
   $('#lang-slot').append(coverLangToggle());
   $('#sound-slot').append(soundToggle());
   initSound();
-  renderModes();
-  // The cover's ranking, with its sign-in under it (C-22): today's board is what it ranks
+  renderStart();
+  // The cover's ranking, with its sign-in under it (C-22): every game's score
   $('#rk-slot').append(bloqueTabla({ tabla: GAME_ID, titulo: rankingTitle(), alTocar: () => SFX.tap() }));
   // The steps and the sign-in become the row «📖 Instrucciones · 👤 Entrar» and their dialogs (C-22)
   coverWithDialogs($('#screen-intro'), { lang, alTocar: () => SFX.tap() });

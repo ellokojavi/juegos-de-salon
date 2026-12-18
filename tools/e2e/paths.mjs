@@ -181,8 +181,8 @@ export const PATHS = {
   // Doblete (lab, inspired by 2048): its cover, a game in play, and the result after giving up
   'double-up': {
     intro: [],
-    play: [`document.getElementById('mode-free').click(); 1`, `1`],
-    result: [`document.getElementById('mode-free').click(); 1`, `1`, `window.__doubleUp.finish('ended'); 1`, `1`],
+    play: [`document.getElementById('btn-start').click(); 1`, `1`],
+    result: [`document.getElementById('btn-start').click(); 1`, `1`, `window.__doubleUp.finish('ended'); 1`, `1`],
   },
   // Fotón (lab): the cover over its demo, then Jugar opens stage 1's board
   'photon': { intro: [], game: [`document.getElementById('btn-play').click(); 1`, `1`] },
