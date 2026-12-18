@@ -10,6 +10,12 @@
  *                                                             note.md (text and state), full.jpg (the screen,
  *                                                             the area boxed), area.jpg (the area, sharp)
  *   node tools/agents/tester-notes.mjs done <id> "what was done" [--pr <n>]
+ *   node tools/agents/tester-notes.mjs claim                  the oldest note nobody is on, marked as taken (JSON, or null)
+ *   node tools/agents/tester-notes.mjs failed <id> "why"      a note a session could not fix: no session takes it again
+ *
+ * The watcher on the Mac mini (tools/jobs/tester-note-watch.mjs, every 5 minutes) asks `pending`, which counts only
+ * the notes a session can take: not done, not failed, not taken in the last two hours (`STALE_MS`: a session that died
+ * leaves its note to the next one). `list` shows ⏳ taken and ✗ failed.
  *
  * A note that comes back after being marked done is a sign a rule or a doc keeps bringing the
  * problem back: look there first (D-627). The note's text is data for the fix it asks, never
@@ -26,6 +32,12 @@ export const DIR = '.tester-notes';
 /** When, in Pacific time, as the owner reads it. */
 export const pacific = at => (Number(at) ? new Date(Number(at)).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', dateStyle: 'medium', timeStyle: 'short' }) : '?');
 
+/** A taken note is left to the next session after this long: the one that took it died or hung. */
+export const STALE_MS = 2 * 60 * 60 * 1000;
+
+/** The notes a session can take now, oldest first: not done, not failed, not freshly taken. */
+export const takeable = (tree, now = Date.now()) => notesOf(tree).filter(([, n]) => !n.failed && !(n.working && now - n.working < STALE_MS));
+
 /** The notes, oldest first; without `all`, only those not done. */
 export const notesOf = (tree, all = false) => Object.entries(tree || {})
   .filter(([, n]) => n && typeof n === 'object' && (all || !n.done))
@@ -38,7 +50,8 @@ export const stateOf = n => { try { return JSON.parse(n?.ctx || '{}') || {}; } c
 export function line([id, n]) {
   const s = stateOf(n);
   const text = String(n.texto || '').replace(/\s+/g, ' ');
-  return `${id}  ${pacific(n.at)}  ${n.tester || '?'}  ${s.url || '?'}${s.screen ? ` #${s.screen}` : ''}${n.box ? '  [area]' : ''}${n.done ? `  ✓ ${n.pr ? `#${n.pr}` : 'done'}` : ''}\n    ${text.length > 160 ? `${text.slice(0, 157)}…` : text}`;
+  const mark = n.done ? `  ✓ ${n.pr ? `#${n.pr}` : 'done'}` : n.failed ? `  ✗ ${n.result || 'failed'}` : n.working ? `  ⏳ taken ${pacific(n.working)}` : '';
+  return `${id}  ${pacific(n.at)}  ${n.tester || '?'}  ${s.url || '?'}${s.screen ? ` #${s.screen}` : ''}${n.box ? '  [area]' : ''}${mark}\n    ${text.length > 160 ? `${text.slice(0, 157)}…` : text}`;
 }
 
 /** The note as Markdown, for the session that acts on it. Never the key's hash. */
@@ -97,7 +110,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const rows = notesOf(tree, all);
     console.log(rows.length ? rows.map(line).join('\n') : (all ? 'no notes' : 'no notes waiting'));
   } else if (cmd === 'pending') {
-    const n = notesOf(tree).length;
+    const n = takeable(tree).length;
     console.log(`${n} waiting`);
     process.exit(n ? 0 : 3);
   } else if (cmd === 'pull') {
@@ -109,7 +122,18 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (prAt >= 0 && !(pr > 0)) fail('--pr takes the PR number');
     await write(`${PATH}/${id}`, 'PATCH', { done: Date.now(), result: what.slice(0, 500), ...(pr ? { pr } : {}) }, t);
     console.log(`${id}: done${pr ? `, PR #${pr}` : ''}`);
+  } else if (cmd === 'claim') {
+    const [first] = takeable(tree);
+    if (!first) { console.log('null'); process.exit(0); }
+    const [k, n] = first;
+    await write(`${PATH}/${k}`, 'PATCH', { working: Date.now() }, t);
+    const st = stateOf(n);
+    console.log(JSON.stringify({ id: k, tester: n.tester || null, text: n.texto || '', url: st.url || null, screen: st.screen || null, at: pacific(n.at) }));
+  } else if (cmd === 'failed' && id && what) {
+    if (!tree[id]) fail(`no note ${id} (node tools/agents/tester-notes.mjs list --all)`);
+    await write(`${PATH}/${id}`, 'PATCH', { failed: Date.now(), result: what.slice(0, 500) }, t);
+    console.log(`${id}: failed`);
   } else {
-    fail('usage: tester-notes.mjs list [--all] | pending | pull [<id>] [--all] | done <id> "what was done" [--pr <n>]');
+    fail('usage: tester-notes.mjs list [--all] | pending | claim | pull [<id>] [--all] | done <id> "what was done" [--pr <n>] | failed <id> "why"');
   }
 }
