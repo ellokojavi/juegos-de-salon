@@ -192,7 +192,10 @@ its copy wins the cascade meanwhile, so nothing changes for it. Ahorcado was the
    phase 6 it is a gate: a hit not allowlisted fails the `tests` check (§6).
 2. **A component is used, not copied.** A class that exists in `base.css` or `ranking.css` is not
    redeclared in a game. A variant the game needs goes into `base.css`, with its place on the
-   components page, in the same PR.
+   components page, in the same PR. **A game's bare class does not share a name with the footer's or
+   the ranking's** (a `collides` hit): every cover carries both (C-22), so `.tiles` in a game also
+   lands on the footer's `.footer-links.tiles` row (Doblete's pills collapsed, 2026-12-18). Name it
+   apart (`.board-tiles`) or scope it (`.board .tiles`).
 3. **Thematic colours are declared, not sprinkled.** A game's own palette sits at the top of its
    stylesheet as its own tokens, listed below, and colours only its board.
 4. **The scales do not grow for one case.** A new step in a scale is a decision (D-n) reviewed by
