@@ -49,7 +49,8 @@
       "decisions": [
         "D-627",
         "D-504"
-      ]
+      ],
+      "trigger": "trig_01KaquBEYYaVw4iQbsvFKCp5"
     },
     {
       "id": "lab-ready",

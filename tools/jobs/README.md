@@ -49,7 +49,11 @@ Learned the hard way, so a new session does not repeat it:
   running on the Mac** (Remote Control): a task created there is tied to the Mac, and nothing in the
   cloud can edit it afterwards.
 - **A task that reads the repo through `gh` needs the repository attached with write access** (`/schedule`
-  inside the repo attaches it; check it on claude.ai/code → Routines). Without it `gh api` answers 403.
+  inside the repo attaches it; check it on claude.ai/code → Routines). Without it `gh api` answers 403. A task made
+  with the `create_trigger` tool gets **no** repository: `git clone` works, every `gh` call answers 403 «GitHub
+  access to this repository is not enabled for this session» (`tester-note`'s first run, 2026-12-18). After creating
+  one, attach the repo with write access on its page (claude.ai/code/routines/<trigger id>), then fire it once and
+  read its run (`list_events`) before calling it done.
 - **A task's own fresh session lacks the session tools** (`list_sessions`, `archive_session`): those
   exist only in an ordinary cloud session. So `session-sweep` is a long-lived cloud session, «🧹 Session
   sweeper», whose task wakes it (the task created from inside that session, firing into itself).
