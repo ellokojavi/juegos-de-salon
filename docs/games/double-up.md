@@ -70,7 +70,7 @@ asks first and can start over (`backGuard().restartWith`, D-628).
 ## Archivos
 
 - `public/labs/double-up/game.json`: the manifest (#1249), `rules.js`: data and LOCALES, `engine.js`: the pure rules,
-  `engine.test.mjs`, `game.js`: screens, the board's animation and the swipes, `style.css`: the board and tiles, on the tokens.
+  `engine.test.mjs`, `game.js`: screens, the board's animation and the swipes, `style.css`: the board and tiles, on the tokens (the board's layers are `.board-cells`, `.board-tiles` and `.board-fx`: a bare `.tiles` collides with the footer's row, design lint `collides`).
 - `tools/e2e/double-up/game.mjs`: plays today's board to its end, a free game ended by hand, swipes with pointer
   events and keys, resumes after a reload, and measures the result (`checkResult`);
   `node tools/e2e/conformance.mjs labs/double-up` checks the canons; `landing-fold.mjs --only double-up` the cover.

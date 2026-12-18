@@ -106,7 +106,7 @@ const SEED_FEEDBACK = PATHS.panel.feedback[0];
   await sleep(350);
   const fbInit = JSON.parse(await ev(`JSON.stringify({
     rangeHidden: document.querySelector('#range')?.closest('label')?.hidden,
-    clickableTiles: document.querySelectorAll('#vista .tiles button.tile--link').length,
+    clickableTiles: document.querySelectorAll('#vista .stat-tiles button.tile--link').length,
     rows: document.querySelectorAll('#vista .evento.fb').length,
     replyChip: document.querySelector('.fb-reply-chip')?.textContent || '',
   })`));
@@ -116,12 +116,12 @@ const SEED_FEEDBACK = PATHS.panel.feedback[0];
   ok(fbInit.replyChip.includes('(1)'), `desktop: Needs reply chip counts 1 (${fbInit.replyChip})`);
 
   // Click Closed stage tile -> shows the closed row
-  await ev(`document.querySelectorAll('#vista .tiles button.tile--link')[4].click()`);
+  await ev(`document.querySelectorAll('#vista .stat-tiles button.tile--link')[4].click()`);
   await sleep(200);
   ok(await ev(`document.querySelectorAll('#vista .evento.fb').length === 1 && document.querySelector('#vista .fb-texto')?.textContent.includes('Closed old item')`), 'desktop: clicking Closed stage tile filters to Closed');
 
   // Clear, then test Needs reply + search
-  await ev(`document.querySelectorAll('#vista .tiles button.tile--link')[4].click()`);
+  await ev(`document.querySelectorAll('#vista .stat-tiles button.tile--link')[4].click()`);
   await sleep(150);
   await ev(`document.querySelector('.fb-reply-chip').click()`);
   await sleep(150);
@@ -220,7 +220,7 @@ for (const width of [390, 320]) {
     noContarPillHidden: document.querySelector('#no-contar-pill')?.hidden,
     jumpBtnHidden: document.querySelector('#panel-jump-btn')?.hidden,
     navGroups: document.querySelectorAll('#nav .nav-group').length,
-    clickableFbTiles: document.querySelectorAll('#vista .tiles button.tile--link').length,
+    clickableFbTiles: document.querySelectorAll('#vista .stat-tiles button.tile--link').length,
     fbSearch: Boolean(document.querySelector('#fb-search')),
     rangeVisible: !document.querySelector('#range')?.closest('label')?.hidden,
   })`));

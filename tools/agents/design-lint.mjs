@@ -20,6 +20,10 @@
  *                  `rgb(var(--x-rgb) / a)` when `--x-rgb` is declared neither in base.css nor in the same sheet.
  *   radius         a border-radius in px that is not on the corner scale (8, 10, 12, 14, 16, 22, 999).
  *   space          a padding, margin or gap in px that is not on the space scale (2 px grid up to 20, then 24, 28, 32).
+ *   collides       a game's bare class (`.tiles`) whose name the footer or the ranking uses inside another selector
+ *                  (`.footer-links.tiles`): every cover carries both (C-22), so the game's rule lands on them too. Doblete's
+ *                  board layer `.tiles` collapsed the footer's «Sugerencias» and «café» pills (a tester note, 2026-12-18): name
+ *                  the game's own class apart (`.board-tiles`) or scope it (`.board .tiles`).
  *   copied         a selector that redeclares a class of base.css or ranking.css (`.btn`, `.panel`, `.display--sm`…),
  *                  or one of the components phase 4 moves into base.css (`.player-row`, `.toggle-row`, `.link-btn`).
  *   text-size      a font-size in rem (or the size inside a `font:` shorthand) that is not one of the text steps
@@ -40,7 +44,7 @@ import { dirname, join, relative } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-export const RULES = ['token-colour', 'colour', 'radius', 'space', 'copied', 'text-size'];
+export const RULES = ['token-colour', 'colour', 'radius', 'space', 'copied', 'collides', 'text-size'];
 const SHARED = ['public/assets/css/base.css', 'public/assets/css/ranking.css'];
 /** The components phase 4 moves into base.css: today each game copies them (#1192). */
 const PLANNED = ['player-row', 'toggle-row', 'link-btn'];
@@ -161,6 +165,7 @@ export function lintCss(css, file, T, shared = sharedClasses()) {
     if (!isShared) for (const s of subject) {
       const m = s.match(/^\.([\w-]+)((?::[\w-]+(?:\([^)]*\))?)*)$/);
       if (m && shared.has(m[1])) hit('copied', r.line, s, `the class is base.css's or ranking.css's: use it, or add the variant there`);
+      else if (m && sharedNames().has(m[1])) hit('collides', r.line, s, `a shared sheet styles .${m[1]} inside another selector: this rule lands on that markup too; name the game's class apart or scope it`);
       const p = s.match(/^\.([\w-]+)/)?.[1];
       if (p && PLANNED.includes(p) && !(m && shared.has(p))) hit('copied', r.line, s, `a component phase 4 moves into base.css (#1192)`);
     }
@@ -212,6 +217,24 @@ function nearest(n, scale, prefix, map) {
 }
 
 let _shared;
+let _names = null;
+/**
+ * The class names of the shared pieces every cover carries without asking (C-22): the site footer (base.css's
+ * `.pie-sitio`, `.footer-links`, `.atardecer` rules) and the ranking (all of ranking.css), in any selector, compound
+ * or nested (`.footer-links.tiles` names `tiles`). A component a game chooses (the pass screen, the chat) is its call.
+ */
+const ALWAYS = /\.(pie-sitio|footer-links|atardecer|footer-msg|pie-linea)\b/;
+export function sharedNames() {
+  if (!_names) {
+    _names = new Set();
+    for (const f of SHARED) for (const r of rules(readFileSync(join(ROOT, f), 'utf8'))) {
+      if (!f.endsWith('ranking.css') && !ALWAYS.test(r.selector)) continue;
+      for (const m of r.selector.matchAll(/\.([a-zA-Z_][\w-]*)/g)) _names.add(m[1]);
+    }
+  }
+  return _names;
+}
+
 export function sharedClasses() {
   if (!_shared) { _shared = new Set(); for (const f of SHARED) for (const c of definedClasses(readFileSync(join(ROOT, f), 'utf8'))) _shared.add(c); }
   return _shared;
