@@ -177,6 +177,8 @@ A script that fails is repeated **once**, right away, inside its group (`CI_RETR
 If it passes on the second attempt, it stays green with a ⚠️ **Flaky** notice that names it, and the
 screenshots of the first attempt stay in the artifact: you have to look at why it sometimes fails, not take it
 as good. If it fails twice, the group goes red, with a notice that names the script.
+The failure log reads those notices from the job logs and records each as 🎲 flaky
+(`node tools/agents/failures.mjs retried <run>`, D-518), so a green run no longer hides them.
 
 **On publishing** (D-302, D-308, D-496): each run that passes with scripts leaves a mark, the artifact
 `e2e-tree-<tree>`, with the tree it tested (on a PR, the test merge with main). `publish.yml`

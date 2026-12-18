@@ -8,8 +8,13 @@
  *   node tools/agents/failures.mjs link --store <failures.json> --check <c> --commit <sha> --branch <b> [--pr <n>]
  *   node tools/agents/failures.mjs prune --store <failures.json> --archive <archive.json>
  *   node tools/agents/failures.mjs classify [<file.log>]   # the signatures of a log, without storing
+ *   node tools/agents/failures.mjs retried <run> [attempt]  # an end-to-end run's second-attempt passes, without storing
  *   node tools/agents/failures.mjs check                   # ready and flaky signatures (also in processes.mjs check)
  *   node tools/agents/failures.mjs promote <signature> <key>   # makes it a processes.mjs pattern
+ *
+ * `capture` and `link` of an end-to-end run also record, as flaky, each script that failed and then passed
+ * on its second attempt inside its job (CI_RETRIES, D-299): the run ends green, so no red log ever named
+ * them. They read the run and attempt from --run/--attempt or failure-log.yml's RUN and ATTEMPT.
  *
  * `capture`, `link` and `prune` are run by `.github/workflows/failure-log.yml` on the `failure-log`
  * branch, which holds only `failures.json` and `archive.json` (why not main or Firebase: D-518).
@@ -17,7 +22,8 @@
  * and write only `docs/processes.json`. No model is involved: same signature, same pattern.
  * Only CI logs go in: never owner or player data.
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -104,6 +110,31 @@ export function parseLog(log) {
   return (tests.length ? tests : kept).map(({ test, error }) => ({ test, error }));
 }
 
+/**
+ * The scripts of an end-to-end job's log that failed and then passed on their second attempt in the
+ * job (ci.mjs, CI_RETRIES, D-299). The run ends green, so `capture` never saw them: in the week to
+ * 2026-12-18 nine such passes (splash/sequence.mjs five times, duels/challenge.mjs three,
+ * cup/tournament.mjs:cup one) left the log at zero flakes. Each comes with its first attempt's first
+ * ✗ line, the line a red run of the same failure records (`exited with 1: ✗ …`), so both share a signature.
+ */
+export function retried(log) {
+  const out = [], first = new Map();
+  let current = null, lines = [];
+  for (const raw of String(log).split('\n')) {
+    const t = text(raw).replace(/\x1b\[[0-9;]*m/g, '');
+    let m;
+    if ((m = t.match(/^▶ (\S+)( \(second attempt\))?\s*$/))) { current = m[2] ? null : m[1]; lines = []; continue; }
+    if ((m = t.match(/^##\[warning\](\S+) failed on the first attempt/))) { first.set(m[1], lines); current = null; continue; }
+    if ((m = t.match(/^##\[warning\](\S+) passed on the second attempt/)) && first.has(m[1])) {
+      const l = first.get(m[1]);
+      out.push({ test: m[1], error: (l.find(x => /^✗/.test(x.trim())) || excerpt(l)).trim() });
+      continue;
+    }
+    if (current && !NOISE.test(t)) lines.push(t);
+  }
+  return out;
+}
+
 /** The first three lines that look like an error, or the last three lines when none does. */
 export function excerpt(lines) {
   const errs = lines.filter(l => ERRORISH.test(l) && !/^✓/.test(l.trim()));
@@ -122,6 +153,13 @@ export function capture(store, failures, { check, run, commit, branch, pr = null
     store.records.push(r);
     added.push(r);
   }
+  return added;
+}
+
+/** Records the scripts that passed on their second attempt (`retried`) as flaky, once per run. Returns those added. */
+export function captureRetried(store, failures, o) {
+  const added = capture(store, failures, o);
+  for (const r of added) r.flaky = true;
   return added;
 }
 
@@ -231,12 +269,34 @@ function compareStat(from, to) {
   } catch { return null; }
 }
 
-function runArgs(args) {
-  const pr = flag(args, '--pr');
-  return { check: flag(args, '--check'), run: Number(flag(args, '--run')) || null, commit: flag(args, '--commit'), branch: flag(args, '--branch'), pr: pr ? Number(pr) : null, date: new Date().toISOString() };
+/**
+ * The second-attempt passes of an end-to-end run: the log of each job that ran scripts (a step named
+ * "Scripts", e2e.yml), read with `gh run view --log` as the red runs' logs are, all at once (one by
+ * one, a full run's twenty jobs took 26 s of the failure log's 5 minutes).
+ */
+async function retriedOfRun(run, attempt) {
+  const a = String(attempt || 1);
+  const { jobs = [] } = JSON.parse(sh('gh', ['api', `repos/${REPO}/actions/runs/${run}/attempts/${a}/jobs?per_page=100`]));
+  const logs = await Promise.all(jobs.filter(j => (j.steps || []).some(s => s.name === 'Scripts'))
+    .map(j => promisify(execFile)('gh', ['run', 'view', String(run), '-R', REPO, '--attempt', a, '--job', String(j.id), '--log'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1e8 })));
+  return logs.flatMap(l => retried(l.stdout));
 }
 
-function main([command, ...args]) {
+/** An end-to-end run's second-attempt passes go in as flaky; a GitHub hiccup here never loses the rest of the record. */
+async function recordRetried(s, o) {
+  if (o.check !== 'end-to-end' || !o.run) return;
+  try {
+    for (const r of captureRetried(s, await retriedOfRun(o.run, o.attempt), o)) console.log(`${r.signature} ${r.test}: flaky, passed on its second attempt: ${r.error.split('\n')[0]}`);
+  } catch (e) { console.log(`::warning::the second-attempt passes of run ${o.run} were not read: ${e.message}`); }
+}
+
+function runArgs(args) {
+  const pr = flag(args, '--pr');
+  // failure-log.yml's job sets RUN and ATTEMPT for every step: `link` reads them from there
+  return { check: flag(args, '--check'), run: Number(flag(args, '--run') || process.env.RUN) || null, attempt: Number(flag(args, '--attempt') || process.env.ATTEMPT) || null, commit: flag(args, '--commit'), branch: flag(args, '--branch'), pr: pr ? Number(pr) : null, date: new Date().toISOString() };
+}
+
+async function main([command, ...args]) {
   switch (command) {
     case 'capture': {
       const store = flag(args, '--store'), log = flag(args, '--log'), o = runArgs(args);
@@ -245,6 +305,7 @@ function main([command, ...args]) {
       let failures = parseLog(readFileSync(log, 'utf8'));
       if (!failures.length) failures = [{ test: `(${o.check})`, error: 'no failing test found in the log' }];
       const added = capture(s, failures, o);
+      await recordRetried(s, o);
       writeJson(store, s);
       for (const r of added) console.log(`${r.signature} ${r.test}: ${r.error.split('\n')[0]}`);
       return;
@@ -254,6 +315,7 @@ function main([command, ...args]) {
       if (!store || !o.check || !o.commit) throw new Error('Usage: link --store <file> --check <c> --commit <sha> --branch <b> [--pr <n>]');
       const s = readJson(store, emptyLog);
       const done = link(s, o, compareStat);
+      await recordRetried(s, o);
       writeJson(store, s);
       for (const r of done) console.log(`${r.signature} ${r.test}: ${r.flaky ? 'flaky' : `fixed by ${o.commit.slice(0, 7)}`}`);
       return;
@@ -270,6 +332,11 @@ function main([command, ...args]) {
       for (const f of parseLog(log)) console.log(`${signature(f.test, f.error)} ${f.test}\n  ${normalize(f.error)}`);
       return;
     }
+    case 'retried': {
+      if (!args[0]) throw new Error('Usage: retried <run> [attempt]');
+      for (const f of await retriedOfRun(Number(args[0]), Number(args[1]) || 1)) console.log(`${signature(f.test, f.error)} ${f.test}\n  ${normalize(f.error)}`);
+      return;
+    }
     case 'check':
       return console.log(report(summarize(loadRemote(), readMemory())).join('\n'));
     case 'promote': {
@@ -281,11 +348,11 @@ function main([command, ...args]) {
       return console.log(`${key}: seen ${p.seen.length} time(s); now give it a mechanism (processes.mjs mechanism ${key} "…" --pr <url>).`);
     }
     default:
-      console.error('Usage: node tools/agents/failures.mjs capture | link | prune | classify [log] | check | promote <signature> <key>');
+      console.error('Usage: node tools/agents/failures.mjs capture | link | prune | classify [log] | retried <run> [attempt] | check | promote <signature> <key>');
       process.exit(2);
   }
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  try { main(process.argv.slice(2)); } catch (e) { console.error(e.message); process.exit(1); }
+  main(process.argv.slice(2)).catch(e => { console.error(e.message); process.exit(1); });
 }
