@@ -31,6 +31,21 @@
       ]
     },
     {
+      "id": "tester-note-watch",
+      "where": "mac",
+      "every": 300,
+      "timeout": 7200,
+      "command": [
+        "node",
+        "tools/jobs/tester-note-watch.mjs"
+      ],
+      "what": "Checks the «T» tab's tester notes without Claude; only when one waits it runs a headless Claude session that fixes it in its own PR with auto-merge and marks the note done or failed.",
+      "decisions": [
+        "D-627",
+        "D-504"
+      ]
+    },
+    {
       "id": "lab-ready",
       "where": "github",
       "what": "Every hour, inside the heartbeat (notifications.yml), without Claude: weighs each lab flag's real use by lab key holders (labsUso/) against its threshold and writes flagsListas/, so its /labs/ card turns green when ready.",

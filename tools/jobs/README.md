@@ -84,6 +84,12 @@ Learned the hard way, so a new session does not repeat it:
   A PR left in conflict with main or with red checks for 15 minutes gets a session with
   `prompts/lab-publish-conflict.md`, which merges main into it, reruns what was flaky or fixes what the
   branch broke, and pushes; at most twice per request, and still stuck an hour later, the request fails (D-486).
+- **`tester-note-watch`** ([`tester-note-watch.mjs`](tester-note-watch.mjs)), every 5 minutes (the owner, 2026-12-18): the
+  «T» tab's «📝 Nota de prueba». It asks `tester-notes.mjs pending`, no Claude, which counts only the notes a session can take
+  (not done, not failed, not taken in the last two hours); with one, it runs a headless session through `claude-task.mjs`
+  with `prompts/tester-note.md`, which claims the oldest, reproduces it, fixes it at its root in its own PR with auto-merge
+  and marks it done (or failed, with why, so no session takes it again). The PR's `Ver en:` line brings the owner's
+  «✅ en vivo» notification (D-504). It runs here because the notes are read with the Firebase admin key.
 - **The Claude rounds** (`processes-round`, `weekly-report`, [`claude-task.mjs`](claude-task.mjs)): each
   gets only the tools it needs (#865). Both run in auto mode with no MCP servers (no connectors), no
   page fetching, and with the model denied the machine's keys (`~/.config/**`, `~/.ssh/**` and the
