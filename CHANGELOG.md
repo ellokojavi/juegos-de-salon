@@ -1,5 +1,46 @@
 # Changelog
 
+## 1.78.19 — 2026-12-17
+- **The home page on a weak signal**: a stylesheet cut on the way (a slow but live connection) is now tried again, and if the games' rows still cannot get their look, the home page shows its list instead of the games as bare buttons in a column.
+
+## 1.78.18 — 2026-12-17
+- **Retention ledger**: week of 2026-12-06 read, next-day return 54.2% (51 players), within noise; no proposal.
+
+## 1.78.17 — 2026-12-16
+- **Labs: «📝 Nota de prueba» in the «T» tab** (lab flag `tester-note`): a tester takes a picture of the screen as it is, even mid-game, marks the area meant with a drag, writes one line and sends it with the page's state; a session reads it with `tools/agents/tester-notes.mjs`, fixes it and marks it done. Players see nothing.
+- **Tests**: a `.gitignore` change no longer runs every end-to-end script.
+- **Tests**: the test browser draws WebGL on GitHub's runner again (`--enable-unsafe-swiftshader`), so the welcome's 3D dice rolls there; without WebGL the welcome's check now says so by name.
+
+## 1.78.16 — 2026-12-16
+- **La Copa's "Day-by-day positions" chart uses its whole width**: the day axis runs to the last day seen,
+  not to the cup's last, so on day 6 of 14 the lines fill the chart instead of a third of it (#2354 only
+  thinned the labels: this part was left out of its push).
+- **push-guard says what a blocked command left undone**: when it stops a push chained after a `git commit`
+  (or before a `gh pr create`), it lists those parts as not run, so a session does not push without its commit.
+
+## 1.78.15 — 2026-12-16
+- **La Copa's "Day-by-day positions" chart reads on a long cup**: with 14 days the day labels no longer
+  pile on each other; when they do not all fit, the axis names every other day, always the first and the
+  last (D1 D3 … D11 D14). A 7-day cup keeps every label. New demo scene `&demo=long` (14 days, seven players).
+
+## 1.78.14 — 2026-12-16
+- **The making-of page's numbers in three groups**: players, games finished and how it's built, each with its own title and colour, so numbers of a different kind no longer mix.
+
+## 1.78.13 — 2026-12-16
+- **The making-of page counts every player since the start**: its Traction section now shows the different players since counting began, and the build numbers from the opening screen joined the same section, so all the numbers live in one place.
+
+## 1.78.12 — 2026-12-15
+- **Offline, every game opens in Candlelight from its first frame**, also on a phone with Wi-Fi on and no route (it says it is online): before, each game or page opened in its normal colours and turned Candlelight a second later. The page now remembers for two minutes that the last one saw the phone offline (`offline-seen`, `connection.js`), each page's first inline script reads it, and one good probe brings the normal palette back at once. `connection.test.mjs` and `offline-first-paint.test.mjs` keep it.
+
+## 1.78.11 — 2026-12-15
+- **🥷 Shinobi: the secret ninja leap, in the lab** (flag `shinobi-skip`): a stick that passes the next pillar and lands on the one after it no longer falls; the ninja runs over both, «¡Salto ninja!» bursts in cyan and violet, and it scores the two bridges plus a single +1 (never a flag's bonus; it ends a flag streak). With it on, only the target pillar shows its flag. Not in the rules: it is a secret. Off, nothing changes.
+
+## 1.78.10 — 2026-12-15
+- **Derrape: the leader now races the medals.** If you are first on the circuit's ranking, you race the ghosts of the medals faster than your record («🥇 Oro», «🏆 As»…). Once you beat the Ace too, you race three drivers close to the Ace's time.
+
+## 1.78.9 — 2026-12-15
+- **🔥 Popular, this week**: the home page's order and its three 🔥 Popular games follow the games finished in the last four weeks.
+
 ## 1.78.8 — 2026-12-14
 - **La Copa: winning Croc! no longer asks for the PIN in a loop.** A frog that reached the pond sent a tiebreak of a billion, the rules only take up to 1000 and refused the result, and the phone read that as a lost seat: PIN, board, «Seguir jugando», PIN again. A win now scores 1000 less its seconds (always above any crash), and every day's result is brought inside the rules before it is sent (`withinRules` in `cup/engine.js`, its limits checked against `database.rules.json` by `engine.test.mjs`); the local store refuses one outside them, so a game that breaks them fails its tests instead of a player's day. A result already saved on a phone goes through as it is.
 
