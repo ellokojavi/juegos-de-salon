@@ -46,7 +46,10 @@ await sleep(1200);   // the earlier swipes' effects are gone
 const keepToday = await b.evaluate('JSON.stringify(window.__doubles.state())');
 await b.evaluate(`(() => { let id = 1; const cells = [[1024,1024,64,64],[128,128,8,8],[2,0,0,0],[0,0,4,0]].flat().map(v => v ? { id: id++, v } : null);
   window.__doubles.set({ seed: 'fx', cells, luck: 5, nextId: id, score: 9000, moves: 300, top: 1024, reached: false, over: false }); return 1; })()`);
-const boardTop = await b.evaluate("document.getElementById('board').getBoundingClientRect().top");
+// The layout position, not the painted one: the 2048 quake shakes the board on purpose (translate/rotate),
+// which getBoundingClientRect would read as the board moving; offsetTop ignores transforms
+const layoutTop = "(() => { let n = document.getElementById('board'), t = 0; while (n) { t += n.offsetTop; n = n.offsetParent; } return t; })()";
+const boardTop = await b.evaluate(layoutTop);
 await b.evaluate("window.__doubles.swipe('left'); 1"); await sleep(160);
 const fx = JSON.parse(await b.evaluate(`JSON.stringify({ rings: document.querySelectorAll('#fx .ring').length, sparks: document.querySelectorAll('#fx .spark').length,
   plus: [...document.querySelectorAll('#fx .plus')].map(x => x.textContent), combo: document.getElementById('combo').textContent,
@@ -55,7 +58,7 @@ ok(fx.rings >= 4 && fx.sparks >= 40, `each merge bursts: ${fx.rings} rings, ${fx
 ok(fx.plus.includes('+2048') && fx.plus.length === 4, `the points rise from each merged tile (${fx.plus.join(' ')})`);
 ok(fx.fused === 4, 'the four merged tiles land with the squash');
 ok(/2048/.test(fx.combo), 'reaching 2048 is celebrated over the board');
-ok(await b.evaluate("document.getElementById('board').getBoundingClientRect().top") === boardTop, 'the celebration does not move the board');
+ok(await b.evaluate(layoutTop) === boardTop, 'the celebration does not move the board');
 await sleep(1300);
 ok(await b.evaluate("document.querySelectorAll('#fx > *').length") === 0, 'the effects clean themselves up');
 await b.evaluate(`window.__doubles.set(${keepToday}); 1`);
