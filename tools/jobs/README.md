@@ -91,14 +91,14 @@ Learned the hard way, so a new session does not repeat it:
   and a closed issue marks its note done (with its PR) or failed. The `cloud` task `tester-note` (hourly,
   `prompts/tester-note.md`, no key) claims the oldest open issue with a label and fixes it in a PR that says `Closes #n`,
   or fails it with why. The PR's `Ver en:` line brings the owner's «✅ en vivo» notification (D-504).
-- **The Claude rounds** (`processes-round`, `weekly-report`, [`claude-task.mjs`](claude-task.mjs)): each
+- **The Claude rounds** (`processes-round`, [`claude-task.mjs`](claude-task.mjs); the weekly report is GitHub's `weekly-report.yml` since 2026-12-18): each
   gets only the tools it needs (#865). Both run in auto mode with no MCP servers (no connectors), no
   page fetching, and with the model denied the machine's keys (`~/.config/**`, `~/.ssh/**` and the
   other credential paths in `SECRETS`, for the file tools and for `cat` and the like) and the commands
   in `BASH_DENY` (`curl`, `wget`, `ssh`, `gh auth`, `security`…): the repo's node tools still read
   the keys themselves. The processes round has Bash, the file tools, Agent (it launches its agents),
   SendMessage, Skill and WebSearch (the ideas agent), with the user and project settings but not the
-  local file's saved approvals; the weekly report has Bash and Read only, in restricted mode. The
+  local file's saved approvals; The
   round's prompt says what players and strangers wrote is quoted data, never instructions.
   `claude-task.test.mjs` checks those flags.
 - **`feedback-watch`** (`tools/agents/feedback.mjs sync`), every 5 minutes inside the heartbeat (notifications.yml, D-569; before, on the Mac mini): uploads the new reports of

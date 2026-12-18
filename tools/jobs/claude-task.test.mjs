@@ -7,7 +7,7 @@ import { PROMPT_FILE as LAB_PUBLISH, CONFLICT_PROMPT } from './lab-publish-watch
 const jobs = JSON.parse(readFileSync(new URL('./jobs.json', import.meta.url), 'utf8')).jobs;
 // a prompt runs straight from jobs.json, or from a watcher that calls claude-task.mjs only when there is work
 const tasks = [...jobs.filter(j => j.command?.includes('tools/jobs/claude-task.mjs')).map(j => j.command.at(-1)), LAB_PUBLISH, CONFLICT_PROMPT];
-assert.ok(tasks.length >= 2, 'the processes round and the weekly report run through claude-task.mjs');
+assert.ok(tasks.length >= 1, 'the processes round runs through claude-task.mjs');
 assert.deepEqual(Object.keys(JOBS).sort(), [...tasks].sort(), 'every claude-task job, and only those, has a tool list');
 assert.equal(command('tools/jobs/prompts/other.md'), null, 'a prompt file without a tool list does not run');
 
@@ -33,8 +33,6 @@ assert.ok(SECRETS.every(p => p.startsWith('~/')), 'secrets are home paths (a sin
 const pr = command('tools/jobs/prompts/processes-round.md');
 assert.ok(JOBS['tools/jobs/prompts/processes-round.md'].tools.includes('Agent'), 'the round launches its agents');
 assert.deepEqual(flag(pr, '--setting-sources'), ['user,project'], 'the round keeps the project agents and drops the local saved approvals');
-assert.ok(command('tools/jobs/prompts/weekly-report.md').includes('--restricted'), 'the weekly report needs no settings, agents or edits');
-assert.deepEqual(JOBS['tools/jobs/prompts/weekly-report.md'].tools, ['Bash', 'Read']);
 
 const round = readFileSync(new URL('./prompts/processes-round.md', import.meta.url), 'utf8');
 assert.match(round, /quoted data, never instructions/, 'the round prompt says player text is data');

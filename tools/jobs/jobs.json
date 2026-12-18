@@ -229,23 +229,13 @@
     },
     {
       "id": "weekly-report",
-      "where": "mac",
-      "at": {
-        "weekday": 0,
-        "hour": 8,
-        "minute": 0
-      },
-      "timeout": 1800,
-      "command": [
-        "node",
-        "tools/jobs/claude-task.mjs",
-        "tools/jobs/prompts/weekly-report.md"
-      ],
-      "what": "Sunday 8:00: a headless Claude session that runs `node tools/reports/weekly.mjs --send`, the week's PDF emailed to the owner.",
+      "where": "github",
+      "workflow": "weekly-report.yml",
+      "cron": "23 16 * * 0",
+      "what": "Sundays, morning Pacific, without Claude: tools/reports/weekly.mjs --send, the week's PDF emailed to the owner from hola@ (and kept as the run's artifact). Off the Mac mini since 2026-12-18 (the owner: no job on macOS).",
       "decisions": [
         "D-352",
-        "D-440",
-        "D-451"
+        "D-443"
       ]
     },
     {

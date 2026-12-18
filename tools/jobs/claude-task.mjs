@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * A headless Claude session for a `mac` job (D-451): the daily processes round and the weekly
- * report. launchd starts it through `jobs.mjs run`, so it runs whenever the Mac mini is on, with
+ * A headless Claude session for a `mac` job (D-451): the daily processes round (the weekly
+ * report went to GitHub's weekly-report.yml on 2026-12-18). launchd starts it through `jobs.mjs run`, so it runs whenever the Mac mini is on, with
  * or without the desktop app open (the app's scheduled tasks stopped unseen on 2026-10-18, when
  * the app was closed). The instructions are the prompt file read from origin/main, as before (D-440).
  *
@@ -45,11 +45,6 @@ export const JOBS = {
   'tools/jobs/prompts/lab-publish-conflict.md': {
     tools: ['Bash', 'Read', 'Edit', 'Write', 'Glob', 'Grep'],
     flags: ['--setting-sources', 'user,project'],
-  },
-  // the report is one node command and a file check: no edits, no agents, no settings files
-  'tools/jobs/prompts/weekly-report.md': {
-    tools: ['Bash', 'Read'],
-    flags: ['--restricted'],
   },
 };
 
