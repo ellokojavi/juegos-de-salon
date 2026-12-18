@@ -26,6 +26,18 @@ taps through `createConfirm`, U-15).
 The luck is a seed (`engine.js`): the same seed gives the same first tiles and the same draws, and the
 generator's state is saved with the game, so a resumed game draws what it would have drawn.
 
+## The merge (the owner, 2026-12-18: «compelling animations when blocks fuse … entertaining and novel»)
+
+Tiles are placed with `translate` (not `transform`), so the squash's `scale` grows a tile in place. Per merge
+(`fuseFx` in `game.js`, styles at the end of `style.css`): the new tile lands like jelly (squashed, stretched, a
+white flash), a ring in its colour opens (a second one from 64), sparks and little squares burst out, more and
+farther the bigger the tile (5 + 2 per doubling, up to 28), and «+N» rises from it; the points box jumps. Per swipe
+(`swipeFx`): the board thumps from a 128, shakes from a 512, quakes at 2048; three merges or more in one swipe
+say «Combo ×N» over the board. Reaching 2048 for the first time puts «¡Llegaste a 2048!» over the board, with
+confetti and a vibration, without moving the board. The 2048 tile and anything above glow. Under
+`prefers-reduced-motion` none of it plays. `tools/e2e/doubles/game.mjs` checks the effects on a crafted board
+(`window.__doubles.set`) and that they clean themselves up.
+
 ## Modos
 
 Solo, two ways in (the owner, 2026-12-18):
@@ -58,7 +70,7 @@ asks first and can start over (`backGuard().restartWith`, D-628).
 - `tools/e2e/doubles/game.mjs`: plays today's board to its end, a free game ended by hand, swipes with pointer
   events and keys, resumes after a reload, and measures the result (`checkResult`);
   `node tools/e2e/conformance.mjs labs/doubles` checks the canons; `landing-fold.mjs --only doubles` the cover.
-- Test hook: `window.__doubles` (`state`, `mode`, `swipe`, `finish`, `start`).
+- Test hook: `window.__doubles` (`state`, `mode`, `swipe`, `finish`, `start`, `set` a given board).
 
 ## Excepciones a los cánones
 

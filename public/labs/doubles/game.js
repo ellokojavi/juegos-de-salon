@@ -133,8 +133,6 @@ function drawAll() {
 function drawScores() {
   $('#score').textContent = String(P.state.score);
   $('#best').textContent = String(Math.max(P.record, P.state.score));
-  $('#reached').hidden = !P.state.reached;
-  $('#reached').textContent = T.reached;
 }
 
 function renderPlay(fresh = false) {
@@ -158,6 +156,55 @@ function renderPlay(fresh = false) {
   showScreen('screen-play');
 }
 
+/* ---------------- What a merge throws off (the owner, 2026-12-18: «compelling animations when blocks fuse») ----------------
+ * The new tile lands with a squash and a flash; a ring and sparks in its own colour burst from it, more and farther the
+ * bigger it is; «+N» rises from it and the score box bumps. From 128 the board thumps, from 512 it shakes, and 2048
+ * throws everything. Three merges or more in one swipe say «Combo ×N». Under reduced motion, none of it. */
+const power = v => Math.log2(v);   // 2 → 1 … 2048 → 11
+
+function fuseFx(m, tile) {
+  if (QUIET) return;
+  const p = power(m.v);
+  const col = getComputedStyle(tile).backgroundColor;
+  const cell = el('div', { class: 'fx-cell' });
+  place(cell, m.at);
+  cell.style.setProperty('--col', col);
+  cell.style.setProperty('--ring', `${1.4 + p * 0.18}`);
+  cell.append(el('span', { class: 'ring' }));
+  if (p >= 6) cell.append(el('span', { class: 'ring ring--late' }));
+  const n = Math.min(5 + p * 2, 28);
+  for (let k = 0; k < n; k++) {
+    const spark = el('span', { class: k % 3 ? 'spark' : 'spark spark--star' });
+    spark.style.setProperty('--a', `${(360 / n) * k + Math.random() * 24}deg`);
+    spark.style.setProperty('--d', `${40 + p * 9 + Math.random() * 30}%`);
+    spark.style.setProperty('--z', `${0.6 + Math.random() * 0.7}`);
+    spark.style.setProperty('--t', `${380 + p * 25 + Math.random() * 160}ms`);
+    cell.append(spark);
+  }
+  cell.append(el('span', { class: 'plus' }, `+${m.v}`));
+  $('#fx').append(cell);
+  setTimeout(() => cell.remove(), 1100);
+}
+
+function replay(node, cls) {
+  node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls);
+}
+
+function swipeFx(r) {
+  if (QUIET || !r.merges.length) return;
+  const top = Math.max(...r.merges.map(m => m.v));
+  replay($('#score'), 'bump');
+  if (top >= GOAL_FX) replay($('#board'), 'quake-big');
+  else if (top >= 512) replay($('#board'), 'quake');
+  else if (top >= 128) replay($('#board'), 'thump');
+  if (r.merges.length >= 3 && !r.merges.some(m => m.v === GOAL_FX)) {
+    const c = $('#combo');
+    c.textContent = fmt(T.combo, { n: r.merges.length });
+    replay(c, 'show');
+  }
+}
+const GOAL_FX = 2048;
+
 /** A swipe: the tiles slide, the merged ones pop, a new one appears; the state is saved. */
 function swipe(dir) {
   if (!P.state || P.ended || $('#screen-play').classList.contains('active') === false) return false;
@@ -177,12 +224,18 @@ function swipe(dir) {
       const layer = $('#tiles');
       for (const m of r.merges) {
         for (const id of m.from) { tiles.get(id)?.remove(); tiles.delete(id); }
-        const n = tileEl({ v: m.v }, m.at, QUIET ? '' : 'pop');
+        const n = tileEl({ v: m.v }, m.at, QUIET ? '' : 'fuse');
         tiles.set(m.id, n); layer.append(n);
+        fuseFx(m, n);
       }
+      swipeFx(r);
       if (r.spawned) { const n = tileEl(r.spawned, r.spawned.at, QUIET ? '' : 'appear'); tiles.set(r.spawned.id, n); layer.append(n); }
       drawScores();
-      if (P.state.reached && !reachedBefore) { SFX.win(); confetti(); }
+      // 2048 for the first time: the celebration over the board, which does not move (the game goes on)
+      if (P.state.reached && !reachedBefore) {
+        SFX.win(); vibrate([40, 30, 40, 30, 120]); confetti();
+        const c = $('#combo'); c.textContent = T.reached; replay(c, 'show-long');
+      }
       if (E.isOver(P.state)) setTimeout(() => finish('stuck'), QUIET ? 0 : 600);
     },
   };
@@ -280,5 +333,6 @@ function init() {
 }
 
 // The hook for the end-to-end tests (C-14): the state, a swipe, and the end of the game
-window.__doubles = { state: () => P.state, mode: () => P.mode, swipe, finish, start };
+// `set` lays out a given board (the scripts shoot a merge of 1024s without playing to it)
+window.__doubles = { state: () => P.state, mode: () => P.mode, swipe, finish, start, set: s => { flush(); P.state = s; save(); drawAll(); drawScores(); } };
 init();

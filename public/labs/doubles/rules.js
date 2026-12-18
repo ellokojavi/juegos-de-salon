@@ -22,7 +22,7 @@ const ES = {
     giveUp: '🏳️ Terminar', giveUpSure: '🏳️ ¿Terminar aquí?',
     resumeTitle: '⏯ Hay una partida a medias', resume: 'Continuar', delete: 'Borrar',
     over: { stuck: 'Sin jugadas', ended: 'Partida terminada' },
-    top: 'Ficha más alta: {n}.', movesTime: ['1 jugada en {t}.', '{n} jugadas en {t}.'], newBest: '🏅 ¡Nuevo récord!',
+    top: 'Ficha más alta: {n}.', movesTime: ['1 jugada en {t}.', '{n} jugadas en {t}.'], newBest: '🏅 ¡Nuevo récord!', combo: 'Combo ×{n}',
     again: '🔁 Otra partida', today: '📅 El tablero de hoy',
   },
   como: [
@@ -46,7 +46,7 @@ const EN = {
     giveUp: '🏳️ End game', giveUpSure: '🏳️ End it here?',
     resumeTitle: '⏯ There is a game in progress', resume: 'Continue', delete: 'Delete',
     over: { stuck: 'No moves left', ended: 'Game ended' },
-    top: 'Highest tile: {n}.', movesTime: ['1 move in {t}.', '{n} moves in {t}.'], newBest: '🏅 New best!',
+    top: 'Highest tile: {n}.', movesTime: ['1 move in {t}.', '{n} moves in {t}.'], newBest: '🏅 New best!', combo: 'Combo ×{n}',
     again: '🔁 Another game', today: '📅 Today\'s board',
   },
   como: [
@@ -70,7 +70,7 @@ const PT = {
     giveUp: '🏳️ Encerrar', giveUpSure: '🏳️ Encerrar aqui?',
     resumeTitle: '⏯ Há uma partida pela metade', resume: 'Continuar', delete: 'Apagar',
     over: { stuck: 'Sem jogadas', ended: 'Partida encerrada' },
-    top: 'Peça mais alta: {n}.', movesTime: ['1 jogada em {t}.', '{n} jogadas em {t}.'], newBest: '🏅 Novo recorde!',
+    top: 'Peça mais alta: {n}.', movesTime: ['1 jogada em {t}.', '{n} jogadas em {t}.'], newBest: '🏅 Novo recorde!', combo: 'Combo ×{n}',
     again: '🔁 Outra partida', today: '📅 O tabuleiro de hoje',
   },
   como: [

@@ -40,6 +40,26 @@ for (const k of ['ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowUp']) { await b.e
 ok((await b.evaluate('window.__doubles.state().moves')) > keyBefore, 'the arrow keys move the tiles');
 ok(await tilesOnScreen() === JSON.parse(await board()).filter(Boolean).length, 'the screen shows every tile of the state');
 
+// A merge throws off its effects (the owner, 2026-12-18): a ring, sparks, «+N», and with three merges a combo;
+// 1024 + 1024 celebrates 2048 over the board without moving it; the effects clean themselves up
+await sleep(1200);   // the earlier swipes' effects are gone
+const keepToday = await b.evaluate('JSON.stringify(window.__doubles.state())');
+await b.evaluate(`(() => { let id = 1; const cells = [[1024,1024,64,64],[128,128,8,8],[2,0,0,0],[0,0,4,0]].flat().map(v => v ? { id: id++, v } : null);
+  window.__doubles.set({ seed: 'fx', cells, luck: 5, nextId: id, score: 9000, moves: 300, top: 1024, reached: false, over: false }); return 1; })()`);
+const boardTop = await b.evaluate("document.getElementById('board').getBoundingClientRect().top");
+await b.evaluate("window.__doubles.swipe('left'); 1"); await sleep(160);
+const fx = JSON.parse(await b.evaluate(`JSON.stringify({ rings: document.querySelectorAll('#fx .ring').length, sparks: document.querySelectorAll('#fx .spark').length,
+  plus: [...document.querySelectorAll('#fx .plus')].map(x => x.textContent), combo: document.getElementById('combo').textContent,
+  fused: document.querySelectorAll('#tiles .tile.fuse').length })`));
+ok(fx.rings >= 4 && fx.sparks >= 40, `each merge bursts: ${fx.rings} rings, ${fx.sparks} sparks`);
+ok(fx.plus.includes('+2048') && fx.plus.length === 4, `the points rise from each merged tile (${fx.plus.join(' ')})`);
+ok(fx.fused === 4, 'the four merged tiles land with the squash');
+ok(/2048/.test(fx.combo), 'reaching 2048 is celebrated over the board');
+ok(await b.evaluate("document.getElementById('board').getBoundingClientRect().top") === boardTop, 'the celebration does not move the board');
+await sleep(1300);
+ok(await b.evaluate("document.querySelectorAll('#fx > *').length") === 0, 'the effects clean themselves up');
+await b.evaluate(`window.__doubles.set(${keepToday}); 1`);
+
 // Resume (C-6): a reload offers to go on, with the same board
 const saved = await board();
 await b.go(SITE + '/labs/doubles/'); await sleep(300);
