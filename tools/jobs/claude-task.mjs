@@ -46,12 +46,6 @@ export const JOBS = {
     tools: ['Bash', 'Read', 'Edit', 'Write', 'Glob', 'Grep'],
     flags: ['--setting-sources', 'user,project'],
   },
-  // a tester note from the «T» tab (tester-note-watch.mjs): it fixes what the note shows in its own worktree and PR,
-  // and launches the usability, documentation and player agents the lane asks for before the push, as any session does
-  'tools/jobs/prompts/tester-note.md': {
-    tools: ['Bash', 'Read', 'Edit', 'Write', 'Glob', 'Grep', 'Agent', 'SendMessage', 'Skill'],
-    flags: ['--setting-sources', 'user,project'],
-  },
   // the report is one node command and a file check: no edits, no agents, no settings files
   'tools/jobs/prompts/weekly-report.md': {
     tools: ['Bash', 'Read'],

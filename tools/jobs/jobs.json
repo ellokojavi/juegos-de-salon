@@ -31,15 +31,21 @@
       ]
     },
     {
-      "id": "tester-note-watch",
-      "where": "mac",
-      "every": 300,
-      "timeout": 7200,
-      "command": [
-        "node",
-        "tools/jobs/tester-note-watch.mjs"
+      "id": "tester-notes-sync",
+      "where": "github",
+      "what": "Every 5 minutes, inside the heartbeat (notifications.yml), without Claude: when a «T» tab tester note is new or its issue closed, starts tester-notes.yml, which copies the note to a `tester-note` issue (its pictures to the `tester-notes` branch) or marks it done or failed.",
+      "decisions": [
+        "D-627"
       ],
-      "what": "Checks the «T» tab's tester notes without Claude; only when one waits it runs a headless Claude session that fixes it in its own PR with auto-merge and marks the note done or failed.",
+      "workflow": "tester-notes.yml",
+      "trigger": "the heartbeat's 5-minute round, when tester-notes.mjs needs-sync says so"
+    },
+    {
+      "id": "tester-note",
+      "where": "cloud",
+      "cron": "0 * * * *",
+      "prompt": "tools/jobs/prompts/tester-note.md",
+      "what": "Every hour, a Claude Code cloud scheduled task: takes the oldest open `tester-note` issue, reproduces it, fixes it at its root in its own PR (Closes #n) with auto-merge, or fails it with why. Ends at once when no issue waits.",
       "decisions": [
         "D-627",
         "D-504"

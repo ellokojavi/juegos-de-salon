@@ -14,9 +14,9 @@ node tools/jobs/jobs.mjs run <id>          # runs one now, as launchd does
 
 | `where` | What it is | Use it for |
 |---|---|---|
-| `github` | a scheduled workflow in `.github/workflows/` | what needs no key on the Mac (push notifications) |
+| `github` | a scheduled workflow in `.github/workflows/` | what needs no key on the Mac (push notifications, the heartbeat's 5-minute chores such as the tester-notes sync) |
 | `mac` | a launchd job on the owner's Mac mini: a plain script, or `claude-task.mjs <prompt>` for a headless Claude session (D-451) | frequent checks (free to check, Claude only when there is work) and the rounds that are Claude's work every time (processes, weekly report), their prompt in `tools/jobs/prompts/<id>.md`; or a **service** (`service: true`): a process launchd keeps alive instead of running on a schedule (the `referee` gateway, `tools/referee/`) |
-| `cloud` | a Claude Code cloud scheduled task (claude.ai/code → Routines): runs on Anthropic's machines with the owner's plan, no Mac (D-568, D-577) | Claude work that needs only GitHub or Claude's own tools: reviewing outside PRs (`contributions`), fixing the merge queue when its alarm rings (`queue-doctor`, D-619), proposing which sessions to archive (`session-sweep`), and every launch at a set time with its alarm (`launch.md`, one-time tasks, D-591: never on the Mac); its prompt in `tools/jobs/prompts/<id>.md`, `trigger` the task's id |
+| `cloud` | a Claude Code cloud scheduled task (claude.ai/code → Routines): runs on Anthropic's machines with the owner's plan, no Mac (D-568, D-577) | Claude work that needs only GitHub or Claude's own tools: reviewing outside PRs (`contributions`), fixing the merge queue when its alarm rings (`queue-doctor`, D-619), proposing which sessions to archive (`session-sweep`), fixing the «T» tab's tester notes (`tester-note`), and every launch at a set time with its alarm (`launch.md`, one-time tasks, D-591: never on the Mac); its prompt in `tools/jobs/prompts/<id>.md`, `trigger` the task's id |
 | `hook` | a Claude Code hook (`.claude/settings.json`) | what runs with each session |
 
 ## Adding a job
@@ -84,12 +84,13 @@ Learned the hard way, so a new session does not repeat it:
   A PR left in conflict with main or with red checks for 15 minutes gets a session with
   `prompts/lab-publish-conflict.md`, which merges main into it, reruns what was flaky or fixes what the
   branch broke, and pushes; at most twice per request, and still stuck an hour later, the request fails (D-486).
-- **`tester-note-watch`** ([`tester-note-watch.mjs`](tester-note-watch.mjs)), every 5 minutes (the owner, 2026-12-18): the
-  «T» tab's «📝 Nota de prueba». It asks `tester-notes.mjs pending`, no Claude, which counts only the notes a session can take
-  (not done, not failed, not taken in the last two hours); with one, it runs a headless session through `claude-task.mjs`
-  with `prompts/tester-note.md`, which claims the oldest, reproduces it, fixes it at its root in its own PR with auto-merge
-  and marks it done (or failed, with why, so no session takes it again). The PR's `Ver en:` line brings the owner's
-  «✅ en vivo» notification (D-504). It runs here because the notes are read with the Firebase admin key.
+
+- **`tester-note`**, off the Mac (the owner, 2026-12-18): the «T» tab's «📝 Nota de prueba». The heartbeat asks
+  `tester-notes.mjs needs-sync` every round (no Claude) and, only with work, starts `.github/workflows/tester-notes.yml`
+  (the only workflow with `contents: write`): new notes become `tester-note` issues (pictures on the `tester-notes` branch),
+  and a closed issue marks its note done (with its PR) or failed. The `cloud` task `tester-note` (hourly,
+  `prompts/tester-note.md`, no key) claims the oldest open issue with a label and fixes it in a PR that says `Closes #n`,
+  or fails it with why. The PR's `Ver en:` line brings the owner's «✅ en vivo» notification (D-504).
 - **The Claude rounds** (`processes-round`, `weekly-report`, [`claude-task.mjs`](claude-task.mjs)): each
   gets only the tools it needs (#865). Both run in auto mode with no MCP servers (no connectors), no
   page fetching, and with the model denied the machine's keys (`~/.config/**`, `~/.ssh/**` and the
