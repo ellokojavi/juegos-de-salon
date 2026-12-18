@@ -1,17 +1,10 @@
 {
-  "checkedUpTo": "ab50a70b86e1c4b8922a878696249b40fbe5ae96",
-  "pending": [],
+  "checkedUpTo": "077a9f9238ce2c733eedd9e2618ff261f20230e0",
+  "pending": [
+    "README screenshot warnings (generala, idiomas, ahorcado, julepe, copa, cup-new-games, derrape) are timestamp-only, not retaken"
+  ],
   "known": [],
   "rounds": [
-    {
-      "date": "2026-10-13",
-      "from": "af149b128a9ca2980cdbce94218f5136dae4e383",
-      "to": "de85baf351bca0bf030c79758e5e52daec9f326f",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/388",
-      "pending": [
-        "Capturas de los juegos (cuarto-rey, toque-y-fama, batalla-naval, linea-de-tiempo, dudo, generala, idiomas, ahorcado, julepe, copa) marcadas viejas solo por CSS del formulario de comentarios (D-306) y 'Jugar hoy' (D-305), que no salen en ellas: no se rehicieron"
-      ]
-    },
     {
       "date": "2026-10-14",
       "from": "de85baf351bca0bf030c79758e5e52daec9f326f",
@@ -640,6 +633,18 @@
         "2354": "docs/games/cup.md",
         "2355": "docs/games/cup.md",
         "2356": "docs/AGENTS.md"
+      }
+    },
+    {
+      "date": "2026-12-18",
+      "from": "ab50a70b86e1c4b8922a878696249b40fbe5ae96",
+      "to": "077a9f9238ce2c733eedd9e2618ff261f20230e0",
+      "pr": null,
+      "pending": [
+        "README screenshot warnings (generala, idiomas, ahorcado, julepe, copa, cup-new-games, derrape) are timestamp-only, not retaken"
+      ],
+      "compared": {
+        "2359": "docs/decisions/D-468.md"
       }
     }
   ],
