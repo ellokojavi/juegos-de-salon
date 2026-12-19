@@ -43,14 +43,14 @@
     {
       "id": "tester-note",
       "where": "cloud",
-      "cron": "0 * * * *",
+      "cron": "22 * * * *",
       "prompt": "tools/jobs/prompts/tester-note.md",
       "what": "Every hour, a Claude Code cloud scheduled task: takes the oldest open `tester-note` issue, reproduces it, fixes it at its root in its own PR (Closes #n) with auto-merge, or fails it with why. Ends at once when no issue waits.",
       "decisions": [
         "D-627",
         "D-504"
       ],
-      "trigger": "trig_01KaquBEYYaVw4iQbsvFKCp5"
+      "trigger": "trig_01UW155DETydKrkBj1GuceR6"
     },
     {
       "id": "lab-ready",

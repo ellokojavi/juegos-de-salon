@@ -50,6 +50,10 @@ Learned the hard way, so a new session does not repeat it:
   cloud can edit it afterwards.
 - **A task that reads the repo through `gh` needs the repository attached with write access** (`/schedule`
   inside the repo attaches it; check it on claude.ai/code → Routines). Without it `gh api` answers 403.
+  A task made with `create_trigger` from a cloud session gets **no** repository, even when that session has it
+  (2026-12-19, `tester-note`'s second task): add it on the task's page (claude.ai/code/routines/<trigger id>),
+  then fire it once. An hourly cron is anchored by the server to the minute it was created (`0 * * * *` became
+  `22 * * * *`): write the stored cron in jobs.json.
 - **A cloud session has GitHub's REST API, never its GraphQL API** (2026-12-18, `tester-note`'s first run): `gh issue
   list/edit/comment`, `gh pr create/merge/view` and anything else `gh` sends over GraphQL answer 403 «GitHub access to
   this repository is not enabled for this session», while `gh api repos/<owner>/<repo>/…` works (that is why
