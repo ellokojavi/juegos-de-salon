@@ -98,8 +98,8 @@ Learned the hard way, so a new session does not repeat it:
 - **`tester-note`**, off the Mac (the owner, 2026-12-18): the «T» tab's «📝 Nota de prueba». The heartbeat asks
   `tester-notes.mjs needs-sync` every round (no Claude) and, only with work, starts `.github/workflows/tester-notes.yml`
   (the only workflow with `contents: write`): new notes become `tester-note` issues (pictures on the `tester-notes` branch),
-  and a closed issue marks its note done (with its PR) or failed. The `cloud` task `tester-note` (hourly,
-  `prompts/tester-note.md`, no key) claims the oldest open issue with a label and fixes it in a PR that says `Closes #n`,
+  and a closed issue marks its note done (with its PR) or failed. The `cloud` task `tester-note` (daily at
+  06:58 Chile, the owner 2026-12-19; a note wanted sooner, the owner asks a session for; `prompts/tester-note.md`, no key) claims the oldest open issue with a label and fixes it in a PR that says `Closes #n`,
   or fails it with why. The PR's `Ver en:` line brings the owner's «✅ en vivo» notification (D-504).
 - **The Claude rounds** (`processes-round`, [`claude-task.mjs`](claude-task.mjs); the weekly report is GitHub's `weekly-report.yml` since 2026-12-18): each
   gets only the tools it needs (#865). Both run in auto mode with no MCP servers (no connectors), no
