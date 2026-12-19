@@ -1,3 +1,0 @@
-level: patch
-
-- **Lab: Doblete's footer buttons are whole again**: on its cover, «Sugerencias y comentarios» and «Invítame un café» were squeezed into a thin column against the left edge (a tester note, 2026-12-18). The board's own layer was called `.tiles`, the same name as the footer's row of buttons, so its rule landed on the footer too; the board's layers are now named apart. Workshop: the design lint's new `collides` rule fails a game class that shares a name with a shared component's (Críptico's letter boxes had the same clash, hidden by the footer's stronger rule, now scoped; the owner's panel grid is now `.stat-tiles`).

@@ -1,5 +1,44 @@
 # Changelog
 
+## 1.79.10 — 2026-12-19
+- **Workshop: the weekly report keeps its factory section on GitHub**: its first run there (2026-12-19) emailed the PDF but skipped the week's merged PRs, since `gh` had no token on GitHub (the Mac had its own login). The workflow now passes it.
+
+## 1.79.9 — 2026-12-19
+- **Lab: the test note's marked area moves**: in the «T» tab's «📝 Nota de prueba», a drag that starts on the yellow box now moves it, keeping its size and stopping at the picture's edge, so it can be set right while the note is written; a drag anywhere else still draws a new one. Once marked, the line above the picture says «Arrástrala para moverla.»
+
+## 1.79.8 — 2026-12-19
+- **Workshop: the tester-notes cloud task can reach GitHub**: its first run found that a Claude cloud session is refused GitHub's GraphQL API (every `gh issue` and `gh pr` command answered 403) while the REST API works. Its instructions now use `gh api` only, and since auto-merge cannot be turned on over REST, the tester-notes workflow on GitHub merges the task's green PRs and starts publishing, brings one behind main up to date, and leaves a 🔴 one to the owner.
+
+## 1.79.7 — 2026-12-18
+- **Lab: Doblete's cover has one «Empezar»**: the two modes «El tablero de hoy» and «Partida libre» are gone (the owner). Played alone, every game deals a new board and its score counts in the ranking; the same board for everyone comes only from Uno al día (`?today`, the day's board, «Jugar hoy») or La Copa (`?seed=`, the tournament's). The start carries the game's drawing, as the canon asks (C-22).
+
+## 1.79.6 — 2026-12-18
+- **Workshop: the weekly report runs on GitHub, not the Mac mini** (the owner: no job on macOS). Every Sunday morning Pacific `weekly-report.yml` computes the week, prints the PDF with GitHub's Chrome and emails it from hola@, keeping the PDF as the run's download. It needs no Claude: on the Mac a Claude session only ran this one command. It sends nothing until the `MAIL_JSON` secret is set.
+
+## 1.79.5 — 2026-12-18
+- **Workshop: tester notes are fixed from GitHub and Claude's cloud, not the Mac mini** (the owner: no job on macOS). Every 5 minutes the heartbeat checks, without Claude, for a new «📝 Nota de prueba»; a small workflow copies it to a `tester-note` issue with its pictures. Every hour a Claude cloud task takes the oldest open one, fixes it in its own PR that closes the issue, or marks it failed with why; the heartbeat then marks the note done or failed. The Mac's `tester-note-watch` is gone.
+
+## 1.79.4 — 2026-12-18
+- **Workshop: the Mac mini's jobs never run old code again**: on 2026-12-18 the main folder sat on `cloud-arrive-consistent`, a branch merged on 2026-11-24, because a session's worktree held `main`; every job (the daily round, the inbox, the lab's 🚀 Publicar) ran 11-day-old code and only its log said «not on main». Before each run, a clean folder whose branch is already in `main` now moves to `origin/main` itself, detached; a folder with work not in `main`, or uncommitted, is still left alone.
+
+## 1.79.3 — 2026-12-18
+- **Workshop: a tester note gets fixed on its own**: a job on the Mac mini looks every 5 minutes, without Claude, for a «📝 Nota de prueba» sent from the «T» tab. When one waits, it starts a Claude session that reproduces it, fixes it at its root in its own PR with auto-merge, and marks the note done; one it cannot fix is marked failed, with why, and no session takes it again. The owner's «✅ en vivo» notification says when the fix is live. `tester-notes.mjs` gains `claim` and `failed`.
+
+## 1.79.2 — 2026-12-18
+- **Lab: Doblete's footer buttons are whole again**: on its cover, «Sugerencias y comentarios» and «Invítame un café» were squeezed into a thin column against the left edge (a tester note, 2026-12-18). The board's own layer was called `.tiles`, the same name as the footer's row of buttons, so its rule landed on the footer too; the board's layers are now named apart. Workshop: the design lint's new `collides` rule fails a game class that shares a name with a shared component's (Críptico's letter boxes had the same clash, hidden by the footer's stronger rule, now scoped; the owner's panel grid is now `.stat-tiles`).
+
+## 1.79.1 — 2026-12-18
+- **Lab: Dobles is now Doblete** (Double Up, Dobradinha), the owner's name, with its own icon: a mini board whose tiles double. It lives at `/labs/double-up/`; the old `/labs/doubles/` link still opens it, and a best score or a game left halfway comes along.
+
+## 1.79.0 — 2026-12-18
+- **Lab: Doblete, a sliding-tile number puzzle inspired by 2048** (the cover credits 2048, by Gabriele Cirulli, with its link): a 4×4 board where a swipe slides every tile and two equal tiles that meet become their sum, until the board fills up. Two ways in: today's board, the same for everyone and ranked, and free play, a new board as often as you like with your best kept on the phone. Every merge lands with a squash, a ring and sparks in the tile's colour and its points rising; big merges shake the board, three at once say «Combo», and reaching 2048 is celebrated over the board. In Spanish, English and Portuguese, behind the lab's door.
+
+## 1.78.21 — 2026-12-18
+- **Workshop: Claude can watch a video**: the owner can share a YouTube link (or a video file, such as a screen recording) to show a game's dynamics. `tools/agents/watch-video.mjs` turns it into contact sheets (frames stamped with their time, 9 to a sheet) and a timed transcript (YouTube's captions in the video's own language, else Whisper on the Mac mini), in one index that puts each sheet next to the words said over it; `--from/--to/--every` zooms into one play. The `watch-video` skill says how to read it. Files go to `/tmp/watch-video/`, never into the repo.
+
+## 1.78.20 — 2026-12-18
+- **Workshop: the CI failure log counts the flakes the retry hid**: an end-to-end script that fails and then passes on its second attempt inside its job (D-299) leaves a green run, so the failure log never saw it; in the week to 2026-12-18 nine such passes (`splash/sequence.mjs` five times, `duels/challenge.mjs` three, `cup/tournament.mjs:cup` once) left it at zero flakes. `failures.mjs` now reads each end-to-end run's job logs and records them as 🎲 flaky, with the signature a red run of the same miss gets; `failures.mjs retried <run>` shows them without storing.
+
 ## 1.78.19 — 2026-12-17
 - **The home page on a weak signal**: a stylesheet cut on the way (a slow but live connection) is now tried again, and if the games' rows still cannot get their look, the home page shows its list instead of the games as bare buttons in a column.
 
