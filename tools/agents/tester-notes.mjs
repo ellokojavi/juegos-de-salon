@@ -108,6 +108,23 @@ export function syncPlan(tree, openIssues) {
   return { create, settle };
 }
 
+/**
+ * The cloud task's PRs (branches `tester-note-<n>`): a cloud session cannot turn auto-merge on (GraphQL only, refused there),
+ * so the sync does what auto-merge would: a clean one is merged (and publish.yml started by hand: a merge made with the
+ * workflow token does not wake it, as approve.yml knows), one behind main is brought up to date. A 🔴 one (`needs-owner`)
+ * waits for the owner's tick, which approve.yml carries out.
+ */
+export function prActions(prs) {
+  const merge = [], update = [];
+  for (const p of prs) {
+    if (!String(p.headRefName || '').startsWith('tester-note-')) continue;
+    if ((p.labels || []).some(l => l.name === 'needs-owner')) continue;
+    if (p.mergeStateStatus === 'CLEAN') merge.push(p.number);
+    else if (p.mergeStateStatus === 'BEHIND') update.push(p.number);
+  }
+  return { merge, update };
+}
+
 export const issueTitle = (id, n) => {
   const t = String(n.texto || '').replace(/\s+/g, ' ').trim();
   return `📝 ${stateOf(n).url || '?'}: ${t.length > 70 ? `${t.slice(0, 67)}…` : t || '(sin texto)'}`;
@@ -180,7 +197,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const gh = (...a) => execFileSync('gh', [...a, '-R', repo], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     const openIssues = JSON.parse(gh('issue', 'list', '--label', ISSUE_LABEL, '--state', 'open', '--limit', '500', '--json', 'number')).map(i => i.number);
     const plan = syncPlan(tree, openIssues);
-    if (cmd === 'needs-sync') { console.log(`${plan.create.length} to open, ${plan.settle.length} to settle`); process.exit(plan.create.length + plan.settle.length ? 0 : 3); }
+    const prs = prActions(JSON.parse(gh('pr', 'list', '--state', 'open', '--limit', '100', '--json', 'number,headRefName,labels,mergeStateStatus')));
+    const work = plan.create.length + plan.settle.length + prs.merge.length + prs.update.length;
+    if (cmd === 'needs-sync') { console.log(`${plan.create.length} to open, ${plan.settle.length} to settle, ${prs.merge.length} PR(s) to merge, ${prs.update.length} to update`); process.exit(work ? 0 : 3); }
+    for (const n of prs.update) { gh('api', '-X', 'PUT', `repos/${repo}/pulls/${n}/update-branch`); console.log(`PR #${n}: brought up to date with main`); }
+    for (const n of prs.merge) {
+      gh('pr', 'merge', String(n), '--merge');
+      gh('workflow', 'run', 'publish.yml', '--ref', 'main');
+      console.log(`PR #${n}: merged, publish.yml started`);
+    }
     const outAt = args.indexOf('--out');
     const out = outAt >= 0 ? args[outAt + 1] : '.tester-notes-out';
     const labels = new Set(JSON.parse(gh('label', 'list', '--limit', '300', '--json', 'name')).map(l => l.name));
@@ -207,7 +232,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         console.log(`${id}: done (#${n.issue}${pr ? `, PR #${pr}` : ''})`);
       }
     }
-    if (!plan.create.length && !plan.settle.length) console.log('nothing to sync');
+    if (!work) console.log('nothing to sync');
   } else {
     fail('usage: tester-notes.mjs list [--all] | pending | claim | pull [<id>] [--all] | done <id> "what was done" [--pr <n>] | failed <id> "why" | needs-sync | sync [--out <dir>]');
   }

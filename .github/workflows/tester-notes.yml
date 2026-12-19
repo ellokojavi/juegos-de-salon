@@ -4,7 +4,9 @@
 # and a note whose issue was closed is marked done (with the PR that closed it) or failed. The cloud task
 # `tester-note` (tools/jobs/prompts/tester-note.md) fixes the issues with no key at all; the notes are readable
 # only as administrator, so this reads them with the FIREBASE_ADMIN_JSON secret, as the heartbeat does.
-# A workflow of its own so only it can write to the repository (the pictures' branch), not the whole heartbeat.
+# A workflow of its own so only it can write to the repository (the pictures' branch, merging the cloud task's PRs),
+# not the whole heartbeat. The task's PRs come from `tester-note-*` branches: a clean one is merged here and publish.yml
+# started (a merge with the workflow token does not wake it); one behind main is updated; a 🔴 one waits for the owner.
 
 name: Tester notes
 
@@ -14,6 +16,9 @@ on:
 permissions:
   contents: write
   issues: write
+  # The cloud task's PRs: merged here (a cloud session cannot turn auto-merge on), then publish.yml started by hand
+  pull-requests: write
+  actions: write
 
 concurrency:
   group: tester-notes
@@ -28,7 +33,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: New notes to issues, closed issues back to the notes
+      - name: New notes to issues, closed issues back to the notes, the cloud task's green PRs merged
         env:
           GH_TOKEN: ${{ github.token }}
           KEY_JSON: ${{ secrets.FIREBASE_ADMIN_JSON }}
