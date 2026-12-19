@@ -12,10 +12,12 @@ const ok = (cond, msg) => { console.log(`${cond ? '✓' : '✗'} ${msg}`); if (!
 
 const b = await launch({ dir: `${OUT}/p`, out: OUT, width: 390, height: 844, clock: true });
 const ev = e => b.evaluate(e);
-const waitFor = async (expr, ms = 8000) => { for (let t = 0; t < ms; t += 100) { if (await ev(expr)) return true; await sleep(100); } return false; };
+// Right after b.go(…, 0) the new document may have no <html> yet: an expression that throws then is a
+// "not yet", never a failure (flaky 38aabee52d, run 50317018282: reading 'classList' of null)
+const waitFor = async (expr, ms = 8000) => { for (let t = 0; t < ms; t += 100) { if (await ev(expr).catch(() => false)) return true; await sleep(100); } return false; };
 const SHEET = '*home-carousels.css*';
-const styled = `(() => { const t = document.querySelector('.shelf-tile'); return !!t && getComputedStyle(document.querySelector('.shelf-row')).display === 'grid'; })()`;
-const list = `(() => { const c = document.querySelector('#games .game-slot > .game-card[href]'); return !document.documentElement.classList.contains('carousels') && !document.querySelector('.shelves') && !!c && c.getClientRects().length > 0; })()`;
+const styled = `(() => { const t = document.querySelector('.shelf-tile'); const r = document.querySelector('.shelf-row'); return !!t && !!r && getComputedStyle(r).display === 'grid'; })()`;
+const list = `(() => { const c = document.querySelector('#games .game-slot > .game-card[href]'); return !!document.documentElement && !document.documentElement.classList.contains('carousels') && !document.querySelector('.shelves') && !!c && c.getClientRects().length > 0; })()`;
 b.flags({ 'home-carousels': 'all' });
 await b.send('Network.enable');
 

@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "077a9f9238ce2c733eedd9e2618ff261f20230e0",
+  "checkedUpTo": "72af943943544d47cfa0559156b1abba037b1bb8",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -1238,6 +1238,11 @@
           "date": "2026-12-10",
           "what": "Documentation round 2026-12-10 (#2284) again skipped reading the code diffs of public/ PRs (Drift, Photon, anatomy); sent back",
           "commit": null
+        },
+        {
+          "date": "2026-12-19",
+          "what": "Documentation round 2026-12-19 compared the 9 merged PRs by file stat and #2374 without opening its diff; the outcome held (each PR carried its own docs, #2374 a 4-line token fix), checked by the round",
+          "commit": null
         }
       ],
       "mechanism": {
@@ -1689,6 +1694,18 @@
       "signatures": [
         "6a91ced56b"
       ]
+    },
+    {
+      "key": "e2e-eval-mid-navigation",
+      "what": "home/weak-signal.mjs: a waitFor expression read document.documentElement.classList right after b.go(…,0), before the new document had <html>; Runtime.evaluate threw 'Uncaught TypeError … classList' and failed the script once (flaky 38aabee52d, run 50317018282, PR #2364)",
+      "seen": [
+        {
+          "date": "2026-12-19",
+          "what": "home/weak-signal.mjs: a waitFor expression read document.documentElement.classList right after b.go(…,0), before the new document had <html>; Runtime.evaluate threw 'Uncaught TypeError … classList' and failed the script once (flaky 38aabee52d, run 50317018282, PR #2364)",
+          "commit": null
+        }
+      ],
+      "mechanism": null
     }
   ],
   "mechanisms": [
@@ -2047,12 +2064,12 @@
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-12-18",
-      "to": "077a9f9238ce2c733eedd9e2618ff261f20230e0"
+      "date": "2026-12-19",
+      "to": "72af943943544d47cfa0559156b1abba037b1bb8"
     },
     "usability": {
-      "date": "2026-12-18",
-      "to": "077a9f9238ce2c733eedd9e2618ff261f20230e0"
+      "date": "2026-12-19",
+      "to": "72af943943544d47cfa0559156b1abba037b1bb8"
     },
     "ideas": {
       "date": "2026-12-03",
@@ -2495,6 +2512,14 @@
       "issue": null,
       "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2362",
       "note": "Catch-up for the 12-17 round that died with its agents: dispatched documentation (#2360, memory only), usability (tournament green, no fixes), ci-health (#2361), backlog (nothing to do; contributor drafts #2009/#2010 left to contributions); retention ran 12-17 (#2357); collected 11 entries; durations remeasured (longest 600 s); flags snapshot matches; mechanism round-unrecorded"
+    },
+    {
+      "date": "2026-12-19",
+      "from": "077a9f9238ce2c733eedd9e2618ff261f20230e0",
+      "to": "72af943943544d47cfa0559156b1abba037b1bb8",
+      "issue": null,
+      "pr": null,
+      "note": "Dispatched documentation (#2375, memory only; comparison by file stat, outcome checked by the round) and usability (tournament green, no fixes); collected 13 entries; durations remeasured; flags snapshot refreshed (tester-note -> all, its held-off row dropped); flaky home/weak-signal.mjs fixed (waitFor tolerates a mid-navigation eval)"
     }
   ],
   "ownerDecisions": [
