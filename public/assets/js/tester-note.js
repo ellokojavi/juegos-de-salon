@@ -31,13 +31,13 @@ const MIN_BOX = 12;
 
 const T = {
   es: { button: '📝 Nota de prueba', title: '📝 Nota de prueba', hint: 'Arrastra sobre la captura para marcar la zona.', noShot: 'No se pudo tomar la captura. La nota va igual.',
-    ph: '¿Qué viste? ¿Qué cambiarías?', send: 'Enviar', sending: 'Enviando…', cancel: 'Cancelar', clear: 'Borrar la zona', marked: 'Zona marcada.', empty: 'Escribe la nota primero.',
+    ph: '¿Qué viste? ¿Qué cambiarías?', send: 'Enviar', sending: 'Enviando…', cancel: 'Cancelar', clear: 'Borrar la zona', marked: 'Arrástrala para moverla.', empty: 'Escribe la nota primero.',
     sent: '✅ Nota enviada', error: 'No se pudo enviar. Revisa la conexión y vuelve a intentar.', noKey: 'Este celular no tiene tu llave de tester guardada: abre tu enlace de tester y vuelve a intentar.' },
   en: { button: '📝 Test note', title: '📝 Test note', hint: 'Drag over the picture to mark the area.', noShot: 'The picture could not be taken. You can still send the note.',
-    ph: 'What did you see? What would you change?', send: 'Send', sending: 'Sending…', cancel: 'Cancel', clear: 'Clear the area', marked: 'Area marked.', empty: 'Write the note first.',
+    ph: 'What did you see? What would you change?', send: 'Send', sending: 'Sending…', cancel: 'Cancel', clear: 'Clear the area', marked: 'Drag it to move it.', empty: 'Write the note first.',
     sent: '✅ Note sent', error: 'Could not send it. Check the connection and try again.', noKey: 'This phone does not have your tester key saved: open your tester link and try again.' },
   pt: { button: '📝 Nota de teste', title: '📝 Nota de teste', hint: 'Arraste sobre a captura para marcar a área.', noShot: 'Não foi possível tirar a captura. Você pode enviar a nota mesmo assim.',
-    ph: 'O que você viu? O que mudaria?', send: 'Enviar', sending: 'Enviando…', cancel: 'Cancelar', clear: 'Apagar a área', marked: 'Área marcada.', empty: 'Escreva a nota primeiro.',
+    ph: 'O que você viu? O que mudaria?', send: 'Enviar', sending: 'Enviando…', cancel: 'Cancelar', clear: 'Apagar a área', marked: 'Arraste-a para movê-la.', empty: 'Escreva a nota primeiro.',
     sent: '✅ Nota enviada', error: 'Não foi possível enviar. Verifique a conexão e tente de novo.', noKey: 'Este celular não tem sua chave de tester salva: abra seu link de tester e tente de novo.' },
 };
 export const NOTE_TEXTS = T;
@@ -49,6 +49,9 @@ const CSS = `
 .tn-shot img { display: block; max-width: 100%; max-height: 42dvh; width: auto; height: auto; pointer-events: none; }
 .tn-box { position: absolute; border: 3px solid var(--yellow); border-radius: var(--r-8); box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.45); pointer-events: none; }
 .tn-box[hidden] { display: none; }
+.tn-shot.tn-over-box { cursor: grab; }
+.tn-shot.tn-moving { cursor: grabbing; }
+.tn-shot.tn-moving .tn-box { border-style: dashed; }
 .tn-fila { display: flex; justify-content: space-between; align-items: center; gap: var(--s-8); min-height: 3.2em; }
 .tn-fila p { margin: 0; }
 .tn-fila .btn { flex: none; width: auto; white-space: nowrap; }
@@ -64,6 +67,16 @@ export function boxFrom(a, b, w, h) {
   if ((x2 - x1) * w < MIN_BOX || (y2 - y1) * h < MIN_BOX) return null;
   const r = v => Math.round(v * 1000) / 1000;
   return { x: r(x1), y: r(y1), w: r(x2 - x1), h: r(y2 - y1) };
+}
+
+/** Whether a point (fractions of the picture) falls on a marked area. */
+export const onBox = (b, x, y) => !!b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+
+/** The area moved by a drag of (dx, dy), fractions of the picture, its size kept and never past the picture's edge (the owner, 2026-12-18). */
+export function moveBox(b, dx, dy) {
+  const r = v => Math.round(v * 1000) / 1000;
+  const within = (v, max) => Math.min(Math.max(0, v), Math.max(0, max));
+  return { ...b, x: r(within(b.x + dx, 1 - b.w)), y: r(within(b.y + dy, 1 - b.h)) };
 }
 
 /** The scale that fits a width × height inside `max` on its longest side (never above 1). */
@@ -236,7 +249,8 @@ export async function openNote({ lang = (document.documentElement.lang || 'es').
   const mark = el('div', { class: 'tn-box', hidden: true });
   const shot = img ? el('div', { class: 'tn-shot', id: 'tn-shot' }, img, mark) : null;
   const clear = el('button', { type: 'button', class: 'btn btn--ghost btn--sm', id: 'tn-clear', hidden: true, onClick: () => { box = null; mark.hidden = true; marked(false); } }, t.clear);
-  // Once an area is marked, the hint gives way to «Zona marcada.» and the way to clear it: the row keeps its height
+  // Once an area is marked, the hint gives way to «Arrástrala para moverla.» (the box itself says it is marked, the owner
+  // asked to move it, 2026-12-18) and the way to clear it: the row keeps its height, at 320 px too
   const hint = el('p', { class: 'muted', id: 'tn-hint' }, img ? t.hint : t.noShot);
   const marked = on => { hint.textContent = on ? t.marked : t.hint; clear.hidden = !on; };
   const text = el('textarea', { class: 'labs-texto', id: 'tn-text', maxlength: '1000', rows: '3', placeholder: t.ph, 'aria-label': t.ph });
@@ -252,15 +266,32 @@ export async function openNote({ lang = (document.documentElement.lang || 'es').
     el('div', { class: 'btn-row' }, sendBtn, el('button', { type: 'button', class: 'btn btn--ghost', id: 'tn-cancel', onClick: close }, t.cancel)));
   const capa = el('div', { class: 'hoja-capa tn-capa' }, el('div', { class: 'hoja-fondo', onClick: close }), panel);
 
-  // Marking the area: a drag on the picture, in its own box's pixels
+  // Marking the area: a drag on the picture, in its own box's pixels. A drag that starts on the marked area moves it
+  // instead, its size kept, so it can be set right while the note is written (the owner, 2026-12-18)
   if (shot) {
+    let grab = null;   // { start, box }: the area being moved, and where the finger took it
     const at = e => { const r = shot.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height }; };
     const draw = b => { mark.hidden = !b; if (b) Object.assign(mark.style, { left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` }); };
-    shot.addEventListener('pointerdown', e => { from = at(e); shot.setPointerCapture?.(e.pointerId); e.preventDefault(); });
-    shot.addEventListener('pointermove', e => { if (!from) return; const p = at(e); draw(boxFrom(from, p, p.w, p.h)); });
-    const end = e => { if (!from) return; const p = at(e); const b = boxFrom(from, p, p.w, p.h); from = null; if (b) { box = b; marked(true); } draw(box); };
+    const moved = p => moveBox(grab.box, (p.x - grab.start.x) / p.w, (p.y - grab.start.y) / p.h);
+    shot.addEventListener('pointerdown', e => {
+      const p = at(e);
+      if (onBox(box, p.x / p.w, p.y / p.h)) { grab = { start: p, box }; shot.classList.add('tn-moving'); } else from = p;
+      shot.setPointerCapture?.(e.pointerId); e.preventDefault();
+    });
+    shot.addEventListener('pointermove', e => {
+      const p = at(e);
+      if (grab) return draw(moved(p));
+      if (from) return draw(boxFrom(from, p, p.w, p.h));
+      shot.classList.toggle('tn-over-box', onBox(box, p.x / p.w, p.y / p.h));   // a mouse over the area: it can be taken
+    });
+    const end = e => {
+      const p = at(e);
+      if (grab) { box = moved(p); grab = null; shot.classList.remove('tn-moving'); draw(box); return; }
+      if (!from) return;
+      const b = boxFrom(from, p, p.w, p.h); from = null; if (b) { box = b; marked(true); } draw(box);
+    };
     shot.addEventListener('pointerup', end);
-    shot.addEventListener('pointercancel', () => { from = null; draw(box); });
+    shot.addEventListener('pointercancel', () => { from = null; grab = null; shot.classList.remove('tn-moving'); draw(box); });
   }
 
   sendBtn.addEventListener('click', async () => {
