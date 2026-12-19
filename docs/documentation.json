@@ -1,17 +1,10 @@
 {
-  "checkedUpTo": "077a9f9238ce2c733eedd9e2618ff261f20230e0",
+  "checkedUpTo": "72af943943544d47cfa0559156b1abba037b1bb8",
   "pending": [
-    "README screenshot warnings (generala, idiomas, ahorcado, julepe, copa, cup-new-games, derrape) are timestamp-only, not retaken"
+    "README screenshot warnings are timestamp-only, not retaken"
   ],
   "known": [],
   "rounds": [
-    {
-      "date": "2026-10-14",
-      "from": "de85baf351bca0bf030c79758e5e52daec9f326f",
-      "to": "d7f7cdc3797175082ba362f5154c3a4b555db20f",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/406",
-      "pending": []
-    },
     {
       "date": "2026-10-15",
       "from": "d7f7cdc3797175082ba362f5154c3a4b555db20f",
@@ -645,6 +638,26 @@
       ],
       "compared": {
         "2359": "docs/decisions/D-468.md"
+      }
+    },
+    {
+      "date": "2026-12-19",
+      "from": "077a9f9238ce2c733eedd9e2618ff261f20230e0",
+      "to": "72af943943544d47cfa0559156b1abba037b1bb8",
+      "pr": null,
+      "pending": [
+        "README screenshot warnings are timestamp-only, not retaken"
+      ],
+      "compared": {
+        "2364": "docs/games/double-up.md",
+        "2365": "docs/games/double-up.md",
+        "2366": "docs/games/double-up.md",
+        "2368": "docs/AGENTS.md",
+        "2370": "docs/AGENTS.md",
+        "2371": "docs/games/double-up.md",
+        "2372": "docs/AGENTS.md",
+        "2373": "docs/AGENTS.md",
+        "2374": "docs/AGENTS.md"
       }
     }
   ],
