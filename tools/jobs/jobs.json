@@ -45,7 +45,7 @@
       "where": "cloud",
       "cron": "CRON_TZ=America/Santiago 58 6 * * *",
       "prompt": "tools/jobs/prompts/tester-note.md",
-      "what": "Once a day (06:58 Chile; the owner, 2026-12-19, to spend less of the plan), a Claude Code cloud scheduled task: takes the oldest open `tester-note` issue, reproduces it, fixes it at its root in its own PR (Closes #n) with auto-merge, or fails it with why. Ends at once when no issue waits. A note the owner wants sooner is fixed on request in any session, with the same prompt.",
+      "what": "Once a day (06:58 Chile; the owner, 2026-12-19, to spend less of the plan), a Claude Code cloud scheduled task: takes every pending `tester-note` issue, oldest first, and for each one reproduces it, fixes it at its root in its own PR (Closes #n) with auto-merge, or fails it with why. Ends at once when no issue waits. A note the owner wants sooner is fixed on request in any session, with the same prompt.",
       "decisions": [
         "D-627",
         "D-504"
