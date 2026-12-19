@@ -2,7 +2,7 @@
 
 The prompt of the cloud scheduled task `tester-note` (jobs.json, `where: "cloud"`; the owner, 2026-12-18: no job on
 the Mac mini). It lives here so it can be recreated if lost: from a **cloud** session (never one running on the Mac,
-tools/jobs/README.md), `/schedule` a recurring task **every hour** on `ellokojavi/juegos-de-salon` with write access,
+tools/jobs/README.md), `/schedule` a recurring task **once a day** on `ellokojavi/juegos-de-salon` with write access,
 a fresh session each run, the model the owner's plan offers for code, and paste the text below.
 
 ---
