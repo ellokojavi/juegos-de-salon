@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { notesOf, noteMd, line, jpegOf, pullNote, stateOf, takeable, STALE_MS, syncPlan, issueTitle, issueBody } from './tester-notes.mjs';
+import { notesOf, noteMd, line, jpegOf, pullNote, stateOf, takeable, STALE_MS, syncPlan, issueTitle, issueBody, prActions } from './tester-notes.mjs';
 
 const K = 'f'.repeat(64);
 const ctx = JSON.stringify({ url: '/hangman/?test', screen: 'screen-game', lang: 'es', size: '412×915@2.6', release: '3.2.1', flags: { 'chip-emoji': 'on', 'cup-talk': 'off' }, errors: ['TypeError: x @ js/a.js:3'], state: { round: 3 } });
@@ -63,5 +63,15 @@ const ib = issueBody('1797630473131-nooc', { texto: 'Problema de CSS', ctx: '{}'
 assert.ok(!ib.includes(K), 'the key\'s hash never reaches the issue');
 assert.match(ib, /raw\.githubusercontent\.com\/o\/r\/tester-notes\/notes\/1797630473131-nooc\/full\.jpg/, 'the picture, from the branch');
 assert.match(ib, /area\.jpg/);
+
+
+// The cloud task's PRs: merged when clean, updated when behind; a 🔴 one waits for the owner; other branches are not ours
+assert.deepEqual(prActions([
+  { number: 1, headRefName: 'tester-note-12', labels: [], mergeStateStatus: 'CLEAN' },
+  { number: 2, headRefName: 'tester-note-13', labels: [], mergeStateStatus: 'BEHIND' },
+  { number: 3, headRefName: 'tester-note-14', labels: [{ name: 'needs-owner' }], mergeStateStatus: 'CLEAN' },
+  { number: 4, headRefName: 'tester-note-15', labels: [], mergeStateStatus: 'BLOCKED' },
+  { number: 5, headRefName: 'some-feature', labels: [], mergeStateStatus: 'CLEAN' },
+]), { merge: [1], update: [2] });
 
 console.log('✓ tester notes tool');
