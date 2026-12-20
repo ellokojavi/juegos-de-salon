@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "72af943943544d47cfa0559156b1abba037b1bb8",
+  "checkedUpTo": "3bb5b8d616b1bb94b97323a1b61d7aaded47a422",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -1706,6 +1706,35 @@
         }
       ],
       "mechanism": null
+    },
+    {
+      "key": "e2e-variants-shuffle",
+      "what": "CI end-to-end: cup/variants.mjs · ✗ the random week can bring Pintaminas and Loteo",
+      "seen": [
+        {
+          "date": "2026-11-22T14:33:55.695Z",
+          "what": "#1761 end-to-end: cup/variants.mjs",
+          "commit": "65b6f09162cf49931dfaeb71c109e42e0a6a7ac4"
+        },
+        {
+          "date": "2026-11-23T03:04:27.535Z",
+          "what": "#1783 end-to-end: cup/variants.mjs",
+          "commit": "8880cbabdf77ac13f84a95d012dde6dde1a2a5fb"
+        },
+        {
+          "date": "2026-11-23T15:52:50.281Z",
+          "what": "#1807 end-to-end: cup/variants.mjs",
+          "commit": "0bac2a070c64a1eba3cb45db60e24028091ec8e6"
+        }
+      ],
+      "mechanism": {
+        "date": "2026-12-20",
+        "what": "cup/variants.mjs shuffles up to 3000 times (was 400, missed about 1 run in 8; now about 1 in 3 million), commit 40863a9a8; no recurrence since 2026-11-23",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/1807"
+      },
+      "signatures": [
+        "fc75af69d6"
+      ]
     }
   ],
   "mechanisms": [
@@ -2044,6 +2073,12 @@
       "key": "round-unrecorded",
       "what": "claude-task.mjs: every headless job that launches agents is told to wait for them, and a final message saying one is still running marks the run ❌ (claude-task.test.mjs)",
       "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2362"
+    },
+    {
+      "date": "2026-12-20",
+      "key": "e2e-variants-shuffle",
+      "what": "cup/variants.mjs shuffles up to 3000 times (was 400, missed about 1 run in 8; now about 1 in 3 million), commit 40863a9a8; no recurrence since 2026-11-23",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/1807"
     }
   ],
   "queueDone": [
@@ -2064,8 +2099,8 @@
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-12-19",
-      "to": "72af943943544d47cfa0559156b1abba037b1bb8"
+      "date": "2026-12-20",
+      "to": "3bb5b8d616b1bb94b97323a1b61d7aaded47a422"
     },
     "usability": {
       "date": "2026-12-19",
@@ -2520,6 +2555,14 @@
       "issue": null,
       "pr": null,
       "note": "Dispatched documentation (#2375, memory only; comparison by file stat, outcome checked by the round) and usability (tournament green, no fixes); collected 13 entries; durations remeasured; flags snapshot refreshed (tester-note -> all, its held-off row dropped); flaky home/weak-signal.mjs fixed (waitFor tolerates a mid-navigation eval)"
+    },
+    {
+      "date": "2026-12-20",
+      "from": "72af943943544d47cfa0559156b1abba037b1bb8",
+      "to": "3bb5b8d616b1bb94b97323a1b61d7aaded47a422",
+      "issue": null,
+      "pr": null,
+      "note": "Dispatched documentation (#2381, memory only, no PR in range touched public/firebase/workflows) and feedback (#2380 Snake request -> decision #2382, no email left); collected 3 entries; durations remeasured; flags snapshot matches; flaky cup/variants.mjs promoted as e2e-variants-shuffle, stopped by #1807 (3000 shuffles); lab-ready: bridges-hint ready for 🚀"
     }
   ],
   "ownerDecisions": [

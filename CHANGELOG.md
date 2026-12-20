@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.79.13 — 2026-12-19
+- **Internal**: each daily run of the cloud task fixes every pending «T» tab tester note, one PR per note, instead of only the oldest.
+
+## 1.79.12 — 2026-12-19
+- **Internal**: the cloud task that fixes the «T» tab's tester notes runs once a day (06:58 Chile) instead of every hour; a note wanted sooner is fixed on request.
+
+## 1.79.11 — 2026-12-19
+- **Internal**: the hourly cloud task that fixes the «T» tab's tester notes is a new one, with the repository attached (the old one answered 403 every hour and was deleted); the jobs list records its id and the minute it really runs.
+
 ## 1.79.10 — 2026-12-19
 - **Workshop: the weekly report keeps its factory section on GitHub**: its first run there (2026-12-19) emailed the PDF but skipped the week's merged PRs, since `gh` had no token on GitHub (the Mac had its own login). The workflow now passes it.
 
