@@ -46,7 +46,7 @@ a plan; this file is its memory, so a later session does not need to rediscover 
   |---|---|---|
   | The factory, at build time (a session generates content, a judge filters it, the result is committed as static data) | The owner's plan | Evals, content pipelines |
   | The player's device (a small open model in the browser, WebGPU) | Nobody | The limits of the device |
-  | The owner's server (an open model on the Mac mini behind a free tunnel, or Cloudflare Workers AI's free daily quota, which answers 429 when spent and never bills on the free plan) | Nobody, with a hard cap | Operating a model of one's own |
+  | The owner's server (Cloudflare Workers AI's free daily quota, which answers 429 when spent and never bills on the free plan) | Nobody, with a hard cap | Operating a model of one's own |
 
   **Build time is the default.** Runtime (device or server) is a lab experiment with a measured
   question, and the game degrades gracefully without it (no judge: the table decides).
