@@ -3,16 +3,14 @@
   "jobs": [
     {
       "id": "inbox-watch",
-      "where": "mac",
-      "every": 300,
-      "command": [
-        "node",
-        "tools/jobs/inbox-watch.mjs"
-      ],
-      "what": "Checks the hola@ inbox without Claude; only when an email is waiting it asks a Haiku classifier with no tools for a verdict on each one, carries it out and uploads the reports as issues at once.",
+      "where": "cloud",
+      "cron": "0 * * * *",
+      "prompt": "tools/jobs/prompts/inbox-watch.md",
+      "what": "Every hour, a Claude Code cloud scheduled task in its own environment («juegos-inbox», only JUEGOS_INBOX_JSON): runs tools/jobs/inbox-watch.mjs, whose classifier has no tools (D-647); the heartbeat uploads the reports as issues. Off the Mac since 2026-12-20 (D-646).",
       "decisions": [
         "D-318",
-        "D-365"
+        "D-646",
+        "D-647"
       ]
     },
     {
