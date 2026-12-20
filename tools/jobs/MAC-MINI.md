@@ -38,7 +38,7 @@ In `~/.config/juegos-de-salon/` (copy the folder to the new machine, by hand, ne
 | `lab-key` | the live-site browser's lab key, labelled `e2e-live` (D-629); recreate with `labs-key.mjs new e2e-live` | `tools/e2e/cdp.mjs` |
 | `vapid-privada.txt` | backup of the push notifications' private key (the real one is a GitHub secret) | `vapid.mjs` |
 | `inbox-log.jsonl`, `mail-log.jsonl` | what was triaged and what was sent (history, not needed to run) | `inbox.mjs`, `send-mail.py` |
-| `inbox-skipped.jsonl` | the text of each email the support agent skipped, for the owner to check (D-452; history, not needed to run) | `inbox.mjs` |
+| `inbox-skipped.jsonl` | the text of each email the hola@ classifier (no tools, D-647) skipped, for the owner to check (D-452; history, not needed to run) | `inbox.mjs` |
 | `referee.json` | the referee gateway's config: model, limits, the warm-up key's fingerprint (all optional) | `tools/referee/gateway.mjs` |
 | `jobs/<id>.json` | each `mac` job's last run (recreated on its own) | `jobs.mjs status` |
 
@@ -48,7 +48,7 @@ player goes out (D-443). After moving, `python3 tools/agents/send-mail.py --chec
 test email and says whether it left from hola@.
 
 Signed in on the machine: `gh auth login` (the jobs create issues with it) and `claude` (the
-support agent runs headless). Logs: `~/Library/Logs/juegos-de-salon/`. Optional: Tailscale
+hola@ classifier runs headless with no tools). Logs: `~/Library/Logs/juegos-de-salon/`. Optional: Tailscale
 (`tailscale serve`, to try the site on a phone, D-67).
 
 ## Moving to another machine
