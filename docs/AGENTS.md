@@ -186,8 +186,8 @@ or any other here), launch it and report what it found; do not ask the owner fir
   headless Claude rounds, hooks), is listed in `tools/jobs/jobs.json`; `node tools/jobs/jobs.mjs status` shows them all
   with their last run, and `jobs.test.mjs` fails if a scheduled workflow is missing. Frequent checks
   are `mac` jobs, plain scripts that call Claude only when there is work (`inbox-watch`: the hola@
-  inbox every 5 minutes); a `mac` job with `service: true` is a process launchd keeps alive (the `referee` gateway,
-  `tools/referee/`). Adding one: [tools/jobs/README.md](tools/jobs/README.md). What the Mac mini
+  inbox every 5 minutes); a `mac` job with `service: true` is a process launchd keeps alive (none today: the `referee`
+  gateway, `tools/referee/`, was turned off on 2026-12-20). Adding one: [tools/jobs/README.md](tools/jobs/README.md). What the Mac mini
   holds and how to move it to another machine: [tools/jobs/MAC-MINI.md](tools/jobs/MAC-MINI.md) (D-383).
 - **Weekly report** (D-352): every Sunday morning Pacific GitHub's `weekly-report.yml` (off the Mac mini since
   2026-12-18, the owner: no job on macOS; no Claude, which only ran this one command) runs

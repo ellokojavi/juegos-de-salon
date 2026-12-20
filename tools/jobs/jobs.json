@@ -77,19 +77,6 @@
       "trigger": "every 5-minute round of the heartbeat (D-569)"
     },
     {
-      "id": "referee",
-      "where": "mac",
-      "service": true,
-      "command": [
-        "node",
-        "tools/referee/gateway.mjs"
-      ],
-      "what": "The referee gateway (piece 6 of the learning programme): the one door between the games and the open model on this Mac (Ollama on localhost), kept alive by launchd and reached only through the Cloudflare tunnel. Never the owner's Claude plan.",
-      "decisions": [
-        "D-532"
-      ]
-    },
-    {
       "id": "notifications",
       "where": "github",
       "workflow": "notifications.yml",
