@@ -5,8 +5,8 @@
  *   1. forwards a copy to the owner's Gmail (FORWARD_TO), so they still see everything;
  *   2. keeps the sender, the subject and the text in Firebase `buzon/<id>`, a node only the inbox
  *      user can read or write (a Firebase Auth user that the rules limit to `buzon/`; not the
- *      owner's admin key, which bypasses every rule), for the support agent
- *      (`.claude/agents/support.md`), which triages it with `tools/agents/inbox.mjs` and deletes it.
+ *      owner's admin key, which bypasses every rule), for tools/jobs/inbox-watch.mjs, whose toolless
+ *      classifier triages it through `tools/agents/inbox.mjs`, which deletes it.
  *
  * No npm, no build: it is pasted as is in the Cloudflare dashboard (Workers → Edit code). Secrets
  * and variables, set in the Worker's settings, never in the repo (their names are deployed, so they

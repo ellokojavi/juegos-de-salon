@@ -80,12 +80,12 @@ Learned the hard way, so a new session does not repeat it:
   (only the profiles: an agent's screenshots and notes stay). `--show` says what it would remove. They filled
   the Mac mini's disk on 2026-12-04; `cdp.mjs` also slims each profile when its Chrome closes.
 - **`inbox-watch`** ([`inbox-watch.mjs`](inbox-watch.mjs)), every 5 minutes: counts the emails in
-  `buzon/` (D-318). With one, runs the support agent headless with Haiku and uploads the reports
-  right away so the issue appears at once. The agent reads strangers' emails, so its session gets
-  only the Bash tool, allowed to run `node tools/agents/inbox.mjs` and nothing else (its
-  owner-only `skipped` denied), in restricted mode (no settings files, file reads only inside the
-  repo, no MCP servers); the report's text goes to `ingest` on stdin, so there is no Read or Write
-  (#838). `inbox-watch.test.mjs` checks those flags.
+  `buzon/` (D-318). With one, hands each email (on stdin) to a Haiku classifier with **no tools at all**
+  (`--tools ""`, `--restricted`, no MCP servers, `--system-prompt` from `prompts/inbox-classify.md`), checks its JSON
+  verdict and carries it out with inbox.mjs, then uploads the reports right away so the issue appears at once. Until
+  2026-12-20 the classifier was an agent with Bash allowed only `inbox.mjs` (#838); a test in Claude's cloud showed an
+  allow-list lets read-only commands through (`git status`, `cat`), so the email would have met them. An answer that
+  is not a valid verdict leaves the email for the next run. `inbox-watch.test.mjs` checks the flags and the verdict.
 - **`lab-publish-watch`** ([`lab-publish-watch.mjs`](lab-publish-watch.mjs)), every 5 minutes: the lab's
   🚀 Publicar para todos (D-480). It follows the requests' open PRs (`lab-publish.mjs sync`) and, only
   when the owner confirmed one on `/labs/`, runs a headless session through `claude-task.mjs` with

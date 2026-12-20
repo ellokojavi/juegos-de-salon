@@ -9,7 +9,7 @@
         "node",
         "tools/jobs/inbox-watch.mjs"
       ],
-      "what": "Checks the hola@ inbox without Claude; only when an email is waiting it runs the support agent headless (Haiku) and uploads the reports as issues at once.",
+      "what": "Checks the hola@ inbox without Claude; only when an email is waiting it asks a Haiku classifier with no tools for a verdict on each one, carries it out and uploads the reports as issues at once.",
       "decisions": [
         "D-318",
         "D-365"
