@@ -1,19 +1,8 @@
 {
-  "checkedUpTo": "72af943943544d47cfa0559156b1abba037b1bb8",
-  "pending": [
-    "README screenshot warnings are timestamp-only, not retaken"
-  ],
+  "checkedUpTo": "3bb5b8d616b1bb94b97323a1b61d7aaded47a422",
+  "pending": [],
   "known": [],
   "rounds": [
-    {
-      "date": "2026-10-15",
-      "from": "d7f7cdc3797175082ba362f5154c3a4b555db20f",
-      "to": "29db9b32b2b8b23c8483901ef49fb1df0e30e84d",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/424",
-      "pending": [
-        "generala/07-servida.png and hangman/05-veredicto.png still flagged stale: redone byte-identical, so git sees no newer commit (captura-identica-atrasada, third time)"
-      ]
-    },
     {
       "date": "2026-10-16",
       "from": "29db9b32b2b8b23c8483901ef49fb1df0e30e84d",
@@ -659,6 +648,13 @@
         "2373": "docs/AGENTS.md",
         "2374": "docs/AGENTS.md"
       }
+    },
+    {
+      "date": "2026-12-20",
+      "from": "72af943943544d47cfa0559156b1abba037b1bb8",
+      "to": "3bb5b8d616b1bb94b97323a1b61d7aaded47a422",
+      "pr": null,
+      "pending": []
     }
   ],
   "note": "Memoria del agente de documentación (D-172). La lee y la escribe tools/document.mjs: hasta qué commit de main se revisó, lo que quedó pendiente, los problemas ya conocidos que esperan al dueño y las rondas anteriores."
