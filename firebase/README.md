@@ -335,7 +335,7 @@ is told to players on `/privacy/` (D-463): a change here that keeps something ne
 `nombre`, `asunto`, `texto` up to 10000, `idMensaje`, `automatico`, server `at`), written by the
 Cloudflare Worker (`tools/cloudflare/inbox-worker.js`). **Only the inbox user** (Firebase Auth
 `buzon@juegosdesalon.cl`, its UID in the rules) reads it or writes in it; not even anonymous
-players. The support agent turns each email into a `feedback/` report with
+players. The hola@ classifier (no tools, D-647; `inbox-watch.mjs` carries out its verdict) turns each email into a `feedback/` report with
 `tools/agents/inbox.mjs` and deletes it.
 
 ## Splash campaigns (`splash`, D-454)

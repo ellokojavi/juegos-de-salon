@@ -194,7 +194,7 @@ export const EXECUTORS = ['documentation', 'usability', 'ideas', 'ci-health', 'f
  */
 export function toDispatch({ docCommits, publicCommits, usabilityDays, emails = 0, ideasDays = 0, ideasWaiting = null, feedbackWaiting = 0, ciDays = 0, backlogDays = 0, retentionDays = 0 }) {
   const res = [];
-  // D-318: the support agent only when hola@ left emails in the inbox
+  // D-318, D-647: the hola@ classifier (no tools; the dispatch label stays `support`) only when hola@ left emails in the inbox
   if (emails > 0) res.push({ agent: 'support', reason: `${emails} email(s) in the hola@ inbox` });
   if (docCommits > 0) res.push({ agent: 'documentation', reason: `${docCommits} commit(s) on main since its last round` });
   if (publicCommits === null) res.push({ agent: 'usability', reason: 'it was never dispatched' });
@@ -345,7 +345,7 @@ async function check() {
   if (unanswered.length) console.log('  One email per player for all their comments: node tools/agents/feedback.mjs pending groups them and says what to run (or forget, if destructive).');
 
   // D-452: a skip leaves no issue, so the round names each one (reason only, never the text)
-  heading('Emails the support agent skipped since the last round');
+  heading('Emails the hola@ classifier (no tools, D-647) skipped since the last round');
   const lastRound = m.rounds.at(-1)?.date || new Date(Date.now() - 7 * DAY).toISOString().slice(0, 10);
   const skips = await import('./inbox.mjs').then(i => i.skipped(lastRound)).catch(() => []);
   for (const e of skips) console.log(`- ${e.at.replace('T', ' ').slice(0, 16)} UTC · <${e.from || 'no valid address'}> · ${e.reason}`);
