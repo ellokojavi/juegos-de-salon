@@ -55,7 +55,15 @@ const SHARED_SEED = SEED_URL || (TODAY ? `day:${fechaLocal()}` : '');
 
 /** The game in play: its mode ('shared' with a seed that came, else 'free'), the engine's state, the time played before. */
 const P = { mode: 'free', state: null, ms: 0, since: 0, ended: false, record: 0, newBest: false, bestTile: 0, beaten: false };
-const elapsed = () => P.ms + (P.since ? Date.now() - P.since : 0);
+// The time played counts only while playing: not while the phone is in a pocket (the page hidden), and a pause
+// between two moves counts 30 s at most (a game left open overnight said «en 2:14:07», and that time went to the ranking)
+const IDLE = 30000;
+const elapsed = () => P.ms + (P.since ? Math.min(Date.now() - P.since, IDLE) : 0);
+const tickClock = () => { if (P.since) { P.ms = elapsed(); P.since = Date.now(); } };
+document.addEventListener('visibilitychange', () => {
+  if (!P.state || P.ended || !$('#screen-play').classList.contains('active')) return;
+  if (document.visibilityState === 'hidden') { P.ms = elapsed(); P.since = 0; save(); } else P.since = Date.now();
+});
 const save = () => store.save({ mode: P.mode, state: P.state, ms: elapsed(), done: P.ended || E.isOver(P.state) });
 
 // The phone's best: the score and, since 2026-12-20, the highest tile ever made (for «¡Tu primera ficha de 256!»)
@@ -285,6 +293,7 @@ function swipe(dir) {
   if (!r.moved) { vibrate(8); nudge(dir); return false; }
   $('.swipe-hint').classList.add('gone');
   const reachedBefore = P.state.reached;
+  tickClock();
   P.state = r.state;
   save();
   // 1. Every tile that moves slides to its cell; the two of a merge slide to where they meet
@@ -378,6 +387,7 @@ function finish(how) {
   P.ms = ms; P.since = 0;
   const s = P.state;
   P.record = readRecord();
+  P.bestBefore = P.record;
   P.newBest = s.score > P.record;
   if (P.newBest) writeRecord(s.score);
   if (E.maxTile(s) > readBestTile()) writeSaved({ tile: E.maxTile(s) });
@@ -386,19 +396,32 @@ function finish(how) {
   renderResult(how, ms);
 }
 
+/** The final board, small, in the tiles' colours: the result shows the board that beat you. */
+function miniBoard(s) {
+  return el('div', { class: 'mini-board', id: 'final-board', role: 'img', 'aria-label': fmt(T.verdict, { n: E.maxTile(s) }) },
+    ...s.cells.map(t => el('span', t ? { class: 'tile-mini', 'data-v': t.v > 131072 ? 'big' : String(t.v), 'data-d': String(String(t.v).length) } : {}, t ? String(t.v) : '')));
+}
+
 function renderResult(how, ms) {
   const s = P.state;
   const shared = P.mode === 'shared';
   // A shared board's link opens that board; a solo game's, the game (its board was only this player's)
   const url = `${SITIO}labs/double-up/${shared ? `?seed=${encodeURIComponent(P.state.seed)}` : ''}`;
+  // How far from the record, when it was close enough to want another go (half of it or more)
+  const gap = P.bestBefore - s.score;
+  const boast = E.maxTile(s) >= 16;
+  const near = !P.newBest && P.bestBefore > 0 && gap > 0 && s.score * 2 >= P.bestBefore;
   $('#screen-result').replaceChildren(...[
-    // The hero: the verdict, the score, and in short the highest tile, the moves and the time (C-22)
+    // The hero (C-22): the final board in the icon's place (the one thing only this game has), the verdict by the tile
+    // reached, the score, and in one line how it ended, the moves and the time; then the record, or how near it was
     el('div', { class: 'result-hero' },
-      s.reached ? el('span', { class: 'trophy', 'aria-hidden': 'true' }, '🏆') : el('img', { class: 'trophy du-result', src: 'icon.svg', alt: '', width: 72, height: 72 }),
-      el('div', { class: 'display display--md', id: 'result-title' }, T.over[how]),
+      miniBoard(s),
+      // Below a 16 there is nothing to boast of: the title says how it ended, and the line does not say it again (U-8)
+      el('div', { class: 'display display--md', id: 'result-title' }, boast ? fmt(T.verdict, { n: E.maxTile(s) }) : T.over[how].replace(/\.$/, '')),
       el('div', { class: 'score-big', id: 'result-score' }, String(s.score)),
-      el('p', { class: 'muted', style: 'margin:0' }, fmt(T.top, { n: E.maxTile(s) }), ' ', fmt(T.movesTime[s.moves === 1 ? 0 : 1], { n: s.moves, t: mmss(ms) })),
-      P.newBest ? el('p', { class: 'lead', id: 'new-best', style: 'margin:0' }, T.newBest) : null),
+      el('p', { class: 'muted', style: 'margin:0' }, boast ? `${T.over[how]} ` : '', fmt(T.movesTime[s.moves === 1 ? 0 : 1], { n: s.moves, t: mmss(ms) })),
+      P.newBest ? el('p', { class: 'lead', id: 'new-best', style: 'margin:0' }, T.newBest)
+        : near ? el('p', { class: 'near', id: 'near-best' }, fmt(T.short, { n: gap })) : null),
     // Every game counts in the ranking: the offer to save it, or how it went, above the actions (C-22)
     avisoPartida({ juego: GAME_ID, s: s.score, ms, alTocar: () => SFX.tap() }),
     el('div', { class: 'stack', id: 'result-actions' },
@@ -412,7 +435,8 @@ function renderResult(how, ms) {
     bloqueTabla({ tabla: GAME_ID, titulo: rankingTitle(), entrar: false, alTocar: () => SFX.tap() }),
   ].filter(Boolean));
   // Feedback last (C-22): avisoPartida puts it at the end of the result
-  if (s.reached || P.newBest) { SFX.win(); confetti(); } else SFX.error();
+  // A good end celebrates; an ordinary one closes softly (the error buzz said «you lost» after every game)
+  if (s.reached || P.newBest) { SFX.win(); confetti(); } else SFX.reveal();
   showScreen('screen-result');
 }
 
@@ -436,5 +460,5 @@ function init() {
 
 // The hook for the end-to-end tests (C-14): the state, a swipe, and the end of the game
 // `set` lays out a given board (the scripts shoot a merge of 1024s without playing to it)
-window.__doubleUp = { state: () => P.state, mode: () => P.mode, swipe, finish, start, readSwipe, set: s => { flush(); P.state = s; save(); drawAll(); drawScores(); } };
+window.__doubleUp = { state: () => P.state, mode: () => P.mode, swipe, finish, start, readSwipe, set: s => { flush(); P.state = s; P.record = readRecord(); P.bestTile = readBestTile(); P.beaten = P.record > 0 && s.score > P.record; save(); drawAll(); drawScores(); } };
 init();
