@@ -92,7 +92,7 @@
     <section class="screen stack" id="screen-play">
       <div class="scores">
         <div class="score-box"><small data-i18n="score"></small><b id="score">0</b></div>
-        <div class="score-box"><small data-i18n="best"></small><b id="best">0</b></div>
+        <div class="score-box" id="best-box"><small id="best-label" data-i18n="best"></small><b id="best">0</b><small class="chase" id="chase" hidden></small></div>
       </div>
       <div class="board" id="board" data-tablero="fichas">
         <div class="board-cells" aria-hidden="true"></div>
@@ -101,7 +101,11 @@
         <div class="board-fx" id="fx" aria-hidden="true"></div>
         <p class="combo" id="combo" aria-live="polite"></p>
       </div>
-      <p class="muted center swipe-hint"></p>
+      <!-- One slot under the board: the hint until the first move, then the ladder of tiles (the goal one step away) -->
+      <div class="play-note">
+        <p class="muted center swipe-hint"></p>
+        <div class="ladder" id="ladder" role="img"></div>
+      </div>
       <div class="btn-row" id="play-actions"></div>
     </section>
 
