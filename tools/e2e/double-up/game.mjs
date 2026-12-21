@@ -31,6 +31,10 @@ ok(await b.evaluate("document.querySelectorAll('#screen-intro .btn--yellow').len
 ok(await b.evaluate("/^⏱ Doblete en 60/.test(document.getElementById('shared-line').textContent) && !document.getElementById('shared-line').hidden"), 'the line over it says the 60 is on everyone\'s board');
 ok(await b.evaluate("!document.getElementById('btn-free').hidden && document.getElementById('btn-free').textContent === '♾ Partida libre' && document.getElementById('btn-free').classList.contains('btn--ghost')"), '«♾ Partida libre» waits quiet under it');
 ok(await b.evaluate("/Doblete en 60/.test(document.querySelector('#rk-slot').textContent)"), 'the cover\'s ranking is the 60\'s');
+// The stage plays itself: the board above the title moves on its own (C-22), silent and never tapped
+const demoA = await b.evaluate("[...document.querySelectorAll('#demo-tiles .tile')].map(x => x.textContent + x.style.cssText).join()");
+await sleep(2000);
+ok(demoA !== await b.evaluate("[...document.querySelectorAll('#demo-tiles .tile')].map(x => x.textContent + x.style.cssText).join()") && await b.evaluate("document.querySelector('.du-demo').getAttribute('aria-hidden') === 'true' && getComputedStyle(document.querySelector('.du-demo')).pointerEvents === 'none'"), 'the cover\'s board plays itself, hidden from screen readers and taps');
 await b.evaluate("document.getElementById('btn-free').click(); 1"); await sleep(300);
 ok(await b.active() === 'screen-play' && await b.evaluate('window.__doubleUp.mode() === "free" && !window.__doubleUp.state().limit'), '«Partida libre» deals a board with no limit');
 const today1 = await board();
@@ -229,6 +233,7 @@ const sixtyMoves = await b.evaluate('window.__doubleUp.state().moves');
 ok(sixtyMoves <= 60, `the 60 never goes past 60 moves (${sixtyMoves})`);
 await b.until("document.getElementById('screen-result').classList.contains('active')", 5000);
 ok(await b.evaluate("/Doblete en 60/.test(document.querySelector('#screen-result .rk-ranking, #screen-result').textContent) && document.getElementById('btn-again').textContent === '♾ Partida libre'"), 'its result shows the 60\'s ranking and offers a free game');
+ok(await b.evaluate("!/60 jugadas\\. 60 jugadas/.test(document.querySelector('.result-hero p.muted').textContent)"), 'the 60\'s result says «60 jugadas» once');
 failures += await checkResult(b, 'double-up');
 const day = await b.evaluate("JSON.parse(localStorage.getItem('juegos-de-salon:double-up:record-solo')).day60");
 await b.go(SITE + '/labs/double-up/'); await sleep(300);
