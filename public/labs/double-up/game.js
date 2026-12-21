@@ -18,7 +18,7 @@ import { ponerBuzon } from '../../assets/js/buzon.js';
 import { createConfirm } from '../../assets/js/confirm-tap.js';
 import { backGuard } from '../../assets/js/back-guard.js';
 import { fechaLocal } from '../../assets/js/uno-al-dia.js';
-import { param, tiene } from '../../assets/js/parametros.js';
+import { param } from '../../assets/js/parametros.js';
 import { mmss } from '../../assets/js/time-format.js';
 import { GAME_ID, ORIGINAL, LOCALES } from './rules.js';
 import * as E from './engine.js';
@@ -47,13 +47,16 @@ const C = COMMON[lang] || COMMON.es;
 const fmt = (s, vars = {}) => s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : '{' + k + '}'));
 const QUIET = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SLIDE_MS = QUIET ? 0 : 110;
-// The board everyone shares, only when one came (the owner, 2026-12-18): La Copa's `?seed=` (or a shared link), or
-// Uno al día's `?today`, the day's board; otherwise every game deals a new one
+// Two ways to play (the owner, 2026-12-20): «Doblete en 60», sixty moves on the day's board, the same for everyone
+// (or on La Copa's `?seed=` / a shared link's), its own ranking; and «Partida libre», a new board to the end.
+// Uno al día's `?today` is the day's 60. The day's 60 is played once: it counts as played when it starts.
 const SEED_URL = (param('seed') || '').trim();
-const TODAY = tiene('today');
-const SHARED_SEED = SEED_URL || (TODAY ? `day:${fechaLocal()}` : '');
+const DAY = fechaLocal();
+const SIXTY_SEED = SEED_URL || `day:${DAY}`;
+const VARIANT_60 = '60';   // its ranking table: double-up_60 (tablaId, D-331)
 
-/** The game in play: its mode ('shared' with a seed that came, else 'free'), the engine's state, the time played before. */
+/** The game in play: its mode ('sixty' or 'free'; 'shared' was a resumed game from before the 60), the engine's state,
+ *  the time played before. */
 const P = { mode: 'free', state: null, ms: 0, since: 0, ended: false, record: 0, newBest: false, bestTile: 0, beaten: false };
 // The time played counts only while playing: not while the phone is in a pocket (the page hidden), and a pause
 // between two moves counts 30 s at most (a game left open overnight said «en 2:14:07», and that time went to the ranking)
@@ -68,17 +71,21 @@ const save = () => store.save({ mode: P.mode, state: P.state, ms: elapsed(), don
 
 // The phone's best: the score and, since 2026-12-20, the highest tile ever made (for «¡Tu primera ficha de 256!»)
 function readSaved() { try { return JSON.parse(localStorage.getItem(RECORD_KEY) || '{}') || {}; } catch (_) { return {}; } }
-function readRecord() { return +readSaved().score || 0; }
+// Each way to play keeps its own best: `score` for the free game, `best60` for the 60
+function readRecord(mode = P.mode) { return +(mode === 'sixty' ? readSaved().best60 : readSaved().score) || 0; }
+/** Today's 60 on this phone: { d, s? } once started today (s once finished), else null. A cup's seed is not the day's. */
+function today60() { const d = readSaved().day60; return !SEED_URL && d && d.d === DAY ? d : null; }
 function readBestTile() { return +readSaved().tile || 0; }
 function writeSaved(change) { try { localStorage.setItem(RECORD_KEY, JSON.stringify({ ...readSaved(), ...change, at: Date.now() })); } catch (_) { /* no storage */ } }
-function writeRecord(score) { writeSaved({ score }); }
+function writeRecord(score, mode = P.mode) { writeSaved(mode === 'sixty' ? { best60: score } : { score }); }
 
 function showScreen(id) {
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
-const rankingTitle = () => (C.rk?.titleOf || '{game}').replace('{game}', T.title);
+const rankingTitle = (mode = 'sixty') => (C.rk?.titleOf || '{game}').replace('{game}', mode === 'sixty' ? T.title60 : T.title);
+const tableOf = mode => (mode === 'sixty' ? `${GAME_ID}_${VARIANT_60}` : GAME_ID);
 
 /* ---------------- Intro ---------------- */
 function renderCredit() {
@@ -102,31 +109,45 @@ function renderResumeSlot() {
   ));
 }
 
-/** The cover's one start (C-22): «Empezar», or «Jugar hoy» with Uno al día's board, and then the line that says it is everyone's. */
-function renderStart() {
-  // «icon Empezar» (C-22): the game's own drawing, as on the cover; 🔢 stands in for it only in text
-  $('#btn-start').replaceChildren(el('img', { class: 'du-icon', src: 'icon.svg', alt: '' }), el('span', {}, TODAY && !SEED_URL ? T.startToday : T.start));
-  // Over a game left halfway, «Empezar» asks first (two taps, U-15): one tap used to wipe a 20-minute game
-  const btn = $('#btn-start'), label = () => (TODAY && !SEED_URL ? T.startToday : T.start);
-  const confirm = createConfirm({ onLapse: () => { btn.lastChild.textContent = label(); } });
-  btn.addEventListener('click', () => {
+/** A start button that asks first over a game left halfway (two taps, U-15): one tap used to wipe a 20-minute game. */
+function guardedStart(btn, mode, label) {
+  const confirm = createConfirm({ onLapse: () => { btn.lastChild.textContent = label; } });
+  btn.onclick = () => {
     const saved = store.load();
     if (saved && !saved.done && saved.state && !confirm.is()) { confirm.arm(); SFX.tap(); vibrate(15); btn.lastChild.textContent = T.startOver; return; }
-    confirm.disarm(); btn.lastChild.textContent = label();
-    SFX.tap(); start(SHARED_SEED ? 'shared' : 'free');
-  });
-  $('#shared-line').hidden = !SHARED_SEED;
-  // Uno al día's board is today's; a cup's (or a shared link's) is only this seed's: the line must not say «hoy» then
-  $('#shared-line').textContent = SEED_URL ? T.sharedSeed : T.shared;
+    confirm.disarm(); btn.lastChild.textContent = label;
+    SFX.tap(); start(mode);
+  };
+}
+
+/** The cover's start (C-22): the line that says the board is everyone's, the yellow «Jugar hoy» (the day's 60; a cup's
+ *  seed says «Empezar»), and «♾ Partida libre» quiet under it. Once today's 60 is played the line says how it went
+ *  and the yellow button is the free game. */
+function renderStart() {
+  const day = today60();
+  const sixty = !day;
+  const icon = () => el('img', { class: 'du-icon', src: 'icon.svg', alt: '' });
+  const yellow = sixty ? (SEED_URL ? T.start : T.startToday) : T.modeFree;
+  $('#btn-start').replaceChildren(icon(), el('span', {}, yellow));
+  $('#btn-start').dataset.mode = sixty ? 'sixty' : 'free';
+  guardedStart($('#btn-start'), sixty ? 'sixty' : 'free', yellow);
+  $('#btn-free').hidden = !sixty;
+  $('#btn-free').replaceChildren(el('span', {}, T.modeFree));
+  guardedStart($('#btn-free'), 'free', T.modeFree);
+  $('#shared-line').hidden = false;
+  $('#shared-line').textContent = !sixty ? (day.s != null ? fmt(T.sixtyDone, { score: day.s }) : T.sixtyOpen) : SEED_URL ? T.sharedSeed : T.sixtyNote;
   $('#how').replaceChildren(...L.como.map(step => el('li', {}, step)));
 }
 
 /* ---------------- Play ---------------- */
-const seedFor = mode => (mode === 'shared' ? SHARED_SEED : Math.random().toString(36).slice(2, 10));
+const seedFor = mode => (mode === 'sixty' ? SIXTY_SEED : Math.random().toString(36).slice(2, 10));
 
 function start(mode) {
+  // The day's 60 is played once: a second start of it (the back gesture, a stale cover) plays a free game instead
+  if (mode === 'sixty' && today60()) mode = 'free';
   P.mode = mode;
-  P.state = E.newGame(seedFor(mode));
+  P.state = E.newGame(seedFor(mode), mode === 'sixty' ? E.SIXTY : 0);
+  if (mode === 'sixty' && !SEED_URL) writeSaved({ day60: { d: DAY } });
   P.ms = 0; P.since = Date.now(); P.ended = false; P.newBest = false; P.beaten = false;
   trackStart({ game: GAME_ID, mode: 'solo', players: 1 }); // usage signal (C-7, D-210); arms the back guard (D-628)
   save();
@@ -174,6 +195,18 @@ function drawAll() {
 function drawScores() {
   const s = P.state.score;
   $('#score').textContent = String(s);
+  // In the 60 the second box counts the moves left (pink from the last ten); the record chase is the free game's
+  if (P.state.limit > 0) {
+    const left = E.movesLeft(P.state);
+    $('#best-label').textContent = T.movesLeft;
+    $('#best').textContent = String(left);
+    $('#best-box').classList.toggle('low', left <= 10);
+    $('#best-box').classList.remove('beaten');
+    $('#chase').hidden = true;
+    drawLadder();
+    return;
+  }
+  $('#best-box').classList.remove('low');
   $('#best').textContent = String(Math.max(P.record, s));
   const behind = P.record > 0 && s < P.record;
   $('#chase').hidden = !behind;
@@ -202,7 +235,7 @@ function drawLadder() {
 }
 
 function renderPlay(fresh = false) {
-  if (E.isOver(P.state)) return finish('stuck');
+  if (E.isOver(P.state)) return finish(E.endedBy(P.state));
   P.record = readRecord();
   P.bestTile = readBestTile();
   P.beaten = P.record > 0 && P.state.score > P.record;
@@ -346,9 +379,10 @@ function swipe(dir) {
       if (E.isOver(P.state)) {
         danger(false);
         $('#board').classList.add('stuck');
-        $('#combo').replaceChildren(el('b', {}, T.over.stuck.replace(/\.$/, '')));
+        const how = E.endedBy(P.state);
+        $('#combo').replaceChildren(el('b', {}, T.over[how].replace(/\.$/, '')));
         announce('show-long');
-        setTimeout(() => finish('stuck'), QUIET ? 300 : 1500);
+        setTimeout(() => finish(how), QUIET ? 300 : 1500);
       } else danger(isTight(P.state));
     },
   };
@@ -431,6 +465,7 @@ function finish(how) {
   P.bestBefore = P.record;
   P.newBest = s.score > P.record;
   if (P.newBest) writeRecord(s.score);
+  if (P.mode === 'sixty' && !SEED_URL) writeSaved({ day60: { d: DAY, s: s.score } });
   if (E.maxTile(s) > readBestTile()) writeSaved({ tile: E.maxTile(s) });
   save();
   trackFinish({ detalle: `${P.mode} · ${s.score} · ${E.maxTile(s)} · ${s.moves} · ${how} · ${mmss(ms)}` });
@@ -445,9 +480,9 @@ function miniBoard(s) {
 
 function renderResult(how, ms) {
   const s = P.state;
-  const shared = P.mode === 'shared';
-  // A shared board's link opens that board; a solo game's, the game (its board was only this player's)
-  const url = `${SITIO}labs/double-up/${shared ? `?seed=${encodeURIComponent(P.state.seed)}` : ''}`;
+  const sixty = P.mode === 'sixty', shared = sixty || P.mode === 'shared';
+  // The day's 60 links to the day's board (?today); a cup's or an old shared board, to its seed; a free game, to the game
+  const url = `${SITIO}labs/double-up/${sixty && !SEED_URL ? '?today' : shared ? `?seed=${encodeURIComponent(P.state.seed)}` : ''}`;
   // How far from the record, when it was close enough to want another go (half of it or more)
   const gap = P.bestBefore - s.score;
   const boast = E.maxTile(s) >= 16;
@@ -464,16 +499,17 @@ function renderResult(how, ms) {
       P.newBest ? el('p', { class: 'lead', id: 'new-best', style: 'margin:0' }, T.newBest)
         : near ? el('p', { class: 'near', id: 'near-best' }, fmt(T.short, { n: gap })) : null),
     // Every game counts in the ranking: the offer to save it, or how it went, above the actions (C-22)
-    avisoPartida({ juego: GAME_ID, s: s.score, ms, alTocar: () => SFX.tap() }),
+    avisoPartida({ juego: GAME_ID, ...(sixty ? { variante: VARIANT_60 } : {}), s: s.score, ms, alTocar: () => SFX.tap() }),
     el('div', { class: 'stack', id: 'result-actions' },
-      el('button', { class: 'btn btn--yellow', id: 'btn-again', onClick: () => { SFX.tap(); start('free'); } }, T.again),
+      // After the day's 60 (played once), the next game is a free one, and the button says so
+      el('button', { class: 'btn btn--yellow', id: 'btn-again', onClick: () => { SFX.tap(); start('free'); } }, sixty ? T.modeFree : T.again),
       botonResultadoSolo({
         bajada: taglineLine(manifest.tagline, lang), C, emoji: manifest.emoji, juego: T.title,
         puntaje: String(s.score), tiempo: mmss(ms), tarjeta: E.card(s), url, alTocar: () => SFX.tap(),
       })),
     salidasFin('lab', { lang, raiz: '../../' }),
     // The game's ranking after the exits (C-22)
-    bloqueTabla({ tabla: GAME_ID, titulo: rankingTitle(), entrar: false, alTocar: () => SFX.tap() }),
+    bloqueTabla({ tabla: tableOf(sixty ? 'sixty' : 'free'), titulo: rankingTitle(sixty ? 'sixty' : 'free'), entrar: false, alTocar: () => SFX.tap() }),
   ].filter(Boolean));
   // Feedback last (C-22): avisoPartida puts it at the end of the result
   // A good end celebrates; an ordinary one closes softly (the error buzz said «you lost» after every game)
@@ -492,7 +528,8 @@ function init() {
   initSound();
   renderStart();
   // The cover's ranking, with its sign-in under it (C-22): every game's score
-  $('#rk-slot').append(bloqueTabla({ tabla: GAME_ID, titulo: rankingTitle(), alTocar: () => SFX.tap() }));
+  // The 60's ranking: the scores everyone made on the same boards in the same sixty moves
+  $('#rk-slot').append(bloqueTabla({ tabla: tableOf('sixty'), titulo: rankingTitle('sixty'), alTocar: () => SFX.tap() }));
   // The steps and the sign-in become the row «📖 Instrucciones · 👤 Entrar» and their dialogs (C-22)
   coverWithDialogs($('#screen-intro'), { lang, alTocar: () => SFX.tap() });
   bindInput();

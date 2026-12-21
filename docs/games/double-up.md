@@ -44,14 +44,18 @@ confetti and a vibration, without moving the board. The 2048 tile and anything a
 
 ## Modos
 
-Solo (the owner, 2026-12-18, replacing the first day's two modes «El tablero de hoy» and «Partida libre»):
+Two ways to play (the owner approved «Doblete en 60» on 2026-12-20, replacing the single «Empezar» of 2026-12-18):
 
-- **Played alone** (the cover's one «Empezar», C-22): every game deals a new random board; its score counts in the
-  game's ranking (`avisoPartida`, table `double-up`, D-617: in the lab it shows only on the game's own pages), and the
-  best stays on the phone.
-- **A shared board comes only with a seed**: Uno al día's `?today` (seed `day:<local date>`, the day's board for
-  everyone; the start says «Jugar hoy») or La Copa's `?seed=<cup seed>` (the tournament's), read with `parametros.js`.
-  With one, a line under the start says «📅 El tablero de hoy es el mismo para todos.», and the share link carries it.
+- **Doblete en 60** (the yellow «Jugar hoy»): sixty moves on the day's board (seed `day:<local date>`), the same for
+  everyone; the game ends on its 60th move or when stuck (`E.SIXTY`, `endedBy`). The second score box counts the moves
+  left («Quedan», pink from the last ten). It ranks in its own table, `double-up_60` (`avisoPartida` with
+  `variante: '60'`, D-331), the one the cover shows («Ranking de Doblete en 60»). The day's 60 is played **once**: it
+  counts as played when it starts (`day60` in `…:record-solo`), so the board cannot be rehearsed; afterwards the cover's
+  line says «✅ Hoy hiciste N puntos en 60 jugadas. Mañana hay otro tablero.» and the yellow button is the free game.
+  Uno al día's `?today` is the same game; La Copa's `?seed=` (or a shared link's) plays the 60 on that seed, any number
+  of times, and the start says «Empezar». Its best is `best60`.
+- **Partida libre** («♾ Partida libre», quiet under the start): a new random board to the end, the record chase and
+  `score` as its best, ranking in the table `double-up`.
 
 Still to come: Doblete in Uno al día (`unoAlDia` in the manifest) and in La Copa's pool, which pass those seeds; the
 game already plays them.
@@ -115,7 +119,7 @@ flag. One PR each, in this order; ✅ marks what is merged.
 5. **The worst moments**: «Empezar» over a game left halfway asks first; the last move holds on the board before
    the result; a full board warns; a first game shows the swipe once.
 6. **Musical merges**: each tile its note (2 → 2048 up a scale), a combo an arpeggio, the explosion only from 512.
-7. **Doblete en 60** (approved): sixty moves on the day's board, the same for everyone, its own ranking; the endless
+7. **Doblete en 60** (approved, PR 7): sixty moves on the day's board, the same for everyone, its own ranking; the endless
    game stays as «Partida libre». Uno al día's `?today` and La Copa's `?seed=` play the 60.
 8. **Undo, rationed** (approved): in «Partida libre» only, two per game and one more at each new tile from 128.
 9. **«¡Doblete!»**: two merges of the same value in one swipe say «¡Doblete!», three «¡Triplete!».

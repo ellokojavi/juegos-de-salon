@@ -13,6 +13,8 @@ export const SIZE = 4;
 export const GOAL = 2048;
 export const FOUR_ODDS = 0.1;   // a new tile is a 4 one time in ten
 export const DIRS = ['left', 'right', 'up', 'down'];
+/** «Doblete en 60» (the owner, 2026-12-20): the game ends after this many moves. */
+export const SIXTY = 60;
 
 /** A string seed → a 32-bit number (FNV-1a). */
 export function hash(seed) {
@@ -44,9 +46,9 @@ function spawn(s) {
   return { id: tile.id, v: tile.v, at };
 }
 
-/** A new game: the empty board and its first two tiles. */
-export function newGame(seed) {
-  const s = { seed: String(seed), cells: Array(SIZE * SIZE).fill(null), luck: hash(seed), nextId: 1, score: 0, moves: 0, top: 0, reached: false, over: false };
+/** A new game: the empty board and its first two tiles. `limit` ends it after that many moves (0: when it is stuck). */
+export function newGame(seed, limit = 0) {
+  const s = { seed: String(seed), cells: Array(SIZE * SIZE).fill(null), luck: hash(seed), nextId: 1, score: 0, moves: 0, top: 0, reached: false, over: false, limit };
   spawn(s); spawn(s);
   s.top = maxTile(s);
   return s;
@@ -117,7 +119,7 @@ export function move(state, dir) {
   const spawned = spawn(s);
   s.top = maxTile(s);
   if (s.top >= GOAL) s.reached = true;
-  s.over = !canMove(s);
+  s.over = !canMove(s) || (s.limit > 0 && s.moves >= s.limit);
   return { state: s, moved: true, slides, merges, spawned, gained };
 }
 
@@ -130,3 +132,7 @@ export function card(s) {
 }
 
 export const isOver = s => s.over;
+/** Moves left in a game with a limit (Infinity without one). */
+export const movesLeft = s => (s.limit > 0 ? Math.max(0, s.limit - s.moves) : Infinity);
+/** Why a finished game ended: its moves ran out, or the board is stuck. */
+export const endedBy = s => (s.limit > 0 && s.moves >= s.limit ? 'limit' : 'stuck');
