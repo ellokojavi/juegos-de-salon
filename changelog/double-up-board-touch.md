@@ -1,0 +1,3 @@
+level: patch
+
+- **Doblete (lab): the board reads and the finger is fast.** The 2 and the 4 stand out from an empty cell (3:1 and 4:1, they were 1.4:1 and 1.7:1), 16 is a green apart from 8, 512 and 1024 carry dark ink, and past 2048 the colours go round again with a gold rim instead of turning white. Tiles have a lip, as the buttons. The hint shows until the first move, in the device's words. A swipe counts as soon as the finger travels, anywhere on the play screen, and one too near the diagonal is ignored; a swipe that moves nothing leans the board. No snow falls over a board in play. The tagline says «¿Hasta dónde llegas?», since 2048 is the legend, not where a game ends. The plan for the next PRs is in `docs/games/double-up.md`.

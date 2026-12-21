@@ -32,7 +32,7 @@
       } catch (_) { /* no storage: it paints as always */ }
     })();
   </script>
-  <meta name="description" content="Desliza las fichas y junta las iguales hasta llegar a 2048. Para jugar solo.">
+  <meta name="description" content="Junta fichas iguales para doblarlas. ¿Hasta dónde llegas? Para jugar solo.">
   <link rel="manifest" href="../../manifest.webmanifest">
   <script>
     // The chosen language's manifest, before the browser reads it (D-222)
@@ -92,7 +92,7 @@
     <section class="screen stack" id="screen-play">
       <div class="scores">
         <div class="score-box"><small data-i18n="score"></small><b id="score">0</b></div>
-        <div class="score-box"><small data-i18n="best"></small><b id="best">0</b></div>
+        <div class="score-box" id="best-box"><small id="best-label" data-i18n="best"></small><b id="best">0</b><small class="chase" id="chase" hidden></small></div>
       </div>
       <div class="board" id="board" data-tablero="fichas">
         <div class="board-cells" aria-hidden="true"></div>
@@ -101,7 +101,11 @@
         <div class="board-fx" id="fx" aria-hidden="true"></div>
         <p class="combo" id="combo" aria-live="polite"></p>
       </div>
-      <p class="muted center swipe-hint" data-i18n="swipeHint"></p>
+      <!-- One slot under the board: the hint until the first move, then the ladder of tiles (the goal one step away) -->
+      <div class="play-note">
+        <p class="muted center swipe-hint"></p>
+        <div class="ladder" id="ladder" role="img"></div>
+      </div>
       <div class="btn-row" id="play-actions"></div>
     </section>
 

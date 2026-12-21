@@ -54,12 +54,24 @@ const TODAY = tiene('today');
 const SHARED_SEED = SEED_URL || (TODAY ? `day:${fechaLocal()}` : '');
 
 /** The game in play: its mode ('shared' with a seed that came, else 'free'), the engine's state, the time played before. */
-const P = { mode: 'free', state: null, ms: 0, since: 0, ended: false, record: 0, newBest: false };
-const elapsed = () => P.ms + (P.since ? Date.now() - P.since : 0);
+const P = { mode: 'free', state: null, ms: 0, since: 0, ended: false, record: 0, newBest: false, bestTile: 0, beaten: false };
+// The time played counts only while playing: not while the phone is in a pocket (the page hidden), and a pause
+// between two moves counts 30 s at most (a game left open overnight said «en 2:14:07», and that time went to the ranking)
+const IDLE = 30000;
+const elapsed = () => P.ms + (P.since ? Math.min(Date.now() - P.since, IDLE) : 0);
+const tickClock = () => { if (P.since) { P.ms = elapsed(); P.since = Date.now(); } };
+document.addEventListener('visibilitychange', () => {
+  if (!P.state || P.ended || !$('#screen-play').classList.contains('active')) return;
+  if (document.visibilityState === 'hidden') { P.ms = elapsed(); P.since = 0; save(); } else P.since = Date.now();
+});
 const save = () => store.save({ mode: P.mode, state: P.state, ms: elapsed(), done: P.ended || E.isOver(P.state) });
 
-function readRecord() { try { return +JSON.parse(localStorage.getItem(RECORD_KEY) || '{}').score || 0; } catch (_) { return 0; } }
-function writeRecord(score) { try { localStorage.setItem(RECORD_KEY, JSON.stringify({ score, at: Date.now() })); } catch (_) { /* no storage */ } }
+// The phone's best: the score and, since 2026-12-20, the highest tile ever made (for «¡Tu primera ficha de 256!»)
+function readSaved() { try { return JSON.parse(localStorage.getItem(RECORD_KEY) || '{}') || {}; } catch (_) { return {}; } }
+function readRecord() { return +readSaved().score || 0; }
+function readBestTile() { return +readSaved().tile || 0; }
+function writeSaved(change) { try { localStorage.setItem(RECORD_KEY, JSON.stringify({ ...readSaved(), ...change, at: Date.now() })); } catch (_) { /* no storage */ } }
+function writeRecord(score) { writeSaved({ score }); }
 
 function showScreen(id) {
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
@@ -107,7 +119,7 @@ const seedFor = mode => (mode === 'shared' ? SHARED_SEED : Math.random().toStrin
 function start(mode) {
   P.mode = mode;
   P.state = E.newGame(seedFor(mode));
-  P.ms = 0; P.since = Date.now(); P.ended = false; P.newBest = false;
+  P.ms = 0; P.since = Date.now(); P.ended = false; P.newBest = false; P.beaten = false;
   trackStart({ game: GAME_ID, mode: 'solo', players: 1 }); // usage signal (C-7, D-210); arms the back guard (D-628)
   save();
   renderPlay(true);
@@ -117,6 +129,7 @@ function resume(saved) {
   P.mode = saved.mode || 'free';
   P.state = saved.state;
   P.ms = saved.ms || 0; P.since = Date.now(); P.ended = false; P.newBest = false;
+  P.beaten = false;   // set again by the first drawScores if this game is already past the record
   trackStart({ game: GAME_ID, mode: 'solo', players: 1 });
   renderPlay(true);
 }
@@ -127,7 +140,8 @@ let pending = null;
 const flush = () => { if (pending) { clearTimeout(pending.timer); const f = pending.run; pending = null; f(); } };
 
 function tileEl(t, at, cls = '') {
-  const node = el('div', { class: `tile ${cls}`.trim(), 'data-v': t.v > E.GOAL ? 'big' : String(t.v), 'data-d': String(String(t.v).length) }, String(t.v));
+  // Every value up to 131072 (the 4×4 board's ceiling) has its own colour; 'big' is only a guard
+  const node = el('div', { class: `tile ${cls}`.trim(), 'data-v': t.v > 131072 ? 'big' : String(t.v), 'data-d': String(String(t.v).length) }, String(t.v));
   place(node, at);
   return node;
 }
@@ -148,14 +162,42 @@ function drawAll() {
   }));
 }
 
+/** The points, and the record chased: «faltan N» under it while the game is behind; once it falls, the box turns gold. */
 function drawScores() {
-  $('#score').textContent = String(P.state.score);
-  $('#best').textContent = String(Math.max(P.record, P.state.score));
+  const s = P.state.score;
+  $('#score').textContent = String(s);
+  $('#best').textContent = String(Math.max(P.record, s));
+  const behind = P.record > 0 && s < P.record;
+  $('#chase').hidden = !behind;
+  if (behind) $('#chase').textContent = fmt(T.toGo, { n: P.record - s });
+  const beaten = P.record > 0 && s > P.record;
+  $('#best-box').classList.toggle('beaten', beaten);
+  $('#best-label').textContent = beaten ? T.beaten : T.best;
+  if (beaten && !P.beaten) {
+    P.beaten = true;
+    if (!QUIET) replay($('#best-box'), 'flash');
+    SFX.win(); vibrate([30, 30, 60]);
+  }
+  drawLadder();
+}
+
+/** The ladder: a square per value from 2 up, lit to the highest tile of this game, the next one outlined. */
+const LADDER = 11;
+function drawLadder() {
+  const top = Math.max(2, E.maxTile(P.state)), next = top * 2;
+  // 2 … 2048 until 2048 falls; then the last eleven values up to the next one
+  const last = Math.max(E.GOAL, next), first = last / 2 ** (LADDER - 1);
+  const cells = [];
+  for (let v = first; v <= last; v *= 2) cells.push(el('i', { class: v <= top ? 'lit' : v === next ? 'next' : '', 'data-v': String(v) }));
+  $('#ladder').replaceChildren(...cells, el('b', {}, `→ ${next}`));
+  $('#ladder').setAttribute('aria-label', fmt(T.ladder, { top, next }));
 }
 
 function renderPlay(fresh = false) {
   if (E.isOver(P.state)) return finish('stuck');
   P.record = readRecord();
+  P.bestTile = readBestTile();
+  P.beaten = P.record > 0 && P.state.score > P.record;
   if (fresh) {
     $('.board-cells').replaceChildren(...Array.from({ length: E.SIZE * E.SIZE }, () => el('span')));
     const giveUp = el('button', { type: 'button', class: 'btn btn--ghost btn--sm', id: 'btn-give-up' }, T.giveUp);
@@ -171,6 +213,9 @@ function renderPlay(fresh = false) {
   }
   drawAll();
   drawScores();
+  // The hint until the first move of each game, in the words of this device: a finger, or the keys
+  $('.swipe-hint').textContent = matchMedia('(pointer: coarse)').matches ? T.swipeHint : T.keysHint;
+  $('.swipe-hint').classList.toggle('gone', P.state.moves > 0);
   showScreen('screen-play');
 }
 
@@ -215,12 +260,24 @@ function announce(cls) {
 }
 
 function swipeFx(r) {
-  if (QUIET || !r.merges.length) return;
+  if (!r.merges.length) return;
+  if (QUIET) { const v = Math.max(...r.merges.map(m => m.v)); if (v > P.bestTile) { P.bestTile = v; writeSaved({ tile: v }); } return; }
   const top = Math.max(...r.merges.map(m => m.v));
   replay($('#score'), 'bump');
   if (top >= GOAL_FX) replay($('#board'), 'quake-big');
   else if (top >= 512) replay($('#board'), 'quake');
   else if (top >= 128) replay($('#board'), 'thump');
+  // A tile never made on this phone before (from 128, under 2048, which has its plaque): its own line, before a combo
+  const first = Math.max(...r.merges.map(m => m.v));
+  if (first > P.bestTile && first >= 128) {
+    P.bestTile = first; writeSaved({ tile: first });
+    if (first < GOAL_FX) {
+      $('#combo').textContent = fmt(T.firstTile, { n: first });
+      announce('show');
+      vibrate([20, 30, 40]);
+      return;
+    }
+  }
   if (r.merges.length >= 3 && !r.merges.some(m => m.v === GOAL_FX)) {
     $('#combo').textContent = fmt(T.combo, { n: r.merges.length });
     announce('show');
@@ -233,8 +290,10 @@ function swipe(dir) {
   if (!P.state || P.ended || $('#screen-play').classList.contains('active') === false) return false;
   flush();
   const r = E.move(P.state, dir);
-  if (!r.moved) { vibrate(8); return false; }
+  if (!r.moved) { vibrate(8); nudge(dir); return false; }
+  $('.swipe-hint').classList.add('gone');
   const reachedBefore = P.state.reached;
+  tickClock();
   P.state = r.state;
   save();
   // 1. Every tile that moves slides to its cell; the two of a merge slide to where they meet
@@ -267,20 +326,49 @@ function swipe(dir) {
   return true;
 }
 
-/** Swipes on the board and the arrow keys. */
+/** A swipe that moved nothing leans the board that way and back. */
+const NUDGE = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+function nudge(dir) {
+  if (QUIET) return;
+  const b = $('#board'), [x, y] = NUDGE[dir];
+  b.style.setProperty('--nx', `${x * 5}px`); b.style.setProperty('--ny', `${y * 5}px`);
+  replay(b, 'nudge');
+}
+
+/** How a finger's path reads (exported for the tests through the hook): a direction once it has travelled far enough
+ *  along one axis, null while it is short or too near the diagonal (a slanted swipe used to pick the axis 1 px longer,
+ *  and a wrong move here cannot be taken back). */
+const TRAVEL = 22, SLANT = 1.4;   // px, and how much longer the main axis must be (about 10° off the diagonal)
+function readSwipe(dx, dy, lifted = false) {
+  const ax = Math.abs(dx), ay = Math.abs(dy), big = Math.max(ax, ay), small = Math.min(ax, ay);
+  if (big < TRAVEL) return null;
+  if (big < small * SLANT) return lifted && big >= TRAVEL * 3 && big > small * 1.15 ? (ax > ay ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')) : null;
+  return ax > ay ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+}
+
+/** Swipes anywhere on the play screen (not on its buttons), read while the finger travels, and the arrow keys. */
 function bindInput() {
-  const board = $('#board');
+  const area = $('#screen-play');
   let from = null;
-  board.addEventListener('pointerdown', e => { from = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
+  area.addEventListener('pointerdown', e => {
+    if (e.target.closest('button, a')) return;
+    from = { x: e.clientX, y: e.clientY, id: e.pointerId, done: false };
+  });
+  // The move happens as soon as the path is clear, without waiting for the finger to lift
+  area.addEventListener('pointermove', e => {
+    if (!from || from.done || e.pointerId !== from.id) return;
+    const dir = readSwipe(e.clientX - from.x, e.clientY - from.y);
+    if (dir) { from.done = true; swipe(dir); }
+  });
   const end = e => {
     if (!from || e.pointerId !== from.id) return;
-    const dx = e.clientX - from.x, dy = e.clientY - from.y;
-    from = null;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
-    swipe(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+    const f = from; from = null;
+    if (f.done) return;
+    const dir = readSwipe(e.clientX - f.x, e.clientY - f.y, true);
+    if (dir) swipe(dir);
   };
-  board.addEventListener('pointerup', end);
-  board.addEventListener('pointercancel', () => { from = null; });
+  area.addEventListener('pointerup', end);
+  area.addEventListener('pointercancel', () => { from = null; });
   const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', a: 'left', d: 'right', w: 'up', s: 'down' };
   addEventListener('keydown', e => {
     const dir = KEYS[e.key];
@@ -299,11 +387,19 @@ function finish(how) {
   P.ms = ms; P.since = 0;
   const s = P.state;
   P.record = readRecord();
+  P.bestBefore = P.record;
   P.newBest = s.score > P.record;
   if (P.newBest) writeRecord(s.score);
+  if (E.maxTile(s) > readBestTile()) writeSaved({ tile: E.maxTile(s) });
   save();
   trackFinish({ detalle: `${P.mode} · ${s.score} · ${E.maxTile(s)} · ${s.moves} · ${how} · ${mmss(ms)}` });
   renderResult(how, ms);
+}
+
+/** The final board, small, in the tiles' colours: the result shows the board that beat you. */
+function miniBoard(s) {
+  return el('div', { class: 'mini-board', id: 'final-board', role: 'img', 'aria-label': fmt(T.verdict, { n: E.maxTile(s) }) },
+    ...s.cells.map(t => el('span', t ? { class: 'tile-mini', 'data-v': t.v > 131072 ? 'big' : String(t.v), 'data-d': String(String(t.v).length) } : {}, t ? String(t.v) : '')));
 }
 
 function renderResult(how, ms) {
@@ -311,14 +407,21 @@ function renderResult(how, ms) {
   const shared = P.mode === 'shared';
   // A shared board's link opens that board; a solo game's, the game (its board was only this player's)
   const url = `${SITIO}labs/double-up/${shared ? `?seed=${encodeURIComponent(P.state.seed)}` : ''}`;
+  // How far from the record, when it was close enough to want another go (half of it or more)
+  const gap = P.bestBefore - s.score;
+  const boast = E.maxTile(s) >= 16;
+  const near = !P.newBest && P.bestBefore > 0 && gap > 0 && s.score * 2 >= P.bestBefore;
   $('#screen-result').replaceChildren(...[
-    // The hero: the verdict, the score, and in short the highest tile, the moves and the time (C-22)
+    // The hero (C-22): the final board in the icon's place (the one thing only this game has), the verdict by the tile
+    // reached, the score, and in one line how it ended, the moves and the time; then the record, or how near it was
     el('div', { class: 'result-hero' },
-      s.reached ? el('span', { class: 'trophy', 'aria-hidden': 'true' }, '🏆') : el('img', { class: 'trophy du-result', src: 'icon.svg', alt: '', width: 72, height: 72 }),
-      el('div', { class: 'display display--md', id: 'result-title' }, T.over[how]),
+      miniBoard(s),
+      // Below a 16 there is nothing to boast of: the title says how it ended, and the line does not say it again (U-8)
+      el('div', { class: 'display display--md', id: 'result-title' }, boast ? fmt(T.verdict, { n: E.maxTile(s) }) : T.over[how].replace(/\.$/, '')),
       el('div', { class: 'score-big', id: 'result-score' }, String(s.score)),
-      el('p', { class: 'muted', style: 'margin:0' }, fmt(T.top, { n: E.maxTile(s) }), ' ', fmt(T.movesTime[s.moves === 1 ? 0 : 1], { n: s.moves, t: mmss(ms) })),
-      P.newBest ? el('p', { class: 'lead', id: 'new-best', style: 'margin:0' }, T.newBest) : null),
+      el('p', { class: 'muted', style: 'margin:0' }, boast ? `${T.over[how]} ` : '', fmt(T.movesTime[s.moves === 1 ? 0 : 1], { n: s.moves, t: mmss(ms) })),
+      P.newBest ? el('p', { class: 'lead', id: 'new-best', style: 'margin:0' }, T.newBest)
+        : near ? el('p', { class: 'near', id: 'near-best' }, fmt(T.short, { n: gap })) : null),
     // Every game counts in the ranking: the offer to save it, or how it went, above the actions (C-22)
     avisoPartida({ juego: GAME_ID, s: s.score, ms, alTocar: () => SFX.tap() }),
     el('div', { class: 'stack', id: 'result-actions' },
@@ -332,7 +435,8 @@ function renderResult(how, ms) {
     bloqueTabla({ tabla: GAME_ID, titulo: rankingTitle(), entrar: false, alTocar: () => SFX.tap() }),
   ].filter(Boolean));
   // Feedback last (C-22): avisoPartida puts it at the end of the result
-  if (s.reached || P.newBest) { SFX.win(); confetti(); } else SFX.error();
+  // A good end celebrates; an ordinary one closes softly (the error buzz said «you lost» after every game)
+  if (s.reached || P.newBest) { SFX.win(); confetti(); } else SFX.reveal();
   showScreen('screen-result');
 }
 
@@ -356,5 +460,5 @@ function init() {
 
 // The hook for the end-to-end tests (C-14): the state, a swipe, and the end of the game
 // `set` lays out a given board (the scripts shoot a merge of 1024s without playing to it)
-window.__doubleUp = { state: () => P.state, mode: () => P.mode, swipe, finish, start, set: s => { flush(); P.state = s; save(); drawAll(); drawScores(); } };
+window.__doubleUp = { state: () => P.state, mode: () => P.mode, swipe, finish, start, readSwipe, set: s => { flush(); P.state = s; P.record = readRecord(); P.bestTile = readBestTile(); P.beaten = P.record > 0 && s.score > P.record; save(); drawAll(); drawScores(); } };
 init();

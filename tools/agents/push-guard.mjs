@@ -26,6 +26,9 @@
 //     → node tools/release/changelog.mjs new [patch|minor]
 //   - a changelog entry changelog.test.mjs would refuse (no "level:" first line, no "- …" line)
 //     (signature 000802302f: red `tests` on #2006, #2089, entries written by hand)
+//   - a file the branch changes with edits not committed, or its changelog entry not added: the push sends the
+//     commit without them (#2391 went out without its entry, its e2e checks and its spec, which a
+//     `git reset --soft` + `git commit` with no `git add` left behind; they rode into the next PR, #2392)
 // Exit 2 blocks the push and tells the session what to run; anything unexpected lets it through.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -107,7 +110,38 @@ export function problems(cwd, run = (cmd, args) => spawnSync(cmd, args, { cwd, e
   }
   out.push(...missingChangelog(run));
   out.push(...badChangelog(run));
+  out.push(...leftBehind(run));
   return out;
+}
+
+/** Whether the command stages and commits everything before its push (`git add -A` / `git add .` and `git commit`, or
+ *  `git commit -a`): the hook runs before the command, so what it would commit is not left behind. */
+export function commitsAllFirst(command) {
+  const at = String(command || '').search(/(^|[;&|\s(])git\s+(-C\s+\S+\s+)?push(\s|$)/);
+  const before = at < 0 ? '' : command.slice(0, at);
+  const addAll = /git\s+(-C\s+\S+\s+)?add\s+(-A|--all|\.)(\s|$|;|&)/.test(before);
+  const commit = /git\s+(-C\s+\S+\s+)?commit\b/.test(before);
+  const commitAll = /git\s+(-C\s+\S+\s+)?commit\s+([^;&|]*\s)?-[a-zA-Z]*a/.test(before);
+  return (addAll && commit) || commitAll;
+}
+
+/** Edits the push would leave behind (#2391): a file the branch changes that has uncommitted edits, or the branch's
+ *  own changelog entry not yet added. Silent when git cannot answer or on main. */
+export function leftBehind(run) {
+  const branch = run('git', ['rev-parse', '--abbrev-ref', 'HEAD']);
+  const name = (branch.stdout || '').trim();
+  if (branch.status !== 0 || !name || name === 'HEAD' || name === 'main') return [];
+  const diff = run('git', ['diff', '--name-only', 'origin/main...HEAD']);
+  const status = run('git', ['status', '--porcelain', '--untracked-files=all']);
+  if (diff.status !== 0 || status.status !== 0) return [];
+  const mine = new Set((diff.stdout || '').split('\n').filter(Boolean));
+  const entry = `changelog/${name.replace(/\//g, '-')}.md`;
+  const left = (status.stdout || '').split('\n').filter(Boolean)
+    .map(l => ({ code: l.slice(0, 2), file: l.slice(3).replace(/^"|"$/g, '') }))
+    .filter(({ code, file }) => (code === '??' ? file === entry : mine.has(file)))
+    .map(({ file }) => file);
+  if (!left.length) return [];
+  return [`edits this branch's commits do not hold yet (the push would leave them behind): git add them and commit, or drop them\n  ${left.join('\n  ')}`];
 }
 
 /** A topic branch that brings changes must bring its changelog entry (D-300). Silent when git
@@ -155,6 +189,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const cwd = pushDir(command, input.cwd || process.cwd());
   let found = [];
   try { found = problems(cwd); } catch { process.exit(0); }
+  // A command that adds and commits everything before its push leaves nothing behind (the hook runs first)
+  if (commitsAllFirst(command)) found = found.filter(f => !f.startsWith('edits this branch'));
   if (!found.length) process.exit(0);
   console.error(`Push stopped (push-guard.mjs, D-518): CI would go red for something found here.\n- ${found.join('\n- ')}${chainedNote(command)}`);
   process.exit(2);

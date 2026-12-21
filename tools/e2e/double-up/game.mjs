@@ -46,10 +46,53 @@ for (const [dx, dy] of [[-120, 0], [0, 120], [120, 0], [0, -120]]) {
   moved += (await b.evaluate('window.__doubleUp.state().moves')) - before;
 }
 ok(moved >= 1, `swipes with the finger move the tiles (${moved} of 4 moved)`);
+// The hint leaves after the first move; the swipe is read on the way, anywhere on the play screen, never on a slant
+ok(await b.evaluate("document.querySelector('.swipe-hint').classList.contains('gone')"), 'the hint leaves after the first move');
+ok(await b.evaluate(`(() => { const r = window.__doubleUp.readSwipe;
+  return r(10, 0) === null && r(30, 0) === 'right' && r(0, -30) === 'up' && r(30, 28) === null && r(40, 20) === 'right' && r(80, 75, true) === null; })()`),
+  'a swipe is read once it travels, and a near-diagonal one is ignored');
+const belowBoard = await b.evaluate(`(() => { const s = document.getElementById('screen-play'), r = document.getElementById('board').getBoundingClientRect();
+  const before = window.__doubleUp.state().moves, x = r.left + r.width / 2, y = r.bottom + 30;
+  for (const [dx, dy] of [[-90, 0], [0, 90], [90, 0], [0, -90]]) {
+    s.dispatchEvent(new PointerEvent('pointerdown', { clientX: x, clientY: y, pointerId: 9, bubbles: true }));
+    s.dispatchEvent(new PointerEvent('pointermove', { clientX: x + dx, clientY: y + dy, pointerId: 9, bubbles: true }));
+    s.dispatchEvent(new PointerEvent('pointerup', { clientX: x + dx, clientY: y + dy, pointerId: 9, bubbles: true }));
+    if (window.__doubleUp.state().moves > before) return true;
+  }
+  return false; })()`);
+ok(belowBoard, 'a swipe under the board moves the tiles too, as soon as the finger travels');
+await sleep(300);
 const keyBefore = await b.evaluate('window.__doubleUp.state().moves');
 for (const k of ['ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowUp']) { await b.evaluate(`dispatchEvent(new KeyboardEvent('keydown', { key: '${k}' })); 1`); await sleep(200); }
 ok((await b.evaluate('window.__doubleUp.state().moves')) > keyBefore, 'the arrow keys move the tiles');
 ok(await tilesOnScreen() === JSON.parse(await board()).filter(Boolean).length, 'the screen shows every tile of the state');
+const keepToday0 = await b.evaluate('JSON.stringify(window.__doubleUp.state())');
+
+// The board reads: a 2 stands out from an empty cell (it measured 1.4:1), and a blocked swipe leans the board
+await b.evaluate(`(() => { let id = 1; const cells = [[2,4,8,16],[0,0,0,0],[0,0,0,0],[0,0,0,0]].flat().map(v => v ? { id: id++, v } : null);
+  window.__doubleUp.set({ seed: 'look', cells, luck: 5, nextId: id, score: 0, moves: 3, top: 16, reached: false, over: false }); return 1; })()`);
+ok(await b.evaluate(`(() => { const lum = c => { const [r, g, b] = c.match(/[\\d.]+/g).slice(0, 3).map(Number).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const t = lum(getComputedStyle(document.querySelector('#tiles .tile[data-v="2"]')).backgroundColor), c = lum(getComputedStyle(document.querySelector('.board-cells span')).backgroundColor);
+  return (Math.max(t, c) + 0.05) / (Math.min(t, c) + 0.05) >= 3; })()`), 'a 2 stands out from an empty cell (3:1 or more)');
+ok(await b.evaluate("window.__doubleUp.swipe('up') === false && document.getElementById('board').classList.contains('nudge')"), 'a swipe that moves nothing leans the board');
+ok(await b.evaluate("[...document.querySelectorAll('.season-deco')].every(d => getComputedStyle(d).display === 'none')"), 'no season touch falls over the board in play');
+await b.evaluate(`window.__doubleUp.set(${keepToday0}); 1`);
+await sleep(300);
+
+// A goal in every game: the ladder lights to the highest tile and outlines the next; a tile never made on this phone
+// says so; the record chased reads «faltan N», and once beaten the box turns gold
+await b.evaluate(`localStorage.setItem('juegos-de-salon:double-up:record-solo', JSON.stringify({ score: 500, tile: 64 })); 1`);
+await b.evaluate(`(() => { let id = 1; const cells = [[64,64,4,2],[0,0,0,0],[0,0,0,0],[0,0,0,0]].flat().map(v => v ? { id: id++, v } : null);
+  window.__doubleUp.set({ seed: 'goal', cells, luck: 5, nextId: id, score: 400, moves: 50, top: 64, reached: false, over: false }); return 1; })()`);
+ok(await b.evaluate("document.querySelectorAll('#ladder i.lit').length === 6 && document.querySelector('#ladder i.next')?.dataset.v === '128' && /128/.test(document.querySelector('#ladder b').textContent)"),
+  'the ladder lights 2 to 64 and outlines 128');
+await b.evaluate("window.__doubleUp.swipe('left'); 1");
+ok(await b.until("/128/.test(document.getElementById('combo').textContent) && +getComputedStyle(document.getElementById('combo')).opacity > 0.5", 3000), 'a tile never made on this phone says so (128)');
+ok(await b.evaluate("JSON.parse(localStorage.getItem('juegos-de-salon:double-up:record-solo')).tile === 128"), 'the phone keeps its highest tile');
+ok(await b.evaluate("document.getElementById('best-box').classList.contains('beaten') && document.getElementById('chase').hidden"), 'past the record, the box turns gold and the chase line leaves');
+await b.until("document.querySelectorAll('#fx > *').length === 0", 4000);
+await b.evaluate(`localStorage.removeItem('juegos-de-salon:double-up:record-solo'); window.__doubleUp.set(${keepToday0}); 1`);
+await sleep(300);
 
 // A merge throws off its effects (the owner, 2026-12-18): a ring, sparks, «+N», and with three merges a combo;
 // 1024 + 1024 celebrates 2048 over the board without moving it; the effects clean themselves up
@@ -97,12 +140,16 @@ ok(await b.evaluate("!!document.getElementById('btn-resume')"), 'a game left hal
 await b.evaluate("document.getElementById('btn-resume').click(); 1"); await sleep(300);
 ok(await board() === saved, 'it goes on with the same board');
 
+// A game left open for an hour: the pause counts 30 s at most, and the time goes on from there
+await b.evaluate("(() => { const real = Date.now; Date.now = () => real() + 3600000; return 1; })()");
 // Played out to the end: the swipes the hook takes until no move is left
 await b.evaluate(`(() => { for (let i = 0; i < 4000 && !window.__doubleUp.state().over; i++)
   ['left', 'down', 'right', 'up'].some(d => window.__doubleUp.swipe(d)); return 1; })()`);
 await b.until("document.getElementById('screen-result').classList.contains('active')", 4000);
 ok(await b.active() === 'screen-result', 'a full board with no moves ends on the result');
-ok(await b.evaluate("document.getElementById('result-title').textContent") !== '', 'the result names how it ended');
+ok(/^¡Llegaste a \d+!$/.test(await b.evaluate("document.getElementById('result-title').textContent")), 'the result says the tile reached («¡Llegaste a N!»)');
+ok(await b.evaluate("document.querySelectorAll('.result-hero #final-board > span').length === 16 && document.querySelector('.result-hero #final-board .tile-mini') !== null"), 'the hero shows the final board, in its colours');
+ok(await b.evaluate("/Sin jugadas\\. \\d+ jugadas en [0-1]:\\d\\d\\./.test(document.querySelector('.result-hero p.muted').textContent)"), 'an hour left open counts as 30 s, not an hour');
 ok(await b.evaluate("!!document.querySelector('#fin-salidas a[href$=\"labs/\"]')"), 'the result goes back to the lab (C-19)');
 await b.shot('result');
 // The result's anatomy (C-22): hero → save → actions (one yellow) → exits → ranking → feedback
@@ -130,6 +177,7 @@ ok(await b.active() === 'screen-play', 'the first tap on «Terminar» only asks'
 await b.evaluate("document.getElementById('btn-give-up').click(); 1"); await sleep(400);
 ok(await b.active() === 'screen-result', 'the second ends the game');
 ok(await b.evaluate("!document.getElementById('btn-today') && !!document.getElementById('btn-again')"), 'the result offers another game, and no «today» of its own');
+ok(await b.evaluate("document.getElementById('result-title').textContent === 'Partida terminada'"), 'a game ended before a 16 says how it ended, not «¡Llegaste a 4!»');
 await b.shot('result-free');
 failures += await checkResult(b, 'double-up');
 
