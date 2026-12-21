@@ -1,15 +1,8 @@
 {
-  "checkedUpTo": "3bb5b8d616b1bb94b97323a1b61d7aaded47a422",
+  "checkedUpTo": "673c6b8f42f5770e8ebf34dbe967b7b80e1cb32b",
   "pending": [],
   "known": [],
   "rounds": [
-    {
-      "date": "2026-10-16",
-      "from": "29db9b32b2b8b23c8483901ef49fb1df0e30e84d",
-      "to": "69e969a505c91f3b31377635ebc6175fbc29af18",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/453",
-      "pending": []
-    },
     {
       "date": "2026-10-17",
       "from": "69e969a505c91f3b31377635ebc6175fbc29af18",
@@ -655,6 +648,29 @@
       "to": "3bb5b8d616b1bb94b97323a1b61d7aaded47a422",
       "pr": null,
       "pending": []
+    },
+    {
+      "date": "2026-12-21",
+      "from": "3bb5b8d616b1bb94b97323a1b61d7aaded47a422",
+      "to": "673c6b8f42f5770e8ebf34dbe967b7b80e1cb32b",
+      "pr": null,
+      "pending": [],
+      "compared": {
+        "2386": "none",
+        "2388": "docs/games/double-up.md",
+        "2390": "docs/games/double-up.md",
+        "2391": "docs/games/double-up.md",
+        "2392": "docs/games/double-up.md",
+        "2393": "docs/games/double-up.md",
+        "2394": "docs/games/double-up.md",
+        "2395": "docs/games/double-up.md",
+        "2397": "docs/PANEL.md",
+        "2398": "docs/games/double-up.md",
+        "2399": "docs/games/double-up.md",
+        "2400": "docs/games/double-up.md",
+        "2401": "docs/games/double-up.md",
+        "2402": "docs/games/double-up.md"
+      }
     }
   ],
   "note": "Memoria del agente de documentación (D-172). La lee y la escribe tools/document.mjs: hasta qué commit de main se revisó, lo que quedó pendiente, los problemas ya conocidos que esperan al dueño y las rondas anteriores."
