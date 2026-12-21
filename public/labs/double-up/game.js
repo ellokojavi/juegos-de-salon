@@ -568,6 +568,37 @@ function renderResult(how, ms) {
   showScreen('screen-result');
 }
 
+/* ---------------- The cover's stage (C-22) ----------------
+ * A small board plays itself with the game's own engine and tiles (tileEl, place): a swipe every 0.9 s, merges
+ * landing with the same squash; from a 128 it starts again. Only while the cover shows and the page is visible;
+ * under reduced motion a still board. Silent and never tapped (aria-hidden, no pointer events). */
+const DEMO_ORDER = ['left', 'down', 'right', 'down', 'left', 'up'];
+function playDemo() {
+  const layer = $('#demo-tiles');
+  if (!layer) return;
+  $('.du-demo .board-cells').replaceChildren(...Array.from({ length: E.SIZE * E.SIZE }, () => el('span')));
+  const map = new Map();
+  let s, k = 0;
+  const mk = (t, at, cls = '') => { const n = tileEl(t, at, cls); map.set(t.id, n); return n; };
+  const draw = () => { map.clear(); layer.replaceChildren(...s.cells.flatMap((t, i) => (t ? [mk(t, i)] : []))); };
+  const next = st => { for (let i = 0; i < 4; i++) { const r = E.move(st, DEMO_ORDER[k++ % DEMO_ORDER.length]); if (r.moved) return r; } return null; };
+  const reset = () => { s = E.newGame('demo'); k = 0; for (let i = 0; i < 10; i++) { const r = next(s); if (r) s = r.state; } draw(); };
+  reset();
+  if (QUIET) return;
+  setInterval(() => {
+    if (document.hidden || !$('#screen-intro').classList.contains('active')) return;
+    const r = next(s);
+    if (!r || r.state.over || E.maxTile(r.state) >= 128) { reset(); return; }
+    for (const sl of r.slides) { const n = map.get(sl.id); if (n) place(n, sl.to); }
+    for (const m of r.merges) for (const id of m.from) { const n = map.get(id); if (n) { place(n, m.at); n.classList.add('under'); } }
+    s = r.state;
+    setTimeout(() => {
+      for (const m of r.merges) { for (const id of m.from) { map.get(id)?.remove(); map.delete(id); } layer.append(mk({ id: m.id, v: m.v }, m.at, 'fuse')); }
+      if (r.spawned) layer.append(mk(r.spawned, r.spawned.at, 'appear'));
+    }, 240);
+  }, 900);
+}
+
 /* ---------------- Start ---------------- */
 function init() {
   document.documentElement.lang = lang;
@@ -578,6 +609,7 @@ function init() {
   $('#sound-slot').append(soundToggle());
   initSound();
   renderStart();
+  playDemo();
   // The cover's ranking, with its sign-in under it (C-22): every game's score
   // The 60's ranking: the scores everyone made on the same boards in the same sixty moves
   $('#rk-slot').append(bloqueTabla({ tabla: tableOf('sixty'), titulo: rankingTitle('sixty'), alTocar: () => SFX.tap() }));
