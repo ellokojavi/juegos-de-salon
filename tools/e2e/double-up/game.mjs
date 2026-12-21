@@ -73,6 +73,21 @@ ok(fx.fused === 4, 'the four merged tiles land with the squash');
 ok(/2048/.test(fx.combo), 'reaching 2048 is celebrated over the board');
 ok(await b.evaluate(layoutTop) === boardTop, 'the celebration does not move the board');
 ok(await b.until("document.querySelectorAll('#fx > *').length === 0", 4000), 'the effects clean themselves up');
+// The plaque and the combo share one element: each must really show after the other (a tester's 2048 came with
+// confetti and no message, because a combo had shown before), read by its painted opacity, not its text
+const lay = (rows, reached) => b.evaluate(`(() => { let id = 1; const cells = ${JSON.stringify(rows)}.flat().map(v => v ? { id: id++, v } : null);
+  window.__doubleUp.set({ seed: 'fx', cells, luck: 5, nextId: id, score: 9000, moves: 300, top: 1024, reached: ${reached}, over: false }); return 1; })()`);
+const shown = "+getComputedStyle(document.getElementById('combo')).opacity > 0.9";
+await lay([[256, 256, 64, 64], [32, 32, 8, 8], [2, 0, 0, 0], [0, 0, 4, 0]], true);
+await b.evaluate("window.__doubleUp.swipe('left'); 1");
+ok(await b.until(shown + " && /Combo/.test(document.getElementById('combo').textContent)", 3000), 'a combo shows after the 2048 plaque');
+await b.until("document.querySelectorAll('#fx > *').length === 0", 4000);
+await lay([[1024, 1024, 64, 32], [128, 16, 8, 4], [2, 0, 0, 0], [0, 0, 4, 0]], false);
+await b.evaluate("window.__doubleUp.swipe('left'); 1");
+ok(await b.until(shown + " && /2048/.test(document.getElementById('combo').textContent)", 3000), 'the 2048 plaque shows after a combo');
+await lay([[131072, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 2, 0]], true);
+ok(await b.evaluate("(() => { const t = document.querySelector('#tiles .tile'), r = document.createRange(); r.selectNodeContents(t); return r.getBoundingClientRect().width <= t.getBoundingClientRect().width; })()"), 'the biggest tile there can be (131072) fits its cell');
+await b.until("document.querySelectorAll('#fx > *').length === 0", 4000);
 await b.evaluate(`window.__doubleUp.set(${keepToday}); 1`);
 
 // Resume (C-6): a reload offers to go on, with the same board
