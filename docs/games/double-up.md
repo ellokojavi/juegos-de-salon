@@ -37,7 +37,7 @@ Tiles are placed with `translate` (not `transform`), so the squash's `scale` gro
 white flash), a ring in its colour opens (a second one from 64), sparks and little squares burst out, more and
 farther the bigger the tile (5 + 2 per doubling, up to 28), and «+N» rises from it; the points box jumps. Per swipe
 (`swipeFx`): the board thumps from a 128, shakes from a 512, quakes at 2048; three merges or more in one swipe
-say «Combo ×N» over the board, and two merges of the same value say the game's name instead: «¡Doblete!», three «¡Triplete!», four «¡Póker!». Reaching 2048 for the first time puts «¡Llegaste a 2048!» over the board, with
+say «Combo ×N» over the board, and two merges of the same value say «¡Dos de un tiro!» instead, three «¡Tres de un tiro!», four «¡Cuatro de un tiro!» (not «¡Doblete!»: in the game that word means doubling a tile, the owner 2026-12-21). Reaching 2048 for the first time puts «¡Llegaste a 2048!» over the board, with
 confetti and a vibration, without moving the board. The 2048 tile and anything above glow. Under
 `prefers-reduced-motion` none of it plays. `tools/e2e/double-up/game.mjs` checks the effects on a crafted board
 (`window.__doubleUp.set`) and that they clean themselves up.
@@ -130,7 +130,7 @@ flag. One PR each, in this order; ✅ marks what is merged.
 7. **Doblete en 60** (approved, PR 7): sixty moves on the day's board, the same for everyone, its own ranking; the endless
    game stays as «Partida libre». Uno al día's `?today` and La Copa's `?seed=` play the 60.
 8. **Undo, rationed** (approved, PR 8): in «Partida libre» only, two per game and one more at each new tile from 128.
-9. **«¡Doblete!»** (PR 9): two merges of the same value in one swipe say «¡Doblete!», three «¡Triplete!».
+9. **The calls** (PR 9): two merges of the same value in one swipe say «¡Dos de un tiro!», three «¡Tres de un tiro!» (first «¡Doblete!», changed by the owner).
 10. **A cover that plays itself** (PR 10): the stage of C-22, a small board doubling its way up, silent and still under
     reduced motion.
 
