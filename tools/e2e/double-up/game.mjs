@@ -205,6 +205,25 @@ ok(await b.evaluate("document.getElementById('result-title').textContent === 'Pa
 await b.shot('result-free');
 failures += await checkResult(b, 'double-up');
 
+// Musical merges: each merge plays its tile's note, up a pentatonic from C4 (a 4 is C4, an 8 is D4); recorded through a
+// stand-in AudioContext set before the first sound, so no audio device is needed
+await b.go(SITE + '/labs/double-up/'); await sleep(300);
+await b.evaluate(`(() => { window.__freqs = [];
+  class P { connect(n) { return n; } }
+  class Osc extends P { constructor() { super(); this.frequency = { setValueAtTime: v => window.__freqs.push(Math.round(v * 10) / 10), exponentialRampToValueAtTime() {} }; } start() {} stop() {} }
+  class Gain extends P { constructor() { super(); this.gain = { setValueAtTime() {}, exponentialRampToValueAtTime() {} }; } }
+  window.AudioContext = class { constructor() { this.currentTime = 0; this.state = 'running'; this.sampleRate = 8000; this.destination = {}; }
+    createOscillator() { return new Osc(); } createGain() { return new Gain(); } resume() { return Promise.resolve(); }
+    createBuffer() { return { getChannelData: () => new Float32Array(8000) }; } createBufferSource() { return Object.assign(new P(), { start() {}, stop() {} }); }
+    createBiquadFilter() { return Object.assign(new P(), { Q: {}, frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} } }); } };
+  document.querySelector('#resume-slot .btn--ghost')?.click(); return 1; })()`);
+await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(300);
+await b.evaluate(`(() => { let id = 1; const cells = [[2,2,4,4],[0,0,0,0],[0,0,0,0],[0,0,0,0]].flat().map(v => v ? { id: id++, v } : null);
+  window.__doubleUp.set({ seed: 'notes', cells, luck: 5, nextId: id, score: 0, moves: 5, top: 4, reached: false, over: false }); window.__freqs = []; window.__doubleUp.swipe('left'); return 1; })()`);
+const freqs = JSON.parse(await b.evaluate('JSON.stringify(window.__freqs)'));
+ok(freqs.includes(261.6) && freqs.includes(293.7), `a merge into 4 plays C4 and into 8 plays D4 (${freqs.join(', ')})`);
+ok(!freqs.includes(160), 'small merges do not play the explosion');
+
 ok(!b.errors.length, 'no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
 b.close();
 process.exit(failures ? 1 : 0);
