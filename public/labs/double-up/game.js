@@ -340,6 +340,15 @@ function swipeFx(r) {
       return;
     }
   }
+  // The game's own name: two merges of the same value in one swipe are a «¡Doblete!», three a «¡Triplete!», four a
+  // «¡Póker!» (they take the combo's place; a 2048 keeps its plaque)
+  const same = Math.max(...Object.values(r.merges.reduce((n, m) => ({ ...n, [m.v]: (n[m.v] || 0) + 1 }), {})));
+  if (same >= 2 && !r.merges.some(m => m.v === GOAL_FX)) {
+    $('#combo').textContent = T.calls[Math.min(same, 4) - 2];
+    announce('show');
+    vibrate([15, 25, 15]);
+    return;
+  }
   if (r.merges.length >= 3 && !r.merges.some(m => m.v === GOAL_FX)) {
     $('#combo').textContent = fmt(T.combo, { n: r.merges.length });
     announce('show');
