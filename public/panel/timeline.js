@@ -83,7 +83,7 @@ export function keyEvents({ days = {}, torneos = {}, feedback = {} } = {}, range
       if (e.tipo === 'termino') {
         const startedAt = L.started[e.dia]?.[e.pid];
         push({ at: e.at, kind: 'cup-game', game: e.juego, who: [quien(e.pid)], cup: { ...cup, day: e.dia, days: L.meta.days },
-          s: e.s, ms: e.ms, startedAt: typeof startedAt === 'number' ? startedAt : null, to: ['torneo', [L.code]] });
+          s: e.s, own: e.own, ms: e.ms, startedAt: typeof startedAt === 'number' ? startedAt : null, to: ['torneo', [L.code]] });
       } else if (e.tipo === 'creada') push({ at: e.at, kind: 'cup-new', who: [quien(e.pid)], cup: { ...cup, days: L.meta.days }, to: ['torneo', [L.code]] });
       else if (e.tipo === 'inscripcion') push({ at: e.at, kind: 'cup-join', who: [quien(e.pid)], cup, to: ['torneo', [L.code]] });
       // Ended on its date, with a winner: one the admin cut short, or with no points, is not a moment of truth
