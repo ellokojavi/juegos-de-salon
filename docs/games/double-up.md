@@ -78,6 +78,14 @@ partida, the share with the final board as squares; the exits from
 - **The last move**: the board dims under «Sin jugadas» for 1.5 s, then the result.
 - **Leaving the page** (hidden) saves the game and stops its clock.
 
+### Undo, rationed (approved by the owner, 2026-12-20)
+
+In «Partida libre» only (the 60 stays the same for everyone): «↩️ Deshacer · N» beside «Terminar». Two per game, and
+one more the first time the game makes each tile from 128 up. It brings back the state before the last swipe (up to
+four back), luck included, so the same swipe draws the same new tile: an undo cannot reroll the board. During the
+last move's hold it calls the ending off. The clock goes on; the usage signal's `detalle` adds `↩️N`. Saved with the
+game (`undo` in the session).
+
 ### Sound (C-4)
 
 Each merge plays its tile's note, `SFX.note(step)` in `sound.js`: a plucked triangle up a major pentatonic from C4
@@ -121,7 +129,7 @@ flag. One PR each, in this order; ✅ marks what is merged.
 6. **Musical merges**: each tile its note (2 → 2048 up a scale), a combo an arpeggio, the explosion only from 512.
 7. **Doblete en 60** (approved, PR 7): sixty moves on the day's board, the same for everyone, its own ranking; the endless
    game stays as «Partida libre». Uno al día's `?today` and La Copa's `?seed=` play the 60.
-8. **Undo, rationed** (approved): in «Partida libre» only, two per game and one more at each new tile from 128.
+8. **Undo, rationed** (approved, PR 8): in «Partida libre» only, two per game and one more at each new tile from 128.
 9. **«¡Doblete!»**: two merges of the same value in one swipe say «¡Doblete!», three «¡Triplete!».
 10. **A cover that plays itself**: the stage of C-22, a small board doubling its way up, silent and still under
     reduced motion.
