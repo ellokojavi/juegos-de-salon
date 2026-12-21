@@ -25,11 +25,14 @@ ok(await b.evaluate('location.pathname').then(p => p.endsWith('/labs/double-up/'
 ok(await b.evaluate("JSON.parse(localStorage.getItem('juegos-de-salon:double-up:record-solo') || '{}').score === 4321 && localStorage.getItem('juegos-de-salon:doubles:record-solo') === null"), 'a best kept under the old id comes along');
 await b.evaluate('localStorage.clear(); 1'); await b.go(SITE + '/labs/double-up/'); await sleep(300);
 
-// The cover (the owner, 2026-12-18): one yellow «Empezar», no modes, no shared-board line without a seed
-ok(await b.evaluate("document.querySelectorAll('#screen-intro .btn--yellow').length === 1 && !document.querySelector('#screen-intro .mode') && document.getElementById('btn-start').textContent === 'Empezar' && !!document.querySelector('#btn-start img.du-icon')"), 'the cover has one start, «Empezar» with the game\'s drawing, and no modes');
-ok(await b.evaluate("document.getElementById('shared-line').hidden"), 'played alone, nothing says the board is shared');
-await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(300);
-ok(await b.active() === 'screen-play', 'Empezar deals a board');
+// The cover (the owner, 2026-12-20): one yellow «Jugar hoy» (the day's 60) with the game's drawing, the line that says
+// it is everyone's board, and «♾ Partida libre» quiet under it
+ok(await b.evaluate("document.querySelectorAll('#screen-intro .btn--yellow').length === 1 && document.getElementById('btn-start').textContent === 'Jugar hoy' && !!document.querySelector('#btn-start img.du-icon')"), 'the cover has one yellow start, «Jugar hoy» with the game\'s drawing');
+ok(await b.evaluate("/^⏱ Doblete en 60/.test(document.getElementById('shared-line').textContent) && !document.getElementById('shared-line').hidden"), 'the line over it says the 60 is on everyone\'s board');
+ok(await b.evaluate("!document.getElementById('btn-free').hidden && document.getElementById('btn-free').textContent === '♾ Partida libre' && document.getElementById('btn-free').classList.contains('btn--ghost')"), '«♾ Partida libre» waits quiet under it');
+ok(await b.evaluate("/Doblete en 60/.test(document.querySelector('#rk-slot').textContent)"), 'the cover\'s ranking is the 60\'s');
+await b.evaluate("document.getElementById('btn-free').click(); 1"); await sleep(300);
+ok(await b.active() === 'screen-play' && await b.evaluate('window.__doubleUp.mode() === "free" && !window.__doubleUp.state().limit'), '«Partida libre» deals a board with no limit');
 const today1 = await board();
 ok(JSON.parse(today1).filter(Boolean).length === 2 && await tilesOnScreen() === 2, 'it starts with two tiles, drawn');
 ok(await b.evaluate("!document.getElementById('ghost').hidden"), 'a first game on this phone shows the finger swiping');
@@ -173,12 +176,30 @@ failures += await checkResult(b, 'double-up');
 // Cleared once the page is open: leaving a game in play saves it (the page hidden), so a clear before leaving is undone
 const seeded = async q => { await b.go(SITE + '/labs/double-up/' + q); await b.evaluate('localStorage.clear(); 1'); await b.go(SITE + '/labs/double-up/' + q); await sleep(300); await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(300); return board(); };
 await b.go(SITE + '/labs/double-up/?today'); await sleep(300);
-ok(await b.evaluate("document.getElementById('btn-start').textContent === 'Jugar hoy' && !document.getElementById('shared-line').hidden"), 'from Uno al día: «Jugar hoy», and the line that says the board is everyone\'s');
+ok(await b.evaluate("document.getElementById('btn-start').textContent === 'Jugar hoy' && /^⏱ Doblete en 60/.test(document.getElementById('shared-line').textContent)"), 'from Uno al día: «Jugar hoy», the day\'s 60');
 ok(await seeded('?today') === await seeded('?today'), 'Uno al día\'s board is the same every time');
 ok(await seeded('?seed=cup-42') === await seeded('?seed=cup-42'), 'a cup\'s seed deals the same board every time');
 await b.go(SITE + '/labs/double-up/?seed=cup-42'); await sleep(300);
-ok(await b.evaluate("document.getElementById('shared-line').textContent === '🔗 Todos juegan este mismo tablero.' && document.getElementById('btn-start').textContent === 'Empezar'"), 'a cup\'s seed says the board is everyone\'s, never «hoy»');
+ok(await b.evaluate("document.getElementById('shared-line').textContent === '🔗 Todos juegan este mismo tablero, en 60 jugadas.' && document.getElementById('btn-start').textContent === 'Empezar'"), 'a cup\'s seed says the board is everyone\'s, never «hoy»');
 ok(await seeded('?seed=cup-42') !== await seeded('?seed=cup-43'), 'another seed, another board');
+ok(await b.evaluate('window.__doubleUp.state().limit === 60'), 'a cup\'s board is played in 60 moves');
+
+// Doblete en 60: the second box counts the moves left, the game ends on the 60th, ranks in its own table, and the day's
+// 60 is played once: after it the cover says how it went and the yellow button is the free game
+await b.go(SITE + '/labs/double-up/'); await b.evaluate('localStorage.clear(); 1'); await b.go(SITE + '/labs/double-up/'); await sleep(300);
+await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(300);
+ok(await b.evaluate("window.__doubleUp.mode() === 'sixty' && document.getElementById('best-label').textContent === 'Quedan' && document.getElementById('best').textContent === '60'"), '«Jugar hoy» plays the 60: «Quedan 60»');
+await b.evaluate(`(() => { const D = window.__doubleUp; for (let i = 0; i < 400 && !D.state().over; i++) ['left', 'down', 'right', 'up'].some(d => D.swipe(d)); return 1; })()`);
+const sixtyMoves = await b.evaluate('window.__doubleUp.state().moves');
+ok(sixtyMoves <= 60, `the 60 never goes past 60 moves (${sixtyMoves})`);
+await b.until("document.getElementById('screen-result').classList.contains('active')", 5000);
+ok(await b.evaluate("/Doblete en 60/.test(document.querySelector('#screen-result .rk-ranking, #screen-result').textContent) && document.getElementById('btn-again').textContent === '♾ Partida libre'"), 'its result shows the 60\'s ranking and offers a free game');
+failures += await checkResult(b, 'double-up');
+const day = await b.evaluate("JSON.parse(localStorage.getItem('juegos-de-salon:double-up:record-solo')).day60");
+await b.go(SITE + '/labs/double-up/'); await sleep(300);
+ok(await b.evaluate("/^✅ Hoy hiciste \\d+ puntos en 60 jugadas/.test(document.getElementById('shared-line').textContent) && document.getElementById('btn-start').textContent === '♾ Partida libre' && document.getElementById('btn-free').hidden"), `after the day's 60 the cover says how it went and offers a free game (${day})`);
+await b.evaluate("window.__doubleUp.start('sixty'); 1"); await sleep(200);
+ok(await b.evaluate("window.__doubleUp.mode() === 'free'"), 'the day\'s 60 cannot be started twice');
 
 // Played alone: a new board every game, ended by hand (two taps)
 // Two boards can open alike by chance (two tiles in 16 cells): five deals are never all the same

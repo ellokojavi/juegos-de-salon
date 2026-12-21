@@ -57,6 +57,8 @@
 .score-box .chase { text-transform: none; letter-spacing: 0; color: var(--cyan); font-weight: 700; }
 .score-box.beaten { background: rgb(var(--yellow-rgb) / 0.18); box-shadow: 0 0 0 2px var(--yellow); }
 .score-box.beaten small, .score-box.beaten b { color: var(--yellow); }
+.score-box.low { box-shadow: 0 0 0 2px var(--pink); }
+.score-box.low b { color: var(--pink); }
 .score-box.flash { animation: best-flash 700ms ease-out; }
 @keyframes best-flash { 0% { scale: 1; } 30% { scale: 1.18; } 100% { scale: 1; } }
 
