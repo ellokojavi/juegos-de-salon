@@ -88,6 +88,10 @@
 /* The hint says how to move until the first move, then leaves its room (so nothing below jumps) */
 .swipe-hint.gone { opacity: 0; }
 /* The whole play screen takes the swipe, not only the board: the thumb rests below it */
+/* Undo and Terminar side by side in the free game; Terminar alone in the 60 */
+#play-actions:has(#btn-undo) { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-10); }
+#play-actions:has(#btn-undo) .btn { padding-inline: var(--s-8); white-space: nowrap; }
+#btn-undo.flash { animation: best-flash 700ms ease-out; }
 #screen-play { touch-action: none; user-select: none; -webkit-user-select: none; }
 /* The season's touches (snow, leaves) never fall over a board in play: they crossed the numbers */
 body:has(#screen-play.active) .season-deco { display: none; }
