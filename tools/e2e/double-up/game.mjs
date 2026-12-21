@@ -39,6 +39,7 @@ await b.evaluate("document.getElementById('btn-free').click(); 1"); await sleep(
 ok(await b.active() === 'screen-play' && await b.evaluate('window.__doubleUp.mode() === "free" && !window.__doubleUp.state().limit'), '«Partida libre» deals a board with no limit');
 const today1 = await board();
 ok(JSON.parse(today1).filter(Boolean).length === 2 && await tilesOnScreen() === 2, 'it starts with two tiles, drawn');
+ok(await b.evaluate("document.querySelectorAll('#board .board-cells > span').length === 16 && document.querySelectorAll('.du-demo .board-cells > span').length === 16"), 'the play board draws its 16 cells, and the cover\'s stage keeps its own');
 ok(await b.evaluate("!document.getElementById('ghost').hidden"), 'a first game on this phone shows the finger swiping');
 await b.shot('play');
 
