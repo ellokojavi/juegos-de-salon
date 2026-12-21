@@ -44,6 +44,11 @@ import { secretLike } from './feedback.mjs';
 import { enviarReporte as sendReport, correoValido as validEmail, enmascarar as maskEmail } from '../../public/cup/reportes.js';
 
 const CREDENTIAL = process.env.JUEGOS_INBOX || process.env.JUEGOS_BUZON || join(homedir(), '.config/juegos-de-salon/buzon.json');
+// In Claude's cloud the inbox user comes as text in an environment variable (D-646: no job on the Mac); on a machine, as a file
+const CREDENTIAL_JSON = process.env.JUEGOS_INBOX_JSON || '';
+const hasCredential = () => !!CREDENTIAL_JSON || existsSync(CREDENTIAL);
+/** How long a skipped email stays in `buzon/` for the owner to check (its address masked at once): the privacy page's 90 days. */
+export const SKIP_DAYS = 90;
 const LOG = process.env.JUEGOS_INBOX_LOG || join(homedir(), '.config/juegos-de-salon/inbox-log.jsonl');
 const SKIPPED = process.env.JUEGOS_INBOX_SKIPPED || join(homedir(), '.config/juegos-de-salon/inbox-skipped.jsonl');
 export const LANGUAGES = ['es', 'en', 'pt'];
@@ -106,35 +111,57 @@ const append = (file, e) => {
 };
 const log = e => append(LOG, e);
 
-/** The skips since `since`, for the processes round; [] without a log. */
-export const skipped = since => (existsSync(LOG) ? skipsSince(readFileSync(LOG, 'utf8'), since) : []);
+/** The skips since `since` (an ISO date), for the processes round: from `buzon/` (D-646), else the old local log. */
+export async function skipped(since) {
+  if (hasCredential()) return skippedOf(await (await inbox())(''), Date.parse(since) || 0);
+  return existsSync(LOG) ? skipsSince(readFileSync(LOG, 'utf8'), since) : [];
+}
 
 /** Signs in as the inbox user; returns a function for its requests to `buzon/`. */
 async function inbox() {
-  if (!existsSync(CREDENTIAL)) throw new Error(`No inbox user at ${CREDENTIAL} (D-318).`);
-  const { email, password } = JSON.parse(readFileSync(CREDENTIAL, 'utf8'));
+  if (!hasCredential()) throw new Error(`No inbox user: JUEGOS_INBOX_JSON or ${CREDENTIAL} (D-318).`);
+  const { email, password } = JSON.parse(CREDENTIAL_JSON || readFileSync(CREDENTIAL, 'utf8'));
   const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${firebaseConfig.apiKey}`, {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password, returnSecureToken: true }),
   });
   const { idToken } = await res.json();
   if (!res.ok || !idToken) throw new Error(`The inbox user could not sign in (HTTP ${res.status}).`);
-  return async (path, method = 'GET') => {
-    const r = await fetch(`${firebaseConfig.databaseURL}/buzon${path}.json?auth=${encodeURIComponent(idToken)}`, { method });
+  return async (path, method = 'GET', body = undefined) => {
+    const r = await fetch(`${firebaseConfig.databaseURL}/buzon${path}.json?auth=${encodeURIComponent(idToken)}`,
+      { method, ...(body ? { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } } : {}) });
     if (!r.ok) throw new Error(`${method} buzon${path}: HTTP ${r.status}`);
     return r.json();
   };
 }
 
+/** Waiting, not skipped: a skipped email stays in `buzon/` (marked `omitido`) only for the owner to check. */
+export const waiting = all => Object.entries(all || {}).filter(([, c]) => c && !c.omitido).sort(([, a], [, b]) => (a.at || 0) - (b.at || 0));
+
+/** The skipped emails as the owner checks them: newest first, the address already masked. */
+export const skippedOf = (all, sinceMs = 0) => Object.entries(all || {}).filter(([, c]) => c?.omitido && (c.omitido.at || 0) >= sinceMs)
+  .sort(([, a], [, b]) => (b.omitido.at || 0) - (a.omitido.at || 0))
+  .map(([id, c]) => ({ email: id, reason: c.omitido.razon, at: new Date(c.omitido.at).toISOString(), from: c.de || null, name: c.nombre || null, subject: c.asunto || null, text: c.texto || null }));
+
+/** The skipped emails past their 90 days: deleted for good. */
+export const expired = (all, now = Date.now()) => Object.entries(all || {}).filter(([, c]) => c?.omitido && now - (c.omitido.at || 0) > SKIP_DAYS * 864e5).map(([id]) => id);
+
 /** How many emails are waiting, for the processes round; null without the inbox user. */
 export async function count() {
-  if (!existsSync(CREDENTIAL)) return null;
-  return Object.keys((await (await inbox())('')) || {}).length;
+  if (!hasCredential()) return null;
+  return waiting(await (await inbox())('')).length;
+}
+
+/** Deletes the skipped emails older than 90 days; returns how many. inbox-watch.mjs runs it every pass. */
+export async function expireSkipped() {
+  const ask = await inbox();
+  const gone = expired(await ask(''));
+  for (const id of gone) await ask(`/${id}`, 'DELETE');
+  return gone.length;
 }
 
 /** The emails waiting, oldest first: [[id, email], …]. For inbox-watch.mjs, which hands each one to the classifier. */
 export async function emails() {
-  const ask = await inbox();
-  return Object.entries((await ask('')) || {}).sort(([, a], [, b]) => (a.at || 0) - (b.at || 0));
+  return waiting(await (await inbox())(''));
 }
 
 async function list() {
@@ -165,17 +192,19 @@ export async function skip(id, reason) {
   const ask = await inbox();
   const c = await ask(`/${id}`);
   if (!c) throw new Error(`No email ${id} in the inbox.`);
-  // Kept before deleting: a skip must stay checkable (D-452)
-  append(SKIPPED, kept(id, c, reason));
-  await ask(`/${id}`, 'DELETE');
+  // A skip stays checkable (D-452): in `buzon/` itself, not on any machine (D-646), its address masked at once and gone
+  // after 90 days (expireSkipped), as the privacy page says of emails
+  await ask(`/${id}`, 'PATCH', { de: validEmail(c.de) ? maskEmail(c.de) : '(no valid address)', omitido: { razon: String(reason).slice(0, 120), at: Date.now() } });
   log({ email: id, action: 'skip', reason, from: validEmail(c.de) ? maskEmail(c.de) : null });
   console.log(`${id} skipped (${reason}) and deleted.`);
 }
 
 /** For the owner: the skipped emails of the last `days` days, with their text. */
-function showSkipped(days) {
-  const since = new Date(Date.now() - days * 864e5).toISOString();
-  const rows = (existsSync(SKIPPED) ? readFileSync(SKIPPED, 'utf8') : '').split('\n').filter(Boolean).map(l => JSON.parse(l)).filter(r => r.at >= since);
+async function showSkipped(days) {
+  const sinceMs = Date.now() - days * 864e5, since = new Date(sinceMs).toISOString();
+  // From `buzon/` (D-646), plus what the Mac's old local file kept before 2026-12-20
+  const old = (existsSync(SKIPPED) ? readFileSync(SKIPPED, 'utf8') : '').split('\n').filter(Boolean).map(l => JSON.parse(l)).filter(r => r.at >= since);
+  const rows = [...(hasCredential() ? skippedOf(await (await inbox())(''), sinceMs) : []), ...old];
   if (!rows.length) return console.log(`No email skipped in the last ${days} day(s).`);
   for (const r of rows) console.log(`── ${r.at.replace('T', ' ').slice(0, 16)} UTC · ${r.name || '(no name)'} <${r.from || 'no valid address'}> · ${r.reason}\nSubject: ${r.subject || '(none)'}\n${String(r.text || '(empty)').split('\n').map(l => `  ${l}`).join('\n')}\n`);
 }
@@ -188,6 +217,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // Only stdin: a path would let an injected email have its own credential file read and sent
   else if (command === 'ingest' && a && b === '-' && option('--lang')) ingest(a, option('--lang')).catch(fail);
   else if (command === 'skip' && a) skip(a, b).catch(fail);
-  else if (command === 'skipped') showSkipped(Number(option('--days')) || 30);
+  else if (command === 'skipped') showSkipped(Number(option('--days')) || 30).catch(fail);
   else { console.error('Usage: node tools/agents/inbox.mjs list | ingest <id> - --lang <es|en|pt> (the text on stdin) | skip <id> "<reason>" | skipped [--days n]'); process.exit(2); }
 }

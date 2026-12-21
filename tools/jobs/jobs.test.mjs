@@ -86,7 +86,7 @@ check('the main folder catches up with origin/main, from a merged branch too (de
 });
 
 // D-646 (the owner, 2026-12-20): no job on macOS. Only these, still moving to GitHub or the cloud, may stay `mac`
-const MAC_LEFT = ['inbox-watch', 'lab-publish-watch', 'processes-round', 'clean-temp'];
+const MAC_LEFT = ['lab-publish-watch', 'processes-round', 'clean-temp'];
 check('no new job on the Mac (D-646): a job is github or cloud', () => {
   const mac = jobs().filter(j => j.where === 'mac').map(j => j.id);
   const extra = mac.filter(id => !MAC_LEFT.includes(id));
