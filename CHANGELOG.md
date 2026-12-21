@@ -1,5 +1,64 @@
 # Changelog
 
+## 1.79.32 — 2026-12-21
+- **Doblete (lab): new words when one swipe makes same-value merges.** Two merges of the same value now call «¡Dos de un tiro!», three «¡Tres de un tiro!» and four «¡Cuatro de un tiro!» (in English «Two in one go!», in Portuguese «Duas de uma vez!»). «¡Doblete!» did not fit: in the game, the word means doubling a tile (the owner).
+
+## 1.79.31 — 2026-12-20
+- **Doblete (lab): the play board draws its cells again.** Since the cover's small board (#2400), the play board showed its tiles on a blank square: both boards have the same cell layer, and the game drew into the cover's, which comes first in the page. It now draws into its own, and the e2e counts both boards' cells. Seen on the live site.
+
+## 1.79.30 — 2026-12-20
+- **Owner panel**: the 🕑 Timeline's key events and La Copa's day cells show each game's own score (Shinobi "59", not "59 of 100"); games played on their own record it the same way for the panel.
+
+## 1.79.29 — 2026-12-20
+- **Doblete (lab): a cover that plays itself.** Above the title, a small board plays on its own with the game's real tiles: a swipe every second, merges landing with their squash, and from a 128 it starts again. It is silent, cannot be tapped, plays only while the cover shows and stands still for players who reduce motion. The icon now sits beside the title, and «Jugar hoy» stays above the fold on a 320×568 phone.
+
+- **Doblete (lab): the 60's result says «60 jugadas» once** (it read «60 jugadas. 60 jugadas en 0:57.», found by the player pass).
+
+## 1.79.28 — 2026-12-20
+- **Doblete (lab): the game says its name.** Two merges of the same value in one swipe call «¡Doblete!» over the board, three «¡Triplete!» and four «¡Póker!» (in English «Double up!», «Triple up!», «Four of a kind!»; in Portuguese «Dobradinha!», «Tripleta!», «Quadra!»), in place of the generic «Combo ×N».
+
+## 1.79.27 — 2026-12-20
+- **Doblete (lab): undo, rationed.** In «Partida libre», «↩️ Deshacer» beside «Terminar» takes back the last swipe: two per game, and one more the first time the game makes each tile from 128 up. It brings back the luck too, so the same swipe draws the same tile and nobody can reroll the board. Used during the last move's pause, it calls the ending off. «Doblete en 60» has no undo, so everyone plays it the same way.
+
+## 1.79.26 — 2026-12-20
+- **Doblete (lab): Doblete en 60.** The yellow «Jugar hoy» plays sixty moves on the day's board, the same for everyone, with the moves left counted in the second box. It ranks in its own table, and the cover shows that ranking. The day's 60 is played once, so nobody can rehearse the board; after it, the cover says how it went and the yellow button is a free game. «♾ Partida libre» under it plays the endless game, with its record chase. Uno al día's `?today` and La Copa's `?seed=` play the 60.
+
+## 1.79.25 — 2026-12-20
+- **Doblete (lab): merges play music.** Each merge plays a note that rises with its tile, up a pentatonic scale from a 4 to a 2048, and a swipe with several merges plays them as a quick arpeggio. The explosion that played on every merge, hundreds of times a game, is kept for a 512 or more. The note is `SFX.note()` in `sound.js`, ready for any game.
+
+## 1.79.24 — 2026-12-20
+- **Doblete (lab): the worst moments, softened.** Over a game left halfway, «Empezar» asks first («¿Empezar otra partida?»): one tap used to wipe it. A first game on a phone shows a finger swiping until the first move, and the first merge says «✨ ¡Eso! Dos iguales se vuelven una.» once. When the board is nearly full with two ways out at most, its edge pulses and the heartbeat plays once. The last move holds on the dimmed board under «Sin jugadas» before the result.
+
+## 1.79.23 — 2026-12-20
+- **Workshop: the push guard stops a push that leaves edits behind.** A push now waits while a file the branch changes has uncommitted edits, or while the branch's changelog entry is not added yet, unless the same command adds and commits everything first. Doblete's #2391 went out without its entry, its e2e checks and its spec: a `git reset --soft` and a `git commit` with no `git add` left them out, and they went into the next PR instead.
+
+## 1.79.22 — 2026-12-20
+- **Doblete (lab): a result that asks for one more.** The result shows the board that ended the game, small and in its colours, where the icon was. Its title is the tile reached («¡Llegaste a 256!»), with how it ended in the line under the score. When the score was at least half the record, it says how near it came («🔥 A 420 puntos de tu récord.»). An ordinary end closes with a soft sound instead of the error buzz. The time counts only while playing: not while the page is hidden, and a pause between two moves counts 30 s at most. Also from «a goal in every game» (#2391), which left them out: on a short phone (320×568) the play screen fits again, and its e2e checks the ladder, a first tile and the gold record box.
+
+## 1.79.21 — 2026-12-20
+- **Doblete (lab): a goal in every game.** Under the board, once the first move is made, a ladder of small squares lights up to the game's highest tile and outlines the next one («→ 512»), so the next goal is always one step away. The first time a phone makes a 128, 256, 512 or 1024, it says «🌟 ¡Tu primera ficha de 256!». Under the record, «faltan 2356» counts down while the game is behind it; once the record falls, the box turns gold, reads «Nuevo récord» and plays the win sound, once.
+
+## 1.79.20 — 2026-12-20
+- **Doblete (lab): the board reads and the finger is fast.** The 2 and the 4 stand out from an empty cell (3:1 and 4:1, they were 1.4:1 and 1.7:1), 16 is a green apart from 8, 512 and 1024 carry dark ink, and past 2048 the colours go round again with a gold rim instead of turning white. Tiles have a lip, as the buttons. The hint shows until the first move, in the device's words. A swipe counts as soon as the finger travels, anywhere on the play screen, and one too near the diagonal is ignored; a swipe that moves nothing leans the board. No snow falls over a board in play. The tagline says «¿Hasta dónde llegas?», since 2048 is the legend, not where a game ends. The plan for the next PRs is in `docs/games/double-up.md`.
+
+## 1.79.19 — 2026-12-20
+- **Doblete (lab): reaching 2048 shows its message again.** After any «Combo ×3» the «¡Llegaste a 2048!» plaque stayed invisible (confetti, no words), and after the plaque no combo showed: both share one element and one keyframe, so the browser never restarted the animation. Each now clears the other's class first; the e2e script reads the painted opacity in both orders. A six-digit tile (131072) fits its cell.
+
+## 1.79.18 — 2026-12-20
+- **Workshop: the footer check looks past the season's snowbank.** From 21 Dec the Christmas snowbank, fixed to the bottom edge behind the page, showed through the sunset under every cover shorter than the screen, and `conformance.mjs` read it as a band of another colour (Doblete's and Críptico's covers went red). `footer-bottom.mjs` hides the season's touches while it measures; the page itself is unchanged.
+
+## 1.79.17 — 2026-12-20
+- **Workshop: the hola@ inbox runs in Claude's cloud, not the Mac mini** (D-646). Every hour a cloud task, in an environment of its own whose only secret is the inbox user, runs the classifier with no tools (D-647); the heartbeat uploads the reports as issues. A skipped email now stays in the inbox itself, its address masked at once, for the owner to check, and is deleted after 90 days, as the privacy page says of emails; before it lived in a file on the Mac.
+
+## 1.79.16 — 2026-12-20
+- **Workshop: the hola@ emails never meet a tool** (D-647). The classifier that reads strangers' emails now has no tools at all: it answers a verdict (file it as a report, or skip it with a reason) and the script carries it out. Before, it had a shell allowed only one command, and a test showed such a lock still lets read-only commands through. Tested with a bug report (filed), spam (skipped) and an email asking for the admin key (skipped as manipulation).
+
+## 1.79.15 — 2026-12-20
+- **Workshop: no job runs on macOS (D-646)**, the owner's rule: every job is a GitHub workflow or a Claude cloud task. `jobs.test.mjs` rejects a new job on the Mac; the last four there (the hola@ inbox, the lab's 🚀 Publicar, the daily round, `clean-temp`) are listed and the list only shrinks.
+
+## 1.79.14 — 2026-12-20
+- **Workshop: the referee is off** (the owner: no job on macOS). The open-model gateway on the Mac mini (learning programme, piece 6) served nobody: no game called it and its tunnel was never up. Its service is uninstalled and gone from `jobs.json`; the code stays in `tools/referee/`, and a future runtime judge goes to Cloudflare Workers AI's free quota, not the Mac.
+
 ## 1.79.13 — 2026-12-19
 - **Internal**: each daily run of the cloud task fixes every pending «T» tab tester note, one PR per note, instead of only the oldest.
 

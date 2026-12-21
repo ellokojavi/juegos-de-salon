@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "3bb5b8d616b1bb94b97323a1b61d7aaded47a422",
+  "checkedUpTo": "673c6b8f42f5770e8ebf34dbe967b7b80e1cb32b",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -1735,6 +1735,18 @@
       "signatures": [
         "fc75af69d6"
       ]
+    },
+    {
+      "key": "feedback-left-open-after-decision",
+      "what": "Feedback round turned #2380 into decision #2382 but left #2380 open, so the next check dispatched feedback again for nothing; closed 2026-12-21",
+      "seen": [
+        {
+          "date": "2026-12-21",
+          "what": "Feedback round turned #2380 into decision #2382 but left #2380 open, so the next check dispatched feedback again for nothing; closed 2026-12-21",
+          "commit": null
+        }
+      ],
+      "mechanism": null
     }
   ],
   "mechanisms": [
@@ -2099,12 +2111,12 @@
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-12-20",
-      "to": "3bb5b8d616b1bb94b97323a1b61d7aaded47a422"
+      "date": "2026-12-21",
+      "to": "673c6b8f42f5770e8ebf34dbe967b7b80e1cb32b"
     },
     "usability": {
-      "date": "2026-12-19",
-      "to": "72af943943544d47cfa0559156b1abba037b1bb8"
+      "date": "2026-12-21",
+      "to": "673c6b8f42f5770e8ebf34dbe967b7b80e1cb32b"
     },
     "ideas": {
       "date": "2026-12-03",
@@ -2563,6 +2575,14 @@
       "issue": null,
       "pr": null,
       "note": "Dispatched documentation (#2381, memory only, no PR in range touched public/firebase/workflows) and feedback (#2380 Snake request -> decision #2382, no email left); collected 3 entries; durations remeasured; flags snapshot matches; flaky cup/variants.mjs promoted as e2e-variants-shuffle, stopped by #1807 (3000 shuffles); lab-ready: bridges-hint ready for 🚀"
+    },
+    {
+      "date": "2026-12-21",
+      "from": "3bb5b8d616b1bb94b97323a1b61d7aaded47a422",
+      "to": "673c6b8f42f5770e8ebf34dbe967b7b80e1cb32b",
+      "issue": null,
+      "pr": null,
+      "note": "Dispatched documentation (#2403, memory only), usability (tournament green, no fixes; watch: cup chip cut to 'L…' at 390, create counter 0/20) and feedback (#2380 closed, covered by #2382); collected 19 entries; durations remeasured; flags snapshot matches; no lab-ready news"
     }
   ],
   "ownerDecisions": [
