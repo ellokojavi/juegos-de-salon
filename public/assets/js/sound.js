@@ -75,6 +75,16 @@ function noise({ dur = 0.25, gain = 0.2, from = 400, to = 2000, q = 1, delay = 0
 
 /* ---------- efectos ---------- */
 export const SFX = {
+  /**
+   * Doblete: a merge's note, higher the bigger the tile, up a major pentatonic from C4 (step 1 is a 4, step 11 a 2048,
+   * then the next octave). A plucked triangle with a soft octave over it; `delay` plays a combo as an arpeggio.
+   */
+  note(step = 1, delay = 0) {
+    const PENTA = [0, 2, 4, 7, 9], k = Math.max(0, step - 1);
+    const f = 261.63 * 2 ** ((PENTA[k % 5] + 12 * Math.floor(k / 5)) / 12);
+    tone({ freq: f, type: 'triangle', dur: 0.2, gain: 0.16, delay });
+    tone({ freq: f * 2, type: 'sine', dur: 0.12, gain: 0.04, delay });
+  },
   /** Toque de botón: click suave. */
   tap() { tone({ freq: 700, to: 500, type: 'sine', dur: 0.06, gain: 0.08 }); },
   /** Voltear carta: whoosh. */

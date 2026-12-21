@@ -74,6 +74,12 @@ partida, the share with the final board as squares; the exits from
 - **The last move**: the board dims under «Sin jugadas» for 1.5 s, then the result.
 - **Leaving the page** (hidden) saves the game and stops its clock.
 
+### Sound (C-4)
+
+Each merge plays its tile's note, `SFX.note(step)` in `sound.js`: a plucked triangle up a major pentatonic from C4
+(a 4 is C4, a 2048 the top of the second octave); a swipe with several merges plays them as an arpeggio, lowest
+first. The explosion (`SFX.hit`) is kept for a 512 or more; a swipe with no merge taps.
+
 ## Protocolo de mensajes
 
 None: one phone, no room. The whole state is saved after every swipe (`createSessionStore`, C-6); Back mid-game

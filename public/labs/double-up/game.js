@@ -318,7 +318,12 @@ function swipe(dir) {
   // 1. Every tile that moves slides to its cell; the two of a merge slide to where they meet
   for (const s of r.slides) { const n = tiles.get(s.id); if (n) place(n, s.to); }
   for (const m of r.merges) for (const id of m.from) { const n = tiles.get(id); if (n) { place(n, m.at); n.classList.add('under'); } }
-  if (r.merges.length) { SFX.hit(); vibrate(r.merges.some(m => m.v >= 128) ? [20, 20, 30] : 12); } else SFX.tap();
+  // Each merge plays its tile's note (a combo, an arpeggio up); the explosion is kept for a 512 or more (C-4)
+  if (r.merges.length) {
+    r.merges.map(m => m.v).sort((x, y) => x - y).forEach((v, i) => SFX.note(Math.log2(v) - 1, i * 0.07));
+    if (r.merges.some(m => m.v >= 512)) SFX.hit();
+    vibrate(r.merges.some(m => m.v >= 128) ? [20, 20, 30] : 12);
+  } else SFX.tap();
   // 2. Once they arrive: the pair becomes its sum, and the new tile appears
   pending = {
     run: () => {
