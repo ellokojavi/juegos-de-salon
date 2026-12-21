@@ -9,7 +9,6 @@ machine needs. `machine.test.mjs` fails if a `mac` job, or a file under
 
 | Job | Kind | Schedule | How it is set up |
 |---|---|---|---|
-| `inbox-watch` | launchd (`cl.juegosdesalon.inbox-watch`) | every 5 min | `node tools/jobs/jobs.mjs install` |
 | `lab-publish-watch` | launchd (`cl.juegosdesalon.lab-publish-watch`) | every 5 min | `node tools/jobs/jobs.mjs install` |
 | `processes-round` | launchd (`cl.juegosdesalon.processes-round`), a headless `claude -p` | 4:30 Pacific, daily | `node tools/jobs/jobs.mjs install` (D-451) |
 | `clean-temp` | launchd (`cl.juegosdesalon.clean-temp`), no Claude | every night 03:40 Pacific | `node tools/jobs/jobs.mjs install` (D-636) |
@@ -33,7 +32,7 @@ In `~/.config/juegos-de-salon/` (copy the folder to the new machine, by hand, ne
 | File | What it is | Used by |
 |---|---|---|
 | `firebase-admin.json` | Firebase service account key (also the `FIREBASE_ADMIN_JSON` secret on GitHub) | panel, reports, `rules.mjs`, `labs-key.mjs`, `ideas.mjs` |
-| `buzon.json` | the inbox user, limited by the rules to `buzon/` (D-318) | `inbox.mjs`, `inbox-watch` |
+| `buzon.json` | the inbox user, limited by the rules to `buzon/` (D-318); in the cloud it is `JUEGOS_INBOX_JSON` in the «juegos-inbox» environment | `inbox.mjs` by hand |
 | `mail.json` | the Gmail account and app password that send the replies and the weekly report; `from` must be `hola@juegosdesalon.cl` (Gmail's "Send mail as" alias), or nothing is sent (D-443) | `send-mail.py` |
 | `lab-key` | the live-site browser's lab key, labelled `e2e-live` (D-629); recreate with `labs-key.mjs new e2e-live` | `tools/e2e/cdp.mjs` |
 | `vapid-privada.txt` | backup of the push notifications' private key (the real one is a GitHub secret) | `vapid.mjs` |

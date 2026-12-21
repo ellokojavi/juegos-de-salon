@@ -79,10 +79,10 @@ Learned the hard way, so a new session does not repeat it:
   folders named after a script (whole), and the Chrome profiles of end-to-end runs inside any other folder
   (only the profiles: an agent's screenshots and notes stay). `--show` says what it would remove. They filled
   the Mac mini's disk on 2026-12-04; `cdp.mjs` also slims each profile when its Chrome closes.
-- **`inbox-watch`** ([`inbox-watch.mjs`](inbox-watch.mjs)), every 5 minutes: counts the emails in
+- **`inbox-watch`** ([`inbox-watch.mjs`](inbox-watch.mjs)), **a cloud task every hour since 2026-12-20** (D-646; `prompts/inbox-watch.md`, its own environment «juegos-inbox» with only `JUEGOS_INBOX_JSON`; before, every 5 minutes on the Mac): counts the emails in
   `buzon/` (D-318). With one, hands each email (on stdin) to a Haiku classifier with **no tools at all**
   (`--tools ""`, `--restricted`, no MCP servers, `--system-prompt` from `prompts/inbox-classify.md`), checks its JSON
-  verdict and carries it out with inbox.mjs, then uploads the reports right away so the issue appears at once. Until
+  verdict and carries it out with inbox.mjs; where the admin key is it uploads the reports at once, in the cloud the heartbeat does within 5 minutes. A skipped email stays in `buzon/` (marked `omitido`, its address masked) for the owner's `inbox.mjs skipped`, and is deleted at 90 days. It prints only ids and outcomes, never a word the model wrote about an email. Until
   2026-12-20 the classifier was an agent with Bash allowed only `inbox.mjs` (#838); a test in Claude's cloud showed an
   allow-list lets read-only commands through (`git status`, `cat`), so the email would have met them. An answer that
   is not a valid verdict leaves the email for the next run. `inbox-watch.test.mjs` checks the flags and the verdict.
