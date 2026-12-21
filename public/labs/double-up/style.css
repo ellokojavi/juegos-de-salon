@@ -97,6 +97,7 @@ body:has(#screen-play.active) .season-deco { display: none; }
   --gap: var(--s-8);
   position: relative; width: 100%; max-width: 26rem; aspect-ratio: 1; margin-inline: auto;
   border-radius: var(--r-14); background: var(--well); touch-action: none; user-select: none; -webkit-user-select: none;
+  container-type: inline-size;   /* the ghost finger travels in board widths */
 }
 .board-cells, .board-tiles { position: absolute; inset: var(--gap); }
 .board-cells { display: grid; grid-template: repeat(4, 1fr) / repeat(4, 1fr); gap: var(--gap); }
@@ -201,6 +202,17 @@ body:has(#screen-play.active) .season-deco { display: none; }
 .board.nudge { animation: board-nudge 180ms ease-out; }
 @keyframes board-nudge { 0%, 100% { translate: 0 0; } 40% { translate: var(--nx, 0) var(--ny, 0); } }
 
+/* A tight board: its edge pulses (two empty cells or fewer, two ways left at most) */
+.board.danger { box-shadow: 0 0 0 2px rgb(var(--pink-rgb) / 0.55); animation: board-danger 1.1s ease-in-out infinite; }
+@keyframes board-danger { 50% { box-shadow: 0 0 0 3px rgb(var(--pink-rgb) / 0.9), 0 0 18px rgb(var(--pink-rgb) / 0.5); } }
+/* The last move: the board dims under «Sin jugadas» before the result */
+.board.stuck .board-tiles { filter: saturate(0.5) brightness(0.65); transition: filter 400ms ease-out; }
+
+/* A first game: a finger slides across the board until the first move */
+.ghost-finger { position: absolute; left: 62%; top: 55%; z-index: 4; font-size: var(--fs-200); pointer-events: none;
+  filter: drop-shadow(0 4px 8px var(--tile-lip)); animation: ghost-swipe 2.2s ease-in-out infinite; }
+@keyframes ghost-swipe { 0%, 15% { translate: 0 0; opacity: 0; } 25% { opacity: 1; } 60% { translate: -38cqw 0; opacity: 1; } 75%, 100% { translate: -38cqw 0; opacity: 0; } }
+
 /* The board answers a big merge: a thump from 128, a shake from 512, a quake at 2048 */
 .board.thump { animation: board-thump 220ms ease-out; }
 .board.quake { animation: board-quake 360ms ease-out; }
@@ -233,4 +245,4 @@ body:has(#screen-play.active) .season-deco { display: none; }
 #score.bump { animation: score-bump 260ms ease-out; display: inline-block; }
 @keyframes score-bump { 0%, 100% { scale: 1; } 40% { scale: 1.3; color: var(--yellow); } }
 
-@media (prefers-reduced-motion: reduce) { .tile { transition: none; animation: none; } .board-fx, .combo { display: none; } }
+@media (prefers-reduced-motion: reduce) { .tile { transition: none; animation: none; } .board-fx, .combo { display: none; } .ghost-finger, .board.danger { animation: none; } }
