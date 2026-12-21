@@ -497,7 +497,7 @@ Where today's rule is and which decisions explain it: those in force that still 
 | [D-449](decisions/D-449.md) | ☕ Invítame a un café is a card over the page, not a page of its own (in the lab) | current |
 | [D-450](decisions/D-450.md) | A finished Cup's podium is saved within the hour of its close, even if nobody reopens the Cup | amended by D-499 |
 | [D-451](decisions/D-451.md) | The Claude rounds run from launchd on the Mac mini | amended by D-577, D-646 |
-| [D-452](decisions/D-452.md) | A skipped email stays visible: the round lists it, the owner can read it | current |
+| [D-452](decisions/D-452.md) | A skipped email stays visible: the round lists it, the owner can read it | amended by D-646 |
 | [D-453](decisions/D-453.md) | Toque y Fama's score, by deduction: tried in the lab, then published | current |
 | [D-454](decisions/D-454.md) | The splash campaigns are run from the panel | amended by D-461 |
 | [D-455](decisions/D-455.md) | A lab game may keep its own leaderboard, outside the Todoterreno | current |
