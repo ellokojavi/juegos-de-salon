@@ -178,8 +178,8 @@ ok(await b.active() === 'screen-play' && !(await b.evaluate('window.__doubleUp.s
 await b.evaluate(`window.__doubleUp.set(${keepToday0}); 1`);
 await sleep(300);
 
-// The game's own name: two merges of the same value in one swipe say «¡Doblete!», three «¡Triplete!»
-for (const [rows, word] of [[[[8,8,0,0],[8,8,0,0],[0,0,0,0],[0,0,2,0]], '¡Doblete!'], [[[8,8,0,0],[8,8,0,0],[8,8,0,0],[0,0,2,0]], '¡Triplete!']]) {
+// Two merges of the same value in one swipe say «¡Dos de un tiro!», three «¡Tres de un tiro!»
+for (const [rows, word] of [[[[8,8,0,0],[8,8,0,0],[0,0,0,0],[0,0,2,0]], '¡Dos de un tiro!'], [[[8,8,0,0],[8,8,0,0],[8,8,0,0],[0,0,2,0]], '¡Tres de un tiro!']]) {
   await b.until("document.querySelectorAll('#fx > *').length === 0", 4000);
   await b.evaluate(`(() => { let id = 1; const cells = ${JSON.stringify(rows)}.flat().map(v => v ? { id: id++, v } : null);
     window.__doubleUp.set({ seed: 'calls', cells, luck: 5, nextId: id, score: 100, moves: 20, top: 8, reached: false, over: false }); window.__doubleUp.swipe('left'); return 1; })()`);
