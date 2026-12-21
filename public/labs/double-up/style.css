@@ -20,7 +20,26 @@
 }
 
 .intro-hero .du-logo { width: 6rem; height: 6rem; margin: 0 auto; filter: drop-shadow(0 0 16px rgb(var(--cyan-rgb) / 0.4)); }
-.du-result { width: 4.5rem; height: 4.5rem; margin: 0 auto; }
+
+/* ---------- The result's final board (in the hero, in the icon's place) ---------- */
+.mini-board {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-4); width: 8.5rem; padding: var(--s-6); margin: 0 auto;
+  border-radius: var(--r-12); background: var(--well); container-type: inline-size;
+}
+.mini-board span { aspect-ratio: 1; border-radius: var(--r-8); background: var(--cell); display: grid; place-items: center;
+  font: 800 9cqw/1 var(--font-num); color: var(--tile-ink-dark); }
+.mini-board span[data-d="3"] { font-size: 7.5cqw; } .mini-board span[data-d="4"] { font-size: 6cqw; } .mini-board span[data-d="5"], .mini-board span[data-d="6"] { font-size: 4.6cqw; }
+.mini-board span[data-v="2"] { background: var(--tile-2); color: var(--tile-ink-light); }
+.mini-board span[data-v="4"] { background: var(--tile-4); color: var(--tile-ink-light); }
+.mini-board span[data-v="8"] { background: var(--tile-8); } .mini-board span[data-v="16"] { background: var(--tile-16); }
+.mini-board span[data-v="32"] { background: var(--tile-32); } .mini-board span[data-v="64"] { background: var(--tile-64); }
+.mini-board span[data-v="128"] { background: var(--tile-128); } .mini-board span[data-v="256"] { background: var(--tile-256); }
+.mini-board span[data-v="512"] { background: var(--tile-512); } .mini-board span[data-v="1024"] { background: var(--tile-1024); }
+.mini-board span[data-v="2048"] { background: var(--tile-2048); } .mini-board span[data-v="4096"] { background: var(--tile-4096); }
+.mini-board span[data-v="8192"] { background: var(--tile-8192); } .mini-board span[data-v="16384"] { background: var(--tile-16384); }
+.mini-board span[data-v="32768"] { background: var(--tile-32768); } .mini-board span[data-v="65536"] { background: var(--tile-65536); }
+.mini-board span[data-v="131072"] { background: var(--tile-131072); } .mini-board span[data-v="big"] { background: var(--tile-big); }
+.near { margin: 0; color: var(--cyan); font-weight: 700; }
 .du-icon { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.2em; margin-right: var(--s-6); }
 .how { margin: 0; padding-left: 1.3em; display: grid; gap: var(--s-6); }
 .credit { margin: 0; color: var(--muted); font-size: var(--fs-90); }
@@ -31,7 +50,7 @@
 
 /* ---------- The scores ---------- */
 .scores { display: flex; justify-content: center; gap: var(--s-10); }
-.score-box { min-width: 6.5em; padding: var(--s-6) var(--s-14); border-radius: var(--r-12); background: var(--well); text-align: center; display: grid; }
+.score-box { min-width: 6.5em; padding: var(--s-6) var(--s-14); border-radius: var(--r-12); background: var(--well); text-align: center; display: grid; align-content: start; }
 .score-box small { color: var(--muted); font-size: var(--fs-75); text-transform: uppercase; letter-spacing: .06em; }
 .score-box b { font-family: var(--font-num); font-size: var(--fs-140); line-height: 1.1; }
 /* The record chased: «faltan N» under it; beaten, the box turns gold and flashes once */
@@ -40,6 +59,13 @@
 .score-box.beaten small, .score-box.beaten b { color: var(--yellow); }
 .score-box.flash { animation: best-flash 700ms ease-out; }
 @keyframes best-flash { 0% { scale: 1; } 30% { scale: 1.18; } 100% { scale: 1; } }
+
+/* A short phone (320×568): the play screen fits without scrolling once the chase line and the ladder are in */
+@media (max-height: 640px) {
+  #screen-play { gap: var(--s-8); }
+  .score-box { padding-block: var(--s-4); }
+  #screen-play .board { max-width: min(26rem, calc(100svh - 300px)); }
+}
 
 /* The slot under the board: the hint until the first move, then the ladder, in the same room (nothing jumps) */
 .play-note { display: grid; min-height: 1.75rem; align-items: center; }

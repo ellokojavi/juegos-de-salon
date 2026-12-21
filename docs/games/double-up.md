@@ -15,7 +15,7 @@ whose tiles double, 2 4 8 16, in the game's tile colours. It shows on the cover,
 
 - **Where:** `/labs/double-up/`, behind the lab's door (D-281, D-395), `noindex`, its card in /labs/'s
   🎲 Juegos en prueba. Not in `GAMES` while it is in the lab (only a `LAB_NAMES` entry in `games.js`, so its signals have a name in the panel). Id `double-up` in the usage signal and in
-  `localStorage` (`juegos-de-salon:double-up:session`, `…:record-solo`). Its facts are in `game.json`.
+  `localStorage` (`juegos-de-salon:double-up:session`, `…:record-solo`, which keeps the best score and, since 2026-12-20, the highest tile ever made on the phone, for «🌟 ¡Tu primera ficha de 256!», said once per value from 128 up). Its facts are in `game.json`.
 - **For whom:** one player. In es, en and pt.
 
 ## Reglas
@@ -59,8 +59,8 @@ game already plays them.
 ## Flujo
 
 Intro (stage-less cover per C-22: icon and title, tagline, the 2048 credit, one yellow «Empezar» with the game's
-drawing, «📖 Instrucciones · 👤 Entrar», the ranking, the footer) → play (points and best, the board, the swipe hint, 🏳️ Terminar) → result
-(the verdict, the score big, the highest tile, the moves and the time; the offer to save the score; 🔁 Otra
+drawing, «📖 Instrucciones · 👤 Entrar», the ranking, the footer) → play (points and best, with «faltan N» under the record while the game is behind it and the box gold once it falls; the board; one slot under it with the swipe hint until the first move, then the ladder of tiles: a square per value lit to the game's highest tile, the next one outlined, «→ 512»; 🏳️ Terminar) → result
+(the final board, small, in the icon's place; the verdict by the tile reached, «¡Llegaste a 256!» (below a 16, how it ended); the score big; how it ended, the moves and the time played (only while the page shows, a pause between moves counting 30 s at most); «¡Nuevo récord!» or, at half the record or more, «🔥 A N puntos de tu récord.»; the offer to save the score; 🔁 Otra
 partida, the share with the final board as squares; the exits from
 `fin.js`; the ranking).
 
@@ -94,7 +94,8 @@ flag. One PR each, in this order; ✅ marks what is merged.
 3. **A goal in every game**: the ladder of tiles over the board (the next one outlined), «¡Tu primer 256!» the first
    time ever, the record chase in the Récord box and its flash when it falls.
 4. **A result that asks for one more**: the verdict by the tile reached, the final board, how far from the record,
-   the time counted only while playing, the score and the tile in the share text.
+   the time counted only while playing. (The share text keeps only the header and the challenge, D-171: the score
+   is in the image.)
 5. **The worst moments**: «Empezar» over a game left halfway asks first; the last move holds on the board before
    the result; a full board warns; a first game shows the swipe once.
 6. **Musical merges**: each tile its note (2 → 2048 up a scale), a combo an arpeggio, the explosion only from 512.
