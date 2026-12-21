@@ -808,7 +808,7 @@ function bloqueAvisos(rango, now) {
 function casillaCelda(c) {
   const x2 = c.x2 ? el('small', { class: 'x2', title: c.comodin ? 'Wildcard day: counts double' : 'The final counts double' }, c.comodin ? '🃏 ×2' : '×2') : null;
   switch (c.tipo) {
-    case 'jugo': return el('td', { class: 'c-jugo', title: `${c.own || `${c.s}/100`} in ${duracion(c.ms)}${c.pts !== null ? `, ${c.pts} points in the standings` : ''}` },
+    case 'jugo': return el('td', { class: 'c-jugo', title: `${c.own && c.own !== `${c.s}/100` && c.own.replace(/\D/g, '') !== String(c.s) ? `${c.own} (${c.s} in La Copa)` : `${c.s}/100`} in ${duracion(c.ms)}${c.pts !== null ? `, ${c.pts} points in the standings` : ''}` },
       el('b', {}, c.s), el('small', {}, duracion(c.ms)), c.pts !== null ? el('small', {}, `+${c.pts}`) : null, x2);
     case 'jugando': return el('td', { class: 'c-jugando', title: `Playing it: started at ${horaLabel(c.desde)}` }, '● playing', x2);
     case 'sin-terminar': return el('td', { class: 'c-sin', title: `Started at ${horaLabel(c.desde)} and did not finish` }, 'unfinished', x2);
