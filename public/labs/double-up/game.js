@@ -546,7 +546,8 @@ function renderResult(how, ms) {
       // Below a 16 there is nothing to boast of: the title says how it ended, and the line does not say it again (U-8)
       el('div', { class: 'display display--md', id: 'result-title' }, boast ? fmt(T.verdict, { n: E.maxTile(s) }) : T.over[how].replace(/\.$/, '')),
       el('div', { class: 'score-big', id: 'result-score' }, String(s.score)),
-      el('p', { class: 'muted', style: 'margin:0' }, boast ? `${T.over[how]} ` : '', fmt(T.movesTime[s.moves === 1 ? 0 : 1], { n: s.moves, t: mmss(ms) })),
+      // «60 jugadas.» is what the moves line says already: the 60's ending is not said twice (U-8)
+      el('p', { class: 'muted', style: 'margin:0' }, boast && how !== 'limit' ? `${T.over[how]} ` : '', fmt(T.movesTime[s.moves === 1 ? 0 : 1], { n: s.moves, t: mmss(ms) })),
       P.newBest ? el('p', { class: 'lead', id: 'new-best', style: 'margin:0' }, T.newBest)
         : near ? el('p', { class: 'near', id: 'near-best' }, fmt(T.short, { n: gap })) : null),
     // Every game counts in the ranking: the offer to save it, or how it went, above the actions (C-22)

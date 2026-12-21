@@ -233,6 +233,7 @@ const sixtyMoves = await b.evaluate('window.__doubleUp.state().moves');
 ok(sixtyMoves <= 60, `the 60 never goes past 60 moves (${sixtyMoves})`);
 await b.until("document.getElementById('screen-result').classList.contains('active')", 5000);
 ok(await b.evaluate("/Doblete en 60/.test(document.querySelector('#screen-result .rk-ranking, #screen-result').textContent) && document.getElementById('btn-again').textContent === '♾ Partida libre'"), 'its result shows the 60\'s ranking and offers a free game');
+ok(await b.evaluate("!/60 jugadas\\. 60 jugadas/.test(document.querySelector('.result-hero p.muted').textContent)"), 'the 60\'s result says «60 jugadas» once');
 failures += await checkResult(b, 'double-up');
 const day = await b.evaluate("JSON.parse(localStorage.getItem('juegos-de-salon:double-up:record-solo')).day60");
 await b.go(SITE + '/labs/double-up/'); await sleep(300);
