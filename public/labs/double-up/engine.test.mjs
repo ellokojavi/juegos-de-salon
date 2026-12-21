@@ -1,6 +1,6 @@
 // Run: node public/labs/double-up/engine.test.mjs
 import assert from 'node:assert/strict';
-import { newGame, move, lines, canMove, maxTile, hash, card, SIZE, GOAL } from './engine.js';
+import { newGame, move, lines, canMove, maxTile, hash, card, movesLeft, endedBy, SIZE, GOAL, SIXTY } from './engine.js';
 
 /** A state from rows of values (0 = empty), with ids 1, 2… in reading order. */
 function board(rows, extra = {}) {
@@ -93,3 +93,15 @@ assert.deepEqual(move(mid, 'up').state, move(move(newGame('y'), 'left').state, '
 assert.equal(card(stuck).split('\n').length, SIZE);
 
 console.log('✓ double-up engine');
+
+// «Doblete en 60»: a game with a limit ends on its 60th move, even with room left, and says why
+{
+  let s = newGame('sixty', SIXTY);
+  assert.equal(movesLeft(s), 60);
+  for (let i = 0; i < 400 && !s.over; i++) for (const d of ['left', 'down', 'right', 'up']) { const r = move(s, d); if (r.moved) { s = r.state; break; } }
+  assert.equal(s.over, true);
+  assert.ok(s.moves <= 60, 'never more than 60 moves');
+  if (s.moves === 60) { assert.equal(endedBy(s), 'limit'); assert.equal(movesLeft(s), 0); }
+  assert.equal(movesLeft(newGame('free')), Infinity, 'a free game has no limit');
+  assert.equal(newGame('x', 60).cells.map(t => t?.v).join(), newGame('x').cells.map(t => t?.v).join(), 'the limit does not change the deal');
+}
