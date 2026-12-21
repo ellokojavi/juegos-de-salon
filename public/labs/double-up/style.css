@@ -6,9 +6,14 @@
    ========================================================== */
 
 :root {
-  --tile-2: #3b2a6b;  --tile-4: #4a2f8f;  --tile-8: #2ee6d6;  --tile-16: #26c6a0;
+  /* 2 and 4 stand out from an empty cell (3:1 and 4:1, they were 1.4 and 1.7), 16 is a green apart from 8's teal,
+     and past 2048 the ramp goes round again in pale neon with a gold rim instead of turning white (2026-12-20) */
+  --tile-2: #6a5bc2;  --tile-4: #8a62ee;  --tile-8: #2ee6d6;  --tile-16: #1fb383;
   --tile-32: #9dff3a; --tile-64: #ffd23f; --tile-128: #ff8a3d; --tile-256: #ff5c6c;
   --tile-512: #ff2e88; --tile-1024: #c45bff; --tile-2048: #fff3a8; --tile-big: #ffffff;
+  --tile-4096: #7cf5ff; --tile-8192: #b8ff6b; --tile-16384: #ffe27a; --tile-32768: #ffb27a; --tile-65536: #ff9aa8; --tile-131072: #e2a8ff;
+  --tile-rim: #ffd23f;
+  --tile-lip: rgb(0 0 0 / 0.22); --tile-shine: rgb(255 255 255 / 0.25);   /* a tile's depth, as the buttons' */
   --tile-ink-light: #f4ecff; --tile-ink-dark: #1a0f33;
   --cell: #241544;
   --plaque: rgba(26, 15, 51, 0.94);
@@ -29,7 +34,13 @@
 .score-box { min-width: 6.5em; padding: var(--s-6) var(--s-14); border-radius: var(--r-12); background: var(--well); text-align: center; display: grid; }
 .score-box small { color: var(--muted); font-size: var(--fs-75); text-transform: uppercase; letter-spacing: .06em; }
 .score-box b { font-family: var(--font-num); font-size: var(--fs-140); line-height: 1.1; }
-.swipe-hint { margin: 0; font-size: var(--fs-90); }
+.swipe-hint { margin: 0; font-size: var(--fs-90); transition: opacity 300ms ease-out; }
+/* The hint says how to move until the first move, then leaves its room (so nothing below jumps) */
+.swipe-hint.gone { opacity: 0; }
+/* The whole play screen takes the swipe, not only the board: the thumb rests below it */
+#screen-play { touch-action: none; user-select: none; -webkit-user-select: none; }
+/* The season's touches (snow, leaves) never fall over a board in play: they crossed the numbers */
+body:has(#screen-play.active) .season-deco { display: none; }
 
 /* ---------- The board ---------- */
 /* Its layers are .board-cells, .board-tiles and .board-fx, never bare .tiles: the site footer's row is
@@ -54,6 +65,9 @@
   display: grid; place-items: center; border-radius: var(--r-10);
   font-family: var(--font-num); font-weight: 800; font-size: 11cqw; line-height: 1;
   color: var(--tile-ink-dark); background: var(--tile-big);
+  /* A piece, not a sticker: a darker lip under it and a light edge on top, as the site's buttons; --glow adds the big tiles' halo */
+  --glow: 0 0 0 transparent;
+  box-shadow: inset 0 -0.3rem 0 var(--tile-lip), inset 0 0.12rem 0 var(--tile-shine), var(--glow);
 }
 .tile[data-d="3"] { font-size: 9cqw; }
 .tile[data-d="4"] { font-size: 7cqw; }
@@ -67,14 +81,25 @@
 .tile[data-v="16"] { background: var(--tile-16); }
 .tile[data-v="32"] { background: var(--tile-32); }
 .tile[data-v="64"] { background: var(--tile-64); }
-.tile[data-v="128"] { background: var(--tile-128); box-shadow: 0 0 12px var(--tile-128); }
-.tile[data-v="256"] { background: var(--tile-256); box-shadow: 0 0 14px var(--tile-256); }
-.tile[data-v="512"] { background: var(--tile-512); color: var(--tile-ink-light); box-shadow: 0 0 16px var(--tile-512); }
-.tile[data-v="1024"] { background: var(--tile-1024); color: var(--tile-ink-light); box-shadow: 0 0 18px var(--tile-1024); }
-.tile[data-v="2048"] { background: var(--tile-2048); box-shadow: 0 0 24px var(--tile-64); }
+.tile[data-v="128"] { background: var(--tile-128); --glow: 0 0 12px var(--tile-128); }
+.tile[data-v="256"] { background: var(--tile-256); --glow: 0 0 14px var(--tile-256); }
+.tile[data-v="512"] { background: var(--tile-512); --glow: 0 0 16px var(--tile-512); }
+.tile[data-v="1024"] { background: var(--tile-1024); --glow: 0 0 18px var(--tile-1024); }
+.tile[data-v="2048"] { background: var(--tile-2048); --glow: 0 0 24px var(--tile-64); }
+/* Past 2048: the second lap, each with the gold rim */
+.tile[data-v="4096"] { background: var(--tile-4096); }
+.tile[data-v="8192"] { background: var(--tile-8192); }
+.tile[data-v="16384"] { background: var(--tile-16384); }
+.tile[data-v="32768"] { background: var(--tile-32768); }
+.tile[data-v="65536"] { background: var(--tile-65536); }
+.tile[data-v="131072"] { background: var(--tile-131072); }
+.tile:is([data-v="4096"], [data-v="8192"], [data-v="16384"], [data-v="32768"], [data-v="65536"], [data-v="131072"]) {
+  outline: 3px solid var(--tile-rim); outline-offset: -3px; --glow: 0 0 24px var(--tile-rim);
+}
 
-.tile[data-v="2048"], .tile[data-v="big"] { animation: tile-glow 1.6s ease-in-out infinite alternate; }
-.tile[data-v="big"] { background: var(--tile-big); box-shadow: 0 0 24px var(--tile-1024); }
+.tile[data-v="2048"], .tile[data-v="big"], .tile[data-v="4096"], .tile[data-v="8192"], .tile[data-v="16384"],
+.tile[data-v="32768"], .tile[data-v="65536"], .tile[data-v="131072"] { animation: tile-glow 1.6s ease-in-out infinite alternate; }
+.tile[data-v="big"] { background: var(--tile-big); --glow: 0 0 24px var(--tile-1024); }
 
 /* ---------- The merge (the owner, 2026-12-18): squash, flash, ring, sparks, «+N», the board's thump ---------- */
 /* The merged tile lands like jelly: squashed, stretched, then still, with a white flash that fades */
@@ -122,6 +147,11 @@
 }
 .board-fx { container-type: size; }
 @keyframes fx-plus { 0% { opacity: 0; transform: translateY(60%) scale(.6); } 20% { opacity: 1; transform: translateY(0) scale(1.15); } 100% { opacity: 0; transform: translateY(-120%) scale(1); } }
+
+/* A swipe that moves nothing: the board leans that way and back, so the eye sees it was felt (a vibration alone
+   is silent on iPhones) */
+.board.nudge { animation: board-nudge 180ms ease-out; }
+@keyframes board-nudge { 0%, 100% { translate: 0 0; } 40% { translate: var(--nx, 0) var(--ny, 0); } }
 
 /* The board answers a big merge: a thump from 128, a shake from 512, a quake at 2048 */
 .board.thump { animation: board-thump 220ms ease-out; }

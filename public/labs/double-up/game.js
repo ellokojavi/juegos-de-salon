@@ -127,7 +127,8 @@ let pending = null;
 const flush = () => { if (pending) { clearTimeout(pending.timer); const f = pending.run; pending = null; f(); } };
 
 function tileEl(t, at, cls = '') {
-  const node = el('div', { class: `tile ${cls}`.trim(), 'data-v': t.v > E.GOAL ? 'big' : String(t.v), 'data-d': String(String(t.v).length) }, String(t.v));
+  // Every value up to 131072 (the 4×4 board's ceiling) has its own colour; 'big' is only a guard
+  const node = el('div', { class: `tile ${cls}`.trim(), 'data-v': t.v > 131072 ? 'big' : String(t.v), 'data-d': String(String(t.v).length) }, String(t.v));
   place(node, at);
   return node;
 }
@@ -171,6 +172,9 @@ function renderPlay(fresh = false) {
   }
   drawAll();
   drawScores();
+  // The hint until the first move of each game, in the words of this device: a finger, or the keys
+  $('.swipe-hint').textContent = matchMedia('(pointer: coarse)').matches ? T.swipeHint : T.keysHint;
+  $('.swipe-hint').classList.toggle('gone', P.state.moves > 0);
   showScreen('screen-play');
 }
 
@@ -233,7 +237,8 @@ function swipe(dir) {
   if (!P.state || P.ended || $('#screen-play').classList.contains('active') === false) return false;
   flush();
   const r = E.move(P.state, dir);
-  if (!r.moved) { vibrate(8); return false; }
+  if (!r.moved) { vibrate(8); nudge(dir); return false; }
+  $('.swipe-hint').classList.add('gone');
   const reachedBefore = P.state.reached;
   P.state = r.state;
   save();
@@ -267,20 +272,49 @@ function swipe(dir) {
   return true;
 }
 
-/** Swipes on the board and the arrow keys. */
+/** A swipe that moved nothing leans the board that way and back. */
+const NUDGE = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+function nudge(dir) {
+  if (QUIET) return;
+  const b = $('#board'), [x, y] = NUDGE[dir];
+  b.style.setProperty('--nx', `${x * 5}px`); b.style.setProperty('--ny', `${y * 5}px`);
+  replay(b, 'nudge');
+}
+
+/** How a finger's path reads (exported for the tests through the hook): a direction once it has travelled far enough
+ *  along one axis, null while it is short or too near the diagonal (a slanted swipe used to pick the axis 1 px longer,
+ *  and a wrong move here cannot be taken back). */
+const TRAVEL = 22, SLANT = 1.4;   // px, and how much longer the main axis must be (about 10° off the diagonal)
+function readSwipe(dx, dy, lifted = false) {
+  const ax = Math.abs(dx), ay = Math.abs(dy), big = Math.max(ax, ay), small = Math.min(ax, ay);
+  if (big < TRAVEL) return null;
+  if (big < small * SLANT) return lifted && big >= TRAVEL * 3 && big > small * 1.15 ? (ax > ay ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')) : null;
+  return ax > ay ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+}
+
+/** Swipes anywhere on the play screen (not on its buttons), read while the finger travels, and the arrow keys. */
 function bindInput() {
-  const board = $('#board');
+  const area = $('#screen-play');
   let from = null;
-  board.addEventListener('pointerdown', e => { from = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
+  area.addEventListener('pointerdown', e => {
+    if (e.target.closest('button, a')) return;
+    from = { x: e.clientX, y: e.clientY, id: e.pointerId, done: false };
+  });
+  // The move happens as soon as the path is clear, without waiting for the finger to lift
+  area.addEventListener('pointermove', e => {
+    if (!from || from.done || e.pointerId !== from.id) return;
+    const dir = readSwipe(e.clientX - from.x, e.clientY - from.y);
+    if (dir) { from.done = true; swipe(dir); }
+  });
   const end = e => {
     if (!from || e.pointerId !== from.id) return;
-    const dx = e.clientX - from.x, dy = e.clientY - from.y;
-    from = null;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
-    swipe(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+    const f = from; from = null;
+    if (f.done) return;
+    const dir = readSwipe(e.clientX - f.x, e.clientY - f.y, true);
+    if (dir) swipe(dir);
   };
-  board.addEventListener('pointerup', end);
-  board.addEventListener('pointercancel', () => { from = null; });
+  area.addEventListener('pointerup', end);
+  area.addEventListener('pointercancel', () => { from = null; });
   const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', a: 'left', d: 'right', w: 'up', s: 'down' };
   addEventListener('keydown', e => {
     const dir = KEYS[e.key];
@@ -356,5 +390,5 @@ function init() {
 
 // The hook for the end-to-end tests (C-14): the state, a swipe, and the end of the game
 // `set` lays out a given board (the scripts shoot a merge of 1024s without playing to it)
-window.__doubleUp = { state: () => P.state, mode: () => P.mode, swipe, finish, start, set: s => { flush(); P.state = s; save(); drawAll(); drawScores(); } };
+window.__doubleUp = { state: () => P.state, mode: () => P.mode, swipe, finish, start, readSwipe, set: s => { flush(); P.state = s; save(); drawAll(); drawScores(); } };
 init();

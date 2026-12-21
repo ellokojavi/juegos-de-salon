@@ -20,7 +20,7 @@ whose tiles double, 2 4 8 16, in the game's tile colours. It shows on the cover,
 
 ## Reglas
 
-A 4×4 board starts with two tiles. A swipe (or an arrow key) slides every tile that way as far as it goes; two
+A 4×4 board starts with two tiles. A swipe (read while the finger travels: 22 px along one axis, and not within about 10° of the diagonal; or an arrow key) slides every tile that way as far as it goes; two
 equal tiles that meet become one with their sum, and each tile merges once per swipe (2 2 2 2 → 4 4). Every
 swipe that changes the board adds a 2 (a 4 one time in ten) in an empty cell; a swipe that changes nothing adds
 nothing. The score adds the value of every tile made. Reaching 2048 is celebrated and the game goes on. The
@@ -76,7 +76,37 @@ asks first and can start over (`backGuard().restartWith`, D-628).
 - `tools/e2e/double-up/game.mjs`: plays today's board to its end, a free game ended by hand, swipes with pointer
   events and keys, resumes after a reload, and measures the result (`checkResult`);
   `node tools/e2e/conformance.mjs labs/double-up` checks the canons; `landing-fold.mjs --only double-up` the cover.
-- Test hook: `window.__doubleUp` (`state`, `mode`, `swipe`, `finish`, `start`, `set` a given board).
+- Test hook: `window.__doubleUp` (`state`, `mode`, `swipe`, `finish`, `start`, `readSwipe` the finger's path read as a direction, `set` a given board).
+
+## Roadmap (the evaluation of 2026-12-20)
+
+A deep evaluation found a faithful 2048 with a great merge effect but nothing to aim at before a 2048 that 900
+simulated games never reached (medians 128–256), and no reason to come back. The owner approved the whole plan,
+with the rationed undo and «Doblete en 60» (2026-12-20). Everything stays inside Doblete in the lab: no new lab
+flag. One PR each, in this order; ✅ marks what is merged.
+
+1. **The plaque after a combo** (#2388): the 2048 message was invisible after any «Combo ×3».
+2. **The board reads, the finger is fast**: 2 and 4 stand out from an empty cell, 16 apart from 8, dark ink on 512
+   and 1024, a second lap of colours past 2048 with a gold rim, tiles with a lip; the hint only until the first
+   move, in the device's words; the swipe read while the finger travels, anywhere on the play screen, never on a
+   slant; a blocked swipe leans the board; no season touch over a board in play; the tagline promises what
+   everyone gets («¿Hasta dónde llegas?»).
+3. **A goal in every game**: the ladder of tiles over the board (the next one outlined), «¡Tu primer 256!» the first
+   time ever, the record chase in the Récord box and its flash when it falls.
+4. **A result that asks for one more**: the verdict by the tile reached, the final board, how far from the record,
+   the time counted only while playing, the score and the tile in the share text.
+5. **The worst moments**: «Empezar» over a game left halfway asks first; the last move holds on the board before
+   the result; a full board warns; a first game shows the swipe once.
+6. **Musical merges**: each tile its note (2 → 2048 up a scale), a combo an arpeggio, the explosion only from 512.
+7. **Doblete en 60** (approved): sixty moves on the day's board, the same for everyone, its own ranking; the endless
+   game stays as «Partida libre». Uno al día's `?today` and La Copa's `?seed=` play the 60.
+8. **Undo, rationed** (approved): in «Partida libre» only, two per game and one more at each new tile from 128.
+9. **«¡Doblete!»**: two merges of the same value in one swipe say «¡Doblete!», three «¡Triplete!».
+10. **A cover that plays itself**: the stage of C-22, a small board doubling its way up, silent and still under
+    reduced motion.
+
+Left for the owner: ranking «Partida libre» by the highest tile, a personal stats panel (C-22 allows nothing more
+on a cover), and a two-phone duel (rooms are a new feature).
 
 ## Excepciones a los cánones
 

@@ -11,12 +11,12 @@ export const ORIGINAL = { name: '2048', author: 'Gabriele Cirulli', url: 'https:
 const ES = {
   ui: {
     docTitle: 'Doblete 🔢 · Juegos de Salón', gameChip: 'Doblete', menu: '‹ Laboratorio',
-    title: 'Doblete', lead: 'Desliza las fichas y junta las iguales hasta llegar a 2048.',
+    title: 'Doblete', lead: 'Junta fichas iguales para doblarlas. ¿Hasta dónde llegas?',
     credit: 'Inspirado en {game}, de {author}.',
     howTitle: '📖 Cómo se juega',
     start: 'Empezar', startToday: 'Jugar hoy', shared: '📅 El tablero de hoy es el mismo para todos.', sharedSeed: '🔗 Todos juegan este mismo tablero.',
     score: 'Puntos', best: 'Récord',
-    swipeHint: 'Desliza el dedo sobre el tablero, o usa las flechas.',
+    swipeHint: 'Desliza el dedo en cualquier dirección.', keysHint: 'Usa las flechas del teclado, o arrastra en la pantalla.',
     reached: '🎉 ¡Llegaste a 2048!', reachedMore: 'Sigue jugando para sumar más.',
     giveUp: '🏳️ Terminar', giveUpSure: '🏳️ ¿Terminar aquí?',
     resumeTitle: '⏯ Hay una partida a medias', resume: 'Continuar', delete: 'Borrar',
@@ -25,21 +25,21 @@ const ES = {
     again: '🔁 Otra partida',
   },
   como: [
-    '🎯 Junta fichas iguales hasta formar una de 2048.',
+    '🎯 Dobla fichas sin parar. ¿Llegarás a 2048?',
     '👆 Desliza: todas las fichas van hacia ese lado y dos iguales que chocan se vuelven una (2 y 2 hacen 4).',
-    '🧱 Cada jugada trae una ficha nueva. La partida termina cuando el tablero se llena sin jugadas. Cada ficha que formas suma sus puntos.',
+    '🧱 Cada jugada trae una ficha nueva. La partida termina con el tablero lleno y sin jugadas. Cada ficha que formas suma sus puntos.',
   ],
 };
 
 const EN = {
   ui: {
     docTitle: 'Double Up 🔢 · Parlor Games', gameChip: 'Double Up', menu: '‹ Lab',
-    title: 'Double Up', lead: 'Slide the tiles and merge matching ones until you reach 2048.',
+    title: 'Double Up', lead: 'Merge matching tiles to double them. How far can you go?',
     credit: 'Inspired by {game}, by {author}.',
     howTitle: '📖 How to play',
     start: 'Start', startToday: 'Play today', shared: '📅 Today\'s board is the same for everyone.', sharedSeed: '🔗 Everyone plays this same board.',
     score: 'Points', best: 'Best',
-    swipeHint: 'Swipe across the board, or use the arrow keys.',
+    swipeHint: 'Swipe your finger in any direction.', keysHint: 'Use the arrow keys, or drag across the screen.',
     reached: '🎉 You reached 2048!', reachedMore: 'Keep playing to score more.',
     giveUp: '🏳️ End game', giveUpSure: '🏳️ End it here?',
     resumeTitle: '⏯ There is a game in progress', resume: 'Continue', delete: 'Delete',
@@ -48,7 +48,7 @@ const EN = {
     again: '🔁 Another game',
   },
   como: [
-    '🎯 Merge matching tiles until you make a 2048.',
+    '🎯 Keep doubling tiles. Can you reach 2048?',
     '👆 Swipe: every tile slides that way, and two matching tiles that meet merge into one (2 and 2 make 4).',
     '🧱 Every move brings a new tile. The game ends when the board fills up with no moves left. Each tile you make adds its points.',
   ],
@@ -57,12 +57,12 @@ const EN = {
 const PT = {
   ui: {
     docTitle: 'Dobradinha 🔢 · Jogos de Salão', gameChip: 'Dobradinha', menu: '‹ Laboratório',
-    title: 'Dobradinha', lead: 'Deslize as peças e junte as iguais até chegar a 2048.',
+    title: 'Dobradinha', lead: 'Junte peças iguais para dobrá-las. Até onde você chega?',
     credit: 'Inspirado em {game}, de {author}.',
     howTitle: '📖 Como se joga',
     start: 'Começar', startToday: 'Jogar hoje', shared: '📅 O tabuleiro de hoje é o mesmo para todos.', sharedSeed: '🔗 Todos jogam este mesmo tabuleiro.',
     score: 'Pontos', best: 'Recorde',
-    swipeHint: 'Deslize o dedo sobre o tabuleiro, ou use as setas.',
+    swipeHint: 'Deslize o dedo em qualquer direção.', keysHint: 'Use as setas do teclado, ou arraste na tela.',
     reached: '🎉 Você chegou a 2048!', reachedMore: 'Continue jogando para somar mais.',
     giveUp: '🏳️ Encerrar', giveUpSure: '🏳️ Encerrar aqui?',
     resumeTitle: '⏯ Há uma partida pela metade', resume: 'Continuar', delete: 'Apagar',
@@ -71,7 +71,7 @@ const PT = {
     again: '🔁 Outra partida',
   },
   como: [
-    '🎯 Junte peças iguais até formar uma de 2048.',
+    '🎯 Dobre peças sem parar. Você chega a 2048?',
     '👆 Deslize: todas as peças vão para esse lado, e duas iguais que se encontram viram uma (2 e 2 dão 4).',
     '🧱 Cada jogada traz uma peça nova. A partida termina quando o tabuleiro enche sem jogadas. Cada peça que você forma soma seus pontos.',
   ],
