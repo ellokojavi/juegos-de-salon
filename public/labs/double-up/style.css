@@ -58,6 +58,8 @@
 .tile[data-d="3"] { font-size: 9cqw; }
 .tile[data-d="4"] { font-size: 7cqw; }
 .tile[data-d="5"] { font-size: 5.6cqw; }
+/* Six digits (131072, the board's ceiling) still fit the tile */
+.tile[data-d="6"] { font-size: 4.6cqw; }
 .tile.under { z-index: 0; }
 .tile[data-v="2"] { background: var(--tile-2); color: var(--tile-ink-light); }
 .tile[data-v="4"] { background: var(--tile-4); color: var(--tile-ink-light); }

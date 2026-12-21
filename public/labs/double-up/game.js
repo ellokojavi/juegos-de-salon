@@ -207,6 +207,12 @@ function fuseFx(m, tile) {
 function replay(node, cls) {
   node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls);
 }
+/** The combo and the 2048 plaque share #combo and one keyframe: with the other's class left on, the browser saw the
+ *  same animation name and never restarted it, so the plaque stayed invisible after any combo (and combos after it). */
+function announce(cls) {
+  const c = $('#combo');
+  c.classList.remove('show', 'show-long'); void c.offsetWidth; c.classList.add(cls);
+}
 
 function swipeFx(r) {
   if (QUIET || !r.merges.length) return;
@@ -216,9 +222,8 @@ function swipeFx(r) {
   else if (top >= 512) replay($('#board'), 'quake');
   else if (top >= 128) replay($('#board'), 'thump');
   if (r.merges.length >= 3 && !r.merges.some(m => m.v === GOAL_FX)) {
-    const c = $('#combo');
-    c.textContent = fmt(T.combo, { n: r.merges.length });
-    replay(c, 'show');
+    $('#combo').textContent = fmt(T.combo, { n: r.merges.length });
+    announce('show');
   }
 }
 const GOAL_FX = 2048;
@@ -252,7 +257,7 @@ function swipe(dir) {
       // 2048 for the first time: the celebration over the board, which does not move (the game goes on)
       if (P.state.reached && !reachedBefore) {
         SFX.win(); vibrate([40, 30, 40, 30, 120]); confetti({ count: 60, duration: 1800 });   // light: the plaque stays readable
-        const c = $('#combo'); c.replaceChildren(el('b', {}, T.reached), el('small', {}, T.reachedMore)); replay(c, 'show-long');
+        $('#combo').replaceChildren(el('b', {}, T.reached), el('small', {}, T.reachedMore)); announce('show-long');
       }
       if (E.isOver(P.state)) setTimeout(() => finish('stuck'), QUIET ? 0 : 600);
     },
