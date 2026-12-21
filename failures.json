@@ -9419,6 +9419,19 @@
       "date": "2026-12-18T14:49:45.225Z",
       "fix": null,
       "flaky": true
+    },
+    {
+      "run": 50714520309,
+      "check": "end-to-end",
+      "pr": 2388,
+      "branch": "double-up-plaque-after-combo",
+      "commit": "45a1cd708b19202b6d0a6c8a68a36d3c8c254915",
+      "test": "conformance.mjs:double-up",
+      "error": "✗ labs/double-up · footer: the sunset reaches the bottom edge, also with the browser's bar hidden (56 px) (56 px under the footer in another color (rgb 132,65,111 against the footer's 97,31,84))",
+      "signature": "e0fc082e7f",
+      "date": "2026-12-21T02:35:35.769Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
