@@ -19,7 +19,14 @@
   --plaque: rgba(26, 15, 51, 0.94);
 }
 
-.intro-hero .du-logo { width: 6rem; height: 6rem; margin: 0 auto; filter: drop-shadow(0 0 16px rgb(var(--cyan-rgb) / 0.4)); }
+/* The cover's stage: the game's own board and tiles, small, playing itself (C-22); the icon beside the title */
+.du-demo { --gap: var(--s-4); position: relative; width: 10rem; max-width: 100%; aspect-ratio: 1; margin: 0 auto;
+  border-radius: var(--r-12); background: var(--well); pointer-events: none; filter: drop-shadow(0 0 16px rgb(var(--cyan-rgb) / 0.35)); }
+.du-demo .board-cells span { border-radius: var(--r-8); }
+.du-demo .tile { border-radius: var(--r-8); transition-duration: 220ms; }
+.du-title-row { display: flex; align-items: center; justify-content: center; gap: var(--s-10); }
+.du-title-row h1 { margin: 0; }
+.du-title-icon { width: 2.75rem; height: 2.75rem; flex: none; }
 
 /* ---------- The result's final board (in the hero, in the icon's place) ---------- */
 .mini-board {

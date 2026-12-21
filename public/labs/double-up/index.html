@@ -65,8 +65,10 @@
     <!-- ============ INTRO ============ -->
     <section class="screen stack active" id="screen-intro">
       <div class="intro-hero">
-        <img class="icon du-logo" src="icon.svg" alt="" width="96" height="96">
-        <h1 class="display display--xl rainbow" data-i18n="title">Doblete</h1>
+        <!-- The stage (C-22): a small board playing itself with the game's own tiles; silent, never tapped, still
+             under reduced motion. The icon goes beside the title under it -->
+        <div class="demo du-demo" aria-hidden="true"><div class="board-cells"></div><div class="board-tiles" id="demo-tiles"></div></div>
+        <div class="du-title-row"><img class="du-title-icon" src="icon.svg" alt="" width="44" height="44"><h1 class="display display--xl rainbow" data-i18n="title">Doblete</h1></div>
         <p class="lead" data-i18n="lead"></p>
         <!-- The game it comes from, with its link (the owner, 2026-12-18) -->
         <p class="muted credit" id="credit"></p>

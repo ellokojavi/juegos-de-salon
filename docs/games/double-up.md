@@ -62,7 +62,7 @@ game already plays them.
 
 ## Flujo
 
-Intro (stage-less cover per C-22: icon and title, tagline, the 2048 credit, one yellow «Empezar» with the game's
+Intro (cover per C-22: the stage, a small board playing itself with the game's own engine and tiles, a swipe every 0.9 s, from a 128 it starts again, only while the cover shows, still under reduced motion; then the icon beside the title, tagline, the 2048 credit, one yellow «Empezar» with the game's
 drawing, «📖 Instrucciones · 👤 Entrar», the ranking, the footer) → play (points and best, with «faltan N» under the record while the game is behind it and the box gold once it falls; the board; one slot under it with the swipe hint until the first move, then the ladder of tiles: a square per value lit to the game's highest tile, the next one outlined, «→ 512»; 🏳️ Terminar) → result
 (the final board, small, in the icon's place; the verdict by the tile reached, «¡Llegaste a 256!» (below a 16, how it ended); the score big; how it ended, the moves and the time played (only while the page shows, a pause between moves counting 30 s at most); «¡Nuevo récord!» or, at half the record or more, «🔥 A N puntos de tu récord.»; the offer to save the score; 🔁 Otra
 partida, the share with the final board as squares; the exits from
@@ -131,7 +131,7 @@ flag. One PR each, in this order; ✅ marks what is merged.
    game stays as «Partida libre». Uno al día's `?today` and La Copa's `?seed=` play the 60.
 8. **Undo, rationed** (approved, PR 8): in «Partida libre» only, two per game and one more at each new tile from 128.
 9. **«¡Doblete!»** (PR 9): two merges of the same value in one swipe say «¡Doblete!», three «¡Triplete!».
-10. **A cover that plays itself**: the stage of C-22, a small board doubling its way up, silent and still under
+10. **A cover that plays itself** (PR 10): the stage of C-22, a small board doubling its way up, silent and still under
     reduced motion.
 
 Left for the owner: ranking «Partida libre» by the highest tile, a personal stats panel (C-22 allows nothing more
