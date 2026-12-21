@@ -916,3 +916,13 @@ assert.equal(publicoDelHuso(undefined), 'global');
   assert.equal(withinRules(croc).d, RESULT_MAX);
   assert.deepEqual(outsideRules(withinRules({ s: -3, ms: -1, d: -2, t: 'x'.repeat(400), r: 'y'.repeat(40) })), []);
 }
+
+// The owner's panel shows each result in the game's own terms: Shinobi's points, never "59/100"
+{
+  const { ownScore } = await import('./engine.js');
+  assert.equal(ownScore({ s: 64, resumen: '59' }), '59', 'a result just played: its summary');
+  assert.equal(ownScore({ s: 64, r: '🥷 59' }), '🥷 59', 'a saved result: its `r`');
+  assert.equal(ownScore({ s: 80, resumen: '80/100' }), '80/100');
+  assert.equal(ownScore({ s: 72 }), '72/100', 'no summary: La Copa\'s 0 to 100');
+  assert.equal(ownScore({ s: 72, r: '  ' }), '72/100');
+}

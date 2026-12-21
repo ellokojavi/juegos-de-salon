@@ -11,7 +11,7 @@
  * `torneos/` no está separado por entorno como `stats/`: una copa de prueba es tan real como
  * la de un grupo de amigos. Por eso cada copa trae su marca de laboratorio.
  */
-import { juegoDelDia, varianteDelDia, VARIANTES, diaActual, terminada, abierto, cerrado, activos, tabla, inscripcionAbierta, calendario, cerrarEn, comodinEfectivo, esFinal } from '../cup/engine.js';
+import { juegoDelDia, varianteDelDia, VARIANTES, diaActual, terminada, abierto, cerrado, activos, tabla, inscripcionAbierta, calendario, cerrarEn, comodinEfectivo, esFinal, ownScore } from '../cup/engine.js';
 import { dayOf } from './aggregate.js';
 
 /**
@@ -278,7 +278,7 @@ export function casilla(L, d, j, filaTabla, now = Date.now()) {
   const x2 = esFinal(m, d) || wc.dia === d;
   const comodin = wc.dia === d;
   const r = L.results[d]?.[j.pid];
-  if (r) return { tipo: 'jugo', s: Number(r.s) || 0, ms: Number(r.ms) || 0, at: r.at || 0, pts: filaTabla?.dias?.[d]?.pts ?? null, x2, comodin };
+  if (r) return { tipo: 'jugo', s: Number(r.s) || 0, own: ownScore(r), ms: Number(r.ms) || 0, at: r.at || 0, pts: filaTabla?.dias?.[d]?.pts ?? null, x2, comodin };
   if (L.fin && w.a >= L.fin) return { tipo: 'anulado', x2, comodin };
   if (now < w.a) return { tipo: 'futuro', x2, comodin };
   const empezo = L.started[d]?.[j.pid];
@@ -314,12 +314,12 @@ export function historiaCopa(L, now = Date.now()) {
       if (typeof at !== 'number') continue;
       ev.push({ at, tipo: 'empezo', pid, dia: d, juego, texto: `${nombre(pid)} started day ${d}` });
       const r = L.results[d]?.[pid];
-      if (r?.at) ev.push({ at: r.at, tipo: 'termino', pid, dia: d, juego, s: Number(r.s) || 0, ms: Number(r.ms) || 0, texto: `${nombre(pid)} finished day ${d}` });
+      if (r?.at) ev.push({ at: r.at, tipo: 'termino', pid, dia: d, juego, s: Number(r.s) || 0, own: ownScore(r), ms: Number(r.ms) || 0, texto: `${nombre(pid)} finished day ${d}` });
       else if (!abierto(m, d, now) || now - at > JUGANDO_MS) ev.push({ at: Math.min(at + JUGANDO_MS, m.win[d].b), tipo: 'sin-terminar', pid, dia: d, juego, texto: `${nombre(pid)} left day ${d} unfinished` });
     }
     // Un resultado sin "empezó" (de antes de que se anotara) igual cuenta
     for (const [pid, r] of Object.entries(L.results[d] || {})) {
-      if (r?.at && typeof L.started[d]?.[pid] !== 'number') ev.push({ at: r.at, tipo: 'termino', pid, dia: d, juego, s: Number(r.s) || 0, ms: Number(r.ms) || 0, texto: `${nombre(pid)} finished day ${d}` });
+      if (r?.at && typeof L.started[d]?.[pid] !== 'number') ev.push({ at: r.at, tipo: 'termino', pid, dia: d, juego, s: Number(r.s) || 0, own: ownScore(r), ms: Number(r.ms) || 0, texto: `${nombre(pid)} finished day ${d}` });
     }
     if (m.win[d].a <= now && !(L.fin && m.win[d].a >= L.fin)) ev.push({ at: m.win[d].a, tipo: 'abrio', dia: d, juego, texto: `Day ${d} opened` });
     if (cerrado(m, d, now) && !(L.fin && m.win[d].a >= L.fin)) {
