@@ -21,7 +21,7 @@ const ES = {
     giveUp: '🏳️ Terminar', giveUpSure: '🏳️ ¿Terminar aquí?',
     resumeTitle: '⏯ Hay una partida a medias', resume: 'Continuar', delete: 'Borrar',
     over: { stuck: 'Sin jugadas', ended: 'Partida terminada' },
-    top: 'Ficha más alta: {n}.', movesTime: ['1 jugada en {t}.', '{n} jugadas en {t}.'], newBest: '🏅 ¡Nuevo récord!', combo: 'Combo ×{n}',
+    top: 'Ficha más alta: {n}.', firstTile: '🌟 ¡Tu primera ficha de {n}!', toGo: 'faltan {n}', beaten: 'Nuevo récord', ladder: 'Fichas de esta partida hasta {top}; la próxima es {next}.', movesTime: ['1 jugada en {t}.', '{n} jugadas en {t}.'], newBest: '🏅 ¡Nuevo récord!', combo: 'Combo ×{n}',
     again: '🔁 Otra partida',
   },
   como: [
@@ -44,7 +44,7 @@ const EN = {
     giveUp: '🏳️ End game', giveUpSure: '🏳️ End it here?',
     resumeTitle: '⏯ There is a game in progress', resume: 'Continue', delete: 'Delete',
     over: { stuck: 'No moves left', ended: 'Game ended' },
-    top: 'Highest tile: {n}.', movesTime: ['1 move in {t}.', '{n} moves in {t}.'], newBest: '🏅 New best!', combo: 'Combo ×{n}',
+    top: 'Highest tile: {n}.', firstTile: '🌟 Your first {n} tile!', toGo: '{n} to go', beaten: 'New best', ladder: 'Tiles this game up to {top}; the next one is {next}.', movesTime: ['1 move in {t}.', '{n} moves in {t}.'], newBest: '🏅 New best!', combo: 'Combo ×{n}',
     again: '🔁 Another game',
   },
   como: [
@@ -67,7 +67,7 @@ const PT = {
     giveUp: '🏳️ Encerrar', giveUpSure: '🏳️ Encerrar aqui?',
     resumeTitle: '⏯ Há uma partida pela metade', resume: 'Continuar', delete: 'Apagar',
     over: { stuck: 'Sem jogadas', ended: 'Partida encerrada' },
-    top: 'Peça mais alta: {n}.', movesTime: ['1 jogada em {t}.', '{n} jogadas em {t}.'], newBest: '🏅 Novo recorde!', combo: 'Combo ×{n}',
+    top: 'Peça mais alta: {n}.', firstTile: '🌟 Sua primeira peça de {n}!', toGo: 'faltam {n}', beaten: 'Novo recorde', ladder: 'Peças desta partida até {top}; a próxima é {next}.', movesTime: ['1 jogada em {t}.', '{n} jogadas em {t}.'], newBest: '🏅 Novo recorde!', combo: 'Combo ×{n}',
     again: '🔁 Outra partida',
   },
   como: [

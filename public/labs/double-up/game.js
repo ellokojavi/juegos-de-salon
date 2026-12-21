@@ -54,12 +54,16 @@ const TODAY = tiene('today');
 const SHARED_SEED = SEED_URL || (TODAY ? `day:${fechaLocal()}` : '');
 
 /** The game in play: its mode ('shared' with a seed that came, else 'free'), the engine's state, the time played before. */
-const P = { mode: 'free', state: null, ms: 0, since: 0, ended: false, record: 0, newBest: false };
+const P = { mode: 'free', state: null, ms: 0, since: 0, ended: false, record: 0, newBest: false, bestTile: 0, beaten: false };
 const elapsed = () => P.ms + (P.since ? Date.now() - P.since : 0);
 const save = () => store.save({ mode: P.mode, state: P.state, ms: elapsed(), done: P.ended || E.isOver(P.state) });
 
-function readRecord() { try { return +JSON.parse(localStorage.getItem(RECORD_KEY) || '{}').score || 0; } catch (_) { return 0; } }
-function writeRecord(score) { try { localStorage.setItem(RECORD_KEY, JSON.stringify({ score, at: Date.now() })); } catch (_) { /* no storage */ } }
+// The phone's best: the score and, since 2026-12-20, the highest tile ever made (for «¡Tu primera ficha de 256!»)
+function readSaved() { try { return JSON.parse(localStorage.getItem(RECORD_KEY) || '{}') || {}; } catch (_) { return {}; } }
+function readRecord() { return +readSaved().score || 0; }
+function readBestTile() { return +readSaved().tile || 0; }
+function writeSaved(change) { try { localStorage.setItem(RECORD_KEY, JSON.stringify({ ...readSaved(), ...change, at: Date.now() })); } catch (_) { /* no storage */ } }
+function writeRecord(score) { writeSaved({ score }); }
 
 function showScreen(id) {
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
@@ -107,7 +111,7 @@ const seedFor = mode => (mode === 'shared' ? SHARED_SEED : Math.random().toStrin
 function start(mode) {
   P.mode = mode;
   P.state = E.newGame(seedFor(mode));
-  P.ms = 0; P.since = Date.now(); P.ended = false; P.newBest = false;
+  P.ms = 0; P.since = Date.now(); P.ended = false; P.newBest = false; P.beaten = false;
   trackStart({ game: GAME_ID, mode: 'solo', players: 1 }); // usage signal (C-7, D-210); arms the back guard (D-628)
   save();
   renderPlay(true);
@@ -117,6 +121,7 @@ function resume(saved) {
   P.mode = saved.mode || 'free';
   P.state = saved.state;
   P.ms = saved.ms || 0; P.since = Date.now(); P.ended = false; P.newBest = false;
+  P.beaten = false;   // set again by the first drawScores if this game is already past the record
   trackStart({ game: GAME_ID, mode: 'solo', players: 1 });
   renderPlay(true);
 }
@@ -149,14 +154,42 @@ function drawAll() {
   }));
 }
 
+/** The points, and the record chased: «faltan N» under it while the game is behind; once it falls, the box turns gold. */
 function drawScores() {
-  $('#score').textContent = String(P.state.score);
-  $('#best').textContent = String(Math.max(P.record, P.state.score));
+  const s = P.state.score;
+  $('#score').textContent = String(s);
+  $('#best').textContent = String(Math.max(P.record, s));
+  const behind = P.record > 0 && s < P.record;
+  $('#chase').hidden = !behind;
+  if (behind) $('#chase').textContent = fmt(T.toGo, { n: P.record - s });
+  const beaten = P.record > 0 && s > P.record;
+  $('#best-box').classList.toggle('beaten', beaten);
+  $('#best-label').textContent = beaten ? T.beaten : T.best;
+  if (beaten && !P.beaten) {
+    P.beaten = true;
+    if (!QUIET) replay($('#best-box'), 'flash');
+    SFX.win(); vibrate([30, 30, 60]);
+  }
+  drawLadder();
+}
+
+/** The ladder: a square per value from 2 up, lit to the highest tile of this game, the next one outlined. */
+const LADDER = 11;
+function drawLadder() {
+  const top = Math.max(2, E.maxTile(P.state)), next = top * 2;
+  // 2 … 2048 until 2048 falls; then the last eleven values up to the next one
+  const last = Math.max(E.GOAL, next), first = last / 2 ** (LADDER - 1);
+  const cells = [];
+  for (let v = first; v <= last; v *= 2) cells.push(el('i', { class: v <= top ? 'lit' : v === next ? 'next' : '', 'data-v': String(v) }));
+  $('#ladder').replaceChildren(...cells, el('b', {}, `→ ${next}`));
+  $('#ladder').setAttribute('aria-label', fmt(T.ladder, { top, next }));
 }
 
 function renderPlay(fresh = false) {
   if (E.isOver(P.state)) return finish('stuck');
   P.record = readRecord();
+  P.bestTile = readBestTile();
+  P.beaten = P.record > 0 && P.state.score > P.record;
   if (fresh) {
     $('.board-cells').replaceChildren(...Array.from({ length: E.SIZE * E.SIZE }, () => el('span')));
     const giveUp = el('button', { type: 'button', class: 'btn btn--ghost btn--sm', id: 'btn-give-up' }, T.giveUp);
@@ -219,12 +252,24 @@ function announce(cls) {
 }
 
 function swipeFx(r) {
-  if (QUIET || !r.merges.length) return;
+  if (!r.merges.length) return;
+  if (QUIET) { const v = Math.max(...r.merges.map(m => m.v)); if (v > P.bestTile) { P.bestTile = v; writeSaved({ tile: v }); } return; }
   const top = Math.max(...r.merges.map(m => m.v));
   replay($('#score'), 'bump');
   if (top >= GOAL_FX) replay($('#board'), 'quake-big');
   else if (top >= 512) replay($('#board'), 'quake');
   else if (top >= 128) replay($('#board'), 'thump');
+  // A tile never made on this phone before (from 128, under 2048, which has its plaque): its own line, before a combo
+  const first = Math.max(...r.merges.map(m => m.v));
+  if (first > P.bestTile && first >= 128) {
+    P.bestTile = first; writeSaved({ tile: first });
+    if (first < GOAL_FX) {
+      $('#combo').textContent = fmt(T.firstTile, { n: first });
+      announce('show');
+      vibrate([20, 30, 40]);
+      return;
+    }
+  }
   if (r.merges.length >= 3 && !r.merges.some(m => m.v === GOAL_FX)) {
     $('#combo').textContent = fmt(T.combo, { n: r.merges.length });
     announce('show');
@@ -335,6 +380,7 @@ function finish(how) {
   P.record = readRecord();
   P.newBest = s.score > P.record;
   if (P.newBest) writeRecord(s.score);
+  if (E.maxTile(s) > readBestTile()) writeSaved({ tile: E.maxTile(s) });
   save();
   trackFinish({ detalle: `${P.mode} · ${s.score} · ${E.maxTile(s)} · ${s.moves} · ${how} · ${mmss(ms)}` });
   renderResult(how, ms);
