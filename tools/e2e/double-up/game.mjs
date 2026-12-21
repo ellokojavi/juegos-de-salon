@@ -149,6 +149,30 @@ ok(await b.evaluate("!document.getElementById('board').classList.contains('dange
 await b.evaluate(`window.__doubleUp.set(${keepToday0}); 1`);
 await sleep(300);
 
+// Undo, rationed (free game): two to start, one more for each new tile from 128; it brings back the board, the score
+// and the luck, so the same swipe draws the same tile; it calls off the ending during the last move's hold
+await b.evaluate(`(() => { let id = 1; const cells = [[64,64,4,2],[2,0,0,0],[0,0,0,0],[0,0,0,0]].flat().map(v => v ? { id: id++, v } : null);
+  window.__doubleUp.set({ seed: 'undo', cells, luck: 11, nextId: id, score: 300, moves: 40, top: 64, reached: false, over: false }); return 1; })()`);
+const before = await b.evaluate('JSON.stringify(window.__doubleUp.state())');
+const u0 = JSON.parse(await b.evaluate('JSON.stringify(window.__doubleUp.undo())'));
+await b.evaluate("window.__doubleUp.swipe('left'); 1"); await sleep(300);
+const after = await b.evaluate('JSON.stringify(window.__doubleUp.state())');
+ok(await b.evaluate("window.__doubleUp.undo().left") === u0.left + 1, `a first 128 in the game earns one more undo (${u0.left} → ${u0.left + 1})`);
+ok(/Deshacer · \d/.test(await b.evaluate("document.getElementById('btn-undo').textContent")), 'the button says how many are left');
+await b.evaluate("document.getElementById('btn-undo').click(); 1"); await sleep(200);
+ok(await b.evaluate('JSON.stringify(window.__doubleUp.state())') === before, 'undo brings back the board, the score and the luck');
+await b.evaluate("window.__doubleUp.swipe('left'); 1"); await sleep(300);
+ok(await b.evaluate('JSON.stringify(window.__doubleUp.state())') === after, 'the same swipe draws the same tile: no reroll');
+// One empty cell; with this luck the new tile after «right» is a 4 and nothing can move (found with engine.js)
+await b.evaluate(`(() => { let id = 1; const cells = [[2,4,2,4],[4,2,4,2],[2,4,2,4],[8,16,32,0]].flat().map(v => v ? { id: id++, v } : null);
+  window.__doubleUp.set({ seed: 'last', cells, luck: 1, nextId: id, score: 600, moves: 80, top: 32, reached: false, over: false }); return 1; })()`);
+await b.evaluate("window.__doubleUp.swipe('right'); 1"); await sleep(400);
+ok(await b.evaluate('window.__doubleUp.state().over'), 'that move leaves the board stuck');
+await b.evaluate("document.getElementById('btn-undo').click(); 1"); await sleep(1800);
+ok(await b.active() === 'screen-play' && !(await b.evaluate('window.__doubleUp.state().over')), 'undo during the last move\'s hold calls the ending off');
+await b.evaluate(`window.__doubleUp.set(${keepToday0}); 1`);
+await sleep(300);
+
 // Resume (C-6): a reload offers to go on, with the same board
 const saved = await board();
 await b.go(SITE + '/labs/double-up/'); await sleep(300);
@@ -189,6 +213,7 @@ ok(await b.evaluate('window.__doubleUp.state().limit === 60'), 'a cup\'s board i
 await b.go(SITE + '/labs/double-up/'); await b.evaluate('localStorage.clear(); 1'); await b.go(SITE + '/labs/double-up/'); await sleep(300);
 await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(300);
 ok(await b.evaluate("window.__doubleUp.mode() === 'sixty' && document.getElementById('best-label').textContent === 'Quedan' && document.getElementById('best').textContent === '60'"), '«Jugar hoy» plays the 60: «Quedan 60»');
+ok(await b.evaluate("!document.getElementById('btn-undo') && window.__doubleUp.undo() === null"), 'the 60 has no undo: everyone plays it the same way');
 await b.evaluate(`(() => { const D = window.__doubleUp; for (let i = 0; i < 400 && !D.state().over; i++) ['left', 'down', 'right', 'up'].some(d => D.swipe(d)); return 1; })()`);
 const sixtyMoves = await b.evaluate('window.__doubleUp.state().moves');
 ok(sixtyMoves <= 60, `the 60 never goes past 60 moves (${sixtyMoves})`);

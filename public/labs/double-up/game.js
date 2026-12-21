@@ -67,7 +67,13 @@ document.addEventListener('visibilitychange', () => {
   if (!P.state || P.ended || !$('#screen-play').classList.contains('active')) return;
   if (document.visibilityState === 'hidden') { P.ms = elapsed(); P.since = 0; save(); } else P.since = Date.now();
 });
-const save = () => store.save({ mode: P.mode, state: P.state, ms: elapsed(), done: P.ended || E.isOver(P.state) });
+const save = () => store.save({ mode: P.mode, state: P.state, ms: elapsed(), done: P.ended || E.isOver(P.state), undo: P.undo });
+
+/* Undo, rationed (the owner approved, 2026-12-20): in «Partida libre» only (the 60 stays comparable), two per game and one
+ * more the first time the game makes each tile from 128 up. It brings back the state before the last swipe, luck and all,
+ * so the same swipe draws the same new tile: an undo cannot reroll the board. */
+const UNDO_START = 2, UNDO_KEEP = 4;   // charges at the start; how many swipes back are kept
+const freshUndo = () => ({ left: UNDO_START, top: 0, back: [] });
 
 // The phone's best: the score and, since 2026-12-20, the highest tile ever made (for «¡Tu primera ficha de 256!»)
 function readSaved() { try { return JSON.parse(localStorage.getItem(RECORD_KEY) || '{}') || {}; } catch (_) { return {}; } }
@@ -149,6 +155,7 @@ function start(mode) {
   P.state = E.newGame(seedFor(mode), mode === 'sixty' ? E.SIXTY : 0);
   if (mode === 'sixty' && !SEED_URL) writeSaved({ day60: { d: DAY } });
   P.ms = 0; P.since = Date.now(); P.ended = false; P.newBest = false; P.beaten = false;
+  P.undo = mode === 'sixty' ? null : freshUndo(); P.undone = 0;
   trackStart({ game: GAME_ID, mode: 'solo', players: 1 }); // usage signal (C-7, D-210); arms the back guard (D-628)
   save();
   renderPlay(true);
@@ -159,6 +166,7 @@ function resume(saved) {
   P.state = saved.state;
   P.ms = saved.ms || 0; P.since = Date.now(); P.ended = false; P.newBest = false;
   P.beaten = false;   // set again by the first drawScores if this game is already past the record
+  P.undo = P.state.limit > 0 ? null : saved.undo || freshUndo(); P.undone = 0;
   trackStart({ game: GAME_ID, mode: 'solo', players: 1 });
   renderPlay(true);
 }
@@ -248,12 +256,15 @@ function renderPlay(fresh = false) {
       confirm.disarm(); giveUp.textContent = T.giveUp;
       finish('ended');
     });
-    $('#play-actions').replaceChildren(giveUp);
+    // ↩️ Deshacer beside it, in the free game only
+    const undo = el('button', { type: 'button', class: 'btn btn--ghost btn--sm', id: 'btn-undo', onClick: () => { SFX.tap(); undoLast(); } });
+    $('#play-actions').replaceChildren(...(P.mode === 'sixty' || P.state.limit > 0 ? [giveUp] : [undo, giveUp]));
     // A back swipe mid-game can also start over (D-628)
     try { backGuard().restartWith(() => start(P.mode)); } catch (_) { /* the guard is optional here */ }
   }
   drawAll();
   drawScores();
+  drawUndo();
   // The hint until the first move of each game, in the words of this device: a finger, or the keys
   $('.swipe-hint').textContent = matchMedia('(pointer: coarse)').matches ? T.swipeHint : T.keysHint;
   $('.swipe-hint').classList.toggle('gone', P.state.moves > 0);
@@ -346,8 +357,15 @@ function swipe(dir) {
   $('#ghost').hidden = true;
   const reachedBefore = P.state.reached;
   tickClock();
+  if (P.undo) {
+    P.undo.back = [...P.undo.back, P.state].slice(-UNDO_KEEP);
+    // A tile from 128 up this game never made before earns one more undo
+    const made = Math.max(0, ...r.merges.map(m => m.v));
+    if (made >= 128 && made > P.undo.top) { P.undo.top = made; P.undo.left += 1; if (!QUIET) replay($('#btn-undo') || document.body, 'flash'); }
+  }
   P.state = r.state;
   save();
+  drawUndo();
   // 1. Every tile that moves slides to its cell; the two of a merge slide to where they meet
   for (const s of r.slides) { const n = tiles.get(s.id); if (n) place(n, s.to); }
   for (const m of r.merges) for (const id of m.from) { const n = tiles.get(id); if (n) { place(n, m.at); n.classList.add('under'); } }
@@ -382,7 +400,8 @@ function swipe(dir) {
         const how = E.endedBy(P.state);
         $('#combo').replaceChildren(el('b', {}, T.over[how].replace(/\.$/, '')));
         announce('show-long');
-        setTimeout(() => finish(how), QUIET ? 300 : 1500);
+        // Undo is still there while it holds: the last move is the one most worth taking back
+        P.endTimer = setTimeout(() => finish(how), QUIET ? 300 : 1500);
       } else danger(isTight(P.state));
     },
   };
@@ -418,6 +437,28 @@ function readSwipe(dx, dy, lifted = false) {
   if (big < TRAVEL) return null;
   if (big < small * SLANT) return lifted && big >= TRAVEL * 3 && big > small * 1.15 ? (ax > ay ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')) : null;
   return ax > ay ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+}
+
+/** The undo button: how many are left; off with none left or nothing to go back to. */
+function drawUndo() {
+  const b = $('#btn-undo');
+  if (!b || !P.undo) return;
+  b.textContent = fmt(T.undo, { n: P.undo.left });
+  b.disabled = !P.undo.left || !P.undo.back.length;
+}
+
+/** Back one swipe: the board, the score and the luck as they were (the clock goes on). */
+function undoLast() {
+  if (!P.undo || !P.undo.left || !P.undo.back.length || P.ended) return false;
+  flush();
+  // Taken back during the last move's hold: the ending is called off
+  if (P.endTimer) { clearTimeout(P.endTimer); P.endTimer = 0; $('#board').classList.remove('stuck'); $('#combo').classList.remove('show', 'show-long'); }
+  P.state = P.undo.back[P.undo.back.length - 1];
+  P.undo.back = P.undo.back.slice(0, -1);
+  P.undo.left -= 1; P.undone += 1;
+  save();
+  drawAll(); drawScores(); drawUndo(); danger(isTight(P.state));
+  return true;
 }
 
 /** Swipes anywhere on the play screen (not on its buttons), read while the finger travels, and the arrow keys. */
@@ -457,6 +498,7 @@ function finish(how) {
   if (P.ended) return;
   flush();
   P.ended = true;
+  P.endTimer = 0;
   $('#board').classList.remove('stuck', 'danger');
   const ms = elapsed();
   P.ms = ms; P.since = 0;
@@ -468,7 +510,7 @@ function finish(how) {
   if (P.mode === 'sixty' && !SEED_URL) writeSaved({ day60: { d: DAY, s: s.score } });
   if (E.maxTile(s) > readBestTile()) writeSaved({ tile: E.maxTile(s) });
   save();
-  trackFinish({ detalle: `${P.mode} · ${s.score} · ${E.maxTile(s)} · ${s.moves} · ${how} · ${mmss(ms)}` });
+  trackFinish({ detalle: `${P.mode} · ${s.score} · ${E.maxTile(s)} · ${s.moves} · ${how} · ${mmss(ms)}${P.undone ? ` · ↩️${P.undone}` : ''}` });
   renderResult(how, ms);
 }
 
@@ -538,5 +580,5 @@ function init() {
 
 // The hook for the end-to-end tests (C-14): the state, a swipe, and the end of the game
 // `set` lays out a given board (the scripts shoot a merge of 1024s without playing to it)
-window.__doubleUp = { state: () => P.state, mode: () => P.mode, swipe, finish, start, readSwipe, set: s => { flush(); P.state = s; P.record = readRecord(); P.bestTile = readBestTile(); P.beaten = P.record > 0 && s.score > P.record; save(); drawAll(); drawScores(); danger(isTight(s)); } };
+window.__doubleUp = { state: () => P.state, mode: () => P.mode, undo: () => P.undo, undoLast, swipe, finish, start, readSwipe, set: s => { flush(); P.state = s; P.undo = s.limit > 0 ? null : freshUndo(); if (P.endTimer) { clearTimeout(P.endTimer); P.endTimer = 0; } $('#board').classList.remove('stuck'); P.record = readRecord(); P.bestTile = readBestTile(); P.beaten = P.record > 0 && s.score > P.record; save(); drawAll(); drawScores(); drawUndo(); danger(isTight(s)); } };
 init();
