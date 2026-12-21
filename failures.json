@@ -9430,7 +9430,11 @@
       "error": "✗ labs/double-up · footer: the sunset reaches the bottom edge, also with the browser's bar hidden (56 px) (56 px under the footer in another color (rgb 132,65,111 against the footer's 97,31,84))",
       "signature": "e0fc082e7f",
       "date": "2026-12-21T02:35:35.769Z",
-      "fix": null,
+      "fix": {
+        "commit": "b04fb0bf73cbbf71bb997e7f73fd0ed4bb3cf53c",
+        "date": "2026-12-21T03:16:36.645Z",
+        "stat": "4 file(s) +8 −3: changelog/e2e-footer-ignores-season.md, docs/DESIGN.md, tools/e2e/README.md, tools/e2e/footer-bottom.mjs"
+      },
       "flaky": false
     }
   ]
