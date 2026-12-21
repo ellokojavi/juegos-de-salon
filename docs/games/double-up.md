@@ -20,7 +20,7 @@ whose tiles double, 2 4 8 16, in the game's tile colours. It shows on the cover,
 
 ## Reglas
 
-A 4×4 board starts with two tiles. A swipe (or an arrow key) slides every tile that way as far as it goes; two
+A 4×4 board starts with two tiles. A swipe (read while the finger travels: 22 px along one axis, and not within about 10° of the diagonal; or an arrow key) slides every tile that way as far as it goes; two
 equal tiles that meet become one with their sum, and each tile merges once per swipe (2 2 2 2 → 4 4). Every
 swipe that changes the board adds a 2 (a 4 one time in ten) in an empty cell; a swipe that changes nothing adds
 nothing. The score adds the value of every tile made. Reaching 2048 is celebrated and the game goes on. The
@@ -76,7 +76,7 @@ asks first and can start over (`backGuard().restartWith`, D-628).
 - `tools/e2e/double-up/game.mjs`: plays today's board to its end, a free game ended by hand, swipes with pointer
   events and keys, resumes after a reload, and measures the result (`checkResult`);
   `node tools/e2e/conformance.mjs labs/double-up` checks the canons; `landing-fold.mjs --only double-up` the cover.
-- Test hook: `window.__doubleUp` (`state`, `mode`, `swipe`, `finish`, `start`, `set` a given board).
+- Test hook: `window.__doubleUp` (`state`, `mode`, `swipe`, `finish`, `start`, `readSwipe` the finger's path read as a direction, `set` a given board).
 
 ## Roadmap (the evaluation of 2026-12-20)
 
