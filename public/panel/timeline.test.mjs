@@ -74,6 +74,7 @@ assert.equal(cupGame.cup.name, 'Thursday Guys #4');
 assert.equal(cupGame.cup.day, 1);
 assert.equal(cupGame.startedAt, meta.win[1].a + H);
 assert.equal(cupGame.s, 90);
+assert.equal(cupGame.own, '90/100', 'a result with no summary of its own reads as La Copa\'s 0 to 100');
 assert.ok(kinds.includes('cup-new') && kinds.includes('cup-join'));
 assert.equal(ev.find(e => e.kind === 'cup-join').who[0].name, 'Seba', 'the admin creates; the others join');
 assert.equal(ev.find(e => e.kind === 'cup-end').winner, 'Javier');

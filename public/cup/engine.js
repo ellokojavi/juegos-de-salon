@@ -711,6 +711,15 @@ export function outsideRules(r) {
   return malo;
 }
 const acotar = x => Math.min(RESULT_MAX, Math.max(0, Number(x) || 0));
+/**
+ * A result in the game's own terms, for the owner's panel: its summary (`resumen`, or `r` once saved:
+ * Shinobi's "59", Sudoku's "80/100"), and "s/100" only for a result that brings none. A game whose
+ * points are not out of 100 is never shown as "59/100".
+ */
+export function ownScore(r) {
+  const own = String(r?.resumen ?? r?.r ?? '').trim();
+  return own || `${Number(r?.s) || 0}/100`;
+}
 export function withinRules(r) {
   const out = { ...r, s: acotar(r.s), ms: Math.max(0, Number(r.ms) || 0), t: String(r.t ?? '').slice(0, 300) };
   if (r.d !== undefined) out.d = acotar(r.d);
