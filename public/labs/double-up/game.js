@@ -248,7 +248,8 @@ function renderPlay(fresh = false) {
   P.bestTile = readBestTile();
   P.beaten = P.record > 0 && P.state.score > P.record;
   if (fresh) {
-    $('.board-cells').replaceChildren(...Array.from({ length: E.SIZE * E.SIZE }, () => el('span')));
+    // The play board's own cells: the cover's stage has a `.board-cells` too, first in the page (#2400 drew there)
+    $('#board .board-cells').replaceChildren(...Array.from({ length: E.SIZE * E.SIZE }, () => el('span')));
     const giveUp = el('button', { type: 'button', class: 'btn btn--ghost btn--sm', id: 'btn-give-up' }, T.giveUp);
     const confirm = createConfirm({ onLapse: () => { giveUp.textContent = T.giveUp; } });
     giveUp.addEventListener('click', () => {
