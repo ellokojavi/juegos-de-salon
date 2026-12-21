@@ -32,6 +32,7 @@ await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep
 ok(await b.active() === 'screen-play', 'Empezar deals a board');
 const today1 = await board();
 ok(JSON.parse(today1).filter(Boolean).length === 2 && await tilesOnScreen() === 2, 'it starts with two tiles, drawn');
+ok(await b.evaluate("!document.getElementById('ghost').hidden"), 'a first game on this phone shows the finger swiping');
 await b.shot('play');
 
 // A swipe with the finger: pointer events across the board
@@ -48,6 +49,7 @@ for (const [dx, dy] of [[-120, 0], [0, 120], [120, 0], [0, -120]]) {
 ok(moved >= 1, `swipes with the finger move the tiles (${moved} of 4 moved)`);
 // The hint leaves after the first move; the swipe is read on the way, anywhere on the play screen, never on a slant
 ok(await b.evaluate("document.querySelector('.swipe-hint').classList.contains('gone')"), 'the hint leaves after the first move');
+ok(await b.evaluate("document.getElementById('ghost').hidden"), 'the finger leaves after the first move');
 ok(await b.evaluate(`(() => { const r = window.__doubleUp.readSwipe;
   return r(10, 0) === null && r(30, 0) === 'right' && r(0, -30) === 'up' && r(30, 28) === null && r(40, 20) === 'right' && r(80, 75, true) === null; })()`),
   'a swipe is read once it travels, and a near-diagonal one is ignored');
@@ -81,7 +83,7 @@ await sleep(300);
 
 // A goal in every game: the ladder lights to the highest tile and outlines the next; a tile never made on this phone
 // says so; the record chased reads «faltan N», and once beaten the box turns gold
-await b.evaluate(`localStorage.setItem('juegos-de-salon:double-up:record-solo', JSON.stringify({ score: 500, tile: 64 })); 1`);
+await b.evaluate(`localStorage.setItem('juegos-de-salon:double-up:record-solo', JSON.stringify({ score: 500, tile: 64, taught: 1 })); 1`);
 await b.evaluate(`(() => { let id = 1; const cells = [[64,64,4,2],[0,0,0,0],[0,0,0,0],[0,0,0,0]].flat().map(v => v ? { id: id++, v } : null);
   window.__doubleUp.set({ seed: 'goal', cells, luck: 5, nextId: id, score: 400, moves: 50, top: 64, reached: false, over: false }); return 1; })()`);
 ok(await b.evaluate("document.querySelectorAll('#ladder i.lit').length === 6 && document.querySelector('#ladder i.next')?.dataset.v === '128' && /128/.test(document.querySelector('#ladder b').textContent)"),
@@ -91,7 +93,7 @@ ok(await b.until("/128/.test(document.getElementById('combo').textContent) && +g
 ok(await b.evaluate("JSON.parse(localStorage.getItem('juegos-de-salon:double-up:record-solo')).tile === 128"), 'the phone keeps its highest tile');
 ok(await b.evaluate("document.getElementById('best-box').classList.contains('beaten') && document.getElementById('chase').hidden"), 'past the record, the box turns gold and the chase line leaves');
 await b.until("document.querySelectorAll('#fx > *').length === 0", 4000);
-await b.evaluate(`localStorage.removeItem('juegos-de-salon:double-up:record-solo'); window.__doubleUp.set(${keepToday0}); 1`);
+await b.evaluate(`localStorage.setItem('juegos-de-salon:double-up:record-solo', JSON.stringify({ taught: 1 })); window.__doubleUp.set(${keepToday0}); 1`);
 await sleep(300);
 
 // A merge throws off its effects (the owner, 2026-12-18): a ring, sparks, «+N», and with three merges a combo;
@@ -133,6 +135,17 @@ ok(await b.evaluate("(() => { const t = document.querySelector('#tiles .tile'), 
 await b.until("document.querySelectorAll('#fx > *').length === 0", 4000);
 await b.evaluate(`window.__doubleUp.set(${keepToday}); 1`);
 
+// A tight board pulses; the last move holds on the dimmed board under «Sin jugadas» before the result
+// Full, and only the 8s can merge (left or right): two ways out
+await b.evaluate(`(() => { let id = 1; const cells = [[2,4,2,4],[4,2,4,2],[2,4,2,4],[4,2,8,8]].flat().map(v => ({ id: id++, v }));
+  window.__doubleUp.set({ seed: 'tight', cells, luck: 7, nextId: id, score: 600, moves: 80, top: 8, reached: false, over: false }); return 1; })()`);
+ok(await b.evaluate("document.getElementById('board').classList.contains('danger')"), 'a full board with two ways out pulses');
+await b.evaluate(`(() => { let id = 1; const cells = [[2,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,4]].flat().map(v => v ? { id: id++, v } : null);
+  window.__doubleUp.set({ seed: 'open', cells, luck: 7, nextId: id, score: 0, moves: 1, top: 4, reached: false, over: false }); return 1; })()`);
+ok(await b.evaluate("!document.getElementById('board').classList.contains('danger')"), 'an open board does not');
+await b.evaluate(`window.__doubleUp.set(${keepToday0}); 1`);
+await sleep(300);
+
 // Resume (C-6): a reload offers to go on, with the same board
 const saved = await board();
 await b.go(SITE + '/labs/double-up/'); await sleep(300);
@@ -145,6 +158,7 @@ await b.evaluate("(() => { const real = Date.now; Date.now = () => real() + 3600
 // Played out to the end: the swipes the hook takes until no move is left
 await b.evaluate(`(() => { for (let i = 0; i < 4000 && !window.__doubleUp.state().over; i++)
   ['left', 'down', 'right', 'up'].some(d => window.__doubleUp.swipe(d)); return 1; })()`);
+ok(await b.until("document.getElementById('board').classList.contains('stuck') && /Sin jugadas/.test(document.getElementById('combo').textContent)", 3000), 'the last move holds on the dimmed board under «Sin jugadas»');
 await b.until("document.getElementById('screen-result').classList.contains('active')", 4000);
 ok(await b.active() === 'screen-result', 'a full board with no moves ends on the result');
 ok(/^¡Llegaste a \d+!$/.test(await b.evaluate("document.getElementById('result-title').textContent")), 'the result says the tile reached («¡Llegaste a N!»)');
@@ -156,7 +170,8 @@ await b.shot('result');
 failures += await checkResult(b, 'double-up');
 
 // A seed gives everyone the same board: Uno al día's ?today (the day's), La Copa's ?seed= (the cup's)
-const seeded = async q => { await b.evaluate('localStorage.clear(); 1'); await b.go(SITE + '/labs/double-up/' + q); await sleep(300); await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(300); return board(); };
+// Cleared once the page is open: leaving a game in play saves it (the page hidden), so a clear before leaving is undone
+const seeded = async q => { await b.go(SITE + '/labs/double-up/' + q); await b.evaluate('localStorage.clear(); 1'); await b.go(SITE + '/labs/double-up/' + q); await sleep(300); await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(300); return board(); };
 await b.go(SITE + '/labs/double-up/?today'); await sleep(300);
 ok(await b.evaluate("document.getElementById('btn-start').textContent === 'Jugar hoy' && !document.getElementById('shared-line').hidden"), 'from Uno al día: «Jugar hoy», and the line that says the board is everyone\'s');
 ok(await seeded('?today') === await seeded('?today'), 'Uno al día\'s board is the same every time');
@@ -168,9 +183,18 @@ ok(await seeded('?seed=cup-42') !== await seeded('?seed=cup-43'), 'another seed,
 // Played alone: a new board every game, ended by hand (two taps)
 // Two boards can open alike by chance (two tiles in 16 cells): five deals are never all the same
 await b.go(SITE + '/labs/double-up/'); await sleep(300);
+await b.evaluate("document.querySelector('#resume-slot .btn--ghost')?.click(); 1");   // the seeded game left in play
 const deals = new Set();
 for (let i = 0; i < 5; i++) { await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(150); deals.add(await board()); await b.go(SITE + '/labs/double-up/'); await sleep(250); await b.evaluate("document.querySelector('#resume-slot .btn--ghost')?.click(); 1"); }
 ok(deals.size > 1, `every game deals a new board (${deals.size} different of 5)`);
+// Over a game left halfway, «Empezar» asks first and the second tap starts over
+await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(200);
+await b.evaluate("window.__doubleUp.swipe('left') || window.__doubleUp.swipe('right') || window.__doubleUp.swipe('up') || window.__doubleUp.swipe('down'); 1"); await sleep(300);
+await b.go(SITE + '/labs/double-up/'); await sleep(300);
+await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(150);
+ok(await b.active() === 'screen-intro' && await b.evaluate("document.getElementById('btn-start').textContent === '¿Empezar otra partida?'"), 'over a game left halfway, the first tap on «Empezar» only asks');
+await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(300);
+ok(await b.active() === 'screen-play' && await b.evaluate('window.__doubleUp.state().moves === 0'), 'the second tap starts a new game');
 await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(300);
 await b.evaluate("document.getElementById('btn-give-up').click(); 1"); await sleep(100);
 ok(await b.active() === 'screen-play', 'the first tap on «Terminar» only asks');
@@ -180,6 +204,25 @@ ok(await b.evaluate("!document.getElementById('btn-today') && !!document.getElem
 ok(await b.evaluate("document.getElementById('result-title').textContent === 'Partida terminada'"), 'a game ended before a 16 says how it ended, not «¡Llegaste a 4!»');
 await b.shot('result-free');
 failures += await checkResult(b, 'double-up');
+
+// Musical merges: each merge plays its tile's note, up a pentatonic from C4 (a 4 is C4, an 8 is D4); recorded through a
+// stand-in AudioContext set before the first sound, so no audio device is needed
+await b.go(SITE + '/labs/double-up/'); await sleep(300);
+await b.evaluate(`(() => { window.__freqs = [];
+  class P { connect(n) { return n; } }
+  class Osc extends P { constructor() { super(); this.frequency = { setValueAtTime: v => window.__freqs.push(Math.round(v * 10) / 10), exponentialRampToValueAtTime() {} }; } start() {} stop() {} }
+  class Gain extends P { constructor() { super(); this.gain = { setValueAtTime() {}, exponentialRampToValueAtTime() {} }; } }
+  window.AudioContext = class { constructor() { this.currentTime = 0; this.state = 'running'; this.sampleRate = 8000; this.destination = {}; }
+    createOscillator() { return new Osc(); } createGain() { return new Gain(); } resume() { return Promise.resolve(); }
+    createBuffer() { return { getChannelData: () => new Float32Array(8000) }; } createBufferSource() { return Object.assign(new P(), { start() {}, stop() {} }); }
+    createBiquadFilter() { return Object.assign(new P(), { Q: {}, frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} } }); } };
+  document.querySelector('#resume-slot .btn--ghost')?.click(); return 1; })()`);
+await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(300);
+await b.evaluate(`(() => { let id = 1; const cells = [[2,2,4,4],[0,0,0,0],[0,0,0,0],[0,0,0,0]].flat().map(v => v ? { id: id++, v } : null);
+  window.__doubleUp.set({ seed: 'notes', cells, luck: 5, nextId: id, score: 0, moves: 5, top: 4, reached: false, over: false }); window.__freqs = []; window.__doubleUp.swipe('left'); return 1; })()`);
+const freqs = JSON.parse(await b.evaluate('JSON.stringify(window.__freqs)'));
+ok(freqs.includes(261.6) && freqs.includes(293.7), `a merge into 4 plays C4 and into 8 plays D4 (${freqs.join(', ')})`);
+ok(!freqs.includes(160), 'small merges do not play the explosion');
 
 ok(!b.errors.length, 'no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
 b.close();

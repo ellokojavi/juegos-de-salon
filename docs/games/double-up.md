@@ -64,6 +64,22 @@ drawing, «📖 Instrucciones · 👤 Entrar», the ranking, the footer) → pla
 partida, the share with the final board as squares; the exits from
 `fin.js`; the ranking).
 
+### The moments around a game (PR 5 of the roadmap)
+
+- **Start over safely**: over a game left halfway, «Empezar» asks first («¿Empezar otra partida?», two taps, U-15).
+- **A first game on this phone**: a 👆 slides across the board until the first move, and the first merge ever says
+  «✨ ¡Eso! Dos iguales se vuelven una.» once (`taught` in `…:record-solo`).
+- **A tight board** (two empty cells or fewer and two ways out at most): the board's edge pulses pink, and the
+  heartbeat plays once each time it gets there.
+- **The last move**: the board dims under «Sin jugadas» for 1.5 s, then the result.
+- **Leaving the page** (hidden) saves the game and stops its clock.
+
+### Sound (C-4)
+
+Each merge plays its tile's note, `SFX.note(step)` in `sound.js`: a plucked triangle up a major pentatonic from C4
+(a 4 is C4, a 2048 the top of the second octave); a swipe with several merges plays them as an arpeggio, lowest
+first. The explosion (`SFX.hit`) is kept for a 512 or more; a swipe with no merge taps.
+
 ## Protocolo de mensajes
 
 None: one phone, no room. The whole state is saved after every swipe (`createSessionStore`, C-6); Back mid-game

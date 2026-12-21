@@ -105,8 +105,16 @@ function renderResumeSlot() {
 /** The cover's one start (C-22): «Empezar», or «Jugar hoy» with Uno al día's board, and then the line that says it is everyone's. */
 function renderStart() {
   // «icon Empezar» (C-22): the game's own drawing, as on the cover; 🔢 stands in for it only in text
-  $('#btn-start').replaceChildren(el('img', { class: 'du-icon', src: 'icon.svg', alt: '' }), TODAY && !SEED_URL ? T.startToday : T.start);
-  $('#btn-start').addEventListener('click', () => { SFX.tap(); start(SHARED_SEED ? 'shared' : 'free'); });
+  $('#btn-start').replaceChildren(el('img', { class: 'du-icon', src: 'icon.svg', alt: '' }), el('span', {}, TODAY && !SEED_URL ? T.startToday : T.start));
+  // Over a game left halfway, «Empezar» asks first (two taps, U-15): one tap used to wipe a 20-minute game
+  const btn = $('#btn-start'), label = () => (TODAY && !SEED_URL ? T.startToday : T.start);
+  const confirm = createConfirm({ onLapse: () => { btn.lastChild.textContent = label(); } });
+  btn.addEventListener('click', () => {
+    const saved = store.load();
+    if (saved && !saved.done && saved.state && !confirm.is()) { confirm.arm(); SFX.tap(); vibrate(15); btn.lastChild.textContent = T.startOver; return; }
+    confirm.disarm(); btn.lastChild.textContent = label();
+    SFX.tap(); start(SHARED_SEED ? 'shared' : 'free');
+  });
   $('#shared-line').hidden = !SHARED_SEED;
   // Uno al día's board is today's; a cup's (or a shared link's) is only this seed's: the line must not say «hoy» then
   $('#shared-line').textContent = SEED_URL ? T.sharedSeed : T.shared;
@@ -216,6 +224,9 @@ function renderPlay(fresh = false) {
   // The hint until the first move of each game, in the words of this device: a finger, or the keys
   $('.swipe-hint').textContent = matchMedia('(pointer: coarse)').matches ? T.swipeHint : T.keysHint;
   $('.swipe-hint').classList.toggle('gone', P.state.moves > 0);
+  // A first game on this phone: the finger shows the swipe until the first move
+  $('#ghost').hidden = P.state.moves > 0 || !!readSaved().taught;
+  danger(false);
   showScreen('screen-play');
 }
 
@@ -267,6 +278,13 @@ function swipeFx(r) {
   if (top >= GOAL_FX) replay($('#board'), 'quake-big');
   else if (top >= 512) replay($('#board'), 'quake');
   else if (top >= 128) replay($('#board'), 'thump');
+  // The first merge a phone ever sees says what happened, once
+  if (!readSaved().taught) {
+    writeSaved({ taught: 1 });
+    $('#combo').textContent = T.firstMerge;
+    announce('show');
+    return;
+  }
   // A tile never made on this phone before (from 128, under 2048, which has its plaque): its own line, before a combo
   const first = Math.max(...r.merges.map(m => m.v));
   if (first > P.bestTile && first >= 128) {
@@ -292,6 +310,7 @@ function swipe(dir) {
   const r = E.move(P.state, dir);
   if (!r.moved) { vibrate(8); nudge(dir); return false; }
   $('.swipe-hint').classList.add('gone');
+  $('#ghost').hidden = true;
   const reachedBefore = P.state.reached;
   tickClock();
   P.state = r.state;
@@ -299,7 +318,12 @@ function swipe(dir) {
   // 1. Every tile that moves slides to its cell; the two of a merge slide to where they meet
   for (const s of r.slides) { const n = tiles.get(s.id); if (n) place(n, s.to); }
   for (const m of r.merges) for (const id of m.from) { const n = tiles.get(id); if (n) { place(n, m.at); n.classList.add('under'); } }
-  if (r.merges.length) { SFX.hit(); vibrate(r.merges.some(m => m.v >= 128) ? [20, 20, 30] : 12); } else SFX.tap();
+  // Each merge plays its tile's note (a combo, an arpeggio up); the explosion is kept for a 512 or more (C-4)
+  if (r.merges.length) {
+    r.merges.map(m => m.v).sort((x, y) => x - y).forEach((v, i) => SFX.note(Math.log2(v) - 1, i * 0.07));
+    if (r.merges.some(m => m.v >= 512)) SFX.hit();
+    vibrate(r.merges.some(m => m.v >= 128) ? [20, 20, 30] : 12);
+  } else SFX.tap();
   // 2. Once they arrive: the pair becomes its sum, and the new tile appears
   pending = {
     run: () => {
@@ -318,12 +342,28 @@ function swipe(dir) {
         SFX.win(); vibrate([40, 30, 40, 30, 120]); confetti({ count: 60, duration: 1800 });   // light: the plaque stays readable
         $('#combo').replaceChildren(el('b', {}, T.reached), el('small', {}, T.reachedMore)); announce('show-long');
       }
-      if (E.isOver(P.state)) setTimeout(() => finish('stuck'), QUIET ? 0 : 600);
+      // The last move: the board stays in sight, dimmed under «Sin jugadas», before the result (the eye sees what beat it)
+      if (E.isOver(P.state)) {
+        danger(false);
+        $('#board').classList.add('stuck');
+        $('#combo').replaceChildren(el('b', {}, T.over.stuck.replace(/\.$/, '')));
+        announce('show-long');
+        setTimeout(() => finish('stuck'), QUIET ? 300 : 1500);
+      } else danger(isTight(P.state));
     },
   };
   pending.timer = setTimeout(flush, SLIDE_MS);
   drawScores();
   return true;
+}
+
+/** A tight board: two empty cells or fewer and at most two ways left to move. The edge pulses, and the heartbeat
+ *  plays once each time the board gets there. */
+const isTight = s => s.cells.filter(t => !t).length <= 2 && E.DIRS.filter(d => E.move(s, d).moved).length <= 2;
+function danger(on) {
+  const b = $('#board'), was = b.classList.contains('danger');
+  b.classList.toggle('danger', on);
+  if (on && !was) { SFX.heartbeat(); vibrate([15, 80, 15]); }
 }
 
 /** A swipe that moved nothing leans the board that way and back. */
@@ -383,6 +423,7 @@ function finish(how) {
   if (P.ended) return;
   flush();
   P.ended = true;
+  $('#board').classList.remove('stuck', 'danger');
   const ms = elapsed();
   P.ms = ms; P.since = 0;
   const s = P.state;
@@ -460,5 +501,5 @@ function init() {
 
 // The hook for the end-to-end tests (C-14): the state, a swipe, and the end of the game
 // `set` lays out a given board (the scripts shoot a merge of 1024s without playing to it)
-window.__doubleUp = { state: () => P.state, mode: () => P.mode, swipe, finish, start, readSwipe, set: s => { flush(); P.state = s; P.record = readRecord(); P.bestTile = readBestTile(); P.beaten = P.record > 0 && s.score > P.record; save(); drawAll(); drawScores(); } };
+window.__doubleUp = { state: () => P.state, mode: () => P.mode, swipe, finish, start, readSwipe, set: s => { flush(); P.state = s; P.record = readRecord(); P.bestTile = readBestTile(); P.beaten = P.record > 0 && s.score > P.record; save(); drawAll(); drawScores(); danger(isTight(s)); } };
 init();
