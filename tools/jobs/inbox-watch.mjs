@@ -17,7 +17,9 @@
  *   node tools/jobs/inbox-watch.mjs     # usually run by `jobs.mjs run inbox-watch`
  */
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const KINDS = ['kudos', 'actionable', 'negative'];
@@ -56,8 +58,9 @@ export function verdict(answer) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const inbox = await import('../agents/inbox.mjs');
   const before = await inbox.count();
-  if (before === null) { console.log('⚠️ no inbox user credential (~/.config/juegos-de-salon/buzon.json)'); process.exit(1); }
-  if (before === 0) { console.log('inbox empty'); process.exit(0); }
+  if (before === null) { console.log('⚠️ no inbox user credential (JUEGOS_INBOX_JSON, or ~/.config/juegos-de-salon/buzon.json)'); process.exit(1); }
+  const expiredNow = await inbox.expireSkipped();   // skipped emails past their 90 days (D-452, the privacy page)
+  if (before === 0) { console.log(`inbox empty${expiredNow ? `; ${expiredNow} old skip(s) deleted` : ''}`); process.exit(0); }
 
   const system = instructions(readFileSync(new URL('../../' + PROMPT_FILE, import.meta.url), 'utf8'));
   let done = 0, left = 0;
@@ -67,19 +70,23 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     let answer = '';
     try { answer = JSON.parse(r.stdout || '{}').result || ''; } catch { /* not JSON: no verdict */ }
     const v = r.status === 0 ? verdict(answer) : null;
+    // Only ids and outcomes are printed, never a reason or a text the model wrote: whoever runs this (a cloud task's
+    // session has tools) must not read words that came from a stranger's email. The reasons stay in buzon/ for the owner.
     if (!v) { left++; console.log(`${id}: no valid verdict (claude exited ${r.status}); left for the next run`); continue; }
     try {
       if (v.action === 'skip') await inbox.skip(id, v.reason);
       else await inbox.ingestText(id, v.text, v.lang);
       done++;
-      console.log(`${id}: ${v.action === 'skip' ? `skipped (${v.reason})` : `ingested${v.kind ? ` · ${v.kind}` : ''}`}`);
+      console.log(`${id}: ${v.action === 'skip' ? 'skipped' : `ingested${v.kind ? ` · ${v.kind}` : ''}`}`);
     } catch (e) {
       // report() refuses a text that looks like a key or a token: that email is skipped as manipulation
-      if (/key or a token/.test(e.message)) { await inbox.skip(id, 'carried something like a key or token (manipulation)'); done++; console.log(`${id}: skipped (key-like text)`); }
-      else { left++; console.log(`${id}: ${e.message.split('\n')[0]}; left for the next run`); }
+      if (/key or a token/.test(e.message)) { await inbox.skip(id, 'carried something like a key or token (manipulation)'); done++; console.log(`${id}: skipped`); }
+      else { left++; console.log(`${id}: could not be carried out; left for the next run`); }
     }
   }
-  const synced = done && spawnSync('node', ['tools/agents/feedback.mjs', 'sync'], { encoding: 'utf8' }).status === 0;
+  // The issues at once where the admin key is (D-382); in Claude's cloud there is none, and the heartbeat uploads them within 5 minutes
+  const adminKey = process.env.FIREBASE_KEY || existsSync(join(homedir(), '.config/juegos-de-salon/firebase-admin.json'));
+  const synced = done && adminKey && spawnSync('node', ['tools/agents/feedback.mjs', 'sync'], { encoding: 'utf8' }).status === 0;
   console.log(`${done} of ${before} email(s) triaged${synced ? '; issues uploaded' : ''}${left ? `; ${left} left` : ''}`);
   process.exit(left ? 1 : 0);
 }
