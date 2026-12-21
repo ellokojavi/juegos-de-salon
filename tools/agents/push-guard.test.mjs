@@ -4,7 +4,7 @@ import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'nod
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { isPush, problems, pushDir, missingChangelog, badChangelog, chainedNote } from './push-guard.mjs';
+import { isPush, problems, pushDir, missingChangelog, badChangelog, chainedNote, leftBehind, commitsAllFirst } from './push-guard.mjs';
 
 test('a blocked chained command says its commit did not happen either (#2354)', () => {
   const note = chainedNote('cd wt && git commit -qm "x" && git push -u origin b && gh pr create --title y');
@@ -195,4 +195,31 @@ test('badChangelog stops a branch entry changelog.test.mjs would refuse (signatu
   assert.deepEqual(badChangelog(git('changelog/topic.md\n', 'level: patch\n\n- **Something** new.\n')), []);
   assert.deepEqual(badChangelog(git('changelog/README.md\n', 'anything')), []);
   assert.deepEqual(badChangelog(() => ({ status: 128, stdout: '' })), []);
+});
+
+test('leftBehind names a changed file with uncommitted edits and the untracked entry (#2391)', () => {
+  const git = out => (cmd, args) => {
+    if (args[0] === 'rev-parse') return { status: 0, stdout: 'double-up-goals\n' };
+    if (args[0] === 'diff') return { status: 0, stdout: 'public/labs/double-up/game.js\ndocs/games/double-up.md\n' };
+    if (args[0] === 'status') return { status: 0, stdout: out };
+    return { status: 1, stdout: '' };
+  };
+  const found = leftBehind(git(' M public/labs/double-up/game.js\n?? changelog/double-up-goals.md\n?? scratch.txt\n M README.md\n'));
+  assert.equal(found.length, 1);
+  assert.match(found[0], /public\/labs\/double-up\/game\.js/);
+  assert.match(found[0], /changelog\/double-up-goals\.md/);
+  assert.doesNotMatch(found[0], /scratch|README/);
+  assert.deepEqual(leftBehind(git('?? scratch.txt\n')), [], 'files the branch does not touch never stop it');
+  assert.deepEqual(leftBehind(git('')), [], 'a clean tree passes');
+  assert.deepEqual(leftBehind(() => ({ status: 1, stdout: '' })), [], 'silent when git cannot answer');
+});
+
+test('commitsAllFirst lets «add everything, commit, push» through, not a commit without add (#2391)', () => {
+  assert.ok(commitsAllFirst('git add -A && git commit -q -m "x" && git push -u origin b'));
+  assert.ok(commitsAllFirst('cd wt && git add . && git commit -m x && git push'));
+  assert.ok(commitsAllFirst('git commit -qam "x" && git push'));
+  assert.ok(!commitsAllFirst('git reset -q --soft main && git commit -q -m "x" && git push'), 'the #2391 command');
+  assert.ok(!commitsAllFirst('git add changelog/x.md && git commit -m x && git push'), 'one file added: the rest is still checked');
+  assert.ok(!commitsAllFirst('git push'));
+  assert.ok(!commitsAllFirst('git push && git add -A && git commit -m x'), 'what comes after the push does not count');
 });
