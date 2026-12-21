@@ -173,6 +173,16 @@ ok(await b.active() === 'screen-play' && !(await b.evaluate('window.__doubleUp.s
 await b.evaluate(`window.__doubleUp.set(${keepToday0}); 1`);
 await sleep(300);
 
+// The game's own name: two merges of the same value in one swipe say «¡Doblete!», three «¡Triplete!»
+for (const [rows, word] of [[[[8,8,0,0],[8,8,0,0],[0,0,0,0],[0,0,2,0]], '¡Doblete!'], [[[8,8,0,0],[8,8,0,0],[8,8,0,0],[0,0,2,0]], '¡Triplete!']]) {
+  await b.until("document.querySelectorAll('#fx > *').length === 0", 4000);
+  await b.evaluate(`(() => { let id = 1; const cells = ${JSON.stringify(rows)}.flat().map(v => v ? { id: id++, v } : null);
+    window.__doubleUp.set({ seed: 'calls', cells, luck: 5, nextId: id, score: 100, moves: 20, top: 8, reached: false, over: false }); window.__doubleUp.swipe('left'); return 1; })()`);
+  ok(await b.until(`document.getElementById('combo').textContent === '${word}' && +getComputedStyle(document.getElementById('combo')).opacity > 0.5`, 3000), `same-value merges in one swipe say «${word}»`);
+}
+await b.evaluate(`window.__doubleUp.set(${keepToday0}); 1`);
+await sleep(300);
+
 // Resume (C-6): a reload offers to go on, with the same board
 const saved = await board();
 await b.go(SITE + '/labs/double-up/'); await sleep(300);
