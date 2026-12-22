@@ -465,13 +465,15 @@ function portada() {
     // El idioma se elige a mano, como en todos los juegos (C-3)
     el('div', { class: 'center' }, coverLangToggle()),
     el('button', { class: 'btn btn--yellow', id: 'btn-crear', 'data-signal': '', onClick: () => { SFX.tap(); crearCopa(); } }, T.create));
-  invitarAbierta(body, 'cup');
   poner(body, mias,
     el('div', { class: 'panel' },
       el('div', { class: 'field' }, el('label', {}, T.haveCode), input),
       // Entering a cup by its code needs the server; a cup of this phone opens offline from its copy (D-544)
       el('button', { class: 'btn btn--cyan btn--sm', style: 'width:100%', 'data-signal': '', onClick: ir }, T.go),
-      err),
+      err));
+  // Under your cups and the code, so it never pushes them off a small screen
+  invitarAbierta(body, 'cup');
+  poner(body,
     el('details', { class: 'panel' },
       el('summary', {}, T.howTitle),
       el('ol', { class: 'como' }, T.howItems.map(x => el('li', {}, x)))),

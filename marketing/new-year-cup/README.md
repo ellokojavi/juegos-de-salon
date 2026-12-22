@@ -38,10 +38,10 @@ and is not in the cup meets it in five places and the splash ([`public/assets/js
 
 | Place | What it shows | Its counters (`splash/invite-<place>`) |
 |---|---|---|
-| La Copa's card on the home page | «Copa abierta de Año Nuevo: entra quien quiera. Ya van 12.» and «🏆 Entrar»; not on a card that already opens a day of your own cup | `home` |
+| La Copa's card on the home page | «Copa abierta de Año Nuevo: entra quien quiera. Ya hay 12 inscritos.» and «🏆 Entrar»; not on a card that already opens a day of your own cup | `home` |
 | Under the result of a game played on its own | the gold ticket, in place of Uno al día's while it lasts | `result` |
-| The first-visit welcome | «🥂 Copa abierta del 29 al 31» under the yellow button | `welcome` |
-| La Copa's entrance | the gold ticket under «Crear una copa» | `cup` |
+| The first-visit welcome | «🥂 Entrar a la copa abierta» under the yellow button | `welcome` |
+| La Copa's entrance | the gold ticket under your cups and the code box | `cup` |
 | The board of another cup | the gold ticket under the days | `board` |
 
 All of it, the splash too, asks one question first (`openCup()`): is it December 26 to 30, does the cup exist, is sign-up open, is there room, is this person not in it yet. So it starts and ends on its own, and nothing shows before the owner creates the cup.

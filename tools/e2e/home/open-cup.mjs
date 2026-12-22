@@ -45,6 +45,7 @@ for (const [lang, width, height] of [['es', 390, 844], ['en', 320, 568], ['pt', 
     await b.shot(`2-result-${lang}`);
     await go('/cup/?invite=demo', 2000);
     ok(await b.until(`!!document.querySelector('#intro-body ${T0}')`, 8000) && await b.evaluate(fits(T0)), `${lang}: at La Copa's entrance`);
+    ok(await b.evaluate(`(() => { const c = document.querySelector('#intro-body input.code').getBoundingClientRect(); return c.bottom <= innerHeight && c.bottom < document.querySelector('${T0}').getBoundingClientRect().top; })()`), `${lang}: under the code box, which stays on the first screen`);
     await b.shot(`4-entrance-${lang}`);
     await go('/cup/?demo=player&lab&invite=demo', 2500);
     ok(await b.until(`!!document.querySelector('#tablero-body ${T0}')`, 8000) && await b.evaluate(fits(T0)), `${lang}: on another cup's board`);

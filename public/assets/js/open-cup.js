@@ -20,13 +20,13 @@ export const CUP = Object.freeze({ alias: 'new-year', start: '2026-12-29', max: 
 /** The invitation's own days: from December 26 in Chile until sign-up closes, as the 31st starts there. */
 export const FROM = Date.parse('2026-12-26T03:00:00Z');
 export const UNTIL = Date.parse('2026-12-31T03:00:00Z');
-/** From how many players on the invitation says how many there are: «Ya van 1» invites nobody. */
+/** From how many players on the invitation says how many there are: «Ya hay 1» invites nobody. */
 export const MIN_SHOWN = 3;
 
 export const TEXT = {
-  es: { name: 'Copa abierta de Año Nuevo', days: '29–31 dic', card: 'Copa abierta de Año Nuevo: entra quien quiera.', msg: '¿Te mides con todos? Tres días, un juego por día.', count: 'Ya van {n}.', enter: 'Entrar', welcome: '🥂 Copa abierta del 29 al 31' },
-  en: { name: "Open New Year's Cup", days: 'Dec 29–31', card: "Open New Year's Cup: anyone can join.", msg: 'Ready to take on everyone? Three days, one game a day.', count: '{n} are in.', enter: 'Join', welcome: '🥂 Open cup, December 29 to 31' },
-  pt: { name: 'Copa aberta de Ano Novo', days: '29–31 dez', card: 'Copa aberta de Ano Novo: entra quem quiser.', msg: 'Vai encarar todo mundo? Três dias, um jogo por dia.', count: 'Já são {n}.', enter: 'Entrar', welcome: '🥂 Copa aberta de 29 a 31' },
+  es: { name: 'Copa abierta de Año Nuevo', days: '29–31 dic', card: 'Copa abierta de Año Nuevo: entra quien quiera.', msg: '¿Te mides con todos? Tres días, un juego por día.', count: 'Ya hay {n} inscritos.', enter: 'Entrar', welcome: '🥂 Entrar a la copa abierta' },
+  en: { name: "Open New Year's Cup", days: 'Dec 29–31', card: "Open New Year's Cup: anyone can join.", msg: 'Ready to take on everyone? Three days, one game a day.', count: '{n} signed up.', enter: 'Join', welcome: '🥂 Join the open cup' },
+  pt: { name: 'Copa aberta de Ano Novo', days: '29–31 dez', card: 'Copa aberta de Ano Novo: entra quem quiser.', msg: 'Vai encarar todo mundo? Três dias, um jogo por dia.', count: 'Já são {n} inscritos.', enter: 'Entrar', welcome: '🥂 Entrar na copa aberta' },
 };
 
 /**
