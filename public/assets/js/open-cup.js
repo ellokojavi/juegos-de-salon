@@ -24,9 +24,9 @@ export const UNTIL = Date.parse('2026-12-31T03:00:00Z');
 export const MIN_SHOWN = 3;
 
 export const TEXT = {
-  es: { name: 'Copa abierta de Año Nuevo', days: '29–31 dic', card: 'Copa abierta de Año Nuevo: entra quien quiera.', msg: '¿Te mides con todos? Tres días, un juego por día.', count: 'Ya hay {n} inscritos.', enter: 'Entrar', welcome: '🥂 Entrar a la copa abierta' },
-  en: { name: "Open New Year's Cup", days: 'Dec 29–31', card: "Open New Year's Cup: anyone can join.", msg: 'Ready to take on everyone? Three days, one game a day.', count: '{n} signed up.', enter: 'Join', welcome: '🥂 Join the open cup' },
-  pt: { name: 'Copa aberta de Ano Novo', days: '29–31 dez', card: 'Copa aberta de Ano Novo: entra quem quiser.', msg: 'Vai encarar todo mundo? Três dias, um jogo por dia.', count: 'Já são {n} inscritos.', enter: 'Entrar', welcome: '🥂 Entrar na copa aberta' },
+  es: { name: 'Copa abierta de Año Nuevo', days: '29–31 dic', card: 'Copa abierta de Año Nuevo: entra con o sin grupo.', msg: 'Entra con o sin grupo. Del 29 al 31, un juego por día.', count: 'Ya hay {n} inscritos.', enter: 'Entrar', welcome: '🥂 Entrar a la copa abierta' },
+  en: { name: "Open New Year's Cup", days: 'Dec 29–31', card: "Open New Year's Cup: join with or without a group.", msg: 'Join with or without a group. December 29 to 31, one game a day.', count: '{n} signed up.', enter: 'Join', welcome: '🥂 Join the open cup' },
+  pt: { name: 'Copa aberta de Ano Novo', days: '29–31 dez', card: 'Copa aberta de Ano Novo: entre com ou sem grupo.', msg: 'Entre com ou sem grupo. De 29 a 31, um jogo por dia.', count: 'Já são {n} inscritos.', enter: 'Entrar', welcome: '🥂 Entrar na copa aberta' },
 };
 
 /**
