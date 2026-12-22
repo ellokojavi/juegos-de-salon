@@ -9460,7 +9460,11 @@
       "error": "✗ photon-ya: the page is given back as it was (every card in its place)",
       "signature": "abf5321a0a",
       "date": "2026-12-22T13:43:57.605Z",
-      "fix": null,
+      "fix": {
+        "commit": "dd4e0c68b10fc56f1625762b4a33f7f9a2cb306c",
+        "date": "2026-12-22T14:05:49.516Z",
+        "stat": "2 file(s) +9 −3: changelog/generala-ticket-row.md, tools/e2e/splash/sequence.mjs"
+      },
       "flaky": false
     }
   ]
