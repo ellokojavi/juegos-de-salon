@@ -62,6 +62,11 @@ The panel's 📣 Campaigns → 🎨 Skins lists every template: *Every year* (it
 home page reads it before choosing (`public/assets/js/controls.js`, `seasonOf(date, templates, controls)`);
 `?season=<id>` and `?test` still win over it.
 
+**Cheap on a phone** (#2413): a skin runs on every page, all the time, over the games. Its `@keyframes` animate only
+`transform`, `translate`, `rotate`, `scale` and `opacity` (a margin or `right` lays the whole page out again on every
+frame), and nothing in a skin's css carries a `filter` (a glow is a `text-shadow` or `box-shadow`). Checked by
+`public/assets/js/issue-2413.test.mjs`.
+
 Rules: nothing takes a tap or covers a button (`pointer-events: none`), nothing is text the player
 reads (so nothing to translate), nothing moves under `prefers-reduced-motion`, and `?test` keeps it
 off so the scripts and screenshots do not change.
