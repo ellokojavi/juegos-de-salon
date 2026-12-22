@@ -1,15 +1,8 @@
 {
-  "checkedUpTo": "673c6b8f42f5770e8ebf34dbe967b7b80e1cb32b",
+  "checkedUpTo": "5004633b7ebf7248ef9fd45ac2c72ef461d0520a",
   "pending": [],
   "known": [],
   "rounds": [
-    {
-      "date": "2026-10-17",
-      "from": "69e969a505c91f3b31377635ebc6175fbc29af18",
-      "to": "36f30a6559f6e166ba527898d1cff6c35717b3ec",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/493",
-      "pending": []
-    },
     {
       "date": "2026-10-18",
       "from": "36f30a6559f6e166ba527898d1cff6c35717b3ec",
@@ -670,6 +663,16 @@
         "2400": "docs/games/double-up.md",
         "2401": "docs/games/double-up.md",
         "2402": "docs/games/double-up.md"
+      }
+    },
+    {
+      "date": "2026-12-22",
+      "from": "673c6b8f42f5770e8ebf34dbe967b7b80e1cb32b",
+      "to": "5004633b7ebf7248ef9fd45ac2c72ef461d0520a",
+      "pr": null,
+      "pending": [],
+      "compared": {
+        "2405": "none"
       }
     }
   ],
