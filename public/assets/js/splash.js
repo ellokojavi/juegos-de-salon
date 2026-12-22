@@ -338,6 +338,26 @@ export const CAMPAIGNS = {
       { emoji: '🏆', text: { es: 'Disponible solo, en *La Copa* y *Uno al día*', en: 'Play it solo, in *La Copa* and *One a Day*', pt: 'Para jogar sozinho, na *La Copa* e no *Um por dia*' } },
     ],
   },
+  // 🥂 The New Year's cup (the owner, 2026-12-22): an invitation to make a three-day cup with your own group, December
+  // 29 to 31. Its button opens the create screen filled in (cup/presets.js, `?create=new-year`). Off until the owner
+  // turns it on; it must end on the 29th, when the cup can no longer start on its day (`until` 2026-12-30T03:00:00Z,
+  // midnight in Chile)
+  'new-year-cup': {
+    emoji: '🥂',
+    kicker: { es: 'Del 29 al 31 de diciembre', en: 'December 29 to 31', pt: 'De 29 a 31 de dezembro' },
+    title: { es: 'Una copa para cerrar el año', en: "The year's last cup", pt: 'Uma copa para fechar o ano' },
+    hero: true,
+    items: [{
+      href: 'cup/?create=new-year', video: 'assets/splash/new-year-teaser.mp4', img: 'assets/splash/new-year-teaser-start.png', still: 'assets/splash/new-year-teaser.png', ratio: '8 / 5', smooth: true,
+      title: { es: 'Copa de Año Nuevo', en: "New Year's Cup", pt: 'Copa de Ano Novo' },
+      text: {
+        es: 'Tres días, un juego por día, y el podio la medianoche del 31. Crea la copa y manda el link a tu grupo.',
+        en: 'Three days, one game a day, and the podium at midnight on the 31st. Create the cup and send your group the link.',
+        pt: 'Três dias, um jogo por dia, e o pódio à meia-noite do dia 31. Crie a copa e mande o link para o seu grupo.',
+      },
+      cta: { es: '🏆 Crear mi copa', en: '🏆 Create my cup', pt: '🏆 Criar minha copa' },
+    }],
+  },
   // A teaser of 🐤 Aletazo, still in the lab, for a weekend (the owner's request): the bird glides
   // calmly over the city from day into night, drawn with the game's own scene. No hoops, no walls, no
   // link; the line under the clip says where it is coming

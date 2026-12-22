@@ -348,6 +348,8 @@ function armarSemana() {
     get cal() { return cal.map(id => entradaCal(id, variantes[id])); },
     /** The 3-day cup (D-437): another length, another week with no final (D-438), and the title says "The 3 days". */
     dias(n, final = true) { dias = n; conF = final; titulo.textContent = n === 7 ? T.weekTitle : fmt(T.weekTitleDays, { n }); tirar({ animar: false }); },
+    /** The games of a preset (presets.js), in order, as if picked by hand. */
+    fijar(ids) { aMano(ids); pintar(); },
     /** The first day, for the week separators of a long cup (D-521). */
     desde(f) { if (f !== inicio) { inicio = f; pintar(); } },
   };
@@ -423,7 +425,7 @@ const zonaDelTelefono = () => { try { const z = Intl.DateTimeFormat().resolvedOp
  * admin's name (`quien`), tomorrow as the start and a new week of games, and says so at the top; nothing
  * is created until the admin checks it and taps Crear la copa. The link is not repeated (the old cup keeps it).
  */
-async function pantallaCrearCopa({ nombreInicial = '', desde = null, quien = '' } = {}) {
+async function pantallaCrearCopa({ nombreInicial = '', desde = null, quien = '', preset = null } = {}) {
   // The pool from the flags as they are now, not as this phone last saved them: a launched game is drawn too
   refreshPool(await loadFlags().catch(() => undefined));
   const nuevo = await formularioNuevo();
@@ -433,7 +435,7 @@ async function pantallaCrearCopa({ nombreInicial = '', desde = null, quien = '' 
   const err = el('div', { class: 'form-error', role: 'alert' });
   const nombre = campo(T.fCopa, { placeholder: T.fCopaPh, maxlength: String(COPA_MAX) }, { contador: true });
   // From an archived cup's memorial (D-476) or a finished cup (#1165): the same name, ready to change
-  const nombrePuesto = desde?.name || nombreInicial;
+  const nombrePuesto = desde?.name || preset?.name[LANG] || nombreInicial;
   if (nombrePuesto) { nombre.input.value = String(nombrePuesto).slice(0, COPA_MAX); nombre.input.dispatchEvent(new Event('input')); }
   // What the finished cup had, where the screen offers it: the screen of before only has the 7-day cup (and the 3-day one with ?three)
   const diasPrevios = desde && (desde.days === 7 || (desde.days === 3 && TRES)) ? desde.days : null;
@@ -442,7 +444,9 @@ async function pantallaCrearCopa({ nombreInicial = '', desde = null, quien = '' 
   // a Spanish speaker in the United States got Chile, and with it Chile's midnight. lab: #seccion-cup-zone-phone
   const porHuso = nuevo && !desde && await flag('cup-zone-phone');
   const audPrevia = desde && ['global', 'cl', 'br'].includes(desde.aud) ? desde.aud : porHuso ? publicoDelHuso(zonaDelTelefono()) : { es: 'cl', pt: 'br' }[LANG] || 'global';
-  const notaDesde = desde ? el('div', { class: 'panel', id: 'crear-desde' }, el('p', { class: 'muted', style: 'margin:0' }, fmt(T.againNote, { copa: desde.name }))) : null;
+  const notaDesde = desde ? el('div', { class: 'panel', id: 'crear-desde' }, el('p', { class: 'muted', style: 'margin:0' }, fmt(T.againNote, { copa: desde.name })))
+    // A cup with a date from a link (presets.js): what it is, and the one thing left to do
+    : preset ? el('div', { class: 'panel', id: 'crear-preset' }, el('p', { style: 'margin:0' }, preset.note[LANG])) : null;
   // On the screen of before, the 3-day cup is offered only with ?three or in the test store (D-100).
   // The new screen (D-425, a lab key) offers it always, next to the start (D-437), and starts at seven days.
   const juegos = nuevo ? armarSemana() : elegirJuegos();
@@ -504,7 +508,7 @@ async function pantallaCrearCopa({ nombreInicial = '', desde = null, quien = '' 
   const conDia = (titulo, n, hoy = hoyCrear) => (nuevo ? `${titulo} (${diaCorto(sumarDias(hoy, n))})` : titulo);
   // Playing again (#1165) starts tomorrow, so the group gets the link today; the admin can still say Now
   const inicio = opciones([{ valor: 0, titulo: conDia(nuevo ? T.startNow : T.startToday, 0) }, { valor: 1, titulo: conDia(T.startTomorrow, 1) }, { valor: 'otra', titulo: T.startOther }],
-    v => { otraFecha.nodo.hidden = v !== 'otra'; if (v === 'otra') otraFecha.input.focus(); fechas(); }, { inicial: desde ? 1 : null });
+    v => { otraFecha.nodo.hidden = v !== 'otra'; if (v === 'otra') otraFecha.input.focus(); fechas(); }, { inicial: desde ? 1 : preset ? (preset.start === hoyCrear ? 0 : 'otra') : null });
   inicio.nodo.classList.add('tres');
   // The days on the buttons follow the cup's zone: at 9 pm in Los Angeles it is already tomorrow in
   // Chile, so changing the zone or the audience (or midnight passing) renames Now and Tomorrow
@@ -514,6 +518,8 @@ async function pantallaCrearCopa({ nombreInicial = '', desde = null, quien = '' 
     ahora.textContent = conDia(T.startNow, 0, hoy); manana.textContent = conDia(T.startTomorrow, 1, hoy);
   }
   otraFecha.input.addEventListener('change', () => fechas());
+  // A preset starts on its day: Now when that is today, else the date, in view
+  if (preset && inicio.valor === 'otra') { otraFecha.input.value = preset.start; otraFecha.nodo.hidden = false; }
   const yo = campo(T.fYou, { placeholder: T.fYouPh, maxlength: '20', value: quien || cuenta.nombre.get() || leerYo()?.n || '' }, { contador: true });
   // The new screen asks for the PIN once, with 👁 to see it (D-425)
   const pin1 = campoPin(T.fPin), pin2 = nuevo ? null : campoPin(T.fPin2);
@@ -623,6 +629,7 @@ async function pantallaCrearCopa({ nombreInicial = '', desde = null, quien = '' 
   pintarZona(); fechas();
   // The finished cup's length and final (#1165), once everything the change redraws exists
   if (desde && nuevo) modo.poner(desde.days, tieneFinal(desde));
+  else if (preset && nuevo && modo.poner) { modo.poner(preset.days, false); juegos.fijar(preset.games); fechas(); }
   else if (diasPrevios) { juegos.sortear(diasPrevios); juegos.nodo.hidden = false; }
   if (nuevo) return poner(body, notaDesde,
     el('div', { class: 'panel' }, nombre.nodo,

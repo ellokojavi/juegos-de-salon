@@ -2795,10 +2795,18 @@ async function demo(nombre) {
   await abrirCopa(e.code, { recienCreada: e.recien, pantalla: e.pantalla });
 }
 
+/** `/cup/?create=<id>`: the create screen filled in for a cup with a date (presets.js); past its day, the entrance. */
+async function crearDePreset(id) {
+  const { presetOf } = await import('./presets.js');
+  const preset = presetOf(id, fechaEn(Date.now(), Intl.DateTimeFormat().resolvedOptions().timeZone));
+  if (preset) crearCopa({ preset }); else portada();
+}
+
 // A duel round of a version played in another game (Toque y Fama's 🔢 Número on /word/) plays that game here
 if (SUELTO) practica((DUELO && DUEL_VERSION_GAME[PRACTICA]?.[versionDuelo(PRACTICA)]) || PRACTICA);
 else if (PRACTICA) { if (LABS) practica(PRACTICA); }
 else if (DEMO) demo(DEMO);
 else if (codigoUrl && esCodigo(codigoUrl)) abrirCopa(codigoUrl);
 else if (aliasUrl) abrirPorAlias(aliasUrl);
+else if (param('create')) crearDePreset(param('create'));
 else portada();

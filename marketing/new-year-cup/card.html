@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<!-- The New Year's cup images, 540 px wide, photographed at double by build.mjs: ?format=post (4:5) or story (9:16),
+     &lang=es|en. The app's colors and fonts (U-40, D-380); the games and the name come from public/cup/presets.js. -->
+<style>
+  @font-face { font-family: Bangers; src: url(../../public/assets/fonts/bangers-latin.woff2); }
+  @font-face { font-family: Nunito; font-weight: 200 1000; src: url(../../public/assets/fonts/nunito-latin.woff2); }
+  :root { --pink: #ff2e88; --yellow: #ffd23f; --cyan: #2ee6d6; }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 540px; height: 675px; overflow: hidden; color: #fff; font: 800 19px/1.3 Nunito, sans-serif; text-align: center;
+    background: radial-gradient(600px 340px at 5% -5%, rgba(255,46,136,.4), transparent 60%), radial-gradient(500px 320px at 105% 8%, rgba(46,230,214,.26), transparent 60%),
+      linear-gradient(165deg, #150726, #2a0a4a 55%, #0b1e3f); display: flex; flex-direction: column; justify-content: center; gap: 17px; padding: 24px 26px; position: relative; }
+  body.story { height: 960px; gap: 27px; padding-block: 100px; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  body > :not(canvas) { position: relative; }
+  .dates { color: var(--cyan); font-weight: 900; letter-spacing: .08em; text-transform: uppercase; font-size: 17px; }
+  h1 { font: 400 64px/.95 Bangers; letter-spacing: .02em; color: var(--yellow); text-shadow: 0 5px 0 rgba(0,0,0,.4), 0 0 28px rgba(255,210,63,.4); }
+  .story h1 { font-size: 68px; white-space: nowrap; }
+  .days { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
+  .day { background: #fff; color: #2a0a4a; border-radius: 16px; overflow: hidden; padding-bottom: 9px; box-shadow: 0 10px 22px rgba(0,0,0,.45); }
+  .day b { display: block; font: 400 33px/1.25 Bangers; color: #fff; background: var(--c); }
+  .day:nth-child(1) { --c: #e01f74; } .day:nth-child(2) { --c: #b8700a; } .day:nth-child(3) { --c: #0f8f85; }
+  .day img { width: 100%; aspect-ratio: 1 / 1.12; object-fit: cover; display: block; }
+  .story .day img { aspect-ratio: 1 / 1.45; }
+  .day span { display: grid; place-items: center; font: 400 20px/1.05 Bangers; letter-spacing: .02em; min-height: 40px; margin: 7px 5px 0; }
+  .url { font: 400 37px/1 Bangers; letter-spacing: .04em; color: var(--yellow); }
+</style>
+</head>
+<body>
+<canvas width="1080" height="1920"></canvas>
+<p class="dates" id="d"></p><h1 id="t"></h1><div class="days" id="g"></div><p id="l"></p>
+<div><p class="url">juegosdesalon.cl/cup</p><p id="f" style="font-size:16px;opacity:.85;margin-top:5px"></p></div>
+<script type="module">
+import { PRESETS } from '../../public/cup/presets.js';
+import { juegosCopa } from '../../public/cup/rules.js';
+const q = new URLSearchParams(location.search), lang = q.get('lang') || 'es', story = q.get('format') === 'story';
+document.body.classList.toggle('story', story); document.documentElement.lang = lang;
+const P = PRESETS['new-year'], G = juegosCopa(lang), $ = id => document.getElementById(id);
+const W = { es: { d: 'Del 29 al 31 de diciembre', l: 'Un juego por día con tu grupo. El podio, la medianoche del 31.', f: 'Gratis, sin instalar nada' },
+  en: { d: 'December 29 to 31', l: 'One game a day with your group. The podium, at midnight on the 31st.', f: 'Free, nothing to install' } }[lang];
+$('d').textContent = W.d; $('t').textContent = P.name[lang]; $('l').textContent = W.l; $('f').textContent = W.f;
+// Shinobi's first screen is empty: its splash still, real play, tells it better
+const SHOT = { stick: '../../public/assets/splash/shinobi.jpg' };
+const CROP = { donde: '50% 62%', tango: '50% 30%', stick: '50% 58%' };
+P.games.forEach((id, i) => { const d = document.createElement('div'); d.className = 'day';
+  const b = document.createElement('b'), img = new Image(), s = document.createElement('span');
+  b.textContent = Number(P.start.slice(8)) + i; img.src = SHOT[id] || `img/${id}.png`; img.style.objectPosition = CROP[id] || '50% 50%'; s.textContent = G[id].nombre; d.append(b, img, s); $('g').append(d); });
+// Fireworks, always the same ones, round the edges and away from the words
+const c = document.querySelector('canvas').getContext('2d'); const H = story ? 1920 : 1350;
+document.querySelector('canvas').height = H;
+const S = story ? [[170, 190, 120, 0], [900, 150, 140, 1], [540, 90, 80, 2], [150, 1740, 110, 2], [930, 1720, 120, 0]] : [[110, 110, 90, 0], [985, 120, 100, 1], [70, 1260, 80, 2], [1010, 1250, 85, 0]];
+for (const [x, y, r, k] of S) for (let ring = 1; ring <= 3; ring++) for (let i = 0; i < 30; i++) { const a = i / 30 * 6.283 + ring * .1;
+  c.globalAlpha = .25 + ring * .2; c.fillStyle = ['#ff2e88', '#ffd23f', '#2ee6d6'][k]; c.beginPath(); c.arc(x + Math.cos(a) * r * ring / 3, y + Math.sin(a) * r * ring / 3, 2 + ring, 0, 7); c.fill(); }
+await document.fonts.ready; await Promise.all([...document.images].map(i => i.decode())); window.ready = true;
+</script>
+</body>
+</html>

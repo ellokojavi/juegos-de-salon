@@ -572,6 +572,56 @@
           "Shows app 1.7.32 (today 1.78.3) and lists none of the 20 cover games beside Sudoku; Sudoku's title, hard-mode subtitle, mistakes line, bigger number keys and one game clock changed since."
         ]
       }
+    },
+    {
+      "id": "new-year-cup",
+      "tipo": "imagen",
+      "titulo": "New Year's cup, 29 to 31 December",
+      "carpeta": "marketing/new-year-cup/",
+      "memoria": "marketing/new-year-cup/README.md",
+      "version": 1,
+      "fecha": "2026-12-22",
+      "idioma": "es, en",
+      "app": "1.79.33",
+      "archivos": [
+        {
+          "ruta": "marketing/new-year-cup/output/new-year-cup-post-es.jpg",
+          "formato": "4:5",
+          "ancho": 1080,
+          "alto": 1350,
+          "uso": "WhatsApp, Reddit"
+        },
+        {
+          "ruta": "marketing/new-year-cup/output/new-year-cup-post-en.jpg",
+          "formato": "4:5",
+          "ancho": 1080,
+          "alto": 1350,
+          "uso": "WhatsApp, Reddit"
+        },
+        {
+          "ruta": "marketing/new-year-cup/output/new-year-cup-story-es.jpg",
+          "formato": "9:16",
+          "ancho": 1080,
+          "alto": 1920,
+          "uso": "WhatsApp status, Instagram story"
+        },
+        {
+          "ruta": "marketing/new-year-cup/output/new-year-cup-story-en.jpg",
+          "formato": "9:16",
+          "ancho": 1080,
+          "alto": 1920,
+          "uso": "WhatsApp status, Instagram story"
+        }
+      ],
+      "fuente": "marketing/new-year-cup/card.html",
+      "construir": "marketing/new-year-cup/build.mjs",
+      "juegos": [
+        "copa",
+        "donde",
+        "tango",
+        "stick"
+      ],
+      "seleccion": true
     }
   ]
 }
