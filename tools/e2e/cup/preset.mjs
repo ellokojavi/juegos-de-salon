@@ -55,6 +55,9 @@ for (const [lang, width, day] of [['es', 390, '2026-12-26'], ['en', 320, '2026-1
   const b = await launch({ dir: `${OUT}/p-open`, out: OUT, width: 390, height: 844, clock: '2026-12-26' });
   const fill = `const f = (i, v) => { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); };`;
   try {
+    // A clean phone: the link of a cup from an earlier run with this folder would be taken
+    await b.go(`${SITE}/cup/?test&lab&lang=es`, 1200);
+    await b.evaluate(`localStorage.clear(); localStorage.setItem('juegos-de-salon:lang', 'es'); 1`);
     await b.go(`${SITE}/cup/?test&lab&create=new-year-open`, 1500);
     ok(await b.until(`document.querySelectorAll('#semana-dias .semana-dia').length === 3 && document.querySelector('#crear-link, #crear-body #crear-link')?.value === 'new-year'`, 10000), 'open: the create screen, with its link written');
     await b.evaluate(`(() => { ${fill} const all = [...document.querySelectorAll('#crear-body input')]; f(all.find(i => i.maxLength === 20 && i.id !== 'crear-link'), 'Cata');
@@ -62,6 +65,7 @@ for (const [lang, width, day] of [['es', 390, '2026-12-26'], ['en', 320, '2026-1
     ok(await b.until(`__copa.estado.copa?.meta?.alias === 'new-year'`, 10000), 'open: created at /cup/?new-year');
     ok(await b.evaluate(`__copa.estado.copa.meta.tz`) === 'America/Santiago', "open: it closes at Chile's midnight");
     ok(/\b60\b/.test(await b.evaluate(`document.querySelector('.screen.active').innerText`)), 'open: it takes 60 players');
+    ok((await b.evaluate(`document.getElementById('admin-bienvenida')?.textContent || ''`)).includes(LOCALES.es.openAdmin), 'open: its admin is not told to close the sign-up');
     await b.shot('open-created');
   } catch (e) { ok(false, `open: ${e.message}`); }
   finally { b.close?.(); }
