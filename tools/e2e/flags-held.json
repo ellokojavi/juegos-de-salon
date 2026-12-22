@@ -76,5 +76,8 @@
   },
   "shinobi-skip": {
     "state": "off"
+  },
+  "open-cup-invite": {
+    "state": "off"
   }
 }

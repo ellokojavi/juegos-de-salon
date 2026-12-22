@@ -372,6 +372,13 @@ function faltaPara(ms) {
 /* Portada                                                             */
 /* ------------------------------------------------------------------ */
 
+/** The open cup's ticket in its place, once the server answers (assets/js/open-cup.js, flag open-cup-invite). */
+function invitarAbierta(body, place) {
+  const hueco = el('div', { class: 'open-cup-slot' });
+  body.append(hueco);
+  import('../assets/js/open-cup.js').then(m => m.invite({ lang: LANG, root: RAIZ, place, put: t => hueco.append(t) })).then(on => on || hueco.remove()).catch(() => hueco.remove());
+}
+
 function portada() {
   mostrar('intro');
   const body = $('#intro-body');
@@ -457,13 +464,16 @@ function portada() {
   poner(body, 
     // El idioma se elige a mano, como en todos los juegos (C-3)
     el('div', { class: 'center' }, coverLangToggle()),
-    el('button', { class: 'btn btn--yellow', id: 'btn-crear', 'data-signal': '', onClick: () => { SFX.tap(); crearCopa(); } }, T.create),
-    mias,
+    el('button', { class: 'btn btn--yellow', id: 'btn-crear', 'data-signal': '', onClick: () => { SFX.tap(); crearCopa(); } }, T.create));
+  poner(body, mias,
     el('div', { class: 'panel' },
       el('div', { class: 'field' }, el('label', {}, T.haveCode), input),
       // Entering a cup by its code needs the server; a cup of this phone opens offline from its copy (D-544)
       el('button', { class: 'btn btn--cyan btn--sm', style: 'width:100%', 'data-signal': '', onClick: ir }, T.go),
-      err),
+      err));
+  // Under your cups and the code, so it never pushes them off a small screen
+  invitarAbierta(body, 'cup');
+  poner(body,
     el('details', { class: 'panel' },
       el('summary', {}, T.howTitle),
       el('ol', { class: 'como' }, T.howItems.map(x => el('li', {}, x)))),
@@ -1356,6 +1366,8 @@ function dibujarTablero() {
 
   // Tus días: el historial, el de hoy habilitado y los que vienen deshabilitados
   poner(body, misDias(d, now));
+  // The open New Year's cup, for whoever plays another one (open-cup.js; never in the open cup itself)
+  if (!openCup(meta)) invitarAbierta(body, 'board');
 
   if (d >= 1) {
     const filas = tabla(Lc, S.yo, now);
@@ -2794,7 +2806,7 @@ async function demo(nombre) {
   if (!e) { portada(); return; }
   if (e.pid) cuenta.recordar(e.code, e.pid, { nombre: e.nombre, copa: e.meta.name, fin: e.meta.end });
   // `&lab` stays: the demo of a lab change (`&demo=resumed`) needs it after the code goes in the URL
-  history.replaceState(null, '', `${location.pathname}?test&${e.code}${tiene('lab') ? '&lab' : ''}`);
+  history.replaceState(null, '', `${location.pathname}?test&${e.code}${tiene('lab') ? '&lab' : ''}${param('invite') === 'demo' ? '&invite=demo' : ''}`);
   await abrirCopa(e.code, { recienCreada: e.recien, pantalla: e.pantalla });
 }
 
