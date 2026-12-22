@@ -8,11 +8,11 @@
  */
 export const PRESETS = {
   // Three days that close with the year. The games are three that most people who start finish, one
-  // of each kind (geography, logic, skill), so someone who never played here is not left out on day 1
+  // tap to understand and one to think (the owner put Aletazo first on creating the open cup), so someone who never played here is not left out on day 1
   'new-year': {
     start: '2026-12-29',
     days: 3,
-    games: ['donde', 'tango', 'stick'],
+    games: ['aletazo', 'tango', 'stick'],
     name: { es: 'Copa de Año Nuevo', en: "New Year's Cup", pt: 'Copa de Ano Novo' },
     note: {
       es: '🥂 Del 29 al 31 de diciembre, un juego por día. Ya está todo elegido: baja, pon tus datos, crea la copa y manda el link a tu grupo.',
@@ -29,7 +29,7 @@ export const PRESETS = {
     aud: 'global',
     start: '2026-12-29',
     days: 3,
-    games: ['donde', 'tango', 'stick'],
+    games: ['aletazo', 'tango', 'stick'],
     name: { es: 'Copa abierta de Año Nuevo', en: "Open New Year's Cup", pt: 'Copa aberta de Ano Novo' },
     note: {
       es: '🥂 La copa abierta, del 29 al 31 de diciembre: entra quien quiera por juegosdesalon.cl/cup/?new-year. Quien la crea queda como administrador.',
