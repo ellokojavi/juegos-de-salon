@@ -21,6 +21,7 @@ skin today, a lab skin without a lab key). Not with `?test`, `?season=` or in th
 | `public/assets/js/season.js` | the engine: picks today's template, puts `season season-<id>` on `<html>`, loads the css, draws the favicon and the touches |
 | `public/assets/css/season.css` | the touches every template shares: where each one sits and how it moves |
 | `public/assets/js/season.test.mjs` | checks the dates, the fields, that no two templates share a day, and that `tester-boot.js` loads `season.js` (every page) |
+| `public/assets/js/issue-2413.test.mjs` | checks that no skin's `@keyframes` animates anything but `transform`, `translate`, `rotate`, `scale` or `opacity`, and that no skin css carries a `filter` |
 
 ## A template's fields
 
@@ -61,6 +62,11 @@ The panel's 📣 Campaigns → 🎨 Skins lists every template: *Every year* (it
 *These days* (a start and an end date) or *Off*. It is saved to Firebase `controls/skins/<id>` and the
 home page reads it before choosing (`public/assets/js/controls.js`, `seasonOf(date, templates, controls)`);
 `?season=<id>` and `?test` still win over it.
+
+**Cheap on a phone** (#2413): a skin runs on every page, all the time, over the games. Its `@keyframes` animate only
+`transform`, `translate`, `rotate`, `scale` and `opacity` (a margin or `right` lays the whole page out again on every
+frame), and nothing in a skin's css carries a `filter` (a glow is a `text-shadow` or `box-shadow`). Checked by
+`public/assets/js/issue-2413.test.mjs`.
 
 Rules: nothing takes a tap or covers a button (`pointer-events: none`), nothing is text the player
 reads (so nothing to translate), nothing moves under `prefers-reduced-motion`, and `?test` keeps it
