@@ -346,6 +346,7 @@ Sale del celular, por día y por entorno (`public/assets/js/transport/stats.js`)
   `thanks`: Stripe sent the donor back). The panel shows them in 📣 Campaigns as an always-on campaign,
   "☕ Invítame a un café": invitations, cards opened, taps to Stripe and payments in the range, with their
   rates, one bar per day and a CSV (`supportStats` in `public/panel/campaigns.js`).
+- **Invitation counters** (open New Year's cup, `open-cup.js`): `splash/invite-<place>/<event>` with `shown` and `play`, one per place (`home`, `result`, `welcome`, `cup`, `board`), counted like a campaign's; a preview (`?invite=demo`) never counts.
 - **Since D-461:** `splash/<campaign>/<event>`, what each splash window did: `shown`, `reach` (the first
   time on this phone, remembered in `juegos-de-salon:splash-alcance`; a browser with no storage never reaches), `play` (its link tapped), `close`,
   and how long it stayed open before either (`t0` under 3 s, `t1` 3–10 s, `t2` 10 s or more). `shown` and
