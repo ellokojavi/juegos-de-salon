@@ -5,6 +5,9 @@
  * that changes the board adds a 2 (or, one time in ten, a 4) in an empty cell. The game ends when the board is
  * full and no swipe merges anything. The score adds every merged tile's value.
  *
+ * Ours (2026-12-22): a game starts with 60 moves, and the first time it makes a 64, 128, 256, 512 and 1024 it is
+ * given more (GRANTS); what was left is kept. It ends when the moves run out or the board is stuck.
+ *
  * The luck is a seed: the same seed gives the same first tiles and the same draws, so today's board is the same
  * for everyone. The generator's state lives in the game, so a resumed game draws what it would have drawn.
  */
@@ -13,8 +16,11 @@ export const SIZE = 4;
 export const GOAL = 2048;
 export const FOUR_ODDS = 0.1;   // a new tile is a 4 one time in ten
 export const DIRS = ['left', 'right', 'up', 'down'];
-/** «Doblete en 60» (the owner, 2026-12-20): the game ends after this many moves. */
-export const SIXTY = 60;
+/** The moves a game starts with, and those each checkpoint gives the first time the game makes that tile. Tuned by
+ *  simulating four kinds of player (docs/games/double-up.md «Checkpoints»): change them only with a new simulation. */
+export const START = 60;
+export const GRANTS = { 64: 40, 128: 100, 256: 150, 512: 300, 1024: 600 };
+const CHECKPOINTS = Object.keys(GRANTS).map(Number);
 
 /** A string seed → a 32-bit number (FNV-1a). */
 export function hash(seed) {
@@ -46,8 +52,9 @@ function spawn(s) {
   return { id: tile.id, v: tile.v, at };
 }
 
-/** A new game: the empty board and its first two tiles. `limit` ends it after that many moves (0: when it is stuck). */
-export function newGame(seed, limit = 0) {
+/** A new game: the empty board and its first two tiles. `limit` is its moves, which the checkpoints raise (0: no limit, only
+ *  when it is stuck). */
+export function newGame(seed, limit = START) {
   const s = { seed: String(seed), cells: Array(SIZE * SIZE).fill(null), luck: hash(seed), nextId: 1, score: 0, moves: 0, top: 0, reached: false, over: false, limit };
   spawn(s); spawn(s);
   s.top = maxTile(s);
@@ -84,12 +91,12 @@ export function canMove(s) {
 }
 
 /**
- * A swipe. Returns { state, moved, slides, merges, spawned, gained }: `slides` are the tiles that only move
+ * A swipe. Returns { state, moved, slides, merges, spawned, gained, granted }: `slides` are the tiles that only move
  * ({ id, to }), `merges` the new tiles ({ id, v, at, from: [idA, idB] }, both sliding to `at`), `spawned` the
- * new 2 or 4. A swipe that changes nothing returns the same state and moved: false (no tile is added).
+ * new 2 or 4, `granted` the moves a checkpoint gave. A swipe that changes nothing returns the same state and moved: false (no tile is added).
  */
 export function move(state, dir) {
-  if (state.over || !DIRS.includes(dir)) return { state, moved: false, slides: [], merges: [], spawned: null, gained: 0 };
+  if (state.over || !DIRS.includes(dir)) return { state, moved: false, slides: [], merges: [], spawned: null, gained: 0, granted: 0 };
   const s = { ...state, cells: state.cells.slice() };
   const slides = [], merges = [];
   let gained = 0, moved = false;
@@ -113,14 +120,17 @@ export function move(state, dir) {
       s.cells[cell] = t;
     });
   }
-  if (!moved) return { state, moved: false, slides: [], merges: [], spawned: null, gained: 0 };
+  if (!moved) return { state, moved: false, slides: [], merges: [], spawned: null, gained: 0, granted: 0 };
   s.score += gained;
   s.moves += 1;
   const spawned = spawn(s);
   s.top = maxTile(s);
   if (s.top >= GOAL) s.reached = true;
+  // The checkpoints passed for the first time give their moves before the end is judged: a 64 on the last move goes on
+  const granted = s.limit > 0 ? CHECKPOINTS.filter(v => v > state.top && v <= s.top).reduce((n, v) => n + GRANTS[v], 0) : 0;
+  if (granted) s.limit += granted;
   s.over = !canMove(s) || (s.limit > 0 && s.moves >= s.limit);
-  return { state: s, moved: true, slides, merges, spawned, gained };
+  return { state: s, moved: true, slides, merges, spawned, gained, granted };
 }
 
 /** The finished board as a share card: one line per row, a square per tile coloured by its size. */
@@ -134,5 +144,9 @@ export function card(s) {
 export const isOver = s => s.over;
 /** Moves left in a game with a limit (Infinity without one). */
 export const movesLeft = s => (s.limit > 0 ? Math.max(0, s.limit - s.moves) : Infinity);
+/** The next tile that gives moves, or null once 1024 is made. */
+export const nextCheckpoint = s => CHECKPOINTS.find(v => v > s.top) || null;
+/** The checkpoints for the share card: those made and the first one missed («64 ✅ 128 ✅ 256 ❌»). */
+export const checkpoints = s => CHECKPOINTS.slice(0, CHECKPOINTS.filter(v => v <= s.top).length + 1).map(v => `${v} ${v <= s.top ? '✅' : '❌'}`).join(' ');
 /** Why a finished game ended: its moves ran out, or the board is stuck. */
 export const endedBy = s => (s.limit > 0 && s.moves >= s.limit ? 'limit' : 'stuck');
