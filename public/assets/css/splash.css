@@ -138,7 +138,7 @@ a.splash-item:hover, a.splash-item:focus-visible { transform: translateY(-3px); 
 /* A teaser drawn at full size (Stack's, with the game's own scene) is not pixel art */
 .splash-teaser--smooth .splash-media { image-rendering: auto; }
 /* Its title is short and alone: balanced lines, never one word left by itself ("VIENE…" at 320 px) */
-.splash:has(.splash-teaser) .splash-titulo { text-wrap: balance; }
+.splash:has(.splash-teaser) .splash-titulo, .splash--hero .splash-titulo { text-wrap: balance; }
 /* A hero (`hero` in splash.js): one game, its scene as wide as the window at its own shape, and under
    it the game's card with what it is and Play, the same on a phone */
 /* The clip takes the height the rest leaves (heading, card, Ahora no: about 500 px on a computer,

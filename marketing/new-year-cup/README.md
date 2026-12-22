@@ -50,7 +50,7 @@ notifications go out as always to whoever turned them on.
 
 > ¡Hola! Armaste una copa en Juegos de Salón y quería proponerte otra, cortita, para cerrar el año 🥂
 >
-> Va del 29 al 31 de diciembre: un juego por día y el podio la medianoche del 31. Ya viene lista, solo pones tu nombre y le mandas el link a tu grupo:
+> Va del 29 al 31 de diciembre: un juego por día y el podio la medianoche del 31. Ya viene lista: ábrela acá, pon tu nombre, créala y te sale el link para invitar a tu grupo:
 >
 > 🔗 https://juegosdesalon.cl/cup/?create=new-year&from=ny-admins
 
@@ -60,7 +60,13 @@ notifications go out as always to whoever turned them on.
 
 > 🥂 ¿Quién gana el último torneo del año?
 >
-> Armé una copa de tres días: 📍 el 29, ☀️ el 30 y 🥷 el 31. Un juego por día, unos minutos cada uno, y la medianoche del 31 hay podio.
+> Armé una copa de tres días, un juego por día, unos minutos cada uno:
+>
+> 📍 29: ¿Dónde queda?
+> ☀️ 30: Tango
+> 🥷 31: Shinobi
+>
+> A la medianoche del 31 hay podio.
 >
 > Es gratis y no hay que instalar nada. Entra acá:
 >
@@ -80,7 +86,7 @@ notifications go out as always to whoever turned them on.
 
 > 🏆 Mañana parte la Copa de Año Nuevo.
 >
-> ¿Ya entraste? Se puede hasta el 30, pero no dejes que el resto te saque ventaja 😏
+> ¿Ya entraste? Puedes entrar hasta el 30, pero no dejes que el resto te saque ventaja 😏
 >
 > 🔗 (el link de tu copa)
 
@@ -88,15 +94,17 @@ notifications go out as always to whoever turned them on.
 
 *Wed 30 Dec, midday in Chile*
 
-> ⏳ Último día para entrar a la copa: mañana se cierra la inscripción.
+> ⏳ Último día para entrar a la copa: la inscripción se cierra hoy a medianoche.
 >
-> Y si ayer no jugaste, el juego del 29 todavía se puede jugar hoy.
+> Si ayer no jugaste, todavía puedes jugar hoy el juego del 29.
 
 ### 6 · The last day
 
 *Thu 31 Dec, midday in Chile*
 
-> 🥷 Hoy se define la copa. Son un par de minutos: juega antes de la cena, porque a la medianoche se cierra y no hay día de gracia.
+> 🥷 Hoy se define la copa. Son un par de minutos: juega antes de la cena, porque se cierra a medianoche y no hay día de gracia.
+>
+> Si te falta el del 30, también puedes jugarlo hoy.
 
 ### 7 · The podium
 
@@ -112,7 +120,13 @@ notifications go out as always to whoever turned them on.
 
 > 🥂 Who wins the last tournament of the year?
 >
-> I set up a three-day cup: 📍 on the 29th, ☀️ on the 30th and 🥷 on the 31st. One game a day, a few minutes each, and the podium at midnight on the 31st.
+> I set up a three-day cup, one game a day, a few minutes each:
+>
+> 📍 29th: Where Is It?
+> ☀️ 30th: Tango
+> 🥷 31st: Shinobi
+>
+> The podium is at midnight on the 31st.
 >
 > It's free and there is nothing to install. Join here:
 >

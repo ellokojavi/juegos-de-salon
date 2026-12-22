@@ -503,6 +503,8 @@ async function pantallaCrearCopa({ nombreInicial = '', desde = null, quien = '',
   if (nuevo) notaZona.replaceChildren(el('span', { class: 'zona-linea' }, zonaTxt, ' · ', zonaCambiar), zonaPor, zonaSel);
   // Hoy, mañana u otra fecha de un calendario, hasta 30 días desde hoy (D-115)
   const hoyCrear = fechaEn(Date.now(), zonaCopa());
+  // A preset whose first day already passed where the cup is played (Chile's midnight comes before Easter Island's) can't start on it
+  if (preset && preset.start < hoyCrear) return portada();
   const otraFecha = campoFecha(hoyCrear);
   // On the new screen (D-425, the owner's review) Today is Now, and each says its day of the week: "Ahora (jue)"
   const conDia = (titulo, n, hoy = hoyCrear) => (nuevo ? `${titulo} (${diaCorto(sumarDias(hoy, n))})` : titulo);
