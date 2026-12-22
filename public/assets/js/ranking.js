@@ -335,14 +335,14 @@ function nombreLocal() {
 
 /**
  * The big «🏅 Crear perfil y subir mi tiempo» button for a result played with no
- * profile: `que` is 'time', 'score' or 'win', the words on it. A tap swaps it for the sign-in form, open,
+ * profile: `que` is 'time', 'score', 'win' or 'game' (a group game this phone's player did not win), the words on it. A tap swaps it for the sign-in form, open,
  * with the name in; signing in from it counts the game as the one line does.
  */
 export function botonGuardar({ que = 'time', nombre = '', alTocar = () => {} } = {}) {
   const T = R();
   const caja = el('div', { class: 'rk-guardar' });
   const b = el('button', { type: 'button', class: 'btn btn--cyan rk-guardar-btn', id: 'rk-guardar' },
-    ({ time: T.saveTime, score: T.saveScore, win: T.saveWin })[que] || T.saveTime);
+    ({ time: T.saveTime, score: T.saveScore, win: T.saveWin, game: T.saveGame })[que] || T.saveTime);
   b.addEventListener('click', () => { alTocar(); caja.replaceChildren(bloqueJugador({ abierto: true, destacado: true, leyenda: T.countThis, nombre, alTocar })); caja.querySelector('#rk-pin')?.focus(); });
   caja.append(b);
   return caja;
@@ -571,7 +571,9 @@ export function finDePartida({ juego, modo, rol = null, ganadores = [], nombres 
     if (leerYo()) { anotar(); return null; }
     // El nombre que escribió para jugar: el de su rol (en sala o contra el celular)
     const caja = el('div', { class: 'rk-resultado rk-fin-partida', 'aria-live': 'polite' });
-    ofrecerContar(caja, { nombre: rol ? nombres[rol] || '' : '', alTocar, alEntrar: () => anotar(caja), que: 'win' });
+    ofrecerContar(caja, { nombre: rol ? nombres[rol] || '' : '', alTocar, alEntrar: () => anotar(caja),
+      // Whoever lost, or tied, has no win to save (Dudo offered it under «Te quedaste sin dados», 2026-12-22)
+      que: rol && !(ganadores.length === 1 && ganadores[0] === rol) ? 'game' : 'win' });
     const acciones = globalThis.document?.querySelector('#screen-result #result-actions');
     // Después de los botones, para que sigan a la vista sin desplazar (C-8)
     if (acciones) { acciones.parentElement.querySelector('.rk-fin-partida')?.remove(); acciones.after(caja); raiseSave(caja); }

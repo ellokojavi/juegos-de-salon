@@ -62,12 +62,12 @@ async function addTodayLine(caja, { lang, raiz }) {
   } catch (_) { /* without it the result is as always */ }
 }
 
-/** The compact result's row (`compactResult`) these exits are half of, if any. */
-const rowOf = caja => (caja.parentElement?.classList.contains('result-row') ? caja.parentElement : null);
-/** The Uno al día ticket of these exits: inside them, or under the compact row they are half of. */
+/** The row of buttons these exits share, if any: the compact result's (`compactResult`) or the game's own (Generala, Dudo). */
+const rowOf = caja => (caja.parentElement?.classList.contains('btn-row') ? caja.parentElement : null);
+/** The Uno al día ticket of these exits: inside them, or under the row they are half of. */
 const ticketOf = caja => caja.querySelector('.uad-fin') || [...(rowOf(caja)?.parentElement?.children || [])].find(x => x.classList.contains('uad-fin')) || null;
 /**
- * Puts the ticket under the exits: inside their box, or, when they are half of the compact result's row, under the
+ * Puts the ticket under the exits: inside their box, or, when they share a row with another button, under the
  * whole row (inside the half it was squeezed to a column and stretched «Cambiar modo» to its height). Whichever
  * comes first, the ticket or the row, the other calls this.
  */

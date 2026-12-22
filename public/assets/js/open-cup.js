@@ -70,15 +70,21 @@ const words = lang => TEXT[lang] || TEXT.es;
 const howMany = (T, n) => (n >= MIN_SHOWN ? ` ${T.count.replace('{n}', n)}` : '');
 const link = (root, from) => `${root}cup/?${CUP.alias}&from=ny-${from}`;
 
-/** Counts an invitation shown and tapped, by place, with the campaigns' counters (`splash/invite-<place>/…`, D-461). A preview counts nothing. */
+/**
+ * Counts an invitation shown and tapped, by place, with the campaigns' counters (`splash/invite-<place>/…`, D-461). A preview
+ * counts nothing. Straight to the stats, not through splash.js: a game's page must not bring the campaigns' files along (D-378).
+ */
 const shown = new Set();
 function count(node, place, inv) {
   if (inv.demo) return node;
-  import('./splash.js').then(m => {
-    const t = m.splashTracker(`invite-${place}`);
+  Promise.all([import('./transport/stats.js'), import('./transport/cleanup.js')]).then(([st, cl]) => {
+    const add = event => {
+      const s = st.stats();
+      if (!s.fp.bot) s.api.patch(st.dayPath(s.fp.env, cl.dayOf(Date.now())), { [`splash/invite-${place}/${event}`]: { '.sv': { increment: 1 } } }).catch(() => {});
+    };
     // Once a page: a cup's board draws itself again every minute
-    if (!shown.has(place)) { shown.add(place); t(m.firstReach(`invite-${place}`) ? ['shown', 'reach'] : ['shown']); }
-    node.addEventListener('click', () => t(['play']));
+    if (!shown.has(place)) { shown.add(place); add('shown'); }
+    node.addEventListener('click', () => add('play'));
   }).catch(() => {});
   return node;
 }

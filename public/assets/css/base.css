@@ -947,15 +947,15 @@ body.azar-abierto { overflow: hidden; }
 .uad-fin-msg { font: 800 var(--fs-100)/1.3 var(--font-body); }
 .uad-fin-ir { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--s-16); border-radius: var(--r-pill); background: var(--yellow);
   color: #2a1600; font: 900 var(--fs-90) var(--font-body); white-space: nowrap; }
-/* In the shorter solo result the exits are half a row beside «Cambiar modo» (compactResult in fin.js): the ticket
-   goes under the row at full width, spaced by the stack's gap alone */
 /* The open cup's ticket (open-cup.js): the same shape in La Copa's gold */
 .uad-fin.open-cup { border-color: rgb(var(--yellow-rgb) / 0.6); background: linear-gradient(160deg, rgb(var(--yellow-rgb) / 0.26), rgb(var(--purple-rgb) / 0.42)); box-shadow: 0 0 22px rgb(var(--yellow-rgb) / 0.18); }
 .uad-fin.open-cup .uad-fin-mes { border-color: rgb(var(--yellow-rgb) / 0.6); color: var(--yellow); }
 .uad-fin.open-cup .uad-fin-n span:last-child { background: none; color: var(--yellow); }
 .open-cup-slot:has(.uad-fin) { margin-top: var(--s-12); }
 .open-cup-slot .uad-fin { margin-top: 0; }
-.result-row + .uad-fin { margin-top: 0; }
+/* Where the exits are half a row beside another button (the shorter solo result, Generala, Dudo; placeTicket in
+   fin.js) the ticket goes under the row at full width, spaced by the stack's gap alone */
+.btn-row + .uad-fin { margin-top: 0; }
 @media (max-width: 359px) { .uad-fin { grid-template-columns: minmax(0, 1fr); padding: var(--s-12); gap: var(--s-8); } .uad-fin-msg { font-size: var(--fs-90); } .uad-fin-ir { justify-content: center; } }
 
 /* Cuenta regresiva antes de jugar (D-105), de assets/js/cuenta-regresiva.js: La Copa y el laboratorio */
