@@ -50,5 +50,6 @@ that has not paid, and until then stays unseen. This folder is its memory: every
 | [🐤 `aletazo-ya`](campaigns/aletazo-ya/) · ¡A volar con Aletazo! (launch) | 2026-11-09 00:00 Pacific → 2026-11-16 | pending (D-355) |
 | [⚡ `microgames-launch`](campaigns/microgames-launch/) · No es rápido… ¡Es al toque! (launch of ¡Al toque!) | off, made 2026-11-14 | pending (D-355) |
 | [🥂 `brindis-apoyo`](campaigns/brindis-apoyo/) · ¡Un brindis por ti! (support) | off, until support leaves the lab | pending (D-355) |
+| [🥂 `new-year-cup`](campaigns/new-year-cup/) · Una copa para cerrar el año (La Copa, December 29 to 31) | off, made 2026-12-22 | full pass (D-355) |
 | [🎉 `dominorama-memorice`](campaigns/dominorama-memorice/) · ¡Dos juegos nuevos! (launch of Dominorama and Memorice) | off, made 2026-11-19 | pending (D-355) |
 | [🤪 `nos-volvimos-locos`](campaigns/nos-volvimos-locos/) · ¡Nos volvimos locos! (launch of Croc! and Tembleque) | off, made 2026-11-21 | pending (D-355) |
