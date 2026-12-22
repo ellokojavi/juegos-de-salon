@@ -27,6 +27,10 @@ const state = b => b.evaluate(`JSON.stringify({
 })`).then(JSON.parse);
 // Where the home page's cards and tiles stand, and whether they are shown: given back, it must be the same
 const layout = b => b.evaluate(`JSON.stringify([...document.querySelectorAll('.game-card, .shelf-tile, h1')].map(n => { const r = n.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), getComputedStyle(n).opacity, n.style.overflow]; }))`);
+/** The layout once the page rests: cards still sliding in, or a late image, on a slow runner gave a «before» that never came back (PR 2409, and five flaky passes the week before). */
+const settled = async b => { let last = await layout(b); for (let i = 0; i < 20; i++) { await sleep(400); const now = await layout(b); if (now === last) return now; last = now; } return last; };
+/** What differs between two layouts, for the ✗: the first piece, as [left, top, opacity, overflow]. */
+const moved = (a, z) => { const A = JSON.parse(a), Z = JSON.parse(z), k = A.findIndex((x, n) => JSON.stringify(x) !== JSON.stringify(Z[n])); return a === z ? '' : ` — ${A.length} pieces before, ${Z.length} after; the ${k + 1}th: ${JSON.stringify(A[k])} → ${JSON.stringify(Z[k])}`; };
 const reset = b => b.evaluate(`localStorage.removeItem('${SEEN_KEY}'); 1`);
 
 const b = await launch({ port: 9496, dir: `${OUT}/profile`, out: OUT, width: 390, height: 844, clock: true });
@@ -36,7 +40,7 @@ for (const id of ids) {
   // 1. Whole, then ✕
   await b.open(`${SITE}/?test`, 1500);
   await reset(b);
-  const before = await layout(b);
+  const before = await settled(b);
   await open(b, id);
   ok(await b.until(`!!document.querySelector('.pl')`, 6000), `${id}: opens over the home page`);
   ok(await b.evaluate(`(() => { const l = document.querySelector('.pl').getBoundingClientRect(); return l.width >= innerWidth - 1 && l.height >= innerHeight - 1; })()`), `${id}: covers the whole screen`);
@@ -54,12 +58,13 @@ for (const id of ids) {
   const gone = await state(b);
   ok(!gone.layer && !gone.inert, `${id}: ✕ closes it and the page takes taps again`);
   ok(gone.seen.includes(id), `${id}: shown, it counts as seen`);
-  ok((await layout(b)) === before, `${id}: the page is given back as it was (every card in its place)`);
+  const after = await settled(b);
+  ok(after === before, `${id}: the page is given back as it was (every card in its place)${moved(before, after)}`);
 
   // 2. Not now in the middle of the fall
   await b.open(`${SITE}/?test`, 1500);
   await reset(b);
-  const before2 = await layout(b);
+  const before2 = await settled(b);
   await open(b, id);
   await b.until(`!!document.querySelector('.pl-line.on')`, 6000);
   await sleep(500);
