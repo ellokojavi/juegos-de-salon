@@ -1,6 +1,6 @@
 // Run: node public/labs/double-up/engine.test.mjs
 import assert from 'node:assert/strict';
-import { newGame, move, lines, canMove, maxTile, hash, card, movesLeft, endedBy, SIZE, GOAL, SIXTY } from './engine.js';
+import { newGame, move, lines, canMove, maxTile, hash, card, movesLeft, endedBy, nextCheckpoint, checkpoints, SIZE, GOAL, START, GRANTS } from './engine.js';
 
 /** A state from rows of values (0 = empty), with ids 1, 2… in reading order. */
 function board(rows, extra = {}) {
@@ -75,7 +75,7 @@ assert.equal(r.state.over, false);
 
 // A whole game played by a fixed order of swipes ends, and is the same every time (a resumed game draws the same)
 function playOut(seed) {
-  let s = newGame(seed), n = 0;
+  let s = newGame(seed, 0), n = 0;   // no limit: to a stuck board
   while (!s.over && n < 5000) {
     const d = ['left', 'down', 'right', 'up'].find(x => move(s, x).moved);
     s = move(s, d).state; n++;
@@ -92,16 +92,33 @@ assert.deepEqual(move(mid, 'up').state, move(move(newGame('y'), 'left').state, '
 
 assert.equal(card(stuck).split('\n').length, SIZE);
 
-console.log('✓ double-up engine');
-
-// «Doblete en 60»: a game with a limit ends on its 60th move, even with room left, and says why
+// Checkpoints: 60 moves to start; the first 64, 128, 256, 512 and 1024 of a game give more, once each
 {
-  let s = newGame('sixty', SIXTY);
-  assert.equal(movesLeft(s), 60);
-  for (let i = 0; i < 400 && !s.over; i++) for (const d of ['left', 'down', 'right', 'up']) { const r = move(s, d); if (r.moved) { s = r.state; break; } }
-  assert.equal(s.over, true);
-  assert.ok(s.moves <= 60, 'never more than 60 moves');
-  if (s.moves === 60) { assert.equal(endedBy(s), 'limit'); assert.equal(movesLeft(s), 0); }
-  assert.equal(movesLeft(newGame('free')), Infinity, 'a free game has no limit');
-  assert.equal(newGame('x', 60).cells.map(t => t?.v).join(), newGame('x').cells.map(t => t?.v).join(), 'the limit does not change the deal');
+  assert.equal(movesLeft(newGame('x')), START);
+  assert.equal(movesLeft(newGame('x', 0)), Infinity, 'limit 0: no limit');
+  assert.deepEqual(newGame('x').cells, newGame('x', 0).cells, 'the limit does not change the deal');
+  const pair = (v, extra) => board([[v, v, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], { top: v, limit: 60, moves: 10, ...extra });
+  for (const [v, n] of Object.entries(GRANTS)) {
+    const m = move(pair(v / 2), 'left');
+    assert.equal(m.granted, n, `the first ${v} gives ${n}`);
+    assert.equal(movesLeft(m.state), 49 + n, 'what was left is kept');
+  }
+  assert.equal(move(pair(32, { top: 64 }), 'left').granted, 0, 'a second 64 gives nothing');
+  assert.equal(move(pair(16), 'left').granted, 0);
+  assert.equal(move(pair(1024), 'left').granted, 0, 'nothing after 1024');
+  assert.equal(move(pair(32, { limit: 0 }), 'left').state.limit, 0, 'a game with no limit is given none');
+  // On the very last move: the checkpoint keeps the game going; without it, it ends and says why
+  assert.equal(move(pair(32, { moves: 59 }), 'left').state.over, false);
+  const last = move(pair(16, { moves: 59 }), 'left').state;
+  assert.equal(last.over, true);
+  assert.equal(endedBy(last), 'limit');
+  assert.equal(movesLeft(last), 0);
+  assert.equal(nextCheckpoint(newGame('x')), 64);
+  assert.equal(nextCheckpoint({ top: 256 }), 512);
+  assert.equal(nextCheckpoint({ top: 1024 }), null);
+  assert.equal(checkpoints({ top: 128 }), '64 ✅ 128 ✅ 256 ❌');
+  assert.equal(checkpoints({ top: 32 }), '64 ❌');
+  assert.equal(checkpoints({ top: 4096 }), '64 ✅ 128 ✅ 256 ✅ 512 ✅ 1024 ✅');
 }
+
+console.log('✓ double-up engine');

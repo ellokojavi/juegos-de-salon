@@ -15,7 +15,7 @@ whose tiles double, 2 4 8 16, in the game's tile colours. It shows on the cover,
 
 - **Where:** `/labs/double-up/`, behind the lab's door (D-281, D-395), `noindex`, its card in /labs/'s
   🎲 Juegos en prueba. Not in `GAMES` while it is in the lab (only a `LAB_NAMES` entry in `games.js`, so its signals have a name in the panel). Id `double-up` in the usage signal and in
-  `localStorage` (`juegos-de-salon:double-up:session`, `…:record-solo`, which keeps the best score and, since 2026-12-20, the highest tile ever made on the phone, for «🌟 ¡Tu primera ficha de 256!», said once per value from 128 up). Its facts are in `game.json`.
+  `localStorage` (`juegos-de-salon:double-up:session`, `…:record-solo`, which keeps the best score (`best`), the highest tile ever made on the phone (`tile`), the day's last finished board (`day`) and the tiles of the last seven (`days`)). Its facts are in `game.json`.
 - **For whom:** one player. In es, en and pt.
 
 ## Reglas
@@ -24,7 +24,7 @@ A 4×4 board starts with two tiles. A swipe (read while the finger travels: 22 p
 equal tiles that meet become one with their sum, and each tile merges once per swipe (2 2 2 2 → 4 4). Every
 swipe that changes the board adds a 2 (a 4 one time in ten) in an empty cell; a swipe that changes nothing adds
 nothing. The score adds the value of every tile made. Reaching 2048 is celebrated and the game goes on. The
-game ends when the board is full and no swipe merges anything, or when the player ends it (🏳️ Terminar, two
+game ends when its moves run out, when the board is full and no swipe merges anything, or when the player ends it (🏳️ Terminar, two
 taps through `createConfirm`, U-15).
 
 The luck is a seed (`engine.js`): the same seed gives the same first tiles and the same draws, and the
@@ -42,47 +42,64 @@ confetti and a vibration, without moving the board. The 2048 tile and anything a
 `prefers-reduced-motion` none of it plays. `tools/e2e/double-up/game.mjs` checks the effects on a crafted board
 (`window.__doubleUp.set`) and that they clean themselves up.
 
+### Checkpoints (the owner, 2026-12-22)
+
+A game starts with **60 moves**. The first time it makes a 64 it is given 40 more, a 128 gives 100, a 256 gives 150, a
+512 gives 300 and a 1024 gives 600 (`START` and `GRANTS` in `engine.js`); what was left is kept, and nothing is given
+after 1024. A checkpoint reached on the last move keeps the game going. They replaced the two modes of 2026-12-20
+(«Doblete en 60» and «Partida libre»), which a collaborator found one too many: one game, short for who starts and
+long for who plays well.
+
+The numbers come from simulating four kinds of player with the real engine. Sixty moves alone hardly told them apart
+(medians of 444 to 504 points); with the checkpoints the medians are 692 (random), 1,172 (novice), 2,980 (casual) and
+14,472 (good). A casual player reaches 64 in 97 % of the games, 128 in 85 %, 256 in 65 %, 512 in 20 % and 1024 in 1 %; a good
+one, 1024 in 77 %. The median game is 110 moves for the casual player and 885 for the good one. A first scheme (+30, +50, +90) was too tight.
+
 ## Modos
 
-Two ways to play (the owner approved «Doblete en 60» on 2026-12-20, replacing the single «Empezar» of 2026-12-18):
+One way to play, on three boards (`P.mode`):
 
-- **Doblete en 60** (the yellow «Jugar hoy»): sixty moves on the day's board (seed `day:<local date>`), the same for
-  everyone; the game ends on its 60th move or when stuck (`E.SIXTY`, `endedBy`). The second score box counts the moves
-  left («Quedan», pink from the last ten). It ranks in its own table, `double-up_60` (`avisoPartida` with
-  `variante: '60'`, D-331), the one the cover shows («Ranking de Doblete en 60»). The day's 60 is played **once**: it
-  counts as played when it starts (`day60` in `…:record-solo`), so the board cannot be rehearsed; afterwards the cover's
-  line says «✅ Hoy hiciste N puntos en 60 jugadas. Mañana hay otro tablero.» and the yellow button is the free game.
-  Uno al día's `?today` is the same game; La Copa's `?seed=` (or a shared link's) plays the 60 on that seed, any number
-  of times, and the start says «Empezar». Its best is `best60`.
-- **Partida libre** («♾ Partida libre», quiet under the start): a new random board to the end, the record chase and
-  `score` as its best, ranking in the table `double-up`.
+- **`day`**, the yellow «Jugar hoy»: the day's board (seed `day:<local date>`), the same for everyone, ranked, played
+  **once**. It counts as played when it finishes: left halfway, the cover offers «Continuar» without «Borrar»
+  (deleting it would deal the same board again, already seen), «Jugar hoy» opens it where it was (the session is kept
+  48 h), and the back guard does not offer to start it over. Finished, the cover says «✅ Hoy
+  llegaste a N. Mañana hay otro tablero.» and the button is «Otra partida». Uno al día's `?today` is the same game.
+- **`seed`**: La Copa's `?seed=` or a shared link's, ranked, any number of times; the start says «Empezar».
+- **`other`**: every game after the day's, a new random board with the same rules. It counts for the phone's own
+  record only and is not ranked: its luck is nobody else's, and it could be repeated without end.
+
+The ranking is `double-up_checkpoints` (`avisoPartida` with `variante: 'checkpoints'`, D-331), «Ranking de Doblete»;
+the older tables, `double-up` and `double-up_60`, are not shown, since their scores came from other rules. A game saved before the change goes
+on with these rules.
 
 Still to come: Doblete in Uno al día (`unoAlDia` in the manifest) and in La Copa's pool, which pass those seeds; the
 game already plays them.
 
 ## Flujo
 
-Intro (cover per C-22: the stage, a small board playing itself with the game's own engine and tiles, a swipe every 0.9 s, from a 128 it starts again, only while the cover shows, still under reduced motion; then the icon beside the title, tagline, the 2048 credit, one yellow «Empezar» with the game's
-drawing, «📖 Instrucciones · 👤 Entrar», the ranking, the footer) → play (points and best, with «faltan N» under the record while the game is behind it and the box gold once it falls; the board; one slot under it with the swipe hint until the first move, then the ladder of tiles: a square per value lit to the game's highest tile, the next one outlined, «→ 512»; 🏳️ Terminar) → result
-(the final board, small, in the icon's place; the verdict by the tile reached, «¡Llegaste a 256!» (below a 16, how it ended); the score big; how it ended, the moves and the time played (only while the page shows, a pause between moves counting 30 s at most); «¡Nuevo récord!» or, at half the record or more, «🔥 A N puntos de tu récord.»; the offer to save the score; 🔁 Otra
-partida, the share with the final board as squares; the exits from
+Intro (cover per C-22: the stage, a small board playing itself with the game's own engine and tiles, a swipe every 0.9 s, from a 128 it starts again, only while the cover shows, still under reduced motion; then the icon beside the title, tagline, the 2048 credit, one yellow start with the game's
+drawing, «📖 Instrucciones · 👤 Entrar», the ranking, the footer) → play (the points, with «Récord: N» under them and the box gold once it falls; the moves left, «Quedan», pink from the last ten, with what the next checkpoint gives, «Con 128: +100»; the board; one slot under it with the swipe hint until the first move, then the ladder of tiles: a square per value lit to the game's highest tile, the next one outlined, «→ 512»; ↩️ Deshacer and 🏳️ Terminar) → result
+(the final board, small, in the icon's place; the verdict by the tile reached, «¡Llegaste a 256!» (below a 16, how it ended); the score big; how it ended, the moves and the time played (only while the page shows, a pause between moves counting 30 s at most); one line: «¡Nuevo récord!», or «🔥 Te faltó otra ficha de 256 para llegar a 512.» when half of the top tile was also on the board, or, at half the record or more, «🔥 A N puntos de tu récord.»; on the day's board, «Tu semana: 256 · 128 · hoy 512» once there are two days; the offer to save the score, on ranked boards; 🔁 Otra
+partida, the share with the final board as squares and the checkpoints reached, «64 ✅ 128 ✅ 256 ❌»; the exits from
 `fin.js`; the ranking).
 
 ### The moments around a game (PR 5 of the roadmap)
 
-- **Start over safely**: over a game left halfway, «Empezar» asks first («¿Empezar otra partida?», two taps, U-15).
+- **A checkpoint**: «128: ¡+100 jugadas!» over the board, before any other call of that swipe, with a sound and a
+  vibration; the «Quedan» box jumps.
+- **Start over safely**: over another game left halfway, the start asks first («¿Empezar otra partida?», two taps, U-15).
 - **A first game on this phone**: a 👆 slides across the board until the first move, and the first merge ever says
   «✨ ¡Eso! Dos iguales se vuelven una.» once (`taught` in `…:record-solo`).
 - **A tight board** (two empty cells or fewer and two ways out at most): the board's edge pulses pink, and the
   heartbeat plays once each time it gets there.
-- **The last move**: the board dims under «Sin jugadas» for 1.5 s, then the result.
+- **The last move**: the board dims under how it ended («Se acabaron las jugadas.», «Tablero lleno.») for 1.5 s, then the result.
 - **Leaving the page** (hidden) saves the game and stops its clock.
 
 ### Undo, rationed (approved by the owner, 2026-12-20)
 
-In «Partida libre» only (the 60 stays the same for everyone): «↩️ Deshacer · N» beside «Terminar». Two per game, and
+In every game since 2026-12-22 (everyone has the same ones): «↩️ Deshacer · N» beside «Terminar». Two per game, and
 one more the first time the game makes each tile from 128 up. It brings back the state before the last swipe (up to
-four back), luck included, so the same swipe draws the same new tile: an undo cannot reroll the board. During the
+four back), its moves and luck included, so the same swipe draws the same new tile: an undo cannot reroll the board. During the
 last move's hold it calls the ending off. The clock goes on; the usage signal's `detalle` adds `↩️N`. Saved with the
 game (`undo` in the session).
 
@@ -101,7 +118,7 @@ asks first and can start over (`backGuard().restartWith`, D-628).
 
 - `public/labs/double-up/game.json`: the manifest (#1249), `rules.js`: data and LOCALES, `engine.js`: the pure rules,
   `engine.test.mjs`, `game.js`: screens, the board's animation and the swipes, `style.css`: the board and tiles, on the tokens (the board's layers are `.board-cells`, `.board-tiles` and `.board-fx`: a bare `.tiles` collides with the footer's row, design lint `collides`).
-- `tools/e2e/double-up/game.mjs`: plays today's board to its end, a free game ended by hand, swipes with pointer
+- `tools/e2e/double-up/game.mjs`: plays the day's board to its end, the checkpoints' moves, another game ended by hand, swipes with pointer
   events and keys, resumes after a reload, and measures the result (`checkResult`);
   `node tools/e2e/conformance.mjs labs/double-up` checks the canons; `landing-fold.mjs --only double-up` the cover.
 - Test hook: `window.__doubleUp` (`state`, `mode`, `swipe`, `finish`, `start`, `readSwipe` the finger's path read as a direction, `set` a given board).
@@ -127,16 +144,17 @@ flag. One PR each, in this order; ✅ marks what is merged.
 5. **The worst moments**: «Empezar» over a game left halfway asks first; the last move holds on the board before
    the result; a full board warns; a first game shows the swipe once.
 6. **Musical merges**: each tile its note (2 → 2048 up a scale), a combo an arpeggio, the explosion only from 512.
-7. **Doblete en 60** (approved, PR 7): sixty moves on the day's board, the same for everyone, its own ranking; the endless
+7. **Doblete en 60** (approved, PR 7; replaced by the checkpoints on 2026-12-22): sixty moves on the day's board, the same for everyone, its own ranking; the endless
    game stays as «Partida libre». Uno al día's `?today` and La Copa's `?seed=` play the 60.
-8. **Undo, rationed** (approved, PR 8): in «Partida libre» only, two per game and one more at each new tile from 128.
+8. **Undo, rationed** (approved, PR 8): in «Partida libre» only, since 2026-12-22 in every game, two per game and one more at each new tile from 128.
 9. **The calls** (PR 9): two merges of the same value in one swipe say «¡Dos de un tiro!», three «¡Tres de un tiro!» (first «¡Doblete!», changed by the owner).
 10. **A cover that plays itself** (PR 10): the stage of C-22, a small board doubling its way up, silent and still under
     reduced motion.
+11. **Checkpoints** (2026-12-22): one way to play instead of two; see «Checkpoints».
 
-Left for the owner: ranking «Partida libre» by the highest tile, a personal stats panel (C-22 allows nothing more
+Left for the owner: a personal stats panel (C-22 allows nothing more
 on a cover), and a two-phone duel (rooms are a new feature).
 
 ## Excepciones a los cánones
 
-None.
+- **C-6**: the day's board left halfway has «Continuar» and no «Borrar», since it is played once.

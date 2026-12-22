@@ -1,8 +1,8 @@
 /**
  * Double Up: state machine and drawing (C-2), the only file that touches the DOM. The rules are in
  * engine.js, the texts in rules.js. Inspired by 2048, by Gabriele Cirulli (the cover says so, with its link).
- * Screens: intro → play → result. Played alone, every game deals a new board (the owner, 2026-12-18); only a seed
- * from Uno al día (`?today`, the day's board) or La Copa (`?seed=`, the cup's) gives everyone the same board.
+ * Screens: intro → play → result. One way to play (the owner, 2026-12-22): sixty moves, and more at each checkpoint.
+ * The first game of the day is on the day's board, the same for everyone; the next ones deal a new board each.
  * The game is saved after every swipe to resume it (C-6). Lab only (D-395).
  */
 import { $, $$, el, vibrate, confetti } from '../../assets/js/ui.js';
@@ -38,7 +38,8 @@ try {
 // Counts the visit on load, even if nobody plays (D-208)
 trackVisit();
 
-const store = createSessionStore(GAME_ID);
+// Kept two days: the day's board is played once, so a game left halfway in the morning is still there at night
+const store = createSessionStore(GAME_ID, { ttl: 48 * 60 * 60 * 1000 });
 const RECORD_KEY = `juegos-de-salon:${GAME_ID}:record-solo`;
 const lang = getLang();
 const L = LOCALES[lang] || LOCALES.es;
@@ -47,17 +48,18 @@ const C = COMMON[lang] || COMMON.es;
 const fmt = (s, vars = {}) => s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : '{' + k + '}'));
 const QUIET = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SLIDE_MS = QUIET ? 0 : 110;
-// Two ways to play (the owner, 2026-12-20): «Doblete en 60», sixty moves on the day's board, the same for everyone
-// (or on La Copa's `?seed=` / a shared link's), its own ranking; and «Partida libre», a new board to the end.
-// Uno al día's `?today` is the day's 60. The day's 60 is played once: it counts as played when it starts.
+// One set of rules, three boards: 'day', the day's, the same for everyone, played once and ranked (Uno al día's `?today`
+// is the same game); 'seed', La Copa's `?seed=` or a shared link's, ranked; 'other', a new board each time, for the
+// phone's own record only: its luck is nobody else's, so it does not rank
 const SEED_URL = (param('seed') || '').trim();
-const DAY = fechaLocal();
-const SIXTY_SEED = SEED_URL || `day:${DAY}`;
-const VARIANT_60 = '60';   // its ranking table: double-up_60 (tablaId, D-331)
+const today = () => fechaLocal();
+/** The day of a day's board («day:2026-12-22»), from its seed: a game finished past midnight counts for its own day. */
+const dayOf = s => /^day:(\d{4}-\d\d-\d\d)$/.exec(s?.seed || '')?.[1] || '';
+const VARIANT = 'checkpoints';   // its ranking table: double-up_checkpoints (tablaId, D-331)
+const TABLE = `${GAME_ID}_${VARIANT}`;
 
-/** The game in play: its mode ('sixty' or 'free'; 'shared' was a resumed game from before the 60), the engine's state,
- *  the time played before. */
-const P = { mode: 'free', state: null, ms: 0, since: 0, ended: false, record: 0, newBest: false, bestTile: 0, beaten: false };
+/** The game in play: its mode ('day', 'seed' or 'other'), the engine's state, the time played before. */
+const P = { mode: 'other', state: null, ms: 0, since: 0, ended: false, record: 0, newBest: false, beaten: false };
 // The time played counts only while playing: not while the phone is in a pocket (the page hidden), and a pause
 // between two moves counts 30 s at most (a game left open overnight said «en 2:14:07», and that time went to the ranking)
 const IDLE = 30000;
@@ -69,29 +71,37 @@ document.addEventListener('visibilitychange', () => {
 });
 const save = () => store.save({ mode: P.mode, state: P.state, ms: elapsed(), done: P.ended || E.isOver(P.state), undo: P.undo });
 
-/* Undo, rationed (the owner approved, 2026-12-20): in «Partida libre» only (the 60 stays comparable), two per game and one
- * more the first time the game makes each tile from 128 up. It brings back the state before the last swipe, luck and all,
- * so the same swipe draws the same new tile: an undo cannot reroll the board. */
+/* Undo, rationed (the owner approved, 2026-12-20): two per game and one more the first time the game makes each tile from
+ * 128 up. It brings back the state before the last swipe, its moves and luck and all, so the same swipe draws the same new
+ * tile: an undo cannot reroll the board, and everyone has the same ones on the day's. */
 const UNDO_START = 2, UNDO_KEEP = 4;   // charges at the start; how many swipes back are kept
 const freshUndo = () => ({ left: UNDO_START, top: 0, back: [] });
 
-// The phone's best: the score and, since 2026-12-20, the highest tile ever made (for «¡Tu primera ficha de 256!»)
+// What the phone keeps: `best` (the best score), `tile` (the highest tile ever made), `taught`, and the day's boards
+// finished: `day` ({ d, tile }, the last one) and `days` (the last seven, date → tile)
 function readSaved() { try { return JSON.parse(localStorage.getItem(RECORD_KEY) || '{}') || {}; } catch (_) { return {}; } }
-// Each way to play keeps its own best: `score` for the free game, `best60` for the 60
-function readRecord(mode = P.mode) { return +(mode === 'sixty' ? readSaved().best60 : readSaved().score) || 0; }
-/** Today's 60 on this phone: { d, s? } once started today (s once finished), else null. A cup's seed is not the day's. */
-function today60() { const d = readSaved().day60; return !SEED_URL && d && d.d === DAY ? d : null; }
-function readBestTile() { return +readSaved().tile || 0; }
+const readRecord = () => +readSaved().best || 0;
 function writeSaved(change) { try { localStorage.setItem(RECORD_KEY, JSON.stringify({ ...readSaved(), ...change, at: Date.now() })); } catch (_) { /* no storage */ } }
-function writeRecord(score, mode = P.mode) { writeSaved(mode === 'sixty' ? { best60: score } : { score }); }
+/** Today's board, if this phone finished it: { d, tile }, else null. */
+function doneToday() { const d = readSaved().day; return d && d.d === today() ? d : null; }
+
+/** The game left halfway, or null. One saved before the checkpoints goes on with today's rules: a board with no limit
+ *  gets sixty moves from where it is. */
+function halfway() {
+  const g = store.load();
+  if (!g || g.done || !g.state) return null;
+  const mode = ['day', 'seed', 'other'].includes(g.mode) ? g.mode : g.mode === 'sixty' ? (dayOf(g.state) ? 'day' : 'seed') : 'other';
+  return { ...g, mode, state: { ...g.state, limit: g.state.limit || g.state.moves + E.START }, undo: g.undo || freshUndo() };
+}
+/** Today's board left halfway, on the plain cover: «Jugar hoy» goes on with it. */
+function openToday() { const g = SEED_URL ? null : halfway(); return g && g.mode === 'day' && dayOf(g.state) === today() ? g : null; }
 
 function showScreen(id) {
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
-const rankingTitle = (mode = 'sixty') => (C.rk?.titleOf || '{game}').replace('{game}', mode === 'sixty' ? T.title60 : T.title);
-const tableOf = mode => (mode === 'sixty' ? `${GAME_ID}_${VARIANT_60}` : GAME_ID);
+const RANKING_TITLE = (C.rk?.titleOf || '{game}').replace('{game}', T.title);
 
 /* ---------------- Intro ---------------- */
 function renderCredit() {
@@ -104,13 +114,14 @@ function renderCredit() {
 function renderResumeSlot() {
   const slot = $('#resume-slot');
   slot.innerHTML = '';
-  const saved = store.load();
-  if (!saved || saved.done || !saved.state) return;
+  const saved = halfway();
+  if (!saved) return;
   slot.append(el('div', { class: 'panel pop' },
     el('p', { class: 'lead' }, T.resumeTitle),
     el('div', { class: 'btn-row' },
       el('button', { class: 'btn btn--cyan btn--sm', id: 'btn-resume', onClick: () => { SFX.tap(); resume(saved); } }, T.resume),
-      el('button', { class: 'btn btn--ghost btn--sm', onClick: () => { store.clear(); renderResumeSlot(); } }, T.delete),
+      // Today's board is played once: deleting it would deal it again, already seen
+      openToday() ? null : el('button', { class: 'btn btn--ghost btn--sm', onClick: () => { store.clear(); renderResumeSlot(); } }, T.delete),
     ),
   ));
 }
@@ -119,55 +130,43 @@ function renderResumeSlot() {
 function guardedStart(btn, mode, label) {
   const confirm = createConfirm({ onLapse: () => { btn.lastChild.textContent = label; } });
   btn.onclick = () => {
-    const saved = store.load();
-    if (saved && !saved.done && saved.state && !confirm.is()) { confirm.arm(); SFX.tap(); vibrate(15); btn.lastChild.textContent = T.startOver; return; }
+    if (halfway() && !confirm.is()) { confirm.arm(); SFX.tap(); vibrate(15); btn.lastChild.textContent = T.startOver; return; }
     confirm.disarm(); btn.lastChild.textContent = label;
     SFX.tap(); start(mode);
   };
 }
 
-/** The cover's start (C-22): the line that says the board is everyone's, the yellow «Jugar hoy» (the day's 60; a cup's
- *  seed says «Empezar»), and «♾ Partida libre» quiet under it. Once today's 60 is played the line says how it went
- *  and the yellow button is the free game. */
+/** The cover's start (C-22): one yellow button and one line over it. Today's board first («Jugar hoy»; a seed's says
+ *  «Empezar»); left halfway, the button opens it where it was; finished, the line says how it went and the button deals another. */
 function renderStart() {
-  const day = today60();
-  const sixty = !day;
-  const icon = () => el('img', { class: 'du-icon', src: 'icon.svg', alt: '' });
-  const yellow = sixty ? (SEED_URL ? T.start : T.startToday) : T.modeFree;
-  $('#btn-start').replaceChildren(icon(), el('span', {}, yellow));
-  $('#btn-start').dataset.mode = sixty ? 'sixty' : 'free';
-  guardedStart($('#btn-start'), sixty ? 'sixty' : 'free', yellow);
-  $('#btn-free').hidden = !sixty;
-  $('#btn-free').replaceChildren(el('span', {}, T.modeFree));
-  guardedStart($('#btn-free'), 'free', T.modeFree);
+  const btn = $('#btn-start'), open = openToday(), done = SEED_URL ? null : doneToday();
+  const mode = SEED_URL ? 'seed' : done ? 'other' : 'day';
+  const label = SEED_URL ? T.start : done ? T.another : T.startToday;
+  btn.replaceChildren(el('img', { class: 'du-icon', src: 'icon.svg', alt: '' }), el('span', {}, label));
+  if (open) btn.onclick = () => { SFX.tap(); resume(open); };
+  else guardedStart(btn, mode, label);
   $('#shared-line').hidden = false;
-  $('#shared-line').textContent = !sixty ? (day.s != null ? fmt(T.sixtyDone, { score: day.s }) : T.sixtyOpen) : SEED_URL ? T.sharedSeed : T.sixtyNote;
+  $('#shared-line').textContent = SEED_URL ? T.sharedSeed : done ? fmt(T.dayDone, { tile: done.tile }) : T.dayNote;
   $('#how').replaceChildren(...L.como.map(step => el('li', {}, step)));
 }
 
 /* ---------------- Play ---------------- */
-const seedFor = mode => (mode === 'sixty' ? SIXTY_SEED : Math.random().toString(36).slice(2, 10));
+const seedFor = mode => (mode === 'day' ? `day:${today()}` : mode === 'seed' ? SEED_URL : Math.random().toString(36).slice(2, 10));
 
 function start(mode) {
-  // The day's 60 is played once: a second start of it (the back gesture, a stale cover) plays a free game instead
-  if (mode === 'sixty' && today60()) mode = 'free';
-  P.mode = mode;
-  P.state = E.newGame(seedFor(mode), mode === 'sixty' ? E.SIXTY : 0);
-  if (mode === 'sixty' && !SEED_URL) writeSaved({ day60: { d: DAY } });
-  P.ms = 0; P.since = Date.now(); P.ended = false; P.newBest = false; P.beaten = false;
-  P.undo = mode === 'sixty' ? null : freshUndo(); P.undone = 0;
-  trackStart({ game: GAME_ID, mode: 'solo', players: 1 }); // usage signal (C-7, D-210); arms the back guard (D-628)
+  // The day's board is played once: a second start of it (a stale cover) deals another
+  if (mode === 'day' && doneToday()) mode = 'other';
+  play({ mode, state: E.newGame(seedFor(mode)), ms: 0, undo: freshUndo() });
   save();
-  renderPlay(true);
 }
 
-function resume(saved) {
-  P.mode = saved.mode || 'free';
-  P.state = saved.state;
-  P.ms = saved.ms || 0; P.since = Date.now(); P.ended = false; P.newBest = false;
-  P.beaten = false;   // set again by the first drawScores if this game is already past the record
-  P.undo = P.state.limit > 0 ? null : saved.undo || freshUndo(); P.undone = 0;
-  trackStart({ game: GAME_ID, mode: 'solo', players: 1 });
+const resume = saved => play(saved);
+
+function play({ mode, state, ms, undo }) {
+  if (P.endTimer) { clearTimeout(P.endTimer); P.endTimer = 0; }
+  P.mode = mode; P.state = state; P.undo = undo; P.undone = 0;
+  P.ms = ms || 0; P.since = Date.now(); P.ended = false; P.newBest = false;
+  trackStart({ game: GAME_ID, mode: 'solo', players: 1 }); // usage signal (C-7, D-210); arms the back guard (D-628)
   renderPlay(true);
 }
 
@@ -199,34 +198,25 @@ function drawAll() {
   }));
 }
 
-/** The points, and the record chased: «faltan N» under it while the game is behind; once it falls, the box turns gold. */
+/** The points with the record under them (once it falls, the box turns gold), and the moves left (pink from the last
+ *  ten) with what the next checkpoint gives. */
 function drawScores() {
-  const s = P.state.score;
+  const s = P.state.score, left = E.movesLeft(P.state), next = E.nextCheckpoint(P.state);
   $('#score').textContent = String(s);
-  // In the 60 the second box counts the moves left (pink from the last ten); the record chase is the free game's
-  if (P.state.limit > 0) {
-    const left = E.movesLeft(P.state);
-    $('#best-label').textContent = T.movesLeft;
-    $('#best').textContent = String(left);
-    $('#best-box').classList.toggle('low', left <= 10);
-    $('#best-box').classList.remove('beaten');
-    $('#chase').hidden = true;
-    drawLadder();
-    return;
-  }
-  $('#best-box').classList.remove('low');
-  $('#best').textContent = String(Math.max(P.record, s));
-  const behind = P.record > 0 && s < P.record;
-  $('#chase').hidden = !behind;
-  if (behind) $('#chase').textContent = fmt(T.toGo, { n: P.record - s });
+  $('#moves-left').textContent = String(left);
+  $('#moves-box').classList.toggle('low', left <= 10);
+  $('#goal').hidden = !next;
+  if (next) $('#goal').textContent = fmt(T.goal, { n: next, m: E.GRANTS[next] });
   const beaten = P.record > 0 && s > P.record;
-  $('#best-box').classList.toggle('beaten', beaten);
-  $('#best-label').textContent = beaten ? T.beaten : T.best;
+  $('#record').hidden = !P.record || beaten;
+  $('#record').textContent = fmt(T.bestLine, { n: P.record });
+  $('#score-box').classList.toggle('beaten', beaten);
+  $('#score-label').textContent = beaten ? T.beaten : T.score;
   if (beaten && !P.beaten) {
-    P.beaten = true;
-    if (!QUIET) replay($('#best-box'), 'flash');
+    if (!QUIET) replay($('#score-box'), 'flash');
     SFX.win(); vibrate([30, 30, 60]);
   }
+  P.beaten = beaten;
   drawLadder();
 }
 
@@ -245,7 +235,6 @@ function drawLadder() {
 function renderPlay(fresh = false) {
   if (E.isOver(P.state)) return finish(E.endedBy(P.state));
   P.record = readRecord();
-  P.bestTile = readBestTile();
   P.beaten = P.record > 0 && P.state.score > P.record;
   if (fresh) {
     // The play board's own cells: the cover's stage has a `.board-cells` too, first in the page (#2400 drew there)
@@ -257,11 +246,11 @@ function renderPlay(fresh = false) {
       confirm.disarm(); giveUp.textContent = T.giveUp;
       finish('ended');
     });
-    // ↩️ Deshacer beside it, in the free game only
+    // ↩️ Deshacer beside it
     const undo = el('button', { type: 'button', class: 'btn btn--ghost btn--sm', id: 'btn-undo', onClick: () => { SFX.tap(); undoLast(); } });
-    $('#play-actions').replaceChildren(...(P.mode === 'sixty' || P.state.limit > 0 ? [giveUp] : [undo, giveUp]));
-    // A back swipe mid-game can also start over (D-628)
-    try { backGuard().restartWith(() => start(P.mode)); } catch (_) { /* the guard is optional here */ }
+    $('#play-actions').replaceChildren(undo, giveUp);
+    // A back swipe mid-game can also start over (D-628), except the day's board, which is played once
+    try { backGuard().restartWith(P.mode === 'day' ? null : () => start(P.mode)); } catch (_) { /* the guard is optional here */ }
   }
   drawAll();
   drawScores();
@@ -312,34 +301,31 @@ function replay(node, cls) {
  *  same animation name and never restarted it, so the plaque stayed invisible after any combo (and combos after it). */
 function announce(cls) {
   const c = $('#combo');
-  c.classList.remove('show', 'show-long'); void c.offsetWidth; c.classList.add(cls);
+  c.classList.remove('show', 'show-long', 'show-grant'); void c.offsetWidth; c.classList.add(cls);
 }
 
 function swipeFx(r) {
   if (!r.merges.length) return;
-  if (QUIET) { const v = Math.max(...r.merges.map(m => m.v)); if (v > P.bestTile) { P.bestTile = v; writeSaved({ tile: v }); } return; }
   const top = Math.max(...r.merges.map(m => m.v));
+  if (r.granted) { SFX.reveal(); vibrate([20, 30, 40]); }
+  if (QUIET) return;
   replay($('#score'), 'bump');
   if (top >= GOAL_FX) replay($('#board'), 'quake-big');
   else if (top >= 512) replay($('#board'), 'quake');
   else if (top >= 128) replay($('#board'), 'thump');
+  // A checkpoint: the moves it gives, before anything else a swipe can say, and the box that counts them jumps
+  if (r.granted) {
+    $('#combo').textContent = fmt(T.granted, { n: r.state.top, m: r.granted });
+    announce('show-grant');
+    replay($('#moves-box'), 'flash');
+    return;
+  }
   // The first merge a phone ever sees says what happened, once
   if (!readSaved().taught) {
     writeSaved({ taught: 1 });
     $('#combo').textContent = T.firstMerge;
     announce('show');
     return;
-  }
-  // A tile never made on this phone before (from 128, under 2048, which has its plaque): its own line, before a combo
-  const first = Math.max(...r.merges.map(m => m.v));
-  if (first > P.bestTile && first >= 128) {
-    P.bestTile = first; writeSaved({ tile: first });
-    if (first < GOAL_FX) {
-      $('#combo').textContent = fmt(T.firstTile, { n: first });
-      announce('show');
-      vibrate([20, 30, 40]);
-      return;
-    }
   }
   // Two merges of the same value in one swipe: «¡Dos de un tiro!», three «¡Tres…», four «¡Cuatro…» (they take the
   // combo's place; a 2048 keeps its plaque). Not «¡Doblete!»: in the game that word means doubling a tile (the owner)
@@ -367,12 +353,10 @@ function swipe(dir) {
   $('#ghost').hidden = true;
   const reachedBefore = P.state.reached;
   tickClock();
-  if (P.undo) {
-    P.undo.back = [...P.undo.back, P.state].slice(-UNDO_KEEP);
-    // A tile from 128 up this game never made before earns one more undo
-    const made = Math.max(0, ...r.merges.map(m => m.v));
-    if (made >= 128 && made > P.undo.top) { P.undo.top = made; P.undo.left += 1; if (!QUIET) replay($('#btn-undo') || document.body, 'flash'); }
-  }
+  P.undo.back = [...P.undo.back, P.state].slice(-UNDO_KEEP);
+  // A tile from 128 up this game never made before earns one more undo
+  const made = Math.max(0, ...r.merges.map(m => m.v));
+  if (made >= 128 && made > P.undo.top) { P.undo.top = made; P.undo.left += 1; if (!QUIET) replay($('#btn-undo'), 'flash'); }
   P.state = r.state;
   save();
   drawUndo();
@@ -403,7 +387,7 @@ function swipe(dir) {
         SFX.win(); vibrate([40, 30, 40, 30, 120]); confetti({ count: 60, duration: 1800 });   // light: the plaque stays readable
         $('#combo').replaceChildren(el('b', {}, T.reached), el('small', {}, T.reachedMore)); announce('show-long');
       }
-      // The last move: the board stays in sight, dimmed under «Sin jugadas», before the result (the eye sees what beat it)
+      // The last move: the board stays in sight, dimmed under how it ended, before the result (the eye sees what beat it)
       if (E.isOver(P.state)) {
         danger(false);
         $('#board').classList.add('stuck');
@@ -452,17 +436,17 @@ function readSwipe(dx, dy, lifted = false) {
 /** The undo button: how many are left; off with none left or nothing to go back to. */
 function drawUndo() {
   const b = $('#btn-undo');
-  if (!b || !P.undo) return;
+  if (!b) return;
   b.textContent = fmt(T.undo, { n: P.undo.left });
   b.disabled = !P.undo.left || !P.undo.back.length;
 }
 
 /** Back one swipe: the board, the score and the luck as they were (the clock goes on). */
 function undoLast() {
-  if (!P.undo || !P.undo.left || !P.undo.back.length || P.ended) return false;
+  if (!P.undo?.left || !P.undo.back.length || P.ended) return false;
   flush();
   // Taken back during the last move's hold: the ending is called off
-  if (P.endTimer) { clearTimeout(P.endTimer); P.endTimer = 0; $('#board').classList.remove('stuck'); $('#combo').classList.remove('show', 'show-long'); }
+  if (P.endTimer) { clearTimeout(P.endTimer); P.endTimer = 0; $('#board').classList.remove('stuck'); $('#combo').classList.remove('show', 'show-long', 'show-grant'); }
   P.state = P.undo.back[P.undo.back.length - 1];
   P.undo.back = P.undo.back.slice(0, -1);
   P.undo.left -= 1; P.undone += 1;
@@ -513,14 +497,15 @@ function finish(how) {
   const ms = elapsed();
   P.ms = ms; P.since = 0;
   const s = P.state;
-  P.record = readRecord();
-  P.bestBefore = P.record;
-  P.newBest = s.score > P.record;
-  if (P.newBest) writeRecord(s.score);
-  if (P.mode === 'sixty' && !SEED_URL) writeSaved({ day60: { d: DAY, s: s.score } });
-  if (E.maxTile(s) > readBestTile()) writeSaved({ tile: E.maxTile(s) });
+  P.bestBefore = readRecord();
+  P.newBest = s.score > P.bestBefore;
+  if (P.newBest) writeSaved({ best: s.score });
+  const tile = E.maxTile(s), d = P.mode === 'day' && dayOf(s);
+  if (tile > (+readSaved().tile || 0)) writeSaved({ tile });
+  // The day's board counts as played once finished, with its tile kept for «Tu semana»
+  if (d) writeSaved({ day: { d, tile }, days: Object.fromEntries(Object.entries({ ...readSaved().days, [d]: tile }).sort().slice(-7)) });
   save();
-  trackFinish({ detalle: `${P.mode} · ${s.score} · ${E.maxTile(s)} · ${s.moves} · ${how} · ${mmss(ms)}${P.undone ? ` · ↩️${P.undone}` : ''}` });
+  trackFinish({ detalle: `${P.mode} · ${s.score} · ${tile} · ${s.moves} · ${how} · ${mmss(ms)}${P.undone ? ` · ↩️${P.undone}` : ''}` });
   renderResult(how, ms);
 }
 
@@ -530,15 +515,30 @@ function miniBoard(s) {
     ...s.cells.map(t => el('span', t ? { class: 'tile-mini', 'data-v': t.v > 131072 ? 'big' : String(t.v), 'data-d': String(String(t.v).length) } : {}, t ? String(t.v) : '')));
 }
 
+/** The one line that asks for another go: the record, else the tile that was one step away (half of its half was already
+ *  on the board), else a record that was near (half of it or more). */
+function resultLine(s) {
+  const top = E.maxTile(s), gap = P.bestBefore - s.score;
+  if (P.newBest) return el('p', { class: 'lead', id: 'new-best', style: 'margin:0' }, T.newBest);
+  if (top >= 32 && top < E.GOAL && s.cells.some(t => t?.v === top / 2)) return el('p', { class: 'near', id: 'almost' }, fmt(T.almost, { half: top, n: top * 2 }));
+  return gap > 0 && s.score * 2 >= P.bestBefore ? el('p', { class: 'near', id: 'near-best' }, fmt(T.short, { n: gap })) : null;
+}
+
+/** «Tu semana: 256 · 128 · hoy 512»: the day's boards of the last seven days, once there are two. */
+function weekLine(s) {
+  const d = P.mode === 'day' && dayOf(s);
+  if (!d) return null;
+  const from = fechaLocal(new Date(new Date(`${d}T12:00`).getTime() - 6 * 864e5));
+  const days = Object.entries(readSaved().days || {}).filter(([k]) => k >= from && k <= d).sort();
+  if (days.length < 2) return null;
+  return el('p', { class: 'muted', id: 'week', style: 'margin:0' }, fmt(T.week, { tiles: days.map(([k, n]) => (k === today() ? fmt(T.weekToday, { n }) : n)).join(' · ') }));
+}
+
 function renderResult(how, ms) {
-  const s = P.state;
-  const sixty = P.mode === 'sixty', shared = sixty || P.mode === 'shared';
-  // The day's 60 links to the day's board (?today); a cup's or an old shared board, to its seed; a free game, to the game
-  const url = `${SITIO}labs/double-up/${sixty && !SEED_URL ? '?today' : shared ? `?seed=${encodeURIComponent(P.state.seed)}` : ''}`;
-  // How far from the record, when it was close enough to want another go (half of it or more)
-  const gap = P.bestBefore - s.score;
+  const s = P.state, ranked = P.mode !== 'other';
+  // The day's board links to the day's (?today), a seed's to its seed, any other to the game
+  const url = `${SITIO}labs/double-up/${P.mode === 'day' ? '?today' : P.mode === 'seed' ? `?seed=${encodeURIComponent(s.seed)}` : ''}`;
   const boast = E.maxTile(s) >= 16;
-  const near = !P.newBest && P.bestBefore > 0 && gap > 0 && s.score * 2 >= P.bestBefore;
   $('#screen-result').replaceChildren(...[
     // The hero (C-22): the final board in the icon's place (the one thing only this game has), the verdict by the tile
     // reached, the score, and in one line how it ended, the moves and the time; then the record, or how near it was
@@ -547,24 +547,22 @@ function renderResult(how, ms) {
       // Below a 16 there is nothing to boast of: the title says how it ended, and the line does not say it again (U-8)
       el('div', { class: 'display display--md', id: 'result-title' }, boast ? fmt(T.verdict, { n: E.maxTile(s) }) : T.over[how].replace(/\.$/, '')),
       el('div', { class: 'score-big', id: 'result-score' }, String(s.score)),
-      // «60 jugadas.» is what the moves line says already: the 60's ending is not said twice (U-8)
-      el('p', { class: 'muted', style: 'margin:0' }, boast && how !== 'limit' ? `${T.over[how]} ` : '', fmt(T.movesTime[s.moves === 1 ? 0 : 1], { n: s.moves, t: mmss(ms) })),
-      P.newBest ? el('p', { class: 'lead', id: 'new-best', style: 'margin:0' }, T.newBest)
-        : near ? el('p', { class: 'near', id: 'near-best' }, fmt(T.short, { n: gap })) : null),
-    // Every game counts in the ranking: the offer to save it, or how it went, above the actions (C-22)
-    avisoPartida({ juego: GAME_ID, ...(sixty ? { variante: VARIANT_60 } : {}), s: s.score, ms, alTocar: () => SFX.tap() }),
+      el('p', { class: 'muted', id: 'result-how', style: 'margin:0' }, boast ? `${T.over[how]} ` : '', fmt(T.movesTime[s.moves === 1 ? 0 : 1], { n: s.moves, t: mmss(ms) })),
+      resultLine(s), weekLine(s)),
+    // A board everyone plays counts in the ranking: the offer to save it, or how it went, above the actions (C-22)
+    ranked && avisoPartida({ juego: GAME_ID, variante: VARIANT, s: s.score, ms, alTocar: () => SFX.tap() }),
     el('div', { class: 'stack', id: 'result-actions' },
-      // After the day's 60 (played once), the next game is a free one, and the button says so
-      el('button', { class: 'btn btn--yellow', id: 'btn-again', onClick: () => { SFX.tap(); start('free'); } }, sixty ? T.modeFree : T.again),
+      el('button', { class: 'btn btn--yellow', id: 'btn-again', onClick: () => { SFX.tap(); start('other'); } }, T.again),
       botonResultadoSolo({
         bajada: taglineLine(manifest.tagline, lang), C, emoji: manifest.emoji, juego: T.title,
-        puntaje: String(s.score), tiempo: mmss(ms), tarjeta: E.card(s), url, alTocar: () => SFX.tap(),
+        puntaje: String(s.score), tiempo: mmss(ms), tarjeta: `${E.card(s)}\n${E.checkpoints(s)}`, url, alTocar: () => SFX.tap(),
       })),
     salidasFin('lab', { lang, raiz: '../../' }),
     // The game's ranking after the exits (C-22)
-    bloqueTabla({ tabla: tableOf(sixty ? 'sixty' : 'free'), titulo: rankingTitle(sixty ? 'sixty' : 'free'), entrar: false, alTocar: () => SFX.tap() }),
+    bloqueTabla({ tabla: TABLE, titulo: RANKING_TITLE, entrar: false, alTocar: () => SFX.tap() }),
   ].filter(Boolean));
-  // Feedback last (C-22): avisoPartida puts it at the end of the result
+  // Feedback last (C-22): avisoPartida puts it at the end of the result; a game that does not rank has none
+  if (!ranked) ponerBuzon($('#screen-result'), { juego: GAME_ID });
   // A good end celebrates; an ordinary one closes softly (the error buzz said «you lost» after every game)
   if (s.reached || P.newBest) { SFX.win(); confetti(); } else SFX.reveal();
   showScreen('screen-result');
@@ -584,7 +582,7 @@ function playDemo() {
   const mk = (t, at, cls = '') => { const n = tileEl(t, at, cls); map.set(t.id, n); return n; };
   const draw = () => { map.clear(); layer.replaceChildren(...s.cells.flatMap((t, i) => (t ? [mk(t, i)] : []))); };
   const next = st => { for (let i = 0; i < 4; i++) { const r = E.move(st, DEMO_ORDER[k++ % DEMO_ORDER.length]); if (r.moved) return r; } return null; };
-  const reset = () => { s = E.newGame('demo'); k = 0; for (let i = 0; i < 10; i++) { const r = next(s); if (r) s = r.state; } draw(); };
+  const reset = () => { s = E.newGame('demo', 0); k = 0; for (let i = 0; i < 10; i++) { const r = next(s); if (r) s = r.state; } draw(); };
   reset();
   if (QUIET) return;
   setInterval(() => {
@@ -612,9 +610,8 @@ function init() {
   initSound();
   renderStart();
   playDemo();
-  // The cover's ranking, with its sign-in under it (C-22): every game's score
-  // The 60's ranking: the scores everyone made on the same boards in the same sixty moves
-  $('#rk-slot').append(bloqueTabla({ tabla: tableOf('sixty'), titulo: rankingTitle('sixty'), alTocar: () => SFX.tap() }));
+  // The cover's ranking, with its sign-in under it (C-22): the scores made on boards everyone plays
+  $('#rk-slot').append(bloqueTabla({ tabla: TABLE, titulo: RANKING_TITLE, alTocar: () => SFX.tap() }));
   // The steps and the sign-in become the row «📖 Instrucciones · 👤 Entrar» and their dialogs (C-22)
   coverWithDialogs($('#screen-intro'), { lang, alTocar: () => SFX.tap() });
   bindInput();
@@ -623,5 +620,14 @@ function init() {
 
 // The hook for the end-to-end tests (C-14): the state, a swipe, and the end of the game
 // `set` lays out a given board (the scripts shoot a merge of 1024s without playing to it)
-window.__doubleUp = { state: () => P.state, mode: () => P.mode, undo: () => P.undo, undoLast, swipe, finish, start, readSwipe, set: s => { flush(); P.state = s; P.undo = s.limit > 0 ? null : freshUndo(); if (P.endTimer) { clearTimeout(P.endTimer); P.endTimer = 0; } $('#board').classList.remove('stuck'); P.record = readRecord(); P.bestTile = readBestTile(); P.beaten = P.record > 0 && s.score > P.record; save(); drawAll(); drawScores(); drawUndo(); danger(isTight(s)); } };
+window.__doubleUp = { state: () => P.state, mode: () => P.mode, undo: () => P.undo, undoLast, swipe, finish, start, readSwipe,
+  // A board laid out without moves of its own gets sixty from where it is
+  set: s => {
+    flush();
+    P.state = { ...s, limit: s.limit ?? s.moves + E.START }; P.undo = freshUndo();
+    if (P.endTimer) { clearTimeout(P.endTimer); P.endTimer = 0; }
+    $('#board').classList.remove('stuck');
+    P.record = readRecord(); P.beaten = P.record > 0 && s.score > P.record;
+    save(); drawAll(); drawScores(); drawUndo(); danger(isTight(P.state));
+  } };
 init();
