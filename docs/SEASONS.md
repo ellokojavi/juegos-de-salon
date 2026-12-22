@@ -21,6 +21,7 @@ skin today, a lab skin without a lab key). Not with `?test`, `?season=` or in th
 | `public/assets/js/season.js` | the engine: picks today's template, puts `season season-<id>` on `<html>`, loads the css, draws the favicon and the touches |
 | `public/assets/css/season.css` | the touches every template shares: where each one sits and how it moves |
 | `public/assets/js/season.test.mjs` | checks the dates, the fields, that no two templates share a day, and that `tester-boot.js` loads `season.js` (every page) |
+| `public/assets/js/issue-2413.test.mjs` | checks that no skin's `@keyframes` animates anything but `transform`, `translate`, `rotate`, `scale` or `opacity`, and that no skin css carries a `filter` |
 
 ## A template's fields
 
