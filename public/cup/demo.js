@@ -111,6 +111,7 @@ export const ESCENAS = {
   crowd: { inicio: 4, jugadores: 20, jugaron: 4, yo: 'javi02', pantalla: 'tablero', fuerza: CROWD },
   // The open New Year's cup (presets.js) with 45 strangers, on its second day (seen with the page's clock on 2026-12-30)
   open: { inicio: 1, jugadores: 45, jugaron: 1, yo: 'javi02', pantalla: 'tablero', cal: ['donde', 'tango', 'stick'], alias: 'new-year', alDia: true },
+  'open-full': { inicio: -3, jugadores: 45, jugaron: 0, yo: null, pantalla: 'entrar', cal: ['donde', 'tango', 'stick'], alias: 'new-year', llena: true },
   'open-guest': { inicio: -3, jugadores: 24, jugaron: 0, yo: null, pantalla: 'entrar', cal: ['donde', 'tango', 'stick'], alias: 'new-year' },
   // The longest cup (14 days) with 20 players, eight days played: the table's day blocks at their widest
   'crowd-14': { inicio: 8, jugadores: 20, jugaron: 8, yo: 'javi02', pantalla: 'tablero', cal: ['loteo', 'donde', 'microgames', 'tango', 'desenredo', 'agentes', 'rutas', 'linea', 'stick', 'numero', 'puentes', 'pintaminas', 'letras', 'final'], fuerza: CROWD_14 },
@@ -176,7 +177,7 @@ export function escena(nombre, { now, uid = 'demo' }) {
   const inicio = sumarDias(hoy, -e.inicio);
   const meta = nuevaMeta({ nombre: 'Copa de la oficina', dias: e.cal ? e.cal.length : 7, inicio, tz: ZONA, admin: 'cata01', creada: now - (e.inicio + 1) * 86400000, lab: true, cal: e.cal || null, alias: e.alias || null });
   const cal = e.cal || CALENDARIOS[7];
-  const jug = JUGADORES.slice(0, e.jugadores);
+  const jug = [...JUGADORES.slice(0, e.jugadores), ...(e.llena ? Array.from({ length: 60 - e.jugadores }, (_, i) => ({ pid: `z${String(i + 10)}abc`, name: `Extra ${i + 1}` })) : [])];
   const L = { meta, players: {}, started: {}, results: {}, wild: {}, _keys: {}, _seats: {} };
   jug.forEach((j, i) => {
     L.players[j.pid] = { name: j.name, at: meta.createdAt + i * 60000 };

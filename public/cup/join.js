@@ -4,8 +4,8 @@
  */
 import { gameIcon } from '../assets/js/game-icon.js';
 import { $, $$, el } from '../assets/js/ui.js';
-import { capOf, activos, calendario, claveNombre, diaActual, esPin, fuera, hashPin, inscripcionAbierta, limpiarNombre, pidAlAzar, terminada, tieneFinal } from './engine.js';
-import { openCup } from './presets.js';
+import { capOf, activos, calendario, claveNombre, diaActual, esPin, fechaEn, fuera, hashPin, inscripcionAbierta, limpiarNombre, pidAlAzar, terminada, tieneFinal } from './engine.js';
+import { openCup, presetOf } from './presets.js';
 import { SFX } from '../assets/js/sound.js';
 import { jugador, leerYo, rankingsVisibles } from '../assets/js/jugador.js';
 import { coverLangToggle } from '../assets/js/i18n.js';
@@ -208,6 +208,8 @@ function pantallaEntrar({ mantener = false, modo } = {}) {
     // Por qué no puede inscribirse: terminó, la cerró el administrador, está llena o ya va en la final
     puedeEntrar ? null : el('p', { class: 'muted center' }, terminada(meta, now) ? T.closedEnded
       : !inscripcionAbierta(meta, now) ? (tieneFinal(meta) ? T.errCerrada : T.errCerradaLast) : L().closed ? T.closedByAdmin : T.errLlena),
+    // An open cup with no room left: a cup of one's own, while it can still start on its day
+    !puedeEntrar && openCup(meta) && jug.length >= capOf(meta) && presetOf('new-year', fechaEn(now, meta.tz)) ? el('a', { class: 'btn btn--yellow', id: 'btn-open-full', href: `${location.pathname}?create=new-year` }, T.openFull) : null,
     tabs, caja,
   );
   if (!puedeEntrar || entrarModo === 'inscrito' || (mio && entrarModo !== 'nuevo')) $('#tab-inscrito').click();

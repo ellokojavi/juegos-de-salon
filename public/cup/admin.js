@@ -102,7 +102,8 @@ function pantallaAdmin({ forzar = false } = {}) {
   }
 
   // El inicio se puede mover a hoy o mañana mientras nadie haya jugado (D-110)
-  if (sinEmpezar(Lc) && !terminada(meta, now)) {
+  // An open cup keeps its day: it is told by it (presets.js), and its announcement names it
+  if (sinEmpezar(Lc) && !terminada(meta, now) && !openCup(meta)) {
     const hoy = fechaEn(now, meta.tz), manana = sumarDias(hoy, 1);
     const quedanHoy = medianoche(manana, meta.tz) - now;
     let alerta = null;

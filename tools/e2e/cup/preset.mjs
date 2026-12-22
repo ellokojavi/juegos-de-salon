@@ -66,7 +66,11 @@ for (const [lang, width, day] of [['es', 390, '2026-12-26'], ['en', 320, '2026-1
     ok(await b.evaluate(`__copa.estado.copa.meta.tz`) === 'America/Santiago', "open: it closes at Chile's midnight");
     ok(/\b60\b/.test(await b.evaluate(`document.querySelector('.screen.active').innerText`)), 'open: it takes 60 players');
     ok((await b.evaluate(`document.getElementById('admin-bienvenida')?.textContent || ''`)).includes(LOCALES.es.openAdmin), 'open: its admin is not told to close the sign-up');
+    ok(!(await b.evaluate(`!!document.getElementById('admin-inicio')`)), 'open: its day cannot be moved');
     await b.shot('open-created');
+    await b.go(`${SITE}/cup/?test&lab&demo=open-full`, 2500);
+    ok(await b.until(`/create=new-year$/.test(document.getElementById('btn-open-full')?.getAttribute('href') || '')`, 8000), 'open: full, it offers a cup of your own');
+    await b.shot('open-full');
   } catch (e) { ok(false, `open: ${e.message}`); }
   finally { b.close?.(); }
 }

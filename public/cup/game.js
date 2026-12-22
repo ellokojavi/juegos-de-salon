@@ -1492,7 +1492,8 @@ async function compartir(texto, imagen = null) {
  * link. Cada uno ve la pantalla en su idioma, pero el chat del grupo es uno solo.
  */
 const G = () => {
-  const lang = palabrasDe(L()?.meta);
+  // An open cup has no group chat: whoever shares it does so in their own language
+  const lang = openCup(L()?.meta) ? LANG : palabrasDe(L()?.meta);
   return { lang, T: LOCALES[lang] || LOCALES.es, J: juegosCopa(lang) };
 };
 
