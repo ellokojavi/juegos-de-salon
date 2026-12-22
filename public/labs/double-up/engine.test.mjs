@@ -103,6 +103,15 @@ assert.equal(card(stuck).split('\n').length, SIZE);
     assert.equal(m.granted, n, `the first ${v} gives ${n}`);
     assert.equal(movesLeft(m.state), 49 + n, 'what was left is kept');
   }
+  // Never out of reach, never to spare (the owner, 2026-12-22: whoever got to 1024 had moves without end). A swipe adds 2.2
+  // on average, so a tile takes its value / 2.2 swipes at the very least; the moves given before it are measured against that
+  let budget = START;
+  for (const v of [64, 128, 256, 512, 1024, 2048]) {
+    const ratio = budget / (v / 2.2);
+    assert.ok(ratio > 1.05, `${v} can be reached with ${budget} moves`);
+    if (v >= 1024) assert.ok(ratio < 1.2, `${v} is not given away: ${budget} moves`);
+    budget += GRANTS[v] || 0;
+  }
   assert.equal(move(pair(32, { top: 64 }), 'left').granted, 0, 'a second 64 gives nothing');
   assert.equal(move(pair(16), 'left').granted, 0);
   assert.equal(move(pair(1024), 'left').granted, 0, 'nothing after 1024');

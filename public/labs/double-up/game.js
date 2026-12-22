@@ -55,7 +55,7 @@ const SEED_URL = (param('seed') || '').trim();
 const today = () => fechaLocal();
 /** The day of a day's board («day:2026-12-22»), from its seed: a game finished past midnight counts for its own day. */
 const dayOf = s => /^day:(\d{4}-\d\d-\d\d)$/.exec(s?.seed || '')?.[1] || '';
-const VARIANT = 'checkpoints';   // its ranking table: double-up_checkpoints (tablaId, D-331)
+const VARIANT = 'checkpoints2';   // its ranking table: double-up_checkpoints2 (tablaId, D-331); a new one when the moves change
 const TABLE = `${GAME_ID}_${VARIANT}`;
 
 /** The game in play: its mode ('day', 'seed' or 'other'), the engine's state, the time played before. */
