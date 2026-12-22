@@ -10,7 +10,7 @@ const SITE = process.env.SITE || 'http://localhost:8765';
 const IMG = fileURLToPath(new URL('img/', import.meta.url)), tmp = mkdtempSync(`${tmpdir()}/new-year-cup-`);
 const b = await launch({ dir: `${tmp}/p`, out: tmp, width: 390, height: 780, clock: true });
 b.flags({ 'tester-ribbon': 'off', 'tester-note': 'off' });
-for (const g of PRESETS['new-year'].games.filter(x => x !== 'stick')) { // Shinobi's picture is its splash still (card.html)
+for (const g of PRESETS['new-year'].games.filter(x => !['stick', 'aletazo'].includes(x))) { // Shinobi's and Aletazo's pictures are their splash stills (card.html)
   await b.go(`${SITE}/?test`, 300);
   await b.evaluate(`localStorage.clear(); localStorage.setItem('juegos-de-salon:lang', 'es'); 1`);
   await b.go(`${SITE}/${routeOf(g)}?test`, 1800);
