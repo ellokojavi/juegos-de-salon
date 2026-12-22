@@ -7,7 +7,11 @@ const first = (q, lang = 'es') => ranked(q, PORTADA, lang).map(g => g.id);
 assert.equal(first('toque')[0], 'toque-y-fama', 'the name wins over a tagline that says «toquen», and the shorter name over the longer');
 assert.ok(first('toque').indexOf('reinas') > first('toque').indexOf('letras'), 'a tagline match goes last');
 assert.equal(first('fama')[0], 'toque-y-fama');
-assert.equal(first('cubilete')[0], 'generala', 'a keyword finds its game');
+// Generala and Dudo tie on this keyword, and a tie follows the home page's order, which the weekly popularity
+// rewrites (D-547): the test gives both orders itself, never pinning this week's (#2405)
+const pair = ['generala', 'dudo'].map(id => PORTADA.find(x => x.id === id));
+for (const order of [pair, [...pair].reverse()]) assert.deepEqual(ranked('cubilete', order).map(x => x.id), order.map(x => x.id), 'a keyword finds its games, tied ones in the home page\'s order');
+assert.deepEqual(first('cubilete').slice(0, 2).sort(), ['dudo', 'generala'], 'a keyword finds its games');
 assert.ok(!first('cartas').includes('julepe') && !first('julepe').includes('julepe'), 'Julepe, kept in La Bodega, is not searched (D-434)');
 assert.equal(first('dados')[0], 'dudo');
 assert.equal(first('queens', 'en')[0], 'reinas', 'the name in the player\'s language');
