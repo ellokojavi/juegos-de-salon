@@ -171,6 +171,7 @@ public/generala/engine.js · public/generala/engine.test.mjs
 tools/e2e/generala/local.mjs    jugar solo, tres en un celular con recarga y la generala servida
 tools/e2e/generala/online.mjs   dos celulares contra Firebase real, con recarga y revancha
 tools/e2e/generala/languages.mjs  cada pantalla de paths.mjs en los tres idiomas
+tools/e2e/generala/today-card.mjs  el resultado con el boleto de Uno al día: bajo la fila de botones, no dentro de ella
 ```
 
 Gancho de pruebas (C-14): `window.__generala` (`view`, `match`, `session`).
