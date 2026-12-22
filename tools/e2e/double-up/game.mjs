@@ -5,6 +5,7 @@
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
 import { checkResult } from '../anatomy.mjs';
+import { GRANTS, START } from '../../../public/labs/double-up/engine.js';   // so tuning them breaks nothing here
 
 const SITE = process.env.SITE || 'http://localhost:8765';
 const OUT = output();
@@ -37,7 +38,7 @@ await sleep(2000);
 ok(demoA !== await b.evaluate("[...document.querySelectorAll('#demo-tiles .tile')].map(x => x.textContent + x.style.cssText).join()") && await b.evaluate("document.querySelector('.du-demo').getAttribute('aria-hidden') === 'true' && getComputedStyle(document.querySelector('.du-demo')).pointerEvents === 'none'"), 'the cover\'s board plays itself, hidden from screen readers and taps');
 await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(300);
 ok(await b.active() === 'screen-play' && await b.evaluate('window.__doubleUp.mode() === "day" && window.__doubleUp.state().limit === 60'), '«Jugar hoy» deals the day\'s board with 60 moves');
-ok(await b.evaluate("document.getElementById('moves-left').textContent === '60' && document.getElementById('goal').textContent === 'Con 64: +40' && document.getElementById('record').hidden"), 'the box counts the moves left and says what the next checkpoint gives');
+ok(await b.evaluate(`document.getElementById('moves-left').textContent === '60' && document.getElementById('goal').textContent === 'Con 64: +${GRANTS[64]}' && document.getElementById('record').hidden`), 'the box counts the moves left and says what the next checkpoint gives');
 const today1 = await board();
 ok(JSON.parse(today1).filter(Boolean).length === 2 && await tilesOnScreen() === 2, 'it starts with two tiles, drawn');
 ok(await b.evaluate("document.querySelectorAll('#board .board-cells > span').length === 16 && document.querySelectorAll('.du-demo .board-cells > span').length === 16"), 'the play board draws its 16 cells, and the cover\'s stage keeps its own');
@@ -98,17 +99,17 @@ const goalBoard = (moves) => b.evaluate(`(() => { let id = 1; const cells = [[64
 await goalBoard(92);
 ok(await b.evaluate("document.querySelectorAll('#ladder i.lit').length === 6 && document.querySelector('#ladder i.next')?.dataset.v === '128' && /128/.test(document.querySelector('#ladder b').textContent)"),
   'the ladder lights 2 to 64 and outlines 128');
-ok(await b.evaluate("document.getElementById('moves-left').textContent === '8' && document.getElementById('moves-box').classList.contains('low') && document.getElementById('goal').textContent === 'Con 128: +100' && document.getElementById('record').textContent === 'Récord: 500'"), 'the last ten moves turn pink; the record waits under the points');
+ok(await b.evaluate(`document.getElementById('moves-left').textContent === '8' && document.getElementById('moves-box').classList.contains('low') && document.getElementById('goal').textContent === 'Con 128: +${GRANTS[128]}' && document.getElementById('record').textContent === 'Récord: 500'`), 'the last ten moves turn pink; the record waits under the points');
 await b.evaluate("window.__doubleUp.swipe('left'); 1");
-ok(await b.until("document.getElementById('combo').textContent === '128: ¡+100 jugadas!' && +getComputedStyle(document.getElementById('combo')).opacity > 0.5", 3000), 'reaching 128 says the moves it gives');
-ok(await b.evaluate("document.getElementById('moves-left').textContent === '107' && !document.getElementById('moves-box').classList.contains('low') && document.getElementById('goal').textContent === 'Con 256: +150'"), 'the moves are added to those left, and the next checkpoint shows');
+ok(await b.until(`document.getElementById('combo').textContent === '128: ¡+${GRANTS[128]} jugadas!' && +getComputedStyle(document.getElementById('combo')).opacity > 0.5`, 3000), 'reaching 128 says the moves it gives');
+ok(await b.evaluate(`document.getElementById('moves-left').textContent === '${7 + GRANTS[128]}' && !document.getElementById('moves-box').classList.contains('low') && document.getElementById('goal').textContent === 'Con 256: +${GRANTS[256]}'`), 'the moves are added to those left, and the next checkpoint shows');
 await b.shot('grant');
 ok(await b.evaluate("JSON.parse(localStorage.getItem('juegos-de-salon:double-up:record-solo')).best === 500 && document.getElementById('score-box').classList.contains('beaten') && document.getElementById('score-label').textContent === 'Nuevo récord' && document.getElementById('record').hidden"), 'past the record, the box turns gold and says so');
 await goalBoard(99);
 await b.evaluate("window.__doubleUp.swipe('left'); 1"); await sleep(300);
-ok(await b.evaluate("!window.__doubleUp.state().over && document.getElementById('moves-left').textContent === '100'"), 'a checkpoint reached on the last move keeps the game going');
+ok(await b.evaluate(`!window.__doubleUp.state().over && document.getElementById('moves-left').textContent === '${GRANTS[128]}'`), 'a checkpoint reached on the last move keeps the game going');
 // The longest one fits the board at the narrowest phone
-ok(await b.evaluate(`(() => { const c = document.getElementById('combo'), old = c.textContent; c.textContent = '1024: ¡+600 jugadas!'; c.classList.add('show-grant');
+ok(await b.evaluate(`(() => { const c = document.getElementById('combo'), old = c.textContent; c.textContent = '1024: ¡+${GRANTS[1024]} jugadas!'; c.classList.add('show-grant');
   const r = document.createRange(); r.selectNodeContents(c); const w = r.getBoundingClientRect().width, size = parseFloat(getComputedStyle(c).fontSize); c.textContent = old; c.classList.remove('show-grant');
   return size > 0 && w <= document.getElementById('board').clientWidth; })()`), 'the longest message fits the board');
 // The ladder's widest text on the narrowest phone (284 px of room at 320): it ran off the page
@@ -249,7 +250,7 @@ await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep
 const ago = +(await b.evaluate("(() => { const d = new Date(Date.now() - 864e5); const k = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); localStorage.setItem('juegos-de-salon:double-up:record-solo', JSON.stringify({ taught: 1, days: { [k]: 256, '2020-01-01': 2048 } })); return 1; })()"));
 const playAll = `(() => { const D = window.__doubleUp; for (let i = 0; i < 4000 && !D.state().over; i++) ['left', 'down', 'right', 'up'].some(d => D.swipe(d)); return 1; })()`;
 await b.evaluate(playAll);
-ok(ago === 1 && await b.evaluate('(() => { const s = window.__doubleUp.state(); return s.moves <= s.limit && s.limit === 60 + [[64, 40], [128, 100], [256, 150], [512, 300], [1024, 600]].filter(g => s.top >= g[0]).reduce((n, g) => n + g[1], 0); })()'), 'a whole game got exactly the moves of the checkpoints it reached');
+ok(ago === 1 && await b.evaluate(`(() => { const s = window.__doubleUp.state(); return s.moves <= s.limit && s.limit === ${START} + ${JSON.stringify(Object.entries(GRANTS))}.filter(g => s.top >= g[0]).reduce((n, g) => n + g[1], 0); })()`), 'a whole game got exactly the moves of the checkpoints it reached');
 await b.until("document.getElementById('screen-result').classList.contains('active')", 5000);
 ok(await b.evaluate("/^Tu semana: 256 · hoy \\d+$/.test(document.getElementById('week').textContent)"), 'the day\'s result shows the week, without what is older');
 ok(await b.evaluate("document.getElementById('btn-again').textContent === '🔁 Otra partida' && /Ranking de Doblete/.test(document.getElementById('screen-result').textContent)"), 'it offers another game and shows the ranking');

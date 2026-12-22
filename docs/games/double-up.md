@@ -44,16 +44,26 @@ confetti and a vibration, without moving the board. The 2048 tile and anything a
 
 ### Checkpoints (the owner, 2026-12-22)
 
-A game starts with **60 moves**. The first time it makes a 64 it is given 40 more, a 128 gives 100, a 256 gives 150, a
-512 gives 300 and a 1024 gives 600 (`START` and `GRANTS` in `engine.js`); what was left is kept, and nothing is given
+A game starts with **60 moves**. The first time it makes a 64 it is given 40 more, a 128 gives 80, a 256 gives 130, a
+512 gives 240 and a 1024 gives 460 (`START` and `GRANTS` in `engine.js`); what was left is kept, and nothing is given
 after 1024. A checkpoint reached on the last move keeps the game going. They replaced the two modes of 2026-12-20
 («Doblete en 60» and «Partida libre»), which a collaborator found one too many: one game, short for who starts and
 long for who plays well.
 
-The numbers come from simulating four kinds of player with the real engine. Sixty moves alone hardly told them apart
-(medians of 444 to 504 points); with the checkpoints the medians are 692 (random), 1,172 (novice), 2,980 (casual) and
-14,472 (good). A casual player reaches 64 in 97 % of the games, 128 in 85 %, 256 in 65 %, 512 in 20 % and 1024 in 1 %; a good
-one, 1024 in 77 %. The median game is 110 moves for the casual player and 885 for the good one. A first scheme (+30, +50, +90) was too tight.
+**Tight at the top** (the owner, the same day): the first numbers (+40, +100, +150, +300, +600) left whoever got to 1024
+with moves without end, so playing well stopped counting. A swipe adds 2.2 to the board on average, so a tile takes at
+least its value / 2.2 swipes, and a tidy game little more; the moves given before 1024 and 2048 are now under 1.2 times
+that (`engine.test.mjs` holds it). From `tools/generators/double-up-grants.mjs`, which plays four kinds of player with the
+real engine:
+
+| | First numbers | Now |
+|---|---|---|
+| Moves to spare on reaching 1024, expert (median) | 138 | 49 |
+| Moves to spare on reaching 2048, expert (median) | 263 | 45 |
+| Games ended by the moves, not a full board, expert | 43 % | 62 % |
+| Reach 1024, good player | 74 % | 29 % |
+| Reach 2048, expert | 48 % | 28 % |
+| Reach 128 / 256, casual | 81 % / 62 % | 81 % / 57 % |
 
 ## Modos
 
@@ -68,8 +78,8 @@ One way to play, on three boards (`P.mode`):
 - **`other`**: every game after the day's, a new random board with the same rules. It counts for the phone's own
   record only and is not ranked: its luck is nobody else's, and it could be repeated without end.
 
-The ranking is `double-up_checkpoints` (`avisoPartida` with `variante: 'checkpoints'`, D-331), «Ranking de Doblete»;
-the older tables, `double-up` and `double-up_60`, are not shown, since their scores came from other rules. A game saved before the change goes
+The ranking is `double-up_checkpoints2` (`avisoPartida` with `variante: 'checkpoints2'`, D-331), «Ranking de Doblete»;
+the older tables, `double-up`, `double-up_60` and `double-up_checkpoints`, are not shown, since their scores came from other rules. A game saved before the change goes
 on with these rules.
 
 Still to come: Doblete in Uno al día (`unoAlDia` in the manifest) and in La Copa's pool, which pass those seeds; the
@@ -78,14 +88,14 @@ game already plays them.
 ## Flujo
 
 Intro (cover per C-22: the stage, a small board playing itself with the game's own engine and tiles, a swipe every 0.9 s, from a 128 it starts again, only while the cover shows, still under reduced motion; then the icon beside the title, tagline, the 2048 credit, one yellow start with the game's
-drawing, «📖 Instrucciones · 👤 Entrar», the ranking, the footer) → play (the points, with «Récord: N» under them and the box gold once it falls; the moves left, «Quedan», pink from the last ten, with what the next checkpoint gives, «Con 128: +100»; the board; one slot under it with the swipe hint until the first move, then the ladder of tiles: a square per value lit to the game's highest tile, the next one outlined, «→ 512»; ↩️ Deshacer and 🏳️ Terminar) → result
+drawing, «📖 Instrucciones · 👤 Entrar», the ranking, the footer) → play (the points, with «Récord: N» under them and the box gold once it falls; the moves left, «Quedan», pink from the last ten, with what the next checkpoint gives, «Con 128: +80»; the board; one slot under it with the swipe hint until the first move, then the ladder of tiles: a square per value lit to the game's highest tile, the next one outlined, «→ 512»; ↩️ Deshacer and 🏳️ Terminar) → result
 (the final board, small, in the icon's place; the verdict by the tile reached, «¡Llegaste a 256!» (below a 16, how it ended); the score big; how it ended, the moves and the time played (only while the page shows, a pause between moves counting 30 s at most); one line: «¡Nuevo récord!», or «🔥 Te faltó otra ficha de 256 para llegar a 512.» when half of the top tile was also on the board, or, at half the record or more, «🔥 A N puntos de tu récord.»; on the day's board, «Tu semana: 256 · 128 · hoy 512» once there are two days; the offer to save the score, on ranked boards; 🔁 Otra
 partida, the share with the final board as squares and the checkpoints reached, «64 ✅ 128 ✅ 256 ❌»; the exits from
 `fin.js`; the ranking).
 
 ### The moments around a game (PR 5 of the roadmap)
 
-- **A checkpoint**: «128: ¡+100 jugadas!» over the board, before any other call of that swipe, with a sound and a
+- **A checkpoint**: «128: ¡+80 jugadas!» over the board, before any other call of that swipe, with a sound and a
   vibration; the «Quedan» box jumps.
 - **Start over safely**: over another game left halfway, the start asks first («¿Empezar otra partida?», two taps, U-15).
 - **A first game on this phone**: a 👆 slides across the board until the first move, and the first merge ever says

@@ -17,9 +17,10 @@ export const GOAL = 2048;
 export const FOUR_ODDS = 0.1;   // a new tile is a 4 one time in ten
 export const DIRS = ['left', 'right', 'up', 'down'];
 /** The moves a game starts with, and those each checkpoint gives the first time the game makes that tile. Tuned by
- *  simulating four kinds of player (docs/games/double-up.md «Checkpoints»): change them only with a new simulation. */
+ *  simulating four kinds of player (docs/games/double-up.md «Checkpoints»): change them only after running
+ *  tools/generators/double-up-grants.mjs. */
 export const START = 60;
-export const GRANTS = { 64: 40, 128: 100, 256: 150, 512: 300, 1024: 600 };
+export const GRANTS = { 64: 40, 128: 80, 256: 130, 512: 240, 1024: 460 };
 const CHECKPOINTS = Object.keys(GRANTS).map(Number);
 
 /** A string seed → a 32-bit number (FNV-1a). */
