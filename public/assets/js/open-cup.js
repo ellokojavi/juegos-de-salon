@@ -66,6 +66,23 @@ export function openCup() {
   return asked;
 }
 
+/**
+ * Under a result, twice a day per phone at most: whoever plays five games is not asked five times (the player agent,
+ * 2026-12-22), and Uno al día's ticket has its place back. Pure over `store`, for node.
+ */
+export const RESULT_KEY = 'juegos-de-salon:open-cup-results';
+export const RESULTS_A_DAY = 2;
+export function mayShowResult(store = globalThis.localStorage, now = Date.now()) {
+  const d = new Date(now), today = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  try {
+    const [day, n] = String(store.getItem(RESULT_KEY) || '').split(':');
+    const seen = day === today ? Number(n) || 0 : 0;
+    if (seen >= RESULTS_A_DAY) return false;
+    store.setItem(RESULT_KEY, `${today}:${seen + 1}`);
+    return true;
+  } catch (_) { return true; } // no storage: nothing to count with
+}
+
 const words = lang => TEXT[lang] || TEXT.es;
 const howMany = (T, n) => (n >= MIN_SHOWN ? ` ${T.count.replace('{n}', n)}` : '');
 const link = (root, from) => `${root}cup/?${CUP.alias}&from=ny-${from}`;
@@ -103,8 +120,9 @@ export function ticket(inv, { lang = 'es', root = '../', place }) {
 /** Puts the ticket where `put(node)` says, when there is an invitation. */
 export async function invite({ lang, root, place, put }) {
   const inv = await openCup();
-  if (inv) put(ticket(inv, { lang, root, place }));
-  return !!inv;
+  if (!inv || (place === 'result' && !mayShowResult())) return false;
+  put(ticket(inv, { lang, root, place }));
+  return true;
 }
 
 /**

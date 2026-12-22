@@ -1,6 +1,6 @@
 // The invitation to the open New Year's cup (open-cup.js): only while it can be joined, and never to someone already in it
 import assert from 'node:assert/strict';
-import { invitation, myCups, CUP, FROM, UNTIL, TEXT } from './open-cup.js';
+import { mayShowResult, RESULTS_A_DAY, invitation, myCups, CUP, FROM, UNTIL, TEXT } from './open-cup.js';
 import { PRESETS, OPEN_MAX } from '../../cup/presets.js';
 import { IDIOMAS } from './i18n.js';
 
@@ -24,4 +24,12 @@ assert.equal(inv({ cup: { ...cup, players: Object.fromEntries(Array.from({ lengt
 assert.deepEqual(myCups(() => [{ code: 'KQRST' }, null]), ['KQRST']);
 assert.deepEqual(myCups(() => null), []);
 for (const l of IDIOMAS) assert.deepEqual(Object.keys(TEXT[l]).sort(), Object.keys(TEXT.es).sort(), `every text in ${l}`);
+{
+  const m = new Map(), store = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) };
+  const noon = new Date(2026, 11, 27, 12).getTime();
+  for (let i = 0; i < RESULTS_A_DAY; i++) assert.ok(mayShowResult(store, noon));
+  assert.ok(!mayShowResult(store, noon), 'no more under a result that day');
+  assert.ok(mayShowResult(store, noon + 864e5), 'again the next day');
+  assert.ok(mayShowResult({ getItem() { throw new Error('blocked'); } }, noon), 'blocked storage never throws');
+}
 console.log('✓ open-cup.test.mjs');

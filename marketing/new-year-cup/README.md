@@ -39,7 +39,7 @@ and is not in the cup meets it in five places and the splash ([`public/assets/js
 | Place | What it shows | Its counters (`splash/invite-<place>`) |
 |---|---|---|
 | La Copa's card on the home page | «Copa abierta de Año Nuevo: entra con o sin grupo. Ya hay 12 inscritos.» and «🏆 Entrar»; not on a card that already opens a day of your own cup | `home` |
-| Under the result of a game played on its own | the gold ticket, in place of Uno al día's while it lasts | `result` |
+| Under the result of a game played on its own | the gold ticket, in place of Uno al día's while it lasts, twice a day per phone at most | `result` |
 | The first-visit welcome | «🥂 Entrar a la copa abierta» under the yellow button | `welcome` |
 | La Copa's entrance | the gold ticket under your cups and the code box | `cup` |
 | The board of another cup | the gold ticket under the days | `board` |

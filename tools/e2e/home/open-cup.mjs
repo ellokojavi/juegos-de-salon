@@ -43,6 +43,10 @@ for (const [lang, width, height] of [['es', 390, 844], ['en', 320, 568], ['pt', 
     ok(await b.evaluate(fits(T0)) && await b.evaluate(`document.querySelectorAll('.uad-fin').length === 1`), `${lang}: one ticket, whole on the screen`);
     await b.evaluate(`document.querySelector('${T0}').scrollIntoView({ block: 'center' }); 1`); await sleep(300);
     await b.shot(`2-result-${lang}`);
+    // Twice a day under a result, no more: then Uno al día's ticket has its place back
+    await b.evaluate(`localStorage.setItem('juegos-de-salon:open-cup-results', '2026-12-27:2'); 1`);
+    await b.evaluate(`document.querySelector('${T0}').remove(); 1`);
+    ok(await b.evaluate(`import('/assets/js/open-cup.js').then(m => m.invite({ lang: '${lang}', root: '../', place: 'result', put: () => {} }))`) === false, `${lang}: not a third time that day`);
     await go('/cup/?invite=demo', 2000);
     ok(await b.until(`!!document.querySelector('#intro-body ${T0}')`, 8000) && await b.evaluate(fits(T0)), `${lang}: at La Copa's entrance`);
     ok(await b.evaluate(`(() => { const c = document.querySelector('#intro-body input.code').getBoundingClientRect(); return c.bottom <= innerHeight && c.bottom < document.querySelector('${T0}').getBoundingClientRect().top; })()`), `${lang}: under the code box, which stays on the first screen`);
