@@ -17,8 +17,8 @@ import { param, tiene } from './parametros.js';
 
 /** The cup, as cup/presets.js has it (open-cup.test.mjs keeps them equal, so a page need not load La Copa's files). */
 export const CUP = Object.freeze({ alias: 'new-year', start: '2026-12-29', max: 60 });
-/** The invitation's own days: from December 26 in Chile until sign-up closes, as the 31st starts there. */
-export const FROM = Date.parse('2026-12-26T03:00:00Z');
+/** The invitation's own days: from noon on December 25 in Chile, as Christmas morning ends (the owner, 2026-12-22), until sign-up closes, as the 31st starts there. */
+export const FROM = Date.parse('2026-12-25T15:00:00Z');
 export const UNTIL = Date.parse('2026-12-31T03:00:00Z');
 /** From how many players on the invitation says how many there are: «Ya hay 1» invites nobody. */
 export const MIN_SHOWN = 3;

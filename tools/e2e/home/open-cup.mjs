@@ -73,7 +73,8 @@ if (await up()) {
     b.close?.();
   };
   await ask('created and open', {}, { code: 'KQRST', n: 5 });
-  await ask('before December 26', { day: '2026-12-24' }, null);
+  await ask('before noon on December 25 in Chile', { day: Date.parse('2026-12-25T14:30:00Z') }, null);
+  await ask('after noon on December 25 in Chile', { day: Date.parse('2026-12-25T15:05:00Z') }, { code: 'KQRST', n: 5 });
   await ask('once sign-up is over', { day: '2026-12-31' }, null);
   await ask('not created yet', { alias: null, data: null }, null);
   await ask('sign-up closed by the owner', { data: cup({ closed: true }) }, null);

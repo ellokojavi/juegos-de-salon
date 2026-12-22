@@ -6,6 +6,7 @@ import { IDIOMAS } from './i18n.js';
 
 const P = PRESETS['new-year-open'];
 assert.deepEqual({ ...CUP }, { alias: P.alias, start: P.start, max: OPEN_MAX }, 'the same cup as cup/presets.js');
+assert.equal(FROM, Date.parse('2026-12-25T12:00:00-03:00'), "it starts at Chile's noon on Christmas Day");
 assert.equal(UNTIL, Date.parse('2026-12-31T00:00:00-03:00'), "sign-up closes at Chile's midnight");
 const now = Date.parse('2026-12-27T15:00:00Z');
 const cup = { meta: { alias: 'new-year', start: '2026-12-29' }, players: { a: { name: 'Ana', j: 'jid00001' }, b: { name: 'Beto', out: true } } };
