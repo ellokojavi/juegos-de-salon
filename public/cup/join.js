@@ -4,7 +4,8 @@
  */
 import { gameIcon } from '../assets/js/game-icon.js';
 import { $, $$, el } from '../assets/js/ui.js';
-import { MAX_JUGADORES, activos, calendario, claveNombre, diaActual, esPin, fuera, hashPin, inscripcionAbierta, limpiarNombre, pidAlAzar, terminada, tieneFinal } from './engine.js';
+import { capOf, activos, calendario, claveNombre, diaActual, esPin, fechaEn, fuera, hashPin, inscripcionAbierta, limpiarNombre, pidAlAzar, terminada, tieneFinal } from './engine.js';
+import { openCup, presetOf } from './presets.js';
 import { SFX } from '../assets/js/sound.js';
 import { jugador, leerYo, rankingsVisibles } from '../assets/js/jugador.js';
 import { coverLangToggle } from '../assets/js/i18n.js';
@@ -40,7 +41,7 @@ function pantallaEntrar({ mantener = false, modo } = {}) {
     : terminada(meta, now) ? fmt(T.inviteEnded, { dias: meta.days, inscritos })
     : fmt(T.inviteStarted, { dias: meta.days, d: Math.min(d, meta.days), n: meta.days, inscritos });
   const err = el('div', { class: 'form-error', role: 'alert' });
-  const puedeEntrar = inscripcionAbierta(meta, now, L().closed) && jug.length < MAX_JUGADORES;
+  const puedeEntrar = inscripcionAbierta(meta, now, L().closed) && jug.length < capOf(meta);
   // El jugador de este celular, si la copa ya lo tiene enlazado (D-220)
   const yoJ = leerYo();
   const deVuelta = S.reentrar && players[S.reentrar] && !players[S.reentrar].out ? S.reentrar : null;
@@ -51,7 +52,7 @@ function pantallaEntrar({ mantener = false, modo } = {}) {
   const nuevo = () => {
     entrarModo = 'nuevo';
     caja.innerHTML = '';
-    const yo = campo(T.fYou, { placeholder: T.fYouPh, maxlength: '20', value: cuenta.nombre.get() || leerYo()?.n || '' }, { contador: true });
+    const yo = campo(T.fYou, { placeholder: openCup(meta) ? T.openNamePh : T.fYouPh, maxlength: '20', value: cuenta.nombre.get() || leerYo()?.n || '' }, { contador: true });
     const p1 = campoPin(T.fPin), p2 = campoPin(T.fPin2);
     const b = el('button', { class: 'btn btn--yellow', id: 'btn-inscribir' }, T.joinGo);
     b.addEventListener('click', async () => {
@@ -196,16 +197,19 @@ function pantallaEntrar({ mantener = false, modo } = {}) {
 
   poner(body, 
     el('div', { class: 'intro-hero' }, el('span', { class: 'icon' }, '🏆'),
-      el('p', { class: 'muted', style: 'margin:0' }, T.inviteTitle),
+      el('p', { class: 'muted', style: 'margin:0' }, openCup(meta) ? T.openTitle : T.inviteTitle),
       el('h1', { class: 'display display--lg rainbow' }, meta.name),
       el('p', { class: 'lead' }, info),
-      avisoPalabras(meta),
+      openCup(meta) ? null : avisoPalabras(meta),  // no game of the open cup has words
       avisoAudiencia(meta),
+      openCup(meta) ? el('p', { class: 'muted', id: 'open-cup' }, T.openNote) : null,
       el('div', { style: 'margin-top:6px' }, coverLangToggle())),
     el('div', { class: 'cal-mini' }, calendario(meta).map(j => el('span', { title: JUEGOS_COPA[j].nombre }, gameIcon(JUEGOS_COPA[j])))),
     // Por qué no puede inscribirse: terminó, la cerró el administrador, está llena o ya va en la final
     puedeEntrar ? null : el('p', { class: 'muted center' }, terminada(meta, now) ? T.closedEnded
       : !inscripcionAbierta(meta, now) ? (tieneFinal(meta) ? T.errCerrada : T.errCerradaLast) : L().closed ? T.closedByAdmin : T.errLlena),
+    // An open cup with no room left: a cup of one's own, while it can still start on its day
+    !puedeEntrar && openCup(meta) && jug.length >= capOf(meta) && presetOf('new-year', fechaEn(now, meta.tz)) ? el('a', { class: 'btn btn--yellow', id: 'btn-open-full', href: `${location.pathname}?create=new-year` }, T.openFull) : null,
     tabs, caja,
   );
   if (!puedeEntrar || entrarModo === 'inscrito' || (mio && entrarModo !== 'nuevo')) $('#tab-inscrito').click();
