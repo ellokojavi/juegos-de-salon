@@ -113,7 +113,7 @@ export function pointsList(points, look = POINT_LOOK, headline = null) {
  * The first screen, «Bienvenido a Juegos de Salón», as a window: what the site is and the way on. Its own function so
  * /labs/welcome/points/ can draw it once per look; `onStart`, `onSkip` and `x` (its ✕) come from the welcome.
  */
-export function helloWindow({ lang = 'es', count, look = POINT_LOOK, onStart, onSkip, x = null }) {
+export function helloWindow({ lang = 'es', count, look = POINT_LOOK, onStart, onSkip, x = null, extra = null }) {
   const T = TEXT[lang] || TEXT.es;
   return el('section', { class: 'splash splash--hero welcome', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'vitrina-title', tabindex: '-1', lang },
     x,
@@ -123,6 +123,7 @@ export function helloWindow({ lang = 'es', count, look = POINT_LOOK, onStart, on
       el('p', { class: 'splash-lead' }, T.lead)),
     pointsList(T.points(roundDown(count)), look, T.headline(roundDown(count))),
     el('button', { type: 'button', class: 'btn btn--yellow', onClick: onStart }, T.start),
+    extra,
     el('button', { type: 'button', class: 'splash-luego', onClick: onSkip }, T.skip));
 }
 
@@ -167,6 +168,10 @@ export async function showWelcome({ lang = 'es', intro = true, record = false, b
   // Every game once, in the home page's order of rows; each row's games for its chip
   const cards = rows.flatMap(r => r.games);
 
+  // The open New Year's cup, while it can be joined (open-cup.js, flag open-cup-invite); a slow answer never holds the welcome back.
+  // lab: #seccion-open-cup-invite
+  const openLine = await Promise.race([import('./open-cup.js').then(m => m.welcomeLine({ lang, root: base })), new Promise(ok => setTimeout(() => ok(null), 1200))]).catch(() => null);
+  if (document.querySelector('.splash-capa')) return 'close';
   return new Promise(done => {
     let closed = false, watch = null;
     const close = how => {
@@ -190,7 +195,7 @@ export async function showWelcome({ lang = 'es', intro = true, record = false, b
     // 1. What Juegos de Salón is
     const hello = () => {
       layer.classList.remove('vitrina-capa');
-      put(helloWindow({ lang, count: offered.length, look: POINT_LOOKS.includes(param('points')) ? param('points') : POINT_LOOK, onStart: () => { leaveIntro(); track?.own(['browse']); browse(); }, onSkip: () => close('close'), x: x() }));
+      put(helloWindow({ lang, count: offered.length, look: POINT_LOOKS.includes(param('points')) ? param('points') : POINT_LOOK, onStart: () => { leaveIntro(); track?.own(['browse']); browse(); }, onSkip: () => close('close'), x: x(), extra: openLine }));
     };
 
     const card = g => {

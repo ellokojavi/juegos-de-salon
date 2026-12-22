@@ -71,6 +71,12 @@ export async function up() {
   try { return (await fetch(at('.json', { shallow: 'true' }), { headers: OWNER, signal: AbortSignal.timeout(1500) })).ok; } catch { return false; }
 }
 
+/** Writes `value` (null deletes) at `path` of the emulator, past the rules: a script's own data. Never production's. */
+export async function putData(path, value) {
+  const r = await fetch(at(`${path}.json`), { method: 'PUT', headers: OWNER, body: JSON.stringify(value) });
+  if (!r.ok) throw new Error(`putData ${path}: HTTP ${r.status}`);
+}
+
 /** The jar, downloaded once into the cache and checked against Google's SHA-256. */
 export async function jar() {
   const file = join(CACHE, JAR);

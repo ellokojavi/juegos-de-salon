@@ -33,21 +33,31 @@ Rebuild: `capture.mjs` (the games' screens, with the site served), then `build.m
 
 ## Outreach
 
-Who, in order: the people who already created a cup (they bring a whole group each), the owner's own groups,
-WhatsApp status and stories, and r/chile only if the owner's account already takes part there
-([channel rules](../reddit-chile/channels.md)). **Not used:** the hola@ addresses, which people gave to get an
-answer about their feedback, and a push to every subscriber, which nobody signed up for. A cup's own
-notifications go out as always to whoever turned them on.
+**The site invites, not the messages** (the owner, 2026-12-22: "enviar mensajes a través de social media o WhatsApp es un método secundario, ya que muy poca gente lo hará. Conviene invitar a cada persona que entra"). From December 26 to 30, whoever comes in
+and is not in the cup meets it in five places and the splash ([`public/assets/js/open-cup.js`](../../public/assets/js/open-cup.js), flag `open-cup-invite`; preview with a lab key: `/?invite=demo`):
+
+| Place | What it shows | Its counters (`splash/invite-<place>`) |
+|---|---|---|
+| La Copa's card on the home page | «Copa abierta de Año Nuevo: entra quien quiera. Ya van 12.» and «🏆 Entrar»; not on a card that already opens a day of your own cup | `home` |
+| Under the result of a game played on its own | the gold ticket, in place of Uno al día's while it lasts | `result` |
+| The first-visit welcome | «🥂 Copa abierta del 29 al 31» under the yellow button | `welcome` |
+| La Copa's entrance | the gold ticket under «Crear una copa» | `cup` |
+| The board of another cup | the gold ticket under the days | `board` |
+
+All of it, the splash too, asks one question first (`openCup()`): is it December 26 to 30, does the cup exist, is sign-up open, is there room, is this person not in it yet. So it starts and ends on its own, and nothing shows before the owner creates the cup.
+
+**One message stays:** number 1, to the nine people who already created a cup, since each may bring a group. The rest (groups, stories, r/chile) is optional.
+**Not used:** the hola@ addresses, which people gave to get an answer about their feedback, and a push to every subscriber, which nobody signed up for. A cup's own notifications go out as always to whoever turned them on.
 
 | Day | What | Who does it |
 |---|---|---|
 | 22–23 Dec | Review; the PR goes live with the splash off | owner |
 | By Fri 25 | **Create the open cup** at `/cup/?create=new-year-open` | owner |
-| Sat 26 | Splash on, first in the queue. Message 1, one by one | owner |
-| Sun 27 | Messages 2 and 3 | owner |
-| Mon 28 | Message 4; the Reddit post, if it goes | owner |
+| Sat 26 | The site starts inviting, on its own. Message 1, one by one | owner |
+| Sun 27 | Messages 2 and 3, optional | owner |
+| Mon 28 | Message 4 and the Reddit post, optional | owner |
 | Tue 29 | The cup starts, at 19:00 Pacific on the 28th (midnight in Chile) | on its own |
-| Wed 30 | Message 5: last day to join. The splash and sign-up end at 19:00 Pacific | owner |
+| Wed 30 | Message 5: last day to join. Sign-up and every invitation end at 19:00 Pacific | owner |
 | Thu 31 | Message 6: play before dinner | owner |
 | Fri 1 Jan | The podium and message 7, the rematch | owner |
 | Mon 4 Jan | The numbers below, written here | a session |
@@ -162,8 +172,8 @@ Every day the owner looks at the names that joined: Administrar takes out one th
 
 | Number | Before | It worked if |
 |---|---|---|
-| Players in the open cup | the biggest cup ever had 12 | 30 |
-| Names never seen in a cup before | | 15 |
+| Players in the open cup | the biggest cup ever had 12 | 20 (about 40 people play in a week, and the site only reaches who comes) |
+| Names never seen in a cup before | | 10 |
 | Finish the third day | 55% play day 7 of a 7-day cup | 60% (strangers owe nobody a game) |
 | Another cup created by 10 January by someone who played it | | 3 |
 
@@ -174,3 +184,4 @@ traffic, and the splash in 📣 Campaigns.
 
 - **2026-12-22:** made at the owner's request; the splash is off until the owner turns it on.
 - **2026-12-22, open to everyone:** the owner asked for one cup anybody can join; it became the campaign and the group link stayed as the second option.
+- **2026-12-22, the site invites:** the five places and the splash's own check, at the owner's request.

@@ -37,8 +37,15 @@ export function salidasFin(contexto, { lang = 'es', raiz = '../', portada = fals
   // A single exit goes full width; several share a row
   const caja = el('div', { class: lista.length > 1 ? 'btn-row fin-salidas' : 'stack fin-salidas', id: 'fin-salidas' },
     lista.map(k => el('a', { class: 'btn btn--ghost btn--sm', id: `btn-fin-${k}`, href: destino[k][0] }, destino[k][1])));
-  if (offersToday(contexto, { portada })) addTodayLine(caja, { lang, raiz });
+  if (offersToday(contexto, { portada })) addTicket(caja, { lang, raiz, contexto });
   return caja;
+}
+
+/** One ticket under a result, never two: the open cup's while it invites (open-cup.js), else Uno al día's. */
+async function addTicket(caja, { lang, raiz, contexto }) {
+  const put = t => { if (!ticketOf(caja)) placeTicket(caja, t); };
+  const open = contexto === 'suelto' && await import('./open-cup.js').then(m => m.invite({ lang, root: raiz, place: 'result', put })).catch(() => false);
+  if (!open) addTodayLine(caja, { lang, raiz });
 }
 
 /** Puts the Uno al día line under the exits once the flag answers; its modules load only then. */

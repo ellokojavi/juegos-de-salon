@@ -103,7 +103,11 @@ export function loadActive({ fetchFn = globalThis.fetch, timeout = 2500 } = {}) 
       clearTimeout(t);
       const val = r.ok ? await r.json() : null;
       archived = archivedFrom(val);
-      return fromRemote(val) || ACTIVE;
+      const queue = fromRemote(val) || ACTIVE;
+      // A campaign that invites to the open cup shows only while there is one to join (open-cup.js)
+      if (!queue.some(a => CAMPAIGNS[a.id]?.openCup)) return queue;
+      const joinable = await import('./open-cup.js').then(m => m.openCup()).catch(() => null);
+      return queue.filter(a => !CAMPAIGNS[a.id]?.openCup || joinable);
     } catch (_) { return ACTIVE; }
   })();
   return remote;
@@ -343,6 +347,7 @@ export const CAMPAIGNS = {
   // on. It ends when sign-up closes (`until` 2026-12-31T03:00:00Z, midnight in Chile)
   'new-year-cup': {
     emoji: '🥂',
+    openCup: true,
     kicker: { es: 'Del 29 al 31 de diciembre', en: 'December 29 to 31', pt: 'De 29 a 31 de dezembro' },
     title: { es: 'Una copa para cerrar el año', en: "The year's last cup", pt: 'Uma copa para fechar o ano' },
     hero: true,
