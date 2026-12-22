@@ -9449,6 +9449,19 @@
       "date": "2026-12-22T01:54:20.548Z",
       "fix": null,
       "flaky": true
+    },
+    {
+      "run": 51069495764,
+      "check": "end-to-end",
+      "pr": 2409,
+      "branch": "generala-ticket-row",
+      "commit": "42faf3c0948015c234acdba8ce7eedc10ad35373",
+      "test": "splash/sequence.mjs",
+      "error": "✗ photon-ya: the page is given back as it was (every card in its place)",
+      "signature": "abf5321a0a",
+      "date": "2026-12-22T13:43:57.605Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
