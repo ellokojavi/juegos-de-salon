@@ -27,7 +27,7 @@ for (const [lang, width] of [['es', 390], ['pt', 320]]) {
     console.log(`  ${lang} ${width}px: buttons ${r.hs.join('/')} px tall, ticket ${r.tw} of ${r.rw} px wide, ${r.gap} px under the row`);
     ok(r.n === 2 && r.hs.every(h => h >= 44 && h <= 80), `${lang}: both buttons of the row keep a button's height`);
     ok(Math.abs(r.tw - r.rw) <= 1, `${lang}: the ticket takes the whole width`);
-    ok(r.gap >= 8 && r.gap <= 24, `${lang}: under the row, with its gap`);
+    ok(r.gap >= 8 && r.gap <= 16, `${lang}: under the row, at the stack's own gap (${r.gap} px)`);
     ok(!r.hscroll, `${lang}: no sideways scroll`);
     await b.shot(`generala-ticket-${lang}-${width}`);
   } catch (e) { ok(false, `${lang}: ${e.message}`); }
