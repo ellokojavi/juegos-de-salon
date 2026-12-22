@@ -1326,7 +1326,7 @@ function dibujarTablero() {
     otraHora(meta) && !terminada(meta, now) ? el('p', { class: 'muted', id: 'zona-propia', style: 'margin:0' }, lineaZona(meta)) : null,
     el('div', { class: terminada(meta, now) ? 'btn-row' : 'btn-row btn-row--wrap' },
       // Invitar tiene sentido antes de que parta; después, el admin lo tiene en Administrar
-      d === 0 && !L().closed ? el('button', { class: 'btn btn--ghost btn--sm', id: 'btn-invitar', onClick: () => { SFX.tap(); invitar(); } }, T.shareInvite) : null,
+      d === 0 && !L().closed ? el('button', { class: 'btn btn--ghost btn--sm', id: 'btn-invitar', onClick: () => { SFX.tap(); invitar(); } }, openCup(meta) ? T.openInvite : T.shareInvite) : null,
       esAdmin() ? el('button', { class: 'btn btn--ghost btn--sm', id: 'btn-admin', onClick: () => { SFX.tap(); admin(); } }, T.adminTab) : null,
       terminada(meta, now) ? null : avisos().boton())));
   // Los avisos al celular (D-223): al abrir desde la app instalada, o antes de que parta
@@ -1551,7 +1551,8 @@ function mensajeInvitacion() {
     : [fmt(G().T.shareInviteGoing, { d, n: meta.days }), d > 2 ? G().T.lateJoin : ''].filter(Boolean).join(' ');
   return mensajeCopa(cabCopa('🏆', G().T.ctxInvite), fmt(G().T.shareInviteText, {
     dias: meta.days, cuando,
-    inscritos: nombres.length ? fmt(nombres.length === 1 ? G().T.shareInviteJoinedOne : G().T.shareInviteJoined, { names: lista }) : '',
+    // An open cup says how many, not a list of strangers' names; so do the two messages below
+    inscritos: openCup(meta) ? fmt(G().T.openJoined, { n: nombres.length }) : nombres.length ? fmt(nombres.length === 1 ? G().T.shareInviteJoinedOne : G().T.shareInviteJoined, { names: lista }) : '',
   }).replace(/\n{3,}/g, '\n\n'));
 }
 
@@ -1582,7 +1583,7 @@ function mensajeHoy() {
     partes.push(fmt(G().T.shareTodayGrace, { juego: Ja.nombre }));
   }
   const falta = faltan(Lc, hoy, now);
-  if (falta.length && falta.length < activos(Lc).length) partes.push(fmt(falta.length === 1 ? G().T.shareTodayMissingOne : G().T.shareTodayMissing, { names: falta.map(j => j.name).join(', ') }));
+  if (falta.length && falta.length < activos(Lc).length) partes.push(openCup(meta) ? `👀 ${fmt(G().T.openPlayed, { n: activos(Lc).length - falta.length, de: activos(Lc).length })}` : fmt(falta.length === 1 ? G().T.shareTodayMissingOne : G().T.shareTodayMissing, { names: falta.map(j => j.name).join(', ') }));
   return mensajeCopa(cabCopa('🏆', fmt(G().T.ctxDay, { d: hoy, n: meta.days })), partes.join('\n'));
 }
 
@@ -1619,7 +1620,7 @@ function mensajeTabla() {
   const filas = tabla(Lc, S.yo, now);
   const falta = faltan(Lc, d, now);
   // La cabecera lleva el último día que muestra la tabla; el aviso de abajo, el día que corre (#67)
-  return mensajeCopa({ ...cabTabla(Lc, filas, now), kind: 'table' }, falta.length ? fmt(falta.length === 1 ? G().T.shareTableMissingOne : G().T.shareTableMissing, { d, names: falta.map(j => j.name).join(', ') }) : '');
+  return mensajeCopa({ ...cabTabla(Lc, filas, now), kind: 'table' }, falta.length && openCup(meta) ? fmt(G().T.openDay, { d, n: activos(Lc).length - falta.length, de: activos(Lc).length }) : falta.length ? fmt(falta.length === 1 ? G().T.shareTableMissingOne : G().T.shareTableMissing, { d, names: falta.map(j => j.name).join(', ') }) : '');
 }
 
 /** "Tomario (-1J)": el nombre con cuántos juegos menos lleva (D-126). */

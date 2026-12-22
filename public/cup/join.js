@@ -52,7 +52,7 @@ function pantallaEntrar({ mantener = false, modo } = {}) {
   const nuevo = () => {
     entrarModo = 'nuevo';
     caja.innerHTML = '';
-    const yo = campo(T.fYou, { placeholder: T.fYouPh, maxlength: '20', value: cuenta.nombre.get() || leerYo()?.n || '' }, { contador: true });
+    const yo = campo(T.fYou, { placeholder: openCup(meta) ? T.openNamePh : T.fYouPh, maxlength: '20', value: cuenta.nombre.get() || leerYo()?.n || '' }, { contador: true });
     const p1 = campoPin(T.fPin), p2 = campoPin(T.fPin2);
     const b = el('button', { class: 'btn btn--yellow', id: 'btn-inscribir' }, T.joinGo);
     b.addEventListener('click', async () => {
@@ -197,10 +197,10 @@ function pantallaEntrar({ mantener = false, modo } = {}) {
 
   poner(body, 
     el('div', { class: 'intro-hero' }, el('span', { class: 'icon' }, '🏆'),
-      el('p', { class: 'muted', style: 'margin:0' }, T.inviteTitle),
+      el('p', { class: 'muted', style: 'margin:0' }, openCup(meta) ? T.openTitle : T.inviteTitle),
       el('h1', { class: 'display display--lg rainbow' }, meta.name),
       el('p', { class: 'lead' }, info),
-      avisoPalabras(meta),
+      openCup(meta) ? null : avisoPalabras(meta),  // no game of the open cup has words
       avisoAudiencia(meta),
       openCup(meta) ? el('p', { class: 'muted', id: 'open-cup' }, T.openNote) : null,
       el('div', { style: 'margin-top:6px' }, coverLangToggle())),

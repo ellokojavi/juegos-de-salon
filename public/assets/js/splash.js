@@ -351,7 +351,7 @@ export const CAMPAIGNS = {
       title: { es: 'Copa abierta de Año Nuevo', en: "Open New Year's Cup", pt: 'Copa aberta de Ano Novo' },
       text: {
         es: 'Entra quien quiera, con o sin grupo. Tres días, un juego por día, y el podio la medianoche del 31.',
-        en: 'Anyone can join, with or without a group. Three days, one game a day, and the podium at midnight on the 31st.',
+        en: 'Anyone can join, with or without a group. Three days, one game a day, and the podium at midnight on the 31st, Chile time.',
         pt: 'Entra quem quiser, com ou sem grupo. Três dias, um jogo por dia, e o pódio à meia-noite do dia 31.',
       },
       cta: { es: '🏆 Entrar a la copa', en: '🏆 Join the cup', pt: '🏆 Entrar na copa' },
