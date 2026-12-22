@@ -43,7 +43,7 @@ const W = { es: { d: 'Del 29 al 31 de diciembre', l: 'Un juego por día con tu g
   en: { d: 'December 29 to 31', l: 'One game a day with your group. The podium, at midnight on the 31st.', f: 'Free, nothing to install' } }[lang];
 $('d').textContent = W.d; $('t').textContent = P.name[lang]; $('l').textContent = W.l; $('f').textContent = W.f;
 // Shinobi's first screen is empty: its splash still, real play, tells it better
-const SHOT = { stick: '../../public/assets/splash/shinobi.jpg' };
+const SHOT = { donde: 'img/where.png', stick: '../../public/assets/splash/shinobi.jpg' };
 const CROP = { donde: '50% 62%', tango: '50% 30%', stick: '50% 58%' };
 P.games.forEach((id, i) => { const d = document.createElement('div'); d.className = 'day';
   const b = document.createElement('b'), img = new Image(), s = document.createElement('span');

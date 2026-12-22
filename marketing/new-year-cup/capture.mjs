@@ -18,7 +18,7 @@ for (const g of PRESETS['new-year'].games.filter(x => x !== 'stick')) { // Shino
   await b.evaluate(`document.querySelectorAll('[class*=tester],[id*=tester]').forEach(x => x.remove()); 1`);
   await sleep(1200);
   await b.shot(g);
-  renameSync(`${tmp}/${g}.png`, `${IMG}${g}.png`);
+  renameSync(`${tmp}/${g}.png`, `${IMG}${routeOf(g).replace(/\/$/, '')}.png`);
 }
 b.close();
 console.log(`✓ ${IMG}`);

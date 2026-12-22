@@ -80,7 +80,7 @@ notifications go out as always to whoever turned them on.
 
 > 🏆 Mañana parte la Copa de Año Nuevo.
 >
-> El que no entre hoy igual puede entrar hasta el 30, pero parte perdiendo puntos 😏
+> ¿Ya entraste? Se puede hasta el 30, pero no dejes que el resto te saque ventaja 😏
 >
 > 🔗 (el link de tu copa)
 
