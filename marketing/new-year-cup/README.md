@@ -17,7 +17,7 @@ simplemente un grupo de amigos"); the group one is a second link, for whoever wa
 | Strangers | no comments between players, no «Al descenso», «Ya jugaron 25 de 45» instead of the names, and the join screen says everyone will see your name | as always |
 | Closes | midnight in Chile | midnight in the zone its admin picks |
 
-Both ([`public/cup/presets.js`](../../public/cup/presets.js)): 29 📍 ¿Dónde queda?, 30 ☀️ Tango, 31 🥷 Shinobi, one of geography, one of logic, one of skill,
+Both ([`public/cup/presets.js`](../../public/cup/presets.js)): 29 🐤 Aletazo, 30 ☀️ Tango, 31 🥷 Shinobi (the owner chose Aletazo over ¿Dónde queda? on creating the cup, 2026-12-22),
 and most people who start them finish. A normal 3-day cup otherwise (D-438): no final, wildcard on any day, day of grace on the
 29th and the 30th, none on the 31st, sign-up open until the 31st starts. `&from=<channel>` marks a link.
 
@@ -86,7 +86,7 @@ Every day the owner looks at the names that joined: Administrar takes out one th
 >
 > Hay una copa abierta de tres días, un juego por día, unos minutos cada uno:
 >
-> 📍 29: ¿Dónde queda?
+> 🐤 29: Aletazo
 > ☀️ 30: Tango
 > 🥷 31: Shinobi
 >
@@ -146,7 +146,7 @@ Every day the owner looks at the names that joined: Administrar takes out one th
 >
 > There is an open three-day cup, one game a day, a few minutes each:
 >
-> 📍 29th: Where Is It?
+> 🐤 29th: Flap
 > ☀️ 30th: Tango
 > 🥷 31st: Shinobi
 >
@@ -162,7 +162,7 @@ Every day the owner looks at the names that joined: Administrar takes out one th
 
 > Lo hice yo: Juegos de Salón es un sitio chileno de juegos cortos para el celular, gratis, sin instalar nada y sin publicidad.
 >
-> Para cerrar el año dejé una copa abierta. Del 29 al 31 todos jugamos lo mismo: ubicar ciudades en el globo, una grilla de soles y lunas, y un ninja que cruza abismos con un palo. A la medianoche del 31 sale el podio.
+> Para cerrar el año dejé una copa abierta. Del 29 al 31 todos jugamos lo mismo: un pájaro que vuela entre aros y muros, una grilla de soles y lunas, y un ninja que cruza abismos con un palo. A la medianoche del 31 sale el podio.
 >
 > Se entra con un nombre y un PIN, sin correo, hasta el 30: https://juegosdesalon.cl/cup/?new-year&from=reddit-chile
 >
@@ -185,3 +185,4 @@ traffic, and the splash in 📣 Campaigns.
 - **2026-12-22:** made at the owner's request; the splash is off until the owner turns it on.
 - **2026-12-22, open to everyone:** the owner asked for one cup anybody can join; it became the campaign and the group link stayed as the second option.
 - **2026-12-22, the site invites:** the five places and the splash's own check, at the owner's request.
+- **2026-12-22, created:** the owner created the open cup, «Copa Año Nuevo Juegos de Salón», with 🐤 Aletazo on the 29th; the clip, the images, the messages and the group link follow it. The invitations and the splash are on, and start on the 26th by themselves.

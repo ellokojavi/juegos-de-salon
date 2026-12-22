@@ -110,9 +110,9 @@ export const ESCENAS = {
   // The most players a cup takes (20), three days played
   crowd: { inicio: 4, jugadores: 20, jugaron: 4, yo: 'javi02', pantalla: 'tablero', fuerza: CROWD },
   // The open New Year's cup (presets.js) with 45 strangers, on its second day (seen with the page's clock on 2026-12-30)
-  open: { inicio: 1, jugadores: 45, jugaron: 1, yo: 'javi02', pantalla: 'tablero', cal: ['donde', 'tango', 'stick'], alias: 'new-year', alDia: true },
-  'open-full': { inicio: -3, jugadores: 45, jugaron: 0, yo: null, pantalla: 'entrar', cal: ['donde', 'tango', 'stick'], alias: 'new-year', llena: true },
-  'open-guest': { inicio: -3, jugadores: 24, jugaron: 0, yo: null, pantalla: 'entrar', cal: ['donde', 'tango', 'stick'], alias: 'new-year' },
+  open: { inicio: 1, jugadores: 45, jugaron: 1, yo: 'javi02', pantalla: 'tablero', cal: ['aletazo', 'tango', 'stick'], alias: 'new-year', alDia: true },
+  'open-full': { inicio: -3, jugadores: 45, jugaron: 0, yo: null, pantalla: 'entrar', cal: ['aletazo', 'tango', 'stick'], alias: 'new-year', llena: true },
+  'open-guest': { inicio: -3, jugadores: 24, jugaron: 0, yo: null, pantalla: 'entrar', cal: ['aletazo', 'tango', 'stick'], alias: 'new-year' },
   // The longest cup (14 days) with 20 players, eight days played: the table's day blocks at their widest
   'crowd-14': { inicio: 8, jugadores: 20, jugaron: 8, yo: 'javi02', pantalla: 'tablero', cal: ['loteo', 'donde', 'microgames', 'tango', 'desenredo', 'agentes', 'rutas', 'linea', 'stick', 'numero', 'puentes', 'pintaminas', 'letras', 'final'], fuerza: CROWD_14 },
   // A 14-day cup of seven on its last day, thirteen days seen: the position chart's day axis at its tightest
