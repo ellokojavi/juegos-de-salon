@@ -20,6 +20,23 @@ export const PRESETS = {
       pt: '🥂 De 29 a 31 de dezembro, um jogo por dia. Já está tudo escolhido: role para baixo, preencha seus dados, crie a copa e mande o link para o seu grupo.',
     },
   },
+  // The same three days, one cup for everyone (the owner, 2026-12-22): whoever wants joins at /cup/?new-year. The
+  // owner creates it once from `?create=new-year-open`, and that makes them its admin
+  'new-year-open': {
+    open: true,
+    alias: 'new-year',
+    tz: 'America/Santiago',   // it closes at Chile's midnight, wherever its admin is
+    aud: 'global',
+    start: '2026-12-29',
+    days: 3,
+    games: ['donde', 'tango', 'stick'],
+    name: { es: 'Copa abierta de Año Nuevo', en: "Open New Year's Cup", pt: 'Copa aberta de Ano Novo' },
+    note: {
+      es: '🥂 La copa abierta, del 29 al 31 de diciembre: entra quien quiera por juegosdesalon.cl/cup/?new-year. Quien la crea queda como administrador.',
+      en: '🥂 The open cup, December 29 to 31: anyone can join at juegosdesalon.cl/cup/?new-year. Whoever creates it becomes its admin.',
+      pt: '🥂 A copa aberta, de 29 a 31 de dezembro: entra quem quiser por juegosdesalon.cl/cup/?new-year. Quem cria fica como administrador.',
+    },
+  },
 };
 
 /** The preset `id` while it can still start on its day (`today`, 'YYYY-MM-DD' where the player is); null otherwise. */
@@ -27,3 +44,13 @@ export function presetOf(id, today, presets = PRESETS) {
   const p = id && Object.hasOwn(presets, id) ? presets[id] : null;
   return p && today <= p.start ? p : null;
 }
+
+/**
+ * Is this an open cup: one for people who do not know each other, not a group's? Told by its link and its first
+ * day together, so a later cup that takes the same link is an ordinary one. An open cup takes OPEN_MAX players,
+ * hands out OPEN_POINTS, has no comments between players and names no last place (docs/games/cup.md).
+ */
+export const openCup = meta => !!meta?.alias && Object.values(PRESETS).some(p => p.open && p.alias === meta.alias && p.start === meta.start);
+export const OPEN_MAX = 60;
+/** The day's points in an open cup: with 10-8-6…1, everyone from the 8th down would tie. 50, 45, 41, 38, 36, then one less a place, to 1. */
+export const OPEN_POINTS = [50, 45, 41, 38, ...Array.from({ length: 36 }, (_, i) => 36 - i)];

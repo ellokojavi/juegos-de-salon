@@ -6,7 +6,7 @@
  * día (resultado, puntaje, tiempo, posición y puntos). Separado por punto y coma y con BOM: así
  * Excel en español lo abre en columnas y Google Sheets lo detecta solo.
  */
-import { tabla, evolucion, activos, posicionesDelDia, multiplicador, esFinal, comodinEfectivo, juegoDelDia, mmss, cerradaAntes } from './engine.js';
+import { tabla, evolucion, activos, pointsOf, posicionesDelDia, multiplicador, esFinal, comodinEfectivo, juegoDelDia, mmss, cerradaAntes } from './engine.js';
 
 const SEP = ';';
 const celda = v => {
@@ -52,7 +52,7 @@ export function filasPlanilla(L, { T, juegos, fmt, fecha }) {
   const nombre = Object.fromEntries(activos(L).map(j => [j.pid, j.name]));
   for (const d of dias) {
     const J = juegos[juegoDelDia(meta, d)];
-    const pos = posicionesDelDia(L.results?.[d], pids);
+    const pos = posicionesDelDia(L.results?.[d], pids, pointsOf(L.meta));
     const jugaron = pids.filter(pid => pos[pid]).sort((a, b) => pos[a].pos - pos[b].pos || nombre[a].localeCompare(nombre[b], 'es'));
     const noJugaron = pids.filter(pid => !pos[pid]);
     for (const pid of jugaron) {

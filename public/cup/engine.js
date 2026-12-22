@@ -11,6 +11,7 @@
 
 // Small pieces other games use too, in modules of their own so a page that needs only them does not
 // load La Copa (D-377): the cup code and a random one, and the active-time clock
+import { openCup, OPEN_MAX, OPEN_POINTS } from './presets.js';
 import { cryptoRand } from './code.js';
 import { ALL_GAMES, GAME_VARIANTS } from '../assets/js/games.js';
 import { cachedFlags, stateOf } from '../assets/js/flags.js';
@@ -208,6 +209,9 @@ export const MIN_JUGADORES = 2;
 export let MAX_JUGADORES = 10;
 export const BIG_CUP_MAX = 20;
 export function setPlayerCap(n) { MAX_JUGADORES = n; }
+/** How many players this cup takes, and its day's points by place: an open cup's are its own (presets.js). */
+export const capOf = meta => (openCup(meta) ? OPEN_MAX : MAX_JUGADORES);
+export const pointsOf = meta => (openCup(meta) ? OPEN_POINTS : PUNTOS);
 export const NOMBRE_MAX = 20;
 /** El nombre de una copa (D-119): antes se recortaba al largo de un nombre de jugador (20). */
 export const COPA_MAX = 40;
@@ -729,7 +733,7 @@ export function withinRules(r) {
 
 const conD = f => Number.isFinite(f.d);
 const mismoDesempate = (a, b) => (conD(a) && conD(b) ? a.d === b.d : a.ms === b.ms);
-export function posicionesDelDia(resultados = {}, pids) {
+export function posicionesDelDia(resultados = {}, pids, puntos = PUNTOS) {
   const rondas = porRondas(resultados, pids);
   if (rondas) return rondas;
   const filas = pids.filter(pid => resultados[pid]).map(pid => {
@@ -741,7 +745,7 @@ export function posicionesDelDia(resultados = {}, pids) {
   filas.forEach((f, i) => {
     const prev = filas[i - 1];
     const pos = prev && prev.s === f.s && mismoDesempate(prev, f) ? out[prev.pid].pos : i + 1;
-    out[f.pid] = { pos, pts: PUNTOS[pos - 1] ?? 1 };
+    out[f.pid] = { pos, pts: puntos[pos - 1] ?? 1 };
   });
   return out;
 }
@@ -792,7 +796,7 @@ export function tabla(L, yo, now, { conFuera = true } = {}) {
   const pids = jug.map(j => j.pid);
   const dias = [];
   for (let d = 1; d <= L.meta.days; d++) if (seAbrio(L.meta, d, now)) dias.push(d);
-  const pos = Object.fromEntries(dias.map(d => [d, posicionesDelDia(L.results?.[d], pids)]));
+  const pos = Object.fromEntries(dias.map(d => [d, posicionesDelDia(L.results?.[d], pids, pointsOf(L.meta))]));
   const vis = Object.fromEntries(dias.map(d => [d, visibleDia(L, d, yo, now)]));
 
   const armar = hasta => {
@@ -873,7 +877,7 @@ export function podioDecidido(L, yo, now) {
   if (filas.length < MIN_JUGADORES) return null;
   const pendientes = {};   // per open day, who may still play it
   for (let d = 1; d <= meta.days; d++) if (seAbrio(meta, d, now) && abierto(meta, d, now)) pendientes[d] = faltan(L, d, now).map(j => j.pid);
-  const peor = PUNTOS.length;
+  const puntos = pointsOf(meta), peor = puntos.length;
   const limites = Object.fromEntries(filas.map(f => {
     const fijo = f.fuera ? 0 : 1;
     let minT = f.total, maxT = f.total, minG = f.ganados, maxG = f.ganados, minP = f.finalPos, maxP = f.finalPos;
@@ -893,15 +897,15 @@ export function podioDecidido(L, yo, now) {
         if (x.oculto || porJugar(d)) {
           // Anything from nothing (at least the last place if they played) to the day's win
           const mult = final ? 2 : 1;
-          if (x.jugo) minT += PUNTOS[peor - 1] * mult;
-          maxT += PUNTOS[0] * mult; maxG += 1;
-          if (vale && !final) dobla = Math.max(dobla, PUNTOS[0]);
+          if (x.jugo) minT += puntos[peor - 1] * mult;
+          maxT += puntos[0] * mult; maxG += 1;
+          if (vale && !final) dobla = Math.max(dobla, puntos[0]);
           if (d === meta.days) { minP = 99; maxP = 1; }
         } else if (x.jugo) {
           // Played: whoever has not played the day yet may still pass them
           const pos = Math.min(peor, x.pos + otros);
           const mult = movible && d === w.dia ? 1 : x.x;
-          minT += PUNTOS[pos - 1] * mult - x.pts;
+          minT += puntos[pos - 1] * mult - x.pts;
           if (x.pos === 1 && otros) minG -= 1;
           if (d === meta.days && otros) minP = pos;
           if (vale && x.x === 1) dobla = Math.max(dobla, x.pts);
@@ -1033,7 +1037,7 @@ export function medallas(L) {
     const maxS = Math.max(...subidas.map(s => s.n));
     if (maxS > 0) out.remontada = { filas: subidas.filter(s => s.n === maxS).map(s => s.f), n: maxS };
     const ultimo = Math.max(...filas.map(f => f.lugar));
-    if (ultimo > 1) out.farolito = filas.filter(f => f.lugar === ultimo);
+    if (ultimo > 1 && !openCup(L.meta)) out.farolito = filas.filter(f => f.lugar === ultimo);
   }
   return out;
 }

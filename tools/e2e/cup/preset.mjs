@@ -4,6 +4,7 @@
 // Prints ✗ if anything fails.
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
+import { LOCALES } from '../../../public/cup/rules.js';
 import { PRESETS } from '../../../public/cup/presets.js';
 
 const SITE = process.env.SITE || 'http://localhost:8765';
@@ -46,6 +47,47 @@ for (const [lang, width, day] of [['es', 390, '2026-12-26'], ['en', 320, '2026-1
     ok(m.start === P.start && m.days === P.days && !/final/.test(JSON.stringify(m.cal)), `${lang}: starts ${m.start}, ${m.days} days, no final`);
     await sleep(700); await b.shot(`created-${lang}-${width}`);
   } catch (e) { ok(false, `${lang} ${day}: ${e.message}`); }
+  finally { b.close?.(); }
+}
+
+// The open cup (`new-year-open`): created once with its link and Chile's midnight, then anyone joins by the link
+{
+  const b = await launch({ dir: `${OUT}/p-open`, out: OUT, width: 390, height: 844, clock: '2026-12-26' });
+  const fill = `const f = (i, v) => { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); };`;
+  try {
+    await b.go(`${SITE}/cup/?test&lab&create=new-year-open`, 1500);
+    ok(await b.until(`document.querySelectorAll('#semana-dias .semana-dia').length === 3 && document.querySelector('#crear-link, #crear-body #crear-link')?.value === 'new-year'`, 10000), 'open: the create screen, with its link written');
+    await b.evaluate(`(() => { ${fill} const all = [...document.querySelectorAll('#crear-body input')]; f(all.find(i => i.maxLength === 20 && i.id !== 'crear-link'), 'Cata');
+      const pin = all.find(i => i.type === 'password'); if (pin) f(pin, '2468'); document.getElementById('btn-crear-go').click(); return 1; })()`);
+    ok(await b.until(`__copa.estado.copa?.meta?.alias === 'new-year'`, 10000), 'open: created at /cup/?new-year');
+    ok(await b.evaluate(`__copa.estado.copa.meta.tz`) === 'America/Santiago', "open: it closes at Chile's midnight");
+    ok(/\b60\b/.test(await b.evaluate(`document.querySelector('.screen.active').innerText`)), 'open: it takes 60 players');
+    await b.shot('open-created');
+  } catch (e) { ok(false, `open: ${e.message}`); }
+  finally { b.close?.(); }
+}
+for (const [width] of [[390], [320]]) {
+  const b = await launch({ dir: `${OUT}/p-board-${width}`, out: OUT, width, height: 844, clock: '2026-12-30' });
+  try {
+    await b.go(`${SITE}/cup/?test&lab&demo=open`, 2500);
+    ok(await b.until(`document.querySelectorAll('.tabla .fila').length === 45`, 10000), `board ${width}: 45 players`);
+    const r = JSON.parse(await b.evaluate(`(() => { const rows = [...document.querySelectorAll('.tabla .fila')], mine = document.querySelector('.tabla .fila.yo');
+      // The same table with the player far down: their row moves to the 35th place of the drawing
+      rows[34].after(mine); rows.splice(rows.indexOf(mine), 1); mine.classList.add('mas');
+      return JSON.stringify({ pts: rows.slice(0, 3).map(x => x.querySelector('.pd').textContent), mine: mine.offsetHeight, hidden: rows[33].offsetHeight, talk: document.querySelectorAll('.fila-charla').length,
+        who: document.querySelector('.quienes')?.textContent, hscroll: document.documentElement.scrollWidth > innerWidth }); })()`));
+    ok(r.pts[0] === '50', `board ${width}: the open cup's points (${r.pts.join(', ')})`);
+    ok(r.mine > 40 && r.hidden === 0, `board ${width}: the player's own row stays when the table is folded (${r.mine} px)`);
+    ok(r.talk === 0 && /45/.test(r.who) && r.who.length < 40, `board ${width}: no comments, and a count instead of names («${r.who}»)`);
+    ok(!r.hscroll, `board ${width}: no sideways scroll`);
+    await b.shot(`open-board-${width}`);
+    // A day's result, with its table by the open cup's points
+    await b.evaluate(`document.querySelector('.dia-card.jugado .btn').click(); 1`);
+    ok(await b.until(`__copa.estado.pantalla === 'resultado' && /50/.test(document.querySelector('.screen.active').innerText)`, 8000), `board ${width}: the day's result opens`);
+    ok(await b.evaluate(`document.querySelector('.screen.active').textContent.includes(${JSON.stringify(LOCALES.es.openPlaces)})`), `board ${width}: and explains the open cup's points`);
+    ok(!(b.errors || []).length, `board ${width}: no console errors (${(b.errors || [])[0] || ''})`);
+    await b.shot(`open-result-${width}`);
+  } catch (e) { ok(false, `board ${width}: ${e.message}`); }
   finally { b.close?.(); }
 }
 process.exit(failures ? 1 : 0);

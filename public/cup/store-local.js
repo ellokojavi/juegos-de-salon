@@ -8,7 +8,7 @@
  * sola vez, la ventana de cada día, el PIN y el comodín antes de empezar, and the PIN attempts
  * (one every 5 s per cup player, a seat or an admin's new PIN needs a fresh one, D-464).
  */
-import { aliasHasta, MAX_JUGADORES, faltaGente, claveNombre, esCodigo, abierto, puedeComodin, inscripcionAbierta, sinEmpezar, terminada, conCierre, puedeCerrar, fuera, outsideRules } from './engine.js';
+import { aliasHasta, capOf, faltaGente, claveNombre, esCodigo, abierto, puedeComodin, inscripcionAbierta, sinEmpezar, terminada, conCierre, puedeCerrar, fuera, outsideRules } from './engine.js';
 
 const KEY = 'juegos-de-salon:copa:prueba';
 const RELOJ = 'juegos-de-salon:copa:prueba:reloj';
@@ -137,7 +137,7 @@ export function createLocalStore({ uid = null, pausa = 5000, esperar = ms => new
         const L = copa(db, code);
         if (!inscripcionAbierta(vista(L), now(), L.closed)) throw falla('cerrada');
         const activos = Object.values(L.players).filter(p => !p.out);
-        if (activos.length >= MAX_JUGADORES) throw falla('llena');
+        if (activos.length >= capOf(L.meta)) throw falla('llena');
         if (Object.values(L.players).some(p => claveNombre(p.name) === claveNombre(name))) throw falla('nombre-repetido');
         if (L.players[pid]) throw falla('ocupado');
         L.players[pid] = { name, at, ...(co ? { co } : {}) };

@@ -22,6 +22,8 @@ const JUGADORES = [
   { pid: 'isid10', name: 'Isidora' },
   // The crowd scene (20 players): ten more
   ...['Camila', 'Benja', 'Fran', 'Gabi', 'Lucho', 'Mati', 'Pau', 'Dani', 'Ale', 'Feña'].map((name, i) => ({ pid: `x${String(i + 11).padStart(2, '0')}abc`, name })),
+  // The open cup's strangers
+  ...Array.from({ length: 25 }, (_, i) => ({ pid: `y${String(i + 21)}abc`, name: `Invitado ${i + 21}` })),
 ];
 
 /** Días que alguien no jugó, para que la escena llena muestre "(-1J)" (D-126). */
@@ -107,6 +109,9 @@ export const ESCENAS = {
   full: { inicio: 7, jugadores: 10, jugaron: 7, yo: 'javi02', pantalla: 'tablero', faltas: true },
   // The most players a cup takes (20), three days played
   crowd: { inicio: 4, jugadores: 20, jugaron: 4, yo: 'javi02', pantalla: 'tablero', fuerza: CROWD },
+  // The open New Year's cup (presets.js) with 45 strangers, on its second day (seen with the page's clock on 2026-12-30)
+  open: { inicio: 1, jugadores: 45, jugaron: 1, yo: 'javi02', pantalla: 'tablero', cal: ['donde', 'tango', 'stick'], alias: 'new-year', alDia: true },
+  'open-guest': { inicio: -3, jugadores: 24, jugaron: 0, yo: null, pantalla: 'entrar', cal: ['donde', 'tango', 'stick'], alias: 'new-year' },
   // The longest cup (14 days) with 20 players, eight days played: the table's day blocks at their widest
   'crowd-14': { inicio: 8, jugadores: 20, jugaron: 8, yo: 'javi02', pantalla: 'tablero', cal: ['loteo', 'donde', 'microgames', 'tango', 'desenredo', 'agentes', 'rutas', 'linea', 'stick', 'numero', 'puentes', 'pintaminas', 'letras', 'final'], fuerza: CROWD_14 },
   // A 14-day cup of seven on its last day, thirteen days seen: the position chart's day axis at its tightest
@@ -169,7 +174,7 @@ export function escena(nombre, { now, uid = 'demo' }) {
   if (!e) return null;
   const hoy = fechaEn(now, ZONA);
   const inicio = sumarDias(hoy, -e.inicio);
-  const meta = nuevaMeta({ nombre: 'Copa de la oficina', dias: e.cal ? e.cal.length : 7, inicio, tz: ZONA, admin: 'cata01', creada: now - (e.inicio + 1) * 86400000, lab: true, cal: e.cal || null });
+  const meta = nuevaMeta({ nombre: 'Copa de la oficina', dias: e.cal ? e.cal.length : 7, inicio, tz: ZONA, admin: 'cata01', creada: now - (e.inicio + 1) * 86400000, lab: true, cal: e.cal || null, alias: e.alias || null });
   const cal = e.cal || CALENDARIOS[7];
   const jug = JUGADORES.slice(0, e.jugadores);
   const L = { meta, players: {}, started: {}, results: {}, wild: {}, _keys: {}, _seats: {} };

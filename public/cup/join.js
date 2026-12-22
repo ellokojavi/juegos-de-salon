@@ -4,7 +4,8 @@
  */
 import { gameIcon } from '../assets/js/game-icon.js';
 import { $, $$, el } from '../assets/js/ui.js';
-import { MAX_JUGADORES, activos, calendario, claveNombre, diaActual, esPin, fuera, hashPin, inscripcionAbierta, limpiarNombre, pidAlAzar, terminada, tieneFinal } from './engine.js';
+import { capOf, activos, calendario, claveNombre, diaActual, esPin, fuera, hashPin, inscripcionAbierta, limpiarNombre, pidAlAzar, terminada, tieneFinal } from './engine.js';
+import { openCup } from './presets.js';
 import { SFX } from '../assets/js/sound.js';
 import { jugador, leerYo, rankingsVisibles } from '../assets/js/jugador.js';
 import { coverLangToggle } from '../assets/js/i18n.js';
@@ -40,7 +41,7 @@ function pantallaEntrar({ mantener = false, modo } = {}) {
     : terminada(meta, now) ? fmt(T.inviteEnded, { dias: meta.days, inscritos })
     : fmt(T.inviteStarted, { dias: meta.days, d: Math.min(d, meta.days), n: meta.days, inscritos });
   const err = el('div', { class: 'form-error', role: 'alert' });
-  const puedeEntrar = inscripcionAbierta(meta, now, L().closed) && jug.length < MAX_JUGADORES;
+  const puedeEntrar = inscripcionAbierta(meta, now, L().closed) && jug.length < capOf(meta);
   // El jugador de este celular, si la copa ya lo tiene enlazado (D-220)
   const yoJ = leerYo();
   const deVuelta = S.reentrar && players[S.reentrar] && !players[S.reentrar].out ? S.reentrar : null;
@@ -201,6 +202,7 @@ function pantallaEntrar({ mantener = false, modo } = {}) {
       el('p', { class: 'lead' }, info),
       avisoPalabras(meta),
       avisoAudiencia(meta),
+      openCup(meta) ? el('p', { class: 'muted', id: 'open-cup' }, T.openNote) : null,
       el('div', { style: 'margin-top:6px' }, coverLangToggle())),
     el('div', { class: 'cal-mini' }, calendario(meta).map(j => el('span', { title: JUEGOS_COPA[j].nombre }, gameIcon(JUEGOS_COPA[j])))),
     // Por qué no puede inscribirse: terminó, la cerró el administrador, está llena o ya va en la final

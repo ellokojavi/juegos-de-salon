@@ -443,7 +443,7 @@ async function pantallaCrearCopa({ nombreInicial = '', desde = null, quien = '',
   // The audience starts on the creator's language's (D-187), or, with `cup-zone-phone` (D-608, lab), on the phone's zone's:
   // a Spanish speaker in the United States got Chile, and with it Chile's midnight. lab: #seccion-cup-zone-phone
   const porHuso = nuevo && !desde && await flag('cup-zone-phone');
-  const audPrevia = desde && ['global', 'cl', 'br'].includes(desde.aud) ? desde.aud : porHuso ? publicoDelHuso(zonaDelTelefono()) : { es: 'cl', pt: 'br' }[LANG] || 'global';
+  const audPrevia = preset?.aud || (desde && ['global', 'cl', 'br'].includes(desde.aud) ? desde.aud : porHuso ? publicoDelHuso(zonaDelTelefono()) : { es: 'cl', pt: 'br' }[LANG] || 'global');
   const notaDesde = desde ? el('div', { class: 'panel', id: 'crear-desde' }, el('p', { class: 'muted', style: 'margin:0' }, fmt(T.againNote, { copa: desde.name })))
     // A cup with a date from a link (presets.js): what it is, and the one thing left to do
     : preset ? el('div', { class: 'panel', id: 'crear-preset' }, el('p', { style: 'margin:0' }, preset.note[LANG])) : null;
@@ -484,7 +484,7 @@ async function pantallaCrearCopa({ nombreInicial = '', desde = null, quien = '',
   // The cup's zone (D-521, new screen): suggested by the audience or the phone, the admin can change it;
   // the screen of before keeps the language's zone (D-113, D-194)
   // A finished cup's zone is kept when it was not the one its audience or this phone suggests (#1165)
-  let zonaElegida = nuevo && desde?.tz && desde.tz !== (ZONA_PUBLICO[audPrevia] || zonaDelTelefono()) ? desde.tz : null;
+  let zonaElegida = nuevo && preset?.tz ? preset.tz : nuevo && desde?.tz && desde.tz !== (ZONA_PUBLICO[audPrevia] || zonaDelTelefono()) ? desde.tz : null;
   const zonaCopa = () => (nuevo ? zonaElegida || ZONA_PUBLICO[alcance.valor] || zonaDelTelefono() : zonaDeIdioma(idioma.valor));
   const nombreZona = tz => (T.zones[tz] || T.zonesMore[tz] || fmt(T.zoneOther, { tz: tz.split('/').pop().replace(/_/g, ' ') })).replace(/\s*\(.*\)$/, '');
   const zonaSel = el('select', { class: 'zona-sel', id: 'crear-zona-sel', 'aria-label': T.zonePick, hidden: true });
@@ -578,6 +578,7 @@ async function pantallaCrearCopa({ nombreInicial = '', desde = null, quien = '',
       linkEstado.className = 'link-estado ' + (linkLibre ? 'ok' : 'mal');
     } catch (_) { linkEstado.textContent = fmt(T.fLinkChecking, { url }); }
   };
+  if (preset?.alias) { link.input.value = preset.alias; revisarLink(); }
   link.input.addEventListener('input', () => { clearTimeout(linkTimer); linkTimer = setTimeout(revisarLink, 350); resumir(); });
 
   boton.addEventListener('click', async () => {

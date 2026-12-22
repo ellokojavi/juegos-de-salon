@@ -25,7 +25,7 @@ import { shareGrid } from '../assets/js/share-grid.js';
 import { backGuard } from '../assets/js/back-guard.js';
 import { param, tiene, nombres, BANDERAS, ALIAS as PARAMS_ANTES } from '../assets/js/parametros.js';
 import {
-  POZO, VARIANTES, entradaCal, varianteDelDia, calendarioAlAzar, calendario, MAX_JUGADORES, BIG_CUP_MAX, setPlayerCap, COPA_MAX, aliasLimpio, esAlias, CODIGO, esCodigo, codigoAlAzar, pidAlAzar, limpiarNombre, claveNombre, esPin, hashPin,
+  POZO, VARIANTES, entradaCal, varianteDelDia, calendarioAlAzar, calendario, capOf, pointsOf, BIG_CUP_MAX, setPlayerCap, COPA_MAX, aliasLimpio, esAlias, CODIGO, esCodigo, codigoAlAzar, pidAlAzar, limpiarNombre, claveNombre, esPin, hashPin,
   fechaEn, sumarDias, nuevaMeta, diaActual, abierto, cerrado, terminada, inscripcionAbierta, estadoDia, comodinDe, comodinEfectivo, ultimoDiaComodin, moverInicio, sinEmpezar, pasarDia, MAX_DIAS_INICIO, faltaGente,
   medianoche, menosJuegos, provisoria, ultimoDiaVisto, marcaDelDia, puedeComodin, multiplicador, posicionesDelDia, tabla, desempate, faltan, fuera, enRiesgo, medallas, evolucion, axisDays, podioDecidido, visibleDia, reloj, gameClock, mmss, juegoDelDia, esFinal, finalRounds, diaDeCal, activos, ZONA, zonaDeIdioma,
   conCierre, cerradaAntes, anulado, puedeCerrar, semanaAlAzar, ESTILOS_SEMANA, tieneFinal, SIN_FINAL,
@@ -51,6 +51,7 @@ import { cuentaRegresiva as cuentaComun } from '../assets/js/cuenta-regresiva.js
 import { PANTALLAS, redibujarCon } from './screens.js';
 import { coverWithDialogs, gameTopBar } from '../assets/js/cover-dialogs.js';
 import { setTesterContext } from '../assets/js/tester-ribbon.js';
+import { openCup } from './presets.js';
 import { MAX_COMMENT, cleanComment, commentProblem, canTalk, talkDay, rowTalk } from './talk.js';
 import { abrirTab } from '../assets/js/bulls-and-cows-tabs.js';
 
@@ -859,8 +860,8 @@ function tarjetaDia(d, rotulo) {
     est === 'jugado' ? el('p', { class: 'ok' }, `✅ ${T.played}`) : null,
     accion && comodinHoy(Lc, d, now) ? el('p', { class: 'aviso-comodin', id: 'comodin-hoy' }, T.wildToday) : null,
     accion,
-    el('p', { class: 'muted quienes' }, jugaron.length ? fmt(T.whoPlayed, { names: jugaron.map(j => j.name).join(', ') }) : T.nobodyPlayed),
-    falta.length && jugaron.length ? el('p', { class: 'muted quienes' }, fmt(T.missing, { names: falta.map(j => j.name).join(', ') })) : null,
+    el('p', { class: 'muted quienes' }, openCup(meta) && jugaron.length ? fmt(T.openPlayed, { n: jugaron.length, de: activos(Lc).length }) : jugaron.length ? fmt(T.whoPlayed, { names: jugaron.map(j => j.name).join(', ') }) : T.nobodyPlayed),
+    falta.length && jugaron.length && !openCup(meta) ? el('p', { class: 'muted quienes' }, fmt(T.missing, { names: falta.map(j => j.name).join(', ') })) : null,
   );
 }
 
@@ -889,7 +890,7 @@ function vistaTabla(filas, { dias, meta, now }) {
   };
   const conCambio = movesBoard(filas.length);
   // Reactions and comments (D-562, lab): a 💬 at the end of each row, its drawer under it
-  const conCharla = charla && !!talkDay(L(), now) && !!L().results?.[talkDay(L(), now)]?.[S.yo] && !!seguirCharla();
+  const conCharla = charla && !openCup(L().meta) && !!talkDay(L(), now) && !!L().results?.[talkDay(L(), now)]?.[S.yo] && !!seguirCharla();
   // Once, the first time a 💬 shows: a balloon that says comments exist (D-566, lab)
   const pista = conCharla && pistaCharla && !cuenta.pistaCharla.leer()
     ? el('div', { class: 'charla-pista', role: 'note' }, el('span', {}, T.talkHint),
@@ -995,7 +996,7 @@ function misDias(d, now) {
     let detalle, accion = null, clase = est;
     if (est === 'jugado') {
       const r = Lc.results[k][S.yo];
-      const pos = posicionesDelDia(Lc.results[k], pids)[S.yo];
+      const pos = posicionesDelDia(Lc.results[k], pids, pointsOf(Lc.meta))[S.yo];
       detalle = visibleDia(Lc, k, S.yo, now) && pos ? `${r.r || r.s} · ${ord(pos.pos)} · +${pos.pts * multiplicador(Lc, k, S.yo, now)} ${T.pts}` : `${r.r || r.s}`;
     } else if (est === 'gracia') {
       detalle = otraHora(meta) ? fmt(T.lastDayLocal, { h: cierreMio(meta.win[k].b) }) : T.lastDay;
@@ -1173,7 +1174,7 @@ const C = { code: null, off: null, v: { talk: {}, hidden: {} }, abierto: null, b
 const composing = () => !!C.borrador && !!document.activeElement?.classList?.contains('charla-input');
 
 function seguirCharla() {
-  if (!charla || offlineStore() || !store?.escucharCharla || !S.code) return false;
+  if (!charla || openCup(L()?.meta) || offlineStore() || !store?.escucharCharla || !S.code) return false;
   if (C.code !== S.code) {
     C.off?.();
     Object.assign(C, { code: S.code, v: { talk: {}, hidden: {} }, abierto: null, borrador: null, pendiente: false });
@@ -1365,7 +1366,7 @@ function dibujarTablero() {
     // La leyenda de los bloques (D-131): oro y doble solo si ya hay alguno en la tabla (D-152)
     const leyenda = el('div', { class: 'tabla-leyenda' },
       el('span', {}, el('span', { class: 'pd' }, '6'), T.legendPoints),
-      hayOro ? el('span', {}, el('span', { class: 'pd oro' }, '10'), T.legendWon) : null,
+      hayOro ? el('span', {}, el('span', { class: 'pd oro' }, String(pointsOf(meta)[0])), T.legendWon) : null,
       hayDoble ? el('span', {}, el('span', { class: 'pd doble' }, '12'), T.legendDouble) : null,
       hayOcultos ? el('span', {}, el('span', { class: 'pd oculto' }, '✓'), T.legendHidden) : null,
       el('span', {}, el('span', { class: 'pd abierto' }, '•'), T.legendOpen),
@@ -1380,7 +1381,7 @@ function dibujarTablero() {
   } else {
     const jug = activos(Lc);
     poner(body, el('div', { class: 'panel' },
-      el('p', { class: 'lead', style: 'margin-bottom:8px' }, fmt(T.players, { n: jug.length, max: MAX_JUGADORES })),
+      el('p', { class: 'lead', style: 'margin-bottom:8px' }, fmt(T.players, { n: jug.length, max: capOf(meta) })),
       el('div', { class: 'nombres' }, jug.map(j => el('span', { class: 'chip' + (j.pid === S.yo ? ' chip--hot' : '') }, j.name)))));
   }
 
@@ -2118,7 +2119,7 @@ function explicacion(J, { s, ms, det, x = 1, final = false, auto = false, copa =
     el('ul', {}, lineas.map(t => el('li', {}, t))),
     copa && det?.length ? el('p', { class: 'explicacion-total' }, fmt(s === 1 ? T.bdTotalOne : T.bdTotal, { s })) : null,
     !copa || J === JUEGOS_COPA.zip || J === JUEGOS_COPA.desenredo ? null : el('p', { class: 'muted' }, fmt(T.bdTime, { t: mmss(ms) })),
-    copa ? el('p', { class: 'muted' }, T.bdPlaces) : null,
+    copa ? el('p', { class: 'muted' }, openCup(L()?.meta) ? T.openPlaces : T.bdPlaces) : null,
     copa && x > 1 ? el('p', { class: 'ok' }, final ? T.bdFinal : auto === 'last' ? T.bdWildAutoLast : auto ? T.bdWildAuto : T.bdWild) : null);
 }
 

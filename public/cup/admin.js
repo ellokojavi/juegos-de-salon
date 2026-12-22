@@ -3,10 +3,11 @@
  * Everything else it needs from game.js comes in `c`, the screen's context.
  */
 import { $, el, con } from '../assets/js/ui.js';
+import { openCup } from './presets.js';
 import { SFX } from '../assets/js/sound.js';
 import { tiene } from '../assets/js/parametros.js';
 import {
-  calendario, MAX_JUGADORES, COPA_MAX, limpiarNombre, claveNombre, esPin, hashPin, fechaEn, sumarDias, diaActual, terminada,
+  calendario, capOf, COPA_MAX, limpiarNombre, claveNombre, esPin, hashPin, fechaEn, sumarDias, diaActual, terminada,
   inscripcionAbierta, moverInicio, sinEmpezar, pasarDia, MAX_DIAS_INICIO, faltaGente, medianoche, tabla, faltan, fuera, activos, puedeCerrar,
 } from './engine.js';
 import { planilla } from './planilla.js';
@@ -42,9 +43,9 @@ function pantallaAdmin({ forzar = false } = {}) {
       el('p', { class: 'lead', style: 'margin:0' }, `🎉 ${T.adminWelcomeTitle}`),
       el('ol', { class: 'como' },
         el('li', {}, T.adminWelcome1),
-        el('li', {}, fmt(T.adminWelcome2, { max: MAX_JUGADORES })),
+        el('li', {}, fmt(T.adminWelcome2, { max: capOf(Lc.meta) })),
         // Con link propio, cerrar la inscripción deja de ser opcional, y el paso dice por qué (#102)
-        el('li', {}, meta.alias ? T.adminWelcomeAlias : T.adminWelcome3))));
+        el('li', {}, openCup(meta) ? T.openAdmin : meta.alias ? T.adminWelcomeAlias : T.adminWelcome3))));
   }
   const accion = (rotulo, id, fn, clase = 'btn btn--ghost btn--sm', caja = err) => el('button', { class: clase, id, onClick: async ev => {
     SFX.tap(); ev.currentTarget.disabled = true;
@@ -57,7 +58,7 @@ function pantallaAdmin({ forzar = false } = {}) {
     el('p', { class: 'lead', style: 'margin:0' }, T.adminMsgs),
     // Cada mensaje, solo cuando tiene sentido (D-116): la invitación mientras alguien nuevo pueda
     // entrar, también ya partida (D-176); la tabla parcial mientras se juega; el resumen, al terminar
-    inscripcionAbierta(meta, now, Lc.closed) && jug.length < MAX_JUGADORES ? msg(T.msgInvite, mensajeInvitacion, 'msg-invitar') : null,
+    inscripcionAbierta(meta, now, Lc.closed) && jug.length < capOf(meta) ? msg(T.msgInvite, mensajeInvitacion, 'msg-invitar') : null,
     !terminada(meta, now) ? msg(T.msgToday, mensajeHoy, 'msg-hoy') : null,
     d >= 1 && !terminada(meta, now) ? msg(T.msgTable, mensajeTabla, 'msg-tabla') : null,
     terminada(meta, now) ? msg(T.msgFinal, mensajeFinal, 'msg-final') : null));
@@ -157,7 +158,7 @@ function pantallaAdmin({ forzar = false } = {}) {
   if (inscripcionAbierta(meta, now)) {
     poner(body, el('div', { class: 'panel stack', id: 'admin-inscripcion' },
       el('p', { class: 'lead', style: 'margin:0' }, T.joinTitle),
-      el('p', { class: 'muted', style: 'margin:0' }, Lc.closed ? T.joinIsClosed : fmt(T.joinIsOpen, { n: jug.length, max: MAX_JUGADORES })),
+      el('p', { class: 'muted', style: 'margin:0' }, Lc.closed ? T.joinIsClosed : fmt(T.joinIsOpen, { n: jug.length, max: capOf(Lc.meta) })),
       Lc.closed
         ? accion(`🔓 ${T.joinReopen}`, 'btn-reabrir', () => c.store.cerrarInscripcion(S.code, false))
         : accion(`🔒 ${T.joinClose}`, 'btn-cerrar-inscripcion', async () => {
