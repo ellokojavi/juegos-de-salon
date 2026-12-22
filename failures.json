@@ -9436,6 +9436,19 @@
         "stat": "4 file(s) +8 −3: changelog/e2e-footer-ignores-season.md, docs/DESIGN.md, tools/e2e/README.md, tools/e2e/footer-bottom.mjs"
       },
       "flaky": false
+    },
+    {
+      "run": 50946719778,
+      "check": "end-to-end",
+      "pr": 2405,
+      "branch": "auto/popularity-2026-12-21",
+      "commit": "61636f71e4f1b1b3858df307b89bdbcb714b7146",
+      "test": "splash/sequence.mjs",
+      "error": "✗ photon-ya: the page is given back as it was (every card in its place)",
+      "signature": "abf5321a0a",
+      "date": "2026-12-22T01:54:20.548Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
