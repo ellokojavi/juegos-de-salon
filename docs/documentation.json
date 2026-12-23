@@ -1,15 +1,10 @@
 {
-  "checkedUpTo": "5004633b7ebf7248ef9fd45ac2c72ef461d0520a",
-  "pending": [],
+  "checkedUpTo": "31bfb7bc2ea8dafc533bb89e14e564880ed35075",
+  "pending": [
+    "screenshots stale (generala, idiomas, ahorcado, julepe, copa, cup-new-games, derrape): not redone this round"
+  ],
   "known": [],
   "rounds": [
-    {
-      "date": "2026-10-18",
-      "from": "36f30a6559f6e166ba527898d1cff6c35717b3ec",
-      "to": "b7b2fc08d602d169a63ba9352c1eaa1b8e5d2aaa",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/515",
-      "pending": []
-    },
     {
       "date": "2026-10-21",
       "from": "b7b2fc08d602d169a63ba9352c1eaa1b8e5d2aaa",
@@ -673,6 +668,25 @@
       "pending": [],
       "compared": {
         "2405": "none"
+      }
+    },
+    {
+      "date": "2026-12-23",
+      "from": "5004633b7ebf7248ef9fd45ac2c72ef461d0520a",
+      "to": "31bfb7bc2ea8dafc533bb89e14e564880ed35075",
+      "pr": null,
+      "pending": [
+        "screenshots stale (generala, idiomas, ahorcado, julepe, copa, cup-new-games, derrape): not redone this round"
+      ],
+      "compared": {
+        "2408": "docs/games/double-up.md",
+        "2409": "docs/games/generala.md",
+        "2410": "docs/games/cup.md",
+        "2411": "docs/games/double-up.md",
+        "2412": "docs/games/cup.md",
+        "2414": "docs/games/cup.md",
+        "2415": "docs/SEASONS.md",
+        "2416": "docs/games/cup.md"
       }
     }
   ],
