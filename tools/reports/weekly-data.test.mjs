@@ -82,7 +82,7 @@ test('the trend: five weeks and three months, games finished, versions merged, l
   assert.equal(tango.valores[2], null, 'n/a before the game was first seen');
   assert.equal(t.metricas.find(m => m.nombre === 'Browsers that visited').valores[1], null, 'n/a before the counter existed');
   assert.equal(t.metricas.find(m => m.nombre === 'Browsers that visited per day (average)').valores[0], 1);
-  assert.equal(t.metricas.find(m => m.nombre === 'Games started per active browser').valores[0], 75, 'all 75 games started (as in the headline) by 1 active browser');
+  assert.equal(t.metricas.find(m => m.nombre === 'Games started per browser that visited').valores[0], 75, 'all 75 games started (as in the headline) by 1 active browser');
 });
 
 test('the panel: the week in progress first, partial, every comparison still on the closed week', () => {

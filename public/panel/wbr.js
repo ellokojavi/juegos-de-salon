@@ -170,7 +170,7 @@ export function trend({ days = {}, torneos = {}, flags = {} } = {}, w, { actual 
         : { bienvenidos: null, bienvenidosFin: null }),
     };
   });
-  const metricas = [['People who played', 'juegan'], ['Games finished', 'terminadas'], ['Games started', 'empezadas'], ['Browsers that visited', 'activos'], ['Browsers that visited per day (average)', 'diarios'], ['Games started per active browser', 'porActivo'], ['Visits', 'visitas'], ['👋 New players welcomed', 'bienvenidos'], ['👋 Games finished from the welcome', 'bienvenidosFin']].map(([nombre, m]) => ({
+  const metricas = [['People who played', 'juegan'], ['Games finished', 'terminadas'], ['Games started', 'empezadas'], ['Browsers that visited', 'activos'], ['Browsers that visited per day (average)', 'diarios'], ['Games started per browser that visited', 'porActivo'], ['Visits', 'visitas'], ['👋 New players welcomed', 'bienvenidos'], ['👋 Games finished from the welcome', 'bienvenidosFin']].map(([nombre, m]) => ({
     nombre, valores: filas.map(x => x[m]), decimales: m === 'porActivo', cambio: filas[k][m] === null || filas[k + 1][m] === null || !filas[k + 1][m] ? null : variacion(filas[k][m], filas[k + 1][m]),
   }));
 
