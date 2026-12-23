@@ -285,7 +285,7 @@ function listen() {
  * o un idioma que el código ya manda y esta página todavía no conoce.
  */
 const ENV_VIEJOS = { lab: 'Lab' };                    // went away with the lab (D-67)
-const ENV_NOMBRE = { prod: 'Live', dev: 'Local tests', owner: 'My devices', labs: 'Labs', ...ENV_VIEJOS };
+const ENV_NOMBRE = { prod: 'Live', dev: 'Local tests', owner: 'My devices', labs: 'Labs', bots: 'Robots', ...ENV_VIEJOS };
 const envLabel = env => ENV_NOMBRE[env] || env;
 const ENV_OPCIONES = [...ENVS, ...Object.keys(ENV_VIEJOS).filter(e => !ENVS.includes(e))];
 
@@ -1721,7 +1721,7 @@ function vistaResumen(now) {
     franja('pulso'),
     el('div', { class: 'stat-tiles' },
       tile(norte, '⭐ games finished', { cambio: vs(norte, norteA), info: 'main metric: rooms with an ending, offline games finished and The Cup games' }),
-      tile(u.semana || '—', 'browsers active in 7 days', { href: ir('usuarios'), cambio: u.semana ? variacion(u.semana, usuarios(ptDays(), { from: a.to - 6, to: a.to }).semana) : undefined, info: 'since D-349' }),
+      tile(u.juegan.semana || '—', '👥 people who played in 7 days', { href: ir('usuarios'), cambio: u.juegan.semana ? variacion(u.juegan.semana, usuarios(ptDays(), { from: a.to - 6, to: a.to }).juegan.semana) : undefined, info: 'browsers that started a game, robots apart (D-649)' }),
       tile(vivas + sinRed + jugandoCopa, '🟢 playing now', { href: ir('ahora'), info: `${n(vivas)} rooms · ${n(sinRed)} offline · ${n(jugandoCopa)} in cups` }),
     ),
     el('div', { class: 'stat-tiles' },
@@ -1867,13 +1867,14 @@ function vistaUsuarios(now) {
   const audiencia = vistaAudiencia(now).slice(3);
   const desde = u.desde === null ? 'No browsers counted yet: they are counted since D-349.' : u.desde > r.from ? `Counted since ${dayLabel(u.desde)} (D-349).` : '';
   return [
-    ...titulo(`🌎 Users · ${tituloRango()}`, 'A user = a browser, anonymous. Clearing data counts as new. Pacific days.'),
+    ...titulo(`🌎 Users · ${tituloRango()}`, 'A user = a browser, anonymous. Played = it started a game. Clearing data counts as new. Pacific days.'),
     desde ? el('p', { class: 'muted small' }, desde) : null,
     franja('pulso'),
     el('div', { class: 'stat-tiles' },
-      tile(u.diario, 'active per day', { cambio: u.diario ? vs(u.diario, ua.diario) : undefined }),
-      tile(u.semana, 'active in 7 days'),
-      tile(u.mes, 'active in 30 days'),
+      tile(u.juegan.diario, '👥 played per day', { cambio: u.juegan.diario ? vs(u.juegan.diario, ua.juegan.diario) : undefined }),
+      tile(u.juegan.semana, '👥 played in 7 days'),
+      tile(u.juegan.mes, '👥 played in 30 days'),
+      tile(u.semana, 'visited in 7 days', { info: 'robots counted here until Dec 23, 2026 (D-649)' }),
       tile(u.pegajosidad === null ? '—' : `${u.pegajosidad}%`, 'stickiness', { info: 'active per day over active in 30 days' }),
       tile(pctTxt(pctDe(u.porDia.reduce((k, d) => k + d.jugaron, 0), u.porDia.reduce((k, d) => k + d.activos, 0))), 'of the active ones played'),
     ),

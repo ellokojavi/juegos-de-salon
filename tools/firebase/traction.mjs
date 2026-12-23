@@ -43,24 +43,24 @@ export function traction(days = {}, torneos = {}, now = Date.now()) {
     for (let d = e - 6; d <= e; d++) w += perDay[d] || 0;
     bestWeek = Math.max(bestWeek, w);
     const u = usuarios(days, { from: e, to: e });
-    peak7 = Math.max(peak7, u.semana);
-    peak30 = Math.max(peak30, u.mes);
+    peak7 = Math.max(peak7, u.juegan.semana);
+    peak30 = Math.max(peak30, u.juegan.mes);
   }
   const u = usuarios(days, { from: to - 29, to });
   // Activity (the owner's ask): the most different browsers on one day, and the game with the most
   // games finished in all (on one phone and in rooms), as its id; the page shows its name and emoji.
   const all = { from: first, to };
   const ever = usuarios(days, all);
-  const peakDay = Math.max(0, ...ever.porDia.map(r => r.activos));
-  // Players since the start (the owner's ask): the different browsers seen on any day so far
-  const phonesAll = ever.rango;
+  const peakDay = Math.max(0, ...ever.porDia.map(r => r.jugaron));
+  // Players since the start (the owner's ask): the different browsers that started a game (D-649): a page opened is not a player
+  const phonesAll = ever.juegan.rango;
   const byGame = {};
   for (const [g, c] of Object.entries(finales(days, all).porJuego)) byGame[g] = (byGame[g] || 0) + c.terminadas;
   for (const [g, c] of Object.entries(embudoSalas(days, all))) byGame[g] = (byGame[g] || 0) + c.terminadas;
   const [topGame = null, topGameGames = 0] = Object.entries(byGame).filter(([g]) => g !== '?').sort((a, b) => b[1] - a[1])[0] || [];
   return {
     total, week, best, bestDay: bestDay === null ? null : iso(bestDay),
-    phones7: u.semana, phones30: u.mes, phonesAll, bestWeek, peak7, peak30, peakDay,
+    phones7: u.juegan.semana, phones30: u.juegan.mes, phonesAll, bestWeek, peak7, peak30, peakDay,
     topGame: topGameGames > 0 ? topGame : null, topGameGames, asOf: iso(to), at: now,
   };
 }

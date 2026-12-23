@@ -602,6 +602,17 @@ console.log('stats.test.mjs: todo en verde');
   assert.equal(esRobot({ userAgent: 'WhatsApp/2.23' }), true);
   assert.equal(esRobot({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Safari/604.1' }), false);
   assert.equal(esRobot(undefined), false);
+  // An app's own browser is a person; the app's link preview is not
+  assert.equal(esRobot({ userAgent: 'Mozilla/5.0 (Linux; Android 15) Chrome/140 Mobile Safari/537.36 Telegram-Android/12.0' }), false);
+  assert.equal(esRobot({ userAgent: 'TelegramBot (like TwitterBot)' }), true);
+  // On the live site a robot writes to its own environment (D-649), wherever it goes; a test stays `dev`
+  const { envFor: ef, ENVS: es } = await import('./stats.js');
+  const crawler = { userAgent: 'Mozilla/5.0 (compatible; Googlebot/2.1)' }, person = { userAgent: 'Mozilla/5.0 (iPhone) Safari/604.1' };
+  assert.equal(ef({ hostname: 'juegosdesalon.cl' }, null, crawler), 'bots');
+  assert.equal(ef({ hostname: 'juegosdesalon.cl', pathname: '/labs/' }, null, crawler), 'bots');
+  assert.equal(ef({ hostname: 'juegosdesalon.cl' }, null, person), 'prod');
+  assert.equal(ef({ hostname: 'localhost' }, null, crawler), 'dev');
+  assert.equal(es[0], 'prod', 'the panel opens on Live');
   assert.equal(lr({ v: '1', bot: true }, { game: 'ahorcado', mode: 'solo', players: 1 }).r, true);
   assert.equal('r' in lr({ v: '1' }, { game: 'ahorcado', mode: 'solo', players: 1 }), false);
   assert.equal(sr({ bot: true }, { c: 'support' }).r, true);

@@ -1,7 +1,7 @@
 // The home page's weekly order (D-361): what counts as finished, the new order, when it is due and the rewrite of games.js.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { terminadasLog, terminadas, nuevoOrden, vence, reescribir, informe, FILE } from './popularity.mjs';
+import { terminadasLog, terminadas, nuevoOrden, vence, reescribir, informe, people, FILE } from './popularity.mjs';
 import { POPULARIDAD, POPULARIDAD_FECHA, ALL_GAMES } from '../../public/assets/js/games.js';
 
 // Offline endings, ended rooms and cup days, the cup days under their game and all together as La Copa
@@ -22,12 +22,17 @@ assert.deepEqual(nuevoOrden({ copa: 9, c: 5, a: 2, b: 2, labgame: 99 }, ['copa',
 assert.deepEqual(nuevoOrden({}, ['copa', 'a', 'b', 'c'], viejo), viejo, 'nothing finished: the order holds');
 assert.deepEqual(nuevoOrden({ d: 1 }, ['copa', 'a', 'd'], viejo), ['d', 'copa', 'a']);
 
+// By people first (D-649): forty games of one person do not pass three people's one each
+assert.deepEqual(nuevoOrden({ a: 40, b: 3, c: 3 }, ['copa', 'a', 'b', 'c'], viejo, { a: 1, b: 3, c: 2 }), ['b', 'c', 'a', 'copa']);
+assert.deepEqual(people({ 100: { juegosPt: { 100: { tango: { x: 2, y: 1 }, linea: { x: 2 }, copa: { x: 1, z: 1 } }, 99: { tango: { x: 2, w: 2 } } } }, 90: { juegosPt: { 90: { tango: { old: 2 } } } } }, { from: 99, to: 100 }),
+  { tango: 2, 'linea-de-tiempo': 1, copa: 2 }, 'who finished it, once each, in the range; La Copa by who started');
+
 // The PR's table: this week's place and count beside last week's, and the move between them
-const tabla = informe({ orden: ['b', 'a', 'n'], viejo: ['a', 'b'], conteo: { b: 9, a: 4, n: 1 }, previo: { a: 7, b: 3 }, nombre: id => id.toUpperCase(), ahora: 'X', antes: 'Y' });
+const tabla = informe({ orden: ['b', 'a', 'n'], viejo: ['a', 'b'], conteo: { b: 9, a: 4, n: 1 }, previo: { a: 7, b: 3 }, personas: { b: 3 }, nombre: id => id.toUpperCase(), ahora: 'X', antes: 'Y' });
 assert.match(tabla, /\*\*this week\*\* X, \*\*last week\*\* Y/);
-assert.match(tabla, /^\| 1 \| B \| 9 \| 2 \| 3 \| ⬆️ 1 \|$/m);
-assert.match(tabla, /^\| 2 \| A \| 4 \| 1 \| 7 \| ⬇️ 1 \|$/m);
-assert.match(tabla, /^\| 3 \| N \| 1 \| — \| 0 \| 🆕 \|$/m);
+assert.match(tabla, /^\| 1 \| B \| 3 \| 9 \| 2 \| 3 \| ⬆️ 1 \|$/m);
+assert.match(tabla, /^\| 2 \| A \| 0 \| 4 \| 1 \| 7 \| ⬇️ 1 \|$/m);
+assert.match(tabla, /^\| 3 \| N \| 0 \| 1 \| — \| 0 \| 🆕 \|$/m);
 
 // Due once the list is a week old
 assert.deepEqual(vence('2026-10-11', Date.parse('2026-10-17T12:00:00Z')), { dias: 6, toca: false });

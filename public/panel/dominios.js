@@ -234,10 +234,13 @@ export function usuarios(days, { from, to }) {
     if (m.size) { suma += m.size; conDatos++; }
   }
   const unicos = (a, b) => { const s = new Set(); for (let d = a; d <= b; d++) for (const id of (porDia[d] || new Map()).keys()) s.add(id); return s.size; };
+  // The ones who started a game: the number of people the owner steers by (D-649); a visit may be a robot's or a glance
+  const jugadores = (a, b) => { const s = new Set(); for (let d = a; d <= b; d++) for (const [id, v] of porDia[d] || new Map()) if (v === 2) s.add(id); return s.size; };
+  const juegan = { diario: conDatos ? Math.round(filas.reduce((k, f) => k + f.jugaron, 0) / conDatos) : 0, semana: jugadores(to - 6, to), mes: jugadores(to - 29, to), rango: jugadores(from, to) };
   const semana = unicos(to - 6, to), mes = unicos(to - 29, to), rango = unicos(from, to);
   const diario = conDatos ? Math.round(suma / conDatos) : 0;
   return {
-    porDia: filas, diario, semana, mes, rango,
+    porDia: filas, diario, semana, mes, rango, juegan,
     pegajosidad: mes ? Math.round((diario / mes) * 100) : null,
     desde: Number.isFinite(desdeDatos) ? desdeDatos : null,
   };

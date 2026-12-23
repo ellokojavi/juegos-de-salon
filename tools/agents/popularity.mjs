@@ -15,6 +15,8 @@
  *   - rooms that ended (someone won or a tie): `embudoSalas`;
  *   - La Copa days played, under the game they played (`linea` → `linea-de-tiempo`), and all of
  *     them together as La Copa itself: `resumenCopas`.
+ * The order is by people, not by games (D-649): how many different browsers finished it, and only then how many times. One
+ * person had made 77% of the plays of a game and carried it up on their own.
  * Finished, not started (D-361): a game people often leave halfway should not be the first thing a
  * new player meets. A game with nothing finished keeps its old place among the others with nothing.
  * The Weekly popularity workflow (.github/workflows/popularity.yml, D-547) runs `update` every Monday,
@@ -68,13 +70,27 @@ export function terminadas({ finales = {}, log = {}, salas = {}, copa = [] }) {
 }
 
 /**
- * The new order: every game the home page offers (`ofrecidos`, ids), most finished first; a tie,
+ * The new order: every game the home page offers (`ofrecidos`, ids), the one most people finished first (`personas`,
+ * D-649), then most games finished; a tie,
  * or a game with none, keeps its place in the old list (`viejo`), and one missing from it goes last.
  * Ids that the home page does not offer (lab games, the Gran Final) are dropped.
  */
-export function nuevoOrden(conteo, ofrecidos, viejo) {
+export function nuevoOrden(conteo, ofrecidos, viejo, personas = {}) {
   const antes = id => { const i = viejo.indexOf(id); return i < 0 ? viejo.length + ofrecidos.indexOf(id) : i; };
-  return [...ofrecidos].sort((a, b) => (conteo[b] || 0) - (conteo[a] || 0) || antes(a) - antes(b));
+  return [...ofrecidos].sort((a, b) => (personas[b] || 0) - (personas[a] || 0) || (conteo[b] || 0) - (conteo[a] || 0) || antes(a) - antes(b));
+}
+
+/**
+ * How many different browsers finished each game in the range (D-649, from `juegosPt/`, D-590): one person who plays a game all
+ * day counts once. La Copa keeps no ending there, so it counts who started a day of it. Pure.
+ */
+export function people(days, { from, to }) {
+  const by = {};
+  for (const bucket of Object.values(days || {})) for (const [day, games] of Object.entries(bucket?.juegosPt || {})) {
+    if (!(Number(day) >= from && Number(day) <= to)) continue;
+    for (const [g, ids] of Object.entries(games || {})) for (const [id, level] of Object.entries(ids || {})) if (level === 2 || g === 'copa') (by[CUP_ALIAS[g] || g] ||= new Set()).add(id);
+  }
+  return Object.fromEntries(Object.entries(by).map(([g, s]) => [g, s.size]));
 }
 
 /** Days since the list was written (its `POPULARIDAD_FECHA`), and whether the round should refresh it. */
@@ -88,14 +104,14 @@ export function vence(fecha, hoy = Date.now()) {
  * itself shows what moved. Last week's place is the list games.js held (`viejo`), its count the same
  * four-week window a week earlier (`previo`). `nombre(id)` gives the name the player reads.
  */
-export function informe({ orden, viejo, conteo, previo, nombre = id => id, ahora, antes }) {
+export function informe({ orden, viejo, conteo, previo, personas = {}, nombre = id => id, ahora, antes }) {
   const sube = (i, was) => was < 0 ? '🆕' : was > i ? `⬆️ ${was - i}` : was < i ? `⬇️ ${i - was}` : '=';
   const filas = orden.map((id, i) => {
     const was = viejo.indexOf(id);
-    return `| ${i + 1} | ${nombre(id)} | ${conteo[id] || 0} | ${was < 0 ? '—' : was + 1} | ${previo[id] || 0} | ${sube(i, was)} |`;
+    return `| ${i + 1} | ${nombre(id)} | ${personas[id] || 0} | ${conteo[id] || 0} | ${was < 0 ? '—' : was + 1} | ${previo[id] || 0} | ${sube(i, was)} |`;
   });
-  return [`Games finished in four weeks: **this week** ${ahora}, **last week** ${antes}.`, '',
-    '| This week | Game | Finished | Last week | Finished | Move |', '|---:|---|---:|---:|---:|:---:|', ...filas].join('\n') + '\n';
+  return [`People who finished it, then games finished, in four weeks (D-649): **this week** ${ahora}, **last week** ${antes}.`, '',
+    '| This week | Game | People | Finished | Last week | Finished | Move |', '|---:|---|---:|---:|---:|---:|:---:|', ...filas].join('\n') + '\n';
 }
 
 /** games.js with the two generated lines rewritten. Throws if either line is not where it should be. */
@@ -136,7 +152,7 @@ async function contar() {
   const range = ventana();
   const prev = { from: range.from - EVERY, to: range.to - EVERY };
   const [days, torneos] = await Promise.all([leer('stats/prod/days', { orderBy: '$key', startAt: String(prev.from) }), leer('torneos')]);
-  return { range, prev, conteo: await contarDe(days, torneos, range), previo: await contarDe(days, torneos, prev) };
+  return { range, prev, conteo: await contarDe(days, torneos, range), personas: people(days, range), previo: await contarDe(days, torneos, prev) };
 }
 
 async function main([command, ...rest]) {
@@ -145,19 +161,19 @@ async function main([command, ...rest]) {
   const { POPULARIDAD, POPULARIDAD_FECHA, ALL_GAMES } = await import('../../public/assets/js/games.js');
   const ofrecidos = ALL_GAMES.filter(g => !g.labs).map(g => g.id);
   const { dias, toca } = vence(POPULARIDAD_FECHA);
-  const { range, prev, conteo, previo } = await contar();
-  const orden = nuevoOrden(conteo, ofrecidos, POPULARIDAD);
+  const { range, prev, conteo, previo, personas } = await contar();
+  const orden = nuevoOrden(conteo, ofrecidos, POPULARIDAD, personas);
   const fecha = d => new Date(d * DAY).toISOString().slice(0, 10);
   if (rest.includes('--report')) {
     if (!report) throw new Error('--report needs a file');
     const nombres = Object.fromEntries(ALL_GAMES.map(g => [g.id, g.name?.es || g.id]));
-    writeFileSync(report, informe({ orden, viejo: POPULARIDAD, conteo, previo, nombre: id => nombres[id] || id,
+    writeFileSync(report, informe({ orden, viejo: POPULARIDAD, conteo, previo, personas, nombre: id => nombres[id] || id,
       ahora: `${fecha(range.from)} to ${fecha(range.to)}`, antes: `${fecha(prev.from)} to ${fecha(prev.to)}` }));
   }
   console.log(`Games finished, ${fecha(range.from)} to ${fecha(range.to)} (UTC days). The list is from ${POPULARIDAD_FECHA}, ${dias} day(s) ago${toca ? ': due' : ''}.`);
   orden.forEach((id, i) => {
     const was = POPULARIDAD.indexOf(id);
-    console.log(`${String(i + 1).padStart(2)}. ${id} — ${conteo[id] || 0}${was === i ? '' : was < 0 ? ' · new in the list' : ` · was ${was + 1}`}`);
+    console.log(`${String(i + 1).padStart(2)}. ${id} — ${personas[id] || 0} people, ${conteo[id] || 0} finished${was === i ? '' : was < 0 ? ' · new in the list' : ` · was ${was + 1}`}`);
   });
   const igual = orden.join() === POPULARIDAD.join();
   if (command === 'check') return console.log(igual ? 'Same order: nothing to refresh.' : toca ? 'The order changed: run update in the round\'s PR.' : 'The order changed, but the list is less than a week old.');

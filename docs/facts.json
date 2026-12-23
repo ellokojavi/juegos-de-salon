@@ -1880,6 +1880,7 @@
     "public/assets/js/icon-flip.test.mjs",
     "public/assets/js/instalable.test.mjs",
     "public/assets/js/instalar.test.mjs",
+    "public/assets/js/issue-2413.test.mjs",
     "public/assets/js/keyboard.test.mjs",
     "public/assets/js/lab-access.test.mjs",
     "public/assets/js/labs-puerta.test.mjs",

@@ -8,7 +8,8 @@
  *
  *   (envs: `prod` the live site, `dev` tests, previews and the home network (`envOf`), and
  *   `owner` a live browser the owner marked as not counted from the panel (`envFor`, D-471), and
- *   `labs` the live site's `/labs/` pages, kept out of the panel's numbers (D-584))
+ *   `labs` the live site's `/labs/` pages, kept out of the panel's numbers (D-584), and `bots` whoever says
+ *   it is a robot there (D-649))
  *
  *   rooms/<CÓDIGO>: { game, at, v, players: { A: 'Javi' },     solo dos celulares: la sala ya
  *                     co: { A: 'CL' }, end: { winner, name, at } }  tiene esos nombres, y al
@@ -73,7 +74,7 @@ import { screenBand } from '../screen-bands.js';
 import { noteHour, noteRun, noteMark } from '../play-hours.js';
 
 // 'lab' salió con el laboratorio (D-67); queda en el panel para leer lo que quedó guardado
-export const ENVS = ['prod', 'dev', 'owner', 'labs'];
+export const ENVS = ['prod', 'dev', 'owner', 'labs', 'bots'];
 
 /**
  * A browser the owner marked from the panel as not counted (D-471): its play and visits on the
@@ -93,9 +94,11 @@ export const isLabsPath = pathname => /^\/labs(\/|$)/.test(String(pathname || ''
  * The environment this browser writes to: `envOf`, with the live site's `/labs/` pages as `labs`
  * (D-584) and a not-counted browser's live visits as `owner` (D-471).
  */
-export const envFor = (loc, storage) => {
+export const envFor = (loc, storage, nav = globalThis.navigator) => {
   const e = envOf(loc || {});
   if (e !== 'prod') return e;
+  // A robot's visit is not a person's (D-649): kept apart, so every number of Live is people
+  if (esRobot(nav)) return 'bots';
   if (isLabsPath(loc?.pathname)) return 'labs';
   return notCounted(storage) ? 'owner' : e;
 };
@@ -223,7 +226,7 @@ export function fingerprint({ storage = globalThis.localStorage, loc = globalThi
   let tz = '';
   try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (_) { /* nada */ }
   return {
-    env: envFor(loc, storage),
+    env: envFor(loc, storage, nav),
     v: versionOf(releaseOf(doc)),
     tz: tzKey(tz),
     co: countryOf({ tz, lang: nav?.language }),
@@ -237,9 +240,10 @@ export function fingerprint({ storage = globalThis.localStorage, loc = globalThi
 /**
  * Does this browser say it is a robot? The automation flag (`navigator.webdriver`, set by test and
  * scraping tools) or a crawler's own name in its user agent. A robot that hides both passes as a
- * person; the panel marks the rest with 🤖 next to the name and flag, it does not drop them.
+ * person. Its signals go to `stats/bots` (`envFor`, D-649). Only a program's own name counts: Telegram's and Discord's
+ * in-app browsers carry the app's name and are people (their link previews say `…bot`), and WhatsApp's preview starts with it.
  */
-export const BOT_UA = /bot\b|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|whatsapp|telegram|discord|embedly|bingpreview|phantom|puppeteer|playwright|selenium/i;
+export const BOT_UA = /bot\b|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|^whatsapp|embedly|phantomjs|puppeteer|playwright|selenium/i;
 export const esRobot = nav => !!nav?.webdriver || BOT_UA.test(String(nav?.userAgent || ''));
 
 /**
@@ -557,7 +561,8 @@ let anterior = null;
 export const esOtraVez = (prev, game) => !!(prev && game && prev.game === game && prev.finished);
 export function trackStart(info) {
   // A back swipe mid-game asks before leaving (D-432); a replay arms it again
-  try { backGuard().arm(); } catch (_) { /* the guard never stops the signal */ }
+  // (`guard: false`: a game that arms its own, Tembleque)
+  try { if (info?.guard !== false) backGuard().arm(); } catch (_) { /* the guard never stops the signal */ }
   try {
     const s = stats();
     if (pararVivo) { pararVivo(); pararVivo = null; }
