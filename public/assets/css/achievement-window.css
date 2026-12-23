@@ -36,12 +36,21 @@
 .aw-abierta .aw-cara { animation: none; }
 .aw-abierta .aw-tarjeta::after { animation-delay: 0.6s; }
 .aw-abierta .aw-medalla { animation: aw-tiembla 0.45s ease-in-out 0.25s 1, aw-flota 3s ease-in-out 1.2s infinite; }
+/* A cup's prize (cup-prize.js): 3, 2, 1 as the year's last seconds, then a bigger medal with the year on its ribbon */
+.cp-cuenta { position: fixed; inset: 0; z-index: 1001; display: grid; place-items: center; background: var(--bg1); cursor: pointer; }
+.cp-cuenta b { font: 400 min(62vw, 20rem)/1 var(--font-display); color: var(--yellow); text-shadow: 0 0 60px rgb(var(--yellow-rgb) / 0.6); animation: cp-late 0.75s ease-out both; }
+@keyframes cp-late { from { transform: scale(1.7); opacity: 0; } 25% { opacity: 1; } 80% { opacity: 1; } to { transform: scale(0.7); opacity: 0; } }
+.cp-premio .aw-medalla { width: 156px; height: 156px; }
+.cp-premio .me-tarjeta { margin-top: calc(var(--s-32) * 3.5); }
+.cp-premio .aw-titulo { font-size: clamp(1.7rem, 8vw, 2.2rem); }
 /* The demo's picker (?achievement=demo), under the window */
 .aw-demo { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1001; display: flex; flex-wrap: wrap; gap: var(--s-6); justify-content: center;
   padding: var(--s-8) var(--s-8) calc(var(--s-8) + var(--safe-bottom, 0px)); background: rgb(var(--bg2-rgb) / 0.95); }
 .aw-demo button { min-height: 44px; min-width: 44px; border-radius: var(--r-pill); border: 2px solid var(--glass-border); background: var(--well); color: var(--ink); font: 900 var(--fs-90) var(--font-body); padding: 0 var(--s-12); }
 .aw-demo button.on { background: var(--yellow); color: var(--ink-on-yellow); border-color: var(--yellow); }
 @media (max-height: 700px) {
+  .cp-premio .aw-medalla { width: 124px; height: 124px; }
+  .cp-premio .me-tarjeta { margin-top: calc(var(--s-32) * 2.6); }
   .aw-medalla { width: 96px; height: 96px; margin-top: calc(var(--s-32) * -2.1); }
 }
 @media (prefers-reduced-motion: reduce) {

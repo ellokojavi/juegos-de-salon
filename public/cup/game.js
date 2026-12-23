@@ -1445,7 +1445,12 @@ function podio() {
   const filas = tabla(Lc, S.yo, Lc.meta.end);
   const top = filas.slice(0, 3);
   const titulo = m.campeon?.length === 1 ? fmt(T.podiumTitle, { name: m.campeon[0].name }) : T.podiumTie;
-  if (!celebrado) { celebrado = true; setTimeout(() => { confetti(); SFX.win(); }, 300); }
+  if (!celebrado) {
+    celebrado = true; setTimeout(() => { confetti(); SFX.win(); }, 300);
+    // The champion of a cup with a prize gets it here, unless the home page already handed it over (cup-prize.js)
+    const yo = filas.find(f => f.pid === S.yo);
+    if (!PRUEBA && yo?.lugar === 1) setTimeout(() => import('../assets/js/cup-prize.js').then(m => m.celebratePrize({ code: S.code, place: 1, players: filas.length, lang: LANG, onBoard: true })).catch(() => {}), 1200);
+  }
   const medalla = (rotulo, lista, extra = '') => (lista?.length ? el('div', { class: 'medalla' }, el('b', {}, rotulo), el('span', {}, lista.map(f => f.name).join(', ') + extra)) : null);
   return el('div', { class: 'panel podio' },
     el('h2', { class: 'display display--md center' }, titulo),

@@ -36,6 +36,8 @@
 @keyframes globo-aparece { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .globo-aparece { animation: none; } }
 .intro-hero h1, .intro-hero h2 { margin: var(--s-4) 0 var(--s-6); overflow-wrap: anywhere; }
+/* The open cup's prize (join.js): one line where it fits, so the form stays near the fold (U-39) */
+#open-prize { margin: 0; font-size: var(--fs-90); }
 
 /* Formularios */
 /* The fields are the shell's (.field, base.css); the admin's small input beside its buttons is the cup's */
