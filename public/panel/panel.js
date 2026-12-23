@@ -1729,7 +1729,7 @@ function vistaResumen(now) {
       tarjeta('individuales', pd.individual.total, 'games', vs(pd.individual.total, pda.individual.total), 'One a Day included'),
       tarjeta('torneo', rc.jugadas, 'games played', vs(rc.jugadas, rca.jugadas), `participation ${pctTxt(pct(rc.participacion))}`),
       tarjeta('unoaldia', uad.partidas, 'games', vs(uad.partidas, uada.partidas), `back the next day ${pctTxt(uad.d1)}`),
-      tarjeta('usuarios', u.diario || '—', 'visited per day', u.diario ? vs(u.diario, ua.diario) : undefined, u.pegajosidad === null ? '' : `stickiness ${u.pegajosidad}%`),
+      tarjeta('usuarios', u.juegan.diario || '—', 'played per day', u.juegan.diario ? vs(u.juegan.diario, ua.juegan.diario) : undefined, u.pegajosidad === null ? '' : `stickiness ${u.pegajosidad}%`),
       tarjeta('trafico', t.visitas, 'visits', vs(t.visitas, ta.visitas), `${pctTxt(pctDe(t.juegan, t.visitas))} go on to play · ${n(sg.compartidos)} shares`),
       tarjeta('salud', pctTxt(fallas), 'loads with failures', fallas === null || fallasA === null ? undefined : fallas - fallasA, h.total.arranque ? `⛔ ${n(h.total.arranque)} did not start` : 'all started', true),
     ),
