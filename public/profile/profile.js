@@ -25,6 +25,7 @@ import { BADGES, GROUPS, DUELS_FLAG, earned, lastOnDay, withAnnounced } from './
 import { TEXTS } from './texts.js';
 import { hasDetail, detailOf } from './badge-details.js';
 import { tableOf } from '../assets/js/player-peek.js';
+import { PRIZE_FLAG, prizesOf } from '../assets/js/cup-prize.js';
 import { phoneFacts, LOCAL_BADGES } from '../assets/js/phone-facts.js';
 import { announced } from '../assets/js/secret-achievements.js';
 import { syncTold, pushTold } from '../assets/js/told-sync.js';
@@ -60,7 +61,7 @@ const writeSeen = (jid, v) => {
 
 /**
  * What the profile had shown when this page opened, by player: a badge is new against it for the whole visit, so its
- * «¡Nueva!» survives the page's three draws (the phone's facts, the server's, the places) and a redraw. `first`: the
+ * «¡Nuevo!» survives the page's three draws (the phone's facts, the server's, the places) and a redraw. `first`: the
  * profile never drew this player's badges here (then every earned one is new, without the reveal below).
  */
 const atLoad = new Map();
@@ -97,7 +98,7 @@ function revealDemo(list, when) {
 
 /**
  * The reveal of a badge new since the last visit (the owner, 2026-11-22): its medal turns from grey to its metal
- * with a flash, once, then keeps its «¡Nueva!» glow for the visit. Each badge's start is kept, so a redraw in the
+ * with a flash, once, then keeps its «¡Nuevo!» glow for the visit. Each badge's start is kept, so a redraw in the
  * middle carries on where it was (a negative delay) instead of starting over. The first visit has no reveal:
  * everything there is new.
  */
@@ -182,6 +183,7 @@ async function playerFacts(J, yo) {
   f.cupList = cups;
   const mine = medallero(podios).find(x => x.jid === yo.jid);
   f.medals = { gold: mine?.oro || 0, silver: mine?.plata || 0, bronze: mine?.bronce || 0 };
+  f.prizes = prizesOf(yo.jid);
   f.podiumsByCode = podios || {};
   f.podiums = Object.entries(podios || {}).flatMap(([code, c]) => Object.values(c?.p || {}).filter(x => x.j === yo.jid).map(x => ({ code, name: c.name, end: c.end || 0, l: x.l }))).sort((a, b) => b.end - a.end);
   // Finished months of Uno al día points: the player's place when on the podium
@@ -725,11 +727,12 @@ export async function drawProfile(root, { sub }) {
     if (!yo) return drawGuest(root);
     // First what the phone knows, at once; then the server's facts and places, as they arrive
     const tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'badges';
-    let f = { ...localFacts(), byGame: [] };
+    let f = { ...localFacts(), byGame: [], prizes: prizesOf(yo.jid) };
     // A window only once every fact is in: the first look must note what the server knows too (💎, 🎂)
     // The duels' badges, with the record and the way to /duels/, only while the duels are on (lab flag rivals)
-    // The account's told achievements first, so one told on another phone is not «¡Nueva!» here (told-sync.js)
-    const [duelsOn] = await Promise.all([flag(DUELS_FLAG).catch(() => false), syncTold()]);
+    // The account's told achievements first, so one told on another phone is not «¡Nuevo!» here (told-sync.js)
+    // A cup's prize is on offer behind its flag; earned, it always shows (cup-prize.js). lab: #seccion-year-cup-prize
+    const [duelsOn, , prizeOn] = await Promise.all([flag(DUELS_FLAG).catch(() => false), syncTold(), flag(PRIZE_FLAG).catch(() => false)]);
     if (mine !== turn) return;
     let duelList = null, DU = null, duelF = null;
     const duelsExtra = () => {
@@ -740,7 +743,7 @@ export async function drawProfile(root, { sub }) {
         foot: el('a', { class: 'btn btn--ghost btn--sm pf-duels-go', id: 'pf-duels-go', href: DU.hrefDuelos(), onClick: tap }, T.duelsGo) };
     };
     const paint = (final = false) => {
-      const list = badgeState(duelF ? { ...f, duels: duelF } : f, yo.jid).filter(b => duelsOn || b.group !== 'duels');
+      const list = badgeState(duelF ? { ...f, duels: duelF } : f, yo.jid).filter(b => (duelsOn || b.group !== 'duels') && (prizeOn || !b.prize || b.got));
       if (final) celebrateHere(list).catch(() => {});
       return list;
     };

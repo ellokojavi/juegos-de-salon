@@ -187,3 +187,4 @@ traffic, and the splash in 📣 Campaigns.
 - **2026-12-22, open to everyone:** the owner asked for one cup anybody can join; it became the campaign and the group link stayed as the second option.
 - **2026-12-22, the site invites:** the five places and the splash's own check, at the owner's request.
 - **2026-12-22, created:** the owner created the open cup, «Copa Año Nuevo Juegos de Salón», with 🐤 Aletazo on the 29th; the clip, the images, the messages and the group link follow it. The invitations and the splash are on, and start by themselves at noon on the 25th in Chile (the owner's hour: right after Christmas morning).
+- **2026-12-23, a prize:** the champion gets a one-of-a-kind achievement, «Campeón de Año Nuevo», with its own window (the owner's ask; flag `year-cup-prize`).

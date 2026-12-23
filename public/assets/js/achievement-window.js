@@ -78,7 +78,7 @@ const fmt = (s, v) => s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m));
 const METAL = { gold: 1, silver: 2, bronze: 3 };
 
 /** The achievement's medal in SVG: the month-end's round metal with its emoji on the face, no ribbon (the owner, 2026-11-22). */
-function medal(face) {
+function medal(face, engraved = '') {
   return `<svg class="aw-medalla" viewBox="0 0 120 120" aria-hidden="true">
     <defs><linearGradient id="aw-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--m1)"/><stop offset=".55" stop-color="var(--m2)"/><stop offset="1" stop-color="var(--m3)"/></linearGradient>
     <clipPath id="aw-c"><circle cx="60" cy="60" r="52"/></clipPath></defs>
@@ -86,6 +86,7 @@ function medal(face) {
       <circle cx="60" cy="60" r="58" fill="var(--m3)"/><circle cx="60" cy="60" r="52" fill="url(#aw-g)"/>
       <circle cx="60" cy="60" r="40" fill="none" stroke="var(--m3)" stroke-width="2" stroke-dasharray="3 4" opacity=".6"/>
       <text class="aw-emoji" x="60" y="77" text-anchor="middle" font-size="50">${face}</text>
+      ${engraved}
       <g clip-path="url(#aw-c)"><rect class="me-brillo" x="30" y="-2" width="22" height="130" fill="#fff" opacity=".45" transform="skewX(-20)"/></g>
       <g class="aw-dorso"><circle cx="60" cy="60" r="58" fill="#2a0a4a"/><circle cx="60" cy="60" r="50" fill="#3d1466" stroke="#ff2e88" stroke-width="3" stroke-dasharray="6 5"/><text x="60" y="80" text-anchor="middle" font-family="Bangers, Impact, sans-serif" font-size="60" fill="#ffd23f">?</text></g>
     </g>
@@ -124,23 +125,25 @@ export function confettiBurst(cv, x, y) {
 /**
  * Opens the window for `badge` (`{ id, tier, icon, name, text? }`). `secret`: `{ n, total }` for a secret one, or
  * null for any other badge: its medal shows at once, its line is `text`, no count. Resolves with 'go' or 'close'.
+ * `kicker`, `goText`, `laterText` (its button then resolves 'later'), `engraved` (SVG over the medal) and `cls`: a cup's
+ * prize dresses the window with them (cup-prize.js).
  * `profileHref`: where «Ver mis logros» goes.
  */
-export function showAchievement(badge, { lang = 'es', secret = { n: 1, total: 8 }, profileHref = new URL('profile/#badges', ROOT).href, extra = null } = {}) {
+export function showAchievement(badge, { lang = 'es', secret = { n: 1, total: 8 }, profileHref = new URL('profile/#badges', ROOT).href, extra = null, kicker = null, goText = null, laterText = null, engraved = '', cls = '' } = {}) {
   if (document.querySelector('.splash-capa')) return Promise.resolve('close');
   for (const [id, url] of [['month-end-css', new URL('assets/css/month-end.css', ROOT)], ['achievement-css', new URL('assets/css/achievement-window.css', ROOT)]]) {
     if (!document.getElementById(id)) document.head.append(Object.assign(document.createElement('link'), { id, rel: 'stylesheet', href: url.href }));
   }
   const T = TEXTS[lang] || TEXTS.es;
   const layer = document.createElement('div');
-  layer.className = `splash-capa me-capa me-p${METAL[badge.tier] || 1} aw-capa${secret ? '' : ' aw-abierta'}`;
+  layer.className = `splash-capa me-capa me-p${METAL[badge.tier] || 1} aw-capa${secret ? '' : ' aw-abierta'}${cls ? ` ${cls}` : ''}`;
   const el = (tag, cls, text) => { const n = document.createElement(tag); n.className = cls; if (text != null) n.textContent = text; return n; };
   const card = el('section', 'me-tarjeta aw-tarjeta');
   card.setAttribute('role', 'dialog');
   card.setAttribute('aria-modal', 'true');
   card.setAttribute('aria-labelledby', 'aw-titulo');
-  card.insertAdjacentHTML('beforeend', medal(badge.icon));
-  card.append(el('div', 'me-kicker', secret ? T.kicker : T.kickerBadge));
+  card.insertAdjacentHTML('beforeend', medal(badge.icon, engraved));
+  card.append(el('div', 'me-kicker', kicker || (secret ? T.kicker : T.kickerBadge)));
   const h = el('h2', 'me-titulo aw-titulo', badge.name);
   h.id = 'aw-titulo';
   card.append(h, el('p', 'me-linea', T.msg[badge.id] || badge.text || ''));
@@ -151,9 +154,9 @@ export function showAchievement(badge, { lang = 'es', secret = { n: 1, total: 8 
     for (let i = 0; i < secret.total; i++) dots.append(el('i', i < secret.n ? (i === secret.n - 1 ? 'on nuevo' : 'on') : ''));
     count.append(dots);
   }
-  const go = el('a', 'btn btn--yellow me-jugar', T.go);
+  const go = el('a', 'btn btn--yellow me-jugar', goText || T.go);
   go.href = profileHref;
-  const later = el('button', 'me-tabla', T.later);
+  const later = el('button', 'me-tabla', laterText || T.later);
   later.type = 'button';
   const x = el('button', 'me-x', '✕');
   x.type = 'button';
@@ -190,7 +193,7 @@ export function showAchievement(badge, { lang = 'es', secret = { n: 1, total: 8 
     const onKey = e => { if (e.key === 'Escape') close('close'); };
     document.addEventListener('keydown', onKey);
     x.addEventListener('click', () => close('close'));
-    later.addEventListener('click', () => close('close'));
+    later.addEventListener('click', () => close(laterText ? 'later' : 'close'));
     go.addEventListener('click', () => {
       usage(m => { if (!m.isProfilePath()) m.markVia('window'); m.trackProfile(['aw-go']); });
       res('go');

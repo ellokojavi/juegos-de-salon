@@ -251,7 +251,7 @@ export function seasonView({ month, recap }, lang) {
  * others. Born to open a cup's recap to everyone while the window was in the lab; since it left the lab
  * (2026-10-23) only the order remains. By code; a cup told and gone may stay listed.
  */
-export const OPEN_CUPS = ['QNPFM']; // Thursday Guys #4, ends 2026-10-23
+export const OPEN_CUPS = ['QNPFM', 'GCKXJ']; // Thursday Guys #4, ends 2026-10-23; the open New Year's cup, ends 2026-12-31
 
 /** How long the hidden frame may take to read the cup and answer, before the home page gives up. */
 const FRAME_MS = 10000;
@@ -308,6 +308,14 @@ export async function startRecap({ lang = 'es', search = globalThis.location?.se
       showSeason(found, lang, season, null, { demo: true, days: 29 });
       return true;
     }
+    // The prize of the New Year's cup, as its champion will see it: for a lab key, nothing recorded
+    if (mode === 'prize-demo') {
+      const { labAccess } = await import('./lab-access.js');
+      if (!(await labAccess())) return false;
+      const m = await import('./cup-prize.js');
+      m.showPrize(Object.values(m.PRIZES)[0], { lang, players: 18 });
+      return true;
+    }
     const due = mode ? null : dueCup();
     const cupDue = mode === 'demo' || !!due;
     const seasonDue = mode === 'season-demo' || (!mode && !!season.dueSeason());
@@ -316,6 +324,11 @@ export async function startRecap({ lang = 'es', search = globalThis.location?.se
     if (cupDue) {
       const found = await askFrame(mode === 'demo');
       if (found?.recap) {
+        // The champion of a cup with a prize gets it instead of the table (cup-prize.js, flag year-cup-prize); the cup keeps the table
+        if (!mode && await import('./cup-prize.js').then(m => m.celebratePrize({ code: found.code, place: found.recap.me?.lugar, players: found.recap.rows.length, lang })).catch(() => false)) {
+          markCupSeen(found.code);
+          return true;
+        }
         showRecap(cupView(found, lang), { lang, onLeave: mode ? null : () => markCupSeen(found.code) });
         return true;
       }
