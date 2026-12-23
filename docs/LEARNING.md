@@ -21,7 +21,7 @@ This programme works on the border between the two halves, with two goals of equ
    (unauthenticated, from the viewer's browser): PRs, decisions and test files show the exact live
    count, not rounded; the written numbers are only the fallback if a
    source does not answer, so refresh them now and then. The *Traction* numbers (games finished,
-   different phones) come from `controls/traction`, which the daily `traction` workflow writes
+   different phones that started a game, robots apart, D-649) come from `controls/traction`, which the daily `traction` workflow writes
    with the panel's own functions (`tools/firebase/traction.mjs`, D-554). Its gameplay clips
    (`public/making-of/clips/`) are recorded by `node tools/generators/making-of-clips.mjs`. Its lab screenshots (`public/making-of/img/labs.jpg`, `tester-tab.jpg`,
    `lab-home.jpg`) are taken by hand, not generated: `tools/e2e/cdp.mjs` at 390 px on the lab, with the
