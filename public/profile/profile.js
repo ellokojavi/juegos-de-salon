@@ -61,7 +61,7 @@ const writeSeen = (jid, v) => {
 
 /**
  * What the profile had shown when this page opened, by player: a badge is new against it for the whole visit, so its
- * «¡Nueva!» survives the page's three draws (the phone's facts, the server's, the places) and a redraw. `first`: the
+ * «¡Nuevo!» survives the page's three draws (the phone's facts, the server's, the places) and a redraw. `first`: the
  * profile never drew this player's badges here (then every earned one is new, without the reveal below).
  */
 const atLoad = new Map();
@@ -98,7 +98,7 @@ function revealDemo(list, when) {
 
 /**
  * The reveal of a badge new since the last visit (the owner, 2026-11-22): its medal turns from grey to its metal
- * with a flash, once, then keeps its «¡Nueva!» glow for the visit. Each badge's start is kept, so a redraw in the
+ * with a flash, once, then keeps its «¡Nuevo!» glow for the visit. Each badge's start is kept, so a redraw in the
  * middle carries on where it was (a negative delay) instead of starting over. The first visit has no reveal:
  * everything there is new.
  */
@@ -730,7 +730,7 @@ export async function drawProfile(root, { sub }) {
     let f = { ...localFacts(), byGame: [], prizes: prizesOf(yo.jid) };
     // A window only once every fact is in: the first look must note what the server knows too (💎, 🎂)
     // The duels' badges, with the record and the way to /duels/, only while the duels are on (lab flag rivals)
-    // The account's told achievements first, so one told on another phone is not «¡Nueva!» here (told-sync.js)
+    // The account's told achievements first, so one told on another phone is not «¡Nuevo!» here (told-sync.js)
     // A cup's prize is on offer behind its flag; earned, it always shows (cup-prize.js). lab: #seccion-year-cup-prize
     const [duelsOn, , prizeOn] = await Promise.all([flag(DUELS_FLAG).catch(() => false), syncTold(), flag(PRIZE_FLAG).catch(() => false)]);
     if (mine !== turn) return;

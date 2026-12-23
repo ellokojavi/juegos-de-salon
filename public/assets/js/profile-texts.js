@@ -54,7 +54,7 @@ export const TEXTS = {
     cupGo: '🏆 Ir a tus copas',
     groupGames: '🎮 Juegos',
     groupOf: '{n} de {total}',
-    isNew: '¡Nueva!',
+    isNew: '¡Nuevo!',
     secretName: 'Secreta',
     secretDesc: 'Descúbrela jugando',
     guestBadges: '🎖️ Logros de este celular',
