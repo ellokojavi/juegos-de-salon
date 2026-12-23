@@ -158,8 +158,8 @@ export function trend({ days = {}, torneos = {}, flags = {} } = {}, w, { actual 
     const salas = Object.values(embudoSalas(days, col)).reduce((k, g) => k + g.terminadas, 0);
     return {
       terminadas: f.terminadas + salas + rc.jugadas, empezadas: pd.grupo.total + pd.individual.total + rc.jugadas,
-      ...(medido(col, 'activos') === null ? { activos: null, diarios: null, porActivo: null } : (u => ({
-        activos: u.rango, diarios: u.diario,
+      ...(medido(col, 'activos') === null ? { juegan: null, activos: null, diarios: null, porActivo: null } : (u => ({
+        juegan: u.juegan.rango, activos: u.rango, diarios: u.diario,
         // Games started per browser active in the range: how much each one plays
         porActivo: u.rango ? Math.round(((pd.grupo.total + pd.individual.total + rc.jugadas) / u.rango) * 10) / 10 : null,
       }))(usuarios(days, col))),
@@ -170,7 +170,7 @@ export function trend({ days = {}, torneos = {}, flags = {} } = {}, w, { actual 
         : { bienvenidos: null, bienvenidosFin: null }),
     };
   });
-  const metricas = [['Games finished', 'terminadas'], ['Games started', 'empezadas'], ['Active browsers', 'activos'], ['Daily active browsers (average)', 'diarios'], ['Games started per active browser', 'porActivo'], ['Visits', 'visitas'], ['👋 New players welcomed', 'bienvenidos'], ['👋 Games finished from the welcome', 'bienvenidosFin']].map(([nombre, m]) => ({
+  const metricas = [['People who played', 'juegan'], ['Games finished', 'terminadas'], ['Games started', 'empezadas'], ['Browsers that visited', 'activos'], ['Browsers that visited per day (average)', 'diarios'], ['Games started per browser that visited', 'porActivo'], ['Visits', 'visitas'], ['👋 New players welcomed', 'bienvenidos'], ['👋 Games finished from the welcome', 'bienvenidosFin']].map(([nombre, m]) => ({
     nombre, valores: filas.map(x => x[m]), decimales: m === 'porActivo', cambio: filas[k][m] === null || filas[k + 1][m] === null || !filas[k + 1][m] ? null : variacion(filas[k][m], filas[k + 1][m]),
   }));
 

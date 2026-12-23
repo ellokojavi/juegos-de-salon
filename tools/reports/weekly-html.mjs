@@ -90,7 +90,7 @@ export function htmlDelInforme(r, { generado = new Date() } = {}) {
 
 <section><h2>Headline</h2>${r.tendencia ? tablasTendencia(r.tendencia) : tablaFilas(r.titular)}</section>
 
-<section><h2>Day by day</h2>${tabla(['Day', 'Group', 'Individual', 'La Copa', 'Active browsers', 'Visits', ''], r.porDia.map(d => [
+<section><h2>Day by day</h2>${tabla(['Day', 'Group', 'Individual', 'La Copa', 'Browsers that visited', 'Visits', ''], r.porDia.map(d => [
   esc(d.dia), num(d.grupo), num(d.individual), num(d.copa), num(d.activos), num(d.visitas),
   `<span class="bar" style="width:${Math.round(((d.grupo + d.individual + d.copa) / maxDia) * 90)}px;background:linear-gradient(90deg,#2ec4b6,#f2b134,#e0457b)"></span>`]))}</section>
 

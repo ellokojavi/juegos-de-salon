@@ -34,7 +34,8 @@ test('the numbers of the week against the one before', () => {
   const t = Object.fromEntries(r.titular.map(f => [f.nombre, f]));
   assert.deepEqual([t['Games finished (main metric)'].ahora, t['Games finished (main metric)'].antes, t['Games finished (main metric)'].cambio], [3, 1, 200]);
   assert.equal(t.Visits.cambio, 100);
-  assert.equal(t['Active browsers in the week'].ahora, 2);
+  assert.equal(t['Browsers that visited'].ahora, 2);
+  assert.ok(t['People who played'].ahora <= t['Browsers that visited'].ahora, 'who played is among who came (D-649)');
   assert.equal(r.trafico.juegan, 40);
   assert.equal(r.eventos.reportes, 1);
   assert.equal(r.porDia.length, 7);
@@ -79,9 +80,9 @@ test('the trend: five weeks and three months, games finished, versions merged, l
   assert.deepEqual([tango.valores[0], tango.valores[1], tango.cambio], [3, 4, -25], 'games finished, not started (5 started)');
   assert.equal(t.juegos.find(g => /Generala/.test(g.juego)), undefined, 'started 8 times, none finished: not in the top 10');
   assert.equal(tango.valores[2], null, 'n/a before the game was first seen');
-  assert.equal(t.metricas.find(m => m.nombre === 'Active browsers').valores[1], null, 'n/a before the counter existed');
-  assert.equal(t.metricas.find(m => m.nombre === 'Daily active browsers (average)').valores[0], 1);
-  assert.equal(t.metricas.find(m => m.nombre === 'Games started per active browser').valores[0], 75, 'all 75 games started (as in the headline) by 1 active browser');
+  assert.equal(t.metricas.find(m => m.nombre === 'Browsers that visited').valores[1], null, 'n/a before the counter existed');
+  assert.equal(t.metricas.find(m => m.nombre === 'Browsers that visited per day (average)').valores[0], 1);
+  assert.equal(t.metricas.find(m => m.nombre === 'Games started per browser that visited').valores[0], 75, 'all 75 games started (as in the headline) by 1 active browser');
 });
 
 test('the panel: the week in progress first, partial, every comparison still on the closed week', () => {

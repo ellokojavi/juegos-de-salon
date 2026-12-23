@@ -96,6 +96,8 @@ test('versions on the timeline: when each one first shows up, and old phones do 
 
 test('users (D-349): active, played, new, unique by week and month', () => {
   const u = usuarios(days, { from: 100, to: 101 });
+  // People who played: only the browsers that started a game (D-649)
+  assert.deepEqual(usuarios({ 100: { activos: { aaaaaaaaaa: 2, bbbbbbbbbb: 1 } }, 101: { activos: { aaaaaaaaaa: 2, cccccccccc: 2 } } }, { from: 100, to: 101 }).juegan, { diario: 2, semana: 2, mes: 2, rango: 2 });
   assert.deepEqual(u.porDia, [{ day: 100, activos: 2, jugaron: 1, nuevos: 2 }, { day: 101, activos: 2, jugaron: 1, nuevos: 1 }]);
   assert.equal(u.rango, 3);
   assert.equal(u.diario, 2);

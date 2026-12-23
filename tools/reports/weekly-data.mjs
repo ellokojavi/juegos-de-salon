@@ -101,9 +101,10 @@ export function semana(data, now = Date.now()) {
   return {
     semana: w, anterior: p, tendencia: trend({ days, torneos, flags: data.flags }, w), desde: fechaDia(w.from), hasta: fechaDia(w.to),
     titular: [
+      fila('People who played', u.juegan.rango, up.juegan.rango),
       fila('Games finished (main metric)', norte, norteP),
       fila('Games started', pd.grupo.total + pd.individual.total + rc.jugadas, pp.grupo.total + pp.individual.total + rcp.jugadas),
-      fila('Active browsers in the week', u.rango, up.rango),
+      fila('Browsers that visited', u.rango, up.rango),
       fila('Visits', t.visitas, tp.visitas),
       // Shares left the headline until the counter stops overcounting (the home page's share fires far more than visits)
     ],
@@ -124,7 +125,7 @@ export function semana(data, now = Date.now()) {
     },
     unoAlDia: { filas: [fila('One a Day games started', ua.partidas, uap.partidas), fila('Players with a name', ua.jugadores, uap.jugadores)], d1: ua.d1, d7: ua.d7 },
     usuarios: {
-      filas: [fila('Active per day (average)', u.diario, up.diario), fila('Active in the week', u.rango, up.rango)],
+      filas: [fila('Played in the week', u.juegan.rango, up.juegan.rango), fila('Played per day (average)', u.juegan.diario, up.juegan.diario), fila('Visited in the week', u.rango, up.rango)],
       pegajosidad: u.pegajosidad, nuevos: u.porDia.reduce((k, d) => k + d.nuevos, 0), desde: u.desde,
       vuelta: ordenTramos(s.vuelta), frec: ordenTramos(s.frec),
     },

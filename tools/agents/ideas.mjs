@@ -238,7 +238,7 @@ async function numbers(weeks) {
   const { unoAlDiaDelRango } = await import('../../public/panel/aggregate.js');
   const { resumenCopas, pct: pctCopa } = await import('../../public/panel/copas.js');
   const { POPULARIDAD, POPULARIDAD_FECHA, ALL_GAMES } = await import('../../public/assets/js/games.js');
-  const { ventana, terminadas, terminadasLog, nuevoOrden } = await import('./popularity.mjs');
+  const { ventana, terminadas, terminadasLog, nuevoOrden, people } = await import('./popularity.mjs');
   const ofrecidos = ALL_GAMES.filter(g => !g.labs).map(g => g.id);
   const { token, KEY } = await import('../firebase/firebase-admin.mjs');
   if (!existsSync(KEY)) { console.log(`(no owner's key at ${KEY}: the numbers are skipped; the lab, the requests and the ledger follow)`); return; }
@@ -266,7 +266,8 @@ async function numbers(weeks) {
     // The same count and the same sort as `popularity.mjs check`, so the two never disagree
     const win = ventana(now);
     const conteo = terminadas({ finales: finales(days, win).porJuego, log: terminadasLog(days, win), salas: embudoSalas(days, win), copa: resumenCopas(torneos, win, (win.to + 1) * DAY).porJuego });
-    const orden = nuevoOrden(conteo, ofrecidos, POPULARIDAD);
+    const personas = people(days, win);
+    const orden = nuevoOrden(conteo, ofrecidos, POPULARIDAD, personas);
     const hoy = orden.map(id => ({ id, finished: conteo[id] || 0 }));
     const starts = Object.fromEntries(popularidadHoy({ grupo: pd.grupo, individual: pd.individual, copa: rc }).map(g => [g.id, g.plays]));
     console.log(`(${fecha(win.from)} to ${fecha(win.to)}; the list is from ${POPULARIDAD_FECHA}; starts are from the range above)`);
@@ -305,7 +306,8 @@ async function numbers(weeks) {
     const ua = unoAlDiaDelRango({ days, historia, invitados, rachas }, { from: range.from, to: range.to, hoy: range.to });
     console.log(`Uno al día: ${ua.partidas} games, ${ua.jugadores} players with a name, came back next day ${ua.d1 ?? '—'}%, after 7 days ${ua.d7 ?? '—'}%`);
     const u = usuarios(days, range);
-    console.log(`Users (browsers): ${u.rango} in the range, ${u.diario} per day, last 7 days ${u.semana}, last 30 ${u.mes}, stickiness ${u.pegajosidad ?? '—'}%${u.rango ? '' : ' (counted since v0.178.0, D-349: a range before it has none)'}`);
+    console.log(`People who played (D-649): ${u.juegan.rango} in the range, ${u.juegan.diario} per day, last 7 days ${u.juegan.semana}, last 30 ${u.juegan.mes}`);
+    console.log(`Browsers that visited: ${u.rango} in the range, ${u.diario} per day, last 7 days ${u.semana}, last 30 ${u.mes}, stickiness ${u.pegajosidad ?? '—'}%${u.rango ? '' : ' (counted since v0.178.0, D-349: a range before it has none)'}`);
     const s = senales(days, range);
     console.log(`Shared ${s.compartidos} times: ${Object.entries(s.comparte).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', ') || '—'}${s.compartidos ? '' : ' (counted since v0.178.0, D-348)'}${s.appOmitidos ? ` (${s.appOmitidos} ${SHARES_APP_NOTE})` : ''}`);
   });

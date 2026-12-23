@@ -7,7 +7,7 @@
 import { $, el, vibrate } from '../assets/js/ui.js';
 import { getLang, coverLangToggle, applyStatic, COMMON } from '../assets/js/i18n.js';
 import { SFX, soundToggle, initSound } from '../assets/js/sound.js';
-import { trackVisit } from '../assets/js/transport/stats.js';
+import { trackVisit, trackStart, trackFinish } from '../assets/js/transport/stats.js';
 import { footerInto } from '../assets/js/site-footer.js';
 import { abrirComentario } from '../assets/js/labs-idioma.js';
 import { labAccess } from '../assets/js/lab-access.js';
@@ -237,7 +237,18 @@ function wireMemory() {
   });
 }
 
+/**
+ * Its games counted as every other's (D-210, D-649): it never said it was played, so the panel read zero since its
+ * launch. A round begins with the level's own `wobbles:clear`, after its card, not when the page opens. The Back
+ * guard is the level's own (wireMemory).
+ */
+function wireSignals() {
+  document.addEventListener('wobbles:clear', () => trackStart({ game: GAME_ID, mode: 'solo', players: 1, variant: resultLevel, guard: false }));
+  document.addEventListener('wobbles:over', ({ detail: { score } }) => trackFinish({ detalle: String(Math.max(0, score | 0)) }));
+}
+
 function wireResult() {
+  wireSignals();
   document.addEventListener('wobbles:clear', () => {
     for (const id of ['cAviso', 'cExits', 'cDetail', 'cRank']) byId(id)?.replaceChildren();
   });

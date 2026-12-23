@@ -23,7 +23,7 @@ const clips = "[...document.querySelectorAll('#pic video')].map(v => v.getAttrib
 await sleep(800);
 ok(await b.evaluate(clips) === 'cover/easy.mp4:playing:truetrue cover/hard.mp4:paused:truetrue', `the easy loop plays, muted, and hard waits (${await b.evaluate(clips)})`);
 ok(await b.evaluate("/Fácil/.test(document.getElementById('ranking')?.textContent || '')"), 'the cover shows the easy level\'s table');
-ok((t => t.startsWith('⚖️') && /Empezar$/.test(t))(await b.evaluate("document.getElementById('btn-play').textContent")), 'its button says ⚖️ Empezar, as every cover does');
+ok(await b.until("(t => t.startsWith('⚖️') && /Empezar$/.test(t))(document.getElementById('btn-play').textContent)", 4000), 'its button says ⚖️ Empezar, as every cover does');
 await b.shot('cover-easy');
 const howEasy = await b.evaluate("document.getElementById('how').textContent");
 ok(!/\b[23]D\b/.test(await b.evaluate('document.body.innerText')), 'the cover never says 2D or 3D');
@@ -43,6 +43,7 @@ for (const level of ['easy', 'hard']) {
     ok(await b.evaluate("!!window.__balanza && !document.getElementById('card').hidden"), `${level} ${lang}: the cover card shows`);
     await b.evaluate("document.getElementById('cBtn').click(); 1"); await sleep(600);
     ok(await b.evaluate("window.__balanza.state === 'play' && document.getElementById('card').hidden"), `${level} ${lang}: a round starts`);
+    ok(/wobbles=[12]/.test(await b.evaluate("localStorage.getItem('juegos-de-salon:activo-juegos') || ''")), `${level} ${lang}: and is counted as a game played (D-649)`);
     await b.evaluate('window.__balanza.finish(); 1'); await sleep(300);
     ok(await b.evaluate("window.__balanza.state === 'over' && !document.getElementById('card').hidden"), `${level} ${lang}: it ends on its game-over card`);
     ok(await b.evaluate("!!document.querySelector('#cExits #btn-fin-menu') && !document.querySelector('#btn-fin-lab') && document.querySelectorAll('#cDetail li').length >= 3"), `${level} ${lang}: the result has fin.js's exit to the menu and the breakdown after it (C-19)`);

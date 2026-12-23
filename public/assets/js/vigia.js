@@ -116,10 +116,13 @@
     return false;
   }
 
+  // stats.js's BOT_UA (vigia.test.mjs keeps them equal): a robot's errors are not a player's (D-649)
+  var ROBOT = /bot\b|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|^whatsapp|embedly|phantomjs|puppeteer|playwright|selenium/i;
+
   var V = {
     pagina: pagina(location.pathname),
     // As stats.js's envFor: the live /labs/ pages write to `labs` (D-584), a browser marked in the panel as not counted to `owner`
-    env: (function () { var e = entorno(location.hostname, location.pathname); if (e === 'prod' && /^\/labs(\/|$)/.test(location.pathname)) return 'labs'; try { if (e === 'prod' && localStorage.getItem('juegos-de-salon:not-counted') === '1') return 'owner'; } catch (_) { /* no storage */ } return e; })(),
+    env: (function () { var e = entorno(location.hostname, location.pathname); if (e === 'prod' && (navigator.webdriver || ROBOT.test(navigator.userAgent || ''))) return 'bots'; if (e === 'prod' && /^\/labs(\/|$)/.test(location.pathname)) return 'labs'; try { if (e === 'prod' && localStorage.getItem('juegos-de-salon:not-counted') === '1') return 'owner'; } catch (_) { /* no storage */ } return e; })(),
     nav: navegador(navigator.userAgent),
     fallas: [],          // lo que se mandó en esta carga, para las pruebas (C-14)
     vistos: {},

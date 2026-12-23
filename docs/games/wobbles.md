@@ -109,7 +109,7 @@ None: solo, nothing saved but mute (`balanza-lab:muted`) and, on the hard level,
 ## Archivos
 
 - `public/wobbles/`: the cover (C-2's `index.html`, `rules.js` with its texts, `style.css`, `game.js`
-  with the visit signal, `trackVisit`, D-208, on the cover and on each level, and `game.json`).
+  with the visit signal, `trackVisit`, D-208, on the cover and on each level, and `game.json`). Its games count like every other's since D-649 (`wireSignals`: `trackStart` on the level's `wobbles:clear`, `trackFinish` on `wobbles:over`); before 2026-12-23 it never reported a play.
 - The result's shared blocks for both levels (C-19) are in the cover's `game.js` too, which each level loads:
   a level's classic script says `wobbles:over` (score, time, breakdown) and `wobbles:clear`, and `game.js` adds
   the rankings, the exits and the breakdown. Both levels load `base.css` and `ranking.css` for them.
