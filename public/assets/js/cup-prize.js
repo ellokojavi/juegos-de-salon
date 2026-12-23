@@ -34,9 +34,9 @@ function keepPrize(id) {
 }
 
 export const TEXTS = {
-  es: { name: 'Campeón Año Nuevo', kicker: '🏆 ¡Ganaste la copa!', text: 'Terminaste 1.º entre {n} jugadores en la última copa del año. Este logro no se vuelve a entregar.', go: '🎖️ Ver mi logro', cup: 'Ver el podio y compartir' },
+  es: { name: 'Campeón de Año Nuevo', kicker: '🏆 ¡Ganaste la copa!', text: 'Terminaste 1.º entre {n} jugadores en la última copa del año. Este logro no se vuelve a entregar.', go: '🎖️ Ver mi logro', cup: 'Ver el podio y compartir' },
   en: { name: 'New Year champion', kicker: '🏆 You won the cup!', text: 'You finished 1st of {n} players in the last cup of the year. This achievement will never be given again.', go: '🎖️ See my achievement', cup: 'See the podium and share' },
-  pt: { name: 'Campeão Ano Novo', kicker: '🏆 Você ganhou a copa!', text: 'Você terminou em 1º entre {n} jogadores na última copa do ano. Esta conquista não será entregue de novo.', go: '🎖️ Ver minha conquista', cup: 'Ver o pódio e compartilhar' },
+  pt: { name: 'Campeão de Ano Novo', kicker: '🏆 Você ganhou a copa!', text: 'Você terminou em 1º entre {n} jogadores na última copa do ano. Esta conquista não será entregue de novo.', go: '🎖️ Ver minha conquista', cup: 'Ver o pódio e compartilhar' },
 };
 
 /** The prize due: the cup has one, this player finished 1st, and it was not handed over yet (`told`). Pure. */

@@ -88,7 +88,7 @@ export const FLAGS = {
   'splash-lock': '🎉 Splash: while a news window is chosen and open, the page behind it does not scroll (up, down or sideways) and takes no tap, so nothing breaks the show',
   'install-invite': '📲 Install the app: «Instala Juegos de Salón» in an iridescent card that waits for a first finished game, a ✕ that snoozes 14 then 60 days, an invitation from the top a moment after a game (once a week), iPhone steps that draw Safari\'s buttons with an arrow at its toolbar, and a 📲 tile in the home footer',
   'solo-result-today-card': '📅 A game played on its own: under its result, Uno al día\'s ticket (its card in small, «📅 Uno al día», the month, «▶ Jugar hoy») with a line by the player\'s place in the month, for whoever has not played today\'s Uno al día yet; never in La Copa or in Uno al día itself (#1597)',
-  'year-cup-prize': '🥂 The open New Year\'s cup has a prize: a gold achievement only its champion gets, «Campeón Año Nuevo», on offer in the profile while the cup is on, and a window that hands it over (`/?recap=prize-demo` previews it)',
+  'year-cup-prize': '🥂 The open New Year\'s cup has a prize: a gold achievement only its champion gets, «Campeón de Año Nuevo», on offer in the profile while the cup is on, and a window that hands it over (`/?recap=prize-demo` previews it)',
   'open-cup-invite': '🥂 The open New Year\'s cup: whoever comes in from noon on December 25 to December 30 and is not in it is invited to join, on La Copa\'s card, under a game\'s result, in the first-visit welcome, at La Copa\'s entrance and on another cup\'s board (`?invite=demo` previews it)',
   'lab-ready': '✅ Labs: lab use of each flag is counted, and its card says when it is ready to 🚀 (D-528)',
 };

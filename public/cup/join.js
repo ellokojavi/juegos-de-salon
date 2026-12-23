@@ -24,7 +24,7 @@ export function entrar(ctx, ...args) {
 /** The open cup's prize, said to whoever may win it (assets/js/cup-prize.js, flag year-cup-prize). lab: #seccion-year-cup-prize */
 function openCupPrize(T) {
   const p = el('p', { class: 'lead', id: 'open-prize', hidden: true }, T.openPrize);
-  import('../assets/js/flags.js').then(({ flag }) => flag('year-cup-prize')).then(on => { p.hidden = !on; }).catch(() => {});
+  import('../assets/js/flags.js').then(({ flag, flagGuess }) => { p.hidden = !flagGuess('year-cup-prize'); return flag('year-cup-prize'); }).then(on => { p.hidden = !on; }).catch(() => {});
   return p;
 }
 
