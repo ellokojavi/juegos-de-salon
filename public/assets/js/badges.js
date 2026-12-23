@@ -28,11 +28,14 @@
  *   climbs         how many cups the player won after being last on day 1
  *   duels          { played, won, bestRun, rivals, rivalRun } the player's finished duels (duels.js `duelFacts`),
  *                  and `champs`: how many duels the player won against a game's champion (profile.js `champsOf`)
+ *   podiums        [{ code, l }] the player's own podiums, by cup (the prizes, cup-prize.js)
+ *   prizes         [id] the prizes this phone handed the player (cup-prize.js `prizesOf`)
  *   since          when the player was created (ms)
  *   now            ms
  */
 
 import { LOCAL_SECRETS, NIGHT_GAMES } from './secret-achievements.js';
+import { PRIZES, wonPrize } from './cup-prize.js';
 
 export { NIGHT_GAMES };
 export const GROUPS = ['games', 'daily', 'cup', 'duels'];
@@ -130,6 +133,8 @@ export const BADGES = [
   { id: 'cup-host', group: 'cup', tier: 'silver', icon: '🎤', check: f => progress(f.hosted, 3) },
   { id: 'cup-podium', group: 'cup', tier: 'bronze', icon: '🥉', check: f => { const m = f.medals || {}; const c = n(m.gold) + n(m.silver) + n(m.bronze); return { got: c > 0, count: c }; } },
   { id: 'cup-champion', group: 'cup', tier: 'gold', icon: '🏆', check: f => { const c = n(f.medals?.gold); return { got: c > 0, count: c }; } },
+  // The prize of one cup (cup-prize.js): `until`, when it can no longer be earned
+  ...Object.values(PRIZES).map(p => ({ id: p.id, group: 'cup', tier: 'gold', icon: '🥂', until: p.end, prize: true, check: f => ({ got: wonPrize(p.id, f.podiums) || !!f.prizes?.includes(p.id) }) })),
   { id: 'climber', group: 'cup', tier: 'gold', icon: '🧗', check: f => { const c = n(f.climbs); return { got: c > 0, count: c }; } },
   { id: 'party', group: 'cup', tier: 'silver', icon: '🥟', check: f => progress(cupsInAWeek(f.cupList), PARTY_CUPS) },
   // Games
@@ -179,7 +184,8 @@ export function earned(facts = {}, seen = {}) {
     const fresh = got && !seen[b.id];
     if (fresh) out[b.id] = now;
     return { ...b, got, count: r.count || 0, progress: got ? null : r.progress || null, new: fresh };
-  });
+    // A prize whose cup is over is nobody's goal any more: only its champion keeps seeing it
+  }).filter(b => b.got || !b.until || now <= b.until);
   return { list, seen: out };
 }
 

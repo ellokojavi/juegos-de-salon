@@ -79,5 +79,8 @@
   },
   "open-cup-invite": {
     "state": "off"
+  },
+  "year-cup-prize": {
+    "state": "off"
   }
 }

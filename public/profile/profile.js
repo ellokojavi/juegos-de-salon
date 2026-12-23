@@ -25,6 +25,7 @@ import { BADGES, GROUPS, DUELS_FLAG, earned, lastOnDay, withAnnounced } from './
 import { TEXTS } from './texts.js';
 import { hasDetail, detailOf } from './badge-details.js';
 import { tableOf } from '../assets/js/player-peek.js';
+import { PRIZE_FLAG, prizesOf } from '../assets/js/cup-prize.js';
 import { phoneFacts, LOCAL_BADGES } from '../assets/js/phone-facts.js';
 import { announced } from '../assets/js/secret-achievements.js';
 import { syncTold, pushTold } from '../assets/js/told-sync.js';
@@ -182,6 +183,7 @@ async function playerFacts(J, yo) {
   f.cupList = cups;
   const mine = medallero(podios).find(x => x.jid === yo.jid);
   f.medals = { gold: mine?.oro || 0, silver: mine?.plata || 0, bronze: mine?.bronce || 0 };
+  f.prizes = prizesOf(yo.jid);
   f.podiumsByCode = podios || {};
   f.podiums = Object.entries(podios || {}).flatMap(([code, c]) => Object.values(c?.p || {}).filter(x => x.j === yo.jid).map(x => ({ code, name: c.name, end: c.end || 0, l: x.l }))).sort((a, b) => b.end - a.end);
   // Finished months of Uno al día points: the player's place when on the podium
@@ -725,11 +727,12 @@ export async function drawProfile(root, { sub }) {
     if (!yo) return drawGuest(root);
     // First what the phone knows, at once; then the server's facts and places, as they arrive
     const tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'badges';
-    let f = { ...localFacts(), byGame: [] };
+    let f = { ...localFacts(), byGame: [], prizes: prizesOf(yo.jid) };
     // A window only once every fact is in: the first look must note what the server knows too (💎, 🎂)
     // The duels' badges, with the record and the way to /duels/, only while the duels are on (lab flag rivals)
     // The account's told achievements first, so one told on another phone is not «¡Nueva!» here (told-sync.js)
-    const [duelsOn] = await Promise.all([flag(DUELS_FLAG).catch(() => false), syncTold()]);
+    // A cup's prize is on offer behind its flag; earned, it always shows (cup-prize.js). lab: #seccion-year-cup-prize
+    const [duelsOn, , prizeOn] = await Promise.all([flag(DUELS_FLAG).catch(() => false), syncTold(), flag(PRIZE_FLAG).catch(() => false)]);
     if (mine !== turn) return;
     let duelList = null, DU = null, duelF = null;
     const duelsExtra = () => {
@@ -740,7 +743,7 @@ export async function drawProfile(root, { sub }) {
         foot: el('a', { class: 'btn btn--ghost btn--sm pf-duels-go', id: 'pf-duels-go', href: DU.hrefDuelos(), onClick: tap }, T.duelsGo) };
     };
     const paint = (final = false) => {
-      const list = badgeState(duelF ? { ...f, duels: duelF } : f, yo.jid).filter(b => duelsOn || b.group !== 'duels');
+      const list = badgeState(duelF ? { ...f, duels: duelF } : f, yo.jid).filter(b => (duelsOn || b.group !== 'duels') && (prizeOn || !b.prize || b.got));
       if (final) celebrateHere(list).catch(() => {});
       return list;
     };

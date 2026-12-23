@@ -25,6 +25,7 @@ import { getLang, pickLang } from './i18n.js';
 import { ALL_GAMES, PLAYABLE_GAMES, GAMES, SOLO_TABLES, FIRST_VARIANT_TABLES } from './games.js';
 import { jugador, leerYo } from './jugador.js';
 import { TODOTERRENO, UAD_PUNTOS, SIEMPRE, medallero, bandera } from './records.js';
+import { PRIZES } from './cup-prize.js';
 import { recorrer, fechaLocal } from './uno-al-dia.js';
 import { earned } from './badges.js';
 import { TEXTS } from './profile-texts.js';
@@ -40,7 +41,7 @@ const onProfile = (pathname = globalThis.location?.pathname) => /\/profile\/?(in
 /** The achievements that public data can tell: the rest live on the player's own phone. */
 export const PUBLIC_BADGES = new Set(['streak-10', 'streak-30', 'streak-100', 'month-full', 'month-podium', 'month-champion',
   'cup-podium', 'cup-champion', 'explorer', 'collector', 'plays-100', 'plays-1000', 'specialist', 'regular', 'weekends',
-  'all-rounder', 'one-year']);
+  'all-rounder', 'one-year', ...Object.values(PRIZES).map(p => p.id)]);
 const TIER = { gold: 0, silver: 1, bronze: 2 };
 /** How many medals the sheet shows before «+N». */
 export const SHOWN_BADGES = 8;
@@ -81,6 +82,7 @@ export function peekFacts({ jid, perfil = null, hist = {}, podios = {}, general 
     gamesPlayed: byGame.filter(x => ids.has(x.id)).length,
     gamesTotal: CATALOGUE.length,
     plays: byGame.reduce((s, x) => s + x.n, 0),
+    podiums: Object.entries(podios || {}).flatMap(([code, c]) => Object.values(c?.p || {}).filter(x => x?.j === jid).map(x => ({ code, l: x.l }))),
     medals: { gold: mine?.oro || 0, silver: mine?.plata || 0, bronze: mine?.bronce || 0 },
     allRounder: Number.isInteger(place) && place <= 10 ? place : null,
     months: (months || []).map(m => ({ period: m.period, place: (m.top || []).find(x => x.jid === jid)?.puesto ?? null })),

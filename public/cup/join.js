@@ -21,6 +21,13 @@ export function entrar(ctx, ...args) {
   return pantallaEntrar(...args);
 }
 
+/** The open cup's prize, said to whoever may win it (assets/js/cup-prize.js, flag year-cup-prize). lab: #seccion-year-cup-prize */
+function openCupPrize(T) {
+  const p = el('p', { class: 'lead', id: 'open-prize', hidden: true, style: 'margin:0' }, T.openPrize);
+  import('../assets/js/flags.js').then(({ flag }) => flag('year-cup-prize')).then(on => { p.hidden = !on; }).catch(() => {});
+  return p;
+}
+
 let entrarModo = null;
 
 function pantallaEntrar({ mantener = false, modo } = {}) {
@@ -203,6 +210,7 @@ function pantallaEntrar({ mantener = false, modo } = {}) {
       openCup(meta) ? null : avisoPalabras(meta),  // no game of the open cup has words
       avisoAudiencia(meta),
       openCup(meta) ? el('p', { class: 'muted', id: 'open-cup' }, T.openNote) : null,
+      openCup(meta) ? openCupPrize(T) : null,
       el('div', { style: 'margin-top:6px' }, coverLangToggle())),
     el('div', { class: 'cal-mini' }, calendario(meta).map(j => el('span', { title: JUEGOS_COPA[j].nombre }, gameIcon(JUEGOS_COPA[j])))),
     // Por qué no puede inscribirse: terminó, la cerró el administrador, está llena o ya va en la final
