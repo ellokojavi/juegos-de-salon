@@ -1,0 +1,58 @@
+# 🐍 Snake · Culebrita (lab, in Juegos en prueba)
+
+A player asked for the classic Snake (#2380) and the owner said yes, in Labs, «visualmente atractivo y novedoso en su
+estructura» (2026-12-24, #2382).
+
+## Resumen
+
+- **Where:** `/labs/snake/`, behind the lab's door (D-281, D-395), `noindex`, its card in /labs/'s
+  🎲 Juegos en prueba. Culebrita in es, Snake in en, Cobrinha in pt; id `snake` (C-20). Its facts are in `game.json`.
+- **For whom:** one player, 2 to 5 minutes.
+- **The idea:** in the classic the walls kill you and the body only grows. Here **everything you can crash into, you
+  made**: the board has no walls, and every few fruits the snake sheds a skin that stays, flowers and closes the way.
+  Each run draws its own maze and ends as a garden nobody else has.
+
+## Reglas
+
+- 15 × 18 squares. Every edge leads to the opposite one.
+- A fruit gives 10 points and two squares of body. The first skin takes 4 fruits, each next one more, up to 8 (`needFor`).
+- **The shed** (50 points): the first four squares go on as the snake, the rest stays as a skin. It is **soft** for 9
+  steps (`SOFT`), a way out for a snake that coiled itself in, and waits for the head to be off it; then it flowers and
+  is a wall.
+- **The garden:** when a skin sets, every region it closes off, except the largest and the one with the snake, flowers:
+  5 points a square, once. It is a trade: points now for room later. What was closed in (a fruit, the butterfly) comes out.
+- **The butterfly:** every second skin; it flutters for 70 steps. Caught, it gives 30 points and clears the oldest skin.
+- **Three lives.** Running into a set skin or into itself costs one, and the fruits of that skin; a new short snake comes in
+  where there is most room and waits for the finger. A garden with no room left for a fruit also ends the run.
+- It speeds up with each skin, from 175 to 105 ms a step (`stepMs`).
+- Balance, from the engine's careful player (`engine.test.mjs` prints it): about 12 skins and 2,000 points in under 3 minutes.
+
+## Modos
+
+Solo. The garden of each game is new. The score goes to the game's ranking (table `snake`).
+
+## Flujo
+
+Cover (the garden plays itself on the stage) → play, which waits for the first swipe → result: the picture of the garden
+you left, the verdict by points (400, 1,200, 2,500), the points, and skins, squares and time in one line.
+Swipes are read anywhere on the screen while the finger travels, so a whole path is drawn without lifting it; two
+turns queue for a zigzag. Arrow keys and WASD, P or Esc to pause. Leaving the page pauses.
+
+## Protocolo de mensajes
+
+None: one phone, no room. The state is saved at each fruit, skin, crash and pause (`createSessionStore`, C-6), and a
+resumed game waits in pause.
+
+## Archivos
+
+- `engine.js`: the pure rules, a `step(state, dir)` with its luck in the state, so a seed and its turns replay;
+  `autopilot` plays the cover and the tests. `engine.test.mjs` plays 36 whole games against the invariants.
+- `scene.js`: the drawing, on a canvas, for the board and the cover's stage. Flowers are sprites, one per colour and
+  kind; the ground and the set skins are drawn once and again only when they change. Under reduced motion there are no
+  particles, shaking or swaying.
+- `rules.js`: texts; `game.js`: screens; `icon.svg`.
+- `tools/e2e/snake/game.mjs`: plays it to the result; hook `window.__snake` (`set`, `auto`, `steer`).
+
+## Excepciones a los cánones
+
+None.

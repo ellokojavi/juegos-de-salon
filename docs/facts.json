@@ -1426,6 +1426,7 @@
     "public/assets/js/manifests/labs/double-up.js",
     "public/assets/js/manifests/labs/fourth-king.js",
     "public/assets/js/manifests/labs/julep.js",
+    "public/assets/js/manifests/labs/snake.js",
     "public/assets/js/manifests/labs/transfer.js",
     "public/assets/js/manifests/labs/twins.js",
     "public/assets/js/manifests/liars-dice.js",
@@ -1761,6 +1762,10 @@
     "public/labs/memory/rules.js",
     "public/labs/memory/sprites.js",
     "public/labs/publish.js",
+    "public/labs/snake/engine.js",
+    "public/labs/snake/game.js",
+    "public/labs/snake/rules.js",
+    "public/labs/snake/scene.js",
     "public/labs/stack/engine.js",
     "public/labs/stack/game.js",
     "public/labs/stack/scene.js",
@@ -2033,6 +2038,7 @@
     "public/labs/marquee/marquee.test.mjs",
     "public/labs/memory/engine.test.mjs",
     "public/labs/short-cards.test.mjs",
+    "public/labs/snake/engine.test.mjs",
     "public/labs/stack/engine.test.mjs",
     "public/labs/sudoku/engine.test.mjs",
     "public/labs/transfer/engine.test.mjs",
@@ -2381,6 +2387,8 @@
     "since-passed.mjs",
     "since-passed.test.mjs",
     "smoke.mjs",
+    "snake/game.mjs",
+    "snake/languages.mjs",
     "solo-result-compact.mjs",
     "spacing-common.mjs",
     "splash/languages.mjs",
@@ -2678,6 +2686,10 @@
     {
       "path": "docs/games/routes.md",
       "title": "🚇 Rutas rotas (Broken Routes)"
+    },
+    {
+      "path": "docs/games/snake.md",
+      "title": "🐍 Snake · Culebrita (lab, in Juegos en prueba)"
     },
     {
       "path": "docs/games/stack.md",
