@@ -8,7 +8,7 @@
 /* The clip fades in under the end of the words; clipped to the card's own corners */
 .next-clip { position: absolute; inset: 0; overflow: hidden; border-radius: calc(var(--r-16) - 2px); pointer-events: none; }
 .next-clip > * { position: absolute; inset: 0 0 0 auto; width: 54%; height: 100%; object-fit: cover;
-  -webkit-mask-image: linear-gradient(90deg, transparent 8%, black 58%); mask-image: linear-gradient(90deg, transparent 8%, black 58%); }
+  -webkit-mask-image: linear-gradient(90deg, transparent 16%, black 62%); mask-image: linear-gradient(90deg, transparent 16%, black 62%); }
 .next-game > :not(.next-clip, .uad-fin-mes) { position: relative; }
 .next-game .uad-fin-mes { border-color: rgb(var(--cyan-rgb) / 0.6); color: var(--cyan); }
 .next-game .uad-fin-txt { align-self: center; max-width: 200px; }

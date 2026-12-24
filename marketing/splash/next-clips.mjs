@@ -44,12 +44,12 @@ export const TAKES = {
   dominorama: { src: 'dominorama-play', t: 0.4, d: 6, w: 100, a: [50, 32], b: [50, 48] },
   desenredo: { src: 'untangle', t: 0.4, d: 6, w: 100, a: [50, 44] },
   donde: { src: 'where-es', t: 1.2, d: 5, w: 100, a: [50, 44] },
-  anio: { src: 'year-es', t: 0, d: 3, w: 84, a: [50, 40] },
-  ahorcado: { src: 'hangman-draw-es', t: 0.2, d: 6, w: 38, a: [19, 21] },
+  anio: { src: 'year-es', t: 0, d: 2.8, rate: 0.5, w: 84, a: [50, 46] },
+  ahorcado: { src: 'hangman-draw-es', t: 0.2, d: 6, w: 34, a: [17, 20] },
   'toque-y-fama': { src: 'bulls-and-cows', t: 0, d: 6, w: 72, a: [50, 19] },
   'batalla-naval': { src: 'battleship-hit', t: 0, d: 4.2, w: 66, a: [62, 70] },
   'linea-de-tiempo': { src: 'timeline-drag-es', t: 1, d: 6, w: 92, a: [50, 32], b: [50, 58] },
-  dudo: { src: 'liars-dice-smooth', t: 0, d: 4.6, w: 78, a: [50, 32] },
+  dudo: { src: 'liars-dice-smooth', t: 0, d: 4.6, w: 74, a: [50, 29] },
   generala: { src: 'generala', t: 0.2, d: 6, w: 88, a: [50, 24] },
 };
 
