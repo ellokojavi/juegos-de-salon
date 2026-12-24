@@ -87,11 +87,11 @@
 
     <!-- ============ PLAY ============ -->
     <section class="screen stack" id="screen-play">
-      <!-- The points, the fruits left for the next skin (one dot each, in its colour), the lives -->
+      <!-- The lives, the points, the fruits left for the next skin (one dot each, in its colour) -->
       <div class="hud">
+        <div class="hud-box"><small data-i18n="lives"></small><span class="lives" id="lives" role="img"></span></div>
         <div class="hud-box"><small data-i18n="score"></small><b id="score">0</b></div>
         <div class="hud-box hud-next"><small id="next-label"></small><span class="pips" id="pips" role="img"></span></div>
-        <div class="hud-box"><small data-i18n="lives"></small><span class="lives" id="lives" role="img"></span></div>
       </div>
       <div class="board" id="board" data-tablero="garden">
         <canvas id="garden" role="img"></canvas>

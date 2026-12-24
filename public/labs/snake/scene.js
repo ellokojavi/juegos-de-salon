@@ -3,7 +3,7 @@
  * and the board in play use the same scene. It keeps no rule: it is given each step (`play`) and draws in between.
  * A path that goes out through an edge is drawn again on the other side, clipped to the board (`wrapped`).
  */
-import { ahead, needFor, walls, SOFT } from './engine.js';
+import { ahead, needFor, walls, buds, SOFT } from './engine.js';
 
 /** The house's neon (base.css), one per skin: the fruits, the snake and the flowers of that skin share it. */
 export const HUES = [[255, 46, 136], [255, 122, 26], [255, 210, 63], [157, 255, 58], [46, 230, 214], [150, 95, 255]];
@@ -148,14 +148,33 @@ export function createScene(canvas, { quiet = false, pad = 0 } = {}) {
   function drawSoft() {
     for (const k of S.skins) if (k.soft) {
       const pts = flat(k.cells), h = hueOf(k.id), set = clamp(1 - (k.soft - clamp((now - since) / span)) / SOFT);
-      const beat = quiet ? 0.5 : 0.5 + 0.5 * Math.sin(now / (150 - set * 90));
+      // The last steps blink, white, before it sets
+      const ending = k.soft <= 4, beat = quiet ? (ending ? 1 : 0.5) : 0.5 + 0.5 * Math.sin(now / (ending ? 38 : 150));
       wrapped(ctx, pts, q => {
         q.lineCap = 'round'; q.lineJoin = 'round';
-        q.strokeStyle = css(mix(h, NIGHT, 0.15), 0.3 + set * 0.3 + beat * 0.14); q.lineWidth = z * 0.8; trace(q, pts); q.stroke();
+        q.strokeStyle = css(mix(h, ending ? WHITE : NIGHT, ending ? 0.2 + beat * 0.6 : 0.15), 0.3 + set * 0.3 + beat * 0.14); q.lineWidth = z * 0.8; trace(q, pts); q.stroke();
         q.strokeStyle = css(mix(h, WHITE, 0.6), 0.55 + beat * 0.3); q.lineWidth = Math.max(1.5, z * 0.09); q.setLineDash([z * 0.16, z * 0.22]); trace(q, pts); q.stroke();
         q.setLineDash([]);
       });
     }
+  }
+
+  /** Buds where the garden would flower if the snake shed now: a stem that rises and a closed flower in its colour. */
+  let sprouts = new Map();
+  function drawBuds() {
+    const h = hueOf(S.sheds + 1);
+    for (const [i, born] of sprouts) {
+      const grow = quiet ? 1 : back(clamp((now - born) / 420)), [x, y] = xy(i), sway = quiet ? 0 : Math.sin(now / 500 + i) * z * 0.05;
+      ctx.fillStyle = css(h, 0.13 + (quiet ? 0 : 0.05 * Math.sin(now / 300 + i))); ctx.fillRect(x - z / 2, y - z / 2, z, z);
+      ctx.strokeStyle = css(mix(LEAF, HUES[3], 0.35)); ctx.lineWidth = Math.max(1.4, z * 0.08); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x, y + z * 0.32); ctx.quadraticCurveTo(x, y, x + sway, y + z * (0.32 - 0.38 * grow)); ctx.stroke();
+      ctx.fillStyle = css(mix(h, WHITE, 0.2)); ctx.beginPath(); ctx.ellipse(x + sway, y - z * 0.12 * grow, z * 0.11 * grow, z * 0.17 * grow, 0, 0, TAU); ctx.fill();
+    }
+  }
+  function findBuds() {
+    const next = new Map();
+    if (!S.over) for (const i of buds(S)) next.set(i, sprouts.get(i) ?? now);
+    sprouts = next;
   }
 
   function drawFruit() {
@@ -349,6 +368,7 @@ export function createScene(canvas, { quiet = false, pad = 0 } = {}) {
     const rock = shake && !quiet ? Math.max(0, 1 - (now - shake) / 420) : 0;
     if (rock) ctx.translate(Math.sin(now / 17) * 7 * rock, Math.cos(now / 23) * 5 * rock);
     ctx.drawImage(floor, 0, 0, W, H);
+    if (!gone) drawBuds();
     drawSoft(); drawFlowers(); drawFireflies(); drawEdges();
     if (!S.over) drawFruit();
     drawBug(); drawSnake();
@@ -366,6 +386,7 @@ export function createScene(canvas, { quiet = false, pad = 0 } = {}) {
       for (const i of S.garden) bloom(i, 4, { grown: true, size: 1.05 });
       for (const k of S.skins) if (!k.soft) for (const i of k.cells) bloom(i, k.id, { grown: true, size: 0.72 });
       dirty = true;
+      findBuds();
       if (!sized) fit();
     },
     /** One step of the game: what changed, to be drawn over `ms`. */
@@ -374,10 +395,10 @@ export function createScene(canvas, { quiet = false, pad = 0 } = {}) {
       S = state; from = before.snake; since = now; span = ms;
       const [hx, hy] = xy(S.snake[0]);
       for (const e of events) {
-        if (e.type === 'eat') { const [x, y] = xy(e.at); bulges.push(now); burst(x, y, before.sheds, 12); words.push({ text: `+${e.points}`, x, y: y - z * 0.7, born: now, h: hueOf(before.sheds), size: 0.8 }); }
+        if (e.type === 'eat') { const [x, y] = xy(e.at); bulges.push(now); burst(x, y, before.sheds, 12); if (!events.some(o => o.type === 'shed')) words.push({ text: `+${e.points}`, x, y: y - z * 0.7, born: now, h: hueOf(before.sheds), size: 0.8 }); }
         if (e.type === 'shed') {
           rings.push({ x: hx, y: hy, born: now, h: hueOf(e.skin.id), far: 5 });
-          words.push({ text: `+${e.points}`, x: hx, y: hy - z * 1.6, born: now, h: hueOf(e.skin.id), size: 1.15 });
+          words.push({ text: `+${e.points + (events.find(o => o.type === 'eat')?.points || 0)}`, x: hx, y: hy - z * 1.4, born: now, h: hueOf(e.skin.id), size: 1.15 });
           for (const i of e.skin.cells) { const [x, y] = xy(i); burst(x, y, e.skin.id, 3, { petals: true, speed: 50 }); }
           from = null; bulges = [];
         }
@@ -398,11 +419,13 @@ export function createScene(canvas, { quiet = false, pad = 0 } = {}) {
         if (e.type === 'crash') {
           shake = flash = now; from = null; bulges = []; gone = { born: now };
           e.snake.forEach((i, n) => { const [x, y] = xy(i); burst(x, y, before.sheds + (n % 2 ? 0 : 5), n < 3 ? 9 : 4, { petals: n % 2 === 0, speed: 130, life: 900 }); });
+          for (const i of e.skin?.cells || []) { flowers.delete(i); const q = xy(i); burst(q[0], q[1], e.skin.id, 5, { petals: true, speed: 120, life: 1100 }); }
           dirty = true;
           for (const k of S.skins) if (!flowers.has(k.cells[0])) k.cells.forEach((i, n) => bloom(i, k.id, { delay: n * 30, size: 0.72 }));
         }
         if (e.type === 'enter') { entered = now + 650; }
       }
+      findBuds();
     },
     draw, fit,
     /** How long the crash is worth looking at before the new snake waits for the finger. */
@@ -410,6 +433,7 @@ export function createScene(canvas, { quiet = false, pad = 0 } = {}) {
     /** The garden alone, for the result: the board without the snake or the fruit, as an image's address. */
     picture() {
       const keep = S; S = { ...S, snake: [], fruit: -1, bug: null, over: S.over || 'x' };
+      sprouts = new Map();
       sparks = []; words = []; rings = []; shake = flash = 0;
       for (const f of flowers.values()) f.born = -1e6;
       for (const k of S.skins) for (const i of k.cells) if (!flowers.has(i)) bloom(i, k.id, { grown: true, size: 0.72 });

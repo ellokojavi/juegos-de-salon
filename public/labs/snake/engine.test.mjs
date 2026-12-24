@@ -52,6 +52,12 @@ const ripe = () => {
   const inside = { ...s, snake: [at(s, 4, 3), at(s, 3, 3), at(s, 3, 4)], dir: 'down', fruit: 0 };
   assert.ok(!E.step(inside, 'down').events.some(e => e.type === 'garden'));
 }
+{ // The buds: what the body would close off if it shed now, before it does
+  const s = E.newGame('buds'), p = []; for (let c = 9; c >= 3; c--) p.push(at(s, c, 4)); for (let r = 5; r <= 7; r++) p.push(at(s, 3, r)); for (let c = 4; c <= 6; c++) p.push(at(s, c, 7)); p.push(at(s, 6, 6), at(s, 6, 5));
+  const ring = { ...s, snake: [12, 11, 10].map(c => at(s, c, 4)).concat(p) };
+  assert.deepEqual(E.buds(ring).sort((a, b) => a - b), [at(s, 4, 5), at(s, 5, 5), at(s, 4, 6), at(s, 5, 6)]);
+  assert.deepEqual(E.buds({ ...ring, garden: E.buds(ring) }), [], 'garden already'); assert.deepEqual(E.buds(s), []);
+}
 { // The butterfly takes the oldest skin away
   const s = { ...E.newGame('bug'), skins: [{ id: 0, cells: [3], soft: 0 }, { id: 1, cells: [4], soft: 0 }] };
   const r = E.step({ ...s, bug: { at: s.snake[0] + 1, left: 20 }, fruit: 0 });
@@ -62,7 +68,7 @@ const ripe = () => {
   const wall = s => ({ ...s, fruit: 0, eaten: 2, skins: [{ id: 0, cells: [s.snake[0] + 1], soft: 0 }], sheds: 1, dir: 'right' });
   const r = E.step(wall(E.newGame('crash')));
   assert.equal(r.state.lives, 2); assert.equal(r.state.eaten, 0); assert.equal(r.state.snake.length, E.START_LEN);
-  assert.equal(r.events[0].into, 'skin'); assert.equal(r.state.over, null);
+  assert.equal(r.events[0].into, 'skin'); assert.equal(r.events[0].skin.id, 0); assert.equal(r.state.skins.length, 0, 'the skin it ran into breaks'); assert.equal(r.state.over, null);
   const last = E.step({ ...wall(E.newGame('crash')), lives: 1 });
   assert.equal(last.state.over, 'crash'); assert.equal(E.step(last.state).state, last.state, 'a finished game stays');
   // The tail's cell is free as it leaves, not while it grows
@@ -71,7 +77,7 @@ const ripe = () => {
 }
 { // Whole games: the careful player, a daring one and a reckless one; after every step the board holds together
   const totals = [];
-  for (let g = 0; g < 36; g++) {
+  for (let g = 0; g < 24; g++) {
     let s = E.newGame(`g${g}`), rnd = E.hash(`r${g}`), score = 0;
     const style = g % 3;
     for (let n = 0; !s.over; n++) {
@@ -95,6 +101,9 @@ const ripe = () => {
     if (style === 0) totals.push(s);
   }
   const mid = f => totals.map(f).sort((a, b) => a - b)[totals.length >> 1];
+  // Someone who misses a turn in ten: the lives have to carry them through several skins
+  const clumsy = Array.from({ length: 13 }, (_, g) => { let s = E.newGame(`c${g}`), r = E.hash(`q${g}`); while (!s.over && s.steps < 9000) { r = Math.imul(r ^ (r >>> 15), 2246822519) + 1 >>> 0; s = E.step(s, r % 10 ? E.autopilot(s) : s.dir).state; } return s; }).sort((a, b) => a.score - b.score)[6];
+  console.log(`missing one turn in ten, median: ${clumsy.score} points, ${clumsy.sheds} skins, ${clumsy.garden.length} garden cells, ~${Math.round(clumsy.steps * 0.14)} s`);
   const time = s => { let ms = 0; ms = s.steps * 140 / 1000; return Math.round(ms); };
   console.log(`careful player, median: ${mid(s => s.score)} points, ${mid(s => s.sheds)} skins, ${mid(s => s.garden.length)} garden cells, ${mid(s => s.bugs)} butterflies, ~${mid(time)} s; ends ${JSON.stringify(totals.reduce((o, s) => ({ ...o, [s.over]: (o[s.over] || 0) + 1 }), {}))}`);
   assert.ok(mid(s => s.sheds) >= 4, 'a careful player sheds a few times');

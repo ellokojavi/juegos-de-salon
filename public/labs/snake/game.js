@@ -82,7 +82,7 @@ const start = (seed = Math.random().toString(36).slice(2, 10)) => play({ state: 
 
 function play({ state, ms }) {
   clearTimeout(P.timer);
-  Object.assign(P, { state, ms: ms || 0, since: 0, ended: false, turns: [], tipUntil: 0, picture: '', bestBefore: readBest() });
+  Object.assign(P, { state, ms: ms || 0, since: 0, ended: false, turns: [], tipUntil: 0, later: '', picture: '', bestBefore: readBest() });
   trackStart({ game: GAME_ID, mode: 'solo', players: 1 }); // usage signal (C-7, D-210); arms the back guard (D-628)
   try { backGuard().restartWith(() => start()); } catch (_) { /* the guard is optional here */ }
   renderActions();
@@ -114,13 +114,20 @@ function plaque(title, small = '') {
   const p = $('#plaque');
   p.hidden = !title;
   if (!title) return;
-  // Never over the snake that waits
-  const s = P.state;
-  p.classList.toggle('up', Math.floor(s.snake[0] / s.cols) > s.rows * 0.5);
   p.children[0].textContent = title; p.children[1].textContent = small;
+  // On whichever side it covers less of what matters to choose a way: the snake first, then the fruit and the butterfly
+  const s = P.state, board = $('#garden').getBoundingClientRect(), step = board.height / s.rows;
+  const covered = up => {
+    p.classList.toggle('up', up);
+    const r = p.getBoundingClientRect(), under = i => i >= 0 && board.top + (Math.floor(i / s.cols) + 1) * step > r.top && board.top + Math.floor(i / s.cols) * step < r.bottom;
+    return s.snake.filter(under).length * 10 + under(s.fruit) * 3 + under(s.bug?.at ?? -1);
+  };
+  const low = covered(false);
+  if (low && covered(true) >= low) p.classList.remove('up');
 }
 function waitForSwipe(title, small) {
   P.phase = 'wait'; P.turns = []; holdClock();
+  tip('', 1); P.tipUntil = 0;
   $('#board').classList.remove('paused');
   plaque(title, small);
 }
@@ -173,10 +180,14 @@ function advance() {
   scene.play(state, events, E.stepMs(state));
   const got = type => events.find(e => e.type === type);
   if (got('eat') && !got('shed')) { SFX.note(state.eaten + (state.sheds % 3)); vibrate(10); }
-  if (got('shed')) { SFX.pass(); SFX.note(9, 0.12); vibrate([20, 30, 40]); tip(T.tipSoft, 1600); }
-  if (got('harden')) tip(T.tipHard, 1800);
+  if (got('shed')) { SFX.pass(); SFX.note(9, 0.12); vibrate([20, 30, 40]); tip(T.tipSoft, 2400); }
+  if (got('harden')) {
+    tip(T.tipHard, 2200);
+    // Nobody has closed a corner yet: once the first skins are down, say that it can be done
+    if (state.sheds >= 2 && !state.garden.length) P.later = T.tipRing;
+  }
   if (got('garden')) { SFX.reveal(); [3, 5, 7, 9].forEach((n, k) => SFX.note(n, 0.12 + k * 0.09)); vibrate([15, 25, 15, 25, 60]); tip(T.tipGarden, 2600); }
-  if (got('bug')) { SFX.turn(); tip(T.tipBug, 3200); }
+  if (got('bug')) { SFX.turn(); P.later = T.tipBug; if (!got('garden') && !got('harden')) tip(T.tipBug, 3200); }
   if (got('catch')) { SFX.win(); vibrate([20, 20, 60]); }
   if (events.length) { drawHud(); save(); }
   if (got('crash')) {
@@ -187,6 +198,7 @@ function advance() {
       waitForSwipe(P.state.lives === 1 ? T.lifeLostOne : fmt(T.lifeLost, { n: P.state.lives }), TOUCH ? T.againTouch : T.againKeys);
     }, scene.CRASH_MS);
   } else if (state.over) { P.phase = 'crash'; holdClock(); ending(); }
+  else if (performance.now() > P.tipUntil && P.later) { const later = P.later; P.later = ''; if (later !== T.tipBug || state.bug) tip(later, 3200); }
   else if (performance.now() > P.tipUntil) tip(state.sheds || state.eaten > 1 ? '' : T.tipNone);
 }
 

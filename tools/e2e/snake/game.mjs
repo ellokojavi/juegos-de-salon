@@ -57,6 +57,8 @@ ok(JSON.stringify((await S()).snake) === JSON.stringify(held.snake) && await pha
 // The shed: a ring of skin around a corner. The head leaves it soft, it sets, and the corner flowers
 await lay(`(E, s, at) => { const p = []; for (let c = 9; c >= 3; c--) p.push(at(c, 4)); for (let r = 5; r <= 9; r++) p.push(at(3, r)); for (let c = 4; c <= 8; c++) p.push(at(c, 9)); for (let r = 8; r >= 5; r--) p.push(at(8, r)); p.push(at(9, 5));
   return { snake: [at(12, 4), at(11, 4), at(10, 4), ...p], dir: 'right', fruit: at(13, 4), skins: [{ id: 0, cells: [at(1, 15), at(2, 15), at(3, 15)], soft: 0 }], sheds: 1, eaten: E.needFor(1) - 1, score: 300 }; }`);
+ok(await ev("import('/labs/snake/engine.js').then(E => E.buds(window.__snake.state()).length)") === 16, 'the board already shows buds in the 16 squares it would close');
+await b.shot('buds');
 await ev("window.__snake.steer('right'); 1");
 ok(await b.until("window.__snake.state().sheds === 2", 2000), 'the last fruit sheds the skin');
 ok((await S()).snake.length === 4 && /blanda/.test(await ev("document.getElementById('tip').textContent")), 'the snake is short again, and the tip says the skin is soft');
@@ -75,8 +77,9 @@ await ev('window.__snake.pause(); 1');
 const wall = lives => lay(`(E, s, at) => ({ lives: ${lives}, fruit: 0, sheds: 3, score: 420, fruits: 12, skins: [{ id: 0, cells: [s.snake[0] + 1, s.snake[0] + 2], soft: 0 }] })`);
 await wall(3); await ev("window.__snake.steer('right'); 1");
 ok(await b.until("window.__snake.phase() === 'wait' && window.__snake.state().lives === 2", 4000), 'running into a skin costs a life, and the new snake waits');
+ok((await S()).skins.length === 0, 'the skin it ran into breaks');
 ok(/2 vidas/.test(await ev("document.getElementById('plaque').textContent")) && await ev("document.querySelectorAll('#lives i.lost').length === 1"), 'the board says how many are left');
-ok(await ev(`(() => { const s = window.__snake.state(), p = document.getElementById('plaque').getBoundingClientRect(), g = document.getElementById('garden').getBoundingClientRect(), y = g.top + (Math.floor(s.snake[0] / s.cols) + 0.5) * g.height / s.rows; return y < p.top || y > p.bottom; })()`), 'the notice does not cover the snake');
+ok(await ev(`(() => { const s = window.__snake.state(), p = document.getElementById('plaque').getBoundingClientRect(), g = document.getElementById('garden').getBoundingClientRect(), h = g.height / s.rows; return s.snake.every(i => { const y = g.top + (Math.floor(i / s.cols) + 0.5) * h; return y < p.top || y > p.bottom; }); })()`), 'the notice does not cover the snake');
 await b.shot('life');
 await wall(1); await ev("window.__snake.steer('right'); 1");
 ok(await b.until("document.getElementById('screen-result').classList.contains('active')", 6000), 'the third life ends on the result');

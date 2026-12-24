@@ -9,8 +9,8 @@
  */
 export const COLS = 15, ROWS = 18;
 export const LIVES = 3, START_LEN = 4, GROW = 2;
-export const SOFT = 9;                          // steps a fresh skin lets the head through
-export const BUG_EVERY = 2, BUG_STAYS = 70, BUG_PACE = 3;   // skins between butterflies, steps it stays, steps per flutter
+export const SOFT = 12;                         // steps a fresh skin lets the head through
+export const BUG_EVERY = 2, BUG_STAYS = 90, BUG_PACE = 3;   // skins between butterflies, steps it stays, steps per flutter
 export const POINTS = { fruit: 10, shed: 50, cell: 5, bug: 30 };
 export const DIRS = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0] };
 const NAMES = Object.keys(DIRS);
@@ -59,6 +59,15 @@ export function regions(s, blocked = walls(s)) {
     out.push(region);
   }
   return out.sort((a, b) => b.length - a.length);
+}
+
+/**
+ * The cells that would flower if the snake shed right now: what its body, but for the part that goes on, and the skins
+ * close off between them. The board shows them as buds, which is how the game teaches to close a corner.
+ */
+export function buds(s) {
+  const all = regions(s, new Set([...allSkins(s), ...s.snake.slice(START_LEN)])), had = new Set(s.garden), head = s.snake[0];
+  return all.slice(1).filter(r => !r.includes(head)).flat().filter(i => !had.has(i));
 }
 
 /** A free cell for a fruit or the butterfly: where the head can get, off the body, never in a dead end if it can help it. */
@@ -182,7 +191,10 @@ function eat(s, events) {
 
 function crash(s, at, events) {
   s.lives--;
-  events.push({ type: 'crash', at, snake: s.snake, into: walls(s).has(at) ? 'skin' : 'self' });
+  // The crash breaks the skin it ran into (or the oldest, when it was its own body): the next life starts with more room
+  const hit = s.skins.findIndex(k => !k.soft && k.cells.includes(at)), into = hit < 0 ? 'self' : 'skin';
+  const broken = s.lives > 0 ? s.skins.splice(Math.max(0, hit), 1)[0] || null : null;
+  events.push({ type: 'crash', at, snake: s.snake, into, skin: broken });
   if (s.lives <= 0) { s.over = 'crash'; events.push({ type: 'over', how: 'crash' }); return { state: s, events }; }
   // A new snake, short again: the fruits towards the next skin are lost. Skins still soft set at once
   for (const k of s.skins) k.soft = 0;

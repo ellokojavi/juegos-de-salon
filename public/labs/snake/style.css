@@ -16,7 +16,7 @@
 .how { margin: 0; padding-left: 1.3em; display: grid; gap: var(--s-6); }
 
 /* ---------- The counters ---------- */
-.hud { display: grid; grid-template-columns: 1.15fr 1.6fr 1fr; gap: var(--s-8); }
+.hud { display: grid; grid-template-columns: 1fr 1.15fr 1.6fr; gap: var(--s-8); }
 .hud-box { min-width: 0; padding: var(--s-6) var(--s-8); border-radius: var(--r-12); background: var(--well); text-align: center; display: grid; align-content: center; justify-items: center; gap: var(--s-2); }
 .hud-box small { color: var(--muted); font-size: var(--fs-75); white-space: nowrap; }
 .hud-box b { font: 900 var(--fs-140)/1.1 var(--font-num); font-variant-numeric: tabular-nums; }

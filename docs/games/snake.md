@@ -16,16 +16,20 @@ estructura» (2026-12-24, #2382).
 
 - 15 × 18 squares. Every edge leads to the opposite one.
 - A fruit gives 10 points and two squares of body. The first skin takes 4 fruits, each next one more, up to 8 (`needFor`).
-- **The shed** (50 points): the first four squares go on as the snake, the rest stays as a skin. It is **soft** for 9
-  steps (`SOFT`), a way out for a snake that coiled itself in, and waits for the head to be off it; then it flowers and
+- **The shed** (50 points): the first four squares go on as the snake, the rest stays as a skin. It is **soft** for 12
+  steps (`SOFT`), a way out for a snake that coiled itself in; it blinks white in its last steps and waits for the head to be off it. Then it flowers and
   is a wall.
 - **The garden:** when a skin sets, every region it closes off, except the largest and the one with the snake, flowers:
   5 points a square, once. It is a trade: points now for room later. What was closed in (a fruit, the butterfly) comes out.
-- **The butterfly:** every second skin; it flutters for 70 steps. Caught, it gives 30 points and clears the oldest skin.
-- **Three lives.** Running into a set skin or into itself costs one, and the fruits of that skin; a new short snake comes in
+  **Buds** show on the board the squares that would flower if the snake shed right now (`buds`): the player agent's first games
+  closed none, and nothing told it that it could.
+- **The butterfly:** every second skin; it flutters for 90 steps. Caught, it gives 30 points and clears the oldest skin.
+- **Three lives.** Running into a set skin or into itself costs one, and the fruits of that skin. The crash breaks the skin it ran into (the oldest, when it was
+  the body), so the next life starts with room: with four skins down, two lives went in 1.5 seconds. A new short snake comes in
   where there is most room and waits for the finger. A garden with no room left for a fruit also ends the run.
 - It speeds up with each skin, from 175 to 105 ms a step (`stepMs`).
-- Balance, from the engine's careful player (`engine.test.mjs` prints it): about 12 skins and 2,000 points in under 3 minutes.
+- Balance, from the engine's careful player (`engine.test.mjs` prints it): about 12 skins and 2,000 points in 3 minutes; one that misses a turn
+  in ten, 7 skins and 1,000 points.
 
 ## Modos
 
@@ -46,7 +50,7 @@ resumed game waits in pause.
 ## Archivos
 
 - `engine.js`: the pure rules, a `step(state, dir)` with its luck in the state, so a seed and its turns replay;
-  `autopilot` plays the cover and the tests. `engine.test.mjs` plays 36 whole games against the invariants.
+  `autopilot` plays the cover and the tests. `engine.test.mjs` plays 24 whole games against the invariants.
 - `scene.js`: the drawing, on a canvas, for the board and the cover's stage. Flowers are sprites, one per colour and
   kind; the ground and the set skins are drawn once and again only when they change. Under reduced motion there are no
   particles, shaking or swaying.
