@@ -34,6 +34,7 @@ node tools/push/release.mjs --pr <n> --version <x.y.z> [--failed <job>] [--run-u
   La Bodega, switched-off pages or bridges; a game whose `rules.js` has `howText` or `rules` also gets its
   "Cómo se juega" as a one-question FAQPage, the same text the cover shows: the owner chose that over a
   separate FAQ block on the cover, D-488; a Cup game's own page gets its `como` steps from `public/cup/rules.js`), plus `public/sitemap.xml` (doors with hreflang alternates) and
-  `public/robots.txt`. They are generated from `games.js` and each game's `rules.js`: never edited by hand, and `og.mjs check` blocks
+  `public/robots.txt`. A game launched by a flag joins once the flags snapshot has it on for all, and the `<title>` of the home page and each game is
+  `public/assets/js/page-titles.js`'s (D-655). They are generated from `games.js` and each game's `rules.js`: never edited by hand, and `og.mjs check` blocks
   them stale (`tools/release/json-ld.test.mjs`). Each door's WebSite name is in its own language, and
   `tools/e2e/structured-data.mjs` checks against the rendered page that every name and FAQ answer is what it shows.

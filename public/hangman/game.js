@@ -5,6 +5,7 @@
  * Con mazo la palabra sale de la semilla y cada aparato la resuelve solo; con cadena vive en el
  * celular de quien la escribió, que responde letra por letra y la revela al final (C-10).
  */
+import { pageTitle } from '../assets/js/page-titles.js';
 import { backGuard } from '../assets/js/back-guard.js';
 import { salidasFin, compactResult } from '../assets/js/fin.js';
 import { $, $$, el, vibrate, sparkles, keepAwake, confetti } from '../assets/js/ui.js';
@@ -1071,7 +1072,7 @@ function introDeHoy() {
 
 function init() {
   document.documentElement.lang = lang;
-  document.title = T.docTitle;
+  document.title = pageTitle(gameById(GAME_ID), lang);
   applyStatic(T);
   $('#lang-slot').append(coverLangToggle());
   $('#sound-slot').append(soundToggle());

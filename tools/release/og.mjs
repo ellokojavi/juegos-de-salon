@@ -24,6 +24,7 @@
  * that fell behind games.js; the images are retaken by hand, because they need a browser (and they
  * only change if a name, an emoji or the card's design changes).
  */
+import { homeTitle, pageTitle } from '../../public/assets/js/page-titles.js';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
@@ -156,7 +157,7 @@ function standalonePage(p, ogBlock) {
   // One level up: the relative paths (href, src, the import map and the import) go up one less.
   // The lab's ones (/labs/case/, D-267) are at the same height as the template and stay the same
   if (p.route.split('/').filter(Boolean).length === 1) html = html.replace(/(["'])\.\.\/\.\.\//g, '$1../');
-  html = html.replace(/<title>.*<\/title>/, `<title>${escape(p.title)}</title>\n${COPY_NOTICE()}`);
+  html = html.replace(/<title>.*<\/title>/, `<title>${escape(tab(p))}</title>\n${COPY_NOTICE()}`);
   // A lab game is not indexed and does not open without the key (D-281)
   if (p.route.startsWith('/labs/')) html = html.replace(COPY_NOTICE(), `${COPY_NOTICE()}\n${LABS_DOOR(p.route)}`);
   html = html.replace('<body data-suelto>', `<body data-suelto="${p.game}">`);
@@ -246,6 +247,7 @@ const LOCALE = { es: 'es_CL', en: 'en_US', pt: 'pt_BR' };
 /* ------------------------------------------------------------------ */
 /* What search engines read (#887)                                     */
 /* ------------------------------------------------------------------ */
+const LAUNCHED = JSON.parse(readFileSync(join(ROOT, 'tools/e2e/flags-snapshot.json'), 'utf8'));
 const gameOf = p => p.game && ALL_GAMES.find(g => g.id === p.game);
 /**
  * Announced to search engines: the doors and the games on the home page. Not the lab (noindex,
@@ -253,9 +255,9 @@ const gameOf = p => p.game && ALL_GAMES.find(g => g.id === p.game);
  */
 const indexed = p => {
   const g = gameOf(p);
-  // A game launched by a flag (D-517) is announced by the cleanup PR that removes the flag: a static
-  // sitemap cannot know whether the owner switched it on
-  return !p.route.startsWith('/labs/') && (!g || (g.available && !g.bodega && !g.lanza));
+  // A game launched by a flag (D-517) is announced once the flags snapshot has it on for all (D-655): it waited for the
+  // cleanup PR that removes the flag, and eight launched games were missing for weeks
+  return !p.route.startsWith('/labs/') && (!g || (g.available && !g.bodega && (!g.lanza || LAUNCHED[g.lanza]?.state === 'all')));
 };
 /**
  * A game's "Cómo se juega", as its cover shows it in Spanish: `howText`, or the list of `rules`
@@ -263,14 +265,18 @@ const indexed = p => {
  * one block, so search engines read the same text the player does.
  */
 const HOW = {};
+/** The tags of a text, never a «<» that is read: Dominorama's «< y >, menos o más». */
+const TAGS = /<\/?[a-z][^>]*>/gi;
 for (const g of GAMES) {
   const file = join(ROOT, 'public', g.path, 'rules.js');
   if (!existsSync(file)) continue;
   const { LOCALES } = await import(file);
   const T = LOCALES?.es?.ui || LOCALES?.es;
-  const text = T?.howText || (Array.isArray(T?.rules) && T.rules.join(' '));
+  // …or the steps of a manifest game: `how`, an icon and a text each (Fotón), the first level's `como` (Tembleque) or its two lines (Derrape)
+  const how = [T?.how, LOCALES?.es?.how, LOCALES?.es?.como?.easy, LOCALES?.es?.comoStage && [LOCALES.es.comoStage, LOCALES.es.comoAuto]].find(Array.isArray)?.map(x => (Array.isArray(x) ? x.at(-1) : x)).filter(x => typeof x === 'string').join(' ');
+  const text = T?.howText || (Array.isArray(T?.rules) && T.rules.join(' ')) || how;
   if (!text) continue;
-  const rules = text.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  const rules = text.replace(TAGS, '').replace(/\s+/g, ' ').trim();
   // The facts line opens the answer where the cover shows it to everyone (D-488)
   const game = join(ROOT, 'public', g.path, 'game.js');
   const facts = existsSync(game) && readFileSync(game, 'utf8').includes('mountHowToPlayFacts(');
@@ -281,7 +287,7 @@ for (const g of GAMES) {
 const { JUEGOS_COPA } = await import(join(ROOT, 'public', 'cup', 'rules.js'));
 for (const g of SUELTOS) {
   const como = JUEGOS_COPA[g.id]?.como;
-  if (g.slug && como?.length) HOW[g.id] = `${factsLine(g.id, {}, 'es')} ${como.join(' ')}`.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  if (g.slug && como?.length) HOW[g.id] = `${factsLine(g.id, {}, 'es')} ${como.join(' ')}`.replace(TAGS, '').replace(/\s+/g, ' ').trim();
 }
 /** '1–6' → { min: 1, max: 6 } */
 const range = s => { const [a, b = a] = String(s).split(/[–-]/).map(Number); return { minValue: a, maxValue: b }; };
@@ -326,6 +332,9 @@ function jsonLd(p) {
   const script = d => `  <script type="application/ld+json">${JSON.stringify(d).replace(/</g, '\\u003c')}</script>`;
   return [data, how].filter(Boolean).map(script).join('\n');
 }
+
+/** The page's own title, the tab's and the search result's (D-655); the cards keep the plain name. */
+const tab = p => (p.door ? homeTitle(p.lang) : pageTitle(gameOf(p), p.lang));
 
 /** The indexed pages; the doors name each other as one page in four languages (D-74). */
 function sitemap() {
@@ -417,6 +426,7 @@ function cmdCards() {
         : /^( *<link rel="stylesheet".*\n)/m;
       html = html.replace(anchor, `${fresh}\n$1`);
     }
+    html = html.replace(/<title>.*<\/title>/, () => `<title>${escape(tab(p))}</title>`);
     const before = readFileSync(path, 'utf8');
     if (before !== html) { writeFileSync(path, html); touched++; }
     console.log(`  ${p.file}${before !== html ? '  ↻' : '  ='}`);
@@ -549,6 +559,7 @@ function cmdCheck() {
     else if (html.split(OPEN)[1].split(CLOSE)[0] !== block(p).split(OPEN)[1].split(CLOSE)[0]) {
       problems.push(`${p.file} fell behind games.js  →  node tools/release/og.mjs cards`);
     }
+    if (!html.includes(`<title>${escape(tab(p))}</title>`)) problems.push(`${p.file}: its <title> is not page-titles.js's  →  node tools/release/og.mjs cards`);
     checkImage(p, problems);
   }
   for (const p of bridges()) {

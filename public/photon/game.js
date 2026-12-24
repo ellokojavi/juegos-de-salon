@@ -7,6 +7,7 @@
  * The rules (the beam, the search, the score) are engine.js; the drawing is scene.js; this file is the
  * screens, the input, the sound and the game's clock. Texts in rules.js, in es, en and pt (C-3).
  */
+import { pageTitle } from '../assets/js/page-titles.js';
 import { escena, PAD } from './scene.js';
 import { POOL } from './levels.js';
 import { GAME_ID, LOCALES } from './rules.js';
@@ -174,7 +175,7 @@ function foot() {
   $('foot').replaceChildren(el('div', { class: 'footer-links tiles chips' }, b));
 }
 function texts() {
-  document.documentElement.lang = lang; document.title = L.docTitle;
+  document.documentElement.lang = lang; document.title = pageTitle(manifest, lang);
   $('btn-back').textContent = L.menu; $('title').replaceChildren(gameIcon(manifest, { class: 'titulo-icono' }), ' ', L.title);   // its icon beside the title, under the animation (C-22)
   $('tagline').textContent = L.tagline;
   $('how-title').textContent = L.howTitle;
