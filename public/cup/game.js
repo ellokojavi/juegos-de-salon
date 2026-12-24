@@ -373,7 +373,13 @@ function faltaPara(ms) {
 function invitarAbierta(body, place) {
   const hueco = el('div', { class: 'open-cup-slot' });
   body.append(hueco);
-  import('../assets/js/open-cup.js').then(m => m.invite({ lang: LANG, root: RAIZ, place, put: t => hueco.append(t) })).then(on => on || hueco.remove()).catch(() => hueco.remove());
+  // At La Copa's entrance, first the next cup of a group this phone just played with (D-654); only without one, the open cup
+  const next = async () => {
+    const m = place === 'cup' && !PRUEBA ? await import('../assets/js/next-cup.js') : null, s = await m?.pendingNext();
+    if (s) hueco.append(m.nextTicket(s, { lang: LANG, now: Date.now(), href: `${location.pathname}?${s.code}`, place: 'entrance' }));
+    return !!s;
+  };
+  next().catch(() => false).then(on => on || import('../assets/js/open-cup.js').then(m => m.invite({ lang: LANG, root: RAIZ, place, put: t => hueco.append(t) }))).then(on => on || hueco.remove()).catch(() => hueco.remove());
 }
 
 function portada() {
@@ -632,7 +638,7 @@ function memorial(podio) {
 const ESPERA_MAX_MS = 10000;
 const aTiempo = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no({ code: 'offline' }), ESPERA_MAX_MS))]);
 
-async function abrirCopa(code,{ recienCreada = false, pantalla = null } = {}) {
+async function abrirCopa(code,{ recienCreada = false, pantalla = null, follows = null } = {}) {
   S.code = code;
   espera('…');
   let st;
@@ -676,7 +682,7 @@ async function abrirCopa(code,{ recienCreada = false, pantalla = null } = {}) {
         vincularJugador(L);
         cuenta.recordar(code, pid, { nombre: L.players[pid].name, copa: L.meta.name, fin: L.meta.end });
         // Recién creada, el admin parte en Administrar, con la guía de la primera vez (D-110)
-        if (recienCreada) { S.bienvenida = true; admin(); } else if (pantalla === 'admin') admin(); else desdeAviso();
+        if (recienCreada) { S.bienvenida = true; S.groupFinds = !!follows; admin(); } else if (pantalla === 'admin') admin(); else desdeAviso();
       } else sentarseSolo(L).then(listo => { if (!listo) entrar(); });
       return;
     }
@@ -790,7 +796,7 @@ const nombreDe = pid => L().players?.[pid]?.name || '?';
 // Built when it opens: where this sits in the file, some of what it holds is not defined yet
 const entrarCtx = () => ({
   get store() { return store; },
-  JUEGOS_COPA, L, S, T, admin, ahora, appPid, avisoAudiencia, avisoError, avisoPalabras, campo, campoPin, camposPin, consejoJugador, cuenta, entrarComoJugador, errorDe, fechaLarga, fmt, miPais, mostrar, pinAlAzar, poner, sentarseConPinJugador, sinPinDeCopa, tablero, toast, vincularJugador,
+  JUEGOS_COPA, L, LANG, S, T, admin, ahora, appPid, avisoAudiencia, avisoError, avisoPalabras, campo, campoPin, camposPin, consejoJugador, cuenta, entrarComoJugador, errorDe, fechaLarga, fmt, miPais, mostrar, pinAlAzar, poner, sentarseConPinJugador, sinPinDeCopa, tablero, toast, vincularJugador,
 });
 let entrarModulo = null;
 function entrar(...args) {
@@ -1713,7 +1719,7 @@ function mensajeFinal() {
 /** The admin screen lives in admin.js, loaded the first time it opens (#860). */
 const adminCtx = {
   get store() { return store; },
-  L, LABS, PRUEBA, S, T, ahora, avisoError, campo, campoFecha, compartir, compartirTabla, conBoton, cuenta, descargarPlanilla, entrar, errorDe, esAdmin, espera, fechaLarga, fmt, invitar, jugar, mensajeFinal, mensajeHoy, mensajeInvitacion, mensajeTabla, mostrar, podio, poner, portada, tablero, toast, zonaTexto, lineaZona,
+  L, LABS, PRUEBA, LANG, S, T, ahora, avisoError, campo, campoFecha, compartir, compartirTabla, conBoton, cuenta, descargarPlanilla, entrar, errorDe, esAdmin, espera, fechaLarga, fmt, invitar, jugar, mensajeFinal, mensajeHoy, mensajeInvitacion, mensajeTabla, mostrar, podio, poner, portada, tablero, toast, zonaTexto, lineaZona,
 };
 let adminModulo = null;
 function admin(opciones) {

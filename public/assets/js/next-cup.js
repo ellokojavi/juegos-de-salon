@@ -18,16 +18,19 @@ export const TEXT = {
     ask: '¿Jugamos otra? La próxima la puede armar cualquiera.', make: '🏆 Armar la próxima copa', name: 'La próxima copa', friends: '🏆 Armar una copa con mis amigos',
     by: 'La armó {name} con el mismo grupo.', mine: 'La armaste tú con el mismo grupo.', count: 'Ya entraron {n}.', card: '{name} armó la próxima copa.', enter: 'Entrar', open: 'Abrir',
     today: 'Parte hoy', tomorrow: 'Parte mañana', on: 'Parte el {day}', short: ['Hoy', 'Mañana'], running: 'Día {d} de {n}', taken: 'Alguien de tu grupo ya armó la próxima copa. Está bajo el podio.',
+    after: 'La copa que sigue a «{cup}», con el mismo grupo', finds: 'Quienes jugaron la copa anterior también la encuentran bajo su podio y al entrar al sitio.',
   },
   en: {
     ask: 'One more? Anyone can set up the next cup.', make: '🏆 Set up the next cup', name: 'The next cup', friends: '🏆 Set up a cup with my friends',
     by: '{name} set it up with the same group.', mine: 'You set it up with the same group.', count: '{n} are in.', card: '{name} set up the next cup.', enter: 'Join', open: 'Open',
     today: 'Starts today', tomorrow: 'Starts tomorrow', on: 'Starts {day}', short: ['Today', 'Tomorrow'], running: 'Day {d} of {n}', taken: 'Someone in your group already set up the next cup. It is under the podium.',
+    after: 'The cup after “{cup}”, with the same group', finds: 'Whoever played the last cup also finds it under its podium and on the home page.',
   },
   pt: {
     ask: 'Vamos de novo? Qualquer um pode montar a próxima copa.', make: '🏆 Montar a próxima copa', name: 'A próxima copa', friends: '🏆 Montar uma copa com meus amigos',
     by: '{name} montou com o mesmo grupo.', mine: 'Você montou com o mesmo grupo.', count: 'Já entraram {n}.', card: '{name} montou a próxima copa.', enter: 'Entrar', open: 'Abrir',
     today: 'Começa hoje', tomorrow: 'Começa amanhã', on: 'Começa {day}', short: ['Hoje', 'Amanhã'], running: 'Dia {d} de {n}', taken: 'Alguém do seu grupo já montou a próxima copa. Está embaixo do pódio.',
+    after: 'A copa depois de «{cup}», com o mesmo grupo', finds: 'Quem jogou a copa anterior também a encontra embaixo do pódio e ao entrar no site.',
   },
 };
 const words = lang => TEXT[lang] || TEXT.es;
@@ -64,8 +67,8 @@ export function whenText(s, lang, now, short = false) {
   return short ? day : fmt(T.on, { day });
 }
 
-/** The ticket under the podium: Uno al día's shape in La Copa's gold (base.css `.uad-fin.open-cup`). `own`: this player set it up. */
-export function nextTicket(s, { lang, now, href, own = false }) {
+/** The ticket under the podium (or at La Copa's entrance, `place` 'entrance'): Uno al día's shape in La Copa's gold (base.css `.uad-fin.open-cup`). `own`: this player set it up. */
+export function nextTicket(s, { lang, now, href, own = false, place = 'podium' }) {
   const T = words(lang);
   const msg = own ? T.mine : fmt(T.by, { name: s.name });
   const a = el('a', { class: 'uad-fin open-cup', id: 'next-cup', href },
@@ -74,7 +77,7 @@ export function nextTicket(s, { lang, now, href, own = false }) {
       el('span', { class: 'uad-fin-n' }, el('span', { 'aria-hidden': 'true' }, '🏆'), el('span', {}, T.name)),
       el('span', { class: 'uad-fin-msg' }, s.n > 1 ? `${msg} ${fmt(T.count, { n: s.n })}` : msg)),
     el('span', { class: 'uad-fin-ir' }, s.inside || !s.open ? T.open : T.enter));
-  return countOffer(a, 'next-cup-podium');
+  return countOffer(a, `next-cup-${place}`);
 }
 
 /** This phone's cups that ended lately, the latest first: `[code]`. Pure over `store`, for node. */

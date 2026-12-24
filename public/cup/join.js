@@ -4,6 +4,7 @@
  */
 import { gameIcon } from '../assets/js/game-icon.js';
 import { $, $$, el } from '../assets/js/ui.js';
+import { TEXT as NEXT } from '../assets/js/next-cup.js';
 import { capOf, activos, calendario, claveNombre, diaActual, esPin, fechaEn, fuera, hashPin, inscripcionAbierta, limpiarNombre, pidAlAzar, terminada, tieneFinal } from './engine.js';
 import { openCup, presetOf } from './presets.js';
 import { SFX } from '../assets/js/sound.js';
@@ -12,12 +13,12 @@ import { coverLangToggle } from '../assets/js/i18n.js';
 import { nombres, tiene } from '../assets/js/parametros.js';
 
 let c;
-let JUEGOS_COPA, L, S, T, admin, ahora, appPid, avisoAudiencia, avisoError, avisoPalabras, campo, campoPin, camposPin, consejoJugador, cuenta, entrarComoJugador, errorDe, fechaLarga, fmt, miPais, mostrar, pinAlAzar, poner, sentarseConPinJugador, sinPinDeCopa, tablero, toast, vincularJugador;
+let JUEGOS_COPA, L, LANG, S, T, admin, ahora, appPid, avisoAudiencia, avisoError, avisoPalabras, campo, campoPin, camposPin, consejoJugador, cuenta, entrarComoJugador, errorDe, fechaLarga, fmt, miPais, mostrar, pinAlAzar, poner, sentarseConPinJugador, sinPinDeCopa, tablero, toast, vincularJugador;
 
 /** Draws it; `ctx` is game.js's context (its `let`s are read live). */
 export function entrar(ctx, ...args) {
   c = ctx;
-  ({ JUEGOS_COPA, L, S, T, admin, ahora, appPid, avisoAudiencia, avisoError, avisoPalabras, campo, campoPin, camposPin, consejoJugador, cuenta, entrarComoJugador, errorDe, fechaLarga, fmt, miPais, mostrar, pinAlAzar, poner, sentarseConPinJugador, sinPinDeCopa, tablero, toast, vincularJugador } = ctx);
+  ({ JUEGOS_COPA, L, LANG, S, T, admin, ahora, appPid, avisoAudiencia, avisoError, avisoPalabras, campo, campoPin, camposPin, consejoJugador, cuenta, entrarComoJugador, errorDe, fechaLarga, fmt, miPais, mostrar, pinAlAzar, poner, sentarseConPinJugador, sinPinDeCopa, tablero, toast, vincularJugador } = ctx);
   return pantallaEntrar(...args);
 }
 
@@ -29,6 +30,16 @@ function openCupPrize(T) {
 }
 
 let entrarModo = null;
+
+/** The finished cup of this phone that says the one on screen is its next (D-654), or null: `{ name, me }`. Read once per cup. */
+let before = { code: null, found: null };
+function cupBefore() {
+  if (before.code !== S.code) {
+    const ended = cuenta.mias().filter(x => x.code !== S.code && x.fin <= ahora()).slice(0, 3);
+    before = { code: S.code, found: Promise.all(ended.map(x => c.store.leer(x.code).then(o => (o?.next?.code === S.code ? { name: o.meta.name, me: x.nombre } : null)).catch(() => null))).then(all => all.find(Boolean) || null) };
+  }
+  return before.found;
+}
 
 function pantallaEntrar({ mantener = false, modo } = {}) {
   if (modo) entrarModo = modo;
@@ -60,6 +71,8 @@ function pantallaEntrar({ mantener = false, modo } = {}) {
     entrarModo = 'nuevo';
     caja.innerHTML = '';
     const yo = campo(T.fYou, { placeholder: openCup(meta) ? T.openNamePh : T.fYouPh, maxlength: '20', value: cuenta.nombre.get() || leerYo()?.n || '' }, { contador: true });
+    // Whoever comes from the group's last cup finds their name typed
+    cupBefore().then(b => { if (b?.me && !yo.input.value) { yo.input.value = b.me; yo.input.dispatchEvent(new Event('input')); } });
     const p1 = campoPin(T.fPin), p2 = campoPin(T.fPin2);
     const b = el('button', { class: 'btn btn--yellow', id: 'btn-inscribir' }, T.joinGo);
     b.addEventListener('click', async () => {
@@ -202,9 +215,12 @@ function pantallaEntrar({ mantener = false, modo } = {}) {
     el('button', { type: 'button', id: 'tab-inscrito', onClick: ev => { SFX.tap(); marcar(ev); inscrito(); } }, T.imIn));
   const marcar = ev => $$('button', tabs).forEach(x => x.classList.toggle('on', x === ev.currentTarget));
 
+  // Not a stranger's invitation: it follows the cup they just played
+  const why = el('p', { class: 'muted', id: 'join-why', style: 'margin:0' }, openCup(meta) ? T.openTitle : T.inviteTitle);
+  cupBefore().then(b => { if (b) why.textContent = fmt((NEXT[LANG] || NEXT.es).after, { cup: b.name }); });
   poner(body, 
     el('div', { class: 'intro-hero' }, el('span', { class: 'icon' }, '🏆'),
-      el('p', { class: 'muted', style: 'margin:0' }, openCup(meta) ? T.openTitle : T.inviteTitle),
+      why,
       el('h1', { class: 'display display--lg rainbow' }, meta.name),
       el('p', { class: 'lead' }, info),
       openCup(meta) ? null : avisoPalabras(meta),  // no game of the open cup has words

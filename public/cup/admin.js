@@ -2,6 +2,7 @@
  * La Copa — the admin screen, loaded only when its admin opens it (#860).
  * Everything else it needs from game.js comes in `c`, the screen's context.
  */
+import { TEXT as NEXT } from '../assets/js/next-cup.js';
 import { $, el, con } from '../assets/js/ui.js';
 import { openCup } from './presets.js';
 import { SFX } from '../assets/js/sound.js';
@@ -14,12 +15,12 @@ import { planilla } from './planilla.js';
 import { jugador, leerYo } from '../assets/js/jugador.js';
 
 let c;
-let L, LABS, PRUEBA, S, T, ahora, avisoError, campo, campoFecha, compartir, compartirTabla, conBoton, cuenta, descargarPlanilla, entrar, errorDe, esAdmin, espera, fechaLarga, fmt, invitar, jugar, mensajeFinal, mensajeHoy, mensajeInvitacion, mensajeTabla, mostrar, podio, poner, portada, tablero, toast, zonaTexto, lineaZona;
+let L, LABS, PRUEBA, LANG, S, T, ahora, avisoError, campo, campoFecha, compartir, compartirTabla, conBoton, cuenta, descargarPlanilla, entrar, errorDe, esAdmin, espera, fechaLarga, fmt, invitar, jugar, mensajeFinal, mensajeHoy, mensajeInvitacion, mensajeTabla, mostrar, podio, poner, portada, tablero, toast, zonaTexto, lineaZona;
 
 /** Draws the admin screen; `ctx` is game.js's context (its `store` is read live, it changes on load). */
 export function admin(ctx, opciones) {
   c = ctx;
-  ({ L, LABS, PRUEBA, S, T, ahora, avisoError, campo, campoFecha, compartir, compartirTabla, conBoton, cuenta, descargarPlanilla, entrar, errorDe, esAdmin, espera, fechaLarga, fmt, invitar, jugar, mensajeFinal, mensajeHoy, mensajeInvitacion, mensajeTabla, mostrar, podio, poner, portada, tablero, toast, zonaTexto, lineaZona } = ctx);
+  ({ L, LABS, PRUEBA, LANG, S, T, ahora, avisoError, campo, campoFecha, compartir, compartirTabla, conBoton, cuenta, descargarPlanilla, entrar, errorDe, esAdmin, espera, fechaLarga, fmt, invitar, jugar, mensajeFinal, mensajeHoy, mensajeInvitacion, mensajeTabla, mostrar, podio, poner, portada, tablero, toast, zonaTexto, lineaZona } = ctx);
   pantallaAdmin(opciones);
 }
 
@@ -45,7 +46,9 @@ function pantallaAdmin({ forzar = false } = {}) {
         el('li', {}, T.adminWelcome1),
         el('li', {}, fmt(T.adminWelcome2, { max: capOf(Lc.meta) })),
         // Con link propio, cerrar la inscripción deja de ser opcional, y el paso dice por qué (#102)
-        el('li', {}, openCup(meta) ? T.openAdmin : meta.alias ? T.adminWelcomeAlias : T.adminWelcome3))));
+        el('li', {}, openCup(meta) ? T.openAdmin : meta.alias ? T.adminWelcomeAlias : T.adminWelcome3)),
+      // Set up from a finished cup's podium: its players find it on their own too (D-654)
+      S.groupFinds ? el('p', { class: 'muted', id: 'group-finds', style: 'margin:0' }, (NEXT[LANG] || NEXT.es).finds) : null));
   }
   const accion = (rotulo, id, fn, clase = 'btn btn--ghost btn--sm', caja = err) => el('button', { class: clase, id, onClick: async ev => {
     SFX.tap(); ev.currentTarget.disabled = true;

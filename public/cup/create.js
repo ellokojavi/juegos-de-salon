@@ -434,7 +434,7 @@ async function nextTaken(st, follows) {
  * `desde`: the meta of a finished cup to play again with the same group (#1165,
  * D-654, by any of its players): the screen comes filled with its name, days, final, language, audience and zone, the
  * player's name (`quien`), tomorrow as the start and a new week of games, and says so at the top; nothing
- * is created until they check it and taps Crear la copa. The link is not repeated (the old cup keeps it).
+ * is created until they check it and tap Crear la copa. The link is not repeated (the old cup keeps it).
  * `follows`: that finished cup and this phone's player in it, `{ code, by }`, so it keeps which one is next (D-654).
  */
 async function pantallaCrearCopa({ nombreInicial = '', desde = null, quien = '', preset = null, follows = null } = {}) {
@@ -628,7 +628,7 @@ async function pantallaCrearCopa({ nombreInicial = '', desde = null, quien = '',
       cuenta.recordar(code, pid, { nombre: quien, copa: n, fin: meta.end });
       entrarComoJugador(quien, pinCrear);
       history.replaceState(null, '', `${location.pathname}?${alias || code}${PRUEBA ? '&test' : ''}`);
-      await abrirCopa(code, { recienCreada: true });
+      await abrirCopa(code, { recienCreada: true, follows });
     } catch (e) {
       // Refused because someone of the group was faster: their cup, not an error
       if (follows && await abrirStore().then(st => nextTaken(st, follows)).catch(() => false)) return;

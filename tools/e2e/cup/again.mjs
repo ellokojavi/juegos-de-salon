@@ -67,6 +67,7 @@ await ev(`(()=>{const p=document.querySelector('#crear-body input.pin'); if (p) 
 await ev(`document.getElementById('btn-crear-go').click()`);
 ok(await waitFor(`document.querySelector('.screen.active')?.id === 'screen-admin' && !!document.getElementById('admin-bienvenida')`), 'Crear la copa lands on Administrar with the invite guide');
 ok(/\/cup\/\?[A-Z0-9]{5}&test/.test(await ev('location.href')), `a new cup, with its own code (${await ev('location.href')})`);
+ok(await ev(`!!document.getElementById('group-finds')`), 'and says the group finds it too');
 await b.shot('03-created');
 
 // Back on the finished cup: the ticket of the one just set up, in place of the button
@@ -76,6 +77,7 @@ await b.go(`${SITE}/cup/?${old}&test&lab&lang=es`, 2500);
 ok(await waitFor(`!!document.getElementById('next-cup')`), 'its podium shows the next cup');
 ok(await ev(`!document.getElementById('btn-otra-copa') && document.querySelector('#next-cup .uad-fin-ir').textContent === ${JSON.stringify(TEXT.es.open)} && document.querySelector('#next-cup .uad-fin-msg').textContent === ${JSON.stringify(TEXT.es.mine)}`), 'and no button: it is theirs, to open');
 
+await ev(`localStorage.clear(); sessionStorage.clear(); 1`);   // a phone with no name kept from creating one
 // Set up by somebody else: who, how many are in, when it starts; it opens that cup's entrance
 await b.go(`${SITE}/cup/?test&lab&demo=podium-next&lang=es`, 2500);
 ok(await waitFor(`!!document.getElementById('next-cup')`), 'set up by another player: its ticket');
@@ -85,7 +87,9 @@ await ev(`document.getElementById('next-cup').scrollIntoView({ block: 'center' }
 await b.shot('06-next-cup');
 await ev(`document.getElementById('next-cup').click()`);
 ok(await waitFor(`document.querySelector('.screen.active')?.id === 'screen-entrar'`), 'a tap opens its entrance');
-ok(await ev(`[...document.querySelectorAll('.screen.active input')].some(i => i.value === 'Javi')`), 'with their name already typed');
+ok(await waitFor(`[...document.querySelectorAll('.screen.active input')].some(i => i.value === 'Javi')`), 'with their name already typed');
+ok(await waitFor(`document.getElementById('join-why')?.textContent === ${JSON.stringify(TEXT.es.after.replace('{cup}', NAME))}`), 'and told it follows the cup they played');
+await b.shot('06b-join');
 
 // Two at once: the second is taken to the first one's cup
 await b.go(`${SITE}/cup/?test&lab&demo=podium&lang=es`, 2500);
@@ -133,6 +137,11 @@ for (const lang of ['en', 'pt']) {
   ok(note === L.againNote.replace('{copa}', NAME), `${lang}: the note in its language (${note.slice(0, 60)}…)`);
   ok(!await ev(`document.documentElement.scrollWidth > innerWidth`), `${lang}: no sideways scroll at 320 px`);
   await b.shot(`05-create-filled-${lang}`);
+  if (lang === 'pt') {
+    await ev(`(()=>{const p=document.querySelector('#crear-body input.pin'); if (p) { p.value='1234'; p.dispatchEvent(new Event('input')); } document.getElementById('btn-crear-go').click(); return 1})()`);
+    ok(await waitFor(`document.getElementById('group-finds')?.textContent === ${JSON.stringify(TEXT.pt.finds)}`), 'pt: Administrar says it in its language');
+    await b.shot('03-created-pt');
+  }
   await b.go(`${SITE}/cup/?test&lab&demo=podium-next&lang=${lang}`, 2500);
   ok(await waitFor(`!!document.getElementById('next-cup')`) && !await ev(`document.documentElement.scrollWidth > innerWidth`), `${lang}: the next cup's ticket, no sideways scroll at 320 px`);
   await ev(`document.getElementById('next-cup').scrollIntoView({ block: 'center' })`);

@@ -46,8 +46,9 @@ de construcción, se discutió en el documento *La Copa — requisitos del torne
   gets the link today. The link is not repeated (the old cup keeps it) and a note on top asks to check it: nothing is created until
   Crear la copa, which lands on Administrar with the invite; whoever creates it is its admin. The finished cup keeps which one it is
   (`torneos/<code>/next`, written once with the new cup, [firebase/README.md](../../firebase/README.md)), so from then on everyone else
-  finds its ticket under the podium in place of the button, and on La Copa's card on the home page while they can still join and for
-  14 days after their cup ended (`public/assets/js/next-cup.js`). A next cup that is deleted or over gives the button back, and whoever
+  finds its ticket under the podium in place of the button, on La Copa's card on the home page and at its entrance (`/cup/`), while they can still join and for
+  14 days after their cup ended (`public/assets/js/next-cup.js`). The join screen tells them it follows the cup they played and has their
+  name typed; Administrar tells its creator that the group finds it too. A next cup that is deleted or over gives the button back, and whoever
   was creating a second one is taken to the first. Nobody is signed up without tapping Entrar. In the open cup, whose players do not
   know each other, the button is «🏆 Armar una copa con mis amigos», from scratch. A cup the admin ended early (D-161) shows its podium
   too, so it has it as well. Demos `podium`, `podium-next`, `podium-open`; `tools/e2e/cup/again.mjs`, `tools/e2e/home/next-cup.mjs`.
