@@ -52,6 +52,8 @@
     /* Its buttons wrap as the sheets' do (.hoja .btn-row in base.css): three in a row at 320 px scrolled the page sideways (U-10) and broke each label into three lines (U-17) */
     .publicar .btn-row { flex-wrap: wrap; }
     .publicar .btn-row .btn { flex: 1 0 auto; max-width: 100%; }
+    /* The longest label, «Volver al laboratorio», on one line at 320 px too (U-17) */
+    @media (max-width: 359px) { .publicar .btn-row .btn { padding-inline: var(--s-8); font-size: var(--fs-100); } }
     .publicar-estado { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.08); border: 2px solid rgba(255, 210, 63, 0.5); }
     .publicar-estado--ok { border-color: rgba(120, 255, 160, 0.6); }
     .publicar-estado--bad { border-color: rgba(255, 110, 110, 0.7); }
@@ -147,6 +149,12 @@
           <h2>🛞 Tu auto en el ranking de Derrape</h2>
           <p class="muted" style="margin:0">Junto a cada tiempo del ranking, el auto con que se corrió, visto desde arriba, con su color y su diseño.</p>
           <a class="btn btn--yellow" id="btn-drift-board-cars" href="../drift/">🛞 Jugar Derrape</a>
+        </section>
+
+        <section class="panel seccion" id="seccion-drift-boxer">
+          <h2>🛞 El motor de Derrape</h2>
+          <p class="muted" style="margin:0">Un motor bóxer turbo grabado en vez del zumbido: sube con las marchas, resopla al cambiar y petardea al frenar.</p>
+          <a class="btn btn--yellow" id="btn-drift-boxer" href="../drift/">🛞 Jugar Derrape</a>
         </section>
 
         <section class="panel seccion" id="seccion-drift-handfuls">
@@ -248,6 +256,11 @@
         <h2>✨ Mejoras en prueba</h2>
         <p class="muted">Cambios al resto de la app, para mirarlos antes de que lleguen a todos.</p>
         <p class="muted mejoras-vacio">Ahora no hay ninguna en prueba: las lanzadas están en La Bodega.</p>
+        <section class="panel seccion" id="seccion-clear-board">
+          <h2>🧹 Tablero despejado</h2>
+          <p class="muted" style="margin:0">Mientras juegas, la nieve y los puntos de colores desaparecen del fondo. Vuelven con el resultado.</p>
+          <a class="btn btn--yellow" id="btn-clear-board" href="../zip/">〰️ Jugar Zip</a>
+        </section>
         <section class="panel seccion" id="seccion-next-game-card">
           <h2>🎮 Otro juego al terminar</h2>
           <p class="muted" style="margin:0">Quien ha terminado menos de tres juegos ve otro parecido bajo su resultado, con un video de cómo se juega. Termina una partida para mirarlo.</p>
