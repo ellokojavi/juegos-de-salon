@@ -9,7 +9,7 @@ import { COMMON, pickLang } from './i18n.js';
 /** After the name, joined as written (` online`, `: …`): short, so the whole title stays under MAX. */
 export const SEEK = {
   dudo: { es: ' online: el cacho chileno', en: ' online with friends', pt: ' online com amigos' },
-  generala: { es: ' online gratis', en: ' online, like Yahtzee', pt: ' online grátis' },
+  generala: { es: ' online gratis', en: ' online, like Yatzy', pt: ' online grátis' },
   'toque-y-fama': { es: ' online: números y palabras', en: ' online: numbers and words', pt: ' online: números e palavras' },
   ahorcado: { es: ' online con amigos', en: ' online with friends', pt: ' online com amigos' },
   'batalla-naval': { es: ' online para dos', en: ' online for two', pt: ' online para dois' },
