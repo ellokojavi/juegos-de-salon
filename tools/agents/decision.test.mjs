@@ -49,4 +49,20 @@ assert.match(index, /## No longer in force \(1\)[\s\S]*\[D-2\]\(decisions\/D-2\.
 assert.match(index, /Numbers never used: D-3\./);
 assert.match(buildIndex([parse('## D-4 · a | b\n**Status:** current')], TOPICS), /\| a \\\| b \|/);
 
+// Two sessions on the same commit of main cannot both take a number (both got D-653 on 2026-12-24)
+{
+  const { mkdtempSync, rmSync } = await import('node:fs'), { tmpdir } = await import('node:os'), { join: at } = await import('node:path'), { execFileSync: run } = await import('node:child_process');
+  const { claim } = await import('./decision.mjs');
+  const dir = mkdtempSync(at(tmpdir(), 'decision-claim-')), git = (cwd, ...a) => run('git', a, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  try {
+    git(dir, 'init', '-q', '--bare', 'hub.git'); git(dir, 'init', '-q', 'one');
+    const one = at(dir, 'one'), hub = at(dir, 'hub.git'), commit = () => git(one, '-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '--allow-empty', '-m', 'x');
+    commit();
+    const sha = git(one, 'rev-parse', 'HEAD'), ref = 'refs/heads/reserve/D-9';
+    assert.equal(claim(ref, sha, { cwd: one, remote: hub }), true, 'the first session takes it');
+    assert.equal(claim(ref, sha, { cwd: one, remote: hub }), false, 'the second, on the same commit, does not');
+    commit();
+    assert.throws(() => claim(ref, git(one, 'rev-parse', 'HEAD'), { cwd: one, remote: hub }), e => /stale info|rejected/.test(String(e.stderr) + String(e.stdout)), 'on another commit git refuses');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
 console.log('decision: files, split, index and numbers green');

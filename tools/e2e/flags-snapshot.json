@@ -95,6 +95,9 @@
   "drift-crowd": {
     "state": "all"
   },
+  "drift-handfuls": {
+    "state": "all"
+  },
   "drift-storm": {
     "state": "all"
   },
@@ -192,6 +195,9 @@
     "state": "all"
   },
   "shinobi-light-fx": {
+    "state": "all"
+  },
+  "shinobi-skip": {
     "state": "all"
   },
   "solo-result-compact": {

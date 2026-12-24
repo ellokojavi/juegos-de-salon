@@ -60,6 +60,7 @@ const START = {
   'labs/artifacts': [`document.getElementById('btn-jugar').click()`],
   'photon': [`document.getElementById('btn-play').click()`],
   // «Empezar» deals its board, already saved
+  'labs/snake': [`document.getElementById('btn-start').click()`],
   'labs/double-up': [`document.getElementById('btn-start').click()`],
 };
 

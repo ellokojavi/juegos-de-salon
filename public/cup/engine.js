@@ -26,7 +26,6 @@ export const CALENDARIOS = {
   3: ['linea', 'agentes', 'final'],
   7: ['linea', 'numero', 'agentes', 'reinas', 'letras', 'anio', 'final'],
 };
-export const MODALIDADES = Object.keys(CALENDARIOS).map(Number);
 
 /**
  * Los juegos que el admin puede poner en los días antes de la final (D-163). Agentes took Conexiones'

@@ -65,6 +65,17 @@ turn picks a random legal action, and sometimes first an illegal one from `illeg
 going after `maxSteps` actions fails. On a failure it prints `{ seed, actions }`, the input of
 `replay.mjs` (`rerun(record, { start, step })` re-runs it), so it goes straight into the game's
 `replay.test.mjs` as above. There is no shrinking: cut the action list by hand if it helps.
+A legal action that `step` gives back unchanged is a failure too.
+
+**Fuzzed today**, each in the `fuzz.test.mjs` beside its engine, all of them together in about 5 s: Hangman, Dudo,
+Generala, Battleship, Timeline, Double Up and, in `cup/games/`, Tango, Queens, Paint Mines, Dominorama, Sudoku, Zip,
+Shinobi (`stick`), Memorice (`memory`), Línea Relámpago (`timeline`) and Agents. The engine is used as it is: the
+adapter (the legal plays, an illegal one, the invariants) lives in the test. The usual invariants: every game ends or
+has a legal move; scores and lives in their range; an illegal play changes nothing; Undo gives the board back; a
+generated board has the one solution it promises, and only that one finishes it; the engine's count agrees with one
+made again by hand. A board puzzle gets a player that wanders for some plays and then goes for the solution, so its
+games end; a slow generator gets few games (Dominorama's hard boards, Sudoku's 9×9), or its big boards are left to the
+unit test (Zip's 7×7 and up). What a fuzz finds stays as a replay: Sudoku's Undo is in its fuzz file.
 
 `public/hangman/fuzz.test.mjs` plays 2000 games (1 to 5 players, any deck, language, lives, buying
 and turns) in a few seconds with `tests`. Its invariants: every count agrees with the plays (`wrong`

@@ -178,6 +178,12 @@ const TYF_RESULT = [
 ];
 
 export const PATHS = {
+  // Culebrita (lab): its cover over the garden that plays itself, a garden half grown, and the result
+  'snake': {
+    intro: [],
+    play: [`document.getElementById('btn-start').click(); 1`, `window.__snake.start('look'); window.__snake.auto(420); 1`, `window.__snake.pause(); 1`],
+    result: [`document.getElementById('btn-start').click(); 1`, `window.__snake.start('look'); window.__snake.auto(420); 1`, `window.__snake.finish('ended'); 1`, `1`],
+  },
   // Doblete (lab, inspired by 2048): its cover, a game in play, and the result after giving up
   'double-up': {
     intro: [],

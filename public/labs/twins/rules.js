@@ -4,8 +4,6 @@
  */
 
 export const GAME_ID = 'twins';
-/** Where the idea comes from, credited on the cover only (never on the result). */
-export const CREDIT_URL = 'https://www.linkedin.com/games/sumbreak';
 
 const ES = {
   ui: {
