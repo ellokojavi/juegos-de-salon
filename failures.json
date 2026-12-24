@@ -9642,6 +9642,19 @@
       "date": "2026-12-24T15:46:25.933Z",
       "fix": null,
       "flaky": false
+    },
+    {
+      "run": 51618011373,
+      "check": "tests",
+      "pr": 2438,
+      "branch": "cup-chain",
+      "commit": "9e3d3806b9b1f190c8e9fb83f208145cd99650e4",
+      "test": "tools/e2e/groups.test.mjs",
+      "error": "",
+      "signature": "14fef58185",
+      "date": "2026-12-24T15:56:17.155Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
