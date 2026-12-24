@@ -35,7 +35,8 @@ const G = await import(ROOT + 'public/assets/js/games.js');
 const { FLAGS } = await import(ROOT + 'public/assets/js/flag-list.js');
 const { CAMPAIGNS } = await import(ROOT + 'public/assets/js/splash.js');
 const welcomeClips = (await import(ROOT + 'public/assets/js/welcome-clips.js')).clipsOf();
-const { shelves } = await import(ROOT + 'public/assets/js/home-carousels.js');
+const { shelves } = await import(ROOT + 'public/assets/js/shelves.js');
+const { clipName } = await import(ROOT + 'public/assets/js/next-game.js');
 const { POZO, VARIANTES } = await import(ROOT + 'public/cup/engine.js');
 const { JUEGOS_DIA } = await import(ROOT + 'public/assets/js/uno-al-dia.js');
 const labs = read('public/labs/index.html');
@@ -106,7 +107,16 @@ for (const id of ids) {
     `a clip of real play in the welcome: ${clip ? media(clip.video).join(', ') : '—'}`,
     'record one from the middle of a game, never its end (marketing/splash/clips.md), and name it in EXTRA in public/assets/js/welcome-clips.js');
   const row = shelves(G.ALL_GAMES.filter(x => !x.labs && !x.bodega).map(x => ({ ...x, oculto: false })), { top: new Set(), isNew: () => false }).find(r => r.games.some(x => x.id === id));
-  ok(!!row, `in a home page row, and so under that filter in the welcome: ${row ? row.id : '—'}`, 'its tipos, players and duration place it (shelves() in home-carousels.js, D-643)');
+  ok(!!row, `in a home page row, and so under that filter in the welcome: ${row ? row.id : '—'}`, 'its tipos, players and duration place it (shelves() in shelves.js, D-643)');
+
+  // «Otro juego», the card that offers it under another game's result (D-650; the owner, 2026-12-24: every new game brings
+  // its banner before it launches). Only a game one person can play is offered there
+  console.log(' The «Otro juego» banner under a result (D-650)');
+  if (G.rangoJugadores(g.players)[0] <= 1) {
+    const banner = `public/assets/splash/next/${clipName(g)}`;
+    ok(['mp4', 'jpg'].every(x => existsSync(`${ROOT}${banner}.${x}`)), `its clip and still: ${banner}.mp4`, `its row in TAKES, then node marketing/splash/next-clips.mjs ${id}, and look at its card (docs/LAUNCH.md §1)`);
+    ok(['es', 'en', 'pt'].every(l => g.tagline?.[l]), 'its tagline in the three languages: what the card says', 'tagline: { es, en, pt } in its entry');
+  } else console.log('  · needs two or more players: never offered there');
 }
 
 /* ---------------- The real screens, flags pinned to all ---------------- */

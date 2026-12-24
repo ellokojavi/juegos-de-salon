@@ -4,6 +4,7 @@
  * end-to-end scripts of every page (D-515). A new flag is a row here and its card in /labs/.
  */
 export const FLAGS = {
+  'next-game-card': '🎮 Under a result, for a phone that finished fewer than three different games: one more game to try, with a clip of it being played behind the words, under Uno al día\'s ticket',
   'tester-note': '📝 The «T» tab: «Nota de prueba» takes a picture of the screen, lets the tester mark an area and write one line, and sends it with the page\'s state for a session to act on (tools/agents/tester-notes.mjs)',
   'welcome': '👋 First visit: a phone that has never been here gets «Bienvenido a Juegos de Salón» (what the site is, then the games as a row of clips to swipe, the kinds to narrow it and the dice) in place of a campaign\'s splash, once',
   'drift-championship': '🛞 Derrape: the championship on the cover (a round a course, points by place, the season\'s table, each player\'s progress, the earlier courses to race for their record) and «Tu auto» in two columns',

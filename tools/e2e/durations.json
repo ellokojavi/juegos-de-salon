@@ -209,6 +209,7 @@
  "profile/cup-prize.mjs": 70,
  "profile/page.mjs": 343,
  "profile/save-button.mjs": 51,
+ "queens/next-game.mjs": 45,
  "queens/today-card.mjs": 36,
  "room-cap.mjs": 28,
  "room-error.mjs": 124,

@@ -859,7 +859,7 @@ function renderResult(v) {
     el('button', { class: 'btn btn--yellow', onClick: e => tryRematch(e.currentTarget, rematch, { T, busy: COMMON[lang].opening, reset: () => { S.switching = false; } }) }, T.rematch),
     S.mode === 'online' ? el('button', { class: 'btn btn--ghost', onClick: e => leaveRoom(e.currentTarget) }, T.changeMode) : el('button', { class: 'btn btn--ghost', id: 'btn-cambiar-modo', onClick: () => { clearSession(); location.href = location.pathname; } }, T.changeMode),
     // One a Day played by several: its exit is back to One a Day, as on the card (C-19)
-    S.hoy ? salidasFin('hoy', { lang }) : salidasFin('suelto', { lang }),
+    S.hoy ? salidasFin('hoy', { lang }) : salidasFin('suelto', { lang, mode: S.mode }),
   );
   // Playing alone, shorter, so «Crear perfil» fits above the actions with the way out in sight (lab flag solo-result-compact, C-22)
   if (soloYo && !S.hoy) compactResult({ screen: $('#screen-result'), mode: $('#btn-cambiar-modo') });

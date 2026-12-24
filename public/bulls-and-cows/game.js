@@ -571,7 +571,7 @@ function renderResultActions() {
   box.append(
     waiting ? el('p', { class: 'waiting' }, el('span', { class: 'dots' }, fmt(T.rematchWaiting, { name: M.names[o] }))) : el('button', { class: 'btn btn--yellow', onClick: e => tryRematch(e.currentTarget, rematch, { T, busy: COMMON[lang].opening, reset: () => { S.switching = false; } }) }, T.rematch),
     el('button', { class: 'btn btn--ghost', onClick: e => leaveRoom(e.currentTarget) }, T.changeMode),
-    salidasFin('suelto', { lang }),
+    salidasFin('suelto', { lang, mode: S.mode }),
   );
   // Revancha propuesta por el rival (online): me uno a su sala nueva
   if (S.mode === 'online') {

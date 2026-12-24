@@ -165,6 +165,9 @@ old debt in `docs/manifest-debt.json`, which only shrinks; an old entry moves wi
     (🎲 Juegos guardados keeps the games that did not prosper). Until then `/labs/` moves it there on its
     own when the flag is *all* (`launched.js`, D-534), an improvement's and a game's alike.
 
+Before it launches it also brings its «Otro juego» banner, the card that offers it under another game's result
+([LAUNCH.md](LAUNCH.md) §1, D-650).
+
 Taking it out of the lab moves its folder to `public/<id>/` (the old path becomes a bridge, C-18), drops
 `labs`, adds it to GAMES and its screens to `tools/e2e/paths.mjs` (section 3).
 
