@@ -54,7 +54,8 @@ html.no-dtz .sn-escenario, html .sn-escenario { touch-action: none; }
 .sn-marcador.sn-salta { animation: sn-suma 0.45s ease-out; }
 @keyframes sn-suma { 0% { transform: scale(1); } 35% { transform: scale(1.22); color: var(--ink); } 100% { transform: scale(1); } }
 .sn-racha {
-  position: absolute; top: calc(5% + clamp(3.5rem, 19.5vw, 5rem)); left: 50%; transform: translateX(-50%); pointer-events: none;
+  position: absolute; top: calc(5% + clamp(3.5rem, 19.5vw, 5rem)); left: 0; right: 0; width: max-content; margin: 0 auto; pointer-events: none;
+  /* centred with margins: `pop` animates the transform, and a translateX there would be lost while it plays */
   padding: var(--s-4) var(--s-12); border-radius: var(--r-pill); white-space: nowrap;
   font: 800 var(--fs-85) var(--font-body); color: var(--ink-on-yellow); background: linear-gradient(90deg, var(--yellow), var(--orange));
   box-shadow: 0 0 16px rgb(var(--orange-rgb) / 0.55); animation: pop 0.35s ease-out;
