@@ -12,6 +12,7 @@
  * («En pausa · Toca para seguir»). A reload offers to continue: the car comes back stopped where it
  * was saved, with the clock as it was. A run saved by an older engine is not offered.
  */
+import { pageTitle } from '../assets/js/page-titles.js';
 import { reveal } from '../assets/js/reveal.js';
 import { emojiAxle } from '../assets/js/emoji-axle.js';
 import { $, $$, el, vibrate, confetti } from '../assets/js/ui.js';
@@ -1275,7 +1276,7 @@ function toCup(m) { try { parent.postMessage({ drift: true, course: CUP, ...m },
 function init() {
   document.documentElement.lang = lang;
   if (CUP) document.body.classList.add('dr-cup');
-  document.title = T.docTitle;
+  document.title = pageTitle(manifest, lang);
   applyStatic(T);
   $('#lang-slot').append(coverLangToggle());
   $('#sound-slot').append(soundToggle());

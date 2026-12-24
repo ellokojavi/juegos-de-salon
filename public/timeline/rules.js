@@ -12,7 +12,7 @@ export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 6;
 
 const ES = {
-  docTitle: 'Línea de Tiempo ⏳ · Juegos de Salón', gameChip: '⏳ Línea de Tiempo', menu: '‹ Menú',
+  gameChip: '⏳ Línea de Tiempo', menu: '‹ Menú',
   title: 'Línea de Tiempo',
   lead: 'Ubica cada hito en la línea de tiempo sin ver su año.',
   howTitle: '🧭 ¿Cómo se juega?',
@@ -75,7 +75,7 @@ const ES = {
 };
 
 const EN = {
-  docTitle: 'Timeline ⏳ · Parlor Games', gameChip: '⏳ Timeline', menu: '‹ Menu',
+  gameChip: '⏳ Timeline', menu: '‹ Menu',
   title: 'Timeline',
   lead: 'Place each milestone on the timeline without seeing its year.',
   howTitle: '🧭 How do you play?',
@@ -136,7 +136,7 @@ const EN = {
 
 
 const PT = {
-  docTitle: 'Linha do Tempo ⏳ · Jogos de Salão', gameChip: '⏳ Linha do Tempo', menu: '‹ Menu',
+  gameChip: '⏳ Linha do Tempo', menu: '‹ Menu',
   title: 'Linha do Tempo',
   lead: 'Coloque cada marco na linha do tempo sem ver o ano.',
   howTitle: '🧭 Como se joga?',

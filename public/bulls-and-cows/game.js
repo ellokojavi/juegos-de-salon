@@ -8,6 +8,7 @@
  * Jugar solo no pasa por el reductor: es el juego 🔢 de La Copa (D-142), con sus 10 intentos,
  * su puntaje de 0 a 100 y su reloj (cup/games/number/ui.js montado con cup/games/solo.js).
  */
+import { pageTitle } from '../assets/js/page-titles.js';
 import { salidasFin, compactResult } from '../assets/js/fin.js';
 import { $, $$, el, vibrate, sparkles, keepAwake, confetti } from '../assets/js/ui.js';
 import { taglineLine, botonInvitar, botonResultadoSolo } from '../assets/js/compartir.js';
@@ -839,7 +840,7 @@ function renderSetup(mode, prefillCode = '') {
 /* ------------------------------------------------------------------ */
 function init() {
   document.documentElement.lang = lang;
-  document.title = T.docTitle;
+  document.title = pageTitle(gameById(GAME_ID), lang);
   applyStatic(T);
   $('#lang-slot').append(coverLangToggle());
   $('#sound-slot').append(soundToggle());

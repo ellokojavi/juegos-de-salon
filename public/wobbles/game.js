@@ -4,6 +4,7 @@
  * the level the lever shows, moving, and ¡A jugar! opens it. Each level is a page of its own that keeps
  * the owner's prototype whole: easy/ and hard/; their ‹ comes back here. Out of the lab, launched by flags/wobbles (D-517's way); docs/games/wobbles.md.
  */
+import { pageTitle } from '../assets/js/page-titles.js';
 import { $, el, vibrate } from '../assets/js/ui.js';
 import { getLang, coverLangToggle, applyStatic, COMMON } from '../assets/js/i18n.js';
 import { SFX, soundToggle, initSound } from '../assets/js/sound.js';
@@ -192,7 +193,7 @@ function footer() {
 
 function init() {
   document.documentElement.lang = lang;
-  document.title = T.docTitle;
+  document.title = pageTitle(manifest, lang);
   applyStatic(T);
   $('#pic').innerHTML = clip('easy') + clip('hard');
   $('#lang-slot').append(coverLangToggle());
