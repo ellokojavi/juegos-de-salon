@@ -100,8 +100,10 @@ let sc = null, input = null;
 const A = raceAudio();
 // The recorded crowds (crowd-mix.js), in the lab (`drift-crowd`): on unless the 🔧 panel picked the old noise
 let crowdLab = false;
+// The handfuls' own recordings, a few voices, in the lab (`drift-handfuls`)
+let handfuls = false;
 const crowdOn = () => crowdLab && view.crowd !== 'old';
-flag('drift-crowd').then(on => { crowdLab = on; A.recorded(crowdOn()); }).catch(() => {});
+Promise.all([flag('drift-crowd'), flag('drift-handfuls')]).then(([on, few]) => { crowdLab = on; handfuls = few; A.recorded(crowdOn(), handfuls); }).catch(() => {});
 // The recorded boxer engine, tried in the lab (lab: #seccion-drift-boxer): boxer.js
 flag('drift-boxer').then(on => A.boxer(on)).catch(() => {});
 // The drift's charge: the storm gauge (storm.js; the owner, 2026-12-07, for all the same day): big tubes of
@@ -777,7 +779,7 @@ function arm(track) {
   track.crowds = [...(land.stands || []), ...fans];
   // The same crowds for the recorded sound: the stands as they stand, the fans in groups
   track.stands = land.stands || [];
-  track.fanGroups = fanGroups(fans);
+  track.fanGroups = fanGroups(fans, { handfuls });
   return track;
 }
 
@@ -1316,7 +1318,7 @@ function init() {
     // (a count under way stops with it; closing the panel counts again)
     if (cancelCountdown()) { S.live = true; S.counting = false; }
     openTuning({ T, view, crowdLab, frameMs: () => S.frameMs, onClose: () => {
-      A.recorded(crowdOn());
+      A.recorded(crowdOn(), handfuls);
       S.tuned = S.tuned || isTuned(view); renderTunedSlot(); renderHow();
       // Another stage picked in the panel: a new run on it (the day's, once its pool is here)
       if (S.g && S.track.id !== stage().id) { newRun(); return; }
@@ -1385,7 +1387,7 @@ window.__drift = {
   get camAngle() { return sc?.camAngle ? sc.camAngle() : null; },
   /** What the controls read now ({ steer, go, brake, drift }). */
   get input() { return input ? input.read() : null; },
-  /** The race's sound now: { running, hz, gear, skid, kerb, crowd, boxer } (audio.js). */
+  /** The race's sound now: { running, hz, gear, skid, kerb, crowd, clip, boxer } (audio.js). */
   get audio() { return { ...A.state }; },
   /** What the result measured: { score, marks } (result.js). */
   get result() { return { score: S.g && !TEST ? scoreOf(E.total(S.g), medalsFor(S.g.track)) : null, marks: S.g ? sectors(S.g.track, S.g.splits, G.par) : null }; },

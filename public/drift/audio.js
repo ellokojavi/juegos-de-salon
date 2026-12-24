@@ -21,15 +21,16 @@
  * start from a gesture), so nothing here changes the site's other sounds.
  *
  *   revs(speed, top) → { gear, rev }            pure: the gear (0…) and how far up it (0…1)
- *   raceAudio()      → { wake(), recorded(on), boxer(on), update(g, crowds, { dirt, final, stands, groups }), event(e), ooh(), quiet(), stop(), state }
+ *   raceAudio()      → { wake(), recorded(on, handfuls), boxer(on), update(g, crowds, { dirt, final, stands, groups }), event(e), ooh(), quiet(), stop(), state }
  */
 import { isMuted } from '../assets/js/sound.js';
 import { TUNING } from './engine.js';
-import { nearestStand, nearestGroup, heard, groupSize, HALF, GROUP_LEVEL, GROUP_CLIPS } from './crowd-mix.js';
+import { nearestStand, nearestGroup, heard, groupSize, HALF, GROUP_LEVEL, GROUP_CLIPS, HANDFUL_CLIPS } from './crowd-mix.js';
 import { decode, boxerEngine } from './boxer.js';
 
-/** The recordings (crowd-mix.js): a grandstand's applause, then the small groups' shouts. */
-const SOUNDS = ['stand', ...Array.from({ length: GROUP_CLIPS }, (_, i) => `group-${i + 1}`)].map(n => new URL(`sounds/${n}.mp3`, import.meta.url).href);
+/** The recordings (crowd-mix.js), in the order of the groups' clips: a grandstand's applause, the groups', and the handfuls' (lab, `drift-handfuls`). */
+const names = (name, n) => Array.from({ length: n }, (_, i) => `${name}-${i + 1}`);
+const soundsOf = handfuls => ['stand', ...names('group', GROUP_CLIPS), ...(handfuls ? names('handful', HANDFUL_CLIPS) : [])].map(n => new URL(`sounds/${n}.mp3`, import.meta.url).href);
 const BOXER_FILE = new URL('sounds/boxer.adpcm', import.meta.url).href;
 /** The level of a grandstand's applause at its loudest, under `out`. */
 const STAND_GAIN = 0.55;
@@ -62,9 +63,9 @@ export const pitchOf = rev => IDLE_HZ + (TOP_HZ - IDLE_HZ) * rev;
 
 export function raceAudio() {
   let c = null, out = null, nodes = null, noiseBuf = null;
-  const state = { running: false, hz: 0, gear: 0, skid: 0, kerb: 0, crowd: 0, oohs: 0, boxer: false };
+  const state = { running: false, hz: 0, gear: 0, skid: 0, kerb: 0, crowd: 0, clip: -1, oohs: 0, boxer: false };
   // The recorded crowds: asked for (`recorded(true)`), their chains once decoded ([stand, group-1…]), where the car was
-  let wantRecorded = false, rec = null, loading = null, lastAt = null, heardFrom = null, lastUpdate = 0;
+  let wantRecorded = false, wantHandfuls = false, rec = null, loading = null, lastAt = null, heardFrom = null, lastUpdate = 0;
   // The boxer engine: asked for (`boxer(true)`), and playing once its file is in; until then, the oscillators
   let wantBoxer = false, motor = null, motorLoading = false;
 
@@ -102,12 +103,13 @@ export function raceAudio() {
     } catch (_) { c = null; }
   }
 
-  /** The recorded crowds on (the lab's `drift-crowd` and the 🔧 panel) or off (the filtered noise). Loaded once, at the first wake. */
-  function recorded(on) { wantRecorded = !!on; if (on && c) loadRecorded(); }
+  /** The recorded crowds on (the lab's `drift-crowd` and the 🔧 panel) or off (the filtered noise). Loaded once, at the first wake;
+   * `handfuls`: the small groups' own recordings too. */
+  function recorded(on, handfuls = false) { wantRecorded = !!on; wantHandfuls = !!handfuls; if (on && c) loadRecorded(); }
   function loadRecorded() {
     if (loading || !c) return;
     const ctx = c;
-    loading = Promise.all(SOUNDS.map(u => fetch(u).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)))))
+    loading = Promise.all(soundsOf(wantHandfuls).map(u => fetch(u).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no)))))
       .then(bufs => {
         if (c !== ctx) return;
         rec = bufs.map(buf => {
@@ -188,9 +190,11 @@ export function raceAudio() {
       const off = { gain: 0, half: 1 };
       const sg = steerRec(rec[0], useRec ? nearestStand(stands, car.x, car.y) : null, me, useRec ? { gain: STAND_GAIN * swell * (final ? 1.3 : 1), half: HALF.stand } : off);
       let gg = 0;
+      state.clip = -1;   // the groups' recording heard the loudest, for the tests
       for (let k = 1; k < rec.length; k++) {
         const ng = useRec ? nearestGroup(groups, k - 1, car.x, car.y) : null;
-        gg = Math.max(gg, steerRec(rec[k], ng, me, ng ? { gain: GROUP_LEVEL * groupSize(ng.n) * swell, half: HALF.group } : off));
+        const v = steerRec(rec[k], ng, me, ng ? { gain: GROUP_LEVEL * groupSize(ng.n) * swell, half: HALF.group } : off);
+        if (v > gg) { gg = v; state.clip = k - 1; }
       }
       if (useRec) crowd = Math.max(sg, gg);
     }

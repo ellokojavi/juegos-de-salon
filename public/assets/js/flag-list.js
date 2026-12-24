@@ -11,6 +11,7 @@ export const FLAGS = {
   'drift-board-cars': '🛞 Derrape: each time on the cover\'s ranking shows the car it was driven in, seen from above, in its colour and design',
   'drift-boxer': '🛞 Derrape: a recorded turbo boxer engine (simulated), with a turbo flutter on gear changes and soft exhaust pops on braking, in place of the synthesized hum',
   'drift-crowd': '🛞 Derrape: recorded applause at each grandstand and shouts from the fans by the road, near and far with the Doppler shift, in place of the filtered noise; the 🔧 panel can go back to the old sound',
+  'drift-handfuls': '🛞 Derrape: the handfuls of fans by the road (fewer than 15) cheer with one of two recordings of a few voices, at random; the bigger groups keep the clapping',
   'zip-hard': '〰️ Zip: a 🔴 Hard mode on its own page, with walls the line cannot cross, more walls and fewer numbers each level',
   'badge-details': '🎖️ Profile: a tap on a badge whose card hides something opens a sheet with it (the games left, the premiere, the month as a calendar…)',
   'profile-chips': '🎖️ Profile: «Jugando desde…» and the badges count as two chips under the name, not a sentence; a player\'s sheet: since when and the overall place',
