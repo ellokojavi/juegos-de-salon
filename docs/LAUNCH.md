@@ -27,7 +27,7 @@ A launch has four PRs or moments, always in this order:
 1. **Preparation PR**: the game is ready but hidden behind its flag (D-517).
 2. **Splash PR**: the campaign is ready but off (D-454).
 3. **Launch**: at the owner's hour, by a Claude cloud task, with an alarm (D-529, D-591), then checked live (`launch-check.mjs --live`, then by eye).
-4. **Cleanup PR**: a few days later, the gate and the prototype go (D-479, D-534).
+4. **Cleanup PR**: a few days later, the gate and the prototype go (D-479, D-534). A flag's gate may stay 30 days as an off switch; after that the backlog agent removes it (D-651, `node tools/agents/flag-gates.mjs check`).
 
 Nothing launches without the owner's word, and the owner names the hour (in Pacific, D-561).
 

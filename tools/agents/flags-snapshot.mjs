@@ -45,7 +45,8 @@ export const diff = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)]
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const cmd = process.argv[2];
-  const live = states(await (await fetch(REMOTE)).json());
+  const raw = await (await fetch(REMOTE)).json();
+  const live = states(raw);
   const changes = diff(snapshot(), live);
   if (cmd === 'refresh') {
     writeFileSync(FILE, JSON.stringify(live, null, 2) + '\n');
@@ -53,6 +54,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     // A flag held at 'lab' only until Firebase knew it: now the snapshot says its state
     const hold = held(), stale = staleLab(live, hold);
     if (stale.length) { for (const id of stale) delete hold[id]; writeFileSync(HELD, JSON.stringify(hold, null, 2) + '\n'); console.log(`flags-held.json: dropped the 'lab' rows of ${stale.join(', ')}`); }
+    // A flag just launched joins the gates to remove once its 30 days are up (D-651)
+    const { sync } = await import('./flag-gates.mjs');
+    console.log(`flag-gates-debt.json: ${Object.keys(sync(raw).launched).length} launched with a gate`);
   }
   else if (cmd === 'check') { if (!changes.length) console.log('the snapshot matches Firebase'); else { for (const c of changes) console.log(`${c.id}: ${c.from} → ${c.to}`); process.exit(3); } }
   else { console.error('Usage: flags-snapshot.mjs check | refresh'); process.exit(2); }

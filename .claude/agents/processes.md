@@ -146,7 +146,8 @@ that (after a new game, after a big text change), saying why.
 - **`backlog`, weekly round:** "Do your weekly round according to your guide
   (`.claude/agents/backlog.md`), from `origin/main` and in your own worktree; PR base `main`."
   Criteria: every branch `check` listed accounted for (deleted, PR opened, or a one-tap decision), the
-  owner's done issues closed with their PR, at most two moved forward, each in its PR with auto-merge.
+  owner's done issues closed with their PR, at most two moved forward, each in its PR with auto-merge;
+  at least 8 gates of launched flags removed (D-651), with nothing changed for players, or why not.
 - **`retention`, weekly round** (learning piece 7): "Do your weekly round according to your guide
   (`.claude/agents/retention.md`), from `origin/main` and in your own worktree; PR base `main`."
   Criteria: its ledger advanced one week; at most one proposal, only on a `drop` and none while one
