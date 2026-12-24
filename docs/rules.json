@@ -202,7 +202,7 @@
     "public/**/*.css",
     "public/**/index.html"
    ],
-   "why": "whether picture, title, text and first button sit as evenly as in the neighbouring games is a comparison by eye; overlaps and uneven margins are measured by M-1…M-4"
+   "why": "whether picture, title, text and first button sit as evenly as in the neighbouring games is a comparison by eye; overlaps and uneven margins are measured by M-1…M-5"
   },
   {
    "id": "level-lever",
