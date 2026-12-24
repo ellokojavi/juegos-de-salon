@@ -27,6 +27,8 @@ node tools/push/release.mjs --pr <n> --version <x.y.z> [--failed <job>] [--run-u
   [docs/capturas.json](../../../docs/capturas.json) which `tools/e2e/` script and which shot it comes from.
 - The card images are redone **from a branch up to date with `main`**; they only change if
   a name, an emoji, a tagline or the design changes ([marketing/share-cards/card.html](../../../marketing/share-cards/card.html)).
+- **What Google shows and people search:** `node tools/release/search-console.mjs report` (Search Console, with the project's service
+  account; `setup` sends the sitemap). `public/google3dec70392641ce00.html` proves the site is ours: never remove it.
 - **Search engines (#887):** `og.mjs cards` writes, inside each indexed page's generated og block, a
   JSON-LD script (home-page games: VideoGame + WebApplication; the four doors: WebSite; nothing for lab,
   La Bodega, switched-off pages or bridges; a game whose `rules.js` has `howText` or `rules` also gets its
