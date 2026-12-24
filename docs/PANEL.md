@@ -95,7 +95,7 @@ On a phone the bar holds 📊 Summary, WBR, 🕑 Timeline, Feedback and ☰ More
 | `#/room/<CÓDIGO>[/<día>]` | **Ficha de sala.** Juego, creada, terminó, cuánto duró, quién ganó, versión y jugadores con su país; si sigue viva, jugadas, chat (solo cuántos) y quién está conectado. Los códigos se reciclan: con el día se pide una en particular. |
 | `#/traffic` | **Tráfico del sitio** (D-208): visitas, páginas vistas, cuántas llegan a jugar, visitas por día, de dónde llegan (por sitio, con sus dominios), por qué link (`from=link` de lo compartido, `utm_source`), páginas con sus entradas y cuántas juegan, aparato, primera vez o vuelve y país. |
 | `#/audience` | Opens 🌎 Users since D-348, which keeps what it showed: cifras del rango, La Copa contra los otros juegos, de dónde (zona horaria), el país de los jugadores de salas, idiomas, hora y cuota. |
-| `#/health` | **Lo que le falla a quien juega** (D-251): cargas que no arrancaron, cargas con fallas por día y por tipo, los errores juntados por qué son (página, navegador, versión, días), páginas con fallas, navegador de los errores y cuánto tarda cada página en poder jugar. |
+| `#/health` | **Lo que le falla a quien juega** (D-251): cargas que no arrancaron, cargas con fallas por día y por tipo, los errores juntados por qué son (página, navegador, versión, días), páginas con fallas, navegador de los errores y cuánto tarda cada página en poder jugar. Each error of our code also opens a `player-error` issue on its own (D-652, `tools/firebase/error-watch.mjs`). |
 
 The bar on top is only what the owner uses (2026-10-28, the owner's request): **Don't count this
 browser** and the **range**. The environment is always Live and has no control on screen (a view's
