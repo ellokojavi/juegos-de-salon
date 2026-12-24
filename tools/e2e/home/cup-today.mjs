@@ -1,6 +1,6 @@
 // La Copa's card on the home page (flag copa-hoy, in the lab): with a day of this phone's cup left to
 // play, ▶ Jugar hoy and a link to that day, at One a Day's height; once played, ✅ Día 3 en 5h on one line
-// (flag copa-espera, in the lab), still at One a Day's height; with the final played, ✅ Final jugada · cierra en….
+// (flag copa-espera, in the lab), still at One a Day's height; with the final played, ✅ Cierra en….
 // Prints ✗ if something fails.
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
@@ -20,12 +20,12 @@ const jugada = { ...L, results: { 1: { aaaaaa: { s: 1, ms: 1 } }, 2: { aaaaaa: {
 const ultimo = nuevaMeta({ nombre: 'Copa', dias: 7, inicio: new Date(Date.now() - 6 * 24 * 3600e3).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }), tz: 'America/Los_Angeles', admin: 'aaaaaa', creada: 0 });
 const final = { meta: ultimo, players: L.players, results: Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map(d => [d, { aaaaaa: { s: 1, ms: 1 } }])) };
 
-for (const [width, cup, name] of [[390, L, 'pending'], [320, L, 'pending-320'], [390, jugada, 'played'], [320, jugada, 'played-320'], [390, final, 'final']]) {
+for (const [width, cup, name, lang = 'es'] of [[390, L, 'pending'], [320, L, 'pending-320'], [390, jugada, 'played'], [320, jugada, 'played-320'], [390, final, 'final'], [320, final, 'final-320'], [375, final, 'final-en', 'en'], [320, final, 'final-pt-320', 'pt']]) {
   const b = await launch({ dir: `${OUT}/p-${name}`, out: OUT, width, height: 800 });
   const ev = e => b.evaluate(e);
   const waitFor = async (expr, ms = 8000) => { for (let t = 0; t < ms; t += 100) { if (await ev(expr)) return true; await sleep(100); } return false; };
   await b.go(`${SITE}/?test`);
-  await ev(`localStorage.setItem('juegos-de-salon:copa:mias', ${JSON.stringify(JSON.stringify([{ code: 'K7Q2X', nombre: 'Ana', copa: 'Copa' }]))});
+  await ev(`localStorage.setItem('juegos-de-salon:lang', '${lang}'); localStorage.setItem('juegos-de-salon:copa:mias', ${JSON.stringify(JSON.stringify([{ code: 'K7Q2X', nombre: 'Ana', copa: 'Copa' }]))});
     localStorage.setItem('juegos-de-salon:copa:hoy:K7Q2X', ${JSON.stringify(JSON.stringify(porJugar(cup, 'aaaaaa', Date.now())))});
     localStorage.setItem('juegos-de-salon:copa:lista:K7Q2X', ${JSON.stringify(JSON.stringify(cup))}); 1`);
   await b.go(`${SITE}/?test`);
@@ -46,7 +46,9 @@ for (const [width, cup, name] of [[390, L, 'pending'], [320, L, 'pending-320'], 
       ok(await ev(`${card}.getAttribute('href').endsWith('cup/?K7Q2X')`), 'back after playing: it opens the cup, not the day played');
     }
   } else if (cup === final) {
-    ok(await waitFor(`/^✅ Final · cierra en \\d/.test(document.getElementById('copa-hoy-chip')?.textContent || '')`), 'final played: ✅ Final · cierra en…');
+    ok(await waitFor(`/^✅ (Cierra en|Closes in|Fecha em) \\d/.test(document.getElementById('copa-hoy-chip')?.textContent || '')`), `${width}px ${lang} final played: ✅ Cierra en…`);
+    // The chip ran out of the card, over One a Day's (a player's iPhone)
+    ok(await ev(`(() => { const c = document.getElementById('copa-hoy-chip'), k = ${card}, r = c.getBoundingClientRect(), q = k.getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(c); const x = t.getBoundingClientRect(); return r.right <= q.right - 8 && r.left >= q.left + 8 && x.right <= r.right && x.height < 30; })()`), `${width}px ${lang} final played: the chip and its text stay inside the card`);
     ok(await ev(`${card}.getAttribute('href').endsWith('cup/?K7Q2X')`), 'final played: it opens the cup');
   } else {
     ok(await waitFor(`/^✅ Día 3 en \\d+[hm]/.test(document.getElementById('copa-hoy-chip')?.textContent || '')`), `${width}px played today: ✅ Día 3 en Xh`);
@@ -64,6 +66,7 @@ for (const [width, cup, name] of [[390, L, 'pending'], [320, L, 'pending-320'], 
   }
   // The top bar (flag home-pill-bar, #1027): its buttons as tall as the language toggle
   ok(await ev(`[...document.querySelectorAll('.portada-barra .tools .icon-btn, .portada-barra .tools .sound-toggle')].every(x => Math.abs(x.offsetHeight - document.querySelector('.portada-barra .lang-toggle').offsetHeight) <= 1)`), `${width}px: the top bar's buttons are as tall as the language toggle`);
+  await ev(`${card}.scrollIntoView({ block: 'center' })`); await sleep(300);
   await b.shot(name);
   b.close();
 }
