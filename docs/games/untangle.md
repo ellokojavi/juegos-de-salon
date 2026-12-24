@@ -47,3 +47,4 @@ in its folder (its engine is tested in `public/cup/games/juegos.test.mjs`) and n
 its `ui.js` (the end-to-end scripts drive it through La Copa's `window.__copa`). It does not save with
 `createSessionStore` (C-6): the Cup keeps its attempt (`public/cup/cuenta.js`, `docs/memory-debt.json`).
 It has no `game.json` (`docs/manifest-debt.json`).
+Every save carries the time spent so far (as in Zip), so a reload does not give the minutes back.

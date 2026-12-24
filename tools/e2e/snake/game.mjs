@@ -43,6 +43,19 @@ ok(await b.until("window.__snake.state().dir === 'up'", 2000), 'two turns drawn 
 await ev("dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' })); 1");
 ok(await b.until("window.__snake.state().dir === 'left'", 2000), 'the arrow keys turn it');
 
+// A turn that comes just after a step takes that step again; one step before a crash, there is a moment more to turn
+await lay('(E, s, at) => ({ fruit: 0 })'); await ev("window.__snake.steer('right'); 1");
+const late = JSON.parse(await ev(`new Promise(done => { const G = window.__snake; let was = G.state(); const look = () => { const s = G.state(); if (s.steps < 2 || s.steps === was.steps) { was = s; return requestAnimationFrame(look); }
+  G.steer('up'); const t = G.state(); done(JSON.stringify({ same: t.steps === s.steps, dir: t.dir, up: (t.snake[0] + t.cols) === was.snake[0] })); }; look(); })`));
+ok(late.same && late.dir === 'up' && late.up, 'a turn a moment late is taken at the square just passed');
+await lay('(E, s, at) => ({ fruit: 0, skins: [{ id: 0, cells: [s.snake[0] + 2], soft: 0 }] })');
+// On a clock held by the test: a slow machine must not eat the 60 ms
+const saved = JSON.parse(await ev(`(async () => { const G = window.__snake, real = performance.now, frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
+  let t = performance.now(); performance.now = () => t;
+  try { G.steer('right'); await frames(); const one = G.state().steps; t += 175 + 40; await frames(); const held = G.state().steps === one && G.state().lives === 3;
+    G.steer('up'); await frames(); const s = G.state(); return JSON.stringify({ one, held, lives: s.lives, dir: s.dir, steps: s.steps }); } finally { performance.now = real; } })()`));
+ok(saved.one === 1 && saved.held && saved.steps === 2 && saved.lives === 3 && saved.dir === 'up', `a turn a moment late still saves it from a crash ${JSON.stringify(saved)}`);
+
 // Pause, and a reload mid-game: it comes back as it was, waiting
 await ev("document.getElementById('btn-pause').click(); 1");
 const held = await S(); await sleep(500);
