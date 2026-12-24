@@ -36,10 +36,11 @@ To create it (only once), with the account that owns the project:
 
 const b64url = x => Buffer.from(x).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 
-export async function token(k = readKey()) {
+/** `scopes`: what the token may do; the database's unless a tool asks for another of Google's services (search-console.mjs). */
+export async function token(k = readKey(), scopes = SCOPES) {
   const now = Math.floor(Date.now() / 1000);
   const head = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
-  const body = b64url(JSON.stringify({ iss: k.client_email, scope: SCOPES, aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 }));
+  const body = b64url(JSON.stringify({ iss: k.client_email, scope: scopes, aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 }));
   const signature = createSign('RSA-SHA256').update(`${head}.${body}`).sign(k.private_key);
   const res = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
