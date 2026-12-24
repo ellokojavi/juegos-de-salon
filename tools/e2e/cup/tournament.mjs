@@ -72,7 +72,7 @@ async function signUp(code, name, pin) {
   await asPlayer(code);
   ok(await screen() === 'entrar', `${name} reaches the invitation`);
   await click('#tab-nuevo'); await b.settle(150);
-  await ev(`(()=>{const i=[...document.querySelectorAll('#entrar-body input')];i[0].value=${JSON.stringify(name)};i[1].value='${pin}';i[2].value='${pin}';return 1})()`);
+  await ev(`(()=>{const i=[...document.querySelectorAll('#entrar-body input')];i[0].value=${JSON.stringify(name)};i[1].value='${pin}';i[2].value='${pin}';i.forEach(x=>x.dispatchEvent(new Event('input')));return 1})()`);
   if (name === 'Javi') await b.shot('00-invitation');
   await click('#btn-inscribir'); await b.until(`__copa.estado.pantalla === 'tablero'`, 500, 30);
   ok(await screen() === 'tablero', `${name} is signed up and sees the board`);
@@ -408,7 +408,7 @@ if (runs('cup')) {
   await prepare();
   await checkScreen('home');
   await click('#btn-crear'); await sleep(900); // with several sessions testing at once, the machine runs slow
-  await ev(`(()=>{const i=[...document.querySelectorAll('#crear-body input:not(.fecha):not(#crear-link)')];i[0].value='Copa de la oficina';i[1].value='Cata';i[2].value='1111';i[3].value='1111';return 1})()`);
+  await ev(`(()=>{const i=[...document.querySelectorAll('#crear-body input:not(.fecha):not(#crear-link)')];i[0].value='Copa de la oficina';i[1].value='Cata';i[2].value='1111';i[3].value='1111';i.forEach(x=>x.dispatchEvent(new Event('input')));return 1})()`);
   ok(await ev(`document.getElementById('crear-juegos').hidden`), 'games are picked after the length: before that they are hidden');
   // By name: the weekend cup (D-439) may be offered before them
   await ev(`(()=>{const o=[...document.querySelectorAll('#crear-body .opcion')];o.find(x=>/^Copa de ${SEVEN ? 7 : 3} días/.test(x.textContent)).click();o.find(x=>/^Mañana/.test(x.textContent)).click();return 1})()`); // starts tomorrow
