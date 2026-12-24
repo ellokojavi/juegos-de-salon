@@ -221,9 +221,14 @@
 .vitrina-lead { margin: calc(-1 * var(--s-4)) 0 0; padding: 0 var(--s-16); }
 @media (max-width: 459px) {
   .vitrina--directa .vitrina-titulo { font-size: var(--fs-140); padding-top: var(--s-12); }
+  /* The longest one, in Portuguese, a step smaller */
+  .vitrina--directa .vitrina-titulo:lang(pt) { font-size: var(--fs-120); }
 }
 @media (max-width: 360px) {
-  .vitrina--directa .vitrina-titulo { font-size: var(--fs-110); }
+  .vitrina--directa .vitrina-titulo { font-size: var(--fs-100); }
+  .vitrina--directa .vitrina-titulo:lang(pt) { font-size: var(--fs-90); }
+  /* A title this low leaves the filters beside the ✕: it goes up, clear of the last one of the first line */
+  .vitrina--directa .vitrina-x { top: calc(-1 * var(--s-10)); }
 }
 @media (max-height: 800px) {
   .vitrina--directa .vitrina-pantalla { aspect-ratio: 8 / 5; }

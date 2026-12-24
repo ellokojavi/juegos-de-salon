@@ -71,12 +71,14 @@ ok(await ev(`!document.querySelector('.welcome') && document.getElementById('vit
 ok(await b.until(`document.querySelector('.vitrina-carta.activa video')?.currentTime > 0.2`, 8000), 'and its clip plays');
 await b.shot('home-welcome-direct');
 await b.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: again.identifier });
-for (const [width, height] of [[390, 664], [320, 568]]) for (const lang of ['es', 'en', 'pt']) {
+// The open cup's line (`?invite=demo`, for a lab key) is one more button under 🎲: it fits too
+await ev(`localStorage.setItem('juegos-de-salon:copa-key', 'test'); 1`);
+for (const [width, height] of [[390, 664], [320, 568]]) for (const lang of ['es', 'en', 'pt']) for (const invite of ['', '&invite=demo']) {
   await b.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true });
-  await b.go(`${SITE}/?welcome&lang=${lang}`, 800);
+  await b.go(`${SITE}/?welcome&lang=${lang}${invite}`, 800);
   await b.until(`!!document.querySelector('.vitrina--directa .activa')`, 8000);
   await b.settle();
-  ok(await ev(`(() => { const v = document.querySelector('.vitrina--directa'), r = s => v.querySelector(s).getBoundingClientRect(); return r('h2').top >= 0 && r('.vitrina-azar').bottom <= innerHeight && r('h2').right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; })()`), `${width}×${height} ${lang}: from the title to 🎲, all in sight`);
+  ok(await ev(`(() => { const v = document.querySelector('.vitrina--directa'), r = s => v.querySelector(s).getBoundingClientRect(); const t = document.createRange(); t.selectNodeContents(v.querySelector('h2')); return r('h2').top >= 0 && t.getBoundingClientRect().height < 1.5 * parseFloat(getComputedStyle(v.querySelector('h2')).fontSize) && r('${invite ? '#open-cup-invite' : '.vitrina-azar'}').bottom <= innerHeight && r('h2').right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; })()`), `${width}×${height} ${lang}${invite}: from the title, on one line, to ${invite ? 'the open cup' : '🎲'}, all in sight`);
 }
 ok(!b.errors.length, `no console errors${b.errors.length ? `: ${b.errors.slice(0, 3).join(' | ')}` : ''}`);
 b.close();
