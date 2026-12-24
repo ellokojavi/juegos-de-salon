@@ -259,3 +259,6 @@ body:has(#screen-play.active #keyboard:not([hidden])) .chat-fab { bottom: auto; 
 .screen.result-short .result-hero > .trophy { grid-column: 2; font-size: var(--fs-200); }
 .screen.result-short .result-hero > .trophy + * { grid-column: 3; }
 .screen.result-short .stack > .btn:not(.btn--sm), .screen.result-short .rk-guardar-btn { font-size: var(--fs-120); min-height: 50px; padding-block: var(--s-10); }
+
+/* The solo score's block is the table's, not the caption of the ticket above it */
+#result-actions + .rk-solo-fin { margin-top: var(--s-12); }

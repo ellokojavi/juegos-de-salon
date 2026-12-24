@@ -454,6 +454,8 @@
       "servido": [
         "public/assets/splash/*.mp4",
         "public/assets/splash/*.jpg",
+        "public/assets/splash/next/*.mp4",
+        "public/assets/splash/next/*.jpg",
         "public/assets/splash/*-teaser.png",
         "public/assets/splash/*-teaser-start.png"
       ]

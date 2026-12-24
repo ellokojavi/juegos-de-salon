@@ -431,7 +431,7 @@ function renderResult(v) {
       S.mode === 'online'
         ? el('button', { class: 'btn btn--ghost btn--sm', onClick: e => leaveRoom(e.currentTarget) }, T.changeMode)
         : el('button', { class: 'btn btn--ghost btn--sm', onClick: () => { store.clear(); renderModes(); showScreen('screen-intro'); } }, T.changePlayers),
-      salidasFin('suelto', { lang }),
+      salidasFin('suelto', { lang, mode: S.mode }),
     ),
   );
   if (!S.shownWin) { S.shownWin = true; SFX.win(); confetti({ count: 220, duration: 3500 }); }

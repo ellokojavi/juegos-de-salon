@@ -545,6 +545,13 @@ export function bloqueTabla({ tabla, titulo, hint = null, alTocar = () => {}, en
 }
 
 /**
+ * What the offer to sign in saves: the win, or only the game. Whoever lost, or tied, has no win to save (Dudo offered it
+ * under «Te quedaste sin dados», 2026-12-22), nor anyone when nobody won (Ahorcado on one phone, «No la sacó nadie»,
+ * 2026-12-24). `rol` is this phone's player, null when several share it. Pure, for node.
+ */
+export const whatToSave = (ganadores, rol = null) => (ganadores.length !== 1 || (rol && ganadores[0] !== rol) ? 'game' : 'win');
+
+/**
  * Al terminar una partida de un juego de grupo (una vez, no al volver a dibujar el final). El de
  * este celular es su rol en sala, el humano contra el celular o, en un solo celular, el jugador que
  * se llama como el jugador abierto. Un empate no es victoria. Nunca lanza ni se espera.
@@ -572,8 +579,7 @@ export function finDePartida({ juego, modo, rol = null, ganadores = [], nombres 
     // El nombre que escribió para jugar: el de su rol (en sala o contra el celular)
     const caja = el('div', { class: 'rk-resultado rk-fin-partida', 'aria-live': 'polite' });
     ofrecerContar(caja, { nombre: rol ? nombres[rol] || '' : '', alTocar, alEntrar: () => anotar(caja),
-      // Whoever lost, or tied, has no win to save (Dudo offered it under «Te quedaste sin dados», 2026-12-22)
-      que: rol && !(ganadores.length === 1 && ganadores[0] === rol) ? 'game' : 'win' });
+      que: whatToSave(ganadores, rol) });
     const acciones = globalThis.document?.querySelector('#screen-result #result-actions');
     // Después de los botones, para que sigan a la vista sin desplazar (C-8)
     if (acciones) { acciones.parentElement.querySelector('.rk-fin-partida')?.remove(); acciones.after(caja); raiseSave(caja); }

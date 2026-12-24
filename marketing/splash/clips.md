@@ -159,3 +159,9 @@ node marketing/splash/teaser.mjs [bridges]
 - **2026-11-21 (Tembleque's cover):** its cover's SVG drawing became a 10 s loop of each level
   (`public/wobbles/cover/{easy,hard}.mp4`, [`tools/generators/wobbles-cover.mjs`](../../tools/generators/wobbles-cover.mjs)),
   no words, a crossfade at the seam. The first camera was too much ("mucho zoom que marea"); the second is calm.
+
+## The card under a result
+
+[`next-clips.mjs`](next-clips.mjs) records nothing: it cuts and frames these same clips for the «Otro juego» card
+(`public/assets/js/next-game.js`, D-650) into `public/assets/splash/next/<game>.mp4` and its still, about 5 s and 50 KB
+each. A game new on the home page needs its row there; run it with the game's id.

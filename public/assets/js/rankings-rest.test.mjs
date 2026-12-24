@@ -48,3 +48,11 @@ await A.get('jugadorCopas/abcdefgh');
 assert.equal(pedidos.at(-1), `${BASE}/jugadorCopas/abcdefgh.json?auth=tok`);
 assert.equal(cargas, 1);
 console.log('ok jugador-firebase');
+
+// What the offer to sign in saves after a game of several
+{
+  const { default: check } = await import('node:assert/strict');
+  const { whatToSave } = await import('./ranking.js');
+  check.deepEqual([whatToSave(['A'], 'A'), whatToSave(['A']), whatToSave(['B'], 'A'), whatToSave(['A', 'B'], 'A'), whatToSave([]), whatToSave([], 'A')],
+    ['win', 'win', 'game', 'game', 'game', 'game'], 'no win is offered to who lost or tied, nor when nobody won');
+}

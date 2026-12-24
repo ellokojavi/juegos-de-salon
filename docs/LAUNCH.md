@@ -71,6 +71,11 @@ Precedents: Sudoku `3f60e2d8`, ¡Al toque! `54324382`, Dominorama `ba085a29`, Me
       (its `tipos`, `players` and `duration`, D-643). What it must bring is **a clip of real play**: from the middle of
       a game, never its end, nothing conceptual, calm, 6–10 s, square (`marketing/splash/clips.md`), named in `EXTRA` in
       `public/assets/js/welcome-clips.js`. `welcome-clips.test.mjs` fails a game that leaves the lab without one.
+- [ ] **The «Otro juego» banner** (D-650; the owner, 2026-12-24: every new game brings it before it launches). The card that
+      offers the game under another game's result plays about five seconds of it behind its words. Add its row to `TAKES` in
+      `marketing/splash/next-clips.mjs`, cut from the welcome's clip: the action left of the middle and above the «Probar»
+      button. Run `node marketing/splash/next-clips.mjs <id>`, then `tools/e2e/queens/next-game.mjs`, and look at its card in
+      the `all-*` shots at 390 and 320 px. `launch-check.mjs` and `next-game.test.mjs` fail a game without it.
 - [ ] **`node tools/agents/launch-check.mjs <id> --screens` green.**
 - [ ] **Agents.** Usability does its full pass (D-304), the player agent plays it, and documentation reviews it. Merge with everything green.
 

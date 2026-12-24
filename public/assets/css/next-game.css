@@ -1,0 +1,21 @@
+/* «Otro juego», the card under a result (next-game.js, lab flag next-game-card): Uno al día's ticket in cyan, with the
+   game being played behind its right half. The words are the ticket's own classes (base.css .uad-fin-*) */
+.next-game { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--s-10); min-height: 128px;
+  margin-top: var(--s-12); padding: var(--s-14); border: 1.5px solid rgb(var(--cyan-rgb) / 0.6); border-radius: var(--r-16);
+  background: linear-gradient(160deg, rgb(var(--cyan-rgb) / 0.22), rgb(var(--purple-rgb) / 0.42)); box-shadow: 0 0 22px rgb(var(--cyan-rgb) / 0.2);
+  color: var(--ink); font-family: var(--font-body); text-decoration: none; text-align: left; }
+.next-game:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+/* The clip fades in under the end of the words; clipped to the card's own corners */
+.next-clip { position: absolute; inset: 0; overflow: hidden; border-radius: calc(var(--r-16) - 2px); pointer-events: none; }
+.next-clip > * { position: absolute; inset: 0 0 0 auto; width: 54%; height: 100%; object-fit: cover;
+  -webkit-mask-image: linear-gradient(90deg, transparent 16%, black 62%); mask-image: linear-gradient(90deg, transparent 16%, black 62%); }
+.next-game > :not(.next-clip, .uad-fin-mes) { position: relative; }
+.next-game .uad-fin-mes { border-color: rgb(var(--cyan-rgb) / 0.6); color: var(--cyan); }
+.next-game .uad-fin-txt { align-self: center; max-width: 200px; }
+.next-game .uad-fin-msg { text-shadow: var(--next-halo); }
+.next-game { --next-halo: 0 1px 3px rgb(0 0 0 / 0.7), 0 0 8px rgb(0 0 0 / 0.5); }
+/* The game's icon keeps its own colours, not the name's gradient */
+.next-game .uad-fin-n .next-icon, .next-game .uad-fin-n .next-icon * { padding: 0; background: none; color: var(--ink); -webkit-text-fill-color: currentColor; }
+/* Under a row of buttons, or under the ticket, the stack's own gap spaces it */
+.btn-row + .next-game, .btn-row + .uad-fin + .next-game { margin-top: 0; }
+@media (min-width: 460px) { .next-clip > * { width: 58%; } .next-game .uad-fin-txt { max-width: 230px; } }

@@ -61,5 +61,8 @@
   },
   "year-cup-prize": {
     "state": "off"
+  },
+  "next-game-card": {
+    "state": "off"
   }
 }
