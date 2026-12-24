@@ -10,7 +10,7 @@ const comment = (titulo, lead, ph, nombre, enviar, enviando, vacio, gracias, gua
   ({ titulo, lead, ph, nombre, enviar, enviando, vacio, gracias, guardado, error, cancelar, cerrar });
 
 const ES = {
-  docTitle: 'Fotón 💫 · Juegos de Salón', title: 'Fotón', menu: '‹ Menú',
+  title: 'Fotón', menu: '‹ Menú',
   tagline: 'Rebota la luz en los espejos y enciende todas las estrellas.',
   howTitle: '🧠 Cómo se juega',
   how: [
@@ -39,7 +39,7 @@ const ES = {
 };
 
 const EN = {
-  docTitle: 'Photon 💫 · Parlor Games', title: 'Photon', menu: '‹ Menu',
+  title: 'Photon', menu: '‹ Menu',
   tagline: 'Bounce the light off the mirrors and switch on every star.',
   howTitle: '🧠 How to play',
   how: [
@@ -68,7 +68,7 @@ const EN = {
 };
 
 const PT = {
-  docTitle: 'Fóton 💫 · Jogos de Salão', title: 'Fóton', menu: '‹ Menu',
+  title: 'Fóton', menu: '‹ Menu',
   tagline: 'Rebata a luz nos espelhos e acenda todas as estrelas.',
   howTitle: '🧠 Como se joga',
   how: [

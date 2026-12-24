@@ -34,7 +34,7 @@ const ES = {
   pintaMany: { 1: 'ases', 2: 'doses', 3: 'treses', 4: 'cuatros', 5: 'cincos', 6: 'seises' },
   ui: {
     // estáticos (index.html)
-    docTitle: 'Dudo 🎲 · Juegos de Salón', gameChip: '🎲 Dudo', menu: '‹ Menú',
+    gameChip: '🎲 Dudo', menu: '‹ Menú',
     title: 'Dudo', lead: 'Apuesta cuántos dados hay en toda la mesa viendo solo los tuyos.',
     rulesSummary: '🎲 ¿Cómo se juega?',
     modesTitle: '¿Cómo van a jugar?',
@@ -127,7 +127,7 @@ const EN = {
   pintaOne: { 1: 'ace', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six' },
   pintaMany: { 1: 'aces', 2: 'twos', 3: 'threes', 4: 'fours', 5: 'fives', 6: 'sixes' },
   ui: {
-    docTitle: 'Liar\'s Dice 🎲 · Parlor Games', gameChip: '🎲 Liar\'s Dice', menu: '‹ Menu',
+    gameChip: '🎲 Liar\'s Dice', menu: '‹ Menu',
     title: 'Liar\'s Dice', lead: 'Bid how many dice are on the whole table while seeing only your own.',
     rulesSummary: '🎲 How do you play?',
     modesTitle: 'How are you playing?',
@@ -214,7 +214,7 @@ const PT = {
   pintaOne: { 1: 'ás', 2: 'dois', 3: 'três', 4: 'quatro', 5: 'cinco', 6: 'seis' },
   pintaMany: { 1: 'ases', 2: 'dois', 3: 'três', 4: 'quatros', 5: 'cincos', 6: 'seis' },
   ui: {
-    docTitle: 'Dado Mentiroso 🎲 · Jogos de Salão', gameChip: '🎲 Dado Mentiroso', menu: '‹ Menu',
+    gameChip: '🎲 Dado Mentiroso', menu: '‹ Menu',
     title: 'Dado Mentiroso', lead: 'Aposte quantos dados tem na mesa inteira vendo só os seus.',
     rulesSummary: '🎲 Como se joga?',
     modesTitle: 'Como vocês vão jogar?',

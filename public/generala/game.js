@@ -6,6 +6,7 @@
  * Los dados no esconden nada: quien tiene el turno los tira en su celular y viajan en claro en el
  * mensaje `roll`, igual que en la mesa todos ven el cubilete (D-246). Ver docs/games/generala.md.
  */
+import { pageTitle } from '../assets/js/page-titles.js';
 import { backGuard } from '../assets/js/back-guard.js';
 import { salidasFin } from '../assets/js/fin.js';
 import { $, $$, el, vibrate, sparkles, keepAwake, confetti } from '../assets/js/ui.js';
@@ -812,7 +813,7 @@ function introDeHoy() {
 
 function init() {
   document.documentElement.lang = lang;
-  document.title = T.docTitle;
+  document.title = pageTitle(gameById(GAME_ID), lang);
   applyStatic(T);
   $('#lang-slot').append(coverLangToggle());
   $('#sound-slot').append(soundToggle());
