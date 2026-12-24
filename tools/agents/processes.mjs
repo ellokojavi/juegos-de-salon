@@ -330,6 +330,11 @@ async function check() {
   for (const i of pendientes) console.log(`- #${i.number} (${i.days} day${i.days === 1 ? '' : 's'}): ${i.title}`);
   console.log(pendientes.length ? '→ Close what is already done (link the PR); move one or two forward (smallest first), each in its PR with auto-merge; ask with checkboxes only what needs the owner\'s decision.' : 'Empty.');
 
+  heading('Launched flags with their gate still in the code (D-651)');
+  const { debt: gateDebt, overdue: gatesOverdue } = await import('./flag-gates.mjs');
+  const gateList = gateDebt(), late = gatesOverdue(gateList.launched, new Date().toISOString().slice(0, 10));
+  console.log(late.length ? `- ${late.length} over 30 days, oldest: ${late.slice(0, 5).join(', ')} (${gateList.entries.length} on ${gateList.asOf}, the last cleanup) → the backlog agent's weekly batch` : 'None overdue.');
+
   heading('Unhandled 🐞 feedback');
   const feedback = issues.filter(i => i.labels.some(l => l.name === 'feedback'));
   for (const i of feedback.reverse()) console.log(`- #${i.number} (${i.createdAt.slice(0, 10)}) ${i.title}`);

@@ -39,6 +39,6 @@ tasks kept pointing at `procesos.md` after it was renamed, D-440).
    only when no test can catch it, and the report says so. A 🎲 flaky signature is its own pattern:
    fix the test or quarantine it, never just rerun.
 8. **The end-to-end flags snapshot** (D-578). Run `node tools/agents/flags-snapshot.mjs check`: if the owner
-   flipped flags since the last refresh, run `refresh` and include `tools/e2e/flags-snapshot.json` in the
-   round's PR, so a test that the flip breaks shows up there, once, and is fixed in that PR.
+   flipped flags since the last refresh, run `refresh` and include `tools/e2e/flags-snapshot.json` and
+   `docs/flag-gates-debt.json` (D-651) in the round's PR, so a test that the flip breaks shows up there, once, and is fixed in that PR.
 9. End with the report that `processes.md` asks for (3 to 8 lines, with links).

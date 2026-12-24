@@ -26,7 +26,7 @@ or any other here), launch it and report what it found; do not ask the owner fir
   (`costs.mjs`, D-558), and builds at most one mechanism so the same red run does not come back. It never
   drops a test or a check to go faster.
 - **Backlog**: dispatched once a week by the processes round. It sweeps the branches whose work never reached
-  main (D-441) and works the owner's backlog of unlabelled issues (D-339): closes the done, moves one or two
+  main (D-441), removes the gates of flags launched over 30 days ago (D-651) and works the owner's backlog of unlabelled issues (D-339): closes the done, moves one or two
   forward in their PRs, asks only what needs the owner.
 - **Retention** (learning piece 7): dispatched once a week. Reads next-day return against its noise band
   (`node tools/agents/retention.mjs check`), proposes at most one hypothesis and action as a one-tap decision on a
@@ -135,7 +135,7 @@ or any other here), launch it and report what it found; do not ask the owner fir
   title with its emoji, or the game's drawing when it has one** (the owner, 2026-11-17), so its pill in the index at the
   top of `/labs/` carries it too (`public/labs/index-nav.js`; `index-nav.test.mjs` fails a bare title). **Its text is short** (D-594): what it tries, in 25 words or fewer, and how to try it only when that is not obvious; the detail goes in the PR and the docs (`public/labs/short-cards.test.mjs`). The
   owner's decisions answer **Yes, in Labs**, **Yes, and publish** or **No**.
-  What launches for everyone moves its card to La Bodega in the same PR (D-479); a flag flipped to *all* moves it on its own when `/labs/` opens (`public/labs/launched.js`, D-534), keeping its switch (D-510); the cleanup PR that removes the gate moves its HTML for good. The owner sends a
+  What launches for everyone moves its card to La Bodega in the same PR (D-479); a flag flipped to *all* moves it on its own when `/labs/` opens (`public/labs/launched.js`, D-534), keeping its switch (D-510); the cleanup PR that removes the gate moves its HTML for good: the backlog agent opens it, in weekly batches, once the flag has been on for 30 days (D-651, `tools/agents/flag-gates.mjs`, debt `docs/flag-gates-debt.json`). The owner sends a
   feature live from its own card: **🚀 Publicar para todos**, signed in as owner on `/labs/`, which the
   Mac mini's `lab-publish-watch` job hands to a headless session that opens the PR (D-480,
   `node tools/agents/lab-publish.mjs list`); if that PR stays in conflict with `main` or with red checks, the watcher sends
