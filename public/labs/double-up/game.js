@@ -13,6 +13,7 @@ import { trackStart, trackVisit, trackFinish } from '../../assets/js/transport/s
 import { salidasFin } from '../../assets/js/fin.js';
 import { coverWithDialogs } from '../../assets/js/cover-dialogs.js';
 import { bloqueTabla, avisoPartida } from '../../assets/js/ranking.js';
+import { leerYo } from '../../assets/js/jugador.js';
 import { botonResultadoSolo, taglineLine } from '../../assets/js/compartir.js';
 import { ponerBuzon } from '../../assets/js/buzon.js';
 import { createConfirm } from '../../assets/js/confirm-tap.js';
@@ -516,12 +517,14 @@ function miniBoard(s) {
 }
 
 /** The one line that asks for another go: the record, else the tile that was one step away (half of its half was already
- *  on the board), else a record that was near (half of it or more). */
+ *  on the board), else a record that was near (half of it or more). Whoever has a profile reads their record from the ranking
+ *  (avisoPartida, under the hero) on a board that ranks: said here too, it came out twice (the owner, 2026-12-24). */
 function resultLine(s) {
   const top = E.maxTile(s), gap = P.bestBefore - s.score;
-  if (P.newBest) return el('p', { class: 'lead', id: 'new-best', style: 'margin:0' }, T.newBest);
+  const said = P.mode !== 'other' && !!leerYo();
+  if (P.newBest && !said) return el('p', { class: 'lead', id: 'new-best', style: 'margin:0' }, T.newBest);
   if (top >= 32 && top < E.GOAL && s.cells.some(t => t?.v === top / 2)) return el('p', { class: 'near', id: 'almost' }, fmt(T.almost, { half: top, n: top * 2 }));
-  return gap > 0 && s.score * 2 >= P.bestBefore ? el('p', { class: 'near', id: 'near-best' }, fmt(T.short, { n: gap })) : null;
+  return !said && gap > 0 && s.score * 2 >= P.bestBefore ? el('p', { class: 'near', id: 'near-best' }, fmt(T.short, { n: gap })) : null;
 }
 
 /** «Tu semana: 256 · 128 · hoy 512»: the day's boards of the last seven days, once there are two. */
@@ -539,6 +542,8 @@ function renderResult(how, ms) {
   // The day's board links to the day's (?today), a seed's to its seed, any other to the game
   const url = `${SITIO}labs/double-up/${P.mode === 'day' ? '?today' : P.mode === 'seed' ? `?seed=${encodeURIComponent(s.seed)}` : ''}`;
   const boast = E.maxTile(s) >= 16;
+  // Read again once this game is saved: it was read before, so it showed the score it had just beaten
+  const table = bloqueTabla({ tabla: TABLE, titulo: RANKING_TITLE, entrar: false, alTocar: () => SFX.tap() });
   $('#screen-result').replaceChildren(...[
     // The hero (C-22): the final board in the icon's place (the one thing only this game has), the verdict by the tile
     // reached, the score, and in one line how it ended, the moves and the time; then the record, or how near it was
@@ -550,7 +555,7 @@ function renderResult(how, ms) {
       el('p', { class: 'muted', id: 'result-how', style: 'margin:0' }, boast ? `${T.over[how]} ` : '', fmt(T.movesTime[s.moves === 1 ? 0 : 1], { n: s.moves, t: mmss(ms) })),
       resultLine(s), weekLine(s)),
     // A board everyone plays counts in the ranking: the offer to save it, or how it went, above the actions (C-22)
-    ranked && avisoPartida({ juego: GAME_ID, variante: VARIANT, s: s.score, ms, alTocar: () => SFX.tap() }),
+    ranked && avisoPartida({ juego: GAME_ID, variante: VARIANT, s: s.score, ms, alAnotar: () => table.recargar(), alTocar: () => SFX.tap() }),
     el('div', { class: 'stack', id: 'result-actions' },
       el('button', { class: 'btn btn--yellow', id: 'btn-again', onClick: () => { SFX.tap(); start('other'); } }, T.again),
       botonResultadoSolo({
@@ -559,7 +564,7 @@ function renderResult(how, ms) {
       })),
     salidasFin('lab', { lang, raiz: '../../' }),
     // The game's ranking after the exits (C-22)
-    bloqueTabla({ tabla: TABLE, titulo: RANKING_TITLE, entrar: false, alTocar: () => SFX.tap() }),
+    table,
   ].filter(Boolean));
   // Feedback last (C-22): avisoPartida puts it at the end of the result; a game that does not rank has none
   if (!ranked) ponerBuzon($('#screen-result'), { juego: GAME_ID });
