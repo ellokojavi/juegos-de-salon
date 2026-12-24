@@ -921,9 +921,10 @@ function renderResumeSlot() {
   if (saved.mode === 'online' && !saved.code) return;
   const label = saved.mode === 'online' ? `${T.lobbyCode}: ${saved.code}` : { local: T.modeLocal, cpu: T.modeCpu }[saved.mode] || '';
   const resume = async () => {
-    if (saved.mode !== 'online') backGuard().arm();
     if (saved.mode === 'online') { try { await joinOnline(saved.code, saved.name, saved.role, saved.layout); } catch (e) { clearSession(); renderResumeSlot(); } }
     else restoreLocal(saved);
+    // A game on, once it is back (a save that cannot be read leaves the cover with nothing to guard)
+    if (saved.mode !== 'online') backGuard().arm();
   };
   slot.append(el('div', { class: 'panel pop' },
     el('p', { class: 'lead', style: 'margin-bottom:4px' }, T.resumeTitle),
