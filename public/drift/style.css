@@ -288,7 +288,7 @@ body.jugando.dr-turned .dr-tune { max-height: 85vw; max-height: 85dvw; }
 
 /* ---------- The thumb's mark: drawn just above where the thumb landed, a dot that follows it (input.js) ---------- */
 /* Clear above and at the sides (a finger down accelerates; sideways it steers), its bottom fifth red,
-   the brake (the owner, 2026-12-03), deeper red where it is full (input.js RING_BRAKE, RING_FULL: the dot
+   the brake (the owner, 2026-12-03), deeper red where it is full (input.js RING_BRAKE: the dot
    enters it as the brake begins, wherever that is in px); its edge turns red while the brake is on */
 .dr-touch {
   position: absolute; transform: translate(-50%, -50%); pointer-events: none; border-radius: 50%;

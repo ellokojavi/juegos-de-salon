@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#150726">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Culebrita 🐍 · Juegos de Salón</title>
+  <!-- A lab game (D-395): behind the lab's door (D-281) and not indexed -->
+  <script src="../../assets/js/labs-puerta.js"></script>
+  <meta name="robots" content="noindex, nofollow">
+  <!-- No language flash (D-194): the page waits for the chosen language's texts, 1.5 s at most -->
+  <script>
+    (function () {
+      try {
+        var u = (new URLSearchParams(location.search).get('lang') || '').toLowerCase();
+        var l = u || localStorage.getItem('juegos-de-salon:lang') || 'es';
+        if (l === 'es') return;
+        var h = document.documentElement, listo = function () { h.classList.remove('i18n-pendiente'); };
+        h.classList.add('i18n-pendiente');
+        document.addEventListener('DOMContentLoaded', listo);
+        setTimeout(listo, 1500);
+      } catch (_) { /* no storage: it paints as always */ }
+    })();
+    // Offline mode (D-538): a phone already offline paints its first frame in the offline palette,
+    // with no flash of the normal one (offline-ui.js takes over once the page has loaded)
+    (function () {
+      try {
+        var f = localStorage.getItem('juegos-de-salon:offline-forced');
+        if (localStorage.getItem('juegos-de-salon:offline-flag') === '1' && f !== '0' && (f === '1' || navigator.onLine === false || Date.now() - (+localStorage.getItem('juegos-de-salon:offline-seen') || 0) < 120000)) document.documentElement.classList.add('offline', 'offline-shell');
+      } catch (_) { /* no storage: it paints as always */ }
+    })();
+  </script>
+  <meta name="description" content="Come frutas, muda de piel y haz florecer el tablero sin chocar contigo. Un jugador, 2–5 min.">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <script>
+    // The chosen language's manifest, before the browser reads it (D-222)
+    (function () {
+      try {
+        var l = (new URLSearchParams(location.search).get('lang') || localStorage.getItem('juegos-de-salon:lang') || '').toLowerCase();
+        var m = document.querySelector('link[rel="manifest"]');
+        if (m && /^(en|pt)$/.test(l)) m.href = m.href.replace(/manifest\.webmanifest$/, 'manifest.' + l + '.webmanifest');
+      } catch (_) { /* the Spanish one stays */ }
+    })();
+  </script>
+  <link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+  <script src="../../assets/js/vigia.js"></script>
+  <link rel="preload" href="../../assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../assets/fonts/bangers-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="../../assets/css/ranking.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="apple-touch-icon" href="../../assets/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Juegos de Salón">
+  <script type="module">import '../../assets/js/instalable.js';</script>
+</head>
+<body>
+  <main class="app" id="app">
+    <div class="topbar">
+      <a class="back" href="../" id="btn-menu" data-i18n="menu">‹ Laboratorio</a>
+      <div class="tools"><span class="chip"><img class="sk-icon" src="icon.svg" alt=""><span data-i18n="gameChip">Culebrita</span></span><span id="sound-slot"></span></div>
+    </div>
+
+    <!-- ============ INTRO ============ -->
+    <section class="screen stack active" id="screen-intro">
+      <div class="intro-hero">
+        <!-- The stage (C-22): a small garden where the snake plays itself, sheds and makes it flower; silent, never
+             tapped, still under reduced motion. The icon goes beside the title under it -->
+        <div class="demo sk-demo" aria-hidden="true"><canvas id="demo"></canvas></div>
+        <div class="sk-title-row"><img class="sk-title-icon" src="icon.svg" alt="" width="44" height="44"><h1 class="display display--xl rainbow" data-i18n="title">Culebrita</h1></div>
+        <p class="lead" data-i18n="lead"></p>
+        <div id="lang-slot"></div>
+      </div>
+      <div class="stack">
+        <div id="resume-slot"></div>
+        <button class="btn btn--yellow" id="btn-start"></button>
+        <!-- The cover's anatomy (C-22): after the start, the steps folded (U-18) and the ranking with its sign-in;
+             coverWithDialogs turns both into the row «📖 Instrucciones · 👤 Entrar» -->
+        <details class="panel">
+          <summary data-i18n="howTitle"></summary>
+          <ol class="how" id="how"></ol>
+        </details>
+        <div class="stack" id="rk-slot"></div>
+      </div>
+    </section>
+
+    <!-- ============ PLAY ============ -->
+    <section class="screen stack" id="screen-play">
+      <!-- The lives, the points, the fruits left for the next skin (one dot each, in its colour) -->
+      <div class="hud">
+        <div class="hud-box"><small data-i18n="lives"></small><span class="lives" id="lives" role="img"></span></div>
+        <div class="hud-box"><small data-i18n="score"></small><b id="score">0</b></div>
+        <div class="hud-box hud-next"><small id="next-label"></small><span class="pips" id="pips" role="img"></span></div>
+      </div>
+      <div class="board" id="board" data-tablero="garden">
+        <canvas id="garden" role="img"></canvas>
+        <!-- What the board says while it waits: a new snake, a pause, the end -->
+        <div class="plaque" id="plaque" aria-live="polite" hidden><b></b><small></small></div>
+      </div>
+      <p class="muted center tip" id="tip" aria-live="polite"></p>
+      <div class="btn-row" id="play-actions"></div>
+    </section>
+
+    <!-- ============ RESULT (C-19, C-22) ============ -->
+    <section class="screen stack" id="screen-result"></section>
+  </main>
+
+  <script type="module">import './game.js';</script>
+  <!-- The cover ends with the site footer (C-17, site-footer.test.mjs) -->
+  <script type="module">import('../../assets/js/site-footer.js').then(m => m.mountFooter(document.getElementById('screen-intro'), { screen: 'snake-cover' }));</script>
+</body>
+</html>

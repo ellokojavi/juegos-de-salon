@@ -257,6 +257,3 @@ export function crearAvisos({ T, lang, cuenta, store, copa, redibujar, toast, ta
 
   return { disponible, boton, tarjeta, revisar, camino, cerrar, silenciar, abiertaDesdeApp: () => cel.instalada && (cel.ios || !!new URLSearchParams(location.search).get('app')) };
 }
-
-/** Para las pruebas: qué hoja está abierta. */
-export const hojaVisible = () => $('.hoja')?.id || null;

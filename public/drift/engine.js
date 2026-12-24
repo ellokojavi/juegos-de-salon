@@ -129,7 +129,6 @@ export const TUNING = {
 /** The values as shipped, to compare a tuned run against and to put back. */
 export const DEFAULT_TUNING = Object.freeze({ ...TUNING });
 
-export const CAR_LENGTH = 4.2;
 export const CAR_WIDTH = 1.8;
 /** The centreline is sampled every this many metres. */
 export const SAMPLE = 2;
@@ -463,8 +462,6 @@ export const PAD_CAP = 3;
 export const levelOf = t => TUNING.driftLevels.filter(x => t >= x).length;
 /** Where the car is going (radians). */
 export const travelOf = car => car.th;
-/** The car's slide angle (radians, signed): its heading against its travel. */
-export const slideAngle = car => car.lead;
 
 /** The drift (see the header): starts it, charges it, or ends it. */
 function drifting(g, go, hand, v, dt) {

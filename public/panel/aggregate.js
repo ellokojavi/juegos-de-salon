@@ -722,7 +722,6 @@ export function unoAlDiaDelRango({ days = {}, historia = {}, invitados = {}, rac
  * (`vistas/<página>`, D-208), y una que no arrancó nunca llegó a contarse ahí. Las cargas de una
  * página son las dos cosas juntas.
  */
-export const TIPOS_FALLA = ['arranque', 'recurso', 'js', 'promesa'];
 export const TRAMOS = [['s1', 'under 1 s'], ['s3', '1 to 3 s'], ['s6', '3 to 6 s'], ['s10', '6 to 10 s'], ['mas', '10 s or more']];
 /** Desde qué tramo una carga es lenta: 6 s o más hasta poder jugar. */
 export const TRAMOS_LENTOS = ['s10', 'mas'];
