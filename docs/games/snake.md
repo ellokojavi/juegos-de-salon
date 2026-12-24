@@ -9,7 +9,7 @@ estructura» (2026-12-24, #2382).
   🎲 Juegos en prueba. Culebrita in es, Snake in en, Cobrinha in pt; id `snake` (C-20). Its facts are in `game.json`.
 - **For whom:** one player, 2 to 5 minutes.
 - **The idea:** in the classic the walls kill you and the body only grows. Here **everything you can crash into, you
-  made**: the board has no walls, and every few fruits the snake sheds a skin that stays, flowers and closes the way.
+  made**: the board has no walls, and every few fruits the snake sheds a skin that stays, grows thorns and closes the way.
   Each run draws its own maze and ends as a garden nobody else has.
 
 ## Reglas
@@ -17,7 +17,7 @@ estructura» (2026-12-24, #2382).
 - 15 × 18 squares. Every edge leads to the opposite one.
 - A fruit gives 10 points and two squares of body. The first skin takes 4 fruits, each next one more, up to 8 (`needFor`).
 - **The shed** (50 points): the first four squares go on as the snake, the rest stays as a skin. It is **soft** for 12
-  steps (`SOFT`), a way out for a snake that coiled itself in; it blinks white in its last steps and waits for the head to be off it. Then it flowers and
+  steps (`SOFT`), a way out for a snake that coiled itself in; it blinks white in its last steps and waits for the head to be off it. Then it grows thorns and
   is a wall.
 - **The garden:** when a skin sets, every region it closes off, except the largest and the one with the snake, flowers:
   5 points a square, once. It is a trade: points now for room later. What was closed in (a fruit, the butterfly) comes out.
@@ -30,6 +30,12 @@ estructura» (2026-12-24, #2382).
 - It speeds up with each skin, from 175 to 105 ms a step (`stepMs`).
 - Balance, from the engine's careful player (`engine.test.mjs` prints it): about 12 skins and 2,000 points in 3 minutes; one that misses a turn
   in ten, 7 skins and 1,000 points.
+
+## The look: thorns hurt, flowers are won
+
+The set skins were flower beds until the owner played it (2026-12-24): «dan ganas de ir hacia él». Now a set skin is a dark
+bramble whose thorns spring out as it sets, and stretch and redden near the head. Flowers are only for what is won: the closed
+squares, and every bramble once the run ends, which is the picture the result keeps.
 
 ## Modos
 

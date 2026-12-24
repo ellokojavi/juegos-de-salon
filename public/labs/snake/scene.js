@@ -1,6 +1,8 @@
 /**
  * Culebrita's drawing: the night garden, the snake, its skins and what flowers on them, on a canvas. The cover's stage
  * and the board in play use the same scene. It keeps no rule: it is given each step (`play`) and draws in between.
+ * Two languages, never mixed (the owner, 2026-12-24: a line of flowers made you want to go to it): thorns are what hurts,
+ * flowers are what you win. A set skin is a dark bramble; only the closed squares flower, until the run ends and all does.
  * A path that goes out through an edge is drawn again on the other side, clipped to the board (`wrapped`).
  */
 import { ahead, needFor, walls, buds, SOFT } from './engine.js';
@@ -11,7 +13,7 @@ export const hueOf = n => HUES[((n % HUES.length) + HUES.length) % HUES.length];
 const css = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 export const cssHue = (n, a) => css(hueOf(n), a);
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-const WHITE = [255, 255, 255], NIGHT = [20, 9, 44], LEAF = [30, 120, 84];
+const WHITE = [255, 255, 255], NIGHT = [20, 9, 44], LEAF = [30, 120, 84], BONE = [238, 228, 255], ALARM = [255, 58, 82];
 const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const back = t => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;   // grows a little past its size and settles
 /** A steady number in [0, 1) for a cell: its flower keeps its kind, turn and size. */
@@ -23,6 +25,7 @@ export function createScene(canvas, { quiet = false, pad = 0 } = {}) {
   let floor = null, dirty = true;
   let from = null, since = 0, span = 1;                 // the step being drawn: the snake before it, when, how long
   let flowers = new Map(), sparks = [], words = [], bulges = [], rings = [];
+  let grown = false, set = new Map();                    // the run is over and the brambles flower; when each skin set
   let shake = 0, flash = 0, entered = 0, gone = null, bugWas = null, now = 0, last = 0;
   const sprites = new Map();
 
@@ -123,7 +126,8 @@ export function createScene(canvas, { quiet = false, pad = 0 } = {}) {
       light.addColorStop(0, css(h, 0.34)); light.addColorStop(1, css(h, 0));
       g.fillStyle = light; g.fillRect(x - z, y - z, z * 2, z * 2);
     }
-    for (const k of S.skins) if (!k.soft) {
+    for (const k of S.skins) if (!k.soft && !grown) { if (now - (set.get(k.id) ?? -1e6) >= SPRING) bramble(g, k); }
+    else if (!k.soft) {
       const pts = flat(k.cells), h = hueOf(k.id);
       wrapped(g, pts, q => {
         q.lineCap = 'round'; q.lineJoin = 'round';
@@ -134,6 +138,61 @@ export function createScene(canvas, { quiet = false, pad = 0 } = {}) {
     }
     dirty = false;
   }
+
+  /* ---------- the bramble: a dark stem with thorns on both sides, a thread of its colour inside ---------- */
+  const SPRING = 420;
+  /** The thorns along a skin: [x, y, nx, ny, length, cell]. */
+  function thornsOf(k, pts) {
+    const out = [], add = (x, y, nx, ny, i, n) => { const l = Math.hypot(nx, ny) || 1; out.push([x, y, nx / l, ny / l, 0.24 + noise(k.cells[i], 30 + n) * 0.12, i]); };
+    for (let i = 0; i < pts.length; i++) {
+      const [x, y] = pts[i], a = pts[i - 1], b = pts[i + 1];
+      if (b) {
+        const dx = b[0] - x, dy = b[1] - y;
+        for (const t of [0.28, 0.72]) for (const s of [-1, 1]) add(x + dx * t, y + dy * t, -dy * s + dx * 0.25 * (t < 0.5 ? -1 : 1), dx * s + dy * 0.25 * (t < 0.5 ? -1 : 1), t < 0.5 ? i : i + 1, s + t * 4);
+      }
+      // The two ends, and the outside of a corner
+      if (!a || !b) { const o = a || b, dx = o ? x - o[0] : 1, dy = o ? y - o[1] : 0; for (const r of [-0.7, 0, 0.7]) add(x, y, dx * Math.cos(r) - dy * Math.sin(r), dx * Math.sin(r) + dy * Math.cos(r), i, r * 3); }
+      else { const nx = 2 * x - a[0] - b[0], ny = 2 * y - a[1] - b[1]; if (Math.hypot(nx, ny) > z * 0.5) add(x, y, nx, ny, i, 9); }
+    }
+    return out;
+  }
+  const spike = (g, [x, y, nx, ny, len], out, wide = 0.145) => {
+    const r = z * 0.27, w = z * wide, tip = z * (0.36 + len * out);
+    g.moveTo(x + nx * r - ny * w, y + ny * r + nx * w); g.lineTo(x + nx * tip, y + ny * tip); g.lineTo(x + nx * r + ny * w, y + ny * r - nx * w); g.closePath();
+  };
+  function bramble(g, k, out = 1) {
+    const pts = flat(k.cells), h = hueOf(k.id), list = thornsOf(k, pts);
+    wrapped(g, pts, q => {
+      q.lineCap = 'round'; q.lineJoin = 'round';
+      q.beginPath(); for (const t of list) spike(q, t, out);
+      q.strokeStyle = 'rgb(9,3,24)'; q.lineWidth = z * 0.12; q.stroke(); q.fillStyle = css(mix(BONE, h, 0.12)); q.fill();
+      const lay = (color, width, dash = []) => { q.strokeStyle = color; q.lineWidth = z * width; q.setLineDash(dash); trace(q, pts); q.stroke(); };
+      lay('rgb(9,3,24)', 0.74); lay(css(mix(mix(h, NIGHT, 0.62), [70, 34, 60], 0.35)), 0.6); lay(css(mix(h, NIGHT, 0.2), 0.8), 0.1, [z * 0.3, z * 0.26]); q.setLineDash([]);
+    });
+  }
+  /** The skins that are setting right now spring their thorns, and the thorns by the head stretch towards it in red. */
+  function drawBrambles() {
+    if (grown) return;
+    for (const k of S.skins) {
+      if (k.soft) continue;
+      const age = (now - (set.get(k.id) ?? -1e6)) / SPRING;
+      if (age < 1) { bramble(ctx, k, quiet ? 1 : 0.1 + 1.1 * back(clamp(age))); dirty = true; continue; }
+      if (S.over || gone || !S.snake.length) continue;
+      const near = k.cells.map((c, i) => [i, apart(c, S.snake[0])]).filter(([, d]) => d < 2.6);
+      if (!near.length) continue;
+      const pts = flat(k.cells), how = new Map(near), beat = quiet ? 1 : 0.8 + 0.2 * Math.sin(now / 70);
+      wrapped(ctx, pts, q => {
+        for (const t of thornsOf(k, pts)) {
+          const d = how.get(t[5]);
+          if (d === undefined) continue;
+          const heat = clamp((2.7 - d) / 1.7) * beat;
+          q.beginPath(); spike(q, t, 1 + heat * 0.7, 0.155); q.strokeStyle = 'rgb(9,3,24)'; q.lineWidth = z * 0.07; q.stroke(); q.fillStyle = css(mix(BONE, ALARM, 0.25 + heat * 0.75)); q.fill();
+        }
+      });
+    }
+  }
+  /** How far two cells are, through the edges too. */
+  const apart = (a, b) => { const c = Math.abs(a % S.cols - b % S.cols), r = Math.abs(Math.floor(a / S.cols) - Math.floor(b / S.cols)); return Math.hypot(Math.min(c, S.cols - c), Math.min(r, S.rows - r)); };
 
   /* ---------- what moves ---------- */
   function drawFlowers() {
@@ -228,7 +287,7 @@ export function createScene(canvas, { quiet = false, pad = 0 } = {}) {
 
   function drawSnake() {
     const cells = S.snake;
-    if (!cells.length || gone) return;
+    if (!cells.length || gone || S.over === 'crash') return;
     const p = from ? clamp((now - since) / span) : 1, moved = from && from.length && from.at(-1) !== cells.at(-1);
     const line = flat(moved ? [...cells, from.at(-1)] : cells), n = cells.length;
     const start = from ? 1 - p : 0, end = n - 1 + (moved ? 1 - p : 0);
@@ -369,7 +428,7 @@ export function createScene(canvas, { quiet = false, pad = 0 } = {}) {
     if (rock) ctx.translate(Math.sin(now / 17) * 7 * rock, Math.cos(now / 23) * 5 * rock);
     ctx.drawImage(floor, 0, 0, W, H);
     if (!gone) drawBuds();
-    drawSoft(); drawFlowers(); drawFireflies(); drawEdges();
+    drawSoft(); drawBrambles(); drawFlowers(); drawFireflies(); drawEdges();
     if (!S.over) drawFruit();
     drawBug(); drawSnake();
     if (gone && now - gone.born > 650) gone = null;
@@ -384,7 +443,7 @@ export function createScene(canvas, { quiet = false, pad = 0 } = {}) {
       const sized = S && S.cols === state.cols && S.rows === state.rows && W;
       S = state; from = null; flowers = new Map(); sparks = []; words = []; rings = []; bulges = []; gone = null; bugWas = null; shake = flash = 0; entered = -1e6;
       for (const i of S.garden) bloom(i, 4, { grown: true, size: 1.05 });
-      for (const k of S.skins) if (!k.soft) for (const i of k.cells) bloom(i, k.id, { grown: true, size: 0.72 });
+      grown = false; set = new Map();
       dirty = true;
       findBuds();
       if (!sized) fit();
@@ -402,7 +461,7 @@ export function createScene(canvas, { quiet = false, pad = 0 } = {}) {
           for (const i of e.skin.cells) { const [x, y] = xy(i); burst(x, y, e.skin.id, 3, { petals: true, speed: 50 }); }
           from = null; bulges = [];
         }
-        if (e.type === 'harden') { dirty = true; const k = S.skins.find(s => s.id === e.id); (k?.cells || []).forEach((i, n) => bloom(i, e.id, { delay: n * 45, size: 0.72 })); }
+        if (e.type === 'harden') { dirty = true; set.set(e.id, now); }
         if (e.type === 'garden') {
           dirty = true;
           const hue = S.skins.at(-1)?.id ?? S.sheds, [ox, oy] = xy(e.cells[0]);
@@ -414,15 +473,17 @@ export function createScene(canvas, { quiet = false, pad = 0 } = {}) {
           dirty = true;
           const [x, y] = xy(e.at); burst(x, y, 4, 18, { petals: true });
           words.push({ text: `🦋 +${e.points}`, x, y: y - z, born: now, h: HUES[4], size: 1 });
-          for (const i of e.skin?.cells || []) { flowers.delete(i); const q = xy(i); burst(q[0], q[1], e.skin.id, 4, { petals: true, speed: 110, life: 1000 }); }
+          for (const i of e.skin?.cells || []) { const q = xy(i); burst(q[0], q[1], e.skin.id, 4, { petals: true, speed: 110, life: 1000 }); }
         }
         if (e.type === 'crash') {
           shake = flash = now; from = null; bulges = []; gone = { born: now };
           e.snake.forEach((i, n) => { const [x, y] = xy(i); burst(x, y, before.sheds + (n % 2 ? 0 : 5), n < 3 ? 9 : 4, { petals: n % 2 === 0, speed: 130, life: 900 }); });
-          for (const i of e.skin?.cells || []) { flowers.delete(i); const q = xy(i); burst(q[0], q[1], e.skin.id, 5, { petals: true, speed: 120, life: 1100 }); }
+          for (const i of e.skin?.cells || []) { const q = xy(i); burst(q[0], q[1], e.skin.id, 5, { speed: 130, life: 800 }); }
           dirty = true;
-          for (const k of S.skins) if (!flowers.has(k.cells[0])) k.cells.forEach((i, n) => bloom(i, k.id, { delay: n * 30, size: 0.72 }));
+          for (const k of S.skins) if (!set.has(k.id) && before.skins.find(o => o.id === k.id)?.soft) set.set(k.id, now);
         }
+        // The end: every bramble left gives flowers at last
+        if (e.type === 'over') { grown = true; dirty = true; S.skins.forEach((k, m) => k.cells.forEach((i, n) => bloom(i, k.id, { delay: 250 + m * 60 + n * 35, size: 0.72 }))); }
         if (e.type === 'enter') { entered = now + 650; }
       }
       findBuds();
@@ -434,13 +495,13 @@ export function createScene(canvas, { quiet = false, pad = 0 } = {}) {
      *  flowered, without the snake or the fruit, as an image's address. */
     picture() {
       const keep = S; S = { ...S, snake: [], fruit: -1, bug: null, over: S.over || 'x', skins: (S.laid?.length ? S.laid : S.skins).map(k => ({ ...k, soft: 0 })) };
-      sprouts = new Map();
+      sprouts = new Map(); grown = true;
       sparks = []; words = []; rings = []; shake = flash = 0;
       for (const f of flowers.values()) f.born = -1e6;
       for (const k of S.skins) for (const i of k.cells) bloom(i, k.id, { grown: true, size: 0.72 });
       dirty = true; draw(now + 1);
       const url = canvas.toDataURL('image/png');
-      S = keep;
+      S = keep; dirty = true;
       return url;
     },
   };

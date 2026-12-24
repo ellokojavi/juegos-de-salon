@@ -183,6 +183,7 @@ function advance() {
   if (got('eat') && !got('shed')) { SFX.note(state.eaten + (state.sheds % 3)); vibrate(10); }
   if (got('shed')) { SFX.pass(); SFX.note(9, 0.12); vibrate([20, 30, 40]); tip(T.tipSoft, 2400); }
   if (got('harden')) {
+    if (!got('garden')) { SFX.flip(); vibrate(18); }
     tip(T.tipHard, 2200);
     // Nobody has closed a corner yet: once the first skins are down, say that it can be done
     if (state.sheds >= 2 && !state.garden.length) P.later = T.tipRing;

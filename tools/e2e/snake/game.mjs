@@ -64,8 +64,15 @@ ok(await b.until("window.__snake.state().sheds === 2", 2000), 'the last fruit sh
 ok((await S()).snake.length === 4 && /blanda/.test(await ev("document.getElementById('tip').textContent")), 'the snake is short again, and the tip says the skin is soft');
 await ev("window.__snake.steer('up'); 1"); await b.shot('shed');
 ok(await b.until("window.__snake.state().garden.length === 16", 4000), 'the corner it closed flowers: 16 squares');
+// What hurts has thorns, what you win has flowers (the owner, 2026-12-24): bone-coloured points around a set skin, none on a soft one
+const bone = "(() => { const c = document.getElementById('garden'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 215 && d[i + 1] > 200 && d[i + 2] > 235 && d[i + 2] < 254 && d[i] < 245) n++; return n; })()";
 await sleep(700); await b.shot('garden');
+const thorny = await ev(bone);
 ok((await S()).score === 300 + 10 + 50 + 16 * 5 && await ev("document.getElementById('score').textContent === '440'"), 'and pays 5 points a square');
+
+await lay('(E, s, at) => ({ skins: [], fruit: 0 })'); await sleep(200);
+const bare = await ev(bone);
+ok(thorny > bare + 400, `a set skin grows thorns (${thorny} bone pixels, ${bare} with no skin)`);
 
 // The butterfly takes the oldest skin away
 await lay(`(E, s, at) => ({ skins: [{ id: 0, cells: [at(1, 2), at(2, 2)], soft: 0 }, { id: 1, cells: [at(1, 16), at(2, 16)], soft: 0 }], sheds: 2, fruit: at(1, 9), bug: { at: s.snake[0] + 1, left: 40 } })`);
