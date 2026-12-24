@@ -36,8 +36,8 @@ D-212). It can come out in Uno al día. Before each Cup day, a trial with other 
 
 Waiting room (how to play, the trial) → the 3-2-1 countdown (D-105) → the board → the result with its
 score breakdown (`public/cup/desglose.js`, D-106) and the share card. The levels are built inside the screen from the day's seed: what the registry generates is only `{ codigo, dia }` (D-103). Numbers are added on a random path and the extra ones removed (7 to 12 on 6 × 6), so the solution is unique.
-While a level is played the next one is built behind it, on the page's own thread, so a slow board freezes
-the screen: `resolver` must stay cheap, and never change a board (both held by `juegos.test.mjs`, in steps
+While a level is played the next one is built behind it, on the page's own thread, so a slow board
+freezes the screen (it did in a cup's final, 2026-12-24): `resolver` must stay cheap, and never change a board (both held by `juegos.test.mjs`, in steps
 and by a fingerprint). Every save carries the time spent, so a reload does not give the minutes back.
 
 ## Message protocol
