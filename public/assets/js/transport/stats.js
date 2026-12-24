@@ -540,13 +540,6 @@ function noteSplashStep(step) {
   quiet(() => s.api.patch(dayPath(s.fp.env, dayOf(Date.now())), c));
 }
 
-/** Atajo para el transporte: apunta al ganador de una sala. Nunca lanza ni se espera. */
-export function trackEnd(info) {
-  try { backGuard().disarm(); } catch (_) { /* the guard never stops the signal */ }
-  try { noteSplashStep('finish'); } catch (_) { /* best effort */ }
-  try { const s = stats(); return noteEnd(s.api, s.fp, info); } catch (_) { return Promise.resolve(); }
-}
-
 /**
  * Atajo para los juegos: `trackStart({ game, mode, players })`. Nunca lanza ni se espera.
  * En un modo sin red arranca además el latido en vivo; una partida nueva ("Otra vez") para

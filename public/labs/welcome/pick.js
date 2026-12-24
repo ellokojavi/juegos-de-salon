@@ -6,9 +6,6 @@
  * `tipos`) and the weekly popularity order, so a new game joins with no change here (C-21).
  */
 
-/** Who plays: alone, or with someone else (one phone or a room: the game's cover offers both). */
-export const WHO = ['solo', 'group'];
-
 const range = g => { const n = String(g?.players ?? '1').split(/[^\d]+/).filter(Boolean).map(Number); return [n[0] || 1, n.at(-1) || 1]; };
 
 /**

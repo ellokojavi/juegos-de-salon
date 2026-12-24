@@ -54,7 +54,6 @@ export function shuffle(arr) {
 const NO_VIBRATION = 'juegos-de-salon:no-vibration';
 let vibrationOff = false;
 try { vibrationOff = localStorage.getItem(NO_VIBRATION) === '1'; } catch (_) { /* nada */ }
-export function isVibrationOff() { return vibrationOff; }
 export function setVibrationOff(v) {
   vibrationOff = !!v;
   try { localStorage.setItem(NO_VIBRATION, vibrationOff ? '1' : '0'); } catch (_) { /* nada */ }

@@ -34,7 +34,6 @@ const T = {
     hint: '📌 deixa o experimento em Testando agora. O que você não fixa continua igual, só fica escondido.', empty: 'Nada fixado ainda. Escolha em Experimentos o que está testando.',
     version: 'Versão {r}', fresh: '🔄 Carregar a última versão', latest: 'É a última versão' },
 };
-export const RIBBON_TEXTS = T;
 
 const CSS = `
 .tr { position: fixed; right: 0; z-index: 40; display: flex; align-items: flex-start; top: max(calc(14px + var(--safe-top)), var(--tr-top, calc(70px + var(--safe-top)))); transition: top 0.35s cubic-bezier(0.22, 1, 0.36, 1); font-family: var(--font-body); color: var(--ink); }

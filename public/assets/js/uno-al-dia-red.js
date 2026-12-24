@@ -22,12 +22,9 @@ import { tiene } from './parametros.js';
  * phone writes only raw events (the history, its 🧊 markers, the day's row, the acceptances): the
  * month's points, the +10 per friend, the week's sum and the best streak are written only by the
  * rebuild (the heartbeat's hourly `tools/jobs/uad-hourly.sh`, D-565), and /today/ adds this phone's own days the rebuild has
- * not counted yet (`conMiCuenta`). Test scripts get it only with `?lab`; node, only through `forzarNoche`.
+ * not counted yet (`conMiCuenta`). Test scripts get it only with `?lab`; node never does.
  */
-let forzada = null;
-export const forzarNoche = v => { forzada = v; };
 export const nocheTotales = async () => {
-  if (forzada != null) return forzada;
   if (!globalThis.location || (tiene('test') && !tiene('lab'))) return false;
   return flag('uad-night-totals').catch(() => false);
 };
