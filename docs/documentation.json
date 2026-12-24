@@ -1,19 +1,10 @@
 {
-  "checkedUpTo": "31bfb7bc2ea8dafc533bb89e14e564880ed35075",
+  "checkedUpTo": "728c2a15b94e473b70176a405c4b7bcc005941b5",
   "pending": [
-    "screenshots stale (generala, idiomas, ahorcado, julepe, copa, cup-new-games, derrape): not redone this round"
+    "screenshots stale (portada, cuarto-rey, toque-y-fama, batalla-naval, linea-de-tiempo, dudo, generala, idiomas, ahorcado, julepe, copa, cup-new-games, derrape): not redone, warnings only, need a Chrome session"
   ],
   "known": [],
   "rounds": [
-    {
-      "date": "2026-10-21",
-      "from": "b7b2fc08d602d169a63ba9352c1eaa1b8e5d2aaa",
-      "to": "b75fac6c0cbbd2651a7c8a70293d224160d3e93e",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/608",
-      "pending": [
-        "Stale README screenshots in 11 game sections (cuarto-rey, toque-y-fama, batalla-naval, linea-de-tiempo, dudo, generala, idiomas, ahorcado, julepe, copa, cup-new-games): redo and review offline"
-      ]
-    },
     {
       "date": "2026-10-26",
       "from": "b75fac6c0cbbd2651a7c8a70293d224160d3e93e",
@@ -687,6 +678,22 @@
         "2414": "docs/games/cup.md",
         "2415": "docs/SEASONS.md",
         "2416": "docs/games/cup.md"
+      }
+    },
+    {
+      "date": "2026-12-24",
+      "from": "31bfb7bc2ea8dafc533bb89e14e564880ed35075",
+      "to": "728c2a15b94e473b70176a405c4b7bcc005941b5",
+      "pr": null,
+      "pending": [
+        "screenshots stale (portada, cuarto-rey, toque-y-fama, batalla-naval, linea-de-tiempo, dudo, generala, idiomas, ahorcado, julepe, copa, cup-new-games, derrape): not redone, warnings only, need a Chrome session"
+      ],
+      "compared": {
+        "2418": "docs/games/cup.md",
+        "2420": "none",
+        "2423": "none",
+        "2424": "none",
+        "2425": "docs/decisions/D-650.md"
       }
     }
   ],
