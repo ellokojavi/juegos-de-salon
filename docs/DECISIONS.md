@@ -662,7 +662,7 @@ Where today's rule is and which decisions explain it: those in force that still 
 | [D-619](decisions/D-619.md) | The merge queue has a doctor: a free check every 5 minutes, a cloud agent that fixes it on its own, and fast PRs first | current |
 | [D-620](decisions/D-620.md) | Every share text is built by a template of share-templates.js | current |
 | [D-621](decisions/D-621.md) | No alert dot on the panel's Health tab | current |
-| [D-622](decisions/D-622.md) | A skin dresses every page of the site, the games included | current |
+| [D-622](decisions/D-622.md) | A skin dresses every page of the site, the games included | amended by D-653 |
 | [D-623](decisions/D-623.md) | A skin in the lab shows only in its preview, never by its dates | current |
 | [D-624](decisions/D-624.md) | The end-to-end group target is 440 s | current |
 | [D-626](decisions/D-626.md) | Easy or hard is always picked with the lab's lever | current |

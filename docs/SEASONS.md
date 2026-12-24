@@ -8,7 +8,7 @@ already puts on every page but the panel: a new page or game needs nothing to ta
 
 **Nothing moves behind a board** (flag `clear-board`, in the lab; D-653): while a game is on (`back-guard.js` marks `<html>`
 with `data-en-juego`), what falls and the background's coloured dots fade out and rest, and come back with the result. The
-palette, the favicon and the snowbank stay. `base.css` does it: a new season needs nothing.
+palette, the favicon and the snowbank stay. `base.css` and `season.css` do it: a new season needs nothing.
 
 **First paint.** `season.js` runs after the page is drawn, so a skin's background used to arrive late and the old
 one flashed. When a public skin loads on its own days, `season.js` keeps its `--fondo` on the phone

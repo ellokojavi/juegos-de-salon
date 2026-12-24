@@ -43,6 +43,12 @@ try {
   ok(await b.until(`!!document.querySelector('#screen-play.active') && ${NONE}`, 8000), 'resumed, it is a game on too');
   await ev(`document.querySelector('a.back').click(); 1`);
   ok(await b.until(`!!document.getElementById('btn-back-guard-stay')`, 4000), 'and leaving it asks first');
+  // Tembleque's levels are pages of their own, with their own start
+  await b.go(`${SITE}/wobbles/easy/?season=christmas`, 2000);
+  await ev(`document.getElementById('cBtn').click(); 1`);
+  ok(await b.until(`!!document.querySelector('.season-fall') && getComputedStyle(document.querySelector('.season-fall')).visibility === 'hidden'`, 9000), 'Tembleque: nothing falls behind the scales');
+  await ev(`window.__balanza.finish(); 1`);
+  ok(await b.until(`getComputedStyle(document.querySelector('.season-fall')).visibility === 'visible'`, 5000), 'and it snows again with its result');
 } catch (e) { ok(false, e.message); }
 b.close();
 console.log(failures ? `✗ ${failures} failure(s)` : '✓ clear-board');
