@@ -292,6 +292,7 @@ function pararMuestra(cron, leer) {
 /** If the head does not fit in the bar, the test pill shrinks to 🧪 and, if still not, goes. */
 function ajustarCabeza() {
   const head = $('#jugar-head');
+  if (!head) return; // Toque y Fama's tabs swap the page in place: this listener outlives Palabra's (bulls-and-cows-tabs.js)
   head.classList.remove('justo', 'sin-chip');
   if (!document.body.classList.contains('pantalla-completa')) return;
   for (const c of ['justo', 'sin-chip']) {
