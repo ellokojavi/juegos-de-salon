@@ -9,7 +9,6 @@
  * URL: /cup/ (portada) · /cup/?K7Q2X (una copa) · /cup/?K7Q2X&test (sin Firebase).
  * La misma pantalla sirve los juegos sueltos de la portada en /queens/ (D-149, D-162, D-198).
  */
-import { TEXT as NEXT, nextState, nextTicket } from '../assets/js/next-cup.js';
 import { pageTitle } from '../assets/js/page-titles.js';
 import { crearArrastre } from '../assets/js/arrastre.js';
 import { $, $$, el, vibrate, sparkles, keepAwake, confetti } from '../assets/js/ui.js';
@@ -1444,6 +1443,12 @@ function lineaDesempate(TT, filas) {
   return e ? fmt({ dias: TT.tieDays, ultimo: TT.tieLast }[e.criterio] || TT.tieFinal, { pts: e.pts }) : '';
 }
 
+/** What the next cup needs (assets/js/next-cup.js), loaded with the first podium: the games' own pages never pay for it. */
+let nextCup = null;
+function loadNextCup() {
+  import('../assets/js/next-cup.js').then(m => { nextCup = m; if (S.pantalla === 'tablero') tablero(); }).catch(() => {});
+}
+
 /** The next cup as last read (`{ code, at, cup }`), read again at most once a minute: the board redraws every minute. */
 let nextRead = { code: null, at: 0, cup: undefined };
 function nextCupOf(code) {
@@ -1466,7 +1471,8 @@ function nextCupOf(code) {
  */
 function nextCupBlock(Lc) {
   if (offlineStore() || !Lc.players?.[S.yo] || Lc.players[S.yo].out) return [];
-  const N = NEXT[LANG] || NEXT.es, quien = Lc.players[S.yo].name || '';
+  if (!nextCup) { loadNextCup(); return []; }
+  const N = nextCup.TEXT[LANG] || nextCup.TEXT.es, quien = Lc.players[S.yo].name || '';
   const button = (id, text, args) => el('button', { class: 'btn btn--yellow btn--sm', style: 'width:100%', id, onClick: () => { SFX.tap(); crearCopa(args); } }, text);
   if (openCup(Lc.meta)) return [button('btn-friends-cup', N.friends, { quien })];
   const now = ahora();
@@ -1474,8 +1480,8 @@ function nextCupBlock(Lc) {
     const cup = nextCupOf(Lc.next.code);
     // Not read yet: nothing, rather than a button that would turn into the ticket
     if (cup === undefined) return [];
-    const s = nextState({ next: Lc.next, cup, now, mine: !!cuenta.quien(Lc.next.code), jid: leerYo()?.jid });
-    if (s) return [nextTicket(s, { lang: LANG, now, own: Lc.next.by === S.yo, href: `${location.pathname}?${s.code}${PRUEBA ? '&test' : ''}` })];
+    const s = nextCup.nextState({ next: Lc.next, cup, now, mine: !!cuenta.quien(Lc.next.code), jid: leerYo()?.jid });
+    if (s) return [nextCup.nextTicket(s, { lang: LANG, now, own: Lc.next.by === S.yo, href: `${location.pathname}?${s.code}${PRUEBA ? '&test' : ''}` })];
   }
   return [el('p', { class: 'center', id: 'next-cup-ask', style: 'margin:0' }, N.ask),
     button('btn-otra-copa', N.make, { desde: Lc.meta, quien, follows: { code: S.code, by: S.yo } })];
