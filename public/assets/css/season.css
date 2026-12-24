@@ -117,6 +117,10 @@
 @keyframes season-strut { from { translate: 70px; } to { translate: calc(-100vw - 70px); } }
 @keyframes season-step { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-6px) rotate(4deg); } }
 
+/* Nothing falls behind a board while a game is on (flag clear-board, D-653), as base.css does with the dots */
+.season-fall { transition: opacity 0.5s, visibility 0s; }
+.clear-board[data-en-juego] .season-fall { opacity: 0; visibility: hidden; transition: opacity 0.5s, visibility 0s 0.5s; }
+.clear-board[data-en-juego] .season-fall > * { animation-play-state: paused; }
 /* The snowbank (`drift`): a strip along the bottom edge behind the page; the template's css draws it */
 .season-drift { left: 0; right: 0; bottom: 0; height: 46px; z-index: -1; }
 
