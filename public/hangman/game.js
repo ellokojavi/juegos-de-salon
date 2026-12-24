@@ -5,6 +5,7 @@
  * Con mazo la palabra sale de la semilla y cada aparato la resuelve solo; con cadena vive en el
  * celular de quien la escribió, que responde letra por letra y la revela al final (C-10).
  */
+import { backGuard } from '../assets/js/back-guard.js';
 import { salidasFin, compactResult } from '../assets/js/fin.js';
 import { $, $$, el, vibrate, sparkles, keepAwake, confetti } from '../assets/js/ui.js';
 import { taglineLine, botonInvitar } from '../assets/js/compartir.js';
@@ -930,7 +931,7 @@ function renderResumeSlot() {
     el('p', { class: 'lead', style: 'margin-bottom:4px' }, T.resumeTitle),
     el('p', { class: 'muted' }, `${deck.emoji} ${deck.name[lang]} · ${label} · ${src.emoji} ${src.label()}`),
     el('div', { class: 'btn-row' },
-      el('button', { class: 'btn btn--cyan btn--sm', onClick: async () => { try { await resume(saved); } catch (_) { clearSession(); renderResumeSlot(); } } }, T.resume),
+      el('button', { class: 'btn btn--cyan btn--sm', onClick: async () => { try { if (saved.mode !== 'online') backGuard().arm(); await resume(saved); } catch (_) { backGuard().disarm(); clearSession(); renderResumeSlot(); } } }, T.resume),
       el('button', { class: 'btn btn--ghost btn--sm', onClick: () => { clearSession(); renderResumeSlot(); } }, T.delete),
     ),
   ));
