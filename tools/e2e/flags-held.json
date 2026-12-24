@@ -58,5 +58,8 @@
   },
   "clear-board": {
     "state": "off"
+  },
+  "drift-handfuls": {
+    "state": "lab"
   }
 }

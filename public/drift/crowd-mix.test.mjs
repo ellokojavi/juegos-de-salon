@@ -2,19 +2,33 @@
 // Doppler up closing in and down leaving, louder near, muffled far, in the ear on its side.
 // Run: node public/drift/crowd-mix.test.mjs
 import assert from 'node:assert/strict';
-import { fanGroups, nearestStand, nearestGroup, heard, groupSize, FAR, HALF, GROUP_CLIPS } from './crowd-mix.js';
+import { existsSync } from 'node:fs';
+import { fanGroups, nearestStand, nearestGroup, heard, groupSize, FAR, HALF, GROUP_CLIPS, HANDFUL_CLIPS, HANDFUL } from './crowd-mix.js';
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log('✓ ' + name); };
 
 ok('fans within 10 m are one group, apart ones another; each sings a recording picked at random', () => {
   const picks = [0.1, 0.9, 0.6, 0.2];
-  const g = fanGroups([{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 12, y: 0 }, { x: 100, y: 0 }, { x: 200, y: 0 }, { x: 300, y: 0 }], () => picks.shift());
+  const g = fanGroups([{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 12, y: 0 }, { x: 100, y: 0 }, { x: 200, y: 0 }, { x: 300, y: 0 }], { rnd: () => picks.shift() });
   assert.equal(g.length, 4);
   assert.deepEqual(g.map(x => x.n), [3, 1, 1, 1]);
   assert.equal(g[0].x, 6);
   assert.deepEqual(g.map(x => x.clip), [0, 1, 1, 0]);
   assert.ok(fanGroups([{ x: 0, y: 0 }]).every(x => x.clip >= 0 && x.clip < GROUP_CLIPS));
+});
+
+ok('with the handfuls on, a small group draws one of the few voices, a big one one of the clapping', () => {
+  const row = (n, x) => Array.from({ length: n }, (_, i) => ({ x: x + i, y: 0 }));
+  const fans = [...row(4, 0), ...row(HANDFUL - 1, 100), ...row(HANDFUL, 200), ...row(30, 300)];
+  const clips = r => fanGroups(fans, { handfuls: true, rnd: () => r }).map(g => g.clip);
+  assert.deepEqual(clips(0), [GROUP_CLIPS, GROUP_CLIPS, 0, 0]);
+  assert.deepEqual(clips(0.99), [GROUP_CLIPS + HANDFUL_CLIPS - 1, GROUP_CLIPS + HANDFUL_CLIPS - 1, GROUP_CLIPS - 1, GROUP_CLIPS - 1]);
+  assert.ok(fanGroups(fans, { rnd: () => 0.99 }).every(g => g.clip < GROUP_CLIPS), 'off: as before');
+});
+
+ok('every recording a group can draw is in sounds/', () => {
+  for (const [name, n] of [['group', GROUP_CLIPS], ['handful', HANDFUL_CLIPS]]) for (let i = 1; i <= n; i++) assert.ok(existsSync(new URL(`sounds/${name}-${i}.mp3`, import.meta.url)), `${name}-${i}`);
 });
 
 ok('a stand is as near all along it, and nearer than its middle past its end', () => {
