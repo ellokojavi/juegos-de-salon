@@ -2194,6 +2194,7 @@
     "tools/release/merge-report.test.mjs",
     "tools/release/pages-5xx.test.mjs",
     "tools/release/precache.test.mjs",
+    "tools/release/search-console.test.mjs",
     "tools/release/syntax.test.mjs",
     "tools/release/version.test.mjs",
     "tools/reports/factory.test.mjs",
