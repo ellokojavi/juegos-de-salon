@@ -828,7 +828,7 @@ function renderResult(v) {
     const s = v.st[p];
     const info = s.solved ? fmt(s.score === 1 ? T.rankLineOne : T.rankLine, { n: s.score, letters: s.used.length }) : fmt(T.rankHanged, { letters: s.used.length });
     rank.append(el('li', { class: winners.includes(p) ? 'top' : '' },
-      el('span', { class: 'pos' }, ['🥇', '🥈', '🥉'][i] || `${i + 1}.`),
+      el('span', { class: 'pos' }, nadie ? '💀' : ['🥇', '🥈', '🥉'][i] || `${i + 1}.`),
       el('span', { class: 'name' }, M.names[p] || ''),
       el('span', { class: 'info' }, info + (s.bought ? ` · ${fmt(T.rankBought, { n: s.bought })}` : ''), el('span', { class: 'time' }, ` ⏱ ${(s.ms / 1000).toFixed(0)}s`)),
     ));
