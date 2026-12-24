@@ -55,7 +55,7 @@ Where today's rule is and which decisions explain it: those in force that still 
 | Marketing | `marketing/README.md` | D-178, D-380, D-410, D-454, D-456, D-494, D-505, D-529, D-591 |
 | Installable app and phone notifications | C-2, [PWA-NOTIFICACIONES.md](PWA-NOTIFICACIONES.md) | D-221, D-222, D-223, D-224, D-225, D-227, D-228, D-229, D-230, D-232, D-233, D-504, D-538, D-544, D-545, D-546, D-564, D-565, D-571, D-574, D-609, D-614 |
 
-## In force (633)
+## In force (634)
 
 | D | Title | Status |
 |---|---|---|
@@ -691,8 +691,8 @@ Where today's rule is and which decisions explain it: those in force that still 
 | [D-649](decisions/D-649.md) | People, not visits: robots out of Live, and the home page ordered by how many people finish a game | current |
 | [D-650](decisions/D-650.md) | Under a result, one more game for whoever is new, beside Uno al día's ticket and never in its place | current |
 | [D-651](decisions/D-651.md) | A launched flag loses its gate within weeks: 30 days, then the backlog agent | current |
-| [D-653](decisions/D-653.md) | Nothing moves behind a board: the snow and the dots rest while a game is on | current |
 | [D-652](decisions/D-652.md) | An error players hit opens an issue by itself | current |
+| [D-653](decisions/D-653.md) | Nothing moves behind a board: the snow and the dots rest while a game is on | current |
 
 ## No longer in force (14)
 
