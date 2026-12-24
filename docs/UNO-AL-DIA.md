@@ -32,7 +32,7 @@ Las pantallas están dibujadas en un lienzo aparte (privado del dueño).
    entra a los rankings.
 7. **Los avisos los pide el jugador** y elige la hora: el recordatorio del día, el aviso de que la racha
    se corta y el resumen de la semana. Para quien no quiere avisos hay otras formas de acordarse:
-   la portada, el ícono con un globo, la tarjeta para compartir y el link fijo.
+   la portada, la tarjeta para compartir y el link fijo.
 8. Todo **sin servidor nuevo**: lo que ya hay de semillas, rankings, `push.js`, `sw.js` y el
    workflow de avisos de GitHub (D-224).
 
@@ -357,7 +357,7 @@ Para quien no quiere avisos, o tiene un iPhone sin la app instalada:
 | Forma | Cómo funciona |
 |---|---|
 | **La tarjeta de la portada** | Su estado se ve al entrar: el punto que brilla mientras falta jugar, 🔥 6, y cian con ✅ cuando ya jugó (D-239). |
-| **El globo en el ícono** | En la app instalada (Android, y iPhone con avisos permitidos), un **1** en el ícono si hoy no ha jugado (`navigator.setAppBadge`). Lo pone la página al abrir y lo quita al terminar; el service worker lo pone con el aviso del día. |
+| **El globo en el ícono** | Se sacó (D-657): un 1 en el ícono se leía como un mensaje sin leer. El ícono de la app no lleva números. |
 | **La tarjeta para compartir** | Al estilo Wordle, sin adelantar la respuesta: el grupo de WhatsApp le recuerda a cada uno que juegue. |
 | **El link fijo** | `juegosdesalon.cl/today/` siempre abre el de hoy: se guarda en favoritos o se fija en un grupo. |
 
@@ -596,8 +596,7 @@ celular saca la palabra, la flota o los dados de la semilla del día.
   hora y abre la hoja (los tres interruptores, la hora, **Probar los avisos** y **Silenciar**). Los
   caminos de cada celular son los de La Copa (`push.js`), con sus hojas y un paso 3 propio. The
   sheets' texts live in `assets/js/notification-sheets.js`, shared with La Copa (D-377).
-- **El globo del ícono**: la página pone un 1 mientras falta jugar hoy y lo quita al terminar; el
-  aviso del día también lo pone (`sw.js`).
+- **(Sacado, D-657)** El globo del ícono: un 1 mientras faltaba jugar el de hoy.
 - **(Sacado en v0.120.2, decisión 15)** Agregar recordatorio (antes "Agregar al calendario"): un `.ics` armado en el celular, con un evento diario a la hora elegida
   (o 9:00) y el link `today/?de=cal`.
 - **Las reglas de la vuelta:** nunca de 22:00 a 8:00 del celular, a lo más 2 al día por celular

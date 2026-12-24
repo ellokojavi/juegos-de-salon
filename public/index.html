@@ -889,7 +889,7 @@
       })).catch(() => {});
     const uadListo = Promise.all([import('./assets/js/uno-al-dia.js'), import('./assets/js/uno-al-dia-ui.js')]).then(([{ formaAcceso, estado }, { botonUnoAlDia, tarjetaUnoAlDia }]) => {
       if (formaAcceso() === 'off') { reserva?.remove(); return; }
-      import('./assets/js/uno-al-dia-avisos.js').then(Av => Av.globo()).catch(() => {});
+      import('./assets/js/uno-al-dia-avisos.js').then(Av => Av.clearIconBadge()).catch(() => {});
       if (formaAcceso() === 'card' && reserva) {
         const card = tarjetaUnoAlDia({ lang, alTocar: () => SFX.tap() });
         reserva.replaceWith(card);
