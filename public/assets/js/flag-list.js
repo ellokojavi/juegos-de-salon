@@ -9,6 +9,7 @@ export const FLAGS = {
   'welcome': '👋 First visit: a phone that has never been here gets «Bienvenido a Juegos de Salón» (what the site is, then the games as a row of clips to swipe, the kinds to narrow it and the dice) in place of a campaign\'s splash, once',
   'drift-championship': '🛞 Derrape: the championship on the cover (a round a course, points by place, the season\'s table, each player\'s progress, the earlier courses to race for their record) and «Tu auto» in two columns',
   'drift-board-cars': '🛞 Derrape: each time on the cover\'s ranking shows the car it was driven in, seen from above, in its colour and design',
+  'drift-boxer': '🛞 Derrape: a recorded turbo boxer engine (simulated), with a turbo flutter on gear changes and soft exhaust pops on braking, in place of the synthesized hum',
   'drift-crowd': '🛞 Derrape: recorded applause at each grandstand and shouts from the fans by the road, near and far with the Doppler shift, in place of the filtered noise; the 🔧 panel can go back to the old sound',
   'zip-hard': '〰️ Zip: a 🔴 Hard mode on its own page, with walls the line cannot cross, more walls and fewer numbers each level',
   'badge-details': '🎖️ Profile: a tap on a badge whose card hides something opens a sheet with it (the games left, the premiere, the month as a calendar…)',

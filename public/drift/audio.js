@@ -3,7 +3,8 @@
  *
  *   engine   two detuned oscillators (a saw and a square an octave down) through a low-pass filter:
  *            their pitch follows the revs, which climb through each gear and drop at the change
- *            (`revs`, GEARS); the throttle opens the filter and lifts the level
+ *            (`revs`, GEARS); the throttle opens the filter and lifts the level; in the lab
+ *            (`drift-boxer`, `boxer()`), a recorded turbo boxer instead (boxer.js)
  *   skid     noise through a band-pass, as loud as the tyres slide (`car.slip`), louder in a drift
  *   kerb     noise through a low-pass, while a wheel is on the kerb or the car slides along the barrier
  *   crowd    noise through a band-pass, swelling as the car passes a grandstand or a crowd of fans; in the
@@ -20,14 +21,16 @@
  * start from a gesture), so nothing here changes the site's other sounds.
  *
  *   revs(speed, top) → { gear, rev }            pure: the gear (0…) and how far up it (0…1)
- *   raceAudio()      → { wake(), recorded(on), update(g, crowds, { dirt, final, stands, groups }), event(e), ooh(), quiet(), stop(), state }
+ *   raceAudio()      → { wake(), recorded(on), boxer(on), update(g, crowds, { dirt, final, stands, groups }), event(e), ooh(), quiet(), stop(), state }
  */
 import { isMuted } from '../assets/js/sound.js';
 import { TUNING } from './engine.js';
 import { nearestStand, nearestGroup, heard, groupSize, HALF, GROUP_LEVEL, GROUP_CLIPS } from './crowd-mix.js';
+import { decode, boxerEngine } from './boxer.js';
 
 /** The recordings (crowd-mix.js): a grandstand's applause, then the small groups' shouts. */
 const SOUNDS = ['stand', ...Array.from({ length: GROUP_CLIPS }, (_, i) => `group-${i + 1}`)].map(n => new URL(`sounds/${n}.mp3`, import.meta.url).href);
+const BOXER_FILE = new URL('sounds/boxer.adpcm', import.meta.url).href;
 /** The level of a grandstand's applause at its loudest, under `out`. */
 const STAND_GAIN = 0.55;
 
@@ -59,9 +62,11 @@ export const pitchOf = rev => IDLE_HZ + (TOP_HZ - IDLE_HZ) * rev;
 
 export function raceAudio() {
   let c = null, out = null, nodes = null, noiseBuf = null;
-  const state = { running: false, hz: 0, gear: 0, skid: 0, kerb: 0, crowd: 0, oohs: 0 };
+  const state = { running: false, hz: 0, gear: 0, skid: 0, kerb: 0, crowd: 0, oohs: 0, boxer: false };
   // The recorded crowds: asked for (`recorded(true)`), their chains once decoded ([stand, group-1…]), where the car was
   let wantRecorded = false, rec = null, loading = null, lastAt = null, heardFrom = null, lastUpdate = 0;
+  // The boxer engine: asked for (`boxer(true)`), and playing once its file is in; until then, the oscillators
+  let wantBoxer = false, motor = null, motorLoading = false;
 
   const loop = (filter, freq, q) => {
     const src = c.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
@@ -93,6 +98,7 @@ export function raceAudio() {
       }
       if (c.state !== 'running') c.resume().catch(() => {});
       if (wantRecorded) loadRecorded();
+      if (wantBoxer) loadBoxer();
     } catch (_) { c = null; }
   }
 
@@ -116,6 +122,17 @@ export function raceAudio() {
       })
       .catch(() => { loading = null; });
   }
+  /** The boxer engine on (the lab's `drift-boxer`) or off (the oscillators). Loaded once, at the first wake; a load that fails is tried again at the next. */
+  function boxer(on) { wantBoxer = !!on; if (on && c) loadBoxer(); }
+  function loadBoxer() {
+    if (motor || motorLoading || !c) return;
+    const ctx = c;
+    motorLoading = true;
+    fetch(BOXER_FILE).then(r => { if (!r.ok) throw new Error(`${r.status}`); return r.arrayBuffer(); })
+      .then(b => { if (c === ctx) motor = boxerEngine(c, out, decode(new Uint8Array(b)), GEARS); })
+      .catch(() => {})
+      .finally(() => { motorLoading = false; });
+  }
   /** Steers one recorded crowd's chain: its level, Doppler, muffling and side. */
   function steerRec(ch, near, car, level) {
     const s = near ? heard(near, car, level.half) : { gain: 0, rate: 1, cutoff: 700, pan: 0 };
@@ -138,7 +155,9 @@ export function raceAudio() {
     const hz = pitchOf(rev), thr = car.throttle || 0;
     set(nodes.saw.frequency, hz, 0.03); set(nodes.sq.frequency, hz / 2, 0.03);
     set(nodes.lp.frequency, 350 + 1400 * (0.3 + 0.7 * thr) * (0.4 + 0.6 * rev));
-    set(nodes.eg.gain, g.mode === 'ready' ? 0.06 : 0.07 + 0.1 * thr + 0.05 * rev);
+    const useBoxer = wantBoxer && !!motor;
+    set(nodes.eg.gain, useBoxer ? 0 : g.mode === 'ready' ? 0.06 : 0.07 + 0.1 * thr + 0.05 * rev);
+    if (useBoxer) motor.update(car.speed, thr, top); else motor?.quiet();
     // The tyres: a slide on the road, louder drifting; the kerb and the barrier under them
     const slip = Math.min(1, Math.max(0, (car.slip || 0) - 2.5) / 8);
     const skid = car.air ? 0 : Math.max(slip, car.drifting ? 0.7 : 0);
@@ -176,7 +195,7 @@ export function raceAudio() {
       if (useRec) crowd = Math.max(sg, gg);
     }
     // (no cowbells on the last stretch: their two notes read as a «tik tok» clicking, the owner, 2026-12-06)
-    Object.assign(state, { running: c.state === 'running', hz, gear, skid, kerb: loose, crowd });
+    Object.assign(state, { running: c.state === 'running', hz, gear, skid, kerb: loose, crowd, boxer: useBoxer });
   }
 
   /** A sound of its own for a moment, on top. */
@@ -216,6 +235,7 @@ export function raceAudio() {
   function quiet() {
     if (!c || !nodes) return;
     for (const g of [nodes.eg.gain, nodes.skid.g.gain, nodes.kerb.g.gain, nodes.crowd.g.gain, ...(rec || []).map(r => r.g.gain)]) g.setTargetAtTime(0, c.currentTime, 0.03);
+    motor?.quiet();
     lastAt = null; heardFrom = null;
     state.running = false;
   }
@@ -224,9 +244,9 @@ export function raceAudio() {
   function stop() {
     if (!c) return;
     quiet();
-    const old = c; c = null; nodes = null; rec = null; loading = null;
+    const old = c; c = null; nodes = null; rec = null; loading = null; motor = null;
     setTimeout(() => old.close().catch(() => {}), 200);
   }
 
-  return { wake, recorded, update, event, ooh, quiet, stop, state };
+  return { wake, recorded, boxer, update, event, ooh, quiet, stop, state };
 }

@@ -57,6 +57,17 @@ for (const width of widths) {
     await b.go(SITE + '/drift/');
     ok((await name()).toLowerCase() === want && !/v03/.test(await b.evaluate("localStorage.getItem('juegos-de-salon:drift:tuning') || ''")), `${width}: reloaded, the week's still: the circuit tried is not kept`);
   }
+  // The recorded boxer engine (boxer.js) plays only with its flag, and the old engine without it
+  if (!only) {
+    for (const [state, on] of [['off', false], ['all', true]]) {
+      b.flags({ 'drift-boxer': state });
+      await b.go(SITE + '/drift/');
+      await b.evaluate("document.querySelectorAll('.splash-close, [data-close]').forEach(x => x.click()); 1");
+      await doubleTap(b, '#btn-play');
+      await b.until('window.__drift.audio.hz > 0', 8000);
+      ok(on ? await b.until('window.__drift.audio.boxer === true', 8000) : await b.evaluate('window.__drift.audio.boxer === false'), `${width}: drift-boxer ${state}: the ${on ? 'recorded boxer' : 'old engine'} plays (${await b.evaluate('JSON.stringify(window.__drift.audio)')})`);
+    }
+  }
   await b.close();
 }
 console.log(failures ? `✗ ${failures} failed` : '✓ venues: the eight settings raced and shot');
