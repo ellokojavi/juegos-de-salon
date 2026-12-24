@@ -9466,6 +9466,58 @@
         "stat": "2 file(s) +9 −3: changelog/generala-ticket-row.md, tools/e2e/splash/sequence.mjs"
       },
       "flaky": false
+    },
+    {
+      "run": 51569992275,
+      "check": "end-to-end",
+      "pr": 2423,
+      "branch": "gates-batch-1",
+      "commit": "4c192d2ae87da72f2094be608d8946c5a2ade1bf",
+      "test": "visual.mjs:liars-dice",
+      "error": "❌ liars-dice-intro: 0.50 % of the pixels changed (more than 0.3 %). If it is meant, approve it: node tools/e2e/visual.mjs --update --part liars-dice, commit the PNG and push; on a PR the Visual refere",
+      "signature": "497b6cfc83",
+      "date": "2026-12-24T11:09:28.964Z",
+      "fix": null,
+      "flaky": false
+    },
+    {
+      "run": 51569992275,
+      "check": "end-to-end",
+      "pr": 2423,
+      "branch": "gates-batch-1",
+      "commit": "4c192d2ae87da72f2094be608d8946c5a2ade1bf",
+      "test": "visual.mjs:battleship",
+      "error": "❌ battleship-intro: 1.65 % of the pixels changed (more than 0.3 %). If it is meant, approve it: node tools/e2e/visual.mjs --update --part battleship, commit the PNG and push; on a PR the Visual refere",
+      "signature": "b2696d3ece",
+      "date": "2026-12-24T11:09:28.964Z",
+      "fix": null,
+      "flaky": false
+    },
+    {
+      "run": 51569992275,
+      "check": "end-to-end",
+      "pr": 2423,
+      "branch": "gates-batch-1",
+      "commit": "4c192d2ae87da72f2094be608d8946c5a2ade1bf",
+      "test": "home/carousels.mjs",
+      "error": "✗ 390 es: every game of the home page is in a carousel (missing: letras)",
+      "signature": "8f310e451f",
+      "date": "2026-12-24T11:09:28.964Z",
+      "fix": null,
+      "flaky": false
+    },
+    {
+      "run": 51569992275,
+      "check": "end-to-end",
+      "pr": 2423,
+      "branch": "gates-batch-1",
+      "commit": "4c192d2ae87da72f2094be608d8946c5a2ade1bf",
+      "test": "visual.mjs:timeline",
+      "error": "❌ timeline-intro: 1.65 % of the pixels changed (more than 0.3 %). If it is meant, approve it: node tools/e2e/visual.mjs --update --part timeline, commit the PNG and push; on a PR the Visual references",
+      "signature": "b361343be3",
+      "date": "2026-12-24T11:09:28.964Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
