@@ -122,7 +122,7 @@ would miss what `sw.js` wrote at the root.
   from an older release: it is not kept, and the page reloads once (at most once a minute) (`sw.test.mjs`).
 - The Firebase SDK on gstatic is cached at runtime when used, for when the signal returns.
 - No update prompt is needed: pages are network-first and every module and stylesheet is content-hashed (D-467).
-- Big pictures (Dónde's satellite tiles, over 100 KB each) are cached the first time they are seen.
+- Big pictures and recordings (Dónde's satellite tiles, Derrape's engine; over 100 KB each) are cached the first time they are seen.
 
 ## The PRs (all behind `flag('offline')`)
 
