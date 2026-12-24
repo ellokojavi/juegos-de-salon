@@ -670,8 +670,8 @@ const ES = {
   medalComeback: '🚀 La remontada',
   medalLast: '📉 Al descenso',
   shareSummary: '📤 Compartir el resumen',
-  // «Otra copa con este grupo» (#1165): the button the admin sees under the podium, and the note on the create screen it fills
-  againNote: 'Viene armada como «{copa}»: el mismo nombre, idioma y público, dura lo mismo y trae juegos nuevos. Revisa que esté todo bien, cambia lo que quieras y toca Crear la copa. Tu grupo la encontrará bajo el podio y en su portada.',
+  // The group's next cup (#1165, D-654): the note on the create screen its button fills (the button's text is in next-cup.js)
+  againNote: 'Viene armada como «{copa}»: el mismo nombre, idioma y público, dura lo mismo y trae juegos nuevos. Revisa que esté todo bien, cambia lo que quieras y toca Crear la copa. Tu grupo la encontrará bajo el podio y al entrar al sitio.',
 
   // Admin
   adminTitle: 'Administrar la copa',
@@ -1628,7 +1628,7 @@ const EN = {
   medalComeback: '🚀 The comeback',
   medalLast: '📉 Relegated',
   shareSummary: '📤 Share the summary',
-  againNote: 'It comes set up like “{copa}”: the same name, language and audience, the same length, and new games. Check that everything is right, change what you want and tap Create the cup. Your group will find it under the podium and on their home page.',
+  againNote: 'It comes set up like “{copa}”: the same name, language and audience, the same length, and new games. Check that everything is right, change what you want and tap Create the cup. Your group will find it under the podium and when they open the site.',
 
   // Admin
   adminTitle: 'Manage the cup',
@@ -2575,7 +2575,7 @@ const PT = {
   medalComeback: '🚀 A virada',
   medalLast: '📉 Rebaixado',
   shareSummary: '📤 Compartilhar o resumo',
-  againNote: 'Vem montada como «{copa}»: o mesmo nome, idioma e público, a mesma duração e jogos novos. Confira se está tudo certo, mude o que quiser e toque em Criar a copa. Seu grupo vai encontrá-la embaixo do pódio e na tela inicial.',
+  againNote: 'Vem montada como «{copa}»: o mesmo nome, idioma e público, a mesma duração e jogos novos. Confira se está tudo certo, mude o que quiser e toque em Criar a copa. Seu grupo vai encontrá-la embaixo do pódio e ao entrar no site.',
 
   // Admin
   adminTitle: 'Administrar a copa',

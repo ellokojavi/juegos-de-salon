@@ -58,7 +58,9 @@ export function whenText(s, lang, now, short = false) {
   const date = ms => new Date(ms).toLocaleDateString('en-CA', { timeZone: s.tz });
   const ahead = Math.round((Date.parse(date(s.start)) - Date.parse(date(now))) / DAY);
   if (ahead <= 1) return short ? T.short[Math.max(0, ahead)] : ahead === 1 ? T.tomorrow : T.today;
-  const day = new Date(s.start).toLocaleDateString(lang, { timeZone: s.tz, weekday: 'short', day: 'numeric' }).replace(/[.,]/g, '');
+  // One part at a time: asked together, English comes out as «3 Sun»
+  const part = o => new Date(s.start).toLocaleDateString(lang, { timeZone: s.tz, ...o }).replace(/[.,]/g, '');
+  const day = `${part({ weekday: 'short' })} ${part({ day: 'numeric' })}`;
   return short ? day : fmt(T.on, { day });
 }
 

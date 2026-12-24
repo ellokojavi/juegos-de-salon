@@ -29,6 +29,8 @@ assert.equal(whenText({ ...st(), start: now + 36e5 }, 'pt', now), 'Começa hoje'
 
 assert.equal(whenText(st(), 'en', now, true), 'Tomorrow', 'the home card\'s tab is narrow');
 assert.equal(whenText(st(), 'es', now - 3 * DAY, true), 'dom 3');
+assert.equal(whenText(st(), 'en', now - 3 * DAY), 'Starts Sun 3');
+assert.equal(whenText(st(), 'pt', now - 3 * DAY), 'Começa dom 3');
 
 // The home page: only a cup of this phone that ended lately
 const store = o => { const m = new Map(Object.entries(o).map(([k, v]) => [`juegos-de-salon:${k}`, JSON.stringify(v)])); return { getItem: k => m.get(k) ?? null }; };

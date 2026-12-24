@@ -9,7 +9,7 @@
  * it only once it is out (D-617), so it never tells players about a game they cannot play.
  */
 export const CONTACT = 'hola@juegosdesalon.cl';
-export const UPDATED = '2026-12-22';
+export const UPDATED = '2026-12-24';
 
 export const TEXTS = {
   es: {
@@ -23,6 +23,7 @@ export const TEXTS = {
         items: [
           'Salas para jugar con otros: el nombre o apodo que escribes y las jugadas. Se borran cuando todos salen o, si no, en los días siguientes a que la sala se cierra.',
           'La Copa: tu nombre o apodo, tus resultados y tu PIN de 4 cifras, guardado como una huella (hash) que nadie puede leer. Para que nadie adivine tu PIN, guardamos el último intento de cada jugador. Quien la creó puede borrarla; si no, dos años después de terminar pasa a un archivo cerrado que solo nosotros podemos leer. Las reacciones y comentarios que dejas en una copa los ven sus jugadores y se borran cuando la copa termina.',
+          'Si armas la copa que sigue con tu grupo, la que terminó guarda cuál es y que la armaste tú.',
           'Una copa abierta, donde entra quien quiera: cualquiera puede ver tu nombre y tus resultados.',
           'Rankings y Uno al día, si entras con nombre y PIN: tu nombre, tu país, tus puntajes, los días que jugaste y cuántas partidas terminaste de cada juego. El nombre, el país y los puntajes se ven en los rankings. Se guardan mientras exista el juego o hasta que nos pidas borrarlos.',
           { flag: 'rivals', t: 'Duelos, si retas a alguien o te retan: los nombres de los dos, el juego, el formato, cuándo empezaste cada ronda y tus resultados. Los puede ver cualquiera con el enlace del duelo y aparecen en la lista de duelos recientes de la página Duelos, y se guardan mientras exista el juego o hasta que nos pidas borrarlos.' },
@@ -54,7 +55,7 @@ export const TEXTS = {
       },
     ],
     who: 'Responsable: Juegos de Salón (juegosdesalon.cl), hola@juegosdesalon.cl.',
-    updated: 'Actualizada el 22 de diciembre de 2026.',
+    updated: 'Actualizada el 24 de diciembre de 2026.',
   },
   en: {
     title: 'Privacy',
@@ -67,6 +68,7 @@ export const TEXTS = {
         items: [
           'Rooms to play with others: the name or nickname you type and the moves. They are deleted when everyone leaves or, if not, in the days after the room closes.',
           'The Cup: your name or nickname, your results and your 4-digit PIN, stored as a fingerprint (hash) nobody can read. So nobody can guess your PIN, we keep each player\'s last attempt. Whoever created the Cup can delete it; otherwise, two years after it ends it moves to a closed archive only we can read. The reactions and comments you leave in a Cup are seen by its players and deleted when the Cup ends.',
+          'If you set up your group\'s next Cup, the finished one keeps which one it is and that you set it up.',
           'An open Cup, which anyone can join: anyone can see your name and your results.',
           'Leaderboards and One a Day, if you sign in with a name and PIN: your name, your country, your scores, the days you played and how many games you finished of each one. The name, the country and the scores show on the leaderboards. They are kept while the game exists or until you ask us to delete them.',
           { flag: 'rivals', t: 'Duels, if you challenge someone or are challenged: both names, the game, the format, when you began each round and your results. Anyone with the duel’s link can see them, and they show in the list of recent duels on the Duels page, and they are kept while the game exists or until you ask us to delete them.' },
@@ -98,7 +100,7 @@ export const TEXTS = {
       },
     ],
     who: 'Controller: Juegos de Salón (juegosdesalon.cl), hola@juegosdesalon.cl.',
-    updated: 'Updated on December 22, 2026.',
+    updated: 'Updated on December 24, 2026.',
   },
   pt: {
     title: 'Privacidade',
@@ -111,6 +113,7 @@ export const TEXTS = {
         items: [
           'Salas para jogar com outras pessoas: o nome ou apelido que você digita e as jogadas. São apagadas quando todos saem ou, se não, nos dias seguintes ao fechamento da sala.',
           'A Copa: seu nome ou apelido, seus resultados e seu PIN de 4 dígitos, guardado como uma impressão digital (hash) que ninguém consegue ler. Para que ninguém adivinhe seu PIN, guardamos a última tentativa de cada jogador. Quem a criou pode apagá-la; senão, dois anos depois de terminar ela passa para um arquivo fechado que só nós podemos ler. As reações e comentários que você deixa numa copa são vistos pelos jogadores dela e somem quando a copa termina.',
+          'Se você monta a próxima copa do seu grupo, a que terminou guarda qual é e que foi você quem montou.',
           'Uma copa aberta, onde entra quem quiser: qualquer pessoa pode ver seu nome e seus resultados.',
           'Rankings e Um por dia, se você entra com nome e PIN: seu nome, seu país, suas pontuações, os dias que jogou e quantas partidas terminou de cada jogo. O nome, o país e as pontuações aparecem nos rankings. São guardados enquanto o jogo existir ou até você pedir para apagá-los.',
           { flag: 'rivals', t: 'Duelos, se você desafia alguém ou é desafiado: os nomes dos dois, o jogo, o formato, quando você começou cada rodada e seus resultados. Qualquer pessoa com o link do duelo pode vê-los, e eles aparecem na lista de duelos recentes da página Duelos, e eles ficam guardados enquanto o jogo existir ou até você pedir para apagá-los.' },
@@ -142,6 +145,6 @@ export const TEXTS = {
       },
     ],
     who: 'Responsável: Juegos de Salón (juegosdesalon.cl), hola@juegosdesalon.cl.',
-    updated: 'Atualizada em 22 de dezembro de 2026.',
+    updated: 'Atualizada em 24 de dezembro de 2026.',
   },
 };

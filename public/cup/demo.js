@@ -103,7 +103,7 @@ export const ESCENAS = {
   // El último día, con gente que todavía no juega la final: el admin puede terminarla antes (D-161)
   'final-admin': { inicio: 6, jugadores: 5, jugaron: 6, yo: 'cata01', pantalla: 'admin' },
   podium: { inicio: 7, jugadores: 5, jugaron: 7, yo: 'javi02', pantalla: 'tablero' },
-  // The finished cup seen by its admin (#1165): «Otra copa con este grupo» under the podium
+  // The finished cup seen by its admin (#1165), who sees what any player sees (D-654)
   'podium-admin': { inicio: 7, jugadores: 5, jugaron: 7, yo: 'cata01', pantalla: 'tablero' },
   // The same podium once Cata set up the group's next cup and two more joined (D-654): `next` is that cup's scene
   'podium-next': { inicio: 7, jugadores: 5, jugaron: 7, yo: 'javi02', pantalla: 'tablero', next: 'next' },

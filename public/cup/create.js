@@ -431,10 +431,10 @@ async function nextTaken(st, follows) {
 }
 
 /**
- * `desde`: the meta of a finished cup to play again with the same group (#1165, the admin's «Otra copa con
- * este grupo»): the screen comes filled with its name, days, final, language, audience and zone, the
- * admin's name (`quien`), tomorrow as the start and a new week of games, and says so at the top; nothing
- * is created until the admin checks it and taps Crear la copa. The link is not repeated (the old cup keeps it).
+ * `desde`: the meta of a finished cup to play again with the same group (#1165,
+ * D-654, by any of its players): the screen comes filled with its name, days, final, language, audience and zone, the
+ * player's name (`quien`), tomorrow as the start and a new week of games, and says so at the top; nothing
+ * is created until they check it and taps Crear la copa. The link is not repeated (the old cup keeps it).
  * `follows`: that finished cup and this phone's player in it, `{ code, by }`, so it keeps which one is next (D-654).
  */
 async function pantallaCrearCopa({ nombreInicial = '', desde = null, quien = '', preset = null, follows = null } = {}) {
