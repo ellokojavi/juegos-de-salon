@@ -577,7 +577,8 @@ player again and returns to the board. It uses the cup's test store and the play
 `node tools/e2e/cup/zip-ten.mjs <output>` plays the ten Zip levels in practice, with the
 fixed seed, and checks that the game ends there, before the clock (D-250): the notice "¡Resolviste
 los 10 niveles!" with no extra text, no countdown or solution in view, the top clock
-still and 100 points in the result.
+still and 100 points in the result. Last, with a phone's CPU, the board that froze a cup's final
+(2026-12-24) is resumed at level 9: the screen keeps answering and each save carries the time spent.
 
 `node tools/e2e/cup/notifications.mjs [output]` goes through La Copa's notifications (D-223) with the test
 store, the VAPID key from `vapid.js` (D-225) and a fake notification service (nothing leaves Chrome): the card and
