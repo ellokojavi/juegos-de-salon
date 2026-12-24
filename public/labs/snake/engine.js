@@ -101,7 +101,7 @@ function enter(s) {
 }
 
 export function newGame(seed = 'snake', { cols = COLS, rows = ROWS } = {}) {
-  const s = { seed: String(seed), cols, rows, luck: hash(seed), snake: [], dir: 'right', grow: 0, skins: [], garden: [], fruit: -1, bug: null,
+  const s = { seed: String(seed), cols, rows, luck: hash(seed), snake: [], dir: 'right', grow: 0, skins: [], laid: [], garden: [], fruit: -1, bug: null,
     eaten: 0, fruits: 0, sheds: 0, bugs: 0, lives: LIVES, score: 0, steps: 0, ate: 0, over: null };
   const at = Math.floor(rows / 2) * cols + Math.floor(cols / 3);
   s.snake = Array.from({ length: START_LEN }, (_, k) => at - k);
@@ -109,7 +109,7 @@ export function newGame(seed = 'snake', { cols = COLS, rows = ROWS } = {}) {
   return s;
 }
 
-const copy = s => ({ ...s, snake: [...s.snake], skins: s.skins.map(k => ({ ...k })), garden: [...s.garden], bug: s.bug && { ...s.bug } });
+const copy = s => ({ ...s, snake: [...s.snake], skins: s.skins.map(k => ({ ...k })), laid: [...(s.laid || [])], garden: [...s.garden], bug: s.bug && { ...s.bug } });
 /** The turn as it will be taken: a snake does not turn back on its own neck. */
 export const turn = (s, dir) => (DIRS[dir] && dir !== BACK[s.dir] ? dir : s.dir);
 /** Whether the head may enter a cell. The tail's own cell is free: it leaves as the head arrives, unless it is growing. */
@@ -183,6 +183,7 @@ function eat(s, events) {
     const skin = { id: s.sheds, cells: s.snake.slice(START_LEN), soft: SOFT + 1 };   // it ages once this same step
     s.snake = s.snake.slice(0, START_LEN);
     s.skins.push(skin);
+    s.laid.push({ id: skin.id, cells: skin.cells });   // every skin of the run, also those a crash or the butterfly take: the final picture
     s.sheds++; s.eaten = 0; s.grow = 0; s.score += POINTS.shed;
     events.push({ type: 'shed', skin, points: POINTS.shed });
   }

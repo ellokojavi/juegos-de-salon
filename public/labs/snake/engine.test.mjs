@@ -94,6 +94,7 @@ const ripe = () => {
         assert.ok(mine.includes(t.fruit), `g${g}: the fruit is within reach`);
         assert.ok(t.eaten < E.needFor(t.sheds) && t.lives > 0);
       }
+      assert.equal(t.laid.length, t.sheds, 'the picture keeps every skin, those gone too');
       assert.equal(new Set(t.garden).size, t.garden.length); assert.ok(t.score >= score); score = t.score;
       assert.equal(t.score, t.fruits * E.POINTS.fruit + t.sheds * E.POINTS.shed + t.garden.length * E.POINTS.cell + t.bugs * E.POINTS.bug, 'the points add up');
       s = t;

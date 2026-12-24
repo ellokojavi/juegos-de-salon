@@ -18,8 +18,8 @@ const ES = {
     tipFruit: '🍒 Come {n} frutas para mudar de piel.', tipFruitOne: '🍒 Come una fruta más para mudar de piel.', tipSoft: '✨ La piel está blanda: puedes cruzarla.',
     tipHard: '🌸 No puedes cruzar una piel con flores.', tipGarden: '🌷 ¡Encerraste casillas y florecieron!', tipRing: '🌱 Rodea casillas con tu piel y florecen.', tipBug: '🦋 La mariposa borra tu piel más antigua.', tipNone: '👆 Desliza en la pantalla para doblar.',
     overCrash: 'Fin de la partida', overFull: '¡Llenaste el jardín!', overEnded: 'Partida terminada',
-    verdict: ['Tu jardín recién empieza', 'Un jardín con futuro', '¡Qué lindo jardín!', '¡Jardín de campeonato!'],
-    summary: 'Mudas:\u00a0{skins} · Casillas\u00a0encerradas:\u00a0{garden} · Tiempo:\u00a0{t}', newBest: '🏆 ¡Tu mejor puntaje!', short: '🔥 A {n} puntos de tu récord.',
+    verdict: ['¡Recién brotando!', '¡Esto ya florece!', '¡Qué jardín!', '¡Jardín de campeonato!'],
+    summaryPlain: 'Mudas:\u00a0{skins} · Tiempo:\u00a0{t}', summary: 'Mudas:\u00a0{skins} · Casillas\u00a0encerradas:\u00a0{garden} · Tiempo:\u00a0{t}', newBest: '🏆 ¡Tu mejor puntaje!', short: '🔥 A {n} puntos de tu récord.',
     again: '🔁 Otra partida', pictureAlt: 'El jardín que dejaste',
   },
   como: [
@@ -43,8 +43,8 @@ const EN = {
     tipFruit: '🍒 Eat {n} fruits to shed your skin.', tipFruitOne: '🍒 Eat one more fruit to shed your skin.', tipSoft: '✨ The skin is soft: you can cross it.',
     tipHard: '🌸 You cannot cross a skin in bloom.', tipGarden: '🌷 You closed off squares and they bloomed!', tipRing: '🌱 Surround squares and they bloom.', tipBug: '🦋 The butterfly clears your oldest skin.', tipNone: '👆 Swipe anywhere to turn.',
     overCrash: 'Game over', overFull: 'You filled the garden!', overEnded: 'Game ended',
-    verdict: ['Your garden is just starting', 'A garden with a future', 'What a lovely garden!', 'A prize-winning garden!'],
-    summary: 'Skins\u00a0shed:\u00a0{skins} · Squares\u00a0closed\u00a0off:\u00a0{garden} · Time:\u00a0{t}', newBest: '🏆 Your best score!', short: '🔥 {n} points short of your best.',
+    verdict: ['Just sprouting!', 'Now it\'s blooming!', 'What a garden!', 'A prize-winning garden!'],
+    summaryPlain: 'Skins\u00a0shed:\u00a0{skins} · Time:\u00a0{t}', summary: 'Skins\u00a0shed:\u00a0{skins} · Squares\u00a0closed\u00a0off:\u00a0{garden} · Time:\u00a0{t}', newBest: '🏆 Your best score!', short: '🔥 {n} points short of your best.',
     again: '🔁 Another game', pictureAlt: 'The garden you left',
   },
   como: [
@@ -68,8 +68,8 @@ const PT = {
     tipFruit: '🍒 Coma {n} frutas para trocar de pele.', tipFruitOne: '🍒 Coma mais uma fruta para trocar de pele.', tipSoft: '✨ A pele está mole: dá para atravessar.',
     tipHard: '🌸 Não dá para atravessar peles com flores.', tipGarden: '🌷 Você cercou casas e elas floresceram!', tipRing: '🌱 Cerque casas e elas florescem.', tipBug: '🦋 A borboleta apaga sua pele mais antiga.', tipNone: '👆 Deslize na tela para virar.',
     overCrash: 'Fim da partida', overFull: 'Você encheu o jardim!', overEnded: 'Partida encerrada',
-    verdict: ['Seu jardim está só começando', 'Um jardim com futuro', 'Que jardim lindo!', 'Jardim de campeonato!'],
-    summary: 'Trocas:\u00a0{skins} · Casas\u00a0cercadas:\u00a0{garden} · Tempo:\u00a0{t}', newBest: '🏆 Sua melhor pontuação!', short: '🔥 A {n} pontos do seu recorde.',
+    verdict: ['Começando a brotar!', 'Já está florindo!', 'Que jardim!', 'Jardim de campeonato!'],
+    summaryPlain: 'Trocas:\u00a0{skins} · Tempo:\u00a0{t}', summary: 'Trocas:\u00a0{skins} · Casas\u00a0cercadas:\u00a0{garden} · Tempo:\u00a0{t}', newBest: '🏆 Sua melhor pontuação!', short: '🔥 A {n} pontos do seu recorde.',
     again: '🔁 Outra partida', pictureAlt: 'O jardim que você deixou',
   },
   como: [

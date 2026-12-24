@@ -13,6 +13,7 @@ import { salidasFin } from '../../assets/js/fin.js';
 import { coverWithDialogs } from '../../assets/js/cover-dialogs.js';
 import { bloqueTabla, avisoPartida } from '../../assets/js/ranking.js';
 import { botonResultadoSolo, taglineLine } from '../../assets/js/compartir.js';
+import { leerYo } from '../../assets/js/jugador.js';
 import { createConfirm } from '../../assets/js/confirm-tap.js';
 import { backGuard } from '../../assets/js/back-guard.js';
 import { mmss } from '../../assets/js/time-format.js';
@@ -269,25 +270,30 @@ function finish(how) {
 function renderResult(how, newBest) {
   const s = P.state, gap = P.bestBefore - s.score, url = `${SITIO}labs/snake/`;
   const level = s.score >= 2500 ? 3 : s.score >= 1200 ? 2 : s.score >= 400 ? 1 : 0;
+  // Read again once this game is saved: it was read before, so it showed the score it had just beaten
+  const table = bloqueTabla({ tabla: GAME_ID, titulo: RANKING_TITLE, entrar: false, alTocar: () => SFX.tap() });
   $('#screen-result').replaceChildren(...[
-    // The hero (C-22): the garden left behind in the icon's place, the verdict, the points and one line of facts
+    // The hero (C-22): the garden of the whole run in the icon's place, the verdict, the points and one line of facts.
+    // With no square closed off, a line says how, for the next game, instead of a zero. The record is said once (C-19):
+    // here for whoever has no profile, by avisoPartida (from the ranking) for whoever has one
     el('div', { class: 'result-hero' },
       el('img', { class: 'garden-picture', id: 'garden-picture', src: P.picture, alt: T.pictureAlt }),
       el('div', { class: 'display display--md', id: 'result-title' }, how === 'full' ? T.overFull : T.verdict[level]),
       el('div', { class: 'score-big', id: 'result-score' }, String(s.score)),
-      el('p', { class: 'muted', id: 'result-how', style: 'margin:0' }, fmt(T.summary, { skins: s.sheds, garden: s.garden.length, t: mmss(P.ms) })),
-      newBest ? el('p', { class: 'lead', id: 'new-best', style: 'margin:0' }, T.newBest)
+      el('p', { class: 'muted', id: 'result-how', style: 'margin:0' }, fmt(s.garden.length ? T.summary : T.summaryPlain, { skins: s.sheds, garden: s.garden.length, t: mmss(P.ms) })),
+      s.garden.length ? null : el('p', { class: 'next-time', id: 'next-time' }, T.tipRing),
+      leerYo() ? null : newBest ? el('p', { class: 'lead', id: 'new-best', style: 'margin:0' }, T.newBest)
         : gap > 0 && s.score * 2 >= P.bestBefore ? el('p', { class: 'near', id: 'near-best' }, fmt(T.short, { n: gap })) : null),
-    avisoPartida({ juego: GAME_ID, s: s.score, ms: Math.round(P.ms), alTocar: () => SFX.tap() }),
+    avisoPartida({ juego: GAME_ID, s: s.score, ms: Math.round(P.ms), alAnotar: () => table.recargar(), alTocar: () => SFX.tap() }),
     el('div', { class: 'stack', id: 'result-actions' },
       el('button', { class: 'btn btn--yellow', id: 'btn-again', onClick: () => { SFX.tap(); start(); } }, T.again),
       botonResultadoSolo({
         bajada: taglineLine(manifest.tagline, lang), C, emoji: manifest.emoji, juego: T.title,
-        puntaje: String(s.score), tiempo: mmss(P.ms), tarjeta: E.card(s), url, alTocar: () => SFX.tap(),
+        puntaje: String(s.score), tiempo: mmss(P.ms), tarjeta: E.card(s), foto: P.picture, url, alTocar: () => SFX.tap(),
       })),
     salidasFin('lab', { lang, raiz: '../../' }),
     // The game's ranking after the exits (C-22)
-    bloqueTabla({ tabla: GAME_ID, titulo: RANKING_TITLE, entrar: false, alTocar: () => SFX.tap() }),
+    table,
   ].filter(Boolean));
   if (newBest || how === 'full') { SFX.win(); confetti(); } else SFX.reveal();
   showScreen('screen-result');

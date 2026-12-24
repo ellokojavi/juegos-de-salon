@@ -88,6 +88,25 @@ ok(await ev("!!document.getElementById('new-best') && JSON.parse(localStorage.ge
 await sleep(2500); await b.shot('result');
 failures += await checkResult(b, 'snake');
 
+// Signed in, the record is said once, by the ranking, and the table under it holds this score, not the one it beat; the
+// picture and the shared image hold every skin of the run, also those a crash or the butterfly took (the owner, 2026-12-24)
+await ev(`import('/assets/js/jugador.js').then(m => m.jugador()).then(J => J.crear('Sierpe', '4321')).then(() => 1)`);
+const run = score => lay(`(E, s, at) => ({ lives: 1, fruit: 0, sheds: 3, score: ${score}, fruits: 12, laid: [0, 1, 2].map(id => ({ id, cells: [1, 2, 3, 4, 5, 6].map(c => at(c + id * 3, 3 + id * 4)) })), skins: [{ id: 2, cells: [1, 2, 3, 4, 5, 6].map(c => at(c + 6, 11)), soft: 0 }], snake: [9, 9, 9, 9].map((c, k) => at(c, 10 - k)), dir: 'down' })`);
+for (const score of [500, 640]) {
+  await ev("window.__snake.start('rec'); 1"); await run(score); await ev("window.__snake.steer('down'); 1");
+  await b.until("document.getElementById('screen-result').classList.contains('active') && document.getElementById('result-score').textContent === '" + score + "'", 8000);
+  await b.until("!!document.querySelector('#screen-result .rk-resultado p')", 8000);
+}
+ok(await ev("!!JSON.parse(localStorage.getItem('juegos-de-salon:jugador') || 'null')"), 'a player signed in');
+ok(await ev("[...document.querySelectorAll('#screen-result .result-hero p, #screen-result .rk-resultado p')].filter(p => /🏆|🔥/.test(p.textContent)).length === 1"), `the record is said once: «${await ev("[...document.querySelectorAll('#screen-result .result-hero p, #screen-result .rk-resultado p')].map(p => p.textContent).join(' | ')")}»`);
+ok(await b.until("/640/.test(document.querySelector('#screen-result .rk-ranking').textContent) && !/500/.test(document.querySelector('#screen-result .rk-ranking').textContent)", 8000), 'the ranking under it has the new score');
+ok(await ev("!!document.getElementById('next-time') && !/Casillas/.test(document.getElementById('result-how').textContent)"), 'with nothing closed off, it says how to, not a zero');
+const three = JSON.parse(await ev(`new Promise(ok => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const z = c.width / 15;
+  ok(JSON.stringify([0, 1, 2].map(id => { const d = g.getImageData((3 + id * 3) * z, (3 + id * 4) * z, z, z).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 330) n++; return n > z * z * 0.12; }))); }; im.src = document.getElementById('garden-picture').src; })`));
+ok(three.every(Boolean), 'the picture holds the three skins of the run, two of them gone from the board');
+await sleep(2500); await b.shot('result-signed-in');
+failures += await checkResult(b, 'snake');
+
 // Giving up takes two taps; again starts a new garden
 await ev("document.getElementById('btn-again').click(); 1"); await sleep(300);
 ok((await S()).score === 0 && await phase() === 'wait', 'another game starts from an empty garden');

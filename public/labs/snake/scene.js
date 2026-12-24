@@ -430,13 +430,14 @@ export function createScene(canvas, { quiet = false, pad = 0 } = {}) {
     draw, fit,
     /** How long the crash is worth looking at before the new snake waits for the finger. */
     CRASH_MS: quiet ? 200 : 900,
-    /** The garden alone, for the result: the board without the snake or the fruit, as an image's address. */
+    /** The garden of the whole run, for the result: every skin it shed, those a crash or the butterfly took too, and what
+     *  flowered, without the snake or the fruit, as an image's address. */
     picture() {
-      const keep = S; S = { ...S, snake: [], fruit: -1, bug: null, over: S.over || 'x' };
+      const keep = S; S = { ...S, snake: [], fruit: -1, bug: null, over: S.over || 'x', skins: (S.laid?.length ? S.laid : S.skins).map(k => ({ ...k, soft: 0 })) };
       sprouts = new Map();
       sparks = []; words = []; rings = []; shake = flash = 0;
       for (const f of flowers.values()) f.born = -1e6;
-      for (const k of S.skins) for (const i of k.cells) if (!flowers.has(i)) bloom(i, k.id, { grown: true, size: 0.72 });
+      for (const k of S.skins) for (const i of k.cells) bloom(i, k.id, { grown: true, size: 0.72 });
       dirty = true; draw(now + 1);
       const url = canvas.toDataURL('image/png');
       S = keep;

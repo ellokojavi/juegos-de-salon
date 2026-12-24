@@ -37,8 +37,11 @@ Solo. The garden of each game is new. The score goes to the game's ranking (tabl
 
 ## Flujo
 
-Cover (the garden plays itself on the stage) → play, which waits for the first swipe → result: the picture of the garden
-you left, the verdict by points (400, 1,200, 2,500), the points, and skins, squares and time in one line.
+Cover (the garden plays itself on the stage) → play, which waits for the first swipe → result: the picture of the garden of
+the whole run (`laid`: every skin shed, those a crash or the butterfly took too), the verdict by points (400, 1,200, 2,500),
+the points, and skins, squares and time in one line. With nothing closed off, a line says how instead of a zero. The record is
+said once: by the ranking for whoever has a profile, by the game for whoever has not (the owner, 2026-12-24). The shared image
+carries that picture (`foto` in `botonResultadoSolo`).
 Swipes are read anywhere on the screen while the finger travels, so a whole path is drawn without lifting it; two
 turns queue for a zigzag. Arrow keys and WASD, P or Esc to pause. Leaving the page pauses.
 

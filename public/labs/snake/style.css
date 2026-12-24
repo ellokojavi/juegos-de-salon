@@ -61,6 +61,7 @@ body:has(#screen-play.active) .season-deco { display: none; }
 
 /* ---------- The result: the garden you left, framed ---------- */
 .score-big { font: 900 clamp(2.8rem, 14vw, 3.8rem)/1.05 var(--font-num); font-variant-numeric: tabular-nums; color: var(--yellow); text-shadow: var(--shadow-text); }
-.garden-picture { width: min(62vw, 13.5rem, 19svh); aspect-ratio: 15 / 18; margin: 0 auto var(--s-12); border-radius: var(--r-14); display: block; border: 3px solid var(--ink); box-shadow: 0 0 28px rgb(var(--lime-rgb) / 0.35); rotate: -2deg; }
+.garden-picture { width: clamp(6.5rem, calc((100svh - 610px) * 0.83), min(60vw, 15rem)); aspect-ratio: 15 / 18; margin: 0 auto var(--s-12); border-radius: var(--r-14); display: block; border: 3px solid var(--ink); box-shadow: 0 0 28px rgb(var(--lime-rgb) / 0.35); rotate: -2deg; }
+.next-time { margin: 0; font-size: var(--fs-90); color: var(--lime); }
 .near { margin: 0; color: var(--cyan); font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .plaque, .hud-box b.up { animation: none; } }
