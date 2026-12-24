@@ -58,5 +58,8 @@
   },
   "drift-boxer": {
     "state": "lab"
+  },
+  "welcome-direct": {
+    "state": "off"
   }
 }

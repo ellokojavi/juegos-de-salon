@@ -216,6 +216,30 @@
 @media (max-width: 360px) {
   .welcome .splash-titulo { font-size: var(--fs-160); }
 }
+/* The welcome that opens on the games (flag welcome-direct): its title says where one is, in one line on every phone, and a
+   line under it what to do; on a short phone the line goes and the clips are lower, so 🎲 stays in sight */
+.vitrina-lead { margin: calc(-1 * var(--s-4)) 0 0; padding: 0 var(--s-16); }
+@media (max-width: 459px) {
+  .vitrina--directa .vitrina-titulo { font-size: var(--fs-140); padding-top: var(--s-12); }
+  /* The longest one, in Portuguese, a step smaller */
+  .vitrina--directa .vitrina-titulo:lang(pt) { font-size: var(--fs-120); }
+}
+@media (max-width: 360px) {
+  .vitrina--directa .vitrina-titulo { font-size: var(--fs-100); }
+  .vitrina--directa .vitrina-titulo:lang(pt) { font-size: var(--fs-90); }
+  /* A title this low leaves the filters beside the ✕: it goes up, clear of the last one of the first line */
+  .vitrina--directa .vitrina-x { top: calc(-1 * var(--s-10)); }
+}
+@media (max-height: 800px) {
+  .vitrina--directa .vitrina-pantalla { aspect-ratio: 8 / 5; }
+}
+@media (max-height: 700px) {
+  .vitrina--directa .vitrina-lead { display: none; }
+  .vitrina--directa .vitrina-pantalla { aspect-ratio: 2 / 1; }
+}
+@media (max-height: 620px) {
+  .vitrina--directa .vitrina-pantalla { aspect-ratio: 5 / 2; }
+}
 @media (prefers-reduced-motion: reduce) {
   .welcome-puntos--hero-familia .welcome-punto--titular .welcome-punto-grande { animation: none; }
   .vitrina, .vitrina-carta { animation: none; transition: none; }

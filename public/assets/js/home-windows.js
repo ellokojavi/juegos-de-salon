@@ -134,7 +134,8 @@ export async function startHomeWindows({ lang = 'es', T, url, tap, search = glob
   // The welcome behind its flag (lab: #seccion-welcome). `?welcome` shows it on any phone that has the flag on,
   // without marking it: the owner's phone is never a newcomer's
   const welcome = await flag('welcome').catch(() => false);
-  const greet = (record = false) => import('./welcome.js').then(m => m.showWelcome({ lang, record })).catch(() => {});
+  // Straight on the games, with no introduction to read first (flag welcome-direct). lab: #seccion-welcome-direct
+  const greet = (record = false) => Promise.all([import('./welcome.js'), flag('welcome-direct').catch(() => false)]).then(([m, direct]) => m.showWelcome({ lang, record, intro: !direct })).catch(() => {});
   if (welcome && param('welcome', search) !== null) { greet(); return; }
   // Under the end-to-end scripts the splash never opens and the recap checks it itself (startRecap);
   // the install bubble does open, as it always did, so install-prompt.mjs still finds it
