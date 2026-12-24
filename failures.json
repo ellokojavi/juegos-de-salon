@@ -9629,6 +9629,19 @@
       "date": "2026-12-24T15:04:51.488Z",
       "fix": null,
       "flaky": true
+    },
+    {
+      "run": 51616049170,
+      "check": "tests",
+      "pr": 2437,
+      "branch": "snake-lab",
+      "commit": "d68592b1fecb666075e4a22ac9ddf2e4baeb0537",
+      "test": "tools/e2e/groups.test.mjs",
+      "error": "",
+      "signature": "14fef58185",
+      "date": "2026-12-24T15:46:25.933Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
