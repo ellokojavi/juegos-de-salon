@@ -628,7 +628,8 @@
     "judged"
    ],
    "enforcedBy": [
-    "public/assets/js/fin.test.mjs"
+    "public/assets/js/fin.test.mjs",
+    "public/assets/js/result-once.test.mjs"
    ],
    "reviewer": "usability agent (.claude/agents/usability.md)",
    "why": "each fact said once and the right exits for the moment need a reader",

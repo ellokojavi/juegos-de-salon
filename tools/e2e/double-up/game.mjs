@@ -307,6 +307,16 @@ const freqs = JSON.parse(await b.evaluate('JSON.stringify(window.__freqs)'));
 ok(freqs.includes(261.6) && freqs.includes(293.7), `a merge into 4 plays C4 and into 8 plays D4 (${freqs.join(', ')})`);
 ok(!freqs.includes(160), 'small merges do not play the explosion');
 
+// Signed in, the record is said once, by the ranking, whose table already has this game (C-19, the owner 2026-12-24)
+await b.go(SITE + '/labs/double-up/?seed=once'); await b.evaluate("localStorage.clear(); 1"); await b.go(SITE + '/labs/double-up/?seed=once'); await sleep(400);
+await b.evaluate("import('/assets/js/jugador.js').then(m => m.jugador()).then(J => J.crear('Doble', '4321')).then(() => 1)");
+for (const score of [500, 640]) {
+  await b.evaluate(`(() => { window.__doubleUp.start('seed'); window.__doubleUp.set({ ...window.__doubleUp.state(), score: ${score}, moves: 30 }); window.__doubleUp.finish('ended'); return 1; })()`);
+  await b.until("!!document.querySelector('#screen-result .rk-resultado p')", 8000);
+}
+ok(await b.evaluate("!document.getElementById('new-best') && /🏆/.test(document.querySelector('#screen-result .rk-resultado').textContent)"), 'signed in, only the ranking says the record');
+ok(await b.until("/640/.test(document.querySelector('#screen-result .rk-ranking').textContent) && !/500/.test(document.querySelector('#screen-result .rk-ranking').textContent)", 8000), 'and its table already has this game');
+
 ok(!b.errors.length, 'no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
 b.close();
 process.exit(failures ? 1 : 0);
