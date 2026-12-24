@@ -53,16 +53,10 @@
   "solo-result-compact": {
     "state": "off"
   },
-  "shinobi-skip": {
-    "state": "off"
-  },
   "clear-board": {
     "state": "off"
   },
   "drift-boxer": {
-    "state": "lab"
-  },
-  "drift-handfuls": {
     "state": "lab"
   }
 }

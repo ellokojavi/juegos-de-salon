@@ -38,8 +38,6 @@ export const EXIT_BOOST = 1.5;
 export const PAD = { short: 3.6, long: 7.5, arch: 7.5 };
 /** The boosted car's speed, m/s (engine.js TUNING top × boostTop, 44 × 1.28), and the room to brake after the push, m. */
 export const BOOSTED = 66, MARGIN = 25;
-/** Out of a slow bend the car is slower: a pad there is reckoned from EXIT_SPEED m/s (about 30 out of the bend, pushed toward 56 over the turbo). */
-export const EXIT_SPEED = 42;
 /** More room when the bend ahead is one the boosted car must brake hard for (tighter than HARD, 1/m: a hairpin under 45 m, about 31 m/s at the car's grip): MARGIN + HARD_EXTRA. */
 export const HARD = 1 / 45, HARD_EXTRA = 10;
 /** m of straight road a pad of this kind needs ahead of it: the push and the margin. */

@@ -8,7 +8,7 @@ too much snaps. Five stages against a 7-minute clock. **Inspired by
 
 - **Where:** out of the lab since D-456, at `/bridges/` (id `puentes`, La Copa's; `/labs/bridges/`,
   `/minigames/bridges/` and `/minijuegos/puentes/` are bridges there). On the home page as 🧩 Lógica, 5–7 min,
-  ✨ Nuevo from 2026-10-26. **In Uno al día** from 2026-10-27 (`DESDE_PUENTES` in `uno-al-dia.js`). **In La Copa's
+  ✨ Nuevo from 2026-10-26. **In Uno al día** from 2026-10-27 (its `unoAlDia` in `games.js`). **In La Copa's
   pool** (`POZO`); the Gran Final skips it (`NOT_IN_FINAL` in `cup/engine.js`: seven minutes of building), and its
   trial is two easy crossings in 90 s (`NIVELES_ENSAYO`, `TIEMPO_ENSAYO_S`).
 - **One screen for all three** (D-198, D-331, D-456): `cup/games/bridges/ui.js`, with the cup's clock (it pauses

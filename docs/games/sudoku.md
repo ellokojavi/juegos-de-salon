@@ -100,7 +100,7 @@ the 1–9 pad with how many of each are left, ✏️ Notas · ↩️ Deshacer ov
 Another sudoku of that level, Share through `compartir.js`, Change difficulty, and the exit to the lab from
 `fin.js`, C-19).
 
-- Writing a digit clears the notes of that digit in its row, column and box. The same digit again empties
+- Writing a digit clears the notes of that digit in its row, column and box, and Undo writes them back. The same digit again empties
   the cell: there is no erase button (the owner swapped it for 🏳️ Rendirse; on a computer Backspace erases).
 - 🏳️ Rendirse asks twice (U-15), as in Pintaminas and Dominorama: the first tap turns it into 🏳️ ¿Seguro?
   in yellow for 3 s, the second ends the game with 0 points and shows the solution on the result (givens in

@@ -1,6 +1,6 @@
 /**
- * The duels' screens (lab flag rivals, duels.js): a duel as a card and as a row, the profile's
- * section and the new-duel sheet (also from a player's sheet in a ranking, player-peek.js, with the rival
+ * The duels' screens (lab flag rivals, duels.js): a duel as a row, the stats and
+ * rivalries of /duels/ and the new-duel sheet (also from a player's sheet in a ranking, player-peek.js, with the rival
  * and the game chosen). The styles are in `assets/css/duels.css`, which `cargarCss()` adds once.
  */
 import { el } from './ui.js';
@@ -52,19 +52,6 @@ export const titulo = d => {
   return `${d.gr ? T.customTitle : g ? `${g.emoji} ${nombreJuego(g)}` : d.g}${v ? ` ${nombreNivel(v)}` : ''} · ${nombreFormato(d.f)}`;
 };
 
-/** A duel as a card (the profile's row). */
-export function duelCard(d, me, { alTocar = () => {} } = {}) {
-  const e = estado(d, me);
-  const turno = e.turno >= 0;
-  return el('div', { class: `panel dl-card${turno ? ' turno' : ''}`, 'data-duel': d.id },
-    el('a', { class: 'dl-card-g', href: hrefDuelo(d), onClick: alTocar }, `${titulo(d)} ›`),
-    el('div', { class: 'dl-vs' }, el('span', {}, leerYo()?.n || ''), el('b', { class: 'dl-marcador' }, marcador(e)), el('span', {}, e.rivalN)),
-    el('div', { class: 'dl-puntos' }, puntos(e)),
-    turno
-      ? el('a', { class: 'btn btn--yellow btn--sm', href: hrefRonda(d, e.turno), onClick: alTocar }, T.yourTurn)
-      : el('p', { class: 'dl-espera' }, e.termino ? T[e.gano === 1 ? 'won' : e.gano === -1 ? 'lost' : 'draw'] : fmt(T.waitingFor, { n: e.rivalN })));
-}
-
 /** A duel as a row (the all-duels page); a finished one carries ⚔️ Rematch (same rival, game and format). */
 export function fila(d, me, { alTocar = () => {}, lista = null } = {}) {
   const e = estado(d, me);
@@ -93,15 +80,6 @@ export function pildoras(lista, me) {
 export function ordenar(lista, me) {
   const peso = d => { const e = estado(d, me); return e.turno >= 0 ? 0 : !e.termino ? 1 : 2; };
   return [...lista].sort((a, b) => peso(a) - peso(b) || b.at - a.at);
-}
-
-/** Your nemesis, the rival you lose to most, with ⚔️ Rematch (the profile), or null. */
-export function panelNemesis(lista, me, { alTocar = () => {} } = {}) {
-  const nem = nemesis(lista, me);
-  if (!nem) return null;
-  return el('div', { class: 'panel dl-nemesis', id: 'dl-nemesis' },
-    el('b', {}, `${T.nemesis} · ${nem.n} ${nem.g}–${nem.p}`),
-    el('button', { type: 'button', class: 'btn btn--cyan btn--sm', onClick: () => { alTocar(); abrirNuevo({ lista, rival: { jid: nem.jid, n: nem.n }, alTocar }); } }, T.rematch));
 }
 
 /** The stats of /duels/: a grid of tiles (record, win rate, streaks, rounds, rivals, favourite game), or null with none finished. */

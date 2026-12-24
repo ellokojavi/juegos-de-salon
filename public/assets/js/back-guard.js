@@ -5,7 +5,7 @@
  * iOS's edge swipe and Android's system Back belong to the phone, and no page can stop them. Both
  * only go back one entry, though: while a game is on, the page adds one entry for its own address,
  * so a back swipe lands on it instead of leaving, and asks "Leave the game?". `trackStart` arms it
- * and `trackFinish` / `trackEnd` disarm it (`transport/stats.js`), so every game gets it at once.
+ * and `trackFinish` disarms it (`transport/stats.js`), so every game gets it at once.
  * The header's «‹ Menú» is the same wish to leave, so while a game is on it asks the same.
  *
  * Chrome skips, on Back, an entry a page added without a tap: `arm()` runs inside the tap that

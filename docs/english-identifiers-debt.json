@@ -374,10 +374,6 @@
    "name": "crearAvisos"
   },
   {
-   "file": "public/cup/avisos.js",
-   "name": "hojaVisible"
-  },
-  {
    "file": "public/cup/code.js",
    "name": "LETRAS"
   },

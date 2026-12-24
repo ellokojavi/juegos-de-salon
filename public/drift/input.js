@@ -50,12 +50,12 @@ export const ARC = 0.4, ARC_MAX = 20;
 /**
  * The thumb's mark shows the brake as its bottom fifth, red (the owner, 2026-12-03: «el 20% de la parte
  * inferior del círculo de color rojo, para que denote que pasar por ahí significa frenar»): from RING_BRAKE
- * of the radius below its middle, deeper red from RING_FULL. The brake begins as the dot's lower edge
+ * of the radius below its middle, deeper red at its rim (`--brake-full`, style.css). The brake begins as the dot's lower edge
  * touches the red and is full as it reaches the rim, wherever those are in px (the owner, 2026-12-03:
  * «si el cursor toca la banda roja … frena»: until then its middle had to reach it, and the dot, DOT_R px
  * a side, showed in the red before the brake).
  */
-export const RING_BRAKE = 0.6, RING_FULL = 0.84, DOT_R = 14;
+export const RING_BRAKE = 0.6, DOT_R = 14;
 /**
  * Where the mark's dot sits down from its middle, px, in a mark of radius `r`, for a drop of `sag` px: its
  * lower edge at the red as the brake begins (`fromPx`), at the rim as it is full (`fullPx`).

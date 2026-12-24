@@ -8,7 +8,8 @@
  *
  *  start()                builds the first state, drawing from azar.js's random() (the setup)
  *  legal(state)           the legal actions; empty when the game is over
- *  step(state, action)    the next state (pure)
+ *  step(state, action)    the next state (pure); the same object back means it was rejected, so a legal
+ *                         action that gives it back is a failure
  *  invariant(state)       throws or returns a string when the state is wrong
  *  illegal(state, rand)   optional: an action that must be rejected (step returns the same state)
  *  finalCheck(state)      optional: checks the end (throws or returns a string)
@@ -43,7 +44,9 @@ function playOne({ seed, start, legal, step, invariant, illegal, illegalRate, ma
         }
         const a = options[Math.floor(random() * options.length)];
         actions.push(a);
-        s = step(s, a);
+        const next = step(s, a);
+        if (next === s) throw new Error(`legal action refused: ${JSON.stringify(a)}`);
+        s = next;
         check(invariant, s, `invalid state after ${JSON.stringify(a)}`);
       }
       if (finalCheck) check(finalCheck, s, 'wrong end');
