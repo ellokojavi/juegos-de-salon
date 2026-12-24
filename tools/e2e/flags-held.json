@@ -56,13 +56,13 @@
   "shinobi-skip": {
     "state": "off"
   },
-  "open-cup-invite": {
+  "clear-board": {
     "state": "off"
   },
-  "year-cup-prize": {
-    "state": "off"
+  "drift-boxer": {
+    "state": "lab"
   },
-  "next-game-card": {
-    "state": "off"
+  "drift-handfuls": {
+    "state": "lab"
   }
 }

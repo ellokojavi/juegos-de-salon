@@ -22,6 +22,13 @@ const settingsOff = on => { if (on && notProfile) document.documentElement.class
 if (flagGuess('settings-in-profile')) settingsOff(true);
 flag('settings-in-profile').then(settingsOff).catch(() => {});
 
+// Nothing moves behind the board while a game is played (flag clear-board): the snow and the coloured dots went through
+// the cells of Zip, Pintaminas or Reinas and read as pieces. back-guard.js marks <html> while a game is on; base.css hides
+// them then, and they come back with the result. lab: #seccion-clear-board
+const clearBoard = on => document.documentElement.classList.toggle('clear-board', !!on);
+if (flagGuess('clear-board')) clearBoard(true);
+flag('clear-board').then(clearBoard).catch(() => {});
+
 // The game's chip shows only its emoji when its name does not fit whole (D-630)
 import('./chip-emoji.js').then(m => m.chipEmojiEverywhere()).catch(() => {});
 

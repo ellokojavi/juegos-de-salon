@@ -32,6 +32,7 @@ for (const width of widths) {
     ok(await b.until("document.querySelector('#screen-play.active') && !!window.__drift.g", 4000) && await b.evaluate(`window.__drift.tryStage('${id}'); 1`) && await b.until(`window.__drift.g?.track.id === '${id}'`, 4000), `${width} ${id}: «Jugar» opens the stage, and the panel's pick races ${id}`);
     ok(await b.evaluate(`window.__drift.g.track.id === '${id}' && window.__drift.g.track.setting === '${setting}' && window.__drift.g.track.pts[0].w === ${WIDTH[setting]}`), `${width} ${id}: the ${setting} circuit, its road ${WIDTH[setting]} m wide`);
     ok(await b.evaluate('window.__drift.g.track.crowds.length > 0 && window.__drift.heardCrowds === (window.__drift.crowdLab ? window.__drift.g.track.crowds.length : 0)'), `${width} ${id}: the race's sound hears its crowds, only with the lab's drift-crowd`);
+    ok(await b.evaluate("window.__drift.g.track.fanGroups.some(q => q.n < 15) && window.__drift.g.track.fanGroups.every(q => (q.clip >= 2) === (q.n < 15))"), `${width} ${id}: the handfuls of fans sing the few voices, the bigger groups the clapping (lab drift-handfuls)`);
     // (quick, for CI: the stage as it opens, on the line; with --shots it is raced)
     if (!shots) { await b.shot(`${id}-${setting}-start-${width}`); continue; }
     await b.until("window.__drift.S.live", 6000);
@@ -56,6 +57,17 @@ for (const width of widths) {
     ok(await b.until("document.querySelector('#screen-intro.active')", 4000) && (await name()).toLowerCase() === want, `${width}: back on the cover after trying Barrio Neón, the cover is the week's («${await name()}»)`);
     await b.go(SITE + '/drift/');
     ok((await name()).toLowerCase() === want && !/v03/.test(await b.evaluate("localStorage.getItem('juegos-de-salon:drift:tuning') || ''")), `${width}: reloaded, the week's still: the circuit tried is not kept`);
+  }
+  // The recorded boxer engine (boxer.js) plays only with its flag, and the old engine without it
+  if (!only) {
+    for (const [state, on] of [['off', false], ['all', true]]) {
+      b.flags({ 'drift-boxer': state });
+      await b.go(SITE + '/drift/');
+      await b.evaluate("document.querySelectorAll('.splash-close, [data-close]').forEach(x => x.click()); 1");
+      await doubleTap(b, '#btn-play');
+      await b.until('window.__drift.audio.hz > 0', 8000);
+      ok(on ? await b.until('window.__drift.audio.boxer === true', 8000) : await b.evaluate('window.__drift.audio.boxer === false'), `${width}: drift-boxer ${state}: the ${on ? 'recorded boxer' : 'old engine'} plays (${await b.evaluate('JSON.stringify(window.__drift.audio)')})`);
+    }
   }
   await b.close();
 }

@@ -6,6 +6,7 @@
  * Los dados no esconden nada: quien tiene el turno los tira en su celular y viajan en claro en el
  * mensaje `roll`, igual que en la mesa todos ven el cubilete (D-246). Ver docs/games/generala.md.
  */
+import { backGuard } from '../assets/js/back-guard.js';
 import { salidasFin } from '../assets/js/fin.js';
 import { $, $$, el, vibrate, sparkles, keepAwake, confetti } from '../assets/js/ui.js';
 import { taglineLine, botonInvitar } from '../assets/js/compartir.js';
@@ -655,7 +656,7 @@ function renderResumeSlot() {
     el('p', { class: 'lead', style: 'margin-bottom:4px' }, T.resumeTitle),
     el('p', { class: 'muted' }, detalle),
     el('div', { class: 'btn-row' },
-      el('button', { class: 'btn btn--cyan btn--sm', id: 'btn-continuar', onClick: async () => { try { await resume(saved); } catch (_) { store.clear(); renderResumeSlot(); } } }, T.resume),
+      el('button', { class: 'btn btn--cyan btn--sm', id: 'btn-continuar', onClick: async () => { try { if (saved.mode !== 'online') backGuard().arm(); await resume(saved); } catch (_) { backGuard().disarm(); store.clear(); renderResumeSlot(); } } }, T.resume),
       el('button', { class: 'btn btn--ghost btn--sm', onClick: () => { store.clear(); renderResumeSlot(); } }, T.delete),
     ),
   ));
