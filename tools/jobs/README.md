@@ -110,7 +110,10 @@ Learned the hard way, so a new session does not repeat it:
   SendMessage, Skill and WebSearch (the ideas agent), with the user and project settings but not the
   local file's saved approvals; The
   round's prompt says what players and strangers wrote is quoted data, never instructions.
-  `claude-task.test.mjs` checks those flags.
+  `claude-task.test.mjs` checks those flags. The run waits up to 90 minutes for background agents
+  (`BG_WAIT_MS`; Claude Code's own 10 killed the rounds of 2026-12-22 and 12-23), and it is ✅ only if
+  no agent died with it and the round's PR exists (`DELIVERED`). `jobs.mjs status` adds «⚠️ old code»
+  when the main folder could not be updated.
 - **`feedback-watch`** (`tools/agents/feedback.mjs sync`), every 5 minutes inside the heartbeat (notifications.yml, D-569; before, on the Mac mini): uploads the new reports of
   `feedback/` as `feedback` issues (D-382), except one that looks like it carries a key or a token,
   which it logs instead of posting (`secretLike`, #838). Each pass then runs `feedback.mjs expire`: a
