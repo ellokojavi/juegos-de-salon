@@ -36,7 +36,7 @@ export const GROUP_LEVEL = 1.2;
 export const GROUP_CLIPS = 2;
 /** How many recordings of a handful there are (their clips are numbered after the groups'). */
 export const HANDFUL_CLIPS = 2;
-/** Fewer fans than this are a handful: on the circuits a group is 1 to 5 fans (one of 13) or 24 and more. */
+/** Fewer fans than this are a handful: on the 20 courses a group is 1 to 5 fans (two of 13 and 14) or 15 to 36. */
 export const HANDFUL = 15;
 
 /** The fans gathered into groups (single link within GROUP_GAP): their middle, how many, and which recording each sings (`handfuls`: the small ones their own). */
