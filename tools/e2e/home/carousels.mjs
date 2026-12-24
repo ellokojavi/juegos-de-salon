@@ -30,7 +30,7 @@ for (const width of [390, 320]) {
     const page = await ev(`(() => {
       const vis = e => !!e && e.getClientRects().length > 0;
       const tiles = [...document.querySelectorAll('.shelf-tile')];
-      const cards = [...document.querySelectorAll('#games .game-slot > .game-card[href]')].map(c => c.dataset.id);
+      const cards = [...document.querySelectorAll('#games .game-slot:not([data-solo-tipo]) > .game-card[href]')].map(c => c.dataset.id);
       const inRows = new Set(tiles.map(t => t.dataset.id));
       const rowsOf = [...document.querySelectorAll('.shelf-row')];
       return {

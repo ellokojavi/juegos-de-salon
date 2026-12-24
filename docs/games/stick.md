@@ -77,9 +77,9 @@ Under them: "📅 Today's course is the same for everyone. Pass the phone and co
   perfect is worth **+1 for the first, +2 for the second in a row, and so on up to +5**; the points rise from
   the pillar, and once two are in a row a chip under the score says "🔥 ×n · next flag +m". From 5 in a row,
   a little confetti. A landing off the flag breaks the streak.
-- **Lighter glows** (flag `shinobi-light-fx`, lab, #1939): Firefox blurs canvas shadows on the CPU and a perfect dropped
-  frames there. With the flag on, each glow is drawn without blur (the flag's glow as two wide faint strokes; the
-  stick, rings and CSS glows with no blurred shadow or animated filter). Off, nothing changes.
+- **Lighter glows** (#1939): Firefox blurs canvas shadows on the CPU and a perfect dropped
+  frames there. Each glow is drawn without blur (the flag's glow as two wide faint strokes; the
+  stick, rings and CSS glows with no blurred shadow or animated filter): no `shadowBlur` in `scene.js`.
 - **The secret ninja leap** (flag `shinobi-skip`, lab, the owner's request 2026-12-15): a stick past the next pillar
   that lands on the one after it is a `skip`: the ninja runs over both, «¡Salto ninja!» with a cyan and violet burst,
   and it scores the two bridges plus a single +1 (`SKIP_BONUS`, never a flag's bonus, and the flag streak ends;

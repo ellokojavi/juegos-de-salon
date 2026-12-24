@@ -1,7 +1,7 @@
 /**
  * The game's chip in every top bar shows only its emoji when its name does not fit whole (D-630,
  * #2000), instead of a cut word like "La Co…": the screen's title already names the game.
- * Lab flag chip-emoji (lab: #seccion-chip-emoji); tester-boot.js loads it on every page.
+ * tester-boot.js loads it on every page.
  */
 
 /** The leading emoji of a chip's text ("🏆 La Copa" → "🏆"), or '' if it starts with a letter. Pure. */

@@ -61,6 +61,11 @@ try {
   ok(await ev(`window.__stick.g.score`) === 9, `three flags in a row score 2 + 3 + 4: ${await ev(`window.__stick.g.score`)}`);
   ok(await text('#sn-marcador') === '9', 'the score on screen');
   ok(await ev(`!document.getElementById('sn-racha').hidden`), `the streak chip: «${await text('#sn-racha')}»`);
+  // Centred while `pop` plays too: a translateX lost to the animation showed it off to the right, cut at 320 px (2026-12-24)
+  ok(await ev(`(() => { const r = document.getElementById('sn-racha'); r.style.animation = 'none'; r.offsetWidth; r.style.animation = '';
+    const a = r.getAnimations()[0]; if (!a) return false; a.pause(); a.currentTime = 200;
+    const c = r.getBoundingClientRect(), s = document.getElementById('sn-escenario').getBoundingClientRect(); a.play();
+    return Math.abs((c.left + c.right) - (s.left + s.right)) < 3; })()`), 'the streak chip comes in centred');
   await b.shot('03-streak');
 
   // A hidden page pauses; a tap takes it off

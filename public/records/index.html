@@ -129,7 +129,7 @@
     async function dibujarPerfil() {
       perfil.replaceChildren();
       if (!leerYo()) return;
-      // In the lab it moved to the profile (flag profile-plays, the owner, 2026-11-23)
+      // In the lab it moved to the profile (flag profile-plays, the owner, 2026-11-23). lab: #seccion-profile-plays
       if (await flag('profile-plays').catch(() => false)) return;
       try {
         const p = await (await jugador()).perfil();
@@ -232,14 +232,11 @@
       ranuraDia);
     if (deCopa.length) elegirDia(deCopa[0].id);
     // La Copa's own games, which have no page of their own (Línea Relámpago, Toque y Fama: Número, La Gran Final),
-    // also keep their best Cup day: their chips go after the others (flag cup-best-day-all). lab: #seccion-cup-best-day-all
-    import('../assets/js/flags.js').then(({ flag }) => flag('cup-best-day-all')).then(on => {
-      if (!on) return;
-      const extra = ['linea', 'numero', 'final'].map(id => juegosCopa(lang)[id]).filter(Boolean)
-        .map(j => ({ id: j.id, emoji: j.emoji, nombre: j.nombre }));
-      deCopa.push(...extra);
-      fichasDia.append(...extra.map(o => ficha(o, elegirDia)));
-    }).catch(() => {});
+    // also keep their best Cup day: their chips go after the others
+    const extra = ['linea', 'numero', 'final'].map(id => juegosCopa(lang)[id]).filter(Boolean)
+      .map(j => ({ id: j.id, emoji: j.emoji, nombre: j.nombre }));
+    deCopa.push(...extra);
+    fichasDia.append(...extra.map(o => ficha(o, elegirDia)));
 
     // El filtro grande: Juegos o Copas
     let seccion = 'juegos';

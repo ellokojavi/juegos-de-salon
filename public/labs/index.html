@@ -289,11 +289,6 @@
           <p class="muted" style="margin:0">En la pestaña T, «📝 Nota de prueba» toma una captura de la pantalla: marca la zona, escribe qué viste y envíala. Funciona también jugando.</p>
           <a class="btn btn--yellow" id="btn-tester-note" href="../">🏠 Ir a la portada</a>
         </section>
-        <section class="panel seccion" id="seccion-chip-emoji">
-          <h2>🏆 El nombre del juego entero o solo su emoji</h2>
-          <p class="muted" style="margin:0">En la barra de arriba de cada juego, si el nombre no cabe entero se ve solo su emoji (🏆) en vez de «La Co…».</p>
-          <a class="btn btn--yellow" id="btn-chip-emoji" href="../cup/">🏆 Abrir La Copa</a>
-        </section>
         <section class="panel seccion" id="seccion-badge-details">
           <h2>🎖️ El detalle de cada logro</h2>
           <p class="muted" style="margin:0">Toca un logro con ⓘ en tu perfil: te dice qué juegos te faltan, cuál está en estreno, tu mes en calendario y cómo ganarlo.</p>
@@ -336,35 +331,10 @@
           <p class="muted" style="margin:0;font-size:0.85rem">Todas las tomas: <a href="icon-flip/">/labs/icon-flip/</a>.</p>
           <a class="btn btn--yellow" id="btn-home-icon-flip" href="../">🏠 Ir a la portada</a>
         </section>
-        <section class="panel seccion" id="seccion-cup-best-day-all">
-          <h2>🏅 Mejor día de copa de todos los juegos</h2>
-          <p class="muted" style="margin:0">En Rankings, «Mejor día de copa» suma los juegos que solo están en La Copa: Línea Relámpago, Toque y Fama: Número y La Gran Final.</p>
-          <a class="btn btn--yellow" id="btn-cup-best-day-all" href="../records/">🏅 Ir a Rankings</a>
-        </section>
-        <section class="panel seccion" id="seccion-sudoku-small-phone">
-          <h2>📱 Sudoku en teléfonos chicos</h2>
-          <p class="muted" style="margin:0">En un teléfono chico, el tablero de la portada se lee y el de 9×9 cabe con sus cuatro botones, sin deslizar.</p>
-          <a class="btn btn--yellow" id="btn-sudoku-small-phone" href="../sudoku/">#️⃣ Ver Sudoku</a>
-        </section>
         <section class="panel seccion" id="seccion-solo-result-compact">
           <h2>🏅 Resultado más corto al jugar solo</h2>
           <p class="muted" style="margin:0">Al jugar solo Línea de Tiempo, Toque y Fama o Ahorcado, «Crear perfil» va sobre los botones y «Volver al menú» sigue a la vista.</p>
           <a class="btn btn--yellow" id="btn-solo-result-compact" href="../timeline/">⏳ Ver Línea de Tiempo</a>
-        </section>
-        <section class="panel seccion" id="seccion-wins-hide-empty">
-          <h2>🏅 Sin «Más victorias» vacías</h2>
-          <p class="muted" style="margin:0">En la portada de un juego de grupo, la tabla «Más victorias» no aparece hasta que alguien gane con su nombre.</p>
-          <a class="btn btn--yellow" id="btn-wins-hide-empty" href="../generala/">📝 Ver Generala</a>
-        </section>
-        <section class="panel seccion" id="seccion-word-in-words">
-          <h2>🔤 Toque y Fama: Palabra en Palabras</h2>
-          <p class="muted" style="margin:0">Con el filtro Palabras aparece Toque y Fama: Palabra, que abre directo la versión con palabras.</p>
-          <a class="btn btn--yellow" id="btn-word-in-words" href="../?type=words">🔤 Probar en la portada</a>
-        </section>
-        <section class="panel seccion" id="seccion-splash-lock">
-          <h2>🎉 Splash: la portada queda quieta detrás</h2>
-          <p class="muted" style="margin:0">Mientras sale una ventana de novedades, la página de atrás no se desliza ni responde a toques, hasta que la ventana se cierra.</p>
-          <a class="btn btn--yellow" id="btn-splash-lock" href="../?splash=tres-juegos-demo">🎉 Probar con una ventana</a>
         </section>
         <section class="panel seccion" id="seccion-install-invite">
           <h2>📲 Instala Juegos de Salón</h2>
@@ -401,11 +371,6 @@
           <h2>🥷 Shinobi: el salto ninja secreto</h2>
           <p class="muted" style="margin:0">Si el palo pasa el pilar siguiente y cae en el de después, el ninja cruza ambos: «¡Salto ninja!» y +1 de bono.</p>
           <a class="btn btn--yellow" id="btn-shinobi-skip" href="../shinobi/">🥷 Jugar Shinobi</a>
-        </section>
-        <section class="panel seccion" id="seccion-shinobi-light-fx">
-          <h2>🥷 Shinobi: brillos más livianos</h2>
-          <p class="muted" style="margin:0">Al clavar una bandera, los anillos y brillos se dibujan sin desenfoque, para que el juego no se trabe en Firefox.</p>
-          <a class="btn btn--yellow" id="btn-shinobi-light-fx" href="../shinobi/">🥷 Jugar Shinobi</a>
         </section>
         <section class="panel seccion" id="seccion-babel-tally">
           <h2>🗼 Babel: el puntaje se suma solo</h2>
@@ -656,6 +621,24 @@
           <!-- Each card carries the day it launched; bodega.js folds them by week this month and by month before (#956) -->
           <input type="search" class="bodega-buscar" id="bodega-buscar" placeholder="🔎 Buscar una mejora" aria-label="Buscar una mejora">
           <p class="muted bodega-nada" id="bodega-nada" hidden>Ninguna mejora lanzada tiene esa palabra.</p>
+          <section class="panel seccion plegada" id="seccion-sudoku-small-phone" data-launched="2026-12-10">
+            <details>
+              <summary><h2>📱 Sudoku en teléfonos chicos</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. En un teléfono chico, el tablero de la portada se lee y el de 9×9 cabe con sus cuatro botones, sin deslizar.</p>
+                <a class="btn btn--yellow" id="btn-sudoku-small-phone" href="../sudoku/">#️⃣ Ver Sudoku</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-splash-lock" data-launched="2026-12-09">
+            <details>
+              <summary><h2>🎉 Splash: la portada queda quieta detrás</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. Mientras sale una ventana de novedades, la página de atrás no se desliza ni responde a toques, hasta que la ventana se cierra.</p>
+                <a class="btn btn--yellow" id="btn-splash-lock" href="../?splash=tres-juegos-demo">🎉 Probar con una ventana</a>
+              </div>
+            </details>
+          </section>
           <section class="panel seccion plegada" id="seccion-cover-anatomy" data-launched="2026-12-09">
             <details>
               <summary><h2>🧬 Portadas y resultados según el canon</h2><span class="flecha" aria-hidden="true">›</span></summary>
@@ -684,6 +667,51 @@
             </details>
           </section>
           <!-- The design system's components page (D-533, phase 3 of #1188): the owner's and the agents' reference; the page lives in the lab, behind its door, and names this card -->
+          <section class="panel seccion plegada" id="seccion-chip-emoji" data-launched="2026-12-03">
+            <details>
+              <summary><h2>🏆 El nombre del juego entero o solo su emoji</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. En la barra de arriba de cada juego, si el nombre no cabe entero se ve solo su emoji (🏆) en vez de «La Co…».</p>
+                <a class="btn btn--yellow" id="btn-chip-emoji" href="../cup/">🏆 Abrir La Copa</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-shinobi-light-fx" data-launched="2026-11-27">
+            <details>
+              <summary><h2>🥷 Shinobi: brillos más livianos</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. Al clavar una bandera, los anillos y brillos se dibujan sin desenfoque, para que el juego no se trabe en Firefox.</p>
+                <a class="btn btn--yellow" id="btn-shinobi-light-fx" href="../shinobi/">🥷 Jugar Shinobi</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-cup-best-day-all" data-launched="2026-11-25">
+            <details>
+              <summary><h2>🏅 Mejor día de copa de todos los juegos</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. En Rankings, «Mejor día de copa» suma los juegos que solo están en La Copa: Línea Relámpago, Toque y Fama: Número y La Gran Final.</p>
+                <a class="btn btn--yellow" id="btn-cup-best-day-all" href="../records/">🏅 Ir a Rankings</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-wins-hide-empty" data-launched="2026-11-20">
+            <details>
+              <summary><h2>🏅 Sin «Más victorias» vacías</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. En la portada de un juego de grupo, la tabla «Más victorias» no aparece hasta que alguien gane con su nombre.</p>
+                <a class="btn btn--yellow" id="btn-wins-hide-empty" href="../generala/">📝 Ver Generala</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-word-in-words" data-launched="2026-11-19">
+            <details>
+              <summary><h2>🔤 Toque y Fama: Palabra en Palabras</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. Con el filtro Palabras aparece Toque y Fama: Palabra, que abre directo la versión con palabras.</p>
+                <a class="btn btn--yellow" id="btn-word-in-words" href="../?type=words">🔤 Probar en la portada</a>
+              </div>
+            </details>
+          </section>
           <section class="panel seccion plegada" id="seccion-number-new-digit" data-launched="2026-11-16">
             <details>
               <summary><h2>🔢 Toque y Fama: explorar no resta</h2><span class="flecha" aria-hidden="true">›</span></summary>
