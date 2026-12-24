@@ -9603,6 +9603,32 @@
       "date": "2026-12-24T14:31:42.876Z",
       "fix": null,
       "flaky": false
+    },
+    {
+      "run": 51601466036,
+      "check": "end-to-end",
+      "pr": 2434,
+      "branch": "clear-board",
+      "commit": "5fc7be6f879cdf9c855e56362700d632879d24fb",
+      "test": "cup-games/languages.mjs:paint-mines",
+      "error": "✗ hint · en: no more buttons under 44 px than in Spanish: pm-casilla pm-pista-obje",
+      "signature": "66f0f2c660",
+      "date": "2026-12-24T15:04:51.488Z",
+      "fix": null,
+      "flaky": false
+    },
+    {
+      "run": 51601466036,
+      "check": "end-to-end",
+      "pr": 2434,
+      "branch": "clear-board",
+      "commit": "5fc7be6f879cdf9c855e56362700d632879d24fb",
+      "test": "cup/tournament.mjs:labs",
+      "error": "Error: Uncaught TypeError: Cannot read properties of undefined (reading 'classList')",
+      "signature": "59e2a765c9",
+      "date": "2026-12-24T15:04:51.488Z",
+      "fix": null,
+      "flaky": true
     }
   ]
 }
