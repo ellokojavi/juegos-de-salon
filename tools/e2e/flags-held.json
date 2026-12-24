@@ -64,5 +64,8 @@
   },
   "next-game-card": {
     "state": "off"
+  },
+  "drift-handfuls": {
+    "state": "lab"
   }
 }

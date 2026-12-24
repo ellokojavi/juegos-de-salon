@@ -1,5 +1,62 @@
 # Changelog
 
+## 1.82.6 — 2026-12-24
+- **In the lab: one more game to try under a result.** Whoever has finished fewer than three different games sees, under Uno al día's ticket, a similar game with a clip of it being played behind the words (flag `next-game-card`).
+- **The Uno al día ticket under a result is counted** when it is seen and when it is tapped, to know whether it helps.
+- **El Ahorcado, when nobody gets the word:** no medals in the list, and the offer to sign in saves the game, not a win.
+
+## 1.82.5 — 2026-12-24
+- **Seven launched experiments are now simply the game** (D-651, first batch): the emoji-only chip, Cup-only games in Rankings' best Cup day, Shinobi's light glows, the still page behind a news window, Sudoku on small phones, no empty wins tables and Toque y Fama: Palabra under 🔤 Palabras. Nothing changes for players; the end-to-end tests now see them as players do.
+
+## 1.82.4 — 2026-12-24
+- **Shinobi**: the «🔥 ×2 · próxima bandera +3» chip appears centred; it used to come in from the right, cut off on a small phone, and jump to its place.
+
+## 1.82.3 — 2026-12-24
+- **Launched experiments get cleaned up**: a flag that has been on for everyone for 30 days loses its gate. The backlog agent removes at least 8 a week, and a test stops the debt (47 today) from growing (D-651).
+
+## 1.82.2 — 2026-12-24
+- **The daily processes round finishes again**: headless Claude runs wait up to 90 minutes for their agents instead of Claude Code's default 10, which killed the rounds of December 22 and 23. A round is ✅ only if no agent died with it and its PR exists, and `jobs.mjs status` warns when the Mac mini runs old code.
+
+## 1.82.1 — 2026-12-23
+- **The home page's order goes by how many people finish a game**, not by how many times it is finished: one person playing a lot no longer carries a game up. This week 🐤 Aletazo, 🥷 Shinobi and 🛞 Derrape lead.
+- **Owner panel, weekly report and making-of page: people, not visits.** Robots write to their own place, «👥 people who played» leads the panel and the report, and Tembleque's games are counted.
+
+## 1.82.0 — 2026-12-23
+- **La Copa: the open New Year's cup has a prize** (lab flag `year-cup-prize`). Whoever wins it gets a gold achievement nobody else can earn, «Campeón de Año Nuevo», handed over after a 3, 2, 1 with fireworks the next time they open the site or the cup's podium. The join screen and the profile say it is there to be won. On the way, on a 320 px phone the profile's three tabs fit in English and Portuguese, and a new achievement says «¡Nuevo!» in Spanish.
+
+## 1.81.3 — 2026-12-22
+- **The open New Year's cup starts inviting at noon on December 25 in Chile**, right after Christmas morning, instead of on the 26th.
+
+## 1.81.2 — 2026-12-22
+- **The Christmas snow is lighter on the phone** (#2413): a player's screen flickered until the game could not be seen. The snow swayed by changing a margin, which in Chrome made the browser lay the whole page out again on every frame, and each flake carried a filter of its own. The flakes sway and glow the same, but now they move without touching the layout and the glow is a plain shadow; Thanksgiving's turkey walks the same way. The flicker itself was not reproduced on an iPhone, so this is the measured cause, not a confirmed cure. A test keeps every skin that light.
+
+## 1.81.1 — 2026-12-22
+- **The New Year's cup opens with 🐤 Aletazo on the 29th**, as the owner created it: its splash and the group link `/cup/?create=new-year` now show and play the same three games.
+
+## 1.81.0 — 2026-12-22
+- **La Copa: the site invites you to the open New Year's cup** (flag `open-cup-invite`). From December 26 to 30, whoever has not joined sees it on La Copa's card, under a game's result, in the first-visit welcome, at La Copa's entrance and on the board of another cup, with how many are in. It goes away once you join, when the cup is full or when sign-up closes.
+
+## 1.80.1 — 2026-12-22
+- **Doblete (lab): tighter checkpoints.** 128, 256, 512 and 1024 now give 80, 130, 240 and 460 moves (they gave 100, 150, 300 and 600): whoever reached 1024 had so many to spare that playing well stopped counting. The ranking starts again, since the older scores had more moves. `tools/generators/double-up-grants.mjs` simulates any other numbers.
+
+## 1.80.0 — 2026-12-22
+- **La Copa: an open New Year's cup.** From December 29 to 31 anyone can join the same cup at `/cup/?new-year`, one game a day, up to 60 players; its points go down place by place, so everyone has something to climb. Its splash «Una copa para cerrar el año» is made and off until the owner turns it on.
+- **A New Year's cup for your own group:** `/cup/?create=new-year` opens the create screen filled in, with the same three days.
+- **In a cup of more than 10 players you always see your own row**, also when the table is folded.
+- **Privacy page**: it says that in an open cup anyone can see the name you write and your results.
+
+## 1.79.35 — 2026-12-22
+- **Generala and Dudo: the result's buttons are whole again.** Under a finished game, Uno al día's ticket was squeezed into half a row and stretched «Cambiar de modo» into a tall pill; it now takes its own line under the buttons. A new end-to-end check opens Generala's result with the ticket on.
+- **A group game you lost no longer offers to save «mi victoria»:** the button now says «Crear perfil y guardar mi partida».
+- **Tests**: the launch sequence check waits for the home page to rest before it notes where every card is, and its ✗ says what moved: on a slow runner it read the cards mid-slide and failed on its own.
+
+## 1.79.34 — 2026-12-22
+- **Doblete (lab): one way to play, with checkpoints.** «Doblete en 60» and «Partida libre» become one game: it starts with 60 moves, and reaching 64, 128, 256, 512 and 1024 for the first time gives 40, 100, 150, 300 and 600 more. The day's board is the same for everyone and is played once (left halfway, it goes on where it was); after it, every game deals a new board. The undo is in every game, the result says when a tile was one step away and shows the week's boards, and the share card carries the checkpoints reached.
+- **Doblete (lab): the ladder of tiles fits a 320 px phone**; «→ 2048» ran off the page.
+
+## 1.79.33 — 2026-12-21
+- **🔥 Popular, this week**: the home page's order and its three 🔥 Popular games follow the games finished in the last four weeks.
+
 ## 1.79.32 — 2026-12-21
 - **Doblete (lab): new words when one swipe makes same-value merges.** Two merges of the same value now call «¡Dos de un tiro!», three «¡Tres de un tiro!» and four «¡Cuatro de un tiro!» (in English «Two in one go!», in Portuguese «Duas de uma vez!»). «¡Doblete!» did not fit: in the game, the word means doubling a tile (the owner).
 

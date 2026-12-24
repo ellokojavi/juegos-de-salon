@@ -273,6 +273,16 @@
       "trigger": "each hour of the heartbeat (D-569)"
     },
     {
+      "id": "error-watch",
+      "where": "github",
+      "what": "Every hour, inside the heartbeat (notifications.yml), without Claude: `tools/firebase/error-watch.mjs --alarm` opens one `player-error` issue for each error of our code that players hit (from the first load) and each file that many loads miss, and closes it after a week with no sighting.",
+      "decisions": [
+        "D-652"
+      ],
+      "workflow": "notifications.yml",
+      "trigger": "each hour of the heartbeat (D-569)"
+    },
+    {
       "id": "contributions",
       "where": "cloud",
       "cron": "0 * * * *",
