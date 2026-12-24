@@ -31,6 +31,7 @@
  * cover breaks and does not owe in docs/anatomy-debt.json fails; so does a debt it no longer breaks (a ratchet).
  * A lab game parked in La Bodega is not measured (parked work owes nothing).
  */
+import { ALL_GAMES } from '../../public/assets/js/games.js';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { launch, sleep, E2E_DAY } from './cdp.mjs';
 import { output } from './output.mjs';
@@ -51,8 +52,14 @@ if (PART && !SIZES.some(([w]) => String(w) === PART)) throw new Error(`--part ${
 // Not a game's landing: the owner's panel and the lab's index
 const NOT_LANDINGS = new Set(['panel', 'labs']);
 
+/** The id of the game whose page is in this folder: `hangman` → `ahorcado`. */
+const folderId = f => ALL_GAMES.find(g => String(g.path || '').replace(/^\.\//, '').replace(/\/$/, '') === f)?.id || f;
 const i = process.argv.indexOf('--only');
-const only = i < 0 ? [] : process.argv[i + 1].split(',');
+const only = i < 0 ? [] : process.argv[i + 1].split(',').map(x => (PATHS[x] ? x : folderId(x)));
+// A game nobody knows measured nothing and still said ✓ (`--only hangman`, whose id is `ahorcado`, 2026-12-24): a
+// folder's name works too, and any other stops here
+const unknown = only.filter(x => x !== 'copa' && !PATHS[x]);
+if (unknown.length) { console.error(`✗ --only ${unknown.join(', ')}: no such game in tools/e2e/paths.mjs`); process.exit(2); }
 // By hand (no --only, no --part, no --all): the covers this branch changed, not every cover
 if (!only.length && !PART && !process.argv.includes('--all') && !process.env.CI) {
   const scope = await branchScope();
