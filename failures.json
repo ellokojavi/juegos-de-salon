@@ -9672,6 +9672,19 @@
       "date": "2026-12-24T15:56:43.417Z",
       "fix": null,
       "flaky": false
+    },
+    {
+      "run": 51621892711,
+      "check": "tests",
+      "pr": 2435,
+      "branch": "held-flags-today",
+      "commit": "0e10f46e129221ea791ac5ca26bb2d84e77b6355",
+      "test": "tools/agents/flags-snapshot.test.mjs",
+      "error": "",
+      "signature": "dab9fb79c7",
+      "date": "2026-12-24T16:18:09.617Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
