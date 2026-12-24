@@ -105,19 +105,16 @@ export function cover({ variante } = {}) {
   const caption = h('p', { class: 'sd-demo-caption', id: 'sd-demo-caption' }, decir('row'));
   const raiz = h('figure', { class: `sd-portada${level === 'hard' ? ' sd-dificil' : ''}`, 'aria-hidden': 'true' },
     h('img', { class: 'sd-logo', src: ICON, alt: '', width: 96, height: 96 }), box, caption);
-  // A small phone (lab: #seccion-sudoku-small-phone): the demo board stays big enough to read on a short screen
+  // A small phone (320×568): the demo board stays big enough to read on a short screen
   // (style.css). Where the cover carries more (Uno al día's note, a cup's day), the board gives up only what
   // ¡Empezar! needs to stay above the fold, never under the size it had before (DEMO_FLOOR).
   const ajustar = () => {
     box.style.removeProperty('--dside');
     const start = document.getElementById('btn-empezar');
-    if (!raiz.classList.contains('sd-portada--fit') || !raiz.isConnected || !start?.offsetParent) return;
+    if (!raiz.isConnected || !start?.offsetParent) return;
     const sobra = start.getBoundingClientRect().bottom + scrollY + DEMO_AIR - innerHeight;
     if (sobra > 0) box.style.setProperty('--dside', `${Math.max(DEMO_FLOOR, Math.floor(box.offsetWidth - sobra))}px`);
   };
-  const fit = on => { raiz.classList.toggle('sd-portada--fit', !!on); ajustar(); };
-  fit(flagGuess('sudoku-small-phone'));
-  flag('sudoku-small-phone').then(fit).catch(() => {});
   enLaPagina(raiz).then(si => {
     if (!si) return;
     ajustar();
@@ -295,11 +292,8 @@ export function mount(raiz, ctx) {
   const line = el('p', { class: 'muted center sd-line', id: 'sd-line', 'aria-live': 'polite' });
   const fin = el('div', { class: 'stack sd-fin', id: 'sd-fin' });
   const juego = el('div', { class: `stack sd-juego${dificil ? ' sd-dificil' : ''}` }, score, board, pad, tools, line, fin);
-  // A small phone (lab: #seccion-sudoku-small-phone): the board takes the height the pad and the four buttons
+  // A small phone (320×568): the board takes the height the pad and the four buttons
   // leave, and on a short screen the buttons go in one row, so nothing falls below the fold
-  const fit = on => juego.classList.toggle('sd-juego--fit', !!on);
-  fit(flagGuess('sudoku-small-phone'));
-  flag('sudoku-small-phone').then(fit).catch(() => {});
   raiz.append(juego);
 
   const guardar = () => ctx.guardar?.({ ...state, last: undefined });

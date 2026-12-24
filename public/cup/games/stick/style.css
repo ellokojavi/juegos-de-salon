@@ -39,7 +39,10 @@ html.no-dtz .sn-escenario, html .sn-escenario { touch-action: none; }
 /* A perfect: an emerging ring of light from the stage's edge, over the canvas' own pulse */
 .sn-escenario::after {
   content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; opacity: 0;
-  box-shadow: inset 0 0 0 2px rgb(var(--yellow-rgb) / 0.8), inset 0 0 40px rgb(var(--pink-rgb) / 0.45);
+  /* No blurred shadow: Firefox repaints it on the CPU every frame */
+  box-shadow: inset 0 0 0 2px rgb(var(--yellow-rgb) / 0.8);
+  background: radial-gradient(ellipse at center, transparent 55%, rgb(var(--pink-rgb) / 0.3) 100%);
+  will-change: opacity;
 }
 .sn-escenario.sn-pulso::after { animation: sn-pulso 0.7s ease-out; }
 @keyframes sn-pulso { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
@@ -68,7 +71,8 @@ html.no-dtz .sn-escenario, html .sn-escenario { touch-action: none; }
   font: 700 var(--fs-100) var(--font-body); color: rgb(var(--ink-rgb) / 0.88); transition: opacity 0.4s;
 }
 .sn-aviso.sn-fuera { opacity: 0; }
-.sn-aviso.sn-brilla { font: var(--fs-200) var(--font-display); letter-spacing: 0.06em; animation: sn-brilla 1s ease-out forwards; }
+.sn-aviso.sn-brilla { font: var(--fs-200) var(--font-display); letter-spacing: 0.06em; animation: sn-brilla 1s ease-out forwards; will-change: transform, opacity; }
+.sn-escenario .sn-aviso .rainbow { filter: none; }
 .sn-aviso.sn-final { font: var(--fs-200) var(--font-display); letter-spacing: 0.05em; }
 @keyframes sn-brilla { 0% { opacity: 0; transform: scale(0.6); } 20% { opacity: 1; transform: scale(1.15); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: translateY(-8px); } }
 
@@ -119,13 +123,3 @@ html.no-dtz .sn-escenario, html .sn-escenario { touch-action: none; }
   .sn-logro-ico { font-size: var(--fs-140); }
   .sn-logro-txt b { font-size: var(--fs-100); }
 }
-
-/* Lighter glows (lab: #seccion-shinobi-light-fx): no blurred box-shadow nor filter animating on a perfect,
-   which Firefox repaints on the CPU every frame; the same ring and text, drawn without a blur */
-.sn-escenario.sn-ligero::after {
-  box-shadow: inset 0 0 0 2px rgb(var(--yellow-rgb) / 0.8);
-  background: radial-gradient(ellipse at center, transparent 55%, rgb(var(--pink-rgb) / 0.3) 100%);
-  will-change: opacity;
-}
-.sn-ligero .sn-aviso .rainbow { filter: none; }
-.sn-ligero .sn-aviso.sn-brilla { will-change: transform, opacity; }

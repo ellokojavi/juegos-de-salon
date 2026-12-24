@@ -741,7 +741,7 @@ async function resolve(items, lang) {
 }
 
 /**
- * The page behind a splash stays still (flag splash-lock, lab: #seccion-splash-lock; the owner, 2026-12-04):
+ * The page behind a splash stays still (the owner, 2026-12-04):
  * from the moment a campaign is chosen until its window has gone, the page behind neither scrolls (up,
  * down or sideways, a phone's pull-to-refresh included) nor takes a tap, a focus or a scroll key, so
  * nothing breaks the window's show. Only the window itself scrolls, when it does not fit the screen.
@@ -784,15 +784,13 @@ function freeze(doc) {
     doc.removeEventListener('keydown', keys, true);
   };
 }
-/** The lock, when this visitor has the flag on; otherwise an undo that does nothing. */
-const stillPage = () => import('./flags.js').then(m => m.flag('splash-lock')).catch(() => false).then(on => (on ? lockPage() : () => {}));
 
 /**
- * Opens campaign `id` after `wait` ms, once the home page has drawn its list (D-431). With the flag, the
+ * Opens campaign `id` after `wait` ms, once the home page has drawn its list (D-431). The
  * page is still from this moment, not only once the window shows: a tap in that gap would leave the show.
  */
 export async function openSplash(id, opts = {}, wait = 350) {
-  const unlock = await stillPage();
+  const unlock = lockPage();
   await new Promise(r => setTimeout(r, wait));
   try { await showSplash(id, opts); } finally { unlock(); }
 }
@@ -840,7 +838,7 @@ export async function showSplash(id, { lang = 'es', record = true, onClose } = {
       firstReach, whenVisible, pageState: () => pageState(), dwellBand, paused: param('paused') !== null,
     } });
   }
-  const unlock = await stillPage();
+  const unlock = lockPage();
   loadStyle();
   const items = await resolve(c.items || [], lang);
 

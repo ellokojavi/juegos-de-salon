@@ -8,15 +8,6 @@
   "solo-result-today-card": {
     "state": "off"
   },
-  "word-in-words": {
-    "state": "off"
-  },
-  "cup-best-day-all": {
-    "state": "off"
-  },
-  "wins-hide-empty": {
-    "state": "off"
-  },
   "profile": {
     "state": "off"
   },
@@ -50,9 +41,6 @@
   "bridges-hint": {
     "state": "off"
   },
-  "shinobi-light-fx": {
-    "state": "off"
-  },
   "zip-hard": {
     "state": "off"
   },
@@ -60,15 +48,6 @@
     "state": "off"
   },
   "wobbles-how": {
-    "state": "off"
-  },
-  "chip-emoji": {
-    "state": "off"
-  },
-  "splash-lock": {
-    "state": "off"
-  },
-  "sudoku-small-phone": {
     "state": "off"
   },
   "solo-result-compact": {

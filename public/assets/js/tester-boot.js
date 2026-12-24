@@ -22,8 +22,8 @@ const settingsOff = on => { if (on && notProfile) document.documentElement.class
 if (flagGuess('settings-in-profile')) settingsOff(true);
 flag('settings-in-profile').then(settingsOff).catch(() => {});
 
-// The game's chip shows only its emoji when its name does not fit whole (D-630). lab: #seccion-chip-emoji
-flag('chip-emoji').then(on => on && import('./chip-emoji.js').then(m => m.chipEmojiEverywhere())).catch(() => {});
+// The game's chip shows only its emoji when its name does not fit whole (D-630)
+import('./chip-emoji.js').then(m => m.chipEmojiEverywhere()).catch(() => {});
 
 if (await labAccess().catch(() => false)) {
   const { testerRibbon } = await import('./tester-ribbon.js');

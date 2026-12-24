@@ -102,23 +102,23 @@ for (const [lang, start] of [['en', /Start/], ['pt', /Começar/]]) {
   await b.send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 2, mobile: true });
 }
 
-// A small phone, 320×568 (flag sudoku-small-phone): the cover's demo board is big enough to read with Empezar above
+// A small phone, 320×568: the cover's demo board is big enough to read with Empezar above
 // the fold, and the 9×9 board fits with its pad and its four buttons, each at least 44 px tall, 28 px under the
 // board; with the big keys too (flag sudoku-big-keys), in Spanish
 const SMALL = { width: 320, height: 568 }, DEMO_MIN = 132;
 await b.send('Emulation.setDeviceMetricsOverride', { ...SMALL, deviceScaleFactor: 2, mobile: true });
 for (const [lang, big] of [['es', 'off'], ['en', 'off'], ['pt', 'off'], ['es', 'all']]) {
   const tag = `${lang}, 320×568${big === 'all' ? ', big keys' : ''}`;
-  b.flags({ 'sudoku-small-phone': 'all', 'sudoku-big-keys': big });
+  b.flags({ 'sudoku-big-keys': big });
   await b.go(`${SITE}/sudoku/?test&lang=${lang}`, 1500);
-  ok(await waitFor(`!!document.querySelector('.sd-portada--fit')`), `${tag}: the cover takes the flag sudoku-small-phone`);
+  await waitFor(`!!document.querySelector('.sd-demo .sd-dcell')`);
   for (const level of ['easy', 'hard']) {
     if (level === 'hard') {
       await ev(`document.getElementById('btn-level').getAttribute('aria-checked') === 'true' || document.getElementById('btn-level').click(); 1`);
-      await waitFor(`document.querySelectorAll('.sd-demo .sd-dcell').length === 81 && !!document.querySelector('.sd-portada--fit')`);
+      await waitFor(`document.querySelectorAll('.sd-demo .sd-dcell').length === 81`);
     } else { // the lever may have stayed up from the game before
       await ev(`document.getElementById('btn-level').getAttribute('aria-checked') === 'true' && document.getElementById('btn-level').click(); 1`);
-      await waitFor(`document.querySelectorAll('.sd-demo .sd-dcell').length === 36 && !!document.querySelector('.sd-portada--fit')`);
+      await waitFor(`document.querySelectorAll('.sd-demo .sd-dcell').length === 36`);
     }
     const c = JSON.parse(await ev(`JSON.stringify({ demo: document.querySelector('.sd-demo').getBoundingClientRect().width, start: document.getElementById('btn-empezar').getBoundingClientRect().bottom, fold: innerHeight })`));
     ok(c.demo >= DEMO_MIN, `${tag}: the ${level} demo board is ${Math.round(c.demo)} px wide (${DEMO_MIN} or more)`);
@@ -126,7 +126,7 @@ for (const [lang, big] of [['es', 'off'], ['en', 'off'], ['pt', 'off'], ['es', '
   }
   if (lang === 'es' && big === 'off') await b.shot('06-small-phone-cover');
   await ev(`document.getElementById('btn-empezar').click(); 1`);
-  await waitFor(`document.querySelectorAll('#sd-board .sd-cell').length === 81 && !document.getElementById('cuenta') && !!document.querySelector('.sd-juego--fit')`, 9000);
+  await waitFor(`document.querySelectorAll('#sd-board .sd-cell').length === 81 && !document.getElementById('cuenta')`, 9000);
   ok(await waitFor(`document.getElementById('sd-pad').classList.contains('sd-pad--big') === ${big === 'all'}`, 3000), `${tag}: the pad is ${big === 'all' ? 'the big keys on two rows' : 'one row'}`);
   const g = JSON.parse(await ev(`(() => { const r = id => document.getElementById(id).getBoundingClientRect();
     const tools = ['btn-notes', 'btn-undo', 'btn-hint', 'btn-give-up'].map(id => ({ id, bottom: r(id).bottom, height: r(id).height }));
