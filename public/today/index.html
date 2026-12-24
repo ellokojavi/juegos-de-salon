@@ -517,7 +517,7 @@
       else if (v) ponerCache(null);
     }
     await dibujar();
-    import('../assets/js/uno-al-dia-avisos.js').then(Av => { Av.globo(); Av.refrescar({ lang }).catch(() => {}); }).catch(() => {});
+    import('../assets/js/uno-al-dia-avisos.js').then(Av => { Av.clearIconBadge(); Av.refrescar({ lang }).catch(() => {}); }).catch(() => {});
     sincronizar().then(avisos => dibujar({ avisos })).catch(() => {});
     // Entrar con el jugador desde esta página trae lo suyo
     import('../assets/js/jugador.js').then(async ({ jugador }) => (await jugador()).escuchar(yo => { if (yo) sincronizar().then(avisos => dibujar({ avisos })).catch(() => {}); else { enRed = null; tarde = []; ponerCache(null); dibujar(); } })).catch(() => {});

@@ -39,6 +39,8 @@ Where today's rule is and which decisions explain it: those in force that still 
 | Game modes | C-5 | D-27, D-65, D-129, D-142, D-213, D-246, D-453, D-487, D-488, D-489, D-490, D-491, D-495, D-552, D-626, D-634, D-635 |
 | Home page: order, filters and favourites | C-17 | D-142, D-144, D-149, D-196, D-214, D-238, D-239, D-240, D-241, D-255, D-305, D-333, D-335, D-351, D-355, D-361, D-362, D-363, D-364, D-369, D-371, D-373, D-387, D-389, D-390, D-393, D-395, D-396, D-397, D-398, D-399, D-402, D-403, D-404, D-405, D-406, D-407, D-409, D-421, D-423, D-424, D-426, D-427, D-430, D-431, D-435, D-448, D-449, D-456, D-457, D-458, D-461, D-462, D-463, D-466, D-472, D-477, D-502, D-505, D-507, D-517, D-529, D-545, D-546, D-547, D-548, D-556, D-557, D-601, D-622, D-623, D-637, D-642, D-643, D-644, D-649, D-650, D-653, D-655, D-658 |
 | Random game and Uno al día | [UNO-AL-DIA.md](UNO-AL-DIA.md) | D-188, D-230, D-235, D-237, D-239, D-247, D-305, D-334, D-374, D-375, D-405, D-412, D-414, D-415, D-421, D-424, D-433, D-435, D-436, D-456, D-465, D-473, D-475, D-482, D-485, D-499, D-500, D-508, D-517, D-525, D-526, D-563, D-581, D-598, D-632, D-650 |
+| Home page: order, filters and favourites | C-17 | D-142, D-144, D-149, D-196, D-214, D-238, D-239, D-240, D-241, D-255, D-305, D-333, D-335, D-351, D-355, D-361, D-362, D-363, D-364, D-369, D-371, D-373, D-387, D-389, D-390, D-393, D-395, D-396, D-397, D-398, D-399, D-402, D-403, D-404, D-405, D-406, D-407, D-409, D-421, D-423, D-424, D-426, D-427, D-430, D-431, D-435, D-448, D-449, D-456, D-457, D-458, D-461, D-462, D-463, D-466, D-472, D-477, D-502, D-505, D-507, D-517, D-529, D-545, D-546, D-547, D-548, D-556, D-557, D-601, D-622, D-623, D-637, D-642, D-643, D-644, D-649, D-650, D-653, D-655 |
+| Random game and Uno al día | [UNO-AL-DIA.md](UNO-AL-DIA.md) | D-188, D-230, D-235, D-237, D-239, D-247, D-305, D-334, D-374, D-375, D-405, D-412, D-414, D-415, D-421, D-424, D-433, D-435, D-436, D-456, D-465, D-473, D-475, D-482, D-485, D-499, D-500, D-508, D-517, D-525, D-526, D-563, D-581, D-598, D-632, D-650, D-657 |
 | Rooms and transport | C-7, C-15 | D-18, D-20, D-29, D-35, D-39, D-41, D-50, D-89, D-138, D-320, D-321, D-469, D-470, D-474, D-499, D-512, D-539, D-631 |
 | Anti-cheat and secrets | C-10, C-7 | D-19, D-21, D-55, D-70, D-81, D-82, D-97, D-246, D-367, D-433, D-465, D-595, D-603 |
 | Game memory | C-6 | D-25, D-150 |
@@ -53,7 +55,7 @@ Where today's rule is and which decisions explain it: those in force that still 
 | Agents (usability, documentation, processes, support, ideas) | [USABILIDAD.md](USABILIDAD.md) | D-132, D-135, D-172, D-204, D-206, D-213, D-218, D-252, D-273, D-275, D-276, D-279, D-301, D-303, D-304, D-306, D-313, D-315, D-317, D-318, D-341, D-360, D-361, D-365, D-382, D-383, D-394, D-400, D-401, D-409, D-411, D-413, D-429, D-440, D-441, D-443, D-451, D-452, D-459, D-463, D-472, D-480, D-486, D-497, D-518, D-519, D-520, D-522, D-527, D-531, D-532, D-533, D-540, D-541, D-547, D-553, D-554, D-555, D-558, D-568, D-569, D-570, D-573, D-575, D-576, D-577, D-578, D-580, D-582, D-586, D-596, D-597, D-616, D-618, D-619, D-627, D-629, D-633, D-636, D-646, D-647, D-651, D-652 |
 | Rankings and player (name and PIN) | C-7 | D-96, D-212, D-215, D-217, D-219, D-220, D-230, D-236, D-249, D-336, D-357, D-358, D-359, D-412, D-414, D-415, D-416, D-424, D-436, D-450, D-455, D-464, D-465, D-470, D-476, D-478, D-492, D-499, D-500, D-513, D-559, D-563, D-600, D-602, D-603, D-604, D-605, D-615, D-632, D-638, D-641 |
 | Marketing | `marketing/README.md` | D-178, D-380, D-410, D-454, D-456, D-494, D-505, D-529, D-591 |
-| Installable app and phone notifications | C-2, [PWA-NOTIFICACIONES.md](PWA-NOTIFICACIONES.md) | D-221, D-222, D-223, D-224, D-225, D-227, D-228, D-229, D-230, D-232, D-233, D-504, D-538, D-544, D-545, D-546, D-564, D-565, D-571, D-574, D-609, D-614 |
+| Installable app and phone notifications | C-2, [PWA-NOTIFICACIONES.md](PWA-NOTIFICACIONES.md) | D-221, D-222, D-223, D-224, D-225, D-227, D-228, D-229, D-230, D-232, D-233, D-504, D-538, D-544, D-545, D-546, D-564, D-565, D-571, D-574, D-609, D-614, D-657 |
 
 ## In force (638)
 
@@ -280,7 +282,7 @@ Where today's rule is and which decisions explain it: those in force that still 
 | [D-227](decisions/D-227.md) | In the installed iPhone app, notifications are seen without the lab | current |
 | [D-228](decisions/D-228.md) | La Copa notifications open to everyone | current |
 | [D-229](decisions/D-229.md) | Notifications: cap of 2 per day, ties in plural, the exact day, buttons and cups together | amended by D-266 |
-| [D-230](decisions/D-230.md) | Uno al día: one game per day, the same for everyone, with a streak and notifications the player requests | amended by D-239, D-262, D-266, D-421, D-433, D-475 |
+| [D-230](decisions/D-230.md) | Uno al día: one game per day, the same for everyone, with a streak and notifications the player requests | amended by D-239, D-262, D-266, D-421, D-433, D-475, D-657 |
 | [D-231](decisions/D-231.md) | The language selector always carries the flags | amended by D-244, D-524, D-537 |
 | [D-232](decisions/D-232.md) | A globe on the home page invites adding the app to the home screen (first in the lab; for everyone since v0.121.0) | amended by D-262, D-571 |
 | [D-233](decisions/D-233.md) | Notifications are measured in the panel: sent, tapped, the installed app and the last round | amended by D-266, D-565 |
@@ -697,6 +699,7 @@ Where today's rule is and which decisions explain it: those in force that still 
 | [D-655](decisions/D-655.md) | Search engines: launched games are announced, and each page's title says what it is in the words people type | current |
 | [D-656](decisions/D-656.md) | Page weight and dead code only go down | current |
 | [D-658](decisions/D-658.md) | The first-visit welcome opens on the games, with no introduction to read first | current |
+| [D-657](decisions/D-657.md) | The app icon carries no number | current |
 
 ## No longer in force (14)
 

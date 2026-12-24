@@ -2,7 +2,7 @@
  * La Copa's card on the home page says what to do today (lab flag `copa-hoy`): with a day of one of
  * this phone's cups left to play, a ▶ Jugar hoy chip like One a Day's, and the card opens that day;
  * with today's day played and another to come (lab flag `copa-espera`), a ✅ Día N en Xh chip that counts down;
- * with the final played and nothing else to come, ✅ Final jugada · cierra en X h Y min (same flag);
+ * with the final played and nothing else to come, ✅ Cierra en 10h (same flag);
  * with nothing left, the card stays as it always was.
  * With flag `copa-contexto` (did not prosper, La Bodega: the home page no longer asks it), the card also says which cup, the player's place and the day's game,
  * with a bar of the cup's days, and invites to create or join one when there is none (`contextCard`).
@@ -173,7 +173,7 @@ function waitChip(card, meta, T, n, now) {
   return true;
 }
 
-/** The final played: ✅ Final jugada · cierra en X h Y min, counting down; gone once the cup closes. */
+/** The final played: ✅ Cierra en 10h, counting down; gone once the cup closes. */
 function finalChip(card, meta, T, f, now) {
   if (!f) return false;
   const text = t => `✅ ${T.finalDone.replace('{time}', untilText(f.at - t))}`;

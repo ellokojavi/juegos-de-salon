@@ -258,10 +258,6 @@
    "name": "estadoAvisos"
   },
   {
-   "file": "public/assets/js/uno-al-dia-avisos.js",
-   "name": "globo"
-  },
-  {
    "file": "public/assets/js/uno-al-dia-red.js",
    "name": "recordarInvitacion"
   },
