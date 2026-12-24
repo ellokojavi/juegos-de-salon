@@ -14,6 +14,7 @@ import { trackStart, trackVisit, trackFinish } from '../../assets/js/transport/s
 import { salidasFin } from '../../assets/js/fin.js';
 import { coverWithDialogs } from '../../assets/js/cover-dialogs.js';
 import { bloqueTabla, avisoPartida } from '../../assets/js/ranking.js';
+import { leerYo } from '../../assets/js/jugador.js';
 import { botonCompartir, taglineLine } from '../../assets/js/compartir.js';
 import { result } from '../../assets/js/share-templates.js';
 import { GAME_ID, LOCALES } from './rules.js';
@@ -91,7 +92,8 @@ function renderResult() {
   $('#result-trophy').textContent = won ? '🏆' : '💔';
   $('#result-title').textContent = won ? T.winTitle : T.overTitle;
   $('#result-score').textContent = `${score.pts} ${T.pts}`;
-  $('#result-best').textContent = isBest ? T.newBest : old ? fmt(T.best, { s: old.score }) : '';
+  // With a profile the ranking says the record, under it: said here too, it came out twice (C-19)
+  $('#result-best').textContent = leerYo() ? '' : isBest ? T.newBest : old ? fmt(T.best, { s: old.score }) : '';
   $('#result-lines').replaceChildren(
     ...(results.length ? results.map(o => el('li', {}, fmt(T.stageLine, { name: o.name, t: mmss(o.t), par: mmss(o.par), p: o.pts }))) : [el('li', {}, T.noStage)]),
     el('li', {}, score.lost ? fmt(T.livesLine, { n: score.lost, p: score.lost * LIFE_PTS }) : T.noLives),

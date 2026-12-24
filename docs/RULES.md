@@ -75,7 +75,7 @@ Rule 2 is in force: `docs/rules.json` and `rules.test.mjs`. Rules 7, 8, 9 and 10
 | C-16 · The panel learns on its own | 🤖 | docs/CANONS.md | `public/panel/adapta.test.mjs` |
 | C-17 · The home page | 🤖👁 | docs/CANONS.md | `public/assets/js/search.test.mjs`, `public/assets/js/games.test.mjs`, `tools/e2e/home/instant.mjs`, usability agent (.claude/agents/usability.md) |
 | C-18 · URLs in English | 🤖 | docs/CANONS.md | `public/assets/js/parametros.test.mjs` |
-| C-19 · The way out of a result screen | 🤖👁 | docs/CANONS.md | `public/assets/js/fin.test.mjs`, usability agent (.claude/agents/usability.md) |
+| C-19 · The way out of a result screen | 🤖👁 | docs/CANONS.md | `public/assets/js/fin.test.mjs`, `public/assets/js/result-once.test.mjs`, usability agent (.claude/agents/usability.md) |
 | C-20 · One name, inside and out | 🤖📈👁 | docs/CANONS.md | `tools/agents/english.test.mjs`, `tools/agents/identifiers.test.mjs`, debt `docs/english-identifiers-debt.json`, the session building the game, with the checklist at the end of the canons |
 | C-21 · Every game is one more game | 🤖📈👁 | docs/CANONS.md | `public/assets/js/all-games.test.mjs`, `tools/agents/usability-lint.test.mjs`, `public/assets/js/games.test.mjs`, `public/assets/js/conformance.test.mjs`, `public/assets/js/i18n.test.mjs`, `tools/agents/structure.test.mjs`, `tools/agents/memory.test.mjs`, debt `docs/games-debt.json`, the session making the change, with the checklist at the end of the canons |
 | U-1 · Frases completas y explícitas | 👁 | docs/USABILIDAD.md | usability agent (.claude/agents/usability.md) |

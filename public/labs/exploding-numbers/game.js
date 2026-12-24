@@ -407,6 +407,8 @@ function resultado() {
     lineas.push(fmt(T.desglose.parte, { p: Math.round(100 * avance(p)), pts: Math.round(PUNTOS_LIMPIO * avance(p)) }));
   }
   if (p.ayudas) lineas.push(fmt(T.desglose.ayudas[p.ayudas === 1 ? 0 : 1], { n: p.ayudas, pts: RESTA_AYUDA * p.ayudas }));
+  // Read again once this game is saved: it was read before, so it showed the score it had just beaten
+  const tabla = tablaRanking();
   vista.replaceChildren(el('div', { class: 'resultado' },
     // The result first (C-22): the title, the stamp, the score, its short breakdown and the time are the hero
     el('div', { class: 'result-hero' },
@@ -416,13 +418,13 @@ function resultado() {
       el('ul', { class: 'desglose muted' }, ...lineas.map(x => el('li', {}, ...conMas(x)))),
       el('p', { class: 'lead', style: 'margin:0' }, fmt(T.tiempo, { t: mmss(ms) }))),
     // The day's board counts in the ranking: the offer to save it, or how it went, above the actions (C-22)
-    SEMILLA_URL ? null : avisoPartida({ juego: GAME_ID, s, ms, alTocar: () => SFX.tap() }),
+    SEMILLA_URL ? null : avisoPartida({ juego: GAME_ID, s, ms, alAnotar: () => tabla.recargar?.(), alTocar: () => SFX.tap() }),
     botonResultadoSolo({ bajada: taglineLine(LAB_NAMES[GAME_ID]?.tagline, 'es'), C: COMMON.es, emoji: '💥', juego: T.nombre, puntaje: `${s}/${MAXIMO}`, tiempo: mmss(ms), tarjeta: tarjeta(p), url: `${SITIO}labs/exploding-numbers/${enlace(SEMILLA_URL)}`, alTocar: () => SFX.tap() }),
     el('a', { class: 'btn btn--yellow', id: 'btn-otro', href: enlace(Math.random().toString(36).slice(2, 8)) }, T.otraVez),
     SEMILLA_URL ? el('a', { class: 'btn btn--ghost btn--sm', id: 'btn-de-hoy', href: location.pathname }, T.deHoy) : null,
     salidasFin('lab', { raiz: '../../' }),
     // The game's ranking after the exits (C-22)
-    tablaRanking(),
+    tabla,
     // Una línea separa lo del juego del comentario para quienes lo prueban, como en los otros del laboratorio
     el('hr', { class: 'divisor' }),
     formularioComentario({ T: T.comentario, contexto: contexto('resultado') })));
