@@ -12,7 +12,7 @@
  * It reads the same games the list does (`PORTADA` without Toque y Fama: Palabra), so a game that
  * reaches the home page reaches a carousel (C-21). Only the home page loads this file.
  */
-import { TIPOS, SOLO_TABLES, FIRST_VARIANT_TABLES, SUELTOS } from './games.js';
+import { TIPOS, SOLO_TABLES, FIRST_VARIANT_TABLES, SUELTOS, rangoJugadores } from './games.js';
 import { shelves } from './shelves.js';
 import { el, ICONO_COMPARTIR } from './ui.js';
 import { gameIcon } from './game-icon.js';

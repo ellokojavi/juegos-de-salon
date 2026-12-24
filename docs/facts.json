@@ -1883,6 +1883,7 @@
     "public/assets/js/how-to-play-facts.test.mjs",
     "public/assets/js/i18n.test.mjs",
     "public/assets/js/icon-flip.test.mjs",
+    "public/assets/js/imports.test.mjs",
     "public/assets/js/instalable.test.mjs",
     "public/assets/js/instalar.test.mjs",
     "public/assets/js/issue-2413.test.mjs",
