@@ -140,6 +140,9 @@ seats and key changes on the real rules file.
 - `torneos/<code>/meta/name` can be changed only by the admin, at any time before the
   cup ends (`now < meta/end`), with the same length of 1 to 40 (D-148).
 
+- `torneos/<code>/next` (D-654): the group's next cup, `{ code, by, at }`, once this one is over. Written in the same update that
+  creates that cup, by a phone seated as `by`, a player of this one the admin did not take out; only one stands, unless it was deleted
+  or is over. `firebase/next-cup.test.mjs` runs the rules.
 - `torneos/<code>/fin` (D-161): the server time when the admin ended the cup early. Only the
   phone seated as admin writes it, **once**, with the cup already started and not finished. From then on
   the rules don't allow writing `started`, `results` or `wild`, signing up, renaming the cup or

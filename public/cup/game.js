@@ -9,6 +9,7 @@
  * URL: /cup/ (portada) · /cup/?K7Q2X (una copa) · /cup/?K7Q2X&test (sin Firebase).
  * La misma pantalla sirve los juegos sueltos de la portada en /queens/ (D-149, D-162, D-198).
  */
+import { TEXT as NEXT, nextState, nextTicket } from '../assets/js/next-cup.js';
 import { crearArrastre } from '../assets/js/arrastre.js';
 import { $, $$, el, vibrate, sparkles, keepAwake, confetti } from '../assets/js/ui.js';
 import { showWaiting } from '../assets/js/waiting.js';
@@ -333,10 +334,6 @@ const zonaTexto = tz => T.zones[tz] || T.zonesMore?.[tz] || fmt(T.zoneOther, { t
 let horaPropia = false;
 // A board already drawn when the flag arrives is drawn again, with the viewer's hours
 flag('copa-crear').then(v => { horaPropia = v; if (v && L()?.meta && document.getElementById('tablero-body')?.childElementCount && !document.getElementById('tablero-body').closest('[hidden]')) tablero(); });
-// «Otra copa con este grupo» under a finished cup's podium, for its admin (#1165): the create screen comes
-// filled from that cup, for the admin to check and confirm. lab: #seccion-cup-again
-let otraCopa = false;
-flag('cup-again').then(v => { otraCopa = v; if (v && L()?.meta && document.querySelector('#tablero-body .podio') && !document.getElementById('tablero-body').closest('[hidden]')) tablero(); });
 // On the last day, once nothing left to play can change the first three places, the board announces the
 // podium before the cup closes (`podioDecidido`); the podium and the closing notice come as always. lab: #seccion-cup-podium-early
 let podioAnticipado = false;
@@ -569,7 +566,7 @@ function campoFecha(hoy) {
 /** The create-a-Cup screen lives in create.js, loaded the first time it opens (#860). */
 // Built when it opens: where this sits in the file, some of what it holds is not defined yet
 const crearCopaCtx = () => ({
-  G, JUEGOS_COPA, LABS, LANG, LOCALE, PRUEBA, RESERVADAS, T, TRES, abrirCopa, abrirStore, admin, avisoError, campo, campoFecha, campoPin, camposPin, cuenta, entrarComoJugador, errorDe, fechaLarga, fmt, memorial, miPais, mostrar, opciones, opcionesVariante, pinAlAzar, poner, portada, sinPinDeCopa, zonaTexto,
+  G, JUEGOS_COPA, LABS, LANG, LOCALE, PRUEBA, RESERVADAS, T, TRES, abrirCopa, abrirStore, admin, avisoError, campo, campoFecha, campoPin, camposPin, cuenta, entrarComoJugador, errorDe, fechaLarga, fmt, memorial, miPais, mostrar, opciones, opcionesVariante, pinAlAzar, poner, portada, sinPinDeCopa, toast, zonaTexto,
 });
 let crearCopaModulo = null;
 function crearCopa(...args) {
@@ -1439,6 +1436,43 @@ function lineaDesempate(TT, filas) {
   return e ? fmt({ dias: TT.tieDays, ultimo: TT.tieLast }[e.criterio] || TT.tieFinal, { pts: e.pts }) : '';
 }
 
+/** The next cup as last read (`{ code, at, cup }`), read again at most once a minute: the board redraws every minute. */
+let nextRead = { code: null, at: 0, cup: undefined };
+function nextCupOf(code) {
+  if (nextRead.code !== code || ahora() - nextRead.at > 50000) {
+    const mark = nextRead = { code, at: ahora(), cup: nextRead.code === code ? nextRead.cup : undefined };
+    store.leer(code).then(cup => {
+      if (nextRead !== mark) return;
+      const changed = JSON.stringify(mark.cup) !== JSON.stringify(cup);
+      mark.cup = cup || null;
+      if (changed && S.pantalla === 'tablero') tablero();
+    }).catch(() => {});
+  }
+  return nextRead.cup;
+}
+
+/**
+ * Under the podium, what comes next (D-654, #1165). Any player of the cup, not only its admin, sets up the next one with
+ * the same group: the create screen opens filled from this one, to check it before Crear la copa. Once someone did, the
+ * button is that cup's ticket for everyone. The open cup's players do not know each other: each is offered one of their own.
+ */
+function nextCupBlock(Lc) {
+  if (offlineStore() || !Lc.players?.[S.yo] || Lc.players[S.yo].out) return [];
+  const N = NEXT[LANG] || NEXT.es, quien = Lc.players[S.yo].name || '';
+  const button = (id, text, args) => el('button', { class: 'btn btn--yellow btn--sm', style: 'width:100%', id, onClick: () => { SFX.tap(); crearCopa(args); } }, text);
+  if (openCup(Lc.meta)) return [button('btn-friends-cup', N.friends, { quien })];
+  const now = ahora();
+  if (Lc.next?.code) {
+    const cup = nextCupOf(Lc.next.code);
+    // Not read yet: nothing, rather than a button that would turn into the ticket
+    if (cup === undefined) return [];
+    const s = nextState({ next: Lc.next, cup, now, mine: !!cuenta.quien(Lc.next.code), jid: leerYo()?.jid });
+    if (s) return [nextTicket(s, { lang: LANG, now, own: Lc.next.by === S.yo, href: `${location.pathname}?${s.code}${PRUEBA ? '&test' : ''}` })];
+  }
+  return [el('p', { class: 'center', id: 'next-cup-ask', style: 'margin:0' }, N.ask),
+    button('btn-otra-copa', N.make, { desde: Lc.meta, quien, follows: { code: S.code, by: S.yo } })];
+}
+
 function podio() {
   const Lc = L();
   const m = medallas(Lc);
@@ -1462,11 +1496,8 @@ function podio() {
     medalla(T.medalWins, m.ganador?.filas, m.ganador ? ` (${m.ganador.n})` : ''),
     medalla(T.medalComeback, m.remontada?.filas, m.remontada ? ` (+${m.remontada.n})` : ''),
     medalla(T.medalLast, m.farolito),
+    ...nextCupBlock(Lc),
     el('button', { class: 'btn btn--cyan btn--sm', style: 'width:100%', id: 'btn-resumen', onClick: ev => conBoton(ev, compartirTabla) }, T.shareSummary),
-    // The admin starts the next cup with the same group (#1165): the create screen opens filled from this
-    // one (name, days, final, language, audience, zone, their name; a new week; tomorrow as the start),
-    // with a note to check it before Crear la copa. A cup ended early by the admin offers it too.
-    otraCopa && esAdmin() ? el('button', { class: 'btn btn--yellow btn--sm', style: 'width:100%', id: 'btn-otra-copa', onClick: () => { SFX.tap(); crearCopa({ desde: Lc.meta, quien: Lc.players?.[S.yo]?.name || '' }); } }, T.againBtn) : null,
     // The Cup is over: its way out, right under the podium (C-19)
     salidasFin('podio', { lang: LANG, raiz: RAIZ }));
 }
