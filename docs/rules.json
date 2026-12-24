@@ -1295,6 +1295,19 @@
     "tools/agents/flags-snapshot.test.mjs"
    ],
    "debt": "docs/flags-held-debt.json"
+  },
+  {
+   "id": "flag-gates",
+   "title": "A flag on for all loses its gate: those over 30 days only shrink, removed weekly by the backlog agent (D-651)",
+   "doc": "docs/AGENTS.md",
+   "form": [
+    "ratchet"
+   ],
+   "enforcedBy": [
+    "tools/agents/flag-gates.test.mjs",
+    "tools/agents/rules.test.mjs"
+   ],
+   "debt": "docs/flag-gates-debt.json"
   }
  ]
 }

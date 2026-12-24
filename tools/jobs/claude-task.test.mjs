@@ -1,7 +1,7 @@
 // The headless Claude jobs (D-451, #865): each claude-task job has its own tool list, and none reads the keys or reaches the network itself.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { JOBS, DENY, SECRETS, command, prompt, leftRunning, WAIT_AGENTS } from './claude-task.mjs';
+import { JOBS, DENY, SECRETS, command, prompt, leftRunning, WAIT_AGENTS, BG_WAIT_MS, DELIVERED, undelivered, pacificDay } from './claude-task.mjs';
 import { PROMPT_FILE as LAB_PUBLISH, CONFLICT_PROMPT } from './lab-publish-watch.mjs';
 
 const jobs = JSON.parse(readFileSync(new URL('./jobs.json', import.meta.url), 'utf8')).jobs;
@@ -43,4 +43,20 @@ assert.ok(leftRunning('Usability came back clean. Only CI-health is still runnin
 assert.ok(leftRunning('Documentation and usability are still working; I will report when they finish.'));
 assert.ok(!leftRunning('Dispatched documentation (#2360) and usability (no fixes). PR #2361 on auto-merge.'), 'a finished report passes');
 assert.ok(!leftRunning('The heartbeat is running again since 4:10.'), 'running alone is not a half run');
+// 2026-12-23: it said «Waiting for usability…», Claude Code killed the agent after its 10-minute wait and exited 0, and status said ✅
+assert.ok(leftRunning('Documentation checks out. Waiting for usability before committing my round.',
+  'Background tasks still running 600s after the last turn (subagent "Usability"); stopping them.'), 'Claude Code\'s own line is the proof');
+assert.ok(!leftRunning('PR #2404 on auto-merge. Waiting on you: #2382.', ''), 'waiting on the owner is a finished round');
+assert.ok(BG_WAIT_MS > 30 * 60000, 'an agent gets far more than the 10 minutes that cut the round');
+for (const j of jobs.filter(j => j.command?.some(c => /claude-task|lab-publish-watch/.test(c)))) assert.ok(BG_WAIT_MS < j.timeout * 1000, `${j.id}: the wait ends before the job's timeout`);
+assert.match(readFileSync(new URL('./claude-task.mjs', import.meta.url), 'utf8'), /spawnSync\('claude'.*CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS: String\(BG_WAIT_MS\)/, 'the wait reaches claude');
+// ✅ only for a round that left its PR
+const ROUND = 'tools/jobs/prompts/processes-round.md';
+for (const f of Object.keys(DELIVERED)) assert.ok(JOBS[f], `${f}: a known job`);
+assert.equal(undelivered(ROUND, '2026-12-21', a => (assert.ok(a.includes('processes-2026-12-21')), '[{"number":2404}]')), '');
+assert.match(undelivered(ROUND, '2026-12-23', () => '[]'), /no PR from processes-2026-12-23/);
+assert.match(undelivered(ROUND, '2026-12-23', () => { throw new Error('gh: offline'); }), /could not check/);
+assert.equal(undelivered(LAB_PUBLISH, '2026-12-23', () => { throw new Error('not asked'); }), '');
+assert.equal(pacificDay(new Date('2026-12-24T05:00:00Z')), '2026-12-23', 'the Pacific day, not UTC');
+assert.match(round, /`processes-<today>`/, 'the round names its branch as DELIVERED looks for it');
 console.log('claude-task ok');

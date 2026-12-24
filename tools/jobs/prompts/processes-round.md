@@ -14,7 +14,8 @@ tasks kept pointing at `procesos.md` after it was renamed, D-440).
    today's round already ran: stop and say so in one line. This keeps a second copy of the task
    (the old one in the app, or a "Run now" after a run that went fine) from opening a second PR.
 3. Read `.claude/agents/processes.md` from `origin/main` in full and do **the round** it describes,
-   in your own worktree. Read `CLAUDE.md` too.
+   in your own worktree, on the branch `processes-<today>` (Pacific date): `claude-task.mjs` marks the run ❌ if
+   that branch has no PR when it ends. Read `CLAUDE.md` too.
 4. **If the round is behind** (`node tools/agents/round-watch.mjs check` says ⚠️, or the
    "Processes round missed" issue is open): it is a catch-up round. Cover everything since
    `checkedUpTo` in one round, not one per missed day; documentation and usability review the whole
@@ -39,6 +40,6 @@ tasks kept pointing at `procesos.md` after it was renamed, D-440).
    only when no test can catch it, and the report says so. A 🎲 flaky signature is its own pattern:
    fix the test or quarantine it, never just rerun.
 8. **The end-to-end flags snapshot** (D-578). Run `node tools/agents/flags-snapshot.mjs check`: if the owner
-   flipped flags since the last refresh, run `refresh` and include `tools/e2e/flags-snapshot.json` in the
-   round's PR, so a test that the flip breaks shows up there, once, and is fixed in that PR.
+   flipped flags since the last refresh, run `refresh` and include `tools/e2e/flags-snapshot.json` and
+   `docs/flag-gates-debt.json` (D-651) in the round's PR, so a test that the flip breaks shows up there, once, and is fixed in that PR.
 9. End with the report that `processes.md` asks for (3 to 8 lines, with links).
