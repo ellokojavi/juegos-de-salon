@@ -8,6 +8,7 @@
  * cup/games/solo.js con la pantalla de cup/games/timeline/ui.js. Ver la sección "Jugar solo".
  */
 import { pageTitle } from '../assets/js/page-titles.js';
+import { backGuard } from '../assets/js/back-guard.js';
 import { salidasFin, compactResult } from '../assets/js/fin.js';
 import { $, $$, el, vibrate, sparkles, keepAwake, confetti } from '../assets/js/ui.js';
 import { taglineLine, botonInvitar, botonResultadoSolo } from '../assets/js/compartir.js';
@@ -721,7 +722,7 @@ function renderResumeSlot() {
     el('p', { class: 'lead', style: 'margin-bottom:4px' }, T.resumeTitle),
     el('p', { class: 'muted' }, `${deck.emoji} ${deck.name[lang]} · ${label}`),
     el('div', { class: 'btn-row' },
-      el('button', { class: 'btn btn--cyan btn--sm', onClick: async () => { try { await resume(saved); } catch (e) { clearSession(); renderResumeSlot(); } } }, T.resume),
+      el('button', { class: 'btn btn--cyan btn--sm', onClick: async () => { try { if (saved.mode !== 'online') backGuard().arm(); await resume(saved); } catch (e) { backGuard().disarm(); clearSession(); renderResumeSlot(); } } }, T.resume),
       el('button', { class: 'btn btn--ghost btn--sm', onClick: () => { clearSession(); renderResumeSlot(); } }, T.delete),
     ),
   ));

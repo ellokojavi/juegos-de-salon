@@ -9,6 +9,7 @@
  * su puntaje de 0 a 100 y su reloj (cup/games/number/ui.js montado con cup/games/solo.js).
  */
 import { pageTitle } from '../assets/js/page-titles.js';
+import { backGuard } from '../assets/js/back-guard.js';
 import { salidasFin, compactResult } from '../assets/js/fin.js';
 import { $, $$, el, vibrate, sparkles, keepAwake, confetti } from '../assets/js/ui.js';
 import { taglineLine, botonInvitar, botonResultadoSolo } from '../assets/js/compartir.js';
@@ -775,6 +776,8 @@ function renderResumeSlot() {
     if (saved.mode === 'online') { try { await joinOnline(saved.code, saved.name, saved.role, saved.secret, saved.notes); } catch (e) { clearSession(); renderResumeSlot(); } }
     else if (saved.mode === 'solo') { SFX.tap(); soloJugar(saved); }
     else restoreLocal(saved);
+    // A game on, once it is back (a save that cannot be read leaves the cover with nothing to guard)
+    if (saved.mode !== 'online') backGuard().arm();
   };
   slot.append(el('div', { class: 'panel pop' },
     el('p', { class: 'lead', style: 'margin-bottom:4px' }, T.resumeTitle),

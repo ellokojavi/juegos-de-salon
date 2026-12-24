@@ -5,6 +5,7 @@
  * Cada dispositivo responde los disparos contra SU flota.
  */
 import { pageTitle } from '../assets/js/page-titles.js';
+import { backGuard } from '../assets/js/back-guard.js';
 import { salidasFin } from '../assets/js/fin.js';
 import { $, $$, el, vibrate, sparkles, keepAwake, confetti } from '../assets/js/ui.js';
 import { taglineLine, botonInvitar } from '../assets/js/compartir.js';
@@ -923,6 +924,8 @@ function renderResumeSlot() {
   const resume = async () => {
     if (saved.mode === 'online') { try { await joinOnline(saved.code, saved.name, saved.role, saved.layout); } catch (e) { clearSession(); renderResumeSlot(); } }
     else restoreLocal(saved);
+    // A game on, once it is back (a save that cannot be read leaves the cover with nothing to guard)
+    if (saved.mode !== 'online') backGuard().arm();
   };
   slot.append(el('div', { class: 'panel pop' },
     el('p', { class: 'lead', style: 'margin-bottom:4px' }, T.resumeTitle),

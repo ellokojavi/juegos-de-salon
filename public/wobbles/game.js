@@ -245,6 +245,10 @@ function wireMemory() {
  */
 function wireSignals() {
   document.addEventListener('wobbles:clear', () => trackStart({ game: GAME_ID, mode: 'solo', players: 1, variant: resultLevel, guard: false }));
+  // A game is on, said here too: the guard that marks the page is behind wobbles-how, and the snow fell behind the scales (D-653)
+  const mark = document.documentElement.dataset;
+  document.addEventListener('wobbles:clear', () => { mark.enJuego = ''; });
+  document.addEventListener('wobbles:over', () => { delete mark.enJuego; });
   document.addEventListener('wobbles:over', ({ detail: { score } }) => trackFinish({ detalle: String(Math.max(0, score | 0)) }));
 }
 
