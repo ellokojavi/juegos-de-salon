@@ -117,7 +117,7 @@ and are still run by hand. The ones in `OBSOLETE` test something that no longer 
 
 **In groups** (D-307): [`groups.mjs`](groups.mjs) splits the scripts into even groups based on
 how long each one actually took ([`durations.json`](durations.json), in seconds), so that none
-goes over ~9 min (`TARGET_S`, 560 s; 540 s until Culebrita, 2026-12-24; 520 s until 2026-12-13, raised when a fresh measure filled the 18 groups; 500 s until 2026-12-09, raised for `drift/championship.mjs`; 440 s under D-624, raised on 2026-12-07 for `profile/save-button.mjs`) and all fit at once in the 20 runners GitHub gives at a time. Each group is a
+goes over ~9 min (`TARGET_S`, 540 s; 520 s until 2026-12-13, raised when a fresh measure filled the 18 groups; 500 s until 2026-12-09, raised for `drift/championship.mjs`; 440 s under D-624, raised on 2026-12-07 for `profile/save-button.mjs`) and all fit at once in the 20 runners GitHub gives at a time. Each group is a
 job that runs its scripts one after another (that they stay even and each script appears once is tested by
 `node tools/e2e/groups.test.mjs`); the run summary has the table with each script, its
 time and its result, and the `screenshots-g<n>` artifact has, in one folder per script, the screenshots of
