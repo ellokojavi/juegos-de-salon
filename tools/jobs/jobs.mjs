@@ -96,7 +96,7 @@ function lastRun(j) {
     const loaded = spawnSync('launchctl', ['print', `gui/${process.getuid()}/${LABEL(j.id)}`]).status === 0;
     if (!existsSync(f)) return loaded ? (j.service ? 'installed, no heartbeat yet' : 'installed, not run yet') : '⚠️ not installed (jobs.mjs install)';
     const s = JSON.parse(readFileSync(f, 'utf8'));
-    return `${s.exit === 0 ? '✅' : '❌'} ${ago(s.at)} · ${s.summary || ''}${loaded ? '' : ' · ⚠️ not loaded'}`;
+    return `${s.exit === 0 ? '✅' : '❌'} ${ago(s.at)} · ${s.summary || ''}${loaded ? '' : ' · ⚠️ not loaded'}${s.stale ? ` · ⚠️ old code: main folder ${s.stale}` : ''}`;
   }
   if (j.where === 'github') {
     try {
@@ -189,7 +189,7 @@ function run(id) {
     const out = `${note ? `(main folder ${note})\n` : ''}${r.stdout || ''}${r.stderr || ''}`.trim();
     const exit = r.status ?? 1;
     appendFileSync(join(LOGS, `${id}.log`), `── ${new Date(start).toISOString()} exit ${exit} ${Date.now() - start} ms\n${out}\n`);
-    writeFileSync(join(STATE, `${id}.json`), JSON.stringify({ at: new Date(start).toISOString(), exit, ms: Date.now() - start, summary: out.split('\n').pop().slice(0, 120) }));
+    writeFileSync(join(STATE, `${id}.json`), JSON.stringify({ at: new Date(start).toISOString(), exit, ms: Date.now() - start, ...(note.includes('not updated') && { stale: note }), summary: out.split('\n').pop().slice(0, 120) }));
   } finally { rmSync(lock, { recursive: true, force: true }); }
 }
 

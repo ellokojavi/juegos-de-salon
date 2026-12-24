@@ -14,7 +14,8 @@ tasks kept pointing at `procesos.md` after it was renamed, D-440).
    today's round already ran: stop and say so in one line. This keeps a second copy of the task
    (the old one in the app, or a "Run now" after a run that went fine) from opening a second PR.
 3. Read `.claude/agents/processes.md` from `origin/main` in full and do **the round** it describes,
-   in your own worktree. Read `CLAUDE.md` too.
+   in your own worktree, on the branch `processes-<today>` (Pacific date): `claude-task.mjs` marks the run ❌ if
+   that branch has no PR when it ends. Read `CLAUDE.md` too.
 4. **If the round is behind** (`node tools/agents/round-watch.mjs check` says ⚠️, or the
    "Processes round missed" issue is open): it is a catch-up round. Cover everything since
    `checkedUpTo` in one round, not one per missed day; documentation and usability review the whole
