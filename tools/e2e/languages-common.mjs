@@ -61,8 +61,9 @@ const MEASURE = `(()=>{
     screen: active?.id || '',
     text: document.body.innerText,
     scroll: document.documentElement.scrollWidth > innerWidth,
+    // One that is moving (Pintaminas' hinted cell beats, scale 0.9) is measured by its own size, not where the beat caught it
     small: [...new Set([...document.querySelectorAll('.screen.active button, .confirm button')]
-      .filter(x => visible(x) && x.getBoundingClientRect().height < 43.5).map(name))],
+      .filter(x => visible(x) && (x.getAnimations().length ? x.offsetHeight : x.getBoundingClientRect().height) < 43.5).map(name))],
     // What only looks like a button (aria-hidden, like the "Entrar" of the D-249 card) doesn't count
     outside: [...new Set([...document.querySelectorAll('.screen.active .btn:not([aria-hidden="true"]), .confirm .btn')]
       .filter(x => visible(x) && x.getBoundingClientRect().bottom > innerHeight + 1).map(name))],

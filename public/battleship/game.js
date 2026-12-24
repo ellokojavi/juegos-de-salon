@@ -4,6 +4,7 @@
  *  - local: ambos jugadores en este celular · cpu: B es un bot (Hunter) · online: sala con chat (C-15)
  * Cada dispositivo responde los disparos contra SU flota.
  */
+import { pageTitle } from '../assets/js/page-titles.js';
 import { backGuard } from '../assets/js/back-guard.js';
 import { salidasFin } from '../assets/js/fin.js';
 import { $, $$, el, vibrate, sparkles, keepAwake, confetti } from '../assets/js/ui.js';
@@ -347,7 +348,7 @@ function fleetScore(sunkIds) {
  * El turno, en el título de la pestaña. En dos celulares el aparato puede estar en el bolsillo
  * o la app de fondo cuando te toca: el título es lo único que se ve sin abrir nada.
  */
-function tabTurn(on) { document.title = on ? `🎯 ${T.turnYou} · ${T.docTitle}` : T.docTitle; }
+function tabTurn(on) { const own = pageTitle(gameById(GAME_ID), lang); document.title = on ? `🎯 ${T.turnYou} · ${own}` : own; }
 
 function render() {
   if (!M) return;
@@ -1025,7 +1026,7 @@ function introDeHoy() {
 
 function init() {
   document.documentElement.lang = lang;
-  document.title = T.docTitle;
+  document.title = pageTitle(gameById(GAME_ID), lang);
   applyStatic(T);
   $('#lang-slot').append(coverLangToggle());
   $('#sound-slot').append(soundToggle());

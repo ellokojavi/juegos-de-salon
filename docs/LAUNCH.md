@@ -76,6 +76,9 @@ Precedents: Sudoku `3f60e2d8`, ¡Al toque! `54324382`, Dominorama `ba085a29`, Me
       `marketing/splash/next-clips.mjs`, cut from the welcome's clip: the action left of the middle and above the «Probar»
       button. Run `node marketing/splash/next-clips.mjs <id>`, then `tools/e2e/queens/next-game.mjs`, and look at its card in
       the `all-*` shots at 390 and 320 px. `launch-check.mjs` and `next-game.test.mjs` fail a game without it.
+- [ ] **Its title for search engines** (D-655): a phrase in three languages in `public/assets/js/page-titles.js`, in the words someone
+      would type, then `node tools/release/og.mjs cards`. `page-titles.test.mjs` fails a launched game without it. Google hears of it
+      with the PR that refreshes the flags snapshot after the launch, which runs `og.mjs cards` again.
 - [ ] **`node tools/agents/launch-check.mjs <id> --screens` green.**
 - [ ] **Agents.** Usability does its full pass (D-304), the player agent plays it, and documentation reviews it. Merge with everything green.
 
