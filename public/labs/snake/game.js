@@ -134,7 +134,8 @@ function go() {
   P.phase = 'run'; P.since = performance.now(); P.next = performance.now();
   $('#board').classList.remove('paused');
   plaque('');
-  tip(P.state.sheds ? T.tipNone : fmt(T.tipFruit, { n: E.needFor(0) - P.state.eaten }));
+  const n = E.needFor(0) - P.state.eaten;
+  tip(P.state.sheds ? T.tipNone : n === 1 ? T.tipFruitOne : fmt(T.tipFruit, { n }));
 }
 
 /** A turn asked for with the finger or the keys: it starts a snake that waits, and two may queue for a quick zigzag. */

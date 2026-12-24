@@ -11,7 +11,7 @@ export default {
   "tagline": {
     "es": "Muda de piel, haz florecer el jardín y no choques contigo.",
     "en": "Shed your skin, make the garden bloom and don't run into yourself.",
-    "pt": "Troque de pele, faça o jardim florir e não bata em você."
+    "pt": "Troque de pele, faça o jardim florir e não bata no próprio corpo."
   },
   "keywords": {
     "es": [
