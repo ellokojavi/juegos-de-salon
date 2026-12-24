@@ -118,7 +118,7 @@ Rule 2 is in force: `docs/rules.json` and `rules.test.mjs`. Rules 7, 8, 9 and 10
 | C-22 · One anatomy: the cover and the result | 🤖📈👁 | docs/CANONS.md | `tools/e2e/landing-fold.mjs`, `tools/e2e/anatomy.test.mjs`, `public/labs/canons.test.mjs`, `tools/generators/new-game.test.mjs`, debt `docs/anatomy-debt.json`, usability agent (.claude/agents/usability.md) |
 | flags-held · The end-to-end scripts see the flags players see: a flag on for all is not held off in flags-held.json (PR 2315) | 📈 | tools/e2e/README.md | `tools/agents/flags-snapshot.test.mjs`, debt `docs/flags-held-debt.json` |
 | flag-gates · A flag on for all loses its gate: those over 30 days only shrink, removed weekly by the backlog agent (D-651) | 📈 | docs/AGENTS.md | `tools/agents/flag-gates.test.mjs`, `tools/agents/rules.test.mjs`, debt `docs/flag-gates-debt.json` |
-| dead-code · Dead code only goes down: an export of the site nothing uses, or a file nothing loads, is deleted (D-653) | 📈 | docs/AGENTS.md | `tools/agents/dead-code.test.mjs`, debt `docs/dead-code-debt.json` |
-| page-weight · What a page downloads before it can be used only goes down, or up with a reason in docs/page-weight.json (D-653) | 🤖 | docs/AGENTS.md | `tools/agents/page-weight.test.mjs` |
+| dead-code · Dead code only goes down: an export of the site nothing uses, or a file nothing loads, is deleted (D-656) | 📈 | docs/AGENTS.md | `tools/agents/dead-code.test.mjs`, debt `docs/dead-code-debt.json` |
+| page-weight · What a page downloads before it can be used only goes down, or up with a reason in docs/page-weight.json (D-656) | 🤖 | docs/AGENTS.md | `tools/agents/page-weight.test.mjs` |
 
 <!-- rules-index:end -->

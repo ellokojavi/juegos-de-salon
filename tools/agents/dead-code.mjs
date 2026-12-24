@@ -1,5 +1,5 @@
 /**
- * Dead code only goes down (D-653): exports of the site's JavaScript that nothing uses, and
+ * Dead code only goes down (D-656): exports of the site's JavaScript that nothing uses, and
  * site files nothing loads. What is left on purpose sits in docs/dead-code-debt.json with its reason.
  *
  *   node tools/agents/dead-code.mjs          (the dead exports and orphan files not in the list; exit 0)

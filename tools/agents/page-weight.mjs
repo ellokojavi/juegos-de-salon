@@ -1,6 +1,6 @@
 /**
  * What each page a player opens downloads before it can be used, and its budget in docs/page-weight.json
- * (D-653): its HTML, its stylesheets, its scripts and everything they import statically, gzipped. What an
+ * (D-656): its HTML, its stylesheets, its scripts and everything they import statically, gzipped. What an
  * import() brings later is not counted, nor images, fonts, or what comes from another site (Firebase's library).
  *
  *   node tools/agents/page-weight.mjs                          (every page: KB now, its budget, what comes later)
