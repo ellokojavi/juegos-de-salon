@@ -20,6 +20,7 @@ import { mmss } from '../../assets/js/time-format.js';
 import { GAME_ID, LOCALES } from './rules.js';
 import * as E from './engine.js';
 import { createScene, cssHue } from './scene.js';
+import { createSwipes, canRetake, aboutToCrash, graceMs } from './controls.js';
 // Its game.json as a module (node tools/generators/manifests.mjs): the facts are read from there
 import manifest from '../../assets/js/manifests/labs/snake.js';
 
@@ -38,7 +39,7 @@ const TOUCH = matchMedia('(pointer: coarse)').matches;
 const RANKING_TITLE = (C.rk?.titleOf || '{game}').replace('{game}', T.title);
 
 /** The game in play. `phase`: 'wait' (for a swipe), 'run', 'crash' (being drawn), 'pause', 'end'. */
-const P = { state: null, phase: 'end', turns: [], next: 0, ms: 0, since: 0, ended: true, timer: 0, tipUntil: 0, bestBefore: 0, picture: '' };
+const P = { state: null, phase: 'end', turns: [], last: null, next: 0, ms: 0, since: 0, ended: true, timer: 0, tipUntil: 0, bestBefore: 0, picture: '' };
 const elapsed = () => P.ms + (P.since ? performance.now() - P.since : 0);
 const holdClock = () => { P.ms = elapsed(); P.since = 0; };
 const save = () => store.save({ state: P.state, ms: elapsed(), done: !!P.state.over || P.ended });
@@ -127,7 +128,7 @@ function plaque(title, small = '') {
   if (low && covered(true) >= low) p.classList.remove('up');
 }
 function waitForSwipe(title, small) {
-  P.phase = 'wait'; P.turns = []; holdClock();
+  P.phase = 'wait'; P.turns = []; P.last = null; holdClock();
   tip('', 1); P.tipUntil = 0;
   $('#board').classList.remove('paused');
   plaque(title, small);
@@ -146,11 +147,17 @@ function go() {
   tip(P.state.sheds ? T.tipNone : n === 1 ? T.tipFruitOne : fmt(T.tipFruit, { n }));
 }
 
-/** A turn asked for with the finger or the keys: it starts a snake that waits, and two may queue for a quick zigzag. */
+/** A turn asked for with the finger or the keys: it starts a snake that waits, and two may queue for a quick zigzag.
+ *  One that comes just after a step takes that step again, instead of waiting a whole one for the next square. */
 function steer(dir) {
   if (!P.state || P.ended || !playing()) return;
   if (P.phase === 'wait') { if (E.turn(P.state, dir) === dir) P.turns = [dir]; go(); return; }
   if (P.phase !== 'run' || P.turns.length >= 2) return;
+  if (!P.turns.length && P.last && performance.now() - P.last.at <= graceMs(E.stepMs(P.last.before)) && canRetake(P.last, dir)) {
+    P.state = P.last.before; P.turns = [dir];
+    advance(true);
+    return;
+  }
   const last = P.turns.at(-1) || P.state.dir;
   if (dir !== last && E.turn({ dir: last }, dir) === dir) P.turns.push(dir);
 }
@@ -174,11 +181,13 @@ function drawHud(fresh = false) {
   $('#lives').setAttribute('aria-label', fmt(T.livesLeft, { n: s.lives }));
 }
 
-/** One step of the snake, with what it sounds, says and draws. */
-function advance() {
-  const { state, events } = E.step(P.state, P.turns.shift() || P.state.dir);
+/** One step of the snake, with what it sounds, says and draws. `again`: the last step, retaken with a turn that came late. */
+function advance(again = false) {
+  const before = P.state, { state, events } = E.step(before, P.turns.shift() || before.dir);
   P.state = state;
-  scene.play(state, events, E.stepMs(state));
+  P.last = again ? null : { before, after: state, events, at: performance.now() };
+  if (again) scene.rewind(before);
+  scene.play(state, events, E.stepMs(state), again);
   const got = type => events.find(e => e.type === type);
   if (got('eat') && !got('shed')) { SFX.note(state.eaten + (state.sheds % 3)); vibrate(10); }
   if (got('shed')) { SFX.pass(); SFX.note(9, 0.12); vibrate([20, 30, 40]); tip(T.tipSoft, 2400); }
@@ -218,7 +227,9 @@ function loop() {
     if (!playing() || P.ended) { looping = false; return; }
     const now = performance.now();
     // A phone that stalls does not make the snake jump: at most one step per frame, and the lost time is forgotten
-    if (P.phase === 'run' && now >= P.next) { P.next = Math.max(P.next + E.stepMs(P.state), now + 30); advance(); }
+    // A step that would crash waits a moment more, for the turn that saves it
+    const held = P.phase === 'run' && !P.turns.length && aboutToCrash(P.state) ? graceMs(E.stepMs(P.state)) : 0;
+    if (P.phase === 'run' && now >= P.next + held) { P.next = Math.max(P.next + E.stepMs(P.state), now + 30); advance(); }
     scene.draw(performance.now());
     requestAnimationFrame(frame);
   };
@@ -226,19 +237,13 @@ function loop() {
 }
 
 /** Swipes anywhere on the play screen but its buttons, read while the finger travels: it can draw a whole path without lifting. */
-const TRAVEL = 18, SLANT = 1.25;
 function bindInput() {
-  const area = $('#screen-play');
-  let from = null;
-  area.addEventListener('pointerdown', e => { if (!e.target.closest('button, a')) from = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
-  area.addEventListener('pointermove', e => {
-    if (!from || e.pointerId !== from.id) return;
-    const dx = e.clientX - from.x, dy = e.clientY - from.y, ax = Math.abs(dx), ay = Math.abs(dy);
-    if (Math.max(ax, ay) < TRAVEL || Math.max(ax, ay) < Math.min(ax, ay) * SLANT) return;
-    from.x = e.clientX; from.y = e.clientY;
-    steer(ax > ay ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
-  });
-  for (const t of ['pointerup', 'pointercancel']) area.addEventListener(t, () => { from = null; });
+  const area = $('#screen-play'), swipes = createSwipes(), onButton = e => e.target.closest('button, a');
+  // Taken here, the touch is the game's from its first pixel: a browser may hold back the first moves to tell a tap from a scroll
+  area.addEventListener('touchstart', e => { if (!onButton(e) && e.cancelable) e.preventDefault(); }, { passive: false });
+  area.addEventListener('pointerdown', e => { if (!onButton(e)) swipes.down(e.pointerId, e.clientX, e.clientY); });
+  area.addEventListener('pointermove', e => { const dir = swipes.move(e.pointerId, e.clientX, e.clientY); if (dir) steer(dir); });
+  for (const t of ['pointerup', 'pointercancel']) area.addEventListener(t, e => swipes.up(e.pointerId));
   const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', a: 'left', d: 'right', w: 'up', s: 'down' };
   addEventListener('keydown', e => {
     if (!playing()) return;

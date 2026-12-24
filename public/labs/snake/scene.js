@@ -448,10 +448,12 @@ export function createScene(canvas, { quiet = false, pad = 0 } = {}) {
       findBuds();
       if (!sized) fit();
     },
-    /** One step of the game: what changed, to be drawn over `ms`. */
-    play(state, events, ms) {
+    /** Back to the state before the last step, which is about to be taken again. */
+    rewind(state) { S = state; },
+    /** One step of the game: what changed, to be drawn over `ms`. `again` keeps the clock of the step it replaces. */
+    play(state, events, ms, again = false) {
       const before = S;
-      S = state; from = before.snake; since = now; span = ms;
+      S = state; from = before.snake; span = ms; if (!again) since = now;
       const [hx, hy] = xy(S.snake[0]);
       for (const e of events) {
         if (e.type === 'eat') { const [x, y] = xy(e.at); bulges.push(now); burst(x, y, before.sheds, 12); if (!events.some(o => o.type === 'shed')) words.push({ text: `+${e.points}`, x, y: y - z * 0.7, born: now, h: hueOf(before.sheds), size: 0.8 }); }

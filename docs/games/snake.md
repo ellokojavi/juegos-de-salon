@@ -49,7 +49,10 @@ the points, and skins, squares and time in one line. With nothing closed off, a 
 said once: by the ranking for whoever has a profile, by the game for whoever has not (the owner, 2026-12-24). The shared image
 carries that picture (`foto` in `botonResultadoSolo`).
 Swipes are read anywhere on the screen while the finger travels, so a whole path is drawn without lifting it; two
-turns queue for a zigzag. Arrow keys and WASD, P or Esc to pause. Leaving the page pauses.
+turns queue for a zigzag. Each finger is read on its own, and 10 px are a turn (16 for the next ones of the same stroke).
+**A turn up to 60 ms late is forgiven** (`graceMs`, never over 40 % of the step; testers felt the swipe slow, 2026-12-24): the
+step just taken is taken again with the turn, if it went straight and nothing happened in it; and a step that would crash waits
+that long for the turn that saves it. The snake's speed is the same. Arrow keys and WASD, P or Esc to pause. Leaving the page pauses.
 
 ## Protocolo de mensajes
 
@@ -60,6 +63,7 @@ resumed game waits in pause.
 
 - `engine.js`: the pure rules, a `step(state, dir)` with its luck in the state, so a seed and its turns replay;
   `autopilot` plays the cover and the tests. `engine.test.mjs` plays 24 whole games against the invariants.
+- `controls.js`: the finger's path into turns, and the late turns forgiven; `controls.test.mjs`.
 - `scene.js`: the drawing, on a canvas, for the board and the cover's stage. Flowers are sprites, one per colour and
   kind; the ground and the set skins are drawn once and again only when they change. Under reduced motion there are no
   particles, shaking or swaying.
