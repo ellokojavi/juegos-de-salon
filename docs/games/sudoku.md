@@ -175,7 +175,7 @@ with its link card `assets/og/sudoku.jpg`), La Copa and Uno al día. The id stay
   - A cell carries `data-cell`, the board-cell exception to the 44 px tap size (DESIGN.md §4).
 - **Tests:** `public/cup/games/sudoku/engine.test.mjs`; end to end `tools/e2e/sudoku/page.mjs` (the page:
   cover, lever, both levels played to the result, a wrong digit, a hint, giving up, the languages at 320 px, and
-  the small phone's flag at 320×568 in the three languages: the demo's width, Empezar and the four buttons above the fold).
+  the small phone at 320×568 in the three languages: the demo's width, Empezar and the four buttons above the fold).
   The prototype's `tools/e2e/sudoku/game.mjs` stays until the cleanup.
 
 - **What a mistake costs** (lab, flag `mistakes-rule`): while playing, one line under the title says it, from this game's `errores` text; see [cup.md](cup.md#reglas).
