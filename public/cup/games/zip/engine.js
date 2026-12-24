@@ -48,47 +48,71 @@ function caminoAlAzar(a, n) {
 }
 
 /**
- * Cuenta caminos válidos hasta `tope`. `numeros` es { casilla: número }. Se poda cuando las
- * casillas libres quedan partidas en dos (no se podrían recorrer todas).
+ * Counts valid paths up to `tope`. `numeros` is { square: number }. The count is exact: the prunings only
+ * drop branches with no solution, so a faster solver never changes a board (every phone in a running
+ * cup must build the same one). Two of them, looked at after every step:
+ * - a free square needs a way in and a way out (the last number, only a way in);
+ * - every free square must still be reachable, and a number opens only once the previous one is reached.
+ * Without them a 7 × 7 could take 4 s on a desktop, and froze a phone in a cup's final.
  */
 export function resolver({ n, numeros, muros }, tope = 2) {
-  const bloq = bloqueos(muros);
+  const total = n * n, bloq = bloqueos(muros);
   // Each square's open neighbours, worked out once: the search asks them millions of times
-  const ady = Array.from({ length: n * n }, (_, i) => vecinos(n, i, bloq));
-  const porNumero = {};
-  for (const [i, k] of Object.entries(numeros)) porNumero[k] = Number(i);
-  const ultimo = Math.max(...Object.values(numeros));
-  const inicio = porNumero[1];
-  const visto = new Uint8Array(n * n);
-  let cuantas = 0;
-  const conexo = (desde, libres) => {
-    // ¿Las libres son alcanzables desde la cabeza del camino?
-    const pila = [desde], ok = new Uint8Array(n * n); ok[desde] = 1;
-    let vistas = 0;
-    while (pila.length) {
-      const x = pila.pop();
-      for (const y of ady[x]) if (!visto[y] && !ok[y]) { ok[y] = 1; vistas++; pila.push(y); }
+  const ady = Array.from({ length: total }, (_, i) => vecinos(n, i, bloq));
+  const numero = new Uint8Array(total), donde = [];
+  for (const [i, k] of Object.entries(numeros)) { numero[i] = k; donde[k] = Number(i); }
+  const ultimo = Math.max(...Object.values(numeros)), final = donde[ultimo];
+  const visto = new Uint8Array(total), marca = new Uint32Array(total), pila = new Int32Array(total), espera = new Uint32Array(ultimo + 2);
+  let cuantas = 0, vuelta = 0;
+  const alcanza = (desde, libres, siguiente) => {
+    vuelta++;
+    let alto = 0, vistas = 0, abre = siguiente;
+    const entra = y => { marca[y] = vuelta; vistas++; if (y !== final) pila[alto++] = y; };
+    marca[desde] = vuelta; pila[alto++] = desde;
+    // A number met before its turn waits in `espera` until the previous one is reached
+    while (alto) {
+      const x = pila[--alto];
+      for (const y of ady[x]) {
+        if (visto[y] || marca[y] === vuelta) continue;
+        const k = numero[y];
+        if (!k) { entra(y); continue; }
+        espera[k] = vuelta;
+        while (espera[abre] === vuelta) entra(donde[abre++]);
+      }
     }
     return vistas === libres;
   };
+  /** The squares the line just left behind (next to `antes`) still have a way in and a way out from `cabeza`. */
+  const conSalida = (antes, cabeza) => {
+    for (const x of ady[antes]) {
+      if (visto[x]) continue;
+      let salidas = 0;
+      for (const y of ady[x]) if (!visto[y] || y === cabeza) salidas++;
+      if (salidas < (x === final ? 1 : 2)) return false;
+    }
+    return true;
+  };
   const paso = (i, largo, siguiente) => {
-    if (cuantas >= tope) return;
-    if (largo === n * n) { if (siguiente > ultimo) cuantas++; return; }
+    resolver.steps++;
+    if (largo === total) { if (siguiente > ultimo) cuantas++; return; }
     if (siguiente > ultimo) return;   // el último número cierra el trazo: no se sigue después
-    if (!conexo(i, n * n - largo)) return;
+    if (!alcanza(i, total - largo, siguiente)) return;
     for (const j of ady[i]) {
       if (visto[j]) continue;
-      const k = numeros[j];
-      if (k !== undefined && k !== siguiente) continue;
+      const k = numero[j];
+      if (k && k !== siguiente) continue;
       visto[j] = 1;
-      paso(j, largo + 1, k !== undefined ? siguiente + 1 : siguiente);
+      if (conSalida(i, j)) paso(j, largo + 1, k ? siguiente + 1 : siguiente);
       visto[j] = 0;
+      if (cuantas >= tope) return;
     }
   };
-  visto[inicio] = 1;
-  paso(inicio, 1, 2);
+  visto[donde[1]] = 1;
+  paso(donde[1], 1, 2);
   return cuantas;
 }
+/** Steps searched since the page opened: how the tests bound a board's cost without a stopwatch. */
+resolver.steps = 0;
 
 /**
  * Hard mode: `cuantos` of the edges the solution does not use become walls. The walls
