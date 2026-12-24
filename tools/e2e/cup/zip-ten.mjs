@@ -44,6 +44,26 @@ try {
   const result = await ev(`document.querySelector('.screen.active')?.textContent || ''`);
   ok(/100/.test(result), 'Zip: the result gives 100 points for the ten levels');
   await b.shot('zip-ten-result');
+
+  // The board that froze a phone in a cup's final (2026-12-24): resumed at level 9, with a phone's CPU,
+  // while level 10 is built behind. The screen keeps answering, and what is saved carries the time spent
+  await b.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  const phone = await ev(`(async()=>{
+    const ui=await import('/cup/games/zip/ui.js'),{LOCALES}=await import('/cup/rules.js'),{el}=await import('/assets/js/ui.js');
+    const box=document.createElement('div');document.querySelector('.screen.active').replaceChildren(box);
+    let saved=null,last=performance.now(),gap=0;
+    const beat=setInterval(()=>{const n=performance.now();gap=Math.max(gap,n-last);last=n;},10);
+    const quiet=new Proxy({},{get:()=>()=>{}});
+    ui.montar(box,{T:LOCALES.es,fmt:(t,v)=>t.replace(/\\{(\\w+)\\}/g,(_,k)=>v[k]),el,SFX:quiet,vibrate(){},p:{codigo:'GEGKC',dia:14},
+      jugadas:{hechos:8,trazo:[],usado:20000,ultimo:20000},guardar(j){saved=j},terminar(){}});
+    await new Promise(r=>setTimeout(r,1500));
+    box.querySelector('.zc.num[data-i="33"]').dispatchEvent(new MouseEvent('click',{bubbles:true,detail:0}));
+    const on=box.querySelector('.zc[data-i="33"]').classList.contains('on');clearInterval(beat);
+    return JSON.stringify({gap:Math.round(gap),on,used:saved?.usado,clock:box.querySelector('.zip-reloj').textContent})})()`).then(JSON.parse);
+  await b.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  ok(phone.gap < 1500, `Zip: building level 10 behind never freezes a phone (longest stop ${phone.gap} ms)`);
+  ok(phone.on, 'Zip: the 1 answers the tap');
+  ok(phone.used >= 21000, `Zip: a save carries the time spent, so a reload does not give the minutes back (${phone.used} ms)`);
 } finally {
   await b.close();
 }

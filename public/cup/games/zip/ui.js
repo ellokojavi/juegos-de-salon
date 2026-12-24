@@ -60,8 +60,10 @@ export function montar(raiz, ctx) {
   let dibujando = false;
   let reloj = null;
   let terminado = false;
-  const guardar = () => ctx.guardar({ ...J, trazo: J.trazo.slice() });
   const usado = () => J.usado + (desde === null ? 0 : Date.now() - desde);
+  // Every save carries the time spent so far: a page that dies with no `visibilitychange` (a crash, a
+  // reload while it hangs) used to come back with the three minutes whole
+  const guardar = () => ctx.guardar({ ...J, usado: usado(), trazo: J.trazo.slice() });
 
   raiz.innerHTML = '';
   const caja = el('div', { class: 'stack zip-juego' });

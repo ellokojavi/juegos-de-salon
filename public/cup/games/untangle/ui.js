@@ -79,8 +79,9 @@ export function montar(raiz, ctx) {
   let vilo = null;            // { v, dx, dy, id }: el nudo que se arrastra y desde dónde se tomó
   let reloj = null;
   let terminado = false, cambiando = false;
-  const guardar = () => ctx.guardar({ ...J, pos: J.pos ? J.pos.map(q => q.slice()) : null });
   const usado = () => J.usado + (desde === null ? 0 : Date.now() - desde);
+  // Every save carries the time spent so far, as in Zip: a page that dies hidden from us keeps its clock
+  const guardar = () => ctx.guardar({ ...J, usado: usado(), pos: J.pos ? J.pos.map(q => q.slice()) : null });
 
   raiz.innerHTML = '';
   const caja = el('div', { class: 'stack des-juego' });
