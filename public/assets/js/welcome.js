@@ -48,7 +48,7 @@ export const TEXT = {
     headline: n => [`Más de ${n}`, 'juegos', 'para elegir'],
     points: n => [['🎮', `Más de ${n}`, 'juegos distintos'], ['⏱', 'Pocos minutos', 'por partida'], ['👥', 'Solo o con amigos', 'en un celular o en varios'], ['🎁', 'Gratis', 'sin instalar y sin cuenta']],
     start: 'Ver los juegos', skip: 'Ahora no',
-    find: 'Encuentra tu juego', all: 'Todos', kinds: 'Cómo elegir', games: 'Juegos',
+    find: 'Encuentra tu juego', swipe: 'Desliza y elige. Gratis y sin cuenta.', all: 'Todos', kinds: 'Cómo elegir', games: 'Juegos',
     play: 'Jugar', browse: 'Prefiero mirar todos', close: 'Cerrar', minutes: m => `${m} min`,
   },
   en: {
@@ -57,7 +57,7 @@ export const TEXT = {
     headline: n => [`More than ${n}`, 'games', 'to choose from'],
     points: n => [['🎮', `More than ${n}`, 'different games'], ['⏱', 'A few minutes', 'per game'], ['👥', 'Alone or with friends', 'on one phone or several'], ['🎁', 'Free', 'no install, no account']],
     start: 'See the games', skip: 'Not now',
-    find: 'Find your game', all: 'All', kinds: 'How to choose', games: 'Games',
+    find: 'Find your game', swipe: 'Swipe and choose. Free, no account.', all: 'All', kinds: 'How to choose', games: 'Games',
     play: 'Play', browse: 'I’d rather see them all', close: 'Close', minutes: m => `${m} min`,
   },
   pt: {
@@ -66,7 +66,7 @@ export const TEXT = {
     headline: n => [`Mais de ${n}`, 'jogos', 'para escolher'],
     points: n => [['🎮', `Mais de ${n}`, 'jogos diferentes'], ['⏱', 'Poucos minutos', 'por partida'], ['👥', 'Sozinho ou com amigos', 'num celular ou em vários'], ['🎁', 'De graça', 'sem instalar e sem conta']],
     start: 'Ver os jogos', skip: 'Agora não',
-    find: 'Encontre seu jogo', all: 'Todos', kinds: 'Como escolher', games: 'Jogos',
+    find: 'Encontre seu jogo', swipe: 'Deslize e escolha. De graça e sem conta.', all: 'Todos', kinds: 'Como escolher', games: 'Jogos',
     play: 'Jogar', browse: 'Prefiro ver todos', close: 'Fechar', minutes: m => `${m} min`,
   },
 };
@@ -127,11 +127,15 @@ export function helloWindow({ lang = 'es', count, look = POINT_LOOK, onStart, on
     el('button', { type: 'button', class: 'splash-luego', onClick: onSkip }, T.skip));
 }
 
+/** The game a newcomer sees first when the welcome opens on the games (the owner, 2026-12-24): one look says how it is played. */
+export const FIRST_GAME = 'aletazo';
+
 /** A clip wider than this is shown whole, with bands, not cropped to the card's square: its action runs side to side. */
 const WIDE = 1.25;
 
 /**
- * Opens the welcome over the page, once its styles are in. `intro: false` opens on the games. Resolves
+ * Opens the welcome over the page, once its styles are in. `intro: false` opens on the games, which then say what the
+ * site is themselves, with FIRST_GAME in front (flag `welcome-direct`, lab: #seccion-welcome-direct). Resolves
  * 'play' (a card's Play), 'dice' (the dice was thrown and the game opens by itself) or 'close'. `record` counts it for
  * the panel's 📣 Campaigns as the campaign `welcome` (shown, reach, play, close; start and finish of the game it opens):
  * only a newcomer's real welcome, never `?welcome` nor the lab.
@@ -167,6 +171,7 @@ export async function showWelcome({ lang = 'es', intro = true, record = false, b
   const offered = ALL_GAMES.filter(g => g.available && !g.oculto && !g.labs && !g.bodega);
   // Every game once, in the home page's order of rows; each row's games for its chip
   const cards = rows.flatMap(r => r.games);
+  if (!intro) cards.sort((a, b) => (b.id === FIRST_GAME) - (a.id === FIRST_GAME));
 
   // The open New Year's cup, while it can be joined (open-cup.js, flag open-cup-invite); a slow answer never holds the welcome back.
   // lab: #seccion-open-cup-invite
@@ -180,7 +185,7 @@ export async function showWelcome({ lang = 'es', intro = true, record = false, b
       // and where: on the introduction (`skip`) or on the games (`leave`, with how many cards were looked at)
       if (how === 'play') { track?.count(['play']); track?.via(); }
       else if (how === 'close') { track?.count(['close']); track?.own(onIntro ? ['skip'] : ['leave', lookBand(looked.size)]); }
-      leaveIntro();
+      if (intro) leaveIntro(); else track?.dwell(Date.now() - opened);
       removeEventListener('keydown', keys);
       watch?.disconnect();
       layer.classList.add('sale');
@@ -268,15 +273,18 @@ export async function showWelcome({ lang = 'es', intro = true, record = false, b
         for (const v of row.querySelectorAll('video')) v.pause();
         // The game is drawn here, not inside the dice, so the count can name it
         const elegido = pool[Math.floor(Math.random() * pool.length)];
+        if (!intro) track?.dwell(Date.now() - opened);
         track?.count(['play']); track?.via(); track?.own(['dice', lookBand(looked.size)], { game: elegido.id });
         tirar(pool, { lang, base, T: AZAR[lang] || AZAR.es, elegido });
         done('dice');
       } }, el('span', { 'aria-hidden': 'true' }, '🎲'), ` ${(AZAR[lang] || AZAR.es).boton}`);
-      const box = el('section', { class: 'vitrina', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'vitrina-title', tabindex: '-1', lang },
+      const box = el('section', { class: `vitrina${intro ? '' : ' vitrina--directa'}`, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'vitrina-title', tabindex: '-1', lang },
         Object.assign(x(), { className: 'splash-x vitrina-x' }),
-        el('h2', { class: 'splash-titulo vitrina-titulo', id: 'vitrina-title' }, T.find),
+        el('h2', { class: 'splash-titulo vitrina-titulo', id: 'vitrina-title' }, intro ? T.find : T.title.replace('\n', ' ')),
+        !intro && el('p', { class: 'splash-lead vitrina-lead' }, T.swipe),
         bar, row, count, dice,
-        el('button', { type: 'button', class: 'splash-luego', onClick: () => close('close') }, T.browse));
+        // The open cup's line takes the place of the link: the ✕ closes too, and a short phone has no room for both
+        !intro && openLine ? openLine : el('button', { type: 'button', class: 'splash-luego', onClick: () => close('close') }, T.browse));
       // A tap on the empty room around the cards closes it too, as a tap outside a window does
       box.addEventListener('click', e => { if (e.target === box) close('close'); });
       layer.classList.add('vitrina-capa');

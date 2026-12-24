@@ -60,6 +60,24 @@ await b.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: person.id
 // `?welcome`: on demand, on a phone that already was
 await b.go(`${SITE}/?welcome`, 800);
 ok(await b.until(open, 8000), '`?welcome` shows it on a phone that was already here');
+// Straight on the games (flag welcome-direct): a first visit opens on the row, Aletazo in front and playing, with what the
+// site is in the title; everything fits the shortest phones, and closing it counts nobody as having read an introduction
+b.flags({ welcome: 'all', 'welcome-direct': 'all' });
+const again = await b.send('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false })` });
+await ev(`localStorage.clear(); sessionStorage.clear(); 1`);
+await b.go(`${SITE}/`, 800);
+ok(await b.until(`document.querySelector('.vitrina--directa .vitrina-carta.activa')?.dataset.game === 'aletazo'`, 10000), 'welcome-direct: a first visit opens on the games, Aletazo in front');
+ok(await ev(`!document.querySelector('.welcome') && document.getElementById('vitrina-title').textContent === 'Bienvenido a Juegos de Salón'`), 'no introduction before: the title says where they are');
+ok(await b.until(`document.querySelector('.vitrina-carta.activa video')?.currentTime > 0.2`, 8000), 'and its clip plays');
+await b.shot('home-welcome-direct');
+await b.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: again.identifier });
+for (const [width, height] of [[390, 664], [320, 568]]) for (const lang of ['es', 'en', 'pt']) {
+  await b.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true });
+  await b.go(`${SITE}/?welcome&lang=${lang}`, 800);
+  await b.until(`!!document.querySelector('.vitrina--directa .activa')`, 8000);
+  await b.settle();
+  ok(await ev(`(() => { const v = document.querySelector('.vitrina--directa'), r = s => v.querySelector(s).getBoundingClientRect(); return r('h2').top >= 0 && r('.vitrina-azar').bottom <= innerHeight && r('h2').right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; })()`), `${width}×${height} ${lang}: from the title to 🎲, all in sight`);
+}
 ok(!b.errors.length, `no console errors${b.errors.length ? `: ${b.errors.slice(0, 3).join(' | ')}` : ''}`);
 b.close();
 console.log(failures ? `\n✗ ${failures} failed` : '\n✓ home welcome');

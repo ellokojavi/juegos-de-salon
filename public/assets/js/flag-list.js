@@ -4,6 +4,7 @@
  * end-to-end scripts of every page (D-515). A new flag is a row here and its card in /labs/.
  */
 export const FLAGS = {
+  'welcome-direct': '👋 First visit: the welcome opens on the games, Aletazo first, with what the site is in its title and one line; no introduction to read before',
   'clear-board': '🧹 While a game is played, the snow and the coloured dots stop behind the board; they come back with the result',
   'next-game-card': '🎮 Under a result, for a phone that finished fewer than three different games: one more game to try, with a clip of it being played behind the words, under Uno al día\'s ticket',
   'tester-note': '📝 The «T» tab: «Nota de prueba» takes a picture of the screen, lets the tester mark an area and write one line, and sends it with the page\'s state for a session to act on (tools/agents/tester-notes.mjs)',
