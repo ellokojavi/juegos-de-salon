@@ -103,14 +103,19 @@ export const ESCENAS = {
   // El último día, con gente que todavía no juega la final: el admin puede terminarla antes (D-161)
   'final-admin': { inicio: 6, jugadores: 5, jugaron: 6, yo: 'cata01', pantalla: 'admin' },
   podium: { inicio: 7, jugadores: 5, jugaron: 7, yo: 'javi02', pantalla: 'tablero' },
-  // The finished cup seen by its admin (#1165): «Otra copa con este grupo» under the podium
+  // The finished cup seen by its admin (#1165), who sees what any player sees (D-654)
   'podium-admin': { inicio: 7, jugadores: 5, jugaron: 7, yo: 'cata01', pantalla: 'tablero' },
+  // The same podium once Cata set up the group's next cup and two more joined (D-654): `next` is that cup's scene
+  'podium-next': { inicio: 7, jugadores: 5, jugaron: 7, yo: 'javi02', pantalla: 'tablero', next: 'next' },
+  next: { inicio: -1, jugadores: 3, jugaron: 0, yo: null, pantalla: 'entrar', sin: 'javi02' },
   // La máxima densidad del gráfico y de la imagen que se comparte (D-141): 7 días, 10 jugadores
   full: { inicio: 7, jugadores: 10, jugaron: 7, yo: 'javi02', pantalla: 'tablero', faltas: true },
   // The most players a cup takes (20), three days played
   crowd: { inicio: 4, jugadores: 20, jugaron: 4, yo: 'javi02', pantalla: 'tablero', fuerza: CROWD },
   // The open New Year's cup (presets.js) with 45 strangers, on its second day (seen with the page's clock on 2026-12-30)
   open: { inicio: 1, jugadores: 45, jugaron: 1, yo: 'javi02', pantalla: 'tablero', cal: ['aletazo', 'tango', 'stick'], alias: 'new-year', alDia: true },
+  // Its podium, the day after the last one
+  'podium-open': { inicio: 4, jugadores: 45, jugaron: 3, yo: 'javi02', pantalla: 'tablero', cal: ['aletazo', 'tango', 'stick'], alias: 'new-year' },
   'open-full': { inicio: -3, jugadores: 45, jugaron: 0, yo: null, pantalla: 'entrar', cal: ['aletazo', 'tango', 'stick'], alias: 'new-year', llena: true },
   'open-guest': { inicio: -3, jugadores: 24, jugaron: 0, yo: null, pantalla: 'entrar', cal: ['aletazo', 'tango', 'stick'], alias: 'new-year' },
   // The longest cup (14 days) with 20 players, eight days played: the table's day blocks at their widest
@@ -161,6 +166,12 @@ export function sembrar(nombre, { now, uid, copa = null }) {
     let code = codigoAlAzar();
     while (db[code]) code = codigoAlAzar();
     db[code] = L;
+    if (e.next) {
+      let after = codigoAlAzar();
+      while (db[after]) after = codigoAlAzar();
+      db[after] = escena(e.next, { now, uid }).L;
+      L.next = { code: after, by: 'cata01', at: now };
+    }
     localStorage.setItem(KEY, JSON.stringify(db));
     return { code, pid: e.yo, pantalla: e.pantalla, recien: !!e.recien, nombre: e.yo ? L.players[e.yo].name : null, meta };
   } catch (_) { return null; }
@@ -177,7 +188,7 @@ export function escena(nombre, { now, uid = 'demo' }) {
   const inicio = sumarDias(hoy, -e.inicio);
   const meta = nuevaMeta({ nombre: 'Copa de la oficina', dias: e.cal ? e.cal.length : 7, inicio, tz: ZONA, admin: 'cata01', creada: now - (e.inicio + 1) * 86400000, lab: true, cal: e.cal || null, alias: e.alias || null });
   const cal = e.cal || CALENDARIOS[7];
-  const jug = [...JUGADORES.slice(0, e.jugadores), ...(e.llena ? Array.from({ length: 60 - e.jugadores }, (_, i) => ({ pid: `z${String(i + 10)}abc`, name: `Extra ${i + 1}` })) : [])];
+  const jug = [...JUGADORES.filter(j => j.pid !== e.sin).slice(0, e.jugadores), ...(e.llena ? Array.from({ length: 60 - e.jugadores }, (_, i) => ({ pid: `z${String(i + 10)}abc`, name: `Extra ${i + 1}` })) : [])];
   const L = { meta, players: {}, started: {}, results: {}, wild: {}, _keys: {}, _seats: {} };
   jug.forEach((j, i) => {
     L.players[j.pid] = { name: j.name, at: meta.createdAt + i * 60000 };

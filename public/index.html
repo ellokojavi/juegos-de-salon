@@ -870,7 +870,8 @@
         m.decorateCupCard(copa, { lang, wait, context, play });
         // The open New Year's cup on the card, for whoever is not in it (flag open-cup-invite). lab: #seccion-open-cup-invite
         const open = () => import('./assets/js/open-cup.js').then(o => o.inviteCard(copa, { lang })).then(on => on && uadListo.then(guardarFoto)).catch(() => {});
-        open();
+        // First the next cup of a group this phone just played with (D-654); only without one, the open cup
+        import('./assets/js/next-cup.js').then(n => n.nextCupCard(copa, { lang })).catch(() => false).then(on => (on ? uadListo.then(guardarFoto) : open()));
         // The copy the next visit draws (D-435) is the card as decorated, not as it was before
         uadListo.then(guardarFoto);
         // ▶ Jugar hoy only for a day the server does not have played (another phone, a late read)

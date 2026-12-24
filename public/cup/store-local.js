@@ -102,10 +102,16 @@ export function createLocalStore({ uid = null, pausa = 5000, esperar = ms => new
 
     async existe(code) { return !!leerTodo()[code]; },
 
-    async crear(code, meta, { pid, name, at, pinHash, co = '' }) {
+    async crear(code, meta, { pid, name, at, pinHash, co = '', follows = null }) {
       return cambiar(db => {
         if (!esCodigo(code)) throw falla('codigo');
         if (db[code]) throw falla('ocupado');
+        // The cup it comes after (D-654), as the rules: over, by one of its players, with no other next cup still on
+        const old = follows && db[follows.code], over = L => !L || now() >= conCierre(L).meta.end;
+        if (follows) {
+          if (!old || !over(old) || !sentado(old, follows.by) || (old.next && !over(db[old.next.code]))) throw falla('permiso');
+          old.next = { code, by: follows.by, at: now() };
+        }
         // El link propio: tomado si apunta a otra copa y no venció (D-121)
         if (meta.alias) {
           const al = leerAlias();

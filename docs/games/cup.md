@@ -12,7 +12,7 @@ de construcción, se discutió en el documento *La Copa — requisitos del torne
 
 - **Estado:** en el menú desde v0.83.0 (D-175). `/labs/` ya no tiene nada de La Copa salvo El caso,
   que todavía no entra al pozo (D-262). Since D-498, La Copa's improvements on trial do sit there as cards
-  behind a flag (`copa-crear`, `cup-again`, `cup-podium-early`…), each described in its bullet or row below.
+  behind a flag (`copa-crear`, `cup-podium-early`…), each described in its bullet or row below.
 - **URL:** `/cup/` (portada) · `/cup/?K7Q2X` (una copa) · `/cup/?three` (ofrece la Copa de 3 días
   en la pantalla de antes, D-100, D-262, D-437) · `/cup/?new-year` (the open New Year's cup, below) · `/cup/?create=<id>` (the create screen filled from a preset, below) · `?test` (almacén local y reloj adelantable, sin
   Firebase) · `/cup/?K7Q2X&day=3` (abre el día 3 listo para empezar, si se puede jugar; lo usan
@@ -40,14 +40,18 @@ de construcción, se discutió en el documento *La Copa — requisitos del torne
   13 games to change, move or pick the version of a day, Ahora/Mañana with their weekday in the cup's zone (renamed when the zone or the audience changes, #1187), the PIN once with 👁, and the language, audience and
   link folded in "More options"; the length (3 or 7 days) goes next to when it starts (D-437). The test store shows it only with `&lab` (`tools/e2e/cup/create-week.mjs`).
 
-- **Another cup with the same group** (#1165, lab, flag `cup-again`): under a finished cup's podium the admin, and only the admin, sees
-  **🏆 Otra copa con este grupo** (after Compartir el resumen, before the way out). It opens the create screen filled from that
-  cup (`crearCopa({ desde: meta, quien })` in `create.js`): the name, the days and the 🏁 final (`modo.poner`), the language, the
-  audience, the zone when it was not the one the audience or the phone suggests, the admin's name, **Mañana** as the start so the group
-  gets the link today, and **new games** drawn as always (a week when the cup is one); the link is not repeated. A note on top (`#crear-desde`, `againNote`)
-  says it comes from «that cup» and asks to check it: nothing is created until Crear la copa, which lands on Administrar with the
-  invite. A cup the admin ended early (D-161) shows its podium too, so it offers it as well. The screen of before (the test store without `&lab`) comes filled too, with the 7-day cup. Demo `podium-admin`
-  (the podium seen by the admin) and `tools/e2e/cup/again.mjs`.
+- **The group's next cup** (D-654; #1165): under a finished cup's podium **any of its players**, not only the admin, sees «🏆 Armar la
+  próxima copa». The create screen comes filled from that cup: its name, the same days and Grand Final, a new week of games, language,
+  audience, the zone when it was not the one the audience or the phone suggests, their name, **Mañana** as the start so the group
+  gets the link today. The link is not repeated (the old cup keeps it) and a note on top asks to check it: nothing is created until
+  Crear la copa, which lands on Administrar with the invite; whoever creates it is its admin. The finished cup keeps which one it is
+  (`torneos/<code>/next`, written once with the new cup, [firebase/README.md](../../firebase/README.md)), so from then on everyone else
+  finds its ticket under the podium in place of the button, on La Copa's card on the home page and at its entrance (`/cup/`), while they can still join and for
+  14 days after their cup ended (`public/assets/js/next-cup.js`). The join screen tells them it follows the cup they played and has their
+  name typed; Administrar tells its creator that the group finds it too. A next cup that is deleted or over gives the button back, and whoever
+  was creating a second one is taken to the first. Nobody is signed up without tapping Entrar. In the open cup, whose players do not
+  know each other, the button is «🏆 Armar una copa con mis amigos», from scratch. A cup the admin ended early (D-161) shows its podium
+  too, so it has it as well. Demos `podium`, `podium-next`, `podium-open`; `tools/e2e/cup/again.mjs`, `tools/e2e/home/next-cup.mjs`.
 - **A cup ready to create from a link:** `/cup/?create=<id>` opens the create screen filled in from `public/cup/presets.js` (name, first day, length, games) with a note on top; the admin adds a name and a PIN, and can change anything. Past its first day the link opens the entrance. First: `new-year`, December 29 to 31 ([its campaign](../../marketing/new-year-cup/README.md)). `tools/e2e/cup/preset.mjs`.
 - **An open cup** (`openCup(meta)` in `presets.js`; first, `/cup/?new-year`, December 29 to 31, 2026): one cup for people who do not know each other. Up to 60 players (`capOf`), its own points by place, 50-45-41-38-36 and one less a place down to 1 (`pointsOf`), no comments (D-562), no «Al descenso», a count instead of the names of who played, and the join screen says everyone will see your name. Told by its link and first day, so nothing new is stored. In every big cup the player's own row stays in sight when the table is folded. Whoever comes to the site while it can be joined is invited in five places (`assets/js/open-cup.js`, flag `open-cup-invite`; [the campaign](../../marketing/new-year-cup/README.md#outreach)). Its champion wins a prize (`assets/js/cup-prize.js`, flag `year-cup-prize`): a gold achievement only that cup gives, «Campeón de Año Nuevo», and the window that hands it over, once, on the home page in place of the recap or on the podium. A shared 1st place gives it to each. Preview: `/?recap=prize-demo`.
 - **A stuck connection** does not leave «…» forever: opening a cup (and by alias) waits 10 s on Firebase (`ESPERA_MAX_MS` in `game.js`) and then shows the offline error with Try again; a late answer still draws the cup. If the page's modules never started, `assets/js/stall-guard.js` (also on `/today/`) shows the same way out after 10 s.
@@ -193,7 +197,7 @@ Recién creada, la copa abre en **Administrar** con una guía para invitar (D-11
 comparte los mensajes, **cierra o reabre la inscripción** y **mueve el inicio a hoy o mañana**
 mientras nadie haya jugado. `?test&demo=<escena>` abre una copa de ejemplo en cualquier
 punto (`public/cup/demo.js`: `new`, `guest`, `waiting`, `not-started`, `player`, `admin`, `final`,
-`final-admin`, `podium`, `podium-admin` (the finished cup seen by its admin, #1165), `full`, `out` and `risk` for D-347, `last-day` for D-444 (day 6 not played, the wildcard unused: its notice), `last-day-three` (the same in a 3-day cup without a final, D-438), `played` (whoever looks already played today's day) and `decided` (the last day with the first three places beyond reach, for the lab flag `cup-podium-early`); `long` (a 14-day cup of seven on its last day, thirteen days seen: the position chart's axis runs to the last day seen, not the cup's last, and names every other day plus the first and the last, so the labels never touch); los nombres en español de antes de D-266 se leen igual); el laboratorio ya no las ofrece, pero las usan las pruebas y las capturas (D-262). Exception: `resumed` (D-433), a day started 4 minutes ago on another phone, opens with `?test&demo=resumed`, linked from its card `#seccion-copa-reloj` in La Bodega (🚀 Lanzado).
+`final-admin`, `podium`, `podium-admin` (the finished cup seen by its admin), `podium-next` (the next cup already set up, D-654), `podium-open` (the open cup's, seen from January 2, 2027), `full`, `out` and `risk` for D-347, `last-day` for D-444 (day 6 not played, the wildcard unused: its notice), `last-day-three` (the same in a 3-day cup without a final, D-438), `played` (whoever looks already played today's day) and `decided` (the last day with the first three places beyond reach, for the lab flag `cup-podium-early`); `long` (a 14-day cup of seven on its last day, thirteen days seen: the position chart's axis runs to the last day seen, not the cup's last, and names every other day plus the first and the last, so the labels never touch); los nombres en español de antes de D-266 se leen igual); el laboratorio ya no las ofrece, pero las usan las pruebas y las capturas (D-262). Exception: `resumed` (D-433), a day started 4 minutes ago on another phone, opens with `?test&demo=resumed`, linked from its card `#seccion-copa-reloj` in La Bodega (🚀 Lanzado).
 
 Al tocar Empezar, una **cuenta de 3 a 1** y "¡A jugar!" (D-105; la capa es
 `assets/js/cuenta-regresiva.js`, con sus estilos `.cuenta` en `assets/css/base.css`): recién ahí aparece el tablero, y

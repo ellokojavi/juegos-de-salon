@@ -76,7 +76,8 @@ export function createFirebaseStore() {
       return (await withTimeout(get(ref(db, `torneos/${code}/meta/v`)), OP_MS)).exists();
     },
 
-    async crear(code, meta, { pid, name, at, pinHash, co = '' }) {
+    /** `follows`: the finished cup this one comes after and who sets it up, `{ code, by }` (D-654): in the same write, so two never follow one. */
+    async crear(code, meta, { pid, name, at, pinHash, co = '', follows = null }) {
       const uid = await listo();
       await escribir({
         [`torneos/${code}/meta`]: { ...meta, createdAt: serverTimestamp() },
@@ -86,6 +87,7 @@ export function createFirebaseStore() {
         [`torneoSeats/${code}/${pid}/${uid}`]: pinHash,
         // El link propio, en la misma escritura: si otro lo tomó justo antes, no se crea nada (D-121)
         ...(meta.alias ? { [`torneoAlias/${meta.alias}`]: { code, hasta: aliasHasta(meta) } } : {}),
+        ...(follows ? { [`torneos/${follows.code}/next`]: { code, by: follows.by, at: serverTimestamp() } } : {}),
       }, meta.alias ? 'alias' : 'ocupado');
     },
 

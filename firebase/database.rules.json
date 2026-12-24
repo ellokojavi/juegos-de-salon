@@ -991,6 +991,22 @@
           ".write": "auth != null && $code.matches(/^[A-HJ-NP-Z]{5}$/) && !data.exists() && root.child('torneoSeats/' + $code + '/' + root.child('torneos/' + $code + '/meta/admin').val() + '/' + auth.uid).exists() && now >= root.child('torneos/' + $code + '/meta/win/1/a').val() && now < root.child('torneos/' + $code + '/meta/end').val()",
           ".validate": "newData.isNumber() && newData.val() <= now + 60000 && newData.val() > now - 60000"
         },
+        "next": {
+          ".write": "auth != null && $code.matches(/^[A-HJ-NP-Z]{5}$/) && newData.exists() && root.child('torneoSeats/' + $code + '/' + newData.child('by').val() + '/' + auth.uid).exists() && root.child('torneos/' + $code + '/players/' + newData.child('by').val() + '/out').val() != true && (now >= root.child('torneos/' + $code + '/meta/end').val() || root.child('torneos/' + $code + '/fin').exists()) && (!data.exists() || !root.child('torneos/' + data.child('code').val() + '/meta').exists() || now >= root.child('torneos/' + data.child('code').val() + '/meta/end').val() || root.child('torneos/' + data.child('code').val() + '/fin').exists())",
+          ".validate": "newData.hasChildren(['code', 'by', 'at']) && newData.child('code').val() != $code && !root.child('torneos/' + newData.child('code').val() + '/meta').exists() && newData.parent().parent().child(newData.child('code').val() + '/meta').exists()",
+          "code": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-HJ-NP-Z]{5}$/)"
+          },
+          "by": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{6}$/) && root.child('torneos/' + $code + '/players/' + newData.val()).exists()"
+          },
+          "at": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 60000 && newData.val() > now - 60000"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
         "$other": {
           ".validate": false
         }

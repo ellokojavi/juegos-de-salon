@@ -2,6 +2,7 @@
  * La Copa — the create-a-Cup screen, loaded the first time it opens (#860).
  * Everything else it needs from game.js comes in `c`, the screen's context.
  */
+import { TEXT, nextState } from '../assets/js/next-cup.js';
 import { gameIcon, withIcon, textWithIcon } from '../assets/js/game-icon.js';
 import { $, el, vibrate } from '../assets/js/ui.js';
 import { ZONA, DIAS_MIN, DIAS_MAX, FINAL_DESDE, FINAL_RONDAS, COPA_MAX, ESTILOS_SEMANA, MAX_DIAS_INICIO, POZO_ABIERTO as POZO, refreshPool, TRIO_SEP, VARIANTES, aliasLimpio, calendario, calendarioAlAzar, codigoAlAzar, diaDeCal, entradaCal, esAlias, esPin, fechaEn, findeAbierto, findeAlAzar, fuera, hashPin, limpiarNombre, newRulesOn, nuevaMeta, pidAlAzar, semanaAlAzar, sumarDias, tieneFinal, zonaDeIdioma, publicoDelHuso } from './engine.js';
@@ -16,12 +17,12 @@ import { leerYo } from '../assets/js/jugador.js';
 import { param, tiene } from '../assets/js/parametros.js';
 
 let c;   // the context, kept for what may need game.js live
-let G, JUEGOS_COPA, LABS, LANG, LOCALE, PRUEBA, RESERVADAS, T, TRES, abrirCopa, abrirStore, admin, avisoError, campo, campoFecha, campoPin, camposPin, cuenta, entrarComoJugador, errorDe, fechaLarga, fmt, memorial, miPais, mostrar, opciones, opcionesVariante, pinAlAzar, poner, portada, sinPinDeCopa, zonaTexto;
+let G, JUEGOS_COPA, LABS, LANG, LOCALE, PRUEBA, RESERVADAS, T, TRES, abrirCopa, abrirStore, admin, avisoError, campo, campoFecha, campoPin, camposPin, cuenta, entrarComoJugador, errorDe, fechaLarga, fmt, memorial, miPais, mostrar, opciones, opcionesVariante, pinAlAzar, poner, portada, sinPinDeCopa, toast, zonaTexto;
 
 /** Draws it; `ctx` is game.js's context (its `let`s are read live). */
 export function crearCopa(ctx, ...args) {
   c = ctx;
-  ({ G, JUEGOS_COPA, LABS, LANG, LOCALE, PRUEBA, RESERVADAS, T, TRES, abrirCopa, abrirStore, admin, avisoError, campo, campoFecha, campoPin, camposPin, cuenta, entrarComoJugador, errorDe, fechaLarga, fmt, memorial, miPais, mostrar, opciones, opcionesVariante, pinAlAzar, poner, portada, sinPinDeCopa, zonaTexto } = ctx);
+  ({ G, JUEGOS_COPA, LABS, LANG, LOCALE, PRUEBA, RESERVADAS, T, TRES, abrirCopa, abrirStore, admin, avisoError, campo, campoFecha, campoPin, camposPin, cuenta, entrarComoJugador, errorDe, fechaLarga, fmt, memorial, miPais, mostrar, opciones, opcionesVariante, pinAlAzar, poner, portada, sinPinDeCopa, toast, zonaTexto } = ctx);
   return pantallaCrearCopa(...args);
 }
 
@@ -419,13 +420,24 @@ const ZONA_PUBLICO = { cl: 'America/Santiago', br: 'America/Sao_Paulo' };
 const BANDERA_PUBLICO = { cl: '🇨🇱', br: '🇧🇷' };
 const zonaDelTelefono = () => { try { const z = Intl.DateTimeFormat().resolvedOptions().timeZone; return z && z.length <= 40 ? z : ZONA; } catch (_) { return ZONA; } };
 
+/** Whether the group already has its next cup: then back to the podium, where it is, saying so. */
+async function nextTaken(st, follows) {
+  const next = (await st.leer(follows.code))?.next;
+  const s = next && nextState({ next, cup: await st.leer(next.code), now: st.now() });
+  if (!s) return false;
+  toast((TEXT[LANG] || TEXT.es).taken);
+  await abrirCopa(follows.code);
+  return true;
+}
+
 /**
- * `desde`: the meta of a finished cup to play again with the same group (#1165, the admin's «Otra copa con
- * este grupo»): the screen comes filled with its name, days, final, language, audience and zone, the
- * admin's name (`quien`), tomorrow as the start and a new week of games, and says so at the top; nothing
- * is created until the admin checks it and taps Crear la copa. The link is not repeated (the old cup keeps it).
+ * `desde`: the meta of a finished cup to play again with the same group (#1165,
+ * D-654, by any of its players): the screen comes filled with its name, days, final, language, audience and zone, the
+ * player's name (`quien`), tomorrow as the start and a new week of games, and says so at the top; nothing
+ * is created until they check it and tap Crear la copa. The link is not repeated (the old cup keeps it).
+ * `follows`: that finished cup and this phone's player in it, `{ code, by }`, so it keeps which one is next (D-654).
  */
-async function pantallaCrearCopa({ nombreInicial = '', desde = null, quien = '', preset = null } = {}) {
+async function pantallaCrearCopa({ nombreInicial = '', desde = null, quien = '', preset = null, follows = null } = {}) {
   // The pool from the flags as they are now, not as this phone last saved them: a launched game is drawn too
   refreshPool(await loadFlags().catch(() => undefined));
   const nuevo = await formularioNuevo();
@@ -600,6 +612,7 @@ async function pantallaCrearCopa({ nombreInicial = '', desde = null, quien = '',
     try {
       const st = await abrirStore();
       await st.listo();
+      if (follows && await nextTaken(st, follows)) return;
       let code = null;
       for (let i = 0; i < 8 && !code; i++) { const c = codigoAlAzar(); if (!(await st.existe(c))) code = c; }
       if (!code) throw Object.assign(new Error('busy'), { code: 'busy' });
@@ -610,13 +623,15 @@ async function pantallaCrearCopa({ nombreInicial = '', desde = null, quien = '',
       const fechaInicio = inicio.valor === 'otra' ? otraFecha.input.value : sumarDias(fechaEn(now, zona), inicio.valor);
       // Las copas del laboratorio (y las de prueba) llevan la marca que deja pasar de día (D-115)
       const meta = nuevaMeta({ nombre: n, dias: diasDe(modo.valor), inicio: fechaInicio, tz: zona, admin: pid, creada: now, lab: LABS || PRUEBA, alias, cal: modo.valor === 'finde' ? finde.cal : juegos.cal, lang: modo.valor === 'finde' ? 'es' : idioma.valor, aud: alcance.valor, newRules: await newRulesOn(flag) });
-      await st.crear(code, meta, { pid, name: quien, at: now, pinHash: await hashPin(code, pid, pinCrear), co: miPais() });
+      await st.crear(code, meta, { pid, name: quien, at: now, pinHash: await hashPin(code, pid, pinCrear), co: miPais(), follows });
       cuenta.nombre.set(quien);
       cuenta.recordar(code, pid, { nombre: quien, copa: n, fin: meta.end });
       entrarComoJugador(quien, pinCrear);
       history.replaceState(null, '', `${location.pathname}?${alias || code}${PRUEBA ? '&test' : ''}`);
-      await abrirCopa(code, { recienCreada: true });
+      await abrirCopa(code, { recienCreada: true, follows });
     } catch (e) {
+      // Refused because someone of the group was faster: their cup, not an error
+      if (follows && await abrirStore().then(st => nextTaken(st, follows)).catch(() => false)) return;
       avisoError(err, errorDe(e));
       boton.disabled = false; boton.textContent = T.createGo;
     }
