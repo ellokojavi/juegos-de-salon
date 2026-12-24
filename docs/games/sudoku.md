@@ -158,15 +158,15 @@ with its link card `assets/og/sudoku.jpg`), La Copa and Uno al día. The id stay
   day before changes). Not in `POZO_FIJO` until the cleanup PR.
 - **The look:** the drawn icon beside the title, under the demo (C-22; it sat over the demo before; where only text fits, #️⃣), the lever, and the
   red-violet page in hard (`body.sd-hard`, following the screen, as Pintaminas' hard).
-- **A small phone** (lab, flag `sudoku-small-phone`, card `#seccion-sudoku-small-phone`; off, nothing changes). A usability
+- **A small phone** (launched 2026-12-10). A usability
   review at 320×568 found the cover's demo board 66 px wide (the short-phone zoom of `cup/style.css` on a 110 px
-  board), its digits unreadable, and the 9×9 board's four buttons below the fold. With the flag:
-  - **The cover** (`.sd-portada--fit`): the demo is never under 132 px by its stylesheet; on a screen up to 600 px
+  board), its digits unreadable, and the 9×9 board's four buttons below the fold. So:
+  - **The cover**: the demo is never under 132 px by its stylesheet; on a screen up to 600 px
     tall the cover is not zoomed and the board is `100svh − 424 px` (144 px at 568), its 9×9 digits a step bigger.
     `cover()` then measures ¡Empezar!: where the cover carries more (Uno al día's note, a cup's day) the board gives
     up only what the button needs to end 8 px above the fold (112 px on `?today` at 320×568), never under the 66 px it
     had (`DEMO_FLOOR`).
-  - **The board** (`.sd-juego--fit`): its side is `100svh` minus what is around it (`--sd-rest`: the page's head,
+  - **The board**: its side is `100svh` minus what is around it (`--sd-rest`: the page's head,
     the 28 px under the board, the pad, the buttons; `--sd-pad` more for the big keys' second row). On a screen up to
     700 px tall the four buttons go in one row, each word under its emoji (52 px tall, armed too) and the pad's keys
     give up their padding (44 px). At 320×568 the 9×9 board is 254 px (27 px cells; 200 px with the big keys) and the
