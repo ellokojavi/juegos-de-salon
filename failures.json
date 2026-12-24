@@ -9601,7 +9601,11 @@
       "error": "",
       "signature": "14fef58185",
       "date": "2026-12-24T14:31:42.876Z",
-      "fix": null,
+      "fix": {
+        "commit": "c6ab5af47a587fd7ca3cd0ac39da056e5d4685ce",
+        "date": "2026-12-24T16:46:32.969Z",
+        "stat": "52 file(s) +662 −85: changelog/clear-board.md, changelog/drift-boxer-engine.md, changelog/next-game-launched.md, changelog/snake-lab.md, docs/DECISIONS.md, …"
+      },
       "flaky": false
     },
     {
@@ -9640,7 +9644,11 @@
       "error": "",
       "signature": "14fef58185",
       "date": "2026-12-24T15:46:25.933Z",
-      "fix": null,
+      "fix": {
+        "commit": "c6ab5af47a587fd7ca3cd0ac39da056e5d4685ce",
+        "date": "2026-12-24T16:46:32.969Z",
+        "stat": "48 file(s) +590 −59: changelog/clear-board.md, changelog/drift-boxer-engine.md, changelog/next-game-launched.md, changelog/snake-lab.md, docs/DECISIONS.md, …"
+      },
       "flaky": false
     },
     {
@@ -9670,7 +9678,11 @@
       "error": "",
       "signature": "14fef58185",
       "date": "2026-12-24T15:56:43.417Z",
-      "fix": null,
+      "fix": {
+        "commit": "c6ab5af47a587fd7ca3cd0ac39da056e5d4685ce",
+        "date": "2026-12-24T16:46:32.969Z",
+        "stat": "42 file(s) +493 −37: changelog/clear-board.md, changelog/drift-boxer-engine.md, changelog/next-game-launched.md, docs/DECISIONS.md, docs/OFFLINE.md, …"
+      },
       "flaky": false
     },
     {
