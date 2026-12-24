@@ -65,6 +65,9 @@
   "next-game-card": {
     "state": "off"
   },
+  "drift-boxer": {
+    "state": "lab"
+  },
   "drift-handfuls": {
     "state": "lab"
   }
