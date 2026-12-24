@@ -34,6 +34,7 @@ export const READ_BY = [
   // No page fetches a game.json: they load its module, manifests/<folder>.js, written from it and changed in the same PR
   // (manifest.test.mjs keeps them equal), which reaches the game's pages and scripts; a new lab game used to run all
   { test: f => /(^|\/)game\.json$/.test(f), scripts: [], why: 'a game\'s facts, read through its module in assets/js/manifests/' },
+  { test: f => /^google[0-9a-f]+\.html$/.test(f), scripts: [], why: 'Google\'s proof that the site is ours (tools/release/search-console.mjs): only Google opens it' },
 ];
 
 /**

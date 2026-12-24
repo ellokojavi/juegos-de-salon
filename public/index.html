@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#150726">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Juegos de Salón 🎲</title>
+  <title>Juegos de Salón online gratis, solo o con amigos 🎲</title>
   <!--
     Sin destello de idioma (D-194): el HTML trae los textos en español y los módulos los cambian
     al cargar. Si el idioma elegido es otro, la página no se pinta hasta que estén puestos: los
@@ -635,6 +635,7 @@
     import { markOrigin } from './assets/js/transport/stats.js';
     import { compartirApp, comparteArchivos } from './assets/js/compartir.js';
     import { flagGuess } from './assets/js/flags.js';
+    import { homeTitle } from './assets/js/page-titles.js';
     import { getLang, langToggle, applyStatic, pickLang, COMMON, homeUrl } from './assets/js/i18n.js';
     import { FRASES } from './assets/js/frases.js';
     import { SFX, soundToggle, initSound } from './assets/js/sound.js';
@@ -701,7 +702,7 @@
       const links = document.getElementById('footer-links');
       links.prepend(b); links.classList.add('tiles');
     }).catch(() => {});
-    document.title = `${T.appTitle} 🎲`;
+    document.title = homeTitle(lang);
     // With the profile flag on (what this phone saw last time, no wait) the bar is drawn once, in its final look:
     // the three flags first and the one flag with a ▾ after the network's answer made the page jump (lab: #seccion-profile)
     const pfGuess = flagGuess('profile');

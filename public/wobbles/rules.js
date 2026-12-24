@@ -34,7 +34,6 @@ const ES = {
     ],
   },
   ui: {
-    docTitle: 'Tembleque ⚖️ · Juegos de Salón',
     menu: '‹ Menú',
     gameChip: '⚖️ Tembleque',
     title: 'Tembleque',
@@ -76,7 +75,6 @@ const EN = {
     ],
   },
   ui: {
-    docTitle: 'The Wobbles ⚖️ · Juegos de Salón',
     menu: '‹ Menu',
     gameChip: '⚖️ The Wobbles',
     title: 'The Wobbles',
@@ -118,7 +116,6 @@ const PT = {
     ],
   },
   ui: {
-    docTitle: 'Equilíbrio ⚖️ · Juegos de Salón',
     menu: '‹ Menu',
     gameChip: '⚖️ Equilíbrio',
     title: 'Equilíbrio',

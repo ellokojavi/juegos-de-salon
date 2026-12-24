@@ -10,6 +10,7 @@
  * La misma pantalla sirve los juegos sueltos de la portada en /queens/ (D-149, D-162, D-198).
  */
 import { TEXT as NEXT, nextState, nextTicket } from '../assets/js/next-cup.js';
+import { pageTitle } from '../assets/js/page-titles.js';
 import { crearArrastre } from '../assets/js/arrastre.js';
 import { $, $$, el, vibrate, sparkles, keepAwake, confetti } from '../assets/js/ui.js';
 import { showWaiting } from '../assets/js/waiting.js';
@@ -2280,7 +2281,7 @@ function practica(id, varianteElegida = null) {
   const variante = HOY ? (mod.variantes?.[0] ?? null) : DUELO ? varianteDuelo(id) : varianteElegida || varianteSuelta(id);
   const J = conVariante(JUEGOS_COPA[id], variante);
   // La página propia de un juego (también la del laboratorio, /labs/case/) lleva su nombre en la pestaña
-  if (!LABS || SUELTO) document.title = `${J.nombre} ${J.emoji} · ${(COMMON[LANG] || COMMON.es).appTitle}`;
+  if (!LABS || SUELTO) document.title = pageTitle({ id, name: J.nombre, emoji: J.emoji }, LANG);
   // En el laboratorio, "‹ Laboratorio" es largo: bajo 400 px el chip queda solo con el emoji (U-12)
   if (SUELTO) gameTopBar();
   if (SUELTO) $('#chip-juego').replaceChildren(gameIcon(J), el('span', { class: LABS ? 'chip-txt chip-txt--lab' : 'chip-txt' }, ` ${J.nombre}`));
@@ -2785,7 +2786,7 @@ sparkles();
 initSound();
 applyStatic(T);
 document.documentElement.lang = LANG;
-document.title = `${T.title} 🏆 · ${(COMMON[LANG] || COMMON.es).appTitle}`;
+document.title = pageTitle({ id: 'copa', name: T.title, emoji: '🏆' }, LANG);
 $('#sound-slot').append(soundToggle());
 // Desde el laboratorio (?labs), "volver" es volver ahí; si no, al menú (D-175)
 if (LABS) {

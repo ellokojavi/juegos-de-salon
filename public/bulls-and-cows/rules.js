@@ -6,7 +6,7 @@ export const DEFAULT_CONFIG = { digits: 4, replica: true, zeroFirst: true };
 export const DIGIT_OPTIONS = [3, 4, 5];
 
 const ES = {
-  docTitle: 'Toque y Fama 🔢 · Juegos de Salón', gameChip: '🔢 Toque y Fama', menu: '‹ Menú',
+  gameChip: '🔢 Toque y Fama', menu: '‹ Menú',
   title: 'Toque y Fama',
   lead: 'Cada uno elige un número secreto de cifras distintas. Adivina el del rival antes de que adivine el tuyo.',
   howTitle: '🧠 Cómo se juega',
@@ -68,7 +68,7 @@ const ES = {
 };
 
 const EN = {
-  docTitle: 'Bulls and Cows 🔢 · Parlor Games', gameChip: '🔢 Bulls and Cows', menu: '‹ Menu',
+  gameChip: '🔢 Bulls and Cows', menu: '‹ Menu',
   title: 'Bulls and Cows',
   lead: 'Each player picks a secret number with no repeated digits. Crack your rival\'s number before they crack yours.',
   howTitle: '🧠 How to play',
@@ -124,7 +124,7 @@ const EN = {
 
 
 const PT = {
-  docTitle: 'Toque e Fama 🔢 · Jogos de Salão', gameChip: '🔢 Toque e Fama', menu: '‹ Menu',
+  gameChip: '🔢 Toque e Fama', menu: '‹ Menu',
   title: 'Toque e Fama',
   lead: 'Cada um escolhe um número secreto com algarismos diferentes. Descubra o do rival antes que ele descubra o seu.',
   howTitle: '🧠 Como se joga',
