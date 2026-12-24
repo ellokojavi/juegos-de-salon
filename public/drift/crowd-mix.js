@@ -9,12 +9,14 @@
  *            (stand.mp3, 15 s of a freesound crowd, the loop's end faded into its start)
  *   groups   the fans by the road (scenery.js `crowd`, kind 'fan'), gathered in groups of the fans within
  *            GROUP_GAP of each other: two cuts of small groups (group-1…2.mp3, the owner's own, 2026-12-06), each group one at random, from a random point;
- *            louder the bigger it is
+ *            louder the bigger it is. In the lab (`drift-handfuls`; the owner, 2026-12-24: «cheering sounds for
+ *            smaller groups … depending on the group size»), a handful (fewer than HANDFUL fans) sings one of two
+ *            recordings of a few voices instead (handful-1…2.mp3), and the clapping ones stay with the bigger groups
  * For each, the one nearest the car: loud by the distance to its nearest point (so a stand sounds the same
  * all along it), higher as the car closes in and lower as it leaves (Doppler), muffled far, and in the ear
  * on its side.
  *
- *   fanGroups(fans) → [{ x, y, n, clip }]
+ *   fanGroups(fans, { handfuls, rnd }) → [{ x, y, n, clip }]
  *   nearestStand(stands, x, y) → { d, px, py } | null
  *   heard({ d, px, py }, car, half) → { gain 0…1, rate, cutoff Hz, pan -1…1 }
  */
@@ -32,9 +34,13 @@ export const HALF = { stand: 22, group: 20 };
 export const GROUP_LEVEL = 1.2;
 /** How many group recordings there are. */
 export const GROUP_CLIPS = 2;
+/** How many recordings of a handful there are (their clips are numbered after the groups'). */
+export const HANDFUL_CLIPS = 2;
+/** Fewer fans than this are a handful: on the 20 courses a group is 1 to 5 fans (two of 13 and 14) or 15 to 36. */
+export const HANDFUL = 15;
 
-/** The fans gathered into groups (single link within GROUP_GAP): their middle, how many, and which recording each sings. */
-export function fanGroups(fans, rnd = Math.random) {
+/** The fans gathered into groups (single link within GROUP_GAP): their middle, how many, and which recording each sings (`handfuls`: the small ones their own). */
+export function fanGroups(fans, { handfuls = false, rnd = Math.random } = {}) {
   const id = new Array(fans.length).fill(-1), groups = [];
   for (let i = 0; i < fans.length; i++) {
     if (id[i] >= 0) continue;
@@ -45,7 +51,8 @@ export function fanGroups(fans, rnd = Math.random) {
       for (let j = 0; j < fans.length; j++) if (id[j] < 0 && Math.hypot(fans[a].x - fans[j].x, fans[a].y - fans[j].y) < GROUP_GAP) { id[j] = k; todo.push(j); }
     }
     const x = mem.reduce((s, a) => s + fans[a].x, 0) / mem.length, y = mem.reduce((s, a) => s + fans[a].y, 0) / mem.length;
-    groups.push({ x, y, n: mem.length, clip: Math.floor(rnd() * GROUP_CLIPS) % GROUP_CLIPS });
+    const few = handfuls && mem.length < HANDFUL, of = few ? HANDFUL_CLIPS : GROUP_CLIPS;
+    groups.push({ x, y, n: mem.length, clip: (few ? GROUP_CLIPS : 0) + Math.floor(rnd() * of) % of });
   }
   return groups;
 }

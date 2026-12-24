@@ -6,6 +6,7 @@
  * Los dados de cada ronda viajan como mensaje `roll`. En un celular van en claro —no hay a quién
  * escondérselos—; en la sala va el hash y se destapan al dudar, y ahí se verifican (C-10, D-70).
  */
+import { backGuard } from '../assets/js/back-guard.js';
 import { salidasFin } from '../assets/js/fin.js';
 import { $, $$, el, vibrate, sparkles, keepAwake, confetti } from '../assets/js/ui.js';
 import { taglineLine, botonInvitar } from '../assets/js/compartir.js';
@@ -1279,7 +1280,7 @@ function renderResumeSlot() {
     el('p', { class: 'lead', style: 'margin-bottom:4px' }, T.resumeTitle),
     el('p', { class: 'muted' }, detalle),
     el('div', { class: 'btn-row' },
-      el('button', { class: 'btn btn--cyan btn--sm', onClick: async () => { try { await resume(saved); } catch (_) { store.clear(); renderResumeSlot(); } } }, T.resume),
+      el('button', { class: 'btn btn--cyan btn--sm', onClick: async () => { try { if (saved.mode !== 'online') backGuard().arm(); await resume(saved); } catch (_) { backGuard().disarm(); store.clear(); renderResumeSlot(); } } }, T.resume),
       el('button', { class: 'btn btn--ghost btn--sm', onClick: () => { store.clear(); renderResumeSlot(); } }, T.delete),
     ),
   ));

@@ -95,7 +95,7 @@ On a phone the bar holds 📊 Summary, WBR, 🕑 Timeline, Feedback and ☰ More
 | `#/room/<CÓDIGO>[/<día>]` | **Ficha de sala.** Juego, creada, terminó, cuánto duró, quién ganó, versión y jugadores con su país; si sigue viva, jugadas, chat (solo cuántos) y quién está conectado. Los códigos se reciclan: con el día se pide una en particular. |
 | `#/traffic` | **Tráfico del sitio** (D-208): visitas, páginas vistas, cuántas llegan a jugar, visitas por día, de dónde llegan (por sitio, con sus dominios), por qué link (`from=link` de lo compartido, `utm_source`), páginas con sus entradas y cuántas juegan, aparato, primera vez o vuelve y país. |
 | `#/audience` | Opens 🌎 Users since D-348, which keeps what it showed: cifras del rango, La Copa contra los otros juegos, de dónde (zona horaria), el país de los jugadores de salas, idiomas, hora y cuota. |
-| `#/health` | **Lo que le falla a quien juega** (D-251): cargas que no arrancaron, cargas con fallas por día y por tipo, los errores juntados por qué son (página, navegador, versión, días), páginas con fallas, navegador de los errores y cuánto tarda cada página en poder jugar. |
+| `#/health` | **Lo que le falla a quien juega** (D-251): cargas que no arrancaron, cargas con fallas por día y por tipo, los errores juntados por qué son (página, navegador, versión, días), páginas con fallas, navegador de los errores y cuánto tarda cada página en poder jugar. Each error of our code also opens a `player-error` issue on its own (D-652, `tools/firebase/error-watch.mjs`). |
 
 The bar on top is only what the owner uses (2026-10-28, the owner's request): **Don't count this
 browser** and the **range**. The environment is always Live and has no control on screen (a view's
@@ -349,7 +349,7 @@ Sale del celular, por día y por entorno (`public/assets/js/transport/stats.js`)
   "☕ Invítame a un café": invitations, cards opened, taps to Stripe and payments in the range, with their
   rates, one bar per day and a CSV (`supportStats` in `public/panel/campaigns.js`).
 - **Invitation counters** (open New Year's cup, `open-cup.js`): `splash/invite-<place>/<event>` with `shown` and `play`, one per place (`home`, `result`, `welcome`, `cup`, `board`), counted like a campaign's; a preview (`?invite=demo`) never counts.
-- **Offers under a result** (`count-offer.js`, D-650): `splash/today-ticket/<event>` (Uno al día's ticket) and `splash/next-game/<event>` (one more game, lab flag `next-game-card`), with `shown` once half of the card was in sight, `play` when tapped, and `start` and `finish` of the game it opened. Read from the database; the panel does not draw them yet.
+- **Offers under a result** (`count-offer.js`, D-650): `splash/today-ticket/<event>` (Uno al día's ticket) and `splash/next-game/<event>` (one more game, flag `next-game-card`, for everyone since 2026-12-24), with `shown` once half of the card was in sight, `play` when tapped, and `start` and `finish` of the game it opened. Read from the database; the panel does not draw them yet.
 - **Since D-461:** `splash/<campaign>/<event>`, what each splash window did: `shown`, `reach` (the first
   time on this phone, remembered in `juegos-de-salon:splash-alcance`; a browser with no storage never reaches), `play` (its link tapped), `close`,
   and how long it stayed open before either (`t0` under 3 s, `t1` 3–10 s, `t2` 10 s or more). `shown` and

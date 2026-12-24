@@ -4,12 +4,15 @@
  * end-to-end scripts of every page (D-515). A new flag is a row here and its card in /labs/.
  */
 export const FLAGS = {
+  'clear-board': '🧹 While a game is played, the snow and the coloured dots stop behind the board; they come back with the result',
   'next-game-card': '🎮 Under a result, for a phone that finished fewer than three different games: one more game to try, with a clip of it being played behind the words, under Uno al día\'s ticket',
   'tester-note': '📝 The «T» tab: «Nota de prueba» takes a picture of the screen, lets the tester mark an area and write one line, and sends it with the page\'s state for a session to act on (tools/agents/tester-notes.mjs)',
   'welcome': '👋 First visit: a phone that has never been here gets «Bienvenido a Juegos de Salón» (what the site is, then the games as a row of clips to swipe, the kinds to narrow it and the dice) in place of a campaign\'s splash, once',
   'drift-championship': '🛞 Derrape: the championship on the cover (a round a course, points by place, the season\'s table, each player\'s progress, the earlier courses to race for their record) and «Tu auto» in two columns',
   'drift-board-cars': '🛞 Derrape: each time on the cover\'s ranking shows the car it was driven in, seen from above, in its colour and design',
+  'drift-boxer': '🛞 Derrape: a recorded turbo boxer engine (simulated), with a turbo flutter on gear changes and soft exhaust pops on braking, in place of the synthesized hum',
   'drift-crowd': '🛞 Derrape: recorded applause at each grandstand and shouts from the fans by the road, near and far with the Doppler shift, in place of the filtered noise; the 🔧 panel can go back to the old sound',
+  'drift-handfuls': '🛞 Derrape: the handfuls of fans by the road (fewer than 15) cheer with one of two recordings of a few voices, at random; the bigger groups keep the clapping',
   'zip-hard': '〰️ Zip: a 🔴 Hard mode on its own page, with walls the line cannot cross, more walls and fewer numbers each level',
   'badge-details': '🎖️ Profile: a tap on a badge whose card hides something opens a sheet with it (the games left, the premiere, the month as a calendar…)',
   'profile-chips': '🎖️ Profile: «Jugando desde…» and the badges count as two chips under the name, not a sentence; a player\'s sheet: since when and the overall place',

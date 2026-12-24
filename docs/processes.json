@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "673c6b8f42f5770e8ebf34dbe967b7b80e1cb32b",
+  "checkedUpTo": "728c2a15b94e473b70176a405c4b7bcc005941b5",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -1411,6 +1411,11 @@
           "date": "2026-12-13",
           "what": "Fresh measure on 2026-12-13: 246 jobs, 10775 s, every one of the 18 groups at 599-600 s over the 598 s alarm; TARGET_S raised 520 -> 540, the seventh raise since D-585",
           "commit": null
+        },
+        {
+          "date": "2026-12-24",
+          "what": "groups.mjs measure 2026-12-24: heaviest group 626 s fails groups.test.mjs; durations.json left out again",
+          "commit": null
         }
       ],
       "mechanism": null
@@ -2111,12 +2116,12 @@
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-12-21",
-      "to": "673c6b8f42f5770e8ebf34dbe967b7b80e1cb32b"
+      "date": "2026-12-24",
+      "to": "728c2a15b94e473b70176a405c4b7bcc005941b5"
     },
     "usability": {
-      "date": "2026-12-21",
-      "to": "673c6b8f42f5770e8ebf34dbe967b7b80e1cb32b"
+      "date": "2026-12-24",
+      "to": "728c2a15b94e473b70176a405c4b7bcc005941b5"
     },
     "ideas": {
       "date": "2026-12-03",
@@ -2131,8 +2136,8 @@
       "to": "077a9f9238ce2c733eedd9e2618ff261f20230e0"
     },
     "retention": {
-      "date": "2026-12-17",
-      "to": "ab50a70b86e1c4b8922a878696249b40fbe5ae96"
+      "date": "2026-12-24",
+      "to": "728c2a15b94e473b70176a405c4b7bcc005941b5"
     }
   },
   "rounds": [
@@ -2583,6 +2588,14 @@
       "issue": null,
       "pr": null,
       "note": "Dispatched documentation (#2403, memory only), usability (tournament green, no fixes; watch: cup chip cut to 'L…' at 390, create counter 0/20) and feedback (#2380 closed, covered by #2382); collected 19 entries; durations remeasured; flags snapshot matches; no lab-ready news"
+    },
+    {
+      "date": "2026-12-24",
+      "from": "673c6b8f42f5770e8ebf34dbe967b7b80e1cb32b",
+      "to": "728c2a15b94e473b70176a405c4b7bcc005941b5",
+      "issue": null,
+      "pr": null,
+      "note": "Catch-up (12-22/23 left no PR). Dispatched documentation (#2428, nothing to document), usability, retention (#2427, within noise); collected 16 entries; flags snapshot refreshed (3 flips, flag-gates 70); durations not committed: heaviest group 626 s over target"
     }
   ],
   "ownerDecisions": [
