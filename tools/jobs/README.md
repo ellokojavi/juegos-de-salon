@@ -114,6 +114,7 @@ Learned the hard way, so a new session does not repeat it:
   (`BG_WAIT_MS`; Claude Code's own 10 killed the rounds of 2026-12-22 and 12-23), and it is ✅ only if
   no agent died with it and the round's PR exists (`DELIVERED`). `jobs.mjs status` adds «⚠️ old code»
   when the main folder could not be updated.
+- **`error-watch`** ([`error-watch.mjs`](../firebase/error-watch.mjs)), every hour inside the heartbeat (notifications.yml, D-652), no Claude: opens one `player-error` issue per error of our code that players hit (from the first load) and per file that 10 loads miss in two days, closes it after 7 days with no sighting. Messages come from a database anyone can write, so they are shortened and stripped before they go in a public issue; the processes round fixes them.
 - **`feedback-watch`** (`tools/agents/feedback.mjs sync`), every 5 minutes inside the heartbeat (notifications.yml, D-569; before, on the Mac mini): uploads the new reports of
   `feedback/` as `feedback` issues (D-382), except one that looks like it carries a key or a token,
   which it logs instead of posting (`secretLike`, #838). Each pass then runs `feedback.mjs expire`: a
