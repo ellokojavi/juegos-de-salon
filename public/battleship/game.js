@@ -4,6 +4,7 @@
  *  - local: ambos jugadores en este celular · cpu: B es un bot (Hunter) · online: sala con chat (C-15)
  * Cada dispositivo responde los disparos contra SU flota.
  */
+import { backGuard } from '../assets/js/back-guard.js';
 import { salidasFin } from '../assets/js/fin.js';
 import { $, $$, el, vibrate, sparkles, keepAwake, confetti } from '../assets/js/ui.js';
 import { taglineLine, botonInvitar } from '../assets/js/compartir.js';
@@ -920,6 +921,7 @@ function renderResumeSlot() {
   if (saved.mode === 'online' && !saved.code) return;
   const label = saved.mode === 'online' ? `${T.lobbyCode}: ${saved.code}` : { local: T.modeLocal, cpu: T.modeCpu }[saved.mode] || '';
   const resume = async () => {
+    if (saved.mode !== 'online') backGuard().arm();
     if (saved.mode === 'online') { try { await joinOnline(saved.code, saved.name, saved.role, saved.layout); } catch (e) { clearSession(); renderResumeSlot(); } }
     else restoreLocal(saved);
   };

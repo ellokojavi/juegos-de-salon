@@ -113,6 +113,11 @@ body {
   background: var(--yellow); opacity: 0.35;
   animation: floatUp linear infinite;
 }
+/* While a game is on (back-guard.js marks <html>), nothing moves behind its board (flag clear-board): the dots and the
+   season's falling things fade out and rest, and come back when it ends */
+.bg-sparkles, .season-fall { transition: opacity 0.5s, visibility 0s; }
+.clear-board[data-en-juego] :is(.bg-sparkles, .season-fall) { opacity: 0; visibility: hidden; transition: opacity 0.5s, visibility 0s 0.5s; }
+.clear-board[data-en-juego] :is(.bg-sparkles, .season-fall) > * { animation-play-state: paused; }
 @keyframes floatUp {
   from { transform: translateY(110vh) rotate(0deg); }
   to   { transform: translateY(-10vh) rotate(720deg); }

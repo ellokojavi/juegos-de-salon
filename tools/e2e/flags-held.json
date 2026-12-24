@@ -55,5 +55,8 @@
   },
   "shinobi-skip": {
     "state": "off"
+  },
+  "clear-board": {
+    "state": "off"
   }
 }

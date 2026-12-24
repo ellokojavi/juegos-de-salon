@@ -2300,6 +2300,7 @@
     "hangman/online.mjs",
     "home-icon-flip/home-icon-flip.mjs",
     "home/carousels.mjs",
+    "home/clear-board.mjs",
     "home/cloud-quiet.mjs",
     "home/cup-today.mjs",
     "home/dice.mjs",
