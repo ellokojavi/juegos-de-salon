@@ -49,7 +49,7 @@ const EN = {
   },
   como: [
     '🎯 Eat fruits and grow the biggest garden you can.',
-    '🐍 After a few fruits you shed your skin. It blooms and blocks the way: running into it or into yourself costs one of your 3 lives.',
+    '🐍 After a few fruits you shed your skin. It blooms and blocks the way: running into it or yourself costs one of your 3 lives.',
     '🌸 You score 10 per fruit, 50 per shed and 5 per square closed off. The butterfly gives 30 and clears a skin.',
   ],
 };
