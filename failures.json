@@ -9695,7 +9695,11 @@
       "error": "",
       "signature": "dab9fb79c7",
       "date": "2026-12-24T16:18:09.617Z",
-      "fix": null,
+      "fix": {
+        "commit": "c41f41e1eef5b844ae753c50ceabd520ba67f23a",
+        "date": "2026-12-24T17:08:39.124Z",
+        "stat": "11 file(s) +71 −14: changelog/held-flags-today.md, changelog/result-once.md, docs/RULES.md, docs/canons/C-19.md, docs/rules.json, …"
+      },
       "flaky": false
     }
   ]
