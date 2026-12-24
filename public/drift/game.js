@@ -104,6 +104,8 @@ let crowdLab = false;
 let handfuls = false;
 const crowdOn = () => crowdLab && view.crowd !== 'old';
 Promise.all([flag('drift-crowd'), flag('drift-handfuls')]).then(([on, few]) => { crowdLab = on; handfuls = few; A.recorded(crowdOn(), handfuls); }).catch(() => {});
+// The recorded boxer engine, tried in the lab (lab: #seccion-drift-boxer): boxer.js
+flag('drift-boxer').then(on => A.boxer(on)).catch(() => {});
 // The drift's charge: the storm gauge (storm.js; the owner, 2026-12-07, for all the same day): big tubes of
 // current and a bolt on the car at each turbo, in place of the three pills it had until then; its length is the 🔧 panel's
 let gauge = null;
@@ -1385,7 +1387,7 @@ window.__drift = {
   get camAngle() { return sc?.camAngle ? sc.camAngle() : null; },
   /** What the controls read now ({ steer, go, brake, drift }). */
   get input() { return input ? input.read() : null; },
-  /** The race's sound now: { running, hz, gear, skid, kerb, crowd, clip } (audio.js). */
+  /** The race's sound now: { running, hz, gear, skid, kerb, crowd, clip, boxer } (audio.js). */
   get audio() { return { ...A.state }; },
   /** What the result measured: { score, marks } (result.js). */
   get result() { return { score: S.g && !TEST ? scoreOf(E.total(S.g), medalsFor(S.g.track)) : null, marks: S.g ? sectors(S.g.track, S.g.splits, G.par) : null }; },
