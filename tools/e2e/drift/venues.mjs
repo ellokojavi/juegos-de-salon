@@ -32,6 +32,7 @@ for (const width of widths) {
     ok(await b.until("document.querySelector('#screen-play.active') && !!window.__drift.g", 4000) && await b.evaluate(`window.__drift.tryStage('${id}'); 1`) && await b.until(`window.__drift.g?.track.id === '${id}'`, 4000), `${width} ${id}: «Jugar» opens the stage, and the panel's pick races ${id}`);
     ok(await b.evaluate(`window.__drift.g.track.id === '${id}' && window.__drift.g.track.setting === '${setting}' && window.__drift.g.track.pts[0].w === ${WIDTH[setting]}`), `${width} ${id}: the ${setting} circuit, its road ${WIDTH[setting]} m wide`);
     ok(await b.evaluate('window.__drift.g.track.crowds.length > 0 && window.__drift.heardCrowds === (window.__drift.crowdLab ? window.__drift.g.track.crowds.length : 0)'), `${width} ${id}: the race's sound hears its crowds, only with the lab's drift-crowd`);
+    ok(await b.evaluate("window.__drift.g.track.fanGroups.length > 0 && window.__drift.g.track.fanGroups.every(q => (q.clip >= 2) === (q.n < 15))"), `${width} ${id}: the handfuls of fans sing the few voices, the bigger groups the clapping (lab drift-handfuls)`);
     // (quick, for CI: the stage as it opens, on the line; with --shots it is raced)
     if (!shots) { await b.shot(`${id}-${setting}-start-${width}`); continue; }
     await b.until("window.__drift.S.live", 6000);
