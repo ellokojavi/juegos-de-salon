@@ -137,16 +137,10 @@
   "news-once": {
     "state": "all"
   },
-  "next-game-card": {
-    "state": "all"
-  },
   "no-double-tap-zoom": {
     "state": "all"
   },
   "offline": {
-    "state": "all"
-  },
-  "open-cup-invite": {
     "state": "all"
   },
   "panel-nav-more": {
@@ -255,9 +249,6 @@
     "state": "all"
   },
   "word-in-words": {
-    "state": "all"
-  },
-  "year-cup-prize": {
     "state": "all"
   }
 }
