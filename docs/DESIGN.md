@@ -236,6 +236,12 @@ its copy wins the cascade meanwhile, so nothing changes for it. Ahorcado was the
      the shared design, the emoji bringing its own air; a demo, a picture or a box in its place does not,
      and gets its own margin. An overlap made on purpose elsewhere carries `data-margins-ok` with its
      reason (Babel's end rising over its tower on the tour).
+   - **M-5 Words stay in their box:** a text, a chip or a button never sticks out more than 3 px, left or
+     right, of the card, chip or button that holds it. The page's horizontal scroll does not see it: La Copa's
+     countdown ran over the next card inside the screen (2026-12-24). A chip that must not wrap
+     (`white-space: nowrap`) is the usual cause: let it take a second line, or size its text by its card
+     (`cqw`). The check sees only what a script draws: **a text that changes with time or with a name is
+     shot with its longest value, at 320 px, in the three languages**.
    - With them: blocks 12 px apart (rule 6) and the board's 24 px of air before its buttons (U-11, D-309).
    A deliberate exception is marked `data-margins-ok` on the element, with its reason in a comment
    beside it. A new kind of card joins `CARDS` in `margins-common.mjs` in the PR that creates it.
@@ -267,7 +273,7 @@ its copy wins the cascade meanwhile, so nothing changes for it. Ahorcado was the
    cada vez que hagamos tratamiento visual de elementos"). Whatever changes how something looks or
    where it sits, a new screen or a retouch of an old one, a game or the home page, flag on or off:
    - **Shot by its script.** Each screen it changes is photographed by its e2e script (`b.shot()`), in
-     each state the change has (a flag on and off, a demo's frames). Every shot measures M-1…M-4,
+     each state the change has (a flag on and off, a demo's frames). Every shot measures M-1…M-5,
      the board's air (U-11) and overlaps (U-12) by itself; a ✗ fails `end-to-end`.
    - **Measured by the session, not by the owner's eye.** Before the PR, `node tools/e2e/look.mjs
      <game> <screen>` at 390 and at 320 px (`--width 320`) for each changed screen: its "margins" line

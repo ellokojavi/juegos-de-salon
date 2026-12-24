@@ -152,7 +152,7 @@
   },
   {
    "id": "key-margins",
-   "title": "The key margins are even and nothing covers the next block: centered column, even card padding, even media in a card, no block over the one before it (DESIGN.md rule 7, M-1…M-4)",
+   "title": "The key margins are even and nothing covers the next block: centered column, even card padding, even media in a card, no block over the one before it, no text or button out of its box (DESIGN.md rule 7, M-1…M-5)",
    "doc": "docs/DESIGN.md",
    "form": [
     "check"
@@ -202,7 +202,7 @@
     "public/**/*.css",
     "public/**/index.html"
    ],
-   "why": "whether picture, title, text and first button sit as evenly as in the neighbouring games is a comparison by eye; overlaps and uneven margins are measured by M-1…M-4"
+   "why": "whether picture, title, text and first button sit as evenly as in the neighbouring games is a comparison by eye; overlaps and uneven margins are measured by M-1…M-5"
   },
   {
    "id": "level-lever",
