@@ -170,6 +170,9 @@ that (after a new game, after a big text change), saying why.
 3. **The 🐞 feedback** is the feedback agent's (`.claude/agents/feedback.md`): `check` dispatches it when a
    report or an email reply waits (above). You review what it delivered: each report with an outcome, each
    fix in its PR, each player who left an email answered or why not. With nothing listed, skip this step.
+   **Errors players hit** (D-652): `check` lists the open `player-error` issues, which the heartbeat opens by itself.
+   Each is a bug live right now: reproduce it on the page and browser it names, fix it in its own PR (`Closes #n`)
+   with a check that fails without the fix, this round. One you cannot reproduce gets a comment with what you tried.
 4. **Close what's open.** For each thing that waits, one of three:
    - **Can be closed without asking**, because a decision already says so (a "main is red"
      issue (or an older "main en rojo" one) with main green, a PR of yours that's ready): you close it or enable its
