@@ -275,7 +275,12 @@ export function setDigit(state, i, d) {
   const cells = [...state.cells], notes = [...state.notes];
   cells[i] = cells[i] === d ? 0 : d;
   notes[i] = 0;
-  if (cells[i]) for (const p of geom(state).peers[i]) notes[p] &= ~bit(d);
+  if (cells[i]) {
+    // The peers that lose the note are kept with the play, so Undo writes it back in them
+    const lost = geom(state).peers[i].filter(p => notes[p] & bit(d));
+    for (const p of lost) notes[p] &= ~bit(d);
+    if (lost.length) Object.assign(history.at(-1), { lost, note: d });
+  }
   const done = solvedNow(cells);
   const mistakes = (state.mistakes || 0) + (cells[i] && cells[i] !== state.solution[i] ? 1 : 0);
   return { ...state, cells, notes, history, moves: state.moves + 1, mistakes, done };
@@ -297,13 +302,14 @@ export function erase(state, i) {
   return { ...state, cells, notes, history: push(state, i), moves: state.moves + 1 };
 }
 
-/** Takes back the last change. */
+/** Takes back the last change, with the notes it cleared around it. */
 export function undo(state) {
   if (state.done || !state.history.length) return state;
   const history = state.history.slice(0, -1);
   const last = state.history[state.history.length - 1];
   const cells = [...state.cells], notes = [...state.notes];
   cells[last.i] = last.d; notes[last.i] = last.n;
+  for (const p of last.lost || []) notes[p] |= bit(last.note);
   return { ...state, cells, notes, history };
 }
 
@@ -344,8 +350,10 @@ export function useHint(state, sel = -1) {
   const cells = [...state.cells], notes = [...state.notes];
   cells[h.i] = h.d; notes[h.i] = 0;
   for (const p of G2.peers[h.i]) notes[p] &= ~bit(h.d);
-  // Undo cannot take a hint back: the history forgets that cell
-  const history = state.history.filter(x => x.i !== h.i);
+  // Undo cannot take a hint back: the history forgets that cell, and the notes this digit rules out
+  const ruledOut = (p, d) => p === h.i || (d === h.d && G2.peers[h.i].includes(p));
+  const history = state.history.filter(x => x.i !== h.i)
+    .map(x => (x.lost ? { ...x, lost: x.lost.filter(p => !ruledOut(p, x.note)) } : x));
   return { ...state, cells, notes, history, hints: (state.hints || 0) + 1, hinted: [...(state.hinted || []), h.i], done: solvedNow(cells), last: h };
 }
 

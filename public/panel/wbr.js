@@ -93,13 +93,6 @@ export function pacificEndMs(d) {
   return t;
 }
 
-/** The first Pacific date whose browsers and visits are by Pacific day (D-561), or null. */
-export function pacificCountersSince(days = {}) {
-  let min = Infinity;
-  for (const b of Object.values(days || {})) for (const p of Object.keys(b?.activosPt || {})) min = Math.min(min, Number(p));
-  return Number.isFinite(min) ? min : null;
-}
-
 /** A UTC day number as "Nov 8, 2026". */
 export const dayLabel = d => new Date(d * DAY).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' });
 const fechaDia = dayLabel;

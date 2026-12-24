@@ -581,4 +581,3 @@ export function canApplyOnlineAction(state, playersOrder, msg) {
 
 export const isOver = state => state.phase === 'over';
 export const shoeRemaining = state => Math.max(0, state.shoe.length - state.shoePos);
-export const cardsUntilRedCard = state => Math.max(0, state.cutIndex - state.shoePos);
