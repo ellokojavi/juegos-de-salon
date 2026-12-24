@@ -9477,7 +9477,11 @@
       "error": "❌ liars-dice-intro: 0.50 % of the pixels changed (more than 0.3 %). If it is meant, approve it: node tools/e2e/visual.mjs --update --part liars-dice, commit the PNG and push; on a PR the Visual refere",
       "signature": "497b6cfc83",
       "date": "2026-12-24T11:09:28.964Z",
-      "fix": null,
+      "fix": {
+        "commit": "76f358dd91b22acc5b3ca1862c91b1dffda79a3f",
+        "date": "2026-12-24T11:48:17.128Z",
+        "stat": "7 file(s) +11 −2: changelog/shinobi-streak-chip.md, public/cup/games/stick/style.css, tools/e2e/home/carousels.mjs, tools/e2e/stick/game.mjs, tools/e2e/visual/ref/battleship-intro.png, …"
+      },
       "flaky": false
     },
     {
@@ -9490,7 +9494,11 @@
       "error": "❌ battleship-intro: 1.65 % of the pixels changed (more than 0.3 %). If it is meant, approve it: node tools/e2e/visual.mjs --update --part battleship, commit the PNG and push; on a PR the Visual refere",
       "signature": "b2696d3ece",
       "date": "2026-12-24T11:09:28.964Z",
-      "fix": null,
+      "fix": {
+        "commit": "76f358dd91b22acc5b3ca1862c91b1dffda79a3f",
+        "date": "2026-12-24T11:48:17.128Z",
+        "stat": "7 file(s) +11 −2: changelog/shinobi-streak-chip.md, public/cup/games/stick/style.css, tools/e2e/home/carousels.mjs, tools/e2e/stick/game.mjs, tools/e2e/visual/ref/battleship-intro.png, …"
+      },
       "flaky": false
     },
     {
@@ -9503,7 +9511,11 @@
       "error": "✗ 390 es: every game of the home page is in a carousel (missing: letras)",
       "signature": "8f310e451f",
       "date": "2026-12-24T11:09:28.964Z",
-      "fix": null,
+      "fix": {
+        "commit": "76f358dd91b22acc5b3ca1862c91b1dffda79a3f",
+        "date": "2026-12-24T11:48:17.128Z",
+        "stat": "7 file(s) +11 −2: changelog/shinobi-streak-chip.md, public/cup/games/stick/style.css, tools/e2e/home/carousels.mjs, tools/e2e/stick/game.mjs, tools/e2e/visual/ref/battleship-intro.png, …"
+      },
       "flaky": false
     },
     {
@@ -9516,7 +9528,11 @@
       "error": "❌ timeline-intro: 1.65 % of the pixels changed (more than 0.3 %). If it is meant, approve it: node tools/e2e/visual.mjs --update --part timeline, commit the PNG and push; on a PR the Visual references",
       "signature": "b361343be3",
       "date": "2026-12-24T11:09:28.964Z",
-      "fix": null,
+      "fix": {
+        "commit": "76f358dd91b22acc5b3ca1862c91b1dffda79a3f",
+        "date": "2026-12-24T11:48:17.128Z",
+        "stat": "7 file(s) +11 −2: changelog/shinobi-streak-chip.md, public/cup/games/stick/style.css, tools/e2e/home/carousels.mjs, tools/e2e/stick/game.mjs, tools/e2e/visual/ref/battleship-intro.png, …"
+      },
       "flaky": false
     },
     {
