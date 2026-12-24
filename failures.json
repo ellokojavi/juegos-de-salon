@@ -9653,7 +9653,11 @@
       "error": "",
       "signature": "14fef58185",
       "date": "2026-12-24T15:56:17.155Z",
-      "fix": null,
+      "fix": {
+        "commit": "ad31a53d36c68d369c36e966e51e9f0fe52ef69e",
+        "date": "2026-12-24T16:07:32.397Z",
+        "stat": "2 file(s) +18 −21: tools/e2e/durations.json, tools/e2e/home/clear-board.mjs"
+      },
       "flaky": false
     },
     {
