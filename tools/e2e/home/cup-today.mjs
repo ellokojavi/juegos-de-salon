@@ -52,8 +52,8 @@ for (const [width, cup, name, lang = 'es'] of [[390, L, 'pending'], [320, L, 'pe
     ok(await ev(`${card}.getAttribute('href').endsWith('cup/?K7Q2X')`), 'final played: it opens the cup');
   } else {
     ok(await waitFor(`/^✅ Día 3 en \\d+[hm]/.test(document.getElementById('copa-hoy-chip')?.textContent || '')`), `${width}px played today: ✅ Día 3 en Xh`);
-    // One line (#1029): a chip of two lines is taller than 44 px
-    ok(await ev(`(() => { const r = document.createRange(); r.selectNodeContents(document.getElementById('copa-hoy-chip')); return r.getBoundingClientRect().height < 30; })()`), `${width}px played today: the chip fits on one line`);
+    // Small text (#1029), and inside the card: one line alone passed while it ran out of it
+    ok(await ev(`(() => { const r = document.createRange(); r.selectNodeContents(document.getElementById('copa-hoy-chip')); const x = r.getBoundingClientRect(), q = ${card}.getBoundingClientRect(); return x.height < 30 && x.right <= q.right - 8; })()`), `${width}px played today: the chip is two lines at most, and inside the card`);
     // Beside One a Day played, both boxes are the same height (#1029)
     ok(await ev(`!document.querySelector('.uad-card.hecho') || Math.abs(document.getElementById('copa-hoy-chip').offsetHeight - document.querySelector('.uad-card.hecho .uad-card-chip').offsetHeight) <= 2`), `${width}px played today: as tall as One a Day's box`);
     // Lined up: a longer blurb on one card does not push its box lower than the other's (owner's screenshot)
