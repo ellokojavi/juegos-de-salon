@@ -623,7 +623,15 @@
         "tango",
         "stick"
       ],
-      "seleccion": true
+      "seleccion": true,
+      "revision": {
+        "fecha": "2026-12-25",
+        "app": "1.84.3",
+        "al_dia": false,
+        "pendiente": [
+          "Made with app 1.79.33: since then La Copa's join screen gained the open cup's prize line «Campeón de Año Nuevo» and the code box moved; check the asset's join-screen frames."
+        ]
+      }
     }
   ]
 }
