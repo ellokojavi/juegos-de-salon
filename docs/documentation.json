@@ -1,17 +1,10 @@
 {
-  "checkedUpTo": "728c2a15b94e473b70176a405c4b7bcc005941b5",
+  "checkedUpTo": "45941f164c0567f670d3eb1044cd972dcc8783d8",
   "pending": [
     "screenshots stale (portada, cuarto-rey, toque-y-fama, batalla-naval, linea-de-tiempo, dudo, generala, idiomas, ahorcado, julepe, copa, cup-new-games, derrape): not redone, warnings only, need a Chrome session"
   ],
   "known": [],
   "rounds": [
-    {
-      "date": "2026-10-26",
-      "from": "b75fac6c0cbbd2651a7c8a70293d224160d3e93e",
-      "to": "482caeee0653ec29cb6a0e3721e44c8bd823de7b",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/790",
-      "pending": []
-    },
     {
       "date": "2026-10-27",
       "from": "482caeee0653ec29cb6a0e3721e44c8bd823de7b",
@@ -694,6 +687,31 @@
         "2423": "none",
         "2424": "none",
         "2425": "docs/decisions/D-650.md"
+      }
+    },
+    {
+      "date": "2026-12-25",
+      "from": "728c2a15b94e473b70176a405c4b7bcc005941b5",
+      "to": "45941f164c0567f670d3eb1044cd972dcc8783d8",
+      "pr": null,
+      "pending": [
+        "screenshots stale (portada, cuarto-rey, toque-y-fama, batalla-naval, linea-de-tiempo, dudo, generala, idiomas, ahorcado, julepe, copa, cup-new-games, derrape): not redone, warnings only, need a Chrome session"
+      ],
+      "compared": {
+        "2426": "docs/decisions/D-652.md",
+        "2432": "docs/games/drift.md",
+        "2433": "none",
+        "2434": "none",
+        "2436": "docs/games/drift.md",
+        "2437": "docs/games/snake.md",
+        "2438": "docs/games/cup.md",
+        "2440": "none",
+        "2441": "docs/facts.json",
+        "2442": "docs/canons/C-19.md",
+        "2443": "docs/games/zip.md",
+        "2444": "docs/games/snake.md",
+        "2445": "none",
+        "2446": "docs/decisions/D-658.md"
       }
     }
   ],

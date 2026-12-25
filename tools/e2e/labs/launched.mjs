@@ -42,6 +42,19 @@ const text = await ev(`document.querySelector('#seccion-prueba-si .detalle p').t
 ok(text === '🚀 Lanzado. Hace algo nuevo.', `«🚀 Lanzado.» first and no «Para verlo» sentence (${JSON.stringify(text)})`);
 ok(await ev(`document.querySelector('#seccion-prueba-si .detalle a').getAttribute('href') === '../cup/?test&demo=decided'`), 'its demo link no longer asks for the lab key');
 ok(await ev(`document.querySelector('#seccion-prueba-si').closest('#bodega') && !document.querySelector('#seccion-prueba-si').closest('#mejoras')`), 'and nothing of it is left under ✨ Mejoras en prueba');
+// A card written already folded (details > .detalle, as year-cup-prize and open-cup-invite were): it went over
+// without «🚀 Lanzado.» and fourth-king/lab.mjs failed on PRs 2429 and 2435 (2026-12-24, fixed by 9f0e4b511)
+await ev(`(() => {
+  const s = document.createElement('section'); s.className = 'panel seccion plegada'; s.id = 'seccion-plegada-si';
+  s.innerHTML = '<details><summary><h2>🧪 Prueba plegada</h2></summary><div class="detalle"><p class="muted" style="margin:0">Hace otra cosa. Para verlo: <code>/?test&amp;lab&amp;demo=x</code>.</p><p class="muted" style="margin:0">Listo para lanzar en la portada.</p><a class="btn btn--yellow" href="../?test&amp;lab&amp;demo=x">Ver</a></div></details>';
+  document.getElementById('mejoras').append(s);
+})()`);
+const folded = await ev(`import('/labs/launched.js').then(m => m.move(document, { 'plegada-si': { state: 'all', at: ${at} } }, { known: { 'plegada-si': 1 } })).then(JSON.stringify)`);
+ok(folded === '["seccion-plegada-si"]', `a card written folded moves too (${folded})`);
+ok(await ev(`!!document.querySelector('#bodega-mejoras > #seccion-plegada-si') && document.querySelectorAll('#seccion-plegada-si details').length === 1`), 'into ✨ Mejoras lanzadas, folded once, not wrapped again');
+const foldedText = await ev(`[...document.querySelectorAll('#seccion-plegada-si .detalle p')].map(p => p.textContent).join(' | ')`);
+ok(foldedText === '🚀 Lanzado. Hace otra cosa.', `it says «🚀 Lanzado.» first, without its «Para verlo» and «Listo para lanzar» lines (${JSON.stringify(foldedText)})`);
+ok(await ev(`document.querySelector('#seccion-plegada-si .detalle a').getAttribute('href') === '../?test&demo=x'`), 'and its demo link no longer asks for the lab key');
 // Moved again, nothing changes
 const again = await ev(`import('/labs/launched.js').then(m => m.move(document, { 'prueba-si': { state: 'all', at: ${at} }, 'juego-si': { state: 'all', at: ${at} } }, { known: { 'prueba-si': 1, 'juego-si': 1 } })).then(JSON.stringify)`);
 ok(again === '[]', 'a second pass finds nothing left to move');
