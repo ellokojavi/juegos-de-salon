@@ -9705,6 +9705,71 @@
         "stat": "11 file(s) +71 −14: changelog/held-flags-today.md, changelog/result-once.md, docs/RULES.md, docs/canons/C-19.md, docs/rules.json, …"
       },
       "flaky": false
+    },
+    {
+      "run": 51787646735,
+      "check": "end-to-end",
+      "pr": 2453,
+      "branch": "processes-2026-12-25",
+      "commit": "db539061109a81b51c9cea457322521af6003032",
+      "test": "visual.mjs:zip",
+      "error": "❌ zip-intro: 24.90 % of the pixels changed (more than 0.3 %). If it is meant, approve it: node tools/e2e/visual.mjs --update --part zip, commit the PNG and push; on a PR the Visual references workflow",
+      "signature": "c8b181e32b",
+      "date": "2026-12-25T13:06:26.355Z",
+      "fix": null,
+      "flaky": false
+    },
+    {
+      "run": 51787646735,
+      "check": "end-to-end",
+      "pr": 2453,
+      "branch": "processes-2026-12-25",
+      "commit": "db539061109a81b51c9cea457322521af6003032",
+      "test": "bridges/game.mjs",
+      "error": "✗ with the hint's flag off (as for players), no 💡 button",
+      "signature": "f576941734",
+      "date": "2026-12-25T13:06:26.355Z",
+      "fix": null,
+      "flaky": false
+    },
+    {
+      "run": 51787646735,
+      "check": "end-to-end",
+      "pr": 2453,
+      "branch": "processes-2026-12-25",
+      "commit": "db539061109a81b51c9cea457322521af6003032",
+      "test": "home/welcome.mjs",
+      "error": "✗ a first visit: the welcome opens by itself",
+      "signature": "680c15de18",
+      "date": "2026-12-25T13:06:26.355Z",
+      "fix": null,
+      "flaky": false
+    },
+    {
+      "run": 51787646735,
+      "check": "end-to-end",
+      "pr": 2453,
+      "branch": "processes-2026-12-25",
+      "commit": "db539061109a81b51c9cea457322521af6003032",
+      "test": "home/open-cup.mjs",
+      "error": "✗ es: the first-visit welcome has its line",
+      "signature": "8a36a9fc7f",
+      "date": "2026-12-25T13:06:26.355Z",
+      "fix": null,
+      "flaky": false
+    },
+    {
+      "run": 51787646735,
+      "check": "end-to-end",
+      "pr": 2453,
+      "branch": "processes-2026-12-25",
+      "commit": "db539061109a81b51c9cea457322521af6003032",
+      "test": "duels/challenge.mjs",
+      "error": "✗ 390: a new duel from Cata opens the challenge screen",
+      "signature": "f061d2b286",
+      "date": "2026-12-25T13:06:26.355Z",
+      "fix": null,
+      "flaky": true
     }
   ]
 }
