@@ -17,7 +17,6 @@
 import * as motor from './engine.js';
 import TEXTOS from './texts.js';
 import { loadCss } from '../../../assets/js/load-css.js';
-import { flag } from '../../../assets/js/flags.js';
 import { createConfirm } from '../../../assets/js/confirm-tap.js';
 
 // Its own stylesheet, loaded with its code and before its first screen (D-468)
@@ -253,8 +252,8 @@ export function montar(raiz, ctx) {
   const dos = t.colores === 2;
   const nombreColor = k => T.pmColores[t.dibujo.pinturas[k - 1].id] || t.dibujo.pinturas[k - 1].id;
   const inicial = motor.estado(t, jugadas);
-  // The brush starts on the first color; resumed, on the last one used. Behind the lab flag
-  // `pm-pick-brush` (lab: #seccion-pm-pick-brush) a new game starts with none: the player picks one before
+  // The brush starts on the first color; resumed, on the last one used. A new game
+  // starts with none: the player picks one before
   // the first cell, so nobody paints by mistake with a brush they did not choose
   const usado = [...jugadas].reverse().find(j => Number.isInteger(j.color))?.color;
   let pincel = usado ?? 1, elegido = usado !== undefined;
@@ -383,9 +382,9 @@ export function montar(raiz, ctx) {
 
   dibujar();
   if (inicial.terminado) revelar(inicial, { recien: false });
-  else if (!elegido) flag('pm-pick-brush').then(on => {
-    // still nothing chosen (no brush tapped while the flag was read): the game starts with no brush
-    if (!on || elegido || jugadas.some(j => Number.isInteger(j.color)) || motor.estado(t, jugadas).terminado || !raiz.isConnected) return;
+  else if (!elegido) Promise.resolve().then(() => {
+    // still nothing chosen: the game starts with no brush
+    if (elegido || jugadas.some(j => Number.isInteger(j.color)) || motor.estado(t, jugadas).terminado || !raiz.isConnected) return;
     pincel = null; dibujar();
     if (!aviso.textContent) { aviso.className = 'pm-aviso elige'; aviso.textContent = T.pmElige; }
   }).catch(() => {});

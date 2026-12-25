@@ -50,6 +50,16 @@
       "date": "2026-12-03",
       "what": "Both #1900 ideas got «Yes, in Labs»: a paid hint for a mid-finish game (Tren en Vilo, 56%) went to Labs, not publish as Rutas rotas at 30% did (#1381), and a no-words puzzle from the LinkedIn wave was a Yes again (it became 🔢 Gemelos): the daily-puzzle wave stays welcome, and «publish» is kept for the big losses",
       "from": "https://github.com/ellokojavi/juegos-de-salon/issues/1900"
+    },
+    {
+      "date": "2026-12-25",
+      "what": "The stage signal (#2092) got «Yes, and publish» and the owner widened it in the dialogue to one shared signal for every game played in stages: a measurement players do not see goes straight to everyone, and is built once for every game it fits, never for one game",
+      "from": "https://github.com/ellokojavi/juegos-de-salon/issues/2092"
+    },
+    {
+      "date": "2026-12-25",
+      "what": "Two player requests, two answers: a one-touch runner (Geometry Dash, Subway Surfers) was a No (#2208), classic Snake was a Yes in the dialogue and became Culebrita in the lab (#2382): a well-known classic that fits one hand is welcome; an arcade runner is not, even with Flap and Shinobi near the top of the finishes",
+      "from": "https://github.com/ellokojavi/juegos-de-salon/issues/2208"
     }
   ],
   "ideas": [
@@ -276,7 +286,7 @@
       "proof": "Uno al día games from 124 to 160+ per four weeks (+30%) once it is on for everyone, with next-day return staying at 85% or more, read two rounds after it is published.",
       "recommendation": "Yes, in Labs: it routes players we already have into the habit that keeps them best, at the cost of one shared card.",
       "question": "Try «Uno al día al terminar un juego suelto» in the lab?",
-      "status": "prototyped",
+      "status": "graduated",
       "date": "2026-11-18",
       "issue": "https://github.com/ellokojavi/juegos-de-salon/issues/1597",
       "history": [
@@ -297,9 +307,15 @@
           "status": "prototyped",
           "why": "Built in #1644 (merged 2026-11-19) behind flag solo-result-today-card, on its /labs/ card «📅 Al terminar un juego, el Uno al día de hoy»; proof read once it is on for everyone: Uno al día 131 games in 2026-10-25 to 2026-11-21 → 170+ per four weeks, next-day return 85%+",
           "link": "https://github.com/ellokojavi/juegos-de-salon/pull/1644"
+        },
+        {
+          "date": "2026-12-25",
+          "status": "graduated",
+          "why": "Flag solo-result-today-card is on for all (flags snapshot, refreshed with it at all on 2026-12-08). Proof read (check, 2026-11-22 to 2026-12-19): Uno al día 185 games against 131 before (target 170+: met); next-day return 80% against the 85%+ it was to keep (missed; 84% over 8 weeks, 12 players with a name, a small base).",
+          "link": null
         }
       ],
-      "why": "Built in #1644 (merged 2026-11-19) behind flag solo-result-today-card, on its /labs/ card «📅 Al terminar un juego, el Uno al día de hoy»; proof read once it is on for everyone: Uno al día 131 games in 2026-10-25 to 2026-11-21 → 170+ per four weeks, next-day return 85%+",
+      "why": "Flag solo-result-today-card is on for all (flags snapshot, refreshed with it at all on 2026-12-08). Proof read (check, 2026-11-22 to 2026-12-19): Uno al día 185 games against 131 before (target 170+: met); next-day return 80% against the 85%+ it was to keep (missed; 84% over 8 weeks, 12 players with a name, a small base).",
       "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/1644"
     },
     {
@@ -414,7 +430,7 @@
       "proof": "Within two weeks of landing, the panel names the stage where most solo abandons of Broken Routes stop, from 30+ abandons (101 in the last four weeks), and the same for Dominorama and Train on the Edge from 15+ each. The round after that proposes one fix aimed at that stage, whose own proof stays the old target: Broken Routes solo finish from 31% to 45%.",
       "recommendation": "Yes, and publish: players see nothing, so the lab would only count testers; the hint was a guess that left Rutas rotas at 31%, and the next fix should aim at the stage the data names.",
       "question": "Record the stage where solo players leave Rutas rotas, Dominorama and Tren en Vilo?",
-      "status": "proposed",
+      "status": "approved",
       "date": "2026-12-03",
       "issue": "https://github.com/ellokojavi/juegos-de-salon/issues/2092",
       "history": [
@@ -423,8 +439,15 @@
           "status": "proposed",
           "why": null,
           "link": "https://github.com/ellokojavi/juegos-de-salon/issues/2092"
+        },
+        {
+          "date": "2026-12-25",
+          "status": "approved",
+          "why": "Owner checked «Yes, and publish» on 2026-12-24; scope agreed in the dialogue: one shared signal for every game played in stages, Broken Routes, Dominorama and Train on the Edge first. Queued for the processes round; not built yet (2026-12-25).",
+          "link": "https://github.com/ellokojavi/juegos-de-salon/issues/2092"
         }
-      ]
+      ],
+      "why": "Owner checked «Yes, and publish» on 2026-12-24; scope agreed in the dialogue: one shared signal for every game played in stages, Broken Routes, Dominorama and Train on the Edge first. Queued for the processes round; not built yet (2026-12-25)."
     }
   ],
   "rounds": [

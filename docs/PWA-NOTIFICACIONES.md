@@ -244,7 +244,7 @@ modo No molestar, por ejemplo), el botón **Probar los avisos** de la hoja sirve
   día siguiente al cierre; después ya no sale. Whoever had notifications off learns it on the home
   page instead: the recap window of D-423 (in the lab for now; see [games/cup.md](games/cup.md)).
 - Un aviso que el servicio no entrega en 12 horas se descarta (`TTL`).
-- **"💬 They commented on your result" (D-564, in the lab behind `cup-talk-push`)**: when someone
+- **"💬 They commented on your result" (D-564; for everyone, its `cup-talk-push` gate removed, D-651)**: when someone
   else comments on a player's row of the table (D-562), `tools/push/talk.mjs` sends one notification
   saying who, never what, and it opens the cup's table. Only comments in the last 24 hours, each
   once (key `charla:<day>:<author>`, so an edit does not notify again), never at night for the
