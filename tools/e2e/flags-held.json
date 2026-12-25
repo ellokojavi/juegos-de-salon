@@ -38,12 +38,6 @@
   "lab-ready": {
     "state": "lab"
   },
-  "bridges-hint": {
-    "state": "off"
-  },
-  "zip-hard": {
-    "state": "off"
-  },
   "panel-ux": {
     "state": "off"
   },
@@ -51,15 +45,6 @@
     "state": "off"
   },
   "solo-result-compact": {
-    "state": "off"
-  },
-  "clear-board": {
-    "state": "off"
-  },
-  "drift-boxer": {
-    "state": "lab"
-  },
-  "welcome-direct": {
     "state": "off"
   }
 }

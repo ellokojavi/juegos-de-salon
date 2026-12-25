@@ -5,8 +5,8 @@
 // summary opens with its wood, strain, time and points while the clock stands still, and goes on; after
 // the five, the end stamp and the engine's score, then «Ver resultado» with the share card. A second game
 // given up shows how its stage could be crossed. At 320 × 568, in the four languages, nothing scrolls
-// sideways. The 💡 hint (flag bridges-hint, held off for players, so absent until this script turns it
-// on): beside Undo, it ghosts the engine's beam of the known bridge, a second tap does not charge again,
+// sideways. The 💡 hint (flag bridges-hint, on for all since 2026-12-24; the first game here turns it off, to
+// check it leaves no trace): beside Undo, it ghosts the engine's beam of the known bridge, a second tap does not charge again,
 // a tap on the ghost lays it, and it costs 3 points in the score and the breakdown; the four actions two
 // by two, 44 px high, their text inside and in view at 390 × 844 and 320 × 568. Prints ✗ if anything fails.
 import { readFileSync } from 'node:fs';
@@ -35,6 +35,8 @@ async function start(url) {
 }
 
 try {
+  // The hint's gate is still in the code (D-651): off for the first game, on from the 💡 section below
+  b.flags({ 'bridges-hint': 'off' });
   // ——— The waiting room ———
   await b.open(`${SITE}/bridges/?test`, 2500);
   ok(await b.until(`document.getElementById('btn-empezar')`, 6000), 'the standalone page /bridges/ opens its waiting room');
@@ -52,7 +54,7 @@ try {
   ok(deck === width, `the deck is laid: ${deck} beams over a gap of ${width}`);
   ok(await ev(`document.getElementById('btn-borrar').disabled && !document.getElementById('btn-probar').disabled`), 'Clear is off (only the deck) and Test is on');
   ok(await ev(`document.querySelectorAll('.tv-tablones span').length`) > 0, 'the wood left is shown as planks');
-  ok(!await ev(`!!document.getElementById('btn-pista')`), 'with the hint\'s flag off (as for players), no 💡 button');
+  ok(!await ev(`!!document.getElementById('btn-pista')`), 'with the hint\'s flag off, no 💡 button');
   const wood0 = await text('#tv-cuenta');
 
   // A tap on the deck says it stays

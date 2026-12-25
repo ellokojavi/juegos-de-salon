@@ -1,5 +1,71 @@
 # Changelog
 
+## 1.84.3 — 2026-12-24
+- **Texts that run out of their card are caught before you see them.** Every screenshot the tests take now checks that no text, label or button sticks out of the card or button that holds it.
+
+## 1.84.2 — 2026-12-24
+- **In the lab: the first-visit welcome opens straight on the games**, Aletazo in front and playing, with no introduction to read before (flag `welcome-direct`).
+
+## 1.84.1 — 2026-12-24
+- **No more number on the app's icon.** The installed app showed a 1 on its icon while today's Uno al día was not played, and it looked like an unread message. It is gone, and an icon that still has it loses it when the app is opened.
+- **La Copa's countdown stays inside its card.** With the final played, the label on the home page ran over Uno al día's card on some phones; now it says «✅ Cierra en 10h» and fits.
+
+## 1.84.0 — 2026-12-24
+- **La Copa: anyone in the group can set up the next one.** When a cup ends, «🏆 Armar la próxima copa» shows under the podium to every player, not only to who created it, and the rest find it there and on the home page, with their name already typed. The open New Year's cup offers each player a cup with their own friends.
+
+## 1.83.8 — 2026-12-24
+- **In the lab: Culebrita answers the swipe sooner.** A shorter swipe is enough (10 px, it was 18), a turn up to 60 ms late is
+  taken at the square just passed instead of waiting a whole step, a step that would crash waits that long for the turn that
+  saves it, and a second thumb no longer cuts the first one's swipe. The snake's speed is the same.
+
+## 1.83.7 — 2026-12-24
+- Zip no longer freezes on some boards: with level 9 on screen, building level 10 behind it could lock a phone for many seconds (seen in a cup's Grand Final). The boards are the same as before; they are only built faster.
+- Zip and Untangle: reloading the page in the middle of a game goes on with the time spent up to the last move, instead of a full clock.
+
+## 1.83.6 — 2026-12-24
+- **Easier to find in Google.** Each page's title says what the game is («Dudo online: el cacho chileno»), and the nine games launched since November are announced to search engines.
+
+## 1.83.5 — 2026-12-24
+- **Google Search Console for the site**: `tools/release/search-console.mjs` sends the sitemap and reads what people search when they find it.
+
+## 1.83.4 — 2026-12-24
+- **Undo in Sudoku gives the notes back**: a digit clears that number from the notes around it, and Undo took the digit back but left those notes empty. Now it writes them again.
+- **Random games now test fifteen more engines** (docs/REPLAY.md): Dudo, Generala, Battleship, both Timelines, Tango, Queens, Paint Mines, Dominorama, Sudoku, Zip, Shinobi, Memorice, Agents and Double Up play thousands of games against their rules with every test run. They found the Sudoku one.
+- **Page weight and dead code only go down** (D-656): a test stops a page from growing past its budget without a reason, and another one stops exports nobody uses. 22 of them are gone.
+- **Two sessions can no longer reserve the same decision number**: from the same commit of `main`, git told both that the number was theirs (D-653, today).
+
+## 1.83.3 — 2026-12-24
+- **Culebrita, a Snake of our own, in the lab**: no walls, and a snake that sheds its skin. Each skin stays on the board, grows thorns and closes the way, a closed corner becomes garden, and the run ends with a picture of the garden you grew. Asked for by a player (#2380).
+
+## 1.83.2 — 2026-12-24
+- **The end-to-end tests see two features launched today**, the ninja leap in Shinobi and the handfuls in Derrape, as players do.
+
+## 1.83.1 — 2026-12-24
+- **Doblete, Canica Cósmica and Números explosivos (lab)**: with a profile, the result says a new record once, and the ranking under it already has this game. A test keeps it so in every game.
+
+## 1.83.0 — 2026-12-24
+- **After a game, one more to try.** Whoever has finished fewer than three different games sees, under the result, a similar game with a few seconds of it being played.
+
+## 1.82.12 — 2026-12-24
+- **A game resumed with «Continuar» asks before leaving**, as a new one does, in El Ahorcado, Generala, Dudo, Línea de Tiempo, Toque y Fama and Batalla Naval.
+- **In the lab: a clear board.** While a game is played, the snow and the coloured dots stop behind it, and come back with the result (flag `clear-board`).
+
+## 1.82.11 — 2026-12-24
+- **Labs, Derrape: a new engine sound** (`drift-boxer`): a recorded turbo boxer that climbs through the gears, flutters at each change and pops softly on braking, in place of the synthesized hum. Players hear no change until it is on for all.
+
+## 1.82.10 — 2026-12-24
+- **Derrape, in Labs: the small groups of fans have voices of their own**: a handful of people by the road cheers with one of two new recordings, picked at random; the bigger groups keep their clapping (flag `drift-handfuls`).
+
+## 1.82.9 — 2026-12-24
+- **Errors players hit open an issue by themselves** (D-652): every hour the heartbeat reads what the watchdog counted; an error of our code is reported from the first time it is seen, a missing file only when many phones miss it.
+- **Toque y Fama**: turning the phone after switching from Palabra to Número no longer throws an error, the first one the new watch found.
+
+## 1.82.8 — 2026-12-24
+- La Copa's end-to-end script fills the create and join forms the way typing does, so its screenshots show the real name counter («4 / 20», not «0 / 20»). Nothing changes for players.
+
+## 1.82.7 — 2026-12-24
+- **Retention ledger**: week of 2026-12-13 read, next-day return 59.2% (23 players), within noise; no proposal.
+
 ## 1.82.6 — 2026-12-24
 - **In the lab: one more game to try under a result.** Whoever has finished fewer than three different games sees, under Uno al día's ticket, a similar game with a clip of it being played behind the words (flag `next-game-card`).
 - **The Uno al día ticket under a result is counted** when it is seen and when it is tapped, to know whether it helps.

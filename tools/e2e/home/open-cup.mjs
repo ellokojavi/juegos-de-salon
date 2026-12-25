@@ -27,8 +27,8 @@ for (const [lang, width, height] of [['es', 390, 844], ['en', 320, 568], ['pt', 
     ok(await b.evaluate(`(() => { const c = document.querySelector('.game-card.torneo.open-cup'), t = c.querySelector('.tag'), p = c.querySelector('.copa-mes'); return p.scrollWidth <= p.clientWidth + 1 && t.scrollHeight <= t.clientHeight + 1 && c.scrollWidth <= c.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth; })()`), `${lang}: nothing cut on the card`);
     await b.shot(`1-home-${lang}`);
     await go('/?welcome&invite=demo', 2500);
-    ok(await b.until(`!!document.querySelector('.welcome #open-cup-invite')`, 8000), `${lang}: the first-visit welcome has its line`);
-    ok(await b.evaluate(`(() => { const r = document.querySelector('.welcome').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1; })()`), `${lang}: and still fits the screen`);
+    ok(await b.until(`!!document.querySelector('.vitrina--directa #open-cup-invite')`, 8000), `${lang}: the first-visit welcome has its line`);
+    ok(await b.evaluate(`(() => { const r = document.querySelector('.vitrina--directa #open-cup-invite').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1; })()`), `${lang}: and still fits the screen`);
     await b.shot(`3-welcome-${lang}`);
     await go('/queens/?invite=demo', 2000);
     await b.until(`!!document.getElementById('btn-empezar')`, 8000);

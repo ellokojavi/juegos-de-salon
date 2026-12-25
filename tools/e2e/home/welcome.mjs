@@ -21,7 +21,8 @@ ok(!(await ev(`!!document.querySelector('.splash-capa')`)), 'flag off: `?welcome
 ok(await ev(`localStorage.getItem('juegos-de-salon:splash-visto') === null`), 'and nothing is marked');
 
 // On, a phone that has never been here: it opens by itself, and is marked as it opens
-b.flags({ welcome: 'all' });
+// welcome-direct (on for all since 2026-12-24) skips the introduction: off here while its gate is in the code (D-651); its own part is below
+b.flags({ welcome: 'all', 'welcome-direct': 'off' });
 await ev(`localStorage.clear(); sessionStorage.clear(); 1`);
 // The home page opens none of its own windows under a script (navigator.webdriver, home-windows.js): for this one
 // visit the browser says it is a person's, so the gate runs as it does on a phone
