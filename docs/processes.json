@@ -2116,24 +2116,24 @@
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-12-24",
-      "to": "728c2a15b94e473b70176a405c4b7bcc005941b5"
+      "date": "2026-12-25",
+      "to": "45941f164c0567f670d3eb1044cd972dcc8783d8"
     },
     "usability": {
-      "date": "2026-12-24",
-      "to": "728c2a15b94e473b70176a405c4b7bcc005941b5"
+      "date": "2026-12-25",
+      "to": "45941f164c0567f670d3eb1044cd972dcc8783d8"
     },
     "ideas": {
-      "date": "2026-12-03",
-      "to": "49dfcc911f5c622a249380cd570301c94250df5f"
+      "date": "2026-12-25",
+      "to": "45941f164c0567f670d3eb1044cd972dcc8783d8"
     },
     "ci-health": {
-      "date": "2026-12-18",
-      "to": "077a9f9238ce2c733eedd9e2618ff261f20230e0"
+      "date": "2026-12-25",
+      "to": "45941f164c0567f670d3eb1044cd972dcc8783d8"
     },
     "backlog": {
-      "date": "2026-12-18",
-      "to": "077a9f9238ce2c733eedd9e2618ff261f20230e0"
+      "date": "2026-12-25",
+      "to": "45941f164c0567f670d3eb1044cd972dcc8783d8"
     },
     "retention": {
       "date": "2026-12-24",

@@ -11,10 +11,16 @@
   "bn-salva": {
     "state": "off"
   },
+  "bridges-hint": {
+    "state": "all"
+  },
   "browser-lang": {
     "state": "all"
   },
   "chip-emoji": {
+    "state": "all"
+  },
+  "clear-board": {
     "state": "all"
   },
   "cloud-quiet": {
@@ -87,6 +93,9 @@
     "state": "all"
   },
   "drift-board-cars": {
+    "state": "all"
+  },
+  "drift-boxer": {
     "state": "all"
   },
   "drift-championship": {
@@ -251,6 +260,9 @@
   "welcome": {
     "state": "all"
   },
+  "welcome-direct": {
+    "state": "all"
+  },
   "wins-hide-empty": {
     "state": "all"
   },
@@ -264,6 +276,9 @@
     "state": "all"
   },
   "year-cup-prize": {
+    "state": "all"
+  },
+  "zip-hard": {
     "state": "all"
   }
 }

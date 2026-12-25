@@ -5,7 +5,9 @@
     "aletazo": "2026-11-09",
     "babel-tally": "2026-11-05",
     "badge-details": "2026-11-24",
+    "bridges-hint": "2026-12-24",
     "browser-lang": "2026-11-07",
+    "clear-board": "2026-12-24",
     "cloud-quiet": "2026-11-23",
     "copa-crear": "2026-10-28",
     "copa-espera": "2026-10-30",
@@ -26,6 +28,7 @@
     "dominorama": "2026-11-20",
     "drift": "2026-12-06",
     "drift-board-cars": "2026-12-09",
+    "drift-boxer": "2026-12-24",
     "drift-championship": "2026-12-10",
     "drift-crowd": "2026-12-06",
     "drift-handfuls": "2026-12-24",
@@ -70,9 +73,11 @@
     "uad-skip-end": "2026-11-17",
     "vibration-setting": "2026-11-24",
     "welcome": "2026-12-11",
+    "welcome-direct": "2026-12-24",
     "wobbles": "2026-11-23",
     "wobbles-cheers": "2026-11-23",
-    "year-cup-prize": "2026-12-23"
+    "year-cup-prize": "2026-12-23",
+    "zip-hard": "2026-12-24"
   },
   "entries": [
     "copa-crear",
