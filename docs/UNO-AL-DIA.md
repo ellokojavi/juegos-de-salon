@@ -834,8 +834,7 @@ One number ranks players in a **monthly season** (everyone starts at 0 on the 1s
   temporada de octubre…" (see "Los avisos") opens `/?recap=season`, which shows last month's season to
   whoever taps it, lab key or not. Tested by `daily-recap.test.mjs`, the season cases of
   `uad-points-backfill.test.mjs` and `daily.test.mjs`, and `tools/e2e/home/recap.mjs`.
-- **The month-end window** (the owner's request, 2026-10-30; in the lab behind the `uad-month-end` flag,
-  listed in /labs/ as `#seccion-uad-month-end`): it takes the season recap's first showing above. On the
+- **The month-end window** (the owner's request, 2026-10-30; for everyone, its `uad-month-end` gate removed, D-651): it takes the season recap's first showing above. On the
   first visit after the nightly rebuild closes the month's last day (in practice the 1st), once per season
   and phone (the same "seen" mark), a player in the table sees their final place before the table: 1st,
   2nd and 3rd get a gold, silver or bronze **medal** (never a cup: that is La Copa's), fireworks and comic

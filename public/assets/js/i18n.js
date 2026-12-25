@@ -205,7 +205,7 @@ export const COMMON = {
     shareResult: '📤 Compartir mi resultado',
     shareSoloContext: 'Jugando solo',
     shareSoloCta: '🤔 ¿Me ganas? Se juega gratis desde el celular:',
-    // A game's cover shares its own link (cover-share.js), behind the flag `cover-share`
+    // A game's cover shares its own link (cover-share.js)
     shareGameCta: '👉 ¿Jugamos? Es gratis, sin cuenta y directo desde el celular:',
     shareGame: 'Compartir este juego',
     shareSoloImage: '🤔 ¿Me ganas?',
@@ -1040,8 +1040,7 @@ export function coverLangToggle(onChange) {
     slot.hidden = true;
   };
   // The cover's share button, in the top bar beside the language (cover-share.js)
-  // lab: #seccion-cover-share
-  flag('cover-share').then(on => { if (on) import('./cover-share.js').then(m => m.mountCoverShare({ cover: slot })); }).catch(() => {});
+  import('./cover-share.js').then(m => m.mountCoverShare({ cover: slot })).catch(() => {});
   // Before the first paint, never after a read of flags/ (D-537, published 2026-11-07): waiting for
   // it showed the full toggle first and pushed Empezar 51 px down on a slow network, below the fold at 320 px
   queueMicrotask(compact);
