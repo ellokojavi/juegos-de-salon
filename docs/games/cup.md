@@ -398,8 +398,7 @@ after 90 days (`feedback.mjs expire`, D-463). The field's note links the privacy
 
 **Cover anatomy** (for everyone since 2026-12-09, once the flag `cover-anatomy`; its card is in ✨ Mejoras lanzadas, C-22, D-639): on a game's own page `practica()` adds the game's tagline (`tagline` in `games.js`) as `p.cover-tagline` under the title unless the cover already has its own line, and the game's icon beside a title that sits under an animation; not in Uno al día or a duel. Marked `data-anatomy`, redrawn when the flag answers (`tools/e2e/cover-anatomy.mjs`).
 
-A game's own page (`SUELTO`, `/queens/`, `/zip/`…) has one **"Cómo se juega"** (D-488), folded like every cover's (D-550): in the lab
-(flag `cover-facts`, card `#seccion-cover-facts`) it opens with the facts line of
+A game's own page (`SUELTO`, `/queens/`, `/zip/`…) has one **"Cómo se juega"** (D-488), folded like every cover's (D-550): it opens with the facts line of
 `how-to-play-facts.js` (one player, the minutes of `games.js`, free), and `tools/release/og.mjs`
 writes its `como` steps from `rules.js` as the page's one-question FAQPage JSON-LD (#883).
 

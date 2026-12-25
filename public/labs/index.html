@@ -372,11 +372,6 @@
           <button class="btn btn--ghost" type="button" id="btn-install-invite-reset">🔄 Volver a mostrarla en este celular</button>
           <a class="btn btn--yellow" id="btn-install-invite" href="../">🏠 Ir a la portada</a>
         </section>
-        <section class="panel seccion" id="seccion-cover-share">
-          <h2>📤 Compartir un juego desde su portada</h2>
-          <p class="muted" style="margin:0">Un botón arriba en la portada de cada juego comparte su link.</p>
-          <a class="btn btn--yellow" id="btn-cover-share" href="../hangman/">🪢 Ver en El Ahorcado</a>
-        </section>
         <section class="panel seccion" id="seccion-share-tagline">
           <h2>🎮 Los mensajes de compartir dicen de qué se trata el juego</h2>
           <p class="muted" style="margin:0">Al invitar a una sala, compartir un juego o tu resultado, el mensaje suma una línea con la bajada del juego.</p>
@@ -422,20 +417,10 @@
           <p class="muted" style="margin:0">En la portada de cada juego, «Instrucciones» y «Entrar» se abren en ventanas.</p>
           <a class="btn btn--yellow" id="btn-cover-dialogs" href="../queens/">👑 Ver Reinas</a>
         </section>
-        <section class="panel seccion" id="seccion-pm-pick-brush">
-          <h2>🖌️ Pintaminas: elige el pincel primero</h2>
-          <p class="muted" style="margin:0">Pintaminas parte sin pincel: hay que elegir uno antes de pintar, para no pintar por error.</p>
-          <a class="btn btn--yellow" id="btn-pm-pick-brush" href="../paint-mines/">🖌️ Jugar Pintaminas</a>
-        </section>
         <section class="panel seccion" id="seccion-solo-result-today-card">
           <h2>📅 Al terminar un juego, el Uno al día de hoy</h2>
           <p class="muted" style="margin:0">Al terminar un juego suelto, un boleto del Uno al día te invita al de hoy, con una frase según tu puesto del mes.</p>
           <a class="btn btn--yellow" id="btn-solo-result-today-card" href="../queens/">👑 Jugar Reinas</a>
-        </section>
-        <section class="panel seccion" id="seccion-routes-hint">
-          <h2>🚇 Rutas rotas: 💡 Pista</h2>
-          <p class="muted" style="margin:0">Jugando solo, el botón Pista marca un tramo del camino y resta 3 puntos. En La Copa no aparece.</p>
-          <a class="btn btn--yellow" id="btn-routes-hint" href="../routes/">🚇 Jugar Rutas rotas</a>
         </section>
         <section class="panel seccion" id="seccion-bridges-hint">
           <h2>🚅 Tren en Vilo: 💡 Pista</h2>
@@ -515,11 +500,6 @@
           <h2>🏆 La Copa: globo de comentarios</h2>
           <p class="muted" style="margin:0">Un globo amarillo sobre la tabla de la copa avisa, una sola vez, que se puede comentar.</p>
           <a class="btn btn--yellow" id="btn-cup-talk-hint" href="../cup/">🏆 Abrir La Copa</a>
-        </section>
-        <section class="panel seccion" id="seccion-cup-talk-push">
-          <h2>🏆 La Copa: aviso de comentarios</h2>
-          <p class="muted" style="margin:0">Te avisa cuando alguien comenta tu resultado en la copa: dice quién, nunca qué.</p>
-          <a class="btn btn--yellow" id="btn-cup-talk-push" href="../cup/">🏆 Abrir La Copa</a>
         </section>
         <section class="panel seccion" id="seccion-cup-talk">
           <h2>🏆 La Copa: comentarios en la tabla</h2>
@@ -757,6 +737,42 @@
               <div class="detalle">
                 <p class="muted" style="margin:0">🚀 Lanzado. Si dos jugadores sacan los mismos puntos en el día de Aletazo, gana quien pasó más veces por el medio de un aro 🎯, no quien voló un milisegundo menos (todos vuelan el mismo recorrido, así que el tiempo casi no cambia). Si también empatan en eso, comparten el lugar y los puntos. Las reglas del día lo dicen así.</p>
                 <a class="btn btn--yellow" id="btn-flap-tiebreak" href="../cup/">🏆 Abrir La Copa</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-cup-talk-push" data-launched="2026-11-16">
+            <details>
+              <summary><h2>🏆 La Copa: aviso de comentarios</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. Te avisa cuando alguien comenta tu resultado en la copa: dice quién, nunca qué.</p>
+                <a class="btn btn--yellow" id="btn-cup-talk-push" href="../cup/">🏆 Abrir La Copa</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-pm-pick-brush" data-launched="2026-11-14">
+            <details>
+              <summary><h2>🖌️ Pintaminas: elige el pincel primero</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. Pintaminas parte sin pincel: hay que elegir uno antes de pintar, para no pintar por error.</p>
+                <a class="btn btn--yellow" id="btn-pm-pick-brush" href="../paint-mines/">🖌️ Jugar Pintaminas</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-cover-share" data-launched="2026-11-12">
+            <details>
+              <summary><h2>📤 Compartir un juego desde su portada</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. Un botón arriba en la portada de cada juego comparte su link.</p>
+                <a class="btn btn--yellow" id="btn-cover-share" href="../hangman/">🪢 Ver en El Ahorcado</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-routes-hint" data-launched="2026-11-12">
+            <details>
+              <summary><h2>🚇 Rutas rotas: 💡 Pista</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. Jugando solo, el botón Pista marca un tramo del camino y resta 3 puntos. En La Copa no aparece.</p>
+                <a class="btn btn--yellow" id="btn-routes-hint" href="../routes/">🚇 Jugar Rutas rotas</a>
               </div>
             </details>
           </section>
