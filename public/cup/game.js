@@ -2315,9 +2315,9 @@ function practica(id, varianteElegida = null) {
   $('#jugar-reglas').innerHTML = ''; // en la antesala las reglas ya están a la vista
   document.getElementById('regla-errores')?.remove();
   // On a game's own page, its one "Cómo se juega" opens with who plays, how long and what it
-  // costs, as the party games' covers do (D-488). lab: #seccion-cover-facts
-  if (SUELTO) flag('cover-facts').then(on => {
-    const titulo = on && $('#como-titulo');
+  // costs, as the party games' covers do (D-488)
+  if (SUELTO) Promise.resolve().then(() => {
+    const titulo = $('#como-titulo');
     if (titulo && !titulo.nextElementSibling?.classList.contains('how-facts')) titulo.after(el('p', { class: 'muted how-facts' }, factsLine(id, {}, LANG)));
   });
   const body = $('#jugar-body');

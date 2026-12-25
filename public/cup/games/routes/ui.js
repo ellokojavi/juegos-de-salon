@@ -13,13 +13,11 @@
  *
  * The board does not mark which edges already fit (#359): reading the lines is the game.
  *
- * 💡 Hint (#1381), only on the standalone page, never in La Copa nor its trial, behind its runtime
- * flag (lab: #seccion-routes-hint): it marks one rectangle of a shortest solution, and each one costs
+ * 💡 Hint (#1381), only on the standalone page, never in La Copa nor its trial: it marks one rectangle of a shortest solution, and each one costs
  * COSTO_PISTA points (`J.pistas`).
  */
 import { el } from '../../../assets/js/ui.js';
 import { generar, generarEtapa, girar, resuelto, pista, puntajePartida, tarjeta, RECTANGULOS, LADO, ETAPAS, TIEMPO_S } from './engine.js';
-import { flag } from '../../../assets/js/flags.js';
 import { loadCss } from '../../../assets/js/load-css.js';
 import { mmss } from '../../../assets/js/time-format.js';
 import { createConfirm } from '../../../assets/js/confirm-tap.js';
@@ -231,10 +229,8 @@ export function montar(raiz, ctx) {
   raiz.append(caja);
   let t = null, estado = null, tab = null, relojNodo = null, acabado = !!J.fin, reloj = null;
   // Hints only for one player on the standalone page (`data-suelto`), not La Copa's day nor its trial
-  let conPistas = false, ponerPista = null;
-  if (document.body.hasAttribute('data-suelto') && !ctx.textoFin && !J.fin) {
-    flag('routes-hint').then(on => { conPistas = on; if (on) ponerPista?.(); }).catch(() => {});
-  }
+  const conPistas = document.body.hasAttribute('data-suelto') && !ctx.textoFin && !J.fin;
+  let ponerPista = null;
   // The hook for the end-to-end tests (as the lab's): the moves, the board in play and a turn as if dragged
   window.__rutas = { J, get t() { return t; }, get estado() { return estado; }, girar: r => tab?.caja.dispatchEvent(new CustomEvent('girar', { detail: r })) };
 

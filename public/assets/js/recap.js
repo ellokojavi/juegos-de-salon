@@ -308,7 +308,7 @@ export async function startRecap({ lang = 'es', search = globalThis.location?.se
       showSeason(found, lang, season, null, { demo: true, days: 29 });
       return true;
     }
-    // The prize of the New Year's cup, as its champion will see it: for a lab key, nothing recorded
+    // The prize of the New Year's cup, as its champion will see it: for a lab key, nothing recorded. lab: #seccion-year-cup-prize
     if (mode === 'prize-demo') {
       const { labAccess } = await import('./lab-access.js');
       if (!(await labAccess())) return false;
@@ -344,14 +344,13 @@ export async function startRecap({ lang = 'es', search = globalThis.location?.se
 }
 
 /**
- * A season, told first by the month-end window (month-end.js) behind its flag (lab: #seccion-uad-month-end): the player's place,
+ * A season, told first by the month-end window (month-end.js): the player's place,
  * a medal and fireworks for the podium; its «See the table» opens the table window after it. A
- * player not in the table, or the flag off, gets the table window alone, as before.
+ * player not in the table gets the table window alone, as before.
  */
 async function showSeason(found, lang, season, onLeave, { demo = false, days } = {}) {
   try {
-    const { flag } = await import('./flags.js');
-    if (demo || await flag('uad-month-end')) {
+    {
       const M = await import('./month-end.js');
       const view = M.monthEndView(found, lang, { days: days ?? season.playedDays().filter(d => d.startsWith(`${found.month}-`)).length });
       if (view) {

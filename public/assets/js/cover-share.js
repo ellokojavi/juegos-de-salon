@@ -1,5 +1,5 @@
 /**
- * A game's cover shares its own link (flag `cover-share`): one round button in the top bar, before
+ * A game's cover shares its own link: one round button in the top bar, before
  * sound, that sends the game's name, one line inviting to play and the link (U-30). The name and its
  * emoji come from the top bar's chip, which every game page has. The link is the page alone, never
  * its search or hash, so a room code or a seed is not passed on. Without a share menu it copies the
