@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "728c2a15b94e473b70176a405c4b7bcc005941b5",
+  "checkedUpTo": "45941f164c0567f670d3eb1044cd972dcc8783d8",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -1752,6 +1752,54 @@
         }
       ],
       "mechanism": null
+    },
+    {
+      "key": "bodega-folded-card",
+      "what": "CI end-to-end: fourth-king/lab.mjs · ✗ the improvements sent to La Bodega (🚀 or 💤, D-511) are under ✨ Mejoras lanzadas",
+      "seen": [
+        {
+          "date": "2026-12-24T13:12:15.260Z",
+          "what": "#2429 end-to-end: fourth-king/lab.mjs",
+          "commit": "9c418d192ddad4505c8b0383b3538d6352ecbfb6"
+        },
+        {
+          "date": "2026-12-24T14:05:52.965Z",
+          "what": "#2435 end-to-end: fourth-king/lab.mjs",
+          "commit": "52d764d554cbf745a0e86dc1ca864d3dd8ab7659"
+        }
+      ],
+      "mechanism": {
+        "date": "2026-12-25",
+        "what": "labs/launched.mjs moves a card written already folded and checks «🚀 Lanzado.», no lab lines, no &lab link",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2451"
+      },
+      "signatures": [
+        "643be90edf"
+      ]
+    },
+    {
+      "key": "refresh-keeps-held-off",
+      "what": "flags-snapshot.mjs refresh moved bridges-hint, clear-board, welcome-direct, zip-hard to all but kept their off rows in flags-held.json; flags-snapshot.test.mjs failed until dropped by hand (also #2435 shinobi-skip)",
+      "seen": [
+        {
+          "date": "2026-12-25",
+          "what": "flags-snapshot.mjs refresh moved bridges-hint, clear-board, welcome-direct, zip-hard to all but kept their off rows in flags-held.json; flags-snapshot.test.mjs failed until dropped by hand (also #2435 shinobi-skip)",
+          "commit": "091b544b3"
+        }
+      ],
+      "mechanism": null
+    },
+    {
+      "key": "panel-miscount",
+      "what": "Ideas round: Drift restart calls trackStart again (newRun in public/drift/game.js) so each retry counts as an abandon; embudoCopas in public/panel/dominios.js counts players already out (D-347) as expected",
+      "seen": [
+        {
+          "date": "2026-12-25",
+          "what": "Ideas round: Drift restart calls trackStart again (newRun in public/drift/game.js) so each retry counts as an abandon; embudoCopas in public/panel/dominios.js counts players already out (D-347) as expected",
+          "commit": null
+        }
+      ],
+      "mechanism": null
     }
   ],
   "mechanisms": [
@@ -2096,6 +2144,12 @@
       "key": "e2e-variants-shuffle",
       "what": "cup/variants.mjs shuffles up to 3000 times (was 400, missed about 1 run in 8; now about 1 in 3 million), commit 40863a9a8; no recurrence since 2026-11-23",
       "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/1807"
+    },
+    {
+      "date": "2026-12-25",
+      "key": "bodega-folded-card",
+      "what": "labs/launched.mjs moves a card written already folded and checks «🚀 Lanzado.», no lab lines, no &lab link",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2451"
     }
   ],
   "queueDone": [
@@ -2596,6 +2650,14 @@
       "issue": null,
       "pr": null,
       "note": "Catch-up (12-22/23 left no PR). Dispatched documentation (#2428, nothing to document), usability, retention (#2427, within noise); collected 16 entries; flags snapshot refreshed (3 flips, flag-gates 70); durations not committed: heaviest group 626 s over target"
+    },
+    {
+      "date": "2026-12-25",
+      "from": "728c2a15b94e473b70176a405c4b7bcc005941b5",
+      "to": "45941f164c0567f670d3eb1044cd972dcc8783d8",
+      "issue": null,
+      "pr": null,
+      "note": "Dispatched documentation (#2448), usability (#2452, marketing note only), ideas (#2449, no issue), ci-health (#2451, bodega-folded-card), backlog (#2450, 8 gates); collected 19 entries; flags snapshot refreshed (3 flips, 4 held rows dropped); durations measured"
     }
   ],
   "ownerDecisions": [
