@@ -9716,7 +9716,11 @@
       "error": "❌ zip-intro: 24.90 % of the pixels changed (more than 0.3 %). If it is meant, approve it: node tools/e2e/visual.mjs --update --part zip, commit the PNG and push; on a PR the Visual references workflow",
       "signature": "c8b181e32b",
       "date": "2026-12-25T13:06:26.355Z",
-      "fix": null,
+      "fix": {
+        "commit": "ba9972ed1d622835b7fa9e388ba846b836d532a6",
+        "date": "2026-12-25T16:54:40.453Z",
+        "stat": "35 file(s) +181 −128: changelog/backlog-flag-gates-dec25.md, changelog/ci-health-1225.md, docs/LAUNCH.md, docs/PWA-NOTIFICACIONES.md, docs/SHARING.md, …"
+      },
       "flaky": false
     },
     {
@@ -9729,7 +9733,11 @@
       "error": "✗ with the hint's flag off (as for players), no 💡 button",
       "signature": "f576941734",
       "date": "2026-12-25T13:06:26.355Z",
-      "fix": null,
+      "fix": {
+        "commit": "ba9972ed1d622835b7fa9e388ba846b836d532a6",
+        "date": "2026-12-25T16:54:40.453Z",
+        "stat": "35 file(s) +181 −128: changelog/backlog-flag-gates-dec25.md, changelog/ci-health-1225.md, docs/LAUNCH.md, docs/PWA-NOTIFICACIONES.md, docs/SHARING.md, …"
+      },
       "flaky": false
     },
     {
@@ -9742,7 +9750,11 @@
       "error": "✗ a first visit: the welcome opens by itself",
       "signature": "680c15de18",
       "date": "2026-12-25T13:06:26.355Z",
-      "fix": null,
+      "fix": {
+        "commit": "ba9972ed1d622835b7fa9e388ba846b836d532a6",
+        "date": "2026-12-25T16:54:40.453Z",
+        "stat": "35 file(s) +181 −128: changelog/backlog-flag-gates-dec25.md, changelog/ci-health-1225.md, docs/LAUNCH.md, docs/PWA-NOTIFICACIONES.md, docs/SHARING.md, …"
+      },
       "flaky": false
     },
     {
@@ -9755,7 +9767,11 @@
       "error": "✗ es: the first-visit welcome has its line",
       "signature": "8a36a9fc7f",
       "date": "2026-12-25T13:06:26.355Z",
-      "fix": null,
+      "fix": {
+        "commit": "ba9972ed1d622835b7fa9e388ba846b836d532a6",
+        "date": "2026-12-25T16:54:40.453Z",
+        "stat": "35 file(s) +181 −128: changelog/backlog-flag-gates-dec25.md, changelog/ci-health-1225.md, docs/LAUNCH.md, docs/PWA-NOTIFICACIONES.md, docs/SHARING.md, …"
+      },
       "flaky": false
     },
     {
