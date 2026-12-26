@@ -28,7 +28,9 @@ for (const [w, h, lang, zoom] of [[502, 950, 'es', 126], [320, 568, 'pt', 126]])
     // Sound refused until a touch: the first 2 waits with «🔊 Toque para começar», silent; the tap starts it
     ok(await b.until(`!!document.querySelector('.dl-gate.on')`, 5000), `${at}: sound refused, it asks for a tap to start`);
     await sleep(500);
-    ok(await b.evaluate(`window.__notes === 0 && document.querySelectorAll('.dl-stage .dl-tile').length === 1 && (() => { const g = document.querySelector('.dl-gate').getBoundingClientRect(), t = document.querySelector('.dl-stage .dl-tile').getBoundingClientRect(); return g.top >= t.bottom && g.left >= 0 && g.right <= innerWidth; })()`), `${at}: one 2 over the invitation, whole on the screen, no note yet`);
+    // Its room, at the widest of its beat (it drifted to 1 px of the edge here and out of the screen on GitHub, 2026-12-26)
+    const ask = JSON.parse(await b.evaluate(`(async () => { const out = { left: 999, right: 999, gap: 999 }; for (let k = 0; k < 14; k++) { const g = document.querySelector('.dl-gate').getBoundingClientRect(), t = document.querySelector('.dl-stage .dl-tile').getBoundingClientRect(); out.left = Math.min(out.left, Math.round(g.left)); out.right = Math.min(out.right, Math.round(innerWidth - g.right)); out.gap = Math.min(out.gap, Math.round(g.top - t.bottom)); await new Promise(r => setTimeout(r, 100)); } return JSON.stringify({ ...out, notes: window.__notes, tiles: document.querySelectorAll('.dl-stage .dl-tile').length }); })()`));
+    ok(ask.left >= 8 && ask.right >= 8 && Math.abs(ask.left - ask.right) <= 2 && ask.gap >= 8 && ask.notes === 0 && ask.tiles === 1, `${at}: one 2 over the invitation, centred with room at its sides, no note yet (${JSON.stringify(ask)})`);
     await b.tap(w / 2, h * 0.47);
     ok(await b.until(`!document.querySelector('.dl-gate') && window.__notes > 0`, 2000), `${at}: a tap starts it, with sound`);
   }
