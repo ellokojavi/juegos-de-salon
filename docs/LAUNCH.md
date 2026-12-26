@@ -168,7 +168,6 @@ Tell the owner only once all of this was seen working (D-591's alarm covers the 
 | Derrape's home card stayed hidden on a phone's first visit: the home page re-drew on a flag change only for La Copa's games (`SUELTOS`), not the manifest games | `public/index.html` passes `ALL_GAMES` (C-21); `games.test.mjs` checks it; `launch-check.mjs --screens` caught it |
 | Fotón's live check never said whether its splash was on: it looked only for campaigns listing the game as an item, and a sequence campaign (`launches`) has none | `launch-check.mjs --live` also finds the campaign that `launches` the game |
 | Each launch read this list and still missed a different surface | `tools/agents/launch-check.mjs`, run in the preparation PR, before scheduling and after the hour |
-
 | Derrape's day of Uno al día opened its plain cover (`/drift/?today`, which that page does not read), so the attempt would never have counted; found before its first day, 2027-01-10 | A manifest game with `copa` plays its day on `/cup/suelto/?<id>&today` (`cupPage`, `uno-al-dia-ui.js`); `uno-al-dia.test.mjs`, `tools/e2e/double-up/cup.mjs` open every such game's day |
 | A game with its own drawing showed its stand-in emoji on its link card (Sudoku, Dominorama) | `marketing/share-cards/card.html` draws `icon` |
 

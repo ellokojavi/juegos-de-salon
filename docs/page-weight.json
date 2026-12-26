@@ -11,7 +11,7 @@
   "assets/js/azar.js": 5294,
   "assets/js/back-guard.js": 2557,
   "assets/js/bulls-and-cows-tabs.js": 1983,
-  "assets/js/buzon-form.js": 3870,
+  "assets/js/buzon-form.js": 3799,
   "assets/js/buzon.js": 2326,
   "assets/js/chat.js": 3177,
   "assets/js/compartir-portada.js": 2985,
@@ -80,7 +80,7 @@
   "assets/js/share-grid.js": 1478,
   "assets/js/share-templates.js": 2302,
   "assets/js/site-footer.js": 2002,
-  "assets/js/sound.js": 3463,
+  "assets/js/sound.js": 3594,
   "assets/js/stall-guard.js": 2786,
   "assets/js/storage-keys.js": 1922,
   "assets/js/teclado.js": 2683,
@@ -274,11 +274,11 @@
   "today/index.html": 11940,
   "untangle/index.html": 2601,
   "where/index.html": 2621,
-  "wobbles/game.js": 6932,
+  "wobbles/game.js": 7039,
   "wobbles/how.css": 1714,
   "wobbles/how.js": 2604,
-  "wobbles/index.html": 2480,
-  "wobbles/rules.js": 3591,
+  "wobbles/index.html": 3007,
+  "wobbles/rules.js": 3560,
   "wobbles/style.css": 2903,
   "word/index.html": 2659,
   "year/index.html": 2583,
@@ -441,9 +441,9 @@
    "like": "agents/"
   },
   "wobbles/": {
-   "bytes": 241076,
-   "why": "First measure, 2026-12-24",
-   "files": [ "assets/css/base.css", "assets/css/ranking.css", "assets/js/back-guard.js", "assets/js/buzon-form.js", "assets/js/buzon.js", "assets/js/compartir.js", "assets/js/connection.js", "assets/js/cover-dialogs.js", "assets/js/cuenta-regresiva.js", "assets/js/fin.js", "assets/js/firebase-config.js", "assets/js/flags.js", "assets/js/game-manifest.js", "assets/js/games.js", "assets/js/i18n.js", "assets/js/instalable.js", "assets/js/jugador.js", "assets/js/keyboard.js", "assets/js/lab-access.js", "assets/js/labs-idioma.js", "assets/js/llegada.js", "assets/js/manifests/battleship.js", "assets/js/manifests/bulls-and-cows.js", "assets/js/manifests/cup.js", "assets/js/manifests/drift.js", "assets/js/manifests/generala.js", "assets/js/manifests/hangman.js", "assets/js/manifests/labs/fourth-king.js", "assets/js/manifests/labs/julep.js", "assets/js/manifests/liars-dice.js", "assets/js/manifests/photon.js", "assets/js/manifests/timeline.js", "assets/js/manifests/wobbles.js", "assets/js/name-guard.js", "assets/js/offline-cut.js", "assets/js/parametros.js", "assets/js/party-colors.js", "assets/js/play-hours.js", "assets/js/ranking.js", "assets/js/records.js", "assets/js/rng.js", "assets/js/screen-bands.js", "assets/js/session.js", "assets/js/share-templates.js", "assets/js/site-footer.js", "assets/js/sound.js", "assets/js/storage-keys.js", "assets/js/time-format.js", "assets/js/transport/cleanup.js", "assets/js/transport/errors.js", "assets/js/transport/stats.js", "assets/js/uad-days.js", "assets/js/ui.js", "assets/js/uno-al-dia.js", "assets/js/vigia.js", "cup/games/semilla.js", "cup/reportes.js", "wobbles/game.js", "wobbles/how.css", "wobbles/how.js", "wobbles/rules.js", "wobbles/style.css" ]
+   "bytes": 245268,
+   "why": "each game's title and manifest in the shared list, Doblete's the last (100 bytes over the allowance)",
+   "files": [ "assets/css/base.css", "assets/css/ranking.css", "assets/js/back-guard.js", "assets/js/buzon-form.js", "assets/js/buzon.js", "assets/js/compartir.js", "assets/js/connection.js", "assets/js/cover-dialogs.js", "assets/js/cuenta-regresiva.js", "assets/js/fin.js", "assets/js/firebase-config.js", "assets/js/flags.js", "assets/js/game-manifest.js", "assets/js/games.js", "assets/js/i18n.js", "assets/js/instalable.js", "assets/js/jugador.js", "assets/js/keyboard.js", "assets/js/lab-access.js", "assets/js/labs-idioma.js", "assets/js/llegada.js", "assets/js/manifests/battleship.js", "assets/js/manifests/bulls-and-cows.js", "assets/js/manifests/cup.js", "assets/js/manifests/double-up.js", "assets/js/manifests/drift.js", "assets/js/manifests/generala.js", "assets/js/manifests/hangman.js", "assets/js/manifests/labs/fourth-king.js", "assets/js/manifests/labs/julep.js", "assets/js/manifests/liars-dice.js", "assets/js/manifests/photon.js", "assets/js/manifests/timeline.js", "assets/js/manifests/wobbles.js", "assets/js/name-guard.js", "assets/js/offline-cut.js", "assets/js/page-titles.js", "assets/js/parametros.js", "assets/js/party-colors.js", "assets/js/play-hours.js", "assets/js/ranking.js", "assets/js/records.js", "assets/js/rng.js", "assets/js/screen-bands.js", "assets/js/session.js", "assets/js/share-templates.js", "assets/js/site-footer.js", "assets/js/sound.js", "assets/js/storage-keys.js", "assets/js/time-format.js", "assets/js/transport/cleanup.js", "assets/js/transport/errors.js", "assets/js/transport/stats.js", "assets/js/uad-days.js", "assets/js/ui.js", "assets/js/uno-al-dia.js", "assets/js/vigia.js", "cup/games/semilla.js", "cup/reportes.js", "wobbles/game.js", "wobbles/how.css", "wobbles/how.js", "wobbles/rules.js", "wobbles/style.css" ]
   },
   "word/": {
    "bytes": 500457,

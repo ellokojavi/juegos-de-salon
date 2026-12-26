@@ -170,8 +170,8 @@ asks first and can start over (`backGuard().restartWith`, D-628).
 
 A deep evaluation found a faithful 2048 with a great merge effect but nothing to aim at before a 2048 that 900
 simulated games never reached (medians 128–256), and no reason to come back. The owner approved the whole plan,
-with the rationed undo and «Doblete en 60» (2026-12-20). Everything stayed inside Doblete in the lab: no new lab
-flag. One PR each, in this order; ✅ marks what is merged.
+with the rationed undo and «Doblete en 60» (2026-12-20). Everything stayed inside Doblete while it was in the lab: no new
+lab flag. One PR each, in this order; ✅ marks what is merged.
 
 1. **The plaque after a combo** (#2388): the 2048 message was invisible after any «Combo ×3».
 2. **The board reads, the finger is fast**: 2 and 4 stand out from an empty cell, 16 apart from 8, dark ink on 512

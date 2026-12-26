@@ -10,6 +10,8 @@ const KEY = 'juegos-de-salon:muted';
 let ctx = null;
 let muted = false;
 try { muted = localStorage.getItem(KEY) === '1'; } catch (_) { /* nada */ }
+// Muted in another page of the site open now: a game framed by La Copa (Derrape, Doblete) hears its 🔊, which is the only one in sight
+globalThis.addEventListener?.('storage', e => { if (e.key === KEY) muted = e.newValue === '1'; });
 
 export function isMuted() { return muted; }
 export function setMuted(v) {

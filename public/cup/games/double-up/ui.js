@@ -49,5 +49,5 @@ export function result(e) {
 /** How the score was reached (D-106): the points on the board and the tile, then the moves. */
 export function breakdown(e, { T, fmt }) {
   if (!e?.fin) return [];
-  return [fmt(T.duPoints, { n: e.points, tile: e.tile }), fmt(T.duMoves[e.moves === 1 ? 0 : 1], { n: e.moves })];
+  return [fmt(T.duPoints, { n: e.points, tile: e.tile, s: score(e.points) }), fmt(T.duMoves[e.moves === 1 ? 0 : 1], { n: e.moves })];
 }

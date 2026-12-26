@@ -11,12 +11,11 @@ const ES = {
       'Partes con 60 jugadas. Llegar a 64, 128, 256, 512 y 1024 te da más.',
     ],
     puntaje: 'De 0 a 100 según los puntos que juntes en el tablero: unos 65 si llegas a 256 y casi 100 si llegas a 2048.',
-    puntajeFinal: 'En la final cuentan tus puntos tal cual.',
     desempate: 'Si empatas, gana quien juntó más puntos en el tablero.',
   },
   ui: {
     duLoading: 'Preparando el tablero…',
-    duPoints: 'Juntaste {n} puntos en el tablero y llegaste a {tile}.',
+    duPoints: 'Juntaste {n} puntos en el tablero y llegaste a {tile}: eso da {s} de 100.',
     duMoves: ['Hiciste 1 jugada.', 'Hiciste {n} jugadas.'],
   },
 };
@@ -30,12 +29,11 @@ const EN = {
       'You start with 60 moves. Reaching 64, 128, 256, 512 and 1024 gives you more.',
     ],
     puntaje: 'From 0 to 100 by the points you make on the board: about 65 if you reach 256 and almost 100 if you reach 2048.',
-    puntajeFinal: 'In the final your points count as they are.',
     desempate: 'In a tie, whoever made more points on the board wins.',
   },
   ui: {
     duLoading: 'Getting the board ready…',
-    duPoints: 'You made {n} points on the board and reached {tile}.',
+    duPoints: 'You made {n} points on the board and reached {tile}: that gives {s} out of 100.',
     duMoves: ['You made 1 move.', 'You made {n} moves.'],
   },
 };
@@ -49,12 +47,11 @@ const PT = {
       'Você começa com 60 jogadas. Chegar a 64, 128, 256, 512 e 1024 dá mais.',
     ],
     puntaje: 'De 0 a 100 pelos pontos que você fizer no tabuleiro: uns 65 se chegar a 256 e quase 100 se chegar a 2048.',
-    puntajeFinal: 'Na final contam seus pontos como estão.',
     desempate: 'Em caso de empate, ganha quem fez mais pontos no tabuleiro.',
   },
   ui: {
     duLoading: 'Preparando o tabuleiro…',
-    duPoints: 'Você fez {n} pontos no tabuleiro e chegou a {tile}.',
+    duPoints: 'Você fez {n} pontos no tabuleiro e chegou a {tile}: isso dá {s} de 100.',
     duMoves: ['Você fez 1 jogada.', 'Você fez {n} jogadas.'],
   },
 };
