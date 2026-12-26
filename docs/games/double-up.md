@@ -109,7 +109,8 @@ it, so in a cup day and in Uno al día a reload goes on where it was (a practice
 
 - **One switch**: flags/double-up to *all* (🚀 on its /labs/ card, or the `launch` workflow at an hour, with the splash).
 - **The splash**, `doblete-ya` (`public/double-up/launch.js`; the owner's rounds of 2026-12-25; its folder
-  `marketing/splash/campaigns/doblete-ya/`): made, on from the launch; `requires: ['double-up']`, so it cannot show before the game.
+  `marketing/splash/campaigns/doblete-ya/`): made, on from the launch; `requires: ['double-up']`, so it cannot show before the game. It sounds from the start (the owner, 2026-12-26):
+  where the browser refuses sound before a touch, the first tile waits with «🔊 Toca para empezar», 5 s at most.
 - **The hour** (the owner, 2026-12-26): 2027-01-01, 9:00 Pacific, `NOT_BEFORE` 2027-01-01T17:00:00Z; the splash first in the queue for a
   week, `UNTIL` 2027-01-08T17:00:00Z; it turns off Fotón's `photon-ya`. ✨ Nuevo starts with the flag (D-556). If it slips past
   2027-01-20, move `nuevoDesde` and `unoAlDia.desde` in `game.json` first: Uno al día deals it on 2027-01-21 launched or not.
