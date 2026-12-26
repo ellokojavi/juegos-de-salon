@@ -17,7 +17,7 @@ import { applyStatic, COMMON, SITIO, LANGS, getLang, coverLangToggle, withLang }
 import { compartir as compartirAlChat, lamina, laminaResultado, aArchivo, nombreArchivo, puntajeYTiempo, botonResultadoSolo, taglineLine, MARCO } from '../assets/js/compartir.js';
 import { message } from '../assets/js/share-templates.js';
 import { SFX, soundToggle, initSound } from '../assets/js/sound.js';
-import { trackStart, versionOf, releaseOf, countryOf, trackVisit, trackFinish } from '../assets/js/transport/stats.js';
+import { trackStart, versionOf, releaseOf, countryOf, trackVisit, trackFinish, trackStage } from '../assets/js/transport/stats.js';
 import { gameIcon, withIcon, textWithIcon } from '../assets/js/game-icon.js';
 import { gameById, cupPage, MODO_UNO_AL_DIA, slugDe, idDeSlug, esNuevo, FIRST_VARIANT_TABLES, DUEL_VERSIONS, DUEL_VERSION_GAME } from '../assets/js/games.js';
 import { flag, labHere } from '../assets/js/flags.js';
@@ -2528,6 +2528,9 @@ async function jugarSinPuntaje(id, p, alTerminar, { ensayo = false, guardado = n
     directo: HOY && !ensayo && saltarFin,
     // No cuenta para nada; solo un juego `diario` lo guarda en el celular, para seguir al recargar
     guardar(jugadas) { ultimas = jugadas; guardado?.guardar(jugadas, Math.round(clock.read())); },
+    // The stage a game played in stages is on (1-based), into its live record (idea solo-left-at-stage)
+    // (with ?test no live record exists: the stages go to window.__etapas for the end-to-end scripts)
+    etapa: n => { if (ensayo) return; if (PRUEBA) (window.__etapas ||= []).push(n); else trackStage(n); },
     tiempo: () => Math.round(clock.read()),
     pausa: ms => clock.pause(ms, { onChange: p => cron?.classList.toggle('en-pausa', p) }),
     pararReloj() {

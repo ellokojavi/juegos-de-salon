@@ -234,7 +234,7 @@ async function leer(ruta, t, query = {}) {
 
 async function numbers(weeks) {
   const { semanaCerrada, nombreJuego } = await import('../reports/weekly-data.mjs');
-  const { partidasDominio, finales, dificultad, embudoSalas, embudoCopas, usuarios, senales, SHARES_APP_NOTE } = await import('../../public/panel/dominios.js');
+  const { partidasDominio, finales, dificultad, abandonosPorEtapa, embudoSalas, embudoCopas, usuarios, senales, SHARES_APP_NOTE } = await import('../../public/panel/dominios.js');
   const { unoAlDiaDelRango } = await import('../../public/panel/aggregate.js');
   const { resumenCopas, pct: pctCopa } = await import('../../public/panel/copas.js');
   const { POPULARIDAD, POPULARIDAD_FECHA, ALL_GAMES } = await import('../../public/assets/js/games.js');
@@ -283,6 +283,8 @@ async function numbers(weeks) {
     const weak = weakFinish(dificultad, days, range, fin);
     for (const g of weak) console.log(`- ${nombreJuego(g.k)}: ${g.empezadas} → ${g.terminadas} (${g.rate}%), ${g.abandonos} abandoned, median ${g.mediana ?? '—'}/100 in ${mmss(g.segundos == null ? null : g.segundos * 1000)}`);
     if (!weak.length) console.log('No game reached the minimum of starts.');
+    // Where solo players leave a game played in stages (idea solo-left-at-stage)
+    for (const g of abandonosPorEtapa(days, range, fin)) console.log(`  where ${nombreJuego(g.game)} is left: ${g.etapas.map(x => `stage ${x.st} ${x.n} (${x.min} min)`).join(', ')}${g.sinEtapa ? `; ${g.sinEtapa} before the signal` : ''}`);
   });
 
   section(`Group games: rooms created → with a rival → ended (${MIN_STARTS}+ rooms)`, () => {

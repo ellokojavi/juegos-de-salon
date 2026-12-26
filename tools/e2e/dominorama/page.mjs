@@ -63,6 +63,7 @@ for (const [k, nivel] of [[1, 'medio'], [2, 'difícil']]) {
 }
 await ev(`${P}.solveBoard(); 1`);
 ok(await waitFor(`!!document.getElementById('btn-fin')`, 5000), 'the third board ends the game');
+ok(await ev(`JSON.stringify(window.__etapas || [])`) === '[1,2,3]', `the live record's stage (st) follows each board once: ${await ev(`JSON.stringify(window.__etapas || [])`)}`);
 ok(/Los tres/.test(await ev(`document.getElementById('dm-sello').textContent`)), 'and says all three');
 await ev(`document.getElementById('btn-fin').click(); 1`);
 ok(await waitFor(`!!document.querySelector('#screen-resultado.active .score-big')`, 5000), 'the result');
