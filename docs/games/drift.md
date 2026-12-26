@@ -41,7 +41,9 @@ trees, off-road, penalties, forks and gravel; the git history and the older plan
    race with no cover, no restart and no giving up inside (the cup's ‹ leaves), no rivals, no record kept and
    nothing sent to the boards; at the finish the page posts `{ done, ms, s, grid }` to the cup (`toCup`): the
    score 0 to 100 (`scoreOf`, as Rankings' table), the time as the tiebreak, the stretches' squares as its
-   card. End to end: `tools/e2e/drift/cup.mjs`.
+   card. End to end: `tools/e2e/drift/cup.mjs`. Uno al día opens it on
+   La Copa's generic page, `/cup/suelto/?drift&today` (`cupPage` in `games.js`): `/drift/?today` is only its cover (fixed on 2026-12-25, before
+   its first day, 2027-01-10).
 3. The splash and the hour. The splash is built, in the lab: campaign `derrape-ya`, a full-screen `look: 'launch'` sequence (D-637, `splash-launch.js`, clip `public/assets/splash/drift-launch-*.mp4` recorded by `marketing/splash/drift-clip.mjs`); players see nothing until Derrape launches.
 
 ## The week (from 2026-12-06)

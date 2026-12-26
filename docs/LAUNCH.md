@@ -42,6 +42,7 @@ Precedents: Sudoku `3f60e2d8`, ¡Al toque! `54324382`, Dominorama `ba085a29`, Me
   - [ ] `lanza: '<flag>'`: hidden (`oculto`) until the flag is *all*. That covers the home page, search, filters, `/records/` and La Copa's open pool.
   - [ ] `copa: { pozo: <next> }`, and variants in `VARIANTES` (`cup/engine.test.mjs`).
   - [ ] **Eligible in La Copa, not only playable there.** The cup's 🎲 and its list of games draw only what every player sees on the home page: the game must be in `POZO`, out of the open pool while its flag is *lab*, and in it once the flag is *all* (`refreshPool`, `cup/engine.test.mjs`). The cup e2e (`tools/e2e/cup/create-week.mjs`) must find it on the create screen with the flag pinned to *all*, and a cup day with it must play to the end.
+  - [ ] `duel: true` for a manifest game La Copa frames, so Duels offers it (a game in `SUELTOS` is there on its own).
   - [ ] `unoAlDia: { orden: <next>, desde: '<the day after launch>' }`. It goes by date, never by flag. If the launch slips, move it.
   - [ ] `nuevoDesde: '<launch day>'` and `diasNuevo: 10`. The label also starts at the flag's `at` (D-333, D-556).
   - [ ] `keywords` in es, en and pt, three or more each (`search.test.mjs`). Also `tipos`, `players`, `duration`, its `POPULARIDAD` place.
@@ -88,7 +89,7 @@ Precedents: Sudoku `3f60e2d8`, ¡Al toque! `54324382`, Dominorama `ba085a29`, Me
 - [ ] **Items.** Each item names its `game`; its emoji and drawing come from `games.js`, never its own (rule 9).
 - [ ] **Clips.** Clips go in `public/assets/splash/`, recorded by `marketing/splash/*-clip.mjs`. A game that writes words on its canvas gets one clip per language: `video`/`img`/`still` as `{ es, en, pt }` in `splash.js`.
 - [ ] **Launch look** (optional, D-637). A campaign with `look: 'launch'` is a full-screen sequence with a two-part clip; check it with `tools/e2e/splash/launch.mjs` too. It names its game (`launches: '<id>'`), and the launch PR points its `href` out of `labs/` at the game's folder: `launch-check.mjs` checks it, and `splash-launch.test.mjs` fails once the flag is *all* in the flags snapshot while it still points into the lab.
-- [ ] **A sequence of the game's own** (optional, `look: 'sequence'`, Fotón's first): no clip; `module` and `css` name the game's file (`photon/launch.js`, exporting `showLaunch({ page, lang, href, still })`), splash.js holds the page still and keeps the counts; check it with `tools/e2e/splash/sequence.mjs`. The pages that can open a splash then load the game's files: declared in `REUSES` (`tools/e2e/affected.mjs`).
+- [ ] **A sequence of the game's own** (optional, `look: 'sequence'`, Fotón's first): no clip; `module` and `css` name the game's file (`photon/launch.js`, exporting `showLaunch({ page, lang, href, still })`), splash.js holds the page still and keeps the counts, and finds its parts by the shared `seq-*` classes; its sheet dresses only itself (it opens over the home page); size any fitted number from how wide it really draws (the owner's phone draws text 1.26 times bigger); check it with `tools/e2e/splash/sequence.mjs`. The pages that can open a splash then load the game's files: declared in `REUSES` (`tools/e2e/affected.mjs`).
 - [ ] **Campaign folder.** `marketing/splash/campaigns/<id>/` holds its README and `es/en/pt-390.jpg` (`campaigns.test.mjs`).
 - [ ] **Measured.** `tools/e2e/splash/margins.mjs` must be green at 390×844, 360×640 and 1440×900 (D-570).
 - [ ] **Owner sees it** with `?splash=<id>` before launch.
@@ -167,5 +168,7 @@ Tell the owner only once all of this was seen working (D-591's alarm covers the 
 | Derrape's home card stayed hidden on a phone's first visit: the home page re-drew on a flag change only for La Copa's games (`SUELTOS`), not the manifest games | `public/index.html` passes `ALL_GAMES` (C-21); `games.test.mjs` checks it; `launch-check.mjs --screens` caught it |
 | Fotón's live check never said whether its splash was on: it looked only for campaigns listing the game as an item, and a sequence campaign (`launches`) has none | `launch-check.mjs --live` also finds the campaign that `launches` the game |
 | Each launch read this list and still missed a different surface | `tools/agents/launch-check.mjs`, run in the preparation PR, before scheduling and after the hour |
+| Derrape's day of Uno al día opened its plain cover (`/drift/?today`, which that page does not read), so the attempt would never have counted; found before its first day, 2027-01-10 | A manifest game with `copa` plays its day on `/cup/suelto/?<id>&today` (`cupPage`, `uno-al-dia-ui.js`); `uno-al-dia.test.mjs`, `tools/e2e/double-up/cup.mjs` open every such game's day |
+| A game with its own drawing showed its stand-in emoji on its link card (Sudoku, Dominorama) | `marketing/share-cards/card.html` draws `icon` |
 
 A new miss adds its row here and its check, in the PR that fixes it (RULES.md rule 5).

@@ -1,11 +1,11 @@
-// Doblete (lab, inspired by 2048): one start on the cover, the day's board first (once), then a new board each game;
+// Doblete (at /double-up/, out of the lab behind flags/double-up; inspired by 2048): one start on the cover, the day's board first (once), then a new board each game;
 // sixty moves and more at each checkpoint; La Copa's ?seed= deals the same board to all; plays a game to the result, swipes with the finger
 // (pointer events on the board) and the keys, resumes a game after a reload, and measures the result (C-22).
 // Usage: node tools/e2e/double-up/game.mjs <output-folder>
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
 import { checkResult } from '../anatomy.mjs';
-import { GRANTS, START } from '../../../public/labs/double-up/engine.js';   // so tuning them breaks nothing here
+import { GRANTS, START } from '../../../public/double-up/engine.js';   // so tuning them breaks nothing here
 
 const SITE = process.env.SITE || 'http://localhost:8765';
 const OUT = output();
@@ -16,15 +16,18 @@ const ok = (cond, msg) => { console.log((cond ? '✓ ' : '✗ ') + msg); if (!co
 const board = () => b.evaluate('JSON.stringify(window.__doubleUp.state().cells.map(t => t ? t.v : 0))');
 const tilesOnScreen = () => b.evaluate("document.querySelectorAll('#tiles .tile').length");
 
-await b.go(SITE + '/labs/double-up/'); await b.evaluate('localStorage.clear(); 1'); await b.go(SITE + '/labs/double-up/');
+// Its card in the lab points at the page, ready to launch
+await b.go(SITE + '/labs/'); await sleep(300);
+ok(await b.evaluate("document.querySelector('#seccion-double-up #btn-double-up')?.getAttribute('href') === '../double-up/'"), 'the lab\'s card points at /double-up/');
+await b.go(SITE + '/double-up/'); await b.evaluate('localStorage.clear(); 1'); await b.go(SITE + '/double-up/');
 ok(await b.evaluate("!!document.querySelector('#credit a[href=\"https://play2048.co/\"]')"), 'the cover credits 2048 with its link');
 
 // Its first name's link and phone keys (C-20): /labs/doubles/ opens Doblete, and a best kept under «doubles» comes along
 await b.evaluate("localStorage.setItem('juegos-de-salon:doubles:record-solo', JSON.stringify({ score: 4321 })); 1");
 await b.go(SITE + '/labs/doubles/?lang=es'); await sleep(600);
-ok(await b.evaluate('location.pathname').then(p => p.endsWith('/labs/double-up/')), 'the old /labs/doubles/ link opens Doblete');
+ok(await b.evaluate('location.pathname').then(p => p.endsWith('/double-up/')), 'the old /labs/doubles/ link opens Doblete');
 ok(await b.evaluate("JSON.parse(localStorage.getItem('juegos-de-salon:double-up:record-solo') || '{}').score === 4321 && localStorage.getItem('juegos-de-salon:doubles:record-solo') === null"), 'a best kept under the old id comes along');
-await b.evaluate('localStorage.clear(); 1'); await b.go(SITE + '/labs/double-up/'); await sleep(300);
+await b.evaluate('localStorage.clear(); 1'); await b.go(SITE + '/double-up/'); await sleep(300);
 
 // The cover (the owner, 2026-12-22): one way to play, one yellow «Jugar hoy» with the game's drawing, and the line that
 // says the board is everyone's and that the checkpoints give moves
@@ -206,12 +209,12 @@ await sleep(300);
 // Resume (C-6): the day's board left halfway is offered, never to be deleted (it would be dealt again, already seen),
 // and «Jugar hoy» opens it where it was
 const saved = await board();
-await b.go(SITE + '/labs/double-up/'); await sleep(300);
+await b.go(SITE + '/double-up/'); await sleep(300);
 ok(await b.evaluate("!!document.getElementById('btn-resume') && !document.querySelector('#resume-slot .btn--ghost')"), 'the day\'s board left halfway offers to go on, not to delete it');
 await b.shot('cover-open');
 await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(300);
 ok(await b.active() === 'screen-play' && await board() === saved, '«Jugar hoy» opens it where it was');
-await b.go(SITE + '/labs/double-up/'); await sleep(300);
+await b.go(SITE + '/double-up/'); await sleep(300);
 await b.evaluate("document.getElementById('btn-resume').click(); 1"); await sleep(300);
 ok(await board() === saved, 'it goes on with the same board');
 
@@ -226,26 +229,26 @@ ok(await b.active() === 'screen-result', 'the last move ends on the result');
 ok(/^¡Llegaste a \d+!$/.test(await b.evaluate("document.getElementById('result-title').textContent")), 'the result says the tile reached («¡Llegaste a N!»)');
 ok(await b.evaluate("document.querySelectorAll('.result-hero #final-board > span').length === 16 && document.querySelector('.result-hero #final-board .tile-mini') !== null"), 'the hero shows the final board, in its colours');
 ok(await b.evaluate("/(Tablero lleno|Se acabaron las jugadas)\\. \\d+ jugadas en [0-1]:\\d\\d\\./.test(document.querySelector('.result-hero p.muted').textContent)"), 'an hour left open counts as 30 s, not an hour');
-ok(await b.evaluate("!!document.querySelector('#fin-salidas a[href$=\"labs/\"]')"), 'the result goes back to the lab (C-19)');
+ok(await b.evaluate("document.getElementById('btn-fin-menu')?.getAttribute('href') === '../'"), 'the result goes back to the menu (C-19)');
 await b.shot('result');
 // The result's anatomy (C-22): hero → save → actions (one yellow) → exits → ranking → feedback
 failures += await checkResult(b, 'double-up');
 
-// A seed gives everyone the same board: Uno al día's ?today (the day's), La Copa's ?seed= (the cup's)
+// A seed gives everyone the same board: the day's (an old link's ?today opens the plain cover, the same one), a shared link's ?seed=
 // Cleared once the page is open: leaving a game in play saves it (the page hidden), so a clear before leaving is undone
-const seeded = async q => { await b.go(SITE + '/labs/double-up/' + q); await b.evaluate('localStorage.clear(); 1'); await b.go(SITE + '/labs/double-up/' + q); await sleep(300); await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(300); return board(); };
-await b.evaluate('localStorage.clear(); 1'); await b.go(SITE + '/labs/double-up/?today'); await sleep(300);
-ok(await b.evaluate("document.getElementById('btn-start').textContent === 'Jugar hoy' && /^📅/.test(document.getElementById('shared-line').textContent)"), 'from Uno al día: «Jugar hoy», the day\'s board');
-ok(await seeded('?today') === await seeded('?today'), 'Uno al día\'s board is the same every time');
+const seeded = async q => { await b.go(SITE + '/double-up/' + q); await b.evaluate('localStorage.clear(); 1'); await b.go(SITE + '/double-up/' + q); await sleep(300); await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(300); return board(); };
+await b.evaluate('localStorage.clear(); 1'); await b.go(SITE + '/double-up/?today'); await sleep(300);
+ok(await b.evaluate("document.getElementById('btn-start').textContent === 'Jugar hoy' && /^📅/.test(document.getElementById('shared-line').textContent)"), 'an old ?today link: «Jugar hoy», the day\'s board');
+ok(await seeded('?today') === await seeded('?today'), 'the day\'s board is the same every time');
 ok(await seeded('?seed=cup-42') === await seeded('?seed=cup-42'), 'a cup\'s seed deals the same board every time');
-await b.go(SITE + '/labs/double-up/?seed=cup-42'); await sleep(300);
+await b.go(SITE + '/double-up/?seed=cup-42'); await sleep(300);
 ok(await b.evaluate("document.getElementById('shared-line').textContent === '🔗 Todos juegan este mismo tablero.' && document.getElementById('btn-start').textContent === 'Empezar'"), 'a cup\'s seed says the board is everyone\'s, never «hoy»');
 ok(await seeded('?seed=cup-42') !== await seeded('?seed=cup-43'), 'another seed, another board');
 ok(await b.evaluate('window.__doubleUp.mode() === "seed" && window.__doubleUp.state().limit === 60'), 'a cup\'s board has the same rules');
 
 // The day's board is played once: after it the cover says how it went and the one button deals another, which is not
 // ranked; a second day puts «Tu semana» on the result
-await b.go(SITE + '/labs/double-up/'); await b.evaluate('localStorage.clear(); 1'); await b.go(SITE + '/labs/double-up/'); await sleep(300);
+await b.go(SITE + '/double-up/'); await b.evaluate('localStorage.clear(); 1'); await b.go(SITE + '/double-up/'); await sleep(300);
 await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(300);
 const ago = +(await b.evaluate("(() => { const d = new Date(Date.now() - 864e5); const k = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); localStorage.setItem('juegos-de-salon:double-up:record-solo', JSON.stringify({ taught: 1, days: { [k]: 256, '2020-01-01': 2048 } })); return 1; })()"));
 const playAll = `(() => { const D = window.__doubleUp; for (let i = 0; i < 4000 && !D.state().over; i++) ['left', 'down', 'right', 'up'].some(d => D.swipe(d)); return 1; })()`;
@@ -256,7 +259,7 @@ ok(await b.evaluate("/^Tu semana: 256 · hoy \\d+$/.test(document.getElementById
 ok(await b.evaluate("document.getElementById('btn-again').textContent === '🔁 Otra partida' && /Ranking de Doblete/.test(document.getElementById('screen-result').textContent)"), 'it offers another game and shows the ranking');
 await b.shot('result-day');
 failures += await checkResult(b, 'double-up');
-await b.go(SITE + '/labs/double-up/'); await sleep(300);
+await b.go(SITE + '/double-up/'); await sleep(300);
 ok(await b.evaluate("/^✅ Hoy llegaste a \\d+\\. Mañana/.test(document.getElementById('shared-line').textContent) && document.getElementById('btn-start').textContent === 'Otra partida'"), 'after the day\'s board the cover says how it went and offers another');
 await b.shot('cover-done');
 await b.evaluate("window.__doubleUp.start('day'); 1"); await sleep(200);
@@ -264,15 +267,15 @@ ok(await b.evaluate("window.__doubleUp.mode() === 'other' && window.__doubleUp.s
 
 // Played alone: a new board every game, ended by hand (two taps)
 // Two boards can open alike by chance (two tiles in 16 cells): five deals are never all the same
-await b.go(SITE + '/labs/double-up/'); await sleep(300);
+await b.go(SITE + '/double-up/'); await sleep(300);
 await b.evaluate("document.querySelector('#resume-slot .btn--ghost')?.click(); 1");   // the seeded game left in play
 const deals = new Set();
-for (let i = 0; i < 5; i++) { await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(150); deals.add(await board()); await b.go(SITE + '/labs/double-up/'); await sleep(250); await b.evaluate("document.querySelector('#resume-slot .btn--ghost')?.click(); 1"); }
+for (let i = 0; i < 5; i++) { await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(150); deals.add(await board()); await b.go(SITE + '/double-up/'); await sleep(250); await b.evaluate("document.querySelector('#resume-slot .btn--ghost')?.click(); 1"); }
 ok(deals.size > 1, `every game deals a new board (${deals.size} different of 5)`);
 // Over a game left halfway, «Empezar» asks first and the second tap starts over
 await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(200);
 await b.evaluate("window.__doubleUp.swipe('left') || window.__doubleUp.swipe('right') || window.__doubleUp.swipe('up') || window.__doubleUp.swipe('down'); 1"); await sleep(300);
-await b.go(SITE + '/labs/double-up/'); await sleep(300);
+await b.go(SITE + '/double-up/'); await sleep(300);
 await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(150);
 ok(await b.active() === 'screen-intro' && await b.evaluate("document.getElementById('btn-start').textContent === '¿Empezar otra partida?'"), 'over another game left halfway, the first tap only asks');
 await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(300);
@@ -290,7 +293,7 @@ failures += await checkResult(b, 'double-up');
 
 // Musical merges: each merge plays its tile's note, up a pentatonic from C4 (a 4 is C4, an 8 is D4); recorded through a
 // stand-in AudioContext set before the first sound, so no audio device is needed
-await b.go(SITE + '/labs/double-up/'); await sleep(300);
+await b.go(SITE + '/double-up/'); await sleep(300);
 await b.evaluate(`(() => { window.__freqs = [];
   class P { connect(n) { return n; } }
   class Osc extends P { constructor() { super(); this.frequency = { setValueAtTime: v => window.__freqs.push(Math.round(v * 10) / 10), exponentialRampToValueAtTime() {} }; } start() {} stop() {} }
@@ -308,7 +311,7 @@ ok(freqs.includes(261.6) && freqs.includes(293.7), `a merge into 4 plays C4 and 
 ok(!freqs.includes(160), 'small merges do not play the explosion');
 
 // Signed in, the record is said once, by the ranking, whose table already has this game (C-19, the owner 2026-12-24)
-await b.go(SITE + '/labs/double-up/?seed=once'); await b.evaluate("localStorage.clear(); 1"); await b.go(SITE + '/labs/double-up/?seed=once'); await sleep(400);
+await b.go(SITE + '/double-up/?seed=once'); await b.evaluate("localStorage.clear(); 1"); await b.go(SITE + '/double-up/?seed=once'); await sleep(400);
 await b.evaluate("import('/assets/js/jugador.js').then(m => m.jugador()).then(J => J.crear('Doble', '4321')).then(() => 1)");
 for (const score of [500, 640]) {
   await b.evaluate(`(() => { window.__doubleUp.start('seed'); window.__doubleUp.set({ ...window.__doubleUp.state(), score: ${score}, moves: 30 }); window.__doubleUp.finish('ended'); return 1; })()`);

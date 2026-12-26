@@ -1,7 +1,9 @@
-{
+// Generated from game.json by node tools/generators/manifests.mjs: do not edit by hand.
+export default {
   "id": "double-up",
-  "path": "labs/double-up/",
+  "path": "double-up/",
   "emoji": "🔢",
+  "icon": "double-up/icon.svg",
   "name": {
     "es": "Doblete",
     "en": "Double Up",
@@ -43,8 +45,8 @@
   "tipos": [
     "logic"
   ],
-  "labs": true,
-  "available": false,
+  "nuevoDesde": "2027-01-20",
+  "available": true,
   "modes": [
     "solo"
   ],
@@ -56,5 +58,9 @@
     "pt"
   ],
   "firebasePaths": [],
-  "canonExceptions": []
-}
+  "canonExceptions": [],
+  "unoAlDia": {
+    "orden": 28,
+    "desde": "2027-01-20"
+  }
+};

@@ -53,8 +53,10 @@ try {
   await click('#dl-siguiente');
   const [hAnim, fAnim] = await anim();
   ok(hAnim > 0 && fAnim > 0, `step 1 → 2: the sheet eases to its new height and the step fades in (${hAnim}, ${fAnim})`);
-  await sleep(350);
-  ok((await anim()).every(n => n === 0), 'and the animations end in a moment');
+  // Polled, never a fixed wait: a slow browser starts them late (350 ms flaked on a loaded machine)
+  let moving = true;
+  for (let k = 0; k < 15 && moving; k++) { await sleep(100); moving = (await anim()).some(n => n > 0); }
+  ok(!moving, 'and the animations end in a moment');
   const nums = () => ev(`JSON.stringify([...document.querySelectorAll('#dl-rondas [data-n]')].map(x=>x.textContent))`);
   ok(await ev(`document.querySelector('[data-modo="bo"]').classList.contains('on')`), 'how to win comes first: most rounds won by default');
   ok(await nums() === '["3","5","7","9"]', 'most rounds won: 3, 5, 7 or 9 rounds');

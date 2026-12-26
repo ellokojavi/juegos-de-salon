@@ -116,6 +116,10 @@
         "public/cup/games/dominorama/style.css",
         "public/cup/games/dominorama/texts.js",
         "public/cup/games/dominorama/ui.js",
+        "public/cup/games/double-up/engine.js",
+        "public/cup/games/double-up/style.css",
+        "public/cup/games/double-up/texts.js",
+        "public/cup/games/double-up/ui.js",
         "public/cup/games/drift/engine.js",
         "public/cup/games/drift/style.css",
         "public/cup/games/drift/texts.js",
@@ -892,6 +896,39 @@
         "public/photon/scene.js",
         "public/photon/style.css"
       ]
+    },
+    {
+      "id": "double-up",
+      "emoji": "🔢",
+      "name": {
+        "es": "Doblete",
+        "en": "Double Up",
+        "pt": "Dobradinha"
+      },
+      "players": "1",
+      "duration": "3–10",
+      "available": true,
+      "labs": false,
+      "status": null,
+      "modes": [],
+      "variants": [],
+      "screens": [
+        "intro",
+        "play",
+        "result"
+      ],
+      "chat": false,
+      "files": [
+        "public/double-up/engine.js",
+        "public/double-up/game.js",
+        "public/double-up/game.json",
+        "public/double-up/icon.svg",
+        "public/double-up/index.html",
+        "public/double-up/launch.css",
+        "public/double-up/launch.js",
+        "public/double-up/rules.js",
+        "public/double-up/style.css"
+      ]
     }
   ],
   "standalone": [
@@ -1421,6 +1458,7 @@
     "public/assets/js/manifests/battleship.js",
     "public/assets/js/manifests/bulls-and-cows.js",
     "public/assets/js/manifests/cup.js",
+    "public/assets/js/manifests/double-up.js",
     "public/assets/js/manifests/drift.js",
     "public/assets/js/manifests/generala.js",
     "public/assets/js/manifests/hangman.js",
@@ -1428,7 +1466,6 @@
     "public/assets/js/manifests/labs/blackjack.js",
     "public/assets/js/manifests/labs/cosmic-marble.js",
     "public/assets/js/manifests/labs/cryptic.js",
-    "public/assets/js/manifests/labs/double-up.js",
     "public/assets/js/manifests/labs/fourth-king.js",
     "public/assets/js/manifests/labs/julep.js",
     "public/assets/js/manifests/labs/snake.js",
@@ -1570,6 +1607,9 @@
     "public/cup/games/dominorama/engine.js",
     "public/cup/games/dominorama/texts.js",
     "public/cup/games/dominorama/ui.js",
+    "public/cup/games/double-up/engine.js",
+    "public/cup/games/double-up/texts.js",
+    "public/cup/games/double-up/ui.js",
     "public/cup/games/drift/engine.js",
     "public/cup/games/drift/texts.js",
     "public/cup/games/drift/ui.js",
@@ -1652,6 +1692,10 @@
     "public/cup/store-offline.js",
     "public/cup/table-image.js",
     "public/cup/talk.js",
+    "public/double-up/engine.js",
+    "public/double-up/game.js",
+    "public/double-up/launch.js",
+    "public/double-up/rules.js",
     "public/drift/audio.js",
     "public/drift/backdrop.js",
     "public/drift/board-car.js",
@@ -1747,9 +1791,6 @@
     "public/labs/cryptic/sealed.js",
     "public/labs/dominorama/engine.js",
     "public/labs/dominorama/game.js",
-    "public/labs/double-up/engine.js",
-    "public/labs/double-up/game.js",
-    "public/labs/double-up/rules.js",
     "public/labs/exploding-numbers/engine.js",
     "public/labs/exploding-numbers/game.js",
     "public/labs/flap/engine.js",
@@ -1974,6 +2015,7 @@
     "public/cup/games/deshacer.test.mjs",
     "public/cup/games/dominorama/engine.test.mjs",
     "public/cup/games/dominorama/fuzz.test.mjs",
+    "public/cup/games/double-up/engine.test.mjs",
     "public/cup/games/flap/engine.test.mjs",
     "public/cup/games/juegos.test.mjs",
     "public/cup/games/lazy.test.mjs",
@@ -2004,6 +2046,9 @@
     "public/cup/store-offline.test.mjs",
     "public/cup/store.test.mjs",
     "public/cup/talk.test.mjs",
+    "public/double-up/engine.test.mjs",
+    "public/double-up/fuzz.test.mjs",
+    "public/double-up/launch.test.mjs",
     "public/drift/audio.test.mjs",
     "public/drift/backdrop.test.mjs",
     "public/drift/board-car.test.mjs",
@@ -2053,8 +2098,6 @@
     "public/labs/code/engine.test.mjs",
     "public/labs/cosmic-marble/engine.test.mjs",
     "public/labs/cryptic/engine.test.mjs",
-    "public/labs/double-up/engine.test.mjs",
-    "public/labs/double-up/fuzz.test.mjs",
     "public/labs/exploding-numbers/engine.test.mjs",
     "public/labs/flap/engine.test.mjs",
     "public/labs/fourth-king/engine.test.mjs",
@@ -2306,8 +2349,10 @@
     "dominorama/lab.mjs",
     "dominorama/page.mjs",
     "double-tap.mjs",
+    "double-up/cup.mjs",
     "double-up/game.mjs",
     "double-up/languages.mjs",
+    "double-up/launch.mjs",
     "drift/championship.mjs",
     "drift/cup.mjs",
     "drift/game.mjs",
@@ -2661,7 +2706,7 @@
     },
     {
       "path": "docs/games/double-up.md",
-      "title": "🔢 Doblete (lab, in Juegos en prueba)"
+      "title": "🔢 Doblete (ready to launch, not launched)"
     },
     {
       "path": "docs/games/drift.md",
@@ -2888,6 +2933,7 @@
     "cuarto-rey": 12,
     "wobbles": 0,
     "drift": 4,
-    "photon": 0
+    "photon": 0,
+    "double-up": 0
   }
 }

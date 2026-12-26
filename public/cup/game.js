@@ -19,7 +19,7 @@ import { message } from '../assets/js/share-templates.js';
 import { SFX, soundToggle, initSound } from '../assets/js/sound.js';
 import { trackStart, versionOf, releaseOf, countryOf, trackVisit, trackFinish } from '../assets/js/transport/stats.js';
 import { gameIcon, withIcon, textWithIcon } from '../assets/js/game-icon.js';
-import { gameById, MODO_UNO_AL_DIA, slugDe, idDeSlug, esNuevo, FIRST_VARIANT_TABLES, DUEL_VERSIONS, DUEL_VERSION_GAME } from '../assets/js/games.js';
+import { gameById, cupPage, MODO_UNO_AL_DIA, slugDe, idDeSlug, esNuevo, FIRST_VARIANT_TABLES, DUEL_VERSIONS, DUEL_VERSION_GAME } from '../assets/js/games.js';
 import { flag, labHere } from '../assets/js/flags.js';
 import { factsLine } from '../assets/js/how-to-play-facts.js';
 import { shareGrid } from '../assets/js/share-grid.js';
@@ -147,9 +147,9 @@ if (SUELTO && !document.body.dataset.suelto && gameById(PRACTICA)?.suelto) locat
  * everyone, or 🧪 with a lab key): the answer this phone kept may be old, so a hidden one asks Firebase
  * before sending the visitor to the home page. Inside a cup and in Uno al día (`?today`, which deals it by
  * date) it always opens: they chose it for everyone alike, and a cup chose it when it
- * was out. lab: #seccion-stick, lab: #seccion-stack, lab: #seccion-aletazo, lab: #seccion-sudoku, lab: #seccion-memory, lab: #seccion-dominorama, lab: #seccion-croc, lab: #seccion-drift
+ * was out. lab: #seccion-stick, lab: #seccion-stack, lab: #seccion-aletazo, lab: #seccion-sudoku, lab: #seccion-memory, lab: #seccion-dominorama, lab: #seccion-croc, lab: #seccion-drift, lab: #seccion-double-up
  */
-const LANZA = { stack: () => flag('stack'), aletazo: () => flag('aletazo'), sudoku: () => flag('sudoku'), memory: () => flag('memory'), dominorama: () => flag('dominorama'), croc: () => flag('croc'), drift: () => flag('drift') };
+const LANZA = { stack: () => flag('stack'), aletazo: () => flag('aletazo'), sudoku: () => flag('sudoku'), memory: () => flag('memory'), dominorama: () => flag('dominorama'), croc: () => flag('croc'), drift: () => flag('drift'), 'double-up': () => flag('double-up') };
 // Not awaited: the module must not pause halfway, its listeners need everything below defined
 if (SUELTO && !HOY && gameById(PRACTICA)?.oculto) (LANZA[PRACTICA]?.() ?? Promise.resolve(false)).then(si => { if (!si) location.replace(RAIZ); }).catch(() => location.replace(RAIZ));
 // En la genérica, el juego queda con su nombre en inglés: `?linea&hoy` → `?timeline-flash&today` (D-266)
@@ -2588,7 +2588,7 @@ async function avisoDuelo(caja, r, salida = caja) {
         msg = fmt(TD.roundSaved, { i: DUELO.i + 1, n: duelos.rondas(d), r: duelos.nombreDe(d, duelos.otro(d, yo)) });
         // The next round, the screen's main action: that round's game page (a custom duel changes game) with its seed
         const t = duelos.estado(d, yo).turno;
-        if (t >= 0) sigue = el('a', { class: 'btn btn--yellow', id: 'btn-ronda', href: `${gameById(duelos.roundGame(d, t))?.path ? RAIZ + gameById(duelos.roundGame(d, t)).path : location.pathname}?seed=${d.sd[t]}&duel=${d.id}&round=${t}${duelos.roundLevel(d, t) ? `&mode=${duelos.roundLevel(d, t)}` : ''}` }, fmt(TD.playRound, { i: t + 1 }));
+        if (t >= 0) sigue = el('a', { class: 'btn btn--yellow', id: 'btn-ronda', href: duelos.linkRonda(d, t, RAIZ, cupPage(gameById(duelos.roundGame(d, t)) || { path: location.pathname.slice(new URL(RAIZ).pathname.length) })) }, fmt(TD.playRound, { i: t + 1 }));
         // The round's end screen over this one (the owner, 2026-11-29), in every game: they all end their duel rounds here (C-21)
         if (await flag('rivals')) {
           const lista = await D.mios().catch(() => []);

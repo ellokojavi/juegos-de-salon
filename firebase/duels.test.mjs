@@ -105,6 +105,7 @@ const crear = (d = duelo()) => ({ [`duelos/${DID}`]: d, [`jugadorDuelos/${A}/${D
   assert.deepEqual([0, 1, 2].map(i => roundLevel(lv2, i)), ['hard', null, 'normal'], 'each round keeps its level, none where the game has none');
   assert.match(linkRonda(lv2, 0, '/', 'sudoku/'), /&mode=hard$/, "a round's link carries its level");
   assert.doesNotMatch(linkRonda(lv2, 1, '/', 'zip/'), /mode=/, 'a game without levels carries none');
+  assert.match(linkRonda(lv2, 1, '/', 'cup/suelto/?double-up'), /^\/cup\/suelto\/\?double-up&seed=[A-Z]{5}&duel=/, 'a game played on the generic page keeps its name in the link');
   const p4 = await D.retar({ b: beto.jid, bn: 'Beto', g: 'zip', f: 'pts4' });
   assert.equal(Object.keys((await D.leer(p4.id)).sd).length, 4, 'most points in four rounds has four');
   await assert.rejects(D.retar({ b: beto.jid, bn: 'Beto', g: 'zip', f: 'bo4' }), 'no best of an even number');

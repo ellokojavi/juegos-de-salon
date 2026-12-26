@@ -239,6 +239,8 @@ p { line-height: 1.5; margin: 0 0 12px; }
 /* The cover's hero: the emoji glowing above the title; `.icon--cyan` for a sea or a number game */
 .intro-hero { text-align: center; padding: var(--s-6) 0 var(--s-8); }
 .intro-hero .icon { font-size: 4.2rem; display: block; animation: bounce 2.4s ease-in-out infinite; filter: drop-shadow(0 0 18px rgb(var(--yellow-rgb) / 0.6)); }
+/* A game's drawing in the emoji's place (an <img>, Doblete's): as wide as itself, so centred by hand */
+.intro-hero img.icon { margin-inline: auto; }
 .intro-hero .icon--cyan { filter: drop-shadow(0 0 18px rgb(var(--cyan-rgb) / 0.6)); }
 /* A dark emoji (〰️, 🕵️) gets the light outline of .emoji-claro on top of the hero's golden glow */
 .intro-hero .icon.emoji-claro { filter: drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 18px rgb(var(--yellow-rgb) / 0.6)); }

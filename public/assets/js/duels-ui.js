@@ -6,7 +6,7 @@
 import { el } from './ui.js';
 import { gameIcon } from './game-icon.js';
 import { getLang } from './i18n.js';
-import { SUELTOS, DUEL_VERSIONS } from './games.js';
+import { ALL_GAMES, cupPage, DUEL_VERSIONS } from './games.js';
 import { jugador, leerYo } from './jugador.js';
 import { estado, record, nemesis, archirrival, rivalidades, estadisticas, sugeridos, linkRonda, roundGame, roundLevel, FORMATOS, esPuntos, formatoDe, DURACION } from './duels.js';
 import { TEXTS } from './duels-texts.js';
@@ -18,7 +18,8 @@ export const fmt = (s, v = {}) => String(s).replace(/\{(\w+)\}/g, (_, k) => (v[k
 const RAIZ = new URL('../../', import.meta.url).href;
 
 /** The games a duel can be played in: the ones with their own page that take a seed. */
-export const DUEL_GAMES = SUELTOS.filter(g => !g.labs && g.available !== false && !g.oculto && !g.bodega);
+// La Copa's games and the manifest games that say `duel` in games.js (Doblete), played on La Copa's screen (`cupPage`)
+export const DUEL_GAMES = ALL_GAMES.filter(g => (g.suelto || g.duel) && !g.labs && g.available !== false && !g.oculto && !g.bodega);
 export const duelGame = id => DUEL_GAMES.find(g => g.id === id) || null;
 const nombreJuego = g => g.name?.[lang] || g.name?.es || g.id;
 /** A game's levels (its variants, D-331: Sudoku 🟢 easy / 🔴 hard…), or null: a duel locks one per round (the owner, 2026-11-25). */
@@ -39,7 +40,7 @@ export function cargarCss() {
 /** Where round i of duel d is played. */
 export function hrefRonda(d, i) {
   const g = duelGame(roundGame(d, i));
-  return g ? linkRonda(d, i, RAIZ, g.path) : `${RAIZ}duels/`;
+  return g ? linkRonda(d, i, RAIZ, cupPage(g)) : `${RAIZ}duels/`;
 }
 export const hrefDuelos = () => `${RAIZ}duels/`;
 

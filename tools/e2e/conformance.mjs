@@ -61,7 +61,7 @@ const START = {
   'photon': [`document.getElementById('btn-play').click()`],
   // «Empezar» deals its board, already saved
   'labs/snake': [`document.getElementById('btn-start').click()`],
-  'labs/double-up': [`document.getElementById('btn-start').click()`],
+  'double-up': [`document.getElementById('btn-start').click()`],
 };
 
 const b = await launch({ port: 0, dir: `${OUT}/p`, out: OUT });

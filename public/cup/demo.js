@@ -53,6 +53,7 @@ const PUNTAJE = {
   stick: k => { const s = Math.min(100, Math.round(60 * k + 40 * k * k)); return { s, r: `🥷 ${s}` }; },
   // Babel: two points a block, up to 100 (D-517)
   // Aletazo: its points, a gate 1 and a dead center 2 (D-517's way)
+  'double-up': k => { const s = Math.round(40 + 50 * k); return { s, r: `🔢 ${s}` }; },
   drift: k => { const s = Math.round(45 + 50 * k); return { s, r: `🛞 ${s}` }; },
   aletazo: k => { const s = Math.round(8 + 40 * k * k); return { s, r: `🐤 ${s}` }; },
   // Sudoku: 100, minus 10 a wrong digit and 15 a hint (D-517's way)

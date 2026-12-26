@@ -183,6 +183,9 @@ export async function launch({ port: requested, dir, out, width = 390, height = 
   };
   const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
   await send('Page.enable'); await send('Runtime.enable');
+  // A page lists its first 250 downloads and drops the rest, so a script that reads them (getEntriesByType('resource')) saw
+  // none of the late ones once a page passed 250: La Copa's, with Doblete's files (cup/tournament.mjs, 2026-12-25)
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: 'performance.setResourceTimingBufferSize(5000);' });
   // On the live site the lab opens only with a key (D-395): the browser's own key, `e2e-live`, kept off
   // git in ~/.config/juegos-de-salon/lab-key (D-281), so a session sees a lab game working before saying it is live
   const labKey = liveLabKey();

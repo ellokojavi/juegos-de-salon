@@ -1,11 +1,11 @@
 // Simulates four kinds of player on Double Up's real engine, to tune the moves each checkpoint gives (GRANTS in
-// public/labs/double-up/engine.js; docs/games/double-up.md «Checkpoints»). For each scheme: how far each player gets,
+// public/double-up/engine.js; docs/games/double-up.md «Checkpoints»). For each scheme: how far each player gets,
 // how many games the moves end, and how many are left on reaching each tile (many: the budget stopped mattering).
 //
 //   node tools/generators/double-up-grants.mjs [40/80/130/240/460 …]     the engine's own numbers, then each scheme given
 //
 // Takes about two minutes. Each game is played once with no limit; the schemes are then applied to it.
-import * as E from '../../public/labs/double-up/engine.js';
+import * as E from '../../public/double-up/engine.js';
 
 let seed = 7;
 const rnd = () => {

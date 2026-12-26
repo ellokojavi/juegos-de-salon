@@ -373,4 +373,30 @@ export const MID_TAKES = {
       await sleep(900);
     },
   },
+
+  'double-up-play': {
+    url: `/double-up/?test`, flags: { 'double-up': 'all' }, mid: true, board: '#board', start: 'btn-start', view: [600, 844],
+    // The calls over the board are words: out of the picture, so one clip serves the three languages
+    before: `${CLEAN.replace('visibility: hidden }', 'visibility: hidden } #combo { display: none !important }')}; localStorage.removeItem('juegos-de-salon:double-up:session');`,
+    ready: `!!window.__doubleUp?.state() && document.getElementById('screen-play').classList.contains('active')`,
+    // A board of the middle of a game, and no first-game finger over it
+    setup: async ev => {
+      await ev(`(() => { let id = 1; const cells = [[0,2,0,0],[4,0,2,0],[16,8,4,2],[64,32,16,8]].flat().map(v => v ? { id: id++, v } : null);
+        localStorage.setItem('juegos-de-salon:double-up:record-solo', JSON.stringify({ taught: 1 })); document.getElementById('ghost').hidden = true;
+        window.__doubleUp.set({ seed: 'take', cells, luck: 20, nextId: id, score: 812, moves: 60, limit: 160, top: 128, reached: false, over: false }); return 1; })()`);
+      await sleep(400);
+    },
+    // Swipes that keep the big tiles in their corner: each one picked with the game's own engine, looking one swipe ahead
+    play: async (ev, b) => {
+      const pick = () => ev(`import('/double-up/engine.js').then(E => { const s = window.__doubleUp.state(), W = [0,0,1,2, 6,5,4,3, 7,8,9,10, 20,14,12,11];
+        const worth = x => x.cells.reduce((n, t, i) => n + (t ? t.v * W[i] : 40), 0), moves = q => E.DIRS.map(d => [d, E.move(q, d)]).filter(([, r]) => r.moved);
+        return moves(s).map(([d, r]) => [d, r.gained * 6 + Math.max(0, ...moves(r.state).map(([, n]) => worth(n.state) + n.gained * 6))]).sort((a, c) => c[1] - a[1])[0][0]; })`);
+      const [x, y] = await center(ev, '#board'), go = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+      for (let k = 0; k < 12; k++) {
+        const [dx, dy] = go[await pick()];
+        await drag(b, [x - dx * 70, y - dy * 70], [x + dx * 70, y + dy * 70], 170);
+        await sleep(430);
+      }
+    },
+  },
 };

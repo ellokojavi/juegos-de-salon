@@ -3,28 +3,31 @@
  * engine.js, the texts in rules.js. Inspired by 2048, by Gabriele Cirulli (the cover says so, with its link).
  * Screens: intro → play → result. One way to play (the owner, 2026-12-22): sixty moves, and more at each checkpoint.
  * The first game of the day is on the day's board, the same for everyone; the next ones deal a new board each.
- * The game is saved after every swipe to resume it (C-6). Lab only (D-395).
+ * The game is saved after every swipe to resume it (C-6). Launched by flags/double-up (D-517's way); `?cup=<seed>` is the
+ * page La Copa, Uno al día and Duels frame (cup/games/double-up/): the board alone, played once, told to the cup.
  */
-import { $, $$, el, vibrate, confetti } from '../../assets/js/ui.js';
-import { getLang, coverLangToggle, applyStatic, COMMON, SITIO } from '../../assets/js/i18n.js';
-import { SFX, soundToggle, initSound } from '../../assets/js/sound.js';
-import { createSessionStore } from '../../assets/js/session.js';
-import { trackStart, trackVisit, trackFinish } from '../../assets/js/transport/stats.js';
-import { salidasFin } from '../../assets/js/fin.js';
-import { coverWithDialogs } from '../../assets/js/cover-dialogs.js';
-import { bloqueTabla, avisoPartida } from '../../assets/js/ranking.js';
-import { leerYo } from '../../assets/js/jugador.js';
-import { botonResultadoSolo, taglineLine } from '../../assets/js/compartir.js';
-import { ponerBuzon } from '../../assets/js/buzon.js';
-import { createConfirm } from '../../assets/js/confirm-tap.js';
-import { backGuard } from '../../assets/js/back-guard.js';
-import { fechaLocal } from '../../assets/js/uno-al-dia.js';
-import { param } from '../../assets/js/parametros.js';
-import { mmss } from '../../assets/js/time-format.js';
+import { $, $$, el, vibrate, confetti } from '../assets/js/ui.js';
+import { getLang, coverLangToggle, applyStatic, COMMON, SITIO } from '../assets/js/i18n.js';
+import { SFX, soundToggle, initSound } from '../assets/js/sound.js';
+import { createSessionStore } from '../assets/js/session.js';
+import { trackStart, trackVisit, trackFinish } from '../assets/js/transport/stats.js';
+import { salidasFin } from '../assets/js/fin.js';
+import { coverWithDialogs } from '../assets/js/cover-dialogs.js';
+import { bloqueTabla, avisoPartida } from '../assets/js/ranking.js';
+import { leerYo } from '../assets/js/jugador.js';
+import { botonResultadoSolo, taglineLine } from '../assets/js/compartir.js';
+import { ponerBuzon } from '../assets/js/buzon.js';
+import { createConfirm } from '../assets/js/confirm-tap.js';
+import { backGuard } from '../assets/js/back-guard.js';
+import { fechaLocal } from '../assets/js/uno-al-dia.js';
+import { param } from '../assets/js/parametros.js';
+import { flag } from '../assets/js/flags.js';
+import { pageTitle } from '../assets/js/page-titles.js';
+import { mmss } from '../assets/js/time-format.js';
 import { GAME_ID, ORIGINAL, LOCALES } from './rules.js';
 import * as E from './engine.js';
 // Its game.json as a module (node tools/generators/manifests.mjs): the facts are read from there
-import manifest from '../../assets/js/manifests/labs/double-up.js';
+import manifest from '../assets/js/manifests/double-up.js';
 
 // Doblete was «Dobles» (id doubles) for its first hours in the lab: what a tester kept under the old id comes along (C-20)
 try {
@@ -35,6 +38,12 @@ try {
     localStorage.removeItem(from);
   }
 } catch (_) { /* no storage: nothing to carry */ }
+
+/** Framed by La Copa, Uno al día or a duel: the board's seed, the same for everyone in it, or null on the game's own page. */
+const CUP = (c => (/^\d{1,10}$/.test(c || '') ? c : null))(new URLSearchParams(location.search).get('cup'));
+// Out of the lab, launched by its flag (lab: #seccion-double-up): until it is on for this visitor the page sends them home (inside a cup it always
+// opens: they chose it for everyone alike)
+if (!CUP) flag('double-up').then(on => { if (!on) location.replace(new URL('../', import.meta.url).href); }).catch(() => {});
 
 // Counts the visit on load, even if nobody plays (D-208)
 trackVisit();
@@ -49,8 +58,8 @@ const C = COMMON[lang] || COMMON.es;
 const fmt = (s, vars = {}) => s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : '{' + k + '}'));
 const QUIET = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SLIDE_MS = QUIET ? 0 : 110;
-// One set of rules, three boards: 'day', the day's, the same for everyone, played once and ranked (Uno al día's `?today`
-// is the same game); 'seed', La Copa's `?seed=` or a shared link's, ranked; 'other', a new board each time, for the
+// One set of rules, three boards: 'day', the day's, the same for everyone, played once and ranked; 'seed', a shared
+// link's `?seed=`, ranked; 'other', a new board each time, for the
 // phone's own record only: its luck is nobody else's, so it does not rank
 const SEED_URL = (param('seed') || '').trim();
 const today = () => fechaLocal();
@@ -59,7 +68,7 @@ const dayOf = s => /^day:(\d{4}-\d\d-\d\d)$/.exec(s?.seed || '')?.[1] || '';
 const VARIANT = 'checkpoints2';   // its ranking table: double-up_checkpoints2 (tablaId, D-331); a new one when the moves change
 const TABLE = `${GAME_ID}_${VARIANT}`;
 
-/** The game in play: its mode ('day', 'seed' or 'other'), the engine's state, the time played before. */
+/** The game in play: its mode ('day', 'seed' or 'other'; 'cup' when framed), the engine's state, the time played before. */
 const P = { mode: 'other', state: null, ms: 0, since: 0, ended: false, record: 0, newBest: false, beaten: false };
 // The time played counts only while playing: not while the phone is in a pocket (the page hidden), and a pause
 // between two moves counts 30 s at most (a game left open overnight said «en 2:14:07», and that time went to the ranking)
@@ -70,7 +79,13 @@ document.addEventListener('visibilitychange', () => {
   if (!P.state || P.ended || !$('#screen-play').classList.contains('active')) return;
   if (document.visibilityState === 'hidden') { P.ms = elapsed(); P.since = 0; save(); } else P.since = Date.now();
 });
-const save = () => store.save({ mode: P.mode, state: P.state, ms: elapsed(), done: P.ended || E.isOver(P.state), undo: P.undo });
+const save = () => {
+  const game = { mode: P.mode, state: P.state, ms: elapsed(), done: P.ended || E.isOver(P.state), undo: P.undo };
+  // Framed, the cup keeps the board: this phone's own game left halfway is another one
+  if (CUP) { if (!P.ended) toCup({ game }); } else store.save(game);
+};
+/** A message to the cup that framed this page: `{ ready }` once it listens, `{ game }` after each swipe, `{ done, … }` at the end. */
+function toCup(m) { try { parent.postMessage({ doubleUp: true, ...m }, location.origin); } catch (_) { /* not framed */ } }
 
 /* Undo, rationed (the owner approved, 2026-12-20): two per game and one more the first time the game makes each tile from
  * 128 up. It brings back the state before the last swipe, its moves and luck and all, so the same swipe draws the same new
@@ -167,7 +182,7 @@ function play({ mode, state, ms, undo }) {
   if (P.endTimer) { clearTimeout(P.endTimer); P.endTimer = 0; }
   P.mode = mode; P.state = state; P.undo = undo; P.undone = 0;
   P.ms = ms || 0; P.since = Date.now(); P.ended = false; P.newBest = false;
-  trackStart({ game: GAME_ID, mode: 'solo', players: 1 }); // usage signal (C-7, D-210); arms the back guard (D-628)
+  if (!CUP) trackStart({ game: GAME_ID, mode: 'solo', players: 1 }); // usage signal (C-7, D-210); arms the back guard (D-628)
   renderPlay(true);
 }
 
@@ -235,7 +250,7 @@ function drawLadder() {
 
 function renderPlay(fresh = false) {
   if (E.isOver(P.state)) return finish(E.endedBy(P.state));
-  P.record = readRecord();
+  P.record = CUP ? 0 : readRecord();   // framed, the cup says how it went: no record of this phone in sight
   P.beaten = P.record > 0 && P.state.score > P.record;
   if (fresh) {
     // The play board's own cells: the cover's stage has a `.board-cells` too, first in the page (#2400 drew there)
@@ -251,7 +266,7 @@ function renderPlay(fresh = false) {
     const undo = el('button', { type: 'button', class: 'btn btn--ghost btn--sm', id: 'btn-undo', onClick: () => { SFX.tap(); undoLast(); } });
     $('#play-actions').replaceChildren(undo, giveUp);
     // A back swipe mid-game can also start over (D-628), except the day's board, which is played once
-    try { backGuard().restartWith(P.mode === 'day' ? null : () => start(P.mode)); } catch (_) { /* the guard is optional here */ }
+    if (!CUP) try { backGuard().restartWith(P.mode === 'day' ? null : () => start(P.mode)); } catch (_) { /* the guard is optional here */ }
   }
   drawAll();
   drawScores();
@@ -498,6 +513,8 @@ function finish(how) {
   const ms = elapsed();
   P.ms = ms; P.since = 0;
   const s = P.state;
+  // In La Copa, Uno al día or a duel the cup shows the result
+  if (CUP) return toCup({ done: true, points: s.score, tile: E.maxTile(s), moves: s.moves, ms, card: E.card(s) });
   P.bestBefore = readRecord();
   P.newBest = s.score > P.bestBefore;
   if (P.newBest) writeSaved({ best: s.score });
@@ -539,8 +556,8 @@ function weekLine(s) {
 
 function renderResult(how, ms) {
   const s = P.state, ranked = P.mode !== 'other';
-  // The day's board links to the day's (?today), a seed's to its seed, any other to the game
-  const url = `${SITIO}labs/double-up/${P.mode === 'day' ? '?today' : P.mode === 'seed' ? `?seed=${encodeURIComponent(s.seed)}` : ''}`;
+  // A seed's board links to its seed, any other to the game, whose first game is the day's board
+  const url = `${SITIO}double-up/${P.mode === 'seed' ? `?seed=${encodeURIComponent(s.seed)}` : ''}`;
   const boast = E.maxTile(s) >= 16;
   // Read again once this game is saved: it was read before, so it showed the score it had just beaten
   const table = bloqueTabla({ tabla: TABLE, titulo: RANKING_TITLE, entrar: false, alTocar: () => SFX.tap() });
@@ -562,7 +579,7 @@ function renderResult(how, ms) {
         bajada: taglineLine(manifest.tagline, lang), C, emoji: manifest.emoji, juego: T.title,
         puntaje: String(s.score), tiempo: mmss(ms), tarjeta: `${E.card(s)}\n${E.checkpoints(s)}`, url, alTocar: () => SFX.tap(),
       })),
-    salidasFin('lab', { lang, raiz: '../../' }),
+    salidasFin('suelto', { lang, raiz: '../' }),
     // The game's ranking after the exits (C-22)
     table,
   ].filter(Boolean));
@@ -605,10 +622,25 @@ function playDemo() {
 }
 
 /* ---------------- Start ---------------- */
+/** Inside La Copa, Uno al día or a duel: no cover; the cup hands over the board left halfway, or null to deal this seed's. */
+function framed() {
+  document.body.classList.add('du-framed');
+  initSound();
+  bindInput();
+  addEventListener('message', ev => {
+    if (ev.origin !== location.origin || ev.source !== parent || !ev.data?.doubleUp || !('play' in ev.data) || P.state) return;
+    const g = ev.data.play;
+    play(g?.state ? { ...g, mode: 'cup', undo: g.undo || freshUndo() } : { mode: 'cup', state: E.newGame(`cup:${CUP}`), ms: 0, undo: freshUndo() });
+    save();
+  });
+  toCup({ ready: true });
+}
+
 function init() {
   document.documentElement.lang = lang;
-  document.title = T.docTitle;
+  document.title = pageTitle(manifest, lang);
   applyStatic(T);
+  if (CUP) return framed();
   renderCredit();
   $('#lang-slot').append(coverLangToggle());
   $('#sound-slot').append(soundToggle());

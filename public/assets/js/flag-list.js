@@ -71,6 +71,7 @@ export const FLAGS = {
   'wobbles-how': '⚖️ Tembleque: how to play on the cover, with each level\'s moving pictures (its start card moved there, the old three lines gone), and a level opens straight on 3, 2, 1, ¡A jugar!',
   'drift': '🛞 Derrape: the game, on the home page, the search and Rankings (D-517\'s way; La Copa and Uno al día wait for its cup version); prepared, not launched: the owner picks the hour',
   'photon': '💫 Fotón: the game, on the home page, the search and Rankings (D-517\'s way; La Copa and Uno al día wait for a version of their own); prepared, not launched: the owner picks the hour',
+  'double-up': '🔢 Doblete: the game, on the home page, the search, Rankings, La Copa, Duels and (by its date) Uno al día (D-517\'s way); prepared, not launched: the owner picks the hour',
   'photon-cost-pop': '💫 Fotón: what a hint, a failed Encender or a skip costs pops out where it was paid («−0:20» from the hint\'s cell, «−0:10» from the star left dark, «−0:30» from the board), rises and fades, as Mario\'s 1-UP',
   'wobbles-cheers':'⚖️ Tembleque: a balanced drop says one of nine cheers (¡Impecable!, ¡Clavado!, ¡Bravo!…), never the same twice in a row, instead of always ¡Perfecto!',
   'blackjack-felt': '♠️ Blackjack: a felt table, bigger fanned cards with corner indices, the bet as a chip, the shoe as a bar with its red card, each hand\'s result as a stamp',
