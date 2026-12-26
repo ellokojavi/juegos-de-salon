@@ -162,6 +162,30 @@ export function dificultad(days, { from, to }, now = Date.now(), { byVariant = t
   })).sort((a, b) => b.empezadas - a.empezadas || a.k.localeCompare(b.k));
 }
 
+/**
+ * Where solo players leave a game played in stages (idea solo-left-at-stage): the individual games
+ * left halfway whose live record says the stage reached (`st`), by game and stage, with the median
+ * minutes from start to the last heartbeat. Records from before the signal (no `st`) count apart as
+ * `sinEtapa`. Only games with at least one staged record come back, the one with most abandons first.
+ * `[{ game, abandonos, sinEtapa, etapas: [{ st, n, min }] }]`, stages in order.
+ */
+export function abandonosPorEtapa(days, { from, to }, now = Date.now()) {
+  const porJuego = {};
+  for (let d = from; d <= to; d++) for (const x of Object.values(bucketOf(days, d).live || {})) {
+    if (!x || !isIndividualMode(x.mode) || x.fin || now - num(x.beat || x.at) <= ABANDONO_MS) continue;
+    const g = (porJuego[x.game] ||= { game: x.game, abandonos: 0, sinEtapa: 0, etapas: {} });
+    g.abandonos++;
+    const st = num(x.st);
+    if (!Number.isInteger(st) || st < 1) { g.sinEtapa++; continue; }
+    (g.etapas[st] ||= []).push(Math.max(0, num(x.beat || x.at) - num(x.at)) / 60000);
+  }
+  const mediana = xs => { const o = xs.slice().sort((a, b) => a - b), m = o.length >> 1; return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2; };
+  return Object.values(porJuego).filter(g => Object.keys(g.etapas).length).map(g => ({
+    game: g.game, abandonos: g.abandonos, sinEtapa: g.sinEtapa,
+    etapas: Object.entries(g.etapas).map(([st, ms]) => ({ st: num(st), n: ms.length, min: Math.round(mediana(ms) * 10) / 10 })).sort((a, b) => a.st - b.st),
+  })).sort((a, b) => b.abandonos - a.abandonos || a.game.localeCompare(b.game));
+}
+
 /* ------------------------------------------------------------------ */
 /* Versions on the timeline                                            */
 /* ------------------------------------------------------------------ */
