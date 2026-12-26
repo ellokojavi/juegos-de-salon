@@ -34,7 +34,7 @@
   "assets/js/fresh-version.js": 1462,
   "assets/js/game-icon.js": 1274,
   "assets/js/game-manifest.js": 2521,
-  "assets/js/games.js": 18245,
+  "assets/js/games.js": 18185,
   "assets/js/handoff.js": 1032,
   "assets/js/hidden-match.js": 640,
   "assets/js/how-to-play-facts.js": 1606,
@@ -48,7 +48,7 @@
   "assets/js/manifests/battleship.js": 622,
   "assets/js/manifests/bulls-and-cows.js": 610,
   "assets/js/manifests/cup.js": 898,
-  "assets/js/manifests/double-up.js": 609,
+  "assets/js/manifests/double-up.js": 611,
   "assets/js/manifests/drift.js": 625,
   "assets/js/manifests/generala.js": 886,
   "assets/js/manifests/hangman.js": 886,
@@ -80,7 +80,7 @@
   "assets/js/share-grid.js": 1478,
   "assets/js/share-templates.js": 2302,
   "assets/js/site-footer.js": 2002,
-  "assets/js/sound.js": 3594,
+  "assets/js/sound.js": 3800,
   "assets/js/stall-guard.js": 2786,
   "assets/js/storage-keys.js": 1922,
   "assets/js/teclado.js": 2683,
@@ -243,10 +243,10 @@
   "memorice/index.html": 2162,
   "paint-mines/index.html": 2640,
   "photon/engine.js": 3307,
-  "photon/game.js": 16120,
-  "photon/index.html": 3015,
+  "photon/game.js": 16139,
+  "photon/index.html": 3528,
   "photon/levels.js": 3949,
-  "photon/rules.js": 3857,
+  "photon/rules.js": 3805,
   "photon/scene.js": 16935,
   "photon/style.css": 3983,
   "plots/index.html": 2652,
@@ -376,9 +376,9 @@
    "like": "agents/"
   },
   "photon/": {
-   "bytes": 272179,
-   "why": "First measure, 2026-12-24",
-   "files": [ "assets/css/base.css", "assets/css/ranking.css", "assets/js/back-guard.js", "assets/js/buzon-form.js", "assets/js/buzon.js", "assets/js/compartir.js", "assets/js/connection.js", "assets/js/cover-dialogs.js", "assets/js/fin.js", "assets/js/firebase-config.js", "assets/js/flags.js", "assets/js/game-icon.js", "assets/js/game-manifest.js", "assets/js/games.js", "assets/js/i18n.js", "assets/js/instalable.js", "assets/js/jugador.js", "assets/js/keyboard.js", "assets/js/lab-access.js", "assets/js/labs-idioma.js", "assets/js/llegada.js", "assets/js/manifests/battleship.js", "assets/js/manifests/bulls-and-cows.js", "assets/js/manifests/cup.js", "assets/js/manifests/drift.js", "assets/js/manifests/generala.js", "assets/js/manifests/hangman.js", "assets/js/manifests/labs/fourth-king.js", "assets/js/manifests/labs/julep.js", "assets/js/manifests/liars-dice.js", "assets/js/manifests/photon.js", "assets/js/manifests/timeline.js", "assets/js/manifests/wobbles.js", "assets/js/name-guard.js", "assets/js/offline-cut.js", "assets/js/parametros.js", "assets/js/party-colors.js", "assets/js/play-hours.js", "assets/js/ranking.js", "assets/js/records.js", "assets/js/rng.js", "assets/js/screen-bands.js", "assets/js/session.js", "assets/js/share-templates.js", "assets/js/site-footer.js", "assets/js/sound.js", "assets/js/storage-keys.js", "assets/js/time-format.js", "assets/js/transport/cleanup.js", "assets/js/transport/errors.js", "assets/js/transport/stats.js", "assets/js/uad-days.js", "assets/js/ui.js", "assets/js/uno-al-dia.js", "assets/js/vigia.js", "cup/games/semilla.js", "cup/reportes.js", "photon/engine.js", "photon/game.js", "photon/levels.js", "photon/rules.js", "photon/scene.js", "photon/style.css" ]
+   "bytes": 276396,
+   "why": "a few bytes over the allowance: Doblete's entry and the shared sound's audible()",
+   "files": [ "assets/css/base.css", "assets/css/ranking.css", "assets/js/back-guard.js", "assets/js/buzon-form.js", "assets/js/buzon.js", "assets/js/compartir.js", "assets/js/connection.js", "assets/js/cover-dialogs.js", "assets/js/fin.js", "assets/js/firebase-config.js", "assets/js/flags.js", "assets/js/game-icon.js", "assets/js/game-manifest.js", "assets/js/games.js", "assets/js/i18n.js", "assets/js/instalable.js", "assets/js/jugador.js", "assets/js/keyboard.js", "assets/js/lab-access.js", "assets/js/labs-idioma.js", "assets/js/llegada.js", "assets/js/manifests/battleship.js", "assets/js/manifests/bulls-and-cows.js", "assets/js/manifests/cup.js", "assets/js/manifests/double-up.js", "assets/js/manifests/drift.js", "assets/js/manifests/generala.js", "assets/js/manifests/hangman.js", "assets/js/manifests/labs/fourth-king.js", "assets/js/manifests/labs/julep.js", "assets/js/manifests/liars-dice.js", "assets/js/manifests/photon.js", "assets/js/manifests/timeline.js", "assets/js/manifests/wobbles.js", "assets/js/name-guard.js", "assets/js/offline-cut.js", "assets/js/page-titles.js", "assets/js/parametros.js", "assets/js/party-colors.js", "assets/js/play-hours.js", "assets/js/ranking.js", "assets/js/records.js", "assets/js/rng.js", "assets/js/screen-bands.js", "assets/js/session.js", "assets/js/share-templates.js", "assets/js/site-footer.js", "assets/js/sound.js", "assets/js/storage-keys.js", "assets/js/time-format.js", "assets/js/transport/cleanup.js", "assets/js/transport/errors.js", "assets/js/transport/stats.js", "assets/js/uad-days.js", "assets/js/ui.js", "assets/js/uno-al-dia.js", "assets/js/vigia.js", "cup/games/semilla.js", "cup/reportes.js", "photon/engine.js", "photon/game.js", "photon/levels.js", "photon/rules.js", "photon/scene.js", "photon/style.css" ]
   },
   "plots/": {
    "bytes": 500450,

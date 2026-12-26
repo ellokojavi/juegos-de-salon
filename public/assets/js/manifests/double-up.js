@@ -45,7 +45,7 @@ export default {
   "tipos": [
     "logic"
   ],
-  "nuevoDesde": "2027-01-20",
+  "nuevoDesde": "2027-01-01",
   "available": true,
   "modes": [
     "solo"

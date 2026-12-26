@@ -10,14 +10,14 @@
  *   5. 2048 fills the screen and shrinks into its cell of the game's real board, which plays itself (the game's own
  *      engine) behind «Nuevo juego: Doblete», the tagline, three points, Play, Not now and the credit to 2048.
  *
- * ✕ is there from the first frame. Sound is the game's own (SFX), only once the browser lets the page make any (after
- * the visitor's first touch) and never when muted. Reduced motion, and `still` (the panel's preview): the last screen at once.
+ * ✕ is there from the first frame. Sound is the game's own (SFX), from the first beat when the browser allows it, else
+ * from the visitor's first touch (`audible`), and never when muted. Reduced motion, and `still` (the panel's preview): the last screen at once.
  * The numbers are sized from how wide a digit really draws: a phone set to bigger text drew them out of their tiles.
  */
 import * as E from './engine.js';
 import { LOCALES, ORIGINAL } from './rules.js';
 import { UI } from '../assets/js/splash-launch.js';
-import { SFX, isMuted } from '../assets/js/sound.js';
+import { SFX, audible } from '../assets/js/sound.js';
 import { vibrate } from '../assets/js/ui.js';
 
 /** The beats, in ms. */
@@ -36,10 +36,8 @@ export const TEXT = {
 const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 const rich = t => { const s = mk('span'); t.split('*').forEach((p, i) => p && s.append(i % 2 ? mk('b', '', p) : p)); return s; };
 
-/** Whether this page may make sound yet: before the visitor's first touch, notes would wait and all sound at once with it. */
-const heard = () => !isMuted() && (globalThis.navigator?.userActivation?.hasBeenActive ?? false);
-const note = step => { if (heard()) SFX.note(Math.max(1, step)); };
-const boom = () => { if (heard()) SFX.hit(); };
+const note = step => { if (audible()) SFX.note(Math.max(1, step)); };
+const boom = () => { if (audible()) SFX.hit(); };
 
 /** Plays the sequence over `page` (a document). → a promise that resolves with how it was left: 'play' | 'close'. */
 export function showLaunch({ page = document, lang = 'es', href = './', still = false } = {}) {
@@ -71,6 +69,8 @@ export function showLaunch({ page = document, lang = 'es', href = './', still = 
   // The game's tile colours, from the sheet (launch.css keeps them equal to style.css, launch.test.mjs)
   const css = getComputedStyle(layer), COL = Object.fromEntries([...Array(11)].map((_, k) => [2 ** (k + 1), css.getPropertyValue(`--tile-${2 ** (k + 1)}`).trim()])), RAMP = Object.values(COL);
 
+  // Asked before the first note, so it is awake for it; a touch anywhere wakes what the browser had refused
+  if (!reduced) { audible(); layer.addEventListener('pointerdown', audible); }
   let vw, vh, wide;
   const place = () => {
     vw = layer.clientWidth; vh = layer.clientHeight; wide = vw > vh; layer.classList.toggle('wide', wide);

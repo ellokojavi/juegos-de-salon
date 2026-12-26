@@ -15,12 +15,17 @@ for (const [w, h, lang, zoom] of [[502, 950, 'es', 126], [320, 568, 'pt', 126]])
   const at = `${w}${zoom ? ` text ${zoom} %` : ''}`;
   const b = await launch({ port: 0, dir: `${OUT}/p${w}`, out: OUT, width: w, height: h, clock: true });
   b.flags({ 'double-up': 'all' });
+  // Its notes, counted: this browser is told to allow sound before any touch in the first run and to refuse it in the second
+  const allows = w === 502;
+  await b.send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__notes = 0; { const A = AudioContext.prototype, make = A.createOscillator; A.createOscillator = function () { window.__notes++; return make.call(this); }; Object.defineProperty(A, 'state', { get: () => '${allows ? 'running' : 'suspended'}' }); }` });
   await b.go(`${SITE}/?test&lang=${lang}`, 1500);
   if (zoom) await b.evaluate(`document.head.insertAdjacentHTML('beforeend', '<style>* { -webkit-text-size-adjust: ${zoom}% !important; text-size-adjust: ${zoom}% !important }</style>'); 1`);
   await b.evaluate(`import('/assets/js/splash.js').then(m => { m.showSplash('doblete-ya', { lang: '${lang}', record: false }); return 1; })`);
   ok(await b.until(`document.querySelectorAll('.dl-stage .dl-tile[data-v="128"]').length === 16`, 20000), `${at}: the screen becomes a board of sixteen 128s`);
   ok(await b.evaluate(ROOM) >= 10, `${at}: the 128s keep a margin in their tiles`);
   ok(await b.until(`document.querySelector('.dl-tip.on') !== null`, 12000), `${at}: two 1024s wait for the player's swipe`);
+  const notes = await b.evaluate('window.__notes');
+  ok(allows ? notes >= 10 : notes === 0, `${at}: ${allows ? 'where the browser allows it, it sounds before any touch' : 'where the browser refuses, no note waits to burst out later'} (${notes})`);
   if (w !== 320) await b.drag(w / 2, h * 0.3, w / 2, h * 0.6);
   ok(await b.until(`document.querySelectorAll('.dl-stage .dl-tile').length === 1 && document.querySelector('.dl-stage .dl-tile').dataset.v === '2048'`, w === 320 ? 6000 : 1500), `${at}: ${w === 320 ? 'left alone, it plays by itself' : 'a finger downwards'}: 2048`);
   await sleep(500);
