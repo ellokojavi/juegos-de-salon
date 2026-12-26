@@ -1,4 +1,4 @@
-# 🔢 Doblete (ready to launch, not launched)
+# 🔢 Doblete (launches 2027-01-01, 9:00 Pacific)
 
 A sliding-tile number puzzle for one player, **inspired by [2048](https://play2048.co/), by Gabriele Cirulli**:
 the cover says so with its link, and so do its launch splash's last screen and its card in /labs/ (the owner, 2026-12-18 and 25). The owner showed the
@@ -18,8 +18,8 @@ shows the game (DESIGN.md rule 9), its link card included; 🔢 stands in for it
   launch, carries the 🚀 switch and moves to La Bodega with the flag. Id `double-up` in the usage signal and in
   `localStorage` (`juegos-de-salon:double-up:session`, `…:record-solo`, which keeps the best score (`best`), the highest tile ever made on the phone (`tile`), the day's last finished board (`day`) and the tiles of the last seven (`days`)). Its facts are in `game.json`.
 - **For whom:** one player. In es, en and pt.
-- **Status:** prepared on 2026-12-25 (the owner: «que se incorpore completamente … y con un switch lanzarlo»), **not
-  launched**: the owner picks the hour. One flag, `double-up`, opens it everywhere at once: the home page with ✨ Nuevo, the
+- **Status:** prepared on 2026-12-25 (the owner: «que se incorpore completamente … y con un switch lanzarlo»); **it
+  launches on 2027-01-01 at 9:00 Pacific** (17:00 UTC; the owner's hour, given on 2026-12-26). One flag, `double-up`, opens it everywhere at once: the home page with ✨ Nuevo, the
   search and the filters (Lógica), the first-visit welcome, «Otro juego», Rankings, La Copa's 🎲 and list, and Duels. See
   «The launch» below.
 
@@ -109,10 +109,11 @@ it, so in a cup day and in Uno al día a reload goes on where it was (a practice
 
 - **One switch**: flags/double-up to *all* (🚀 on its /labs/ card, or the `launch` workflow at an hour, with the splash).
 - **The splash**, `doblete-ya` (`public/double-up/launch.js`; the owner's rounds of 2026-12-25; its folder
-  `marketing/splash/campaigns/doblete-ya/`): made and off; `requires: ['double-up']`, so it cannot show before the game.
-- **No date to move up to 2027-01-20**: ✨ Nuevo starts when the flag goes to everyone (D-556). A launch after that day first
-  moves `nuevoDesde` and `unoAlDia.desde` in `game.json`, since Uno al día would deal it on 2027-01-21 launched or not.
-- **The lab's scores** are in the table `double-up_checkpoints2`, the one that launches; wiping them is the owner's call.
+  `marketing/splash/campaigns/doblete-ya/`): made, on from the launch; `requires: ['double-up']`, so it cannot show before the game.
+- **The hour** (the owner, 2026-12-26): 2027-01-01, 9:00 Pacific, `NOT_BEFORE` 2027-01-01T17:00:00Z; the splash first in the queue for a
+  week, `UNTIL` 2027-01-08T17:00:00Z; it turns off Fotón's `photon-ya`. ✨ Nuevo starts with the flag (D-556). If it slips past
+  2027-01-20, move `nuevoDesde` and `unoAlDia.desde` in `game.json` first: Uno al día deals it on 2027-01-21 launched or not.
+- **The lab's scores** are in the table `double-up_checkpoints2`, the one that launches; they stay (the owner, 2026-12-26).
 
 ## Flujo
 

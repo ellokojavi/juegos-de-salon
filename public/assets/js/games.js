@@ -111,9 +111,8 @@ export const GAMES = [
   { ...catalogEntry(photonManifest), deLabs: 'photon', lanza: 'photon', diasNuevo: 10, oculto: !lanzado('photon') },
   // double-up: from public/double-up/game.json. 🔢 Doblete out of the lab (D-517's way), launched by flags/double-up:
   // until then hidden (`oculto`). Home page, search, Rankings (its table double-up_checkpoints2), La Copa, Uno al día and
-  // Duels (`duel`), the last three on its own page framed (cup/games/double-up/), a score of 0 to 100. Its two dates in
-  // game.json are the day Uno al día shuffles its next deck: ✨ Nuevo starts at the flag's `at`, so a launch on any day
-  // up to 2027-01-20 needs no date moved; a later one moves both (LAUNCH.md §3). /labs/double-up/ is a bridge (`deLabs`)
+  // Duels (`duel`), the last three on its own page framed (cup/games/double-up/), a score of 0 to 100. Its launch:
+  // 2027-01-01, 9:00 Pacific (`nuevoDesde` in game.json); Uno al día shuffles it into the deck of 2027-01-20. /labs/double-up/ is a bridge (`deLabs`)
   { ...catalogEntry(doubleUpManifest), copa: { pozo: 23 }, duel: true, deLabs: 'double-up', lanza: 'double-up', diasNuevo: 10, oculto: !lanzado('double-up') },
 ];
 

@@ -29,6 +29,13 @@ function ensure() {
   } catch (_) { return null; }
 }
 
+/**
+ * Whether a sound asked for now is heard now. The browser decides: before a touch it may refuse (a first visit) or allow
+ * it (Chrome, on a site this person uses often or reached by a tap on another of its pages), so it is asked, never guessed.
+ * A sound asked for while it refuses would wait and burst out with the first touch: whoever plays on its own checks first.
+ */
+export function audible() { return ensure()?.state === 'running'; }
+
 /** Llamar una vez al cargar: desbloquea el audio con el primer gesto del usuario. */
 export function initSound() {
   const unlock = () => { ensure(); };

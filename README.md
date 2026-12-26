@@ -459,7 +459,7 @@ A logic puzzle of light for one player: a lantern fires one beam, and the player
 
 ## 🔢 Double Up (Doblete)
 
-> **Ready to launch, not launched** (flag `double-up`, D-517's way): the home page, the search, Rankings, La Copa, Duels and, by its date, Uno al día. The owner picks the hour.
+> **Launches 2027-01-01, 9:00 Pacific** (flag `double-up`, D-517's way): the home page, the search, Rankings, La Copa and Duels, and Uno al día from 2027-01-21.
 
 A sliding-tile number puzzle for one player, inspired by [2048](https://play2048.co/), by Gabriele Cirulli: a swipe slides every tile, and two equal ones that meet become their sum. A game starts with 60 moves, and reaching 64, 128, 256, 512 and 1024 gives more. The first game of the day is on the day's board, the same for everyone and ranked; the next ones deal a new board each. It moved from `/labs/double-up/` to `/double-up/` (the old path is a bridge). Spec: [docs/games/double-up.md](docs/games/double-up.md).
 
@@ -763,7 +763,7 @@ These documents are being moved to English (D-316); the ones with a Spanish titl
 - [La Copa](docs/games/cup.md)
 - [🎨 The components page (the design system, in the lab)](docs/games/design.md)
 - [🎲 Dominorama (La Copa game, launched 2026-11-19 18:54 Pacific; the lab prototype stays until the cleanup)](docs/games/dominorama.md)
-- [🔢 Doblete (ready to launch, not launched)](docs/games/double-up.md)
+- [🔢 Doblete (launches 2027-01-01, 9:00 Pacific)](docs/games/double-up.md)
 - [🛞 Derrape (Drift), launched 2026-12-05](docs/games/drift.md)
 - [💥 Números explosivos (prototipo del laboratorio, en Juegos en prueba)](docs/games/exploding-numbers.md)
 - [🐤 Aletazo (La Copa game, launched by flag; the lab prototype stays until the cleanup)](docs/games/flap.md)
