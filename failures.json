@@ -9797,7 +9797,11 @@
       "error": "✗ ¿Dónde queda?: zoomed in over Chile its tiles are downloaded ()",
       "signature": "8717c379e2",
       "date": "2026-12-26T02:35:19.619Z",
-      "fix": null,
+      "fix": {
+        "commit": "aa38df3d543a7b45a3bd471eaa36f10c9c5f5be1",
+        "date": "2026-12-26T03:01:34.010Z",
+        "stat": "1 file(s) +3 −0: tools/e2e/cdp.mjs"
+      },
       "flaky": false
     },
     {
