@@ -31,7 +31,8 @@ for (const [w, h, lang, zoom] of [[502, 950, 'es', 126], [320, 568, 'pt', 126]])
   } else {
     // A real finger: the tile follows it, waits against the other one, and they merge as it lifts, when a phone grants the sound
     const touch = (type, x) => b.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: h * 0.47 }] });
-    const from = await b.evaluate(`${left}.left`);
+    // From its place at rest: until the finger lands the hand is still moving it
+    const from = await b.evaluate(`parseFloat(document.querySelector('.dl-stage .dl-tile').style.getPropertyValue('--x'))`);
     await touch('touchStart', w * 0.35); await touch('touchMove', w * 0.38); await sleep(80);
     const by = await b.evaluate(`${left}.left`) - from;
     ok(!await b.evaluate(`!!document.querySelector('.dl-hand')`) && Math.abs(by - w * 0.03) < 8, `${at}: the hand leaves and the tile follows the finger (${Math.round(by)} px)`);
