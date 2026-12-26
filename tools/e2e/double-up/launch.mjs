@@ -15,30 +15,37 @@ for (const [w, h, lang, zoom] of [[502, 950, 'es', 126], [320, 568, 'pt', 126]])
   const at = `${w}${zoom ? ` text ${zoom} %` : ''}`;
   const b = await launch({ port: 0, dir: `${OUT}/p${w}`, out: OUT, width: w, height: h, clock: true });
   b.flags({ 'double-up': 'all' });
-  // Its notes, counted: this browser is told to allow sound before any touch in the first run, and only after one in the second
-  const allows = w === 502;
+  // Its notes, counted: this browser is told to refuse sound before a touch in the first run (a phone), and to allow it in the second
+  const allows = w === 320;
   await b.send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__notes = 0; { const A = AudioContext.prototype, make = A.createOscillator; A.createOscillator = function () { window.__notes++; return make.call(this); }; Object.defineProperty(A, 'state', { get: () => (${allows} || navigator.userActivation.hasBeenActive ? 'running' : 'suspended') }); }` });
   await b.go(`${SITE}/?test&lang=${lang}`, 1500);
   if (zoom) await b.evaluate(`document.head.insertAdjacentHTML('beforeend', '<style>* { -webkit-text-size-adjust: ${zoom}% !important; text-size-adjust: ${zoom}% !important }</style>'); 1`);
   await b.evaluate(`import('/assets/js/splash.js').then(m => { m.showSplash('doblete-ya', { lang: '${lang}', record: false }); return 1; })`);
+  // The first merge is the player's too: two 2s and a hand that drags one to the other, with no word asking for it
+  ok(await b.until(`document.querySelectorAll('.dl-stage .dl-tile').length === 2 && !!document.querySelector('.dl-hand')`, 6000), `${at}: two 2s, and a hand drags one over`);
+  const left = `document.querySelector('.dl-stage .dl-tile').getBoundingClientRect()`, room = JSON.parse(await b.evaluate(`(async () => { const xs = []; for (let k = 0; k < 16; k++) { xs.push(Math.round(${left}.left)); await new Promise(r => setTimeout(r, 100)); } return JSON.stringify({ least: Math.min(...xs), most: Math.max(...xs), notes: window.__notes }); })()`));
+  ok(room.most - room.least > 15 && room.least >= 0, `${at}: the tile goes over and comes back by itself (${JSON.stringify(room)})`);
   if (allows) {
-    await sleep(1500);
-    ok(await b.evaluate(`!document.querySelector('.dl-gate')`), `${at}: sound allowed, it starts at once`);
+    ok(room.notes > 0, `${at}: where the browser allows it, the 2s already sound as they land`);
+    ok(await b.until(`!!document.querySelector('.dl-stage .dl-tile[data-v="4"]')`, 7000), `${at}: left alone, they merge by themselves`);
   } else {
-    // Sound refused until a touch: the first 2 waits with «🔊 Toque para começar», silent; the tap starts it
-    ok(await b.until(`!!document.querySelector('.dl-gate.on')`, 5000), `${at}: sound refused, it asks for a tap to start`);
-    await sleep(500);
-    // Its room, at the widest of its beat (it drifted to 1 px of the edge here and out of the screen on GitHub, 2026-12-26)
-    const ask = JSON.parse(await b.evaluate(`(async () => { const out = { left: 999, right: 999, gap: 999 }; for (let k = 0; k < 14; k++) { const g = document.querySelector('.dl-gate').getBoundingClientRect(), t = document.querySelector('.dl-stage .dl-tile').getBoundingClientRect(); out.left = Math.min(out.left, Math.round(g.left)); out.right = Math.min(out.right, Math.round(innerWidth - g.right)); out.gap = Math.min(out.gap, Math.round(g.top - t.bottom)); await new Promise(r => setTimeout(r, 100)); } return JSON.stringify({ ...out, notes: window.__notes, tiles: document.querySelectorAll('.dl-stage .dl-tile').length }); })()`));
-    ok(ask.left >= 8 && ask.right >= 8 && Math.abs(ask.left - ask.right) <= 2 && ask.gap >= 8 && ask.notes === 0 && ask.tiles === 1, `${at}: one 2 over the invitation, centred with room at its sides, no note yet (${JSON.stringify(ask)})`);
-    await b.tap(w / 2, h * 0.47);
-    ok(await b.until(`!document.querySelector('.dl-gate') && window.__notes > 0`, 2000), `${at}: a tap starts it, with sound`);
+    // A real finger: the tile follows it, waits against the other one, and they merge as it lifts, when a phone grants the sound
+    const touch = (type, x) => b.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: h * 0.47 }] });
+    // From its place at rest: until the finger lands the hand is still moving it
+    const from = await b.evaluate(`parseFloat(document.querySelector('.dl-stage .dl-tile').style.getPropertyValue('--x'))`);
+    await touch('touchStart', w * 0.35); await touch('touchMove', w * 0.38); await sleep(80);
+    const by = await b.evaluate(`${left}.left`) - from;
+    ok(!await b.evaluate(`!!document.querySelector('.dl-hand')`) && Math.abs(by - w * 0.03) < 8, `${at}: the hand leaves and the tile follows the finger (${Math.round(by)} px)`);
+    for (const k of [0.42, 0.46, 0.5]) { await touch('touchMove', w * k); await sleep(30); }
+    ok(room.notes === 0 && await b.evaluate(`window.__notes === 0 && document.querySelectorAll('.dl-stage .dl-tile[data-v="2"]').length === 2`), `${at}: pressed against the other, it waits, no note yet`);
+    await touch('touchEnd');
+    ok(await b.until(`!!document.querySelector('.dl-stage .dl-tile[data-v="4"]') && window.__notes > 0`, 1500), `${at}: the finger lifts and they merge, with sound`);
   }
   ok(await b.until(`document.querySelectorAll('.dl-stage .dl-tile[data-v="128"]').length === 16`, 20000), `${at}: the screen becomes a board of sixteen 128s`);
   ok(await b.evaluate(ROOM) >= 10, `${at}: the 128s keep a margin in their tiles`);
   ok(await b.until(`document.querySelector('.dl-tip.on') !== null`, 12000), `${at}: two 1024s wait for the player's swipe`);
   const notes = await b.evaluate('window.__notes');
-  ok(notes >= 10, `${at}: it sounds from the start, ${allows ? 'with no touch where the browser allows it' : 'from the tap where it asks for one'} (${notes} notes)`);
+  ok(notes >= 10, `${at}: it sounds all along, ${allows ? 'with no touch' : 'from that first merge'} (${notes} notes)`);
   if (w !== 320) await b.drag(w / 2, h * 0.3, w / 2, h * 0.6);
   ok(await b.until(`document.querySelectorAll('.dl-stage .dl-tile').length === 1 && document.querySelector('.dl-stage .dl-tile').dataset.v === '2048'`, w === 320 ? 6000 : 1500), `${at}: ${w === 320 ? 'left alone, it plays by itself' : 'a finger downwards'}: 2048`);
   await sleep(500);
