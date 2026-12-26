@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.85.2 — 2026-12-26
+- **Doblete's splash sounds from the start**: where the browser refuses sound before a touch, its first tile waits with «🔊 Toca para empezar» and the tap starts it; untouched, it starts by itself after 5 seconds.
+
+## 1.85.1 — 2026-12-26
+- **🔢 Doblete launches on January 1, 2027 at 9:00 Pacific**, with its splash `doblete-ya` first for a week: its dates, the README and its docs say so.
+- Doblete's splash sounds from its first tile when the browser allows it; before, it always waited for a touch.
+
+## 1.85.0 — 2026-12-25
+- **🔢 Doblete leaves the lab, ready to launch by its flag (D-517's way), not launched.** It moves from `/labs/double-up/` to `/double-up/` (the old path is a bridge) and joins the catalogue hidden until flags/double-up is on: then the home page with ✨ Nuevo, the search, Rankings, the first-visit welcome, «Otro juego», La Copa and Duels, and Uno al día by its date (first dealt 2027-01-21). In La Copa its score goes from 0 to 100.
+- **Its launch splash `doblete-ya` is ready and off**: every tile from 2 to 2048 over the home page, the last swipe the player's.
+- **Derrape's day in Uno al día opens as Uno al día**: it would have opened the game's plain cover on January 10, and the attempt would not have counted.
+- The link cards of Sudoku and Dominorama show the game's own drawing instead of an emoji.
+- The 🔊 of La Copa's screen also silences a game it frames (Derrape, Doblete), which kept sounding.
+
+## 1.84.5 — 2026-12-25
+- **Eight more launched experiments are now simply the game** (D-651, second batch): the feedback form above the iOS keyboard, no double-tap zoom in games, the Uno al día month-end window, Broken Routes' 💡 Hint, Pintaminas starting with no brush, La Copa's comment notification, the cover's share button and who-plays-and-how-long in a game page's rules. Nothing changes for players; four cards move to La Bodega.
+
+## 1.84.4 — 2026-12-25
+- **Tests**: the La Bodega move is now tested with a card written already folded too, so a launched improvement never again goes over without «🚀 Lanzado.» (the miss that turned two PRs red on 2026-12-24).
+
 ## 1.84.3 — 2026-12-24
 - **Texts that run out of their card are caught before you see them.** Every screenshot the tests take now checks that no text, label or button sticks out of the card or button that holds it.
 

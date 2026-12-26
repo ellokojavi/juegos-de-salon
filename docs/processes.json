@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "45941f164c0567f670d3eb1044cd972dcc8783d8",
+  "checkedUpTo": "74e5c6b9ca8661a5e21bc9fa26a3f8767ccafd0e",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -2170,12 +2170,12 @@
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-12-25",
-      "to": "45941f164c0567f670d3eb1044cd972dcc8783d8"
+      "date": "2026-12-26",
+      "to": "74e5c6b9ca8661a5e21bc9fa26a3f8767ccafd0e"
     },
     "usability": {
-      "date": "2026-12-25",
-      "to": "45941f164c0567f670d3eb1044cd972dcc8783d8"
+      "date": "2026-12-26",
+      "to": "74e5c6b9ca8661a5e21bc9fa26a3f8767ccafd0e"
     },
     "ideas": {
       "date": "2026-12-25",
@@ -2658,6 +2658,14 @@
       "issue": null,
       "pr": null,
       "note": "Dispatched documentation (#2448), usability (#2452, marketing note only), ideas (#2449, no issue), ci-health (#2451, bodega-folded-card), backlog (#2450, 8 gates); collected 19 entries; flags snapshot refreshed (3 flips, 4 held rows dropped); durations measured"
+    },
+    {
+      "date": "2026-12-26",
+      "from": "45941f164c0567f670d3eb1044cd972dcc8783d8",
+      "to": "74e5c6b9ca8661a5e21bc9fa26a3f8767ccafd0e",
+      "issue": "https://github.com/ellokojavi/juegos-de-salon/issues/2459",
+      "pr": null,
+      "note": "Dispatched documentation (#2457, review only), usability (no fixes, tournament 476 ✓); queued #2092:1 built in #2458 (red lane, decision #2459); collected 5 entries; flags snapshot matches; durations measured (longest group 641 s)"
     }
   ],
   "ownerDecisions": [
