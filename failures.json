@@ -9786,6 +9786,32 @@
       "date": "2026-12-25T13:06:26.355Z",
       "fix": null,
       "flaky": true
+    },
+    {
+      "run": 51882926230,
+      "check": "end-to-end",
+      "pr": 2454,
+      "branch": "doblete-launch-prep",
+      "commit": "cdfc6c122bdd8884f82b64c25a8f0ae7b5b2fcf6",
+      "test": "cup/tournament.mjs:labs",
+      "error": "✗ ¿Dónde queda?: zoomed in over Chile its tiles are downloaded ()",
+      "signature": "8717c379e2",
+      "date": "2026-12-26T02:35:19.619Z",
+      "fix": null,
+      "flaky": false
+    },
+    {
+      "run": 51882926230,
+      "check": "end-to-end",
+      "pr": 2454,
+      "branch": "doblete-launch-prep",
+      "commit": "cdfc6c122bdd8884f82b64c25a8f0ae7b5b2fcf6",
+      "test": "chameleon/lab.mjs",
+      "error": "✗ 8-guess: uneven margins (DESIGN.md rule 7): M-5 text of .cell «Supermercado» sticks out of .cell by 13 px",
+      "signature": "5af734a85d",
+      "date": "2026-12-26T02:35:19.619Z",
+      "fix": null,
+      "flaky": true
     }
   ]
 }
