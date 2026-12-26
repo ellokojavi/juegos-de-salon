@@ -9827,7 +9827,11 @@
       "error": "✗ 320 text 126 %: one 2 over the invitation, whole on the screen, no note yet",
       "signature": "61aa412c5b",
       "date": "2026-12-26T11:39:05.794Z",
-      "fix": null,
+      "fix": {
+        "commit": "4d6a7c7dc6ee9f0b7bba40af68869a0cd90f7a0d",
+        "date": "2026-12-26T11:53:07.366Z",
+        "stat": "2 file(s) +7 −5: public/double-up/launch.css, tools/e2e/double-up/launch.mjs"
+      },
       "flaky": false
     }
   ]
