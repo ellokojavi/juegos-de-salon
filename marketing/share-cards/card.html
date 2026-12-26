@@ -97,11 +97,16 @@
       return p;
     };
 
+    // The games every player sees: one still waiting for its launch flag is not announced here (D-617). A phone's saved
+    // flags say nothing in this browser, so the snapshot does, as in og.mjs
+    const flags = await fetch('/tools/e2e/flags-snapshot.json').then(r => r.json());
+    const shown = GAMES.filter(g => g.available && (!g.lanza || flags[g.lanza]?.state === 'all'));
+
     if (email) {
       document.documentElement.classList.add('email');
       box.classList.add('menu');
       const row = el('div', 'row');
-      GAMES.filter(g => g.available).forEach(g => row.append(el('span', null, g.emoji)));
+      shown.forEach(g => row.append(el('span', null, g.emoji)));
       box.append(row, el('h1', 'app-title rainbow', COMMON[lang].appTitle));
     } else if (id) {
       const g = [...GAMES, ...SUELTOS].find(x => x.id === id);
@@ -120,11 +125,13 @@
         chip('⏱️', `${g.duration} ${g.durationUnit ? g.durationUnit[lang] : COMMON[lang].minutes}`),
       );
       text.append(chips);
-      box.append(el('div', con('emoji', g.emoji), g.emoji), text, footer(FREE[lang]));
+      // Its drawing when it has one (`icon` in games.js, DESIGN.md rule 9), the size the emoji has
+      const icon = el('div', con('emoji', g.emoji), g.icon ? Object.assign(new Image(), { src: `/public/${g.icon}`, style: 'display:block;width:1em;height:1em' }) : g.emoji);
+      box.append(icon, text, footer(FREE[lang]));
     } else {
       box.classList.add('menu');
       const row = el('div', 'row');
-      GAMES.filter(g => g.available).forEach(g => row.append(el('span', null, g.emoji)));
+      shown.forEach(g => row.append(el('span', null, g.emoji)));
       box.append(
         row,
         el('h1', 'app-title rainbow', COMMON[lang].appTitle),

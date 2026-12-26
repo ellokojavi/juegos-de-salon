@@ -36,6 +36,7 @@ The games with their own section below come first; after them, the one-player ga
 | ⚖️ [The Wobbles / Tembleque / Equilíbrio](#-the-wobbles-tembleque) | 1 | One phone | - |
 | 🛞 [Drift / Derrape / Derrapagem](#-drift-derrape) | 1 | One phone | - |
 | 💫 [Photon / Fotón / Fóton](#-photon-fotón) | 1 | One phone | - |
+| 🔢 [Double Up / Doblete / Dobradinha](#-double-up-doblete) | 1 | One phone | - |
 | 🔗 [Connections / Conexiones / Conexões](https://juegosdesalon.cl/connections/) | 1 | Play alone | 📦 La Bodega |
 | 🔤 [Bulls and Cows: Word / Toque y Fama: Palabra / Toque e Fama: Palavra](https://juegosdesalon.cl/word/) | 1 | Play alone | Also in The Cup |
 | 📅 [What Year? / ¿En qué año? / Em que ano?](https://juegosdesalon.cl/year/) | 1 | Play alone | Also in The Cup |
@@ -456,6 +457,12 @@ Spec: [docs/games/drift.md](docs/games/drift.md)
 
 A logic puzzle of light for one player: a lantern fires one beam, and the player drags mirrors onto the board so it bounces through every star. Each board has exactly one answer; prisms split the beam and a black hole sends it out of a white one. A game has no end: each stage lit adds time to a clock that starts at 2:30, and the stages grow harder up to Leyenda; the ranking is the stages lit. It moved from `/labs/photon/` to `/photon/` (the old path is a bridge). Spec: [docs/games/photon.md](docs/games/photon.md).
 
+## 🔢 Double Up (Doblete)
+
+> **Ready to launch, not launched** (flag `double-up`, D-517's way): the home page, the search, Rankings, La Copa, Duels and, by its date, Uno al día. The owner picks the hour.
+
+A sliding-tile number puzzle for one player, inspired by [2048](https://play2048.co/), by Gabriele Cirulli: a swipe slides every tile, and two equal ones that meet become their sum. A game starts with 60 moves, and reaching 64, 128, 256, 512 and 1024 gives more. The first game of the day is on the day's board, the same for everyone and ranked; the next ones deal a new board each. It moved from `/labs/double-up/` to `/double-up/` (the old path is a bridge). Spec: [docs/games/double-up.md](docs/games/double-up.md).
+
 ## 🍹 Julep (Julepe)
 
 > **In the lab's Storeroom since D-434**: off the home page and the search (it had been paused there as "Coming soon" since D-88). It still plays at `/labs/julep/` for lab key holders, rooms included.
@@ -620,6 +627,7 @@ The whole app is translated, Portuguese as spoken in Brazil (German left in D-51
 | Tembleque | The Wobbles | Equilíbrio |
 | Derrape | Drift | Derrapagem |
 | Fotón | Photon | Fóton |
+| Doblete | Double Up | Dobradinha |
 | Conexiones | Connections | Conexões |
 | Toque y Fama: Palabra | Bulls and Cows: Word | Toque e Fama: Palavra |
 | ¿En qué año? | What Year? | Em que ano? |
@@ -683,6 +691,7 @@ public/                     The site (juegosdesalon.cl/): the only folder that g
                               The group games (engine.js + tests, game.js, rules.js, decks/ where needed)
   agents/ · queens/ …         The Cup's games played on their own (generated from cup/suelto/)
   drift/                      🛞 Derrape: the arcade time trial, launched by flags/drift (La Copa's screen in cup/games/drift/)
+  double-up/                  🔢 Doblete: out of the lab, launched by flags/double-up (launch.js: its launch splash; La Copa's screen in cup/games/double-up/)
   photon/                     💫 Fotón: the light puzzle, out of the lab, launched by flags/photon (launch.js: its launch splash)
   wobbles/                    ⚖️ Tembleque: its cover and its two levels, easy/ and hard/, the owner's prototypes kept whole (D-601)
   labs/                       The lab, behind a per-person key (D-281, D-284): Active projects and the Storeroom (D-280, D-422); launched.js moves a card whose flag is live for everyone into the Storeroom when the page opens (D-534); index-nav.js draws the index of the cards still being tried at the top; marquee/marquee.js, a news strip above the home page drawn into the real home page, six treatments that open the real splash
@@ -754,7 +763,7 @@ These documents are being moved to English (D-316); the ones with a Spanish titl
 - [La Copa](docs/games/cup.md)
 - [🎨 The components page (the design system, in the lab)](docs/games/design.md)
 - [🎲 Dominorama (La Copa game, launched 2026-11-19 18:54 Pacific; the lab prototype stays until the cleanup)](docs/games/dominorama.md)
-- [🔢 Doblete (lab, in Juegos en prueba)](docs/games/double-up.md)
+- [🔢 Doblete (ready to launch, not launched)](docs/games/double-up.md)
 - [🛞 Derrape (Drift), launched 2026-12-05](docs/games/drift.md)
 - [💥 Números explosivos (prototipo del laboratorio, en Juegos en prueba)](docs/games/exploding-numbers.md)
 - [🐤 Aletazo (La Copa game, launched by flag; the lab prototype stays until the cleanup)](docs/games/flap.md)

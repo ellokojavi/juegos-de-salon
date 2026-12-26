@@ -1,22 +1,27 @@
-# 🔢 Doblete (lab, in Juegos en prueba)
+# 🔢 Doblete (ready to launch, not launched)
 
 A sliding-tile number puzzle for one player, **inspired by [2048](https://play2048.co/), by Gabriele Cirulli**:
-the cover says so with its link, and so does its card in /labs/ (the owner, 2026-12-18). The owner showed the
+the cover says so with its link, and so do its launch splash's last screen and its card in /labs/ (the owner, 2026-12-18 and 25). The owner showed the
 game in a video (`https://youtu.be/wnNGzMn5csQ`, watched with the `watch-video` skill) and asked for our version:
 first the game and its dynamics, the name later. The owner named it **Doblete** (en Double Up, pt Dobradinha) on
 2026-12-18, from a brainstorm ("Dobles" was the working name; it never left this branch, so nothing to migrate). Id `double-up` (C-20). Only the mechanic comes from 2048; the name, the
 look (the site's neon tiles on the dark board, not 2048's beige and orange) and the layout are ours.
 
-**Icon:** its own drawing, `public/labs/double-up/icon.svg` (the owner's pick of five, 2026-12-18): a mini board
-whose tiles double, 2 4 8 16, in the game's tile colours. It shows on the cover, the top bar's chip, the result and the
-/labs/ card (as Blackjack's, a lab game outside the catalog); 🔢 stands in for it in text (titles, share messages).
+**Icon:** its own drawing, `public/double-up/icon.svg` (the owner's pick of five, 2026-12-18): a mini board
+whose tiles double, 2 4 8 16, in the game's tile colours. It is its `icon` in `game.json`, so it shows everywhere the site
+shows the game (DESIGN.md rule 9), its link card included; 🔢 stands in for it in text (titles, share messages).
 
 ## Resumen
 
-- **Where:** `/labs/double-up/`, behind the lab's door (D-281, D-395), `noindex`, its card in /labs/'s
-  🎲 Juegos en prueba. Not in `GAMES` while it is in the lab (only a `LAB_NAMES` entry in `games.js`, so its signals have a name in the panel). Id `double-up` in the usage signal and in
+- **Where:** `/double-up/`, out of the lab since 2026-12-25 (D-517's way): the page sends a visitor home until
+  flags/double-up is on for them; `/labs/double-up/` and `/labs/doubles/` are bridges. Its /labs/ card says it is ready to
+  launch, carries the 🚀 switch and moves to La Bodega with the flag. Id `double-up` in the usage signal and in
   `localStorage` (`juegos-de-salon:double-up:session`, `…:record-solo`, which keeps the best score (`best`), the highest tile ever made on the phone (`tile`), the day's last finished board (`day`) and the tiles of the last seven (`days`)). Its facts are in `game.json`.
 - **For whom:** one player. In es, en and pt.
+- **Status:** prepared on 2026-12-25 (the owner: «que se incorpore completamente … y con un switch lanzarlo»), **not
+  launched**: the owner picks the hour. One flag, `double-up`, opens it everywhere at once: the home page with ✨ Nuevo, the
+  search and the filters (Lógica), the first-visit welcome, «Otro juego», Rankings, La Copa's 🎲 and list, and Duels. See
+  «The launch» below.
 
 ## Reglas
 
@@ -73,8 +78,8 @@ One way to play, on three boards (`P.mode`):
   **once**. It counts as played when it finishes: left halfway, the cover offers «Continuar» without «Borrar»
   (deleting it would deal the same board again, already seen), «Jugar hoy» opens it where it was (the session is kept
   48 h), and the back guard does not offer to start it over. Finished, the cover says «✅ Hoy
-  llegaste a N. Mañana hay otro tablero.» and the button is «Otra partida». Uno al día's `?today` is the same game.
-- **`seed`**: La Copa's `?seed=` or a shared link's, ranked, any number of times; the start says «Empezar».
+  llegaste a N. Mañana hay otro tablero.» and the button is «Otra partida». An old link's `?today` opens the same plain cover.
+- **`seed`**: a shared link's `?seed=`, ranked, any number of times; the start says «Empezar».
 - **`other`**: every game after the day's, a new random board with the same rules. It counts for the phone's own
   record only and is not ranked: its luck is nobody else's, and it could be repeated without end.
 
@@ -82,8 +87,32 @@ The ranking is `double-up_checkpoints2` (`avisoPartida` with `variante: 'checkpo
 the older tables, `double-up`, `double-up_60` and `double-up_checkpoints`, are not shown, since their scores came from other rules. A game saved before the change goes
 on with these rules.
 
-Still to come: Doblete in Uno al día (`unoAlDia` in the manifest) and in La Copa's pool, which pass those seeds; the
-game already plays them.
+## La Copa, Uno al día and Duels
+
+`copa: { pozo: 23 }`, `unoAlDia: { orden: 28, desde: '2027-01-20' }` and `duel: true`. The three play it the way Derrape does:
+`public/cup/games/double-up/` frames the game's own page full screen as `/double-up/?cup=<seed>` (`game.js` `CUP`): the
+seed's board, the same for everyone, at once, with no cover, no record of this phone and nothing sent to the boards;
+60 moves, checkpoints, undo and «Terminar» as always. After every swipe the page hands its board to the cup (`{ game }`), which keeps
+it, so a reload goes on where it was; at the end it posts `{ done, points, tile, moves, ms, card }` and the cup shows its result.
+
+- **The score is 0 to 100** (`score` in `cup/games/double-up/engine.js`): La Copa's results stop at 1000 and Doblete's points
+  pass 20,000, doubling with every tile, so it grows with the logarithm of the points: `12 × (log2(points) − 6.1)`. Over
+  900 games of three simulated players, the median game that ends at 64 scores 44, at 128 54, at 256 66, at 512 81, at
+  1024 94, at 2048 99. **A tie** goes to whoever made more points (`d`, the points over 100).
+- **Uno al día and Duels open it on La Copa's generic page**, `/cup/suelto/?double-up` (`cupPage` in `games.js`): the game's
+  own page is its cover and reads neither `?today` nor a duel's round. **Its own day's board and Uno al día's are two
+  different boards**, as for every game with a daily of its own.
+- Uno al día takes it by date, never by flag: the first deck shuffled from 2027-01-20 deals it for the first time on
+  **2027-01-21**.
+
+## The launch
+
+- **One switch**: flags/double-up to *all* (🚀 on its /labs/ card, or the `launch` workflow at an hour, with the splash).
+- **The splash**, `doblete-ya` (`public/double-up/launch.js`; the owner's rounds of 2026-12-25; its folder
+  `marketing/splash/campaigns/doblete-ya/`): made and off; `requires: ['double-up']`, so it cannot show before the game.
+- **No date to move up to 2027-01-20**: ✨ Nuevo starts when the flag goes to everyone (D-556). A launch after that day first
+  moves `nuevoDesde` and `unoAlDia.desde` in `game.json`, since Uno al día would deal it on 2027-01-21 launched or not.
+- **The lab's scores** are in the table `double-up_checkpoints2`, the one that launches; wiping them is the owner's call.
 
 ## Flujo
 
@@ -121,23 +150,27 @@ first. The explosion (`SFX.hit`) is kept for a 512 or more; a swipe with no merg
 
 ## Protocolo de mensajes
 
-None: one phone, no room. The whole state is saved after every swipe (`createSessionStore`, C-6); Back mid-game
+None: one phone, no room (framed by La Copa it talks to the page around it, «La Copa, Uno al día and Duels»). The whole state is saved after every swipe (`createSessionStore`, C-6); Back mid-game
 asks first and can start over (`backGuard().restartWith`, D-628).
 
 ## Archivos
 
-- `public/labs/double-up/game.json`: the manifest (#1249), `rules.js`: data and LOCALES, `engine.js`: the pure rules,
+- `public/double-up/game.json`: the manifest (#1249), `rules.js`: data and LOCALES, `engine.js`: the pure rules,
   `engine.test.mjs`, `game.js`: screens, the board's animation and the swipes, `style.css`: the board and tiles, on the tokens (the board's layers are `.board-cells`, `.board-tiles` and `.board-fx`: a bare `.tiles` collides with the footer's row, design lint `collides`).
+- `public/double-up/launch.js` and `launch.css`: the launch splash, its classes its own (`dl-`) since it opens over the home page; `launch.test.mjs`
+  keeps its tile colours equal to `style.css`'s. `public/cup/games/double-up/`: La Copa's screen (`engine.js`, `ui.js`, `texts.js`, `style.css`).
+- `tools/e2e/double-up/cup.mjs` plays it on La Copa's screen, in Uno al día (with a reload in the middle) and checks Duels offers it;
+  `launch.mjs` plays the splash at its pace, with a finger, on a phone with bigger text.
 - `tools/e2e/double-up/game.mjs`: plays the day's board to its end, the checkpoints' moves, another game ended by hand, swipes with pointer
   events and keys, resumes after a reload, and measures the result (`checkResult`);
-  `node tools/e2e/conformance.mjs labs/double-up` checks the canons; `landing-fold.mjs --only double-up` the cover.
+  `node tools/e2e/conformance.mjs double-up` checks the canons; `landing-fold.mjs --only double-up` the cover.
 - Test hook: `window.__doubleUp` (`state`, `mode`, `swipe`, `finish`, `start`, `readSwipe` the finger's path read as a direction, `set` a given board).
 
 ## Roadmap (the evaluation of 2026-12-20)
 
 A deep evaluation found a faithful 2048 with a great merge effect but nothing to aim at before a 2048 that 900
 simulated games never reached (medians 128–256), and no reason to come back. The owner approved the whole plan,
-with the rationed undo and «Doblete en 60» (2026-12-20). Everything stays inside Doblete in the lab: no new lab
+with the rationed undo and «Doblete en 60» (2026-12-20). Everything stayed inside Doblete in the lab: no new lab
 flag. One PR each, in this order; ✅ marks what is merged.
 
 1. **The plaque after a combo** (#2388): the 2048 message was invisible after any «Combo ×3».
@@ -155,7 +188,7 @@ flag. One PR each, in this order; ✅ marks what is merged.
    the result; a full board warns; a first game shows the swipe once.
 6. **Musical merges**: each tile its note (2 → 2048 up a scale), a combo an arpeggio, the explosion only from 512.
 7. **Doblete en 60** (approved, PR 7; replaced by the checkpoints on 2026-12-22): sixty moves on the day's board, the same for everyone, its own ranking; the endless
-   game stays as «Partida libre». Uno al día's `?today` and La Copa's `?seed=` play the 60.
+   game stays as «Partida libre». Uno al día and La Copa were to play the 60.
 8. **Undo, rationed** (approved, PR 8): in «Partida libre» only, since 2026-12-22 in every game, two per game and one more at each new tile from 128.
 9. **The calls** (PR 9): two merges of the same value in one swipe say «¡Dos de un tiro!», three «¡Tres de un tiro!» (first «¡Doblete!», changed by the owner).
 10. **A cover that plays itself** (PR 10): the stage of C-22, a small board doubling its way up, silent and still under
@@ -163,7 +196,7 @@ flag. One PR each, in this order; ✅ marks what is merged.
 11. **Checkpoints** (2026-12-22): one way to play instead of two; see «Checkpoints».
 
 Left for the owner: a personal stats panel (C-22 allows nothing more
-on a cover), and a two-phone duel (rooms are a new feature).
+on a cover), and a live two-phone match (rooms are a new feature; Duels, each on their own phone, has it).
 
 ## Excepciones a los cánones
 

@@ -30,6 +30,7 @@ export const SEEK = {
   puentes: { es: ': construye el puente', en: ': build the bridge', pt: ': construa a ponte' },
   dominorama: { es: ': puzzle de dominó', en: ': a domino puzzle', pt: ': quebra-cabeça de dominó' },
   photon: { es: ': puzzle de luz y espejos', en: ': a light and mirror puzzle', pt: ': quebra-cabeça de luz e espelhos' },
+  'double-up': { es: ': junta números hasta 2048', en: ': merge numbers to 2048', pt: ': junte números até 2048' },
   aletazo: { es: ': vuela entre los aros', en: ': fly through the rings', pt: ': voe entre os aros' },
   stick: { es: ': el ninja que cruza el abismo', en: ': a ninja crosses the gap', pt: ': o ninja que cruza o abismo' },
   stack: { es: ': apila la torre', en: ': stack the tower', pt: ': empilhe a torre' },

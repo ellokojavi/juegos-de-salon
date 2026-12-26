@@ -90,6 +90,7 @@ const CODE = {
   microgames: () => Promise.all([import('./microgames/engine.js'), import('./microgames/ui.js')]),
   croc: () => Promise.all([import('./croc/engine.js'), import('./croc/ui.js')]),
   drift: () => Promise.all([import('./drift/engine.js'), import('./drift/ui.js')]),
+  'double-up': () => Promise.all([import('./double-up/engine.js'), import('./double-up/ui.js')]),
   final: () => Promise.all([import('./final/engine.js'), import('./final/ui.js')]),
 };
 CODE.trio = CODE.final;
@@ -167,6 +168,10 @@ const BUILD = {
   drift: ([m, ui]) => delLab('drift', {
     generarDia: m.generateDay, puntajeDia: m.dayScore,
   }, { montar: ui.mount, resultado: ui.result, desglose: ui.breakdown, pantallaCompleta: ui.pantallaCompleta, caro: ui.caro }),
+  // 🔢 Doblete (D-517's way, launched by flags/double-up): its own page framed full screen, one game on the day's board
+  'double-up': ([m, ui]) => delLab('double-up', { generarDia: m.generateDay }, {
+    montar: ui.mount, resultado: ui.result, desglose: ui.breakdown, pantallaCompleta: ui.pantallaCompleta,
+  }),
   final: ([final, uiFinal]) => ({
     ...juego(final, uiFinal),
     // A round with no short version is the game whole, built with its own generator for the final

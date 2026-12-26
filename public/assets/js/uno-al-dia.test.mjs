@@ -34,7 +34,7 @@ for (const j of JUEGOS_DIA) {
   if (GRUPO.includes(j.id)) assert.ok(GAMES.find(g => g.id === j.id)?.available, `${j.id}: no está en games.js`);
   else assert.ok(JUEGOS[j.id]?.generar, `${j.id}: no está en cup/games`);
 }
-assert.equal(JUEGOS_DIA.length, 28, '28 games: 24 solo (Conexiones until DESDE_AGENTES; Shinobi and Babel from 2026-11-03, D-517; Aletazo from 2026-11-10; Sudoku from 2026-11-12; ¡Al toque! from 2026-11-16; Memorice from the date the owner picks; Dominorama from its launch date; Croc! from the day after its launch; Derrape from 2026-12-06) and 4 with their own page (D-334, D-405, D-421, D-456)');
+assert.equal(JUEGOS_DIA.length, 29, '29 games: 25 solo (Doblete from 2027-01-20; Conexiones until DESDE_AGENTES; Shinobi and Babel from 2026-11-03, D-517; Aletazo from 2026-11-10; Sudoku from 2026-11-12; ¡Al toque! from 2026-11-16; Memorice from the date the owner picks; Dominorama from its launch date; Croc! from the day after its launch; Derrape from 2026-12-06) and 4 with their own page (D-334, D-405, D-421, D-456)');
 // D-421: from DESDE_AGENTES Conexiones no longer comes out and Agentes joins the next deck; no day before changes
 {
   assert.equal(DESDE_AGENTES, '2026-10-24', 'Agentes takes Conexiones\' place on 2026-10-24 (D-421)');
@@ -194,7 +194,7 @@ assert.equal(e.racha, 2);
 assert.equal(e.dia.s, 90);
 
 // Dónde se juega (las carpetas, como las arma uno-al-dia-ui.js)
-const slugs = Object.fromEntries([...GAMES.filter(g => !g.torneo).map(g => [g.id, g.path.replace(/\/$/, '')]), ...SUELTOS.map(g => [g.id, g.slug])]);
+const slugs = Object.fromEntries([...GAMES.filter(g => !g.torneo && !g.copa).map(g => [g.id, g.path.replace(/\/$/, '')]), ...SUELTOS.map(g => [g.id, g.slug])]);
 assert.equal(rutaDel('reinas', slugs), 'queens/?today');
 assert.equal(rutaDel('linea', slugs, SLUGS_SIN_PAGINA), 'cup/suelto/?timeline-flash&today', 'en inglés también el juego (D-266)');
 assert.equal(rutaDel('numero', slugs, SLUGS_SIN_PAGINA), 'cup/suelto/?number&today');
@@ -202,7 +202,11 @@ assert.equal(rutaDel('ahorcado', slugs), 'hangman/?today');
 assert.equal(rutaDel('batalla-naval', slugs), 'battleship/?today');
 assert.equal(rutaDel('dudo', slugs), 'liars-dice/?today');
 assert.equal(rutaDel('generala', slugs), 'generala/?today');
-for (const j of JUEGOS_DIA) assert.ok(slugs[j.id] || ['linea', 'numero'].includes(j.id), `${j.id}: sin página para jugarlo`);
+// A manifest game La Copa frames reads no ?today on its own page: its day is the generic page's (Derrape opened its plain cover)
+const framed = GAMES.filter(g => g.copa).map(g => g.id);
+assert.ok(framed.includes('drift') && framed.includes('double-up'));
+for (const id of framed) assert.equal(rutaDel(id, slugs, SLUGS_SIN_PAGINA), `cup/suelto/?${id}&today`);
+for (const j of JUEGOS_DIA) assert.ok(slugs[j.id] || ['linea', 'numero', ...framed].includes(j.id), `${j.id}: sin página para jugarlo`);
 
 // Dónde va en la portada: junto a La Copa (D-239), salvo que el link pida otra cosa con ?daily=
 const sinQ = { search: '' };

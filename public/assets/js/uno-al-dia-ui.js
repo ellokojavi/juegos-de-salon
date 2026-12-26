@@ -19,8 +19,9 @@ import { mmss } from './time-format.js';
 
 export const fmt = (s, o = {}) => String(s).replace(/\{(\w+)\}/g, (_, k) => (o[k] ?? ''));
 const textos = lang => (COMMON[lang] || COMMON.es);
-/** La carpeta de cada juego: los de la portada (`hangman`) y los sueltos de La Copa (`queens`). */
-const SLUGS = Object.fromEntries([...GAMES.filter(g => !g.torneo).map(g => [g.id, g.path.replace(/\/$/, '')]), ...SUELTOS.map(g => [g.id, g.slug])]);
+/** La carpeta de cada juego: los de la portada (`hangman`) y los sueltos de La Copa (`queens`). A manifest game La Copa
+ *  frames (`copa`: Derrape, Doblete) is left out: its day is played on the generic page (`cupPage` in games.js). */
+const SLUGS = Object.fromEntries([...GAMES.filter(g => !g.torneo && !g.copa).map(g => [g.id, g.path.replace(/\/$/, '')]), ...SUELTOS.map(g => [g.id, g.slug])]);
 /** Dónde se juega hoy, desde la raíz del sitio. */
 export const rutaHoy = id => rutaDel(id, SLUGS, SLUGS_SIN_PAGINA);
 /** The tabs of Uno al día's ranking, the same on /today/ and under the result (D-414). */

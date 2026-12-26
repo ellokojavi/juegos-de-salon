@@ -10,7 +10,7 @@ export const ORIGINAL = { name: '2048', author: 'Gabriele Cirulli', url: 'https:
 
 const ES = {
   ui: {
-    docTitle: 'Doblete 🔢 · Juegos de Salón', gameChip: 'Doblete', menu: '‹ Laboratorio',
+    gameChip: 'Doblete', menu: '‹ Menú',
     title: 'Doblete', lead: 'Junta fichas iguales para doblarlas. ¿Hasta dónde llegas?',
     credit: 'Inspirado en {game}, de {author}.',
     howTitle: '📖 Cómo se juega',
@@ -35,7 +35,7 @@ const ES = {
 
 const EN = {
   ui: {
-    docTitle: 'Double Up 🔢 · Parlor Games', gameChip: 'Double Up', menu: '‹ Lab',
+    gameChip: 'Double Up', menu: '‹ Menu',
     title: 'Double Up', lead: 'Merge matching tiles to double them. How far can you go?',
     credit: 'Inspired by {game}, by {author}.',
     howTitle: '📖 How to play',
@@ -60,7 +60,7 @@ const EN = {
 
 const PT = {
   ui: {
-    docTitle: 'Dobradinha 🔢 · Jogos de Salão', gameChip: 'Dobradinha', menu: '‹ Laboratório',
+    gameChip: 'Dobradinha', menu: '‹ Menu',
     title: 'Dobradinha', lead: 'Junte peças iguais para dobrá-las. Até onde você chega?',
     credit: 'Inspirado em {game}, de {author}.',
     howTitle: '📖 Como se joga',

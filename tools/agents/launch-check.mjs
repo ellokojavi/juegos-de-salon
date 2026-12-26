@@ -76,10 +76,11 @@ for (const id of ids) {
   console.log(' La Copa and Uno al día');
   if (g.copa) {
     ok(POZO.includes(id), `in La Copa's pool (POZO, pozo ${g.copa.pozo})`);
-    ok(new RegExp(`\\b${id}:\\s*\\(`).test(cupLoaders), 'its loader in public/cup/games/index.js');
+    ok(new RegExp(`(^|[^\\w-])'?${id}'?:\\s*\\(`).test(cupLoaders), 'its loader in public/cup/games/index.js');
     ok(cupDemo.includes(id), 'its demo scores in public/cup/demo.js (ADD-GAME §3)');
     if (VARIANTES[id]) console.log(`  · variants ${VARIANTES[id].join(', ')}: the first is the default a cup day and Uno al día play`);
   } else console.log('  · not a La Copa game (no `copa` in its entry): say so in its spec');
+  console.log(suelto || g.duel ? '  ✓ in Duels, once launched' : '  · not in Duels (no `duel` in its entry): say so in its spec');
   if (g.unoAlDia) {
     const day = JUEGOS_DIA.find(j => j.id === id);
     ok(!!day, `in Uno al día's deck from ${g.unoAlDia.desde}`);
@@ -156,7 +157,7 @@ if (SCREENS && games.length) {
     await b.go(`${SITE}/${pageOf(g)}?test`, 2500);
     ok(await until(`!!document.querySelector('.rk-ranking')`), `${g.id}: its cover shows its ranking`);
     // Its icon (an emoji, or the game's drawing as an <img>) and the house's word, as every cover (Tembleque said «¡A jugar!»)
-    const start = await ev(`(b => b ? (b.querySelector('img, svg') ? '[icon] ' : '') + b.textContent.trim() : '')(document.querySelector('#btn-empezar, #btn-play'))`);
+    const start = await ev(`(b => b ? (b.querySelector('img, svg') ? '[icon] ' : '') + b.textContent.trim() : '')(document.querySelector('#btn-empezar, #btn-play, #btn-start'))`);
     ok(/^\S+\s/.test(start) && !/[¡!]/.test(start), `${g.id}: its cover's start button has its icon and the house's word: «${start}»`);
     await b.shot(`cover-${g.id}`);
   }

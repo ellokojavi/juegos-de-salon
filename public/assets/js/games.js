@@ -27,6 +27,7 @@ import fourthKingManifest from './manifests/labs/fourth-king.js';
 import wobblesManifest from './manifests/wobbles.js';
 import driftManifest from './manifests/drift.js';
 import photonManifest from './manifests/photon.js';
+import doubleUpManifest from './manifests/double-up.js';
 import cupManifest from './manifests/cup.js';
 
 /**
@@ -108,6 +109,12 @@ export const GAMES = [
   // and Uno al día wait for a version of their own (a game without end has no fixed day to share). `nuevoDesde` in
   // game.json is a placeholder the launch PR moves. The id is the lab's; /labs/photon/ is a bridge (`deLabs`)
   { ...catalogEntry(photonManifest), deLabs: 'photon', lanza: 'photon', diasNuevo: 10, oculto: !lanzado('photon') },
+  // double-up: from public/double-up/game.json. 🔢 Doblete out of the lab (D-517's way), launched by flags/double-up:
+  // until then hidden (`oculto`). Home page, search, Rankings (its table double-up_checkpoints2), La Copa, Uno al día and
+  // Duels (`duel`), the last three on its own page framed (cup/games/double-up/), a score of 0 to 100. Its two dates in
+  // game.json are the day Uno al día shuffles its next deck: ✨ Nuevo starts at the flag's `at`, so a launch on any day
+  // up to 2027-01-20 needs no date moved; a later one moves both (LAUNCH.md §3). /labs/double-up/ is a bridge (`deLabs`)
+  { ...catalogEntry(doubleUpManifest), copa: { pozo: 23 }, duel: true, deLabs: 'double-up', lanza: 'double-up', diasNuevo: 10, oculto: !lanzado('double-up') },
 ];
 
 /**
@@ -622,6 +629,8 @@ export const SOLO_TABLES = {
   drift: 'drift',
   // 💫 Fotón: the stages lit in one game, then who got there sooner
   photon: 'photon',
+  // 🔢 Doblete: the points, on the boards everyone plays (the day's, a shared link's); a new table when the moves change
+  'double-up': 'double-up_checkpoints2',
 };
 
 /**
@@ -780,6 +789,14 @@ export const slugDe = id => (Object.hasOwn(SLUG_DE, id) ? SLUG_DE[id] : id);
 export const idDeSlug = s => (Object.hasOwn(SLUG_DE, s) ? s : Object.hasOwn(ID_DE, s) ? ID_DE[s] : s);
 
 /**
+ * Where La Copa's screen plays one game alone, from the site's root: Uno al día's `?today` and a duel's round. A game
+ * built in cup/games/ has its own page; a manifest game that La Copa frames (`copa`: Derrape, Doblete) uses the
+ * generic one, since its own page is its cover and reads neither (Derrape's day of Uno al día opened its plain cover, and
+ * the attempt never counted; found 2026-12-25, before its first day came out).
+ */
+export const cupPage = g => (g.copa && !g.suelto ? `cup/suelto/?${slugDe(g.id)}` : g.path);
+
+/**
  * Cómo se nombra un juego fuera del menú (el panel, por ejemplo).
  * Un id que no está en la lista se devuelve tal cual: puede ser un juego recién publicado,
  * uno que se fue, o una versión vieja de la app que todavía manda señales. En los tres casos
@@ -795,7 +812,6 @@ export const idDeSlug = s => (Object.hasOwn(SLUG_DE, s) ? s : Object.hasOwn(ID_D
  */
 export const LAB_NAMES = {
   'snake': { emoji: '🐍', name: { es: 'Culebrita', en: 'Snake', pt: 'Cobrinha' } },
-  'double-up': { emoji: '🔢', name: { es: 'Doblete', en: 'Double Up', pt: 'Dobradinha' } },
   // Doblete's id for its first hours in the lab (2026-12-18, «Dobles», C-20): its signals in the panel's history keep a name
   'doubles': { emoji: '🔢', name: { es: 'Doblete', en: 'Double Up', pt: 'Dobradinha' } },
   // Fotón's id until 2026-12-08, when it was Espejos (C-20): its old signals in the panel's history keep a name

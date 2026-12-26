@@ -37,6 +37,7 @@ export const TAKES = {
   agentes: { src: 'agents-es', t: 0.4, w: 92, a: [50, 60] },
   loteo: { src: 'plots-play', t: 1, d: 6, w: 94, a: [54, 27], b: [54, 44] },
   photon: { src: 'photon-win', t: 2, d: 6, w: 90, a: [54, 40], b: [54, 46] },
+  'double-up': { src: 'double-up-play', t: 0.6, d: 6, w: 96, a: [52, 66], b: [52, 72] },
   sudoku: { src: 'sudoku-play', t: 0.6, d: 6.5, w: 96, a: [50, 26] },
   letras: { src: 'word-es', t: 0, d: 6, w: 72, a: [50, 18] },
   puentes: { src: 'bridges', t: 6.4, d: 5.4, rate: 0.6, w: 80, a: [42, 50], b: [60, 50] },

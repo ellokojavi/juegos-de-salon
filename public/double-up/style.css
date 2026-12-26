@@ -262,3 +262,7 @@ body:has(#screen-play.active) .season-deco { display: none; }
 @keyframes score-bump { 0%, 100% { scale: 1; } 40% { scale: 1.3; color: var(--yellow); } }
 
 @media (prefers-reduced-motion: reduce) { .tile { transition: none; animation: none; } .board-fx, .combo { display: none; } .ghost-finger, .board.danger { animation: none; } }
+
+/* ---------- Framed by La Copa, Uno al día or a duel (?cup=): the board alone, under the cup's floating bar ---------- */
+.du-framed .topbar, .du-framed #screen-intro { display: none; }
+.du-framed .app { padding-top: calc(var(--safe-top) + 12px + 44px + var(--s-10)); }

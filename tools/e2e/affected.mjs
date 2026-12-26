@@ -489,16 +489,18 @@ export const REUSES = {
   // The shared WBR page draws a week with the panel's own drawing and look (panel/wbr-view.js), no panel data
   wbr: ['panel/wbr-view.js', 'panel/style.css'],
   // The home page's lab experiments (D-363, D-387): loaded only with ?lab or their parameter
-  // …and 💫 Fotón's launch splash (`photon-ya`, `look: 'sequence'` in splash.js): drawn with the game's own scene and
+  // …and the games' own launch splashes (💫 Fotón's `photon-ya`, 🔢 Doblete's `doblete-ya`, `look: 'sequence'` in splash.js): drawn with each game's own scene and
   // engine, loaded only when the campaign opens. Every page that can open a splash, and the lab page that replays it
-  '': ['labs/home/', 'labs/experiments.css', 'photon/'],
+  '': ['labs/home/', 'labs/experiments.css', 'photon/', 'double-up/'],
   'labs/photon/launch': ['photon/'],
-  'labs/home': ['photon/'],
-  'labs/splash': ['photon/'],
-  'labs/welcome': ['photon/'],
+  // Its card in the lab shows the game's own drawing
+  labs: ['double-up/icon.svg'],
+  'labs/home': ['photon/', 'double-up/'],
+  'labs/splash': ['photon/', 'double-up/'],
+  'labs/welcome': ['photon/', 'double-up/'],
   // The icon view's turning tiles, all in one gallery: their clips' list comes with splash.js
-  'labs/icon-flip': ['photon/'],
-  'labs/welcome/points': ['photon/'],
+  'labs/icon-flip': ['photon/', 'double-up/'],
+  'labs/welcome/points': ['photon/', 'double-up/'],
 };
 
 /** The game a file belongs to (the first folder of its path, when that folder is a page), or null. */

@@ -309,6 +309,20 @@ export const CAMPAIGNS = {
   // a sequence of the game's own (`look: 'sequence'`), drawn live with its scene and engine, no clip. A neon tube
   // round the screen, the page trembles, the black hole takes it in, the white hole gives out a board, a mirror
   // the wrong way, a tap turns it, the light wins. `requires` keeps it unseen until flags/photon
+  // 🔢 Doblete's launch (the owner, 2026-12-25, from a proposal reviewed round by round): a sequence of the game's own. Every
+  // tile from 2 to 2048 over the page, each bigger, until the screen is the board and the player's own swipe makes
+  // 2048. `requires` keeps it unseen until flags/double-up
+  'doblete-ya': {
+    look: 'sequence',
+    launches: 'double-up',
+    emoji: '🔢',
+    icon: 'double-up/icon.svg',
+    requires: ['double-up'],
+    href: 'double-up/',
+    title: { es: 'Doblete', en: 'Double Up', pt: 'Dobradinha' },
+    module: new URL('../../double-up/launch.js', import.meta.url).href,
+    css: new URL('../../double-up/launch.css', import.meta.url).href,
+  },
   'photon-ya': {
     look: 'sequence',
     launches: 'photon',
@@ -675,13 +689,13 @@ export function splashHealth(doc = document) {
   }
   // A game's own sequence (`look: 'sequence'`, Fotón's): the whole screen; once its last screen shows, a title and
   // its points clear of Play
-  const seq = doc.querySelector('.pl');
+  const seq = doc.querySelector('.seq');
   if (seq) {
     const r = seq.getBoundingClientRect();
     if (r.width < win.innerWidth - 1 || r.height < win.innerHeight - 1) out.push('the sequence does not cover the screen');
     if (seq.classList.contains('won')) {
-      if (!seq.querySelector('.pl-head h2')?.textContent.trim()) out.push('it has no title');
-      const list = seq.querySelector('.pl-points'), play = seq.querySelector('.pl-play');
+      if (!seq.querySelector('.seq-title')?.textContent.trim()) out.push('it has no title');
+      const list = seq.querySelector('.seq-points'), play = seq.querySelector('.seq-play');
       if (list && play && list.offsetParent && list.getBoundingClientRect().bottom > play.getBoundingClientRect().top + 1) out.push('its points run under Play');
       if (play && play.getBoundingClientRect().bottom > win.innerHeight) out.push('Play is out of sight');
     }
@@ -804,11 +818,13 @@ export async function openSplash(id, opts = {}, wait = 350) {
  * which draws over the page and resolves with how it was left ('play' or 'close'); `c.css` is its sheet. The page
  * is held still under it (lockPage) and the panel's counts are kept as the window's (D-461). It needs no clip,
  * so it never waits for one: shown, it counts as seen however it is left. `?paused` (the panel's preview) shows
- * its last screen at once, as reduced motion does.
+ * its last screen at once, as reduced motion does. What this file and its scripts look for carries one name in every
+ * game's sequence: `seq` (the layer, with `won` on its last screen), `seq-title`, `seq-points`, `seq-play`, `seq-later`,
+ * `seq-x`, `seq-back` and `seq-line`.
  */
 async function showSequence(id, c, { lang, record, onClose }) {
   const [base, own, mod] = await Promise.all([loadStyle(), loadStyle(new URL(c.css), `splash-seq-${id}`), import(c.module).catch(() => null)]);
-  if (!base || !own || !mod?.showLaunch || document.querySelector('.splash-capa, .launch, .pl')) return;
+  if (!base || !own || !mod?.showLaunch || document.querySelector('.splash-capa, .launch, .seq')) return;
   const unlock = lockPage();
   const track = record ? splashTracker(id) : () => {};
   whenVisible(() => track(firstReach(id) ? ['shown', 'reach'] : ['shown'], pageState()));

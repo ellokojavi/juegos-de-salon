@@ -204,7 +204,7 @@ export function estadisticas(lista, me, t = Date.now()) {
 export function linkRonda(d, i, raiz, path) {
   // `path` is the page of round i's game (roundGame)
   const v = roundLevel(d, i);
-  return `${raiz}${path}?seed=${d.sd[i]}&duel=${d.id}&round=${i}${v ? `&mode=${v}` : ''}`;
+  return `${raiz}${path}${path.includes('?') ? '&' : '?'}seed=${d.sd[i]}&duel=${d.id}&round=${i}${v ? `&mode=${v}` : ''}`;
 }
 
 /**

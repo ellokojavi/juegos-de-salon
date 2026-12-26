@@ -112,24 +112,24 @@ export function showLaunch({ page = document, lang = 'es', href = './', times = 
   const wait = ms => new Promise(res => setTimeout(() => { if (!dead) res(); }, ms));
 
   /* ---------- What is on screen ---------- */
-  const layer = el('div', 'pl');
+  const layer = el('div', 'pl seq');
   layer.setAttribute('role', 'dialog'); layer.setAttribute('aria-modal', 'true'); layer.setAttribute('aria-label', L.title); layer.lang = lang;
-  const back = el('div', 'pl-back');
+  const back = el('div', 'pl-back seq-back');
   back.style.background = `linear-gradient(180deg, ${SKY[0]}, ${SKY[1]} 55%, ${SKY[2]})`;
   const board = el('canvas', 'pl-board');
   const fx = el('canvas', 'pl-fx');
-  const line = el('p', 'display display--md pl-line');
+  const line = el('p', 'display display--md pl-line seq-line');
   const head = el('div', 'pl-head');
   const icon = el('span', 'pl-icon', '💫'); icon.setAttribute('aria-hidden', 'true');
-  head.append(icon, el('h2', 'display display--xl rainbow', L.title));
+  head.append(icon, el('h2', 'display display--xl rainbow seq-title', L.title));
   const tip = el('div', 'pl-tip'); tip.append(el('span', 'pl-tip-hand', '👆'), el('span', null, pick(TEXT.tip, lang)));
   const foot = el('div', 'pl-foot');
-  const list = el('ul', 'pl-points');
+  const list = el('ul', 'pl-points seq-points');
   for (const p of TEXT.points) { const li = el('li'); li.append(el('span', null, p.emoji), rich(pick(p.text, lang))); list.append(li); }
-  const play = el('a', 'btn btn--yellow pl-play', `▶ ${pick(UI.play, lang)}`); play.href = href;
-  const later = el('button', 'splash-luego pl-later', pick(UI.later, lang)); later.type = 'button';
+  const play = el('a', 'btn btn--yellow pl-play seq-play', `▶ ${pick(UI.play, lang)}`); play.href = href;
+  const later = el('button', 'splash-luego pl-later seq-later', pick(UI.later, lang)); later.type = 'button';
   foot.append(el('p', 'pl-tagline', L.tagline), list, play, later);
-  const x = el('button', 'splash-x pl-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', pick(UI.close, lang));
+  const x = el('button', 'splash-x pl-x seq-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', pick(UI.close, lang));
   layer.append(back, board, fx, line, head, tip, foot, x);
   document.body.append(layer);
   layer.tabIndex = -1; layer.focus({ preventScroll: true });

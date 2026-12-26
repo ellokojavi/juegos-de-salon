@@ -76,6 +76,8 @@ export const SHOTS = {
   // 💫 Fotón won: the last mirrors placed, fired, the beam lights every star and the stage clears (the owner: «la secuencia
   // se hace bien y el usuario gana»); the camera starts on the lantern and the mirrors and pulls out as the beam travels, to the whole board in its gold frame (the take is from the stage photon-win was recorded on: a new recording needs a and b again)
   photon: { video: 'assets/splash/photon-win.mp4', t: 1.8, once: true, z: [1.7, 1], a: [70, 16], b: [50, 50], c: true },
+  // The low rows, where the big tiles sit and double
+  'double-up': { t: 1, z: [1.9, 1.5], a: [30, 74], b: [46, 66] },
   anio: { z: [2, 1.6], a: [50, 22], b: [50, 38] },
 };
 
@@ -204,7 +206,7 @@ export async function playTurn(tile, back) {
 export const lean = (doc = globalThis.document, nav = globalThis.navigator) => doc?.documentElement?.dataset.connection === 'offline' || nav?.onLine === false || nav?.connection?.saveData === true;
 
 /** The windows a campaign opens over the home page (splash.js: the splash, a launch sequence). */
-export const CAMPAIGN_WINDOWS = '.splash-capa, .launch, .pl';
+export const CAMPAIGN_WINDOWS = '.splash-capa, .launch, .seq';
 
 /**
  * Whether the home page opens a campaign on its own on this visit (the splash's queue: on in the panel, started,

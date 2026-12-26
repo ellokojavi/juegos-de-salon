@@ -21,8 +21,8 @@ const open = (b, id) => b.evaluate(`import('/assets/js/splash.js').then(m => imp
   .then(m => { window.__done = false; m.showSplash('${id}', { record: true }).then(() => { window.__done = true; }); return 1; })`);
 const state = b => b.evaluate(`JSON.stringify({
   seen: JSON.parse(localStorage.getItem('${SEEN_KEY}') || '[]'),
-  layer: !!document.querySelector('.pl'),
-  won: !!document.querySelector('.pl.won'),
+  layer: !!document.querySelector('.seq'),
+  won: !!document.querySelector('.seq.won'),
   inert: !!document.querySelector('main')?.closest('[inert]'),
 })`).then(JSON.parse);
 // Where the home page's cards and tiles stand, and whether they are shown: given back, it must be the same
@@ -42,17 +42,17 @@ for (const id of ids) {
   await reset(b);
   const before = await settled(b);
   await open(b, id);
-  ok(await b.until(`!!document.querySelector('.pl')`, 6000), `${id}: opens over the home page`);
-  ok(await b.evaluate(`(() => { const l = document.querySelector('.pl').getBoundingClientRect(); return l.width >= innerWidth - 1 && l.height >= innerHeight - 1; })()`), `${id}: covers the whole screen`);
+  ok(await b.until(`!!document.querySelector('.seq')`, 6000), `${id}: opens over the home page`);
+  ok(await b.evaluate(`(() => { const l = document.querySelector('.seq').getBoundingClientRect(); return l.width >= innerWidth - 1 && l.height >= innerHeight - 1; })()`), `${id}: covers the whole screen`);
   ok((await state(b)).inert, `${id}: the page behind takes no tap`);
-  ok(await b.until(`getComputedStyle(document.querySelector('.pl-back')).opacity === '1'`, 8000), `${id}: the page goes into the hole and space is left`);
+  ok(await b.until(`getComputedStyle(document.querySelector('.seq-back')).opacity === '1'`, 8000), `${id}: the page is gone behind it`);
   await b.shot(`${id}-space`);
-  ok(await b.until(`!!document.querySelector('.pl.won')`, 15000), `${id}: the light wins and its last screen shows`);
+  ok(await b.until(`!!document.querySelector('.seq.won')`, 15000), `${id}: it reaches its last screen`);
   await sleep(700);
   await b.shot(`${id}-whole`);
-  ok(await b.evaluate(`document.querySelector('.pl-play').href === new URL(${JSON.stringify(c.href)}, location.origin + '/').href`), `${id}: Play opens ${c.href}`);
-  ok(await b.evaluate(`(() => { const f = document.querySelector('.pl-later').getBoundingClientRect(); return f.bottom <= innerHeight; })()`), `${id}: Play and Not now in the first screen at 390 × 844`);
-  await b.evaluate(`document.querySelector('.pl-x').click(); 1`);
+  ok(await b.evaluate(`document.querySelector('.seq-play').href === new URL(${JSON.stringify(c.href)}, location.origin + '/').href`), `${id}: Play opens ${c.href}`);
+  ok(await b.evaluate(`(() => { const f = document.querySelector('.seq-later').getBoundingClientRect(); return f.bottom <= innerHeight; })()`), `${id}: Play and Not now in the first screen at 390 × 844`);
+  await b.evaluate(`document.querySelector('.seq-x').click(); 1`);
   await b.until('window.__done === true', 4000);
   await sleep(500);
   const gone = await state(b);
@@ -66,17 +66,17 @@ for (const id of ids) {
   await reset(b);
   const before2 = await settled(b);
   await open(b, id);
-  await b.until(`!!document.querySelector('.pl-line.on')`, 6000);
+  await b.until(`!!document.querySelector('.seq-line.on')`, 6000);
   await sleep(500);
-  await b.evaluate(`document.querySelector('.pl-later').click(); 1`);
+  await b.evaluate(`document.querySelector('.seq-later').click(); 1`);
   await b.until('window.__done === true', 4000);
   await sleep(500);
   const mid = await state(b);
-  ok(!mid.layer && !mid.inert && (await layout(b)) === before2, `${id}: Not now while the page trembles gives it back as it was`);
+  ok(!mid.layer && !mid.inert && (await layout(b)) === before2, `${id}: Not now in the middle gives it back as it was`);
 
   // 3. The panel's preview: the last screen at once
   await b.open(`${SITE}/?splash=${id}&paused`, 1500);
-  ok(await b.until(`!!document.querySelector('.pl.won')`, 6000), `${id}: the still preview shows the last screen at once`);
+  ok(await b.until(`!!document.querySelector('.seq.won')`, 6000), `${id}: the still preview shows the last screen at once`);
   await b.shot(`${id}-still`);
 }
 b.close?.();

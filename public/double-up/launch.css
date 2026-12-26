@@ -1,0 +1,85 @@
+/* 🔢 Doblete's launch splash (launch.js, the campaign doblete-ya). It opens over the home page, so nothing here is
+   generic: every class is its own (`dl-`), and the game's tile colours are declared again on `.dl`, equal to
+   style.css's (launch.test.mjs), since that sheet's .tile and .board would dress the page behind too. */
+.dl { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; position: fixed; inset: 0; z-index: 1000; overflow: hidden; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; transition: opacity .45s ease-out; color: var(--ink); font-family: var(--font-body); }
+.dl.out { opacity: 0; pointer-events: none; }
+.dl-back { position: absolute; inset: 0; opacity: 0; transition: opacity .35s; background: var(--fondo), var(--bg1); }
+.dl-stage, .dl-fx { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dl-fx { pointer-events: none; z-index: 6; }
+.dl-stage { perspective: 900px; z-index: 3; pointer-events: none; }
+.dl {
+  --tile-2: #6a5bc2; --tile-4: #8a62ee; --tile-8: #2ee6d6; --tile-16: #1fb383; --tile-32: #9dff3a; --tile-64: #ffd23f;
+  --tile-128: #ff8a3d; --tile-256: #ff5c6c; --tile-512: #ff2e88; --tile-1024: #c45bff; --tile-2048: #fff3a8;
+  --tile-lip: rgb(0 0 0 / 0.22); --tile-shine: rgb(255 255 255 / 0.25);
+  --tile-ink-light: #f4ecff; --tile-ink-dark: #1a0f33; --cell: #241544;
+}
+/* The game's tile (style.css .tile): its colour, lip and light */
+.dl-tile {
+  position: absolute; display: grid; place-items: center; box-sizing: border-box; line-height: 1;
+  font-family: var(--font-num); font-weight: 800; color: var(--tile-ink-dark); --glow: 0 0 0 transparent;
+  box-shadow: inset 0 -0.3rem 0 var(--tile-lip), inset 0 0.12rem 0 var(--tile-shine), var(--glow);
+}
+.dl-tile[data-v="2"] { background: var(--tile-2); color: var(--tile-ink-light); }
+.dl-tile[data-v="4"] { background: var(--tile-4); color: var(--tile-ink-light); }
+.dl-tile[data-v="8"] { background: var(--tile-8); }
+.dl-tile[data-v="16"] { background: var(--tile-16); }
+.dl-tile[data-v="32"] { background: var(--tile-32); }
+.dl-tile[data-v="64"] { background: var(--tile-64); }
+.dl-tile[data-v="128"] { background: var(--tile-128); }
+.dl-tile[data-v="256"] { background: var(--tile-256); }
+.dl-tile[data-v="512"] { background: var(--tile-512); }
+.dl-tile[data-v="1024"] { background: var(--tile-1024); }
+.dl-tile[data-v="2048"] { background: var(--tile-2048); }
+/* On the stage a tile goes anywhere, at any size (launch.js sets the four and the text's size) */
+.dl-stage .dl-tile { left: var(--x); top: var(--y); width: var(--w); height: var(--h); font-size: var(--fs); border-radius: var(--rad, var(--r-16)); will-change: transform; --glow: 0 10px 34px rgb(0 0 0 / .35); }
+/* The game's board, on the last screen; its numbers over how big this phone draws text (--tz) */
+.dl-board { --gap: var(--s-8); position: absolute; border-radius: var(--r-14); background: var(--well); visibility: hidden; }
+.dl.end .dl-board { visibility: visible; }
+.dl-cells, .dl-tiles { position: absolute; inset: var(--gap); }
+.dl-cells { display: grid; grid-template: repeat(4, 1fr) / repeat(4, 1fr); gap: var(--gap); }
+.dl-cells span { border-radius: var(--r-10); background: var(--cell); }
+.dl-tiles { container-type: size; }
+.dl-tiles .dl-tile { left: 0; top: 0; width: calc((100% - 3 * var(--gap)) / 4); height: calc((100% - 3 * var(--gap)) / 4); border-radius: var(--r-10);
+  translate: calc(var(--c) * (100% + var(--gap))) calc(var(--r) * (100% + var(--gap))); transition: translate 110ms ease-out; font-size: calc(11cqw / var(--tz, 1)); }
+.dl-tiles .dl-tile[data-d="3"] { font-size: calc(9cqw / var(--tz, 1)); }
+.dl-tiles .dl-tile[data-d="4"] { font-size: calc(7cqw / var(--tz, 1)); }
+.dl-tiles .dl-tile[data-v="2048"] { --glow: 0 0 24px var(--tile-64); }
+.dl-tile.fuse { z-index: 2; animation: dl-fuse 300ms cubic-bezier(.2, .9, .3, 1.4); }
+@keyframes dl-fuse { 0% { scale: 1.32 0.78; filter: brightness(2.2); } 35% { scale: 0.88 1.16; filter: brightness(1.5); } 65% { scale: 1.06 0.96; } 100% { scale: 1 1; filter: none; } }
+.dl-tile.appear { animation: dl-appear 200ms cubic-bezier(.2, .9, .3, 1.5) both; }
+@keyframes dl-appear { from { scale: 0; opacity: 0; } to { scale: 1; opacity: 1; } }
+.dl-line { position: absolute; left: 50%; top: 13%; translate: -50% 0; width: max-content; max-width: calc(100% - 32px); box-sizing: border-box; padding: var(--s-10) var(--s-18); margin: 0; border-radius: var(--r-22); background: rgb(var(--bg1-rgb) / .86); text-align: center; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 5; }
+.dl-line { text-wrap: balance; line-height: 1.05; }
+.dl-line.on { opacity: 1; }
+.dl-tip { position: absolute; left: 50%; bottom: calc(4% + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 0) scale(.8); display: flex; align-items: center; gap: var(--s-8); padding: var(--s-10) var(--s-18); border-radius: var(--r-pill); background: rgb(var(--bg1-rgb) / .9); font-weight: 800; font-size: var(--fs-110); white-space: nowrap; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 5; }
+.dl-tip.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.dl-tip span:first-child { display: inline-block; animation: dl-up .9s ease-in-out infinite; }
+.dl.wide .dl-tip span:first-child { animation-name: dl-left; }
+@keyframes dl-up { 0%, 100% { transform: translateY(6px); } 50% { transform: translateY(-7px); } }
+@keyframes dl-left { 0%, 100% { transform: translateX(6px); } 50% { transform: translateX(-7px); } }
+.dl-head { position: absolute; left: 0; right: 0; top: env(safe-area-inset-top, 0px); display: flex; flex-direction: column; align-items: center; gap: var(--s-10); padding: var(--s-20) calc(44px + var(--s-16)) var(--s-10); box-sizing: border-box; }
+.dl-name { display: flex; align-items: center; justify-content: center; gap: var(--s-10); }
+.dl-fresh { white-space: nowrap; }
+.dl-head img { width: clamp(2.4rem, 11vw, 3.4rem); aspect-ratio: 1; }
+.dl-probe { position: absolute; font: 800 100px/1 var(--font-num); visibility: hidden; }
+.dl-credit { margin: calc(-1 * var(--s-10)) 0 0; color: var(--muted); font-size: var(--fs-85); text-align: center; } .dl-credit a { color: var(--cyan); }
+.dl-foot { position: absolute; left: var(--s-16); right: var(--s-16); bottom: max(var(--s-8), env(safe-area-inset-bottom, 0px)); max-width: 28rem; margin-inline: auto; display: flex; flex-direction: column; align-items: center; gap: var(--s-12); }
+.dl-head, .dl-foot > * { opacity: 0; visibility: hidden; transform: translateY(10px); transition: opacity .4s, transform .4s; }
+.dl.won .dl-head, .dl.won .dl-foot > * { opacity: 1; visibility: visible; transform: none; }
+.dl.won .dl-foot > :nth-child(2) { transition-delay: .15s; } .dl.won .dl-foot > :nth-child(3) { transition-delay: .3s; } .dl.won .dl-foot > :nth-child(n+4) { transition-delay: .45s; }
+.dl-tagline { margin: 0; text-align: center; font-weight: 800; max-width: 22rem; text-wrap: balance; }
+.dl-points { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-6); }
+.dl-points li { display: flex; gap: var(--s-8); align-items: baseline; }
+.dl .dl-play { width: auto; min-width: 13rem; }
+.dl-later { background: none; border: 0; color: var(--muted); font: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; padding: 6px 18px; cursor: pointer; }
+.dl-x { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); right: var(--s-12); width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--glass-border); background: rgb(var(--bg1-rgb) / .72); color: var(--ink); font-size: 1rem; cursor: pointer; z-index: 7; }
+.dl-x:focus-visible, .dl-later:focus-visible, .dl .btn:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+@media (max-height: 700px) { .dl-points { display: none; } }
+/* A phone on its side or a short window: the board at the left, the words at its right */
+@media (min-aspect-ratio: 1/1) and (max-height: 560px) {
+  .dl-head { left: 50%; right: 16px; padding-inline: 0 calc(44px + var(--s-6)); } .dl-foot { left: 50%; }
+}
+@media (prefers-reduced-motion: reduce) { .dl, .dl * { transition: none !important; } .dl-tip span { animation: none !important; } }
+@media (max-height: 700px) { .dl-tip { bottom: calc(4% + env(safe-area-inset-bottom, 0px)); padding-block: var(--s-6); } }
+.dl .dl-head h2 { white-space: nowrap; font-size: calc(clamp(2.6rem, 12vw, 4.4rem) / var(--tz, 1)); }
+@media (max-width: 359px) { .dl-head { padding-inline: var(--s-12) calc(44px + var(--s-16)); } .dl .dl-head h2 { font-size: calc(2.3rem / var(--tz, 1)); } }

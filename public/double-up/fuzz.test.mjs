@@ -1,8 +1,8 @@
 // Double Up fuzzing (docs/REPLAY.md): random games, careless and careful, with and without a limit of moves.
 // Usage: node public/labs/double-up/fuzz.test.mjs
 import assert from 'node:assert/strict';
-import { fuzz } from '../../../tools/fuzz/fuzz.mjs';
-import { random } from '../../assets/js/azar.js';
+import { fuzz } from '../../tools/fuzz/fuzz.mjs';
+import { random } from '../assets/js/azar.js';
 import { DIRS, GRANTS, SIZE, START, endedBy, lines, maxTile, move, movesLeft, newGame } from './engine.js';
 
 const GAMES = 150;

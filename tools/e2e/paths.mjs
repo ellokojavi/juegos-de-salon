@@ -184,7 +184,7 @@ export const PATHS = {
     play: [`document.getElementById('btn-start').click(); 1`, `window.__snake.start('look'); window.__snake.auto(420); 1`, `window.__snake.pause(); 1`],
     result: [`document.getElementById('btn-start').click(); 1`, `window.__snake.start('look'); window.__snake.auto(420); 1`, `window.__snake.finish('ended'); 1`, `1`],
   },
-  // Doblete (lab, inspired by 2048): its cover, a game in play, and the result after giving up
+  // Doblete (out of the lab, launched by flags/double-up; inspired by 2048): its cover, a game in play, and the result after giving up
   'double-up': {
     intro: [],
     play: [`document.getElementById('btn-start').click(); 1`, `1`],
@@ -889,6 +889,7 @@ for (const g of ['ahorcado', 'batalla-naval', 'toque-y-fama']) {
  * Remove an entry once its screen renders the same in two runs on GitHub's runner.
  */
 export const VISUAL_SKIP = {
+  'double-up': 'its cover is a small board playing itself in real time, and the page reads the live flags/double-up value (launch by flag, like Fotón); tools/e2e/double-up/game.mjs and landing-fold check the cover instead',
   photon: 'its cover is a demo board solving itself in real time (the hand drags the mirrors, the light runs), and the page reads the live flags/photon value (launch by flag, like Derrape); tools/e2e/photon/game.mjs and landing-fold check the cover instead',
   drift: 'its cover turns the 🛞 and shows the car in 3D in real time, and the page reads the live flags/drift value (launch by flag, like Sudoku); tools/e2e/drift/game.mjs and landing-fold check the cover instead',
   'in-a-flash': 'its cover never stands still: the ⚡ jolts and the three ways to play each move a finger through their gesture in a loop, so GitHub drew it 2.42 % apart from a local reference; tools/e2e/in-a-flash/page.mjs checks the cover instead',
