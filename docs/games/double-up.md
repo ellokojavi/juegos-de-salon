@@ -93,7 +93,7 @@ on with these rules.
 `public/cup/games/double-up/` frames the game's own page full screen as `/double-up/?cup=<seed>` (`game.js` `CUP`): the
 seed's board, the same for everyone, at once, with no cover, no record of this phone and nothing sent to the boards;
 60 moves, checkpoints, undo and «Terminar» as always. After every swipe the page hands its board to the cup (`{ game }`), which keeps
-it, so a reload goes on where it was; at the end it posts `{ done, points, tile, moves, ms, card }` and the cup shows its result.
+it, so in a cup day and in Uno al día a reload goes on where it was (a practice on the generic page keeps nothing, as in every game); at the end it posts `{ done, points, tile, moves, ms, card }` and the cup shows its result.
 
 - **The score is 0 to 100** (`score` in `cup/games/double-up/engine.js`): La Copa's results stop at 1000 and Doblete's points
   pass 20,000, doubling with every tile, so it grows with the logarithm of the points: `12 × (log2(points) − 6.1)`. Over
