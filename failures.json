@@ -9816,6 +9816,19 @@
       "date": "2026-12-26T02:35:19.619Z",
       "fix": null,
       "flaky": true
+    },
+    {
+      "run": 51941132409,
+      "check": "end-to-end",
+      "pr": 2456,
+      "branch": "doblete-splash-start",
+      "commit": "5a52900560d5cbcfb0c4d3bec26f24c77dd3fb7b",
+      "test": "double-up/launch.mjs",
+      "error": "✗ 320 text 126 %: one 2 over the invitation, whole on the screen, no note yet",
+      "signature": "61aa412c5b",
+      "date": "2026-12-26T11:39:05.794Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
