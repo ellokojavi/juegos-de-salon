@@ -2,7 +2,7 @@
 // and the weather give it its light, and the asphalt's mark is told apart from everything else in the world.
 // Run: node public/drift/realism.test.mjs
 import assert from 'node:assert/strict';
-import { TIERS, PACE, pacer, lightOf, ROAD_MARK, realFs, KINDS, SKY_FS, dots, DOTS } from './realism.js';
+import { TIERS, PACE, pacer, rushOf, lightOf, ROAD_MARK, realFs, KINDS, SKY_FS, dots, DOTS } from './realism.js';
 import { HOUR_IDS } from './daylight.js';
 import { buildTrack } from './engine.js';
 import { TRACKS } from './tracks.js';
@@ -37,6 +37,13 @@ ok('it never goes back up, a pause is not a slow frame, and a fixed level holds'
 
 ok('only the best level runs the post pass', () => {
   TIERS.forEach((t, i) => assert.equal(t.bloom > 0 || t.blur > 0, i === top, `level ${i}`));
+});
+
+ok('the edges run only in a turbo down a straight: never in a drift, a bend, a slow car or with reduced motion', () => {
+  const go = { boost: 1, speed: 52, drifting: false, ahead: 0.5 };
+  assert.equal(rushOf(go), 1);
+  for (const no of [{ boost: 0 }, { drifting: true }, { speed: 20 }, { still: true }, { ahead: 0.25 }, { ahead: 0.75 }, { ahead: 9 }, { ahead: -3 }]) assert.equal(rushOf({ ...go, ...no }), 0, JSON.stringify(no));
+  assert.ok(rushOf({ ...go, ahead: 0.6 }) < 1 && rushOf({ ...go, ahead: 0.6 }) > 0, 'a gentle bend fades it');
 });
 
 ok('each hour has its light: no clouds in the dark, the lights glow from sunset to dawn, the weather veils the sun', () => {

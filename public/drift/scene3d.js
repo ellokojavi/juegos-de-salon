@@ -1179,8 +1179,13 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     // The ambient light: the horizon's colour from above, the ground's own from below
     const ambient = [low.map(v => (0.36 + 0.34 * v) * (sky.dark || 1)), rgb(world.S.ground).map(v => (0.3 + 0.3 * v) * (sky.dark || 1))];
     const light = real && real.lightOf({ hour, dark: !!SKY[settingOf(g.track)]?.dark, hide: WX.hide, top: skyTop, low });
-    // The turbo's rush, eased in and out, so the edges never start or stop running at once (none with reduced motion)
-    rush += ((g.boost > 0 && g.mode === 'play' && !quiet() ? Math.min(1, Math.max(0, (car.speed - 22) / 30)) : 0) - rush) * (1 - Math.exp(-dt / 0.15));
+    // Where a point is on the picture (0 to 1 across and up), and where the road goes, 60 m ahead: it and the car stay sharp in a turbo
+    const on = (px, py, pz, or) => { const w = vp[3] * px + vp[7] * py + vp[11] * pz + vp[15]; return w > 1 ? [((vp[0] * px + vp[4] * py + vp[8] * pz + vp[12]) / w + 1) / 2, ((vp[1] * px + vp[5] * py + vp[9] * pz + vp[13]) / w + 1) / 2] : or; };
+    const P = g.track.pts, i60 = (g.idx || 0) + Math.round(60 * P.length / g.track.length), q60 = P[g.track.loop ? i60 % P.length : Math.min(P.length - 1, i60)];
+    const ahead = on(q60.x, q60.y, (q60.e || 0) + 1, [9, 9]);
+    // The turbo's rush: in slowly, out at once as a drift or a bend begins (none with reduced motion)
+    const rushWant = real && g.mode === 'play' ? real.rushOf({ boost: g.boost, speed: car.speed, drifting: !!car.drifting, ahead: ahead[0], still: quiet() }) : 0;
+    rush += (rushWant - rush) * (1 - Math.exp(-dt / (rushWant < rush ? 0.05 : 0.3)));
     R.begin({ vp, eye, sun, fog: sky.fog, fogColour: low, skyTop, horizon: 0.1, ambient, look: style, light, view, proj, time: now / 1000, wet: WX.wet, hide: WX.hide, post: !!light?.dusk || g.boost > 0 || rush > 0.02 });
     // The far backdrop round the camera, on the ground's height here: unfogged, then the world over it
     const mountains = () => R.draw(back.solid, { m: back.m, fog: WX.hide }), sheer = () => {
@@ -1459,12 +1464,7 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     if (m.count) { R.upload(dyn.parts, m); R.draw(dyn.parts, { lit: 0, depth: false }); }
     if (fire !== m && fire.count) { R.upload(dyn.fire ||= R.buffer(null, true), fire); R.draw(dyn.fire, { lit: 0, depth: false, glow: true, add: true }); }
     confetti(rx, ry);
-    if (real) {
-      // Where the road goes, 60 m ahead, and where the car is, on the picture: they stay sharp in a turbo
-      const on = (px, py, pz, or) => { const w = vp[3] * px + vp[7] * py + vp[11] * pz + vp[15]; return w > 1 ? [((vp[0] * px + vp[4] * py + vp[8] * pz + vp[12]) / w + 1) / 2, ((vp[1] * px + vp[5] * py + vp[9] * pz + vp[13]) / w + 1) / 2] : or; };
-      const P = g.track.pts, i = (g.idx || 0) + Math.round(60 * P.length / g.track.length), q = P[g.track.loop ? i % P.length : Math.min(P.length - 1, i)];
-      R.end({ at: on(q.x, q.y, (q.e || 0) + 1, [0.5, 0.6]), car: on(x, y, ge + z + 0.7, [0.5, 0.3]), rush });
-    }
+    if (real) R.end({ at: ahead, car: on(x, y, ge + z + 0.7, [0.5, 0.3]), rush });
   }
 
   /**
