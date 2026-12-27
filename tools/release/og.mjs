@@ -272,8 +272,10 @@ for (const g of GAMES) {
   if (!existsSync(file)) continue;
   const { LOCALES } = await import(file);
   const T = LOCALES?.es?.ui || LOCALES?.es;
-  // …or the steps of a manifest game: `how`, an icon and a text each (Fotón), the first level's `como` (Tembleque) or its two lines (Derrape)
-  const how = [T?.how, LOCALES?.es?.how, LOCALES?.es?.como?.easy, LOCALES?.es?.comoStage && [LOCALES.es.comoStage, LOCALES.es.comoAuto]].find(Array.isArray)?.map(x => (Array.isArray(x) ? x.at(-1) : x)).filter(x => typeof x === 'string').join(' ');
+  // …or the steps of a manifest game: `how`, an icon and a text each (Fotón), the first level's `como` (Tembleque), its `como`
+  // (Doblete), or for Derrape the one line its cover shows every week: the other changes with the week's circuit, laps or a
+  // stage, so what the page says stopped being true on a Sunday with nobody touching it (2026-12-27)
+  const how = [T?.how, LOCALES?.es?.how, LOCALES?.es?.como?.easy, LOCALES?.es?.comoStage && [LOCALES.es.comoAuto], LOCALES?.es?.como].find(Array.isArray)?.map(x => (Array.isArray(x) ? x.at(-1) : x)).filter(x => typeof x === 'string').join(' ');
   const text = T?.howText || (Array.isArray(T?.rules) && T.rules.join(' ')) || how;
   if (!text) continue;
   const rules = text.replace(TAGS, '').replace(/\s+/g, ' ').trim();

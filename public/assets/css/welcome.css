@@ -218,6 +218,14 @@
 }
 /* The welcome that opens on the games (flag welcome-direct): its title says where one is, in one line on every phone, and a
    line under it what to do; on a short phone the line goes and the clips are lower, so 🎲 stays in sight */
+/* Never taller than the screen: what is over and under the row changes (a third line of filters while ✨ Nuevos has a game, the open
+   cup's button), so the clip gives the height that is missing and nothing else moves. With Doblete just launched, the last
+   button ended 53 px off a 390 × 844 screen (2026-12-27); home/open-cup.mjs measures it */
+.vitrina--directa { max-height: calc(100dvh - 2 * var(--s-16)); }
+.vitrina--directa > * { flex: none; }
+.vitrina--directa > .vitrina-fila { flex: 0 1 auto; min-height: 0; }
+.vitrina--directa .vitrina-pantalla { flex: 0 1 auto; min-height: 0; }
+.vitrina--directa .vitrina-cuerpo { flex: 1 0 auto; }
 .vitrina-lead { margin: calc(-1 * var(--s-4)) 0 0; padding: 0 var(--s-16); }
 @media (max-width: 459px) {
   .vitrina--directa .vitrina-titulo { font-size: var(--fs-140); padding-top: var(--s-12); }

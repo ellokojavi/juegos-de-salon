@@ -47,9 +47,6 @@
   "solo-result-compact": {
     "state": "off"
   },
-  "double-up": {
-    "state": "lab"
-  },
   "drift-realism": {
     "state": "off"
   }
