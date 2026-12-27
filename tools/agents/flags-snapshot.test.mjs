@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { states, diff, snapshot, held, undecided, staleLab, staleOff } from './flags-snapshot.mjs';
+import { states, diff, snapshot, held, undecided, staleLab, staleOff, toDrop } from './flags-snapshot.mjs';
 import { STATES } from '../../public/assets/js/flags.js';
 
 assert.deepEqual(states({ b: { state: 'all', at: 5 }, a: {} }), { a: { state: 'lab' }, b: { state: 'all' } }, 'only states, sorted, lab by default');
@@ -16,6 +16,9 @@ const missing = undecided(Object.keys(FLAGS), snapshot(), held());
 assert.deepEqual(missing, [], `new flag(s) ${missing.join(', ')}: the end-to-end scripts would see them on everywhere (a flag Firebase does not know is 'lab', and localhost holds the lab key). Add a row to tools/e2e/flags-held.json: "off" if it changes a page or screen other scripts open (its own script turns it on with browser.flags()), "lab" if every script may see it (tools/e2e/README.md)`);
 const stale = staleLab(snapshot(), held());
 assert.deepEqual(stale, [], `flags-held.json: ${stale.join(', ')} held at 'lab' but the snapshot knows them now: drop the row (flags-snapshot.mjs refresh does it)`);
+// refresh drops what this test would refuse (#2037, #2435: the refresh PR went red until the rows were dropped by hand)
+assert.deepEqual(toDrop({ a: { state: 'all' }, b: { state: 'all' }, c: { state: 'all' }, d: { state: 'lab' } },
+  { a: { state: 'lab' }, b: { state: 'off' }, c: { state: 'off' }, d: { state: 'off' } }, ['c']), ['a', 'b'], 'lab rows known now, off rows launched and not owed');
 console.log('✓ flags-snapshot: states, diff and a valid snapshot');
 
 // A flag on for all but held off in the tests (📈, docs/flags-held-debt.json): every script tested a site no player
