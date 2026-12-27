@@ -159,7 +159,7 @@ export function pitFloor(pit) {
  * of the road lit alike). `groundZ(x, y)` is the ground's height exactly as its mesh has it; `streams`
  * the water courses, each `{ x, y, h, e, w, bridge, reach }`.
  */
-export function buildWorld(track, settingName) {
+export function buildWorld(track, settingName, roadMark = 1) {
   // The scenery first: it finds the pits, which open the barrier the road is drawn with
   const { cells, stands, pit, marshal, banners, lake, water } = scenery(track, settingName);
   // The pits' crew and the two behind them stand on the apron and the hangar's floor
@@ -351,7 +351,7 @@ export function buildWorld(track, settingName) {
       const shade0 = dirt ? 0.95 + 0.09 * rj() : i % 2 ? 1 : 0.985;
       for (let k = 0; k < LANES; k++) {
         const col = deck ? rgb(i % 2 ? COLOURS.plank : COLOURS.plankDark, 0.96 + 0.08 * ((i * 7 + k * 3) % 5) / 4)
-          : !dirt ? rgb(S.road, shade0)
+          : !dirt ? [...rgb(S.road, shade0), roadMark]
           : RUTS.includes(k) ? rgb(S.ruts, shade0) : rgb(S.road, shade0 * (k === 0 || k === LANES - 1 ? 1.07 : k === 3 || k === 4 ? 1.04 : 1));
         strip(r => -r.w / 2 + (r.w * k) / LANES, r => -r.w / 2 + (r.w * (k + 1)) / LANES, ROAD_TOP, col);
       }
@@ -798,7 +798,8 @@ export function headFlare(lights) {
 }
 
 /* ---------------- The scene ---------------- */
-export function escena3d(canvas) {
+/** The scene on `canvas`; with `real` (the module realism.js, lab `drift-realism`) lit as it says, at the quality `pace` allows. */
+export function escena3d(canvas, { real = null, pace = null } = {}) {
   // Aletazo's bird, once a race (flyby.js): when it starts (race s), its plan once started
   let guests = { g: null, list: [] };
   const BIRD = { body: rgb('#ffd23f'), belly: rgb('#ff9a1a'), beak: rgb('#ff7a1a'), tail: rgb('#ff2e88'), wing: rgb('#2ee6d6'), eye: [1, 1, 1] };
@@ -806,11 +807,15 @@ export function escena3d(canvas) {
   let world = null, carBufs = null, carKey = '', gateBufs = null, dyn = null, fanBufs = null, fanKey = '', crewBufs = null, pitFanBufs = null, crewColour = '', flagBufs = null, pickBufs = null, ghostBufs = null, bannerBufs = null, waterBuf = null, glowBuf = null, cheerRun = null, cheerOff = 0, back = null, trafficBufs = null;
   const cars = [], TM = mat4.create();
   const crowd = cheer();
-  const R = renderer(canvas, {
+  let R = null;
+  const base = renderer(canvas, { two: !!real,
     lost: () => { back = null; world = null; carBufs = null; gateBufs = null; dyn = null; fanBufs = null; fanKey = ''; crewBufs = null; pitFanBufs = null; flagBufs = null; pickBufs = null; ghostBufs = null; bannerBufs = null; waterBuf = null; glowBuf = null; trafficBufs = null; },
-    restored: () => {},
+    restored: () => R?.setup?.(),
   });
-  if (!R) return null;
+  if (!base) return null;
+  // (a phone whose shaders do not build plays with the plain light)
+  try { R = real ? real.realistic(base, canvas) : base; } catch (_) { real = null; R = base; }
+  let rush = 0;
   let W = 0, H = 0, dpr = 1, lastNow = 0;
   // One name label per ghost (the rivals race three: rivals.js)
   const labels = [], labelAt = i => (labels[i] ||= ghostLabel(canvas));
@@ -847,19 +852,19 @@ export function escena3d(canvas) {
   function backOf(track, setting, hour) {
     const end = track.pts.at(-1), ahead = track.loop ? null : Math.atan2(end.y - track.pts[0].y, end.x - track.pts[0].x);
     const bd = backdrop({ setting, seed: track.id, far: SKY[setting].fog[1] + 40, ahead, hour });
-    return { solid: R.buffer(bd.solid), glow: R.buffer(bd.glow), haze: R.buffer(bd.haze), peaks: bd.peaks, volcano: bd.volcano, m: mat4.create(), hour };
+    return { solid: R.buffer(bd.solid), glow: R.buffer(bd.glow), haze: R.buffer(bd.haze), clouds: R.buffer(bd.clouds), peaks: bd.peaks, volcano: bd.volcano, m: mat4.create(), hour };
   }
 
   function settle(track, hour) {
     const setting = settingOf(track);
     if (world && world.track === track && world.setting === setting) {
       // (the same world at another hour: only its backdrop is built again)
-      if (back && back.hour !== hour) { ['solid', 'glow', 'haze'].forEach(k => R.free(back[k])); back = backOf(track, setting, hour); }
+      if (back && back.hour !== hour) { ['solid', 'glow', 'haze', 'clouds'].forEach(k => R.free(back[k])); back = backOf(track, setting, hour); }
       return world;
     }
     if (world) { world.chunks.forEach(c => R.free(c.buf)); world.rows.forEach(r => { R.free(r.calm); R.free(r.up); }); if (waterBuf) R.free(waterBuf); if (glowBuf) R.free(glowBuf); }
-    if (back) ['solid', 'glow', 'haze'].forEach(k => R.free(back[k]));
-    world = buildWorld(track, setting);
+    if (back) ['solid', 'glow', 'haze', 'clouds'].forEach(k => R.free(back[k]));
+    world = buildWorld(track, setting, real ? real.ROAD_MARK : 1);
     // The far backdrop (backdrop.js): the volcano ahead of a stage, anywhere round a circuit
     back = backOf(track, setting, hour);
     for (const c of world.chunks) { c.buf = R.buffer(c.mesh); c.mesh = null; }
@@ -949,6 +954,8 @@ export function escena3d(canvas) {
     if (!W || !H || R.lost) return;
     const now = globalThis.performance?.now() ?? 0;
     const dt = Math.min(0.1, lastNow ? (now - lastNow) / 1000 : 0);
+    // (how the phone keeps up says how much of the realistic light it gets: realism.js)
+    const style = real && real.TIERS[g.mode === 'play' && lastNow ? pace.frame(now - lastNow) : pace.tier];
     lastNow = now;
     // The hour by the player's clock (daylight.js), read at each new race; the 🔧 panel can pick one to look at
     if (g !== lastG) hour = HOURS[viewOpts.hour] ? viewOpts.hour : hourOf();
@@ -1097,7 +1104,7 @@ export function escena3d(canvas) {
         const [rwx, rwy] = rear[nextPuff % 2];
         // each puff a little off the tyre, turned its own way: no row of identical tiles
         const wx = rwx + (Math.random() - 0.5) * 0.5, wy = rwy + (Math.random() - 0.5) * 0.5;
-        p.spin = Math.random() * Math.PI * 2;
+        p.spin = Math.random() * Math.PI * 2; p.fire = false;
         if (smoking && dirt) Object.assign(p, { x: wx, y: wy, z: 0.15 + ge, vx: car.vx * 0.12 - c * fling + (Math.random() - 0.5) * 3, vy: car.vy * 0.12 - s * fling + (Math.random() - 0.5) * 3, vz: 0.4 + Math.random() * 0.7 * big, age: 0, life: (0.7 + Math.random() * 0.4) * (0.8 + 0.2 * bend), r: (0.4 + Math.random() * 0.3) * big, col: dustCol, alpha: (0.35 + 0.3 * bend) * SMOKE_OPACITY * (0.5 + 0.5 * thin), grow: 5 * big });
         else if (trail && !kerb) Object.assign(p, { x: wx, y: wy, z: 0.15 + ge, vx: car.vx * 0.1 - c * fling * 0.6 + (Math.random() - 0.5) * 1.5, vy: car.vy * 0.1 - s * fling * 0.6 + (Math.random() - 0.5) * 1.5, vz: 0.3 + Math.random() * 0.4, age: 0, life: (0.7 + Math.random() * 0.5) * (0.8 + 0.6 * bend), r: (0.3 + Math.random() * 0.2) * big, col: dustCol, alpha: 0.22 + 0.25 * bend, grow: 3 * big });
         else if (smoking) Object.assign(p, { x: wx, y: wy, z: 0.12 + ge, vx: car.vx * 0.1 - c * fling + (Math.random() - 0.5) * 2.5, vy: car.vy * 0.1 - s * fling + (Math.random() - 0.5) * 2.5, vz: 0.25 + Math.random() * 0.5, age: 0, life: (0.7 + Math.random() * 0.4) * (0.8 + 0.2 * bend), r: (0.3 + Math.random() * 0.25) * big, col: [0.93, 0.93, 0.95], alpha: (0.3 + 0.25 * bend) * SMOKE_OPACITY * (0.5 + 0.5 * thin), grow: 4.5 * big });
@@ -1143,7 +1150,7 @@ export function escena3d(canvas) {
       for (let i = 0; i < 3 + L; i++) {
         const p = puffs[nextPuff]; nextPuff = (nextPuff + 1) % DUST;
         const pc = i < 2 ? [1, 0.97, 0.88] : col;
-        Object.assign(p, { x: bx - c * i * 0.5, y: by - s * i * 0.5, z: bz, vx: car.vx * 0.7 + (Math.random() - 0.5) * 3, vy: car.vy * 0.7 + (Math.random() - 0.5) * 3, vz: 0.4 + Math.random(), age: 0, life: 0.3 + 0.08 * L + Math.random() * 0.15, r: 0.7 + 0.3 * L, col: pc, alpha: 0.95, grow: 2.5 + 0.7 * L });
+        Object.assign(p, { fire: true, x: bx - c * i * 0.5, y: by - s * i * 0.5, z: bz, vx: car.vx * 0.7 + (Math.random() - 0.5) * 3, vy: car.vy * 0.7 + (Math.random() - 0.5) * 3, vz: 0.4 + Math.random(), age: 0, life: 0.3 + 0.08 * L + Math.random() * 0.15, r: 0.7 + 0.3 * L, col: pc, alpha: 0.95, grow: 2.5 + 0.7 * L });
       }
     }
     lastBoost = g.boost;
@@ -1169,13 +1176,17 @@ export function escena3d(canvas) {
     const sunL = Math.hypot(...sky.sun) / (sky.sunK ?? 1), sun = sky.sun.map(v => v / sunL);
     // The ambient light: the horizon's colour from above, the ground's own from below
     const ambient = [low.map(v => (0.36 + 0.34 * v) * (sky.dark || 1)), rgb(world.S.ground).map(v => (0.3 + 0.3 * v) * (sky.dark || 1))];
-    R.begin({ vp, eye, sun, fog: sky.fog, fogColour: low, skyTop, horizon: 0.1, ambient });
+    const light = real && real.lightOf({ hour, dark: !!SKY[settingOf(g.track)]?.dark, hide: WX.hide, top: skyTop, low });
+    // The turbo's rush, eased in and out, so the edges never start or stop running at once (none with reduced motion)
+    rush += ((g.boost > 0 && g.mode === 'play' && !quiet() ? Math.min(1, Math.max(0, (car.speed - 22) / 30)) : 0) - rush) * (1 - Math.exp(-dt / 0.15));
+    R.begin({ vp, eye, sun, fog: sky.fog, fogColour: low, skyTop, horizon: 0.1, ambient, look: style, light, view, proj, time: now / 1000, wet: WX.wet, hide: WX.hide, post: !!light?.dusk || g.boost > 0 || rush > 0.02 });
     // The far backdrop round the camera, on the ground's height here: unfogged, then the world over it
     if (back) {
       mat4.pose(back.m, eye[0], eye[1], cam.z);
       R.draw(back.solid, { m: back.m, fog: WX.hide });
-      R.draw(back.glow, { m: back.m, fog: WX.hide, lit: 0 });
+      R.draw(back.glow, { m: back.m, fog: WX.hide, lit: 0, glow: !!light?.night });
       R.draw(back.haze, { m: back.m, fog: WX.hide, lit: 0.6, depth: false });
+      if (!style?.clouds) R.draw(back.clouds, { m: back.m, fog: WX.hide, lit: 0.6, depth: false });
       R.clearDepth();
     }
     // The chunks near the camera and not behind it
@@ -1193,13 +1204,13 @@ export function escena3d(canvas) {
         if (Math.hypot(q.x - eye[0], q.y - eye[1]) > sky.fog[1]) continue;
         mat4.pose(TM, q.x, q.y, q.z, q.h, q.pitch);
         R.draw(trafficBufs[q.v].body, { m: TM, shine: 0.5 });
-        R.draw(trafficBufs[q.v].lights, { m: TM, lit: 0 });
+        R.draw(trafficBufs[q.v].lights, { m: TM, lit: 0, glow: !!light?.night });
       }
     }
     // The water of the fords and the streams, see-through over what is under it
-    if (waterBuf) R.draw(waterBuf, { shine: 0.8 });
+    if (waterBuf) R.draw(waterBuf, { shine: 0.8, water: 1 });
     // What glows (the city's lamps, the lake's glitter, the underpass's shade): unlit, see-through
-    if (glowBuf) R.draw(glowBuf, { lit: 0, fog: 0.4, depth: false });
+    if (glowBuf) R.draw(glowBuf, { lit: 0, fog: 0.4, depth: false, glow: !!light?.night });
     // The people: each fan near the camera where it stands, lifted while it jumps, its arms up when the
     // car is near; each grandstand tier rises to its feet in a wave
     const FAN_REACH = 110, F = MF;
@@ -1290,12 +1301,12 @@ export function escena3d(canvas) {
     mat4.pose(M, x, y, ge + 0.02, h, -pose.grade);
     R.draw(carBufs.shadow, { m: M, lit: 0, tint: [1, 1, 1, Math.max(0.25, 1 - z * 0.25)], depth: false });
     mat4.pose(M, x, y, ge + RIDE + z, h, pose.pitch - pose.grade + (z > 0 && car.vz ? -car.vz * 0.02 : 0), pose.roll);
-    R.draw(carBufs.body, { m: M, shine: 0.55 });
+    R.draw(carBufs.body, { m: M, shine: 0.55, car: 1 });
     R.draw(carBufs.trim, { m: M, shine: 0.25 });
-    R.draw(carBufs.glass, { m: M, shine: 1 });
-    R.draw(carBufs.lights, { m: M, lit: 0 });
+    R.draw(carBufs.glass, { m: M, shine: 1, car: 1.5 });
+    R.draw(carBufs.lights, { m: M, lit: 0, glow: !!light?.night });
     const braking = car.brake > 0.05 && vf > 0.5;
-    R.draw(carBufs.brake, { m: M, lit: 0, tint: [...rgb(braking ? COLOURS.brakeOn : COLOURS.brakeOff), 1] });
+    R.draw(carBufs.brake, { m: M, lit: 0, tint: [...rgb(braking ? COLOURS.brakeOn : COLOURS.brakeOff), 1], glow: braking });
     // With no brake cue on the screen (the 🔧 panel's 🚫), the brake lights say it: a red halo round each
     // light and a red glow on the road behind, as strong as the brake (the owner, 2026-12-04: «más notoriedad
     // a las luces rojas de freno al frenar para cuando la opción 🚫 Nada está activa»)
@@ -1380,7 +1391,9 @@ export function escena3d(canvas) {
       }
     }
     const rx = -sa, ry = ca;                       // the camera's right, flat
-    const m = new Mesh();
+    // (the realistic light draws the smoke and the fire apart from the rest: `into` says which)
+    const m = new Mesh(), smoke = style?.smoke ? new Mesh() : m, fire = real ? new Mesh() : m;
+    let into = m;
     // A soft puff: ten sides facing the camera, its colour at the centre and clear at its rim (the
     // look's spike, V0: no texture needed); a spark keeps its edge
     // facing the camera fully (its up tilted with the camera's pitch, so a puff seen from above is round,
@@ -1390,11 +1403,11 @@ export function escena3d(canvas) {
     const ux = -ca * fz, uy = -sa * fz, uz = fh;     // the camera's up: right × forward
     const square = (px, py, pz, r, col, soft, spin = 0) => {
       const N = soft ? 16 : 6, P = (i, k) => { const a = spin + i / N * Math.PI * 2, cx = Math.cos(a) * r * k, cy = Math.sin(a) * r * k; return [px + rx * cx + ux * cy, py + ry * cx + uy * cy, pz + uz * cy]; };
-      if (!soft) { for (let i = 0; i < N; i++) m.tri([px, py, pz], P(i, 1), P(i + 1, 1), col); return; }
+      if (!soft) { for (let i = 0; i < N; i++) into.tri([px, py, pz], P(i, 1), P(i + 1, 1), col); return; }
       const mid = [col[0], col[1], col[2], col[3] * 0.55], rim = [col[0], col[1], col[2], 0];
       for (let i = 0; i < N; i++) {
-        m.tri([px, py, pz], P(i, 0.5), P(i + 1, 0.5), [col, mid, mid]);
-        m.tri(P(i, 0.5), P(i, 1), P(i + 1, 1), [mid, rim, rim]).tri(P(i, 0.5), P(i + 1, 1), P(i + 1, 0.5), [mid, rim, mid]);
+        into.tri([px, py, pz], P(i, 0.5), P(i + 1, 0.5), [col, mid, mid]);
+        into.tri(P(i, 0.5), P(i, 1), P(i + 1, 1), [mid, rim, rim]).tri(P(i, 0.5), P(i + 1, 1), P(i + 1, 0.5), [mid, rim, mid]);
       }
     };
     for (const p of puffs) {
@@ -1402,21 +1415,25 @@ export function escena3d(canvas) {
       const u = p.age / p.life;
       // it swells fast and then slows, and thins late: a cloud that hangs, not a tile that fades
       const r2 = p.r * (1 + (1 - (1 - u) ** 2) * (p.grow || 0)), a = (p.alpha ?? 1) * Math.min(1, u * 8) * (1 - u * u);
+      // (the ball of fire as a turbo starts stays a plain puff: as light it whitened the road ahead)
+      into = p.fire ? m : smoke;
       square(p.x, p.y, p.z, r2, [...p.col, a], true, p.spin || 0);
     }
+    into = m;
     for (const p of bits) {
       if (p.age >= p.life) continue;
       square(p.x, p.y, p.z, p.r, [...p.col, 1 - p.age / p.life], false);
     }
     if (g.boost > 0) {
+      into = fire;   // (as light it adds up, each puff over the last: fainter, so it never hides the car)
       const fl = rgb(DRIFT_COLOURS[g.boostLevel] || COLOURS.boost), bx = x - c * (CAR_L / 2 + 0.4), by = y - s * (CAR_L / 2 + 0.4);
       // The flame: longer and wider each level, a white-hot core at the pipe, flickering
       const L = g.boostLevel || 1, n = 3 + 2 * L, w = 0.35 + 0.1 * L + kick * 0.4;
       for (let i = 0; i < n; i++) {
         const u = i / n, r = w * (1 - u * 0.75) * (0.85 + Math.random() * 0.3);
-        square(bx - c * i * 0.42, by - s * i * 0.42, ge + z + 0.6, r, [...fl, 0.95 * (1 - u)], true);
+        square(bx - c * i * 0.42, by - s * i * 0.42, ge + z + 0.6, r, [...fl, (real ? 0.55 : 0.95) * (1 - u)], true);
       }
-      square(bx, by, ge + z + 0.6, w * 0.5, [1, 0.98, 0.9, 0.9], true);
+      square(bx, by, ge + z + 0.6, w * (real ? 0.35 : 0.5), [1, 0.98, 0.9, real ? 0.6 : 0.9], true);
     }
     // The rain (weather.js): thin streaks falling round the camera, slanted by the wind and the car's speed
     if (WX.drops && dt >= 0) {
@@ -1433,8 +1450,16 @@ export function escena3d(canvas) {
         m.quad([d.x - rx * w, d.y - ry * w, d.z], [d.x + rx * w, d.y + ry * w, d.z], [d.x + rx * w + tx, d.y + ry * w + ty, d.z + len], [d.x - rx * w + tx, d.y - ry * w + ty, d.z + len], col);
       }
     }
+    if (smoke !== m && smoke.count) { R.upload(dyn.smoke ||= R.buffer(null, true), smoke); R.draw(dyn.smoke, { lit: 0, depth: false, smoke: 1, floor: ge }); }
     if (m.count) { R.upload(dyn.parts, m); R.draw(dyn.parts, { lit: 0, depth: false }); }
+    if (fire !== m && fire.count) { R.upload(dyn.fire ||= R.buffer(null, true), fire); R.draw(dyn.fire, { lit: 0, depth: false, glow: true, add: true }); }
     confetti(rx, ry);
+    if (real) {
+      // Where the road goes, 60 m ahead, and where the car is, on the picture: they stay sharp in a turbo
+      const on = (px, py, pz, or) => { const w = vp[3] * px + vp[7] * py + vp[11] * pz + vp[15]; return w > 1 ? [((vp[0] * px + vp[4] * py + vp[8] * pz + vp[12]) / w + 1) / 2, ((vp[1] * px + vp[5] * py + vp[9] * pz + vp[13]) / w + 1) / 2] : or; };
+      const P = g.track.pts, i = (g.idx || 0) + Math.round(60 * P.length / g.track.length), q = P[g.track.loop ? i % P.length : Math.min(P.length - 1, i)];
+      R.end({ at: on(q.x, q.y, (q.e || 0) + 1, [0.5, 0.6]), car: on(x, y, ge + z + 0.7, [0.5, 0.3]), rush });
+    }
   }
 
   /**
@@ -1499,5 +1524,5 @@ export function escena3d(canvas) {
     const nx = (vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / w, ny = (vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / w;
     return { x: (nx + 1) / 2 * W, y: (1 - ny) / 2 * H };
   }
-  return { draw, resize, dispose, carAt, kind: '3d', stats: () => ({ guests: guests.list.map(q => ({ kind: q.kind, s: q.s, on: !!q.plan && !q.gone, gone: q.gone })), weather, hour, backdrop: back ? { peaks: back.peaks, volcano: !!back.volcano, solid: back.solid?.count || 0, glow: back.glow?.count || 0, haze: back.haze?.count || 0 } : null, chunks: world?.chunks.length || 0, flashes: crowd.flashes.length, smoke: crowd.smoke.length, banners: world?.banners.length || 0, dirt: !!world?.dirt, fans: world ? world.fans.filter(f => crowd.shown(f)).length : 0, ducking: world ? world.fans.filter(f => crowd.state(f) === 'duck').length : 0 }), camAngle: () => cam.a };
+  return { draw, resize, dispose, carAt, kind: '3d', real: !!real, stats: () => ({ real: real ? { tier: pace.tier, post: R.posting(), rush } : null, guests: guests.list.map(q => ({ kind: q.kind, s: q.s, on: !!q.plan && !q.gone, gone: q.gone })), weather, hour, backdrop: back ? { peaks: back.peaks, volcano: !!back.volcano, solid: back.solid?.count || 0, glow: back.glow?.count || 0, haze: back.haze?.count || 0 } : null, chunks: world?.chunks.length || 0, flashes: crowd.flashes.length, smoke: crowd.smoke.length, banners: world?.banners.length || 0, dirt: !!world?.dirt, fans: world ? world.fans.filter(f => crowd.shown(f)).length : 0, ducking: world ? world.fans.filter(f => crowd.state(f) === 'duck').length : 0 }), camAngle: () => cam.a };
 }
