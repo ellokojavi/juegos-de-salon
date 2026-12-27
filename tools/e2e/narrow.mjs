@@ -233,6 +233,7 @@ export function changedNames(filename, after, patch) {
 export function narrowed(filename, after, patch) {
   if (filename === PATHS_FILE) { const keys = newPathEntries(after, patch); return keys ? `${filename}#uses=${keys.join(',')}` : filename; }
   if (filename === HELD_FILE) { const flags = newHeldOff(after, patch); return flags ? `${filename}#uses=${flags.join(',')}` : filename; }
+  if (filename === FLAGS_FILE) { const flags = newFlagRows(after, patch); if (flags) return `${filename}#uses=${flags.join(',')}`; }
   if (!filename.startsWith('public/')) return filename;
   const names = changedNames(filename, after, patch);
   return names && names.length ? `${filename}#uses=${names.join(',')}` : filename;
@@ -296,6 +297,37 @@ export function newHeldOff(after, patch) {
   const born = Object.keys(now).filter(k => !(k in was));
   if (!born.length || born.some(k => !/^[a-z0-9-]+$/.test(k) || JSON.stringify(now[k]) !== '{"state":"off"}')) return null;
   return born.sort();
+}
+
+/**
+ * The lab flags' names and descriptions. Every new flag adds its row there, and the tester tab, which every
+ * page loads, imports the file: one line of description used to run every script of the site, 264 jobs for
+ * Derrape's realistic light (#2467, 2026-12-27) and 36 of the 491 merges of the month before it.
+ */
+export const FLAGS_FILE = 'public/assets/js/flag-list.js';
+
+/**
+ * The flags a patch to flag-list.js gives their first row, or null when it does anything else: it removes no
+ * line, and each line it adds is a comment or one whole row of FLAGS (`'my-flag': '…',`) whose id has no other
+ * row. Nobody could ask for that flag before, and the tester tab shows a row only on a page that asks for its
+ * flag, which is a file of the same PR: the row itself shows only where the whole list does (affected.mjs FLAG_ROWS).
+ */
+export function newFlagRows(after, patch) {
+  if (typeof patch !== 'string' || !patch || typeof after !== 'string' || before(after, patch) == null) return null;
+  const own = owners(after), rows = scan(after);
+  if (!own || !rows) return null;
+  const { removed, added } = touched(patch);
+  if (removed.length || !added.length) return null;
+  const lines = after.split('\n'), born = new Set();
+  for (const i of added) {
+    const line = lines[i] ?? '';
+    if (BLANK.test(line)) continue;
+    const m = line.match(/^\s*'([a-z0-9-]+)': '(?:[^'\\]|\\.)*',\s*$/);
+    if (!m || own[i]?.decl !== 'FLAGS' || rows[i].depth !== 1 || rows[i + 1]?.depth !== 1) return null;
+    if (after.split(`'${m[1]}'`).length !== 2) return null;
+    born.add(m[1]);
+  }
+  return born.size ? [...born].sort() : null;
 }
 
 /** `public/f.js#uses=a,b` → { file: 'public/f.js', uses: ['a', 'b'] }; uses is null for a whole file. */
