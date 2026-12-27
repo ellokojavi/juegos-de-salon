@@ -35,13 +35,14 @@
 /* ---------- Table ---------- */
 .table-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-8); }
 .topic-name { font: 900 var(--fs-110) var(--font-body); }
-/* 4 × 4 words: at 320 px each cell is ~68 px, so long words break with hyphens; the cell's text
+/* 4 × 4 words: at 320 px each cell is ~68 px, so long words break with hyphens (or anywhere,
+   where the browser has no dictionary: «Hamburguesa» ran out of its cell on GitHub); the cell's text
    is a clamp of its own (0.68–0.9 rem by the width), the board's size, not a text step */
 .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-6); }
 .grid .cell {
   min-height: 52px; display: grid; place-items: center; text-align: center; padding: var(--s-4) var(--s-2);
   background: var(--glass); border: 1px solid var(--glass-border); border-radius: var(--r-10);
-  font: 800 clamp(0.68rem, 3.4vw, 0.9rem)/1.1 var(--font-body); color: var(--ink); hyphens: auto;
+  font: 800 clamp(0.68rem, 3.4vw, 0.9rem)/1.1 var(--font-body); color: var(--ink); hyphens: auto; overflow-wrap: anywhere;
 }
 .grid.pick .cell { cursor: pointer; border-color: var(--cyan); }
 .grid.pick .cell:active { transform: scale(0.96); }
