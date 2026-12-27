@@ -135,9 +135,10 @@ function decorate(card, { lang, store, now, wait }) {
   if (!p) return wait && (waitChip(card, meta, T, nextCupDay(store, now), store, now) || finalChip(card, meta, T, finalPlayed(store, now), store, now));
   card.href = `${card.getAttribute('href')}?${p.code}&day=${p.dia}`;
   card.classList.add('copa-hoy');
-  card.setAttribute('aria-label', T.aria);
+  const name = cupLabel(p.code, store, now);
+  card.setAttribute('aria-label', name ? `${T.aria}: ${name}` : T.aria);
   // The chip takes the place of 👥 and ⏱, so the card keeps its height, as One a Day's does
-  meta.replaceChildren(dayChip(T, cupLabel(p.code, store, now)));
+  meta.replaceChildren(dayChip(T, name));
   return true;
 }
 
