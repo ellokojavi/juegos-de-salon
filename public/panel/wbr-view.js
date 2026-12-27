@@ -13,7 +13,8 @@ const svgEl = (tag, attrs = {}) => { const n = document.createElementNS(SVG_NS, 
 
 /** WBR chart A: games finished, the weeks on one scale and the months on theirs; a partial one dashed. */
 function weeksChart(t) {
-  const fin = t.metricas[0], k = t.cerrada;
+  // By its name, never its place: another row went first (D-649) and this chart drew people as games
+  const fin = t.metricas.find(m => m.nombre === 'Games finished'), k = t.cerrada;
   const grupo = (clase, titulo, idx) => {
     const max = Math.max(1, ...idx.map(i => fin.valores[i] || 0));
     return el('div', { class: `wbr-barras ${clase}` },
@@ -84,6 +85,20 @@ export function wbrTendencia(t, valores) {
   return svg;
 }
 
+/** What each headline row counts, said once and folded. */
+const DEFINICIONES = [
+  ['People who played', 'different browsers that started at least one game. One person on two devices is two.'],
+  ['Games finished', 'games that reached their end: on one phone, in online rooms and in La Copa (the Grand Final included). The Games table adds up to this.'],
+  ['Games started', 'every start, a restart after giving up included, so quick games weigh more; rooms with a rival; a La Copa game counts once finished.'],
+  ['Browsers that visited', 'different browsers that opened a page, whether they played or not. The per-day row averages the days measured.'],
+  ['Games started per browser that visited', 'games started divided by those browsers, not by the people who played.'],
+  ['Visits', 'browser tabs opened on the site; one browser can make several.'],
+  ['New players welcomed', 'phones that saw the first-visit welcome.'],
+  ['Games finished from the welcome', 'the first game finished within two hours of picking one in the welcome.'],
+];
+const definiciones = () => el('details', { class: 'wbr-definiciones' }, el('summary', {}, 'What each row counts'),
+  el('ul', { class: 'muted small' }, ...DEFINICIONES.map(([k, v]) => el('li', {}, el('b', {}, `${k}: `), v))));
+
 /** Everything under the WBR's title and navigation, from its trend \`t\`. */
 export function wbrBody(t, destacados = []) {
   const k = t.cerrada;
@@ -91,9 +106,9 @@ export function wbrBody(t, destacados = []) {
   const cambioTxt = c => (c === null || c === undefined ? '' : ` (${c > 0 ? '+' : c < 0 ? '−' : '±'}${Math.abs(c)}%)`);
   const tabla = (filas, cabezaCol, tendencia = false) => el('div', { class: 'wbr-scroll' }, el('table', { class: 'wbr' },
     el('thead', {}, el('tr', {}, el('th', {}, cabezaCol), tendencia ? el('th', {}, 'Trend') : null, ...t.columnas.map((c, i) => el('th', { class: i === 5 + k ? 'wbr-mes' : null }, c)))),
-    el('tbody', {}, ...filas.map(([nombre, valores, cambio, dec, clase, est]) => el('tr', { class: clase || null }, el('th', {}, nombre),
+    el('tbody', {}, ...filas.map(([nombre, valores, cambio, dec, clase, est, bajo]) => el('tr', { class: clase || null }, el('th', {}, nombre),
       tendencia ? el('td', { class: 'wbr-tendencia-celda' }, dec === '%' ? '' : wbrTendencia(t, valores)) : null,
-      ...valores.map((v, i) => { const x = `${est?.[i] && v !== null ? '~' : ''}${fmt(v, dec)}`; return el('td', { class: [i === k ? 'wbr-ahora' : '', i === 5 + k ? 'wbr-mes' : '', v === null ? 'wbr-na' : ''].filter(Boolean).join(' ') || null },
+      ...valores.map((v, i) => { const x = `${est?.[i] && v !== null ? '~' : ''}${fmt(v, dec)}${bajo?.[i] && v !== null ? '†' : ''}`; return el('td', { class: [i === k ? 'wbr-ahora' : '', i === 5 + k ? 'wbr-mes' : '', v === null ? 'wbr-na' : ''].filter(Boolean).join(' ') || null },
         i === k && v !== null ? [el('b', {}, x), cambioTxt(cambio)] : x); }))))));
   const u = t.usuariosJuego;
   const desdeConteo = u.desdeReal ? `the count by game began (${u.desdeReal.replace(/, \d{4}$/, '')}, D-590)` : 'the count by game began (D-590)';
@@ -102,12 +117,13 @@ export function wbrBody(t, destacados = []) {
     weeksChart(t),
     paceChart(t),
     el('h3', {}, 'Headline'),
-    tabla(t.metricas.map(m => [m.nombre, m.valores, m.cambio, m.decimales]), ''),
+    tabla(t.metricas.map(m => [m.nombre, m.valores, m.cambio, m.decimales, null, null, m.bajo]), ''),
     el('p', { class: 'muted small' }, t.leyenda),
+    definiciones(),
     el('h3', {}, 'Games'),
     el('p', { class: 'muted small' }, 'Every game finished at least once in the trend\'s weeks, ranked by the closed week. Games finished, as in the headline; every mode and version, La Copa included. Trend: its weeks, oldest to newest. n/a: not measured yet, or the game was not out yet. Under the total, the share of games finished the top 3, 5, 10 and 20 take, each column ranking its own games.'),
     tabla([...t.todos.map((g, i) => [`${i + 1}. ${g.juego}${g.nuevo ? ` (out ${g.nuevo.replace(/, \d{4}$/, '')})` : ''}`, g.valores, g.cambio]),
-      ['Total games finished', t.totales.valores, t.totales.cambio, false, 'wbr-total'],
+      ['Total games finished', t.totales.valores, t.totales.cambio, false, 'wbr-total', null, t.metricas.find(m => m.nombre === 'Games finished')?.bajo],
       ...[3, 5, 10, 20].map(nn => [`Top ${nn} share`, t.totales.cuota[nn], null, '%'])], 'Game', true),
     el('h3', {}, 'Weekly active users by game'),
     el('p', { class: 'muted small' }, `Browsers that finished each game at least once in the week; a month is the average of its full weeks (Sunday to Saturday) since the game came out. Sorted by the closed week, most first. ~ estimated: before ${desdeConteo}, the browsers that started a game that week split by each game's share of the games finished; it reads low, since one browser plays several games.`),

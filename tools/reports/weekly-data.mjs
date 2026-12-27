@@ -9,7 +9,7 @@ import { trafico, salud, unoAlDiaDelRango, origenesAgrupados, DAY } from '../../
 import { resumenCopas, pct, copasDe } from '../../public/panel/copas.js';
 import { gameById } from '../../public/assets/js/games.js';
 import { publicGameCheck, withoutLabGames, withoutLabCups } from '../../public/panel/public-games.js';
-import { trend, baseGame, closedWeek, toPacificDays, pacificDay, pacificEndMs } from '../../public/panel/wbr.js';
+import { trend, baseGame, closedWeek, sameVisitors, toPacificDays, pacificDay, pacificEndMs } from '../../public/panel/wbr.js';
 // The trend tables live with the panel's WBR view (one account for both); the report re-exports them
 export { trend as tendencia, baseGame };
 import { juegosCopa } from '../../public/cup/rules.js';
@@ -94,6 +94,9 @@ export function semana(data, now = Date.now()) {
   const salas = embudoSalas(days, w);
   const sum = k => Object.values(salas).reduce((x, g) => x + g[k], 0);
 
+  // Browsers and visits held robots until Dec 22 (D-649): no change is given across that day
+  const visitas = (...a) => { const x = fila(...a); return sameVisitors(w, p) ? x : { ...x, cambio: undefined }; };
+
   const enSemana = ts => typeof ts === 'number' && pacificDay(ts) >= w.from && pacificDay(ts) <= w.to;
   const reportes = Object.values(feedback || {}).filter(r => enSemana(r?.at));
   const copasNuevas = copasDe(torneos).filter(L => enSemana(L.meta.createdAt)).map(L => ({ nombre: L.meta.name, dias: L.meta.days, lab: !!L.meta.lab }));
@@ -104,8 +107,8 @@ export function semana(data, now = Date.now()) {
       fila('People who played', u.juegan.rango, up.juegan.rango),
       fila('Games finished (main metric)', norte, norteP),
       fila('Games started', pd.grupo.total + pd.individual.total + rc.jugadas, pp.grupo.total + pp.individual.total + rcp.jugadas),
-      fila('Browsers that visited', u.rango, up.rango),
-      fila('Visits', t.visitas, tp.visitas),
+      visitas('Browsers that visited', u.rango, up.rango),
+      visitas('Visits', t.visitas, tp.visitas),
       // Shares left the headline until the counter stops overcounting (the home page's share fires far more than visits)
     ],
     grupo: {
@@ -125,12 +128,12 @@ export function semana(data, now = Date.now()) {
     },
     unoAlDia: { filas: [fila('One a Day games started', ua.partidas, uap.partidas), fila('Players with a name', ua.jugadores, uap.jugadores)], d1: ua.d1, d7: ua.d7 },
     usuarios: {
-      filas: [fila('Played in the week', u.juegan.rango, up.juegan.rango), fila('Played per day (average)', u.juegan.diario, up.juegan.diario), fila('Visited in the week', u.rango, up.rango)],
+      filas: [fila('Played in the week', u.juegan.rango, up.juegan.rango), fila('Played per day (average)', u.juegan.diario, up.juegan.diario), visitas('Visited in the week', u.rango, up.rango)],
       pegajosidad: u.pegajosidad, nuevos: u.porDia.reduce((k, d) => k + d.nuevos, 0), desde: u.desde,
       vuelta: ordenTramos(s.vuelta), frec: ordenTramos(s.frec),
     },
     trafico: {
-      filas: [fila('Visits', t.visitas, tp.visitas), fila('Page views', t.vistas, tp.vistas)],
+      filas: [visitas('Visits', t.visitas, tp.visitas), visitas('Page views', t.vistas, tp.vistas)],
       juegan: pctDe(t.juegan, t.visitas), origenes: top(origenesAgrupados(t.ref)), paginas: Object.entries(t.paginas).sort((a, b) => b[1].entradas - a[1].entradas).slice(0, 6).map(([k, v]) => ({ pagina: paginaEn(k), ...v })),
       compartidos: top(s.comparte), viral: s.compartidos ? Math.round(((t.via.link || 0) / s.compartidos) * 100) / 100 : null,
     },
