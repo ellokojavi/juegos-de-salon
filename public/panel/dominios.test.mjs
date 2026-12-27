@@ -1,7 +1,7 @@
 // The panel's domains (D-348, D-349): node public/panel/dominios.test.mjs
 import assert from 'node:assert/strict';
 import {
-  rangoAnterior, variacion, percentiles, partidasDominio, finales, embudoSalas, leerDetalle, dificultad,
+  rangoAnterior, variacion, percentiles, partidasDominio, finales, embudoSalas, leerDetalle, dificultad, abandonosPorEtapa,
   versiones, versionesEn, usuarios, cohortes, senales, ordenTramos, embudoCopas, aCsv, ABANDONO_MS,
 } from './dominios.js';
 import { nuevaMeta } from '../cup/engine.js';
@@ -142,4 +142,21 @@ console.log(`panel/dominios: ${n} tests OK`);
 test('summarize can keep only some modes (the Group view leaves out the individual ones, D-348)', () => {
   const s = summarize(days, { from: 100, to: 100, modo: m => !isIndividualMode(m) });
   assert.ok(Object.values(s.byGame).every(g => !g.solo && !g['uno-al-dia']), 'no solo or One a Day game in the group summary');
+});
+
+test('where solo players leave a game played in stages (idea solo-left-at-stage)', () => {
+  const at = 100 * DAY, M = 60e3;
+  const live = {
+    a: { game: 'rutas', mode: 'solo', at, beat: at + 2 * M, st: 3 },
+    b: { game: 'rutas', mode: 'solo', at, beat: at + 4 * M, st: 3 },
+    c: { game: 'rutas', mode: 'solo', at, beat: at + M, st: 1 },
+    d: { game: 'rutas', mode: 'solo', at, beat: at },
+    e: { game: 'rutas', mode: 'solo', at, beat: at, st: 5, fin: { at, d: '90/100' } },
+    f: { game: 'tango', mode: 'solo', at, beat: at },
+    g: { game: 'dudo', mode: 'cpu', at, beat: at, st: 2 },
+  };
+  const r = abandonosPorEtapa({ 100: { live } }, { from: 100, to: 100 }, at + ABANDONO_MS + 5 * M);
+  assert.deepEqual(r, [{ game: 'rutas', abandonos: 4, sinEtapa: 1, etapas: [{ st: 1, n: 1, min: 1 }, { st: 3, n: 2, min: 3 }] }],
+    'finished, group and stage-less games stay out; the median minutes before leaving');
+  assert.deepEqual(abandonosPorEtapa({ 100: { live } }, { from: 100, to: 100 }, at + 10 * M), [], 'a game still within the hour is not left yet');
 });

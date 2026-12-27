@@ -89,6 +89,8 @@ try {
     }
     await ev(`document.getElementById('btn-seguir').click(); 1`);
   }
+  ok(await ev(`JSON.stringify(window.__etapas || [])`) === '[1,2,3,4,5]', `the live record's stage (st) follows each stage once: ${await ev(`JSON.stringify(window.__etapas || [])`)}`);
+
   ok(await b.until(`!!document.getElementById('tv-sello')`, 6000) && /Todos los puentes/.test(await text('#tv-sello')), 'after the five: «¡Todos los puentes en pie!»');
   const score = await text('#tv-puntaje');
   ok(/^\d+\/100$/.test(score) && parseInt(score) >= 50, `with the score: ${score}`);

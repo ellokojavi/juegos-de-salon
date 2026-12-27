@@ -475,6 +475,10 @@
                 "va": {
                   ".validate": "newData.isString() && newData.val().matches(/^[a-z][a-z-]{0,15}$/)"
                 },
+                "st": {
+                  ".write": "$env.matches(/^[a-z]{2,10}$/) && $day.matches(/^[0-9]{5}$/) && $id.matches(/^[a-z0-9]{10}$/) && data.parent().child('at').exists()",
+                  ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 99"
+                },
                 "$other": {
                   ".validate": false
                 }

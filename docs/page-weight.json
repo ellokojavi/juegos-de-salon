@@ -90,10 +90,10 @@
   "assets/js/transport/cleanup.js": 2834,
   "assets/js/transport/errors.js": 3508,
   "assets/js/transport/local.js": 686,
-  "assets/js/transport/stats.js": 18202,
+  "assets/js/transport/stats.js": 18514,
   "assets/js/uad-days.js": 884,
   "assets/js/ui.js": 4229,
-  "assets/js/uno-al-dia-ui.js": 12164,
+  "assets/js/uno-al-dia-ui.js": 12229,
   "assets/js/uno-al-dia.js": 8399,
   "assets/js/vapid.js": 387,
   "assets/js/vigia.js": 5874,
@@ -108,9 +108,9 @@
   "battleship/style.css": 7198,
   "bridges/index.html": 2668,
   "bulls-and-cows/engine.js": 1189,
-  "bulls-and-cows/game.js": 15354,
-  "bulls-and-cows/index.html": 3373,
-  "bulls-and-cows/rules.js": 6193,
+  "bulls-and-cows/game.js": 15460,
+  "bulls-and-cows/index.html": 3387,
+  "bulls-and-cows/rules.js": 6138,
   "bulls-and-cows/style.css": 2793,
   "croc/index.html": 2168,
   "cup/avisos.js": 4919,
@@ -218,9 +218,9 @@
   "drift/weather.js": 1151,
   "flap/index.html": 2151,
   "generala/engine.js": 3133,
-  "generala/game.js": 13421,
-  "generala/index.html": 3338,
-  "generala/rules.js": 6018,
+  "generala/game.js": 13484,
+  "generala/index.html": 3349,
+  "generala/rules.js": 5967,
   "generala/style.css": 3121,
   "hangman/decks/animales.js": 1611,
   "hangman/decks/chile.js": 1853,
@@ -234,7 +234,7 @@
   "hangman/rules.js": 6810,
   "hangman/style.css": 6283,
   "in-a-flash/index.html": 2679,
-  "index.html": 27249,
+  "index.html": 27401,
   "liars-dice/engine.js": 8239,
   "liars-dice/game.js": 24375,
   "liars-dice/index.html": 3454,
@@ -306,9 +306,9 @@
    "like": "agents/"
   },
   "bulls-and-cows/": {
-   "bytes": 260695,
-   "why": "First measure, 2026-12-24",
-   "files": [ "assets/css/base.css", "assets/css/ranking.css", "assets/css/teclado.css", "assets/js/back-guard.js", "assets/js/bulls-and-cows-tabs.js", "assets/js/buzon.js", "assets/js/chat.js", "assets/js/compartir.js", "assets/js/connection.js", "assets/js/cover-dialogs.js", "assets/js/fin.js", "assets/js/firebase-config.js", "assets/js/flags.js", "assets/js/game-manifest.js", "assets/js/games.js", "assets/js/hidden-match.js", "assets/js/how-to-play-facts.js", "assets/js/i18n.js", "assets/js/instalable.js", "assets/js/jugador.js", "assets/js/lab-access.js", "assets/js/llegada.js", "assets/js/manifests/battleship.js", "assets/js/manifests/bulls-and-cows.js", "assets/js/manifests/cup.js", "assets/js/manifests/drift.js", "assets/js/manifests/generala.js", "assets/js/manifests/hangman.js", "assets/js/manifests/labs/fourth-king.js", "assets/js/manifests/labs/julep.js", "assets/js/manifests/liars-dice.js", "assets/js/manifests/photon.js", "assets/js/manifests/timeline.js", "assets/js/manifests/wobbles.js", "assets/js/name-guard.js", "assets/js/offline-cut.js", "assets/js/parametros.js", "assets/js/party-colors.js", "assets/js/play-hours.js", "assets/js/qr.js", "assets/js/ranking.js", "assets/js/records.js", "assets/js/rng.js", "assets/js/room-flow.js", "assets/js/room-state.js", "assets/js/screen-bands.js", "assets/js/session.js", "assets/js/share-templates.js", "assets/js/sound.js", "assets/js/storage-keys.js", "assets/js/teclado.js", "assets/js/time-format.js", "assets/js/transport/cleanup.js", "assets/js/transport/errors.js", "assets/js/transport/local.js", "assets/js/transport/stats.js", "assets/js/uad-days.js", "assets/js/ui.js", "assets/js/uno-al-dia.js", "assets/js/vigia.js", "bulls-and-cows/engine.js", "bulls-and-cows/game.js", "bulls-and-cows/rules.js", "bulls-and-cows/style.css", "cup/clock.js", "cup/code.js", "cup/games/number/engine.js", "cup/games/number/ui.js", "cup/games/semilla.js", "cup/games/solo.js" ]
+   "bytes": 264880,
+   "why": "solo-left-at-stage: stats.js records the stage a solo game is on (trackStage), loaded by every game page",
+   "files": [ "assets/css/base.css", "assets/css/ranking.css", "assets/css/teclado.css", "assets/js/back-guard.js", "assets/js/bulls-and-cows-tabs.js", "assets/js/buzon.js", "assets/js/chat.js", "assets/js/compartir.js", "assets/js/connection.js", "assets/js/cover-dialogs.js", "assets/js/fin.js", "assets/js/firebase-config.js", "assets/js/flags.js", "assets/js/game-manifest.js", "assets/js/games.js", "assets/js/hidden-match.js", "assets/js/how-to-play-facts.js", "assets/js/i18n.js", "assets/js/instalable.js", "assets/js/jugador.js", "assets/js/lab-access.js", "assets/js/llegada.js", "assets/js/manifests/battleship.js", "assets/js/manifests/bulls-and-cows.js", "assets/js/manifests/cup.js", "assets/js/manifests/double-up.js", "assets/js/manifests/drift.js", "assets/js/manifests/generala.js", "assets/js/manifests/hangman.js", "assets/js/manifests/labs/fourth-king.js", "assets/js/manifests/labs/julep.js", "assets/js/manifests/liars-dice.js", "assets/js/manifests/photon.js", "assets/js/manifests/timeline.js", "assets/js/manifests/wobbles.js", "assets/js/name-guard.js", "assets/js/offline-cut.js", "assets/js/page-titles.js", "assets/js/parametros.js", "assets/js/party-colors.js", "assets/js/play-hours.js", "assets/js/qr.js", "assets/js/ranking.js", "assets/js/records.js", "assets/js/rng.js", "assets/js/room-flow.js", "assets/js/room-state.js", "assets/js/screen-bands.js", "assets/js/session.js", "assets/js/share-templates.js", "assets/js/sound.js", "assets/js/storage-keys.js", "assets/js/teclado.js", "assets/js/time-format.js", "assets/js/transport/cleanup.js", "assets/js/transport/errors.js", "assets/js/transport/local.js", "assets/js/transport/stats.js", "assets/js/uad-days.js", "assets/js/ui.js", "assets/js/uno-al-dia.js", "assets/js/vigia.js", "bulls-and-cows/engine.js", "bulls-and-cows/game.js", "bulls-and-cows/rules.js", "bulls-and-cows/style.css", "cup/clock.js", "cup/code.js", "cup/games/number/engine.js", "cup/games/number/ui.js", "cup/games/semilla.js", "cup/games/solo.js" ]
   },
   "croc/": {
    "bytes": 499966,
@@ -341,9 +341,9 @@
    "like": "agents/"
   },
   "generala/": {
-   "bytes": 276047,
-   "why": "First measure, 2026-12-24",
-   "files": [ "assets/css/base.css", "assets/css/ranking.css", "assets/js/azar.js", "assets/js/back-guard.js", "assets/js/buzon.js", "assets/js/chat.js", "assets/js/compartir.js", "assets/js/connection.js", "assets/js/cover-dialogs.js", "assets/js/dado3d.js", "assets/js/daily-points.js", "assets/js/fin.js", "assets/js/firebase-config.js", "assets/js/flags.js", "assets/js/game-icon.js", "assets/js/game-manifest.js", "assets/js/games.js", "assets/js/handoff.js", "assets/js/how-to-play-facts.js", "assets/js/i18n.js", "assets/js/instalable.js", "assets/js/jugador.js", "assets/js/lab-access.js", "assets/js/llegada.js", "assets/js/manifests/battleship.js", "assets/js/manifests/bulls-and-cows.js", "assets/js/manifests/cup.js", "assets/js/manifests/drift.js", "assets/js/manifests/generala.js", "assets/js/manifests/hangman.js", "assets/js/manifests/labs/fourth-king.js", "assets/js/manifests/labs/julep.js", "assets/js/manifests/liars-dice.js", "assets/js/manifests/photon.js", "assets/js/manifests/timeline.js", "assets/js/manifests/wobbles.js", "assets/js/name-guard.js", "assets/js/offline-cut.js", "assets/js/parametros.js", "assets/js/party-colors.js", "assets/js/play-hours.js", "assets/js/qr.js", "assets/js/ranking.js", "assets/js/records.js", "assets/js/rng.js", "assets/js/room-flow.js", "assets/js/room-state.js", "assets/js/screen-bands.js", "assets/js/session.js", "assets/js/share-grid.js", "assets/js/share-templates.js", "assets/js/sound.js", "assets/js/storage-keys.js", "assets/js/time-format.js", "assets/js/transport/cleanup.js", "assets/js/transport/errors.js", "assets/js/transport/local.js", "assets/js/transport/stats.js", "assets/js/uad-days.js", "assets/js/ui.js", "assets/js/uno-al-dia-ui.js", "assets/js/uno-al-dia.js", "assets/js/vigia.js", "cup/clock.js", "cup/games/semilla.js", "cup/games/solo.js", "generala/engine.js", "generala/game.js", "generala/rules.js", "generala/style.css" ]
+   "bytes": 280255,
+   "why": "solo-left-at-stage: stats.js records the stage a solo game is on (trackStage), loaded by every game page",
+   "files": [ "assets/css/base.css", "assets/css/ranking.css", "assets/js/azar.js", "assets/js/back-guard.js", "assets/js/buzon.js", "assets/js/chat.js", "assets/js/compartir.js", "assets/js/connection.js", "assets/js/cover-dialogs.js", "assets/js/dado3d.js", "assets/js/daily-points.js", "assets/js/fin.js", "assets/js/firebase-config.js", "assets/js/flags.js", "assets/js/game-icon.js", "assets/js/game-manifest.js", "assets/js/games.js", "assets/js/handoff.js", "assets/js/how-to-play-facts.js", "assets/js/i18n.js", "assets/js/instalable.js", "assets/js/jugador.js", "assets/js/lab-access.js", "assets/js/llegada.js", "assets/js/manifests/battleship.js", "assets/js/manifests/bulls-and-cows.js", "assets/js/manifests/cup.js", "assets/js/manifests/double-up.js", "assets/js/manifests/drift.js", "assets/js/manifests/generala.js", "assets/js/manifests/hangman.js", "assets/js/manifests/labs/fourth-king.js", "assets/js/manifests/labs/julep.js", "assets/js/manifests/liars-dice.js", "assets/js/manifests/photon.js", "assets/js/manifests/timeline.js", "assets/js/manifests/wobbles.js", "assets/js/name-guard.js", "assets/js/offline-cut.js", "assets/js/page-titles.js", "assets/js/parametros.js", "assets/js/party-colors.js", "assets/js/play-hours.js", "assets/js/qr.js", "assets/js/ranking.js", "assets/js/records.js", "assets/js/rng.js", "assets/js/room-flow.js", "assets/js/room-state.js", "assets/js/screen-bands.js", "assets/js/session.js", "assets/js/share-grid.js", "assets/js/share-templates.js", "assets/js/sound.js", "assets/js/storage-keys.js", "assets/js/time-format.js", "assets/js/transport/cleanup.js", "assets/js/transport/errors.js", "assets/js/transport/local.js", "assets/js/transport/stats.js", "assets/js/uad-days.js", "assets/js/ui.js", "assets/js/uno-al-dia-ui.js", "assets/js/uno-al-dia.js", "assets/js/vigia.js", "cup/clock.js", "cup/games/semilla.js", "cup/games/solo.js", "generala/engine.js", "generala/game.js", "generala/rules.js", "generala/style.css" ]
   },
   "hangman/": {
    "bytes": 294646,
@@ -351,9 +351,9 @@
    "files": [ "assets/css/base.css", "assets/css/ranking.css", "assets/js/azar.js", "assets/js/back-guard.js", "assets/js/buzon.js", "assets/js/chat.js", "assets/js/compartir.js", "assets/js/connection.js", "assets/js/cover-dialogs.js", "assets/js/dado3d.js", "assets/js/daily-points.js", "assets/js/fin.js", "assets/js/firebase-config.js", "assets/js/flags.js", "assets/js/game-icon.js", "assets/js/game-manifest.js", "assets/js/games.js", "assets/js/handoff.js", "assets/js/how-to-play-facts.js", "assets/js/i18n.js", "assets/js/instalable.js", "assets/js/jugador.js", "assets/js/lab-access.js", "assets/js/llegada.js", "assets/js/manifests/battleship.js", "assets/js/manifests/bulls-and-cows.js", "assets/js/manifests/cup.js", "assets/js/manifests/drift.js", "assets/js/manifests/generala.js", "assets/js/manifests/hangman.js", "assets/js/manifests/labs/fourth-king.js", "assets/js/manifests/labs/julep.js", "assets/js/manifests/liars-dice.js", "assets/js/manifests/photon.js", "assets/js/manifests/timeline.js", "assets/js/manifests/wobbles.js", "assets/js/name-guard.js", "assets/js/offline-cut.js", "assets/js/parametros.js", "assets/js/party-colors.js", "assets/js/play-hours.js", "assets/js/qr.js", "assets/js/ranking.js", "assets/js/records.js", "assets/js/rng.js", "assets/js/room-flow.js", "assets/js/room-state.js", "assets/js/screen-bands.js", "assets/js/session.js", "assets/js/share-grid.js", "assets/js/share-templates.js", "assets/js/sound.js", "assets/js/storage-keys.js", "assets/js/time-format.js", "assets/js/transport/cleanup.js", "assets/js/transport/errors.js", "assets/js/transport/local.js", "assets/js/transport/stats.js", "assets/js/uad-days.js", "assets/js/ui.js", "assets/js/uno-al-dia-ui.js", "assets/js/uno-al-dia.js", "assets/js/vigia.js", "cup/games/semilla.js", "hangman/decks/animales.js", "hangman/decks/chile.js", "hangman/decks/cine.js", "hangman/decks/comida.js", "hangman/decks/deportes.js", "hangman/decks/index.js", "hangman/engine.js", "hangman/game.js", "hangman/rules.js", "hangman/style.css" ]
   },
   "home": {
-   "bytes": 242343,
-   "why": "First measure, 2026-12-24",
-   "files": [ "assets/css/base.css", "assets/js/azar.js", "assets/js/back-guard.js", "assets/js/compartir-portada.js", "assets/js/compartir.js", "assets/js/connection.js", "assets/js/controls.js", "assets/js/dado3d.js", "assets/js/daily-points.js", "assets/js/favoritos.js", "assets/js/fin.js", "assets/js/firebase-config.js", "assets/js/flags.js", "assets/js/frases.js", "assets/js/game-icon.js", "assets/js/game-manifest.js", "assets/js/games.js", "assets/js/i18n.js", "assets/js/instalable.js", "assets/js/lab-access.js", "assets/js/llegada.js", "assets/js/manifests/battleship.js", "assets/js/manifests/bulls-and-cows.js", "assets/js/manifests/cup.js", "assets/js/manifests/drift.js", "assets/js/manifests/generala.js", "assets/js/manifests/hangman.js", "assets/js/manifests/labs/fourth-king.js", "assets/js/manifests/labs/julep.js", "assets/js/manifests/liars-dice.js", "assets/js/manifests/photon.js", "assets/js/manifests/timeline.js", "assets/js/manifests/wobbles.js", "assets/js/offline-cut.js", "assets/js/parametros.js", "assets/js/party-colors.js", "assets/js/play-hours.js", "assets/js/records.js", "assets/js/rng.js", "assets/js/screen-bands.js", "assets/js/season.js", "assets/js/share-templates.js", "assets/js/sound.js", "assets/js/time-format.js", "assets/js/transport/cleanup.js", "assets/js/transport/stats.js", "assets/js/ui.js", "assets/js/uno-al-dia-ui.js", "assets/js/uno-al-dia.js", "assets/js/vigia.js", "assets/season/templates.js", "cup/games/semilla.js" ]
+   "bytes": 246680,
+   "why": "solo-left-at-stage: stats.js records the stage a solo game is on (trackStage), loaded by every game page",
+   "files": [ "assets/css/base.css", "assets/js/azar.js", "assets/js/back-guard.js", "assets/js/compartir-portada.js", "assets/js/compartir.js", "assets/js/connection.js", "assets/js/controls.js", "assets/js/dado3d.js", "assets/js/daily-points.js", "assets/js/favoritos.js", "assets/js/fin.js", "assets/js/firebase-config.js", "assets/js/flags.js", "assets/js/frases.js", "assets/js/game-icon.js", "assets/js/game-manifest.js", "assets/js/games.js", "assets/js/i18n.js", "assets/js/instalable.js", "assets/js/lab-access.js", "assets/js/llegada.js", "assets/js/manifests/battleship.js", "assets/js/manifests/bulls-and-cows.js", "assets/js/manifests/cup.js", "assets/js/manifests/double-up.js", "assets/js/manifests/drift.js", "assets/js/manifests/generala.js", "assets/js/manifests/hangman.js", "assets/js/manifests/labs/fourth-king.js", "assets/js/manifests/labs/julep.js", "assets/js/manifests/liars-dice.js", "assets/js/manifests/photon.js", "assets/js/manifests/timeline.js", "assets/js/manifests/wobbles.js", "assets/js/offline-cut.js", "assets/js/page-titles.js", "assets/js/parametros.js", "assets/js/party-colors.js", "assets/js/play-hours.js", "assets/js/records.js", "assets/js/rng.js", "assets/js/screen-bands.js", "assets/js/season.js", "assets/js/share-templates.js", "assets/js/sound.js", "assets/js/time-format.js", "assets/js/transport/cleanup.js", "assets/js/transport/stats.js", "assets/js/ui.js", "assets/js/uno-al-dia-ui.js", "assets/js/uno-al-dia.js", "assets/js/vigia.js", "assets/season/templates.js", "cup/games/semilla.js" ]
   },
   "in-a-flash/": {
    "bytes": 500477,

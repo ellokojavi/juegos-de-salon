@@ -58,6 +58,7 @@ notices: the transport and the usage signals are best-effort and fail silently.
   `left: true`: it is the cancelled room, closed on the spot instead of waiting for it to expire.
   A room with no player signed up can't be deleted.
 - Any other field is rejected.
+- A live solo game (`stats/<env>/days/<day>/live/<id>`) may write `st` after it starts, a whole number 1 to 99: the stage it is on, for the panel's "where they leave" (idea solo-left-at-stage).
 - **Only the owner** (their UID in the rules) can list all of `rooms/` and read `stats/`.
   Nobody else: not even with a room's code can you reach `stats/`.
 

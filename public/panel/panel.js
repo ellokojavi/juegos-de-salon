@@ -52,7 +52,7 @@ import { wireReleasePush } from './release-push.js';
 import { labelProblem, newKey, linkOf, fingerprint, keyRows, ACTIVE_DAYS } from './lab-keys.js';
 import { LAUNCH_DAY, eventTotals, distinct, pulseByDay, pulse, whoRows, accountsByDay, beforeAfter, returns, countedSince, USES, VIAS, COLUMNS } from './profile-report.js';
 import {
-  rangoAnterior, variacion, partidasDominio, finales, embudoSalas, dificultad, versiones, versionesEn, usuarios, cohortes,
+  rangoAnterior, variacion, partidasDominio, finales, embudoSalas, dificultad, abandonosPorEtapa, versiones, versionesEn, usuarios, cohortes,
   senales, SHARES_APP_NOTE, ordenTramos, embudoCopas, aCsv,
 } from './dominios.js';
 import {
@@ -1799,6 +1799,8 @@ function vistaIndividuales(now) {
   const pd = partidasDominio(playerDays(), r).individual, pda = partidasDominio(playerDays(), a).individual;
   const f = finales(playerDays(), r);
   const dif = dificultad(playerDays(), r, now);
+  const etapas = abandonosPorEtapa(playerDays(), r, now);
+  const maxE = Math.max(0, ...etapas.map(g => g.abandonos - g.sinEtapa));
   const term = Object.values(f.porJuego).reduce((k, g) => k + g.finIndividual, 0);
   const ab = dif.reduce((k, g) => k + g.abandonos, 0), emp = dif.reduce((k, g) => k + g.empezadas, 0);
   const juegos = Object.entries(pd.byGame).sort((x, y) => y[1] - x[1]);
@@ -1821,6 +1823,11 @@ function vistaIndividuales(now) {
         cifra: g.empezadas, detail: `score ${q(g.puntaje)} · time ${qT(g.tiempo)} · ${pctTxt(pctDe(g.abandonos, g.empezadas))} abandoned`,
       })), 'Nothing yet.', 'bars')),
       'individuales-dificultad', dif.map(g => ({ juego: g.k, empezadas: g.empezadas, terminadas: g.terminadas, abandonos: g.abandonos, puntaje_p25: g.puntaje[0], puntaje_p50: g.puntaje[1], puntaje_p75: g.puntaje[2], seg_p25: g.tiempo[0], seg_p50: g.tiempo[1], seg_p75: g.tiempo[2] }))),
+    conCsv(bloque('Where they leave', 'Games played in stages: abandons by the stage reached; time = median minutes before leaving.',
+      lista(etapas.map(g => bar(gameLabel(g.game), g.etapas.map((x, i) => seg(i % 2 ? 'rgba(255,255,255,0.45)' : C_SIN_RED, x.n)), maxE, {
+        cifra: g.abandonos - g.sinEtapa, detail: `${g.etapas.map(x => `stage ${x.st}: ${x.n} (${x.min} min)`).join(' · ')}${g.sinEtapa ? ` · ${g.sinEtapa} before the signal` : ''}`,
+      })), 'Nothing yet: recorded since the stage signal landed.', 'bars')),
+      'individuales-etapas', etapas.flatMap(g => g.etapas.map(x => ({ juego: g.game, etapa: x.st, abandonos: x.n, minutos_p50: x.min })))),
     conCsv(bloque('Games by game', null, lista(juegos.map(([id, v]) => bar(gameLabel(id), [seg(C_SIN_RED, v)], maxJ, { href: ir('juego', [id]) })), 'Nothing yet.', 'bars')),
       'individuales-juegos', juegos.map(([id, v]) => ({ juego: id, partidas: v }))),
     franja('tend'),

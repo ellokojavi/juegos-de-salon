@@ -214,6 +214,7 @@ export function mount(raiz, ctx) {
 
   function tablero() {
     finArrastre();
+    ctx.etapa?.(S.k + 1);
     const nivel = boards[S.k].nivel;
     const t = boards[S.k];
     const p = partida = E.nuevaPartida(t);
