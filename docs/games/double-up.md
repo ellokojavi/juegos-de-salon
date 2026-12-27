@@ -1,4 +1,4 @@
-# 🔢 Doblete (launches 2027-01-01, 9:00 Pacific)
+# 🔢 Doblete (launched 2026-12-27, 7:11 Pacific)
 
 A sliding-tile number puzzle for one player, **inspired by [2048](https://play2048.co/), by Gabriele Cirulli**:
 the cover says so with its link, and so do its launch splash's last screen and its card in /labs/ (the owner, 2026-12-18 and 25). The owner showed the
@@ -18,8 +18,9 @@ shows the game (DESIGN.md rule 9), its link card included; 🔢 stands in for it
   launch, carries the 🚀 switch and moves to La Bodega with the flag. Id `double-up` in the usage signal and in
   `localStorage` (`juegos-de-salon:double-up:session`, `…:record-solo`, which keeps the best score (`best`), the highest tile ever made on the phone (`tile`), the day's last finished board (`day`) and the tiles of the last seven (`days`)). Its facts are in `game.json`.
 - **For whom:** one player. In es, en and pt.
-- **Status:** prepared on 2026-12-25 (the owner: «que se incorpore completamente … y con un switch lanzarlo»); **it
-  launches on 2027-01-01 at 9:00 Pacific** (17:00 UTC; the owner's hour, given on 2026-12-26). One flag, `double-up`, opens it everywhere at once: the home page with ✨ Nuevo, the
+- **Status:** prepared on 2026-12-25 (the owner: «que se incorpore completamente … y con un switch lanzarlo»); **launched
+  on 2026-12-27 at 7:11 Pacific** (15:11 UTC; the owner had named 2027-01-01 and brought it forward: «ahora, no el 1 de enero»), by `launch.yml`
+  dispatched from the session. One flag, `double-up`, opens it everywhere at once: the home page with ✨ Nuevo, the
   search and the filters (Lógica), the first-visit welcome, «Otro juego», Rankings, La Copa's 🎲 and list, and Duels. See
   «The launch» below.
 
@@ -112,9 +113,8 @@ it, so in a cup day and in Uno al día a reload goes on where it was (a practice
   `marketing/splash/campaigns/doblete-ya/`): made, on from the launch; `requires: ['double-up']`, so it cannot show before the game. It sounds from the start (the owner, 2026-12-26):
   where the browser refuses sound before a touch, it comes with the first merge, the player's own: two 2s pull at each other and
   a hand drags one over, with no word asking for it; left alone they merge by themselves after 4.6 s (a touch, or ← → Enter Space on a keyboard, makes them merge at once).
-- **The hour** (the owner, 2026-12-26): 2027-01-01, 9:00 Pacific, `NOT_BEFORE` 2027-01-01T17:00:00Z; the splash first in the queue for a
-  week, `UNTIL` 2027-01-08T17:00:00Z; it turns off Fotón's `photon-ya`. ✨ Nuevo starts with the flag (D-556). If it slips past
-  2027-01-20, move `nuevoDesde` and `unoAlDia.desde` in `game.json` first: Uno al día deals it on 2027-01-21 launched or not.
+- **The splash runs for a week**, until 2027-01-03T16:00:00Z (8:00 Pacific), after the New Year cup's while that one is on; Fotón's `photon-ya` was
+  turned off. ✨ Nuevo runs ten days from the launch (D-556).
 - **The lab's scores** are in the table `double-up_checkpoints2`, the one that launches; they stay (the owner, 2026-12-26).
 
 ## Flujo

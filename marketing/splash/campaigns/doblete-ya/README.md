@@ -10,7 +10,7 @@ the home page with the game's tiles and engine. The page behind is held still (`
 | Points | ⏱️ Partes con **60 jugadas** · 🚀 Llegar a 64, 128… **te da más jugadas** · 📅 Cada día un tablero, **igual para todos** (es, en, pt). Hidden on a phone under 700 px tall, so the board keeps its room |
 | Sound | the game's own notes, one per tile, higher as it doubles, and its thud from 512 (the owner: with sound); **from the start** (the owner, 2026-12-26): at once where the browser allows it, else from that first merge, as the finger lifts; silent only when muted or when nobody touches |
 | Length | about 18 s to the buttons |
-| When | **a week from the launch** (the owner, 2026-12-26): 2027-01-01 to 2027-01-08, 9:00 Pacific, its `until` in Firebase `splash/doblete-ya`, set by the launch |
+| When | **a week from the launch** (the owner, 2026-12-26): 2026-12-27, 7:11 Pacific, to 2027-01-03, 8:00 Pacific, its `until` in Firebase `splash/doblete-ya`, set by the launch |
 | Waits for | `requires: ['double-up']`: unseen until flags/double-up is on for the visitor (D-517) |
 | Seen | shown, it counts as seen however it is left (it needs no clip, so it never waits for one) |
 | Preview | `/?splash=doblete-ya`; `/?splash=doblete-ya&paused` (the panel's) shows the last screen at once |
