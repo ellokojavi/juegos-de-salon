@@ -357,7 +357,7 @@ export const isoDay = d => new Date(d * DAY).toISOString().slice(0, 10);
 /** The WBR's highlights from its trend: what moved and what was played most. */
 export function highlights(t) {
   const out = [];
-  const k = t.cerrada || 0, [fin] = t.metricas;
+  const k = t.cerrada || 0, fin = t.metricas.find(m => m.nombre === 'Games finished');
   if (fin && fin.cambio !== null && fin.cambio !== 0) out.push(`Games finished ${fin.cambio > 0 ? 'rose' : 'fell'} ${Math.abs(fin.cambio)}% (${fin.valores[k].toLocaleString('en-US')} vs. ${fin.valores[k + 1].toLocaleString('en-US')}).`);
   const [uno, dos] = t.juegos;
   if (uno) out.push(`Most finished: ${uno.juego} (${uno.valores[k]} games finished)${dos ? `, then ${dos.juego} (${dos.valores[k]})` : ''}.`);

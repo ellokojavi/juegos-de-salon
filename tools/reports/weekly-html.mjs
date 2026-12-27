@@ -46,7 +46,7 @@ const FREC = { f1: '1 of 28 days', 'f2-3': '2–3 days', 'f4-7': '4–7 days', '
 /** Three or four lines a person reads first: what moved the most and what to look at. */
 export function destacados(r) {
   const out = [];
-  const [norte] = r.titular;
+  const norte = r.titular.find(f => /^Games finished/.test(f.nombre));
   if (norte.cambio !== null && norte.cambio !== 0) out.push(`Games finished ${norte.cambio > 0 ? 'rose' : 'fell'} ${Math.abs(norte.cambio)}% (${num(norte.ahora)} vs. ${num(norte.antes)}).`);
   // Every public game together (group, solo, La Copa), not the group ranking first
   const [uno, dos] = r.tendencia?.juegos || [];

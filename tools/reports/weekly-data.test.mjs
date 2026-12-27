@@ -1,7 +1,7 @@
 // The weekly report's numbers (D-352): node tools/reports/weekly-data.test.mjs
 import assert from 'node:assert/strict';
 import { semanaCerrada, diaSemana, fechaDia, versionesDeLaSemana, semana, nombreJuego, mensajeEn, tendencia, baseGame } from './weekly-data.mjs';
-import { htmlDelInforme } from './weekly-html.mjs';
+import { htmlDelInforme, destacados } from './weekly-html.mjs';
 
 const DAY = 864e5;
 let n = 0;
@@ -194,6 +194,7 @@ test('the WBR adds up: the games table is the headline, the Grand Final and reti
   const t = tendencia({ days, torneos }, w), fin = t.metricas.find(m => m.nombre === 'Games finished');
   assert.equal(fin.valores[0], 5);
   assert.deepEqual(t.totales.valores, fin.valores);
+  assert.match(destacados(semana({ days: { ...days, [w.from - 7]: { local: { zip: { solo: { 1: 1 } } }, fin: { zip: { solo: 1 } } } }, torneos }, Date.parse('2026-11-15T12:00:00Z')))[0], /Games finished rose 400% \(5 vs\. 1\)/, 'the email\'s first line reads games, not the row that goes first');
 });
 
 test('browsers and visits are not compared across the day robots left Live (D-649), people who played are', () => {

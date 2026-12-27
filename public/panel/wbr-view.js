@@ -13,7 +13,8 @@ const svgEl = (tag, attrs = {}) => { const n = document.createElementNS(SVG_NS, 
 
 /** WBR chart A: games finished, the weeks on one scale and the months on theirs; a partial one dashed. */
 function weeksChart(t) {
-  const fin = t.metricas[0], k = t.cerrada;
+  // By its name, never its place: another row went first (D-649) and this chart drew people as games
+  const fin = t.metricas.find(m => m.nombre === 'Games finished'), k = t.cerrada;
   const grupo = (clase, titulo, idx) => {
     const max = Math.max(1, ...idx.map(i => fin.valores[i] || 0));
     return el('div', { class: `wbr-barras ${clase}` },

@@ -30,11 +30,15 @@ for (const width of [900, 390, 320]) {
   await sleep(300);
   const v = JSON.parse(await b.evaluate(`JSON.stringify({
     title: document.title, highlights: document.querySelectorAll('.wbr-destacados li').length, tables: document.querySelectorAll('table.wbr').length, charts: document.querySelectorAll('.wbr-grafico').length,
+    bars: [...document.querySelectorAll('.wbr-barra-cifra')].map(x => x.textContent).join(' '),
     shares: [...document.querySelectorAll('table.wbr th')].filter(x => /^Top \\d+ share$/.test(x.textContent)).length,
     text: document.getElementById('vista').innerText, overflow: document.documentElement.scrollWidth - innerWidth })`));
   const bad = v.text.split('\n').find(l => BROKEN.test(l));
   ok(/^WBR · Nov 8 – Nov 14, 2026/.test(v.title), `${width} px: the tab names the week (${v.title})`);
   ok(v.tables === 3 && v.charts === 2 && v.shares === 4, `${width} px: three tables, two charts, four share rows (${v.tables}, ${v.charts}, ${v.shares})`);
+  // Six weeks and three months, oldest first: the chart is the Games finished row, whatever row goes first
+  const fin = snap.t.metricas.find(m => m.nombre === 'Games finished').valores.map(x => x.toLocaleString('en-US')), bars = [...fin.slice(0, 6).reverse(), ...fin.slice(6).reverse()].join(' ');
+  ok(v.bars === bars, `${width} px: the bars are the games finished (${v.bars})`);
   ok(v.highlights === snap.destacados.length && v.highlights > 0, `${width} px: the week's highlights (${v.highlights})`);
   ok(!bad, `${width} px: no broken value${bad ? ` ("${bad.trim().slice(0, 80)}")` : ''}`);
   ok(v.overflow <= 1, `${width} px: fits the width${v.overflow > 1 ? ` (${v.overflow} px too wide)` : ''}`);
