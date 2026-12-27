@@ -143,8 +143,8 @@ void main() {
   vFog = clamp((distance(w.xyz, uEye) - uFog.x) / (uFog.y - uFog.x), 0.0, 1.0) * uFogK;
   gl_Position = uVP * w;
 }`;
-/** The grain's noise, for realism.js too. */
-export const NOISE = `// (no sin: a phone's GPU takes sin of a large number roughly, and the grain went flat and dark where the
+/** The grain's noise. */
+const NOISE = `// (no sin: a phone's GPU takes sin of a large number roughly, and the grain went flat and dark where the
 // world's coordinates were large, the left half of the road at the start, x < 0, on a tester's phone,
 // 2026-12-02. The lattice wraps every 289 cells, so the hash only ever sees small numbers, seamlessly)
 float hash(vec2 p) {

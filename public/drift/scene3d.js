@@ -815,7 +815,7 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
   if (!base) return null;
   // (a phone whose shaders do not build plays with the plain light)
   try { R = real ? real.realistic(base, canvas) : base; } catch (_) { real = null; R = base; }
-  let rush = 0;
+  let rush = 0, tierNow = null;
   let W = 0, H = 0, dpr = 1, lastNow = 0;
   // One name label per ghost (the rivals race three: rivals.js)
   const labels = [], labelAt = i => (labels[i] ||= ghostLabel(canvas));
@@ -842,7 +842,8 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
   function resize() {
     // (its laid-out size, not its box on the screen: a race drawn on its side, orient.js, has them swapped)
     const r = canvas.getBoundingClientRect();
-    dpr = Math.min(MAX_DPR, globalThis.devicePixelRatio || 1);
+    dpr = Math.min(real ? real.TIERS[pace.tier].scale : MAX_DPR, globalThis.devicePixelRatio || 1);
+    tierNow = pace?.tier;
     W = Math.max(1, canvas.clientWidth || r.width); H = Math.max(1, canvas.clientHeight || r.height);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
   }
@@ -956,6 +957,7 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     const dt = Math.min(0.1, lastNow ? (now - lastNow) / 1000 : 0);
     // (how the phone keeps up says how much of the realistic light it gets: realism.js)
     const style = real && real.TIERS[g.mode === 'play' && lastNow ? pace.frame(now - lastNow) : pace.tier];
+    if (real && pace.tier !== tierNow) resize();
     lastNow = now;
     // The hour by the player's clock (daylight.js), read at each new race; the 🔧 panel can pick one to look at
     if (g !== lastG) hour = HOURS[viewOpts.hour] ? viewOpts.hour : hourOf();
@@ -1181,22 +1183,25 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     rush += ((g.boost > 0 && g.mode === 'play' && !quiet() ? Math.min(1, Math.max(0, (car.speed - 22) / 30)) : 0) - rush) * (1 - Math.exp(-dt / 0.15));
     R.begin({ vp, eye, sun, fog: sky.fog, fogColour: low, skyTop, horizon: 0.1, ambient, look: style, light, view, proj, time: now / 1000, wet: WX.wet, hide: WX.hide, post: !!light?.dusk || g.boost > 0 || rush > 0.02 });
     // The far backdrop round the camera, on the ground's height here: unfogged, then the world over it
-    if (back) {
-      mat4.pose(back.m, eye[0], eye[1], cam.z);
-      R.draw(back.solid, { m: back.m, fog: WX.hide });
+    const mountains = () => R.draw(back.solid, { m: back.m, fog: WX.hide }), sheer = () => {
       R.draw(back.glow, { m: back.m, fog: WX.hide, lit: 0, glow: !!light?.night });
       R.draw(back.haze, { m: back.m, fog: WX.hide, lit: 0.6, depth: false });
       if (!style?.clouds) R.draw(back.clouds, { m: back.m, fog: WX.hide, lit: 0.6, depth: false });
-      R.clearDepth();
-    }
+    };
+    if (back) mat4.pose(back.m, eye[0], eye[1], cam.z);
+    if (back && !real) { mountains(); sheer(); R.clearDepth(); }
     // The chunks near the camera and not behind it
-    const reach = sky.fog[1] + CHUNK * 0.75;
+    const reach = sky.fog[1] + CHUNK * 0.75, seen = [];
     for (const ch of world.chunks) {
       const dx = ch.x - eye[0], dy = ch.y - eye[1], d = Math.hypot(dx, dy);
       if (d > reach) continue;
       if (d > CHUNK && (dx * ca + dy * sa) / d < -0.3) continue;
-      R.draw(ch.buf, { grain: 1, shine: WX.wet });
+      seen.push([d, ch]);
     }
+    // (the realistic light's pixels cost more: near to far, so what is hidden is never lit, and the backdrop last)
+    if (real) seen.sort((a, b) => a[0] - b[0]);
+    for (const [, ch] of seen) R.draw(ch.buf, { grain: 1, shine: WX.wet });
+    if (real) R.behind(() => back && mountains(), () => back && sheer());
     // The island's highway: its cars going both ways, each one near enough to be seen (highway.js)
     if (world.highway) {
       if (!trafficBufs) trafficBufs = TRAFFIC.paints.map((_, v) => { const lights = new Mesh(); return { body: R.buffer(trafficMesh(new Mesh(), v, lights)), lights: R.buffer(lights) }; });
@@ -1524,5 +1529,5 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     const nx = (vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / w, ny = (vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / w;
     return { x: (nx + 1) / 2 * W, y: (1 - ny) / 2 * H };
   }
-  return { draw, resize, dispose, carAt, kind: '3d', real: !!real, stats: () => ({ real: real ? { tier: pace.tier, post: R.posting(), rush } : null, guests: guests.list.map(q => ({ kind: q.kind, s: q.s, on: !!q.plan && !q.gone, gone: q.gone })), weather, hour, backdrop: back ? { peaks: back.peaks, volcano: !!back.volcano, solid: back.solid?.count || 0, glow: back.glow?.count || 0, haze: back.haze?.count || 0 } : null, chunks: world?.chunks.length || 0, flashes: crowd.flashes.length, smoke: crowd.smoke.length, banners: world?.banners.length || 0, dirt: !!world?.dirt, fans: world ? world.fans.filter(f => crowd.shown(f)).length : 0, ducking: world ? world.fans.filter(f => crowd.state(f) === 'duck').length : 0 }), camAngle: () => cam.a };
+  return { draw, resize, dispose, carAt, kind: '3d', real: !!real, stats: () => ({ real: real ? { tier: pace.tier, fps: pace.fps, scale: dpr, post: R.posting(), rush } : null, guests: guests.list.map(q => ({ kind: q.kind, s: q.s, on: !!q.plan && !q.gone, gone: q.gone })), weather, hour, backdrop: back ? { peaks: back.peaks, volcano: !!back.volcano, solid: back.solid?.count || 0, glow: back.glow?.count || 0, haze: back.haze?.count || 0 } : null, chunks: world?.chunks.length || 0, flashes: crowd.flashes.length, smoke: crowd.smoke.length, banners: world?.banners.length || 0, dirt: !!world?.dirt, fans: world ? world.fans.filter(f => crowd.shown(f)).length : 0, ducking: world ? world.fans.filter(f => crowd.state(f) === 'duck').length : 0 }), camAngle: () => cam.a };
 }
