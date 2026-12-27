@@ -28,7 +28,14 @@ for (const [lang, width, height] of [['es', 390, 844], ['en', 320, 568], ['pt', 
     await b.shot(`1-home-${lang}`);
     await go('/?welcome&invite=demo', 2500);
     ok(await b.until(`!!document.querySelector('.vitrina--directa #open-cup-invite')`, 8000), `${lang}: the first-visit welcome has its line`);
-    ok(await b.evaluate(`(() => { const r = document.querySelector('.vitrina--directa #open-cup-invite').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1; })()`), `${lang}: and still fits the screen`);
+    await sleep(500);
+    // On every phone, with ✨ Nuevos in the filters (a third line) and this button: the clip gives the height that is missing
+    // (the last button ended 53 px off a 390 × 844 screen the day Doblete launched, 2026-12-27)
+    for (const [ww, hh] of lang === 'es' ? [[390, 802], [390, 884], [412, 915], [360, 740], [390, 844]] : [[width, height]]) {
+      if (lang === 'es') await b.resize(ww, hh);
+      const spare = await b.evaluate(`(() => { const v = document.querySelector('.vitrina--directa'), r = document.querySelector('#open-cup-invite').getBoundingClientRect(), p = v.querySelector('.vitrina-carta.activa .vitrina-pantalla, .vitrina-pantalla').getBoundingClientRect(); return v.getBoundingClientRect().top >= 0 && p.height >= 70 ? Math.round(innerHeight - r.bottom) : -999; })()`);
+      ok(spare >= 8, `${lang}: and still fits a ${ww} × ${hh} screen, its clip in sight (${spare} px to spare)`);
+    }
     await b.shot(`3-welcome-${lang}`);
     await go('/queens/?invite=demo', 2000);
     await b.until(`!!document.getElementById('btn-empezar')`, 8000);

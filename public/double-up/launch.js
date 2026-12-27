@@ -3,29 +3,28 @@
  * holds the page still and keeps the counts). It counts every tile of the game from 2 to 2048, each one bigger
  * than the last, until 2048 is the whole screen:
  *
- *   0. only where the browser refuses sound before a touch: the first 2 drops alone with «🔊 Toca para empezar», and the tap that
- *      starts the sequence lets it sound from there (the owner, 2026-12-26); untouched, it starts by itself after T.gate, silent;
- *   1. «Nuevo desafío: junta dos iguales…»: two 2s drop onto the page and clap into a 4, «…para que valgan el doble.»;
+ *   1. «Nuevo desafío: junta dos iguales…»: two 2s drop onto the page and pull at each other while a hand drags one towards
+ *      the other: no word asks for it (the owner, 2026-12-26). The player's finger moves the tile and they clap into a 4, «…para que
+ *      valgan el doble.»; any touch does, and left alone for T.ask they clap by themselves;
  *   2. equal tiles fly in from every side, faster each time, up to 128, and the page trembles with each hit;
  *   3. the screen is the board: sixteen 128s (16 × 128 = 2048) turn over it, and three swipes make 256, 512 and 1024;
  *   4. the last swipe is the player's («Desliza para juntarlas»): either way, a tap too, or by itself after T.tip;
  *   5. 2048 fills the screen and shrinks into its cell of the game's real board, which plays itself (the game's own
  *      engine) behind «Nuevo juego: Doblete», the tagline, three points, Play, Not now and the credit to 2048.
  *
- * ✕ is there from the first frame. Sound is the game's own (SFX), from the first beat (beat 0), and never when
- * muted. Reduced motion, and `still` (the panel's preview): the last screen at once.
+ * ✕ is there from the first frame. Sound is the game's own (SFX), where the browser allows it, or from that first
+ * touch: a phone grants it as the finger lifts, so the clap waits for that (T.press at most). Never when muted. Reduced motion, and `still` (the panel's preview): the last screen at once.
  * The numbers are sized from how wide a digit really draws: a phone set to bigger text drew them out of their tiles.
  */
 import * as E from './engine.js';
 import { LOCALES, ORIGINAL } from './rules.js';
 import { UI } from '../assets/js/splash-launch.js';
-import { SFX, audible, isMuted } from '../assets/js/sound.js';
+import { SFX, audible } from '../assets/js/sound.js';
 import { vibrate } from '../assets/js/ui.js';
 
 /** The beats, in ms. */
-export const T = { gate: 5000, drop: 420, pair: 1500, clap: 200, teach: 1400, snow: 520, snowEnd: 200, hold: 520, wave: 700, look: 480, slide: 170, step: 620, tip: 2200, big: 1250, shrink: 720, move: 850 };
+export const T = { drop: 420, ask: 4600, press: 700, clap: 200, teach: 1400, snow: 520, snowEnd: 200, hold: 520, wave: 700, look: 480, slide: 170, step: 620, tip: 2200, big: 1250, shrink: 720, move: 850 };
 export const TEXT = {
-  gate: { es: 'Toca para empezar', en: 'Tap to start', pt: 'Toque para começar' },
   two: { es: 'Nuevo desafío: junta dos iguales…', en: 'New challenge: match two tiles…', pt: 'Novo desafio: junte duas iguais…' },
   one: { es: '…para que valgan el doble.', en: '…to double their value.', pt: '…para que valham o dobro.' },
   fresh: { es: 'Nuevo juego:', en: 'New game:', pt: 'Novo jogo:' },
@@ -120,48 +119,77 @@ export function showLaunch({ page = document, lang = 'es', href = './', still = 
 
   const drop = (n, r) => n.animate([{ transform: `translateY(${-r.y - r.w * 1.3}px) rotate(-16deg)`, easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: 'scale(1.18,.8) translateY(8%)', offset: .62, easing: 'ease-out' }, { transform: 'translateY(-14%) scale(.95,1.06)', offset: .8, easing: 'ease-in' }, { transform: 'none' }], { duration: T.drop / .62, fill: 'backwards' });
 
-  /* ---- 0. the tap that lets it sound ---- */
-  /** Where sound is refused: a 2 in the middle until a tap (or T.gate); → that tile, slid to its place in the pair, or null when nothing was needed. */
-  async function gate(middle, place2) {
-    if (audible() || isMuted()) return null;
-    const n = tile(2, middle), ask = mk('button', 'dl-gate', `🔊 ${TEXT.gate[lang]}`);
-    ask.type = 'button'; ask.style.top = `${middle.y + middle.h + 28}px`;
-    layer.append(ask); drop(n, middle);
-    setTimeout(() => ask.classList.add('on'), T.drop);
-    const tapped = await new Promise(res => {
-      const done = how => { clearTimeout(auto); layer.removeEventListener('click', tap); document.removeEventListener('keydown', key); if (!dead) res(how); };
-      const tap = e => { if (!x.contains(e.target)) done(true); };
-      const key = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); done(true); } };
-      const auto = setTimeout(() => done(false), T.gate);
-      layer.addEventListener('click', tap); document.addEventListener('keydown', key);
+  /* ---- 0. the first merge, the player's ---- */
+  /**
+   * Two 2s side by side that want to meet: a hand drags the left one over and they lean in, again and again, until a finger
+   * takes over (the tile it pushes follows it, and trembles against the other once they touch) or T.ask goes by.
+   * → once they have clapped together in the middle.
+   */
+  async function firstMerge([a, b], s) {
+    const free = s * .36, reach = s * .44;   // the room between them; how far a finger can press one into the other
+    const hand = mk('div', 'dl-hand', '👆');
+    hand.style.cssText = `left:${parseFloat(a.style.getPropertyValue('--x')) + s * .32}px;top:${parseFloat(a.style.getPropertyValue('--y')) + s * .68}px;font-size:${s * .5}px`;
+    layer.append(hand);
+    const beat = { duration: 1500, iterations: Infinity, easing: 'ease-in-out' };
+    const idle = [
+      a.animate([{ transform: 'none' }, { transform: 'translateX(-5%)', offset: .14 }, { transform: `translateX(${free * .82}px) scale(1.03)`, offset: .46 }, { transform: `translateX(${free * .82}px) scale(1.03)`, offset: .58 }, { transform: 'none', offset: .8 }, { transform: 'none' }], beat),
+      b.animate([{ transform: 'none', offset: 0 }, { transform: 'none', offset: .3 }, { transform: 'translateX(-9%) rotate(-3deg)', offset: .48 }, { transform: 'translateX(-9%) rotate(3deg)', offset: .54 }, { transform: 'translateX(-9%) rotate(-2deg)', offset: .6 }, { transform: 'none', offset: .8 }, { transform: 'none', offset: 1 }], beat),
+      hand.animate([{ opacity: 0, transform: 'translateY(30%)' }, { opacity: 1, transform: 'translate(0, 0) scale(.92)', offset: .14 }, { opacity: 1, transform: `translateX(${free * .82}px) scale(.92)`, offset: .46 }, { opacity: 1, transform: `translateX(${free * .82}px) scale(.92)`, offset: .58 }, { opacity: 0, transform: `translateX(${free * .82}px) translateY(20%)`, offset: .72 }, { opacity: 0, transform: 'translateY(30%)' }], beat),
+    ];
+    const rest = () => { idle.forEach(i => i.cancel()); hand.remove(); };
+    const [, cy] = mid(R0(a)), cx = vw / 2;
+    const touched = await new Promise(res => {
+      let p = null, met = 0, hold = 0;
+      const done = how => {
+        clearTimeout(auto); clearTimeout(hold);
+        for (const [ev, fn] of on) layer.removeEventListener(ev, fn);
+        document.removeEventListener('keydown', key);
+        if (!dead) res(how);
+      };
+      const down = e => { if (x.contains(e.target)) return; p = e.clientX; clearTimeout(auto); rest(); };
+      const move = e => {
+        if (p === null) return;
+        const dx = e.clientX - p, n = dx < 0 ? b : a, o = n === a ? b : a, d = Math.min(Math.abs(dx), reach), pressing = d >= free;
+        n.style.transform = `translateX(${Math.sign(dx) * d}px)`; o.style.transform = pressing ? `translateX(${Math.sign(dx) * (d - free)}px)` : '';
+        if (!pressing || met) return;
+        // They touch: a tremble and sparks; the clap comes as the finger lifts, when a phone lets the page sound
+        met = 1; buzz([12, 30, 12]);
+        burst(cx + Math.sign(dx) * free / 2, cy, [COL[2], COL[4], '#fff'], 10, 200, 4);
+        for (const t of [a, b]) t.animate([{ rotate: '0deg' }, { rotate: '2deg' }, { rotate: '-2deg' }, { rotate: '0deg' }], { duration: 110, iterations: Infinity });
+        if (audible()) return done(true);
+        hold = setTimeout(() => done(true), T.press);
+      };
+      const up = () => { if (p !== null) done(true); };
+      const key = e => { if (['ArrowLeft', 'ArrowRight', 'Enter', ' '].includes(e.key)) { e.preventDefault(); rest(); done(true); } };
+      const on = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up]];
+      const auto = setTimeout(() => { rest(); done(false); }, T.ask);
+      for (const [ev, fn] of on) layer.addEventListener(ev, fn);
+      document.addEventListener('keydown', key);
     });
-    ask.remove(); layer.focus({ preventScroll: true });
-    // The browser wakes its audio a moment after the tap: the first note waits for it, half a second at most
-    for (let k = 0; tapped && k < 10 && !audible(); k++) await wait(50);
-    setRect(n, place2, 2);
-    n.animate([{ transform: `translateX(${middle.x - place2.x}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3,0,.2,1)' });
-    note(0); buzz(15);
-    return n;
+    // The browser wakes its audio a moment after the touch: the clap waits for it, a third of a second at most
+    for (let k = 0; touched && k < 10 && !audible(); k++) await wait(30);
+    // From where the finger left them, or leaning away first when they go by themselves; `to`: the middle
+    await Promise.all([a, b].map((n, i) => {
+      const dir = i ? -1 : 1, now = n.style.transform || 'none', to = { transform: `translateX(${dir * 68}%)` };
+      return n.animate(touched ? [{ transform: now, easing: 'ease-in' }, to] : [{ transform: 'none' }, { transform: `translateX(${dir * -16}%) rotate(${dir * -5}deg)`, offset: .55, easing: 'ease-in' }, to], { duration: touched ? T.clap * .7 : T.clap * 2, fill: 'forwards' }).finished;
+    }));
   }
+  const R0 = n => { const v = k => parseFloat(n.style.getPropertyValue(k)); return { x: v('--x'), y: v('--y'), w: v('--w'), h: v('--h') }; };
 
   /* ---- 1. two 2s, then the snowball ---- */
   async function snowball() {
     const m = Math.min(vw, vh, 620), sq = s => ({ x: vw / 2 - s / 2, y: vh * .47 - s / 2, w: s, h: s });
     const s0 = m * .25, L2 = { ...sq(s0), x: vw / 2 - s0 * 1.18 }, R2 = { ...sq(s0), x: vw / 2 + s0 * .18 };
     dim(.35);
-    const pair = [], held = await gate(sq(s0), L2);
-    if (held) pair.push(held);
-    say(TEXT.two[lang]);
-    for (const r of held ? [R2] : [L2, R2]) {
+    const pair = []; say(TEXT.two[lang]);
+    for (const r of [L2, R2]) {
       const n = tile(2, r); pair.push(n);
       drop(n, r);
       setTimeout(() => { if (dead) return; const [cx] = mid(r); burst(cx, r.y + s0, [COL[2], '#fff'], 8, 190, 4); slam(4); note(0); buzz(15); }, T.drop);
       await wait(T.drop * .95);
     }
-    await wait(T.pair);
-    // they lean away, then clap
-    const clap = pair.map((n, i) => n.animate([{ transform: 'none' }, { transform: `translateX(${i ? 16 : -16}%) rotate(${i ? 5 : -5}deg)`, offset: .55, easing: 'ease-in' }, { transform: `translateX(${i ? -50 : 50}%)` }], { duration: T.clap * 2, fill: 'forwards' }).finished);
-    await Promise.all(clap); if (dead) return;
+    await wait(T.drop * .7);
+    await firstMerge(pair, s0); if (dead) return;
     pair.forEach(n => n.remove());
     const size = k => m * (.27 + .045 * k);
     let v = 4, r = sq(size(0)), core = tile(v, r);

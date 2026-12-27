@@ -39,6 +39,12 @@ export const undecided = (ids, snap, hold) => ids.filter(id => !snap[id] && !hol
 export const staleLab = (snap, hold) => Object.keys(hold).filter(id => hold[id]?.state === 'lab' && snap[id]);
 /** Held off in the tests while on for all in production: the scripts test a site no player sees (PR 2315). */
 export const staleOff = (snap, hold) => Object.keys(hold).filter(id => hold[id]?.state === 'off' && snap[id]?.state === 'all').sort();
+/**
+ * The held rows a refresh drops: the 'lab' rows the snapshot now knows, and the 'off' rows of a flag just
+ * launched for all that are not already owed in docs/flags-held-debt.json. flags-snapshot.test.mjs fails on
+ * both, so a refresh that left them made its own PR red until someone dropped them by hand (#2037, #2435).
+ */
+export const toDrop = (snap, hold, owed = []) => [...new Set([...staleLab(snap, hold), ...staleOff(snap, hold).filter(id => !owed.includes(id))])].sort();
 /** What changed: [{ id, from, to }]. */
 export const diff = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()
   .filter(id => a[id]?.state !== b[id]?.state).map(id => ({ id, from: a[id]?.state ?? '-', to: b[id]?.state ?? '-' }));
@@ -51,9 +57,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (cmd === 'refresh') {
     writeFileSync(FILE, JSON.stringify(live, null, 2) + '\n');
     console.log(changes.length ? changes.map(c => `${c.id}: ${c.from} → ${c.to}`).join('\n') : 'unchanged');
-    // A flag held at 'lab' only until Firebase knew it: now the snapshot says its state
-    const hold = held(), stale = staleLab(live, hold);
-    if (stale.length) { for (const id of stale) delete hold[id]; writeFileSync(HELD, JSON.stringify(hold, null, 2) + '\n'); console.log(`flags-held.json: dropped the 'lab' rows of ${stale.join(', ')}`); }
+    // A flag held at 'lab' only until Firebase knew it, or held 'off' and now launched for all: the snapshot says its state
+    const owed = JSON.parse(readFileSync(new URL('../../docs/flags-held-debt.json', import.meta.url), 'utf8')).entries;
+    const hold = held(), stale = toDrop(live, hold, owed);
+    if (stale.length) {
+      const off = stale.filter(id => hold[id]?.state === 'off');
+      for (const id of stale) delete hold[id];
+      writeFileSync(HELD, JSON.stringify(hold, null, 2) + '\n');
+      console.log(`flags-held.json: dropped the rows of ${stale.join(', ')}`);
+      if (off.length) console.log(`  ${off.join(', ')} were held off and are on for all now: run the end-to-end scripts that open them and fix any that assumed them off, in this PR`);
+    }
     // A flag just launched joins the gates to remove once its 30 days are up (D-651)
     const { sync } = await import('./flag-gates.mjs');
     console.log(`flag-gates-debt.json: ${Object.keys(sync(raw).launched).length} launched with a gate`);

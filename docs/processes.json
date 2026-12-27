@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "45941f164c0567f670d3eb1044cd972dcc8783d8",
+  "checkedUpTo": "32734b727b7c08fa6d619f18ef07056759b6aa37",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -1243,6 +1243,11 @@
           "date": "2026-12-19",
           "what": "Documentation round 2026-12-19 compared the 9 merged PRs by file stat and #2374 without opening its diff; the outcome held (each PR carried its own docs, #2374 a 4-line token fix), checked by the round",
           "commit": null
+        },
+        {
+          "date": "2026-12-27",
+          "what": "Round 2026-12-27: recorded --compared for #2461/#2462 after reading only --stat and docs; sent back once, then read the diffs and found a keyboard gap in double-up.md",
+          "commit": null
         }
       ],
       "mechanism": {
@@ -1785,9 +1790,31 @@
           "date": "2026-12-25",
           "what": "flags-snapshot.mjs refresh moved bridges-hint, clear-board, welcome-direct, zip-hard to all but kept their off rows in flags-held.json; flags-snapshot.test.mjs failed until dropped by hand (also #2435 shinobi-skip)",
           "commit": "091b544b3"
+        },
+        {
+          "date": "2026-12-01T21:02:04.189Z",
+          "what": "#2037 tests: tools/agents/flags-snapshot.test.mjs",
+          "commit": "a27112c97d9386ff4272fec9ed864b59103d2c91"
+        },
+        {
+          "date": "2026-12-01T21:02:50.961Z",
+          "what": "#2037 tests: tools/agents/flags-snapshot.test.mjs",
+          "commit": "234226ec79a70a33ee9d4bddea036f737a52fdaf"
+        },
+        {
+          "date": "2026-12-24T16:18:09.617Z",
+          "what": "#2435 tests: tools/agents/flags-snapshot.test.mjs",
+          "commit": "0e10f46e129221ea791ac5ca26bb2d84e77b6355"
         }
       ],
-      "mechanism": null
+      "mechanism": {
+        "date": "2026-12-27",
+        "what": "flags-snapshot.mjs refresh drops the held-off rows of flags launched for all and not owed (toDrop, flags-snapshot.test.mjs); signature dab9fb79c7",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2464"
+      },
+      "signatures": [
+        "dab9fb79c7"
+      ]
     },
     {
       "key": "panel-miscount",
@@ -1800,6 +1827,36 @@
         }
       ],
       "mechanism": null
+    },
+    {
+      "key": "gate-change-stale-e2e",
+      "what": "CI end-to-end: home/carousels.mjs · ✗ 390 es: every game of the home page is in a carousel (missing: letras)",
+      "seen": [
+        {
+          "date": "2026-11-19T21:00:51.468Z",
+          "what": "#1662 end-to-end: home/carousels.mjs",
+          "commit": "26f5e522f100edd1a9c38c1c62289f7d115cf07b"
+        },
+        {
+          "date": "2026-12-24T11:09:28.964Z",
+          "what": "#2423 end-to-end: home/carousels.mjs",
+          "commit": "4c192d2ae87da72f2094be608d8946c5a2ade1bf"
+        },
+        {
+          "date": "2026-11-20T04:46:08.510Z",
+          "what": "#1694 end-to-end: visual.mjs:liars-dice",
+          "commit": "4fa8e8a9e5836ab7734f44910c8140c85ac433dc"
+        }
+      ],
+      "mechanism": {
+        "date": "2026-12-27",
+        "what": "Already stopped: the Nov cases (new lab flag on in every script) by flags-snapshot.test.mjs undecided(); the Dec case was gate-removal PR #2423's own intended change, caught and re-referenced in that PR; signatures 8f310e451f, 497b6cfc83",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2464"
+      },
+      "signatures": [
+        "8f310e451f",
+        "497b6cfc83"
+      ]
     }
   ],
   "mechanisms": [
@@ -2150,6 +2207,18 @@
       "key": "bodega-folded-card",
       "what": "labs/launched.mjs moves a card written already folded and checks «🚀 Lanzado.», no lab lines, no &lab link",
       "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2451"
+    },
+    {
+      "date": "2026-12-27",
+      "key": "refresh-keeps-held-off",
+      "what": "flags-snapshot.mjs refresh drops the held-off rows of flags launched for all and not owed (toDrop, flags-snapshot.test.mjs); signature dab9fb79c7",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2464"
+    },
+    {
+      "date": "2026-12-27",
+      "key": "gate-change-stale-e2e",
+      "what": "Already stopped: the Nov cases (new lab flag on in every script) by flags-snapshot.test.mjs undecided(); the Dec case was gate-removal PR #2423's own intended change, caught and re-referenced in that PR; signatures 8f310e451f, 497b6cfc83",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2464"
     }
   ],
   "queueDone": [
@@ -2166,16 +2235,17 @@
     "#1900:1",
     "#1900:2",
     "#1998:1",
-    "#1895:1"
+    "#1895:1",
+    "#2092:1"
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-12-25",
-      "to": "45941f164c0567f670d3eb1044cd972dcc8783d8"
+      "date": "2026-12-27",
+      "to": "32734b727b7c08fa6d619f18ef07056759b6aa37"
     },
     "usability": {
-      "date": "2026-12-25",
-      "to": "45941f164c0567f670d3eb1044cd972dcc8783d8"
+      "date": "2026-12-27",
+      "to": "32734b727b7c08fa6d619f18ef07056759b6aa37"
     },
     "ideas": {
       "date": "2026-12-25",
@@ -2658,6 +2728,22 @@
       "issue": null,
       "pr": null,
       "note": "Dispatched documentation (#2448), usability (#2452, marketing note only), ideas (#2449, no issue), ci-health (#2451, bodega-folded-card), backlog (#2450, 8 gates); collected 19 entries; flags snapshot refreshed (3 flips, 4 held rows dropped); durations measured"
+    },
+    {
+      "date": "2026-12-26",
+      "from": "45941f164c0567f670d3eb1044cd972dcc8783d8",
+      "to": "74e5c6b9ca8661a5e21bc9fa26a3f8767ccafd0e",
+      "issue": "https://github.com/ellokojavi/juegos-de-salon/issues/2459",
+      "pr": null,
+      "note": "Dispatched documentation (#2457, review only), usability (no fixes, tournament 476 ✓); queued #2092:1 built in #2458 (red lane, decision #2459); collected 5 entries; flags snapshot matches; durations measured (longest group 641 s)"
+    },
+    {
+      "date": "2026-12-27",
+      "from": "74e5c6b9ca8661a5e21bc9fa26a3f8767ccafd0e",
+      "to": "32734b727b7c08fa6d619f18ef07056759b6aa37",
+      "issue": "https://github.com/ellokojavi/juegos-de-salon/issues/2459",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2464",
+      "note": "Dispatched documentation (#2463, sent back once for reading only --stat, then fixed a keyboard gap in double-up.md) and usability (still running at handback); queued #2092:1 recorded (built in #2458, waits for the owner in #2459); 3 CI signatures promoted, mechanism refresh drops launched held-off rows; collected 2 entries; flags snapshot matches; durations measured (longest group 643 s, 1 s headroom); deleted superseded branch next-game-launched (#2434)"
     }
   ],
   "ownerDecisions": [
