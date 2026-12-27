@@ -1,6 +1,7 @@
 // La Copa's card on the home page (flag copa-hoy, in the lab): with a day of this phone's cup left to
-// play, ▶ Jugar hoy and a link to that day, at One a Day's height; once played, ✅ Día 3 en 5h on one line
-// (flag copa-espera, in the lab), still at One a Day's height; with the final played, ✅ Cierra en….
+// play, ▶ Jugar hoy and a link to that day, at One a Day's height; once played, the time left big over
+// «para el día 3» (flag copa-espera), «para empezar» before the cup starts and «para el cierre» with the
+// final played, still at One a Day's height; with two cups, the name of the one it speaks of.
 // Prints ✗ if something fails.
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
@@ -20,20 +21,40 @@ const jugada = { ...L, results: { 1: { aaaaaa: { s: 1, ms: 1 } }, 2: { aaaaaa: {
 const ultimo = nuevaMeta({ nombre: 'Copa', dias: 7, inicio: new Date(Date.now() - 6 * 24 * 3600e3).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }), tz: 'America/Los_Angeles', admin: 'aaaaaa', creada: 0 });
 const final = { meta: ultimo, players: L.players, results: Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map(d => [d, { aaaaaa: { s: 1, ms: 1 } }])) };
 
-for (const [width, cup, name, lang = 'es', icons = false] of [[390, L, 'pending'], [320, L, 'pending-320'], [390, jugada, 'played'], [320, jugada, 'played-320'], [390, final, 'final'], [320, final, 'final-320'], [375, final, 'final-en', 'en'], [320, final, 'final-pt-320', 'pt'], [390, final, 'icons', 'es', true], [320, final, 'icons-320', 'es', true], [320, jugada, 'icons-played-320', 'es', true]]) {
+// Not started yet (day 1 in two days), and a second cup with a long name, for the card to name the one it speaks of
+const pronto = { ...L, meta: nuevaMeta({ nombre: 'Copa', dias: 7, inicio: new Date(Date.now() + 2 * 24 * 3600e3).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }), tz: 'America/Los_Angeles', admin: 'aaaaaa', creada: 0 }) };
+const LARGO = 'Los primos de Valdivia y sus amigos';
+const named = c => ({ ...c, meta: { ...c.meta, name: LARGO } });
+const TIME = '\\d+[dhm]( \\d+h)?';
+
+for (const [width, cup, name, lang = 'es', icons = false, two = false] of [[390, L, 'pending'], [320, L, 'pending-320'], [390, jugada, 'played'], [320, jugada, 'played-320'], [390, final, 'final'], [320, final, 'final-320'], [375, final, 'final-en', 'en'], [320, final, 'final-pt-320', 'pt'], [390, final, 'icons', 'es', true], [320, final, 'icons-320', 'es', true], [320, jugada, 'icons-played-320', 'es', true],
+  [390, pronto, 'soon', 'es', true], [320, pronto, 'soon-320', 'es', true], [320, pronto, 'soon-en-320', 'en', true], [320, pronto, 'soon-pt-320', 'pt', true],
+  [390, named(jugada), 'two-wait', 'es', true, true], [320, named(jugada), 'two-wait-320', 'es', true, true], [390, named(L), 'two-play', 'es', true, true], [320, named(L), 'two-play-320', 'es', true, true]]) {
   const b = await launch({ dir: `${OUT}/p-${name}`, out: OUT, width, height: 800 });
   const ev = e => b.evaluate(e);
   const waitFor = async (expr, ms = 8000) => { for (let t = 0; t < ms; t += 100) { if (await ev(expr)) return true; await sleep(100); } return false; };
   // The home page players see since the icons came out: the tests hold it off by default (flags-held.json)
   if (icons) b.flags({ 'home-carousels': 'all', profile: 'all' });
   await b.go(`${SITE}/?test`);
-  await ev(`localStorage.setItem('juegos-de-salon:lang', '${lang}'); localStorage.setItem('juegos-de-salon:copa:mias', ${JSON.stringify(JSON.stringify([{ code: 'K7Q2X', nombre: 'Ana', copa: 'Copa' }]))});
+  await ev(`localStorage.setItem('juegos-de-salon:lang', '${lang}'); localStorage.setItem('juegos-de-salon:copa:mias', ${JSON.stringify(JSON.stringify([...(two ? [{ code: 'MENYF', nombre: 'Ana', copa: 'Oficina' }] : []), { code: 'K7Q2X', nombre: 'Ana', copa: 'Copa' }]))});
     localStorage.setItem('juegos-de-salon:copa:hoy:K7Q2X', ${JSON.stringify(JSON.stringify(porJugar(cup, 'aaaaaa', Date.now())))});
-    localStorage.setItem('juegos-de-salon:copa:lista:K7Q2X', ${JSON.stringify(JSON.stringify(cup))}); 1`);
+    localStorage.setItem('juegos-de-salon:copa:lista:K7Q2X', ${JSON.stringify(JSON.stringify(cup))});
+    ${two ? `localStorage.setItem('juegos-de-salon:copa:hoy:MENYF', ${JSON.stringify(JSON.stringify(porJugar(pronto, 'aaaaaa', Date.now())))});` : ''} 1`);
   await b.go(`${SITE}/?test`);
   await waitFor(`!!document.querySelector('.uad-card:not(.reserva)')`);
   const card = `document.querySelector('.game-card.torneo')`;
-  if (cup === L) {
+  // The box and its texts inside the card, and each text whole (only a cup's name may end in «…»)
+  const boxed = `(() => { const c = document.getElementById('copa-hoy-chip'), r = c.getBoundingClientRect(), q = ${card}.getBoundingClientRect(); return r.right <= q.right - 8 && r.left >= q.left + 8 && [...c.querySelectorAll('span')].every(x => { const y = x.getBoundingClientRect(); return y.left >= r.left && y.right <= r.right && y.bottom <= r.bottom && (x.classList.contains('copa-nombre') || x.scrollWidth <= x.clientWidth + 1); }); })()`;
+  if (two) {
+    const says = cup.results[1] ? `^${TIME}${LARGO} · día 3$` : `^▶ Jugar hoy${LARGO}$`;
+    ok(await waitFor(`new RegExp(${JSON.stringify(says)}).test(document.getElementById('copa-hoy-chip')?.textContent || '')`), `${width}px two cups: it names the one it speaks of`);
+    ok(await ev(boxed), `${width}px two cups: all inside the card, only the name cut`);
+    ok(await ev(`${card}.getAttribute('href').includes('cup/?K7Q2X')`), 'two cups: it opens that one');
+  } else if (cup === pronto) {
+    const says = `^${TIME}${{ es: 'para empezar', en: 'until it starts', pt: 'para começar' }[lang]}$`;
+    ok(await waitFor(`new RegExp(${JSON.stringify(says)}).test(document.getElementById('copa-hoy-chip')?.textContent || '')`), `${width}px ${lang} not started: the time left, and no ✅`);
+    ok(await ev(boxed), `${width}px ${lang} not started: all inside the card`);
+  } else if (cup === L) {
     ok(await waitFor(`!!document.getElementById('copa-hoy-chip')`), `${width}px: ▶ Jugar hoy on La Copa's card`);
     ok(await ev(`${card}.getAttribute('href').endsWith('cup/?K7Q2X&day=1')`), `${width}px: it opens the day left (day 1, in its grace day)`);
     ok(await ev(`Math.abs(${card}.offsetHeight - document.querySelector('.uad-card').offsetHeight) <= 1`), `${width}px: as tall as One a Day's card`);
@@ -44,18 +65,17 @@ for (const [width, cup, name, lang = 'es', icons = false] of [[390, L, 'pending'
       await ev(`localStorage.setItem('juegos-de-salon:copa:hoy:K7Q2X', ${JSON.stringify(JSON.stringify(porJugar(jugada, 'aaaaaa', Date.now())))});
         localStorage.setItem('juegos-de-salon:copa:lista:K7Q2X', ${JSON.stringify(JSON.stringify(jugada))});
         document.dispatchEvent(new Event('visibilitychange')); 1`);
-      ok(await waitFor(`/^✅ Día 3 en/.test(document.getElementById('copa-hoy-chip')?.textContent || '')`), 'back after playing: the card says ✅ Día 3, not ▶ Jugar');
+      ok(await waitFor(`/para el día 3$/.test(document.getElementById('copa-hoy-chip')?.textContent || '')`), 'back after playing: the card says how long until day 3, not ▶ Jugar');
       ok(await ev(`${card}.getAttribute('href').endsWith('cup/?K7Q2X')`), 'back after playing: it opens the cup, not the day played');
     }
   } else if (cup === final) {
-    ok(await waitFor(`/^✅ (Cierra en|Closes in|Fecha em) \\d/.test(document.getElementById('copa-hoy-chip')?.textContent || '')`), `${width}px ${lang} final played: ✅ Cierra en…`);
+    ok(await waitFor(`/^\\d.*(para el cierre|until it closes|para fechar)$/.test(document.getElementById('copa-hoy-chip')?.textContent || '')`), `${width}px ${lang} final played: the time until it closes`);
     // The chip ran out of the card, over One a Day's (a player's iPhone)
-    ok(await ev(`(() => { const c = document.getElementById('copa-hoy-chip'), k = ${card}, r = c.getBoundingClientRect(), q = k.getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(c); const x = t.getBoundingClientRect(); return r.right <= q.right - 8 && r.left >= q.left + 8 && x.right <= r.right && x.height < 30; })()`), `${width}px ${lang} final played: the chip and its text stay inside the card`);
+    ok(await ev(boxed), `${width}px ${lang} final played: the box and its text inside the card`);
     ok(await ev(`${card}.getAttribute('href').endsWith('cup/?K7Q2X')`), 'final played: it opens the cup');
   } else {
-    ok(await waitFor(`/^✅ Día 3 en \\d+[hm]/.test(document.getElementById('copa-hoy-chip')?.textContent || '')`), `${width}px played today: ✅ Día 3 en Xh`);
-    // Small text (#1029), and inside the card: one line alone passed while it ran out of it
-    ok(await ev(`(() => { const r = document.createRange(); r.selectNodeContents(document.getElementById('copa-hoy-chip')); const x = r.getBoundingClientRect(), q = ${card}.getBoundingClientRect(); return x.height < 30 && x.right <= q.right - 8; })()`), `${width}px played today: the chip is two lines at most, and inside the card`);
+    ok(await waitFor(`/^\\d+[hm]para el día 3$/.test(document.getElementById('copa-hoy-chip')?.textContent || '')`), `${width}px played today: the time until day 3`);
+    ok(await ev(boxed), `${width}px played today: the box and its text inside the card`);
     // Beside One a Day played, both boxes are the same height (#1029)
     ok(await ev(`!document.querySelector('.uad-card.hecho') || Math.abs(document.getElementById('copa-hoy-chip').offsetHeight - document.querySelector('.uad-card.hecho .uad-card-chip').offsetHeight) <= 2`), `${width}px played today: as tall as One a Day's box`);
     // Lined up: a longer blurb on one card does not push its box lower than the other's (owner's screenshot)

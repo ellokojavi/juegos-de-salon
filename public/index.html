@@ -426,10 +426,19 @@
     .uad-card:has(.uad-card-mes) .btn-uad-punto { top: 18px; }
     /* La Copa with a day to play today (lab flag copa-hoy): One a Day's ▶ chip, in the Cup's gold */
     .game-card.torneo .meta .copa-hoy-chip { min-height: 44px; flex: 0 1 auto; max-width: 100%; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; padding: 0 14px; border-radius: 999px; border: 0; background: var(--yellow); color: #2a1600; font: 900 0.9rem/1.1 var(--font-body); text-align: center; white-space: normal; }
-    .game-card.torneo .meta .copa-hoy-chip.espera { background: rgba(255,255,255,0.16); color: inherit; font-weight: 800; padding: 0 6px; font-size: clamp(0.68rem, 10.5cqw, 0.9rem); text-wrap: balance; }
-    /* The waiting chip never leaves the card: its text follows the card's width, and one too long takes a second line */
-    .game-card.torneo .meta:has(.copa-hoy-chip.espera) { justify-self: stretch; width: 100%; min-width: 0; container-type: inline-size; }
-    @media (max-width: 340px) { .game-card.torneo .meta .copa-hoy-chip:not(.espera) { padding: 0 10px; font-size: 0.82rem; } }
+    /* The time left until La Copa's next day: One a Day's played box (its place big, its points under it), with the time in it */
+    .game-card.torneo .meta:has(.copa-hoy-chip.espera, .copa-hoy-chip.con-nombre) { align-self: end; justify-self: stretch; width: 100%; min-width: 0; }
+    .game-card.torneo .meta .copa-hoy-chip:is(.espera, .con-nombre) { width: 100%; flex: 1 1 100%; flex-direction: column; gap: var(--s-2); padding: var(--s-6) var(--s-8); border-radius: 18px; min-height: calc(14px + 2.1rem * 0.95 + 0.78rem * 1.1); white-space: nowrap; }
+    .game-card.torneo .meta .copa-hoy-chip.espera { background: rgba(0, 0, 0, 0.32); color: var(--ink); }
+    .game-card.torneo .meta .copa-hoy-chip span { background: none; padding: 0; border: 0; border-radius: 0; }
+    .game-card.torneo .meta .copa-hoy-chip .copa-tiempo { font: 800 2.1rem/0.95 var(--font-num); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--yellow); }
+    .game-card.torneo .meta .copa-tiempo small { font-size: var(--fs-100); margin-left: 0.06em; white-space: pre; }
+    .game-card.torneo .meta .copa-hoy-chip .copa-pie { display: flex; max-width: 100%; min-width: 0; font: 800 0.78rem/1.1 var(--font-body); color: var(--muted); }
+    /* With two cups or more, whose day it is: a long name ends in «…», what comes after it never does */
+    .game-card.torneo .meta .copa-hoy-chip .copa-nombre { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font: 800 0.78rem/1.1 var(--font-body); color: var(--ink); }
+    .game-card.torneo .meta .copa-hoy-chip.con-nombre .copa-nombre { color: inherit; }
+    .game-card.torneo .meta .copa-hoy-chip .copa-que { flex: none; white-space: pre; }
+    @media (max-width: 340px) { .game-card.torneo .meta .copa-hoy-chip:not(.espera) { padding-inline: 10px; font-size: 0.82rem; } }
     /* Beside One a Day's played box (#1 and its points), La Copa's chip is as wide and as tall (#1029) */
     .fila-alta:has(.uad-card.hecho) .game-card.torneo .meta { align-self: end; justify-self: stretch; width: 100%; }
     .fila-alta:has(.uad-card.hecho) .game-card.torneo .meta .copa-hoy-chip { width: 100%; flex: 1 1 100%; border-radius: 18px; min-height: calc(14px + 2.1rem * 0.95 + 0.78rem * 1.1); }
@@ -836,7 +845,7 @@
         .then(on => on && import('./assets/js/duels-home.js')).then(m => m && m.cardDuelos(fila, { lang, tap: () => SFX.tap() })).catch(() => {});
     }
     // La Copa's card says what to do today (flag copa-hoy): ▶ Jugar hoy with a day to play. lab: #seccion-copa-hoy
-    // With today's day played, Día N en Xh Ym (flag copa-espera). lab: #seccion-copa-espera
+    // With nothing to play now, the time left until the next day (flag copa-espera). lab: #seccion-copa-espera
     // Which cup, your place, the day's game and a bar of its days (flag copa-contexto) did not prosper (La Bodega):
     // never asked, so nobody gets it and the T tab has no switch for it. lab: #seccion-copa-contexto
     // A gold one-line «🏆 Jugar» with no day to play (flag copa-jugar). lab: #seccion-copa-jugar
