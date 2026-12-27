@@ -1,6 +1,8 @@
 // node tools/e2e/narrow.test.mjs — a change narrowed to the names it reaches (D-516)
 import assert from 'node:assert/strict';
-import { before, changedNames, narrowed, parseChange, scan, newPathEntries, PATHS_FILE, newHeldOff, HELD_FILE } from './narrow.mjs';
+import { before, changedNames, narrowed, parseChange, scan, newPathEntries, PATHS_FILE, newHeldOff, HELD_FILE, newFlagRows, FLAGS_FILE } from './narrow.mjs';
+import { FLAG_ROWS, siteFiles } from './affected.mjs';
+import { readFileSync } from 'node:fs';
 import { names, usedOn, select, READ_BY } from './affected.mjs';
 
 // A unified patch from two versions (enough context to place each hunk)
@@ -165,3 +167,34 @@ console.log('narrow: a change reaches only the pages that name what it changed, 
   assert.deepEqual(pick([`${HELD_FILE}#uses=welcome`, 'tools/e2e/home/welcome.mjs']).scripts, ['home/welcome.mjs'], 'its own script, changed with it, runs');
   assert.equal(pick([HELD_FILE]), null, 'flags-held.json whole: every script, as before');
 }
+
+// flag-list.js: a new flag's row reaches the pages that list every flag (Derrape's realistic light ran 264 jobs for one line, #2467)
+{
+  const base = readFileSync(new URL('../../' + FLAGS_FILE, import.meta.url), 'utf8');
+  const at = 'export const FLAGS = {\n', first = base.slice(base.indexOf(at) + at.length).split('\n')[0] + '\n';
+  const born = after => newFlagRows(after, patchOf(base, after));
+  const withRow = row => base.replace(at, at + row);
+  assert.deepEqual(born(withRow("  'zz-new': '🛞 Derrape: the season\\'s light',\n")), ['zz-new'], 'a new row, its quote escaped');
+  assert.deepEqual(born(withRow("  // tried since today\n  'zz-new': 'one',\n  'zz-other': 'two',\n")), ['zz-new', 'zz-other'], 'two, with a comment');
+  assert.equal(narrowed(FLAGS_FILE, withRow("  'zz-new': 'one',\n"), patchOf(base, withRow("  'zz-new': 'one',\n"))), `${FLAGS_FILE}#uses=zz-new`);
+  // Anything else goes as it did
+  assert.equal(born(base.replace(first, '')), null, 'a row removed');
+  assert.equal(born(base.replace(first, first.replace("': '", "': 'Now: "))), null, 'a row changed');
+  assert.equal(born(withRow(first)), null, 'an id that already has its row');
+  assert.equal(born(withRow("  'zz-new': 'a' + 'b',\n")), null, 'a row that is not one plain text');
+  assert.equal(born(base.replace("new Set(['", "new Set(['zz-new', '")), null, 'another declaration');
+
+  const g4 = { '': new Set(['index.html']), hangman: new Set(['hangman/index.html']), labs: new Set(['labs/index.html']), panel: new Set(['panel/index.html']) };
+  const s4 = ['home/cards.mjs:', 'home/tester-tab.mjs:', 'hangman/local.mjs:hangman/', 'labs/index.mjs:labs/', 'panel/panel.mjs:panel/'].map(x => ({ name: x.split(':')[0], source: 'await page(`${SITE}/' + x.split(':')[1] + '`)' }));
+  for (const p in g4) if (p !== 'panel') g4[p].add('assets/js/flag-list.js');
+  const pick = changes => select({ changes, graph: g4, scripts: s4, shared: () => false, files: null });
+  assert.deepEqual(pick([`${FLAGS_FILE}#uses=zz-new`]).scripts, ['home/tester-tab.mjs', 'labs/index.mjs', 'panel/panel.mjs'], "a new flag's row: the lab, the panel and the tester tab");
+  assert.ok(pick([`${FLAGS_FILE}#uses=zz-new`, 'public/hangman/index.html']).scripts.includes('hangman/local.mjs'), 'the page that asks for the flag, changed with it, runs');
+  assert.ok(pick([FLAGS_FILE]).scripts.includes('hangman/local.mjs'), 'the whole file: every page that loads it');
+  assert.ok(pick([`${FLAGS_FILE}#uses=FLAGS`]).scripts.includes('hangman/local.mjs'), 'a changed declaration is not a row');
+
+  // Who reads the list is placed on purpose: a new reader shows rows somewhere FLAG_ROWS does not say
+  const site = siteFiles(), readers = Object.keys(site).filter(f => /\.m?js$/.test(f) && !/\.test\.m?js$/.test(f) && /(?:from|import\()\s*['"][^'"]*flag-list\.js['"]/.test(site[f])).sort();
+  assert.deepEqual(readers, FLAG_ROWS.readers, 'a site file started (or stopped) importing flag-list.js: say in FLAG_ROWS (tools/e2e/affected.mjs) which pages show a new row through it, or a new flag is tested too little');
+}
+console.log("narrow: a new flag's row reaches the pages that list the flags, green");

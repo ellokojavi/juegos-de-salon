@@ -1,7 +1,9 @@
 /**
  * The lab's runtime flags by name (D-498), for /labs/, the panel and the tests only. It is apart from
  * flags.js, which almost every page loads, so adding or renaming a flag here does not run the
- * end-to-end scripts of every page (D-515). A new flag is a row here and its card in /labs/.
+ * end-to-end scripts of every page (D-515). A new flag is a row here and its card in /labs/. The tester tab
+ * imports this list too: a patch that only adds new rows is narrowed to /labs/, the panel and the tab's script;
+ * a changed or removed row runs everything (tools/e2e/narrow.mjs newFlagRows, docs/TEST-SCOPE.md).
  */
 export const FLAGS = {
   'welcome-direct': '👋 First visit: the welcome opens on the games, Aletazo first, with what the site is in its title and one line; no introduction to read before',
@@ -11,6 +13,7 @@ export const FLAGS = {
   'welcome': '👋 First visit: a phone that has never been here gets «Bienvenido a Juegos de Salón» (what the site is, then the games as a row of clips to swipe, the kinds to narrow it and the dice) in place of a campaign\'s splash, once',
   'drift-championship': '🛞 Derrape: the championship on the cover (a round a course, points by place, the season\'s table, each player\'s progress, the earlier courses to race for their record) and «Tu auto» in two columns',
   'drift-board-cars': '🛞 Derrape: each time on the cover\'s ranking shows the car it was driven in, seen from above, in its colour and design',
+  'drift-realism': '🛞 Derrape: a realistic light over the same race: the sun and the air round it, clouds and their shade, waves on the water, asphalt and paint that mirror the sky, smoke with a body, lights that glow, and the edges of the picture running in a turbo; its quality steps down by itself on a slow phone',
   'drift-boxer': '🛞 Derrape: a recorded turbo boxer engine (simulated), with a turbo flutter on gear changes and soft exhaust pops on braking, in place of the synthesized hum',
   'drift-crowd': '🛞 Derrape: recorded applause at each grandstand and shouts from the fans by the road, near and far with the Doppler shift, in place of the filtered noise; the 🔧 panel can go back to the old sound',
   'drift-handfuls': '🛞 Derrape: the handfuls of fans by the road (fewer than 15) cheer with one of two recordings of a few voices, at random; the bigger groups keep the clapping',
