@@ -9880,6 +9880,32 @@
       "date": "2026-12-27T15:54:43.401Z",
       "fix": null,
       "flaky": true
+    },
+    {
+      "run": 52140055892,
+      "check": "end-to-end",
+      "pr": 2467,
+      "branch": "drift-realism",
+      "commit": "c3dda90586cfdb42f843be66a555baa920c2272d",
+      "test": "drift/venues.mjs",
+      "error": "✗ 390: drift-realism at level 2: the city at night is drawn, its lights glowing, with no error of the graphics (null, 0)",
+      "signature": "931ddfc378",
+      "date": "2026-12-27T17:06:50.191Z",
+      "fix": null,
+      "flaky": false
+    },
+    {
+      "run": 52140055892,
+      "check": "end-to-end",
+      "pr": 2467,
+      "branch": "drift-realism",
+      "commit": "c3dda90586cfdb42f843be66a555baa920c2272d",
+      "test": "cup/preset.mjs",
+      "error": "✗ open: it takes 60 players",
+      "signature": "60a501f128",
+      "date": "2026-12-27T17:06:50.191Z",
+      "fix": null,
+      "flaky": true
     }
   ]
 }
