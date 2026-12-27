@@ -7,7 +7,7 @@
 import { mkdirSync } from 'node:fs';
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
-import { CAMPAIGNS, SEEN_KEY } from '../../../public/assets/js/splash.js';
+import { CAMPAIGNS, SEEN_KEY, REACH_KEY } from '../../../public/assets/js/splash.js';
 
 const SITE = process.env.SITE || process.env.SITIO || 'http://localhost:8765';
 const OUT = output('/tmp/splash-sequence');
@@ -79,6 +79,21 @@ for (const id of ids) {
   ok(await b.until(`!!document.querySelector('.seq.won')`, 6000), `${id}: the still preview shows the last screen at once`);
   await b.shot(`${id}-still`);
 }
+// A preview (the panel's 👁, a shared ?splash= link) leaves no mark on the phone, in any look: it took the first reach, and the
+// real showing then counted as a repeat, with no row in the panel's timeline (Doblete's launch day, 2026-12-27)
+const looks = [['a window', Object.keys(CAMPAIGNS).find(id => !CAMPAIGNS[id].look)], ['a launch', Object.keys(CAMPAIGNS).find(id => CAMPAIGNS[id].look === 'launch')], ['a sequence', ids[0]]];
+for (const [look, id] of looks) {
+  b.flags(Object.fromEntries((CAMPAIGNS[id].requires || []).map(f => [f, 'all'])));
+  await b.open(`${SITE}/?test`, 1200);
+  await b.evaluate(`localStorage.removeItem('${REACH_KEY}'); localStorage.removeItem('${SEEN_KEY}'); 1`);
+  await b.open(`${SITE}/?splash=${id}`, 1500);
+  ok(await b.until(`!!document.querySelector('.splash, .launch, .seq')`, 8000), `${id}: the preview of ${look} opens`);
+  await sleep(600);
+  ok(!(await b.evaluate(`localStorage.getItem('${REACH_KEY}') || ''`)).includes(id), `${id}: and leaves no mark, so the real one is this phone's first`);
+}
+await b.open(`${SITE}/?test`, 1200);
+await open(b, ids[0]);
+ok(await b.until(`(localStorage.getItem('${REACH_KEY}') || '').includes('${ids[0]}')`, 5000), `${ids[0]}: shown for real after its preview, it counts as the first reach`);
 b.close?.();
 console.log(failures ? `✗ ${failures} failed` : `✓ ${ids.length} launch sequence${ids.length > 1 ? 's' : ''} play, close and give the page back as they should`);
 process.exit(failures ? 1 : 0);

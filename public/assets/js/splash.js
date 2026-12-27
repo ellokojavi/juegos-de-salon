@@ -827,7 +827,8 @@ async function showSequence(id, c, { lang, record, onClose }) {
   if (!base || !own || !mod?.showLaunch || document.querySelector('.splash-capa, .launch, .seq')) return;
   const unlock = lockPage();
   const track = record ? splashTracker(id) : () => {};
-  whenVisible(() => track(firstReach(id) ? ['shown', 'reach'] : ['shown'], pageState()));
+  // A preview leaves no mark: it took the phone's first reach, and the real one then had no timeline row (2026-12-27)
+  if (record) whenVisible(() => track(firstReach(id) ? ['shown', 'reach'] : ['shown'], pageState()));
   const opened = Date.now();
   let how = 'close';
   try { how = await mod.showLaunch({ page: document, lang, href: new URL(c.href, ROOT).href, still: param('paused') !== null }); } finally { unlock(); }
@@ -851,7 +852,7 @@ export async function showSplash(id, { lang = 'es', record = true, onClose } = {
     if (!base || !own || document.querySelector('.splash-capa, .launch')) return;
     return showLaunch(id, c, { lang, record, onClose, h: {
       root: ROOT, lock: lockPage, track: record ? splashTracker(id) : () => {}, seen: () => markSeen(id), via: () => markVia(id),
-      firstReach, whenVisible, pageState: () => pageState(), dwellBand, paused: param('paused') !== null,
+      firstReach: record ? firstReach : () => false, whenVisible, pageState: () => pageState(), dwellBand, paused: param('paused') !== null,
     } });
   }
   const unlock = lockPage();
@@ -978,7 +979,7 @@ export async function showSplash(id, { lang = 'es', record = true, onClose } = {
   // A window nobody is looking at (a prerender, a background tab) is counted when it comes to the front
   const track = record ? splashTracker(id) : () => {};
   const vis = pageState();
-  whenVisible(() => track(firstReach(id) ? ['shown', 'reach'] : ['shown'], vis));
+  if (record) whenVisible(() => track(firstReach(id) ? ['shown', 'reach'] : ['shown'], vis));   // never a preview's (showSequence)
   const opened = Date.now();
   let answered = false;
   const answer = ev => { if (answered) return; answered = true; track([ev, dwellBand(Date.now() - opened)]); };
