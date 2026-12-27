@@ -15,7 +15,7 @@ import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join, dirname, relative, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ALL_GAMES } from '../../public/assets/js/games.js';
-import { parseChange, reach, PATHS_FILE, HELD_FILE } from './narrow.mjs';
+import { parseChange, reach, PATHS_FILE, HELD_FILE, FLAGS_FILE } from './narrow.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '../..');
@@ -36,6 +36,13 @@ export const READ_BY = [
   { test: f => /(^|\/)game\.json$/.test(f), scripts: [], why: 'a game\'s facts, read through its module in assets/js/manifests/' },
   { test: f => /^google[0-9a-f]+\.html$/.test(f), scripts: [], why: 'Google\'s proof that the site is ours (tools/release/search-console.mjs): only Google opens it' },
 ];
+
+/**
+ * Where a new flag's row shows (narrow.mjs newFlagRows): the pages that list every flag, and the tester tab's
+ * script. `readers` are the site files that import flag-list.js: affected.test.mjs fails when there is another,
+ * so a new reader is placed here on purpose (the tester tab became one unseen, and each new flag ran the whole site).
+ */
+export const FLAG_ROWS = { pages: ['labs', 'panel'], scripts: ['home/tester-tab.mjs'], readers: ['assets/js/tester-ribbon.js', 'labs/launched.js', 'labs/publish.js', 'panel/panel.js'] };
 
 /**
  * tools/e2e's shared files that do not run every script when they change (D-639, as D-391 asks: no doubt, no
@@ -231,11 +238,17 @@ export function select({ changes, graph, scripts, shared, exists = () => true, f
   const changedPublic = [];
   const uses = {}; // site file → the names its change reaches (narrow.mjs), or absent for the whole file
   const readers = new Set(); // scripts that READ_BY files bring in
-  const newGames = new Set(); // pages whose game got its first entry in paths.mjs (narrow.mjs newPathEntries)
+  const newGames = new Set(); // pages whose game got its first entry in paths.mjs (narrow.mjs newPathEntries), and a new flag's (FLAG_ROWS)
   for (const change of changes.map(c => c.trim()).filter(Boolean)) {
     const { file: raw, uses: u } = parseChange(change);
     // The site's own unit tests and notes: GitHub's `tests` check runs them, no page loads them
     if (raw.startsWith('public/') && /\.test\.m?js$|\.md$/.test(raw)) continue;
+    // flag-list.js with only new flags' rows (ids, never its declarations' names, in capitals)
+    if (raw === FLAGS_FILE && u && u.every(x => /^[a-z0-9-]+$/.test(x))) {
+      FLAG_ROWS.pages.filter(p => pages.includes(p)).forEach(p => newGames.add(p));
+      FLAG_ROWS.scripts.forEach(s => readers.add(s));
+      continue;
+    }
     if (raw.startsWith('public/')) {
       const f = raw.slice('public/'.length);
       const known = READ_BY.find(r => r.test(f));

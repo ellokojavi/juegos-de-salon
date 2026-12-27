@@ -108,6 +108,13 @@ rows that say exactly `{ "state": "off" }`, the file travels as `tools/e2e/flags
 reaches no page: the script that turns the flag on is new or changed in the same PR and runs by itself. A row
 held at `lab` or `all`, a row changed or removed: every script, as before.
 
+**A new flag's row in `public/assets/js/flag-list.js`** is narrowed too (`newFlagRows()`): every new lab flag
+adds its row there, and since the tester tab, which every page loads, imports the list, one line of description
+ran every script (264 jobs for #2467, 2026-12-27; 39 with this rule). When the patch only adds whole rows of `FLAGS`
+with new ids, the file travels as `flag-list.js#uses=<flag>` and reaches `/labs/`, the panel and
+`home/tester-tab.mjs` (`FLAG_ROWS`): the tab shows a row only on a page that asks for its flag, a file of the
+same PR. A test fails when another site file starts importing the list. A row changed or removed: as before.
+
 ### 1. Knowledge
 
 | What | How it is known | Where |
