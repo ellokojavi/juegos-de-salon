@@ -123,7 +123,7 @@ export function wbrBody(t, destacados = []) {
     el('h3', {}, 'Games'),
     el('p', { class: 'muted small' }, 'Every game finished at least once in the trend\'s weeks, ranked by the closed week. Games finished, as in the headline; every mode and version, La Copa included. Trend: its weeks, oldest to newest. n/a: not measured yet, or the game was not out yet. Under the total, the share of games finished the top 3, 5, 10 and 20 take, each column ranking its own games.'),
     tabla([...t.todos.map((g, i) => [`${i + 1}. ${g.juego}${g.nuevo ? ` (out ${g.nuevo.replace(/, \d{4}$/, '')})` : ''}`, g.valores, g.cambio]),
-      ['Total games finished', t.totales.valores, t.totales.cambio, false, 'wbr-total'],
+      ['Total games finished', t.totales.valores, t.totales.cambio, false, 'wbr-total', null, t.metricas.find(m => m.nombre === 'Games finished')?.bajo],
       ...[3, 5, 10, 20].map(nn => [`Top ${nn} share`, t.totales.cuota[nn], null, '%'])], 'Game', true),
     el('h3', {}, 'Weekly active users by game'),
     el('p', { class: 'muted small' }, `Browsers that finished each game at least once in the week; a month is the average of its full weeks (Sunday to Saturday) since the game came out. Sorted by the closed week, most first. ~ estimated: before ${desdeConteo}, the browsers that started a game that week split by each game's share of the games finished; it reads low, since one browser plays several games.`),
