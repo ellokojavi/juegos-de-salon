@@ -108,12 +108,13 @@ Promise.all([flag('drift-crowd'), flag('drift-handfuls')]).then(([on, few]) => {
 // The recorded boxer engine, tried in the lab (lab: #seccion-drift-boxer): boxer.js
 flag('drift-boxer').then(on => A.boxer(on)).catch(() => {});
 // The realistic light, tried in the lab (lab: #seccion-drift-realism): realism.js, fetched only with its flag, and
-// its quality, kept while the page is open. ?realism=0, 1 or 2 holds one level, for a test or a look
-let realism = null, pace = null;
+// its quality, kept while the page is open. ?realism=0, 1 or 2 holds one level, for a test or a look, and shows the frames a second (`?realism` alone shows them and holds none)
+let realism = null, pace = null, paceShown = false, paceTick = 0;
 flag('drift-realism').then(on => on && import('./realism.js')).then(m => {
   const q = new URLSearchParams(location.search).get('realism');
   if (m) {
-    pace = /^[0-2]$/.test(q) ? m.pacer(+q, true) : m.pacer(); realism = m;
+    pace = /^[0-2]$/.test(q) ? m.pacer(+q, { fixed: true }) : m.pacer();
+    realism = m; paceShown = q != null;
     // (come late, on a slow connection or in the cup, where the race opens at once: a race whose clock has not started takes it, one under way keeps its light to the end)
     if (S.g && !S.g.t && sc?.kind === '3d') { sc = sceneFor(view.scene); sc.resize(); }
   }
@@ -877,6 +878,13 @@ function ghostPose(gh, g) {
   return { ...pose, x: cx - Math.sin(h) * side, y: cy + Math.cos(h) * side, h, pitch: 0, vanish: 1 - k };
 }
 
+/** What `?realism=` adds to the race: how many frames a second this phone draws, the level and the pixels a CSS px, for a tester to read out. */
+function showPace() {
+  const n = document.getElementById('pace') || $('#stage').appendChild(el('span', { class: 'chip dr-pace', id: 'pace', 'aria-hidden': 'true' }));
+  const w = sc.stats().real;
+  n.textContent = `${w.fps} fps · ${w.tier} · ×${w.scale.toFixed(1)}`;
+}
+
 function frame(now) {
   const g = S.g;
   if (!$('#screen-play').classList.contains('active')) { A.quiet(); return; }
@@ -896,6 +904,7 @@ function frame(now) {
   sc.draw(g, S.live ? S.acc / E.STEP : 0, view, ghost);
   paintHud(ghost);
   if (S.ending) ending(now);
+  if (paceShown && sc.real && !(++paceTick % 30)) showPace();
   S.frameMs = S.frameMs * 0.9 + (performance.now() - t0) * 0.1;
   S.raf = requestAnimationFrame(frame);
 }
