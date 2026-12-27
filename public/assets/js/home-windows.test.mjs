@@ -1,7 +1,7 @@
 // One window per visit on the home page (D-431): what is pending on a phone, in every format it has
 // kept, and the single window the gate opens, leaving the rest for later.
 import assert from 'node:assert/strict';
-import { readPending, choose, candidates, PRIORITY, isNewcomer, WELCOME_ID, staleCatalogue } from './home-windows.js';
+import { readPending, choose, candidates, heldFrom, SESSION_MS, PRIORITY, isNewcomer, WELCOME_ID, staleCatalogue } from './home-windows.js';
 import { SEEN_KEY as SPLASH_SEEN_KEY } from './splash.js';
 import { MINE_KEY, SEEN_KEY as CUP_SEEN_KEY } from './recap.js';
 import { DAILY_KEY, SEASON_SEEN_KEY } from './daily-recap.js';
@@ -38,6 +38,15 @@ assert.deepEqual(readPending({ get: store({ [SPLASH_SEEN_KEY]: 'one' }), now, ac
   assert.deepEqual(readPending({ get: played, now, active, campaigns: games, newsOnce: true }).splash, ['two'], 'with it');
 }
 assert.deepEqual(readPending({ get: store({ [SPLASH_SEEN_KEY]: '["one","two"]' }), now, active, campaigns }).splash, []);
+// One campaign per session (the owner, 2026-12-27: «primero el de año nuevo y luego, en otra sesión, Doblete»): back on the home
+// page after a game, the second one still waits; the same one, not closed yet, may come back; the welcome holds them all
+assert.deepEqual(readPending({ get: store({ [SPLASH_SEEN_KEY]: '["one"]' }), now, active, campaigns, held: 'one' }).splash, [], 'the next one waits for another session');
+assert.deepEqual(readPending({ get: store({}), now, active, campaigns, held: 'one' }).splash, ['one'], 'reloaded before closing it');
+assert.deepEqual(readPending({ get: store({ [SPLASH_SEEN_KEY]: '["welcome"]' }), now, active, campaigns, held: WELCOME_ID }).splash, []);
+assert.equal(heldFrom(JSON.stringify({ id: 'one', at: now }), now + 60000), 'one');
+assert.equal(heldFrom(JSON.stringify({ id: 'one', at: now }), now - 5), 'one', 'a clock set back a little');
+assert.equal(heldFrom(JSON.stringify({ id: 'one', at: now }), now + SESSION_MS), null, 'a tab open for hours is another session');
+for (const bad of [null, '', '{', '[]', '{"id":3}', '"one"']) assert.equal(heldFrom(bad, now), null);
 // A campaign that expired before this phone reached it is gone (D-431 accepts it)
 assert.deepEqual(readPending({ get: store({ [SPLASH_SEEN_KEY]: 'one' }), now: Date.parse('2026-10-29T09:00:00'), active, campaigns }).splash, []);
 // The install bubble: only on a phone that gets it, until its "no more" ('1')
