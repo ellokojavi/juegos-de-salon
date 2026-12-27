@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.85.4 — 2026-12-26
+- **The owner's WBR and weekly report count right**: since Dec 23 the «Games finished» chart and first highlight showed the people who played; a browser that played by day and only visited that evening counted as not having played; a game launched in the afternoon lost its first evening (Drift, Croc!, In a Flash!, Sudoku); the Games table fell short of the headline (the Grand Final and retired cup games). October says it was counted only in part (†), browsers and visits are not compared across Dec 23, when robots left them, and «What each row counts» defines each row.
+
+## 1.85.3 — 2026-12-26
+- **The first merge of Doblete's splash is the player's**: two 2s pull at each other while a hand drags one over, with no text button; the tile follows the finger and they merge as it lifts, with sound. Left alone, they merge by themselves after a few seconds. It replaces «🔊 Toca para empezar».
+
 ## 1.85.2 — 2026-12-26
 - **Doblete's splash sounds from the start**: where the browser refuses sound before a touch, its first tile waits with «🔊 Toca para empezar» and the tap starts it; untouched, it starts by itself after 5 seconds.
 
