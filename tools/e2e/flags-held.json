@@ -1,29 +1,38 @@
 {
-  "blackjack-felt": {
-    "state": "lab"
-  },
-  "cloud-quiet": {
-    "state": "off"
-  },
-  "dominorama-corner-labels": {
-    "state": "lab"
-  },
-  "double-up": {
-    "state": "lab"
-  },
   "drift-championship": {
-    "state": "off"
-  },
-  "drift-realism": {
-    "state": "off"
-  },
-  "extended-offline": {
     "state": "off"
   },
   "home-carousels": {
     "state": "off"
   },
+  "solo-result-today-card": {
+    "state": "off"
+  },
+  "profile": {
+    "state": "off"
+  },
+  "cloud-quiet": {
+    "state": "off"
+  },
+  "extended-offline": {
+    "state": "off"
+  },
+  "settings-in-profile": {
+    "state": "off"
+  },
+  "rivals": {
+    "state": "lab"
+  },
   "home-carousels-sheet": {
+    "state": "lab"
+  },
+  "dominorama-corner-labels": {
+    "state": "lab"
+  },
+  "sudoku-big-keys": {
+    "state": "lab"
+  },
+  "blackjack-felt": {
     "state": "lab"
   },
   "lab-ready": {
@@ -32,25 +41,16 @@
   "panel-ux": {
     "state": "off"
   },
-  "profile": {
-    "state": "off"
-  },
-  "rivals": {
-    "state": "lab"
-  },
-  "settings-in-profile": {
+  "wobbles-how": {
     "state": "off"
   },
   "solo-result-compact": {
     "state": "off"
   },
-  "solo-result-today-card": {
-    "state": "off"
-  },
-  "sudoku-big-keys": {
+  "double-up": {
     "state": "lab"
   },
-  "wobbles-how": {
+  "drift-realism": {
     "state": "off"
   }
 }
