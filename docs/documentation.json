@@ -1,19 +1,10 @@
 {
-  "checkedUpTo": "74e5c6b9ca8661a5e21bc9fa26a3f8767ccafd0e",
+  "checkedUpTo": "32734b727b7c08fa6d619f18ef07056759b6aa37",
   "pending": [
-    "screenshots stale (portada, cuarto-rey, toque-y-fama, batalla-naval, linea-de-tiempo, dudo, generala, idiomas, ahorcado, julepe, copa, cup-new-games, derrape): need a Chrome session"
+    "screenshots stale (13 sections, README warnings): need a Chrome session"
   ],
   "known": [],
   "rounds": [
-    {
-      "date": "2026-10-28",
-      "from": "4c89dbb897a9adab2150f2fdfe0a06bec125c160",
-      "to": "dae3ca8781c448df0a886b0a41c09bb6efba59f9",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/939",
-      "pending": [
-        "Stale README screenshots (judgment warnings, 107 across 12 sections: copa, linea-de-tiempo, cuarto-rey, dudo, julepe, ahorcado, toque-y-fama, generala, cup-new-games, batalla-naval, portada, idiomas); redo offline and review on the contact sheet"
-      ]
-    },
     {
       "date": "2026-10-29",
       "from": "dae3ca8781c448df0a886b0a41c09bb6efba59f9",
@@ -718,6 +709,19 @@
         "2454": "docs/games/double-up.md",
         "2455": "docs/games/double-up.md",
         "2456": "docs/games/double-up.md"
+      }
+    },
+    {
+      "date": "2026-12-27",
+      "from": "74e5c6b9ca8661a5e21bc9fa26a3f8767ccafd0e",
+      "to": "32734b727b7c08fa6d619f18ef07056759b6aa37",
+      "pr": null,
+      "pending": [
+        "screenshots stale (13 sections, README warnings): need a Chrome session"
+      ],
+      "compared": {
+        "2461": "docs/games/double-up.md",
+        "2462": "docs/PANEL.md"
       }
     }
   ],
