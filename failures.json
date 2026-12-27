@@ -9891,7 +9891,11 @@
       "error": "✗ 390: drift-realism at level 2: the city at night is drawn, its lights glowing, with no error of the graphics (null, 0)",
       "signature": "931ddfc378",
       "date": "2026-12-27T17:06:50.191Z",
-      "fix": null,
+      "fix": {
+        "commit": "b048c2487c59d59928419d826d45857e82d92854",
+        "date": "2026-12-27T17:52:51.896Z",
+        "stat": "8 file(s) +50 −11: changelog/splash-next-session.md, docs/decisions/D-431.md, marketing/splash/README.md, public/assets/js/home-windows.js, public/assets/js/home-windows.test.mjs, …"
+      },
       "flaky": false
     },
     {
