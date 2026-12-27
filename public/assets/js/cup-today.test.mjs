@@ -1,7 +1,7 @@
 // La Copa's ▶ Jugar hoy on the home page (flag copa-hoy): which cup and day it opens, from what La Copa kept
 import assert from 'node:assert/strict';
 import { nuevaMeta, porJugar, recorteLista } from '../../cup/engine.js';
-import { pendingCup, nextCupDay, untilText, finalPlayed, activeCups, calendarIds } from './cup-today.js';
+import { pendingCup, cupLabel, nextCupDay, untilText, finalPlayed, activeCups, calendarIds } from './cup-today.js';
 import { calendario } from '../../cup/engine.js';
 
 const H = 60 * 60 * 1000;
@@ -35,6 +35,8 @@ assert.deepEqual(nextCupDay(store('aaaaaa'), dia(0)), { code: 'K7Q2X', dia: 2, a
 assert.equal(nextCupDay(store('bbbbbb', []), dia(0)), null, 'no cups: no countdown');
 assert.equal(untilText(5 * H + 12 * 60000), '5h');
 assert.equal(untilText(27 * H), '1d 3h');
+assert.equal(untilText(71 * H), '2d 23h');
+assert.equal(untilText(80 * H), '3d', 'three days or more: only the days');
 assert.equal(untilText(30000), '1m');
 assert.equal(untilText(5 * H + 40 * 60000), '5h');
 assert.equal(untilText(25 * 60000), '25m');
@@ -54,6 +56,29 @@ const otra = full({ 'juegos-de-salon:copa:mias': '[]', 'juegos-de-salon:copa:hoy
 assert.deepEqual(nextCupDay(otra, dia(0)), { code: 'MENYF', dia: 2, at: meta.win[2].a }, "a Rankings player's cup counts too");
 assert.deepEqual(pendingCup(otra, dia(1)), { code: 'MENYF', dia: 2 }, "and its day to play");
 console.log('cup-today: ok');
+
+// Two cups: the day that closes first is the one to play, and the card names its cup
+{
+  const other = nuevaMeta({ nombre: 'Oficina', dias: 7, inicio: '2026-09-27', tz: 'America/Santiago', admin: 'aaaaaa', creada: 0 });
+  const L2 = { meta: other, players, results: { 1: { bbbbbb: 1 } } };
+  const both = (pid, at, codes = ['K7Q2X', 'MENYF']) => full({
+    'juegos-de-salon:copa:mias': JSON.stringify(codes.map(code => ({ code, copa: 'Copa' }))),
+    ...(codes.includes('K7Q2X') ? { 'juegos-de-salon:copa:hoy:K7Q2X': JSON.stringify(porJugar(L, pid, at)) } : {}),
+    'juegos-de-salon:copa:hoy:MENYF': JSON.stringify(porJugar(L2, pid, at)), 'juegos-de-salon:copa:lista:MENYF': JSON.stringify({ meta: other }),
+  });
+  const at = other.win[2].a + 12 * H;
+  const late = dia(1); // day 1 of K7Q2X (grace) and day 2 of MENYF
+  const closes = { K7Q2X: porJugar(L, 'bbbbbb', late), MENYF: porJugar(L2, 'bbbbbb', late) };
+  const first = Object.entries(closes).flatMap(([code, ds]) => ds.filter(([, a, b]) => late >= a && late < b).map(([d, , b]) => ({ code, d, b }))).sort((x, y) => x.b - y.b)[0];
+  for (const order of [['K7Q2X', 'MENYF'], ['MENYF', 'K7Q2X']]) {
+    const p = pendingCup(both('bbbbbb', late, order), late);
+    assert.equal(closes[p.code].find(([d]) => d === p.dia)[2], first.b, 'whatever the list order, the day that closes first');
+  }
+  assert.equal(cupLabel('MENYF', both('bbbbbb', at), at), 'Oficina', 'two active: its name');
+  assert.equal(cupLabel('K7Q2X', both('bbbbbb', at), at), 'Copa', 'without the kept copy, the name in «Tus copas»');
+  assert.equal(cupLabel('MENYF', both('bbbbbb', at, ['MENYF']), at), '', 'one cup: no name');
+  assert.equal(cupLabel('MENYF', both('bbbbbb', at), meta.end + H), '', 'the other one is over: no name');
+}
 
 // A day the kept copy of the cup shows played is not offered, even if the days to play are older
 {
