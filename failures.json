@@ -9833,6 +9833,19 @@
         "stat": "2 file(s) +7 −5: public/double-up/launch.css, tools/e2e/double-up/launch.mjs"
       },
       "flaky": false
+    },
+    {
+      "run": 52128429579,
+      "check": "end-to-end",
+      "pr": 2465,
+      "branch": "doblete-launch-now",
+      "commit": "bbb30e4d21dd475507f3238c4aa6a636a2a1e4a6",
+      "test": "structured-data.mjs",
+      "error": "✗ /drift/: the FAQPage says what «Cómo se juega» does not show (or not in that order): «🚩 Corre la etapa de punta a punta en el menor tiempo: pasa sobre las placas del camino y te dan un turbo.»",
+      "signature": "7031242f63",
+      "date": "2026-12-27T15:29:32.610Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
