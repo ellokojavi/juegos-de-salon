@@ -430,6 +430,8 @@ export function finRecord({ ganador = '', empate = false, detalle = '' } = {}) {
   return f;
 }
 
+/** The highest stage a live record keeps (`st`), the same bound the rules give it. */
+export const STAGE_MAX = 99;
 /**
  * Arranca el latido de una partida sin red y devuelve con qué pararlo. Todo lo de afuera
  * (reloj, documento, temporizador) entra por parámetro para probarlo con node.
@@ -449,11 +451,18 @@ export function startLive(api, fp, { game, mode, players, name = '', origin = ''
     if (doc?.visibilityState === 'hidden' || now() - tocado > QUIETO_MS) return;
     quiet(() => api.patch(path, { [`live/${id}/beat`]: STAMP }));
   }, LATIDO_MS);
-  let terminada = false;
+  let terminada = false, etapa = 0;
   const parar = () => {
     stopEvery(timer);
     doc?.removeEventListener?.('pointerdown', toque, opts);
     doc?.removeEventListener?.('keydown', toque, opts);
+  };
+  // The stage reached (`st`, 1-based), written only when it changes, so the panel sees where a left game stopped
+  parar.etapa = n => {
+    const k = Number(n);
+    if (terminada || !Number.isInteger(k) || k < 1 || k > STAGE_MAX || k === etapa) return Promise.resolve();
+    etapa = k;
+    return quiet(() => api.patch(path, { [`live/${id}/st`]: k }));
   };
   // Terminar: deja cómo salió, una sola vez, y deja de latir
   parar.terminar = info => {
@@ -772,6 +781,15 @@ export function trackVisit() {
   // in base.css under `.no-dtz`; pinch zoom still works
   if (typeof document !== 'undefined') document.documentElement.classList.add('no-dtz');
   try { const s = stats(); return noteVisit(s.api, s.fp); } catch (_) { return Promise.resolve(); }
+}
+
+/**
+ * A game played in stages (boards, levels) says which one the player is on, 1-based (idea
+ * solo-left-at-stage): it goes into the live record as `st`, so a game left halfway shows the stage it
+ * stopped at. Any game may call it; outside a live game (a room, a cup) it does nothing. Never throws.
+ */
+export function trackStage(n) {
+  try { return pararVivo?.etapa ? pararVivo.etapa(n) : Promise.resolve(); } catch (_) { return Promise.resolve(); }
 }
 
 /**

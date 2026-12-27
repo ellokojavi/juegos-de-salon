@@ -166,3 +166,5 @@ at 18:54 Pacific on 2026-11-19 (with Memorice, splash `dominorama-memorice`); Un
 - **Splash media** for the `dominorama-memorice` campaign: `assets/splash/dominorama.mp4`,
   `dominorama-start.jpg` and `dominorama.jpg`, recorded by `marketing/splash/dominorama-clip.mjs`.
 - **Tests:** `public/cup/games/dominorama/engine.test.mjs` and `tools/e2e/dominorama/page.mjs`.
+
+- **Stage signal** (idea solo-left-at-stage): each time the board changes the game calls `ctx.etapa(n)`, 1-based; `trackStage` in `transport/stats.js` writes it as `st` in the solo live record, and the panel's 🧍 Individual «where they leave» reads it (docs/PANEL.md). With `?test` it goes to `window.__etapas` for the e2e script.

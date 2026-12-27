@@ -100,6 +100,7 @@ try {
     if (k === 1) await b.shot('03-stage-done');
   }
   ok(await b.until(`document.getElementById('btn-fin')`, 3000), 'after the fifth, the end: «Ver resultado»');
+  ok(await ev(`JSON.stringify(window.__etapas || [])`) === '[1,2,3,4,5]', `the live record's stage (st) follows each stage once: ${await ev(`JSON.stringify(window.__etapas || [])`)}`);
   const J = await ev(`JSON.stringify(window.__rutas.J)`).then(JSON.parse);
   const perfect = J.hechas.filter(x => x.giros <= x.minimo).length;
   ok(new RegExp(perfect === 5 ? '¡Todas en el mínimo!' : '¡Rutas unidas!').test(await text('#rr-sello')), `the stamp says how it went (${J.hechas.map(x => `${x.giros}/${x.minimo}`).join(' ')})`);

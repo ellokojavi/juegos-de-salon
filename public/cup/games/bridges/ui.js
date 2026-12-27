@@ -144,6 +144,7 @@ export function montar(raiz, ctx) {
     ...Array.from({ length: total }, (_, k) => el('span', { class: k < J.hechas.length ? 'hecha' : k === J.etapa && !J.fin ? 'actual' : '' })));
 
   function jugarEtapa() {
+    ctx.etapa?.(J.etapa + 1);
     simulando = false; historial = []; rotasAntes = new Set(); inicioEtapa = usado();
     const e = etapas[J.etapa];
     // Each stage starts with the deck laid, one beam per square from bank to bank: the train always needs it

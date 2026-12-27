@@ -241,6 +241,7 @@ export function montar(raiz, ctx) {
   }));
 
   function jugarEtapa() {
+    ctx.etapa?.(J.etapa + 1);
     t = generarEtapa(p.semilla, J.etapa);
     estado = J.giros.reduce((e, i) => girar(e, RECTANGULOS[i]), t.inicio);
     // The minimum is on the scoreboard just below (U-8): one line less, and the notice fits at 320×568

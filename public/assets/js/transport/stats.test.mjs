@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   envOf, versionOf, tzKey, langKey, fingerprint, startChanges, roomRecord, dayPath,
   noteStart, noteRoom, notePlayer, noteEnd, endRecord, countryOf, regionOfLang, restApi,
-  liveId, liveRecord, startLive, esEnVivo, LATIDO_MS, QUIETO_MS,
+  liveId, liveRecord, startLive, trackStage, STAGE_MAX, esEnVivo, LATIDO_MS, QUIETO_MS,
   paginaDe, origenDe, canalDe, dispositivoDe, avisoDe, pwaDe, sinMarcas, visitChanges, pacificDayOf, noteVisit, notePlayed, VISITA_KEY, VINO_KEY, REF_KEY,
   nombreDelCelular, nombresDe, esRelleno, finRecord,
   esOtraVez, finChanges, vueltaBand, frecBand, diasConHoy, habitChanges, deviceId, noteActive, noteGameActive, shareKey, shareKeyOfPage, shareCountable,
@@ -395,6 +395,23 @@ assert.equal(dispositivoDe({ ua: 'Mozilla/5.0 (Macintosh)', platform: 'MacIntel'
   // Las claves nuevas caben en las reglas
   const reglas = JSON.parse(readFileSync(new URL('../../../../firebase/database.rules.json', import.meta.url), 'utf8')).rules.stats.$env.days.$day.live.$id;
   assert.ok(reglas.name && reglas.fin?.g && reglas.fin?.d && reglas.fin?.e, 'las reglas aceptan name y fin');
+}
+
+// --- The stage a solo game is on (idea solo-left-at-stage) ----------------------
+{
+  const api = fakeApi();
+  const parar = startLive(api, { env: 'prod', v: '1' }, { game: 'rutas', mode: 'solo', players: 1 },
+    { id: 'abcdefghij', now: () => 20342 * DAY, doc: null, every: () => 0, stopEvery: () => {} });
+  parar.etapa(1); parar.etapa(1); parar.etapa(3); parar.etapa(0); parar.etapa(2.5); parar.etapa(100);
+  const st = api.calls.filter(c => 'live/abcdefghij/st' in c.changes).map(c => c.changes['live/abcdefghij/st']);
+  assert.deepEqual(st, [1, 3], 'written only when it changes, and only a whole stage the rules accept');
+  await parar.terminar({ detalle: '56/100' });
+  parar.etapa(4);
+  assert.equal(api.calls.filter(c => 'live/abcdefghij/st' in c.changes).length, 2, 'nothing after the end');
+  const reglas = JSON.parse(readFileSync(new URL('../../../../firebase/database.rules.json', import.meta.url), 'utf8')).rules.stats.$env.days.$day.live.$id;
+  assert.ok(reglas.st?.['.write'] && reglas.st['.validate'].includes('<= 99'), 'the rules accept st, written after the record');
+  assert.equal(STAGE_MAX, 99);
+  assert.doesNotThrow(() => trackStage(2), 'outside a live game it does nothing');
 }
 
 // --- El idioma de cada partida (D-211) ------------------------------------------

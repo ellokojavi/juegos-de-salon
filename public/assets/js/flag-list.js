@@ -1,7 +1,9 @@
 /**
  * The lab's runtime flags by name (D-498), for /labs/, the panel and the tests only. It is apart from
  * flags.js, which almost every page loads, so adding or renaming a flag here does not run the
- * end-to-end scripts of every page (D-515). A new flag is a row here and its card in /labs/.
+ * end-to-end scripts of every page (D-515). A new flag is a row here and its card in /labs/. The tester tab
+ * imports this list too: a patch that only adds new rows is narrowed to /labs/, the panel and the tab's script;
+ * a changed or removed row runs everything (tools/e2e/narrow.mjs newFlagRows, docs/TEST-SCOPE.md).
  */
 export const FLAGS = {
   'welcome-direct': '👋 First visit: the welcome opens on the games, Aletazo first, with what the site is in its title and one line; no introduction to read before',
