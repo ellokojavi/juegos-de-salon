@@ -9846,6 +9846,32 @@
       "date": "2026-12-27T15:29:32.610Z",
       "fix": null,
       "flaky": false
+    },
+    {
+      "run": 52131633345,
+      "check": "end-to-end",
+      "pr": 2465,
+      "branch": "doblete-launch-now",
+      "commit": "572e2cecd2a8c9968f65e1e0652868d47a45e324",
+      "test": "home/open-cup.mjs",
+      "error": "✗ es: and still fits the screen",
+      "signature": "bc027ed7de",
+      "date": "2026-12-27T15:54:43.401Z",
+      "fix": null,
+      "flaky": false
+    },
+    {
+      "run": 52131633345,
+      "check": "end-to-end",
+      "pr": 2465,
+      "branch": "doblete-launch-now",
+      "commit": "572e2cecd2a8c9968f65e1e0652868d47a45e324",
+      "test": "blackjack/languages.mjs",
+      "error": "✗ result · en: no more buttons under 44 px than in Spanish: Clear, All-in",
+      "signature": "92b7793e1e",
+      "date": "2026-12-27T15:54:43.401Z",
+      "fix": null,
+      "flaky": true
     }
   ]
 }
