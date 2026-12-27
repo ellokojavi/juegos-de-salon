@@ -11,10 +11,10 @@
  * plane, drawn first, unfogged (its haze is in its colours), and the world is drawn over it (scene3d.js).
  * Still: nothing on it moves, the plume included (the owner is sensitive to movement on the screen).
  *
- *   backdrop({ setting, seed, far, ahead, hour }) → { solid, glow, haze, volcano: { a, d, top }, peaks, massifs }
+ *   backdrop({ setting, seed, far, ahead, hour }) → { solid, glow, haze, clouds, volcano: { a, d, top }, peaks, massifs }
  *     `far` the far plane (m); `ahead` the direction a stage runs, start to finish (rad, or null on a
  *     circuit: the volcano anywhere round it). `solid` is lit, `glow` unlit (lava, stars), `haze` see-through
- *     (the plume, the clouds); all in metres from the camera's ground, x east, y north, z up. `peaks` counts
+ *     (the plume), `clouds` too; all in metres from the camera's ground, x east, y north, z up. `peaks` counts
  *     the range's summits and lesser peaks; `massifs` lists each massif's { a0, span, d, top, peaks, wide }.
  */
 import { Mesh, rgb } from './gl3d.js';
@@ -155,7 +155,7 @@ function rainier(m, glow, rnd, look, x, y, toward, top, r0, hour) {
 export function backdrop({ setting = 'meadow', seed = '', far = 340, ahead = null, hour = null }) {
   // (at the player's hour, daylight.js: its haze, its stars, no clouds at night)
   const look = hourLook(LOOKS[setting] || LOOKS.meadow, hour), rnd = seeded(`${seed}:${setting}:backdrop`);
-  const solid = new Mesh(), glow = new Mesh(), haze = new Mesh();
+  const solid = new Mesh(), glow = new Mesh(), haze = new Mesh(), clouds = new Mesh();
   const D = far * AT;
   // Where a thing at angle a, distance d, stands
   const at = (a, d) => [Math.cos(a) * d, Math.sin(a) * d];
@@ -247,7 +247,7 @@ export function backdrop({ setting = 'meadow', seed = '', far = 340, ahead = nul
     if (real && Math.abs(Math.atan2(Math.sin(a - va), Math.cos(a - va))) < 0.5) continue;
     for (let p = 0; p < n; p++) {
       const o = (p - (n - 1) / 2) * size * 0.8, r = size * (0.6 + 0.5 * rnd()) * (p === Math.floor(n / 2) ? 1.3 : 1);
-      haze.blob(cx + sx * o, cy + sy * o, cz - r * 0.2 + rnd() * size * 0.15, r, r * 0.55, 7, hazed(look.cloud, look, look.k * 0.3, 0.78), rnd() * 6);
+      clouds.blob(cx + sx * o, cy + sy * o, cz - r * 0.2 + rnd() * size * 0.15, r, r * 0.55, 7, hazed(look.cloud, look, look.k * 0.3, 0.78), rnd() * 6);
     }
   }
 
@@ -276,5 +276,5 @@ export function backdrop({ setting = 'meadow', seed = '', far = 340, ahead = nul
     glow.tri([x - tx, y - ty, z - r * 0.5], [x + tx, y + ty, z - r * 0.5], [x, y, z + r], col);
   }
 
-  return { solid, glow, haze, volcano: { a: va, d: vd, top: vTop }, peaks, massifs };
+  return { solid, glow, haze, clouds, volcano: { a: va, d: vd, top: vTop }, peaks, massifs };
 }

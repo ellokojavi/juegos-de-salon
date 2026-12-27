@@ -107,6 +107,17 @@ const crowdOn = () => crowdLab && view.crowd !== 'old';
 Promise.all([flag('drift-crowd'), flag('drift-handfuls')]).then(([on, few]) => { crowdLab = on; handfuls = few; A.recorded(crowdOn(), handfuls); }).catch(() => {});
 // The recorded boxer engine, tried in the lab (lab: #seccion-drift-boxer): boxer.js
 flag('drift-boxer').then(on => A.boxer(on)).catch(() => {});
+// The realistic light, tried in the lab (lab: #seccion-drift-realism): realism.js, fetched only with its flag, and
+// its quality, kept while the page is open. ?realism=0, 1 or 2 holds one level, for a test or a look
+let realism = null, pace = null;
+flag('drift-realism').then(on => on && import('./realism.js')).then(m => {
+  const q = new URLSearchParams(location.search).get('realism');
+  if (m) {
+    pace = /^[0-2]$/.test(q) ? m.pacer(+q, true) : m.pacer(); realism = m;
+    // (come late, on a slow connection or in the cup, where the race opens at once: a race whose clock has not started takes it, one under way keeps its light to the end)
+    if (S.g && !S.g.t && sc?.kind === '3d') { sc = sceneFor(view.scene); sc.resize(); }
+  }
+}).catch(() => {});
 // The drift's charge: the storm gauge (storm.js; the owner, 2026-12-07, for all the same day): big tubes of
 // current and a bolt on the car at each turbo, in place of the three pills it had until then; its length is the 🔧 panel's
 let gauge = null;
@@ -635,10 +646,11 @@ function begin(g, track) {
  * a phone without WebGL plays from above.
  */
 function sceneFor(want) {
-  if (sc && (sc.kind || '2d') === want) return sc;
+  if (sc && (sc.kind || '2d') === want && (want !== '3d' || !realism || sc.real || sc.plain)) return sc;
   const fresh = () => { const c = $('#canvas'), n = c.cloneNode(false); c.replaceWith(n); return n; };
   if (sc) { sc.dispose(); fresh(); }
-  let made = want === '3d' ? escena3d($('#canvas')) : null;
+  let made = want === '3d' ? escena3d($('#canvas'), { real: realism, pace }) : null;
+  if (made && realism && !made.real) made.plain = true;   // (its shaders did not build here: not tried again each race)
   if (!made) { if (want === '3d') fresh(); made = escena($('#canvas')); }
   return made;
 }

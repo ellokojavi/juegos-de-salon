@@ -69,6 +69,25 @@ for (const width of widths) {
       ok(on ? await b.until('window.__drift.audio.boxer === true', 8000) : await b.evaluate('window.__drift.audio.boxer === false'), `${width}: drift-boxer ${state}: the ${on ? 'recorded boxer' : 'old engine'} plays (${await b.evaluate('JSON.stringify(window.__drift.audio)')})`);
     }
   }
+  // The realistic light (realism.js) draws only with its flag, at each level of quality, by day and at night
+  if (!only) {
+    const bad = /WebGL|GL_INVALID|shader/i;
+    for (const [state, q] of [['off', 2], ['all', 0], ['all', 1], ['all', 2]]) {
+      b.flags({ 'drift-realism': state }); b.logs.length = 0;
+      await b.go(SITE + '/drift/?realism=' + q);
+      await b.evaluate("document.querySelectorAll('.splash-close, [data-close]').forEach(x => x.click()); 1");
+      await doubleTap(b, '#btn-play');
+      await b.until("document.querySelector('#screen-play.active') && !!window.__drift.g", 4000);
+      if (state === 'off') { ok(await b.evaluate('window.__drift.world.real === null'), `${width}: drift-realism off: the race has the light it always had`); continue; }
+      await b.evaluate("window.__drift.tryStage('v03'); 1"); await b.until("window.__drift.g?.track.id === 'v03'", 4000);
+      // (realism.js may arrive after the race opened, on a slow runner: the race takes it while its clock waits, #2467)
+      await b.until(`window.__drift.world?.real${q === 2 ? '?.post' : ''}`, 20000);
+      const real = await b.evaluate('window.__drift.world.real'), glErr = await b.evaluate("(() => { const c = document.getElementById('canvas'), gl = c.getContext('webgl2') || c.getContext('webgl'); return gl.getError(); })()");
+      ok(real?.tier === q && real.post === (q === 2) && !glErr && !b.logs.some(l => bad.test(l)), `${width}: drift-realism at level ${q}: the city at night is drawn${q === 2 ? ', its lights glowing' : ''}, with no error of the graphics (${JSON.stringify(real)}, ${glErr})`);
+      await b.shot(`realism-${q}-${width}`);
+    }
+    b.flags({ 'drift-realism': 'off' });
+  }
   await b.close();
 }
 console.log(failures ? `✗ ${failures} failed` : '✓ venues: the eight settings raced and shot');
