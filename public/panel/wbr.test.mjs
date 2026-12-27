@@ -45,4 +45,7 @@ assert.deepEqual(pt[D - 1].entradas, { inicio: 1 }, 'visits too');
 assert.deepEqual(pt[D].vistas, { inicio: 5 }, 'a counter with no moment stays on its UTC day');
 assert.deepEqual(pt[D - 40].local, { zip: { solo: { 1: 3 } } }, 'a day before live/ existed keeps its counters');
 assert.equal(pt[D].activosPt, undefined);
+// A Pacific date is in two UTC buckets: an evening's visit never erases the morning's play
+const dos = toPacificDays({ [D]: { activosPt: { [D]: { aaaaaaaaaa: 2, bbbbbbbbbb: 1 } } }, [D + 1]: { activosPt: { [D]: { aaaaaaaaaa: 1, bbbbbbbbbb: 2 } } } });
+assert.deepEqual(dos[D].activos, { aaaaaaaaaa: 2, bbbbbbbbbb: 2 }, 'the higher level is kept, whichever bucket has it');
 console.log('panel/wbr: OK');

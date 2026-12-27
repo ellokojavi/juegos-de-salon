@@ -51,7 +51,12 @@ export function toPacificDays(days = {}) {
     }
     if (!live.length && b.live) Object.assign(caja(d).live ||= {}, b.live);
     for (const [code, r] of Object.entries(b.rooms || {})) (caja(r && Number.isFinite(r.at) ? pacificDay(r.at) : d).rooms ||= {})[code] = r;
-    for (const [p, ids] of Object.entries(b.activosPt || {})) { conActivosPt.add(Number(p)); Object.assign(caja(Number(p)).activosPt ||= {}, ids); }
+    for (const [p, ids] of Object.entries(b.activosPt || {})) {
+      // A Pacific date is written in two UTC buckets: the higher level is kept, or an evening's visit (1) erased the morning's play (2)
+      conActivosPt.add(Number(p));
+      const m = (caja(Number(p)).activosPt ||= {});
+      for (const [id, v] of Object.entries(ids || {})) m[id] = Math.max(Number(m[id]) || 0, Number(v) || 0);
+    }
     // Active browsers by game (D-590): `jugadores/<game>/<id>` on its Pacific date, 1 started and 2 finished (the higher kept)
     for (const [p, juegos] of Object.entries(b.juegosPt || {})) {
       const j = (caja(Number(p)).jugadores ||= {});
@@ -85,6 +90,14 @@ export function toPacificDays(days = {}) {
   for (const c of Object.values(out)) { delete c.activosPt; delete c.entradasPt; }
   return out;
 }
+
+const diaDe = iso => Date.parse(`${iso}T00:00:00Z`) / DAY;
+/** The first day each count existed: a column that starts before it reads low, and says so (†). */
+const COUNTED_FROM = { fin: diaDe('2026-10-18'), activos: diaDe('2026-10-18'), visitas: diaDe('2026-10-04') };
+/** The day robots left Live (D-649): browsers, visits and welcomes before it hold them, and are not compared with later ones. */
+const ROBOTS_OUT = diaDe('2026-12-23');
+/** Whether two periods' browsers or visits can be compared: both before robots left Live, or both after. */
+export const sameVisitors = (a, b) => (a.to < ROBOTS_OUT && b.to < ROBOTS_OUT) || (a.from >= ROBOTS_OUT && b.from >= ROBOTS_OUT);
 
 /** The moment a Pacific date ends (its next midnight, Pacific time), in ms: 07:00 or 08:00 UTC. */
 export function pacificEndMs(d) {
@@ -126,10 +139,11 @@ export const baseGame = id => { const b = String(id).split(/:| · /)[0]; return 
  * far (partial), and the two months before. Every column is one range; `null` is "n/a": nothing
  * measured yet (the counter did not exist), or the game was not out yet. Games: the top 10 of the
  * closed week by games finished (as the headline counts them), every mode, version and La Copa's plays together, lab plays left out (a game outside
- * ALL_GAMES, or a play before the day its `flags/<id>` went to all). With `actual` (the week in
+ * ALL_GAMES, or a play before its `flags/<id>` went to all; a game played in a players' cup always counts). With `actual` (the week in
  * progress, the panel's view of the latest closed week), a partial column goes first; the % changes,
  * the top 10 and the highlights still read the closed week, at index `cerrada`. `totales`: every
- * public game's finished games per column and the share of them the top 10 take (the same ten in every column).
+ * game's finished games per column, the headline's same figure, and the share the top 3, 5, 10 and 20 take. A
+ * metric's `bajo` says which columns start before its count existed (†).
  */
 export function trend({ days = {}, torneos = {}, flags = {} } = {}, w, { actual = null } = {}) {
   // The panel's WBR puts the week in progress first (partial); every comparison still reads the closed week, at `k`
@@ -149,12 +163,16 @@ export function trend({ days = {}, torneos = {}, flags = {} } = {}, w, { actual 
   const filas = cols.map(col => {
     const fin = pacificEndMs(col.to), rc = resumenCopas(torneos, col, fin, { dayFn: pacificDay }), pd = partidasDominio(days, col), f = finales(days, col);
     const salas = Object.values(embudoSalas(days, col)).reduce((k, g) => k + g.terminadas, 0);
+    // Games started since browsers are counted: a column that starts before divides like by like
+    const conBase = { from: Math.max(col.from, Math.min(desde.activos, col.to + 1)), to: col.to };
+    const pdB = conBase.from === col.from ? pd : partidasDominio(days, conBase);
+    const copaB = conBase.from === col.from ? rc.jugadas : resumenCopas(torneos, conBase, fin, { dayFn: pacificDay }).jugadas;
     return {
       terminadas: f.terminadas + salas + rc.jugadas, empezadas: pd.grupo.total + pd.individual.total + rc.jugadas,
       ...(medido(col, 'activos') === null ? { juegan: null, activos: null, diarios: null, porActivo: null } : (u => ({
         juegan: u.juegan.rango, activos: u.rango, diarios: u.diario,
         // Games started per browser active in the range: how much each one plays
-        porActivo: u.rango ? Math.round(((pd.grupo.total + pd.individual.total + rc.jugadas) / u.rango) * 10) / 10 : null,
+        porActivo: u.rango ? Math.round(((pdB.grupo.total + pdB.individual.total + copaB) / u.rango) * 10) / 10 : null,
       }))(usuarios(days, col))),
       visitas: medido(col, 'visitas') === null ? null : trafico(days, col).visitas,
       // 👋 The first-visit welcome (D-642, D-645): new players it reached, and the games finished from it. Empty
@@ -163,8 +181,12 @@ export function trend({ days = {}, torneos = {}, flags = {} } = {}, w, { actual 
         : { bienvenidos: null, bienvenidosFin: null }),
     };
   });
+  const cuentaDe = { terminadas: 'fin', juegan: 'activos', activos: 'activos', diarios: 'activos', porActivo: 'activos', visitas: 'visitas' };
+  const conRobots = new Set(['activos', 'diarios', 'porActivo', 'visitas', 'bienvenidos']);
   const metricas = [['People who played', 'juegan'], ['Games finished', 'terminadas'], ['Games started', 'empezadas'], ['Browsers that visited', 'activos'], ['Browsers that visited per day (average)', 'diarios'], ['Games started per browser that visited', 'porActivo'], ['Visits', 'visitas'], ['👋 New players welcomed', 'bienvenidos'], ['👋 Games finished from the welcome', 'bienvenidosFin']].map(([nombre, m]) => ({
-    nombre, valores: filas.map(x => x[m]), decimales: m === 'porActivo', cambio: filas[k][m] === null || filas[k + 1][m] === null || !filas[k + 1][m] ? null : variacion(filas[k][m], filas[k + 1][m]),
+    nombre, valores: filas.map(x => x[m]), decimales: m === 'porActivo',
+    bajo: cols.map((c, i) => filas[i][m] !== null && c.from < (COUNTED_FROM[cuentaDe[m]] ?? -Infinity)),
+    cambio: (conRobots.has(m) && !sameVisitors(cols[k], cols[k + 1])) || filas[k][m] === null || filas[k + 1][m] === null || !filas[k + 1][m] ? null : variacion(filas[k][m], filas[k + 1][m]),
   }));
 
   // Games, day by day so a launch in the middle of a range cuts it on its day (lab plays already out of `days`)
@@ -177,13 +199,16 @@ export function trend({ days = {}, torneos = {}, flags = {} } = {}, w, { actual 
     // Counted: games finished, as the headline's (one phone's `fin/`, rooms that ended, La Copa's plays);
     // a game is out from the first day anyone started it
     const dia = { from: d, to: d }, pd = partidasDominio(days, dia), f = finales(days, dia), salasDia = embudoSalas(days, dia);
+    // `days` has no lab plays left and a players' cup is players' (withoutLabCups): what a cup played counts even if the
+    // game has no page, is not out on its own or was retired (the Grand Final, Trio), or the table fell short of the headline
+    const enCopa = copasPorDia[d] || {}, cuenta = (id, dd) => esPublico(id, dd) || !!enCopa[id];
     const hoy = {}, emp = {};
-    for (const [id, n] of [...Object.entries(pd.grupo.byGame), ...Object.entries(pd.individual.byGame), ...Object.entries(copasPorDia[d] || {})]) if (n && esPublico(id, d)) emp[baseGame(id)] = (emp[baseGame(id)] || 0) + n;
+    for (const [id, n] of [...Object.entries(pd.grupo.byGame), ...Object.entries(pd.individual.byGame), ...Object.entries(copasPorDia[d] || {})]) if (n && cuenta(id, d)) emp[baseGame(id)] = (emp[baseGame(id)] || 0) + n;
     const empezados = Object.keys(emp);
     empPorDia[d] = emp;
     const terminadosHoy = [...Object.entries(f.porJuego).map(([id, g]) => [id, g.terminadas]), ...Object.entries(salasDia).map(([id, g]) => [id, g.terminadas]), ...Object.entries(copasPorDia[d] || {})];
     for (const [id, n] of terminadosHoy) {
-      if (!n || !esPublico(id, d)) continue;
+      if (!n || !cuenta(id, d)) continue;
       const b = baseGame(id); hoy[b] = (hoy[b] || 0) + n;
     }
     // The headline's games finished on this day, for the pace chart: the same sum as its column
@@ -196,7 +221,8 @@ export function trend({ days = {}, torneos = {}, flags = {} } = {}, w, { actual 
   // Out since its launch day, or since its first play when no flag launched it
   const lanzados = {};
   const lanzadoEl = b => (lanzados[b] ??= (() => { for (let d = inicio; d <= fin; d++) if (esPublico(b, d)) return d; return Infinity; })());
-  const salio = b => (lanzadoEl(b) > inicio ? lanzadoEl(b) : desdeCuando[b]);
+  // (or the first cup that played it, if that came first: a game with no page has no launch)
+  const salio = b => (lanzadoEl(b) > inicio ? Math.min(lanzadoEl(b), desdeCuando[b] ?? Infinity) : desdeCuando[b]);
   const filaJuego = b => {
     const valores = cols.map((c, i) => (salio(b) > c.to ? null : porCol[i][b] || 0));
     // A launch inside the week before makes a % that says nothing
@@ -241,7 +267,7 @@ export function trend({ days = {}, torneos = {}, flags = {} } = {}, w, { actual 
     const jugaron = new Set();
     for (let d = r.from; d <= r.to; d++) for (const [id, v] of Object.entries(days[d]?.activos || {})) if (v === 2) jugaron.add(id);
     const act = jugaron.size, n = {}, porDia = nivel === 2 ? finPorDia : empPorDia;
-    for (let d = r.from; d <= r.to; d++) for (const [b, x] of Object.entries(porDia[d] || {})) n[b] = (n[b] || 0) + x;
+    for (let d = r.from; d <= r.to; d++) for (const [b, x] of Object.entries(porDia[d] || {})) if (esPublico(b, d)) n[b] = (n[b] || 0) + x;
     const tot = Object.values(n).reduce((a, v) => a + v, 0);
     return { por: Object.fromEntries(Object.entries(n).map(([b, x]) => [b, tot ? (act * x) / tot : 0])), real: false };
   };
@@ -251,7 +277,10 @@ export function trend({ days = {}, torneos = {}, flags = {} } = {}, w, { actual 
     const porCol = cols.map(c => {
       if (c.semana) return semanaUsuarios(c, nivel);
       const semanas = [];
-      for (let s = c.from + ((7 - ((c.from + 4) % 7)) % 7); s + 6 <= c.to; s += 7) { const u = semanaUsuarios({ from: s, to: s + 6 }, nivel); if (u) semanas.push({ ...u, to: s + 6 }); }
+      for (let s = c.from + ((7 - ((c.from + 4) % 7)) % 7); s + 6 <= c.to; s += 7) {
+        if (actual && s + 6 >= actual.from) break; // the week in progress is not a full one, even on its Saturday
+        const u = semanaUsuarios({ from: s, to: s + 6 }, nivel); if (u) semanas.push({ ...u, to: s + 6 });
+      }
       if (!semanas.length) return null;
       // Each game's average over the full weeks it was out (any day of them): the weeks before its
       // launch are not zeros, and a game with no such week yet is n/a (null). Launch is its flag's day
@@ -293,7 +322,9 @@ export function trend({ days = {}, torneos = {}, flags = {} } = {}, w, { actual 
     promedio: previas[0].map((_, i) => Math.round((previas.reduce((a, x) => a + x[i], 0) / 4) * 10) / 10),
   };
   // The * columns, said once under the tables
-  const leyenda = `* Partial: ${actual ? `the week so far (to ${sinAno(actual.to)}) and ` : ''}the month up to ${sinAno(hasta)}.`;
+  const leyenda = `* Partial: ${actual ? `the week so far (to ${sinAno(actual.to)}) and ` : ''}the month up to ${sinAno(hasta)}.${
+    metricas.some(m => m.bajo.some(Boolean)) ? ` † Reads low: games finished on one phone and browsers are counted since ${sinAno(COUNTED_FROM.fin)}, visits since ${sinAno(COUNTED_FROM.visitas)}.` : ''}${
+    hasta >= ROBOTS_OUT && Math.min(...cols.map(c => c.from)) < ROBOTS_OUT ? ` Browsers that visited, visits and welcomes include robots until ${sinAno(ROBOTS_OUT - 1)} (D-649): their drop after it is the correction, so no % is given across it.` : ''}`;
   return { columnas: cols.map(c => c.titulo), semanas: cols.map(c => c.semana), ritmo, metricas, juegos, todos, totales, usuariosJuego, usuariosEmpiezan, sinTerminar, cerrada: k, leyenda };
 }
 

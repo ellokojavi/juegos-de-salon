@@ -84,6 +84,20 @@ export function wbrTendencia(t, valores) {
   return svg;
 }
 
+/** What each headline row counts, said once and folded. */
+const DEFINICIONES = [
+  ['People who played', 'different browsers that started at least one game. One person on two devices is two.'],
+  ['Games finished', 'games that reached their end: on one phone, in online rooms and in La Copa (the Grand Final included). The Games table adds up to this.'],
+  ['Games started', 'every start, a restart after giving up included, so quick games weigh more; rooms with a rival; a La Copa game counts once finished.'],
+  ['Browsers that visited', 'different browsers that opened a page, whether they played or not.'],
+  ['Games started per browser that visited', 'games started divided by those browsers, not by the people who played.'],
+  ['Visits', 'browser tabs opened on the site; one browser can make several.'],
+  ['New players welcomed', 'phones that saw the first-visit welcome.'],
+  ['Games finished from the welcome', 'of the games chosen in the welcome, the first one finished in that visit.'],
+];
+const definiciones = () => el('details', { class: 'wbr-definiciones' }, el('summary', {}, 'What each row counts'),
+  el('ul', { class: 'muted small' }, ...DEFINICIONES.map(([k, v]) => el('li', {}, el('b', {}, `${k}: `), v))));
+
 /** Everything under the WBR's title and navigation, from its trend \`t\`. */
 export function wbrBody(t, destacados = []) {
   const k = t.cerrada;
@@ -91,9 +105,9 @@ export function wbrBody(t, destacados = []) {
   const cambioTxt = c => (c === null || c === undefined ? '' : ` (${c > 0 ? '+' : c < 0 ? '−' : '±'}${Math.abs(c)}%)`);
   const tabla = (filas, cabezaCol, tendencia = false) => el('div', { class: 'wbr-scroll' }, el('table', { class: 'wbr' },
     el('thead', {}, el('tr', {}, el('th', {}, cabezaCol), tendencia ? el('th', {}, 'Trend') : null, ...t.columnas.map((c, i) => el('th', { class: i === 5 + k ? 'wbr-mes' : null }, c)))),
-    el('tbody', {}, ...filas.map(([nombre, valores, cambio, dec, clase, est]) => el('tr', { class: clase || null }, el('th', {}, nombre),
+    el('tbody', {}, ...filas.map(([nombre, valores, cambio, dec, clase, est, bajo]) => el('tr', { class: clase || null }, el('th', {}, nombre),
       tendencia ? el('td', { class: 'wbr-tendencia-celda' }, dec === '%' ? '' : wbrTendencia(t, valores)) : null,
-      ...valores.map((v, i) => { const x = `${est?.[i] && v !== null ? '~' : ''}${fmt(v, dec)}`; return el('td', { class: [i === k ? 'wbr-ahora' : '', i === 5 + k ? 'wbr-mes' : '', v === null ? 'wbr-na' : ''].filter(Boolean).join(' ') || null },
+      ...valores.map((v, i) => { const x = `${est?.[i] && v !== null ? '~' : ''}${fmt(v, dec)}${bajo?.[i] && v !== null ? '†' : ''}`; return el('td', { class: [i === k ? 'wbr-ahora' : '', i === 5 + k ? 'wbr-mes' : '', v === null ? 'wbr-na' : ''].filter(Boolean).join(' ') || null },
         i === k && v !== null ? [el('b', {}, x), cambioTxt(cambio)] : x); }))))));
   const u = t.usuariosJuego;
   const desdeConteo = u.desdeReal ? `the count by game began (${u.desdeReal.replace(/, \d{4}$/, '')}, D-590)` : 'the count by game began (D-590)';
@@ -102,8 +116,9 @@ export function wbrBody(t, destacados = []) {
     weeksChart(t),
     paceChart(t),
     el('h3', {}, 'Headline'),
-    tabla(t.metricas.map(m => [m.nombre, m.valores, m.cambio, m.decimales]), ''),
+    tabla(t.metricas.map(m => [m.nombre, m.valores, m.cambio, m.decimales, null, null, m.bajo]), ''),
     el('p', { class: 'muted small' }, t.leyenda),
+    definiciones(),
     el('h3', {}, 'Games'),
     el('p', { class: 'muted small' }, 'Every game finished at least once in the trend\'s weeks, ranked by the closed week. Games finished, as in the headline; every mode and version, La Copa included. Trend: its weeks, oldest to newest. n/a: not measured yet, or the game was not out yet. Under the total, the share of games finished the top 3, 5, 10 and 20 take, each column ranking its own games.'),
     tabla([...t.todos.map((g, i) => [`${i + 1}. ${g.juego}${g.nuevo ? ` (out ${g.nuevo.replace(/, \d{4}$/, '')})` : ''}`, g.valores, g.cambio]),

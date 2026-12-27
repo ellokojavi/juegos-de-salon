@@ -68,7 +68,8 @@ export function gameReport({ days = {}, torneos = {}, flags = {} } = {}, w, { ac
   for (let d = inicio; d <= fin; d++) {
     const dia = { from: d, to: d }, pd = partidasDominio(days, dia), f = finales(days, dia), salas = embudoSalas(days, dia), copa = copasPorDia[d] || {};
     const hoy = {};
-    const sumar = (id, campo, n) => { if (!n || !esPublico(id, d)) return; const b = baseGame(id); (hoy[b] ||= vacio())[campo] += n; desde[b] = Math.min(desde[b] ?? Infinity, d); };
+    // A game played in a players' cup counts even without a page or its own launch, as in the WBR
+    const sumar = (id, campo, n) => { if (!n || !(esPublico(id, d) || copa[id])) return; const b = baseGame(id); (hoy[b] ||= vacio())[campo] += n; desde[b] = Math.min(desde[b] ?? Infinity, d); };
     for (const [id, n] of [...Object.entries(pd.grupo.byGame), ...Object.entries(pd.individual.byGame), ...Object.entries(copa)]) sumar(id, 'empezadas', n);
     for (const [id, g] of Object.entries(f.porJuego)) { sumar(id, 'terminadas', g.terminadas); sumar(id, 'solo', g.finIndividual); sumar(id, 'grupo', g.finGrupo); sumar(id, 'otras', g.otras); }
     for (const [id, g] of Object.entries(salas)) { sumar(id, 'terminadas', g.terminadas); sumar(id, 'salas', g.terminadas); sumar(id, 'salasCreadas', g.creadas); sumar(id, 'conRival', g.conRival); }
@@ -88,7 +89,7 @@ export function gameReport({ days = {}, torneos = {}, flags = {} } = {}, w, { ac
   }
 
   // A game is out from the day it went public (its flag to all, D-560); one with no flag always was
-  const salioEl = b => { for (let d = inicio; d <= fin; d++) if (esPublico(b, d)) return d === inicio ? -Infinity : d; return desde[b] ?? Infinity; };
+  const salioEl = b => { for (let d = inicio; d <= fin; d++) if (esPublico(b, d)) return d === inicio ? -Infinity : Math.min(d, desde[b] ?? Infinity); return desde[b] ?? Infinity; };
   const juegos = {};
   const ids = [...new Set(porCol.flatMap(p => Object.keys(p)))].filter(b => porCol.some(p => p[b]?.terminadas || p[b]?.empezadas));
   for (const b of ids) {

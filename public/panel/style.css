@@ -486,6 +486,8 @@ table.llaves .btn { width: auto; min-height: 44px; }
 .wbr-nav { display: flex; gap: var(--s-8); flex-wrap: wrap; margin: var(--s-8) 0 var(--s-12); }
 .wbr-destacados { margin: 0 0 var(--s-12); padding-left: 1.2em; }
 .wbr-destacados li { margin: var(--s-4) 0; }
+.wbr-definiciones { margin: 0 0 var(--s-16); }
+.wbr-definiciones summary { cursor: pointer; font-weight: 600; padding: var(--s-8) 0; }
 .wbr-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 0 var(--s-16); border: 1px solid var(--glass-border); border-radius: var(--r-10); }
 table.wbr { border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; min-width: 100%; }
 table.wbr th, table.wbr td { padding: var(--s-8) var(--s-10); white-space: nowrap; text-align: right; border-bottom: 1px solid var(--glass-border); }
