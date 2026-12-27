@@ -212,7 +212,7 @@ catch in the PR) and moving the declared facts to their own module (tidier, but 
 - **A comment or a panel label is not a page change** (D-515). #1058 ran 106 jobs for one character
   because it reworded a flag's name in `flags.js`, which every page loads, and a comment in `index.html`.
   Comment-only patches are dropped (`inert.mjs`), and data only one page reads lives in its own module
-  (`flag-list.js`), not in a module every page loads.
+  (`flag-list.js`), not in a module every page loads (the tester tab imports it later, so new rows are narrowed apart, see above).
 - **Check the scope before pushing**, with the command below; a surprise in CI costs a whole run.
 
 ## Where this knowledge lives
