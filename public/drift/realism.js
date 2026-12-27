@@ -10,7 +10,7 @@
  *   water   waves whose slope is worked out for each pixel (the surface stays flat), mirroring the sky
  *   paint   asphalt with stones, patches and a low sun on it; the car's lacquer mirroring the sky
  *   bloom   what glows (windows, lamps, brake lights, the turbo's flame) spreads its light
- *   blur    the edges of the picture run while the turbo lasts; the car and the road ahead stay sharp
+ *   blur    the edges of the picture run in a turbo down a straight (rushOf); the car and the road ahead stay sharp
  *
  * `bloom` and `blur` need the whole picture drawn again (a post pass, WebGL 2), so they run only when they show:
  * by a dark hour, or while a turbo burns. A phone that cannot keep up steps down by itself (`pacer`).
@@ -25,7 +25,7 @@ import { compile } from './gl3d.js';
 export const TIERS = Object.freeze([
   Object.freeze({ air: 1, water: 1, paint: 0, clouds: 0, shade: 0, smoke: 0, bloom: 0, blur: 0, scale: 1.4 }),
   Object.freeze({ air: 1, water: 1, paint: 1, clouds: 1, shade: 0.5, smoke: 1, bloom: 0, blur: 0, scale: 1.6 }),
-  Object.freeze({ air: 1, water: 1, paint: 1, clouds: 1, shade: 0.5, smoke: 1, bloom: 1, blur: 0.15, scale: 1.6 }),
+  Object.freeze({ air: 1, water: 1, paint: 1, clouds: 1, shade: 0.5, smoke: 1, bloom: 1, blur: 0.09, scale: 1.6 }),
 ]);
 
 /**
@@ -57,6 +57,17 @@ export function pacer(top = TIERS.length - 1, { fixed = false } = {}) {
       return tier;
     },
   };
+}
+
+/**
+ * How hard the picture's edges run, 0 to 1: only in a turbo and down a straight. In a drift or a bend the camera is
+ * already turning, and the blur ran out from a point off the screen: it dragged the whole picture with it (the owner,
+ * 2026-12-27: «cuando derrapa se deforma mucho la vista»). `ahead`: where the road is 60 m on, across the picture, 0 to 1.
+ */
+export function rushOf({ boost, speed, drifting, ahead, still = false }) {
+  if (!(boost > 0) || drifting || still) return 0;
+  const straight = 1 - Math.min(1, Math.max(0, (Math.abs(ahead - 0.5) - 0.06) / 0.12));
+  return Math.min(1, Math.max(0, (speed - 22) / 30)) * straight;
 }
 
 /** The sun's colour at each hour (daylight.js); at night the moon's. */
@@ -241,7 +252,7 @@ const POST_FS = `${PRECISION}
 uniform sampler2D uT; uniform sampler2D uNear; uniform sampler2D uWide; uniform float uBloom; uniform float uBlur; uniform vec2 uAt; uniform vec2 uCarAt; uniform float uAspect; varying vec2 vT;
 void main() {
   vec2 v = vT - uAt; vec3 c = texture2D(uT, vT).rgb;
-  float k = uBlur * smoothstep(0.16, 0.62, length(v * vec2(min(uAspect, 1.6) / 1.6 * 1.25, 1.0))) * smoothstep(0.13, 0.27, length((vT - uCarAt) * vec2(uAspect, 1.0)));
+  float k = uBlur * smoothstep(0.30, 0.72, length(v * vec2(min(uAspect, 1.6) / 1.6 * 1.25, 1.0))) * smoothstep(0.13, 0.27, length((vT - uCarAt) * vec2(uAspect, 1.0)));
   if (k > 0.001) {
     float j = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584))));
     for (int i = 0; i < 6; i++) c += texture2D(uT, vT - v * k * (float(i) + j) / 6.0).rgb;
