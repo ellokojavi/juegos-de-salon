@@ -112,7 +112,11 @@ flag('drift-boxer').then(on => A.boxer(on)).catch(() => {});
 let realism = null, pace = null;
 flag('drift-realism').then(on => on && import('./realism.js')).then(m => {
   const q = new URLSearchParams(location.search).get('realism');
-  if (m) { pace = /^[0-2]$/.test(q) ? m.pacer(+q, true) : m.pacer(); realism = m; }
+  if (m) {
+    pace = /^[0-2]$/.test(q) ? m.pacer(+q, true) : m.pacer(); realism = m;
+    // (come late, on a slow connection or in the cup, where the race opens at once: a race whose clock has not started takes it, one under way keeps its light to the end)
+    if (S.g && !S.g.t && sc?.kind === '3d') { sc = sceneFor(view.scene); sc.resize(); }
+  }
 }).catch(() => {});
 // The drift's charge: the storm gauge (storm.js; the owner, 2026-12-07, for all the same day): big tubes of
 // current and a bolt on the car at each turbo, in place of the three pills it had until then; its length is the 🔧 panel's
