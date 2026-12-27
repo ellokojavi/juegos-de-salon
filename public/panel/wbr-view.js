@@ -90,11 +90,11 @@ const DEFINICIONES = [
   ['People who played', 'different browsers that started at least one game. One person on two devices is two.'],
   ['Games finished', 'games that reached their end: on one phone, in online rooms and in La Copa (the Grand Final included). The Games table adds up to this.'],
   ['Games started', 'every start, a restart after giving up included, so quick games weigh more; rooms with a rival; a La Copa game counts once finished.'],
-  ['Browsers that visited', 'different browsers that opened a page, whether they played or not.'],
+  ['Browsers that visited', 'different browsers that opened a page, whether they played or not. The per-day row averages the days measured.'],
   ['Games started per browser that visited', 'games started divided by those browsers, not by the people who played.'],
   ['Visits', 'browser tabs opened on the site; one browser can make several.'],
   ['New players welcomed', 'phones that saw the first-visit welcome.'],
-  ['Games finished from the welcome', 'of the games chosen in the welcome, the first one finished in that visit.'],
+  ['Games finished from the welcome', 'the first game finished within two hours of picking one in the welcome.'],
 ];
 const definiciones = () => el('details', { class: 'wbr-definiciones' }, el('summary', {}, 'What each row counts'),
   el('ul', { class: 'muted small' }, ...DEFINICIONES.map(([k, v]) => el('li', {}, el('b', {}, `${k}: `), v))));

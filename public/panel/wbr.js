@@ -323,7 +323,7 @@ export function trend({ days = {}, torneos = {}, flags = {} } = {}, w, { actual 
   };
   // The * columns, said once under the tables
   const leyenda = `* Partial: ${actual ? `the week so far (to ${sinAno(actual.to)}) and ` : ''}the month up to ${sinAno(hasta)}.${
-    metricas.some(m => m.bajo.some(Boolean)) ? ` † Reads low: games finished on one phone and browsers are counted since ${sinAno(COUNTED_FROM.fin)}, visits since ${sinAno(COUNTED_FROM.visitas)}.` : ''}${
+    metricas.some(m => m.bajo.some(Boolean)) ? ` † Counted for only part of those dates, so totals read low: games finished on one phone and browsers since ${sinAno(COUNTED_FROM.fin)}, visits since ${sinAno(COUNTED_FROM.visitas)}.` : ''}${
     hasta >= ROBOTS_OUT && Math.min(...cols.map(c => c.from)) < ROBOTS_OUT ? ` Browsers that visited, visits and welcomes include robots until ${sinAno(ROBOTS_OUT - 1)} (D-649): their drop after it is the correction, so no % is given across it.` : ''}`;
   return { columnas: cols.map(c => c.titulo), semanas: cols.map(c => c.semana), ritmo, metricas, juegos, todos, totales, usuariosJuego, usuariosEmpiezan, sinTerminar, cerrada: k, leyenda };
 }
