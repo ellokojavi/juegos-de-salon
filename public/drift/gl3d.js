@@ -143,16 +143,8 @@ void main() {
   vFog = clamp((distance(w.xyz, uEye) - uFog.x) / (uFog.y - uFog.x), 0.0, 1.0) * uFogK;
   gl_Position = uVP * w;
 }`;
-export const FS = `
-#ifdef GL_FRAGMENT_PRECISION_HIGH
-precision highp float;
-#else
-precision mediump float;
-#endif
-uniform vec3 uFogColour; uniform vec3 uSun; uniform vec3 uEye; uniform vec3 uSky; uniform vec3 uGround;
-uniform float uLit; uniform float uShine; uniform float uGrain;
-varying vec4 vCol; varying float vFog; varying vec3 vNor; varying vec3 vW;
-// (no sin: a phone's GPU takes sin of a large number roughly, and the grain went flat and dark where the
+/** The grain's noise, for realism.js too. */
+export const NOISE = `// (no sin: a phone's GPU takes sin of a large number roughly, and the grain went flat and dark where the
 // world's coordinates were large, the left half of the road at the start, x < 0, on a tester's phone,
 // 2026-12-02. The lattice wraps every 289 cells, so the hash only ever sees small numbers, seamlessly)
 float hash(vec2 p) {
@@ -165,7 +157,17 @@ float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
 }
-void main() {
+`;
+export const FS = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec3 uFogColour; uniform vec3 uSun; uniform vec3 uEye; uniform vec3 uSky; uniform vec3 uGround;
+uniform float uLit; uniform float uShine; uniform float uGrain;
+varying vec4 vCol; varying float vFog; varying vec3 vNor; varying vec3 vW;
+${NOISE}void main() {
   vec3 n = normalize(vNor);
   vec3 col = vCol.rgb;
   // The grain: two scales of noise in the world, strongest on what faces up, gone in the fog
@@ -194,7 +196,7 @@ const SKY_VS = `attribute vec2 aPos; varying float vY; void main() { vY = aPos.y
 const SKY_FS = `precision mediump float; uniform vec3 uTop; uniform vec3 uLow; uniform float uHorizon; varying float vY;
 void main() { gl_FragColor = vec4(mix(uLow, uTop, smoothstep(uHorizon, 1.0, vY)), 1.0); }`;
 
-function compile(gl, vs, fs) {
+export function compile(gl, vs, fs) {
   const p = gl.createProgram();
   for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
     const s = gl.createShader(type);
@@ -212,12 +214,13 @@ function compile(gl, vs, fs) {
 
 /**
  * The renderer on `canvas`, or null when the phone has no WebGL. `lost`/`restored` are called when
- * the phone takes the context away and gives it back (every buffer must then be built again).
+ * the phone takes the context away and gives it back (every buffer must then be built again). `two` asks for
+ * WebGL 2 first (realism.js, its post pass); WebGL 1 does for the rest.
  */
-export function renderer(canvas, { lost = () => {}, restored = () => {} } = {}) {
+export function renderer(canvas, { lost = () => {}, restored = () => {}, two = false } = {}) {
   const opts = { antialias: true, alpha: false, depth: true, powerPreference: 'default' };
   let gl = null;
-  try { gl = canvas.getContext('webgl', opts) || canvas.getContext('experimental-webgl', opts); } catch (_) { gl = null; }
+  try { gl = (two && canvas.getContext('webgl2', opts)) || canvas.getContext('webgl', opts) || canvas.getContext('experimental-webgl', opts); } catch (_) { gl = null; }
   if (!gl) return null;
   let prog, sky, skyBuf;
   function setup() {

@@ -76,7 +76,7 @@ answer and its date here; a decision that sets a policy someone could undo also 
 
 A feature that tempts a phase beyond its exit list is written here instead of built.
 
-- Parked by the v2 plan: five simulated rivals replayed as cars that are passed through, with a place, three grids by pace and a slipstream (decision 25's recommended answer, not taken); forks (they left with the barriers), a real bloom pass, a replay after the finish, a second car body, weather, real-time shadows.
+- Parked by the v2 plan: five simulated rivals replayed as cars that are passed through, with a place, three grids by pace and a slipstream (decision 25's recommended answer, not taken); forks (they left with the barriers), a real bloom pass (taken up in the lab on 2026-12-27 as `drift-realism`, see docs/games/drift.md «The realistic light»), a replay after the finish, a second car body, weather, real-time shadows.
 - The cover ranking's stand-ins (`cover-board.js` `standIns`, names borrowed from the all-round ranking on virtual times): remove once the circuits' boards have their own players, and before the launch.
 - Tilt steering (the phone as the wheel): needs a motion permission on iPhone; try only if the thumb schemes fail.
 - A handbrake on touch (today only the keyboard's space): if the feel round shows slides need it.
