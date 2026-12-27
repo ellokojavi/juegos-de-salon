@@ -1425,15 +1425,15 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
       square(p.x, p.y, p.z, p.r, [...p.col, 1 - p.age / p.life], false);
     }
     if (g.boost > 0) {
-      into = fire;
+      into = fire;   // (as light it adds up, each puff over the last: fainter, so it never hides the car)
       const fl = rgb(DRIFT_COLOURS[g.boostLevel] || COLOURS.boost), bx = x - c * (CAR_L / 2 + 0.4), by = y - s * (CAR_L / 2 + 0.4);
       // The flame: longer and wider each level, a white-hot core at the pipe, flickering
       const L = g.boostLevel || 1, n = 3 + 2 * L, w = 0.35 + 0.1 * L + kick * 0.4;
       for (let i = 0; i < n; i++) {
         const u = i / n, r = w * (1 - u * 0.75) * (0.85 + Math.random() * 0.3);
-        square(bx - c * i * 0.42, by - s * i * 0.42, ge + z + 0.6, r, [...fl, 0.95 * (1 - u)], true);
+        square(bx - c * i * 0.42, by - s * i * 0.42, ge + z + 0.6, r, [...fl, (real ? 0.55 : 0.95) * (1 - u)], true);
       }
-      square(bx, by, ge + z + 0.6, w * 0.5, [1, 0.98, 0.9, 0.9], true);
+      square(bx, by, ge + z + 0.6, w * (real ? 0.35 : 0.5), [1, 0.98, 0.9, real ? 0.6 : 0.9], true);
     }
     // The rain (weather.js): thin streaks falling round the camera, slanted by the wind and the car's speed
     if (WX.drops && dt >= 0) {
