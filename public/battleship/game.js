@@ -973,7 +973,7 @@ function renderSetup(mode, prefillCode = '') {
   const nameField = (key, label, value = '') => { inputs[key] = el('input', { type: 'text', maxlength: 14, placeholder: label, value, autocomplete: 'off' }); return el('div', { class: 'field' }, el('label', {}, label), inputs[key]); };
   if (mode === 'local') form.append(nameField('A', T.p1, signedName()), nameField('B', T.p2)); else {
     const field = nameField('A', T.yourName, savedName);
-    form.append(signedName() ? el('div', { class: 'field' }, signedRow('👤')) : field); // signed in, the input stays out of the page and holds the name
+    form.append(signedName() ? el('div', { class: 'field signed-field' }, signedRow('👤')) : field); // signed in, the input stays out of the page and holds the name
   }
   // With Salvo on, the extra shot and the per-shot confirm do not apply: a volley has one ¡Fuego!
   const syncSalvo = () => $$('#setup-form [data-key="extraShot"], #setup-form [data-key="confirmShot"]').forEach(r => { r.hidden = !!config.salvo; });

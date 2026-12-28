@@ -803,7 +803,7 @@ function renderSetup(mode, prefillCode = '') {
   if (mode === 'local') form.append(nameField('A', T.p1, signedName()), nameField('B', T.p2));
   else {
     const field = nameField('A', T.yourName, savedName);
-    form.append(signedName() ? el('div', { class: 'field' }, signedRow('👤')) : field); // signed in, the input stays out of the page and holds the name
+    form.append(signedName() ? el('div', { class: 'field signed-field' }, signedRow('👤')) : field); // signed in, the input stays out of the page and holds the name
   }
   // Config (el que se une a una sala usa la config del anfitrión)
   const seg = el('div', { class: 'seg' }, ...DIGIT_OPTIONS.map(d => el('button', { type: 'button', class: d === config.digits ? 'on' : '', onClick: e => { config.digits = d; $$('button', seg).forEach(b => b.classList.toggle('on', b === e.currentTarget)); SFX.tap(); } }, d)));

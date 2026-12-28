@@ -973,7 +973,7 @@ function renderSetup(mode, prefillCode = '') {
     addBtn.textContent = draft.length >= MAX_PLAYERS ? fmt(T.maxPlayers, { n: MAX_PLAYERS }) : T.addPlayer;
   };
   if (mode === 'local') { paintPlayers(); form.append(el('div', { class: 'field' }, el('label', {}, T.players), playersBox, addBtn)); }
-  else if (signedName()) form.append(el('div', { class: 'field' }, signedRow('👤')));
+  else if (signedName()) form.append(el('div', { class: 'field signed-field' }, signedRow('👤')));
   else {
     const input = el('input', { class: 'name', type: 'text', maxlength: 14, placeholder: T.yourName, value: draft[0], autocomplete: 'off', onInput: e => { draft[0] = e.target.value; } });
     form.append(el('div', { class: 'field field--name' }, el('label', {}, T.yourName), input));

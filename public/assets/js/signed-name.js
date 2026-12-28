@@ -30,7 +30,7 @@ export const signedName = () => account()?.n || '';
 /** The setup's row for the signed-in player: flag and name, nothing to type. `num` is the seat's number or emoji, if any. */
 export function signedRow(num = '') {
   const yo = account();
-  return el('div', { class: 'player-row signed' + (num ? '' : ' no-num') },
+  return el('div', { class: 'player-row signed-row' + (num ? '' : ' no-num') },
     num ? el('span', { class: 'num' }, num) : null,
     el('span', { class: 'signed-name' }, [bandera(yo.co), yo.n].filter(Boolean).join(' ')));
 }

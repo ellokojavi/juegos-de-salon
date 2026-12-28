@@ -147,7 +147,7 @@
   "cup/games/stick/texts.js": 2308,
   "cup/games/sudoku/texts.js": 2511,
   "cup/games/timeline/engine.js": 1211,
-  "cup/games/timeline/ui.js": 3996,
+  "cup/games/timeline/ui.js": 4004,
   "cup/games/year/engine.js": 1474,
   "cup/index.html": 2743,
   "cup/planilla.js": 1529,
@@ -269,9 +269,9 @@
   "timeline/decks/musica.js": 15722,
   "timeline/decks/pop.js": 18982,
   "timeline/engine.js": 3185,
-  "timeline/game.js": 19172,
-  "timeline/index.html": 3427,
-  "timeline/rules.js": 6174,
+  "timeline/game.js": 19305,
+  "timeline/index.html": 3438,
+  "timeline/rules.js": 6129,
   "timeline/style.css": 2812,
   "today/index.html": 11940,
   "untangle/index.html": 2601,
@@ -423,9 +423,9 @@
    "like": "agents/"
   },
   "timeline/": {
-   "bytes": 392962,
-   "why": "First measure, 2026-12-24",
-   "files": [ "assets/css/base.css", "assets/css/linea.css", "assets/css/ranking.css", "assets/js/arrastre.js", "assets/js/back-guard.js", "assets/js/buzon.js", "assets/js/chat.js", "assets/js/compartir.js", "assets/js/connection.js", "assets/js/cover-dialogs.js", "assets/js/dato.js", "assets/js/fin.js", "assets/js/firebase-config.js", "assets/js/flags.js", "assets/js/game-manifest.js", "assets/js/games.js", "assets/js/handoff.js", "assets/js/how-to-play-facts.js", "assets/js/i18n.js", "assets/js/instalable.js", "assets/js/jugador.js", "assets/js/lab-access.js", "assets/js/llegada.js", "assets/js/manifests/battleship.js", "assets/js/manifests/bulls-and-cows.js", "assets/js/manifests/cup.js", "assets/js/manifests/drift.js", "assets/js/manifests/generala.js", "assets/js/manifests/hangman.js", "assets/js/manifests/labs/fourth-king.js", "assets/js/manifests/labs/julep.js", "assets/js/manifests/liars-dice.js", "assets/js/manifests/photon.js", "assets/js/manifests/timeline.js", "assets/js/manifests/wobbles.js", "assets/js/name-guard.js", "assets/js/offline-cut.js", "assets/js/parametros.js", "assets/js/party-colors.js", "assets/js/play-hours.js", "assets/js/qr.js", "assets/js/ranking.js", "assets/js/records.js", "assets/js/rng.js", "assets/js/room-flow.js", "assets/js/room-state.js", "assets/js/screen-bands.js", "assets/js/session.js", "assets/js/share-templates.js", "assets/js/sound.js", "assets/js/storage-keys.js", "assets/js/time-format.js", "assets/js/transport/cleanup.js", "assets/js/transport/errors.js", "assets/js/transport/local.js", "assets/js/transport/stats.js", "assets/js/uad-days.js", "assets/js/ui.js", "assets/js/uno-al-dia.js", "assets/js/vigia.js", "cup/clock.js", "cup/code.js", "cup/games/audiencia.js", "cup/games/mazos.js", "cup/games/semilla.js", "cup/games/solo.js", "cup/games/timeline/engine.js", "cup/games/timeline/ui.js", "cup/games/year/engine.js", "timeline/decks/brasil.js", "timeline/decks/chile.js", "timeline/decks/futbol.js", "timeline/decks/historia.js", "timeline/decks/index.js", "timeline/decks/musica.js", "timeline/decks/pop.js", "timeline/engine.js", "timeline/game.js", "timeline/rules.js", "timeline/style.css" ]
+   "bytes": 399572,
+   "why": "signed-name.js: the setup shows the account's name (D-659); the rest is growth since the last record",
+   "files": [ "assets/css/base.css", "assets/css/linea.css", "assets/css/ranking.css", "assets/js/arrastre.js", "assets/js/back-guard.js", "assets/js/buzon.js", "assets/js/chat.js", "assets/js/compartir.js", "assets/js/connection.js", "assets/js/cover-dialogs.js", "assets/js/dato.js", "assets/js/fin.js", "assets/js/firebase-config.js", "assets/js/flags.js", "assets/js/game-manifest.js", "assets/js/games.js", "assets/js/handoff.js", "assets/js/how-to-play-facts.js", "assets/js/i18n.js", "assets/js/instalable.js", "assets/js/jugador.js", "assets/js/lab-access.js", "assets/js/llegada.js", "assets/js/load-css.js", "assets/js/manifests/battleship.js", "assets/js/manifests/bulls-and-cows.js", "assets/js/manifests/cup.js", "assets/js/manifests/double-up.js", "assets/js/manifests/drift.js", "assets/js/manifests/generala.js", "assets/js/manifests/hangman.js", "assets/js/manifests/labs/fourth-king.js", "assets/js/manifests/labs/julep.js", "assets/js/manifests/liars-dice.js", "assets/js/manifests/photon.js", "assets/js/manifests/timeline.js", "assets/js/manifests/wobbles.js", "assets/js/name-guard.js", "assets/js/offline-cut.js", "assets/js/page-titles.js", "assets/js/parametros.js", "assets/js/party-colors.js", "assets/js/play-hours.js", "assets/js/qr.js", "assets/js/ranking.js", "assets/js/records.js", "assets/js/rng.js", "assets/js/room-flow.js", "assets/js/room-state.js", "assets/js/screen-bands.js", "assets/js/session.js", "assets/js/share-templates.js", "assets/js/signed-name.js", "assets/js/sound.js", "assets/js/storage-keys.js", "assets/js/time-format.js", "assets/js/transport/cleanup.js", "assets/js/transport/errors.js", "assets/js/transport/local.js", "assets/js/transport/stats.js", "assets/js/uad-days.js", "assets/js/ui.js", "assets/js/uno-al-dia.js", "assets/js/vigia.js", "cup/clock.js", "cup/code.js", "cup/games/audiencia.js", "cup/games/mazos.js", "cup/games/semilla.js", "cup/games/solo.js", "cup/games/timeline/engine.js", "cup/games/timeline/ui.js", "cup/games/year/engine.js", "timeline/decks/brasil.js", "timeline/decks/chile.js", "timeline/decks/futbol.js", "timeline/decks/historia.js", "timeline/decks/index.js", "timeline/decks/musica.js", "timeline/decks/pop.js", "timeline/engine.js", "timeline/game.js", "timeline/rules.js", "timeline/style.css" ]
   },
   "today/": {
    "bytes": 302576,
