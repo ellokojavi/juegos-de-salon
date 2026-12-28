@@ -54,4 +54,6 @@ body:has(#screen-play.active) .season-deco { display: none; }
 .ln-table { width: 100%; border-collapse: collapse; font-size: var(--fs-90); font-variant-numeric: tabular-nums; }
 .ln-table th, .ln-table td { text-align: left; padding: var(--s-8) var(--s-6); border-top: 1px solid var(--glass-border); }
 .ln-table thead th { border: 0; color: var(--muted); }
+/* On a short phone the exits come before the picture (C-19) */
+@media (max-height: 700px) { .ln-picture { display: none; } #screen-result .score-big { font-size: var(--fs-200); } #screen-result .result-hero { padding-block: 0; } #screen-result, #screen-result .stack { gap: var(--s-8); } }
 @media (prefers-reduced-motion: reduce) { .ln-card > div { animation: none; } }
