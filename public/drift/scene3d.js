@@ -20,7 +20,7 @@
  */
 import { rollWeather, weatherSky, WEATHERS } from './weather.js';
 import { hourOf, hourSky, HOURS } from './daylight.js';
-import { SETTINGS, DRIFT_COLOURS, PIT, CROWD, scenery, settingOf, seeded, ISLAND, fanScale, BANNER } from './scenery.js';
+import { SETTINGS, DRIFT_COLOURS, PIT, CROWD, scenery, settingOf, seeded, ISLAND } from './scenery.js';
 import { renderer, Mesh, mat4, rgb } from './gl3d.js';
 import { TUNING, opening, lastStretch, mostTurn } from './engine.js';
 import { carMeshes, AXLE_Z, TYRE_R } from './car3d.js';
@@ -824,22 +824,6 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
   /** The crowd of articulated people (people.js), or null: the plain light, or a phone without instancing. */
   let folk;
   const people = () => (folk === undefined ? (folk = real ? real.folk(R) : null) : folk);
-  /** Who stands near, each moved on by `dt`: the fans, the grandstands' and those who hold the banners. */
-  function gather(eye, ca, sa, x, y, t, dt, still) {
-    const out = [], style = world.S.crowd, all = (list, reach, stand) => {
-      for (const f of list) {
-        const dx = f.x - eye[0], dy = f.y - eye[1], d = Math.hypot(dx, dy);
-        if (d > reach || (d > 20 && (dx * ca + dy * sa) / d < 0) || (!stand && !f.arms && !crowd.shown(f))) continue;
-        const p = f.who ||= Object.assign(real.dress(f.v, f.ph || 0, style, { stand }), f.arms ? { hold: 0, temper: 'waves', arms: true } : {});
-        real.act(p, { t, to: wrap(Math.atan2(y - f.y, x - f.x) - f.h), d: Math.hypot(x - f.x, y - f.y), hype: f.crowd?.hype || 0, duck: f.crowd?.duck > 0, still }, dt);
-        out.push({ p, x: f.x, y: f.y, z: f.z, h: f.h, d });
-      }
-    };
-    all(world.fans, real.REACH, false); all(world.seats, real.STAND_REACH, true);
-    world.holders ||= world.banners.flatMap((b, i) => [-1, 1].map(s => { const a = -0.34, l = s * (BANNER.len / 2 - 0.12), c = Math.cos(b.h), q = Math.sin(b.h); return { x: b.x + c * a - q * l, y: b.y + q * a + c * l, z: b.z, h: b.h, v: (i * 5 + s + 9) & 31, ph: i + s * 0.4, arms: true }; }));
-    all(world.holders, real.REACH, false);
-    return out;
-  }
   const rounded = () => { const m = new Mesh(); if (real) m.round = 1; return m; };
   let W = 0, H = 0, dpr = 1, lastNow = 0;
   // One name label per ghost (the rivals race three: rivals.js)
@@ -908,7 +892,7 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     if (!fanBufs || fanKey !== setting) {
       fanBufs?.forEach(set => set.forEach(b => R.free(b)));
       fanKey = setting;
-      fanBufs = Array.from({ length: 32 }, (_, v) => (real ? [false, true, 'duck', 'clap'] : [false, true, 'duck']).map(st => R.buffer(personMesh(rounded(), v, st, world.S.crowd))));
+      fanBufs = Array.from({ length: 32 }, (_, v) => [false, true, 'duck'].map(st => R.buffer(personMesh(rounded(), v, st, world.S.crowd))));
     }
     // The ghosts' cars: the player's shape in the colour each driver raced in (livery.js ghostColour; pale
     // until 2026-12-02), every paint built here with the world, not in the race's first frames; see-through,
@@ -1221,7 +1205,7 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     // The turbo's rush: in slowly, out at once as a drift or a bend begins (none with reduced motion)
     const rushWant = real && g.mode === 'play' ? real.rushOf({ boost: g.boost, speed: car.speed, drifting: !!car.drifting, ahead: ahead[0], still: quiet() }) : 0;
     rush += (rushWant - rush) * (1 - Math.exp(-dt / (rushWant < rush ? 0.05 : 0.3)));
-    if (people()) folk.set(gather(eye, ca, sa, x, y, now / 1000, dt, quiet()), !style.paint);
+    if (people()) folk.see(world, crowd, { eye, ca, sa, x, y, t: now / 1000, dt, still: quiet(), plain: !style.paint });
     // The shadows (realism.js): the world's round the car, drawn again only as it moves on; the car's own every frame
     if (style?.shadows) R.shadows({ key: world, at: [x + ca * 48, y + sa * 48, ge], car: [x, y, ge + z + 0.5], sun: sky.sun, world: (draw, [cx, cy], r, view_) => {
       const near = (px, py, pad) => Math.hypot(px - cx, py - cy) < r + pad;
@@ -1284,14 +1268,6 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
       const dx = f.x - eye[0], dy = f.y - eye[1], d = Math.hypot(dx, dy);
       if (d > FAN_REACH || (d > 20 && (dx * ca + dy * sa) / d < 0)) continue;
       const st = crowd.state(f);
-      if (real) {
-        const to = wrap(Math.atan2(y - f.y, x - f.x) - f.h), near = Math.hypot(x - f.x, y - f.y);
-        const does = st === 'calm' && near < real.CLAP_FAR && !quiet() ? 'clap' : st;
-        const mv = real.fanMoves({ to, d: near, now, ph: f.ph || 0, state: does, hype: f.crowd?.hype || 0, still: quiet() || st === 'duck' });
-        mat4.pose(F, f.x, f.y, f.z + crowd.lift(f, now), f.h + mv.turn, 0, mv.lean);
-        R.draw(fanBufs[f.v % 32][st === 'duck' ? 2 : st === 'cheer' ? 1 : does === 'clap' ? 3 : 0], { m: F, fan: mv.fan, tall: fanScale(f.v % 32) });
-        continue;
-      }
       mat4.pose(F, f.x, f.y, f.z + crowd.lift(f, now), f.h);
       R.draw(fanBufs[f.v % 32][st === 'duck' ? 2 : st === 'cheer' ? 1 : 0], { m: F });
     }

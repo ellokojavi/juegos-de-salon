@@ -134,15 +134,12 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null, style 
   // The arms: 0 down, 1 both up (cheering), 2 one up with a flag, 3 a camera or a phone up to the face
   // (scenery.js `fanPose`), 4 hands on hips, 5 the lollipop board out, 6 the marshal's, 7 a tool at the waist
   // Cheering (the car near): whoever had their arms down or on their hips throws them up
-  const calm = outfit ? outfit.pose : fanPose(v), pose = duck ? 8 : cheering === 'clap' && (calm === 0 || calm === 4) ? 9 : cheering === 'clap' ? calm : cheering && calm !== 2 && calm !== 3 && calm !== 5 ? 1 : calm;
+  const calm = outfit ? outfit.pose : fanPose(v), pose = duck ? 8 : cheering && calm !== 2 && calm !== 3 && calm !== 5 ? 1 : calm;
   for (const side of [1, -1]) {
     if (pose === 6 && side < 0) continue;   // the marshal's right arm: drawn with the flag (marshalMesh)
     const l = side * 0.27 * (slim < 1 ? 0.88 : 1);
     tag(pose === PHOTO ? 1 : side > 0 ? 2 : 3);   // (a camera goes with the eyes)
-    if (pose === 9) {
-      // Clapping: the elbows by the body, the forearms out in front, the hands a little apart (they meet as the arms turn)
-      box(0.03, l, 1.28, 0.055, 0.05, 0.13, shirt); box(0.16, l * 0.86, 1.2, 0.12, 0.045, 0.045, shirt); box(0.31, l * 0.7, 1.24, 0.055, 0.03, 0.06, skin);
-    } else if (pose === 8) {
+    if (pose === 8) {
       // Ducking: the arms up and bent in, the hands over the head
       box(0.02, l * 0.95, 1.58, 0.055, 0.055, 0.17, shirt); box(0, l * 0.55, 1.86, 0.06, 0.1, 0.04, shirt); box(0, l * 0.2, 1.87, 0.055, 0.06, 0.035, skin);
     } else if (pose === 1 || (pose === 2 && side > 0)) {

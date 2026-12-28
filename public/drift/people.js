@@ -16,11 +16,11 @@
  *   body(level) → { data, index, count }  the mesh, 0 the finest, 2 the simplest: x y z nx ny nz (floats), bone, bend, paint, part (bytes)
  *   dress(v, ph, style) → person       who they are, from a fan's variant and phase: clothes, build, temper
  *   act(person, seen, dt)              moves their pose toward what they do now
- *   folk(R) → { set, draw, cast, free }  the crowd on the screen; null without WebGL 2
+ *   folk(R) → { see, set, draw, cast, free }  the crowd on the screen; null without WebGL 2
  */
 import { compile } from './gl3d.js';
 import { PRECISION, NOISE, SKY, SHADED } from './realism.js';
-import { fanPose, PHOTO } from './scenery.js';
+import { fanPose, PHOTO, BANNER } from './scenery.js';
 
 /** Within NEAR m of the camera a person is the finest body, within FAR the middle one; over REACH (a grandstand's: STAND_REACH) nobody is drawn. */
 export const NEAR = 11, FAR = 34, REACH = 120, STAND_REACH = 170;
@@ -390,7 +390,25 @@ export function folk(R) {
     if (simplest) run(bodies[2], 0, all); else many.reduce((from, n, k) => { run(bodies[k], from, n); return from + n; }, 0);
     for (let i = 0; i < 16; i++) { gl.vertexAttribDivisor(i, 0); gl.disableVertexAttribArray(i); }
   }
-  return {
+  const api = {
+    /**
+     * Everybody of `world` (scene3d.js buildWorld) near the camera, moved on by `dt` and set: the fans `crowd` (cheer.js)
+     * says are there, the grandstands' (`seats`), and the two who hold each banner.
+     */
+    see(world, crowd, { eye, ca, sa, x, y, t, dt, still, plain }) {
+      const out = [], all = (list, reach, stand) => {
+        for (const f of list) {
+          const dx = f.x - eye[0], dy = f.y - eye[1], d = Math.hypot(dx, dy);
+          if (d > reach || (d > 20 && (dx * ca + dy * sa) / d < 0) || (!stand && !f.holds && !crowd.shown(f))) continue;
+          const p = f.who ||= Object.assign(dress(f.v, f.ph, world.S.crowd, { stand }), f.holds ? { hold: 0, temper: 'waves' } : {}), a = Math.atan2(y - f.y, x - f.x) - f.h;
+          act(p, { t, to: Math.atan2(Math.sin(a), Math.cos(a)), d: Math.hypot(x - f.x, y - f.y), hype: f.crowd?.hype || 0, duck: f.crowd?.duck > 0, still }, dt);
+          out.push({ p, x: f.x, y: f.y, z: f.z, h: f.h, d });
+        }
+      };
+      world.holders ||= world.banners.flatMap((b, i) => [-1, 1].map(s => { const a = -0.34, l = s * (BANNER.len / 2 - 0.12), c = Math.cos(b.h), q = Math.sin(b.h); return { x: b.x + c * a - q * l, y: b.y + q * a + c * l, z: b.z, h: b.h, v: (i * 5 + s + 9) & 31, ph: i + s * 0.4, holds: true }; }));
+      all(world.fans, REACH, false); all(world.seats, STAND_REACH, true); all(world.holders, REACH, false);
+      api.set(out, plain);
+    },
     /** `people`: [{ p (dress), x, y, z, h, d (m from the camera) }], who are drawn from now on, each with the body its distance asks; `plain`, nobody with the finest. */
     set(people, plain = false) {
       const band = q => (q.d < NEAR && !plain ? 0 : q.d < FAR ? 1 : 2), L = people.sort((a, b) => a.d - b.d).slice(0, MOST);
@@ -403,4 +421,5 @@ export function folk(R) {
     get count() { return { many, all }; },
     free() { for (const b of [list, ...bodies.flatMap(q => [q.b, q.e])]) gl.deleteBuffer(b); },
   };
+  return api;
 }

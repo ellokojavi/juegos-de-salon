@@ -16,7 +16,7 @@
  * by a dark hour, or while a turbo burns. A phone that cannot keep up steps down by itself (`pacer`).
  */
 import { compile } from './gl3d.js';
-export { folk, act, dress, REACH, STAND_REACH } from './people.js';
+export { folk, act, dress } from './people.js';
 
 /**
  * What each level of quality draws: 2 everything, 1 without the post pass, 0 only the air and the water. `scale`: at
@@ -104,11 +104,11 @@ export function suspension() {
 }
 
 /**
- * How a fan moves now: `turn` (rad) the whole body toward the car, `lean` its weight from foot to foot, and `fan` for the
- * shader: the head's turn and nod, the arms' swing and the clap. `to` is where the car is from them, rad from the way they
- * face, `d` how far, m; `ph` their own beat; `state` calm, clap or cheer. With reduced motion they only look.
+ * How one of the pits' crew moves now (the fans are people.js's): `turn` (rad) the whole body toward the car, `lean` its weight from foot to foot, and `fan` for the
+ * shader: the head's turn and nod, the arms' swing. `to` is where the car is from them, rad from the way they
+ * face, `d` how far, m; `ph` their own beat; `state` calm or cheer. With reduced motion they only look.
  */
-export const LOOK_FAR = 95, CLAP_FAR = 85;
+export const LOOK_FAR = 95;
 export function fanMoves({ to, d, now, ph = 0, state = 'calm', hype = 0, still = false }) {
   const k = Math.min(1, Math.max(0, (LOOK_FAR - d) / 25)), side = Math.max(-1.9, Math.min(1.9, to));
   const turn = Math.max(-0.6, Math.min(0.6, side * 0.45)) * k, t = now / 1000, beat = 0.85 + 0.3 * ((ph * 7.3) % 1);
@@ -116,9 +116,8 @@ export function fanMoves({ to, d, now, ph = 0, state = 'calm', hype = 0, still =
   const idle = still ? 0 : Math.sin(t * 0.5 * beat + ph * 5) * 0.5 * (1 - k);
   const head = Math.max(-1.15, Math.min(1.15, side - turn)) * k + idle;
   if (still) return { turn, lean: 0, fan: [head, 0.06 * k, 0, 0] };
-  const swing = state === 'cheer' ? 0.32 * Math.sin(t * (6 + 2 * hype) * beat + ph * 3) : state === 'clap' ? 0 : 0.05 * Math.sin(t * 1.4 * beat + ph);
-  const clap = state === 'clap' ? 0.28 + 0.3 * Math.sin(t * 13 * beat + ph * 4) : 0;
-  return { turn, lean: 0.035 * Math.sin(t * 1.7 * beat + ph * 2), fan: [head, 0.06 * k + 0.03 * Math.sin(t * 2.1 * beat + ph), swing, clap] };
+  const swing = state === 'cheer' ? 0.32 * Math.sin(t * (6 + 2 * hype) * beat + ph * 3) : 0.05 * Math.sin(t * 1.4 * beat + ph);
+  return { turn, lean: 0.035 * Math.sin(t * 1.7 * beat + ph * 2), fan: [head, 0.06 * k + 0.03 * Math.sin(t * 2.1 * beat + ph), swing, 0] };
 }
 
 /** The sun's colour at each hour (daylight.js); at night the moon's. */
