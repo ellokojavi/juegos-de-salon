@@ -1,7 +1,7 @@
 /**
  * Farolitos (Lanterns): state machine and screens (C-2), the only file that touches the DOM with scene.js, which draws
  * the chandelier and the village. The rules are in engine.js, the texts in rules.js. Screens: intro → play → result.
- * A night is three chandeliers, the last with the night's one new idea, and 100 points; the duel is against the phone or for two on one phone.
+ * A night is four chandeliers, the last two with the night's one new idea, and 100 points; the duel is against the phone or for two on one phone.
  * Every move is saved to resume it (C-6). Lab only (D-395).
  */
 import { $, $$, el, vibrate, confetti } from '../../assets/js/ui.js';
@@ -40,12 +40,12 @@ const RANKING_TITLE = (C.rk?.titleOf || '{game}').replace('{game}', T.title);
 /** What this phone remembers: the best night, the day of the last night of the day it began, what it was taught, who began the last duel. */
 const memory = () => { try { return JSON.parse(localStorage.getItem(RECORD_KEY) || '{}') || {}; } catch (_) { return {}; } };
 const remember = more => { try { localStorage.setItem(RECORD_KEY, JSON.stringify({ ...memory(), ...more })); } catch (_) { /* no storage */ } };
-const halfway = () => { const g = store.load(); return g && !g.done && (g.night?.points != null || g.duel) ? g : null; };
+const halfway = () => { const g = store.load(); return g && !g.done && (g.night?.levels === E.LEVELS || g.duel) ? g : null; };
 
 /** The night in play (null in a duel) and the chandelier on the board, which scene.js draws. */
 let N = null, V = null;
 /** The board's own state: `busy` while something falls or the phone thinks, `held` under a card, `over` once it ended. */
-const P = { busy: false, held: false, over: true, undo: [], picture: '' };
+const P = { busy: false, held: false, over: true, undo: [], picture: '', finale: false };
 let D = null; // the duel: { mode, turn, first, played }
 let scene = null, timers = [];
 const later = (fn, ms) => { timers.push(setTimeout(fn, ms)); };
@@ -103,7 +103,7 @@ function fitBoard() {
 }
 /** Puts a view on the board. */
 function board(view, rule, fresh = true) {
-  V = view; P.undo = []; P.busy = false; V.more = n => fmt(T.more, { n });
+  V = view; P.undo = []; P.busy = false;
   V.marks = E.beamsOf(V.root).some(bm => bm.hangs.some(x => Math.abs(x.pos) > 1));
   if (!playing()) showScreen('screen-play');
   scene ||= createScene($('#board'), { quiet: QUIET });
@@ -167,17 +167,17 @@ const tile = v => ({ v, kind: 'free' });
 /** Tonight's, the same for everyone, is played once; from then on each night is a new one (their seeds never meet a day's). */
 function startNight(seed = todayDone() ? 1e6 + Math.floor(Math.random() * 1e8) : E.daySeed()) {
   if (seed === E.daySeed()) remember({ day: seed });
-  openNight({ seed, stage: 0, points: E.POINTS, stats: [], now: null });
+  openNight({ levels: E.LEVELS, seed, stage: 0, points: E.POINTS, stats: [], now: null });
 }
 function openNight(saved) {
   begin('solo');
   N = { ...saved, stats: [...saved.stats] };
   scene ||= createScene($('#board'), { quiet: QUIET });
-  scene.clearSky(); scene.light([0, 1, 2].map(i => (i < N.stage ? 1 : 0)));
+  scene.clearSky(); scene.light([0, 1, 2, 3].map(i => (i < N.stage ? 1 : 0)));
   openStage(N.stage, saved.now);
 }
 function begin(mode) {
-  clearTimers(); N = null; D = null; P.over = false; P.picture = '';
+  clearTimers(); N = null; D = null; P.over = false; P.finale = false; P.picture = '';
   trackStart({ game: GAME_ID, mode, players: mode === 'local' ? 2 : 1 }); // usage signal (C-7, D-210); arms the back guard (D-628)
   try { backGuard().restartWith(() => (mode === 'solo' ? startNight() : startDuel(mode))); } catch (_) { /* the guard is optional here */ }
 }
@@ -185,7 +185,7 @@ function begin(mode) {
 function openStage(i, now = null) {
   clearTimers();
   N.stage = i; N.stat = now?.stat || { t: 0, moved: 0, hints: 0 }; P.over = false;
-  const quarters = [0, 1, 2].map(q => (q < i ? 1 : 0)), idea = i === E.STAGES - 1 ? E.specialOf(N.seed) : '';
+  const quarters = [0, 1, 2, 3].map(q => (q < i ? 1 : 0)), idea = i >= 2 ? E.specialOf(N.seed) : '';
   const m = E.nightLevel(N.seed, i), tiles = m.values.map(tile);
   for (const hg of E.hangsOf(m.root)) for (const t of hg.items) if (t) t.kind = 'fixed';
   if (now) {
@@ -196,6 +196,7 @@ function openStage(i, now = null) {
   board({ root: m.root, tiles, limit: 0, quarters }, idea ? T.specials[idea].rule : T.rule);
   save();
   if (now) return;
+  if (i === E.STAGES - 1) scene.say(T.lastOne);
   const known = memory().read || [], learn = what => remember({ read: [...known, what] });
   if (!i && !known.includes('hand')) { showHow(() => learn('hand')); return; }
   // The new idea is shown once on this phone; after that, the line over the board is enough
@@ -207,7 +208,7 @@ function save() {
   if (!N) return;
   const hangs = E.hangsOf(V.root), { seed, stage, points, stats, stat } = N;
   const now = { stat, hung: V.tiles.map(t => (t.hang ? [hangs.indexOf(t.hang), t.i] : null)), known: hangs.flatMap(x => x.items).filter(t => t?.fixed).map(t => !t.hidden) };
-  store.save({ night: { seed, stage, points, stats, now }, done: false });
+  store.save({ night: { levels: E.LEVELS, seed, stage, points, stats, now }, done: false });
 }
 
 /** Moving a hung lantern and a hint take points away; at 0 the night goes on just the same. */
@@ -242,7 +243,7 @@ function showIdea(idea, done) {
   const small = createScene(cv, { quiet: QUIET, demo: true, sums: true });
   const open = () => {
     const [root, v] = E.example(idea), t = tile(v), hg = root.hangs[0];
-    const view = { root, tiles: [t], limit: 0, marks: idea === 'distance', quarters: [0, 0, 0], more: V.more };
+    const view = { root, tiles: [t], limit: 0, marks: idea === 'distance', quarters: [0, 0, 0, 0] };
     small.set(view);
     return () => { hg.items[0] = t; t.hang = hg; t.i = 0; small.hung(t); root.even = true; root.hangs.forEach(x => x.items.forEach(q => { q.hidden = false; })); small.burst(root, 8); };
   };
@@ -296,13 +297,23 @@ function chandelierDone() {
   P.over = true; N.stats[i] = { ...N.stat, t: Math.round(N.stat.t) };
   const last = i === E.STAGES - 1;
   // Saved as the next one already: whoever leaves during the lights comes back to it
-  store.save({ night: { seed: N.seed, stage: last ? i : i + 1, points: N.points, stats: N.stats, now: null }, done: last });
+  store.save({ night: { levels: E.LEVELS, seed: N.seed, stage: last ? i : i + 1, points: N.points, stats: N.stats, now: null }, done: last });
   scene.spin(); scene.kindle(i); SFX.win(); vibrate([30, 50, 30, 50, 80]); hud();
   E.beamsOf(V.root).forEach((bm, k) => later(() => scene.burst(bm, 14), k * 140));
   later(() => { V.quarters[i] = 1; SFX.note(1); SFX.note(3, 0.08); }, QUIET ? 0 : 1500);
-  // The last one goes up with a sky full of lanterns, and the result follows
-  later(() => (last ? scene.rise() : scene.leave()), QUIET ? 900 : 2700);
-  later(() => (last ? finishNight() : openStage(i + 1)), QUIET ? 1000 : last ? 5200 : 3200);
+  if (last) { theEnd(); return; }
+  later(() => scene.leave(), QUIET ? 900 : 2700);
+  later(() => openStage(i + 1), QUIET ? 1000 : 3200);
+}
+
+/** The end of the night: the tower lights and its bell rings, the chandelier lets its lanterns go, and fireworks. A tap goes on to the result. */
+function theEnd() {
+  P.finale = true;
+  if (QUIET) { later(finishNight, 1200); return; }
+  for (let k = 0; k < 3; k++) later(() => { SFX.note(1); SFX.note(5, 0.05); vibrate(40); }, 1500 + k * 750);
+  later(() => scene.rise(), 2700);
+  for (let k = 0; k < 7; k++) later(() => { scene.firework(); SFX.note(6 + k % 4); }, 3300 + k * 480);
+  later(finishNight, 7600);
 }
 
 /* ---------------- The duel ---------------- */
@@ -318,8 +329,8 @@ function openDuel(saved) {
   const kind = o => 'ab'[o], root = E.arena();
   E.strings(root).forEach((s, k) => saved.strings[k].forEach(([v, owner], i) => { s.items[i] = { v, kind: kind(owner), owner, hang: s, i }; }));
   const tiles = saved.hands.map(([v, owner, slot, gone]) => ({ v, kind: kind(owner), owner, slot, gone }));
-  scene?.clearSky(); scene?.light([0, 0, 0]);
-  board({ root, tiles, limit: E.DUEL_LIMIT, duel: true, turn: saved.turn, quarters: [0, 0, 0] }, T.duelRule);
+  scene?.clearSky(); scene?.light([0, 0, 0, 0]);
+  board({ root, tiles, limit: E.DUEL_LIMIT, duel: true, turn: saved.turn, quarters: [0, 0, 0, 0] }, T.duelRule);
   save(); phoneMoves();
 }
 function afterDuel(t) {
@@ -333,7 +344,7 @@ function afterDuel(t) {
   }
   evens();
   // The village lights up as the chandelier holds
-  V.quarters = V.quarters.map((_, i) => Math.max(0, Math.min(1, D.played / 12 * 3 - i)));
+  V.quarters = V.quarters.map((_, i) => Math.max(0, Math.min(1, D.played / 12 * 4 - i)));
   V.turn = 1 - V.turn;
   if (!freeTiles().some(t => t.owner === V.turn)) { P.over = true; save(); hud(); scene.rise(); SFX.win(); later(() => finishDuel(null), QUIET ? 600 : 3000); return; }
   hud(); save(); phoneMoves();
@@ -359,7 +370,7 @@ function hud() {
     return;
   }
   left.replaceChildren(el('span', { class: 'ln-lights', role: 'img', 'aria-label': fmt(T.stage, { n: N.stage + 1 }) },
-    ...[0, 1, 2].map(i => el('i', { class: i < N.stage || (i === N.stage && P.over) ? 'lit' : i === N.stage ? 'now' : '' }, '🏮'))));
+    ...[0, 1, 2, 3].map(i => el('i', { class: i < N.stage || (i === N.stage && P.over) ? 'lit' : i === N.stage ? 'now' : '' }, '🏮'))));
   right.textContent = fmt(T.points, { n: N.points });
   const btn = $('#btn-undo'); if (btn) btn.disabled = !P.undo.length;
 }
@@ -384,6 +395,8 @@ function bindInput() {
   // Takes a hung lantern off the board, by a tap or by letting it go anywhere else
   const down = t => { P.undo.push(snapshot()); takeDown(t); spend(E.MOVE); SFX.flip(); evens(true); };
   const press = e => {
+    // The end can be cut short, once the tower is lit
+    if (P.finale && V.quarters[3]) { e.preventDefault(); finishNight(); return; }
     if (!V || P.over || P.busy || P.held || g) return;
     // A string that fills from the top takes its next one: nothing hung there can be moved
     const p = at(e), t = scene.tileAt(p.x, p.y, may), chosen = scene.chosen();
@@ -425,11 +438,12 @@ function bindInput() {
 /* ---------------- Result (C-19, C-22) ---------------- */
 const URL_GAME = `${SITIO}labs/lanterns/`;
 function finishNight() {
+  clearTimers(); P.finale = false;
   const total = N.points, sum = k => N.stats.reduce((s, q) => s + q[k], 0), time = sum('t'), was = memory().best || 0, newBest = total > was;
   if (newBest) remember({ best: total, at: Date.now() });
   // The panel keeps 40 characters: the points and, for each chandelier, its seconds, lanterns moved and hints
-  trackFinish({ detalle: `${total} ${E.specialOf(N.seed)[0]} ${N.stats.map(q => `${q.t}s/${q.moved}/${q.hints}`).join(' ')}` });
-  scene.clearSky(); scene.light([1, 1, 1]); P.picture = scene.picture();
+  trackFinish({ detalle: `${total} ${E.specialOf(N.seed)[0]} ${N.stats.map(q => `${q.t}/${q.moved}/${q.hints}`).join(' ')}` });
+  scene.clearSky(); scene.light([1, 1, 1, 1]); P.picture = scene.picture();
   const level = total >= 95 ? 3 : total >= 80 ? 2 : total >= 55 ? 1 : 0, gap = was - total;
   const mode = changeMode(), detail = nightTable();
   const table = bloqueTabla({ tabla: GAME_ID, titulo: RANKING_TITLE, entrar: false, alTocar: () => SFX.tap() });
@@ -499,7 +513,7 @@ function finishDuel(winner) {
  * Chandeliers that solve themselves and light the village quarter by quarter, with the game's own rules and drawing. Only
  * while the cover shows and the page is in sight; under reduced motion, one still chandelier, solved. */
 function playDemo() {
-  const demo = createScene($('#demo'), { quiet: QUIET, demo: true }), quarters = [0, 0, 0];
+  const demo = createScene($('#demo'), { quiet: QUIET, demo: true }), quarters = [0, 0, 0, 0];
   let view = null, n = 0, next = 0, done = 0, todo = [];
   const open = () => {
     const m = E.nightLevel(77 + n % 5, n % 2);
@@ -523,7 +537,7 @@ function playDemo() {
     if (ms > next) {
       next = ms + 850;
       if (todo.length) hangOne();
-      else if (!done) { done = ms; demo.spin(); demo.kindle(++n % 3); setTimeout(() => { if (n % 3 === 0) quarters.fill(0); quarters[n % 3] = 1; }, 1500); }
+      else if (!done) { done = ms; demo.spin(); demo.kindle(++n % 4); setTimeout(() => { if (n % 4 === 0) quarters.fill(0); quarters[n % 4] = 1; }, 1500); }
       else if (ms - done > 3000) open();
     }
     demo.frame(ms);
@@ -562,6 +576,6 @@ window.__lanterns = {
   startNight, startDuel, openStage, solveOne, hangTile, setTurn: t => { V.turn = t; hud(); },
   finishDuel: (winner, v = 7) => { D.last = v; finishDuel(winner); },
   /** Goes straight to the result of a night with these points. */
-  result: (points = 85) => { startNight(77); clearTimers(); N.stats = [{ t: 17, moved: 0, hints: 0 }, { t: 48, moved: 1, hints: 0 }, { t: 55, moved: 0, hints: 1 }]; N.points = points; P.over = true; store.clear(); finishNight(); },
+  result: (points = 85) => { startNight(77); clearTimers(); N.stats = [{ t: 17, moved: 0, hints: 0 }, { t: 48, moved: 1, hints: 0 }, { t: 45, moved: 0, hints: 1 }, { t: 60, moved: 0, hints: 0 }]; N.points = points; P.over = true; store.clear(); finishNight(); },
 };
 init();

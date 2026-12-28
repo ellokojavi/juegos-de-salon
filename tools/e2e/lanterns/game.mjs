@@ -88,18 +88,22 @@ await ev(`${G}.hangTile(${G}.view().tiles.find(t => !t.hang), ...window.__at); 1
 ok(await points() === 0 && !await ev(`${G}.held() || ${G}.over()`), 'at 0 points it goes on just the same');
 await ev(`${G}.night().points = 90; 1`); await solveAll();
 
-// The last one, a night of unlit lanterns: its card shows it once, and the heavier side says how much more it weighs
-ok(await until(`${G}.night().stage === 2 && ${G}.held()`) && await ev("/Un peso secreto/.test(document.getElementById('card').textContent)"), 'the last one explains its new idea');
+// The third, a night of secret weights: its card shows it once, and the heavier side says how much more it weighs
+ok(await until(`${G}.night().stage === 2 && ${G}.held()`) && await ev("/Un peso secreto/.test(document.getElementById('card').textContent)"), 'the third one explains its new idea');
 await sleep(1200); await b.shot('card-hidden'); const still = "document.querySelector('.ln-idea canvas').toDataURL().length", c1 = await ev(still); await sleep(1500);
 ok(c1 !== await ev(still), 'with a small chandelier that shows it');
 await click('#btn-card');
 const hidden = () => inPage("return E.hangsOf(V.root).flatMap(h => h.items).filter(t => t?.hidden).length");
 ok(await hidden() === 2, 'two lanterns hide their weight'); await sleep(900); await b.shot('unlit');
-await solveAll(); ok(await hidden() === 0, 'and show it once even'); await sleep(3400); await b.shot('sky');
-ok(await until("document.getElementById('screen-result').classList.contains('active')", 8000), 'the third one solved goes to the result');
+await solveAll(); ok(await hidden() === 0, 'and show it once even');
+// The last one, bigger, with the same idea and no card; then the end: the tower, the lanterns let go, fireworks
+ok(await until(`${G}.night().stage === 3 && !${G}.over()`) && !await ev(`${G}.held()`) && await hidden() === 3, 'the last one hides three, with no card');
+await sleep(1000); await b.shot('last'); await solveAll();
+ok(await until(`${G}.view().quarters[3] === 1`, 4000), 'solved, it lights the tower'); await sleep(2800); await b.shot('sky');
+ok(await until("document.getElementById('screen-result').classList.contains('active')", 9000), 'and the end goes to the result');
 ok(await ev("+document.getElementById('result-score').textContent") === 90 && await ev("document.getElementById('village').naturalWidth > 200"), 'with the points and a picture of the village');
 ok(await ev("!!document.getElementById('new-best') && JSON.parse(localStorage.getItem('juegos-de-salon:lanterns:record-solo')).best") === 90, 'the best night is kept');
-ok(await ev("!document.getElementById('night-detail').open && document.querySelectorAll('#night-detail tbody tr').length === 3"), 'chandelier by chandelier, folded');
+ok(await ev("!document.getElementById('night-detail').open && document.querySelectorAll('#night-detail tbody tr').length === 4"), 'chandelier by chandelier, folded');
 await sleep(2000); await b.shot('result');
 failures += await checkResult(b, 'lanterns');
 
@@ -108,10 +112,13 @@ await ev(`${G}.startNight(78); ${G}.openStage(2); 1`); await sleep(1900); await 
 ok(await ev("/Más lejos/.test(document.getElementById('card').textContent)"), 'the next night brings the distances');
 await click('#btn-card'); await rest(); await b.shot('distances');
 await ev(`${G}.startNight(80); ${G}.openStage(2); 1`); await sleep(400); ok(!await ev(`${G}.held()`), 'each idea is explained once');
-// A night saved before 2026-12-28's change (with a candle and five chandeliers) is not offered
+// The end can be cut short with a tap
+await ev(`${G}.startNight(80); ${G}.openStage(3); 1`); await sleep(300); await solveAll(); await until(`${G}.view().quarters[3] === 1`, 4000); await tap('[60, 60]');
+ok(await until("document.getElementById('screen-result').classList.contains('active')", 1500), 'a tap goes on to the result');
+// A night saved with other chandeliers (`LEVELS`) is not offered
 await ev(`${G}.result(); 1`); await sleep(300);
-await ev(`localStorage.setItem('juegos-de-salon:lanterns:session', JSON.stringify({ v: 1, game: 'lanterns', at: Date.now(), night: { seed: 5, stage: 4, candle: 40 } })); 1`);
-await b.go(URL_); await sleep(600); ok(!await ev("!!document.getElementById('btn-resume')"), 'a night of the first version is not offered');
+await ev(`localStorage.setItem('juegos-de-salon:lanterns:session', JSON.stringify({ v: 1, game: 'lanterns', at: Date.now(), night: { seed: 5, stage: 2, points: 80, stats: [], now: null } })); 1`);
+await b.go(URL_); await sleep(600); ok(!await ev("!!document.getElementById('btn-resume')"), 'a night made with other chandeliers is not offered');
 await ev(`${G}.result(); 1`); await sleep(400); await ev("localStorage.setItem('juegos-de-salon:lanterns:record-solo', JSON.stringify({ day: (d => d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate())(new Date()) })); 1");
 
 // Tonight's is played once: the cover now offers another
@@ -141,7 +148,7 @@ failures += await checkResult(b, 'lanterns');
 await b.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 568, deviceScaleFactor: 2, mobile: true });
 for (const lang of ['es', 'en', 'pt']) {
   await b.go(`${SITE}/labs/lanterns/?lang=${lang}`); await sleep(500);
-  for (const [name, open] of [...[[77, 0], [77, 1], [77, 2], [78, 2]].map(([n, i]) => [`night ${n}, chandelier ${i + 1}`, `${G}.startNight(${n}); ${G}.openStage(${i})`]), ['duel', `${G}.startDuel('local')`]]) {
+  for (const [name, open] of [...[[77, 0], [77, 1], [77, 2], [77, 3], [78, 2], [78, 3]].map(([n, i]) => [`night ${n}, chandelier ${i + 1}`, `${G}.startNight(${n}); ${G}.openStage(${i})`]), ['duel', `${G}.startDuel('local')`]]) {
     await ev(`localStorage.removeItem('juegos-de-salon:lanterns:record-solo'); ${open}; 1`); await sleep(700);
     const fit = await J(`(() => { const s = document.getElementById('screen-play').getBoundingClientRect(), c = document.getElementById('board').getBoundingClientRect(), bar = document.querySelector('.ln-bar'), d = document.querySelector('#card > div');
       const out = d && !document.getElementById('card').hidden ? d.getBoundingClientRect() : null, st = document.getElementById('stage').getBoundingClientRect();

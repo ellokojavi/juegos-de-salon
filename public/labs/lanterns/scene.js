@@ -2,7 +2,7 @@
  * Farolitos: the drawing and its physics, on a canvas (the board and the cover's stage). It knows how a chandelier
  * hangs, tips and falls, and how the village lights up; what may be hung, what it costs and who plays is game.js.
  *
- * The view it draws: { root, tiles, marks, limit, duel, turn, quarters, more }. A tile is the lantern itself, shared
+ * The view it draws: { root, tiles, marks, limit, duel, turn, quarters }. A tile is the lantern itself, shared
  * with the game: { v, kind, hidden, hang, i, slot, owner } and, kept here, where it is drawn (x, y, hx, hy, dx, dy).
  */
 import { beamsOf, hangsOf, torque, side, veiled, HAND } from './engine.js';
@@ -49,7 +49,7 @@ function lantern(kind, text, v, lit) {
 }
 
 /* ---------------- The night behind ---------------- */
-/** Three quarters of five houses; `lit[q]` (0 to 1) is how lit quarter q is. */
+/** Three quarters of five houses and, in the middle, the bell tower; `lit[q]` (0 to 1) is how lit quarter q is, the tower the last. */
 function village(c, w, base, lit, t, k) {
   for (let i = 0; i < 15; i++) {
     const q = Math.floor(i / 5), on = lit[q], cell = w / 15, x = i * cell + 1.5, r = (i * 7919 % 13) / 13, bw = cell - 3;
@@ -70,6 +70,23 @@ function village(c, w, base, lit, t, k) {
     }
   }
 }
+/** The bell tower: dark until the night's last chandelier, it is the end of the game. */
+function tower(c, w, base, on, t, k) {
+  const x = w / 2, bw = 26 * k, h = 74 * k, y = base - h;
+  if (on > 0.02) {
+    const r = 120 * k, g = c.createRadialGradient(x, y + 14 * k, 2, x, y + 14 * k, r);
+    g.addColorStop(0, `rgba(255,214,130,${(0.5 + 0.06 * Math.sin(t * 3)) * on})`); g.addColorStop(1, 'rgba(255,214,130,0)');
+    c.fillStyle = g; c.fillRect(x - r, y + 14 * k - r, r * 2, r * 2);
+  }
+  c.fillStyle = `rgb(${lerp(16, 96, on)},${lerp(21, 52, on)},${lerp(48, 62, on)})`; c.fillRect(x - bw / 2, y, bw, h + 3);
+  c.fillStyle = `rgb(${lerp(11, 150, on)},${lerp(15, 52, on)},${lerp(36, 52, on)})`;
+  c.beginPath(); c.moveTo(x - bw / 2 - 4 * k, y); c.lineTo(x, y - 26 * k); c.lineTo(x + bw / 2 + 4 * k, y); c.fill();
+  const light = on > 0.3 ? '#ffe7a3' : '#0a1026';
+  c.fillStyle = light; box(c, x - 7 * k, y + 7 * k, 14 * k, 17 * k, 7 * k); c.fill(); // the belfry, and its bell
+  c.fillStyle = on > 0.3 ? '#a8501e' : '#1a2347'; c.save(); c.translate(x, y + 11 * k); c.rotate(on > 0.3 ? Math.sin(t * 5) * 0.35 * on : 0);
+  c.beginPath(); c.moveTo(-2 * k, 0); c.lineTo(2 * k, 0); c.lineTo(5 * k, 9 * k); c.lineTo(-5 * k, 9 * k); c.fill(); c.restore();
+  c.fillStyle = light; for (const [dx, dy] of [[-6, 34], [2, 34], [-6, 48], [2, 48]]) c.fillRect(x + dx * k, y + dy * k, 4 * k, 7 * k);
+}
 function night(c, w, h, floor, lit, t, k) {
   const L = lit.reduce((s, x) => s + x, 0) / lit.length, g = c.createLinearGradient(0, 0, 0, h);
   g.addColorStop(0, '#0a1230'); g.addColorStop(0.62, `rgb(${lerp(35, 88, L)},${lerp(40, 56, L)},${lerp(84, 96, L)})`); g.addColorStop(1, `rgb(${lerp(48, 170, L)},${lerp(48, 92, L)},${lerp(88, 84, L)})`);
@@ -83,6 +100,7 @@ function night(c, w, h, floor, lit, t, k) {
     for (let x = 0; x <= w + 8; x += 8) c.lineTo(x, h * y + (Math.sin(x / 61 + y * 40) * a + Math.sin(x / 23 + y * 9) * a * 0.3) * k);
     c.lineTo(w, h); c.fill();
   }
+  tower(c, w, floor + 4, lit[3], t, k);
   village(c, w, floor + 4, lit, t, k);
   c.fillStyle = '#ffe58a';
   for (let i = 0; i < 9; i++) { // fireflies
@@ -99,7 +117,7 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
   let S = null, W = 0, H = 0, dpr = 1, now = 0, last = 0;
   let floor = 0, trayH = 0, k = 1, ox = 0, oy = 0, aim = [1, 0, 0]; // `aim`: the scale and place it eases to, as strings grow
   let bits = [], notes = [], sky = [], fallen = null, enter = null, leave = null, spin = 0;
-  const lit = [0, 0, 0];
+  const lit = [0, 0, 0, 0];
   const drag = { tile: null, x: 0, y: 0, vx: 0, over: null, hand: false };
   let chosen = null;
 
@@ -109,8 +127,7 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
   /** How wide and tall each beam hangs, so that no two strings touch. */
   function measure(bm) {
     for (const x of bm.hangs) if (x.child) measure(x.child);
-    // Where weights hide, a low beam also needs room for its «4 más» beside its neighbour's
-    const ext = x => Math.max(P / 2, x.child ? Math.max(x.child.l, x.child.r, S.secret ? 74 : 0) : 0);
+    const ext = x => Math.max(P / 2, x.child ? Math.max(x.child.l, x.child.r) : 0);
     let u = 24;
     bm.hangs.forEach((x, i) => { const n = bm.hangs[i + 1]; if (n) u = Math.max(u, (ext(x) + ext(n) + 12) / (n.pos - x.pos)); });
     bm.u = u; bm.l = Math.max(...bm.hangs.map(x => -x.pos * u + ext(x))); bm.r = Math.max(...bm.hangs.map(x => x.pos * u + ext(x)));
@@ -141,7 +158,7 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
     layout(true);
   }
   function set(view, { fresh = true } = {}) {
-    S = view; S.secret ??= S.root.hangs.some(veiled); fallen = null; leave = null; spin = 0; chosen = null; drag.tile = null; bits = bits.filter(q => q.fly); notes = [];
+    S = view; fallen = null; leave = null; spin = 0; chosen = null; drag.tile = null; bits = bits.filter(q => q.fly); notes = [];
     if (fresh) enter = now;
     for (const bm of beamsOf(S.root)) Object.assign(bm, { a: 0, va: 0, on: 0 });
     for (const hg of hangsOf(S.root)) Object.assign(hg, { s: 0, vs: 0, lx: null, lv: 0, ax: 0, ay: 0 });
@@ -184,12 +201,12 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
     const [x, y] = screen(bm.x, bm.y);
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 60 + Math.random() * 160; bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, age: 0, life: 0.9, color: [SPARK, '#ff8a7a', '#ffc46b', CREAM][i % 4], r: 2 + Math.random() * 2.5 }); }
   }
-  /** From every lantern, sparks to a quarter of the village. */
+  /** From every lantern, sparks to a quarter of the village, or to the tower (3). */
   function kindle(q) {
     if (quiet) return;
     for (const hg of hangsOf(S.root)) hg.items.forEach((t, i) => {
       const [x0, y0] = placeOf(hg, i);
-      for (let n = 0; n < 5; n++) { const x1 = W * (q + 0.2 + Math.random() * 0.6) / 3; bits.push({ x: x0, y: y0, age: 0, wait: 0.5 + Math.random() * 0.7, life: 1, color: SPARK, r: 2.4, fly: [x0, y0, (x0 + x1) / 2 + (Math.random() - 0.5) * 160, y0 - 60 * Math.random(), x1, floor - 14] }); }
+      for (let n = 0; n < 5; n++) { const x1 = q === 3 ? W / 2 + (Math.random() - 0.5) * 16 : W * (q + 0.2 + Math.random() * 0.6) / 3; bits.push({ x: x0, y: y0, age: 0, wait: 0.5 + Math.random() * 0.7, life: 1, color: SPARK, r: 2.4, fly: [x0, y0, (x0 + x1) / 2 + (Math.random() - 0.5) * 160, y0 - 60 * Math.random(), x1, q === 3 ? floor - 58 : floor - 14] }); }
     });
   }
   /** Everything drops. */
@@ -199,8 +216,15 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
     for (const bm of beamsOf(S.root)) body(...screen(bm.x, bm.y), { beam: bm, rot: bm.a });
     for (const hg of hangsOf(S.root)) hg.items.forEach((t, i) => { if (t) body(...placeOf(hg, i), { tile: t }); });
   }
-  /** The end of the night: lanterns rise over the village. */
+  /** A firework over the village. */
+  function firework() {
+    if (quiet) return;
+    const x = W * (0.15 + 0.7 * Math.random()), y = H * (0.12 + 0.3 * Math.random()), color = ['#ffd23f', '#ff8fbd', '#8ff7ee', '#ffc46b'][Math.floor(Math.random() * 4)];
+    for (let ring = 0; ring < 2; ring++) for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283 + ring * 0.15, v = (ring ? 95 : 175) * (0.92 + Math.random() * 0.16); bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, age: 0, life: 1.25, color: ring ? CREAM : color, r: ring ? 1.8 : 2.6 }); }
+  }
+  /** The end of the night: the chandelier lets go of its lanterns, and more rise with them over the village. */
   function rise() {
+    if (!quiet && !S.limit) for (const hg of hangsOf(S.root)) hg.items.forEach((t, i) => { const [x, y] = placeOf(hg, i); sky.push({ x, y, v: 60 + Math.random() * 70, size: k, wait: 0, p: Math.random() * 6, v9: t.v, kind: t.kind }); hg.items[i] = null; });
     leave = now;
     if (quiet) return;
     for (let i = 0; i < 26; i++) sky.push({ x: W * (0.04 + 0.92 * Math.random()), y: floor + 20 + Math.random() * 60, v: 95 + Math.random() * 95, size: 0.28 + Math.random() * 0.5, wait: Math.random() * 2.2, p: Math.random() * 6, v9: 1 + i % 9, kind: ['free', 'fixed', 'free', 'a'][i % 4] });
@@ -304,8 +328,8 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
     const c = ctx;
     for (const bm of beamsOf(S.root)) for (const sg of [-1, 1]) {
       const hides = q => bm.hangs.some(x => Math.sign(x.pos) === q && veiled(x)), d = torque(bm);
-      // Where a side hides its weight, the heavier one says how much more it weighs, in words, so it can be worked out
-      const text = d && Math.sign(d) === sg && (hides(-1) || hides(1)) ? S.more(Math.abs(d)) : hides(sg) ? '?' : String(side(bm, sg));
+      // Where a side hides its weight, the heavier one says how much more it weighs («+4»), so it can be worked out
+      const text = d && Math.sign(d) === sg && (hides(-1) || hides(1)) ? `+${Math.abs(d)}` : hides(sg) ? '?' : String(side(bm, sg));
       c.font = font(16); const w = Math.max(32, c.measureText(text).width + 16);
       const x = clamp(bm.x + sg * (w / 2 + 7), (4 - ox) / k + w / 2, (W - 4 - ox) / k - w / 2), y = bm.y - (S.marks ? 34 + Math.abs(Math.sin(bm.a)) * 34 : 21);
       c.fillStyle = bm.even ? SPARK : 'rgba(10,16,40,.75)'; box(c, x - w / 2, y - 12, w, 24, 12); c.fill(); label(c, text, x, y, 16, bm.even ? '#402000' : '#ffe9c4');
@@ -367,7 +391,7 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
   }
 
   return {
-    fit, set, layout, frame, drag, tileAt, placeAt, placeOf, hung, unhung, burst, kindle, fall, rise, say,
+    fit, set, layout, frame, drag, tileAt, placeAt, placeOf, hung, unhung, burst, kindle, fall, rise, firework, say,
     choose: t => { chosen = t; }, chosen: () => chosen,
     spin: () => { spin = now || 0.001; }, leave: () => { leave = now; },
     /** Quarters already lit show lit, with no wait (a night resumed). */

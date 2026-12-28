@@ -6,7 +6,9 @@
  */
 
 /** The night: its chandeliers, the points it starts with, and what moving a hung lantern and a hint take away. */
-export const STAGES = 3, POINTS = 100, MOVE = 5, HINT = 10;
+/** Which chandeliers a saved night was made with: it goes up when they change, and an older one is not offered. */
+export const LEVELS = 3;
+export const STAGES = 4, POINTS = 100, MOVE = 5, HINT = 10;
 /** The duel: the most any beam bears, lanterns in a hand, and the heaviest one. */
 export const DUEL_LIMIT = 5, HAND = 6, DUEL_MAX = 8;
 /** The duel's chandelier: four strings, up to DEPTH lanterns each. */
@@ -37,9 +39,10 @@ export const solved = root => full(root) && beamsOf(root).every(bm => torque(bm)
 
 /**
  * The ways to hang `values` in the empty places so that every beam is even; the order inside a string is not another
- * way. Stops at `max`. Each one is a Map(hang → its values). `fresh` ignores what the player hung (all but `fixed`).
+ * way. Stops at `max`. Each one is a Map(hang → its values). `fresh` ignores what the player hung (all but `fixed`);
+ * `loose` lets the top beam be uneven.
  */
-export function solve(root, values, max = 1, fresh = false) {
+export function solve(root, values, max = 1, fresh = false, loose = false) {
   const list = [], keep = i => i && (i.fixed || !fresh);
   beamsOf(root).forEach(bm => bm.hangs.forEach((hg, i) => list.push({ hg, bm, last: i === bm.hangs.length - 1, free: hg.items.filter(x => !keep(x)).length })));
   const left = Array(10).fill(0);
@@ -54,7 +57,7 @@ export function solve(root, values, max = 1, fresh = false) {
       pick.set(hg, got);
       w.set(hg, got.reduce((s, v) => s + v, own.get(hg)) + (hg.child ? beamW.get(hg.child) : 0));
       if (last) {
-        if (bm.hangs.reduce((s, x) => s + x.pos * w.get(x), 0) !== 0) return;
+        if (!(loose && bm === root) && bm.hangs.reduce((s, x) => s + x.pos * w.get(x), 0) !== 0) return;
         beamW.set(bm, bm.hangs.reduce((s, x) => s + w.get(x), 0));
       }
       go(k + 1);
@@ -69,19 +72,30 @@ export function solve(root, values, max = 1, fresh = false) {
   return out;
 }
 
-/* ---------------- The night: an easy chandelier, one with beams under beams, and the special ---------------- */
+/** How many ways even every low beam and leave the top one uneven: the false leads, which is what makes one hard. */
+export const traps = ({ root, values }, max = 99) => solve(root, values, max + 1, false, true).length - 1;
+
+/* ---------------- The night: an easy chandelier, one with beams under beams, the special and the great one ---------------- */
 const L = (n, c) => h(-1, n, c), R = (n, c) => h(1, n, c);
-const EASY = { shapes: [() => beam(L(1, beam(L(1), R(1))), R(2))], fixed: 1 };
-const NESTED = { shapes: [() => beam(L(1, beam(L(1), R(2))), R(1, beam(L(2), R(1)))), () => beam(L(2, beam(L(1), R(2))), R(1, beam(L(1), R(1))))], fixed: 3 };
-/** The last one brings the night's only new idea: one night the distances count, the next two lanterns hide their weight. */
+// `traps`: the false leads each one has at least, measured by `traps()`. The owner found the night too easy when most
+// second chandeliers had none (2026-12-28)
+const EASY = { shapes: [() => beam(L(1, beam(L(1), R(1))), R(2))], fixed: 1, traps: 1 };
+const NESTED = { shapes: [() => beam(L(1, beam(L(1), R(2))), R(1, beam(L(2), R(1)))), () => beam(L(2, beam(L(1), R(2))), R(1, beam(L(1), R(1))))], fixed: 2, traps: 4 };
+/** The last two bring the night's only new idea: one night the distances count, the next some lanterns hide their weight. */
 const SPECIALS = {
-  distance: { shapes: [() => beam(h(-3, 1), h(-1, 2), h(2, 2)), () => beam(h(-2, 1, beam(L(1), h(2, 1))), h(1, 1), h(3, 1))], fixed: 1 },
-  hidden: { shapes: [() => beam(L(1, beam(L(1), R(1))), R(1, beam(L(1), R(1))))], fixed: 2, hidden: 2 },
+  distance: [
+    { shapes: [() => beam(h(-3, 1), h(-1, 2), h(2, 2)), () => beam(h(-2, 1, beam(L(1), h(2, 1))), h(1, 2), h(3, 1))], fixed: 1, traps: 5 },
+    { shapes: [() => beam(h(-2, 2, beam(L(1), h(2, 1))), h(1, 2), h(3, 1)), () => beam(h(-3, 1), h(-1, 2), h(2, 2, beam(h(-2, 1), R(1))))], fixed: 1, traps: 12 },
+  ],
+  hidden: [
+    { shapes: [() => beam(L(2, beam(L(1), R(1))), R(3)), () => beam(L(3), R(2, beam(L(1), R(1))))], fixed: 2, hidden: 2, traps: 3 },
+    { shapes: [() => beam(L(2, beam(L(1), R(2))), R(2, beam(L(1), R(1)))), () => beam(L(2, beam(L(1), R(1))), R(2, beam(L(2), R(1))))], fixed: 3, hidden: 3, traps: 4 },
+  ],
 };
 export const specialOf = seed => (seed % 2 ? 'hidden' : 'distance');
 
 /** Hangs a shape at random until it is even, leaves `fixed` lanterns up and takes down the rest: `values`, with one answer. */
-function build(shape, fixed, seed0, may = () => true) {
+function build(shape, fixed, seed0, least, may = () => true) {
   for (let seed = seed0; ; seed++) {
     const r = rngOf(seed), root = shape(), hang = x => { x.items = Array.from({ length: x.n }, () => ({ v: 1 + Math.floor(r() * 9) })); };
     let ok = true;
@@ -98,17 +112,17 @@ function build(shape, fixed, seed0, may = () => true) {
     places.forEach(([x, i], k) => { if (k < fixed) x.items[i].fixed = true; else { values.push(x.items[i].v); x.items[i] = null; } });
     // A beam already done at the start is no puzzle, and would show the weights it hides
     if (beamsOf(root).some(full) || !may(root)) continue;
-    if (new Set(values).size < 3 || solve(root, values, 2).length !== 1) continue;
+    if (new Set(values).size < 3 || solve(root, values, 2).length !== 1 || traps({ root, values }, least) < least) continue;
     return { root, values: values.sort((a, z) => a - z) };
   }
 }
 
-/** Chandelier `i` (0 to 2) of the night `seed`: the same for everyone with that seed. */
+/** Chandelier `i` (0 to 3) of the night `seed`: the same for everyone with that seed. */
 export function nightLevel(seed, i) {
-  const st = i === 0 ? EASY : i === 1 ? NESTED : SPECIALS[specialOf(seed)], r = rngOf(seed * 31 + i * 7717);
+  const st = i === 0 ? EASY : i === 1 ? NESTED : SPECIALS[specialOf(seed)][i - 2], r = rngOf(seed * 31 + i * 7717);
   // The first one has a lantern on its low beam, so that one more evens it: the hand that teaches shows just that
   const may = i ? undefined : root => beamsOf(root)[0].hangs.some(x => x.items[0]);
-  const m = build(st.shapes[Math.floor(r() * st.shapes.length)], st.fixed, seed * 1009 + i * 50021, may);
+  const m = build(st.shapes[Math.floor(r() * st.shapes.length)], st.fixed, seed * 1009 + i * 50021, st.traps, may);
   hangsOf(m.root).flatMap(x => x.items).filter(Boolean).slice(0, st.hidden || 0).forEach(x => { x.hidden = true; });
   return m;
 }
@@ -121,7 +135,7 @@ export function example(idea) {
 /** Today's night: the same for everyone, by the phone's own date. */
 export const daySeed = (d = new Date()) => d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate();
 
-/** The night in three signs: 🌟 no lantern moved, 🏮 some, 💡 with a hint. */
+/** The night in four signs: 🌟 no lantern moved, 🏮 some, 💡 with a hint. */
 export const card = stats => stats.slice(0, STAGES).map(s => (s.hints ? '💡' : s.moved ? '🏮' : '🌟')).join('');
 
 /* ---------------- The duel: a chandelier of four strings ---------------- */
