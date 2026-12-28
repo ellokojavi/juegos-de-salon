@@ -27,24 +27,22 @@ body:has(#screen-play.active) .season-deco { display: none; }
 .ln-lights i { font-style: normal; filter: grayscale(1) brightness(0.45); transition: filter 0.6s; }
 .ln-lights .now { filter: grayscale(0.75) brightness(0.9); }
 .ln-lights .lit { filter: drop-shadow(0 0 6px var(--orange)); }
-.ln-candle { display: inline-flex; align-items: center; gap: var(--s-6); }
-.ln-wax { width: 5.25rem; height: 0.75rem; border-radius: var(--r-pill); background: var(--glass); overflow: hidden; }
-.ln-wax span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--orange), var(--yellow)); transition: width 0.4s; }
-.ln-candle b { min-width: 1.8em; text-align: right; }
-.ln-candle.low b { color: var(--danger-soft); }
 .ln-card { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--s-14); background: rgb(var(--bg1-rgb) / 0.55); }
 .ln-card > div { width: min(100%, 20rem); padding: var(--s-18); display: grid; gap: var(--s-12); text-align: center; border-radius: var(--r-22); border: 2px solid var(--glass-border); background: var(--bg2); box-shadow: var(--shadow-panel); animation: pop 0.3s ease-out; }
+/* The new idea, shown by a small chandelier */
+.ln-card .ln-idea { width: 100%; }
 .ln-card p { margin: 0; font-weight: 700; }
 #play-actions:empty { display: none; }
 #play-actions .btn { padding-inline: var(--s-8); white-space: nowrap; }
 
-@media (max-width: 374px) { .ln-bar { font-size: var(--fs-85); white-space: nowrap; } .ln-wax { width: 2.75rem; } .ln-lights { font-size: var(--fs-100); gap: var(--s-2); } }
+@media (max-width: 374px) { .ln-bar { font-size: var(--fs-85); white-space: nowrap; } }
 @media (max-height: 640px) {
   .ln-demo { width: min(100%, 11rem); }
   .ln-rule { font-size: var(--fs-90); }
   #screen-play { gap: var(--s-8); }
   .ln-card > div { padding: var(--s-14); gap: var(--s-8); }
   .ln-card p { font-size: var(--fs-90); }
+  .ln-card .ln-idea { aspect-ratio: 5 / 2; }
 }
 
 /* ---------- The result: the village you lit, framed ---------- */
