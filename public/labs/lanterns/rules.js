@@ -1,17 +1,17 @@
 /**
- * Farolitos (Lanterns, Lanternas): the game's data, no logic (C-2). Texts in LOCALES = { es, en, pt } with the same
+ * Faroles (Lanterns, Lanternas): the game's data, no logic (C-2). Texts in LOCALES = { es, en, pt } with the same
  * keys (C-3); the rules are in engine.js. In Spanish what hangs is a «colgante», never a «móvil», which is also a phone.
  */
 export const GAME_ID = 'lanterns';
 
 const ES = {
   ui: {
-    docTitle: 'Farolitos 🏮 · Juegos de Salón', gameChip: '🏮 Farolitos', menu: '‹ Laboratorio',
-    title: 'Farolitos', lead: 'Equilibra los farolitos y enciende el pueblo.',
+    docTitle: 'Faroles 🏮 · Juegos de Salón', gameChip: '🏮 Faroles', menu: '‹ Laboratorio',
+    title: 'Faroles', lead: 'Equilibra los faroles y enciende el pueblo.',
     howTitle: '📖 Cómo se juega', resumeTitle: '⏯ Hay una partida a medias', resume: 'Continuar', delete: 'Borrar', startOver: '¿Dejar la partida a medias?',
     modeNight: '🏮 La noche de hoy', modeNightHint: 'Cuatro colgantes, los mismos para todos', modeOther: '🏮 Otra noche', modeOtherHint: 'Ya jugaste la de hoy: esta es nueva',
     modeCpu: '🤖 Duelo contra el celular', modeCpuHint: 'Pierde quien haga caer el colgante', modeLocal: '📱 Duelo de a dos', modeLocalHint: 'Por turnos, en un solo celular',
-    boardLabel: 'El colgante de farolitos y los que faltan por colgar',
+    boardLabel: 'El colgante de faroles y los que faltan por colgar',
     stage: 'Colgante {n} de 4', points: '{n} puntos', lastOne: 'El último enciende la torre', lit: '¡Encendiste todo el pueblo!',
     undo: '↩️ Deshacer', hint: '💡 Pista −{n}', hintSure: '💡 ¿Gastar {n} puntos?',
     rule: 'Los dos lados de cada barra deben pesar lo mismo.',
@@ -21,20 +21,20 @@ const ES = {
       hidden: { rule: '«+4»: a ese lado le sobran 4 para igualar al otro.', title: 'Un peso secreto', text: 'No sabes cuánto pesa el «?». Pero si un lado dice «+4», le sobran 4: cuelga ese peso en el otro lado.' },
     },
     go: 'Vamos',
-    burnt: '−{n} puntos', hinted: 'El {v} va en esa cuerda', returned: 'Bajé los que no iban ahí', notYet: 'Aún no está en equilibrio: mueve un farolito',
+    burnt: '−{n} puntos', hinted: 'El {v} va en esa cuerda', returned: 'Bajé los que no iban ahí', notYet: 'Aún no está en equilibrio: mueve un farol',
     duelRule: 'Cuelguen uno por turno. Pierde quien haga caer el colgante.',
     yourTurn: 'Te toca (rosados)', phoneTurn: 'Celular (celestes)', nowYou: 'Ahora tú: arrastra los demás', pinkTurn: 'Juega Rosado', cyanTurn: 'Juega Celeste', falls: 'Con +{n} se cae', pink: 'Rosado', cyan: 'Celeste',
     youWin: '¡Ganaste!', phoneWins: 'Ganó el celular', pinkWins: '¡Ganó Rosado!', cyanWins: '¡Ganó Celeste!', draw: '¡Empate!',
-    fellYours: 'Tu {v} hizo caer el colgante.', fellPhone: 'El {v} del celular hizo caer el colgante.', fellBy: 'El {v} de {who} hizo caer el colgante.', shareWon: 'Le gané al celular', shareLost: 'Me ganó el celular', fellMine: 'Mi {v} hizo caer el colgante.', drawLine: 'El colgante aguantó todos los farolitos.',
+    fellYours: 'Tu {v} hizo caer el colgante.', fellPhone: 'El {v} del celular hizo caer el colgante.', fellBy: 'El {v} de {who} hizo caer el colgante.', shareWon: 'Le gané al celular', shareLost: 'Me ganó el celular', fellMine: 'Mi {v} hizo caer el colgante.', drawLine: 'El colgante aguantó todos los faroles.',
     verdict: ['¡El pueblo está encendido!', '¡Qué linda noche!', '¡Noche brillante!', '¡Noche inolvidable!'],
     summary: 'Tiempo: {t} · Cambios: {moved} · Pistas: {hints}', newBest: '🏆 ¡Tu mejor noche!', short: '🔥 A {n} puntos de tu mejor noche.',
     again: '🏮 Otra noche', rematch: '⚔️ Revancha', changeMode: 'Cambiar modo', pictureAlt: 'El pueblo iluminado', shareLabel: '📣 Compartir', shareDuel: 'Duelo',
     detail: '🏮 Tu noche, colgante por colgante', part: 'Parte', time: 'Tiempo', moved: 'Cambios', hints: 'Pistas', partN: 'Colgante {n}',
   },
   como: [
-    '🎯 Arrastra los farolitos a los espacios vacíos: los dos lados de cada barra deben pesar lo mismo.',
+    '🎯 Arrastra los faroles a los espacios vacíos: los dos lados de cada barra deben pesar lo mismo.',
     '🏮 El número es su peso. Cada lado carga con todo lo que cuelga de él.',
-    '💯 Partes con 100 puntos. Mover un farolito ya colgado te quita 5, y una pista, 10.',
+    '💯 Partes con 100 puntos. Mover un farol ya colgado te quita 5, y una pista, 10.',
   ],
 };
 

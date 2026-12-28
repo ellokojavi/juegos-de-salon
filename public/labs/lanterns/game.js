@@ -1,5 +1,5 @@
 /**
- * Farolitos (Lanterns): state machine and screens (C-2), the only file that touches the DOM with scene.js, which draws
+ * Faroles (Lanterns): state machine and screens (C-2), the only file that touches the DOM with scene.js, which draws
  * the chandelier and the village. The rules are in engine.js, the texts in rules.js. Screens: intro → play → result.
  * A night is four chandeliers, the last two with the night's one new idea, and 100 points; the duel is against the phone or for two on one phone.
  * Every move is saved to resume it (C-6). Lab only (D-395).
@@ -492,7 +492,7 @@ function finishDuel(winner) {
   const line = winner == null ? T.drawLine : fmt(cpu ? (winner ? T.fellYours : T.fellPhone) : T.fellBy, { v: last, who: names[1 - winner] });
   // Shared, it is read by someone else: against the phone the player speaks in the first person
   const told = cpu && winner != null ? (winner ? ['🏮 ' + T.shareLost, fmt(T.fellMine, { v: last })] : ['🏆 ' + T.shareWon, line]) : [(winner == null ? '🏮 ' : '🏆 ') + title, line];
-  trackFinish({ ganador: winner == null ? '' : cpu ? (winner ? 'cpu' : 'jugador') : names[winner], detalle: `${played} farolitos` });
+  trackFinish({ ganador: winner == null ? '' : cpu ? (winner ? 'cpu' : 'jugador') : names[winner], detalle: `${played} faroles` });
   $('#screen-result').replaceChildren(
     el('div', { class: 'result-hero' },
       el('span', { class: 'trophy' }, winner == null || (cpu && winner) ? '🏮' : '🏆'),

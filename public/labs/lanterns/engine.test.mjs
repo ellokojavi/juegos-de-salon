@@ -1,4 +1,4 @@
-// node public/labs/lanterns/engine.test.mjs — Farolitos' rules: the beams, the night's chandeliers (each with one answer),
+// node public/labs/lanterns/engine.test.mjs — Faroles' rules: the beams, the night's chandeliers (each with one answer),
 // the duel. Prints the duel's balance, measured on simulated games (docs/games/lanterns.md).
 import assert from 'node:assert/strict';
 import * as E from './engine.js';

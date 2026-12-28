@@ -771,7 +771,7 @@ These documents are being moved to English (D-316); the ones with a Spanish titl
 - [Diseño: Generala](docs/games/generala.md)
 - [Diseño: El Ahorcado](docs/games/hangman.md)
 - [Diseño: Julepe](docs/games/julep.md)
-- [🏮 Lanterns · Farolitos (lab, in Juegos en prueba)](docs/games/lanterns.md)
+- [🏮 Lanterns · Faroles (lab, in Juegos en prueba)](docs/games/lanterns.md)
 - [Diseño: Dudo](docs/games/liars-dice.md)
 - [👀 Memorice (La Copa game, launched 2026-11-19 18:54 Pacific; the lab prototype stays until the cleanup)](docs/games/memory.md)
 - [⚡ ¡Al toque! (/in-a-flash/, La Copa and Uno al día)](docs/games/microgames.md)
