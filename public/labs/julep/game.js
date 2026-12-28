@@ -23,6 +23,7 @@ import { createLocalTransport } from '../../assets/js/transport/local.js';
 import { trackStart, trackVisit, trackFinish } from '../../assets/js/transport/stats.js';
 import { finDePartida, bloqueVictorias } from '../../assets/js/ranking.js';
 import { createSessionStore, createNameStore } from '../../assets/js/session.js';
+import { signedName, signedRow } from '../../assets/js/signed-name.js';
 import { haySobres, nuevasLlaves, cierra, abre } from '../../assets/js/sobre.js';
 import {
   MANO, RESERVA, PREMIO, MIN_PLAYERS, MAX_PLAYERS,
@@ -872,7 +873,11 @@ function renderResumeSlot() {
 function renderSetup(mode, codigoInvitado = '') {
   if (mode === 'online') return renderSetupOnline(codigoInvitado);
   const form = $('#setup-form');
-  const recordado = nameStore.get();
+  const signed = mode === 'cpu' && !!signedName();
+  $('#screen-setup h2').textContent = T.whoPlays;
+  $('.setup-hint').textContent = T.setupHint;
+  $('.setup-hint').hidden = signed; // the order at the table is for a group
+  const recordado = signedName() || nameStore.get();
   const draft = mode === 'cpu' ? [recordado || ''] : [recordado || '', '', ''];
   let manos = DEFAULT_CONFIG.manos;
   let rivales = RIVALES_POR_DEFECTO;
@@ -880,6 +885,7 @@ function renderSetup(mode, codigoInvitado = '') {
   const dibujar = () => {
     form.innerHTML = '';
     draft.forEach((name, i) => {
+      if (signed) return form.append(signedRow(i + 1));
       form.append(el('div', { class: 'player-row' },
         el('div', { class: 'num' }, i + 1),
         el('input', {
@@ -958,13 +964,14 @@ function renderSetupOnline(codigoInvitado = '') {
   showScreen('screen-setup');
   const invitado = !!codigoInvitado;
   $('#screen-setup h2').textContent = invitado ? T.invitedTitle : T.setupOnline;
-  $('.setup-hint').textContent = invitado ? T.invitedHint : T.setupHint;
+  $('.setup-hint').textContent = !invitado ? T.setupHint : signedName() ? COMMON[lang].invitedSigned : T.invitedHint;
+  $('.setup-hint').hidden = !invitado && !!signedName(); // the order at the table is for a group
   const form = $('#setup-form'); form.innerHTML = '';
   const err = $('#setup-error'); clearRoomError(err);
-  let nombre = nameStore.get() || '';
+  let nombre = signedName() || nameStore.get() || '';
   let manos = DEFAULT_CONFIG.manos;
 
-  form.append(el('div', { class: 'player-row' },
+  form.append(signedName() ? signedRow('👤') : el('div', { class: 'player-row' },
     el('div', { class: 'num' }, '👤'),
     el('input', {
       type: 'text', value: nombre, maxlength: 14, placeholder: T.yourNameLabel, autocomplete: 'off',

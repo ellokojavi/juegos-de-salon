@@ -29,6 +29,7 @@ import { finDePartida, bloqueVictorias, bloqueTabla, avisoPartida } from '../ass
 import { coverWithDialogs } from '../assets/js/cover-dialogs.js';
 import { rankingsVisibles, leerYo } from '../assets/js/jugador.js';
 import { createSessionStore, createNameStore } from '../assets/js/session.js';
+import { signedName, signedRow } from '../assets/js/signed-name.js';
 import { codigoAlAzar } from '../cup/code.js';
 import * as numero from '../cup/games/number/engine.js';
 import * as uiNumero from '../cup/games/number/ui.js';
@@ -741,7 +742,7 @@ function soloFin(codigo, p, { s, t, ms, estado }) {
       salidasFin('suelto', { lang })),
     // Sin jugador abierto, "¿quieres que esta partida cuente?" en su propio bloque, después de los
     // botones para que sigan a la vista (C-8, D-274); y la tabla
-    !conRanking && rankingsVisibles() ? avisoPartida({ juego: GAME_ID, variante: 'solo', s, ms, alAnotar: () => tablaFin.recargar(), alTocar: () => SFX.tap() }) : null,
+    ...(!conRanking && rankingsVisibles() ? [avisoPartida({ juego: GAME_ID, variante: 'solo', s, ms, alAnotar: () => tablaFin.recargar(), alTocar: () => SFX.tap() })] : []),
     tablaFin,
   );
   // Shorter, so «Crear perfil» fits above the actions with the way out in sight (lab flag solo-result-compact, C-22)
@@ -794,18 +795,21 @@ function renderSetup(mode, prefillCode = '') {
   // Quien llega por un enlace no viene a configurar nada: viene invitado
   $('#screen-setup h2').textContent = prefillCode ? T.invitedTitle : T.setupTitle;
   const config = { ...DEFAULT_CONFIG };
-  const savedName = names_.get();
+  const savedName = signedName() || names_.get();
   const form = $('#setup-form'); form.innerHTML = '';
   const err = $('#setup-error'); clearRoomError(err);
   const inputs = {};
   const nameField = (key, label, value = '') => { inputs[key] = el('input', { type: 'text', maxlength: 14, placeholder: label, value, autocomplete: 'off' }); return el('div', { class: 'field' }, el('label', {}, label), inputs[key]); };
-  if (mode === 'local') form.append(nameField('A', T.p1), nameField('B', T.p2));
-  else form.append(nameField('A', T.yourName, savedName));
+  if (mode === 'local') form.append(nameField('A', T.p1, signedName()), nameField('B', T.p2));
+  else {
+    const field = nameField('A', T.yourName, savedName);
+    form.append(signedName() ? el('div', { class: 'field signed-field' }, signedRow('👤')) : field); // signed in, the input stays out of the page and holds the name
+  }
   // Config (el que se une a una sala usa la config del anfitrión)
   const seg = el('div', { class: 'seg' }, ...DIGIT_OPTIONS.map(d => el('button', { type: 'button', class: d === config.digits ? 'on' : '', onClick: e => { config.digits = d; $$('button', seg).forEach(b => b.classList.toggle('on', b === e.currentTarget)); SFX.tap(); } }, d)));
   const sw = (key, label, hint) => { const b = el('button', { type: 'button', class: 'switch' + (config[key] ? ' on' : ''), onClick: () => { config[key] = !config[key]; b.classList.toggle('on', config[key]); SFX.tap(); } }); return el('div', { class: 'field' }, el('div', { class: 'toggle-row' }, el('div', { class: 'txt' }, el('b', {}, label), hint ? el('small', {}, hint) : null), b)); };
   // Quien llega invitado no configura nada: la partida ya viene armada por el anfitrión.
-  if (!prefillCode) form.append(el('div', { class: 'field' }, el('label', {}, T.digits), seg), mode === 'local' ? sw('replica', T.replica, T.replicaHint) : null, sw('zeroFirst', T.zeroFirst));
+  if (!prefillCode) form.append(el('div', { class: 'field' }, el('label', {}, T.digits), seg), ...(mode === 'local' ? [sw('replica', T.replica, T.replicaHint)] : []), sw('zeroFirst', T.zeroFirst));
   const actions = $('#setup-actions'); actions.innerHTML = '';
   const fail = (msg) => { clearRoomError(err); err.textContent = msg; err.classList.remove('shake'); void err.offsetWidth; err.classList.add('shake'); SFX.error(); vibrate([30, 30, 30]); };
   const getName = k => inputs[k].value.trim();
@@ -829,12 +833,12 @@ function renderSetup(mode, prefillCode = '') {
       codeInput.readOnly = true;
       actions.append(joinPanel(el('div', {},
         el('p', { class: 'lead', style: 'margin-bottom:2px' }, fmt(T.invited, { code: prefillCode })),
-        el('p', { class: 'muted', style: 'margin:0 0 8px' }, T.invitedHint),
+        el('p', { class: 'muted', style: 'margin:0 0 8px' }, signedName() ? COMMON[lang].invitedSigned : T.invitedHint),
       )));
     } else {
       actions.append(createBtn, el('div', { class: 'or' }, `— ${COMMON[lang].or} —`), joinPanel(el('p', { class: 'lead', style: 'margin-bottom:8px' }, T.joinTitle)));
     }
-    if (prefillCode) setTimeout(() => inputs.A.focus(), 100);
+    if (prefillCode && !signedName()) setTimeout(() => inputs.A.focus(), 100);
   }
 }
 

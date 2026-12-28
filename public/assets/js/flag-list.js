@@ -6,6 +6,7 @@
  * a changed or removed row runs everything (tools/e2e/narrow.mjs newFlagRows, docs/TEST-SCOPE.md).
  */
 export const FLAGS = {
+  'signed-name': '👤 A game\'s setup never asks a signed-in player for their name: flag and name already there, alone, against the phone or in a room; in a group on one phone, written in the first seat',
   'welcome-direct': '👋 First visit: the welcome opens on the games, Aletazo first, with what the site is in its title and one line; no introduction to read before',
   'clear-board': '🧹 While a game is played, the snow and the coloured dots stop behind the board; they come back with the result',
   'next-game-card': '🎮 Under a result, for a phone that finished fewer than three different games: one more game to try, with a clip of it being played behind the words, under Uno al día\'s ticket',

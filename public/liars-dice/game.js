@@ -25,6 +25,7 @@ import { trackStart, trackVisit, trackFinish, nombreDelCelular } from '../assets
 import { finDePartida, bloqueVictorias } from '../assets/js/ranking.js';
 import { coverWithDialogs } from '../assets/js/cover-dialogs.js';
 import { createSessionStore, createNameStore } from '../assets/js/session.js';
+import { signedName, signedRow } from '../assets/js/signed-name.js';
 import { modoHoy, introHoy, terminarHoy, ponerTarjeta, empezarHoy } from '../assets/js/uno-al-dia-ui.js';
 import { vidasGrid } from '../assets/js/share-grid.js';
 import { flag } from '../assets/js/flags.js';
@@ -1290,7 +1291,11 @@ function renderResumeSlot() {
 function renderSetup(mode, codigoInvitado = '') {
   if (mode === 'online') return renderSetupOnline(codigoInvitado);
   const form = $('#setup-form');
-  const recordado = nameStore.get();
+  const signed = mode === 'cpu' && !!signedName();
+  $('#screen-setup h2').textContent = T.whoPlays;
+  $('.setup-hint').textContent = T.setupHint;
+  $('.setup-hint').hidden = signed; // the order at the table is for a group
+  const recordado = signedName() || nameStore.get();
   let draft = mode === 'cpu'
     ? [recordado || '']
     : [recordado || '', ''];
@@ -1301,6 +1306,7 @@ function renderSetup(mode, codigoInvitado = '') {
   const dibujar = () => {
     form.innerHTML = '';
     draft.forEach((name, i) => {
+      if (signed) return form.append(signedRow(i + 1));
       form.append(el('div', { class: 'player-row' },
         el('div', { class: 'num' }, i + 1),
         el('input', {
@@ -1380,14 +1386,15 @@ function renderSetupOnline(codigoInvitado = '') {
   showScreen('screen-setup');
   const invitado = !!codigoInvitado;
   $('#screen-setup h2').textContent = invitado ? T.invitedTitle : T.setupOnline;
-  $('.setup-hint').textContent = invitado ? T.invitedHint : T.setupHint;
+  $('.setup-hint').textContent = !invitado ? T.setupHint : signedName() ? COMMON[lang].invitedSigned : T.invitedHint;
+  $('.setup-hint').hidden = !invitado && !!signedName(); // the order at the table is for a group
   const form = $('#setup-form'); form.innerHTML = '';
   const err = $('#setup-error'); clearRoomError(err);
-  let nombre = nameStore.get() || '';
+  let nombre = signedName() || nameStore.get() || '';
   let calzar = DEFAULT_CONFIG.calzar, chileno = DEFAULT_CONFIG.chileno;
   const ajustes = ajustesDelCacho();
 
-  form.append(el('div', { class: 'player-row' },
+  form.append(signedName() ? signedRow('👤') : el('div', { class: 'player-row' },
     el('div', { class: 'num' }, '👤'),
     el('input', {
       type: 'text', value: nombre, maxlength: 14, placeholder: T.yourNameLabel, autocomplete: 'off',
@@ -1452,7 +1459,7 @@ function introDeHoy() {
     introHoy(HOY, { lang, extra: COMMON[lang].uad.mismosDados }),
     el('button', { class: 'btn btn--yellow', id: 'btn-uad-jugar', onClick: () => {
       SFX.tap();
-      startMatch('cpu', { A: nameStore.get() || nombreDelCelular(GAME_ID) || fmt(T.playerPlaceholder, { n: 1 }), B: T.cpuName }, { ...DEFAULT_CONFIG, players: ['A', 'B'] }, HOY);
+      startMatch('cpu', { A: signedName() || nameStore.get() || nombreDelCelular(GAME_ID) || fmt(T.playerPlaceholder, { n: 1 }), B: T.cpuName }, { ...DEFAULT_CONFIG, players: ['A', 'B'] }, HOY);
     } }, COMMON[lang].uad.jugar));
 }
 

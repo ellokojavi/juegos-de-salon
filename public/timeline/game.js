@@ -26,6 +26,7 @@ import { finDePartida, bloqueVictorias, bloqueTabla, avisoPartida } from '../ass
 import { coverWithDialogs } from '../assets/js/cover-dialogs.js';
 import { rankingsVisibles, leerYo } from '../assets/js/jugador.js';
 import { createSessionStore, createNameStore } from '../assets/js/session.js';
+import { signedName, signedRow } from '../assets/js/signed-name.js';
 import { crearArrastre } from '../assets/js/arrastre.js';
 import { datoDe, bloqueDato, conDato, PAUSA_DATO_MS } from '../assets/js/dato.js';
 import { buildState, correctSlot, randomSeed, yearLabel, timeLabel } from './engine.js';
@@ -735,7 +736,7 @@ function renderSetup(mode, prefillCode = '') {
   const config = { ...DEFAULT_CONFIG };
   const form = $('#setup-form'); form.innerHTML = '';
   const err = $('#setup-error'); clearRoomError(err);
-  let draft = mode === 'local' ? ['', ''] : [nameStore.get()];
+  let draft = mode === 'local' ? [signedName(), ''] : [signedName() || nameStore.get()];
 
   // Temática
   const themes = selectorDeTematica(config);
@@ -757,6 +758,7 @@ function renderSetup(mode, prefillCode = '') {
     addBtn.textContent = draft.length >= MAX_PLAYERS ? fmt(T.maxPlayers, { n: MAX_PLAYERS }) : T.addPlayer;
   };
   if (mode === 'local') { paintPlayers(); form.append(el('div', { class: 'field' }, el('label', {}, T.players), playersBox, addBtn)); }
+  else if (signedName()) form.append(el('div', { class: 'field signed-field' }, signedRow('👤')));
   else {
     const input = el('input', { class: 'name', type: 'text', maxlength: 14, placeholder: T.yourName, value: draft[0], autocomplete: 'off', onInput: e => { draft[0] = e.target.value; } });
     form.append(el('div', { class: 'field field--name' }, el('label', {}, T.yourName), input));
@@ -811,7 +813,7 @@ function renderSetup(mode, prefillCode = '') {
       codeInput.readOnly = true;
       actions.append(joinPanel(el('div', {},
         el('p', { class: 'lead', style: 'margin-bottom:2px' }, fmt(T.invited, { code: prefillCode })),
-        el('p', { class: 'muted', style: 'margin:0 0 8px' }, T.invitedHint),
+        el('p', { class: 'muted', style: 'margin:0 0 8px' }, signedName() ? COMMON[lang].invitedSigned : T.invitedHint),
       )));
     } else {
       actions.append(createBtn, el('div', { class: 'or' }, `— ${COMMON[lang].or} —`), joinPanel(el('p', { class: 'lead', style: 'margin-bottom:8px' }, T.joinTitle)));

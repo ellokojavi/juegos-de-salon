@@ -7,6 +7,7 @@ import { $, $$, el, vibrate, sparkles, keepAwake, confetti } from '../../assets/
 import { getLang, coverLangToggle, applyStatic } from '../../assets/js/i18n.js';
 import { SFX, soundToggle, initSound } from '../../assets/js/sound.js';
 import { createSessionStore, createNameStore } from '../../assets/js/session.js';
+import { signedName } from '../../assets/js/signed-name.js';
 import { showHandoff, passBlock } from '../../assets/js/handoff.js';
 import { trackStart, trackVisit, trackFinish } from '../../assets/js/transport/stats.js';
 import { salidasFin } from '../../assets/js/fin.js';
@@ -58,7 +59,7 @@ function renderResumeSlot() {
 
 function enterSetup() {
   const remembered = nameStore.list() || [];
-  draft = remembered.length >= MIN_PLAYERS ? remembered.map(p => p?.name || p).slice(0, MAX_PLAYERS) : Array(4).fill('');
+  draft = remembered.length >= MIN_PLAYERS ? remembered.map(p => p?.name || p).slice(0, MAX_PLAYERS) : [signedName(), '', '', ''];
   renderPlayersForm();
   $('#form-error').textContent = '';
   showScreen('screen-setup');

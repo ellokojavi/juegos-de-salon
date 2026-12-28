@@ -1,0 +1,9 @@
+/* The signed-in player's own row in a game's setup (signed-name.js loads this): the account's flag and
+   name in the shell's player row (base.css), nothing to type. The gap to the next row is the setup's 8 px. */
+/* An account's name (up to 20 characters) is read whole: on a narrow phone it takes two lines, never an ellipsis */
+.signed-name { grid-column: 2 / -1; min-width: 0; font-weight: 800; padding: var(--s-10) 0; overflow-wrap: anywhere; line-height: 1.375; }
+.no-num .signed-name { grid-column: 1 / -1; }
+.signed-row { margin-bottom: var(--s-8); }
+.signed-row:last-child, .signed-field:last-child { margin-bottom: 0; }
+/* The setup's hint about names goes with the input: the title keeps its air over the panel */
+#screen-setup .display:has(+ .setup-hint[hidden]) { margin-bottom: var(--s-12); }
