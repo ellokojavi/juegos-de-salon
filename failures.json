@@ -9910,6 +9910,19 @@
       "date": "2026-12-27T17:06:50.191Z",
       "fix": null,
       "flaky": true
+    },
+    {
+      "run": 52364635530,
+      "check": "end-to-end",
+      "pr": 2483,
+      "branch": "bodega-artifacts",
+      "commit": "76b69559a897654b356d68729b6b4a708ea357d1",
+      "test": "artifacts/lab.mjs",
+      "error": "✗ the lab offers Artefactos under Active projects",
+      "signature": "82ce89f127",
+      "date": "2026-12-28T19:15:51.508Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
