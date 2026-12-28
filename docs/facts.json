@@ -1469,6 +1469,7 @@
     "public/assets/js/manifests/labs/cryptic.js",
     "public/assets/js/manifests/labs/fourth-king.js",
     "public/assets/js/manifests/labs/julep.js",
+    "public/assets/js/manifests/labs/lanterns.js",
     "public/assets/js/manifests/labs/snake.js",
     "public/assets/js/manifests/labs/transfer.js",
     "public/assets/js/manifests/labs/twins.js",
@@ -1807,6 +1808,10 @@
     "public/labs/julep/engine.js",
     "public/labs/julep/game.js",
     "public/labs/julep/rules.js",
+    "public/labs/lanterns/engine.js",
+    "public/labs/lanterns/game.js",
+    "public/labs/lanterns/rules.js",
+    "public/labs/lanterns/scene.js",
     "public/labs/launched.js",
     "public/labs/marquee/marquee.js",
     "public/labs/memory/engine.js",
@@ -2109,6 +2114,7 @@
     "public/labs/fourth-king/engine.test.mjs",
     "public/labs/index-nav.test.mjs",
     "public/labs/julep/engine.test.mjs",
+    "public/labs/lanterns/engine.test.mjs",
     "public/labs/launched.test.mjs",
     "public/labs/listed.test.mjs",
     "public/labs/marquee/marquee.test.mjs",
@@ -2187,6 +2193,7 @@
     "tools/agents/pr-created.test.mjs",
     "tools/agents/processes.test.mjs",
     "tools/agents/push-guard.test.mjs",
+    "tools/agents/ready.test.mjs",
     "tools/agents/repo-weight.test.mjs",
     "tools/agents/retention.test.mjs",
     "tools/agents/root-files.test.mjs",
@@ -2426,6 +2433,8 @@
     "landing-stamp.test.mjs",
     "lang-from-url.mjs",
     "languages-common.mjs",
+    "lanterns/game.mjs",
+    "lanterns/languages.mjs",
     "liars-dice/classic.mjs",
     "liars-dice/languages.mjs",
     "liars-dice/local.mjs",
@@ -2742,6 +2751,10 @@
     {
       "path": "docs/games/julep.md",
       "title": "Diseño: Julepe"
+    },
+    {
+      "path": "docs/games/lanterns.md",
+      "title": "🏮 Lanterns · Farolitos (lab, in Juegos en prueba)"
     },
     {
       "path": "docs/games/liars-dice.md",
