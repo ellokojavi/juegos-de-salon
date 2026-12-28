@@ -9938,7 +9938,11 @@
       "error": "✗ the lab offers Números explosivos under Active projects",
       "signature": "bd40a408bd",
       "date": "2026-12-28T19:28:54.823Z",
-      "fix": null,
+      "fix": {
+        "commit": "9e0886b2ed2026768083ec4fa357548b7be1dfc2",
+        "date": "2026-12-28T20:01:29.559Z",
+        "stat": "4 file(s) +15 −8: changelog/bodega-artifacts.md, public/labs/index.html, tools/e2e/artifacts/lab.mjs, tools/e2e/exploding-numbers/lab.mjs"
+      },
       "flaky": false
     },
     {
