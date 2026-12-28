@@ -12,6 +12,7 @@ assert.deepEqual(wide(['public/base.css', 'public/a.js', 'docs/x.md'], graph, lo
 assert.deepEqual(wide(['public/base.css#uses=x'], graph, loads), [], 'a narrowed module is not');
 
 assert.deepEqual(telling('ok\n✗ one\nnoise'), ['✗ one']);
+assert.deepEqual(telling('at x\nSyntaxError: bad\nFAILED a.test.mjs'), ['SyntaxError: bad', 'FAILED a.test.mjs'], 'why a test file failed, not only that it did');
 assert.deepEqual(telling('boom'), ['boom'], 'a run that fails with no mark still says something');
 
 assert.doesNotMatch(readFileSync(new URL('./push-guard.mjs', import.meta.url), 'utf8'), /from '\.\/ready\.mjs'/, 'the push guard never imports ready.mjs, which runs it: both would wait for ever');

@@ -79,7 +79,7 @@ async function covers() {
 /** The lines of a failed run worth reading. */
 export const telling = out => {
   const lines = out.split('\n');
-  const red = lines.filter(l => /✗|❌|^FAILED|AssertionError|^\+ {1,3}\S/.test(l));
+  const red = lines.filter(l => /✗|❌|^FAILED|^\w*Error\b|^\+ {1,3}\S/.test(l));
   return (red.length ? red : lines.filter(l => l.trim())).slice(-25);
 };
 
