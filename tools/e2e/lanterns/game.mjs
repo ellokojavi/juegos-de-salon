@@ -83,10 +83,10 @@ const l2 = await left(); await sleep(500);
 ok(await hung() === 1 && await ev(`${G}.held()`) && await left() === l2 && l2 < 226 && await ev("document.getElementById('card').classList.contains('ln-blind')"), 'the night goes on where it was, paused, with the board hidden');
 await b.shot('pause'); await click('#btn-card'); await sleep(400);
 ok(await left() < l2 && await ev(`${G}.view().tiles.length`) === total, 'and its clock runs again');
-await solveAll(); ok(await done() && await points() === 10, 'even everywhere: solved, 10 points');
+await solveAll(); ok(await done() && await points() === 8, 'even everywhere: solved, 8 points');
 const l3 = await left(); await sleep(700); await b.shot('solved'); ok(await left() === l3, 'the clock rests during the lights');
 ok(await until(`${G}.night().stage === 1 && !${G}.over()`) && await ev("document.getElementById('card').hidden"), 'the second comes down on its own, with no card');
-await sleep(900); await solveAll(); ok(await points() === 30, 'the second gives 20');
+await sleep(900); await solveAll(); ok(await points() === 18, 'the second gives 10');
 
 // Each new way explains itself once, with the clock stopped and a small chandelier that shows it
 const ways = { 2: ['far', /Más lejos/], 3: ['spare', /Sobra uno/], 4: ['secret', /peso secreto/], 5: ['mixed', /Cambiados/] };
@@ -108,25 +108,28 @@ for (let i = 2; i < 6; i++) {
   ok(await done(), `chandelier ${i + 1} solved`);
   if (i === 3) ok(await ev(`${G}.view().tiles.filter(t => !t.hang).length`) === 1, 'with one lantern left below');
 }
-ok(await points() === 210 && await until(`${G}.view().quarters[3] === 1`, 3000), 'the fourth lit the tower, and six give 210');
+ok(await points() === 68 && await until(`${G}.view().quarters[3] === 1`, 3000), 'the fourth lit the tower, and six give 68');
 await until(`${G}.night().stage === 6 && !${G}.over()`); await sleep(900); await b.shot('seventh');
 ok(!await ev(`${G}.held()`) && await hidden() === 3, 'the seventh mixes two ways, with no card');
 
 // Time up: the night ends with what was lit, and its result
+// …and a beam left even counts
+await inPage("const [low] = E.beamsOf(V.root).filter(bm => bm !== V.root), a = E.solve(V.root, V.tiles.map(t => t.v))[0]; for (const h of low.hangs) for (const v of a.get(h)) G.hangTile(V.tiles.find(t => !t.hang && t.v === v), h, h.items.indexOf(null)); return 1");
+const half = await inPage('return E.partial(V.root, 6)'); ok(half > 0 && half <= 7, `one even beam of the seventh is worth ${half}`);
 await ev(`${G}.night().left = 0.3; 1`);
 ok(await until(`${G}.over()`, 3000) && await ev("/Se acabó/.test(document.getElementById('rule').textContent)"), 'the four minutes end it'); await sleep(2200); await b.shot('sky');
 ok(await until("document.getElementById('screen-result').classList.contains('active')", 9000), 'and go to the result');
-ok(await ev("+document.getElementById('result-score').textContent") === 210 && await ev("/6.de.8/.test(document.getElementById('result-how').textContent)") && await ev("document.getElementById('village').naturalWidth > 200"), 'with the points, how many were solved and a picture of the village');
-ok(await ev("!!document.getElementById('new-best') && JSON.parse(localStorage.getItem('juegos-de-salon:lanterns:record-solo')).best") === 210, 'the best night is kept');
+ok(await ev("+document.getElementById('result-score').textContent") === 68 + half && await ev("/6.de.8/.test(document.getElementById('result-how').textContent)") && await ev("document.getElementById('village').naturalWidth > 200"), 'with the points, how many were solved and a picture of the village');
+ok(await ev("!!document.getElementById('new-best') && JSON.parse(localStorage.getItem('juegos-de-salon:lanterns:record-solo')).night") === 68 + half, 'the best night is kept');
 ok(await ev("!document.getElementById('night-detail').open && document.querySelectorAll('#night-detail tbody tr').length === 7"), 'chandelier by chandelier, folded');
 await sleep(2000); await b.shot('result');
 failures += await checkResult(b, 'lanterns');
 
-// All eight: a point for each second left; and a tap cuts the end short
-await ev(`${G}.startNight(78); ${G}.night().stats = Array.from({ length: 7 }, () => ({ t: 9, hints: 0, done: true })); ${G}.night().points = 280; ${G}.night().left = 60; ${G}.openStage(7); 1`); await rest(); await b.shot('great');
-await solveAll(); const all = await points(); ok(all > 280 + 80 + 40 && all <= 280 + 80 + 60, `the eighth gives 80 and the seconds left (${all})`);
+// All eight: 100, the most; and a tap cuts the end short
+await ev(`${G}.startNight(78); ${G}.night().stats = Array.from({ length: 7 }, () => ({ t: 9, hints: 0, done: true })); ${G}.night().points = 83; ${G}.night().left = 60; ${G}.openStage(7); 1`); await rest(); await b.shot('great');
+await solveAll(); ok(await points() === 100, 'all eight are 100');
 await until("/los ocho/.test(document.getElementById('rule').textContent)", 4000); await tap('[60, 60]');
-ok(await until("document.getElementById('screen-result').classList.contains('active')", 1500) && await ev("/Por.tiempo/.test(document.getElementById('result-how').textContent)"), 'a tap goes on to the result');
+ok(await until("document.getElementById('screen-result').classList.contains('active')", 1500) && await ev("+document.getElementById('result-score').textContent") === 100, 'a tap goes on to the result');
 // A night saved with other chandeliers (`LEVELS`) is not offered
 await ev(`localStorage.setItem('juegos-de-salon:lanterns:session', JSON.stringify({ v: 1, game: 'lanterns', at: Date.now(), night: { levels: 3, seed: 5, stage: 2, points: 80, stats: [], now: null } })); 1`);
 await b.go(URL_); await sleep(600); ok(!await ev("!!document.getElementById('btn-resume')"), 'a night made with other chandeliers is not offered');

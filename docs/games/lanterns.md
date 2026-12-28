@@ -17,28 +17,30 @@ genre. The owner chose the lanterns' look over three others and asked for the va
 - A beam is even when the sum of weight × distance is the same on both sides. A string weighs everything under it, so what
   hangs below also weighs above. The order inside one string does not matter.
 - **The night is four minutes** to even as many of its eight chandeliers as one can (the owner, 2026-12-28: «prácticamente imposible completarlos todos»).
-  They come in this order for everybody, each another way to play and worth 10 points more than the last (`NIGHT`, `worth`):
+  They come in this order for everybody, each another way to play (`NIGHT`):
 
-  | | Way | To hang | False leads, median (at least) |
-  |---|---|---|---|
-  | 1 | to begin; the first time on a phone, a hand hangs the lantern that evens its low beam | 4 | 2 (1) |
-  | 2 | beams under beams | 5 | 3 (2) |
-  | 3 | **distances:** each beam's marks multiply the weight | 4 | 5 (3) |
-  | 4 | **one too many:** one of the lanterns belongs nowhere | 5 | 5 (4) |
-  | 5 | **a secret weight:** two «?» lanterns hide theirs | 5 | 3 (3) |
-  | 6 | **mixed up:** all are hung, in the wrong places, and no beam is even | 6 | 3 (3) |
-  | 7 | secret weights, and one too many | 6 | 13 (8) |
-  | 8 | the great one: distances, and one too many | 7 | 41 (20) |
+  | | Way | Points | To hang | False leads, median (at least) |
+  |---|---|---|---|---|
+  | 1 | to begin; the first time on a phone, a hand hangs the lantern that evens its low beam | 8 | 4 | 2 (1) |
+  | 2 | beams under beams | 10 | 5 | 3 (2) |
+  | 3 | **distances:** each beam's marks multiply the weight | 11 | 4 | 5 (3) |
+  | 4 | **one too many:** one of the lanterns belongs nowhere | 12 | 5 | 5 (4) |
+  | 5 | **a secret weight:** two «?» lanterns hide theirs | 13 | 5 | 3 (3) |
+  | 6 | **mixed up:** all are hung, in the wrong places, and no beam is even | 14 | 6 | 3 (3) |
+  | 7 | secret weights, and one too many | 15 | 6 | 13 (8) |
+  | 8 | the great one: distances, and one too many | 17 | 7 | 41 (20) |
 
 - **Difficulty is measured** by its false leads (`traps`): the ways to even every low beam that leave the top one uneven. In #2481 most second
   chandeliers had none, so they solved themselves, and the owner found the night easy (2026-12-28).
 - **The clock** rests under a card, during the hand that teaches and during the lights of a win. A pause (leaving the page, going on with a saved night) hides the board, so nobody thinks for free.
-- **Nothing but time is lost:** hanging, taking down, undoing and swapping are free; a hint hangs one right for 15 seconds. All eight solved, each second left is one more point.
+- **Nothing but time is lost:** hanging, taking down, undoing and swapping are free; a hint hangs one right for 15 seconds.
+- **The score, 100 at most** (the owner, 2026-12-28): the eight add up to 100, each more than the one before (`WORTH`), so four or five solved are 41 or 54. When time is up, the one left halfway gives up to
+  half of it by its even beams (`partial`): being about to finish counts, and the last seconds matter.
 - **Swapping:** a lantern dropped on another one of the player's takes its place, and that one goes where it came from (or below).
 - **Secret weights:** where a side hides its weight, the heavier side says how much more it weighs («+4», the owner's words for it) in orange, as something it has too much: a first-time player read it
   as what was left to hang (2026-12-28), and the row of dots before that was not understood (the owner). The lantern shows once its beam is even.
 - Each chandelier has **one answer** (`solve` counts them when it is made, the one left over included) and none of its beams comes already even.
-- **The ranking:** table `lanterns`, the points; a tie goes to whoever took less clock to the last one solved.
+- **The ranking:** table `lanterns_night` (`lanterns` keeps the first day's scores, on other scales), the points; a tie goes to whoever took less clock to the last one solved.
 - **Tonight** is the same for everyone (`daySeed`, by the phone's own date) and is played
   once per phone: from its start on, the cover offers «Otra noche» with a new seed, and so does Reiniciar.
 - **What came before**, all on 2026-12-28: five chandeliers, a candle as score and a minute of wind (#2479; 5:03 of play, cryptic); three, with one new idea a night and 100 points to lose (#2481);
@@ -58,7 +60,7 @@ first time on that phone, with a small chandelier that shows it over and over (`
 or tapped and then its place; it rides over the finger so it is seen. The first three solved light a quarter of the village each, the fourth its bell tower, and each one past it leaves small lanterns floating over the hills.
 **The end** (`theEnd`, about 5 s, cut short with a tap) always comes, with whatever was lit: the chandelier lets its lanterns go, more rise with them, a firework for each one solved and the bell if the tower is lit.
 The result shows a picture of the village, the points, how many were solved, and the night chandelier by chandelier, folded. `trackFinish` carries the same to the panel, in the 40 characters it keeps:
-`150 5/8 17 28 39 50 61 45` (points, solved, and the seconds of each).
+`58 5/8 17 28 39 50 61 45` (points, solved, and the seconds of each).
 
 ## Protocolo de mensajes
 

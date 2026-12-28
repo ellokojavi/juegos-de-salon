@@ -12,7 +12,7 @@ const ES = {
     modeNight: '🏮 La noche de hoy', modeNightHint: '4 minutos, los mismos colgantes para todos', modeOther: '🏮 Otra noche', modeOtherHint: 'Ya jugaste la de hoy: esta es nueva',
     modeCpu: '🤖 Duelo contra el celular', modeCpuHint: 'Pierde quien haga caer el colgante', modeLocal: '📱 Duelo de a dos', modeLocalHint: 'Por turnos, en un solo celular',
     boardLabel: 'El colgante de faroles y los que faltan por colgar',
-    stage: 'Colgante {n} de 8', points: '{n} puntos', allDone: '¡Resolviste los ocho!', timeUp: '¡Se acabó el tiempo!', gained: '+{n} puntos',
+    stage: 'Colgante {n} de 8', points: '{n} puntos', allDone: '¡Resolviste los ocho!', timeUp: '¡Se acabó el tiempo!', gained: '+{n} puntos', halfway: 'Barras niveladas: +{n}',
     undo: '↩️ Deshacer', hint: '💡 Pista −{n} s', hintSure: '💡 ¿Gastar {n} s?',
     // Each way to play: its name, its line over the board and, for a new one, the words of its card
     ways: {
@@ -33,14 +33,14 @@ const ES = {
     youWin: '¡Ganaste!', phoneWins: 'Ganó el celular', pinkWins: '¡Ganó Rosado!', cyanWins: '¡Ganó Celeste!', draw: '¡Empate!',
     fellYours: 'Tu {v} hizo caer el colgante.', fellPhone: 'El {v} del celular hizo caer el colgante.', fellBy: 'El {v} de {who} hizo caer el colgante.', shareWon: 'Le gané al celular', shareLost: 'Me ganó el celular', fellMine: 'Mi {v} hizo caer el colgante.', drawLine: 'El colgante aguantó todos los faroles.',
     verdict: ['¡Buen comienzo!', '¡Qué linda noche!', '¡Noche brillante!', '¡Noche inolvidable!'],
-    summary: 'Colgantes: {n} de 8 · Pistas: {h}', summaryAll: 'Colgantes: 8 de 8 · Pistas: {h} · Por tiempo: +{b}', newBest: '🏆 ¡Tu mejor noche!', short: '🔥 A {n} puntos de tu mejor noche.',
+    summary: 'Colgantes: {n} de 8 · Pistas: {h} · Tiempo: {t}', newBest: '🏆 ¡Tu mejor noche!', short: '🔥 A {n} puntos de tu mejor noche.',
     again: '🏮 Otra noche', rematch: '⚔️ Revancha', changeMode: 'Cambiar modo', pictureAlt: 'El pueblo iluminado', shareLabel: '📣 Compartir', shareDuel: 'Duelo',
     detail: '🏮 Tu noche, colgante por colgante', part: 'Colgante', time: 'Tiempo', gotPoints: 'Puntos',
   },
   como: [
     '🎯 Equilibra todos los colgantes que puedas en 4 minutos: los dos lados de cada barra deben pesar lo mismo.',
     '🏮 Arrastra los faroles a los espacios vacíos. El número es su peso.',
-    '💯 El primer colgante da 10 puntos, el segundo 20, y así hasta el octavo. Una pista te quita 15 segundos.',
+    '💯 Son ocho y suman 100 puntos: cada uno vale más que el anterior. Una pista te quita 15 segundos.',
   ],
 };
 
@@ -52,7 +52,7 @@ const EN = {
     modeNight: '🏮 Tonight', modeNightHint: '4 minutes, the same chandeliers for everyone', modeOther: '🏮 Another night', modeOtherHint: 'You played today\'s: this one is new',
     modeCpu: '🤖 Duel against the phone', modeCpuHint: 'Whoever brings the chandelier down loses', modeLocal: '📱 Duel for two', modeLocalHint: 'Take turns on one phone',
     boardLabel: 'The chandelier of lanterns and the ones left to hang',
-    stage: 'Chandelier {n} of 8', points: '{n} points', allDone: 'You solved all eight!', timeUp: 'Time is up!', gained: '+{n} points',
+    stage: 'Chandelier {n} of 8', points: '{n} points', allDone: 'You solved all eight!', timeUp: 'Time is up!', gained: '+{n} points', halfway: 'Even bars: +{n}',
     undo: '↩️ Undo', hint: '💡 Hint −{n} s', hintSure: '💡 Spend {n} s?',
     // Each way to play: its name, its line over the board and, for a new one, the words of its card
     ways: {
@@ -73,14 +73,14 @@ const EN = {
     youWin: 'You win!', phoneWins: 'The phone wins', pinkWins: 'Pink wins!', cyanWins: 'Blue wins!', draw: 'It\'s a draw!',
     fellYours: 'Your {v} brought the chandelier down.', fellPhone: 'The phone\'s {v} brought the chandelier down.', fellBy: '{who}\'s {v} brought the chandelier down.', shareWon: 'I beat the phone', shareLost: 'The phone beat me', fellMine: 'My {v} brought the chandelier down.', drawLine: 'The chandelier held every lantern.',
     verdict: ['A good start!', 'What a lovely night!', 'A brilliant night!', 'An unforgettable night!'],
-    summary: 'Chandeliers: {n} of 8 · Hints: {h}', summaryAll: 'Chandeliers: 8 of 8 · Hints: {h} · For time: +{b}', newBest: '🏆 Your best night!', short: '🔥 {n} points short of your best night.',
+    summary: 'Chandeliers: {n} of 8 · Hints: {h} · Time: {t}', newBest: '🏆 Your best night!', short: '🔥 {n} points short of your best night.',
     again: '🏮 Another night', rematch: '⚔️ Rematch', changeMode: 'Change mode', pictureAlt: 'The village lit up', shareLabel: '📣 Share', shareDuel: 'Duel',
     detail: '🏮 Your night, chandelier by chandelier', part: 'Chandelier', time: 'Time', gotPoints: 'Points',
   },
   como: [
     '🎯 Balance as many chandeliers as you can in 4 minutes: both sides of every bar must weigh the same.',
     '🏮 Drag the lanterns to the empty places. The number is its weight.',
-    '💯 The first chandelier gives 10 points, the second 20, and so on up to the eighth. A hint costs 15 seconds.',
+    '💯 There are eight, worth 100 points in all: each one more than the last. A hint costs 15 seconds.',
   ],
 };
 
@@ -92,7 +92,7 @@ const PT = {
     modeNight: '🏮 A noite de hoje', modeNightHint: '4 minutos, os mesmos móbiles para todos', modeOther: '🏮 Outra noite', modeOtherHint: 'Você já jogou a de hoje: esta é nova',
     modeCpu: '🤖 Duelo contra o celular', modeCpuHint: 'Perde quem derrubar o móbile', modeLocal: '📱 Duelo para dois', modeLocalHint: 'Um de cada vez, no mesmo celular',
     boardLabel: 'O móbile de lanternas e as que faltam pendurar',
-    stage: 'Móbile {n} de 8', points: '{n} pontos', allDone: 'Você resolveu os oito!', timeUp: 'O tempo acabou!', gained: '+{n} pontos',
+    stage: 'Móbile {n} de 8', points: '{n} pontos', allDone: 'Você resolveu os oito!', timeUp: 'O tempo acabou!', gained: '+{n} pontos', halfway: 'Barras niveladas: +{n}',
     undo: '↩️ Desfazer', hint: '💡 Dica −{n} s', hintSure: '💡 Gastar {n} s?',
     // Each way to play: its name, its line over the board and, for a new one, the words of its card
     ways: {
@@ -113,14 +113,14 @@ const PT = {
     youWin: 'Você ganhou!', phoneWins: 'O celular ganhou', pinkWins: 'O Rosa ganhou!', cyanWins: 'O Azul ganhou!', draw: 'Empate!',
     fellYours: 'Seu {v} derrubou o móbile.', fellPhone: 'O {v} do celular derrubou o móbile.', fellBy: 'O {v} do {who} derrubou o móbile.', shareWon: 'Ganhei do celular', shareLost: 'O celular ganhou de mim', fellMine: 'Meu {v} derrubou o móbile.', drawLine: 'O móbile aguentou todas as lanternas.',
     verdict: ['Bom começo!', 'Que linda noite!', 'Noite brilhante!', 'Noite inesquecível!'],
-    summary: 'Móbiles: {n} de 8 · Dicas: {h}', summaryAll: 'Móbiles: 8 de 8 · Dicas: {h} · Pelo tempo: +{b}', newBest: '🏆 Sua melhor noite!', short: '🔥 A {n} pontos da sua melhor noite.',
+    summary: 'Móbiles: {n} de 8 · Dicas: {h} · Tempo: {t}', newBest: '🏆 Sua melhor noite!', short: '🔥 A {n} pontos da sua melhor noite.',
     again: '🏮 Outra noite', rematch: '⚔️ Revanche', changeMode: 'Mudar modo', pictureAlt: 'A vila iluminada', shareLabel: '📣 Compartilhar', shareDuel: 'Duelo',
     detail: '🏮 Sua noite, móbile por móbile', part: 'Móbile', time: 'Tempo', gotPoints: 'Pontos',
   },
   como: [
     '🎯 Equilibre todos os móbiles que puder em 4 minutos: os dois lados de cada barra devem pesar o mesmo.',
     '🏮 Arraste as lanternas para os espaços vazios. O número é o peso dela.',
-    '💯 O primeiro móbile vale 10 pontos, o segundo 20, e assim até o oitavo. Uma dica tira 15 segundos.',
+    '💯 São oito e somam 100 pontos: cada um vale mais que o anterior. Uma dica tira 15 segundos.',
   ],
 };
 

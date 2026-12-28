@@ -34,7 +34,13 @@ for (let k = 0; k < 80; k++) for (let i = 0; i < E.STAGES; i++) {
   assert.ok(E.solved(m.root)); assert.equal(hung, places.length);
   assert.equal(E.solve(m.root, m.values, 2, true).length, 1, '`fresh` finds it again whatever the player hung');
 }
-assert.deepEqual(E.NIGHT.map((_, i) => E.worth(i)), [10, 20, 30, 40, 50, 60, 70, 80]);
+assert.equal(E.WORTH.length, E.STAGES); assert.equal(E.WORTH.reduce((s, x) => s + x, 0), 100, 'the eight add up to 100');
+assert.ok(E.WORTH.every((x, i) => !i || x > E.WORTH[i - 1]), 'each gives more than the one before');
+{ // Halfway: nothing with no even beam, up to half with all but the last, always less than solving it
+  const m = E.nightLevel(754000, 4); assert.equal(E.partial(m.root, 4), 0);
+  const [low] = E.beamsOf(m.root), a = E.solve(m.root, m.values)[0]; for (const hg of low.hangs) for (const v of a.get(hg)) hg.items[hg.items.indexOf(null)] = { v };
+  const half = E.partial(m.root, 4); assert.ok(half > 0 && half <= E.WORTH[4] / 2, `one even beam: ${half}`);
+}
 // What each card shows ends even
 for (const st of E.NIGHT.filter(q => ['far', 'spare', 'secret'].includes(q.id))) { const { root, move: [v, h, n] } = E.example(st.id); root.hangs[h].items[n] = { v }; assert.equal(E.torque(root), 0, st.id); }
 { const { root } = E.example('mixed'); root.hangs[0].items[0] = { v: 4 }; root.hangs[1].items[0] = { v: 6 }; assert.equal(E.torque(root), 0); }

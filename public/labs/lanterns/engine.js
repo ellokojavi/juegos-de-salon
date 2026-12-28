@@ -7,9 +7,12 @@
 
 /** Which chandeliers a saved night was made with: it goes up when they change, and an older one is not offered. */
 export const LEVELS = 4;
-/** The night: four minutes for eight chandeliers, each worth 10 more than the last; a hint takes seconds away. */
+/** The night: four minutes for eight chandeliers; a hint takes seconds away. */
 export const STAGES = 8, NIGHT_S = 240, HINT_S = 15;
-export const worth = i => (i + 1) * 10;
+/** What each one gives, more than the one before: 100 in all, the most a night can be. */
+export const WORTH = [8, 10, 11, 12, 13, 14, 15, 17];
+/** What the one left halfway gives when time is up: up to half of it, by its even beams, so that being about to finish counts. */
+export const partial = (root, i) => { const all = beamsOf(root); return Math.floor(WORTH[i] / 2 * all.filter(bm => torque(bm) === 0 && bm.hangs.every(x => weight(x) > 0)).length / all.length); };
 /** The duel: the most any beam bears, lanterns in a hand, and the heaviest one. */
 export const DUEL_LIMIT = 5, HAND = 6, DUEL_MAX = 8;
 /** The duel's chandelier: four strings, up to DEPTH lanterns each. */

@@ -35,9 +35,11 @@ const T = L.ui;
 const C = COMMON[lang] || COMMON.es;
 const fmt = (s, vars = {}) => s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : '{' + k + '}'));
 const QUIET = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// The night's own table: the first day's scores, in `lanterns`, were on other scales
+const VARIANT = 'night', TABLE = `${GAME_ID}_${VARIANT}`;
 const RANKING_TITLE = (C.rk?.titleOf || '{game}').replace('{game}', T.title);
 
-/** What this phone remembers: the best night, the day of the last night of the day it began, what it was taught, who began the last duel. */
+/** What this phone remembers: the best night (`night`, over 100; `best` was another scale), the day of the last night of the day it began, what it was taught, who began the last duel. */
 const memory = () => { try { return JSON.parse(localStorage.getItem(RECORD_KEY) || '{}') || {}; } catch (_) { return {}; } };
 const remember = more => { try { localStorage.setItem(RECORD_KEY, JSON.stringify({ ...memory(), ...more })); } catch (_) { /* no storage */ } };
 const halfway = () => { const g = store.load(); return g && !g.done && (g.night?.levels === E.LEVELS || g.duel) ? g : null; };
@@ -304,13 +306,11 @@ function hint() {
 function chandelierDone() {
   const i = N.stage, last = i === E.STAGES - 1;
   P.over = true; N.stats[i] = { t: Math.round(N.stat.t), hints: N.stat.hints, done: true };
-  N.points += E.worth(i); N.last = E.NIGHT_S - N.left;
-  // All eight: each second left is one more point
-  if (last) { N.bonus = Math.floor(N.left); N.points += N.bonus; }
+  N.points += E.WORTH[i]; N.last = E.NIGHT_S - N.left;
   // Saved as the next one already: whoever leaves during the lights comes back to it
   store.save({ night: { levels: E.LEVELS, seed: N.seed, stage: last ? i : i + 1, points: N.points, left: N.left, last: N.last, stats: N.stats, now: null }, done: last });
   scene.spin(); scene.kindle(i); SFX.win(); vibrate([30, 50, 30, 50, 80]); hud();
-  scene.say(fmt(T.gained, { n: E.worth(i) }), { y: 60, color: '#ffd23f' });
+  scene.say(fmt(T.gained, { n: E.WORTH[i] }), { y: 60, color: '#ffd23f' });
   E.beamsOf(V.root).forEach((bm, k) => later(() => scene.burst(bm, 14), k * 110));
   later(() => { if (i < 4) V.quarters[i] = 1; else V.floats = i - 3; SFX.note(1); SFX.note(i === 3 ? 5 : 3, 0.08); }, QUIET ? 0 : 1000);
   if (last) { later(() => theEnd(T.allDone), 1700); return; }
@@ -320,7 +320,9 @@ function chandelierDone() {
 /** The four minutes are over, with whatever hangs on the board. */
 function timeUp() {
   N.left = 0; P.over = true; scene.drag.tile = null; scene.choose(null); hideCard();
-  N.stats[N.stage] = { t: Math.round(N.stat.t), hints: N.stat.hints, done: false };
+  const half = E.partial(V.root, N.stage);
+  N.points += half; N.stats[N.stage] = { t: Math.round(N.stat.t), hints: N.stat.hints, done: false, half };
+  if (half) scene.say(fmt(T.halfway, { n: half }), { y: 60, color: '#ffd23f' });
   store.save({ night: { levels: E.LEVELS, seed: N.seed }, done: true });
   SFX.timeUp(); vibrate([80, 40, 80]); hud(); theEnd(T.timeUp);
 }
@@ -460,14 +462,14 @@ function bindInput() {
 const URL_GAME = `${SITIO}labs/lanterns/`;
 function finishNight() {
   clearTimers(); P.finale = false;
-  const total = N.points, solved = N.stats.filter(q => q?.done).length, hints = N.stats.reduce((s, q) => s + q.hints, 0), was = memory().best || 0, newBest = total > was;
-  if (newBest) remember({ best: total, at: Date.now() });
+  const total = N.points, solved = N.stats.filter(q => q?.done).length, hints = N.stats.reduce((s, q) => s + q.hints, 0), was = memory().night || 0, newBest = total > was;
+  if (newBest) remember({ night: total, at: Date.now() });
   // The panel keeps 40 characters: the points, how many were solved and the seconds of each
   trackFinish({ detalle: `${total} ${solved}/${E.STAGES} ${N.stats.map(q => q.t).join(' ')}` });
   scene.clearSky(); P.picture = scene.picture();
   const level = solved > 6 ? 3 : solved > 4 ? 2 : solved > 2 ? 1 : 0, gap = was - total;
   const mode = changeMode(), detail = nightTable();
-  const table = bloqueTabla({ tabla: GAME_ID, titulo: RANKING_TITLE, entrar: false, alTocar: () => SFX.tap() });
+  const table = bloqueTabla({ tabla: TABLE, titulo: RANKING_TITLE, entrar: false, alTocar: () => SFX.tap() });
   $('#screen-result').replaceChildren(...[
     // The hero (C-22): the lit village in the icon's place, the verdict, the points and one line of facts. The record is
     // said once (C-19): here for whoever has no profile, by avisoPartida (from the ranking) for whoever has one
@@ -475,10 +477,10 @@ function finishNight() {
       el('img', { class: 'ln-picture', id: 'village', src: P.picture, alt: T.pictureAlt }),
       el('div', { class: 'display display--md', id: 'result-title' }, T.verdict[level]),
       el('div', { class: 'score-big', id: 'result-score' }, String(total)),
-      el('p', { class: 'muted', id: 'result-how', style: 'margin:0' }, fmt(N.bonus ? T.summaryAll : T.summary, { n: solved, h: hints, b: N.bonus })),
+      el('p', { class: 'muted', id: 'result-how', style: 'margin:0' }, fmt(T.summary, { n: solved, h: hints, t: mmss(N.last * 1000) })),
       leerYo() ? null : newBest ? el('p', { class: 'lead', id: 'new-best', style: 'margin:0' }, T.newBest)
-        : gap > 0 && gap <= 30 ? el('p', { class: 'ln-near', id: 'near-best' }, fmt(T.short, { n: gap })) : null),
-    avisoPartida({ juego: GAME_ID, s: total, ms: Math.round(N.last * 1000), alAnotar: () => table.recargar(), alTocar: () => SFX.tap() }),
+        : gap > 0 && gap <= 15 ? el('p', { class: 'ln-near', id: 'near-best' }, fmt(T.short, { n: gap })) : null),
+    avisoPartida({ juego: GAME_ID, variante: VARIANT, s: total, ms: Math.round(N.last * 1000), alAnotar: () => table.recargar(), alTocar: () => SFX.tap() }),
     el('div', { class: 'stack', id: 'result-actions' },
       el('button', { class: 'btn btn--yellow', id: 'btn-again', onClick: () => { SFX.tap(); startNight(); } }, T.again),
       botonResultadoSolo({
@@ -499,7 +501,7 @@ const changeMode = () => el('button', { class: 'btn btn--ghost', id: 'btn-mode',
 const nightTable = () => el('details', { class: 'panel', id: 'night-detail' }, el('summary', {}, T.detail),
   el('table', { class: 'ln-table' },
     el('thead', {}, el('tr', {}, ...[T.part, T.time, T.gotPoints].map(x => el('th', {}, x)))),
-    el('tbody', {}, ...N.stats.map((q, i) => el('tr', {}, ...[`${i + 1}. ${T.ways[E.NIGHT[i].id].title}`, mmss(q.t * 1000), q.done ? `+${E.worth(i)}` : '–'].map(x => el('td', {}, x)))))));
+    el('tbody', {}, ...N.stats.map((q, i) => el('tr', {}, ...[`${i + 1}. ${T.ways[E.NIGHT[i].id].title}`, mmss(q.t * 1000), q.done || q.half ? `+${q.done ? E.WORTH[i] : q.half}` : '–'].map(x => el('td', {}, x)))))));
 
 /** `winner`: 0, 1 or null for a draw. */
 function finishDuel(winner) {
@@ -576,7 +578,7 @@ function init() {
   initSound();
   $('#how').replaceChildren(...L.como.map(step => el('li', {}, step)));
   renderModes();
-  $('#rk-slot').append(bloqueTabla({ tabla: GAME_ID, titulo: RANKING_TITLE, alTocar: () => SFX.tap() }), bloqueVictorias({ juego: GAME_ID, nombre: T.title, alTocar: () => SFX.tap() }));
+  $('#rk-slot').append(bloqueTabla({ tabla: TABLE, titulo: RANKING_TITLE, alTocar: () => SFX.tap() }), bloqueVictorias({ juego: GAME_ID, nombre: T.title, alTocar: () => SFX.tap() }));
   // The steps and the sign-in become the row «📖 Instrucciones · 👤 Entrar» and their dialogs (C-22)
   coverWithDialogs($('#screen-intro'), { lang, alTocar: () => SFX.tap() });
   bindInput();
@@ -598,6 +600,6 @@ window.__lanterns = {
   finishDuel: (winner, v = 7) => { D.last = v; finishDuel(winner); },
   timeUp, pause,
   /** Goes straight to the result of a night with `n` solved. */
-  result: (n = 5) => { startNight(77); clearTimers(); N.stats = Array.from({ length: n + 1 }, (_, i) => ({ t: 17 + i * 11, hints: i === 3 ? 1 : 0, done: i < n })); N.points = n * (n + 1) * 5; N.last = 200; N.left = 0; V.quarters = [1, 1, 1, 1]; scene.light(V.quarters); P.over = true; store.clear(); finishNight(); },
+  result: (n = 5) => { startNight(77); clearTimers(); N.stats = Array.from({ length: n + 1 }, (_, i) => ({ t: 17 + i * 11, hints: i === 3 ? 1 : 0, done: i < n })); N.points = E.WORTH.slice(0, n).reduce((s, x) => s + x, 0); N.last = 200; N.left = 0; V.quarters = [1, 1, 1, 1]; scene.light(V.quarters); P.over = true; store.clear(); finishNight(); },
 };
 init();
