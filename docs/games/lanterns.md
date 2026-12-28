@@ -22,7 +22,7 @@ genre. The owner chose the lanterns' look over three others and asked for the va
   |---|---|
   | 1 | an easy one; the first time on a phone, a hand hangs the lantern that evens its low beam |
   | 2 | beams under beams |
-  | 3 | the special, the night's only new idea (`specialOf`): one night the distances (each beam's marks multiply the weight), the next two unlit lanterns («?») that hide theirs |
+  | 3 | the special, the night's only new idea (`specialOf`): one night the distances (each beam's marks multiply the weight), the next two «?» lanterns that hide theirs («Un peso secreto») |
 
 - **Unlit lanterns:** where a side hides its weight, the heavier side says how much more it weighs, in words («4 más»), and the lantern shows once its beam is even.
   By the tilt alone it was guesswork (player agent, 2026-12-28), and the row of dots that came next was not understood (the owner, the same day).

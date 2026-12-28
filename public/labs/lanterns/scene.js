@@ -109,7 +109,8 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
   /** How wide and tall each beam hangs, so that no two strings touch. */
   function measure(bm) {
     for (const x of bm.hangs) if (x.child) measure(x.child);
-    const ext = x => Math.max(P / 2, x.child ? Math.max(x.child.l, x.child.r) : 0);
+    // Where weights hide, a low beam also needs room for its «4 más» beside its neighbour's
+    const ext = x => Math.max(P / 2, x.child ? Math.max(x.child.l, x.child.r, S.secret ? 74 : 0) : 0);
     let u = 24;
     bm.hangs.forEach((x, i) => { const n = bm.hangs[i + 1]; if (n) u = Math.max(u, (ext(x) + ext(n) + 12) / (n.pos - x.pos)); });
     bm.u = u; bm.l = Math.max(...bm.hangs.map(x => -x.pos * u + ext(x))); bm.r = Math.max(...bm.hangs.map(x => x.pos * u + ext(x)));
@@ -122,8 +123,7 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
     measure(S.root);
     // Over the top beam, room for its sums, which grow with it
     const over = !sums ? 0 : S.marks ? 58 : 36, base = demo ? 14 : 10;
-    // A side that says «7 más» needs room beyond its string
-    const size = Math.min(1.5, (W - (S.root.hangs.some(veiled) ? 64 : 24)) / (S.root.l + S.root.r), (floor - base - (demo ? 14 : 4)) / (S.root.h + over));
+    const size = Math.min(1.5, (W - 24) / (S.root.l + S.root.r), (floor - base - (demo ? 14 : 4)) / (S.root.h + over));
     aim = [size, W / 2 + (S.root.l - S.root.r) / 2 * size, base + over * size + clamp((floor - base - (S.root.h + over) * size) / 2.4, 0, 90)];
     if (at || quiet) [k, ox, oy] = aim;
     S.tiles.forEach((t, i) => {
@@ -141,7 +141,7 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
     layout(true);
   }
   function set(view, { fresh = true } = {}) {
-    S = view; fallen = null; leave = null; spin = 0; chosen = null; drag.tile = null; bits = bits.filter(q => q.fly); notes = [];
+    S = view; S.secret ??= S.root.hangs.some(veiled); fallen = null; leave = null; spin = 0; chosen = null; drag.tile = null; bits = bits.filter(q => q.fly); notes = [];
     if (fresh) enter = now;
     for (const bm of beamsOf(S.root)) Object.assign(bm, { a: 0, va: 0, on: 0 });
     for (const hg of hangsOf(S.root)) Object.assign(hg, { s: 0, vs: 0, lx: null, lv: 0, ax: 0, ay: 0 });

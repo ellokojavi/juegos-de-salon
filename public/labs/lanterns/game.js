@@ -221,14 +221,14 @@ function spend(n) {
 function showHow(done) {
   const [hg, vs] = [...E.solve(V.root, V.tiles.map(t => t.v))[0]].find(([h]) => E.beamsOf(V.root)[0].hangs.includes(h) && h.items.includes(null));
   const t = V.tiles.find(q => q.v === vs[0]), i = hg.items.indexOf(null), d = scene.drag;
-  const finish = () => { d.tile = null; d.hand = false; P.busy = false; hangTile(t, hg, i, QUIET ? null : { x: d.x, y: d.y }); P.undo = []; hud(); done(); };
+  const finish = () => { d.tile = null; d.hand = false; P.busy = false; hangTile(t, hg, i, QUIET ? null : { x: d.x, y: d.y }); P.undo = []; hud(); done(); scene.say(T.nowYou); };
   P.busy = true;
   if (QUIET) { later(finish, 600); return; }
   later(() => {
     const start = performance.now(), x0 = t.x, y0 = t.y;
     const go = ms => {
       if (V.tiles.indexOf(t) < 0 || !playing()) { d.hand = false; return; }
-      const e = Math.min(1, Math.max(0, (ms - start - 350) / 1100)), z = e * e * (3 - 2 * e), [x, y] = scene.placeOf(hg, i);
+      const e = Math.min(1, Math.max(0, (ms - start - 500) / 1500)), z = e * e * (3 - 2 * e), [x, y] = scene.placeOf(hg, i);
       d.tile = t; d.hand = true; d.x = x0 + (x - x0) * z; d.y = y0 + (y - y0) * z;
       if (e < 1) requestAnimationFrame(go); else later(finish, 200);
     };
@@ -252,8 +252,8 @@ function showIdea(idea, done) {
   const frame = ms => {
     if (!cv.isConnected) return;
     requestAnimationFrame(frame);
-    next ||= ms + 1700;
-    if (ms > next) { if (up) hang = open(); else hang(); up = !up; next = ms + (up ? 2200 : 1700); }
+    next ||= ms + 2600;
+    if (ms > next) { if (up) hang = open(); else hang(); up = !up; next = ms + (up ? 1800 : 2600); }
     small.frame(ms);
   };
   requestAnimationFrame(frame);
@@ -355,7 +355,7 @@ function hud() {
   const left = $('#bar-left'), right = $('#bar-right');
   if (D) {
     left.textContent = P.over ? '' : D.mode === 'cpu' ? (V.turn ? T.phoneTurn : T.yourTurn) : V.turn ? T.cyanTurn : T.pinkTurn;
-    right.textContent = fmt(T.most, { n: E.DUEL_LIMIT });
+    right.textContent = fmt(T.falls, { n: E.DUEL_LIMIT + 1 });
     return;
   }
   left.replaceChildren(el('span', { class: 'ln-lights', role: 'img', 'aria-label': fmt(T.stage, { n: N.stage + 1 }) },

@@ -89,7 +89,7 @@ ok(await points() === 0 && !await ev(`${G}.held() || ${G}.over()`), 'at 0 points
 await ev(`${G}.night().points = 90; 1`); await solveAll();
 
 // The last one, a night of unlit lanterns: its card shows it once, and the heavier side says how much more it weighs
-ok(await until(`${G}.night().stage === 2 && ${G}.held()`) && await ev("/Farolitos apagados/.test(document.getElementById('card').textContent)"), 'the last one explains its new idea');
+ok(await until(`${G}.night().stage === 2 && ${G}.held()`) && await ev("/Un peso secreto/.test(document.getElementById('card').textContent)"), 'the last one explains its new idea');
 await sleep(1200); await b.shot('card-hidden'); const still = "document.querySelector('.ln-idea canvas').toDataURL().length", c1 = await ev(still); await sleep(1500);
 ok(c1 !== await ev(still), 'with a small chandelier that shows it');
 await click('#btn-card');
