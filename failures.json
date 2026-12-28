@@ -9936,6 +9936,19 @@
       "date": "2026-12-28T19:28:54.823Z",
       "fix": null,
       "flaky": false
+    },
+    {
+      "run": 52367125090,
+      "check": "end-to-end",
+      "pr": 2485,
+      "branch": "bodega-cryptic",
+      "commit": "e45603762e4294827c68acd766ae66ea6d9f4060",
+      "test": "home/lab.mjs",
+      "error": "✗ the games being tried are apart from the improvements",
+      "signature": "e25f392ffe",
+      "date": "2026-12-28T19:29:16.560Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
