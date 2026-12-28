@@ -1,6 +1,6 @@
-// Farolitos (lab): the cover solves a chandelier by itself; a night played with the finger (hang, move, undo, hint, a candle
-// that goes out), a reload mid-chandelier and mid-wind, the wind (a bar emptied, a fall, the pause), its result (C-22); the
-// duel against the phone and for two, and its result; and the whole play screen fits a short phone in every language.
+// Farolitos (lab): the cover solves a chandelier by itself; the hand that teaches the first time; a night played with a real
+// finger (hang, take down, undo, hint, the points), a reload mid-chandelier, both specials with their card, the result (C-22);
+// the duel against the phone and for two, and its result; and the play screen fits a short phone in every language.
 // Usage: node tools/e2e/lanterns/game.mjs <output-folder>
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
@@ -14,7 +14,7 @@ let failures = 0;
 const ok = (cond, msg) => { console.log((cond ? '✓ ' : '✗ ') + msg); if (!cond) failures++; };
 const ev = e => b.evaluate(e), G = 'window.__lanterns', URL_ = SITE + '/labs/lanterns/?lang=es';
 const J = async e => JSON.parse(await ev(`JSON.stringify(${e})`));
-const candle = () => ev(`${G}.night().candle`), stage = () => ev(`${G}.night().stage`);
+const points = () => ev(`${G}.night().points`), stage = () => ev(`${G}.night().stage`);
 const until = (e, ms = 6000) => b.until(e, ms), click = q => ev(`document.querySelector('${q}').click(); 1`);
 const hung = () => ev(`${G}.view().tiles.filter(t => t.hang).length`);
 /** The chandelier has come to rest: a finger finds its places where they are drawn. */
@@ -48,74 +48,71 @@ const one = await ev(frame); await sleep(900);
 ok(one && one !== await ev(frame), 'the chandelier on the cover plays itself');
 await b.shot('cover');
 
-// The first chandelier, by hand: hanging is free, taking down costs 4, undoing too
-await click('.mode[data-mode=solo]'); await rest();
-ok(await b.active() === 'screen-play' && await stage() === 0 && await candle() === 100, 'the night opens on its first chandelier with a whole candle');
+// The first time, a hand hangs the lantern that evens the low beam
+await click('.mode[data-mode=solo]'); await sleep(1700); await b.shot('hand');
+ok(await ev(`${G}.scene().drag.hand`), 'the first time, a hand shows how');
+ok(await until(`!${G}.busy()`, 4000) && await hung() === 1 && await points() === 100 && await inPage('return E.beamsOf(V.root)[0].even'), 'it hangs one lantern, for free, and the low beam is even');
+await sleep(400); await b.shot('taught');
+
+// The first chandelier, with the finger: hanging is free, taking down costs 5, undoing too
+await ev(`${G}.startNight(77); 1`); await rest();
+ok(!await ev(`${G}.scene().drag.hand`) && await hung() === 0, 'the hand comes only once');
+ok(await b.active() === 'screen-play' && await stage() === 0 && await points() === 100, 'the night opens on its first chandelier with 100 points');
 const total = await ev(`${G}.view().tiles.length`);
 ok(await wrongPlace(), 'there is a wrong place to try');
 await drag(FREE, 'window.__at');
-ok(await hung() === 1 && await candle() === 100, 'a lantern dragged to its place hangs, for free');
+ok(await hung() === 1 && await points() === 100, 'a lantern dragged to its place hangs, for free');
 await b.shot('hung'); await rest();
 await drag('V.tiles.find(t => t.hang)', 'null');
-ok(await hung() === 0 && await candle() === 96, 'dragged off the chandelier it comes down, and burns 4');
+ok(await hung() === 0 && await points() === 95, 'dragged off the chandelier it comes down, and costs 5');
 await rest();
 const tap = async e => { const [x, y] = await J(`(() => { const G = window.__lanterns, V = G.view(), S = G.scene(), r = document.getElementById('board').getBoundingClientRect(), p = ${e}; return [r.left + p[0], r.top + p[1]]; })()`); await finger(x, y); };
 await tap(`(t => [t.x, t.y])(${FREE})`); await tap('S.placeOf(...window.__at)');
-ok(await hung() === 1 && await candle() === 96, 'a tap on it and a tap on its place hang it too');
-await click('#btn-undo'); ok(await hung() === 0 && await candle() === 92, 'undo takes it down for the same 4');
+ok(await hung() === 1 && await points() === 95, 'a tap on it and a tap on its place hang it too');
+await click('#btn-undo'); ok(await hung() === 0 && await points() === 90, 'undo takes it down for the same 5');
 await click('#btn-hint'); ok(await hung() === 0, 'the hint asks first');
-await click('#btn-hint'); ok(await hung() === 1 && await candle() === 82, 'and on the second tap hangs one right, for 10');
+await click('#btn-hint'); ok(await hung() === 1 && await points() === 80, 'and on the second tap hangs one right, for 10');
 
 // A reload mid-chandelier comes back as it was, and starting another asks first
 await b.go(URL_); await sleep(600);
 await click('.mode[data-mode=solo]'); ok(await b.active() === 'screen-intro', 'a new game asks before it throws the saved one away');
 await click('#btn-resume'); await sleep(400);
-ok(await hung() === 1 && await candle() === 82 && await ev(`${G}.view().tiles.length`) === total, 'the night goes on where it was');
+ok(await hung() === 1 && await points() === 80 && await ev(`${G}.view().tiles.length`) === total, 'the night goes on where it was');
 await solveAll(); ok(await ev(`${G}.over()`), 'even everywhere: solved'); await sleep(1100); await b.shot('solved');
 ok(await until(`${G}.night().stage === 1 && !${G}.over()`), 'the second chandelier comes down on its own');
 ok(await ev("document.getElementById('card').hidden"), 'with no card: it has nothing new');
 
-// A candle that goes out: another one, half as long
-await sleep(900); await ev(`${G}.night().candle = 3; 1`); await wrongPlace();
+// At 0 points the night goes on
+await sleep(900); await ev(`${G}.night().points = 3; 1`); await wrongPlace();
 await ev(`${G}.hangTile(${G}.view().tiles.find(t => !t.hang), ...window.__at); 1`); await rest(); await click('#btn-undo');
-ok(await until("/Se apagó/.test(document.getElementById('card').textContent) && !document.getElementById('card').hidden"), 'at zero the candle goes out');
-await b.shot('candle-out'); await click('#btn-card');
-ok(await candle() === 50, 'another one lasts half');
+ok(await points() === 0 && !await ev(`${G}.held() || ${G}.over()`), 'at 0 points it goes on just the same');
+await ev(`${G}.night().points = 90; 1`); await solveAll();
 
-// Each new idea has its card, once; the hidden weights show when their beam is even
-await solveAll(); ok(await until(`${G}.night().stage === 2 && ${G}.held()`), 'the third explains the distances');
-await b.shot('card'); await click('#btn-card'); await sleep(900); await b.shot('distances');
-await solveAll(); await until(`${G}.night().stage === 3 && ${G}.held()`); await click('#btn-card');
+// The last one, a night of unlit lanterns: its card shows it once, and the heavier side says how much more it weighs
+ok(await until(`${G}.night().stage === 2 && ${G}.held()`) && await ev("/Un peso secreto/.test(document.getElementById('card').textContent)"), 'the last one explains its new idea');
+await sleep(1200); await b.shot('card-hidden'); const still = "document.querySelector('.ln-idea canvas').toDataURL().length", c1 = await ev(still); await sleep(1500);
+ok(c1 !== await ev(still), 'with a small chandelier that shows it');
+await click('#btn-card');
 const hidden = () => inPage("return E.hangsOf(V.root).flatMap(h => h.items).filter(t => t?.hidden).length");
-ok(await hidden() === 2, 'the fourth hides two weights'); await sleep(900); await b.shot('unlit');
-await solveAll(); ok(await hidden() === 0, 'and shows them once even');
-await until(`${G}.night().stage === 4 && ${G}.held()`); await click('#btn-card'); await sleep(900); await b.shot('great');
-await solveAll();
-
-// The wind: it waits for the player; a low bar evened out empties and gives light; a fall costs time, not the night
-ok(await until(`${G}.night().stage === 5 && ${G}.held()`), 'then the wind, which waits');
-const left = () => ev(`${G}.night().left`), t0 = await left(); await sleep(600);
-ok(await left() === t0, 'its clock does not run under the card');
-await click('#btn-card'); await rest(); ok(await left() < t0, 'it runs once it blows');
-const inHand = await ev(`${G}.view().tiles[0].v`), was = await candle();
-await inPage(`const s = E.strings(V.root); s[0].items[0] = { v: ${inHand}, kind: 'free', hang: s[0], i: 0 }; G.hangTile(V.tiles[0], s[1], 0); return 1`);
-ok(await until(`${G}.night().wind === 5`, 3000) && await candle() === was + 5, 'a low bar evened out gives 5 of light');
-ok(await inPage('return E.strings(V.root).every(s => s.items.every(i => !i))'), 'and empties');
-await b.shot('wind');
-await b.go(URL_); await sleep(600); await click('#btn-resume'); await sleep(300);
-ok(await ev(`${G}.held()`) && await candle() === was + 5 && await left() < 60, 'a reload in the wind comes back paused, with its time and light');
-await click('#btn-card'); await sleep(200);
-await inPage("const s = E.strings(V.root); s[0].items[0] = { v: 9, kind: 'free', hang: s[0], i: 0 }; s[0].items[1] = { v: 9, kind: 'free', hang: s[0], i: 1 }; G.hangTile(V.tiles[0], s[0], 2); return 1");
-await sleep(1000); await b.shot('fall');
-ok(await until(`!${G}.busy() && ${G}.night().stat.falls === 1`, 5000) && !await ev(`${G}.over()`), 'too much on one side brings it down, and another comes');
-await ev(`${G}.night().left = 0.2; 1`);
-ok(await until(`${G}.over()`, 3000), 'the night ends when the wind does'); await sleep(1700); await b.shot('sky');
-ok(await until("document.getElementById('screen-result').classList.contains('active')", 8000), 'and goes to its result');
-ok(await ev("+document.getElementById('result-score').textContent") === was + 5 && await ev("document.getElementById('village').naturalWidth > 200"), 'with the light left and a picture of the village');
-ok(await ev("!!document.getElementById('new-best') && JSON.parse(localStorage.getItem('juegos-de-salon:lanterns:record-solo')).best") === was + 5, 'the best night is kept');
-ok(await ev("!document.getElementById('night-detail').open && document.querySelectorAll('#night-detail tbody tr').length === 6"), 'part by part, folded');
+ok(await hidden() === 2, 'two lanterns hide their weight'); await sleep(900); await b.shot('unlit');
+await solveAll(); ok(await hidden() === 0, 'and show it once even'); await sleep(3400); await b.shot('sky');
+ok(await until("document.getElementById('screen-result').classList.contains('active')", 8000), 'the third one solved goes to the result');
+ok(await ev("+document.getElementById('result-score').textContent") === 90 && await ev("document.getElementById('village').naturalWidth > 200"), 'with the points and a picture of the village');
+ok(await ev("!!document.getElementById('new-best') && JSON.parse(localStorage.getItem('juegos-de-salon:lanterns:record-solo')).best") === 90, 'the best night is kept');
+ok(await ev("!document.getElementById('night-detail').open && document.querySelectorAll('#night-detail tbody tr').length === 3"), 'chandelier by chandelier, folded');
 await sleep(2000); await b.shot('result');
 failures += await checkResult(b, 'lanterns');
+
+// The other special: the distances
+await ev(`${G}.startNight(78); ${G}.openStage(2); 1`); await sleep(1900); await b.shot('card-distance');
+ok(await ev("/Más lejos/.test(document.getElementById('card').textContent)"), 'the next night brings the distances');
+await click('#btn-card'); await rest(); await b.shot('distances');
+await ev(`${G}.startNight(80); ${G}.openStage(2); 1`); await sleep(400); ok(!await ev(`${G}.held()`), 'each idea is explained once');
+// A night saved before 2026-12-28's change (with a candle and five chandeliers) is not offered
+await ev(`${G}.result(); 1`); await sleep(300);
+await ev(`localStorage.setItem('juegos-de-salon:lanterns:session', JSON.stringify({ v: 1, game: 'lanterns', at: Date.now(), night: { seed: 5, stage: 4, candle: 40 } })); 1`);
+await b.go(URL_); await sleep(600); ok(!await ev("!!document.getElementById('btn-resume')"), 'a night of the first version is not offered');
+await ev(`${G}.result(); 1`); await sleep(400); await ev("localStorage.setItem('juegos-de-salon:lanterns:record-solo', JSON.stringify({ day: (d => d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate())(new Date()) })); 1");
 
 // Tonight's is played once: the cover now offers another
 await click('#btn-mode'); ok(await b.active() === 'screen-intro' && await ev("/Otra noche/.test(document.querySelector('.mode').textContent)"), 'tonight was played: the cover offers another night');
@@ -144,14 +141,16 @@ failures += await checkResult(b, 'lanterns');
 await b.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 568, deviceScaleFactor: 2, mobile: true });
 for (const lang of ['es', 'en', 'pt']) {
   await b.go(`${SITE}/labs/lanterns/?lang=${lang}`); await sleep(500);
-  for (const [name, open] of [...[0, 1, 2, 3, 4, 5].map(i => [`part ${i + 1}`, `${G}.startNight(77); ${G}.openStage(${i})`]), ['duel', `${G}.startDuel('local')`]]) {
+  for (const [name, open] of [...[[77, 0], [77, 1], [77, 2], [78, 2]].map(([n, i]) => [`night ${n}, chandelier ${i + 1}`, `${G}.startNight(${n}); ${G}.openStage(${i})`]), ['duel', `${G}.startDuel('local')`]]) {
     await ev(`localStorage.removeItem('juegos-de-salon:lanterns:record-solo'); ${open}; 1`); await sleep(700);
     const fit = await J(`(() => { const s = document.getElementById('screen-play').getBoundingClientRect(), c = document.getElementById('board').getBoundingClientRect(), bar = document.querySelector('.ln-bar'), d = document.querySelector('#card > div');
       const out = d && !document.getElementById('card').hidden ? d.getBoundingClientRect() : null, st = document.getElementById('stage').getBoundingClientRect();
       const end = Math.max(st.bottom, document.getElementById('play-actions').getBoundingClientRect().bottom);
       return { end, board: c.height, bar: bar.scrollWidth <= bar.clientWidth, side: document.documentElement.scrollWidth <= innerWidth, card: !out || (out.top >= st.top && out.bottom <= st.bottom && d.scrollWidth <= d.clientWidth) }; })()`);
     ok(fit.end <= 568 && fit.bar && fit.side && fit.card && fit.board >= 280, `320×568 ${lang}, ${name}: the board (${Math.round(fit.board)} px), its counters, its card and its buttons fit (end at ${Math.round(fit.end)}${fit.card ? '' : ', the card does not'})`);
-    if (lang === 'es' && (name === 'part 5' || name === 'part 6')) { await b.shot(`short-${name.replace(' ', '-')}-card`); await ev("document.getElementById('btn-card')?.click(); 1"); await sleep(400); await b.shot(`short-${name.replace(' ', '-')}`); }
+    if (lang === 'es') await b.shot(`short-${name.replace(/\W+/g, '-')}`);
+    const hint = await J("(() => { const h = document.getElementById('btn-hint'); if (!h || !document.getElementById('card').hidden) return true; h.click(); const fits = h.scrollWidth <= h.clientWidth; return fits; })()");
+    ok(hint, `320×568 ${lang}, ${name}: the hint's question fits its button`);
   }
 }
 
