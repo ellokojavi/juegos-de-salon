@@ -53,7 +53,7 @@ the length and which chandelier is too hard.
 
 ## Protocolo de mensajes
 
-None: one phone, no room. The state is saved after every move, every 5 seconds of wind and when the page is left (`createSessionStore`, C-6). A solved chandelier is saved as the next part.
+None: one phone, no room. The state is saved after every move, every 5 seconds of wind and when the page is left (`createSessionStore`, C-6). A solved chandelier is saved as the next part. `localStorage` `juegos-de-salon:lanterns:record-solo` keeps only the seed of the night already played today (`day`), for «Otra noche».
 
 ## Archivos
 
@@ -62,7 +62,7 @@ None: one phone, no room. The state is saved after every move, every 5 seconds o
 - `scene.js`: the drawing and its physics on a canvas, for the board and the cover's stage: beams tip like springs, strings swing like
   pendulums. Lanterns are sprites, one per look. Under reduced motion nothing swings, blows or turns.
 - `rules.js`: texts; `game.js`: screens, input and the night's clock.
-- `tools/e2e/lanterns/game.mjs`: plays a whole night with real touches, and the duels; hook `window.__lanterns`.
+- `tools/e2e/lanterns/game.mjs`: plays a whole night with real touches, and the duels; hook `window.__lanterns`; `tools/e2e/lanterns/languages.mjs`: every screen in en and pt against es.
 
 ## Open questions (for the lab)
 
