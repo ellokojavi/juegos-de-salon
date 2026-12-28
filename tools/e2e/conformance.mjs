@@ -59,6 +59,8 @@ const START = {
   // «Jugar» opens stage 1, saved for resume
   'labs/artifacts': [`document.getElementById('btn-jugar').click()`],
   'photon': [`document.getElementById('btn-play').click()`],
+  // Its night opens at once from the first mode, already saved
+  'labs/lanterns': [`document.querySelector('.mode[data-mode=solo]').click()`],
   // «Empezar» deals its board, already saved
   'labs/snake': [`document.getElementById('btn-start').click()`],
   'double-up': [`document.getElementById('btn-start').click()`],
