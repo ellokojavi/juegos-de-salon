@@ -70,6 +70,56 @@ export function rushOf({ boost, speed, drifting, ahead, still = false }) {
   return Math.min(1, Math.max(0, (speed - 22) / 30)) * straight;
 }
 
+/**
+ * The car's weight (the owner, 2026-12-28): the body rides on springs over wheels that stay on the road. `step` takes
+ * what the car feels (`along` and `across`, m/s²: speeding up and turning, to the left positive; `kerb`, whether a wheel
+ * runs on it; `run`, m driven; `land`, m/s it falls at as it comes down) and moves `roll`, `pitch` (rad, as mat4.pose has
+ * them) and `heave` (m): it dives as it brakes, squats as a turbo pushes, leans out of a bend, rattles on a kerb, sinks
+ * as it lands, and each settles with one small swing back. Only the look: the engine knows nothing of it.
+ */
+export const SPRING = Object.freeze({ stiff: 150, damp: 11, roll: 0.0046, rollMost: 0.12, pitch: 0.0042, pitchMost: 0.075, kerb: 0.022, heaveMost: 0.09 });
+export function suspension() {
+  const at = { roll: 0, pitch: 0, heave: 0 }, v = { roll: 0, pitch: 0, heave: 0 }, hold = (x, most) => Math.max(-most, Math.min(most, x));
+  return {
+    get roll() { return at.roll; }, get pitch() { return at.pitch; }, get heave() { return at.heave; },
+    reset() { for (const k in at) at[k] = v[k] = 0; },
+    step(dt, { along = 0, across = 0, kerb = false, run = 0, land = 0, still = false }) {
+      const rattle = kerb && !still ? SPRING.kerb : 0;
+      const want = {
+        // (to the left, the body leans to its right: a positive roll)
+        roll: hold(across * SPRING.roll, SPRING.rollMost) + rattle * 0.8 * Math.sin(run * 2.3),
+        pitch: hold(-along * SPRING.pitch, SPRING.pitchMost) + rattle * 0.5 * Math.sin(run * 3.1),
+        heave: rattle * Math.sin(run * Math.PI),
+      };
+      if (land > 0) v.heave -= Math.min(land * 0.12, 0.9);
+      // (in small steps: a slow frame must not blow a spring up)
+      for (let left = Math.min(dt, 0.1); left > 1e-6; left -= 1 / 240) {
+        const t = Math.min(left, 1 / 240);
+        for (const k in at) { v[k] += ((want[k] - at[k]) * SPRING.stiff - v[k] * SPRING.damp) * t; at[k] += v[k] * t; }
+      }
+      at.heave = hold(at.heave, SPRING.heaveMost);
+    },
+  };
+}
+
+/**
+ * How a fan moves now: `turn` (rad) the whole body toward the car, `lean` its weight from foot to foot, and `fan` for the
+ * shader: the head's turn and nod, the arms' swing and the clap. `to` is where the car is from them, rad from the way they
+ * face, `d` how far, m; `ph` their own beat; `state` calm, clap or cheer. With reduced motion they only look.
+ */
+export const LOOK_FAR = 95, CLAP_FAR = 85;
+export function fanMoves({ to, d, now, ph = 0, state = 'calm', hype = 0, still = false }) {
+  const k = Math.min(1, Math.max(0, (LOOK_FAR - d) / 25)), side = Math.max(-1.9, Math.min(1.9, to));
+  const turn = Math.max(-0.6, Math.min(0.6, side * 0.45)) * k, t = now / 1000, beat = 0.85 + 0.3 * ((ph * 7.3) % 1);
+  // (nobody near: a look around now and then)
+  const idle = still ? 0 : Math.sin(t * 0.5 * beat + ph * 5) * 0.5 * (1 - k);
+  const head = Math.max(-1.15, Math.min(1.15, side - turn)) * k + idle;
+  if (still) return { turn, lean: 0, fan: [head, 0.06 * k, 0, 0] };
+  const swing = state === 'cheer' ? 0.32 * Math.sin(t * (6 + 2 * hype) * beat + ph * 3) : state === 'clap' ? 0 : 0.05 * Math.sin(t * 1.4 * beat + ph);
+  const clap = state === 'clap' ? 0.28 + 0.3 * Math.sin(t * 13 * beat + ph * 4) : 0;
+  return { turn, lean: 0.035 * Math.sin(t * 1.7 * beat + ph * 2), fan: [head, 0.06 * k + 0.03 * Math.sin(t * 2.1 * beat + ph), swing, clap] };
+}
+
 /** The sun's colour at each hour (daylight.js); at night the moon's. */
 const SUNS = { dawn: [1, 0.72, 0.5], morning: [1, 0.95, 0.85], midday: [1, 0.98, 0.92], afternoon: [1, 0.86, 0.6], sunset: [1, 0.62, 0.3], night: [0.45, 0.55, 0.8] };
 /**
@@ -119,7 +169,7 @@ vec3 skyOf(vec3 d) {
   return c + uSunCol * (s6 * 0.28 + s24 * s24 * 0.45) * (0.35 + 0.65 * exp(-up * 3.0));
 }
 `;
-const VS = `
+const VS = kind => `#define ${kind.toUpperCase()}
 attribute vec3 aPos; attribute vec3 aNor; attribute vec4 aCol;
 uniform mat4 uVP; uniform mat4 uM; uniform vec3 uEye; uniform vec4 uTint;
 uniform vec2 uFog; uniform float uFogK;
@@ -127,11 +177,31 @@ uniform mat4 uShadeM; uniform mat4 uCarM; uniform vec3 uShadeTo; uniform float u
 varying vec4 vCol; varying float vFog; varying vec3 vNor; varying vec3 vW; varying vec3 vShade; varying vec3 vCarShade;
 // (the same place in every pass: a ghost lays its depth and then its colour, and a rounding apart tore holes in it)
 invariant gl_Position;
+#ifdef PERSON
+uniform vec4 uFan; uniform float uTall;
+vec3 turn(vec3 v, vec3 a, float t) { float c = cos(t), s = sin(t); return v * c + cross(a, v) * s + a * dot(a, v) * (1.0 - c); }
+#endif
 void main() {
-  vec4 w = uM * vec4(aPos, 1.0);
-  vNor = normalize((uM * vec4(aNor, 0.0)).xyz);
+  vec3 pos = aPos, nor = aNor;
+#ifdef PERSON
+  // Which part this is, by its normal's length (gl3d.js Mesh.part): the head turns on the neck, each arm on its shoulder.
+  // uFan: the head's turn and nod, the arms' swing from side to side, and how far a clap brings them together
+  float part = floor((length(aNor) - 1.0) * 4.0 + 0.5);
+  nor = normalize(aNor);
+  if (part > 0.5) {
+    vec3 joint = part < 1.5 ? vec3(0.0, 0.0, 1.55) : vec3(0.0, part < 2.5 ? 0.25 : -0.25, 1.42);
+    joint *= uTall;
+    if (part < 1.5) { pos = joint + turn(turn(pos - joint, vec3(0.0, 1.0, 0.0), uFan.y), vec3(0.0, 0.0, 1.0), uFan.x); nor = turn(turn(nor, vec3(0.0, 1.0, 0.0), uFan.y), vec3(0.0, 0.0, 1.0), uFan.x); }
+    else {
+      float in_ = (part < 2.5 ? -1.0 : 1.0) * uFan.w;
+      pos = joint + turn(turn(pos - joint, vec3(0.0, 0.0, 1.0), in_), vec3(1.0, 0.0, 0.0), uFan.z); nor = turn(turn(nor, vec3(0.0, 0.0, 1.0), in_), vec3(1.0, 0.0, 0.0), uFan.z);
+    }
+  }
+#endif
+  vec4 w = uM * vec4(pos, 1.0);
+  vNor = normalize((uM * vec4(nor, 0.0)).xyz);
   // What sways says so with its normal's length (gl3d.js Mesh.sway): the wind in slow gusts, and the air the car pushes aside
-  float sway = length(aNor) - 1.0;
+  float sway = length(nor) - 1.0;
   if (sway > 0.01 && uWind > 0.0) {
     float ph = dot(w.xy, vec2(0.11, 0.07));
     vec2 d = w.xy - uPass.xy; float by = exp(-dot(d, d) * 0.018) * uPass.z;
@@ -181,8 +251,8 @@ float sunlight() {
 `;
 const DEPTH_VS = `attribute vec3 aPos; uniform mat4 uVP; uniform mat4 uM; void main() { gl_Position = uVP * uM * vec4(aPos, 1.0); }`;
 const DEPTH_FS = `precision mediump float; void main() { gl_FragColor = vec4(1.0); }`;
-/** One program a material, so no pixel pays for another's: `ground` (with the asphalt), `earth` (the ground at the plainest level), `car`, `water`, `smoke`, `plain`. */
-export const KINDS = ['plain', 'ground', 'earth', 'car', 'water', 'smoke'];
+/** One program a material, so no pixel pays for another's: `ground` (with the asphalt), `earth` (the ground at the plainest level), `car`, `water`, `smoke`, `person` (its head and arms move), `plain`. */
+export const KINDS = ['plain', 'ground', 'earth', 'car', 'water', 'smoke', 'person'];
 export const realFs = kind => `#define ${kind.toUpperCase()}
 ${PRECISION}
 uniform vec3 uSun; uniform vec3 uEye; uniform vec3 uSky; uniform vec3 uGround;
@@ -326,7 +396,7 @@ export function realistic(R, canvas) {
   const gl = R.gl, two = typeof gl.renderbufferStorageMultisample === 'function';
   let made, sky, depth, S = null, glow, soft, post, square, grain, T = null, look = TIERS[0], light = null, posting = false, F = null, stamp = 0, now = null;
   function setup() {
-    made = Object.fromEntries(KINDS.map(k => [k, compile(gl, VS, realFs(k))]));
+    made = Object.fromEntries(KINDS.map(k => [k, compile(gl, VS(k), realFs(k))]));
     sky = compile(gl, SKY_VS, SKY_FS); depth = compile(gl, DEPTH_VS, DEPTH_FS); S = null;
     glow = compile(gl, POST_VS, GLOW_FS); soft = compile(gl, POST_VS, SOFT_FS); post = compile(gl, POST_VS, POST_FS);
     square = gl.createBuffer(); T = null; now = null;
@@ -514,11 +584,12 @@ export function realistic(R, canvas) {
     },
     /**
      * As gl3d.js `draw`, and: `glow` (it gives light: the bloom spreads it), `add` (added to what is behind it, as
-     * a flame), `water`, `car` (how much lacquer) and `smoke` (with `floor`, the ground's height under it).
+     * a flame), `water`, `car` (how much lacquer), `smoke` (with `floor`, the ground's height under it) and `fan` (a person's
+     * head and arms, fanMoves, with how tall they are).
      */
-    draw(b, { m = null, tint = WHITE, lit = 1, shine = 0, grain: grainy = 0, depth = true, colour = true, fog = 1, glow: glows = false, add = false, water = 0, car = 0, smoke = 0, floor = 0 } = {}) {
+    draw(b, { m = null, tint = WHITE, lit = 1, shine = 0, grain: grainy = 0, depth = true, colour = true, fog = 1, glow: glows = false, add = false, water = 0, car = 0, smoke = 0, floor = 0, fan = null, tall = 1 } = {}) {
       if (!b || !b.count) return;
-      const u = use(grainy ? (look.paint ? 'ground' : 'earth') : water ? 'water' : car && look.paint ? 'car' : smoke ? 'smoke' : 'plain'), a = now.a;
+      const u = use(fan ? 'person' : grainy ? (look.paint ? 'ground' : 'earth') : water ? 'water' : car && look.paint ? 'car' : smoke ? 'smoke' : 'plain'), a = now.a;
       gl.bindBuffer(gl.ARRAY_BUFFER, b.buf);
       gl.vertexAttribPointer(a.aPos, 3, gl.FLOAT, false, 28, 0);
       gl.vertexAttribPointer(a.aNor, 3, gl.FLOAT, false, 28, 12);
@@ -527,6 +598,7 @@ export function realistic(R, canvas) {
       gl.uniform4fv(u.uTint, tint.length === 4 ? tint : [...tint, 1]);
       gl.uniform1f(u.uLit, lit); gl.uniform1f(u.uShine, shine); gl.uniform1f(u.uFogK, fog);
       gl.uniform1f(u.uCar, car); gl.uniform1f(u.uFloor, floor);
+      if (fan) { gl.uniform4fv(u.uFan, fan); gl.uniform1f(u.uTall, tall); }
       // The picture's alpha keeps how much each pixel glows: what gives light writes it, what is drawn over it hides it
       gl.blendFuncSeparate(gl.SRC_ALPHA, add ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA, glows ? gl.ONE : gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
       if (!depth) gl.depthMask(false);
