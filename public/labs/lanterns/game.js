@@ -501,6 +501,8 @@ function finishDuel(winner) {
   const modeBtn = changeMode();
   // Why it ended: whose lantern brought it down
   const line = winner == null ? T.drawLine : fmt(cpu ? (winner ? T.fellYours : T.fellPhone) : T.fellBy, { v: last, who: names[1 - winner] });
+  // Shared, it is read by someone else: against the phone the player speaks in the first person
+  const told = cpu && winner != null ? (winner ? ['🏮 ' + T.shareLost, fmt(T.fellMine, { v: last })] : ['🏆 ' + T.shareWon, line]) : [(winner == null ? '🏮 ' : '🏆 ') + title, line];
   trackFinish({ ganador: winner == null ? '' : cpu ? (winner ? 'cpu' : 'jugador') : names[winner], detalle: `${played} farolitos` });
   $('#screen-result').replaceChildren(
     el('div', { class: 'result-hero' },
@@ -511,7 +513,7 @@ function finishDuel(winner) {
       el('button', { class: 'btn btn--yellow', id: 'btn-again', onClick: () => { SFX.tap(); startDuel(mode); } }, T.rematch),
       botonCompartir({
         rotulo: T.shareLabel, id: 'btn-share', alTocar: () => SFX.tap(), avisos: { copied: C.shareCopied, downloaded: C.shareDownloaded },
-        armar: async () => ({ titulo: T.title, url: URL_GAME, texto: result({ head: { emoji: manifest.emoji, title: T.title, context: T.shareDuel }, tagline: taglineLine(manifest.tagline, lang), lines: [(winner == null ? '🏮 ' : '🏆 ') + title, line] }) }),
+        armar: async () => ({ titulo: T.title, url: URL_GAME, texto: result({ head: { emoji: manifest.emoji, title: T.title, context: T.shareDuel }, tagline: taglineLine(manifest.tagline, lang), lines: told }) }),
       })),
     modeBtn, salidasFin('lab', { lang, raiz: '../../' }));
   // Against the phone the win counts for whoever is signed in; two on one phone play as colours, with no names to count
