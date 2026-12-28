@@ -55,6 +55,8 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null, style 
   const shoe = rgb(LOOK.shoe), dark = outfit ? rgb(outfit.shirt, 0.72) : rgb(shirts[v % shirts.length], 0.72);
   // (a short skirt, `outfit.skirt`: the legs bare under it; the two who cheer in the pits)
   const skirt = !!outfit?.skirt;
+  // (which part of the body what follows is, for the realistic light to move it: gl3d.js Mesh.part)
+  const tag = part => { if (m.round) m.part = part; };
   // Legs, apart; shoes pointing at the road
   for (const l of [-0.09 * slim, 0.09 * slim]) {
     box(0, l, 0.42, 0.08 * slim, 0.075 * slim, 0.38, skirt ? face : legs);
@@ -85,6 +87,7 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null, style 
     box(0.124, 0.09, 1.32, 0.004, 0.055, 0.035, band); box(0.124, -0.09, 1.32, 0.004, 0.05, 0.03, rgb(LOOK.patch));
     box(-0.124, 0, 1.28, 0.004, 0.14, 0.07, band); box(-0.126, 0, 1.28, 0.003, 0.11, 0.025, rgb(LOOK.patch));
     box(0, 0, 1.52, 0.065, 0.065, 0.05, rgb(LOOK.boot));
+    tag(1);
     // The helmet, rounded by layers: a wider shell at the ears, a crown, a chin bar under the visor,
     // the visor wrapping round the sides, a glint on it and the team stripe over the top
     const helmet = rgb(outfit.helmet), shade = rgb(outfit.helmet, 0.8), visor = rgb(outfit.visor);
@@ -98,6 +101,7 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null, style 
     box(-0.01, 0, 1.87, 0.12, 0.03, 0.006, band);
   } else {
   box(0, 0, 1.53, 0.05, 0.05, 0.04, face);
+  tag(1);
   // The head: a face with a nose, then hair or a cap with its peak toward the road
   box(0, 0, 1.68, 0.1, 0.095, 0.12, face);
   box(0.11, 0, 1.66, 0.02, 0.02, 0.025, face);
@@ -130,11 +134,15 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null, style 
   // The arms: 0 down, 1 both up (cheering), 2 one up with a flag, 3 a camera or a phone up to the face
   // (scenery.js `fanPose`), 4 hands on hips, 5 the lollipop board out, 6 the marshal's, 7 a tool at the waist
   // Cheering (the car near): whoever had their arms down or on their hips throws them up
-  const calm = outfit ? outfit.pose : fanPose(v), pose = duck ? 8 : cheering && calm !== 2 && calm !== 3 && calm !== 5 ? 1 : calm;
+  const calm = outfit ? outfit.pose : fanPose(v), pose = duck ? 8 : cheering === 'clap' && (calm === 0 || calm === 4) ? 9 : cheering === 'clap' ? calm : cheering && calm !== 2 && calm !== 3 && calm !== 5 ? 1 : calm;
   for (const side of [1, -1]) {
     if (pose === 6 && side < 0) continue;   // the marshal's right arm: drawn with the flag (marshalMesh)
     const l = side * 0.27 * (slim < 1 ? 0.88 : 1);
-    if (pose === 8) {
+    tag(pose === PHOTO ? 1 : side > 0 ? 2 : 3);   // (a camera goes with the eyes)
+    if (pose === 9) {
+      // Clapping: the elbows by the body, the forearms out in front, the hands a little apart (they meet as the arms turn)
+      box(0.03, l, 1.28, 0.055, 0.05, 0.13, shirt); box(0.16, l * 0.86, 1.2, 0.12, 0.045, 0.045, shirt); box(0.31, l * 0.7, 1.24, 0.055, 0.03, 0.06, skin);
+    } else if (pose === 8) {
       // Ducking: the arms up and bent in, the hands over the head
       box(0.02, l * 0.95, 1.58, 0.055, 0.055, 0.17, shirt); box(0, l * 0.55, 1.86, 0.06, 0.1, 0.04, shirt); box(0, l * 0.2, 1.87, 0.055, 0.06, 0.035, skin);
     } else if (pose === 1 || (pose === 2 && side > 0)) {
@@ -190,8 +198,8 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null, style 
       box(0, l, 1.12, 0.055, 0.055, 0.25, shirt); box(0, l, 0.82, 0.05, 0.05, 0.06, skin);
     }
   }
+  tag(0);
 }
-
 
 /**
  * A fan of variant `v` (0…31) at the origin facing +x, calm or cheering: the scene draws it each frame

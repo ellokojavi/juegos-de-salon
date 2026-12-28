@@ -2,7 +2,7 @@
 // and the weather give it its light, and the asphalt's mark is told apart from everything else in the world.
 // Run: node public/drift/realism.test.mjs
 import assert from 'node:assert/strict';
-import { TIERS, PACE, pacer, rushOf, lightOf, ROAD_MARK, realFs, KINDS, SKY_FS, dots, DOTS, SHADE, shadeFrom, shadeView } from './realism.js';
+import { TIERS, PACE, pacer, rushOf, lightOf, ROAD_MARK, realFs, KINDS, SKY_FS, dots, DOTS, SHADE, shadeFrom, shadeView, suspension, SPRING, fanMoves, LOOK_FAR, CLAP_FAR } from './realism.js';
 import { Mesh } from './gl3d.js';
 import { personMesh, addProp } from './props3d.js';
 import { HOUR_IDS } from './daylight.js';
@@ -68,9 +68,37 @@ ok('without the realistic light a mesh is as it was; with it, rounded normals ar
   assert.ok(long(plain).every(([l]) => Math.abs(l - 1) < 1e-5));
   assert.ok(long(live).every(([l, z]) => l > 1 - 1e-5 && l < 2.001 && (z > 0.01 || l < 1.001)), 'nothing sways at its foot');
   const box = personMesh(new Mesh(), 3, false), round = new Mesh(); round.round = 1; personMesh(round, 3, false);
-  assert.ok(round.count > box.count && round.count < 700 && long(round).every(([l]) => Math.abs(l - 1) < 1e-5));
+  assert.ok(round.count > box.count && round.count < 700 && !round.part && long(box).every(([l]) => Math.abs(l - 1) < 1e-5));
+  // (each vertex of a rounded person says its part: the body, the head, an arm; its head and arms are over its waist)
+  assert.deepEqual([...new Set(long(round).map(([l]) => Math.round((l - 1) * 4)))].sort(), [0, 1, 2, 3]);
+  assert.ok(long(round).every(([l, z]) => l < 1.1 || z > 0.7));
   const w = new Mesh().box(0, 0, 0, 1, 1, 1, 0, [1, 1, 1]).weld(38);
   assert.deepEqual([...new Float32Array(w.vertices().data)].slice(3, 6).map(Math.abs), [0, 0, 1], 'a square edge stays an edge');
+});
+
+ok('the car has weight: it dives braking, squats pushed, leans out of a bend, settles with one small swing, and a slow frame gives the same', () => {
+  const after = (o, s = 1.5, fps = 60) => { const p = suspension(); for (let i = 0; i < s * fps; i++) p.step(1 / fps, o); return p; };
+  assert.ok(after({ along: -25 }).pitch > 0.05 && after({ along: 20 }).pitch < -0.04, 'the nose goes down braking, up when pushed');
+  assert.ok(after({ across: 20 }).roll > 0.05 && after({ across: -20 }).roll < -0.05, 'out of the bend, either way');
+  assert.ok(Math.abs(after({ across: 500 }).roll) <= SPRING.rollMost + 1e-3 && Math.abs(after({ along: -500 }).pitch) <= SPRING.pitchMost + 1e-3, 'never further than its springs');
+  const p = suspension(); let least = 1, most = 0;
+  for (let i = 0; i < 60; i++) p.step(1 / 60, { across: 20 });
+  for (let i = 0; i < 120; i++) { p.step(1 / 60, {}); least = Math.min(least, p.roll); most = Math.max(most, Math.abs(p.roll)); }
+  assert.ok(least < -0.005 && least > -0.05 && Math.abs(p.roll) < 1e-3, `one small swing back, then still: ${least}`);
+  assert.ok(Math.abs(after({ across: 20 }, 1.5, 12).roll - after({ across: 20 }).roll) < 2e-3, '12 frames a second or 60');
+  const j = suspension(); j.step(1 / 60, { land: 6 }); let low = 0; for (let i = 0; i < 60; i++) { j.step(1 / 60, {}); low = Math.min(low, j.heave); }
+  assert.ok(low < -0.02 && low >= -SPRING.heaveMost && Math.abs(j.heave) < 5e-3, `it sinks as it lands and comes back: ${low}`);
+  assert.equal(after({ kerb: true, run: 3.3, still: true }).heave, 0, 'no rattle with reduced motion');
+});
+
+ok('each fan looks at the car as it comes, claps, waves to their own beat, and with reduced motion only looks', () => {
+  const at = o => fanMoves({ to: 1, d: 30, now: 1234, ph: 2, ...o }), look = o => { const m = at(o); return m.turn + m.fan[0]; };
+  assert.ok(Math.abs(look({}) - 1) < 1e-9 && Math.abs(look({ to: -1.2 }) + 1.2) < 1e-9, 'the eyes on the car');
+  assert.ok(Math.abs(at({ to: 3 }).fan[0]) <= 1.16 && Math.abs(at({ to: 3 }).turn) <= 0.6, 'no neck turns right round');
+  assert.ok(at({ d: LOOK_FAR + 1 }).turn === 0 && CLAP_FAR < LOOK_FAR);
+  assert.notDeepEqual(at({ state: 'cheer' }).fan, at({ state: 'cheer', ph: 3 }).fan, 'two fans, two beats');
+  for (let n = 0; n < 4000; n += 16) { const c = at({ state: 'clap', now: n }).fan[3]; assert.ok(c > -0.03 && c < 0.6, 'hands meet, and do not cross'); }
+  assert.deepEqual(at({ still: true, state: 'cheer' }).fan.slice(2), [0, 0]); assert.equal(at({ still: true }).lean, 0);
 });
 
 ok('each hour has its light: no clouds in the dark, the lights glow from sunset to dawn, the weather veils the sun', () => {
