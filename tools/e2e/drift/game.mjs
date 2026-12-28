@@ -155,6 +155,10 @@ for (const width of [375, 320]) {
     return window.__drift.input.drift })()`) === true, `${width}: a tap of a second finger drifts`);
   await sleep(400);
   ok((await read()).drift === false, `${width}: only for a moment`);
+  // The other thumb slides while this one still rests on the screen: it steers (the owner crashed twice, 2026-12-28)
+  await finger(12, lx, y); await move(12, lx - 40, y); i = await read();
+  ok(i.steer < 0 && i.drift === false, `${width}: the left thumb slides with the right one still down: the car turns left (${JSON.stringify(i)})`);
+  await lift(12);
   await lift(8); await sleep(100);
   ok(await b.evaluate("document.querySelectorAll('.dr-touch').length === 0"), `${width}: lifting the thumb clears its mark`);
   ok((await read()).go === false, `${width}: and the car coasts`);
