@@ -20,7 +20,7 @@
  */
 import { rollWeather, weatherSky, WEATHERS } from './weather.js';
 import { hourOf, hourSky, HOURS } from './daylight.js';
-import { SETTINGS, DRIFT_COLOURS, PIT, CROWD, scenery, settingOf, seeded, ISLAND } from './scenery.js';
+import { SETTINGS, DRIFT_COLOURS, PIT, CROWD, scenery, settingOf, seeded, ISLAND, fanScale } from './scenery.js';
 import { renderer, Mesh, mat4, rgb } from './gl3d.js';
 import { TUNING, opening, lastStretch, mostTurn } from './engine.js';
 import { carMeshes, AXLE_Z, TYRE_R } from './car3d.js';
@@ -828,7 +828,7 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
   /** The forward speed (m/s along the nose) above which the camera follows the travel. */
   const CAM_FORWARD = 1;
   const cam = { a: Math.PI / 2, ready: false, x: 0, y: 0, z: 0, fov: CAM.fov };
-  const pose = { roll: 0, pitch: 0, lastVf: 0, lastVs: 0, spin: 0, grade: 0 };
+  const springs = real ? real.suspension() : null, pose = { air: 0, run: 0, across: 0, roll: 0, pitch: 0, heave: 0, lastVf: 0, lastVs: 0, spin: 0, grade: 0 };
   const vp = mat4.create(), proj = mat4.create(), view = mat4.create(), M = mat4.create(), MW = mat4.create(), MF = mat4.create();
   // Tyre tracks: a ring of segments [x1, y1, x2, y2]; dust, sparks and smoke: fixed pools
   const marks = new Float32Array(TRACKS * 4), markZ = new Float32Array(TRACKS);
@@ -889,7 +889,7 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     if (!fanBufs || fanKey !== setting) {
       fanBufs?.forEach(set => set.forEach(b => R.free(b)));
       fanKey = setting;
-      fanBufs = Array.from({ length: 32 }, (_, v) => [false, true, 'duck'].map(st => R.buffer(personMesh(rounded(), v, st, world.S.crowd))));
+      fanBufs = Array.from({ length: 32 }, (_, v) => (real ? [false, true, 'duck', 'clap'] : [false, true, 'duck']).map(st => R.buffer(personMesh(rounded(), v, st, world.S.crowd))));
     }
     // The ghosts' cars: the player's shape in the colour each driver raced in (livery.js ghostColour; pale
     // until 2026-12-02), every paint built here with the world, not in the race's first frames; see-through,
@@ -975,6 +975,7 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
       seenTouches = g.touches || 0;
       for (const p of [...puffs, ...bits]) p.age = p.life;
       crowd.reset(g.touches || 0);
+      springs?.reset(); pose.air = pose.across = pose.along = 0;
     }
     const sky = weatherSky(hourSky(base, hour), weather), WX = WEATHERS[weather];
     const x = car.px + (car.x - car.px) * alpha, y = car.py + (car.y - car.py) * alpha;
@@ -997,6 +998,14 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
       // Turning right (steer +1) the body rolls onto its left side: a negative roll
       pose.roll += (Math.max(-0.07, Math.min(0.07, -yawRate * 0.0018)) - pose.roll) * k;
       pose.pitch += (Math.max(-0.05, Math.min(0.05, -af * 0.004)) - pose.pitch) * k;
+      if (springs) {
+        // (what the engine's turn asks of the tyres, m/s²; its steps are even, a frame's own difference is not)
+        pose.across += ((car.turn || 0) * (car.v || 0) - pose.across) * (1 - Math.exp(-dt / 0.06));
+        pose.along = (pose.along || 0) + (af - (pose.along || 0)) * (1 - Math.exp(-dt / 0.06)); pose.run += car.speed * dt;
+        springs.step(dt, { along: pose.along, across: pose.across, kerb: car.surface === 'kerb' && !(z > 0) && car.speed > 6, run: pose.run, land: pose.air > 0 && !(z > 0) ? pose.air : 0, still: quiet() });
+        pose.air = z > 0 ? Math.max(0.01, -(car.vz || 0)) : 0;
+        pose.roll = springs.roll; pose.pitch = springs.pitch; pose.heave = springs.heave;
+      }
     }
     pose.lastVf = vf; pose.lastVs = vs;
     // The wheels turn as the car runs, and spin faster than it moves when it pulls away hard
@@ -1200,8 +1209,9 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
       for (const q of world.rows) if (near(q.x, q.y, 12)) draw(q.calm);
       for (const f of world.fans) if (crowd.shown(f) && near(f.x, f.y, 0)) draw(fanBufs[f.v % 32][0], mat4.pose(MF, f.x, f.y, f.z, f.h));
     }, mine: draw => {
-      mat4.pose(M, x, y, ge + RIDE + z, h, pose.pitch - pose.grade, pose.roll);
+      mat4.pose(M, x, y, ge + RIDE + z + pose.heave, h, pose.pitch - pose.grade, pose.roll);
       for (const k of ['body', 'glass', 'trim']) draw(carBufs[k], M);
+      mat4.pose(M, x, y, ge + RIDE + z, h, -pose.grade);
       for (const [fx, front] of [[CAR_L * 0.31, true], [-CAR_L * 0.3, false]]) for (const side of [-1, 1]) {
         mat4.pose(MW, fx, side * (CAR_W / 2 - 0.05), 0.36, 0, 0); mat4.multiply(MW, M, MW);
         draw(front ? carBufs.wheelFront : carBufs.wheelBack, MW);
@@ -1252,6 +1262,14 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
       const dx = f.x - eye[0], dy = f.y - eye[1], d = Math.hypot(dx, dy);
       if (d > FAN_REACH || (d > 20 && (dx * ca + dy * sa) / d < 0)) continue;
       const st = crowd.state(f);
+      if (real) {
+        const to = wrap(Math.atan2(y - f.y, x - f.x) - f.h), near = Math.hypot(x - f.x, y - f.y);
+        const does = st === 'calm' && near < real.CLAP_FAR && !quiet() ? 'clap' : st;
+        const mv = real.fanMoves({ to, d: near, now, ph: f.ph || 0, state: does, hype: f.crowd?.hype || 0, still: quiet() || st === 'duck' });
+        mat4.pose(F, f.x, f.y, f.z + crowd.lift(f, now), f.h + mv.turn, 0, mv.lean);
+        R.draw(fanBufs[f.v % 32][st === 'duck' ? 2 : st === 'cheer' ? 1 : does === 'clap' ? 3 : 0], { m: F, fan: mv.fan, tall: fanScale(f.v % 32) });
+        continue;
+      }
       mat4.pose(F, f.x, f.y, f.z + crowd.lift(f, now), f.h);
       R.draw(fanBufs[f.v % 32][st === 'duck' ? 2 : st === 'cheer' ? 1 : 0], { m: F });
     }
@@ -1276,19 +1294,20 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     const done = g.mode === 'done';
     if (world.pit) {
       const pit = world.pit, toRoad = pit.h - pit.side * Math.PI / 2;
+      const crewLook = (q, at, i, glad = false) => real.fanMoves({ to: wrap(Math.atan2(y - q.y, x - q.x) - at), d: Math.hypot(x - q.x, y - q.y), now, ph: i * 1.7, state: glad ? 'cheer' : 'calm', still: quiet() }).fan;
       const home = done && Math.hypot(pit.stop.x - x, pit.stop.y - y) < 30 && car.speed < 12;
       pit.crew.forEach((cw, i) => {
         if (Math.hypot(cw.x - eye[0], cw.y - eye[1]) > FAN_REACH) return;
         const hop = home && i && !quiet() ? 0.18 * Math.abs(Math.sin(now / 160 + i * 1.3)) : 0;
         mat4.pose(F, cw.x, cw.y, cw.z + hop, toRoad);
-        R.draw(crewBufs[i][home && i ? 1 : 0], { m: F });
+        R.draw(crewBufs[i][home && i ? 1 : 0], { m: F, fan: real && crewLook(cw, toRoad, i), tall: 1 });
       });
       // The two behind the crew: hands on hips while the car is out, jumping and cheering once it is in
       (pit.fans || []).forEach((f, i) => {
         if (Math.hypot(f.x - eye[0], f.y - eye[1]) > FAN_REACH) return;
         const hop = home && !quiet() ? 0.22 * Math.abs(Math.sin(now / 150 + i * 2.1)) : 0;
         mat4.pose(F, f.x, f.y, f.z + hop, toRoad);
-        R.draw(pitFanBufs[i][home ? 1 : 0], { m: F });
+        R.draw(pitFanBufs[i][home ? 1 : 0], { m: F, fan: real && crewLook(f, toRoad, i + 5, home), tall: 0.97 });
       });
     }
     if (world.marshal) {
@@ -1332,7 +1351,7 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     // The car: its shadow on the ground (further below while it flies), then its body and parts
     mat4.pose(M, x, y, ge + 0.02, h, -pose.grade);
     R.draw(carBufs.shadow, { m: M, lit: 0, tint: [1, 1, 1, Math.max(0.25, 1 - z * 0.25) * (style?.shadows ? 0.6 : 1)], depth: false });
-    mat4.pose(M, x, y, ge + RIDE + z, h, pose.pitch - pose.grade + (z > 0 && car.vz ? -car.vz * 0.02 : 0), pose.roll);
+    mat4.pose(M, x, y, ge + RIDE + z + pose.heave, h, pose.pitch - pose.grade + (z > 0 && car.vz ? -car.vz * 0.02 : 0), pose.roll);
     R.draw(carBufs.body, { m: M, shine: 0.55, car: 1 });
     R.draw(carBufs.trim, { m: M, shine: 0.25 });
     R.draw(carBufs.glass, { m: M, shine: 1, car: 1.5 });
@@ -1347,6 +1366,8 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     if ((hour === 'night' || SKY[settingOf(g.track)]?.dark) && carBufs.beams) R.draw(carBufs.beams, { m: M, lit: 0, depth: false });
     // The wheels: the front ones turn with the steering (steer +1 is right: the heading decreases)
     const steerA = -(car.steer || 0) * 0.5;
+    // (on its springs the body moves and the wheels stay on the road)
+    if (springs) mat4.pose(M, x, y, ge + RIDE + z, h, -pose.grade + (z > 0 && car.vz ? -car.vz * 0.02 : 0));
     for (const [fx, front] of [[CAR_L * 0.31, true], [-CAR_L * 0.3, false]]) for (const side of [-1, 1]) {
       mat4.pose(MW, fx, side * (CAR_W / 2 - 0.05), 0.36, front ? steerA : 0, pose.spin);
       mat4.multiply(MW, M, MW);
