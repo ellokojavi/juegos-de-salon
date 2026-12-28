@@ -23,9 +23,9 @@ import { compile } from './gl3d.js';
  * smoothly reads better than a sharper one that stutters (the owner on a phone, 2026-12-27: «se ve cortado»).
  */
 export const TIERS = Object.freeze([
-  Object.freeze({ air: 1, water: 1, paint: 0, clouds: 0, shade: 0, smoke: 0, bloom: 0, blur: 0, scale: 1.4 }),
-  Object.freeze({ air: 1, water: 1, paint: 1, clouds: 1, shade: 0.5, smoke: 1, bloom: 0, blur: 0, scale: 1.6 }),
-  Object.freeze({ air: 1, water: 1, paint: 1, clouds: 1, shade: 0.5, smoke: 1, bloom: 1, blur: 0.09, scale: 1.6 }),
+  Object.freeze({ air: 1, water: 1, paint: 0, clouds: 0, shade: 0, smoke: 0, shadows: 0, wind: 0, bloom: 0, blur: 0, scale: 1.4 }),
+  Object.freeze({ air: 1, water: 1, paint: 1, clouds: 1, shade: 0.5, smoke: 1, shadows: 1, wind: 1, bloom: 0, blur: 0, scale: 1.6 }),
+  Object.freeze({ air: 1, water: 1, paint: 1, clouds: 1, shade: 0.5, smoke: 1, shadows: 1, wind: 1, bloom: 1, blur: 0.09, scale: 1.6 }),
 ]);
 
 /**
@@ -123,10 +123,25 @@ const VS = `
 attribute vec3 aPos; attribute vec3 aNor; attribute vec4 aCol;
 uniform mat4 uVP; uniform mat4 uM; uniform vec3 uEye; uniform vec4 uTint;
 uniform vec2 uFog; uniform float uFogK;
-varying vec4 vCol; varying float vFog; varying vec3 vNor; varying vec3 vW;
+uniform mat4 uShadeM; uniform mat4 uCarM; uniform vec3 uShadeTo; uniform float uWind; uniform float uClock; uniform vec3 uPass;
+varying vec4 vCol; varying float vFog; varying vec3 vNor; varying vec3 vW; varying vec3 vShade; varying vec3 vCarShade;
+// (the same place in every pass: a ghost lays its depth and then its colour, and a rounding apart tore holes in it)
+invariant gl_Position;
 void main() {
   vec4 w = uM * vec4(aPos, 1.0);
   vNor = normalize((uM * vec4(aNor, 0.0)).xyz);
+  // What sways says so with its normal's length (gl3d.js Mesh.sway): the wind in slow gusts, and the air the car pushes aside
+  float sway = length(aNor) - 1.0;
+  if (sway > 0.01 && uWind > 0.0) {
+    float ph = dot(w.xy, vec2(0.11, 0.07));
+    vec2 d = w.xy - uPass.xy; float by = exp(-dot(d, d) * 0.018) * uPass.z;
+    w.xy += (vec2(0.8, 0.6) * (0.35 + 0.65 * sin(uClock * 1.2 + ph)) + vec2(-0.6, 0.8) * 0.4 * sin(uClock * 2.7 + ph * 5.0)) * sway * uWind * 0.32;
+    w.xy += (d / (length(d) + 0.5) * 0.7 + vec2(0.35) * sin(uClock * 17.0 + ph * 9.0)) * by * sway * uWind;
+  }
+  // (read a little off the face: a face lit at a slant would shade itself in stripes)
+  float slant = 1.0 - max(dot(vNor, uShadeTo), 0.0);
+  vShade = (uShadeM * vec4(w.xyz + vNor * (0.06 + 0.28 * slant), 1.0)).xyz;
+  vCarShade = (uCarM * vec4(w.xyz + vNor * 0.03, 1.0)).xyz;
   vW = w.xyz;
   vCol = vec4(aCol.rgb * uTint.rgb, aCol.a * uTint.a);
   vFog = clamp((distance(w.xyz, uEye) - uFog.x) / (uFog.y - uFog.x), 0.0, 1.0) * uFogK;
@@ -134,6 +149,38 @@ void main() {
 }`;
 /** The asphalt says so with its alpha (a byte of 250: nothing else in the world is that see-through). */
 export const ROAD_MARK = 0.98;
+/** The shadows' picture: how wide it reaches either side of its middle, m, its size, how far the car goes before it is drawn again, m; and the car's own. */
+export const SHADE = Object.freeze({ reach: 80, size: 1536, step: 9, depth: 140, car: 4.6, carSize: 512, low: 0.42 });
+/** Where the shadows fall from: the sun's way, never lower than about 23° (`SHADE.low`), or a sunset's would cover the road. */
+export function shadeFrom([x, y, z]) {
+  const flat = Math.hypot(x, y) || 1, up = Math.max(z, flat * SHADE.low), l = Math.hypot(x, y, up);
+  return [x / l, y / l, up / l];
+}
+/** The view from the sun of a square `reach` m either side of `c`, as a column-major matrix; its middle moves by whole dots, so an edge never crawls. */
+export function shadeView(c, d, reach, depth, size) {
+  const fl = Math.hypot(d[0], d[1]) || 1, r = [-d[1] / fl, d[0] / fl, 0], u = [d[1] * r[2] - d[2] * r[1], d[2] * r[0] - d[0] * r[2], d[0] * r[1] - d[1] * r[0]];
+  const dot = 2 * reach / size, on = a => a[0] * c[0] + a[1] * c[1] + a[2] * c[2], whole = v => Math.round(v / dot) * dot;
+  return new Float32Array([r[0] / reach, u[0] / reach, -d[0] / depth, 0, r[1] / reach, u[1] / reach, -d[1] / depth, 0, r[2] / reach, u[2] / reach, -d[2] / depth, 0, -whole(on(r)) / reach, -whole(on(u)) / reach, on(d) / depth, 1]);
+}
+const SHADED = `
+uniform sampler2D uShadeT; uniform sampler2D uCarT; uniform float uShadows; varying vec3 vShade; varying vec3 vCarShade;
+// How much sun gets there: four dots of the picture weighed by how near they are, so an edge is soft
+float open(sampler2D t, vec3 p, float size) {
+  vec3 q = p * 0.5 + 0.5; vec2 at = q.xy * size - 0.5, f = fract(at), b = (floor(at) + 0.5) / size; float o = 1.0 / size;
+  vec4 s = step(vec4(q.z), vec4(texture2D(t, b).r, texture2D(t, b + vec2(o, 0.0)).r, texture2D(t, b + vec2(0.0, o)).r, texture2D(t, b + vec2(o, o)).r));
+  return mix(mix(s.x, s.y, f.x), mix(s.z, s.w, f.x), f.y);
+}
+float sunlight() {
+  float s = 1.0, e = max(abs(vShade.x), abs(vShade.y));
+  if (e < 1.0) s = mix(open(uShadeT, vShade, ${SHADE.size}.0), 1.0, smoothstep(0.84, 0.98, e));
+#ifndef CAR
+  if (max(abs(vCarShade.x), abs(vCarShade.y)) < 0.98 && abs(vCarShade.z) < 1.0) s = min(s, open(uCarT, vCarShade, ${SHADE.carSize}.0));
+#endif
+  return s;
+}
+`;
+const DEPTH_VS = `attribute vec3 aPos; uniform mat4 uVP; uniform mat4 uM; void main() { gl_Position = uVP * uM * vec4(aPos, 1.0); }`;
+const DEPTH_FS = `precision mediump float; void main() { gl_FragColor = vec4(1.0); }`;
 /** One program a material, so no pixel pays for another's: `ground` (with the asphalt), `earth` (the ground at the plainest level), `car`, `water`, `smoke`, `plain`. */
 export const KINDS = ['plain', 'ground', 'earth', 'car', 'water', 'smoke'];
 export const realFs = kind => `#define ${kind.toUpperCase()}
@@ -141,7 +188,7 @@ ${PRECISION}
 uniform vec3 uSun; uniform vec3 uEye; uniform vec3 uSky; uniform vec3 uGround;
 uniform float uLit; uniform float uShine; uniform float uCar; uniform float uShade; uniform float uWet; uniform float uFloor; uniform float uClear;
 varying vec4 vCol; varying float vFog; varying vec3 vNor; varying vec3 vW;
-${NOISE}${SKY}
+${NOISE}${SKY}${SHADED}
 void main() {
   vec3 n = normalize(vNor), col = vCol.rgb, to = uEye - vW;
   float alpha = vCol.a, far = length(to), shade = 1.0;
@@ -169,7 +216,14 @@ void main() {
     rough = 0.35 + 0.65 * noise(q * 0.35 + 40.0);
   }
 #endif
-  vec3 amb = mix(uGround, uSky, n.z * 0.5 + 0.5);
+#if !defined(EARTH) && !defined(SMOKE) && !defined(WATER)
+  float lee = 1.0;
+  if (uShadows > 0.0 && uLit > 0.0) { float s = sunlight(); shade *= s; lee = 0.66 + 0.34 * s; }
+#else
+  const float lee = 1.0;
+#endif
+  // (a shadow loses some of the sky's light too: with a low sun it was all but gone)
+  vec3 amb = mix(uGround, uSky, n.z * 0.5 + 0.5) * lee;
   float sun = max(dot(n, uSun), 0.0) * shade;
   vec3 lit = col * (amb + vec3(0.62) * sun);
 #if !defined(CAR) && !defined(WATER) && !defined(SMOKE)
@@ -191,7 +245,7 @@ void main() {
   vec3 r = reflect(-V, n);
   float fr = 0.09 + 0.75 * pow(1.0 - max(dot(n, V), 0.0), 3.0);
   vec3 env = mix(uGround * 0.7, skyOf(r) * 1.15, smoothstep(-0.08, 0.08, r.z));
-  lit = lit * (1.0 - fr * uCar * 0.5) + env * fr * uCar + uSunCol * pow(max(dot(n, normalize(uSunDir + V)), 0.0), 90.0) * 1.4 * uCar;
+  lit = lit * (1.0 - fr * uCar * 0.5) + env * fr * uCar + uSunCol * pow(max(dot(n, normalize(uSunDir + V)), 0.0), 90.0) * 1.4 * uCar * shade;
 #endif
 #ifdef WATER
   // Four trains of waves, each its own way and speed, and ripples: their slope, softer far away
@@ -270,10 +324,10 @@ void main() {
  */
 export function realistic(R, canvas) {
   const gl = R.gl, two = typeof gl.renderbufferStorageMultisample === 'function';
-  let made, sky, glow, soft, post, square, grain, T = null, look = TIERS[0], light = null, posting = false, F = null, stamp = 0, now = null;
+  let made, sky, depth, S = null, glow, soft, post, square, grain, T = null, look = TIERS[0], light = null, posting = false, F = null, stamp = 0, now = null;
   function setup() {
     made = Object.fromEntries(KINDS.map(k => [k, compile(gl, VS, realFs(k))]));
-    sky = compile(gl, SKY_VS, SKY_FS);
+    sky = compile(gl, SKY_VS, SKY_FS); depth = compile(gl, DEPTH_VS, DEPTH_FS); S = null;
     glow = compile(gl, POST_VS, GLOW_FS); soft = compile(gl, POST_VS, SOFT_FS); post = compile(gl, POST_VS, POST_FS);
     square = gl.createBuffer(); T = null; now = null;
     gl.bindBuffer(gl.ARRAY_BUFFER, square);
@@ -320,6 +374,20 @@ export function realistic(R, canvas) {
     const c = store(gl.RGBA8, gl.COLOR_ATTACHMENT0), d = store(gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT);
     return T = { w, h, f, c, d, full: tex(1), near: [tex(6), tex(6)], wide: [tex(16), tex(16)] };
   }
+  /** The two pictures of the shadows (WebGL 2: only its depth is kept), made once. */
+  function shades() {
+    const one = size => {
+      const t = gl.createTexture(), f = gl.createFramebuffer();
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, size, size, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0);
+      gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
+      return { t, f, size, m: null };
+    };
+    return S = { world: one(SHADE.size), car: one(SHADE.carSize), key: null, at: null, dir: null };
+  }
   /** Points the vertex attribute of a full-screen program at the square and draws it. */
   function fill(p) {
     for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i);
@@ -358,6 +426,10 @@ export function realistic(R, canvas) {
     gl.uniform3fv(u.uEye, F.eye); gl.uniform3fv(u.uSun, F.sun);
     gl.uniform3fv(u.uSky, F.ambient[0]); gl.uniform3fv(u.uGround, F.ambient[1]);
     gl.uniform2fv(u.uFog, F.fog);
+    gl.uniform1f(u.uWind, F.still ? 0 : look.wind); gl.uniform1f(u.uClock, F.time); gl.uniform3fv(u.uPass, F.pass);
+    const on = !!S?.world.m && look.shadows > 0;
+    gl.uniform1f(u.uShadows, on ? 1 : 0); gl.uniform1i(u.uShadeT, 1); gl.uniform1i(u.uCarT, 2);
+    if (on) { gl.uniformMatrix4fv(u.uShadeM, false, S.world.m); gl.uniformMatrix4fv(u.uCarM, false, S.car.m); gl.uniform3fv(u.uShadeTo, S.dir); }
     gl.uniform1f(u.uWet, F.wet); gl.uniform1f(u.uClear, Math.max(0, 1 - F.hide * 2));
     gl.uniform1f(u.uShade, light.clouds ? look.shade * (1 - F.hide) : 0);
     return u;
@@ -369,12 +441,44 @@ export function realistic(R, canvas) {
   const NEAR = 0.98, FAR = 0.99;
   return Object.assign(Object.create(R), {
     setup,
+    /**
+     * Draws the shadows, before `begin`: `world(draw, middle, reach)` what stands round `at`, again only once `at` has
+     * moved SHADE.step m (or the track or the sun changed), and `mine(draw)` the car, every frame.
+     */
+    shadows({ key, at, car, sun, world: around, mine }) {
+      if (!two) return;
+      const s = S || shades(), dir = shadeFrom(sun);
+      gl.useProgram(depth.p);
+      for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i);
+      gl.enableVertexAttribArray(depth.a.aPos);
+      gl.disable(gl.BLEND); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); gl.depthRange(0, 1);
+      const draw = (b, m = null) => {
+        if (!b?.count) return;
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.buf); gl.vertexAttribPointer(depth.a.aPos, 3, gl.FLOAT, false, 28, 0);
+        gl.uniformMatrix4fv(depth.u.uM, false, m || STILL);
+        gl.drawArrays(gl.TRIANGLES, 0, b.count);
+      };
+      const shoot = (p, m, fn) => {
+        p.m = m;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, p.f); gl.viewport(0, 0, p.size, p.size); gl.clear(gl.DEPTH_BUFFER_BIT);
+        gl.uniformMatrix4fv(depth.u.uVP, false, m);
+        fn(draw);
+      };
+      const same = s.key === key && s.dir && s.dir.every((v, i) => v === dir[i]) && Math.hypot(at[0] - s.at[0], at[1] - s.at[1]) < SHADE.step;
+      s.dir = dir;
+      if (!same) { s.key = key; s.at = at; shoot(s.world, shadeView(at, dir, SHADE.reach, SHADE.depth, SHADE.size), d => around(d, at, SHADE.reach * 1.25)); }
+      shoot(s.car, shadeView(car, dir, SHADE.car, 12, SHADE.carSize), mine);
+      gl.disable(gl.POLYGON_OFFSET_FILL); gl.enable(gl.BLEND);
+      now = null;
+    },
+    /** Whether the shadows' picture reaches a circle of the world. */
+    shadowed: (x, y, r) => !!S?.at && Math.hypot(x - S.at[0], y - S.at[1]) < SHADE.reach * 0.9 + r,
     /** Whether this frame goes through the post pass. */
     posting: () => posting,
-    begin({ vp, eye, sun, fog, fogColour, skyTop, ambient, look: want, view, proj, light: L, time, wet = 0, hide = 0, post: wanted = false }) {
+    begin({ vp, eye, sun, fog, fogColour, skyTop, ambient, look: want, view, proj, light: L, time, wet = 0, hide = 0, pass: by = [0, 0, 0], still = false, post: wanted = false }) {
       look = want; light = L; stamp++; now = null;
       const l = Math.hypot(...sun) || 1;
-      F = { vp, eye, sun, fog, fogColour, skyTop, ambient, view, proj, time, wet, hide, dir: sun.map(v => v / l) };
+      F = { vp, eye, sun, fog, fogColour, skyTop, ambient, view, proj, time, wet, hide, pass: by, still, dir: sun.map(v => v / l) };
       // (made before the first turbo asks for them: making them then would be a stutter of its own)
       const off = two && look.bloom > 0 ? targets() : null;
       posting = !!off && wanted;
@@ -382,6 +486,8 @@ export function realistic(R, canvas) {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(...fogColour, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, S?.world.t || grain);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, S?.car.t || grain);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, grain);
       gl.depthRange(0, NEAR);
     },
@@ -449,6 +555,6 @@ export function realistic(R, canvas) {
       });
       gl.enable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
     },
-    dispose() { drop(); R.dispose(); },
+    dispose() { drop(); if (S) for (const p of [S.world, S.car]) { gl.deleteFramebuffer(p.f); gl.deleteTexture(p.t); } R.dispose(); },
   });
 }

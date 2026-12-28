@@ -247,31 +247,37 @@ export function narrowed(filename, after, patch) {
 export const PATHS_FILE = 'tools/e2e/paths.mjs';
 
 /**
- * The games a patch to paths.mjs gives their first entry, or null when it does anything else. Only the
- * plainest case is placed, so nothing is ever tested less: the patch removes no line, and each line it
- * adds is a comment or one whole entry of PATHS on one line (`'mirrors': { intro: [] },`) whose key is
- * written nowhere else in the file. Such an entry reaches that game's page and no other: the scripts
- * read PATHS by game. A changed entry, a shared constant, a key some later code names: the whole file.
+ * The games whose entry a patch to paths.mjs adds or rewrites, or null when it does anything else. Only the
+ * plainest case is placed, so nothing is ever tested less: each line it adds or removes is a comment or one
+ * whole entry of PATHS on one line (`'mirrors': { intro: [] },`) whose key is written nowhere else in the file,
+ * and every key it removes comes back. Such an entry reaches that game's page and no other: the scripts read
+ * PATHS by game. A removed game, a shared constant, a key some later code names: the whole file.
+ * (Rewriting one ran every script too: Farolitos' new screens, 268 jobs, 2026-12-28.)
  */
 export function newPathEntries(after, patch) {
   if (typeof patch !== 'string' || !patch || typeof after !== 'string') return null;
-  const own = owners(after), rows = scan(after);
-  if (!own || !rows) return null;
-  const { removed, added } = touched(patch);
-  if (removed.length || !added.length) return null;
-  const lines = after.split('\n'), keys = new Set();
-  for (const i of added) {
-    const line = lines[i] ?? '';
-    if (BLANK.test(line)) continue;
-    const m = line.match(/^\s*(?:'([a-z0-9-]+)'|([a-z][a-z0-9]*)): \{.*\},\s*$/);
-    if (!m || !own[i] || own[i].decl !== 'PATHS' || rows[i].depth !== 1 || rows[i + 1]?.depth !== 1) return null;
-    const k = m[1] || m[2];
-    const quoted = after.split(`'${k}'`).length - 1 + after.split(`"${k}"`).length - 1 + after.split('`' + k + '`').length - 1;
-    if (quoted !== (m[1] ? 1 : 0) || new RegExp(`PATHS\\.${k}\\b`).test(after)) return null;
-    if (!m[1] && lines.filter((l, j) => rows[j].depth === 1 && new RegExp(`^\\s*${k}:`).test(l)).length !== 1) return null;
-    keys.add(k);
-  }
-  return keys.size ? [...keys].sort() : null;
+  const old = before(after, patch), { removed, added } = touched(patch);
+  if (old == null || !added.length) return null;
+  /** The keys of the entries on those lines of a version of the file, or null if a line is anything else. */
+  const keysOn = (text, touchedLines) => {
+    const own = owners(text), rows = scan(text), lines = text.split('\n'), keys = new Set();
+    if (!own || !rows) return null;
+    for (const i of touchedLines) {
+      const line = lines[i] ?? '';
+      if (BLANK.test(line)) continue;
+      const m = line.match(/^\s*(?:'([a-z0-9-]+)'|([a-z][a-z0-9]*)): \{.*\},\s*$/);
+      if (!m || !own[i] || own[i].decl !== 'PATHS' || rows[i].depth !== 1 || rows[i + 1]?.depth !== 1) return null;
+      const k = m[1] || m[2];
+      const quoted = text.split(`'${k}'`).length - 1 + text.split(`"${k}"`).length - 1 + text.split('`' + k + '`').length - 1;
+      if (quoted !== (m[1] ? 1 : 0) || new RegExp(`PATHS\\.${k}\\b`).test(text)) return null;
+      if (!m[1] && lines.filter((l, n) => rows[n].depth === 1 && new RegExp(`^\\s*${k}:`).test(l)).length !== 1) return null;
+      keys.add(k);
+    }
+    return keys;
+  };
+  const now = keysOn(after, added), was = keysOn(old, removed);
+  if (!now || !was || !now.size || [...was].some(k => !now.has(k))) return null;
+  return [...now].sort();
 }
 
 /**

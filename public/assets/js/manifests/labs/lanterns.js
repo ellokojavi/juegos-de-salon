@@ -9,9 +9,9 @@ export default {
     "pt": "Lanternas"
   },
   "tagline": {
-    "es": "Equilibra los farolitos y enciende el pueblo antes de que se acabe la vela.",
-    "en": "Balance the lanterns and light up the village before the candle runs out.",
-    "pt": "Equilibre as lanternas e ilumine a vila antes que a vela acabe."
+    "es": "Equilibra los farolitos y enciende el pueblo.",
+    "en": "Balance the lanterns and light up the village.",
+    "pt": "Equilibre as lanternas e ilumine a vila."
   },
   "keywords": {
     "es": [
@@ -40,7 +40,7 @@ export default {
     "min": 1,
     "max": 2
   },
-  "duration": "5–8",
+  "duration": "2–4",
   "tipos": [
     "logic"
   ],

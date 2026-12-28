@@ -66,11 +66,23 @@ export function rgb(hex, k = 1) {
  */
 export class Mesh {
   /** `lift`: metres added to every z from now on (a prop stands on the ground's height: its own z stay from 0). */
-  constructor() { this.p = []; this.c = []; this.lift = 0; }
+  constructor() { this.p = []; this.c = []; this.lift = 0; this.round = 0; this.sway = null; this.n = null; this.w = null; }
+  /**
+   * For the realistic light (realism.js), nothing without it: `round` (0 to 1) turns the light on a cone, a blob or a
+   * rounded box round its sides instead of flat on each face; `sway` ({ z0, h, k }) lets what is added now move in the
+   * wind, `k` at `h` m over `z0` and nothing at its foot. A vertex carries its sway as its normal's length, 1 to 2.
+   */
+  soft(a, b, c, col, na, nb, nc) {
+    const t = this.p.length / 9;
+    this.tri(a, b, c, col);
+    if (this.round) (this.n ||= new Map()).set(t, [na, nb, nc, this.round]);
+    return this;
+  }
   get count() { return this.p.length / 9; }
   tri(a, b, c, col) {
     const l = this.lift;
     this.p.push(a[0], a[1], a[2] + l, b[0], b[1], b[2] + l, c[0], c[1], c[2] + l);
+    if (this.sway) (this.w ||= new Map()).set(this.c.length, { ...this.sway, z0: this.sway.z0 + l });
     this.c.push(col);
     return this;
   }
@@ -92,7 +104,8 @@ export class Mesh {
       const a0 = twist + i / n * Math.PI * 2, a1 = twist + (i + 1) / n * Math.PI * 2;
       const b0 = [x + Math.cos(a0) * r0, y + Math.sin(a0) * r0, z0], b1 = [x + Math.cos(a1) * r0, y + Math.sin(a1) * r0, z0];
       const t0 = [x + Math.cos(a0) * r1, y + Math.sin(a0) * r1, z1], t1 = [x + Math.cos(a1) * r1, y + Math.sin(a1) * r1, z1];
-      if (r1 > 0) this.quad(b0, b1, t1, t0, col); else this.tri(b0, b1, t0, col);
+      const k = Math.hypot(z1 - z0, r0 - r1) || 1, side = a => [Math.cos(a) * (z1 - z0) / k, Math.sin(a) * (z1 - z0) / k, (r0 - r1) / k], n0 = side(a0), n1 = side(a1);
+      if (r1 > 0) this.soft(b0, b1, t1, col, n0, n1, n1).soft(b0, t1, t0, col, n0, n1, n0); else this.soft(b0, b1, t0, col, n0, n1, side((a0 + a1) / 2));
       if (lid && r1 > 0) this.tri([x, y, z1], t0, t1, col);
     }
     return this;
@@ -103,8 +116,43 @@ export class Mesh {
     const top = [x, y, z + hz], bot = [x, y, z];
     for (let i = 0; i < n; i++) {
       const a = ring[i], b = ring[(i + 1) % n];
-      this.tri(a, b, top, col);
-      this.tri(b, a, bot, col);
+      const out = q => { const dx = (q[0] - x) / r, dy = (q[1] - y) / r, l = Math.hypot(dx, dy, 0.25); return [dx / l, dy / l, 0.25 / l]; };
+      this.soft(a, b, top, col, out(a), out(b), [0, 0, 1]);
+      this.soft(b, a, bot, col, out(b), out(a), [0, 0, -1]);
+    }
+    return this;
+  }
+  /** A box with its upright edges and its top rounded off, `n` sides: a head, a body, an arm (props3d.js, the people). */
+  pill(x, y, z, hx, hy, hz, h, cols, n = 8) {
+    const [top, side] = Array.isArray(cols[0]) ? cols : [cols, cols], c = Math.cos(h), s = Math.sin(h), cap = Math.min(hz * 0.6, Math.min(hx, hy) * 0.7);
+    // (a squared circle: fuller than an ellipse, so it takes about the box's room)
+    const at = (i, k, u) => { const a = (i + 0.5) / n * Math.PI * 2, C = Math.cos(a), S = Math.sin(a), q = (C ** 4 + S ** 4) ** -0.25 * 0.96 * k; const a1 = C * q * hx, b1 = S * q * hy; return [x + c * a1 - s * b1, y + s * a1 + c * b1, z + u]; };
+    const nor = (i, up) => { const a = (i + 0.5) / n * Math.PI * 2, nx = Math.cos(a) / hx, ny = Math.sin(a) / hy, l = Math.hypot(nx, ny) || 1, f = Math.sqrt(1 - up * up); return [(c * nx - s * ny) / l * f, (s * nx + c * ny) / l * f, up]; };
+    for (let i = 0; i < n; i++) {
+      const j = i + 1, a = at(i, 1, -hz), b = at(j, 1, -hz), d = at(i, 1, hz - cap), e = at(j, 1, hz - cap), f = at(i, 0.62, hz), g = at(j, 0.62, hz);
+      this.soft(a, b, e, side, nor(i, 0), nor(j, 0), nor(j, 0)).soft(a, e, d, side, nor(i, 0), nor(j, 0), nor(i, 0));
+      this.soft(d, e, g, top, nor(i, 0.35), nor(j, 0.35), nor(j, 0.9)).soft(d, g, f, top, nor(i, 0.35), nor(j, 0.9), nor(i, 0.9));
+      this.soft(f, g, [x, y, z + hz], top, nor(i, 0.9), nor(j, 0.9), [0, 0, 1]);
+    }
+    return this;
+  }
+  /** Rounds the light over the whole mesh: at each corner, the faces that meet there under `crease` degrees share it (a car's panels, not its edges). */
+  weld(crease = 40, k = 1) {
+    const P = this.p, T = P.length / 9, F = [], at = new Map(), lim = Math.cos(crease * Math.PI / 180), key = o => `${Math.round(P[o] * 500)},${Math.round(P[o + 1] * 500)},${Math.round(P[o + 2] * 500)}`;
+    for (let t = 0; t < T; t++) {
+      const o = t * 9, u = [0, 1, 2].map(i => P[o + 3 + i] - P[o + i]), v = [0, 1, 2].map(i => P[o + 6 + i] - P[o + i]);
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n);
+      F.push({ n, l, d: l ? n.map(q => q / l) : [0, 0, 1] });
+      for (let c = 0; c < 3; c++) { const q = key(o + c * 3); (at.get(q) || at.set(q, []).get(q)).push(t); }
+    }
+    this.n ||= new Map();
+    for (let t = 0; t < T; t++) {
+      const d = F[t].d;
+      this.n.set(t, [...[0, 1, 2].map(c => {
+        const s = [0, 0, 0];
+        for (const q of at.get(key(t * 9 + c * 3))) if (F[q].d[0] * d[0] + F[q].d[1] * d[1] + F[q].d[2] * d[2] > lim) for (let i = 0; i < 3; i++) s[i] += F[q].n[i];
+        const l = Math.hypot(...s); return l ? s.map(q => q / l) : d;
+      }), k]);
     }
     return this;
   }
@@ -118,10 +166,17 @@ export class Mesh {
       let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
       const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
       // One colour a face, or one per corner ([c0, c1, c2]: a puff that fades to its rim)
-      const each = Array.isArray(this.c[t][0]);
+      const each = Array.isArray(this.c[t][0]), round = this.n?.get(t), sway = this.w?.get(t);
       for (let k = 0; k < 3; k++) {
         const v = t * 3 + k, col = each ? this.c[t][k] : this.c[t];
-        f.set([P[o + k * 3], P[o + k * 3 + 1], P[o + k * 3 + 2], nx, ny, nz], v * 7);
+        let ax = nx, ay = ny, az = nz;
+        if (round) {
+          const q = round[k], m = round[3];
+          ax = nx * (1 - m) + q[0] * m; ay = ny * (1 - m) + q[1] * m; az = nz * (1 - m) + q[2] * m;
+          const s = Math.hypot(ax, ay, az) || 1; ax /= s; ay /= s; az /= s;
+        }
+        if (sway) { const w = 1 + sway.k * Math.min(1, Math.max(0, (P[o + k * 3 + 2] - sway.z0) / sway.h)) ** 1.5; ax *= w; ay *= w; az *= w; }
+        f.set([P[o + k * 3], P[o + k * 3 + 1], P[o + k * 3 + 2], ax, ay, az], v * 7);
         u.set([col[0] * 255, col[1] * 255, col[2] * 255, (col[3] ?? 1) * 255], v * 28 + 24);
       }
     }

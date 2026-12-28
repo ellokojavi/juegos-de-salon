@@ -2,13 +2,12 @@
  * Farolitos: the drawing and its physics, on a canvas (the board and the cover's stage). It knows how a chandelier
  * hangs, tips and falls, and how the village lights up; what may be hung, what it costs and who plays is game.js.
  *
- * The view it draws: { root, tiles, marks, limit, top, duel, turn, wind, quarters }. A tile is the lantern itself, shared
+ * The view it draws: { root, tiles, marks, limit, duel, turn, quarters, more }. A tile is the lantern itself, shared
  * with the game: { v, kind, hidden, hang, i, slot, owner } and, kept here, where it is drawn (x, y, hx, hy, dx, dy).
  */
 import { beamsOf, hangsOf, torque, side, veiled, HAND } from './engine.js';
 
 const P = 46, GAP = 9, LEAD = 16;             // a lantern's side, the wire between two, the wire over the first
-const DOTS = 9;                               // the most difference the dots tell
 const TRAY_ROW = 58, SPRITE = 76, SHARP = 3;
 const COLORS = { // the paper, light and dark, and its ink: to hang, already hung, and the duel's two sides
   free: ['#ffc46b', '#e8772e', '#3d1600'], fixed: ['#ff8a7a', '#c22a3c', '#fff3e6'], a: ['#ff9ab8', '#c92a68', '#ffffff'], b: ['#a5e8d6', '#2a8f8a', '#03302c'],
@@ -50,12 +49,12 @@ function lantern(kind, text, v, lit) {
 }
 
 /* ---------------- The night behind ---------------- */
-/** Five quarters of three houses; `lit[q]` (0 to 1) is how lit quarter q is. */
+/** Three quarters of five houses; `lit[q]` (0 to 1) is how lit quarter q is. */
 function village(c, w, base, lit, t, k) {
   for (let i = 0; i < 15; i++) {
-    const q = Math.floor(i / 3), on = lit[q], cell = w / 15, x = i * cell + 1.5, r = (i * 7919 % 13) / 13, bw = cell - 3;
+    const q = Math.floor(i / 5), on = lit[q], cell = w / 15, x = i * cell + 1.5, r = (i * 7919 % 13) / 13, bw = cell - 3;
     const h = (20 + r * 18 + (i % 3 === 1 ? 10 : 0)) * k, y = base - h, glow = w * 0.17;
-    if (on > 0.02 && i % 3 === 1) {
+    if (on > 0.02 && i % 5 % 2) {
       const g = c.createRadialGradient(x + bw / 2, base - 16, 2, x + bw / 2, base - 16, glow);
       g.addColorStop(0, `rgba(255,186,92,${0.42 * on})`); g.addColorStop(1, 'rgba(255,186,92,0)');
       c.fillStyle = g; c.fillRect(x + bw / 2 - glow, base - 16 - glow, glow * 2, glow * 2);
@@ -64,7 +63,7 @@ function village(c, w, base, lit, t, k) {
     c.fillStyle = `rgb(${lerp(13, 122, on)},${lerp(17, 48, on)},${lerp(40, 50, on)})`;
     c.beginPath(); c.moveTo(x - 2.5, y); c.lineTo(x + bw / 2, y - (9 + r * 7) * k); c.lineTo(x + bw + 2.5, y); c.fill();
     for (let n = 0; n < 4; n++) { // its windows come on one after another
-      const light = clamp(on * 2.2 - ((i % 3) * 0.35 + n * 0.12), 0, 1), wx = x + bw * (n % 2 ? 0.58 : 0.18), wy = y + (6 + (n >> 1) * 11) * k;
+      const light = clamp(on * 2.2 - ((i % 5) * 0.2 + n * 0.12), 0, 1), wx = x + bw * (n % 2 ? 0.58 : 0.18), wy = y + (6 + (n >> 1) * 11) * k;
       if (wy + 6 * k > base) continue;
       c.fillStyle = light ? `rgba(255,${205 + 20 * Math.sin(t * 2 + i + n)},130,${0.25 + 0.75 * light})` : '#0a1026';
       c.fillRect(wx, wy, bw * 0.24, 6 * k);
@@ -92,34 +91,26 @@ function night(c, w, h, floor, lit, t, k) {
   }
   c.globalAlpha = 1;
 }
-function gusts(c, w, h, t) {
-  c.lineCap = 'round';
-  for (let i = 0; i < 16; i++) {
-    const x = (t * (190 + i % 5 * 60) + i * 131) % (w + 160) - 80, y = h * 0.06 + (i * 71 % 100) / 100 * h * 0.6 + Math.sin(t * 2 + i) * 7;
-    if (i % 3) { c.strokeStyle = 'rgba(214,228,255,.22)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 22, y - 5, x + 46, y); c.stroke(); }
-    else { c.save(); c.translate(x, y); c.rotate(t * 4 + i); c.fillStyle = '#d98a4a'; c.beginPath(); c.ellipse(0, 0, 5, 2.4, 0, 0, 7); c.fill(); c.restore(); }
-  }
-}
 
 /* ---------------- The scene ---------------- */
-/** `quiet`: reduced motion, with no wind, sparks or turning. `demo`: the cover's stage, with no tray. */
-export function createScene(cv, { quiet = false, demo = false } = {}) {
+/** `quiet`: reduced motion, with no breeze, sparks or turning. `demo`: a small stage with no tray; `sums`: with its weights told. */
+export function createScene(cv, { quiet = false, demo = false, sums = !demo } = {}) {
   const ctx = cv.getContext('2d');
   let S = null, W = 0, H = 0, dpr = 1, now = 0, last = 0;
   let floor = 0, trayH = 0, k = 1, ox = 0, oy = 0, aim = [1, 0, 0]; // `aim`: the scale and place it eases to, as strings grow
   let bits = [], notes = [], sky = [], fallen = null, enter = null, leave = null, spin = 0;
-  const lit = [0, 0, 0, 0, 0];
-  const drag = { tile: null, x: 0, y: 0, vx: 0, over: null };
+  const lit = [0, 0, 0];
+  const drag = { tile: null, x: 0, y: 0, vx: 0, over: null, hand: false };
   let chosen = null;
 
   const childWire = () => (S.marks ? 60 : 40);
-  const limitOf = bm => S.limit + (bm === S.root ? S.top || 0 : 0);
   /** The rows a beam needs: a string that fills from the top (`stack`) takes only what it has and one more. */
   const rows = () => Math.max(2, ...hangsOf(S.root).filter(x => x.stack).map(x => Math.min(x.items.length, x.items.filter(Boolean).length + 1)));
   /** How wide and tall each beam hangs, so that no two strings touch. */
   function measure(bm) {
     for (const x of bm.hangs) if (x.child) measure(x.child);
-    const ext = x => Math.max(P / 2, x.child ? Math.max(x.child.l, x.child.r) : 0);
+    // Where weights hide, a low beam also needs room for its «4 más» beside its neighbour's
+    const ext = x => Math.max(P / 2, x.child ? Math.max(x.child.l, x.child.r, S.secret ? 74 : 0) : 0);
     let u = 24;
     bm.hangs.forEach((x, i) => { const n = bm.hangs[i + 1]; if (n) u = Math.max(u, (ext(x) + ext(n) + 12) / (n.pos - x.pos)); });
     bm.u = u; bm.l = Math.max(...bm.hangs.map(x => -x.pos * u + ext(x))); bm.r = Math.max(...bm.hangs.map(x => x.pos * u + ext(x)));
@@ -131,9 +122,8 @@ export function createScene(cv, { quiet = false, demo = false } = {}) {
     trayH = demo ? 6 : trays * TRAY_ROW + 14; floor = H - trayH;
     measure(S.root);
     // Over the top beam, room for its sums, which grow with it
-    const over = demo ? 0 : S.marks ? 58 : 36, base = demo ? 14 : 10;
-    // The wind swings it: it needs more room at the sides
-    const size = Math.min(1.5, (W - (S.wind ? 72 : 24)) / (S.root.l + S.root.r), (floor - base - (demo ? 14 : 4)) / (S.root.h + over));
+    const over = !sums ? 0 : S.marks ? 58 : 36, base = demo ? 14 : 10;
+    const size = Math.min(1.5, (W - 24) / (S.root.l + S.root.r), (floor - base - (demo ? 14 : 4)) / (S.root.h + over));
     aim = [size, W / 2 + (S.root.l - S.root.r) / 2 * size, base + over * size + clamp((floor - base - (S.root.h + over) * size) / 2.4, 0, 90)];
     if (at || quiet) [k, ox, oy] = aim;
     S.tiles.forEach((t, i) => {
@@ -144,14 +134,14 @@ export function createScene(cv, { quiet = false, demo = false } = {}) {
   }
   /** Takes the canvas's size on the page. */
   function fit() {
-    const r = cv.getBoundingClientRect();
-    if (!r.width) return;
-    W = r.width; H = r.height; dpr = Math.min(3, globalThis.devicePixelRatio || 1);
+    // Its laid-out size, not the drawn one: a card or a screen may still be growing as it opens
+    if (!cv.clientWidth) return;
+    W = cv.clientWidth; H = cv.clientHeight; dpr = Math.min(3, globalThis.devicePixelRatio || 1);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     layout(true);
   }
   function set(view, { fresh = true } = {}) {
-    S = view; fallen = null; leave = null; spin = 0; chosen = null; drag.tile = null; bits = bits.filter(q => q.fly); notes = [];
+    S = view; S.secret ??= S.root.hangs.some(veiled); fallen = null; leave = null; spin = 0; chosen = null; drag.tile = null; bits = bits.filter(q => q.fly); notes = [];
     if (fresh) enter = now;
     for (const bm of beamsOf(S.root)) Object.assign(bm, { a: 0, va: 0, on: 0 });
     for (const hg of hangsOf(S.root)) Object.assign(hg, { s: 0, vs: 0, lx: null, lv: 0, ax: 0, ay: 0 });
@@ -194,17 +184,12 @@ export function createScene(cv, { quiet = false, demo = false } = {}) {
     const [x, y] = screen(bm.x, bm.y);
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 60 + Math.random() * 160; bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, age: 0, life: 0.9, color: [SPARK, '#ff8a7a', '#ffc46b', CREAM][i % 4], r: 2 + Math.random() * 2.5 }); }
   }
-  /** The lanterns of an even beam go out in light. */
-  function release(bm) {
-    burst(bm, 26);
-    for (const hg of bm.hangs) hg.items.forEach((t, i) => { if (t && !quiet) { const [x, y] = placeOf(hg, i); bits.push({ x, y, vx: 0, vy: -50, age: 0, life: 0.5, tile: t }); } });
-  }
   /** From every lantern, sparks to a quarter of the village. */
   function kindle(q) {
     if (quiet) return;
     for (const hg of hangsOf(S.root)) hg.items.forEach((t, i) => {
       const [x0, y0] = placeOf(hg, i);
-      for (let n = 0; n < 5; n++) { const x1 = W * (q + 0.2 + Math.random() * 0.6) / 5; bits.push({ x: x0, y: y0, age: 0, wait: 0.5 + Math.random() * 0.7, life: 1, color: SPARK, r: 2.4, fly: [x0, y0, (x0 + x1) / 2 + (Math.random() - 0.5) * 160, y0 - 60 * Math.random(), x1, floor - 14] }); }
+      for (let n = 0; n < 5; n++) { const x1 = W * (q + 0.2 + Math.random() * 0.6) / 3; bits.push({ x: x0, y: y0, age: 0, wait: 0.5 + Math.random() * 0.7, life: 1, color: SPARK, r: 2.4, fly: [x0, y0, (x0 + x1) / 2 + (Math.random() - 0.5) * 160, y0 - 60 * Math.random(), x1, floor - 14] }); }
     });
   }
   /** Everything drops. */
@@ -221,7 +206,6 @@ export function createScene(cv, { quiet = false, demo = false } = {}) {
     for (let i = 0; i < 26; i++) sky.push({ x: W * (0.04 + 0.92 * Math.random()), y: floor + 20 + Math.random() * 60, v: 95 + Math.random() * 95, size: 0.28 + Math.random() * 0.5, wait: Math.random() * 2.2, p: Math.random() * 6, v9: 1 + i % 9, kind: ['free', 'fixed', 'free', 'a'][i % 4] });
   }
   const say = (text, { x = W / 2, y = floor - 18, color = '#ffffff' } = {}) => { notes = notes.filter(q => Math.abs(q.y - y) > 20); notes.push({ text, x, y, color, age: 0 }); };
-  const sayAt = (bm, text) => { const [x, y] = screen(bm.x, bm.y); say(text, { x, y: y - 26, color: '#ffd23f' }); };
 
   /* ---- physics: beams tip like springs, strings swing like pendulums ---- */
   function pose(bm, x, y, depth = 0) {
@@ -238,15 +222,15 @@ export function createScene(cv, { quiet = false, demo = false } = {}) {
     const ease = Math.min(1, dt * 6);
     k += (aim[0] - k) * ease; ox += (aim[1] - ox) * ease; oy += (aim[2] - oy) * ease;
     for (const bm of beamsOf(S.root)) {
-      const d = torque(bm), goal = S.limit ? clamp(d / limitOf(bm) * 0.24, -0.36, 0.36) : clamp(d * 0.026, -0.25, 0.25);
+      const d = torque(bm), goal = S.limit ? clamp(d / S.limit * 0.24, -0.36, 0.36) : clamp(d * 0.026, -0.25, 0.25);
       if (quiet) { bm.a = goal; bm.va = 0; } else { bm.va += ((goal - bm.a) * 58 - bm.va * 5.2) * dt; bm.a += bm.va * dt; }
       bm.on += ((bm.even ? 1 : 0) - bm.on) * Math.min(1, dt * 9);
     }
     pose(S.root, 0, 0);
     if (!quiet) for (const hg of hangsOf(S.root)) {
       const v = hg.lx == null ? 0 : (hg.ax - hg.lx) / dt;
-      const breeze = Math.sin(now * 1.1 + hg.pos * 2 + hg.ax * 0.01) * 0.36, gust = S.wind ? 1.8 + 2.2 * Math.sin(now * 0.9) + 0.9 * Math.sin(now * 4.3 + hg.ax * 0.03) : 0;
-      hg.vs += (-hg.s * 26 - hg.vs * 2.1 + breeze + gust) * dt - clamp((v - hg.lv) * 0.0035, -0.4, 0.4);
+      const breeze = Math.sin(now * 1.1 + hg.pos * 2 + hg.ax * 0.01) * 0.36;
+      hg.vs += (-hg.s * 26 - hg.vs * 2.1 + breeze) * dt - clamp((v - hg.lv) * 0.0035, -0.4, 0.4);
       hg.s = clamp(hg.s + hg.vs * dt, -0.5, 0.5); hg.lx = hg.ax; hg.lv = v;
       for (const t of hg.items) if (t) { const e = Math.exp(-dt * 14); t.dx = (t.dx || 0) * e; t.dy = (t.dy || 0) * e; }
     } else for (const hg of hangsOf(S.root)) for (const t of hg.items) if (t) t.dx = t.dy = 0;
@@ -256,7 +240,7 @@ export function createScene(cv, { quiet = false, demo = false } = {}) {
       if (q.fly) {
         const e = clamp((q.age - q.wait) / q.life, 0, 1), z = e * e * (3 - 2 * e), f = q.fly;
         q.x = (1 - z) ** 2 * f[0] + 2 * z * (1 - z) * f[2] + z * z * f[4]; q.y = (1 - z) ** 2 * f[1] + 2 * z * (1 - z) * f[3] + z * z * f[5];
-      } else { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += (q.tile ? -40 : 320) * dt; }
+      } else { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 320 * dt; }
     }
     bits = bits.filter(q => q.age < q.life + (q.wait || 0));
     for (const q of notes) q.age += dt;
@@ -282,7 +266,7 @@ export function createScene(cv, { quiet = false, demo = false } = {}) {
     c.save(); c.rotate(bm.a);
     c.save(); c.scale(Math.max(0.03, Math.abs(Math.cos(bm.yaw || 0))), 1);
     if (on) { c.shadowColor = '#ffb84a'; c.shadowBlur = 14; }
-    c.lineCap = 'round'; c.strokeStyle = on ? SPARK : heat(S.limit ? Math.abs(torque(bm)) / limitOf(bm) : 0); c.lineWidth = 6;
+    c.lineCap = 'round'; c.strokeStyle = on ? SPARK : heat(S.limit ? Math.abs(torque(bm)) / S.limit : 0); c.lineWidth = 6;
     c.beginPath(); c.moveTo(x0, 0); c.lineTo(x1, 0); c.stroke(); c.shadowBlur = 0;
     c.strokeStyle = 'rgba(60,30,10,.55)'; c.lineWidth = 1.5;
     for (let x = x0 + 10; x < x1; x += 18) { c.beginPath(); c.moveTo(x, -3); c.lineTo(x, 3); c.stroke(); }
@@ -300,7 +284,7 @@ export function createScene(cv, { quiet = false, demo = false } = {}) {
       const d = hg.child ? LEAD + n * (P + GAP) + childWire() - 16 : LEAD + shown * (P + GAP) - GAP - P / 2;
       c.strokeStyle = WIRE; c.lineWidth = 1.6; c.beginPath(); c.moveTo(hg.ax, hg.ay); c.lineTo(hg.ax + Math.sin(hg.s) * d, hg.ay + Math.cos(hg.s) * d); c.stroke();
       if (hg.child) drawBranch(hg.child);
-      const shaky = !quiet && S.limit && Math.abs(torque(bm)) / limitOf(bm) > 0.75;
+      const shaky = !quiet && S.limit && Math.abs(torque(bm)) / S.limit > 0.75;
       for (let i = 0; i < shown; i++) {
         const t = hg.items[i], p = spot(hg, i);
         if (!t || drag.tile === t) {
@@ -319,16 +303,12 @@ export function createScene(cv, { quiet = false, demo = false } = {}) {
   function drawSums() {
     const c = ctx;
     for (const bm of beamsOf(S.root)) for (const sg of [-1, 1]) {
-      const hides = q => bm.hangs.some(x => Math.sign(x.pos) === q && veiled(x)), text = hides(sg) ? '?' : side(bm, sg);
-      const y = bm.y - (S.marks ? 34 + Math.abs(Math.sin(bm.a)) * 34 : 21), dots = hides(-1) || hides(1) ? Math.min(DOTS, Math.abs(torque(bm))) : 0;
-      // A side that hides its weight: between the two, a dot for each 1 of difference (five and the rest), so it can be worked out
-      if (dots && sg === -1) {
-        c.fillStyle = '#0a1028'; const wide = dots * 6 + (dots > 5 ? 4 : 0); box(c, bm.x - wide / 2 - 7, y - 12, wide + 14, 24, 6); c.fill(); c.fillStyle = '#ffd23f';
-        for (let i = 0; i < dots; i++) { c.beginPath(); c.arc(bm.x - wide / 2 + 3 + i * 6 + (i > 4 ? 4 : 0), y, 2.3, 0, 7); c.fill(); }
-      }
-      const x = bm.x + sg * (dots ? dots * 3 + 21 : 23);
+      const hides = q => bm.hangs.some(x => Math.sign(x.pos) === q && veiled(x)), d = torque(bm);
+      // Where a side hides its weight, the heavier one says how much more it weighs, in words, so it can be worked out
+      const text = d && Math.sign(d) === sg && (hides(-1) || hides(1)) ? S.more(Math.abs(d)) : hides(sg) ? '?' : String(side(bm, sg));
       c.font = font(16); const w = Math.max(32, c.measureText(text).width + 16);
-      c.fillStyle = bm.even ? SPARK : 'rgba(10,16,40,.6)'; box(c, x - w / 2, y - 12, w, 24, 12); c.fill(); label(c, text, x, y, 16, bm.even ? '#402000' : '#ffe9c4');
+      const x = clamp(bm.x + sg * (w / 2 + 7), (4 - ox) / k + w / 2, (W - 4 - ox) / k - w / 2), y = bm.y - (S.marks ? 34 + Math.abs(Math.sin(bm.a)) * 34 : 21);
+      c.fillStyle = bm.even ? SPARK : 'rgba(10,16,40,.75)'; box(c, x - w / 2, y - 12, w, 24, 12); c.fill(); label(c, text, x, y, 16, bm.even ? '#402000' : '#ffe9c4');
     }
   }
   const lift = () => {
@@ -351,7 +331,6 @@ export function createScene(cv, { quiet = false, demo = false } = {}) {
     const c = ctx, up = lift();
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
     night(c, W, H, floor, lit, quiet ? 1 : now, demo ? 0.62 : 1);
-    if (S.wind && !quiet) gusts(c, W, H, now);
     for (const q of sky) if (q.wait < 0) put({ kind: q.kind, v: q.v9 }, q.x, q.y, q.size, Math.sin(now + q.p) * 0.08, true, 0.92, true);
     if (fallen) for (const q of fallen) {
       if (q.tile) { put(q.tile, q.x, q.y, k, q.rot); continue; }
@@ -360,13 +339,12 @@ export function createScene(cv, { quiet = false, demo = false } = {}) {
       c.save(); c.translate(ox, oy + up); c.scale(k, k);
       c.strokeStyle = WIRE; c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, -oy / k - 1600); c.lineTo(0, 0); c.stroke();
       drawBranch(S.root);
-      if (!spin && !demo) drawSums();
+      if (!spin && sums) drawSums();
       c.restore();
     }
     if (!demo) drawTray();
     else for (const t of S.tiles) if (!t.hang && t.y < H + 30) put(t, t.x, t.y, k);
     for (const q of bits) {
-      if (q.tile) { put(q.tile, q.x, q.y, k * (1 + q.age), 0, true, clamp(1 - q.age * 2, 0, 1)); continue; }
       c.globalAlpha = q.fly ? (q.age < q.wait ? 0 : 0.95) : clamp(1 - q.age / q.life, 0, 1); c.fillStyle = q.color; c.beginPath(); c.arc(q.x, q.y, q.r, 0, 7); c.fill(); c.globalAlpha = 1;
     }
     for (const q of notes) {
@@ -376,6 +354,7 @@ export function createScene(cv, { quiet = false, demo = false } = {}) {
       c.fillStyle = 'rgba(17,9,30,.9)'; box(c, x - w / 2, y - 16, w, 32, 16); c.fill(); label(c, q.text, x, y, size, q.color); c.restore();
     }
     if (drag.tile) put(drag.tile, drag.x, drag.y, 1.14, clamp(drag.vx * 0.02, -0.35, 0.35));
+    if (drag.hand) { c.font = '38px "Apple Color Emoji", "Noto Color Emoji", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top'; c.fillStyle = '#000'; c.fillText('👆', drag.x + 6, drag.y + 8); }
   }
   /** One frame at `ms`: a phone that stalls takes at most 50 ms of physics. */
   function frame(ms) {
@@ -388,7 +367,7 @@ export function createScene(cv, { quiet = false, demo = false } = {}) {
   }
 
   return {
-    fit, set, layout, frame, drag, tileAt, placeAt, placeOf, hung, unhung, burst, release, kindle, fall, rise, say, sayAt,
+    fit, set, layout, frame, drag, tileAt, placeAt, placeOf, hung, unhung, burst, kindle, fall, rise, say,
     choose: t => { chosen = t; }, chosen: () => chosen,
     spin: () => { spin = now || 0.001; }, leave: () => { leave = now; },
     /** Quarters already lit show lit, with no wait (a night resumed). */
