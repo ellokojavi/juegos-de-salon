@@ -322,9 +322,6 @@ html:has(#app.bj-shake), html:has(#app.bj-shake) body { overflow-x: clip; }
 /* The setup's coin options carry the table's chip (DESIGN.md rule 9): 🪙 drew as a grey moon on iPhone */
 .seg-chip { display: inline-flex; width: 1.15em; height: 1.15em; margin-right: var(--s-4); vertical-align: -0.2em; }
 .seg-chip svg { width: 100%; height: 100%; }
-/* The signed-in player's name as a block, with «Cambiar» to type another (flag blackjack-felt) */
-.bj-felt .signed-name { padding: var(--s-10) 0; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.name-change { position: relative; min-height: 44px; padding: 0 var(--s-4); font: inherit; font-weight: 800; color: var(--yellow); background: none; border: 0; text-decoration: underline; cursor: pointer; }
 /* A table that does not move (flag blackjack-felt): from the bet on, the rows are there at their full height and empty,
    the first card sits a little left of the middle and the next ones land to its right, the way a dealer places them;
    nothing already on the felt moves when another lands. Off the table, things fade. */

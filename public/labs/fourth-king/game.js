@@ -8,6 +8,7 @@ import { $, $$, el, vibrate, sparkles, keepAwake, confetti } from '../../assets/
 import { getLang, coverLangToggle, applyStatic } from '../../assets/js/i18n.js';
 import { SFX, soundToggle, initSound } from '../../assets/js/sound.js';
 import { createSessionStore, createNameStore } from '../../assets/js/session.js';
+import { signedName } from '../../assets/js/signed-name.js';
 import { showHandoff, passBlock } from '../../assets/js/handoff.js';
 import { trackStart, trackVisit, trackFinish } from '../../assets/js/transport/stats.js';
 import { GAME_ID, DEFAULT_CONFIG, RANKS, MIN_PLAYERS, MAX_PLAYERS, SORBOS, CARD_RULES, LOCALES } from './rules.js';
@@ -93,7 +94,7 @@ function enterSetup() {
   const remembered = loadPlayers();
   draft = (remembered && remembered.length >= MIN_PLAYERS)
     ? remembered.map(p => ({ ...p }))
-    : Array.from({ length: DEFAULT_CONFIG.players }, () => ({ name: '', gender: DEFAULT_CONFIG.gender }));
+    : Array.from({ length: DEFAULT_CONFIG.players }, (_, i) => ({ name: i ? '' : signedName(), gender: DEFAULT_CONFIG.gender }));
   renderPlayersForm();
   showScreen('screen-setup');
 }

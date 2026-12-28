@@ -310,6 +310,12 @@ p { line-height: 1.5; margin: 0 0 12px; }
 .player-row input { background: transparent; border: 0; padding: var(--s-10) 0; color: var(--ink); font: 800 1rem var(--font-body); width: 100%; }
 .player-row .del { border: 0; background: transparent; color: var(--muted); font-size: 1.2rem; width: 44px; height: 44px; cursor: pointer; } /* 44: a finger fits (U-10); the games had 32 × 36 */
 .player-row .del:disabled { opacity: 0.2; }
+/* The signed-in player's own row (signed-name.js): the account's flag and name, nothing to type */
+.player-row .signed-name { min-width: 0; font-weight: 800; padding: var(--s-10) 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.375; }
+.player-row.signed { margin-bottom: var(--s-8); }
+.field > .player-row.signed, .player-row.signed:last-child, .field:last-child:has(> .player-row.signed) { margin-bottom: 0; }
+/* Signed in, a setup's hint about names goes: the title keeps its air over the panel */
+#screen-setup .display:has(+ .setup-hint[hidden]) { margin-bottom: var(--s-12); }
 .player-row.cpu .cpu-name { font-weight: 900; color: var(--cyan); padding: var(--s-10) 0; }
 /* A row with a switch: the text (`.txt` with a <b> and a <small>) and the switch at the right */
 .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-12); background: var(--well); border-radius: var(--r-14); padding: var(--s-10) var(--s-14); }

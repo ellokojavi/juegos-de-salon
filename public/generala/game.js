@@ -25,6 +25,7 @@ import { finDePartida, bloqueVictorias, bloqueTabla, avisoPartida, mmss } from '
 import { coverWithDialogs } from '../assets/js/cover-dialogs.js';
 import { leerYo, rankingsVisibles } from '../assets/js/jugador.js';
 import { createSessionStore, createNameStore } from '../assets/js/session.js';
+import { signedName, signedRow } from '../assets/js/signed-name.js';
 import { crearRecord } from '../cup/games/solo.js';
 import { modoHoy, introHoy, terminarHoy, ponerTarjeta, empezarHoy } from '../assets/js/uno-al-dia-ui.js';
 import { planillaGrid } from '../assets/js/share-grid.js';
@@ -668,14 +669,17 @@ function renderSetup(mode, codigoInvitado = '') {
   const solo = mode === 'solo';
   $('#screen-setup h2').textContent = solo ? T.soloSetup : T.whoPlays;
   $('.setup-hint').textContent = solo ? T.soloHint : T.setupHint;
+  $('.setup-hint').hidden = false;
   const form = $('#setup-form');
-  const recordado = nameStore.get();
+  const signed = solo && !!signedName();
+  const recordado = signedName() || nameStore.get();
   const draft = solo ? [recordado || ''] : [recordado || '', ''];
   let servidaGana = DEFAULT_CONFIG.servidaGana;
 
   const dibujar = () => {
     form.innerHTML = '';
     draft.forEach((name, i) => {
+      if (signed) return form.append(signedRow('👤'));
       form.append(el('div', { class: 'player-row' },
         el('div', { class: 'num' }, solo ? '👤' : i + 1),
         el('input', {
@@ -741,13 +745,14 @@ function renderSetupOnline(codigoInvitado = '') {
   showScreen('screen-setup');
   const invitado = !!codigoInvitado;
   $('#screen-setup h2').textContent = invitado ? T.invitedTitle : T.setupOnline;
-  $('.setup-hint').textContent = invitado ? T.invitedHint : T.setupHint;
+  $('.setup-hint').textContent = !invitado ? T.setupHint : signedName() ? COMMON[lang].invitedSigned : T.invitedHint;
+  $('.setup-hint').hidden = !invitado && !!signedName(); // the order at the table is for a group
   const form = $('#setup-form'); form.innerHTML = '';
   const err = $('#setup-error'); clearRoomError(err);
-  let nombre = nameStore.get() || '';
+  let nombre = signedName() || nameStore.get() || '';
   let servidaGana = DEFAULT_CONFIG.servidaGana;
 
-  form.append(el('div', { class: 'player-row' },
+  form.append(signedName() ? signedRow('👤') : el('div', { class: 'player-row' },
     el('div', { class: 'num' }, '👤'),
     el('input', {
       type: 'text', value: nombre, maxlength: 14, placeholder: T.yourNameLabel, autocomplete: 'off',
@@ -807,7 +812,7 @@ function introDeHoy() {
     introHoy(HOY, { lang, extra: T.hoyExtra }),
     el('button', { class: 'btn btn--yellow', id: 'btn-uad-jugar', onClick: () => {
       SFX.tap();
-      startMatch('solo', { A: nameStore.get() || nombreDelCelular(GAME_ID) || fmt(T.playerPlaceholder, { n: 1 }) }, { ...DEFAULT_CONFIG, players: ['A'] }, HOY);
+      startMatch('solo', { A: signedName() || nameStore.get() || nombreDelCelular(GAME_ID) || fmt(T.playerPlaceholder, { n: 1 }) }, { ...DEFAULT_CONFIG, players: ['A'] }, HOY);
     } }, COMMON[lang].uad.jugar));
 }
 

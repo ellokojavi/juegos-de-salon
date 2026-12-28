@@ -24,6 +24,7 @@ import { finDePartida, bloqueVictorias, bloqueTabla, avisoPartida } from '../ass
 import { coverWithDialogs } from '../assets/js/cover-dialogs.js';
 import { rankingsVisibles } from '../assets/js/jugador.js';
 import { createSessionStore, createNameStore } from '../assets/js/session.js';
+import { signedName, signedRow } from '../assets/js/signed-name.js';
 import { modoHoy, introHoy, terminarHoy, ponerTarjeta, empezarHoy } from '../assets/js/uno-al-dia-ui.js';
 import { vidasGrid } from '../assets/js/share-grid.js';
 import { azarDel, puntajeAhorcado } from '../assets/js/uno-al-dia.js';
@@ -945,7 +946,7 @@ function renderSetup(mode, prefillCode = '') {
   const config = { ...DEFAULT_CONFIG, source: mode === 'solo' ? 'deck' : DEFAULT_CONFIG.source };
   const form = $('#setup-form'); form.innerHTML = '';
   const err = $('#setup-error'); clearRoomError(err);
-  let draft = mode === 'local' ? ['', ''] : [nameStore.get()];
+  let draft = mode === 'local' ? [signedName(), ''] : [signedName() || nameStore.get()];
   const invitado = !!prefillCode;
 
   // Temática
@@ -972,6 +973,7 @@ function renderSetup(mode, prefillCode = '') {
     addBtn.textContent = draft.length >= MAX_PLAYERS ? fmt(T.maxPlayers, { n: MAX_PLAYERS }) : T.addPlayer;
   };
   if (mode === 'local') { paintPlayers(); form.append(el('div', { class: 'field' }, el('label', {}, T.players), playersBox, addBtn)); }
+  else if (signedName()) form.append(el('div', { class: 'field' }, signedRow('👤')));
   else {
     const input = el('input', { class: 'name', type: 'text', maxlength: 14, placeholder: T.yourName, value: draft[0], autocomplete: 'off', onInput: e => { draft[0] = e.target.value; } });
     form.append(el('div', { class: 'field field--name' }, el('label', {}, T.yourName), input));
@@ -1031,7 +1033,7 @@ function renderSetup(mode, prefillCode = '') {
       codeInput.readOnly = true;
       actions.append(joinPanel(el('div', {},
         el('p', { class: 'lead', style: 'margin-bottom:2px' }, fmt(T.invited, { code: prefillCode })),
-        el('p', { class: 'muted', style: 'margin:0 0 8px' }, T.invitedHint),
+        el('p', { class: 'muted', style: 'margin:0 0 8px' }, signedName() ? COMMON[lang].invitedSigned : T.invitedHint),
       )));
     } else {
       actions.append(createBtn, el('div', { class: 'or' }, `— ${COMMON[lang].or} —`), joinPanel(el('p', { class: 'lead', style: 'margin-bottom:8px' }, T.joinTitle)));
@@ -1061,7 +1063,7 @@ function renderSetup(mode, prefillCode = '') {
  */
 function introDeHoy() {
   const seed = Math.floor(azarDel(HOY.semilla, GAME_ID)() * 2 ** 32);
-  const nombre = nameStore.get() || nombreDelCelular(GAME_ID) || fmt(T.playerPlaceholder, { n: 1 });
+  const nombre = signedName() || nameStore.get() || nombreDelCelular(GAME_ID) || fmt(T.playerPlaceholder, { n: 1 });
   $('#modes').replaceChildren(
     introHoy(HOY, { lang }),
     el('button', { class: 'btn btn--yellow', id: 'btn-uad-jugar', onClick: () => {
