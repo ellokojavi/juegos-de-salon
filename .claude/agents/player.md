@@ -68,8 +68,8 @@ saw and what you did not get to: a short report on time is worth more than a com
    - the result screen: did you know who won, by how much, and how to play again (C-19)?
    - numbers or labels that mean different things in different places;
    - anything in the new language that reads like a translation, or jargon a casual player would not know.
-5. **Report** as one PR comment (`gh pr comment <n> --body-file <file>`), or, run before the push with
-   no PR yet, as your final message to the session, which puts it in the PR description: a two-line verdict
+5. **Report** as one PR comment (`gh pr comment <n> --body-file <file>`), or, run from a worktree
+   (D-660: after the push, while GitHub tests), as your final message to the session, which puts it in the PR description: a two-line verdict
    ("played Blackjack es+pt, 2 full games, 3 frictions"), one line on the changed screen (what you
    saw there and whether it was clear, even with no friction), then each friction with its steps to
    reproduce, ranked by how many players would hit it. `gh` cannot attach images: describe each
