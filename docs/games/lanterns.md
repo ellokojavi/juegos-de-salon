@@ -53,7 +53,7 @@ the length and which chandelier is too hard.
 
 ## Protocolo de mensajes
 
-None: one phone, no room. The state is saved after every move, every 5 seconds of wind and when the page is left (`createSessionStore`, C-6). A solved chandelier is saved as the next part. `localStorage` `juegos-de-salon:lanterns:record-solo` keeps only the seed of the night already played today (`day`), for «Otra noche».
+None: one phone, no room. The state is saved after every move, every 5 seconds of wind and when the page is left (`createSessionStore`, C-6). A solved chandelier is saved as the next part. `localStorage` `juegos-de-salon:lanterns:record-solo` keeps what the phone remembers: the best night (`best`, `at`), the seed of the last night of the day it began (`day`, for «Otra noche»), the cards already read (`read`) and who began the last duel (`first`).
 
 ## Archivos
 
