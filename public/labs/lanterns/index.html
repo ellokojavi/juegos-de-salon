@@ -32,7 +32,7 @@
       } catch (_) { /* no storage: it paints as always */ }
     })();
   </script>
-  <meta name="description" content="Equilibra los farolitos y enciende el pueblo antes de que se acabe la vela. 1–2 jugadores.">
+  <meta name="description" content="Equilibra los farolitos y enciende el pueblo. 1–2 jugadores.">
   <link rel="manifest" href="../../manifest.webmanifest">
   <script>
     // The chosen language's manifest, before the browser reads it (D-222)
@@ -89,10 +89,10 @@
     <section class="screen stack" id="screen-play">
       <p class="ln-rule" id="rule" aria-live="polite"></p>
       <div class="ln-stage" id="stage" data-tablero="lanterns">
-        <!-- At the left the five lanterns of the night, the wind's clock or whose turn it is; at the right the candle -->
+        <!-- At the left the three lanterns of the night or whose turn it is; at the right the points, or what a beam bears -->
         <div class="ln-bar"><span id="bar-left"></span><span id="bar-right"></span></div>
         <canvas id="board" role="img"></canvas>
-        <!-- What the board says before it goes on: a new idea, the wind, a pause, a candle that went out -->
+        <!-- What the board says before it goes on: the night's new idea, with a small chandelier that shows it -->
         <div class="ln-card" id="card" hidden></div>
       </div>
       <div class="btn-row" id="play-actions"></div>

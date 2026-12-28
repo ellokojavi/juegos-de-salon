@@ -101,6 +101,7 @@ nothing and each line it adds is a comment or one whole entry on one line whose 
 nowhere else, the file travels as `tools/e2e/paths.mjs#uses=<game>` and reaches that game's page only
 (its scripts, and `landing-fold.mjs` for its cover). A changed entry, a shared constant, an entry over
 several lines or a key some later code names keeps the whole file: every script, as before.
+An entry of one line rewritten whole is placed the same (Farolitos, 2026-12-28); one renamed or removed, or a line inside an entry of several, still runs everything.
 
 **A new flag held off in `tools/e2e/flags-held.json`** is narrowed too (`newHeldOff()`): every new lab flag
 adds its row there, and a flag no script knew, held off, changes what no page shows. When the patch only adds

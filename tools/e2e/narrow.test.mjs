@@ -117,8 +117,10 @@ assert.deepEqual(run(['public/assets/og/huellas.json']), [], "the cards' fingerp
   assert.deepEqual(entries(withLine("  twins: { intro: [] },\n")), ['twins'], 'a bare key');
   assert.equal(narrowed(PATHS_FILE, withLine("  'mirrors': { intro: [] },\n"), patchOf(base, withLine("  'mirrors': { intro: [] },\n"))), `${PATHS_FILE}#uses=mirrors`);
   assert.deepEqual(parseChange(`${PATHS_FILE}#uses=cosmic-marble,mirrors`), { file: PATHS_FILE, uses: ['cosmic-marble', 'mirrors'] }, 'a key with a hyphen travels');
-  // Anything else keeps the whole file: every script
-  assert.equal(entries(base.replace("'cosmic-marble': { intro: [] }", "'cosmic-marble': { intro: [`1`] }")), null, 'an entry changed');
+  // Rewritten whole, the same; anything else keeps the whole file: every script
+  assert.deepEqual(entries(base.replace("'cosmic-marble': { intro: [] }", "'cosmic-marble': { intro: [`1`] }")), ['cosmic-marble'], 'an entry rewritten reaches its game only');
+  assert.equal(entries(base.replace("  'cosmic-marble': { intro: [] },", "  'marble': { intro: [] },")), null, 'an entry renamed: a game lost its screens');
+  assert.equal(entries(base.replace("    game: [START, `1`],", "    game: [START],")), null, 'a line inside an entry over several');
   assert.equal(entries(base.replace("const START = `go()`;", "const START = `go(); 1`;")), null, 'a shared constant changed');
   assert.equal(entries(withLine("  'mirrors': {\n    intro: [],\n  },\n")), null, 'an entry over several lines');
   assert.equal(entries(withLine("  'hangman': { intro: [] },\n")), null, 'a key the file names elsewhere');
@@ -150,7 +152,7 @@ console.log('narrow: a change reaches only the pages that name what it changed, 
   const born = o => newHeldOff(json(o), patchOf(base, json(o)));
   assert.deepEqual(born({ 'home-carousels': { state: 'off' }, 'word-in-words': { state: 'off' }, welcome: { state: 'off' } }), ['welcome'], 'a new row at the end');
   assert.deepEqual(born({ 'a-flag': { state: 'off' }, 'home-carousels': { state: 'off' }, 'word-in-words': { state: 'off' }, welcome: { state: 'off' } }), ['a-flag', 'welcome'], 'two, anywhere');
-  // Anything else keeps the whole file: every script
+  // Rewritten whole, the same; anything else keeps the whole file: every script
   assert.equal(born({ 'home-carousels': { state: 'off' }, 'word-in-words': { state: 'off' }, welcome: { state: 'lab' } }), null, 'held on for every script');
   assert.equal(born({ 'home-carousels': { state: 'lab' }, 'word-in-words': { state: 'off' }, welcome: { state: 'off' } }), null, 'a row changed');
   assert.equal(born({ 'home-carousels': { state: 'off' }, welcome: { state: 'off' } }), null, 'a row removed');
