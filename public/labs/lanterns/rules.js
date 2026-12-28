@@ -12,13 +12,13 @@ const ES = {
     modeNight: '🏮 La noche de hoy', modeNightHint: 'Cuatro colgantes, los mismos para todos', modeOther: '🏮 Otra noche', modeOtherHint: 'Ya jugaste la de hoy: esta es nueva',
     modeCpu: '🤖 Duelo contra el celular', modeCpuHint: 'Pierde quien haga caer el colgante', modeLocal: '📱 Duelo de a dos', modeLocalHint: 'Por turnos, en un solo celular',
     boardLabel: 'El colgante de farolitos y los que faltan por colgar',
-    stage: 'Colgante {n} de 4', points: '{n} puntos', lastOne: 'El último enciende la torre',
+    stage: 'Colgante {n} de 4', points: '{n} puntos', lastOne: 'El último enciende la torre', lit: '¡Encendiste todo el pueblo!',
     undo: '↩️ Deshacer', hint: '💡 Pista −{n}', hintSure: '💡 ¿Gastar {n} puntos?',
     rule: 'Los dos lados de cada barra deben pesar lo mismo.',
     // The night's only new idea: its line over the board, and its card, under a drawing that shows it
     specials: {
       distance: { rule: 'Mientras más lejos del centro cuelga, más pesa.', title: 'Más lejos, pesa más', text: 'Un 2 colgado en la marca 3 equilibra a un 6 en la marca 1, porque 2 × 3 = 6.' },
-      hidden: { rule: '«+4» quiere decir que ese lado pesa 4 más que el otro.', title: 'Un peso secreto', text: 'No sabes cuánto pesa el «?». Pero si un lado dice «+4», pesa 4 más que el otro.' },
+      hidden: { rule: '«+4»: a ese lado le sobran 4 para igualar al otro.', title: 'Un peso secreto', text: 'No sabes cuánto pesa el «?». Pero si un lado dice «+4», le sobran 4: cuelga ese peso en el otro lado.' },
     },
     go: 'Vamos',
     burnt: '−{n} puntos', hinted: 'El {v} va en esa cuerda', returned: 'Bajé los que no iban ahí', notYet: 'Aún no está en equilibrio: mueve un farolito',
@@ -46,13 +46,13 @@ const EN = {
     modeNight: '🏮 Tonight', modeNightHint: 'Four chandeliers, the same for everyone', modeOther: '🏮 Another night', modeOtherHint: 'You played today\'s: this one is new',
     modeCpu: '🤖 Duel against the phone', modeCpuHint: 'Whoever brings the chandelier down loses', modeLocal: '📱 Duel for two', modeLocalHint: 'Take turns on one phone',
     boardLabel: 'The chandelier of lanterns and the ones left to hang',
-    stage: 'Chandelier {n} of 4', points: '{n} points', lastOne: 'The last one lights the tower',
+    stage: 'Chandelier {n} of 4', points: '{n} points', lastOne: 'The last one lights the tower', lit: 'You lit up the whole village!',
     undo: '↩️ Undo', hint: '💡 Hint −{n}', hintSure: '💡 Spend {n} points?',
     rule: 'Both sides of every bar must weigh the same.',
     // The night's only new idea: its line over the board, and its card, under a drawing that shows it
     specials: {
       distance: { rule: 'The farther from the center it hangs, the more it weighs.', title: 'Farther out, it weighs more', text: 'A 2 hung at mark 3 balances a 6 at mark 1, because 2 × 3 = 6.' },
-      hidden: { rule: '“+4” means that side weighs 4 more than the other.', title: 'A secret weight', text: 'You do not know what the “?” weighs. But if a side says “+4”, it weighs 4 more than the other.' },
+      hidden: { rule: '“+4”: that side weighs 4 too much to match the other.', title: 'A secret weight', text: 'You do not know what the “?” weighs. But if a side says “+4”, it weighs 4 too much: hang that weight on the other side.' },
     },
     go: 'Let\'s go',
     burnt: '−{n} points', hinted: 'The {v} goes on that string', returned: 'I took down the misplaced ones', notYet: 'Not balanced yet: move a lantern',
@@ -80,13 +80,13 @@ const PT = {
     modeNight: '🏮 A noite de hoje', modeNightHint: 'Quatro móbiles, os mesmos para todos', modeOther: '🏮 Outra noite', modeOtherHint: 'Você já jogou a de hoje: esta é nova',
     modeCpu: '🤖 Duelo contra o celular', modeCpuHint: 'Perde quem derrubar o móbile', modeLocal: '📱 Duelo para dois', modeLocalHint: 'Um de cada vez, no mesmo celular',
     boardLabel: 'O móbile de lanternas e as que faltam pendurar',
-    stage: 'Móbile {n} de 4', points: '{n} pontos', lastOne: 'O último acende a torre',
+    stage: 'Móbile {n} de 4', points: '{n} pontos', lastOne: 'O último acende a torre', lit: 'Você iluminou a vila inteira!',
     undo: '↩️ Desfazer', hint: '💡 Dica −{n}', hintSure: '💡 Gastar {n} pontos?',
     rule: 'Os dois lados de cada barra devem pesar o mesmo.',
     // The night's only new idea: its line over the board, and its card, under a drawing that shows it
     specials: {
       distance: { rule: 'Quanto mais longe do centro fica, mais a lanterna pesa.', title: 'Mais longe, pesa mais', text: 'Um 2 pendurado na marca 3 equilibra um 6 na marca 1, porque 2 × 3 = 6.' },
-      hidden: { rule: '«+4» quer dizer que esse lado pesa 4 a mais que o outro.', title: 'Um peso secreto', text: 'Você não sabe quanto pesa o «?». Mas se um lado diz «+4», ele pesa 4 a mais que o outro.' },
+      hidden: { rule: '«+4»: nesse lado sobram 4 para igualar o outro.', title: 'Um peso secreto', text: 'Você não sabe quanto pesa o «?». Mas se um lado diz «+4», sobram 4 nele: pendure esse peso do outro lado.' },
     },
     go: 'Vamos',
     burnt: '−{n} pontos', hinted: 'O {v} vai nessa corda', returned: 'Tirei as que não iam ali', notYet: 'Ainda não está em equilíbrio: mova uma lanterna',

@@ -15,7 +15,7 @@ for (let k = 0; k < 150; k++) for (let i = 0; i < E.STAGES; i++) {
   assert.equal(answers.length, 1, `night ${seed}, chandelier ${i + 1}: ${answers.length} answers`);
   assert.deepEqual(E.nightLevel(seed, i).values, m.values);
   assert.equal(E.hangsOf(m.root).flatMap(x => x.items).filter(q => q?.hidden).length, special === 'hidden' ? i : 0, 'two hide their weight in the third and three in the last, every other night');
-  leads[i].push(E.traps(m)); assert.ok(leads[i].at(-1) >= [1, 4, 3, 4][i], 'each has false leads: none solves itself');
+  leads[i].push(E.traps(m)); assert.ok(leads[i].at(-1) >= [1, 4, 3, 9][i], 'each has false leads: none solves itself');
   assert.ok(!E.beamsOf(m.root).some(E.full), 'no beam comes already done');
   assert.equal(E.beamsOf(m.root).some(bm => bm.hangs.some(x => Math.abs(x.pos) > 1)), special === 'distance', 'distances on the other nights: one new idea a night');
   if (!i) assert.ok(E.beamsOf(m.root)[0].hangs.some(x => x.items[0]), 'the easy one has its low beam half done, for the hand that teaches');

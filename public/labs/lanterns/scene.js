@@ -329,10 +329,11 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
     for (const bm of beamsOf(S.root)) for (const sg of [-1, 1]) {
       const hides = q => bm.hangs.some(x => Math.sign(x.pos) === q && veiled(x)), d = torque(bm);
       // Where a side hides its weight, the heavier one says how much more it weighs («+4»), so it can be worked out
-      const text = d && Math.sign(d) === sg && (hides(-1) || hides(1)) ? `+${Math.abs(d)}` : hides(sg) ? '?' : String(side(bm, sg));
+      const over = d && Math.sign(d) === sg && (hides(-1) || hides(1)), text = over ? `+${Math.abs(d)}` : hides(sg) ? '?' : String(side(bm, sg));
       c.font = font(16); const w = Math.max(32, c.measureText(text).width + 16);
       const x = clamp(bm.x + sg * (w / 2 + 7), (4 - ox) / k + w / 2, (W - 4 - ox) / k - w / 2), y = bm.y - (S.marks ? 34 + Math.abs(Math.sin(bm.a)) * 34 : 21);
-      c.fillStyle = bm.even ? SPARK : 'rgba(10,16,40,.75)'; box(c, x - w / 2, y - 12, w, 24, 12); c.fill(); label(c, text, x, y, 16, bm.even ? '#402000' : '#ffe9c4');
+      // In orange: it is what that side has too much, not what is left to hang
+      c.fillStyle = bm.even ? SPARK : over ? '#ff7a1a' : 'rgba(10,16,40,.75)'; box(c, x - w / 2, y - 12, w, 24, 12); c.fill(); label(c, text, x, y, 16, bm.even || over ? '#2a0d00' : '#ffe9c4');
     }
   }
   const lift = () => {

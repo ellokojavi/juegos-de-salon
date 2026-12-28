@@ -89,7 +89,7 @@ const SPECIALS = {
   ],
   hidden: [
     { shapes: [() => beam(L(2, beam(L(1), R(1))), R(3)), () => beam(L(3), R(2, beam(L(1), R(1))))], fixed: 2, hidden: 2, traps: 3 },
-    { shapes: [() => beam(L(2, beam(L(1), R(2))), R(2, beam(L(1), R(1)))), () => beam(L(2, beam(L(1), R(1))), R(2, beam(L(2), R(1))))], fixed: 3, hidden: 3, traps: 4 },
+    { shapes: [() => beam(L(2, beam(L(1), R(2))), R(4)), () => beam(L(4), R(2, beam(L(2), R(1))))], fixed: 3, hidden: 3, traps: 9 },
   ],
 };
 export const specialOf = seed => (seed % 2 ? 'hidden' : 'distance');

@@ -108,7 +108,7 @@ function board(view, rule, fresh = true) {
   if (!playing()) showScreen('screen-play');
   scene ||= createScene($('#board'), { quiet: QUIET });
   $('#board').setAttribute('aria-label', T.boardLabel);
-  $('#rule').textContent = rule; hideCard(); renderActions(); fitBoard();
+  $('#rule').style.minHeight = ''; $('#rule').textContent = rule; hideCard(); renderActions(); fitBoard();
   scene.set(V, { fresh }); evens(true); hud(); loop();
 }
 function showCard(title, text, button, go, picture = null) {
@@ -309,6 +309,9 @@ function chandelierDone() {
 /** The end of the night: the tower lights and its bell rings, the chandelier lets its lanterns go, and fireworks. A tap goes on to the result. */
 function theEnd() {
   P.finale = true;
+  // The line over the board says goodbye, in the same room, so that nothing moves
+  const line = $('#rule'); line.style.minHeight = `${line.offsetHeight}px`;
+  later(() => { line.textContent = T.lit; }, QUIET ? 0 : 1500);
   if (QUIET) { later(finishNight, 1200); return; }
   for (let k = 0; k < 3; k++) later(() => { SFX.note(1); SFX.note(5, 0.05); vibrate(40); }, 1500 + k * 750);
   later(() => scene.rise(), 2700);

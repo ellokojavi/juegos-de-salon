@@ -23,11 +23,11 @@ genre. The owner chose the lanterns' look over three others and asked for the va
   | 1 | an easy one; the first time on a phone, a hand hangs the lantern that evens its low beam | 4 | 2 (1) |
   | 2 | beams under beams | 6 | 5 (4) |
   | 3 | the night's only new idea (`specialOf`): one night the distances (each beam's marks multiply the weight), the next «?» lanterns that hide theirs («Un peso secreto») | 4 to 5 | distances 6 (5), secret 3 (3) |
-  | 4 | a great one with the same idea; it lights the village's tower | 6 | distances 17 (12), secret 5 (4) |
+  | 4 | a great one with the same idea; it lights the village's tower | 6 | distances 17 (12), secret 9 (9) |
 
 - **Difficulty is measured** by its false leads (`traps`): the ways to even every low beam that leave the top one uneven. In the version before (#2481) most second
   chandeliers and most secret-weight ones had none, so they solved themselves, and the owner found the night easy (2026-12-28).
-- **Unlit lanterns:** where a side hides its weight, the heavier side says how much more it weighs («+4», the owner's words for it), and the lantern shows once its beam is even.
+- **Unlit lanterns:** where a side hides its weight, the heavier side says how much more it weighs («+4», the owner's words for it) in orange, as something it has too much: a first-time player read it as what was left to hang (2026-12-28), and the lantern shows once its beam is even.
   By the tilt alone it was guesswork (player agent, 2026-12-28), and the row of dots that came next was not understood (the owner, the same day).
 - Each chandelier has **one answer** (`solve` counts them when it is made) and none of its beams comes already even, which would
   show a hidden weight.
