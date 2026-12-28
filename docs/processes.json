@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "32734b727b7c08fa6d619f18ef07056759b6aa37",
+  "checkedUpTo": "afff1666fac3029a7a70c2f3ecea0c55e2701da8",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -1248,6 +1248,11 @@
           "date": "2026-12-27",
           "what": "Round 2026-12-27: recorded --compared for #2461/#2462 after reading only --stat and docs; sent back once, then read the diffs and found a keyboard gap in double-up.md",
           "commit": null
+        },
+        {
+          "date": "2026-12-28",
+          "what": "Documentation round 2026-12-28 read only --stat; sent back once, then read the diffs (no gap)",
+          "commit": null
         }
       ],
       "mechanism": {
@@ -2240,12 +2245,12 @@
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-12-27",
-      "to": "32734b727b7c08fa6d619f18ef07056759b6aa37"
+      "date": "2026-12-28",
+      "to": "afff1666fac3029a7a70c2f3ecea0c55e2701da8"
     },
     "usability": {
-      "date": "2026-12-27",
-      "to": "32734b727b7c08fa6d619f18ef07056759b6aa37"
+      "date": "2026-12-28",
+      "to": "afff1666fac3029a7a70c2f3ecea0c55e2701da8"
     },
     "ideas": {
       "date": "2026-12-25",
@@ -2744,6 +2749,14 @@
       "issue": "https://github.com/ellokojavi/juegos-de-salon/issues/2459",
       "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2464",
       "note": "Dispatched documentation (#2463, sent back once for reading only --stat, then fixed a keyboard gap in double-up.md) and usability (still running at handback); queued #2092:1 recorded (built in #2458, waits for the owner in #2459); 3 CI signatures promoted, mechanism refresh drops launched held-off rows; collected 2 entries; flags snapshot matches; durations measured (longest group 643 s, 1 s headroom); deleted superseded branch next-game-launched (#2434)"
+    },
+    {
+      "date": "2026-12-28",
+      "from": "32734b727b7c08fa6d619f18ef07056759b6aa37",
+      "to": "afff1666fac3029a7a70c2f3ecea0c55e2701da8",
+      "issue": "https://github.com/ellokojavi/juegos-de-salon/issues/2459",
+      "pr": null,
+      "note": "Dispatched documentation (#2473, sent back once for reading only --stat, then read the diffs: no gap) and usability (no fixes, tournament 474 ✓); collected 11 entries; flags snapshot refreshed (drift-realism → all, venues.mjs green locally); durations measured"
     }
   ],
   "ownerDecisions": [
