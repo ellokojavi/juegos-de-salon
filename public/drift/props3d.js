@@ -43,7 +43,8 @@ function person(m, x, y, z, h, v, k = 1, cheering = false, outfit = null, style 
   const shirts = style?.shirts || CROWD.shirts;
   // A point `f` m forward (toward the road), `l` m to the person's left, `u` m up
   const P = (f, l, u) => [x + c * f - s * l, y + s * f + c * l, z + u * k];
-  const box = (f, l, u, hf, hl, hu, colour) => { const [bx, by, bz] = P(f, l, u); m.box(bx, by, bz, hf * k, hl * k, hu * k, h, colour); };
+  // (in the realistic light, `m.round`, the head, the body and the limbs are rounded; what is thin stays a plate)
+  const box = (f, l, u, hf, hl, hu, colour) => { const [bx, by, bz] = P(f, l, u), big = Math.min(hf, hl, hu) >= 0.035; m[m.round && big ? 'pill' : 'box'](bx, by, bz, hf * k, hl * k, hu * k, h, colour, Math.max(hf, hl) > 0.085 ? 8 : 6); };
   // A pit crew's overalls and caps, or a fan's own clothes
   // (a pit crew's `suit`: one piece from the neck to the ankles, gloves, and a full-face helmet)
   const suit = !!outfit?.suit;
@@ -246,7 +247,15 @@ export function bannerMesh(m, lv, cheer = '{n}', k = 0) {
   return m;
 }
 
-export function addProp(m, it, { S, wetK = 1, shadow, face, z = 0, fans = null, glow = null }) {
+/** In the realistic light: how round the light falls on each plant (0 flat, 1 smooth), how tall it is (in its own r) and how much its top sways (1 the most). */
+const ALIVE = { tree: [0.8, 3.15, 0.7], fir: [0.8, 7.5, 1], oak: [0.85, 2.65, 0.6], bush: [0.85, 1.2, 0.3], cactus: [0.8, 5, 0], dead: [0.6, 2.4, 0.25] };
+export function addProp(m, it, ctx) {
+  const A = ctx.fine && ALIVE[it.kind];
+  if (A) { m.round = A[0]; m.sway = A[2] ? { z0: ctx.z || 0, h: it.r * A[1], k: A[2] } : null; }
+  propMesh(m, it, ctx);
+  m.round = 0; m.sway = null;
+}
+function propMesh(m, it, { S, wetK = 1, shadow, face, z = 0, fans = null, glow = null }) {
   const { x, y, r, v } = it, tw = v * 0.7 + x * 0.01;
   if (it.kind === 'tree') {
     const [dark, mid, light] = S.trees[v % S.trees.length].map(c => rgb(c, wetK));
