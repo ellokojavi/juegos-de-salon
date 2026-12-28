@@ -9,13 +9,17 @@
  * `signed-name.test.mjs` fails on a game that asks for a player's name without this module.
  */
 import { el } from './ui.js';
+import { loadCss } from './load-css.js';
 import { flag, flagGuess } from './flags.js';
 import { leerYo, rankingsVisibles } from './jugador.js';
 import { bandera } from './records.js';
 
 let on = flagGuess('signed-name');
 // lab: #seccion-signed-name
-if (globalThis.document) flag('signed-name').then(v => { on = v; });
+if (globalThis.document) {
+  flag('signed-name').then(v => { on = v; });
+  loadCss(new URL('../css/signed-name.css', import.meta.url));
+}
 
 /** The account signed in on this phone, or null (nobody signed in, or the flag is off). */
 const account = () => { const yo = on && rankingsVisibles() ? leerYo() : null; return yo?.n ? yo : null; };
