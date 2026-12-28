@@ -9,6 +9,10 @@
  *
  * The drift's way in by hand is a second finger: held, or for PULL s after it taps (lifted within
  * TAP s). The car also drifts by itself when the thumb is held near full lock (engine.js).
+ * But a finger that slides is steering, whichever came first: past TAKE px sideways it takes the wheel, and
+ * the one that had it rests; a thumb lifted leaves the wheel to the last finger still down (the owner,
+ * 2026-12-28, who crashed twice turning with the left thumb: with the right one still resting on the screen the
+ * left only drifted, and went on not steering once the right was lifted).
  * The keyboard is always on: ←/→ or A/D steer, ↑/W accelerates, ↓/S brakes, space drifts.
  *
  * The car accelerates by itself (a tester, 2026-12-02: «me gustaría que acelerara siempre automático…
@@ -25,6 +29,12 @@
 
 /** The second finger: a tap lifted within TAP s drifts for PULL s after it. */
 export const TAP = 0.2, PULL = 0.25;
+/** A finger other than the thumb that slides this far sideways, px, takes the wheel: past a held finger's tremble, short of a turn. */
+export const TAKE = 16;
+/** One down longer than SETTLED s is resting or holding a drift, and it tilts as the hand does: it must slide this far, px (the player agent, 2026-12-28). */
+export const TAKE_SETTLED = 28, SETTLED = 0.4;
+/** How long the second finger is down before it drifts, s: one about to slide and steer does not start a drift on its way (a tap still drifts, as it lifts). */
+export const HOLD = 0.1;
 /** The brake, as shares of `reach` slid down from where the thumb landed: none until BRAKE_FROM, full at BRAKE_FULL. */
 export const BRAKE_FROM = 0.3, BRAKE_FULL = 0.75;
 /**
@@ -184,7 +194,7 @@ export function controls(stage, { reach = 85, gas = 'auto', autoBrake = AUTO_BRA
   const drop = Math.max(reach, BRAKE_REACH);
   const edge = edgeBrake;
   const braking = t => edge ? edgeBrakeOf(t.over || 0, edgePush) : brakeOf(sagOf(t.x - t.x0, t.y - t.y0) / drop, from);
-  const touches = new Map();   // id → { role: 'thumb' | 'hand', x0, y0, x, y, at, ring, dot, gx, gy }
+  const touches = new Map();   // id → { role: 'thumb' | 'hand' | 'rest', x0, y0, x, y, fx, fy, at, ring, dot, gx, gy }
   const keys = new Set();
   const off = new AbortController();
   const opt = { signal: off.signal };
@@ -259,15 +269,24 @@ export function controls(stage, { reach = 85, gas = 'auto', autoBrake = AUTO_BRA
     return turned ? { x: ev.clientY - r.top, y: r.right - ev.clientX } : { x: ev.clientX - r.left, y: ev.clientY - r.top };
   };
 
+  /** Finger `t` steers from now on; the thumb until now, if still down, rests: it neither steers nor drifts until it slides again. */
+  function takeWheel(t) {
+    for (const o of touches.values()) if (o.role === 'thumb') { o.role = 'rest'; o.fx = o.x; o.fy = o.y; unmark(o); o.ring = null; }
+    t.role = 'thumb'; t.over = 0;
+    t.x0 = follow(t.x0, t.x, reach);
+    mark(t); armed = true;
+  }
+
   stage.addEventListener('pointerdown', ev => {
     if (ev.button > 0 || ev.target.closest?.('button, a')) return;
     ev.preventDefault();
+    // (the first touch of all: any finger still listed was lifted without the phone saying so, and would keep the wheel)
+    if (ev.isPrimary && ev.pointerType === 'touch') { touches.forEach(unmark); touches.clear(); }
     const all = [...touches.values()];
-    // The first finger is the thumb; a second one drifts; more do nothing
-    const role = !all.some(t => t.role === 'thumb') ? 'thumb' : !all.some(t => t.role === 'hand') ? 'hand' : null;
-    if (!role) return;
+    // The first finger is the thumb; a second one drifts; more only rest, until they slide (takeWheel)
+    const role = !all.some(t => t.role === 'thumb') ? 'thumb' : !all.some(t => t.role === 'hand') ? 'hand' : 'rest';
     try { stage.setPointerCapture(ev.pointerId); } catch (_) { /* an old browser: the move events still come */ }
-    const p = at(ev), t = { role, x0: p.x, y0: p.y, x: p.x, y: p.y, at: performance.now() };
+    const p = at(ev), t = { role, x0: p.x, y0: p.y, x: p.x, y: p.y, fx: p.x, fy: p.y, at: performance.now() };
     touches.set(ev.pointerId, t);
     if (role === 'thumb') { mark(t); armed = true; }
     first();
@@ -276,6 +295,8 @@ export function controls(stage, { reach = 85, gas = 'auto', autoBrake = AUTO_BRA
     const t = touches.get(ev.pointerId);
     if (!t) return;
     ({ x: t.x, y: t.y } = at(ev));
+    // (from where it landed or came to rest: `fx`, `fy`)
+    if (t.role !== 'thumb' && Math.abs(t.x - t.fx) > (performance.now() - t.at > SETTLED * 1000 ? TAKE_SETTLED : TAKE)) { t.x0 = t.fx; t.y0 = t.fy; takeWheel(t); }
     // The centre follows a thumb gone past its travel (sideways, and down past the full brake)
     if (t.role === 'thumb') {
       // (pushed past full lock: how far, for the brake at the turn's end; back inside, none)
@@ -304,6 +325,8 @@ export function controls(stage, { reach = 85, gas = 'auto', autoBrake = AUTO_BRA
     if (!t) return;
     if (t.role === 'hand' && performance.now() - t.at < TAP * 1000) tapUntil = performance.now() + PULL * 1000;
     unmark(t); touches.delete(ev.pointerId);
+    // The thumb gone, the last finger still down has the wheel, turned as far as it is from its own centre
+    if (t.role === 'thumb') { const next = [...touches.values()].at(-1); if (next) takeWheel(next); }
   };
   stage.addEventListener('pointerup', lift, opt);
   stage.addEventListener('pointercancel', lift, opt);
@@ -328,7 +351,7 @@ export function controls(stage, { reach = 85, gas = 'auto', autoBrake = AUTO_BRA
   return {
     read() {
       const all = [...touches.values()], t = all.find(x => x.role === 'thumb');
-      const hand = all.some(x => x.role === 'hand') || performance.now() < tapUntil;
+      const hand = all.some(x => x.role === 'hand' && performance.now() - x.at > HOLD * 1000) || performance.now() < tapUntil;
       const L = keys.has('ArrowLeft') || keys.has('KeyA'), R = keys.has('ArrowRight') || keys.has('KeyD');
       const up = keys.has('ArrowUp') || keys.has('KeyW'), stop = keys.has('ArrowDown') || keys.has('KeyS');
       const pushed = t ? braking(t) : 0;

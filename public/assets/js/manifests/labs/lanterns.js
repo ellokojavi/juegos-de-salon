@@ -4,12 +4,12 @@ export default {
   "path": "labs/lanterns/",
   "emoji": "🏮",
   "name": {
-    "es": "Farolitos",
+    "es": "Faroles",
     "en": "Lanterns",
     "pt": "Lanternas"
   },
   "tagline": {
-    "es": "Equilibra los farolitos y enciende el pueblo.",
+    "es": "Equilibra los faroles y enciende el pueblo.",
     "en": "Balance the lanterns and light up the village.",
     "pt": "Equilibre as lanternas e ilumine a vila."
   },
@@ -40,7 +40,7 @@ export default {
     "min": 1,
     "max": 2
   },
-  "duration": "2–4",
+  "duration": "4–6",
   "tipos": [
     "logic"
   ],
