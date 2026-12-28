@@ -179,7 +179,7 @@ const TYF_RESULT = [
 
 export const PATHS = {
   // Farolitos (lab): its cover under a chandelier that solves itself, the two specials (their card, then the board), the duel and both results
-  'lanterns': { intro: [], card: [`window.__lanterns.startNight(77); window.__lanterns.openStage(2); 1`, `1`], play: [`window.__lanterns.startNight(77); window.__lanterns.openStage(2); 1`, `document.getElementById('btn-card')?.click(); 1`, `1`], distance: [`window.__lanterns.startNight(78); window.__lanterns.openStage(2); 1`, `document.getElementById('btn-card')?.click(); 1`, `1`], duel: [`window.__lanterns.startDuel('local'); 1`, `1`], result: [`window.__lanterns.result(); 1`, `1`], 'result-duel': [`window.__lanterns.startDuel('local'); window.__lanterns.finishDuel(0); 1`, `1`] },
+  'lanterns': { intro: [], card: [`window.__lanterns.startNight(77); window.__lanterns.openStage(2); 1`, `1`], play: [`window.__lanterns.startNight(77); window.__lanterns.openStage(3); 1`, `document.getElementById('btn-card')?.click(); 1`, `1`], distance: [`window.__lanterns.startNight(78); window.__lanterns.openStage(3); 1`, `document.getElementById('btn-card')?.click(); 1`, `1`], duel: [`window.__lanterns.startDuel('local'); 1`, `1`], result: [`window.__lanterns.result(); 1`, `1`], 'result-duel': [`window.__lanterns.startDuel('local'); window.__lanterns.finishDuel(0); 1`, `1`] },
   // Culebrita (lab): its cover over the garden that plays itself, a garden half grown, and the result
   'snake': {
     intro: [],
