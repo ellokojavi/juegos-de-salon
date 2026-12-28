@@ -121,3 +121,53 @@ console.log('✓ input: the mark\'s bottom fifth is red, and the dot touches it 
   assert.ok(glowOf(0.5, 0.28, 3).alpha < glowOf(0.5, 0.28, 1).alpha, 'a higher curve keeps it faint longer');
 }
 console.log('input edge brake ok');
+
+// Two thumbs (the owner, 2026-12-28: «He chocado ya 2 veces tratando de utilizar el lado izquierdo de la pantalla
+// para doblar sin poder hacerlo»): the finger that slides steers, whichever came first
+{
+  const { controls, TAKE, HOLD, TAP } = await import('./input.js');
+  const node = () => ({ style: { setProperty() {} }, classList: { add() {}, toggle() {} }, append() {}, remove() {} });
+  let on = {}, now = 1000;
+  const stage = { ...node(), clientWidth: 800, clientHeight: 400, addEventListener: (k, f) => { on[k] = f; }, getBoundingClientRect: () => ({ left: 0, top: 0, right: 800, width: 800, height: 400 }), setPointerCapture() {} };
+  const saved = { document: globalThis.document, addEventListener: globalThis.addEventListener }, clock = performance.now;
+  globalThis.document = { createElement: node, addEventListener() {} }; globalThis.addEventListener = () => {}; performance.now = () => now;
+  const ev = (id, x, y = 300, more = {}) => ({ pointerId: id, button: 0, clientX: x, clientY: y, target: {}, preventDefault() {}, ...more });
+  const down = (id, x, more) => on.pointerdown(ev(id, x, 300, more)), move = (id, x) => on.pointermove(ev(id, x)), up = id => on.pointerup(ev(id, 0));
+  try {
+    const start = () => { on = {}; return controls(stage, { reach: 70 }); };
+    let c = start();
+    down(1, 640); move(1, 670); assert.ok(c.read().steer > 0, 'the right thumb steers right');
+    down(2, 200); now += 20; assert.equal(c.read().drift, false, 'the left one lands: no drift on its way to steer');
+    move(2, 170); assert.ok(c.read().steer < 0, 'it slides left with the right one still down: the car turns left');
+    now += 500; assert.equal(c.read().drift, false, 'and the thumb at rest does not drift');
+    move(2, 130); assert.equal(c.read().steer, -1, 'full left');
+    move(1, 672); assert.equal(c.read().steer, -1, 'the tremble of the one at rest changes nothing');
+    up(1); assert.equal(c.read().steer, -1, 'it is lifted: still full left');
+    up(2); assert.equal(c.read().steer, 0); assert.equal(c.active(), false);
+
+    c = start();
+    down(1, 640); move(1, 680); down(2, 200); up(1); assert.equal(c.read().steer, 0, 'the thumb lifted before the other slid: straight');
+    move(2, 195); assert.ok(c.read().steer < 0, 'and the one left has the wheel at once, with no slide to take it');
+    up(2);
+
+    c = start();
+    down(1, 640); move(1, 700); down(2, 200); move(2, 130); assert.equal(c.read().steer, -1);
+    move(1, 700 - TAKE - 14); assert.ok(c.read().steer < 0 && c.read().steer > -1, 'back to the first thumb as it slides: from where it rested');
+    up(1); assert.equal(c.read().steer, -1, 'lifted, the wheel goes back to the other, turned as it was');
+    up(2);
+
+    c = start();
+    down(1, 640); down(2, 200); now += HOLD * 1000 + 10; assert.equal(c.read().drift, true, 'a second finger held still drifts, as always');
+    move(2, 200 + TAKE); assert.equal(c.read().drift, true, 'its tremble does not take the wheel');
+    now += 300; down(3, 400); up(3); up(2); assert.equal(c.read().drift, false);
+    down(2, 200); now += TAP * 500; up(2); assert.equal(c.read().drift, true, 'a tap still drifts');
+    up(1);
+
+    c = start();
+    down(1, 640, { isPrimary: true, pointerType: 'touch' }); move(1, 700);
+    down(5, 200, { isPrimary: true, pointerType: 'touch' }); assert.equal(c.read().steer, 0, 'a finger the phone never said was lifted is forgotten at the next first touch');
+    move(5, 130); assert.equal(c.read().steer, -1);
+    up(5); assert.equal(c.active(), false);
+  } finally { performance.now = clock; Object.assign(globalThis, saved); }
+  console.log('✓ input: two thumbs, the one that slides steers; a held or tapped second finger drifts');
+}

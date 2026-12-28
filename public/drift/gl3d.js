@@ -66,11 +66,12 @@ export function rgb(hex, k = 1) {
  */
 export class Mesh {
   /** `lift`: metres added to every z from now on (a prop stands on the ground's height: its own z stay from 0). */
-  constructor() { this.p = []; this.c = []; this.lift = 0; this.round = 0; this.sway = null; this.n = null; this.w = null; }
+  constructor() { this.p = []; this.c = []; this.lift = 0; this.round = 0; this.sway = null; this.part = 0; this.n = null; this.w = null; }
   /**
    * For the realistic light (realism.js), nothing without it: `round` (0 to 1) turns the light on a cone, a blob or a
    * rounded box round its sides instead of flat on each face; `sway` ({ z0, h, k }) lets what is added now move in the
-   * wind, `k` at `h` m over `z0` and nothing at its foot. A vertex carries its sway as its normal's length, 1 to 2.
+   * wind, `k` at `h` m over `z0` and nothing at its foot. A vertex carries its sway as its normal's length, 1 to 2;
+   * a person's (`part`: 0 the body, 1 the head, 2 and 3 the left and the right arm) says which part it is of the same way.
    */
   soft(a, b, c, col, na, nb, nc) {
     const t = this.p.length / 9;
@@ -83,6 +84,7 @@ export class Mesh {
     const l = this.lift;
     this.p.push(a[0], a[1], a[2] + l, b[0], b[1], b[2] + l, c[0], c[1], c[2] + l);
     if (this.sway) (this.w ||= new Map()).set(this.c.length, { ...this.sway, z0: this.sway.z0 + l });
+    else if (this.part) (this.w ||= new Map()).set(this.c.length, { part: this.part });
     this.c.push(col);
     return this;
   }
@@ -175,7 +177,7 @@ export class Mesh {
           ax = nx * (1 - m) + q[0] * m; ay = ny * (1 - m) + q[1] * m; az = nz * (1 - m) + q[2] * m;
           const s = Math.hypot(ax, ay, az) || 1; ax /= s; ay /= s; az /= s;
         }
-        if (sway) { const w = 1 + sway.k * Math.min(1, Math.max(0, (P[o + k * 3 + 2] - sway.z0) / sway.h)) ** 1.5; ax *= w; ay *= w; az *= w; }
+        if (sway) { const w = 1 + (sway.part ? sway.part / 4 : sway.k * Math.min(1, Math.max(0, (P[o + k * 3 + 2] - sway.z0) / sway.h)) ** 1.5); ax *= w; ay *= w; az *= w; }
         f.set([P[o + k * 3], P[o + k * 3 + 1], P[o + k * 3 + 2], ax, ay, az], v * 7);
         u.set([col[0] * 255, col[1] * 255, col[2] * 255, (col[3] ?? 1) * 255], v * 28 + 24);
       }

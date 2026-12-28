@@ -22,7 +22,7 @@ const click = id => ev(`document.querySelector('#tablero [data-id="${id}"]').cli
 const notice = () => ev(`document.querySelector('.aviso-ne').textContent`);
 
 await b.go(`${SITE}/labs/`);
-ok(await ev(`document.querySelector('#activos #seccion-explosivos #btn-explosivos')?.getAttribute('href')`) === 'exploding-numbers/', 'the lab offers Números explosivos under Active projects');
+ok(await ev(`document.querySelector('#bodega #seccion-explosivos #btn-explosivos')?.getAttribute('href')`) === 'exploding-numbers/' && !await ev(`document.querySelector('#activos #seccion-explosivos')`), 'the lab offers Números explosivos in La Bodega (D-480)');
 ok(await ev(`/Number Match/.test(document.querySelector('#seccion-explosivos a[href*="numbermatch"]')?.textContent || '')`), 'and says it is inspired by Number Match, with its link');
 
 await b.go(`${SITE}/labs/exploding-numbers/?test`, 1200);
