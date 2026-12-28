@@ -96,12 +96,12 @@ that does not balance or a patch that does not fit.
 
 **A new game's line in `tools/e2e/paths.mjs`** is narrowed the same way (`newPathEntries()`): every new
 game adds its entry there (the generator writes it, the lab's gate asks for it), and any change to that
-file used to run every script, 239 jobs for Espejos, a lab game (2026-12-08). When the patch removes
-nothing and each line it adds is a comment or one whole entry on one line whose key the file names
+file used to run every script, 239 jobs for Espejos, a lab game (2026-12-08). When each line the patch adds
+or removes is a comment or one whole entry on one line whose key the file names
 nowhere else, the file travels as `tools/e2e/paths.mjs#uses=<game>` and reaches that game's page only
-(its scripts, and `landing-fold.mjs` for its cover). A changed entry, a shared constant, an entry over
-several lines or a key some later code names keeps the whole file: every script, as before.
-An entry of one line rewritten whole is placed the same (Farolitos, 2026-12-28); one renamed or removed, or a line inside an entry of several, still runs everything.
+(its scripts, and `landing-fold.mjs` for its cover). An entry rewritten is placed the same (Farolitos,
+2026-12-28). An entry renamed or removed, a shared constant, an entry over several lines or a key some later code
+names keeps the whole file: every script, as before.
 
 **A new flag held off in `tools/e2e/flags-held.json`** is narrowed too (`newHeldOff()`): every new lab flag
 adds its row there, and a flag no script knew, held off, changes what no page shows. When the patch only adds
