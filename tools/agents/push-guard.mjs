@@ -36,7 +36,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseEntry } from '../release/changelog.mjs';
-import { isReady } from './ready.mjs';
+import { isReady } from './ready-stamp.mjs';
 
 export function isPush(command) {
   return /(^|[;&|\s(])git\s+(-C\s+\S+\s+)?push(\s|$)/.test(command || '');

@@ -14,6 +14,8 @@ assert.deepEqual(wide(['public/base.css#uses=x'], graph, loads), [], 'a narrowed
 assert.deepEqual(telling('ok\n✗ one\nnoise'), ['✗ one']);
 assert.deepEqual(telling('boom'), ['boom'], 'a run that fails with no mark still says something');
 
+assert.doesNotMatch(readFileSync(new URL('./push-guard.mjs', import.meta.url), 'utf8'), /from '\.\/ready\.mjs'/, 'the push guard never imports ready.mjs, which runs it: both would wait for ever');
+
 const player = readFileSync(new URL('../../.claude/agents/player.md', import.meta.url), 'utf8');
 assert.ok(player.includes(`${REVIEW_MINUTES} minutes`), 'the player agent is told the same time the clock gives');
 console.log('✓ ready: the scope is read as GitHub reads it, and the wide files are named');

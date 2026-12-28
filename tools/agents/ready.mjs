@@ -7,9 +7,10 @@
 //   node tools/agents/ready.mjs clock [minutes]   # in the background, when the review agents start: it ends when
 //                                          their time is up, which wakes the session to close with what there is
 import { execFileSync, spawn } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
+import { markReady } from './ready-stamp.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1e8 });
@@ -29,13 +30,6 @@ export function wide(files, graph, loads) {
   return files.filter(f => f.startsWith('public/') && !f.includes('#uses='))
     .map(f => ({ file: f, pages: pages.filter(c => loads(c, f.slice('public/'.length))).length }))
     .filter(w => w.pages * 3 >= pages.length).sort((a, b) => b.pages - a.pages);
-}
-
-const stampFile = root => execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-path', 'ready-stamp'], { cwd: root, encoding: 'utf8' }).trim();
-const treeOf = root => execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { cwd: root, encoding: 'utf8' }).trim();
-/** Whether `ready.mjs` passed on exactly what HEAD holds in this worktree. */
-export function isReady(root) {
-  try { return readFileSync(stampFile(root), 'utf8').trim() === treeOf(root); } catch { return false; }
 }
 
 /** The PR's test scope as GitHub will read it (since-passed.mjs), from the working tree. */
@@ -102,7 +96,7 @@ async function all() {
     if (!r.ok) console.log(telling(r.out).map(l => `    ${l}`).join('\n'));
   }
   if (results.some(r => !r.ok)) { console.log('\nNot ready: fix all of the above together, then run it once more.'); process.exit(1); }
-  writeFileSync(stampFile(ROOT), treeOf(ROOT) + '\n');
+  markReady(ROOT);
   console.log(`\n✓ Ready. Push and open the PR now, before the review agents (D-660). Then start the agents its lane asks for, all in one message, and node tools/agents/ready.mjs clock in the background.`);
 }
 
