@@ -2,7 +2,9 @@
 // and the weather give it its light, and the asphalt's mark is told apart from everything else in the world.
 // Run: node public/drift/realism.test.mjs
 import assert from 'node:assert/strict';
-import { TIERS, PACE, pacer, rushOf, lightOf, ROAD_MARK, realFs, KINDS, SKY_FS, dots, DOTS } from './realism.js';
+import { TIERS, PACE, pacer, rushOf, lightOf, ROAD_MARK, realFs, KINDS, SKY_FS, dots, DOTS, SHADE, shadeFrom, shadeView } from './realism.js';
+import { Mesh } from './gl3d.js';
+import { personMesh, addProp } from './props3d.js';
 import { HOUR_IDS } from './daylight.js';
 import { buildTrack } from './engine.js';
 import { TRACKS } from './tracks.js';
@@ -44,6 +46,31 @@ ok('the edges run only in a turbo down a straight: never in a drift, a bend, a s
   assert.equal(rushOf(go), 1);
   for (const no of [{ boost: 0 }, { drifting: true }, { speed: 20 }, { still: true }, { ahead: 0.25 }, { ahead: 0.75 }, { ahead: 9 }, { ahead: -3 }]) assert.equal(rushOf({ ...go, ...no }), 0, JSON.stringify(no));
   assert.ok(rushOf({ ...go, ahead: 0.6 }) < 1 && rushOf({ ...go, ahead: 0.6 }) > 0, 'a gentle bend fades it');
+});
+
+ok('shadows fall away from the sun, never so long they cover the road, and their picture holds what stands round its middle', () => {
+  for (const s of [[0.25, -0.3, 0.92], [-0.88, -0.18, 0.2], [0.85, -0.2, 0.02]]) {
+    const d = shadeFrom(s), flat = Math.hypot(d[0], d[1]);
+    assert.ok(Math.abs(Math.hypot(...d) - 1) < 1e-9 && d[2] / flat >= SHADE.low - 1e-9 && d[0] * s[0] >= 0, `${s}`);
+    const c = [512.3, -88.7, 14], m = shadeView(c, d, SHADE.reach, SHADE.depth, SHADE.size), at = p => [0, 1, 2].map(i => m[i] * p[0] + m[4 + i] * p[1] + m[8 + i] * p[2] + m[12 + i]);
+    assert.ok(at(c).every(v => Math.abs(v) < 2 / SHADE.size), 'its middle, to a dot');
+    const up = at([c[0] + d[0] * 10, c[1] + d[1] * 10, c[2] + d[2] * 10]);
+    assert.ok(Math.abs(up[0]) < 0.01 && Math.abs(up[1]) < 0.01 && up[2] < 0, 'nearer the sun: the same dot, in front');
+  }
+});
+
+ok('without the realistic light a mesh is as it was; with it, rounded normals are unit, and only what sways is longer', () => {
+  const S = { trees: [['#123456', '#234567', '#345678']] }, it = { kind: 'tree', x: 5, y: 6, r: 2, v: 0 }, shadow = () => {};
+  const plain = new Mesh(), live = new Mesh();
+  addProp(plain, it, { S, shadow }); addProp(live, it, { S, shadow, fine: true });
+  assert.deepEqual(plain.p, live.p, 'the same shape'); assert.ok(!plain.n && !plain.w && live.n.size && live.w.size && !live.round && !live.sway);
+  const long = m => { const f = new Float32Array(m.vertices().data), out = []; for (let v = 0; v < m.p.length / 3; v++) out.push([Math.hypot(f[v * 7 + 3], f[v * 7 + 4], f[v * 7 + 5]), f[v * 7 + 2]]); return out; };
+  assert.ok(long(plain).every(([l]) => Math.abs(l - 1) < 1e-5));
+  assert.ok(long(live).every(([l, z]) => l > 1 - 1e-5 && l < 2.001 && (z > 0.01 || l < 1.001)), 'nothing sways at its foot');
+  const box = personMesh(new Mesh(), 3, false), round = new Mesh(); round.round = 1; personMesh(round, 3, false);
+  assert.ok(round.count > box.count && round.count < 700 && long(round).every(([l]) => Math.abs(l - 1) < 1e-5));
+  const w = new Mesh().box(0, 0, 0, 1, 1, 1, 0, [1, 1, 1]).weld(38);
+  assert.deepEqual([...new Float32Array(w.vertices().data)].slice(3, 6).map(Math.abs), [0, 0, 1], 'a square edge stays an edge');
 });
 
 ok('each hour has its light: no clouds in the dark, the lights glow from sunset to dawn, the weather veils the sun', () => {
