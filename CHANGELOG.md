@@ -1,5 +1,42 @@
 # Changelog
 
+## 1.86.2 — 2026-12-27
+- **Derrape, in Labs (`drift-realism`)**: the picture's edges blur only in a turbo down a straight, softer; in a drift or a bend the view stays still. Nothing changes for players.
+
+## 1.86.1 — 2026-12-27
+- **Derrape, in Labs (`drift-realism`)**: the realistic light no longer stutters by design. A frame at full quality costs about what the plain light does (it cost over twice), and the quality steps down as soon as a phone drops frames. Nothing changes for players.
+
+## 1.86.0 — 2026-12-27
+- **La Copa's card on the home page says how long is left at a glance**: the time is the big number («1d 10h», «5h»), in a box like One a Day's, with «para empezar», «para el día 4» or «para el cierre» under it. The ✅, which also showed before a cup had started, is gone. From three days on it shows only the days.
+- With two cups or more active, the card names the one it speaks of («Familia · día 4», «▶ Jugar hoy · Familia»), and ▶ Jugar hoy opens the day that closes first, not the first cup of the list.
+
+## 1.85.12 — 2026-12-27
+- **Where solo players leave**: Rutas rotas, Dominorama and Tren en Vilo note the stage or board a solo game is on, so the owner's panel (🧍 Individual, «Where they leave») shows at which stage the games left halfway stop, and how many minutes in. Nothing changes on screen; the privacy page says it (idea solo-left-at-stage).
+
+## 1.85.11 — 2026-12-27
+- **Nothing changes for players.** A new lab flag's row in `flag-list.js` runs only the scripts of the lab, the panel and the tester tab, not the whole site's: one line of description ran 264 end-to-end jobs on #2467, 39 with this rule. A test fails if another page starts reading the list.
+
+## 1.85.10 — 2026-12-27
+- **Derrape, in Labs (`drift-realism`)**: a realistic light over the same race. The sun and the air round it, clouds and their shade on the track, waves on the water, asphalt and paint that mirror the sky, a drift's smoke with a body, lights that glow, and the edges of the picture running while a turbo lasts. The quality steps down by itself on a slow phone. Nothing changes for players until it is published.
+
+## 1.85.9 — 2026-12-27
+- Two splashes on at once: the second waits until the player comes back in another session, instead of opening the next time they pass by the home page.
+
+## 1.85.8 — 2026-12-27
+- Panel: a splash seen in a preview (`?splash=…`) no longer hides its first real showing from the 🕑 Timeline and from the campaign's reach.
+
+## 1.85.7 — 2026-12-27
+- **🔢 Doblete is launched** (December 27, 2026, 7:11 Pacific): the home page, the search, Rankings, La Copa and Duels, with its splash for a week; Uno al día deals it from January 21.
+- Search engines hear of Doblete, with how it is played; Derrape's answer there says only what is true every week.
+- A long word fits its cell in El Camaleón (lab) on browsers with no hyphenation.
+- The first-visit welcome fits every phone: the game's clip gives the height that is missing (with a new game's filter in, its last button ended off the screen).
+
+## 1.85.6 — 2026-12-27
+- **Processes round 2026-12-27**, nothing changes for players: `flags-snapshot.mjs refresh` now also drops the `flags-held.json` rows of a flag held off that the owner launched for all (unless already owed in `docs/flags-held-debt.json`), so the refresh PR no longer goes red on `flags-snapshot.test.mjs` until someone drops them by hand (#2037, #2435); the changelog collected and the end-to-end durations measured.
+
+## 1.85.5 — 2026-12-27
+- **Documentation up to date**: the notes on Doblete's launch splash now say a keyboard also drives its first merge.
+
 ## 1.85.4 — 2026-12-26
 - **The owner's WBR and weekly report count right**: since Dec 23 the «Games finished» chart and first highlight showed the people who played; a browser that played by day and only visited that evening counted as not having played; a game launched in the afternoon lost its first evening (Drift, Croc!, In a Flash!, Sudoku); the Games table fell short of the headline (the Grand Final and retired cup games). October says it was counted only in part (†), browsers and visits are not compared across Dec 23, when robots left them, and «What each row counts» defines each row.
 
