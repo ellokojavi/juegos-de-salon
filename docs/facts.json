@@ -14,7 +14,7 @@
     "en": 150,
     "pt": 150
   },
-  "commonKeys": 54,
+  "commonKeys": 55,
   "games": [
     {
       "id": "copa",
@@ -1517,6 +1517,7 @@
     "public/assets/js/share-grid.js",
     "public/assets/js/share-templates.js",
     "public/assets/js/shelves.js",
+    "public/assets/js/signed-name.js",
     "public/assets/js/site-footer.js",
     "public/assets/js/slot-roll.js",
     "public/assets/js/sobre.js",
@@ -1953,6 +1954,7 @@
     "public/assets/js/manifest.test.mjs",
     "public/assets/js/month-end.test.mjs",
     "public/assets/js/name-guard.test.mjs",
+    "public/assets/js/native-append.test.mjs",
     "public/assets/js/next-cup.test.mjs",
     "public/assets/js/next-game.test.mjs",
     "public/assets/js/offline-cut.test.mjs",
@@ -1985,6 +1987,7 @@
     "public/assets/js/season.test.mjs",
     "public/assets/js/share-grid.test.mjs",
     "public/assets/js/share-templates.test.mjs",
+    "public/assets/js/signed-name.test.mjs",
     "public/assets/js/site-footer.test.mjs",
     "public/assets/js/splash-launch.test.mjs",
     "public/assets/js/splash.test.mjs",
@@ -2468,6 +2471,7 @@
     "scope.test.mjs",
     "share-home.mjs",
     "share-room.mjs",
+    "signed-name.mjs",
     "since-passed.mjs",
     "since-passed.test.mjs",
     "smoke.mjs",
