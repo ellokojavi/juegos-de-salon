@@ -20,7 +20,7 @@
  */
 import { rollWeather, weatherSky, WEATHERS } from './weather.js';
 import { hourOf, hourSky, HOURS } from './daylight.js';
-import { SETTINGS, DRIFT_COLOURS, PIT, CROWD, scenery, settingOf, seeded, ISLAND, fanScale } from './scenery.js';
+import { SETTINGS, DRIFT_COLOURS, PIT, CROWD, scenery, settingOf, seeded, ISLAND } from './scenery.js';
 import { renderer, Mesh, mat4, rgb } from './gl3d.js';
 import { TUNING, opening, lastStretch, mostTurn } from './engine.js';
 import { carMeshes, AXLE_Z, TYRE_R } from './car3d.js';
@@ -159,7 +159,7 @@ export function pitFloor(pit) {
  * of the road lit alike). `groundZ(x, y)` is the ground's height exactly as its mesh has it; `streams`
  * the water courses, each `{ x, y, h, e, w, bridge, reach }`.
  */
-export function buildWorld(track, settingName, roadMark = 1, live = false) {
+export function buildWorld(track, settingName, roadMark = 1, live = false, seats = null) {
   // The scenery first: it finds the pits, which open the barrier the road is drawn with
   const { cells, stands, pit, marshal, banners, lake, water } = scenery(track, settingName);
   // The pits' crew and the two behind them stand on the apron and the hangar's floor
@@ -605,7 +605,7 @@ export function buildWorld(track, settingName, roadMark = 1, live = false) {
   };
   // The fans and the grandstands' tiers are listed, not baked: they jump and cheer (cheer.js)
   const fans = [], rows = [];
-  const ctx = { S, wetK, fine: live, shadow, face, trackId: track.id, z: 0, fans, rows, newMesh: () => new Mesh(), glow: glows };
+  const ctx = { S, wetK, fine: live, shadow, face, trackId: track.id, z: 0, fans, rows, seats, newMesh: () => new Mesh(), glow: glows };
   // (nothing grows in a stream's bed: a tree standing in the water of a ford read as a mistake)
   // (and nothing in the highway's trench, nor at its edge, where it would hide the trench from the north face)
   const dryLand = it => !hw?.cut(it.x, it.y, (it.r || 1) + HIGHWAY.open) && (it.kind === 'fan' || it.kind === 'tent' || it.kind === 'van' || bed(it.x, it.y) < 0.3);
@@ -643,7 +643,7 @@ export function buildWorld(track, settingName, roadMark = 1, live = false) {
   const tall = [...cells.values()].flat().filter(dryLand).filter(it => it.kind === 'tree' || it.kind === 'fir' || it.kind === 'dead' || it.kind === 'bush').map(it => ({ x: it.x, y: it.y, r: it.r }));
   // The banners, each on the ground where it stands
   const flags = (banners || []).filter(b => bed(b.x, b.y) < 0.2).map(b => ({ ...b, z: groundZ(b.x, b.y) }));
-  return { groundZ, bed, streams, track, setting: settingName, S, sky, chunks: [...chunks.values()], fans, rows, stands, pit, marshal, tall, bufs: null, elev, waters, glows, lake, shoreZ: water ? shoreZ : null, water, highway: hw, banners: flags, dirt };
+  return { groundZ, bed, streams, track, setting: settingName, S, sky, chunks: [...chunks.values()], fans, rows, seats: seats || [], stands, pit, marshal, tall, bufs: null, elev, waters, glows, lake, shoreZ: water ? shoreZ : null, water, highway: hw, banners: flags, dirt };
 }
 
 /** Where a chevron board stands: the outside of each bend of grade 2 or 1, every 12 m or so along it (not in the pits' opening). */
@@ -814,13 +814,16 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
   let R = null;
   const base = renderer(canvas, { two: !!real,
     lost: () => { back = null; world = null; carBufs = null; gateBufs = null; dyn = null; fanBufs = null; fanKey = ''; crewBufs = null; pitFanBufs = null; flagBufs = null; pickBufs = null; ghostBufs = null; bannerBufs = null; waterBuf = null; glowBuf = null; trafficBufs = null; },
-    restored: () => R?.setup?.(),
+    restored: () => { folk = undefined; R?.setup?.(); },
   });
   if (!base) return null;
   // (a phone whose shaders do not build plays with the plain light)
   try { R = real ? real.realistic(base, canvas) : base; } catch (_) { real = null; R = base; }
   let rush = 0, tierNow = null;
   /** A mesh for people: of rounded parts in the realistic light. */
+  /** The crowd of articulated people (people.js), or null: the plain light, or a phone without instancing. */
+  let folk;
+  const people = () => (folk === undefined ? (folk = real ? real.folk(R) : null) : folk);
   const rounded = () => { const m = new Mesh(); if (real) m.round = 1; return m; };
   let W = 0, H = 0, dpr = 1, lastNow = 0;
   // One name label per ghost (the rivals race three: rivals.js)
@@ -871,7 +874,7 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     }
     if (world) { world.chunks.forEach(c => { R.free(c.buf); R.free(c.discs); }); world.rows.forEach(r => { R.free(r.calm); R.free(r.up); }); if (waterBuf) R.free(waterBuf); if (glowBuf) R.free(glowBuf); }
     if (back) ['solid', 'glow', 'haze', 'clouds'].forEach(k => R.free(back[k]));
-    world = buildWorld(track, setting, real ? real.ROAD_MARK : 1, !!real);
+    world = buildWorld(track, setting, real ? real.ROAD_MARK : 1, !!real, people() ? [] : null);
     // The far backdrop (backdrop.js): the volcano ahead of a stage, anywhere round a circuit
     back = backOf(track, setting, hour);
     for (const c of world.chunks) { c.buf = R.buffer(c.mesh); c.discs = c.mesh.discs ? R.buffer(c.mesh.discs) : null; c.mesh = null; }
@@ -889,7 +892,7 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     if (!fanBufs || fanKey !== setting) {
       fanBufs?.forEach(set => set.forEach(b => R.free(b)));
       fanKey = setting;
-      fanBufs = Array.from({ length: 32 }, (_, v) => (real ? [false, true, 'duck', 'clap'] : [false, true, 'duck']).map(st => R.buffer(personMesh(rounded(), v, st, world.S.crowd))));
+      fanBufs = Array.from({ length: 32 }, (_, v) => [false, true, 'duck'].map(st => R.buffer(personMesh(rounded(), v, st, world.S.crowd))));
     }
     // The ghosts' cars: the player's shape in the colour each driver raced in (livery.js ghostColour; pale
     // until 2026-12-02), every paint built here with the world, not in the race's first frames; see-through,
@@ -955,7 +958,7 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     // (rules.js `cheers`, in the page's language; props3d.js)
     bannerBufs?.forEach(b => R.free(b));
     const cheers = (LOCALES[getLang()] || LOCALES.es).ui.cheers;
-    bannerBufs = cheers.map((c, i) => R.buffer(bannerMesh(new Mesh(), lv, c, i)));
+    bannerBufs = cheers.map((c, i) => R.buffer(bannerMesh(new Mesh(), lv, c, i, !people())));
   }
 
   function draw(g, alpha = 0, viewOpts = {}, ghost = null) {
@@ -1202,12 +1205,14 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     // The turbo's rush: in slowly, out at once as a drift or a bend begins (none with reduced motion)
     const rushWant = real && g.mode === 'play' ? real.rushOf({ boost: g.boost, speed: car.speed, drifting: !!car.drifting, ahead: ahead[0], still: quiet() }) : 0;
     rush += (rushWant - rush) * (1 - Math.exp(-dt / (rushWant < rush ? 0.05 : 0.3)));
+    if (people()) folk.see(world, crowd, { eye, ca, sa, x, y, t: now / 1000, dt, still: quiet(), plain: !style.paint });
     // The shadows (realism.js): the world's round the car, drawn again only as it moves on; the car's own every frame
-    if (style?.shadows) R.shadows({ key: world, at: [x + ca * 48, y + sa * 48, ge], car: [x, y, ge + z + 0.5], sun: sky.sun, world: (draw, [cx, cy], r) => {
+    if (style?.shadows) R.shadows({ key: world, at: [x + ca * 48, y + sa * 48, ge], car: [x, y, ge + z + 0.5], sun: sky.sun, world: (draw, [cx, cy], r, view_) => {
       const near = (px, py, pad) => Math.hypot(px - cx, py - cy) < r + pad;
       for (const ch of world.chunks) if (near(ch.x, ch.y, CHUNK * 0.75)) draw(ch.buf);
       for (const q of world.rows) if (near(q.x, q.y, 12)) draw(q.calm);
-      for (const f of world.fans) if (crowd.shown(f) && near(f.x, f.y, 0)) draw(fanBufs[f.v % 32][0], mat4.pose(MF, f.x, f.y, f.z, f.h));
+      if (folk) folk.cast(view_);
+      else for (const f of world.fans) if (crowd.shown(f) && near(f.x, f.y, 0)) draw(fanBufs[f.v % 32][0], mat4.pose(MF, f.x, f.y, f.z, f.h));
     }, mine: draw => {
       mat4.pose(M, x, y, ge + RIDE + z + pose.heave, h, pose.pitch - pose.grade, pose.roll);
       for (const k of ['body', 'glass', 'trim']) draw(carBufs[k], M);
@@ -1256,20 +1261,13 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     // The people: each fan near the camera where it stands, lifted while it jumps, its arms up when the
     // car is near; each grandstand tier rises to its feet in a wave
     const FAN_REACH = 110, F = MF;
-    for (const f of world.fans) {
+    if (folk) folk.draw();
+    else for (const f of world.fans) {
       // (those who come for the last lap are not there before it)
       if (!crowd.shown(f)) continue;
       const dx = f.x - eye[0], dy = f.y - eye[1], d = Math.hypot(dx, dy);
       if (d > FAN_REACH || (d > 20 && (dx * ca + dy * sa) / d < 0)) continue;
       const st = crowd.state(f);
-      if (real) {
-        const to = wrap(Math.atan2(y - f.y, x - f.x) - f.h), near = Math.hypot(x - f.x, y - f.y);
-        const does = st === 'calm' && near < real.CLAP_FAR && !quiet() ? 'clap' : st;
-        const mv = real.fanMoves({ to, d: near, now, ph: f.ph || 0, state: does, hype: f.crowd?.hype || 0, still: quiet() || st === 'duck' });
-        mat4.pose(F, f.x, f.y, f.z + crowd.lift(f, now), f.h + mv.turn, 0, mv.lean);
-        R.draw(fanBufs[f.v % 32][st === 'duck' ? 2 : st === 'cheer' ? 1 : does === 'clap' ? 3 : 0], { m: F, fan: mv.fan, tall: fanScale(f.v % 32) });
-        continue;
-      }
       mat4.pose(F, f.x, f.y, f.z + crowd.lift(f, now), f.h);
       R.draw(fanBufs[f.v % 32][st === 'duck' ? 2 : st === 'cheer' ? 1 : 0], { m: F });
     }
@@ -1572,5 +1570,5 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     const nx = (vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / w, ny = (vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / w;
     return { x: (nx + 1) / 2 * W, y: (1 - ny) / 2 * H };
   }
-  return { draw, resize, dispose, carAt, kind: '3d', real: !!real, stats: () => ({ real: real ? { tier: pace.tier, fps: pace.fps, scale: dpr, post: R.posting(), rush } : null, guests: guests.list.map(q => ({ kind: q.kind, s: q.s, on: !!q.plan && !q.gone, gone: q.gone })), weather, hour, backdrop: back ? { peaks: back.peaks, volcano: !!back.volcano, solid: back.solid?.count || 0, glow: back.glow?.count || 0, haze: back.haze?.count || 0 } : null, chunks: world?.chunks.length || 0, flashes: crowd.flashes.length, smoke: crowd.smoke.length, banners: world?.banners.length || 0, dirt: !!world?.dirt, fans: world ? world.fans.filter(f => crowd.shown(f)).length : 0, ducking: world ? world.fans.filter(f => crowd.state(f) === 'duck').length : 0 }), camAngle: () => cam.a };
+  return { draw, resize, dispose, carAt, kind: '3d', real: !!real, stats: () => ({ real: real ? { tier: pace.tier, people: folk?.count || null, fps: pace.fps, scale: dpr, post: R.posting(), rush } : null, guests: guests.list.map(q => ({ kind: q.kind, s: q.s, on: !!q.plan && !q.gone, gone: q.gone })), weather, hour, backdrop: back ? { peaks: back.peaks, volcano: !!back.volcano, solid: back.solid?.count || 0, glow: back.glow?.count || 0, haze: back.haze?.count || 0 } : null, chunks: world?.chunks.length || 0, flashes: crowd.flashes.length, smoke: crowd.smoke.length, banners: world?.banners.length || 0, dirt: !!world?.dirt, fans: world ? world.fans.filter(f => crowd.shown(f)).length : 0, ducking: world ? world.fans.filter(f => crowd.state(f) === 'duck').length : 0 }), camAngle: () => cam.a };
 }

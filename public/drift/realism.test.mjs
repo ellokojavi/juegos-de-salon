@@ -2,7 +2,7 @@
 // and the weather give it its light, and the asphalt's mark is told apart from everything else in the world.
 // Run: node public/drift/realism.test.mjs
 import assert from 'node:assert/strict';
-import { TIERS, PACE, pacer, rushOf, lightOf, ROAD_MARK, realFs, KINDS, SKY_FS, dots, DOTS, SHADE, shadeFrom, shadeView, suspension, SPRING, fanMoves, LOOK_FAR, CLAP_FAR } from './realism.js';
+import { TIERS, PACE, pacer, rushOf, lightOf, ROAD_MARK, realFs, KINDS, SKY_FS, dots, DOTS, SHADE, shadeFrom, shadeView, suspension, SPRING, fanMoves, LOOK_FAR } from './realism.js';
 import { Mesh } from './gl3d.js';
 import { personMesh, addProp } from './props3d.js';
 import { HOUR_IDS } from './daylight.js';
@@ -91,13 +91,12 @@ ok('the car has weight: it dives braking, squats pushed, leans out of a bend, se
   assert.equal(after({ kerb: true, run: 3.3, still: true }).heave, 0, 'no rattle with reduced motion');
 });
 
-ok('each fan looks at the car as it comes, claps, waves to their own beat, and with reduced motion only looks', () => {
+ok('each of the crew looks at the car as it comes, waves to their own beat, and with reduced motion only looks', () => {
   const at = o => fanMoves({ to: 1, d: 30, now: 1234, ph: 2, ...o }), look = o => { const m = at(o); return m.turn + m.fan[0]; };
   assert.ok(Math.abs(look({}) - 1) < 1e-9 && Math.abs(look({ to: -1.2 }) + 1.2) < 1e-9, 'the eyes on the car');
   assert.ok(Math.abs(at({ to: 3 }).fan[0]) <= 1.16 && Math.abs(at({ to: 3 }).turn) <= 0.6, 'no neck turns right round');
-  assert.ok(at({ d: LOOK_FAR + 1 }).turn === 0 && CLAP_FAR < LOOK_FAR);
+  assert.ok(at({ d: LOOK_FAR + 1 }).turn === 0);
   assert.notDeepEqual(at({ state: 'cheer' }).fan, at({ state: 'cheer', ph: 3 }).fan, 'two fans, two beats');
-  for (let n = 0; n < 4000; n += 16) { const c = at({ state: 'clap', now: n }).fan[3]; assert.ok(c > -0.03 && c < 0.6, 'hands meet, and do not cross'); }
   assert.deepEqual(at({ still: true, state: 'cheer' }).fan.slice(2), [0, 0]); assert.equal(at({ still: true }).lean, 0);
 });
 
