@@ -15,11 +15,13 @@ job's log, find the cause, fix it on the branch and push, without asking the own
    agents run (the usability and documentation agents together, `.claude/agents/usability.md` and
    `documentation.md`, D-132, D-172, fixing on the same branch, D-213, D-303) and whether it may auto-merge.
    A change to a game also gets the **player agent** (`.claude/agents/player.md`): it plays the
-   touched games like a first-time player and reports the friction it met; it never pushes. It runs
-   **with usability and documentation, before the single push**, on a local server of the session's
-   worktree: no wait for the preview, and no race with auto-merge, which deletes the preview when the
-   PR closes (#2032 merged before its player agent reached the preview). The session puts its report
-   in the PR description; a friction it fixes rides the same push (D-303).
+   touched games like a first-time player and reports the friction it met; it never pushes. **The order is push, then review** (D-660):
+   `node tools/agents/ready.mjs` runs every check at once and names what makes the PR test the whole site;
+   when it passes, push and open the PR, and start the agents then, all together, on a local server of the
+   session's worktree, while GitHub tests. `node tools/agents/ready.mjs clock` in the background gives them
+   10 minutes; at the bell the session asks for what they have. Their fixes go in one second push once
+   `end-to-end` has finished (it tests only what they changed, D-392), and auto-merge is turned on only with
+   their reports in, so no PR merges before its review (#2032 did). The reports go in the PR description.
 2. **Is anyone playing?** `node tools/firebase/in-progress.mjs` (exits with 3 if there are live rooms
    or Cups in progress; needs the owner's key).
 3. **No merge without ✅ on GitHub in `tests` and in `end-to-end`** (D-143,

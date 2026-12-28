@@ -29,11 +29,14 @@
 //   - a file the branch changes with edits not committed, or its changelog entry not added: the push sends the
 //     commit without them (#2391 went out without its entry, its e2e checks and its spec, which a
 //     `git reset --soft` + `git commit` with no `git add` left behind; they rode into the next PR, #2392)
+//   - a branch that touches the site pushed before ready.mjs passed on it (#2476, D-660): that one runs all of
+//     this and the unit tests at once; when it passed on exactly this commit, nothing is checked twice here
 // Exit 2 blocks the push and tells the session what to run; anything unexpected lets it through.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseEntry } from '../release/changelog.mjs';
+import { isReady } from './ready-stamp.mjs';
 
 export function isPush(command) {
   return /(^|[;&|\s(])git\s+(-C\s+\S+\s+)?push(\s|$)/.test(command || '');
@@ -144,6 +147,16 @@ export function leftBehind(run) {
   return [`edits this branch's commits do not hold yet (the push would leave them behind): git add them and commit, or drop them\n  ${left.join('\n  ')}`];
 }
 
+/** A branch that touches the site goes through ready.mjs first (D-660). Silent on main, or when git cannot answer. */
+export function notReady(cwd, run = (cmd, args) => spawnSync(cmd, args, { cwd, encoding: 'utf8' })) {
+  if (!existsSync(join(cwd, 'tools/agents/ready.mjs'))) return [];
+  const name = (run('git', ['rev-parse', '--abbrev-ref', 'HEAD']).stdout || '').trim();
+  const diff = run('git', ['diff', '--name-only', 'origin/main...HEAD']);
+  if (!name || name === 'HEAD' || name === 'main' || diff.status !== 0) return [];
+  if (!(diff.stdout || '').split('\n').some(f => f.startsWith('public/'))) return [];
+  return ['this commit has not passed the one check before a push (D-660): commit, then node tools/agents/ready.mjs (it runs the unit tests, the covers and everything above at once)'];
+}
+
 /** A topic branch that brings changes must bring its changelog entry (D-300). Silent when git
  *  cannot answer (no origin/main, detached HEAD) or on main itself. */
 export function missingChangelog(run) {
@@ -187,8 +200,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const command = input?.tool_input?.command;
   if (!isPush(command)) process.exit(0);
   const cwd = pushDir(command, input.cwd || process.cwd());
+  if (isReady(cwd)) process.exit(0);
   let found = [];
-  try { found = problems(cwd); } catch { process.exit(0); }
+  try { found = [...problems(cwd), ...notReady(cwd)]; } catch { process.exit(0); }
   // A command that adds and commits everything before its push leaves nothing behind (the hook runs first)
   if (commitsAllFirst(command)) found = found.filter(f => !f.startsWith('edits this branch'));
   if (!found.length) process.exit(0);
