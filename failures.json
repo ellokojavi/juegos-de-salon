@@ -9923,6 +9923,19 @@
       "date": "2026-12-28T19:15:51.508Z",
       "fix": null,
       "flaky": false
+    },
+    {
+      "run": 52366967444,
+      "check": "end-to-end",
+      "pr": 2484,
+      "branch": "bodega-explosivos",
+      "commit": "989563e7928458c2890bf1cf65fa2f2ac7820c78",
+      "test": "exploding-numbers/lab.mjs",
+      "error": "✗ the lab offers Números explosivos under Active projects",
+      "signature": "bd40a408bd",
+      "date": "2026-12-28T19:28:54.823Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
