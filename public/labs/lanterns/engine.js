@@ -1,5 +1,5 @@
 /**
- * Farolitos: the pure rules, with no DOM (C-2). A chandelier is a tree of beams:
+ * Faroles: the pure rules, with no DOM (C-2). A chandelier is a tree of beams:
  *   beam { hangs: [{ pos, n, child, items }] }   `pos` is the distance from the pivot (negative: left), `n` its places,
  *   an item is null (an empty place) or { v, fixed, hidden }, and `child` another beam hung under the items.
  * A beam is even when the sum of weight × distance is the same on both sides; a hang weighs all that it carries.

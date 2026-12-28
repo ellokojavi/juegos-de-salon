@@ -1,5 +1,5 @@
 /**
- * Farolitos: the drawing and its physics, on a canvas (the board and the cover's stage). It knows how a chandelier
+ * Faroles: the drawing and its physics, on a canvas (the board and the cover's stage). It knows how a chandelier
  * hangs, tips and falls, and how the village lights up; what may be hung, what it costs and who plays is game.js.
  *
  * The view it draws: { root, tiles, marks, limit, duel, turn, quarters }. A tile is the lantern itself, shared

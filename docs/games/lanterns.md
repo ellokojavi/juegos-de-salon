@@ -1,4 +1,4 @@
-# 🏮 Lanterns · Farolitos (lab, in Juegos en prueba)
+# 🏮 Lanterns · Faroles (lab, in Juegos en prueba)
 
 Lanterns hang from beams that hang from other beams: every beam must weigh the same on both sides. Born from a study the
 owner asked for (2026-12-28) of an ad for a balance puzzle; only the idea of nested balances is shared, which is an old puzzle
@@ -7,7 +7,7 @@ genre. The owner chose the lanterns' look over three others and asked for the va
 ## Resumen
 
 - **Where:** `/labs/lanterns/`, behind the lab's door (D-281, D-395), `noindex`, its card in /labs/'s
-  🎲 Juegos en prueba. Farolitos in es, Lanterns in en, Lanternas in pt; id `lanterns` (C-20). Its facts are in `game.json`.
+  🎲 Juegos en prueba. Faroles in es (Farolitos for its first day, until the owner renamed it), Lanterns in en, Lanternas in pt; id `lanterns` (C-20). Its facts are in `game.json`.
 - **For whom:** one player, about 3 minutes (to be measured in the lab); a duel for two on one phone or against the phone.
 - **Words:** what hangs is a «colgante» in Spanish and a «chandelier» in English, never «móvil» or «mobile», which are also
   a phone. In Portuguese the phone is «celular», so «móbile» is clear.

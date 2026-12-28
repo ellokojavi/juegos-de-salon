@@ -1,4 +1,4 @@
-// Farolitos (lab): the cover solves a chandelier by itself; the hand that teaches the first time; a night played with a real
+// Faroles (lab): the cover solves a chandelier by itself; the hand that teaches the first time; a night played with a real
 // finger (hang, take down, undo, hint, the points), a reload mid-chandelier, both specials with their card, the result (C-22);
 // the duel against the phone and for two, and its result; and the play screen fits a short phone in every language.
 // Usage: node tools/e2e/lanterns/game.mjs <output-folder>
