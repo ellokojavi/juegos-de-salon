@@ -8,6 +8,7 @@
 import { beamsOf, hangsOf, torque, side, veiled, HAND } from './engine.js';
 
 const P = 46, GAP = 9, LEAD = 16;             // a lantern's side, the wire between two, the wire over the first
+const DOTS = 9;                               // the most difference the dots tell
 const TRAY_ROW = 58, SPRITE = 76, SHARP = 3;
 const COLORS = { // the paper, light and dark, and its ink: to hang, already hung, and the duel's two sides
   free: ['#ffc46b', '#e8772e', '#3d1600'], fixed: ['#ff8a7a', '#c22a3c', '#fff3e6'], a: ['#ff9ab8', '#c92a68', '#ffffff'], b: ['#a5e8d6', '#2a8f8a', '#03302c'],
@@ -105,7 +106,7 @@ function gusts(c, w, h, t) {
 export function createScene(cv, { quiet = false, demo = false } = {}) {
   const ctx = cv.getContext('2d');
   let S = null, W = 0, H = 0, dpr = 1, now = 0, last = 0;
-  let floor = 0, trayH = 0, k = 1, ox = 0, oy = 0;
+  let floor = 0, trayH = 0, k = 1, ox = 0, oy = 0, aim = [1, 0, 0]; // `aim`: the scale and place it eases to, as strings grow
   let bits = [], notes = [], sky = [], fallen = null, enter = null, leave = null, spin = 0;
   const lit = [0, 0, 0, 0, 0];
   const drag = { tile: null, x: 0, y: 0, vx: 0, over: null };
@@ -113,6 +114,8 @@ export function createScene(cv, { quiet = false, demo = false } = {}) {
 
   const childWire = () => (S.marks ? 60 : 40);
   const limitOf = bm => S.limit + (bm === S.root ? S.top || 0 : 0);
+  /** The rows a beam needs: a string that fills from the top (`stack`) takes only what it has and one more. */
+  const rows = () => Math.max(2, ...hangsOf(S.root).filter(x => x.stack).map(x => Math.min(x.items.length, x.items.filter(Boolean).length + 1)));
   /** How wide and tall each beam hangs, so that no two strings touch. */
   function measure(bm) {
     for (const x of bm.hangs) if (x.child) measure(x.child);
@@ -120,18 +123,19 @@ export function createScene(cv, { quiet = false, demo = false } = {}) {
     let u = 24;
     bm.hangs.forEach((x, i) => { const n = bm.hangs[i + 1]; if (n) u = Math.max(u, (ext(x) + ext(n) + 12) / (n.pos - x.pos)); });
     bm.u = u; bm.l = Math.max(...bm.hangs.map(x => -x.pos * u + ext(x))); bm.r = Math.max(...bm.hangs.map(x => x.pos * u + ext(x)));
-    bm.h = Math.max(...bm.hangs.map(x => LEAD + x.items.length * (P + GAP) + (x.child ? childWire() + x.child.h : 0))) + 12;
+    bm.h = Math.max(...bm.hangs.map(x => LEAD + (x.stack ? rows() : x.items.length) * (P + GAP) + (x.child ? childWire() + x.child.h : 0))) + 12;
   }
-  function layout() {
+  function layout(at = false) {
     if (!S || !W) return;
-    const n = S.tiles.length, rows = demo ? 0 : S.duel ? 2 : 1, per = S.duel ? HAND : n || 1;
-    trayH = demo ? 6 : rows * TRAY_ROW + 14; floor = H - trayH;
+    const n = S.tiles.length, trays = demo ? 0 : S.duel ? 2 : 1, per = S.duel ? HAND : n || 1;
+    trayH = demo ? 6 : trays * TRAY_ROW + 14; floor = H - trayH;
     measure(S.root);
     // Over the top beam, room for its sums, which grow with it
     const over = demo ? 0 : S.marks ? 58 : 36, base = demo ? 14 : 10;
-    k = Math.min(1.5, (W - 24) / (S.root.l + S.root.r), (floor - base - (demo ? 14 : 4)) / (S.root.h + over));
-    ox = W / 2 + (S.root.l - S.root.r) / 2 * k;
-    oy = base + over * k + clamp((floor - base - (S.root.h + over) * k) / 2.4, 0, 90);
+    // The wind swings it: it needs more room at the sides
+    const size = Math.min(1.5, (W - (S.wind ? 72 : 24)) / (S.root.l + S.root.r), (floor - base - (demo ? 14 : 4)) / (S.root.h + over));
+    aim = [size, W / 2 + (S.root.l - S.root.r) / 2 * size, base + over * size + clamp((floor - base - (S.root.h + over) * size) / 2.4, 0, 90)];
+    if (at || quiet) [k, ox, oy] = aim;
     S.tiles.forEach((t, i) => {
       const row = S.duel ? t.owner : 0, at = S.duel ? t.slot : i, gap = Math.min(TRAY_ROW, (W - 24) / per);
       t.hx = W / 2 + (at - (per - 1) / 2) * gap; t.hy = demo ? H + 40 : floor + 36 + row * TRAY_ROW;
@@ -144,14 +148,14 @@ export function createScene(cv, { quiet = false, demo = false } = {}) {
     if (!r.width) return;
     W = r.width; H = r.height; dpr = Math.min(3, globalThis.devicePixelRatio || 1);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    layout();
+    layout(true);
   }
   function set(view, { fresh = true } = {}) {
     S = view; fallen = null; leave = null; spin = 0; chosen = null; drag.tile = null; bits = bits.filter(q => q.fly); notes = [];
     if (fresh) enter = now;
     for (const bm of beamsOf(S.root)) Object.assign(bm, { a: 0, va: 0, on: 0 });
     for (const hg of hangsOf(S.root)) Object.assign(hg, { s: 0, vs: 0, lx: null, lv: 0, ax: 0, ay: 0 });
-    layout(); pose(S.root, 0, 0);
+    layout(true); pose(S.root, 0, 0);
   }
 
   /* ---- where things are ---- */
@@ -231,6 +235,8 @@ export function createScene(cv, { quiet = false, demo = false } = {}) {
     }
   }
   function tick(dt) {
+    const ease = Math.min(1, dt * 6);
+    k += (aim[0] - k) * ease; ox += (aim[1] - ox) * ease; oy += (aim[2] - oy) * ease;
     for (const bm of beamsOf(S.root)) {
       const d = torque(bm), goal = S.limit ? clamp(d / limitOf(bm) * 0.24, -0.36, 0.36) : clamp(d * 0.026, -0.25, 0.25);
       if (quiet) { bm.a = goal; bm.va = 0; } else { bm.va += ((goal - bm.a) * 58 - bm.va * 5.2) * dt; bm.a += bm.va * dt; }
@@ -239,7 +245,7 @@ export function createScene(cv, { quiet = false, demo = false } = {}) {
     pose(S.root, 0, 0);
     if (!quiet) for (const hg of hangsOf(S.root)) {
       const v = hg.lx == null ? 0 : (hg.ax - hg.lx) / dt;
-      const breeze = Math.sin(now * 1.1 + hg.pos * 2 + hg.ax * 0.01) * 0.36, gust = S.wind ? 3.1 + 3 * Math.sin(now * 0.9) + 1.4 * Math.sin(now * 4.3 + hg.ax * 0.03) : 0;
+      const breeze = Math.sin(now * 1.1 + hg.pos * 2 + hg.ax * 0.01) * 0.36, gust = S.wind ? 1.8 + 2.2 * Math.sin(now * 0.9) + 0.9 * Math.sin(now * 4.3 + hg.ax * 0.03) : 0;
       hg.vs += (-hg.s * 26 - hg.vs * 2.1 + breeze + gust) * dt - clamp((v - hg.lv) * 0.0035, -0.4, 0.4);
       hg.s = clamp(hg.s + hg.vs * dt, -0.5, 0.5); hg.lx = hg.ax; hg.lv = v;
       for (const t of hg.items) if (t) { const e = Math.exp(-dt * 14); t.dx = (t.dx || 0) * e; t.dy = (t.dy || 0) * e; }
@@ -313,8 +319,14 @@ export function createScene(cv, { quiet = false, demo = false } = {}) {
   function drawSums() {
     const c = ctx;
     for (const bm of beamsOf(S.root)) for (const sg of [-1, 1]) {
-      const text = bm.hangs.some(x => Math.sign(x.pos) === sg && veiled(x)) ? '?' : side(bm, sg);
-      const x = bm.x + sg * 23, y = bm.y - (S.marks ? 34 + Math.abs(Math.sin(bm.a)) * 34 : 21);
+      const hides = q => bm.hangs.some(x => Math.sign(x.pos) === q && veiled(x)), text = hides(sg) ? '?' : side(bm, sg);
+      const y = bm.y - (S.marks ? 34 + Math.abs(Math.sin(bm.a)) * 34 : 21), dots = hides(-1) || hides(1) ? Math.min(DOTS, Math.abs(torque(bm))) : 0;
+      // A side that hides its weight: between the two, a dot for each 1 of difference (five and the rest), so it can be worked out
+      if (dots && sg === -1) {
+        c.fillStyle = '#0a1028'; const wide = dots * 6 + (dots > 5 ? 4 : 0); box(c, bm.x - wide / 2 - 7, y - 12, wide + 14, 24, 6); c.fill(); c.fillStyle = '#ffd23f';
+        for (let i = 0; i < dots; i++) { c.beginPath(); c.arc(bm.x - wide / 2 + 3 + i * 6 + (i > 4 ? 4 : 0), y, 2.3, 0, 7); c.fill(); }
+      }
+      const x = bm.x + sg * (dots ? dots * 3 + 21 : 23);
       c.font = font(16); const w = Math.max(32, c.measureText(text).width + 16);
       c.fillStyle = bm.even ? SPARK : 'rgba(10,16,40,.6)'; box(c, x - w / 2, y - 12, w, 24, 12); c.fill(); label(c, text, x, y, 16, bm.even ? '#402000' : '#ffe9c4');
     }

@@ -136,6 +136,7 @@ ok(await ev(`${G}.duel().played`) === played + 2 && await inPage('return E.strin
 await ev(`${G}.startDuel('local'); ${G}.setTurn(0); 1`); await sleep(300);
 await inPage("const s = E.strings(V.root); s[0].items[0] = { v: 5, kind: 'a', owner: 0, hang: s[0], i: 0 }; G.hangTile(V.tiles.find(t => t.owner === 0), s[0], 1); return 1");
 ok(await until("document.getElementById('screen-result').classList.contains('active')", 6000) && await ev("/Celeste/.test(document.getElementById('result-title').textContent)"), 'pink brings it down: blue wins');
+ok(await ev("/Rosado/.test(document.getElementById('result-how').textContent)"), 'and the result says whose lantern did it');
 await sleep(1500); await b.shot('result-duel');
 failures += await checkResult(b, 'lanterns');
 

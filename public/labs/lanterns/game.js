@@ -143,7 +143,7 @@ function hangTile(t, hg, i, from = null) {
   hg.items[i] = t; t.hang = hg; t.i = i;
   scene.hung(t, from); SFX.note(Math.max(1, 10 - t.v)); vibrate(12);
   if (moved) burn(E.MOVE);
-  if (puzzle) afterPuzzle(); else if (V.wind) afterWind(t); else afterDuel();
+  if (puzzle) afterPuzzle(); else if (V.wind) afterWind(t); else afterDuel(t);
 }
 function takeDown(t) { scene.unhung(t); t.hang.items[t.i] = null; t.hang = null; }
 
@@ -338,7 +338,7 @@ function startDuel(mode) {
 }
 function openDuel(saved) {
   begin(saved.mode);
-  D = { mode: saved.mode, first: saved.first, played: saved.played };
+  D = { mode: saved.mode, first: saved.first, played: saved.played, last: 0 };
   const kind = o => 'ab'[o], root = E.arena();
   E.strings(root).forEach((s, k) => saved.strings[k].forEach(([v, owner], i) => { s.items[i] = { v, kind: kind(owner), owner, hang: s, i }; }));
   const tiles = saved.hands.map(([v, owner, slot, gone]) => ({ v, kind: kind(owner), owner, slot, gone }));
@@ -346,8 +346,9 @@ function openDuel(saved) {
   board({ root, tiles, limit: E.DUEL_LIMIT, top: 0, duel: true, turn: saved.turn, quarters: [0, 0, 0, 0, 0] }, T.duelRule);
   save(); phoneMoves();
 }
-function afterDuel() {
-  D.played++;
+function afterDuel(t) {
+  D.played++; D.last = t.v;
+  scene.layout();
   if (E.broken(V.root, E.DUEL_LIMIT)) {
     P.over = true; D.played--; save(); hud();
     later(() => { scene.fall(); SFX.hit(); vibrate([60, 30, 120]); }, 400);
@@ -378,7 +379,7 @@ function hud() {
   const left = $('#bar-left'), right = $('#bar-right');
   if (D) {
     left.textContent = P.over ? '' : D.mode === 'cpu' ? (V.turn ? T.phoneTurn : T.yourTurn) : V.turn ? T.cyanTurn : T.pinkTurn;
-    right.textContent = fmt(T.bears, { n: E.DUEL_LIMIT });
+    right.textContent = fmt(T.most, { n: E.DUEL_LIMIT });
     return;
   }
   if (V.wind) left.replaceChildren(el('span', { role: 'img', 'aria-label': fmt(T.secondsLeft, { n: Math.ceil(N.left) }) }, '🍃 ' + fmt(T.seconds, { n: Math.ceil(N.left) })));
@@ -495,21 +496,22 @@ const nightTable = () => el('details', { class: 'panel', id: 'night-detail' }, e
 
 /** `winner`: 0, 1 or null for a draw. */
 function finishDuel(winner) {
-  const { mode, played } = D, cpu = mode === 'cpu', names = [T.pink, T.cyan];
+  const { mode, played, last } = D, cpu = mode === 'cpu', names = [T.pink, T.cyan];
   const title = winner == null ? T.draw : cpu ? (winner ? T.phoneWins : T.youWin) : winner ? T.cyanWins : T.pinkWins;
   const modeBtn = changeMode();
-  const line = winner == null ? T.drawLine : !played ? '' : played === 1 ? T.duelLineOne : fmt(T.duelLine, { n: played });
+  // Why it ended: whose lantern brought it down
+  const line = winner == null ? T.drawLine : fmt(cpu ? (winner ? T.fellYours : T.fellPhone) : T.fellBy, { v: last, who: names[1 - winner] });
   trackFinish({ ganador: winner == null ? '' : cpu ? (winner ? 'cpu' : 'jugador') : names[winner], detalle: `${played} farolitos` });
   $('#screen-result').replaceChildren(
     el('div', { class: 'result-hero' },
-      el('span', { class: 'trophy' }, winner == null ? '🏮' : '🏆'),
+      el('span', { class: 'trophy' }, winner == null || (cpu && winner) ? '🏮' : '🏆'),
       el('div', { class: 'display display--md', id: 'result-title' }, title),
-      line && el('p', { class: 'muted', id: 'result-how', style: 'margin:0' }, line)),
+      el('p', { class: 'muted', id: 'result-how', style: 'margin:0' }, line)),
     el('div', { class: 'stack', id: 'result-actions' },
       el('button', { class: 'btn btn--yellow', id: 'btn-again', onClick: () => { SFX.tap(); startDuel(mode); } }, T.rematch),
       botonCompartir({
         rotulo: T.shareLabel, id: 'btn-share', alTocar: () => SFX.tap(), avisos: { copied: C.shareCopied, downloaded: C.shareDownloaded },
-        armar: async () => ({ titulo: T.title, url: URL_GAME, texto: result({ head: { emoji: manifest.emoji, title: T.title, context: T.shareDuel }, tagline: taglineLine(manifest.tagline, lang), lines: [(winner == null ? '🏮 ' : '🏆 ') + title, line].filter(Boolean) }) }),
+        armar: async () => ({ titulo: T.title, url: URL_GAME, texto: result({ head: { emoji: manifest.emoji, title: T.title, context: T.shareDuel }, tagline: taglineLine(manifest.tagline, lang), lines: [(winner == null ? '🏮 ' : '🏆 ') + title, line] }) }),
       })),
     modeBtn, salidasFin('lab', { lang, raiz: '../../' }));
   // Against the phone the win counts for whoever is signed in; two on one phone play as colours, with no names to count
@@ -583,7 +585,8 @@ function solveOne() {
 // The hook for the end-to-end tests (C-14): the state, a night or a duel from a seed, and a player that knows the answer
 window.__lanterns = {
   night: () => N, duel: () => D, view: () => V, busy: () => P.busy, over: () => P.over, held: () => P.held, scene: () => scene,
-  startNight, startDuel, openStage, solveOne, hangTile, nightOver, finishDuel, setTurn: t => { V.turn = t; hud(); },
+  startNight, startDuel, openStage, solveOne, hangTile, nightOver, setTurn: t => { V.turn = t; hud(); },
+  finishDuel: (winner, v = 7) => { D.last = v; finishDuel(winner); },
   /** Goes straight to the result of a night: `stats` as finished, with this candle. */
   result: (candle = 84, wind = 35) => { startNight(77); N.stats = [0, 1, 2, 3, 4].map(i => ({ t: 30 + i * 12, moved: i % 2, hints: i === 3 ? 1 : 0 })); N.stage = 5; N.wind = wind; N.candle = candle + wind; N.stats[5] = { t: 60, wind, falls: 1 }; P.over = true; clearTimers(); finishNight(); },
 };

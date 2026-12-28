@@ -38,7 +38,7 @@ body:has(#screen-play.active) .season-deco { display: none; }
 #play-actions:empty { display: none; }
 #play-actions .btn { padding-inline: var(--s-8); white-space: nowrap; }
 
-@media (max-width: 374px) { .ln-wax { width: 2.75rem; } .ln-lights { font-size: var(--fs-100); gap: var(--s-2); } }
+@media (max-width: 374px) { .ln-bar { font-size: var(--fs-85); white-space: nowrap; } .ln-wax { width: 2.75rem; } .ln-lights { font-size: var(--fs-100); gap: var(--s-2); } }
 @media (max-height: 640px) {
   .ln-demo { width: min(100%, 11rem); }
   .ln-rule { font-size: var(--fs-90); }

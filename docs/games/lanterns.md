@@ -22,7 +22,7 @@ genre. The owner chose the lanterns' look over three others and asked for the va
   |---|---|
   | 1, 2 | the balance; beams under beams |
   | 3 | distances: each beam's marks multiply the weight |
-  | 4 | two unlit lanterns («?») hide their weight: it is read from the tilt, and shown once their beam is even |
+  | 4 | two unlit lanterns («?») hide their weight: between the two sums a dot for each 1 of difference (up to 9) tells it, and it shows once their beam is even. By the tilt alone it was guesswork (player agent, 2026-12-28) |
   | 5 | distances and unlit lanterns together |
   | Wind | 60 seconds of light to win on a chandelier of four strings |
 
@@ -67,7 +67,7 @@ None: one phone, no room. The state is saved after every move, every 5 seconds o
 ## Open questions (for the lab)
 
 - Is the night about 5 minutes? Which chandelier takes longest?
-- Can the hidden weights be read from the tilt, or do people try at random?
+- With the dots, are the unlit lanterns a deduction or just a count?
 - Does the wind close the night well, or is it one rule too many?
 
 ## Excepciones a los cánones
