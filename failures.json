@@ -9921,7 +9921,11 @@
       "error": "✗ the lab offers Artefactos under Active projects",
       "signature": "82ce89f127",
       "date": "2026-12-28T19:15:51.508Z",
-      "fix": null,
+      "fix": {
+        "commit": "59b022d0c0d6036f24036472ea453bf0b16067e8",
+        "date": "2026-12-28T19:48:15.715Z",
+        "stat": "26 file(s) +616 −470: changelog/drift-shadows.md, changelog/lanterns-short.md, docs/TEST-SCOPE.md, docs/games/drift.md, docs/games/lanterns.md, …"
+      },
       "flaky": false
     },
     {
