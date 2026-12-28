@@ -476,7 +476,7 @@ function finishNight() {
     el('div', { class: 'result-hero' },
       el('img', { class: 'ln-picture', id: 'village', src: P.picture, alt: T.pictureAlt }),
       el('div', { class: 'display display--md', id: 'result-title' }, T.verdict[level]),
-      el('div', { class: 'score-big', id: 'result-score' }, String(total)),
+      el('div', { class: 'score-big', id: 'result-score' }, String(total), el('small', {}, '/100')),
       el('p', { class: 'muted', id: 'result-how', style: 'margin:0' }, fmt(T.summary, { n: solved, h: hints, t: mmss(N.last * 1000) })),
       leerYo() ? null : newBest ? el('p', { class: 'lead', id: 'new-best', style: 'margin:0' }, T.newBest)
         : gap > 0 && gap <= 15 ? el('p', { class: 'ln-near', id: 'near-best' }, fmt(T.short, { n: gap })) : null),
@@ -485,7 +485,7 @@ function finishNight() {
       el('button', { class: 'btn btn--yellow', id: 'btn-again', onClick: () => { SFX.tap(); startNight(); } }, T.again),
       botonResultadoSolo({
         bajada: taglineLine(manifest.tagline, lang), C, emoji: manifest.emoji, juego: T.title,
-        puntaje: String(total), tiempo: '', tarjeta: E.card(N.stats), foto: P.picture, url: URL_GAME, alTocar: () => SFX.tap(),
+        puntaje: `${total}/100`, tiempo: '', tarjeta: E.card(N.stats), foto: P.picture, url: URL_GAME, alTocar: () => SFX.tap(),
       })),
     mode, salidasFin('lab', { lang, raiz: '../../' }),
     detail,

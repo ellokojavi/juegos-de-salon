@@ -46,6 +46,7 @@ body:has(#screen-play.active) .season-deco { display: none; }
 
 /* ---------- The result: the village you lit, framed ---------- */
 .score-big { font: 900 clamp(2.8rem, 14vw, 3.8rem)/1.05 var(--font-num); font-variant-numeric: tabular-nums; color: var(--yellow); text-shadow: var(--shadow-text); }
+.score-big small { font-size: 0.5em; color: var(--muted); }
 .ln-picture { width: clamp(7rem, calc((100svh - 620px) * 1.2), min(70vw, 18rem)); aspect-ratio: 3 / 2; margin: 0 auto var(--s-12); display: block; border-radius: var(--r-14); border: 3px solid var(--ink); box-shadow: 0 0 28px rgb(var(--orange-rgb) / 0.35); }
 .ln-near { margin: 0; color: var(--cyan); font-weight: 700; }
 .ln-table { width: 100%; border-collapse: collapse; font-size: var(--fs-90); font-variant-numeric: tabular-nums; }

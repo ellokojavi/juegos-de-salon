@@ -119,7 +119,7 @@ const half = await inPage('return E.partial(V.root, 6)'); ok(half > 0 && half <=
 await ev(`${G}.night().left = 0.3; 1`);
 ok(await until(`${G}.over()`, 3000) && await ev("/Se acabó/.test(document.getElementById('rule').textContent)"), 'the four minutes end it'); await sleep(2200); await b.shot('sky');
 ok(await until("document.getElementById('screen-result').classList.contains('active')", 9000), 'and go to the result');
-ok(await ev("+document.getElementById('result-score').textContent") === 68 + half && await ev("/6.de.8/.test(document.getElementById('result-how').textContent)") && await ev("document.getElementById('village').naturalWidth > 200"), 'with the points, how many were solved and a picture of the village');
+ok(await ev("parseInt(document.getElementById('result-score').textContent)") === 68 + half && await ev("/6.de.8/.test(document.getElementById('result-how').textContent)") && await ev("document.getElementById('village').naturalWidth > 200"), 'with the points, how many were solved and a picture of the village');
 ok(await ev("!!document.getElementById('new-best') && JSON.parse(localStorage.getItem('juegos-de-salon:lanterns:record-solo')).night") === 68 + half, 'the best night is kept');
 ok(await ev("!document.getElementById('night-detail').open && document.querySelectorAll('#night-detail tbody tr').length === 7"), 'chandelier by chandelier, folded');
 await sleep(2000); await b.shot('result');
@@ -129,7 +129,7 @@ failures += await checkResult(b, 'lanterns');
 await ev(`${G}.startNight(78); ${G}.night().stats = Array.from({ length: 7 }, () => ({ t: 9, hints: 0, done: true })); ${G}.night().points = 83; ${G}.night().left = 60; ${G}.openStage(7); 1`); await rest(); await b.shot('great');
 await solveAll(); ok(await points() === 100, 'all eight are 100');
 await until("/los ocho/.test(document.getElementById('rule').textContent)", 4000); await tap('[60, 60]');
-ok(await until("document.getElementById('screen-result').classList.contains('active')", 1500) && await ev("+document.getElementById('result-score').textContent") === 100, 'a tap goes on to the result');
+ok(await until("document.getElementById('screen-result').classList.contains('active')", 1500) && await ev("parseInt(document.getElementById('result-score').textContent)") === 100, 'a tap goes on to the result');
 // A night saved with other chandeliers (`LEVELS`) is not offered
 await ev(`localStorage.setItem('juegos-de-salon:lanterns:session', JSON.stringify({ v: 1, game: 'lanterns', at: Date.now(), night: { levels: 3, seed: 5, stage: 2, points: 80, stats: [], now: null } })); 1`);
 await b.go(URL_); await sleep(600); ok(!await ev("!!document.getElementById('btn-resume')"), 'a night made with other chandeliers is not offered');

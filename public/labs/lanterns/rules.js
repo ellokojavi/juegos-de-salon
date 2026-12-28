@@ -38,9 +38,9 @@ const ES = {
     detail: '🏮 Tu noche, colgante por colgante', part: 'Colgante', time: 'Tiempo', gotPoints: 'Puntos',
   },
   como: [
-    '🎯 Equilibra todos los colgantes que puedas en 4 minutos: los dos lados de cada barra deben pesar lo mismo.',
-    '🏮 Arrastra los faroles a los espacios vacíos. El número es su peso.',
-    '💯 Son ocho y suman 100 puntos: cada uno vale más que el anterior. Una pista te quita 15 segundos.',
+    '🎯 Equilibra los colgantes que puedas en 4 minutos: los dos lados de cada barra deben pesar lo mismo.',
+    '🏮 Arrastra los faroles a los espacios vacíos. El número es su peso, y todo lo que cuelga de un lado suma.',
+    '💯 Los ocho suman 100 puntos y cada uno vale más. Una pista quita 15 segundos.',
   ],
 };
 
@@ -79,8 +79,8 @@ const EN = {
   },
   como: [
     '🎯 Balance as many chandeliers as you can in 4 minutes: both sides of every bar must weigh the same.',
-    '🏮 Drag the lanterns to the empty places. The number is its weight.',
-    '💯 There are eight, worth 100 points in all: each one more than the last. A hint costs 15 seconds.',
+    '🏮 Drag the lanterns to the empty places. The number is its weight, and all that hangs from a side counts.',
+    '💯 The eight add up to 100 points, each worth more. A hint costs 15 seconds.',
   ],
 };
 
@@ -119,8 +119,8 @@ const PT = {
   },
   como: [
     '🎯 Equilibre todos os móbiles que puder em 4 minutos: os dois lados de cada barra devem pesar o mesmo.',
-    '🏮 Arraste as lanternas para os espaços vazios. O número é o peso dela.',
-    '💯 São oito e somam 100 pontos: cada um vale mais que o anterior. Uma dica tira 15 segundos.',
+    '🏮 Arraste as lanternas para os espaços vazios. O número é o peso, e tudo o que está de um lado soma.',
+    '💯 Os oito somam 100 pontos e cada um vale mais. Uma dica tira 15 segundos.',
   ],
 };
 
