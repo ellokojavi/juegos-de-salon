@@ -19,6 +19,8 @@
       "Bash(node tools/agents/costs.mjs *)",
       "Bash(node tools/agents/failures.mjs check)",
       "Bash(node tools/jobs/jobs.mjs status)",
+      "Bash(node tools/agents/ready.mjs)",
+      "Bash(node tools/agents/ready.mjs *)",
       "Bash(node tools/release/run-tests.mjs)",
       "Bash(node tools/release/run-tests.mjs *)",
       "WebFetch(domain:juegos-de-salon-default-rtdb.firebaseio.com)"

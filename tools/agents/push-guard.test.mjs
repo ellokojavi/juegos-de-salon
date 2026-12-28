@@ -4,7 +4,7 @@ import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'nod
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { isPush, problems, pushDir, missingChangelog, badChangelog, chainedNote, leftBehind, commitsAllFirst } from './push-guard.mjs';
+import { isPush, problems, pushDir, missingChangelog, badChangelog, chainedNote, leftBehind, commitsAllFirst, notReady } from './push-guard.mjs';
 
 test('a blocked chained command says its commit did not happen either (#2354)', () => {
   const note = chainedNote('cd wt && git commit -qm "x" && git push -u origin b && gh pr create --title y');
@@ -22,6 +22,12 @@ test('isPush sees a git push, not other commands', () => {
   assert.ok(!isPush('git pushd'));
   assert.ok(!isPush('git status'));
   assert.ok(!isPush('echo "do not push"'));
+});
+
+test('a branch that touches the site asks for ready.mjs, one that does not is let through (D-660)', () => {
+  const run = files => (cmd, args) => ({ status: 0, stdout: args[0] === 'rev-parse' ? 'topic\n' : files });
+  assert.equal(notReady(process.cwd(), run('public/drift/game.js\n')).length, 1);
+  assert.equal(notReady(process.cwd(), run('docs/AGENTS.md\n')).length, 0);
 });
 
 test('problems names the stale index and the stale README block', () => {

@@ -17,9 +17,9 @@ export function reminder(n) {
   const id = n || '<n>';
   return [
     `PR ${pr} is open. Before going on (CLAUDE.md, "Before proposing a merge"):`,
-    `1. node tools/agents/lanes.mjs check — and run the agents its lane requires (the player agent should already have played a game change before the push; if not, run it now on a local server), all in one message so they run in parallel.`,
+    `1. node tools/agents/lanes.mjs check — and start the agents its lane requires (a game change: the player agent too) on a local server, all in one message, while GitHub tests; with them, in the background, node tools/agents/ready.mjs clock: when it ends, ask whoever is still working for what they have (D-660). Their fixes go in one second push, once `end-to-end` has finished.`,
     `2. If it is 🔴 and the owner asked for this work in this dialogue: node tools/agents/lanes.mjs tick ${id} (D-540, D-575).`,
-    `3. node tools/firebase/in-progress.mjs, then gh pr merge ${id} --auto --merge unless the lane is 🔴 (D-216).`,
+    `3. With the agents' reports in: node tools/firebase/in-progress.mjs, then gh pr merge ${id} --auto --merge unless the lane is 🔴 (D-216).`,
     `4. Watch it: subscribe_pr_activity in a cloud session, else node tools/agents/wait-pr.mjs ${id} in the background (D-400, D-522).`,
   ].join('\n');
 }

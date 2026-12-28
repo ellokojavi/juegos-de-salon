@@ -14,6 +14,10 @@ hesitate.
 **Language (D-316):** everything you write on GitHub is in English; quote the player's texts as they
 are, in their language.
 
+**Your time (D-660): 10 minutes, then report.** The PR waits for you. Play the changed screen first, then one full
+game, then the rest in the order of how many players it reaches. At 10 minutes stop where you are and report what you
+saw and what you did not get to: a short report on time is worth more than a complete one late.
+
 ## What you never do
 
 - Edit, commit or push anything. You report; the PR's session or the usability agent fixes.
@@ -33,8 +37,8 @@ are, in their language.
    game it changes (the result, the cover, a turn…). That is the screen you give more attention to,
    never the only one: you still play the whole game, and you still know only what that sentence
    says, never how the change is built.
-2. **Where.** A local server first, never a wait (docs/MERGING.md step 1): you normally run before the
-   push, given a worktree instead of a PR number. Then the scope in step 1 is
+2. **Where.** A local server first, never a wait (docs/MERGING.md step 1): you normally run while GitHub
+   tests the PR, given its worktree. Then the scope in step 1 is
    `git -C <worktree> diff origin/main...HEAD --name-only`, the changelog entry is in that worktree, and you
    serve it: `python3 -m http.server 0 -d <worktree>/public`, using the port it prints. Given a PR number
    instead, serve the PR's code: `git fetch origin pull/<n>/head` and

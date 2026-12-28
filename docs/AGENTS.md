@@ -10,6 +10,9 @@ or any other here), launch it and report what it found; do not ask the owner fir
 
 ## The owner's agents and tools
 
+- **Ready to push** (D-660): `node tools/agents/ready.mjs` runs the unit tests, the touched covers and the push guard's checks at once and
+  says how many end-to-end jobs the PR asks for, naming any file that a third of the pages load (`scope` alone reads work not committed, ~20 s).
+  `ready.mjs clock [minutes]` in the background ends when the review agents' time is up.
 - **Usability** (D-132): reviews each PR and does its round when the processes agent launches it (D-276).
   Dilemmas are GitHub issues: `node tools/agents/dilemmas.mjs list | show <n> | create <file.md> | resolve <n> "decision" | archive <n> "reason" | reopen <n>`;
   what is resolved is recorded in `docs/USABILIDAD.md`. On each PR it first reads `node tools/agents/usability-lint.mjs` (the measurable rules, D-520: `tests` runs it too) and runs `node tools/agents/covers.mjs check [base]`,

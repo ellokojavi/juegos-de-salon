@@ -81,7 +81,8 @@ marks the old decision (`amended by` / `replaced by`). A canon that contradicts 
 - **Always open the PR and drive it to merge** without asking the owner first (D-522): right after opening it,
   run the "Before proposing a merge" steps below (lane, its agents, auto-merge), and in a cloud session
   subscribe to the PR's activity (`subscribe_pr_activity`) so a red check is fixed without the owner asking.
-- **A single push at the end** (D-303), with the agents' fixes included.
+- **Ready, push, then review** (D-660): `node tools/agents/ready.mjs scope` while building, `node tools/agents/ready.mjs`
+  before the push (the push guard asks for it), the review agents while GitHub tests, with its 10-minute `clock`; their fixes in one second push.
 - **Everything in development sits behind the lab** (D-395, D-409, D-498): lab games under `/labs/`, anything
   new on a player page behind its runtime flag `flag('<id>')` (`public/assets/js/flags.js`, with its own switch in the «T» tester tab, D-567, D-592) and listed in
   `/labs/`; the owner publishes it by flipping `flags/<id>` to *all* on its `/labs/` card (the one place, D-498),
