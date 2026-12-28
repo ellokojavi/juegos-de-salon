@@ -159,7 +159,7 @@ export function pitFloor(pit) {
  * of the road lit alike). `groundZ(x, y)` is the ground's height exactly as its mesh has it; `streams`
  * the water courses, each `{ x, y, h, e, w, bridge, reach }`.
  */
-export function buildWorld(track, settingName, roadMark = 1) {
+export function buildWorld(track, settingName, roadMark = 1, live = false) {
   // The scenery first: it finds the pits, which open the barrier the road is drawn with
   const { cells, stands, pit, marshal, banners, lake, water } = scenery(track, settingName);
   // The pits' crew and the two behind them stand on the apron and the hangar's floor
@@ -549,7 +549,9 @@ export function buildWorld(track, settingName, roadMark = 1) {
         for (let b = 0; b < blades; b++) {
           const ang = turn + b * Math.PI * 2 / blades, lean = 0.12 + rt() * 0.12, wb = 0.05;
           const tip = [x + Math.cos(ang) * lean, y + Math.sin(ang) * lean, ez + hgt * (0.7 + rt() * 0.3)];
+          m.sway = live ? { z0: ez, h: 0.6, k: 0.55 } : null;
           if (keep) m.tri([x - Math.sin(ang) * wb, y + Math.cos(ang) * wb, ez + 0.02], [x + Math.sin(ang) * wb, y - Math.cos(ang) * wb, ez + 0.02], tip, col);
+          m.sway = null;
         }
       }
     }
@@ -586,6 +588,8 @@ export function buildWorld(track, settingName, roadMark = 1) {
   const shadowCol = (() => { const m = S.shadow.match(/[\d.]+/g).map(Number); return [m[0] / 255, m[1] / 255, m[2] / 255, Math.min(0.5, m[3])]; })();
   const shadow = (m, x, y, r, len) => {
     const n = 8, cx = x + sunXY[0] * len, cy = y + sunXY[1] * len;
+    // (in the realistic light the discs are apart: only where its real shadows do not reach)
+    if (live) { const d = m.discs ||= new Mesh(); d.lift = m.lift; m = d; }
     for (let i = 0; i < n; i++) {
       const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2;
       m.tri([cx, cy, 0.03], [cx + Math.cos(a0) * r, cy + Math.sin(a0) * r, 0.03], [cx + Math.cos(a1) * r, cy + Math.sin(a1) * r, 0.03], shadowCol);
@@ -601,7 +605,7 @@ export function buildWorld(track, settingName, roadMark = 1) {
   };
   // The fans and the grandstands' tiers are listed, not baked: they jump and cheer (cheer.js)
   const fans = [], rows = [];
-  const ctx = { S, wetK, shadow, face, trackId: track.id, z: 0, fans, rows, newMesh: () => new Mesh(), glow: glows };
+  const ctx = { S, wetK, fine: live, shadow, face, trackId: track.id, z: 0, fans, rows, newMesh: () => new Mesh(), glow: glows };
   // (nothing grows in a stream's bed: a tree standing in the water of a ford read as a mistake)
   // (and nothing in the highway's trench, nor at its edge, where it would hide the trench from the north face)
   const dryLand = it => !hw?.cut(it.x, it.y, (it.r || 1) + HIGHWAY.open) && (it.kind === 'fan' || it.kind === 'tent' || it.kind === 'van' || bed(it.x, it.y) < 0.3);
@@ -816,6 +820,8 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
   // (a phone whose shaders do not build plays with the plain light)
   try { R = real ? real.realistic(base, canvas) : base; } catch (_) { real = null; R = base; }
   let rush = 0, tierNow = null;
+  /** A mesh for people: of rounded parts in the realistic light. */
+  const rounded = () => { const m = new Mesh(); if (real) m.round = 1; return m; };
   let W = 0, H = 0, dpr = 1, lastNow = 0;
   // One name label per ghost (the rivals race three: rivals.js)
   const labels = [], labelAt = i => (labels[i] ||= ghostLabel(canvas));
@@ -863,12 +869,12 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
       if (back && back.hour !== hour) { ['solid', 'glow', 'haze', 'clouds'].forEach(k => R.free(back[k])); back = backOf(track, setting, hour); }
       return world;
     }
-    if (world) { world.chunks.forEach(c => R.free(c.buf)); world.rows.forEach(r => { R.free(r.calm); R.free(r.up); }); if (waterBuf) R.free(waterBuf); if (glowBuf) R.free(glowBuf); }
+    if (world) { world.chunks.forEach(c => { R.free(c.buf); R.free(c.discs); }); world.rows.forEach(r => { R.free(r.calm); R.free(r.up); }); if (waterBuf) R.free(waterBuf); if (glowBuf) R.free(glowBuf); }
     if (back) ['solid', 'glow', 'haze', 'clouds'].forEach(k => R.free(back[k]));
-    world = buildWorld(track, setting, real ? real.ROAD_MARK : 1);
+    world = buildWorld(track, setting, real ? real.ROAD_MARK : 1, !!real);
     // The far backdrop (backdrop.js): the volcano ahead of a stage, anywhere round a circuit
     back = backOf(track, setting, hour);
-    for (const c of world.chunks) { c.buf = R.buffer(c.mesh); c.mesh = null; }
+    for (const c of world.chunks) { c.buf = R.buffer(c.mesh); c.discs = c.mesh.discs ? R.buffer(c.mesh.discs) : null; c.mesh = null; }
     waterBuf = world.waters.count ? R.buffer(world.waters) : null; world.waters = null;
     glowBuf = world.glows.count ? R.buffer(world.glows) : null; world.glows = null;
     for (const r of world.rows) { r.calm = R.buffer(r.calm); r.up = R.buffer(r.up); }
@@ -883,7 +889,7 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     if (!fanBufs || fanKey !== setting) {
       fanBufs?.forEach(set => set.forEach(b => R.free(b)));
       fanKey = setting;
-      fanBufs = Array.from({ length: 32 }, (_, v) => [false, true, 'duck'].map(st => R.buffer(personMesh(new Mesh(), v, st, world.S.crowd))));
+      fanBufs = Array.from({ length: 32 }, (_, v) => [false, true, 'duck'].map(st => R.buffer(personMesh(rounded(), v, st, world.S.crowd))));
     }
     // The ghosts' cars: the player's shape in the colour each driver raced in (livery.js ghostColour; pale
     // until 2026-12-02), every paint built here with the world, not in the race's first frames; see-through,
@@ -931,8 +937,8 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     crewBufs?.forEach(pair => pair.forEach(b => R.free(b)));
     pitFanBufs?.forEach(pair => pair.forEach(b => R.free(b)));
     crewColour = c;
-    crewBufs = Array.from({ length: 5 }, (_, v) => [R.buffer(crewMesh(new Mesh(), v, false, c)), R.buffer(crewMesh(new Mesh(), v, true, c))]);
-    pitFanBufs = Array.from({ length: 2 }, (_, v) => [R.buffer(pitFanMesh(new Mesh(), v, false, c)), R.buffer(pitFanMesh(new Mesh(), v, true, c))]);
+    crewBufs = Array.from({ length: 5 }, (_, v) => [R.buffer(crewMesh(rounded(), v, false, c)), R.buffer(crewMesh(rounded(), v, true, c))]);
+    pitFanBufs = Array.from({ length: 2 }, (_, v) => [R.buffer(pitFanMesh(rounded(), v, false, c)), R.buffer(pitFanMesh(rounded(), v, true, c))]);
   }
   /** The car's buffers, made again when the player picks another colour or number (livery.js). */
   function carParts() {
@@ -941,6 +947,7 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     if (carBufs) Object.values(carBufs).forEach(b => R.free(b));
     carKey = liveryKey(lv);
     const parts = carMeshes(lv);
+    if (real) for (const k of ['body', 'glass', 'trim', 'wheelFront', 'wheelBack']) parts[k].weld(38);
     carBufs = Object.fromEntries(Object.entries(parts).map(([k, m]) => [k, R.buffer(m)]));
     carBufs.flare = R.buffer(brakeFlare(parts.brake));
     carBufs.beams = R.buffer(headFlare(parts.lights));
@@ -1186,7 +1193,21 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     // The turbo's rush: in slowly, out at once as a drift or a bend begins (none with reduced motion)
     const rushWant = real && g.mode === 'play' ? real.rushOf({ boost: g.boost, speed: car.speed, drifting: !!car.drifting, ahead: ahead[0], still: quiet() }) : 0;
     rush += (rushWant - rush) * (1 - Math.exp(-dt / (rushWant < rush ? 0.05 : 0.3)));
-    R.begin({ vp, eye, sun, fog: sky.fog, fogColour: low, skyTop, horizon: 0.1, ambient, look: style, light, view, proj, time: now / 1000, wet: WX.wet, hide: WX.hide, post: !!light?.dusk || g.boost > 0 || rush > 0.02 });
+    // The shadows (realism.js): the world's round the car, drawn again only as it moves on; the car's own every frame
+    if (style?.shadows) R.shadows({ key: world, at: [x + ca * 48, y + sa * 48, ge], car: [x, y, ge + z + 0.5], sun: sky.sun, world: (draw, [cx, cy], r) => {
+      const near = (px, py, pad) => Math.hypot(px - cx, py - cy) < r + pad;
+      for (const ch of world.chunks) if (near(ch.x, ch.y, CHUNK * 0.75)) draw(ch.buf);
+      for (const q of world.rows) if (near(q.x, q.y, 12)) draw(q.calm);
+      for (const f of world.fans) if (crowd.shown(f) && near(f.x, f.y, 0)) draw(fanBufs[f.v % 32][0], mat4.pose(MF, f.x, f.y, f.z, f.h));
+    }, mine: draw => {
+      mat4.pose(M, x, y, ge + RIDE + z, h, pose.pitch - pose.grade, pose.roll);
+      for (const k of ['body', 'glass', 'trim']) draw(carBufs[k], M);
+      for (const [fx, front] of [[CAR_L * 0.31, true], [-CAR_L * 0.3, false]]) for (const side of [-1, 1]) {
+        mat4.pose(MW, fx, side * (CAR_W / 2 - 0.05), 0.36, 0, 0); mat4.multiply(MW, M, MW);
+        draw(front ? carBufs.wheelFront : carBufs.wheelBack, MW);
+      }
+    } });
+    R.begin({ vp, eye, sun, fog: sky.fog, fogColour: low, skyTop, horizon: 0.1, ambient, look: style, light, view, proj, time: now / 1000, wet: WX.wet, hide: WX.hide, pass: [x, y, quiet() ? 0 : Math.min(1, car.speed / 45)], still: quiet(), post: !!light?.dusk || g.boost > 0 || rush > 0.02 });
     // The far backdrop round the camera, on the ground's height here: unfogged, then the world over it
     const mountains = () => R.draw(back.solid, { m: back.m, fog: WX.hide }), sheer = () => {
       R.draw(back.glow, { m: back.m, fog: WX.hide, lit: 0, glow: !!light?.night });
@@ -1206,6 +1227,7 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     // (the realistic light's pixels cost more: near to far, so what is hidden is never lit, and the backdrop last)
     if (real) seen.sort((a, b) => a[0] - b[0]);
     for (const [, ch] of seen) R.draw(ch.buf, { grain: 1, shine: WX.wet });
+    if (real) for (const [, ch] of seen) if (!style.shadows || !R.shadowed(ch.x, ch.y, CHUNK * 0.5)) R.draw(ch.discs, { grain: 1, depth: false });
     if (real) R.behind(() => back && mountains(), () => back && sheer());
     // The island's highway: its cars going both ways, each one near enough to be seen (highway.js)
     if (world.highway) {
@@ -1309,7 +1331,7 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
 
     // The car: its shadow on the ground (further below while it flies), then its body and parts
     mat4.pose(M, x, y, ge + 0.02, h, -pose.grade);
-    R.draw(carBufs.shadow, { m: M, lit: 0, tint: [1, 1, 1, Math.max(0.25, 1 - z * 0.25)], depth: false });
+    R.draw(carBufs.shadow, { m: M, lit: 0, tint: [1, 1, 1, Math.max(0.25, 1 - z * 0.25) * (style?.shadows ? 0.6 : 1)], depth: false });
     mat4.pose(M, x, y, ge + RIDE + z, h, pose.pitch - pose.grade + (z > 0 && car.vz ? -car.vz * 0.02 : 0), pose.roll);
     R.draw(carBufs.body, { m: M, shine: 0.55, car: 1 });
     R.draw(carBufs.trim, { m: M, shine: 0.25 });
@@ -1518,7 +1540,7 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
 
   function dispose() {
     labels.forEach(l => l?.dispose()); labels.length = 0;
-    if (world && !R.lost) { world.chunks.forEach(ch => R.free(ch.buf)); world.rows.forEach(r => { R.free(r.calm); R.free(r.up); }); if (waterBuf) R.free(waterBuf); if (glowBuf) R.free(glowBuf); }
+    if (world && !R.lost) { world.chunks.forEach(ch => { R.free(ch.buf); R.free(ch.discs); }); world.rows.forEach(r => { R.free(r.calm); R.free(r.up); }); if (waterBuf) R.free(waterBuf); if (glowBuf) R.free(glowBuf); }
     R.dispose();
   }
 
