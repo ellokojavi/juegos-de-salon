@@ -93,8 +93,11 @@ function night(c, w, h, floor, lit, t, k) {
   c.fillStyle = g; c.fillRect(0, 0, w, h);
   c.fillStyle = '#fff';
   for (let i = 0; i < 34; i++) { c.globalAlpha = 0.25 + 0.35 * Math.abs(Math.sin(t * 0.7 + i)); c.fillRect((i * 97.3) % w, (i * 53.7) % (h * 0.55), 1.6, 1.6); }
-  // The moon stays dim: a number of the chandelier may pass over it
-  c.globalAlpha = 0.3; c.fillStyle = '#f7edcf'; c.beginPath(); c.arc(w * 0.9, 38 * k, 15 * k, 0, 7); c.fill(); c.globalAlpha = 1;
+  // The moon and its halo. It shines (the owner asked for it back, 2026-12-28): what passes over it carries its own dark edge
+  const mx = w * 0.9, my = 38 * k, halo = c.createRadialGradient(mx, my, 12 * k, mx, my, 62 * k);
+  halo.addColorStop(0, 'rgba(255,240,196,.42)'); halo.addColorStop(1, 'rgba(255,240,196,0)');
+  c.globalAlpha = 1; c.fillStyle = halo; c.fillRect(mx - 62 * k, my - 62 * k, 124 * k, 124 * k);
+  c.fillStyle = '#f7edcf'; c.beginPath(); c.arc(mx, my, 15 * k, 0, 7); c.fill();
   for (const [y, a, color] of [[0.74, 22, '#121a3a'], [0.82, 16, '#0c1229']]) {
     c.fillStyle = color; c.beginPath(); c.moveTo(0, h);
     for (let x = 0; x <= w + 8; x += 8) c.lineTo(x, h * y + (Math.sin(x / 61 + y * 40) * a + Math.sin(x / 23 + y * 9) * a * 0.3) * k);
@@ -297,7 +300,8 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
     for (let x = x0 + 10; x < x1; x += 18) { c.beginPath(); c.moveTo(x, -3); c.lineTo(x, 3); c.stroke(); }
     c.restore();
     if (S.marks && !spin) for (let p = bm.hangs[0].pos; p <= bm.hangs.at(-1).pos; p++) if (p) { // the distances
-      c.fillStyle = CREAM; c.beginPath(); c.arc(p * bm.u, 0, 3, 0, 7); c.fill(); label(c, Math.abs(p), p * bm.u, -13, 13, CREAM);
+      c.fillStyle = CREAM; c.beginPath(); c.arc(p * bm.u, 0, 3, 0, 7); c.fill(); c.font = font(13); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = '#0a1230'; c.strokeText(Math.abs(p), p * bm.u, -13 + 13 * 0.06);
+      label(c, Math.abs(p), p * bm.u, -13, 13, CREAM);
     }
     c.restore();
     c.fillStyle = CREAM; c.beginPath(); c.arc(0, 0, 6.5, 0, 7); c.fill();
@@ -335,7 +339,7 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
       c.font = font(16); const w = Math.max(32, c.measureText(text).width + 16);
       const x = clamp(bm.x + sg * (w / 2 + 7), (4 - ox) / k + w / 2, (W - 4 - ox) / k - w / 2), y = bm.y - (S.marks ? 34 + Math.abs(Math.sin(bm.a)) * 34 : 21);
       // In orange: it is what that side has too much, not what is left to hang
-      c.fillStyle = bm.even ? SPARK : over ? '#ff7a1a' : 'rgba(10,16,40,.75)'; box(c, x - w / 2, y - 12, w, 24, 12); c.fill(); label(c, text, x, y, 16, bm.even || over ? '#2a0d00' : '#ffe9c4');
+      c.fillStyle = bm.even ? SPARK : over ? '#ff7a1a' : 'rgba(10,16,40,.88)'; box(c, x - w / 2, y - 12, w, 24, 12); c.fill(); label(c, text, x, y, 16, bm.even || over ? '#2a0d00' : '#ffe9c4');
     }
   }
   const lift = () => {
