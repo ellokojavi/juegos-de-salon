@@ -41,7 +41,8 @@ export function parse(argv) {
   if (o.path && !o.path.startsWith('/')) o.path = '/' + o.path;
   // --text: the plain words that show the change, waited for in the page's text. --until is JavaScript,
   // and words passed to it never turned true (Espejos 2026-12-08, the panel's Timeline 2026-12-11)
-  if (o.text) o.until = `document.body.innerText.includes(${JSON.stringify(o.text)})`;
+  // Whatever the case: innerText gives a title as it is drawn, in capitals («LA NOCHE DE HOY», Farolitos 2026-12-28)
+  if (o.text) o.until = `document.body.innerText.toLowerCase().includes(${JSON.stringify(o.text.toLowerCase())})`;
   delete o.text;
   return o;
 }
