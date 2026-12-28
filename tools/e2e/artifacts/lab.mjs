@@ -26,7 +26,7 @@ const TAP = (c, r) => /* a tap in the middle of a cell, as a finger */ `(() => {
   k.dispatchEvent(new PointerEvent('pointerdown', o)); k.dispatchEvent(new PointerEvent('pointerup', o)); return 1; })()`;
 
 await b.go(`${SITE}/labs/`);
-ok(await ev(`document.querySelector('#activos #seccion-artifacts #btn-artifacts')?.getAttribute('href')`) === 'artifacts/', 'the lab offers Artefactos under Active projects');
+ok(await ev(`document.querySelector('#bodega #seccion-artifacts #btn-artifacts')?.getAttribute('href')`) === 'artifacts/' && !await ev(`document.querySelector('#activos #seccion-artifacts')`), 'the lab offers Artefactos in La Bodega (D-480)');
 ok(/The Incredible Machine/.test(await ev(`document.getElementById('seccion-artifacts')?.textContent || ''`)), 'and names the game it is like');
 ok(await ev(`document.querySelector('#seccion-artifacts h2')?.textContent`) === '⚙️ Artefactos', 'its card is called Artefactos');
 
