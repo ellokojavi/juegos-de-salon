@@ -9955,7 +9955,11 @@
       "error": "✗ the games being tried are apart from the improvements",
       "signature": "e25f392ffe",
       "date": "2026-12-28T19:29:16.560Z",
-      "fix": null,
+      "fix": {
+        "commit": "a71ae4b2e1785e3f11f438b26d9285662b41a305",
+        "date": "2026-12-28T23:46:42.798Z",
+        "stat": "42 file(s) +1577 −422: README.md, changelog/bodega-artifacts.md, changelog/bodega-explosivos.md, changelog/drift-life.md, changelog/drift-people.md, …"
+      },
       "flaky": false
     },
     {
@@ -9968,7 +9972,11 @@
       "error": "✗ the games being tried are apart from the improvements",
       "signature": "e25f392ffe",
       "date": "2026-12-28T20:01:57.302Z",
-      "fix": null,
+      "fix": {
+        "commit": "a71ae4b2e1785e3f11f438b26d9285662b41a305",
+        "date": "2026-12-28T23:46:42.798Z",
+        "stat": "39 file(s) +1329 −403: README.md, changelog/bodega-explosivos.md, changelog/drift-life.md, changelog/drift-people.md, changelog/drift-steer.md, …"
+      },
       "flaky": false
     },
     {
@@ -9981,7 +9989,11 @@
       "error": "✗ the games being tried are apart from the improvements",
       "signature": "e25f392ffe",
       "date": "2026-12-28T20:28:49.245Z",
-      "fix": null,
+      "fix": {
+        "commit": "a71ae4b2e1785e3f11f438b26d9285662b41a305",
+        "date": "2026-12-28T23:46:42.798Z",
+        "stat": "36 file(s) +1315 −390: README.md, changelog/drift-life.md, changelog/drift-people.md, changelog/drift-steer.md, changelog/lanterns-faroles.md, …"
+      },
       "flaky": false
     }
   ]
