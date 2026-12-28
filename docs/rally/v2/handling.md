@@ -28,10 +28,10 @@ beside them, `tools/e2e/drift/game.mjs`, the regenerated `circuits.js`, `circuit
 
 | Field | Touch | Keyboard |
 |---|---|---|
-| `steer` −1…1 | The first finger down is the thumb. Its sideways offset from where it landed, over `reach` px (default 70), through the curve kept from v1: `x · (0.5 + 0.5 x²)` | ←/→ or A/D: −1, +1 |
+| `steer` −1…1 | The first finger down is the thumb, until another finger slides past `TAKE` (16 px) sideways: that one takes the wheel and the first rests (a thumb lifted leaves it to the last finger down, 2026-12-28). Its sideways offset from where it landed, over `reach` px (default 70), through the curve kept from v1: `x · (0.5 + 0.5 x²)` | ←/→ or A/D: −1, +1 |
 | `go` boolean | The thumb is down and is not braking | ↑ or W held |
 | `brake` 0…1 | The thumb's offset **down**: 0 until `BRAKE_FROM` (0.30 of `reach`), 1 at `BRAKE_FULL` (0.75). Up does nothing | ↓ or S: 1 |
-| `drift` boolean | A second finger down anywhere (held), or for `PULL` 0.25 s after it taps (lifted within `TAP` 0.2 s), as v1's handbrake | Space |
+| `drift` boolean | A second finger down anywhere, held for `HOLD` (0.1 s), or for `PULL` 0.25 s after it taps (lifted within `TAP` 0.2 s), as v1's handbrake | Space |
 
 - **The centre follows the thumb.** When the thumb goes further than `reach` sideways, the landing
   point moves with it (`x0 = x − sign · reach`), so turning back answers at once instead of after
