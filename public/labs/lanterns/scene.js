@@ -2,7 +2,7 @@
  * Faroles: the drawing and its physics, on a canvas (the board and the cover's stage). It knows how a chandelier
  * hangs, tips and falls, and how the village lights up; what may be hung, what it costs and who plays is game.js.
  *
- * The view it draws: { root, tiles, marks, limit, duel, turn, quarters }. A tile is the lantern itself, shared
+ * The view it draws: { root, tiles, marks, limit, duel, turn, quarters, floats }. A tile is the lantern itself, shared
  * with the game: { v, kind, hidden, hang, i, slot, owner } and, kept here, where it is drawn (x, y, hx, hy, dx, dy).
  */
 import { beamsOf, hangsOf, torque, side, veiled, HAND } from './engine.js';
@@ -178,7 +178,8 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
   const placeAt = (x, y, reach, own = null) => {
     let best = null, d = reach;
     for (const hg of hangsOf(S.root)) for (let i = 0; i < hg.items.length; i++) {
-      if (hg.items[i] && hg.items[i] !== own) continue;
+      // In a chandelier to solve, one of the player's own can be dropped on another: they change places
+      if (hg.items[i] && hg.items[i] !== own && (S.limit || hg.items[i].fixed || !own)) continue;
       const [px, py] = placeOf(hg, i), q = Math.hypot(x - px, y - py);
       if (q < d) { d = q; best = { hg, i }; }
       if (hg.stack) break;
@@ -201,12 +202,12 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
     const [x, y] = screen(bm.x, bm.y);
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 60 + Math.random() * 160; bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, age: 0, life: 0.9, color: [SPARK, '#ff8a7a', '#ffc46b', CREAM][i % 4], r: 2 + Math.random() * 2.5 }); }
   }
-  /** From every lantern, sparks to a quarter of the village, or to the tower (3). */
+  /** From every lantern, sparks to a quarter of the village, to the tower (3) or, past it, to the sky. */
   function kindle(q) {
     if (quiet) return;
     for (const hg of hangsOf(S.root)) hg.items.forEach((t, i) => {
       const [x0, y0] = placeOf(hg, i);
-      for (let n = 0; n < 5; n++) { const x1 = q === 3 ? W / 2 + (Math.random() - 0.5) * 16 : W * (q + 0.2 + Math.random() * 0.6) / 3; bits.push({ x: x0, y: y0, age: 0, wait: 0.5 + Math.random() * 0.7, life: 1, color: SPARK, r: 2.4, fly: [x0, y0, (x0 + x1) / 2 + (Math.random() - 0.5) * 160, y0 - 60 * Math.random(), x1, q === 3 ? floor - 58 : floor - 14] }); }
+      for (let n = 0; n < 5; n++) { const x1 = q === 3 ? W / 2 + (Math.random() - 0.5) * 16 : q > 3 ? W * Math.random() : W * (q + 0.2 + Math.random() * 0.6) / 3; bits.push({ x: x0, y: y0, age: 0, wait: 0.1 + Math.random() * 0.4, life: 0.8, color: SPARK, r: 2.4, fly: [x0, y0, (x0 + x1) / 2 + (Math.random() - 0.5) * 160, y0 - 60 * Math.random(), x1, q === 3 ? floor - 58 : q > 3 ? H * (0.4 + Math.random() * 0.25) : floor - 14] }); }
     });
   }
   /** Everything drops. */
@@ -224,7 +225,7 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
   }
   /** The end of the night: the chandelier lets go of its lanterns, and more rise with them over the village. */
   function rise() {
-    if (!quiet && !S.limit) for (const hg of hangsOf(S.root)) hg.items.forEach((t, i) => { const [x, y] = placeOf(hg, i); sky.push({ x, y, v: 60 + Math.random() * 70, size: k, wait: 0, p: Math.random() * 6, v9: t.v, kind: t.kind }); hg.items[i] = null; });
+    if (!quiet && !S.limit) for (const hg of hangsOf(S.root)) hg.items.forEach((t, i) => { if (!t) return; const [x, y] = placeOf(hg, i); sky.push({ x, y, v: 60 + Math.random() * 70, size: k, wait: 0, p: Math.random() * 6, v9: t.v, kind: t.kind }); hg.items[i] = null; });
     leave = now;
     if (quiet) return;
     for (let i = 0; i < 26; i++) sky.push({ x: W * (0.04 + 0.92 * Math.random()), y: floor + 20 + Math.random() * 60, v: 95 + Math.random() * 95, size: 0.28 + Math.random() * 0.5, wait: Math.random() * 2.2, p: Math.random() * 6, v9: 1 + i % 9, kind: ['free', 'fixed', 'free', 'a'][i % 4] });
@@ -234,7 +235,7 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
   /* ---- physics: beams tip like springs, strings swing like pendulums ---- */
   function pose(bm, x, y, depth = 0) {
     bm.x = x; bm.y = y;
-    const turn = spin && !quiet ? clamp((now - spin - 0.25 - depth * 0.12) / 2.6, 0, 1) : 0;
+    const turn = spin && !quiet ? clamp((now - spin - 0.1 - depth * 0.08) / 1.5, 0, 1) : 0;
     bm.yaw = (1 - Math.cos(turn * Math.PI)) * Math.PI * (depth % 2 ? -2 : 1);
     for (const hg of bm.hangs) {
       const o = hg.pos * bm.u;
@@ -318,6 +319,7 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
           c.setLineDash(hot ? [] : [5, 5]); c.lineWidth = hot ? 3 : 2; c.strokeStyle = hot || asked ? '#ffd23f' : WIRE; c.stroke(); c.restore();
           continue;
         }
+        if (drag.over && drag.over.hg === hg && drag.over.i === i) { c.strokeStyle = '#ffd23f'; c.lineWidth = 3; c.beginPath(); c.arc(p.x, p.y, P * 0.62, 0, 7); c.stroke(); }
         const near = spin ? 1 + 0.13 * Math.sin(bm.yaw) * Math.sign(hg.pos) : 1;
         put(t, p.x + (t.dx || 0) / k, p.y + (t.dy || 0) / k, near, -hg.s + (shaky ? Math.sin(now * 45 + i * 2) * 0.06 : 0), bm.even);
       }
@@ -356,6 +358,8 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
     const c = ctx, up = lift();
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
     night(c, W, H, floor, lit, quiet ? 1 : now, demo ? 0.62 : 1);
+    // Past the tower, each chandelier solved leaves four small lanterns floating over the hills
+    for (let i = 0; i < (S.floats || 0) * 4; i++) put({ kind: ['free', 'a', 'fixed'][i % 3], v: 3 + i % 5 }, W * ((i * 0.37 + 0.09) % 0.94 + 0.03), H * (0.44 + (i * 0.173 % 0.22)) + (quiet ? 0 : Math.sin(now * 0.7 + i * 1.9) * 5), 0.3, 0, true, 0.75, true);
     for (const q of sky) if (q.wait < 0) put({ kind: q.kind, v: q.v9 }, q.x, q.y, q.size, Math.sin(now + q.p) * 0.08, true, 0.92, true);
     if (fallen) for (const q of fallen) {
       if (q.tile) { put(q.tile, q.x, q.y, k, q.rot); continue; }

@@ -40,7 +40,7 @@ export default {
     "min": 1,
     "max": 2
   },
-  "duration": "3–5",
+  "duration": "4–6",
   "tipos": [
     "logic"
   ],
