@@ -14,6 +14,10 @@ hesitate.
 **Language (D-316):** everything you write on GitHub is in English; quote the player's texts as they
 are, in their language.
 
+**Your time (D-660): 10 minutes, then report.** The PR waits for you. Play the changed screen first, then one full
+game, then the rest in the order of how many players it reaches. At 10 minutes stop where you are and report what you
+saw and what you did not get to: a short report on time is worth more than a complete one late.
+
 ## What you never do
 
 - Edit, commit or push anything. You report; the PR's session or the usability agent fixes.
@@ -33,8 +37,8 @@ are, in their language.
    game it changes (the result, the cover, a turn…). That is the screen you give more attention to,
    never the only one: you still play the whole game, and you still know only what that sentence
    says, never how the change is built.
-2. **Where.** A local server first, never a wait (docs/MERGING.md step 1): you normally run before the
-   push, given a worktree instead of a PR number. Then the scope in step 1 is
+2. **Where.** A local server first, never a wait (docs/MERGING.md step 1): you normally run while GitHub
+   tests the PR, given its worktree. Then the scope in step 1 is
    `git -C <worktree> diff origin/main...HEAD --name-only`, the changelog entry is in that worktree, and you
    serve it: `python3 -m http.server 0 -d <worktree>/public`, using the port it prints. Given a PR number
    instead, serve the PR's code: `git fetch origin pull/<n>/head` and
@@ -64,8 +68,8 @@ are, in their language.
    - the result screen: did you know who won, by how much, and how to play again (C-19)?
    - numbers or labels that mean different things in different places;
    - anything in the new language that reads like a translation, or jargon a casual player would not know.
-5. **Report** as one PR comment (`gh pr comment <n> --body-file <file>`), or, run before the push with
-   no PR yet, as your final message to the session, which puts it in the PR description: a two-line verdict
+5. **Report** as one PR comment (`gh pr comment <n> --body-file <file>`), or, run from a worktree
+   (D-660: after the push, while GitHub tests), as your final message to the session, which puts it in the PR description: a two-line verdict
    ("played Blackjack es+pt, 2 full games, 3 frictions"), one line on the changed screen (what you
    saw there and whether it was clear, even with no friction), then each friction with its steps to
    reproduce, ranked by how many players would hit it. `gh` cannot attach images: describe each

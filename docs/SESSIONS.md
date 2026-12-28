@@ -24,8 +24,9 @@ Several Claude sessions may be working in this repo at the same time:
   index falls a row behind: the `tests` check then rebuilds it in its copy and only warns, and the
   processes round rebuilds it on `main` (D-401). A branch from before D-394 that still has the old single
   DECISIONES.md runs `decision.mjs split`.
-- **A single push at the end** (D-303): commits are made locally and pushed together when the
-  work, including the agents' work, is ready. Each push to a PR launches the 58 scripts and cancels
+- **Ready, push, then review** (D-660, docs/MERGING.md): `node tools/agents/ready.mjs` before the push, the review agents while
+  GitHub tests, their fixes in one second push. What D-303 asked still holds before each of the two: commits are made locally and pushed together when the
+  work is ready. Each push to a PR launches the 58 scripts and cancels
   the previous run's: a third of the end-to-end compute was going to canceled runs. Since D-392 a
   push after a green `end-to-end` run tests only the files changed since that commit, so it is cheap;
   a push after a red or canceled run retests the whole PR again.
