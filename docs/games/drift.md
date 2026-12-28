@@ -200,7 +200,7 @@ coming back mid-week: the rhythm is one rule in `tracks.js` (`weekOf`).
   drift by hand. Keyboard: ←/→ or A/D steer, ↑/W accelerates, ↓/S brakes, space drifts.
   **The finger that slides steers** (the owner, 2026-12-28, crashed twice turning with the left thumb: with the right one still
   resting on the screen, the left only drifted, and never steered even once the right was lifted): past 16 px sideways
-  (`TAKE`) any finger takes the wheel and the one that had it rests; a thumb lifted leaves the wheel to the last finger down;
+  (`TAKE`; 28 for one down over 0.4 s, `TAKE_SETTLED`, which tilts as the hand does) any finger takes the wheel and the one that had it rests; a thumb lifted leaves the wheel to the last finger down;
   a second finger drifts once held 0.1 s (`HOLD`) or tapped.
 - **One way to drive since 2026-12-04** (the owner: «ya nos casamos con la opción del círculo … este círculo lo vamos a mejorar»): the 🔧 panel no longer offers «Cómo giras» nor «Cómo aceleras». The thumb slides in the circle and the car accelerates by itself, on every phone (a save before it, view v8, drives by itself; `gas: 'hold'` is read only from the tests' saves). The two other ways to steer it had tried are gone with their code: «📍 Según el dedo», the finger's place across the stage (a tester, 2026-12-01: «el control es difícil»), and «◀▶ Lado del auto», a finger on the car's side (the owner, 2026-12-02), with its «Giro al tocar al lado del auto» slider.
 - **Accelerating by itself** (a tester, 2026-12-02: «me gustaría que acelerara siempre

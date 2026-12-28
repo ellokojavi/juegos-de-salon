@@ -125,7 +125,7 @@ console.log('input edge brake ok');
 // Two thumbs (the owner, 2026-12-28: «He chocado ya 2 veces tratando de utilizar el lado izquierdo de la pantalla
 // para doblar sin poder hacerlo»): the finger that slides steers, whichever came first
 {
-  const { controls, TAKE, HOLD, TAP } = await import('./input.js');
+  const { controls, TAKE, TAKE_SETTLED, SETTLED, HOLD, TAP } = await import('./input.js');
   const node = () => ({ style: { setProperty() {} }, classList: { add() {}, toggle() {} }, append() {}, remove() {} });
   let on = {}, now = 1000;
   const stage = { ...node(), clientWidth: 800, clientHeight: 400, addEventListener: (k, f) => { on[k] = f; }, getBoundingClientRect: () => ({ left: 0, top: 0, right: 800, width: 800, height: 400 }), setPointerCapture() {} };
@@ -152,13 +152,15 @@ console.log('input edge brake ok');
 
     c = start();
     down(1, 640); move(1, 700); down(2, 200); move(2, 130); assert.equal(c.read().steer, -1);
-    move(1, 700 - TAKE - 14); assert.ok(c.read().steer < 0 && c.read().steer > -1, 'back to the first thumb as it slides: from where it rested');
+    move(1, 700 - TAKE_SETTLED - 2); assert.ok(c.read().steer < 0 && c.read().steer > -1, 'back to the first thumb as it slides: from where it rested');
     up(1); assert.equal(c.read().steer, -1, 'lifted, the wheel goes back to the other, turned as it was');
     up(2);
 
     c = start();
     down(1, 640); down(2, 200); now += HOLD * 1000 + 10; assert.equal(c.read().drift, true, 'a second finger held still drifts, as always');
     move(2, 200 + TAKE); assert.equal(c.read().drift, true, 'its tremble does not take the wheel');
+    now += SETTLED * 1000; move(2, 200 + TAKE_SETTLED); assert.equal(c.read().drift, true, 'held a while, a wider one does not either');
+    move(2, 200 + TAKE_SETTLED + 2); assert.ok(c.read().steer > 0, 'a slide does'); move(2, 200); up(2); down(2, 200);
     now += 300; down(3, 400); up(3); up(2); assert.equal(c.read().drift, false);
     down(2, 200); now += TAP * 500; up(2); assert.equal(c.read().drift, true, 'a tap still drifts');
     up(1);

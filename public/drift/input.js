@@ -31,6 +31,8 @@
 export const TAP = 0.2, PULL = 0.25;
 /** A finger other than the thumb that slides this far sideways, px, takes the wheel: past a held finger's tremble, short of a turn. */
 export const TAKE = 16;
+/** One down longer than SETTLED s is resting or holding a drift, and it tilts as the hand does: it must slide this far, px (the player agent, 2026-12-28). */
+export const TAKE_SETTLED = 28, SETTLED = 0.4;
 /** How long the second finger is down before it drifts, s: one about to slide and steer does not start a drift on its way (a tap still drifts, as it lifts). */
 export const HOLD = 0.1;
 /** The brake, as shares of `reach` slid down from where the thumb landed: none until BRAKE_FROM, full at BRAKE_FULL. */
@@ -294,7 +296,7 @@ export function controls(stage, { reach = 85, gas = 'auto', autoBrake = AUTO_BRA
     if (!t) return;
     ({ x: t.x, y: t.y } = at(ev));
     // (from where it landed or came to rest: `fx`, `fy`)
-    if (t.role !== 'thumb' && Math.abs(t.x - t.fx) > TAKE) { t.x0 = t.fx; t.y0 = t.fy; takeWheel(t); }
+    if (t.role !== 'thumb' && Math.abs(t.x - t.fx) > (performance.now() - t.at > SETTLED * 1000 ? TAKE_SETTLED : TAKE)) { t.x0 = t.fx; t.y0 = t.fy; takeWheel(t); }
     // The centre follows a thumb gone past its travel (sideways, and down past the full brake)
     if (t.role === 'thumb') {
       // (pushed past full lock: how far, for the brake at the turn's end; back inside, none)
