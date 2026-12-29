@@ -79,7 +79,7 @@ One way to play, on three boards (`P.mode`):
   **once**. It counts as played when it finishes: left halfway, the cover offers «Continuar» without «Borrar»
   (deleting it would deal the same board again, already seen), «Jugar hoy» opens it where it was (the session is kept
   48 h), and the back guard does not offer to start it over. Finished, the cover says «✅ Tablero
-  de hoy: N. Otra partida también cuenta para el ranking.» and the button is «Otra partida». An old link's `?today` opens the same plain cover.
+  de hoy: N. Juega nuevamente para mejorar tu ranking.» and the button is «Otra partida». An old link's `?today` opens the same plain cover.
 - **`seed`**: a shared link's `?seed=`, any number of times; the start says «Empezar».
 - **`other`**: every game after the day's, a new random board with the same rules.
 

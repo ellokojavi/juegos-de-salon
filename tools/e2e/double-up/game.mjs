@@ -260,7 +260,7 @@ ok(await b.evaluate("document.getElementById('btn-again').textContent === '🔁 
 await b.shot('result-day');
 failures += await checkResult(b, 'double-up');
 await b.go(SITE + '/double-up/'); await sleep(300);
-ok(await b.evaluate("/^✅ Tablero de hoy: \\d+\\. Otra partida también cuenta/.test(document.getElementById('shared-line').textContent) && document.getElementById('btn-start').textContent === 'Otra partida'"), 'after the day\'s board the cover says how it went and offers another');
+ok(await b.evaluate("/^✅ Tablero de hoy: \\d+\\. Juega nuevamente para mejorar tu ranking\\.$/.test(document.getElementById('shared-line').textContent) && document.getElementById('btn-start').textContent === 'Otra partida'"), 'after the day\'s board the cover says how it went and offers another');
 await b.shot('cover-done');
 await b.evaluate("window.__doubleUp.start('day'); 1"); await sleep(200);
 ok(await b.evaluate("window.__doubleUp.mode() === 'other' && window.__doubleUp.state().limit === 60 && !!document.getElementById('btn-undo')"), 'the day\'s board cannot be started twice; the other game has the same rules');
