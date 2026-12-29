@@ -350,8 +350,11 @@ async function conRed({ lang, fecha, dia, primera, hoyLinea, red, arriba, alToca
     const conRanking = rankingsVisibles();
     const { bloqueJugador, bloqueRanking } = conRanking ? await import('./ranking.js') : {};
     let invitar = conRanking ? tarjetaInvitar({ lang, alTocar, plegada: true }) : null;
+    // Today's points enter the month before the table is read (`espera`): read while they were being written, it showed
+    // the month without today's for some seconds, and then /today/ showed another place
+    const subida = primera ? R.subirHoy({ fecha, dia }) : null;
     // The month's points first (D-412, D-414): the same block and tabs as on /today/
-    const ranking = conRanking ? bloqueRanking({ juego: UNO_AL_DIA, titulo: T.rankingTitulo, pestanas: PESTANAS_UAD, alTocar }) : null;
+    const ranking = conRanking ? bloqueRanking({ juego: UNO_AL_DIA, titulo: T.rankingTitulo, pestanas: PESTANAS_UAD, alTocar, espera: subida }) : null;
     if (conRanking && !(await R.tengoJugador())) {
       const entrar = el('div', { class: 'uad-entrar', id: 'uad-entrar' }, bloqueJugador({ destacado: true, compacto: true, leyenda: T.guardaRacha, alTocar }));
       arriba.append(entrar);
@@ -369,9 +372,7 @@ async function conRed({ lang, fecha, dia, primera, hoyLinea, red, arriba, alToca
         });
       }).catch(() => {});
     }
-    // Today's points enter the month before the table is read again: the table read while they
-    // were being written showed the month without today's, and then /today/ showed another place
-    if (primera) { await R.subirHoy({ fecha, dia }); ranking?.recargar?.(); }
+    await subida;
     // Los avisos (D-230): su último día y su racha; y la oferta, la segunda vez
     const Av = await import('./uno-al-dia-avisos.js');
     Av.refrescar({ lang }).catch(() => {});
