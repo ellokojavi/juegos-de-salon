@@ -625,11 +625,11 @@
       ],
       "seleccion": true,
       "revision": {
-        "fecha": "2026-12-25",
-        "app": "1.84.3",
+        "fecha": "2026-12-29",
+        "app": "1.86.20",
         "al_dia": false,
         "pendiente": [
-          "Made with app 1.79.33: since then La Copa's join screen gained the open cup's prize line «Campeón de Año Nuevo» and the code box moved; check the asset's join-screen frames."
+          "Made with app 1.79.33 (today 1.86.20): La Copa's join screen now shows the prize line «Campeón de Año Nuevo» and the moved code box; its join-screen frames show the old screen."
         ]
       }
     }

@@ -16,6 +16,7 @@
  * by a dark hour, or while a turbo burns. A phone that cannot keep up steps down by itself (`pacer`).
  */
 import { compile } from './gl3d.js';
+export { folk, act, dress } from './people.js';
 
 /**
  * What each level of quality draws: 2 everything, 1 without the post pass, 0 only the air and the water. `scale`: at
@@ -103,11 +104,11 @@ export function suspension() {
 }
 
 /**
- * How a fan moves now: `turn` (rad) the whole body toward the car, `lean` its weight from foot to foot, and `fan` for the
- * shader: the head's turn and nod, the arms' swing and the clap. `to` is where the car is from them, rad from the way they
- * face, `d` how far, m; `ph` their own beat; `state` calm, clap or cheer. With reduced motion they only look.
+ * How one of the pits' crew moves now (the fans are people.js's): `turn` (rad) the whole body toward the car, `lean` its weight from foot to foot, and `fan` for the
+ * shader: the head's turn and nod, the arms' swing. `to` is where the car is from them, rad from the way they
+ * face, `d` how far, m; `ph` their own beat; `state` calm or cheer. With reduced motion they only look.
  */
-export const LOOK_FAR = 95, CLAP_FAR = 85;
+export const LOOK_FAR = 95;
 export function fanMoves({ to, d, now, ph = 0, state = 'calm', hype = 0, still = false }) {
   const k = Math.min(1, Math.max(0, (LOOK_FAR - d) / 25)), side = Math.max(-1.9, Math.min(1.9, to));
   const turn = Math.max(-0.6, Math.min(0.6, side * 0.45)) * k, t = now / 1000, beat = 0.85 + 0.3 * ((ph * 7.3) % 1);
@@ -115,9 +116,8 @@ export function fanMoves({ to, d, now, ph = 0, state = 'calm', hype = 0, still =
   const idle = still ? 0 : Math.sin(t * 0.5 * beat + ph * 5) * 0.5 * (1 - k);
   const head = Math.max(-1.15, Math.min(1.15, side - turn)) * k + idle;
   if (still) return { turn, lean: 0, fan: [head, 0.06 * k, 0, 0] };
-  const swing = state === 'cheer' ? 0.32 * Math.sin(t * (6 + 2 * hype) * beat + ph * 3) : state === 'clap' ? 0 : 0.05 * Math.sin(t * 1.4 * beat + ph);
-  const clap = state === 'clap' ? 0.28 + 0.3 * Math.sin(t * 13 * beat + ph * 4) : 0;
-  return { turn, lean: 0.035 * Math.sin(t * 1.7 * beat + ph * 2), fan: [head, 0.06 * k + 0.03 * Math.sin(t * 2.1 * beat + ph), swing, clap] };
+  const swing = state === 'cheer' ? 0.32 * Math.sin(t * (6 + 2 * hype) * beat + ph * 3) : 0.05 * Math.sin(t * 1.4 * beat + ph);
+  return { turn, lean: 0.035 * Math.sin(t * 1.7 * beat + ph * 2), fan: [head, 0.06 * k + 0.03 * Math.sin(t * 2.1 * beat + ph), swing, 0] };
 }
 
 /** The sun's colour at each hour (daylight.js); at night the moon's. */
@@ -136,7 +136,7 @@ export function lightOf({ hour, dark = false, hide = 0, top, low }) {
 }
 
 /* ---------------- The shaders ---------------- */
-const PRECISION = `
+export const PRECISION = `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -154,11 +154,11 @@ export function dots() {
   for (let i = 0; i < d.length; i++) { r = (Math.imul(r, 1664525) + 1013904223) >>> 0; d[i] = r >>> 24; }
   return d;
 }
-const NOISE = `
+export const NOISE = `
 uniform sampler2D uDots;
 float noise(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return texture2D(uDots, (i + f + 0.5) / ${DOTS}.0).r; }
 `;
-const SKY = `
+export const SKY = `
 uniform vec3 uFogColour; uniform vec3 uSkyTop; uniform vec3 uSunDir; uniform vec3 uSunCol; uniform float uTime;
 float fbm3(vec2 p) { return noise(p) * 0.55 + noise(p * 2.03 + vec2(17.1, 9.2)) * 0.29 + noise(p * 4.12 + vec2(5.3, 31.7)) * 0.16; }
 // The sky seen that way: from the horizon's colour up, and the air lit round the sun
@@ -232,7 +232,7 @@ export function shadeView(c, d, reach, depth, size) {
   const dot = 2 * reach / size, on = a => a[0] * c[0] + a[1] * c[1] + a[2] * c[2], whole = v => Math.round(v / dot) * dot;
   return new Float32Array([r[0] / reach, u[0] / reach, -d[0] / depth, 0, r[1] / reach, u[1] / reach, -d[1] / depth, 0, r[2] / reach, u[2] / reach, -d[2] / depth, 0, -whole(on(r)) / reach, -whole(on(u)) / reach, on(d) / depth, 1]);
 }
-const SHADED = `
+export const SHADED = `
 uniform sampler2D uShadeT; uniform sampler2D uCarT; uniform float uShadows; varying vec3 vShade; varying vec3 vCarShade;
 // How much sun gets there: four dots of the picture weighed by how near they are, so an edge is soft
 float open(sampler2D t, vec3 p, float size) {
@@ -480,17 +480,8 @@ export function realistic(R, canvas) {
     gl.uniform3fv(u.uFogColour, F.fogColour); gl.uniform3fv(u.uSkyTop, F.skyTop); gl.uniform3fv(u.uSunDir, F.dir); gl.uniform3fv(u.uSunCol, light.sun);
     gl.uniform1f(u.uTime, F.time); gl.uniform1i(u.uDots, 0);
   }
-  /** The program of a material, told of this frame the first time the frame uses it. */
-  function use(kind) {
-    const p = made[kind];
-    if (now !== p) {
-      gl.useProgram(p.p);
-      if (!now) for (const k of ['aPos', 'aNor', 'aCol']) gl.enableVertexAttribArray(p.a[k]);
-      now = p;
-    }
-    if (p.stamp === stamp) return p.u;
-    p.stamp = stamp;
-    const u = p.u;
+  /** This frame's light, view and shadows, for a program of the world's (people.js has its own). */
+  function tell(u) {
     share(u);
     gl.uniformMatrix4fv(u.uVP, false, F.vp);
     gl.uniform3fv(u.uEye, F.eye); gl.uniform3fv(u.uSun, F.sun);
@@ -502,7 +493,17 @@ export function realistic(R, canvas) {
     if (on) { gl.uniformMatrix4fv(u.uShadeM, false, S.world.m); gl.uniformMatrix4fv(u.uCarM, false, S.car.m); gl.uniform3fv(u.uShadeTo, S.dir); }
     gl.uniform1f(u.uWet, F.wet); gl.uniform1f(u.uClear, Math.max(0, 1 - F.hide * 2));
     gl.uniform1f(u.uShade, light.clouds ? look.shade * (1 - F.hide) : 0);
-    return u;
+  }
+  /** The program of a material, told of this frame the first time the frame uses it. */
+  function use(kind) {
+    const p = made[kind];
+    if (now !== p) {
+      gl.useProgram(p.p);
+      if (!now) for (const k of ['aPos', 'aNor', 'aCol']) gl.enableVertexAttribArray(p.a[k]);
+      now = p;
+    }
+    if (p.stamp !== stamp) { p.stamp = stamp; tell(p.u); }
+    return p.u;
   }
 
   const WHITE = [1, 1, 1, 1], STILL = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
@@ -510,17 +511,16 @@ export function realistic(R, canvas) {
   // own slice of the depth
   const NEAR = 0.98, FAR = 0.99;
   return Object.assign(Object.create(R), {
-    setup,
+    setup, tell,
+    /** Another program drew: the next draw sets its own again. */
+    forget() { now = null; },
     /**
-     * Draws the shadows, before `begin`: `world(draw, middle, reach)` what stands round `at`, again only once `at` has
+     * Draws the shadows, before `begin`: `world(draw, middle, reach, view)` what stands round `at`, again only once `at` has
      * moved SHADE.step m (or the track or the sun changed), and `mine(draw)` the car, every frame.
      */
     shadows({ key, at, car, sun, world: around, mine }) {
       if (!two) return;
       const s = S || shades(), dir = shadeFrom(sun);
-      gl.useProgram(depth.p);
-      for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i);
-      gl.enableVertexAttribArray(depth.a.aPos);
       gl.disable(gl.BLEND); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); gl.depthRange(0, 1);
       const draw = (b, m = null) => {
         if (!b?.count) return;
@@ -530,13 +530,16 @@ export function realistic(R, canvas) {
       };
       const shoot = (p, m, fn) => {
         p.m = m;
+        gl.useProgram(depth.p);
+        for (let i = 0; i < 16; i++) gl.disableVertexAttribArray(i);
+        gl.enableVertexAttribArray(depth.a.aPos);
         gl.bindFramebuffer(gl.FRAMEBUFFER, p.f); gl.viewport(0, 0, p.size, p.size); gl.clear(gl.DEPTH_BUFFER_BIT);
         gl.uniformMatrix4fv(depth.u.uVP, false, m);
-        fn(draw);
+        fn(draw, m);
       };
       const same = s.key === key && s.dir && s.dir.every((v, i) => v === dir[i]) && Math.hypot(at[0] - s.at[0], at[1] - s.at[1]) < SHADE.step;
       s.dir = dir;
-      if (!same) { s.key = key; s.at = at; shoot(s.world, shadeView(at, dir, SHADE.reach, SHADE.depth, SHADE.size), d => around(d, at, SHADE.reach * 1.25)); }
+      if (!same) { s.key = key; s.at = at; shoot(s.world, shadeView(at, dir, SHADE.reach, SHADE.depth, SHADE.size), (d, m) => around(d, at, SHADE.reach * 1.25, m)); }
       shoot(s.car, shadeView(car, dir, SHADE.car, 12, SHADE.carSize), mine);
       gl.disable(gl.POLYGON_OFFSET_FILL); gl.enable(gl.BLEND);
       now = null;

@@ -2,7 +2,7 @@
  * Faroles: the drawing and its physics, on a canvas (the board and the cover's stage). It knows how a chandelier
  * hangs, tips and falls, and how the village lights up; what may be hung, what it costs and who plays is game.js.
  *
- * The view it draws: { root, tiles, marks, limit, duel, turn, quarters }. A tile is the lantern itself, shared
+ * The view it draws: { root, tiles, marks, limit, duel, turn, quarters, floats, silent }. A tile is the lantern itself, shared
  * with the game: { v, kind, hidden, hang, i, slot, owner } and, kept here, where it is drawn (x, y, hx, hy, dx, dy).
  */
 import { beamsOf, hangsOf, torque, side, veiled, HAND } from './engine.js';
@@ -93,8 +93,11 @@ function night(c, w, h, floor, lit, t, k) {
   c.fillStyle = g; c.fillRect(0, 0, w, h);
   c.fillStyle = '#fff';
   for (let i = 0; i < 34; i++) { c.globalAlpha = 0.25 + 0.35 * Math.abs(Math.sin(t * 0.7 + i)); c.fillRect((i * 97.3) % w, (i * 53.7) % (h * 0.55), 1.6, 1.6); }
-  // The moon stays dim: a number of the chandelier may pass over it
-  c.globalAlpha = 0.3; c.fillStyle = '#f7edcf'; c.beginPath(); c.arc(w * 0.9, 38 * k, 15 * k, 0, 7); c.fill(); c.globalAlpha = 1;
+  // The moon and its halo. It shines (the owner asked for it back, 2026-12-28): what passes over it carries its own dark edge
+  const mx = w * 0.9, my = 38 * k, halo = c.createRadialGradient(mx, my, 12 * k, mx, my, 62 * k);
+  halo.addColorStop(0, 'rgba(255,240,196,.42)'); halo.addColorStop(1, 'rgba(255,240,196,0)');
+  c.globalAlpha = 1; c.fillStyle = halo; c.fillRect(mx - 62 * k, my - 62 * k, 124 * k, 124 * k);
+  c.fillStyle = '#f7edcf'; c.beginPath(); c.arc(mx, my, 15 * k, 0, 7); c.fill();
   for (const [y, a, color] of [[0.74, 22, '#121a3a'], [0.82, 16, '#0c1229']]) {
     c.fillStyle = color; c.beginPath(); c.moveTo(0, h);
     for (let x = 0; x <= w + 8; x += 8) c.lineTo(x, h * y + (Math.sin(x / 61 + y * 40) * a + Math.sin(x / 23 + y * 9) * a * 0.3) * k);
@@ -111,8 +114,8 @@ function night(c, w, h, floor, lit, t, k) {
 }
 
 /* ---------------- The scene ---------------- */
-/** `quiet`: reduced motion, with no breeze, sparks or turning. `demo`: a small stage with no tray; `sums`: with its weights told. */
-export function createScene(cv, { quiet = false, demo = false, sums = !demo } = {}) {
+/** `quiet`: reduced motion, with no breeze, sparks or turning. `demo`: a small stage with no tray; `sums`: with its weights told; `shelf`: the lanterns to hang wait at its foot. */
+export function createScene(cv, { quiet = false, demo = false, sums = !demo, shelf = false } = {}) {
   const ctx = cv.getContext('2d');
   let S = null, W = 0, H = 0, dpr = 1, now = 0, last = 0;
   let floor = 0, trayH = 0, k = 1, ox = 0, oy = 0, aim = [1, 0, 0]; // `aim`: the scale and place it eases to, as strings grow
@@ -136,16 +139,16 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
   function layout(at = false) {
     if (!S || !W) return;
     const n = S.tiles.length, trays = demo ? 0 : S.duel ? 2 : 1, per = S.duel ? HAND : n || 1;
-    trayH = demo ? 6 : trays * TRAY_ROW + 14; floor = H - trayH;
+    trayH = shelf ? 32 : demo ? 6 : trays * TRAY_ROW + 14; floor = H - trayH;
     measure(S.root);
     // Over the top beam, room for its sums, which grow with it
-    const over = !sums ? 0 : S.marks ? 58 : 36, base = demo ? 14 : 10;
-    const size = Math.min(1.5, (W - 24) / (S.root.l + S.root.r), (floor - base - (demo ? 14 : 4)) / (S.root.h + over));
+    const over = !sums ? 0 : S.marks ? 58 : 36, base = demo ? (sums ? 5 : 14) : 10;
+    const size = Math.min(1.5, (W - 24) / (S.root.l + S.root.r), (floor - base - (demo && !sums ? 14 : 3)) / (S.root.h + over));
     aim = [size, W / 2 + (S.root.l - S.root.r) / 2 * size, base + over * size + clamp((floor - base - (S.root.h + over) * size) / 2.4, 0, 90)];
     if (at || quiet) [k, ox, oy] = aim;
     S.tiles.forEach((t, i) => {
       const row = S.duel ? t.owner : 0, at = S.duel ? t.slot : i, gap = Math.min(TRAY_ROW, (W - 24) / per);
-      t.hx = W / 2 + (at - (per - 1) / 2) * gap; t.hy = demo ? H + 40 : floor + 36 + row * TRAY_ROW;
+      t.hx = W / 2 + (at - (per - 1) / 2) * gap; t.hy = shelf ? H - 17 : demo ? H + 40 : floor + 36 + row * TRAY_ROW;
       if (t.x == null) { t.x = t.hx; t.y = t.hy + 90; }
     });
   }
@@ -178,7 +181,8 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
   const placeAt = (x, y, reach, own = null) => {
     let best = null, d = reach;
     for (const hg of hangsOf(S.root)) for (let i = 0; i < hg.items.length; i++) {
-      if (hg.items[i] && hg.items[i] !== own) continue;
+      // In a chandelier to solve, one of the player's own can be dropped on another: they change places
+      if (hg.items[i] && hg.items[i] !== own && (S.limit || hg.items[i].fixed || !own)) continue;
       const [px, py] = placeOf(hg, i), q = Math.hypot(x - px, y - py);
       if (q < d) { d = q; best = { hg, i }; }
       if (hg.stack) break;
@@ -201,12 +205,12 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
     const [x, y] = screen(bm.x, bm.y);
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = 60 + Math.random() * 160; bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, age: 0, life: 0.9, color: [SPARK, '#ff8a7a', '#ffc46b', CREAM][i % 4], r: 2 + Math.random() * 2.5 }); }
   }
-  /** From every lantern, sparks to a quarter of the village, or to the tower (3). */
+  /** From every lantern, sparks to a quarter of the village, to the tower (3) or, past it, to the sky. */
   function kindle(q) {
     if (quiet) return;
     for (const hg of hangsOf(S.root)) hg.items.forEach((t, i) => {
       const [x0, y0] = placeOf(hg, i);
-      for (let n = 0; n < 5; n++) { const x1 = q === 3 ? W / 2 + (Math.random() - 0.5) * 16 : W * (q + 0.2 + Math.random() * 0.6) / 3; bits.push({ x: x0, y: y0, age: 0, wait: 0.5 + Math.random() * 0.7, life: 1, color: SPARK, r: 2.4, fly: [x0, y0, (x0 + x1) / 2 + (Math.random() - 0.5) * 160, y0 - 60 * Math.random(), x1, q === 3 ? floor - 58 : floor - 14] }); }
+      for (let n = 0; n < 5; n++) { const x1 = q === 3 ? W / 2 + (Math.random() - 0.5) * 16 : q > 3 ? W * Math.random() : W * (q + 0.2 + Math.random() * 0.6) / 3; bits.push({ x: x0, y: y0, age: 0, wait: 0.1 + Math.random() * 0.4, life: 0.8, color: SPARK, r: 2.4, fly: [x0, y0, (x0 + x1) / 2 + (Math.random() - 0.5) * 160, y0 - 60 * Math.random(), x1, q === 3 ? floor - 58 : q > 3 ? H * (0.4 + Math.random() * 0.25) : floor - 14] }); }
     });
   }
   /** Everything drops. */
@@ -224,7 +228,7 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
   }
   /** The end of the night: the chandelier lets go of its lanterns, and more rise with them over the village. */
   function rise() {
-    if (!quiet && !S.limit) for (const hg of hangsOf(S.root)) hg.items.forEach((t, i) => { const [x, y] = placeOf(hg, i); sky.push({ x, y, v: 60 + Math.random() * 70, size: k, wait: 0, p: Math.random() * 6, v9: t.v, kind: t.kind }); hg.items[i] = null; });
+    if (!quiet && !S.limit) for (const hg of hangsOf(S.root)) hg.items.forEach((t, i) => { if (!t) return; const [x, y] = placeOf(hg, i); sky.push({ x, y, v: 60 + Math.random() * 70, size: k, wait: 0, p: Math.random() * 6, v9: t.v, kind: t.kind }); hg.items[i] = null; });
     leave = now;
     if (quiet) return;
     for (let i = 0; i < 26; i++) sky.push({ x: W * (0.04 + 0.92 * Math.random()), y: floor + 20 + Math.random() * 60, v: 95 + Math.random() * 95, size: 0.28 + Math.random() * 0.5, wait: Math.random() * 2.2, p: Math.random() * 6, v9: 1 + i % 9, kind: ['free', 'fixed', 'free', 'a'][i % 4] });
@@ -234,7 +238,7 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
   /* ---- physics: beams tip like springs, strings swing like pendulums ---- */
   function pose(bm, x, y, depth = 0) {
     bm.x = x; bm.y = y;
-    const turn = spin && !quiet ? clamp((now - spin - 0.25 - depth * 0.12) / 2.6, 0, 1) : 0;
+    const turn = spin && !quiet ? clamp((now - spin - 0.1 - depth * 0.08) / 1.5, 0, 1) : 0;
     bm.yaw = (1 - Math.cos(turn * Math.PI)) * Math.PI * (depth % 2 ? -2 : 1);
     for (const hg of bm.hangs) {
       const o = hg.pos * bm.u;
@@ -296,7 +300,8 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
     for (let x = x0 + 10; x < x1; x += 18) { c.beginPath(); c.moveTo(x, -3); c.lineTo(x, 3); c.stroke(); }
     c.restore();
     if (S.marks && !spin) for (let p = bm.hangs[0].pos; p <= bm.hangs.at(-1).pos; p++) if (p) { // the distances
-      c.fillStyle = CREAM; c.beginPath(); c.arc(p * bm.u, 0, 3, 0, 7); c.fill(); label(c, Math.abs(p), p * bm.u, -13, 13, CREAM);
+      c.fillStyle = CREAM; c.beginPath(); c.arc(p * bm.u, 0, 3, 0, 7); c.fill(); c.font = font(13); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = '#0a1230'; c.strokeText(Math.abs(p), p * bm.u, -13 + 13 * 0.06);
+      label(c, Math.abs(p), p * bm.u, -13, 13, CREAM);
     }
     c.restore();
     c.fillStyle = CREAM; c.beginPath(); c.arc(0, 0, 6.5, 0, 7); c.fill();
@@ -318,6 +323,7 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
           c.setLineDash(hot ? [] : [5, 5]); c.lineWidth = hot ? 3 : 2; c.strokeStyle = hot || asked ? '#ffd23f' : WIRE; c.stroke(); c.restore();
           continue;
         }
+        if (drag.over && drag.over.hg === hg && drag.over.i === i) { c.strokeStyle = '#ffd23f'; c.lineWidth = 3; c.beginPath(); c.arc(p.x, p.y, P * 0.62, 0, 7); c.stroke(); }
         const near = spin ? 1 + 0.13 * Math.sin(bm.yaw) * Math.sign(hg.pos) : 1;
         put(t, p.x + (t.dx || 0) / k, p.y + (t.dy || 0) / k, near, -hg.s + (shaky ? Math.sin(now * 45 + i * 2) * 0.06 : 0), bm.even);
       }
@@ -327,13 +333,15 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
   function drawSums() {
     const c = ctx;
     for (const bm of beamsOf(S.root)) for (const sg of [-1, 1]) {
+      // Where the beams keep silent, only an even one tells its weights
+      if (S.silent && !bm.even) continue;
       const hides = q => bm.hangs.some(x => Math.sign(x.pos) === q && veiled(x)), d = torque(bm);
       // Where a side hides its weight, the heavier one says how much more it weighs («+4»), so it can be worked out
       const over = d && Math.sign(d) === sg && (hides(-1) || hides(1)), text = over ? `+${Math.abs(d)}` : hides(sg) ? '?' : String(side(bm, sg));
       c.font = font(16); const w = Math.max(32, c.measureText(text).width + 16);
       const x = clamp(bm.x + sg * (w / 2 + 7), (4 - ox) / k + w / 2, (W - 4 - ox) / k - w / 2), y = bm.y - (S.marks ? 34 + Math.abs(Math.sin(bm.a)) * 34 : 21);
       // In orange: it is what that side has too much, not what is left to hang
-      c.fillStyle = bm.even ? SPARK : over ? '#ff7a1a' : 'rgba(10,16,40,.75)'; box(c, x - w / 2, y - 12, w, 24, 12); c.fill(); label(c, text, x, y, 16, bm.even || over ? '#2a0d00' : '#ffe9c4');
+      c.fillStyle = bm.even ? SPARK : over ? '#ff7a1a' : 'rgba(10,16,40,.88)'; box(c, x - w / 2, y - 12, w, 24, 12); c.fill(); label(c, text, x, y, 16, bm.even || over ? '#2a0d00' : '#ffe9c4');
     }
   }
   const lift = () => {
@@ -356,6 +364,8 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
     const c = ctx, up = lift();
     c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
     night(c, W, H, floor, lit, quiet ? 1 : now, demo ? 0.62 : 1);
+    // Past the tower, each chandelier solved leaves four small lanterns floating over the hills
+    for (let i = 0; i < (S.floats || 0) * 4; i++) put({ kind: ['free', 'a', 'fixed'][i % 3], v: 3 + i % 5 }, W * ((i * 0.37 + 0.09) % 0.94 + 0.03), H * (0.44 + (i * 0.173 % 0.22)) + (quiet ? 0 : Math.sin(now * 0.7 + i * 1.9) * 5), 0.3, 0, true, 0.75, true);
     for (const q of sky) if (q.wait < 0) put({ kind: q.kind, v: q.v9 }, q.x, q.y, q.size, Math.sin(now + q.p) * 0.08, true, 0.92, true);
     if (fallen) for (const q of fallen) {
       if (q.tile) { put(q.tile, q.x, q.y, k, q.rot); continue; }
@@ -368,7 +378,7 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
       c.restore();
     }
     if (!demo) drawTray();
-    else for (const t of S.tiles) if (!t.hang && t.y < H + 30) put(t, t.x, t.y, k);
+    else for (const t of S.tiles) if (!t.hang && t.y < H + 30) put(t, t.x, t.y, shelf ? 0.6 : k);
     for (const q of bits) {
       c.globalAlpha = q.fly ? (q.age < q.wait ? 0 : 0.95) : clamp(1 - q.age / q.life, 0, 1); c.fillStyle = q.color; c.beginPath(); c.arc(q.x, q.y, q.r, 0, 7); c.fill(); c.globalAlpha = 1;
     }
