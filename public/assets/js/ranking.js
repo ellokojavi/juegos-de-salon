@@ -241,8 +241,7 @@ function fila(f, yo, victorias = false, campeon = null) {
  * week never shows an empty table; otherwise on the first one.
  * Devuelve el nodo, con `.recargar()` para después de anotar una partida.
  * A reload keeps the list on screen until the new one arrives, never «Cargando…» over a table already read.
- * `espera`: a save the table depends on (Uno al día's points, summed on the server): the first read waits for it, 5 s
- * at most, so the table never shows first without today's.
+ * `espera`: a save the first read waits for, 5 s at most (Uno al día's points).
  * `rapido` (lab, D-436): the table and last month's champion are read at once, a read the page just made is reused, the list drawn last
  * time on this phone shows while the first one loads, and the page (not the block) reloads it when
  * the player signs in or out.
@@ -270,7 +269,6 @@ export function bloqueRanking({ juego, titulo = null, hint = null, pestanas = ['
       if (espera) {
         const guardado = Promise.resolve(espera).then(() => true, () => true);
         espera = null;
-        // Later than that, the table shows as it is and is read again when the save lands
         if (!await Promise.race([guardado, new Promise(ok => setTimeout(ok, 5000, false))])) guardado.then(() => cargar());
       }
       const J = await jugador();
