@@ -10006,7 +10006,11 @@
       "error": "✗ 375: and pops «⚡ ¡Turbo!» ()",
       "signature": "c14ef9fd67",
       "date": "2026-12-29T15:07:22.098Z",
-      "fix": null,
+      "fix": {
+        "commit": "68a797ca93fed4710aa08d656650e6dd5015ffe9",
+        "date": "2026-12-29T19:07:10.515Z",
+        "stat": "6 file(s) +34 −29: README.md, changelog/double-up-all-games-rank.md, docs/games/double-up.md, public/double-up/game.js, public/double-up/rules.js, …"
+      },
       "flaky": false
     }
   ]
