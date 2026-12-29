@@ -113,9 +113,24 @@ changelog entries are written in English, even inside files that are still in Sp
    A new game is not something main: the header already counts it and the card names it. If it is not
    clear whether something is main, ask the owner in the PR instead of deciding it.
 
+## The full README pass (`readme`, weekly)
+
+The processes agent dispatches it once a week while screenshots are stale (`processes.mjs check`), and the owner
+asks for it with "Actualiza el README". It is the whole of points 3 and 4 above, with nothing carried over:
+
+1. `python3 tools/release/readme.py screenshots` (every section; `--offline` only when Firebase cannot be reached,
+   and then the PR names the sections left). The shots show what a player sees: `cdp.mjs` serves them only the
+   flags on for all (`README_SHOTS`), never the tests' held states, so a launched home page or profile shows.
+2. Look at each retaken section on its contact sheet (D-76), and at the cover next to the live home page
+   (`node tools/agents/live-look.mjs /`): a cover that does not look like the site today is the miss this pass exists for.
+3. Reread every game section and "What every game shares" against the code and `flags-snapshot.json`: launched
+   dates written as future, "in the lab" for what is on for all (check 8 of `readme.py check` catches it when a
+   flag is named), menus and features that no longer exist. Fix them, `update`, `seal`.
+4. Done means `readme.py check` with no ERROR and no stale-screenshot warning. Record it in the round's memory.
+
 ## In the cloud
 
-Chrome needs `CHROME=<ruta>` and, as root, `--no-sandbox`: a one-line script that calls
+A cloud session has Chromium at `/opt/pw-browsers/chromium`: `CHROME=/opt/pw-browsers/chromium`. Chrome needs `CHROME=<ruta>` and, as root, `--no-sandbox`: a one-line script that calls
 it with that flag is enough. If the environment goes through a proxy, Chrome also needs
 `--proxy-server=$HTTPS_PROXY` and the proxy's certificates in `~/.pki/nssdb` (`certutil`), or
 Google fonts do not load and the screenshots do not look like the site. Without Pillow, screenshots

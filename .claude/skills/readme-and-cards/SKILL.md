@@ -23,6 +23,10 @@ node tools/push/release.mjs --pr <n> --version <x.y.z> [--failed <job>] [--run-u
 - **An out-of-date screenshot is a warning in an ordinary PR. "Actualiza el README" (update the README) is a full pass**,
   at the owner's request: generated blocks, prose **and every screenshot** that `check` flags, looked at
   on the contact sheet and only then sealed; it is not delivered with pending warnings (D-213).
+- **The shots show what a player sees** (2026-12-29): with `README_SHOTS`, `cdp.mjs` serves only the flags on
+  for all, never `flags-held.json`'s test states, so a launched home page or profile is in the picture.
+  `check` also fails when the prose calls a flag "lab" that is on for all (check 8). The processes agent
+  dispatches a full pass (`readme`) once a week while screenshots are stale (`processes.mjs check`).
 - Inside `<!-- generated: ... -->` nothing is edited by hand. Each screenshot declares in
   [docs/capturas.json](../../../docs/capturas.json) which `tools/e2e/` script and which shot it comes from.
 - The card images are redone **from a branch up to date with `main`**; they only change if

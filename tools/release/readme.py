@@ -388,6 +388,24 @@ def screenshot_date(image, seen):
     return max(git_date([image]), verified_date(image, seen))
 
 
+FLAGS_SNAPSHOT = ROOT / 'tools/e2e/flags-snapshot.json'
+LAB_WORDS = re.compile(r'\b(in the lab|lab flag|in Labs|lab only|being built in the lab)\b', re.I)
+
+
+def lab_claims(text, flags):
+    """The prose that still calls a flag's feature "in the lab" while production has it on for all:
+    [(flag, clause)]. The generated blocks are left out; a clause ends at '. ', '; ', a closing
+    parenthesis followed by a comma (the Layout's long lines) or a line break. In December 2026 eight
+    features launched weeks before still read "lab flag" in the README, and no check said so."""
+    prose = re.sub(r'<!-- generated:.*?<!-- /generated -->', '', text, flags=re.S)
+    found = []
+    for clause in re.split(r'(?<=\))[,;]\s|[.;]\s|\n', prose):
+        if LAB_WORDS.search(clause):
+            found += [(f, clause.strip()) for f in re.findall(r'`([a-z0-9-]+)`', clause)
+                      if (flags.get(f) or {}).get('state') == 'all']
+    return found
+
+
 NUMBERS = {'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7, 'eight': 8}
 
 
@@ -480,6 +498,12 @@ def cmd_check():
                 continue
             if not any(l.startswith(name) or l.startswith(f.name) for l in listed):
                 warnings.append(f'{name} does not appear in the Layout tree')
+
+    # 8. Prose that calls a launched feature "lab" (the flags as the tests' snapshot has them, D-578): a refresh
+    # of the snapshot after the owner publishes a flag turns this red in that PR, where the README is fixed once
+    if FLAGS_SNAPSHOT.exists():
+        for flag, clause in lab_claims(text, json.loads(FLAGS_SNAPSHOT.read_text())):
+            problems.append(f'the README calls `{flag}` lab, and it is on for all: «{clause[:110]}…»')
 
     for w in warnings:
         print(f'  warning · {w}')

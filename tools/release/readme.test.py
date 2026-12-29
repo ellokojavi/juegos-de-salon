@@ -111,3 +111,11 @@ with tempfile.TemporaryDirectory() as d:
 if failures:
     sys.exit(f'readme: {failures} case(s) wrong')
 print(f'readme: {len(CASES)} "this is only a stamp" cases green')
+
+# Prose that calls a launched feature "lab" is caught; generated blocks and flags still in the lab are not (check 8)
+_flags = {'cup-talk': {'state': 'all'}, 'rivals': {'state': 'lab'}}
+_text = ('- **Comments** (lab flag `cup-talk`): stack on a row.\n'
+         'duels.js (in the lab, flag `rivals`), talk.js (in the lab, flag `cup-talk`), other.js\n'
+         '<!-- generated: x -->\nin the lab `cup-talk`\n<!-- /generated -->\n'
+         'The `cup-talk` comments are live for all.\n')
+assert [f for f, _ in readme.lab_claims(_text, _flags)] == ['cup-talk', 'cup-talk'], readme.lab_claims(_text, _flags)
