@@ -1,7 +1,7 @@
 {
   "checkedUpTo": "afff1666fac3029a7a70c2f3ecea0c55e2701da8",
   "pending": [
-    "screenshots stale (13 sections, README warnings): need a Chrome session"
+    "README screenshots, 2026-12-29 pass (PR readme-audit-2026-12-29): all retaken but 11. 7 room shots (linea-de-tiempo, dudo, ahorcado: 2 each; julepe: 1) come from the three-phone online scripts, which fail on the Mac mini with or without README_SHOTS (the third phone never joins: 'reading role' of null); retake them from a cloud session. 4 derrape shots: tools/e2e/drift/game.mjs assumes drift-championship is off (its held row, docs/flags-held-debt.json), and the README's shots see it on as players do; paying that debt retakes them."
   ],
   "known": [],
   "rounds": [
