@@ -9995,6 +9995,19 @@
         "stat": "36 file(s) +1315 −390: README.md, changelog/drift-life.md, changelog/drift-people.md, changelog/drift-steer.md, changelog/lanterns-faroles.md, …"
       },
       "flaky": false
+    },
+    {
+      "run": 52543240064,
+      "check": "end-to-end",
+      "pr": 2490,
+      "branch": "auto/popularity-2026-12-28",
+      "commit": "30105d42dfb150b39110de58a578925a561faef1",
+      "test": "drift/game.mjs",
+      "error": "✗ 375: and pops «⚡ ¡Turbo!» ()",
+      "signature": "c14ef9fd67",
+      "date": "2026-12-29T15:07:22.098Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
