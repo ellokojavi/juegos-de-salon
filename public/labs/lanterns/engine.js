@@ -6,7 +6,7 @@
  */
 
 /** Which chandeliers a saved night was made with: it goes up when they change, and an older one is not offered. */
-export const LEVELS = 4;
+export const LEVELS = 5;
 /** The night: four minutes for eight chandeliers; a hint takes seconds away. */
 export const STAGES = 8, NIGHT_S = 240, HINT_S = 15;
 /** What each one gives, more than the one before: 100 in all, the most a night can be. */
@@ -84,17 +84,18 @@ const L = (n, c) => h(-1, n, c), R = (n, c) => h(1, n, c);
 /**
  * Each chandelier: its shapes, the lanterns already up (`fixed`) and the false leads it has at least (`traps`). What makes
  * it another game: `far`, the distances count; `spare`, one lantern to hang belongs nowhere; `hidden`, so many hide their
- * weight; `mixed`, all are up and in the wrong places. The new ways come one at a time, and the last two mix them.
+ * weight; `mixed`, all are up and in the wrong places; `silent`, the beams do not say what each side weighs. The first two
+ * are for anybody; from the third on they are for whoever solved the eight before with a minute left (the owner, 2026-12-28).
  */
 export const NIGHT = [
   { id: 'easy', shapes: [() => beam(L(1, beam(L(1), R(1))), R(2))], fixed: 1, traps: 1 },
   { id: 'nested', shapes: [() => beam(L(1, beam(L(1), R(2))), R(1, beam(L(1), R(1)))), () => beam(L(1, beam(L(1), R(1))), R(1, beam(L(2), R(1))))], fixed: 2, traps: 2 },
-  { id: 'far', far: true, shapes: [() => beam(h(-3, 1), h(-1, 2), h(2, 2)), () => beam(h(-2, 1, beam(L(1), h(2, 1))), h(1, 1), h(3, 1))], fixed: 1, traps: 3 },
-  { id: 'spare', spare: true, shapes: [() => beam(L(1, beam(L(1), R(1))), R(2)), () => beam(L(2), R(1, beam(L(1), R(1))))], fixed: 1, traps: 4 },
-  { id: 'secret', hidden: 2, shapes: [() => beam(L(2, beam(L(1), R(1))), R(3)), () => beam(L(3), R(2, beam(L(1), R(1))))], fixed: 2, traps: 3 },
-  { id: 'mixed', mixed: true, shapes: [() => beam(L(1, beam(L(1), R(2))), R(1, beam(L(1), R(1)))), () => beam(L(2, beam(L(1), R(1))), R(1, beam(L(1), R(1))))], fixed: 1, traps: 3 },
-  { id: 'secret-spare', hidden: 3, spare: true, shapes: [() => beam(L(2, beam(L(1), R(2))), R(3)), () => beam(L(3), R(2, beam(L(2), R(1))))], fixed: 3, traps: 8 },
-  { id: 'great', far: true, spare: true, shapes: [() => beam(h(-2, 2, beam(L(1), h(2, 1))), h(1, 2), h(3, 1)), () => beam(h(-3, 1), h(-1, 2), h(2, 2, beam(h(-2, 1), R(1))))], fixed: 1, traps: 20 },
+  { id: 'far', far: true, shapes: [() => beam(h(-2, 1, beam(L(1), h(2, 1))), h(1, 2), h(3, 1)), () => beam(h(-3, 1), h(-1, 2), h(2, 1, beam(h(-2, 1), R(1))))], fixed: 1, traps: 6 },
+  { id: 'spare', spare: true, shapes: [() => beam(L(1, beam(L(1), R(2))), R(1, beam(L(1), R(1)))), () => beam(L(1, beam(L(1), R(1))), R(1, beam(L(2), R(1))))], fixed: 1, traps: 12 },
+  { id: 'secret', hidden: 3, shapes: [() => beam(L(2, beam(L(1), R(2))), R(4)), () => beam(L(4), R(2, beam(L(2), R(1))))], fixed: 3, traps: 9 },
+  { id: 'mixed', mixed: true, far: true, shapes: [() => beam(h(-2, 1, beam(L(1), h(2, 1))), h(1, 2), h(3, 1)), () => beam(h(-3, 1), h(-1, 2), h(2, 1, beam(h(-2, 1), R(1))))], fixed: 0, traps: 6 },
+  { id: 'silent', silent: true, spare: true, shapes: [() => beam(L(2, beam(L(1), R(2))), R(1, beam(L(1), R(1)))), () => beam(L(1, beam(L(1), R(1))), R(2, beam(L(2), R(1))))], fixed: 2, traps: 14 },
+  { id: 'great', far: true, silent: true, spare: true, shapes: [() => beam(h(-2, 2, beam(L(1), h(2, 2))), h(1, 1), h(3, 1)), () => beam(h(-3, 1), h(-1, 1), h(2, 2, beam(h(-2, 2), R(1))))], fixed: 1, traps: 20 },
 ];
 
 /** Hangs a shape at random until it is even, leaves some lanterns up and takes down the rest: `values`, with one answer. */
@@ -150,6 +151,7 @@ export function example(id) {
     far: [beam(h(-3, 1), h(1, 1)), [[null], [fix(6)]], [2], [2, 0, 0]],
     spare: [beam(L(1), R(1)), [[null], [fix(5)]], [3, 5], [5, 0, 0]],
     secret: [beam(L(1), R(1)), [[null], [fix(4, { hidden: true })]], [4], [4, 0, 0]],
+    silent: [beam(L(2), R(1)), [[null, fix(2)], [fix(5)]], [3], [3, 0, 0]],
     mixed: [beam(L(2), R(1)), [[null, fix(2)], [null]], [6, 4], [4, 0, 0]],
   }[id];
   root.hangs.forEach((x, k) => { x.items = items[k]; });

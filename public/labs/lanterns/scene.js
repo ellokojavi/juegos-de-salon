@@ -2,7 +2,7 @@
  * Faroles: the drawing and its physics, on a canvas (the board and the cover's stage). It knows how a chandelier
  * hangs, tips and falls, and how the village lights up; what may be hung, what it costs and who plays is game.js.
  *
- * The view it draws: { root, tiles, marks, limit, duel, turn, quarters, floats }. A tile is the lantern itself, shared
+ * The view it draws: { root, tiles, marks, limit, duel, turn, quarters, floats, silent }. A tile is the lantern itself, shared
  * with the game: { v, kind, hidden, hang, i, slot, owner } and, kept here, where it is drawn (x, y, hx, hy, dx, dy).
  */
 import { beamsOf, hangsOf, torque, side, veiled, HAND } from './engine.js';
@@ -114,8 +114,8 @@ function night(c, w, h, floor, lit, t, k) {
 }
 
 /* ---------------- The scene ---------------- */
-/** `quiet`: reduced motion, with no breeze, sparks or turning. `demo`: a small stage with no tray; `sums`: with its weights told. */
-export function createScene(cv, { quiet = false, demo = false, sums = !demo } = {}) {
+/** `quiet`: reduced motion, with no breeze, sparks or turning. `demo`: a small stage with no tray; `sums`: with its weights told; `shelf`: the lanterns to hang wait at its foot. */
+export function createScene(cv, { quiet = false, demo = false, sums = !demo, shelf = false } = {}) {
   const ctx = cv.getContext('2d');
   let S = null, W = 0, H = 0, dpr = 1, now = 0, last = 0;
   let floor = 0, trayH = 0, k = 1, ox = 0, oy = 0, aim = [1, 0, 0]; // `aim`: the scale and place it eases to, as strings grow
@@ -139,16 +139,16 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
   function layout(at = false) {
     if (!S || !W) return;
     const n = S.tiles.length, trays = demo ? 0 : S.duel ? 2 : 1, per = S.duel ? HAND : n || 1;
-    trayH = demo ? 6 : trays * TRAY_ROW + 14; floor = H - trayH;
+    trayH = shelf ? 32 : demo ? 6 : trays * TRAY_ROW + 14; floor = H - trayH;
     measure(S.root);
     // Over the top beam, room for its sums, which grow with it
-    const over = !sums ? 0 : S.marks ? 58 : 36, base = demo ? 14 : 10;
-    const size = Math.min(1.5, (W - 24) / (S.root.l + S.root.r), (floor - base - (demo ? 14 : 4)) / (S.root.h + over));
+    const over = !sums ? 0 : S.marks ? 58 : 36, base = demo ? (sums ? 5 : 14) : 10;
+    const size = Math.min(1.5, (W - 24) / (S.root.l + S.root.r), (floor - base - (demo && !sums ? 14 : 3)) / (S.root.h + over));
     aim = [size, W / 2 + (S.root.l - S.root.r) / 2 * size, base + over * size + clamp((floor - base - (S.root.h + over) * size) / 2.4, 0, 90)];
     if (at || quiet) [k, ox, oy] = aim;
     S.tiles.forEach((t, i) => {
       const row = S.duel ? t.owner : 0, at = S.duel ? t.slot : i, gap = Math.min(TRAY_ROW, (W - 24) / per);
-      t.hx = W / 2 + (at - (per - 1) / 2) * gap; t.hy = demo ? H + 40 : floor + 36 + row * TRAY_ROW;
+      t.hx = W / 2 + (at - (per - 1) / 2) * gap; t.hy = shelf ? H - 17 : demo ? H + 40 : floor + 36 + row * TRAY_ROW;
       if (t.x == null) { t.x = t.hx; t.y = t.hy + 90; }
     });
   }
@@ -333,6 +333,8 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
   function drawSums() {
     const c = ctx;
     for (const bm of beamsOf(S.root)) for (const sg of [-1, 1]) {
+      // Where the beams keep silent, only an even one tells its weights
+      if (S.silent && !bm.even) continue;
       const hides = q => bm.hangs.some(x => Math.sign(x.pos) === q && veiled(x)), d = torque(bm);
       // Where a side hides its weight, the heavier one says how much more it weighs («+4»), so it can be worked out
       const over = d && Math.sign(d) === sg && (hides(-1) || hides(1)), text = over ? `+${Math.abs(d)}` : hides(sg) ? '?' : String(side(bm, sg));
@@ -376,7 +378,7 @@ export function createScene(cv, { quiet = false, demo = false, sums = !demo } = 
       c.restore();
     }
     if (!demo) drawTray();
-    else for (const t of S.tiles) if (!t.hang && t.y < H + 30) put(t, t.x, t.y, k);
+    else for (const t of S.tiles) if (!t.hang && t.y < H + 30) put(t, t.x, t.y, shelf ? 0.6 : k);
     for (const q of bits) {
       c.globalAlpha = q.fly ? (q.age < q.wait ? 0 : 0.95) : clamp(1 - q.age / q.life, 0, 1); c.fillStyle = q.color; c.beginPath(); c.arc(q.x, q.y, q.r, 0, 7); c.fill(); c.globalAlpha = 1;
     }

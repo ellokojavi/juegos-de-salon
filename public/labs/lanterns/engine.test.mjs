@@ -42,7 +42,7 @@ assert.ok(E.WORTH.every((x, i) => !i || x > E.WORTH[i - 1]), 'each gives more th
   const half = E.partial(m.root, 4); assert.ok(half > 0 && half <= E.WORTH[4] / 2, `one even beam: ${half}`);
 }
 // What each card shows ends even
-for (const st of E.NIGHT.filter(q => ['far', 'spare', 'secret'].includes(q.id))) { const { root, move: [v, h, n] } = E.example(st.id); root.hangs[h].items[n] = { v }; assert.equal(E.torque(root), 0, st.id); }
+for (const st of E.NIGHT.filter(q => ['far', 'spare', 'secret', 'silent'].includes(q.id))) { const { root, move: [v, h, n] } = E.example(st.id); root.hangs[h].items[n] = { v }; assert.equal(E.torque(root), 0, st.id); }
 { const { root } = E.example('mixed'); root.hangs[0].items[0] = { v: 4 }; root.hangs[1].items[0] = { v: 6 }; assert.equal(E.torque(root), 0); }
 
 assert.equal(E.broken(top, 5), null);
