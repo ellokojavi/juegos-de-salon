@@ -435,11 +435,13 @@ for (const width of [375, 320]) {
     const x = pk.x - c * 4, y = pk.y - s * 4;
     window.__drift.autopilot(false); g.mode = 'play'; g.taken[k] = -1; g.boost = 0; g.idx = Math.max(0, pk.i - 3); g.progress = pk.s - 4;
     document.querySelectorAll('.dr-boom').forEach(x => x.remove());
+    // (every name that pops is kept as it enters: it lives 0.9 s, less than two questions take on a slow GitHub runner, PR #2490, 2026-12-29)
+    window.__booms = []; new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.classList?.contains('dr-boom')) window.__booms.push(n.textContent); }))).observe(document.getElementById('stage'), { childList: true });
     Object.assign(g.car, { x, y, px: x, py: y, z: 0, th: pk.h, h: pk.h, v: 25, vx: c * 25, vy: s * 25 }); return 1 })(window.__drift.g)`);
   ok(await b.until("window.__drift.g.boost > 0", 3000), `${width}: a pad driven over fires a turbo (${await b.evaluate('window.__drift.g.boost.toFixed(2)')} s)`);
-  const popped = await b.until("/Turbo/.test(document.querySelector('.dr-boom')?.textContent || '')", 1500);
+  const popped = await b.until("window.__booms.includes('⚡ ¡Turbo!')", 3000);
   await b.shot(`pad-${width}`);
-  ok(popped, `${width}: and pops «⚡ ¡Turbo!» (${await b.evaluate("document.querySelector('.dr-boom')?.textContent || ''")})`);
+  ok(popped, `${width}: and pops «⚡ ¡Turbo!» (${await b.evaluate('JSON.stringify(window.__booms)')})`);
   ok(await b.evaluate("!document.querySelector('.dr-gain')"), `${width}: no time taken off: the clock is the time`);
   await b.evaluate('window.__drift.autopilot(true); 1');
   // The pace notes (the redesign, A1): the next bend's direction and grade, before it comes
