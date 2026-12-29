@@ -75,14 +75,17 @@ real engine:
 
 One way to play, on three boards (`P.mode`):
 
-- **`day`**, the yellow «Jugar hoy»: the day's board (seed `day:<local date>`), the same for everyone, ranked, played
+- **`day`**, the yellow «Jugar hoy»: the day's board (seed `day:<local date>`), the same for everyone, played
   **once**. It counts as played when it finishes: left halfway, the cover offers «Continuar» without «Borrar»
   (deleting it would deal the same board again, already seen), «Jugar hoy» opens it where it was (the session is kept
   48 h), and the back guard does not offer to start it over. Finished, the cover says «✅ Hoy
   llegaste a N. Mañana hay otro tablero.» and the button is «Otra partida». An old link's `?today` opens the same plain cover.
-- **`seed`**: a shared link's `?seed=`, ranked, any number of times; the start says «Empezar».
-- **`other`**: every game after the day's, a new random board with the same rules. It counts for the phone's own
-  record only and is not ranked: its luck is nobody else's, and it could be repeated without end.
+- **`seed`**: a shared link's `?seed=`, any number of times; the start says «Empezar».
+- **`other`**: every game after the day's, a new random board with the same rules.
+
+**Every game ranks**, whichever its board (the owner, 2026-12-29: «hagamos que todas las partidas cuenten»). Until then
+an «Otra partida» counted only for the phone's own record, and nothing said so: a player's best game, 8696, never
+reached the ranking under it.
 
 The ranking is `double-up_checkpoints2` (`avisoPartida` with `variante: 'checkpoints2'`, D-331), «Ranking de Doblete»;
 the older tables, `double-up`, `double-up_60` and `double-up_checkpoints`, are not shown, since their scores came from other rules. A game saved before the change goes
@@ -121,7 +124,7 @@ it, so in a cup day and in Uno al día a reload goes on where it was (a practice
 
 Intro (cover per C-22: the stage, a small board playing itself with the game's own engine and tiles, a swipe every 0.9 s, from a 128 it starts again, only while the cover shows, still under reduced motion; then the icon beside the title, tagline, the 2048 credit, one yellow start with the game's
 drawing, «📖 Instrucciones · 👤 Entrar», the ranking, the footer) → play (the points, with «Récord: N» under them and the box gold once it falls; the moves left, «Quedan», pink from the last ten, with what the next checkpoint gives, «Con 128: +80»; the board; one slot under it with the swipe hint until the first move, then the ladder of tiles: a square per value lit to the game's highest tile, the next one outlined, «→ 512»; ↩️ Deshacer and 🏳️ Terminar) → result
-(the final board, small, in the icon's place; the verdict by the tile reached, «¡Llegaste a 256!» (below a 16, how it ended); the score big; how it ended, the moves and the time played (only while the page shows, a pause between moves counting 30 s at most); one line: «¡Nuevo récord!», or «🔥 Te faltó otra ficha de 256 para llegar a 512.» when half of the top tile was also on the board, or, at half the record or more, «🔥 A N puntos de tu récord.»; on the day's board, «Tu semana: 256 · 128 · hoy 512» once there are two days; the offer to save the score, on ranked boards; 🔁 Otra
+(the final board, small, in the icon's place; the verdict by the tile reached, «¡Llegaste a 256!» (below a 16, how it ended); the score big; how it ended, the moves and the time played (only while the page shows, a pause between moves counting 30 s at most); one line: «¡Nuevo récord!», or «🔥 Te faltó otra ficha de 256 para llegar a 512.» when half of the top tile was also on the board, or, at half the record or more, «🔥 A N puntos de tu récord.»; on the day's board, «Tu semana: 256 · 128 · hoy 512» once there are two days; the offer to save the score; 🔁 Otra
 partida, the share with the final board as squares and the checkpoints reached, «64 ✅ 128 ✅ 256 ❌»; the exits from
 `fin.js`; the ranking).
 
