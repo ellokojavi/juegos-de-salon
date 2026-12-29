@@ -246,8 +246,8 @@ ok(await b.evaluate("document.getElementById('shared-line').textContent === '�
 ok(await seeded('?seed=cup-42') !== await seeded('?seed=cup-43'), 'another seed, another board');
 ok(await b.evaluate('window.__doubleUp.mode() === "seed" && window.__doubleUp.state().limit === 60'), 'a cup\'s board has the same rules');
 
-// The day's board is played once: after it the cover says how it went and the one button deals another, which is not
-// ranked; a second day puts «Tu semana» on the result
+// The day's board is played once: after it the cover says how it went and the one button deals another, ranked
+// too; a second day puts «Tu semana» on the result
 await b.go(SITE + '/double-up/'); await b.evaluate('localStorage.clear(); 1'); await b.go(SITE + '/double-up/'); await sleep(300);
 await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(300);
 const ago = +(await b.evaluate("(() => { const d = new Date(Date.now() - 864e5); const k = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); localStorage.setItem('juegos-de-salon:double-up:record-solo', JSON.stringify({ taught: 1, days: { [k]: 256, '2020-01-01': 2048 } })); return 1; })()"));
@@ -260,7 +260,7 @@ ok(await b.evaluate("document.getElementById('btn-again').textContent === '🔁 
 await b.shot('result-day');
 failures += await checkResult(b, 'double-up');
 await b.go(SITE + '/double-up/'); await sleep(300);
-ok(await b.evaluate("/^✅ Hoy llegaste a \\d+\\. Mañana/.test(document.getElementById('shared-line').textContent) && document.getElementById('btn-start').textContent === 'Otra partida'"), 'after the day\'s board the cover says how it went and offers another');
+ok(await b.evaluate("/^✅ Tablero de hoy: \\d+\\. Juega nuevamente para mejorar tu ranking\\.$/.test(document.getElementById('shared-line').textContent) && document.getElementById('btn-start').textContent === 'Otra partida'"), 'after the day\'s board the cover says how it went and offers another');
 await b.shot('cover-done');
 await b.evaluate("window.__doubleUp.start('day'); 1"); await sleep(200);
 ok(await b.evaluate("window.__doubleUp.mode() === 'other' && window.__doubleUp.state().limit === 60 && !!document.getElementById('btn-undo')"), 'the day\'s board cannot be started twice; the other game has the same rules');
@@ -283,9 +283,12 @@ ok(await b.active() === 'screen-play' && await b.evaluate('window.__doubleUp.sta
 await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(300);
 await b.evaluate("document.getElementById('btn-give-up').click(); 1"); await sleep(100);
 ok(await b.active() === 'screen-play', 'the first tap on «Terminar» only asks');
+// (the feedback link comes from the third game on, once a day: a phone due for it)
+await b.evaluate("localStorage.setItem('juegos-de-salon:buzon', JSON.stringify({ partidas: 5 })); 1");
 await b.evaluate("document.getElementById('btn-give-up').click(); 1"); await sleep(400);
 ok(await b.active() === 'screen-result', 'the second ends the game');
-ok(await b.evaluate("!document.querySelector('#screen-result .rk-resultado') && !!document.querySelector('#screen-result #btn-again')"), 'a board of one\'s own does not offer the ranking');
+ok(await b.evaluate("!!document.querySelector('#screen-result .rk-resultado') && !!document.querySelector('#screen-result #btn-again')"), 'a game after the day\'s offers the ranking too');
+ok(await b.until("!!document.querySelector('#screen-result #buzon-pie')", 6000), 'and keeps the feedback link');
 ok(await b.evaluate("!document.getElementById('btn-today') && !!document.getElementById('btn-again')"), 'the result offers another game, and no «today» of its own');
 ok(await b.evaluate("document.getElementById('result-title').textContent === 'Partida terminada'"), 'a game ended before a 16 says how it ended, not «¡Llegaste a 4!»');
 await b.shot('result-other');
@@ -313,8 +316,8 @@ ok(!freqs.includes(160), 'small merges do not play the explosion');
 // Signed in, the record is said once, by the ranking, whose table already has this game (C-19, the owner 2026-12-24)
 await b.go(SITE + '/double-up/?seed=once'); await b.evaluate("localStorage.clear(); 1"); await b.go(SITE + '/double-up/?seed=once'); await sleep(400);
 await b.evaluate("import('/assets/js/jugador.js').then(m => m.jugador()).then(J => J.crear('Doble', '4321')).then(() => 1)");
-for (const score of [500, 640]) {
-  await b.evaluate(`(() => { window.__doubleUp.start('seed'); window.__doubleUp.set({ ...window.__doubleUp.state(), score: ${score}, moves: 30 }); window.__doubleUp.finish('ended'); return 1; })()`);
+for (const [mode, score] of [['seed', 500], ['other', 640]]) {   // the second is an «Otra partida»: it ranks like any other (2026-12-29)
+  await b.evaluate(`(() => { window.__doubleUp.start('${mode}'); window.__doubleUp.set({ ...window.__doubleUp.state(), score: ${score}, moves: 30 }); window.__doubleUp.finish('ended'); return 1; })()`);
   await b.until("!!document.querySelector('#screen-result .rk-resultado p')", 8000);
 }
 ok(await b.evaluate("!document.getElementById('new-best') && /🏆/.test(document.querySelector('#screen-result .rk-resultado').textContent)"), 'signed in, only the ranking says the record');
