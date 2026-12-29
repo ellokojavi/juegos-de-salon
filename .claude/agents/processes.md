@@ -153,6 +153,15 @@ that (after a new game, after a big text change), saying why.
   Criteria: its ledger advanced one week; at most one proposal, only on a `drop` and none while one
   waits, following the template in `docs/learning/07-retention-loop.md`; every verdict date reached has
   its verdict. It never ships an action: send it back if it did.
+- **`readme`, the weekly README pass** (the documentation agent, its full-pass mode; `check` asks for it
+  once a week while `readme.py check` finds screenshots older than their code): "Do a full README pass
+  according to your guide (`.claude/agents/documentation.md`, 'The full README pass'), from `origin/main` in
+  your own worktree, branch `readme-<date>`, PR base `main`." Criteria: `readme.py check` with **no ERROR
+  and no stale-screenshot warning** on its branch (a script that needs Firebase and could not reach it is named
+  in the PR, with its section, and is the only exception), every retaken section looked at on its contact
+  sheet and the cover compared with what a player sees on juegosdesalon.cl today, the prose reread, and the seal.
+  "Needs a Chrome session" is not a reason to carry it over: every session, cloud ones too, has a browser
+  (the guide says how). Two weeks in a row with it still stale goes in your report to the owner as a miss.
 - When you launch them, record the dispatch (`dispatch <agent> <main commit>`). It goes in
   `docs/processes.json`: a round that dispatched leaves a PR even if it has nothing else (step 9),
   or tomorrow `check` asks for it again. While they run, you go on with your round; at the end

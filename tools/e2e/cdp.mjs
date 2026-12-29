@@ -11,8 +11,13 @@ import { slim } from './chrome-profile.mjs';
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 import { snapshot, held } from '../agents/flags-snapshot.mjs';
 import { database, liveSite, pageShim, toEmulator, FLAGS_URLS, PROD_HOST } from './db.mjs';
-// The snapshot of Firebase (D-578), then the flags the tests hold at a state of their own (flags-held.json)
-const SNAPSHOT = { ...snapshot(), ...held() };
+// The snapshot of Firebase (D-578), then the flags the tests hold at a state of their own (flags-held.json).
+// The README's screenshots (README_SHOTS) show what a player sees instead: only what is on for all is on, and
+// nothing held off or in the lab, which localhost would show with its lab key. Held states had kept the README's
+// cover on the old home page for a month after home-carousels and profile were launched (2026-12-29).
+export const playerView = (snap, hold) => Object.fromEntries(Object.keys({ ...hold, ...snap }).sort()
+  .map(id => [id, { state: snap[id]?.state === 'all' ? 'all' : 'off' }]));
+const SNAPSHOT = process.env.README_SHOTS ? playerView(snapshot(), held()) : { ...snapshot(), ...held() };
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /**

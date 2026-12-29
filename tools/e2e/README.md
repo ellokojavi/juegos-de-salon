@@ -52,6 +52,7 @@ node tools/e2e/db.mjs start     # once: downloads the jar (34 MB, checked by SHA
 node tools/e2e/db.mjs status    # does it answer?
 node tools/e2e/db.mjs rules     # after editing the rules
 node tools/e2e/db.test.mjs      # the shim and the choice of database, no browser
+node tools/e2e/player-view.test.mjs # the README's shots see the flags a player sees (cdp.mjs playerView), no browser
 ```
 
 `E2E_DB` chooses: `emulator` (the default on GitHub: started if needed, a failure if it cannot be),
