@@ -303,7 +303,7 @@ export function showLaunch({ page = document, lang = 'es', href = './', still = 
       if (q.spawned) small(q.spawned, q.spawned.at, 'appear');
     }
   }
-  (async () => { raf = requestAnimationFrame(frame); if (reduced) return finale(null); await wait(250); const c = await snowball(); const n = await screenBoard(c); await finale(n); })();
+  (async () => { raf = requestAnimationFrame(frame); if (reduced) return finale(null); await wait(250); const c = await snowball(); if (dead || !c) return; const n = await screenBoard(c); if (dead) return; await finale(n); })();
 
   return new Promise(res => {
     const close = how => { if (dead) return; dead = true; cancelAnimationFrame(raf); removeEventListener('resize', place); document.removeEventListener('keydown', esc); layer.classList.add('out'); setTimeout(() => { layer.remove(); res(how); }, 460); };
