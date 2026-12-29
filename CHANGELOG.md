@@ -1,5 +1,68 @@
 # Changelog
 
+## 1.86.20 — 2026-12-28
+- **Labs: 🏮 Faroles is harder from the third chandelier on.** More lanterns to hang, mixed-up ones with distances, and the last two no longer tell what each side weighs: the sums are yours. The first two stay easy.
+
+## 1.86.19 — 2026-12-28
+- **The making-of page's lessons for companies** are reordered (the most surprising first), the agents' narrow access is folded into "Run AI like a team", a new lesson says to ship everything behind a switch, and the test numbers match today's runs (about 10 minutes, up to 60 changes on a busy day).
+
+## 1.86.18 — 2026-12-28
+- **Labs: Críptico goes to La Bodega**, folded under 🎲 Juegos guardados as 💤 No prosperó; still playable with the lab key. The owner sent it from /labs/.
+
+## 1.86.17 — 2026-12-28
+- **Derrape, in Labs (`drift-realism`)**: a new crowd. People with faces, hair, clothes and joints that bend, each of their own build and temper: they sit in the grandstands, follow the car with their eyes, clap, wave, film and leap when they choose, no longer all at once. Nothing changes for players.
+
+## 1.86.16 — 2026-12-28
+- **Labs: 🏮 Faroles is now four minutes against the clock.** Eight chandeliers, each worth more than the last and nearly each another way to play: distances, secret weights and two new ones, a lantern that
+  belongs nowhere and a chandelier with everything in the wrong place. Mistakes cost only time, and a hint 15 seconds.
+  The moon shines again.
+
+## 1.86.15 — 2026-12-28
+- **Labs:** 🏮 Farolitos is now **Faroles**, in its name and its texts. In English and Portuguese it stays Lanterns and Lanternas, and what a phone kept is kept.
+
+## 1.86.14 — 2026-12-28
+- **Labs: 🏮 Farolitos has a fourth chandelier, is harder and has an end.** Each chandelier now has false leads, measured, and the last one is the biggest: it lights the village's
+  tower, its bell rings, the lanterns fly off and there are fireworks. A side that weighs more says «+4» instead of «4 más».
+
+## 1.86.13 — 2026-12-28
+- **Derrape**: steering with both thumbs no longer locks. The finger that slides steers, even with the other still resting on the screen; until now the second one only drifted, and the car kept turning the other way.
+
+## 1.86.12 — 2026-12-28
+- **Derrape, in Labs (`drift-realism`)**: the car has weight (it leans in bends, dives braking, squats in a turbo, rattles on kerbs) and the fans follow it with their eyes, clap as it comes and wave as it passes, each to their own beat. Nothing changes for players.
+
+## 1.86.11 — 2026-12-28
+- **Labs: 💥 Números explosivos goes to La Bodega** as 💤 No prosperó, as the owner asked from /labs/. It stays playable with the lab key.
+
+## 1.86.10 — 2026-12-28
+- **Labs**: ⚙️ Artefactos moves to La Bodega as 💤 No prosperó; it stays playable with the lab key.
+
+## 1.86.9 — 2026-12-28
+- **Derrape, in Labs (`drift-realism`)**: trees, houses, barriers, fans and the car cast their own shadow, longer with a low sun; the light goes round the car, the trees and the people; crowns and grass sway in the wind and part as the car goes by. A ghost no longer shows holes at times. Nothing changes for players.
+
+## 1.86.8 — 2026-12-28
+- **Labs: 🏮 Farolitos is shorter and clearer.** A night is three chandeliers (it was five and a minute of wind), and only the last one brings a new idea. The first time, a hand
+  shows how; each idea comes with a small animated example. The score is plain points: 100, less 5 for each hung lantern you move and 10 for a hint. The dots over a bar are gone: it now says «4 más».
+- **Internal:** rewriting a game's one-line entry in `paths.mjs` runs that game's scripts, not the whole site.
+
+## 1.86.7 — 2026-12-28
+- **Internal:** `live-look.mjs --text` finds words drawn in capitals too; it called a page that was fine «not seen».
+
+## 1.86.6 — 2026-12-28
+- **Labs: 🏮 Farolitos (Lanterns, Lanternas), a new game on trial.** Hang the lanterns so that every beam weighs the same on both sides, and
+  light up a village chandelier by chandelier: distances that multiply the weight, lanterns that hide theirs, and a minute of wind at the end,
+  all with one candle. Tonight's is the same for everyone. Also a duel, against the phone or for two on one phone: whoever brings the chandelier down loses.
+
+## 1.86.5 — 2026-12-28
+- **Internal:** the end-to-end groups' target goes from 560 to 600 s, with every script measured afresh: `main` sat next to the alarm, so any new game failed it.
+
+## 1.86.4 — 2026-12-28
+- **Lab: your name is already there** (flag `signed-name`, D-659): with your account open, a game's setup no longer asks for your name. Alone, against the phone or in a room it shows your flag and name; in a group on one phone, it is written in the first seat. In Dudo, Generala, Ahorcado, Línea de Tiempo, Batalla Naval and Toque y Fama, and in the lab's Julepe, Blackjack, Camaleón and Cuarto Rey.
+- **Toque y Fama** no longer shows a stray «null» when setting up a room, and two games of La Copa (Babel and Línea de Tiempo) can no longer show one at the end.
+- **Dudo**: going from a room's setup back to one phone shows the right title again.
+
+## 1.86.3 — 2026-12-28
+- **For the team: one check before a push, and reviews that no longer hold it up** (D-660). `ready.mjs` runs every check at once and names what would make a small change test the whole site; the review agents work while GitHub tests, with ten minutes each round.
+
 ## 1.86.2 — 2026-12-27
 - **Derrape, in Labs (`drift-realism`)**: the picture's edges blur only in a turbo down a straight, softer; in a drift or a bend the view stays still. Nothing changes for players.
 

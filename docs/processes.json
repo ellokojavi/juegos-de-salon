@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "afff1666fac3029a7a70c2f3ecea0c55e2701da8",
+  "checkedUpTo": "6b8721f2430a74210bc7043907aa44a50c9b5b09",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -1862,6 +1862,18 @@
         "8f310e451f",
         "497b6cfc83"
       ]
+    },
+    {
+      "key": "executor-documentation-blocked",
+      "what": "Documentation round 2026-12-29 blocked twice by the auto-mode classifier at record/commit/push: it had not read every merged diff it would mark --compared; sent back once, still 9 unread; round left unrecorded",
+      "seen": [
+        {
+          "date": "2026-12-29",
+          "what": "Documentation round 2026-12-29 blocked twice by the auto-mode classifier at record/commit/push: it had not read every merged diff it would mark --compared; sent back once, still 9 unread; round left unrecorded",
+          "commit": null
+        }
+      ],
+      "mechanism": null
     }
   ],
   "mechanisms": [
@@ -2245,12 +2257,12 @@
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-12-28",
-      "to": "afff1666fac3029a7a70c2f3ecea0c55e2701da8"
+      "date": "2026-12-29",
+      "to": "6b8721f2430a74210bc7043907aa44a50c9b5b09"
     },
     "usability": {
-      "date": "2026-12-28",
-      "to": "afff1666fac3029a7a70c2f3ecea0c55e2701da8"
+      "date": "2026-12-29",
+      "to": "6b8721f2430a74210bc7043907aa44a50c9b5b09"
     },
     "ideas": {
       "date": "2026-12-25",
@@ -2757,6 +2769,14 @@
       "issue": "https://github.com/ellokojavi/juegos-de-salon/issues/2459",
       "pr": null,
       "note": "Dispatched documentation (#2473, sent back once for reading only --stat, then read the diffs: no gap) and usability (no fixes, tournament 474 ✓); collected 11 entries; flags snapshot refreshed (drift-realism → all, venues.mjs green locally); durations measured"
+    },
+    {
+      "date": "2026-12-29",
+      "from": "afff1666fac3029a7a70c2f3ecea0c55e2701da8",
+      "to": "6b8721f2430a74210bc7043907aa44a50c9b5b09",
+      "issue": null,
+      "pr": null,
+      "note": "Dispatched documentation (blocked twice at record by the auto-mode classifier for unread diffs, left unrecorded) and usability; player error #2475 fixed in #2496; collected 18 entries; flags snapshot refreshed (signed-name → all); durations measured"
     }
   ],
   "ownerDecisions": [
