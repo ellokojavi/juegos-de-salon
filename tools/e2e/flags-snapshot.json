@@ -215,6 +215,9 @@
   "shinobi-skip": {
     "state": "all"
   },
+  "signed-name": {
+    "state": "all"
+  },
   "solo-result-compact": {
     "state": "all"
   },
