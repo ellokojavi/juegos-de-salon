@@ -643,7 +643,7 @@ function init() {
   initSound();
   renderStart();
   playDemo();
-  // The cover's ranking, with its sign-in under it (C-22): the scores made on boards everyone plays
+  // The cover's ranking, with its sign-in under it (C-22): the scores of every game
   $('#rk-slot').append(bloqueTabla({ tabla: TABLE, titulo: RANKING_TITLE, alTocar: () => SFX.tap() }));
   // The steps and the sign-in become the row «📖 Instrucciones · 👤 Entrar» and their dialogs (C-22)
   coverWithDialogs($('#screen-intro'), { lang, alTocar: () => SFX.tap() });

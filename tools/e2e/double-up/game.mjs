@@ -260,7 +260,7 @@ ok(await b.evaluate("document.getElementById('btn-again').textContent === '🔁 
 await b.shot('result-day');
 failures += await checkResult(b, 'double-up');
 await b.go(SITE + '/double-up/'); await sleep(300);
-ok(await b.evaluate("/^✅ Hoy llegaste a \\d+\\. Mañana/.test(document.getElementById('shared-line').textContent) && document.getElementById('btn-start').textContent === 'Otra partida'"), 'after the day\'s board the cover says how it went and offers another');
+ok(await b.evaluate("/^✅ Tablero de hoy: \\d+\\. Otra partida también cuenta/.test(document.getElementById('shared-line').textContent) && document.getElementById('btn-start').textContent === 'Otra partida'"), 'after the day\'s board the cover says how it went and offers another');
 await b.shot('cover-done');
 await b.evaluate("window.__doubleUp.start('day'); 1"); await sleep(200);
 ok(await b.evaluate("window.__doubleUp.mode() === 'other' && window.__doubleUp.state().limit === 60 && !!document.getElementById('btn-undo')"), 'the day\'s board cannot be started twice; the other game has the same rules');
@@ -283,9 +283,12 @@ ok(await b.active() === 'screen-play' && await b.evaluate('window.__doubleUp.sta
 await b.evaluate("document.getElementById('btn-start').click(); 1"); await sleep(300);
 await b.evaluate("document.getElementById('btn-give-up').click(); 1"); await sleep(100);
 ok(await b.active() === 'screen-play', 'the first tap on «Terminar» only asks');
+// (the feedback link comes from the third game on, once a day: a phone due for it)
+await b.evaluate("localStorage.setItem('juegos-de-salon:buzon', JSON.stringify({ partidas: 5 })); 1");
 await b.evaluate("document.getElementById('btn-give-up').click(); 1"); await sleep(400);
 ok(await b.active() === 'screen-result', 'the second ends the game');
 ok(await b.evaluate("!!document.querySelector('#screen-result .rk-resultado') && !!document.querySelector('#screen-result #btn-again')"), 'a game after the day\'s offers the ranking too');
+ok(await b.until("!!document.querySelector('#screen-result #buzon-pie')", 6000), 'and keeps the feedback link');
 ok(await b.evaluate("!document.getElementById('btn-today') && !!document.getElementById('btn-again')"), 'the result offers another game, and no «today» of its own');
 ok(await b.evaluate("document.getElementById('result-title').textContent === 'Partida terminada'"), 'a game ended before a 16 says how it ended, not «¡Llegaste a 4!»');
 await b.shot('result-other');
