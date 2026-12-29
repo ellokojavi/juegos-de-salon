@@ -868,7 +868,7 @@ are read together, and `J.tabla(t, p, { reciente: 5000 })` reuses the read of th
 `leerMes()` itself always reads fresh, so a reused read is never older than the day's upload. The list
 each tab drew last today (not Amigos) is saved on the phone
 (`juegos-de-salon:rk-visto:<table>:<tab>`) and shown while the first read loads, instead of
-"Cargando…". Under a game's result (`uno-al-dia-ui.js`), nothing changes.
+"Cargando…". Under a game's result (`uno-al-dia-ui.js`) the table is read once today's points are in the month (`bloqueRanking({ espera })` waits for `R.subirHoy`, 5 s at most), and since 2026-12-29 no ranking's reload shows «Cargando…» over a table already drawn.
 
 **October's backfill (D-414).** The season started with October already played, so
 `node tools/firebase/uad-points-backfill.mjs` (a dry run; `--apply` writes) gives every player the
