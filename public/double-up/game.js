@@ -16,7 +16,6 @@ import { coverWithDialogs } from '../assets/js/cover-dialogs.js';
 import { bloqueTabla, avisoPartida } from '../assets/js/ranking.js';
 import { leerYo } from '../assets/js/jugador.js';
 import { botonResultadoSolo, taglineLine } from '../assets/js/compartir.js';
-import { ponerBuzon } from '../assets/js/buzon.js';
 import { createConfirm } from '../assets/js/confirm-tap.js';
 import { backGuard } from '../assets/js/back-guard.js';
 import { fechaLocal } from '../assets/js/uno-al-dia.js';
@@ -58,9 +57,8 @@ const C = COMMON[lang] || COMMON.es;
 const fmt = (s, vars = {}) => s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : '{' + k + '}'));
 const QUIET = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SLIDE_MS = QUIET ? 0 : 110;
-// One set of rules, three boards: 'day', the day's, the same for everyone, played once and ranked; 'seed', a shared
-// link's `?seed=`, ranked; 'other', a new board each time, for the
-// phone's own record only: its luck is nobody else's, so it does not rank
+// One set of rules, three boards: 'day', the day's, the same for everyone, played once; 'seed', a shared
+// link's `?seed=`; 'other', a new board each time. Every one of them ranks (the owner, 2026-12-29)
 const SEED_URL = (param('seed') || '').trim();
 const today = () => fechaLocal();
 /** The day of a day's board («day:2026-12-22»), from its seed: a game finished past midnight counts for its own day. */
@@ -535,10 +533,10 @@ function miniBoard(s) {
 
 /** The one line that asks for another go: the record, else the tile that was one step away (half of its half was already
  *  on the board), else a record that was near (half of it or more). Whoever has a profile reads their record from the ranking
- *  (avisoPartida, under the hero) on a board that ranks: said here too, it came out twice (the owner, 2026-12-24). */
+ *  (avisoPartida, under the hero): said here too, it came out twice (the owner, 2026-12-24). */
 function resultLine(s) {
   const top = E.maxTile(s), gap = P.bestBefore - s.score;
-  const said = P.mode !== 'other' && !!leerYo();
+  const said = !!leerYo();
   if (P.newBest && !said) return el('p', { class: 'lead', id: 'new-best', style: 'margin:0' }, T.newBest);
   if (top >= 32 && top < E.GOAL && s.cells.some(t => t?.v === top / 2)) return el('p', { class: 'near', id: 'almost' }, fmt(T.almost, { half: top, n: top * 2 }));
   return !said && gap > 0 && s.score * 2 >= P.bestBefore ? el('p', { class: 'near', id: 'near-best' }, fmt(T.short, { n: gap })) : null;
@@ -555,7 +553,7 @@ function weekLine(s) {
 }
 
 function renderResult(how, ms) {
-  const s = P.state, ranked = P.mode !== 'other';
+  const s = P.state;
   // A seed's board links to its seed, any other to the game, whose first game is the day's board
   const url = `${SITIO}double-up/${P.mode === 'seed' ? `?seed=${encodeURIComponent(s.seed)}` : ''}`;
   const boast = E.maxTile(s) >= 16;
@@ -571,8 +569,8 @@ function renderResult(how, ms) {
       el('div', { class: 'score-big', id: 'result-score' }, String(s.score)),
       el('p', { class: 'muted', id: 'result-how', style: 'margin:0' }, boast ? `${T.over[how]} ` : '', fmt(T.movesTime[s.moves === 1 ? 0 : 1], { n: s.moves, t: mmss(ms) })),
       resultLine(s), weekLine(s)),
-    // A board everyone plays counts in the ranking: the offer to save it, or how it went, above the actions (C-22)
-    ranked && avisoPartida({ juego: GAME_ID, variante: VARIANT, s: s.score, ms, alAnotar: () => table.recargar(), alTocar: () => SFX.tap() }),
+    // Every game counts in the ranking: the offer to save it, or how it went, above the actions (C-22)
+    avisoPartida({ juego: GAME_ID, variante: VARIANT, s: s.score, ms, alAnotar: () => table.recargar(), alTocar: () => SFX.tap() }),
     el('div', { class: 'stack', id: 'result-actions' },
       el('button', { class: 'btn btn--yellow', id: 'btn-again', onClick: () => { SFX.tap(); start('other'); } }, T.again),
       botonResultadoSolo({
@@ -583,8 +581,6 @@ function renderResult(how, ms) {
     // The game's ranking after the exits (C-22)
     table,
   ].filter(Boolean));
-  // Feedback last (C-22): avisoPartida puts it at the end of the result; a game that does not rank has none
-  if (!ranked) ponerBuzon($('#screen-result'), { juego: GAME_ID });
   // A good end celebrates; an ordinary one closes softly (the error buzz said «you lost» after every game)
   if (s.reached || P.newBest) { SFX.win(); confetti(); } else SFX.reveal();
   showScreen('screen-result');
@@ -647,7 +643,7 @@ function init() {
   initSound();
   renderStart();
   playDemo();
-  // The cover's ranking, with its sign-in under it (C-22): the scores made on boards everyone plays
+  // The cover's ranking, with its sign-in under it (C-22): the scores of every game
   $('#rk-slot').append(bloqueTabla({ tabla: TABLE, titulo: RANKING_TITLE, alTocar: () => SFX.tap() }));
   // The steps and the sign-in become the row «📖 Instrucciones · 👤 Entrar» and their dialogs (C-22)
   coverWithDialogs($('#screen-intro'), { lang, alTocar: () => SFX.tap() });

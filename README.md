@@ -461,7 +461,7 @@ A logic puzzle of light for one player: a lantern fires one beam, and the player
 
 > **Launched 2026-12-27, 7:11 Pacific** (flag `double-up`, D-517's way): the home page, the search, Rankings, La Copa and Duels, and Uno al día from 2027-01-21.
 
-A sliding-tile number puzzle for one player, inspired by [2048](https://play2048.co/), by Gabriele Cirulli: a swipe slides every tile, and two equal ones that meet become their sum. A game starts with 60 moves, and reaching 64, 128, 256, 512 and 1024 gives more. The first game of the day is on the day's board, the same for everyone and ranked; the next ones deal a new board each. It moved from `/labs/double-up/` to `/double-up/` (the old path is a bridge). Spec: [docs/games/double-up.md](docs/games/double-up.md).
+A sliding-tile number puzzle for one player, inspired by [2048](https://play2048.co/), by Gabriele Cirulli: a swipe slides every tile, and two equal ones that meet become their sum. A game starts with 60 moves, and reaching 64, 128, 256, 512 and 1024 gives more. The first game of the day is on the day's board, the same for everyone; the next ones deal a new board each, and every game ranks. It moved from `/labs/double-up/` to `/double-up/` (the old path is a bridge). Spec: [docs/games/double-up.md](docs/games/double-up.md).
 
 ## 🍹 Julep (Julepe)
 
