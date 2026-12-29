@@ -41,7 +41,7 @@ body:has(#screen-play.active) .season-deco { display: none; }
   #screen-play { gap: var(--s-8); }
   .ln-card > div { padding: var(--s-14); gap: var(--s-8); }
   .ln-card p { font-size: var(--fs-90); }
-  .ln-card .ln-idea { aspect-ratio: 5 / 2; }
+  .ln-card .ln-idea { aspect-ratio: 9 / 4; }
 }
 
 /* ---------- The result: the village you lit, framed ---------- */

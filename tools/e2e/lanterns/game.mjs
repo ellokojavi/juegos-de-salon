@@ -89,14 +89,14 @@ ok(await until(`${G}.night().stage === 1 && !${G}.over()`) && await ev("document
 await sleep(900); await solveAll(); ok(await points() === 18, 'the second gives 10');
 
 // Each new way explains itself once, with the clock stopped and a small chandelier that shows it
-const ways = { 2: ['far', /Más lejos/], 3: ['spare', /Sobra uno/], 4: ['secret', /peso secreto/], 5: ['mixed', /Cambiados/] };
+const ways = { 2: ['far', /Más lejos/], 3: ['spare', /Sobra uno/], 4: ['secret', /peso secreto/], 5: ['mixed', /Cambiados/], 6: ['silent', /Sin totales/] };
 const hidden = () => inPage("return E.hangsOf(V.root).flatMap(h => h.items).filter(t => t?.hidden).length");
 for (let i = 2; i < 6; i++) {
   ok(await until(`${G}.night().stage === ${i} && ${G}.held()`) && ways[i][1].test(await title()), `chandelier ${i + 1} explains its new way`);
   await sleep(700); await b.shot(`card-${ways[i][0]}`);
   const still = "document.querySelector('.ln-idea canvas').toDataURL().length", c1 = await ev(still); await sleep(2300); await b.shot(`card-${ways[i][0]}-after`);
   ok(c1 !== await ev(still), 'with a small chandelier that shows it'); await click('#btn-card'); await sleep(900); await b.shot(`way-${ways[i][0]}`);
-  if (i === 4) ok(await hidden() === 2, 'two lanterns hide their weight');
+  if (i === 4) ok(await hidden() === 3, 'three lanterns hide their weight');
   if (i === 5) {
     ok(await ev(`${G}.view().tiles.every(t => t.hang)`), 'mixed up: they are all hung');
     await rest(); const pair = await inPage("const [a, z] = [V.tiles[0], V.tiles.find(t => t.hang !== V.tiles[0].hang)]; window.__pair = [a, z, z.hang, z.i, a.hang, a.i]; return 1");
@@ -109,8 +109,9 @@ for (let i = 2; i < 6; i++) {
   if (i === 3) ok(await ev(`${G}.view().tiles.filter(t => !t.hang).length`) === 1, 'with one lantern left below');
 }
 ok(await points() === 68 && await until(`${G}.view().quarters[3] === 1`, 3000), 'the fourth lit the tower, and six give 68');
-await until(`${G}.night().stage === 6 && !${G}.over()`); await sleep(900); await b.shot('seventh');
-ok(!await ev(`${G}.held()`) && await hidden() === 3, 'the seventh mixes two ways, with no card');
+ok(await until(`${G}.night().stage === 6 && ${G}.held()`) && ways[6][1].test(await title()), 'the seventh explains that the bars keep silent');
+await sleep(900); await b.shot('card-silent'); await click('#btn-card'); await sleep(900); await b.shot('seventh');
+ok(await ev(`${G}.view().silent`), 'and it tells no totals');
 
 // Time up: the night ends with what was lit, and its result
 // …and a beam left even counts
@@ -120,7 +121,7 @@ await ev(`${G}.night().left = 0.3; 1`);
 ok(await until(`${G}.over()`, 3000) && await ev("/Se acabó/.test(document.getElementById('rule').textContent)"), 'the four minutes end it'); await sleep(2200); await b.shot('sky');
 ok(await until("document.getElementById('screen-result').classList.contains('active')", 9000), 'and go to the result');
 ok(await ev("parseInt(document.getElementById('result-score').textContent)") === 68 + half && await ev("/6.de.8/.test(document.getElementById('result-how').textContent)") && await ev("document.getElementById('village').naturalWidth > 200"), 'with the points, how many were solved and a picture of the village');
-ok(await ev("!!document.getElementById('new-best') && JSON.parse(localStorage.getItem('juegos-de-salon:lanterns:record-solo')).night") === 68 + half, 'the best night is kept');
+ok(await ev("!!document.getElementById('new-best') && JSON.parse(localStorage.getItem('juegos-de-salon:lanterns:record-solo')).race") === 68 + half, 'the best night is kept');
 ok(await ev("!document.getElementById('night-detail').open && document.querySelectorAll('#night-detail tbody tr').length === 7"), 'chandelier by chandelier, folded');
 await sleep(2000); await b.shot('result');
 failures += await checkResult(b, 'lanterns');

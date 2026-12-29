@@ -35,11 +35,11 @@ const T = L.ui;
 const C = COMMON[lang] || COMMON.es;
 const fmt = (s, vars = {}) => s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : '{' + k + '}'));
 const QUIET = matchMedia('(prefers-reduced-motion: reduce)').matches;
-// The night's own table: the first day's scores, in `lanterns`, were on other scales
-const VARIANT = 'night', TABLE = `${GAME_ID}_${VARIANT}`;
+// The night's own table: those before (`lanterns`, `lanterns_night`) were of other scales and easier chandeliers
+const VARIANT = 'race', TABLE = `${GAME_ID}_${VARIANT}`;
 const RANKING_TITLE = (C.rk?.titleOf || '{game}').replace('{game}', T.title);
 
-/** What this phone remembers: the best night (`night`, over 100; `best` was another scale), the day of the last night of the day it began, what it was taught, who began the last duel. */
+/** What this phone remembers: the best night (`race`, of today's chandeliers; `best` and `night` were of easier ones), the day of the last night of the day it began, what it was taught, who began the last duel. */
 const memory = () => { try { return JSON.parse(localStorage.getItem(RECORD_KEY) || '{}') || {}; } catch (_) { return {}; } };
 const remember = more => { try { localStorage.setItem(RECORD_KEY, JSON.stringify({ ...memory(), ...more })); } catch (_) { /* no storage */ } };
 const halfway = () => { const g = store.load(); return g && !g.done && (g.night?.levels === E.LEVELS || g.duel) ? g : null; };
@@ -199,7 +199,7 @@ function openStage(i, now = null, resumed = false) {
     at0.forEach((at, k) => { if (at) { const [h, j] = at; hangs[h].items[j] = tiles[k]; tiles[k].hang = hangs[h]; tiles[k].i = j; } });
     hangs.flatMap(x => x.items).filter(t => t?.fixed).forEach((t, k) => { if (now?.known?.[k]) t.hidden = false; });
   }
-  board({ root: m.root, tiles, limit: 0, quarters, floats: Math.max(0, i - 4) }, way.rule);
+  board({ root: m.root, tiles, limit: 0, quarters, floats: Math.max(0, i - 4), silent: !!E.NIGHT[i].silent }, way.rule);
   save();
   const known = memory().read || [], learn = what => remember({ read: [...known, what] });
   if (!i && !now && !known.includes('hand')) { showHow(() => learn('hand')); return; }
@@ -247,13 +247,13 @@ function showHow(done) {
 function showIdea(id, done) {
   const { title, text } = T.ways[id], cv = el('canvas', {});
   showCard(title, text, T.go, done, el('div', { class: 'ln-demo ln-idea', 'aria-hidden': 'true' }, cv));
-  const small = createScene(cv, { quiet: QUIET, demo: id !== 'spare', sums: true });
+  const small = createScene(cv, { quiet: QUIET, demo: true, sums: true, shelf: id === 'spare' });
   const open = () => {
     const { root, tray, move } = E.example(id), tiles = tray.map(tile), [v, h, n] = move, t = tiles.find(q => q.v === v), hg = root.hangs[h];
     const put = (q, x, i) => { x.items[i] = q; q.hang = x; q.i = i; };
     // Changed places: both are up, each in the other's
     if (id === 'mixed') { put(tiles[0], root.hangs[0], 0); put(t, root.hangs[1], 0); }
-    small.set({ root, tiles, limit: 0, marks: id === 'far', quarters: [0, 0, 0, 0] });
+    small.set({ root, tiles, limit: 0, marks: id === 'far', silent: id === 'silent', quarters: [0, 0, 0, 0] });
     return () => {
       if (id === 'mixed') { const a = small.placeOf(root.hangs[0], 0), b = small.placeOf(root.hangs[1], 0); put(tiles[0], root.hangs[1], 0); put(t, hg, n); small.hung(tiles[0], { x: a[0], y: a[1] }); small.hung(t, { x: b[0], y: b[1] }); }
       else { put(t, hg, n); small.hung(t); }
@@ -462,8 +462,8 @@ function bindInput() {
 const URL_GAME = `${SITIO}labs/lanterns/`;
 function finishNight() {
   clearTimers(); P.finale = false;
-  const total = N.points, solved = N.stats.filter(q => q?.done).length, hints = N.stats.reduce((s, q) => s + q.hints, 0), was = memory().night || 0, newBest = total > was;
-  if (newBest) remember({ night: total, at: Date.now() });
+  const total = N.points, solved = N.stats.filter(q => q?.done).length, hints = N.stats.reduce((s, q) => s + q.hints, 0), was = memory().race || 0, newBest = total > was;
+  if (newBest) remember({ race: total, at: Date.now() });
   // The panel keeps 40 characters: the points, how many were solved and the seconds of each
   trackFinish({ detalle: `${total} ${solved}/${E.STAGES} ${N.stats.map(q => q.t).join(' ')}` });
   scene.clearSky(); P.picture = scene.picture();
