@@ -320,6 +320,18 @@ for (const score of [500, 640]) {
 ok(await b.evaluate("!document.getElementById('new-best') && /🏆/.test(document.querySelector('#screen-result .rk-resultado').textContent)"), 'signed in, only the ranking says the record');
 ok(await b.until("/640/.test(document.querySelector('#screen-result .rk-ranking').textContent) && !/500/.test(document.querySelector('#screen-result .rk-ranking').textContent)", 8000), 'and its table already has this game');
 
+// …from its first drawing: every text the result's table ever shows is written down, and the score just beaten (640)
+// is never the player's, nor does «Cargando…» come back over a table already drawn (the owner, 2026-12-29)
+await b.evaluate(`(() => { window.__drawn = [];
+  const look = () => { const l = document.querySelector('#screen-result .rk-ranking .rk-lista'); if (l) { const t = l.textContent; if (t !== window.__drawn.at(-1)) window.__drawn.push(t); } };
+  window.__doubleUp.start('seed'); document.getElementById('screen-result').replaceChildren();
+  new MutationObserver(look).observe(document.getElementById('screen-result'), { childList: true, subtree: true });
+  window.__doubleUp.set({ ...window.__doubleUp.state(), score: 720, moves: 30 }); window.__doubleUp.finish('ended'); return 1; })()`);
+await b.until("window.__drawn.some(t => /720/.test(t))", 8000); await sleep(1200);
+const drawn = JSON.parse(await b.evaluate('JSON.stringify(window.__drawn)'));
+ok(drawn.findIndex(t => /Doble/.test(t)) >= 0 && !drawn.some(t => /640/.test(t)), `the table never shows the score just beaten (${drawn.map(t => t.slice(0, 40)).join(' → ')})`);
+ok(!drawn.slice(drawn.findIndex(t => /720/.test(t))).some(t => !/720/.test(t)), 'nor goes back to «Cargando…» once drawn');
+
 ok(!b.errors.length, 'no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
 b.close();
 process.exit(failures ? 1 : 0);

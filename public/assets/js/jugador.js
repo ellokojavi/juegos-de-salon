@@ -114,6 +114,17 @@ export function crearJugador({ almacen, storage = globalThis.localStorage, now =
   const oyentes = new Set();
   // The last read of each table, so a page that asks twice in a row reads once (`tabla`'s `reciente`)
   const lecturas = new Map();
+  /**
+   * The scores this page has just sent (`anotar`), by table, period and player: `tabla` and `tablaAmigos` put them
+   * over what they read, so a result's table shows the new score from its first drawing, not the old one until the
+   * save lands (the owner, 2026-12-29). Kept once saved (a read begun before it may arrive after) and while the
+   * network fails (it is tried again, then queued); dropped only if the server refuses it.
+   */
+  const recientes = new Map();
+  const conReciente = (t, periodo, jid, antes) => {
+    const r = jid && recientes.get(`${t}/${periodo}/${jid}`);
+    return r && esMejor(r, antes) ? { ...antes, ...r } : antes;
+  };
   const avisar = () => { for (const f of oyentes) try { f(api.yo()); } catch (_) { /* nada */ } };
 
   /** Mis mejores, por tabla y período, tal como los vio este celular. */
@@ -394,7 +405,20 @@ export function crearJugador({ almacen, storage = globalThis.localStorage, now =
      * hace nada y devuelve null. Si el PIN cambió en otro celular, este queda afuera ('pin').
      * Un 0 (rendirse) cuenta como partida jugada, pero no entra a las tablas (dilema #185).
      */
-    async anotar({ juego, variante = '', s, ms, cuando = now(), contado = false }) {
+    async anotar(x) {
+      const yo = api.yo(), r = normalizar(x), claves = [];
+      // Before the first wait: the result's table is being read at this very moment
+      if (yo && r?.s > 0) for (const p of [SIEMPRE, semana(x.cuando ?? now())]) {
+        const clave = `${tablaId(x.juego, x.variante)}/${p}/${yo.jid}`;
+        if (esMejor(r, recientes.get(clave))) { recientes.set(clave, { ...r, ...quien(yo) }); claves.push(clave); }
+      }
+      try { return await api.guardarPartida(x); } catch (e) {
+        if (e?.code === 'pin' || e?.code === 'permiso') claves.forEach(c => recientes.delete(c));
+        throw e;
+      }
+    },
+    /** What `anotar` writes; called only from there. */
+    async guardarPartida({ juego, variante = '', s, ms, cuando = now(), contado = false }) {
       const yo = api.yo();
       const r = normalizar({ s, ms });
       if (!yo || !r) return null;
@@ -536,8 +560,13 @@ export function crearJugador({ almacen, storage = globalThis.localStorage, now =
       // Uno al día's month: every phone adds the same not-yet-counted days to every row (D-563)
       if (t === UAD_PUNTOS) leidas = proyectarMes(leidas, await diasSinContar(periodo, reciente));
       let vecinosLeidos = null;
+      // The score this page has just sent, over the one read: its row moves, or enters if it is among those read
+      const leida = yo && leidas.find(f => f.jid === yo.jid), fresca = yo && conReciente(t, periodo, yo.jid, leida);
+      if (fresca && fresca !== leida && (leida || leidas.length < LEER || esMejor(fresca, leidas.at(-1)))) {
+        leidas = [...leidas.filter(f => f !== leida), { ...fresca, jid: yo.jid }];
+      }
       if (yo && leidas.length >= LEER && !leidas.some(f => f.jid === yo.jid)) {
-        const mio = await almacen.get(`records/${t}/${periodo}/${yo.jid}`);
+        const mio = conReciente(t, periodo, yo.jid, await almacen.get(`records/${t}/${periodo}/${yo.jid}`));
         if (mio) vecinosLeidos = { ...(await almacen.vecinos(t, periodo, mio.k, 2)), yo: { jid: yo.jid, ...mio } };
       }
       return vistaTabla(leidas, yo?.jid, { top, vecinosLeidos });
@@ -556,7 +585,7 @@ export function crearJugador({ almacen, storage = globalThis.localStorage, now =
       const yo = api.yo();
       const ids = [...new Set([yo?.jid, ...Object.keys(api.amigos())].filter(esJid))];
       const filas = (await Promise.all(ids.map(async jid => {
-        const r = await almacen.get(`records/${t}/${periodo}/${jid}`);
+        const r = conReciente(t, periodo, jid, await almacen.get(`records/${t}/${periodo}/${jid}`));
         return r ? { jid, ...r } : null;
       }))).filter(Boolean);
       if (t !== UAD_PUNTOS) return ordenar(filas);
