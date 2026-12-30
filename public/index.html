@@ -438,18 +438,15 @@
     .game-card.torneo .meta .copa-hoy-chip .copa-nombre { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font: 800 0.78rem/1.1 var(--font-body); color: var(--ink); }
     .game-card.torneo .meta .copa-hoy-chip.con-nombre .copa-nombre { color: inherit; }
     .game-card.torneo .meta .copa-hoy-chip .copa-que { flex: none; white-space: pre; }
-    /* The player's place at the left of the time (flag cup-card-place): One a Day's figure, drawn by the .uad-card-pos rule
-       below. When the foot does not fit beside it (.junto), both figures share the first line and the foot goes under them;
-       --size makes them smaller to fit: both measured in cup-today.js `fitPlace`, for a phone may draw its text bigger */
-    .game-card.torneo .meta .copa-hoy-chip.con-lugar { display: grid; grid-template: "place time" auto "place foot" auto / auto auto; place-content: center; place-items: center; column-gap: var(--s-10); }
-    .game-card.torneo .meta .copa-hoy-chip.con-lugar.junto { grid-template: "place time" auto "foot foot" auto / auto auto; }
-    .game-card.torneo .meta .copa-hoy-chip .copa-lugar { grid-area: place; }
-    .game-card.torneo .meta .copa-hoy-chip.con-lugar .copa-tiempo { grid-area: time; }
-    .game-card.torneo .meta .copa-hoy-chip.junto .copa-lugar { justify-self: end; }
-    .game-card.torneo .meta .copa-hoy-chip.junto .copa-tiempo { justify-self: start; }
-    .game-card.torneo .meta .copa-hoy-chip.con-lugar :is(.copa-lugar, .copa-tiempo) { font-size: calc(2.1rem * var(--size, 1)); }
-    .game-card.torneo .meta .con-lugar .copa-tiempo small { font-size: max(0.48em, 0.7rem); }
-    .game-card.torneo .meta .copa-hoy-chip.con-lugar .copa-pie { grid-area: foot; }
+    /* A place at the left and a figure over what it is at its right (flag cup-card-place), the same in La Copa's box and in
+       Uno al día's: columns and size measured for both at once in place-box.js. When the foot does not fit beside the
+       place (.junto), both figures share the first line and the foot goes under them. The place is drawn by the .uad-card-pos rule below */
+    .fila-alta .game-card.alta .meta .con-lugar { display: grid; grid-template: "place figure" auto "place foot" auto / var(--cols, auto auto); align-content: center; place-items: center; gap: var(--s-2) var(--s-10); padding: var(--s-6) var(--s-8); min-height: calc(14px + 2.1rem * 0.95 + 0.78rem * 1.1); }
+    .fila-alta .game-card.alta .meta .con-lugar.junto { grid-template: "place figure" auto "foot foot" auto / var(--cols, auto auto); }
+    .fila-alta .game-card.alta .meta .con-lugar .box-place { grid-area: place; font-size: calc(2.1rem * var(--size, 1)); }
+    .fila-alta .game-card.alta .meta .con-lugar .box-figure { grid-area: figure; font: 800 calc(2.1rem * var(--size, 1)) / 0.95 var(--font-num); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--yellow); }
+    .fila-alta .game-card.alta .meta .con-lugar .box-figure small { font-size: max(0.48em, 0.7rem); }
+    .fila-alta .game-card.alta .meta .con-lugar .box-foot { grid-area: foot; }
     @media (max-width: 340px) { .game-card.torneo .meta .copa-hoy-chip:not(.espera) { padding-inline: 10px; font-size: 0.82rem; } }
     /* Beside One a Day's played box (#1 and its points), La Copa's chip is as wide and as tall (#1029) */
     .fila-alta:has(.uad-card.hecho) .game-card.torneo .meta { align-self: end; justify-self: stretch; width: 100%; }

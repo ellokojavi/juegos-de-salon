@@ -18,6 +18,7 @@
 import { el } from './ui.js';
 import { COMMON } from './i18n.js';
 import { gameById } from './games.js';
+import { fitPlaceBoxes, watchPlaceBox } from './place-box.js';
 
 const PREFIX = 'juegos-de-salon:copa:';
 
@@ -162,46 +163,20 @@ export function cupPlace(code, store = globalThis.localStorage) {
 }
 
 /** «#3» in One a Day's figure and colours, read aloud as «Vas 3.º de 6.»; null without a place. */
-const placeMark = (p, T, lang) => p && el('span', { class: 'copa-lugar', role: 'img', 'aria-label': fill(T.place, { pos: ordinal(p.at, lang), n: p.of }) }, `#${p.at}`);
+const placeMark = (p, T, lang) => p && el('span', { class: 'copa-lugar box-place', role: 'img', 'aria-label': fill(T.place, { pos: ordinal(p.at, lang), n: p.of }) }, `#${p.at}`);
 
 /** The time left, big (its units small), over what it is for: `one` with a single cup, or the cup's name and `many`; `mark`, the place, at its left. */
 function countdown(code, name, one, many, mark) {
-  const time = el('span', { class: 'copa-tiempo' });
-  const foot = el('span', { class: 'copa-pie' }, ...(name ? [el('span', { class: 'copa-nombre' }, name), el('span', { class: 'copa-que' }, ` · ${many}`)] : [one]));
+  const time = el('span', { class: 'copa-tiempo box-figure' });
+  const foot = el('span', { class: 'copa-pie box-foot' }, ...(name ? [el('span', { class: 'copa-nombre' }, name), el('span', { class: 'copa-que' }, ` · ${many}`)] : [one]));
   const chip = el('span', { class: `copa-hoy-chip espera${mark ? ' con-lugar' : ''}`, id: 'copa-hoy-chip', 'data-cup': code }, mark || '', time, foot);
   const set = ms => {
     const parts = untilText(ms).split(' ');
     time.replaceChildren(...parts.flatMap((p, i) => [p.slice(0, -1), el('small', {}, p.slice(-1) + (i < parts.length - 1 ? ' ' : ''))]));
-    if (mark) fitPlace(chip, !!name);
+    if (mark && chip.isConnected) fitPlaceBoxes(chip);
   };
-  if (mark && globalThis.ResizeObserver) {
-    // Drawn, turned, or its letters just loaded: measured again, in the next frame so that fitting is not observed as a loop
-    const seen = new ResizeObserver(() => (chip.isConnected ? requestAnimationFrame(() => fitPlace(chip, !!name)) : seen.disconnect()));
-    seen.observe(chip);
-    document.fonts?.ready.then(() => fitPlace(chip, !!name));
-  }
+  if (mark) watchPlaceBox(chip);
   return { chip, set };
-}
-
-/**
- * Fits the place and the time in the box as they are drawn, never from an assumed width of a figure (a phone may draw its
- * text bigger): what the time is for goes under both when it does not fit beside the place, or when it names the cup
- * (`named`); then the two figures shrink if they still do not fit on their line.
- */
-function fitPlace(chip, named) {
-  if (!chip.isConnected || !chip.clientWidth) return;
-  const [place, time, foot] = chip.children, css = getComputedStyle(chip), gap = parseFloat(css.columnGap) || 0;
-  const room = chip.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - gap;
-  chip.style.removeProperty('--size');
-  chip.classList.remove('junto');
-  chip.classList.toggle('junto', named || place.scrollWidth + Math.max(time.scrollWidth, foot.scrollWidth) > room);
-  // Measured again after each step: the time's unit stops shrinking at its smallest readable size
-  for (let size = 1, turn = 0; turn < 4; turn++) {
-    const need = place.scrollWidth + time.scrollWidth;
-    if (need <= room) break;
-    size *= (room / need) * 0.97;
-    chip.style.setProperty('--size', size.toFixed(3));
-  }
 }
 
 /**

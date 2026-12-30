@@ -101,7 +101,7 @@ const group = n => ({ aaaaaa: { name: 'Ana', at: 1 }, ...Object.fromEntries(Obje
 const played = (c, days, n, ahead) => ({ ...c, players: group(n), results: Object.fromEntries(days.map(d => [d, Object.fromEntries(Object.keys(group(n)).map((p, i) => [p, { s: i === 0 ? 50 : i <= ahead ? 90 - i : 40 - i, ms: 1000 }]))])) });
 const LAST = [1, 2, 3, 4, 5, 6, 7];
 for (const [width, name, cup, says, at, lang = 'es', two = false] of [
-  [502, 'place', played(L, [1, 2], 6, 2), 'para el día 3', 3], [390, 'place-390', played(L, [1, 2], 6, 2), 'para el día 3', 3], [320, 'place-320', played(L, [1, 2], 6, 2), 'para el día 3', 3],
+  [650, 'place-650', played(L, [1, 2], 6, 2), 'para el día 3', 3], [502, 'place', played(L, [1, 2], 6, 2), 'para el día 3', 3], [390, 'place-390', played(L, [1, 2], 6, 2), 'para el día 3', 3], [320, 'place-320', played(L, [1, 2], 6, 2), 'para el día 3', 3],
   [502, 'place-12-en', played(L, [1, 2], 6, 2), 'until day 3', 12, 'en'], [320, 'place-12-en-320', played(L, [1, 2], 6, 2), 'until day 3', 12, 'en'],
   [320, 'place-final-pt-320', played(final, LAST, 6, 0), 'para fechar', 1, 'pt'], [900, 'place-wide', played(final, LAST, 6, 0), 'para el cierre', 1],
   // A phone that draws its text bigger, as the owner's (126 %)
@@ -117,9 +117,17 @@ for (const [width, name, cup, says, at, lang = 'es', two = false] of [
   const unread = at === 12, copy = { ...recorteLista(cup, 'aaaaaa', Date.now()), place: { at: unread ? 12 : 5, of: unread ? 40 : 6 } };
   const seed = (key, value) => `localStorage.setItem('juegos-de-salon:${key}', ${JSON.stringify(typeof value === 'string' ? value : JSON.stringify(value))});`;
   // (a profile kept from an earlier run still has the cup it could read)
-  await ev(`localStorage.clear(); ${seed('lang', lang)} ${seed('copa:mias', [...(two ? [{ code: 'MENYF', nombre: 'Ana', copa: 'Oficina' }] : []), { code: 'K7Q2X', nombre: 'Ana', copa: 'Copa' }])}
+  await ev(`var flags = localStorage.getItem('juegos-de-salon:flags'); localStorage.clear(); ${seed('lang', lang)} ${seed('copa:mias', [...(two ? [{ code: 'MENYF', nombre: 'Ana', copa: 'Oficina' }] : []), { code: 'K7Q2X', nombre: 'Ana', copa: 'Copa' }])}
     ${seed('copa:hoy:K7Q2X', porJugar(cup, 'aaaaaa', Date.now()))} ${seed('copa:lista:K7Q2X', copy)}
     ${two ? seed('copa:hoy:MENYF', porJugar(pronto, 'aaaaaa', Date.now())) : ''} 1`);
+  // Uno al día played today and the 73 days before, first of the month; the flag as this phone last saw it (Uno al día's
+  // card is drawn before the network answers)
+  await ev(`(() => { const day = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toLocaleDateString('en-CA'); }, put = (k, v) => localStorage.setItem(k, JSON.stringify(v)), mes = 's' + day(0).slice(0, 7);
+    localStorage.setItem('juegos-de-salon:flags', flags);
+    put('juegos-de-salon:jugador', { jid: 'yoyoyo12', n: 'Yo' });
+    put('juegos-de-salon:uno-al-dia', { dias: Object.fromEntries(Array.from({ length: 74 }, (_, i) => [day(i), { j: 'reinas', s: 70, ms: 60000, at: Date.now(), n: 1 }])) });
+    put('juegos-de-salon:prueba:records-db', { records: { 'uno-al-dia-pts': { [mes]: { anaanaan: { s: 400, ms: 0, k: -400, n: 'Ana' }, yoyoyo12: { s: 3149, ms: 0, k: -3149, n: 'Yo' } } } } });
+    put('uad-pts-cache', { p: mes, s: 3149, r: 1, d: day(0), h: true, l: '' }); })()`);
   if (width === 502 && lang === 'es') {
     await b.go(`${SITE}/?test`);
     ok(await waitFor(`/^#5\\d/.test(${chip}?.textContent || '')`), `the place this phone kept, at once and while the cup cannot be read (${await ev(`${chip}?.textContent`)})`);
@@ -130,17 +138,27 @@ for (const [width, name, cup, says, at, lang = 'es', two = false] of [
   ok(await waitFor(`new RegExp(${JSON.stringify(`^#${at}${TIME}${says}$`)}).test(${chip}?.textContent || '')`), `${width}px ${lang}: #${at}, ${unread ? 'as this phone kept it' : 'as the cup has it now'}, before the time left (${await ev(`${chip}?.textContent`)})`);
   ok(await ev(`(() => { const c = ${chip}, r = c.getBoundingClientRect(), p = c.querySelector('.copa-lugar').getBoundingClientRect(), t = c.querySelector('.copa-tiempo').getBoundingClientRect();
     return p.right <= t.left + 1 && [...c.querySelectorAll('span')].every(x => { const y = x.getBoundingClientRect(); return y.left >= r.left + 6 && y.right <= r.right - 6 && y.top >= r.top && y.bottom <= r.bottom && (x.classList.contains('copa-nombre') || x.scrollWidth <= x.clientWidth + 1); }); })()`), `${width}px ${lang}: the place at the left of the time, all inside the box`);
+  // Uno al día played, its box beside it (the real card, 74 days in a row): the place at the left and the points at the right,
+  // in the same places, sizes and height as La Copa's, whole
+  const uad = `document.getElementById('btn-uad-chip')`;
+  ok(await waitFor(`/^#1\\D?3\\D?149pts · 🔥 74$/.test(${uad}?.textContent || '')`), `${width}px ${lang}: Uno al día says its place, its points and its streak (${await ev(`${uad}?.textContent`)})`);
+  await sleep(300);
+  const side = c => `(() => { const c = ${c}, r = c.getBoundingClientRect(), mid = x => { const y = x.getBoundingClientRect(); return [(y.left + y.right) / 2 - r.left, (y.top + y.bottom) / 2 - r.top]; };
+    const [p, f, t] = c.children, css = getComputedStyle(p);
+    return { place: mid(p), figure: mid(f), foot: mid(t), h: r.height, w: r.width, top: r.top, size: [p, f].map(x => getComputedStyle(x).fontSize).join(), look: ['backgroundImage', 'fontFamily', 'fontWeight', 'color'].map(k => css[k]).join(), order: p.getBoundingClientRect().right <= f.getBoundingClientRect().left + 1,
+      whole: [...c.children].every(x => { const y = x.getBoundingClientRect(); return y.left >= r.left + 6 && y.right <= r.right - 6 && y.top >= r.top && y.bottom <= r.bottom && x.scrollWidth <= x.clientWidth + 1; }) }; })()`;
+  const [A, B] = [await ev(side(chip)), await ev(side(uad))];
+  const near = (x, y) => x.every((v, i) => Math.abs(v - y[i]) <= 1.5);
+  ok(near(A.place, B.place) && near(A.figure, B.figure) && near(A.foot, B.foot) && near([A.h, A.w, A.top], [B.h, B.w, B.top]) && A.size === B.size && A.look === B.look, `${width}px ${lang}: the two boxes are laid out the same (${JSON.stringify([A.place, B.place, A.figure, B.figure, A.foot, B.foot, A.h, B.h, A.size, B.size])})`);
+  ok(B.order && B.whole, `${width}px ${lang}: Uno al día's box is whole, its place at the left`);
+  await ev(`document.querySelector('.game-card.torneo').scrollIntoView({ block: 'center' })`); await sleep(300);
+  await b.shot(name);
   if (width === 320 && at === 12) {
     // The longest wait: the figures shrink again, the unit no smaller than 11 px
     await ev(`(() => { const t = ${chip}.querySelector('.copa-tiempo'); t.firstChild.textContent = '1'; t.children[0].textContent = 'd '; t.append('23', Object.assign(document.createElement('small'), { textContent: 'h' })); ${chip}.style.minHeight = '61px'; })()`); await sleep(300);
     ok(await ev(`(() => { const c = ${chip}, r = c.getBoundingClientRect(); return [...c.children].every(x => { const y = x.getBoundingClientRect(); return y.left >= r.left + 6 && y.right <= r.right - 6; }) && parseFloat(getComputedStyle(c.querySelector('small')).fontSize) >= 11; })()`), `320px: «#12 1d 23h» fits, its units still read`);
     await ev(`${chip}.style.minHeight = ''`);
   }
-  // One a Day played, its #2 box beside it: the same height (not with bigger text, where each figure fits its own box), figure and colours
-  await ev(`(() => { const u = document.querySelector('.uad-card'); u.classList.add('hecho'); u.querySelector('.meta').innerHTML = '<a class="uad-card-chip"><span class="uad-card-pos">#2</span><span class="uad-card-sub"><b>1562 pts</b></span></a>'; })()`);
-  ok(await ev(`(() => { const a = getComputedStyle(${chip}.querySelector('.copa-lugar')), b = getComputedStyle(document.querySelector('.uad-card-pos')); return ['backgroundImage', 'fontFamily', 'fontWeight', 'color'].every(k => a[k] === b[k]) && (${name.includes('big-text')} || Math.abs(${chip}.offsetHeight - document.querySelector('.uad-card-chip').offsetHeight) <= 2); })()`), `${width}px ${lang}: One a Day's figure, and as tall as its box`);
-  await ev(`document.querySelector('.game-card.torneo').scrollIntoView({ block: 'center' })`); await sleep(300);
-  await b.shot(name);
   b.close();
 }
 process.exit(failures ? 1 : 0);
