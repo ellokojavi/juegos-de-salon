@@ -46,6 +46,17 @@ await b.shot('pour');
 const other = (big + 3) % 5, before = (await amounts())[other];
 await hold(other, 60); await sleep(900);
 ok(Math.abs((await amounts())[other] - before - 0.05) < 1e-9, 'a tap is exactly one drop');
+ok(await ev(`${G}.bowl().front()`) === other, 'the machine turned that paint to the front');
+// Two quick taps on two paints: the machine turns to each in turn and drops one of each, the last at the front
+const [p1, p2] = [(big + 1) % 5, (big + 2) % 5], b1 = (await amounts())[p1], b2 = (await amounts())[p2];
+await hold(p1, 40); await hold(p2, 40); await sleep(1500);
+const a2 = await amounts();
+ok(Math.abs(a2[p1] - b1 - 0.05) < 1e-9 && Math.abs(a2[p2] - b2 - 0.05) < 1e-9 && await ev(`${G}.bowl().front()`) === p2, 'two quick taps on two paints drop one of each, in order');
+// The streak chip says what it counts, and a tap on it explains it
+ok(/Racha 0/.test(await ev("document.getElementById('streak').textContent")) === false && /0/.test(await ev("document.getElementById('streak').textContent")), 'the daily chip counts days');
+await click('#streak'); await sleep(200);
+ok(await ev("!document.getElementById('streak-what').hidden && /días seguidos/.test(document.getElementById('streak-what').textContent)"), 'a tap on the chip explains what it counts');
+await click('#streak');
 
 // A reload mid-pour comes back with the same paint in the bowl
 await b.go(URL_); await sleep(700);
@@ -81,7 +92,8 @@ failures += await checkResult(b, 'hue');
 
 // Practice: a mistake, its hint in words, a retry that does not count, and the recipe that ends the colour
 await click('#btn-again'); await sleep(700);
-ok(/este intento cuenta para la racha/.test(await ev("document.getElementById('t-sub').textContent")), 'practice counts the first try for the streak');
+ok(/saca 85 o más para (empezar|seguir)/.test(await ev("document.getElementById('t-sub').textContent")), 'practice says what the colour needs for the streak');
+ok(/^🔥Racha \d+$/.test(await ev("document.getElementById('streak').textContent")), 'the practice chip says Racha');
 await ev(`${G}.pourRecipe((a => a.indexOf(Math.max(...a)))(${G}.state().target.amounts), 0.5); 1`);
 ok(await mix(`!!document.querySelector('#screen-result.active #btn-retry')`), 'a practice colour ends on its result');
 await sleep(2600);
@@ -96,6 +108,17 @@ await mix(`!!document.querySelector('#screen-result.active #btn-retry')`); await
 ok(/no cuenta/.test(await ev("document.getElementById('result-how').textContent")), 'its result says so too');
 await ev("document.getElementById('recipe-detail').open = true; 1"); await sleep(300);
 ok(!await ev("!!document.getElementById('btn-retry')"), 'seeing the recipe ends the colour: no retry');
+
+// A short phone (320×568), in every language: the card, the machine, the bowl and Mezclar all in sight, nothing scrolls
+await b.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 568, deviceScaleFactor: 1, mobile: true });
+for (const lang of ['es', 'en', 'pt']) {
+  await b.go(SITE + `/labs/hue/?lang=${lang}`); await sleep(500); await ev(`${G}.startPractice(); 1`); await sleep(600);
+  const fit = await J("(() => { const m = document.getElementById('btn-mix').getBoundingClientRect(), c = document.getElementById('board').getBoundingClientRect(); return { mix: m.bottom <= innerHeight, board: c.height, scroll: document.documentElement.scrollWidth > innerWidth }; })()");
+  ok(fit.mix && fit.board >= 140 && !fit.scroll, `320×568 ${lang}: Mezclar in sight and the bowl ${Math.round(fit.board)} px tall`);
+  if (lang === 'es') await b.shot('play-320x568');
+}
+await b.send('Emulation.clearDeviceMetricsOverride');
+await b.go(URL_); await sleep(500);
 
 // Back on the cover, today's daily is played: its mode shows the day's result
 await ev(`${G}.toIntro(); 1`); await sleep(400);

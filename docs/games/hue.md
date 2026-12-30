@@ -26,9 +26,14 @@ curve and its hints are ours.
   adds their Kubelka–Munk K/S by volume and is seen under D65 light through the CIE 1931 observer (the
   Wyman–Sloan–Shirley fit), so blue and yellow make green, red and blue a violet, and one drop of black greys a
   white. Only the proportion matters, not the amount.
-- **Pouring.** Holding a paint button pours, faster the longer it is held (0.3 to 1.1 units a second); a tap shorter
-  than 180 ms is exactly one drop (0.05 units). The bowl holds 8 units (160 drops); 🗑 empties it. Keys 1–5 pour too
-  and Enter mixes.
+- **Pouring: the machine** (the owner, 2026-12-30). The five droppers hang on a ring above the bowl, apart from the
+  paint buttons below so they are never mistaken for them. A press on a paint turns the ring the shortest way until
+  that paint is at the front (a critically damped spring, about a quarter of a second, with a ratchet click), and it
+  pours from there: held, a stream, faster the longer it is held (0.3 to 1.1 units a second); a tap, exactly one drop
+  (0.05 units): a press that ends before the machine got there, or before its stream reached the paint. Presses wait
+  in line, so two quick taps on two paints drop one of each, in order, and a new colour while it turns sends it there
+  at once. The bowl holds 8 units (160 drops) and says «¡Bol lleno!» when it fills (no gauge: the owner, 2026-12-30);
+  🗑 empties it. Keys 1–5 pour too and Enter mixes.
 - **The score.** CIEDE2000 between the mix and the target, ΔE, becomes `100 / (1 + ((ΔE − 1) / 15)^1.5)`: 100 only when
   ΔE ≤ 1 (the eye cannot tell), 88 at ΔE 5 (seen side by side), 1 to 99 between. Tightened on 2026-12-29: with the
   first curve (18, 1.6) and exact hints a player always got there.
@@ -49,17 +54,22 @@ curve and its hints are ours.
   day's result** (C-19, D-581: no screen in between). Its total of 300 goes to the ranking (table `hue_daily`, with
   `avisoPartida`: the save above the actions for whoever has no profile). Played every day, it builds a streak of
   days. Once played, the cover's mode says «Ver el de hoy» and opens the result again.
-- **Práctica** (`practice`): endless colours. Each ends on its own result. **Only the first try at a colour counts**
-  for the streak (85 or more keeps it); «Reintentar» pours the same colour again from an empty bowl, and the folded
+- **Práctica** (`practice`): endless colours. Each ends on its own result. **The streak** is colours in a row
+  scoring 85 or more at the first try. It is said where it matters (the owner, 2026-12-30: players did not understand
+  it): the chip reads «🔥 Racha 2» and a tap on it explains it with the best; before a mix the colour's line says what
+  it needs («saca 85 o más para seguir tu racha de 2»); after it, the result says it whole («Racha de 3: 3 colores
+  seguidos con 85 o más», «Se cortó tu racha de 3: este color quedó bajo 85»). In the daily the chip counts days
+  («🔥 3 días»); «Reintentar» pours the same colour again from an empty bowl, and the folded
   recipe, once opened, ends the colour (no retry with the answer in view). Practice keeps no ranking.
 - Both report `mode: 'solo'` to the panel (`trackStart`, D-210), which arms the back guard (D-628).
 
 ## Flujo
 
 Intro (the palette that keeps marbling on its stage, the title with its icon beside it, the tagline, the credit, the
-two modes, «📖 Instrucciones · 👤 Entrar», the ranking of the daily colour, the site footer) → play (the target over
-your mix, its name, which colour it is, the streak chip; the bowl with the droppers on their rail; the five paints,
-🗑, Mezclar and how full the bowl is) → after Mezclar: the droppers lift away, the paddle dips in and marbles the
+two modes, «📖 Instrucciones · 👤 Entrar», the ranking of the daily colour, the site footer) → play (the colour's name,
+which colour it is and the streak chip, then the target over your mix; the machine above the bowl; the five paints,
+🗑 and Mezclar; on a short phone the bowl and the card shrink and the paint names give their line, so Mezclar stays in
+sight at 320×568) → after Mezclar: the machine lifts away, the paddle dips in and marbles the
 paint, lifts out and drips, the mix flies out of the bowl to its swatch → the daily's sheet, or a result.
 
 - **The day's result** (C-22): the hero (the three colours, each target over the mix, in the icon's place; «Color del
@@ -82,7 +92,7 @@ blob under its dropper. A daily colour, once mixed, is in `record-solo` and cann
   gender in es and pt, the tags and hints) and `colorName`, `tagText`, `hintText`; `engine.js`: the pure rules (the
   paint, the colour science, the score, the targets, the hints, the day); `engine.test.mjs`; `scene.js`: the drawing
   on canvas (the paint as a height field of five pigments that spreads like thick paint, marbles when stirred and
-  blends to the exact mix; the bowl, droppers, streams, drops, paddle; the cover's palette); `game.js`: the screens,
+  blends to the exact mix; the bowl, the machine of droppers and its queue of presses, streams, drops, paddle; the cover's palette); `game.js`: the screens,
   the sound, the memory; `style.css`: only its own, on the tokens.
 - `tools/e2e/hue/game.mjs`: plays it with a real finger (a hold, a tap of one drop, a double tap on Mezclar, a reload
   mid-pour, both results measured with `checkResult`, the retry and the recipe); `languages.mjs`: its five screens of

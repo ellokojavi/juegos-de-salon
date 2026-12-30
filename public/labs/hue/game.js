@@ -114,6 +114,8 @@ const Snd = (() => {
       }
     },
     drop() { tone(1250, 420, 0.1, 'sine', 0.22); tone(2400, 1800, 0.03, 'triangle', 0.04, 0.01); },
+    /** The machine's ratchet as it turns. */
+    turn() { tone(1900, 1300, 0.025, 'square', 0.025); tone(1500, 1100, 0.025, 'square', 0.02, 0.06); },
     whoosh() { const h = hiss('highpass', 800, 0.5, 0.07); if (h) { h.f.frequency.exponentialRampToValueAtTime(5000, ac.currentTime + 0.35); setTimeout(() => h.stop(), 320); } },
     land() { tone(220, 110, 0.18, 'sine', 0.25); },
     tick(v) { tone(380 + v * 900, 380 + v * 900, 0.035, 'triangle', 0.06); },
@@ -202,7 +204,9 @@ function openColor({ amounts = null, retry = false } = {}) {
   $('#sw-target').style.background = t.hex;
   const y = $('#sw-yours'); y.style.background = ''; y.classList.remove('hu-has');
   $('#t-name').textContent = colorName(lang, t.name);
-  $('#t-sub').textContent = G.mode === 'daily' ? fmt(T.subDaily, { n: G.idx + 1 }) : G.attempt ? T.subRetry : fmt(T.subPractice, { n: (memory().practised || 0) + 1 });
+  // Practice says, before the mix, what this colour needs for the streak: 85, to start one or to keep the one running
+  const run = streak().cur, n = (memory().practised || 0) + 1;
+  $('#t-sub').textContent = G.mode === 'daily' ? fmt(T.subDaily, { n: G.idx + 1 }) : G.attempt ? T.subRetry : run ? fmt(T.subPracticeKeep, { n, s: run }) : fmt(T.subPracticeStart, { n });
   $('#sheet').classList.remove('hu-open'); $('#sheet').inert = true;
   $('#controls').classList.remove('hu-off');
   renderStreak();
@@ -225,6 +229,8 @@ function makeBowl() {
     },
     onDrop: () => { Snd.drop(); vibrate(4); },
     onFull: () => { toast(T.full, T.fullHint); vibrate(30); },
+    // the machine turns a paint to the front: a click, and a touch of vibration
+    onTurn: () => { Snd.turn(); vibrate(5); },
   });
   b.setSlots(E.ALL);
   $('#paints').replaceChildren(...E.ALL.map((pi, k) => {
@@ -255,11 +261,7 @@ function updateCounts() {
     const n = drops(G.amounts[pi]), txt = n === 1 ? T.drop1 : fmt(T.dropN, { n });
     if (c.textContent !== txt) { c.textContent = txt; c.classList.remove('hu-bump'); void c.offsetWidth; c.classList.add('hu-bump'); }
   });
-  const f = clamp(G.amounts.reduce((a, c) => a + c, 0) / E.CAP, 0, 1);
-  $('#fill-arc').style.strokeDashoffset = String(138.2 * (1 - f));
-  $('#fill').classList.toggle('hu-full', f > 0.92);
-  $('#fill-pct').textContent = Math.round(f * 100) + '%';
-  $('#btn-mix').disabled = !(G.phase === 'pour' && G.added && f > 0);
+  $('#btn-mix').disabled = !(G.phase === 'pour' && G.added && G.amounts.some(v => v > 0));
 }
 function binIt() {
   if (G.phase !== 'pour' || (!G.amounts.some(v => v > 0) && !bowl.busy())) return;
@@ -428,7 +430,7 @@ async function practiceResult(res) {
     kept = res.s >= E.STREAK_AT;
     const cur = kept ? st.cur + 1 : 0, best = Math.max(st.best, cur);
     remember({ streak: { cur, best }, practised: (memory().practised || 0) + 1 });
-    line = kept ? (cur === best && cur > 1 ? fmt(T.streakBest, { n: cur }) : fmt(T.streakN, { n: cur })) : before > 0 ? fmt(T.streakLost, { n: before }) : T.streakStart;
+    line = kept ? (cur === 1 ? T.streak1 : cur === best ? fmt(T.streakBest, { n: cur }) : fmt(T.streakN, { n: cur })) : before > 0 ? fmt(T.streakLost, { n: before }) : T.streakStart;
   }
   trackFinish({ detalle: `${res.s}${first ? '' : ' retry'}` });
   const pic = picture([[t.hex, res.hex]]);
@@ -510,10 +512,20 @@ function drawCompass(cv, res, t) {
 }
 
 /* ---------------- The streak chip, notices, paint-splat confetti ---------------- */
+/** The chip says what it counts: days in the daily, a streak in practice; a tap explains it in a sentence. */
 function renderStreak() {
   const daily = G.mode === 'daily', n = daily ? dayRun().cur : streak().cur, chip = $('#streak');
-  chip.querySelector('b').textContent = String(n);
+  chip.querySelector('.hu-chip-t').textContent = daily ? (n === 1 ? T.daysChip1 : fmt(T.daysChipN, { n })) : `${T.streakChip} ${n}`;
   chip.classList.toggle('hu-hot', n >= 3);
+  $('#streak-what').hidden = true; chip.setAttribute('aria-expanded', 'false');
+}
+let whatT = 0;
+function explainStreak() {
+  SFX.tap();
+  const daily = G.mode === 'daily', r = daily ? dayRun() : streak(), box = $('#streak-what'), open = box.hidden;
+  box.textContent = fmt(daily ? T.daysWhat : T.streakWhat, { n: r.cur, b: r.best });
+  box.hidden = !open; $('#streak').setAttribute('aria-expanded', String(open));
+  clearTimeout(whatT); if (open) whatT = setTimeout(() => { box.hidden = true; $('#streak').setAttribute('aria-expanded', 'false'); }, 5000);
 }
 let toastT = 0;
 function toast(big, small) {
@@ -579,7 +591,8 @@ function init() {
   const fitDemo = () => palette.resize(); new ResizeObserver(fitDemo).observe($('#demo')); fitDemo();
   if (QUIET) palette.frame(0, 0);
   fx.cv = $('#fx'); fx.ctx = fx.cv.getContext('2d');
-  $('#btn-bin').setAttribute('aria-label', T.bin); $('#fill').setAttribute('aria-label', T.fillAria); $('#board').setAttribute('aria-label', T.boardLabel);
+  $('#btn-bin').setAttribute('aria-label', T.bin); $('#board').setAttribute('aria-label', T.boardLabel);
+  $('#streak').addEventListener('click', explainStreak);
   $('#btn-mix').addEventListener('click', () => { SFX.tap(); Snd.unlock(); doMix(); });
   $('#btn-bin').addEventListener('click', binIt);
   // Keys 1–5 pour the paints, Enter mixes (a keyboard plays it too)
