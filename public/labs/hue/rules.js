@@ -34,7 +34,7 @@ const ES = {
   como: [
     '🎯 Calca el color del objetivo mezclando pinturas en el bol.',
     '👆 Mantén apretada una pintura para verter; un toque echa una gota. Luego toca Mezclar.',
-    '🏅 Cada mezcla vale de 1 a 100. El color del día son tres colores; en práctica, cada color seguido con 85 o más alarga tu racha.',
+    '🏅 Cada mezcla vale de 1 a 100. El color del día son tres colores; en Práctica, cada color seguido con 85 o más alarga tu racha.',
   ],
   paints: ['Rojo', 'Amarillo', 'Azul', 'Blanco', 'Negro'],
   tiers: ['Sigue probando', 'Vas bien', 'Cerca', '¡Muy bien!', '¡Excelente!', '¡Calcado!'],
@@ -104,7 +104,7 @@ const EN = {
   como: [
     '🎯 Match the target color by mixing paint in the bowl.',
     '👆 Hold a paint to pour it; a tap adds one drop. Then tap Mix.',
-    '🏅 Each mix scores 1 to 100. The daily color is three colors; in practice, each color in a row with 85 or more grows your streak.',
+    '🏅 Each mix scores 1 to 100. The daily color is three colors; in Practice, each color in a row with 85 or more grows your streak.',
   ],
   paints: ['Red', 'Yellow', 'Blue', 'White', 'Black'],
   tiers: ['Keep trying', 'Getting there', 'Close', 'Very good!', 'Excellent!', 'Spot on!'],
@@ -174,7 +174,7 @@ const PT = {
   como: [
     '🎯 Acerte a cor do alvo misturando tintas na tigela.',
     '👆 Segure uma tinta para despejar; um toque solta uma gota. Depois toque em Misturar.',
-    '🏅 Cada mistura vale de 1 a 100. A cor do dia são três cores; na prática, cada cor seguida com 85 ou mais aumenta sua sequência.',
+    '🏅 Cada mistura vale de 1 a 100. A cor do dia são três cores; no modo Prática, cada cor seguida com 85 ou mais aumenta sua sequência.',
   ],
   paints: ['Vermelho', 'Amarelo', 'Azul', 'Branco', 'Preto'],
   tiers: ['Continue tentando', 'Vai bem', 'Perto', 'Muito bem!', 'Excelente!', 'Na mosca!'],
