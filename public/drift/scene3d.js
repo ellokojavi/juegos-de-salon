@@ -159,7 +159,7 @@ export function pitFloor(pit) {
  * of the road lit alike). `groundZ(x, y)` is the ground's height exactly as its mesh has it; `streams`
  * the water courses, each `{ x, y, h, e, w, bridge, reach }`.
  */
-export function buildWorld(track, settingName, roadMark = 1, live = false, seats = null) {
+export function buildWorld(track, settingName, roadMark = 1, live = false, seats = null, garage = null) {
   // The scenery first: it finds the pits, which open the barrier the road is drawn with
   const { cells, stands, pit, marshal, banners, lake, water } = scenery(track, settingName);
   // The pits' crew and the two behind them stand on the apron and the hangar's floor
@@ -633,7 +633,8 @@ export function buildWorld(track, settingName, roadMark = 1, live = false, seats
   // 0.4 m off the road: the car parked on the apron with its wheels sunk into it, the owner)
   if (pit) {
     const pm = new Mesh(), m = at(pit.x, pit.y);
-    addPit(pm, pit);
+    addPit(pm, pit, { folk: garage });
+    garage?.forEach(q => { q.z += pitZ(track, pit, q.x, q.y) - PIT_TOP; });
     for (let i = 0; i < pm.p.length; i += 3) m.p.push(pm.p[i], pm.p[i + 1], pm.p[i + 2] + pitZ(track, pit, pm.p[i], pm.p[i + 1]) - PIT_TOP);
     m.c.push(...pm.c);
   }
@@ -643,7 +644,7 @@ export function buildWorld(track, settingName, roadMark = 1, live = false, seats
   const tall = [...cells.values()].flat().filter(dryLand).filter(it => it.kind === 'tree' || it.kind === 'fir' || it.kind === 'dead' || it.kind === 'bush').map(it => ({ x: it.x, y: it.y, r: it.r }));
   // The banners, each on the ground where it stands
   const flags = (banners || []).filter(b => bed(b.x, b.y) < 0.2).map(b => ({ ...b, z: groundZ(b.x, b.y) }));
-  return { groundZ, bed, streams, track, setting: settingName, S, sky, chunks: [...chunks.values()], fans, rows, seats: seats || [], stands, pit, marshal, tall, bufs: null, elev, waters, glows, lake, shoreZ: water ? shoreZ : null, water, highway: hw, banners: flags, dirt };
+  return { groundZ, bed, streams, track, setting: settingName, S, sky, chunks: [...chunks.values()], fans, rows, seats: seats || [], garage, stands, pit, marshal, tall, bufs: null, elev, waters, glows, lake, shoreZ: water ? shoreZ : null, water, highway: hw, banners: flags, dirt };
 }
 
 /** Where a chevron board stands: the outside of each bend of grade 2 or 1, every 12 m or so along it (not in the pits' opening). */
@@ -802,8 +803,8 @@ export function headFlare(lights) {
 }
 
 /* ---------------- The scene ---------------- */
-/** The scene on `canvas`; with `real` (the module realism.js, lab `drift-realism`) lit as it says, at the quality `pace` allows. */
-export function escena3d(canvas, { real = null, pace = null } = {}) {
+/** The scene on `canvas`; with `real` (the module realism.js, lab `drift-realism`) lit as it says, at the quality `pace` allows; with `pits` too (pit-people.js, lab `drift-pit-crew`), the pits' people and the marshal on the crowd's bodies. */
+export function escena3d(canvas, { real = null, pace = null, pits = null } = {}) {
   // Aletazo's bird, once a race (flyby.js): when it starts (race s), its plan once started
   let guests = { g: null, list: [] };
   const BIRD = { body: rgb('#ffd23f'), belly: rgb('#ff9a1a'), beak: rgb('#ff7a1a'), tail: rgb('#ff2e88'), wing: rgb('#2ee6d6'), eye: [1, 1, 1] };
@@ -823,7 +824,7 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
   /** A mesh for people: of rounded parts in the realistic light. */
   /** The crowd of articulated people (people.js), or null: the plain light, or a phone without instancing. */
   let folk;
-  const people = () => (folk === undefined ? (folk = real ? real.folk(R) : null) : folk);
+  const people = () => (folk === undefined ? (folk = real ? real.folk(R, pits) : null) : folk);
   const rounded = () => { const m = new Mesh(); if (real) m.round = 1; return m; };
   let W = 0, H = 0, dpr = 1, lastNow = 0;
   // One name label per ghost (the rivals race three: rivals.js)
@@ -874,7 +875,7 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     }
     if (world) { world.chunks.forEach(c => { R.free(c.buf); R.free(c.discs); }); world.rows.forEach(r => { R.free(r.calm); R.free(r.up); }); if (waterBuf) R.free(waterBuf); if (glowBuf) R.free(glowBuf); }
     if (back) ['solid', 'glow', 'haze', 'clouds'].forEach(k => R.free(back[k]));
-    world = buildWorld(track, setting, real ? real.ROAD_MARK : 1, !!real, people() ? [] : null);
+    world = buildWorld(track, setting, real ? real.ROAD_MARK : 1, !!real, people() ? [] : null, people()?.pits ? [] : null);
     // The far backdrop (backdrop.js): the volcano ahead of a stage, anywhere round a circuit
     back = backOf(track, setting, hour);
     for (const c of world.chunks) { c.buf = R.buffer(c.mesh); c.discs = c.mesh.discs ? R.buffer(c.mesh.discs) : null; c.mesh = null; }
@@ -886,7 +887,7 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     // The pit crew (calm, cheering) and the flag marshal (at rest, then 12 steps of a swing)
     crewParts();
     if (!pickBufs) pickBufs = { arch: R.buffer(archMesh(new Mesh())) };
-    if (!flagBufs) flagBufs = [R.buffer(marshalMesh(new Mesh(), null)), ...Array.from({ length: FLAG_STEPS }, (_, i) => R.buffer(marshalMesh(new Mesh(), i / FLAG_STEPS)))];
+    if (!flagBufs && !world.garage) flagBufs = [R.buffer(marshalMesh(new Mesh(), null)), ...Array.from({ length: FLAG_STEPS }, (_, i) => R.buffer(marshalMesh(new Mesh(), i / FLAG_STEPS)))];
     // (dressed as the setting dresses its people, scenery.js `crowd`: made again when the setting changes;
     // calm, cheering, and ducking when the car hits the barrier in front of them)
     if (!fanBufs || fanKey !== setting) {
@@ -935,6 +936,7 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     return ghostBufs[k] ||= Object.fromEntries(Object.entries(carMeshes({ colour, number: 0, name: '', pattern, co })).map(([n, m]) => [n, R.buffer(m)]));
   }
   function crewParts() {
+    if (world?.garage) return;
     const c = PAINTS[livery().colour] || PAINTS.pink;
     if (crewBufs && crewColour === c) return;
     crewBufs?.forEach(pair => pair.forEach(b => R.free(b)));
@@ -1205,7 +1207,11 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     // The turbo's rush: in slowly, out at once as a drift or a bend begins (none with reduced motion)
     const rushWant = real && g.mode === 'play' ? real.rushOf({ boost: g.boost, speed: car.speed, drifting: !!car.drifting, ahead: ahead[0], still: quiet() }) : 0;
     rush += (rushWant - rush) * (1 - Math.exp(-dt / (rushWant < rush ? 0.05 : 0.3)));
-    if (people()) folk.see(world, crowd, { eye, ca, sa, x, y, t: now / 1000, dt, still: quiet(), plain: !style.paint });
+    // The car home, by its crew; and the last stretch before the flag (only on the last lap)
+    const done = g.mode === 'done', home = !!world.pit && done && Math.hypot(world.pit.stop.x - x, world.pit.stop.y - y) < 30 && car.speed < 12;
+    const last = (g.lap || 0) >= (g.track.laps || 1) - 1 && g.gate >= g.track.gates.length - 1 && g.progress > g.track.length - 200;
+    const crew = world.garage ? pits.see(pits.teamOf(world, PAINTS[livery().colour] || PAINTS.pink), { eye, ca, sa, x, y, t: now / 1000, dt, home, flag: done || last, still: quiet() }) : [];
+    if (people()) folk.see(world, crowd, { eye, ca, sa, x, y, t: now / 1000, dt, still: quiet(), plain: !style.paint, crew });
     // The shadows (realism.js): the world's round the car, drawn again only as it moves on; the car's own every frame
     if (style?.shadows) R.shadows({ key: world, at: [x + ca * 48, y + sa * 48, ge], car: [x, y, ge + z + 0.5], sun: sky.sun, world: (draw, [cx, cy], r, view_) => {
       const near = (px, py, pad) => Math.hypot(px - cx, py - cy) < r + pad;
@@ -1289,11 +1295,9 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
     }
     // The pits' crew: on the apron facing the road, cheering and hopping once the car has come in
     // (finale.js); the marshal by the line, swinging the chequered flag as the car comes to it
-    const done = g.mode === 'done';
-    if (world.pit) {
+    if (world.pit && !world.garage) {
       const pit = world.pit, toRoad = pit.h - pit.side * Math.PI / 2;
       const crewLook = (q, at, i, glad = false) => real.fanMoves({ to: wrap(Math.atan2(y - q.y, x - q.x) - at), d: Math.hypot(x - q.x, y - q.y), now, ph: i * 1.7, state: glad ? 'cheer' : 'calm', still: quiet() }).fan;
-      const home = done && Math.hypot(pit.stop.x - x, pit.stop.y - y) < 30 && car.speed < 12;
       pit.crew.forEach((cw, i) => {
         if (Math.hypot(cw.x - eye[0], cw.y - eye[1]) > FAN_REACH) return;
         const hop = home && i && !quiet() ? 0.18 * Math.abs(Math.sin(now / 160 + i * 1.3)) : 0;
@@ -1308,11 +1312,12 @@ export function escena3d(canvas, { real = null, pace = null } = {}) {
         R.draw(pitFanBufs[i][home ? 1 : 0], { m: F, fan: real && crewLook(f, toRoad, i + 5, home), tall: 0.97 });
       });
     }
-    if (world.marshal) {
-      const mk = world.marshal, L = g.track.length;
+    if (world.marshal && world.garage) {
+      const m = pits.lineMesh(crew, quiet() ? 0 : now / 1000, dt);
+      if (m) { R.upload(dyn.flag ||= R.buffer(null, true), m); R.draw(dyn.flag, {}); }
+    } else if (world.marshal) {
+      const mk = world.marshal;
       if (Math.hypot(mk.x - eye[0], mk.y - eye[1]) < FAN_REACH * 1.5) {
-        // (the chequered flag only on the last lap)
-        const last = (g.lap || 0) >= (g.track.laps || 1) - 1 && g.gate >= g.track.gates.length - 1 && g.progress > L - 200;
         const waving = (done || last) && !quiet() ? 1 + Math.floor(((now % FLAG_MS) / FLAG_MS) * FLAG_STEPS) : done || last ? 1 : 0;
         mat4.pose(F, mk.x, mk.y, world.elev(mk.x, mk.y), mk.h);
         R.draw(flagBufs[waving], { m: F });

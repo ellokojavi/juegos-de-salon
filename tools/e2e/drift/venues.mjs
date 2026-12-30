@@ -86,7 +86,19 @@ for (const width of widths) {
       ok(real?.tier === q && real.post === (q === 2) && !glErr && !b.logs.some(l => bad.test(l)), `${width}: drift-realism at level ${q}: the city at night is drawn${q === 2 ? ', its lights glowing' : ''}, with no error of the graphics (${JSON.stringify(real)}, ${glErr})`);
       await b.shot(`realism-${q}-${width}`);
     }
-    b.flags({ 'drift-realism': 'off' });
+    // The pits' people and the marshal on the crowd's bodies (pit-people.js): only with their flag, on top of the realistic light
+    for (const state of ['off', 'all']) {
+      b.flags({ 'drift-realism': 'all', 'drift-pit-crew': state }); b.logs.length = 0;
+      await b.go(SITE + '/drift/?realism=1');
+      await b.evaluate("document.querySelectorAll('.splash-close, [data-close]').forEach(x => x.click()); 1");
+      await doubleTap(b, '#btn-play');
+      await b.until("document.querySelector('#screen-play.active') && !!window.__drift.g", 4000);
+      await b.evaluate("window.__drift.tryStage('c01'); 1"); await b.until("window.__drift.g?.track.id === 'c01' && !!window.__drift.world?.real?.people", 20000);
+      const team = await b.evaluate('window.__drift.world.real.people.team ?? null');
+      ok((state === 'all' ? team > 0 : team === null) && !b.logs.some(l => bad.test(l)), `${width}: drift-pit-crew ${state}: ${state === 'all' ? `${team} of the pits' people near, on the crowd's bodies` : 'the old ones stand'}, with no error of the graphics`);
+      await b.shot(`pit-crew-${state}-${width}`);
+    }
+    b.flags({ 'drift-realism': 'off', 'drift-pit-crew': 'off' });
   }
   await b.close();
 }

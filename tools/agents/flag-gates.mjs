@@ -6,7 +6,7 @@
  * a screen to keep, one of them seen by nobody. The backlog agent removes the oldest each week.
  *
  *   node tools/agents/flag-gates.mjs check   # the overdue gates, oldest first, with the files that hold them
- *   node tools/agents/flag-gates.mjs sync    # after removing a gate or launching a flag: brings the list up to date
+ *   node tools/agents/flag-gates.mjs sync    # after removing a gate or launching a flag: brings the list and the games' docs up to date
  *   node tools/agents/flag-gates.mjs age     # the weekly cleanup only: also counts the days up to today
  *
  * No test looks at today's date, or every open PR would go red one morning with nobody touching anything: the days
@@ -47,12 +47,24 @@ export const overdue = (launched, asOf) => Object.keys(launched).filter(id => da
 export const launchedGates = (flags, held) => Object.fromEntries(Object.keys(held).sort().filter(id => flags[id]?.state === 'all')
   .map(id => [id, new Date(Number(flags[id].at) || 0).toISOString().slice(0, 10)]));
 
+/**
+ * What a game's doc still calls the lab's once its flag is on for all: [the words, the flag]. On 2026-12-30 a session told the
+ * owner that Derrape's realistic light, on for everyone for three days, was in Labs, and its doc said the same of five flags.
+ */
+const LAB = /\((?:in the )?lab, `([a-z0-9-]+)`\)|\*\*In the lab \(flag `([a-z0-9-]+)`|\*\*In the lab, `([a-z0-9-]+)`/g;
+export const calledLab = (text, launched) => [...text.matchAll(LAB)].map(m => [m[0], m[1] || m[2] || m[3]]).filter(([, id]) => launched[id]);
+/** The same text, those flags on for all since their day. */
+export const nowForAll = (text, launched) => calledLab(text, launched).reduce((t, [words, id]) => t.replace(words,
+  words.startsWith('(') ? `(on for all since ${launched[id]}, \`${id}\`)` : words.includes('(flag') ? `**On for all since ${launched[id]} (flag \`${id}\`` : `**On for all since ${launched[id]}, \`${id}\``), text);
+export const gameDocs = () => execFileSync('git', ['ls-files', 'docs/games/*.md'], { cwd: ROOT, encoding: 'utf8' }).trim().split('\n').map(f => [f, readFileSync(join(ROOT, f), 'utf8')]);
+
 export const debt = () => JSON.parse(readFileSync(DEBT, 'utf8'));
-/** Rewrites the list from the code and `flags`; `asOf` moves only when given. */
+/** Rewrites the list from the code and `flags`, and the games' docs that call a launched flag the lab's; `asOf` moves only when given. */
 export function sync(flags, asOf) {
   const d = debt(), launched = launchedGates(flags, gates(siteFiles()));
   const next = { about: d.about, asOf: asOf || d.asOf, launched, entries: overdue(launched, asOf || d.asOf) };
   writeFileSync(DEBT, JSON.stringify(next, null, 2) + '\n');
+  for (const [f, text] of gameDocs()) { const said = nowForAll(text, launched); if (said !== text) writeFileSync(join(ROOT, f), said); }
   return next;
 }
 
