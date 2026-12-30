@@ -97,8 +97,8 @@ export class Sim {
   }
   // Stirring: a shearing whirl plus the paddle's own eddy, advected semi-Lagrangian (it marbles, then blends)
   stir(dt, w, px, py, pstr) {
-    const N = this.N, c = this.c, R = this.R, M = this.M, P = this.P, Q = this.Q;
-    const sig2 = 2 * (N * 0.1) ** 2, lim = R - 1.6;
+    const N = this.N, c = this.c, R = this.R, M = this.M, P = this.P, Q = this.Q, NI = this.NI;
+    const sig2 = 2 * (N * 0.1) ** 2, lim = R - 0.8;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const i = y * N + x;
       if (!M[i]) { for (let p = 0; p < 5; p++) Q[p][i] = 0; continue; }
@@ -112,7 +112,10 @@ export class Sim {
       if (br > lim) { bx = c + bdx * lim / br; by = c + bdy * lim / br; }
       const x0 = bx | 0, y0 = by | 0, fx = bx - x0, fy = by - y0, j = y0 * N + x0;
       const w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy;
-      for (let p = 0; p < 5; p++) { const a = P[p]; Q[p][i] = a[j] * w00 + a[j + 1] * w10 + a[j + N] * w01 + a[j + N + 1] * w11; }
+      // a sample just outside the circle reads its nearest cell inside, never empty paint: read as empty, the edge
+      // thinned as it stirred and the white showed through in specks (the owner, 2026-12-30)
+      const a00 = NI[j], a10 = NI[j + 1], a01 = NI[j + N], a11 = NI[j + N + 1];
+      for (let p = 0; p < 5; p++) { const a = P[p]; Q[p][i] = a[a00] * w00 + a[a10] * w10 + a[a01] * w01 + a[a11] * w11; }
     }
     this.swap(); this.dirty = true;
   }
@@ -612,7 +615,8 @@ export function createBowl(canvas, { quiet = false, onPaint = v => v, onDrop = (
 export function createPalette(canvas, { quiet = false } = {}) {
   let DPR = dpr();
   // ── the hero on the home screen: a palette that keeps marbling ──
-  const heroSim = new Sim(96, 2), hctx = canvas.getContext('2d');
+  // drawn at three times its grid: the palette is the cover's picture, seen big on a dense screen
+  const heroSim = new Sim(96, 3), hctx = canvas.getContext('2d');
   const H = { t: 0, next: 0, shot: null, fade: 0, theta: 0 };
   let HS = 0;
   (function seedHero() {
@@ -632,7 +636,7 @@ export function createPalette(canvas, { quiet = false } = {}) {
       const a = Math.random() * 6.28, r = Math.random() * 0.55, pi = [0, 1, 2, 3, 3, 1, 2, 0, 4][Math.floor(Math.random() * 9)];
       heroSim.deposit(pi, pi === 4 ? 0.12 : 0.55 + Math.random() * 0.4, Math.cos(a) * r, Math.sin(a) * r, 3.2);
     }
-    heroSim.spread(2, 0.2);
+    heroSim.spread(H.t > 2.2 ? 4 : 2, 0.22);
     if (H.t > 2.2 && !quiet) {
       const w = 0.9 * smooth(2.2, 3.6, H.t);
       H.theta += dt * w * 1.6;
@@ -649,16 +653,24 @@ export function createPalette(canvas, { quiet = false } = {}) {
     const ring = ctx.createConicGradient ? ctx.createConicGradient(t * 0.6, 0, 0) : null;
     if (ring) { ['#ffd23f', '#ff2e88', '#8a4dff', '#2ee6d6', '#9dff3a', '#ffd23f'].forEach((c, k) => ring.addColorStop(k / 5, c)); }
     ctx.shadowColor = 'rgba(255,46,136,0.7)'; ctx.shadowBlur = 24;
-    ctx.strokeStyle = ring || '#ff2e88'; ctx.lineWidth = 9; ctx.beginPath(); ctx.arc(0, 0, r + 4, 0, 7); ctx.stroke();
+    ctx.strokeStyle = ring || '#ff2e88'; ctx.lineWidth = 9; ctx.beginPath(); ctx.arc(0, 0, r + 3, 0, 7); ctx.stroke();
     ctx.shadowBlur = 0;
     ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.clip();
     ctx.fillStyle = '#e9e3f2'; ctx.fillRect(-r, -r, r * 2, r * 2);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(heroSim.cv, -r, -r, r * 2, r * 2);
-    if (H.fade > 0 && H.shot) { ctx.globalAlpha = H.fade; ctx.drawImage(H.shot, -r, -r, r * 2, r * 2); ctx.globalAlpha = 1; }
-    const gr = ctx.createRadialGradient(-r * 0.4, -r * 0.5, 0, -r * 0.4, -r * 0.5, r * 1.3);
+    // the paint's own circle reaches the ring: its image is a little wider than the palette, which left a pale band
+    // and a little past it: the palette's outer cells stay thin while it stirs, a pale halo the ring now hides
+    const k = (heroSim.N / 2) / (heroSim.R + 0.5), d = r * k * 1.07;
+    ctx.drawImage(heroSim.cv, -d, -d, d * 2, d * 2);
+    if (H.fade > 0 && H.shot) { ctx.globalAlpha = H.fade; ctx.drawImage(H.shot, -d, -d, d * 2, d * 2); ctx.globalAlpha = 1; }
+    let gr = ctx.createRadialGradient(-r * 0.4, -r * 0.5, 0, -r * 0.4, -r * 0.5, r * 1.3);
     gr.addColorStop(0, 'rgba(255,255,255,0.28)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.04)'); gr.addColorStop(1, 'rgba(0,0,0,0.18)');
     ctx.fillStyle = gr; ctx.fillRect(-r, -r, r * 2, r * 2);
+    // the lip: paint and palette meet the ring in a soft shade, as against a wall, with a thin glint up on the left
+    gr = ctx.createRadialGradient(0, 0, r * 0.82, 0, 0, r);
+    gr.addColorStop(0, 'rgba(30,8,48,0)'); gr.addColorStop(0.7, 'rgba(30,8,48,0.1)'); gr.addColorStop(1, 'rgba(30,8,48,0.42)');
+    ctx.fillStyle = gr; ctx.fillRect(-r, -r, r * 2, r * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.38)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, r - 3, Math.PI * 1.04, Math.PI * 1.62); ctx.stroke();
     ctx.restore();
   }
 
