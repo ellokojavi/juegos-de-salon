@@ -3,7 +3,7 @@
  * this phone's cups left to play, a ▶ Jugar hoy chip like One a Day's, and the card opens that day;
  * with nothing to play now and a day to come (flag `copa-espera`), the time left big, «5h», over «para el día 4»
  * («para empezar» before the cup starts), counting down; with the final played, the same over «para el cierre».
- * Beside the time, the player's place in that cup, «#3», as One a Day's (flag `cup-card-place`): `cupPlace`, `refreshCupPlace`.
+ * At the time's left, the player's place in that cup, «#3», laid out as One a Day's played box (flag `cup-card-place`, place-box.js): `cupPlace`, `refreshCupPlace`.
  * With two cups or more active it speaks of the most urgent one and names it («Familia · día 4»);
  * with nothing left, the card stays as it always was.
  * With flag `copa-contexto` (did not prosper, La Bodega: the home page no longer asks it), the card also says which cup, the player's place and the day's game,

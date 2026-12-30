@@ -112,6 +112,8 @@ for (const [width, name, cup, says, at, lang = 'es', two = false] of [
   const chip = `document.getElementById('copa-hoy-chip')`;
   const waitFor = async (expr, ms = 10000) => { for (let t = 0; t < ms; t += 100) { if (await ev(expr)) return true; await sleep(100); } return false; };
   b.flags({ 'home-carousels': 'all', profile: 'all', 'cup-card-place': 'all' });
+  // The first visit after the flag changes: what this phone remembers does not have it, only the network's answer does
+  if (width === 650) await b.send('Page.addScriptToEvaluateOnNewDocument', { source: `{ const get = Storage.prototype.getItem; Storage.prototype.getItem = function (k) { return k === 'juegos-de-salon:flags' ? null : get.call(this, k); }; }` });
   await b.go(`${SITE}/?test`);
   // The copy on this phone is old: it says #5. With #12 the cup cannot be read, and the place kept stays
   const unread = at === 12, copy = { ...recorteLista(cup, 'aaaaaa', Date.now()), place: { at: unread ? 12 : 5, of: unread ? 40 : 6 } };

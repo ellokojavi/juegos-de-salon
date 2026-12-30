@@ -923,6 +923,8 @@
         // Back from today's game (bfcache) brings the page as it was, ▶ Jugar hoy included: once
         // today is played the card is drawn again, with its place
         let actual = card;
+        // The guess is what this phone last saw: on the first visit after the flag changes, the answer splits it as La Copa's
+        import('./assets/js/flags.js').then(({ flag }) => flag('cup-card-place')).then(on => on && splitDailyBox(actual) && guardarFoto()).catch(() => {});
         const siJugado = () => {
           if (actual.classList.contains('hecho') || !estado().dia) return;
           const nueva = tarjetaUnoAlDia({ lang, alTocar: () => SFX.tap() });
@@ -943,7 +945,7 @@
         // The month's place fresh from the server, once the page is drawn (D-435): until it
         // answers, the chip shows the last one cached
         (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => import('./assets/js/uad-place.js')
-          .then(({ refreshPlace }) => refreshPlace(card, { lang, alTocar: () => SFX.tap() })).then(cambio => { split(card); if (cambio) guardarFoto(); }).catch(() => {}));
+          .then(({ refreshPlace }) => refreshPlace(card, { lang, alTocar: () => SFX.tap() })).then(cambio => { if (split(card) || cambio) guardarFoto(); }).catch(() => {}));
       } else {
         reserva?.remove();
         const slot = document.getElementById('azar-slot');
