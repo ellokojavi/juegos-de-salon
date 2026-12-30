@@ -248,6 +248,8 @@ function makeBowl() {
 let dirty = false;
 function pourStart(pi) {
   if (G.phase !== 'pour') return;
+  // pouring closes the streak's note: the machine is what matters now
+  if (!$('#streak-what').hidden) { $('#streak-what').hidden = true; $('#streak').setAttribute('aria-expanded', 'false'); }
   if (G.amounts.reduce((a, c) => a + c, 0) + bowl.inFlight() >= E.CAP - 1e-6) { toast(T.full, T.fullHint); return; }
   if (bowl.startPour(pi)) { $(`.hu-pot[data-i="${pi}"]`)?.classList.add('hu-on'); vibrate(6); }
 }

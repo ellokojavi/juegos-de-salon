@@ -56,7 +56,9 @@ ok(Math.abs(a2[p1] - b1 - 0.05) < 1e-9 && Math.abs(a2[p2] - b2 - 0.05) < 1e-9 &&
 ok(/Racha 0/.test(await ev("document.getElementById('streak').textContent")) === false && /0/.test(await ev("document.getElementById('streak').textContent")), 'the daily chip counts days');
 await click('#streak'); await sleep(200);
 ok(await ev("!document.getElementById('streak-what').hidden && /días seguidos/.test(document.getElementById('streak-what').textContent)"), 'a tap on the chip explains what it counts');
-await click('#streak');
+ok(await ev("(() => { const r = document.getElementById('streak-what').getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && e.closest('#streak-what') !== null; })()"), 'the note floats over the machine, not under its drawing');
+await hold((big + 4) % 5, 40); await sleep(300);
+ok(await ev("document.getElementById('streak-what').hidden"), 'pouring closes the note');
 
 // A reload mid-pour comes back with the same paint in the bowl
 await b.go(URL_); await sleep(700);
@@ -93,7 +95,7 @@ failures += await checkResult(b, 'hue');
 // Practice: a mistake, its hint in words, a retry that does not count, and the recipe that ends the colour
 await click('#btn-again'); await sleep(700);
 ok(/saca 85 o más para (empezar|seguir)/.test(await ev("document.getElementById('t-sub').textContent")), 'practice says what the colour needs for the streak');
-ok(/^🔥Racha \d+$/.test(await ev("document.getElementById('streak').textContent")), 'the practice chip says Racha');
+ok(/^🔥Racha \d+\?$/.test(await ev("document.getElementById('streak').textContent")), 'the practice chip says Racha');
 await ev(`${G}.pourRecipe((a => a.indexOf(Math.max(...a)))(${G}.state().target.amounts), 0.5); 1`);
 ok(await mix(`!!document.querySelector('#screen-result.active #btn-retry')`), 'a practice colour ends on its result');
 await sleep(2600);
