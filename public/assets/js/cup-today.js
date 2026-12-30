@@ -3,6 +3,7 @@
  * this phone's cups left to play, a ▶ Jugar hoy chip like One a Day's, and the card opens that day;
  * with nothing to play now and a day to come (flag `copa-espera`), the time left big, «5h», over «para el día 4»
  * («para empezar» before the cup starts), counting down; with the final played, the same over «para el cierre».
+ * Beside the time, the player's place in that cup, «#3», as One a Day's (flag `cup-card-place`): `cupPlace`, `refreshCupPlace`.
  * With two cups or more active it speaks of the most urgent one and names it («Familia · día 4»);
  * with nothing left, the card stays as it always was.
  * With flag `copa-contexto` (did not prosper, La Bodega: the home page no longer asks it), the card also says which cup, the player's place and the day's game,
@@ -104,8 +105,8 @@ export function untilText(ms) {
 }
 
 /** Puts the chip on La Copa's card when a day is waiting; returns whether it did. */
-export function decorateCupCard(card, { lang = 'es', store = globalThis.localStorage, now = Date.now(), wait = false, context = false, play = false } = {}) {
-  const done = decorate(card, { lang, store, now, wait });
+export function decorateCupCard(card, { lang = 'es', store = globalThis.localStorage, now = Date.now(), wait = false, context = false, play = false, place = false } = {}) {
+  const done = decorate(card, { lang, store, now, wait, place });
   if (context) contextCard(card, { lang, store, now });
   if (play) playChip(card, lang);
   return done;
@@ -125,14 +126,18 @@ export function playChip(card, lang = 'es') {
   return true;
 }
 
-function decorate(card, { lang, store, now, wait }) {
+function decorate(card, { lang, store, now, wait, place }) {
   const p = pendingCup(store, now);
   const meta = card?.querySelector('.meta');
   if (!meta) return false;
   // How the card was before any chip, to draw it again once the server says a day is played
   card.__original ||= { href: card.getAttribute('href'), meta: meta.cloneNode(true), tag: card.querySelector('.tag')?.cloneNode(true) };
   const T = (COMMON[lang] || COMMON.es).cupToday;
-  if (!p) return wait && (waitChip(card, meta, T, nextCupDay(store, now), store, now) || finalChip(card, meta, T, finalPlayed(store, now), store, now));
+  if (!p) {
+    if (!wait) return false;
+    const mark = code => (place ? placeMark(cupPlace(code, store), T, lang) : null);
+    return waitChip(card, meta, T, nextCupDay(store, now), store, now, mark) || finalChip(card, meta, T, finalPlayed(store, now), store, now, mark);
+  }
   card.href = `${card.getAttribute('href')}?${p.code}&day=${p.dia}`;
   card.classList.add('copa-hoy');
   const name = cupLabel(p.code, store, now);
@@ -145,28 +150,70 @@ function decorate(card, { lang, store, now, wait }) {
 /** ▶ Jugar hoy, with the cup's name under it when there is more than one. */
 const dayChip = (T, name) => el('span', { class: `copa-hoy-chip${name ? ' con-nombre' : ''}`, id: 'copa-hoy-chip' }, `▶ ${T.play}`, name ? el('span', { class: 'copa-nombre' }, name) : '');
 
-/** The time left, big (its units small), over what it is for: `one` with a single cup, or the cup's name and `many`. */
-function countdown(name, one, many) {
+/**
+ * The player's place in cup `code`, from the copy La Copa keeps on this phone: `{ at, of }`; null when they are alone in it
+ * or before their first day played, when everyone shares the first place with 0 points. Pure, for node.
+ */
+export function cupPlace(code, store = globalThis.localStorage) {
+  let L = null;
+  try { L = JSON.parse(store?.getItem(`${PREFIX}lista:${code}`) || 'null'); } catch (_) { return null; }
+  const played = Object.values(L?.results || {}).some(r => r && Object.keys(r).length);
+  return played && L.place?.at && L.place.of > 1 ? { at: L.place.at, of: L.place.of } : null;
+}
+
+/** «#3» in One a Day's figure and colours, read aloud as «Vas 3.º de 6.»; null without a place. */
+const placeMark = (p, T, lang) => p && el('span', { class: 'copa-lugar', role: 'img', 'aria-label': fill(T.place, { pos: ordinal(p.at, lang), n: p.of }) }, `#${p.at}`);
+
+/** The time left, big (its units small), over what it is for: `one` with a single cup, or the cup's name and `many`; `mark`, the place, at its left. */
+function countdown(code, name, one, many, mark) {
   const time = el('span', { class: 'copa-tiempo' });
-  const chip = el('span', { class: 'copa-hoy-chip espera', id: 'copa-hoy-chip' }, time,
-    el('span', { class: 'copa-pie' }, ...(name ? [el('span', { class: 'copa-nombre' }, name), el('span', { class: 'copa-que' }, ` · ${many}`)] : [one])));
+  const foot = el('span', { class: 'copa-pie' }, ...(name ? [el('span', { class: 'copa-nombre' }, name), el('span', { class: 'copa-que' }, ` · ${many}`)] : [one]));
+  const chip = el('span', { class: `copa-hoy-chip espera${mark ? ' con-lugar' : ''}`, id: 'copa-hoy-chip', 'data-cup': code }, mark || '', time, foot);
   const set = ms => {
     const parts = untilText(ms).split(' ');
     time.replaceChildren(...parts.flatMap((p, i) => [p.slice(0, -1), el('small', {}, p.slice(-1) + (i < parts.length - 1 ? ' ' : ''))]));
+    if (mark) fitPlace(chip, !!name);
   };
+  if (mark && globalThis.ResizeObserver) {
+    // Drawn, turned, or its letters just loaded: measured again, in the next frame so that fitting is not observed as a loop
+    const seen = new ResizeObserver(() => (chip.isConnected ? requestAnimationFrame(() => fitPlace(chip, !!name)) : seen.disconnect()));
+    seen.observe(chip);
+    document.fonts?.ready.then(() => fitPlace(chip, !!name));
+  }
   return { chip, set };
+}
+
+/**
+ * Fits the place and the time in the box as they are drawn, never from an assumed width of a figure (a phone may draw its
+ * text bigger): what the time is for goes under both when it does not fit beside the place, or when it names the cup
+ * (`named`); then the two figures shrink if they still do not fit on their line.
+ */
+function fitPlace(chip, named) {
+  if (!chip.isConnected || !chip.clientWidth) return;
+  const [place, time, foot] = chip.children, css = getComputedStyle(chip), gap = parseFloat(css.columnGap) || 0;
+  const room = chip.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - gap;
+  chip.style.removeProperty('--size');
+  chip.classList.remove('junto');
+  chip.classList.toggle('junto', named || place.scrollWidth + Math.max(time.scrollWidth, foot.scrollWidth) > room);
+  // Measured again after each step: the time's unit stops shrinking at its smallest readable size
+  for (let size = 1, turn = 0; turn < 4; turn++) {
+    const need = place.scrollWidth + time.scrollWidth;
+    if (need <= room) break;
+    size *= (room / need) * 0.97;
+    chip.style.setProperty('--size', size.toFixed(3));
+  }
 }
 
 /**
  * The card as it was, then decorated again from what this phone keeps now: back from a cup's day
  * (bfcache) the page comes as it was, ▶ Jugar el día N included, though that day is played.
  */
-export function redrawCupCard(card, { lang = 'es', store = globalThis.localStorage, now = Date.now(), wait = false, context = false, play = false } = {}) {
+export function redrawCupCard(card, { lang = 'es', store = globalThis.localStorage, now = Date.now(), wait = false, context = false, play = false, place = false } = {}) {
   if (card?.__original) {
     card.href = card.__original.href; card.classList.remove('copa-hoy'); card.removeAttribute('aria-label');
     card.querySelector('.meta')?.replaceWith(card.__original.meta.cloneNode(true)); restoreContext(card);
   }
-  return decorateCupCard(card, { lang, store, now, wait, context, play });
+  return decorateCupCard(card, { lang, store, now, wait, context, play, place });
 }
 
 /**
@@ -175,7 +222,7 @@ export function redrawCupCard(card, { lang = 'es', store = globalThis.localStora
  * last read the cup, leaves this phone's list of days to play, and the card is drawn again from
  * it. `fetchFn` and `base` are for node. Resolves true when it changed the card.
  */
-export async function confirmCupCard(card, { lang = 'es', store = globalThis.localStorage, wait = false, context = false, play = false, fetchFn = (...a) => globalThis.fetch(...a), base } = {}) {
+export async function confirmCupCard(card, { lang = 'es', store = globalThis.localStorage, wait = false, context = false, play = false, place = false, fetchFn = (...a) => globalThis.fetch(...a), base } = {}) {
   try {
     const p = pendingCup(store);
     const pid = p && JSON.parse(store.getItem(`${PREFIX}sesion:${p.code}`) || 'null')?.pid;
@@ -185,22 +232,52 @@ export async function confirmCupCard(card, { lang = 'es', store = globalThis.loc
     if (!r.ok || (await r.json()) == null) return false;
     const days = JSON.parse(store.getItem(`${PREFIX}hoy:${p.code}`) || '[]').filter(([d]) => d !== p.dia);
     if (days.length) store.setItem(`${PREFIX}hoy:${p.code}`, JSON.stringify(days)); else store.removeItem(`${PREFIX}hoy:${p.code}`);
-    redrawCupCard(card, { lang, store, wait, context, play });
+    redrawCupCard(card, { lang, store, wait, context, play, place });
     // Another day of another cup may still be open: confirm that one too
-    await confirmCupCard(card, { lang, store, wait, context, play, fetchFn, base });
+    await confirmCupCard(card, { lang, store, wait, context, play, place, fetchFn, base });
+    return true;
+  } catch (_) { return false; }
+}
+
+/** How long a place read from the server is good for: coming back to the tab does not read the cup again before. */
+const PLACE_FRESH_MS = 5 * 60000;
+const placeAsked = new Map();
+
+/**
+ * The place beside the time left, as it is now (flag cup-card-place): the copy on this phone is from the last time the cup
+ * was opened, and the others go on playing. It asks La Copa's own table (cup-lines.js), keeps the answer in that copy and
+ * draws the card again. `ask` is for node and the tests. Resolves true when the place changed.
+ */
+export async function refreshCupPlace(card, { ask, test = false, store = globalThis.localStorage, now = Date.now(), ...opts } = {}) {
+  try {
+    const code = card?.querySelector('#copa-hoy-chip.espera')?.dataset.cup;
+    if (!code || now - (placeAsked.get(code) ?? -Infinity) < PLACE_FRESH_MS) return false;
+    const read = k => JSON.parse(store.getItem(PREFIX + k) || 'null');
+    const pid = read(`sesion:${code}`)?.pid || Object.keys(read(`lista:${code}`)?.players || {})[0];
+    if (!pid) return false;
+    placeAsked.set(code, now);
+    ask ||= (await import('./cup-lines.js')).askCups;
+    const line = (await ask([{ code, p: pid }], { test }))[code];
+    // Not read (no signal): asked again the next time the page is looked at
+    if (!line) { placeAsked.delete(code); return false; }
+    const L = read(`lista:${code}`), was = cupPlace(code, store);
+    if (!L || (was?.at === line.place && was?.of === line.of)) return false;
+    L.place = line.place ? { at: line.place, of: line.of } : null;
+    store.setItem(`${PREFIX}lista:${code}`, JSON.stringify(L));
+    redrawCupCard(card, { ...opts, store, place: true });
     return true;
   } catch (_) { return false; }
 }
 
 /** Nothing to play now and a day to come: the time left until it opens, counting down while the page is open. */
-function waitChip(card, meta, T, n, store, now) {
+function waitChip(card, meta, T, n, store, now, mark) {
   if (!n) return false;
   const name = cupLabel(n.code, store, now), day = { day: n.dia };
-  const { chip, set } = countdown(name, n.dia === 1 ? T.toStart : fill(T.toDay, day), fill(T.theDay, day));
-  set(n.at - now);
+  const { chip, set } = countdown(n.code, name, n.dia === 1 ? T.toStart : fill(T.toDay, day), fill(T.theDay, day), mark(n.code));
   card.href = `${card.getAttribute('href')}?${n.code}`;
   card.classList.add('copa-hoy');
   meta.replaceChildren(chip);
+  set(n.at - now);
   const tick = setInterval(() => {
     if (!chip.isConnected) return clearInterval(tick);
     // Once it opens, the chip becomes ▶ Jugar hoy
@@ -211,14 +288,14 @@ function waitChip(card, meta, T, n, store, now) {
 }
 
 /** The final played: the time left until the cup closes, counting down; gone once it does. */
-function finalChip(card, meta, T, f, store, now) {
+function finalChip(card, meta, T, f, store, now, mark) {
   if (!f) return false;
-  const { chip, set } = countdown(cupLabel(f.code, store, now), T.toClose, T.theClose);
-  set(f.at - now);
+  const { chip, set } = countdown(f.code, cupLabel(f.code, store, now), T.toClose, T.theClose, mark(f.code));
   const old = meta.cloneNode(true);
   card.href = `${card.getAttribute('href')}?${f.code}`;
   card.classList.add('copa-hoy');
   meta.replaceChildren(chip);
+  set(f.at - now);
   const tick = setInterval(() => {
     if (!chip.isConnected) return clearInterval(tick);
     if (Date.now() >= f.at) { clearInterval(tick); meta.replaceWith(old); return; }
