@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.87.0 — 2026-12-30
+- **Labs: 🎨 Matiz, a new game.** Mix five paints that behave like real paint (blue and yellow make green, a drop of black goes a long way) until you match a colour, scored from 1 to 100 by how close the eye finds it. **Color del día** is three colours, the same for everyone, one mix each, with its own ranking; **Práctica** is endless colours, where only the first try keeps the streak. After each mix a colour compass shows which way you were off, and a hint says which paint, roughly how much, in words. The paint pours from droppers, a paddle marbles it, and the mix flies to its swatch. Inspired by PaintSwirl, credited on its cover.
+
+## 1.86.26 — 2026-12-29
+- **Rankings after a game**: in every game, the table under the result shows the score just made from the first moment. Before, it showed the old one for a few seconds, went back to «Cargando…» and only then changed. Uno al día's table waits for today's points too.
+
+## 1.86.25 — 2026-12-29
+- **Tests, Derrape**: the check that a pad pops «⚡ ¡Turbo!» no longer fails on a slow GitHub runner: it keeps every name as it appears instead of looking for one that lives 0.9 s (#2490 went red on it). Nothing changes for players.
+
+## 1.86.24 — 2026-12-29
+- **🔥 Popular, this week**: the home page's order and its three 🔥 Popular games follow the games finished in the last four weeks.
+
+## 1.86.23 — 2026-12-29
+- **Doblete: every game counts for the ranking**, not only the day's board. Before, a better score made in «Otra partida» stayed out of the table without a word; now once the day's board is done the cover invites you to play again and improve your ranking.
+
+## 1.86.22 — 2026-12-29
+- **The README shows the app as it is today**: every screenshot retaken (the cover had shown the home page retired a month before), and the prose brought up to date (the Cup's pool of 24 games, launched games and features no longer called "lab", the home page's rows, offline mode, the domain). The screenshots now see only what is on for all players, `readme.py check` fails when the prose calls a launched flag "lab", and the processes agent sends the documentation agent on a full README pass every week while any screenshot is stale.
+
+## 1.86.21 — 2026-12-29
+- **Doblete launch splash**: closing it during its opening animation no longer throws an error on the home page (#2475).
+
 ## 1.86.20 — 2026-12-28
 - **Labs: 🏮 Faroles is harder from the third chandelier on.** More lanterns to hang, mixed-up ones with distances, and the last two no longer tell what each side weighs: the sums are yours. The first two stay easy.
 

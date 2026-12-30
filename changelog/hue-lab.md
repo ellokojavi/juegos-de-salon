@@ -1,3 +1,0 @@
-level: minor
-
-- **Labs: 🎨 Matiz, a new game.** Mix five paints that behave like real paint (blue and yellow make green, a drop of black goes a long way) until you match a colour, scored from 1 to 100 by how close the eye finds it. **Color del día** is three colours, the same for everyone, one mix each, with its own ranking; **Práctica** is endless colours, where only the first try keeps the streak. After each mix a colour compass shows which way you were off, and a hint says which paint, roughly how much, in words. The paint pours from droppers, a paddle marbles it, and the mix flies to its swatch. Inspired by PaintSwirl, credited on its cover.

@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "6b8721f2430a74210bc7043907aa44a50c9b5b09",
+  "checkedUpTo": "dea444174b80fdde76f04efcacbe0b4fe75274e9",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -1871,9 +1871,48 @@
           "date": "2026-12-29",
           "what": "Documentation round 2026-12-29 blocked twice by the auto-mode classifier at record/commit/push: it had not read every merged diff it would mark --compared; sent back once, still 9 unread; round left unrecorded",
           "commit": null
+        },
+        {
+          "date": "2026-12-30",
+          "what": "Documentation round 2026-12-30: record --compared blocked twice by the auto-mode classifier; 20 PRs in range, 8 only partly read (large multi-PR ranges); no PR, round unrecorded again",
+          "commit": null
         }
       ],
       "mechanism": null
+    },
+    {
+      "key": "lab-e2e-names-a-game",
+      "what": "CI end-to-end: home/lab.mjs · ✗ the games being tried are apart from the improvements",
+      "seen": [
+        {
+          "date": "2026-11-23T05:55:19.703Z",
+          "what": "#1792 end-to-end: home/lab.mjs",
+          "commit": "d5fa3e1f5294985969e375d48a7fb476374735f4"
+        },
+        {
+          "date": "2026-12-28T19:29:16.560Z",
+          "what": "#2485 end-to-end: home/lab.mjs",
+          "commit": "e45603762e4294827c68acd766ae66ea6d9f4060"
+        },
+        {
+          "date": "2026-12-28T20:01:57.302Z",
+          "what": "#2485 end-to-end: home/lab.mjs",
+          "commit": "a72e79711b209c607a3d0cf2a796579f5a4f7e9f"
+        },
+        {
+          "date": "2026-12-28T20:28:49.245Z",
+          "what": "#2485 end-to-end: home/lab.mjs",
+          "commit": "5c7533df44084127adb29bfe673b9dfb8a3c96f2"
+        }
+      ],
+      "mechanism": {
+        "date": "2026-12-30",
+        "what": "home/lab.mjs checks the games being tried by any card in #activos, not one lab game by name, so a launch moving that game to La Bodega no longer breaks it (a71ae4b)",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2485"
+      },
+      "signatures": [
+        "e25f392ffe"
+      ]
     }
   ],
   "mechanisms": [
@@ -2236,6 +2275,12 @@
       "key": "gate-change-stale-e2e",
       "what": "Already stopped: the Nov cases (new lab flag on in every script) by flags-snapshot.test.mjs undecided(); the Dec case was gate-removal PR #2423's own intended change, caught and re-referenced in that PR; signatures 8f310e451f, 497b6cfc83",
       "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2464"
+    },
+    {
+      "date": "2026-12-30",
+      "key": "lab-e2e-names-a-game",
+      "what": "home/lab.mjs checks the games being tried by any card in #activos, not one lab game by name, so a launch moving that game to La Bodega no longer breaks it (a71ae4b)",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2485"
     }
   ],
   "queueDone": [
@@ -2257,12 +2302,12 @@
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-12-29",
-      "to": "6b8721f2430a74210bc7043907aa44a50c9b5b09"
+      "date": "2026-12-30",
+      "to": "dea444174b80fdde76f04efcacbe0b4fe75274e9"
     },
     "usability": {
-      "date": "2026-12-29",
-      "to": "6b8721f2430a74210bc7043907aa44a50c9b5b09"
+      "date": "2026-12-30",
+      "to": "dea444174b80fdde76f04efcacbe0b4fe75274e9"
     },
     "ideas": {
       "date": "2026-12-25",
@@ -2279,6 +2324,10 @@
     "retention": {
       "date": "2026-12-24",
       "to": "728c2a15b94e473b70176a405c4b7bcc005941b5"
+    },
+    "readme": {
+      "date": "2026-12-30",
+      "to": "dea444174b80fdde76f04efcacbe0b4fe75274e9"
     }
   },
   "rounds": [
@@ -2777,6 +2826,14 @@
       "issue": null,
       "pr": null,
       "note": "Dispatched documentation (blocked twice at record by the auto-mode classifier for unread diffs, left unrecorded) and usability; player error #2475 fixed in #2496; collected 18 entries; flags snapshot refreshed (signed-name → all); durations measured"
+    },
+    {
+      "date": "2026-12-30",
+      "from": "6b8721f2430a74210bc7043907aa44a50c9b5b09",
+      "to": "dea444174b80fdde76f04efcacbe0b4fe75274e9",
+      "issue": null,
+      "pr": null,
+      "note": "Dispatched documentation (record blocked twice by the auto-mode classifier, unrecorded again, pattern seen 2x), usability (#2506), feedback (#2501 closed), readme (#2505, 5 sections still stale); collected 7 entries; durations measured; CI signature e25f392ffe recorded as stopped by a71ae4b"
     }
   ],
   "ownerDecisions": [
