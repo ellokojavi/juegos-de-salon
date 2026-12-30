@@ -27,7 +27,7 @@ export const NEAR = 11, FAR = 34, REACH = 120, STAND_REACH = 170;
 /** The most drawn at once. */
 export const MOST = 640;
 
-const BONE = { hips: 0, chest: 1, head: 2, armL: 3, foreL: 4, armR: 5, foreR: 6, thighL: 7, shinL: 8, thighR: 9, shinR: 10 };
+export const BONE = { hips: 0, chest: 1, head: 2, armL: 3, foreL: 4, armR: 5, foreR: 6, thighL: 7, shinL: 8, thighR: 9, shinR: 10 };
 const PAINT = { skin: 0, top: 1, legs: 2, shoe: 3, hair: 4, hat: 5, dark: 6, flag: 7, face: 8, arm: 9, pole: 10 };
 /** Parts only some have: hair or a hat (one of 1 to 5), a thing in the hand or at the eyes (6 to 8). */
 export const PART = { all: 0, short: 1, long: 2, cap: 3, brim: 4, beanie: 5, flag: 6, camera: 7, phone: 8 };
@@ -35,8 +35,8 @@ export const PART = { all: 0, short: 1, long: 2, cap: 3, brim: 4, beanie: 5, fla
 export const JOINT = { shoulder: [0, 0.182, 1.4], elbow: 1.13, hip: [0, 0.088, 0.9], knee: 0.49, neck: 1.5, waist: 1.02 };
 
 /* ---------------- The body ---------------- */
-/** The mesh of one person: 0 near, 1, 2 far. */
-export function body(level = 0) {
+/** The mesh of one person: 0 near, 1, 2 far; `gear`, what else it may wear or hold (pit-people.js). */
+export function body(level = 0, gear = null) {
   const fine = level === 0, bare = level === 2, V = [], put = (p, n, bone, bend, paint, part) => V.push([p, n, bone, bend, paint, part]);
   /**
    * A tube through `rings` [x, y, z, rx, ry], `n` round, closed at both ends, smooth all over: each point's normal
@@ -134,6 +134,8 @@ export function body(level = 0) {
   if (fine) tube([[0.18, 0, 1.62, 0.001, 0.001], [0.2, 0, 1.622, 0.03, 0.026], [0.2, 0, 1.676, 0.03, 0.026], [0.18, 0, 1.678, 0.001, 0.001]], L, head, PAINT.dark, PART.camera);
   box(0.24, 1.66, 0.005, 0.075, 0.038, PART.phone);
 
+  if (typeof gear === 'function') gear({ put, tube, fine, bare });
+
   // Each point once, and the triangles by its number
   const seen = new Map(), own = [], index = new Uint16Array(V.length);
   V.forEach((v, i) => { const k = v.map(q => (Array.isArray(q) ? q.map(x => x.toFixed(4)).join() : (+q).toFixed(3))).join('|'); let n = seen.get(k); if (n === undefined) { n = own.length; own.push(v); seen.set(k, n); } index[i] = n; });
@@ -221,10 +223,13 @@ export function act(p, { t, to = 0, d = 999, hype = 0, duck = false, still = fal
   // In a grandstand they sit until it gets hot, each at their own point
   if (p.stand && !duck && (still || heat < 0.18 + 0.4 * p.rest)) { W[AT.hip] = 1.5; W[AT.knee] = 1.5; W[AT.lean] = 0.06; flying = 0; if (heat < 0.22 && W[AT.lf] < 0.3) { set('l', 0.55, 0.02, 0.7); set('r', 0.55, 0.02, 0.7); } } else W[AT.knee] = 2 * W[AT.hip];
   if (duck) { W[AT.hip] = 0.95; W[AT.knee] = 1.9; W[AT.lean] = 0.55; set('l', 2.5, -0.05, 2.1); set('r', 2.5, -0.05, 2.1); W[AT.nod] = 0.5; flying = 0; }
-  // Limbs have weight: they ease to where they go, the legs and a leap at once
+  return settle(p, W, flying, duck ? 0.15 : Math.min(1, 0.25 * near + heat), dt);
+}
+/** Limbs have weight: `p` eases to the pose `W` (AT) and to its `joy`, the legs and a leap (`flying`, m) at once. */
+export function settle(p, W, flying, joy, dt) {
   const N = p.now, ease = p.fresh ? 1 : 1 - Math.exp(-dt * 13), quick = p.fresh ? 1 : 1 - Math.exp(-dt * 30);
   for (let i = 0; i < 12; i++) N[i] += (W[i] - N[i]) * (i === AT.hip || i === AT.knee ? quick : ease);
-  N[AT.up] = flying; p.joy += ((duck ? 0.15 : Math.min(1, 0.25 * near + heat)) - p.joy) * ease; p.fresh = false;
+  N[AT.up] = flying; p.joy += (joy - p.joy) * ease; p.fresh = false;
   return N;
 }
 
@@ -284,7 +289,8 @@ void main() {
   vShade = (uShadeM * vec4(P + N * (0.05 + 0.12 * slant), 1.0)).xyz; vCarShade = (uCarM * vec4(P, 1.0)).xyz;
   gl_Position = uVP * vec4(P, 1.0);
 }`;
-const drawFs = () => `${PRECISION}
+/** `gear`: the paints and the suit of the pits' people (pit-people.js), in a program of their own. */
+const drawFs = (gear = null) => `${PRECISION}
 uniform vec3 uSun; uniform vec3 uEye; uniform vec3 uSky; uniform vec3 uGround; uniform float uClear;
 varying float vFog; varying vec3 vNor; varying vec3 vW; varying vec3 vRest; varying vec4 vTop; varying vec4 vLegs; varying vec3 vSkin; varying vec3 vHair; varying vec4 vKind; varying float vJoy;
 ${NOISE}${SKY}${SHADED}
@@ -319,7 +325,7 @@ void main() {
   else if (paint > 4.5 && paint < 5.5) { c = vHair * (1.0 - 0.2 * step(abs(p.z - 1.69), 0.012)); cloth = 0.6; gloss = 0.0; }
   else if (paint > 5.5 && paint < 6.5) { c = vec3(0.06, 0.06, 0.075); gloss = 0.9; }
   else if (paint > 6.5 && paint < 7.5) { c = mix(vTop.rgb, vec3(0.96), step(0.33, fract((p.z - 0.14) / 0.3)) * step(fract((p.z - 0.14) / 0.3), 0.66)); gloss = 0.0; }
-  else if (paint > 9.5) { c = vec3(0.85); }
+  ${gear ? gear.PAINTS : ''}else if (paint > 9.5) { c = vec3(0.85); }
   else {
     soft = 1.0;
     if (paint > 7.5 && paint < 8.5 && p.x > 0.02) {
@@ -339,6 +345,7 @@ void main() {
       c = mix(c, vec3(0.95), step(0.004, gape) * spot(m, vec2(0.0, 1.5635 + gape * 0.1), vec2(wide * 0.7, gape * 0.38)));
     }
   }
+${gear ? gear.SUIT : ''}
   // Cloth folds where it hangs and bends: the light tilted, no shape added
   if (cloth > 0.0 && fine > 0.0) n = normalize(n + (vec3(noise(p.yz * 21.0 + seed * 50.0), noise(p.xz * 19.0 + seed * 30.0 + 7.0), noise(p.xy * 23.0 + p.z * 9.0)) - 0.5) * 0.55 * cloth * fine);
   // Where little sky reaches: under the chin, the arms, between the legs, at the feet
@@ -360,21 +367,24 @@ const CAST_FS = 'precision mediump float; void main() { gl_FragColor = vec4(1.0)
 
 /** A person's entry in the list: 20 floats and 20 bytes. */
 const ENTRY = 100, FLOATS = ['iAt', 'iWho', 'iL', 'iR', 'iTurn'], BYTES = ['iTop', 'iLegs', 'iSkin', 'iHair', 'iHat'];
-/** The crowd drawn by `R` (realism.js): `set(list)` who is there and how, `draw()` on the picture, `cast(vp)` on the shadows'. Null where a phone has no instancing. */
-export function folk(R) {
+/** The crowd drawn by `R` (realism.js): `set(list)` who is there and how, `draw()` on the picture, `cast(vp)` on the shadows'. Null where a phone has no instancing. `pits` (pit-people.js), the pits' people too: bodies and a program of their own. */
+export function folk(R, pits = null) {
   const gl = R.gl;
   if (typeof gl.drawArraysInstanced !== 'function') return null;
-  const show = compile(gl, drawVs(), drawFs()), shade = compile(gl, castVs(), CAST_FS), bodies = [0, 1, 2].map(level => { const m = body(level), b = gl.createBuffer(), e = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, m.data, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.index, gl.STATIC_DRAW); return { b, e, count: m.count }; });
+  // (a phone that does not build the pits' program keeps the old people there: `pits` says so)
+  let geared = null;
+  if (pits) { try { geared = compile(gl, drawVs(), drawFs(pits)); } catch (_) { pits = null; } }
+  const show = compile(gl, drawVs(), drawFs()), shade = compile(gl, castVs(), CAST_FS), bodies = [0, 1, 2, ...(pits ? [3, 4, 5] : [])].map(level => { const m = body(level % 3, level > 2 ? pits.gear : null), b = gl.createBuffer(), e = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, m.data, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, e); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.index, gl.STATIC_DRAW); return { b, e, count: m.count }; });
   const list = gl.createBuffer(), data = new ArrayBuffer(ENTRY * MOST), f = new Float32Array(data), u = new Uint8Array(data);
   gl.bindBuffer(gl.ARRAY_BUFFER, list); gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
-  // (how many of the list are drawn with each body, near first)
-  let many = [0, 0, 0], all = 0;
+  // (how many of the list are drawn with each body, near first; the pits' people come after everybody, `team` of them)
+  let many = [0, 0, 0], all = 0, crew = [0, 0, 0], team = 0;
   function write(i, { p, x, y, z, h }) {
     const N = p.now, o = i * ENTRY / 4, b = i * ENTRY + 80;
     f.set([x, y, z + N[AT.up], h, p.tall, p.wide, p.seed, p.head + 16 * p.hold, N[0], N[1], N[2], N[AT.hip], N[3], N[4], N[5], N[AT.knee], N[AT.lean], N[AT.turn], N[AT.nod], N[AT.twist]], o);
     u.set([...p.top, p.print, ...p.legs, p.hem * 255, ...p.skin, p.sleeve * 127.5, ...p.hair, p.head, ...p.hat, p.joy * 255], b);
   }
-  function pass(P, simplest, set) {
+  function pass(P, simplest, set, first = 0, counts = many, start = 0, total = all) {
     gl.useProgram(P.p); set(P.u);
     for (let i = 0; i < 16; i++) gl.disableVertexAttribArray(i);
     const run = (body, from, n) => {
@@ -387,7 +397,7 @@ export function folk(R) {
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, body.e);
       gl.drawElementsInstanced(gl.TRIANGLES, body.count, gl.UNSIGNED_SHORT, 0, n);
     };
-    if (simplest) run(bodies[2], 0, all); else many.reduce((from, n, k) => { run(bodies[k], from, n); return from + n; }, 0);
+    if (simplest) run(bodies[first + 2], start, total); else counts.reduce((from, n, k) => { run(bodies[first + k], from, n); return from + n; }, start);
     for (let i = 0; i < 16; i++) { gl.vertexAttribDivisor(i, 0); gl.disableVertexAttribArray(i); }
   }
   const api = {
@@ -395,7 +405,7 @@ export function folk(R) {
      * Everybody of `world` (scene3d.js buildWorld) near the camera, moved on by `dt` and set: the fans `crowd` (cheer.js)
      * says are there, the grandstands' (`seats`), and the two who hold each banner.
      */
-    see(world, crowd, { eye, ca, sa, x, y, t, dt, still, plain }) {
+    see(world, crowd, { eye, ca, sa, x, y, t, dt, still, plain, crew: others = [] }) {
       const out = [], all = (list, reach, stand) => {
         for (const f of list) {
           const dx = f.x - eye[0], dy = f.y - eye[1], d = Math.hypot(dx, dy);
@@ -407,18 +417,26 @@ export function folk(R) {
       };
       world.holders ||= world.banners.flatMap((b, i) => [-1, 1].map(s => { const a = -0.34, l = s * (BANNER.len / 2 - 0.12), c = Math.cos(b.h), q = Math.sin(b.h); return { x: b.x + c * a - q * l, y: b.y + q * a + c * l, z: b.z, h: b.h, v: (i * 5 + s + 9) & 31, ph: i + s * 0.4, holds: true }; }));
       all(world.fans, REACH, false); all(world.seats, STAND_REACH, true); all(world.holders, REACH, false);
-      api.set(out, plain);
+      api.set(out, plain, others);
     },
-    /** `people`: [{ p (dress), x, y, z, h, d (m from the camera) }], who are drawn from now on, each with the body its distance asks; `plain`, nobody with the finest. */
-    set(people, plain = false) {
-      const band = q => (q.d < NEAR && !plain ? 0 : q.d < FAR ? 1 : 2), L = people.sort((a, b) => a.d - b.d).slice(0, MOST);
+    /** `people`: [{ p (dress), x, y, z, h, d (m from the camera) }], who are drawn from now on, each with the body its distance asks; `plain`, nobody with the finest; `others`, the pits' people, the same way. */
+    set(people, plain = false, others = []) {
+      const band = (q, close = NEAR) => (q.d < close && !plain ? 0 : q.d < FAR ? 1 : 2), T = pits ? others.sort((a, b) => a.d - b.d) : [], L = people.sort((a, b) => a.d - b.d).slice(0, MOST - T.length);
       many = [0, 0, 0]; all = L.length;
       L.forEach((q, i) => { write(i, q); many[band(q)]++; });
-      if (all) { gl.bindBuffer(gl.ARRAY_BUFFER, list); gl.bufferSubData(gl.ARRAY_BUFFER, 0, u.subarray(0, all * ENTRY)); }
+      crew = [0, 0, 0]; team = T.length;
+      T.forEach((q, i) => { write(all + i, q); crew[band(q, pits.CLOSE)]++; });
+      if (all + team) { gl.bindBuffer(gl.ARRAY_BUFFER, list); gl.bufferSubData(gl.ARRAY_BUFFER, 0, u.subarray(0, (all + team) * ENTRY)); }
     },
-    draw() { if (all) pass(show, false, set => R.tell(set)); R.forget(); },
-    cast(m) { if (all) pass(shade, true, set => gl.uniformMatrix4fv(set.uVP, false, m)); },
-    get count() { return { many, all }; },
+    draw() {
+      // (nobody gives light: the draw before may have been a lamp's, whose blending marks what it draws as glowing, realism.js `draw`)
+      gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
+      if (all) pass(show, false, set => R.tell(set)); if (team) pass(geared, false, set => R.tell(set), 3, crew, all, team);
+      R.forget();
+    },
+    cast(m) { const light = set => gl.uniformMatrix4fv(set.uVP, false, m); if (all) pass(shade, true, light); if (team) pass(shade, true, light, 3, crew, all, team); },
+    pits: !!pits,
+    get count() { return { many, all, ...(pits ? { crew, team } : {}) }; },
     free() { for (const b of [list, ...bodies.flatMap(q => [q.b, q.e])]) gl.deleteBuffer(b); },
   };
   return api;

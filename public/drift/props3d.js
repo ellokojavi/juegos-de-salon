@@ -523,16 +523,22 @@ export function pitFanMesh(m, v, cheering, colour = PIT.overalls) {
   return m;
 }
 
+/** The marshal's platform and its rail at (x, y), its foot at `z`, facing `h`: returns its top, m, high enough to be seen over the cars and the crowd. */
+export function marshalStand(m, x = 0, y = 0, z = 0, h = 0) {
+  const Z = 1.8, c = Math.cos(h), s = Math.sin(h), box = (f, l, u, hf, hl, hu, cl) => m.box(x + c * f - s * l, y + s * f + c * l, z + u, hf, hl, hu, h, cl);
+  box(0, 0, Z / 2, 0.7, 0.7, Z / 2, [rgb(PIT.platform), rgb(PIT.platform, 0.8)]);
+  box(0.68, 0, Z + 0.5, 0.03, 0.7, 0.03, rgb('#e8e8ea'));
+  for (const l of [-0.68, 0.68]) box(0.68, l, Z + 0.25, 0.03, 0.03, 0.25, rgb('#e8e8ea'));
+  return Z;
+}
+
 /**
  * The flag marshal at the origin facing +x (toward the road), on a small platform, the chequered flag
  * in the right hand: held down at rest (`phase` null), or swung overhead from side to side (`phase`
  * 0…1 round one swing).
  */
 export function marshalMesh(m, phase) {
-  const Z = 1.8;   // the platform's top: high enough to be seen over the cars and the crowd
-  m.box(0, 0, Z / 2, 0.7, 0.7, Z / 2, 0, [rgb(PIT.platform), rgb(PIT.platform, 0.8)]);
-  m.box(0.68, 0, Z + 0.5, 0.03, 0.7, 0.03, 0, rgb('#e8e8ea'));
-  for (const l of [-0.68, 0.68]) m.box(0.68, l, Z + 0.25, 0.03, 0.03, 0.25, 0, rgb('#e8e8ea'));
+  const Z = marshalStand(m);
   // The body, arms down (pose 0) but for the right one, drawn here with the flag
   person(m, 0, 0, Z, 0, 9, 1, false, { shirt: PIT.marshal, legs: PIT.marshalLegs, cap: PIT.marshal, pose: 6 });
   // The right shoulder, and the arm's angle: down along the body, or up and swinging across the head
@@ -565,9 +571,10 @@ export const PIT_TOP = 0.1;
 /**
  * The pits' hangar (scenery.js `people().pit`): a slab apron between the road and an open-fronted
  * building, its back and side walls, a flat roof with the team's banner over the opening, tyre stacks
- * and tool chests inside, and the box painted on the apron where the car stops.
+ * and tool chests inside, and the box painted on the apron where the car stops. With a list `folk`, the people at
+ * work in it are listed there, not built (pit-people.js).
  */
-export function addPit(m, pit, { z = 0 } = {}) {
+export function addPit(m, pit, { z = 0, folk = null } = {}) {
   const c = Math.cos(pit.h), s = Math.sin(pit.h), out = pit.side;
   // A point `a` m along the road from the hangar's middle and `o` m away from the road
   const P = (a, o) => [pit.x + c * a - s * o * out, pit.y + s * a + c * o * out];
@@ -592,7 +599,7 @@ export function addPit(m, pit, { z = 0 } = {}) {
     for (let t = 0; t < 4; t++) m.cone(...P(a, o), z + 0.04 + t * 0.26, z + 0.28 + t * 0.26, 0.36, 0.36, 10, rgb(PIT.tyre, t % 2 ? 1 : 1.25), 0, true);
   }
   for (const a of [-2.5, 0, 2.5]) { box(a, D - 0.8, 0.55, 0.9, 0.4, 0.55, [rgb(PIT.chestTop), rgb(PIT.chest)]); }
-  pitDetail(m, pit, P, box, z, L, D);
+  pitDetail(m, pit, P, box, z, L, D, folk);
   // The box on the apron where the car stops: two yellow lines across, one along the road's edge
   const st = (pit.stop.x - pit.x) * c + (pit.stop.y - pit.y) * s;   // the stop, m along from the hangar's middle
   for (const a of [st - 2.8, st + 2.8]) flat(a - 0.1, a + 0.1, -D - pit.apron - 0.1, -D - 0.8, 0.12, rgb(PIT.line));
@@ -605,7 +612,7 @@ export function addPit(m, pit, { z = 0 } = {}) {
  * engineers' desk of screens with a timing monitor on the wall, headsets on a rail, strip lights under the roof,
  * and people at work behind the crew: mechanics at the bench and the hoist, engineers in headsets at the screens.
  */
-function pitDetail(m, pit, P, box, z, L, D) {
+function pitDetail(m, pit, P, box, z, L, D, folk = null) {
   const out = pit.side;
   // Facing the road, and facing the back wall
   const toRoad = pit.h - out * Math.PI / 2, toBack = pit.h + out * Math.PI / 2;
@@ -681,8 +688,10 @@ function pitDetail(m, pit, P, box, z, L, D) {
     [da - 0.6, dO + 0.9, toBack, eng, 24], [da + 0.8, dO + 0.9, toBack, eng, 25],
     [L - 2.2, 1.5, pit.h, { ...eng, pose: 4 }, 26],
   ];
-  for (const [a, o, h, outfit, v] of who) {
+  const jobs = ['bench', 'bench', 'hoist', 'screens', 'screens', 'timing'];
+  for (const [i, [a, o, h, outfit, v]] of who.entries()) {
     const [x, y] = P(a, o);
+    if (folk) { folk.push({ x, y, z: z + 0.11, h, job: jobs[i] }); continue; }
     person(m, x, y, z + 0.11, h, v, 1, false, outfit);
     // A headset on each engineer: a band over the cap and a cup at each ear
     if (outfit.shirt === eng.shirt) {
