@@ -448,7 +448,7 @@
     .game-card.torneo .meta .copa-hoy-chip.junto .copa-lugar { justify-self: end; }
     .game-card.torneo .meta .copa-hoy-chip.junto .copa-tiempo { justify-self: start; }
     .game-card.torneo .meta .copa-hoy-chip.con-lugar :is(.copa-lugar, .copa-tiempo) { font-size: calc(2.1rem * var(--size, 1)); }
-    .game-card.torneo .meta .con-lugar .copa-tiempo small { font-size: 0.48em; }
+    .game-card.torneo .meta .con-lugar .copa-tiempo small { font-size: max(0.48em, 0.7rem); }
     .game-card.torneo .meta .copa-hoy-chip.con-lugar .copa-pie { grid-area: foot; }
     @media (max-width: 340px) { .game-card.torneo .meta .copa-hoy-chip:not(.espera) { padding-inline: 10px; font-size: 0.82rem; } }
     /* Beside One a Day's played box (#1 and its points), La Copa's chip is as wide and as tall (#1029) */

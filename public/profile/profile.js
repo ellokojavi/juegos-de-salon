@@ -26,6 +26,7 @@ import { TEXTS } from './texts.js';
 import { hasDetail, detailOf } from './badge-details.js';
 import { tableOf } from '../assets/js/player-peek.js';
 import { PRIZE_FLAG, prizesOf } from '../assets/js/cup-prize.js';
+import { askCups } from '../assets/js/cup-lines.js';
 import { phoneFacts, LOCAL_BADGES } from '../assets/js/phone-facts.js';
 import { announced } from '../assets/js/secret-achievements.js';
 import { syncTold, pushTold } from '../assets/js/told-sync.js';
@@ -522,7 +523,7 @@ function cupsPanel(f) {
   };
   draw({});
   box.append(wrap);
-  askCups(list).then(lines => { if (Object.keys(lines).length && wrap.isConnected) draw(lines); }).catch(() => {});
+  askCups(list, { test: !realDb() }).then(lines => { if (Object.keys(lines).length && wrap.isConnected) draw(lines); }).catch(() => {});
   return box;
 }
 

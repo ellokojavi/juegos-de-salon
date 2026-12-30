@@ -195,8 +195,13 @@ function fitPlace(chip, named) {
   chip.style.removeProperty('--size');
   chip.classList.remove('junto');
   chip.classList.toggle('junto', named || place.scrollWidth + Math.max(time.scrollWidth, foot.scrollWidth) > room);
-  const need = place.scrollWidth + time.scrollWidth;
-  if (need > room) chip.style.setProperty('--size', (Math.floor((room / need) * 97) / 100).toFixed(2));
+  // Measured again after each step: the time's unit stops shrinking at its smallest readable size
+  for (let size = 1, turn = 0; turn < 4; turn++) {
+    const need = place.scrollWidth + time.scrollWidth;
+    if (need <= room) break;
+    size *= (room / need) * 0.97;
+    chip.style.setProperty('--size', size.toFixed(3));
+  }
 }
 
 /**

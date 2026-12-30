@@ -130,6 +130,12 @@ for (const [width, name, cup, says, at, lang = 'es', two = false] of [
   ok(await waitFor(`new RegExp(${JSON.stringify(`^#${at}${TIME}${says}$`)}).test(${chip}?.textContent || '')`), `${width}px ${lang}: #${at}, ${unread ? 'as this phone kept it' : 'as the cup has it now'}, before the time left (${await ev(`${chip}?.textContent`)})`);
   ok(await ev(`(() => { const c = ${chip}, r = c.getBoundingClientRect(), p = c.querySelector('.copa-lugar').getBoundingClientRect(), t = c.querySelector('.copa-tiempo').getBoundingClientRect();
     return p.right <= t.left + 1 && [...c.querySelectorAll('span')].every(x => { const y = x.getBoundingClientRect(); return y.left >= r.left + 6 && y.right <= r.right - 6 && y.top >= r.top && y.bottom <= r.bottom && (x.classList.contains('copa-nombre') || x.scrollWidth <= x.clientWidth + 1); }); })()`), `${width}px ${lang}: the place at the left of the time, all inside the box`);
+  if (width === 320 && at === 12) {
+    // The longest wait: the figures shrink again, the unit no smaller than 11 px
+    await ev(`(() => { const t = ${chip}.querySelector('.copa-tiempo'); t.firstChild.textContent = '1'; t.children[0].textContent = 'd '; t.append('23', Object.assign(document.createElement('small'), { textContent: 'h' })); ${chip}.style.minHeight = '61px'; })()`); await sleep(300);
+    ok(await ev(`(() => { const c = ${chip}, r = c.getBoundingClientRect(); return [...c.children].every(x => { const y = x.getBoundingClientRect(); return y.left >= r.left + 6 && y.right <= r.right - 6; }) && parseFloat(getComputedStyle(c.querySelector('small')).fontSize) >= 11; })()`), `320px: «#12 1d 23h» fits, its units still read`);
+    await ev(`${chip}.style.minHeight = ''`);
+  }
   // One a Day played, its #2 box beside it: the same height (not with bigger text, where each figure fits its own box), figure and colours
   await ev(`(() => { const u = document.querySelector('.uad-card'); u.classList.add('hecho'); u.querySelector('.meta').innerHTML = '<a class="uad-card-chip"><span class="uad-card-pos">#2</span><span class="uad-card-sub"><b>1562 pts</b></span></a>'; })()`);
   ok(await ev(`(() => { const a = getComputedStyle(${chip}.querySelector('.copa-lugar')), b = getComputedStyle(document.querySelector('.uad-card-pos')); return ['backgroundImage', 'fontFamily', 'fontWeight', 'color'].every(k => a[k] === b[k]) && (${name.includes('big-text')} || Math.abs(${chip}.offsetHeight - document.querySelector('.uad-card-chip').offsetHeight) <= 2); })()`), `${width}px ${lang}: One a Day's figure, and as tall as its box`);
