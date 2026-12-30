@@ -475,7 +475,6 @@ function rankingsTab(J, f) {
  * cup as La Copa's own table ranks it, from /cup/history/ in a hidden frame (the engine stays out of this page, D-377).
  */
 const CUPS_PAGE = 5;
-const CUPS_FRAME_MS = 15000;
 const dayFmt = (ms, withYear) => new Date(ms).toLocaleDateString(lang, { day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}) });
 function cupDates(a, b) {
   if (!a && !b) return '';
@@ -485,17 +484,6 @@ function cupDates(a, b) {
   // The same month says it once: «16 – 23 nov»
   if (da.getMonth() === db.getMonth() && da.getFullYear() === db.getFullYear()) return `${da.getDate()} – ${dayFmt(b, yb !== y)}`;
   return `${dayFmt(a, false)} – ${dayFmt(b, yb !== y)}`;
-}
-function askCups(list) {
-  return new Promise(resolve => {
-    const frame = el('iframe', { hidden: true, 'aria-hidden': 'true', tabindex: '-1' });
-    const done = lines => { clearTimeout(timer); removeEventListener('message', onMessage); frame.remove(); resolve(lines || {}); };
-    const onMessage = e => { if (e.source === frame.contentWindow && e.origin === location.origin && e.data?.type === 'cup-history') done(e.data.lines); };
-    const timer = setTimeout(() => done({}), CUPS_FRAME_MS);
-    addEventListener('message', onMessage);
-    frame.src = `../cup/history/${realDb() ? '' : '?test'}#c=${list.slice(0, 60).map(c => `${c.code}.${c.p}`).join(',')}`;
-    document.body.append(frame);
-  });
 }
 function cupsPanel(f) {
   const box = el('section', { class: 'panel pf-cups' }, el('p', { class: 'lead rk-titulo' }, T.yourCups));

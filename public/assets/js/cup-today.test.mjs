@@ -1,7 +1,7 @@
 // La Copa's ▶ Jugar hoy on the home page (flag copa-hoy): which cup and day it opens, from what La Copa kept
 import assert from 'node:assert/strict';
 import { nuevaMeta, porJugar, recorteLista } from '../../cup/engine.js';
-import { pendingCup, cupLabel, nextCupDay, untilText, finalPlayed, activeCups, calendarIds } from './cup-today.js';
+import { pendingCup, cupLabel, nextCupDay, untilText, finalPlayed, activeCups, calendarIds, cupPlace } from './cup-today.js';
 import { calendario } from '../../cup/engine.js';
 
 const H = 60 * 60 * 1000;
@@ -124,6 +124,18 @@ console.log('cup-today: ok');
 // A copy kept before `games` was saved: the ids come from the calendar, read as La Copa reads it
 for (const cal of ['linea,numero,agentes,reinas,letras,anio,final', 'solitario,dudo:x,a+b+c,final', '']) {
   assert.deepEqual(calendarIds(cal), cal ? calendario({ cal }) : [], `calendar ${cal || '(none)'}`);
+}
+
+// Flag cup-card-place: the player's place beside the time left, from the copy La Copa keeps
+{
+  const kept = L => ({ getItem: k => (k === 'juegos-de-salon:copa:lista:K7Q2X' ? JSON.stringify(L) : null) });
+  const two = { meta, players, results: { 1: { aaaaaa: { s: 5, ms: 1 }, bbbbbb: { s: 3, ms: 1 } } } };
+  assert.deepEqual(cupPlace('K7Q2X', kept(recorteLista(two, 'bbbbbb', dia(0)))), { at: 2, of: 2 }, 'second of two');
+  assert.equal(cupPlace('K7Q2X', kept(recorteLista({ ...two, results: {} }, 'bbbbbb', dia(0)))), null, 'nobody played: a shared 1st with 0 points is no place');
+  assert.equal(cupPlace('K7Q2X', kept(recorteLista({ ...two, players: { aaaaaa: players.aaaaaa } }, 'aaaaaa', dia(0)))), null, 'alone in the cup');
+  assert.equal(cupPlace('K7Q2X', kept({ meta, results: two.results })), null, 'a copy kept before the place was');
+  assert.equal(cupPlace('K7Q2X', { getItem: () => '{bad' }), null, 'a broken storage');
+  assert.equal(cupPlace('K7Q2X', null), null, 'no storage');
 }
 
 // Flag copa-jugar: the gold «🏆 Jugar» has its word in every language, one short line

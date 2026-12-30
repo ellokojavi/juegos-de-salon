@@ -5,7 +5,7 @@
 // Prints ✗ if something fails.
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
-import { nuevaMeta, porJugar } from '../../../public/cup/engine.js';
+import { nuevaMeta, porJugar, recorteLista } from '../../../public/cup/engine.js';
 const OUT = output('/tmp/home-cup-today');
 const SITE = process.env.SITE || 'http://localhost:8765';
 let failures = 0;
@@ -89,6 +89,51 @@ for (const [width, cup, name, lang = 'es', icons = false, two = false] of [[390,
   // The top bar (flag home-pill-bar, #1027): its buttons as tall as the language toggle
   if (!icons) ok(await ev(`[...document.querySelectorAll('.portada-barra .tools .icon-btn, .portada-barra .tools .sound-toggle')].every(x => Math.abs(x.offsetHeight - document.querySelector('.portada-barra .lang-toggle').offsetHeight) <= 1)`), `${width}px: the top bar's buttons are as tall as the language toggle`);
   await ev(`${card}.scrollIntoView({ block: 'center' })`); await sleep(300);
+  await b.shot(name);
+  b.close();
+}
+
+// The player's place beside the time left (lab flag cup-card-place): from the copy this phone keeps at once, then as La
+// Copa's own table has it now (the test store, through /cup/history/), whole and inside the box at every width
+const others = Object.fromEntries('bcdefghijklm'.split('').map((c, i) => [c.repeat(6), { name: `J${i}`, at: i + 2 }]));
+const group = n => ({ aaaaaa: { name: 'Ana', at: 1 }, ...Object.fromEntries(Object.entries(others).slice(0, n - 1)) });
+// Everyone but the first `ahead` played worse than Ana
+const played = (c, days, n, ahead) => ({ ...c, players: group(n), results: Object.fromEntries(days.map(d => [d, Object.fromEntries(Object.keys(group(n)).map((p, i) => [p, { s: i === 0 ? 50 : i <= ahead ? 90 - i : 40 - i, ms: 1000 }]))])) });
+const LAST = [1, 2, 3, 4, 5, 6, 7];
+for (const [width, name, cup, says, at, lang = 'es', two = false] of [
+  [502, 'place', played(L, [1, 2], 6, 2), 'para el día 3', 3], [390, 'place-390', played(L, [1, 2], 6, 2), 'para el día 3', 3], [320, 'place-320', played(L, [1, 2], 6, 2), 'para el día 3', 3],
+  [502, 'place-12-en', played(L, [1, 2], 6, 2), 'until day 3', 12, 'en'], [320, 'place-12-en-320', played(L, [1, 2], 6, 2), 'until day 3', 12, 'en'],
+  [320, 'place-final-pt-320', played(final, LAST, 6, 0), 'para fechar', 1, 'pt'], [900, 'place-wide', played(final, LAST, 6, 0), 'para el cierre', 1],
+  // A phone that draws its text bigger, as the owner's (126 %)
+  [502, 'place-big-text', played(L, [1, 2], 6, 2), 'para el día 3', 3], [390, 'place-big-text-12-pt-390', played(L, [1, 2], 6, 2), 'para o dia 3', 12, 'pt'],
+  [320, 'place-two-320', played(named(L), [1, 2], 6, 2), `${LARGO} · día 3`, 3, 'es', true]]) {
+  const b = await launch({ dir: `${OUT}/p-${name}`, out: OUT, width, height: 800 });
+  const ev = e => b.evaluate(e);
+  const chip = `document.getElementById('copa-hoy-chip')`;
+  const waitFor = async (expr, ms = 10000) => { for (let t = 0; t < ms; t += 100) { if (await ev(expr)) return true; await sleep(100); } return false; };
+  b.flags({ 'home-carousels': 'all', profile: 'all', 'cup-card-place': 'all' });
+  await b.go(`${SITE}/?test`);
+  // The copy on this phone is old: it says #5. With #12 the cup cannot be read, and the place kept stays
+  const unread = at === 12, copy = { ...recorteLista(cup, 'aaaaaa', Date.now()), place: { at: unread ? 12 : 5, of: unread ? 40 : 6 } };
+  const seed = (key, value) => `localStorage.setItem('juegos-de-salon:${key}', ${JSON.stringify(typeof value === 'string' ? value : JSON.stringify(value))});`;
+  // (a profile kept from an earlier run still has the cup it could read)
+  await ev(`localStorage.clear(); ${seed('lang', lang)} ${seed('copa:mias', [...(two ? [{ code: 'MENYF', nombre: 'Ana', copa: 'Oficina' }] : []), { code: 'K7Q2X', nombre: 'Ana', copa: 'Copa' }])}
+    ${seed('copa:hoy:K7Q2X', porJugar(cup, 'aaaaaa', Date.now()))} ${seed('copa:lista:K7Q2X', copy)}
+    ${two ? seed('copa:hoy:MENYF', porJugar(pronto, 'aaaaaa', Date.now())) : ''} 1`);
+  if (width === 502 && lang === 'es') {
+    await b.go(`${SITE}/?test`);
+    ok(await waitFor(`/^#5\\d/.test(${chip}?.textContent || '')`), `the place this phone kept, at once and while the cup cannot be read (${await ev(`${chip}?.textContent`)})`);
+  }
+  if (!unread) await ev(`${seed('copa:prueba', { K7Q2X: cup })} 1`);
+  await b.go(`${SITE}/?test`);
+  if (name.includes('big-text')) await ev(`document.head.insertAdjacentHTML('beforeend', '<style>* { -webkit-text-size-adjust: 126% !important; text-size-adjust: 126% !important; }</style>'); 1`), await sleep(500);
+  ok(await waitFor(`new RegExp(${JSON.stringify(`^#${at}${TIME}${says}$`)}).test(${chip}?.textContent || '')`), `${width}px ${lang}: #${at}, ${unread ? 'as this phone kept it' : 'as the cup has it now'}, before the time left (${await ev(`${chip}?.textContent`)})`);
+  ok(await ev(`(() => { const c = ${chip}, r = c.getBoundingClientRect(), p = c.querySelector('.copa-lugar').getBoundingClientRect(), t = c.querySelector('.copa-tiempo').getBoundingClientRect();
+    return p.right <= t.left + 1 && [...c.querySelectorAll('span')].every(x => { const y = x.getBoundingClientRect(); return y.left >= r.left + 6 && y.right <= r.right - 6 && y.top >= r.top && y.bottom <= r.bottom && (x.classList.contains('copa-nombre') || x.scrollWidth <= x.clientWidth + 1); }); })()`), `${width}px ${lang}: the place at the left of the time, all inside the box`);
+  // One a Day played, its #2 box beside it: the same height (not with bigger text, where each figure fits its own box), figure and colours
+  await ev(`(() => { const u = document.querySelector('.uad-card'); u.classList.add('hecho'); u.querySelector('.meta').innerHTML = '<a class="uad-card-chip"><span class="uad-card-pos">#2</span><span class="uad-card-sub"><b>1562 pts</b></span></a>'; })()`);
+  ok(await ev(`(() => { const a = getComputedStyle(${chip}.querySelector('.copa-lugar')), b = getComputedStyle(document.querySelector('.uad-card-pos')); return ['backgroundImage', 'fontFamily', 'fontWeight', 'color'].every(k => a[k] === b[k]) && (${name.includes('big-text')} || Math.abs(${chip}.offsetHeight - document.querySelector('.uad-card-chip').offsetHeight) <= 2); })()`), `${width}px ${lang}: One a Day's figure, and as tall as its box`);
+  await ev(`document.querySelector('.game-card.torneo').scrollIntoView({ block: 'center' })`); await sleep(300);
   await b.shot(name);
   b.close();
 }

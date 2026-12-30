@@ -438,6 +438,18 @@
     .game-card.torneo .meta .copa-hoy-chip .copa-nombre { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font: 800 0.78rem/1.1 var(--font-body); color: var(--ink); }
     .game-card.torneo .meta .copa-hoy-chip.con-nombre .copa-nombre { color: inherit; }
     .game-card.torneo .meta .copa-hoy-chip .copa-que { flex: none; white-space: pre; }
+    /* The player's place at the left of the time (flag cup-card-place): One a Day's figure, drawn by the .uad-card-pos rule
+       below. When the foot does not fit beside it (.junto), both figures share the first line and the foot goes under them;
+       --size makes them smaller to fit: both measured in cup-today.js `fitPlace`, for a phone may draw its text bigger */
+    .game-card.torneo .meta .copa-hoy-chip.con-lugar { display: grid; grid-template: "place time" auto "place foot" auto / auto auto; place-content: center; place-items: center; column-gap: var(--s-10); }
+    .game-card.torneo .meta .copa-hoy-chip.con-lugar.junto { grid-template: "place time" auto "foot foot" auto / auto auto; }
+    .game-card.torneo .meta .copa-hoy-chip .copa-lugar { grid-area: place; }
+    .game-card.torneo .meta .copa-hoy-chip.con-lugar .copa-tiempo { grid-area: time; }
+    .game-card.torneo .meta .copa-hoy-chip.junto .copa-lugar { justify-self: end; }
+    .game-card.torneo .meta .copa-hoy-chip.junto .copa-tiempo { justify-self: start; }
+    .game-card.torneo .meta .copa-hoy-chip.con-lugar :is(.copa-lugar, .copa-tiempo) { font-size: calc(2.1rem * var(--size, 1)); }
+    .game-card.torneo .meta .con-lugar .copa-tiempo small { font-size: 0.48em; }
+    .game-card.torneo .meta .copa-hoy-chip.con-lugar .copa-pie { grid-area: foot; }
     @media (max-width: 340px) { .game-card.torneo .meta .copa-hoy-chip:not(.espera) { padding-inline: 10px; font-size: 0.82rem; } }
     /* Beside One a Day's played box (#1 and its points), La Copa's chip is as wide and as tall (#1029) */
     .fila-alta:has(.uad-card.hecho) .game-card.torneo .meta { align-self: end; justify-self: stretch; width: 100%; }
@@ -496,7 +508,7 @@
     .uad-card.hecho .meta { align-self: end; justify-self: stretch; width: 100%; }
     .uad-card.hecho .meta .uad-card-chip { width: 100%; flex: 1 1 100%; flex-direction: column; gap: 2px; padding: 6px 10px; border-radius: 18px; }
     .uad-card .meta .uad-card-chip span { background: none; padding: 0; border: 0; border-radius: 0; white-space: nowrap; }
-    .uad-card .meta .uad-card-chip .uad-card-pos { font: 800 2.1rem/0.95 var(--font-num); letter-spacing: -0.02em; padding-right: 0.06em; background: linear-gradient(90deg, var(--yellow), var(--pink)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .uad-card .meta .uad-card-chip .uad-card-pos, .game-card.torneo .meta .copa-hoy-chip .copa-lugar { font: 800 2.1rem/0.95 var(--font-num); letter-spacing: -0.02em; padding-right: 0.06em; background: linear-gradient(90deg, var(--yellow), var(--pink)); -webkit-background-clip: text; background-clip: text; color: transparent; }
     .uad-card .meta .uad-card-chip .uad-card-sub { font: 800 0.78rem/1.1 var(--font-body); color: var(--muted); }
     .uad-card-sub i { font-style: normal; }
     .uad-card-sub b { color: var(--yellow); font-family: var(--font-num); }
@@ -849,6 +861,7 @@
     // Which cup, your place, the day's game and a bar of its days (flag copa-contexto) did not prosper (La Bodega):
     // never asked, so nobody gets it and the T tab has no switch for it. lab: #seccion-copa-contexto
     // A gold one-line «🏆 Jugar» with no day to play (flag copa-jugar). lab: #seccion-copa-jugar
+    // The player's place in the cup beside the time left (flag cup-card-place). lab: #seccion-cup-card-place
     // The top bar's buttons as pills of one height (flag home-pill-bar, #1027). lab: #seccion-home-pill-bar
     import('./assets/js/flags.js').then(({ flag }) => flag('home-pill-bar')).then(on => on && document.documentElement.classList.add('pill-bar')).catch(() => {});
     // The games as carousels in place of the filters and the list (flag home-carousels). lab: #seccion-home-carousels
@@ -876,23 +889,27 @@
       }).catch(() => {});
     }
     if (copa) import('./assets/js/flags.js').then(({ flag }) => flag('copa-hoy')).then(on => on && import('./assets/js/cup-today.js'))
-      .then(m => m && import('./assets/js/flags.js').then(({ flag }) => Promise.all([flag('copa-espera'), false, flag('copa-jugar')])).then(([wait, context, play]) => {
-        m.decorateCupCard(copa, { lang, wait, context, play });
+      .then(m => m && import('./assets/js/flags.js').then(({ flag }) => Promise.all([flag('copa-espera'), false, flag('copa-jugar'), flag('cup-card-place')])).then(([wait, context, play, place]) => {
+        const how = { lang, wait, context, play, place };
+        m.decorateCupCard(copa, how);
         // The open New Year's cup on the card, for whoever is not in it (flag open-cup-invite). lab: #seccion-open-cup-invite
         const open = () => import('./assets/js/open-cup.js').then(o => o.inviteCard(copa, { lang })).then(on => on && uadListo.then(guardarFoto)).catch(() => {});
         // First the next cup of a group this phone just played with (D-654); only without one, the open cup
         import('./assets/js/next-cup.js').then(n => n.nextCupCard(copa, { lang })).catch(() => false).then(on => (on ? uadListo.then(guardarFoto) : open()));
         // The copy the next visit draws (D-435) is the card as decorated, not as it was before
         uadListo.then(guardarFoto);
-        // ▶ Jugar hoy only for a day the server does not have played (another phone, a late read)
-        if (param('test') === null) m.confirmCupCard(copa, { lang, wait, context, play }).then(c => c && uadListo.then(guardarFoto));
+        // ▶ Jugar hoy only for a day the server does not have played (another phone, a late read); then the
+        // place as it is now, not as it was when this phone last opened the cup
+        const test = param('test') !== null, keep = changed => changed && uadListo.then(guardarFoto);
+        const confirmed = () => (test ? Promise.resolve() : m.confirmCupCard(copa, how).then(keep)).then(() => place && m.refreshCupPlace(copa, { ...how, test }).then(keep));
+        confirmed();
         // Back from the cup's day (bfcache) the page is as it was, ▶ Jugar el día N included: drawn
         // again from what the cup kept on finishing, then confirmed with the server
         const otraVez = () => {
           if (copa.classList.contains('open-cup')) return;
-          m.redrawCupCard(copa, { lang, wait, context, play });
+          m.redrawCupCard(copa, how);
           uadListo.then(guardarFoto);
-          if (param('test') === null) m.confirmCupCard(copa, { lang, wait, context, play }).then(c => c && uadListo.then(guardarFoto));
+          confirmed();
         };
         addEventListener('pageshow', e => { if (e.persisted) otraVez(); });
         document.addEventListener('visibilitychange', () => { if (!document.hidden) otraVez(); });

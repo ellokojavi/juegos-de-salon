@@ -33,6 +33,7 @@ export const FLAGS = {
   'copa-crear': '🏆 La Copa: the new create screen, with the length from 3 to 14 days and the cup\'s zone, and each player\'s own hours in a cup of another zone (D-521)',
   'copa-jugar': '🏆 La Copa: a gold one-line «🏆 Jugar» button on its home page card when there is no day to play',
   'copa-hoy': '🏆 La Copa: ▶ Jugar hoy on its home page card',
+  'cup-card-place': '🏆 La Copa: the player\'s place in the cup, «#3», beside the time left on its home page card',
   'copa-espera': '🏆 La Copa: Día N en Xh on its home page card',
   'bn-salva': '🎆 Battleship: Salvo',
   'uad-share-grids': '🟩 Uno al día: share grids for Agentes, Dudo, Generala and Battleship',
