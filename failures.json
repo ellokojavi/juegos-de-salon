@@ -10012,6 +10012,19 @@
         "stat": "6 file(s) +34 −29: README.md, changelog/double-up-all-games-rank.md, docs/games/double-up.md, public/double-up/game.js, public/double-up/rules.js, …"
       },
       "flaky": false
+    },
+    {
+      "run": 52787932867,
+      "check": "end-to-end",
+      "pr": 2508,
+      "branch": "cup-card-place",
+      "commit": "9eaff49d32862a8992de93bfd63d9849fb5f22c9",
+      "test": "profile/page.mjs",
+      "error": "✗ 320: 🎃 a secret achievement just earned opens its window: a round medal, no ribbon, «Ver mis logros»",
+      "signature": "808ce6d40c",
+      "date": "2026-12-30T16:19:28.148Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
