@@ -26,7 +26,8 @@
 /* ---------- Play: the target card, the bowl as tall as the screen leaves, the paints, mix ---------- */
 #screen-play { gap: var(--s-10); position: relative; user-select: none; -webkit-user-select: none; }
 body:has(#screen-play.active) .season-deco { display: none; }
-.hu-target { padding: var(--s-10); display: grid; gap: var(--s-10); }
+/* Above the bowl's canvas: its blur makes the card a layer of its own, and the streak's note must float over the machine */
+.hu-target { position: relative; z-index: 6; padding: var(--s-10); display: grid; gap: var(--s-10); }
 .hu-swatches { display: grid; grid-template-columns: 1fr 1fr; height: 4.75rem; border-radius: var(--r-14); overflow: hidden; box-shadow: inset 0 0 0 1px var(--glass-border); }
 .hu-sw { position: relative; display: flex; align-items: flex-end; padding: var(--s-6) var(--s-10); }
 .hu-sw span { position: relative; z-index: 1; font-size: var(--fs-75); font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase; padding: var(--s-2) var(--s-8); border-radius: var(--r-pill); background: rgb(var(--well-rgb) / 0.4); color: var(--ink); }
@@ -38,7 +39,11 @@ body:has(#screen-play.active) .season-deco { display: none; }
 .hu-grow { flex: 1; min-width: 0; }
 .hu-tname { font-family: var(--font-display); font-size: var(--fs-140); letter-spacing: 0.04em; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: var(--ink-overhang); }
 .hu-tsub { font-size: var(--fs-85); color: var(--muted); font-weight: 700; margin-top: var(--s-2); }
-.hu-streak { flex: none; gap: var(--s-4); padding-inline: var(--s-10); font-size: var(--fs-85); font-variant-numeric: tabular-nums; transition: background 0.3s, box-shadow 0.3s; }
+.hu-streak { flex: none; gap: var(--s-4); min-height: 2.75rem; padding-inline: var(--s-10); font: 900 var(--fs-85) var(--font-body); color: var(--ink); cursor: pointer; font-variant-numeric: tabular-nums; transition: background 0.3s, box-shadow 0.3s; }
+/* The chip's «?»: it can be tapped */
+.hu-q { display: inline-grid; place-items: center; width: 1.125rem; height: 1.125rem; border-radius: 50%; margin-left: var(--s-2); font-size: var(--fs-75); background: rgb(var(--ink-rgb) / 0.18); }
+/* What the streak counts, a tap on the chip away */
+.hu-what { position: absolute; z-index: 5; left: var(--s-10); right: var(--s-10); top: calc(100% - var(--s-10)); margin: 0; padding: var(--s-8) var(--s-12); border: 1px solid var(--glass-border); box-shadow: var(--shadow-panel); background: var(--bg2); border-radius: var(--r-12); font-size: var(--fs-85); font-weight: 700; line-height: 1.35; animation: pop 0.25s ease-out; }
 .hu-streak.hu-hot { background: rgb(var(--orange-rgb) / 0.3); box-shadow: 0 0 18px rgb(var(--orange-rgb) / 0.45); }
 
 .hu-stage { flex: 1; min-height: 12rem; position: relative; }
@@ -67,17 +72,9 @@ body:has(#screen-play.active) .season-deco { display: none; }
 .hu-pc { font-size: var(--fs-75); color: var(--muted); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hu-pc.hu-bump { animation: hu-bump 0.25s; }
 @keyframes hu-bump { 50% { color: var(--ink); transform: scale(1.2); } }
-.hu-actions { display: grid; grid-template-columns: 3.25rem 1fr 3.25rem; gap: var(--s-10); align-items: center; }
+.hu-actions { display: grid; grid-template-columns: 3.25rem 1fr; gap: var(--s-10); align-items: center; }
 .hu-round { width: 3.25rem; height: 3.25rem; min-height: 3.25rem; padding: 0; border-radius: 50%; }
 .hu-round svg { width: 1.5rem; height: 1.5rem; }
-.hu-fill { width: 3.25rem; height: 3.25rem; position: relative; display: grid; place-items: center; }
-.hu-fill svg { position: absolute; inset: 0; transform: rotate(-90deg); }
-.hu-ring, .hu-arc { fill: none; stroke-width: 5; }
-.hu-ring { stroke: var(--glass-border); }
-.hu-arc { stroke: var(--cyan); stroke-linecap: round; stroke-dasharray: 138.2; stroke-dashoffset: 138.2; transition: stroke 0.3s; }
-.hu-fill b { font-size: var(--fs-75); font-weight: 900; font-variant-numeric: tabular-nums; }
-.hu-fill.hu-full .hu-arc { stroke: var(--pink); }
-.hu-fill.hu-full b { color: var(--pink); }
 
 /* ---------- The sheet a daily colour shows over the bowl ---------- */
 .hu-sheet {
@@ -157,7 +154,14 @@ body:has(#screen-play.active) .season-deco { display: none; }
 @media (max-width: 360px) { .hu-paints { gap: var(--s-4); } .hu-pn { font-size: var(--fs-75); } }
 @media (max-height: 640px) {
   .hu-demo { width: min(40%, 9rem); }
-  .hu-swatches { height: 3.5rem; }
+  /* a short phone gives the bowl what it can, so Mezclar stays in sight (320×568) */
+  .hu-swatches { height: 2.75rem; }
+  .hu-stage { min-height: 7rem; }
+  /* each button is its colour and keeps its drops: the names give their line to the bowl */
+  .hu-pn { display: none; }
+  .hu-tsub { font-size: var(--fs-75); }
+  .hu-tname { font-size: var(--fs-120); }
+  #screen-play, .hu-target, .hu-controls { gap: var(--s-8); }
   .hu-blob { width: 2.75rem; height: 2.75rem; }
   .hu-picture { width: min(100%, 12rem); }
   .hu-picture--one { width: 4.5rem; }

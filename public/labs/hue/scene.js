@@ -9,7 +9,9 @@ import * as E from './engine.js';
 
 const { CAP, DROP } = E;
 const RMIN = 0.3, RMAX = 1.1;  // pour rate, units per second, from the first instant to a long hold
-const DH = 100;                // a dropper, from the top of its bulb to its tip, at full size
+const DH = 168;                // the machine, from its back droppers' bulbs to the front one's tip, at full size
+/** The front dropper's size over a back one's: the machine reads from across the room. */
+const FRONT = 1.22, BACK = 0.78;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const k = clamp((x - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
@@ -206,26 +208,30 @@ export function paint(sim) {
  * The bowl on `canvas`. `onPaint(paint, volume)` returns how much of it the tin takes (0 when full); `onDrop()` and
  * `onFull()` are for sound and a notice. game.js reads `pourRate()` and `stirSpeed()` for the pour's and the stir's sound.
  */
-export function createBowl(canvas, { quiet = false, onPaint = v => v, onDrop = () => {}, onFull = () => {} } = {}) {
+export function createBowl(canvas, { quiet = false, onPaint = v => v, onDrop = () => {}, onFull = () => {}, onTurn = () => {} } = {}) {
   const sim = new Sim(112, 2);
   let SW = 0, SH = 0, DPR = dpr(), slots = E.ALL, pour = null, lifted = false;
-  const V = { streams: [], drops: [], ripples: [], splash: [], stir: null, paddle: null, drain: 0, glint: 0, lift: 0, sq: [0, 1, 2, 3, 4].map(() => ({ x: 0, v: 0 })) };
+  const V = { streams: [], drops: [], ripples: [], splash: [], stir: null, paddle: null, drain: 0, glint: 0, lift: 0, sq: [0, 1, 2, 3, 4].map(() => ({ x: 0, v: 0 })),
+    // the machine's turn (its angle, speed and the angle it heads for) and the presses waiting for it, in order
+    ang: Math.PI / 2, angV: 0, angT: Math.PI / 2, queue: [] };
   const sctx = canvas.getContext('2d');
   function geo() {
     // on a short screen the droppers shrink with the bowl, so neither swallows the other
-    const cx = SW / 2, tilt = 0.46, ds = clamp(SH / 430, 0.55, 1), dh = DH * ds, gap = clamp(SH * 0.1, 16, 76);
-    const rx = Math.max(40, Math.min(SW * 0.46, (SH - dh - gap - 12) / (tilt + 0.74)));
+    const cx = SW / 2, tilt = 0.46, ds = clamp(SH / 430, 0.36, 1), dh = DH * ds, gap = clamp(SH * 0.1, 10, 76);
+    const rx = Math.max(28, Math.min(SW * 0.46, (SH - dh - gap - 8) / (tilt + 0.74)));
     const ry = rx * tilt, groupH = dh + gap + ry + rx * 0.74, top0 = Math.max(4, (SH - groupH) * 0.42);
     const tipY = top0 + dh, rimY = tipY + gap + ry;
-    return { cx, rx, ry, tilt, rimY, tipY, floorRx: rx * 0.64, floorY: rimY + rx * 0.22, footY: rimY + rx * 0.74, footRx: rx * 0.46, ds, lip: Math.max(6, rx * 0.075) };
+    // the machine: a ring of droppers in perspective; the front one's tip is tipY, right above the bowl's middle
+    const ringR = Math.min(rx * 0.62, 84 * ds + 14), ringRy = ringR * 0.28, ringY = tipY - 61 * ds * FRONT - ringRy;
+    return { cx, rx, ry, tilt, rimY, tipY, ringR, ringRy, ringY, floorRx: rx * 0.64, floorY: rimY + rx * 0.22, footY: rimY + rx * 0.74, footRx: rx * 0.46, ds, lip: Math.max(6, rx * 0.075) };
   }
   function surface(g) {
     const f = clamp(sim.vol / CAP, 0, 1), k = Math.sqrt(f);
     const srx = lerp(g.floorRx, g.rx - g.lip * 1.2, k), sy = lerp(g.floorY, g.rimY + g.ry * 0.05, f);
     return { sx: g.cx, sy, srx, sry: srx * g.tilt };
   }
-  function dropperX(g, slot, n) { const sp = Math.min(Math.max(g.rx * 0.44, 54 * g.ds), (SW - 70) / Math.max(1, n - 1)); return g.cx + (slot - (n - 1) / 2) * sp; }
-  function impactFor(g, s, x) { const gx = clamp((x - g.cx) / s.srx * 0.85, -0.62, 0.62); const gy = -0.2 - Math.abs(gx) * 0.12; return { gx, gy, x: s.sx + gx * s.srx, y: s.sy + gy * s.sry }; }
+  /** Where paint from the front dropper lands: near the middle, a little off each time (`jit`), so pours do not stack in one dot. */
+  function impactFor(g, s, jit = 0) { const gx = clamp(jit, -0.62, 0.62), gy = -0.18 - Math.abs(gx) * 0.12; return { gx, gy, x: s.sx + gx * s.srx, y: s.sy + gy * s.sry }; }
   function ellipse(ctx, x, y, rx, ry, a0 = 0, a1 = Math.PI * 2, ccw = false) { ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, a0, a1, ccw); }
 
   function drawScene(t) {
@@ -294,9 +300,7 @@ export function createBowl(canvas, { quiet = false, onPaint = v => v, onDrop = (
     // the droppers lift out of the way while the paddle works
     if (V.lift < 0.99) {
       ctx.save(); ctx.globalAlpha = 1 - V.lift * 0.85; ctx.translate(0, -V.lift * (g.tipY + 12));
-      const xs = slots.map((_, k) => dropperX(g, k, slots.length));
-      rail(ctx, g, xs);
-      slots.forEach((pi, k) => { ctx.save(); ctx.translate(xs[k], g.tipY); ctx.scale(g.ds, g.ds); ctx.translate(-xs[k], -g.tipY); dropper(ctx, xs[k], g.tipY, pi, t, k); ctx.restore(); });
+      machine(ctx, g);
       ctx.restore();
     }
     for (const st of V.streams) stream(ctx, st, t);
@@ -343,20 +347,39 @@ export function createBowl(canvas, { quiet = false, onPaint = v => v, onDrop = (
     else { ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ellipse(ctx, g.cx, g.rimY, g.rx - 1.2, g.ry - 0.7, 0.3, Math.PI - 0.3); ctx.stroke(); }
     ctx.restore();
   }
-  function rail(ctx, g, xs) {
-    if (!xs.length) return;
-    const y = g.tipY - 64 * g.ds, x0 = xs[0] - 26 * g.ds, x1 = xs[xs.length - 1] + 26 * g.ds;
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1.5;
-    [x0 + 10, x1 - 10].forEach((x) => { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, -4); ctx.stroke(); });
-    ctx.shadowColor = 'rgba(46,230,214,0.6)'; ctx.shadowBlur = 12;
-    const gr = ctx.createLinearGradient(0, y - 5, 0, y + 5); gr.addColorStop(0, 'rgba(255,255,255,0.3)'); gr.addColorStop(1, 'rgba(255,255,255,0.06)');
-    const rh = 10 * g.ds; ctx.fillStyle = gr; rr(ctx, x0, y - rh / 2, x1 - x0, rh, rh / 2); ctx.fill(); ctx.shadowBlur = 0;
-    ctx.strokeStyle = 'rgba(46,230,214,0.75)'; ctx.lineWidth = 1.2; rr(ctx, x0, y - rh / 2, x1 - x0, rh, rh / 2); ctx.stroke();
+  /**
+   * The machine (the owner, 2026-12-30): the five droppers on a ring seen in perspective, hanging from an axle. It turns
+   * the chosen paint to the front and pours from there, so it is never mistaken for the paint buttons below. The back
+   * droppers are smaller and fainter; the ring passes between them and the front ones.
+   */
+  function machine(ctx, g) {
+    const n = slots.length, R = g.ringR, ry = g.ringRy, cy = g.ringY, step = (Math.PI * 2) / n;
+    const items = slots.map((pi, k) => { const phi = V.ang + k * step; return { pi, x: g.cx + Math.cos(phi) * R, y: cy + Math.sin(phi) * ry, d: Math.sin(phi) }; }).sort((a, b) => a.d - b.d);
+    const draw = it => {
+      const near = (it.d + 1) / 2, s = g.ds * (BACK + (FRONT - BACK) * near), tip = it.y + 61 * s;
+      ctx.save(); ctx.globalAlpha *= 0.42 + 0.58 * near; ctx.translate(it.x, tip); ctx.scale(s, s); ctx.translate(-it.x, -tip); dropper(ctx, it.x, tip, it.pi); ctx.restore();
+    };
+    // the axle it hangs from, and its hub
+    ctx.save(); ctx.lineCap = 'round';
+    let gr = ctx.createLinearGradient(g.cx - 4, 0, g.cx + 4, 0); gr.addColorStop(0, '#6f6390'); gr.addColorStop(0.5, '#e9e2f5'); gr.addColorStop(1, '#5a4f78');
+    ctx.strokeStyle = gr; ctx.lineWidth = 7 * g.ds; ctx.beginPath(); ctx.moveTo(g.cx, -6); ctx.lineTo(g.cx, cy); ctx.stroke();
     ctx.restore();
+    items.filter(it => it.d < 0).forEach(draw);
+    // the ring: a metal band with a neon edge, and spokes to the hub
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 2 * g.ds;
+    for (const it of items) { ctx.beginPath(); ctx.moveTo(g.cx, cy); ctx.lineTo(it.x, it.y); ctx.stroke(); }
+    gr = ctx.createLinearGradient(0, cy - ry, 0, cy + ry); gr.addColorStop(0, '#f2ecfb'); gr.addColorStop(0.5, '#9d91bd'); gr.addColorStop(1, '#5d5280');
+    ctx.strokeStyle = gr; ctx.lineWidth = 9 * g.ds; ctx.beginPath(); ellipse(ctx, g.cx, cy, R, ry); ctx.stroke();
+    ctx.shadowColor = 'rgba(46,230,214,0.7)'; ctx.shadowBlur = 10; ctx.strokeStyle = 'rgba(46,230,214,0.85)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ellipse(ctx, g.cx, cy + 4 * g.ds, R, ry); ctx.stroke(); ctx.shadowBlur = 0;
+    gr = ctx.createRadialGradient(g.cx - 4, cy - 4, 1, g.cx, cy, 16 * g.ds); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.4, '#c9bfe0'); gr.addColorStop(1, '#4a4068');
+    ctx.fillStyle = gr; ctx.beginPath(); ellipse(ctx, g.cx, cy, 16 * g.ds, 10 * g.ds); ctx.fill();
+    ctx.restore();
+    items.filter(it => it.d >= 0).forEach(draw);
   }
-  function dropper(ctx, x, tipY, pi, t, slot) {
-    const sq = V.sq[pi].x, bob = quiet ? 0 : Math.sin(t * 1.4 + slot * 1.3) * 1.2, y = tipY + bob, col = PAINT_UI[pi];
+  function dropper(ctx, x, tipY, pi) {
+    const sq = V.sq[pi].x, y = tipY, col = PAINT_UI[pi];
     const top = y - 58, tw = 14, act = clamp(sq, 0, 1);
     if (act > 0.05) { const gr = ctx.createRadialGradient(x, y + 6, 0, x, y + 6, 28); gr.addColorStop(0, hexA(col, 0.55 * act)); gr.addColorStop(1, hexA(col, 0)); ctx.fillStyle = gr; ctx.fillRect(x - 30, y - 22, 60, 54); }
     // glass tube with paint inside, then its tip
@@ -366,7 +389,7 @@ export function createBowl(canvas, { quiet = false, onPaint = v => v, onDrop = (
     ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(x - tw / 2 + 2.5, top + 6, 2, 38);
     ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.beginPath(); ctx.moveTo(x - 5, y - 9); ctx.lineTo(x + 5, y - 9); ctx.lineTo(x + 1.8, y); ctx.lineTo(x - 1.8, y); ctx.closePath(); ctx.fill();
     ctx.fillStyle = PAINT_HEX[pi]; ctx.beginPath(); ctx.moveTo(x - 2.6, y - 8); ctx.lineTo(x + 2.6, y - 8); ctx.lineTo(x + 1.2, y - 0.5); ctx.lineTo(x - 1.2, y - 0.5); ctx.closePath(); ctx.fill();
-    // the rubber bulb sits on a metal collar clipped to the rail; it squashes while pouring and springs back
+    // the rubber bulb sits on a metal collar clipped to the ring; it squashes while pouring and springs back
     ctx.save(); ctx.translate(x, top - 15); ctx.scale(1 + sq * 0.24, 1 - sq * 0.2); ctx.translate(0, sq * 2);
     let gr = ctx.createRadialGradient(-5, -8, 1, 0, 0, 17);
     gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.2, col); gr.addColorStop(1, shade(col, -0.5));
@@ -430,7 +453,7 @@ export function createBowl(canvas, { quiet = false, onPaint = v => v, onDrop = (
     // streams fall, land, feed the bowl; a released stream thins and its tail keeps falling until it lands too
     for (const st of V.streams) {
       st.t += dt; st.v = Math.min(st.v + 2600 * dt, 1500);
-      const imp = impactFor(g, s, st.x0); st.x1 = imp.x; st.y1 = imp.y; st.gx = imp.gx; st.gy = imp.gy;
+      const imp = impactFor(g, s, st.jit); st.x1 = imp.x; st.y1 = imp.y; st.gx = imp.gx; st.gy = imp.gy;
       if (st.on) { st.r = smooth(0, 1.3, (performance.now() - st.t0) / 1000); st.tail = st.y0; }
       else { st.r *= Math.exp(-dt * 6); st.tail = Math.min(st.y1, st.tail + st.v * dt * 1.1); }
       st.head = Math.min(st.y1, st.head + st.v * dt);
@@ -448,7 +471,7 @@ export function createBowl(canvas, { quiet = false, onPaint = v => v, onDrop = (
     // drops swell at the tip, then fall and stretch; ghost drops are the paddle's drips, already in the mix
     for (const d of V.drops) {
       if (d.form !== undefined && d.form < 1) { d.form = Math.min(1, d.form + dt / 0.09); continue; }
-      const imp = impactFor(g, s, d.x0 ?? d.x); if (!d.ghost) { d.ty = imp.y; d.tx = imp.x; }
+      const imp = impactFor(g, s, d.jit || 0); if (!d.ghost) { d.ty = imp.y; d.tx = imp.x; }
       d.vy += 2400 * dt; d.y += d.vy * dt; d.x = lerp(d.x, d.tx, clamp(dt * 6, 0, 1));
       if (d.y >= d.ty) {
         d.done = true;
@@ -469,6 +492,15 @@ export function createBowl(canvas, { quiet = false, onPaint = v => v, onDrop = (
       for (let j = 0; j < sub; j++) { q.v += (360 * (tgt - q.x) - 16 * q.v) * h; q.x += q.v * h; }
     }
     V.lift = lerp(V.lift, lifted ? 1 : 0, clamp(dt * 5, 0, 1));
+    // the machine turns: a spring, critically damped, that settles in about a quarter of a second and follows a new target at once
+    for (let j = 0; j < sub; j++) { V.angV += (520 * (V.angT - V.ang) - 46 * V.angV) * h; V.ang += V.angV * h; }
+    if (quiet) { V.ang = V.angT; V.angV = 0; }
+    // the first press in line, once its paint is at the front: a held one pours, a tap drops one drop
+    const q = V.queue[0];
+    if (q && !q.started && Math.abs(V.angT - V.ang) < 0.06) {
+      q.started = true;
+      if (q.held) beginStream(q.pi); else { dropOne(q.pi); nextInLine(); }
+    }
     if (V.drain > 0) {
       V.drain += dt / 0.75;
       sim.stir(dt, 7, sim.c, sim.c, 0);
@@ -502,23 +534,46 @@ export function createBowl(canvas, { quiet = false, onPaint = v => v, onDrop = (
       }
     }
   }
+  /** Turns the machine the shortest way until `pi` is at the front (the front is at the bottom of the ring, φ = π/2). */
+  function turnTo(pi) {
+    const n = slots.length, k = Math.max(0, slots.indexOf(pi)), want = Math.PI / 2 - (k * Math.PI * 2) / n;
+    const T = want + Math.PI * 2 * Math.round((V.ang - want) / (Math.PI * 2));
+    if (Math.abs(T - V.angT) > 1e-3) { V.angT = T; onTurn(); }
+  }
+  const jitter = () => (Math.random() - 0.5) * 0.24;
+  function beginStream(pi) {
+    const g = geo(), s = surface(g), jit = jitter(), imp = impactFor(g, s, jit);
+    const st = { i: pi, on: true, jit, x0: g.cx, y0: g.tipY, x1: imp.x, y1: imp.y, gx: imp.gx, gy: imp.gy, head: g.tipY, tail: g.tipY, v: 0, r: 0, landed: false, t: 0, t0: performance.now() };
+    V.streams.push(st); pour = { i: pi, t0: st.t0, st };
+  }
+  function dropOne(pi) {
+    const g = geo(), s = surface(g), jit = jitter(), imp = impactFor(g, s, jit);
+    V.drops.push({ i: pi, jit, x: g.cx, x0: g.cx, y: g.tipY + 3, vy: 60, tx: imp.x, ty: imp.y, gx: imp.gx, gy: imp.gy, form: 0 });
+  }
+  function nextInLine() { V.queue.shift(); if (V.queue[0]) turnTo(V.queue[0].pi); }
+  /** A press joins the line: the machine turns to its paint (at once if it is the first) and pours when it gets there. */
   function startPour(pi) {
     if (V.stir || V.drain) return false;
-    if (pour) endPour();
-    const g = geo(), s = surface(g), x0 = dropperX(g, slots.indexOf(pi), slots.length), imp = impactFor(g, s, x0);
-    const st = { i: pi, on: true, x0, y0: g.tipY, x1: imp.x, y1: imp.y, gx: imp.gx, gy: imp.gy, head: g.tipY, tail: g.tipY, v: 0, r: 0, landed: false, t: 0, t0: performance.now() };
-    V.streams.push(st); pour = { i: pi, t0: st.t0, st };
+    V.queue.push({ pi, held: true, started: false, t0: performance.now() });
+    if (V.queue.length === 1) turnTo(pi);
     return true;
   }
-  /** A press that ends before its stream reaches the paint (about 0.3 s) is a tap: exactly one drop. A slow phone, or a
-   * test browser, delivers the finger's release late, so a time alone (180 ms) turned some taps into a stream. */
+  /**
+   * The finger lifts. A press still waiting for the machine becomes one drop when it gets there. A press that ends
+   * before its stream reaches the paint is a tap too: its stream goes and one drop falls instead (a slow phone or a
+   * test browser delivers the release late, so time alone is not the rule).
+   */
   function endPour(pi) {
-    const p = pour; if (!p || (pi !== undefined && p.i !== pi)) return false;
-    pour = null; p.st.on = false;
-    if (!p.st.landed && performance.now() - p.t0 < 400) {
-      V.streams = V.streams.filter(s => s !== p.st);
-      V.drops.push({ i: p.i, x: p.st.x0, x0: p.st.x0, y: p.st.y0 + 3, vy: 60, tx: p.st.x1, ty: p.st.y1, gx: p.st.gx, gy: p.st.gy, form: 0 });
+    const q = [...V.queue].reverse().find(x => x.held && (pi === undefined || x.pi === pi));
+    if (!q) return false;
+    q.held = false;
+    if (!q.started) return true;
+    const p = pour;
+    if (p && p.i === q.pi) {
+      pour = null; p.st.on = false;
+      if (!p.st.landed && performance.now() - q.t0 < 400) { V.streams = V.streams.filter(x => x !== p.st); dropOne(p.i); }
     }
+    if (V.queue[0] === q) nextInLine(); else V.queue = V.queue.filter(x => x !== q);
     return true;
   }
   function resize() {
@@ -529,23 +584,25 @@ export function createBowl(canvas, { quiet = false, onPaint = v => v, onDrop = (
     sim, resize, update, draw: drawScene, startPour, endPour,
     setSlots(p) { slots = p.slice(); },
     setLifted(v) { lifted = !!v; },
-    pouring: () => (pour ? pour.i : null),
+    pouring: () => (pour ? pour.i : V.queue.find(q => q.held)?.pi ?? null),
+    /** The paint at the front of the machine now. */
+    front: () => slots[((Math.round((Math.PI / 2 - V.ang) / ((Math.PI * 2) / slots.length)) % slots.length) + slots.length) % slots.length],
     pourRate: () => (pour ? pour.st.r : null),
     stirSpeed: () => (V.stir ? V.stir.speed || 0 : null),
     /** Paint in flight: a stream still falling or a drop. */
-    busy: () => V.streams.length > 0 || V.drops.length > 0,
+    busy: () => V.streams.length > 0 || V.drops.length > 0 || V.queue.length > 0,
     /** In flight and not yet in the tin, so a full tin is not overfilled by a tap. */
-    inFlight: () => V.drops.filter(d => !d.ghost).length * DROP,
-    clear() { pour = null; sim.clear(); V.streams = []; V.drops = []; V.ripples = []; V.splash = []; V.paddle = null; V.stir = null; V.drain = 0; V.glint = 0; },
-    /** Puts back a tin left halfway (C-6): each paint as a blob under its dropper, settled. */
+    inFlight: () => (V.drops.filter(d => !d.ghost).length + V.queue.filter(q => !q.held && !q.started).length) * DROP,
+    clear() { pour = null; sim.clear(); V.streams = []; V.drops = []; V.ripples = []; V.splash = []; V.queue = []; V.paddle = null; V.stir = null; V.drain = 0; V.glint = 0; },
+    /** Puts back a tin left halfway (C-6): each paint as a blob near the middle, settled. */
     fill(amounts) {
       sim.clear(); const g = geo(), s = surface(g);
-      slots.forEach((pi, k) => { if (amounts[pi] > 0) { const imp = impactFor(g, s, dropperX(g, k, slots.length)); sim.deposit(pi, amounts[pi], imp.gx, imp.gy + 0.15); } });
+      slots.forEach((pi, k) => { if (amounts[pi] > 0) { const imp = impactFor(g, s, (k - 2) * 0.14); sim.deposit(pi, amounts[pi], imp.gx, imp.gy + 0.15); } });
       sim.spread(60, 0.21); sim.settle = 0.5;
     },
     /** Stirs `amounts` to its exact mix; resolves when the paddle is out. */
     stir(amounts) { return new Promise(done => { V.stir = { t: 0, dur: quiet ? 0.9 : 3.1, w: 3.3, theta: Math.random() * 6, amounts: amounts.slice(), wet: E.hex(E.mix(amounts)), done }; }); },
-    drain() { pour = null; V.streams = []; V.drops = []; V.drain = 0.001; },
+    drain() { pour = null; V.streams = []; V.drops = []; V.queue = []; V.drain = 0.001; },
     /** Where the paint's surface is on the page, for the blob that flies out of it. */
     surfaceRect() { const g = geo(), s = surface(g), r = canvas.getBoundingClientRect(); return { x: r.left + s.sx, y: r.top + s.sy, rx: s.srx, ry: s.sry }; },
   };
