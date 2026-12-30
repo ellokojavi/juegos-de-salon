@@ -24,7 +24,7 @@ for (const width of widths) {
   for (const [id, setting] of Object.entries(ALL)) {
     if (only && !only.split(',').includes(id)) continue;
     await b.go(SITE + '/drift/');
-    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:orient', 'portrait'); 1`);
+    await b.evaluate(`localStorage.setItem('juegos-de-salon:drift:orient', '{"pick":"portrait"}'); 1`);
     await b.go(SITE + '/drift/');
     await b.evaluate("document.querySelectorAll('.splash-close, [data-close]').forEach(x => x.click()); 1");
     await doubleTap(b, '#btn-play');
