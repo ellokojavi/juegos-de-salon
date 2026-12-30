@@ -666,11 +666,11 @@ export function createPalette(canvas, { quiet = false } = {}) {
     let gr = ctx.createRadialGradient(-r * 0.4, -r * 0.5, 0, -r * 0.4, -r * 0.5, r * 1.3);
     gr.addColorStop(0, 'rgba(255,255,255,0.28)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.04)'); gr.addColorStop(1, 'rgba(0,0,0,0.18)');
     ctx.fillStyle = gr; ctx.fillRect(-r, -r, r * 2, r * 2);
-    // the lip: paint and palette meet the ring in a soft shade, as against a wall, with a thin glint up on the left
+    // the lip: paint and palette meet the ring in a soft shade, as against a wall. No glint line: a thin white arc
+    // up on the left read as a stray segment of the circle (the owner, 2026-12-30)
     gr = ctx.createRadialGradient(0, 0, r * 0.82, 0, 0, r);
     gr.addColorStop(0, 'rgba(30,8,48,0)'); gr.addColorStop(0.7, 'rgba(30,8,48,0.1)'); gr.addColorStop(1, 'rgba(30,8,48,0.42)');
     ctx.fillStyle = gr; ctx.fillRect(-r, -r, r * 2, r * 2);
-    ctx.strokeStyle = 'rgba(255,255,255,0.38)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, r - 3, Math.PI * 1.04, Math.PI * 1.62); ctx.stroke();
     ctx.restore();
   }
 
