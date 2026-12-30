@@ -1413,6 +1413,7 @@
     "public/assets/js/cover-dialogs.js",
     "public/assets/js/cover-share.js",
     "public/assets/js/cuenta-regresiva.js",
+    "public/assets/js/cup-lines.js",
     "public/assets/js/cup-outbox.js",
     "public/assets/js/cup-prize.js",
     "public/assets/js/cup-today.js",
