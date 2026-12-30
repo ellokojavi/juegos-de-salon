@@ -53,7 +53,7 @@ function pantallaEntrar({ mantener = false, modo } = {}) {
   const d = diaActual(meta, now);
   const jug = activos(L());
   // "7 días · Parte el viernes 25 de septiembre · 3 jugadores inscritos" (D-120)
-  const inscritos = fmt(jug.length === 1 ? T.signedUpOne : T.signedUp, { n: jug.length });
+  const inscritos = fmt(jug.length === 1 ? T.signedUpOne : T.signedUp, { n: jug.length }).replace(/^(\d+) /, '$1\u00a0');  // the count never wraps away from its noun (U-10)
   const info = d === 0
     ? fmt(T.inviteInfo, { dias: meta.days, fecha: fechaLarga(meta.win[1].a, meta.tz), inscritos })
     : terminada(meta, now) ? fmt(T.inviteEnded, { dias: meta.days, inscritos })

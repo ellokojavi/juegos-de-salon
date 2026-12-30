@@ -617,7 +617,7 @@ if (runs('cup')) {
   ok(/\?oficina&test$/.test(await ev('location.search')), 'coming in through the code, the address bar shows the custom link');
   // Signing up with a name and PIN that already exist counts as coming in (D-120)
   await asPlayer(CODE);
-  ok(/7 días · Parte el .* · 3 jugadores inscritos/.test(await ev(`document.querySelector('#entrar-body .lead').textContent`)) || /3 días · Parte el .* · 3 jugadores inscritos/.test(await ev(`document.querySelector('#entrar-body .lead').textContent`)), 'the invitation states the days, when it starts and how many signed up');
+  ok(/7 días · Parte el .* · 3\s+jugadores inscritos/.test(await ev(`document.querySelector('#entrar-body .lead').textContent`)) || /3 días · Parte el .* · 3\s+jugadores inscritos/.test(await ev(`document.querySelector('#entrar-body .lead').textContent`)), 'the invitation states the days, when it starts and how many signed up');
   await click('#tab-nuevo'); await sleep(100);
   await ev(`(()=>{const i=[...document.querySelectorAll('#entrar-body input')];i[0].value='javi';i[1].value='2222';i[2].value='2222';return 1})()`);
   await click('#btn-inscribir'); await b.until(`__copa.estado.pantalla === 'tablero'`, 500, 30);
