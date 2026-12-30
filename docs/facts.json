@@ -1469,6 +1469,7 @@
     "public/assets/js/manifests/labs/cosmic-marble.js",
     "public/assets/js/manifests/labs/cryptic.js",
     "public/assets/js/manifests/labs/fourth-king.js",
+    "public/assets/js/manifests/labs/hue.js",
     "public/assets/js/manifests/labs/julep.js",
     "public/assets/js/manifests/labs/lanterns.js",
     "public/assets/js/manifests/labs/snake.js",
@@ -1806,6 +1807,10 @@
     "public/labs/fourth-king/game.js",
     "public/labs/fourth-king/rules.js",
     "public/labs/home/experiments.js",
+    "public/labs/hue/engine.js",
+    "public/labs/hue/game.js",
+    "public/labs/hue/rules.js",
+    "public/labs/hue/scene.js",
     "public/labs/index-nav.js",
     "public/labs/julep/engine.js",
     "public/labs/julep/game.js",
@@ -1937,6 +1942,7 @@
     "public/assets/js/favoritos.test.mjs",
     "public/assets/js/fin.test.mjs",
     "public/assets/js/flags.test.mjs",
+    "public/assets/js/fresh-table.test.mjs",
     "public/assets/js/fresh-version.test.mjs",
     "public/assets/js/game-icons.test.mjs",
     "public/assets/js/game-labels.test.mjs",
@@ -2115,6 +2121,7 @@
     "public/labs/exploding-numbers/engine.test.mjs",
     "public/labs/flap/engine.test.mjs",
     "public/labs/fourth-king/engine.test.mjs",
+    "public/labs/hue/engine.test.mjs",
     "public/labs/index-nav.test.mjs",
     "public/labs/julep/engine.test.mjs",
     "public/labs/lanterns/engine.test.mjs",
@@ -2419,6 +2426,8 @@
     "home/weak-signal.mjs",
     "home/welcome.mjs",
     "home/word-in-words.mjs",
+    "hue/game.mjs",
+    "hue/languages.mjs",
     "in-a-flash/page.mjs",
     "inert.mjs",
     "inert.test.mjs",
@@ -2752,6 +2761,10 @@
     {
       "path": "docs/games/hangman.md",
       "title": "Diseño: El Ahorcado"
+    },
+    {
+      "path": "docs/games/hue.md",
+      "title": "🎨 Matiz (Hue · Matiz) (lab, in Juegos en prueba)"
     },
     {
       "path": "docs/games/julep.md",
