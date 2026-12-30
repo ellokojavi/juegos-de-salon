@@ -16,8 +16,6 @@ import { trackUnoAlDia } from './transport/stats.js';
 import { walk, seasonPoints } from './daily-points.js';
 import { salidasFin } from './fin.js';
 import { mmss } from './time-format.js';
-import { flagGuess } from './flags.js';
-import { watchPlaceBox } from './place-box.js';
 
 export const fmt = (s, o = {}) => String(s).replace(/\{(\w+)\}/g, (_, k) => (o[k] ?? ''));
 const textos = lang => (COMMON[lang] || COMMON.es);
@@ -132,9 +130,6 @@ function chipPuntos(T, lang, racha = 0) {
   const n = fmt(P.ptsN, { n: Number(pts || 0).toLocaleString(lang) });
   // Once played the streak goes in the line under the place, not in a row of its own (owner's choice)
   const fuego = racha ? [el('span', { class: 'uad-card-fuego' }, ` · 🔥 ${racha}`)] : [];
-  // Beside La Copa's box and laid out as it is (flag cup-card-place): the place at the left, the points over what they are
-  if (c?.r && flagGuess('cup-card-place')) return [el('span', { class: 'uad-card-pos box-place' }, fmt(P.chipPuesto, { p: c.r })), el('span', { class: 'uad-card-num box-figure' }, Number(pts || 0).toLocaleString(lang)),
-    el('span', { class: 'uad-card-sub box-foot' }, racha ? P.pts : `${P.pts} ${P.delMes}`, ...fuego)];
   // The place big (gradient), the points under it; with no place known yet, the points are the big one
   return c?.r
     ? [el('span', { class: 'uad-card-pos' }, fmt(P.chipPuesto, { p: c.r })), el('span', { class: 'uad-card-sub' }, ...(racha ? [] : [el('i', {}, `${P.delMes} · `)]), el('b', {}, n), ...fuego)]
@@ -159,8 +154,7 @@ function tarjetaDosDestinos({ lang, raiz, alTocar }) {
   // «Jugar hoy» says which game to the screen reader; «▶ Seguir jugando» is read as it shows (U-1)
   if (!hecho && chip.textContent === `▶ ${T.jugar}`) chip.setAttribute('aria-label', T.ariaJugarHoy);
   // The screen reader hears the place and the points too, not only «your points»
-  if (hecho) chip.setAttribute('aria-label', `${T.ariaTusPuntos}: ${[...chip.children].map(x => x.textContent).join(' ')}`);
-  if (chip.querySelector('.box-place')) { chip.classList.add('con-lugar'); watchPlaceBox(chip); }
+  if (hecho) chip.setAttribute('aria-label', `${T.ariaTusPuntos}: ${chip.textContent}`);
   return el('div', { class: 'game-card alta uad-card dos' + (hecho ? ' hecho' : '') + (invita ? ' invita' : ''), id: 'btn-uno-al-dia' },
     // The season's month on a tab over the top border, out of the layout, so the card keeps its size (owner's pick)
     el('span', { class: 'uad-card-mes', 'aria-hidden': 'true' }, mes),

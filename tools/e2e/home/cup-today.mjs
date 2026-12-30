@@ -150,6 +150,7 @@ for (const [width, name, cup, says, at, lang = 'es', two = false] of [
   const [A, B] = [await ev(side(chip)), await ev(side(uad))];
   const near = (x, y) => x.every((v, i) => Math.abs(v - y[i]) <= 1.5);
   ok(near(A.place, B.place) && near(A.figure, B.figure) && near(A.foot, B.foot) && near([A.h, A.w, A.top], [B.h, B.w, B.top]) && A.size === B.size && A.look === B.look, `${width}px ${lang}: the two boxes are laid out the same (${JSON.stringify([A.place, B.place, A.figure, B.figure, A.foot, B.foot, A.h, B.h, A.size, B.size])})`);
+  ok(/: #1 3\D?149 pts · 🔥 74$/.test(await ev(`${uad}.getAttribute('aria-label')`)), `${width}px ${lang}: read aloud, the place and the points are apart (${await ev(`${uad}.getAttribute('aria-label')`)})`);
   ok(B.order && B.whole, `${width}px ${lang}: Uno al día's box is whole, its place at the left`);
   await ev(`document.querySelector('.game-card.torneo').scrollIntoView({ block: 'center' })`); await sleep(300);
   await b.shot(name);

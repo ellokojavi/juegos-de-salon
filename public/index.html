@@ -911,22 +911,25 @@
         addEventListener('pageshow', e => { if (e.persisted) otraVez(); });
         document.addEventListener('visibilitychange', () => { if (!document.hidden) otraVez(); });
       })).catch(() => {});
-    const uadListo = Promise.all([import('./assets/js/uno-al-dia.js'), import('./assets/js/uno-al-dia-ui.js')]).then(([{ formaAcceso, estado }, { botonUnoAlDia, tarjetaUnoAlDia }]) => {
+    const uadListo = Promise.all([import('./assets/js/uno-al-dia.js'), import('./assets/js/uno-al-dia-ui.js'), import('./assets/js/flags.js'), import('./assets/js/place-box.js')]).then(([{ formaAcceso, estado }, { botonUnoAlDia, tarjetaUnoAlDia }, { flagGuess }, { splitDailyBox }]) => {
       if (formaAcceso() === 'off') { reserva?.remove(); return; }
       import('./assets/js/uno-al-dia-avisos.js').then(Av => Av.clearIconBadge()).catch(() => {});
       if (formaAcceso() === 'card' && reserva) {
         const card = tarjetaUnoAlDia({ lang, alTocar: () => SFX.tap() });
         reserva.replaceWith(card);
+        // Its played box laid out as La Copa's, the place at the left (flag cup-card-place). lab: #seccion-cup-card-place
+        const split = c => flagGuess('cup-card-place') && splitDailyBox(c);
+        split(card);
         // Back from today's game (bfcache) brings the page as it was, ▶ Jugar hoy included: once
         // today is played the card is drawn again, with its place
         let actual = card;
         const siJugado = () => {
           if (actual.classList.contains('hecho') || !estado().dia) return;
           const nueva = tarjetaUnoAlDia({ lang, alTocar: () => SFX.tap() });
-          actual.replaceWith(nueva); actual = nueva;
+          actual.replaceWith(nueva); actual = nueva; split(nueva);
           // The next visit's copy goes under today-played's key, which the script under #games reads
           if (window.__fotoPortada?.k) window.__fotoPortada.k = window.__fotoPortada.k.replace(/\|0$/, '|1');
-          import('./assets/js/uad-place.js').then(({ refreshPlace }) => refreshPlace(nueva, { lang, alTocar: () => SFX.tap() })).then(() => guardarFoto()).catch(() => {});
+          import('./assets/js/uad-place.js').then(({ refreshPlace }) => refreshPlace(nueva, { lang, alTocar: () => SFX.tap() })).then(() => { split(nueva); guardarFoto(); }).catch(() => {});
         };
         addEventListener('pageshow', e => { if (e.persisted) siJugado(); });
         // Played in another tab while this one waited in the background
@@ -940,7 +943,7 @@
         // The month's place fresh from the server, once the page is drawn (D-435): until it
         // answers, the chip shows the last one cached
         (window.requestIdleCallback || (f => setTimeout(f, 300)))(() => import('./assets/js/uad-place.js')
-          .then(({ refreshPlace }) => refreshPlace(card, { lang, alTocar: () => SFX.tap() })).then(cambio => cambio && guardarFoto()).catch(() => {}));
+          .then(({ refreshPlace }) => refreshPlace(card, { lang, alTocar: () => SFX.tap() })).then(cambio => { split(card); if (cambio) guardarFoto(); }).catch(() => {}));
       } else {
         reserva?.remove();
         const slot = document.getElementById('azar-slot');
