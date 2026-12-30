@@ -34,11 +34,11 @@ body:has(#screen-play.active) .season-deco { display: none; }
 .hu-sw--yours.hu-has { animation: hu-land 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
 .hu-wipe { position: absolute; inset: 0; display: block; }
 @keyframes hu-land { 0% { filter: brightness(1.6); } 100% { filter: none; } }
-.hu-meta { display: flex; align-items: center; gap: var(--s-10); }
+.hu-meta { display: flex; align-items: center; gap: var(--s-10); min-width: 0; }
 .hu-grow { flex: 1; min-width: 0; }
 .hu-tname { font-family: var(--font-display); font-size: var(--fs-140); letter-spacing: 0.04em; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: var(--ink-overhang); }
 .hu-tsub { font-size: var(--fs-85); color: var(--muted); font-weight: 700; margin-top: var(--s-2); }
-.hu-streak { flex: none; gap: var(--s-4); font-variant-numeric: tabular-nums; transition: background 0.3s, box-shadow 0.3s; }
+.hu-streak { flex: none; gap: var(--s-4); padding-inline: var(--s-10); font-size: var(--fs-85); font-variant-numeric: tabular-nums; transition: background 0.3s, box-shadow 0.3s; }
 .hu-streak.hu-hot { background: rgb(var(--orange-rgb) / 0.3); box-shadow: 0 0 18px rgb(var(--orange-rgb) / 0.45); }
 
 .hu-stage { flex: 1; min-height: 12rem; position: relative; }
@@ -84,9 +84,11 @@ body:has(#screen-play.active) .season-deco { display: none; }
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; display: grid; gap: var(--s-12);
   padding: var(--s-14); border-radius: var(--r-22) var(--r-22) var(--r-16) var(--r-16);
   background: var(--bg2); border: 1px solid var(--glass-border); box-shadow: var(--shadow-panel);
-  transform: translateY(110%); transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.05); max-height: 82%; overflow-y: auto;
+  transform: translateY(110%); max-height: 82%; overflow-y: auto;
+  /* closed, it is hidden for good once it has slid away: an empty one peeked out under the buttons (the player agent, #2504) */
+  visibility: hidden; transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.05), visibility 0s 0.45s;
 }
-.hu-sheet.hu-open { transform: none; }
+.hu-sheet.hu-open { transform: none; visibility: visible; transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.05), visibility 0s; }
 .hu-sheet-top { display: flex; align-items: center; gap: var(--s-14); }
 .hu-score { display: flex; align-items: baseline; justify-content: center; gap: var(--s-2); font-variant-numeric: tabular-nums; }
 .hu-score .hu-n { font: 900 clamp(2.8rem, 14vw, 3.6rem)/0.95 var(--font-num); min-width: 2.1ch; text-align: right; text-shadow: 0 0 calc(var(--glow, 0) * 26px) rgb(var(--yellow-rgb) / 0.9); }

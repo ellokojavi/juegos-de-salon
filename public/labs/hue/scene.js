@@ -510,11 +510,12 @@ export function createBowl(canvas, { quiet = false, onPaint = v => v, onDrop = (
     V.streams.push(st); pour = { i: pi, t0: st.t0, st };
     return true;
   }
-  /** A press shorter than this, that has not landed yet, is a tap: exactly one drop. */
+  /** A press that ends before its stream reaches the paint (about 0.3 s) is a tap: exactly one drop. A slow phone, or a
+   * test browser, delivers the finger's release late, so a time alone (180 ms) turned some taps into a stream. */
   function endPour(pi) {
     const p = pour; if (!p || (pi !== undefined && p.i !== pi)) return false;
     pour = null; p.st.on = false;
-    if (performance.now() - p.t0 < 180 && !p.st.landed) {
+    if (!p.st.landed && performance.now() - p.t0 < 400) {
       V.streams = V.streams.filter(s => s !== p.st);
       V.drops.push({ i: p.i, x: p.st.x0, x0: p.st.x0, y: p.st.y0 + 3, vy: 60, tx: p.st.x1, ty: p.st.y1, gx: p.st.gx, gy: p.st.gy, form: 0 });
     }

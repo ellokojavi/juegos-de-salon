@@ -61,9 +61,11 @@ await sleep(2600);
 ok(await ev(`${G}.memory().days[Object.keys(${G}.memory().days)[0]].rounds.length === 1`), 'one colour counted, not two');
 ok(await ev("/^\\d+$/.test(document.querySelector('#sheet .hu-n').textContent) && !!document.querySelector('#sheet .hu-tip') && !!document.querySelector('#sheet .hu-bars i')"), 'the sheet shows the score, the hint and the recipe');
 ok(await ev("!!document.querySelector('#sw-yours').style.background"), 'the mix landed on its swatch');
+ok(await ev("getComputedStyle(document.getElementById('sheet')).visibility === 'visible'"), 'the open sheet shows');
 await b.shot('sheet');
 await click('#btn-next'); await sleep(700);
 ok(/Color 2 de 3/.test(await ev("document.getElementById('t-sub').textContent")), 'on to the second colour');
+await sleep(600); ok(await ev("getComputedStyle(document.getElementById('sheet')).visibility === 'hidden'"), 'a closed sheet does not peek out under the buttons');
 
 // The second, then the third straight to the day's result: no sheet in between (C-19)
 await ev(`${G}.pourRecipe(); 1`);
@@ -79,7 +81,7 @@ failures += await checkResult(b, 'hue');
 
 // Practice: a mistake, its hint in words, a retry that does not count, and the recipe that ends the colour
 await click('#btn-again'); await sleep(700);
-ok(/cuenta el primer intento/.test(await ev("document.getElementById('t-sub').textContent")), 'practice counts the first try');
+ok(/este intento cuenta para la racha/.test(await ev("document.getElementById('t-sub').textContent")), 'practice counts the first try for the streak');
 await ev(`${G}.pourRecipe((a => a.indexOf(Math.max(...a)))(${G}.state().target.amounts), 0.5); 1`);
 ok(await mix(`!!document.querySelector('#screen-result.active #btn-retry')`), 'a practice colour ends on its result');
 await sleep(2600);
