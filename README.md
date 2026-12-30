@@ -436,6 +436,7 @@ An arcade time trial for one player, in 3D from behind the car: one finger drive
 - **One thumb**: slide it sideways to steer, down to brake; the car accelerates by itself. Steer hard into a bend and it drifts, charging the turbo; chained turbos with no hit build a streak.
 - **The week's course**: a circuit or a special stage (A to B), with hills, jumps, dirt and pace notes that show each bend about 2.5 s ahead. The sky follows the phone's own hour, from dawn to night.
 - **Rivals**: the cover picks three from the ranking (or your own ghost), raced as ghost cars; times to the hundredth.
+- **The championship** (on for everyone): a season is eight rounds, each a course (the weeks in a row that race the same one); a round gives points by place (25, 18, 15 ... down to 1 for everyone who finished), and the cover's ranking has «Semana», «Temporada» and «Circuitos» tabs. Your level (bronze, silver, gold, ace) is shown, never the ace's time.
 - **Upright or sideways**, the player's choice on the cover. In three languages.
 
 <!-- generated: screenshots:derrape -->
