@@ -1,0 +1,103 @@
+// Matiz (lab): the cover's palette marbles by itself; the daily colour played with a real finger (a hold pours, a tap is
+// exactly one drop, a double tap on Mezclar stirs once), a daily colour's sheet with its score, hint and recipe, a reload
+// mid-pour that comes back with the same paint, the third colour straight to the day's result (C-19, C-22), practice's
+// result, a retry that does not count, and the recipe that ends the colour. Usage: node tools/e2e/hue/game.mjs <output-folder>
+import { output } from '../output.mjs';
+import { launch, sleep } from '../cdp.mjs';
+import { checkResult } from '../anatomy.mjs';
+import { doubleTap } from '../double-tap.mjs';
+
+const SITE = process.env.SITE || 'http://localhost:8765';
+const OUT = output();
+const b = await launch({ port: 0, dir: OUT + '/p', out: OUT, width: 390, height: 844 });
+await b.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+let failures = 0;
+const ok = (cond, msg) => { console.log((cond ? '✓ ' : '✗ ') + msg); if (!cond) failures++; };
+const ev = e => b.evaluate(e), G = 'window.__hue', URL_ = SITE + '/labs/hue/?lang=es';
+const J = async e => JSON.parse(await ev(`JSON.stringify(${e})`));
+const until = (e, ms = 15000) => b.until(e, ms), click = q => ev(`document.querySelector('${q}').click(); 1`);
+const amounts = () => J(`${G}.state().amounts`);
+/** A real finger on a paint button: down, held for `ms`, up. */
+const touch = (type, x, y) => b.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+const hold = async (pi, ms) => {
+  const [x, y] = await J(`(() => { const r = document.querySelector('.hu-pot[data-i="${pi}"] .hu-blob').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+  await touch('touchStart', x, y); await sleep(ms); await touch('touchEnd'); await sleep(200);
+};
+/** Mixes with an impatient thumb and waits for what the mix leads to. */
+const mix = async done => { await doubleTap(b, '#btn-mix'); return until(done, 20000); };
+
+await b.go(URL_); await ev('localStorage.clear(); 1'); await b.go(URL_); await sleep(700);
+
+// The cover: its two modes, and the palette on its stage marbling by itself
+ok(await ev("[...document.querySelectorAll('.mode')].map(m => m.dataset.mode).join() === 'daily,practice' && /Color del día/.test(document.querySelector('.mode').textContent)"), 'the cover offers the daily colour and practice');
+const frame = "(() => { const c = document.getElementById('demo'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 97) n = (n * 31 + d[i]) % 1e9; return n; })()";
+const one = await ev(frame); await sleep(900);
+ok(one && one !== await ev(frame), 'the palette on the cover marbles by itself');
+await b.shot('cover');
+
+// The daily's first colour, with the finger: a hold pours more the longer it is held, a tap is one drop
+await click('.mode[data-mode=daily]'); await sleep(700);
+ok(await b.active() === 'screen-play' && /Color 1 de 3/.test(await ev("document.getElementById('t-sub').textContent")), 'the daily starts on its first colour');
+const big = await ev(`(a => a.indexOf(Math.max(...a)))(${G}.state().target.amounts)`);
+await hold(big, 1200); await sleep(600);
+const a1 = await amounts();
+ok(a1[big] > 0.3 && await ev(`/\\d+ gotas/.test(document.querySelector('.hu-pot[data-i="${big}"] .hu-pc').textContent)`), `a hold pours (${a1[big].toFixed(2)} units, its drops counted)`);
+await b.shot('pour');
+const other = (big + 3) % 5, before = (await amounts())[other];
+await hold(other, 60); await sleep(900);
+ok(Math.abs((await amounts())[other] - before - 0.05) < 1e-9, 'a tap is exactly one drop');
+
+// A reload mid-pour comes back with the same paint in the bowl
+await b.go(URL_); await sleep(700);
+ok(await ev("!!document.getElementById('btn-resume')"), 'the cover offers the mix left halfway');
+await click('#btn-resume'); await sleep(600);
+const back = await amounts();
+ok(Math.abs(back[big] - a1[big]) < 1e-9 && Math.abs(back[other] - before - 0.05) < 1e-9, 'continuing puts the same paint back');
+
+// Mezclar, tapped twice: one stir, the colour flies to its swatch, the sheet says how it went
+await ev(`(() => { const t = ${G}.state().target.amounts, a = ${G}.state().amounts; t.forEach((v, i) => { if (v > a[i]) ${G}.pour(i, v - a[i]); }); })(); 1`);
+ok(await mix(`document.getElementById('sheet').classList.contains('hu-open') && !!document.getElementById('btn-next')`), 'a double tap on Mezclar stirs once and opens the sheet');
+await sleep(2600);
+ok(await ev(`${G}.memory().days[Object.keys(${G}.memory().days)[0]].rounds.length === 1`), 'one colour counted, not two');
+ok(await ev("/^\\d+$/.test(document.querySelector('#sheet .hu-n').textContent) && !!document.querySelector('#sheet .hu-tip') && !!document.querySelector('#sheet .hu-bars i')"), 'the sheet shows the score, the hint and the recipe');
+ok(await ev("!!document.querySelector('#sw-yours').style.background"), 'the mix landed on its swatch');
+await b.shot('sheet');
+await click('#btn-next'); await sleep(700);
+ok(/Color 2 de 3/.test(await ev("document.getElementById('t-sub').textContent")), 'on to the second colour');
+
+// The second, then the third straight to the day's result: no sheet in between (C-19)
+await ev(`${G}.pourRecipe(); 1`);
+await mix(`document.getElementById('sheet').classList.contains('hu-open')`); await sleep(2400); await click('#btn-next'); await sleep(700);
+await ev(`${G}.pourRecipe((a => a.indexOf(Math.max(...a)))(${G}.state().target.amounts), 1.6); 1`);
+ok(await mix(`document.querySelector('.screen.active')?.id === 'screen-result'`), 'the third mix goes straight to the result');
+await sleep(1800);
+ok(await ev("/\\/300/.test(document.getElementById('result-score').textContent) && /Color del día #/.test(document.getElementById('result-title').textContent)"), 'the result says the day and its total of 300');
+ok(await ev("!!document.querySelector('#fin-salidas a[href$=\"labs/\"]')"), 'the result goes back to the lab (C-19)');
+ok(await ev("!!document.querySelector('#screen-result .rk-ranking')"), 'the result ends with the daily ranking');
+await b.shot('result-daily');
+failures += await checkResult(b, 'hue');
+
+// Practice: a mistake, its hint in words, a retry that does not count, and the recipe that ends the colour
+await click('#btn-again'); await sleep(700);
+ok(/cuenta el primer intento/.test(await ev("document.getElementById('t-sub').textContent")), 'practice counts the first try');
+await ev(`${G}.pourRecipe((a => a.indexOf(Math.max(...a)))(${G}.state().target.amounts), 0.5); 1`);
+ok(await mix(`!!document.querySelector('#screen-result.active #btn-retry')`), 'a practice colour ends on its result');
+await sleep(2600);
+const hint = await ev("document.querySelector('#screen-result .hu-tip').textContent");
+ok(hint && !/\d/.test(hint), `the hint names no number («${hint}»)`);
+await b.shot('result-practice');
+failures += await checkResult(b, 'hue');
+await click('#btn-retry'); await sleep(600);
+ok(/Reintento/.test(await ev("document.getElementById('t-sub').textContent")), 'a retry says it does not count');
+await ev(`${G}.pourRecipe(); 1`);
+await mix(`!!document.querySelector('#screen-result.active #btn-retry')`); await sleep(2400);
+ok(/no cuenta/.test(await ev("document.getElementById('result-how').textContent")), 'its result says so too');
+await ev("document.getElementById('recipe-detail').open = true; 1"); await sleep(300);
+ok(!await ev("!!document.getElementById('btn-retry')"), 'seeing the recipe ends the colour: no retry');
+
+// Back on the cover, today's daily is played: its mode shows the day's result
+await ev(`${G}.toIntro(); 1`); await sleep(400);
+ok(await ev("/Ver el de hoy/.test(document.querySelector('.mode[data-mode=daily]').textContent)"), 'the cover now offers to see today\'s');
+ok(!b.errors.length, 'no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
+b.close();
+process.exit(failures ? 1 : 0);

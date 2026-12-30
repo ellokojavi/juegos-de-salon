@@ -770,6 +770,7 @@ These documents are being moved to English (D-316); the ones with a Spanish titl
 - [Especificación: Cuarto Rey](docs/games/fourth-king.md)
 - [Diseño: Generala](docs/games/generala.md)
 - [Diseño: El Ahorcado](docs/games/hangman.md)
+- [🎨 Matiz (Hue · Matiz) (lab, in Juegos en prueba)](docs/games/hue.md)
 - [Diseño: Julepe](docs/games/julep.md)
 - [🏮 Lanterns · Faroles (lab, in Juegos en prueba)](docs/games/lanterns.md)
 - [Diseño: Dudo](docs/games/liars-dice.md)
