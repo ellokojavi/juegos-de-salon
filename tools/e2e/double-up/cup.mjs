@@ -45,7 +45,15 @@ for (const [w, h] of [[390, 844], [320, 568]]) {
   ok(await ev(`${F}.__doubleUp.state().moves > 0`), `${w}: a finger moves the tiles`);
   await b.shot(`${w}-02-play`);
   // The 🔊 in sight is the cup's: it silences the framed game too (it kept sounding, 2026-12-25)
-  const inner = () => ev(`(async () => { const w = ${F}, s = w.document.createElement('script'); s.type = 'module'; s.textContent = "import('/assets/js/sound.js').then(m => { window.__muted = m.isMuted(); })"; w.document.head.append(s); await new Promise(r => setTimeout(r, 400)); return w.__muted; })()`);
+  // Asked inside the frame, where the game's own copy of sound.js lives, through Chrome's protocol: a script written
+  // into the page to ask it is what the site's Content Security Policy refuses
+  const inner = async () => {
+    const find = n => n.contentDocument || (n.children || []).map(find).find(Boolean);
+    const { result: { root } } = await b.send('DOM.getDocument', { depth: -1, pierce: true });
+    const { result: { object } } = await b.send('DOM.resolveNode', { backendNodeId: find(root).backendNodeId });
+    const r = await b.send('Runtime.callFunctionOn', { objectId: object.objectId, awaitPromise: true, returnByValue: true, functionDeclaration: "async function () { return (await import('/assets/js/sound.js')).isMuted(); }" });
+    return r.result?.result?.value;
+  };
   const was = await inner();
   await ev(`document.querySelector('.topbar .sound-toggle').click(); 1`);
   ok(was === false && await inner() === true, `${w}: the cup's 🔊 mutes the framed game`);

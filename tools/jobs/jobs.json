@@ -100,6 +100,16 @@
       ]
     },
     {
+      "id": "site-check",
+      "where": "github",
+      "workflow": "site-check.yml",
+      "cron": "13 12 * * 3",
+      "what": "Every Wednesday: looks at the site as a stranger's scanner would (redirects, certificate, exposed files, the private parts of the database, DNS and email records) with no key, and keeps one issue open while something is worse than decided.",
+      "decisions": [
+        "D-627"
+      ]
+    },
+    {
       "id": "traction",
       "where": "github",
       "workflow": "traction.yml",
