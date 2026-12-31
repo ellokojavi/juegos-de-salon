@@ -41,11 +41,11 @@ jobs:
       tree: ${{ steps.list.outputs.tree }}
       since: ${{ steps.list.outputs.since }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           # The merge's first parent, for the diff a narrowed run on main tests (D-496)
           fetch-depth: 2
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
       # In a PR that touches nothing of the browser (documentation, marketing, the agents, the
@@ -91,9 +91,9 @@ jobs:
         group: ${{ fromJson(needs.list.outputs.groups) }}
     name: ${{ matrix.group.name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
 
@@ -116,7 +116,7 @@ jobs:
 
       # The tests' own Realtime Database (D-631): the pages never download from production, which
       # bills per GB past 10 a month (D-512). The jar is kept between runs; db.mjs checks its SHA-256.
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/juegos-de-salon/firebase-database-emulator-v4.11.2.jar
           key: firebase-database-emulator-4.11.2
@@ -136,7 +136,7 @@ jobs:
       # The screenshots of what failed or passed on the second attempt, each script in its folder
       # (ci.mjs deletes those of what passed on the first), to look at them without repeating the run
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: screenshots-g${{ strategy.job-index }}
           path: ${{ runner.temp }}/e2e
@@ -152,11 +152,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           # The test merge's first parent is main: the base the launch is measured against
           fetch-depth: 2
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
       - id: ids
@@ -199,7 +199,7 @@ jobs:
       # an incremental run (D-392) or a narrowed one on main (D-496): it tested only part of it, so
       # it cannot vouch for the whole tree
       - if: needs.e2e.result == 'success' && needs.list.outputs.since == ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: e2e-tree-${{ needs.list.outputs.tree }}
           path: ${{ runner.temp }}/mark
@@ -207,7 +207,7 @@ jobs:
       # The mark of the PR's commit that passed, with or without scripts: the next push to the PR
       # tests only what changed since it (tools/e2e/since-passed.mjs, D-392)
       - if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: e2e-head-${{ github.event.pull_request.head.sha }}
           path: ${{ runner.temp }}/mark
@@ -219,10 +219,10 @@ jobs:
       # on forks (their token can't comment), and a failure here never turns the check red.
       - if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         continue-on-error: true
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         continue-on-error: true
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
       - if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository

@@ -39,7 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           # The PR's branch itself (not the test merge), so the commit goes on it
           ref: ${{ github.head_ref || github.ref_name }}
@@ -60,7 +60,7 @@ jobs:
           echo "parts=$parts" >> "$GITHUB_OUTPUT"
           echo "References the PR changes: ${parts:-none}"
       - if: steps.parts.outputs.parts != ''
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
       - if: steps.parts.outputs.parts != ''
@@ -93,7 +93,7 @@ jobs:
           if [ -z "$(ls "$RUNNER_TEMP/refs")" ]; then echo "The references already match the runner."; else ls "$RUNNER_TEMP/refs"; echo "any=true" >> "$GITHUB_OUTPUT"; fi
       # visual-refs-commit.yml picks it up when this run ends
       - if: steps.changed.outputs.any == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: visual-refs
           path: ${{ runner.temp }}/refs

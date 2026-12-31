@@ -100,6 +100,16 @@
       ]
     },
     {
+      "id": "codeql",
+      "where": "github",
+      "workflow": "codeql.yml",
+      "cron": "23 11 * * 2",
+      "what": "Every Tuesday: CodeQL reads the site's JavaScript, the Python tools and the workflows on main for security mistakes; what it finds is in the repository's Security tab, seen by the owner and collaborators only.",
+      "decisions": [
+        "D-568"
+      ]
+    },
+    {
       "id": "traction",
       "where": "github",
       "workflow": "traction.yml",
