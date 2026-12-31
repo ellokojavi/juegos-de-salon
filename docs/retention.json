@@ -36,6 +36,12 @@
       "pct": 59.2,
       "players": 23,
       "verdict": "within-noise"
+    },
+    {
+      "week": "2026-12-20",
+      "pct": 63.9,
+      "players": 24,
+      "verdict": "within-noise"
     }
   ],
   "proposals": [
