@@ -10029,6 +10029,19 @@
         "stat": "9 file(s) +106 −9: changelog/cup-card-place.md, public/assets/js/cup-today.js, public/cup/history.js, public/index.html, public/labs/index.html, …"
       },
       "flaky": false
+    },
+    {
+      "run": 53056047107,
+      "check": "end-to-end",
+      "pr": 2529,
+      "branch": "pin-guard",
+      "commit": "0764ffd01af058f6667256e8c7259c58338dd547",
+      "test": "profile/page.mjs",
+      "error": "✗ 320: the current PIN changes the PIN",
+      "signature": "aa8880624d",
+      "date": "2026-12-31T23:56:07.295Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
