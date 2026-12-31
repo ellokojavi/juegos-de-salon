@@ -141,3 +141,21 @@ assert.match(plan(event(settled, lateYes)).warnings[0], /already answered/);
   assert.deepEqual(checksMissing([{ name: 'tests' }, { name: 'end-to-end' }]), []);
   assert.deepEqual(checksMissing(), ['tests', 'end-to-end']);
 }
+
+// The merge is of the commit the owner said Yes to, even if the PR moves while the checks run
+{
+  const { readFileSync } = await import('node:fs');
+  const { approvedSha, headVerdict } = await import('./approve.mjs');
+  const a = 'a'.repeat(40), b = 'b'.repeat(40);
+  const yes = [{ type: 'approve-pr', pr: 7, sha: a }, { type: 'merge', pr: 7 }];
+  assert.equal(approvedSha(yes, 7), a);
+  assert.equal(approvedSha(yes, 8), null, 'another PR of the same decision');
+  assert.equal(approvedSha([{ type: 'merge', pr: 7 }], 7), null, 'a decision that names no commit');
+  assert.equal(headVerdict({ approved: a, head: a }), 'go');
+  assert.equal(headVerdict({ approved: null, head: b }), 'go');
+  assert.equal(headVerdict({ approved: a, head: b, status: 'failure' }), 'ask');
+  assert.equal(headVerdict({ approved: a, head: b, status: null }), 'ask');
+  assert.equal(headVerdict({ approved: a, head: b, status: 'success' }), 'carried');
+  const code = readFileSync(new URL('./approve.mjs', import.meta.url), 'utf8');
+  for (const [call] of code.matchAll(/gh\('pr', 'merge'[^;]*;/g)) assert.match(call, /'--match-head-commit', headRefOid/, call);
+}

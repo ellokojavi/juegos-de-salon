@@ -283,6 +283,8 @@ async function ci() {
   try { gh('label', 'create', LABEL, '-R', repo, '--color', 'B60205', '--description', 'Red lane: needs the owner\'s approval (docs/LANES.md)'); } catch { /* exists */ }
   gh('pr', 'edit', String(n), '-R', repo, '--add-label', LABEL);
   status('failure', 'red lane: waiting for the owner tick');
+  // Auto-merge left on by an earlier commit's Yes (a PR behind main joins the queue) does not count for this one
+  try { gh('pr', 'merge', String(n), '-R', repo, '--disable-auto'); } catch { /* it was not on */ }
   // The decision rides in the PR's own description (docs/LANES.md): one place, replaced on every push
   const { decisionsBody } = await import('./processes.mjs');
   const body = JSON.parse(gh('api', `repos/${repo}/issues/${n}`)).body || '';

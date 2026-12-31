@@ -480,7 +480,8 @@ node tools/e2e/visual.mjs /tmp/visual --update          # approve: rewrite the r
     --part <game>` on your machine and commit the PNG with the change (that is the approval, seen in the
     diff), then push once as always. The **Visual references** workflow
     (`.github/workflows/visual-refs.yml`) sees the PR change `visual/ref/<game>-intro.png`, remakes
-    exactly those PNGs on the runner and commits them to the branch ("Visual references from the
+    exactly those PNGs on the runner, and **Visual references commit** (`visual-refs-commit.yml`, main's
+    code, which checks each PNG) commits them to the branch ("Visual references from the
     runner"). Its push starts the checks again (`MERGE_QUEUE_TOKEN`), so the run of your push is
     cancelled instead of failing on the Mac's pixels: no red round trip, no artifact to download, no
     second push of yours. Before pushing anything else to that branch, `git pull --ff-only`.
