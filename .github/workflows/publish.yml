@@ -104,6 +104,7 @@ jobs:
     # With the tests green and the end-to-end run green, or skipped because it was already tested
     if: ${{ !cancelled() && needs.tests.result == 'success' && (needs.e2e.result == 'success' || (needs.e2e.result == 'skipped' && needs.already-tested.outputs.tested == 'true')) }}
     runs-on: ubuntu-latest
+    environment: production   # its secrets are only for main (docs/MERGING.md)
     timeout-minutes: 5
     concurrency:
       group: firebase-rules
@@ -256,6 +257,7 @@ jobs:
     needs: [tests, already-tested, e2e, rules, publish]
     if: ${{ always() && github.event_name == 'push' }}
     runs-on: ubuntu-latest
+    environment: production   # its secrets are only for main (docs/MERGING.md)
     timeout-minutes: 5
     permissions:
       contents: read

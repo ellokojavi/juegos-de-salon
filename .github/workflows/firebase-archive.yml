@@ -33,6 +33,7 @@ concurrency:
 jobs:
   archive:
     runs-on: ubuntu-latest
+    environment: production   # its secrets are only for main (docs/MERGING.md)
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

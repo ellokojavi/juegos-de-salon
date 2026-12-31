@@ -33,6 +33,7 @@ jobs:
   step:
     if: vars.MERGE_QUEUE != 'off'
     runs-on: ubuntu-latest
+    environment: production   # its secrets are only for main (docs/MERGING.md)
     timeout-minutes: 10
     steps:
       - id: token
