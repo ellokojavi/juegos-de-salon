@@ -30,6 +30,7 @@ concurrency:
 jobs:
   prune:
     runs-on: ubuntu-latest
+    environment: production   # its secrets are only for main (docs/MERGING.md)
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4

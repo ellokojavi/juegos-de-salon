@@ -50,6 +50,17 @@ for (const page of pages) {
   else if (!noScreen.has(page) && (seen.hidden || seen.text < 20)) bad(`/${page} is blank (${seen.text} characters of text${seen.hidden ? ', hidden' : ''})`);
   else ok++;
 }
+// As a phone's browser: there Firebase's sign-in code may ask for more than on a computer (player-auth.js)
+await b.send('Emulation.setUserAgentOverride', { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1' });
+for (const page of ['cup/', 'hangman/']) {
+  const before = b.errors.length;
+  await b.go(`${SITE}/${page}`, 1500);
+  await b.evaluate(`import(new URL('../assets/js/jugador.js', location.href).href).then(m => m.jugador()).then(J => J.almacen.listo?.()).then(() => 1, () => 0)`);
+  await sleep(1500);
+  const asked = await b.evaluate(`performance.getEntriesByType('resource').map(r => r.name).filter(u => /apis\\.google\\.com/.test(u)).length`);
+  const errors = b.errors.slice(before);
+  if (asked || errors.length) bad(`/${page} on a phone: ${asked ? "it asks for Google's sign-in script" : errors[0].slice(0, 200)}`);
+}
 await sleep(100);
 b.close?.();
 console.log(`${ok === pages.length ? '✓' : '✗'} smoke: ${ok} of ${pages.length} pages open with something on screen and no error`);

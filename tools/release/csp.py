@@ -34,7 +34,8 @@ BASE = {
     'frame-src': ["'self'", *DB[:1], 'https://www.youtube-nocookie.com'],
     'worker-src': ["'self'"],
     'object-src': ["'none'"],
-    'base-uri': ["'none'"],
+    # not 'none': the testers' screenshot (vendor/modern-screenshot.mjs) resolves its styles' addresses with a <base>
+    'base-uri': ["'self'"],
     'form-action': ["'self'"],
 }
 
@@ -86,6 +87,7 @@ def policy(page, scripts, tests=False):
     if tests:
         rules['connect-src'] += TESTS
         rules['script-src'] += TESTS[:1]
+        rules['frame-src'] += ['https://127.0.0.1:9000']
     rules['script-src'] += list(dict.fromkeys(sha(s) for s in scripts))
     return '; '.join(f'{k} {" ".join(v)}' for k, v in rules.items())
 

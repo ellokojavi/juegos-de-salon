@@ -13,6 +13,7 @@ the pages of `public/` in git carry no version, so two open PRs no longer collid
   social card images (og:image, twitter:image), so a change of drawing does not get stuck in
   WhatsApp's cache (D-72).
 - Writes `<meta name="release" content="KEY">` and puts the version number in the menu footer.
+- Writes `/.well-known/security.txt` from `tools/release/security.txt`, expiring eleven months from now, so it never lapses.
 - Writes each page's Content Security Policy, last, over the finished page (csp.py).
 - Writes `<meta name="release-what" content="#N Title">`: the PR that made this release, read from the
   merge commit (`Merge pull request #N from …` and the PR's title below it), so a tester sees in the
@@ -31,7 +32,7 @@ Usage:
   python3 tools/release/set-version.py --site _site [--commit <sha>]   stamps that copy
   python3 tools/release/set-version.py --version                       prints X.Y.Z
 """
-import re, sys, json, html as htmlmod, hashlib, pathlib, subprocess
+import datetime, re, sys, json, html as htmlmod, hashlib, pathlib, subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools/release'))
@@ -143,6 +144,17 @@ def stamp(site, number, key, about=''):
     print(f'{site}: {pages} pages with an import map of {len(mods)} modules hashed by content · version {number} · release {key}')
 
 
+def security_txt(site, today=None):
+    """Writes `/.well-known/security.txt` (RFC 9116) from its template, with an Expires 335 days ahead:
+    the RFC asks for under a year, and a lapsed file is to be ignored."""
+    until = (today or datetime.datetime.now(datetime.timezone.utc).date()) + datetime.timedelta(days=335)
+    text = (ROOT / 'tools/release/security.txt').read_text()
+    if text.count('{expires}') != 1:
+        sys.exit('tools/release/security.txt needs {expires} exactly once')
+    (site / '.well-known').mkdir(exist_ok=True)
+    (site / '.well-known' / 'security.txt').write_text(text.replace('{expires}', f'{until.isoformat()}T00:00:00Z'))
+
+
 def main(args):
     if args == ['--version']:
         print(version())
@@ -159,6 +171,7 @@ def main(args):
         subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     number = version()
     stamp(site, number, f'{number}-{commit[:7]}' if commit else number, commit_what(commit))
+    security_txt(site)
     print(f'{site}: {csp.protect(site)} pages with their Content Security Policy')
 
 
