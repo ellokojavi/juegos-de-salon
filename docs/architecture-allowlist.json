@@ -8,40 +8,10 @@
       "why": "debt before #1249 step 5"
     },
     {
-      "file": "public/assets/js/jugador-firebase.js",
-      "rule": "external",
-      "what": "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js",
-      "why": "the Firebase SDK from its CDN (no npm, no build): debt before #1249 step 5"
-    },
-    {
-      "file": "public/assets/js/jugador-firebase.js",
-      "rule": "external",
-      "what": "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js",
-      "why": "the Firebase SDK from its CDN (no npm, no build): debt before #1249 step 5"
-    },
-    {
-      "file": "public/assets/js/jugador-firebase.js",
-      "rule": "external",
-      "what": "https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js",
-      "why": "the Firebase SDK from its CDN (no npm, no build): debt before #1249 step 5"
-    },
-    {
       "file": "public/assets/js/labs-idioma.js",
       "rule": "import",
       "what": "../../cup/reportes.js",
       "why": "debt before #1249 step 5"
-    },
-    {
-      "file": "public/assets/js/transport/firebase.js",
-      "rule": "external",
-      "what": "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js",
-      "why": "the Firebase SDK from its CDN (no npm, no build): debt before #1249 step 5"
-    },
-    {
-      "file": "public/assets/js/transport/firebase.js",
-      "rule": "external",
-      "what": "https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js",
-      "why": "the Firebase SDK from its CDN (no npm, no build): debt before #1249 step 5"
     },
     {
       "file": "public/assets/js/uno-al-dia-ui.js",
@@ -216,24 +186,6 @@
       "rule": "import",
       "what": "../number/ui.js",
       "why": "debt before #1249 step 5"
-    },
-    {
-      "file": "public/cup/store-firebase.js",
-      "rule": "external",
-      "what": "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js",
-      "why": "the Firebase SDK from its CDN (no npm, no build): debt before #1249 step 5"
-    },
-    {
-      "file": "public/cup/store-firebase.js",
-      "rule": "external",
-      "what": "https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js",
-      "why": "the Firebase SDK from its CDN (no npm, no build): debt before #1249 step 5"
-    },
-    {
-      "file": "public/cup/store-firebase.js",
-      "rule": "external",
-      "what": "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js",
-      "why": "the Firebase SDK from its CDN (no npm, no build): debt before #1249 step 5"
     },
     {
       "file": "public/cup/store-local.js",

@@ -11,13 +11,13 @@
  * Nada de acá escribe en la base. Las reglas solo dejan leer al UID del dueño; si la
  * cuenta que entra no es esa, la página lo dice y muestra el UID para ponerlo en las reglas.
  */
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js';
+import { initializeApp } from '../assets/js/vendor/firebase/firebase-app.js';
 import {
   getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut,
-} from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js';
+} from '../assets/js/vendor/firebase/firebase-auth.js';
 import {
   getDatabase, ref, onValue, get, query, orderByChild, orderByKey, startAt, equalTo, set,
-} from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js';
+} from '../assets/js/vendor/firebase/firebase-database.js';
 import { firebaseConfig } from '../assets/js/firebase-config.js';
 import { watchRooms, shallowCodes } from './rooms-watch.js';
 import { ALL_GAMES, GAMES, SUELTOS, gameById, gameLabel as etiquetaRegistro, isTorneo, MODES, MODE_IDS, ROOM_MODE, modeIcon, isIndividualMode } from '../assets/js/games.js';
