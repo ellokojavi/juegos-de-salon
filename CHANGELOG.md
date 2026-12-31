@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.88.4 — 2026-12-30
+- **Labs: 🛞 Derrape's pit crew and flag marshal on the new crowd's bodies** (`drift-pit-crew`): racing suits, helmets, a tyre, wheel guns and the lollipop in hand, the garage's people at work, and a chequered flag of cloth that flies.
+- **🛞 Derrape: the crowd no longer has a haze of light round it at night.**
+- A game's doc can no longer call a feature «lab» once everyone has it: `flag-gates.mjs sync` rewrites the doc, and `flag-gates.test.mjs` fails on it.
+
+## 1.88.3 — 2026-12-30
+- **Labs: 🎨 Matiz's cover palette no longer shows a thin white arc** up on its left edge: the glint read as a stray piece of the circle. The edge keeps only its soft shade.
+
+## 1.88.2 — 2026-12-30
+- **Labs: 🎨 Matiz's cover palette meets its ring cleanly.** The paint now reaches the neon ring and meets it in a soft shade, with no pale band and no white specks along the edge while it stirs; it is drawn sharper too. The same fix keeps the bowl's paint whole at its edge while the paddle stirs.
+
+## 1.88.1 — 2026-12-30
+- **La Copa's and Uno al día's boxes on the home page are laid out the same** (in the lab, flag `cup-card-place`): your place at the left and, at its right, a figure over what it is («9h» over «para el día 3», «3149» over «pts · 🔥 74»), in the same columns, sizes and height in both cards, at every width and with bigger text.
+- Uno al día's played box reads its place, points and streak apart to a screen reader, not as one number.
+
+## 1.88.0 — 2026-12-30
+- **Labs: 🎨 Matiz pours from a machine.** The five droppers now hang on a ring above the bowl that turns the paint you press to the front and pours from there, quick to follow a change of colour; two quick taps drop one of each, in order. The bowl's gauge is gone: it only says when it is full. The colour's name now sits above the swatches, and the streak says what it counts: the chip reads «🔥 Racha 2» and explains itself on a tap, each colour says what it needs to keep the streak, and the result says it whole.
+
+## 1.87.2 — 2026-12-30
+- **La Copa's home card shows your place** (in the lab, flag `cup-card-place`): beside the time left until the next day, «#3», in One a Day's figure and gradient. It shows at once from what this phone kept and is then read again from the cup, since the others go on playing; it fits at every width and with bigger text.
+- `assets/js/cup-lines.js` holds the hidden-frame read of a cup's table that the profile had to itself, now shared with the home page.
+- `undefined-calls.test.mjs`: a function a site file calls but never declares or imports now fails the unit tests (moving that read left the profile without its import, which only the browser tests saw).
+
+## 1.87.1 — 2026-12-30
+- **La Copa's invitation keeps the player count together**: «1 jugador inscrito» no longer breaks with the number alone at the end of a line (U-10).
+
 ## 1.87.0 — 2026-12-30
 - **Labs: 🎨 Matiz, a new game.** Mix five paints that behave like real paint (blue and yellow make green, a drop of black goes a long way) until you match a colour, scored from 1 to 100 by how close the eye finds it. **Color del día** is three colours, the same for everyone, one mix each, with its own ranking; **Práctica** is endless colours, where only the first try keeps the streak. After each mix a colour compass shows which way you were off, and a hint says which paint, roughly how much, in words. The paint pours from droppers, a paddle marbles it, and the mix flies to its swatch. Inspired by PaintSwirl, credited on its cover.
 
