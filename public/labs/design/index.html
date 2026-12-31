@@ -192,7 +192,7 @@
             <div class="chat-msg grouped"><span class="txt">Yo no 🙈</span></div>
             <div class="chat-msg mine"><span class="who">Javi</span><span class="txt">Empiezo yo</span></div>
           </div>
-          <form class="chat-form" onsubmit="return false"><input type="text" placeholder="Escribe…" aria-label="Mensaje"><button class="chat-send" type="submit" aria-label="Enviar">➤</button></form>
+          <form class="chat-form" data-demo><input type="text" placeholder="Escribe…" aria-label="Mensaje"><button class="chat-send" type="submit" aria-label="Enviar">➤</button></form>
         </div></div></div></div>
 
         <h3 class="ds-rotulo">Juego al azar</h3>
@@ -225,6 +225,7 @@
   </div>
 
   <script type="module">
+    for (const f of document.querySelectorAll('form[data-demo]')) f.addEventListener('submit', e => e.preventDefault());
     // The tokens, read from base.css itself: a new one shows up here without touching this page.
     const css = await (await fetch('../../assets/css/base.css')).text();
     const root = css.match(/:root\s*\{([\s\S]*?)\n\}/)[1].replace(/\/\*[\s\S]*?\*\//g, '');

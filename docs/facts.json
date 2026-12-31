@@ -1828,6 +1828,7 @@
     "public/labs/lanterns/scene.js",
     "public/labs/launched.js",
     "public/labs/marquee/marquee.js",
+    "public/labs/marquee/splash-bridge.js",
     "public/labs/memory/engine.js",
     "public/labs/memory/game.js",
     "public/labs/memory/rules.js",

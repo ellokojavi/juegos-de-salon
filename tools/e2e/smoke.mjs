@@ -25,6 +25,18 @@ const noScreen = new Set(pages.filter(p => /<meta name="screen" content="none">/
 
 const b = await launch({ dir: `${OUT}/p`, out: OUT });
 let ok = 0;
+// Served with its Content Security Policy (GitHub does, tools/release/csp.py), the policy does its job: a script
+// that got into the page as text is refused, inline or in an attribute. Without it here, there is nothing to check
+await b.go(`${SITE}/privacy/`, 1500);
+if (await b.evaluate(`!!document.querySelector('meta[http-equiv="Content-Security-Policy"]')`)) {
+  await b.evaluate(`(() => { window.__got = 0; const s = document.createElement('script'); s.textContent = 'window.__got = 1'; document.body.append(s);
+    const d = document.createElement('div'); d.innerHTML = '<img src="data:," onerror="window.__got = 2">'; document.body.append(d); return 1 })()`);
+  await sleep(500);
+  const got = await b.evaluate('window.__got');
+  if (got || b.errors.length < 2) bad(`the Content Security Policy let an injected script run (${got}, ${b.errors.length} refusals)`);
+  else console.log('✓ an injected script is refused by the Content Security Policy');
+  b.errors.length = 0;
+} else if (process.env.CI) bad('GitHub serves the site without its Content Security Policy (e2e.yml, Serve the site)');
 for (const page of pages) {
   const before = b.errors.length;
   await b.go(`${SITE}/${page ? `${page}/` : ''}`, 1500);
