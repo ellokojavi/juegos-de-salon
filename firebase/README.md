@@ -17,6 +17,7 @@ purpose: it would pause the database mid-game. To go back to Spark, unlink billi
 - **Realtime Database:** `https://juegos-de-salon-default-rtdb.firebaseio.com` (us-central1).
 - **Security rules:** [database.rules.json](database.rules.json). They are the copy of what is published in the console; if they change, they have to be published again in *Realtime Database → Rules*.
 - **Web app:** `juegos-de-salon-web`. Its public config is in `public/assets/js/firebase-config.js`.
+  The web SDK is the site's own copy in `public/assets/js/vendor/firebase/` (refreshed with `node tools/release/vendor-firebase.mjs`), not loaded from gstatic.
 - Google Analytics and Gemini were left off (not needed).
 
 ## Publishing the rules
