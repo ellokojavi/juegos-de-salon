@@ -230,14 +230,28 @@ export const REQUIRED_CHECKS = ['tests', 'end-to-end'];
 /** Which required checks the PR does not have yet, from `gh pr checks --json name`. */
 export const checksMissing = (checks = []) => REQUIRED_CHECKS.filter(n => !checks.some(c => c?.name === n));
 
+/** The commit the owner said Yes to for PR `pr`, from the option's own `approve-pr`, or null when it names none. */
+export const approvedSha = (actions = [], pr) => actions.map(normalizeAction).find(a => a?.type === 'approve-pr' && a.pr === pr)?.sha ?? null;
+
+/**
+ * What a merge does when the PR's head may have moved while it waited for the checks: `go` when it is
+ * still the approved commit (or the option names none); `carried` when the lane job left the new one green
+ * (the Yes carried, D-575, D-596, or no 🔴 file is left); `wait` while the lane job has not said; else
+ * `ask`: the new commit needs its own Yes.
+ */
+export const headVerdict = ({ approved = null, head, status = null }) => (!approved || approved === head ? 'go' : status === 'success' ? 'carried' : status === null || status === 'pending' ? 'wait' : 'ask');
+
 const gh = (...args) => execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 45 * 60 * 1000 });
+
+/** The state of `owner-approval` on a commit (the newest one counts), or null. */
+const approvalOn = (sha, repo) => JSON.parse(gh('api', `repos/${repo}/commits/${sha}/statuses`)).find(s => s.context === APPROVAL)?.state ?? null;
 
 /**
  * One action, with the workflow token. A merge made with that token does not wake publish.yml
  * (GitHub does not chain workflows with it), so `merge` runs it by hand afterwards; publish.yml
  * already runs the end-to-end tests before publishing (D-302).
  */
-function perform(action, repo) {
+function perform(action, repo, approved = null) {
   const a = normalizeAction(action);
   const R = ['-R', repo];
   switch (a.type) {
@@ -257,19 +271,32 @@ function perform(action, repo) {
       // No --delete-branch: GitHub deletes the branch (the repo has it enabled) and so retargets
       // the PRs stacked on it to main. Deleted by hand, GitHub closes them (it happened to #303).
       // A conflict with main is reported as such: it used to say "Command failed" without the cause (#331).
-      const { mergeable, mergeStateStatus, isDraft } = JSON.parse(gh('pr', 'view', String(a.pr), ...R, '--json', 'mergeable,mergeStateStatus,isDraft'));
+      const look = () => {
+        const pr = JSON.parse(gh('pr', 'view', String(a.pr), ...R, '--json', 'mergeable,mergeStateStatus,isDraft,headRefOid'));
+        return { ...pr, verdict: headVerdict({ approved, head: pr.headRefOid, status: approved && approved !== pr.headRefOid ? approvalOn(pr.headRefOid, repo) : null }) };
+      };
+      let now = look();
+      for (let i = 0; i < 20 && now.verdict === 'wait'; i++) { execFileSync('sleep', ['30']); now = look(); }
+      const { mergeable, mergeStateStatus, isDraft, headRefOid, verdict } = now;
+      if (verdict === 'ask' || verdict === 'wait') throw new Error(`#${a.pr} changed after the Yes (${approved.slice(0, 7)} → ${headRefOid.slice(0, 7)}): not merged, its lane job asks again`);
       if (mergeable === 'CONFLICTING') throw new Error(`#${a.pr} conflicts with main: it needs updating`);
       // The owner's Yes means it is ready: GitHub neither merges a draft nor turns auto-merge on for
       // one, and the tick used to fail on that (#1750, #1773)
       if (readiesFirst({ isDraft })) gh('pr', 'ready', String(a.pr), ...R);
+      // A commit the Yes carried to has its own checks still running: auto-merge waits for them. This run
+      // turns it on because the lane job's token cannot
+      if (verdict === 'carried') {
+        gh('pr', 'merge', String(a.pr), ...R, '--auto', '--merge', '--match-head-commit', headRefOid);
+        return `#${a.pr} moved on to ${headRefOid.slice(0, 7)} and the Yes carried to it: it merges when its checks pass`;
+      }
       // main requires branches up to date (D-586): a PR behind main joins the merge queue, which
       // updates it, and auto-merge merges it once its checks pass on main + PR; the queue's next
       // step starts the Publish run a merge by this token does not wake.
       if (mergeStateStatus === 'BEHIND') {
-        gh('pr', 'merge', String(a.pr), ...R, '--auto', '--merge');
+        gh('pr', 'merge', String(a.pr), ...R, '--auto', '--merge', '--match-head-commit', headRefOid);
         return `#${a.pr} is behind main: it joined the merge queue and merges when its checks pass on main`;
       }
-      gh('pr', 'merge', String(a.pr), ...R, '--merge');
+      gh('pr', 'merge', String(a.pr), ...R, '--merge', '--match-head-commit', headRefOid);
       // publish.yml runs the tests and the end-to-end suite before publishing (D-302): that is enough
       gh('workflow', 'run', 'publish.yml', ...R, '--ref', 'main');
       return `#${a.pr} merged; the site is being published`;
@@ -332,7 +359,7 @@ function main() {
     const done = [];
     let result, ok = true;
     try {
-      for (const a of actions) done.push(perform(a, repo));
+      for (const a of actions) done.push(perform(a, repo, approvedSha(actions, normalizeAction(a).pr)));
       result = `✅ ${done.join('; ')}`;
     } catch (e) {
       failed = true; ok = false;
