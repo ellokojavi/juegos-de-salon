@@ -187,7 +187,7 @@ or any other here), launch it and report what it found; do not ask the owner fir
   answers teach it. What was discarded is not proposed again as new.
 - **Dead code** (D-656): `node tools/agents/dead-code.mjs` lists the exports of `public/` that nothing names outside their
   own declaration and the files nothing loads; `dead-code.test.mjs` fails on a new one. Used only by a test is fine; La
-  Bodega's games and `assets/vendor/` are left out. What stays on purpose is in `docs/dead-code-debt.json` with its reason.
+  Bodega's games and `assets/js/vendor/` are left out. What stays on purpose is in `docs/dead-code-debt.json` with its reason.
 - **Page weight** (D-656): `node tools/agents/page-weight.mjs [page]` measures what each player page downloads before it can be
   used (HTML, stylesheets, static imports, gzipped); `page-weight.test.mjs` fails over the budget in `docs/page-weight.json`
   plus its allowance and names the files that grew. `record <page…|over> "why"` raises a budget on purpose, `sync` brings it down.

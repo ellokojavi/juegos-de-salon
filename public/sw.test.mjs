@@ -37,7 +37,6 @@ function worker({ site, seed = [] }) {
     if (!net.up) throw new TypeError('offline');
     const path = url.slice(ORIGIN.length);
     if (path.startsWith('/precache.json')) return new Response(JSON.stringify(site.list));
-    if (url.startsWith('https://www.gstatic.com/')) return new Response('sdk');
     const body = site.files[path] ?? (path.includes('?h=') ? null : site.files[path.split('?')[0]]);   // a server ignores a page's query
     return body != null ? new Response(body) : new Response('', { status: 404 });
   };
@@ -109,12 +108,8 @@ assert.equal(await w.get('/cup/', 'navigate'), 'REDIRECT https://juegosdesalon.c
 // Offline, a module whose exact version is not stored: another stored version of it, not a failure
 assert.equal(await w.get('/assets/js/ui.js?h=bbbb2222'), 'ui', 'a different ?h= of a stored file, when the network is out');
 
-// Firebase's own traffic is never touched; the SDK is kept once loaded
+// Firebase's own traffic is never touched (its SDK is a file of the site, like any other)
 assert.equal(await w.get('https://juegos-de-salon-default-rtdb.firebaseio.com/x.json'), 'UNTOUCHED');
-w.net.up = true;
-assert.equal(await w.get('https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js'), 'sdk');
-w.net.up = false;
-assert.equal(await w.get('https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js'), 'sdk', 'the SDK offline, once loaded');
 
 // A new release replaces the old one
 w.net.up = true;
