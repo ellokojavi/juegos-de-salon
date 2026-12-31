@@ -1,0 +1,8 @@
+{
+  "version": "12.18.0",
+  "sha256": {
+    "firebase-app.js": "7157c9f825045b51aaf4bc23e69fbc5ce90786d2b20983b36c620f30e2193cc3",
+    "firebase-auth.js": "3700854f0f6f87ea2da1aa932a630055b8b90fb072050965bcc0306def5fb2bc",
+    "firebase-database.js": "e44f48f7ef43053bec6fd8bec3848d585c78994ea2b9b7265063346de936ea8f"
+  }
+}

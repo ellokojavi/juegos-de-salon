@@ -4,10 +4,10 @@
  * Los mensajes son append-only en rooms/<CODE>/messages; cada cliente reconstruye el estado leyéndolos en orden.
  * Reglas de seguridad: firebase/database.rules.json.
  */
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js';
+import { initializeApp } from '../vendor/firebase/firebase-app.js';
 import {
   getDatabase, ref, get, set, update, push, onChildAdded, onValue, onDisconnect, runTransaction, serverTimestamp, increment,
-} from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js';
+} from '../vendor/firebase/firebase-database.js';
 import { firebaseConfig } from '../firebase-config.js';
 import { IDLE_TTL, ROOM_TTL, dayOf, noteRoom, roomCreation } from './cleanup.js';
 import { message, quiet } from './best-effort.js';
