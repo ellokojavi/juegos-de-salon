@@ -93,7 +93,7 @@ export function bloqueJugador({ abierto = false, destacado = false, compacto = f
         if (!esPin(actual.value) || !esPin(pin.value)) { aviso.textContent = T.errPin; return; }
         cambiar.disabled = true;
         const no = await pinRefused(pin.value);
-        if (no) { aviso.textContent = no; cambiar.disabled = false; return; }
+        if (no) { aviso.textContent = no; cambiar.disabled = false; pin.select(); return; }
         try { await (await jugador()).cambiarPin(actual.value, pin.value); actual.value = ''; pin.value = ''; aviso.className = 'rk-ok'; aviso.textContent = T.pinChanged; }
         catch (e) { aviso.textContent = errorDe(e); }
         cambiar.disabled = false;
@@ -118,11 +118,13 @@ export function bloqueJugador({ abierto = false, destacado = false, compacto = f
     const extra = el('div', {});
     const ocupado = si => { b.disabled = si; b.textContent = si ? T.joining : T.join; };
     const crear = async () => {
-      ocupado(true);
+      // The PIN can be corrected with «Crear mi jugador» already on screen: half a PIN is not a lost connection
+      if (!esPin(pin.value)) { err.textContent = T.errPin; pin.select(); return; }
+      err.textContent = ''; ocupado(true);
       // A new name on the public tables: the obvious insults are refused (D-513); lab: #seccion-name-guard
       if (nombreOfensivo(nombre.value) && await flag('name-guard').catch(() => false)) { err.textContent = T.errNameBad; ocupado(false); return; }
       const no = await pinRefused(pin.value);
-      if (no) { err.textContent = no; ocupado(false); return; }
+      if (no) { err.textContent = no; ocupado(false); pin.select(); return; }
       try {
         const J = await jugador();
         const yo = await J.crear(nombre.value, pin.value);
@@ -147,9 +149,11 @@ export function bloqueJugador({ abierto = false, destacado = false, compacto = f
         // Puntajes de La Copa de antes de los rankings, a ese nombre y sin dueño: ¿son suyos?
         if (r.heredado) {
           const reclamar = async () => {
-            alTocar(); ocupado(true);
+            alTocar();
+            if (!esPin(pin.value)) { err.textContent = T.errPin; pin.select(); return; }
+            err.textContent = ''; ocupado(true);
             const no = await pinRefused(pin.value);
-            if (no) { err.textContent = no; ocupado(false); return; }
+            if (no) { err.textContent = no; ocupado(false); pin.select(); return; }
             try { const yo = await (await jugador()).reclamar(r.heredado, pin.value); mensaje = fmt(T.legacyClaimed, { name: yo.n }); dibujar(); }
             catch (e) { err.textContent = errorDe(e); ocupado(false); }
           };

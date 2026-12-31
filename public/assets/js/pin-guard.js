@@ -18,6 +18,6 @@ export function obviousPin(pin) {
 /** What the player reads (C-3). */
 export const TEXT = {
   es: 'Ese PIN es fácil de adivinar: elige uno que no sea un año ni números seguidos o repetidos.',
-  en: 'That PIN is easy to guess: pick one that is not a year and has no digits in a row or repeated.',
+  en: 'That PIN is easy to guess: pick one that isn\'t a year, a sequence or repeated digits.',
   pt: 'Esse PIN é fácil de adivinhar: escolha um que não seja um ano nem números seguidos ou repetidos.',
 };

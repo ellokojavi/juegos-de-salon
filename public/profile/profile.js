@@ -593,7 +593,7 @@ function accountPanel(yo) {
     if (!esPin(current.value) || !esPin(fresh.value)) return say(pinMsg, 'rk-error', RK.errPin);
     savePin.disabled = true;
     const no = await pinRefused(fresh.value);
-    if (no) { savePin.disabled = false; return say(pinMsg, 'rk-error', no); }
+    if (no) { savePin.disabled = false; fresh.select(); return say(pinMsg, 'rk-error', no); }
     try { await (await jugador()).cambiarPin(current.value, fresh.value); current.value = ''; fresh.value = ''; say(pinMsg, 'rk-ok', RK.pinChanged); }
     catch (e) { say(pinMsg, 'rk-error', accountError(e)); }
     finally { savePin.disabled = false; }
