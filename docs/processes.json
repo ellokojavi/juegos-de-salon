@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "dea444174b80fdde76f04efcacbe0b4fe75274e9",
+  "checkedUpTo": "afa16e39f5d2f47ab1b2bc1899eea517c9588388",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -2839,6 +2839,14 @@
       "issue": null,
       "pr": null,
       "note": "Dispatched documentation (record blocked twice by the auto-mode classifier, unrecorded again, pattern seen 2x), usability (#2506), feedback (#2501 closed), readme (#2505, 5 sections still stale); collected 7 entries; durations measured; CI signature e25f392ffe recorded as stopped by a71ae4b"
+    },
+    {
+      "date": "2026-12-31",
+      "from": "dea444174b80fdde76f04efcacbe0b4fe75274e9",
+      "to": "afa16e39f5d2f47ab1b2bc1899eea517c9588388",
+      "issue": null,
+      "pr": null,
+      "note": "Dispatched documentation (read all 27 diffs but record blocked twice by the auto-mode classifier, unrecorded, pattern seen 3x), usability (clean, no PR), retention (#2514, within noise); collected 7 entries; flags snapshot (cup-card-place → all, cup-today.mjs green); durations measured"
     }
   ],
   "ownerDecisions": [
