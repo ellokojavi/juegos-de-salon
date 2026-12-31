@@ -1876,6 +1876,11 @@
           "date": "2026-12-30",
           "what": "Documentation round 2026-12-30: record --compared blocked twice by the auto-mode classifier; 20 PRs in range, 8 only partly read (large multi-PR ranges); no PR, round unrecorded again",
           "commit": null
+        },
+        {
+          "date": "2026-12-31",
+          "what": "Documentation round 2026-12-31 blocked again by the auto-mode classifier at record (even run alone, after reading the diffs); round unrecorded for the third day",
+          "commit": null
         }
       ],
       "mechanism": null
@@ -2302,12 +2307,12 @@
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-12-30",
-      "to": "dea444174b80fdde76f04efcacbe0b4fe75274e9"
+      "date": "2026-12-31",
+      "to": "afa16e39f5d2f47ab1b2bc1899eea517c9588388"
     },
     "usability": {
-      "date": "2026-12-30",
-      "to": "dea444174b80fdde76f04efcacbe0b4fe75274e9"
+      "date": "2026-12-31",
+      "to": "afa16e39f5d2f47ab1b2bc1899eea517c9588388"
     },
     "ideas": {
       "date": "2026-12-25",
@@ -2322,8 +2327,8 @@
       "to": "45941f164c0567f670d3eb1044cd972dcc8783d8"
     },
     "retention": {
-      "date": "2026-12-24",
-      "to": "728c2a15b94e473b70176a405c4b7bcc005941b5"
+      "date": "2026-12-31",
+      "to": "afa16e39f5d2f47ab1b2bc1899eea517c9588388"
     },
     "readme": {
       "date": "2026-12-30",

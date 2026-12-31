@@ -65,6 +65,9 @@
   "cup-big": {
     "state": "all"
   },
+  "cup-card-place": {
+    "state": "all"
+  },
   "cup-footer": {
     "state": "all"
   },
