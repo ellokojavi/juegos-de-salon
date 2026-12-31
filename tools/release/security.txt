@@ -1,0 +1,7 @@
+# How to report a security problem in juegosdesalon.cl. Written on every publish.
+Contact: https://github.com/ellokojavi/juegos-de-salon/security/advisories/new
+Contact: mailto:hola@juegosdesalon.cl
+Expires: {expires}
+Preferred-Languages: es, en, pt
+Canonical: https://juegosdesalon.cl/.well-known/security.txt
+Policy: https://github.com/ellokojavi/juegos-de-salon/security/policy
