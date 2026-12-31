@@ -11,9 +11,9 @@
  * Nada de acá escribe en la base. Las reglas solo dejan leer al UID del dueño; si la
  * cuenta que entra no es esa, la página lo dice y muestra el UID para ponerlo en las reglas.
  */
-import { initializeApp } from '../assets/js/vendor/firebase/firebase-app.js';
+import { ownerSession } from '../assets/js/owner-auth.js';
 import {
-  getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut,
+  GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut,
 } from '../assets/js/vendor/firebase/firebase-auth.js';
 import {
   getDatabase, ref, onValue, get, query, orderByChild, orderByKey, startAt, equalTo, set,
@@ -60,8 +60,7 @@ import {
   shouldDeferRender, countNeedsReply, filterFeedbackRows, attentionItems, jumpResults,
 } from './ux.js';
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
+const { app, auth } = ownerSession();
 const db = getDatabase(app);
 
 /** El torneo del registro (The Cup): su nombre y su emoji salen de `games.js`, no de acá (C-16). */
