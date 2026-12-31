@@ -85,6 +85,13 @@ job's log, find the cause, fix it on the branch and push, without asking the own
    which fail the look. A real visual check (`--until`/`--do` driven to the change, the screenshot looked at) only for
    what the player sees and the release cannot prove; a lab-only setting or a logic fix needs only the default `--until`.
 
+## Production secrets
+
+The Firebase admin key, the mail account, the push key and the queue's token belong to the `production`
+environment. A job that reads one says `environment: production`, and a workflow that runs a PR's code never
+does: it leaves its result as an artifact, and a `workflow_run` workflow, which runs main's code, uses it
+(`visual-refs.yml` and `visual-refs-commit.yml`). `tools/agents/production-secrets.test.mjs` checks both.
+
 ## The merge queue (D-586, trial from 2026-11-19)
 
 `main` requires branches up to date, so auto-merge only merges a PR whose checks ran on today's main.
@@ -96,7 +103,8 @@ since it tests a main the PR can no longer merge into, and a cancelled run is no
 and waits until its checks finish; then auto-merge merges it, or it went red and its session fixes it.
 A real conflict gets one comment and the PR is skipped until its session pushes a fix. A 🔴 PR waits
 for the owner's tick first; when the tick finds it behind, `approve.mjs` turns on auto-merge and the
-queue takes it (its next step also starts the Publish run such a merge does not wake). Sessions change
+queue takes it (its next step also starts the Publish run such a merge does not wake). The tick merges
+the commit it was given for: a push while it waits needs its own, unless it carries (D-575, D-596). Sessions change
 nothing: auto-merge on, `wait-pr.mjs` as before.
 
 - **Order** (D-619): a PR that changes the queue itself goes first, then one that changes nothing under
