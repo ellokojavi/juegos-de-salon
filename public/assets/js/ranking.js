@@ -57,6 +57,14 @@ const errorDe = e => ({ pin: R().loggedOut, 'pin-actual': R().errCurrentPin, esp
 /* Entrar                                                              */
 /* ------------------------------------------------------------------ */
 
+/** Why a PIN being picked is refused, in the player's language, or '' (pin-guard.js, loaded only then); lab: #seccion-pin-guard */
+export async function pinRefused(pin) {
+  try {
+    const { obviousPin, TEXT } = await import('./pin-guard.js');
+    return obviousPin(pin) && await flag('pin-guard') ? TEXT[idiomaFijo || getLang()] || TEXT.es : '';
+  } catch (_) { return ''; }
+}
+
 /**
  * El bloque del jugador. Sin jugador: una invitación plegada con nombre y PIN. Con jugador:
  * "Juegas como Javi", que al tocarlo despliega cambiar el PIN y Salir. Se redibuja solo al entrar o salir, en esta y en las demás piezas.
@@ -84,6 +92,8 @@ export function bloqueJugador({ abierto = false, destacado = false, compacto = f
         alTocar(); aviso.className = 'rk-error'; aviso.textContent = '';
         if (!esPin(actual.value) || !esPin(pin.value)) { aviso.textContent = T.errPin; return; }
         cambiar.disabled = true;
+        const no = await pinRefused(pin.value);
+        if (no) { aviso.textContent = no; cambiar.disabled = false; return; }
         try { await (await jugador()).cambiarPin(actual.value, pin.value); actual.value = ''; pin.value = ''; aviso.className = 'rk-ok'; aviso.textContent = T.pinChanged; }
         catch (e) { aviso.textContent = errorDe(e); }
         cambiar.disabled = false;
@@ -111,6 +121,8 @@ export function bloqueJugador({ abierto = false, destacado = false, compacto = f
       ocupado(true);
       // A new name on the public tables: the obvious insults are refused (D-513); lab: #seccion-name-guard
       if (nombreOfensivo(nombre.value) && await flag('name-guard').catch(() => false)) { err.textContent = T.errNameBad; ocupado(false); return; }
+      const no = await pinRefused(pin.value);
+      if (no) { err.textContent = no; ocupado(false); return; }
       try {
         const J = await jugador();
         const yo = await J.crear(nombre.value, pin.value);
@@ -136,6 +148,8 @@ export function bloqueJugador({ abierto = false, destacado = false, compacto = f
         if (r.heredado) {
           const reclamar = async () => {
             alTocar(); ocupado(true);
+            const no = await pinRefused(pin.value);
+            if (no) { err.textContent = no; ocupado(false); return; }
             try { const yo = await (await jugador()).reclamar(r.heredado, pin.value); mensaje = fmt(T.legacyClaimed, { name: yo.n }); dibujar(); }
             catch (e) { err.textContent = errorDe(e); ocupado(false); }
           };
