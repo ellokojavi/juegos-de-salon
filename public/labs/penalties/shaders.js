@@ -25,6 +25,13 @@ float lit${i}(vec3 w, vec3 n) {
   return s / 6.0;
 }
 #endif`;
+/** The film: ACES as Stephen Hill fitted it (it keeps a shirt's colour in the light and rolls the floodlights off), a little contrast, and the screen's curve. */
+const TONE = `vec3 film(vec3 c) {
+  c *= 0.82; c = mat3(0.59719, 0.076, 0.0284, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777) * c;
+  c = (c * (c + 0.0245786) - 0.000090537) / (c * (0.983729 * c + 0.4329510) + 0.238081);
+  c = clamp(mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602) * c, 0.0, 1.0);
+  return pow(c, vec3(1.0 / 2.2));
+}`;
 /** What every lit material shares: the floodlights, their shadows, the haze and the tone. */
 const LIGHT = `
 uniform vec3 uEye, uL0, uL1, uL2, uL3, uHaze; uniform mat4 uS0, uS1; uniform float uShade, uTime; uniform sampler2D uDots;
@@ -32,18 +39,24 @@ float dots(vec2 p) { return texture(uDots, p / 256.0).r; }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return texture(uDots, (i + f + 0.5) / 256.0).r; }
 ${lit(0)}${lit(1)}
 const vec3 LAMP = vec3(1.0, 0.97, 0.9);
-vec3 ambient(vec3 n) { return mix(vec3(0.05, 0.075, 0.05), vec3(0.13, 0.15, 0.2), n.z * 0.5 + 0.5); }
-// The light that gets there, and its shine: rough 0 (glass) to 1, spec how much, wrap how far it goes round (skin)
-vec3 lamp(vec3 c, vec3 n, vec3 v, vec3 l, float m, float p, float k, float wrap) {
-  float d = dot(n, l), e = max((d + wrap) / (1.0 + wrap), 0.0);
-  return LAMP * m * (c * mix(vec3(e), vec3(e, e * e, e * e), wrap * 0.5) + vec3(k * pow(max(dot(n, normalize(l + v)), 0.0), p) * max(d, 0.0)));
+// What comes from all round: the night above, the lit stands at the sides, and the pitch's own green from below
+vec3 ambient(vec3 n) { vec3 side = vec3(0.105, 0.105, 0.115); return n.z > 0.0 ? mix(side, vec3(0.085, 0.1, 0.14), n.z) : mix(side, vec3(0.05, 0.085, 0.03), -n.z); }
+// One bank of lights on a surface (GGX): wrap above 0, skin, where light goes in and comes out redder past the edge of the shade; below 0, cloth, whose fibres catch it at a slant
+vec3 lamp(vec3 c, vec3 n, vec3 v, vec3 l, float m, float a2, float f0, float wrap) {
+  vec3 h = normalize(l + v); float d = dot(n, l), e = max(d, 0.0), nh = max(dot(n, h), 0.0), nv = max(dot(n, v), 0.05), lh = max(dot(l, h), 0.0);
+  float q = nh * nh * (a2 - 1.0) + 1.0, D = a2 / (3.1416 * q * q), F = f0 + (1.0 - f0) * pow(1.0 - lh, 5.0), G = 0.5 / mix(2.0 * e * nv, e + nv, sqrt(a2) * 0.5 + 0.5);
+  vec3 w = vec3(1.0, 0.42, 0.25) * max(wrap, 0.0), diffuse = clamp((d + w) / ((1.0 + w) * (1.0 + w)), 0.0, 1.0);
+  return LAMP * m * (c * diffuse + vec3(min(D * G * F, 6.0) * e) + (c * 0.6 + 0.02) * max(-wrap, 0.0) * e * pow(1.0 - nh, 2.0));
 }
 vec3 shine(vec3 c, vec3 n, vec3 v, vec3 w, float rough, float spec, float wrap) {
-  float p = mix(220.0, 6.0, sqrt(rough)), k = (p + 8.0) / 25.0 * spec;
-  return c * ambient(n) + lamp(c, n, v, uL0, lit0(w, n), p, k, wrap) + lamp(c, n, v, uL1, 0.95 * lit1(w, n), p, k, wrap) + lamp(c, n, v, uL2, 0.22, p, k, wrap) + lamp(c, n, v, uL3, 0.22, p, k, wrap);
+  float a = max(rough * rough, 0.02), a2 = a * a, rim = pow(1.0 - max(dot(n, v), 0.0), 5.0);
+  return c * ambient(n) * 1.25 + ambient(reflect(-v, n)) * (spec + (1.0 - rough) * rim) * 2.2 + 2.35 * (lamp(c, n, v, uL0, lit0(w, n), a2, spec, wrap) + lamp(c, n, v, uL1, 0.9 * lit1(w, n), a2, spec, wrap) + lamp(c, n, v, uL2, 0.2, a2, spec, wrap) + lamp(c, n, v, uL3, 0.2, a2, spec, wrap));
 }
 vec3 haze(vec3 c, vec3 w) { float d = distance(w, uEye); return mix(c, uHaze, 1.0 - exp(-max(d - 14.0, 0.0) * 0.0085)); }
-vec3 tone(vec3 c) { c *= 1.05; c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); }
+// Out of the shader: as light, for the picture put together later; or already toned, where the phone draws straight to the screen
+uniform float uHdr;
+${TONE}
+vec3 tone(vec3 c) { return uHdr > 0.5 ? min(c, vec3(40.0)) : film(c); }
 vec3 lin(vec3 c) { return c * c * (0.3 + 0.7 * c); }
 `;
 /** Bones to a place: each point between four of them (the mesh's own numbers: 1/16000 m). */
@@ -70,7 +83,7 @@ void main() {
   vec3 skin = texture(uSkinT, vU).rgb, fold = texture(uCloth, vU).rgb; vec2 tilt = (fold.rg - 0.5) * 2.0; float alpha = 1.0;
   bool bare = vPart < 0.5 || vPart > 8.5 || (vPart > 7.5 && uKeeper < 0.5);
   if (bare) {
-    c = pow(skin, vec3(2.2)); rough = 0.48; spec = 0.055; wrap = 0.35;
+    c = pow(skin, vec3(2.2)) * 0.82; rough = 0.5; spec = 0.032; wrap = 0.55;
     // (pores: too small for the picture)
     n = normalize(n + (vec3(noise(vU * 900.0), noise(vU * 900.0 + 31.0), noise(vU * 900.0 + 77.0)) - 0.5) * 0.16 * fine);
   } else if (vPart < 1.5) {
@@ -79,25 +92,24 @@ void main() {
     float out_ = length(vec2(abs(p.y) - 0.206, p.z - 1.49)); c = mix(c, lin(uTrim), max(side, arm * smoothstep(0.158, 0.162, out_)));
     vec2 u = p.x < -0.01 ? vec2(0.5 - p.y / 0.3, 1.0 - (p.z - 1.13) / 0.36) : vec2(0.5 + (p.y - 0.085) / 0.11, 1.0 - (p.z - 1.36) / 0.13);
     vec2 t = texture(uBack, u, -0.5).rg; if (u.x > 0.02 && u.x < 0.98 && u.y > 0.02 && u.y < 0.98) { c = mix(c, lin(uTrim) * 0.25, t.g); c = mix(c, vec3(0.86), t.r); }
-    n = sloped(n, vW, vU, tilt * 1.5); c *= 0.9 + 0.2 * fine * noise(vU * 1500.0); rough = 0.72; spec = 0.05;
+    n = sloped(n, vW, vU, tilt * 1.5); c *= 0.9 + 0.2 * fine * noise(vU * 1500.0); rough = 0.82; spec = 0.03; wrap = -0.5;
   } else if (vPart < 2.5) {
     c = lin(uShorts); dim = mix(0.5, 1.0, fold.b); c = mix(c, lin(uTrim), smoothstep(0.014, 0.009, abs(p.x + 0.005)) * step(0.11, abs(p.y)));
-    n = sloped(n, vW, vU, tilt * 1.25); c *= 0.92 + 0.16 * fine * noise(vU * 1300.0); rough = 0.6; spec = 0.07;
-  } else if (vPart < 3.5) { c = lin(uSock); c = mix(c, lin(uTrim), smoothstep(0.004, 0.0, abs(p.z - 0.475) - 0.012)); c *= 0.86 + 0.28 * fine * noise(vec2(atan(p.x, abs(p.y) - 0.13) * 34.0, p.z * 190.0)); rough = 0.95; spec = 0.02; }
+    n = sloped(n, vW, vU, tilt * 1.25); c *= 0.92 + 0.16 * fine * noise(vU * 1300.0); rough = 0.7; spec = 0.035; wrap = -0.4;
+  } else if (vPart < 3.5) { c = lin(uSock); c = mix(c, lin(uTrim), smoothstep(0.004, 0.0, abs(p.z - 0.475) - 0.012)); c *= 0.86 + 0.28 * fine * noise(vec2(atan(p.x, abs(p.y) - 0.13) * 34.0, p.z * 190.0)); rough = 0.95; spec = 0.02; wrap = -0.6; }
   else if (vPart < 4.5) {
     // The boot: the light and dark of a real one, in the team's colour; its laces and its sole as they come
     float l = texture(uBootT, vU).r; bool sock = vU.x > 0.76 && vU.y > 0.84, sole = vU.y < 0.29 && vU.x > 0.24, laces = abs(vU.x - 0.5) < 0.1 && vU.y > 0.49 && vU.y < 0.74;
-    c = lin(uBoot) * (0.12 + 1.15 * l * l); if (laces) c = vec3(0.75) * (0.25 + l); if (sole) c = vec3(0.05) * (0.4 + l); rough = 0.38; spec = 0.12 * l;
+    c = lin(uBoot) * (0.12 + 1.15 * l * l); if (laces) c = vec3(0.75) * (0.25 + l); if (sole) c = vec3(0.05) * (0.4 + l); rough = 0.45; spec = 0.045;
     if (sock) { c = lin(uSock) * (0.6 + 0.5 * l); rough = 0.95; spec = 0.02; }
-  } else if (vPart < 5.5) { vec4 h = texture(uHairT, vU); c = lin(uHair) * (0.25 + 2.2 * h.g * h.g); rough = 0.55; spec = 0.04; alpha = clamp((h.a - 0.35) / max(fwidth(h.a), 0.02) + 0.5, 0.0, 1.0); if (alpha < 0.05) discard; }
+  } else if (vPart < 5.5) { vec4 h = texture(uHairT, vU); c = lin(uHair) * (0.3 + 5.0 * h.g * h.g * h.g); rough = 0.5; spec = 0.05; alpha = clamp((h.a - 0.35) / max(fwidth(h.a), 0.02) + 0.5, 0.0, 1.0); if (alpha < 0.05) discard; }
   else if (vPart < 6.5) {
     // The gloves: latex where it grips, a colour on the back with its seams, a strap round the wrist
     float back = smoothstep(0.02, 0.12, vBack);
     c = mix(vec3(0.8, 0.81, 0.77), lin(uGlove), back); c *= 0.86 + 0.28 * noise(vU * 700.0) * fine; rough = 0.75; spec = 0.04;
-  } else if (vPart < 7.5) { float r = length((vU - 0.5) * vec2(1.0, 1.0)); c = mix(vec3(0.5, 0.46, 0.43), mix(vec3(0.075, 0.032, 0.012), vec3(0.16, 0.08, 0.03), noise(vec2(atan(vU.y - 0.5, vU.x - 0.5) * 9.0, 3.0))), smoothstep(0.235, 0.215, r)); c = mix(c, vec3(0.004), smoothstep(0.1, 0.085, r)); c *= 0.55; rough = 0.04; spec = 0.35; }
+  } else if (vPart < 7.5) { float r = length((vU - 0.5) * vec2(1.0, 1.0)); c = mix(vec3(0.5, 0.46, 0.43), mix(vec3(0.075, 0.032, 0.012), vec3(0.16, 0.08, 0.03), noise(vec2(atan(vU.y - 0.5, vU.x - 0.5) * 9.0, 3.0))), smoothstep(0.235, 0.215, r)); c = mix(c, vec3(0.004), smoothstep(0.1, 0.085, r)); c *= 0.55; rough = 0.08; spec = 0.04; }
   else { c = lin(uTrim) * 1.1 + 0.01; c *= 0.85 + 0.3 * fine * noise(vU * 1400.0); rough = 0.7; spec = 0.05; n = normalize(n + (vec3(noise(p.yz * 40.0), noise(p.xz * 46.0), noise(p.xy * 42.0)) - 0.5) * 0.35); }
   vec3 s = shine(c, n, v, vW, rough, spec, wrap) * dim;
-  s += (c * 0.5 + 0.05) * pow(1.0 - max(dot(n, v), 0.0), 3.5) * 0.5 * dim;
   o = vec4(tone(haze(s, vW)), alpha);
 }`];
 export const PLAYER_SHADE = [`${HEAD}${SKIN}void main() { ${BENT} gl_Position = uVP * vec4(w, 1.0); }`, `${HEAD}out vec4 o; void main() { o = vec4(1.0); }`];
@@ -110,43 +122,47 @@ in vec3 vW, vN, vP; in vec4 vC; out vec4 o; uniform float uGloss, uGlow;
 void main() { vec3 n = normalize(vN), v = normalize(uEye - vW), c = lin(vC.rgb); if (uGlow > 0.0) { o = vec4(tone(haze(c * uGlow, vW)), 1.0); return; } o = vec4(tone(haze(shine(c, n, v, vW, mix(0.9, 0.2, uGloss), 0.03 + 0.3 * uGloss, 0.0), vW)), 1.0); }`];
 export const SOLID_SHADE = [`${HEAD}layout(location = 0) in vec3 aPos; uniform mat4 uVP, uM; void main() { gl_Position = uVP * uM * vec4(aPos, 1.0); }`, PLAYER_SHADE[1]];
 
-/** The pitch: mown stripes that shine one way and the other, grass up close, the lines painted by formula, a darker touch under who stands on it. */
+/**
+ * The pitch: a photographed lawn read at two sizes, turned, so that it never shows it repeats; its own height lets the paint lie on the tips of the blades only. Mown stripes that shine one way
+ * and the other, wear where goalkeepers stand, and a darker touch under who stands on it.
+ */
 export const PITCH = [`${HEAD}layout(location = 0) in vec3 aPos; uniform mat4 uVP; out vec3 vW; void main() { vW = aPos; gl_Position = uVP * vec4(aPos, 1.0); }`, `${HEAD}${LIGHT}
-in vec3 vW; out vec4 o; uniform vec4 uFeet[4]; uniform vec2 uGoal;
+in vec3 vW; out vec4 o; uniform vec4 uFeet[4]; uniform vec2 uGoal; uniform sampler2D uGrass, uSlope;
 float line(float d, float w) { float a = fwidth(d) * 0.75 + 0.002; return 1.0 - smoothstep(w - a, w + a, abs(d)); }
 float span(float x, float half_) { return step(abs(x), half_ + 0.05); }
 void main() {
-  vec2 q = vW.xy; vec3 v = normalize(uEye - vW); float far = distance(uEye, vW), near = 1.0 - smoothstep(4.0, 20.0, far);
-  float s = sin(q.y * 1.1424 + 0.35), mow = smoothstep(-0.06, 0.06, s);
-  float big = noise(q * 0.45) * 0.6 + noise(q * 1.7) * 0.4, mid = noise(q * 7.0), small = noise(q * 31.0) * 0.55 + noise(vec2(q.x * 95.0, q.y * 38.0)) * 0.45;
-  vec3 c = mix(vec3(0.026, 0.078, 0.018), vec3(0.046, 0.117, 0.026), mow);
-  c *= 0.72 + 0.5 * big; c *= 1.0 + (mid - 0.5) * 0.35; c *= mix(1.0, 0.45 + 1.15 * small, 0.35 + 0.6 * near);
-  c = mix(c, c * vec3(1.5, 1.15, 0.7), 0.45 * smoothstep(0.62, 0.8, noise(q * 0.9 + 40.0)));
-  // Worn where the goalkeepers stand and where the kicks are taken
+  vec2 q = vW.xy; vec3 v = normalize(uEye - vW); float far = distance(uEye, vW), near = 1.0 - smoothstep(6.0, 26.0, far), close = 1.0 - smoothstep(3.0, 11.0, far);
+  float s = sin(q.y * 1.1424 + 0.35 + (noise(q * 0.6) - 0.5) * 0.12), mow = smoothstep(-0.05, 0.05, s), big = noise(q * 0.45) * 0.6 + noise(q * 1.7) * 0.4, mid = noise(q * 5.0);
+  const mat2 T = mat2(0.8, 0.6, -0.6, 0.8); vec2 a = q / 1.35, b = T * q / 2.9 + 0.37;
+  // (the blades stand up: what is nearer the eye is higher)
+  float deep = (texture(uGrass, a).a - 0.5) * 0.02 * close; a += v.xy / max(v.z, 0.25) * deep / 1.35;
+  vec4 g1 = texture(uGrass, a), g2 = texture(uGrass, b); vec3 photo = mix(g1.rgb, g2.rgb, 0.35 + 0.3 * mid); photo *= photo; float high = mix(g1.a, g2.a, 0.35);
+  float lum = dot(photo, vec3(0.3, 0.6, 0.1)) / 0.115; vec3 c = mix(vec3(0.046, 0.094, 0.022), vec3(0.07, 0.128, 0.031), mow) * mix(1.0, lum, 0.35 + 0.5 * near) * (0.78 + 0.42 * big);
+  c = mix(c, photo * 0.95, 0.22 * near); c *= mix(1.0, 0.55 + 0.9 * high, near);
+  float dry = smoothstep(0.55, 0.85, noise(q * 0.8 + 40.0)); c = mix(c, c * vec3(1.45, 1.12, 0.75), 0.4 * dry);
   float worn = exp(-dot((q - vec2(0.0, -0.45)) * vec2(0.55, 1.5), (q - vec2(0.0, -0.45)) * vec2(0.55, 1.5))) * 0.75 + exp(-dot((q - vec2(-0.25, -11.35)) * vec2(1.6, 1.1), (q - vec2(-0.25, -11.35)) * vec2(1.6, 1.1))) * 0.4;
-  c = mix(c, vec3(0.13, 0.095, 0.045) * (0.6 + 0.7 * mid), clamp(worn * (0.2 + 1.3 * smoothstep(0.35, 0.75, mid * 0.6 + big * 0.5)), 0.0, 0.8));
-  float six = uGoal.x + 5.5, box = uGoal.x + 16.5, w = 0.055;
-  float L = line(q.y, w) * step(abs(q.x), 34.0);
+  float earth = clamp(worn * (0.1 + 1.4 * smoothstep(0.35, 0.75, mid * 0.5 + big * 0.5)) * (1.5 - high), 0.0, 0.85); c = mix(c, vec3(0.115, 0.08, 0.045) * (0.5 + 0.9 * high), earth);
+  float six = uGoal.x + 5.5, box = uGoal.x + 16.5, w = 0.055, L = line(q.y, w) * step(abs(q.x), 34.0);
   L = max(L, max(line(q.y + 5.5, w) * span(q.x, six), line(abs(q.x) - six, w) * step(-5.55, q.y) * step(q.y, 0.0)));
   L = max(L, max(line(q.y + 16.5, w) * span(q.x, box), line(abs(q.x) - box, w) * step(-16.55, q.y) * step(q.y, 0.0)));
   float r = length(q - vec2(0.0, -11.0)); L = max(L, line(r - 9.15, w) * step(q.y, -16.5)); L = max(L, 1.0 - smoothstep(0.1, 0.13, r));
   L = max(L, line(abs(q.x) - 34.0, w) * step(q.y, 0.0)); L = max(L, line(q.y + 52.5, w)); L = max(L, line(length(q - vec2(0.0, -52.5)) - 9.15, w));
-  c = mix(c, vec3(0.66, 0.7, 0.66) * (0.75 + 0.4 * small), L * (0.72 + 0.28 * smoothstep(0.25, 0.5, small)));
+  c = mix(c, vec3(0.6, 0.63, 0.6) * (0.55 + 0.6 * high), L * mix(0.86, smoothstep(0.22, 0.5, high + 0.12), near));
   float foot = 1.0; for (int i = 0; i < 4; i++) { vec2 d = q - uFeet[i].xy; foot *= 1.0 - uFeet[i].w * exp(-dot(d, d) / (uFeet[i].z * uFeet[i].z)); }
-  vec3 n = normalize(vec3((noise(q * 40.0) - 0.5) * 0.5 * near, (noise(q * 40.0 + 90.0) - 0.5) * 0.5 * near, 1.0));
-  vec3 lit_ = shine(c, n, v, vW, 0.75, 0.012, 0.25) * foot;
-  // (the blades lie one way and the other: a stripe shines toward who sees them from behind)
-  lit_ *= 1.0 + 0.16 * (mow * 2.0 - 1.0) * sign(v.y) * smoothstep(2.0, 12.0, far);
-  o = vec4(tone(haze(lit_, vW)), 1.0);
+  vec2 sl = (texture(uSlope, a).rg - 0.5) * 1.5 * near; vec3 n = normalize(vec3(sl + vec2(0.0, (mow - 0.5) * 0.1), 1.0));
+  vec3 l = shine(c, n, v, vW, 0.78, 0.022, -0.35) * foot * mix(1.0, texture(uSlope, a).b * 0.55 + 0.45, near);
+  // (the blades lie one way and the other: a stripe shines toward who sees them from behind, more the lower he looks)
+  l *= 1.0 + 0.24 * (mow * 2.0 - 1.0) * sign(v.y) * smoothstep(2.0, 12.0, far) * (1.0 - v.z);
+  o = vec4(tone(haze(l, vW)), 1.0);
 }`];
 /** Blades of grass, thousands, round where the eye is near the ground. */
 export const BLADES = [`${HEAD}layout(location = 0) in vec3 aPos; layout(location = 1) in vec4 aAt; uniform mat4 uVP; uniform vec3 uPatch; uniform float uTime; uniform vec4 uFeet[4]; out vec3 vW; out float vH, vR;
-void main() { float a = aAt.z * 6.2832, h = 0.022 + 0.03 * aAt.w; vec2 at = uPatch.xy + aAt.xy * uPatch.z; float bent = 0.0; for (int i = 0; i < 4; i++) { vec2 d = at - uFeet[i].xy; bent = max(bent, uFeet[i].w * exp(-dot(d, d) / (uFeet[i].z * uFeet[i].z * 0.35))); }
+void main() { float a = aAt.z * 6.2832, h = 0.018 + 0.026 * aAt.w; vec2 at = uPatch.xy + aAt.xy * uPatch.z; float bent = 0.0; for (int i = 0; i < 4; i++) { vec2 d = at - uFeet[i].xy; bent = max(bent, uFeet[i].w * exp(-dot(d, d) / (uFeet[i].z * uFeet[i].z * 0.35))); }
   h *= 1.0 - 0.75 * bent; vec2 lean = vec2(cos(a * 3.0), sin(a * 5.0)) * 0.014 + vec2(0.0, sin(at.y * 1.1424 + 0.35) > 0.0 ? 0.012 : -0.012);
-  vec3 w = vec3(at + vec2(cos(a), sin(a)) * aPos.x * 0.0052 + lean * aPos.z * aPos.z, aPos.z * h); vW = w; vH = aPos.z; vR = aAt.w; gl_Position = uVP * vec4(w, 1.0); }`, `${HEAD}${LIGHT}
+  vec3 w = vec3(at + vec2(cos(a), sin(a)) * aPos.x * 0.0034 + lean * aPos.z * aPos.z, aPos.z * h); vW = w; vH = aPos.z; vR = aAt.w; gl_Position = uVP * vec4(w, 1.0); }`, `${HEAD}${LIGHT}
 in vec3 vW; in float vH, vR; out vec4 o;
 void main() { float mow = step(0.0, sin(vW.y * 1.1424 + 0.35)), r = length(vW.xy - vec2(0.0, -11.0)), white = max(1.0 - smoothstep(0.1, 0.13, r), 1.0 - smoothstep(0.05, 0.062, abs(vW.y)));
-  vec3 c = mix(vec3(0.017, 0.05, 0.01), mix(vec3(0.05, 0.13, 0.024), vec3(0.1, 0.165, 0.04), vR), vH) * (0.8 + 0.35 * mow); c = mix(c, vec3(0.6, 0.64, 0.6) * (0.5 + 0.5 * vH), white * 0.85);
+  vec3 c = mix(vec3(0.02, 0.042, 0.011), mix(vec3(0.06, 0.12, 0.026), vec3(0.125, 0.165, 0.05), vR), vH) * (0.8 + 0.35 * mow); c = mix(c, vec3(0.6, 0.64, 0.6) * (0.5 + 0.5 * vH), white * 0.85);
   o = vec4(tone(haze(shine(c, vec3(0.0, 0.0, 1.0), normalize(uEye - vW), vW, 0.6, 0.03 * vH, 0.3), vW)), 1.0); }`];
 
 /** The ball: twelve dark pentagons and twenty white hexagons with their seams, by the nearest middle of each. */
@@ -202,10 +218,21 @@ in vec2 vU; in vec4 vC; out vec4 o; uniform float uKind;
 void main() { float k; if (uKind < 0.5) { float r = length(vU); k = exp(-r * r * 26.0) * 1.2 + exp(-r * 5.5) * 0.32 + exp(-abs(vU.y) * 60.0) * exp(-abs(vU.x) * 3.6) * 0.35; k *= smoothstep(1.0, 0.6, r); } else if (uKind < 1.5) k = (1.0 - abs(vU.y)) * (1.0 - abs(vU.y)) * vU.x; else k = step(length(vU), 0.7); o = vec4(vC.rgb * (uKind > 1.5 ? 1.0 : k), uKind > 1.5 ? k * vC.a : vC.a * k); }`];
 
 const WHOLE = `${HEAD}layout(location = 0) in vec2 aPos; out vec2 vT; void main() { vT = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`;
-export const BRIGHT = [WHOLE, `${HEAD}in vec2 vT; out vec4 o; uniform sampler2D uT; void main() { vec3 c = texture(uT, vT).rgb; float l = max(c.r, max(c.g, c.b)); o = vec4(c * smoothstep(0.78, 1.0, l), 1.0); }`];
+export const BRIGHT = [WHOLE, `${HEAD}in vec2 vT; out vec4 o; uniform sampler2D uT; void main() { vec3 c = min(texture(uT, vT).rgb, vec3(24.0)); float l = max(c.r, max(c.g, c.b)); o = vec4(c * max(l - 1.25, 0.0) / max(l, 0.001), 1.0); }`];
 export const SOFT = [WHOLE, `${HEAD}in vec2 vT; out vec4 o; uniform sampler2D uT; uniform vec2 uD; void main() { o = vec4(texture(uT, vT).rgb * 0.227 + (texture(uT, vT + uD * 1.385).rgb + texture(uT, vT - uD * 1.385).rgb) * 0.316 + (texture(uT, vT + uD * 3.231).rgb + texture(uT, vT - uD * 3.231).rgb) * 0.0703, 1.0); }`];
-/** The picture put together: its glow, its corners darker and a grain of film. */
-export const FINAL = [WHOLE, `${HEAD}in vec2 vT; out vec4 o; uniform sampler2D uT, uA, uB; uniform float uSeed;
-void main() { vec3 c = texture(uT, vT).rgb;
-  vec3 g = texture(uA, vT).rgb * 0.42 + texture(uB, vT).rgb * 0.6; c = c + g * (1.0 - c * 0.5); vec2 e = vT - 0.5; c *= 1.0 - 0.55 * dot(e, e); c = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 1.1);
-  c += (fract(sin(dot(gl_FragCoord.xy + uSeed, vec2(12.9898, 78.233))) * 43758.5) - 0.5) * 0.022; o = vec4(c, 1.0); }`];
+const DEPTH = `uniform highp sampler2D uZ; uniform vec2 uNearFar; float away(vec2 t) { float z = texture(uZ, t).r * 2.0 - 1.0; return 2.0 * uNearFar.x * uNearFar.y / (uNearFar.y + uNearFar.x - z * (uNearFar.y - uNearFar.x)); }`;
+/** Where little light gets in (ambient occlusion): how much of what surrounds each point stands nearer the eye than it. At half the size, then softened. */
+export const CORNERS = [WHOLE, `${HEAD}in vec2 vT; out vec4 o; ${DEPTH} uniform vec2 uLens; uniform vec2 uSize;
+void main() { float d = away(vT); if (d > 32.0) { o = vec4(1.0); return; } float turn = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)))) * 6.2832, r = 0.42 / (d * uLens.y), sum = 0.0; r = min(r, 0.12);
+  // (the surface's own slope, so that the ground does not shade itself)
+  vec2 px = 1.0 / uSize; float dx = away(vT + vec2(px.x, 0.0)) - away(vT - vec2(px.x, 0.0)), dy = away(vT + vec2(0.0, px.y)) - away(vT - vec2(0.0, px.y)); if (abs(dx) > d * 0.04) dx = 0.0; if (abs(dy) > d * 0.04) dy = 0.0;
+  for (int i = 0; i < 11; i++) { float k = (float(i) + 0.5) / 11.0, a = turn + float(i) * 2.39996; vec2 off = vec2(cos(a) * uSize.y / uSize.x, sin(a)) * r * k; float flat_ = d + (dx * off.x * uSize.x + dy * off.y * uSize.y) * 0.5, gap = flat_ - away(vT + off); sum += smoothstep(0.015, 0.16, gap) * (1.0 - smoothstep(0.45, 1.1, gap)); }
+  o = vec4(vec3(1.0 - sum / 11.0), 1.0); }`];
+/**
+ * The picture put together, in light: its corners darkened, what is out of focus softened as a long lens does (uFocus: from where, how far on, and how much), its glow, then the film, the lens's darker
+ * edges and a grain.
+ */
+export const FINAL = [WHOLE, `${HEAD}in vec2 vT; out vec4 o; uniform sampler2D uT, uA, uB, uSoft, uAo; uniform float uSeed, uFull; uniform vec3 uFocus; ${DEPTH} ${TONE}
+void main() { vec3 c = texture(uT, vT).rgb; if (uFull > 0.5) { float d = away(vT), ao = texture(uAo, vT).r; c *= mix(1.0, ao * ao, 0.85 * (1.0 - smoothstep(14.0, 30.0, d))); c = mix(c, texture(uSoft, vT).rgb, smoothstep(uFocus.x, uFocus.y, d) * uFocus.z); }
+  c += texture(uA, vT).rgb * 0.16 + texture(uB, vT).rgb * 0.14; vec2 e = vT - 0.5; c *= 1.0 - 0.7 * dot(e, e); c = film(c); float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(l), c, 1.04); c += (1.0 - l) * (1.0 - l) * vec3(-0.004, 0.0, 0.014);
+  c += (fract(sin(dot(gl_FragCoord.xy + uSeed, vec2(12.9898, 78.233))) * 43758.5) - 0.5) * 0.02 * (1.0 - 0.5 * l); o = vec4(c, 1.0); }`];

@@ -17,26 +17,28 @@ import { GOAL, BALL, KEEPER, netAt } from './flight.js';
 import { skeleton, BONES } from './body.js';
 import * as X from './shaders.js';
 
-const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const NEAR = 0.3, FAR = 240, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const unit = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
 /** Where the light comes from: the two banks that cast shadows (behind the shooter, behind the goal), and two that only light. */
 const LAMPS = [[-0.5, -0.66, 0.62], [0.52, 0.6, 0.66], [0.62, -0.55, 0.55], [-0.6, 0.55, 0.6]].map(unit);
 const HAZE = [0.03, 0.045, 0.085];
 /** What each level of quality draws (realism.js `pacer` steps down through them; the first, with no crowd and few dots, is only for what cannot draw at all well, `keepUp`): `scale`, at most how many pixels a CSS px. */
-const TIERS = [{ scale: 0.6, shade: 0, post: false, grass: 0, crowd: 0 }, { scale: 1.15, shade: 0, post: false, grass: 0, crowd: 170 }, { scale: 1.45, shade: 1, post: false, grass: 5000, crowd: 280 }, { scale: 1.8, shade: 1, post: true, grass: 13000, crowd: 400 }];
+const TIERS = [{ scale: 0.6, shade: 0, post: false, grass: 0, crowd: 0 }, { scale: 1.15, shade: 0, post: false, grass: 0, crowd: 170 }, { scale: 1.45, shade: 1, post: false, grass: 5000, crowd: 280 }, { scale: 1.8, shade: 1, post: true, grass: 22000, crowd: 400 }];
 
 /** The two places the eye sees a kick from. `half`: metres of the goal's plane the picture is wide each way. */
 export const VIEWS = {
-  shooter: { eye: [-0.12, -19, 2.35], to: [0, 0, 0.1], half: 3.9, plane: 0 },
+  shooter: { eye: [-0.12, -19, 2.35], to: [0, 0, 0.1], half: 3.9, plane: 0, focus: [22, 32, 0.8] },
   // (just under the bar, and over his head: lower, he hid the ball on its spot from whoever has to save it)
-  keeper: { eye: [0, 2.75, 2.37], to: [0, -11, -2.1], half: 1.6, plane: 0 },
+  keeper: { eye: [0, 2.75, 2.37], to: [0, -11, -2.1], half: 1.6, plane: 0, focus: [17, 50, 0.85] },
   // The cover's stage is wide and low: from nearer, between the ball and the bar
-  cover: { eye: [-0.5, -18.2, 2.5], to: [0, 0, 0.05], tall: 0.165, plane: 0 },
+  cover: { eye: [-0.5, -18.2, 2.5], to: [0, 0, 0.05], tall: 0.165, plane: 0, focus: [22, 32, 0.8] },
 };
 
 export function createScene(canvas, { quiet = false, level = null, players } = {}) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false }) || canvas.getContext('webgl2');
   if (!gl) return null;
+  // Light above white, kept as it is until the film: where the phone can draw to such a picture
+  const hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
   /** What this phone did not take, in its driver's own words: the game goes on without it, and says so. */
   const notes = [];
   const pace = pacer(level ?? TIERS.length - 2, { fixed: level !== null });
@@ -143,7 +145,7 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
       try { return [name, compile(gl, vs, fs)]; } catch (e) { say(name, e); }
       try { return [name, compile(gl, X.plain(vs), X.plain(fs))]; } catch (e) { say(`${name} (plain)`, e); return [name, null]; }
     };
-    P = Object.fromEntries(Object.entries({ player: X.PLAYER, playerShade: X.PLAYER_SHADE, solid: X.SOLID, solidShade: X.SOLID_SHADE, pitch: X.PITCH, blades: X.BLADES, ball: [X.BALL_VS, X.BALL_FS], net: X.NET, boards: X.BOARDS, stand: X.STAND, sky: X.SKY, glare: X.GLARE, bright: X.BRIGHT, soft: X.SOFT, final: X.FINAL }).map(make));
+    P = Object.fromEntries(Object.entries({ player: X.PLAYER, playerShade: X.PLAYER_SHADE, solid: X.SOLID, solidShade: X.SOLID_SHADE, pitch: X.PITCH, blades: X.BLADES, ball: [X.BALL_VS, X.BALL_FS], net: X.NET, boards: X.BOARDS, stand: X.STAND, sky: X.SKY, glare: X.GLARE, bright: X.BRIGHT, soft: X.SOFT, corners: X.CORNERS, final: X.FINAL }).map(make));
     if (['player', 'solid', 'ball', 'pitch'].some(k => !P[k])) throw new Error(notes.join(' · '));
     // A footballer: the same points for everybody, with the shape of each person and the triangles of each role
     const body = (role, who) => { const index = players.index(role, who); return shape(players.data, players.stride, [[0, 3, gl.SHORT, false, who * 8], [1, 3, gl.BYTE, true, 16 + who * 4], [2, 2, gl.UNSIGNED_SHORT, true, 24], [3, 4, U, false, 28], [4, 4, U, true, 32], [5, 1, gl.SHORT, false, 6]], index.length, { index }); };
@@ -213,19 +215,19 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
     // As wide as the goal asks on an upright phone; on a wide screen, as tall
     const aspect = W / H, d = Math.abs(V.eye[1] - V.plane), tan = V.tall ? V.tall * aspect : Math.max(V.half / d, (S.view === 'keeper' ? 0.6 : 0.36) * aspect);
     cam.tan = tan;
-    mat4.lookAt(view, cam.eye, cam.to, [0, 0, 1]); mat4.perspective(proj, 2 * Math.atan(tan / aspect), aspect, 0.15, 260); mat4.multiply(vp, proj, view);
+    mat4.lookAt(view, cam.eye, cam.to, [0, 0, 1]); mat4.perspective(proj, 2 * Math.atan(tan / aspect), aspect, NEAR, FAR); mat4.multiply(vp, proj, view);
   }
   const ray = (x, y) => { const a = (x / W * 2 - 1) / proj[0], b = (1 - y / H * 2) / proj[5]; return [0, 1, 2].map(i => view[i * 4] * a + view[i * 4 + 1] * b - view[i * 4 + 2]); };
   const at = (x, y, plane = 0) => { const d = ray(x, y), k = (plane - cam.eye[1]) / (d[1] || 1e-6); return { x: cam.eye[0] + d[0] * k, z: cam.eye[2] + d[2] * k }; };
   const see = ([x, y, z]) => { const q = [0, 1, 2, 3].map(i => vp[i] * x + vp[4 + i] * y + vp[8 + i] * z + vp[12 + i]); return { x: (q[0] / q[3] + 1) / 2 * W, y: (1 - q[1] / q[3]) / 2 * H, near: q[3] }; };
 
   /* ---------------- A frame ---------------- */
-  let S_ = null, feet = new Float32Array(16);
+  let S_ = null, posting = false, feet = new Float32Array(16);
   const shadeOn = () => (P.playerShade && P.solidShade ? TIERS[tier()].shade : 0);
   function tell(p) {
     const u = p.u; gl.useProgram(p.p);
     gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uHaze, HAZE); gl.uniform1f(u.uTime, S_.now);
-    LAMPS.forEach((l, i) => gl.uniform3fv(u[`uL${i}`], l)); gl.uniform1f(u.uShade, shadeOn()); gl.uniform1i(u.uDots, 0); gl.uniform1i(u.uD0, 1); gl.uniform1i(u.uD1, 2);
+    gl.uniform1f(u.uHdr, posting ? 1 : 0); LAMPS.forEach((l, i) => gl.uniform3fv(u[`uL${i}`], l)); gl.uniform1f(u.uShade, shadeOn()); gl.uniform1i(u.uDots, 0); gl.uniform1i(u.uD0, 1); gl.uniform1i(u.uD1, 2);
     gl.uniformMatrix4fv(u.uS0, false, B.shades[0].m); gl.uniformMatrix4fv(u.uS1, false, B.shades[1].m);
     return u;
   }
@@ -264,12 +266,15 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
   }
   function targets() {
     const w = canvas.width, h = canvas.height; if (T && T.w === w && T.h === h) return T;
-    if (T) { gl.deleteFramebuffer(T.f); gl.deleteRenderbuffer(T.c); gl.deleteRenderbuffer(T.d); for (const q of [T.full, ...T.a, ...T.b]) { gl.deleteFramebuffer(q.f); gl.deleteTexture(q.t); } }
-    const tex = n => { const t = gl.createTexture(), f = gl.createFramebuffer(), tw = Math.max(1, w / n | 0), th = Math.max(1, h / n | 0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, tw, th, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, f, w: tw, h: th }; };
+    if (T) { for (const x of [T.f, T.full.f, ...[T.soft, T.a, T.b, T.ao].flat().map(q => q.f)]) gl.deleteFramebuffer(x); gl.deleteRenderbuffer(T.c); gl.deleteRenderbuffer(T.d); for (const x of [T.full.t, T.z, ...[T.soft, T.a, T.b, T.ao].flat().map(q => q.t)]) gl.deleteTexture(x); }
+    const set = (smooth) => { for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, smooth], [gl.TEXTURE_MAG_FILTER, smooth], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); };
+    const tex = (n, light = true) => { const t = gl.createTexture(), f = gl.createFramebuffer(), tw = Math.max(1, w / n | 0), th = Math.max(1, h / n | 0); gl.bindTexture(gl.TEXTURE_2D, t); if (light) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, tw, th, 0, gl.RGBA, gl.HALF_FLOAT, null); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, tw, th, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); set(gl.LINEAR); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, f, w: tw, h: th }; };
     gl.activeTexture(gl.TEXTURE0); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
     const store = (format, spot) => { const b = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, b); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, 4, format, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, spot, gl.RENDERBUFFER, b); return b; };
-    const c = store(gl.RGBA8, gl.COLOR_ATTACHMENT0), d = store(gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT);
-    return T = { w, h, f, c, d, full: tex(1), a: [tex(4), tex(4)], b: [tex(14), tex(14)] };
+    const c = store(gl.RGBA16F, gl.COLOR_ATTACHMENT0), d = store(gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT), full = tex(1), z = gl.createTexture();
+    // (how far everything is, kept as a picture: for the corners' shade and the focus)
+    gl.bindTexture(gl.TEXTURE_2D, z); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, w, h, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null); set(gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, full.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, z, 0);
+    return T = { w, h, f, c, d, full, z, soft: [tex(2.5), tex(2.5)], a: [tex(4), tex(4)], b: [tex(14), tex(14)], ao: [tex(2, false), tex(2, false)] };
   }
   function pass(p, into, texs, set) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, into ? into.f : null); gl.viewport(0, 0, into ? into.w : canvas.width, into ? into.h : canvas.height); gl.useProgram(p.p);
@@ -305,14 +310,14 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
   function frame(S, dt) {
     if (gl.isContextLost()) return;
     S_ = S; keepUp(S.real || 0); fit(); aim(S, dt);
-    const look = S.view === 'cover' ? TIERS[Math.min(tier(), 2)] : TIERS[tier()], post = look.post && P.bright && P.soft && P.final, q = S.play, p = q?.p || [0, -GOAL.spot, BALL], fly = q && q.t > 0;
+    const look = S.view === 'cover' ? TIERS[Math.min(tier(), 2)] : TIERS[tier()], post = look.post && hdr && P.bright && P.soft && P.final, q = S.play, p = q?.p || [0, -GOAL.spot, BALL], fly = q && q.t > 0;
     if (fly) roll(q.v, q.free ? 0 : q.shot.c || 0, dt);
     ballM.set([spun[0], spun[1], spun[2], 0, spun[3], spun[4], spun[5], 0, spun[6], spun[7], spun[8], 0, p[0], p[1], p[2], 1]);
     S.poses.kicker.who = S.kits.kicker.who; S.poses.guard.who = S.kits.guard.who; skeleton(S.poses.kicker, bonesK); skeleton(S.poses.guard, bonesG);
     feet.set([S.poses.kicker.x, S.poses.kicker.y, 0.42, 0.5, S.poses.guard.x, S.poses.guard.y, 0.55, 0.5 * clamp(1.6 - S.poses.guard.z, 0.3, 1), p[0], p[1], 0.14, clamp(0.75 - (p[2] - BALL) * 1.4, 0, 0.75), 0, 99, 1, 0]);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.CULL_FACE);
     if (shadeOn()) shadows(ballM);
-    const off = post ? targets() : null;
+    posting = !!post; const off = post ? targets() : null;
     gl.bindFramebuffer(gl.FRAMEBUFFER, off ? off.f : null); gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(...HAZE, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     bind(3, B.noise); bind(1, B.shades[0].t); bind(2, B.shades[1].t); bind(0, B.noise);
 
@@ -322,9 +327,9 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
     u = tell(P.ball); gl.uniformMatrix4fv(u.uM, false, ballM); draw(B.ball);
     u = tell(P.solid); gl.uniformMatrix4fv(u.uM, false, IDENTITY); gl.uniform1f(u.uGlow, 0); gl.uniform1f(u.uGloss, 0.7); draw(B.goal);
     if (look.grass && P.blades) { u = tell(P.blades); const patch = S.view !== 'keeper' ? [0.15, -12.4, 2.6] : [0.9 * cam.slide, -1.0, 2.6]; gl.uniform3fv(u.uPatch, patch); gl.uniform4fv(u['uFeet[0]'], feet); gl.bindVertexArray(B.grass); gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, look.grass); }
-    u = tell(P.pitch); gl.uniform4fv(u['uFeet[0]'], feet); gl.uniform2f(u.uGoal, GOAL.half, GOAL.high); draw(B.pitch);
+    u = tell(P.pitch); bind(5, B.photos.grass); gl.uniform1i(u.uGrass, 5); bind(6, B.photos['grass-slope']); gl.uniform1i(u.uSlope, 6); gl.uniform4fv(u['uFeet[0]'], feet); gl.uniform2f(u.uGoal, GOAL.half, GOAL.high); draw(B.pitch);
     if (P.boards) { u = tell(P.boards); bind(4, B.text); gl.uniform1i(u.uText, 4); gl.uniform1f(u.uCheer, quiet ? 0 : S.cheer || 0); draw(B.boards); }
-    u = tell(P.solid); gl.uniformMatrix4fv(u.uM, false, IDENTITY); gl.uniform1f(u.uGloss, 0); gl.uniform1f(u.uGlow, 0); draw(B.stand); gl.uniform1f(u.uGlow, 4); draw(B.lamps);
+    u = tell(P.solid); gl.uniformMatrix4fv(u.uM, false, IDENTITY); gl.uniform1f(u.uGloss, 0); gl.uniform1f(u.uGlow, 0); draw(B.stand); gl.uniform1f(u.uGlow, 9); draw(B.lamps);
     if (P.stand) { u = tell(P.stand); gl.uniform1f(u.uHype, quiet ? 0 : S.hype); gl.uniform3fv(u.uTeamA, rgb(S.crowd?.[0] || '#d3202f')); gl.uniform3fv(u.uTeamB, rgb(S.crowd?.[1] || '#1f4fa8')); draw(B.stands); }
     if (crowd && look.crowd && S.view !== 'keeper') {
       gl.bindVertexArray(null);
@@ -343,11 +348,14 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
     if (P.glare) glares(q, p, fly, S, dt);
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     if (off) {
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, off.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, off.full.f); gl.blitFramebuffer(0, 0, off.w, off.h, 0, 0, off.w, off.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, off.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, off.full.f); gl.blitFramebuffer(0, 0, off.w, off.h, 0, 0, off.w, off.h, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
       gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
       const blur = ([a, b]) => { pass(P.soft, b, { uT: a }, v => gl.uniform2f(v.uD, 1 / a.w, 0)); pass(P.soft, a, { uT: b }, v => gl.uniform2f(v.uD, 0, 1 / a.h)); };
-      pass(P.bright, off.a[0], { uT: off.full }); blur(off.a); pass(P.soft, off.b[0], { uT: off.a[0] }, v => gl.uniform2f(v.uD, 1 / off.b[0].w, 0)); blur(off.b);
-      pass(P.final, null, { uT: off.full, uA: off.a[0], uB: off.b[0] }, v => gl.uniform1f(v.uSeed, (S.now * 61) % 97));
+      pass(P.soft, off.soft[0], { uT: off.full }, v => gl.uniform2f(v.uD, 1 / off.w, 0)); blur(off.soft);
+      pass(P.bright, off.a[0], { uT: off.soft[0] }); blur(off.a); pass(P.soft, off.b[0], { uT: off.a[0] }, v => gl.uniform2f(v.uD, 1 / off.b[0].w, 0)); blur(off.b);
+      const lens = v => gl.uniform2f(v.uNearFar, NEAR, FAR), z = { t: off.z }, deep = !!P.corners;
+      if (deep) { pass(P.corners, off.ao[0], { uZ: z }, v => { lens(v); gl.uniform2f(v.uLens, 1 / proj[0], 1 / proj[5]); gl.uniform2f(v.uSize, off.ao[0].w, off.ao[0].h); }); blur(off.ao); }
+      pass(P.final, null, { uT: off.full, uA: off.a[0], uB: off.b[0], uSoft: off.soft[0], uAo: off.ao[0], uZ: z }, v => { lens(v); gl.uniform1f(v.uSeed, (S.now * 61) % 97); gl.uniform1f(v.uFull, deep ? 1 : 0); gl.uniform3fv(v.uFocus, VIEWS[S.view].focus || [40, 60, 0]); });
     }
     gl.bindVertexArray(null);
   }
