@@ -22,8 +22,8 @@ const unit = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
 /** Where the light comes from: the two banks that cast shadows (behind the shooter, behind the goal), and two that only light. */
 const LAMPS = [[-0.5, -0.66, 0.62], [0.52, 0.6, 0.66], [0.62, -0.55, 0.55], [-0.6, 0.55, 0.6]].map(unit);
 const HAZE = [0.03, 0.045, 0.085];
-/** What each level of quality draws (realism.js `pacer` steps down through them): `scale`, at most how many pixels a CSS px. */
-const TIERS = [{ scale: 1.15, shade: 0, post: false, grass: 0, crowd: 170 }, { scale: 1.45, shade: 1, post: false, grass: 5000, crowd: 280 }, { scale: 1.8, shade: 1, post: true, grass: 13000, crowd: 400 }];
+/** What each level of quality draws (realism.js `pacer` steps down through them; the first, with no crowd and few dots, is only for what cannot draw at all well, `keepUp`): `scale`, at most how many pixels a CSS px. */
+const TIERS = [{ scale: 0.6, shade: 0, post: false, grass: 0, crowd: 0 }, { scale: 1.15, shade: 0, post: false, grass: 0, crowd: 170 }, { scale: 1.45, shade: 1, post: false, grass: 5000, crowd: 280 }, { scale: 1.8, shade: 1, post: true, grass: 13000, crowd: 400 }];
 
 /** The two places the eye sees a kick from. `half`: metres of the goal's plane the picture is wide each way. */
 export const VIEWS = {
@@ -39,8 +39,20 @@ export function createScene(canvas, { quiet = false, level = null } = {}) {
   if (!gl) return null;
   /** What this phone did not take, in its driver's own words: the game goes on without it, and says so. */
   const notes = [];
-  const pace = pacer(level ?? TIERS.length - 1, { fixed: level !== null });
+  const pace = pacer(level ?? TIERS.length - 2, { fixed: level !== null });
   let P, B, T = null, crowd = null, people = [];
+  /**
+   * The level drawn: what the governor says, or less. It takes a frame of over 250 ms for a pause, not for a slow one, so a phone (or a test's machine, which
+   * draws with no graphics card) that slow would stay at the top for good: three such frames in a row and this lowers it, a level each time.
+   */
+  let most = TIERS.length - 1, slow = 0;
+  const tier = () => Math.min(pace.tier + 1, most);
+  function keepUp(ms) {
+    pace.frame(ms);
+    if (level !== null || !(ms > 0)) return;
+    slow = ms > 110 && ms < 4000 ? slow + 1 : 0;
+    if (slow >= 3 && tier() > 0) { most = tier() - 1; slow = 0; }
+  }
 
   /* ---------------- What is built once ---------------- */
   const buffer = (data, target = gl.ARRAY_BUFFER, use = gl.STATIC_DRAW) => { const b = gl.createBuffer(); gl.bindBuffer(target, b); gl.bufferData(target, data, use); return b; };
@@ -179,7 +191,7 @@ export function createScene(canvas, { quiet = false, level = null } = {}) {
   let W = 1, H = 1, scale = 1;
   function fit() {
     W = canvas.clientWidth || 1; H = canvas.clientHeight || 1;
-    const s = Math.min(globalThis.devicePixelRatio || 1, TIERS[pace.tier].scale), w = Math.round(W * s), h = Math.round(H * s);
+    const s = Math.min(globalThis.devicePixelRatio || 1, TIERS[tier()].scale), w = Math.round(W * s), h = Math.round(H * s);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     scale = s;
   }
@@ -203,7 +215,7 @@ export function createScene(canvas, { quiet = false, level = null } = {}) {
 
   /* ---------------- A frame ---------------- */
   let S_ = null, feet = new Float32Array(16);
-  const shadeOn = () => (P.playerShade && P.solidShade ? TIERS[pace.tier].shade : 0);
+  const shadeOn = () => (P.playerShade && P.solidShade ? TIERS[tier()].shade : 0);
   function tell(p) {
     const u = p.u; gl.useProgram(p.p);
     gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uHaze, HAZE); gl.uniform1f(u.uTime, S_.now);
@@ -286,8 +298,8 @@ export function createScene(canvas, { quiet = false, level = null } = {}) {
    */
   function frame(S, dt) {
     if (gl.isContextLost()) return;
-    S_ = S; pace.frame(S.real || 0); fit(); aim(S, dt);
-    const look = TIERS[pace.tier], post = look.post && P.bright && P.soft && P.final, q = S.play, p = q?.p || [0, -GOAL.spot, BALL], fly = q && q.t > 0;
+    S_ = S; keepUp(S.real || 0); fit(); aim(S, dt);
+    const look = TIERS[tier()], post = look.post && P.bright && P.soft && P.final, q = S.play, p = q?.p || [0, -GOAL.spot, BALL], fly = q && q.t > 0;
     if (fly) roll(q.v, q.free ? 0 : q.shot.c || 0, dt);
     ballM.set([spun[0], spun[1], spun[2], 0, spun[3], spun[4], spun[5], 0, spun[6], spun[7], spun[8], 0, p[0], p[1], p[2], 1]);
     skeleton(S.poses.kicker, bonesK); skeleton(S.poses.guard, bonesG);
@@ -308,11 +320,11 @@ export function createScene(canvas, { quiet = false, level = null } = {}) {
     if (P.boards) { u = tell(P.boards); bind(4, B.text); gl.uniform1i(u.uText, 4); gl.uniform1f(u.uCheer, quiet ? 0 : S.cheer || 0); draw(B.boards); }
     u = tell(P.solid); gl.uniformMatrix4fv(u.uM, false, IDENTITY); gl.uniform1f(u.uGloss, 0); gl.uniform1f(u.uGlow, 0); draw(B.stand); gl.uniform1f(u.uGlow, 4); draw(B.lamps);
     if (P.stand) { u = tell(P.stand); gl.uniform1f(u.uHype, quiet ? 0 : S.hype); gl.uniform3fv(u.uTeamA, rgb(S.crowd?.[0] || '#d3202f')); gl.uniform3fv(u.uTeamB, rgb(S.crowd?.[1] || '#1f4fa8')); draw(B.stands); }
-    if (crowd && S.view !== 'keeper') {
+    if (crowd && look.crowd && S.view !== 'keeper') {
       gl.bindVertexArray(null);
       const list = []; let n = 0;
       for (const f of people) { if (n++ > look.crowd) break; const d = Math.hypot(f.x - cam.eye[0], f.y - cam.eye[1]); act(f.p, { t: S.now, to: Math.atan2(p[0] - f.x, f.y - p[1]), d: 70 - 52 * S.hype, hype: S.hype, still: quiet }, dt); list.push({ p: f.p, x: f.x, y: f.y, z: f.z, h: f.h, d: d - 8 }); }
-      crowd.set(list, pace.tier < 2); crowd.draw(); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      crowd.set(list, tier() < 3); crowd.draw(); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       bind(0, B.noise);
     }
     // The sky where nothing hides it
@@ -339,6 +351,6 @@ export function createScene(canvas, { quiet = false, level = null } = {}) {
   canvas.addEventListener('webglcontextlost', e => e.preventDefault());
   canvas.addEventListener('webglcontextrestored', () => { try { build(); } catch (e) { console.warn('penalties: the stadium did not come back', e); } });
   build(); fit();
-  return { frame, fit, at, see, kickUp, aim: S => { S_ = S; fit(); aim(S, 0); }, get tier() { return pace.tier; }, get fps() { return pace.fps; }, notes, size: () => ({ W, H }), cam };
+  return { frame, fit, at, see, kickUp, aim: S => { S_ = S; fit(); aim(S, 0); }, get tier() { return tier() - 1; }, get fps() { return pace.fps; }, notes, size: () => ({ W, H }), cam };
 }
 export { KEEPER };

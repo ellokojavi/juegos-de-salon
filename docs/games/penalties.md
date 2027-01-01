@@ -42,7 +42,8 @@ asking for some dexterity, built on Derrape's rendering, realistic and really fu
   editing those files changes both games. The recorded applause is Derrape's `sounds/stand.mp3`.
 - New here: two footballers of thirteen bones with arms that reach for a place, kits with a number, gloves and faces; floodlights with two shadows each; a pitch with stripes, painted lines and blades of
   grass; a net that is pushed out; lit boards with the site's name; a second tier and a far side painted by formula, with the flashes of phones.
-- Three levels of quality, down to one with no shadows, grass or glow. `?quality=0…2` holds one (for tests and pictures).
+- Three levels of quality, down to one with no shadows, grass or glow, and a last one with no crowd for what can hardly draw (`keepUp` in `scene.js`: Derrape's governor takes a frame of over 250 ms for a pause, so the
+  slowest phones never stepped down). `?quality=0…2` holds one (for tests and pictures).
 - The camera moves little: a small lean after the kick, and along with the goalkeeper as he dives.
 - The kits are invented: no crest, team or player.
 

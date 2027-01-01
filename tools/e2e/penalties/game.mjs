@@ -102,4 +102,11 @@ for (const [name, code] of Object.entries(FAKE)) {
   }
   await f.shot('fussy-' + name); f.close();
 }
+// A phone that draws so slowly that each frame looks like a pause (over 250 ms) still steps down to what it can draw, down to the plainest
+{
+  const f = await launch({ port: 3, dir: OUT + '/slow', out: OUT, width: 390, height: 760 });
+  await f.send('Page.addScriptToEvaluateOnNewDocument', { source: "const next = requestAnimationFrame.bind(window); let t = 0; window.requestAnimationFrame = fn => next(() => fn(t += 400));" });
+  await f.go(SITE + '/labs/penalties/?lang=es'); ok(await f.until(`${G}.scene() && ${G}.scene().tier < 0`, 20000), 'a very slow phone goes down to the plainest picture');
+  ok(!f.errors.length, 'with no error'); await f.shot('slow'); f.close();
+}
 process.exit(failures ? 1 : 0);
