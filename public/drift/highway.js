@@ -35,7 +35,7 @@
  *   traffic(hw, t, out)                           its cars at t seconds: { x, y, z, h, pitch, v }
  *   trafficMesh(m, v, lights)                     car variant v (TRAFFIC.paints), its lamps into `lights`
  */
-import { rgb } from './gl3d.js';
+import { rgb } from '../assets/js/stage3d/gl3d.js';
 import { seeded } from './scenery.js';
 
 /**

@@ -18,7 +18,7 @@
  * with `rows: []` and `newMesh()` each grandstand tier's people get their own meshes (seated and
  * standing), so the scene can lift them in a wave.
  */
-import { rgb } from './gl3d.js';
+import { rgb } from '../assets/js/stage3d/gl3d.js';
 import { CROWD, PIT, BANNER, seeded, fanPose, PHOTO, fanScale, HAND } from './scenery.js';
 import { runs, carText, bannerText } from './font5x7.js';
 import { flagGrid, runsOf } from './flagpix.js';

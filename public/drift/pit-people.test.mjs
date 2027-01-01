@@ -2,9 +2,9 @@
 // flag stays on its pole and flies, the crowd's body does not grow, and nobody drawn glows like a lamp.
 // Run: node public/drift/pit-people.test.mjs
 import assert from 'node:assert/strict';
-import { body, folk, AT, JOINT, MOST } from './people.js';
+import { body, folk, AT, JOINT, MOST } from '../assets/js/stage3d/people.js';
 import { GEAR, TYRE, FLAG, SWING, REACH, FLAG_REACH, gear, staff, work, see, place, flagMesh, lineMesh, teamOf, PLATFORM, PAINTS, SUIT } from './pit-people.js';
-import { Mesh } from './gl3d.js';
+import { Mesh } from '../assets/js/stage3d/gl3d.js';
 import { buildTrack } from './engine.js';
 import { TRACKS } from './tracks.js';
 import { settingOf } from './scenery.js';

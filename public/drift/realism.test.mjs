@@ -2,8 +2,8 @@
 // and the weather give it its light, and the asphalt's mark is told apart from everything else in the world.
 // Run: node public/drift/realism.test.mjs
 import assert from 'node:assert/strict';
-import { TIERS, PACE, pacer, rushOf, lightOf, ROAD_MARK, realFs, KINDS, SKY_FS, dots, DOTS, SHADE, shadeFrom, shadeView, suspension, SPRING, fanMoves, LOOK_FAR } from './realism.js';
-import { Mesh } from './gl3d.js';
+import { TIERS, PACE, pacer, rushOf, lightOf, ROAD_MARK, realFs, KINDS, SKY_FS, dots, DOTS, SHADE, shadeFrom, shadeView, suspension, SPRING, fanMoves, LOOK_FAR } from '../assets/js/stage3d/realism.js';
+import { Mesh } from '../assets/js/stage3d/gl3d.js';
 import { personMesh, addProp } from './props3d.js';
 import { HOUR_IDS } from './daylight.js';
 import { buildTrack } from './engine.js';

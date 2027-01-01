@@ -625,6 +625,8 @@ no laps, no squares on the screen.
   without a name), all painted white straight on the body with a shadow of its deepest shade (no
   plates: «no … una especie de parche blanco», 2026-12-01), the roof's stripes stopping round the number;
   from above, the roof's number the same way.
+- The renderer (`gl3d.js`), the realistic light (`realism.js`) and its crowd (`people.js`, `fans.js`) live in `public/assets/js/stage3d/` since 2027-01-01, shared so that another game can draw with them
+  (the first, the lab's Penales): what is changed there changes every game that loads them.
 - `scene3d.js`, `gl3d.js`, `car3d.js`, `props3d.js`: the game's view, from behind the car, on our own
   small WebGL renderer: the road (dirt or tarmac, above), with its lines, a red and white kerb and a steel rail on posts where it is paved (plain
   until phase V4 dresses the venue), the scenery behind it, white smoke from the rear tyres in a drift

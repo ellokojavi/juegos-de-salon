@@ -27,6 +27,8 @@
  * The same for every setting.
  */
 import { openPits, opening, TUNING } from './engine.js';
+import { fanPose, PHOTO, BANNER } from '../assets/js/stage3d/fans.js';
+export { fanPose, PHOTO, BANNER };
 
 /** Every colour of a setting, declared once (DESIGN.md §4: what is drawn inside the canvas is the game's). */
 /** The drift's levels' colours, for both scenes (none yet, 1, 2, 3): its sparks and its turbo's flame, as the HUD's gauge (style.css: cyan, orange, purple). */
@@ -134,14 +136,6 @@ export const SETTINGS = {
 export const SETTING_NAMES = Object.keys(SETTINGS);
 
 /** The crowd's colours, the same in every setting: shirts, skin, hair, caps, flags, the grandstands. */
-/**
- * A fan's pose at rest, by its variant (0…31): 0 arms down, 1 both up, 2 a flag, 3 a photographer (a
- * camera or a phone up to the face: cheer.js fires its flash), 4 hands on hips. One fan in four takes
- * photos (the owner, 2026-12-01: «público que saca fotos en las esquinas … con flashes, combinándolos
- * con los que lanzan serpentina»); the rest cheer and throw.
- */
-export const fanPose = v => [0, 1, 2, 3, 4, 3, 1, 2][(v >> 2) & 7];
-export const PHOTO = 3;
 /** A fan's height, by its variant: 0.94 to 1.06 of a person's. */
 export const fanScale = v => 0.94 + ((v * 7) % 5) * 0.03;
 /** A raised hand (props3d.js `person`, arms up): `up` m above the feet, `out` m to each side of the body, both times the fan's height. */
@@ -308,13 +302,6 @@ export function waterOf(track) {
 
 /** A camp's tent or van: how far its middle stands from the road's edge, m, and the room it takes (a radius, m). */
 export const CAMP = { out: 9.5, r: 3, every: [170, 260] };
-/**
- * A banner in front of a crowd: its length along the road, m, how far from the road's edge it hangs, and
- * its cloth's bottom and top, m: high on its poles, so it shows over the barrier and the people from the
- * camera behind the car (the owner, 2026-12-01: «los carteles de apoyo al jugador son altos para hacerse
- * visibles por sobre las barreras»; until then 0.95 to 2.05).
- */
-export const BANNER = { len: 4.6, out: 4.6, z0: 2.0, z1: 3.5 };   // (held up by two fans since 2026-12-03: its foot just over their heads)
 
 /** The props' size range, m (radius). */
 const SIZE = { tree: [2.2, 4.2], dead: [1.6, 3], bush: [0.9, 1.8], rock: [0.6, 1.4], hay: [0.9, 1.1], stump: [0.5, 0.8], cactus: [0.5, 0.9], oak: [2.4, 4.4], building: [6, 11], house: [5.5, 8], fir: [2.2, 3.4] };

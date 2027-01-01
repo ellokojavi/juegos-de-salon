@@ -111,7 +111,7 @@ flag('drift-boxer').then(on => A.boxer(on)).catch(() => {});
 // its quality, kept while the page is open. ?realism=0, 1 or 2 holds one level, for a test or a look, and shows the frames a second (`?realism` alone shows them and holds none)
 // With it, the pits' people and the marshal on the crowd's bodies, tried in the lab (lab: #seccion-drift-pit-crew): pit-people.js, fetched only with both flags
 let realism = null, pits = null, pace = null, paceShown = false, paceTick = 0;
-flag('drift-realism').then(on => on && Promise.all([import('./realism.js'), flag('drift-pit-crew').then(yes => (yes ? import('./pit-people.js') : null)).catch(() => null)])).then(got => {
+flag('drift-realism').then(on => on && Promise.all([import('../assets/js/stage3d/realism.js'), flag('drift-pit-crew').then(yes => (yes ? import('./pit-people.js') : null)).catch(() => null)])).then(got => {
   const m = got && got[0];
   const q = new URLSearchParams(location.search).get('realism');
   if (m) {

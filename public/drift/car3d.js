@@ -31,7 +31,7 @@
  * whatever order its corners were written in. The wheels are placed by the scene at x ±1.3,
  * y ±0.85, z 0.36.
  */
-import { Mesh, rgb } from './gl3d.js';
+import { Mesh, rgb } from '../assets/js/stage3d/gl3d.js';
 import { COLOURS, DEFAULT, shades, flagOf } from './livery.js';
 import { paintAt, stripeOf, crestOf, CREST_INK } from './patterns.js';
 import { flagGrid, runsOf } from './flagpix.js';

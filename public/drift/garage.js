@@ -9,7 +9,7 @@
  * page's visibility); with reduced motion it stands still, three-quarters from the front, its name side
  * toward the viewer.
  */
-import { renderer, Mesh, mat4, rgb } from './gl3d.js';
+import { renderer, Mesh, mat4, rgb } from '../assets/js/stage3d/gl3d.js';
 import { carMeshes } from './car3d.js';
 import { key } from './livery.js';
 
