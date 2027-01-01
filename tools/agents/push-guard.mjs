@@ -159,6 +159,10 @@ export function notReady(cwd, run = (cmd, args) => spawnSync(cmd, args, { cwd, e
 
 /** A topic branch that brings changes must bring its changelog entry (D-300). Silent when git
  *  cannot answer (no origin/main, detached HEAD) or on main itself. */
+/** Agent ledgers whose guide says a PR with only them needs no changelog entry (ideas.md: "nothing in public/, so it
+ *  needs no changelog entry"); the ideas round of 2027-01-01 was stopped here with docs/ideas.json alone. */
+export const LEDGER_ONLY = new Set(['docs/ideas.json']);
+
 export function missingChangelog(run) {
   const branch = run('git', ['rev-parse', '--abbrev-ref', 'HEAD']);
   const name = (branch.stdout || '').trim();
@@ -167,6 +171,7 @@ export function missingChangelog(run) {
   if (diff.status !== 0) return [];
   const files = (diff.stdout || '').split('\n').filter(Boolean);
   if (!files.length || files.some(f => /^changelog\/[^/]+\.md$/.test(f) && f !== 'changelog/README.md')) return [];
+  if (files.every(f => LEDGER_ONLY.has(f))) return [];
   return [`the branch has no changelog entry (D-300): node tools/release/changelog.mjs new [patch|minor], write it, then commit it`];
 }
 

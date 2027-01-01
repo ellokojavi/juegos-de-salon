@@ -132,6 +132,13 @@ test('missingChangelog asks for the entry only on a topic branch that brings cha
   assert.deepEqual(missingChangelog(git('topic', 'x', 128)), []);
 });
 
+test('missingChangelog lets through a branch with only an agent ledger that needs no entry (ideas round 2027-01-01)', () => {
+  const git = (branch, diff) => (cmd, args) => args[0] === 'rev-parse' ? { status: 0, stdout: `${branch}\n` } : { status: 0, stdout: diff };
+  assert.deepEqual(missingChangelog(git('ideas-2027-01-01', 'docs/ideas.json\n')), []);
+  assert.equal(missingChangelog(git('ideas-2027-01-01', 'docs/ideas.json\npublic/a.js\n')).length, 1);
+  assert.equal(missingChangelog(git('topic', 'docs/processes.json\n')).length, 1);
+});
+
 /** Run a hook's command the way Claude Code does (a shell, CLAUDE_PROJECT_DIR set) against a stub
  *  script that exits with `code`. */
 function hookStatus(command, script, code) {
