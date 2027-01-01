@@ -38,7 +38,9 @@ ok(Math.abs(shot.x - 2.5) < 0.15 && Math.abs(shot.z - 1.9) < 0.15 && shot.v >= 1
 ok(await until(`${G}.kick().verdict`), 'the kick ends'); await b.shot('kicked');
 ok((await match()).kicks.length === 1, 'and it is written down');
 
-// The save: a swipe is a dive to that side, once
+// The save: the ball on its spot shows over his head; a swipe is a dive to that side, once
+await until(`${G}.kick().role === 'keep' && ${G}.kick().now > 0.6`);
+ok(await ev(`(() => { const S = ${G}.scene(); return S.see([0, -11, 0]).y < S.see([0, -0.35, 1.72]).y; })()`), 'who keeps goal sees the ball over his own goalkeeper');
 await until(`${G}.kick().role === 'keep' && ${G}.kick().t > 0`); await stroke({ x: 195, y: 520 }, { x: 110, y: 560 }, 4, 50);
 ok(await ev(`${G}.kick().guard.goal?.x > 1.5 && ${G}.kick().guard.goal.z < 0.8`), 'a swipe to the left and down sends him low to that side'); await b.shot('save');
 ok(await until(`${G}.match().kicks.length === 2`), 'the phone has kicked');

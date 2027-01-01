@@ -199,7 +199,7 @@ export function kickerPose(t, { ball = [0, -11], cue = 0, aim = 0, now = 0, mood
 
 /** Who keeps goal, waiting: low, on his toes, the gloves open in front; `lean` (-1 to 1) his weight to a side (the world's x). */
 export function readyPose(now, { lean = 0, tense = 1, still = false } = {}) {
-  const b = still ? 0 : Math.sin(now * 5.2), a = 0.56 + 0.05 * b * tense, x = 0.16 * lean;
+  const b = still ? 0 : Math.sin(now * 5.2), a = 0.66 + 0.05 * b * tense, x = 0.16 * lean;
   const leg = s => ({ f: a + 0.14 * s * lean, k: 2 * a * 0.93 + 0.12 * s * lean, o: 0.26 });
   const legL = leg(-1), legR = leg(1), z = standing(legL, legR) * TALL, g = [0.47 + 0.02 * b, 0.02 * (still ? 0 : Math.sin(now * 2.6))];
   return {

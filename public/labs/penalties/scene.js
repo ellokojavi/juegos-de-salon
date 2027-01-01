@@ -28,7 +28,8 @@ const TIERS = [{ scale: 1.15, shade: 0, post: false, grass: 0, crowd: 170 }, { s
 /** The two places the eye sees a kick from. `half`: metres of the goal's plane the picture is wide each way. */
 export const VIEWS = {
   shooter: { eye: [-0.12, -19, 2.35], to: [0, 0, 0.1], half: 3.9, plane: 0 },
-  keeper: { eye: [0, 2.6, 2.02], to: [0, -11, -2.35], half: 1.55, plane: 0 },
+  // (just under the bar, and over his head: lower, he hid the ball on its spot from whoever has to save it)
+  keeper: { eye: [0, 2.75, 2.37], to: [0, -11, -2.1], half: 1.6, plane: 0 },
   // The cover's stage is wide and low: from nearer, between the ball and the bar
   cover: { eye: [-0.5, -18.2, 2.5], to: [0, 0, 0.05], tall: 0.165, plane: 0 },
 };
