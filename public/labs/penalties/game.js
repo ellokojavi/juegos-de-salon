@@ -156,7 +156,7 @@ function verdict() {
   say(T[v], good || M.mode === 'local' ? 'good' : 'bad', M.got);
   sound.hype(K.hype); sound.play(E.isGoal(v) || v === 'save' ? 'cheer' : 'groan');
   vibrate(good ? [30, 40, 60] : 40);
-  later(() => { $('#verdict').hidden = true; if (E.isOver(M)) finish(); else nextKick(); }, v === 'great' ? 2700 : 2300);
+  later(() => { $('#verdict').hidden = true; if (E.isOver(M)) finish(); else nextKick(); }, v === 'great' ? 3100 : 2800);
 }
 /** Two on a phone: the ball has left and the one who kicked sees no more; the other one waits for it. */
 function handOver() {
@@ -294,6 +294,11 @@ function overlay() {
     if (K.phase === 'go' && K.t < 0.1) { K.fade += 0.04; line(K.pts, Math.max(0, 1 - K.fade)); const p = scene.see([K.aim.x, 0, K.aim.z]); g.globalAlpha = 0.9; g.strokeStyle = ink; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, 11, 0, 7); g.stroke(); g.globalAlpha = 1; }
     if (K.phase === 'wait') { const p = scene.see([0, -F.GOAL.spot, F.BALL]); g.globalAlpha = 0.55 + 0.35 * Math.sin(K.now * 5); g.strokeStyle = yellow; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, 24 + 3 * Math.sin(K.now * 5), 0, 7); g.stroke(); g.globalAlpha = 1; }
   }
+  // In goal the ball comes from afar, a few dots wide: a ring says where it is, until it is big enough to see by itself
+  if (K.role === 'keep' && !K.play.touched) {
+    const b = K.play.p, p = scene.see(b), r = Math.abs(scene.see([b[0] + F.BALL, b[1], b[2]]).x - p.x), k = Math.max(0, Math.min(1, (26 - r) / 14));
+    if (p.near > 0 && k > 0) { g.globalAlpha = k * (K.struck ? 1 : 0.6); g.strokeStyle = yellow; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, Math.max(13, r * 1.6), 0, 7); g.stroke(); g.globalAlpha = 1; }
+  }
   // The first time, a finger that shows the gesture until it is done once
   const shown = memory(), a = K.role === 'shoot' ? !shown.kicked && K.phase === 'wait' && K.now > 0.5 : !shown.saved && !K.guard.goal && K.t < 0;
   if (a) {
@@ -337,7 +342,7 @@ function finish() {
 const strip = () => { const row = t => el('span', { class: 'pk-dots' }, ...M.kicks.filter((_, i) => i % 2 === t).slice(-5).map(v => el('i', { class: E.isGoal(v) ? 'in' : 'out' }, E.isGoal(v) ? '⚽' : '✕'))); return el('div', { class: 'pk-strip', 'aria-hidden': 'true' }, row(0), row(1)); };
 function soloResult(x, y) {
   const first = M.kicks.slice(0, 2 * E.ROUNDS), goals = first.filter((v, i) => i % 2 === 0 && E.isGoal(v)).length, saves = first.filter((v, i) => i % 2 === 1 && v === 'save').length, great = first.filter((v, i) => i % 2 === 0 && v === 'great').length;
-  const won = M.winner === 0, total = M.points, newBest = total > (memory().best || 0), facts = { g: goals, s: saves, t: great };
+  const won = M.winner === 0, total = M.points, was = memory().best, newBest = total > (was || 0), facts = { g: goals, s: saves, t: great };
   if (newBest) remember({ best: total });
   trackFinish({ ganador: won ? 'jugador' : 'cpu', detalle: `${total} ${x}-${y}` });
   const mode = changeMode(), table = bloqueTabla({ tabla: GAME_ID, titulo: (C.rk?.titleOf || '{game}').replace('{game}', T.title), entrar: false, alTocar: () => SFX.tap() });
@@ -345,7 +350,7 @@ function soloResult(x, y) {
     el('div', { class: 'result-hero' }, el('span', { class: 'trophy' }, won ? '🏆' : '⚽'), el('div', { class: 'display display--md', id: 'result-title' }, fmt(won ? T.won : T.lost, { x, y })),
       el('div', { class: 'score-big', id: 'result-score' }, String(total), el('small', {}, '/100')),
       el('p', { class: 'muted pk-facts', id: 'result-how', role: 'img', 'aria-label': fmt(T.summaryAlt, facts) }, fmt(great ? T.summaryGreat : T.summary, facts)),
-      !leerYo() && newBest ? el('p', { class: 'lead', id: 'new-best', style: 'margin:0' }, T.newBest) : null),
+      !leerYo() && newBest && was ? el('p', { class: 'lead', id: 'new-best', style: 'margin:0' }, T.newBest) : null),
     avisoPartida({ juego: GAME_ID, s: total, ms: Math.round(spent * 1000), alAnotar: () => table.recargar(), alTocar: () => SFX.tap() }),
     el('div', { class: 'stack', id: 'result-actions' },
       el('button', { class: 'btn btn--yellow', id: 'btn-again', onClick: () => { SFX.tap(); start('cpu'); } }, T.again),
