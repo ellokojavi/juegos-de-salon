@@ -10097,6 +10097,19 @@
         "stat": "13 file(s) +92 −50: README.md, changelog/duels-first-visit-games.md, changelog/hue-usability.md, docs/facts.json, docs/games/hue.md, …"
       },
       "flaky": false
+    },
+    {
+      "run": 53184808530,
+      "check": "end-to-end",
+      "pr": 2539,
+      "branch": "penalties-prototype",
+      "commit": "e0d1439fbf7a9540079c537a3717cca57d316fb4",
+      "test": "twelve-yards/game.mjs",
+      "error": "✗ the tap is the strike (late at null)",
+      "signature": "d00009f201",
+      "date": "2027-01-01T19:24:32.155Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
