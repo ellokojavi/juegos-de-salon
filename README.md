@@ -37,7 +37,7 @@ The games with their own section below come first; after them, the one-player ga
 | 🛞 [Drift / Derrape / Derrapagem](#-drift-derrape) | 1 | One phone | - |
 | 💫 [Photon / Fotón / Fóton](#-photon-fotón) | 1 | One phone | - |
 | 🔢 [Double Up / Doblete / Dobradinha](#-double-up-doblete) | 1 | One phone | - |
-| 🎨 [Hue / Matiz](#-hue-matiz) | 1 | Daily color · See today's · Practice | - |
+| 🎨 [Hue / Matiz](#-hue-matiz) | 1 | Daily color · Practice | - |
 | 🔗 [Connections / Conexiones / Conexões](https://juegosdesalon.cl/connections/) | 1 | Play alone | 📦 La Bodega |
 | 🔤 [Bulls and Cows: Word / Toque y Fama: Palabra / Toque e Fama: Palavra](https://juegosdesalon.cl/word/) | 1 | Play alone | Also in The Cup |
 | 📅 [What Year? / ¿En qué año? / Em que ano?](https://juegosdesalon.cl/year/) | 1 | Play alone | Also in The Cup |

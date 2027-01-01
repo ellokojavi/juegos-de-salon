@@ -6,7 +6,7 @@
 import { el } from './ui.js';
 import { gameIcon } from './game-icon.js';
 import { getLang } from './i18n.js';
-import { ALL_GAMES, cupPage, DUEL_VERSIONS } from './games.js';
+import { ALL_GAMES, cupPage, DUEL_VERSIONS, lanzado } from './games.js';
 import { jugador, leerYo } from './jugador.js';
 import { estado, record, nemesis, archirrival, rivalidades, estadisticas, sugeridos, linkRonda, roundGame, roundLevel, FORMATOS, esPuntos, formatoDe, DURACION } from './duels.js';
 import { TEXTS } from './duels-texts.js';
@@ -18,8 +18,10 @@ export const fmt = (s, v = {}) => String(s).replace(/\{(\w+)\}/g, (_, k) => (v[k
 const RAIZ = new URL('../../', import.meta.url).href;
 
 /** The games a duel can be played in: the ones with their own page that take a seed. */
-// La Copa's games and the manifest games that say `duel` in games.js (Doblete), played on La Copa's screen (`cupPage`)
-export const DUEL_GAMES = ALL_GAMES.filter(g => (g.suelto || g.duel) && !g.labs && g.available !== false && !g.oculto && !g.bodega);
+// La Copa's games and the manifest games that say `duel` in games.js (Doblete), played on La Copa's screen (`cupPage`).
+// A launched game is asked to its flag again here: games.js reads `oculto` once, before the flags arrive, so on a phone's first
+// visit its duels had no game and «play the round» led back to /duels/ (2027-01-01)
+export const DUEL_GAMES = ALL_GAMES.filter(g => (g.suelto || g.duel) && !g.labs && g.available !== false && (g.lanza ? lanzado(g.lanza) : !g.oculto) && !g.bodega);
 export const duelGame = id => DUEL_GAMES.find(g => g.id === id) || null;
 const nombreJuego = g => g.name?.[lang] || g.name?.es || g.id;
 /** A game's levels (its variants, D-331: Sudoku 🟢 easy / 🔴 hard…), or null: a duel locks one per round (the owner, 2026-11-25). */

@@ -69,7 +69,7 @@ ok(await ev("document.getElementById('streak-what').hidden"), 'pouring closes th
 
 // A reload mid-pour comes back with the same paint in the bowl
 await b.go(URL_); await sleep(700);
-ok(await ev("!!document.getElementById('btn-resume')"), 'the cover offers the mix left halfway');
+ok(await ev("!!document.getElementById('btn-resume') && /mezcla a medias/.test(document.getElementById('resume-title').textContent)"), 'the cover offers the mix left halfway');
 await click('#btn-resume'); await sleep(600);
 const back = await amounts();
 ok(Math.abs(back[big] - a1[big]) < 1e-9 && Math.abs(back[other] - before - 0.05) < 1e-9, 'continuing puts the same paint back');
@@ -89,7 +89,9 @@ await sleep(600); ok(await ev("getComputedStyle(document.getElementById('sheet')
 
 // One mix a colour: closed on the sheet, the next colour opens with an empty bowl, not with the paint just mixed;
 // closed while it stirs, the mix counts all the same
-await b.go(URL_); await sleep(700); await click('#btn-resume'); await sleep(500);
+await b.go(URL_); await sleep(700);
+ok(await ev("document.getElementById('resume-title').textContent === '⏯ Te quedan 2 colores de hoy' && !/Borrar/.test(document.getElementById('resume-slot').textContent)"), 'with no paint in the bowl the cover says how many of the day\'s colours are left, with nothing to delete');
+await click('#btn-resume'); await sleep(500);
 ok(/Color 2 de 3/.test(await ev("document.getElementById('t-sub').textContent")) && (await amounts()).every(v => v === 0), 'a reload after a mix goes on to the next colour with an empty bowl');
 
 // The second, then the third straight to the day's result: no sheet in between (C-19)
@@ -139,6 +141,14 @@ await b.go(URL_); await sleep(500);
 // Back on the cover, today's daily is played: its mode shows the day's result
 await ev(`${G}.toIntro(); 1`); await sleep(400);
 ok(await ev("/Ver el de hoy/.test(document.querySelector('.mode[data-mode=daily]').textContent)"), 'the cover now offers to see today\'s');
+// A practice colour left halfway survives a look at the day's result, and another practice asks before deleting it
+await ev(`${G}.startPractice(); 1`); await sleep(500); await ev(`${G}.pour(2, 1); 1`); await sleep(900);
+await b.go(URL_); await sleep(700); await click('.mode[data-mode=daily]'); await sleep(500);
+ok(await b.active() === 'screen-result', 'one tap sees today\'s result with a practice colour halfway');
+await b.go(URL_); await sleep(700);
+ok(await ev("/mezcla a medias/.test(document.getElementById('resume-title')?.textContent || '')"), 'the practice colour is still there');
+await click('.mode[data-mode=practice]'); await sleep(200);
+ok(await b.active() === 'screen-intro' && /se borra la mezcla/.test(await ev("document.querySelector('.mode[data-mode=practice]').textContent")), 'another practice asks before deleting it');
 ok(!b.errors.length, 'no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
 b.close();
 process.exit(failures ? 1 : 0);
