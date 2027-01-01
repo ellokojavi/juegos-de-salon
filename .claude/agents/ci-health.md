@@ -28,6 +28,8 @@ worse in coverage, quality or speed for players).
    **Models (D-582):** note any miss by an agent on Sonnet or Haiku that its review caught (a
    documentation PR the checks sent back, a player report that missed what usability found); at two
    misses, move it back to Opus in this round's PR.
+   **Pinned actions:** `node tools/agents/action-pins.mjs outdated`; if any is behind, `update` moves it inside its major
+   version, in this round's PR (or its own, 🔴), after reading the action's release notes.
 4. **One mechanism per round, at most**, the costliest candidate, in the order the processes guide
    gives (a test first, then a generated value, a check, a workflow step, and only last an instruction).
    Its own PR from `origin/main` in your own worktree, its `changelog/<branch>.md` entry, the usual

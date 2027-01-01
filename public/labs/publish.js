@@ -1,7 +1,7 @@
 /**
  * 🚀 Publicar para todos (D-480): the owner sends a lab feature to production from its card.
- * Only the owner sees it: signed in with the panel's Google account (the session is shared by the
- * whole site), and only if reading `labsPublish/` works, which the rules allow to the owner alone.
+ * Only the owner sees it: signed in here with the panel's Google account (each load of the page asks
+ * again: the session is only in its memory, owner-auth.js), and only if reading `labsPublish/` works, which the rules allow to the owner alone.
  * A lab key holder sees the same page as before.
  *
  * Confirming writes `labsPublish/<card id>`; the Mac mini's `lab-publish-watch` job picks it up
@@ -13,10 +13,9 @@
  * back. Its card moves to La Bodega on its own when /labs/ opens (`launched.js`, D-534), keeping its
  * switch (D-510); a later cleanup PR removes the gate and moves the card's HTML for good.
  */
-import { initializeApp, getApps, getApp } from '../assets/js/vendor/firebase/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, browserPopupRedirectResolver } from '../assets/js/vendor/firebase/firebase-auth.js';
+import { ownerSession, ownerSignIn, ownerReturn } from '../assets/js/owner-auth.js';
+import { onAuthStateChanged } from '../assets/js/vendor/firebase/firebase-auth.js';
 import { getDatabase, ref, onValue, set, remove } from '../assets/js/vendor/firebase/firebase-database.js';
-import { firebaseConfig } from '../assets/js/firebase-config.js';
 import { $, $$, el } from '../assets/js/ui.js';
 import { stateOf } from '../assets/js/flags.js';
 import { FLAGS } from '../assets/js/flag-list.js';
@@ -189,10 +188,7 @@ export function render(r = requests, fl = flags, li = listas) {
 }
 
 export function start() {
-  // the default app, as the panel's: Firebase keeps the sign-in per app name, so a named app would
-  // not see the owner signed in on /panel/
-  const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-  const auth = getAuth(app);
+  const { app, auth } = ownerSession();
   db = getDatabase(app);
   let stop = null;
   const owner = $('#publicar-dueno');
@@ -207,10 +203,8 @@ export function start() {
     const offListas = onValue(ref(db, 'flagsListas'), snap => { listas = snap.val() || {}; if (owns) render(); }, () => {});
     stop = () => { offFlags(); offReq(); offListas(); };
   });
-  owner?.querySelector('button')?.addEventListener('click', () => {
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
-    // named: a player's session started first on this page has no popup of its own (player-auth.js)
-    signInWithPopup(auth, provider, browserPopupRedirectResolver).catch(() => {});
-  });
+  const button = owner?.querySelector('button');
+  const failed = e => { if (button) button.textContent = e.code === 'redirect-lost' ? '🔑 Permite las ventanas emergentes de este sitio y vuelve a entrar' : `🔑 No se pudo entrar (${e.code || 'error'}). Intentar de nuevo`; };
+  button?.addEventListener('click', () => ownerSignIn(auth).catch(failed));
+  ownerReturn(auth).then(e => { if (e) failed(e); });
 }
