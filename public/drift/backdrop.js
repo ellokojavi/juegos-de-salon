@@ -17,7 +17,7 @@
  *     (the plume), `clouds` too; all in metres from the camera's ground, x east, y north, z up. `peaks` counts
  *     the range's summits and lesser peaks; `massifs` lists each massif's { a0, span, d, top, peaks, wide }.
  */
-import { Mesh, rgb } from './gl3d.js';
+import { Mesh, rgb } from '../assets/js/stage3d/gl3d.js';
 import { seeded } from './scenery.js';
 import { hourLook } from './daylight.js';
 

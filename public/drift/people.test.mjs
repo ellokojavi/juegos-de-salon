@@ -2,7 +2,7 @@
 // anybody, limbs stay within what a body does, and the same fan is the same person on every phone.
 // Run: node public/drift/people.test.mjs
 import assert from 'node:assert/strict';
-import { body, dress, act, leap, roll, AT, PART, JOINT, TEMPER, NEAR, FAR, REACH, STAND_REACH, MOST } from './people.js';
+import { body, dress, act, leap, roll, AT, PART, JOINT, TEMPER, NEAR, FAR, REACH, STAND_REACH, MOST } from '../assets/js/stage3d/people.js';
 import { SETTINGS, fanPose, PHOTO, settingOf } from './scenery.js';
 import { buildTrack } from './engine.js';
 import { TRACKS } from './tracks.js';

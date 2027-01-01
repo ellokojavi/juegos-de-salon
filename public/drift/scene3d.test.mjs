@@ -13,7 +13,7 @@ import { buildWorld, UNDER, ROAD_TOP, RIDE, pitFloor, pitZ } from './scene3d.js'
 import { AXLE_Z, TYRE_R } from './car3d.js';
 import { PIT_TOP } from './props3d.js';
 import { park, parked } from './finale.js';
-import { FS } from './gl3d.js';
+import { FS } from '../assets/js/stage3d/gl3d.js';
 import { HIGHWAY, traffic } from './highway.js';
 
 let n = 0;

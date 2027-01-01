@@ -20,7 +20,7 @@
  */
 import { compile } from './gl3d.js';
 import { PRECISION, NOISE, SKY, SHADED } from './realism.js';
-import { fanPose, PHOTO, BANNER } from './scenery.js';
+import { fanPose, PHOTO, BANNER } from './fans.js';
 
 /** Within NEAR m of the camera a person is the finest body, within FAR the middle one; over REACH (a grandstand's: STAND_REACH) nobody is drawn. */
 export const NEAR = 11, FAR = 34, REACH = 120, STAND_REACH = 170;

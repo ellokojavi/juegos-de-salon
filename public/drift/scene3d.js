@@ -21,7 +21,7 @@
 import { rollWeather, weatherSky, WEATHERS } from './weather.js';
 import { hourOf, hourSky, HOURS } from './daylight.js';
 import { SETTINGS, DRIFT_COLOURS, PIT, CROWD, scenery, settingOf, seeded, ISLAND } from './scenery.js';
-import { renderer, Mesh, mat4, rgb } from './gl3d.js';
+import { renderer, Mesh, mat4, rgb } from '../assets/js/stage3d/gl3d.js';
 import { TUNING, opening, lastStretch, mostTurn } from './engine.js';
 import { carMeshes, AXLE_Z, TYRE_R } from './car3d.js';
 import { heightAt } from './relief.js';

@@ -13,10 +13,10 @@
  *   see(people, { eye, ca, sa, x, y, t, dt, … })    moves them on → the ones to draw (people.js `folk`)
  *   flagMesh(m, marshal, t, dt)                     the chequered flag and its pole, in the world (`lineMesh`, on his platform)
  */
-import { Mesh, rgb } from './gl3d.js';
+import { Mesh, rgb } from '../assets/js/stage3d/gl3d.js';
 import { PIT } from './scenery.js';
 import { marshalStand } from './props3d.js';
-import { dress, act, settle, AT, PART, JOINT, BONE } from './people.js';
+import { dress, act, settle, AT, PART, JOINT, BONE } from '../assets/js/stage3d/people.js';
 
 /** What only the pits wear or hold: the first two on the head, the rest in the hands (people.js PART goes to 8). */
 export const GEAR = { helmet: 9, headset: 10, board: 11, gun: 12, tyre: 13, cheer: 14 };
