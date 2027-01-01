@@ -5,18 +5,10 @@
  */
 import { PART } from './players/body-data.js';
 
-// (each written out whole: the end-to-end scope reads from here which page needs them)
-const BODY = new URL('./players/body.bin', import.meta.url).href;
-export const PICTURES = {
-  'skin-0': new URL('./players/skin-0.webp', import.meta.url).href,
-  'skin-1': new URL('./players/skin-1.webp', import.meta.url).href,
-  'hair': new URL('./players/hair.webp', import.meta.url).href,
-  'cloth': new URL('./players/cloth.webp', import.meta.url).href,
-  'boot': new URL('./players/boot.webp', import.meta.url).href,
-  'grass': new URL('./players/grass.webp', import.meta.url).href,
-  'grass-slope': new URL('./players/grass-slope.webp', import.meta.url).href,
-};
-const picture = ([name, src]) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok([name, i]); i.onerror = () => no(new Error(`${name} did not arrive`)); i.src = src; });
+// (the folder by its name: the end-to-end scope reads from here which page needs what is in it)
+const FOLDER = new URL('players/', import.meta.url).href;
+export const PICTURES = ['skin-0', 'skin-1', 'hair', 'cloth', 'boot', 'grass', 'grass-slope'];
+const picture = name => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok([name, i]); i.onerror = () => no(new Error(`${name} did not arrive`)); i.src = `${FOLDER}${name}.webp`; });
 
 /** The mesh as it is in the file, and for each role and person which triangles show: gloves or bare hands, hair or a shaved head. */
 export function read(buffer) {
@@ -29,6 +21,6 @@ export function read(buffer) {
 }
 let coming = null;
 export function loadPlayers() {
-  return coming ||= Promise.all([fetch(BODY).then(r => { if (!r.ok) throw new Error(`body.bin ${r.status}`); return r.arrayBuffer(); }), ...Object.entries(PICTURES).map(picture)])
+  return coming ||= Promise.all([fetch(`${FOLDER}body.bin`).then(r => { if (!r.ok) throw new Error(`body.bin ${r.status}`); return r.arrayBuffer(); }), ...PICTURES.map(picture)])
     .then(([body, ...pictures]) => ({ ...read(body), pictures: Object.fromEntries(pictures) })).catch(e => { coming = null; throw e; });
 }
