@@ -10091,7 +10091,11 @@
       "error": "✗ and then kicks, with the phone still in hand",
       "signature": "ada6913581",
       "date": "2027-01-01T17:13:21.935Z",
-      "fix": null,
+      "fix": {
+        "commit": "5d96800ad314772fce5096ba71db81480697d59e",
+        "date": "2027-01-01T17:32:11.205Z",
+        "stat": "13 file(s) +92 −50: README.md, changelog/duels-first-visit-games.md, changelog/hue-usability.md, docs/facts.json, docs/games/hue.md, …"
+      },
       "flaky": false
     }
   ]
