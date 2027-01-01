@@ -85,9 +85,15 @@ await click('#btn-next'); await sleep(700);
 ok(/Color 2 de 3/.test(await ev("document.getElementById('t-sub').textContent")), 'on to the second colour');
 await sleep(600); ok(await ev("getComputedStyle(document.getElementById('sheet')).visibility === 'hidden'"), 'a closed sheet does not peek out under the buttons');
 
+// One mix a colour: closed on the sheet, the next colour opens with an empty bowl, not with the paint just mixed;
+// closed while it stirs, the mix counts all the same
+await b.go(URL_); await sleep(700); await click('#btn-resume'); await sleep(500);
+ok(/Color 2 de 3/.test(await ev("document.getElementById('t-sub').textContent")) && (await amounts()).every(v => v === 0), 'a reload after a mix goes on to the next colour with an empty bowl');
+
 // The second, then the third straight to the day's result: no sheet in between (C-19)
-await ev(`${G}.pourRecipe(); 1`);
-await mix(`document.getElementById('sheet').classList.contains('hu-open')`); await sleep(2400); await click('#btn-next'); await sleep(700);
+await ev(`${G}.pourRecipe(); 1`); await sleep(200); await click('#btn-mix'); await sleep(900);
+await b.go(URL_); await sleep(700); await click('#btn-resume'); await sleep(500);
+ok(/Color 3 de 3/.test(await ev("document.getElementById('t-sub').textContent")) && (await amounts()).every(v => v === 0), 'a reload while it stirs does not give the mix back');
 await ev(`${G}.pourRecipe((a => a.indexOf(Math.max(...a)))(${G}.state().target.amounts), 1.6); 1`);
 ok(await mix(`document.querySelector('.screen.active')?.id === 'screen-result'`), 'the third mix goes straight to the result');
 await sleep(1800);

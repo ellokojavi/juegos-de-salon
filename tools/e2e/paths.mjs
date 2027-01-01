@@ -893,6 +893,7 @@ for (const g of ['ahorcado', 'batalla-naval', 'toque-y-fama']) {
  * Remove an entry once its screen renders the same in two runs on GitHub's runner.
  */
 export const VISUAL_SKIP = {
+  hue: 'its cover is a palette of the game\'s own paint that marbles at random in real time, and the page reads the live flags/hue value (launch by flag, like Doblete); tools/e2e/hue/game.mjs and landing-fold check the cover instead',
   'double-up': 'its cover is a small board playing itself in real time, and the page reads the live flags/double-up value (launch by flag, like Fotón); tools/e2e/double-up/game.mjs and landing-fold check the cover instead',
   photon: 'its cover is a demo board solving itself in real time (the hand drags the mirrors, the light runs), and the page reads the live flags/photon value (launch by flag, like Derrape); tools/e2e/photon/game.mjs and landing-fold check the cover instead',
   drift: 'its cover turns the 🛞 and shows the car in 3D in real time, and the page reads the live flags/drift value (launch by flag, like Sudoku); tools/e2e/drift/game.mjs and landing-fold check the cover instead',
