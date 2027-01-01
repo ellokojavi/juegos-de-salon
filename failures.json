@@ -10040,7 +10040,11 @@
       "error": "✗ 320: the current PIN changes the PIN",
       "signature": "aa8880624d",
       "date": "2026-12-31T23:56:07.295Z",
-      "fix": null,
+      "fix": {
+        "commit": "e0d5eb038e3c89f56e223cda51fe05590aa1157c",
+        "date": "2027-01-01T00:32:01.778Z",
+        "stat": "20 file(s) +271 −13: .github/workflows/e2e.yml, changelog/security-csp.md, docs/canons/C-14.md, docs/facts.json, public/assets/js/jugador-firebase.js, …"
+      },
       "flaky": false
     }
   ]
