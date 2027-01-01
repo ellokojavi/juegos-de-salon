@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
 import * as F from './flight.js';
-import { aimOf, markOf, swayOf, powerOf, shotOf, diveOf, AIM, POWER } from './gesture.js';
+import { aimOf, markOf, swayOf, powerOf, shotOf, diveOf, offBeat, struck, otherSide, shuffleOf, AIM, POWER, BEAT } from './gesture.js';
 import { readFileSync } from 'node:fs';
 import { PART, PEOPLE } from './players/body-data.js';
 import { skeleton, kickerPose, readyPose, divePose, BONES, RUN } from './body.js';
@@ -64,6 +64,27 @@ const whole = q => { const o = skeleton(q); assert.equal(o.length, BONES * 16); 
 for (let t = -RUN - 0.2; t < 2; t += 0.04) for (const mood of ['', 'joy', 'grief']) { const q = kickerPose(t, { mood, since: Math.max(0, t), now: t }); whole(q); assert.ok(q.z > 0.5 && q.z < 1.4, `hips at ${q.z} m, ${t} s`); }
 for (const to of [{ x: 2.9, z: 0.2 }, { x: -2.5, z: 2.1 }, { x: 0.2, z: 2.4 }, { x: 0.3, z: 0.2 }]) { const k = F.keeper(); F.dive(k, to); for (let i = 0; i < 60; i++) { F.stepKeeper(k, 1 / 60); whole(divePose(k, 1)); } }
 whole(readyPose(0, { lean: 1 }));
+
+// The second beat: on it the ball goes to the mark and harder; off it, wide or high by as much, and the beat tightens; late is the same as never
+{
+  const plan = shotOf({ x: 2.4, z: 1.2 }, 0.8), at = (d, heat = 0) => offBeat(BEAT.at + d, heat), by = d => struck(plan, at(d));
+  assert.equal(at(0).grade, 'perfect'); assert.equal(at(0.09).grade, 'good'); assert.equal(at(-0.09).grade, 'good'); assert.equal(at(-0.2).grade, 'early'); assert.equal(offBeat(null).grade, 'late');
+  assert.equal(at(0.045, 0).grade, 'perfect'); assert.equal(at(0.045, 1).grade, 'good', 'the last kicks ask for more');
+  assert.equal(by(0).x, 2.4); assert.equal(by(0).z, 1.2); assert.ok(by(0).v > plan.v && by(0.2).v < plan.v); assert.ok(by(-0.25).x > 3.2, 'early, it goes wide'); assert.ok(struck(plan, offBeat(null)).z > 2, 'never struck, it flies high');
+  const o = otherSide(plan); assert.ok(o.x === -2.4 && o.z === plan.z && o.v < plan.v);
+}
+// Waiting in goal, he goes along his line with the finger, and no further; he dives from there, and no further than he can stretch
+{
+  assert.ok(shuffleOf({ x: 100, y: 0 }, { x: 400, y: 0 }, 390) === -1 && Math.abs(shuffleOf({ x: 100, y: 0 }, { x: 100, y: 50 }, 390)) === 0);
+  const k = F.keeper(); for (let i = 0; i < 120; i++) F.shuffle(k, 5, 1 / 60); assert.ok(Math.abs(k.x0 - F.SHUFFLE.most) < 1e-9); whole(readyPose(0, { lean: 1, x0: k.x0 }));
+  F.dive(k, { x: -3, z: 0.4 }); const was = k.x0; F.shuffle(k, -1, 1); assert.equal(k.x0, was, 'once he has dived the line is over'); assert.ok(k.goal.x >= k.x0 - F.KEEPER.reach - 1e-9, 'the side left open is further');
+}
+// What the kicker and the goalkeeper show is true more often than not, and not always; the shot goes more often to the side left open
+{
+  let told = 0, shown = 0, honest = 0, open = 0; const N = 3000;
+  for (let i = 0; i < N; i++) { const s = E.cpuShot(E.dice(i, 1), 2), c = E.cpuKeeper(E.dice(i, 2), 2), o = E.cpuShot(E.dice(i, 3), 2, 0.7); told += s.cue * s.x > 0; open += o.x < 0; if (c.shows && c.guess) { shown++; honest += Math.sign(c.shows) === Math.sign(c.side); } }
+  assert.ok(told / N > 0.7 && told / N < 0.9, `the hips tell the truth ${told / N}`); assert.ok(honest / shown > 0.65 && honest / shown < 0.88, `the lean tells the truth ${honest / shown}`); assert.ok(open / N > 0.6, `the open side draws ${open / N}`);
+}
 
 // The phone's goalkeeper never leaves before the ball does
 for (let i = 0; i < 400; i++) { const c = E.cpuKeeper(E.dice(i, i % 10), i % 6); assert.ok(c.late > 0 && c.react > 0.03 && c.nerve === undefined && c.early === undefined); }

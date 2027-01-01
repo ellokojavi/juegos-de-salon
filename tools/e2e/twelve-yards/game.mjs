@@ -1,5 +1,5 @@
-// Twelve Yards (lab): the cover plays itself; a whole shootout against the phone with a real finger (a kick drawn from the
-// ball, a tap that is not one, a dive); a reload that goes on where it was; a question before leaving that stops the
+// Twelve Yards (lab): the cover plays itself; a whole shootout against the phone with a real finger (a kick aimed and then struck on
+// the beat, a tap that is not one, a change of side in the run, the goalkeeper moved along his line and thrown, the replay and a tap that skips it); a reload that goes on where it was; a question before leaving that stops the
 // time; two on a phone, where the shot one takes is the one the other sees; both results (C-19, C-22); a short phone.
 // Usage: node tools/e2e/twelve-yards/game.mjs <output-folder>
 import { output } from '../output.mjs';
@@ -34,17 +34,35 @@ const ball = await see(BALL);
 await touch('touchStart', ball.x, ball.y); await touch('touchEnd'); await sleep(200);
 ok(!await ev(`${G}.kick().shot`) && /barra/.test(await ev("document.getElementById('hint').textContent")), 'a tap is not a kick, and it says what to do');
 await waits(); const said = await aimAt(2.3, 1.8); await until(`${G}.kick().shot`);
-const shot = await J(`${G}.kick().shot`);
-ok(said.power > 0 && Math.abs(shot.x - 2.3) < 1.2 && shot.x > 1 && shot.v >= 11 && shot.v <= 26, `the ball goes where the mark was, as hard as the bar said (${shot.x.toFixed(2)}, ${shot.z.toFixed(2)})`);
+ok(/anillo/.test(await ev("document.getElementById('hint').textContent")) && !await ev(`${G}.kick().struck`), 'letting go sends him on his run, and the hint says when to tap');
+const tap = async at => { await until(`${G}.kick().t >= ${at} || ${G}.kick().struck`); await touch('touchStart', 195, 500); await touch('touchEnd'); };
+// (the clock is held while the picture is taken: the beat does not wait for it)
+await ev(`(() => { const G = ${G}; G.run(2, k => k.t >= -0.25); G.pause(true); return 1; })()`); await b.shot('ring'); await ev(`${G}.pause(false); 1`); await tap(-0.12);
+ok(await until(`${G}.kick().struck`) && await ev(`${G}.kick().hit !== null && !!${G}.kick().beat.grade`), `the tap is the strike (${await ev(`${G}.kick().beat.grade + ' at ' + ${G}.kick().hit`)})`);
+const off = await ev(`${G}.kick().beat.k`), shot = await J(`${G}.kick().shot`);
+ok(said.power > 0 && Math.abs(shot.x - 2.3) < 1.2 + off && shot.x > 1 && shot.v >= 8 && shot.v <= 28, `the ball goes where the mark was, as hard as the bar said (${shot.x.toFixed(2)}, ${shot.z.toFixed(2)})`);
 ok(await until(`${G}.kick().verdict`), 'the kick ends'); await b.shot('kicked');
 ok((await match()).kicks.length === 1, 'and it is written down');
+ok(await ev("performance.getEntriesByType('resource').filter(e => /twelve-yards\\/sounds\\//.test(e.name)).length >= 10"), 'the recorded sounds are fetched');
+// What mattered is seen again, slower and from elsewhere (not a ball that only went out), and a tap goes on
+if (await ev(`${G}.kick().replay !== null`)) { ok(await until(`${G}.kick().again`), 'the replay runs'); await sleep(300); await b.shot('replay'); }
+else await until(`${G}.kick().since > 0.7`);
+await touch('touchStart', 195, 500); await touch('touchEnd'); ok(await ev(`${G}.kick().role === 'keep' && !${G}.kick().verdict`), 'and a tap goes on to the save');
 
 // The save: the ball on its spot shows over his head; a swipe is a dive to that side, once
 await until(`${G}.kick().role === 'keep' && ${G}.kick().now > 0.6`);
 ok(await ev(`(() => { const S = ${G}.scene(); return S.see([0, -11, 0]).y < S.see([0, -0.35, 1.72]).y; })()`), 'who keeps goal sees the ball over his own goalkeeper');
-await until(`${G}.kick().role === 'keep' && ${G}.kick().t > 0`); await stroke({ x: 195, y: 520 }, { x: 110, y: 560 }, 4, 50);
+// The finger down before the kick moves him along his line, and never throws him; the same finger, once the ball has left, does
+await touch('touchStart', 250, 520); await touch('touchMove', 200, 520); await until(`${G}.kick().guard.x0 > 0.2`);
+ok(await ev(`${G}.kick().struck || !${G}.kick().guard.goal`), 'before the kick the finger moves him along his line, and he stays on his feet');
+await until(`${G}.kick().struck && ${G}.kick().stop <= 0`); await touch('touchMove', 120, 560); await touch('touchEnd');
 ok(await ev(`${G}.kick().guard.goal?.x > 1.5 && ${G}.kick().guard.goal.z < 0.8`), 'a swipe to the left and down sends him low to that side'); await b.shot('save');
 ok(await until(`${G}.match().kicks.length === 2`), 'the phone has kicked');
+// The second kick says how to change one's mind; a swipe to the other side during the run does it, once
+await waits(); ok(await ev(`${G}.kick().role`) === 'shoot', 'and it is the player\'s turn again');
+await aimAt(2.2, 0.6); await until(`${G}.kick().phase === 'go'`); await touch('touchStart', 250, 500); await touch('touchMove', 190, 500); await touch('touchEnd');
+ok(await ev(`${G}.kick().turned && ${G}.kick().shot.x < -1 && ${G}.kick().hit === null`), 'a swipe in the run sends it to the other side, and is not the strike');
+ok(await until(`${G}.kick().verdict`) && await ev(`${G}.kick().beat.grade === 'late'`), 'never tapped, it is struck late');
 
 // The phone's goalkeeper waits for the ball (the owner, 2027-01-01): through a long aim and the run, in twenty kicks, he never leaves before it is struck
 ok(await ev(`(() => { const G = ${G}; for (let i = 0; i < 20; i++) { G.start('cpu', ['', ''], 100 + i); const k = G.kick(); k.from = k.to = { x: 195, y: 500 }; k.phase = 'draw'; G.run(2.5); if (k.guard.goal) return false; G.shoot({ x: 2, z: 1, v: 22, c: 0 }); G.run(3, q => q.t >= -0.01); if (k.guard.goal) return false; G.run(3, q => q.verdict); if (!k.guard.goal) return false; } return true; })()`), 'the goalkeeper never leaves before the kick, however long the aim');
@@ -85,7 +103,10 @@ b.close();
 const s = await launch({ port: 1, dir: OUT + '/s', out: OUT, width: 320, height: 568 });
 await s.go(URL_); await s.until(`${G}.scene() && ${G}.kick()`, 15000); await s.evaluate(`${G}.start('cpu', ['', ''], 11); 1`); await sleep(500);
 ok(await s.evaluate(`(() => { const S = ${G}.scene(), y = p => S.see(p).y, board = document.getElementById('board').getBoundingClientRect(), hint = document.getElementById('hint').getBoundingClientRect(); return board.bottom < y([0, 0, 2.44]) && y([0, -11, 0]) < hint.top && hint.bottom <= innerHeight && document.documentElement.scrollHeight <= innerHeight && S.see([-3.2, 0, 0]).x > 0 && S.see([3.2, 0, 0]).x < innerWidth; })()`), 'at 320 × 568 the scoreboard, the goal, the ball and the hint do not cover each other');
-await s.shot('short'); s.close();
+await s.shot('short');
+await s.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await s.go(URL_); await s.until(`${G}.scene() && ${G}.kick()`, 15000);
+ok(await s.evaluate(`(() => { const G = ${G}; G.start('cpu', ['', ''], 11); G.shoot({ x: 2.6, z: 1.9, v: 27, c: 0 }); G.run(6, k => k.verdict); return G.kick().verdict && G.kick().replay === null; })()`), 'with less motion asked for, no replay');
+s.close();
 
 // Phones whose graphics are fussier than this machine's (the owner's Pixel, 2027-01-01: «no puede mostrar el estadio», with no cause
 // given): one that refuses the shadows, one that refuses every extra, one that loses its graphics at first, one that has none
@@ -122,9 +143,10 @@ for (const [name, code] of Object.entries(FAKE)) {
 // A mode tapped while the stadium is still being built waits its turn and says so; the cover's demo does not take its place
 {
   const f = await launch({ port: 4, dir: OUT + '/early', out: OUT, width: 390, height: 760 });
-  await f.send('Page.addScriptToEvaluateOnNewDocument', { source: "const t = setInterval(() => { const m = document.querySelector('.mode[data-mode=cpu]'); if (m && window.__twelveYards) { clearInterval(t); window.__early = !window.__twelveYards.scene(); m.click(); window.__said = !!document.getElementById('building'); } }, 5);" });
+  await f.send('Page.addScriptToEvaluateOnNewDocument', { source: "localStorage.clear(); const t = setInterval(() => { const m = document.querySelector('.mode[data-mode=cpu]'); if (m && window.__twelveYards) { clearInterval(t); window.__early = !window.__twelveYards.scene(); m.click(); window.__said = !!document.getElementById('building'); } }, 5);" });
   await f.go(URL_); await f.until(`${G}?.scene() && ${G}.kick()`, 20000); await sleep(400);
-  ok(await f.evaluate(`window.__early && window.__said && ${G}.match()?.mode === 'cpu' && !${G}.kick().demo && !document.getElementById('building')`) && await f.active() === 'screen-play', 'a mode tapped before the stadium stands says so, and the match begins by itself'); f.close();
+  const so = await f.evaluate(`JSON.stringify([window.__early, window.__said, ${G}.match()?.mode, !${G}.kick().demo, !document.getElementById('building'), document.querySelector('.screen.active').id])`);
+  ok(so === '[true,true,"cpu",true,true,"screen-play"]', `a mode tapped before the stadium stands says so, and the match begins by itself (${so})`); f.close();
 }
 // A phone that draws so slowly that each frame looks like a pause (over 250 ms) still steps down to what it can draw, down to the plainest
 {

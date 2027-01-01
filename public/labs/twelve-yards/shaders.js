@@ -235,13 +235,13 @@ void main() { float row = fract(vU.y), far = smoothstep(0.3, 1.0, fwidth(vU.y)),
  * The crowd: each person a sheet with a portrait of a real body (scene.js, portraits), standing in their place. Everybody has their own rhythm: still until something happens, then arms up or
  * clapping, each leap their own; now and then the flash of a phone.
  */
-export const CROWD = [`${HEAD}layout(location = 0) in vec2 aPos; layout(location = 1) in vec4 aAt; layout(location = 2) in vec4 aWho; uniform mat4 uVP; uniform vec3 uRight; uniform float uTime, uHype; out vec2 vU; out vec3 vW; out float vLight, vFlash;
+export const CROWD = [`${HEAD}layout(location = 0) in vec2 aPos; layout(location = 1) in vec4 aAt; layout(location = 2) in vec4 aWho; uniform mat4 uVP; uniform vec3 uRight; uniform float uTime; uniform vec2 uHype; out vec2 vU; out vec3 vW; out float vLight, vFlash;
 void main() {
-  float r = aAt.w, look = aWho.x, slow = aWho.y, keen = aWho.z, t = uTime * (0.8 + 0.5 * r) + r * 40.0, wild = smoothstep(keen * 0.75, keen * 0.75 + 0.2, uHype), pose;
+  float r = aAt.w, look = aWho.x, slow = aWho.y, keen = aWho.z, t = uTime * (0.8 + 0.5 * r) + r * 40.0, hype = look > 1.5 && look < 3.5 ? uHype.y : uHype.x, wild = smoothstep(keen * 0.75, keen * 0.75 + 0.2, hype), pose;
   if (wild < 0.5) pose = fract(t * 0.07) < 0.25 ? 1.0 : 0.0; else pose = slow < 0.5 ? (fract(t * 1.3) < 0.5 ? 2.0 : 3.0) : (fract(t * 2.9) < 0.5 ? 4.0 : 5.0);
   float leap = wild * step(slow, 0.5) * 0.3 * max(0.0, sin(t * 7.0)), sway = (0.02 + 0.05 * wild) * sin(t * 2.1);
   vec3 p = aAt.xyz + uRight * (aPos.x * 0.525 * aWho.w + sway * aPos.y) + vec3(0.0, 0.0, aPos.y * 2.1 * aWho.w + leap); vW = p; vU = vec2((look + aPos.x * 0.5 + 0.5) / 8.0, (pose + aPos.y) / 6.0);
-  vLight = (0.36 + 0.4 * fract(r * 7.7)) * mix(1.0, 0.7, smoothstep(2.0, 9.0, aAt.z)); float n = floor(uTime * 5.0), f = fract(sin(r * 917.0 + n * 3.1) * 4375.5); vFlash = step(0.9992 - 0.0022 * uHype, f); gl_Position = uVP * vec4(p, 1.0); }`, `${HEAD}${LIGHT}
+  vLight = (0.36 + 0.4 * fract(r * 7.7)) * mix(1.0, 0.7, smoothstep(2.0, 9.0, aAt.z)); float n = floor(uTime * 5.0), f = fract(sin(r * 917.0 + n * 3.1) * 4375.5); vFlash = step(0.9992 - 0.0022 * max(uHype.x, uHype.y), f); gl_Position = uVP * vec4(p, 1.0); }`, `${HEAD}${LIGHT}
 in vec2 vU; in vec3 vW; in float vLight, vFlash; out vec4 o; uniform sampler2D uFaces;
 void main() { vec4 t = texture(uFaces, vU); vec2 k = vec2(fract(vU.x * 8.0) - 0.5, fract(vU.y * 6.0) - 0.74); float flash = vFlash * (1.0 - smoothstep(0.008, 0.028, length(k * vec2(0.5, 1.0)))); if (t.a < 0.4 && flash < 0.1) discard;
   vec3 c = t.rgb / max(t.a, 0.4); c *= c * 1.6 * vLight; o = vec4(tone(haze(c, vW) + vec3(26.0, 28.0, 32.0) * flash), 1.0); }`];

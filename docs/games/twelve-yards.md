@@ -18,12 +18,16 @@ asking for some dexterity, built on Derrape's rendering, realistic and really fu
 
 - Five kicks each, in turn; level after five, sudden death by pairs. Against the phone the five are always played whole, since each gives points; two
   people stop once nobody can catch up, as in a real shootout.
-- **The shot has a direction and a power, both in sight** (the owner, 2027-01-01: «construir un mecanismo de dirección y potencia»; until then it was a stroke, whose pace was the power and whose bend curled
-  the ball). The finger goes down and a mark shows on the goal: dragging moves it, a metre and a half for each of the finger, so the hand does not cover it. Meanwhile a bar fills in 0.85 s and empties again. Lifting the finger kicks:
-  to the mark, from 11 to 26 m/s. In the bar's red, over 86 %, the ball climbs over the mark. The mark sways in two rhythms, wider the longer it is held; nothing else is left to chance (`gesture.js`). The player's ball no longer curls; the phone's may.
-- **The goalkeeper never leaves before the ball does** (the owner, 2027-01-01: it gave the player the other side). About half the times he guesses a side as it is struck; the rest he reads the ball, sooner the longer the player took to aim.
-- **The save is a swipe** toward where the ball goes, once per kick. In the air the gloves still move half a metre. A dive before the kick shows: the phone then shoots at the other side.
-  The kicker's run leans to the side he shoots at about four times in five.
+- **The shot has a direction and a power, both in sight** (the owner, 2027-01-01: «construir un mecanismo de dirección y potencia»; until then it was a stroke). The finger goes down and a mark shows on the goal:
+  dragging moves it, a metre and a half for each of the finger, so the hand does not cover it. Meanwhile a bar fills in 0.85 s and empties again. Lifting the finger sends him on his run: the ball will go to the mark, from 11 to 26 m/s.
+  In the bar's red, over 86 %, it climbs over the mark. The mark sways in two rhythms, wider the longer it is held (`gesture.js`).
+- **Then it has to be struck** (the owner, the same day: «still not fully engaging»; a round was 13 s with one of them played). A ring closes on the ball while he runs, 1.05 s, and the tap as it gets there is the blow: within 50 ms it is
+  «¡Justo!» and a little harder; early, the ball is pulled wide; late or never, it goes up and in. What happens is always what the finger did: nothing is left to chance. The beat tightens by a quarter to the last kick (`BEAT`, `offBeat`).
+- **And there is time to change one's mind:** a swipe to the other side during the run, once, before the ring is near. The goalkeeper leans and steps to a side in the run, and about three times in four it is the one he goes to.
+- **The goalkeeper never leaves before the ball does** (the owner, 2027-01-01: it gave the player the other side). About half the times he guesses a side as it is struck; the rest he reads the ball, sooner the longer the player took to aim. His dive
+  lasts as long as the ball takes, so he meets it stretched.
+- **The save starts before the kick:** the finger moves the goalkeeper along his line, 75 cm at most, and the phone prefers the side left open. The kicker's hips and run tell his side four times in five. Once the ball has left, a swipe
+  toward it is the dive, once per kick; in the air the gloves still move half a metre.
 - **The phone** gets better from the first kick to the fifth: its goalkeeper is faster and leans to the side the player went to before; its shots are harder.
 - **Points, 100 at most**, against the phone: a goal 7, into a top corner («¡Golazo!») 10, a save 10. What the phone sends wide or to the post gives nothing, and sudden death decides the
   winner without points. Table `twelve-yards`; a tie goes to whoever took less time.
@@ -34,9 +38,15 @@ asking for some dexterity, built on Derrape's rendering, realistic and really fu
   another, now on one phone and later on two.
 - What the eye sees is what the ball meets: the gloves, arms, trunk and legs drawn are the ones tested. A ball can be held, parried, or only grazed and still go in; posts and bar are round; the net gives and holds.
 - **The goal is 6.4 m wide, not 7.32**, so that it is bigger on an upright phone. Its height, the spot and the players are real.
-- **Time runs at 0.55 while the player keeps goal:** a real penalty takes half a second, less than it takes to see it and move a finger. It also stops for a moment when he touches it.
-- **The balance** (with the mark's sway, and a hand that does not time it): a top corner with the bar at four fifths is a great goal four times in ten, another two or three go in, and the rest is saved or hits the wood; the same with the bar
-  at two fifths is saved half the time; down the middle half go in whatever the power. A person who reads the ball in 0.34 s saves about half.
+- **Time runs at 0.55 while the player keeps goal:** a real penalty takes half a second, less than it takes to see it and move a finger. Everything stops for a blink at the blow, at the gloves and at the wood (`STOP`).
+- **The balance, simulated** (three invented players, not measured on people): a casual one wins 48 % of the shootouts with 41 points, a regular one 89 % with 58, an expert nearly all with 74. Struck on the beat a shot at a corner goes in 97 %
+  of the times, 0.12 s off it 70 %, 0.2 s off it 10 %.
+- **A kick lasts about 5 s and a save 5.5,** replay and all, and a tap skips what is left once it has ended.
+
+## What is heard (`audio.js`)
+
+Fourteen recordings in `sounds/` (380 KB), all **CC0** from Freesound, cut by `tools/generators/twelve-yards-sounds.sh`, which names each one: the murmur, the roar, the groan, three boots on a ball, the net, the post, the gloves, the whistle, a heart.
+They come from where they happen, left and right, with the stadium's own echo. The crowd **holds its breath** during the run (`hush`), so the blow is the loudest thing heard, and each side of the stand answers for its own team: whoever's goal it was roars, the others groan.
 
 ## The picture (`scene.js`, `shaders.js`, `players.js`, `body.js`)
 
@@ -50,10 +60,11 @@ Three passes of realism on 2027-01-01, asked by the owner («Mejora sustancialme
   from below. Two banks of floodlights cast shadows; what corners hide is darkened (ambient occlusion, top level only). The lens is long: the stand behind the goal is out of focus.
 - **The pitch** is a photographed lawn (ambientCG's Grass004, **CC0**) read at two sizes, with parallax up close, blades of grass, paint on their tips only, stripes that shine one way and the other, and wear.
 - **The crowd.** Eight people in six poses, drawn once at the start with the footballers' own bodies, and thousands of copies of those portraits, each with their own rhythm (`gather`, `portraits`): still, arms up, clapping, and phones' flashes.
-- From Derrape, shared in `public/assets/js/stage3d/`: meshes, matrices and the shader loader (`gl3d.js`) and the governor that steps the quality down (`realism.js`); editing those files changes both games. The recorded applause is Derrape's `sounds/stand.mp3`.
+- From Derrape, shared in `public/assets/js/stage3d/`: meshes, matrices and the shader loader (`gl3d.js`) and the governor that steps the quality down (`realism.js`); editing those files changes both games.
 - **Four levels of quality**, and a last one with no crowd for what can hardly draw (`keepUp`: Derrape's governor takes a frame of over 250 ms for a pause, so the slowest phones never stepped down). Each keeps the bodies, the lawn and the
   crowd; they lose first the occlusion and dots, then the high range and the focus, then the shadows and blades. `?quality=0…3` holds one (for tests and pictures). On this Mac (M4), 1.6, 2.6, 4.0 and 5.8 ms a frame; not measured on a phone.
-- The camera moves little: a small lean after the kick, and along with the goalkeeper as he dives. The kits are invented: no crest, team or player.
+- **The replay** of a goal, a save or the post: the moment again at 0.42 of its pace, from behind the net or in front of the gloves. Not with reduced motion.
+- The camera moves little: it swings to his right as he runs up, so that ball, goalkeeper and goal are in sight at the blow, and goes along with the goalkeeper as he dives. The kits are invented: no crest, team or player.
 
 ## Modos
 
@@ -63,13 +74,13 @@ Three passes of realism on 2027-01-01, asked by the owner («Mejora sustancialme
 
 ## Flujo
 
-Cover (a shootout plays itself on the stage) → setup (only for two: the names) → play → result. The first kick and the first save on a phone show a finger that does the gesture. Leaving asks first and stops
+Cover (a shootout plays itself on the stage) → setup (only for two: the names) → play → result. The first kick and the first save on a phone show a finger that does the gesture, and go slower until each has been done once. What is not needed at first is told from the second of each on, until it has been done: changing side, and leaving one open. Leaving asks first and stops
 the time; a page hidden in the middle of a kick starts that kick again.
 
 ## Protocolo de mensajes
 
 None: one phone, no room. The match is saved after every kick and every shot handed over (`createSessionStore`, C-6), with the seed of the phone's choices, so leaving does not roll them again.
-`localStorage` `juegos-de-salon:twelve-yards:record-solo` keeps the best score and what the phone was taught (`kicked`, `saved`).
+`localStorage` `juegos-de-salon:twelve-yards:record-solo` keeps the best score and what the phone was taught (`kicked`, `beat`, `turned`, `saved`, `baited`).
 
 ## Archivos
 
@@ -79,9 +90,10 @@ None: one phone, no room. The match is saved after every kick and every shot han
 
 ## What comes next, if the owner likes it
 
-1. The owner's numbers: points, whether saving feels fair, and how smooth it is on their phone.
-2. **Two phones** in a room (`room-flow.js`): send the four numbers, play them on the other phone, send back how it ended.
-3. Rivals that get harder (a cup of three matches), and Uno al día with the same five rivals for everybody.
+1. The owner's reading on their phone: whether the beat feels right, whether saving feels fair, how smooth it is.
+2. **A cup of four rivals**, each with a name and a habit to read (one always waits, one always leans the other way).
+3. **Two phones** in a room (`room-flow.js`): send the four numbers, play them on the other phone, send back how it ended. And Uno al día with the same rival for everybody.
+4. The run and the kick from a person's recorded movement, if what there is now still looks made by hand.
 
 ## Excepciones a los cánones
 

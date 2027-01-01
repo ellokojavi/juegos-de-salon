@@ -53,15 +53,21 @@ const bell = r => (r() + r() + r() - 1.5) / 0.75;
 export const heat = round => Math.min(1, round / ROUNDS);
 
 /**
- * How the phone will keep goal this time. He never moves before the ball does (the owner, 2027-01-01: leaving early gave the player the other side): `guess`, he goes to `side` as it is struck, `late` s after, whatever
- * it does; otherwise he waits `react` s and reads the ball. He remembers the sides the player went to (`sides`, -1 or 1 each) and leans that way when he guesses.
+ * How the phone will keep goal this time. He never dives before the ball is struck (the owner, 2027-01-01: leaving early gave the player the other side): `guess`, he goes to `side` as it is struck, `late` s after,
+ * whatever it does; otherwise he waits `react` s and reads the ball. He remembers the sides the player went to (`sides`, -1 or 1 each) and leans that way when he guesses.
+ *
+ * But during the run he shows something, and that is the duel: `shows`, the side he leans and shuffles to (-1, 1, or 0 when he stays put). Who will guess always shows, and three times in four it is true; who will read
+ * sometimes feints. So a goalkeeper who leans is worth believing, never for sure.
  */
 export function cpuKeeper(r, round, sides = []) {
   const h = heat(round), sum = sides.reduce((s, x) => s + x, 0), habit = sides.length ? sum / (sides.length + 1.5) : 0;
-  return {
+  const c = {
     guess: r() < 0.48, side: r() < 0.5 + habit * 0.38 ? 1 : -1, high: r(), late: 0.01 + r() * 0.05,
     react: 0.13 - 0.05 * h + r() * 0.05, miss: [bell(r) * (0.24 - 0.1 * h), bell(r) * 0.17], speed: 9.4 + 1.6 * h,
   };
+  const honest = r() < 0.76, feint = r() < 0.35;
+  c.shows = c.guess ? (honest ? c.side : -c.side) : feint ? (r() < 0.5 ? 1 : -1) : 0;
+  return c;
 }
 /** Where he goes when he guesses, and where when he has seen the ball. */
 export const guessOf = c => ({ x: c.side * (2.05 + 0.5 * c.high), z: 0.35 + 1.55 * c.high });
@@ -72,9 +78,12 @@ export function readOf(c, shot) {
 /** When he who reads the ball goes, s after the kick: not before he has seen it, nor so early that he is down again when a slow one comes. */
 export const goAt = (c, shot, k) => Math.max(c.react, GOAL.spot / shot.v - timeTo(k, readOf(c, shot)) - 0.1);
 
-/** The phone's kick: harder and nearer the posts as it goes on; `cue`, the side its run leans to, which it mostly then shoots at. */
-export function cpuShot(r, round) {
-  const h = heat(round), side = r() < 0.5 ? -1 : 1, where = r();
+/**
+ * The phone's kick: harder and nearer the posts as it goes on. It looks at where the goalkeeper stands (`x0`, m from the middle) and mostly goes for the bigger side: leaving it a gap is asking for the ball there.
+ * `cue`, the side its run and its hips turn to, which it then shoots at four times in five.
+ */
+export function cpuShot(r, round, x0 = 0) {
+  const h = heat(round), side = r() < 0.5 - 0.36 * Math.max(-1, Math.min(1, x0 / 0.6)) ? 1 : -1, where = r();
   let x, z;
   if (where < 0.5) { x = 1.7 + 1.15 * r(); z = 0.12 + 0.5 * r(); }        // low to a side
   else if (where < 0.72) { x = 1.3 + 1.4 * r(); z = 0.8 + 0.7 * r(); }    // at half height
@@ -83,8 +92,6 @@ export function cpuShot(r, round) {
   const miss = r() < 0.06;
   if (miss) { if (r() < 0.5) z = GOAL.high + 0.25 + r(); else x = GOAL.half + 0.2 + r() * 0.8; }
   const v = 14 + 4 * h + 2.5 * r() + (where < 0.5 ? 1 : 0), c = r() < 0.35 ? (r() < 0.5 ? -1 : 1) * (0.3 + 0.5 * r()) : 0;
-  return { x: x * side, z, v, c, cue: (r() < 0.78 ? 1 : -1) * side };
+  return { x: x * side, z, v, c, cue: (r() < 0.8 ? 1 : -1) * side };
 }
-/** He saw the goalkeeper leave before the kick: into the other side, calmly. */
-export const punish = (shot, to, r) => (Math.abs(to) < 0.5 || r() > 0.85 ? shot : { ...shot, x: -Math.sign(to) * (1.2 + r()), z: 0.15 + r() * 0.5, v: 15, c: 0 });
 export { GOAL, KEEPER, GREAT };

@@ -120,15 +120,15 @@ export function blend(a, b, k) {
 }
 
 /** The run to the ball: how long it takes, s, and where it begins, from the ball. */
-export const RUN = 0.74, FROM = [-1.08, -2.35];
+export const RUN = 1.05, FROM = [-1.15, -2.75];
 const STRIKE = [-0.15, -0.16];
 /**
  * Who kicks, `t` s from the strike (before it, negative; -RUN or less, waiting). `ball` where it is, `cue` (-1 to 1) how his run leans:
  * to the right, he comes in wider; `aim` (rad) where the kick goes, to his right positive; `mood` 'joy' or 'grief' and for how long (`since`, s).
  */
 export function kickerPose(t, { ball = [0, -11], cue = 0, aim = 0, now = 0, mood = '', since = 0 } = {}) {
-  const from = [FROM[0] - 0.55 * cue, FROM[1] + 0.2 * Math.abs(cue)], heading = Math.atan2(STRIKE[1] - from[1], STRIKE[0] - from[0]);
-  const s = clamp((t + RUN) / RUN, 0, 1), k = s ** 1.3, after = Math.max(0, t), go = ease(-RUN, -RUN + 0.12, t) * (1 - ease(-0.26, -0.16, t));
+  const from = [FROM[0] - 0.95 * cue, FROM[1] + 0.2 * Math.abs(cue)], heading = Math.atan2(STRIKE[1] - from[1], STRIKE[0] - from[0]);
+  const s = clamp((t + RUN) / RUN, 0, 1), k = s ** 1.55, after = Math.max(0, t), go = ease(-RUN, -RUN + 0.12, t) * (1 - ease(-0.26, -0.16, t));
   const slide = 0.55 * (1 - Math.exp(-after * 4.5));
   const x = ball[0] + mix(from[0], STRIKE[0], k) + Math.cos(1.35) * slide, y = ball[1] + mix(from[1], STRIKE[1], k) + Math.sin(1.35) * slide;
   const ph = (t + 0.11) / 0.235 * Math.PI, st = Math.cos(ph), sw = Math.sin(ph);
@@ -139,7 +139,7 @@ export function kickerPose(t, { ball = [0, -11], cue = 0, aim = 0, now = 0, mood
   const kickL = { f: keys([[-0.26, 0.5], [-0.12, 0.62], [0, 0.18], [0.18, -0.2], [0.42, -0.1], [0.66, 0.02]], t), k: keys([[-0.26, 0.5], [-0.12, 0.22], [0, 0.35], [0.18, 0.12], [0.42, 0.25], [0.66, 0.05]], t), o: 0.1 };
   const w = ease(-0.27, -0.17, t), legL = blend(blend(wait, run(1), go), kickL, w), legR = blend(blend(wait, run(-1), go), kickR, w);
   let q = {
-    x, y, yaw: mix(mix(heading, heading - 0.05, k), 1.38 - aim * 0.5, w), lean: keys([[-RUN, 0.03], [-RUN + 0.15, 0.24], [-0.24, 0.16], [-0.1, -0.1], [0, 0.06], [0.16, 0.2], [0.66, 0.04]], t), roll: keys([[-0.25, 0], [-0.06, 0.2], [0.05, 0.2], [0.4, 0]], t),
+    x, y, yaw: mix(mix(heading, heading - 0.05, k), 1.38 - aim * 0.5, w) - cue * 0.34 * ease(-0.62, -0.16, t) * (1 - ease(0.05, 0.4, t)), lean: keys([[-RUN, 0.03], [-RUN + 0.15, 0.24], [-0.24, 0.16], [-0.1, -0.1], [0, 0.06], [0.16, 0.2], [0.66, 0.04]], t), roll: keys([[-0.25, 0], [-0.06, 0.2], [0.05, 0.2], [0.4, 0]], t),
     waist: [keys([[-0.2, 0.05], [-0.08, -0.16], [0.08, 0.28], [0.5, 0.05]], t) + calm, keys([[-0.24, 0], [-0.08, -0.45], [0.1, 0.4], [0.6, 0]], t) + 0.25 * st * go, 0],
     head: [keys([[-RUN - 0.2, 0], [-0.4, 0.2], [-0.05, 0.45], [0.1, 0.3], [0.35, -0.1]], t), keys([[-0.1, 0.1], [0.4, 0]], t), 0],
     armL: blend(blend({ f: 0.05, o: 0.09, e: 0.3 }, { f: -0.75 * st, o: 0.2, e: 1.25 }, go), { f: keys([[-0.2, -0.3], [-0.06, 0.2], [0.08, 0.7], [0.5, 0.05]], t), o: keys([[-0.2, 0.7], [-0.05, 1.35], [0.1, 0.9], [0.55, 0.2]], t), e: keys([[-0.2, 0.7], [0, 0.35], [0.5, 0.3]], t) }, w),
@@ -158,26 +158,28 @@ export function kickerPose(t, { ball = [0, -11], cue = 0, aim = 0, now = 0, mood
 }
 
 /** Who keeps goal, waiting: low, on his toes, the gloves open in front; `lean` (-1 to 1) his weight to a side (the world's x). */
-export function readyPose(now, { lean = 0, tense = 1, still = false } = {}) {
-  const b = still ? 0 : Math.sin(now * 5.2), a = 0.66 + 0.05 * b * tense, x = 0.16 * lean;
-  const leg = s => ({ f: a + 0.14 * s * lean, k: 2 * a * 0.93 + 0.12 * s * lean, o: 0.26 });
+export function readyPose(now, { lean = 0, x0 = 0, tense = 1, still = false } = {}) {
+  const b = still ? 0 : Math.sin(now * 5.2), a = 0.66 + 0.05 * b * tense, x = x0 + 0.12 * lean;
+  const leg = s => ({ f: a + 0.2 * s * lean, k: 2 * a * 0.93 + 0.3 * s * lean, o: 0.26 + 0.1 * s * lean });
   const legL = leg(-1), legR = leg(1), z = standing(legL, legR, 0.34), g = [0.47 + 0.02 * b, 0.02 * (still ? 0 : Math.sin(now * 2.6))];
   return {
-    x, y: KEEPER.y, z, yaw: -Math.PI / 2, lean: 0.34, roll: 0.06 * lean, waist: [0.12, 0, 0], head: [-0.4, 0, 0], legL, legR,
+    x, y: KEEPER.y, z, yaw: -Math.PI / 2, lean: 0.34, roll: 0.13 * lean, waist: [0.12, 0, 0], head: [-0.4, 0, 0], legL, legR,
     armL: { to: [x + g[0], KEEPER.y - 0.36, 1.1 + g[1]], pole: [-0.5, 0.9, -0.5] }, armR: { to: [x - g[0], KEEPER.y - 0.36, 1.1 + g[1]], pole: [-0.5, -0.9, -0.5] },
   };
 }
 /** The dive of `k` (flight.js): what the eye sees is where the ball meets him. `ball` [x, y, z], once it is held. */
-export function divePose(k, now, { ball = null } = {}) {
-  const [ux, uz] = k.up, side = Math.sign(k.goal?.x || 1) || 1, wide = clamp(Math.abs(k.goal?.x || 0) / 1.5, 0, 1), p = smooth(k.p * 1.2), down = clamp(k.fall / 0.35, 0, 1), low = clamp((1 - (k.goal?.z || 1)) / 0.9, 0, 1);
+export function divePose(k, now, { ball = null, lean = 0 } = {}) {
+  const far = (k.goal?.x || 0) - k.x0, [ux, uz] = k.up, side = Math.sign(far) || 1, wide = clamp(Math.abs(far) / 1.5, 0, 1), p = smooth(k.p * 1.2), down = clamp(k.fall / 0.35, 0, 1), low = clamp((1 - (k.goal?.z || 1)) / 0.9, 0, 1);
   const roll = Math.atan2(ux, uz), perp = [-uz, ux], g = k.held ? 0.1 : 0.15;
   const [hx, hz] = k.hands, reachY = KEEPER.y - 0.24;
   // (his left is the world's +x: he faces the shooter)
   const lead = { f: mix(0.7, 0.35, down), k: mix(1.35, 0.9, down), o: 0.18 }, trail = { f: mix(-0.25, 0.2, down), k: mix(0.3, 0.55, down), o: 0.28 }, up = { f: 0.25 + 0.9 * low, k: 0.55 + 1.5 * low, o: 0.2 + 0.25 * low };
-  const ready = readyPose(now), legs = s => blend(blend(s > 0 ? ready.legL : ready.legR, up, p), s === side ? lead : trail, p * wide);
-  const at = s => { const q = [hx - perp[0] * g * s, reachY, hz - perp[1] * g * s]; return k.held && ball ? [ball[0] - perp[0] * 0.135 * s, ball[1] + 0.02, ball[2] - perp[1] * 0.135 * s] : q; };
+  const ready = readyPose(now, { x0: k.x0, lean }), legs = s => blend(blend(s > 0 ? ready.legL : ready.legR, up, p), s === side ? lead : trail, p * wide);
+  // (his gloves leave from where he had them, apart, and come together as he throws himself)
+  const gone = smooth(k.since / 0.2), from = s => (s > 0 ? ready.armL : ready.armR).to;
+  const at = s => { const q = [hx - perp[0] * g * s, reachY, hz - perp[1] * g * s].map((v, i) => mix(from(s)[i], v, gone)); return k.held && ball ? [ball[0] - perp[0] * 0.135 * s, ball[1] + 0.02, ball[2] - perp[1] * 0.135 * s] : q; };
   return {
     x: mix(ready.x, k.hips[0], p), y: KEEPER.y, z: Math.max(0.17, mix(ready.z, k.hips[1], p)), yaw: -Math.PI / 2, lean: mix(0.34, 0.1, p), roll, waist: [mix(0.12, 0.05, p), 0, 0.12 * side * wide * p], head: [mix(-0.4, -0.15, p), 0.1 * side * p, 0.15 * side * p * wide],
-    legL: legs(1), legR: legs(-1), armL: { to: at(1), pole: [0.55, 0.5, -0.6] }, armR: { to: at(-1), pole: [0.55, -0.5, -0.6] },
+    legL: legs(1), legR: legs(-1), armL: { to: at(1), pole: [mix(-0.5, 0.55, gone), mix(0.9, 0.5, gone), -0.6] }, armR: { to: at(-1), pole: [mix(-0.5, 0.55, gone), mix(-0.9, -0.5, gone), -0.6] },
   };
 }

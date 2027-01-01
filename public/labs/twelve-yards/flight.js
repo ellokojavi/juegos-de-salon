@@ -27,52 +27,56 @@ export const smooth = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 
 /* ---------------- The goalkeeper ---------------- */
 /** `y` where he stands, `load` s pushing off before the gloves move, `speed` m/s of the gloves, `reach` how wide he gets. */
-export const KEEPER = Object.freeze({ y: -0.35, load: 0.05, speed: 8.2, reach: 3.0, top: 2.5, stance: [0, 1.02], hips: 0.8, trunk: 0.5, arm: 0.66, leg: 0.86, hands: 0.15 });
+export const KEEPER = Object.freeze({ y: -0.35, load: 0.05, speed: 8.2, reach: 2.9, top: 2.5, stance: [0, 1.02], hips: 0.8, trunk: 0.5, arm: 0.66, leg: 0.86, hands: 0.15 });
 /** What the ball meets: how thick each part is, m. */
 const THICK = Object.freeze({ gloves: 0.17, arms: 0.08, trunk: 0.2, legs: 0.11 });
 
 export function keeper({ speed = KEEPER.speed, load = KEEPER.load, help = 0 } = {}) {
-  return { speed, load, help, goal: null, first: null, since: 0, p: 0, fall: 0, hands: [...KEEPER.stance], hips: [0, KEEPER.hips], up: [0, 1], leg: [0, -1], held: false };
+  return { speed, load, help, x0: 0, eta: null, long: 0, goal: null, first: null, since: 0, p: 0, fall: 0, hands: [...KEEPER.stance], hips: [0, KEEPER.hips], up: [0, 1], leg: [0, -1], held: false };
 }
-/** Where the gloves can get to: nobody covers the very corner standing in the middle. */
-export function reachable({ x, z }) {
-  const X = clamp(x, -KEEPER.reach, KEEPER.reach), most = mix(KEEPER.top, 2.2, smooth((Math.abs(X) - 1) / 2));
+/** Where the gloves can get to from where he stands (`x0`): nobody covers the very corner standing in the middle. */
+export function reachable({ x, z }, x0 = 0) {
+  const X = clamp(clamp(x, x0 - KEEPER.reach, x0 + KEEPER.reach), -GOAL.half - 0.1, GOAL.half + 0.1), most = mix(KEEPER.top, 2.2, smooth((Math.abs(X - x0) - 1) / 2));
   return { x: X, z: clamp(z, 0.14, most) };
 }
-/** He goes for a place: once in a play. */
+/** How far to a side he may wait for the kick, m, and how fast he shuffles there, m/s. */
+export const SHUFFLE = Object.freeze({ most: 0.75, speed: 1.9 });
+/** Before he goes for the ball he may move along his line, toward `x`. */
+export function shuffle(k, x, dt) { if (k.goal) return; const d = clamp(x, -SHUFFLE.most, SHUFFLE.most) - k.x0, s = clamp(d, -SHUFFLE.speed * dt, SHUFFLE.speed * dt); k.x0 += s; k.hands[0] += s; k.hips[0] += s; }
+/** He goes for a place: once in a play. He times it: with the ball still far (`eta`, s until it gets to him) he stretches to meet it, instead of lying there waiting. */
 export function dive(k, to) {
   if (k.goal) return false;
-  k.goal = reachable(to); k.first = { ...k.goal }; k.since = 0;
+  k.goal = reachable(to, k.x0); k.first = { ...k.goal }; k.since = 0; k.long = Math.max(0, (k.eta ?? 0) - k.load - 0.03);
   return true;
 }
 /** In the air he can still move the gloves, half a metre round where he first went, and only so fast. */
 export function steer(k, to, dt) {
   if (!k.goal) return;
-  const free = k.since < 0.13, want = reachable(to);
+  const free = k.since < 0.13, want = reachable(to, k.x0);
   if (free) { k.goal = want; k.first = { ...want }; return; }
   const dx = want.x - k.first.x, dz = want.z - k.first.z, d = Math.hypot(dx, dz) || 1, r = Math.min(d, 0.5);
   const tx = k.first.x + dx / d * r - k.goal.x, tz = k.first.z + dz / d * r - k.goal.z, m = Math.hypot(tx, tz) || 1, s = Math.min(m, 3.5 * dt);
   k.goal = { x: k.goal.x + tx / m * s, z: k.goal.z + tz / m * s };
 }
 /** How long the gloves take from the stance to a place, s. */
-export const timeTo = (k, { x, z }) => k.load + 0.08 + Math.hypot(x - KEEPER.stance[0], z - KEEPER.stance[1]) / k.speed;
+export const timeTo = (k, { x, z }) => k.load + 0.08 + Math.hypot(x - k.x0, z - KEEPER.stance[1]) / k.speed;
 
 export function stepKeeper(k, dt) {
   if (!k.goal) return k;
   k.since += dt;
-  const g = k.goal, side = Math.sign(g.x) || 1, D = Math.hypot(g.x - KEEPER.stance[0], g.z - KEEPER.stance[1]);
-  const long = 0.08 + D / k.speed, u = clamp((k.since - k.load) / long, 0, 1);
+  const g = k.goal, far = g.x - k.x0, side = Math.sign(far) || 1, D = Math.hypot(far, g.z - KEEPER.stance[1]);
+  const long = Math.max(0.08 + D / k.speed, k.long), u = clamp((k.since - k.load) / long, 0, 1);
   // (a push, then steady, and a little slower at full stretch)
   k.p = u < 1 ? clamp(1.12 * u * (1 - 0.1 * u) * smooth(0.25 + u * 1.5), 0, 1) : 1;
-  const wide = clamp(Math.abs(g.x) / 1.5, 0, 1);
+  const wide = clamp(Math.abs(far) / 1.5, 0, 1);
   // The hips at full stretch: so far short of the gloves as a trunk and an arm are long
   const rise = smooth((g.z - 0.15) / 2.2), hz = mix(mix(0.5, 0.24, wide), mix(1.22, 1.16, wide), rise);
-  const span = Math.sqrt(Math.max(0.02, (KEEPER.trunk + KEEPER.arm) ** 2 - Math.min(1.1, Math.abs(g.z - hz)) ** 2)), hx = g.x - side * Math.min(span, Math.abs(g.x) * 0.92);
+  const span = Math.sqrt(Math.max(0.02, (KEEPER.trunk + KEEPER.arm) ** 2 - Math.min(1.1, Math.abs(g.z - hz)) ** 2)), hx = g.x - side * Math.min(span, Math.abs(far) * 0.92);
   const late = k.since - k.load - long;
   k.fall = Math.max(0, late - 0.14);
   const drop = 0.5 * G * k.fall * k.fall;
-  k.hands = [mix(KEEPER.stance[0], g.x, k.p) + side * Math.min(0.35, k.fall * 1.1) * wide, Math.max(0.13, mix(KEEPER.stance[1], g.z, k.p) - drop)];
-  k.hips = [mix(0, hx, smooth(k.p * 1.05)) + side * Math.min(0.3, k.fall * 1.1) * wide, Math.max(wide > 0.45 ? 0.2 : 0.62, mix(KEEPER.hips, hz, smooth(k.p)) - drop)];
+  k.hands = [mix(k.x0, g.x, k.p) + side * Math.min(0.35, k.fall * 1.1) * wide, Math.max(0.13, mix(KEEPER.stance[1], g.z, k.p) - drop)];
+  k.hips = [mix(k.x0, hx, smooth(k.p * 1.05)) + side * Math.min(0.3, k.fall * 1.1) * wide, Math.max(wide > 0.45 ? 0.2 : 0.62, mix(KEEPER.hips, hz, smooth(k.p)) - drop)];
   // Which way his body points, hips to head: upright at the start, along the dive at its end
   const ax = k.hands[0] - k.hips[0], az = k.hands[1] - k.hips[1], al = Math.hypot(ax, az) || 1, w = smooth(k.p * 1.3) * mix(0.25, 1, wide);
   let ux = mix(0, ax / al, w), uz = mix(1, az / al, w); const l = Math.hypot(ux, uz) || 1;
@@ -129,6 +133,7 @@ function settle(q, verdict) { if (!q.verdict) { q.verdict = verdict; q.events.pu
 function tick(q) {
   const { p, v, k } = q;
   q.t += DT;
+  k.eta = q.T * (1 + KEEPER.y / GOAL.spot) - q.t;
   stepKeeper(k, DT);
   if (k.held) {
     // Held: it goes where the gloves go

@@ -34,8 +34,10 @@ const TIERS = [
 /** The two places the eye sees a kick from. `half`: metres of the goal's plane the picture is wide each way. */
 export const VIEWS = {
   shooter: { eye: [-0.12, -19, 2.35], to: [0, 0, 0.1], half: 3.9, plane: 0, focus: [22, 32, 0.8] },
-  // (just under the bar, and over his head: lower, he hid the ball on its spot from whoever has to save it)
-  keeper: { eye: [0, 2.75, 2.37], to: [0, -11, -2.1], half: 1.6, plane: 0, focus: [17, 50, 0.85] },
+  // (just behind his shoulders, under the bar and over his head: near enough to read the kicker's hips, and lower he hid the ball on its spot from whoever has to save it)
+  keeper: { eye: [0, 1.95, 2.3], to: [0, -11, -1.0], half: 0.86, plane: 0, focus: [19, 55, 0.7] },
+  // The replay's: set for each one (`stage`)
+  again: { eye: [0, 4.4, 1.2], to: [0, 0, 1], half: 1.7, plane: 0, focus: [14, 26, 0.9] },
   // The cover's stage is wide and low: from nearer, between the ball and the bar
   cover: { eye: [-0.5, -18.2, 2.5], to: [0, 0, 0.05], tall: 0.165, plane: 0, focus: [22, 32, 0.8] },
 };
@@ -242,16 +244,17 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
     scale = s;
   }
   function aim(S, dt) {
-    const V = VIEWS[S.view], fresh = cam.name !== S.view, k = S.play?.k, soft = fresh ? 1 : 1 - Math.exp(-dt * 7), slow = fresh ? 1 : 1 - Math.exp(-dt * 2.2), flying = S.play && S.play.t > 0;
-    cam.name = S.view;
+    const V = VIEWS[S.view], fresh = cam.name !== S.view || (S.view === 'again' && cam.cut),  k = S.play?.k, soft = fresh ? 1 : 1 - Math.exp(-dt * 7), slow = fresh ? 1 : 1 - Math.exp(-dt * 2.2), flying = S.play && S.play.t > 0;
+    cam.name = S.view; cam.cut = false;
     // The eye goes along with whoever dives, but not as far; with the shooter it leans in a little after the kick (it never rushes)
-    const want = S.view === 'keeper' && k ? k.hands[0] * 0.66 : 0, up = S.view === 'keeper' && k ? (k.hands[1] - 1.02) * 0.1 : 0;
-    cam.slide += (want - cam.slide) * soft; cam.lift += (up - cam.lift) * soft; cam.push += ((S.view === 'shooter' && flying ? 0.07 : 0) - cam.push) * slow; cam.side += ((S.view === 'shooter' && flying ? 1.05 : 0) - cam.side) * soft * 0.5;
+    const want = S.view === 'keeper' && k ? k.hands[0] * 0.8 : 0, up = S.view === 'keeper' && k ? (k.hands[1] - 1.02) * 0.1 : 0;
+    cam.slide += (want - cam.slide) * soft; cam.lift += (up - cam.lift) * soft; cam.push += ((S.view === 'shooter' && flying ? 0.07 : 0) - cam.push) * slow; // (as he runs up the eye swings to his right, out of his way: at the blow the ball, the goalkeeper and the goal are all in sight)
+    cam.side += ((S.view === 'shooter' && S.running ? 1.25 : 0) - cam.side) * (fresh ? 1 : 1 - Math.exp(-dt * 3.4)); if (fresh) { trail.length = 0; if (S.view === 'again') cam.slide = cam.lift = cam.push = cam.side = 0; }
     const breath = quiet ? 0 : Math.sin(S.now * 0.7) * 0.02, e = V.eye, t = V.to;
     cam.eye = [e[0] + cam.slide + cam.side + breath, e[1] + cam.push * 11, e[2] + cam.lift + cam.push * 3 + breath * 0.5];
-    cam.to = [t[0] + cam.slide * (S.view === 'keeper' ? 1.45 : 1), t[1], t[2] + cam.lift];
+    cam.to = [t[0] + cam.slide * (S.view === 'keeper' ? 1.3 : 1), t[1], t[2] + cam.lift];
     // As wide as the goal asks on an upright phone; on a wide screen, as tall
-    const aspect = W / H, d = Math.abs(V.eye[1] - V.plane), tan = V.tall ? V.tall * aspect : Math.max(V.half / d, (S.view === 'keeper' ? 0.6 : 0.36) * aspect);
+    const aspect = W / H, d = Math.abs(V.eye[1] - V.plane), tan = V.tall ? V.tall * aspect : Math.max(V.half / d, (S.view === 'keeper' ? 0.6 : S.view === 'again' ? 0.3 : 0.36) * aspect);
     cam.tan = tan;
     mat4.lookAt(view, cam.eye, cam.to, [0, 0, 1]); mat4.perspective(proj, 2 * Math.atan(tan / aspect), aspect, NEAR, FAR); mat4.multiply(vp, proj, view);
   }
@@ -324,6 +327,8 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
   }
   function glows(list, kind) { if (!list.length) return; const data = new Float32Array(list.slice(0, 9 * 6 * 160)); gl.bindBuffer(gl.ARRAY_BUFFER, B.glow.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); gl.uniform1f(P.glare.u.uKind, kind); gl.bindVertexArray(B.glow.a); gl.drawArrays(gl.TRIANGLES, 0, data.length / 9); }
 
+  /** Whether the eye looks to the other end of the pitch, or to the goal. */
+  const back = S => VIEWS[S.view].to[1] < VIEWS[S.view].eye[1];
   /** What is only light, over all the rest: the turf kicked up, the ball's streak, the lamps' glare. */
   function glares(q, p, fly, S, dt) {
     gl.useProgram(P.glare.p); gl.uniformMatrix4fv(P.glare.u.uVP, false, vp);
@@ -333,9 +338,9 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
     if (!fly) trail.length = 0; if (trail.length > 9) trail.shift();
     if (trail.length > 2) { const out = []; for (let i = 1; i < trail.length; i++) { const a = trail[i - 1], b = trail[i], ka = (i - 1) / trail.length, kb = i / trail.length, toEye = unit([cam.eye[0] - b[0], cam.eye[1] - b[1], cam.eye[2] - b[2]]), d = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2] || 1e-4]), w = unit([d[1] * toEye[2] - d[2] * toEye[1], d[2] * toEye[0] - d[0] * toEye[2], d[0] * toEye[1] - d[1] * toEye[0]]), c = [1, 1, 1, 0.3], P0 = (m, k, e) => [...m.map((v, j) => v + w[j] * e * BALL * 0.85 * (0.4 + 0.6 * k)), k, e, ...c]; out.push(...P0(a, ka, -1), ...P0(b, kb, -1), ...P0(b, kb, 1), ...P0(a, ka, -1), ...P0(b, kb, 1), ...P0(a, ka, 1)); } glows(out, 1); }
     gl.disable(gl.DEPTH_TEST);
-    glows(billboards(LIGHTS.filter(l => see(l).near > 1 && (S.view !== 'keeper' ? l[1] > 0 : l[1] < 0)).map(([x, y, z, s]) => ({ p: [x, y - 0.3 * Math.sign(y), z], w: s * 1.9, h: s * 1.9, c: [0.95, 0.97, 1, posting ? 1.6 : 0.55] }))), 0);
+    glows(billboards(LIGHTS.filter(l => see(l).near > 1 && (back(S) ? l[1] < 0 : l[1] > 0)).map(([x, y, z, s]) => ({ p: [x, y - 0.3 * Math.sign(y), z], w: s * 1.9, h: s * 1.9, c: [0.95, 0.97, 1, posting ? 1.6 : 0.55] }))), 0);
     // The air they light: a faint beam from each down to the pitch
-    if (S.view === 'keeper') { const out = []; for (const [x, y, z, s] of LIGHTS) { if (y > 0) continue; const to = [x * 0.35, y * 0.45 - 6, 0], r = [view[0], view[4], view[8]], q = (p, e, k) => [...p.map((v, j) => v + r[j] * e * s * (0.25 + 2.6 * k)), e, k, 0.75, 0.85, 1, posting ? 0.1 : 0.05], top = [x, y, z]; out.push(...q(top, -1, 0), ...q(top, 1, 0), ...q(to, 1, 1), ...q(top, -1, 0), ...q(to, 1, 1), ...q(to, -1, 1)); } glows(out, 3); }
+    if (back(S)) { const out = []; for (const [x, y, z, s] of LIGHTS) { if (y > 0) continue; const to = [x * 0.35, y * 0.45 - 6, 0], r = [view[0], view[4], view[8]], q = (p, e, k) => [...p.map((v, j) => v + r[j] * e * s * (0.25 + 2.6 * k)), e, k, 0.75, 0.85, 1, posting ? 0.1 : 0.05], top = [x, y, z]; out.push(...q(top, -1, 0), ...q(top, 1, 0), ...q(to, 1, 1), ...q(top, -1, 0), ...q(to, 1, 1), ...q(to, -1, 1)); } glows(out, 3); }
   }
 
   /** A pitch's program, told all it may ask (the plainer ones ask for less). */
@@ -348,7 +353,7 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
   function frame(S, dt) {
     if (gl.isContextLost()) return;
     S_ = S; keepUp(S.real || 0); fit(); aim(S, dt);
-    const look = S.view === 'cover' ? TIERS[Math.min(tier(), 3)] : TIERS[tier()], post = look.post && hdr && P.bright && P.soft && P.final, q = S.play, p = q?.p || [0, -GOAL.spot, BALL], fly = q && q.t > 0;
+        const look = S.view === 'cover' ? TIERS[Math.min(tier(), 3)] : TIERS[tier()], post = look.post && hdr && P.bright && P.soft && P.final, q = S.play, p = q?.p || [0, -GOAL.spot, BALL], fly = q && q.t > 0;
     if (fly) roll(q.v, q.free ? 0 : q.shot.c || 0, dt);
     ballM.set([spun[0], spun[1], spun[2], 0, spun[3], spun[4], spun[5], 0, spun[6], spun[7], spun[8], 0, p[0], p[1], p[2], 1]);
     S.poses.kicker.who = S.kits.kicker.who; S.poses.guard.who = S.kits.guard.who; skeleton(S.poses.kicker, bonesK); skeleton(S.poses.guard, bonesG);
@@ -366,19 +371,19 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
     for (const who of ['kicker', 'guard']) { kit(u, S.kits[who]); gl.uniform1f(u.uKeeper, who === 'guard' ? 1 : 0); gl.uniform1f(u.uMood, S.moods?.[who] || 0); gl.uniformMatrix4fv(u['uB[0]'], false, who === 'kicker' ? bonesK : bonesG); draw(B[who][S.kits[who].who]); }
     u = tell(P.ball); gl.uniformMatrix4fv(u.uM, false, ballM); draw(B.ball);
     u = tell(P.solid); gl.uniformMatrix4fv(u.uM, false, IDENTITY); gl.uniform1f(u.uGlow, 0); gl.uniform1f(u.uGloss, 0.7); draw(B.goal);
-    if (look.grass && P.blades) { u = tell(P.blades); const patch = S.view !== 'keeper' ? [0.15, -12.4, 2.6] : [0.9 * cam.slide, -1.0, 2.6]; gl.uniform3fv(u.uPatch, patch); gl.uniform4fv(u['uFeet[0]'], feet); gl.bindVertexArray(B.grass); gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, look.grass); }
+    if (look.grass && P.blades) { u = tell(P.blades); const patch = S.view === 'keeper' ? [0.9 * cam.slide, -1.0, 2.6] : S.view === 'again' ? [cam.to[0], -0.6, 2.6] : [0.15, -12.4, 2.6]; gl.uniform3fv(u.uPatch, patch); gl.uniform4fv(u['uFeet[0]'], feet); gl.bindVertexArray(B.grass); gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, look.grass); }
     grass(P.pitch); draw(B.pitch);
     if (P.boards) { u = tell(P.boards); bind(4, B.text); gl.uniform1i(u.uText, 4); gl.uniform1f(u.uCheer, quiet ? 0 : S.cheer || 0); draw(B.boards); }
     u = tell(P.solid); gl.uniformMatrix4fv(u.uM, false, IDENTITY); gl.uniform1f(u.uGloss, 0); gl.uniform1f(u.uGlow, 0); draw(B.stand); gl.uniform1f(u.uGlow, 9); draw(B.lamps);
     if (P.stand) { tell(P.stand); draw(B.stands); }
-    if (crowd && look.crowd) { u = tell(P.crowd); bind(4, crowd.faces); gl.uniform1i(u.uFaces, 4); gl.uniform1f(u.uHype, quiet ? 0 : S.hype); gl.uniform3f(u.uRight, view[0], view[4], view[8]); gl.bindVertexArray(crowd.a); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, Math.min(crowd.all, S.view === 'keeper' ? look.crowd : crowd.near)); }
+    if (crowd && look.crowd) { u = tell(P.crowd); bind(4, crowd.faces); gl.uniform1i(u.uFaces, 4); gl.uniform2f(u.uHype, quiet ? 0 : S.hype, quiet ? 0 : S.away ?? S.hype); gl.uniform3f(u.uRight, view[0], view[4], view[8]); gl.bindVertexArray(crowd.a); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, Math.min(crowd.all, back(S) ? look.crowd : crowd.near)); }
     // The sky where nothing hides it
     gl.depthMask(false);
     if (P.sky) { u = tell(P.sky); gl.uniform3f(u.uR, view[0], view[4], view[8]); gl.uniform3f(u.uU, view[1], view[5], view[9]); gl.uniform3f(u.uF, -view[2], -view[6], -view[10]); gl.uniform2f(u.uLens, 1 / proj[0], 1 / proj[5]); draw(B.whole); }
 
     // What is seen through: the net, then what only adds light
     const net = q?.netted, push = q?.crossed === 'in' && p[1] > 0.3 ? [Math.max(0, Math.abs(p[0]) + BALL - GOAL.half) * Math.sign(p[0]), Math.max(0, p[1] + BALL - netAt(p[2])), Math.max(0, p[2] + BALL - GOAL.high)] : [0, 0, 0];
-    if (P.net) { u = tell(P.net); gl.uniform3fv(u.uHit, net ? (push.some(v => v) ? p : net.at) : [0, 99, 0]); gl.uniform3fv(u.uPush, push.map(v => v * 1.15)); gl.uniform1f(u.uSince, net ? q.t - net.t : -1); gl.uniform1f(u.uNear, S.view === 'keeper' ? 0.2 : 1); draw(B.net); }
+    if (P.net) { u = tell(P.net); gl.uniform3fv(u.uHit, net ? (push.some(v => v) ? p : net.at) : [0, 99, 0]); gl.uniform3fv(u.uPush, push.map(v => v * 1.15)); gl.uniform1f(u.uSince, net ? q.t - net.t : -1); gl.uniform1f(u.uNear, S.view === 'keeper' ? 0 : back(S) ? 0.75 : 1); draw(B.net); }
     if (P.glare) glares(q, p, fly, S, dt);
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     if (off) {
@@ -400,6 +405,7 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
    */
   const looked = {}; let plainer = 0;
   function judge(name) {
+    if (name === 'again') return; // (the replay sees more net and people than grass)
     const n = looked[name] = (looked[name] || 0) + 1; if (n !== 3 && n !== 30 && n !== 150 || plainer >= X.PITCHES.length) return;
     const px = new Uint8Array(4), seen = []; let green = 0;
     for (const x of [0.06, 0.3, 0.7, 0.94]) for (const y of [0.03, 0.1, 0.17]) { gl.readPixels(canvas.width * x | 0, canvas.height * y | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const [r, g, b] = px; seen.push(`${r},${g},${b}`); if (g > r && g > b * 1.05 && g > 14 && Math.min(r, g, b) < 215) green++; }
@@ -420,13 +426,20 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f); gl.deleteTexture(t); gl.deleteProgram(p.p); gl.enable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
     return bad.join(', ') || 'every sum is a number';
   }
+  /** Where the replay is seen from: 'net', from behind the net, the ball coming at whoever looks; 'save', from in front, low, his face and his gloves against the stand. `at`: where the ball is then. */
+  function stage(kind, { x, z }) {
+    const V = VIEWS.again, side = Math.sign(x) || 1;
+    if (kind === 'net') Object.assign(V, { eye: [x * 0.35 - side * 0.5, 4.5, 1.15], to: [x * 0.8, 0, 0.35 + z * 0.55], half: 1.75, plane: 0, focus: [16, 40, 0.8] });
+    else Object.assign(V, { eye: [x * 0.45 - side * 0.9, -5.0, 1.0], to: [x * 0.85, 0, 0.3 + z * 0.55], half: 1.55, plane: 0, focus: [7.5, 14, 0.9] });
+    cam.cut = true;
+  }
   /** Turf and drops torn up where the boot went through, or where a body landed. */
   function kickUp([x, y], n = 22, power = 1) { if (quiet) return; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = Math.random(); turf.push({ t: 0, p: [x + Math.cos(a) * 0.1, y + Math.sin(a) * 0.1, 0.02], v: [Math.cos(a) * s * 1.6 * power, Math.sin(a) * s * 1.2 + 1.4 * power, (1 + 2.2 * Math.random()) * power], s: 0.008 + 0.014 * Math.random(), c: Math.random() < 0.7 ? [0.16, 0.36, 0.09, 1] : [0.28, 0.2, 0.11, 1] }); } }
 
   canvas.addEventListener('webglcontextlost', e => e.preventDefault());
   canvas.addEventListener('webglcontextrestored', () => { try { build(); } catch (e) { console.warn('twelve-yards: the stadium did not come back', e); } });
   build(); fit();
-  const api = { frame, fit, at, see, kickUp, aim: S => { S_ = S; fit(); aim(S, 0); }, get tier() { return tier() - 1; }, get fps() { return pace.fps; }, notes, size: () => ({ W, H }), cam, told: null };
+  const api = { frame, fit, at, see, kickUp, stage, aim: S => { S_ = S; fit(); aim(S, 0); }, get tier() { return tier() - 1; }, get fps() { return pace.fps; }, notes, size: () => ({ W, H }), cam, told: null };
   return api;
 }
 export { KEEPER };

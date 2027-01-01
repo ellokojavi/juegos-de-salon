@@ -24,7 +24,7 @@ import { backGuard, askLeave } from '../../assets/js/back-guard.js';
 import { GAME_ID, LOCALES, KITS, CROWD } from './rules.js';
 import * as E from './engine.js';
 import * as F from './flight.js';
-import { aimOf, markOf, powerOf, shotOf, diveOf, POWER, TAP } from './gesture.js';
+import { aimOf, markOf, powerOf, shotOf, diveOf, offBeat, struck, otherSide, shuffleOf, BEAT, POWER, TAP } from './gesture.js';
 import { kickerPose, readyPose, divePose, RUN } from './body.js';
 import { createScene } from './scene.js';
 import { loadPlayers } from './players.js';
@@ -44,7 +44,9 @@ const memory = () => { try { return JSON.parse(localStorage.getItem(RECORD_KEY) 
 const remember = more => { try { localStorage.setItem(RECORD_KEY, JSON.stringify({ ...memory(), ...more })); } catch (_) { /* no storage */ } };
 
 /** How fast time runs while the ball flies: a person in goal needs longer than a real penalty gives (half a second). */
-const SLOW = { shoot: 0.92, keep: 0.55 };
+const SLOW = { shoot: 0.8, keep: 0.55 };
+/** The blow: how long everything stops when the boot, the gloves or the post meet the ball, s. And what comes after: how long the verdict is seen before the replay, how slow that runs, and what of the kick it shows, s before and after the moment. */
+const STOP = { boot: 0.045, gloves: 0.1, post: 0.08 }, AGAIN = { after: 0.75, slow: 0.42, from: -0.3, to: 0.36 };
 /** The player's goalkeeper: quicker than the phone's, and his gloves find a ball that passes near. */
 const MINE = { speed: 9.4, help: 0.14 };
 
@@ -120,17 +122,20 @@ function nextKick() {
   clearTimers();
   const n = M.kicks.length, t = E.team(M), round = E.turn(M), cpu = M.mode === 'cpu', r = E.dice(M.seed, n), keep = cpu ? t === 1 : !!M.shot;
   K = {
-    role: keep ? 'keep' : 'shoot', phase: 'wait', t: -RUN - 0.3, wait: keep ? 1.15 + r() * 0.8 : 0.25, since: 0, held: 0, now: 0, hype: 0.12, seed: 0, power: 0, to: null, from: null, want: null, aim: null,
+    role: keep ? 'keep' : 'shoot', phase: 'wait', t: -RUN - 0.3, wait: keep ? 0.75 + r() * 0.5 : 0.25, since: 0, stop: 0, tape: [], again: null, plan: null, hit: null, turn: null, turned: false, beat: null, calm: 0, held: 0, now: 0, hype: 0.12, away: 0.12, seed: 0, power: 0, to: null, from: null, want: null, aim: null,
     guard: F.keeper(keep ? MINE : {}), play: null, r, kits: { kicker: KITS[t].kicker, guard: KITS[1 - t].guard },
-    shot: keep ? M.shot || E.cpuShot(r, round) : null, cpu: !keep && cpu ? E.cpuKeeper(r, round, sides) : null, blind: !keep && !cpu,
+    shot: keep ? M.shot || null : null, heat: E.heat(round), chooses: () => E.cpuShot(r, round, K.guard.x0), cpu: !keep && cpu ? E.cpuKeeper(r, round, sides) : null, blind: !keep && !cpu,
   };
   if (K.cpu) K.guard = F.keeper({ speed: K.cpu.speed });
   K.seed = r();
-  if (K.shot && K.shot.cue === undefined) K.shot.cue = Math.max(-1, Math.min(1, K.shot.x / 2.5)) * 0.7;
+  if (K.shot && K.shot.cue === undefined) K.shot.cue = Math.max(-1, Math.min(1, K.shot.x / 2.5)) * 0.8;
   K.play = F.kick(K.shot || { x: 0, z: 1, v: 20, c: 0 }, { guard: K.guard });
+  sound.hush(keep ? 0.5 : 0.3);
   const who = nameOf(keep ? 1 - t : t);
   say(E.sudden(M) ? T.sudden : n >= 2 * E.ROUNDS - 2 && !keep ? T.lastKick : cpu ? (keep ? T.yourSave : T.yourKick) : fmt(keep ? T.keeps : T.kicks, { name: who }));
-  hint(keep ? T.hintKeep : T.hintShoot);
+  // (from the second of each on, what the first one did not need: until it has been done once)
+  const known = memory(), again = M.kicks.length > 1;
+  hint(keep ? (again && !known.baited ? T.hintBait : T.hintKeep) : again && known.beat && !known.turned && cpu ? T.hintSwitch : T.hintShoot);
   board();
 }
 /** The scoreboard: each team's five places (and sudden death's last), the one in play lit. */
@@ -153,17 +158,22 @@ function say(text, kind = '', got = 0) {
 }
 const hint = text => { $('#hint').textContent = text; $('#hint').hidden = !text; };
 
-/** The kick ended: points, the crowd, and on to the next. */
+/** The kick ended: points, the crowd, the replay of what mattered, and on to the next. */
 function verdict() {
-  const v = K.play.verdict, mine = K.role === 'shoot', good = mine ? E.isGoal(v) : !E.isGoal(v);
-  K.verdict = v; K.mood = E.isGoal(v) ? 'joy' : 'grief'; K.hype = E.isGoal(v) || v === 'save' ? 1 : 0.35;
+  const v = K.play.verdict, mine = K.role === 'shoot', goal = E.isGoal(v), good = mine ? goal : !goal, t = E.team(M);
+  K.verdict = v; K.mood = goal ? 'joy' : 'grief';
+  // Each side of the stand for its own: whoever scored or saw the other one miss; the rest, hands on their heads
+  const home = goal === (t === 0); K.hype = home ? 1 : 0; K.away = home ? 0 : 1;
   if (mine && M.mode === 'cpu') sides = [...sides, Math.sign(K.shot.x) || 1].slice(-4);
   M = E.settle(M, v); save(); board();
   say(T[v], good || M.mode === 'local' ? 'good' : 'bad', M.got);
-  sound.hype(K.hype); sound.play(E.isGoal(v) || v === 'save' ? 'cheer' : 'groan');
+  sound.crowd(home ? 'goal' : 'groan', v === 'great' || E.isOver(M) ? 1 : 0.85); if (!home && goal) sound.crowd('far', 0.6);
   vibrate(good ? [30, 40, 60] : 40);
-  later(() => { $('#verdict').hidden = true; if (E.isOver(M)) finish(); else nextKick(); }, v === 'great' ? 3100 : 2800);
+  const worth = !QUIET && (goal || v === 'save' || v === 'post');
+  K.replay = worth ? AGAIN.after : null; K.ends = worth ? AGAIN.after + (AGAIN.to - AGAIN.from) / AGAIN.slow + 0.15 : 1.5;
 }
+/** On to the next kick, or to the result: when the replay is over, or with a tap. */
+function goOn() { if (!K?.verdict || K.done) return; K.done = true; $('#verdict').hidden = true; if (E.isOver(M)) finish(); else nextKick(); }
 /** Two on a phone: the ball has left and the one who kicked sees no more; the other one waits for it. */
 function handOver() {
   M = E.shoot(M, { x: K.shot.x, z: K.shot.z, v: K.shot.v, c: K.shot.c }); save();
@@ -184,23 +194,28 @@ function bindInput() {
   const pad = $('#pad'), at = e => { const r = pad.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: e.timeStamp }; };
   pad.addEventListener('pointerdown', e => {
     sound.wake();
-    if (!K || paused || K.verdict || e.isPrimary === false) return;
+    if (!K || paused || e.isPrimary === false) return;
     e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (_) { /* a test's pointer */ }
+    if (K.verdict) { if (K.since > 0.6) goOn(); return; }
     const p = at(e);
-    if (K.role === 'shoot') { if (K.phase === 'wait' && p.y > scene.size().H * 0.45) { K.from = K.to = p; K.phase = 'draw'; K.held = 0; hint(''); } } else { K.from = p; }
+    if (K.role === 'keep') { K.from = K.to = p; K.x1 = K.guard.x0; return; }
+    if (K.phase === 'wait' && p.y > scene.size().H * 0.45) { K.from = K.to = p; K.phase = 'draw'; K.held = 0; hint(''); }
+    else if (K.phase === 'go' && !K.struck) { if (K.t >= BEAT.ready) tapped(); else K.turn = p; }
   });
   pad.addEventListener('pointermove', e => {
-    if (!K || paused) return;
-    { const p = at(e); if (K.role === 'shoot' && K.phase === 'draw') K.to = p; else if (K.role === 'keep' && K.from) swipe(p); }
+    if (!K || paused || K.verdict) return;
+    const p = at(e);
+    if (K.role === 'shoot') { if (K.phase === 'draw') K.to = p; else if (K.turn && !K.struck) turnSide(p); } else if (K.from) { K.to = p; if (K.struck) swipe(p); }
   });
   const up = e => {
-    if (!K) return;
-    if (K.role === 'keep') { if (K.from) { swipe(at(e)); K.from = null; } return; }
+    if (!K || K.verdict) return;
+    if (K.role === 'keep') { if (K.from && K.struck) swipe(at(e)); K.from = null; return; }
+    K.turn = null;
     if (K.phase !== 'draw') return;
     K.to = at(e); release();
   };
   pad.addEventListener('pointerup', up);
-  pad.addEventListener('pointercancel', () => { if (K?.phase === 'draw') { K.phase = 'wait'; hint(T.hintShoot); } if (K) K.from = null; });
+  pad.addEventListener('pointercancel', () => { if (K?.phase === 'draw') { K.phase = 'wait'; hint(T.hintShoot); } if (K) K.from = K.turn = null; });
   addEventListener('resize', () => scene?.fit());
   // Hidden in the middle of a save, it starts again: nobody saves what they did not see
   document.addEventListener('visibilitychange', () => { if (!M || !K || K.verdict || K.demo) return; if (document.hidden) { sound.quiet(); if (K.role === 'keep' || K.phase !== 'gone') nextKick(); } });
@@ -212,74 +227,111 @@ const aiming = () => ({ mark: markOf(aimOf(K.from, K.to, metre()), K.held, K.see
 /** The finger lifted: the kick, or a tap, which is not one. */
 function release() {
   if (K.held < TAP) { K.phase = 'wait'; hint(T.hintHold); return; }
-  const { mark, power } = aiming(); K.power = power; shoot(shotOf(mark, power));
+  const { mark, power } = aiming(); K.power = power; K.late = Math.min(1.5, Math.max(0, K.held - POWER.fill)); shoot(shotOf(mark, power));
 }
-function shoot(shot) {
-  K.shot = shot; K.play = F.kick(shot, { guard: K.guard }); K.phase = 'go'; K.t = -RUN; K.aim = { x: shot.x, z: shot.z };
-  // (he who reads the ball has been watching a shooter who waits: the longer, the sooner he sees it)
-  if (K.cpu) { K.cpu.react -= 0.05 * Math.min(1.5, Math.max(0, K.held - POWER.fill)); K.goAt = E.goAt(K.cpu, shot, K.guard); }
+/** He sets off: the kick is planned, and now it has to be struck. `exact`: a test's, struck as it is. */
+function shoot(plan, exact = false) {
+  K.plan = plan; K.exact = exact; K.phase = 'go'; K.t = -RUN; K.shot = plan;
   if (!memory().kicked) remember({ kicked: 1 });
+  hint(T.hintBeat);
+}
+/** The second beat: the finger as the boot gets there. */
+function tapped() { if (K.hit === null) { K.hit = K.t; K.beat = offBeat(K.hit, K.heat); sound.play('tick'); } }
+/** A swipe to the other side while he runs, once: he changes his mind. */
+function turnSide(p) {
+  const dx = p.x - K.turn.x; if (K.turned || Math.abs(dx) < 26 || K.hit !== null || Math.sign(dx) === Math.sign(K.plan.x)) return;
+  K.turned = true; K.turn = null; K.plan = K.shot = otherSide(K.plan); vibrate(15); sound.play('step'); if (!memory().turned) remember({ turned: 1 });
 }
 function swipe(p) {
   const to = diveOf(K.from, p, scene.size().W);
-  if (!to || K.t < -RUN) return;
-  K.want = to;
-  if (F.dive(K.guard, to)) { K.leapt = K.t; hint(''); sound.play('step'); if (!memory().saved) remember({ saved: 1 }); }
+  if (!to || !K.struck) return;
+  K.want = { x: to.x + K.guard.x0, z: to.z };
+  if (F.dive(K.guard, K.want)) { hint(''); sound.play('step'); if (!memory().saved) remember({ saved: 1 }); }
 }
 
 /* ---------------- Time ---------------- */
-/** Moves the kick on by \`dt\` s of the clock on the wall. */
+/** Moves the kick on by `dt` s of the clock on the wall. */
 function advance(dt) {
   K.now += dt;
   if (!K.verdict && !K.demo) spent += dt;
+  if (K.stop > 0) { K.stop -= dt; return; }
   const keep = K.role === 'keep', before = K.t;
   if (K.phase === 'wait') {
     K.wait -= dt;
-    if ((keep || K.demo) && K.wait <= 0) { K.phase = 'go'; K.t = -RUN; if (!K.demo) sound.play('whistle'); }
-  } else if (K.phase === 'draw') {
-    K.held += dt;
-  } else if (K.phase === 'go') {
-    K.t += dt * (K.t < 0 ? (keep ? 1 : 1.25) : pace());
-    if (before < 0 && K.t >= 0) strike();
-    if (K.cpu && !K.guard.goal) { const c = K.cpu; if (K.t >= (c.guess ? c.late : K.goAt)) F.dive(K.guard, c.guess ? E.guessOf(c) : E.readOf(c, K.shot)); }
+    if ((keep || K.demo) && K.wait <= 0) { K.phase = 'go'; K.t = -RUN; if (!K.shot) { K.shot = K.chooses(); K.play = F.kick(K.shot, { guard: K.guard }); } if (!K.demo) sound.play('whistle'); }
+  } else if (K.phase === 'draw') K.held += dt;
+  else if (K.phase === 'go') {
+    // (the first time, the run is slower: the beat is being learnt)
+    K.t += dt * (K.t < 0 ? (!keep && !memory().beat ? 0.72 : 1) : pace());
+    if (before < 0 && K.t >= 0) { K.t = 0; strike(); return; }
+    if (K.cpu && K.struck && !K.guard.goal) { const c = K.cpu; if (K.t >= (c.guess ? c.late : K.goAt)) F.dive(K.guard, c.guess ? E.guessOf(c) : E.readOf(c, K.shot)); }
   } else if (K.phase === 'gone') K.t += dt * 0.5;
+  // Steps of the run, and the heart before it
+  if (!K.demo) { if (K.phase === 'go' && K.t < -0.1 && Math.floor(K.t / 0.235) !== Math.floor(before / 0.235)) sound.play('step', 0.5); if ((K.phase === 'draw' || (K.phase === 'wait' && keep)) && (K.calm -= dt) <= 0) { K.calm = 0.9 - 0.25 * K.heat; sound.play('heart', 0.5 + 0.5 * K.heat); } }
   const ds = K.t - before, q = K.play;
+  if (!K.struck) {
+    // Before the kick: the player's goalkeeper goes along his line with the finger; the phone's shows where he leans
+    if (keep && !K.demo && K.from && K.to) F.shuffle(K.guard, (K.x1 || 0) + F.SHUFFLE.most * shuffleOf(K.from, K.to, scene.size().W), dt);
+    if (K.cpu && !K.demo && K.phase === 'go') F.shuffle(K.guard, K.cpu.shows * 0.42 * F.smooth((K.t - BEAT.opens) / 0.5), dt);
+  }
   if (keep && K.want && !K.verdict) F.steer(K.guard, K.want, Math.max(0, ds));
   const was = K.guard.fall;
-  if (K.struck) { F.step(q, ds); for (const e of q.events.splice(0)) heard(e); } else if (K.guard.goal) F.stepKeeper(K.guard, K.phase === 'draw' ? dt : Math.max(0, ds));
+  if (K.struck) { F.step(q, ds); for (const e of q.events.splice(0)) heard(e); if (!K.replaying && K.t < 3) K.tape.push(shotOfNow()); }
   if (was < 0.28 && K.guard.fall >= 0.28 && K.guard.hips[1] < 0.5) { if (!K.demo) sound.play('land'); scene.kickUp([K.guard.hips[0], F.KEEPER.y - 0.3], 14, 0.6); }
   if (K.struck && q.verdict && !K.verdict) { if (K.demo) { K.verdict = q.verdict; K.mood = E.isGoal(q.verdict) ? 'joy' : 'grief'; K.hype = 1; } else if (!K.blind) verdict(); }
-  if (K.verdict) K.since += dt;
+  if (K.verdict) { K.since += dt; if (!K.demo) { replay(dt); if (K.since > K.ends) goOn(); } }
   if (K.demo && K.since > 2.2) demoKick();
   if (K.blind && K.struck && K.phase === 'go' && K.t > 0.16) handOver();
 }
-/** How fast time runs now: slower for who keeps goal, and for a moment when something is hit. */
-function pace() {
-  const hit = K.play.touched ? K.play.t - K.play.touched.t : 1;
-  return (K.verdict ? 1 : K.demo ? 0.8 : SLOW[K.role]) * (hit < 0.09 && !QUIET ? 0.35 : 1);
+/** How fast time runs now: slower for who keeps goal, and more so until they have dived once. */
+const pace = () => (K.verdict ? 1 : K.demo ? 0.8 : SLOW[K.role] * (K.role === 'keep' && !memory().saved ? 0.72 : 1));
+/** Everything as it is now, kept for the replay. */
+const shotOfNow = () => { const { play: q, guard: k } = K; return { t: K.t, play: { ...q, p: [...q.p], v: [...q.v], events: [], k: null }, guard: { ...k, hands: [...k.hands], hips: [...k.hips], up: [...k.up], leg: [...k.leg] } }; };
+/** The replay: the moment itself again, slower and from where it is seen best: behind the net for a goal, in front of the gloves for a save. */
+function replay(dt) {
+  if (K.replay === null || K.since < K.replay || !K.tape.length) return;
+  if (!K.again) {
+    const q = K.play, goal = E.isGoal(K.verdict), moment = goal || !q.touched ? K.tape.find(f => f.play.p[1] > -0.1)?.t ?? K.tape.at(-1).t : K.tape.find(f => f.play.touched)?.t ?? K.tape.at(-1).t, at = K.tape.find(f => f.t >= moment) || K.tape.at(-1);
+    K.again = { t: moment + AGAIN.from, until: moment + AGAIN.to, heard: false, moment }; scene.stage(goal || !q.touched ? 'net' : 'save', { x: at.play.p[0], z: at.play.p[2] });
+  }
+  const was = K.again.t; K.again.t = Math.min(K.again.until, was + dt * AGAIN.slow);
+  if (!K.again.heard && K.again.t >= K.again.moment) { K.again.heard = true; sound.play(K.play.touched ? 'save' : K.verdict === 'post' ? 'post' : 'net', 0.7); }
 }
 function strike() {
   K.struck = true;
-  // The phone saw him go before the kick
-  if (K.role === 'keep' && M?.mode === 'cpu' && K.leapt < -0.12 && !K.demo) { const s = E.punish(K.shot, K.want.x, K.r); if (s !== K.shot) { K.shot = s; K.play = F.kick(s, { guard: K.guard }); } }
+  if (K.role === 'shoot' && !K.demo) {
+    if (!K.exact) { K.beat ||= offBeat(null, K.heat); K.shot = struck(K.plan, K.beat); if (!memory().beat && K.beat.grade !== 'late') remember({ beat: 1 }); }
+    K.play = F.kick(K.shot, { guard: K.guard });
+  }
+  // (he who reads the ball has been watching a shooter who waits: the longer, the sooner he sees it)
+  if (K.cpu && !K.demo) { K.cpu.react -= 0.05 * (K.late || 0); K.goAt = E.goAt(K.cpu, K.shot, K.guard); }
+  // The finger that was moving him along his line now throws him: from where it is
+  if (K.role === 'keep' && K.from) K.from = K.to;
+  if (K.role === 'keep' && Math.abs(K.guard.x0) > 0.25 && !memory().baited) remember({ baited: 1 });
   scene.kickUp([0.02, -F.GOAL.spot - 0.05], 20);
-  if (!K.demo) { sound.play('boot', 0.5 + K.shot.v / 50); sound.hype(0.3); vibrate(20); hint(K.role === 'shoot' ? fmt(T.speed, { v: Math.round(K.shot.v * 3.6) }) : ''); }
+  if (K.demo) return;
+  if (!QUIET) K.stop = STOP.boot;
+  const perfect = K.beat?.grade === 'perfect', km = fmt(T.speed, { v: Math.round(K.shot.v * 3.6) });
+  sound.play('boot', perfect ? 1 : 0.55 + K.shot.v / 70); sound.hush(0); sound.hype(0.45); vibrate(perfect ? [12, 20, 30] : 20);
+  hint(K.role === 'keep' ? '' : K.exact ? km : `${T['beat' + K.beat.grade[0].toUpperCase() + K.beat.grade.slice(1)]} · ${km}`);
 }
 function heard(e) {
   if (K.demo) return;
-  const v = Math.hypot(...K.play.v) / 20;
-  if (e === 'parry') { sound.play('save'); vibrate(35); } else if (e === 'catch') { sound.play('catch'); vibrate(35); } else if (e === 'post') { sound.play('post', 0.5 + v); vibrate(25); } else if (e === 'net') sound.play('net', 0.6 + (K.play.netted?.v || 10) / 30); else if (e === 'bounce') sound.play('bounce', v);
+  const v = Math.hypot(...K.play.v) / 20, side = Math.max(-1, Math.min(1, K.play.p[0] / 4)) * (K.role === 'keep' ? -1 : 1), stop = s => { if (!QUIET) K.stop = s; };
+  if (e === 'parry') { sound.play('save', 0.9, side); vibrate([45]); stop(STOP.gloves); } else if (e === 'catch') { sound.play('catch', 1, side); vibrate([45]); stop(STOP.gloves); }
+  else if (e === 'post') { sound.play('post', 0.6 + v, side); vibrate([25, 20, 25]); stop(STOP.post); } else if (e === 'net') sound.play('net', 0.7 + (K.play.netted?.v || 10) / 30, side); else if (e === 'bounce') sound.play('bounce', v, side);
 }
 
-/** What the scene draws of the kick now. */
+/** What the scene draws of the kick now: the kick itself, or what the tape has of it while the replay runs. */
 function picture() {
-  const g = K.guard, s = K.shot, mood = K.verdict && K.struck ? K.mood : '';
+  const old = K.again && K.tape.length ? K.tape.reduce((a, f) => (Math.abs(f.t - K.again.t) < Math.abs(a.t - K.again.t) ? f : a)) : null, g = old ? old.guard : K.guard, play = old ? { ...old.play, k: old.guard } : K.play, t = old ? K.again.t : K.t;
+  const s = K.shot, mood = K.verdict && K.struck && !old ? K.mood : '', lean = K.cpu && !K.demo && !K.struck ? K.cpu.shows * F.smooth((K.t - BEAT.opens) / 0.4) : K.from && K.to && K.role === 'keep' && !K.struck ? shuffleOf(K.from, K.to, scene.size().W) * 0.7 : 0;
   return {
-    view: K.role === 'keep' && !K.demo ? 'keeper' : K.demo ? 'cover' : 'shooter', play: K.play, now: K.now, hype: K.hype, cheer: K.verdict && E.isGoal(K.verdict) ? 1 : 0, kits: K.kits, crowd: CROWD, slow: 1,
+    view: old ? 'again' : K.role === 'keep' && !K.demo ? 'keeper' : K.demo ? 'cover' : 'shooter', running: K.phase === 'go', play, now: K.now, hype: K.hype, away: K.away ?? K.hype, cheer: K.verdict && E.isGoal(K.verdict) ? 1 : 0, kits: K.kits, crowd: CROWD, slow: 1,
     moods: { kicker: mood === 'joy' ? 1 : mood ? -1 : 0, guard: K.verdict ? (E.isGoal(K.verdict) ? -1 : 1) : 0 },
     poses: {
-      kicker: kickerPose(K.t, { now: K.now, cue: K.role === 'keep' ? s?.cue || 0 : 0, aim: s ? Math.atan2(s.x, F.GOAL.spot) * 1.6 : 0, mood, since: K.since }),
-      guard: g.goal ? divePose(g, K.now, { ball: g.held ? K.play.p : null }) : readyPose(K.now, { still: QUIET }),
+      kicker: kickerPose(t, { now: K.now, cue: K.role === 'keep' ? s?.cue || 0 : 0, aim: s ? Math.atan2(s.x, F.GOAL.spot) * 1.6 : 0, mood, since: K.since }),
+      guard: g.goal ? divePose(g, K.now, { ball: g.held ? play.p : null }) : readyPose(K.now, { still: QUIET, x0: g.x0, lean }),
     },
   };
 }
@@ -289,13 +341,17 @@ function overlay() {
   const cv = $('#pad'), d = Math.min(devicePixelRatio || 1, 2), { W, H } = scene.size(), w = Math.round(W * d), h = Math.round(H * d);
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
-  if (!K || K.verdict) return;
+  if (!K) return;
+  if (K.again) { // the replay: a flash as it cuts, and a picture a little lower, as on television
+    const u = (K.again.t - K.again.moment - AGAIN.from) / AGAIN.slow; g.fillStyle = '#000'; g.globalAlpha = 0.85; g.fillRect(0, 0, W, H * 0.055); g.fillRect(0, H * 0.945, W, H * 0.055); if (u < 0.12) { g.globalAlpha = 0.8 * (1 - u / 0.12); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); } g.globalAlpha = 1;
+  }
+  if (K.verdict) return;
   g.lineCap = g.lineJoin = 'round';
   const css = getComputedStyle(document.documentElement), yellow = css.getPropertyValue('--yellow').trim(), ink = css.getPropertyValue('--ink').trim();
   const line = (pts, a) => { for (let i = 1; i < pts.length; i++) { const k = i / pts.length; g.globalAlpha = a * k; g.strokeStyle = yellow; g.lineWidth = 3 + 9 * k; g.beginPath(); g.moveTo(pts[i - 1].x, pts[i - 1].y); g.lineTo(pts[i].x, pts[i].y); g.stroke(); } g.globalAlpha = 1; };
   if (K.role === 'shoot') {
     if (K.phase === 'draw') { const { mark, power } = aiming(); drawAim(g, mark, power, { yellow, ink }); }
-    if (K.phase === 'go' && K.t < 0.1) drawAim(g, { x: K.aim.x, z: K.aim.z }, K.power, { yellow, ink }, Math.max(0, Math.min(1, (0.1 - K.t) / 0.25)));
+    if (K.phase === 'go' && K.t < 0.35 && !K.exact) drawBeat(g, { yellow, ink });
     if (K.phase === 'wait') { const p = scene.see([0, -F.GOAL.spot, F.BALL]); g.globalAlpha = 0.55 + 0.35 * Math.sin(K.now * 5); g.strokeStyle = yellow; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, 24 + 3 * Math.sin(K.now * 5), 0, 7); g.stroke(); g.globalAlpha = 1; }
   }
   // In goal the ball comes from afar, a few dots wide: a ring says where it is, until it is big enough to see by itself
@@ -304,9 +360,9 @@ function overlay() {
     if (p.near > 0 && k > 0) { g.globalAlpha = k * (K.struck ? 1 : 0.6); g.strokeStyle = yellow; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, Math.max(13, r * 1.6), 0, 7); g.stroke(); g.globalAlpha = 1; }
   }
   // The first time, a finger that shows the gesture until it is done once
-  const shown = memory(), a = K.role === 'shoot' ? !shown.kicked && K.phase === 'wait' && K.now > 0.5 : !shown.saved && !K.guard.goal && K.t < 0;
+  const shown = memory(), a = K.role === 'shoot' ? !shown.kicked && K.phase === 'wait' && K.now > 0.5 : !shown.saved && !K.guard.goal && K.t > -0.2 && K.phase === 'go';
   if (a) {
-    const u = (K.now * 0.55) % 1, k = F.smooth(u / 0.6), shooting = K.role === 'shoot', from = shooting ? scene.see([0, -F.GOAL.spot, F.BALL]) : { x: W / 2, y: H * 0.72 }, fade = u > 0.85 ? (1 - u) / 0.15 : 1;
+    const u = K.role === 'shoot' ? (K.now * 0.55) % 1 : Math.min(0.84, (K.t + 0.2) * 1.6), k = F.smooth(u / 0.6), shooting = K.role === 'shoot', from = shooting ? scene.see([0, -F.GOAL.spot, F.BALL]) : { x: W / 2, y: H * 0.72 }, fade = u > 0.85 ? (1 - u) / 0.15 : 1;
     const to = shooting ? { x: from.x + metre() * 2.3 / 1.5, y: from.y - metre() * 0.85 / 1.5 } : { x: W * 0.78, y: H * 0.66 }, p = { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k };
     if (shooting) drawAim(g, { x: 2.3 * k, z: 1.05 + 0.85 * k }, Math.min(0.78, u / 0.85), { yellow, ink }, fade * 0.9); else line(Array.from({ length: 14 }, (_, i) => ({ x: from.x + (p.x - from.x) * i / 13, y: from.y + (p.y - from.y) * i / 13 })), fade * 0.8);
     g.globalAlpha = fade; g.font = '40px system-ui'; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText('👆', p.x + 4, p.y - 4); g.globalAlpha = 1;
@@ -317,9 +373,9 @@ function overlay() {
  */
 function drawAim(g, mark, power, { yellow, ink }, a = 1) {
   const { W, H } = scene.size(), shot = shotOf(mark, power), out = Math.abs(mark.x) > F.GOAL.half || mark.z > F.GOAL.high, red = power > POWER.red, css = getComputedStyle(document.documentElement), colour = n => css.getPropertyValue(n).trim();
-  // The ball's way, dot by dot, nearer ones bigger
-  const q = F.kick(shot), way = []; for (let i = 1; i <= 15; i++) { const t = q.T * i / 16, z = q.low ? F.BALL : Math.max(F.BALL, F.BALL + q.v[2] * t - 4.9 * t * t); way.push([q.v[0] * t, -F.GOAL.spot + q.v[1] * t, z]); }
-  g.globalAlpha = a * 0.85; g.fillStyle = out || red ? colour('--danger-soft') : yellow; for (const w of way) { const p = scene.see(w); g.beginPath(); g.arc(p.x, p.y, Math.max(1.6, 46 / p.near), 0, 7); g.fill(); }
+  // Where the ball sets off to, dot by dot, and no more: the rest is his to get right
+  const q = F.kick(shot), way = []; for (let i = 1; i <= 6; i++) { const t = q.T * i / 16, z = q.low ? F.BALL : Math.max(F.BALL, F.BALL + q.v[2] * t - 4.9 * t * t); way.push([q.v[0] * t, -F.GOAL.spot + q.v[1] * t, z]); }
+  g.globalAlpha = a * 0.85; g.fillStyle = out || red ? colour('--danger-soft') : yellow; for (const [i, w] of way.entries()) { const p = scene.see(w); g.globalAlpha = a * 0.9 * (1 - i / 7); g.beginPath(); g.arc(p.x, p.y, Math.max(1.6, 46 / p.near), 0, 7); g.fill(); }
   // The mark
   const m = scene.see([mark.x, 0, mark.z]), r = 13; g.globalAlpha = a; g.lineWidth = 3; g.strokeStyle = out ? colour('--danger-soft') : ink; g.beginPath(); g.arc(m.x, m.y, r, 0, 7); g.stroke();
   g.beginPath(); for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(m.x + x * (r - 5), m.y + y * (r - 5)); g.lineTo(m.x + x * (r + 6), m.y + y * (r + 6)); } g.stroke();
@@ -329,6 +385,23 @@ function drawAim(g, mark, power, { yellow, ink }, a = 1) {
   g.save(); round(x, y, w, h, 10); g.clip(); const lin = g.createLinearGradient(0, y + h, 0, y); lin.addColorStop(0, colour('--lime')); lin.addColorStop(0.55, yellow); lin.addColorStop(POWER.red - 0.01, colour('--orange')); lin.addColorStop(POWER.red, colour('--red')); lin.addColorStop(1, colour('--red'));
   g.fillStyle = lin; g.globalAlpha = a * 0.22; g.fillRect(x, y, w, h); g.globalAlpha = a; g.fillRect(x, y + h - fill, w, fill); g.restore();
   g.fillStyle = ink; g.fillRect(x - 3, y + h * (1 - POWER.red) - 1, w + 6, 2); g.fillRect(x - 6, y + h - fill - 2, w + 12, 4);
+  g.globalAlpha = 1;
+}
+
+/**
+ * The second beat: a ring that closes on the ball as he runs up, gold when it is time; the finger's own mark stays where it fell, in the colour of how near it was. And, before it opens, the two sides to swipe to.
+ */
+function drawBeat(g, { yellow, ink }) {
+  const css = getComputedStyle(document.documentElement), colour = n => css.getPropertyValue(n).trim(), p = scene.see([0, -F.GOAL.spot, F.BALL]), r0 = Math.max(15, Math.abs(scene.see([F.BALL, -F.GOAL.spot, F.BALL]).x - p.x) * 1.55), t = K.t, tint = { perfect: colour('--lime'), good: yellow, early: colour('--danger-soft'), late: colour('--danger-soft') };
+  const m = scene.see([K.plan.x, 0, K.plan.z]), gone = Math.max(0, Math.min(1, (0.1 - t) / 0.2));
+  g.globalAlpha = 0.55 * gone; g.lineWidth = 2; g.strokeStyle = ink; g.beginPath(); g.arc(m.x, m.y, 8, 0, 7); g.stroke();
+  if (!K.struck) {
+    const k = Math.max(0, Math.min(1, (t - BEAT.opens) / (BEAT.ring - BEAT.opens))), near = Math.abs(t - BEAT.ring) < BEAT.perfect * 1.3;
+    g.globalAlpha = 0.9; g.lineWidth = 3; g.strokeStyle = near ? yellow : ink; g.beginPath(); g.arc(p.x, p.y, r0, 0, 7); g.stroke();
+    if (t > BEAT.opens && K.hit === null) { g.globalAlpha = 0.35 + 0.65 * k; g.lineWidth = near ? 7 : 4; g.strokeStyle = near ? yellow : ink; g.beginPath(); g.arc(p.x, p.y, r0 + 78 * (1 - k), 0, 7); g.stroke(); }
+    if (!memory().beat && t > -0.45 && K.hit === null) { g.globalAlpha = 1; g.font = '44px system-ui'; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText('👆', p.x + 4, p.y + 10 + 12 * (1 - k)); }
+  }
+  if (K.beat && (K.hit !== null || K.struck)) { const age = Math.max(0, t - (K.hit ?? 0)); g.globalAlpha = Math.max(0, 1 - age / 0.4); g.lineWidth = 6; g.strokeStyle = tint[K.beat.grade]; g.beginPath(); g.arc(p.x, p.y, r0 + (K.beat.grade === 'perfect' ? 90 * age : 26 * age), 0, 7); g.stroke(); }
   g.globalAlpha = 1;
 }
 
@@ -350,7 +423,7 @@ function demoKick() {
   if (!scene) return;
   const n = demoed++, r = E.dice(41, n), side = n % 2 ? -1 : 1, shots = [{ x: 2.6 * side, z: 1.95, v: 23, c: -0.5 * side }, { x: 2.2 * side, z: 0.5, v: 19, c: 0 }, { x: 1.9 * side, z: 1.2, v: 20, c: 0.5 * side }], i = n % 3;
   const shot = shots[i], guard = F.keeper({ speed: 9 });
-  K = { demo: true, role: 'keep', phase: 'wait', t: -RUN - 0.3, wait: 0.5, since: 0, held: 0, now: n * 3, hype: 0.15, guard, shot, play: F.kick(shot, { guard }), r, kits: { kicker: KITS[n % 2].kicker, guard: KITS[1 - n % 2].guard }, cpu: null };
+  K = { demo: true, role: 'keep', stop: 0, tape: [], again: null, heat: 0, phase: 'wait', t: -RUN - 0.3, wait: 0.5, since: 0, held: 0, now: n * 3, hype: 0.15, guard, shot, play: F.kick(shot, { guard }), r, kits: { kicker: KITS[n % 2].kicker, guard: KITS[1 - n % 2].guard }, cpu: null };
   // Two it scores and one he saves
   K.cpu = { guess: true, late: 0.03, side: i === 0 ? Math.sign(shot.x) : i === 1 ? Math.sign(shot.x) : -Math.sign(shot.x), high: i === 1 ? 0.05 : 0.4 };
 }
@@ -464,8 +537,8 @@ async function init() {
 // The hook for the end-to-end tests (C-14): the match, the kick in play, and time that runs as fast as asked
 window.__twelveYards = {
   ready,
-  match: () => M, kick: () => K, scene: () => scene, start, shoot: s => { K.held = POWER.fill * 0.7; K.power = 0.7; shoot(s); }, metre, aiming,
-  dive: to => { K.want = to; return F.dive(K.guard, to); },
+  match: () => M, kick: () => K, scene: () => scene, start, shoot: (s, exact = true) => { K.held = POWER.fill * 0.7; K.power = 0.7; shoot(s, exact); }, tapped, metre, aiming, goOn,
+  dive: to => { K.want = to; return F.dive(K.guard, to); }, shuffle: x => { K.from = { x: 0, y: 0 }; K.x1 = 0; K.to = { x: -x / F.SHUFFLE.most * Math.min(scene.size().W, 460) * 0.24, y: 0 }; },
   run: (s = 1, until = () => false) => { for (let i = 0; i < s * 60 && K && !until(K); i++) advance(1 / 60); },
   picture, pause: v => { paused = v; }, next: () => { clearTimers(); $('#verdict').hidden = true; if (E.isOver(M)) finish(); else nextKick(); },
   /** Goes straight to a result: each kick's end, the player's first. */
