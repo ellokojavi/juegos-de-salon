@@ -226,7 +226,7 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
       gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       return { t, f, m: mat4.create() };
     });
-    try { crowd = P.crowd && P.player ? gather(roll) : null; } catch (e) { crowd = null; say('crowd', e); }
+    try { crowd = P.crowd && P.player && TIERS[tier()].crowd ? gather(roll) : null; } catch (e) { crowd = null; say('crowd', e); }
     T = null;
   }
 

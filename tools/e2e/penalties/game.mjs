@@ -12,9 +12,9 @@ const b = await launch({ port: 0, dir: OUT + '/p', out: OUT, width: 390, height:
 await b.send('Emulation.setTouchEmulationEnabled', { enabled: true });
 let failures = 0;
 const ok = (cond, msg) => { console.log((cond ? '✓ ' : '✗ ') + msg); if (!cond) failures++; };
-// (the plainest picture: the test reads the game, not the grass)
-const ev = e => b.evaluate(e), G = 'window.__penalties', URL_ = SITE + '/labs/penalties/?lang=es&quality=0', J = async e => JSON.parse(await ev(`JSON.stringify(${e})`));
-const until = (e, ms = 15000) => b.until(e, ms), click = q => ev(`document.querySelector('${q}').click(); 1`), match = () => J(`${G}.match()`);
+// (the plainest picture, with no crowd: the test reads the game, not the grass, and GitHub's machines draw with no graphics card)
+const ev = e => b.evaluate(e), G = 'window.__penalties', URL_ = SITE + '/labs/penalties/?lang=es&quality=-1', J = async e => JSON.parse(await ev(`JSON.stringify(${e})`));
+const until = (e, ms = 40000) => b.until(e, ms), click = q => ev(`document.querySelector('${q}').click(); 1`), match = () => J(`${G}.match()`);
 const touch = (type, x, y) => b.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
 const stroke = async (from, to, steps = 5, ms = 80) => { await touch('touchStart', from.x, from.y); for (let i = 1; i <= steps; i++) { await touch('touchMove', from.x + (to.x - from.x) * i / steps, from.y + (to.y - from.y) * i / steps); await sleep(ms / steps); } await touch('touchEnd'); };
 const see = p => J(`${G}.scene().see(${JSON.stringify(p)})`), BALL = [0, -11, 0.11];
@@ -69,6 +69,7 @@ await stroke(await see(BALL), await see([-2.2, 0, 0.6])); ok(await until("!docum
 ok(/Beto/.test(await ev("document.getElementById('handoff').textContent")) && !(await match()).kicks.length, 'to the other one, with the end not seen yet'); await b.shot('pass');
 const sent = (await match()).shot; await load(); await click('#btn-resume'); await sleep(200);
 ok(await ev(`${G}.kick().role`) === 'keep' && (await J(`${G}.kick().shot`)).x === sent.x, 'who saves sees that same shot, also after a reload');
+await ev(`${G}.run(8, k => k.verdict); 1`); // (the kick by hand, at any pace of drawing; what follows is the game's own)
 ok(await until(`${G}.match().kicks.length === 1`) && await until(`${G}.kick().role === 'shoot' && !${G}.kick().verdict`) && await ev("document.getElementById('handoff').hidden"), 'and then kicks, with the phone still in hand');
 await ev(`${G}.result(['goal', 'save', 'goal', 'save', 'great', 'goal', 'goal'], 'local'); 1`); await sleep(700);
 ok(/Ana/.test(await ev("document.getElementById('result-title').textContent")), 'the winner by name'); await b.shot('result-local'); failures += await checkResult(b, 'penalties');
