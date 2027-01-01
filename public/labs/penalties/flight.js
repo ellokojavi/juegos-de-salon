@@ -20,7 +20,7 @@ const G = 9.8, DT = 1 / 240;
 /** The widest a curled ball bows off the straight line, m. */
 export const BOW = 1.05;
 /** A goal counts as a great one this near a top corner. */
-export const GREAT = Object.freeze({ x: 2.2, z: 1.55 });
+export const GREAT = Object.freeze({ x: 2.35, z: 1.6 });
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 export const smooth = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };

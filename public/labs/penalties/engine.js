@@ -61,11 +61,11 @@ export function cpuKeeper(r, round, sides = []) {
   const h = heat(round), sum = sides.reduce((s, x) => s + x, 0), habit = sides.length ? sum / (sides.length + 1.5) : 0;
   return {
     guess: r() < 0.48, side: r() < 0.5 + habit * 0.38 ? 1 : -1, high: r(), early: 0.1 + r() * 0.14, nerve: 0.75 + r() * 0.7,
-    react: 0.16 - 0.05 * h + r() * 0.05, miss: [bell(r) * (0.24 - 0.1 * h), bell(r) * 0.17], speed: 8.7 + 1.5 * h,
+    react: 0.13 - 0.05 * h + r() * 0.05, miss: [bell(r) * (0.24 - 0.1 * h), bell(r) * 0.17], speed: 9.4 + 1.6 * h,
   };
 }
 /** Where he goes when he guesses, and where when he has seen the ball. */
-export const guessOf = c => ({ x: c.side * (2.05 + 0.5 * c.high), z: 0.35 + 1.45 * c.high });
+export const guessOf = c => ({ x: c.side * (2.05 + 0.5 * c.high), z: 0.35 + 1.55 * c.high });
 export function readOf(c, shot) {
   const s = readAt(shot, c.react);
   return { x: s.x + c.miss[0], z: s.z + c.miss[1] };

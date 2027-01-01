@@ -15,11 +15,10 @@ asking for some dexterity, built on Derrape's rendering, realistic and really fu
 
 - Five kicks each, in turn; level after five, sudden death by pairs. Against the phone the five are always played whole, since each gives points; two
   people stop once nobody can catch up, as in a real shootout.
-- **The shot is the drawing.** The finger goes from the ball to where the ball should go: the end of the stroke is the place, its pace the power (11 to 28 m/s)
-  and its bend the curl (`gesture.js`). Nothing is added at random: a quick stroke is harder to aim, and that is the whole difficulty. A short flick that ends on the grass
-  rolls the way it was going.
-- **Waiting pays, sometimes.** With the finger down, the kicker runs and stops short of the ball. A goalkeeper who meant to guess loses his nerve and leaves early,
-  and leans to his side first; one who reads the ball waits, and then sees it a little sooner.
+- **The shot has a direction and a power, both in sight** (the owner, 2027-01-01: «construir un mecanismo de dirección y potencia»; until then it was a stroke, whose pace was the power and whose bend curled
+  the ball). The finger goes down and a mark shows on the goal: dragging moves it, a metre and a half for each of the finger, so the hand does not cover it. Meanwhile a bar fills in 0.85 s and empties again. Lifting the finger kicks:
+  to the mark, from 11 to 26 m/s. In the bar's red, over 86 %, the ball climbs over the mark. The mark sways in two rhythms, wider the longer it is held; nothing else is left to chance (`gesture.js`). The player's ball no longer curls; the phone's may.
+- **Waiting pays, sometimes.** A goalkeeper who meant to guess loses his nerve while the finger is down and leaves early, and leans to his side first; one who reads the ball sees it sooner the longer he has watched. The mark sways more meanwhile.
 - **The save is a swipe** toward where the ball goes, once per kick. In the air the gloves still move half a metre. A dive before the kick shows: the phone then shoots at the other side.
   The kicker's run leans to the side he shoots at about four times in five.
 - **The phone** gets better from the first kick to the fifth: its goalkeeper is faster and leans to the side the player went to before; its shots are harder.
@@ -33,15 +32,16 @@ asking for some dexterity, built on Derrape's rendering, realistic and really fu
 - What the eye sees is what the ball meets: the gloves, arms, trunk and legs drawn are the ones tested. A ball can be held, parried, or only grazed and still go in; posts and bar are round; the net gives and holds.
 - **The goal is 6.4 m wide, not 7.32**, so that it is bigger on an upright phone. Its height, the spot and the players are real.
 - **Time runs at 0.55 while the player keeps goal:** a real penalty takes half a second, less than it takes to see it and move a finger. It also stops for a moment when he touches it.
-- **The balance** is printed by `engine.test.mjs`, with a hand that aims worse the harder it kicks: down the middle about half go in whatever the speed; near a post, a soft one is
-  saved about half the time and a hard one almost never. A person who reads the ball in 0.34 s saves about half.
+- **The balance** (with the mark's sway, and a hand that does not time it): a top corner with the bar at four fifths is a great goal four times in ten, another two or three go in, and the rest is saved or hits the wood; the same with the bar
+  at two fifths is saved half the time; down the middle half go in whatever the power. A person who reads the ball in 0.34 s saves about half.
 
 ## The picture (`scene.js`, `shaders.js`, `players.js`, `body.js`)
 
 Three passes of realism on 2027-01-01, asked by the owner («Mejora sustancialmente el realismo 3 veces consecutivas»):
 
 - **People.** The footballers are MakeHuman's body, skins, hair, t-shirt, trousers and shoe, all **CC0** (public domain), baked by `tools/generators/penalties-players.mjs` and `.py` into `players/` (1.5 MB in all, fetched while
-  the cover shows): two people's shapes, both roles' clothes, 139 bones collapsed to fifteen. The trousers are cut into shorts, the socks and the gloves are his own shins and hands, thicker. Two of its shoes carry real makers' marks and are
+  the cover shows): two people's shapes, both roles' clothes, 139 bones collapsed to fifteen, plus two collarbones that rise and come forward with the arm and a half bone in each shoulder, elbow, hip and knee that turns half as much (the owner, 2027-01-01: «las uniones de brazos con torso»):
+  without them a hanging arm left square shoulders and a raised one wrung the shirt. The trousers are cut into shorts, the socks and the gloves are his own shins and hands, thicker. Two of its shoes carry real makers' marks and are
   not used: the one used has none, and only its light and dark. To bake them again: the two sources and the command are at the top of the script.
 - **Light.** Drawn in high range (half floats) and toned at the end (ACES, as Hill fitted it). Materials are GGX; skin lets light through, redder past the edge of the shade; cloth catches it at a slant; the pitch's green comes back up
   from below. Two banks of floodlights cast shadows; what corners hide is darkened (ambient occlusion, top level only). The lens is long: the stand behind the goal is out of focus.

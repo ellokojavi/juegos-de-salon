@@ -62,7 +62,7 @@ vec3 lin(vec3 c) { return c * c * (0.3 + 0.7 * c); }
 /** Bones to a place: each point between four of them (the mesh's own numbers: 1/16000 m). */
 const SKIN = `
 layout(location = 0) in vec3 aPos; layout(location = 1) in vec3 aNor; layout(location = 2) in vec2 aUv; layout(location = 3) in vec4 aBones; layout(location = 4) in vec4 aHow; layout(location = 5) in float aPart;
-uniform mat4 uB[15]; uniform mat4 uVP;
+uniform mat4 uB[25]; uniform mat4 uVP;
 `;
 const BENT = `mat4 m = uB[int(aBones.x + 0.5)] * aHow.x + uB[int(aBones.y + 0.5)] * aHow.y + uB[int(aBones.z + 0.5)] * aHow.z + uB[int(aBones.w + 0.5)] * aHow.w; vec3 rest = aPos / 16000.0; vec3 w = (m * vec4(rest, 1.0)).xyz;`;
 
@@ -88,7 +88,7 @@ void main() {
     n = normalize(n + (vec3(noise(vU * 900.0), noise(vU * 900.0 + 31.0), noise(vU * 900.0 + 77.0)) - 0.5) * 0.16 * fine);
   } else if (vPart < 1.5) {
     c = lin(uShirt); dim = mix(0.35, 1.0, fold.b);
-    float arm = step(0.215, abs(p.y)), side = smoothstep(0.045, 0.035, abs(p.x + 0.01)) * step(0.1, abs(p.y)) * step(p.z, 1.42) * (1.0 - arm);
+    float arm = step(0.215, abs(p.y)), side = smoothstep(0.016, 0.011, abs(p.x + 0.01)) * step(0.1, abs(p.y)) * step(p.z, 1.38) * (1.0 - arm);
     float out_ = length(vec2(abs(p.y) - 0.206, p.z - 1.49)); c = mix(c, lin(uTrim), max(side, arm * smoothstep(0.158, 0.162, out_)));
     vec2 u = p.x < -0.01 ? vec2(0.5 - p.y / 0.3, 1.0 - (p.z - 1.13) / 0.36) : vec2(0.5 + (p.y - 0.085) / 0.11, 1.0 - (p.z - 1.36) / 0.13);
     vec2 t = texture(uBack, u, -0.5).rg; if (u.x > 0.02 && u.x < 0.98 && u.y > 0.02 && u.y < 0.98) { c = mix(c, lin(uTrim) * 0.25, t.g); c = mix(c, vec3(0.86), t.r); }

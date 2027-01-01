@@ -27,14 +27,15 @@ ok(await ev("[...document.querySelectorAll('.mode')].map(m => m.dataset.mode).jo
 ok(await until(`${G}.kick().demo && ${G}.kick().verdict`), 'the penalties on the cover play themselves');
 await b.shot('cover');
 
-// A kick with the finger: first a tap, which is not one, then a stroke to a top corner
+// A kick with the finger: first a tap, which is not one, then the mark dragged to a top corner and let go with the bar over half
+const aimAt = async (x, z, hold = 450) => { const b0 = await see(BALL), m = await ev(`${G}.metre()`); await touch('touchStart', b0.x, b0.y); await touch('touchMove', b0.x + x * m / 1.5, b0.y - (z - 1.05) * m / 1.5); await sleep(hold); const at = await J(`${G}.aiming()`); await touch('touchEnd'); return at; };
 await click('.mode[data-mode=cpu]'); ok(await b.active() === 'screen-play', 'the shootout starts'); await waits();
-const ball = await see(BALL), corner = await see([2.5, 0, 1.9]);
+const ball = await see(BALL);
 await touch('touchStart', ball.x, ball.y); await touch('touchEnd'); await sleep(200);
-ok(!await ev(`${G}.kick().shot`) && /arco/.test(await ev("document.getElementById('hint').textContent")), 'a tap is not a kick, and it says what to do');
-await waits(); await stroke(ball, corner); await until(`${G}.kick().shot`);
+ok(!await ev(`${G}.kick().shot`) && /barra/.test(await ev("document.getElementById('hint').textContent")), 'a tap is not a kick, and it says what to do');
+await waits(); const said = await aimAt(2.3, 1.8); await until(`${G}.kick().shot`);
 const shot = await J(`${G}.kick().shot`);
-ok(Math.abs(shot.x - 2.5) < 0.15 && Math.abs(shot.z - 1.9) < 0.15 && shot.v >= 11, `the ball goes where the stroke ended (${shot.x.toFixed(2)}, ${shot.z.toFixed(2)})`);
+ok(said.power > 0 && Math.abs(shot.x - 2.3) < 1.2 && shot.x > 1 && shot.v >= 11 && shot.v <= 26, `the ball goes where the mark was, as hard as the bar said (${shot.x.toFixed(2)}, ${shot.z.toFixed(2)})`);
 ok(await until(`${G}.kick().verdict`), 'the kick ends'); await b.shot('kicked');
 ok((await match()).kicks.length === 1, 'and it is written down');
 
@@ -65,7 +66,7 @@ await b.shot('result'); failures += await checkResult(b, 'penalties');
 await click('#btn-mode'); ok(await b.active() === 'screen-intro', 'changing the mode goes to the cover'); await click('.mode[data-mode=local]'); await sleep(200);
 await click('#btn-start'); ok(await b.active() === 'screen-setup' && /Faltan/.test(await ev("document.getElementById('form-error').textContent")), 'two names are asked for');
 await ev("[...document.querySelectorAll('#setup-form input')].forEach((i, k) => { i.value = ['Ana', 'Beto'][k]; }); 1"); await click('#btn-start'); await waits();
-await stroke(await see(BALL), await see([-2.2, 0, 0.6])); ok(await until("!document.getElementById('handoff').hidden"), 'after the kick the phone is passed');
+await aimAt(-2, 0.6); ok(await until("!document.getElementById('handoff').hidden"), 'after the kick the phone is passed');
 ok(/Beto/.test(await ev("document.getElementById('handoff').textContent")) && !(await match()).kicks.length, 'to the other one, with the end not seen yet'); await b.shot('pass');
 const sent = (await match()).shot; await load(); await click('#btn-resume'); await sleep(200);
 ok(await ev(`${G}.kick().role`) === 'keep' && (await J(`${G}.kick().shot`)).x === sent.x, 'who saves sees that same shot, also after a reload');

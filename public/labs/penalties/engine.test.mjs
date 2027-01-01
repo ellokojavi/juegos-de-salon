@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
 import * as F from './flight.js';
-import { shotOf, diveOf, bendOf, POWER } from './gesture.js';
+import { aimOf, markOf, swayOf, powerOf, shotOf, diveOf, AIM, POWER } from './gesture.js';
 import { readFileSync } from 'node:fs';
 import { PART, PEOPLE } from './players/body-data.js';
 import { skeleton, kickerPose, readyPose, divePose, BONES, RUN } from './body.js';
@@ -42,14 +42,15 @@ assert.equal(play('local', ['save', 'goal', 'save', 'goal', 'save', 'goal']).win
 assert.deepEqual(E.shoot(E.newMatch({ mode: 'local' }), { x: 1 }).shot, { x: 1 }); assert.equal(E.settle(E.shoot(E.newMatch({ mode: 'local' }), { x: 1 }), 'goal').shot, null);
 { const a = E.dice(5, 3), b = E.dice(5, 3), c = E.dice(5, 4); const x = [a(), a()]; assert.deepEqual(x, [b(), b()], 'a kick left halfway comes back with the same dice'); assert.notDeepEqual(x, [c(), c()]); }
 
-// The finger: a straight stroke goes to its end, a quicker one harder, a bent one curls to its bend; a tap is nothing
-const ground = { ball: { x: 195, y: 500 }, foot: { x: 195, y: 360 }, at: (x, y) => ({ x: (x - 195) / 54, z: (360 - y) / 54 }) };
-const stroke = (to, ms, bow = 0) => Array.from({ length: 11 }, (_, i) => ({ x: 195 + (to.x - 195) * i / 10 + bow * Math.sin(i / 10 * Math.PI), y: 500 + (to.y - 500) * i / 10, t: ms * i / 10 }));
-const quick = shotOf(stroke({ x: 300, y: 270 }, 110), ground), slow = shotOf(stroke({ x: 300, y: 270 }, 900), ground);
-assert.ok(Math.abs(quick.x - 105 / 54) < 0.01 && Math.abs(quick.z - 90 / 54) < 0.01 && quick.c === 0); assert.ok(quick.v > 25 && slow.v < 15 && slow.v >= POWER.min);
-assert.ok(shotOf(stroke({ x: 300, y: 270 }, 200, 30), ground).c > 0.3 && shotOf(stroke({ x: 300, y: 270 }, 200, -30), ground).c < -0.3); assert.ok(bendOf(stroke({ x: 195, y: 200 }, 100, 20)) > 0);
-assert.equal(shotOf([{ x: 195, y: 500, t: 0 }, { x: 196, y: 499, t: 80 }], ground), null, 'a tap'); assert.equal(shotOf(stroke({ x: 200, y: 640 }, 150), ground), null, 'backwards');
-{ const s = shotOf(stroke({ x: 235, y: 430 }, 90), ground); assert.ok(s.z < 0.2 && Math.abs(s.x - 80 / 54) < 0.05, 'a short flick rolls on the way it was going'); }
+// The mechanism: the mark goes where the finger drags it and never past its edges; the bar fills and empties; what both say is the kick, and the red sends it up
+{
+  const from = { x: 195, y: 500 }, to = (x, z) => ({ x: 195 + x * 54 / AIM.gain, y: 500 - (z - AIM.from[1]) * 54 / AIM.gain }), near = (a, b) => assert.ok(Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.z - b.z) < 1e-6, JSON.stringify(a));
+  near(aimOf(from, from, 54), { x: 0, z: AIM.from[1] }); near(aimOf(from, to(2.5, 1.9), 54), { x: 2.5, z: 1.9 }); near(aimOf(from, to(-9, -3), 54), { x: -AIM.wide, z: F.BALL });
+  assert.equal(powerOf(0), 0); assert.ok(Math.abs(powerOf(POWER.fill) - 1) < 1e-9 && Math.abs(powerOf(POWER.fill * 2)) < 1e-9 && Math.abs(powerOf(POWER.fill * 0.5) - powerOf(POWER.fill * 1.5)) < 1e-9);
+  const wide = held => { let m = 0; for (let t = held; t < held + 3; t += 0.01) m = Math.max(m, Math.hypot(...Object.values(swayOf(t, 0.3)))); return m; }; assert.ok(wide(0) > 0.2 && wide(2) < 1.3);
+  assert.ok(markOf({ x: 0, z: F.BALL }, 1, 0.5).z >= F.BALL, 'the mark never goes under the grass');
+  const soft = shotOf({ x: 1, z: 1 }, 0.1), hard = shotOf({ x: 1, z: 1 }, 0.8), red = shotOf({ x: 1, z: 1 }, 1); assert.ok(soft.v < hard.v && hard.v < red.v && red.v <= POWER.max); assert.equal(hard.z, 1); assert.ok(red.z > 2, 'the red sends it up');
+}
 // (he faces the shooter: a swipe to his right is the goal's left)
 assert.ok(diveOf({ x: 100, y: 100 }, { x: 200, y: 100 }, 390).x < -2.5); assert.ok(diveOf({ x: 100, y: 100 }, { x: 60, y: 30 }, 390).z > 1.8); assert.ok(diveOf({ x: 100, y: 100 }, { x: 60, y: 150 }, 390).z < 0.3); assert.equal(diveOf({ x: 100, y: 100 }, { x: 104, y: 103 }, 390), null);
 
