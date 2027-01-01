@@ -33,6 +33,11 @@ async function toRounds() {
 try {
   await b.go(`${SITE}/duels/`, 1500);
   await ev(`localStorage.clear(); sessionStorage.clear(); 1`);
+  // A phone's first visit, nothing saved: the launched games that wait for their flag are offered too (games.js reads
+  // `oculto` before the flags arrive, so Doblete and ten more were missing until a reload, 2027-01-01)
+  b.flags({ 'double-up': 'all' });
+  await b.go(`${SITE}/duels/`, 1500);
+  ok(await ev(`import('/assets/js/duels-ui.js').then(m => !!m.duelGame('double-up'))`), 'on a first visit the launched games are already there');
   await ev(`import('/assets/js/jugador.js').then(async ({ jugador }) => { const J = await jugador(); await J.crear('Cata', '1111'); await J.anotar({ juego: 'reinas', s: 90, ms: 50000 }); J.salir(); await J.crear('Javi', '1234'); return 1; })`);
   // The entry point: the quick duel at once, the custom one a link right under its button
   await b.go(`${SITE}/duels/`, 1500);
