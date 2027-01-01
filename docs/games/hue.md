@@ -80,7 +80,8 @@ reload; at the end it posts `{ done, scores, card }` and the cup shows its resul
   too, shows its score, compass, hint and the target's recipe on a sheet over the bowl; the third's button says «Ver
   resultado» and opens the day's result (D-663, the owner, 2027-01-01: every try must look the same; until then the third went
   straight to the result). The day counts for the streak and the panel as the third is mixed; its score goes to the ranking on the
-  result, and waits for it (`due`) if the page is closed on that sheet. Its total of 300 goes to the ranking (table `hue_daily`, with
+  result, and waits for it (`due`) if the page is closed on that sheet: the same day's visit
+  shows the result, a later one sends it (`sendDue`). Its total of 300 goes to the ranking (table `hue_daily`, with
   `avisoPartida`: the save above the actions for whoever has no profile). Played every day, it builds a streak of
   days. Once played, the cover's mode says «Ver el de hoy» and opens the result again.
 - **Práctica** (`practice`): endless colours. Each ends on its own result. **The streak** is colours in a row

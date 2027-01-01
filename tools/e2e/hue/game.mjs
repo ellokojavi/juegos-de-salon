@@ -165,6 +165,14 @@ await b.go(URL_); await sleep(700);
 ok(await ev("/mezcla a medias/.test(document.getElementById('resume-title')?.textContent || '')"), 'the practice colour is still there');
 await click('.mode[data-mode=practice]'); await sleep(200);
 ok(await b.active() === 'screen-intro' && /se borra la mezcla/.test(await ev("document.querySelector('.mode[data-mode=practice]').textContent")), 'another practice asks before deleting it');
+// Never opened again that day, its score is queued for the ranking on the next visit (a player signed in on this phone)
+await ev("(() => { const k = 'juegos-de-salon:hue:record-solo', m = JSON.parse(localStorage.getItem(k)), d = Object.values(m.days).pop(); m.days['2026-12-31'] = { ...d, t0: Date.now() - 864e5, due: 60000 }; localStorage.setItem(k, JSON.stringify(m)); return 1; })()");
+const TEST = URL_ + '&test';   // the test store, never a real player
+await b.go(TEST); await sleep(700);   // signed out: nothing to send, and the mark goes
+ok(await ev("!JSON.parse(localStorage.getItem('juegos-de-salon:hue:record-solo')).days['2026-12-31'].due"), 'a past day left on its sheet is settled on the next visit');
+await ev("(async () => { const J = await (await import('../assets/js/jugador.js')).jugador(); await J.crear('Matizta', '1234'); const k = 'juegos-de-salon:hue:record-solo', m = JSON.parse(localStorage.getItem(k)); m.days['2026-12-31'].due = 60000; localStorage.setItem(k, JSON.stringify(m)); return 1; })()");
+await b.go(TEST);
+ok(await b.until("import('../assets/js/jugador.js').then(async m => { const J = await m.jugador(); const t = await J.tabla('hue_daily', 'siempre'); return (t.filas || t).some(f => f.s > 0 && JSON.stringify(f).includes('Matizta')); }).catch(() => false)", 12000, 400), 'and with a player its score reaches the ranking');
 ok(!b.errors.length, 'no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
 b.close();
 // The tallest sheet on the shortest phone (the longest verdict, two long tags, a hint with its paint on three lines, in Portuguese) stops under the target card

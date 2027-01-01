@@ -15,6 +15,7 @@ import { trackStart, trackVisit, trackFinish } from '../assets/js/transport/stat
 import { salidasFin, compactResult } from '../assets/js/fin.js';
 import { coverWithDialogs } from '../assets/js/cover-dialogs.js';
 import { bloqueTabla, avisoPartida } from '../assets/js/ranking.js';
+import { guardarPendienteLocal } from '../assets/js/jugador.js';
 import { ponerBuzon } from '../assets/js/buzon.js';
 import { botonResultadoSolo, taglineLine } from '../assets/js/compartir.js';
 import { createConfirm } from '../assets/js/confirm-tap.js';
@@ -323,13 +324,20 @@ function commit(res) {
   else remember({ days: Object.fromEntries(Object.entries({ ...(memory().days || {}), [G.key]: { rounds, t0: G.t0 } }).sort(([a], [b]) => (a < b ? -1 : 1)).slice(-31)) });
   save();
 }
-/** The day's three are mixed: the streak of days and the signal, once; its score goes to the ranking on the result (`due` until then). */
+/** The day's three are mixed: the streak of days and the signal, once; its score goes to the ranking on the result (`due`, the time it took, until then). */
 function closeDay() {
   const r = dayRun(), k = G.key, d = day(k);
   if (r.last === k || d.rounds.length < E.DAILY_COLORS) return;
   const cur = r.last === E.dayBefore(k) ? r.cur + 1 : 1;
-  remember({ run: { cur, best: Math.max(r.best, cur), last: k }, days: { ...memory().days, [k]: { ...d, due: true } } });
+  remember({ run: { cur, best: Math.max(r.best, cur), last: k }, days: { ...memory().days, [k]: { ...d, due: Math.max(1, Date.now() - (d.t0 || G.t0 || Date.now())) } } });
   trackFinish({ detalle: `${d.rounds.reduce((n, x) => n + x.s, 0)} ${d.rounds.map(x => x.s).join(' ')}` });
+}
+/** A past day closed on its last sheet and never opened again: its score still goes to the ranking, in the week it was played. */
+function sendDue() {
+  const days = memory().days || {}, late = Object.entries(days).filter(([k, d]) => d.due && k < E.dayKey());
+  if (!late.length) return;
+  for (const [, d] of late) guardarPendienteLocal({ juego: GAME_ID, variante: VARIANT, s: d.rounds.reduce((n, r) => n + r.s, 0), ms: d.due }, { now: () => (d.t0 || Date.now()) + d.due });
+  remember({ days: Object.fromEntries(Object.entries(days).map(([k, { due, ...d }]) => [k, k < E.dayKey() || !due ? d : { ...d, due }])) });
 }
 /** In La Copa, Uno al día or a duel the cup shows the result: the three scores and the colours' squares. `over`: they are all in, its sheet still open; `done`: show it. */
 function cupResult(how = 'done') {
@@ -436,8 +444,8 @@ const growBars = root => requestAnimationFrame(() => requestAnimationFrame(() =>
 function dailyResult(fresh) {
   G.phase = 'over'; bowl?.endPour();
   if (store.load()?.mode !== 'practice') store.clear();   // seeing the day's result keeps a practice colour left halfway
-  const rounds = day(G.key).rounds, ts = E.dailyTargets(G.key), total = rounds.reduce((s, r) => s + r.s, 0), ms = Math.max(1, Date.now() - (G.t0 || Date.now()));
-  if (fresh) { const { due, ...d } = day(G.key); remember({ days: { ...memory().days, [G.key]: d } }); }   // shown: its score is being saved
+  const rounds = day(G.key).rounds, ts = E.dailyTargets(G.key), total = rounds.reduce((s, r) => s + r.s, 0), { due, ...d } = day(G.key), ms = due || Math.max(1, Date.now() - (G.t0 || Date.now()));
+  if (fresh) { remember({ days: { ...memory().days, [G.key]: d } }); }   // shown: its score is being saved
   const days = dayRun().cur, pic = picture(rounds.map((r, k) => [ts[k].hex, r.hex]));
   const table = bloqueTabla({ tabla: TABLE, titulo: RANKING_TITLE, entrar: false, alTocar: () => SFX.tap() });
   const detail = el('details', { class: 'panel', id: 'day-detail' }, el('summary', {}, T.byColor),
@@ -645,6 +653,7 @@ function init() {
   bindPlay();
   requestAnimationFrame(frame);
   if (CUP) return framed();
+  sendDue();
   $('#lang-slot').append(coverLangToggle());
   $('#sound-slot').append(soundToggle());
   $('#how').replaceChildren(...L.como.map(step => el('li', {}, step)));

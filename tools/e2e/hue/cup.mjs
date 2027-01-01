@@ -77,9 +77,10 @@ for (const [w, h] of [[390, 844], [320, 568]]) {
     await again();
     ok(await waitFor(`/Color 2 de 3/.test(${D}?.getElementById('t-sub')?.textContent || '') && ${G}.state().amounts.every(v => v === 0)`, 20000), 'a reload while it stirs does not give the mix back: the second colour, an empty bowl');
     await mix(1, SHEET); await next(); await mix(1, SHEET); await sleep(600);
-    await again();   // closed on the last colour's sheet: the day is already in
+    ok(await ev(`(() => { const d = Object.values(JSON.parse(localStorage.getItem('juegos-de-salon:uno-al-dia') || '{}').dias || {}); return d.some(x => x.j === 'hue' && x.s >= 1 && x.s <= 100); })()`), 'on the last colour\'s sheet the day\'s attempt is already written down');
+    await ev(`${D}.getElementById('btn-next').click(); 1`);
     ok(await waitFor(END, 20000), 'the day ends on the result');
-    ok(await ev(`(() => { const d = Object.values(JSON.parse(localStorage.getItem('juegos-de-salon:uno-al-dia') || '{}').dias || {}); return d.some(x => x.j === 'hue' && x.s >= 1 && x.s <= 100); })()`), 'the day\'s attempt is written down');
+    ok(await ev(`Object.values(JSON.parse(localStorage.getItem('juegos-de-salon:uno-al-dia')).dias).every(x => x.n === 1)`), 'counted once, as the first attempt');
     ok(await ev(`!localStorage.getItem('juegos-de-salon:hue:record-solo') && !localStorage.getItem('juegos-de-salon:hue:session')`), 'and the phone\'s own daily colour, streaks and saved mix are untouched');
     await b.shot('390-05-today');
     ok(await ev(`import('/assets/js/duels-ui.js').then(m => m.DUEL_GAMES.some(g => g.id === 'hue'))`), 'Duels offers Matiz');
