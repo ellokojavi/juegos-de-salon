@@ -20,7 +20,7 @@ import { SFX, soundToggle, initSound } from '../assets/js/sound.js';
 import { trackStart, versionOf, releaseOf, countryOf, trackVisit, trackFinish, trackStage } from '../assets/js/transport/stats.js';
 import { gameIcon, withIcon, textWithIcon } from '../assets/js/game-icon.js';
 import { gameById, cupPage, MODO_UNO_AL_DIA, slugDe, idDeSlug, esNuevo, FIRST_VARIANT_TABLES, DUEL_VERSIONS, DUEL_VERSION_GAME } from '../assets/js/games.js';
-import { flag, labHere } from '../assets/js/flags.js';
+import { flag } from '../assets/js/flags.js';
 import { factsLine } from '../assets/js/how-to-play-facts.js';
 import { shareGrid } from '../assets/js/share-grid.js';
 import { backGuard } from '../assets/js/back-guard.js';
@@ -63,12 +63,7 @@ flag('uad-share-grids').then(v => { gridsNuevos = v; });
 // result, and from the board to La Copa's home, where a new cup is created. Launched 2026-10-30; its gate
 // is gone because its flag record went missing and turned it back off for every player.
 const pillCopa = true;
-// The board's report and leave links as tiles of the site footer (U-38), lab: #seccion-cup-footer
-let pieCopa = false;
-// One a Day goes straight to its result when a game's end screen only repeats it (lab: #seccion-uad-skip-end)
-let saltarFin = false;
-flag('uad-skip-end').then(v => { saltarFin = v; });
-flag('cup-footer').then(v => { pieCopa = v; if (v && S.pantalla === 'tablero') tablero(); });
+// One a Day goes straight to its result when a game's end screen only repeats it
 
 // Cuenta la visita al abrir la página, aunque nadie llegue a jugar (D-208)
 trackVisit();
@@ -336,16 +331,13 @@ let horaPropia = false;
 // A board already drawn when the flag arrives is drawn again, with the viewer's hours
 flag('copa-crear').then(v => { horaPropia = v; if (v && L()?.meta && document.getElementById('tablero-body')?.childElementCount && !document.getElementById('tablero-body').closest('[hidden]')) tablero(); });
 // On the last day, once nothing left to play can change the first three places, the board announces the
-// podium before the cup closes (`podioDecidido`); the podium and the closing notice come as always. lab: #seccion-cup-podium-early
-let podioAnticipado = false;
-flag('cup-podium-early').then(v => { podioAnticipado = v; if (v && L()?.meta && document.getElementById('tablero-body')?.childElementCount && !document.getElementById('tablero-body').closest('[hidden]')) tablero(); });
+// podium before the cup closes (`podioDecidido`); the podium and the closing notice come as always.
 // Up to 20 players: the cup takes more than 10, and from 11 the board shows the first 10 rows (the 11th peeking
-// under a button) and the graph its first 10 lines, with the other names listed under it. lab: #seccion-cup-big
-let copaGrande = false;
-flag('cup-big').then(v => { copaGrande = v; setPlayerCap(v ? BIG_CUP_MAX : 10); if (v && L()?.meta && document.getElementById('tablero-body')?.childElementCount && !document.getElementById('tablero-body').closest('[hidden]')) tablero(); });
-// More than 10 players (lab flag `cup-big`): the table says how many places each player moved since the last
-// round (what yesterday did, relative to the day being looked at: it goes by itself), and the graph draws the first 10 lanes. lab: #seccion-cup-big
-const movesBoard = n => copaGrande && n > TABLA_VISIBLE;
+// under a button) and the graph its first 10 lines, with the other names listed under it.
+setPlayerCap(BIG_CUP_MAX);
+// More than 10 players: the table says how many places each player moved since the last
+// round (what yesterday did, relative to the day being looked at: it goes by itself), and the graph draws the first 10 lanes.
+const movesBoard = n => n > TABLA_VISIBLE;
 const zonaPropia = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch (_) { return null; } })();
 const horaEn = (ms, tz) => new Intl.DateTimeFormat(LOCALE[LANG] || LOCALE.es, { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(ms));
 const otraHora = meta => horaPropia && !!zonaPropia && !!meta?.tz && horaEn(Date.now(), meta.tz) !== horaEn(Date.now(), zonaPropia);
@@ -904,9 +896,9 @@ function vistaTabla(filas, { dias, meta, now }) {
   };
   const conCambio = movesBoard(filas.length);
   // Reactions and comments (D-562, lab): a 💬 at the end of each row, its drawer under it
-  const conCharla = charla && !openCup(L().meta) && !!talkDay(L(), now) && !!L().results?.[talkDay(L(), now)]?.[S.yo] && !!seguirCharla();
+  const conCharla = !openCup(L().meta) && !!talkDay(L(), now) && !!L().results?.[talkDay(L(), now)]?.[S.yo] && !!seguirCharla();
   // Once, the first time a 💬 shows: a balloon that says comments exist (D-566, lab)
-  const pista = conCharla && pistaCharla && !cuenta.pistaCharla.leer()
+  const pista = conCharla && !cuenta.pistaCharla.leer()
     ? el('div', { class: 'charla-pista', role: 'note' }, el('span', {}, T.talkHint),
       el('button', { type: 'button', class: 'charla-pista-x', 'aria-label': T.talkHintClose, onClick: () => { SFX.tap(); cerrarPista(); tableroEnSuSitio(); } }, '✕'))
     : null;
@@ -929,7 +921,7 @@ function vistaTabla(filas, { dias, meta, now }) {
     conCharla ? el('div', { class: 'fila-der' }, el('span', { class: 'total' }, String(f.total), el('small', {}, ` ${T.pts}`)), botonCharla(f.pid, now))
       : el('span', { class: 'total' }, String(f.total), el('small', {}, ` ${T.pts}`)),
     // Today's comments as an extra line of the row, under the name: place, arrow and points stay where they were
-    ...(() => { const cs = charla ? comentariosEnFila(f.pid, now) : []; return cs.length ? [el('div', { class: 'fila-comentarios' }, cs)] : []; })()),
+    ...(() => { const cs = comentariosEnFila(f.pid, now); return cs.length ? [el('div', { class: 'fila-comentarios' }, cs)] : []; })()),
   conCharla ? cajonCharla(f.pid, now) : null].filter(Boolean)));
   fichasEnTabla(tablaNodo);
   if (conCambio && dias.length <= 8) ladoOSeguido(tablaNodo);
@@ -976,7 +968,7 @@ function fichasEnTabla(nodo) {
 const TABLA_VISIBLE = 10;
 let tablaAbierta = false;
 function recortarTabla(nodo, n) {
-  if (!copaGrande || n <= TABLA_VISIBLE) return nodo;
+  if (n <= TABLA_VISIBLE) return nodo;
   const filasDom = [...nodo.querySelectorAll(':scope > .fila')];
   filasDom.forEach((f, i) => { if (i >= TABLA_VISIBLE) f.classList.add('mas'); if (i === TABLA_VISIBLE) f.classList.add('asoma'); });
   const boton = el('button', { type: 'button', class: 'btn-mas', 'aria-expanded': 'false', id: 'btn-ver-todos' });
@@ -1052,7 +1044,7 @@ function grafico(now) {
   const n = ev.filas.length;
   // More than 10 players (lab flag `cup-big`): the first 10 lanes; whoever climbs in from below comes as a dashed
   // line that fades in from under the last lane, whoever falls out just ends, and the names are on the lines
-  const grande = copaGrande && n > TABLA_VISIBLE;
+  const grande = n > TABLA_VISIBLE;
   const carriles = grande ? TABLA_VISIBLE : n;
   const W = 320, fila = 24, arriba = 14, abajo = 26, izq = grande ? 10 : 26, der = 92; // espacio a la derecha para "Nombre 3º (-1J)"
   const bajoCarriles = grande ? 20 : 0; // room under the last lane for the lines that come in from below
@@ -1174,12 +1166,6 @@ function desdeAviso() {
 /* Reactions and comments (D-562), lab: #seccion-cup-talk               */
 /* ------------------------------------------------------------------ */
 
-// Behind its flag until the owner launches it from /labs/
-let charla = false;
-flag('cup-talk').then(v => { charla = v; if (v && S.pantalla === 'tablero' && L()?.meta && !composing()) tablero(); });
-// The balloon that tells comments exist (D-566, lab: #seccion-cup-talk-hint)
-let pistaCharla = false;
-flag('cup-talk-hint').then(v => { pistaCharla = v; if (v && S.pantalla === 'tablero' && L()?.meta && !composing()) tablero(); });
 /** Closed with ✕ or by using a 💬: never again on this phone. */
 const cerrarPista = () => { if (!cuenta.pistaCharla.leer()) cuenta.pistaCharla.guardar(); document.querySelector('.charla-pista')?.remove(); };
 /** The talk of the open cup, kept apart from it (cupTalk/), and what is being written. */
@@ -1188,7 +1174,7 @@ const C = { code: null, off: null, v: { talk: {}, hidden: {} }, abierto: null, b
 const composing = () => !!C.borrador && !!document.activeElement?.classList?.contains('charla-input');
 
 function seguirCharla() {
-  if (!charla || openCup(L()?.meta) || offlineStore() || !store?.escucharCharla || !S.code) return false;
+  if (openCup(L()?.meta) || offlineStore() || !store?.escucharCharla || !S.code) return false;
   if (C.code !== S.code) {
     C.off?.();
     Object.assign(C, { code: S.code, v: { talk: {}, hidden: {} }, abierto: null, borrador: null, pendiente: false });
@@ -1358,7 +1344,7 @@ function dibujarTablero() {
     const code = S.code;
     flag('news-once').then(on => on && import('../assets/js/recap.js').then(m => m.markCupSeen(code))).catch(() => {});
   }
-  else if (podioAnticipado) { const decidido = podioDecidido(Lc, S.yo, now); if (decidido) poner(body, podioAdelantado(decidido)); }
+  else { const decidido = podioDecidido(Lc, S.yo, now); if (decidido) poner(body, podioAdelantado(decidido)); }
   if (d === 0 && faltaGente(L())) poner(body, el('div', { class: 'panel center' }, el('p', { class: 'lead' }, T.needSecond)));
 
   // Out of the cup, or one missed day away from it (D-347): said before the days
@@ -1409,26 +1395,15 @@ function dibujarTablero() {
       cuenta.olvidar(S.code); S.yo = null; entrar();
     },
   }, texto);
-  if (pieCopa) {
-    const reporte = botonReporte();
-    reporte.textContent = T.reportTile;
-    import('../assets/js/site-footer.js').then(m => m.mountFooter(body, { screen: 'copa-tablero', inbox: false, options: [reporte, salir(T.leaveTile)] }));
-  } else poner(body, botonReporte(), salir(T.leave));
+  const reporte = botonReporte();
+  reporte.textContent = T.reportTile;
+  import('../assets/js/site-footer.js').then(m => m.mountFooter(body, { screen: 'copa-tablero', inbox: false, options: [reporte, salir(T.leaveTile)] }));
 
   if (terminada(meta, now) && buzonPodio) { poner(body, buzonPodio); sinDoble(body); }
 
   clearInterval(S.tic);
   S.tic = setInterval(() => { if (S.pantalla === 'tablero' && !document.hidden) tablero(); }, 60000);
 
-  // The tester tab (T): show the comments balloon again after closing it (the owner, D-566); set
-  // only when it changes, since setting it folds the tab and the board redraws every minute
-  // Only while it is in the lab: what was launched needs no tester control (D-567)
-  const ctx = pistaCharla && charla && labHere.has('cup-talk-hint') ? (cuenta.pistaCharla.leer() ? 'cerrado' : 'visible') : null;
-  if (ctx !== S.ctxTester) {
-    S.ctxTester = ctx;
-    setTesterContext(ctx ? el('div', { class: 'tr-sim' }, el('small', {}, T.talkHintTester),
-      el('button', { type: 'button', class: 'btn btn--yellow', disabled: ctx === 'visible', onClick: () => { cuenta.pistaCharla.borrar(); tableroEnSuSitio(); } }, T.talkHintAgain)) : null);
-  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -1930,14 +1905,14 @@ function panelReglas(id, { copa = true, prueba = false, variante = null } = {}) 
   document.getElementById('regla-errores')?.remove();
   if (!J) return;
   // What a mistake costs in this game, in sight while playing: it differs between the logic
-  // puzzles and was hard to keep in mind (player feedback, 2026-11-12). lab: #seccion-mistakes-rule
+  // puzzles and was hard to keep in mind (player feedback, 2026-11-12)
   if (J.errores) {
     const juego = S.juego;
     // Tango scored by time says mistakes cost nothing: on its own page with the flag; a cup created
     // with the new rule already reads it through conVariante (D-607). lab: #seccion-tango-time
     const porTiempo = !copa && J.erroresTiempo ? flag('tango-time').catch(() => false) : Promise.resolve(false);
-    Promise.all([flag('mistakes-rule'), porTiempo]).then(([on, tiempo]) => {
-      if (!on || S.juego !== juego || document.getElementById('regla-errores')) return;
+    porTiempo.then(tiempo => {
+      if (S.juego !== juego || document.getElementById('regla-errores')) return;
       $('#jugar-head').after(el('p', { class: 'muted regla-errores', id: 'regla-errores' }, tiempo ? J.erroresTiempo : J.errores));
     });
   }
@@ -2525,7 +2500,7 @@ async function jugarSinPuntaje(id, p, alTerminar, { ensayo = false, guardado = n
     // Played on its own, not in a cup: a game may try a rule change here first (Tango, lab: #seccion-tango-time; a cup takes it when created, D-607)
     suelto: true,
     // One a Day: a game whose end screen only repeats the result skips it (lab: #seccion-uad-skip-end)
-    directo: HOY && !ensayo && saltarFin,
+    directo: HOY && !ensayo,
     // No cuenta para nada; solo un juego `diario` lo guarda en el celular, para seguir al recargar
     guardar(jugadas) { ultimas = jugadas; guardado?.guardar(jugadas, Math.round(clock.read())); },
     // The stage a game played in stages is on (1-based), into its live record (idea solo-left-at-stage)

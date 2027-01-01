@@ -452,9 +452,9 @@ async function pantallaCrearCopa({ nombreInicial = '', desde = null, quien = '',
   // What the finished cup had, where the screen offers it: the screen of before only has the 7-day cup (and the 3-day one with ?three)
   const diasPrevios = desde && (desde.days === 7 || (desde.days === 3 && TRES)) ? desde.days : null;
   const langPrevia = desde && LANGS.includes(desde.lang || 'es') ? desde.lang || 'es' : LANG;
-  // The audience starts on the creator's language's (D-187), or, with `cup-zone-phone` (D-608, lab), on the phone's zone's:
-  // a Spanish speaker in the United States got Chile, and with it Chile's midnight. lab: #seccion-cup-zone-phone
-  const porHuso = nuevo && !desde && await flag('cup-zone-phone');
+  // On the new screen the audience starts on the phone's zone's (D-608), not the creator's language's (D-187):
+  // a Spanish speaker in the United States got Chile, and with it Chile's midnight
+  const porHuso = nuevo && !desde;
   const audPrevia = preset?.aud || (desde && ['global', 'cl', 'br'].includes(desde.aud) ? desde.aud : porHuso ? publicoDelHuso(zonaDelTelefono()) : { es: 'cl', pt: 'br' }[LANG] || 'global');
   const notaDesde = desde ? el('div', { class: 'panel', id: 'crear-desde' }, el('p', { class: 'muted', style: 'margin:0' }, fmt(T.againNote, { copa: desde.name })))
     // A cup with a date from a link (presets.js): what it is, and the one thing left to do
