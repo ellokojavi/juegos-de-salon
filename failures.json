@@ -10057,7 +10057,11 @@
       "error": "✗ penalties · cover anatomy (C-22): footer: the site footer last, with the feedback option",
       "signature": "a635053a79",
       "date": "2027-01-01T15:28:02.490Z",
-      "fix": null,
+      "fix": {
+        "commit": "302fe9676817ca15476a362e7d93166ef5cd8443",
+        "date": "2027-01-01T15:55:39.214Z",
+        "stat": "5 file(s) +36 −12: public/labs/penalties/game.js, public/labs/penalties/rules.js, public/labs/penalties/scene.js, tools/e2e/paths.mjs, tools/e2e/penalties/game.mjs"
+      },
       "flaky": false
     },
     {
@@ -10070,7 +10074,11 @@
       "error": "✗ shadows: and a kick is played to its end",
       "signature": "63729ecabc",
       "date": "2027-01-01T15:28:02.490Z",
-      "fix": null,
+      "fix": {
+        "commit": "302fe9676817ca15476a362e7d93166ef5cd8443",
+        "date": "2027-01-01T15:55:39.214Z",
+        "stat": "5 file(s) +36 −12: public/labs/penalties/game.js, public/labs/penalties/rules.js, public/labs/penalties/scene.js, tools/e2e/paths.mjs, tools/e2e/penalties/game.mjs"
+      },
       "flaky": false
     }
   ]
