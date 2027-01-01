@@ -35,10 +35,10 @@ await touch('touchStart', ball.x, ball.y); await touch('touchEnd'); await sleep(
 ok(!await ev(`${G}.kick().shot`) && /barra/.test(await ev("document.getElementById('hint').textContent")), 'a tap is not a kick, and it says what to do');
 await waits(); const said = await aimAt(2.3, 1.8); await until(`${G}.kick().shot`);
 ok(/anillo/.test(await ev("document.getElementById('hint').textContent")) && !await ev(`${G}.kick().struck`), 'letting go sends him on his run, and the hint says when to tap');
-const tap = async at => { await until(`${G}.kick().t >= ${at} || ${G}.kick().struck`); await touch('touchStart', 195, 500); await touch('touchEnd'); };
-// (the clock is held while the picture is taken: the beat does not wait for it)
-await ev(`(() => { const G = ${G}; G.run(2, k => k.t >= -0.25); G.pause(true); return 1; })()`); await b.shot('ring'); await ev(`${G}.pause(false); 1`); await tap(-0.12);
-ok(await until(`${G}.kick().struck`) && await ev(`${G}.kick().hit !== null && !!${G}.kick().beat.grade`), `the tap is the strike (${await ev(`${G}.kick().beat.grade + ' at ' + ${G}.kick().hit`)})`);
+// (the kick is taken to an instant of the run and held there, as the blow holds it, while the finger and the camera do their part: with no graphics card a frame can last longer than the whole beat)
+const hold = t => ev(`(() => { const G = ${G}; G.run(2, k => k.t >= ${t}); G.kick().stop = 1e6; return G.kick().t; })()`), loose = () => ev(`${G}.kick().stop = 0; 1`), tap = async () => { await touch('touchStart', 195, 500); await touch('touchEnd'); };
+await hold(-0.25); await b.shot('ring'); await loose(); await hold(-0.07); await tap(); await until(`${G}.kick().hit !== null`, 10000); await loose();
+ok(await until(`${G}.kick().struck`) && await ev(`${G}.kick().hit !== null && ${G}.kick().beat.grade === 'perfect'`), `the tap is the strike (${await ev(`${G}.kick().beat.grade + ' at ' + ${G}.kick().hit`)})`);
 const off = await ev(`${G}.kick().beat.k`), shot = await J(`${G}.kick().shot`);
 ok(said.power > 0 && Math.abs(shot.x - 2.3) < 1.2 + off && shot.x > 1 && shot.v >= 8 && shot.v <= 28, `the ball goes where the mark was, as hard as the bar said (${shot.x.toFixed(2)}, ${shot.z.toFixed(2)})`);
 ok(await until(`${G}.kick().verdict`), 'the kick ends'); await b.shot('kicked');
@@ -60,8 +60,8 @@ ok(await ev(`${G}.kick().guard.goal?.x > 1.5 && ${G}.kick().guard.goal.z < 0.8`)
 ok(await until(`${G}.match().kicks.length === 2`), 'the phone has kicked');
 // The second kick says how to change one's mind; a swipe to the other side during the run does it, once
 await waits(); ok(await ev(`${G}.kick().role`) === 'shoot', 'and it is the player\'s turn again');
-await aimAt(2.2, 0.6); await until(`${G}.kick().phase === 'go'`); await touch('touchStart', 250, 500); await touch('touchMove', 190, 500); await touch('touchEnd');
-ok(await ev(`${G}.kick().turned && ${G}.kick().shot.x < -1 && ${G}.kick().hit === null`), 'a swipe in the run sends it to the other side, and is not the strike');
+await aimAt(2.2, 0.6); await until(`${G}.kick().phase === 'go'`); await hold(-0.9); await touch('touchStart', 250, 500); await touch('touchMove', 190, 500); await touch('touchEnd'); await until(`${G}.kick().turned`, 10000);
+ok(await ev(`${G}.kick().turned && ${G}.kick().shot.x < -1 && ${G}.kick().hit === null`), 'a swipe in the run sends it to the other side, and is not the strike'); await loose();
 ok(await until(`${G}.kick().verdict`) && await ev(`${G}.kick().beat.grade === 'late'`), 'never tapped, it is struck late');
 
 // The phone's goalkeeper waits for the ball (the owner, 2027-01-01): through a long aim and the run, in twenty kicks, he never leaves before it is struck
