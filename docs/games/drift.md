@@ -642,7 +642,7 @@ no laps, no squares on the screen.
   both sides); a stream's water lies in its bed, laid on the ground's own grid 0.8 m under the ground as
   it would be without the bed, so it never floats and always meets its bank, each side running out 90 m
   or stopping short of another stretch of road, and a ford's stream runs on under the road, through the culvert of its stone bridge.
-- `people.js`, `pit-people.js`: the crowd and the pits' people in the realistic light.
+- `people.js` (shared, in `assets/js/stage3d/`), `pit-people.js`: the crowd and the pits' people in the realistic light.
 - `scene.js`, `car2d.js`: the fallback for a phone without WebGL (decision 27: frozen): the road, its
   kerbs and barriers, the lines, the ramps, the cars and the scenery as plain shapes, from above, the
   map turning with the car. The same car as in 3D: one `TUNING` for both views.
