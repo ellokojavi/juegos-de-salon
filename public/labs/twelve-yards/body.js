@@ -1,6 +1,6 @@
 /**
  * Twelve Yards: a footballer's skeleton and his poses (pure: numbers only; scene.js draws him). The body is MakeHuman's (CC0), baked by
- * tools/generators/twelve-yards-players.mjs: a mesh of 25 bones (fifteen, two collarbones, and a half of each big joint) with two people's shapes (`who` 0 and 1) and both roles' clothes.
+ * tools/generators/twelve-yards-players.mjs: a mesh of 31 bones (fifteen, two collarbones, a half of each big joint, and each hand's fingers and thumb) with two people's shapes (`who` 0 and 1) and both roles' clothes.
  *
  * At rest he stands 1.84 m tall on z = 0, facing +x, his left at +y, arms and legs straight down (`PEOPLE[who].bind` takes the mesh there).
  *
@@ -8,13 +8,13 @@
  *   kickerPose(t, …)                               a person's own kick, recorded (moves.js)
  *   readyPose(t), divePose(k, t)                   the goalkeeper, made here: nobody recorded one
  */
-import { KEEPER, smooth } from './flight.js';
+import { KEEPER, BALL, smooth } from './flight.js';
 import { move } from './moves.js';
 import { PEOPLE } from './players/body-data.js';
 import { clamp, mix, rx, ry, rz, by, on, across, add, sub, dot, times, cross, unit, quat, turn, between } from './turns.js';
 
-export const BONES = 25;
-const B = { hips: 0, chest: 1, head: 2, armL: 3, foreL: 4, armR: 5, foreR: 6, thighL: 7, shinL: 8, thighR: 9, shinR: 10, footL: 11, footR: 12, handL: 13, handR: 14, collarL: 15, collarR: 16, shoulderL: 17, shoulderR: 18, elbowL: 19, elbowR: 20, groinL: 21, groinR: 22, kneeL: 23, kneeR: 24 };
+export const BONES = 31;
+const B = { hips: 0, chest: 1, head: 2, armL: 3, foreL: 4, armR: 5, foreR: 6, thighL: 7, shinL: 8, thighR: 9, shinR: 10, footL: 11, footR: 12, handL: 13, handR: 14, collarL: 15, collarR: 16, shoulderL: 17, shoulderR: 18, elbowL: 19, elbowR: 20, groinL: 21, groinR: 22, kneeL: 23, kneeR: 24, fingersL: 25, fingersR: 26, tipsL: 27, tipsR: 28, thumbL: 29, thumbR: 30 };
 /** The joints that share their turn: [the bone it hangs from, the one that turns, the half between them, the joint]. */
 const HALVES = [1, -1].flatMap(s => { const k = s > 0 ? 'L' : 'R'; return [[B['collar' + k], B['arm' + k], B['shoulder' + k], 'shoulder', s], [B['arm' + k], B['fore' + k], B['elbow' + k], 'elbow', s], [B.hips, B['thigh' + k], B['groin' + k], 'hip', s], [B['thigh' + k], B['shin' + k], B['knee' + k], 'knee', s]]; });
 /** From the wrist to the middle of the palm, m. */
@@ -48,12 +48,21 @@ export const standing = (l, r, lean = 0) => {
   return Math.max(...[l, r].map(q => { const p = lean - q.f + q.k + (q.a ?? clamp(q.f - q.k, -0.5, 0.6)), side = Math.cos(q.o || 0); return thigh * Math.cos(q.f - lean) * side + shin * Math.cos(q.k - q.f + lean) * side + a * Math.cos(p) + Math.max(0.17 * Math.sin(p), -0.07 * Math.sin(p), 0); }));
 };
 
+/** A turn by an angle round an axis. */
+const round = (axis, a) => { const h = Math.sin(a / 2); return turn([axis[0] * h, axis[1] * h, axis[2] * h, Math.cos(a / 2)]); };
+/** The frame of two directions square to each other. */
+const frame = (f, n) => [...f, ...n, ...cross(f, n)];
+/** Each person's hands as body-data.js has the left one; the right one is its mirror. `centre` from the wrist. */
+const HANDS = PEOPLE.map(({ hand, joints }) => [1, -1].map(s => { const axis = a => [a[0] * s, a[1], a[2] * s]; return { knuckles: mirror(hand.knuckles, s), middle: mirror(hand.middle, s), thumb: mirror(hand.thumb, s), palm: mirror(hand.palm, s), centre: mirror(sub(hand.centre, joints.wrist), s), axis: axis(hand.axis), thumbAxis: axis(hand.thumbAxis) }; }));
+const handOf = (who, s) => HANDS[who][s > 0 ? 0 : 1];
+/** How a hand hangs from its arm when nothing says otherwise. */
+const EASY = [1, -1].map(s => quat(by(rz(0.25 * s), rx(-0.08 * s))));
 const rootOf = q => (q.turned ? turn(q.turned) : by(by(rz(q.yaw || 0), ry(q.lean || 0)), rx(-(q.roll || 0))));
 const bentOf = w => (w.length > 3 ? turn(w) : by(by(rz(w[1] || 0), ry(w[0] || 0)), rx(-(w[2] || 0))));
 const limbOf = (l, s) => (l.q ? turn(l.q) : by(rx((l.o || 0) * s), by(ry(-l.f), rz((l.t || 0) * s))));
 /**
  * A pose: `x`, `y`, `z` the hips (m), `yaw`, `lean` (forward) and `roll` (to his left) of the whole body; `waist` and
- * `head` [lean, turn, tilt]; `armL`, `armR` { f forward, o out, e elbow } or { to: [x, y, z] in the world, pole }; `legL`, `legR`
+ * `head` [lean, turn, tilt]; `armL`, `armR` { f forward, o out, e elbow } or { to: [x, y, z] in the world, pole, face: { F, N, w } the way its fingers go and its palm looks }, and `grip`, how closed the hand is; `legL`, `legR`
  * { f forward, o out, k knee, a ankle }; `who` of the two. Any of those turns may come as a quaternion instead (`turned` for the whole body, a `waist` or a `head` of four
  * numbers, `q` in an arm or a leg): what a person's recorded movement brings (moves.js). Writes the matrices into `out`.
  */
@@ -70,22 +79,31 @@ function bonesOf(q) {
     if (arm.to) {
       // Reaching: the two lengths of the arm between the shoulder and the place, the elbow to the side of `pole`
       const u0 = on(across(chest.r), unit(sub(arm.to, place(chest, SH(s))))); M[CB] = bone(chest, CO, collar(u0, s));
-      const S = place(M[CB], SH(s)), a = L.upper, b = L.fore + PALM, d0 = sub(arm.to, S), d = clamp(Math.hypot(...d0), 0.12, a + b - 0.004), u = unit(d0);
-      const pole = on(chest.r, arm.pole || [-0.4, 0.6 * s, -0.7]), side = unit(sub(pole, times(u, dot(pole, u)))), c = clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1), n = Math.sqrt(1 - c * c);
-      const up = add(times(u, c), times(side, n)), E = add(S, times(up, a)), down = unit(sub(add(S, times(u, d)), E)), hinge = unit(cross(up, down)), y = Math.hypot(...cross(up, down)) < 1e-4 ? unit(cross(up, side)).map(v => -v) : hinge.map(v => -v);
+      const S = place(M[CB], SH(s)), a = L.upper, pole = on(chest.r, arm.pole || [-0.4, 0.6 * s, -0.7]);
+      const reach = (to, b) => {
+        const d0 = sub(to, S), d = clamp(Math.hypot(...d0), 0.12, a + b - 0.004), u = unit(d0), side = unit(sub(pole, times(u, dot(pole, u)))), c = clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1), n = Math.sqrt(1 - c * c);
+        const up = add(times(u, c), times(side, n)), E = add(S, times(up, a)); return { up, E, down: unit(sub(add(S, times(u, d)), E)), side };
+      };
+      // The hand: fingers on along the arm, the palm to where the ball comes from; or, on a ball (`face`), the palm flat on it and the fingers the way they go round
+      const H = handOf(q.who || 0, s), flat = across(frame([0, 0, -1], H.palm)), looks = (F, face) => by(frame(F, unit(sub(face, times(F, dot(face, F))))), flat);
+      let g = reach(arm.to, L.fore + PALM), turned = looks(g.down, [0, -1, 0]);
+      // (`w` of the way from one to the other; then the arm goes to where that leaves the wrist)
+      if (arm.face) { const { F, N, w } = arm.face; turned = looks(unit(g.down.map((v, i) => mix(v, F[i], w))), [0, -1, 0].map((v, i) => mix(v, N[i], w))); g = reach(sub(arm.to, on(turned, times(H.centre, mix(PALM / Math.hypot(...H.centre), 1, arm.face.w)))), L.fore); }
+      const { up, E, down, side } = g, hinge = unit(cross(up, down)), y = Math.hypot(...cross(up, down)) < 1e-4 ? unit(cross(up, side)).map(v => -v) : hinge.map(v => -v);
       // (the palm's side stays with the bend: y along the hinge)
       const along = z => { const Z = times(z, -1), X = unit(cross(y, Z)); return [...X, ...cross(Z, X), ...Z]; };
       M[ua] = { r: along(up), o: SH(s), t: S }; M[fa] = { r: along(down), o: EL(s), t: E };
-      // The hand: fingers on along the arm (or up a little), the palm to where the ball comes from
-      const F = unit(add(down, arm.fingers || [0, 0, 0])), face = arm.palm || [0, -1, 0], N = unit(sub(face, times(F, dot(face, F)))), Y = times(N, -s), Z = times(F, -1);
-      M[ha] = { r: [...cross(Y, Z), ...Y, ...Z], o: WR(s), t: place(M[fa], WR(s)) };
+      M[ha] = { r: turned, o: WR(s), t: place(M[fa], WR(s)) };
     } else {
       const turned = limbOf(arm, s); M[CB] = bone(chest, CO, collar(on(turned, [0, 0, -1]), s));
       // (the arm points where it was told, whatever the collarbone does; only where it hangs from moves)
       M[ua] = { r: by(chest.r, turned), o: SH(s), t: place(M[CB], SH(s)) };
       M[fa] = bone(M[ua], EL(s), by(rz(-(arm.i || 0) * s), ry(-arm.e)));
-      M[ha] = bone(M[fa], WR(s), by(rz((arm.turn || 0.25) * s), rx(-0.08 * s)));
+      M[ha] = bone(M[fa], WR(s), turn(arm.h || EASY[s > 0 ? 0 : 1]));
     }
+    // The fingers, folded by `grip` (rad at the knuckles; 0.25 is a hand at ease, over 1 a fist): the four together, and the thumb toward them
+    const K = handOf(q.who || 0, s), grip = arm.grip ?? 0.25, [fi, ti, th] = s > 0 ? [B.fingersL, B.tipsL, B.thumbL] : [B.fingersR, B.tipsR, B.thumbR];
+    M[fi] = bone(M[ha], K.knuckles, round(K.axis, grip)); M[ti] = bone(M[fi], K.middle, round(K.axis, arm.tips ?? grip * 1.25)); M[th] = bone(M[ha], K.thumb, round(K.thumbAxis, (arm.thumb ?? grip * 0.5)));
     const leg = (s > 0 ? q.legL : q.legR) || { f: 0, o: 0.05, k: 0 }, [t, k, f] = s > 0 ? [B.thighL, B.shinL, B.footL] : [B.thighR, B.shinR, B.footR];
     M[t] = bone(root, HIP(s), limbOf(leg, s));
     M[k] = bone(M[t], KN(s), ry(leg.k));
@@ -103,7 +121,7 @@ export const soles = q => { const j = joints(q); return Math.min(...[...j.toes, 
 export function skeleton(q, out = new Float32Array(BONES * 16)) {
   const { bind, rest } = PEOPLE[q.who || 0], M = bonesOf(q);
   // The mesh at rest to the straight pose first, then this one: each bone a turn and a move
-  const G = M.map(({ r, o, t }, i) => { const c = bind[i]; return { r: by(r, c), d: add(on(r, c.slice(9)), sub(t, on(r, o))) }; });
+  const G = M.map(({ r, o, t }, i) => { const c = bind[i] || bind[i % 2 ? B.handL : B.handR]; return { r: by(r, c), d: add(on(r, c.slice(9)), sub(t, on(r, o))) }; });
   for (const [p, c, h, name, s] of HALVES) { const P = G[p], j = mirror(rest[name], s), r = by(P.r, half(by(across(P.r), G[c].r))), at = add(on(P.r, j), P.d); G[h] = { r, d: sub(at, on(r, j)) }; }
   G.forEach(({ r: R, d }, i) => out.set([R[0], R[1], R[2], 0, R[3], R[4], R[5], 0, R[6], R[7], R[8], 0, d[0], d[1], d[2], 1], i * 16));
   return out;
@@ -113,28 +131,43 @@ export function skeleton(q, out = new Float32Array(BONES * 16)) {
 /** Between two poses, of the same shape or not: if either has a turn as a quaternion, both go as quaternions. */
 export function blend(a, b, k) {
   if (k <= 0) return a; if (k >= 1) return b;
-  const out = {}, num = (u, v) => mix(u ?? v, v ?? u, k);
+  const out = {}, mixed = (u, v, k_) => u.map((x, i) => mix(x, v[i], k_)), num = (u, v) => mix(u ?? v, v ?? u, k);
   for (const n of ['x', 'y', 'z']) if (a[n] !== undefined || b[n] !== undefined) out[n] = num(a[n], b[n]);
   if (a.turned || b.turned) out.turned = between(quat(rootOf(a)), quat(rootOf(b)), k); else for (const n of ['yaw', 'lean', 'roll']) out[n] = num(a[n] || 0, b[n] || 0);
   for (const n of ['waist', 'head']) { const u = a[n] || [0, 0, 0], v = b[n] || [0, 0, 0]; out[n] = u.length > 3 || v.length > 3 ? between(quat(bentOf(u)), quat(bentOf(v)), k) : u.map((x, i) => mix(x, v[i], k)); }
   for (const n of ['armL', 'armR', 'legL', 'legR']) out[n] = limb(a[n] || {}, b[n] || {}, k, n.endsWith('L') ? 1 : -1);
   if (a.who !== undefined) out.who = a.who;
+  if (a.ball && b.ball) out.ball = mixed(a.ball, b.ball, k); else if (b.ball) out.ball = b.ball;
   return out;
 }
 /** Between two arms or two legs. One that reaches for a place and one that does not have nothing in between: the nearer one (`freed` turns the first into the second). */
 function limb(u, v, k, s) {
-  if (u.to || v.to) { if (!(u.to && v.to)) return k < 0.5 ? u : v; const o = { ...v, to: u.to.map((x, i) => mix(x, v.to[i], k)) }; if (u.pole || v.pole) o.pole = (u.pole || v.pole).map((x, i) => mix(x, (v.pole || u.pole)[i], k)); return o; }
+  if (u.to || v.to) { if (!(u.to && v.to)) return k < 0.5 ? u : v; const o = { ...v, to: u.to.map((x, i) => mix(x, v.to[i], k)) }; if (u.pole || v.pole) o.pole = (u.pole || v.pole).map((x, i) => mix(x, (v.pole || u.pole)[i], k)); if (u.face && v.face) o.face = { w: mix(u.face.w, v.face.w, k), F: u.face.F.map((x, i) => mix(x, v.face.F[i], k)), N: u.face.N.map((x, i) => mix(x, v.face.N[i], k)) }; o.grip = mix(u.grip ?? 0.25, v.grip ?? 0.25, k); for (const n of ['tips', 'thumb']) delete o[n]; return o; }
   const out = {}; if (u.q || v.q) out.q = between(quat(limbOf({ f: 0, ...u }, s)), quat(limbOf({ f: 0, ...v }, s)), k);
-  for (const n of new Set([...Object.keys(u), ...Object.keys(v)])) if (n !== 'q' && !(out.q && 'fot'.includes(n))) { const x = u[n] ?? (n === 'a' ? clamp((u.f || 0) - (u.k || 0), -0.5, 0.6) : 0), y = v[n] ?? (n === 'a' ? clamp((v.f || 0) - (v.k || 0), -0.5, 0.6) : 0); out[n] = mix(x, y, k); }
+  if (u.h || v.h) out.h = between(u.h || EASY[s > 0 ? 0 : 1], v.h || EASY[s > 0 ? 0 : 1], k);
+  const plain = (l, n) => l[n] ?? (n === 'a' ? clamp((l.f || 0) - (l.k || 0), -0.5, 0.6) : n === 'grip' ? 0.25 : n === 'tips' ? (l.grip ?? 0.25) * 1.25 : n === 'thumb' ? (l.grip ?? 0.25) * 0.5 : 0);
+  for (const n of new Set([...Object.keys(u), ...Object.keys(v)])) if (n !== 'q' && n !== 'h' && !(out.q && 'fot'.includes(n))) out[n] = mix(plain(u, n), plain(v, n), k);
   return out;
 }
 
 /** A leg that reaches: from the hip of a pose to an ankle in the world, the foot flat on the grass if it can. */
-function legTo(q, ankle, s) {
+export function legTo(q, ankle, s) {
   const { joints: J, lengths: { thigh: a, shin: b } } = PEOPLE[q.who || 0], R = rootOf(q), hip = add(on(R, [0, J.hip[1] * s, 0]), [q.x, q.y, q.z]), d = on(across(R), sub(ankle, hip)), l = clamp(Math.hypot(...d), 0.3, a + b - 0.004);
   const out = Math.hypot(d[1], d[2]), f = Math.atan2(d[0], out) + Math.acos(clamp((a * a + l * l - b * b) / (2 * a * l), -1, 1)), k = Math.PI - Math.acos(clamp((a * a + b * b - l * l) / (2 * a * b), -1, 1));
   return { f, k, o: Math.atan2(d[1], -d[2]) * s, a: clamp(f - k - Math.asin(clamp(-R[2], -1, 1)), -0.8, 1) };
 }
+
+/** How high an ankle is with the foot flat on the grass. */
+export const SOLE = PEOPLE[0].joints.ankle[2];
+/** Goes down on both knees, `k` of the way (from standing, 0, to there, 1): the thighs `back` rad from upright, his weight over his heels, the shins on the grass. */
+export function kneels(q, k, back) {
+  const { thigh } = PEOPLE[0].lengths, th = mix(0.05, back, k), bend = mix(0.1, back + Math.PI / 2 - 0.04, k), high = thigh * Math.cos(th) + 0.09, stood = q.z; q.z = mix(stood, high, k);
+  // (in between, the knees go down and forward as the feet stay behind)
+  const leg = s => { const on = legTo(q, [-0.5 * k, 0.13 * s, SOLE + 0.02 * k], s), low = { f: th + (q.lean || 0), k: bend, o: 0.1, a: 1.42 }; return limb({ ...on, a: on.a }, low, smooth((k - 0.35) / 0.65), s); };
+  q.legL = leg(1); q.legR = leg(-1); return laid(q);
+}
+/** A pose turned to face a way. */
+export function faced(q, yaw) { const o = { ...q }; if (q.turned) o.turned = quat(by(rz(yaw), by(turn(q.turned), rx(-(q.bank || 0))))); else o.yaw = (q.yaw || 0) + yaw; delete o.bank; return o; }
 
 /* ---------------- Who kicks ---------------- */
 /** The run to the ball: how long it takes from standing, s. */
@@ -149,7 +182,7 @@ const recorded = t => { if (t >= 0) return t; const u = clamp((t + RUN) / PACE.d
 /**
  * Who kicks, `t` s from the blow (before it, negative; -RUN or less, waiting). `ball` where it is, `which` of the three kicks, `ready` (0 to 1) how far he has gone from just standing to being about to go;
  * `cue` (-1 to 1) how his run tells where it goes: to the right, he comes in from further left, his hips open to it; `aim` (rad) where the kick goes, to his right positive;
- * `act` what he does after it, { name, since, turn } (acting.js).
+ * `act` what he does after it, { pose, since, turn } (acting.js).
  */
 export function kickerPose(t, { ball = [0, -11], which = 0, ready = 0, cue = 0, aim = 0, now = 0, act = null } = {}) {
   // (his way curves as he goes: whatever it tells, he was standing in the same place)
@@ -160,15 +193,14 @@ export function kickerPose(t, { ball = [0, -11], which = 0, ready = 0, cue = 0, 
   const open = cue * ease(-0.7, -0.2, t) * (1 - ease(0, 0.3, t)); if (open) { q.turned = quat(by(rz(-0.24 * open), turn(q.turned))); q.x += 0.05 * open; }
   return act ? felt(q, act, Math.PI / 2 + round) : q;
 }
-/** From what he was doing into what he feels: he lets go of one as the other begins, slowly at first, and turns as he does it. `yaw`: the way he was facing. */
-export function felt(q, { name, since, turn: to = 0, after = 0.12, fade = 0.65 }, yaw) {
-  const s = since - after; if (s <= 0) return q;
-  return blend(freed(q), move(name, s - 0.3 * (1 - Math.exp(-s / 0.3)), { x: q.x, y: q.y, yaw: yaw + to * smooth(s / (0.6 + 0.35 * Math.abs(to))) }), smooth(s / fade));
-}
-/** The same pose with its arms turned instead of reaching: what it takes to go from a place held to a gesture. */
+/** From what he was doing into what he feels: he lets go of one as the other begins, slowly at first, and turns as he does it. `pose(t, at)` is the gesture (dances.js); `yaw`: the way he was facing; `spins`: it brings him round itself. */
+export function felt(q, { pose, since, turn: to = 0, spins = false, after = 0.12, fade = 0.55 }, yaw) {
+  const s = since - after; if (s <= 0 || !pose) return q;
+  return blend(freed(q), freed(pose(s - 0.2 * (1 - Math.exp(-s / 0.2)), { x: q.x, y: q.y, yaw: yaw + to * (spins ? 1 : smooth(s / (0.6 + 0.35 * Math.abs(to)))) })), smooth(s / fade));
+}/** The same pose with its arms turned instead of reaching: what it takes to go from a place held to a gesture. */
 export function freed(q) {
   if (!q.armL?.to && !q.armR?.to) return q; const M = bonesOf(q), out = { ...q };
-  for (const [n, ua, fa] of [['armL', B.armL, B.foreL], ['armR', B.armR, B.foreR]]) if (q[n].to) out[n] = { q: quat(by(across(M[B.chest].r), M[ua].r)), e: Math.acos(clamp(dot(M[ua].r.slice(6), M[fa].r.slice(6)), -1, 1)) };
+  for (const [n, ua, fa, ha] of [['armL', B.armL, B.foreL, B.handL], ['armR', B.armR, B.foreR, B.handR]]) if (q[n].to) out[n] = { ...Object.fromEntries(['tips', 'thumb'].filter(v => q[n][v] !== undefined).map(v => [v, q[n][v]])), h: quat(by(across(M[fa].r), M[ha].r)), q: quat(by(across(M[B.chest].r), M[ua].r)), e: Math.acos(clamp(dot(M[ua].r.slice(6), M[fa].r.slice(6)), -1, 1)), grip: q[n].grip ?? 0.25 };
   return out;
 }
 /**
@@ -178,12 +210,10 @@ export function weighed(was, q, dt, lag = 0.045) {
   if (!was || dt <= 0) return q; const k = 1 - Math.exp(-dt / lag), body = { ...was, armL: {}, armR: {} }, next = { ...q, armL: {}, armR: {} };
   return { ...blend(body, next, k), armL: q.armL, armR: q.armR, who: q.who };
 }
-/** Anyone in the middle of a move, at a place and facing a way: what a close picture shows. */
-export const actPose = (name, t, x, y, yaw) => move(name, t, { x, y, yaw });
 
 /* ---------------- Who keeps goal ---------------- */
 const POLE = s => [-0.35, 0.55 * s, -0.8];
-const STEP = 0.24, WIDE = 0.33, SOLE = PEOPLE[0].joints.ankle[2];
+const STEP = 0.24, WIDE = 0.33;
 /** Where a foot is as he goes along his line: it stays where it is put and steps, one and then the other. */
 function footAt(x0, s) { const u = x0 / STEP + 100, n = Math.floor(u), k = clamp((u - n) * 2 - (s > 0 ? 0 : 1), 0, 1); return { x: (n - 100 + smooth(k)) * STEP + s * WIDE, up: 0.07 * Math.sin(Math.PI * k) }; }
 /** Who keeps goal, waiting: low, his feet planted, never quite still, the gloves open in front; `lean` (-1 to 1) his weight to a side (the world's x), `set` (0 to 1) the dip as the ball is about to be struck, `easy` (0 to 1) how far from his guard he still is: upright, his arms down. */
@@ -212,11 +242,19 @@ export function divePose(k, now, { ball = null, beaten = false, lean = 0, still 
   };
   if (wide > 0.3) q.z = mix(q.z, 0.17, rest);
   // The gloves: from where he had them, apart, to the ball; down with him, and his arms give as he lands
-  const g = mix(0.15, 0.2, down), [hx, hz] = k.hands, reachY = KEEPER.y - 0.24;
-  const at = s => { let to = [hx - perp[0] * g * s + 0.03 * give * s, reachY - 0.05 * down * s * side, hz - perp[1] * g * s].map((v, i) => mix((s > 0 ? ready.armL : ready.armR).to[i], v, gone)); if (k.held && ball) { const round = smooth(k.hold / 0.12); to = [ball[0] - perp[0] * 0.135 * s, ball[1] + 0.02, ball[2] - perp[1] * 0.135 * s].map((v, i) => mix(to[i], v, round)); } to[2] = Math.max(to[2], 0.1); return to; };
+  const g = mix(0.15, 0.2, down), [hx, hz] = k.hands, reachY = KEEPER.y - 0.12;
+  const at = s => { const to = [hx - perp[0] * g * s + 0.03 * give * s, reachY - 0.05 * down * s * side, hz - perp[1] * g * s].map((v, i) => mix((s > 0 ? ready.armL : ready.armR).to[i], v, gone)); to[1] -= 0.26 * Math.sin(Math.PI * gone) * (s === side ? 0.5 : 1); to[2] = Math.max(to[2], 0.1); return to; }; // (round his own chest, not through it)
   const pole = s => [mix(-0.35, 0.55, gone), mix(0.55, 0.5, gone) * s, mix(-0.8, s === side && down ? 0.3 : -0.6, gone)];
-  q.armL = { to: at(1), pole: pole(1) }; q.armR = { to: at(-1), pole: pole(-1) };
-  grounded(q, down);
+  q.armL = { to: at(1), pole: pole(1), grip: 0.3 }; q.armR = { to: at(-1), pole: pole(-1), grip: 0.3 };
+  // His palms take the shape of the ball before it gets there, and once it is his they close on it, and it goes against his chest as soon as he is down
+  const holds = p_ => {
+    const mine = k.held && ball, shape = 0.85 * smooth((k.p - 0.4) * 1.9); if (!mine) return gripping(p_, [hx, KEEPER.y - 0.2, hz], { side: [-perp[0], 0, -perp[1]], beyond: [ux, 0, uz], hug: 0, w: shape * (1 - smooth(land / 0.35)) });
+    const hug = wide > 0.3 ? smooth((land - 0.1) / 0.55) : smooth((k.hold - 0.1) / 0.45), on_ = hugged(p_), way = on(by(rootOf(p_), bentOf(p_.waist)), [(wide > 0.3 ? 0.34 : 0.05) * Math.sin(Math.PI * hug), 0, 0]), at_ = ball.map((v, i) => mix(v, on_[i], hug) + way[i]); at_[2] = Math.max(at_[2], BALL + 0.01);
+    // (it may have touched him a little aside: his hands close on it as it comes to them)
+    const closes = smooth(k.hold / 0.1), mid = [hx, KEEPER.y - 0.2, hz].map((v, i) => mix(v, at_[i], closes));
+    gripping(p_, mid, { side: [-perp[0], 0, -perp[1]], beyond: [ux, 0, uz], hug, w: mix(shape, 1, closes) }); p_.ball = ball.map((v, i) => mix(v, at_[i], closes)); return p_;
+  };
+  holds(q); grounded(q, down);
   // The legs: the near foot stays where it was and pushes until the leg is straight, then trails; the far knee comes up and over. To a ball in front of him, he only bends
   const flight = s => (s === side
     ? { f: mix(mix(-0.3, 0.05, air), 0.35, rest) + 0.3 * give, k: mix(mix(0.15, 0.55, air), 0.8, rest), o: 0.04, a: mix(0.8, 0.5, rest) }
@@ -234,15 +272,36 @@ export function divePose(k, now, { ball = null, beaten = false, lean = 0, still 
     const n = s > 0 ? 'legL' : 'legR', high = joints(q).ankles[s > 0 ? 0 : 1][2] - (s === side ? 0.1 : 0.13); if (high > 0) q[n] = raised(q, q[n], s, -Math.asin(clamp(high / 0.85, 0, 0.9)) * rest);
   }
   if (rest > 0) onGrass(q);
+  if (k.held) elbowed(holds(q));
   // He looks at the ball
   if (ball && !k.held) look(q, ball, (beaten ? 1 - smooth(land / 0.5) : 1) * 0.9);
   if (beaten) q.head = [mix(q.head[0], 0.45, smooth(land / 0.5)), q.head[1] || 0, q.head[2] || 0];
   // And gets up: onto an elbow, onto a knee
   const up = smooth((land - 0.45) / 1.0);
-  return up > 0 && wide > 0.3 ? onGrass(blend(q, kneeling(q.x, side, now, { ball: k.held ? ball : null, beaten }), up)) : q;
+  if (up <= 0 || wide <= 0.3) return q;
+  const rises = onGrass(blend(q, kneeling(q.x, side, { ball: k.held ? ball : null, beaten }), up)); return k.held ? elbowed(holds(rises)) : rises;
 }
+/** Where a ball is when he has it against his chest. */
+function hugged(q) { const j = joints(q), chest = by(rootOf(q), bentOf(q.waist)), mid = add(times(add(j.hips[0], j.hips[1]), 0.5 * 0.36), times(j.neck, 0.64)); return add(mid, on(chest, [0.25, 0, 0])); }
+/**
+ * Both hands on a ball at `b`: each palm flat on its own side of it and a little behind (towards his goal), the fingers going round it; against his chest (`hug`), from the front and from under. Near the grass there is no room under it:
+ * the lower hand goes behind, and the other one stays on top, as goalkeepers do. `w`: how far it has got since he touched it.
+ */
+function gripping(q, b, { side, beyond, hug, w }) {
+  const chest = by(rootOf(q), bentOf(q.waist)), left = on(chest, [0, 1, 0]), front = on(chest, [1, 0, 0]), low = on(chest, [0, 0, -1]);
+  for (const s of [1, -1]) {
+    const name = s > 0 ? 'armL' : 'armR', catches = add(times(side, 0.78 * s), [0, 0.62, 0]), hugs = add(add(times(left, 0.74 * s), times(front, 0.55)), times(low, s > 0 ? 0.42 : 0.05));
+    let n = unit(add(times(unit(catches), 1 - hug), times(unit(hugs), hug))); const least = (0.085 - b[2]) / GRIP; if (n[2] < least) { const z = clamp(least, -1, 0.9), flat = Math.hypot(n[0], n[1] + 0.25) || 1, k = Math.sqrt(1 - z * z); n = [n[0] / flat * k, (n[1] + 0.25) / flat * k, z]; }
+    const goes = add(times(beyond, 1 - hug), times(add(times(left, -0.75 * s), times(front, 0.35)), hug)), F0 = unit(sub(goes, times(n, dot(goes, n)))), F = unit([F0[0], F0[1], Math.max(F0[2], (0.07 - b[2] - n[2] * GRIP) / 0.13)]), was = q[name].to ? q[name] : { to: b, pole: [0.2, 0.6 * s, -0.7] };
+    const to = add(add(b, times(n, GRIP)), times(F, -0.026)), from = was.face ? to : was.to;
+    q[name] = { ...was, to: to.map((v, i) => mix(from[i], v, w)), pole: [mix(was.pole[0], -0.2, hug), mix(was.pole[1], 0.75 * s, hug), mix(was.pole[2], -0.55, hug)], face: { w, F: unit(add(F, times(n, -0.065))), N: times(n, -1) }, grip: mix(0.3, 0.05, w), tips: mix(0.38, -0.49, w), thumb: mix(0.15, -0.59, w) };
+  }
+  return q;
+}
+/** From the middle of a ball to the middle of a gloved hand on it, m. (This, and how far each part of the hand opens on it, were looked for with the mesh itself: palm, fingers, tips and thumb all touch the ball and none goes into it.) */
+const GRIP = BALL + 0.031;
 /** On one knee, a hand on the grass or the ball against him. */
-function kneeling(x, side, now, { ball, beaten }) {
+function kneeling(x, side, { ball, beaten }) {
   const q = { x, y: KEEPER.y, z: 0.53, yaw: -Math.PI / 2 - 0.3 * side, lean: beaten ? 0.42 : 0.2, roll: 0.06 * side, waist: [beaten ? 0.3 : 0.1, 0, 0], head: [beaten ? 0.4 : -0.25, 0, 0] };
   const down = { f: 0.02, k: 1.62, o: 0.08, a: 0.9 }, front = { f: 1.5, k: 1.5, o: 0.12, a: -0.05 }; q.legL = side > 0 ? down : front; q.legR = side > 0 ? front : down;
   const chest = [x, KEEPER.y - 0.36, 0.92], floor = s => [x + s * 0.42, KEEPER.y - 0.28, 0.1], knee = s => [x + s * 0.2, KEEPER.y - 0.42, 0.66];
@@ -256,13 +315,18 @@ function grounded(q, k = 1) {
   q.z += deep; return q;
 }
 /** And his limbs: whichever goes under it is laid on it; an elbow bends the other way. */
-function onGrass(q) {
-  grounded(q);
+function onGrass(q) { return laid(elbowed(grounded(q))); }
+/** An elbow that would go under the grass bends up instead. */
+function elbowed(q) {
   const chest = by(rootOf(q), bentOf(q.waist)), sky = on(across(chest), [0, 0, 1]);
   for (const s of [1, -1]) {
     const n = s > 0 ? 'armL' : 'armR', i = s > 0 ? 0 : 1, arm = q[n]; if (!arm.to) continue;
-    for (let w = 0.25; w < 2.1; w += 0.25) { const j = joints(q); if (j.elbows[i][2] > 0.1) break; const to = [...arm.to]; to[2] = Math.max(to[2], 0.1) + 0.03 * w; q[n] = { ...arm, to, pole: unit(add(times(unit(arm.pole), Math.max(0, 1 - w / 2)), times(sky, w))) }; }
+    for (let w = 0.2; w < 2.1; w += 0.15) { const j = joints(q); if (j.elbows[i][2] > 0.1) break; const to = [...arm.to]; if (!arm.face) to[2] = Math.max(to[2], 0.1) + 0.03 * w; q[n] = { ...arm, to, pole: unit(add(times(unit(arm.pole), Math.max(0, 1 - w / 2)), times(sky, w))) }; }
   }
+  return q;
+}
+/** And his legs. */
+function laid(q) {
   for (const s of [1, -1]) {
     const n = s > 0 ? 'legL' : 'legR', i = s > 0 ? 0 : 1;
     for (let turns = 0; turns < 12; turns++) { const j = joints(q), toe = j.toes[i][2], heel = j.heels[i][2], tip = 0.06 * clamp(Math.abs(toe - heel) / 0.1, 0, 1), deep = Math.max(0.085 - j.knees[i][2], 0.075 - j.ankles[i][2], tip - toe, tip - heel); if (deep < 0.004) break; q[n] = raised(q, q[n], s, Math.min(deep * 1.3, 0.25)); }

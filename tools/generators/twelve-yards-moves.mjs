@@ -17,7 +17,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readBvh } from './bvh.mjs';
 import { by, on, across, add, sub, dot, times, cross, unit, quat, turn, rz, clamp } from '../../public/labs/twelve-yards/turns.js';
-import { joints, soles } from '../../public/labs/twelve-yards/body.js';
+import { joints, soles, blend } from '../../public/labs/twelve-yards/body.js';
 import { PEOPLE } from '../../public/labs/twelve-yards/players/body-data.js';
 
 /** [name, recording, first frame, last, pictures a second, more]: 120 frames a second. In a kick `zero` is the blow. */
@@ -26,10 +26,8 @@ const WANTED = [
   ['kick-b', '10_05', 60, 425, 30, { zero: 298, kick: true }],
   ['kick-c', '11_01', 165, 560, 30, { zero: 405, kick: true }],
   ['wait', '10_01', 20, 400, 10, { swings: true }],
-  // Joy
-  ['skip', '104_12', 180, 420, 24, { goes: true }], ['star', '14_06', 50, 470, 24, {}], ['roar', '79_69', 92, 300, 20, {}], ['open', '79_69', 380, 660, 20, {}], ['sky', '13_10', 6, 330, 20, {}], ['fists', '17_01', 1690, 1960, 20, { goes: true }],
-  // Grief
-  ['hands', '79_74', 222, 420, 20, {}], ['again', '79_74', 425, 640, 20, {}], ['face', '79_72', 28, 330, 20, {}], ['crouch', '49_02', 484, 540, 24, {}], ['no', '79_71', 84, 440, 20, {}],
+  // A run that goes on: from one step to the same one of the next stride
+  ['run', '16_35', 1, 400, 30, { loops: true }],
 ];
 const [FOLDER, get] = process.argv.slice(2);
 if (!FOLDER) { console.error('node tools/generators/twelve-yards-moves.mjs <folder with the .bvh files> [--get]'); process.exit(1); }
@@ -74,7 +72,7 @@ for (const [name, rec, from, to, hz, more] of WANTED) {
   const q = readBvh(file(rec)), J = n => q.names.indexOf(n), zero = more.zero ?? from, step = 120 / hz, first = zero - Math.floor((zero - from) / step) * step, frames = [];
   const theirs = Math.hypot(...sub(q.frames[0].p[J('LeftUpLeg')], q.frames[0].p[J('LeftLeg')])) + Math.hypot(...sub(q.frames[0].p[J('LeftLeg')], q.frames[0].p[J('LeftFoot')])), scale = (PEOPLE[0].lengths.thigh + PEOPLE[0].lengths.shin) / theirs;
   const sole = i => Math.min(...['LeftToeBase', 'RightToeBase'].map(n => q.frames[i].p[J(n)][2] - q.frames[0].p[J(n)][2]), ...['LeftFoot', 'RightFoot'].map(n => q.frames[i].p[J(n)][2] - q.frames[0].p[J(n)][2]));
-  q.sole = sole; const all = []; for (let i = first; i <= to; i += step) all.push(Math.round(i)); const low = [...all].map(sole).sort((a, b) => a - b), floor = low[Math.floor(low.length * 0.3)];
+  q.sole = sole; const all = []; for (let i = first; i <= Math.min(to, q.frames.length - 2); i += step) all.push(Math.round(i)); const low = [...all].map(sole).sort((a, b) => a - b), floor = low[Math.floor(low.length * 0.3)];
   // Facing x: where the boot goes at the blow, which way the person looks as they go along, or at first
   const ahead = more.kick ? sub(q.frames[zero + 3].p[J('RightToeBase')], q.frames[zero - 3].p[J('RightToeBase')]) : more.goes ? [0, 1, 2].map(n => q.frames.slice(first, first + 140).reduce((a, f) => a + f.r[0][n], 0)) : on(q.frames[first].r[0], [1, 0, 0]), back = rz(-Math.atan2(ahead[1], ahead[0])), start = q.frames[zero].p[0];
   for (const i of all) {
@@ -84,7 +82,15 @@ for (const [name, rec, from, to, hz, more] of WANTED) {
   }
   // In a kick, x = y = 0 is the middle of the ball: the boot's instep behind it
   if (more.kick) { const f = frames[Math.round((zero - first) / step)], b = joints(f).insteps[1]; console.log(name, 'instep', b.map(v => v.toFixed(2)).join(), 'run', frames.filter((_, i) => i % 6 === 0).map(f => `${f.x.toFixed(2)},${f.y.toFixed(2)},${f.z.toFixed(2)}`).join(' ')); for (const g of frames) { g.x -= b[0] + 0.1; g.y -= b[1]; } }
-  MOVES[name] = { at, many: frames.length, hz, zero: Math.round((zero - first) / step), ...(more.swings ? { swings: true } : {}) }; at += frames.length;
+  // A stride that closes: where the body is most like a stride later; its last pictures go into the ones before the first, and the way it makes is a speed
+  let gait = null;
+  if (more.loops) {
+    const unlike = (f, g) => ['legL', 'legR', 'armL', 'armR'].reduce((t, n) => t + 1 - Math.abs(f[n].q.reduce((u, v, i) => u + v * g[n].q[i], 0)) + 0.15 * Math.abs((f[n].k ?? f[n].e) - (g[n].k ?? g[n].e)), 0); let best = [9];
+    for (let a = 5; a + 16 < frames.length - 2; a++) for (let n = 16; n <= 28 && a + n < frames.length - 1; n++) { const u = unlike(frames[a], frames[a + n]) + unlike(frames[a - 1], frames[a + n - 1]) + unlike(frames[a - 3], frames[a + n - 3]); if (u < best[0]) best = [u, a, n]; }
+    const [u, a, n] = best, from_ = frames[a], to_ = frames[a + n], way = Math.hypot(to_.x - from_.x, to_.y - from_.y), turned = Math.atan2(to_.y - from_.y, to_.x - from_.x), one = frames.slice(a, a + n + 1).map((f, i) => { const k = clamp((i - (n - 5)) / 5, 0, 1), g = blend(f, { ...frames[a + i - n] || f, x: f.x, y: f.y }, k), d = on(rz(-turned), [f.x - from_.x, f.y - from_.y, 0]); return { ...g, x: d[0] - way * i / n, y: d[1], turned: quat(by(rz(-turned), turn(g.turned))) }; });
+    one[n] = { ...one[0] }; frames.length = 0; frames.push(...one); gait = way / (n / hz); console.log(`  a stride of ${n} pictures, ${way.toFixed(2)} m, unlike ${u.toFixed(3)}`);
+  }
+  MOVES[name] = { at, many: frames.length, hz, ...(gait ? { gait: Math.round(gait * 1000) / 1000 } : {}), zero: more.loops ? 0 : Math.round((zero - first) / step), ...(more.swings ? { swings: true } : {}) }; at += frames.length;
   const T = v => Math.round(v * 32767), A = v => Math.round(v * 10000);
   for (const f of frames) numbers.push(...[f.x, f.y, f.z].map(v => Math.round(v * 1000)), ...f.turned.map(T), ...f.waist.map(T), ...f.head.map(T), ...f.armL.q.map(T), ...f.armR.q.map(T), ...f.legL.q.map(T), ...f.legR.q.map(T), A(f.armL.e), A(f.armR.e), A(f.legL.k), A(f.legR.k), A(f.legL.a), A(f.legR.a));
   console.log(name.padEnd(8), rec, `${frames.length} pictures, ${(frames.length / hz).toFixed(1)} s, goes ${frames.at(-1).x.toFixed(2)}, ${frames.at(-1).y.toFixed(2)}, hips ${Math.min(...frames.map(f => f.z)).toFixed(2)} to ${Math.max(...frames.map(f => f.z)).toFixed(2)}`);

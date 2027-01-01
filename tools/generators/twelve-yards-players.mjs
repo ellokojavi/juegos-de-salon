@@ -41,10 +41,10 @@ const athlete = race => [
 ];
 const PEOPLE = [shaped(athlete('caucasian')), shaped(athlete('african'))];
 
-/* ---------------- The skeleton: 139 bones to fifteen, two collarbones, and a half of each big joint ----------------
+/* ---------------- The skeleton: 139 bones to fifteen, two collarbones, a half of each big joint, and in each hand the fingers (two parts, the four together) and the thumb ----------------
  * A shoulder is not a hinge in one point: the collarbone rises and comes forward with the arm, and the flesh shares the turn. So what bends between two bones goes through a third
  * that turns half as much (body.js `skeleton`): nothing pinches, nor stands out square. */
-export const BONE = { hips: 0, chest: 1, head: 2, armL: 3, foreL: 4, armR: 5, foreR: 6, thighL: 7, shinL: 8, thighR: 9, shinR: 10, footL: 11, footR: 12, handL: 13, handR: 14, collarL: 15, collarR: 16, shoulderL: 17, shoulderR: 18, elbowL: 19, elbowR: 20, groinL: 21, groinR: 22, kneeL: 23, kneeR: 24 };
+export const BONE = { hips: 0, chest: 1, head: 2, armL: 3, foreL: 4, armR: 5, foreR: 6, thighL: 7, shinL: 8, thighR: 9, shinR: 10, footL: 11, footR: 12, handL: 13, handR: 14, collarL: 15, collarR: 16, shoulderL: 17, shoulderR: 18, elbowL: 19, elbowR: 20, groinL: 21, groinR: 22, kneeL: 23, kneeR: 24, fingersL: 25, fingersR: 26, tipsL: 27, tipsR: 28, thumbL: 29, thumbR: 30 };
 function into(name) {
   const side = name.endsWith('.L') ? 'L' : name.endsWith('.R') ? 'R' : '', n = name.replace(/\.[LR]$/, ''), one = b => [[BONE[b], 1]], two = (a, b, k) => [[BONE[a], 1 - k], [BONE[b], k]];
   if (/^(root|pelvis|spine05)/.test(n)) return one('hips'); if (n === 'spine04') return two('hips', 'chest', 0.4); if (n === 'spine03') return two('hips', 'chest', 0.8);
@@ -75,7 +75,16 @@ function halved(m) {
 }
 /** The four that weigh most, adding up to one. */
 const four = m => { const l = [...halved(m)].sort((a, b) => b[1] - a[1]).slice(0, 4), s = l.reduce((a, q) => a + q[1], 0) || 1; while (l.length < 4) l.push([0, 0]); return l.map(([b, w]) => [b, w / s]); };
-{ const soft = smoothed(weights, base.faces.filter(f => f.g === 'body').map(f => f.c), 5); soft.forEach((m, i) => { weights[i] = m; }); }
+/** Within a hand, what hangs from the knuckles, from the next joints and from the thumb's: shared out only once, or the fingers would fold like a sheet. */
+let handParts = base.v.map(() => new Map());
+for (const [bone, list] of Object.entries(JSON.parse(text(DATA, 'rigs', 'default_weights.mhw')).weights)) {
+  const m = bone.match(/^(wrist|metacarpal|finger)(\d?)(?:-(\d))?\.([LR])$/); if (!m) continue;
+  const b = BONE[(m[1] !== 'finger' ? 'hand' : m[2] === '1' ? (m[3] === '1' ? 'hand' : 'thumb') : m[3] === '1' ? 'fingers' : 'tips') + m[4]]; for (const [i, w] of list) handParts[i].set(b, (handParts[i].get(b) || 0) + w);
+}
+{
+  const faces = base.faces.filter(f => f.g === 'body').map(f => f.c), soft = smoothed(weights, faces, 5); handParts = smoothed(handParts, faces, 1);
+  soft.forEach((m, i) => { for (const b of [BONE.handL, BONE.handR]) { const all = [...handParts[i].values()].reduce((a, x) => a + x, 0), w = m.get(b); if (w && all > 0.01) { m.delete(b); for (const [c, x] of handParts[i]) m.set(c, (m.get(c) || 0) + w * x / all); } } weights[i] = m; });
+}
 
 /** To ours: metres, facing +x, his left at +y, z up, his soles on 0. */
 const floor = PEOPLE.map(v => Math.min(...base.faces.filter(f => f.g === 'body').flatMap(f => f.c.map(c => v[c[0]][1]))));
@@ -144,7 +153,7 @@ function curled(P, who, amount) {
 }
 const lift = v => v.map(p => [p[0], p[1], p[2] + SOLE]);
 const flatHands = PEOPLE.map((v, who) => lift(v.map(p => ours(p, who)))), bodyAt = flatHands.map((P, who) => curled(P, who, 0.5)), openHands = flatHands.map((P, who) => curled(P, who, 0.2)), skinFaces = base.faces.filter(f => f.g === 'body');
-const most = i => { const b = [...weights[i]].sort((x, y) => y[1] - x[1])[0]?.[0] ?? 0; return b === BONE.collarL || b === BONE.collarR ? BONE.chest : b; }, by = (f, set) => set.includes(most(f.c[0][0]));
+const most = i => { const b = [...weights[i]].sort((x, y) => y[1] - x[1])[0]?.[0] ?? 0; return b === BONE.collarL || b === BONE.collarR ? BONE.chest : b >= BONE.fingersL ? (b % 2 ? BONE.handL : BONE.handR) : b; }, by = (f, set) => set.includes(most(f.c[0][0]));
 const j = J[0], pos = i => bodyAt[0][i], faceOn = (bones, ok = () => true) => skinFaces.filter(f => by(f, bones) && f.c.some(c => ok(pos(c[0])))).map(f => f.c);
 const B = BONE, normalsOf = (P, faces) => { const N = P.map(() => [0, 0, 0]); for (const f of faces) for (let k = 1; k + 1 < f.length; k++) { const n = cross(sub(P[f[k][0]], P[f[0][0]]), sub(P[f[k + 1][0]], P[f[0][0]])); for (const c of [f[0], f[k], f[k + 1]]) N[c[0]] = add(N[c[0]], n); } return N.map(n => { const l = len(n) || 1; return n.map(x => x / l); }); };
 const swell = (P, faces, by_) => { const N = normalsOf(P, faces); return P.map((p, i) => add(p, N[i], typeof by_ === 'function' ? by_(p) : by_)); };
@@ -189,13 +198,18 @@ part(PART.hair, { at: hair.fit.map(lift), w: hair.w, uv: hair.vt, key: 'h', face
 /** The least turn that takes one direction to another, 3 × 3 column-major. */
 function turn(a, b) { const u = a.map(v => v / len(a)), w = b.map(v => v / len(b)), x = cross(u, w), c = dot(u, w), k = 1 / (1 + c); return [c + k * x[0] * x[0], k * x[0] * x[1] + x[2], k * x[0] * x[2] - x[1], k * x[1] * x[0] - x[2], c + k * x[1] * x[1], k * x[1] * x[2] + x[0], k * x[2] * x[0] + x[1], k * x[2] * x[1] - x[0], c + k * x[2] * x[2]]; }
 const on = (m, v) => [0, 1, 2].map(i => m[i] * v[0] + m[3 + i] * v[1] + m[6 + i] * v[2]), r5 = x => Math.round(x * 1e5) / 1e5, ID = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-const people = J.map(q => {
+const to3 = (m, v) => on(m, v);
+const people = J.map((q, who) => {
   const down = [0, 0, -1], L = { upper: len(sub(q.elbow, q.shoulder)), fore: len(sub(q.wrist, q.elbow)), thigh: len(sub(q.knee, q.hip)), shin: len(sub(q.ankle, q.knee)) }, mid = p => [p[0], 0, p[2]];
   const joints = { shoulder: q.shoulder, elbow: add(q.shoulder, down, L.upper), wrist: add(q.shoulder, down, L.upper + L.fore), hip: q.hip, knee: add(q.hip, down, L.thigh), ankle: add(q.hip, down, L.thigh + L.shin), collar: q.collar, neck: mid(q.neck), waist: mid(q.waist), root: mid(q.root) };
   const rest = Object.fromEntries(['shoulder', 'elbow', 'hip', 'knee'].map(k => [k, q[k].map(r5)]));
   const bind = new Array(17).fill(null).map(() => ({ r: ID, from: [0, 0, 0], to: [0, 0, 0] })), limb = (b, a, next, to) => { const r = next ? turn(sub(next, a), down) : ID; bind[B[b + 'L']] = { r, from: a, to }; const m = v => [v[0], -v[1], v[2]]; bind[B[b + 'R']] = { r: next ? turn(m(sub(next, a)), down) : ID, from: m(a), to: m(to) }; };
   limb('arm', q.shoulder, q.elbow, joints.shoulder); limb('fore', q.elbow, q.wrist, joints.elbow); limb('hand', q.wrist, q.knuckle, joints.wrist); limb('thigh', q.hip, q.knee, joints.hip); limb('shin', q.knee, q.ankle, joints.knee); limb('foot', q.ankle, null, joints.ankle);
-  return { rest, joints: Object.fromEntries(Object.entries(joints).map(([k, v]) => [k, v.map(r5)])), lengths: Object.fromEntries(Object.entries(L).map(([k, v]) => [k, r5(v)])), bind: bind.map(({ r, from, to }) => { const d = sub(to, on(r, from)); return [...r, ...d].map(r5); }) };
+  // The left hand, hanging straight: where its knuckles, the next joints and the thumb's are, the line they fold round (toward the palm) and which way the palm looks
+  const h = bind[B.handL], flat = n => add(to3(h.r, sub(n, h.from)), h.to), mean = l => l.reduce((a, p) => add(a, p, 1 / l.length), [0, 0, 0]), one = v => v.map(x => x / len(v)), at = n => jointOf(`finger${n}.L____head`, who), K = [2, 3, 4, 5].map(f => flat(at(`${f}-1`))), M2 = [2, 3, 4, 5].map(f => flat(at(`${f}-2`))), T = [flat(at('1-2')), flat(at('1-3'))];
+  const line = one(sub(K[3], K[0])), out = one(sub(mean(M2), mean(K))); let palm = one(cross(line, out)); if (palm[1] > 0) palm = palm.map(x => -x); const folds = v => { const a = one(cross(v, palm)); return a; };
+  const hand = Object.fromEntries(Object.entries({ knuckles: mean(K), middle: mean(M2), thumb: T[0], axis: folds(out), thumbAxis: folds(one(sub(T[1], T[0]))), palm: one(add(palm, [0, 0, 1], -palm[2])), centre: mean([flat(q.wrist), mean(K), mean(K)]) }).map(([k, v]) => [k, v.map(r5)]));
+  return { hand, rest, joints: Object.fromEntries(Object.entries(joints).map(([k, v]) => [k, v.map(r5)])), lengths: Object.fromEntries(Object.entries(L).map(([k, v]) => [k, r5(v)])), bind: bind.map(({ r, from, to }) => { const d = sub(to, on(r, from)); return [...r, ...d].map(r5); }) };
 });
 
 /* ---------------- Writing ---------------- */

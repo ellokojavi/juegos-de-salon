@@ -73,7 +73,7 @@ vec3 lin(vec3 c) { return c * c * (0.3 + 0.7 * c); }
 /** Bones to a place: each point between four of them (the mesh's own numbers: 1/16000 m). */
 const SKIN = `
 layout(location = 0) in vec3 aPos; layout(location = 1) in vec3 aNor; layout(location = 2) in vec2 aUv; layout(location = 3) in vec4 aBones; layout(location = 4) in vec4 aHow; layout(location = 5) in float aPart;
-uniform mat4 uB[25]; uniform mat4 uVP;
+uniform mat4 uB[31]; uniform mat4 uVP;
 `;
 const BENT = `mat4 m = uB[int(aBones.x + 0.5)] * aHow.x + uB[int(aBones.y + 0.5)] * aHow.y + uB[int(aBones.z + 0.5)] * aHow.z + uB[int(aBones.w + 0.5)] * aHow.w; vec3 rest = aPos / 16000.0; vec3 w = (m * vec4(rest, 1.0)).xyz;`;
 

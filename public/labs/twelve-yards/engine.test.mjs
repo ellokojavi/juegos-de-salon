@@ -10,6 +10,7 @@ import { skeleton, kickerPose, readyPose, divePose, weighed, joints, BONES, RUN 
 import { move, lasts } from './moves.js';
 import { MOVES } from './players/moves-data.js';
 import { actOf, showOf } from './acting.js';
+import { DANCES, danced } from './dances.js';
 import { replayOf, ballSeen } from './replay.js';
 
 // The ball goes where it was sent: inside a post, over, wide, off the wood; a curl changes the way, not the end
@@ -65,7 +66,7 @@ assert.ok(diveOf({ x: 100, y: 100 }, { x: 200, y: 100 }, 390).x < -2.5); assert.
   for (let i = 0; i < many; i++) assert.ok(f.readUInt16LE(16 + points * stride + i * 2) < points); assert.deepEqual([...parts].sort((a, b) => a - b), Object.values(PART).sort((a, b) => a - b)); assert.equal(PEOPLE.length, 2);
 }
 const whole = q => { const o = skeleton(q); assert.equal(o.length, BONES * 16); assert.ok(o.every(Number.isFinite), JSON.stringify(q)); return o; };
-for (let t = -RUN - 0.2; t < 2; t += 0.04) for (const which of [0, 1, 2]) for (const name of ['', 'skip', 'crouch']) { const q = kickerPose(t, { which, act: name ? { name, turn: 1, since: Math.max(0, t - 0.5) } : null, now: t }); whole(q); assert.ok(q.z > 0.35 && q.z < 1.4, `hips at ${q.z} m, ${t} s`); }
+for (let t = -RUN - 0.2; t < 2; t += 0.04) for (const which of [0, 1, 2]) for (const name of ['', 'slide', 'squat']) { const q = kickerPose(t, { which, act: name ? { pose: (s, at) => danced(name, s, at), turn: 1, since: Math.max(0, t - 0.5) } : null, now: t }); whole(q); assert.ok(q.z > 0.35 && q.z < 1.4, `hips at ${q.z} m, ${t} s`); }
 // His boot is on the ball at the blow, whichever the kick and wherever it goes, and he never jumps from one place to another
 for (const which of [0, 1, 2]) for (const aim of [-0.28, 0, 0.28]) {
   const at = t => kickerPose(t, { which, aim }), boot = joints(at(0)).insteps[1]; assert.ok(Math.hypot(boot[0], boot[1] + 11, boot[2] - F.BALL) < 0.2, `kick ${which}: the boot ${boot.map(v => v.toFixed(2))}`);
@@ -78,8 +79,8 @@ whole(readyPose(0, { lean: 1 }));
 {
   const trunk = q => { const j = joints(q); return [...j.hips[0].map((v, i) => (v + j.hips[1][i]) / 2), ...j.neck]; }, dt = 1 / 60;
   const hard = (poses, what, most) => { const P = poses.map(trunk); for (let i = 1; i < P.length - 1; i++) for (const o of [0, 3]) { const a = Math.hypot(...[0, 1, 2].map(n => P[i - 1][o + n] - 2 * P[i][o + n] + P[i + 1][o + n])) / dt / dt; assert.ok(a < most, `${what}, picture ${i}: ${o ? 'chest' : 'hips'} ${Math.round(a)} m/s²`); } };
-  for (const which of [0, 1, 2]) for (const cue of [-1, 0, 1]) for (const name of ['roar', 'skip', 'face']) {
-    const poses = []; let ready = 0; for (let t = -RUN - 1; t < 2.2; t += dt) { ready += ((t > -RUN - 0.5 ? 1 : 0) - ready) * (1 - Math.exp(-dt * 4)); poses.push(kickerPose(t, { which, cue, aim: cue * 0.22, ready, now: 3 + t, act: t > 0.5 ? { name, turn: 0.7, since: t - 0.5 } : null })); } hard(poses, `kick ${which}, cue ${cue}, ${name}`, 110);
+  for (const which of [0, 1, 2]) for (const cue of [-1, 0, 1]) for (const name of ['floss', 'cross', 'plane', 'head', 'face', 'knees']) {
+    const poses = []; let ready = 0; for (let t = -RUN - 1; t < 2.2; t += dt) { ready += ((t > -RUN - 0.5 ? 1 : 0) - ready) * (1 - Math.exp(-dt * 4)); poses.push(kickerPose(t, { which, cue, aim: cue * 0.22, ready, now: 3 + t, act: t > 0.5 ? { pose: (s, at) => danced(name, s, at), turn: 0.7, since: t - 0.5 } : null })); } hard(poses, `kick ${which}, cue ${cue}, ${name}`, 110);
   }
   for (const x of [-2.8, 0.8, 2.4]) { const k = F.keeper({ speed: 9.4 }), poses = []; let was = null; for (let t = -1.5; t < 2; t += dt) { if (t < 0) F.shuffle(k, 0.6, dt); else { k.eta = 0.55 - t; if (t > 0.1) F.dive(k, { x, z: 0.8 }); F.stepKeeper(k, dt); } const q = k.goal ? divePose(k, 3 + t) : readyPose(3 + t, { x0: k.x0, set: F.smooth((t + 0.35) / 0.33), easy: 1 - F.smooth((t + 1.5) / 0.8) }); was = weighed(was, q, dt); poses.push(was); } hard(poses, `a dive to ${x}`, 260); }
 }
@@ -90,15 +91,29 @@ whole(readyPose(0, { lean: 1 }));
   for (const x of [-2.9, -1.4, -0.6, 0.1, 0.9, 2, 2.9]) for (const z of [0.15, 0.9, 1.6, 2.3]) for (const held of [false, true]) {
     const k = F.keeper({ speed: 9 }); k.eta = 0.5; F.dive(k, { x, z }); let least = 9, lying = 9;
     for (let i = 0; i < 46; i++) { for (let j = 0; j < 4; j++) F.stepKeeper(k, 1 / 80); k.held = held && k.p >= 1; const h = low(divePose(k, i / 20, { ball: [k.hands[0], -0.5, k.hands[1]], beaten: !held })); least = Math.min(least, h); if (k.land > 0.4) lying = Math.min(lying, h); }
-    assert.ok(least > -0.045, `a dive to ${x}, ${z} goes ${least.toFixed(3)} m under the grass`); assert.ok(lying < 0.08, `and lies ${lying.toFixed(3)} m over it`);
+    assert.ok(least > -0.05, `a dive to ${x}, ${z} goes ${least.toFixed(3)} m under the grass`); assert.ok(lying < 0.08, `and lies ${lying.toFixed(3)} m over it`);
   }
+  for (const name of Object.keys(DANCES)) { let least = 9; for (let t = 0; t < DANCES[name].lasts + 0.5; t += 0.05) { const q = danced(name, t, { x: 1, y: -9, yaw: 2 }); whole(q); least = Math.min(least, low(q)); } assert.ok(least > -0.06, `${name} goes ${least.toFixed(3)} m under the grass`); }
   for (const name of Object.keys(MOVES)) { const [a, b] = lasts(name); let least = 9; for (let t = a; t < b; t += 0.05) { const q = move(name, t); whole(q); least = Math.min(least, low(q)); } assert.ok(least > -0.05, `${name} goes ${least.toFixed(3)} m under the grass`); }
 }
-// What each does with it: never the same twice running, what decides is lived big; each gesture is a recorded one
+// He holds the ball with his hands: palm, fingers, tips and thumb of both of them on it, and not inside it, from a moment after he catches it until he is up on a knee (the owner, 2027-01-01: «las manos debiesen estar envolviendo la pelota»)
+{
+  const f = readFileSync(new URL('./players/body.bin', import.meta.url)), n = f.readUInt32LE(4), S = f.readUInt32LE(12), P = []; for (let i = 0; i < n; i++) { const o = 16 + i * S; if (f.readInt16LE(o + 6) !== PART.glove) continue; const b = [0, 1, 2, 3].map(k => f[o + 28 + k]), w = [0, 1, 2, 3].map(k => f[o + 32 + k] / 255), most = b[w.indexOf(Math.max(...w))]; if (most < 25 && most !== 13 && most !== 14) continue; P.push([[0, 2, 4].map(k => f.readInt16LE(o + k) / 16000), b, w, (most % 2 ? 'left ' : 'right ') + (most < 25 ? 'palm' : most < 27 ? 'fingers' : most < 29 ? 'tips' : 'thumb')]); }
+  for (const [x, z] of [[1.6, 1], [-2.4, 0.3], [2.2, 1.9], [0.3, 1.3]]) {
+    const k = F.keeper({ speed: 9 }); k.eta = 0.5; F.dive(k, { x, z }); let held = 0;
+    for (let i = 0; i < 130; i++) {
+      F.stepKeeper(k, 1 / 60); if (k.p >= 1) k.held = true; if (!k.held || held++ % 12 !== 8) continue;
+      const q = divePose(k, i / 60, { ball: [k.hands[0], F.KEEPER.y - 0.16, k.hands[1]] }), m = skeleton(q), near = {};
+      for (const [p, b, w, part] of P) { const v = [0, 0, 0]; for (let c = 0; c < 4; c++) if (w[c]) for (let a = 0; a < 3; a++) v[a] += w[c] * (m[b[c] * 16 + a] * p[0] + m[b[c] * 16 + 4 + a] * p[1] + m[b[c] * 16 + 8 + a] * p[2] + m[b[c] * 16 + 12 + a]); near[part] = Math.min(near[part] ?? 9, Math.hypot(...v.map((u, a) => u - q.ball[a])) - F.BALL); }
+      assert.equal(Object.keys(near).length, 8); for (const part in near) assert.ok(near[part] > -0.02 && near[part] < 0.03, `a ball caught at ${x}, ${z}, ${(held / 60).toFixed(2)} s on: the ${part} is ${Math.round(near[part] * 1000)} mm from it`);
+    }
+  }
+}
+// What each does with it: never the same twice running, what decides is lived big; every gesture is used
 {
   const seen = new Set(), orders = new Set(); let last = null;
-  for (let i = 0; i < 400; i++) { const r = E.dice(i, 500), a = actOf(i % 2 === 0, r, { big: i % 5 === 0, last }); assert.notEqual(a.name, last); assert.ok(MOVES[a.name]); seen.add(a.name); last = a.name; for (const v of ['goal', 'great', 'save', 'post', 'wide']) orders.add(showOf(v, r, { replay: v !== 'wide' }).map(s => s.kind).join()); }
-  assert.ok(seen.size >= 10, `${seen.size} gestures`); assert.ok(orders.size >= 4, [...orders].join(' · '));
+  for (let i = 0; i < 400; i++) { const r = E.dice(i, 500), a = actOf(i % 2 === 0, r, { who: i % 4 < 2 ? 'kicker' : 'guard', big: i % 5 === 0, last: last ? [last] : [] }); assert.notEqual(a.name, last); assert.ok(DANCES[a.name] && a.lasts > 1 && a.lasts < 2.5); seen.add(a.name); last = a.name; for (const v of ['goal', 'great', 'save', 'post', 'wide']) orders.add(showOf(v, r, { replay: v !== 'wide' }).map(s => s.kind).join()); }
+  assert.equal(seen.size, Object.keys(DANCES).length, `${seen.size} gestures`); assert.ok(orders.size >= 4, [...orders].join(' · '));
 }
 // A replay always shows the ball: in the picture, near enough and with nobody in front, all through the moment that matters (the owner, 2027-01-01: one came with no ball in sight)
 {

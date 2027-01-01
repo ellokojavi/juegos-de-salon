@@ -53,7 +53,7 @@ They come from where they happen, left and right, with the stadium's own echo. T
 Three passes of realism on 2027-01-01, asked by the owner («Mejora sustancialmente el realismo 3 veces consecutivas»):
 
 - **People.** The footballers are MakeHuman's body, skins, hair, t-shirt, trousers and shoe, all **CC0** (public domain), baked by `tools/generators/twelve-yards-players.mjs` and `.py` into `players/` (1.5 MB in all, fetched while
-  the cover shows): two people's shapes, both roles' clothes, 139 bones collapsed to fifteen, plus two collarbones that rise and come forward with the arm and a half bone in each shoulder, elbow, hip and knee that turns half as much (the owner, 2027-01-01: «las uniones de brazos con torso»):
+  the cover shows): two people's shapes, both roles' clothes, 139 bones collapsed to fifteen, plus the fingers and thumbs, two collarbones that rise and come forward with the arm and a half bone in each shoulder, elbow, hip and knee that turns half as much (the owner, 2027-01-01: «las uniones de brazos con torso»):
   without them a hanging arm left square shoulders and a raised one wrung the shirt. The trousers are cut into shorts, the socks and the gloves are his own shins and hands, thicker. Two of its shoes carry real makers' marks and are
   not used: the one used has none, and only its light and dark. To bake them again: the two sources and the command are at the top of the script.
 - **Light.** Drawn in high range (half floats) and toned at the end (ACES, as Hill fitted it). Materials are GGX; skin lets light through, redder past the edge of the shade; cloth catches it at a slant; the pitch's green comes back up
@@ -63,14 +63,19 @@ Three passes of realism on 2027-01-01, asked by the owner («Mejora sustancialme
 - From Derrape, shared in `public/assets/js/stage3d/`: meshes, matrices and the shader loader (`gl3d.js`) and the governor that steps the quality down (`realism.js`); editing those files changes both games.
 - **Four levels of quality**, and a last one with no crowd for what can hardly draw (`keepUp`: Derrape's governor takes a frame of over 250 ms for a pause, so the slowest phones never stepped down). Each keeps the bodies, the lawn and the
   crowd; they lose first the occlusion and dots, then the high range and the focus, then the shadows and blades. `?quality=0…3` holds one (for tests and pictures). On this Mac (M4), 1.6, 2.6, 4.0 and 5.8 ms a frame; not measured on a phone.
-- **People's own movement** (the owner, 2027-01-01: «Trabaja en hacer los movimientos más naturales»). The run and the kick (three of them), the waiting, the joy and the grief are recordings of real people from Carnegie Mellon's motion
-  capture database (mocap.cs.cmu.edu, free for any use, games included; created with funding from NSF EIA-0196217). `tools/generators/twelve-yards-moves.mjs` puts them on these bones and says which recording each one is; `moves.js` plays them (79 KB).
+- **People's own movement** (the owner, 2027-01-01: «Trabaja en hacer los movimientos más naturales»). The run and the kick (three of them), the waiting and the run of the airplane are recordings of real people from Carnegie Mellon's motion
+  capture database (mocap.cs.cmu.edu, free for any use, games included; created with funding from NSF EIA-0196217). `tools/generators/twelve-yards-moves.mjs` puts them on these bones and says which recording each one is; `moves.js` plays them (33 KB).
 - **Nobody goes from still to moving at once** (the owner, 2027-01-01: «no transicionan naturalmente desde estar parados a moverse»). The recording leaves from still, little by little, and he who kicks gathers himself while the player aims; between two of
   its pictures he goes along a curve; a gesture begins as the kick dies; time slows and comes back little by little (`pace`); the goalkeeper stands easy and gets into his guard as the run begins, gathers pace along his line, and his weight goes before his
   hands. `engine.test.mjs` measures it: no trunk may change its speed faster than a body can (the phone's kicker used to go 87 cm in one picture as he set off).
 - **The goalkeeper's are made here** (`body.js`): there is no recording of one. His feet stay where he puts them and step as he goes along his line; he pushes off the near foot, flies with the other knee up, looks at the ball, lands on his side, rolls
   onto his chest and gets up on a knee. Nothing of him goes under the grass: `engine.test.mjs` moves the very mesh that is drawn through dives to every part of the goal (the owner: «parece que se hundiera»; his feet went 72 cm under).
-- **What they do with it** (`acting.js`): six ways of joy, five of grief, never the same twice running, the big ones for what decides. After the kick comes what happened as it was, then the moment again, one of them from near, both or only one, in an order that changes.
+- **He holds the ball with his hands** (the owner: «las manos debiesen estar envolviendo la pelota, no tocarla con simplemente el dorso del pulgar»). Each hand has its fingers, their tips and its thumb; the palms take the shape of the ball before it gets
+  there, one each side and a little behind, and close on it; near the grass one goes on top and the other behind. Then he brings it to his chest. `engine.test.mjs` measures on the mesh that all eight parts touch it and none goes in.
+- **What they do with it** (`acting.js`, `dances.js`): football's own gestures, made beat by beat (the owner: «busques algún tipo de celebraciones típicas de jugadores y las imites»; recorded ones of joy and sadness looked odd, and went). Joy: the floss (arms and hips), the jump
+  with half a turn and arms thrown back, the knee slide, the airplane, arms crossed, rocking a baby, a kiss to the sky, the fist; the goalkeeper's, both fists and a shout. Who fails makes himself small, as
+  most do after missing a penalty: hands to his head, his face covered, down on his knees, hands on his hips, on his haunches; the goalkeeper beats the grass. Never the same twice running, the big ones for what decides. They are nobody's in particular: no player is named or drawn.
+  After the kick comes what happened as it was, then the moment again, one of them from near, both or only one, in an order that changes.
 - **The replay shows the ball or there is none** (the owner: one came with no ball in sight). Five places for a camera are tried on the play as it was, and only one from which the ball is in the picture, big enough and with nobody in front is used
   (`replay.js`, tested on hundreds of shots); it goes quick until the moment and slow through it. None with reduced motion.
 - The camera moves little: it goes a little to his right as he runs up, so that ball, goalkeeper and goal are in sight at the blow, and goes along with the goalkeeper as he dives. The kits are invented: no crest, team or player.
@@ -93,7 +98,7 @@ None: one phone, no room. The match is saved after every kick and every shot han
 
 ## Archivos
 
-- `rules.js` texts and kits · `engine.js` the shootout and the phone's choices · `flight.js` the ball and the goalkeeper · `gesture.js` the finger · `body.js` the footballer's skeleton and poses, `turns.js` turns in space, `moves.js` the recorded movement, `acting.js` who does what after a kick, `replay.js` the cameras: all pure, tested by `engine.test.mjs`.
+- `rules.js` texts and kits · `engine.js` the shootout and the phone's choices · `flight.js` the ball and the goalkeeper · `gesture.js` the finger · `body.js` the footballer's skeleton and poses, `turns.js` turns in space, `moves.js` the recorded movement, `dances.js` the gestures, `acting.js` who does which after a kick, `replay.js` the cameras: all pure, tested by `engine.test.mjs`.
 - `players/` the baked footballers and pictures, `players.js` fetches them · `scene.js`, `shaders.js` the picture · `audio.js` the sound · `game.js` the screens and the loop · `style.css` only its own, on the tokens.
 - `tools/e2e/twelve-yards/game.mjs` plays it with a real finger, `languages.mjs` every screen in three languages. Hook: `window.__twelveYards`.
 

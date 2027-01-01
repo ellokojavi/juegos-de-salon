@@ -77,8 +77,8 @@ export function ballSeen(tape, { from, until, camera }, aspect, moment) {
   return { part: good / n, key };
 }
 
-/** In front of somebody who stands at a place and looks along `yaw`: from a little to a `side`, at the height of his chest, going along with him. */
-export function closeOn([x, y], yaw, side, k = 0) {
-  const a = yaw + side * (0.42 - 0.12 * k), far = 3.5 - 0.35 * k, eye = [x + Math.cos(a) * far, y + Math.sin(a) * far, 1.25];
-  return { eye, to: [x, y, 1.2], tan: 0.25, plane: null, focus: [far + 2.5, far + 16, 0.9] };
+/** In front of somebody who stands at a place and looks along `yaw`: from a little to a `side`, at the height of his chest wherever he has it, going along with him. */
+export function closeOn([x, y, z = 0.98], yaw, side, k = 0) {
+  const a = yaw + side * (0.42 - 0.12 * k), far = 3.6 - 0.3 * k, up = 0.36 + 0.86 * Math.min(1.05, z), eye = [x + Math.cos(a) * far, y + Math.sin(a) * far, 0.3 + up * 0.78];
+  return { eye, to: [x, y, up], tan: 0.25, plane: null, focus: [far + 2.5, far + 16, 0.9] };
 }

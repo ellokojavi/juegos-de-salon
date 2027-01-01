@@ -288,7 +288,8 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
   }
 
   function shadows(ball) {
-    const reach = 7.5, mid = [0, -5.6, 1], depth = 24;
+    // (of somebody seen from near, only round him: the same picture, three times as fine)
+    const near = S_.view === 'close', reach = near ? 2.4 : 7.5, mid = near ? [S_.camera.to[0], S_.camera.to[1], 0.9] : [0, -5.6, 1], depth = 24;
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); gl.viewport(0, 0, 1024, 1024); gl.disable(gl.BLEND);
     B.shades.forEach((s, i) => {
       const l = LAMPS[i], r = unit([-l[1], l[0], 0]), u = [l[1] * r[2] - l[2] * r[1], l[2] * r[0] - l[0] * r[2], l[0] * r[1] - l[1] * r[0]], on = a => a[0] * mid[0] + a[1] * mid[1] + a[2] * mid[2];
