@@ -70,7 +70,7 @@ reload; at the end it posts `{ done, scores, card }` and the cup shows its resul
   compass (the mix and the target on the a*b* plane, an arrow from one to the other) with a lightness bar, up to two
   tags (lighter, darker, more or less vivid, which way it leans) and **one hint in words, never a number** (the
   owner, 2026-12-29: the first hints gave drops and the score they would reach, too generous): «Le faltó bastante
-  blanco», «Te pasaste mucho con el negro»; from 90 up it names no paint. `engine.test.mjs` checks on 300 real
+  blanco», «Te pasaste mucho con el negro»; from 90 up it names no paint and only says how close it is (the compass draws no arrow that near). `engine.test.mjs` checks on 300 real
   mistakes that no hint carries a digit and that following one helps.
 
 ## Modos
@@ -110,7 +110,10 @@ paint, lifts out and drips, the mix flies out of the bowl to its swatch → the 
 
 None: one phone, no room (framed by La Copa it talks to the page around it, «La Copa, Uno al día and Duels»). The colour in play is saved as the paint lands (throttled to 400 ms) and on leaving the
 tab (`createSessionStore`, C-6): a reload offers to continue and puts the same paint back in the bowl, each paint as a
-blob under its dropper; closed on a colour's sheet, the next colour opens with an empty bowl. A daily colour, once mixed, is in `record-solo` and cannot be mixed again.
+blob under its dropper; closed on a colour's sheet, the next colour opens with an empty bowl. The cover's notice says which: «Hay una
+mezcla a medias» with paint in the bowl, «Te quedan 2 colores de hoy» without (and then no Borrar: there is nothing to delete).
+«Color del día» goes on with the day's mix; only starting something else over paint in the bowl asks for a second tap, and
+seeing the day's result keeps a practice colour left halfway. A daily colour, once mixed, is in `record-solo` and cannot be mixed again.
 
 ## Archivos
 

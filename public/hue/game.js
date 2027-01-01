@@ -63,7 +63,14 @@ const today = () => day(E.dayKey());
 const made = () => (CUP ? G.rounds : day(G.key).rounds);
 const streak = () => memory().streak || { cur: 0, best: 0 };
 const dayRun = () => memory().run || { cur: 0, best: 0, last: null };
-const halfway = () => { const g = store.load(); return g && !g.done && g.mode ? g : null; };
+/** The game left halfway: a practice colour, or today's three while any is left (another day's, or a day already mixed, has nothing to go on with). */
+const halfway = () => {
+  const g = store.load();
+  if (!g || g.done || !g.mode) return null;
+  return g.mode === 'daily' && (g.key !== E.dayKey() || today().rounds.length >= E.DAILY_COLORS) ? null : g;
+};
+/** Whether it still has paint in the bowl: a daily saved on a colour's sheet keeps the paint of the colour already mixed. */
+const painted = g => !!g?.amounts?.some(v => v > 0) && (g.mode !== 'daily' || g.idx === today().rounds.length);
 
 /**
  * The game in play. `mode`: daily | practice | cup (framed; `rounds`, its mixes so far). `targets`: the day's three, or the practice colour. `idx`: which one.
@@ -147,28 +154,33 @@ function renderResumeSlot() {
   const slot = $('#resume-slot'), saved = halfway();
   slot.replaceChildren();
   if (!saved) return;
+  // It says what Continuar brings back: the paint in the bowl, or only the colours left to mix
+  const paint = painted(saved), daily = saved.mode === 'daily', left = E.DAILY_COLORS - today().rounds.length;
   slot.append(el('div', { class: 'panel pop' },
-    el('p', { class: 'lead' }, T.resumeTitle),
+    el('p', { class: 'lead', id: 'resume-title' }, paint ? T.resumeTitle : !daily ? T.resumeColor : left === 1 ? T.resumeDay1 : fmt(T.resumeDayN, { n: left })),
     el('div', { class: 'btn-row' },
       el('button', { class: 'btn btn--cyan btn--sm', id: 'btn-resume', onClick: () => { SFX.tap(); Snd.unlock(); resume(saved); } }, T.resume),
-      el('button', { class: 'btn btn--ghost btn--sm', onClick: () => { SFX.tap(); store.clear(); renderResumeSlot(); } }, T.delete),
+      // The day's colours left stay whatever is deleted: with no paint there is nothing to delete
+      paint || !daily ? el('button', { class: 'btn btn--ghost btn--sm', onClick: () => { SFX.tap(); store.clear(); renderResumeSlot(); } }, T.delete) : '',
     )));
 }
 function renderModes() {
   const mode = (id, title, hint, go) => {
     const small = el('small', {}, hint), btn = el('button', { class: 'mode', 'data-mode': id }, el('span', {}, el('b', {}, title), small), el('span', { class: 'go' }, '›'));
-    // A mix left halfway is not thrown away with one tap (U-15)
+    // A mix left halfway is not thrown away with one tap (U-15); today's goes on where it was, and seeing the day's result touches nothing
     const confirm = createConfirm({ onLapse: () => { small.textContent = hint; } });
     btn.addEventListener('click', () => {
       SFX.tap(); Snd.unlock();
-      if (halfway() && !confirm.is()) { confirm.arm(); vibrate(15); small.textContent = T.startOver; return; }
+      const saved = halfway();
+      if (id === 'daily' && saved?.mode === 'daily') return resume(saved);
+      if (painted(saved) && !(id === 'daily' && today().rounds.length >= E.DAILY_COLORS) && !confirm.is()) { confirm.arm(); vibrate(15); small.textContent = T.startOver; return; }
       confirm.disarm(); small.textContent = hint; go();
     });
     return btn;
   };
   const d = today(), done = d.rounds.length >= E.DAILY_COLORS, total = d.rounds.reduce((s, r) => s + r.s, 0);
   $('#modes').replaceChildren(
-    mode('daily', done ? T.modeDailyDone : T.modeDaily, done ? fmt(T.modeDailyDoneHint, { s: total }) : T.modeDailyHint, () => startDaily()),
+    mode('daily', done ? T.dailyDone : T.modeDaily, done ? fmt(T.dailyDoneHint, { s: total }) : T.modeDailyHint, () => startDaily()),
     mode('practice', T.modePractice, T.modePracticeHint, () => startPractice()));
 }
 function toIntro() { bowl?.endPour(); renderModes(); renderResumeSlot(); showScreen('screen-intro'); }
@@ -344,7 +356,7 @@ function feedback(res, t) {
     el('div', { class: 'hu-diag' },
       el('div', { class: 'hu-k' }, T.mixedAs),
       el('div', { class: 'hu-tags' }, ...tags.map(x => el('span', {}, x))),
-      el('div', { class: 'hu-hint' }, res.hint.paint !== undefined ? el('span', { class: 'hu-dot', style: `--c:${E.PAINTS[res.hint.paint].ui}` }) : el('span'), tip)));
+      el('div', { class: 'hu-hint' }, res.hint.paint !== undefined ? el('span', { class: 'hu-dot', style: `--c:${E.PAINTS[res.hint.paint].ui}` }) : '', tip)));
 }
 /** The score counts up and ticks; the verdict shows; the compass draws; a good mix throws paint. */
 async function countUp(box, res, onTier) {
@@ -361,7 +373,6 @@ async function countUp(box, res, onTier) {
   num.textContent = res.s; box.classList.add('hu-pop'); onTier?.();
   Snd.reveal(res.tier); vibrate(res.tier >= 3 ? [10, 40, 20] : 12);
   if (res.tier >= 3) { const r = box.getBoundingClientRect(); splat(r.left + r.width / 2, r.top, [res.hex, target().hex, '#ffd23f', '#ff2e88', '#2ee6d6'], res.tier >= 5 ? 120 : 60); }
-  if (res.tier >= 5) toast(T.spot, T.spotHint);
 }
 
 /** The daily's first two colours: a sheet over the bowl, then the next colour. */
@@ -410,7 +421,8 @@ const growBars = root => requestAnimationFrame(() => requestAnimationFrame(() =>
 
 /** The day's result: the hero with the three colours and the total, the save, Practicar, share, the exits, each colour folded, the ranking. */
 function dailyResult(fresh) {
-  G.phase = 'over'; store.clear(); bowl?.endPour();
+  G.phase = 'over'; bowl?.endPour();
+  if (store.load()?.mode !== 'practice') store.clear();   // seeing the day's result keeps a practice colour left halfway
   const rounds = day(G.key).rounds, ts = E.dailyTargets(G.key), total = rounds.reduce((s, r) => s + r.s, 0), ms = Math.max(1, Date.now() - (G.t0 || Date.now()));
   if (fresh) {
     // The streak of days: one more if yesterday was played too
@@ -436,7 +448,7 @@ function dailyResult(fresh) {
       el('p', { class: 'muted', id: 'result-how' }, days === 1 ? T.days1 : fmt(T.daysN, { n: days }))),
     fresh ? avisoPartida({ juego: GAME_ID, variante: VARIANT, s: total, ms, alAnotar: () => table.recargar(), alTocar: () => SFX.tap() }) : null,
     el('div', { class: 'stack', id: 'result-actions' },
-      el('button', { class: 'btn btn--yellow', id: 'btn-again', onClick: () => { SFX.tap(); startPractice(); } }, T.practiceBtn),
+      el('button', { class: 'btn btn--yellow', id: 'btn-again', onClick: () => { SFX.tap(); const g = halfway(); if (g) resume(g); else startPractice(); } }, T.practiceBtn),
       botonResultadoSolo({ bajada: taglineLine(manifest.tagline, lang), C, emoji: manifest.emoji, juego: fmt(T.dailyTitle, { n: E.dayNum(G.key) }), puntaje: `${total}/300`, tiempo: '', tarjeta: E.card(rounds, ts), foto: pic, url: URL_GAME, alTocar: () => SFX.tap() })),
     mode, salidasFin('suelto', { lang, raiz: '../' }),
     detail,
@@ -486,7 +498,7 @@ async function practiceResult(res) {
   compactResult({ screen: $('#screen-result'), mode, detail: fold });
   drawCompass($('#screen-result .hu-wheel'), res, t);
   await countUp(box, res, () => title.classList.add('hu-show'));
-  if (first) { if (kept) { Snd.streak(); if ([3, 5, 10, 15, 20, 30, 50].includes(streak().cur)) toast(fmt(T.streakToast, { n: streak().cur }), T.streakToastHint); } else if (before > 0) Snd.broke(); }
+  if (first) { if (kept) Snd.streak(); else if (before > 0) Snd.broke(); }
 }
 
 /* ---------------- The colour compass: the hue wheel (drawn once), your mix travelling out, the target ring breathing ---------------- */
