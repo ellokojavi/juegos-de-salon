@@ -10108,7 +10108,11 @@
       "error": "✗ the tap is the strike (late at null)",
       "signature": "d00009f201",
       "date": "2027-01-01T19:24:32.155Z",
-      "fix": null,
+      "fix": {
+        "commit": "ec6ce3c11ba42a34aab2e05fbd4bc316a74ec38c",
+        "date": "2027-01-01T19:55:32.032Z",
+        "stat": "1 file(s) +6 −6: tools/e2e/twelve-yards/game.mjs"
+      },
       "flaky": false
     }
   ]
