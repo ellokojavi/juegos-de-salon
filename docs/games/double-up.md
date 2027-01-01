@@ -107,7 +107,7 @@ it, so in a cup day and in Uno al día a reload goes on where it was (a practice
   own page is its cover and reads neither `?today` nor a duel's round. **Its own day's board and Uno al día's are two
   different boards**, as for every game with a daily of its own.
 - Uno al día takes it by date, never by flag: the first deck shuffled from 2027-01-20 deals it for the first time on
-  **2027-01-21**.
+  **2027-01-28** (it was the 21st until Matiz joined that deck, 2027-01-01).
 
 ## The launch
 

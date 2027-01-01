@@ -1,4 +1,4 @@
-// Matiz (lab): the cover's palette marbles by itself; the daily colour played with a real finger (a hold pours, a tap is
+// Matiz (at /hue/, out of the lab behind flags/hue): its card in the lab points at the page; the cover's palette marbles by itself; the daily colour played with a real finger (a hold pours, a tap is
 // exactly one drop, a double tap on Mezclar stirs once), a daily colour's sheet with its score, hint and recipe, a reload
 // mid-pour that comes back with the same paint, the third colour straight to the day's result (C-19, C-22), practice's
 // result, a retry that does not count, and the recipe that ends the colour. Usage: node tools/e2e/hue/game.mjs <output-folder>
@@ -13,7 +13,7 @@ const b = await launch({ port: 0, dir: OUT + '/p', out: OUT, width: 390, height:
 await b.send('Emulation.setTouchEmulationEnabled', { enabled: true });
 let failures = 0;
 const ok = (cond, msg) => { console.log((cond ? '✓ ' : '✗ ') + msg); if (!cond) failures++; };
-const ev = e => b.evaluate(e), G = 'window.__hue', URL_ = SITE + '/labs/hue/?lang=es';
+const ev = e => b.evaluate(e), G = 'window.__hue', URL_ = SITE + '/hue/?lang=es';
 const J = async e => JSON.parse(await ev(`JSON.stringify(${e})`));
 const until = (e, ms = 15000) => b.until(e, ms), click = q => ev(`document.querySelector('${q}').click(); 1`);
 const amounts = () => J(`${G}.state().amounts`);
@@ -24,9 +24,16 @@ const hold = async (pi, ms) => {
   await touch('touchStart', x, y); await sleep(ms); await touch('touchEnd'); await sleep(200);
 };
 /** Mixes with an impatient thumb and waits for what the mix leads to. */
-const mix = async done => { await doubleTap(b, '#btn-mix'); return until(done, 20000); };
+// Mezclar opens a frame after the paint lands, late on a slow machine
+const ready = () => until("!document.getElementById('btn-mix').disabled", 5000);
+const mix = async done => { await ready(); await doubleTap(b, '#btn-mix'); return until(done, 20000); };
 
-await b.go(URL_); await ev('localStorage.clear(); 1'); await b.go(URL_); await sleep(700);
+// Its card in the lab points at the page, ready to launch, and the old address still opens it
+await b.go(SITE + '/labs/'); await sleep(300);
+ok(await ev("document.querySelector('#seccion-hue #btn-hue')?.getAttribute('href') === '../hue/'"), 'the lab\'s card points at /hue/');
+await b.go(SITE + '/labs/hue/?lang=es'); await sleep(600);
+ok(await ev("location.pathname === '/hue/'"), 'the old /labs/hue/ link opens it');
+await ev('localStorage.clear(); 1'); await b.go(URL_); await sleep(700);
 
 // The cover: its two modes, and the palette on its stage marbling by itself
 ok(await ev("[...document.querySelectorAll('.mode')].map(m => m.dataset.mode).join() === 'daily,practice' && /Color del día/.test(document.querySelector('.mode').textContent)"), 'the cover offers the daily colour and practice');
@@ -80,14 +87,20 @@ await click('#btn-next'); await sleep(700);
 ok(/Color 2 de 3/.test(await ev("document.getElementById('t-sub').textContent")), 'on to the second colour');
 await sleep(600); ok(await ev("getComputedStyle(document.getElementById('sheet')).visibility === 'hidden'"), 'a closed sheet does not peek out under the buttons');
 
+// One mix a colour: closed on the sheet, the next colour opens with an empty bowl, not with the paint just mixed;
+// closed while it stirs, the mix counts all the same
+await b.go(URL_); await sleep(700); await click('#btn-resume'); await sleep(500);
+ok(/Color 2 de 3/.test(await ev("document.getElementById('t-sub').textContent")) && (await amounts()).every(v => v === 0), 'a reload after a mix goes on to the next colour with an empty bowl');
+
 // The second, then the third straight to the day's result: no sheet in between (C-19)
-await ev(`${G}.pourRecipe(); 1`);
-await mix(`document.getElementById('sheet').classList.contains('hu-open')`); await sleep(2400); await click('#btn-next'); await sleep(700);
+await ev(`${G}.pourRecipe(); 1`); await ready(); await click('#btn-mix'); await sleep(900);
+await b.go(URL_); await sleep(700); await click('#btn-resume'); await sleep(500);
+ok(/Color 3 de 3/.test(await ev("document.getElementById('t-sub').textContent")) && (await amounts()).every(v => v === 0), 'a reload while it stirs does not give the mix back');
 await ev(`${G}.pourRecipe((a => a.indexOf(Math.max(...a)))(${G}.state().target.amounts), 1.6); 1`);
 ok(await mix(`document.querySelector('.screen.active')?.id === 'screen-result'`), 'the third mix goes straight to the result');
 await sleep(1800);
 ok(await ev("/\\/300/.test(document.getElementById('result-score').textContent) && /Color del día #/.test(document.getElementById('result-title').textContent)"), 'the result says the day and its total of 300');
-ok(await ev("!!document.querySelector('#fin-salidas a[href$=\"labs/\"]')"), 'the result goes back to the lab (C-19)');
+ok(await ev("!!document.querySelector('#fin-salidas a[href$=\"../\"]')"), 'the result goes back to the menu (C-19)');
 ok(await ev("!!document.querySelector('#screen-result .rk-ranking')"), 'the result ends with the daily ranking');
 await b.shot('result-daily');
 failures += await checkResult(b, 'hue');
@@ -103,6 +116,7 @@ const hint = await ev("document.querySelector('#screen-result .hu-tip').textCont
 ok(hint && !/\d/.test(hint), `the hint names no number («${hint}»)`);
 await b.shot('result-practice');
 failures += await checkResult(b, 'hue');
+ok(await ev("!/Idéntica/.test(document.querySelector('#screen-result .hu-tags').textContent)"), 'a mix short of 100 is never called identical');
 await click('#btn-retry'); await sleep(600);
 ok(/Reintento/.test(await ev("document.getElementById('t-sub').textContent")), 'a retry says it does not count');
 await ev(`${G}.pourRecipe(); 1`);
@@ -114,7 +128,7 @@ ok(!await ev("!!document.getElementById('btn-retry')"), 'seeing the recipe ends 
 // A short phone (320×568), in every language: the card, the machine, the bowl and Mezclar all in sight, nothing scrolls
 await b.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 568, deviceScaleFactor: 1, mobile: true });
 for (const lang of ['es', 'en', 'pt']) {
-  await b.go(SITE + `/labs/hue/?lang=${lang}`); await sleep(500); await ev(`${G}.startPractice(); 1`); await sleep(600);
+  await b.go(SITE + `/hue/?lang=${lang}`); await sleep(500); await ev(`${G}.startPractice(); 1`); await sleep(600);
   const fit = await J("(() => { const m = document.getElementById('btn-mix').getBoundingClientRect(), c = document.getElementById('board').getBoundingClientRect(); return { mix: m.bottom <= innerHeight, board: c.height, scroll: document.documentElement.scrollWidth > innerWidth }; })()");
   ok(fit.mix && fit.board >= 140 && !fit.scroll, `320×568 ${lang}: Mezclar in sight and the bowl ${Math.round(fit.board)} px tall`);
   if (lang === 'es') await b.shot('play-320x568');

@@ -37,6 +37,7 @@ The games with their own section below come first; after them, the one-player ga
 | 🛞 [Drift / Derrape / Derrapagem](#-drift-derrape) | 1 | One phone | - |
 | 💫 [Photon / Fotón / Fóton](#-photon-fotón) | 1 | One phone | - |
 | 🔢 [Double Up / Doblete / Dobradinha](#-double-up-doblete) | 1 | One phone | - |
+| 🎨 [Hue / Matiz](#-hue-matiz) | 1 | Daily color · See today's · Practice | - |
 | 🔗 [Connections / Conexiones / Conexões](https://juegosdesalon.cl/connections/) | 1 | Play alone | 📦 La Bodega |
 | 🔤 [Bulls and Cows: Word / Toque y Fama: Palabra / Toque e Fama: Palavra](https://juegosdesalon.cl/word/) | 1 | Play alone | Also in The Cup |
 | 📅 [What Year? / ¿En qué año? / Em que ano?](https://juegosdesalon.cl/year/) | 1 | Play alone | Also in The Cup |
@@ -102,7 +103,7 @@ Not a game but a **tournament that lasts a week**. Someone creates a cup and sha
 | 6 | 📅 What year was it?: closer is better, older gets more slack | estimation |
 | 7 | 🏁 The Grand Final: one round of each game of the week, worth double | everything |
 
-The other eighteen: **〰️ Zip**, **☀️ Tango**, **📍 Where is it?** (drop a pin for five cities on an unlabeled satellite globe; up to 100 points each, minus 4 per 100 km off, D-155, D-159), **🧶 Untangle** (Simon Tatham's puzzle: ten levels of knots against a four-minute clock, D-179), **🚂 Train on the Edge**, the games below (Broken Routes, Plots, Paint Mines, Shinobi, Babel, Flap, Sudoku, Memorice, Dominorama, Croc!), **⚡ In a Flash!**, **🛞 Drift** and **🔢 Double Up**. Every cup game also plays on its own from the menu at `/<slug>/` (D-142, D-149, D-198), with its own social card (D-162). The Cup reuses the app's existing UX rather than inventing its own (D-102).
+The other nineteen: **〰️ Zip**, **☀️ Tango**, **📍 Where is it?** (drop a pin for five cities on an unlabeled satellite globe; up to 100 points each, minus 4 per 100 km off, D-155, D-159), **🧶 Untangle** (Simon Tatham's puzzle: ten levels of knots against a four-minute clock, D-179), **🚂 Train on the Edge**, the games below (Broken Routes, Plots, Paint Mines, Shinobi, Babel, Flap, Sudoku, Memorice, Dominorama, Croc!), **⚡ In a Flash!**, **🛞 Drift**, **🔢 Double Up** and **🎨 Hue** (once it launches). Every cup game also plays on its own from the menu at `/<slug>/` (D-142, D-149, D-198), with its own social card (D-162). The Cup reuses the app's existing UX rather than inventing its own (D-102).
 
 How it works:
 
@@ -460,9 +461,15 @@ A logic puzzle of light for one player: a lantern fires one beam, and the player
 
 ## 🔢 Double Up (Doblete)
 
-> **Launched 2026-12-27, 7:11 Pacific** (flag `double-up`, D-517's way): the home page, the search, Rankings, La Copa and Duels, and Uno al día from 2027-01-21.
+> **Launched 2026-12-27, 7:11 Pacific** (flag `double-up`, D-517's way): the home page, the search, Rankings, La Copa and Duels, and Uno al día from 2027-01-28.
 
 A sliding-tile number puzzle for one player, inspired by [2048](https://play2048.co/), by Gabriele Cirulli: a swipe slides every tile, and two equal ones that meet become their sum. A game starts with 60 moves, and reaching 64, 128, 256, 512 and 1024 gives more. The first game of the day is on the day's board, the same for everyone; the next ones deal a new board each, and every game ranks. It moved from `/labs/double-up/` to `/double-up/` (the old path is a bridge). Spec: [docs/games/double-up.md](docs/games/double-up.md).
+
+## 🎨 Hue (Matiz)
+
+> **Ready to launch, not launched** (flag `hue`, D-517's way): the home page, the search, Rankings, La Copa, Duels and, by its date, Uno al día. The owner picks the hour.
+
+Paint mixing for one player, inspired by [PaintSwirl](https://paintswirl.com/), by Spencer Hollister and Alison Steinmetz: pour red, yellow, blue, white and black into a bowl, stir, and match the target color. The paints mix as real ones do (blue and yellow make green, a drop of black goes a long way), and a mix scores 1 to 100 by how close the eye finds it. The daily color is three colors, the same for everyone, one mix each, with its ranking; Practice deals colors without end. It moved from `/labs/hue/` to `/hue/` (the old path is a bridge). Spec: [docs/games/hue.md](docs/games/hue.md).
 
 ## 🍹 Julep (Julepe)
 
@@ -629,6 +636,7 @@ The whole app is translated, Portuguese as spoken in Brazil (German left in D-51
 | Derrape | Drift | Derrapagem |
 | Fotón | Photon | Fóton |
 | Doblete | Double Up | Dobradinha |
+| Matiz | Hue | Matiz |
 | Conexiones | Connections | Conexões |
 | Toque y Fama: Palabra | Bulls and Cows: Word | Toque e Fama: Palavra |
 | ¿En qué año? | What Year? | Em que ano? |
@@ -693,6 +701,7 @@ public/                     The site (juegosdesalon.cl/): the only folder that g
   agents/ · queens/ …         The Cup's games played on their own (generated from cup/suelto/)
   drift/                      🛞 Derrape: the arcade time trial, launched by flags/drift (La Copa's screen in cup/games/drift/)
   double-up/                  🔢 Doblete: out of the lab, launched by flags/double-up (launch.js: its launch splash; La Copa's screen in cup/games/double-up/)
+  hue/                        🎨 Matiz: out of the lab, launched by flags/hue (La Copa's screen in cup/games/hue/)
   photon/                     💫 Fotón: the light puzzle, out of the lab, launched by flags/photon (launch.js: its launch splash)
   wobbles/                    ⚖️ Tembleque: its cover and its two levels, easy/ and hard/, the owner's prototypes kept whole (D-601)
   labs/                       The lab, behind a per-person key (D-281, D-284): Active projects and the Storeroom (D-280, D-422); launched.js moves a card whose flag is live for everyone into the Storeroom when the page opens (D-534); index-nav.js draws the index of the cards still being tried at the top; marquee/marquee.js, a news strip above the home page drawn into the real home page, six treatments that open the real splash
@@ -772,7 +781,7 @@ These documents are being moved to English (D-316); the ones with a Spanish titl
 - [Especificación: Cuarto Rey](docs/games/fourth-king.md)
 - [Diseño: Generala](docs/games/generala.md)
 - [Diseño: El Ahorcado](docs/games/hangman.md)
-- [🎨 Matiz (Hue · Matiz) (lab, in Juegos en prueba)](docs/games/hue.md)
+- [🎨 Matiz (Hue · Matiz) (ready to launch, not launched)](docs/games/hue.md)
 - [Diseño: Julepe](docs/games/julep.md)
 - [🏮 Lanterns · Faroles (lab, in Juegos en prueba)](docs/games/lanterns.md)
 - [Diseño: Dudo](docs/games/liars-dice.md)

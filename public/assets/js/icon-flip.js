@@ -78,6 +78,8 @@ export const SHOTS = {
   photon: { video: 'assets/splash/photon-win.mp4', t: 1.8, once: true, z: [1.7, 1], a: [70, 16], b: [50, 50], c: true },
   // The low rows, where the big tiles sit and double
   'double-up': { t: 1, z: [1.9, 1.5], a: [30, 74], b: [46, 66] },
+  // From the paint pouring out to the whole bowl as the paddle turns it green
+  hue: { t: 1.4, z: [2, 1.7], a: [50, 60], b: [50, 76] },
   anio: { z: [2, 1.6], a: [50, 22], b: [50, 38] },
 };
 

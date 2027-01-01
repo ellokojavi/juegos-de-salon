@@ -40,6 +40,8 @@ export const EXTRA = {
   photon: mid('photon-play'),
   // 🔢 Doblete's too (mid-takes.mjs double-up-play)
   'double-up': mid('double-up-play'),
+  // 🎨 Matiz's: two paints poured and stirred into the target's colour (marketing/splash/hue-clip.mjs)
+  hue: mid('hue-play'),
   microgames: { video: 'assets/splash/microgames-teaser.mp4', img: 'assets/splash/microgames-teaser-start.png', still: 'assets/splash/microgames-teaser.png', ratio: '8 / 5' },
   drift: { video: 'assets/splash/drift-launch-2.mp4', img: 'assets/splash/drift-launch.jpg', still: 'assets/splash/drift-launch.jpg', ratio: '6 / 13' },
 };
