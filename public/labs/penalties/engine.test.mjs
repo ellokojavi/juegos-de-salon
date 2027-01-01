@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import * as E from './engine.js';
 import * as F from './flight.js';
 import { shotOf, diveOf, bendOf, POWER } from './gesture.js';
-import { footballer, skeleton, kickerPose, readyPose, divePose, BONES, RUN } from './body.js';
+import { readFileSync } from 'node:fs';
+import { PART, PEOPLE } from './players/body-data.js';
+import { skeleton, kickerPose, readyPose, divePose, BONES, RUN } from './body.js';
 
 // The ball goes where it was sent: inside a post, over, wide, off the wood; a curl changes the way, not the end
 assert.equal(F.run({ x: 2.8, z: 0.3, v: 24, c: 0 }).verdict, 'goal');
@@ -51,8 +53,12 @@ assert.equal(shotOf([{ x: 195, y: 500, t: 0 }, { x: 196, y: 499, t: 80 }], groun
 // (he faces the shooter: a swipe to his right is the goal's left)
 assert.ok(diveOf({ x: 100, y: 100 }, { x: 200, y: 100 }, 390).x < -2.5); assert.ok(diveOf({ x: 100, y: 100 }, { x: 60, y: 30 }, 390).z > 1.8); assert.ok(diveOf({ x: 100, y: 100 }, { x: 60, y: 150 }, 390).z < 0.3); assert.equal(diveOf({ x: 100, y: 100 }, { x: 104, y: 103 }, 390), null);
 
-// The footballers: a mesh that fits its index, and poses with no holes in them, feet on the grass
-for (const keeper of [false, true]) { const b = footballer(keeper); assert.ok(b.points < 65536 && b.count % 3 === 0 && new Float32Array(b.data.slice(0, 24)).every(Number.isFinite)); }
+// The footballers: the baked mesh is whole (its index inside it, four bones that add up to one, every part there), and poses with no holes in them, feet on the grass
+{
+  const f = readFileSync(new URL('./players/body.bin', import.meta.url)), points = f.readUInt32LE(4), many = f.readUInt32LE(8), stride = f.readUInt32LE(12), parts = new Set(); assert.equal(f.length, 16 + points * stride + many * 2); assert.ok(f.length < 1.3e6, 'the players stay light');
+  for (let i = 0; i < points; i++) { const o = 16 + i * stride; parts.add(f.readInt16LE(o + 6)); let sum = 0; for (let k = 0; k < 4; k++) { assert.ok(f[o + 28 + k] < BONES); sum += f[o + 32 + k]; } assert.equal(sum, 255); }
+  for (let i = 0; i < many; i++) assert.ok(f.readUInt16LE(16 + points * stride + i * 2) < points); assert.deepEqual([...parts].sort((a, b) => a - b), Object.values(PART).sort((a, b) => a - b)); assert.equal(PEOPLE.length, 2);
+}
 const whole = q => { const o = skeleton(q); assert.equal(o.length, BONES * 16); assert.ok(o.every(Number.isFinite), JSON.stringify(q)); return o; };
 for (let t = -RUN - 0.2; t < 2; t += 0.04) for (const mood of ['', 'joy', 'grief']) { const q = kickerPose(t, { mood, since: Math.max(0, t), now: t }); whole(q); assert.ok(q.z > 0.5 && q.z < 1.4, `hips at ${q.z} m, ${t} s`); }
 for (const to of [{ x: 2.9, z: 0.2 }, { x: -2.5, z: 2.1 }, { x: 0.2, z: 2.4 }, { x: 0.3, z: 0.2 }]) { const k = F.keeper(); F.dive(k, to); for (let i = 0; i < 60; i++) { F.stepKeeper(k, 1 / 60); whole(divePose(k, 1)); } }

@@ -1,8 +1,8 @@
 /**
  * Penalties: the stadium at night, drawn (WebGL 2). Built on Derrape's renderer: its meshes, matrices and shader loader
  * (assets/js/stage3d/gl3d.js), its noise and the governor that steps the quality down on a phone that cannot keep up
- * (realism.js), and its crowd of articulated people (people.js) in the stand behind the goal. Its own here: the
- * footballers (body.js), the floodlights with two shadows each, the pitch, the net and the ball (shaders.js).
+ * (realism.js). Its own here: the
+ * footballers (players.js, body.js) and a crowd of thousands made of their portraits, the floodlights with two shadows each, the pitch, the net and the ball (shaders.js).
  *
  *   createScene(canvas, { quiet }) → null without WebGL 2, or
  *     frame(S, dt)     draws S: { view: 'shooter' | 'keeper', play, kicker, guard, kits, hype, now }
@@ -12,9 +12,9 @@
  */
 import { mat4, Mesh, rgb, compile } from '../../assets/js/stage3d/gl3d.js';
 import { pacer, dots, DOTS } from '../../assets/js/stage3d/realism.js';
-import { folk, act, dress } from '../../assets/js/stage3d/people.js';
 import { GOAL, BALL, KEEPER, netAt } from './flight.js';
-import { skeleton, BONES } from './body.js';
+import { CROWD } from './rules.js';
+import { skeleton, standing, BONES } from './body.js';
 import * as X from './shaders.js';
 
 const NEAR = 0.3, FAR = 240, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -23,7 +23,13 @@ const unit = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
 const LAMPS = [[-0.5, -0.66, 0.62], [0.52, 0.6, 0.66], [0.62, -0.55, 0.55], [-0.6, 0.55, 0.6]].map(unit);
 const HAZE = [0.03, 0.045, 0.085];
 /** What each level of quality draws (realism.js `pacer` steps down through them; the first, with no crowd and few dots, is only for what cannot draw at all well, `keepUp`): `scale`, at most how many pixels a CSS px. */
-const TIERS = [{ scale: 0.6, shade: 0, post: false, grass: 0, crowd: 0 }, { scale: 1.15, shade: 0, post: false, grass: 0, crowd: 170 }, { scale: 1.45, shade: 1, post: false, grass: 5000, crowd: 280 }, { scale: 1.8, shade: 1, post: true, grass: 22000, crowd: 400 }];
+const TIERS = [
+  { scale: 0.6, shade: 0, post: false, grass: 0, crowd: 0 },
+  { scale: 1.1, shade: 0, post: false, grass: 0, crowd: 3000 },
+  { scale: 1.35, shade: 1, post: false, grass: 5000, crowd: 9000 },
+  { scale: 1.35, shade: 1, post: true, corners: false, grass: 9000, crowd: 12000 },
+  { scale: 1.7, shade: 1, post: true, corners: true, grass: 22000, crowd: 20000 },
+];
 
 /** The two places the eye sees a kick from. `half`: metres of the goal's plane the picture is wide each way. */
 export const VIEWS = {
@@ -38,11 +44,11 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false }) || canvas.getContext('webgl2');
   if (!gl) return null;
   // Light above white, kept as it is until the film: where the phone can draw to such a picture
-  const hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+  let hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
   /** What this phone did not take, in its driver's own words: the game goes on without it, and says so. */
   const notes = [];
   const pace = pacer(level ?? TIERS.length - 2, { fixed: level !== null });
-  let P, B, T = null, crowd = null, people = [];
+  let P, B, T = null, crowd = null;
   /**
    * The level drawn: what the governor says, or less. It takes a frame of over 250 ms for a pause, not for a slow one, so a phone (or a test's machine, which
    * draws with no graphics card) that slow would stay at the top for good: three such frames in a row and this lowers it, a level each time.
@@ -137,6 +143,46 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
     return sheet(q);
   }
 
+  /** Eight people in six poses each, drawn once with the footballers' own bodies on a picture with nothing behind: what every one of the crowd is a copy of. */
+  function portraits() {
+    const cw = 128, ch = 256, W_ = cw * 8, H_ = ch * 6, t = gl.createTexture(), f = gl.createFramebuffer(), m = gl.createFramebuffer(), c = gl.createRenderbuffer(), d = gl.createRenderbuffer();
+    gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 5, gl.RGBA8, W_, H_); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, m); for (const [b, format, spot] of [[c, gl.RGBA8, gl.COLOR_ATTACHMENT0], [d, gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT]]) { gl.bindRenderbuffer(gl.RENDERBUFFER, b); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, 4, format, W_, H_); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, spot, gl.RENDERBUFFER, b); }
+    gl.viewport(0, 0, W_, H_); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+    const keep = { eye: cam.eye, S: S_, vp: new Float32Array(vp) }, leg = o => ({ f: 0.06, k: 0.1, o }), stand = { x: 0, y: 0, z: standing(leg(0), leg(0)), yaw: -Math.PI / 2, legL: leg(0.08), legR: leg(0.06) };
+    const POSES = [
+      { ...stand, armL: { f: 0.1, o: 0.12, e: 0.35 }, armR: { f: 0.05, o: 0.14, e: 0.3 } }, { ...stand, waist: [0.05, 0.1, 0], armL: { f: 0.75, o: -0.1, e: 1.7, i: 0.75 }, armR: { f: 0.7, o: -0.1, e: 1.75, i: 0.75 } },
+      { ...stand, waist: [-0.08, 0, 0], head: [-0.12, 0, 0], armL: { f: 2.75, o: -0.3, e: 0.2 }, armR: { f: 2.6, o: -0.4, e: 0.35 } }, { ...stand, waist: [-0.03, 0.12, 0], head: [-0.1, 0, 0], armL: { f: 2.45, o: -0.5, e: 0.55 }, armR: { f: 2.85, o: -0.2, e: 0.15 } },
+      { ...stand, armL: { f: 0.7, o: 0.1, e: 1.3, i: 0.2 }, armR: { f: 0.7, o: 0.1, e: 1.3, i: 0.2 } }, { ...stand, armL: { f: 0.75, o: -0.02, e: 1.3, i: 0.62 }, armR: { f: 0.75, o: -0.02, e: 1.3, i: 0.62 } },
+    ];
+    const team = CROWD, LOOKS = [[team[0], '#f5f5f5', 0, '#1d1611'], [team[0], '#f5f5f5', 1, '#15130f'], [team[1], '#1b2340', 1, '#15130f'], [team[1], '#1b2340', 0, '#4a3020'], ['#e6e6e4', '#8a8f99', 0, '#2f2118'], ['#20252f', '#20252f', 0, '#8a6a3c'], ['#2b4a7c', '#2b4a7c', 1, '#15130f'], ['#5d6650', '#5d6650', 0, '#1d1611']];
+    S_ = { now: 0 }; cam.eye = [0, -40, 1.2]; posting = false; const u = tell(P.player), bones = new Float32Array(BONES * 16); gl.uniform1f(u.uShade, 0); gl.uniform1f(u.uHdr, 0);
+    LOOKS.forEach(([shirt, trim, who, hair], i) => POSES.forEach((pose, k) => {
+      skeleton({ ...pose, who }, bones);
+      // (a flat view from the front, his feet at the foot of his square: 1.05 m wide, 2.1 m tall... and his arms up need a little more)
+      const sx = 2 / (1.05 * 8), sz = 2 / (2.1 * 6), cx = (i + 0.5) / 4 - 1, cz = k / 3 - 1; gl.uniformMatrix4fv(u.uVP, false, new Float32Array([sx * 0.93, 0, 0, 0, 0, 0, 0.2, 0, 0, sz * 0.86, 0, 0, cx, cz, 0, 1]));
+      kit(u, { shirt, trim, shorts: i % 2 ? '#2f3e5c' : '#27272d', sock: '#2b2b30', boot: '#dddddd', hair, glove: '#ffffff', number: ' ', who }); gl.uniform1f(u.uKeeper, i > 4 ? 1 : 0); gl.uniform1f(u.uMood, 0); gl.uniformMatrix4fv(u['uB[0]'], false, bones);
+      gl.enable(gl.SCISSOR_TEST); gl.scissor(i * cw, k * ch, cw, ch); draw(B.kicker[who]); gl.disable(gl.SCISSOR_TEST);
+    }));
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, m); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, f); gl.blitFramebuffer(0, 0, W_, H_, 0, 0, W_, H_, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.deleteRenderbuffer(c); gl.deleteRenderbuffer(d); gl.deleteFramebuffer(m); gl.deleteFramebuffer(f); gl.enable(gl.BLEND); cam.eye = keep.eye; S_ = keep.S; vp.set(keep.vp);
+    return t;
+  }
+  /** Where everybody stands: the stand behind the goal first, then its second tier and the other three, [x, y, z, own number, look, temper, how soon they rise, size]. */
+  function gather(roll) {
+    const near = [], far = [], add = (list, x, y, z, home) => { const r = roll(), side = roll(); list.push(x, y, z, roll(), side < 0.34 ? (r < 0.5 ? 0 : 1) + home : side < 0.55 ? (r < 0.5 ? 2 : 3) : 4 + Math.floor(r * 4), roll() < 0.55 ? 0 : 1, 0.15 + roll(), 0.92 + 0.14 * roll()); };
+    for (let row = 0; row < ROWS; row++) for (let x = -15; x <= 15; x += 0.54) if (roll() > 0.06) add(near, x + (roll() - 0.5) * 0.12, FRONT + row * TREAD + TREAD * 0.55, FLOOR + row * RISE - (row ? 0.05 : 0), 0);
+    for (let row = 0; row < 17; row++) for (let x = -17; x <= 17; x += 0.56) if (roll() > 0.06) add(near, x + (roll() - 0.5) * 0.12, 21.8 + row * 0.85, 10.3 + row * 0.61, 0);
+    const slope = (rows, from, to, line) => { for (let row = 0; row < rows; row++) { const k = row / rows; line((a, z0) => add(far, from[0] + (to[0] - from[0]) * k + (a[0] || 0), from[1] + (to[1] - from[1]) * k + (a[1] || 0), from[2] + (to[2] - from[2]) * k + z0, 0)); } };
+    for (const s of [-1, 1]) for (const [x0, x1, z0, z1] of [[35.5, 46, 1.2, 8.6], [46.5, 57, 10.4, 17.6]]) slope(12, [s * x0, 0, z0], [s * x1, 0, z1], put => { for (let y = 4; y > -88; y -= 0.95) if (roll() > 0.08) put([(roll() - 0.5) * 0.3, y + roll() * 0.3], 0); });
+    for (const [y0, y1, z0, z1] of [[-109, -121, 1.2, 8.6], [-121.5, -135, 10.4, 19.6]]) slope(14, [0, y0, z0], [0, y1, z1], put => { for (let x = -50; x < 50; x += 0.95) if (roll() > 0.08) put([x + roll() * 0.3, 0], 0); });
+    const list = new Float32Array([...near, ...far]), a = gl.createVertexArray(); gl.bindVertexArray(a);
+    buffer(new Float32Array([-1, 0, 1, 0, 1, 1, -1, 0, 1, 1, -1, 1])); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    buffer(list); for (const at of [1, 2]) { gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 4, gl.FLOAT, false, 32, (at - 1) * 16); gl.vertexAttribDivisor(at, 1); } gl.bindVertexArray(null);
+    return { a, near: near.length / 8, all: list.length / 8, faces: portraits() };
+  }
+
   function build() {
     notes.length = 0;
     const say = (name, e) => { const why = gl.isContextLost() ? 'context lost' : String(e?.message || e).replace(/\s+/g, ' ').trim().slice(0, 220); notes.push(`${name}: ${why || 'refused, no reason given'}`); };
@@ -145,7 +191,7 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
       try { return [name, compile(gl, vs, fs)]; } catch (e) { say(name, e); }
       try { return [name, compile(gl, X.plain(vs), X.plain(fs))]; } catch (e) { say(`${name} (plain)`, e); return [name, null]; }
     };
-    P = Object.fromEntries(Object.entries({ player: X.PLAYER, playerShade: X.PLAYER_SHADE, solid: X.SOLID, solidShade: X.SOLID_SHADE, pitch: X.PITCH, blades: X.BLADES, ball: [X.BALL_VS, X.BALL_FS], net: X.NET, boards: X.BOARDS, stand: X.STAND, sky: X.SKY, glare: X.GLARE, bright: X.BRIGHT, soft: X.SOFT, corners: X.CORNERS, final: X.FINAL }).map(make));
+    P = Object.fromEntries(Object.entries({ player: X.PLAYER, playerShade: X.PLAYER_SHADE, solid: X.SOLID, solidShade: X.SOLID_SHADE, pitch: X.PITCH, blades: X.BLADES, ball: [X.BALL_VS, X.BALL_FS], net: X.NET, boards: X.BOARDS, stand: X.STAND, crowd: X.CROWD, sky: X.SKY, glare: X.GLARE, bright: X.BRIGHT, soft: X.SOFT, corners: X.CORNERS, final: X.FINAL }).map(make));
     if (['player', 'solid', 'ball', 'pitch'].some(k => !P[k])) throw new Error(notes.join(' · '));
     // A footballer: the same points for everybody, with the shape of each person and the triangles of each role
     const body = (role, who) => { const index = players.index(role, who); return shape(players.data, players.stride, [[0, 3, gl.SHORT, false, who * 8], [1, 3, gl.BYTE, true, 16 + who * 4], [2, 2, gl.UNSIGNED_SHORT, true, 24], [3, 4, U, false, 28], [4, 4, U, true, 32], [5, 1, gl.SHORT, false, 6]], index.length, { index }); };
@@ -180,16 +226,7 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
       gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       return { t, f, m: mat4.create() };
     });
-    // The crowd behind the goal: Derrape's people, who sit until something happens
-    people = []; try { crowd = folk({ gl, tell: tellCrowd, forget: () => {} }); } catch (e) { crowd = null; say('crowd', e); }
-    const style = { shirts: ['#d3202f', '#d3202f', '#e8e8ea', '#f2c21b', '#1f4fa8'], hat: 'cap', hats: ['#d3202f', '#f2c21b', '#22242c'] };
-    for (let row = 0; row < ROWS; row++) for (let i = -16; i <= 16; i++) {
-      if (Math.abs(i * 0.56) > 6 + row * 0.2 || roll() < 0.07) continue;
-      const v = Math.floor(roll() * 32), ph = roll() * 9;
-      people.push({ p: dress(v, ph, style, { stand: true }), x: i * 0.56 + (roll() - 0.5) * 0.1, y: FRONT + row * TREAD + TREAD * 0.55, z: FLOOR + row * RISE, h: -Math.PI / 2 + (roll() - 0.5) * 0.2, row });
-    }
-    // (in no order: a plainer picture leaves out some of every row, not the last rows)
-    people = people.map(f => [roll(), f]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    try { crowd = P.crowd && P.player ? gather(roll) : null; } catch (e) { crowd = null; say('crowd', e); }
     T = null;
   }
 
@@ -231,11 +268,6 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
     gl.uniformMatrix4fv(u.uS0, false, B.shades[0].m); gl.uniformMatrix4fv(u.uS1, false, B.shades[1].m);
     return u;
   }
-  /** What Derrape's crowd asks of a frame (people.js `tell`), in this stadium's light. */
-  function tellCrowd(u) {
-    gl.uniform3fv(u.uFogColour, [0.12, 0.15, 0.24]); gl.uniform3fv(u.uSkyTop, [0.05, 0.06, 0.12]); gl.uniform3fv(u.uSunDir, LAMPS[0]); gl.uniform3fv(u.uSunCol, [0.75, 0.75, 0.72]); gl.uniform1f(u.uTime, S_.now); gl.uniform1i(u.uDots, 0);
-    gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, LAMPS[0]); gl.uniform3fv(u.uSky, [0.2, 0.22, 0.3]); gl.uniform3fv(u.uGround, [0.1, 0.11, 0.13]); gl.uniform2fv(u.uFog, [18, 62]); gl.uniform1f(u.uShadows, 0); gl.uniform1i(u.uShadeT, 3); gl.uniform1i(u.uCarT, 3); gl.uniform1f(u.uClear, 0);
-  }
   const bind = (unit, t) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); };
   /** The number on a shirt: red its figure, green the line round it. */
   const number = n => (B.numbers[n] ||= (() => { const t = texture(128, 160, (c, w, h) => { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.font = '900 150px Nunito, Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 16; c.lineJoin = 'round'; c.strokeStyle = '#0f0'; c.strokeText(n, w / 2, h / 2 + 8, w - 16); c.fillStyle = '#f00'; c.fillText(n, w / 2, h / 2 + 8, w - 16); }); return t; })());
@@ -271,10 +303,10 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
     const tex = (n, light = true) => { const t = gl.createTexture(), f = gl.createFramebuffer(), tw = Math.max(1, w / n | 0), th = Math.max(1, h / n | 0); gl.bindTexture(gl.TEXTURE_2D, t); if (light) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, tw, th, 0, gl.RGBA, gl.HALF_FLOAT, null); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, tw, th, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); set(gl.LINEAR); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, f, w: tw, h: th }; };
     gl.activeTexture(gl.TEXTURE0); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
     const store = (format, spot) => { const b = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, b); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, 4, format, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, spot, gl.RENDERBUFFER, b); return b; };
-    const c = store(gl.RGBA16F, gl.COLOR_ATTACHMENT0), d = store(gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT), full = tex(1), z = gl.createTexture();
+    const c = store(gl.RGBA16F, gl.COLOR_ATTACHMENT0), d = store(gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT), good = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE, full = tex(1), z = gl.createTexture();
     // (how far everything is, kept as a picture: for the corners' shade and the focus)
     gl.bindTexture(gl.TEXTURE_2D, z); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, w, h, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null); set(gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, full.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, z, 0);
-    return T = { w, h, f, c, d, full, z, soft: [tex(2.5), tex(2.5)], a: [tex(4), tex(4)], b: [tex(14), tex(14)], ao: [tex(2, false), tex(2, false)] };
+    return T = { w, h, f, c, d, good, full, z, soft: [tex(2.5), tex(2.5)], a: [tex(4), tex(4)], b: [tex(14), tex(14)], ao: [tex(2, false), tex(2, false)] };
   }
   function pass(p, into, texs, set) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, into ? into.f : null); gl.viewport(0, 0, into ? into.w : canvas.width, into ? into.h : canvas.height); gl.useProgram(p.p);
@@ -300,7 +332,9 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
     if (!fly) trail.length = 0; if (trail.length > 9) trail.shift();
     if (trail.length > 2) { const out = []; for (let i = 1; i < trail.length; i++) { const a = trail[i - 1], b = trail[i], ka = (i - 1) / trail.length, kb = i / trail.length, toEye = unit([cam.eye[0] - b[0], cam.eye[1] - b[1], cam.eye[2] - b[2]]), d = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2] || 1e-4]), w = unit([d[1] * toEye[2] - d[2] * toEye[1], d[2] * toEye[0] - d[0] * toEye[2], d[0] * toEye[1] - d[1] * toEye[0]]), c = [1, 1, 1, 0.3], P0 = (m, k, e) => [...m.map((v, j) => v + w[j] * e * BALL * 0.85 * (0.4 + 0.6 * k)), k, e, ...c]; out.push(...P0(a, ka, -1), ...P0(b, kb, -1), ...P0(b, kb, 1), ...P0(a, ka, -1), ...P0(b, kb, 1), ...P0(a, ka, 1)); } glows(out, 1); }
     gl.disable(gl.DEPTH_TEST);
-    glows(billboards(LIGHTS.filter(l => see(l).near > 1 && (S.view !== 'keeper' ? l[1] > 0 : l[1] < 0)).map(([x, y, z, s]) => ({ p: [x, y - 0.3 * Math.sign(y), z], w: s * 1.9, h: s * 1.9, c: [0.95, 0.97, 1, 0.55] }))), 0);
+    glows(billboards(LIGHTS.filter(l => see(l).near > 1 && (S.view !== 'keeper' ? l[1] > 0 : l[1] < 0)).map(([x, y, z, s]) => ({ p: [x, y - 0.3 * Math.sign(y), z], w: s * 1.9, h: s * 1.9, c: [0.95, 0.97, 1, posting ? 1.6 : 0.55] }))), 0);
+    // The air they light: a faint beam from each down to the pitch
+    if (S.view === 'keeper') { const out = []; for (const [x, y, z, s] of LIGHTS) { if (y > 0) continue; const to = [x * 0.35, y * 0.45 - 6, 0], r = [view[0], view[4], view[8]], q = (p, e, k) => [...p.map((v, j) => v + r[j] * e * s * (0.25 + 2.6 * k)), e, k, 0.75, 0.85, 1, posting ? 0.1 : 0.05], top = [x, y, z]; out.push(...q(top, -1, 0), ...q(top, 1, 0), ...q(to, 1, 1), ...q(top, -1, 0), ...q(to, 1, 1), ...q(to, -1, 1)); } glows(out, 3); }
   }
 
   /**
@@ -310,14 +344,16 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
   function frame(S, dt) {
     if (gl.isContextLost()) return;
     S_ = S; keepUp(S.real || 0); fit(); aim(S, dt);
-    const look = S.view === 'cover' ? TIERS[Math.min(tier(), 2)] : TIERS[tier()], post = look.post && hdr && P.bright && P.soft && P.final, q = S.play, p = q?.p || [0, -GOAL.spot, BALL], fly = q && q.t > 0;
+    const look = S.view === 'cover' ? TIERS[Math.min(tier(), 3)] : TIERS[tier()], post = look.post && hdr && P.bright && P.soft && P.final, q = S.play, p = q?.p || [0, -GOAL.spot, BALL], fly = q && q.t > 0;
     if (fly) roll(q.v, q.free ? 0 : q.shot.c || 0, dt);
     ballM.set([spun[0], spun[1], spun[2], 0, spun[3], spun[4], spun[5], 0, spun[6], spun[7], spun[8], 0, p[0], p[1], p[2], 1]);
     S.poses.kicker.who = S.kits.kicker.who; S.poses.guard.who = S.kits.guard.who; skeleton(S.poses.kicker, bonesK); skeleton(S.poses.guard, bonesG);
     feet.set([S.poses.kicker.x, S.poses.kicker.y, 0.42, 0.5, S.poses.guard.x, S.poses.guard.y, 0.55, 0.5 * clamp(1.6 - S.poses.guard.z, 0.3, 1), p[0], p[1], 0.14, clamp(0.75 - (p[2] - BALL) * 1.4, 0, 0.75), 0, 99, 1, 0]);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.CULL_FACE);
     if (shadeOn()) shadows(ballM);
-    posting = !!post; const off = post ? targets() : null;
+    let off = post ? targets() : null;
+    if (off && !off.good) { hdr = false; off = null; }
+    posting = !!off;
     gl.bindFramebuffer(gl.FRAMEBUFFER, off ? off.f : null); gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(...HAZE, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     bind(3, B.noise); bind(1, B.shades[0].t); bind(2, B.shades[1].t); bind(0, B.noise);
 
@@ -330,14 +366,8 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
     u = tell(P.pitch); bind(5, B.photos.grass); gl.uniform1i(u.uGrass, 5); bind(6, B.photos['grass-slope']); gl.uniform1i(u.uSlope, 6); gl.uniform4fv(u['uFeet[0]'], feet); gl.uniform2f(u.uGoal, GOAL.half, GOAL.high); draw(B.pitch);
     if (P.boards) { u = tell(P.boards); bind(4, B.text); gl.uniform1i(u.uText, 4); gl.uniform1f(u.uCheer, quiet ? 0 : S.cheer || 0); draw(B.boards); }
     u = tell(P.solid); gl.uniformMatrix4fv(u.uM, false, IDENTITY); gl.uniform1f(u.uGloss, 0); gl.uniform1f(u.uGlow, 0); draw(B.stand); gl.uniform1f(u.uGlow, 9); draw(B.lamps);
-    if (P.stand) { u = tell(P.stand); gl.uniform1f(u.uHype, quiet ? 0 : S.hype); gl.uniform3fv(u.uTeamA, rgb(S.crowd?.[0] || '#d3202f')); gl.uniform3fv(u.uTeamB, rgb(S.crowd?.[1] || '#1f4fa8')); draw(B.stands); }
-    if (crowd && look.crowd && S.view !== 'keeper') {
-      gl.bindVertexArray(null);
-      const list = []; let n = 0;
-      for (const f of people) { if (n++ > look.crowd) break; const d = Math.hypot(f.x - cam.eye[0], f.y - cam.eye[1]); act(f.p, { t: S.now, to: Math.atan2(p[0] - f.x, f.y - p[1]), d: 70 - 52 * S.hype, hype: S.hype, still: quiet }, dt); list.push({ p: f.p, x: f.x, y: f.y, z: f.z, h: f.h, d: d - 8 }); }
-      crowd.set(list, tier() < 3); crowd.draw(); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-      bind(0, B.noise);
-    }
+    if (P.stand) { tell(P.stand); draw(B.stands); }
+    if (crowd && look.crowd) { u = tell(P.crowd); bind(4, crowd.faces); gl.uniform1i(u.uFaces, 4); gl.uniform1f(u.uHype, quiet ? 0 : S.hype); gl.uniform3f(u.uRight, view[0], view[4], view[8]); gl.bindVertexArray(crowd.a); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, Math.min(crowd.all, S.view === 'keeper' ? look.crowd : crowd.near)); }
     // The sky where nothing hides it
     gl.depthMask(false);
     if (P.sky) { u = tell(P.sky); gl.uniform3f(u.uR, view[0], view[4], view[8]); gl.uniform3f(u.uU, view[1], view[5], view[9]); gl.uniform3f(u.uF, -view[2], -view[6], -view[10]); gl.uniform2f(u.uLens, 1 / proj[0], 1 / proj[5]); draw(B.whole); }
@@ -354,8 +384,9 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
       pass(P.soft, off.soft[0], { uT: off.full }, v => gl.uniform2f(v.uD, 1 / off.w, 0)); blur(off.soft);
       pass(P.bright, off.a[0], { uT: off.soft[0] }); blur(off.a); pass(P.soft, off.b[0], { uT: off.a[0] }, v => gl.uniform2f(v.uD, 1 / off.b[0].w, 0)); blur(off.b);
       const lens = v => gl.uniform2f(v.uNearFar, NEAR, FAR), z = { t: off.z }, deep = !!P.corners;
-      if (deep) { pass(P.corners, off.ao[0], { uZ: z }, v => { lens(v); gl.uniform2f(v.uLens, 1 / proj[0], 1 / proj[5]); gl.uniform2f(v.uSize, off.ao[0].w, off.ao[0].h); }); blur(off.ao); }
-      pass(P.final, null, { uT: off.full, uA: off.a[0], uB: off.b[0], uSoft: off.soft[0], uAo: off.ao[0], uZ: z }, v => { lens(v); gl.uniform1f(v.uSeed, (S.now * 61) % 97); gl.uniform1f(v.uFull, deep ? 1 : 0); gl.uniform3fv(v.uFocus, VIEWS[S.view].focus || [40, 60, 0]); });
+      const shaded = deep && look.corners;
+      if (shaded) { pass(P.corners, off.ao[0], { uZ: z }, v => { lens(v); gl.uniform2f(v.uLens, 1 / proj[0], 1 / proj[5]); gl.uniform2f(v.uSize, off.ao[0].w, off.ao[0].h); }); blur(off.ao); }
+      pass(P.final, null, { uT: off.full, uA: off.a[0], uB: off.b[0], uSoft: off.soft[0], uAo: off.ao[0], uZ: z }, v => { lens(v); gl.uniform1f(v.uSeed, (S.now * 61) % 97); gl.uniform1f(v.uFull, shaded ? 1 : 0.6); gl.uniform3fv(v.uFocus, VIEWS[S.view].focus || [40, 60, 0]); });
     }
     gl.bindVertexArray(null);
   }

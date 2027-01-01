@@ -85,7 +85,7 @@ await s.shot('short'); s.close();
 // given): one that refuses the shadows, one that refuses every extra, one that loses its graphics at first, one that has none
 const FAKE = {
   shadows: "const no = new WeakSet(), src = P.shaderSource, ask = P.getShaderParameter; P.shaderSource = function (s, t) { if (/sampler2DShadow/.test(t) && !/define PLAIN/.test(t)) no.add(s); return src.call(this, s, t); }; P.getShaderParameter = function (s, q) { return q === this.COMPILE_STATUS && no.has(s) ? false : ask.call(this, s, q); };",
-  extras: "const no = new WeakSet(), src = P.shaderSource, ask = P.getShaderParameter; P.shaderSource = function (s, t) { if (/uKind|uPush|uHype|uCheer|aAt|uSeed;|uLens/.test(t)) no.add(s); return src.call(this, s, t); }; P.getShaderParameter = function (s, q) { return q === this.COMPILE_STATUS && no.has(s) ? false : ask.call(this, s, q); };",
+  extras: "const no = new WeakSet(), src = P.shaderSource, ask = P.getShaderParameter; P.shaderSource = function (s, t) { if (/uKind|uPush|uHype|uCheer|aAt|uSeed|uLens/.test(t)) no.add(s); return src.call(this, s, t); }; P.getShaderParameter = function (s, q) { return q === this.COMPILE_STATUS && no.has(s) ? false : ask.call(this, s, q); };",
   lost: "let n = 0; const make = P.createProgram; P.createProgram = function () { if (!n++) { this.getExtension('WEBGL_lose_context').loseContext(); } return make.call(this); };",
   none: "const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, o) { return /webgl/.test(k) ? null : get.call(this, k, o); };",
 };

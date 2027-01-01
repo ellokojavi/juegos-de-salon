@@ -36,16 +36,21 @@ asking for some dexterity, built on Derrape's rendering, realistic and really fu
 - **The balance** is printed by `engine.test.mjs`, with a hand that aims worse the harder it kicks: down the middle about half go in whatever the speed; near a post, a soft one is
   saved about half the time and a hard one almost never. A person who reads the ball in 0.34 s saves about half.
 
-## The picture (`scene.js`, `shaders.js`, `body.js`)
+## The picture (`scene.js`, `shaders.js`, `players.js`, `body.js`)
 
-- From Derrape, shared in `public/assets/js/stage3d/`: meshes, matrices and the shader loader (`gl3d.js`), the noise and the governor that steps the quality down (`realism.js`) and the articulated crowd (`people.js`);
-  editing those files changes both games. The recorded applause is Derrape's `sounds/stand.mp3`.
-- New here: two footballers of thirteen bones with arms that reach for a place, kits with a number, gloves and faces; floodlights with two shadows each; a pitch with stripes, painted lines and blades of
-  grass; a net that is pushed out; lit boards with the site's name; a second tier and a far side painted by formula, with the flashes of phones.
-- Three levels of quality, down to one with no shadows, grass or glow, and a last one with no crowd for what can hardly draw (`keepUp` in `scene.js`: Derrape's governor takes a frame of over 250 ms for a pause, so the
-  slowest phones never stepped down). `?quality=0…2` holds one (for tests and pictures).
-- The camera moves little: a small lean after the kick, and along with the goalkeeper as he dives.
-- The kits are invented: no crest, team or player.
+Three passes of realism on 2027-01-01, asked by the owner («Mejora sustancialmente el realismo 3 veces consecutivas»):
+
+- **People.** The footballers are MakeHuman's body, skins, hair, t-shirt, trousers and shoe, all **CC0** (public domain), baked by `tools/generators/penalties-players.mjs` and `.py` into `players/` (1.5 MB in all, fetched while
+  the cover shows): two people's shapes, both roles' clothes, 139 bones collapsed to fifteen. The trousers are cut into shorts, the socks and the gloves are his own shins and hands, thicker. Two of its shoes carry real makers' marks and are
+  not used: the one used has none, and only its light and dark. To bake them again: the two sources and the command are at the top of the script.
+- **Light.** Drawn in high range (half floats) and toned at the end (ACES, as Hill fitted it). Materials are GGX; skin lets light through, redder past the edge of the shade; cloth catches it at a slant; the pitch's green comes back up
+  from below. Two banks of floodlights cast shadows; what corners hide is darkened (ambient occlusion, top level only). The lens is long: the stand behind the goal is out of focus.
+- **The pitch** is a photographed lawn (ambientCG's Grass004, **CC0**) read at two sizes, with parallax up close, blades of grass, paint on their tips only, stripes that shine one way and the other, and wear.
+- **The crowd.** Eight people in six poses, drawn once at the start with the footballers' own bodies, and thousands of copies of those portraits, each with their own rhythm (`gather`, `portraits`): still, arms up, clapping, and phones' flashes.
+- From Derrape, shared in `public/assets/js/stage3d/`: meshes, matrices and the shader loader (`gl3d.js`) and the governor that steps the quality down (`realism.js`); editing those files changes both games. The recorded applause is Derrape's `sounds/stand.mp3`.
+- **Four levels of quality**, and a last one with no crowd for what can hardly draw (`keepUp`: Derrape's governor takes a frame of over 250 ms for a pause, so the slowest phones never stepped down). Each keeps the bodies, the lawn and the
+  crowd; they lose first the occlusion and dots, then the high range and the focus, then the shadows and blades. `?quality=0…3` holds one (for tests and pictures). On this Mac (M4), 1.6, 2.6, 4.0 and 5.8 ms a frame; not measured on a phone.
+- The camera moves little: a small lean after the kick, and along with the goalkeeper as he dives. The kits are invented: no crest, team or player.
 
 ## Modos
 
@@ -65,8 +70,8 @@ None: one phone, no room. The match is saved after every kick and every shot han
 
 ## Archivos
 
-- `rules.js` texts and kits · `engine.js` the shootout and the phone's choices · `flight.js` the ball and the goalkeeper · `gesture.js` the finger · `body.js` the footballer's mesh, skeleton and poses: all pure, tested by `engine.test.mjs`.
-- `scene.js`, `shaders.js` the picture · `audio.js` the sound · `game.js` the screens and the loop · `style.css` only its own, on the tokens.
+- `rules.js` texts and kits · `engine.js` the shootout and the phone's choices · `flight.js` the ball and the goalkeeper · `gesture.js` the finger · `body.js` the footballer's skeleton and poses: all pure, tested by `engine.test.mjs`.
+- `players/` the baked footballers and pictures, `players.js` fetches them · `scene.js`, `shaders.js` the picture · `audio.js` the sound · `game.js` the screens and the loop · `style.css` only its own, on the tokens.
 - `tools/e2e/penalties/game.mjs` plays it with a real finger, `languages.mjs` every screen in three languages. Hook: `window.__penalties`.
 
 ## What comes next, if the owner likes it

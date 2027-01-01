@@ -414,6 +414,7 @@ function noStadium(why) {
   told(why); $('#why-3d').open = true;
 }
 async function init() {
+  loadPlayers().catch(() => {}); // (on their way while the cover shows; a failure is told when the stadium asks for them)
   document.documentElement.lang = lang; document.title = T.docTitle;
   applyStatic(T);
   $('#lang-slot').append(coverLangToggle()); $('#sound-slot').append(soundToggle()); initSound();
@@ -446,7 +447,7 @@ window.__penalties = {
   match: () => M, kick: () => K, scene: () => scene, start, shoot: s => { K.pts = []; if (K.phase === 'wait') { K.phase = 'draw'; K.t = -0.4; } shoot(s); },
   dive: to => { K.want = to; return F.dive(K.guard, to); },
   run: (s = 1, until = () => false) => { for (let i = 0; i < s * 60 && K && !until(K); i++) advance(1 / 60); },
-  pause: v => { paused = v; }, next: () => { clearTimers(); $('#verdict').hidden = true; if (E.isOver(M)) finish(); else nextKick(); },
+  picture, pause: v => { paused = v; }, next: () => { clearTimers(); $('#verdict').hidden = true; if (E.isOver(M)) finish(); else nextKick(); },
   /** Goes straight to a result: each kick's end, the player's first. */
   result: (kicks, mode = 'cpu', names = ['Ana', 'Beto']) => { start(mode, mode === 'cpu' ? ['', ''] : names, 7); clearTimers(); for (const v of kicks) M = E.settle(M, v); spent = 95; finish(); },
 };

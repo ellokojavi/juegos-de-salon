@@ -1895,6 +1895,8 @@
     "public/labs/penalties/flight.js",
     "public/labs/penalties/game.js",
     "public/labs/penalties/gesture.js",
+    "public/labs/penalties/players.js",
+    "public/labs/penalties/players/body-data.js",
     "public/labs/penalties/rules.js",
     "public/labs/penalties/scene.js",
     "public/labs/penalties/shaders.js",
