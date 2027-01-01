@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "afa16e39f5d2f47ab1b2bc1899eea517c9588388",
+  "checkedUpTo": "b25c52d06b74d9d3b26028ccd1af3f1a37e56571",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -1938,7 +1938,11 @@
           "commit": null
         }
       ],
-      "mechanism": null
+      "mechanism": {
+        "date": "2027-01-01",
+        "what": "push-guard.mjs LEDGER_ONLY: a branch with only docs/ideas.json needs no changelog entry (push-guard.test.mjs)",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2537"
+      }
     }
   ],
   "mechanisms": [
@@ -2313,6 +2317,12 @@
       "key": "durations-over-target",
       "what": "tools/agents/e2e-headroom.mjs: processes.mjs check prints the heaviest group's headroom before groups.test.mjs's alarm every round and says READY under 60 s, so the round raises the target or cuts browser time before a PR or measure turns red (e2e-headroom.test.mjs)",
       "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2535"
+    },
+    {
+      "date": "2027-01-01",
+      "key": "guard-vs-guide",
+      "what": "push-guard.mjs LEDGER_ONLY: a branch with only docs/ideas.json needs no changelog entry (push-guard.test.mjs)",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2537"
     }
   ],
   "queueDone": [
@@ -2874,6 +2884,14 @@
       "issue": null,
       "pr": null,
       "note": "Dispatched documentation (read all 27 diffs but record blocked twice by the auto-mode classifier, unrecorded, pattern seen 3x), usability (clean, no PR), retention (#2514, within noise); collected 7 entries; flags snapshot (cup-card-place → all, cup-today.mjs green); durations measured"
+    },
+    {
+      "date": "2027-01-01",
+      "from": "afa16e39f5d2f47ab1b2bc1899eea517c9588388",
+      "to": "b25c52d06b74d9d3b26028ccd1af3f1a37e56571",
+      "issue": null,
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2537",
+      "note": "Dispatched documentation (blocked at record by the classifier, unrecorded), usability (clean), ideas (#2534, ledger carried here), feedback (7 closed), ci-health (#2535), backlog (#2533, #2536). drift-pit-crew snapshot refreshed."
     }
   ],
   "ownerDecisions": [
