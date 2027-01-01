@@ -112,6 +112,12 @@ body:has(#screen-play.active) .season-deco { display: none; }
 .hu-lbar i { position: absolute; left: 50%; width: 1.375rem; height: 0.5rem; border-radius: var(--r-8); transform: translate(-50%, -50%); transition: top 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
 .hu-lt { border: 2px solid var(--ink); box-shadow: 0 0 0 1px var(--hu-shade); }
 .hu-ly { background: var(--yellow); box-shadow: 0 0 0 1px var(--hu-shade); }
+/* The compass's key, one line under it: the marks as the wheel draws them, the target a white ring, your mix in its colour with a yellow one */
+.hu-key { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-16); font-size: var(--fs-85); font-weight: 800; line-height: 1.2; }
+.hu-key span { display: inline-flex; align-items: center; gap: var(--s-8); }
+.hu-key i { width: 0.875rem; height: 0.875rem; border-radius: 50%; margin: var(--s-2); box-shadow: 0 0 0 1px var(--hu-shade); }
+.hu-key-t { border: 2px solid var(--ink); }
+.hu-key-y { background: var(--c); border: 1px solid var(--hu-shade); outline: 2px solid var(--yellow); }
 .hu-diag { min-width: 0; display: grid; gap: var(--s-8); }
 .hu-k { font-size: var(--fs-75); font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .hu-tags { display: flex; flex-wrap: wrap; gap: var(--s-6); }
@@ -165,6 +171,10 @@ body:has(#screen-play.active) .season-deco { display: none; }
   .hu-sheet .hu-k, .hu-sheet .hu-legend { display: none; }
   .hu-sheet .hu-feedback, .hu-sheet .hu-diag { gap: var(--s-6) var(--s-10); }
   .hu-sheet .hu-hint { font-size: var(--fs-85); }
+  /* the key goes under the small wheel, beside the tags and the hint, so the tallest sheet grows nothing and stays off the target card */
+  .hu-sheet .hu-key { grid-column: 1; grid-row: 2; flex-direction: column; font-size: var(--fs-75); }
+  .hu-sheet .hu-key span { gap: var(--s-6); }
+  .hu-sheet .hu-diag { grid-column: 2; grid-row: 1 / 3; }
   .hu-sheet .hu-run { font-size: var(--fs-75); padding: var(--s-4) var(--s-10); }
 }
 @media (max-height: 640px) {
@@ -182,6 +192,10 @@ body:has(#screen-play.active) .season-deco { display: none; }
   .hu-picture--one { width: 4.5rem; }
   #screen-result .score-big { font-size: var(--fs-200); }
   #screen-result .result-hero { padding-block: 0; }
+  /* the tallest sheet (two long tags, a hint on three lines) still stops under the target card at 320×568 */
+  .hu-sheet .hu-tags { gap: var(--s-4); }
+  .hu-sheet .hu-tags span { font-size: var(--fs-75); padding: var(--s-2) var(--s-8); }
+  .hu-sheet .btn { min-height: 48px; padding-block: var(--s-10); }
 }
 @media (prefers-reduced-motion: reduce) {
   .hu-sheet, .hu-tier, .hu-lbar i, .hu-bars i { transition: none; }

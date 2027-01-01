@@ -67,7 +67,8 @@ reload; at the end it posts `{ done, scores, card }` and the cup shows its resul
 - **The names** come from the colour's family (`family`): an orange sits at 50 to 70° of Lab's hue, and a muddy one there is a
   brown; yellow starts at 70° (until 2027-01-01 it started at 55° and a light orange was «Limón de neón», 🟨).
 - **What a mix says** (`engine.js` `judge`): the score and its verdict (Sigue probando … ¡Calcado!), the colour
-  compass (the mix and the target on the a*b* plane, an arrow from one to the other) with a lightness bar, up to two
+  compass (the mix and the target on the a*b* plane, an arrow from one to the other) with a lightness bar and their key
+  («◯ Objetivo · ◉ Tu mezcla», the marks as they are drawn; the owner, 2027-01-01: nothing said which was which), up to two
   tags (lighter, darker, more or less vivid, which way it leans) and **one hint in words, never a number** (the
   owner, 2026-12-29: the first hints gave drops and the score they would reach, too generous): «Le faltó bastante
   blanco», «Te pasaste mucho con el negro»; from 90 up it names no paint and only says how close it is (the compass draws no arrow that near). `engine.test.mjs` checks on 300 real

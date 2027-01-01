@@ -82,6 +82,7 @@ ok(await ev(`${G}.memory().days[Object.keys(${G}.memory().days)[0]].rounds.lengt
 ok(await ev("/^\\d+$/.test(document.querySelector('#sheet .hu-n').textContent) && !!document.querySelector('#sheet .hu-tip') && !!document.querySelector('#sheet .hu-bars i')"), 'the sheet shows the score, the hint and the recipe');
 ok(await ev("!!document.querySelector('#sw-yours').style.background"), 'the mix landed on its swatch');
 ok(await ev("getComputedStyle(document.getElementById('sheet')).visibility === 'visible'"), 'the open sheet shows');
+ok(await ev("(() => { const k = document.querySelector('#sheet .hu-key'); return k.innerText.replace(/\\s+/g, ' ').trim() === 'Objetivo Tu mezcla' && !!k.querySelector('.hu-key-t') && !!k.querySelector('.hu-key-y'); })()"), 'the compass says which mark is the target and which is your mix');
 await b.shot('sheet');
 await click('#btn-next'); await sleep(700);
 ok(/Color 2 de 3/.test(await ev("document.getElementById('t-sub').textContent")), 'on to the second colour');
@@ -151,4 +152,13 @@ await click('.mode[data-mode=practice]'); await sleep(200);
 ok(await b.active() === 'screen-intro' && /se borra la mezcla/.test(await ev("document.querySelector('.mode[data-mode=practice]').textContent")), 'another practice asks before deleting it');
 ok(!b.errors.length, 'no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
 b.close();
+// The tallest sheet on the shortest phone (two long tags, a hint with its paint on three lines, in Portuguese) stops under the target card
+const s = await launch({ port: 0, dir: OUT + '/short', out: OUT, width: 320, height: 568 });
+s.flags({ hue: 'all' });
+await s.go(URL_ + (URL_.includes('?') ? '&' : '?') + 'lang=pt', 1200);
+await s.evaluate("window.__hue.sheet(); 1"); await sleep(2200);
+const gap = await s.evaluate("(() => { document.querySelector('#sheet .hu-tags').innerHTML = '<span>Um pouco escura</span><span>Puxa para o amarelo</span>'; document.querySelector('#sheet .hu-hint').innerHTML = '<span class=\"hu-dot\"></span><div class=\"hu-tip\">Você exagerou <b>bastante</b> no <b>amarelo</b></div>'; return document.getElementById('sheet').getBoundingClientRect().top - document.querySelector('.hu-target').getBoundingClientRect().bottom; })()");
+ok(gap >= 8, `320×568: the tallest sheet stays off the target card (${Math.round(gap)} px)`);
+await s.shot('sheet-320-tallest');
+s.close();
 process.exit(failures ? 1 : 0);
