@@ -72,6 +72,7 @@ or any other here), launch it and report what it found; do not ask the owner fir
   (`.github/workflows/approve.yml` → `tools/agents/approve.mjs`, with a closed list of actions, among them `delete-branch`, D-555).
   Its memory is `docs/processes.json`: `node tools/agents/processes.mjs check | decide <file.json> | settle <issue> <n> "why" | pattern <key> "…" | mechanism <key> "…" --pr <url> | dispatch <documentation|usability|ideas> <commit> | record --to <commit> | history`
   Once a week its cost check (D-558): `node tools/agents/costs.mjs [--no-tests]` (tests, what every session loads, big docs, PR checks, end to end, Actions, Claude tokens; read with `docs/COSTS.md`); feedback triage lives in `docs/FEEDBACK-TRIAGE.md`.
+  Its check also prints the end-to-end groups' headroom (D-585): `node tools/agents/e2e-headroom.mjs` says how many seconds the heaviest group has before `groups.test.mjs`'s alarm; under 60 s the round cuts browser time or asks the owner for the next target.
   (`dispatch` records up to which `main` commit it launched each executor).
   **Rules round** (#1249 step 16): `check` includes `node tools/agents/rules.mjs report` (`--json`, `--record`): each 📈
   rule's debt and its trend against `docs/rules-debt.json`, every 👁 rule without a reviewer, and the rules fixed twice in

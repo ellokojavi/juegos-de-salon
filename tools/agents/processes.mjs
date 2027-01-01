@@ -25,6 +25,7 @@
  *   - the decisions the owner approved as "queued" that are still not done;
  *   - the patterns seen twice or more that still have no mechanism;
  *   - the CI failures seen on two PRs or more without a mechanism, and the flaky ones (D-518, failures.mjs);
+ *   - the end-to-end groups' headroom before groups.test.mjs's alarm, flagged under WARN_S (D-585);
  *   - whom to dispatch today (D-276): the documentation agent if something entered main since its
  *     last round, the usability agent if something in public/ changed since it was last launched,
  *     and the game-ideas agent once a week (D-360);
@@ -428,6 +429,12 @@ async function check() {
     const { loadRemote, summarize, report } = await import('./failures.mjs');
     for (const line of report(summarize(loadRemote(), m))) console.log(line);
   } catch (e) { console.log(`- could not read the failure log: ${String(e.message).split('\n')[0]}`); }
+
+  // D-585: the end-to-end groups' headroom before groups.test.mjs's alarm, so the next target or a cut in
+  // browser time is chosen here, in the round, and no game PR meets the alarm first
+  heading('End-to-end groups (D-585)');
+  try { for (const line of await (await import('./e2e-headroom.mjs')).report()) console.log(line); }
+  catch (e) { console.log(`- could not weigh the groups: ${String(e.message).split('\n')[0]}`); }
 
   heading('Rules round (#1249 step 16)');
   try { for (const line of rulesSection(rulesReport())) console.log(line); }

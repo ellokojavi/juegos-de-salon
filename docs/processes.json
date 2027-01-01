@@ -1428,7 +1428,11 @@
           "commit": null
         }
       ],
-      "mechanism": null
+      "mechanism": {
+        "date": "2027-01-01",
+        "what": "tools/agents/e2e-headroom.mjs: processes.mjs check prints the heaviest group's headroom before groups.test.mjs's alarm every round and says READY under 60 s, so the round raises the target or cuts browser time before a PR or measure turns red (e2e-headroom.test.mjs)",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2535"
+      }
     },
     {
       "key": "name-shadowed",
@@ -2286,6 +2290,12 @@
       "key": "lab-e2e-names-a-game",
       "what": "home/lab.mjs checks the games being tried by any card in #activos, not one lab game by name, so a launch moving that game to La Bodega no longer breaks it (a71ae4b)",
       "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2485"
+    },
+    {
+      "date": "2027-01-01",
+      "key": "durations-over-target",
+      "what": "tools/agents/e2e-headroom.mjs: processes.mjs check prints the heaviest group's headroom before groups.test.mjs's alarm every round and says READY under 60 s, so the round raises the target or cuts browser time before a PR or measure turns red (e2e-headroom.test.mjs)",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2535"
     }
   ],
   "queueDone": [
