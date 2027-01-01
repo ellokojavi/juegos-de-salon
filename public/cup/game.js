@@ -2508,9 +2508,15 @@ async function jugarSinPuntaje(id, p, alTerminar, { ensayo = false, guardado = n
     etapa: n => { if (ensayo) return; if (PRUEBA) (window.__etapas ||= []).push(n); else trackStage(n); },
     tiempo: () => Math.round(clock.read()),
     pausa: ms => clock.pause(ms, { onChange: p => cron?.classList.toggle('en-pausa', p) }),
-    pararReloj() {
+    // With the final state (a game that still tells its last move, Matiz's sheet), the result counts now, not at the tap
+    // that opens it: closed there, Uno al día's day was settled with 0 the next day, and a duel's round was lost (D-150, D-663)
+    pararReloj(estado) {
       clock.stop();
       pararMuestra(cron, clock.read);
+      if (!estado || ensayo) return;
+      const r = mod.resultado(estado), x = { ...r, ms: r.ms ?? Math.round(clock.read()) };
+      if (HOY && !S.hoy.anotado) { S.hoy.anotado = anotarHoy(id, x); dailySave(S.hoy.fecha, id).borrar(); }
+      if (DUELO) anotarRonda(x).catch(() => {});
     },
     terminar(estado) {
       clearInterval(S.reloj);
@@ -2561,7 +2567,7 @@ async function avisoDuelo(caja, r, salida = caja) {
     let msg = empezo === 'tarde' ? TD.roundLate : TD.roundUsed, sigue = null;
     if (empezo === true) {
       try {
-        await D.anotar(DUELO.did, DUELO.i, { s: r.s, ms: r.ms });
+        await anotarRonda(r);
         const d = await D.leer(DUELO.did), yo = Jg.yo().jid;
         msg = fmt(TD.roundSaved, { i: DUELO.i + 1, n: duelos.rondas(d), r: duelos.nombreDe(d, duelos.otro(d, yo)) });
         // The next round, the screen's main action: that round's game page (a custom duel changes game) with its seed
@@ -2581,12 +2587,18 @@ async function avisoDuelo(caja, r, salida = caja) {
   } catch (_) { /* no player or no signal: the round stays begun, and the duel shows it */ }
 }
 
+/** A result as Uno al día counts it: a game with no cap brings its own 0–100 curve (D-526); the rest are already 0–100. */
+const scoreOfDay = (id, r) => (JUEGOS[id]?.puntajeDia ? JUEGOS[id].puntajeDia(r.s, r) : Math.min(100, r.s));
+const anotarHoy = (id, r) => anotarUnoAlDia(S.hoy.fecha, { j: id, s: scoreOfDay(id, r), ms: r.ms });
+/** The duel's round, written once: as the game ends, or on its result screen. */
+const anotarRonda = r => (DUELO.envio ||= (async () => { const D = await (await jugador()).duelos(); if (await DUELO.ok === true) await D.anotar(DUELO.did, DUELO.i, { s: r.s, ms: r.ms }); })());
+
 function resultadoPractica(id, semilla, r, variante = null) {
   const J = conVariante(JUEGOS_COPA[id], variante), rk = varianteRk(id, variante);
   // Uno al día: el primer intento queda como el resultado de hoy; los demás son práctica
-  // A game with no cap brings its own 0–100 curve (D-526); the rest are already 0–100
-  const sDia = JUEGOS[id]?.puntajeDia ? JUEGOS[id].puntajeDia(r.s, r) : Math.min(100, r.s);
-  const hoy = HOY ? anotarUnoAlDia(S.hoy.fecha, { j: id, s: sDia, ms: r.ms }) : null;
+  const sDia = scoreOfDay(id, r);
+  const hoy = HOY ? S.hoy.anotado || anotarHoy(id, r) : null;
+  if (hoy) S.hoy.anotado = null;
   if (HOY) dailySave(S.hoy.fecha, id).borrar();   // finished: nothing to go on with (D-433)
   // Los rankings (D-212): se anota si hay jugador; si entra recién aquí, esta partida igual cuenta.
   // De Uno al día, solo el primer intento: después el tablero ya se conoce (D-230)
