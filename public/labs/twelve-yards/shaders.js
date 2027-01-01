@@ -2,8 +2,19 @@
  * Twelve Yards: the shaders (WebGL 2), one for each material, so that no pixel pays for another's. Night football: two
  * banks of floodlights cast shadows, two more only light; everything is worked out in linear light and toned at its end.
  */
+/**
+ * Before anything else, the three functions a phone's chip may answer with «infinite» or «not a number» where a computer says 0 (the owner's Pixel, 2027-01-01: exp() of −9801 turned the whole pitch white
+ * and its glow the whole picture): every shader gets them held to what they can answer, so nobody has to remember it.
+ */
 const HEAD = `#version 300 es
 precision highp float; precision highp int;
+float heldExp(float x) { return exp(clamp(x, -40.0, 40.0)); }
+float heldPow(float x, float y) { return pow(max(x, 0.000001), y); }
+vec3 heldPow(vec3 x, vec3 y) { return pow(max(x, vec3(0.000001)), y); }
+#undef exp
+#undef pow
+#define exp heldExp
+#define pow heldPow
 `;
 /** The same shader, plainer: no shadows, for a phone that does not take the full one. */
 export const plain = src => src.replace('#version 300 es\n', '#version 300 es\n#define PLAIN\n');
@@ -43,7 +54,7 @@ const vec3 LAMP = vec3(1.0, 0.97, 0.9);
 vec3 ambient(vec3 n) { vec3 side = vec3(0.105, 0.105, 0.115); return n.z > 0.0 ? mix(side, vec3(0.085, 0.1, 0.14), n.z) : mix(side, vec3(0.05, 0.085, 0.03), -n.z); }
 // One bank of lights on a surface (GGX): wrap above 0, skin, where light goes in and comes out redder past the edge of the shade; below 0, cloth, whose fibres catch it at a slant
 vec3 lamp(vec3 c, vec3 n, vec3 v, vec3 l, float m, float a2, float f0, float wrap) {
-  vec3 h = normalize(l + v); float d = dot(n, l), e = max(d, 0.0), nh = max(dot(n, h), 0.0), nv = max(dot(n, v), 0.05), lh = max(dot(l, h), 0.0);
+  vec3 h = normalize(l + v); float d = min(dot(n, l), 1.0), e = max(d, 0.0), nh = clamp(dot(n, h), 0.0, 1.0), nv = clamp(dot(n, v), 0.05, 1.0), lh = clamp(dot(l, h), 0.0, 1.0);
   float q = nh * nh * (a2 - 1.0) + 1.0, D = a2 / (3.1416 * q * q), F = f0 + (1.0 - f0) * pow(1.0 - lh, 5.0), G = 0.5 / mix(2.0 * e * nv, e + nv, sqrt(a2) * 0.5 + 0.5);
   vec3 w = vec3(1.0, 0.42, 0.25) * max(wrap, 0.0), diffuse = clamp((d + w) / ((1.0 + w) * (1.0 + w)), 0.0, 1.0);
   return LAMP * m * (c * diffuse + vec3(min(D * G * F, 6.0) * e) + (c * 0.6 + 0.02) * max(-wrap, 0.0) * e * pow(1.0 - nh, 2.0));
@@ -56,7 +67,7 @@ vec3 haze(vec3 c, vec3 w) { float d = distance(w, uEye); return mix(c, uHaze, 1.
 // Out of the shader: as light, for the picture put together later; or already toned, where the phone draws straight to the screen
 uniform float uHdr;
 ${TONE}
-vec3 tone(vec3 c) { return uHdr > 0.5 ? min(c, vec3(40.0)) : film(c); }
+vec3 tone(vec3 c) { if (any(isnan(c)) || any(isinf(c))) c = vec3(0.0); return uHdr > 0.5 ? clamp(c, 0.0, 24.0) : film(c); }
 vec3 lin(vec3 c) { return c * c * (0.3 + 0.7 * c); }
 `;
 /** Bones to a place: each point between four of them (the mesh's own numbers: 1/16000 m). */
@@ -220,7 +231,7 @@ in vec2 vU; in vec4 vC; out vec4 o; uniform float uKind;
 void main() { float k; if (uKind < 0.5) { float r = length(vU); k = exp(-r * r * 26.0) * 1.2 + exp(-r * 5.5) * 0.32 + exp(-abs(vU.y) * 60.0) * exp(-abs(vU.x) * 3.6) * 0.35; k *= smoothstep(1.0, 0.6, r); } else if (uKind < 1.5) k = (1.0 - abs(vU.y)) * (1.0 - abs(vU.y)) * vU.x; else if (uKind < 2.5) k = step(length(vU), 0.7); else k = (1.0 - vU.y) * (1.0 - vU.y) * pow(max(1.0 - abs(vU.x), 0.0), 1.6) * smoothstep(0.0, 0.12, vU.y); bool solid = uKind > 1.5 && uKind < 2.5; o = vec4(vC.rgb * (solid ? 1.0 : k), vC.a * k); }`];
 
 const WHOLE = `${HEAD}layout(location = 0) in vec2 aPos; out vec2 vT; void main() { vT = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }`;
-export const BRIGHT = [WHOLE, `${HEAD}in vec2 vT; out vec4 o; uniform sampler2D uT; void main() { vec3 c = min(texture(uT, vT).rgb, vec3(24.0)); float l = max(c.r, max(c.g, c.b)); o = vec4(c * max(l - 1.25, 0.0) / max(l, 0.001), 1.0); }`];
+export const BRIGHT = [WHOLE, `${HEAD}in vec2 vT; out vec4 o; uniform sampler2D uT; void main() { vec3 c = clamp(texture(uT, vT).rgb, 0.0, 16.0); float l = max(c.r, max(c.g, c.b)); o = vec4(c * max(l - 1.25, 0.0) / max(l, 0.001), 1.0); }`];
 export const SOFT = [WHOLE, `${HEAD}in vec2 vT; out vec4 o; uniform sampler2D uT; uniform vec2 uD; void main() { o = vec4(texture(uT, vT).rgb * 0.227 + (texture(uT, vT + uD * 1.385).rgb + texture(uT, vT - uD * 1.385).rgb) * 0.316 + (texture(uT, vT + uD * 3.231).rgb + texture(uT, vT - uD * 3.231).rgb) * 0.0703, 1.0); }`];
 const DEPTH = `uniform highp sampler2D uZ; uniform vec2 uNearFar; float away(vec2 t) { float z = texture(uZ, t).r * 2.0 - 1.0; return 2.0 * uNearFar.x * uNearFar.y / (uNearFar.y + uNearFar.x - z * (uNearFar.y - uNearFar.x)); }`;
 /** Where little light gets in (ambient occlusion): how much of what surrounds each point stands nearer the eye than it. At half the size, then softened. */

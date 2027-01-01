@@ -424,6 +424,7 @@ async function raise() {
 /** What failed, for whoever tries the lab's games to send us, and for the site's own watch (vigia.js, the panel's Salud). */
 function told(why) {
   let name = ''; try { const g = document.createElement('canvas').getContext('webgl2'), x = g?.getExtension('WEBGL_debug_renderer_info'); name = g ? g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER) : ''; } catch (_) { /* no graphics at all */ }
+  $('#why-3d')?.remove();
   $('#modes').after(el('details', { class: 'panel', id: 'why-3d' }, el('summary', {}, T.why3d), el('p', { class: 'muted ty-why' }, `${why} · ${name || 'no renderer'}`)));
   setTimeout(() => { throw new Error(`twelve-yards 3D · ${why.slice(0, 160)} · ${name.slice(0, 60)}`); });
 }
@@ -450,6 +451,7 @@ async function init() {
   const why = await raise();
   if (!scene) { noStadium(why); return; }
   if (scene.notes.length) told(scene.notes.join(' · '));
+  scene.told = notes => told(notes.join(' · '));
   bindInput();
   // While the question «¿Salir de la partida?» is open, nobody kicks (D-628)
   backGuard().restartWith(() => start(M.mode, M.names));

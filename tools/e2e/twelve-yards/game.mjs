@@ -88,13 +88,17 @@ await s.shot('short'); s.close();
 const FAKE = {
   shadows: "const no = new WeakSet(), src = P.shaderSource, ask = P.getShaderParameter; P.shaderSource = function (s, t) { if (/sampler2DShadow/.test(t) && !/define PLAIN/.test(t)) no.add(s); return src.call(this, s, t); }; P.getShaderParameter = function (s, q) { return q === this.COMPILE_STATUS && no.has(s) ? false : ask.call(this, s, q); };",
   extras: "const no = new WeakSet(), src = P.shaderSource, ask = P.getShaderParameter; P.shaderSource = function (s, t) { if (/uKind|uPush|uHype|uCheer|aAt|uSeed|uLens/.test(t)) no.add(s); return src.call(this, s, t); }; P.getShaderParameter = function (s, q) { return q === this.COMPILE_STATUS && no.has(s) ? false : ask.call(this, s, q); };",
+  // A chip that answers «infinite» to exp() of a very negative number, and whose directions measure a hair over 1: the owner's Pixel showed the pitch all white (2027-01-01) where every computer was right
+  chip: "const src = P.shaderSource, k = 'precision highp int;', L = '\\nfloat exp_(float x) { return x < -87.0 ? 1.0 / max(x + 1e9 - 1e9 - x, 0.0) : exp(x); }\\nvec3 norm_(vec3 v) { return normalize(v) * 1.0005; }\\nfloat pow_(float x, float y) { return x < 0.0 ? 1.0e30 : pow(x, y); } vec3 pow_(vec3 x, vec3 y) { return pow(x, y); }\\n#define exp exp_\\n#define normalize norm_\\n#define pow pow_\\n'; P.shaderSource = function (s, t) { return src.call(this, s, t.replace(k, k + L)); };",
+  // And one whose pitch comes out burnt whatever we do: the picture sees it and gives up the high range
+  burnt: "const src = P.shaderSource; P.shaderSource = function (s, t) { return src.call(this, s, /uSlope/.test(t) ? t.replace('o = vec4(tone(haze(l, vW)), 1.0);', 'o = vec4(uHdr > 0.5 ? vec3(24.0) : tone(haze(l, vW)), 1.0);') : t); };",
   lost: "let n = 0; const make = P.createProgram; P.createProgram = function () { if (!n++) { this.getExtension('WEBGL_lose_context').loseContext(); } return make.call(this); };",
   none: "const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, o) { return /webgl/.test(k) ? null : get.call(this, k, o); };",
 };
 for (const [name, code] of Object.entries(FAKE)) {
   const f = await launch({ port: 2, dir: OUT + '/f-' + name, out: OUT, width: 390, height: 760 });
   await f.send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { const P = WebGL2RenderingContext.prototype; ${code} })()` });
-  await f.go(SITE + '/labs/twelve-yards/?lang=es&quality=1');
+  await f.go(`${SITE}/labs/twelve-yards/?lang=es&quality=${name === 'chip' || name === 'burnt' ? 3 : 1}`);
   if (name === 'none') {
     ok(await f.until("document.getElementById('no-3d') && document.getElementById('btn-retry')", 15000) && /no WebGL 2/.test(await f.evaluate("document.getElementById('why-3d').textContent")), 'with no 3D at all it says what failed and offers to try again');
   } else {
@@ -102,7 +106,7 @@ for (const [name, code] of Object.entries(FAKE)) {
     await f.evaluate(`${G}.start('cpu', ['', ''], 11); ${G}.shoot({ x: 2.6, z: 1.9, v: 24, c: 0 }); ${G}.run(6, k => k.t > 0.2); 1`);
     // (the clock is moved by hand: with no graphics card a frame can take a second. What counts is that frames with a ball in the air are drawn)
     const at = await f.evaluate(`${G}.kick().now`); ok(await f.until(`${G}.kick().now > ${at} + 0.06`, 30000) && await f.evaluate(`${G}.run(6, k => k.verdict); !!${G}.kick().verdict`) && !f.errors.filter(e => !/twelve-yards 3D/.test(e)).length, `${name}: and a kick is drawn and played to its end`);
-    const notes = await f.evaluate(`${G}.scene().notes.join()`); ok(name === 'lost' ? !notes : notes && await f.evaluate("!!document.getElementById('why-3d')"), `${name}: what this phone did not take is ${name === 'lost' ? 'nothing, the second time' : 'told'}`);
+    const notes = await f.evaluate(`${G}.scene().notes.join()`); ok(name === 'lost' || name === 'chip' ? !notes : notes && await f.evaluate("!!document.getElementById('why-3d')"), `${name}: what this phone did not take is ${name === 'lost' ? 'nothing, the second time' : name === 'chip' ? 'nothing: its pitch is as green as any' : 'told'}`);
   }
   await f.shot('fussy-' + name); f.close();
 }

@@ -9,7 +9,10 @@ asking for some dexterity, built on Derrape's rendering, realistic and really fu
   Twelve Yards in en, Onze metros in pt; id `twelve-yards` (C-20). Its facts are in `game.json`.
 - **For whom:** one player against the phone, or two passing one phone. 3 to 5 minutes.
 - **Needs WebGL 2.** A phone that refuses a shader gets a plainer one without shadows, or the picture without that piece; one that loses its graphics gets three tries. «🔧 Qué falló» on the cover then
-  tells what, in the driver's words, and `vigia.js` takes it to the panel. Only with no 3D at all there is no mode to play. (The owner's Pixel showed a bare «no puede mostrar el estadio» on 2027-01-01; `game.mjs` now fakes four such phones.)
+  tells what, in the driver's words, and `vigia.js` takes it to the panel. Only with no 3D at all there is no mode to play. (The owner's Pixel showed a bare «no puede mostrar el estadio» on 2027-01-01; `game.mjs` now fakes such phones.)
+- **Every chip answers in its own way.** On the owner's Pixel the pitch came out all white (2027-01-01): its chip says «infinite» to `exp()` of a very negative number, where a computer says 0, and the glow spread it. So every shader begins
+  with `exp` and `pow` held to what they can answer (`HEAD` in `shaders.js`), a light that is not a number is dropped, and the picture looks at itself once in each view (`judge` in `scene.js`): burnt, it gives up the high range and says so.
+  `game.mjs` plays on such a chip.
 
 ## Reglas
 

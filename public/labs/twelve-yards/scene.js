@@ -388,7 +388,18 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
       if (shaded) { pass(P.corners, off.ao[0], { uZ: z }, v => { lens(v); gl.uniform2f(v.uLens, 1 / proj[0], 1 / proj[5]); gl.uniform2f(v.uSize, off.ao[0].w, off.ao[0].h); }); blur(off.ao); }
       pass(P.final, null, { uT: off.full, uA: off.a[0], uB: off.b[0], uSoft: off.soft[0], uAo: off.ao[0], uZ: z }, v => { lens(v); gl.uniform1f(v.uSeed, (S.now * 61) % 97); gl.uniform1f(v.uFull, shaded ? 1 : 0.6); gl.uniform3fv(v.uFocus, VIEWS[S.view].focus || [40, 60, 0]); });
     }
-    gl.bindVertexArray(null);
+    gl.bindVertexArray(null); gl.bindFramebuffer(gl.FRAMEBUFFER, null); if (S.now > 0.1) judge(S.view);
+  }
+  /**
+   * The picture looks at itself, once in each view: if the pitch comes out burnt (nearly white where it is grass), something in this phone's light is not a number. Then no high range and no glow, which
+   * is what spreads it, and a note of what was seen.
+   */
+  const judged = new Set();
+  function judge(name) {
+    if (judged.has(name)) return; judged.add(name);
+    const px = new Uint8Array(4), seen = []; for (const x of [0.15, 0.35, 0.62, 0.85]) for (const y of [0.06, 0.16]) { gl.readPixels(canvas.width * x | 0, canvas.height * y | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); seen.push(Math.min(px[0], px[1], px[2])); }
+    const middle = seen.sort((a, b) => a - b)[seen.length >> 1]; if (middle < 225) return;
+    notes.push(`${name}: burnt picture (${seen.join(' ')})${hdr ? ', high range off' : ''}`); if (hdr) { hdr = false; judged.delete(name); } api.told?.(notes);
   }
   /** Turf and drops torn up where the boot went through, or where a body landed. */
   function kickUp([x, y], n = 22, power = 1) { if (quiet) return; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = Math.random(); turf.push({ t: 0, p: [x + Math.cos(a) * 0.1, y + Math.sin(a) * 0.1, 0.02], v: [Math.cos(a) * s * 1.6 * power, Math.sin(a) * s * 1.2 + 1.4 * power, (1 + 2.2 * Math.random()) * power], s: 0.008 + 0.014 * Math.random(), c: Math.random() < 0.7 ? [0.16, 0.36, 0.09, 1] : [0.28, 0.2, 0.11, 1] }); } }
@@ -396,6 +407,7 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
   canvas.addEventListener('webglcontextlost', e => e.preventDefault());
   canvas.addEventListener('webglcontextrestored', () => { try { build(); } catch (e) { console.warn('twelve-yards: the stadium did not come back', e); } });
   build(); fit();
-  return { frame, fit, at, see, kickUp, aim: S => { S_ = S; fit(); aim(S, 0); }, get tier() { return tier() - 1; }, get fps() { return pace.fps; }, notes, size: () => ({ W, H }), cam };
+  const api = { frame, fit, at, see, kickUp, aim: S => { S_ = S; fit(); aim(S, 0); }, get tier() { return tier() - 1; }, get fps() { return pace.fps; }, notes, size: () => ({ W, H }), cam, told: null };
+  return api;
 }
 export { KEEPER };
