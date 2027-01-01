@@ -1,6 +1,6 @@
 # Once a week, the site as a stranger's scanner sees it (tools/release/site-check.mjs, #2516): redirects,
-# certificate, exposed files, the private parts of the database, DNS and email records. It only reads,
-# with no key. What gets worse opens one issue, which closes itself when it is solved.
+# certificate, exposed files, the private parts of the database, DNS and email records; and that main still
+# requires the tests and the owner's approval. It only reads, with no key. What gets worse opens one issue, which closes itself when it is solved.
 name: Site check
 
 on:

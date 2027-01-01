@@ -1,7 +1,6 @@
 {
   "gaps": {
     "hsts": "GitHub Pages sends no headers of ours (#2516, W9)",
-    "policy": "the Content Security Policy is in its PR (#2516, W6)",
     "dnssec": "a setting of the owner's (#2516, W8)",
     "caa": "a setting of the owner's (#2516, W8)",
     "dmarc-reports": "a setting of the owner's (#2516, W5)",
