@@ -92,21 +92,30 @@ const FAKE = {
 for (const [name, code] of Object.entries(FAKE)) {
   const f = await launch({ port: 2, dir: OUT + '/f-' + name, out: OUT, width: 390, height: 760 });
   await f.send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { const P = WebGL2RenderingContext.prototype; ${code} })()` });
-  await f.go(SITE + '/labs/penalties/?lang=es&quality=2');
+  await f.go(SITE + '/labs/penalties/?lang=es&quality=1');
   if (name === 'none') {
     ok(await f.until("document.getElementById('no-3d') && document.getElementById('btn-retry')", 15000) && /no WebGL 2/.test(await f.evaluate("document.getElementById('why-3d').textContent")), 'with no 3D at all it says what failed and offers to try again');
   } else {
     ok(await f.until(`${G}.scene() && ${G}.kick()`, 15000), `${name}: the stadium is built all the same`);
-    await f.evaluate(`${G}.start('cpu', ['', ''], 11); ${G}.shoot({ x: 2.6, z: 1.9, v: 24, c: 0 }); 1`); ok(await f.until(`${G}.kick().verdict`, 15000), `${name}: and a kick is played to its end`);
+    await f.evaluate(`${G}.start('cpu', ['', ''], 11); ${G}.shoot({ x: 2.6, z: 1.9, v: 24, c: 0 }); ${G}.run(6, k => k.t > 0.2); 1`);
+    // (the clock is moved by hand: with no graphics card a frame can take a second. What counts is that frames with a ball in the air are drawn)
+    const at = await f.evaluate(`${G}.kick().now`); ok(await f.until(`${G}.kick().now > ${at} + 0.06`, 30000) && await f.evaluate(`${G}.run(6, k => k.verdict); !!${G}.kick().verdict`) && !f.errors.filter(e => !/penalties 3D/.test(e)).length, `${name}: and a kick is drawn and played to its end`);
     const notes = await f.evaluate(`${G}.scene().notes.join()`); ok(name === 'lost' ? !notes : notes && await f.evaluate("!!document.getElementById('why-3d')"), `${name}: what this phone did not take is ${name === 'lost' ? 'nothing, the second time' : 'told'}`);
   }
   await f.shot('fussy-' + name); f.close();
 }
+// A mode tapped while the stadium is still being built waits its turn and says so; the cover's demo does not take its place
+{
+  const f = await launch({ port: 4, dir: OUT + '/early', out: OUT, width: 390, height: 760 });
+  await f.send('Page.addScriptToEvaluateOnNewDocument', { source: "const t = setInterval(() => { const m = document.querySelector('.mode[data-mode=cpu]'); if (m && window.__penalties) { clearInterval(t); window.__early = !window.__penalties.scene(); m.click(); window.__said = !!document.getElementById('building'); } }, 5);" });
+  await f.go(URL_); await f.until(`${G}?.scene() && ${G}.kick()`, 20000); await sleep(400);
+  ok(await f.evaluate(`window.__early && window.__said && ${G}.match()?.mode === 'cpu' && !${G}.kick().demo && !document.getElementById('building')`) && await f.active() === 'screen-play', 'a mode tapped before the stadium stands says so, and the match begins by itself'); f.close();
+}
 // A phone that draws so slowly that each frame looks like a pause (over 250 ms) still steps down to what it can draw, down to the plainest
 {
   const f = await launch({ port: 3, dir: OUT + '/slow', out: OUT, width: 390, height: 760 });
-  await f.send('Page.addScriptToEvaluateOnNewDocument', { source: "const next = requestAnimationFrame.bind(window); let t = 0; window.requestAnimationFrame = fn => next(() => fn(t += 400));" });
-  await f.go(SITE + '/labs/penalties/?lang=es'); ok(await f.until(`${G}.scene() && ${G}.scene().tier < 0`, 20000), 'a very slow phone goes down to the plainest picture');
+  await f.send('Page.addScriptToEvaluateOnNewDocument', { source: "const ext = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { return /debug_renderer/.test(n) ? null : ext.call(this, n); }; const next = requestAnimationFrame.bind(window); let t = 0; window.requestAnimationFrame = fn => next(() => fn(t += 400));" });
+  await f.go(SITE + '/labs/penalties/?lang=es'); ok(await f.until(`${G}.scene() && ${G}.scene().tier < 0`, 60000), 'a very slow phone goes down to the plainest picture');
   ok(!f.errors.length, 'with no error'); await f.shot('slow'); f.close();
 }
 process.exit(failures ? 1 : 0);

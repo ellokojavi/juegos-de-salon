@@ -46,6 +46,8 @@ export function createScene(canvas, { quiet = false, level = null } = {}) {
    * draws with no graphics card) that slow would stay at the top for good: three such frames in a row and this lowers it, a level each time.
    */
   let most = TIERS.length - 1, slow = 0;
+  // A machine with no graphics card draws with its processor: the plainest picture from the first frame
+  { const x = level === null && gl.getExtension('WEBGL_debug_renderer_info'); if (x && /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(x.UNMASKED_RENDERER_WEBGL))) most = 0; }
   const tier = () => Math.min(pace.tier + 1, most);
   function keepUp(ms) {
     pace.frame(ms);
@@ -299,7 +301,7 @@ export function createScene(canvas, { quiet = false, level = null } = {}) {
   function frame(S, dt) {
     if (gl.isContextLost()) return;
     S_ = S; keepUp(S.real || 0); fit(); aim(S, dt);
-    const look = TIERS[tier()], post = look.post && P.bright && P.soft && P.final, q = S.play, p = q?.p || [0, -GOAL.spot, BALL], fly = q && q.t > 0;
+    const look = S.view === 'cover' ? TIERS[Math.min(tier(), 2)] : TIERS[tier()], post = look.post && P.bright && P.soft && P.final, q = S.play, p = q?.p || [0, -GOAL.spot, BALL], fly = q && q.t > 0;
     if (fly) roll(q.v, q.free ? 0 : q.shot.c || 0, dt);
     ballM.set([spun[0], spun[1], spun[2], 0, spun[3], spun[4], spun[5], 0, spun[6], spun[7], spun[8], 0, p[0], p[1], p[2], 1]);
     skeleton(S.poses.kicker, bonesK); skeleton(S.poses.guard, bonesG);

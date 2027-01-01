@@ -100,7 +100,11 @@ function startLocal() {
   start('local', names);
 }
 function start(mode, names = ['', ''], seed = Math.floor(Math.random() * 2 ** 31)) { store.clear(); open(E.newMatch({ mode, names, seed })); }
-function open(match, { sides: was = [], spent: time = 0 } = {}) {
+/** Tapped while the stadium is still being built: it begins as soon as it stands. */
+let pending = null, standing, ready = new Promise(ok => { standing = ok; });
+function open(match, more = {}) {
+  if (!scene) { pending = () => open(match, more); if (!$('#building')) $('#modes').after(el('p', { class: 'notice', id: 'building', role: 'status' }, T.building)); return; }
+  const { sides: was = [], spent: time = 0 } = more;
   clearTimers();
   M = match; sides = was; spent = time; paused = false;
   trackStart({ game: GAME_ID, mode: M.mode, players: M.mode === 'local' ? 2 : 1, ...(M.mode === 'local' ? { nombres: M.names } : {}) }); // usage signal (C-7, D-210); arms the back guard (D-628)
@@ -379,6 +383,11 @@ function duelResult(x, y) {
 }
 
 /* ---------------- Start ---------------- */
+/** The cover first, whole and answering to the finger: building the stadium takes the phone's whole attention for a moment (seconds, on a slow one). */
+async function coverDone() {
+  for (let i = 0; i < 30 && !$('#screen-intro footer, #screen-intro .site-footer'); i++) await new Promise(ok => setTimeout(ok, 50));
+  await new Promise(ok => requestAnimationFrame(() => setTimeout(ok, 30)));
+}
 /**
  * Builds the stadium: up to three times, since a phone that has just lost its graphics gives them back a moment later (each
  * time on a new canvas: a lost one stays lost). Returns why it could not, in the driver's words.
@@ -398,6 +407,7 @@ function told(why) {
   setTimeout(() => { throw new Error(`penalties 3D · ${why.slice(0, 160)} · ${name.slice(0, 60)}`); });
 }
 function noStadium(why) {
+  $('#building')?.remove();
   $('#demo').hidden = true;
   $('#modes').replaceChildren(el('p', { class: 'notice notice--bad', id: 'no-3d' }, T.no3d), el('button', { class: 'btn btn--yellow', id: 'btn-retry', onClick: () => { SFX.tap(); location.reload(); } }, T.retry));
   told(why); $('#why-3d').open = true;
@@ -414,6 +424,7 @@ async function init() {
   $('#btn-start').addEventListener('click', () => { SFX.tap(); startLocal(); });
   // The boards are painted with the site's own letters: they must be here first
   await Promise.race([document.fonts?.load('40px Bangers'), new Promise(ok => setTimeout(ok, 1200))]).catch(() => {});
+  await coverDone();
   const why = await raise();
   if (!scene) { noStadium(why); return; }
   if (scene.notes.length) told(scene.notes.join(' · '));
@@ -422,13 +433,15 @@ async function init() {
   backGuard().restartWith(() => start(M.mode, M.names));
   backGuard().askWith(async q => { const was = paused; paused = true; try { return await askLeave(q); } finally { paused = was; } });
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; }).observe($('#demo'));
-  demoKick();
-  if (QUIET) { K.phase = 'still'; K.t = -0.02; }
+  $('#building')?.remove();
+  if (pending) pending(); else { demoKick(); if (QUIET) { K.phase = 'still'; K.t = -0.02; } }
+  pending = null; standing();
   requestAnimationFrame(ms => { last = ms; tick(ms); });
 }
 
 // The hook for the end-to-end tests (C-14): the match, the kick in play, and time that runs as fast as asked
 window.__penalties = {
+  ready,
   match: () => M, kick: () => K, scene: () => scene, start, shoot: s => { K.pts = []; if (K.phase === 'wait') { K.phase = 'draw'; K.t = -0.4; } shoot(s); },
   dive: to => { K.want = to; return F.dive(K.guard, to); },
   run: (s = 1, until = () => false) => { for (let i = 0; i < s * 60 && K && !until(K); i++) advance(1 / 60); },
