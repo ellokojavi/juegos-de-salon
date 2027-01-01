@@ -178,7 +178,7 @@ const TYF_RESULT = [
 ];
 
 export const PATHS = {
-  // Matiz (lab): its cover over a palette that keeps marbling, the bowl, a daily colour's sheet and both results
+  // Matiz (out of the lab, launched by flags/hue): its cover over a palette that keeps marbling, the bowl, a daily colour's sheet and both results
   'hue': { intro: [], play: [`window.__hue.startDaily(); 1`, `1`], sheet: [`window.__hue.sheet(); 1`, `1`], 'result-daily': [`window.__hue.result('daily'); 1`, `1`], 'result-practice': [`window.__hue.result('practice'); 1`, `1`] },
   // Faroles (lab): its cover under a chandelier that solves itself, a new way's card, the mixed one, the great one, the duel and both results
   'lanterns': { intro: [], card: [`window.__lanterns.startNight(77); window.__lanterns.openStage(3); 1`, `1`], mixed: [`window.__lanterns.startNight(77); window.__lanterns.openStage(5); 1`, `document.getElementById('btn-card')?.click(); 1`, `1`], great: [`window.__lanterns.startNight(77); window.__lanterns.openStage(7); 1`, `1`, `1`], duel: [`window.__lanterns.startDuel('local'); 1`, `1`], result: [`window.__lanterns.result(); 1`, `1`], 'result-duel': [`window.__lanterns.startDuel('local'); window.__lanterns.finishDuel(0); 1`, `1`] },
@@ -893,6 +893,7 @@ for (const g of ['ahorcado', 'batalla-naval', 'toque-y-fama']) {
  * Remove an entry once its screen renders the same in two runs on GitHub's runner.
  */
 export const VISUAL_SKIP = {
+  hue: 'its cover is a palette of the game\'s own paint that marbles at random in real time, and the page reads the live flags/hue value (launch by flag, like Doblete); tools/e2e/hue/game.mjs and landing-fold check the cover instead',
   'double-up': 'its cover is a small board playing itself in real time, and the page reads the live flags/double-up value (launch by flag, like Fotón); tools/e2e/double-up/game.mjs and landing-fold check the cover instead',
   photon: 'its cover is a demo board solving itself in real time (the hand drags the mirrors, the light runs), and the page reads the live flags/photon value (launch by flag, like Derrape); tools/e2e/photon/game.mjs and landing-fold check the cover instead',
   drift: 'its cover turns the 🛞 and shows the car in 3D in real time, and the page reads the live flags/drift value (launch by flag, like Sudoku); tools/e2e/drift/game.mjs and landing-fold check the cover instead',

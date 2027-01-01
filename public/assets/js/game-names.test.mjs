@@ -16,6 +16,7 @@ const SAME_NAME = {
   stick: { en: 'a Japanese word, the same everywhere', pt: 'a Japanese word, the same everywhere' },
   stack: { en: 'a proper name (the tower)', pt: 'a proper name (the tower)' },
   croc: { en: 'a frog\'s croak, the same sound in every language', pt: 'a frog\'s croak, the same sound in every language' },
+  hue: { pt: 'the same word in Portuguese' },
   sudoku: { en: 'the puzzle\'s own name, the same everywhere', pt: 'the puzzle\'s own name, the same everywhere' },
   memory: { en: 'the game\'s own name, the owner\'s pick (what this game is called in Chile)', pt: 'the game\'s own name, the owner\'s pick (what this game is called in Chile)' },
   dominorama: { en: 'a made-up name, the same everywhere', pt: 'a made-up name, the same everywhere' },

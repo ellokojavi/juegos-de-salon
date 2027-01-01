@@ -60,7 +60,7 @@ Precedents: Sudoku `3f60e2d8`, ¡Al toque! `54324382`, Dominorama `ba085a29`, Me
   - [ ] README section, screenshots and og cards (the `readme-and-cards` skill). The README says "ready to launch".
   - [ ] Changelog entry.
 - [ ] **What every game played alone has**, the same as the house's covers (Sudoku, Croc!, Memorice), each checked by `launch-check.mjs --screens`:
-  - [ ] the cover's start button is «<icon> Empezar» / «Start» / «Começar», never a word of its own;
+  - [ ] the cover's start button is «<icon> Empezar» / «Start» / «Começar», never a word of its own (a game with modes starts from its list of modes instead, C-22);
   - [ ] under Instrucciones and Entrar, **its ranking** (`bloqueRanking`), naming the level when it has levels («Ranking de Sudoku · 🟢 Fácil») and following its lever;
   - [ ] the result's table names the same level;
   - [ ] the icon view's sheet (the home page the lab holds) shows that table.

@@ -8,7 +8,7 @@ export const GAME_ID = 'hue';
 
 const ES = {
   ui: {
-    docTitle: 'Matiz 🎨 · Juegos de Salón', gameChip: '🎨 Matiz', menu: '‹ Laboratorio',
+    gameChip: '🎨 Matiz', menu: '‹ Menú',
     title: 'Matiz', lead: 'Mezcla pintura de verdad hasta calcar el color.',
     creditBefore: 'Inspirado en ', creditAfter: ', de Spencer Hollister y Alison Steinmetz.',
     howTitle: '🎨 Cómo se juega',
@@ -22,7 +22,7 @@ const ES = {
     paintAria: '{paint}: mantén apretado para verter, toca para una gota', drop1: '1 gota', dropN: '{n} gotas',
     mix: 'Mezclar', bin: 'Vaciar el bol', full: '¡Bol lleno!', fullHint: 'Mezcla o vacíalo',
     spot: '¡Calcado!', spotHint: 'Idéntico a simple vista', streakToast: '¡Racha de {n}!', streakToastHint: 'Sigue así',
-    mixedAs: 'Tu mezcla quedó', identical: 'Idéntica a simple vista', compassAria: 'Brújula del color: tu mezcla frente al objetivo', lightness: 'Claridad',
+    mixedAs: 'Tu mezcla quedó', identical: 'Idéntica a simple vista', almost: 'Casi idéntica', compassAria: 'Brújula del color: tu mezcla frente al objetivo', lightness: 'Claridad',
     running: 'Llevas {run} de 300', left1: 'Queda 1 color', leftN: 'Quedan {n} colores', next: 'Siguiente color',
     dailyTitle: 'Color del día #{n}', days1: '🔥 1 día seguido', daysN: '🔥 {n} días seguidos', practiceBtn: '🎨 Practicar',
     byColor: 'Color por color', recipeRow: 'Receta', yourRow: 'Tu mezcla', recipeOf: '{paint} {t}% · tú {y}%',
@@ -78,7 +78,7 @@ const ES = {
 
 const EN = {
   ui: {
-    docTitle: 'Hue 🎨 · Parlor Games', gameChip: '🎨 Hue', menu: '‹ Lab',
+    gameChip: '🎨 Hue', menu: '‹ Menu',
     title: 'Hue', lead: 'Mix real paint until you match the color.',
     creditBefore: 'Inspired by ', creditAfter: ', by Spencer Hollister and Alison Steinmetz.',
     howTitle: '🎨 How to play',
@@ -92,7 +92,7 @@ const EN = {
     paintAria: '{paint}: hold to pour, tap for one drop', drop1: '1 drop', dropN: '{n} drops',
     mix: 'Mix', bin: 'Empty the bowl', full: 'Bowl full!', fullHint: 'Mix it or empty it',
     spot: 'Spot on!', spotHint: 'The same to the eye', streakToast: 'Streak of {n}!', streakToastHint: 'Keep it up',
-    mixedAs: 'Your mix is', identical: 'The same to the eye', compassAria: 'Color compass: your mix against the target', lightness: 'Lightness',
+    mixedAs: 'Your mix is', identical: 'The same to the eye', almost: 'Almost the same', compassAria: 'Color compass: your mix against the target', lightness: 'Lightness',
     running: '{run} of 300 so far', left1: '1 color left', leftN: '{n} colors left', next: 'Next color',
     dailyTitle: 'Daily color #{n}', days1: '🔥 1 day in a row', daysN: '🔥 {n} days in a row', practiceBtn: '🎨 Practice',
     byColor: 'Color by color', recipeRow: 'Recipe', yourRow: 'Your mix', recipeOf: '{paint} {t}% · you {y}%',
@@ -148,7 +148,7 @@ const EN = {
 
 const PT = {
   ui: {
-    docTitle: 'Matiz 🎨 · Jogos de Salão', gameChip: '🎨 Matiz', menu: '‹ Laboratório',
+    gameChip: '🎨 Matiz', menu: '‹ Menu',
     title: 'Matiz', lead: 'Misture tinta de verdade até acertar a cor.',
     creditBefore: 'Inspirado em ', creditAfter: ', de Spencer Hollister e Alison Steinmetz.',
     howTitle: '🎨 Como se joga',
@@ -162,7 +162,7 @@ const PT = {
     paintAria: '{paint}: segure para despejar, toque para uma gota', drop1: '1 gota', dropN: '{n} gotas',
     mix: 'Misturar', bin: 'Esvaziar a tigela', full: 'Tigela cheia!', fullHint: 'Misture ou esvazie',
     spot: 'Na mosca!', spotHint: 'Idêntica a olho nu', streakToast: 'Sequência de {n}!', streakToastHint: 'Continue assim',
-    mixedAs: 'Sua mistura ficou', identical: 'Idêntica a olho nu', compassAria: 'Bússola da cor: sua mistura diante do alvo', lightness: 'Claridade',
+    mixedAs: 'Sua mistura ficou', identical: 'Idêntica a olho nu', almost: 'Quase idêntica', compassAria: 'Bússola da cor: sua mistura diante do alvo', lightness: 'Claridade',
     running: 'Você tem {run} de 300', left1: 'Falta 1 cor', leftN: 'Faltam {n} cores', next: 'Próxima cor',
     dailyTitle: 'Cor do dia #{n}', days1: '🔥 1 dia seguido', daysN: '🔥 {n} dias seguidos', practiceBtn: '🎨 Praticar',
     byColor: 'Cor por cor', recipeRow: 'Receita', yourRow: 'Sua mistura', recipeOf: '{paint} {t}% · você {y}%',

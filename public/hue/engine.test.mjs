@@ -1,4 +1,4 @@
-// node public/labs/hue/engine.test.mjs: Matiz's rules (C-12): paint mixes as paint, the score, the daily colours,
+// node public/hue/engine.test.mjs: Matiz's rules (C-12): paint mixes as paint, the score, the daily colours,
 // the names in three languages, and hints that say a paint and an amount in words, never a number, and help when followed.
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
@@ -10,6 +10,10 @@ assert.equal(famOf([0, 1, 1, 0, 0]), 'teal', 'blue and yellow lean to a blue-gre
 assert.equal(famOf([0, 2, 1, 0, 0]), 'green', 'more yellow is green');
 assert.equal(famOf([1, 0, 1, 0, 0]), 'violet', 'red and blue are violet');
 assert.equal(famOf([1, 1, 0, 0, 0]), 'orange', 'red and yellow are orange');
+// An orange is named as one, never «Limón» (the boundary with yellow sat at 55°, in the middle of the oranges, until 2027-01-01)
+assert.equal(famOf([0.09, 0.35, 0, 0.56, 0]), 'peach', 'a light orange (#f89358) is no yellow'); assert.equal(E.SQUARE.peach, '🟧');
+assert.equal(famOf([0.2, 1, 0, 0, 0]), 'orange', 'a strong one neither'); assert.equal(famOf([0.2, 1, 0, 0, 0.25]), 'brown', 'with black it is a brown');
+assert.equal(famOf([0, 1, 0, 0.3, 0]), 'yellow', 'and a yellow still is');
 assert.ok(E.labOf([0, 0, 0, 1, 0.05])[0] < 70, 'one drop of black in a unit of white is already a grey');
 assert.ok(E.labOf([0, 0, 0, 1, 0])[0] > 95, 'white is white');
 assert.deepEqual(E.mix([0, 2, 1, 0, 0]), E.mix([0, 4, 2, 0, 0]), 'only the proportion matters');
@@ -19,6 +23,9 @@ assert.equal(E.score(0.5), 100); assert.equal(E.score(1), 100); assert.equal(E.s
 for (let d = 1.5; d < 40; d += 0.5) assert.ok(E.score(d) <= E.score(d - 0.5), `score falls at ΔE ${d}`);
 assert.ok(E.score(80) >= 1 && E.score(1.01) <= 99, '1 to 99 between');
 assert.equal(E.tierOf(100), 5); assert.equal(E.tierOf(95), 4); assert.equal(E.tierOf(85), 3); assert.equal(E.tierOf(40), 0);
+
+// Names may be reworded; the colours dealt for a seed may not (a day, a cup and a duel give everyone the same)
+assert.deepEqual(E.dailyTargets('2026-12-30').map(t => t.hex), ['#6e565e', '#3e8e7d', '#fdf06a']);
 
 // The daily colours: the same on every phone for a day, three different ones, each from a real recipe; a new set tomorrow
 const d1 = E.dailyTargets('2026-12-30'), d2 = E.dailyTargets('2026-12-30'), d3 = E.dailyTargets('2026-12-31');

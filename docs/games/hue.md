@@ -1,4 +1,4 @@
-# 🎨 Matiz (Hue · Matiz) (lab, in Juegos en prueba)
+# 🎨 Matiz (Hue · Matiz) (ready to launch, not launched)
 
 Mix real paint until you match a colour: five paints poured into a bowl, a stir, and a score from 1 to 100 by how
 close the eye finds it. **Inspired by [PaintSwirl](https://paintswirl.com/), by Spencer Hollister and Alison
@@ -9,15 +9,39 @@ curve and its hints are ours.
 
 ## Resumen
 
-- **Where:** `/labs/hue/`, behind the lab's door (D-281, D-395), `noindex`, its card first in /labs/'s 🎲 Juegos en
-  prueba. Not in `games.js` while it is in the lab (only its name, for `game-names.test.mjs`). Id `hue` in the usage
-  signal, the rankings and `localStorage`: `juegos-de-salon:hue:session` (the colour in play) and
-  `juegos-de-salon:hue:record-solo` (each day's three colours, practice's streak, the streak of days). Its facts are
-  in `game.json`.
+- **Where:** `/hue/`, out of the lab since 2027-01-01 (D-517's way): the page sends a visitor home until flags/hue is on for
+  them; `/labs/hue/` is a bridge. Its /labs/ card says it is ready to launch, carries the 🚀 switch and moves to La Bodega
+  with the flag. Id `hue` in the usage signal, the rankings and `localStorage`: `juegos-de-salon:hue:session` (the colour in
+  play) and `juegos-de-salon:hue:record-solo` (the last month's daily colours, practice's streak, the streak of days). Its
+  facts are in `game.json`.
 - **For whom:** one player. In es, en and pt. Born 2026-12-30.
 - **Two modes, both played alone** (the owner, 2026-12-29: «make the modes simpler, e.g. the daily colour and
   practice»): **Color del día** and **Práctica**. The stages, stars, points and retouching of the first prototype
   were dropped then.
+
+## The launch
+
+- **One switch**: flags/hue to *all* (🚀 on its /labs/ card, or the `launch` workflow at an hour, with the splash) opens it
+  everywhere at once: the home page with ✨ Nuevo (ten days), the search and the filters, the first-visit welcome,
+  «Otro juego», Rankings, La Copa's 🎲 and list, and Duels. Uno al día takes it by date, never by flag.
+- **Dates** (`game.json`): `nuevoDesde` and `unoAlDia.desde` are 2027-01-20, so a launch up to that day needs no date moved.
+  Uno al día deals it for the first time on **2027-02-04**, launched or not: if the launch slips past the 20th, move both first.
+- **The splash** is not in `CAMPAIGNS` yet: the owner reviews it as an artifact first (2027-01-01).
+- **The lab's scores** are in `hue_daily`, the table that launches, and the days count from 2026-12-30 (Color del día #1).
+
+## La Copa, Uno al día and Duels
+
+`copa: { pozo: 24 }`, `unoAlDia: { orden: 29 }` and `duel: true`, the way Doblete does it: `public/cup/games/hue/` frames the
+game's own page full screen as `/hue/?cup=<seed>` (`game.js` `CUP`): three colours from the seed, the same for everyone in it,
+**one mix each**, at once, with no cover, no streak chip, nothing kept on this phone and nothing sent to the boards. As the
+paint lands and at each mix the page hands its state to the cup (`{ game }`), so a cup day and Uno al día go on after a
+reload; at the end it posts `{ done, scores, card }` and the cup shows its result.
+
+- **The score is 0 to 100**: the average of the three mixes. **A tie** goes to whoever made more points in all (out of 300).
+- **A mix counts from the tap on Mezclar** (`commit` in `game.js`), here and in Color del día: a page closed while it stirs
+  would otherwise show how it came out and give it back.
+- **Its own Color del día and Uno al día's are different colours**, as for every game with a daily of its own (whoever played
+  one would know the other's recipe). Uno al día's play touches neither `hue_daily` nor the streak of days.
 
 ## Reglas
 
@@ -40,6 +64,8 @@ curve and its hints are ours.
 - **The targets** are made from a real recipe of the five paints (never one straight from the tube: two paints of at
   least 8 % each), so a perfect mix exists; a day's three are the farthest apart of 40 candidates each. The day's are
   seeded by the phone's local date (`daily:YYYY-MM-DD`), the same on every phone; a practice colour by its own seed.
+- **The names** come from the colour's family (`family`): an orange sits at 50 to 70° of Lab's hue, and a muddy one there is a
+  brown; yellow starts at 70° (until 2027-01-01 it started at 55° and a light orange was «Limón de neón», 🟨).
 - **What a mix says** (`engine.js` `judge`): the score and its verdict (Sigue probando … ¡Calcado!), the colour
   compass (the mix and the target on the a*b* plane, an arrow from one to the other) with a lightness bar, up to two
   tags (lighter, darker, more or less vivid, which way it leans) and **one hint in words, never a number** (the
@@ -75,34 +101,33 @@ paint, lifts out and drips, the mix flies out of the bowl to its swatch → the 
 - **The day's result** (C-22): the hero (the three colours, each target over the mix, in the icon's place; «Color del
   día #n»; the total /300 big; the streak of days), the save, «🎨 Practicar» (yellow) and the share of the result
   (`botonResultadoSolo`, with the three squares and scores as its card and the picture), «Cambiar modo» and the exit
-  to the lab (`salidasFin('lab')`), «Color por color» folded (each colour's name, score, hint and recipe), the ranking.
+  to the menu (`salidasFin('suelto')`), «Color por color» folded (each colour's name, score, hint and recipe), the ranking.
 - **A practice result**: the hero (the target over the mix, the verdict, the score /100, the streak line), the
   compass, tags and hint, «Otro color» (yellow), «Reintentar», the share, «Cambiar modo», the exit, the recipe folded,
   the ranking of the daily colour (its hint says so), the feedback link.
 
 ## Protocolo de mensajes
 
-None: one phone, no room. The colour in play is saved as the paint lands (throttled to 400 ms) and on leaving the
+None: one phone, no room (framed by La Copa it talks to the page around it, «La Copa, Uno al día and Duels»). The colour in play is saved as the paint lands (throttled to 400 ms) and on leaving the
 tab (`createSessionStore`, C-6): a reload offers to continue and puts the same paint back in the bowl, each paint as a
-blob under its dropper. A daily colour, once mixed, is in `record-solo` and cannot be mixed again.
+blob under its dropper; closed on a colour's sheet, the next colour opens with an empty bowl. A daily colour, once mixed, is in `record-solo` and cannot be mixed again.
 
 ## Archivos
 
-- `public/labs/hue/game.json`: the manifest (#1249); `rules.js`: the texts (LOCALES, the colour names with their
+- `public/hue/game.json`: the manifest (#1249); `rules.js`: the texts (LOCALES, the colour names with their
   gender in es and pt, the tags and hints) and `colorName`, `tagText`, `hintText`; `engine.js`: the pure rules (the
   paint, the colour science, the score, the targets, the hints, the day); `engine.test.mjs`; `scene.js`: the drawing
   on canvas (the paint as a height field of five pigments that spreads like thick paint, marbles when stirred and
   blends to the exact mix; the bowl, the machine of droppers and its queue of presses, streams, drops, paddle; the cover's palette); `game.js`: the screens,
   the sound, the memory; `style.css`: only its own, on the tokens.
 - `tools/e2e/hue/game.mjs`: plays it with a real finger (a hold, a tap of one drop, a double tap on Mezclar, a reload
-  mid-pour, both results measured with `checkResult`, the retry and the recipe); `languages.mjs`: its five screens of
-  `paths.mjs` in every language; `node tools/e2e/conformance.mjs labs/hue` checks the canons.
+  mid-pour, both results measured with `checkResult`, the retry and the recipe); `cup.mjs`: La Copa's screen, Uno al día and Duels; `languages.mjs`: its five screens of
+  `paths.mjs` in every language; `node tools/e2e/conformance.mjs hue` checks the canons.
 - The hook `window.__hue`: `state`, `bowl`, `memory`, `pour(paint, volume)`, `pourRecipe(paint, factor)`, `mix`,
   `startDaily`, `startPractice`, `toIntro`, and `sheet()` / `result('daily' | 'practice')` for the screens of
   `paths.mjs`.
 
 ## Excepciones a los cánones
 
-None. The cover's palette marbles with `Math.random` in real time, but under reduced motion it is one still frame
-from fixed seeds, so the visual check (stopped clock, reduced motion) draws it the same every run and needs no
-`VISUAL_SKIP`; `tools/e2e/hue/game.mjs` checks that it marbles.
+None. Its cover is in `VISUAL_SKIP` (`tools/e2e/paths.mjs`), like every game launched by a flag: the palette marbles at random
+and the page reads the live flag; `tools/e2e/hue/game.mjs` checks that it marbles and `landing-fold.mjs` its anatomy.

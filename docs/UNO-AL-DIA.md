@@ -49,7 +49,8 @@ el contenido del día:
 | 🎲 Dudo | 🤖 Contra el celular | Los dados de cada ronda | Ganar vale 60, y cada dado que te queda suma; perder suma por las rondas que aguantaste |
 | 📝 Generala (from 2026-10-23, D-247, D-405) | 🧍 Jugar solo | Los dados de cada tiro: quien guarda lo mismo recibe lo mismo | Un tercio del total, hasta 100 |
 | 🛞 Derrape (from 2026-12-06) | 🧍 Jugar solo | One race on a course drawn at random from the day's seed: everyone races the same one, full screen, no restart | The score 0 to 100 against the course's medals; the time breaks ties |
-| 🔢 Doblete (from 2027-01-20, first dealt 2027-01-21) | 🧍 Jugar solo | One board for everyone, drawn from the day's seed: 60 moves and more at each checkpoint, on La Copa's generic page (`/cup/suelto/?double-up&today`) | The score 0 to 100 from the points, `12 × (log2(points) − 6.1)` |
+| 🔢 Doblete (from 2027-01-20, first dealt 2027-01-28) | 🧍 Jugar solo | One board for everyone, drawn from the day's seed: 60 moves and more at each checkpoint, on La Copa's generic page (`/cup/suelto/?double-up&today`) | The score 0 to 100 from the points, `12 × (log2(points) − 6.1)` |
+| 🎨 Matiz (from 2027-01-20, first dealt 2027-02-04; ready to launch, not launched) | 🧍 Jugar solo | Three colours for everyone, drawn from the day's seed, one mix each, on La Copa's generic page (`/cup/suelto/?hue&today`); never those of the game's own Color del día | The average of the three mixes, 0 to 100; the points together break ties |
 
 - **Cuarto Rey no entra:** es un juego de mesa para 4 a 6 personas y no tiene modo para uno (su
   documento lo explica), and since D-420 it is in the lab's La Bodega, off the home page. **Julepe** tampoco, porque hoy no se ofrece en la portada; si vuelve,

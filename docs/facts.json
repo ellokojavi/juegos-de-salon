@@ -131,6 +131,10 @@
         "public/cup/games/flap/style.css",
         "public/cup/games/flap/texts.js",
         "public/cup/games/flap/ui.js",
+        "public/cup/games/hue/engine.js",
+        "public/cup/games/hue/style.css",
+        "public/cup/games/hue/texts.js",
+        "public/cup/games/hue/ui.js",
         "public/cup/games/index.js",
         "public/cup/games/mazos.js",
         "public/cup/games/memory/engine.js",
@@ -929,6 +933,53 @@
         "public/double-up/rules.js",
         "public/double-up/style.css"
       ]
+    },
+    {
+      "id": "hue",
+      "emoji": "🎨",
+      "name": {
+        "es": "Matiz",
+        "en": "Hue",
+        "pt": "Matiz"
+      },
+      "players": "1",
+      "duration": "3–5",
+      "available": true,
+      "labs": false,
+      "status": null,
+      "modes": [
+        {
+          "key": "modeDaily",
+          "es": "Color del día",
+          "en": "Daily color"
+        },
+        {
+          "key": "modeDailyDone",
+          "es": "Ver el de hoy",
+          "en": "See today's"
+        },
+        {
+          "key": "modePractice",
+          "es": "Práctica",
+          "en": "Practice"
+        }
+      ],
+      "variants": [],
+      "screens": [
+        "intro",
+        "play",
+        "result"
+      ],
+      "chat": false,
+      "files": [
+        "public/hue/engine.js",
+        "public/hue/game.js",
+        "public/hue/game.json",
+        "public/hue/index.html",
+        "public/hue/rules.js",
+        "public/hue/scene.js",
+        "public/hue/style.css"
+      ]
     }
   ],
   "standalone": [
@@ -1463,12 +1514,12 @@
     "public/assets/js/manifests/drift.js",
     "public/assets/js/manifests/generala.js",
     "public/assets/js/manifests/hangman.js",
+    "public/assets/js/manifests/hue.js",
     "public/assets/js/manifests/labs/artifacts.js",
     "public/assets/js/manifests/labs/blackjack.js",
     "public/assets/js/manifests/labs/cosmic-marble.js",
     "public/assets/js/manifests/labs/cryptic.js",
     "public/assets/js/manifests/labs/fourth-king.js",
-    "public/assets/js/manifests/labs/hue.js",
     "public/assets/js/manifests/labs/julep.js",
     "public/assets/js/manifests/labs/lanterns.js",
     "public/assets/js/manifests/labs/snake.js",
@@ -1634,6 +1685,9 @@
     "public/cup/games/flap/scene.js",
     "public/cup/games/flap/texts.js",
     "public/cup/games/flap/ui.js",
+    "public/cup/games/hue/engine.js",
+    "public/cup/games/hue/texts.js",
+    "public/cup/games/hue/ui.js",
     "public/cup/games/index.js",
     "public/cup/games/mazos.js",
     "public/cup/games/memory/engine.js",
@@ -1776,6 +1830,10 @@
     "public/hangman/engine.js",
     "public/hangman/game.js",
     "public/hangman/rules.js",
+    "public/hue/engine.js",
+    "public/hue/game.js",
+    "public/hue/rules.js",
+    "public/hue/scene.js",
     "public/labs/artifacts/engine.js",
     "public/labs/artifacts/game.js",
     "public/labs/artifacts/levels.js",
@@ -1815,10 +1873,6 @@
     "public/labs/fourth-king/game.js",
     "public/labs/fourth-king/rules.js",
     "public/labs/home/experiments.js",
-    "public/labs/hue/engine.js",
-    "public/labs/hue/game.js",
-    "public/labs/hue/rules.js",
-    "public/labs/hue/scene.js",
     "public/labs/index-nav.js",
     "public/labs/julep/engine.js",
     "public/labs/julep/game.js",
@@ -2046,6 +2100,7 @@
     "public/cup/games/dominorama/fuzz.test.mjs",
     "public/cup/games/double-up/engine.test.mjs",
     "public/cup/games/flap/engine.test.mjs",
+    "public/cup/games/hue/engine.test.mjs",
     "public/cup/games/juegos.test.mjs",
     "public/cup/games/lazy.test.mjs",
     "public/cup/games/memory/engine.test.mjs",
@@ -2121,6 +2176,7 @@
     "public/hangman/fuzz.test.mjs",
     "public/hangman/replay.test.mjs",
     "public/home-preload.test.mjs",
+    "public/hue/engine.test.mjs",
     "public/labs/artifacts/engine.test.mjs",
     "public/labs/blackjack/engine.test.mjs",
     "public/labs/bodega.test.mjs",
@@ -2133,7 +2189,6 @@
     "public/labs/exploding-numbers/engine.test.mjs",
     "public/labs/flap/engine.test.mjs",
     "public/labs/fourth-king/engine.test.mjs",
-    "public/labs/hue/engine.test.mjs",
     "public/labs/index-nav.test.mjs",
     "public/labs/julep/engine.test.mjs",
     "public/labs/lanterns/engine.test.mjs",
@@ -2444,6 +2499,7 @@
     "home/weak-signal.mjs",
     "home/welcome.mjs",
     "home/word-in-words.mjs",
+    "hue/cup.mjs",
     "hue/game.mjs",
     "hue/languages.mjs",
     "in-a-flash/page.mjs",
@@ -2782,7 +2838,7 @@
     },
     {
       "path": "docs/games/hue.md",
-      "title": "🎨 Matiz (Hue · Matiz) (lab, in Juegos en prueba)"
+      "title": "🎨 Matiz (Hue · Matiz) (ready to launch, not launched)"
     },
     {
       "path": "docs/games/julep.md",
@@ -2990,6 +3046,7 @@
     "wobbles": 0,
     "drift": 4,
     "photon": 0,
-    "double-up": 0
+    "double-up": 0,
+    "hue": 0
   }
 }

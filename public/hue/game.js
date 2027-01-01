@@ -4,25 +4,34 @@
  * Two modes, both played alone: the daily colour (three colours, the same for everyone, one mix each; its total goes to
  * the ranking) and practice (endless colours; only the first try at each keeps the streak). A colour of the daily shows
  * its score, compass and hint on a sheet over the bowl; the third goes straight to the day's result (C-19). Each
- * practice colour ends on its own result. Every pour is saved to resume it (C-6). Lab only (D-395).
+ * practice colour ends on its own result. Every pour is saved to resume it (C-6). Launched by flags/hue (D-517's way);
+ * `?cup=<seed>` is the page La Copa, Uno al día and Duels frame (cup/games/hue/): three colours of that seed, told to the cup.
  */
-import { $, $$, el, vibrate, confetti } from '../../assets/js/ui.js';
-import { getLang, coverLangToggle, applyStatic, COMMON, SITIO } from '../../assets/js/i18n.js';
-import { SFX, soundToggle, initSound, isMuted } from '../../assets/js/sound.js';
-import { createSessionStore } from '../../assets/js/session.js';
-import { trackStart, trackVisit, trackFinish } from '../../assets/js/transport/stats.js';
-import { salidasFin, compactResult } from '../../assets/js/fin.js';
-import { coverWithDialogs } from '../../assets/js/cover-dialogs.js';
-import { bloqueTabla, avisoPartida } from '../../assets/js/ranking.js';
-import { ponerBuzon } from '../../assets/js/buzon.js';
-import { botonResultadoSolo, taglineLine } from '../../assets/js/compartir.js';
-import { createConfirm } from '../../assets/js/confirm-tap.js';
-import { backGuard } from '../../assets/js/back-guard.js';
+import { $, $$, el, vibrate, confetti } from '../assets/js/ui.js';
+import { getLang, coverLangToggle, applyStatic, COMMON, SITIO } from '../assets/js/i18n.js';
+import { SFX, soundToggle, initSound, isMuted } from '../assets/js/sound.js';
+import { createSessionStore } from '../assets/js/session.js';
+import { trackStart, trackVisit, trackFinish } from '../assets/js/transport/stats.js';
+import { salidasFin, compactResult } from '../assets/js/fin.js';
+import { coverWithDialogs } from '../assets/js/cover-dialogs.js';
+import { bloqueTabla, avisoPartida } from '../assets/js/ranking.js';
+import { ponerBuzon } from '../assets/js/buzon.js';
+import { botonResultadoSolo, taglineLine } from '../assets/js/compartir.js';
+import { createConfirm } from '../assets/js/confirm-tap.js';
+import { backGuard } from '../assets/js/back-guard.js';
+import { flag } from '../assets/js/flags.js';
+import { pageTitle } from '../assets/js/page-titles.js';
 import { GAME_ID, LOCALES, colorName, tagText, hintText } from './rules.js';
 import * as E from './engine.js';
 import { createBowl, createPalette } from './scene.js';
 // Its game.json as a module (node tools/generators/manifests.mjs): the facts are read from there
-import manifest from '../../assets/js/manifests/labs/hue.js';
+import manifest from '../assets/js/manifests/hue.js';
+
+/** Framed by La Copa, Uno al día or a duel: the seed of its three colours, the same for everyone in it, or null on the game's own page. */
+const CUP = (c => (/^\d{1,10}$/.test(c || '') ? c : null))(new URLSearchParams(location.search).get('cup'));
+// Out of the lab, launched by its flag (lab: #seccion-hue): until it is on for this visitor the page sends them home (inside
+// a cup it always opens: they chose it for everyone alike)
+if (!CUP) flag('hue').then(on => { if (!on) location.replace(new URL('../', import.meta.url).href); }).catch(() => {});
 
 // Counts the visit on load, even if nobody plays (D-208)
 trackVisit();
@@ -40,7 +49,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // The daily colour's table: its total of 300, then who got there sooner
 const VARIANT = 'daily', TABLE = `${GAME_ID}_${VARIANT}`;
 const RANKING_TITLE = (C.rk?.titleOf || '{game}').replace('{game}', T.title);
-const URL_GAME = `${SITIO}labs/hue/`;
+const URL_GAME = `${SITIO}hue/`;
 // The game Matiz is inspired by: its daily colours, its paint and its scoring by how the eye sees a difference (C-22's credit)
 const PAINTSWIRL = 'https://paintswirl.com/';
 const DPR = Math.min(2, devicePixelRatio || 1);
@@ -48,16 +57,19 @@ const DPR = Math.min(2, devicePixelRatio || 1);
 /** What this phone remembers: each day's colours, practice's streak, the streak of days, how many practised. */
 const memory = () => { try { return JSON.parse(localStorage.getItem(RECORD_KEY) || '{}') || {}; } catch (_) { return {}; } };
 const remember = more => { try { localStorage.setItem(RECORD_KEY, JSON.stringify({ ...memory(), ...more })); } catch (_) { /* no storage: it plays on */ } };
-const today = () => (memory().days?.[E.dayKey()]) || { rounds: [] };
+const day = key => memory().days?.[key] || { rounds: [] };
+const today = () => day(E.dayKey());
+/** The mixes already made of the three colours in play: the cup's (kept by it), or the day's (kept here). */
+const made = () => (CUP ? G.rounds : day(G.key).rounds);
 const streak = () => memory().streak || { cur: 0, best: 0 };
 const dayRun = () => memory().run || { cur: 0, best: 0, last: null };
 const halfway = () => { const g = store.load(); return g && !g.done && g.mode ? g : null; };
 
 /**
- * The game in play. `mode`: daily | practice. `targets`: the day's three, or the practice colour. `idx`: which one.
+ * The game in play. `mode`: daily | practice | cup (framed; `rounds`, its mixes so far). `targets`: the day's three, or the practice colour. `idx`: which one.
  * `amounts`: what is in the tin. `attempt`: 0 the first try at a practice colour. `phase`: pour | stir | reveal | sheet | over.
  */
-const G = { mode: null, key: null, seed: null, targets: [], idx: 0, amounts: [0, 0, 0, 0, 0], attempt: 0, phase: 'idle', added: false, t0: 0 };
+const G = { mode: null, key: null, seed: null, targets: [], idx: 0, amounts: [0, 0, 0, 0, 0], attempt: 0, phase: 'idle', added: false, t0: 0, rounds: [] };
 const target = () => G.targets[G.idx];
 let bowl = null, palette = null;
 const playing = () => $('#screen-play').classList.contains('active');
@@ -168,9 +180,9 @@ function begin(mode) {
 }
 function startDaily() {
   const d = today();
-  G.mode = 'daily'; G.key = E.dayKey(); G.targets = E.dailyTargets(G.key); G.idx = d.rounds.length;
-  if (G.idx >= E.DAILY_COLORS) return dailyResult(false);
-  if (G.idx === 0) G.t0 = Date.now();
+  G.mode = 'daily'; G.key = E.dayKey(); G.targets = E.dailyTargets(G.key); G.idx = d.rounds.length; G.t0 = d.t0 || Date.now();
+  // The third mix counts once it is made, so a page closed while it stirs finds its result still to be saved
+  if (G.idx >= E.DAILY_COLORS) return dailyResult(dayRun().last !== G.key);
   begin('daily');
   openColor();
 }
@@ -185,13 +197,17 @@ function startPractice(retry = false) {
 function resume(saved) {
   G.mode = saved.mode; G.attempt = saved.attempt || 0; G.t0 = saved.t0 || Date.now();
   if (saved.mode === 'daily') {
-    G.key = saved.key; G.targets = E.dailyTargets(saved.key); G.idx = today().rounds.length;
+    G.key = saved.key; G.targets = E.dailyTargets(saved.key); G.idx = day(saved.key).rounds.length;
     if (saved.key !== E.dayKey() || G.idx >= E.DAILY_COLORS) { store.clear(); return startDaily(); }
   } else { G.seed = saved.seed; G.targets = E.targets(saved.seed, 1); G.idx = 0; }
   begin(saved.mode);
-  openColor({ amounts: saved.amounts, retry: G.attempt > 0 });
+  // Left on a colour's sheet, the saved paint is that colour's, already mixed: the next one starts empty
+  openColor({ amounts: saved.mode === 'daily' && saved.idx !== G.idx ? null : saved.amounts, retry: G.attempt > 0 });
 }
-const save = () => store.save({ mode: G.mode, key: G.key, seed: G.seed, idx: G.idx, attempt: G.attempt, amounts: G.amounts, t0: G.t0, done: false });
+/** A message to the cup that framed this page: `{ ready }` once it listens, `{ game }` as the paint lands and at each mix, `{ done, … }` at the end. */
+function toCup(m) { try { parent.postMessage({ hue: true, ...m }, location.origin); } catch (_) { /* not framed */ } }
+// Framed, the cup keeps the mix: this phone's own game left halfway is another one
+const save = () => CUP ? toCup({ game: { idx: G.idx, amounts: G.amounts, rounds: G.rounds } }) : store.save({ mode: G.mode, key: G.key, seed: G.seed, idx: G.idx, attempt: G.attempt, amounts: G.amounts, t0: G.t0, done: false });
 
 /* ---------------- Play ---------------- */
 function openColor({ amounts = null, retry = false } = {}) {
@@ -206,7 +222,7 @@ function openColor({ amounts = null, retry = false } = {}) {
   $('#t-name').textContent = colorName(lang, t.name);
   // Practice says, before the mix, what this colour needs for the streak: 85, to start one or to keep the one running
   const run = streak().cur, n = (memory().practised || 0) + 1;
-  $('#t-sub').textContent = G.mode === 'daily' ? fmt(T.subDaily, { n: G.idx + 1 }) : G.attempt ? T.subRetry : run ? fmt(T.subPracticeKeep, { n, s: run }) : fmt(T.subPracticeStart, { n });
+  $('#t-sub').textContent = G.mode !== 'practice' ? fmt(T.subDaily, { n: G.idx + 1 }) : G.attempt ? T.subRetry : run ? fmt(T.subPracticeKeep, { n, s: run }) : fmt(T.subPracticeStart, { n });
   $('#sheet').classList.remove('hu-open'); $('#sheet').inert = true;
   $('#controls').classList.remove('hu-off');
   renderStreak();
@@ -249,7 +265,7 @@ let dirty = false;
 function pourStart(pi) {
   if (G.phase !== 'pour') return;
   // pouring closes the streak's note: the machine is what matters now
-  if (!$('#streak-what').hidden) { $('#streak-what').hidden = true; $('#streak').setAttribute('aria-expanded', 'false'); }
+  if ($('#streak-what')?.hidden === false) { $('#streak-what').hidden = true; $('#streak').setAttribute('aria-expanded', 'false'); }
   if (G.amounts.reduce((a, c) => a + c, 0) + bowl.inFlight() >= E.CAP - 1e-6) { toast(T.full, T.fullHint); return; }
   if (bowl.startPour(pi)) { $(`.hu-pot[data-i="${pi}"]`)?.classList.add('hu-on'); vibrate(6); }
 }
@@ -277,17 +293,27 @@ async function doMix() {
   pourEnd(); G.phase = 'stir'; $('#controls').classList.add('hu-off'); $('#btn-mix').disabled = true;
   const t0 = performance.now(); while (bowl.busy() && performance.now() - t0 < 1500) await sleep(30);
   bowl.setLifted(true); vibrate(10);
+  const res = E.judge(G.amounts, target()), once = G.mode !== 'practice';
+  if (once) commit(res);
   await bowl.stir(G.amounts);
-  const res = E.judge(G.amounts, target());
   G.phase = 'reveal';
   await flyToSwatch(res);
-  if (G.mode === 'daily') {
-    const rounds = [...today().rounds, { s: res.s, hex: res.hex, amounts: res.amounts, hint: res.hint }];
-    const days = { ...(memory().days || {}) }; days[G.key] = { rounds }; remember({ days });
-    if (rounds.length >= E.DAILY_COLORS) return dailyResult(true);
-    G.phase = 'sheet'; save(); return dailySheet(res, rounds);
-  }
-  practiceResult(res);
+  if (!once) return practiceResult(res);
+  if (made().length >= E.DAILY_COLORS) return CUP ? cupResult() : dailyResult(true);
+  G.phase = 'sheet'; dailySheet(res, made());
+}
+/** One mix for each colour: it counts from the tap on Mezclar, or a reload while it stirs would show how it came out and give it back. */
+function commit(res) {
+  const rounds = [...made(), { s: res.s, hex: res.hex, amounts: res.amounts, hint: res.hint }];
+  if (CUP) G.rounds = rounds;
+  // Only the last month's days stay on the phone
+  else remember({ days: Object.fromEntries(Object.entries({ ...(memory().days || {}), [G.key]: { rounds, t0: G.t0 } }).sort(([a], [b]) => (a < b ? -1 : 1)).slice(-31)) });
+  save();
+}
+/** In La Copa, Uno al día or a duel the cup shows the result: the three scores and the colours' squares. */
+function cupResult() {
+  G.phase = 'over'; bowl?.endPour();
+  toCup({ done: true, scores: G.rounds.map(r => r.s), card: E.card(G.rounds, G.targets) });
 }
 /** The mixed colour lifts out of the bowl as a blob, stretches, flies, squashes onto its swatch and spreads over it. */
 async function flyToSwatch(res) {
@@ -308,7 +334,7 @@ async function flyToSwatch(res) {
 
 /* ---------------- What a mix says: the count up, the verdict, the compass, the tags and the hint ---------------- */
 function feedback(res, t) {
-  const tags = res.tags.length ? res.tags.map(x => tagText(lang, x)) : [T.identical];
+  const tags = res.tags.length ? res.tags.map(x => tagText(lang, x)) : [res.s === 100 ? T.identical : T.almost];   // no tag to give is not a perfect match: a 95 said «Idéntica» over «lo que falta es fino»
   const tip = el('div', { class: 'hu-tip' });
   tip.innerHTML = hintText(lang, res.hint); // the hint's own <b>, from rules.js
   return el('div', { class: 'hu-feedback' },
@@ -385,7 +411,7 @@ const growBars = root => requestAnimationFrame(() => requestAnimationFrame(() =>
 /** The day's result: the hero with the three colours and the total, the save, Practicar, share, the exits, each colour folded, the ranking. */
 function dailyResult(fresh) {
   G.phase = 'over'; store.clear(); bowl?.endPour();
-  const rounds = today().rounds, ts = E.dailyTargets(G.key || E.dayKey()), total = rounds.reduce((s, r) => s + r.s, 0), ms = Math.max(1, Date.now() - (G.t0 || Date.now()));
+  const rounds = day(G.key).rounds, ts = E.dailyTargets(G.key), total = rounds.reduce((s, r) => s + r.s, 0), ms = Math.max(1, Date.now() - (G.t0 || Date.now()));
   if (fresh) {
     // The streak of days: one more if yesterday was played too
     const r = dayRun(), k = G.key;
@@ -405,14 +431,14 @@ function dailyResult(fresh) {
     // The hero (C-22): the day's colours in the icon's place, the title, the total big and one line that adds
     el('div', { class: 'result-hero' },
       el('img', { class: 'hu-picture', id: 'day-picture', src: pic, alt: T.pictureAlt }),
-      el('div', { class: 'display display--md', id: 'result-title' }, fmt(T.dailyTitle, { n: E.dayNum(G.key || E.dayKey()) })),
+      el('div', { class: 'display display--md', id: 'result-title' }, fmt(T.dailyTitle, { n: E.dayNum(G.key) })),
       el('div', { class: 'score-big', id: 'result-score' }, String(total), el('small', {}, '/300')),
       el('p', { class: 'muted', id: 'result-how' }, days === 1 ? T.days1 : fmt(T.daysN, { n: days }))),
     fresh ? avisoPartida({ juego: GAME_ID, variante: VARIANT, s: total, ms, alAnotar: () => table.recargar(), alTocar: () => SFX.tap() }) : null,
     el('div', { class: 'stack', id: 'result-actions' },
       el('button', { class: 'btn btn--yellow', id: 'btn-again', onClick: () => { SFX.tap(); startPractice(); } }, T.practiceBtn),
-      botonResultadoSolo({ bajada: taglineLine(manifest.tagline, lang), C, emoji: manifest.emoji, juego: fmt(T.dailyTitle, { n: E.dayNum(G.key || E.dayKey()) }), puntaje: `${total}/300`, tiempo: '', tarjeta: E.card(rounds, ts), foto: pic, url: URL_GAME, alTocar: () => SFX.tap() })),
-    mode, salidasFin('lab', { lang, raiz: '../../' }),
+      botonResultadoSolo({ bajada: taglineLine(manifest.tagline, lang), C, emoji: manifest.emoji, juego: fmt(T.dailyTitle, { n: E.dayNum(G.key) }), puntaje: `${total}/300`, tiempo: '', tarjeta: E.card(rounds, ts), foto: pic, url: URL_GAME, alTocar: () => SFX.tap() })),
+    mode, salidasFin('suelto', { lang, raiz: '../' }),
     detail,
     // The game's ranking after the exits (C-22)
     table,
@@ -453,7 +479,7 @@ async function practiceResult(res) {
       el('button', { class: 'btn btn--yellow', id: 'btn-again', onClick: () => { SFX.tap(); startPractice(); } }, T.another),
       retry,
       botonResultadoSolo({ bajada: taglineLine(manifest.tagline, lang), C, emoji: manifest.emoji, juego: T.title, puntaje: `${res.s}/100`, tiempo: '', tarjeta: `${E.SQUARE[E.family(t.lab)]} ${colorName(lang, t.name)}`, foto: pic, url: URL_GAME, alTocar: () => SFX.tap() })),
-    mode, salidasFin('lab', { lang, raiz: '../../' }),
+    mode, salidasFin('suelto', { lang, raiz: '../' }),
     fold, table);
   ponerBuzon($('#screen-result'), { juego: GAME_ID });
   showScreen('screen-result');
@@ -516,6 +542,7 @@ function drawCompass(cv, res, t) {
 /* ---------------- The streak chip, notices, paint-splat confetti ---------------- */
 /** The chip says what it counts: days in the daily, a streak in practice; a tap explains it in a sentence. */
 function renderStreak() {
+  if (CUP) return;
   const daily = G.mode === 'daily', n = daily ? dayRun().cur : streak().cur, chip = $('#streak');
   chip.querySelector('.hu-chip-t').textContent = daily ? (n === 1 ? T.daysChip1 : fmt(T.daysChipN, { n })) : `${T.streakChip} ${n}`;
   chip.classList.toggle('hu-hot', n >= 3);
@@ -560,13 +587,15 @@ function fxFrame(dt) {
 }
 
 /* ---------------- The loop ---------------- */
-let last = performance.now(), saveT = 0;
+let last = performance.now(), saveT = 0, unsaved = false;
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000), t = now / 1000; last = now;
   if (playing() && bowl) {
     bowl.update(dt); bowl.draw(t);
     Snd.frame(dt, bowl.pourRate(), bowl.stirSpeed());
-    if (dirty) { dirty = false; updateCounts(); if (now - saveT > 400) { saveT = now; save(); } }
+    if (dirty) { dirty = false; unsaved = true; updateCounts(); }
+    // At most every 400 ms, and the last of a pour too: a cup hears nothing more once its page closes
+    if (unsaved && G.phase === 'pour' && now - saveT > 400) { unsaved = false; saveT = now; save(); }
     if (bowl.pouring() === null) $$('.hu-pot.hu-on').forEach(b => b.classList.remove('hu-on'));
   } else Snd.frame(dt, null, null);
   if ($('#screen-intro').classList.contains('active') && palette && !document.hidden) palette.frame(dt, t);
@@ -575,13 +604,29 @@ function frame(now) {
 }
 
 /* ---------------- Start ---------------- */
+/** Inside La Copa, Uno al día or a duel: no cover; the cup hands over the mix left halfway, or null to start on this seed's colours. */
+function framed() {
+  document.body.classList.add('hu-framed');
+  $('#streak').remove(); $('#streak-what').remove();   // it counts this phone's days and streak, neither in play here
+  addEventListener('message', ev => {
+    if (ev.origin !== location.origin || ev.source !== parent || !ev.data?.hue || !('play' in ev.data) || G.mode) return;
+    const g = ev.data.play;
+    G.mode = 'cup'; G.targets = E.targets(`cup:${CUP}`, E.DAILY_COLORS); G.rounds = g?.rounds || []; G.idx = G.rounds.length;
+    if (G.idx >= E.DAILY_COLORS) return cupResult();
+    openColor({ amounts: g && g.idx === G.idx ? g.amounts : null });
+  });
+  toCup({ ready: true });
+}
 function init() {
   document.documentElement.lang = lang;
-  document.title = T.docTitle;
+  document.title = pageTitle(manifest, lang);
   applyStatic(T);
+  initSound();
+  bindPlay();
+  requestAnimationFrame(frame);
+  if (CUP) return framed();
   $('#lang-slot').append(coverLangToggle());
   $('#sound-slot').append(soundToggle());
-  initSound();
   $('#how').replaceChildren(...L.como.map(step => el('li', {}, step)));
   $('#credit').replaceChildren(T.creditBefore, el('a', { href: PAINTSWIRL, target: '_blank', rel: 'noopener', id: 'link-paintswirl' }, 'PaintSwirl'), T.creditAfter);
   renderModes();
@@ -592,9 +637,12 @@ function init() {
   palette = createPalette($('#demo'), { quiet: QUIET });
   const fitDemo = () => palette.resize(); new ResizeObserver(fitDemo).observe($('#demo')); fitDemo();
   if (QUIET) palette.frame(0, 0);
+  $('#streak').addEventListener('click', explainStreak);
+}
+/** The play screen's controls, the same on the game's page and framed. */
+function bindPlay() {
   fx.cv = $('#fx'); fx.ctx = fx.cv.getContext('2d');
   $('#btn-bin').setAttribute('aria-label', T.bin); $('#board').setAttribute('aria-label', T.boardLabel);
-  $('#streak').addEventListener('click', explainStreak);
   $('#btn-mix').addEventListener('click', () => { SFX.tap(); Snd.unlock(); doMix(); });
   $('#btn-bin').addEventListener('click', binIt);
   // Keys 1–5 pour the paints, Enter mixes (a keyboard plays it too)
@@ -607,7 +655,6 @@ function init() {
   });
   addEventListener('keyup', e => { const k = parseInt(e.key, 10); if (held.has(k)) { held.delete(k); pourEnd(k - 1); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pourEnd(); if (playing()) save(); } });
-  requestAnimationFrame(frame);
 }
 
 // The hook for the end-to-end tests (C-14): the state, a pour without a finger, the bowl
