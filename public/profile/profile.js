@@ -14,7 +14,7 @@ import { withIcon } from '../assets/js/game-icon.js';
 import { getLang, langToggle, pickLang, COMMON } from '../assets/js/i18n.js';
 import { SFX, soundToggle } from '../assets/js/sound.js';
 import { ALL_GAMES, PLAYABLE_GAMES } from '../assets/js/games.js';
-import { bloqueJugador, bloqueRanking, mmss, conBandera } from '../assets/js/ranking.js';
+import { bloqueJugador, bloqueRanking, mmss, conBandera, pinRefused } from '../assets/js/ranking.js';
 import { jugador, leerYo } from '../assets/js/jugador.js';
 import { TODOTERRENO, UAD_PUNTOS, SIEMPRE, semana, medallero, limpiarNombre, esPin } from '../assets/js/records.js';
 import { nombreOfensivo } from '../assets/js/name-guard.js';
@@ -592,6 +592,8 @@ function accountPanel(yo) {
     tap(); say(pinMsg, 'rk-error', '');
     if (!esPin(current.value) || !esPin(fresh.value)) return say(pinMsg, 'rk-error', RK.errPin);
     savePin.disabled = true;
+    const no = await pinRefused(fresh.value);
+    if (no) { savePin.disabled = false; fresh.select(); return say(pinMsg, 'rk-error', no); }
     try { await (await jugador()).cambiarPin(current.value, fresh.value); current.value = ''; fresh.value = ''; say(pinMsg, 'rk-ok', RK.pinChanged); }
     catch (e) { say(pinMsg, 'rk-error', accountError(e)); }
     finally { savePin.disabled = false; }
