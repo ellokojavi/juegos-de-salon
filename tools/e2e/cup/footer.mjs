@@ -1,6 +1,5 @@
 // La Copa's board ends with the site footer (U-38): «Report a problem» and «Leave this cup» are its
 // tiles, with no general inbox and no loose links under the board; the leave tile still asks first.
-// Runs with the lab flag `cup-footer` on: localhost holds the lab key.
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
 import { LOCALES } from '../../../public/cup/rules.js';

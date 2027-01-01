@@ -147,4 +147,4 @@ Pintaminas' sheet (`public/cup/games/paint-mines/style.css`) had no copies of th
 `rgb(var(--cyan-rgb|--pm-chispa-rgb|--yellow-rgb) / calc(…))` (first written with the relative-colour syntax, 2026-11-06 the channel tokens), the same colours and alphas (the
 computed values match within 1/255), and the lint now flags an `rgba()` with a `calc()` alpha.
 
-- **What a mistake costs** (lab, flag `mistakes-rule`): while playing, one line under the title says it, from this game's `errores` text; see [cup.md](cup.md#reglas).
+- **What a mistake costs** (flag `mistakes-rule` removed, D-651): while playing, one line under the title says it, from this game's `errores` text; see [cup.md](cup.md#reglas).
