@@ -8,7 +8,7 @@ export const GAME_ID = 'hue';
 
 const ES = {
   ui: {
-    docTitle: 'Matiz 🎨 · Juegos de Salón', gameChip: '🎨 Matiz', menu: '‹ Laboratorio',
+    gameChip: '🎨 Matiz', menu: '‹ Menú',
     title: 'Matiz', lead: 'Mezcla pintura de verdad hasta calcar el color.',
     creditBefore: 'Inspirado en ', creditAfter: ', de Spencer Hollister y Alison Steinmetz.',
     howTitle: '🎨 Cómo se juega',
@@ -78,7 +78,7 @@ const ES = {
 
 const EN = {
   ui: {
-    docTitle: 'Hue 🎨 · Parlor Games', gameChip: '🎨 Hue', menu: '‹ Lab',
+    gameChip: '🎨 Hue', menu: '‹ Menu',
     title: 'Hue', lead: 'Mix real paint until you match the color.',
     creditBefore: 'Inspired by ', creditAfter: ', by Spencer Hollister and Alison Steinmetz.',
     howTitle: '🎨 How to play',
@@ -148,7 +148,7 @@ const EN = {
 
 const PT = {
   ui: {
-    docTitle: 'Matiz 🎨 · Jogos de Salão', gameChip: '🎨 Matiz', menu: '‹ Laboratório',
+    gameChip: '🎨 Matiz', menu: '‹ Menu',
     title: 'Matiz', lead: 'Misture tinta de verdade até acertar a cor.',
     creditBefore: 'Inspirado em ', creditAfter: ', de Spencer Hollister e Alison Steinmetz.',
     howTitle: '🎨 Como se joga',

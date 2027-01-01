@@ -126,7 +126,10 @@ export function family([L, a, b]) {
   if (C < 9) return 'grey';
   if (L < 52 && h > 25 && h < 95 && C < 55) return 'brown';
   if (h < 28 || h >= 345) return L > 68 ? 'pink' : 'red';
-  if (h < 55) return L > 70 ? 'peach' : (L < 45 && C < 50 ? 'brown' : 'orange');
+  // An orange sits at 50–70° here and a muddy one is a brown; yellow starts at 70° (#f89358, at 55°, was «Limón de neón»)
+  if (h > 45 && h < 85 && L < 62 && C < 50) return 'brown';
+  if (h < 55 && L < 45 && C < 50) return 'brown';
+  if (h < 70) return L > 70 ? 'peach' : 'orange';
   if (h < 100) return 'yellow';
   if (h < 130) return 'lime';
   if (h < 170) return 'green';

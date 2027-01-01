@@ -1,5 +1,5 @@
 /* ==========================================================
-   Matiz: the game's own styles (lab). The shell lives once in base.css (DESIGN.md §2); the bowl, the droppers and the
+   Matiz: the game's own styles. The shell lives once in base.css (DESIGN.md §2); the bowl, the droppers and the
    cover's palette are drawn on canvas (scene.js), so here is the frame around them, the paint buttons, the sheet a daily
    colour shows over the bowl, and the result's own pieces. A paint's colour arrives as `--c` from its manifest of paints.
    ========================================================== */
@@ -119,12 +119,13 @@ body:has(#screen-play.active) .season-deco { display: none; }
 .hu-dot { width: 1.375rem; height: 1.375rem; border-radius: 50%; background: var(--c); box-shadow: inset 0 -2px 0 rgb(var(--well-rgb) / 0.3), 0 0 0 2px rgb(var(--ink-rgb) / 0.6); }
 
 /* ---------- The recipe: the target's proportions over yours ---------- */
-.hu-recipe { display: grid; gap: var(--s-6); text-align: left; }
-.hu-row { display: grid; grid-template-columns: max-content 1fr; gap: var(--s-8); align-items: center; font-size: var(--fs-75); font-weight: 900; }
+.hu-recipe { display: grid; grid-template-columns: max-content 1fr; gap: var(--s-6) var(--s-8); align-items: center; text-align: left; }
+/* Both bars start at the same place, so the two recipes compare at a glance */
+.hu-row { display: contents; font-size: var(--fs-75); font-weight: 900; }
 .hu-row > span { white-space: nowrap; }
 .hu-bars { display: flex; height: 1rem; border-radius: var(--r-pill); overflow: hidden; background: var(--well-deep); }
 .hu-bars i { display: block; height: 100%; width: 0; background: var(--c); transition: width 0.8s cubic-bezier(0.2, 0.9, 0.3, 1); }
-.hu-legend { display: flex; flex-wrap: wrap; gap: var(--s-4) var(--s-10); font-size: var(--fs-75); font-weight: 700; color: var(--muted); }
+.hu-legend { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s-4) var(--s-10); font-size: var(--fs-75); font-weight: 700; color: var(--muted); }
 .hu-legend span::before { content: ''; display: inline-block; width: 0.5625rem; height: 0.5625rem; border-radius: 50%; background: var(--c); margin-right: var(--s-4); box-shadow: 0 0 0 1px rgb(var(--ink-rgb) / 0.55); }
 
 /* ---------- Results: the picture in the icon's place, the score, each colour of the day ---------- */
@@ -152,6 +153,16 @@ body:has(#screen-play.active) .season-deco { display: none; }
 
 /* Five paint names fit a 320 px row, «Amarillo» and «Vermelho» whole */
 @media (max-width: 360px) { .hu-paints { gap: var(--s-4); } .hu-pn { font-size: var(--fs-75); } }
+@media (max-height: 740px) {
+  /* the sheet fits whole under the target card, «Siguiente color» included: a small compass, and the recipe's bars without their numbers */
+  .hu-sheet { gap: var(--s-8); padding: var(--s-10) var(--s-12); }
+  .hu-sheet .hu-n { font-size: var(--fs-200); }
+  .hu-sheet .hu-wheel { width: 4.5rem; height: 4.5rem; }
+  .hu-sheet .hu-k, .hu-sheet .hu-legend { display: none; }
+  .hu-sheet .hu-feedback, .hu-sheet .hu-diag { gap: var(--s-6) var(--s-10); }
+  .hu-sheet .hu-hint { font-size: var(--fs-85); }
+  .hu-sheet .hu-run { font-size: var(--fs-75); padding: var(--s-4) var(--s-10); }
+}
 @media (max-height: 640px) {
   .hu-demo { width: min(40%, 9rem); }
   /* a short phone gives the bowl what it can, so Mezclar stays in sight (320×568) */
@@ -172,3 +183,6 @@ body:has(#screen-play.active) .season-deco { display: none; }
   .hu-sheet, .hu-tier, .hu-lbar i, .hu-bars i { transition: none; }
   .hu-picture, .hu-score.hu-pop .hu-n, .hu-pc.hu-bump, .hu-sw--yours.hu-has { animation: none; }
 }
+/* Framed by La Copa, Uno al día or a duel (?cup=<seed>): the play screen alone, clear of the cup's floating bar */
+.hu-framed .topbar, .hu-framed #screen-intro { display: none; }
+.hu-framed .app { padding-top: calc(var(--safe-top) + 12px + 44px + var(--s-10)); }

@@ -62,7 +62,7 @@ const START = {
   // Its night opens at once from the first mode, already saved
   'labs/lanterns': [`document.querySelector('.mode[data-mode=solo]').click()`],
   // Its daily colour opens at once from the first mode, already saved
-  'labs/hue': [`document.querySelector('.mode[data-mode=daily]').click()`],
+  'hue': [`document.querySelector('.mode[data-mode=daily]').click()`],
   // «Empezar» deals its board, already saved
   'labs/snake': [`document.getElementById('btn-start').click()`],
   'double-up': [`document.getElementById('btn-start').click()`],

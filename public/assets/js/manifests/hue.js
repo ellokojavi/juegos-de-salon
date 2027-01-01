@@ -1,6 +1,7 @@
-{
+// Generated from game.json by node tools/generators/manifests.mjs: do not edit by hand.
+export default {
   "id": "hue",
-  "path": "labs/hue/",
+  "path": "hue/",
   "emoji": "🎨",
   "name": {
     "es": "Matiz",
@@ -17,19 +18,25 @@
       "pintura",
       "colores",
       "mezclar",
-      "pintar"
+      "pintar",
+      "color del día",
+      "tono"
     ],
     "en": [
       "paint",
       "colors",
       "mixing",
-      "painting"
+      "painting",
+      "daily color",
+      "shade"
     ],
     "pt": [
       "tinta",
       "cores",
       "misturar",
-      "pintar"
+      "pintar",
+      "cor do dia",
+      "tom"
     ]
   },
   "players": {
@@ -40,8 +47,8 @@
   "tipos": [
     "skill"
   ],
-  "labs": true,
-  "available": false,
+  "nuevoDesde": "2027-01-20",
+  "available": true,
   "modes": [
     "solo"
   ],
@@ -53,5 +60,9 @@
     "pt"
   ],
   "firebasePaths": [],
-  "canonExceptions": []
-}
+  "canonExceptions": [],
+  "unoAlDia": {
+    "orden": 29,
+    "desde": "2027-01-20"
+  }
+};

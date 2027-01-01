@@ -28,6 +28,7 @@ import wobblesManifest from './manifests/wobbles.js';
 import driftManifest from './manifests/drift.js';
 import photonManifest from './manifests/photon.js';
 import doubleUpManifest from './manifests/double-up.js';
+import hueManifest from './manifests/hue.js';
 import cupManifest from './manifests/cup.js';
 
 /**
@@ -114,6 +115,11 @@ export const GAMES = [
   // Duels (`duel`), the last three on its own page framed (cup/games/double-up/), a score of 0 to 100. Launched
   // 2026-12-27, 7:11 Pacific (`nuevoDesde` in game.json); Uno al día shuffles it into the deck of 2027-01-20. /labs/double-up/ is a bridge (`deLabs`)
   { ...catalogEntry(doubleUpManifest), copa: { pozo: 23 }, duel: true, deLabs: 'double-up', lanza: 'double-up', diasNuevo: 10, oculto: !lanzado('double-up') },
+  // hue: from public/hue/game.json. 🎨 Matiz out of the lab (D-517's way), launched by flags/hue: until then hidden
+  // (`oculto`). Home page, search, Rankings (its table hue_daily), La Copa, Uno al día and Duels (`duel`), the last three on
+  // its own page framed (cup/games/hue/), a score of 0 to 100. Prepared, not launched: the launch-day PR moves `nuevoDesde`
+  // and `unoAlDia.desde` in game.json if the hour is after them. /labs/hue/ is a bridge (`deLabs`)
+  { ...catalogEntry(hueManifest), copa: { pozo: 24 }, duel: true, deLabs: 'hue', lanza: 'hue', diasNuevo: 10, oculto: !lanzado('hue') },
 ];
 
 /**
@@ -630,6 +636,8 @@ export const SOLO_TABLES = {
   photon: 'photon',
   // 🔢 Doblete: the points, on the boards everyone plays (the day's, a shared link's); a new table when the moves change
   'double-up': 'double-up_checkpoints2',
+  // 🎨 Matiz: the daily colour's total of 300; practice keeps no ranking
+  hue: 'hue_daily',
 };
 
 /**
@@ -695,7 +703,7 @@ export const TIPOS_VIEJOS = { palabras: 'words', logica: 'logic', cultura: 'triv
  * goes after the ones that are, in the order of GAMES and SUELTOS.
  */
 export const POPULARIDAD_FECHA = '2026-12-28';
-export const POPULARIDAD = ['copa', 'drift', 'stick', 'aletazo', 'zip', 'tango', 'reinas', 'croc', 'agentes', 'stack', 'anio', 'donde', 'pintaminas', 'toque-y-fama', 'sudoku', 'loteo', 'ahorcado', 'letras', 'photon', 'batalla-naval', 'microgames', 'rutas', 'memory', 'linea-de-tiempo', 'desenredo', 'puentes', 'dominorama', 'generala', 'dudo', 'wobbles', 'double-up', 'conexiones'];
+export const POPULARIDAD = ['copa', 'drift', 'stick', 'aletazo', 'zip', 'tango', 'reinas', 'croc', 'agentes', 'stack', 'anio', 'donde', 'pintaminas', 'toque-y-fama', 'sudoku', 'loteo', 'ahorcado', 'letras', 'photon', 'batalla-naval', 'microgames', 'rutas', 'memory', 'linea-de-tiempo', 'desenredo', 'puentes', 'dominorama', 'generala', 'dudo', 'wobbles', 'double-up', 'hue', 'conexiones'];
 const puesto = id => { const i = POPULARIDAD.indexOf(id); return i < 0 ? POPULARIDAD.length : i; };
 
 /**
@@ -810,7 +818,6 @@ export const cupPage = g => (g.copa && !g.suelto ? `cup/suelto/?${slugDe(g.id)}`
  * when a game sends signals with an id that has no name.
  */
 export const LAB_NAMES = {
-  'hue': { emoji: '🎨', name: { es: 'Matiz', en: 'Hue', pt: 'Matiz' } },
   'lanterns': { emoji: '🏮', name: { es: 'Faroles', en: 'Lanterns', pt: 'Lanternas' } },
   'snake': { emoji: '🐍', name: { es: 'Culebrita', en: 'Snake', pt: 'Cobrinha' } },
   // Doblete's id for its first hours in the lab (2026-12-18, «Dobles», C-20): its signals in the panel's history keep a name
