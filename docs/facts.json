@@ -2177,6 +2177,7 @@
     "public/sw.test.mjs",
     "public/timeline/engine.test.mjs",
     "public/timeline/fuzz.test.mjs",
+    "tools/agents/action-pins.test.mjs",
     "tools/agents/actions-policy.test.mjs",
     "tools/agents/agents-models.test.mjs",
     "tools/agents/approve.test.mjs",
