@@ -1,5 +1,5 @@
 /**
- * Penalties: what the finger asks for, as a shot or a dive (pure; testable in node). Points are { x, y }: CSS px.
+ * Twelve Yards: what the finger asks for, as a shot or a dive (pure; testable in node). Points are { x, y }: CSS px.
  *
  * The shot has two things, both in sight: its DIRECTION, a mark on the goal that goes where the finger drags it, and its POWER, a bar that fills while the finger is down and
  * empties again. Lifting the finger kicks. Nothing is added at random: the mark sways, more the longer it is held, and everybody sees where it is when they let go.

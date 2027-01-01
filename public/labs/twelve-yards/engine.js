@@ -1,5 +1,5 @@
 /**
- * Penalties: the shootout as a pure state machine (C-2), and how the phone kicks and saves. No DOM, no clock.
+ * Twelve Yards: the shootout as a pure state machine (C-2), and how the phone kicks and saves. No DOM, no clock.
  *
  * Two teams, 0 and 1, kick in turn: team 0 first. `mode` 'cpu': the player is team 0, the phone team 1, and the five
  * rounds are always played whole, since each kick gives points; 'local': two people, and it ends once it is decided,

@@ -1,5 +1,5 @@
 /**
- * Penalties: state machine and screens (C-2), the only file that touches the DOM, with scene.js, which draws the stadium.
+ * Twelve Yards: state machine and screens (C-2), the only file that touches the DOM, with scene.js, which draws the stadium.
  * The match is engine.js, the ball and the goalkeeper flight.js, what the finger drew gesture.js, the texts rules.js.
  * Screens: intro → (setup) → play → result. A kick goes wait → run → flight → verdict; the match is saved after each (C-6).
  *
@@ -30,7 +30,7 @@ import { createScene } from './scene.js';
 import { loadPlayers } from './players.js';
 import { stadium } from './audio.js';
 // Its game.json as a module (node tools/generators/manifests.mjs): the facts are read from there
-import manifest from '../../assets/js/manifests/labs/penalties.js';
+import manifest from '../../assets/js/manifests/labs/twelve-yards.js';
 
 // Counts the visit on load, even if nobody plays (D-208)
 trackVisit();
@@ -38,7 +38,7 @@ trackVisit();
 const store = createSessionStore(GAME_ID), nameStore = createNameStore(GAME_ID), RECORD_KEY = `juegos-de-salon:${GAME_ID}:record-solo`;
 const lang = getLang(), L = LOCALES[lang] || LOCALES.es, T = L.ui, C = COMMON[lang] || COMMON.es;
 const fmt = (s, vars = {}) => s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : '{' + k + '}'));
-const QUIET = matchMedia('(prefers-reduced-motion: reduce)').matches, URL_GAME = `${SITIO}labs/penalties/`;
+const QUIET = matchMedia('(prefers-reduced-motion: reduce)').matches, URL_GAME = `${SITIO}labs/twelve-yards/`;
 /** What this phone remembers: the best score and whether it was shown how to kick and to save. */
 const memory = () => { try { return JSON.parse(localStorage.getItem(RECORD_KEY) || '{}') || {}; } catch (_) { return {}; } };
 const remember = more => { try { localStorage.setItem(RECORD_KEY, JSON.stringify({ ...memory(), ...more })); } catch (_) { /* no storage */ } };
@@ -59,7 +59,7 @@ const nameOf = t => M.names[t] || (t ? T.phone : T.you);
 
 function showScreen(id) {
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
-  document.body.classList.toggle('pk-on', id === 'screen-play');
+  document.body.classList.toggle('ty-on', id === 'screen-play');
   // One stadium: in the cover's stage, or behind everything while it is played
   const home = id === 'screen-play' ? $('#stadium') : $('#demo');
   if (scene && $('#pitch').parentElement !== home) home.prepend($('#pitch'));
@@ -138,15 +138,15 @@ function board() {
   const t = E.team(M), row = (team, name) => {
     const all = M.kicks.filter((_, i) => i % 2 === team), from = Math.max(0, all.length - (all.length > E.ROUNDS || (E.sudden(M) && E.team(M) === team) ? 4 : 5)), dots = [];
     for (let i = from; i < from + 5; i++) { const v = all[i], cls = v === undefined ? (i === all.length && team === t && !K?.verdict ? 'now' : '') : E.isGoal(v) ? 'in' : 'out'; dots.push(el('i', { class: cls }, cls === 'in' ? '⚽' : cls === 'out' ? '✕' : '')); }
-    return el('div', { class: 'pk-team' + (team ? ' pk-team--b' : '') }, el('b', {}, name), el('span', { class: 'pk-dots', 'aria-hidden': 'true' }, ...dots));
+    return el('div', { class: 'ty-team' + (team ? ' ty-team--b' : '') }, el('b', {}, name), el('span', { class: 'ty-dots', 'aria-hidden': 'true' }, ...dots));
   };
   const x = E.goals(M, 0), y = E.goals(M, 1);
-  $('#board').replaceChildren(row(0, nameOf(0)), el('span', { class: 'pk-score', role: 'img', 'aria-label': fmt(T.board, { a: nameOf(0), x, b: nameOf(1), y }) }, `${x} - ${y}`), row(1, nameOf(1)));
+  $('#board').replaceChildren(row(0, nameOf(0)), el('span', { class: 'ty-score', role: 'img', 'aria-label': fmt(T.board, { a: nameOf(0), x, b: nameOf(1), y }) }, `${x} - ${y}`), row(1, nameOf(1)));
 }
 /** A word over the pitch: who plays (small), or how it ended (big). */
 function say(text, kind = '', got = 0) {
   const box = $('#verdict');
-  box.className = 'pk-say' + (kind ? ' pk-say--' + kind : '');
+  box.className = 'ty-say' + (kind ? ' ty-say--' + kind : '');
   box.replaceChildren(el('span', { class: kind ? 'display display--lg' : 'display display--sm' }, text), got ? el('b', {}, `+${got}`) : '');
   box.hidden = false; box.style.animation = 'none'; void box.offsetWidth; box.style.animation = '';
   if (!kind) later(() => { if (!box.className.includes('--')) box.hidden = true; }, 1500);
@@ -364,7 +364,7 @@ function finish() {
   const x = E.goals(M, 0), y = E.goals(M, 1);
   if (M.mode === 'cpu') soloResult(x, y); else duelResult(x, y);
 }
-const strip = () => { const row = t => el('span', { class: 'pk-dots' }, ...M.kicks.filter((_, i) => i % 2 === t).slice(-5).map(v => el('i', { class: E.isGoal(v) ? 'in' : 'out' }, E.isGoal(v) ? '⚽' : '✕'))); return el('div', { class: 'pk-strip', 'aria-hidden': 'true' }, row(0), row(1)); };
+const strip = () => { const row = t => el('span', { class: 'ty-dots' }, ...M.kicks.filter((_, i) => i % 2 === t).slice(-5).map(v => el('i', { class: E.isGoal(v) ? 'in' : 'out' }, E.isGoal(v) ? '⚽' : '✕'))); return el('div', { class: 'ty-strip', 'aria-hidden': 'true' }, row(0), row(1)); };
 function soloResult(x, y) {
   const first = M.kicks.slice(0, 2 * E.ROUNDS), goals = first.filter((v, i) => i % 2 === 0 && E.isGoal(v)).length, saves = first.filter((v, i) => i % 2 === 1 && v === 'save').length, great = first.filter((v, i) => i % 2 === 0 && v === 'great').length;
   const won = M.winner === 0, total = M.points, was = memory().best, newBest = total > (was || 0), facts = { g: goals, s: saves, t: great };
@@ -374,7 +374,7 @@ function soloResult(x, y) {
   $('#screen-result').replaceChildren(...[
     el('div', { class: 'result-hero' }, el('span', { class: 'trophy' }, won ? '🏆' : '⚽'), el('div', { class: 'display display--md', id: 'result-title' }, fmt(won ? T.won : T.lost, { x, y })),
       el('div', { class: 'score-big', id: 'result-score' }, String(total), el('small', {}, '/100')),
-      el('p', { class: 'muted pk-facts', id: 'result-how', role: 'img', 'aria-label': fmt(T.summaryAlt, facts) }, fmt(great ? T.summaryGreat : T.summary, facts)),
+      el('p', { class: 'muted ty-facts', id: 'result-how', role: 'img', 'aria-label': fmt(T.summaryAlt, facts) }, fmt(great ? T.summaryGreat : T.summary, facts)),
       !leerYo() && newBest && was ? el('p', { class: 'lead', id: 'new-best', style: 'margin:0' }, T.newBest) : null),
     avisoPartida({ juego: GAME_ID, s: total, ms: Math.round(spent * 1000), alAnotar: () => table.recargar(), alTocar: () => SFX.tap() }),
     el('div', { class: 'stack', id: 'result-actions' },
@@ -424,8 +424,8 @@ async function raise() {
 /** What failed, for whoever tries the lab's games to send us, and for the site's own watch (vigia.js, the panel's Salud). */
 function told(why) {
   let name = ''; try { const g = document.createElement('canvas').getContext('webgl2'), x = g?.getExtension('WEBGL_debug_renderer_info'); name = g ? g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER) : ''; } catch (_) { /* no graphics at all */ }
-  $('#modes').after(el('details', { class: 'panel', id: 'why-3d' }, el('summary', {}, T.why3d), el('p', { class: 'muted pk-why' }, `${why} · ${name || 'no renderer'}`)));
-  setTimeout(() => { throw new Error(`penalties 3D · ${why.slice(0, 160)} · ${name.slice(0, 60)}`); });
+  $('#modes').after(el('details', { class: 'panel', id: 'why-3d' }, el('summary', {}, T.why3d), el('p', { class: 'muted ty-why' }, `${why} · ${name || 'no renderer'}`)));
+  setTimeout(() => { throw new Error(`twelve-yards 3D · ${why.slice(0, 160)} · ${name.slice(0, 60)}`); });
 }
 function noStadium(why) {
   $('#building')?.remove();
@@ -462,7 +462,7 @@ async function init() {
 }
 
 // The hook for the end-to-end tests (C-14): the match, the kick in play, and time that runs as fast as asked
-window.__penalties = {
+window.__twelveYards = {
   ready,
   match: () => M, kick: () => K, scene: () => scene, start, shoot: s => { K.held = POWER.fill * 0.7; K.power = 0.7; shoot(s); }, metre, aiming,
   dive: to => { K.want = to; return F.dive(K.guard, to); },

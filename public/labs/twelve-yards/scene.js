@@ -1,5 +1,5 @@
 /**
- * Penalties: the stadium at night, drawn (WebGL 2). Built on Derrape's renderer: its meshes, matrices and shader loader
+ * Twelve Yards: the stadium at night, drawn (WebGL 2). Built on Derrape's renderer: its meshes, matrices and shader loader
  * (assets/js/stage3d/gl3d.js), its noise and the governor that steps the quality down on a phone that cannot keep up
  * (realism.js). Its own here: the
  * footballers (players.js, body.js) and a crowd of thousands made of their portraits, the floodlights with two shadows each, the pitch, the net and the ball (shaders.js).
@@ -394,7 +394,7 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
   function kickUp([x, y], n = 22, power = 1) { if (quiet) return; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = Math.random(); turf.push({ t: 0, p: [x + Math.cos(a) * 0.1, y + Math.sin(a) * 0.1, 0.02], v: [Math.cos(a) * s * 1.6 * power, Math.sin(a) * s * 1.2 + 1.4 * power, (1 + 2.2 * Math.random()) * power], s: 0.008 + 0.014 * Math.random(), c: Math.random() < 0.7 ? [0.16, 0.36, 0.09, 1] : [0.28, 0.2, 0.11, 1] }); } }
 
   canvas.addEventListener('webglcontextlost', e => e.preventDefault());
-  canvas.addEventListener('webglcontextrestored', () => { try { build(); } catch (e) { console.warn('penalties: the stadium did not come back', e); } });
+  canvas.addEventListener('webglcontextrestored', () => { try { build(); } catch (e) { console.warn('twelve-yards: the stadium did not come back', e); } });
   build(); fit();
   return { frame, fit, at, see, kickUp, aim: S => { S_ = S; fit(); aim(S, 0); }, get tier() { return tier() - 1; }, get fps() { return pace.fps; }, notes, size: () => ({ W, H }), cam };
 }

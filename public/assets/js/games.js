@@ -818,7 +818,7 @@ export const cupPage = g => (g.copa && !g.suelto ? `cup/suelto/?${slugDe(g.id)}`
  * when a game sends signals with an id that has no name.
  */
 export const LAB_NAMES = {
-  'penalties': { emoji: '⚽', name: { es: 'Penales', en: 'Penalties', pt: 'Pênaltis' } },
+  'twelve-yards': { emoji: '⚽', name: { es: 'Once pasos', en: 'Twelve Yards', pt: 'Onze metros' } },
   'lanterns': { emoji: '🏮', name: { es: 'Faroles', en: 'Lanterns', pt: 'Lanternas' } },
   'snake': { emoji: '🐍', name: { es: 'Culebrita', en: 'Snake', pt: 'Cobrinha' } },
   // Doblete's id for its first hours in the lab (2026-12-18, «Dobles», C-20): its signals in the panel's history keep a name

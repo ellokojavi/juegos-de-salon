@@ -1,5 +1,5 @@
 /**
- * Penalties: the stadium's sound. The crowd is Derrape's recorded applause (public/drift/sounds/stand.mp3) over a murmur
+ * Twelve Yards: the stadium's sound. The crowd is Derrape's recorded applause (public/drift/sounds/stand.mp3) over a murmur
  * made here; the whistle, the boot, the post, the net, the gloves and the crowd's «uuuh» are all synthesised (Web Audio).
  * It follows the site's sound switch and has its own AudioContext, made at the first touch.
  *

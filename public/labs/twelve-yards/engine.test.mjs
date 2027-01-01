@@ -1,4 +1,4 @@
-// node public/labs/penalties/engine.test.mjs — Penalties' rules: the shootout, the ball and the goalkeeper, what the
+// node public/labs/twelve-yards/engine.test.mjs — Twelve Yards' rules: the shootout, the ball and the goalkeeper, what the
 // finger drew, the skeleton. Prints how often a kick scores by where and how hard, which is the game's balance.
 import assert from 'node:assert/strict';
 import * as E from './engine.js';
@@ -83,4 +83,4 @@ let saved = 0; const N = 1200;
 for (let i = 0; i < N; i++) { const s = E.cpuShot(E.dice(i, i % 10), i % 5); assert.ok(s.v > 12 && s.v < 24); saved += F.run(s, { guard: F.keeper({ speed: 9.4, help: 0.14 }), at: 0.34 * 0.55, to: { x: s.x + bell() * 0.4, z: s.z + bell() * 0.3 } }).verdict === 'save'; }
 assert.ok(saved / N > 0.35 && saved / N < 0.7, `a person in goal saves ${saved / N}`);
 console.log('At 15, 21 and 27 m/s:', table, `a person in goal, 0.34 s to read it: ${Math.round(saved / N * 100)} % saved`);
-console.log('✓ penalties: the ball, the goalkeeper, the shootout, the finger and the skeleton');
+console.log('✓ twelve-yards: the ball, the goalkeeper, the shootout, the finger and the skeleton');

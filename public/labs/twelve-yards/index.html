@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#150726">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Penales ⚽ · Juegos de Salón</title>
+  <title>Once pasos ⚽ · Juegos de Salón</title>
   <!-- A lab game (D-395): behind the lab's door (D-281) and not indexed -->
   <script src="../../assets/js/labs-puerta.js"></script>
   <meta name="robots" content="noindex, nofollow">
@@ -57,12 +57,12 @@
 </head>
 <body>
   <!-- The stadium while it is played: behind the top bar and the scoreboard; the finger draws on the pad over it -->
-  <div class="pk-stadium" id="stadium"><canvas id="pad"></canvas></div>
+  <div class="ty-stadium" id="stadium"><canvas id="pad"></canvas></div>
 
   <main class="app" id="app">
     <div class="topbar">
       <a class="back" href="../" id="btn-menu" data-i18n="menu">‹ Laboratorio</a>
-      <div class="tools"><span class="chip" data-i18n="gameChip">⚽ Penales</span><span id="sound-slot"></span></div>
+      <div class="tools"><span class="chip" data-i18n="gameChip">⚽ Once pasos</span><span id="sound-slot"></span></div>
     </div>
 
     <!-- ============ INTRO ============ -->
@@ -70,8 +70,8 @@
       <div class="intro-hero">
         <!-- The stage (C-22): penalties that kick and save themselves, drawn by the game; silent, never tapped, still under
              reduced motion. The icon goes beside the title under it -->
-        <div class="demo pk-demo" id="demo" aria-hidden="true"><canvas id="pitch"></canvas></div>
-        <div class="pk-title-row"><span class="pk-title-icon" aria-hidden="true">⚽</span><h1 class="display display--xl rainbow" data-i18n="title">Penales</h1></div>
+        <div class="demo ty-demo" id="demo" aria-hidden="true"><canvas id="pitch"></canvas></div>
+        <div class="ty-title-row"><span class="ty-title-icon" aria-hidden="true">⚽</span><h1 class="display display--xl rainbow" data-i18n="title">Once pasos</h1></div>
         <p class="lead" data-i18n="lead"></p>
         <div id="lang-slot"></div>
       </div>
@@ -100,9 +100,9 @@
 
     <!-- ============ PLAY ============ -->
     <section class="screen" id="screen-play">
-      <div class="pk-board" id="board"></div>
-      <div class="pk-say" id="verdict" aria-live="polite" hidden></div>
-      <p class="pk-hint" id="hint" hidden></p>
+      <div class="ty-board" id="board"></div>
+      <div class="ty-say" id="verdict" aria-live="polite" hidden></div>
+      <p class="ty-hint" id="hint" hidden></p>
     </section>
 
     <!-- ============ RESULT (C-19, C-22) ============ -->
@@ -113,6 +113,6 @@
 
   <script type="module">import './game.js';</script>
   <!-- The cover ends with the site footer (C-17, site-footer.test.mjs) -->
-  <script type="module">import('../../assets/js/site-footer.js').then(m => m.mountFooter(document.getElementById('screen-intro'), { screen: 'penalties-cover' }));</script>
+  <script type="module">import('../../assets/js/site-footer.js').then(m => m.mountFooter(document.getElementById('screen-intro'), { screen: 'twelve-yards-cover' }));</script>
 </body>
 </html>

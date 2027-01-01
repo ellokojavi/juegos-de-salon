@@ -1,36 +1,35 @@
-// Generated from game.json by node tools/generators/manifests.mjs: do not edit by hand.
-export default {
-  "id": "penalties",
-  "path": "labs/penalties/",
+{
+  "id": "twelve-yards",
+  "path": "labs/twelve-yards/",
   "emoji": "⚽",
   "name": {
-    "es": "Penales",
-    "en": "Penalties",
-    "pt": "Pênaltis"
+    "es": "Once pasos",
+    "en": "Twelve Yards",
+    "pt": "Onze metros"
   },
   "tagline": {
-    "es": "Cinco tiros para meterla y cinco para atajar, en un estadio lleno.",
-    "en": "Five kicks to score and five to save, in a full stadium.",
-    "pt": "Cinco chutes para marcar e cinco para defender, num estádio lotado."
+    "es": "Una tanda de penales: cinco tiros para meterla y cinco para atajar, en un estadio lleno.",
+    "en": "A penalty shootout: five kicks to score and five to save, in a full stadium.",
+    "pt": "Uma disputa de pênaltis: cinco chutes para marcar e cinco para defender, num estádio lotado."
   },
   "keywords": {
     "es": [
+      "penales",
       "fútbol",
-      "penal",
       "arquero",
       "gol",
       "tanda"
     ],
     "en": [
+      "penalties",
       "soccer",
       "football",
       "goalkeeper",
-      "goal",
       "shootout"
     ],
     "pt": [
+      "pênaltis",
       "futebol",
-      "pênalti",
       "goleiro",
       "gol",
       "chute"
@@ -51,7 +50,7 @@ export default {
     "local"
   ],
   "ai": true,
-  "memory": "juegos-de-salon:penalties:session",
+  "memory": "juegos-de-salon:twelve-yards:session",
   "languages": [
     "es",
     "en",
@@ -64,4 +63,4 @@ export default {
       "why": "no two-phone room yet: a shot is four numbers and already plays again on another phone, so the room is the next step once the kick and the save are settled in the lab"
     }
   ]
-};
+}

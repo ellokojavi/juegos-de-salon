@@ -1,14 +1,14 @@
-"""The pictures of Penalties' footballers and pitch, from CC0 sources (see penalties-players.mjs): skins, hair, the shirt's folds, and grass.
+"""The pictures of Twelve Yards' footballers and pitch, from CC0 sources (see twelve-yards-players.mjs): skins, hair, the shirt's folds, and grass.
 
-  python3 tools/generators/penalties-players.py <system assets> <ambientCG folder with Grass004 and Grass001>
+  python3 tools/generators/twelve-yards-players.py <system assets> <ambientCG folder with Grass004 and Grass001>
 
-Writes public/labs/penalties/players/*.webp: skin-0 and skin-1 (the eye's picture put where the mouth's inside was), hair,
+Writes public/labs/twelve-yards/players/*.webp: skin-0 and skin-1 (the eye's picture put where the mouth's inside was), hair,
 cloth (red and green: the folds' slope; blue: how much light gets in) and grass (colour, with its height as alpha).
 """
 import os, sys
 from PIL import Image, ImageFilter, ImageChops, ImageEnhance
 A, G = sys.argv[1], sys.argv[2]
-OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'public', 'labs', 'penalties', 'players')
+OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'public', 'labs', 'twelve-yards', 'players')
 def save(im, name, q): p = os.path.join(OUT, name + '.webp'); im.save(p, quality=q, method=6, exact=True); print(name, im.size, os.path.getsize(p) // 1024, 'KB')
 for k, f in enumerate(['young_caucasian_male/young_lightskinned_male_diffuse.png', 'young_african_male/young_darkskinned_male_diffuse.png']):
     save(Image.open(os.path.join(A, 'skins', f)).convert('RGB').resize((1024, 1024), Image.LANCZOS), f'skin-{k}', 82)

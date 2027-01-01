@@ -1,5 +1,5 @@
 /**
- * Penalties: the ball and the goalkeeper's body (pure: no DOM, no clock, no Math.random; testable in node).
+ * Twelve Yards: the ball and the goalkeeper's body (pure: no DOM, no clock, no Math.random; testable in node).
  *
  * Axes, in metres: x to the shooter's right, y toward the goal (the goal line is y = 0, the spot y = -11), z up.
  *

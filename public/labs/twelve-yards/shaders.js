@@ -1,5 +1,5 @@
 /**
- * Penalties: the shaders (WebGL 2), one for each material, so that no pixel pays for another's. Night football: two
+ * Twelve Yards: the shaders (WebGL 2), one for each material, so that no pixel pays for another's. Night football: two
  * banks of floodlights cast shadows, two more only light; everything is worked out in linear light and toned at its end.
  */
 const HEAD = `#version 300 es

@@ -1,5 +1,5 @@
 /**
- * Penalties: the footballers' files, fetched and ready to draw: the mesh (body.bin) and its pictures (MakeHuman, CC0; the grass is ambientCG's, CC0).
+ * Twelve Yards: the footballers' files, fetched and ready to draw: the mesh (body.bin) and its pictures (MakeHuman, CC0; the grass is ambientCG's, CC0).
  *
  *   loadPlayers() → { points, stride, data, index(role, who), pictures: { 'skin-0': ImageBitmap | Image … } }
  */

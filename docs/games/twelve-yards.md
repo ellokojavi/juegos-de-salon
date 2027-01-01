@@ -1,12 +1,12 @@
-# ⚽ Penalties · Penales (lab, in Juegos en prueba)
+# ⚽ Twelve Yards · Once pasos (lab, in Juegos en prueba)
 
 A penalty shootout in a full stadium at night: five kicks and five saves each. The owner asked for it on 2027-01-01: mobile friendly,
 asking for some dexterity, built on Derrape's rendering, realistic and really fun.
 
 ## Resumen
 
-- **Where:** `/labs/penalties/`, behind the lab's door (D-281, D-395), `noindex`, its card in /labs/'s 🎲 Juegos en prueba. Penales in es,
-  Penalties in en, Pênaltis in pt; id `penalties` (C-20). Its facts are in `game.json`.
+- **Where:** `/labs/twelve-yards/`, behind the lab's door (D-281, D-395), `noindex`, its card in /labs/'s 🎲 Juegos en prueba. **Once pasos** in es (the owner's name, 2027-01-01; «Penales» for its first hours, before it was ever on the site),
+  Twelve Yards in en, Onze metros in pt; id `twelve-yards` (C-20). Its facts are in `game.json`.
 - **For whom:** one player against the phone, or two passing one phone. 3 to 5 minutes.
 - **Needs WebGL 2.** A phone that refuses a shader gets a plainer one without shadows, or the picture without that piece; one that loses its graphics gets three tries. «🔧 Qué falló» on the cover then
   tells what, in the driver's words, and `vigia.js` takes it to the panel. Only with no 3D at all there is no mode to play. (The owner's Pixel showed a bare «no puede mostrar el estadio» on 2027-01-01; `game.mjs` now fakes four such phones.)
@@ -23,7 +23,7 @@ asking for some dexterity, built on Derrape's rendering, realistic and really fu
   The kicker's run leans to the side he shoots at about four times in five.
 - **The phone** gets better from the first kick to the fifth: its goalkeeper is faster and leans to the side the player went to before; its shots are harder.
 - **Points, 100 at most**, against the phone: a goal 7, into a top corner («¡Golazo!») 10, a save 10. What the phone sends wide or to the post gives nothing, and sudden death decides the
-  winner without points. Table `penalties`; a tie goes to whoever took less time.
+  winner without points. Table `twelve-yards`; a tie goes to whoever took less time.
 
 ## The simulation (`flight.js`)
 
@@ -39,7 +39,7 @@ asking for some dexterity, built on Derrape's rendering, realistic and really fu
 
 Three passes of realism on 2027-01-01, asked by the owner («Mejora sustancialmente el realismo 3 veces consecutivas»):
 
-- **People.** The footballers are MakeHuman's body, skins, hair, t-shirt, trousers and shoe, all **CC0** (public domain), baked by `tools/generators/penalties-players.mjs` and `.py` into `players/` (1.5 MB in all, fetched while
+- **People.** The footballers are MakeHuman's body, skins, hair, t-shirt, trousers and shoe, all **CC0** (public domain), baked by `tools/generators/twelve-yards-players.mjs` and `.py` into `players/` (1.5 MB in all, fetched while
   the cover shows): two people's shapes, both roles' clothes, 139 bones collapsed to fifteen, plus two collarbones that rise and come forward with the arm and a half bone in each shoulder, elbow, hip and knee that turns half as much (the owner, 2027-01-01: «las uniones de brazos con torso»):
   without them a hanging arm left square shoulders and a raised one wrung the shirt. The trousers are cut into shorts, the socks and the gloves are his own shins and hands, thicker. Two of its shoes carry real makers' marks and are
   not used: the one used has none, and only its light and dark. To bake them again: the two sources and the command are at the top of the script.
@@ -66,13 +66,13 @@ the time; a page hidden in the middle of a kick starts that kick again.
 ## Protocolo de mensajes
 
 None: one phone, no room. The match is saved after every kick and every shot handed over (`createSessionStore`, C-6), with the seed of the phone's choices, so leaving does not roll them again.
-`localStorage` `juegos-de-salon:penalties:record-solo` keeps the best score and what the phone was taught (`kicked`, `saved`).
+`localStorage` `juegos-de-salon:twelve-yards:record-solo` keeps the best score and what the phone was taught (`kicked`, `saved`).
 
 ## Archivos
 
 - `rules.js` texts and kits · `engine.js` the shootout and the phone's choices · `flight.js` the ball and the goalkeeper · `gesture.js` the finger · `body.js` the footballer's skeleton and poses: all pure, tested by `engine.test.mjs`.
 - `players/` the baked footballers and pictures, `players.js` fetches them · `scene.js`, `shaders.js` the picture · `audio.js` the sound · `game.js` the screens and the loop · `style.css` only its own, on the tokens.
-- `tools/e2e/penalties/game.mjs` plays it with a real finger, `languages.mjs` every screen in three languages. Hook: `window.__penalties`.
+- `tools/e2e/twelve-yards/game.mjs` plays it with a real finger, `languages.mjs` every screen in three languages. Hook: `window.__twelveYards`.
 
 ## What comes next, if the owner likes it
 

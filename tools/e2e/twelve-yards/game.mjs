@@ -1,7 +1,7 @@
-// Penalties (lab): the cover plays itself; a whole shootout against the phone with a real finger (a kick drawn from the
+// Twelve Yards (lab): the cover plays itself; a whole shootout against the phone with a real finger (a kick drawn from the
 // ball, a tap that is not one, a dive); a reload that goes on where it was; a question before leaving that stops the
 // time; two on a phone, where the shot one takes is the one the other sees; both results (C-19, C-22); a short phone.
-// Usage: node tools/e2e/penalties/game.mjs <output-folder>
+// Usage: node tools/e2e/twelve-yards/game.mjs <output-folder>
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
 import { checkResult } from '../anatomy.mjs';
@@ -13,7 +13,7 @@ await b.send('Emulation.setTouchEmulationEnabled', { enabled: true });
 let failures = 0;
 const ok = (cond, msg) => { console.log((cond ? '✓ ' : '✗ ') + msg); if (!cond) failures++; };
 // (the plainest picture, with no crowd: the test reads the game, not the grass, and GitHub's machines draw with no graphics card)
-const ev = e => b.evaluate(e), G = 'window.__penalties', URL_ = SITE + '/labs/penalties/?lang=es&quality=-1', J = async e => JSON.parse(await ev(`JSON.stringify(${e})`));
+const ev = e => b.evaluate(e), G = 'window.__twelveYards', URL_ = SITE + '/labs/twelve-yards/?lang=es&quality=-1', J = async e => JSON.parse(await ev(`JSON.stringify(${e})`));
 const until = (e, ms = 40000) => b.until(e, ms), click = q => ev(`document.querySelector('${q}').click(); 1`), match = () => J(`${G}.match()`);
 const touch = (type, x, y) => b.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
 const stroke = async (from, to, steps = 5, ms = 80) => { await touch('touchStart', from.x, from.y); for (let i = 1; i <= steps; i++) { await touch('touchMove', from.x + (to.x - from.x) * i / steps, from.y + (to.y - from.y) * i / steps); await sleep(ms / steps); } await touch('touchEnd'); };
@@ -60,7 +60,7 @@ const playOut = () => ev(`(() => { const G = ${G}; for (let i = 0; i < 40 && G.m
 ok(await playOut() === 'screen-result', 'it reaches the result'); await sleep(700);
 ok(await ev("/^\\d+\\/100$/.test(document.getElementById('result-score').textContent)"), 'with its points out of a hundred');
 ok(await ev("!!document.querySelector('#fin-salidas a[href$=\"labs/\"]')"), 'the result goes back to the lab (C-19)');
-await b.shot('result'); failures += await checkResult(b, 'penalties');
+await b.shot('result'); failures += await checkResult(b, 'twelve-yards');
 
 // Two on a phone: the shot is taken, the phone is passed, and the same shot is saved by the other
 await click('#btn-mode'); ok(await b.active() === 'screen-intro', 'changing the mode goes to the cover'); await click('.mode[data-mode=local]'); await sleep(200);
@@ -73,7 +73,7 @@ ok(await ev(`${G}.kick().role`) === 'keep' && (await J(`${G}.kick().shot`)).x ==
 await ev(`${G}.run(8, k => k.verdict); 1`); // (the kick by hand, at any pace of drawing; what follows is the game's own)
 ok(await until(`${G}.match().kicks.length === 1`) && await until(`${G}.kick().role === 'shoot' && !${G}.kick().verdict`) && await ev("document.getElementById('handoff').hidden"), 'and then kicks, with the phone still in hand');
 await ev(`${G}.result(['goal', 'save', 'goal', 'save', 'great', 'goal', 'goal'], 'local'); 1`); await sleep(700);
-ok(/Ana/.test(await ev("document.getElementById('result-title').textContent")), 'the winner by name'); await b.shot('result-local'); failures += await checkResult(b, 'penalties');
+ok(/Ana/.test(await ev("document.getElementById('result-title').textContent")), 'the winner by name'); await b.shot('result-local'); failures += await checkResult(b, 'twelve-yards');
 ok(!b.errors.length, 'no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 200) : ''));
 b.close();
 
@@ -94,14 +94,14 @@ const FAKE = {
 for (const [name, code] of Object.entries(FAKE)) {
   const f = await launch({ port: 2, dir: OUT + '/f-' + name, out: OUT, width: 390, height: 760 });
   await f.send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { const P = WebGL2RenderingContext.prototype; ${code} })()` });
-  await f.go(SITE + '/labs/penalties/?lang=es&quality=1');
+  await f.go(SITE + '/labs/twelve-yards/?lang=es&quality=1');
   if (name === 'none') {
     ok(await f.until("document.getElementById('no-3d') && document.getElementById('btn-retry')", 15000) && /no WebGL 2/.test(await f.evaluate("document.getElementById('why-3d').textContent")), 'with no 3D at all it says what failed and offers to try again');
   } else {
     ok(await f.until(`${G}.scene() && ${G}.kick()`, 15000), `${name}: the stadium is built all the same`);
     await f.evaluate(`${G}.start('cpu', ['', ''], 11); ${G}.shoot({ x: 2.6, z: 1.9, v: 24, c: 0 }); ${G}.run(6, k => k.t > 0.2); 1`);
     // (the clock is moved by hand: with no graphics card a frame can take a second. What counts is that frames with a ball in the air are drawn)
-    const at = await f.evaluate(`${G}.kick().now`); ok(await f.until(`${G}.kick().now > ${at} + 0.06`, 30000) && await f.evaluate(`${G}.run(6, k => k.verdict); !!${G}.kick().verdict`) && !f.errors.filter(e => !/penalties 3D/.test(e)).length, `${name}: and a kick is drawn and played to its end`);
+    const at = await f.evaluate(`${G}.kick().now`); ok(await f.until(`${G}.kick().now > ${at} + 0.06`, 30000) && await f.evaluate(`${G}.run(6, k => k.verdict); !!${G}.kick().verdict`) && !f.errors.filter(e => !/twelve-yards 3D/.test(e)).length, `${name}: and a kick is drawn and played to its end`);
     const notes = await f.evaluate(`${G}.scene().notes.join()`); ok(name === 'lost' ? !notes : notes && await f.evaluate("!!document.getElementById('why-3d')"), `${name}: what this phone did not take is ${name === 'lost' ? 'nothing, the second time' : 'told'}`);
   }
   await f.shot('fussy-' + name); f.close();
@@ -109,7 +109,7 @@ for (const [name, code] of Object.entries(FAKE)) {
 // A mode tapped while the stadium is still being built waits its turn and says so; the cover's demo does not take its place
 {
   const f = await launch({ port: 4, dir: OUT + '/early', out: OUT, width: 390, height: 760 });
-  await f.send('Page.addScriptToEvaluateOnNewDocument', { source: "const t = setInterval(() => { const m = document.querySelector('.mode[data-mode=cpu]'); if (m && window.__penalties) { clearInterval(t); window.__early = !window.__penalties.scene(); m.click(); window.__said = !!document.getElementById('building'); } }, 5);" });
+  await f.send('Page.addScriptToEvaluateOnNewDocument', { source: "const t = setInterval(() => { const m = document.querySelector('.mode[data-mode=cpu]'); if (m && window.__twelveYards) { clearInterval(t); window.__early = !window.__twelveYards.scene(); m.click(); window.__said = !!document.getElementById('building'); } }, 5);" });
   await f.go(URL_); await f.until(`${G}?.scene() && ${G}.kick()`, 20000); await sleep(400);
   ok(await f.evaluate(`window.__early && window.__said && ${G}.match()?.mode === 'cpu' && !${G}.kick().demo && !document.getElementById('building')`) && await f.active() === 'screen-play', 'a mode tapped before the stadium stands says so, and the match begins by itself'); f.close();
 }
@@ -117,7 +117,7 @@ for (const [name, code] of Object.entries(FAKE)) {
 {
   const f = await launch({ port: 3, dir: OUT + '/slow', out: OUT, width: 390, height: 760 });
   await f.send('Page.addScriptToEvaluateOnNewDocument', { source: "const ext = WebGL2RenderingContext.prototype.getExtension; WebGL2RenderingContext.prototype.getExtension = function (n) { return /debug_renderer/.test(n) ? null : ext.call(this, n); }; const next = requestAnimationFrame.bind(window); let t = 0; window.requestAnimationFrame = fn => next(() => fn(t += 400));" });
-  await f.go(SITE + '/labs/penalties/?lang=es'); ok(await f.until(`${G}.scene() && ${G}.scene().tier < 0`, 60000), 'a very slow phone goes down to the plainest picture');
+  await f.go(SITE + '/labs/twelve-yards/?lang=es'); ok(await f.until(`${G}.scene() && ${G}.scene().tier < 0`, 60000), 'a very slow phone goes down to the plainest picture');
   ok(!f.errors.length, 'with no error'); await f.shot('slow'); f.close();
 }
 process.exit(failures ? 1 : 0);

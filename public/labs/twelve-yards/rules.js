@@ -1,9 +1,9 @@
 /**
- * Penalties: the game's data, no logic (C-2). Texts in LOCALES = { es, en, pt } with the same keys (C-3);
- * the rules are in engine.js, the ball and the goalkeeper in flight.js. See docs/games/penalties.md.
+ * Twelve Yards: the game's data, no logic (C-2). Texts in LOCALES = { es, en, pt } with the same keys (C-3);
+ * the rules are in engine.js, the ball and the goalkeeper in flight.js. See docs/games/twelve-yards.md.
  */
 
-export const GAME_ID = 'penalties';
+export const GAME_ID = 'twelve-yards';
 
 /** What each team wears: who kicks and who keeps goal. Team 0 is the player, or the first of two. */
 export const KITS = [
@@ -21,8 +21,8 @@ export const CROWD = KITS.map(k => k.kicker.shirt);
 
 const ES = {
   ui: {
-    docTitle: 'Penales ⚽ · Juegos de Salón', gameChip: '⚽ Penales', menu: '‹ Laboratorio',
-    title: 'Penales', lead: 'Cinco tiros para meterla y cinco para atajar.',
+    docTitle: 'Once pasos ⚽ · Juegos de Salón', gameChip: '⚽ Once pasos', menu: '‹ Laboratorio',
+    title: 'Once pasos', lead: 'Tanda de penales: pateas cinco y atajas cinco.',
     howTitle: '⚽ Cómo se juega',
     modeCpu: 'Contra el celular', modeCpuHint: 'Pateas 5 y atajas 5', modeLocal: 'Un celular', modeLocalHint: 'De a 2, pasándolo', startOver: 'Hay una tanda a medias. Toca otra vez para empezar de nuevo',
     whoPlays: '¿Quiénes juegan?', playerPlaceholder: 'Jugador {n}', start: '¡A patear!', formError: 'Faltan nombres',
@@ -40,8 +40,8 @@ const ES = {
 
 const EN = {
   ui: {
-    docTitle: 'Penalties ⚽ · Parlor Games', gameChip: '⚽ Penalties', menu: '‹ Lab',
-    title: 'Penalties', lead: 'Five kicks to score and five to save.',
+    docTitle: 'Twelve Yards ⚽ · Parlor Games', gameChip: '⚽ Twelve Yards', menu: '‹ Lab',
+    title: 'Twelve Yards', lead: 'A penalty shootout: take five, save five.',
     howTitle: '⚽ How to play',
     modeCpu: 'Against the phone', modeCpuHint: 'Take 5 kicks, save 5', modeLocal: 'One phone', modeLocalHint: 'For 2, passing it', startOver: 'There is a shootout in progress. Tap again to start over',
     whoPlays: 'Who is playing?', playerPlaceholder: 'Player {n}', start: 'Kick off!', formError: 'Names are missing',
@@ -59,8 +59,8 @@ const EN = {
 
 const PT = {
   ui: {
-    docTitle: 'Pênaltis ⚽ · Jogos de Salão', gameChip: '⚽ Pênaltis', menu: '‹ Laboratório',
-    title: 'Pênaltis', lead: 'Cinco chutes para marcar e cinco para defender.',
+    docTitle: 'Onze metros ⚽ · Jogos de Salão', gameChip: '⚽ Onze metros', menu: '‹ Laboratório',
+    title: 'Onze metros', lead: 'Disputa de pênaltis: chute cinco e defenda cinco.',
     howTitle: '⚽ Como se joga',
     modeCpu: 'Contra o celular', modeCpuHint: 'Chute 5 e defenda 5', modeLocal: 'Um celular', modeLocalHint: 'Para 2, passando', startOver: 'Há uma disputa pela metade. Toque de novo para recomeçar',
     whoPlays: 'Quem joga?', playerPlaceholder: 'Jogador {n}', start: 'Bora chutar!', formError: 'Faltam nomes',

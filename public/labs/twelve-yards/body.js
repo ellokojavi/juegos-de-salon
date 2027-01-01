@@ -1,6 +1,6 @@
 /**
- * Penalties: a footballer's skeleton and his poses (pure: numbers only; scene.js draws him). The body is MakeHuman's (CC0), baked by
- * tools/generators/penalties-players.mjs: a mesh of 25 bones (fifteen, two collarbones, and a half of each big joint) with two people's shapes (`who` 0 and 1) and both roles' clothes.
+ * Twelve Yards: a footballer's skeleton and his poses (pure: numbers only; scene.js draws him). The body is MakeHuman's (CC0), baked by
+ * tools/generators/twelve-yards-players.mjs: a mesh of 25 bones (fifteen, two collarbones, and a half of each big joint) with two people's shapes (`who` 0 and 1) and both roles' clothes.
  *
  * At rest he stands 1.84 m tall on z = 0, facing +x, his left at +y, arms and legs straight down (`PEOPLE[who].bind` takes the mesh there).
  *
