@@ -198,7 +198,8 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
     B = {
       kicker: [0, 1].map(who => body('kicker', who)), guard: [0, 1].map(who => body('guard', who)),
       goal: solid(goalMesh()), net: netMesh(), stand: solid(standMesh()), lamps: solid(lampMesh()), ball: ballMesh(), stands: standsSheet(), boards: boardsSheet(),
-      pitch: shape(flat([[-70, -125, 0], [70, -125, 0], [70, 12, 0], [-70, -125, 0], [70, 12, 0], [-70, 12, 0]]), 12, [[0, 3, F, false, 0]], 6),
+      // (in pieces of a few metres: two triangles of 137 m that pass under the eye and behind it ask too much of some chips)
+      pitch: (() => { const v = [], nx = 20, ny = 26, at = (i, j_) => [-70 + 140 * i / nx, -125 + 137 * j_ / ny, 0]; for (let i = 0; i < nx; i++) for (let k = 0; k < ny; k++) v.push(at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k), at(i + 1, k + 1), at(i, k + 1)); return shape(flat(v), 12, [[0, 3, F, false, 0]], v.length); })(),
       whole: shape(new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), 8, [[0, 2, F, false, 0]], 6),
       glow: shape(new Float32Array(9 * 6 * 160), 36, [[0, 3, F, false, 0], [1, 2, F, false, 12], [2, 4, F, false, 20]], 0, { use: gl.DYNAMIC_DRAW }),
     };
@@ -337,6 +338,9 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
     if (S.view === 'keeper') { const out = []; for (const [x, y, z, s] of LIGHTS) { if (y > 0) continue; const to = [x * 0.35, y * 0.45 - 6, 0], r = [view[0], view[4], view[8]], q = (p, e, k) => [...p.map((v, j) => v + r[j] * e * s * (0.25 + 2.6 * k)), e, k, 0.75, 0.85, 1, posting ? 0.1 : 0.05], top = [x, y, z]; out.push(...q(top, -1, 0), ...q(top, 1, 0), ...q(to, 1, 1), ...q(top, -1, 0), ...q(to, 1, 1), ...q(to, -1, 1)); } glows(out, 3); }
   }
 
+  /** A pitch's program, told all it may ask (the plainer ones ask for less). */
+  function grass(p) { const u = tell(p); bind(5, B.photos.grass); gl.uniform1i(u.uGrass, 5); bind(6, B.photos['grass-slope']); gl.uniform1i(u.uSlope, 6); if (u['uFeet[0]']) gl.uniform4fv(u['uFeet[0]'], feet); gl.uniform2f(u.uGoal, GOAL.half, GOAL.high); return u; }
+
   /**
    * `S`: `play` (flight.js, its ball and its goalkeeper), `poses` { kicker, guard } (body.js), `kits` the same, `moods` the same (-1 to 1),
    * `hype` 0 to 1, `now` s, `real` ms since the last frame.
@@ -363,7 +367,7 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
     u = tell(P.ball); gl.uniformMatrix4fv(u.uM, false, ballM); draw(B.ball);
     u = tell(P.solid); gl.uniformMatrix4fv(u.uM, false, IDENTITY); gl.uniform1f(u.uGlow, 0); gl.uniform1f(u.uGloss, 0.7); draw(B.goal);
     if (look.grass && P.blades) { u = tell(P.blades); const patch = S.view !== 'keeper' ? [0.15, -12.4, 2.6] : [0.9 * cam.slide, -1.0, 2.6]; gl.uniform3fv(u.uPatch, patch); gl.uniform4fv(u['uFeet[0]'], feet); gl.bindVertexArray(B.grass); gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, look.grass); }
-    u = tell(P.pitch); bind(5, B.photos.grass); gl.uniform1i(u.uGrass, 5); bind(6, B.photos['grass-slope']); gl.uniform1i(u.uSlope, 6); gl.uniform4fv(u['uFeet[0]'], feet); gl.uniform2f(u.uGoal, GOAL.half, GOAL.high); draw(B.pitch);
+    grass(P.pitch); draw(B.pitch);
     if (P.boards) { u = tell(P.boards); bind(4, B.text); gl.uniform1i(u.uText, 4); gl.uniform1f(u.uCheer, quiet ? 0 : S.cheer || 0); draw(B.boards); }
     u = tell(P.solid); gl.uniformMatrix4fv(u.uM, false, IDENTITY); gl.uniform1f(u.uGloss, 0); gl.uniform1f(u.uGlow, 0); draw(B.stand); gl.uniform1f(u.uGlow, 9); draw(B.lamps);
     if (P.stand) { tell(P.stand); draw(B.stands); }
@@ -388,18 +392,33 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
       if (shaded) { pass(P.corners, off.ao[0], { uZ: z }, v => { lens(v); gl.uniform2f(v.uLens, 1 / proj[0], 1 / proj[5]); gl.uniform2f(v.uSize, off.ao[0].w, off.ao[0].h); }); blur(off.ao); }
       pass(P.final, null, { uT: off.full, uA: off.a[0], uB: off.b[0], uSoft: off.soft[0], uAo: off.ao[0], uZ: z }, v => { lens(v); gl.uniform1f(v.uSeed, (S.now * 61) % 97); gl.uniform1f(v.uFull, shaded ? 1 : 0.6); gl.uniform3fv(v.uFocus, VIEWS[S.view].focus || [40, 60, 0]); });
     }
-    gl.bindVertexArray(null); gl.bindFramebuffer(gl.FRAMEBUFFER, null); if (S.now > 0.1) judge(S.view);
+    gl.bindVertexArray(null); gl.bindFramebuffer(gl.FRAMEBUFFER, null); judge(S.view);
   }
   /**
-   * The picture looks at itself, once in each view: if the pitch comes out burnt (nearly white where it is grass), something in this phone's light is not a number. Then no high range and no glow, which
-   * is what spreads it, and a note of what was seen.
+   * The picture looks at itself a few times in each view: where the grass is, it must be green. If it is not (white, black: some sum is not a number in this chip), the next plainer pitch is drawn instead,
+   * until one comes out green, and the chip is asked which sum it was. The owner's phone showed it white, then black, where every computer had it right (2027-01-01).
    */
-  const judged = new Set();
+  const looked = {}; let plainer = 0;
   function judge(name) {
-    if (judged.has(name)) return; judged.add(name);
-    const px = new Uint8Array(4), seen = []; for (const x of [0.15, 0.35, 0.62, 0.85]) for (const y of [0.06, 0.16]) { gl.readPixels(canvas.width * x | 0, canvas.height * y | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); seen.push(Math.min(px[0], px[1], px[2])); }
-    const middle = seen.sort((a, b) => a - b)[seen.length >> 1]; if (middle < 225) return;
-    notes.push(`${name}: burnt picture (${seen.join(' ')})${hdr ? ', high range off' : ''}`); if (hdr) { hdr = false; judged.delete(name); } api.told?.(notes);
+    const n = looked[name] = (looked[name] || 0) + 1; if (n !== 3 && n !== 30 && n !== 150 || plainer >= X.PITCHES.length) return;
+    const px = new Uint8Array(4), seen = []; let green = 0;
+    for (const x of [0.06, 0.3, 0.7, 0.94]) for (const y of [0.03, 0.1, 0.17]) { gl.readPixels(canvas.width * x | 0, canvas.height * y | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const [r, g, b] = px; seen.push(`${r},${g},${b}`); if (g > r && g > b * 1.05 && g > 14 && Math.min(r, g, b) < 215) green++; }
+    if (green * 2 >= seen.length) return;
+    notes.push(`${name}: pitch ${plainer} not green (${seen.filter((_, i) => i % 3 === 1).join(' ')}), level ${tier() - 1}${hdr ? '' : ', plain range'}`);
+    if (!plainer) try { notes.push(`asked: ${ask()}`); } catch (e) { notes.push(`asked: ${String(e.message || e).slice(0, 120)}`); }
+    for (plainer++; plainer < X.PITCHES.length; plainer++) try { P.pitch = compile(gl, ...X.PITCHES[plainer]); break; } catch (_) { /* the next */ }
+    // (no pitch comes out green: then it is not the pitch but how the picture is put together. Without the high range, from the first one again)
+    if (plainer >= X.PITCHES.length && hdr) { hdr = false; plainer = 0; notes.push('high range off'); P.pitch = compile(gl, ...X.PITCHES[0]); }
+    looked[name] = 0; api.told?.(notes);
+  }
+  /** Which of the pitch's sums this chip does not answer with a number, in the view being drawn: read at four places of a small picture. */
+  function ask() {
+    const p = compile(gl, ...X.QUESTIONS), t = gl.createTexture(), f = gl.createFramebuffer(), px = new Uint8Array(4), bad = [], W_ = 64, H_ = 64;
+    bind(9, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W_, H_, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    gl.viewport(0, 0, W_, H_); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); bind(1, B.shades[0].t); bind(2, B.shades[1].t); bind(0, B.noise); const u = grass(p);
+    X.ASKED.forEach(([name], i) => { gl.uniform1i(u.uAsk, i); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); draw(B.pitch); let said = ''; for (const [x, y] of [[6, 4], [40, 9], [58, 14]]) { gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (px[0] < 128) said = px[3] === 0 ? 'not drawn' : px[1] > 127 ? 'NaN' : px[2] > 127 ? 'infinite' : 'huge'; } if (said) bad.push(`${name} ${said}`); });
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f); gl.deleteTexture(t); gl.deleteProgram(p.p); gl.enable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
+    return bad.join(', ') || 'every sum is a number';
   }
   /** Turf and drops torn up where the boot went through, or where a body landed. */
   function kickUp([x, y], n = 22, power = 1) { if (quiet) return; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = Math.random(); turf.push({ t: 0, p: [x + Math.cos(a) * 0.1, y + Math.sin(a) * 0.1, 0.02], v: [Math.cos(a) * s * 1.6 * power, Math.sin(a) * s * 1.2 + 1.4 * power, (1 + 2.2 * Math.random()) * power], s: 0.008 + 0.014 * Math.random(), c: Math.random() < 0.7 ? [0.16, 0.36, 0.09, 1] : [0.28, 0.2, 0.11, 1] }); } }

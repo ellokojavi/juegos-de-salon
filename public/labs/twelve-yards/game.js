@@ -237,13 +237,11 @@ function advance(dt) {
     K.wait -= dt;
     if ((keep || K.demo) && K.wait <= 0) { K.phase = 'go'; K.t = -RUN; if (!K.demo) sound.play('whistle'); }
   } else if (K.phase === 'draw') {
-    // He waits over the ball while the finger is down: who holds sees whether the goalkeeper leaves
     K.held += dt;
-    if (K.cpu?.guess && K.held > K.cpu.nerve) F.dive(K.guard, E.guessOf(K.cpu));
   } else if (K.phase === 'go') {
     K.t += dt * (K.t < 0 ? (keep ? 1 : 1.25) : pace());
     if (before < 0 && K.t >= 0) strike();
-    if (K.cpu && !K.guard.goal) { const c = K.cpu; if (c.guess ? K.t >= -c.early : K.t >= K.goAt) F.dive(K.guard, c.guess ? E.guessOf(c) : E.readOf(c, K.shot)); }
+    if (K.cpu && !K.guard.goal) { const c = K.cpu; if (K.t >= (c.guess ? c.late : K.goAt)) F.dive(K.guard, c.guess ? E.guessOf(c) : E.readOf(c, K.shot)); }
   } else if (K.phase === 'gone') K.t += dt * 0.5;
   const ds = K.t - before, q = K.play;
   if (keep && K.want && !K.verdict) F.steer(K.guard, K.want, Math.max(0, ds));
@@ -275,13 +273,13 @@ function heard(e) {
 
 /** What the scene draws of the kick now. */
 function picture() {
-  const g = K.guard, lean = K.cpu?.guess && !g.goal ? K.cpu.side * 0.9 * Math.max(F.smooth((K.t + 0.55) / 0.3), F.smooth((K.held / K.cpu.nerve - 0.45) / 0.45)) : 0, s = K.shot, mood = K.verdict && K.struck ? K.mood : '';
+  const g = K.guard, s = K.shot, mood = K.verdict && K.struck ? K.mood : '';
   return {
     view: K.role === 'keep' && !K.demo ? 'keeper' : K.demo ? 'cover' : 'shooter', play: K.play, now: K.now, hype: K.hype, cheer: K.verdict && E.isGoal(K.verdict) ? 1 : 0, kits: K.kits, crowd: CROWD, slow: 1,
     moods: { kicker: mood === 'joy' ? 1 : mood ? -1 : 0, guard: K.verdict ? (E.isGoal(K.verdict) ? -1 : 1) : 0 },
     poses: {
       kicker: kickerPose(K.t, { now: K.now, cue: K.role === 'keep' ? s?.cue || 0 : 0, aim: s ? Math.atan2(s.x, F.GOAL.spot) * 1.6 : 0, mood, since: K.since }),
-      guard: g.goal ? divePose(g, K.now, { ball: g.held ? K.play.p : null }) : readyPose(K.now, { lean, still: QUIET }),
+      guard: g.goal ? divePose(g, K.now, { ball: g.held ? K.play.p : null }) : readyPose(K.now, { still: QUIET }),
     },
   };
 }
@@ -354,7 +352,7 @@ function demoKick() {
   const shot = shots[i], guard = F.keeper({ speed: 9 });
   K = { demo: true, role: 'keep', phase: 'wait', t: -RUN - 0.3, wait: 0.5, since: 0, held: 0, now: n * 3, hype: 0.15, guard, shot, play: F.kick(shot, { guard }), r, kits: { kicker: KITS[n % 2].kicker, guard: KITS[1 - n % 2].guard }, cpu: null };
   // Two it scores and one he saves
-  K.cpu = { guess: true, early: i === 1 ? -0.02 : 0.1, side: i === 0 ? Math.sign(shot.x) : i === 1 ? Math.sign(shot.x) : -Math.sign(shot.x), high: i === 1 ? 0.05 : 0.4 };
+  K.cpu = { guess: true, late: 0.03, side: i === 0 ? Math.sign(shot.x) : i === 1 ? Math.sign(shot.x) : -Math.sign(shot.x), high: i === 1 ? 0.05 : 0.4 };
 }
 
 /* ---------------- Result (C-19, C-22) ---------------- */

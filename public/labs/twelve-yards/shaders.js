@@ -166,6 +166,30 @@ void main() {
   l *= 1.0 + 0.24 * (mow * 2.0 - 1.0) * sign(v.y) * smoothstep(2.0, 12.0, far) * (1.0 - v.z);
   o = vec4(tone(haze(l, vW)), 1.0);
 }`];
+/**
+ * The same pitch for a chip that does not draw the one above well (scene.js, judge): plainer each time, until it comes out green. The first keeps the light, the shadows and the lines, with no
+ * photograph nor anything that could fail to be a number; the second is only stripes; the last, one green.
+ */
+export const PITCHES = [PITCH, [PITCH[0], `${HEAD}${LIGHT}
+in vec3 vW; out vec4 o; uniform vec4 uFeet[4]; uniform vec2 uGoal;
+float line(float d, float w, float a) { return 1.0 - smoothstep(w - a, w + a, abs(d)); }
+void main() {
+  vec2 q = vW.xy; float far = length(uEye - vW), a = 0.004 + far * 0.0011, mow = step(0.0, sin(q.y * 1.1424 + 0.35)), big = noise(q * 0.45) * 0.6 + noise(q * 1.7) * 0.4, fine = noise(q * 31.0) * 0.5 + noise(q * 13.0) * 0.5, w = 0.055;
+  vec3 c = mix(vec3(0.03, 0.073, 0.019), vec3(0.043, 0.096, 0.025), mow) * (0.8 + 0.4 * big) * (0.7 + 0.6 * fine); float six = uGoal.x + 5.5, box = uGoal.x + 16.5, x = abs(q.x), field = step(q.y, 0.06);
+  float L = line(q.y, w, a) * step(x, 34.0); L = max(L, line(q.y + 5.5, w, a) * step(x, six)); L = max(L, line(x - six, w, a) * step(-5.55, q.y) * field); L = max(L, line(q.y + 16.5, w, a) * step(x, box)); L = max(L, line(x - box, w, a) * step(-16.55, q.y) * field);
+  float r = length(q - vec2(0.0, -11.0)); L = max(L, 1.0 - smoothstep(0.1, 0.13, r)); L = max(L, line(r - 9.15, w, a) * step(q.y, -16.5)); c = mix(c, vec3(0.6, 0.63, 0.6), L * 0.9);
+  float foot = 1.0; for (int i = 0; i < 4; i++) foot *= 1.0 - uFeet[i].w * (1.0 - smoothstep(0.0, 1.0, length(q - uFeet[i].xy) / max(uFeet[i].z * 1.7, 0.05)));
+  vec3 n = vec3(0.0, 0.0, 1.0), l = c * (vec3(0.16, 0.17, 0.2) + 2.0 * (uL0.z * lit0(vW, n) + uL1.z * 0.9 * lit1(vW, n)) + 0.5) * foot; float fog = clamp((far - 14.0) * 0.006, 0.0, 0.5);
+  o = vec4(tone(mix(l, uHaze, fog)), 1.0);
+}`], [PITCH[0], `#version 300 es
+precision highp float; in vec3 vW; out vec4 o; uniform float uHdr;
+void main() { vec3 c = fract(vW.y * 0.1818) < 0.5 ? vec3(0.07, 0.17, 0.045) : vec3(0.1, 0.22, 0.06); o = vec4(uHdr > 0.5 ? c : sqrt(c), 1.0); }`], [PITCH[0], `#version 300 es
+precision highp float; out vec4 o; uniform float uHdr; void main() { vec3 c = vec3(0.085, 0.195, 0.05); o = vec4(uHdr > 0.5 ? c : sqrt(c), 1.0); }`]];
+/** The pitch's sums one by one, to ask a chip which of them it does not answer with a number: [name, the sum]. */
+export const ASKED = Object.entries({ place: 'vW', look: 'v', far: 'vec3(far)', mow: 'vec3(mow)', noise: 'vec3(big)', coords: 'vec3(a, 0.0)', photo: 'photo', height: 'vec3(high)', lum: 'vec3(lum)', worn: 'vec3(worn)', earth: 'vec3(earth)', lines: 'vec3(L)', colour: 'c', feet: 'vec3(foot)', slope: 'vec3(sl, 0.0)', normal: 'n', shadow0: 'vec3(lit0(vW, n))', shadow1: 'vec3(lit1(vW, n))', around: 'ambient(n)', mirror: 'ambient(reflect(-v, n))', lamp0: 'lamp(c, n, v, uL0, 1.0, 0.37, 0.022, -0.35)', lamp2: 'lamp(c, n, v, uL2, 1.0, 0.37, 0.022, -0.35)', light: 'l', haze: 'haze(l, vW)' });
+export const QUESTIONS = [PITCH[0], PITCH[1].replace('uniform vec2 uGoal;', 'uniform vec2 uGoal; uniform int uAsk;').replace('o = vec4(tone(haze(l, vW)), 1.0);', `vec3 x = vec3(0.0); ${ASKED.map(([, sum], i) => `${i ? 'else ' : ''}if (uAsk == ${i}) x = ${sum};`).join(' ')}
+  float m = max(abs(x.x), max(abs(x.y), abs(x.z))); bool sound = m >= 0.0 && m < 1.0e6; o = vec4(sound ? 1.0 : 0.0, any(isnan(x)) ? 1.0 : 0.0, any(isinf(x)) ? 1.0 : 0.0, sound ? clamp(m * 0.05, 0.0, 1.0) : 1.0);`)];
+
 /** Blades of grass, thousands, round where the eye is near the ground. */
 export const BLADES = [`${HEAD}layout(location = 0) in vec3 aPos; layout(location = 1) in vec4 aAt; uniform mat4 uVP; uniform vec3 uPatch; uniform float uTime; uniform vec4 uFeet[4]; out vec3 vW; out float vH, vR;
 void main() { float a = aAt.z * 6.2832, h = 0.018 + 0.026 * aAt.w; vec2 at = uPatch.xy + aAt.xy * uPatch.z; float bent = 0.0; for (int i = 0; i < 4; i++) { vec2 d = at - uFeet[i].xy; bent = max(bent, uFeet[i].w * exp(-dot(d, d) / (uFeet[i].z * uFeet[i].z * 0.35))); }

@@ -65,13 +65,16 @@ for (let t = -RUN - 0.2; t < 2; t += 0.04) for (const mood of ['', 'joy', 'grief
 for (const to of [{ x: 2.9, z: 0.2 }, { x: -2.5, z: 2.1 }, { x: 0.2, z: 2.4 }, { x: 0.3, z: 0.2 }]) { const k = F.keeper(); F.dive(k, to); for (let i = 0; i < 60; i++) { F.stepKeeper(k, 1 / 60); whole(divePose(k, 1)); } }
 whole(readyPose(0, { lean: 1 }));
 
+// The phone's goalkeeper never leaves before the ball does
+for (let i = 0; i < 400; i++) { const c = E.cpuKeeper(E.dice(i, i % 10), i % 6); assert.ok(c.late > 0 && c.react > 0.03 && c.nerve === undefined && c.early === undefined); }
+
 // The balance, with a hand that aims worse the harder it kicks; printed, and held loosely so that a change is noticed
 const r0 = E.dice(99, 1), bell = () => { let s = 0; for (let i = 0; i < 6; i++) s += r0(); return (s - 3) / 0.7; };
 function odds([x, z], v, n = 900) {
   let in_ = 0, kept = 0; const sd = 0.17 + 0.02 * (v - 12);
   for (let i = 0; i < n; i++) {
     const r = E.dice(i, i % 10), side = r0() < 0.5 ? -1 : 1, c = E.cpuKeeper(r, i % 5), s = { x: side * x + bell() * sd, z: Math.max(F.BALL, z + bell() * sd * 0.8), v, c: 0 }, guard = F.keeper({ speed: c.speed });
-    const q = F.run(s, { guard, at: c.guess ? -c.early : E.goAt(c, s, guard), to: c.guess ? E.guessOf(c) : E.readOf(c, s) });
+    const q = F.run(s, { guard, at: c.guess ? c.late : E.goAt(c, s, guard), to: c.guess ? E.guessOf(c) : E.readOf(c, s) });
     in_ += E.isGoal(q.verdict); kept += q.verdict === 'save';
   }
   return [in_ / n, kept / n];

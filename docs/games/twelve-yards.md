@@ -10,9 +10,9 @@ asking for some dexterity, built on Derrape's rendering, realistic and really fu
 - **For whom:** one player against the phone, or two passing one phone. 3 to 5 minutes.
 - **Needs WebGL 2.** A phone that refuses a shader gets a plainer one without shadows, or the picture without that piece; one that loses its graphics gets three tries. «🔧 Qué falló» on the cover then
   tells what, in the driver's words, and `vigia.js` takes it to the panel. Only with no 3D at all there is no mode to play. (The owner's Pixel showed a bare «no puede mostrar el estadio» on 2027-01-01; `game.mjs` now fakes such phones.)
-- **Every chip answers in its own way.** On the owner's Pixel the pitch came out all white (2027-01-01): its chip says «infinite» to `exp()` of a very negative number, where a computer says 0, and the glow spread it. So every shader begins
-  with `exp` and `pow` held to what they can answer (`HEAD` in `shaders.js`), a light that is not a number is dropped, and the picture looks at itself once in each view (`judge` in `scene.js`): burnt, it gives up the high range and says so.
-  `game.mjs` plays on such a chip.
+- **Every chip answers in its own way.** On the owner's Pixel the cover's pitch came out white, then black (2027-01-01), where every computer had it right: some sum of it is not a number there. Which one is not known yet. So:
+  `exp` and `pow` are held to what they can answer and a light that is not a number is dropped (`shaders.js`), and **the picture looks at itself** a few times in each view (`judge` in `scene.js`): where the grass is it must be green. If not, the
+  next plainer pitch is drawn until one is (`PITCHES`), then the high range goes off; the chip is asked which sum failed (`ask`, `QUESTIONS`), and «🔧 Qué falló» says it. `game.mjs` plays on chips that fail in each of these ways.
 
 ## Reglas
 
@@ -21,7 +21,7 @@ asking for some dexterity, built on Derrape's rendering, realistic and really fu
 - **The shot has a direction and a power, both in sight** (the owner, 2027-01-01: «construir un mecanismo de dirección y potencia»; until then it was a stroke, whose pace was the power and whose bend curled
   the ball). The finger goes down and a mark shows on the goal: dragging moves it, a metre and a half for each of the finger, so the hand does not cover it. Meanwhile a bar fills in 0.85 s and empties again. Lifting the finger kicks:
   to the mark, from 11 to 26 m/s. In the bar's red, over 86 %, the ball climbs over the mark. The mark sways in two rhythms, wider the longer it is held; nothing else is left to chance (`gesture.js`). The player's ball no longer curls; the phone's may.
-- **Waiting pays, sometimes.** A goalkeeper who meant to guess loses his nerve while the finger is down and leaves early, and leans to his side first; one who reads the ball sees it sooner the longer he has watched. The mark sways more meanwhile.
+- **The goalkeeper never leaves before the ball does** (the owner, 2027-01-01: it gave the player the other side). About half the times he guesses a side as it is struck; the rest he reads the ball, sooner the longer the player took to aim.
 - **The save is a swipe** toward where the ball goes, once per kick. In the air the gloves still move half a metre. A dive before the kick shows: the phone then shoots at the other side.
   The kicker's run leans to the side he shoots at about four times in five.
 - **The phone** gets better from the first kick to the fifth: its goalkeeper is faster and leans to the side the player went to before; its shots are harder.

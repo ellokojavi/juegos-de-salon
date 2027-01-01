@@ -46,6 +46,10 @@ await until(`${G}.kick().role === 'keep' && ${G}.kick().t > 0`); await stroke({ 
 ok(await ev(`${G}.kick().guard.goal?.x > 1.5 && ${G}.kick().guard.goal.z < 0.8`), 'a swipe to the left and down sends him low to that side'); await b.shot('save');
 ok(await until(`${G}.match().kicks.length === 2`), 'the phone has kicked');
 
+// The phone's goalkeeper waits for the ball (the owner, 2027-01-01): through a long aim and the run, in twenty kicks, he never leaves before it is struck
+ok(await ev(`(() => { const G = ${G}; for (let i = 0; i < 20; i++) { G.start('cpu', ['', ''], 100 + i); const k = G.kick(); k.from = k.to = { x: 195, y: 500 }; k.phase = 'draw'; G.run(2.5); if (k.guard.goal) return false; G.shoot({ x: 2, z: 1, v: 22, c: 0 }); G.run(3, q => q.t >= -0.01); if (k.guard.goal) return false; G.run(3, q => q.verdict); if (!k.guard.goal) return false; } return true; })()`), 'the goalkeeper never leaves before the kick, however long the aim');
+await load(); await click('#btn-resume').catch(() => 0); await ev(`${G}.start('cpu', ['', ''], 11); ${G}.shoot({ x: 2.6, z: 1.9, v: 24, c: 0 }); ${G}.run(6, k => k.verdict); ${G}.next(); ${G}.run(9, k => k.verdict); ${G}.next(); 1`);
+
 // A reload: the match goes on where it was, and a new one asks before it throws it away
 await until(`${G}.kick().role === 'shoot'`); const before = await match(); await load();
 await click('.mode[data-mode=cpu]'); ok(await b.active() === 'screen-intro', 'a new match asks before it throws the saved one away');
@@ -90,15 +94,18 @@ const FAKE = {
   extras: "const no = new WeakSet(), src = P.shaderSource, ask = P.getShaderParameter; P.shaderSource = function (s, t) { if (/uKind|uPush|uHype|uCheer|aAt|uSeed|uLens/.test(t)) no.add(s); return src.call(this, s, t); }; P.getShaderParameter = function (s, q) { return q === this.COMPILE_STATUS && no.has(s) ? false : ask.call(this, s, q); };",
   // A chip that answers «infinite» to exp() of a very negative number, and whose directions measure a hair over 1: the owner's Pixel showed the pitch all white (2027-01-01) where every computer was right
   chip: "const src = P.shaderSource, k = 'precision highp int;', L = '\\nfloat exp_(float x) { return x < -87.0 ? 1.0 / max(x + 1e9 - 1e9 - x, 0.0) : exp(x); }\\nvec3 norm_(vec3 v) { return normalize(v) * 1.0005; }\\nfloat pow_(float x, float y) { return x < 0.0 ? 1.0e30 : pow(x, y); } vec3 pow_(vec3 x, vec3 y) { return pow(x, y); }\\n#define exp exp_\\n#define normalize norm_\\n#define pow pow_\\n'; P.shaderSource = function (s, t) { return src.call(this, s, t.replace(k, k + L)); };",
-  // And one whose pitch comes out burnt whatever we do: the picture sees it and gives up the high range
-  burnt: "const src = P.shaderSource; P.shaderSource = function (s, t) { return src.call(this, s, /uSlope/.test(t) ? t.replace('o = vec4(tone(haze(l, vW)), 1.0);', 'o = vec4(uHdr > 0.5 ? vec3(24.0) : tone(haze(l, vW)), 1.0);') : t); };",
+  // One that answers the lawn's photograph with what is not a number (the pitch all black there, the day after it was white): a plainer pitch is drawn, green, and the sum that failed is named; and one that burns it
+  nan: "const src = P.shaderSource; P.shaderSource = function (s, t) { return src.call(this, s, t.replace('photo *= photo;', 'photo *= photo / (0.0 * far);')); };",
+  burnt: "const src = P.shaderSource; P.shaderSource = function (s, t) { return src.call(this, s, /uSlope/.test(t) ? t.replace('o = vec4(tone(haze(l, vW)), 1.0);', 'o = vec4(vec3(24.0), 1.0);') : t); };",
+  // One that puts the whole picture together in black: the high range goes off, and the pitch is the good one
+  black: "const src = P.shaderSource; P.shaderSource = function (s, t) { return src.call(this, s, /uSeed/.test(t) ? t.replace('o = vec4(c, 1.0);', 'o = vec4(0.0, 0.0, 0.0, 1.0);') : t); };",
   lost: "let n = 0; const make = P.createProgram; P.createProgram = function () { if (!n++) { this.getExtension('WEBGL_lose_context').loseContext(); } return make.call(this); };",
   none: "const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, o) { return /webgl/.test(k) ? null : get.call(this, k, o); };",
 };
 for (const [name, code] of Object.entries(FAKE)) {
   const f = await launch({ port: 2, dir: OUT + '/f-' + name, out: OUT, width: 390, height: 760 });
   await f.send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { const P = WebGL2RenderingContext.prototype; ${code} })()` });
-  await f.go(`${SITE}/labs/twelve-yards/?lang=es&quality=${name === 'chip' || name === 'burnt' ? 3 : 1}`);
+  await f.go(`${SITE}/labs/twelve-yards/?lang=es&quality=${/chip|nan|burnt|black/.test(name) ? 3 : 1}`);
   if (name === 'none') {
     ok(await f.until("document.getElementById('no-3d') && document.getElementById('btn-retry')", 15000) && /no WebGL 2/.test(await f.evaluate("document.getElementById('why-3d').textContent")), 'with no 3D at all it says what failed and offers to try again');
   } else {
@@ -108,6 +115,8 @@ for (const [name, code] of Object.entries(FAKE)) {
     const at = await f.evaluate(`${G}.kick().now`); ok(await f.until(`${G}.kick().now > ${at} + 0.06`, 30000) && await f.evaluate(`${G}.run(6, k => k.verdict); !!${G}.kick().verdict`) && !f.errors.filter(e => !/twelve-yards 3D/.test(e)).length, `${name}: and a kick is drawn and played to its end`);
     const notes = await f.evaluate(`${G}.scene().notes.join()`); ok(name === 'lost' || name === 'chip' ? !notes : notes && await f.evaluate("!!document.getElementById('why-3d')"), `${name}: what this phone did not take is ${name === 'lost' ? 'nothing, the second time' : name === 'chip' ? 'nothing: its pitch is as green as any' : 'told'}`);
   }
+  if (name === 'nan' || name === 'burnt') { const n = await f.evaluate(`${G}.scene().notes.join(' · ')`); ok(/pitch 0 not green/.test(n) && !/pitch 1 not green/.test(n) && (name === 'burnt' || /photo (NaN|infinite|huge)/.test(n)), `${name}: the plainer pitch comes out green${name === 'nan' ? ', and the sum that failed is named' : ''} (${n.slice(0, 150)})`); }
+  if (name === 'black') ok(await f.until(`/high range off/.test(${G}.scene().notes.join())`, 30000) && await sleep(1500) === undefined && !/off.*not green/.test(await f.evaluate(`${G}.scene().notes.join()`)), 'black: without the high range the pitch is green again');
   await f.shot('fussy-' + name); f.close();
 }
 // A mode tapped while the stadium is still being built waits its turn and says so; the cover's demo does not take its place

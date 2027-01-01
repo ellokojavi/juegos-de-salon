@@ -53,14 +53,13 @@ const bell = r => (r() + r() + r() - 1.5) / 0.75;
 export const heat = round => Math.min(1, round / ROUNDS);
 
 /**
- * How the phone will keep goal this time: `guess`, he goes before the kick, to `side`, `early` s before it, or sooner if the shooter
- * stands over the ball (`nerve` s of waiting); otherwise he waits `react` s and reads the ball. He remembers the
- * sides the player went to (`sides`, -1 or 1 each) and leans that way.
+ * How the phone will keep goal this time. He never moves before the ball does (the owner, 2027-01-01: leaving early gave the player the other side): `guess`, he goes to `side` as it is struck, `late` s after, whatever
+ * it does; otherwise he waits `react` s and reads the ball. He remembers the sides the player went to (`sides`, -1 or 1 each) and leans that way when he guesses.
  */
 export function cpuKeeper(r, round, sides = []) {
   const h = heat(round), sum = sides.reduce((s, x) => s + x, 0), habit = sides.length ? sum / (sides.length + 1.5) : 0;
   return {
-    guess: r() < 0.48, side: r() < 0.5 + habit * 0.38 ? 1 : -1, high: r(), early: 0.1 + r() * 0.14, nerve: 0.75 + r() * 0.7,
+    guess: r() < 0.48, side: r() < 0.5 + habit * 0.38 ? 1 : -1, high: r(), late: 0.01 + r() * 0.05,
     react: 0.13 - 0.05 * h + r() * 0.05, miss: [bell(r) * (0.24 - 0.1 * h), bell(r) * 0.17], speed: 9.4 + 1.6 * h,
   };
 }
