@@ -356,7 +356,9 @@ function feedback(res, t) {
     el('div', { class: 'hu-diag' },
       el('div', { class: 'hu-k' }, T.mixedAs),
       el('div', { class: 'hu-tags' }, ...tags.map(x => el('span', {}, x))),
-      el('div', { class: 'hu-hint' }, res.hint.paint !== undefined ? el('span', { class: 'hu-dot', style: `--c:${E.PAINTS[res.hint.paint].ui}` }) : '', tip)));
+      el('div', { class: 'hu-hint' }, res.hint.paint !== undefined ? el('span', { class: 'hu-dot', style: `--c:${E.PAINTS[res.hint.paint].ui}` }) : '', tip)),
+    // Which mark is which, drawn as the compass and the lightness bar draw them (the owner, 2027-01-01)
+    el('div', { class: 'hu-key' }, el('span', {}, el('i', { class: 'hu-key-t' }), T.target), el('span', {}, el('i', { class: 'hu-key-y', style: `--c:${res.hex}` }), T.yours)));
 }
 /** The score counts up and ticks; the verdict shows; the compass draws; a good mix throws paint. */
 async function countUp(box, res, onTier) {
