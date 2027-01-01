@@ -97,7 +97,7 @@ two modes, «📖 Instrucciones · 👤 Entrar», the ranking of the daily colou
 which colour it is and the streak chip, then the target over your mix; the machine above the bowl; the five paints,
 🗑 and Mezclar; on a short phone the bowl and the card shrink and the paint names give their line, so Mezclar stays in
 sight at 320×568) → after Mezclar: the machine lifts away, the paddle dips in and marbles the
-paint, lifts out and drips, the mix flies out of the bowl to its swatch → the daily's sheet, or a result.
+paint, lifts out and drips, the mix flies out of the bowl to its swatch → the daily's sheet, or a result. On the shortest phones (320×568) the sheet's key sits under the small wheel and the tags and buttons shrink, so the tallest sheet stays off the target card.
 
 - **The day's result** (C-22): the hero (the three colours, each target over the mix, in the icon's place; «Color del
   día #n»; the total /300 big; the streak of days), the save, «🎨 Practicar» (yellow) and the share of the result
