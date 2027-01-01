@@ -10080,6 +10080,19 @@
         "stat": "5 file(s) +36 −12: public/labs/penalties/game.js, public/labs/penalties/rules.js, public/labs/penalties/scene.js, tools/e2e/paths.mjs, tools/e2e/penalties/game.mjs"
       },
       "flaky": false
+    },
+    {
+      "run": 53169062304,
+      "check": "end-to-end",
+      "pr": 2539,
+      "branch": "penalties-prototype",
+      "commit": "d22fa82bb8f671c5d1db25494088262634e210df",
+      "test": "penalties/game.mjs",
+      "error": "✗ and then kicks, with the phone still in hand",
+      "signature": "ada6913581",
+      "date": "2027-01-01T17:13:21.935Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
