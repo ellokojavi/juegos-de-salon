@@ -10046,6 +10046,32 @@
         "stat": "20 file(s) +271 −13: .github/workflows/e2e.yml, changelog/security-csp.md, docs/canons/C-14.md, docs/facts.json, public/assets/js/jugador-firebase.js, …"
       },
       "flaky": false
+    },
+    {
+      "run": 53156131179,
+      "check": "end-to-end",
+      "pr": 2539,
+      "branch": "penalties-prototype",
+      "commit": "005dd953062e7212ee6a4236f82cb2967d791bbd",
+      "test": "landing-fold.mjs:375",
+      "error": "✗ penalties · cover anatomy (C-22): footer: the site footer last, with the feedback option",
+      "signature": "a635053a79",
+      "date": "2027-01-01T15:28:02.490Z",
+      "fix": null,
+      "flaky": false
+    },
+    {
+      "run": 53156131179,
+      "check": "end-to-end",
+      "pr": 2539,
+      "branch": "penalties-prototype",
+      "commit": "005dd953062e7212ee6a4236f82cb2967d791bbd",
+      "test": "penalties/game.mjs",
+      "error": "✗ shadows: and a kick is played to its end",
+      "signature": "63729ecabc",
+      "date": "2027-01-01T15:28:02.490Z",
+      "fix": null,
+      "flaky": false
     }
   ]
 }
