@@ -11,10 +11,8 @@
  * Nada de acá escribe en la base. Las reglas solo dejan leer al UID del dueño; si la
  * cuenta que entra no es esa, la página lo dice y muestra el UID para ponerlo en las reglas.
  */
-import { initializeApp } from '../assets/js/vendor/firebase/firebase-app.js';
-import {
-  getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut,
-} from '../assets/js/vendor/firebase/firebase-auth.js';
+import { ownerSession, ownerSignIn, ownerReturn } from '../assets/js/owner-auth.js';
+import { onAuthStateChanged, signOut } from '../assets/js/vendor/firebase/firebase-auth.js';
 import {
   getDatabase, ref, onValue, get, query, orderByChild, orderByKey, startAt, equalTo, set,
 } from '../assets/js/vendor/firebase/firebase-database.js';
@@ -60,8 +58,7 @@ import {
   shouldDeferRender, countNeedsReply, filterFeedbackRows, attentionItems, jumpResults,
 } from './ux.js';
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
+const { app, auth } = ownerSession();
 const db = getDatabase(app);
 
 /** El torneo del registro (The Cup): su nombre y su emoji salen de `games.js`, no de acá (C-16). */
@@ -144,25 +141,18 @@ function showScreen(id) { document.querySelectorAll('.screen').forEach(s => s.cl
  * Son ajustes que se hacen una sola vez y no le cambian nada a quienes juegan.
  */
 const LOGIN_ERRORES = {
+  'redirect-lost': 'This browser blocked the Google window and lost the answer on the way back. Allow pop-ups for juegosdesalon.cl and try again.',
   'auth/operation-not-allowed': 'Google sign-in is not enabled in the Firebase console: Authentication, then Sign-in method. It is done once.',
   'auth/unauthorized-domain': 'This domain is not in the project\'s Authorized domains list: Authentication, then Settings. Add it once.',
   'auth/network-request-failed': 'Could not reach Firebase. It may be your connection or the service is having problems. Try again in a few minutes.',
 };
 
+const loginFailed = e => { const code = e?.code || ''; $('#login-msg').textContent = LOGIN_ERRORES[code] || `Could not sign in (${code || e?.message || 'error'}).`; };
+
 async function login() {
-  const provider = new GoogleAuthProvider();
-  // Siempre preguntar con qué cuenta: sin esto Google usa la sesión que ya esté abierta y
-  // entra sin avisar. Acá importa más que en otras partes, porque el panel es de una cuenta
-  // concreta y entrar con la equivocada no se ve: muestra un UID válido, pero el de otra.
-  provider.setCustomParameters({ prompt: 'select_account' });
-  try { await signInWithPopup(auth, provider); }
-  catch (e) {
-    // En algunos celulares la ventana emergente no abre: se va y se vuelve.
-    if (/popup/.test(e?.code || '')) { await signInWithRedirect(auth, provider); return; }
-    const code = e?.code || '';
-    $('#login-msg').textContent = LOGIN_ERRORES[code] || `Could not sign in (${code || e?.message || 'error'}).`;
-  }
+  try { await ownerSignIn(auth); } catch (e) { loginFailed(e); }
 }
+ownerReturn(auth).then(e => { if (e) loginFailed(e); });
 
 function renderUser() {
   const slot = $('#user-slot'); slot.innerHTML = '';

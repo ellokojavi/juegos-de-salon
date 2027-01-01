@@ -12,6 +12,9 @@ with rooms, Cups, rankings or feedback.
 No aparece en el menú ni se indexa. El código es público como todo el repo: lo que protege
 los datos son las reglas de Firebase, que solo dejan leer al UID del dueño.
 
+**It asks for the Google account each time it loads** (D-662): the owner's session lives only in the page's memory
+(`public/assets/js/owner-auth.js`), apart from the games' and from `/labs/`, which asks for its own.
+
 **Robots apart, and people first (D-649).** Since 2026-12-23 a browser that says it is a robot writes to `stats/bots` (**Robots** in the environment picker), so Live's visits, users and welcomes fall on that day without fewer people. The number to follow is **👥 people who played**: different browsers that started a game.
 
 ## Domains (D-348)

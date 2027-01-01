@@ -13,12 +13,12 @@
  *                                    every 5 s; a seat with the PIN needs this phone's attempt from
  *                                    the last minute with the same hash. Nobody reads it.
  */
-import { initializeApp, getApps } from '../assets/js/vendor/firebase/firebase-app.js';
+import * as App from '../assets/js/vendor/firebase/firebase-app.js';
 import {
   getDatabase, ref, get, update, onValue, serverTimestamp, push,
 } from '../assets/js/vendor/firebase/firebase-database.js';
 import * as Auth from '../assets/js/vendor/firebase/firebase-auth.js';
-import { playerAuth } from '../assets/js/player-auth.js';
+import { playerApp, playerAuth, playerUid } from '../assets/js/player-auth.js';
 import { firebaseConfig } from '../assets/js/firebase-config.js';
 import { OP_MS, waitConnected, withTimeout } from '../assets/js/transport/errors.js';
 import { enviarReporte } from './reportes.js';
@@ -41,21 +41,16 @@ function traducir(e, siNoHayPermiso = 'permiso') {
 }
 
 export function createFirebaseStore() {
-  const app = getApps()[0] || initializeApp(firebaseConfig);
+  const app = playerApp(App, firebaseConfig);
   const db = getDatabase(app);
-  const { signInAnonymously, onAuthStateChanged } = Auth, auth = playerAuth(Auth, app);
+  const auth = playerAuth(Auth, app);
   let offset = 0;
   onValue(ref(db, '.info/serverTimeOffset'), s => { offset = Number(s.val()) || 0; });
   const conectado = cb => onValue(ref(db, '.info/connected'), s => cb(!!s.val()));
 
   let uidPromesa = null;
   const listo = () => {
-    uidPromesa ||= new Promise((resolve, reject) => {
-      const off = onAuthStateChanged(auth, user => {
-        if (user) { off(); resolve(user.uid); return; }
-        signInAnonymously(auth).catch(e => { off(); uidPromesa = null; reject(traducir(e)); });
-      });
-    });
+    uidPromesa ||= playerUid(Auth, auth).catch(e => { uidPromesa = null; throw traducir(e); });
     return uidPromesa;
   };
 
