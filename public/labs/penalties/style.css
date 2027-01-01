@@ -52,3 +52,5 @@ body.pk-on .season-deco { display: none; }
 .pk-facts { margin: 0; font-weight: 800; }
 @media (max-height: 700px) { #screen-result .score-big { font-size: var(--fs-200); } #screen-result .result-hero { padding-block: 0; } #screen-result .trophy { display: none; } #screen-result, #screen-result .stack { gap: var(--s-8); } }
 @media (prefers-reduced-motion: reduce) { .pk-say { animation: none; } }
+/* What a phone's graphics did not take, in its own words */
+.pk-why { margin: var(--s-8) 0 0; overflow-wrap: anywhere; font-size: var(--fs-85); user-select: text; -webkit-user-select: text; }

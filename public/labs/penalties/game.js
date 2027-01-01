@@ -374,6 +374,29 @@ function duelResult(x, y) {
 }
 
 /* ---------------- Start ---------------- */
+/**
+ * Builds the stadium: up to three times, since a phone that has just lost its graphics gives them back a moment later (each
+ * time on a new canvas: a lost one stays lost). Returns why it could not, in the driver's words.
+ */
+async function raise() {
+  const asked = new URLSearchParams(location.search).get('quality'); let why = '';
+  for (const wait of [0, 700, 2000]) {
+    if (wait) { await new Promise(ok => setTimeout(ok, wait)); const old = $('#pitch'), fresh = old.cloneNode(); old.replaceWith(fresh); }
+    try { scene = createScene($('#pitch'), { quiet: QUIET, level: asked === null ? null : +asked }); if (scene) return ''; why = 'no WebGL 2'; } catch (e) { scene = null; why = e.message || String(e); }
+  }
+  return why;
+}
+/** What failed, for whoever tries the lab's games to send us, and for the site's own watch (vigia.js, the panel's Salud). */
+function told(why) {
+  let name = ''; try { const g = document.createElement('canvas').getContext('webgl2'), x = g?.getExtension('WEBGL_debug_renderer_info'); name = g ? g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER) : ''; } catch (_) { /* no graphics at all */ }
+  $('#modes').after(el('details', { class: 'panel', id: 'why-3d' }, el('summary', {}, T.why3d), el('p', { class: 'muted pk-why' }, `${why} · ${name || 'no renderer'}`)));
+  setTimeout(() => { throw new Error(`penalties 3D · ${why.slice(0, 160)} · ${name.slice(0, 60)}`); });
+}
+function noStadium(why) {
+  $('#demo').hidden = true;
+  $('#modes').replaceChildren(el('p', { class: 'notice notice--bad', id: 'no-3d' }, T.no3d), el('button', { class: 'btn btn--yellow', id: 'btn-retry', onClick: () => { SFX.tap(); location.reload(); } }, T.retry));
+  told(why); $('#why-3d').open = true;
+}
 async function init() {
   document.documentElement.lang = lang; document.title = T.docTitle;
   applyStatic(T);
@@ -386,8 +409,9 @@ async function init() {
   $('#btn-start').addEventListener('click', () => { SFX.tap(); startLocal(); });
   // The boards are painted with the site's own letters: they must be here first
   await Promise.race([document.fonts?.load('40px Bangers'), new Promise(ok => setTimeout(ok, 1200))]).catch(() => {});
-  try { scene = createScene($('#pitch'), { quiet: QUIET, level: new URLSearchParams(location.search).has('quality') ? +new URLSearchParams(location.search).get('quality') : null }); } catch (e) { console.warn('penalties: no stadium', e); }
-  if (!scene) { $('#demo').hidden = true; $('#modes').replaceChildren(el('p', { class: 'notice notice--bad', id: 'no-3d' }, T.no3d)); return; }
+  const why = await raise();
+  if (!scene) { noStadium(why); return; }
+  if (scene.notes.length) told(scene.notes.join(' · '));
   bindInput();
   // While the question «¿Salir de la partida?» is open, nobody kicks (D-628)
   backGuard().restartWith(() => start(M.mode, M.names));

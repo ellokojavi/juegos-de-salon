@@ -34,8 +34,10 @@ export const VIEWS = {
 };
 
 export function createScene(canvas, { quiet = false, level = null } = {}) {
-  const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+  const gl = canvas.getContext('webgl2', { antialias: true, alpha: false }) || canvas.getContext('webgl2');
   if (!gl) return null;
+  /** What this phone did not take, in its driver's own words: the game goes on without it, and says so. */
+  const notes = [];
   const pace = pacer(level ?? TIERS.length - 1, { fixed: level !== null });
   let P, B, T = null, crowd = null, people = [];
 
@@ -119,8 +121,15 @@ export function createScene(canvas, { quiet = false, level = null } = {}) {
   }
 
   function build() {
-    const make = ([vs, fs]) => compile(gl, vs, fs);
-    P = Object.fromEntries(Object.entries({ player: X.PLAYER, playerShade: X.PLAYER_SHADE, solid: X.SOLID, solidShade: X.SOLID_SHADE, pitch: X.PITCH, blades: X.BLADES, ball: [X.BALL_VS, X.BALL_FS], net: X.NET, boards: X.BOARDS, stand: X.STAND, sky: X.SKY, glare: X.GLARE, bright: X.BRIGHT, soft: X.SOFT, final: X.FINAL }).map(([k, v]) => [k, make(v)]));
+    notes.length = 0;
+    const say = (name, e) => { const why = gl.isContextLost() ? 'context lost' : String(e?.message || e).replace(/\s+/g, ' ').trim().slice(0, 220); notes.push(`${name}: ${why || 'refused, no reason given'}`); };
+    // A phone's driver may refuse what others take: the plainer shader then, and without it, the picture goes without that piece
+    const make = ([name, [vs, fs]]) => {
+      try { return [name, compile(gl, vs, fs)]; } catch (e) { say(name, e); }
+      try { return [name, compile(gl, X.plain(vs), X.plain(fs))]; } catch (e) { say(`${name} (plain)`, e); return [name, null]; }
+    };
+    P = Object.fromEntries(Object.entries({ player: X.PLAYER, playerShade: X.PLAYER_SHADE, solid: X.SOLID, solidShade: X.SOLID_SHADE, pitch: X.PITCH, blades: X.BLADES, ball: [X.BALL_VS, X.BALL_FS], net: X.NET, boards: X.BOARDS, stand: X.STAND, sky: X.SKY, glare: X.GLARE, bright: X.BRIGHT, soft: X.SOFT, final: X.FINAL }).map(make));
+    if (['player', 'solid', 'ball', 'pitch'].some(k => !P[k])) throw new Error(notes.join(' · '));
     const PL = [[0, 3, F, false, 0], [1, 3, F, false, 12], [2, 4, U, true, 24]], a = footballer(false), b = footballer(true);
     B = {
       kicker: shape(a.data, 28, PL, a.count, { index: a.index }), guard: shape(b.data, 28, PL, b.count, { index: b.index }),
@@ -151,7 +160,7 @@ export function createScene(canvas, { quiet = false, level = null } = {}) {
       return { t, f, m: mat4.create() };
     });
     // The crowd behind the goal: Derrape's people, who sit until something happens
-    crowd = folk({ gl, tell: tellCrowd, forget: () => {} }); people = [];
+    people = []; try { crowd = folk({ gl, tell: tellCrowd, forget: () => {} }); } catch (e) { crowd = null; say('crowd', e); }
     const style = { shirts: ['#d3202f', '#d3202f', '#e8e8ea', '#f2c21b', '#1f4fa8'], hat: 'cap', hats: ['#d3202f', '#f2c21b', '#22242c'] };
     for (let row = 0; row < ROWS; row++) for (let i = -16; i <= 16; i++) {
       if (Math.abs(i * 0.56) > 6 + row * 0.2 || roll() < 0.07) continue;
@@ -193,7 +202,7 @@ export function createScene(canvas, { quiet = false, level = null } = {}) {
 
   /* ---------------- A frame ---------------- */
   let S_ = null, feet = new Float32Array(16);
-  const shadeOn = () => TIERS[pace.tier].shade;
+  const shadeOn = () => (P.playerShade && P.solidShade ? TIERS[pace.tier].shade : 0);
   function tell(p) {
     const u = p.u; gl.useProgram(p.p);
     gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uHaze, HAZE); gl.uniform1f(u.uTime, S_.now);
@@ -258,6 +267,18 @@ export function createScene(canvas, { quiet = false, level = null } = {}) {
   }
   function glows(list, kind) { if (!list.length) return; const data = new Float32Array(list.slice(0, 9 * 6 * 160)); gl.bindBuffer(gl.ARRAY_BUFFER, B.glow.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); gl.uniform1f(P.glare.u.uKind, kind); gl.bindVertexArray(B.glow.a); gl.drawArrays(gl.TRIANGLES, 0, data.length / 9); }
 
+  /** What is only light, over all the rest: the turf kicked up, the ball's streak, the lamps' glare. */
+  function glares(q, p, fly, S, dt) {
+    gl.useProgram(P.glare.p); gl.uniformMatrix4fv(P.glare.u.uVP, false, vp);
+    if (turf.length) { for (const g of turf) { g.t += dt; g.v[2] -= 9.8 * dt; for (let i = 0; i < 3; i++) g.p[i] += g.v[i] * dt; } turf = turf.filter(g => g.p[2] > 0 && g.t < 1.2); glows(billboards(turf.map(g => ({ p: g.p, w: g.s, h: g.s, c: g.c }))), 2); }
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    if (fly && !q.k.held && !q.touched) trail.push([...p]); else if (trail.length) trail.shift();
+    if (!fly) trail.length = 0; if (trail.length > 9) trail.shift();
+    if (trail.length > 2) { const out = []; for (let i = 1; i < trail.length; i++) { const a = trail[i - 1], b = trail[i], ka = (i - 1) / trail.length, kb = i / trail.length, toEye = unit([cam.eye[0] - b[0], cam.eye[1] - b[1], cam.eye[2] - b[2]]), d = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2] || 1e-4]), w = unit([d[1] * toEye[2] - d[2] * toEye[1], d[2] * toEye[0] - d[0] * toEye[2], d[0] * toEye[1] - d[1] * toEye[0]]), c = [1, 1, 1, 0.3], P0 = (m, k, e) => [...m.map((v, j) => v + w[j] * e * BALL * 0.85 * (0.4 + 0.6 * k)), k, e, ...c]; out.push(...P0(a, ka, -1), ...P0(b, kb, -1), ...P0(b, kb, 1), ...P0(a, ka, -1), ...P0(b, kb, 1), ...P0(a, ka, 1)); } glows(out, 1); }
+    gl.disable(gl.DEPTH_TEST);
+    glows(billboards(LIGHTS.filter(l => see(l).near > 1 && (S.view !== 'keeper' ? l[1] > 0 : l[1] < 0)).map(([x, y, z, s]) => ({ p: [x, y - 0.3 * Math.sign(y), z], w: s * 1.9, h: s * 1.9, c: [0.95, 0.97, 1, 0.55] }))), 0);
+  }
+
   /**
    * `S`: `play` (flight.js, its ball and its goalkeeper), `poses` { kicker, guard } (body.js), `kits` the same, `moods` the same (-1 to 1),
    * `hype` 0 to 1, `now` s, `real` ms since the last frame.
@@ -265,13 +286,13 @@ export function createScene(canvas, { quiet = false, level = null } = {}) {
   function frame(S, dt) {
     if (gl.isContextLost()) return;
     S_ = S; pace.frame(S.real || 0); fit(); aim(S, dt);
-    const look = TIERS[pace.tier], post = look.post, q = S.play, p = q?.p || [0, -GOAL.spot, BALL], fly = q && q.t > 0;
+    const look = TIERS[pace.tier], post = look.post && P.bright && P.soft && P.final, q = S.play, p = q?.p || [0, -GOAL.spot, BALL], fly = q && q.t > 0;
     if (fly) roll(q.v, q.free ? 0 : q.shot.c || 0, dt);
     ballM.set([spun[0], spun[1], spun[2], 0, spun[3], spun[4], spun[5], 0, spun[6], spun[7], spun[8], 0, p[0], p[1], p[2], 1]);
     skeleton(S.poses.kicker, bonesK); skeleton(S.poses.guard, bonesG);
     feet.set([S.poses.kicker.x, S.poses.kicker.y, 0.42, 0.5, S.poses.guard.x, S.poses.guard.y, 0.55, 0.5 * clamp(1.6 - S.poses.guard.z, 0.3, 1), p[0], p[1], 0.14, clamp(0.75 - (p[2] - BALL) * 1.4, 0, 0.75), 0, 99, 1, 0]);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.CULL_FACE);
-    if (look.shade) shadows(ballM);
+    if (shadeOn()) shadows(ballM);
     const off = post ? targets() : null;
     gl.bindFramebuffer(gl.FRAMEBUFFER, off ? off.f : null); gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(...HAZE, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     bind(3, B.noise); bind(1, B.shades[0].t); bind(2, B.shades[1].t); bind(0, B.noise);
@@ -281,11 +302,11 @@ export function createScene(canvas, { quiet = false, level = null } = {}) {
     for (const who of ['kicker', 'guard']) { kit(u, S.kits[who]); gl.uniform1f(u.uKeeper, who === 'guard' ? 1 : 0); gl.uniform1f(u.uMood, S.moods?.[who] || 0); gl.uniformMatrix4fv(u['uB[0]'], false, who === 'kicker' ? bonesK : bonesG); draw(B[who]); }
     u = tell(P.ball); gl.uniformMatrix4fv(u.uM, false, ballM); draw(B.ball);
     u = tell(P.solid); gl.uniformMatrix4fv(u.uM, false, IDENTITY); gl.uniform1f(u.uGlow, 0); gl.uniform1f(u.uGloss, 0.7); draw(B.goal);
-    if (look.grass) { u = tell(P.blades); const patch = S.view !== 'keeper' ? [0.15, -12.4, 2.6] : [0.9 * cam.slide, -1.0, 2.6]; gl.uniform3fv(u.uPatch, patch); gl.uniform4fv(u['uFeet[0]'], feet); gl.bindVertexArray(B.grass); gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, look.grass); }
+    if (look.grass && P.blades) { u = tell(P.blades); const patch = S.view !== 'keeper' ? [0.15, -12.4, 2.6] : [0.9 * cam.slide, -1.0, 2.6]; gl.uniform3fv(u.uPatch, patch); gl.uniform4fv(u['uFeet[0]'], feet); gl.bindVertexArray(B.grass); gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, look.grass); }
     u = tell(P.pitch); gl.uniform4fv(u['uFeet[0]'], feet); gl.uniform2f(u.uGoal, GOAL.half, GOAL.high); draw(B.pitch);
-    u = tell(P.boards); bind(4, B.text); gl.uniform1i(u.uText, 4); gl.uniform1f(u.uCheer, quiet ? 0 : S.cheer || 0); draw(B.boards);
+    if (P.boards) { u = tell(P.boards); bind(4, B.text); gl.uniform1i(u.uText, 4); gl.uniform1f(u.uCheer, quiet ? 0 : S.cheer || 0); draw(B.boards); }
     u = tell(P.solid); gl.uniformMatrix4fv(u.uM, false, IDENTITY); gl.uniform1f(u.uGloss, 0); gl.uniform1f(u.uGlow, 0); draw(B.stand); gl.uniform1f(u.uGlow, 4); draw(B.lamps);
-    u = tell(P.stand); gl.uniform1f(u.uHype, quiet ? 0 : S.hype); gl.uniform3fv(u.uTeamA, rgb(S.crowd?.[0] || '#d3202f')); gl.uniform3fv(u.uTeamB, rgb(S.crowd?.[1] || '#1f4fa8')); draw(B.stands);
+    if (P.stand) { u = tell(P.stand); gl.uniform1f(u.uHype, quiet ? 0 : S.hype); gl.uniform3fv(u.uTeamA, rgb(S.crowd?.[0] || '#d3202f')); gl.uniform3fv(u.uTeamB, rgb(S.crowd?.[1] || '#1f4fa8')); draw(B.stands); }
     if (crowd && S.view !== 'keeper') {
       gl.bindVertexArray(null);
       const list = []; let n = 0;
@@ -294,19 +315,13 @@ export function createScene(canvas, { quiet = false, level = null } = {}) {
       bind(0, B.noise);
     }
     // The sky where nothing hides it
-    u = tell(P.sky); gl.uniform3f(u.uR, view[0], view[4], view[8]); gl.uniform3f(u.uU, view[1], view[5], view[9]); gl.uniform3f(u.uF, -view[2], -view[6], -view[10]); gl.uniform2f(u.uLens, 1 / proj[0], 1 / proj[5]); gl.depthMask(false); draw(B.sky || B.whole);
+    gl.depthMask(false);
+    if (P.sky) { u = tell(P.sky); gl.uniform3f(u.uR, view[0], view[4], view[8]); gl.uniform3f(u.uU, view[1], view[5], view[9]); gl.uniform3f(u.uF, -view[2], -view[6], -view[10]); gl.uniform2f(u.uLens, 1 / proj[0], 1 / proj[5]); draw(B.whole); }
 
     // What is seen through: the net, then what only adds light
-    u = tell(P.net); const net = q?.netted, push = q?.crossed === 'in' && p[1] > 0.3 ? [Math.max(0, Math.abs(p[0]) + BALL - GOAL.half) * Math.sign(p[0]), Math.max(0, p[1] + BALL - netAt(p[2])), Math.max(0, p[2] + BALL - GOAL.high)] : [0, 0, 0];
-    gl.uniform3fv(u.uHit, net ? (push.some(v => v) ? p : net.at) : [0, 99, 0]); gl.uniform3fv(u.uPush, push.map(v => v * 1.15)); gl.uniform1f(u.uSince, net ? q.t - net.t : -1); gl.uniform1f(u.uNear, S.view === 'keeper' ? 0.2 : 1); draw(B.net);
-    gl.useProgram(P.glare.p); gl.uniformMatrix4fv(P.glare.u.uVP, false, vp);
-    if (turf.length) { for (const g of turf) { g.t += dt; g.v[2] -= 9.8 * dt; for (let i = 0; i < 3; i++) g.p[i] += g.v[i] * dt; } turf = turf.filter(g => g.p[2] > 0 && g.t < 1.2); glows(billboards(turf.map(g => ({ p: g.p, w: g.s, h: g.s, c: g.c }))), 2); }
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
-    if (fly && !q.k.held && !q.touched) trail.push([...p]); else if (trail.length) trail.shift();
-    if (!fly) trail.length = 0; if (trail.length > 9) trail.shift();
-    if (trail.length > 2) { const out = []; for (let i = 1; i < trail.length; i++) { const a = trail[i - 1], b = trail[i], ka = (i - 1) / trail.length, kb = i / trail.length, toEye = unit([cam.eye[0] - b[0], cam.eye[1] - b[1], cam.eye[2] - b[2]]), d = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2] || 1e-4]), w = unit([d[1] * toEye[2] - d[2] * toEye[1], d[2] * toEye[0] - d[0] * toEye[2], d[0] * toEye[1] - d[1] * toEye[0]]), c = [1, 1, 1, 0.3], P0 = (m, k, e) => [...m.map((v, j) => v + w[j] * e * BALL * 0.85 * (0.4 + 0.6 * k)), k, e, ...c]; out.push(...P0(a, ka, -1), ...P0(b, kb, -1), ...P0(b, kb, 1), ...P0(a, ka, -1), ...P0(b, kb, 1), ...P0(a, ka, 1)); } glows(out, 1); }
-    gl.disable(gl.DEPTH_TEST);
-    glows(billboards(LIGHTS.filter(l => see(l).near > 1 && (S.view !== 'keeper' ? l[1] > 0 : l[1] < 0)).map(([x, y, z, s]) => ({ p: [x, y - 0.3 * Math.sign(y), z], w: s * 1.9, h: s * 1.9, c: [0.95, 0.97, 1, 0.55] }))), 0);
+    const net = q?.netted, push = q?.crossed === 'in' && p[1] > 0.3 ? [Math.max(0, Math.abs(p[0]) + BALL - GOAL.half) * Math.sign(p[0]), Math.max(0, p[1] + BALL - netAt(p[2])), Math.max(0, p[2] + BALL - GOAL.high)] : [0, 0, 0];
+    if (P.net) { u = tell(P.net); gl.uniform3fv(u.uHit, net ? (push.some(v => v) ? p : net.at) : [0, 99, 0]); gl.uniform3fv(u.uPush, push.map(v => v * 1.15)); gl.uniform1f(u.uSince, net ? q.t - net.t : -1); gl.uniform1f(u.uNear, S.view === 'keeper' ? 0.2 : 1); draw(B.net); }
+    if (P.glare) glares(q, p, fly, S, dt);
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     if (off) {
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, off.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, off.full.f); gl.blitFramebuffer(0, 0, off.w, off.h, 0, 0, off.w, off.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
@@ -321,8 +336,8 @@ export function createScene(canvas, { quiet = false, level = null } = {}) {
   function kickUp([x, y], n = 22, power = 1) { if (quiet) return; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = Math.random(); turf.push({ t: 0, p: [x + Math.cos(a) * 0.1, y + Math.sin(a) * 0.1, 0.02], v: [Math.cos(a) * s * 1.6 * power, Math.sin(a) * s * 1.2 + 1.4 * power, (1 + 2.2 * Math.random()) * power], s: 0.008 + 0.014 * Math.random(), c: Math.random() < 0.7 ? [0.16, 0.36, 0.09, 1] : [0.28, 0.2, 0.11, 1] }); } }
 
   canvas.addEventListener('webglcontextlost', e => e.preventDefault());
-  canvas.addEventListener('webglcontextrestored', () => build());
+  canvas.addEventListener('webglcontextrestored', () => { try { build(); } catch (e) { console.warn('penalties: the stadium did not come back', e); } });
   build(); fit();
-  return { frame, fit, at, see, kickUp, aim: S => { S_ = S; fit(); aim(S, 0); }, get tier() { return pace.tier; }, get fps() { return pace.fps; }, size: () => ({ W, H }), cam };
+  return { frame, fit, at, see, kickUp, aim: S => { S_ = S; fit(); aim(S, 0); }, get tier() { return pace.tier; }, get fps() { return pace.fps; }, notes, size: () => ({ W, H }), cam };
 }
 export { KEEPER };

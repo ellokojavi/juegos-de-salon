@@ -3,32 +3,44 @@
  * banks of floodlights cast shadows, two more only light; everything is worked out in linear light and toned at its end.
  */
 const HEAD = `#version 300 es
-precision highp float; precision highp sampler2DShadow;
+precision highp float; precision highp int;
 `;
-/** What every lit material shares: the floodlights, their shadows, the haze and the tone. */
-const LIGHT = `
-uniform vec3 uEye, uL0, uL1, uL2, uL3, uHaze; uniform mat4 uS0, uS1; uniform sampler2DShadow uD0, uD1; uniform float uShade, uTime; uniform sampler2D uDots;
-float dots(vec2 p) { return texture(uDots, p / 256.0).r; }
-float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return texture(uDots, (i + f + 0.5) / 256.0).r; }
-float lit(sampler2DShadow d, mat4 m, vec3 w, vec3 n, vec3 l) {
+/** The same shader, plainer: no shadows, for a phone that does not take the full one. */
+export const plain = src => src.replace('#version 300 es\n', '#version 300 es\n#define PLAIN\n');
+/**
+ * How much of a bank of lights reaches a place. Written out for each of the two: some phones' drivers refuse a shadow's
+ * picture handed to a function. With PLAIN (what a program falls back to where the full one does not build) there are no shadows.
+ */
+const lit = i => `
+#ifdef PLAIN
+float lit${i}(vec3 w, vec3 n) { return 1.0; }
+#else
+uniform highp sampler2DShadow uD${i};
+float lit${i}(vec3 w, vec3 n) {
   if (uShade < 0.5) return 1.0;
-  vec3 q = (m * vec4(w + n * (0.012 + 0.03 * (1.0 - max(dot(n, l), 0.0))), 1.0)).xyz * 0.5 + 0.5;
+  vec3 q = (uS${i} * vec4(w + n * (0.012 + 0.03 * (1.0 - max(dot(n, uL${i}), 0.0))), 1.0)).xyz * 0.5 + 0.5;
   if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0 || q.z > 1.0) return 1.0;
-  float o = 1.1 / 1024.0, s = texture(d, vec3(q.xy, q.z - 0.0008)) * 2.0;
-  s += texture(d, vec3(q.xy + vec2(o, o), q.z - 0.0008)) + texture(d, vec3(q.xy + vec2(-o, o), q.z - 0.0008)) + texture(d, vec3(q.xy + vec2(o, -o), q.z - 0.0008)) + texture(d, vec3(q.xy - o, q.z - 0.0008));
+  float o = 1.1 / 1024.0, z = q.z - 0.0008, s = texture(uD${i}, vec3(q.xy, z)) * 2.0;
+  s += texture(uD${i}, vec3(q.xy + vec2(o, o), z)) + texture(uD${i}, vec3(q.xy + vec2(-o, o), z)) + texture(uD${i}, vec3(q.xy + vec2(o, -o), z)) + texture(uD${i}, vec3(q.xy - vec2(o, o), z));
   return s / 6.0;
 }
+#endif`;
+/** What every lit material shares: the floodlights, their shadows, the haze and the tone. */
+const LIGHT = `
+uniform vec3 uEye, uL0, uL1, uL2, uL3, uHaze; uniform mat4 uS0, uS1; uniform float uShade, uTime; uniform sampler2D uDots;
+float dots(vec2 p) { return texture(uDots, p / 256.0).r; }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return texture(uDots, (i + f + 0.5) / 256.0).r; }
+${lit(0)}${lit(1)}
 const vec3 LAMP = vec3(1.0, 0.97, 0.9);
 vec3 ambient(vec3 n) { return mix(vec3(0.05, 0.075, 0.05), vec3(0.13, 0.15, 0.2), n.z * 0.5 + 0.5); }
 // The light that gets there, and its shine: rough 0 (glass) to 1, spec how much, wrap how far it goes round (skin)
+vec3 lamp(vec3 c, vec3 n, vec3 v, vec3 l, float m, float p, float k, float wrap) {
+  float d = dot(n, l), e = max((d + wrap) / (1.0 + wrap), 0.0);
+  return LAMP * m * (c * mix(vec3(e), vec3(e, e * e, e * e), wrap * 0.5) + vec3(k * pow(max(dot(n, normalize(l + v)), 0.0), p) * max(d, 0.0)));
+}
 vec3 shine(vec3 c, vec3 n, vec3 v, vec3 w, float rough, float spec, float wrap) {
-  float a = lit(uD0, uS0, w, n, uL0), b = lit(uD1, uS1, w, n, uL1), p = mix(220.0, 6.0, sqrt(rough)), k = (p + 8.0) / 25.0 * spec;
-  vec3 sum = c * ambient(n), L[4] = vec3[4](uL0, uL1, uL2, uL3); float m[4] = float[4](1.0 * a, 0.95 * b, 0.22, 0.22);
-  for (int i = 0; i < 4; i++) {
-    float d = dot(n, L[i]), e = max((d + wrap) / (1.0 + wrap), 0.0);
-    sum += LAMP * m[i] * (c * mix(vec3(e), vec3(e, e * e, e * e), wrap * 0.5) + k * pow(max(dot(n, normalize(L[i] + v)), 0.0), p) * max(d, 0.0));
-  }
-  return sum;
+  float p = mix(220.0, 6.0, sqrt(rough)), k = (p + 8.0) / 25.0 * spec;
+  return c * ambient(n) + lamp(c, n, v, uL0, lit0(w, n), p, k, wrap) + lamp(c, n, v, uL1, 0.95 * lit1(w, n), p, k, wrap) + lamp(c, n, v, uL2, 0.22, p, k, wrap) + lamp(c, n, v, uL3, 0.22, p, k, wrap);
 }
 vec3 haze(vec3 c, vec3 w) { float d = distance(w, uEye); return mix(c, uHaze, 1.0 - exp(-max(d - 14.0, 0.0) * 0.0085)); }
 vec3 tone(vec3 c) { c *= 1.05; c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14); return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)); }

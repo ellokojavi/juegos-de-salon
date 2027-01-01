@@ -8,7 +8,8 @@ asking for some dexterity, built on Derrape's rendering, realistic and really fu
 - **Where:** `/labs/penalties/`, behind the lab's door (D-281, D-395), `noindex`, its card in /labs/'s 🎲 Juegos en prueba. Penales in es,
   Penalties in en, Pênaltis in pt; id `penalties` (C-20). Its facts are in `game.json`.
 - **For whom:** one player against the phone, or two passing one phone. 3 to 5 minutes.
-- **Needs WebGL 2.** Without it the cover says so and offers no mode.
+- **Needs WebGL 2.** A phone that refuses a shader gets a plainer one without shadows, or the picture without that piece; one that loses its graphics gets three tries. «🔧 Qué falló» on the cover then
+  tells what, in the driver's words, and `vigia.js` takes it to the panel. Only with no 3D at all there is no mode to play. (The owner's Pixel showed a bare «no puede mostrar el estadio» on 2027-01-01; `game.mjs` now fakes four such phones.)
 
 ## Reglas
 

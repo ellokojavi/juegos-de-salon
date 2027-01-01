@@ -78,4 +78,26 @@ const s = await launch({ port: 1, dir: OUT + '/s', out: OUT, width: 320, height:
 await s.go(URL_); await s.until(`${G}.scene() && ${G}.kick()`, 15000); await s.evaluate(`${G}.start('cpu', ['', ''], 11); 1`); await sleep(500);
 ok(await s.evaluate(`(() => { const S = ${G}.scene(), y = p => S.see(p).y, board = document.getElementById('board').getBoundingClientRect(), hint = document.getElementById('hint').getBoundingClientRect(); return board.bottom < y([0, 0, 2.44]) && y([0, -11, 0]) < hint.top && hint.bottom <= innerHeight && document.documentElement.scrollHeight <= innerHeight && S.see([-3.2, 0, 0]).x > 0 && S.see([3.2, 0, 0]).x < innerWidth; })()`), 'at 320 × 568 the scoreboard, the goal, the ball and the hint do not cover each other');
 await s.shot('short'); s.close();
+
+// Phones whose graphics are fussier than this machine's (the owner's Pixel, 2027-01-01: «no puede mostrar el estadio», with no cause
+// given): one that refuses the shadows, one that refuses every extra, one that loses its graphics at first, one that has none
+const FAKE = {
+  shadows: "const no = new WeakSet(), src = P.shaderSource, ask = P.getShaderParameter; P.shaderSource = function (s, t) { if (/sampler2DShadow/.test(t) && !/define PLAIN/.test(t)) no.add(s); return src.call(this, s, t); }; P.getShaderParameter = function (s, q) { return q === this.COMPILE_STATUS && no.has(s) ? false : ask.call(this, s, q); };",
+  extras: "const no = new WeakSet(), src = P.shaderSource, ask = P.getShaderParameter; P.shaderSource = function (s, t) { if (/uKind|uPush|uHype|uCheer|aAt|uSeed;|uLens/.test(t)) no.add(s); return src.call(this, s, t); }; P.getShaderParameter = function (s, q) { return q === this.COMPILE_STATUS && no.has(s) ? false : ask.call(this, s, q); };",
+  lost: "let n = 0; const make = P.createProgram; P.createProgram = function () { if (!n++) { this.getExtension('WEBGL_lose_context').loseContext(); } return make.call(this); };",
+  none: "const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, o) { return /webgl/.test(k) ? null : get.call(this, k, o); };",
+};
+for (const [name, code] of Object.entries(FAKE)) {
+  const f = await launch({ port: 2, dir: OUT + '/f-' + name, out: OUT, width: 390, height: 760 });
+  await f.send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { const P = WebGL2RenderingContext.prototype; ${code} })()` });
+  await f.go(SITE + '/labs/penalties/?lang=es&quality=2');
+  if (name === 'none') {
+    ok(await f.until("document.getElementById('no-3d') && document.getElementById('btn-retry')", 15000) && /no WebGL 2/.test(await f.evaluate("document.getElementById('why-3d').textContent")), 'with no 3D at all it says what failed and offers to try again');
+  } else {
+    ok(await f.until(`${G}.scene() && ${G}.kick()`, 15000), `${name}: the stadium is built all the same`);
+    await f.evaluate(`${G}.start('cpu', ['', ''], 11); ${G}.shoot({ x: 2.6, z: 1.9, v: 24, c: 0 }); 1`); ok(await f.until(`${G}.kick().verdict`, 15000), `${name}: and a kick is played to its end`);
+    const notes = await f.evaluate(`${G}.scene().notes.join()`); ok(name === 'lost' ? !notes : notes && await f.evaluate("!!document.getElementById('why-3d')"), `${name}: what this phone did not take is ${name === 'lost' ? 'nothing, the second time' : 'told'}`);
+  }
+  await f.shot('fussy-' + name); f.close();
+}
 process.exit(failures ? 1 : 0);
