@@ -357,7 +357,7 @@
       "proof": "Train on the Edge one-player finish from 56% (108 started, 60 finished) to 66% or more, with abandons under 40 per four weeks, read two rounds after it is on for everyone.",
       "recommendation": "Yes, in Labs: among the games with 100+ starts it has the lowest finish after Rutas rotas, and the Rutas rotas hint's number, read next round, says whether to publish it.",
       "question": "Try «Tren en Vilo: a 💡 hint that costs points» in the lab?",
-      "status": "prototyped",
+      "status": "graduated",
       "date": "2026-11-25",
       "issue": "https://github.com/ellokojavi/juegos-de-salon/issues/1900",
       "history": [
@@ -378,9 +378,15 @@
           "status": "prototyped",
           "why": "Built in #1935 (merged 2026-11-26) behind flag bridges-hint, still lab (not in Firebase flags, checked 2026-12-03); proof read once it is on for everyone: Train on the Edge one-player finish 56% (72 started, 40 finished, 2026-11-01 to 2026-11-28) → 66%+",
           "link": "https://github.com/ellokojavi/juegos-de-salon/pull/1935"
+        },
+        {
+          "date": "2027-01-01",
+          "status": "graduated",
+          "why": "flags/bridges-hint is all since about 2026-12-25 (the tests' flags snapshot, tools/e2e/flags-snapshot.json, refreshed from Firebase 2026-12-31; Firebase itself not read this round), so the hint is on for everyone. Baseline before it: Train on the Edge one-player 26 started → 11 finished (42%), 15 abandoned (check, 2026-11-29 to 2026-12-26); proof read two rounds from now: 66%+ finish.",
+          "link": null
         }
       ],
-      "why": "Built in #1935 (merged 2026-11-26) behind flag bridges-hint, still lab (not in Firebase flags, checked 2026-12-03); proof read once it is on for everyone: Train on the Edge one-player finish 56% (72 started, 40 finished, 2026-11-01 to 2026-11-28) → 66%+",
+      "why": "flags/bridges-hint is all since about 2026-12-25 (the tests' flags snapshot, tools/e2e/flags-snapshot.json, refreshed from Firebase 2026-12-31; Firebase itself not read this round), so the hint is on for everyone. Baseline before it: Train on the Edge one-player 26 started → 11 finished (42%), 15 abandoned (check, 2026-11-29 to 2026-12-26); proof read two rounds from now: 66%+ finish.",
       "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/1935"
     },
     {
@@ -430,7 +436,7 @@
       "proof": "Within two weeks of landing, the panel names the stage where most solo abandons of Broken Routes stop, from 30+ abandons (101 in the last four weeks), and the same for Dominorama and Train on the Edge from 15+ each. The round after that proposes one fix aimed at that stage, whose own proof stays the old target: Broken Routes solo finish from 31% to 45%.",
       "recommendation": "Yes, and publish: players see nothing, so the lab would only count testers; the hint was a guess that left Rutas rotas at 31%, and the next fix should aim at the stage the data names.",
       "question": "Record the stage where solo players leave Rutas rotas, Dominorama and Tren en Vilo?",
-      "status": "approved",
+      "status": "graduated",
       "date": "2026-12-03",
       "issue": "https://github.com/ellokojavi/juegos-de-salon/issues/2092",
       "history": [
@@ -445,9 +451,44 @@
           "status": "approved",
           "why": "Owner checked «Yes, and publish» on 2026-12-24; scope agreed in the dialogue: one shared signal for every game played in stages, Broken Routes, Dominorama and Train on the Edge first. Queued for the processes round; not built yet (2026-12-25).",
           "link": "https://github.com/ellokojavi/juegos-de-salon/issues/2092"
+        },
+        {
+          "date": "2027-01-01",
+          "status": "prototyped",
+          "why": "Built in #2458 (merged 2026-12-27): Broken Routes, Dominorama and Train on the Edge write the stage reached (st) into their live record, and the panel's 🧍 Individual tab and ideas.mjs check show the abandons by stage. No lab step, as the owner chose.",
+          "link": "https://github.com/ellokojavi/juegos-de-salon/pull/2458"
+        },
+        {
+          "date": "2027-01-01",
+          "status": "graduated",
+          "why": "On for everyone since #2458 merged (2026-12-27), no flag. check 2026-11-29 to 2026-12-26 prints no stage rows yet (the range closed the day before it landed); proof read at the next round: the stage where most solo abandons stop, from 30+ abandons for Broken Routes (16 in this range) and 15+ for Dominorama and Train on the Edge (8 and 15).",
+          "link": "https://github.com/ellokojavi/juegos-de-salon/pull/2458"
         }
       ],
-      "why": "Owner checked «Yes, and publish» on 2026-12-24; scope agreed in the dialogue: one shared signal for every game played in stages, Broken Routes, Dominorama and Train on the Edge first. Queued for the processes round; not built yet (2026-12-25)."
+      "why": "On for everyone since #2458 merged (2026-12-27), no flag. check 2026-11-29 to 2026-12-26 prints no stage rows yet (the range closed the day before it landed); proof read at the next round: the stage where most solo abandons stop, from 30+ abandons for Broken Routes (16 in this range) and 15+ for Dominorama and Train on the Edge (8 and 15).",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2458"
+    },
+    {
+      "id": "restart-not-abandon",
+      "title": "A restart is not an abandon: count restarts apart, starting with Derrape",
+      "lane": "existing",
+      "evidence": "check, 2026-11-29 to 2026-12-26, the one-player games' weakest finish: 🛞 Drift 837 started → 183 finished (22%), 654 abandoned, median time 1:48; the next weakest published games with 30+ starts finish 40% (💫 Photon, 42 started) and 52% (🚇 Broken Routes, 33). Drift is also the game with the most starts of the four weeks (845 started, 205 finished, against 590 for 🥷 Shinobi and 394 for ☀️ Tango). In La Copa, where the race has no restart, it holds: 8 played, 0 abandoned, average 78/100. The cause is in the code, not guessed: ⏸'s «⏮ Reiniciar» and Back's «Reiniciar» call newRun(), which calls trackStart() again (public/drift/game.js); trackStart() stops the previous run's heartbeat and opens a new live record, and the panel counts a live record with no ending after an hour as left halfway (ABANDONO_MS in public/panel/dominios.js). A replay after a finished run is already told apart (esOtraVez, trackReplay); a restart mid-run is not. The same shared «Reiniciar» (backGuard().restartWith) is in 🔢 Doblete and ⚖️ Tembleque.",
+      "cost": "One PR, nothing a player sees. In public/assets/js/transport/stats.js, trackStart() marks the previous live record of the same page as restarted (re: 1) when it was the same game and had not finished, the mirror of the replay check, so it reaches every game through the shared signal and no game changes; one line for re in firebase/database.rules.json beside st (so the PR follows the lane's rule for a Firebase rule change); the panel's dificultad() counts restarts apart and leaves them out of the abandons, so the 🧍 Individual tab, the weekly report and ideas.mjs check all show started → finished, restarted, abandoned; docs/PANEL.md. Tests: stats.js unit test (restart vs replay vs leave), the panel's pure part, the rules test, and the drift e2e script asserting re after ⏮ Reiniciar. The privacy page changes only if its wording of what a game records needs it.",
+      "prototype": "No lab step: it changes nothing on screen, and a signal behind a lab flag would count only the testers' browsers. It lands for everyone, like the stage signal (#2458), and is checked on the PR preview by the drift e2e script; the panel reads it from the day it lands.",
+      "proof": "Within two weeks of landing, check prints Derrape's restarted runs apart from its abandons, from 300+ started runs. The round after reads its finish without restarts (finished ÷ (started − restarted)) instead of today's 22%: at 60% or more Derrape leaves the weakest-finish list as a retry loop, under 40% that round proposes one fix aimed at the real leaves. From then on no game's finish rate counts a restart as an abandon.",
+      "recommendation": "Yes, and publish: the busiest game's 22% is the loudest number the panel prints and probably a retry loop, and a measurement players do not see goes straight to everyone, built once for every game (your answer on #2092).",
+      "question": "Count a restart apart from an abandon, starting with Derrape?",
+      "status": "proposed",
+      "date": "2027-01-01",
+      "issue": "https://github.com/ellokojavi/juegos-de-salon/issues/2534",
+      "history": [
+        {
+          "date": "2027-01-01",
+          "status": "proposed",
+          "why": null,
+          "link": "https://github.com/ellokojavi/juegos-de-salon/issues/2534"
+        }
+      ]
     }
   ],
   "rounds": [
@@ -496,6 +537,13 @@
       "issue": "https://github.com/ellokojavi/juegos-de-salon/issues/2092",
       "ideas": [
         "solo-left-at-stage"
+      ]
+    },
+    {
+      "date": "2027-01-01",
+      "issue": "https://github.com/ellokojavi/juegos-de-salon/issues/2534",
+      "ideas": [
+        "restart-not-abandon"
       ]
     }
   ]
