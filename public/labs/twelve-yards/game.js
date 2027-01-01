@@ -25,7 +25,9 @@ import { GAME_ID, LOCALES, KITS, CROWD } from './rules.js';
 import * as E from './engine.js';
 import * as F from './flight.js';
 import { aimOf, markOf, powerOf, shotOf, diveOf, offBeat, struck, otherSide, shuffleOf, BEAT, POWER, TAP } from './gesture.js';
-import { kickerPose, readyPose, divePose, RUN } from './body.js';
+import { kickerPose, readyPose, divePose, actPose, felt, RUN } from './body.js';
+import { actOf, showOf } from './acting.js';
+import { replayOf, frameAt, closeOn } from './replay.js';
 import { createScene } from './scene.js';
 import { loadPlayers } from './players.js';
 import { stadium } from './audio.js';
@@ -45,13 +47,15 @@ const remember = more => { try { localStorage.setItem(RECORD_KEY, JSON.stringify
 
 /** How fast time runs while the ball flies: a person in goal needs longer than a real penalty gives (half a second). */
 const SLOW = { shoot: 0.8, keep: 0.55 };
-/** The blow: how long everything stops when the boot, the gloves or the post meet the ball, s. And what comes after: how long the verdict is seen before the replay, how slow that runs, and what of the kick it shows, s before and after the moment. */
-const STOP = { boot: 0.045, gloves: 0.1, post: 0.08 }, AGAIN = { after: 0.75, slow: 0.42, from: -0.3, to: 0.36 };
+/** The blow: how long everything stops when the boot, the gloves or the post meet the ball, s. */
+const STOP = { boot: 0.045, gloves: 0.1, post: 0.08 };
 /** The player's goalkeeper: quicker than the phone's, and his gloves find a ball that passes near. */
 const MINE = { speed: 9.4, help: 0.14 };
 
 /** The match, what the phone remembers of it, and the kick in play. */
 let M = null, sides = [], spent = 0, K = null;
+/** The last gesture of who kicked and of who kept goal. */
+let did = {};
 let scene = null, paused = false, timers = [];
 const sound = stadium();
 const later = (fn, ms) => { timers.push(setTimeout(fn, ms)); }, clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
@@ -122,12 +126,12 @@ function nextKick() {
   clearTimers();
   const n = M.kicks.length, t = E.team(M), round = E.turn(M), cpu = M.mode === 'cpu', r = E.dice(M.seed, n), keep = cpu ? t === 1 : !!M.shot;
   K = {
-    role: keep ? 'keep' : 'shoot', phase: 'wait', t: -RUN - 0.3, wait: keep ? 0.75 + r() * 0.5 : 0.25, since: 0, stop: 0, tape: [], again: null, plan: null, hit: null, turn: null, turned: false, beat: null, calm: 0, held: 0, now: 0, hype: 0.12, away: 0.12, seed: 0, power: 0, to: null, from: null, want: null, aim: null,
+    role: keep ? 'keep' : 'shoot', phase: 'wait', t: -RUN - 0.3, wait: keep ? 0.75 + r() * 0.5 : 0.25, since: 0, stop: 0, tape: [], show: null, plan: null, hit: null, turn: null, turned: false, beat: null, calm: 0, held: 0, now: 0, hype: 0.12, away: 0.12, seed: 0, power: 0, to: null, from: null, want: null, aim: null,
     guard: F.keeper(keep ? MINE : {}), play: null, r, kits: { kicker: KITS[t].kicker, guard: KITS[1 - t].guard },
     shot: keep ? M.shot || null : null, heat: E.heat(round), chooses: () => E.cpuShot(r, round, K.guard.x0), cpu: !keep && cpu ? E.cpuKeeper(r, round, sides) : null, blind: !keep && !cpu,
   };
   if (K.cpu) K.guard = F.keeper({ speed: K.cpu.speed });
-  K.seed = r();
+  K.seed = r(); K.which = Math.floor(K.seed * 997) % 3;
   if (K.shot && K.shot.cue === undefined) K.shot.cue = Math.max(-1, Math.min(1, K.shot.x / 2.5)) * 0.8;
   K.play = F.kick(K.shot || { x: 0, z: 1, v: 20, c: 0 }, { guard: K.guard });
   sound.hush(keep ? 0.5 : 0.3);
@@ -161,7 +165,7 @@ const hint = text => { $('#hint').textContent = text; $('#hint').hidden = !text;
 /** The kick ended: points, the crowd, the replay of what mattered, and on to the next. */
 function verdict() {
   const v = K.play.verdict, mine = K.role === 'shoot', goal = E.isGoal(v), good = mine ? goal : !goal, t = E.team(M);
-  K.verdict = v; K.mood = goal ? 'joy' : 'grief';
+  K.verdict = v;
   // Each side of the stand for its own: whoever scored or saw the other one miss; the rest, hands on their heads
   const home = goal === (t === 0); K.hype = home ? 1 : 0; K.away = home ? 0 : 1;
   if (mine && M.mode === 'cpu') sides = [...sides, Math.sign(K.shot.x) || 1].slice(-4);
@@ -169,8 +173,10 @@ function verdict() {
   say(T[v], good || M.mode === 'local' ? 'good' : 'bad', M.got);
   sound.crowd(home ? 'goal' : 'groan', v === 'great' || E.isOver(M) ? 1 : 0.85); if (!home && goal) sound.crowd('far', 0.6);
   vibrate(good ? [30, 40, 60] : 40);
-  const worth = !QUIET && (goal || v === 'save' || v === 'post');
-  K.replay = worth ? AGAIN.after : null; K.ends = worth ? AGAIN.after + (AGAIN.to - AGAIN.from) / AGAIN.slow + 0.15 : 1.5;
+  // What each of them does with it, and what is seen of it: never the same twice running (acting.js)
+  const r = E.dice(M.seed, 500 + M.kicks.length), big = E.isOver(M) || E.sudden(M) || M.kicks.length >= 2 * E.ROUNDS - 1;
+  K.acts = { kicker: actOf(goal, r, { big, last: did.kicker }), guard: actOf(!goal, r, { big, last: did.guard }) }; did = { ...did, kicker: K.acts.kicker.name, guard: K.acts.guard.name };
+  K.show = QUIET ? [{ kind: 'live', lasts: 1.5 }] : showOf(v, r, { big, replay: goal || v === 'save' || v === 'post' }); K.part = 0; K.clock = 0; K.side = r() < 0.5 ? -1 : 1; K.luck = r;
 }
 /** On to the next kick, or to the result: when the replay is over, or with a tap. */
 function goOn() { if (!K?.verdict || K.done) return; K.done = true; $('#verdict').hidden = true; if (E.isOver(M)) finish(); else nextKick(); }
@@ -267,7 +273,7 @@ function advance(dt) {
     if (K.cpu && K.struck && !K.guard.goal) { const c = K.cpu; if (K.t >= (c.guess ? c.late : K.goAt)) F.dive(K.guard, c.guess ? E.guessOf(c) : E.readOf(c, K.shot)); }
   } else if (K.phase === 'gone') K.t += dt * 0.5;
   // Steps of the run, and the heart before it
-  if (!K.demo) { if (K.phase === 'go' && K.t < -0.1 && Math.floor(K.t / 0.235) !== Math.floor(before / 0.235)) sound.play('step', 0.5); if ((K.phase === 'draw' || (K.phase === 'wait' && keep)) && (K.calm -= dt) <= 0) { K.calm = 0.9 - 0.25 * K.heat; sound.play('heart', 0.5 + 0.5 * K.heat); } }
+  if (!K.demo) { if (K.phase === 'go' && K.t < -0.1 && Math.floor(K.t / 0.27) !== Math.floor(before / 0.27)) sound.play('step', 0.5); if ((K.phase === 'draw' || (K.phase === 'wait' && keep)) && (K.calm -= dt) <= 0) { K.calm = 0.9 - 0.25 * K.heat; sound.play('heart', 0.5 + 0.5 * K.heat); } }
   const ds = K.t - before, q = K.play;
   if (!K.struck) {
     // Before the kick: the player's goalkeeper goes along his line with the finger; the phone's shows where he leans
@@ -276,26 +282,34 @@ function advance(dt) {
   }
   if (keep && K.want && !K.verdict) F.steer(K.guard, K.want, Math.max(0, ds));
   const was = K.guard.fall;
-  if (K.struck) { F.step(q, ds); for (const e of q.events.splice(0)) heard(e); if (!K.replaying && K.t < 3) K.tape.push(shotOfNow()); }
+  if (K.struck) { F.step(q, ds); for (const e of q.events.splice(0)) heard(e); }
+  if (!K.demo && K.phase === 'go' && K.t > -0.7 && K.t < 3) K.tape.push(shotOfNow());
   if (was < 0.28 && K.guard.fall >= 0.28 && K.guard.hips[1] < 0.5) { if (!K.demo) sound.play('land'); scene.kickUp([K.guard.hips[0], F.KEEPER.y - 0.3], 14, 0.6); }
-  if (K.struck && q.verdict && !K.verdict) { if (K.demo) { K.verdict = q.verdict; K.mood = E.isGoal(q.verdict) ? 'joy' : 'grief'; K.hype = 1; } else if (!K.blind) verdict(); }
-  if (K.verdict) { K.since += dt; if (!K.demo) { replay(dt); if (K.since > K.ends) goOn(); } }
-  if (K.demo && K.since > 2.2) demoKick();
+  if (K.struck && q.verdict && !K.verdict) { if (K.demo) { K.verdict = q.verdict; K.hype = 1; const r = E.dice(77, demoed), goal = E.isGoal(K.verdict); K.acts = { kicker: actOf(goal, r, { last: did.kicker }), guard: actOf(!goal, r, { last: did.guard }) }; did = { ...did, kicker: K.acts.kicker.name, guard: K.acts.guard.name }; } else if (!K.blind) verdict(); }
+  if (K.verdict) { K.since += dt; if (!K.demo) { if (showOn(dt)) goOn(); } }
+  if (K.demo && K.since > 2.6) demoKick();
   if (K.blind && K.struck && K.phase === 'go' && K.t > 0.16) handOver();
 }
 /** How fast time runs now: slower for who keeps goal, and more so until they have dived once. */
 const pace = () => (K.verdict ? 1 : K.demo ? 0.8 : SLOW[K.role] * (K.role === 'keep' && !memory().saved ? 0.72 : 1));
 /** Everything as it is now, kept for the replay. */
 const shotOfNow = () => { const { play: q, guard: k } = K; return { t: K.t, play: { ...q, p: [...q.p], v: [...q.v], events: [], k: null }, guard: { ...k, hands: [...k.hands], hips: [...k.hips], up: [...k.up], leg: [...k.leg] } }; };
-/** The replay: the moment itself again, slower and from where it is seen best: behind the net for a goal, in front of the gloves for a save. */
-function replay(dt) {
-  if (K.replay === null || K.since < K.replay || !K.tape.length) return;
-  if (!K.again) {
-    const q = K.play, goal = E.isGoal(K.verdict), moment = goal || !q.touched ? K.tape.find(f => f.play.p[1] > -0.1)?.t ?? K.tape.at(-1).t : K.tape.find(f => f.play.touched)?.t ?? K.tape.at(-1).t, at = K.tape.find(f => f.t >= moment) || K.tape.at(-1);
-    K.again = { t: moment + AGAIN.from, until: moment + AGAIN.to, heard: false, moment }; scene.stage(goal || !q.touched ? 'net' : 'save', { x: at.play.p[0], z: at.play.p[2] });
+/** What is being shown after the kick: as it is, the moment again, or one of them from near. True once there is no more. */
+const part = () => K.show?.[K.part] || null;
+function showOn(dt) {
+  const now = part(); if (!now) return true;
+  K.clock += dt;
+  const { again } = K;
+  if (now.kind === 'again' && again && !again.heard && again.when(K.clock) >= again.moment) { again.heard = true; sound.play(K.play.touched ? 'save' : K.verdict === 'post' ? 'post' : 'net', 0.7); }
+  if (K.clock < now.lasts) return false;
+  K.part++; K.clock = 0;
+  const next = part(); if (!next) return true;
+  if (next.kind === 'again') {
+    const { W, H } = scene.size(); K.again = replayOf(K.tape, { verdict: K.verdict, aspect: W / H, r: K.luck, last: did.camera }); if (K.again) did.camera = K.again.name;
+    // (nowhere to see the ball from: then, whoever feels it most)
+    if (K.again) next.lasts = K.again.lasts; else Object.assign(next, { kind: 'close', lasts: 1.5, who: 'kicker' });
   }
-  const was = K.again.t; K.again.t = Math.min(K.again.until, was + dt * AGAIN.slow);
-  if (!K.again.heard && K.again.t >= K.again.moment) { K.again.heard = true; sound.play(K.play.touched ? 'save' : K.verdict === 'post' ? 'post' : 'net', 0.7); }
+  return false;
 }
 function strike() {
   K.struck = true;
@@ -322,17 +336,27 @@ function heard(e) {
   else if (e === 'post') { sound.play('post', 0.6 + v, side); vibrate([25, 20, 25]); stop(STOP.post); } else if (e === 'net') sound.play('net', 0.7 + (K.play.netted?.v || 10) / 30, side); else if (e === 'bounce') sound.play('bounce', v, side);
 }
 
-/** What the scene draws of the kick now: the kick itself, or what the tape has of it while the replay runs. */
+/** What the scene draws of the kick now: the kick itself, or what is shown once it has ended. */
 function picture() {
-  const old = K.again && K.tape.length ? K.tape.reduce((a, f) => (Math.abs(f.t - K.again.t) < Math.abs(a.t - K.again.t) ? f : a)) : null, g = old ? old.guard : K.guard, play = old ? { ...old.play, k: old.guard } : K.play, t = old ? K.again.t : K.t;
-  const s = K.shot, mood = K.verdict && K.struck && !old ? K.mood : '', lean = K.cpu && !K.demo && !K.struck ? K.cpu.shows * F.smooth((K.t - BEAT.opens) / 0.4) : K.from && K.to && K.role === 'keep' && !K.struck ? shuffleOf(K.from, K.to, scene.size().W) * 0.7 : 0;
+  const now = part(), old = now?.kind === 'again' ? frameAt(K.tape, K.again.when(K.clock)) : null, near = now?.kind === 'close' ? now.who : null, g = old ? old.guard : K.guard, play = old ? { ...old.play, k: old.guard } : K.play, t = old ? old.t : K.t;
+  const s = K.shot, leans = old || K.demo || K.struck ? 0 : K.cpu ? K.cpu.shows * F.smooth((K.t - BEAT.opens) / 0.4) : K.from && K.to && K.role === 'keep' ? shuffleOf(K.from, K.to, scene.size().W) * 0.7 : 0, acts = K.acts && !old ? K.acts : null, goal = E.isGoal(K.verdict);
+  const set = K.phase === 'go' ? F.smooth((t + 0.3) / 0.25) : 0, goes = !!g.goal;
+  const poses = {
+    kicker: kickerPose(t, { which: K.which, now: K.now, cue: K.role === 'keep' ? s?.cue || 0 : 0, aim: s ? Math.atan2(s.x, F.GOAL.spot) : 0, act: acts ? { ...acts.kicker, since: K.since } : null }),
+    guard: goes ? divePose(g, K.now, { ball: play.p, beaten: !!acts && goal }) : readyPose(K.now, { still: QUIET, x0: g.x0, lean: leans, set }),
+  };
+  if (acts && !goes) poses.guard = felt(poses.guard, { ...acts.guard, since: K.since }, -Math.PI / 2);
+  let camera = null;
+  if (old) camera = K.again.camera(old.t);
+  else if (near) {
+    // From near: he is already at it, a few steps from where it happened, with the stand behind him
+    const keeps = near === 'guard', a = acts[near], yaw = keeps ? -Math.PI / 2 + 0.25 * K.side : (K.side > 0 ? -Math.PI / 2 : Math.PI / 2) + 0.35 * K.side, at = keeps ? [g.hips[0] * 0.5, -0.9] : [0.5 * K.side, -9.4];
+    poses[near] = actPose(a.name, a.at + K.clock, at[0], at[1], yaw); camera = closeOn([poses[near].x, poses[near].y], yaw, K.side, K.clock / now.lasts);
+  }
+  const mood = who => (K.verdict && !old ? ((who === 'kicker') === goal ? 1 : -1) : 0);
   return {
-    view: old ? 'again' : K.role === 'keep' && !K.demo ? 'keeper' : K.demo ? 'cover' : 'shooter', running: K.phase === 'go', play, now: K.now, hype: K.hype, away: K.away ?? K.hype, cheer: K.verdict && E.isGoal(K.verdict) ? 1 : 0, kits: K.kits, crowd: CROWD, slow: 1,
-    moods: { kicker: mood === 'joy' ? 1 : mood ? -1 : 0, guard: K.verdict ? (E.isGoal(K.verdict) ? -1 : 1) : 0 },
-    poses: {
-      kicker: kickerPose(t, { now: K.now, cue: K.role === 'keep' ? s?.cue || 0 : 0, aim: s ? Math.atan2(s.x, F.GOAL.spot) * 1.6 : 0, mood, since: K.since }),
-      guard: g.goal ? divePose(g, K.now, { ball: g.held ? play.p : null }) : readyPose(K.now, { still: QUIET, x0: g.x0, lean }),
-    },
+    view: old ? 'again' : near ? 'close' : K.role === 'keep' && !K.demo ? 'keeper' : K.demo ? 'cover' : 'shooter', camera, shot: K.part, running: K.phase === 'go', play, now: K.now, hype: K.hype, away: K.away ?? K.hype, cheer: K.verdict && goal ? 1 : 0, kits: K.kits, crowd: CROWD,
+    moods: { kicker: mood('kicker'), guard: mood('guard') }, poses,
   };
 }
 
@@ -342,8 +366,8 @@ function overlay() {
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
   if (!K) return;
-  if (K.again) { // the replay: a flash as it cuts, and a picture a little lower, as on television
-    const u = (K.again.t - K.again.moment - AGAIN.from) / AGAIN.slow; g.fillStyle = '#000'; g.globalAlpha = 0.85; g.fillRect(0, 0, W, H * 0.055); g.fillRect(0, H * 0.945, W, H * 0.055); if (u < 0.12) { g.globalAlpha = 0.8 * (1 - u / 0.12); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); } g.globalAlpha = 1;
+  const now = part(); if (now && now.kind !== 'live') { // not as it is happening: a picture a little lower, as on television, and a flash as it cuts to what has been
+    g.fillStyle = '#000'; g.globalAlpha = 0.85; g.fillRect(0, 0, W, H * 0.055); g.fillRect(0, H * 0.945, W, H * 0.055); if (now.kind === 'again' && K.clock < 0.12) { g.globalAlpha = 0.8 * (1 - K.clock / 0.12); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); } g.globalAlpha = 1;
   }
   if (K.verdict) return;
   g.lineCap = g.lineJoin = 'round';
@@ -353,11 +377,6 @@ function overlay() {
     if (K.phase === 'draw') { const { mark, power } = aiming(); drawAim(g, mark, power, { yellow, ink }); }
     if (K.phase === 'go' && K.t < 0.35 && !K.exact) drawBeat(g, { yellow, ink });
     if (K.phase === 'wait') { const p = scene.see([0, -F.GOAL.spot, F.BALL]); g.globalAlpha = 0.55 + 0.35 * Math.sin(K.now * 5); g.strokeStyle = yellow; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, 24 + 3 * Math.sin(K.now * 5), 0, 7); g.stroke(); g.globalAlpha = 1; }
-  }
-  // In goal the ball comes from afar, a few dots wide: a ring says where it is, until it is big enough to see by itself
-  if (K.role === 'keep' && !K.play.touched) {
-    const b = K.play.p, p = scene.see(b), r = Math.abs(scene.see([b[0] + F.BALL, b[1], b[2]]).x - p.x), k = Math.max(0, Math.min(1, (26 - r) / 14));
-    if (p.near > 0 && k > 0) { g.globalAlpha = k * (K.struck ? 1 : 0.6); g.strokeStyle = yellow; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, Math.max(13, r * 1.6), 0, 7); g.stroke(); g.globalAlpha = 1; }
   }
   // The first time, a finger that shows the gesture until it is done once
   const shown = memory(), a = K.role === 'shoot' ? !shown.kicked && K.phase === 'wait' && K.now > 0.5 : !shown.saved && !K.guard.goal && K.t > -0.2 && K.phase === 'go';
@@ -388,17 +407,24 @@ function drawAim(g, mark, power, { yellow, ink }, a = 1) {
   g.globalAlpha = 1;
 }
 
+/** The ring's colour says how near the best instant is: red from afar, orange, yellow, and green only while it is «¡Justo!»; past it, red again. */
+const rgb = c => { const m = c.match(/^#(..)(..)(..)$/); return m ? m.slice(1).map(h => parseInt(h, 16)) : [255, 255, 255]; };
+function ringColour(t, colour) {
+  const off = Math.abs(t - BEAT.at), stops = [[BEAT.perfect, '--lime'], [BEAT.good + 0.03, '--yellow'], [0.34, '--orange'], [0.62, '--danger-soft']]; if (off <= BEAT.perfect) return colour('--lime');
+  const i = stops.findIndex(([d]) => d >= off); if (i < 0) return colour('--danger-soft');
+  const [a, from] = stops[i - 1], [b, to] = stops[i], k = (off - a) / (b - a), u = rgb(colour(from)), v = rgb(colour(to)); return `rgb(${u.map((x, n) => Math.round(x + (v[n] - x) * k)).join(' ')})`;
+}
 /**
- * The second beat: a ring that closes on the ball as he runs up, gold when it is time; the finger's own mark stays where it fell, in the colour of how near it was. And, before it opens, the two sides to swipe to.
+ * The second beat: a ring that closes on the ball as he runs up, greener the nearer the instant; the finger's own mark stays where it fell, in the colour of how near it was. And, before it opens, the two sides to swipe to.
  */
 function drawBeat(g, { yellow, ink }) {
   const css = getComputedStyle(document.documentElement), colour = n => css.getPropertyValue(n).trim(), p = scene.see([0, -F.GOAL.spot, F.BALL]), r0 = Math.max(15, Math.abs(scene.see([F.BALL, -F.GOAL.spot, F.BALL]).x - p.x) * 1.55), t = K.t, tint = { perfect: colour('--lime'), good: yellow, early: colour('--danger-soft'), late: colour('--danger-soft') };
   const m = scene.see([K.plan.x, 0, K.plan.z]), gone = Math.max(0, Math.min(1, (0.1 - t) / 0.2));
   g.globalAlpha = 0.55 * gone; g.lineWidth = 2; g.strokeStyle = ink; g.beginPath(); g.arc(m.x, m.y, 8, 0, 7); g.stroke();
   if (!K.struck) {
-    const k = Math.max(0, Math.min(1, (t - BEAT.opens) / (BEAT.ring - BEAT.opens))), near = Math.abs(t - BEAT.ring) < BEAT.perfect * 1.3;
-    g.globalAlpha = 0.9; g.lineWidth = 3; g.strokeStyle = near ? yellow : ink; g.beginPath(); g.arc(p.x, p.y, r0, 0, 7); g.stroke();
-    if (t > BEAT.opens && K.hit === null) { g.globalAlpha = 0.35 + 0.65 * k; g.lineWidth = near ? 7 : 4; g.strokeStyle = near ? yellow : ink; g.beginPath(); g.arc(p.x, p.y, r0 + 78 * (1 - k), 0, 7); g.stroke(); }
+    const k = Math.max(0, Math.min(1, (t - BEAT.opens) / (BEAT.ring - BEAT.opens))), near = Math.abs(t - BEAT.at) < BEAT.perfect, ring = ringColour(t, colour);
+    g.globalAlpha = 0.9; g.lineWidth = 3; g.strokeStyle = t > BEAT.opens ? ring : ink; g.beginPath(); g.arc(p.x, p.y, r0, 0, 7); g.stroke();
+    if (t > BEAT.opens && K.hit === null) { g.globalAlpha = 0.55 + 0.45 * k; g.lineWidth = near ? 8 : 4 + 2 * k; g.strokeStyle = ring; g.beginPath(); g.arc(p.x, p.y, r0 + 78 * (1 - k), 0, 7); g.stroke(); if (near) { g.globalAlpha = 0.28; g.fillStyle = ring; g.fill(); } }
     if (!memory().beat && t > -0.45 && K.hit === null) { g.globalAlpha = 1; g.font = '44px system-ui'; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText('👆', p.x + 4, p.y + 10 + 12 * (1 - k)); }
   }
   if (K.beat && (K.hit !== null || K.struck)) { const age = Math.max(0, t - (K.hit ?? 0)); g.globalAlpha = Math.max(0, 1 - age / 0.4); g.lineWidth = 6; g.strokeStyle = tint[K.beat.grade]; g.beginPath(); g.arc(p.x, p.y, r0 + (K.beat.grade === 'perfect' ? 90 * age : 26 * age), 0, 7); g.stroke(); }
@@ -423,7 +449,7 @@ function demoKick() {
   if (!scene) return;
   const n = demoed++, r = E.dice(41, n), side = n % 2 ? -1 : 1, shots = [{ x: 2.6 * side, z: 1.95, v: 23, c: -0.5 * side }, { x: 2.2 * side, z: 0.5, v: 19, c: 0 }, { x: 1.9 * side, z: 1.2, v: 20, c: 0.5 * side }], i = n % 3;
   const shot = shots[i], guard = F.keeper({ speed: 9 });
-  K = { demo: true, role: 'keep', stop: 0, tape: [], again: null, heat: 0, phase: 'wait', t: -RUN - 0.3, wait: 0.5, since: 0, held: 0, now: n * 3, hype: 0.15, guard, shot, play: F.kick(shot, { guard }), r, kits: { kicker: KITS[n % 2].kicker, guard: KITS[1 - n % 2].guard }, cpu: null };
+  K = { demo: true, role: 'keep', stop: 0, tape: [], show: null, which: n % 3, heat: 0, phase: 'wait', t: -RUN - 0.3, wait: 0.5, since: 0, held: 0, now: n * 3, hype: 0.15, guard, shot, play: F.kick(shot, { guard }), r, kits: { kicker: KITS[n % 2].kicker, guard: KITS[1 - n % 2].guard }, cpu: null };
   // Two it scores and one he saves
   K.cpu = { guess: true, late: 0.03, side: i === 0 ? Math.sign(shot.x) : i === 1 ? Math.sign(shot.x) : -Math.sign(shot.x), high: i === 1 ? 0.05 : 0.4 };
 }

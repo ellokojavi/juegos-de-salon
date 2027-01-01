@@ -32,7 +32,7 @@ export const KEEPER = Object.freeze({ y: -0.35, load: 0.05, speed: 8.2, reach: 2
 const THICK = Object.freeze({ gloves: 0.17, arms: 0.08, trunk: 0.2, legs: 0.11 });
 
 export function keeper({ speed = KEEPER.speed, load = KEEPER.load, help = 0 } = {}) {
-  return { speed, load, help, x0: 0, eta: null, long: 0, goal: null, first: null, since: 0, p: 0, fall: 0, hands: [...KEEPER.stance], hips: [0, KEEPER.hips], up: [0, 1], leg: [0, -1], held: false };
+  return { speed, load, help, x0: 0, eta: null, long: 0, goal: null, first: null, since: 0, p: 0, fall: 0, hands: [...KEEPER.stance], hips: [0, KEEPER.hips], up: [0, 1], leg: [0, -1], held: false, land: 0 };
 }
 /** Where the gloves can get to from where he stands (`x0`): nobody covers the very corner standing in the middle. */
 export function reachable({ x, z }, x0 = 0) {
@@ -73,8 +73,10 @@ export function stepKeeper(k, dt) {
   const rise = smooth((g.z - 0.15) / 2.2), hz = mix(mix(0.5, 0.24, wide), mix(1.22, 1.16, wide), rise);
   const span = Math.sqrt(Math.max(0.02, (KEEPER.trunk + KEEPER.arm) ** 2 - Math.min(1.1, Math.abs(g.z - hz)) ** 2)), hx = g.x - side * Math.min(span, Math.abs(far) * 0.92);
   const late = k.since - k.load - long;
-  k.fall = Math.max(0, late - 0.14);
+  k.fall = Math.max(0, late - 0.06);
   const drop = 0.5 * G * k.fall * k.fall;
+  // (since his hips met the grass: a low dive is there at once)
+  k.land = Math.max(0, k.fall - Math.sqrt(2 * Math.max(0, hz - 0.3) / G));
   k.hands = [mix(k.x0, g.x, k.p) + side * Math.min(0.35, k.fall * 1.1) * wide, Math.max(0.13, mix(KEEPER.stance[1], g.z, k.p) - drop)];
   k.hips = [mix(k.x0, hx, smooth(k.p * 1.05)) + side * Math.min(0.3, k.fall * 1.1) * wide, Math.max(wide > 0.45 ? 0.2 : 0.62, mix(KEEPER.hips, hz, smooth(k.p)) - drop)];
   // Which way his body points, hips to head: upright at the start, along the dive at its end

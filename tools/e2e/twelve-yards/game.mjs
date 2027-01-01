@@ -45,7 +45,8 @@ ok(await until(`${G}.kick().verdict`), 'the kick ends'); await b.shot('kicked');
 ok((await match()).kicks.length === 1, 'and it is written down');
 ok(await ev("performance.getEntriesByType('resource').filter(e => /twelve-yards\\/sounds\\//.test(e.name)).length >= 10"), 'the recorded sounds are fetched');
 // What mattered is seen again, slower and from elsewhere (not a ball that only went out), and a tap goes on
-if (await ev(`${G}.kick().replay !== null`)) { ok(await until(`${G}.kick().again`), 'the replay runs'); await sleep(300); await b.shot('replay'); }
+const shown = await J(`${G}.kick().show.map(s => s.kind)`); ok(shown[0] === 'live' && (shown.length > 1 || /wide|over/.test((await match()).kicks[0])), `after it, more than it as it was: ${shown.join(', ')}`);
+if (shown.includes('again')) { ok(await until(`${G}.kick().show[${G}.kick().part]?.kind !== 'live' && (${G}.kick().again || ${G}.kick().show.every(s => s.kind !== 'again'))`), 'the replay runs, from where the ball is seen'); await sleep(300); await b.shot('replay'); }
 else await until(`${G}.kick().since > 0.7`);
 await touch('touchStart', 195, 500); await touch('touchEnd'); ok(await ev(`${G}.kick().role === 'keep' && !${G}.kick().verdict`), 'and a tap goes on to the save');
 
@@ -105,7 +106,7 @@ await s.go(URL_); await s.until(`${G}.scene() && ${G}.kick()`, 15000); await s.e
 ok(await s.evaluate(`(() => { const S = ${G}.scene(), y = p => S.see(p).y, board = document.getElementById('board').getBoundingClientRect(), hint = document.getElementById('hint').getBoundingClientRect(); return board.bottom < y([0, 0, 2.44]) && y([0, -11, 0]) < hint.top && hint.bottom <= innerHeight && document.documentElement.scrollHeight <= innerHeight && S.see([-3.2, 0, 0]).x > 0 && S.see([3.2, 0, 0]).x < innerWidth; })()`), 'at 320 × 568 the scoreboard, the goal, the ball and the hint do not cover each other');
 await s.shot('short');
 await s.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }); await s.go(URL_); await s.until(`${G}.scene() && ${G}.kick()`, 15000);
-ok(await s.evaluate(`(() => { const G = ${G}; G.start('cpu', ['', ''], 11); G.shoot({ x: 2.6, z: 1.9, v: 27, c: 0 }); G.run(6, k => k.verdict); return G.kick().verdict && G.kick().replay === null; })()`), 'with less motion asked for, no replay');
+ok(await s.evaluate(`(() => { const G = ${G}; G.start('cpu', ['', ''], 11); G.shoot({ x: 2.6, z: 1.9, v: 27, c: 0 }); G.run(6, k => k.verdict); return G.kick().verdict && G.kick().show.length === 1; })()`), 'with less motion asked for, no replay');
 s.close();
 
 // Phones whose graphics are fussier than this machine's (the owner's Pixel, 2027-01-01: «no puede mostrar el estadio», with no cause

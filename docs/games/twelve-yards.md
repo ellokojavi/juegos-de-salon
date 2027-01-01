@@ -21,7 +21,7 @@ asking for some dexterity, built on Derrape's rendering, realistic and really fu
 - **The shot has a direction and a power, both in sight** (the owner, 2027-01-01: «construir un mecanismo de dirección y potencia»; until then it was a stroke). The finger goes down and a mark shows on the goal:
   dragging moves it, a metre and a half for each of the finger, so the hand does not cover it. Meanwhile a bar fills in 0.85 s and empties again. Lifting the finger sends him on his run: the ball will go to the mark, from 11 to 26 m/s.
   In the bar's red, over 86 %, it climbs over the mark. The mark sways in two rhythms, wider the longer it is held (`gesture.js`).
-- **Then it has to be struck** (the owner, the same day: «still not fully engaging»; a round was 13 s with one of them played). A ring closes on the ball while he runs, 1.05 s, and the tap as it gets there is the blow: within 50 ms it is
+- **Then it has to be struck** (the owner, the same day: «still not fully engaging»; a round was 13 s with one of them played). A ring closes on the ball while he runs, 1.25 s, its colour from red through orange and yellow to green, which is only on while it is time, and the tap as it gets there is the blow: within 50 ms it is
   «¡Justo!» and a little harder; early, the ball is pulled wide; late or never, it goes up and in. What happens is always what the finger did: nothing is left to chance. The beat tightens by a quarter to the last kick (`BEAT`, `offBeat`).
 - **And there is time to change one's mind:** a swipe to the other side during the run, once, before the ring is near. The goalkeeper leans and steps to a side in the run, and about three times in four it is the one he goes to.
 - **The goalkeeper never leaves before the ball does** (the owner, 2027-01-01: it gave the player the other side). About half the times he guesses a side as it is struck; the rest he reads the ball, sooner the longer the player took to aim. His dive
@@ -41,7 +41,7 @@ asking for some dexterity, built on Derrape's rendering, realistic and really fu
 - **Time runs at 0.55 while the player keeps goal:** a real penalty takes half a second, less than it takes to see it and move a finger. Everything stops for a blink at the blow, at the gloves and at the wood (`STOP`).
 - **The balance, simulated** (three invented players, not measured on people): a casual one wins 48 % of the shootouts with 41 points, a regular one 89 % with 58, an expert nearly all with 74. Struck on the beat a shot at a corner goes in 97 %
   of the times, 0.12 s off it 70 %, 0.2 s off it 10 %.
-- **A kick lasts about 5 s and a save 5.5,** replay and all, and a tap skips what is left once it has ended.
+- **A kick or a save lasts from 5 to 8 s,** by how much there is to show after it, and a tap skips what is left once it has ended.
 
 ## What is heard (`audio.js`)
 
@@ -63,8 +63,14 @@ Three passes of realism on 2027-01-01, asked by the owner («Mejora sustancialme
 - From Derrape, shared in `public/assets/js/stage3d/`: meshes, matrices and the shader loader (`gl3d.js`) and the governor that steps the quality down (`realism.js`); editing those files changes both games.
 - **Four levels of quality**, and a last one with no crowd for what can hardly draw (`keepUp`: Derrape's governor takes a frame of over 250 ms for a pause, so the slowest phones never stepped down). Each keeps the bodies, the lawn and the
   crowd; they lose first the occlusion and dots, then the high range and the focus, then the shadows and blades. `?quality=0…3` holds one (for tests and pictures). On this Mac (M4), 1.6, 2.6, 4.0 and 5.8 ms a frame; not measured on a phone.
-- **The replay** of a goal, a save or the post: the moment again at 0.42 of its pace, from behind the net or in front of the gloves. Not with reduced motion.
-- The camera moves little: it swings to his right as he runs up, so that ball, goalkeeper and goal are in sight at the blow, and goes along with the goalkeeper as he dives. The kits are invented: no crest, team or player.
+- **People's own movement** (the owner, 2027-01-01: «Trabaja en hacer los movimientos más naturales»). The run and the kick (three of them), the waiting, the joy and the grief are recordings of real people from Carnegie Mellon's motion
+  capture database (mocap.cs.cmu.edu, free for any use, games included; created with funding from NSF EIA-0196217). `tools/generators/twelve-yards-moves.mjs` puts them on these bones and says which recording each one is; `moves.js` plays them (79 KB).
+- **The goalkeeper's are made here** (`body.js`): there is no recording of one. His feet stay where he puts them and step as he goes along his line; he pushes off the near foot, flies with the other knee up, looks at the ball, lands on his side, rolls
+  onto his chest and gets up on a knee. Nothing of him goes under the grass: `engine.test.mjs` moves the very mesh that is drawn through dives to every part of the goal (the owner: «parece que se hundiera»; his feet went 72 cm under).
+- **What they do with it** (`acting.js`): six ways of joy, five of grief, never the same twice running, the big ones for what decides. After the kick comes what happened as it was, then the moment again, one of them from near, both or only one, in an order that changes.
+- **The replay shows the ball or there is none** (the owner: one came with no ball in sight). Five places for a camera are tried on the play as it was, and only one from which the ball is in the picture, big enough and with nobody in front is used
+  (`replay.js`, tested on hundreds of shots); it goes quick until the moment and slow through it. None with reduced motion.
+- The camera moves little: it goes a little to his right as he runs up, so that ball, goalkeeper and goal are in sight at the blow, and goes along with the goalkeeper as he dives. The kits are invented: no crest, team or player.
 
 ## Modos
 
@@ -84,7 +90,7 @@ None: one phone, no room. The match is saved after every kick and every shot han
 
 ## Archivos
 
-- `rules.js` texts and kits · `engine.js` the shootout and the phone's choices · `flight.js` the ball and the goalkeeper · `gesture.js` the finger · `body.js` the footballer's skeleton and poses: all pure, tested by `engine.test.mjs`.
+- `rules.js` texts and kits · `engine.js` the shootout and the phone's choices · `flight.js` the ball and the goalkeeper · `gesture.js` the finger · `body.js` the footballer's skeleton and poses, `turns.js` turns in space, `moves.js` the recorded movement, `acting.js` who does what after a kick, `replay.js` the cameras: all pure, tested by `engine.test.mjs`.
 - `players/` the baked footballers and pictures, `players.js` fetches them · `scene.js`, `shaders.js` the picture · `audio.js` the sound · `game.js` the screens and the loop · `style.css` only its own, on the tokens.
 - `tools/e2e/twelve-yards/game.mjs` plays it with a real finger, `languages.mjs` every screen in three languages. Hook: `window.__twelveYards`.
 
@@ -93,7 +99,6 @@ None: one phone, no room. The match is saved after every kick and every shot han
 1. The owner's reading on their phone: whether the beat feels right, whether saving feels fair, how smooth it is.
 2. **A cup of four rivals**, each with a name and a habit to read (one always waits, one always leans the other way).
 3. **Two phones** in a room (`room-flow.js`): send the four numbers, play them on the other phone, send back how it ended. And Uno al día with the same rival for everybody.
-4. The run and the kick from a person's recorded movement, if what there is now still looks made by hand.
 
 ## Excepciones a los cánones
 

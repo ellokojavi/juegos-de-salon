@@ -6,7 +6,11 @@ import * as F from './flight.js';
 import { aimOf, markOf, swayOf, powerOf, shotOf, diveOf, offBeat, struck, otherSide, shuffleOf, AIM, POWER, BEAT } from './gesture.js';
 import { readFileSync } from 'node:fs';
 import { PART, PEOPLE } from './players/body-data.js';
-import { skeleton, kickerPose, readyPose, divePose, BONES, RUN } from './body.js';
+import { skeleton, kickerPose, readyPose, divePose, joints, BONES, RUN } from './body.js';
+import { move, lasts } from './moves.js';
+import { MOVES } from './players/moves-data.js';
+import { actOf, showOf } from './acting.js';
+import { replayOf, ballSeen } from './replay.js';
 
 // The ball goes where it was sent: inside a post, over, wide, off the wood; a curl changes the way, not the end
 assert.equal(F.run({ x: 2.8, z: 0.3, v: 24, c: 0 }).verdict, 'goal');
@@ -61,9 +65,42 @@ assert.ok(diveOf({ x: 100, y: 100 }, { x: 200, y: 100 }, 390).x < -2.5); assert.
   for (let i = 0; i < many; i++) assert.ok(f.readUInt16LE(16 + points * stride + i * 2) < points); assert.deepEqual([...parts].sort((a, b) => a - b), Object.values(PART).sort((a, b) => a - b)); assert.equal(PEOPLE.length, 2);
 }
 const whole = q => { const o = skeleton(q); assert.equal(o.length, BONES * 16); assert.ok(o.every(Number.isFinite), JSON.stringify(q)); return o; };
-for (let t = -RUN - 0.2; t < 2; t += 0.04) for (const mood of ['', 'joy', 'grief']) { const q = kickerPose(t, { mood, since: Math.max(0, t), now: t }); whole(q); assert.ok(q.z > 0.5 && q.z < 1.4, `hips at ${q.z} m, ${t} s`); }
+for (let t = -RUN - 0.2; t < 2; t += 0.04) for (const which of [0, 1, 2]) for (const name of ['', 'skip', 'crouch']) { const q = kickerPose(t, { which, act: name ? { name, turn: 1, since: Math.max(0, t - 0.5) } : null, now: t }); whole(q); assert.ok(q.z > 0.35 && q.z < 1.4, `hips at ${q.z} m, ${t} s`); }
+// His boot is on the ball at the blow, whichever the kick and wherever it goes, and he never jumps from one place to another
+for (const which of [0, 1, 2]) for (const aim of [-0.28, 0, 0.28]) {
+  const at = t => kickerPose(t, { which, aim }), boot = joints(at(0)).insteps[1]; assert.ok(Math.hypot(boot[0], boot[1] + 11, boot[2] - F.BALL) < 0.2, `kick ${which}: the boot ${boot.map(v => v.toFixed(2))}`);
+  for (let t = -RUN - 0.3; t < 1.4; t += 1 / 60) { const a = at(t), b = at(t + 1 / 60), v = Math.hypot(a.x - b.x, a.y - b.y) * 60; assert.ok(v < 7, `he goes at ${v} m/s at ${t}`); }
+}
 for (const to of [{ x: 2.9, z: 0.2 }, { x: -2.5, z: 2.1 }, { x: 0.2, z: 2.4 }, { x: 0.3, z: 0.2 }]) { const k = F.keeper(); F.dive(k, to); for (let i = 0; i < 60; i++) { F.stepKeeper(k, 1 / 60); whole(divePose(k, 1)); } }
 whole(readyPose(0, { lean: 1 }));
+// Nobody sinks: in every dive, from the push to the knee he gets up on, and in every recorded move, no part of the body drawn is under the grass (the owner, 2027-01-01: «parece que se hundiera»; it was 72 cm)
+{
+  const f = readFileSync(new URL('./players/body.bin', import.meta.url)), n = f.readUInt32LE(4), S = f.readUInt32LE(12), P = []; for (let i = 0; i < n; i += 9) { const o = 16 + i * S; P.push([[0, 2, 4].map(k => f.readInt16LE(o + k) / 16000), [0, 1, 2, 3].map(k => f[o + 28 + k] * 16), [0, 1, 2, 3].map(k => f[o + 32 + k] / 255)]); }
+  const low = q => { const m = skeleton(q); let z = 9; for (const [p, b, w] of P) { let h = 0; for (let k = 0; k < 4; k++) if (w[k]) h += w[k] * (m[b[k] + 2] * p[0] + m[b[k] + 6] * p[1] + m[b[k] + 10] * p[2] + m[b[k] + 14]); z = Math.min(z, h); } return z; };
+  for (const x of [-2.9, -1.4, -0.6, 0.1, 0.9, 2, 2.9]) for (const z of [0.15, 0.9, 1.6, 2.3]) for (const held of [false, true]) {
+    const k = F.keeper({ speed: 9 }); k.eta = 0.5; F.dive(k, { x, z }); let least = 9, lying = 9;
+    for (let i = 0; i < 46; i++) { for (let j = 0; j < 4; j++) F.stepKeeper(k, 1 / 80); k.held = held && k.p >= 1; const h = low(divePose(k, i / 20, { ball: [k.hands[0], -0.5, k.hands[1]], beaten: !held })); least = Math.min(least, h); if (k.land > 0.4) lying = Math.min(lying, h); }
+    assert.ok(least > -0.045, `a dive to ${x}, ${z} goes ${least.toFixed(3)} m under the grass`); assert.ok(lying < 0.08, `and lies ${lying.toFixed(3)} m over it`);
+  }
+  for (const name of Object.keys(MOVES)) { const [a, b] = lasts(name); let least = 9; for (let t = a; t < b; t += 0.05) { const q = move(name, t); whole(q); least = Math.min(least, low(q)); } assert.ok(least > -0.05, `${name} goes ${least.toFixed(3)} m under the grass`); }
+}
+// What each does with it: never the same twice running, what decides is lived big; each gesture is a recorded one
+{
+  const seen = new Set(), orders = new Set(); let last = null;
+  for (let i = 0; i < 400; i++) { const r = E.dice(i, 500), a = actOf(i % 2 === 0, r, { big: i % 5 === 0, last }); assert.notEqual(a.name, last); assert.ok(MOVES[a.name]); seen.add(a.name); last = a.name; for (const v of ['goal', 'great', 'save', 'post', 'wide']) orders.add(showOf(v, r, { replay: v !== 'wide' }).map(s => s.kind).join()); }
+  assert.ok(seen.size >= 10, `${seen.size} gestures`); assert.ok(orders.size >= 4, [...orders].join(' · '));
+}
+// A replay always shows the ball: in the picture, near enough and with nobody in front, all through the moment that matters (the owner, 2027-01-01: one came with no ball in sight)
+{
+  const copy = (q, k, t) => ({ t, play: { ...q, p: [...q.p], v: [...q.v], k: null }, guard: { ...k, hands: [...k.hands], hips: [...k.hips], up: [...k.up], leg: [...k.leg] } }), used = new Set(); let all = 0, none = 0;
+  for (const aspect of [0.48, 0.56, 1.5]) for (let i = 0; i < 160; i++) {
+    const r = E.dice(i, i % 10), keep = i % 2, s = keep ? E.cpuShot(r, i % 5) : { x: (r() * 2 - 1) * 3.25, z: 0.11 + r() * 2.3, v: 14 + r() * 12, c: 0 }, g = F.keeper({ speed: 9.4, help: keep ? 0.14 : 0 }), q = F.kick(s, { guard: g }), tape = [], to = { x: s.x + (r() - 0.5) * 1.5, z: s.z + (r() - 0.5) }, at = 0.1 + r() * 0.25;
+    for (let t = -0.65; t < 0; t += 1 / 60) tape.push(copy(q, g, t)); let end = null; for (let t = 0; t < 3 && (end === null || t < end + 0.5); t += keep ? 0.55 / 60 : 1 / 60) { if (t >= at) F.dive(g, to); F.step(q, keep ? 0.55 / 60 : 1 / 60); tape.push(copy(q, g, t)); if (q.verdict && end === null) end = t; }
+    if (!['goal', 'great', 'save', 'post'].includes(q.verdict)) continue; all++; const again = replayOf(tape, { verdict: q.verdict, aspect, r }); if (!again) { none++; continue; }
+    used.add(again.name); const { part, key } = ballSeen(tape, again, aspect, again.moment); assert.ok(part >= 0.9 && key); assert.ok(again.lasts > 0.8 && again.lasts < 2.3, `${again.lasts} s`); assert.ok(Math.abs(again.when(again.lasts) - again.until) < 0.02 && again.when(0) <= again.from + 0.01);
+  }
+  assert.ok(none / all < 0.06, `${none} of ${all} with nowhere to see the ball from`); assert.ok(used.size >= 3, [...used].join());
+}
 
 // The second beat: on it the ball goes to the mark and harder; off it, wide or high by as much, and the beat tightens; late is the same as never
 {
