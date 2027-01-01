@@ -33,6 +33,15 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: none
+          # What no player and no production job runs: tests, the browser scripts and the marketing videos (the
+          # first scan's findings were mostly there, 2026-12-31), and libraries kept as their authors publish them
+          config: |
+            paths-ignore:
+              - '**/*.test.mjs'
+              - '**/*.test.py'
+              - tools/e2e
+              - marketing
+              - '**/vendor/**'
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: /language:${{ matrix.language }}
