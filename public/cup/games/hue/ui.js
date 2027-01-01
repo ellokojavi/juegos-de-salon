@@ -2,7 +2,8 @@
  * 🎨 Matiz in La Copa, Uno al día and Duels: the game's own page (/hue/?cup=<the day's seed>), framed full screen, plays
  * the seed's three colours once and tells the cup how it went (hue/game.js `toCup`). The page is the game; the cup keeps
  * the clock, the mix in play and the result. Each pour and each mix is saved, so a reload goes on where it was and never
- * gives a mix back; a finished one goes straight to the result.
+ * gives a mix back; the third mix
+ * is sent as soon as it is made (D-150), and its sheet's button opens the result.
  */
 import { score, total } from './engine.js';
 
@@ -21,12 +22,14 @@ export async function mount(root, ctx) {
   const frame = el('iframe', { id: 'hu-frame', title: T.juegos?.hue?.nombre || 'Matiz', allow: 'autoplay', src: src.href });
   const loading = el('p', { id: 'hu-loading' }, T.huLoading);
   root.append(el('div', { class: 'hu-cup' }, loading, frame));
-  let done = false;
+  let done = false, over = false;
   const hear = ev => {
     if (ev.origin !== location.origin || ev.source !== frame.contentWindow || !ev.data?.hue || done) return;
     // The page is up: it is given the mix left halfway, or null to start on the first colour
     if (ev.data.ready) { frame.contentWindow.postMessage({ hue: true, play: saved?.game || null }, location.origin); loading.hidden = true; return; }
-    if (ev.data.game) { ctx.guardar?.([{ game: ev.data.game }]); return; }
+    if (ev.data.game) { if (!over) ctx.guardar?.([{ game: ev.data.game }]); return; }
+    // The three are in: kept and sent now, and the page stays up with the last colour's sheet
+    if (ev.data.over) { over = true; const e = ended(ev.data); ctx.guardar?.([e]); ctx.pararReloj?.(e); return; }
     if (!ev.data.done) return;
     done = true;
     removeEventListener('message', hear);

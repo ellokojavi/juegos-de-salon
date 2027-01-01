@@ -1,6 +1,6 @@
 // Matiz (at /hue/, out of the lab behind flags/hue): its card in the lab points at the page; the cover's palette marbles by itself; the daily colour played with a real finger (a hold pours, a tap is
 // exactly one drop, a double tap on Mezclar stirs once), a daily colour's sheet with its score, hint and recipe, a reload
-// mid-pour that comes back with the same paint, the third colour straight to the day's result (C-19, C-22), practice's
+// mid-pour that comes back with the same paint, the third colour's own sheet and then the day's result (D-663, C-22), practice's
 // result, a retry that does not count, and the recipe that ends the colour. Usage: node tools/e2e/hue/game.mjs <output-folder>
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
@@ -95,17 +95,25 @@ ok(await ev("document.getElementById('resume-title').textContent === '⏯ Te que
 await click('#btn-resume'); await sleep(500);
 ok(/Color 2 de 3/.test(await ev("document.getElementById('t-sub').textContent")) && (await amounts()).every(v => v === 0), 'a reload after a mix goes on to the next colour with an empty bowl');
 
-// The second, then the third straight to the day's result: no sheet in between (C-19)
+// The second, then the third: told like the others, sheet and all, and its button opens the day's result (D-663)
 await ev(`${G}.pourRecipe(); 1`); await ready(); await click('#btn-mix'); await sleep(900);
 await b.go(URL_); await sleep(700); await click('#btn-resume'); await sleep(500);
 ok(/Color 3 de 3/.test(await ev("document.getElementById('t-sub').textContent")) && (await amounts()).every(v => v === 0), 'a reload while it stirs does not give the mix back');
 await ev(`${G}.pourRecipe((a => a.indexOf(Math.max(...a)))(${G}.state().target.amounts), 1.6); 1`);
-ok(await mix(`document.querySelector('.screen.active')?.id === 'screen-result'`), 'the third mix goes straight to the result');
+ok(await mix(`document.getElementById('sheet').classList.contains('hu-open') && !!document.getElementById('btn-next')`), 'the third mix opens its sheet too, like the first two');
+await sleep(2600);
+ok(await ev("document.getElementById('btn-next').textContent === 'Ver resultado' && /Era el último color/.test(document.querySelector('#sheet .hu-run').textContent) && !!document.querySelector('#sheet .hu-tip') && !!document.querySelector('#sheet .hu-key') && document.getElementById('sheet').innerText.match(/^\\d+/)[0] > 0"), 'with its score, compass and hint, and «Ver resultado»');
+ok(await ev("(() => { const m = JSON.parse(localStorage.getItem('juegos-de-salon:hue:record-solo')); return m.run.cur === 1 && Object.values(m.days).some(d => d.due && d.rounds.length === 3); })()"), 'the day already counts for the streak, its score still to be saved');
+await b.shot('sheet-third');
+await click('#btn-next');
+for (let t = 0; t < 40 && await b.active() !== 'screen-result'; t++) await sleep(100);
+ok(await b.active() === 'screen-result', '«Ver resultado» opens the day\'s result');
 await sleep(1800);
 ok(await ev("/\\/300/.test(document.getElementById('result-score').textContent) && /Color del día #/.test(document.getElementById('result-title').textContent)"), 'the result says the day and its total of 300');
 ok(await ev("!!document.querySelector('#fin-salidas a[href$=\"../\"]')"), 'the result goes back to the menu (C-19)');
 ok(await ev("!!document.querySelector('#screen-result .rk-ranking')"), 'the result ends with the daily ranking');
 await b.shot('result-daily');
+ok(await ev("!Object.values(JSON.parse(localStorage.getItem('juegos-de-salon:hue:record-solo')).days).some(d => d.due)"), 'shown once, its score is no longer waiting');
 failures += await checkResult(b, 'hue');
 
 // Practice: a mistake, its hint in words, a retry that does not count, and the recipe that ends the colour
@@ -142,6 +150,11 @@ await b.go(URL_); await sleep(500);
 // Back on the cover, today's daily is played: its mode shows the day's result
 await ev(`${G}.toIntro(); 1`); await sleep(400);
 ok(await ev("/Ver el de hoy/.test(document.querySelector('.mode[data-mode=daily]').textContent)"), 'the cover now offers to see today\'s');
+// Closed on the third colour's sheet, its result comes back with the offer to save the score still there
+await ev("(() => { const k = 'juegos-de-salon:hue:record-solo', m = JSON.parse(localStorage.getItem(k)); Object.values(m.days).pop().due = true; localStorage.setItem(k, JSON.stringify(m)); return 1; })()");
+await b.go(URL_); await sleep(700); await click('.mode[data-mode=daily]'); await sleep(600);
+ok(await ev("document.querySelector('.screen.active').id === 'screen-result' && !!document.querySelector('#screen-result .rk-resultado')"), 'closed on the third sheet, the result comes back with its score to save');
+await b.go(URL_); await sleep(700);
 // A practice colour left halfway survives a look at the day's result, and another practice asks before deleting it
 await ev(`${G}.startPractice(); 1`); await sleep(500); await ev(`${G}.pour(2, 1); 1`); await sleep(900);
 await b.go(URL_); await sleep(700); await click('.mode[data-mode=daily]'); await sleep(500);

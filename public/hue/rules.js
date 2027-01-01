@@ -23,7 +23,7 @@ const ES = {
     mix: 'Mezclar', bin: 'Vaciar el bol', full: '¡Bol lleno!', fullHint: 'Mezcla o vacíalo',
    
     mixedAs: 'Tu mezcla', identical: 'Idéntica a simple vista', almost: 'Casi idéntica', compassAria: 'Brújula del color: tu mezcla frente al objetivo', lightness: 'Claridad',
-    running: 'Llevas {run} de 300', left1: 'Queda 1 color', leftN: 'Quedan {n} colores', next: 'Siguiente color',
+    running: 'Llevas {run} de 300', left0: 'Era el último color', left1: 'Queda 1 color', leftN: 'Quedan {n} colores', seeResult: 'Ver resultado', next: 'Siguiente color',
     dailyTitle: 'Color del día #{n}', days1: '🔥 1 día seguido', daysN: '🔥 {n} días seguidos', practiceBtn: '🎨 Practicar',
     byColor: 'Color por color', recipeRow: 'Receta', yourRow: 'Tu mezcla', recipeOf: '{paint} {t}% · tú {y}%',
     streakN: '🔥 Racha de {n}: {n} colores seguidos con 85 o más', streak1: '🔥 Racha de 1: tu primer color con 85 o más', streakBest: '🔥 Racha de {n}: ¡tu mejor marca!', streakLost: 'Se cortó tu racha de {n}: este color quedó bajo 85', streakStart: 'Con 85 o más empiezas una racha de colores seguidos', retryLine: 'Reintento: no cuenta para la racha',
@@ -93,7 +93,7 @@ const EN = {
     mix: 'Mix', bin: 'Empty the bowl', full: 'Bowl full!', fullHint: 'Mix it or empty it',
    
     mixedAs: 'Your mix', identical: 'The same to the eye', almost: 'Almost the same', compassAria: 'Color compass: your mix against the target', lightness: 'Lightness',
-    running: '{run} of 300 so far', left1: '1 color left', leftN: '{n} colors left', next: 'Next color',
+    running: '{run} of 300 so far', left0: 'That was the last color', left1: '1 color left', leftN: '{n} colors left', seeResult: 'See result', next: 'Next color',
     dailyTitle: 'Daily color #{n}', days1: '🔥 1 day in a row', daysN: '🔥 {n} days in a row', practiceBtn: '🎨 Practice',
     byColor: 'Color by color', recipeRow: 'Recipe', yourRow: 'Your mix', recipeOf: '{paint} {t}% · you {y}%',
     streakN: '🔥 Streak of {n}: {n} colors in a row with 85 or more', streak1: '🔥 Streak of 1: your first color with 85 or more', streakBest: '🔥 Streak of {n}: your best!', streakLost: 'Your streak of {n} ended: this color scored under 85', streakStart: 'Score 85 or more to start a streak of colors in a row', retryLine: 'Retry: it does not count for the streak',
@@ -163,7 +163,7 @@ const PT = {
     mix: 'Misturar', bin: 'Esvaziar a tigela', full: 'Tigela cheia!', fullHint: 'Misture ou esvazie',
    
     mixedAs: 'Sua mistura', identical: 'Idêntica a olho nu', almost: 'Quase idêntica', compassAria: 'Bússola da cor: sua mistura diante do alvo', lightness: 'Claridade',
-    running: 'Você tem {run} de 300', left1: 'Falta 1 cor', leftN: 'Faltam {n} cores', next: 'Próxima cor',
+    running: 'Você tem {run} de 300', left0: 'Era a última cor', left1: 'Falta 1 cor', leftN: 'Faltam {n} cores', seeResult: 'Ver resultado', next: 'Próxima cor',
     dailyTitle: 'Cor do dia #{n}', days1: '🔥 1 dia seguido', daysN: '🔥 {n} dias seguidos', practiceBtn: '🎨 Praticar',
     byColor: 'Cor por cor', recipeRow: 'Receita', yourRow: 'Sua mistura', recipeOf: '{paint} {t}% · você {y}%',
     streakN: '🔥 Sequência de {n}: {n} cores seguidas com 85 ou mais', streak1: '🔥 Sequência de 1: sua primeira cor com 85 ou mais', streakBest: '🔥 Sequência de {n}: sua melhor!', streakLost: 'Sua sequência de {n} acabou: esta cor ficou abaixo de 85', streakStart: 'Com 85 ou mais você começa uma sequência de cores seguidas', retryLine: 'Nova tentativa: não conta para a sequência',

@@ -53,8 +53,11 @@ for (const [w, h] of [[390, 844], [320, 568]]) {
   ok(await ev(`(() => { const r = ${D}.getElementById('sheet').getBoundingClientRect(), bar = document.querySelector('.topbar').getBoundingClientRect(); return r.top >= bar.bottom - 1; })()`), `${w}: the sheet stays under the cup's bar`);
   await next();
   ok(/Color 2 de 3/.test(await ev(`${D}.getElementById('t-sub').textContent`)), `${w}: on to the second`);
-  await mix(1.5, SHEET); await next(); await mix(0.6);
-  ok(await waitFor(END, 20000), `${w}: the third mix goes to the cup's result`);
+  await mix(1.5, SHEET); await next();
+  ok(await mix(0.6, SHEET), `${w}: the third mix opens its sheet too`);
+  await sleep(600); ok(await ev(`${D}.getElementById('btn-next').textContent === 'Ver resultado'`), `${w}: and its button is «Ver resultado»`);
+  await next();
+  ok(await waitFor(END, 20000), `${w}: it opens the cup's result`);
   const s = +(await ev(`document.querySelector('.score-big').textContent`));
   ok(s >= 1 && s <= 100, `${w}: its score is 0 to 100 (${s})`);
   ok(/Tus tres mezclas sacaron \d+, \d+ y \d+\. El promedio es \d+/.test(await ev(`document.body.textContent`)), `${w}: it says the three mixes and their average`);
@@ -73,7 +76,8 @@ for (const [w, h] of [[390, 844], [320, 568]]) {
     await mix(1); await sleep(900);   // closed while it stirs
     await again();
     ok(await waitFor(`/Color 2 de 3/.test(${D}?.getElementById('t-sub')?.textContent || '') && ${G}.state().amounts.every(v => v === 0)`, 20000), 'a reload while it stirs does not give the mix back: the second colour, an empty bowl');
-    await mix(1, SHEET); await next(); await mix(1);
+    await mix(1, SHEET); await next(); await mix(1, SHEET); await sleep(600);
+    await again();   // closed on the last colour's sheet: the day is already in
     ok(await waitFor(END, 20000), 'the day ends on the result');
     ok(await ev(`(() => { const d = Object.values(JSON.parse(localStorage.getItem('juegos-de-salon:uno-al-dia') || '{}').dias || {}); return d.some(x => x.j === 'hue' && x.s >= 1 && x.s <= 100); })()`), 'the day\'s attempt is written down');
     ok(await ev(`!localStorage.getItem('juegos-de-salon:hue:record-solo') && !localStorage.getItem('juegos-de-salon:hue:session')`), 'and the phone\'s own daily colour, streaks and saved mix are untouched');

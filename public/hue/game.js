@@ -3,7 +3,7 @@
  * The rules are in engine.js, the texts in rules.js. Screens: intro → play → result.
  * Two modes, both played alone: the daily colour (three colours, the same for everyone, one mix each; its total goes to
  * the ranking) and practice (endless colours; only the first try at each keeps the streak). A colour of the daily shows
- * its score, compass and hint on a sheet over the bowl; the third goes straight to the day's result (C-19). Each
+ * its score, compass and hint on a sheet over the bowl; the third's too, and its button opens the day's result (the owner, 2027-01-01). Each
  * practice colour ends on its own result. Every pour is saved to resume it (C-6). Launched by flags/hue (D-517's way);
  * `?cup=<seed>` is the page La Copa, Uno al día and Duels frame (cup/games/hue/): three colours of that seed, told to the cup.
  */
@@ -193,8 +193,8 @@ function begin(mode) {
 function startDaily() {
   const d = today();
   G.mode = 'daily'; G.key = E.dayKey(); G.targets = E.dailyTargets(G.key); G.idx = d.rounds.length; G.t0 = d.t0 || Date.now();
-  // The third mix counts once it is made, so a page closed while it stirs finds its result still to be saved
-  if (G.idx >= E.DAILY_COLORS) return dailyResult(dayRun().last !== G.key);
+  // The third mix counts once it is made, so a page closed while it stirs, or on its sheet, finds its result still to be saved
+  if (G.idx >= E.DAILY_COLORS) { closeDay(); return dailyResult(!!today().due); }
   begin('daily');
   openColor();
 }
@@ -311,7 +311,8 @@ async function doMix() {
   G.phase = 'reveal';
   await flyToSwatch(res);
   if (!once) return practiceResult(res);
-  if (made().length >= E.DAILY_COLORS) return CUP ? cupResult() : dailyResult(true);
+  // The last colour is told like the others, sheet and all, and what it ends counts before anyone taps (D-150)
+  if (made().length >= E.DAILY_COLORS) { if (CUP) cupResult('over'); else closeDay(); }
   G.phase = 'sheet'; dailySheet(res, made());
 }
 /** One mix for each colour: it counts from the tap on Mezclar, or a reload while it stirs would show how it came out and give it back. */
@@ -322,10 +323,19 @@ function commit(res) {
   else remember({ days: Object.fromEntries(Object.entries({ ...(memory().days || {}), [G.key]: { rounds, t0: G.t0 } }).sort(([a], [b]) => (a < b ? -1 : 1)).slice(-31)) });
   save();
 }
-/** In La Copa, Uno al día or a duel the cup shows the result: the three scores and the colours' squares. */
-function cupResult() {
-  G.phase = 'over'; bowl?.endPour();
-  toCup({ done: true, scores: G.rounds.map(r => r.s), card: E.card(G.rounds, G.targets) });
+/** The day's three are mixed: the streak of days and the signal, once; its score goes to the ranking on the result (`due` until then). */
+function closeDay() {
+  const r = dayRun(), k = G.key, d = day(k);
+  if (r.last === k || d.rounds.length < E.DAILY_COLORS) return;
+  const cur = r.last === E.dayBefore(k) ? r.cur + 1 : 1;
+  remember({ run: { cur, best: Math.max(r.best, cur), last: k }, days: { ...memory().days, [k]: { ...d, due: true } } });
+  trackFinish({ detalle: `${d.rounds.reduce((n, x) => n + x.s, 0)} ${d.rounds.map(x => x.s).join(' ')}` });
+}
+/** In La Copa, Uno al día or a duel the cup shows the result: the three scores and the colours' squares. `over`: they are all in, its sheet still open; `done`: show it. */
+function cupResult(how = 'done') {
+  if (how === 'done') G.phase = 'over';
+  bowl?.endPour();
+  toCup({ [how]: true, scores: G.rounds.map(r => r.s), card: E.card(G.rounds, G.targets) });
 }
 /** The mixed colour lifts out of the bowl as a blob, stretches, flies, squashes onto its swatch and spreads over it. */
 async function flyToSwatch(res) {
@@ -377,7 +387,7 @@ async function countUp(box, res, onTier) {
   if (res.tier >= 3) { const r = box.getBoundingClientRect(); splat(r.left + r.width / 2, r.top, [res.hex, target().hex, '#ffd23f', '#ff2e88', '#2ee6d6'], res.tier >= 5 ? 120 : 60); }
 }
 
-/** The daily's first two colours: a sheet over the bowl, then the next colour. */
+/** Each of the daily's colours: a sheet over the bowl, then the next colour, or the result after the third. */
 async function dailySheet(res, rounds) {
   const sh = $('#sheet'), run = rounds.reduce((a, r) => a + r.s, 0), left = E.DAILY_COLORS - rounds.length;
   const box = el('div', { class: 'hu-score' }, el('b', { class: 'hu-n' }, '0'), el('small', {}, '/100'));
@@ -385,9 +395,9 @@ async function dailySheet(res, rounds) {
   sh.replaceChildren(
     el('div', { class: 'hu-sheet-top' }, box, tier),
     feedback(res, target()),
-    el('div', { class: 'hu-run' }, el('span', {}, fmt(T.running, { run })), el('b', {}, left === 1 ? T.left1 : fmt(T.leftN, { n: left }))),
+    el('div', { class: 'hu-run' }, el('span', {}, fmt(T.running, { run })), el('b', {}, left === 0 ? T.left0 : left === 1 ? T.left1 : fmt(T.leftN, { n: left }))),
     recipe(res, target()),
-    el('button', { class: 'btn btn--yellow', id: 'btn-next', onClick: () => { SFX.tap(); G.idx++; openColor(); } }, T.next));
+    el('button', { class: 'btn btn--yellow', id: 'btn-next', onClick: () => { SFX.tap(); if (left) { G.idx++; openColor(); } else if (CUP) cupResult(); else dailyResult(true); } }, left ? T.next : T.seeResult));
   sh.inert = false; sh.classList.add('hu-open');
   drawCompass(sh.querySelector('.hu-wheel'), res, target());
   growBars(sh);
@@ -426,12 +436,7 @@ function dailyResult(fresh) {
   G.phase = 'over'; bowl?.endPour();
   if (store.load()?.mode !== 'practice') store.clear();   // seeing the day's result keeps a practice colour left halfway
   const rounds = day(G.key).rounds, ts = E.dailyTargets(G.key), total = rounds.reduce((s, r) => s + r.s, 0), ms = Math.max(1, Date.now() - (G.t0 || Date.now()));
-  if (fresh) {
-    // The streak of days: one more if yesterday was played too
-    const r = dayRun(), k = G.key;
-    if (r.last !== k) { const cur = r.last === E.dayBefore(k) ? r.cur + 1 : 1; remember({ run: { cur, best: Math.max(r.best, cur), last: k } }); }
-    trackFinish({ detalle: `${total} ${rounds.map(x => x.s).join(' ')}` });
-  }
+  if (fresh) { const { due, ...d } = day(G.key); remember({ days: { ...memory().days, [G.key]: d } }); }   // shown: its score is being saved
   const days = dayRun().cur, pic = picture(rounds.map((r, k) => [ts[k].hex, r.hex]));
   const table = bloqueTabla({ tabla: TABLE, titulo: RANKING_TITLE, entrar: false, alTocar: () => SFX.tap() });
   const detail = el('details', { class: 'panel', id: 'day-detail' }, el('summary', {}, T.byColor),
@@ -691,7 +696,7 @@ window.__hue = {
       const rounds = ts.map((t, k) => { const big = t.amounts.indexOf(Math.max(...t.amounts)), r = E.judge(t.amounts.map((v, i) => (i === big ? v * (1 + 0.3 * k) : v)), t); return { s: r.s, hex: r.hex, amounts: r.amounts, hint: r.hint }; });
       remember({ days: { ...(memory().days || {}), [key]: { rounds } } });
       Object.assign(G, { mode: 'daily', key, targets: ts, idx: E.DAILY_COLORS - 1, t0: Date.now() - 95000 });
-      return dailyResult(true);
+      closeDay(); return dailyResult(true);
     }
     startPractice(); const t = target(), big = t.amounts.indexOf(Math.max(...t.amounts));
     return practiceResult(E.judge(t.amounts.map((v, i) => (i === big ? v * 0.6 : v)), t));

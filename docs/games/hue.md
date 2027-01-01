@@ -76,9 +76,11 @@ reload; at the end it posts `{ done, scores, card }` and the cup shows its resul
 
 ## Modos
 
-- **Color del día** (`daily`): three colours, the same for everyone that day, **one mix each**. The first two show
-  their score, compass, hint and the target's recipe on a sheet over the bowl; the third goes **straight to the
-  day's result** (C-19, D-581: no screen in between). Its total of 300 goes to the ranking (table `hue_daily`, with
+- **Color del día** (`daily`): three colours, the same for everyone that day, **one mix each**. Each one, the third
+  too, shows its score, compass, hint and the target's recipe on a sheet over the bowl; the third's button says «Ver
+  resultado» and opens the day's result (D-663, the owner, 2027-01-01: every try must look the same; until then the third went
+  straight to the result). The day counts for the streak and the panel as the third is mixed; its score goes to the ranking on the
+  result, and waits for it (`due`) if the page is closed on that sheet. Its total of 300 goes to the ranking (table `hue_daily`, with
   `avisoPartida`: the save above the actions for whoever has no profile). Played every day, it builds a streak of
   days. Once played, the cover's mode says «Ver el de hoy» and opens the result again.
 - **Práctica** (`practice`): endless colours. Each ends on its own result. **The streak** is colours in a row
@@ -133,5 +135,5 @@ seeing the day's result keeps a practice colour left halfway. A daily colour, on
 
 ## Excepciones a los cánones
 
-None. Its cover is in `VISUAL_SKIP` (`tools/e2e/paths.mjs`), like every game launched by a flag: the palette marbles at random
+In Uno al día the third mix's sheet stands between the last move and the result (C-19's own exception for it, D-663). None other. Its cover is in `VISUAL_SKIP` (`tools/e2e/paths.mjs`), like every game launched by a flag: the palette marbles at random
 and the page reads the live flag; `tools/e2e/hue/game.mjs` checks that it marbles and `landing-fold.mjs` its anatomy.
