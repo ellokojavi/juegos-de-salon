@@ -27,6 +27,11 @@ export const HIDDEN = ['.git/config', '.env', 'package.json', 'database.rules.js
 /** One page of each kind: the home, a game, La Copa and the owner's. */
 const PAGES = ['', 'hangman/', 'cup/', 'panel/'];
 
+/** What `main` asks before a merge (docs/LANES.md): GitHub's settings, which no PR shows. */
+export const REQUIRED = ['tests', 'end-to-end', 'owner-approval'];
+/** The required checks missing from `main`'s public summary (`GET /repos/…/branches/main`). */
+export const notRequired = branch => REQUIRED.filter(c => !(branch?.protection?.enabled && branch.protection.required_status_checks?.contexts?.includes(c)));
+
 /** `{ worse, fixed }` from the results `{ id, ok, saw }` and the known gaps `{ id: why }`. */
 export const judge = (results, gaps) => ({ worse: results.filter(r => !r.ok && !gaps[r.id]), fixed: results.filter(r => r.ok && gaps[r.id]) });
 
@@ -43,10 +48,10 @@ export function expiresIn(text, now = Date.now()) {
 
 const wait = ms => new Promise(r => setTimeout(r, ms));
 /** A request, tried four times: a network that blinks, or a server that asks to slow down (429), is not a finding. */
-export async function get(url, { fetchFn = fetch, pause = 4000 } = {}) {
+export async function get(url, { fetchFn = fetch, pause = 4000, headers } = {}) {
   for (let i = 1; ; i++) {
     try {
-      const r = await fetchFn(url, { redirect: 'manual', signal: AbortSignal.timeout(20000) });
+      const r = await fetchFn(url, { redirect: 'manual', headers, signal: AbortSignal.timeout(20000) });
       if (r.status !== 429 && r.status < 500) return r;
       if (i === 4) throw new Error(`HTTP ${r.status} four times`);
     } catch (e) { if (i === 4) throw e; }
@@ -70,6 +75,12 @@ const certDays = () => new Promise((ok, no) => {
 });
 
 const CHECKS = {
+  merges: async () => {
+    const token = process.env.GH_TOKEN, r = await get('https://api.github.com/repos/ellokojavi/juegos-de-salon/branches/main', { headers: token ? { authorization: `Bearer ${token}` } : {} });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const missing = notRequired(await r.json());
+    return [!missing.length, missing.length ? `main no longer requires: ${missing.join(', ')}` : `main requires ${REQUIRED.join(', ')}`];
+  },
   https: async () => { const to = await Promise.all([`http://${HOST}/`, `https://www.${HOST}/`].map(async u => (await get(u)).headers.get('location'))); return [to.every(l => l === `${SITE}/`), to.join(' ')]; },
   certificate: async () => { const d = await certDays(); return [d > 14, `${d} days left`]; },
   hsts: async () => { const h = (await get(`${SITE}/`)).headers.get('strict-transport-security'); return [!!h, h || 'none']; },

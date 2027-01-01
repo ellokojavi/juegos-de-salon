@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { IDS, PRIVATE, answering, expiresIn, get, judge, tags } from './site-check.mjs';
+import { IDS, PRIVATE, answering, expiresIn, get, judge, notRequired, tags } from './site-check.mjs';
 
 test('a failure is worse unless it is a known gap, and a gap that passes is solved', () => {
   const r = [{ id: 'a', ok: false }, { id: 'b', ok: false }, { id: 'c', ok: true }, { id: 'd', ok: true }];
@@ -19,6 +19,14 @@ test('it reads a DMARC record and an expiry', () => {
 test('every gap names a check that exists, with its item in the plan', () => {
   const { gaps } = JSON.parse(readFileSync(new URL('site-check.json', import.meta.url), 'utf8'));
   for (const [id, why] of Object.entries(gaps)) { assert.ok(IDS.includes(id), id); assert.match(why, /#\d+/, id); }
+});
+
+test('main has to require the tests and the owner\'s approval', () => {
+  const of = (contexts, enabled = true) => ({ protection: { enabled, required_status_checks: { contexts } } });
+  assert.deepEqual(notRequired(of(['tests', 'end-to-end', 'owner-approval', 'more'])), []);
+  assert.deepEqual(notRequired(of(['tests', 'end-to-end'])), ['owner-approval']);
+  assert.equal(notRequired(of(['tests', 'end-to-end', 'owner-approval'], false)).length, 3, 'protection off');
+  assert.equal(notRequired({}).length, 3);
 });
 
 test('the private nodes are ones the rules know', () => {
