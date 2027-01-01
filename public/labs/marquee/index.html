@@ -12,6 +12,7 @@
   <script src="../../assets/js/vigia.js"></script>
   <link rel="preload" href="../../assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../../assets/fonts/bangers-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="prefetch" href="splash-bridge.js">
   <link rel="stylesheet" href="../../assets/css/base.css">
   <!-- The strip's sheet, loaded into the home page in the frame (build() below); fetched here first -->
   <link rel="preload" href="marquee.css" as="style">
@@ -96,8 +97,8 @@
         await new Promise(res => { link.onload = link.onerror = res; doc.head.append(link); });
         // The splash is opened inside the home page, by the page's own module, so it is drawn as players see it
         const s = doc.createElement('script');
-        s.textContent = `window.__mqSplash = import(${JSON.stringify(new URL('assets/js/splash.js', root).href)});`;
-        doc.head.append(s);
+        s.type = 'module'; s.src = new URL('./splash-bridge.js', location.href).href;
+        await new Promise(res => { s.onload = s.onerror = res; doc.head.append(s); });
       }
       const lang = doc.documentElement.lang || 'es';
       const { CAMPAIGNS } = await frame.contentWindow.__mqSplash;

@@ -128,12 +128,13 @@ export function crearAlmacenFirebase({ fetchFn = (...a) => globalThis.fetch(...a
  * half, and its websocket, loads only for the first write.
  */
 async function cargarSdk() {
-  const [{ initializeApp, getApps }, { getAuth, signInAnonymously, onAuthStateChanged }] = await Promise.all([
+  const [{ initializeApp, getApps }, Auth, { playerAuth }] = await Promise.all([
     import('./vendor/firebase/firebase-app.js'),
     import('./vendor/firebase/firebase-auth.js'),
+    import('./player-auth.js'),
   ]);
   const app = getApps()[0] || initializeApp(firebaseConfig);
-  const auth = getAuth(app);
+  const { signInAnonymously, onAuthStateChanged } = Auth, auth = playerAuth(Auth, app);
   let uidPromesa = null;
   const listo = () => {
     uidPromesa ||= new Promise((resolve, reject) => {
