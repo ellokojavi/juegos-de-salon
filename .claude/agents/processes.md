@@ -282,6 +282,9 @@ that (after a new game, after a big text change), saying why.
    your worktree; if `durations.json` changed, it goes in your PR (the groups rebuild themselves
    from it, and that file alone runs no script). Weekly was too slow: on October 22 a script
    measured at 201 s took 370 s, and its group set the whole check at 9 minutes.
+   `check`'s «End-to-end groups» (`tools/agents/e2e-headroom.mjs`) prints the headroom before `groups.test.mjs`'s alarm;
+   under 60 s it says READY: in this round, cut browser time or ask the owner for the next `TARGET_S`
+   as a one-tap decision (D-585), so no game PR meets the alarm first.
    And **the projects folder** (D-315, the owner's request), in every round and at the end, with
    your PR already pushed (or your worktree removed if it gave no PR):
    `node tools/agents/clean-worktrees.mjs`, run **from the repo's main folder**. It deletes the
