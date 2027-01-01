@@ -17,7 +17,8 @@ import { initializeApp, getApps } from '../assets/js/vendor/firebase/firebase-ap
 import {
   getDatabase, ref, get, update, onValue, serverTimestamp, push,
 } from '../assets/js/vendor/firebase/firebase-database.js';
-import { getAuth, signInAnonymously, onAuthStateChanged } from '../assets/js/vendor/firebase/firebase-auth.js';
+import * as Auth from '../assets/js/vendor/firebase/firebase-auth.js';
+import { playerAuth } from '../assets/js/player-auth.js';
 import { firebaseConfig } from '../assets/js/firebase-config.js';
 import { OP_MS, waitConnected, withTimeout } from '../assets/js/transport/errors.js';
 import { enviarReporte } from './reportes.js';
@@ -42,7 +43,7 @@ function traducir(e, siNoHayPermiso = 'permiso') {
 export function createFirebaseStore() {
   const app = getApps()[0] || initializeApp(firebaseConfig);
   const db = getDatabase(app);
-  const auth = getAuth(app);
+  const { signInAnonymously, onAuthStateChanged } = Auth, auth = playerAuth(Auth, app);
   let offset = 0;
   onValue(ref(db, '.info/serverTimeOffset'), s => { offset = Number(s.val()) || 0; });
   const conectado = cb => onValue(ref(db, '.info/connected'), s => cb(!!s.val()));

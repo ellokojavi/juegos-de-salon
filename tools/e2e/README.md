@@ -59,6 +59,12 @@ node tools/e2e/player-view.test.mjs # the README's shots see the flags a player 
 `auto` (the default on a laptop: the emulator if it runs, production otherwise, saying so once) or
 `production`. `b.db` says which one a browser got. `E2E_DB_PORT` moves the port, `E2E_DB_CACHE` the jar.
 
+## The site's Content Security Policy (#2516)
+
+On GitHub the scripts open a copy of `public/` that carries the policy the published site has (`tools/release/csp.py`,
+`--tests`, which also lets in the emulator). What it refuses appears in `b.errors` as «The Content Security Policy
+refused: …». Locally `public/` has none; the header of `csp.py` says how to serve a copy with it, to repeat a failure.
+
 ## The flags the tests see (D-578)
 
 The site reads its runtime flags live from Firebase, and the owner launches a feature by flipping its
