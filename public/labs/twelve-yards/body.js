@@ -173,6 +173,8 @@ export function faced(q, yaw) { const o = { ...q }; if (q.turned) o.turned = qua
 /** The run to the ball: how long it takes from standing, s. */
 export const RUN = 1.5;
 const KICKS = ['kick-a', 'kick-b', 'kick-c'];
+/** How far round the ball each of them waits, rad, besides where the person did: all to the left, so that nobody stands between the eye and the goal; the run curves in, as a right-footed one does. */
+const ASIDE = [0, -0.36, -0.32];
 /**
  * Where in the recording he is `t` s from the blow. He leaves standing: the recording starts from still, as a weight does, and goes a third faster through the first steps, so that nobody waits;
  * from half a second before the blow it is as the person did it.
@@ -186,7 +188,7 @@ const recorded = t => { if (t >= 0) return t; const u = clamp((t + RUN) / PACE.d
  */
 export function kickerPose(t, { ball = [0, -11], which = 0, ready = 0, cue = 0, aim = 0, now = 0, act = null } = {}) {
   // (his way curves as he goes: whatever it tells, he was standing in the same place)
-  const name = KICKS[which % 3], hit = ease(-0.25, 0.05, t), round = -0.3 * cue * ease(-RUN + 0.25, -0.45, t) * (1 - hit) - aim * hit, at = { x: ball[0], y: ball[1], yaw: Math.PI / 2 + round };
+  const name = KICKS[which % 3], hit = ease(-0.25, 0.05, t), round = ASIDE[which % 3] * (1 - ease(-RUN + 0.2, -0.3, t)) - 0.3 * cue * ease(-RUN + 0.25, -0.45, t) * (1 - hit) - aim * hit, at = { x: ball[0], y: ball[1], yaw: Math.PI / 2 + round };
   let q = move(name, recorded(t), at);
   const go = mix(0.45 * smooth(ready), 1, ease(-RUN, -RUN + 0.6, t));
   if (go < 1) { const from = move(name, recorded(-RUN), at); q = blend(move('wait', now, { x: from.x, y: from.y, yaw: at.yaw + 0.05 }), q, go); }

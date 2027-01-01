@@ -70,6 +70,8 @@ for (let t = -RUN - 0.2; t < 2; t += 0.04) for (const which of [0, 1, 2]) for (c
 // His boot is on the ball at the blow, whichever the kick and wherever it goes, and he never jumps from one place to another
 for (const which of [0, 1, 2]) for (const aim of [-0.28, 0, 0.28]) {
   const at = t => kickerPose(t, { which, aim }), boot = joints(at(0)).insteps[1]; assert.ok(Math.hypot(boot[0], boot[1] + 11, boot[2] - F.BALL) < 0.2, `kick ${which}: the boot ${boot.map(v => v.toFixed(2))}`);
+  // (and while he waits he leaves the goal in sight)
+  assert.ok(at(-RUN - 0.2).x < -1, `he waits at ${at(-RUN - 0.2).x.toFixed(2)}`);
   for (let t = -RUN - 0.3; t < 1.4; t += 1 / 60) { const a = at(t), b = at(t + 1 / 60), v = Math.hypot(a.x - b.x, a.y - b.y) * 60; assert.ok(v < 7, `he goes at ${v} m/s at ${t}`); }
 }
 for (const to of [{ x: 2.9, z: 0.2 }, { x: -2.5, z: 2.1 }, { x: 0.2, z: 2.4 }, { x: 0.3, z: 0.2 }]) { const k = F.keeper(); F.dive(k, to); for (let i = 0; i < 60; i++) { F.stepKeeper(k, 1 / 60); whole(divePose(k, 1)); } }
