@@ -12,8 +12,9 @@
 }
 
 /* ---------- The cover: the palette on its stage (C-22), the icon beside the title ---------- */
-.hu-demo { width: min(62%, 15rem); aspect-ratio: 1; margin: 0 auto; pointer-events: none; }
-.hu-demo canvas { display: block; width: 100%; height: 100%; }
+.hu-demo { position: relative; width: min(62%, 15rem); aspect-ratio: 1; margin: 0 auto; pointer-events: none; }
+/* wider than the stage by the ring's glow, which a canvas just as big cut into a faint square */
+.hu-demo canvas { position: absolute; inset: -1.25rem; width: calc(100% + 2.5rem); height: calc(100% + 2.5rem); }
 .hu-title-row { margin-top: var(--s-8); display: flex; align-items: center; justify-content: center; gap: var(--s-10); }
 .hu-title-row h1 { margin: 0; }
 .hu-title-icon { font-size: var(--fs-200); }

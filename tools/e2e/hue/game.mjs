@@ -24,7 +24,9 @@ const hold = async (pi, ms) => {
   await touch('touchStart', x, y); await sleep(ms); await touch('touchEnd'); await sleep(200);
 };
 /** Mixes with an impatient thumb and waits for what the mix leads to. */
-const mix = async done => { await doubleTap(b, '#btn-mix'); return until(done, 20000); };
+// Mezclar opens a frame after the paint lands, late on a slow machine
+const ready = () => until("!document.getElementById('btn-mix').disabled", 5000);
+const mix = async done => { await ready(); await doubleTap(b, '#btn-mix'); return until(done, 20000); };
 
 // Its card in the lab points at the page, ready to launch, and the old address still opens it
 await b.go(SITE + '/labs/'); await sleep(300);
@@ -91,7 +93,7 @@ await b.go(URL_); await sleep(700); await click('#btn-resume'); await sleep(500)
 ok(/Color 2 de 3/.test(await ev("document.getElementById('t-sub').textContent")) && (await amounts()).every(v => v === 0), 'a reload after a mix goes on to the next colour with an empty bowl');
 
 // The second, then the third straight to the day's result: no sheet in between (C-19)
-await ev(`${G}.pourRecipe(); 1`); await sleep(200); await click('#btn-mix'); await sleep(900);
+await ev(`${G}.pourRecipe(); 1`); await ready(); await click('#btn-mix'); await sleep(900);
 await b.go(URL_); await sleep(700); await click('#btn-resume'); await sleep(500);
 ok(/Color 3 de 3/.test(await ev("document.getElementById('t-sub').textContent")) && (await amounts()).every(v => v === 0), 'a reload while it stirs does not give the mix back');
 await ev(`${G}.pourRecipe((a => a.indexOf(Math.max(...a)))(${G}.state().target.amounts), 1.6); 1`);

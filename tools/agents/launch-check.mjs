@@ -158,7 +158,10 @@ if (SCREENS && games.length) {
     ok(await until(`!!document.querySelector('.rk-ranking')`), `${g.id}: its cover shows its ranking`);
     // Its icon (an emoji, or the game's drawing as an <img>) and the house's word, as every cover (Tembleque said «¡A jugar!»)
     const start = await ev(`(b => b ? (b.querySelector('img, svg') ? '[icon] ' : '') + b.textContent.trim() : '')(document.querySelector('#btn-empezar, #btn-play, #btn-start'))`);
-    ok(/^\S+\s/.test(start) && !/[¡!]/.test(start), `${g.id}: its cover's start button has its icon and the house's word: «${start}»`);
+    // A game with modes shows its list instead of a yellow button: the list is the start (C-22 row 6; Matiz, 2027-01-01)
+    const modes = start ? 0 : await ev(`document.querySelectorAll('#screen-intro .modes .mode').length`);
+    if (modes) ok(modes > 1, `${g.id}: its cover starts from its list of ${modes} modes`);
+    else ok(/^\S+\s/.test(start) && !/[¡!]/.test(start), `${g.id}: its cover's start button has its icon and the house's word: «${start}»`);
     await b.shot(`cover-${g.id}`);
   }
   await b.go(`${SITE}/records/?test`, 3000);

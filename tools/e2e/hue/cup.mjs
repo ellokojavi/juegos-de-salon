@@ -24,7 +24,7 @@ for (const [w, h] of [[390, 844], [320, 568]]) {
     ok(await waitFor(`${G}?.state().mode === 'cup'`, 20000), `${w}: Empezar frames the game on its first colour`);
   };
   /** Pours the colour's recipe (one paint times `f`: a mistake) and mixes; waits for what it leads to. */
-  const mix = async (f, done) => { await ev(`${G}.pourRecipe((a => a.indexOf(Math.max(...a)))(${G}.state().target.amounts), ${f}); 1`); await sleep(250); await ev(`${D}.getElementById('btn-mix').click(); 1`); return done ? waitFor(done, 20000) : true; };
+  const mix = async (f, done) => { await ev(`${G}.pourRecipe((a => a.indexOf(Math.max(...a)))(${G}.state().target.amounts), ${f}); 1`); await waitFor(`!${D}.getElementById('btn-mix').disabled`, 5000); await ev(`${D}.getElementById('btn-mix').click(); 1`); return done ? waitFor(done, 20000) : true; };
   const SHEET = `${D}.getElementById('sheet').classList.contains('hu-open')`, END = `!document.getElementById('hu-frame') && /\\d/.test(document.querySelector('.score-big')?.textContent || '')`;
   const next = async () => { await sleep(600); await ev(`${D}.getElementById('btn-next').click(); 1`); await sleep(700); };
 

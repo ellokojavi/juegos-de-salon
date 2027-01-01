@@ -646,7 +646,7 @@ export function createPalette(canvas, { quiet = false } = {}) {
   }
   function heroDraw(t) {
     if (!HS) return;
-    const ctx = hctx, r = HS / 2 - 12; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, HS, HS);
+    const ctx = hctx, r = HS / 2 - 32; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, HS, HS);
     if (heroSim.dirty) paint(heroSim);
     // neon ring
     ctx.save(); ctx.translate(HS / 2, HS / 2);
