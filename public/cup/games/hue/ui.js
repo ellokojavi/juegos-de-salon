@@ -2,8 +2,7 @@
  * 🎨 Matiz in La Copa, Uno al día and Duels: the game's own page (/hue/?cup=<the day's seed>), framed full screen, plays
  * the seed's three colours once and tells the cup how it went (hue/game.js `toCup`). The page is the game; the cup keeps
  * the clock, the mix in play and the result. Each pour and each mix is saved, so a reload goes on where it was and never
- * gives a mix back; the third mix
- * is sent as soon as it is made (D-150), and its sheet's button opens the result.
+ * gives a mix back; the third mix is sent as soon as it is made (D-150), and its sheet's button opens the result.
  */
 import { score, total } from './engine.js';
 

@@ -389,6 +389,7 @@ async function countUp(box, res, onTier) {
 
 /** Each of the daily's colours: a sheet over the bowl, then the next colour, or the result after the third. */
 async function dailySheet(res, rounds) {
+  let leaving = false;   // the result waits a beat: a double tap's second tap would land on its buttons (C-14)
   const sh = $('#sheet'), run = rounds.reduce((a, r) => a + r.s, 0), left = E.DAILY_COLORS - rounds.length;
   const box = el('div', { class: 'hu-score' }, el('b', { class: 'hu-n' }, '0'), el('small', {}, '/100'));
   const tier = el('div', { class: `hu-tier hu-t${res.tier}` }, L.tiers[res.tier]);
@@ -397,7 +398,7 @@ async function dailySheet(res, rounds) {
     feedback(res, target()),
     el('div', { class: 'hu-run' }, el('span', {}, fmt(T.running, { run })), el('b', {}, left === 0 ? T.left0 : left === 1 ? T.left1 : fmt(T.leftN, { n: left }))),
     recipe(res, target()),
-    el('button', { class: 'btn btn--yellow', id: 'btn-next', onClick: () => { SFX.tap(); if (left) { G.idx++; openColor(); } else if (CUP) cupResult(); else dailyResult(true); } }, left ? T.next : T.seeResult));
+    el('button', { class: 'btn btn--yellow', id: 'btn-next', onClick: () => { if (leaving) return; SFX.tap(); if (left) { G.idx++; openColor(); return; } leaving = true; setTimeout(() => (CUP ? cupResult() : dailyResult(true)), 350); } }, left ? T.next : T.seeResult));
   sh.inert = false; sh.classList.add('hu-open');
   drawCompass(sh.querySelector('.hu-wheel'), res, target());
   growBars(sh);

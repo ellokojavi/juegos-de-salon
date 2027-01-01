@@ -93,7 +93,7 @@ const EN = {
     mix: 'Mix', bin: 'Empty the bowl', full: 'Bowl full!', fullHint: 'Mix it or empty it',
    
     mixedAs: 'Your mix', identical: 'The same to the eye', almost: 'Almost the same', compassAria: 'Color compass: your mix against the target', lightness: 'Lightness',
-    running: '{run} of 300 so far', left0: 'That was the last color', left1: '1 color left', leftN: '{n} colors left', seeResult: 'See result', next: 'Next color',
+    running: '{run} of 300 so far', left0: 'No colors left', left1: '1 color left', leftN: '{n} colors left', seeResult: 'See result', next: 'Next color',
     dailyTitle: 'Daily color #{n}', days1: '🔥 1 day in a row', daysN: '🔥 {n} days in a row', practiceBtn: '🎨 Practice',
     byColor: 'Color by color', recipeRow: 'Recipe', yourRow: 'Your mix', recipeOf: '{paint} {t}% · you {y}%',
     streakN: '🔥 Streak of {n}: {n} colors in a row with 85 or more', streak1: '🔥 Streak of 1: your first color with 85 or more', streakBest: '🔥 Streak of {n}: your best!', streakLost: 'Your streak of {n} ended: this color scored under 85', streakStart: 'Score 85 or more to start a streak of colors in a row', retryLine: 'Retry: it does not count for the streak',

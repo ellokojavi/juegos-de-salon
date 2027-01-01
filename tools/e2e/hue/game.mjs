@@ -105,7 +105,9 @@ await sleep(2600);
 ok(await ev("document.getElementById('btn-next').textContent === 'Ver resultado' && /Era el último color/.test(document.querySelector('#sheet .hu-run').textContent) && !!document.querySelector('#sheet .hu-tip') && !!document.querySelector('#sheet .hu-key') && document.getElementById('sheet').innerText.match(/^\\d+/)[0] > 0"), 'with its score, compass and hint, and «Ver resultado»');
 ok(await ev("(() => { const m = JSON.parse(localStorage.getItem('juegos-de-salon:hue:record-solo')); return m.run.cur === 1 && Object.values(m.days).some(d => d.due && d.rounds.length === 3); })()"), 'the day already counts for the streak, its score still to be saved');
 await b.shot('sheet-third');
-await click('#btn-next');
+// A double tap at the same place: its second tap must not press what the result has there (C-14)
+const [nx, ny] = await J("(() => { const r = document.getElementById('btn-next').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()");
+await touch('touchStart', nx, ny); await touch('touchEnd'); await sleep(120); await touch('touchStart', nx, ny); await touch('touchEnd');
 for (let t = 0; t < 40 && await b.active() !== 'screen-result'; t++) await sleep(100);
 ok(await b.active() === 'screen-result', '«Ver resultado» opens the day\'s result');
 await sleep(1800);
