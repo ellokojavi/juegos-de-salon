@@ -20,11 +20,23 @@ export function playerAuth(A, app) {
  * the owner's was the site's own is signed out first: a game never plays with it (#2516, W2).
  */
 export function playerUid(A, auth) {
-  return new Promise((resolve, reject) => {
-    const fail = e => { off(); reject(e); };
-    const off = A.onAuthStateChanged(auth, user => {
-      if (user?.isAnonymous) { off(); resolve(user.uid); return; }
-      (user ? A.signOut(auth) : A.signInAnonymously(auth)).catch(fail);
-    });
-  });
+  if (!asking.has(auth)) {
+    asking.set(auth, new Promise((resolve, reject) => {
+      const fail = e => { off(); asking.delete(auth); reject(e); };
+      const off = A.onAuthStateChanged(auth, user => {
+        if (user?.isAnonymous) { off(); resolve(user.uid); return; }
+        (user ? A.signOut(auth) : A.signInAnonymously(auth)).catch(fail);
+      });
+    }));
+  }
+  return asking.get(auth);
+}
+
+/** One sign-in per session: two parts of a page that asked at once (La Copa and the rankings) got a player each. */
+const asking = new WeakMap();
+
+/** On the owner's pages: a Google session still stored as the site's own (until 2026-12) is signed out (D-662). */
+export async function dropStoredOwner(A, auth) {
+  await auth.authStateReady();
+  if (auth.currentUser && !auth.currentUser.isAnonymous) await A.signOut(auth);
 }

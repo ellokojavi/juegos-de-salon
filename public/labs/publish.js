@@ -13,8 +13,8 @@
  * back. Its card moves to La Bodega on its own when /labs/ opens (`launched.js`, D-534), keeping its
  * switch (D-510); a later cleanup PR removes the gate and moves the card's HTML for good.
  */
-import { ownerSession } from '../assets/js/owner-auth.js';
-import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from '../assets/js/vendor/firebase/firebase-auth.js';
+import { ownerSession, ownerSignIn, ownerReturn } from '../assets/js/owner-auth.js';
+import { onAuthStateChanged } from '../assets/js/vendor/firebase/firebase-auth.js';
 import { getDatabase, ref, onValue, set, remove } from '../assets/js/vendor/firebase/firebase-database.js';
 import { $, $$, el } from '../assets/js/ui.js';
 import { stateOf } from '../assets/js/flags.js';
@@ -203,9 +203,8 @@ export function start() {
     const offListas = onValue(ref(db, 'flagsListas'), snap => { listas = snap.val() || {}; if (owns) render(); }, () => {});
     stop = () => { offFlags(); offReq(); offListas(); };
   });
-  owner?.querySelector('button')?.addEventListener('click', () => {
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
-    signInWithPopup(auth, provider).catch(() => {});
-  });
+  const button = owner?.querySelector('button');
+  const failed = e => { if (button) button.textContent = e.code === 'redirect-lost' ? '🔑 Permite las ventanas emergentes de este sitio y vuelve a entrar' : `🔑 No se pudo entrar (${e.code || 'error'}). Intentar de nuevo`; };
+  button?.addEventListener('click', () => ownerSignIn(auth).catch(failed));
+  ownerReturn(auth).then(e => { if (e) failed(e); });
 }

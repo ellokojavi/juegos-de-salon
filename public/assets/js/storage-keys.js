@@ -29,7 +29,7 @@ export const PROGRESS = [
 export const DEVICE = [
   'jugador', 'lang', 'muted', 'music', 'no-vibration', 'controls', 'stick-moving', '*:variant', '*:vistas', 'home-carousels', 'portada-foto', 'home-first', 'home-window', 'welcome-day', 'welcome-back',
   'offline-flag', 'offline-forced', 'offline-seen', 'offline-ready-last', 'offline-sheet-seen', 'instalar:*', 'avisos:celular', 'uno-al-dia:avisos', 'duel-alerts',
-  'labs-avisos', 'labs-idioma', 'labs-llave', 'labs-quien', 'labs-rankings', 'flags', 'flags-off', 'flags-pinned', 'duels-demo',
+  'labs-avisos', 'labs-idioma', 'labs-llave', 'labs-quien', 'labs-rankings', 'flags', 'flags-off', 'flags-pinned', 'duels-demo', 'owner-away',
   'activo', 'activo-juegos', 'dispositivo', 'origin', 'ref', 'ultima', 'vino', 'visita', 'visita-jugo', 'visita-via', 'not-counted', 'rooms-created', 'dias',
   'splash-alcance', 'splash-lanzamiento', 'splash-suave', 'splash-via', 'splash-visto', 'open-cup-results', 'next-game', 'cup-prize', 'season-guess', 'lanza-recarga', 'cover-dialogs', 'support', 'buzon',
   // What was already told or shown (achievements, recaps, challenges, tables): never told again after
