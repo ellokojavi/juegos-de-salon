@@ -54,7 +54,7 @@ if (!last.some(r => r === 'error:full')) fail(`the other should hear the room is
 
 // What the room holds: six seats, six different phones
 const players = await A.evaluate(`(async () => {
-  const { getDatabase, ref, get } = await import('https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js');
+  const { getDatabase, ref, get } = await import(new URL('../assets/js/vendor/firebase/firebase-database.js', location.href).href);
   return JSON.stringify((await get(ref(getDatabase(), 'rooms/${code}/players'))).val());
 })()`).then(JSON.parse);
 const uids = Object.values(players || {}).map(p => p.uid);

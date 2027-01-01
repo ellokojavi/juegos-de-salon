@@ -14,6 +14,7 @@ the pages of `public/` in git carry no version, so two open PRs no longer collid
   WhatsApp's cache (D-72).
 - Writes `<meta name="release" content="KEY">` and puts the version number in the menu footer.
 - Writes `/.well-known/security.txt` from `tools/release/security.txt`, expiring eleven months from now, so it never lapses.
+- Writes each page's Content Security Policy, last, over the finished page (csp.py).
 - Writes `<meta name="release-what" content="#N Title">`: the PR that made this release, read from the
   merge commit (`Merge pull request #N from …` and the PR's title below it), so a tester sees in the
   «T» tab what changed (tester-ribbon.js; the owner, 2026-12-08). A commit that is no PR merge gives
@@ -34,6 +35,8 @@ Usage:
 import datetime, re, sys, json, html as htmlmod, hashlib, pathlib, subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'tools/release'))
+import csp
 CHANGELOG = ROOT / 'CHANGELOG.md'
 OG = re.compile(r'(/assets/og/[^"?]+\.jpg)(\?[vh]=[^"]*)?"')
 
@@ -169,6 +172,7 @@ def main(args):
     number = version()
     stamp(site, number, f'{number}-{commit[:7]}' if commit else number, commit_what(commit))
     security_txt(site)
+    print(f'{site}: {csp.protect(site)} pages with their Content Security Policy')
 
 
 if __name__ == '__main__':

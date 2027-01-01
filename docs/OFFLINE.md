@@ -120,7 +120,7 @@ would miss what `sw.js` wrote at the root.
   comes only from a release cache, never from the runtime cache (`jds-runtime` pages are dropped on `activate`
   and after each store). A `?h=` file the server answers with other content than its hash means the page is
   from an older release: it is not kept, and the page reloads once (at most once a minute) (`sw.test.mjs`).
-- The Firebase SDK on gstatic is cached at runtime when used, for when the signal returns.
+- The Firebase SDK is a file of the site (`assets/js/vendor/firebase/`), precached with the rest, so a room or a ranking needs only its data when the signal returns.
 - No update prompt is needed: pages are network-first and every module and stylesheet is content-hashed (D-467).
 - Big pictures and recordings (Dónde's satellite tiles, Derrape's engine; over 100 KB each) are cached the first time they are seen.
 

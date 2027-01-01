@@ -13,9 +13,9 @@
  * back. Its card moves to La Bodega on its own when /labs/ opens (`launched.js`, D-534), keeping its
  * switch (D-510); a later cleanup PR removes the gate and moves the card's HTML for good.
  */
-import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js';
-import { getDatabase, ref, onValue, set, remove } from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js';
+import { initializeApp, getApps, getApp } from '../assets/js/vendor/firebase/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, browserPopupRedirectResolver } from '../assets/js/vendor/firebase/firebase-auth.js';
+import { getDatabase, ref, onValue, set, remove } from '../assets/js/vendor/firebase/firebase-database.js';
 import { firebaseConfig } from '../assets/js/firebase-config.js';
 import { $, $$, el } from '../assets/js/ui.js';
 import { stateOf } from '../assets/js/flags.js';
@@ -210,6 +210,7 @@ export function start() {
   owner?.querySelector('button')?.addEventListener('click', () => {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
-    signInWithPopup(auth, provider).catch(() => {});
+    // named: a player's session started first on this page has no popup of its own (player-auth.js)
+    signInWithPopup(auth, provider, browserPopupRedirectResolver).catch(() => {});
   });
 }

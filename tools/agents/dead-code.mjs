@@ -10,7 +10,7 @@
  * so is used only inside its module. It reads names, not scopes, and prefers missing a dead export to a false
  * alarm: a name in a trailing comment or a string counts as a use, and a module someone takes whole (`import * as
  * X`, `export *`, import() kept in a variable, a path written in a string or built with `${}`) has its names
- * looked for in the whole repo. Other people's libraries (public/assets/vendor/) and the games parked in La Bodega (public/labs/index.html, #bodega-juegos) are left
+ * looked for in the whole repo. Other people's libraries (public/assets/js/vendor/) and the games parked in La Bodega (public/labs/index.html, #bodega-juegos) are left
  * out: we do not maintain them. What they use still counts as used.
  */
 import { readFileSync } from 'node:fs';
@@ -23,7 +23,7 @@ export const DEBT = 'docs/dead-code-debt.json';
 export const readDebt = () => JSON.parse(readFileSync(join(ROOT, DEBT), 'utf8')).entries;
 
 const isTest = f => /\.test\.m?js$/.test(f);
-const isSiteCode = f => /^public\/.*\.m?js$/.test(f) && !isTest(f) && !f.startsWith('public/assets/vendor/');
+const isSiteCode = f => /^public\/.*\.m?js$/.test(f) && !isTest(f) && !f.includes('/vendor/');
 const NAME = '[A-Za-z_$][\\w$]*';
 
 /** Without its comments: whole-line `//` ones and blocks that open a line. The rest stay, and count as uses. */

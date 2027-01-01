@@ -99,9 +99,11 @@ jobs:
 
       # The scripts have port 8765 fixed (ES modules need HTTP, not file://).
       # The site is public/ (D-192)
+      # with its Content Security Policy, as it is published (tools/release/csp.py)
       - name: Serve the site
         run: |
-          python3 -m http.server 8765 -d public > /dev/null 2>&1 &
+          cp -R public "$RUNNER_TEMP/public" && python3 tools/release/csp.py "$RUNNER_TEMP/public" --tests
+          python3 -m http.server 8765 -d "$RUNNER_TEMP/public" > /dev/null 2>&1 &
           for i in $(seq 1 20); do curl -sf http://localhost:8765/ > /dev/null && exit 0; sleep 0.5; done
           echo "::error::the server did not come up"; exit 1
 

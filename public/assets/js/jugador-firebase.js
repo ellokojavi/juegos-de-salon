@@ -128,12 +128,13 @@ export function crearAlmacenFirebase({ fetchFn = (...a) => globalThis.fetch(...a
  * half, and its websocket, loads only for the first write.
  */
 async function cargarSdk() {
-  const [{ initializeApp, getApps }, { getAuth, signInAnonymously, onAuthStateChanged }] = await Promise.all([
-    import('https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js'),
-    import('https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js'),
+  const [{ initializeApp, getApps }, Auth, { playerAuth }] = await Promise.all([
+    import('./vendor/firebase/firebase-app.js'),
+    import('./vendor/firebase/firebase-auth.js'),
+    import('./player-auth.js'),
   ]);
   const app = getApps()[0] || initializeApp(firebaseConfig);
-  const auth = getAuth(app);
+  const { signInAnonymously, onAuthStateChanged } = Auth, auth = playerAuth(Auth, app);
   let uidPromesa = null;
   const listo = () => {
     uidPromesa ||= new Promise((resolve, reject) => {
@@ -145,7 +146,7 @@ async function cargarSdk() {
     return uidPromesa;
   };
   let base = null;
-  const db = () => (base ||= import('https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js')
+  const db = () => (base ||= import('./vendor/firebase/firebase-database.js')
     .then(D => ({ D, db: D.getDatabase(app) })).catch(e => { base = null; throw e; }));
   return {
     listo,

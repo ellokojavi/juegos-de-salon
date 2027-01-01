@@ -106,6 +106,9 @@ export function clockAt(at = E2E_DAY) {
   globalThis.Date = new Proxy(D, { apply: () => new D().toString() }); })()`;
 }
 
+/** How a page's own Content Security Policy refusal reads among its errors. */
+const CSP_REFUSED = 'The Content Security Policy refused:';
+
 /**
  * `clock`: true for E2E_DAY, a 'YYYY-MM-DD' or a time in ms, to pin every page's clock there
  * (clockAt); a script that opens a page that follows today must pass it (real-date.test.mjs).
@@ -184,7 +187,10 @@ export async function launch({ port: requested, dir, out, width = 390, height = 
       }
     }
     if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.text + ' ' + (m.params.exceptionDetails.exception?.description || ''));
-    if (m.method === 'Runtime.consoleAPICalled' && (m.params.type === 'error' || m.params.type === 'warning')) logs.push(m.params.args.map(a => a.value ?? a.description).join(' '));
+    if (m.method === 'Runtime.consoleAPICalled' && (m.params.type === 'error' || m.params.type === 'warning')) {
+      const said = m.params.args.map(a => a.value ?? a.description).join(' ');
+      (said.startsWith(CSP_REFUSED) ? errors : logs).push(said);
+    }
   };
   const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
   await send('Page.enable'); await send('Runtime.enable');
@@ -193,6 +199,8 @@ export async function launch({ port: requested, dir, out, width = 390, height = 
   await send('Page.addScriptToEvaluateOnNewDocument', { source: 'performance.setResourceTimingBufferSize(5000);' });
   // On the live site the lab opens only with a key (D-395): the browser's own key, `e2e-live`, kept off
   // git in ~/.config/juegos-de-salon/lab-key (D-281), so a session sees a lab game working before saying it is live
+  // What the page's Content Security Policy refuses is an error of the page (tools/release/csp.py; GitHub serves the site with it)
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: `document.addEventListener('securitypolicyviolation', e => console.error(${JSON.stringify(CSP_REFUSED)}, e.effectiveDirective, e.blockedURI, (e.sourceFile || '').split('/').slice(3).join('/') + ':' + e.lineNumber));` });
   const labKey = liveLabKey();
   if (labKey) await send('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('juegos-de-salon:labs-llave', ${JSON.stringify(labKey)}); } catch (_) {}` });
   if (clock) await send('Page.addScriptToEvaluateOnNewDocument', { source: clockAt(clock === true ? E2E_DAY : clock) });

@@ -510,6 +510,8 @@ export const REUSES = {
   labs: ['double-up/icon.svg'],
   'labs/home': ['photon/', 'double-up/'],
   'labs/splash': ['photon/', 'double-up/'],
+  // The ticker demo opens the home page's own splash inside the home page it frames (splash-bridge.js)
+  'labs/marquee': ['photon/', 'double-up/'],
   'labs/welcome': ['photon/', 'double-up/'],
   // The icon view's turning tiles, all in one gallery: their clips' list comes with splash.js
   'labs/icon-flip': ['photon/', 'double-up/'],
