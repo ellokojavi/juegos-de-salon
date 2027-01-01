@@ -178,4 +178,4 @@ with its link card `assets/og/sudoku.jpg`), La Copa and Uno al día. The id stay
   the small phone at 320×568 in the three languages: the demo's width, Empezar and the four buttons above the fold).
   The prototype's `tools/e2e/sudoku/game.mjs` stays until the cleanup.
 
-- **What a mistake costs** (lab, flag `mistakes-rule`): while playing, one line under the title says it, from this game's `errores` text; see [cup.md](cup.md#reglas).
+- **What a mistake costs** (flag `mistakes-rule` removed, D-651): while playing, one line under the title says it, from this game's `errores` text; see [cup.md](cup.md#reglas).
