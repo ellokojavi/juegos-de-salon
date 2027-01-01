@@ -193,6 +193,7 @@ body:has(#screen-play.active) .season-deco { display: none; }
   #screen-result .score-big { font-size: var(--fs-200); }
   #screen-result .result-hero { padding-block: 0; }
   /* the tallest sheet (two long tags, a hint on three lines) still stops under the target card at 320×568 */
+  .hu-sheet .hu-tier { font-size: var(--fs-120); }  /* «Continue tentando» on one line: on two, the sheet covered the target card */
   .hu-sheet .hu-tags { gap: var(--s-4); }
   .hu-sheet .hu-tags span { font-size: var(--fs-75); padding: var(--s-2) var(--s-8); }
   .hu-sheet .btn { min-height: 48px; padding-block: var(--s-10); }

@@ -152,12 +152,12 @@ await click('.mode[data-mode=practice]'); await sleep(200);
 ok(await b.active() === 'screen-intro' && /se borra la mezcla/.test(await ev("document.querySelector('.mode[data-mode=practice]').textContent")), 'another practice asks before deleting it');
 ok(!b.errors.length, 'no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
 b.close();
-// The tallest sheet on the shortest phone (two long tags, a hint with its paint on three lines, in Portuguese) stops under the target card
+// The tallest sheet on the shortest phone (the longest verdict, two long tags, a hint with its paint on three lines, in Portuguese) stops under the target card
 const s = await launch({ port: 0, dir: OUT + '/short', out: OUT, width: 320, height: 568 });
 s.flags({ hue: 'all' });
-await s.go(URL_ + (URL_.includes('?') ? '&' : '?') + 'lang=pt', 1200);
+await s.go(URL_.replace('lang=es', 'lang=pt'), 1200);
 await s.evaluate("window.__hue.sheet(); 1"); await sleep(2200);
-const gap = await s.evaluate("(() => { document.querySelector('#sheet .hu-tags').innerHTML = '<span>Um pouco escura</span><span>Puxa para o amarelo</span>'; document.querySelector('#sheet .hu-hint').innerHTML = '<span class=\"hu-dot\"></span><div class=\"hu-tip\">Você exagerou <b>bastante</b> no <b>amarelo</b></div>'; return document.getElementById('sheet').getBoundingClientRect().top - document.querySelector('.hu-target').getBoundingClientRect().bottom; })()");
+const gap = await s.evaluate("(() => { document.querySelector('#sheet .hu-n').textContent = '48'; document.querySelector('#sheet .hu-tier').textContent = 'Continue tentando'; document.querySelector('#sheet .hu-tags').innerHTML = '<span>Um pouco escura</span><span>Puxa para o amarelo</span>'; document.querySelector('#sheet .hu-hint').innerHTML = '<span class=\"hu-dot\"></span><div class=\"hu-tip\">Você exagerou <b>bastante</b> no <b>amarelo</b></div>'; return document.getElementById('sheet').getBoundingClientRect().top - document.querySelector('.hu-target').getBoundingClientRect().bottom; })()");
 ok(gap >= 8, `320×568: the tallest sheet stays off the target card (${Math.round(gap)} px)`);
 await s.shot('sheet-320-tallest');
 s.close();
