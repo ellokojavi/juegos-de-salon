@@ -1,0 +1,81 @@
+// Penalties (lab): the cover plays itself; a whole shootout against the phone with a real finger (a kick drawn from the
+// ball, a tap that is not one, a dive); a reload that goes on where it was; a question before leaving that stops the
+// time; two on a phone, where the shot one takes is the one the other sees; both results (C-19, C-22); a short phone.
+// Usage: node tools/e2e/penalties/game.mjs <output-folder>
+import { output } from '../output.mjs';
+import { launch, sleep } from '../cdp.mjs';
+import { checkResult } from '../anatomy.mjs';
+
+const SITE = process.env.SITE || 'http://localhost:8765';
+const OUT = output();
+const b = await launch({ port: 0, dir: OUT + '/p', out: OUT, width: 390, height: 760 });
+await b.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+let failures = 0;
+const ok = (cond, msg) => { console.log((cond ? '✓ ' : '✗ ') + msg); if (!cond) failures++; };
+// (the plainest picture: the test reads the game, not the grass)
+const ev = e => b.evaluate(e), G = 'window.__penalties', URL_ = SITE + '/labs/penalties/?lang=es&quality=0', J = async e => JSON.parse(await ev(`JSON.stringify(${e})`));
+const until = (e, ms = 15000) => b.until(e, ms), click = q => ev(`document.querySelector('${q}').click(); 1`), match = () => J(`${G}.match()`);
+const touch = (type, x, y) => b.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+const stroke = async (from, to, steps = 5, ms = 80) => { await touch('touchStart', from.x, from.y); for (let i = 1; i <= steps; i++) { await touch('touchMove', from.x + (to.x - from.x) * i / steps, from.y + (to.y - from.y) * i / steps); await sleep(ms / steps); } await touch('touchEnd'); };
+const see = p => J(`${G}.scene().see(${JSON.stringify(p)})`), BALL = [0, -11, 0.11];
+const load = async () => { await b.go(URL_); await until(`${G}.scene() && ${G}.kick()`); };
+// (after a few frames: a place on the screen is read from the camera of the last one drawn)
+const waits = () => until(`${G}.kick().phase === 'wait' && !${G}.kick().verdict && ${G}.kick().now > 0.3`);
+
+await b.go(URL_); await ev('localStorage.clear(); 1'); await load();
+ok(await ev("[...document.querySelectorAll('.mode')].map(m => m.dataset.mode).join() === 'cpu,local'"), 'the cover offers the phone and two on one');
+ok(await until(`${G}.kick().demo && ${G}.kick().verdict`), 'the penalties on the cover play themselves');
+await b.shot('cover');
+
+// A kick with the finger: first a tap, which is not one, then a stroke to a top corner
+await click('.mode[data-mode=cpu]'); ok(await b.active() === 'screen-play', 'the shootout starts'); await waits();
+const ball = await see(BALL), corner = await see([2.5, 0, 1.9]);
+await touch('touchStart', ball.x, ball.y); await touch('touchEnd'); await sleep(200);
+ok(!await ev(`${G}.kick().shot`) && /arco/.test(await ev("document.getElementById('hint').textContent")), 'a tap is not a kick, and it says what to do');
+await waits(); await stroke(ball, corner); await until(`${G}.kick().shot`);
+const shot = await J(`${G}.kick().shot`);
+ok(Math.abs(shot.x - 2.5) < 0.15 && Math.abs(shot.z - 1.9) < 0.15 && shot.v >= 11, `the ball goes where the stroke ended (${shot.x.toFixed(2)}, ${shot.z.toFixed(2)})`);
+ok(await until(`${G}.kick().verdict`), 'the kick ends'); await b.shot('kicked');
+ok((await match()).kicks.length === 1, 'and it is written down');
+
+// The save: a swipe is a dive to that side, once
+await until(`${G}.kick().role === 'keep' && ${G}.kick().t > 0`); await stroke({ x: 195, y: 520 }, { x: 110, y: 560 }, 4, 50);
+ok(await ev(`${G}.kick().guard.goal?.x > 1.5 && ${G}.kick().guard.goal.z < 0.8`), 'a swipe to the left and down sends him low to that side'); await b.shot('save');
+ok(await until(`${G}.match().kicks.length === 2`), 'the phone has kicked');
+
+// A reload: the match goes on where it was, and a new one asks before it throws it away
+await until(`${G}.kick().role === 'shoot'`); const before = await match(); await load();
+await click('.mode[data-mode=cpu]'); ok(await b.active() === 'screen-intro', 'a new match asks before it throws the saved one away');
+await click('#btn-resume'); ok(JSON.stringify((await match()).kicks) === JSON.stringify(before.kicks) && (await match()).seed === before.seed, 'after a reload it goes on');
+// Leaving asks, and nothing moves meanwhile
+await waits(); await click('#btn-menu'); await sleep(300); const now = await ev(`${G}.kick().now`); await sleep(400);
+ok(await ev(`${G}.kick().now`) === now && await b.active() === 'screen-play', 'leaving asks first, with the time stopped');
+await load(); await click('#btn-resume');
+
+// The rest of the five, as fast as the machine goes, to the result
+const playOut = () => ev(`(() => { const G = ${G}; for (let i = 0; i < 40 && G.match().winner === null; i++) { G.pause(false); const k = G.kick(); if (k.role === 'shoot') G.shoot({ x: 2.7, z: 1.9, v: 27, c: 0 }); else { G.run(4, q => q.t > 0.1); G.dive({ x: G.kick().shot.x, z: G.kick().shot.z }); } G.run(6, q => q.verdict); if (!G.kick().verdict) return 'stuck'; G.next(); } return document.querySelector('.screen.active').id; })()`);
+ok(await playOut() === 'screen-result', 'it reaches the result'); await sleep(700);
+ok(await ev("/^\\d+\\/100$/.test(document.getElementById('result-score').textContent)"), 'with its points out of a hundred');
+ok(await ev("!!document.querySelector('#fin-salidas a[href$=\"labs/\"]')"), 'the result goes back to the lab (C-19)');
+await b.shot('result'); failures += await checkResult(b, 'penalties');
+
+// Two on a phone: the shot is taken, the phone is passed, and the same shot is saved by the other
+await click('#btn-mode'); ok(await b.active() === 'screen-intro', 'changing the mode goes to the cover'); await click('.mode[data-mode=local]'); await sleep(200);
+await click('#btn-start'); ok(await b.active() === 'screen-setup' && /Faltan/.test(await ev("document.getElementById('form-error').textContent")), 'two names are asked for');
+await ev("[...document.querySelectorAll('#setup-form input')].forEach((i, k) => { i.value = ['Ana', 'Beto'][k]; }); 1"); await click('#btn-start'); await waits();
+await stroke(await see(BALL), await see([-2.2, 0, 0.6])); ok(await until("!document.getElementById('handoff').hidden"), 'after the kick the phone is passed');
+ok(/Beto/.test(await ev("document.getElementById('handoff').textContent")) && !(await match()).kicks.length, 'to the other one, with the end not seen yet'); await b.shot('pass');
+const sent = (await match()).shot; await load(); await click('#btn-resume'); await sleep(200);
+ok(await ev(`${G}.kick().role`) === 'keep' && (await J(`${G}.kick().shot`)).x === sent.x, 'who saves sees that same shot, also after a reload');
+ok(await until(`${G}.match().kicks.length === 1`) && await until(`${G}.kick().role === 'shoot' && !${G}.kick().verdict`) && await ev("document.getElementById('handoff').hidden"), 'and then kicks, with the phone still in hand');
+await ev(`${G}.result(['goal', 'save', 'goal', 'save', 'great', 'goal', 'goal'], 'local'); 1`); await sleep(700);
+ok(/Ana/.test(await ev("document.getElementById('result-title').textContent")), 'the winner by name'); await b.shot('result-local'); failures += await checkResult(b, 'penalties');
+ok(!b.errors.length, 'no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 200) : ''));
+b.close();
+
+// A short phone: the goal, the ball and the hint are all in sight, and nothing scrolls
+const s = await launch({ port: 1, dir: OUT + '/s', out: OUT, width: 320, height: 568 });
+await s.go(URL_); await s.until(`${G}.scene() && ${G}.kick()`, 15000); await s.evaluate(`${G}.start('cpu', ['', ''], 11); 1`); await sleep(500);
+ok(await s.evaluate(`(() => { const S = ${G}.scene(), y = p => S.see(p).y, board = document.getElementById('board').getBoundingClientRect(), hint = document.getElementById('hint').getBoundingClientRect(); return board.bottom < y([0, 0, 2.44]) && y([0, -11, 0]) < hint.top && hint.bottom <= innerHeight && document.documentElement.scrollHeight <= innerHeight && S.see([-3.2, 0, 0]).x > 0 && S.see([3.2, 0, 0]).x < innerWidth; })()`), 'at 320 × 568 the scoreboard, the goal, the ball and the hint do not cover each other');
+await s.shot('short'); s.close();
+process.exit(failures ? 1 : 0);

@@ -1471,6 +1471,7 @@
     "public/assets/js/manifests/labs/hue.js",
     "public/assets/js/manifests/labs/julep.js",
     "public/assets/js/manifests/labs/lanterns.js",
+    "public/assets/js/manifests/labs/penalties.js",
     "public/assets/js/manifests/labs/snake.js",
     "public/assets/js/manifests/labs/transfer.js",
     "public/assets/js/manifests/labs/twins.js",
@@ -1834,6 +1835,15 @@
     "public/labs/memory/game.js",
     "public/labs/memory/rules.js",
     "public/labs/memory/sprites.js",
+    "public/labs/penalties/audio.js",
+    "public/labs/penalties/body.js",
+    "public/labs/penalties/engine.js",
+    "public/labs/penalties/flight.js",
+    "public/labs/penalties/game.js",
+    "public/labs/penalties/gesture.js",
+    "public/labs/penalties/rules.js",
+    "public/labs/penalties/scene.js",
+    "public/labs/penalties/shaders.js",
     "public/labs/publish.js",
     "public/labs/snake/controls.js",
     "public/labs/snake/engine.js",
@@ -2141,6 +2151,7 @@
     "public/labs/listed.test.mjs",
     "public/labs/marquee/marquee.test.mjs",
     "public/labs/memory/engine.test.mjs",
+    "public/labs/penalties/engine.test.mjs",
     "public/labs/short-cards.test.mjs",
     "public/labs/snake/controls.test.mjs",
     "public/labs/snake/engine.test.mjs",
@@ -2487,6 +2498,8 @@
     "panel/ux.mjs",
     "panel/views.mjs",
     "paths.mjs",
+    "penalties/game.mjs",
+    "penalties/languages.mjs",
     "photon/game.mjs",
     "photon/languages.mjs",
     "play-fold.mjs",
@@ -2807,6 +2820,10 @@
     {
       "path": "docs/games/paint-mines.md",
       "title": "🖌️ Pintaminas (Paint Mines · Pinta-Minas · Malminen)"
+    },
+    {
+      "path": "docs/games/penalties.md",
+      "title": "⚽ Penalties · Penales (lab, in Juegos en prueba)"
     },
     {
       "path": "docs/games/photon.md",

@@ -1,0 +1,410 @@
+/**
+ * Penalties: state machine and screens (C-2), the only file that touches the DOM, with scene.js, which draws the stadium.
+ * The match is engine.js, the ball and the goalkeeper flight.js, what the finger drew gesture.js, the texts rules.js.
+ * Screens: intro → (setup) → play → result. A kick goes wait → run → flight → verdict; the match is saved after each (C-6).
+ *
+ * On one phone for two, a shot is taken without its end: the phone goes to the other one, who sees the same shot come and
+ * saves it. The one who saved then kicks, so the phone changes hands once a kick. Lab only (D-395).
+ */
+import { $, $$, el, vibrate, confetti } from '../../assets/js/ui.js';
+import { getLang, coverLangToggle, applyStatic, COMMON, SITIO } from '../../assets/js/i18n.js';
+import { SFX, soundToggle, initSound } from '../../assets/js/sound.js';
+import { createSessionStore, createNameStore } from '../../assets/js/session.js';
+import { trackStart, trackVisit, trackFinish } from '../../assets/js/transport/stats.js';
+import { salidasFin, compactResult } from '../../assets/js/fin.js';
+import { coverWithDialogs } from '../../assets/js/cover-dialogs.js';
+import { bloqueTabla, bloqueVictorias, avisoPartida, finDePartida } from '../../assets/js/ranking.js';
+import { botonResultadoSolo, botonCompartir, taglineLine } from '../../assets/js/compartir.js';
+import { result } from '../../assets/js/share-templates.js';
+import { showHandoff, passBlock } from '../../assets/js/handoff.js';
+import { signedName } from '../../assets/js/signed-name.js';
+import { leerYo } from '../../assets/js/jugador.js';
+import { createConfirm } from '../../assets/js/confirm-tap.js';
+import { backGuard, askLeave } from '../../assets/js/back-guard.js';
+import { GAME_ID, LOCALES, KITS, CROWD } from './rules.js';
+import * as E from './engine.js';
+import * as F from './flight.js';
+import { shotOf, diveOf } from './gesture.js';
+import { kickerPose, readyPose, divePose, RUN } from './body.js';
+import { createScene } from './scene.js';
+import { stadium } from './audio.js';
+// Its game.json as a module (node tools/generators/manifests.mjs): the facts are read from there
+import manifest from '../../assets/js/manifests/labs/penalties.js';
+
+// Counts the visit on load, even if nobody plays (D-208)
+trackVisit();
+
+const store = createSessionStore(GAME_ID), nameStore = createNameStore(GAME_ID), RECORD_KEY = `juegos-de-salon:${GAME_ID}:record-solo`;
+const lang = getLang(), L = LOCALES[lang] || LOCALES.es, T = L.ui, C = COMMON[lang] || COMMON.es;
+const fmt = (s, vars = {}) => s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : '{' + k + '}'));
+const QUIET = matchMedia('(prefers-reduced-motion: reduce)').matches, URL_GAME = `${SITIO}labs/penalties/`;
+/** What this phone remembers: the best score and whether it was shown how to kick and to save. */
+const memory = () => { try { return JSON.parse(localStorage.getItem(RECORD_KEY) || '{}') || {}; } catch (_) { return {}; } };
+const remember = more => { try { localStorage.setItem(RECORD_KEY, JSON.stringify({ ...memory(), ...more })); } catch (_) { /* no storage */ } };
+
+/** How fast time runs while the ball flies: a person in goal needs longer than a real penalty gives (half a second). */
+const SLOW = { shoot: 0.92, keep: 0.55 };
+/** The player's goalkeeper: quicker than the phone's, and his gloves find a ball that passes near. */
+const MINE = { speed: 9.4, help: 0.14 };
+
+/** The match, what the phone remembers of it, and the kick in play. */
+let M = null, sides = [], spent = 0, K = null;
+let scene = null, paused = false, timers = [];
+const sound = stadium();
+const later = (fn, ms) => { timers.push(setTimeout(fn, ms)); }, clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+const save = () => store.save({ match: M, sides, spent, done: !M || E.isOver(M) });
+const halfway = () => { const g = store.load(); return g && !g.done && g.match ? g : null; };
+const nameOf = t => M.names[t] || (t ? T.phone : T.you);
+
+function showScreen(id) {
+  $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+  document.body.classList.toggle('pk-on', id === 'screen-play');
+  // One stadium: in the cover's stage, or behind everything while it is played
+  const home = id === 'screen-play' ? $('#stadium') : $('#demo');
+  if (scene && $('#pitch').parentElement !== home) home.prepend($('#pitch'));
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+/* ---------------- Intro and setup ---------------- */
+function renderResumeSlot() {
+  const slot = $('#resume-slot'), saved = halfway();
+  slot.replaceChildren();
+  if (!saved) return;
+  slot.append(el('div', { class: 'panel pop' }, el('p', { class: 'lead' }, T.resumeTitle),
+    el('div', { class: 'btn-row' },
+      el('button', { class: 'btn btn--cyan btn--sm', id: 'btn-resume', onClick: () => { SFX.tap(); open(saved.match, saved); } }, T.resume),
+      el('button', { class: 'btn btn--ghost btn--sm', onClick: () => { store.clear(); renderResumeSlot(); } }, T.delete))));
+}
+function renderModes() {
+  const mode = (id, title, hint, go) => {
+    const small = el('small', {}, hint), btn = el('button', { class: 'mode', 'data-mode': id }, el('span', {}, el('b', {}, title), small), el('span', { class: 'go' }, '›'));
+    // A match left halfway is not thrown away with one tap (U-15)
+    const confirm = createConfirm({ onLapse: () => { small.textContent = hint; } });
+    btn.addEventListener('click', () => { SFX.tap(); if (halfway() && !confirm.is()) { confirm.arm(); vibrate(15); small.textContent = T.startOver; return; } confirm.disarm(); small.textContent = hint; go(); });
+    return btn;
+  };
+  $('#modes').replaceChildren(mode('cpu', T.modeCpu, T.modeCpuHint, () => start('cpu')), mode('local', T.modeLocal, T.modeLocalHint, renderSetup));
+}
+function toIntro() { clearTimers(); K = null; sound.quiet(); renderModes(); renderResumeSlot(); showScreen('screen-intro'); demoKick(); }
+function renderSetup() {
+  const known = nameStore.list() || [], draft = known.length >= 2 ? known.slice(0, 2) : [signedName(), ''];
+  $('#setup-form').replaceChildren(...draft.map((v, i) => el('div', { class: 'player-row' }, el('span', { class: 'num' }, String(i + 1)),
+    el('input', { type: 'text', value: v, maxlength: 12, autocomplete: 'off', placeholder: fmt(T.playerPlaceholder, { n: i + 1 }) }))));
+  $('#form-error').textContent = '';
+  showScreen('screen-setup');
+}
+function startLocal() {
+  const names = $$('#setup-form input').map(i => i.value.trim()).filter(Boolean);
+  if (names.length < 2) { $('#form-error').textContent = T.formError; vibrate(60); return; }
+  nameStore.setList(names);
+  start('local', names);
+}
+function start(mode, names = ['', ''], seed = Math.floor(Math.random() * 2 ** 31)) { store.clear(); open(E.newMatch({ mode, names, seed })); }
+function open(match, { sides: was = [], spent: time = 0 } = {}) {
+  clearTimers();
+  M = match; sides = was; spent = time; paused = false;
+  trackStart({ game: GAME_ID, mode: M.mode, players: M.mode === 'local' ? 2 : 1, ...(M.mode === 'local' ? { nombres: M.names } : {}) }); // usage signal (C-7, D-210); arms the back guard (D-628)
+  sound.wake(); save();
+  showScreen('screen-play');
+  nextKick();
+}
+
+/* ---------------- A kick ---------------- */
+/** Sets the next kick: who kicks, who keeps goal, and which of them has the phone. */
+function nextKick() {
+  clearTimers();
+  const n = M.kicks.length, t = E.team(M), round = E.turn(M), cpu = M.mode === 'cpu', r = E.dice(M.seed, n), keep = cpu ? t === 1 : !!M.shot;
+  K = {
+    role: keep ? 'keep' : 'shoot', phase: 'wait', t: -RUN - 0.3, wait: keep ? 1.15 + r() * 0.8 : 0.25, since: 0, held: 0, now: 0, hype: 0.12, pts: [], from: null, want: null, aim: null,
+    guard: F.keeper(keep ? MINE : {}), play: null, r, kits: { kicker: KITS[t].kicker, guard: KITS[1 - t].guard },
+    shot: keep ? M.shot || E.cpuShot(r, round) : null, cpu: !keep && cpu ? E.cpuKeeper(r, round, sides) : null, blind: !keep && !cpu,
+  };
+  if (K.cpu) K.guard = F.keeper({ speed: K.cpu.speed });
+  if (K.shot && K.shot.cue === undefined) K.shot.cue = Math.max(-1, Math.min(1, K.shot.x / 2.5)) * 0.7;
+  K.play = F.kick(K.shot || { x: 0, z: 1, v: 20, c: 0 }, { guard: K.guard });
+  const who = nameOf(keep ? 1 - t : t);
+  say(E.sudden(M) ? T.sudden : n >= 2 * E.ROUNDS - 2 && !keep ? T.lastKick : cpu ? (keep ? T.yourSave : T.yourKick) : fmt(keep ? T.keeps : T.kicks, { name: who }));
+  hint(keep ? T.hintKeep : T.hintShoot);
+  board();
+}
+/** The scoreboard: each team's five places (and sudden death's last), the one in play lit. */
+function board() {
+  const t = E.team(M), row = (team, name) => {
+    const all = M.kicks.filter((_, i) => i % 2 === team), from = Math.max(0, all.length - (all.length > E.ROUNDS || (E.sudden(M) && E.team(M) === team) ? 4 : 5)), dots = [];
+    for (let i = from; i < from + 5; i++) { const v = all[i], cls = v === undefined ? (i === all.length && team === t && !K?.verdict ? 'now' : '') : E.isGoal(v) ? 'in' : 'out'; dots.push(el('i', { class: cls }, cls === 'in' ? '⚽' : cls === 'out' ? '✕' : '')); }
+    return el('div', { class: 'pk-team' + (team ? ' pk-team--b' : '') }, el('b', {}, name), el('span', { class: 'pk-dots', 'aria-hidden': 'true' }, ...dots));
+  };
+  const x = E.goals(M, 0), y = E.goals(M, 1);
+  $('#board').replaceChildren(row(0, nameOf(0)), el('span', { class: 'pk-score', role: 'img', 'aria-label': fmt(T.board, { a: nameOf(0), x, b: nameOf(1), y }) }, `${x} - ${y}`), row(1, nameOf(1)));
+}
+/** A word over the pitch: who plays (small), or how it ended (big). */
+function say(text, kind = '', got = 0) {
+  const box = $('#verdict');
+  box.className = 'pk-say' + (kind ? ' pk-say--' + kind : '');
+  box.replaceChildren(el('span', { class: kind ? 'display display--lg' : 'display display--sm' }, text), got ? el('b', {}, `+${got}`) : '');
+  box.hidden = false; box.style.animation = 'none'; void box.offsetWidth; box.style.animation = '';
+  if (!kind) later(() => { if (!box.className.includes('--')) box.hidden = true; }, 1500);
+}
+const hint = text => { $('#hint').textContent = text; $('#hint').hidden = !text; };
+
+/** The kick ended: points, the crowd, and on to the next. */
+function verdict() {
+  const v = K.play.verdict, mine = K.role === 'shoot', good = mine ? E.isGoal(v) : !E.isGoal(v);
+  K.verdict = v; K.mood = E.isGoal(v) ? 'joy' : 'grief'; K.hype = E.isGoal(v) || v === 'save' ? 1 : 0.35;
+  if (mine && M.mode === 'cpu') sides = [...sides, Math.sign(K.shot.x) || 1].slice(-4);
+  M = E.settle(M, v); save(); board();
+  say(T[v], good || M.mode === 'local' ? 'good' : 'bad', M.got);
+  sound.hype(K.hype); sound.play(E.isGoal(v) || v === 'save' ? 'cheer' : 'groan');
+  vibrate(good ? [30, 40, 60] : 40);
+  later(() => { $('#verdict').hidden = true; if (E.isOver(M)) finish(); else nextKick(); }, v === 'great' ? 2700 : 2300);
+}
+/** Two on a phone: the ball has left and the one who kicked sees no more; the other one waits for it. */
+function handOver() {
+  M = E.shoot(M, { x: K.shot.x, z: K.shot.z, v: K.shot.v, c: K.shot.c }); save();
+  K.phase = 'gone'; say(T.kicked, 'good');
+  later(() => pass(), 800);
+}
+function pass() {
+  const to = nameOf(1 - E.team(M)), block = passBlock({ label: T.passTo, name: to, button: T.iSave });
+  block.querySelector('.next-name').after(el('div', { class: 'hint' }, T.passSave));
+  $('#verdict').hidden = true; SFX.pass(); paused = true;
+  showHandoff([block], null, { tapAdvances: false });
+  // (the phone is in the other one's hands: the kick is set under the cover, and begins when they say so)
+  block.querySelector('button').addEventListener('click', () => { SFX.tap(); paused = false; nextKick(); }, { once: true });
+}
+
+/* ---------------- The finger ---------------- */
+function bindInput() {
+  const pad = $('#pad'), at = e => { const r = pad.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: e.timeStamp }; };
+  pad.addEventListener('pointerdown', e => {
+    sound.wake();
+    if (!K || paused || K.verdict || e.isPrimary === false) return;
+    e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (_) { /* a test's pointer */ }
+    const p = at(e);
+    if (K.role === 'shoot') { if (K.phase === 'wait' && p.y > scene.size().H * 0.45) { K.pts = [p]; K.phase = 'draw'; K.held = 0; K.t = Math.max(K.t, -RUN); hint(''); } } else { K.from = p; }
+  });
+  pad.addEventListener('pointermove', e => {
+    if (!K || paused) return;
+    // Every place the finger went between two frames: the bend of a quick stroke is in them
+    for (const q of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) { const p = at(q); if (K.role === 'shoot' && K.phase === 'draw') K.pts.push(p); else if (K.role === 'keep' && K.from) swipe(p); }
+  });
+  const up = e => {
+    if (!K) return;
+    if (K.role === 'keep') { if (K.from) { swipe(at(e)); K.from = null; } return; }
+    if (K.phase !== 'draw') return;
+    K.pts.push(at(e)); release();
+  };
+  pad.addEventListener('pointerup', up);
+  pad.addEventListener('pointercancel', () => { if (K?.phase === 'draw') { K.phase = 'back'; hint(T.hintShoot); } if (K) K.from = null; });
+  addEventListener('resize', () => scene?.fit());
+  // Hidden in the middle of a save, it starts again: nobody saves what they did not see
+  document.addEventListener('visibilitychange', () => { if (!M || !K || K.verdict || K.demo) return; if (document.hidden) { sound.quiet(); if (K.role === 'keep' || K.phase !== 'gone') nextKick(); } });
+}
+/** The stroke ended: a shot, or the run begins again. */
+function release() {
+  const ball = scene.see([0, -F.GOAL.spot, F.BALL]), foot = scene.see([0, 0, 0]);
+  const shot = shotOf(K.pts, { ball, foot, at: (x, y) => scene.at(x, y) });
+  if (!shot) { K.phase = 'back'; hint(T.hintWeak); return; }
+  shoot(shot);
+}
+function shoot(shot) {
+  K.shot = shot; K.play = F.kick(shot, { guard: K.guard }); K.phase = 'go'; K.aim = { x: shot.x, z: shot.z }; K.fade = 0;
+  // (he who reads the ball has been watching a shooter who waits: he sees it a little sooner)
+  if (K.cpu) { if (K.held > K.cpu.nerve) K.cpu.react -= 0.04; K.goAt = E.goAt(K.cpu, shot, K.guard); }
+  if (!memory().kicked) remember({ kicked: 1 });
+}
+function swipe(p) {
+  const to = diveOf(K.from, p, scene.size().W);
+  if (!to || K.t < -RUN) return;
+  K.want = to;
+  if (F.dive(K.guard, to)) { K.leapt = K.t; hint(''); sound.play('step'); if (!memory().saved) remember({ saved: 1 }); }
+}
+
+/* ---------------- Time ---------------- */
+/** Moves the kick on by \`dt\` s of the clock on the wall. */
+function advance(dt) {
+  K.now += dt;
+  if (!K.verdict && !K.demo) spent += dt;
+  const keep = K.role === 'keep', before = K.t;
+  if (K.phase === 'wait') {
+    K.wait -= dt;
+    if ((keep || K.demo) && K.wait <= 0) { K.phase = 'go'; K.t = -RUN; if (!K.demo) sound.play('whistle'); }
+  } else if (K.phase === 'draw') {
+    // The run stops short of the ball while the finger is down: who waits sees whether the goalkeeper leaves
+    K.t = Math.min(K.t + dt * 1.2, -0.3); K.held += dt;
+    if (K.cpu?.guess && K.held > K.cpu.nerve) F.dive(K.guard, E.guessOf(K.cpu));
+  } else if (K.phase === 'back') { K.t -= dt * 1.4; if (K.t <= -RUN) { K.t = -RUN - 0.3; K.phase = 'wait'; } }
+  else if (K.phase === 'go') {
+    K.t += dt * (K.t < 0 ? (keep ? 1 : 1.25) : pace());
+    if (before < 0 && K.t >= 0) strike();
+    if (K.cpu && !K.guard.goal) { const c = K.cpu; if (c.guess ? K.t >= -c.early : K.t >= K.goAt) F.dive(K.guard, c.guess ? E.guessOf(c) : E.readOf(c, K.shot)); }
+  } else if (K.phase === 'gone') K.t += dt * 0.5;
+  const ds = K.t - before, q = K.play;
+  if (keep && K.want && !K.verdict) F.steer(K.guard, K.want, Math.max(0, ds));
+  const was = K.guard.fall;
+  if (K.struck) { F.step(q, ds); for (const e of q.events.splice(0)) heard(e); } else if (K.guard.goal) F.stepKeeper(K.guard, K.phase === 'draw' ? dt : Math.max(0, ds));
+  if (was < 0.28 && K.guard.fall >= 0.28 && K.guard.hips[1] < 0.5) { if (!K.demo) sound.play('land'); scene.kickUp([K.guard.hips[0], F.KEEPER.y - 0.3], 14, 0.6); }
+  if (K.struck && q.verdict && !K.verdict) { if (K.demo) { K.verdict = q.verdict; K.mood = E.isGoal(q.verdict) ? 'joy' : 'grief'; K.hype = 1; } else if (!K.blind) verdict(); }
+  if (K.verdict) K.since += dt;
+  if (K.demo && K.since > 2.2) demoKick();
+  if (K.blind && K.struck && K.phase === 'go' && K.t > 0.16) handOver();
+}
+/** How fast time runs now: slower for who keeps goal, and for a moment when something is hit. */
+function pace() {
+  const hit = K.play.touched ? K.play.t - K.play.touched.t : 1;
+  return (K.verdict ? 1 : K.demo ? 0.8 : SLOW[K.role]) * (hit < 0.09 && !QUIET ? 0.35 : 1);
+}
+function strike() {
+  K.struck = true;
+  // The phone saw him go before the kick
+  if (K.role === 'keep' && M?.mode === 'cpu' && K.leapt < -0.12 && !K.demo) { const s = E.punish(K.shot, K.want.x, K.r); if (s !== K.shot) { K.shot = s; K.play = F.kick(s, { guard: K.guard }); } }
+  scene.kickUp([0.02, -F.GOAL.spot - 0.05], 20);
+  if (!K.demo) { sound.play('boot', 0.5 + K.shot.v / 50); sound.hype(0.3); vibrate(20); hint(''); }
+}
+function heard(e) {
+  if (K.demo) return;
+  const v = Math.hypot(...K.play.v) / 20;
+  if (e === 'parry') { sound.play('save'); vibrate(35); } else if (e === 'catch') { sound.play('catch'); vibrate(35); } else if (e === 'post') { sound.play('post', 0.5 + v); vibrate(25); } else if (e === 'net') sound.play('net', 0.6 + (K.play.netted?.v || 10) / 30); else if (e === 'bounce') sound.play('bounce', v);
+}
+
+/** What the scene draws of the kick now. */
+function picture() {
+  const g = K.guard, lean = K.cpu?.guess && !g.goal ? K.cpu.side * 0.9 * F.smooth((K.t + 0.55) / 0.3) : 0, s = K.shot, mood = K.verdict && K.struck ? K.mood : '';
+  return {
+    view: K.role === 'keep' && !K.demo ? 'keeper' : K.demo ? 'cover' : 'shooter', play: K.play, now: K.now, hype: K.hype, cheer: K.verdict && E.isGoal(K.verdict) ? 1 : 0, kits: K.kits, crowd: CROWD, slow: 1,
+    moods: { kicker: mood === 'joy' ? 1 : mood ? -1 : 0, guard: K.verdict ? (E.isGoal(K.verdict) ? -1 : 1) : 0 },
+    poses: {
+      kicker: kickerPose(K.t + (K.phase === 'draw' ? 0.02 * Math.sin(K.now * 9) : 0), { now: K.now, cue: K.role === 'keep' ? s?.cue || 0 : 0, aim: s ? Math.atan2(s.x, F.GOAL.spot) * 1.6 : 0, mood, since: K.since }),
+      guard: g.goal ? divePose(g, K.now, { ball: g.held ? K.play.p : null }) : readyPose(K.now, { lean, still: QUIET }),
+    },
+  };
+}
+
+/* ---------------- Drawn over the stadium: the stroke, where the shot goes, and a finger that shows how ---------------- */
+function overlay() {
+  const cv = $('#pad'), d = Math.min(devicePixelRatio || 1, 2), { W, H } = scene.size(), w = Math.round(W * d), h = Math.round(H * d);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+  if (!K || K.verdict) return;
+  g.lineCap = g.lineJoin = 'round';
+  const css = getComputedStyle(document.documentElement), yellow = css.getPropertyValue('--yellow').trim(), ink = css.getPropertyValue('--ink').trim();
+  const line = (pts, a) => { for (let i = 1; i < pts.length; i++) { const k = i / pts.length; g.globalAlpha = a * k; g.strokeStyle = yellow; g.lineWidth = 3 + 9 * k; g.beginPath(); g.moveTo(pts[i - 1].x, pts[i - 1].y); g.lineTo(pts[i].x, pts[i].y); g.stroke(); } g.globalAlpha = 1; };
+  if (K.role === 'shoot') {
+    if (K.phase === 'draw') line(K.pts, 1);
+    if (K.phase === 'go' && K.t < 0.1) { K.fade += 0.04; line(K.pts, Math.max(0, 1 - K.fade)); const p = scene.see([K.aim.x, 0, K.aim.z]); g.globalAlpha = 0.9; g.strokeStyle = ink; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, 11, 0, 7); g.stroke(); g.globalAlpha = 1; }
+    if (K.phase === 'wait') { const p = scene.see([0, -F.GOAL.spot, F.BALL]); g.globalAlpha = 0.55 + 0.35 * Math.sin(K.now * 5); g.strokeStyle = yellow; g.lineWidth = 3; g.beginPath(); g.arc(p.x, p.y, 24 + 3 * Math.sin(K.now * 5), 0, 7); g.stroke(); g.globalAlpha = 1; }
+  }
+  // The first time, a finger that shows the gesture until it is done once
+  const shown = memory(), a = K.role === 'shoot' ? !shown.kicked && K.phase === 'wait' && K.now > 0.5 : !shown.saved && !K.guard.goal && K.t < 0;
+  if (a) {
+    const u = (K.now * 0.75) % 1, k = F.smooth(u / 0.6), from = K.role === 'shoot' ? scene.see([0, -F.GOAL.spot, F.BALL]) : { x: W / 2, y: H * 0.72 }, to = K.role === 'shoot' ? scene.see([2.3, 0, 1.7]) : { x: W * 0.78, y: H * 0.66 };
+    const p = { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k }; g.globalAlpha = u > 0.8 ? (1 - u) * 5 : 1;
+    line(Array.from({ length: 14 }, (_, i) => ({ x: from.x + (p.x - from.x) * i / 13, y: from.y + (p.y - from.y) * i / 13 })), u > 0.8 ? (1 - u) * 4 : 0.8);
+    g.font = '40px system-ui'; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText('👆', p.x + 4, p.y - 4); g.globalAlpha = 1;
+  }
+}
+
+/* ---------------- The loop ---------------- */
+let last = 0, seen = true;
+function tick(ms) {
+  requestAnimationFrame(tick);
+  const real = ms - last; last = ms;
+  if (!scene || !K || document.hidden || (K.demo && (!seen || !$('#screen-intro').classList.contains('active'))) || (!K.demo && !$('#screen-play').classList.contains('active'))) return;
+  const dt = Math.min(0.05, Math.max(0, real / 1000));
+  if (!paused) advance(dt);
+  const S = picture(); S.real = real;
+  scene.frame(S, paused ? 0 : dt);
+  if (!K.demo) overlay();
+}
+/** The cover's stage (C-22): penalties that kick and save themselves, silent, never tapped; under reduced motion, one still picture. */
+let demoed = 0;
+function demoKick() {
+  if (!scene) return;
+  const n = demoed++, r = E.dice(41, n), side = n % 2 ? -1 : 1, shots = [{ x: 2.6 * side, z: 1.95, v: 23, c: -0.5 * side }, { x: 2.2 * side, z: 0.5, v: 19, c: 0 }, { x: 1.9 * side, z: 1.2, v: 20, c: 0.5 * side }], i = n % 3;
+  const shot = shots[i], guard = F.keeper({ speed: 9 });
+  K = { demo: true, role: 'keep', phase: 'wait', t: -RUN - 0.3, wait: 0.5, since: 0, held: 0, now: n * 3, hype: 0.15, guard, shot, play: F.kick(shot, { guard }), r, kits: { kicker: KITS[n % 2].kicker, guard: KITS[1 - n % 2].guard }, cpu: null };
+  // Two it scores and one he saves
+  K.cpu = { guess: true, early: i === 1 ? -0.02 : 0.1, side: i === 0 ? Math.sign(shot.x) : i === 1 ? Math.sign(shot.x) : -Math.sign(shot.x), high: i === 1 ? 0.05 : 0.4 };
+}
+
+/* ---------------- Result (C-19, C-22) ---------------- */
+const changeMode = () => el('button', { class: 'btn btn--ghost', id: 'btn-mode', onClick: () => { SFX.tap(); toIntro(); } }, T.changeMode);
+function finish() {
+  clearTimers(); $('#verdict').hidden = true; hint(''); sound.quiet(); save();
+  const x = E.goals(M, 0), y = E.goals(M, 1);
+  if (M.mode === 'cpu') soloResult(x, y); else duelResult(x, y);
+}
+const strip = () => { const row = t => el('span', { class: 'pk-dots' }, ...M.kicks.filter((_, i) => i % 2 === t).slice(-5).map(v => el('i', { class: E.isGoal(v) ? 'in' : 'out' }, E.isGoal(v) ? '⚽' : '✕'))); return el('div', { class: 'pk-strip', 'aria-hidden': 'true' }, row(0), row(1)); };
+function soloResult(x, y) {
+  const first = M.kicks.slice(0, 2 * E.ROUNDS), goals = first.filter((v, i) => i % 2 === 0 && E.isGoal(v)).length, saves = first.filter((v, i) => i % 2 === 1 && v === 'save').length, great = first.filter((v, i) => i % 2 === 0 && v === 'great').length;
+  const won = M.winner === 0, total = M.points, newBest = total > (memory().best || 0), facts = { g: goals, s: saves, t: great };
+  if (newBest) remember({ best: total });
+  trackFinish({ ganador: won ? 'jugador' : 'cpu', detalle: `${total} ${x}-${y}` });
+  const mode = changeMode(), table = bloqueTabla({ tabla: GAME_ID, titulo: (C.rk?.titleOf || '{game}').replace('{game}', T.title), entrar: false, alTocar: () => SFX.tap() });
+  $('#screen-result').replaceChildren(...[
+    el('div', { class: 'result-hero' }, el('span', { class: 'trophy' }, won ? '🏆' : '⚽'), el('div', { class: 'display display--md', id: 'result-title' }, fmt(won ? T.won : T.lost, { x, y })),
+      el('div', { class: 'score-big', id: 'result-score' }, String(total), el('small', {}, '/100')),
+      el('p', { class: 'muted pk-facts', id: 'result-how', role: 'img', 'aria-label': fmt(T.summaryAlt, facts) }, fmt(great ? T.summaryGreat : T.summary, facts)),
+      !leerYo() && newBest ? el('p', { class: 'lead', id: 'new-best', style: 'margin:0' }, T.newBest) : null),
+    avisoPartida({ juego: GAME_ID, s: total, ms: Math.round(spent * 1000), alAnotar: () => table.recargar(), alTocar: () => SFX.tap() }),
+    el('div', { class: 'stack', id: 'result-actions' },
+      el('button', { class: 'btn btn--yellow', id: 'btn-again', onClick: () => { SFX.tap(); start('cpu'); } }, T.again),
+      botonResultadoSolo({ bajada: taglineLine(manifest.tagline, lang), C, emoji: manifest.emoji, juego: T.title, puntaje: `${total}/100`, tiempo: '', tarjeta: card(), url: URL_GAME, alTocar: () => SFX.tap() })),
+    mode, salidasFin('lab', { lang, raiz: '../../' }), table,
+  ].filter(Boolean));
+  if (won) { confetti(); SFX.win(); }
+  showScreen('screen-result'); compactResult({ screen: $('#screen-result'), mode });
+}
+/** The shootout in two lines of emoji, for whoever receives it. */
+const card = () => ['⚽', '🧤'].map((e, t) => `${e} ${M.kicks.slice(0, 2 * E.ROUNDS).filter((_, i) => i % 2 === t).map(v => (t ? !E.isGoal(v) : E.isGoal(v)) ? '🟢' : '🔴').join('')}`).join('\n');
+function duelResult(x, y) {
+  const name = M.names[M.winner], hi = Math.max(x, y), lo = Math.min(x, y), title = fmt(T.winner, { name }), line = fmt(T.score, { x: hi, y: lo }), mode = changeMode(), names = M.names;
+  trackFinish({ ganador: name, detalle: `${x}-${y}` });
+  $('#screen-result').replaceChildren(
+    el('div', { class: 'result-hero' }, el('span', { class: 'trophy' }, '🏆'), el('div', { class: 'display display--md', id: 'result-title' }, title), el('p', { class: 'lead', id: 'result-how', style: 'margin:0' }, line)),
+    el('div', { class: 'stack', id: 'result-actions' },
+      el('button', { class: 'btn btn--yellow', id: 'btn-again', onClick: () => { SFX.tap(); start('local', names); } }, C.rematch || T.again),
+      botonCompartir({ rotulo: T.shareRotulo, id: 'btn-share', alTocar: () => SFX.tap(), avisos: { copied: C.shareCopied, downloaded: C.shareDownloaded },
+        armar: async () => ({ titulo: T.title, url: URL_GAME, texto: result({ head: { emoji: manifest.emoji, title: T.title, context: T.shareContext }, tagline: taglineLine(manifest.tagline, lang), lines: ['🏆 ' + title, line] }) }) })),
+    mode, salidasFin('lab', { lang, raiz: '../../' }));
+  const kept = finDePartida({ juego: GAME_ID, modo: 'local', ganadores: [String(M.winner)], nombres: { 0: names[0], 1: names[1] }, alTocar: () => SFX.tap() });
+  if (kept) $('#result-actions').before(kept);
+  confetti(); SFX.win();
+  showScreen('screen-result'); compactResult({ screen: $('#screen-result'), mode });
+}
+
+/* ---------------- Start ---------------- */
+async function init() {
+  document.documentElement.lang = lang; document.title = T.docTitle;
+  applyStatic(T);
+  $('#lang-slot').append(coverLangToggle()); $('#sound-slot').append(soundToggle()); initSound();
+  $('#how').replaceChildren(...L.como.map(step => el('li', {}, step)));
+  renderModes(); renderResumeSlot();
+  $('#rk-slot').append(bloqueTabla({ tabla: GAME_ID, titulo: (C.rk?.titleOf || '{game}').replace('{game}', T.title), alTocar: () => SFX.tap() }), bloqueVictorias({ juego: GAME_ID, nombre: T.title, alTocar: () => SFX.tap() }));
+  // The steps and the sign-in become the row «📖 Instrucciones · 👤 Entrar» and their dialogs (C-22)
+  coverWithDialogs($('#screen-intro'), { lang, alTocar: () => SFX.tap() });
+  $('#btn-start').addEventListener('click', () => { SFX.tap(); startLocal(); });
+  // The boards are painted with the site's own letters: they must be here first
+  await Promise.race([document.fonts?.load('40px Bangers'), new Promise(ok => setTimeout(ok, 1200))]).catch(() => {});
+  try { scene = createScene($('#pitch'), { quiet: QUIET, level: new URLSearchParams(location.search).has('quality') ? +new URLSearchParams(location.search).get('quality') : null }); } catch (e) { console.warn('penalties: no stadium', e); }
+  if (!scene) { $('#demo').hidden = true; $('#modes').replaceChildren(el('p', { class: 'notice notice--bad', id: 'no-3d' }, T.no3d)); return; }
+  bindInput();
+  // While the question «¿Salir de la partida?» is open, nobody kicks (D-628)
+  backGuard().restartWith(() => start(M.mode, M.names));
+  backGuard().askWith(async q => { const was = paused; paused = true; try { return await askLeave(q); } finally { paused = was; } });
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; }).observe($('#demo'));
+  demoKick();
+  if (QUIET) { K.phase = 'still'; K.t = -0.02; }
+  requestAnimationFrame(ms => { last = ms; tick(ms); });
+}
+
+// The hook for the end-to-end tests (C-14): the match, the kick in play, and time that runs as fast as asked
+window.__penalties = {
+  match: () => M, kick: () => K, scene: () => scene, start, shoot: s => { K.pts = []; if (K.phase === 'wait') { K.phase = 'draw'; K.t = -0.4; } shoot(s); },
+  dive: to => { K.want = to; return F.dive(K.guard, to); },
+  run: (s = 1, until = () => false) => { for (let i = 0; i < s * 60 && K && !until(K); i++) advance(1 / 60); },
+  pause: v => { paused = v; }, next: () => { clearTimers(); $('#verdict').hidden = true; if (E.isOver(M)) finish(); else nextKick(); },
+  /** Goes straight to a result: each kick's end, the player's first. */
+  result: (kicks, mode = 'cpu', names = ['Ana', 'Beto']) => { start(mode, mode === 'cpu' ? ['', ''] : names, 7); clearTimers(); for (const v of kicks) M = E.settle(M, v); spent = 95; finish(); },
+};
+init();

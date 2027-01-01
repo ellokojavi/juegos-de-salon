@@ -178,6 +178,8 @@ const TYF_RESULT = [
 ];
 
 export const PATHS = {
+  // Penales (lab): its cover with a shootout that plays itself, a kick, a save, the pass and both results; time stands still for the picture
+  'penalties': { intro: [], kick: [`window.__penalties.start('cpu', ['', ''], 11); window.__penalties.run(1); window.__penalties.pause(true); 1`, `1`], save: [`window.__penalties.start('cpu', ['', ''], 11); 1`, `window.__penalties.shoot({ x: 0, z: 4, v: 25, c: 0 }); window.__penalties.run(4, k => k.verdict); window.__penalties.next(); window.__penalties.run(1); window.__penalties.pause(true); 1`], setup: [`document.querySelector('.mode[data-mode=local]').click(); 1`, `1`], result: [`window.__penalties.result(['great', 'save', 'goal', 'goal', 'post', 'save', 'goal', 'goal', 'great', 'wide']); 1`, `1`], 'result-local': [`window.__penalties.result(['goal', 'save', 'goal', 'save', 'great', 'goal', 'goal'], 'local'); 1`, `1`] },
   // Matiz (lab): its cover over a palette that keeps marbling, the bowl, a daily colour's sheet and both results
   'hue': { intro: [], play: [`window.__hue.startDaily(); 1`, `1`], sheet: [`window.__hue.sheet(); 1`, `1`], 'result-daily': [`window.__hue.result('daily'); 1`, `1`], 'result-practice': [`window.__hue.result('practice'); 1`, `1`] },
   // Faroles (lab): its cover under a chandelier that solves itself, a new way's card, the mixed one, the great one, the duel and both results
