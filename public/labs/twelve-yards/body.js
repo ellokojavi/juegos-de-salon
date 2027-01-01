@@ -137,25 +137,46 @@ function legTo(q, ankle, s) {
 }
 
 /* ---------------- Who kicks ---------------- */
-/** The run to the ball: how long it takes, s. Recorded from a person (moves.js), three of them; its first steps go a little faster, so that nobody waits. */
-export const RUN = 1.25;
-const KICKS = ['kick-a', 'kick-b', 'kick-c'], pressed = t => t - Math.max(0, -t - 0.55) ** 2 * 1.05;
+/** The run to the ball: how long it takes from standing, s. */
+export const RUN = 1.5;
+const KICKS = ['kick-a', 'kick-b', 'kick-c'];
 /**
- * Who kicks, `t` s from the blow (before it, negative; -RUN or less, waiting). `ball` where it is, `which` of the three kicks, `cue` (-1 to 1) how his run tells where it goes:
- * to the right, he comes in from further left, his hips open to it; `aim` (rad) where the kick goes, to his right positive; `act` what he does after it, { name, since, turn } (acting.js).
+ * Where in the recording he is `t` s from the blow. He leaves standing: the recording starts from still, as a weight does, and goes a third faster through the first steps, so that nobody waits;
+ * from half a second before the blow it is as the person did it.
  */
-export function kickerPose(t, { ball = [0, -11], which = 0, cue = 0, aim = 0, now = 0, act = null } = {}) {
-  const name = KICKS[which % 3], hit = ease(-0.2, 0.02, t), round = -0.3 * cue * (1 - hit) - aim * hit, yaw = Math.PI / 2 + round, at = { x: ball[0], y: ball[1], yaw };
-  let q = move(name, pressed(t), at);
-  const go = ease(-RUN, -RUN + 0.22, t);
-  if (go < 1) { const from = move(name, pressed(-RUN), at); q = blend(move('wait', now, { x: from.x, y: from.y, yaw: yaw + 0.05 }), q, go); }
-  const open = cue * ease(-0.6, -0.2, t) * (1 - ease(0, 0.25, t)); if (open) { q.turned = quat(by(rz(-0.24 * open), turn(q.turned))); q.x += 0.05 * open; }
-  return act ? felt(q, act, Math.PI / 2 + (act.turn || 0), now) : q;
+const PACE = (() => { const at = [0], N = 300, d = RUN / N; for (let i = 1; i <= N; i++) { const u = (i - 0.5) * d; at.push(at[i - 1] + d * smooth(u / 0.45) * mix(1.4, 1, smooth((u - RUN + 0.85) / 0.4))); } return { at, N, d, all: at[N] }; })();
+const recorded = t => { if (t >= 0) return t; const u = clamp((t + RUN) / PACE.d, 0, PACE.N - 0.001), i = Math.floor(u); return mix(PACE.at[i], PACE.at[i + 1], u - i) - PACE.all; };
+/**
+ * Who kicks, `t` s from the blow (before it, negative; -RUN or less, waiting). `ball` where it is, `which` of the three kicks, `ready` (0 to 1) how far he has gone from just standing to being about to go;
+ * `cue` (-1 to 1) how his run tells where it goes: to the right, he comes in from further left, his hips open to it; `aim` (rad) where the kick goes, to his right positive;
+ * `act` what he does after it, { name, since, turn } (acting.js).
+ */
+export function kickerPose(t, { ball = [0, -11], which = 0, ready = 0, cue = 0, aim = 0, now = 0, act = null } = {}) {
+  // (his way curves as he goes: whatever it tells, he was standing in the same place)
+  const name = KICKS[which % 3], hit = ease(-0.25, 0.05, t), round = -0.3 * cue * ease(-RUN + 0.25, -0.45, t) * (1 - hit) - aim * hit, at = { x: ball[0], y: ball[1], yaw: Math.PI / 2 + round };
+  let q = move(name, recorded(t), at);
+  const go = mix(0.45 * smooth(ready), 1, ease(-RUN, -RUN + 0.6, t));
+  if (go < 1) { const from = move(name, recorded(-RUN), at); q = blend(move('wait', now, { x: from.x, y: from.y, yaw: at.yaw + 0.05 }), q, go); }
+  const open = cue * ease(-0.7, -0.2, t) * (1 - ease(0, 0.3, t)); if (open) { q.turned = quat(by(rz(-0.24 * open), turn(q.turned))); q.x += 0.05 * open; }
+  return act ? felt(q, act, Math.PI / 2 + round) : q;
 }
-/** From what he was doing into what he feels: a move from where he is, turned the way `yaw` says. */
-export function felt(q, { name, since, after = 0.12, fade = 0.4 }, yaw) {
-  const k = smooth((since - after) / fade); if (k <= 0) return q;
-  return blend(q, move(name, since - after, { x: q.x, y: q.y, yaw }), k);
+/** From what he was doing into what he feels: he lets go of one as the other begins, slowly at first, and turns as he does it. `yaw`: the way he was facing. */
+export function felt(q, { name, since, turn: to = 0, after = 0.12, fade = 0.65 }, yaw) {
+  const s = since - after; if (s <= 0) return q;
+  return blend(freed(q), move(name, s - 0.3 * (1 - Math.exp(-s / 0.3)), { x: q.x, y: q.y, yaw: yaw + to * smooth(s / (0.6 + 0.35 * Math.abs(to))) }), smooth(s / fade));
+}
+/** The same pose with its arms turned instead of reaching: what it takes to go from a place held to a gesture. */
+export function freed(q) {
+  if (!q.armL?.to && !q.armR?.to) return q; const M = bonesOf(q), out = { ...q };
+  for (const [n, ua, fa] of [['armL', B.armL, B.foreL], ['armR', B.armR, B.foreR]]) if (q[n].to) out[n] = { q: quat(by(across(M[B.chest].r), M[ua].r)), e: Math.acos(clamp(dot(M[ua].r.slice(6), M[fa].r.slice(6)), -1, 1)) };
+  return out;
+}
+/**
+ * A body has weight: from one frame's pose to the next one's, it goes there in `lag` s and is not there at once. The gloves are where the ball meets them, and wait for nobody.
+ */
+export function weighed(was, q, dt, lag = 0.045) {
+  if (!was || dt <= 0) return q; const k = 1 - Math.exp(-dt / lag), body = { ...was, armL: {}, armR: {} }, next = { ...q, armL: {}, armR: {} };
+  return { ...blend(body, next, k), armL: q.armL, armR: q.armR, who: q.who };
 }
 /** Anyone in the middle of a move, at a place and facing a way: what a close picture shows. */
 export const actPose = (name, t, x, y, yaw) => move(name, t, { x, y, yaw });
@@ -165,13 +186,13 @@ const POLE = s => [-0.35, 0.55 * s, -0.8];
 const STEP = 0.24, WIDE = 0.33, SOLE = PEOPLE[0].joints.ankle[2];
 /** Where a foot is as he goes along his line: it stays where it is put and steps, one and then the other. */
 function footAt(x0, s) { const u = x0 / STEP + 100, n = Math.floor(u), k = clamp((u - n) * 2 - (s > 0 ? 0 : 1), 0, 1); return { x: (n - 100 + smooth(k)) * STEP + s * WIDE, up: 0.07 * Math.sin(Math.PI * k) }; }
-/** Who keeps goal, waiting: low, his feet planted, never quite still, the gloves open in front; `lean` (-1 to 1) his weight to a side (the world's x), `set` (0 to 1) the dip as the ball is about to be struck. */
-export function readyPose(now, { lean = 0, x0 = 0, set = 0, still = false } = {}) {
+/** Who keeps goal, waiting: low, his feet planted, never quite still, the gloves open in front; `lean` (-1 to 1) his weight to a side (the world's x), `set` (0 to 1) the dip as the ball is about to be struck, `easy` (0 to 1) how far from his guard he still is: upright, his arms down. */
+export function readyPose(now, { lean = 0, x0 = 0, set = 0, easy = 0, still = false } = {}) {
   const w = still ? () => 0 : (f, p = 0) => Math.sin(now * f + p), bob = Math.max(0, w(5.4)) ** 2 * (1 - set), sway = 0.045 * w(1.9) + 0.02 * w(3.1, 1);
-  const q = { x: x0 + 0.16 * lean + sway * (1 - 0.6 * Math.abs(lean)), y: KEEPER.y + 0.03, z: 0.74 + 0.05 * bob - 0.07 * set - 0.03 * Math.abs(lean), yaw: -Math.PI / 2 + 0.05 * w(1.3), lean: 0.42 + 0.06 * set, roll: 0.14 * lean + 0.3 * sway, waist: [0.14 + 0.03 * w(2.3), 0.06 * w(1.3, 2), 0.1 * lean], head: [-0.5, 0.05 * w(0.9), -0.12 * lean] };
+  const q = { x: x0 + 0.16 * lean + sway * (1 - 0.6 * Math.abs(lean)), y: KEEPER.y + 0.03, z: 0.74 + 0.05 * bob * (1 - easy) - 0.07 * set - 0.03 * Math.abs(lean) + 0.17 * easy, yaw: -Math.PI / 2 + 0.05 * w(1.3), lean: mix(0.42, 0.1, easy) + 0.06 * set, roll: 0.14 * lean + 0.3 * sway, waist: [0.14 + 0.03 * w(2.3), 0.06 * w(1.3, 2), 0.1 * lean], head: [mix(-0.5, -0.12, easy), 0.05 * w(0.9), -0.12 * lean] };
   // (his left is the world's +x: he faces the shooter)
   for (const s of [1, -1]) { const f = footAt(x0, s); q[s > 0 ? 'legL' : 'legR'] = legTo(q, [f.x, KEEPER.y + 0.02 * s, SOLE + f.up + 0.03 * bob], s); }
-  const glove = s => [q.x + s * (0.44 + 0.03 * w(2.7, s)) + 0.1 * lean, KEEPER.y - 0.4 + 0.03 * w(3.3, 2 * s), 1.0 + 0.05 * w(2.1, s) + 0.06 * bob - 0.05 * set + 0.1 * lean * s * -1];
+  const glove = s => [q.x + s * (0.44 - 0.1 * easy + 0.03 * w(2.7, s)) + 0.1 * lean, KEEPER.y - mix(0.4, 0.14, easy) + 0.03 * w(3.3, 2 * s), mix(1.0, 0.86, easy) + 0.05 * w(2.1, s) + 0.06 * bob - 0.05 * set + 0.1 * lean * s * -1];
   q.armL = { to: glove(1), pole: POLE(1) }; q.armR = { to: glove(-1), pole: POLE(-1) };
   return q;
 }
@@ -181,17 +202,18 @@ const FLESH = { shoulders: 0.1, hips: 0.135, neck: 0.1 };
  * The dive of `k` (flight.js): what the eye sees is where the ball meets him. He pushes off the foot on that side, flies with the other knee up, lands on his side and his arm, slides,
  * and gets up on a knee. `ball` [x, y, z]: what he looks at, and holds once it is his; `beaten`: he hangs his head instead.
  */
-export function divePose(k, now, { ball = null, beaten = false } = {}) {
+export function divePose(k, now, { ball = null, beaten = false, lean = 0, still = false } = {}) {
   const far = (k.goal?.x || 0) - k.x0, [ux, uz] = k.up, side = Math.sign(far) || 1, wide = clamp(Math.abs(far) / 1.5, 0, 1), p = smooth(k.p * 1.2), low = clamp((1 - (k.goal?.z || 1)) / 0.9, 0, 1), down = clamp(k.fall / 0.3, 0, 1);
-  const ready = readyPose(now, { x0: k.x0, set: 1 }), gone = smooth(k.since / 0.2), land = k.land || 0, air = clamp((k.since - 0.12) / 0.45, 0, 1), rest = smooth(land / 0.35), give = Math.exp(-land * 7) * Math.sin(land * 20) * (land > 0 ? 1 : 0), perp = [-uz, ux];
+  const ready = readyPose(now, { x0: k.x0, set: 1, lean, still }), gone = smooth(k.p * 1.7), load = smooth(k.since / 0.14) * (1 - smooth(k.p * 1.3)) * wide, land = k.land || 0, air = clamp((k.since - 0.12) / 0.45, 0, 1), rest = smooth(land / 0.35), give = Math.exp(-land * 7) * Math.sin(land * 20) * (land > 0 ? 1 : 0), perp = [-uz, ux];
   const q = {
-    x: mix(ready.x, k.hips[0], p), y: KEEPER.y + 0.03 * (1 - p), z: mix(ready.z, k.hips[1], p), yaw: -Math.PI / 2, lean: mix(ready.lean, 0.08, p), roll: mix(ready.roll, Math.atan2(ux, uz), p),
+    // (the body goes first: his weight over the near foot, his shoulders after it, and then the hands)
+    x: mix(ready.x, k.hips[0], p) + 0.14 * side * load, y: KEEPER.y + 0.03 * (1 - p), z: mix(ready.z, k.hips[1], p) - 0.07 * load, yaw: -Math.PI / 2, lean: mix(ready.lean, 0.08, p), roll: mix(ready.roll, Math.atan2(ux, uz), p) + 0.34 * side * load,
     waist: [mix(ready.waist[0], 0.04 + 0.16 * down * wide, p), -0.22 * side * wide * p * (1 - down * 0.6), (mix(0.2, 0.02, down) - 0.3 * rest) * side * wide * p], head: [-0.15, 0, 0],
   };
   if (wide > 0.3) q.z = mix(q.z, 0.17, rest);
   // The gloves: from where he had them, apart, to the ball; down with him, and his arms give as he lands
-  const g = k.held ? 0.1 : mix(0.15, 0.2, down), [hx, hz] = k.hands, reachY = KEEPER.y - 0.24;
-  const at = s => { const to = k.held && ball ? [ball[0] - perp[0] * 0.135 * s, ball[1] + 0.02, ball[2] - perp[1] * 0.135 * s] : [hx - perp[0] * g * s + 0.03 * give * s, reachY - 0.05 * down * s * side, hz - perp[1] * g * s].map((v, i) => mix((s > 0 ? ready.armL : ready.armR).to[i], v, gone)); to[2] = Math.max(to[2], 0.1); return to; };
+  const g = mix(0.15, 0.2, down), [hx, hz] = k.hands, reachY = KEEPER.y - 0.24;
+  const at = s => { let to = [hx - perp[0] * g * s + 0.03 * give * s, reachY - 0.05 * down * s * side, hz - perp[1] * g * s].map((v, i) => mix((s > 0 ? ready.armL : ready.armR).to[i], v, gone)); if (k.held && ball) { const round = smooth(k.hold / 0.12); to = [ball[0] - perp[0] * 0.135 * s, ball[1] + 0.02, ball[2] - perp[1] * 0.135 * s].map((v, i) => mix(to[i], v, round)); } to[2] = Math.max(to[2], 0.1); return to; };
   const pole = s => [mix(-0.35, 0.55, gone), mix(0.55, 0.5, gone) * s, mix(-0.8, s === side && down ? 0.3 : -0.6, gone)];
   q.armL = { to: at(1), pole: pole(1) }; q.armR = { to: at(-1), pole: pole(-1) };
   grounded(q, down);
@@ -201,7 +223,7 @@ export function divePose(k, now, { ball = null, beaten = false } = {}) {
     : { f: mix(mix(1.35, 0.75, air), 0.95, rest) + 0.35 * give, k: mix(mix(1.8, 1.15, air), 1.35, rest), o: mix(0.42, 0.12, Math.max(air * 0.6, rest)), a: 0.5 });
   const bent = { f: 0.3 + 0.95 * low, k: 0.55 + 1.5 * low, o: 0.2 + 0.25 * low };
   for (const s of [1, -1]) {
-    const n = s > 0 ? 'legL' : 'legR', foot = footAt(k.x0, s), ankle = [foot.x, KEEPER.y, SOLE], hip = Math.hypot(q.x - ankle[0], q.z - ankle[2]), off = s === side ? smooth((hip - 0.8) / 0.22) : smooth((p - 0.12) / 0.4);
+    const n = s > 0 ? 'legL' : 'legR', foot = footAt(k.x0, s), ankle = [foot.x, KEEPER.y, SOLE], hip = Math.hypot(q.x - ankle[0], q.z - ankle[2]), off = s === side ? smooth((hip - 0.7) / 0.5) : smooth((p - 0.06) / 0.65);
     const planted = legTo(q, [ankle[0], ankle[1], ankle[2] + (s === side ? 0.05 * p : 0.12 * p)], s);
     q[n] = limb(planted, limb({ ...bent, a: clamp(bent.f - bent.k, -0.5, 0.6) }, flight(s), wide, s), wide > 0.3 ? off : p, s);
   }
@@ -216,7 +238,7 @@ export function divePose(k, now, { ball = null, beaten = false } = {}) {
   if (ball && !k.held) look(q, ball, (beaten ? 1 - smooth(land / 0.5) : 1) * 0.9);
   if (beaten) q.head = [mix(q.head[0], 0.45, smooth(land / 0.5)), q.head[1] || 0, q.head[2] || 0];
   // And gets up: onto an elbow, onto a knee
-  const up = smooth((land - 0.4) / 0.7);
+  const up = smooth((land - 0.45) / 1.0);
   return up > 0 && wide > 0.3 ? onGrass(blend(q, kneeling(q.x, side, now, { ball: k.held ? ball : null, beaten }), up)) : q;
 }
 /** On one knee, a hand on the grass or the ball against him. */
@@ -243,14 +265,15 @@ function onGrass(q) {
   }
   for (const s of [1, -1]) {
     const n = s > 0 ? 'legL' : 'legR', i = s > 0 ? 0 : 1;
-    for (let turns = 0; turns < 8; turns++) { const j = joints(q), toe = j.toes[i][2], heel = j.heels[i][2], tip = 0.06 * clamp(Math.abs(toe - heel) / 0.1, 0, 1), deep = Math.max(0.085 - j.knees[i][2], 0.075 - j.ankles[i][2], tip - toe, tip - heel); if (deep < 0.004) break; q[n] = raised(q, q[n], s, clamp(deep * 1.3, 0.02, 0.25)); }
+    for (let turns = 0; turns < 12; turns++) { const j = joints(q), toe = j.toes[i][2], heel = j.heels[i][2], tip = 0.06 * clamp(Math.abs(toe - heel) / 0.1, 0, 1), deep = Math.max(0.085 - j.knees[i][2], 0.075 - j.ankles[i][2], tip - toe, tip - heel); if (deep < 0.004) break; q[n] = raised(q, q[n], s, Math.min(deep * 1.3, 0.25)); }
   }
   return q;
 }
-/** A leg turned up in the world by an angle, from the hip, whichever way he lies. */
+/** A leg taken up in the world by an angle, whichever way he lies: turned from the hip if it lies along the grass, and the more it stands on it, bent at the knee instead. */
 function raised(q, leg, s, a) {
-  const R = rootOf(q), L = limbOf({ f: 0, ...leg }, s), point = on(by(R, L), [0, 0, -1]), axis = unit(cross(point, [0, 0, 1])), h = Math.sin(a / 2), inside = on(across(R), axis);
-  return { ...leg, q: quat(by(turn([...inside.map(v => v * h), Math.cos(a / 2)]), L)), k: leg.k, a: leg.a ?? 0.3 };
+  const R = rootOf(q), L = limbOf({ f: 0, ...leg }, s), point = on(by(R, L), [0, 0, -1]), stands = smooth((Math.abs(point[2]) - 0.45) / 0.4), b = a * (1 - stands), bend = 0.6 * stands * Math.max(0, a) / (0.92 * Math.max(0.22, Math.sin(leg.k / 2)));
+  const axis = unit(cross(point, [0, 0, 1])), h = Math.sin(b / 2), inside = on(across(R), axis);
+  return { ...leg, q: quat(by(by(turn([...inside.map(v => v * h), Math.cos(b / 2)]), L), ry(-bend))), k: leg.k + 2 * bend, a: (leg.a ?? 0.3) - bend * 0.5 };
 }
 /** Turns his head to a place, as far as a neck goes. */
 function look(q, at, k) {

@@ -16,7 +16,7 @@ import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readBvh } from './bvh.mjs';
-import { by, on, across, add, sub, dot, times, cross, unit, quat, rz, clamp } from '../../public/labs/twelve-yards/turns.js';
+import { by, on, across, add, sub, dot, times, cross, unit, quat, turn, rz, clamp } from '../../public/labs/twelve-yards/turns.js';
 import { joints, soles } from '../../public/labs/twelve-yards/body.js';
 import { PEOPLE } from '../../public/labs/twelve-yards/players/body-data.js';
 
@@ -56,19 +56,31 @@ function retarget(q, i) {
   }
   return out;
 }
-const asPose = f => ({ x: 0, y: 0, z: 1, turned: quat(f.turned), waist: quat(f.waist), head: quat(f.head), armL: { q: quat(f.armL.m), e: f.armL.e }, armR: { q: quat(f.armR.m), e: f.armR.e }, legL: { q: quat(f.legL.m), k: f.legL.k, a: f.legL.a }, legR: { q: quat(f.legR.m), k: f.legR.k, a: f.legR.a } });
+/** A few pictures round one, weighed by how near they are (`wide`, in pictures of the 120 a second): what a marker trembled or jumped is not the person's doing. */
+function calm(q, i, wide) {
+  const sum = {}; let all = 0, first = null;
+  for (let d = -Math.ceil(wide * 2); d <= Math.ceil(wide * 2); d++) {
+    const n = clamp(i + d, 1, q.frames.length - 1), w = Math.exp(-d * d / (2 * wide * wide)), f = retarget(q, n), one = { hips: q.frames[n].p[0], sole: [q.sole(n)], turned: quat(f.turned), waist: quat(f.waist), head: quat(f.head), aL: quat(f.armL.m), aR: quat(f.armR.m), lL: quat(f.legL.m), lR: quat(f.legR.m), bends: [f.armL.e, f.armR.e, f.legL.k, f.legR.k, f.legL.a, f.legR.a] };
+    first ||= one; all += w;
+    for (const k in one) { const s = one[k].length === 4 && one[k].reduce((a, v, j) => a + v * first[k][j], 0) < 0 ? -1 : 1; sum[k] = one[k].map((v, j) => (sum[k]?.[j] || 0) + v * w * s); }
+  }
+  for (const k in sum) { const l = sum[k].length === 4 ? Math.hypot(...sum[k]) : all; sum[k] = sum[k].map(v => v / l); }
+  return sum;
+}
+const asPose = (f, back) => ({ x: 0, y: 0, z: 1, turned: quat(by(back, turn(f.turned))), waist: f.waist, head: f.head, armL: { q: f.aL, e: f.bends[0] }, armR: { q: f.aR, e: f.bends[1] }, legL: { q: f.lL, k: f.bends[2], a: f.bends[4] }, legR: { q: f.lR, k: f.bends[3], a: f.bends[5] } });
 
 const MOVES = {}, numbers = []; let at = 0;
 for (const [name, rec, from, to, hz, more] of WANTED) {
   const q = readBvh(file(rec)), J = n => q.names.indexOf(n), zero = more.zero ?? from, step = 120 / hz, first = zero - Math.floor((zero - from) / step) * step, frames = [];
   const theirs = Math.hypot(...sub(q.frames[0].p[J('LeftUpLeg')], q.frames[0].p[J('LeftLeg')])) + Math.hypot(...sub(q.frames[0].p[J('LeftLeg')], q.frames[0].p[J('LeftFoot')])), scale = (PEOPLE[0].lengths.thigh + PEOPLE[0].lengths.shin) / theirs;
   const sole = i => Math.min(...['LeftToeBase', 'RightToeBase'].map(n => q.frames[i].p[J(n)][2] - q.frames[0].p[J(n)][2]), ...['LeftFoot', 'RightFoot'].map(n => q.frames[i].p[J(n)][2] - q.frames[0].p[J(n)][2]));
-  const all = []; for (let i = first; i <= to; i += step) all.push(Math.round(i)); const low = [...all].map(sole).sort((a, b) => a - b), floor = low[Math.floor(low.length * 0.3)];
+  q.sole = sole; const all = []; for (let i = first; i <= to; i += step) all.push(Math.round(i)); const low = [...all].map(sole).sort((a, b) => a - b), floor = low[Math.floor(low.length * 0.3)];
   // Facing x: where the boot goes at the blow, which way the person looks as they go along, or at first
   const ahead = more.kick ? sub(q.frames[zero + 3].p[J('RightToeBase')], q.frames[zero - 3].p[J('RightToeBase')]) : more.goes ? [0, 1, 2].map(n => q.frames.slice(first, first + 140).reduce((a, f) => a + f.r[0][n], 0)) : on(q.frames[first].r[0], [1, 0, 0]), back = rz(-Math.atan2(ahead[1], ahead[0])), start = q.frames[zero].p[0];
   for (const i of all) {
-    const f = retarget(q, i), pose = asPose({ ...f, turned: by(back, f.turned) }), d = on(back, sub(q.frames[i].p[0], start)); pose.x = d[0] * scale; pose.y = d[1] * scale;
-    const air = Math.max(0, sole(i) - floor - 0.015) * scale; pose.z = 1 - soles(pose) + air; frames.push(pose);
+    // (the blow itself is as it was: it lasts a hundredth of a second)
+    const f = calm(q, i, more.kick ? clamp(Math.abs(i - zero) / 9, 0.8, 7) : 5), pose = asPose(f, back), d = on(back, sub(f.hips, start)); pose.x = d[0] * scale; pose.y = d[1] * scale;
+    const air = Math.max(0, f.sole[0] - floor - 0.015) * scale; pose.z = 1 - soles(pose) + air; frames.push(pose);
   }
   // In a kick, x = y = 0 is the middle of the ball: the boot's instep behind it
   if (more.kick) { const f = frames[Math.round((zero - first) / step)], b = joints(f).insteps[1]; console.log(name, 'instep', b.map(v => v.toFixed(2)).join(), 'run', frames.filter((_, i) => i % 6 === 0).map(f => `${f.x.toFixed(2)},${f.y.toFixed(2)},${f.z.toFixed(2)}`).join(' ')); for (const g of frames) { g.x -= b[0] + 0.1; g.y -= b[1]; } }

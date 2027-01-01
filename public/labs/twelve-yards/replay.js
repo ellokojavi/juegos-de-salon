@@ -19,7 +19,7 @@ export function frameAt(tape, t) {
   const a = tape[i - 1], b = tape[i], k = (t - a.t) / (b.t - a.t || 1), g = a.guard, h = b.guard;
   // (a dive begins between two pictures: then, the second)
   if (!!g.goal !== !!h.goal) return b;
-  return { t, play: { ...b.play, p: lerp(a.play.p, b.play.p, k), v: a.play.v, t: mix(a.play.t, b.play.t, k) }, guard: { ...h, ...Object.fromEntries(['x0', 'since', 'p', 'fall', 'land'].map(n => [n, mix(g[n] || 0, h[n] || 0, k)])), ...Object.fromEntries(['hands', 'hips', 'up', 'leg'].map(n => [n, lerp(g[n], h[n], k)])) } };
+  return { t, lean: mix(a.lean || 0, b.lean || 0, k), play: { ...b.play, p: lerp(a.play.p, b.play.p, k), v: a.play.v, t: mix(a.play.t, b.play.t, k) }, guard: { ...h, ...Object.fromEntries(['x0', 'since', 'p', 'fall', 'land'].map(n => [n, mix(g[n] || 0, h[n] || 0, k)])), ...Object.fromEntries(['hands', 'hips', 'up', 'leg'].map(n => [n, lerp(g[n], h[n], k)])) } };
 }
 
 /** Where a place falls in a camera's picture: -1 to 1 each way, up positive, and how far it is. */

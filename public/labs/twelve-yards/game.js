@@ -25,7 +25,7 @@ import { GAME_ID, LOCALES, KITS, CROWD } from './rules.js';
 import * as E from './engine.js';
 import * as F from './flight.js';
 import { aimOf, markOf, powerOf, shotOf, diveOf, offBeat, struck, otherSide, shuffleOf, BEAT, POWER, TAP } from './gesture.js';
-import { kickerPose, readyPose, divePose, actPose, felt, RUN } from './body.js';
+import { kickerPose, readyPose, divePose, actPose, felt, weighed, blend, RUN } from './body.js';
 import { actOf, showOf } from './acting.js';
 import { replayOf, frameAt, closeOn } from './replay.js';
 import { createScene } from './scene.js';
@@ -260,7 +260,9 @@ function swipe(p) {
 function advance(dt) {
   K.now += dt;
   if (!K.verdict && !K.demo) spent += dt;
-  if (K.stop > 0) { K.stop -= dt; return; }
+  if (K.still) return; // (a test's hand on the clock)
+  // At the blow time all but stands still, and does not quite
+  if (K.stop > 0) { K.stop -= dt; dt *= 0.4; }
   const keep = K.role === 'keep', before = K.t;
   if (K.phase === 'wait') {
     K.wait -= dt;
@@ -268,13 +270,16 @@ function advance(dt) {
   } else if (K.phase === 'draw') K.held += dt;
   else if (K.phase === 'go') {
     // (the first time, the run is slower: the beat is being learnt)
-    K.t += dt * (K.t < 0 ? (!keep && !memory().beat ? 0.72 : 1) : pace());
+    K.t += dt * (K.t < 0 && !keep ? (memory().beat ? 1 : 0.72) : pace());
     if (before < 0 && K.t >= 0) { K.t = 0; strike(); return; }
     if (K.cpu && K.struck && !K.guard.goal) { const c = K.cpu; if (K.t >= (c.guess ? c.late : K.goAt)) F.dive(K.guard, c.guess ? E.guessOf(c) : E.readOf(c, K.shot)); }
   } else if (K.phase === 'gone') K.t += dt * 0.5;
   // Steps of the run, and the heart before it
   if (!K.demo) { if (K.phase === 'go' && K.t < -0.1 && Math.floor(K.t / 0.27) !== Math.floor(before / 0.27)) sound.play('step', 0.5); if ((K.phase === 'draw' || (K.phase === 'wait' && keep)) && (K.calm -= dt) <= 0) { K.calm = 0.9 - 0.25 * K.heat; sound.play('heart', 0.5 + 0.5 * K.heat); } }
   const ds = K.t - before, q = K.play;
+  // How far he is from just standing (he who kicks gathers himself as he is about to go) and where the goalkeeper's weight is: both go there, never are there
+  const near = K.phase !== 'wait' || ((keep || K.demo) && K.wait < 0.7) ? 1 : 0, leans = K.struck || K.demo ? 0 : K.cpu ? K.cpu.shows * F.smooth((K.t - BEAT.opens) / 0.4) : keep && K.from && K.to ? shuffleOf(K.from, K.to, scene.size().W) * 0.7 : 0;
+  K.ready = (K.ready || 0) + (near - (K.ready || 0)) * (1 - Math.exp(-dt * 4)); K.leaning = (K.leaning || 0) + (leans - (K.leaning || 0)) * (1 - Math.exp(-dt * 9)); K.lean = (K.lean || 0) + (K.leaning - (K.lean || 0)) * (1 - Math.exp(-dt * 12));
   if (!K.struck) {
     // Before the kick: the player's goalkeeper goes along his line with the finger; the phone's shows where he leans
     if (keep && !K.demo && K.from && K.to) F.shuffle(K.guard, (K.x1 || 0) + F.SHUFFLE.most * shuffleOf(K.from, K.to, scene.size().W), dt);
@@ -283,6 +288,7 @@ function advance(dt) {
   if (keep && K.want && !K.verdict) F.steer(K.guard, K.want, Math.max(0, ds));
   const was = K.guard.fall;
   if (K.struck) { F.step(q, ds); for (const e of q.events.splice(0)) heard(e); }
+  stand(dt);
   if (!K.demo && K.phase === 'go' && K.t > -0.7 && K.t < 3) K.tape.push(shotOfNow());
   if (was < 0.28 && K.guard.fall >= 0.28 && K.guard.hips[1] < 0.5) { if (!K.demo) sound.play('land'); scene.kickUp([K.guard.hips[0], F.KEEPER.y - 0.3], 14, 0.6); }
   if (K.struck && q.verdict && !K.verdict) { if (K.demo) { K.verdict = q.verdict; K.hype = 1; const r = E.dice(77, demoed), goal = E.isGoal(K.verdict); K.acts = { kicker: actOf(goal, r, { last: did.kicker }), guard: actOf(!goal, r, { last: did.guard }) }; did = { ...did, kicker: K.acts.kicker.name, guard: K.acts.guard.name }; } else if (!K.blind) verdict(); }
@@ -291,9 +297,11 @@ function advance(dt) {
   if (K.blind && K.struck && K.phase === 'go' && K.t > 0.16) handOver();
 }
 /** How fast time runs now: slower for who keeps goal, and more so until they have dived once. */
-const pace = () => (K.verdict ? 1 : K.demo ? 0.8 : SLOW[K.role] * (K.role === 'keep' && !memory().saved ? 0.72 : 1));
+const slow = () => (K.demo ? 0.8 : SLOW[K.role] * (K.role === 'keep' && !memory().saved ? 0.72 : 1));
+/** It slows little by little round the blow (after it for who kicks: his tap is measured in whole seconds), and comes back little by little once it has ended. */
+const pace = () => (K.verdict ? F.mix(slow(), 1, F.smooth(K.since / 0.5)) : F.mix(1, slow(), F.smooth(K.role === 'keep' ? (K.t + 0.25) / 0.3 : K.t / 0.12)));
 /** Everything as it is now, kept for the replay. */
-const shotOfNow = () => { const { play: q, guard: k } = K; return { t: K.t, play: { ...q, p: [...q.p], v: [...q.v], events: [], k: null }, guard: { ...k, hands: [...k.hands], hips: [...k.hips], up: [...k.up], leg: [...k.leg] } }; };
+const shotOfNow = () => { const { play: q, guard: k } = K; return { t: K.t, play: { ...q, p: [...q.p], v: [...q.v], events: [], k: null }, lean: K.lean || 0, body: K.body?.guard, guard: { ...k, hands: [...k.hands], hips: [...k.hips], up: [...k.up], leg: [...k.leg] } }; };
 /** What is being shown after the kick: as it is, the moment again, or one of them from near. True once there is no more. */
 const part = () => K.show?.[K.part] || null;
 function showOn(dt) {
@@ -336,23 +344,31 @@ function heard(e) {
   else if (e === 'post') { sound.play('post', 0.6 + v, side); vibrate([25, 20, 25]); stop(STOP.post); } else if (e === 'net') sound.play('net', 0.7 + (K.play.netted?.v || 10) / 30, side); else if (e === 'bounce') sound.play('bounce', v, side);
 }
 
+/** How the two of them stand at an instant: of the kick as it is (K, K.guard), or of what the tape has. */
+function stands({ t, guard: g, lean, ball, acts, ready = 1, easy = 0 }) {
+  const s = K.shot, set = K.phase === 'go' ? F.smooth((t + 0.35) / 0.33) : 0, goal = E.isGoal(K.verdict);
+  let guard = g.goal ? divePose(g, K.now, { ball, beaten: !!acts && goal, lean, still: QUIET }) : readyPose(K.now, { still: QUIET, x0: g.x0, lean, set, easy });
+  if (acts && !g.goal) guard = felt(guard, { ...acts.guard, since: K.since }, -Math.PI / 2);
+  return { guard, kicker: kickerPose(t, { which: K.which, ready, now: K.now, cue: K.role === 'keep' ? s?.cue || 0 : 0, aim: s ? Math.atan2(s.x, F.GOAL.spot) : 0, act: acts ? { ...acts.kicker, since: K.since } : null }) };
+}
+/** Each step of the clock, the two of them go on from how they were. */
+function stand(dt) {
+  const now = stands({ t: K.t, guard: K.guard, lean: K.lean || 0, ball: K.play.p, acts: K.acts, ready: K.ready || 0, easy: K.phase === 'go' || K.struck ? 1 - F.smooth((K.t + RUN) / 0.8) : 1 });
+  K.body = { kicker: now.kicker, guard: weighed(K.body?.guard, now.guard, dt) };
+}
 /** What the scene draws of the kick now: the kick itself, or what is shown once it has ended. */
 function picture() {
-  const now = part(), old = now?.kind === 'again' ? frameAt(K.tape, K.again.when(K.clock)) : null, near = now?.kind === 'close' ? now.who : null, g = old ? old.guard : K.guard, play = old ? { ...old.play, k: old.guard } : K.play, t = old ? old.t : K.t;
-  const s = K.shot, leans = old || K.demo || K.struck ? 0 : K.cpu ? K.cpu.shows * F.smooth((K.t - BEAT.opens) / 0.4) : K.from && K.to && K.role === 'keep' ? shuffleOf(K.from, K.to, scene.size().W) * 0.7 : 0, acts = K.acts && !old ? K.acts : null, goal = E.isGoal(K.verdict);
-  const set = K.phase === 'go' ? F.smooth((t + 0.3) / 0.25) : 0, goes = !!g.goal;
-  const poses = {
-    kicker: kickerPose(t, { which: K.which, now: K.now, cue: K.role === 'keep' ? s?.cue || 0 : 0, aim: s ? Math.atan2(s.x, F.GOAL.spot) : 0, act: acts ? { ...acts.kicker, since: K.since } : null }),
-    guard: goes ? divePose(g, K.now, { ball: play.p, beaten: !!acts && goal }) : readyPose(K.now, { still: QUIET, x0: g.x0, lean: leans, set }),
-  };
-  if (acts && !goes) poses.guard = felt(poses.guard, { ...acts.guard, since: K.since }, -Math.PI / 2);
+  if (!K.body) stand(0);
+  const now = part(), old = now?.kind === 'again' ? frameAt(K.tape, K.again.when(K.clock)) : null, near = now?.kind === 'close' ? now.who : null, g = old ? old.guard : K.guard, play = old ? { ...old.play, k: old.guard } : K.play, goal = E.isGoal(K.verdict);
+  const poses = old ? stands({ t: old.t, guard: g, lean: old.lean, ball: play.p }) : { ...K.body };
   let camera = null;
   if (old) camera = K.again.camera(old.t);
   else if (near) {
     // From near: he is already at it, a few steps from where it happened, with the stand behind him
-    const keeps = near === 'guard', a = acts[near], yaw = keeps ? -Math.PI / 2 + 0.25 * K.side : (K.side > 0 ? -Math.PI / 2 : Math.PI / 2) + 0.35 * K.side, at = keeps ? [g.hips[0] * 0.5, -0.9] : [0.5 * K.side, -9.4];
+    const keeps = near === 'guard', a = K.acts[near], yaw = keeps ? -Math.PI / 2 + 0.25 * K.side : (K.side > 0 ? -Math.PI / 2 : Math.PI / 2) + 0.35 * K.side, at = keeps ? [g.hips[0] * 0.5, -0.9] : [0.5 * K.side, -9.4];
     poses[near] = actPose(a.name, a.at + K.clock, at[0], at[1], yaw); camera = closeOn([poses[near].x, poses[near].y], yaw, K.side, K.clock / now.lasts);
   }
+  if (old && K.tape.some(f => f.body)) { const i = K.tape.findIndex(f => f.t >= old.t), b = K.tape[i < 0 ? K.tape.length - 1 : i], a = K.tape[Math.max(0, i - 1)]; poses.guard = a.body && b.body && a !== b ? blend(a.body, b.body, (old.t - a.t) / (b.t - a.t || 1)) : b.body; }
   const mood = who => (K.verdict && !old ? ((who === 'kicker') === goal ? 1 : -1) : 0);
   return {
     view: old ? 'again' : near ? 'close' : K.role === 'keep' && !K.demo ? 'keeper' : K.demo ? 'cover' : 'shooter', camera, shot: K.part, running: K.phase === 'go', play, now: K.now, hype: K.hype, away: K.away ?? K.hype, cheer: K.verdict && goal ? 1 : 0, kits: K.kits, crowd: CROWD,

@@ -6,7 +6,7 @@
  *   lasts(name)                    from when to when it goes, s
  */
 import { MOVES, DATA } from './players/moves-data.js';
-import { clamp, mix, rz, by, quat, turn, between } from './turns.js';
+import { clamp, rz, by, quat, turn } from './turns.js';
 
 /** Numbers a frame: the place of the hips, seven turns (whole body, waist, head, arms, thighs), and each elbow, knee and ankle. */
 export const WIDE = 37;
@@ -19,8 +19,11 @@ export function move(name, t, { x = 0, y = 0, yaw = 0 } = {}) {
   // (one that goes on for ever goes there and back)
   if (m.swings) { const n = m.many - 1; f = ((f % (2 * n)) + 2 * n) % (2 * n); if (f > n) f = 2 * n - f; }
   f = clamp(f, 0, m.many - 1);
-  const i = Math.min(m.many - 2, Math.floor(f)), k = f - i, A = (m.at + i) * WIDE, B = A + WIDE;
-  const num = (o, unit) => mix(raw[A + o], raw[B + o], k) * unit, q = o => between([0, 1, 2, 3].map(n => raw[A + o + n] * TURN), [0, 1, 2, 3].map(n => raw[B + o + n] * TURN), k);
+  // Between two pictures he goes along a curve through the four around (a straight line from each to the next would be a jolt at every one)
+  const i = Math.min(m.many - 2, Math.floor(f)), k = f - i, row = n => (m.at + clamp(n, 0, m.many - 1)) * WIDE, R = [row(i - 1), row(i), row(i + 1), row(i + 2)];
+  const W = [(-k + 2 * k * k - k ** 3) / 2, (2 - 5 * k * k + 3 * k ** 3) / 2, (k + 4 * k * k - 3 * k ** 3) / 2, (k ** 3 - k * k) / 2];
+  const num = (o, unit) => (raw[R[0] + o] * W[0] + raw[R[1] + o] * W[1] + raw[R[2] + o] * W[2] + raw[R[3] + o] * W[3]) * unit;
+  const q = o => { const v = [0, 0, 0, 0]; for (let r = 0; r < 4; r++) { let s = 0; for (let n = 0; n < 4; n++) s += raw[R[r] + o + n] * TURN * raw[R[1] + o + n] * TURN; for (let n = 0; n < 4; n++) v[n] += raw[R[r] + o + n] * (s < 0 ? -W[r] : W[r]); } const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
   const px = num(0, MM), py = num(1, MM), c = Math.cos(yaw), s = Math.sin(yaw);
   return {
     x: x + px * c - py * s, y: y + px * s + py * c, z: num(2, MM), turned: quat(by(rz(yaw), turn(q(3)))), waist: q(7), head: q(11),

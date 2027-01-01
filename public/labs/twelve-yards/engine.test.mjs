@@ -6,7 +6,7 @@ import * as F from './flight.js';
 import { aimOf, markOf, swayOf, powerOf, shotOf, diveOf, offBeat, struck, otherSide, shuffleOf, AIM, POWER, BEAT } from './gesture.js';
 import { readFileSync } from 'node:fs';
 import { PART, PEOPLE } from './players/body-data.js';
-import { skeleton, kickerPose, readyPose, divePose, joints, BONES, RUN } from './body.js';
+import { skeleton, kickerPose, readyPose, divePose, weighed, joints, BONES, RUN } from './body.js';
 import { move, lasts } from './moves.js';
 import { MOVES } from './players/moves-data.js';
 import { actOf, showOf } from './acting.js';
@@ -73,6 +73,16 @@ for (const which of [0, 1, 2]) for (const aim of [-0.28, 0, 0.28]) {
 }
 for (const to of [{ x: 2.9, z: 0.2 }, { x: -2.5, z: 2.1 }, { x: 0.2, z: 2.4 }, { x: 0.3, z: 0.2 }]) { const k = F.keeper(); F.dive(k, to); for (let i = 0; i < 60; i++) { F.stepKeeper(k, 1 / 60); whole(divePose(k, 1)); } }
 whole(readyPose(0, { lean: 1 }));
+// Nobody goes from still to moving at once (the owner, 2027-01-01: «no transicionan naturalmente desde estar parados a moverse»; the phone's kicker went 87 cm in a frame as he set off): from waiting to what he feels afterwards, whatever
+// his run tells, the trunk never changes its speed faster than a body can; and so the goalkeeper, from standing easy to his guard, along his line and into the dive
+{
+  const trunk = q => { const j = joints(q); return [...j.hips[0].map((v, i) => (v + j.hips[1][i]) / 2), ...j.neck]; }, dt = 1 / 60;
+  const hard = (poses, what, most) => { const P = poses.map(trunk); for (let i = 1; i < P.length - 1; i++) for (const o of [0, 3]) { const a = Math.hypot(...[0, 1, 2].map(n => P[i - 1][o + n] - 2 * P[i][o + n] + P[i + 1][o + n])) / dt / dt; assert.ok(a < most, `${what}, picture ${i}: ${o ? 'chest' : 'hips'} ${Math.round(a)} m/s²`); } };
+  for (const which of [0, 1, 2]) for (const cue of [-1, 0, 1]) for (const name of ['roar', 'skip', 'face']) {
+    const poses = []; let ready = 0; for (let t = -RUN - 1; t < 2.2; t += dt) { ready += ((t > -RUN - 0.5 ? 1 : 0) - ready) * (1 - Math.exp(-dt * 4)); poses.push(kickerPose(t, { which, cue, aim: cue * 0.22, ready, now: 3 + t, act: t > 0.5 ? { name, turn: 0.7, since: t - 0.5 } : null })); } hard(poses, `kick ${which}, cue ${cue}, ${name}`, 110);
+  }
+  for (const x of [-2.8, 0.8, 2.4]) { const k = F.keeper({ speed: 9.4 }), poses = []; let was = null; for (let t = -1.5; t < 2; t += dt) { if (t < 0) F.shuffle(k, 0.6, dt); else { k.eta = 0.55 - t; if (t > 0.1) F.dive(k, { x, z: 0.8 }); F.stepKeeper(k, dt); } const q = k.goal ? divePose(k, 3 + t) : readyPose(3 + t, { x0: k.x0, set: F.smooth((t + 0.35) / 0.33), easy: 1 - F.smooth((t + 1.5) / 0.8) }); was = weighed(was, q, dt); poses.push(was); } hard(poses, `a dive to ${x}`, 260); }
+}
 // Nobody sinks: in every dive, from the push to the knee he gets up on, and in every recorded move, no part of the body drawn is under the grass (the owner, 2027-01-01: «parece que se hundiera»; it was 72 cm)
 {
   const f = readFileSync(new URL('./players/body.bin', import.meta.url)), n = f.readUInt32LE(4), S = f.readUInt32LE(12), P = []; for (let i = 0; i < n; i += 9) { const o = 16 + i * S; P.push([[0, 2, 4].map(k => f.readInt16LE(o + k) / 16000), [0, 1, 2, 3].map(k => f[o + 28 + k] * 16), [0, 1, 2, 3].map(k => f[o + 32 + k] / 255)]); }
@@ -113,7 +123,7 @@ whole(readyPose(0, { lean: 1 }));
 // Waiting in goal, he goes along his line with the finger, and no further; he dives from there, and no further than he can stretch
 {
   assert.ok(shuffleOf({ x: 100, y: 0 }, { x: 400, y: 0 }, 390) === -1 && Math.abs(shuffleOf({ x: 100, y: 0 }, { x: 100, y: 50 }, 390)) === 0);
-  const k = F.keeper(); for (let i = 0; i < 120; i++) F.shuffle(k, 5, 1 / 60); assert.ok(Math.abs(k.x0 - F.SHUFFLE.most) < 1e-9); whole(readyPose(0, { lean: 1, x0: k.x0 }));
+  const k = F.keeper(); for (let i = 0; i < 120; i++) F.shuffle(k, 5, 1 / 60); assert.ok(Math.abs(k.x0 - F.SHUFFLE.most) < 0.02, `${k.x0}`); whole(readyPose(0, { lean: 1, x0: k.x0 }));
   F.dive(k, { x: -3, z: 0.4 }); const was = k.x0; F.shuffle(k, -1, 1); assert.equal(k.x0, was, 'once he has dived the line is over'); assert.ok(k.goal.x >= k.x0 - F.KEEPER.reach - 1e-9, 'the side left open is further');
 }
 // What the kicker and the goalkeeper show is true more often than not, and not always; the shot goes more often to the side left open

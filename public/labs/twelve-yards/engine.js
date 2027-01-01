@@ -76,7 +76,7 @@ export function readOf(c, shot) {
   return { x: s.x + c.miss[0], z: s.z + c.miss[1] };
 }
 /** When he who reads the ball goes, s after the kick: not before he has seen it, nor so early that he is down again when a slow one comes. */
-export const goAt = (c, shot, k) => Math.max(c.react, GOAL.spot / shot.v - timeTo(k, readOf(c, shot)) - 0.1);
+export const goAt = (c, shot, k) => Math.max(c.react, GOAL.spot / shot.v - timeTo(k, readOf(c, shot)) - 0.26);
 
 /**
  * The phone's kick: harder and nearer the posts as it goes on. It looks at where the goalkeeper stands (`x0`, m from the middle) and mostly goes for the bigger side: leaving it a gap is asking for the ball there.

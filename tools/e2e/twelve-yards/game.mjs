@@ -36,7 +36,7 @@ ok(!await ev(`${G}.kick().shot`) && /barra/.test(await ev("document.getElementBy
 await waits(); const said = await aimAt(2.3, 1.8); await until(`${G}.kick().shot`);
 ok(/anillo/.test(await ev("document.getElementById('hint').textContent")) && !await ev(`${G}.kick().struck`), 'letting go sends him on his run, and the hint says when to tap');
 // (the kick is taken to an instant of the run and held there, as the blow holds it, while the finger and the camera do their part: with no graphics card a frame can last longer than the whole beat)
-const hold = t => ev(`(() => { const G = ${G}; G.run(2, k => k.t >= ${t}); G.kick().stop = 1e6; return G.kick().t; })()`), loose = () => ev(`${G}.kick().stop = 0; 1`), tap = async () => { await touch('touchStart', 195, 500); await touch('touchEnd'); };
+const hold = t => ev(`(() => { const G = ${G}; G.run(2, k => k.t >= ${t}); G.kick().still = true; return G.kick().t; })()`), loose = () => ev(`${G}.kick().still = false; 1`), tap = async () => { await touch('touchStart', 195, 500); await touch('touchEnd'); };
 await hold(-0.25); await b.shot('ring'); await loose(); await hold(-0.07); await tap(); await until(`${G}.kick().hit !== null`, 10000); await loose();
 ok(await until(`${G}.kick().struck`) && await ev(`${G}.kick().hit !== null && ${G}.kick().beat.grade === 'perfect'`), `the tap is the strike (${await ev(`${G}.kick().beat.grade + ' at ' + ${G}.kick().hit`)})`);
 const off = await ev(`${G}.kick().beat.k`), shot = await J(`${G}.kick().shot`);

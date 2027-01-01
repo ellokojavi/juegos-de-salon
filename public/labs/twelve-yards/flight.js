@@ -22,7 +22,8 @@ export const BOW = 1.05;
 /** A goal counts as a great one this near a top corner. */
 export const GREAT = Object.freeze({ x: 2.35, z: 1.6 });
 
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export const mix = (a, b, k) => a + (b - a) * k;
 export const smooth = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 
 /* ---------------- The goalkeeper ---------------- */
@@ -32,17 +33,22 @@ export const KEEPER = Object.freeze({ y: -0.35, load: 0.05, speed: 8.2, reach: 2
 const THICK = Object.freeze({ gloves: 0.17, arms: 0.08, trunk: 0.2, legs: 0.11 });
 
 export function keeper({ speed = KEEPER.speed, load = KEEPER.load, help = 0 } = {}) {
-  return { speed, load, help, x0: 0, eta: null, long: 0, goal: null, first: null, since: 0, p: 0, fall: 0, hands: [...KEEPER.stance], hips: [0, KEEPER.hips], up: [0, 1], leg: [0, -1], held: false, land: 0 };
+  return { speed, load, help, x0: 0, eta: null, long: 0, goal: null, first: null, since: 0, p: 0, fall: 0, hands: [...KEEPER.stance], hips: [0, KEEPER.hips], up: [0, 1], leg: [0, -1], held: false, hold: 0, land: 0 };
 }
 /** Where the gloves can get to from where he stands (`x0`): nobody covers the very corner standing in the middle. */
 export function reachable({ x, z }, x0 = 0) {
   const X = clamp(clamp(x, x0 - KEEPER.reach, x0 + KEEPER.reach), -GOAL.half - 0.1, GOAL.half + 0.1), most = mix(KEEPER.top, 2.2, smooth((Math.abs(X - x0) - 1) / 2));
   return { x: X, z: clamp(z, 0.14, most) };
 }
-/** How far to a side he may wait for the kick, m, and how fast he shuffles there, m/s. */
-export const SHUFFLE = Object.freeze({ most: 0.75, speed: 1.9 });
+/** How far to a side he may wait for the kick, m, how fast he shuffles there, m/s, and how soon he gets to that, m/s². */
+export const SHUFFLE = Object.freeze({ most: 0.75, speed: 1.9, gain: 14 });
 /** Before he goes for the ball he may move along his line, toward `x`. */
-export function shuffle(k, x, dt) { if (k.goal) return; const d = clamp(x, -SHUFFLE.most, SHUFFLE.most) - k.x0, s = clamp(d, -SHUFFLE.speed * dt, SHUFFLE.speed * dt); k.x0 += s; k.hands[0] += s; k.hips[0] += s; }
+export function shuffle(k, x, dt) {
+  if (k.goal) return;
+  // (he gathers pace and loses it: nobody is at once at a run)
+  const want = clamp((clamp(x, -SHUFFLE.most, SHUFFLE.most) - k.x0) * 9, -SHUFFLE.speed, SHUFFLE.speed), more = SHUFFLE.gain * dt; k.pace = (k.pace || 0) + clamp(want - (k.pace || 0), -more, more);
+  const s = k.pace * dt; k.x0 += s; k.hands[0] += s; k.hips[0] += s;
+}
 /** He goes for a place: once in a play. He times it: with the ball still far (`eta`, s until it gets to him) he stretches to meet it, instead of lying there waiting. */
 export function dive(k, to) {
   if (k.goal) return false;
@@ -63,7 +69,7 @@ export const timeTo = (k, { x, z }) => k.load + 0.08 + Math.hypot(x - k.x0, z - 
 
 export function stepKeeper(k, dt) {
   if (!k.goal) return k;
-  k.since += dt;
+  k.since += dt; if (k.held) k.hold += dt;
   const g = k.goal, far = g.x - k.x0, side = Math.sign(far) || 1, D = Math.hypot(far, g.z - KEEPER.stance[1]);
   const long = Math.max(0.08 + D / k.speed, k.long), u = clamp((k.since - k.load) / long, 0, 1);
   // (a push, then steady, and a little slower at full stretch)
@@ -77,8 +83,10 @@ export function stepKeeper(k, dt) {
   const drop = 0.5 * G * k.fall * k.fall;
   // (since his hips met the grass: a low dive is there at once)
   k.land = Math.max(0, k.fall - Math.sqrt(2 * Math.max(0, hz - 0.3) / G));
-  k.hands = [mix(k.x0, g.x, k.p) + side * Math.min(0.35, k.fall * 1.1) * wide, Math.max(0.13, mix(KEEPER.stance[1], g.z, k.p) - drop)];
-  k.hips = [mix(k.x0, hx, smooth(k.p * 1.05)) + side * Math.min(0.3, k.fall * 1.1) * wide, Math.max(wide > 0.45 ? 0.2 : 0.62, mix(KEEPER.hips, hz, smooth(k.p)) - drop)];
+  // (what he brings takes him on a little more, and the grass stops him)
+  const on = side * 0.34 * (1 - Math.exp(-5 * Math.max(0, late))) * wide;
+  k.hands = [mix(k.x0, g.x, k.p) + on, Math.max(0.13, mix(KEEPER.stance[1], g.z, k.p) - drop)];
+  k.hips = [mix(k.x0, hx, k.p * k.p * (2 - k.p)) + on, Math.max(wide > 0.45 ? 0.2 : 0.62, mix(KEEPER.hips, hz, smooth(k.p)) - drop)];
   // Which way his body points, hips to head: upright at the start, along the dive at its end
   const ax = k.hands[0] - k.hips[0], az = k.hands[1] - k.hips[1], al = Math.hypot(ax, az) || 1, w = smooth(k.p * 1.3) * mix(0.25, 1, wide);
   let ux = mix(0, ax / al, w), uz = mix(1, az / al, w); const l = Math.hypot(ux, uz) || 1;
