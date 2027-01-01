@@ -47,9 +47,6 @@
   "solo-result-compact": {
     "state": "off"
   },
-  "drift-pit-crew": {
-    "state": "off"
-  },
   "pin-guard": {
     "state": "lab"
   }
