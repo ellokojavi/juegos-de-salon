@@ -49,5 +49,8 @@
   },
   "drift-pit-crew": {
     "state": "off"
+  },
+  "pin-guard": {
+    "state": "lab"
   }
 }
