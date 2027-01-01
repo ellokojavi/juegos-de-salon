@@ -14,7 +14,7 @@ import { mat4, Mesh, rgb, compile } from '../../assets/js/stage3d/gl3d.js';
 import { pacer, dots, DOTS } from '../../assets/js/stage3d/realism.js';
 import { folk, act, dress } from '../../assets/js/stage3d/people.js';
 import { GOAL, BALL, KEEPER, netAt } from './flight.js';
-import { footballer, skeleton, BONES } from './body.js';
+import { skeleton, BONES } from './body.js';
 import * as X from './shaders.js';
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -34,7 +34,7 @@ export const VIEWS = {
   cover: { eye: [-0.5, -18.2, 2.5], to: [0, 0, 0.05], tall: 0.165, plane: 0 },
 };
 
-export function createScene(canvas, { quiet = false, level = null } = {}) {
+export function createScene(canvas, { quiet = false, level = null, players } = {}) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false }) || canvas.getContext('webgl2');
   if (!gl) return null;
   /** What this phone did not take, in its driver's own words: the game goes on without it, and says so. */
@@ -145,9 +145,10 @@ export function createScene(canvas, { quiet = false, level = null } = {}) {
     };
     P = Object.fromEntries(Object.entries({ player: X.PLAYER, playerShade: X.PLAYER_SHADE, solid: X.SOLID, solidShade: X.SOLID_SHADE, pitch: X.PITCH, blades: X.BLADES, ball: [X.BALL_VS, X.BALL_FS], net: X.NET, boards: X.BOARDS, stand: X.STAND, sky: X.SKY, glare: X.GLARE, bright: X.BRIGHT, soft: X.SOFT, final: X.FINAL }).map(make));
     if (['player', 'solid', 'ball', 'pitch'].some(k => !P[k])) throw new Error(notes.join(' · '));
-    const PL = [[0, 3, F, false, 0], [1, 3, F, false, 12], [2, 4, U, true, 24]], a = footballer(false), b = footballer(true);
+    // A footballer: the same points for everybody, with the shape of each person and the triangles of each role
+    const body = (role, who) => { const index = players.index(role, who); return shape(players.data, players.stride, [[0, 3, gl.SHORT, false, who * 8], [1, 3, gl.BYTE, true, 16 + who * 4], [2, 2, gl.UNSIGNED_SHORT, true, 24], [3, 4, U, false, 28], [4, 4, U, true, 32], [5, 1, gl.SHORT, false, 6]], index.length, { index }); };
     B = {
-      kicker: shape(a.data, 28, PL, a.count, { index: a.index }), guard: shape(b.data, 28, PL, b.count, { index: b.index }),
+      kicker: [0, 1].map(who => body('kicker', who)), guard: [0, 1].map(who => body('guard', who)),
       goal: solid(goalMesh()), net: netMesh(), stand: solid(standMesh()), lamps: solid(lampMesh()), ball: ballMesh(), stands: standsSheet(), boards: boardsSheet(),
       pitch: shape(flat([[-70, -125, 0], [70, -125, 0], [70, 12, 0], [-70, -125, 0], [70, 12, 0], [-70, 12, 0]]), 12, [[0, 3, F, false, 0]], 6),
       whole: shape(new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), 8, [[0, 2, F, false, 0]], 6),
@@ -167,6 +168,9 @@ export function createScene(canvas, { quiet = false, level = null } = {}) {
       for (const [back, ink, t, wide] of parts) { c.fillStyle = back; c.fillRect(x, 0, wide, h); c.fillStyle = ink; c.font = '46px Bangers, Impact, sans-serif'; c.fillText(t, x + wide / 2, h / 2 + 3, wide - 24); x += wide; }
     }, { repeat: true });
     B.numbers = {};
+    const photo = (name, repeat) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, players.pictures[name]); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); const s = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, s); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, s); if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8); return t; };
+    const sharp = gl.getExtension('EXT_texture_filter_anisotropic');
+    B.photos = Object.fromEntries(Object.keys(players.pictures).map(k => [k, photo(k, /grass/.test(k))]));
     // The two shadows: a depth picture each, read with the phone's own smoothing
     B.shades = [0, 1].map(() => {
       const t = gl.createTexture(), f = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, 1024, 1024, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
@@ -253,7 +257,7 @@ export function createScene(canvas, { quiet = false, level = null } = {}) {
       s.m.set([r[0] / reach, u[0] / reach, -l[0] / depth, 0, r[1] / reach, u[1] / reach, -l[1] / depth, 0, r[2] / reach, u[2] / reach, -l[2] / depth, 0, -on(r) / reach, -on(u) / reach, on(l) / depth, 1]);
       gl.bindFramebuffer(gl.FRAMEBUFFER, s.f); gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.useProgram(P.playerShade.p); gl.uniformMatrix4fv(P.playerShade.u.uVP, false, s.m);
-      for (const [b, m] of [[B.kicker, bonesK], [B.guard, bonesG]]) { gl.uniformMatrix4fv(P.playerShade.u['uB[0]'], false, m); draw(b); }
+      for (const [b, m] of [[B.kicker[S_.kits.kicker.who], bonesK], [B.guard[S_.kits.guard.who], bonesG]]) { gl.uniformMatrix4fv(P.playerShade.u['uB[0]'], false, m); draw(b); }
       gl.useProgram(P.solidShade.p); gl.uniformMatrix4fv(P.solidShade.u.uVP, false, s.m); gl.uniformMatrix4fv(P.solidShade.u.uM, false, IDENTITY); draw(B.goal); gl.uniformMatrix4fv(P.solidShade.u.uM, false, ball); draw(B.ball);
     });
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.enable(gl.BLEND);
@@ -271,7 +275,7 @@ export function createScene(canvas, { quiet = false, level = null } = {}) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, into ? into.f : null); gl.viewport(0, 0, into ? into.w : canvas.width, into ? into.h : canvas.height); gl.useProgram(p.p);
     Object.entries(texs).forEach(([k, t], i) => { bind(i, t.t); gl.uniform1i(p.u[k], i); }); set?.(p.u); draw(B.whole);
   }
-  function kit(u, k) { for (const [n, c] of Object.entries({ uShirt: k.shirt, uTrim: k.trim, uShorts: k.shorts, uSock: k.sock, uBoot: k.boot, uSkin: k.skin, uHair: k.hair, uGlove: k.glove || '#ffffff' })) gl.uniform3fv(u[n], rgb(c)); bind(4, number(k.number)); gl.uniform1i(u.uBack, 4); gl.uniform1f(u.uSeed, k.seed); }
+  function kit(u, k) { for (const [n, c] of Object.entries({ uShirt: k.shirt, uTrim: k.trim, uShorts: k.shorts, uSock: k.sock, uBoot: k.boot, uHair: k.hair, uGlove: k.glove || '#ffffff' })) gl.uniform3fv(u[n], rgb(c)); bind(4, number(k.number)); gl.uniform1i(u.uBack, 4); bind(5, B.photos[`skin-${k.who}`]); gl.uniform1i(u.uSkinT, 5); bind(6, B.photos.cloth); gl.uniform1i(u.uCloth, 6); bind(7, B.photos.hair); gl.uniform1i(u.uHairT, 7); bind(8, B.photos.boot); gl.uniform1i(u.uBootT, 8); }
 
   /** Glare, the ball's streak and the turf kicked up, all in one list: [place, u, v, colour]. */
   const trail = []; let turf = [];
@@ -304,7 +308,7 @@ export function createScene(canvas, { quiet = false, level = null } = {}) {
     const look = S.view === 'cover' ? TIERS[Math.min(tier(), 2)] : TIERS[tier()], post = look.post && P.bright && P.soft && P.final, q = S.play, p = q?.p || [0, -GOAL.spot, BALL], fly = q && q.t > 0;
     if (fly) roll(q.v, q.free ? 0 : q.shot.c || 0, dt);
     ballM.set([spun[0], spun[1], spun[2], 0, spun[3], spun[4], spun[5], 0, spun[6], spun[7], spun[8], 0, p[0], p[1], p[2], 1]);
-    skeleton(S.poses.kicker, bonesK); skeleton(S.poses.guard, bonesG);
+    S.poses.kicker.who = S.kits.kicker.who; S.poses.guard.who = S.kits.guard.who; skeleton(S.poses.kicker, bonesK); skeleton(S.poses.guard, bonesG);
     feet.set([S.poses.kicker.x, S.poses.kicker.y, 0.42, 0.5, S.poses.guard.x, S.poses.guard.y, 0.55, 0.5 * clamp(1.6 - S.poses.guard.z, 0.3, 1), p[0], p[1], 0.14, clamp(0.75 - (p[2] - BALL) * 1.4, 0, 0.75), 0, 99, 1, 0]);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.CULL_FACE);
     if (shadeOn()) shadows(ballM);
@@ -314,7 +318,7 @@ export function createScene(canvas, { quiet = false, level = null } = {}) {
 
     // The two of them, the ball and the goal first: what they hide is not painted
     let u = tell(P.player);
-    for (const who of ['kicker', 'guard']) { kit(u, S.kits[who]); gl.uniform1f(u.uKeeper, who === 'guard' ? 1 : 0); gl.uniform1f(u.uMood, S.moods?.[who] || 0); gl.uniformMatrix4fv(u['uB[0]'], false, who === 'kicker' ? bonesK : bonesG); draw(B[who]); }
+    for (const who of ['kicker', 'guard']) { kit(u, S.kits[who]); gl.uniform1f(u.uKeeper, who === 'guard' ? 1 : 0); gl.uniform1f(u.uMood, S.moods?.[who] || 0); gl.uniformMatrix4fv(u['uB[0]'], false, who === 'kicker' ? bonesK : bonesG); draw(B[who][S.kits[who].who]); }
     u = tell(P.ball); gl.uniformMatrix4fv(u.uM, false, ballM); draw(B.ball);
     u = tell(P.solid); gl.uniformMatrix4fv(u.uM, false, IDENTITY); gl.uniform1f(u.uGlow, 0); gl.uniform1f(u.uGloss, 0.7); draw(B.goal);
     if (look.grass && P.blades) { u = tell(P.blades); const patch = S.view !== 'keeper' ? [0.15, -12.4, 2.6] : [0.9 * cam.slide, -1.0, 2.6]; gl.uniform3fv(u.uPatch, patch); gl.uniform4fv(u['uFeet[0]'], feet); gl.bindVertexArray(B.grass); gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, look.grass); }

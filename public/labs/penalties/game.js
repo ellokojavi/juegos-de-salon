@@ -27,6 +27,7 @@ import * as F from './flight.js';
 import { shotOf, diveOf } from './gesture.js';
 import { kickerPose, readyPose, divePose, RUN } from './body.js';
 import { createScene } from './scene.js';
+import { loadPlayers } from './players.js';
 import { stadium } from './audio.js';
 // Its game.json as a module (node tools/generators/manifests.mjs): the facts are read from there
 import manifest from '../../assets/js/manifests/labs/penalties.js';
@@ -396,7 +397,7 @@ async function raise() {
   const asked = new URLSearchParams(location.search).get('quality'); let why = '';
   for (const wait of [0, 700, 2000]) {
     if (wait) { await new Promise(ok => setTimeout(ok, wait)); const old = $('#pitch'), fresh = old.cloneNode(); old.replaceWith(fresh); }
-    try { scene = createScene($('#pitch'), { quiet: QUIET, level: asked === null ? null : +asked }); if (scene) return ''; why = 'no WebGL 2'; } catch (e) { scene = null; why = e.message || String(e); }
+    try { const players = await loadPlayers(); scene = createScene($('#pitch'), { quiet: QUIET, players, level: asked === null ? null : +asked }); if (scene) return ''; why = 'no WebGL 2'; } catch (e) { scene = null; why = e.message || String(e); }
   }
   return why;
 }

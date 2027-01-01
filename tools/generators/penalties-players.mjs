@@ -1,0 +1,193 @@
+#!/usr/bin/env node
+/**
+ * Penalties' footballers, baked from MakeHuman's body, skins, hair and clothes, all released as CC0 (public domain):
+ *
+ *   node tools/generators/penalties-players.mjs <makehuman/data> <system assets>
+ *
+ *   <makehuman/data>   makehuman/data of https://github.com/makehumancommunity/makehuman (the body, its targets, its rig's weights)
+ *   <system assets>    makehuman_system_assets_cc0.zip, unpacked (files.makehumancommunity.org/asset_packs/makehuman_system_assets/)
+ *
+ * It writes public/labs/penalties/players/body.bin (one mesh with both roles' parts and two people's shapes) and body-data.js (its joints and how
+ * the mesh at rest, arms half raised, goes to the skeleton's straight pose). The pictures are tools/generators/penalties-players.py's.
+ * The sources are 400 MB and stay out of the repo; what is baked is under 1 MB.
+ */
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const [DATA, ASSETS] = process.argv.slice(2);
+if (!ASSETS) { console.error('node tools/generators/penalties-players.mjs <makehuman/data> <system assets>'); process.exit(1); }
+const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'public', 'labs', 'penalties', 'players');
+const text = (...p) => readFileSync(join(...p), 'utf8');
+
+/* ---------------- Reading ---------------- */
+/** An .obj: places (MakeHuman's: decimetres, y up, facing z), picture coordinates and faces [[place, uv]…] by group. */
+function obj(path) {
+  const v = [], vt = [], faces = []; let g = '';
+  for (const l of text(path).split('\n')) {
+    const t = l.trim().split(/\s+/);
+    if (t[0] === 'v') v.push(t.slice(1, 4).map(Number)); else if (t[0] === 'vt') vt.push(t.slice(1, 3).map(Number)); else if (t[0] === 'g') g = t[1];
+    else if (t[0] === 'f') faces.push({ g, c: t.slice(1).map(q => q.split('/').map(x => (x ? +x - 1 : 0))) });
+  }
+  return { v, vt, faces };
+}
+const target = name => { const m = []; for (const l of text(DATA, 'targets', 'macrodetails', name + '.target').split('\n')) { const t = l.trim().split(/\s+/); if (t.length === 4 && !l.startsWith('#')) m.push([+t[0], +t[1], +t[2], +t[3]]); } return m; };
+const base = obj(join(DATA, '3dobjs', 'base.obj'));
+/** Somebody: the base moved by targets, each so much. */
+const shaped = list => { const v = base.v.map(p => [...p]); for (const [name, k] of list) for (const [i, x, y, z] of target(name)) { v[i][0] += x * k; v[i][1] += y * k; v[i][2] += z * k; } return v; };
+const athlete = race => [
+  [`${race}-male-young`, 1], ['universal-male-young-averagemuscle-averageweight', 0.45], ['universal-male-young-maxmuscle-averageweight', 0.25], ['universal-male-young-maxmuscle-minweight', 0.3],
+  ['proportions/male-young-averagemuscle-averageweight-idealproportions', 0.55], ['height/male-young-averagemuscle-averageweight-maxheight', 0.28],
+];
+const PEOPLE = [shaped(athlete('caucasian')), shaped(athlete('african'))];
+
+/* ---------------- The skeleton: 139 bones to fifteen ---------------- */
+export const BONE = { hips: 0, chest: 1, head: 2, armL: 3, foreL: 4, armR: 5, foreR: 6, thighL: 7, shinL: 8, thighR: 9, shinR: 10, footL: 11, footR: 12, handL: 13, handR: 14 };
+function into(name) {
+  const side = name.endsWith('.L') ? 'L' : name.endsWith('.R') ? 'R' : '', n = name.replace(/\.[LR]$/, ''), one = b => [[BONE[b], 1]], two = (a, b, k) => [[BONE[a], 1 - k], [BONE[b], k]];
+  if (/^(root|pelvis|spine05)/.test(n)) return one('hips'); if (n === 'spine04') return two('hips', 'chest', 0.4); if (n === 'spine03') return two('hips', 'chest', 0.8);
+  if (/^(spine|breast|clavicle)/.test(n)) return one('chest'); if (n === 'shoulder01') return two('chest', 'arm' + side, 0.35);
+  if (n === 'neck01') return two('chest', 'head', 0.3); if (n === 'neck02') return two('chest', 'head', 0.6); if (n === 'neck03') return two('chest', 'head', 0.9);
+  if (/^upperarm/.test(n)) return one('arm' + side); if (/^lowerarm/.test(n)) return one('fore' + side); if (/^(wrist|metacarpal|finger)/.test(n)) return one('hand' + side);
+  if (/^upperleg/.test(n)) return one('thigh' + side); if (/^lowerleg/.test(n)) return one('shin' + side); if (/^(foot|toe)/.test(n)) return one('foot' + side);
+  return one('head');
+}
+const weights = base.v.map(() => new Map());
+for (const [bone, list] of Object.entries(JSON.parse(text(DATA, 'rigs', 'default_weights.mhw')).weights)) for (const [b, k] of into(bone)) for (const [i, w] of list) weights[i].set(b, (weights[i].get(b) || 0) + w * k);
+/** The four that weigh most, adding up to one. */
+const four = m => { const l = [...m].sort((a, b) => b[1] - a[1]).slice(0, 4), s = l.reduce((a, q) => a + q[1], 0) || 1; while (l.length < 4) l.push([0, 0]); return l.map(([b, w]) => [b, w / s]); };
+
+/** To ours: metres, facing +x, his left at +y, z up, his soles on 0. */
+const floor = PEOPLE.map(v => Math.min(...base.faces.filter(f => f.g === 'body').flatMap(f => f.c.map(c => v[c[0]][1]))));
+// (1.82 m barefoot: MakeHuman's tallest stand over two metres)
+const size = PEOPLE.map((v, who) => 1.82 / ((Math.max(...base.faces.filter(f => f.g === 'body').flatMap(f => f.c.map(c => v[c[0]][1]))) - floor[who]) / 10));
+const ours = (p, who) => [p[2] / 10 * size[who], p[0] / 10 * size[who], (p[1] - floor[who]) / 10 * size[who]];
+const SOLE = 0.024; // (his shoes' soles)
+const rig = JSON.parse(text(DATA, 'rigs', 'default.mhskel')).joints;
+const jointOf = (name, who) => { const l = rig[name]; const s = l.reduce((a, i) => a.map((x, k) => x + PEOPLE[who][i][k] / l.length), [0, 0, 0]); const q = ours(s, who); q[2] += SOLE; return q; };
+
+/* ---------------- Clothes, fitted to each body as MakeHuman does ---------------- */
+function garment(folder, name) {
+  const dir = join(ASSETS, folder, name), o = obj(join(dir, name + '.obj')), lines = text(dir, name + '.mhclo').split('\n'), refs = []; let on = false; const scale = {};
+  for (const l of lines) {
+    const t = l.trim().split(/\s+/);
+    if (/^[xyz]_scale$/.test(t[0])) scale[t[0][0]] = [+t[1], +t[2], +t[3]];
+    else if (t[0] === 'verts') on = true; else if (on && /^\d+$/.test(t[0])) { const n = t.map(Number); refs.push(n.length === 1 ? [n[0], n[0], n[0], 1, 0, 0, 0, 0, 0] : n); } else if (on && t[0] && refs.length) on = false;
+  }
+  const fit = PEOPLE.map((v, who) => {
+    const k = ['x', 'y', 'z'].map((a, i) => (scale[a] ? Math.abs(v[scale[a][0]][i] - v[scale[a][1]][i]) / scale[a][2] : 1));
+    return refs.map(([a, b, c, u, w, x, ...d]) => ours([0, 1, 2].map(i => u * v[a][i] + w * v[b][i] + x * v[c][i] + d[i] * k[i]), who));
+  });
+  const w = refs.map(([a, b, c, u, v, x]) => { const m = new Map(); for (const [i, k] of [[a, u], [b, v], [c, x]]) for (const [bone, q] of weights[i]) m.set(bone, (m.get(bone) || 0) + q * Math.max(0, k)); return m; });
+  return { ...o, fit, w };
+}
+
+/* ---------------- The parts ---------------- */
+const PART = { skin: 0, shirt: 1, shorts: 2, sock: 3, shoe: 4, hair: 5, glove: 6, eye: 7, arm: 8, hand: 9 };
+const J = PEOPLE.map((_, who) => Object.fromEntries(Object.entries({ shoulder: 'upperarm01.L____head', elbow: 'lowerarm01.L____head', wrist: 'wrist.L____head', knuckle: 'finger3-1.L____head', hip: 'upperleg01.L____head', knee: 'lowerleg01.L____head', ankle: 'foot.L____head', neck: 'neck02____head', waist: 'spine04____head', root: 'root____head' }).map(([k, n]) => [k, jointOf(n, who)])));
+const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.hypot(...a), add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+/** How far along a limb a place is (0 at its joint, 1 at the next), on its own side, and its way off the limb's line. */
+function along(p, a, b) { const s = p[1] < 0 ? -1 : 1, q = [p[0], p[1] * s, p[2]], d = sub(b, a), t = dot(sub(q, a), d) / dot(d, d), off = sub(q, add(a, d, t)); return { t, off: [off[0], off[1] * s, off[2]] }; }
+
+const V = [], I = [], seen = new Map();
+/** Adds triangles of a source: `at[who][i]` its places, `w[i]` its weights; `cut(p)` positive where it is kept (a triangle across the line is cut on it). */
+function part(id, { at, w, uv, faces, cut = null, key }) {
+  const normals = at.map(P => { const N = P.map(() => [0, 0, 0]); for (const f of faces) for (let k = 1; k + 1 < f.length; k++) { const [a, b, c] = [f[0][0], f[k][0], f[k + 1][0]], n = cross(sub(P[b], P[a]), sub(P[c], P[a])); for (const i of [a, b, c]) N[i] = add(N[i], n); } return N.map(n => { const l = len(n) || 1; return n.map(x => x / l); }); });
+  const point = ([i, t]) => ({ p: at.map(P => P[i]), n: normals.map(N => N[i]), uv: uv[t] || [0, 0], w: w[i], k: `${key}/${i}/${t}` });
+  const between = (a, b, k) => { const m = new Map(); for (const [q, s] of [[a, 1 - k], [b, k]]) for (const [bone, x] of q.w) m.set(bone, (m.get(bone) || 0) + x * s); const mid = (x, y) => x.map((v, i) => v + (y[i] - v) * k); return { p: a.p.map((v, i) => mid(v, b.p[i])), n: a.n.map((v, i) => mid(v, b.n[i])), uv: mid(a.uv, b.uv), w: m, k: [a.k, b.k].sort().join('~') }; };
+  const put = q => { const k = id + ':' + q.k; let n = seen.get(k); if (n === undefined) { n = V.length; V.push({ ...q, id }); seen.set(k, n); } I.push(n); };
+  for (const f of faces) for (let k = 1; k + 1 < f.length; k++) {
+    let poly = [point(f[0]), point(f[k]), point(f[k + 1])];
+    if (cut) { const c = poly.map(q => cut(q.p[0])); if (c.every(x => x <= 0)) continue; if (c.some(x => x < 0)) { const out = []; poly.forEach((q, i) => { const j = (i + 1) % 3, a = c[i], b = c[j]; if (a >= 0) out.push(q); if ((a >= 0) !== (b >= 0)) out.push(between(q, poly[j], a / (a - b))); }); poly = out; } }
+    for (let i = 1; i + 1 < poly.length; i++) { put(poly[0]); put(poly[i]); put(poly[i + 1]); }
+  }
+}
+/**
+ * Hands at rest are flat in MakeHuman: each finger folded at its three joints, `k` rad at the first and more at the next, the thumb less. By the rig's own
+ * weights, before it is collapsed: the joints on, each turns what hangs from it.
+ */
+const fingerWeights = {}; { const W = JSON.parse(text(DATA, 'rigs', 'default_weights.mhw')).weights; for (const s of ['L', 'R']) for (let f = 1; f <= 5; f++) for (let k = 1; k <= 3; k++) fingerWeights[`${f}-${k}.${s}`] = new Map(W[`finger${f}-${k}.${s}`]); }
+function curled(P, who, amount) {
+  const out = P.map(p => [...p]);
+  for (const s of ['L', 'R']) for (let f = 1; f <= 5; f++) {
+    const jn = k => jointOf(`finger${f}-${k}.${s}____head`, who), tip = jointOf(`finger${f}-3.${s}____tail`, who), J3 = [jn(1), jn(2), jn(3)], wrist = jointOf(`wrist.${s}____head`, who), a = jointOf(`finger2-1.${s}____head`, who), b = jointOf(`finger5-1.${s}____head`, who);
+    const un = v => { const l = Math.hypot(...v); return v.map(x => x / l); }, across = un(sub(b, a)), dir = un(sub(J3[1], J3[0])); let palm = un(cross(sub(a, wrist), sub(b, wrist))); if (s === 'R') palm = palm.map(x => -x);
+    // (the palm looks down and in with the arms half raised: fold toward it)
+    if (palm[2] > 0) palm = palm.map(x => -x);
+    const axis = f === 1 ? un(add(cross(dir, palm), across, 0.3)) : un(cross(dir, palm)), R = (v, t) => { const c = Math.cos(t), q = Math.sin(t), d = dot(axis, v), x = cross(axis, v); return v.map((y, i) => y * c + x[i] * q + axis[i] * d * (1 - c)); };
+    const t = (f === 1 ? [0.1, 0.25, 0.3] : [0.75, 1, 0.8]).map(x => x * amount * (1 + (f - 2) * 0.12)); void tip;
+    // where a place goes when it hangs from the first k joints
+    const move = (p, k) => { let q = p; for (let i = k - 1; i >= 0; i--) q = add(R(sub(q, J3[i]), t[i]), J3[i]); return q; };
+    for (let k = 1; k <= 3; k++) for (const [i, w] of fingerWeights[`${f}-${k}.${s}`]) out[i] = add(out[i], sub(move(P[i], k), P[i]), w);
+  }
+  return out;
+}
+const lift = v => v.map(p => [p[0], p[1], p[2] + SOLE]);
+const flatHands = PEOPLE.map((v, who) => lift(v.map(p => ours(p, who)))), bodyAt = flatHands.map((P, who) => curled(P, who, 0.5)), openHands = flatHands.map((P, who) => curled(P, who, 0.2)), skinFaces = base.faces.filter(f => f.g === 'body');
+const most = i => four(weights[i])[0][0], by = (f, set) => set.includes(most(f.c[0][0]));
+const j = J[0], pos = i => bodyAt[0][i], faceOn = (bones, ok = () => true) => skinFaces.filter(f => by(f, bones) && f.c.some(c => ok(pos(c[0])))).map(f => f.c);
+const B = BONE, normalsOf = (P, faces) => { const N = P.map(() => [0, 0, 0]); for (const f of faces) for (let k = 1; k + 1 < f.length; k++) { const n = cross(sub(P[f[k][0]], P[f[0][0]]), sub(P[f[k + 1][0]], P[f[0][0]])); for (const c of [f[0], f[k], f[k + 1]]) N[c[0]] = add(N[c[0]], n); } return N.map(n => { const l = len(n) || 1; return n.map(x => x / l); }); };
+const swell = (P, faces, by_) => { const N = normalsOf(P, faces); return P.map((p, i) => add(p, N[i], typeof by_ === 'function' ? by_(p) : by_)); };
+const body = { w: weights, uv: base.vt };
+const all = skinFaces.map(f => f.c);
+
+// What shows of him: head and neck, arms from the sleeve on, hands, the legs between the shorts and the socks
+part(PART.skin, { ...body, at: bodyAt, key: 'b', faces: skinFaces.filter(f => by(f, [B.head, B.chest]) && f.c.every(c => pos(c[0])[2] > j.neck[2] - 0.13 && Math.abs(pos(c[0])[1]) < 0.15)).map(f => f.c) });
+part(PART.arm, { ...body, at: bodyAt, key: 'b', faces: faceOn([B.armL, B.armR, B.foreL, B.foreR]), cut: p => along(p, j.shoulder, j.elbow).t - 0.22 });
+part(PART.hand, { ...body, at: bodyAt, key: 'b', faces: faceOn([B.handL, B.handR]) });
+part(PART.skin, { ...body, at: bodyAt, key: 'l', faces: faceOn([B.thighL, B.thighR, B.shinL, B.shinR]), cut: p => Math.min(along(p, j.hip, j.knee).t - 0.42, 0.2 - along(p, j.knee, j.ankle).t) });
+// The socks: his own shins, thicker, with the guard in front, turned over under the knee
+const sock = bodyAt.map(P => swell(P, all, p => { const { t } = along(p, j.knee, j.ankle), front = Math.max(0, p[0] - j.knee[0] + 0.02) * 6; return 0.0035 + 0.006 * Math.max(0, 1 - Math.abs(t - 0.42) * 2.6) * Math.min(1, front) + (t < 0.2 ? 0.003 : 0); }));
+part(PART.sock, { ...body, at: sock, key: 's', faces: faceOn([B.shinL, B.shinR, B.footL, B.footR]), cut: p => Math.min(along(p, j.knee, j.ankle).t - 0.13, 1.02 - along(p, j.knee, j.ankle).t) });
+// The gloves: his own hands, padded, and a cuff over the wrist
+const padded = openHands.map(P => swell(P, all, p => { const { t } = along(p, j.elbow, j.wrist), hand = along(p, j.wrist, j.knuckle).t; return t < 1 ? 0.011 : 0.0085 + 0.004 * Math.max(0, 1 - Math.abs(hand - 0.5) * 1.5); }));
+part(PART.glove, { ...body, at: padded, key: 'g', faces: faceOn([B.handL, B.handR, B.foreL, B.foreR]), cut: p => along(p, j.elbow, j.wrist).t - 0.8 });
+
+// The shirt: MakeHuman's t-shirt, looser; the shorts: its trousers, cut over the knee and opened out round each leg
+const suit = garment('clothes', 'male_casualsuit06'), top = suit.faces.filter(f => f.c.every(c => suit.vt[c[1]][1] > 0.585)).map(f => f.c), legs = suit.faces.filter(f => f.c.every(c => suit.vt[c[1]][1] <= 0.585)).map(f => f.c);
+const loose = suit.fit.map(P => swell(lift(P), top, p => 0.007 + 0.018 * Math.max(0, Math.min(1, (j.waist[2] + 0.16 - p[2]) / 0.3))));
+part(PART.shirt, { at: loose, w: suit.w, uv: suit.vt, key: 't', faces: top });
+const shorts = suit.fit.map((P, who) => swell(lift(P), legs, 0.006).map(p => {
+  const { t, off } = along(p, J[who].hip, J[who].knee), k = Math.max(0, Math.min(1, (t - 0.02) / 0.6)), l = len(off) || 1, out = Math.sign(p[1]) * off[1] > 0 ? 1 : 0.35;
+  return add(p, off.map(x => x / l), k * (0.034 * out + 0.01));
+}));
+part(PART.shorts, { at: shorts, w: suit.w, uv: suit.vt, key: 'p', faces: legs, cut: p => 0.63 - along(p, j.hip, j.knee).t });
+const shoe = garment('clothes', 'shoes05');
+part(PART.shoe, { at: shoe.fit.map(lift), w: shoe.w, uv: shoe.vt, key: 'z', faces: shoe.faces.map(f => f.c) });
+// The eyes: the picture coordinates say how far from the pupil a point is, across and up (0.5 the middle; the whole eye is 1 wide)
+const eyeFaces = base.faces.filter(f => /helper-[lr]-eye$/.test(f.g)), eyeUv = [], sidesOf = ['helper-l-eye', 'helper-r-eye'].map(g => { const ids = [...new Set(eyeFaces.filter(f => f.g === g).flatMap(f => f.c.map(c => c[0])))], m = ids.reduce((a, i) => add(a, bodyAt[0][i], 1 / ids.length), [0, 0, 0]), r = Math.max(...ids.map(i => len(sub(bodyAt[0][i], m)))); return { g, m, r }; });
+const eyeList = eyeFaces.map(f => { const { m, r } = sidesOf.find(x => x.g === f.g); return f.c.map(([i]) => { const d = sub(bodyAt[0][i], m).map(x => x / r); eyeUv.push([0.5 + d[1] * 0.5 * (d[0] > -0.2 ? 1 : 9), 0.5 + d[2] * 0.5]); return [i, eyeUv.length - 1]; }); });
+part(PART.eye, { at: bodyAt, w: weights, uv: eyeUv, key: 'e', faces: eyeList });
+const hair = garment('hair', 'short02');
+part(PART.hair, { at: hair.fit.map(lift), w: hair.w, uv: hair.vt, key: 'h', faces: hair.faces.map(f => f.c) });
+
+/* ---------------- From the pose at rest to the skeleton's, arms and legs straight down ---------------- */
+/** The least turn that takes one direction to another, 3 × 3 column-major. */
+function turn(a, b) { const u = a.map(v => v / len(a)), w = b.map(v => v / len(b)), x = cross(u, w), c = dot(u, w), k = 1 / (1 + c); return [c + k * x[0] * x[0], k * x[0] * x[1] + x[2], k * x[0] * x[2] - x[1], k * x[1] * x[0] - x[2], c + k * x[1] * x[1], k * x[1] * x[2] + x[0], k * x[2] * x[0] + x[1], k * x[2] * x[1] - x[0], c + k * x[2] * x[2]]; }
+const on = (m, v) => [0, 1, 2].map(i => m[i] * v[0] + m[3 + i] * v[1] + m[6 + i] * v[2]), r5 = x => Math.round(x * 1e5) / 1e5, ID = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+const people = J.map(q => {
+  const down = [0, 0, -1], L = { upper: len(sub(q.elbow, q.shoulder)), fore: len(sub(q.wrist, q.elbow)), thigh: len(sub(q.knee, q.hip)), shin: len(sub(q.ankle, q.knee)) }, mid = p => [p[0], 0, p[2]];
+  const joints = { shoulder: q.shoulder, elbow: add(q.shoulder, down, L.upper), wrist: add(q.shoulder, down, L.upper + L.fore), hip: q.hip, knee: add(q.hip, down, L.thigh), ankle: add(q.hip, down, L.thigh + L.shin), neck: mid(q.neck), waist: mid(q.waist), root: mid(q.root) };
+  const bind = new Array(15).fill(null).map(() => ({ r: ID, from: [0, 0, 0], to: [0, 0, 0] })), limb = (b, a, next, to) => { const r = next ? turn(sub(next, a), down) : ID; bind[B[b + 'L']] = { r, from: a, to }; const m = v => [v[0], -v[1], v[2]]; bind[B[b + 'R']] = { r: next ? turn(m(sub(next, a)), down) : ID, from: m(a), to: m(to) }; };
+  limb('arm', q.shoulder, q.elbow, joints.shoulder); limb('fore', q.elbow, q.wrist, joints.elbow); limb('hand', q.wrist, q.knuckle, joints.wrist); limb('thigh', q.hip, q.knee, joints.hip); limb('shin', q.knee, q.ankle, joints.knee); limb('foot', q.ankle, null, joints.ankle);
+  return { joints: Object.fromEntries(Object.entries(joints).map(([k, v]) => [k, v.map(r5)])), lengths: Object.fromEntries(Object.entries(L).map(([k, v]) => [k, r5(v)])), bind: bind.map(({ r, from, to }) => { const d = sub(to, on(r, from)); return [...r, ...d].map(r5); }) };
+});
+
+/* ---------------- Writing ---------------- */
+const UNIT = 16000, STRIDE = 36; // (places in 1/16000 m: two bytes each)
+const data = Buffer.alloc(16 + V.length * STRIDE + I.length * 2);
+data.write('PKPL', 0); data.writeUInt32LE(V.length, 4); data.writeUInt32LE(I.length, 8); data.writeUInt32LE(STRIDE, 12);
+V.forEach((q, n) => {
+  const o = 16 + n * STRIDE, s8 = x => Math.max(-127, Math.min(127, Math.round(x * 127)));
+  for (const who of [0, 1]) { q.p[who].forEach((x, i) => data.writeInt16LE(Math.round(x * UNIT), o + who * 8 + i * 2)); const l = len(q.n[who]) || 1; q.n[who].forEach((x, i) => data.writeInt8(s8(x / l), o + 16 + who * 4 + i)); }
+  data.writeInt16LE(q.id, o + 6);
+  data.writeUInt16LE(Math.round(Math.max(0, Math.min(1, q.uv[0])) * 65535), o + 24); data.writeUInt16LE(Math.round(Math.max(0, Math.min(1, 1 - q.uv[1])) * 65535), o + 26);
+  let left = 255; four(q.w).forEach(([b, w], i) => { const k = i === 3 ? Math.max(0, left) : Math.min(left, Math.round(w * 255)); left -= k; data.writeUInt8(b, o + 28 + i); data.writeUInt8(k, o + 32 + i); });
+});
+I.forEach((n, i) => data.writeUInt16LE(n, 16 + V.length * STRIDE + i * 2));
+if (V.length > 65535) throw new Error(`${V.length} points: too many for two bytes`);
+mkdirSync(OUT, { recursive: true }); writeFileSync(join(OUT, 'body.bin'), data);
+writeFileSync(join(OUT, 'body-data.js'), `/** Generated by tools/generators/penalties-players.mjs (MakeHuman, CC0): each person's joints, limbs and how the mesh at rest goes to the straight pose (3 × 3 and a move, a bone each). */\nexport const UNIT = ${UNIT};\nexport const PART = ${JSON.stringify(PART)};\nexport const PEOPLE = ${JSON.stringify(people)};\n`);
+const count = {}; for (const n of I) count[Object.keys(PART)[V[n].id]] = (count[Object.keys(PART)[V[n].id]] || 0) + 1 / 3;
+console.log(V.length, 'points', I.length / 3, 'triangles', Math.round(data.length / 1024), 'KB', Object.fromEntries(Object.entries(count).map(([k, v]) => [k, Math.round(v)])));
+console.log('joints', JSON.stringify(people[0].joints)); console.log('height', Math.max(...V.filter(q => q.id === 0).map(q => q.p[0][2])).toFixed(3), Math.max(...V.filter(q => q.id === 0).map(q => q.p[1][2])).toFixed(3));

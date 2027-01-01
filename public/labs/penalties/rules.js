@@ -8,12 +8,12 @@ export const GAME_ID = 'penalties';
 /** What each team wears: who kicks and who keeps goal. Team 0 is the player, or the first of two. */
 export const KITS = [
   {
-    kicker: { shirt: '#d3202f', trim: '#f5f5f5', shorts: '#1c3f94', sock: '#f5f5f5', boot: '#ffd23f', skin: '#c98f66', hair: '#1d1611', number: '10', seed: 0.7 },
-    guard: { shirt: '#9dff3a', trim: '#12062a', shorts: '#12062a', sock: '#9dff3a', boot: '#ff2e88', skin: '#e3b08a', hair: '#2f2118', glove: '#ff7a1a', number: '1', seed: 0.3 },
+    kicker: { shirt: '#d3202f', trim: '#f5f5f5', shorts: '#1c3f94', sock: '#f5f5f5', boot: '#ffd23f', who: 0, hair: '#1d1611', number: '10' },
+    guard: { shirt: '#9dff3a', trim: '#12062a', shorts: '#12062a', sock: '#9dff3a', boot: '#ff2e88', who: 1, hair: '#2f2118', glove: '#ff7a1a', number: '1' },
   },
   {
-    kicker: { shirt: '#f2c21b', trim: '#1b2340', shorts: '#1b2340', sock: '#f2c21b', boot: '#2ee6d6', skin: '#7f5236', hair: '#15130f', number: '9', seed: 0.5 },
-    guard: { shirt: '#ff7a1a', trim: '#12062a', shorts: '#2a1020', sock: '#ff7a1a', boot: '#f5f5f5', skin: '#a56f4a', hair: '#1d1611', glove: '#2ee6d6', number: '1', seed: 0.2 },
+    kicker: { shirt: '#f2c21b', trim: '#1b2340', shorts: '#1b2340', sock: '#f2c21b', boot: '#2ee6d6', who: 1, hair: '#15130f', number: '9' },
+    guard: { shirt: '#ff7a1a', trim: '#12062a', shorts: '#2a1020', sock: '#ff7a1a', boot: '#f5f5f5', who: 0, hair: '#4a3020', glove: '#2ee6d6', number: '1' },
   },
 ];
 /** The crowd's two colours, each team's shirt. */
