@@ -116,6 +116,7 @@ const hint = await ev("document.querySelector('#screen-result .hu-tip').textCont
 ok(hint && !/\d/.test(hint), `the hint names no number («${hint}»)`);
 await b.shot('result-practice');
 failures += await checkResult(b, 'hue');
+ok(await ev("!/Idéntica/.test(document.querySelector('#screen-result .hu-tags').textContent)"), 'a mix short of 100 is never called identical');
 await click('#btn-retry'); await sleep(600);
 ok(/Reintento/.test(await ev("document.getElementById('t-sub').textContent")), 'a retry says it does not count');
 await ev(`${G}.pourRecipe(); 1`);

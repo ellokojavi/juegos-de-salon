@@ -334,7 +334,7 @@ async function flyToSwatch(res) {
 
 /* ---------------- What a mix says: the count up, the verdict, the compass, the tags and the hint ---------------- */
 function feedback(res, t) {
-  const tags = res.tags.length ? res.tags.map(x => tagText(lang, x)) : [T.identical];
+  const tags = res.tags.length ? res.tags.map(x => tagText(lang, x)) : [res.s === 100 ? T.identical : T.almost];   // no tag to give is not a perfect match: a 95 said «Idéntica» over «lo que falta es fino»
   const tip = el('div', { class: 'hu-tip' });
   tip.innerHTML = hintText(lang, res.hint); // the hint's own <b>, from rules.js
   return el('div', { class: 'hu-feedback' },
