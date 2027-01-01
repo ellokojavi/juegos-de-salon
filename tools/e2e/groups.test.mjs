@@ -2,7 +2,8 @@
 // The end-to-end groups (D-307): even, deterministic, with every script once, and not over the
 // target unless a single script is. And that the repo's fit in the runners.
 import assert from 'node:assert/strict';
-import { group, duration, readDurations, TARGET_S, MAXIMUM, UNMEASURED_S } from './groups.mjs';
+import { group, duration, readDurations, MAXIMUM, UNMEASURED_S } from './groups.mjs';
+import { headroom } from '../agents/e2e-headroom.mjs';
 import { jobs } from './ci.mjs';
 
 const dur = { a: 200, b: 150, c: 120, d: 100, e: 60, f: 30 };
@@ -29,10 +30,7 @@ assert.equal(group(['a', 'b', 'c'], {}, { target: 1, maximum: 2 }).length, 2, 'n
 const measured = readDurations();
 const unmeasured = jobs().filter(t => !(t in measured));
 if (unmeasured.length) console.log(`  not measured yet (estimated from their siblings): ${unmeasured.map(t => `${t} ${duration(t, measured)} s`).join(', ')}`);
-const real = group(jobs(), measured);
+const { groups: real, alarm } = headroom(jobs(), measured);
 assert.ok(real.length <= MAXIMUM, `${real.length} groups: more than the runners`);
-const longest = Math.max(...jobs().map(t => duration(t, measured)));
-// Rounded: 400 × 1.15 is 459.99999999999994 in floating point, and a 460 s group failed main on it
-const alarm = Math.round(Math.max(TARGET_S, longest) * 1.15);
 assert.ok(real[0].s <= alarm, `the heaviest group (${real[0].s} s) goes far over the target: cut browser time or propose the next TARGET_S (D-585)`);
 console.log(`groups: green · ${real.length} groups, the longest ${real[0].s} s, ${Math.floor(alarm - real[0].s)} s of headroom before the alarm`);
