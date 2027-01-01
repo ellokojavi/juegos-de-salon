@@ -20,6 +20,7 @@
 .hu-title-icon { font-size: var(--fs-200); }
 #screen-intro #lang-slot:empty, #screen-intro #resume-slot:empty { display: none; }
 #screen-intro .lead { margin-bottom: 0; text-wrap: balance; }
+#screen-intro #resume-title { margin-bottom: var(--s-12); }
 .hu-credit { margin: var(--s-4) 0 0; font-size: var(--fs-85); text-wrap: balance; }
 .hu-credit a { color: var(--cyan); }
 .how { margin: 0; padding-left: 1.3em; display: grid; gap: var(--s-6); }
@@ -36,9 +37,10 @@ body:has(#screen-play.active) .season-deco { display: none; }
 .hu-sw--yours.hu-has { animation: hu-land 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
 .hu-wipe { position: absolute; inset: 0; display: block; }
 @keyframes hu-land { 0% { filter: brightness(1.6); } 100% { filter: none; } }
-.hu-meta { display: flex; align-items: center; gap: var(--s-10); min-width: 0; }
-.hu-grow { flex: 1; min-width: 0; }
-.hu-tname { font-family: var(--font-display); font-size: var(--fs-140); letter-spacing: 0.04em; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: var(--ink-overhang); }
+/* The name has the row to itself (at 320 px «Terracota nocturna» was cut beside the chip); under it, what it asks for and the chip */
+.hu-meta { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--s-2) var(--s-10); min-width: 0; }
+.hu-grow { display: contents; }
+.hu-tname { font-family: var(--font-display); font-size: var(--fs-140); letter-spacing: 0.04em; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: var(--ink-overhang); grid-column: 1 / -1; }
 .hu-tsub { font-size: var(--fs-85); color: var(--muted); font-weight: 700; margin-top: var(--s-2); }
 .hu-streak { flex: none; gap: var(--s-4); min-height: 2.75rem; padding-inline: var(--s-10); font: 900 var(--fs-85) var(--font-body); color: var(--ink); cursor: pointer; font-variant-numeric: tabular-nums; transition: background 0.3s, box-shadow 0.3s; }
 /* The chip's «?»: it can be tapped */
@@ -116,6 +118,7 @@ body:has(#screen-play.active) .season-deco { display: none; }
 .hu-tags span { font-weight: 900; font-size: var(--fs-85); padding: var(--s-4) var(--s-10); border-radius: var(--r-pill); background: rgb(var(--ink-rgb) / 0.12); }
 .hu-hint { display: grid; grid-template-columns: 1.375rem 1fr; gap: var(--s-8); align-items: start; font-weight: 700; font-size: var(--fs-90); line-height: 1.3; }
 .hu-tip { margin: 0; }
+.hu-hint .hu-tip:only-child { grid-column: 1 / -1; }
 .hu-tip b { color: var(--yellow); }
 .hu-dot { width: 1.375rem; height: 1.375rem; border-radius: 50%; background: var(--c); box-shadow: inset 0 -2px 0 rgb(var(--well-rgb) / 0.3), 0 0 0 2px rgb(var(--ink-rgb) / 0.6); }
 
