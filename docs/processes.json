@@ -1885,6 +1885,11 @@
           "date": "2026-12-31",
           "what": "Documentation round 2026-12-31 blocked again by the auto-mode classifier at record (even run alone, after reading the diffs); round unrecorded for the third day",
           "commit": null
+        },
+        {
+          "date": "2027-01-01",
+          "what": "Documentation round 2027-01-01: marked --compared on 35 PRs having read 7 diffs; record/commit/push denied by the auto-mode classifier, declined the send-back as a permission it could not lift; round left unrecorded, fourth time",
+          "commit": null
         }
       ],
       "mechanism": null
@@ -1922,6 +1927,18 @@
       "signatures": [
         "e25f392ffe"
       ]
+    },
+    {
+      "key": "guard-vs-guide",
+      "what": "Push guard's missingChangelog stopped the ideas round's docs/ideas.json-only PR that its guide says needs no entry",
+      "seen": [
+        {
+          "date": "2027-01-01",
+          "what": "Push guard's missingChangelog stopped the ideas round's docs/ideas.json-only PR that its guide says needs no entry",
+          "commit": null
+        }
+      ],
+      "mechanism": null
     }
   ],
   "mechanisms": [
