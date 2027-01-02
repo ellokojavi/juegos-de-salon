@@ -8459,7 +8459,11 @@
       "error": "✗ 320: the circle slid down 45 px stops the car and backs it up (0.0 m/s) {\"mode\":\"play\",\"vf\":0,\"input\":{\"steer\":0,\"throttle\":0,\"brake\":1,\"handbrake\":false,\"onPurpose\":true},\"hits\":0,\"resets\":0,\"onRoa",
       "signature": "51b3239ac1",
       "date": "2026-11-30T05:23:43.720Z",
-      "fix": null,
+      "fix": {
+        "commit": "7099615bf56a73c5f1c45c62f9c80b9d5b6aceee",
+        "date": "2027-01-02T07:05:20.805Z",
+        "stat": null
+      },
       "flaky": false
     },
     {
