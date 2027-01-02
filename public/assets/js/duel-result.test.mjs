@@ -42,7 +42,10 @@ test('how long ago, in every language', () => {
   for (const T of Object.values(TEXTS)) {
     assert.match(ago(T, now - 5 * 60000, now), /5/);
     assert.match(ago(T, now - 3 * H, now), /3/);
-    assert.equal(ago(T, now - 30 * H, now), T.agoYesterday);
+    // By the calendar: two nights ago is not yesterday, though it is under 48 hours
+    const evening = new Date(2026, 10, 18, 20).getTime();
+    assert.equal(ago(T, new Date(2026, 10, 17, 19).getTime(), evening), T.agoYesterday);
+    assert.match(ago(T, new Date(2026, 10, 16, 23).getTime(), evening), /2/);
   }
 });
 

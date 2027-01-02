@@ -1,6 +1,6 @@
 // The home page's pop-up for duels that ended while the player was away (lab flag rivals, assets/js/duel-result.js),
 // with real duels of the test store and a signed-in player: one won (🏆), one lost (💀), and five at once (a row
-// each, four shown). At 390×844 and 320×568: opened by the home page itself, a card and not the whole screen, no
+// each, as many as fit). At 390×844 and 320×568: opened by the home page itself, a card and not the whole screen, no
 // sideways scroll, the buttons inside and 44 px, closed by ✕, Esc, a tap outside and «Seguir», once per duel, never
 // for one I finished myself nor with «Avisos de duelos» off. Prints ✗ if anything fails.
 import { output } from '../output.mjs';
@@ -30,7 +30,8 @@ await Promise.all([[390, 844], [320, 568]].map(async ([width, height]) => {
   try {
     for (const c of CASES) {
       await b.go(`${SITE}/queens/`, 300);
-      await ev('localStorage.clear(); sessionStorage.clear(); 1');
+      // The home page's own one reload a session (a launch flag that changed) is out of the way of the measures
+      await ev(`localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('juegos-de-salon:lanza-recarga', '1'); 1`);
       const set = await ev(`import('/assets/js/jugador.js').then(async ({ jugador }) => {
         const J = await jugador(), c = ${JSON.stringify(c)};
         await J.crear('Josefina Antonia', '2222'); const rival = J.yo(); J.salir();
@@ -53,7 +54,7 @@ await Promise.all([[390, 844], [320, 568]].map(async ([width, height]) => {
       const shown = await b.until(`!!document.querySelector('.dr-capa .dr-pie .btn')`, 9000);
       ok(shown, `${width} ${c.id}: the home page opens it`);
       if (!shown) continue;
-      await b.until(`[...document.querySelectorAll('#duel-end-css, #duel-result-css, link[data-duels]')].every(x => x.sheet)`, 5000);
+      ok(await ev(`[...document.querySelectorAll('#duel-end-css, #duel-result-css, link[data-duels]')].every(x => x.sheet)`), `${width} ${c.id}: drawn with its styles already there`);
       await sleep(1000);
       const m = JSON.parse(await ev(`JSON.stringify((() => {
         const card = document.querySelector('.dr-card'), r = card.getBoundingClientRect();
@@ -62,7 +63,7 @@ await Promise.all([[390, 844], [320, 568]].map(async ([width, height]) => {
         const over = [...card.querySelectorAll('.de-titulo, .dr-sub')].filter(n => { const g = document.createRange(); g.selectNodeContents(n); return [...g.getClientRects()].some(q => q.right > x.left && q.left < x.right && q.top < x.bottom && q.bottom > x.top); }).length;
         return { scroll: document.documentElement.scrollWidth > innerWidth, margin: r.left >= 15 && innerWidth - r.right >= 15 && r.top >= 15 && innerHeight - r.bottom >= 15, h: Math.round(r.height), inner: card.scrollHeight - card.clientHeight,
           btns: [...card.querySelectorAll('button, .dr-pie a')].every(n => n.getBoundingClientRect().height >= 44), pie: card.querySelector('.dr-pie').getBoundingClientRect().bottom <= r.bottom,
-          inside: [...card.querySelectorAll('.dl-cara, .dl-lado b, .dr-fila, .de-titulo')].every(ins), over, rows: card.querySelectorAll('.dr-fila').length, title: card.querySelector('.de-titulo').innerText };
+          inside: [...card.querySelectorAll('.dl-cara, .dl-lado b, .dr-fila, .de-titulo')].every(ins), over, rows: card.querySelectorAll('.dr-fila').length, hidden: (l => l ? l.scrollHeight - l.clientHeight : 0)(card.querySelector('.dr-lista')), more: card.querySelector('.dr-lista + .dr-sub')?.textContent || '', title: card.querySelector('.de-titulo').innerText };
       })())`));
       await b.shot(`${c.id}-${width}`);
       console.log(`  ${width} ${c.id}: ${m.title.replace('\n', ' ')} · card ${m.h}/${height} px, hidden inside ${m.inner} px`);
@@ -70,9 +71,13 @@ await Promise.all([[390, 844], [320, 568]].map(async ([width, height]) => {
       ok(m.margin, `${width} ${c.id}: a card with the page around it, not the whole screen`);
       ok(m.btns && m.pie && m.inner <= 1, `${width} ${c.id}: every button is 44 px tall and in sight`);
       ok(!m.over, `${width} ${c.id}: ✕ covers no text`);
-      if (c.id === 'several') ok(m.rows === 4, `${width} several: four rows of five duels (${m.rows})`);
+      if (c.id === 'several') ok(m.rows === (height < 640 ? 3 : 4) && m.hidden <= 1 && m.more.includes(String(5 - m.rows)), `${width} several: ${m.rows} rows of five duels in full, and «${m.more}»`);
       const off = JSON.parse(await ev(measureMargins)).filter(x => /\.(dr|de|dl)-/.test(String(x)));
       ok(!off.length, `${width} ${c.id}: even margins, nothing covers the next block${off.length ? ` (${off.slice(0, 3).join('; ')})` : ''}`);
+      if (c.id === 'lost') {
+        await b.go(`${SITE}/`, 1000);
+        ok(await b.until(`!!document.querySelector('.dr-capa .dr-pie .btn')`, 9000), `${width} lost: a page loaded again before it was closed shows it again`);
+      }
       await ev(`${c.close}; 1`);
       ok(!(await ev(`!!document.querySelector('.dr-capa') || document.body.style.overflow === 'hidden'`)), `${width} ${c.id}: it closes and gives the page back`);
       await b.go(`${SITE}/`, 4000);
