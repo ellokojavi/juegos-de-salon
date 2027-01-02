@@ -21,7 +21,7 @@ import { signedName } from '../../assets/js/signed-name.js';
 import { leerYo } from '../../assets/js/jugador.js';
 import { createConfirm } from '../../assets/js/confirm-tap.js';
 import { backGuard, askLeave } from '../../assets/js/back-guard.js';
-import { GAME_ID, LOCALES, KITS, CROWD } from './rules.js';
+import { GAME_ID, LOCALES, KITS, CROWD, LOOKS } from './rules.js';
 import * as E from './engine.js';
 import * as F from './flight.js';
 import { aimOf, markOf, powerOf, shotOf, diveOf, offBeat, struck, otherSide, shuffleOf, AIM, BEAT, POWER, TAP } from './gesture.js';
@@ -29,6 +29,7 @@ import { kickerPose, readyPose, divePose, felt, weighed, blend, RUN } from './bo
 import { actOf, showOf } from './acting.js';
 import { replayOf, frameAt, closeOn } from './replay.js';
 import { createScene } from './scene.js';
+import { paintFaces, EXPRESSIONS, SIZE as FACE, COLS } from './faces.js';
 import { loadPlayers } from './players.js';
 import { stadium } from './audio.js';
 // Its game.json as a module (node tools/generators/manifests.mjs): the facts are read from there
@@ -49,6 +50,8 @@ const remember = more => { try { localStorage.setItem(RECORD_KEY, JSON.stringify
 const SLOW = { shoot: 0.8, keep: 0.55 };
 /** The blow: how long everything stops when the boot, the gloves or the post meet the ball, s. */
 const STOP = { boot: 0.045, gloves: 0.1, post: 0.08 };
+/** The two colours that rush behind somebody seen from near. */
+const RUSH = { joy: ['#ffb21f', '#fff0a8'], grief: ['#3d4f9f', '#22285e'] };
 /** The player's goalkeeper: quicker than the phone's, and his gloves find a ball that passes near. */
 const MINE = { speed: 9.4, help: 0.14 };
 
@@ -332,7 +335,7 @@ function strike() {
   // The finger that was moving him along his line now throws him: from where it is
   if (K.role === 'keep' && K.from) K.from = K.to;
   if (K.role === 'keep' && Math.abs(K.guard.x0) > 0.25 && !memory().baited) remember({ baited: 1 });
-  scene.kickUp([0.02, -F.GOAL.spot - 0.05], 20);
+  scene.kickUp([0.02, -F.GOAL.spot - 0.05], 20); K.hot = !K.demo && K.beat?.grade === 'perfect'; scene.star([0, -F.GOAL.spot, F.BALL], K.hot ? 0.8 : 0.55, K.hot ? [1, 0.5, 0.1, 1] : [1, 0.86, 0.25, 1]);
   if (K.demo) return;
   if (!QUIET) K.stop = STOP.boot;
   const perfect = K.beat?.grade === 'perfect', km = fmt(T.speed, { v: Math.round(K.shot.v * 3.6) });
@@ -340,6 +343,7 @@ function strike() {
   hint(K.role === 'keep' ? '' : K.exact ? km : `${T['beat' + K.beat.grade[0].toUpperCase() + K.beat.grade.slice(1)]} · ${km}`);
 }
 function heard(e) {
+  if (e === 'parry' || e === 'catch' || e === 'post') scene.star(K.play.p, e === 'post' ? 0.75 : 0.6);
   if (K.demo) return;
   const v = Math.hypot(...K.play.v) / 20, side = Math.max(-1, Math.min(1, K.play.p[0] / 4)) * (K.role === 'keep' ? -1 : 1), stop = s => { if (!QUIET) K.stop = s; };
   if (e === 'parry') { sound.play('save', 0.9, side); vibrate([45]); stop(STOP.gloves); } else if (e === 'catch') { sound.play('catch', 1, side); vibrate([45]); stop(STOP.gloves); }
@@ -362,7 +366,7 @@ function stand(dt) {
 function picture() {
   if (!K.body) stand(0);
   const now = part(), old = now?.kind === 'again' ? frameAt(K.tape, K.again.when(K.clock)) : null, near = now?.kind === 'close' ? now.who : null, g = old ? old.guard : K.guard, play = old ? { ...old.play, k: old.guard } : K.play, goal = E.isGoal(K.verdict);
-  const poses = old ? stands({ t: old.t, guard: g, lean: old.lean, ball: play.p }) : { ...K.body };
+  const goes = !!g.goal, poses = old ? stands({ t: old.t, guard: g, lean: old.lean, ball: play.p }) : { ...K.body };
   let camera = null;
   if (old) camera = K.again.camera(old.t);
   else if (near) {
@@ -373,10 +377,15 @@ function picture() {
   if (old && K.tape.some(f => f.body)) { const i = K.tape.findIndex(f => f.t >= old.t), b = K.tape[i < 0 ? K.tape.length - 1 : i], a = K.tape[Math.max(0, i - 1)]; poses.guard = a.body && b.body && a !== b ? blend(a.body, b.body, (old.t - a.t) / (b.t - a.t || 1)) : b.body; }
   // (a ball he holds is where his hands have it)
   const ball = poses.guard.ball && g.held ? poses.guard.ball : play.p;
-  const mood = who => (K.verdict && !old ? ((who === 'kicker') === goal ? 1 : -1) : 0);
+  // The face each makes (faces.js): calm with a blink now and then, his teeth shut as it comes, a shout at the blow or in the air, and then what he feels
+  const t = old ? old.t : K.t, blink = (K.now + (K.seed || 0) * 3) % 3.4 < 0.13, faces = {
+    kicker: K.verdict && !old ? (goal ? 'joy' : 'grief') : K.phase !== 'go' && !K.struck ? (blink ? 'blink' : 'calm') : t > -0.3 && t < 0.35 ? 'shout' : t < -0.9 && blink ? 'blink' : 'fierce',
+    guard: K.verdict && !old ? (goal ? 'grief' : 'joy') : goes && !g.held ? 'shout' : blink && !K.struck ? 'blink' : 'fierce',
+  };
+  const felt_ = near && K.acts[near].good;
   return {
     view: old ? 'again' : near ? 'close' : K.role === 'keep' && !K.demo ? 'keeper' : K.demo ? 'cover' : 'shooter', camera, shot: K.part, running: K.phase === 'go', play: ball === play.p ? play : { ...play, p: ball }, now: K.now, hype: K.hype, away: K.away ?? K.hype, cheer: K.verdict && goal ? 1 : 0, kits: K.kits, crowd: CROWD,
-    moods: { kicker: mood('kicker'), guard: mood('guard') }, poses,
+    faces, poses, hot: K.hot && play.t > 0 && !play.touched && !(K.verdict && !old && K.since > 0.25) ? 1 : 0, rush: near ? (felt_ ? RUSH.joy : RUSH.grief) : null,
   };
 }
 
@@ -389,6 +398,8 @@ function overlay() {
   const now = part(); if (now && now.kind !== 'live') { // not as it is happening: a picture a little lower, as on television, and a flash as it cuts to what has been
     g.fillStyle = '#000'; g.globalAlpha = 0.85; g.fillRect(0, 0, W, H * 0.055); g.fillRect(0, H * 0.945, W, H * 0.055); if (now.kind === 'again' && K.clock < 0.12) { g.globalAlpha = 0.8 * (1 - K.clock / 0.12); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); } g.globalAlpha = 1;
   }
+  // Lines that rush to the ball: at the blow, and when the moment comes round again
+  if (!QUIET) { const ball = K.again && now?.kind === 'again' ? frameAt(K.tape, K.again.when(K.clock)).play.p : K.play.p, k = now?.kind === 'again' ? 1 - Math.abs(K.again.when(K.clock) - K.again.moment) / 0.16 : !K.verdict && K.struck ? 1 - Math.abs(K.t - 0.09) / 0.13 : 0; if (k > 0) rushLines(g, scene.see(ball), Math.min(1, k * 1.6)); eyes(g); }
   if (K.verdict) return;
   g.lineCap = g.lineJoin = 'round';
   const css = getComputedStyle(document.documentElement), yellow = css.getPropertyValue('--yellow').trim(), ink = css.getPropertyValue('--ink').trim();
@@ -405,6 +416,29 @@ function overlay() {
     const to = shooting ? { x: from.x + metre() * 2.3 / 1.5, y: from.y - metre() * 0.85 / 1.5 } : { x: W * 0.78, y: H * 0.66 }, p = { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k };
     if (shooting) drawAim(g, { x: 2.3 * k, z: 1.05 + 0.85 * k }, Math.min(0.78, u / 0.85), { yellow, ink }, fade * 0.9); else line(Array.from({ length: 14 }, (_, i) => ({ x: from.x + (p.x - from.x) * i / 13, y: from.y + (p.y - from.y) * i / 13 })), fade * 0.8);
     g.globalAlpha = fade; g.font = '40px system-ui'; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText('👆', p.x + 4, p.y - 4); g.globalAlpha = 1;
+  }
+}
+/** The lines a comic draws round what matters, from the edges of the picture in, new ones twelve times a second. `k` how far in they come. */
+function rushLines(g, at, k) {
+  const { W, H } = scene.size(), R = Math.hypot(W, H), r = E.dice(Math.floor(K.now * 12) + 3, 7); g.fillStyle = '#fff'; g.globalAlpha = 0.9;
+  for (let i = 0; i < 46; i++) { const a = (i + r()) / 46 * Math.PI * 2, wide = 0.006 + 0.022 * r(), from = Math.min(W, H) * (0.36 + 0.5 * r()) + (1 - k) * R * 0.4; g.beginPath(); g.moveTo(at.x + Math.cos(a) * from, at.y + Math.sin(a) * from); g.lineTo(at.x + Math.cos(a - wide) * R, at.y + Math.sin(a - wide) * R); g.lineTo(at.x + Math.cos(a + wide) * R, at.y + Math.sin(a + wide) * R); g.closePath(); g.fill(); }
+  g.globalAlpha = 1;
+}
+/** Before each kick, the eyes of the two: his from one side and the goalkeeper's from the other, over the stand, for a moment. */
+let drawn = null;
+const EYES = { from: 0.08, lasts: 1.15 };
+function eyes(g) {
+  const u = (K.now - EYES.from) / EYES.lasts; if (K.demo || K.verdict || u <= 0 || u >= 1 || K.phase === 'draw') return;
+  if (!drawn) { drawn = document.createElement('canvas'); drawn.width = COLS * FACE; drawn.height = LOOKS.length * FACE; paintFaces(drawn.getContext('2d'), LOOKS); }
+  const { W, H } = scene.size(), under = $('#board').getBoundingClientRect().bottom + 8, free = (K.role === 'shoot' ? scene.see([0, 0, F.GOAL.high + 0.15]).y - 6 : H * 0.36) - under, h = Math.min(H * 0.105, 96, free), y = under + Math.min(44, free - h), in_ = F.smooth(u / 0.16), out = F.smooth((u - 0.84) / 0.16), ink = '#1a1026', cut = h * 0.34; if (h < 44) return; // (over the goal, never on it: with no room, none)
+  for (const s of [-1, 1]) {
+    const who = s < 0 ? K.kits.kicker : K.kits.guard, L = LOOKS[who.look], off = s * W * 0.62 * (1 - in_ + out), mid = W / 2;
+    const strip = () => { g.beginPath(); if (s < 0) { g.moveTo(-9, y); g.lineTo(mid + cut / 2 - 3, y); g.lineTo(mid - cut / 2 - 3, y + h); g.lineTo(-9, y + h); } else { g.moveTo(mid + cut / 2 + 3, y); g.lineTo(W + 9, y); g.lineTo(W + 9, y + h); g.lineTo(mid - cut / 2 + 3, y + h); } g.closePath(); };
+    g.save(); g.translate(off, 0); strip(); g.fillStyle = L.skin; g.fill(); g.save(); g.clip();
+    // (his fringe over the brow, a shade under it, and the eyes)
+    const c = mid + s * W * 0.25, w = h * 2.35, slide = s * -6 * u; g.drawImage(drawn, EXPRESSIONS.fierce * FACE + 20, who.look * FACE + 84, 216, 92, c - w / 2 + slide, y + h * 0.1, w, w * 92 / 216);
+    g.fillStyle = L.hair; for (let i = -1; i < 7; i++) { const x = c + slide + (i - 2.5) * h * 0.52; g.beginPath(); g.moveTo(x - h * 0.3, y - 2); g.lineTo(x + h * 0.32, y - 2); g.lineTo(x + h * (0.05 + 0.1 * Math.sin(i * 2.1)), y + h * (0.2 + 0.1 * Math.sin(i * 3.7 + who.look))); g.closePath(); g.fill(); }
+    g.restore(); strip(); g.lineWidth = 4; g.strokeStyle = ink; g.stroke(); g.restore();
   }
 }
 /**

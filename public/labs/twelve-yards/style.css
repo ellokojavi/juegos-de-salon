@@ -22,6 +22,8 @@ body.ty-on { overflow: hidden; overscroll-behavior: none; }
 body.ty-on .app { pointer-events: none; }
 body.ty-on .app :is(a, button) { pointer-events: auto; }
 body.ty-on .season-deco { display: none; }
+/* (over a bright afternoon the glass of the bar would not be seen) */
+body.ty-on .topbar :is(a, button, .chip) { background: rgb(var(--bg1-rgb) / 0.78); }
 #screen-play { user-select: none; -webkit-user-select: none; }
 
 .ty-board { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--s-10); padding: var(--s-8) var(--s-14); border-radius: var(--r-16); border: 1px solid var(--glass-border); background: rgb(var(--bg1-rgb) / 0.78); }
@@ -36,13 +38,14 @@ body.ty-on .season-deco { display: none; }
 .ty-dots i.out { border-color: var(--red); background: var(--red); }
 .ty-dots i.now { border-color: var(--yellow); box-shadow: 0 0 0 2px rgb(var(--yellow-rgb) / 0.4); }
 
-.ty-say { margin-top: var(--s-8); display: grid; justify-items: center; text-align: center; animation: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
+/* Letters inked all round, as a comic's: they fall on sky, crowd and yellow alike */
+.ty-say { --ty-ink: 2px 2px 0 var(--bg1), -2px 2px 0 var(--bg1), 2px -2px 0 var(--bg1), -2px -2px 0 var(--bg1), 0 3px 0 var(--bg1), 0 -3px 0 var(--bg1), 3px 0 0 var(--bg1), -3px 0 0 var(--bg1), 0 6px 0 var(--bg1); margin-top: var(--s-8); display: grid; justify-items: center; text-align: center; animation: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
 .ty-say[hidden], .ty-hint[hidden] { display: none; }
-.ty-say b { font: 900 var(--fs-200) var(--font-num); color: var(--yellow); text-shadow: var(--shadow-text); }
+.ty-say b { font: 900 var(--fs-200) var(--font-num); color: var(--yellow); text-shadow: var(--ty-ink); }
 /* (the small words on a plate like the hint's: on a short phone they fall on the white bar) */
 .ty-say:not(.ty-say--good, .ty-say--bad) .display { padding: var(--s-4) var(--s-14); border-radius: var(--r-pill); background: rgb(var(--bg1-rgb) / 0.78); }
-.ty-say--good .display { color: var(--lime); }
-.ty-say--bad .display { color: var(--danger-soft); }
+.ty-say--good .display { color: var(--lime); text-shadow: var(--ty-ink); }
+.ty-say--bad .display { color: var(--danger-soft); text-shadow: var(--ty-ink); }
 .ty-hint { position: absolute; left: 0; right: 0; bottom: var(--s-16); margin: 0 auto; width: fit-content; max-width: min(100%, 19rem); padding: var(--s-8) var(--s-16); border-radius: var(--r-pill); background: rgb(var(--bg1-rgb) / 0.78); font-weight: 800; text-align: center; text-wrap: balance; }
 
 @media (max-width: 359px) { .ty-board { padding-inline: var(--s-10); gap: var(--s-6); } .ty-dots { gap: var(--s-2); } .ty-dots i { width: 0.95rem; height: 0.95rem; } }
