@@ -44,6 +44,8 @@ const START = {
     `document.getElementById('btn-start').click()`,
     `document.getElementById('card').click()`,
   ],
+  // Its stadium takes a while to build on a machine with no graphics card: the match tapped meanwhile begins by itself
+  'labs/twelve-yards': [`document.querySelector('.mode[data-mode=cpu]').click(); window.__twelveYards.ready.then(() => { window.__stands = 1; })`],
   // The lever picks the level; ¡A jugar! opens the board, which is already saved
   'labs/sudoku': [`document.getElementById('btn-play').click()`],
   // Its one mode starts the first trip, already saved
@@ -140,6 +142,7 @@ for (const folder of chosen) {
       try { await b.evaluate(`(() => { ${step}; return 1 })()`); } catch (e) { ok(false, `${folder} · resume: a start step failed (${e.message.split('\n')[0]})`); break; }
       await b.settle(900);
     }
+    if (folder === 'labs/twelve-yards') await b.until('window.__stands', 30000);
     await sleep(600);
     const saved = await b.evaluate(`(() => { try { const d = JSON.parse(localStorage.getItem('${m.memory}')); return d ? (d.done ? 'done' : 'saved') : 'none'; } catch (_) { return 'bad'; } })()`);
     ok(saved === 'saved', `${folder} · resume: a started game is saved under ${m.memory} (${saved})`);

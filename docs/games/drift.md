@@ -626,7 +626,7 @@ no laps, no squares on the screen.
   plates: «no … una especie de parche blanco», 2026-12-01), the roof's stripes stopping round the number;
   from above, the roof's number the same way.
 - The renderer (`gl3d.js`), the realistic light (`realism.js`) and its crowd (`people.js`, `fans.js`) live in `public/assets/js/stage3d/` since 2027-01-01, shared so that another game can draw with them
-  (the first, the lab's Penales): what is changed there changes every game that loads them.
+  (the first, the lab's Once pasos): what is changed there changes every game that loads them.
 - `scene3d.js`, `gl3d.js`, `car3d.js`, `props3d.js`: the game's view, from behind the car, on our own
   small WebGL renderer: the road (dirt or tarmac, above), with its lines, a red and white kerb and a steel rail on posts where it is paved (plain
   until phase V4 dresses the venue), the scenery behind it, white smoke from the rear tyres in a drift
@@ -642,7 +642,7 @@ no laps, no squares on the screen.
   both sides); a stream's water lies in its bed, laid on the ground's own grid 0.8 m under the ground as
   it would be without the bed, so it never floats and always meets its bank, each side running out 90 m
   or stopping short of another stretch of road, and a ford's stream runs on under the road, through the culvert of its stone bridge.
-- `people.js`, `pit-people.js`: the crowd and the pits' people in the realistic light.
+- `people.js` (shared, in `assets/js/stage3d/`), `pit-people.js`: the crowd and the pits' people in the realistic light.
 - `scene.js`, `car2d.js`: the fallback for a phone without WebGL (decision 27: frozen): the road, its
   kerbs and barriers, the lines, the ramps, the cars and the scenery as plain shapes, from above, the
   map turning with the car. The same car as in 3D: one `TUNING` for both views.
