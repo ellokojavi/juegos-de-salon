@@ -8442,7 +8442,11 @@
       "error": "ERROR · appeared modules: public/assets/js/duel-result.js",
       "signature": "2a8f7ffbe6",
       "date": "2026-11-30T05:16:44.267Z",
-      "fix": null,
+      "fix": {
+        "commit": "a236956b199c65a227438365167f2e43b7ac6429",
+        "date": "2027-01-02T06:37:31.228Z",
+        "stat": null
+      },
       "flaky": false
     },
     {
