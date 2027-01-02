@@ -33,6 +33,8 @@ await click('.mode[data-mode=cpu]'); ok(await b.active() === 'screen-play', 'the
 const ball = await see(BALL);
 await touch('touchStart', ball.x, ball.y); await touch('touchEnd'); await sleep(200);
 ok(!await ev(`${G}.kick().shot`) && /barra/.test(await ev("document.getElementById('hint').textContent")), 'a tap is not a kick, and it says what to do');
+// A finger put on the goal itself aims there, which is what anybody does first
+await waits(); { const c = await see([2, 0, 1.6]); await touch('touchStart', c.x, c.y); await until(`${G}.kick().phase === 'draw'`, 5000); const at = await J(`${G}.aiming()`); ok(Math.abs(at.mark.x - 2) < 0.6 && Math.abs(at.mark.z - 1.6) < 0.5, `a finger on the goal aims where it is (${at.mark.x.toFixed(2)}, ${at.mark.z.toFixed(2)})`); await b.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }); }
 await waits(); const said = await aimAt(2.3, 1.8); await until(`${G}.kick().shot`);
 ok(/anillo/.test(await ev("document.getElementById('hint').textContent")) && !await ev(`${G}.kick().struck`), 'letting go sends him on his run, and the hint says when to tap');
 // (the kick is taken to an instant of the run and held there, as the blow holds it, while the finger and the camera do their part: with no graphics card a frame can last longer than the whole beat)

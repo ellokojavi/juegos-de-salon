@@ -24,7 +24,7 @@ import { backGuard, askLeave } from '../../assets/js/back-guard.js';
 import { GAME_ID, LOCALES, KITS, CROWD } from './rules.js';
 import * as E from './engine.js';
 import * as F from './flight.js';
-import { aimOf, markOf, powerOf, shotOf, diveOf, offBeat, struck, otherSide, shuffleOf, BEAT, POWER, TAP } from './gesture.js';
+import { aimOf, markOf, powerOf, shotOf, diveOf, offBeat, struck, otherSide, shuffleOf, AIM, BEAT, POWER, TAP } from './gesture.js';
 import { kickerPose, readyPose, divePose, felt, weighed, blend, RUN } from './body.js';
 import { actOf, showOf } from './acting.js';
 import { replayOf, frameAt, closeOn } from './replay.js';
@@ -205,7 +205,7 @@ function bindInput() {
     if (K.verdict) { if (K.since > 0.6) goOn(); return; }
     const p = at(e);
     if (K.role === 'keep') { K.from = K.to = p; K.x1 = K.guard.x0; return; }
-    if (K.phase === 'wait' && p.y > scene.size().H * 0.45) { K.from = K.to = p; K.phase = 'draw'; K.held = 0; hint(''); }
+    if (K.phase === 'wait') { K.to = p; K.from = onGoal(p) || p; K.phase = 'draw'; K.held = 0; hint(''); }
     else if (K.phase === 'go' && !K.struck) { if (K.t >= BEAT.ready) tapped(); else K.turn = p; }
   });
   pad.addEventListener('pointermove', e => {
@@ -226,6 +226,8 @@ function bindInput() {
   // Hidden in the middle of a save, it starts again: nobody saves what they did not see
   document.addEventListener('visibilitychange', () => { if (!M || !K || K.verdict || K.demo) return; if (document.hidden) { sound.quiet(); if (K.role === 'keep' || K.phase !== 'gone') nextKick(); } });
 }
+/** Touched on the goal itself, the mark goes there: where the finger would have set off from, to be where it is. Anywhere else, from the middle. */
+function onGoal(p) { const { x, z } = scene.at(p.x, p.y); return Math.abs(x) < AIM.wide && z > 0.1 && z < AIM.high ? { x: p.x - x * metre() / AIM.gain, y: p.y + (z - AIM.from[1]) * metre() / AIM.gain } : null; }
 /** How many px a metre of the goal is now. */
 const metre = () => Math.abs(scene.see([1, 0, 0]).x - scene.see([0, 0, 0]).x) || 50;
 /** Where the mark is and what the bar says, this instant. */
@@ -501,7 +503,7 @@ function soloResult(x, y) {
   showScreen('screen-result'); compactResult({ screen: $('#screen-result'), mode });
 }
 /** The shootout in two lines of emoji, for whoever receives it. */
-const card = () => ['⚽', '🧤'].map((e, t) => `${e} ${M.kicks.slice(0, 2 * E.ROUNDS).filter((_, i) => i % 2 === t).map(v => (t ? !E.isGoal(v) : E.isGoal(v)) ? '🟢' : '🔴').join('')}`).join('\n');
+const card = () => ['⚽', '🧤'].map((e, t) => `${e} ${M.kicks.slice(0, 2 * E.ROUNDS).filter((_, i) => i % 2 === t).map(v => (E.isGoal(v) ? (t ? '🔴' : '🟢') : t ? (v === 'save' ? '🟢' : '⚪') : '🔴')).join('')}`).join('\n');
 function duelResult(x, y) {
   const name = M.names[M.winner], hi = Math.max(x, y), lo = Math.min(x, y), title = fmt(T.winner, { name }), line = fmt(T.score, { x: hi, y: lo }), mode = changeMode(), names = M.names;
   trackFinish({ ganador: name, detalle: `${x}-${y}` });
@@ -510,7 +512,7 @@ function duelResult(x, y) {
     el('div', { class: 'stack', id: 'result-actions' },
       el('button', { class: 'btn btn--yellow', id: 'btn-again', onClick: () => { SFX.tap(); start('local', names); } }, C.rematch || T.again),
       botonCompartir({ rotulo: T.shareRotulo, id: 'btn-share', alTocar: () => SFX.tap(), avisos: { copied: C.shareCopied, downloaded: C.shareDownloaded },
-        armar: async () => ({ titulo: T.title, url: URL_GAME, texto: result({ head: { emoji: manifest.emoji, title: T.title, context: T.shareContext }, tagline: taglineLine(manifest.tagline, lang), lines: ['🏆 ' + title, line] }) }) })),
+        armar: async () => ({ titulo: T.title, url: URL_GAME, texto: result({ head: { emoji: manifest.emoji, title: T.title, context: T.shareContext }, tagline: taglineLine(manifest.tagline, lang), lines: ['🏆 ' + title, '⚽ ' + line] }) }) })),
     mode, salidasFin('lab', { lang, raiz: '../../' }));
   const kept = finDePartida({ juego: GAME_ID, modo: 'local', ganadores: [String(M.winner)], nombres: { 0: names[0], 1: names[1] }, alTocar: () => SFX.tap() });
   if (kept) $('#result-actions').before(kept);

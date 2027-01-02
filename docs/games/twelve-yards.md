@@ -94,7 +94,7 @@ the time; a page hidden in the middle of a kick starts that kick again.
 ## Protocolo de mensajes
 
 None: one phone, no room. The match is saved after every kick and every shot handed over (`createSessionStore`, C-6), with the seed of the phone's choices, so leaving does not roll them again.
-`localStorage` `juegos-de-salon:twelve-yards:record-solo` keeps the best score and what the phone was taught (`kicked`, `beat`, `turned`, `saved`, `baited`).
+The match is `juegos-de-salon:twelve-yards:session`; `juegos-de-salon:twelve-yards:record-solo` keeps the best score and what the phone was taught (`kicked`, `beat`, `turned`, `saved`, `baited`).
 
 ## Archivos
 

@@ -9,7 +9,7 @@
  *
  * It writes public/labs/twelve-yards/players/body.bin (one mesh with both roles' parts and two people's shapes) and body-data.js (its joints and how
  * the mesh at rest, arms half raised, goes to the skeleton's straight pose). The pictures are tools/generators/twelve-yards-players.py's.
- * The sources are 400 MB and stay out of the repo; what is baked is under 1 MB.
+ * The sources are 400 MB and stay out of the repo; what is baked is 1.5 MB with the pictures.
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
