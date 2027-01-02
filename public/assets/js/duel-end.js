@@ -21,7 +21,7 @@ const TITLES = { won: 'endWon', lost: 'endLost', ahead: 'endAhead', behind: 'end
 const TONE = { won: 'win', ahead: 'win', duelWon: 'win', lost: 'lose', behind: 'lose', duelLost: 'lose', ready: 'ready' };
 
 /** The duel's card: the two faces, the score (or each one's total in most points) and, by the format, the dots or a line. */
-function card(d, me, { e, pts, kind }) {
+export function card(d, me, { e, pts, kind }) {
   const yoN = (d.a === me ? d.an : d.bn) || T.you, fin = kind === 'duelWon' ? 'w' : kind === 'duelLost' ? 'l' : null;
   const lado = (n, cls, corona, gris, total, tiempo) => el('div', { class: `dl-lado de-lado ${cls}${gris ? ' gris' : ''}` },
     el('div', { class: `dl-cara dl-cara--xl ${cls}${gris ? ' pierde' : ''}` }, ini(n)),

@@ -7,10 +7,13 @@ import { MINE_KEY, SEEN_KEY as CUP_SEEN_KEY } from './recap.js';
 import { DAILY_KEY, SEASON_SEEN_KEY } from './daily-recap.js';
 import { INSTALAR_NO_KEY } from './instalar.js';
 
-assert.deepEqual(PRIORITY, ['welcome', 'recap', 'splash', 'install']);
+assert.deepEqual(PRIORITY, ['welcome', 'recap', 'duels', 'splash', 'install']);
+// Duels that ended while I was away go after the recap and before any campaign, which waits
+assert.deepEqual(choose({ duels: true, splash: ['one'], install: true }), { open: { kind: 'duels' }, later: [{ kind: 'splash', id: 'one' }, { kind: 'install' }] });
+assert.deepEqual(choose({ recap: true, duels: true }).open, { kind: 'recap' });
 
 // The choice: the first by priority opens, the rest wait
-assert.deepEqual(choose({ welcome: false, recap: false, splash: [], install: false }), { open: null, later: [] });
+assert.deepEqual(choose({ welcome: false, recap: false, duels: false, splash: [], install: false }), { open: null, later: [] });
 assert.deepEqual(choose({ recap: true, splash: ['a', 'b'], install: true }),
   { open: { kind: 'recap' }, later: [{ kind: 'splash', id: 'a' }, { kind: 'splash', id: 'b' }, { kind: 'install' }] });
 assert.deepEqual(choose({ recap: false, splash: ['a', 'b'], install: true }),
@@ -18,7 +21,7 @@ assert.deepEqual(choose({ recap: false, splash: ['a', 'b'], install: true }),
 assert.deepEqual(choose({ recap: false, splash: [], install: true }), { open: { kind: 'install' }, later: [] });
 // What the gate tries, in order: a recap with nothing to show gives way, but never to a second campaign
 assert.deepEqual(candidates({ recap: true, splash: ['a', 'b'], install: true }), [{ kind: 'recap' }, { kind: 'splash', id: 'a' }, { kind: 'install' }]);
-assert.deepEqual(candidates({ welcome: false, recap: false, splash: [], install: false }), []);
+assert.deepEqual(candidates({ welcome: false, recap: false, duels: false, splash: [], install: false }), []);
 
 // What a phone keeps, read from its storage
 const now = Date.parse('2026-10-25T12:00:00');
@@ -26,7 +29,7 @@ const store = o => k => (k in o ? o[k] : null);
 const active = [{ id: 'one' }, { id: 'two', until: '2026-10-28' }];
 const campaigns = { one: {}, two: {} };
 const empty = readPending({ get: store({}), now, active, campaigns });
-assert.deepEqual(empty, { welcome: false, recap: false, splash: ['one', 'two'], install: false });
+assert.deepEqual(empty, { welcome: false, recap: false, duels: false, splash: ['one', 'two'], install: false });
 // The splash's seen ids: the list (D-430), and the bare id kept before it
 assert.deepEqual(readPending({ get: store({ [SPLASH_SEEN_KEY]: '["one"]' }), now, active, campaigns }).splash, ['two']);
 assert.deepEqual(readPending({ get: store({ [SPLASH_SEEN_KEY]: 'one' }), now, active, campaigns }).splash, ['two'], 'the legacy bare id');
@@ -62,7 +65,7 @@ const daily = JSON.stringify({ dias: { '2026-10-20': {} } });
 assert.equal(readPending({ get: store({ [DAILY_KEY]: daily }), now: nov, active: [], campaigns }).recap, true);
 assert.equal(readPending({ get: store({ [DAILY_KEY]: daily, [SEASON_SEEN_KEY]: '["2026-10"]' }), now: nov, active: [], campaigns }).recap, false);
 // Broken storage reads as nothing pending, never as an error
-assert.deepEqual(readPending({ get: store({ [MINE_KEY]: '{oops', [SPLASH_SEEN_KEY]: '' }), now, active, campaigns: [] }), { welcome: false, recap: false, splash: [], install: false });
+assert.deepEqual(readPending({ get: store({ [MINE_KEY]: '{oops', [SPLASH_SEEN_KEY]: '' }), now, active, campaigns: [] }), { welcome: false, recap: false, duels: false, splash: [], install: false });
 // Under the end-to-end scripts no splash is pending
 assert.deepEqual(readPending({ get: store({}), now, active, campaigns, automated: true }).splash, []);
 

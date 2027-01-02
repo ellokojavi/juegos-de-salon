@@ -22,6 +22,8 @@ has its own flag, listed with its switch on `/labs/` (`flag-list.js`).
   language on every other page, before the first paint on a phone that saw it on.
 - **Vibration** (flag `vibration-setting`, on for all since 2026-11-24): a 📳/📴 switch that turns vibration off in every game on this
   phone (`juegos-de-salon:no-vibration`); `ui.js` wraps `navigator.vibrate`, so games that call it directly obey too (C-4).
+- **Avisos de duelos** (lab flag `rivals`): one switch, kept on this phone, for the «you have been challenged» screen
+  (`duel-challenge.js`) and the home page's pop-up for duels that ended while the player was away (`duel-result.js`, D-603).
 - **Games without signal**: the offline row, see [OFFLINE.md](OFFLINE.md).
 
 ## Another player's sheet (`player-peek.js`, `player-peek.css`)

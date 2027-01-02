@@ -18,7 +18,8 @@ export function alertsOn(store = globalThis.localStorage) {
 export function setAlerts(on, store = globalThis.localStorage) {
   try { on ? store.removeItem(OFF) : store.setItem(OFF, 'off'); } catch (_) { /* no storage: stays on */ }
 }
-const readSeen = store => { try { const v = JSON.parse(store.getItem(SEEN) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
+/** The challenges already announced on this phone: { <did>: when }. */
+export const readChallenged = store => { try { const v = JSON.parse(store.getItem(SEEN) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
 
 /**
  * The duel to announce, or null: started by someone else (I am `b`), still open, none of my rounds
@@ -93,7 +94,7 @@ export function showChallenge(d, me, { T, info = '', href = '#' } = {}) {
 /** Shows the newest unannounced challenge, if alerts are on, and remembers it; returns the duel or null. */
 export function maybeChallenge(lista, me, opts = {}, store = globalThis.localStorage) {
   if (!me?.jid || !alertsOn(store) || document.querySelector('.dc-capa')) return null;
-  const seen = readSeen(store);
+  const seen = readChallenged(store);
   const d = dueChallenge(lista, me.jid, seen);
   if (!d) return null;
   seen[d.id] = Date.now();

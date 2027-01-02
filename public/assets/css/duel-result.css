@@ -1,0 +1,42 @@
+/* The home page's pop-up for duels that ended while the player was away (duel-result.js, lab flag rivals, the owner,
+   2026-11-30): a card over the dimmed page, never full screen, in the pieces of the duel's end screen (duel-end.css:
+   .de-titulo, .de-rayos, .de-card), smaller. Several duels: a row each, scrolling inside the card, the buttons below. */
+.dr-capa {
+  /* Its own colours: the veil is black and the card's night the shell's --bg1 as a value, as in duel-end.css; the
+     rays' mask is opaque black. The 🏆 and 💀 are the card's picture, larger than any text step */
+  --dr-velo: rgb(0 0 0 / .65); --dr-noche: #150726; --de-mascara: #000; --dr-icono: 4rem; --dr-icono-bajo: 2.8rem;
+  position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: var(--dr-velo); color: var(--ink); font-family: var(--font-body);
+  padding: calc(var(--s-16) + env(safe-area-inset-top, 0px)) max(var(--s-16), env(safe-area-inset-right, 0px)) calc(var(--s-16) + env(safe-area-inset-bottom, 0px)) max(var(--s-16), env(safe-area-inset-left, 0px));
+}
+.dr-card {
+  --dr-borde: var(--yellow-rgb);
+  position: relative; box-sizing: border-box; width: 100%; max-width: 380px; max-height: calc(100dvh - 2 * var(--s-16)); overflow: hidden auto; outline: none;
+  display: flex; flex-direction: column; gap: var(--s-12); text-align: center; padding: var(--s-20) var(--s-16) var(--s-16);
+  border-radius: var(--radius); border: 2px solid rgb(var(--dr-borde)); background: linear-gradient(180deg, var(--bg2), var(--dr-noche)); box-shadow: var(--shadow-panel), 0 0 40px rgb(var(--dr-borde) / .35);
+  animation: dr-entra .35s cubic-bezier(.3, 1.5, .5, 1) both;
+}
+.dr-card.lose { --dr-borde: var(--red-rgb); }
+.dr-card > * { flex: none; position: relative; }
+.dr-card > .de-rayos { position: absolute; top: 4rem; width: 620px; height: 620px; animation: de-gira 18s linear infinite; }
+.dr-card > .dr-x { position: absolute; top: var(--s-6); right: var(--s-6); width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--glass); color: var(--ink); font: 800 var(--fs-110) var(--font-body); cursor: pointer; }
+.dr-icono { font-size: var(--dr-icono); line-height: 1; filter: drop-shadow(0 0 20px rgb(var(--dr-borde) / .7)); }
+.dr-card .de-titulo { font-size: clamp(2rem, 11vw, 2.8rem); }
+.dr-card .dr-cuenta { font-size: clamp(1.5rem, 7.5vw, 2rem); }
+.dr-sub { margin: 0; color: var(--muted); font-weight: 700; font-size: var(--fs-90); text-wrap: balance; }
+.dr-card.varios > .dr-sub:first-child { padding-inline: var(--s-32); }
+.dr-pie { display: grid; gap: var(--s-10); }
+.dr-pie .btn { width: 100%; }
+.dr-card.varios { overflow: hidden; }
+.dr-card.varios > .dr-lista { flex: 0 1 auto; min-height: 84px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.dr-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-8); text-align: left; }
+.dr-fila { display: grid; grid-template-columns: minmax(0, 1fr) auto 44px; align-items: center; gap: var(--s-8); padding: var(--s-8) var(--s-4) var(--s-8) var(--s-12); border-radius: var(--r-14); background: var(--well); border-left: 4px solid var(--yellow); }
+.dr-fila.l { border-left-color: var(--pink); }
+.dr-fila-txt { display: grid; gap: var(--s-2); color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.dr-fila-txt small { color: var(--muted); font-size: var(--fs-75); font-weight: 700; }
+.dr-fila .dl-fin.w { color: var(--yellow); }
+.dr-fila-sc { font: 900 var(--fs-120) var(--font-num); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dr-revancha { width: 44px; height: 44px; padding: 0; border: 0; background: none; font-size: var(--fs-120); cursor: pointer; }
+.dr-confeti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+@keyframes dr-entra { from { transform: scale(.85); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dr-card, .dr-card > .de-rayos { animation: none; } }
+@media (max-height: 640px) { .dr-capa { --dr-icono: var(--dr-icono-bajo); } .dr-card { gap: var(--s-8); } }
