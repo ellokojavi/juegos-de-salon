@@ -67,7 +67,8 @@ reload; at the end it posts `{ done, scores, card }` and the cup shows its resul
 - **The names** come from the colour's family (`family`): an orange sits at 50 to 70° of Lab's hue, and a muddy one there is a
   brown; yellow starts at 70° (until 2027-01-01 it started at 55° and a light orange was «Limón de neón», 🟨).
 - **What a mix says** (`engine.js` `judge`): the score and its verdict (Sigue probando … ¡Calcado!), the colour
-  compass (the mix and the target on the a*b* plane, an arrow from one to the other) with a lightness bar, up to two
+  compass (the mix and the target on the a*b* plane, an arrow from one to the other) with a lightness bar and their key
+  («◯ Objetivo · ◉ Tu mezcla», the marks as they are drawn; the owner, 2027-01-01: nothing said which was which), up to two
   tags (lighter, darker, more or less vivid, which way it leans) and **one hint in words, never a number** (the
   owner, 2026-12-29: the first hints gave drops and the score they would reach, too generous): «Le faltó bastante
   blanco», «Te pasaste mucho con el negro»; from 90 up it names no paint and only says how close it is (the compass draws no arrow that near). `engine.test.mjs` checks on 300 real
@@ -75,9 +76,12 @@ reload; at the end it posts `{ done, scores, card }` and the cup shows its resul
 
 ## Modos
 
-- **Color del día** (`daily`): three colours, the same for everyone that day, **one mix each**. The first two show
-  their score, compass, hint and the target's recipe on a sheet over the bowl; the third goes **straight to the
-  day's result** (C-19, D-581: no screen in between). Its total of 300 goes to the ranking (table `hue_daily`, with
+- **Color del día** (`daily`): three colours, the same for everyone that day, **one mix each**. Each one, the third
+  too, shows its score, compass, hint and the target's recipe on a sheet over the bowl; the third's button says «Ver
+  resultado» and opens the day's result (D-663, the owner, 2027-01-01: every try must look the same; until then the third went
+  straight to the result). The day counts for the streak and the panel as the third is mixed; its score goes to the ranking on the
+  result, and waits for it (`due`) if the page is closed on that sheet: the same day's visit
+  shows the result, a later one sends it (`sendDue`). Its total of 300 goes to the ranking (table `hue_daily`, with
   `avisoPartida`: the save above the actions for whoever has no profile). Played every day, it builds a streak of
   days. Once played, the cover's mode says «Ver el de hoy» and opens the result again.
 - **Práctica** (`practice`): endless colours. Each ends on its own result. **The streak** is colours in a row
@@ -96,7 +100,7 @@ two modes, «📖 Instrucciones · 👤 Entrar», the ranking of the daily colou
 which colour it is and the streak chip, then the target over your mix; the machine above the bowl; the five paints,
 🗑 and Mezclar; on a short phone the bowl and the card shrink and the paint names give their line, so Mezclar stays in
 sight at 320×568) → after Mezclar: the machine lifts away, the paddle dips in and marbles the
-paint, lifts out and drips, the mix flies out of the bowl to its swatch → the daily's sheet, or a result.
+paint, lifts out and drips, the mix flies out of the bowl to its swatch → the daily's sheet, or a result. On the shortest phones (320×568) the sheet's key sits under the small wheel and the tags and buttons shrink, so the tallest sheet stays off the target card.
 
 - **The day's result** (C-22): the hero (the three colours, each target over the mix, in the icon's place; «Color del
   día #n»; the total /300 big; the streak of days), the save, «🎨 Practicar» (yellow) and the share of the result
@@ -132,5 +136,5 @@ seeing the day's result keeps a practice colour left halfway. A daily colour, on
 
 ## Excepciones a los cánones
 
-None. Its cover is in `VISUAL_SKIP` (`tools/e2e/paths.mjs`), like every game launched by a flag: the palette marbles at random
+In Uno al día the third mix's sheet stands between the last move and the result (C-19's own exception for it, D-663). None other. Its cover is in `VISUAL_SKIP` (`tools/e2e/paths.mjs`), like every game launched by a flag: the palette marbles at random
 and the page reads the live flag; `tools/e2e/hue/game.mjs` checks that it marbles and `landing-fold.mjs` its anatomy.
