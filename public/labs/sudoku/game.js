@@ -21,6 +21,7 @@ import { cuentaRegresiva } from '../../assets/js/cuenta-regresiva.js';
 import { GAME_ID, LEVELS, LEVEL_EMOJI, LOCALES } from './rules.js';
 import * as E from './engine.js';
 import { gameById } from '../../assets/js/games.js';
+import { createConfirm } from '../../assets/js/confirm-tap.js';
 // The game's facts are its entry in games.js since it left the lab (D-517's way); the prototype keeps its emoji here
 const manifest = { emoji: '#️⃣' };
 
@@ -43,18 +44,12 @@ let since = 0;          // when the clock last started (ms), 0 while stopped
 let ticker = 0;
 let flash = 0;          // a notice in the hint line, for a moment
 let counting = false;   // the 3, 2, 1 is on: the clock waits for it
-let giveUpArmed = false, giveUpTimer = 0;
-function disarmGiveUp() {
-  giveUpArmed = false; clearTimeout(giveUpTimer);
-  const b = $('#btn-give-up');
-  b.classList.remove('armado'); b.textContent = T.giveUp;
-}
-let hintArmed = false, hintTimer = 0;
-function disarmHint() {
-  hintArmed = false; clearTimeout(hintTimer);
-  const b = $('#btn-hint');
-  b.classList.remove('armado'); b.textContent = T.hint;
-}
+// Give up and the hint share one arm: arming one disarms the other
+const twoTap = createConfirm({ onLapse: key => (key === 'giveUp' ? showGiveUp : showHint)() });
+function showGiveUp() { const b = $('#btn-give-up'); b.classList.remove('armado'); b.textContent = T.giveUp; }
+function showHint() { const b = $('#btn-hint'); b.classList.remove('armado'); b.textContent = T.hint; }
+function disarmGiveUp() { if (twoTap.is('giveUp')) twoTap.disarm(); showGiveUp(); }
+function disarmHint() { if (twoTap.is('hint')) twoTap.disarm(); showHint(); }
 
 /**
  * The celebration of a right digit (the owner asked for something subtle but pretty, 2026-11-11): the
@@ -406,8 +401,8 @@ function undoMove() {
 }
 
 function afterMove() {
-  if (giveUpArmed) disarmGiveUp();
-  if (hintArmed) disarmHint();
+  if (twoTap.is('giveUp')) disarmGiveUp();
+  if (twoTap.is('hint')) disarmHint();
   if (E.isOver(state)) {
     stopClock();
     save();
@@ -491,11 +486,10 @@ function init() {
   const giveUpBtn = $('#btn-give-up');
   giveUpBtn.addEventListener('click', () => {
     if (!state || E.isOver(state)) return;
-    if (!giveUpArmed) {
-      if (hintArmed) disarmHint();
-      giveUpArmed = true; SFX.tap(); vibrate(15);
+    if (!twoTap.is('giveUp')) {
+      if (twoTap.is('hint')) disarmHint();
+      twoTap.arm('giveUp'); SFX.tap(); vibrate(15);
       giveUpBtn.textContent = T.giveUpSure; giveUpBtn.classList.add('armado');
-      giveUpTimer = setTimeout(disarmGiveUp, 3000);
       return;
     }
     disarmGiveUp();
@@ -507,11 +501,10 @@ function init() {
   const hintBtn = $('#btn-hint');
   hintBtn.addEventListener('click', () => {
     if (!state || E.isOver(state) || counting) return;
-    if (!hintArmed) {
-      if (giveUpArmed) disarmGiveUp();
-      hintArmed = true; SFX.tap(); vibrate(15);
+    if (!twoTap.is('hint')) {
+      if (twoTap.is('giveUp')) disarmGiveUp();
+      twoTap.arm('hint'); SFX.tap(); vibrate(15);
       hintBtn.textContent = T.hintSure; hintBtn.classList.add('armado');
-      hintTimer = setTimeout(disarmHint, 3000);
       return;
     }
     disarmHint();

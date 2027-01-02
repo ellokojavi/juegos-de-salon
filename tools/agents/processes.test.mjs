@@ -1,7 +1,7 @@
 // The processes agent (D-273): which PRs count as "waiting", the queue of what was approved and the patterns.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { requireOrigins, waits, backlog, queued, ideasWaiting, recordPattern, decisionsBody, FIX, toDispatch, MEMORY, EXECUTORS, resolveCommit, rulesSection } from './processes.mjs';
+import { requireOrigins, waits, backlog, queued, ideasWaiting, recordPattern, decisionsBody, FIX, toDispatch, MEMORY, EXECUTORS, readmeStale, resolveCommit, rulesSection, notStarting } from './processes.mjs';
 import { recordDone } from './approve.mjs';
 
 const now = Date.parse('2026-10-11T12:00:00Z');
@@ -148,3 +148,27 @@ assert.match(decisionsBody({ decisions: [{ question: 'x', origin: 'Player report
   assert.ok(!who({ retentionDays: 3 }).includes('retention'));
   for (const a of ['feedback', 'ci-health', 'backlog', 'retention']) assert.ok(EXECUTORS.includes(a), `${a} can be recorded with dispatch`);
 }
+
+// #2229: workflows that fail before starting, one line per workflow and event, newest first
+{
+  const run = (path, event, created_at, conclusion = 'startup_failure') => ({ path, event, created_at, conclusion, html_url: `u/${path}/${created_at}` });
+  const lines = notStarting([
+    run('.github/workflows/approve.yml', 'pull_request_target', '2026-12-08T10:00:00Z'),
+    run('.github/workflows/rules-comment.yml', 'pull_request_target', '2026-12-09T10:00:00Z'),
+    run('.github/workflows/rules-comment.yml', 'pull_request_target', '2026-12-09T08:00:00Z'),
+    run('.github/workflows/tests.yml', 'pull_request', '2026-12-09T11:00:00Z', 'failure'),
+  ]);
+  assert.equal(lines.length, 2, 'a plain failure is not a startup failure');
+  assert.match(lines[0], /rules-comment\.yml · pull_request_target: 2 run\(s\).*2026-12-09T10:00 u\/.*10:00:00Z/);
+  assert.match(lines[1], /approve\.yml/);
+  assert.deepEqual(notStarting([]), []);
+}
+
+// The README's full pass (the documentation agent's, dispatched as `readme`): weekly while screenshots are stale, never when none are
+assert.deepEqual(toDispatch({ docCommits: 0, publicCommits: 0, usabilityDays: 2, readmeStale: 3, readmeDays: null }).map(d => d.agent), ['readme'], 'never retaken: due');
+assert.deepEqual(toDispatch({ docCommits: 0, publicCommits: 0, usabilityDays: 2, readmeStale: 3, readmeDays: 8 }).map(d => d.agent), ['readme'], 'a week since the last pass: due');
+assert.deepEqual(toDispatch({ docCommits: 0, publicCommits: 0, usabilityDays: 2, readmeStale: 3, readmeDays: 2 }), [], 'two days since the last pass: not yet');
+assert.deepEqual(toDispatch({ docCommits: 0, publicCommits: 0, usabilityDays: 2, readmeStale: 0, readmeDays: null }), [], 'nothing stale: nobody');
+assert.ok(EXECUTORS.includes('readme'), 'readme can be recorded with dispatch');
+assert.equal(readmeStale(() => '  warning · a: 2 screenshot(s) older than the code they show\n  warning · b: 1 screenshot(s) older than the code they show\n'), 2);
+assert.equal(readmeStale(() => { throw Object.assign(new Error('exit 1'), { stdout: '  warning · a: 2 screenshot(s) older than the code they show\n  ERROR · x' }); }), 1, 'an ERROR does not hide the stale count');

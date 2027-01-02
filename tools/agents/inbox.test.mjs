@@ -33,6 +33,22 @@ const sent = [];
 await enviarReporte(threaded, async (url, o) => { sent.push({ url, body: JSON.parse(o.body) }); return { ok: true, json: async () => ({ name: 'r1' }) }; }, null);
 assert.ok(!('hilo' in sent[0].body) && !JSON.stringify(sent[0].body).includes('x@mail.cl'), 'the thread never goes in the public report');
 assert.ok(sent[1].url.includes('feedbackContacto/r1') && sent[1].body.idMensaje === '<x@mail.cl>' && sent[1].body.asunto === 'Hola');
+// A skipped email stays in buzon/ for the owner (D-452), off any machine (D-646): not waiting, masked, gone at 90 days
+{
+  const { waiting, skippedOf, expired, SKIP_DAYS } = await import('./inbox.mjs');
+  const now = Date.UTC(2026, 11, 20);
+  const all = {
+    b: { at: 2, de: 'b@x.cl', texto: 'two' },
+    a: { at: 1, de: 'a@x.cl', texto: 'one' },
+    s: { at: 3, de: 'a****@x.cl', texto: 'spam', omitido: { razon: 'spam', at: now - 864e5 } },
+    o: { at: 4, de: 'a****@x.cl', texto: 'old', omitido: { razon: 'old', at: now - (SKIP_DAYS + 1) * 864e5 } },
+  };
+  assert.deepEqual(waiting(all).map(([id]) => id), ['a', 'b'], 'the waiting ones, oldest first; a skipped one is not waiting');
+  assert.deepEqual(skippedOf(all, now - 2 * 864e5).map(r => [r.email, r.reason, r.from]), [['s', 'spam', 'a****@x.cl']], 'the skips since a date, with the masked address');
+  assert.deepEqual(expired(all, now), ['o'], 'a skip older than 90 days is deleted');
+  assert.equal(SKIP_DAYS, 90, 'the privacy page says 90 days for emails');
+}
+
 console.log('inbox: ok');
 
 // A skip stays checkable (D-452): the round lists skips by reason only, the owner reads the kept text

@@ -3,7 +3,7 @@
 A window over the home page that announces something new (D-351): off by default, each phone sees
 a campaign once. ✕, "Ahora no" and its links mark it as seen; a tap outside or Escape
 is forgiven once, so the campaign comes back on a later visit, and the second such close marks it (D-462). Several can be on: they queue up in the order they were turned on (D-430), and the home page shows
-one per visit, the next on the next visit (D-431). A campaign can wait for regulars (`audience: 'regulars'`, D-458):
+one per session, the next when the player comes back in another one (D-431). A campaign can wait for regulars (`audience: 'regulars'`, D-458):
 it shows only on a phone with 5 or more visit days in the last four weeks and 10 or more finished games
 that has not paid, and until then stays unseen. This folder is its memory: every campaign that was made, and how they are made.
 
@@ -11,6 +11,8 @@ that has not paid, and until then stays unseen. This folder is its memory: every
 |---|---|
 | The code | `public/assets/js/splash.js` (`CAMPAIGNS` and the `ACTIVE` line, the fallback), Firebase `splash/` (the switches the panel writes, D-454) and `public/assets/css/splash.css` |
 | Turned on and off | `node tools/agents/splash.mjs list \| on <id> [--until YYYY-MM-DD] \| off [<id>]`, in a PR (`on` adds it at the end of the queue) |
+| Launch look | a campaign may be `look: 'launch'`: a full-screen sequence with its clip in two parts, one not shown whole comes back on up to 3 days (D-637, `splash-launch.js`; first: `derrape-ya`, clip by [`drift-clip.mjs`](drift-clip.mjs)); `tools/e2e/splash/launch.mjs` plays it |
+| Sequence look | a campaign may be `look: 'sequence'`: a game's own sequence drawn live with its scene, no clip (`module`, `css`; first: `photon-ya`, `public/photon/launch.js`; then `doblete-ya`, `public/double-up/launch.js`); `tools/e2e/splash/sequence.mjs` plays it |
 | Seen on demand | `/?splash=<id>` (a campaign that is not on: only with a lab key, D-395), and `node tools/e2e/look.mjs splash <id> [--width 320] [--lang de]` |
 | Clips | [`capture.mjs`](capture.mjs), see [clips.md](clips.md) |
 | Teasers | a drawn scene of a game that is coming, as a looping MP4 (a GIF weighed five times as much, #846): [`teaser.mjs`](teaser.mjs) records a page of [`teaser/`](teaser/) frame by frame (D-430). **A teaser follows [TEASERS.md](TEASERS.md)** (its rules and the engine, `teaser/_teaser.js`; a new one starts with `teaser.mjs new`). It looks like its game: the same view and the same drawing (Stack's draws with the game's own `scene.js`, in isometric view, not a flat side view of it), so the player recognizes it on launch day |
@@ -48,5 +50,6 @@ that has not paid, and until then stays unseen. This folder is its memory: every
 | [🐤 `aletazo-ya`](campaigns/aletazo-ya/) · ¡A volar con Aletazo! (launch) | 2026-11-09 00:00 Pacific → 2026-11-16 | pending (D-355) |
 | [⚡ `microgames-launch`](campaigns/microgames-launch/) · No es rápido… ¡Es al toque! (launch of ¡Al toque!) | off, made 2026-11-14 | pending (D-355) |
 | [🥂 `brindis-apoyo`](campaigns/brindis-apoyo/) · ¡Un brindis por ti! (support) | off, until support leaves the lab | pending (D-355) |
+| [🥂 `new-year-cup`](campaigns/new-year-cup/) · Una copa para cerrar el año (La Copa, December 29 to 31) | off, made 2026-12-22 | full pass (D-355) |
 | [🎉 `dominorama-memorice`](campaigns/dominorama-memorice/) · ¡Dos juegos nuevos! (launch of Dominorama and Memorice) | off, made 2026-11-19 | pending (D-355) |
 | [🤪 `nos-volvimos-locos`](campaigns/nos-volvimos-locos/) · ¡Nos volvimos locos! (launch of Croc! and Tembleque) | off, made 2026-11-21 | pending (D-355) |

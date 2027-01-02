@@ -171,6 +171,7 @@ public/generala/engine.js · public/generala/engine.test.mjs
 tools/e2e/generala/local.mjs    jugar solo, tres en un celular con recarga y la generala servida
 tools/e2e/generala/online.mjs   dos celulares contra Firebase real, con recarga y revancha
 tools/e2e/generala/languages.mjs  cada pantalla de paths.mjs en los tres idiomas
+tools/e2e/generala/today-card.mjs  el resultado con el boleto de Uno al día: bajo la fila de botones, no dentro de ella
 ```
 
 Gancho de pruebas (C-14): `window.__generala` (`view`, `match`, `session`).
@@ -201,3 +202,10 @@ width, so six players still fit.
 Its catalogue entry, modes, session key, Firebase paths and the exceptions above live in
 `public/generala/game.json`, moved out of games.js by `node tools/generators/manifests.mjs migrate`. Edit it there
 and run `node tools/generators/manifests.mjs`; games.js reads the generated module.
+
+## The offer to save at 320 px (lab flag `solo-result-compact`, C-22)
+
+The solo result had room for «🏅 Crear perfil y subir mi puntaje» above its actions at 320×568, and kept it
+below: `raiseSave` measured while the screen slid in (30 px lower than where it rests). With the flag on the
+move is tried once more when the screen has come to rest, and the offer goes up with the way out in sight
+(`tools/e2e/solo-result-compact.mjs`). Nothing of Generala's own changed.

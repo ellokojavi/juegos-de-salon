@@ -33,6 +33,11 @@ async function toRounds() {
 try {
   await b.go(`${SITE}/duels/`, 1500);
   await ev(`localStorage.clear(); sessionStorage.clear(); 1`);
+  // A phone's first visit, nothing saved: the launched games that wait for their flag are offered too (games.js reads
+  // `oculto` before the flags arrive, so Doblete and ten more were missing until a reload, 2027-01-01)
+  b.flags({ 'double-up': 'all' });
+  await b.go(`${SITE}/duels/`, 1500);
+  ok(await ev(`import('/assets/js/duels-ui.js').then(m => !!m.duelGame('double-up'))`), 'on a first visit the launched games are already there');
   await ev(`import('/assets/js/jugador.js').then(async ({ jugador }) => { const J = await jugador(); await J.crear('Cata', '1111'); await J.anotar({ juego: 'reinas', s: 90, ms: 50000 }); J.salir(); await J.crear('Javi', '1234'); return 1; })`);
   // The entry point: the quick duel at once, the custom one a link right under its button
   await b.go(`${SITE}/duels/`, 1500);
@@ -53,8 +58,10 @@ try {
   await click('#dl-siguiente');
   const [hAnim, fAnim] = await anim();
   ok(hAnim > 0 && fAnim > 0, `step 1 → 2: the sheet eases to its new height and the step fades in (${hAnim}, ${fAnim})`);
-  await sleep(350);
-  ok((await anim()).every(n => n === 0), 'and the animations end in a moment');
+  // Polled, never a fixed wait: a slow browser starts them late (350 ms flaked on a loaded machine)
+  let moving = true;
+  for (let k = 0; k < 15 && moving; k++) { await sleep(100); moving = (await anim()).some(n => n > 0); }
+  ok(!moving, 'and the animations end in a moment');
   const nums = () => ev(`JSON.stringify([...document.querySelectorAll('#dl-rondas [data-n]')].map(x=>x.textContent))`);
   ok(await ev(`document.querySelector('[data-modo="bo"]').classList.contains('on')`), 'how to win comes first: most rounds won by default');
   ok(await nums() === '["3","5","7","9"]', 'most rounds won: 3, 5, 7 or 9 rounds');

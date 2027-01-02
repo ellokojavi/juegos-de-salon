@@ -152,7 +152,7 @@
   },
   {
    "id": "key-margins",
-   "title": "The key margins are even and nothing covers the next block: centered column, even card padding, even media in a card, no block over the one before it (DESIGN.md rule 7, M-1…M-4)",
+   "title": "The key margins are even and nothing covers the next block: centered column, even card padding, even media in a card, no block over the one before it, no text or button out of its box (DESIGN.md rule 7, M-1…M-5)",
    "doc": "docs/DESIGN.md",
    "form": [
     "check"
@@ -202,7 +202,7 @@
     "public/**/*.css",
     "public/**/index.html"
    ],
-   "why": "whether picture, title, text and first button sit as evenly as in the neighbouring games is a comparison by eye; overlaps and uneven margins are measured by M-1…M-4"
+   "why": "whether picture, title, text and first button sit as evenly as in the neighbouring games is a comparison by eye; overlaps and uneven margins are measured by M-1…M-5"
   },
   {
    "id": "level-lever",
@@ -628,7 +628,8 @@
     "judged"
    ],
    "enforcedBy": [
-    "public/assets/js/fin.test.mjs"
+    "public/assets/js/fin.test.mjs",
+    "public/assets/js/result-once.test.mjs"
    ],
    "reviewer": "usability agent (.claude/agents/usability.md)",
    "why": "each fact said once and the right exits for the moment need a reader",
@@ -934,13 +935,19 @@
    "title": "Las acciones que no se deshacen piden confirmación",
    "doc": "docs/USABILIDAD.md",
    "form": [
+    "check",
     "judged"
    ],
    "reviewer": "usability agent (.claude/agents/usability.md)",
-   "why": "meaning, timing and clarity need a reader",
+   "why": "which actions need it, and how the armed label reads, need a reader; the test keeps every two-tap button on the one shared createConfirm",
    "applies": [
+    "public/**/*.html",
     "public/**/game.js",
-    "public/**/*.html"
+    "public/**/ui.js",
+    "public/assets/js/confirm-tap.js"
+   ],
+   "enforcedBy": [
+    "public/assets/js/confirm-tap.test.mjs"
    ]
   },
   {
@@ -1251,6 +1258,80 @@
    ],
    "reviewer": "the session building or changing the game, the usability agent (.claude/agents/usability.md) and, for a contributor, the contributions agent",
    "why": "Whether a screen is an unneeded step before the result is a reading of each game's flow: a check cannot tell a result page from a step that only leads to it."
+  },
+  {
+   "id": "C-22",
+   "title": "One anatomy: the cover and the result",
+   "doc": "docs/CANONS.md",
+   "form": [
+    "check",
+    "ratchet",
+    "judged"
+   ],
+   "enforcedBy": [
+    "tools/e2e/landing-fold.mjs",
+    "tools/e2e/anatomy.test.mjs",
+    "public/labs/canons.test.mjs",
+    "tools/generators/new-game.test.mjs"
+   ],
+   "debt": "docs/anatomy-debt.json",
+   "reviewer": "usability agent (.claude/agents/usability.md)",
+   "why": "the blocks and their order are measured on the page; the words on the start button, whether the animation explains the game and a control that does not belong on a cover need a look",
+   "applies": [
+    "public/**/game.js",
+    "public/**/index.html",
+    "public/cup/game.js",
+    "public/assets/js/cover-dialogs.js",
+    "tools/generators/new-game.mjs"
+   ]
+  },
+  {
+   "id": "flags-held",
+   "title": "The end-to-end scripts see the flags players see: a flag on for all is not held off in flags-held.json (PR 2315)",
+   "doc": "tools/e2e/README.md",
+   "form": [
+    "ratchet"
+   ],
+   "enforcedBy": [
+    "tools/agents/flags-snapshot.test.mjs"
+   ],
+   "debt": "docs/flags-held-debt.json"
+  },
+  {
+   "id": "flag-gates",
+   "title": "A flag on for all loses its gate: those over 30 days only shrink, removed weekly by the backlog agent (D-651)",
+   "doc": "docs/AGENTS.md",
+   "form": [
+    "ratchet"
+   ],
+   "enforcedBy": [
+    "tools/agents/flag-gates.test.mjs",
+    "tools/agents/rules.test.mjs"
+   ],
+   "debt": "docs/flag-gates-debt.json"
+  },
+  {
+   "id": "dead-code",
+   "title": "Dead code only goes down: an export of the site nothing uses, or a file nothing loads, is deleted (D-656)",
+   "doc": "docs/AGENTS.md",
+   "form": [
+    "ratchet"
+   ],
+   "enforcedBy": [
+    "tools/agents/dead-code.test.mjs"
+   ],
+   "debt": "docs/dead-code-debt.json"
+  },
+  {
+   "id": "page-weight",
+   "title": "What a page downloads before it can be used only goes down, or up with a reason in docs/page-weight.json (D-656)",
+   "doc": "docs/AGENTS.md",
+   "form": [
+    "check"
+   ],
+   "enforcedBy": [
+    "tools/agents/page-weight.test.mjs"
+   ]
   }
  ]
 }

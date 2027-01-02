@@ -10,6 +10,7 @@ const mmss = s => (s === null || s === undefined ? '—' : `${Math.floor(s / 60)
 
 /** "▲ 12%" in green, "▼ 8%" in pink, "new" when there was nothing the week before. */
 export function cambio(c, menosEsMejor = false) {
+  if (c === undefined) return '<span class="c">not compared</span>'; // robots left Live in between (D-649)
   if (c === null) return '<span class="c">new</span>';
   if (c === 0) return '<span class="c">=</span>';
   const bien = menosEsMejor ? c < 0 : c > 0;
@@ -24,16 +25,16 @@ const lista = pares => (pares.length ? `<ul>${pares.map(([k, v]) => `<li>${esc(k
 
 /** A value with its change kept on one line: "620 (+21.3%)". */
 const conCambio = (v, c) => `<span style="white-space:nowrap"><b>${num(v)}</b>${c === null || c === undefined ? '' : ` (${c > 0 ? '+' : c < 0 ? '−' : '±'}${Math.abs(c)}%)`}</span>`;
-const celda = (v, i, c, dec) => { if (v === null) return 'n/a'; const x = dec ? v.toFixed(1) : v; return i === 0 ? conCambio(x, c) : `<span style="white-space:nowrap">${num(x)}</span>`; };
+const celda = (v, i, c, dec, bajo) => { if (v === null) return 'n/a'; const x = `${dec ? v.toFixed(1) : num(v)}${bajo ? '†' : ''}`; return i === 0 ? conCambio(x, c) : `<span style="white-space:nowrap">${num(x)}</span>`; };
 const TD = 'padding:4px 8px;border-bottom:1px solid #eee8f6;text-align:right;white-space:nowrap';
 const tablaTrend = (cabeza, filas, cols) => `<table style="border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px">
 <thead><tr><th style="${TD};text-align:left">${esc(cabeza)}</th>${cols.map((c, i) => `<th style="${TD};color:#6b6280;font-weight:600${i === 5 ? ';border-left:2px solid #e6dcf7' : ''}">${esc(c)}</th>`).join('')}</tr></thead>
-<tbody>${filas.map(([nombre, valores, cambio, dec]) => `<tr><td style="${TD};text-align:left">${nombre}</td>${valores.map((v, i) => `<td style="${TD}${i === 5 ? ';border-left:2px solid #e6dcf7' : ''}">${celda(v, i, cambio, dec)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+<tbody>${filas.map(([nombre, valores, cambio, dec, bajo]) => `<tr><td style="${TD};text-align:left">${nombre}</td>${valores.map((v, i) => `<td style="${TD}${i === 5 ? ';border-left:2px solid #e6dcf7' : ''}">${celda(v, i, cambio, dec, bajo?.[i])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 
 /** The email's two tables (also in the PDF): the headline and the top 10 games, five weeks and three months. */
 export function tablasTendencia(t) {
   if (!t) return '';
-  return `${tablaTrend('', t.metricas.map(m => [esc(m.nombre), m.valores, m.cambio, m.decimales]), t.columnas)}
+  return `${tablaTrend('', t.metricas.map(m => [esc(m.nombre), m.valores, m.cambio, m.decimales, m.bajo]), t.columnas)}
 <p style="margin:14px 0 4px;font-weight:600">Top 10 games (games finished; every mode and version, La Copa included, lab plays left out)</p>
 ${tablaTrend('', t.juegos.map((g, i) => [`${i + 1}. ${esc(g.juego)}${g.nuevo ? ` <span style="color:#6b6280">(out ${esc(g.nuevo.replace(/, \d{4}$/, ''))})</span>` : ''}`, g.valores, g.cambio]), t.columnas)}
 <p style="color:#6b6280;font-size:12px">n/a: not measured yet, or the game was not out yet.${t.leyenda ? ` ${esc(t.leyenda)}` : ''}</p>`;
@@ -45,7 +46,7 @@ const FREC = { f1: '1 of 28 days', 'f2-3': '2–3 days', 'f4-7': '4–7 days', '
 /** Three or four lines a person reads first: what moved the most and what to look at. */
 export function destacados(r) {
   const out = [];
-  const [norte] = r.titular;
+  const norte = r.titular.find(f => /^Games finished/.test(f.nombre));
   if (norte.cambio !== null && norte.cambio !== 0) out.push(`Games finished ${norte.cambio > 0 ? 'rose' : 'fell'} ${Math.abs(norte.cambio)}% (${num(norte.ahora)} vs. ${num(norte.antes)}).`);
   // Every public game together (group, solo, La Copa), not the group ranking first
   const [uno, dos] = r.tendencia?.juegos || [];
@@ -90,7 +91,7 @@ export function htmlDelInforme(r, { generado = new Date() } = {}) {
 
 <section><h2>Headline</h2>${r.tendencia ? tablasTendencia(r.tendencia) : tablaFilas(r.titular)}</section>
 
-<section><h2>Day by day</h2>${tabla(['Day', 'Group', 'Individual', 'La Copa', 'Active browsers', 'Visits', ''], r.porDia.map(d => [
+<section><h2>Day by day</h2>${tabla(['Day', 'Group', 'Individual', 'La Copa', 'Browsers that visited', 'Visits', ''], r.porDia.map(d => [
   esc(d.dia), num(d.grupo), num(d.individual), num(d.copa), num(d.activos), num(d.visitas),
   `<span class="bar" style="width:${Math.round(((d.grupo + d.individual + d.copa) / maxDia) * 90)}px;background:linear-gradient(90deg,#2ec4b6,#f2b134,#e0457b)"></span>`]))}</section>
 

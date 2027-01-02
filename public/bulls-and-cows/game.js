@@ -8,7 +8,9 @@
  * Jugar solo no pasa por el reductor: es el juego 🔢 de La Copa (D-142), con sus 10 intentos,
  * su puntaje de 0 a 100 y su reloj (cup/games/number/ui.js montado con cup/games/solo.js).
  */
-import { salidasFin } from '../assets/js/fin.js';
+import { pageTitle } from '../assets/js/page-titles.js';
+import { backGuard } from '../assets/js/back-guard.js';
+import { salidasFin, compactResult } from '../assets/js/fin.js';
 import { $, $$, el, vibrate, sparkles, keepAwake, confetti } from '../assets/js/ui.js';
 import { taglineLine, botonInvitar, botonResultadoSolo } from '../assets/js/compartir.js';
 import { roomInvite } from '../assets/js/share-templates.js';
@@ -27,6 +29,7 @@ import { finDePartida, bloqueVictorias, bloqueTabla, avisoPartida } from '../ass
 import { coverWithDialogs } from '../assets/js/cover-dialogs.js';
 import { rankingsVisibles, leerYo } from '../assets/js/jugador.js';
 import { createSessionStore, createNameStore } from '../assets/js/session.js';
+import { signedName, signedRow } from '../assets/js/signed-name.js';
 import { codigoAlAzar } from '../cup/code.js';
 import * as numero from '../cup/games/number/engine.js';
 import * as uiNumero from '../cup/games/number/ui.js';
@@ -571,7 +574,7 @@ function renderResultActions() {
   box.append(
     waiting ? el('p', { class: 'waiting' }, el('span', { class: 'dots' }, fmt(T.rematchWaiting, { name: M.names[o] }))) : el('button', { class: 'btn btn--yellow', onClick: e => tryRematch(e.currentTarget, rematch, { T, busy: COMMON[lang].opening, reset: () => { S.switching = false; } }) }, T.rematch),
     el('button', { class: 'btn btn--ghost', onClick: e => leaveRoom(e.currentTarget) }, T.changeMode),
-    salidasFin('suelto', { lang }),
+    salidasFin('suelto', { lang, mode: S.mode }),
   );
   // Revancha propuesta por el rival (online): me uno a su sala nueva
   if (S.mode === 'online') {
@@ -724,24 +727,26 @@ function soloFin(codigo, p, { s, t, ms, estado }) {
       // Con jugador, el aviso de los rankings reemplaza al récord del celular (D-212)
       conRanking ? avisoPartida({ juego: GAME_ID, variante: 'solo', s, ms, alAnotar: () => tablaFin.recargar() })
         : nuevo ? el('p', { class: 'lead', style: 'margin:4px 0 0' }, T.newRecord) : antes ? el('p', { class: 'muted', style: 'font-weight:900' }, recordTexto(antes)) : null),
-    el('div', { class: 'panel solo-fin' },
+    el('div', { class: 'panel solo-fin', id: 'solo-secreto' },
       el('div', {}, el('small', {}, T.soloSecretWas), el('div', { class: 'n' }, p.secreto)),
       el('div', { class: 'tarjeta' + (n > 5 ? ' tarjeta--2' : ''), 'aria-hidden': 'true' }, ...t.split('\n').map(fila => el('span', {}, fila)))),
     // El repaso va colapsado para que los botones queden a la vista (C-8)
-    el('details', { class: 'panel replay', 'data-tablero': 'repaso' }, el('summary', {}, T.replayTitle),
+    el('details', { class: 'panel replay', id: 'solo-repaso', 'data-tablero': 'repaso' }, el('summary', {}, T.replayTitle),
       // The ruled-out guesses carry ⚠️, which is what the score counts (D-453)
       uiNumero.tableroFin(el, estado, { largo: p.cifras, titulo: T.yourGuesses, lang, valor: f => el('span', { class: 'val' }, f.v) })),
     el('div', { class: 'stack', id: 'solo-actions' },
       // El mismo resultado que el juego de La Copa, con su imagen (D-165)
       botonResultadoSolo({ bajada: taglineLine(gameById(GAME_ID)?.tagline, lang), C: COMMON[lang], emoji: gameById(GAME_ID)?.emoji || '🔢', juego: T.title, puntaje: `${s}/100`, tiempo: mmss(ms), tarjeta: t, url: withLang(`${SITIO}bulls-and-cows/`), alTocar: () => SFX.tap() }),
       el('button', { class: 'btn btn--yellow', onClick: () => { SFX.tap(); soloNueva(); } }, T.playAgain),
-      el('button', { class: 'btn btn--ghost', onClick: () => { SFX.tap(); clearSession(); location.href = location.pathname; } }, T.changeMode),
+      el('button', { class: 'btn btn--ghost', id: 'btn-solo-modo', onClick: () => { SFX.tap(); clearSession(); location.href = location.pathname; } }, T.changeMode),
       salidasFin('suelto', { lang })),
     // Sin jugador abierto, "¿quieres que esta partida cuente?" en su propio bloque, después de los
     // botones para que sigan a la vista (C-8, D-274); y la tabla
-    !conRanking && rankingsVisibles() ? avisoPartida({ juego: GAME_ID, variante: 'solo', s, ms, alAnotar: () => tablaFin.recargar(), alTocar: () => SFX.tap() }) : null,
+    ...(!conRanking && rankingsVisibles() ? [avisoPartida({ juego: GAME_ID, variante: 'solo', s, ms, alAnotar: () => tablaFin.recargar(), alTocar: () => SFX.tap() })] : []),
     tablaFin,
   );
+  // Shorter, so «Crear perfil» fits above the actions with the way out in sight (lab flag solo-result-compact, C-22)
+  compactResult({ screen: $('#screen-solo-result'), mode: $('#btn-solo-modo'), detail: $('#solo-repaso'), late: $('#solo-secreto') });
   if (estado.resuelto) { confetti({ count: 220, duration: 3500 }); SFX.win(); vibrate([30, 50, 30]); } else { SFX.timeUp(); vibrate(60); }
 }
 
@@ -772,6 +777,8 @@ function renderResumeSlot() {
     if (saved.mode === 'online') { try { await joinOnline(saved.code, saved.name, saved.role, saved.secret, saved.notes); } catch (e) { clearSession(); renderResumeSlot(); } }
     else if (saved.mode === 'solo') { SFX.tap(); soloJugar(saved); }
     else restoreLocal(saved);
+    // A game on, once it is back (a save that cannot be read leaves the cover with nothing to guard)
+    if (saved.mode !== 'online') backGuard().arm();
   };
   slot.append(el('div', { class: 'panel pop' },
     el('p', { class: 'lead', style: 'margin-bottom:4px' }, T.resumeTitle),
@@ -788,18 +795,21 @@ function renderSetup(mode, prefillCode = '') {
   // Quien llega por un enlace no viene a configurar nada: viene invitado
   $('#screen-setup h2').textContent = prefillCode ? T.invitedTitle : T.setupTitle;
   const config = { ...DEFAULT_CONFIG };
-  const savedName = names_.get();
+  const savedName = signedName() || names_.get();
   const form = $('#setup-form'); form.innerHTML = '';
   const err = $('#setup-error'); clearRoomError(err);
   const inputs = {};
   const nameField = (key, label, value = '') => { inputs[key] = el('input', { type: 'text', maxlength: 14, placeholder: label, value, autocomplete: 'off' }); return el('div', { class: 'field' }, el('label', {}, label), inputs[key]); };
-  if (mode === 'local') form.append(nameField('A', T.p1), nameField('B', T.p2));
-  else form.append(nameField('A', T.yourName, savedName));
+  if (mode === 'local') form.append(nameField('A', T.p1, signedName()), nameField('B', T.p2));
+  else {
+    const field = nameField('A', T.yourName, savedName);
+    form.append(signedName() ? el('div', { class: 'field signed-field' }, signedRow('👤')) : field); // signed in, the input stays out of the page and holds the name
+  }
   // Config (el que se une a una sala usa la config del anfitrión)
   const seg = el('div', { class: 'seg' }, ...DIGIT_OPTIONS.map(d => el('button', { type: 'button', class: d === config.digits ? 'on' : '', onClick: e => { config.digits = d; $$('button', seg).forEach(b => b.classList.toggle('on', b === e.currentTarget)); SFX.tap(); } }, d)));
   const sw = (key, label, hint) => { const b = el('button', { type: 'button', class: 'switch' + (config[key] ? ' on' : ''), onClick: () => { config[key] = !config[key]; b.classList.toggle('on', config[key]); SFX.tap(); } }); return el('div', { class: 'field' }, el('div', { class: 'toggle-row' }, el('div', { class: 'txt' }, el('b', {}, label), hint ? el('small', {}, hint) : null), b)); };
   // Quien llega invitado no configura nada: la partida ya viene armada por el anfitrión.
-  if (!prefillCode) form.append(el('div', { class: 'field' }, el('label', {}, T.digits), seg), mode === 'local' ? sw('replica', T.replica, T.replicaHint) : null, sw('zeroFirst', T.zeroFirst));
+  if (!prefillCode) form.append(el('div', { class: 'field' }, el('label', {}, T.digits), seg), ...(mode === 'local' ? [sw('replica', T.replica, T.replicaHint)] : []), sw('zeroFirst', T.zeroFirst));
   const actions = $('#setup-actions'); actions.innerHTML = '';
   const fail = (msg) => { clearRoomError(err); err.textContent = msg; err.classList.remove('shake'); void err.offsetWidth; err.classList.add('shake'); SFX.error(); vibrate([30, 30, 30]); };
   const getName = k => inputs[k].value.trim();
@@ -823,12 +833,12 @@ function renderSetup(mode, prefillCode = '') {
       codeInput.readOnly = true;
       actions.append(joinPanel(el('div', {},
         el('p', { class: 'lead', style: 'margin-bottom:2px' }, fmt(T.invited, { code: prefillCode })),
-        el('p', { class: 'muted', style: 'margin:0 0 8px' }, T.invitedHint),
+        el('p', { class: 'muted', style: 'margin:0 0 8px' }, signedName() ? COMMON[lang].invitedSigned : T.invitedHint),
       )));
     } else {
       actions.append(createBtn, el('div', { class: 'or' }, `— ${COMMON[lang].or} —`), joinPanel(el('p', { class: 'lead', style: 'margin-bottom:8px' }, T.joinTitle)));
     }
-    if (prefillCode) setTimeout(() => inputs.A.focus(), 100);
+    if (prefillCode && !signedName()) setTimeout(() => inputs.A.focus(), 100);
   }
 }
 
@@ -837,7 +847,7 @@ function renderSetup(mode, prefillCode = '') {
 /* ------------------------------------------------------------------ */
 function init() {
   document.documentElement.lang = lang;
-  document.title = T.docTitle;
+  document.title = pageTitle(gameById(GAME_ID), lang);
   applyStatic(T);
   $('#lang-slot').append(coverLangToggle());
   $('#sound-slot').append(soundToggle());

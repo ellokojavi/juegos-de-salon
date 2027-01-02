@@ -1,8 +1,8 @@
 // Run: node public/assets/js/offline.test.mjs
 // Offline mode, PR 1 (D-538, docs/OFFLINE.md): which games are offline-capable comes from the games
 // manifest, and no offline-capable page loads anything from another site when it opens. A static
-// `import … from 'https://…'` (the Firebase SDK on gstatic) would break the whole page with no
-// signal; it has to stay a dynamic `import()` reached only when a room or a ranking is needed.
+// `import … from 'https://…'` would break the whole page with no signal. The Firebase SDK is served by the site,
+// but it is heavy: it too stays a dynamic `import()`, reached only when a room or a ranking is needed.
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -38,7 +38,7 @@ function remote(entry, seen, chain) {
   const code = strip(entry.code ?? readFileSync(entry.file, 'utf8'));
   const found = [];
   for (const [, spec] of code.matchAll(STATIC)) {
-    if (/^(https?:)?\/\//.test(spec)) { found.push([...chain, spec].join(' → ')); continue; }
+    if (/^(https?:)?\/\/|\/vendor\/firebase\//.test(spec)) { found.push([...chain, spec].join(' → ')); continue; }
     if (!/^\.{0,2}\//.test(spec)) continue;
     const file = spec.startsWith('/') ? resolve(ROOT, '.' + spec) : resolve(dirname(entry.file), spec.split('?')[0]);
     if (seen.has(file)) continue;
@@ -54,13 +54,15 @@ for (const g of [...ALL.filter(x => offlineOk(x) && x.path), ...OFFLINE_PAGES.ma
   assert.ok(existsSync(html), `${g.id}: its page exists at ${g.path}`);
   const seen = new Set();
   const found = modules(readFileSync(html, 'utf8'), dirname(html)).flatMap(m => remote(m, seen, [g.path]));
-  assert.deepEqual([...new Set(found)], [], `${g.id}: an offline-capable page imports nothing from another site when it opens; load it with import() when it is needed`);
+  assert.deepEqual([...new Set(found)], [], `${g.id}: an offline-capable page imports nothing from another site, nor the Firebase SDK, when it opens; load it with import() when it is needed`);
   assert.ok(seen.size > 3, `${g.id}: the walk followed its modules (${seen.size} files)`);
   pages++;
 }
 
 // The walker itself: a static remote import is caught, a dynamic one is not
-const probe = { code: "import { a } from './x.js';\nimport {\n  b,\n} from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js';\nconst c = () => import('https://www.gstatic.com/x.js');", file: resolve(ROOT, 'index.html') };
+const probe = { code: "import { a } from './x.js';\nimport {\n  b,\n} from 'https://example.com/a.js';\nconst c = () => import('https://example.com/x.js');", file: resolve(ROOT, 'index.html') };
 assert.equal(remote(probe, new Set(), ['probe']).length, 1, 'the check catches a static remote import and lets a dynamic one through');
+
+assert.equal(remote({ code: "import { a } from './assets/js/vendor/firebase/firebase-app.js';", file: resolve(ROOT, 'index.html') }, new Set(), ['probe']).length, 1, 'and a static import of the SDK');
 
 console.log(`✓ offline: ${pages} offline-capable pages, none imports another site when it opens; La Copa plays its pending days offline`);

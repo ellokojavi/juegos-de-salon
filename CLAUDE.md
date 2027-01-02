@@ -57,7 +57,7 @@ text by outsiders (player feedback) and persisted keys (game ids like `'ahorcado
 | Parallel sessions, worktrees, forks, tests side by side | [docs/SESSIONS.md](docs/SESSIONS.md) (D-135, D-189, D-252, D-301, D-303, D-428) | At the start of any work that will commit |
 | Before merging, auto-merge, waiting, version, publishing, Firebase rules | [docs/MERGING.md](docs/MERGING.md) (D-143, D-216, D-300, D-302, D-400, D-419) | Before proposing a merge |
 | Every job and where it runs (GitHub, Claude cloud tasks, the Mac mini), with what cloud tasks can and cannot do | [tools/jobs/README.md](tools/jobs/README.md), the list in `tools/jobs/jobs.json` (D-365, D-568, D-569, D-577) | Before adding or moving a job, or touching a scheduled task |
-| Every agent and owner tool, with its commands | [docs/AGENTS.md](docs/AGENTS.md) (processes, documentation, usability, support, marketing, ideas, lab keys, splash, jobs) | Before using or changing one |
+| Every agent and owner tool, with its commands | [docs/AGENTS.md](docs/AGENTS.md) (processes, documentation, usability, the hola@ classifier (no tools, D-647), marketing, ideas, lab keys, splash, jobs) | Before using or changing one |
 
 **A rule that changes is changed in its place, in the same PR:** the PR edits the canon or doc and
 marks the old decision (`amended by` / `replaced by`). A canon that contradicts a decision in force is a bug.
@@ -81,7 +81,8 @@ marks the old decision (`amended by` / `replaced by`). A canon that contradicts 
 - **Always open the PR and drive it to merge** without asking the owner first (D-522): right after opening it,
   run the "Before proposing a merge" steps below (lane, its agents, auto-merge), and in a cloud session
   subscribe to the PR's activity (`subscribe_pr_activity`) so a red check is fixed without the owner asking.
-- **A single push at the end** (D-303), with the agents' fixes included.
+- **Ready, push, then review** (D-660): `node tools/agents/ready.mjs scope` while building, `node tools/agents/ready.mjs`
+  before the push (the push guard asks for it), the review agents while GitHub tests, with its 10-minute `clock`; their fixes in one second push.
 - **Everything in development sits behind the lab** (D-395, D-409, D-498): lab games under `/labs/`, anything
   new on a player page behind its runtime flag `flag('<id>')` (`public/assets/js/flags.js`, with its own switch in the «T» tester tab, D-567, D-592) and listed in
   `/labs/`; the owner publishes it by flipping `flags/<id>` to *all* on its `/labs/` card (the one place, D-498),
@@ -94,13 +95,20 @@ marks the old decision (`amended by` / `replaced by`). A canon that contradicts 
   with `look.mjs` at 390 and 320 px (margins, nothing covering the next block, gaps even with the neighbours), and the PR
   says what was measured; the owner should never have to ask ([docs/DESIGN.md](docs/DESIGN.md) rule 10).
 - **Big files**: nothing over 5 MB enters git (D-494).
+- **Blocked? Solve it first** (D-629): when an access, key or permission blocks a check, use what the session already
+  has (repo tools, the owner's keys on this machine; the live browser's lab key in `~/.config/juegos-de-salon/lab-key`)
+  before asking the owner; ask only for what cannot be had, saying what was tried.
 - **A preview link only when it is live**: run `node tools/agents/preview-ready.mjs` and give the owner the
   link only after it says `ready` ([docs/PREVIEWS.md](docs/PREVIEWS.md)); the PR's comment does the same.
+- **Live only when seen live**: a merged change is reported live only after
+  `node tools/agents/live-look.mjs <path> --pr <n> [--text "<words that show it>"]` found the PR in the live release and opened the page on the site (with the
+  browser's lab key) with no console errors, and, for what a player sees, its screenshot shows the change; never re-fetch a file to find the code ([docs/MERGING.md](docs/MERGING.md), D-633).
 
 ## Before proposing a merge (detail in [docs/MERGING.md](docs/MERGING.md))
 
 1. The lane (D-519): `node tools/agents/lanes.mjs check` says 🟢/🟡/🔴 and what it requires
-   (agents, auto-merge or not): [docs/LANES.md](docs/LANES.md).
+   (agents, auto-merge or not): [docs/LANES.md](docs/LANES.md). A game change also gets the player agent, run with the other
+   agents after the push, while GitHub tests (D-660), on a local server of the worktree (never waiting for the preview).
 2. `node tools/firebase/in-progress.mjs` (is anyone playing?).
 3. No merge without ✅ `tests` and `end-to-end` on GitHub (D-143, D-216).
 4. Ready → `gh pr merge <n> --auto --merge` (D-216), unless the PR is 🔴 (the owner's Yes approves and merges it, D-519; the session ticks it itself with `node tools/agents/lanes.mjs tick <n>` when the owner asked for the work in its dialogue, D-540, D-575), the owner said not to (D-419) or is

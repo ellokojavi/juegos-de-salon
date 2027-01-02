@@ -95,6 +95,12 @@ test('copied: a class of base.css or ranking.css redeclared, or a component phas
   assert.equal(lintCss('.btn { color: red }', 'public/assets/css/base.css', T).length, 0, 'base.css defines them');
 });
 
+test('collides: a bare class a shared sheet styles inside another selector (Doblete\'s .tiles hit the footer\'s .footer-links.tiles)', () => {
+  const h = lintCss('.tiles { position: absolute } .board .tiles { position: absolute } .board-tiles { position: absolute } .tiles:hover { top: 0 }', 'public/g/style.css', T);
+  assert.deepEqual(by(h, 'collides').map(x => x.what), ['.tiles', '.tiles:hover'], 'scoped or named apart is fine');
+  assert.equal(lintCss('.tiles { top: 0 }', 'public/assets/css/base.css', T).length, 0, 'the shared sheets themselves are exempt');
+});
+
 test('text-size: a rem size between two steps is the wrong step; the shared sheets are exempt', () => {
   assert.equal(by(lintCss('.x { font-size: 0.95rem } .y { font-size: 0.9rem } .z { font-size: 14px }', 'public/g/style.css', T), 'text-size').length, 1);
   assert.equal(by(lintCss('.x { font-size: 0.95rem }', 'public/assets/css/base.css', T), 'text-size').length, 0);

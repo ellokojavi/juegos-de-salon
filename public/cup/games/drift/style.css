@@ -1,0 +1,11 @@
+/* 🛞 Derrape in La Copa: the game's page framed under the floating bar (pantalla completa, D-203) */
+.dr-juego { position: fixed; inset: 0; background: var(--bg1); }
+.dr-marco { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+.dr-espera { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--muted); }
+.dr-tiempo { position: absolute; left: 0; right: 0; bottom: var(--s-24); margin: 0; text-align: center; font: 700 var(--fs-140)/1.2 var(--font-body); }
+/* The play screen lets taps through to the map of a full-screen game (cup/style.css): the race takes them */
+.dr-juego { pointer-events: auto; }
+/* The rules were read in the waiting room: their fold would sit over the road while racing */
+body.pantalla-completa:has(.dr-juego) #jugar-reglas { display: none; }
+/* The race is turned sideways with its own sound in its bar: the cup's sound and language sat over its clock (U-12) */
+body.pantalla-completa:has(.dr-juego) .topbar .tools { display: none; }

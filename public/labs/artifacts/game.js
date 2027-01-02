@@ -9,91 +9,34 @@
  */
 import { escena } from './scene.js';
 import { POOL } from './levels.js';
+import { GAME_ID, STAGE_TIERS, LOCALES } from './rules.js';
 import { el, vibrate } from '../../assets/js/ui.js';
 import { initSound, soundToggle, isMuted } from '../../assets/js/sound.js';
-import { getLang, coverLangToggle } from '../../assets/js/i18n.js';
+import { getLang, coverLangToggle, COMMON } from '../../assets/js/i18n.js';
 import { footerInto } from '../../assets/js/site-footer.js';
+import { createSessionStore } from '../../assets/js/session.js';
+import { botonResultadoSolo } from '../../assets/js/compartir.js';
+import { bloqueJugador, bloqueTabla, avisoPartida } from '../../assets/js/ranking.js';
+import { gameIcon } from '../../assets/js/game-icon.js';
+import { coverWithDialogs } from '../../assets/js/cover-dialogs.js';
 import { salidasFin } from '../../assets/js/fin.js';
 import { trackVisit, trackStart, trackFinish } from '../../assets/js/transport/stats.js';
 import { abrirComentario } from '../../assets/js/labs-idioma.js';
+import manifest from '../../assets/js/manifests/labs/artifacts.js';
 import {
   LEVELS, COLS, ROWS, R, newBoard, place, move, remove, flip, partAt, fits, newRun, stepRun, starsOf, fixedSegments,
 } from './engine.js';
 
 trackVisit();   // the site's traffic (D-208)
 
-const GAME_ID = 'artifacts';
 const KEY = 'juegos-de-salon:artifacts';
-const LOCALES = {
-  es: {
-    lema: 'Lleva la pelota a la canasta.',
-    credito: ['Un juego de máquinas como ', ', de Sierra (1993).'], wiki: 'https://es.wikipedia.org/wiki/The_Incredible_Machine',
-    comoSeJuega: '🧠 Cómo se juega',
-    como: [
-      ['🧩', 'Arrastra una pieza de abajo al tablero.'],
-      ['↔️', 'Toca una rampa o un ventilador para girarlo; arrastra para moverlo; suéltalo fuera para quitarlo.'],
-      ['▶️', 'Toca Probar: la pelota tiene que quedar en la canasta 🧺.'],
-      ['⏱️', '5 etapas, cada una más difícil, contra un reloj de 6 minutos.'],
-    ],
-    jugar: '⚙️ Jugar', nivel: 'Nivel {n}', objetivo: 'Lleva la pelota a la 🧺',
-    piezas: { ramp: 'Rampa', plank: 'Tabla', spring: 'Cama elástica', fan: 'Ventilador' },
-    probar: '▶ Probar', parar: '■ Parar', girar: 'Girar', quitar: 'Quitar',
-    elige: 'Arrastra una pieza al tablero.', toca: 'Toca dónde va la {p}.', noCabe: 'Ahí no cabe.',
-    movida: 'Arrástrala para moverla.', suelta: 'Suelta para ponerla.', soltarQuitar: 'Suelta para quitarla.', soltarTablero: 'Llévala al tablero.', quitada: 'De vuelta a la bandeja.', deshecho: 'Deshecho.', deshacer: '↶ Deshacer', pista: '💡 Pista', pistaDice: 'Pon una {p} donde brilla (−1 ★).', sinPista: 'Ya tienes todo: prueba.', rendirse: '🏳️ Rendirse', rendirseSeguro: '¿Seguro?', rendida: 'Etapa saltada.',
-    fallos: { spiked: '¡Pinchazo! 📌 Prueba otra cosa.', boom: '¡Bum! 💥 Tocó el fondo.', stuck: 'Se atascó. Prueba otra cosa.' },
-    gano: '¡Funciona!', linea: ['Con 1 pieza.', 'Con {n} piezas.'], siguiente: 'Siguiente etapa ›', otraVez: 'Jugar otra vez', mejor: '🏆 Récord: {n}', etapa: 'Etapa {n} de 5', superada: '¡Etapa {n} superada!', enTiempo: 'En {n}.', verResultado: 'Ver el resultado ›', record: '🏆 ¡Nuevo récord!', sinTiempo: '⏱️ ¡Se acabó el tiempo!', finJuego: '¡Listo!', superadas: '{n} de 5 etapas superadas.', columnas: ['Etapa', 'Dificultad', 'Piezas', 'Tiempo', 'Puntos'], rapidez: '⚡ Rapidez (usaste {n})', total: 'Total', leyenda: 'Cada etapa vale 10, más 5 / 3 / 1 por usar pocas piezas (★★★ / ★★ / ★), más hasta 10 por rapidez.', tuMejor: 'Tu récord: {n}',
-    fin: '¡Armaste todas las máquinas! 🏆', laboratorio: '‹ Laboratorio', otro: '🎲 Otro', dificultad: ['Aprendiendo', 'Fácil', 'Fácil +', 'Medio', 'Medio +', 'Difícil', 'Experto'],
-    comentarAbrir: '💬 Sugerencias y comentarios',
-    comentario: { titulo: '¿Qué te pareció?', lead: 'Cuéntanos qué nivel te costó, si las piezas se ponían fácil y qué pieza te gustaría.', ph: 'Por ejemplo: el nivel 3 me costó mucho.', nombre: 'Nombre o apodo (opcional)', enviar: 'Enviar comentario', enviando: 'Enviando…', vacio: 'Escribe algo primero.', gracias: '¡Gracias! 🙌 Tu comentario llegó.', guardado: 'Ahora no hay internet: tu comentario quedó en el celular y se envía solo después.', error: 'No se pudo enviar. Prueba de nuevo en un rato.', cancelar: 'Cancelar', cerrar: 'Cerrar' },
-  },
-  en: {
-    lema: 'Get the ball into the basket.',
-    credito: ['A machine game like ', ', by Sierra (1993).'], wiki: 'https://en.wikipedia.org/wiki/The_Incredible_Machine',
-    comoSeJuega: '🧠 How to play',
-    como: [
-      ['🧩', 'Drag a part from below onto the board.'],
-      ['↔️', 'Tap a ramp or a fan to turn it; drag to move it; drop it outside to remove it.'],
-      ['▶️', 'Tap Try: the ball has to end up in the basket 🧺.'],
-      ['⏱️', '5 stages, each one harder, against a 6-minute clock.'],
-    ],
-    jugar: '⚙️ Play', nivel: 'Level {n}', objetivo: 'Get the ball to the 🧺',
-    piezas: { ramp: 'Ramp', plank: 'Plank', spring: 'Trampoline', fan: 'Fan' },
-    probar: '▶ Try', parar: '■ Stop', girar: 'Turn', quitar: 'Remove',
-    elige: 'Drag a part onto the board.', toca: 'Tap where the {p} goes.', noCabe: 'It does not fit there.',
-    movida: 'Drag it to move it.', suelta: 'Let go to place it.', soltarQuitar: 'Let go to remove it.', soltarTablero: 'Bring it onto the board.', quitada: 'Back in the tray.', deshecho: 'Undone.', deshacer: '↶ Undo', pista: '💡 Hint', pistaDice: 'Put a {p} where it glows (−1 ★).', sinPista: 'You have it all: try it.', rendirse: '🏳️ Give up', rendirseSeguro: 'Sure?', rendida: 'Stage skipped.',
-    fallos: { spiked: 'Popped! 📌 Try something else.', boom: 'Boom! 💥 It hit the bottom.', stuck: 'Stuck. Try something else.' },
-    gano: 'It works!', linea: ['With 1 part.', 'With {n} parts.'], siguiente: 'Next stage ›', otraVez: 'Play again', mejor: '🏆 Best: {n}', etapa: 'Stage {n} of 5', superada: 'Stage {n} cleared!', enTiempo: 'In {n}.', verResultado: 'See the result ›', record: '🏆 New best!', sinTiempo: '⏱️ Time is up!', finJuego: 'Done!', superadas: '{n} of 5 stages cleared.', columnas: ['Stage', 'Difficulty', 'Parts', 'Time', 'Points'], rapidez: '⚡ Speed (you used {n})', total: 'Total', leyenda: 'Each stage is worth 10, plus 5 / 3 / 1 for using few parts (★★★ / ★★ / ★), plus up to 10 for speed.', tuMejor: 'Your best: {n}',
-    fin: 'You built every machine! 🏆', laboratorio: '‹ Lab', otro: '🎲 Another', dificultad: ['Learning', 'Easy', 'Easy +', 'Medium', 'Medium +', 'Hard', 'Expert'],
-    comentarAbrir: '💬 Suggestions and comments',
-    comentario: { titulo: 'What did you think?', lead: 'Tell us which level was hard, if placing parts was easy and what part you would like.', ph: 'For example: level 3 was very hard.', nombre: 'Name or nickname (optional)', enviar: 'Send comment', enviando: 'Sending…', vacio: 'Write something first.', gracias: 'Thanks! 🙌 Your comment arrived.', guardado: 'There is no internet right now: your comment is saved on this phone and will be sent later.', error: 'It could not be sent. Try again in a while.', cancelar: 'Cancel', cerrar: 'Close' },
-  },
-  pt: {
-    lema: 'Leve a bola até a cesta.',
-    credito: ['Um jogo de máquinas como ', ', da Sierra (1993).'], wiki: 'https://pt.wikipedia.org/wiki/The_Incredible_Machine',
-    comoSeJuega: '🧠 Como se joga',
-    como: [
-      ['🧩', 'Arraste uma peça de baixo para o tabuleiro.'],
-      ['↔️', 'Toque numa rampa ou ventilador para girar; arraste para mover; solte fora para tirar.'],
-      ['▶️', 'Toque Testar: a bola tem que ficar na cesta 🧺.'],
-      ['⏱️', '5 etapas, cada uma mais difícil, contra um relógio de 6 minutos.'],
-    ],
-    jugar: '⚙️ Jogar', nivel: 'Nível {n}', objetivo: 'Leve a bola até a 🧺',
-    piezas: { ramp: 'Rampa', plank: 'Tábua', spring: 'Cama elástica', fan: 'Ventilador' },
-    probar: '▶ Testar', parar: '■ Parar', girar: 'Girar', quitar: 'Tirar',
-    elige: 'Arraste uma peça ao tabuleiro.', toca: 'Toque onde vai a {p}.', noCabe: 'Aí não cabe.',
-    movida: 'Arraste para mover.', suelta: 'Solte para colocar.', soltarQuitar: 'Solte para tirar.', soltarTablero: 'Leve ao tabuleiro.', quitada: 'De volta à bandeja.', deshecho: 'Desfeito.', deshacer: '↶ Desfazer', pista: '💡 Dica', pistaDice: 'Ponha uma {p} onde brilha (−1 ★).', sinPista: 'Você já tem tudo: teste.', rendirse: '🏳️ Desistir', rendirseSeguro: 'Certeza?', rendida: 'Etapa pulada.',
-    fallos: { spiked: 'Furou! 📌 Tente outra coisa.', boom: 'Bum! 💥 Bateu no fundo.', stuck: 'Presa. Tente outra coisa.' },
-    gano: 'Funciona!', linea: ['Com 1 peça.', 'Com {n} peças.'], siguiente: 'Próxima etapa ›', otraVez: 'Jogar de novo', mejor: '🏆 Recorde: {n}', etapa: 'Etapa {n} de 5', superada: 'Etapa {n} superada!', enTiempo: 'Em {n}.', verResultado: 'Ver o resultado ›', record: '🏆 Novo recorde!', sinTiempo: '⏱️ Acabou o tempo!', finJuego: 'Pronto!', superadas: '{n} de 5 etapas superadas.', columnas: ['Etapa', 'Dificuldade', 'Peças', 'Tempo', 'Pontos'], rapidez: '⚡ Rapidez (você usou {n})', total: 'Total', leyenda: 'Cada etapa vale 10, mais 5 / 3 / 1 por usar poucas peças (★★★ / ★★ / ★), mais até 10 por rapidez.', tuMejor: 'Seu recorde: {n}',
-    fin: 'Você montou todas as máquinas! 🏆', laboratorio: '‹ Laboratório', otro: '🎲 Outro', dificultad: ['Aprendendo', 'Fácil', 'Fácil +', 'Médio', 'Médio +', 'Difícil', 'Expert'],
-    comentarAbrir: '💬 Sugestões e comentários',
-    comentario: { titulo: 'O que achou?', lead: 'Conte qual nível foi difícil, se era fácil colocar as peças e que peça você gostaria.', ph: 'Por exemplo: o nível 3 foi muito difícil.', nombre: 'Nome ou apelido (opcional)', enviar: 'Enviar comentário', enviando: 'Enviando…', vacio: 'Escreva algo primeiro.', gracias: 'Obrigado! 🙌 Seu comentário chegou.', guardado: 'Agora não há internet: seu comentário ficou no celular e será enviado depois.', error: 'Não foi possível enviar. Tente de novo daqui a pouco.', cancelar: 'Cancelar', cerrar: 'Fechar' },
-  },
-};
+const store = createSessionStore(GAME_ID);
 const lang = getLang();
 const L = LOCALES[lang] || LOCALES.es;
+const C = COMMON[lang] || COMMON.es;
 const fmt = (s, n) => String(s).replace(/\{[np]\}/, n);
 const $ = id => document.getElementById(id);
-const ICON = { ramp: '📐', plank: '🪵', spring: '🛝', fan: '🌀' };
+const ICON = { ramp: '📐', plank: '🪵', spring: '🛝', fan: '🌀', cannon: '🎯' };
 
 /* Sound: short synth tones, silenced by the app's 🔊 toggle */
 let ac = null;
@@ -117,12 +60,56 @@ function noise(dur) {
     src.buffer = buf; src.connect(g).connect(ac.destination); src.start();
   } catch (_) { /* silent */ }
 }
+/** Filtered noise sweep: the launch puff and the fan's breeze */
+function whoosh(dur, f0, f1, vol = 0.08, q = 1.4) {
+  if (isMuted() || !ac || ac.state !== 'running') return;
+  try {
+    const n = Math.max(1, Math.floor(ac.sampleRate * dur)), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const src = ac.createBufferSource(); src.buffer = buf;
+    const f = ac.createBiquadFilter(), g = ac.createGain(), s = ac.currentTime;
+    f.type = 'bandpass'; f.Q.value = q;
+    f.frequency.setValueAtTime(f0, s); f.frequency.exponentialRampToValueAtTime(f1, s + dur);
+    g.gain.setValueAtTime(0.0001, s);
+    g.gain.exponentialRampToValueAtTime(vol, s + Math.min(0.03, dur * 0.2));
+    g.gain.exponentialRampToValueAtTime(0.0001, s + dur);
+    src.connect(f).connect(g).connect(ac.destination); src.start(s);
+  } catch (_) { /* silent */ }
+}
+const COMBO_HZ = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
+let lastKnock = 0, lastWind = 0;
 const SOUND = {
   place: () => tone(520, 700, 0.07, 'triangle', 0.07),
   flip: () => { tone(700, 500, 0.05, 'triangle', 0.06); tone(500, 760, 0.06, 'triangle', 0.06, 0.05); },
   lift: () => tone(600, 300, 0.12, 'sine', 0.07),
-  knock: () => tone(300, 180, 0.05, 'square', 0.04),
-  boing: () => tone(200, 900, 0.18, 'sine', 0.1),
+  launch: () => { tone(220, 440, 0.09, 'sine', 0.05); whoosh(0.12, 500, 1400, 0.04); },
+  knock: (v = 6, kind = 'beam') => {
+    const now = performance.now();
+    if (now - lastKnock < 45) return;
+    lastKnock = now;
+    const k = Math.min(1, Math.max(0.15, (v - 2) / 10));
+    if (kind === 'cup') tone(540 + 80 * k, 360, 0.07, 'triangle', 0.03 + 0.05 * k);
+    else if (kind === 'wall') { tone(420 + 160 * k, 240, 0.05, 'sine', 0.025 + 0.04 * k); tone(620 + 140 * k, 380, 0.03, 'square', 0.012 + 0.015 * k); }
+    else tone(250 + 110 * k, 130, 0.055, 'triangle', 0.03 + 0.05 * k);
+  },
+  combo: step => {
+    const f = COMBO_HZ[Math.min(step, COMBO_HZ.length - 1)];
+    tone(f, f * 1.01, 0.14, 'triangle', 0.065);
+    tone(f * 2, f * 2, 0.11, 'sine', 0.025, 0.02);
+  },
+  boing: (step = 0) => { const lift = Math.min(step, 5) * 18; tone(200 + lift, 860 + lift * 2, 0.18, 'sine', 0.1); },
+  wind: () => {
+    const now = performance.now();
+    if (now - lastWind < 350) return;
+    lastWind = now;
+    whoosh(0.24, 420, 1150, 0.06, 1.8);
+  },
+  settle: () => tone(520, 740, 0.26, 'sine', 0.045),
+  unlock: () => { tone(660, 990, 0.12, 'triangle', 0.08); tone(990, 1320, 0.16, 'sine', 0.07, 0.08); },
+  gear: () => { tone(880, 880, 0.08, 'triangle', 0.07); tone(1320, 1320, 0.14, 'triangle', 0.08, 0.06); },
+  cannonLoad: () => tone(320, 480, 0.14, 'triangle', 0.06),
+  cannonFire: () => { whoosh(0.18, 220, 720, 0.12, 1.4); tone(190, 90, 0.18, 'sawtooth', 0.09); },
+  portal: () => { tone(620, 1240, 0.14, 'sine', 0.07); tone(930, 1480, 0.16, 'triangle', 0.05, 0.04); },
   won: () => { tone(660, 660, 0.1, 'triangle'); tone(880, 880, 0.1, 'triangle', 0.1, 0.1); tone(1320, 1320, 0.25, 'triangle', 0.1, 0.2); },
   fail: () => tone(300, 90, 0.35, 'sawtooth', 0.08),
   boom: () => { tone(160, 40, 0.6, 'sawtooth', 0.14); tone(90, 30, 0.8, 'square', 0.08, 0.05); noise(0.5); },
@@ -139,16 +126,41 @@ const SOUND = {
  * up to 10 for speed (all of it with the five in 2:00 or less, none at the end of the clock), scaled by
  * the stages passed: at most 5 × 15 + 10 = 85.
  */
-export const STAGE_TIERS = [1, 2, 3, 5, 6];
+export { STAGE_TIERS };
 const CLOCK_MS = 6 * 60 * 1000, FAST_MS = 2 * 60 * 1000;
 const PUNTOS_ETAPA = 10, PUNTOS_ESTRELLAS = [0, 1, 3, 5], PUNTOS_RAPIDEZ = 10;
 function seeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const daySeed = day => [...day].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0, 2166136261);
-/** The five stages for a seed: one level of each tier in STAGE_TIERS. */
+/** The five stages for a seed: one level of each tier in STAGE_TIERS, favouring unseen parts, switches and portals. */
 export function stagesFor(seed) {
   const r = seeded(seed);
-  return STAGE_TIERS.map(t => { const tier = POOL.filter(l => l.tier === t); return tier[Math.floor(r() * tier.length)]; });
+  const seenParts = new Set();
+  let seenSwitch = false, seenPortal = false;
+  return STAGE_TIERS.map((t, i) => {
+    const tier = POOL.filter(l => l.tier === t);
+    let pool = tier;
+    if (i > 0) {
+      const hasType = (l, k) => l.solution.some(p => p.type === k);
+      const fans = !seenParts.has('fan') ? tier.filter(l => hasType(l, 'fan')) : [];
+      const springs = !seenParts.has('spring') ? tier.filter(l => hasType(l, 'spring')) : [];
+      const cannons = !seenParts.has('cannon') ? tier.filter(l => hasType(l, 'cannon')) : [];
+      const portals = !seenPortal ? tier.filter(l => l.fixed.some(f => f.type === 'portal')) : [];
+      const fresh = tier.filter(l => l.solution.some(p => p.type !== 'ramp' && !seenParts.has(p.type))
+        || (!seenSwitch && l.fixed.some(f => f.type === 'switch'))
+        || (!seenPortal && l.fixed.some(f => f.type === 'portal')));
+      if (fans.length) pool = fans;
+      else if (springs.length) pool = springs;
+      else if (cannons.length) pool = cannons;
+      else if (portals.length) pool = portals;
+      else if (fresh.length) pool = fresh;
+    }
+    const picked = pool[Math.floor(r() * pool.length)];
+    for (const p of picked.solution) seenParts.add(p.type);
+    if (picked.fixed.some(f => f.type === 'switch')) seenSwitch = true;
+    if (picked.fixed.some(f => f.type === 'portal')) seenPortal = true;
+    return picked;
+  });
 }
 let save = { best: 0, day: null };
 try {
@@ -161,7 +173,40 @@ const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } ca
 // The game in play: its stages, the one being built, what each scored, and the clock
 let game = null, level = null;
 function newGame(seed) {
-  game = { seed, stages: stagesFor(seed), at: 0, done: [], left: CLOCK_MS, paused: true, over: false };
+  game = { seed, stages: stagesFor(seed), at: 0, done: [], left: CLOCK_MS, stageAt: CLOCK_MS, paused: true, over: false };
+}
+function saveSession() {
+  if (!game || game.over) return;
+  store.save({
+    mode: 'solo',
+    state: { seed: game.seed, at: game.at, done: game.done, left: game.left, stageAt: game.stageAt },
+  });
+}
+function resumeGame(st) {
+  game = {
+    seed: st.seed, stages: stagesFor(st.seed), at: st.at,
+    done: Array.isArray(st.done) ? st.done : [],
+    left: Math.max(1000, st.left || CLOCK_MS),
+    stageAt: st.stageAt || Math.max(1000, st.left || CLOCK_MS),
+    paused: true, over: false,
+  };
+  const stageAt = game.stageAt;
+  startLevel(game.stages[game.at]);
+  game.stageAt = stageAt;
+}
+function renderResumeSlot() {
+  const box = $('resume-slot');
+  if (!box) return;
+  const st = store.load()?.state;
+  if (!st || st.seed == null || !Array.isArray(st.done) || !(st.at >= 0 && st.at < STAGE_TIERS.length)) {
+    box.replaceChildren();
+    return;
+  }
+  box.replaceChildren(el('div', { class: 'panel stack resume-card' },
+    el('p', { class: 'resume-title' }, fmt(L.reanudarTitulo, st.at + 1)),
+    el('div', { class: 'resume-actions' },
+      el('button', { type: 'button', class: 'btn btn--yellow btn--sm', id: 'btn-reanudar', onClick: () => { unlockAudio(); resumeGame(st); } }, L.reanudar),
+      el('button', { type: 'button', class: 'btn btn--ghost btn--sm', id: 'btn-descartar', onClick: () => { store.clear(); renderResumeSlot(); } }, L.descartar))));
 }
 const mmss = ms => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 function speedPoints() {
@@ -184,7 +229,7 @@ const foot = () => { if (!comment) return; if ($('s-portada').classList.contains
   $('pie').replaceChildren(el('div', { class: 'footer-links tiles chips' }, b));
 } };
 function texts() {
-  document.documentElement.lang = lang === 'pt' ? 'pt-BR' : lang;
+  document.documentElement.lang = lang;
   $('btn-volver').textContent = L.laboratorio;
   $('lema').textContent = L.lema;
   $('credito').replaceChildren(L.credito[0], el('a', { href: L.wiki, target: '_blank', rel: 'noopener', id: 'link-tim' }, 'The Incredible Machine'), L.credito[1]);
@@ -201,6 +246,11 @@ function texts() {
   }, L.comentarAbrir);
   foot();
   levelChips();
+  renderResumeSlot();
+}
+/** Artefactos' table (`artifacts`, D-212): Semana · Siempre · Amigos, «Ranking de Artefactos»; while in the lab only on its own pages (D-617). */
+function rankingTable() {
+  return bloqueTabla({ tabla: GAME_ID, titulo: String(C.rk.titleOf).replace('{game}', manifest.name[lang] || manifest.name.es), entrar: false, alTocar: () => SOUND.place() });
 }
 function levelChips() {
   // The cover: the best on this phone (the format, 5 stages against the clock, is in «Cómo se juega»)
@@ -213,10 +263,11 @@ function levelChips() {
 /* ------------------------------------------------------------------ */
 const canvas = $('lienzo');
 let board = null, run = null, picked = null, chosen = null, trail = [], startedAt = 0;
+let lastAttempt = null, attemptPath = [], comboStep = 0, hitParts = new Set(), wasInFan = false, wasSettling = false;
 
 function startLevel(lv) {
   level = lv;
-  board = newBoard(lv); history = []; run = null; picked = null; chosen = null; trail = []; won = false; popped = false; ghost = null; hint = null; game.hints = 0; giveUpArmed(false);
+  board = newBoard(lv); history = []; run = null; picked = null; chosen = null; trail = []; lastAttempt = null; attemptPath = []; won = false; popped = false; ghost = null; hint = null; game.hints = 0; giveUpArmed(false);
   $('resultado').hidden = true; document.body.classList.remove('ganado');
   $('nivel').textContent = fmt(L.etapa, game.at + 1); $('dificultad').textContent = L.dificultad[lv.tier];
   // the stage announced big over the board for a moment (restarting its animation), then only the header keeps it
@@ -225,6 +276,7 @@ function startLevel(lv) {
   $('etapas').replaceChildren(...STAGE_TIERS.map((_, i) => el('span', { class: i < game.at ? (game.done[i]?.ok ? 'ok' : 'no') : i === game.at ? 'ahora' : '' })));
   say(L.elige);
   startedAt = Date.now(); game.stageAt = game.left; game.paused = false;
+  saveSession();
   tray(); controls(); clock();
   show('s-juego');
   requestAnimationFrame(size);
@@ -277,7 +329,7 @@ function controls() {
   $('btn-deshacer').disabled = !!run || !history.length;
   $('btn-pista').disabled = !!run; $('btn-rendirse').disabled = !!run && run.state === 'won';
 }
-const flippable = p => p.type === 'ramp' || p.type === 'fan';
+const flippable = p => p.type === 'ramp' || p.type === 'fan' || p.type === 'cannon';
 const hintFor = () => L.movida;
 /*
  * The chosen part's own buttons, Girar and Quitar, float over it on the board (under it on the top row).
@@ -399,13 +451,15 @@ canvas.addEventListener('pointerdown', e => {
   const [c, r] = cellAt(e), hit = partAt(board, c, r);
   if (hit) return grab(e, { kind: 'move', part: hit });
   if (picked) {
-    const [sc, sr] = snap(...boardAt(e));
+    const at = boardAt(e); if (!at) return;
+    const [sc, sr] = snap(...at);
     remember();
     const p = place(board, picked, sc, sr, 1);
     if (p) { SOUND.place(); vibrate(15); chosen = p; scene.burst(p.c + 1, p.r + 0.6, [scene.C.yellow, '#ffffff'], 8, 2.5); picked = board.left[picked] > 0 ? picked : null; say(hintFor(p)); }
     else { history.pop(); say(L.noCabe); }
   } else if (chosen) {
-    const [sc, sr] = snap(...boardAt(e));
+    const at = boardAt(e); if (!at) return;
+    const [sc, sr] = snap(...at);
     remember();
     if (move(board, chosen, sc, sr)) { SOUND.place(); say(hintFor(chosen)); } else { history.pop(); chosen = null; say(L.elige); }
   }
@@ -437,6 +491,7 @@ $('btn-rendirse').addEventListener('click', () => {
   game.done.push({ ok: false, pts: 0, stars: 0, ms: game.stageAt - game.left, id: level.id });
   SOUND.fail(); say(L.rendida);
   game.at++;
+  saveSession();
   if (game.at >= STAGE_TIERS.length) endGame(); else startLevel(game.stages[game.at]);
 });
 // The keyboard: R turns the chosen part, Delete removes it, Ctrl+Z undoes
@@ -449,8 +504,16 @@ addEventListener('keydown', e => {
 });
 $('btn-probar').addEventListener('click', () => {
   unlockAudio();
-  if (run) { run = null; say(L.elige); tray(); controls(); draw(); return; }
+  if (run) {
+    if (run.state === 'running' && attemptPath.length >= 2) {
+      lastAttempt = { path: attemptPath, end: { x: run.ball.x, y: run.ball.y, state: 'stopped' } };
+    }
+    run = null; say(L.elige); tray(); controls(); draw(); return;
+  }
   picked = null; chosen = null; trail = []; ghost = null; popped = false; won = false;
+  lastAttempt = null; attemptPath = [[board.level.start.x, board.level.start.y]];
+  comboStep = 0; hitParts = new Set(); wasInFan = false; wasSettling = false;
+  SOUND.launch();
   run = newRun(board, { contacts: true }); last = performance.now(); acc = 0; emerge = 0;
   say(''); tray(); controls();
 });
@@ -475,6 +538,7 @@ document.addEventListener('visibilitychange', () => { if (game && !game.over) la
 function endGame() {
   if (game.over) return;
   game.over = true; game.paused = true; run = null;
+  store.clear(); renderResumeSlot();
   for (let i = game.done.length; i < STAGE_TIERS.length; i++) game.done.push({ ok: false, pts: 0, stars: 0, ms: 0 });
   const total = totalOf(), passed = game.done.filter(d => d.ok).length, isBest = total > (save.best || 0);
   if (isBest) { save.best = total; keep(); }
@@ -494,6 +558,31 @@ function endGame() {
       el('tr', { class: 'total' }, el('td', { colspan: 4 }, L.total), el('td', {}, String(total)))));
   $('fin-leyenda').textContent = L.leyenda;
   $('fin-mejor').textContent = isBest ? '' : fmt(L.tuMejor, save.best);
+  const unsolved = game.done.map((d, i) => d.ok ? -1 : i).filter(i => i >= 0);
+  const solBox = $('fin-solucion');
+  if (!unsolved.length || !game.stages?.length) {
+    solBox.hidden = true; sol.board = null;
+  } else {
+    solBox.hidden = false;
+    $('fin-solucion-tabs').replaceChildren(...(unsolved.length > 1 ? unsolved.map(idx => el('button', {
+      type: 'button', class: 'chip', onClick: () => solPick(idx),
+    }, fmt(L.solucionTab, idx + 1))) : []));
+    solPick(unsolved[0]);
+  }
+  const tarjeta = game.done.map((d, i) => `${i + 1}. ${d.ok ? '★'.repeat(d.stars) + '☆'.repeat(3 - d.stars) : '✖️'}`).join('\n');
+  const compartirSlot = $('fin-compartir');
+  if (compartirSlot) {
+    compartirSlot.replaceChildren(botonResultadoSolo({
+      C, emoji: manifest.emoji, juego: 'Artefactos',
+      puntaje: `${total}/85`, tiempo: mmss(CLOCK_MS - game.left),
+      tarjeta, url: location.href.split('?')[0],
+      alTocar: () => SOUND.place(), bajada: L.lema,
+    }));
+  }
+  // The rankings (D-212): signed in, the game is recorded and said in one line; not yet, the offer to make it count
+  const table = rankingTable();
+  $('fin-ranking').replaceChildren(table);
+  $('fin-contar').replaceChildren(avisoPartida({ juego: GAME_ID, s: total, ms: CLOCK_MS - game.left, alAnotar: () => table.recargar(), alTocar: () => SOUND.place() }));
   $('fin-salidas').replaceChildren(salidasFin('lab', { lang, raiz: '../../' }));
   show('s-fin');
   levelChips();
@@ -504,14 +593,17 @@ function finish(state) {
   if (game.over) return;
   if (state === 'won') {
     SOUND.won(); vibrate([30, 40, 30]);
-    const n = board.placed.length, st = Math.max(0, starsOf(level, n) - game.hints), ms = game.stageAt - game.left;
+    const gotGear = !level.gear || !!run?.gear?.got;
+    const n = board.placed.length, st = Math.max(0, starsOf(level, n, gotGear) - game.hints), ms = game.stageAt - game.left;
     const pts = PUNTOS_ETAPA + PUNTOS_ESTRELLAS[st];
     game.done.push({ ok: true, stars: st, ms, pts, id: level.id });
     game.paused = true;   // the summary stops the clock
+    saveSession();
     const lastOne = game.at + 1 >= STAGE_TIERS.length;
     $('res-titulo').textContent = fmt(L.superada, game.at + 1);
     $('res-estrellas').textContent = '★'.repeat(st) + '☆'.repeat(3 - st);
-    $('res-linea').textContent = `${fmt(L.linea[n === 1 ? 0 : 1], n)} ${fmt(L.enTiempo, mmss(ms))} +${pts}`;
+    const extra = level.gear && !gotGear ? ` ${L.sinEngranaje}` : '';
+    $('res-linea').textContent = `${fmt(L.linea[n === 1 ? 0 : 1], n)} ${fmt(L.enTiempo, mmss(ms))} +${pts}${extra}`;
     document.body.classList.add('ganado');
     $('btn-siguiente').textContent = lastOne ? L.verResultado : L.siguiente;
     $('resultado').hidden = false;
@@ -535,7 +627,7 @@ new ResizeObserver(size).observe($('tablero'));
 function draw() {
   let fading = null;
   if (letGo) { const a = 1 - (performance.now() - letGo.at) / FADE_MS; if (a > 0) fading = { part: letGo.part, a }; else letGo = null; }
-  scene.draw({ board, run, chosen, fading, ghost, hint, dragging, trail, roll, won, popped, emerge });
+  scene.draw({ board, run, chosen, fading, ghost, hint, dragging, trail, roll, won, popped, emerge, lastAttempt, stage: game ? game.at : 0 });
 }
 // With a mouse, the picked part follows the pointer as a ghost before the click
 function mouseGhost(e) {
@@ -568,16 +660,60 @@ function frame(now) {
       roll += vx * STEP / R;
       for (const e of run.events.splice(0)) {
         if (e.type === 'touch') scene.contact(e);
-        else if (e.type === 'knock') SOUND.knock();
-        else if (e.type === 'boing') { SOUND.boing(); if (e.part) scene.boing(e.part); scene.burst(run.ball.x, run.ball.y + R, [scene.C.lime, '#ffffff'], 8, 3); }
-        else if (e.type === 'boom') { popped = true; trail = []; scene.explode(e.x, e.y); SOUND.boom(); vibrate([40, 30, 80]); }
+        else if (e.type === 'knock') {
+          const kind = e.seg?.[4] === 'cup' ? 'cup' : e.part ? 'beam' : 'wall';
+          SOUND.knock(e.v, kind);
+          if (e.part && !hitParts.has(e.part)) { hitParts.add(e.part); SOUND.combo(comboStep++); }
+        } else if (e.type === 'boing') {
+          if (e.part && !hitParts.has(e.part)) { hitParts.add(e.part); SOUND.combo(comboStep++); }
+          SOUND.boing(comboStep);
+          if (e.part) scene.boing(e.part); scene.burst(run.ball.x, run.ball.y + R, [scene.C.lime, '#ffffff'], 8, 3);
+        } else if (e.type === 'switch') {
+          scene.burst(e.x, e.y, [scene.C.lime, '#ffffff'], 12, 3);
+          if (e.part && !hitParts.has(e.part)) { hitParts.add(e.part); SOUND.combo(comboStep++); }
+        } else if (e.type === 'gateOpen') {
+          SOUND.unlock();
+          const g = board.level.fixed.find(f => f.type === 'gate');
+          if (g) scene.burst((g.x1 + g.x2) / 2, (g.y1 + g.y2) / 2, [scene.C.orange, scene.C.lime, '#ffffff'], 18, 4);
+        } else if (e.type === 'gear') {
+          SOUND.gear();
+          scene.burst(e.x, e.y, [scene.C.yellow, '#ffffff', scene.C.orange], 16, 4);
+        } else if (e.type === 'cannonLoad') {
+          SOUND.cannonLoad();
+          if (e.part && !hitParts.has(e.part)) { hitParts.add(e.part); SOUND.combo(comboStep++); }
+        } else if (e.type === 'cannonFire') {
+          SOUND.cannonFire(); vibrate(18);
+          scene.fire(e.part);
+          scene.burst(e.x, e.y, [scene.C.yellow, scene.C.orange, '#ffffff'], 14, 4.5);
+        } else if (e.type === 'portal') {
+          SOUND.portal(); trail = [];
+          scene.burst(e.x1, e.y1, [scene.C.cyan, '#ffffff'], 14, 4);
+          scene.burst(e.x2, e.y2, [scene.C.pink, '#ffffff'], 14, 4);
+        } else if (e.type === 'boom') { popped = true; trail = []; scene.explode(e.x, e.y); SOUND.boom(); vibrate([40, 30, 80]); }
         else if (e.type === 'spiked') { popped = true; scene.burst(e.x, e.y, [scene.C.pink, scene.C.red, '#ffffff'], 26, 5); }
         else if (e.type === 'won') { won = true; const g = board.level.goal; scene.burst(g.c + 1, g.r + 0.3, [scene.C.yellow, scene.C.pink, scene.C.cyan, scene.C.lime], 46, 7); }
       }
+      if (run.inFan && !wasInFan) {
+        SOUND.wind();
+        if (run.fanPart && !hitParts.has(run.fanPart)) { hitParts.add(run.fanPart); SOUND.combo(comboStep++); }
+      }
+      wasInFan = run.inFan;
+      const settling = run.settle > 0;
+      if (settling && !wasSettling) SOUND.settle();
+      wasSettling = settling;
     }
-    trail.push([run.ball.x, run.ball.y]); if (trail.length > 18) trail.shift();
+    const prev = attemptPath[attemptPath.length - 1];
+    if (attemptPath.length < 400 && (!prev || Math.hypot(run.ball.x - prev[0], run.ball.y - prev[1]) >= 0.22)) {
+      attemptPath.push([run.ball.x, run.ball.y]);
+    }
+    if (!run.held) { trail.push([run.ball.x, run.ball.y]); if (trail.length > 18) trail.shift(); }
     if (run.state !== 'running') {
       const s = run.state;
+      if (s === 'won') lastAttempt = null;
+      else {
+        if (attemptPath.length < 400) attemptPath.push([run.ball.x, run.ball.y]);
+        lastAttempt = { path: attemptPath, end: { x: run.ball.x, y: run.ball.y, state: s } };
+      }
       // the result waits a moment, so the pop or the confetti is seen
       setTimeout(() => {
         finish(s);
@@ -589,62 +725,101 @@ function frame(now) {
   if ((!run || run.state !== 'running') && trail.length) trail.splice(0, 2);
   if (onBoard && board) draw();
   demoFrame(dt);
+  solFrame(dt);
   requestAnimationFrame(frame);
 }
 
 /*
- * The cover's demo: a level building itself and then playing, over and over, behind the title. Each part
- * of the answer rises from below the board and glides into its slot (lit in cyan), one after another, as a
- * player would drag it; then the ball drops and the machine works.
+ * Auto-playing solution previews (cover demo and end-screen unsolved replay). Each part glides into
+ * its slot, then the ball drops and runs the machine. Under reduced motion, the replay stays static.
  */
-const demo = { scene: escena($('demo')), board: null, run: null, trail: [], wait: 0, roll: 0, won: false, parts: [], k: 0, t: 0 };
-const GLIDE = 0.75, PAUSE = 0.25;   // seconds a part takes to glide in, and the pause after it lands
+const GLIDE = 0.75, PAUSE = 0.25;
 const ease = x => 1 - (1 - x) ** 3;
-function demoNext() {
-  const lv = POOL[Math.floor(Math.random() * POOL.length)];
-  demo.board = newBoard(lv); demo.board.placed = [];
-  demo.parts = lv.solution.map(p => ({ dir: 1, ...p }));
-  demo.k = 0; demo.t = 0; demo.run = null; demo.trail = []; demo.wait = 0; demo.won = false;
+const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function loadPlayback(pb, lv, stage = 0) {
+  pb.board = newBoard(lv); pb.board.placed = [];
+  pb.parts = lv.solution.map(p => ({ dir: 1, ...p }));
+  pb.k = 0; pb.t = 0; pb.run = null; pb.trail = []; pb.wait = 0; pb.won = false; pb.roll = 0; pb.stage = stage;
+  if (reducedMotion && pb.staticOnReduce) {
+    pb.board.placed = pb.parts.map(p => ({ ...p }));
+    pb.scene.draw({ board: pb.board, run: null, chosen: null, ghost: null, hint: null, trail: [], roll: 0, won: false, popped: false, stage });
+  }
 }
+function stepPlayback(pb, dt, onDone) {
+  if (!pb.board) return;
+  if (reducedMotion && pb.staticOnReduce) return;
+  pb.scene.tick(dt);
+  let moving = null, target = null;
+  if (!pb.run) {
+    const goal = pb.parts[pb.k];
+    pb.t += dt;
+    const k = Math.min(1, pb.t / GLIDE), e = ease(k), fromC = goal.c + (pb.k % 2 ? -2 : 2), fromR = ROWS + 0.5;
+    moving = { ...goal, c: fromC + (goal.c - fromC) * e, r: fromR + (goal.r - fromR) * e - Math.sin(k * Math.PI) * 1.2 };
+    target = k < 1 ? goal : null;
+    if (k >= 1 && pb.t >= GLIDE) {
+      if (!pb.board.placed.includes(goal)) { pb.board.placed.push(goal); pb.scene.burst(goal.c + 1, goal.r + 0.6, [pb.scene.C.yellow, '#ffffff'], 8, 2.5); }
+      moving = null;
+      if (pb.t >= GLIDE + PAUSE) { pb.k++; pb.t = 0; if (pb.k >= pb.parts.length) pb.run = newRun(pb.board, { contacts: true }); }
+    }
+  } else if (pb.run.state === 'running') {
+    for (let t = 0; t < dt && pb.run.state === 'running'; t += STEP) {
+      pb.roll += pb.run.ball.vx * STEP / R; stepRun(pb.run, STEP);
+      for (const e of pb.run.events.splice(0)) {
+        if (e.type === 'touch') pb.scene.contact(e);
+        if (e.type === 'boing' && e.part) pb.scene.boing(e.part);
+        if (e.type === 'switch') pb.scene.burst(e.x, e.y, [pb.scene.C.lime, '#ffffff'], 10, 3);
+        if (e.type === 'gateOpen') { const g = pb.board.level.fixed.find(f => f.type === 'gate'); if (g) pb.scene.burst((g.x1 + g.x2) / 2, (g.y1 + g.y2) / 2, [pb.scene.C.orange, pb.scene.C.lime], 14, 3.5); }
+        if (e.type === 'gear') pb.scene.burst(e.x, e.y, [pb.scene.C.yellow, '#ffffff'], 12, 3.5);
+        if (e.type === 'cannonFire') { pb.scene.fire(e.part); pb.scene.burst(e.x, e.y, [pb.scene.C.yellow, pb.scene.C.orange], 12, 4); }
+        if (e.type === 'portal') { pb.trail = []; pb.scene.burst(e.x1, e.y1, [pb.scene.C.cyan, '#ffffff'], 12, 3.5); pb.scene.burst(e.x2, e.y2, [pb.scene.C.pink, '#ffffff'], 12, 3.5); }
+        if (e.type === 'won') { pb.won = true; const g = pb.board.level.goal; pb.scene.burst(g.c + 1, g.r + 0.3, [pb.scene.C.yellow, pb.scene.C.pink, pb.scene.C.cyan], 30, 6); }
+      }
+    }
+    pb.trail.push([pb.run.ball.x, pb.run.ball.y]); if (pb.trail.length > 18) pb.trail.shift();
+  } else {
+    if (pb.trail.length) pb.trail.splice(0, 2);
+    if ((pb.wait += dt) > 1.6) onDone();
+  }
+  pb.scene.draw({ board: pb.board, run: pb.run, chosen: null, ghost: moving && { ...moving, ok: true }, hint: target, trail: pb.trail, roll: pb.roll, won: pb.won, popped: false, stage: pb.stage });
+}
+
+const demo = { scene: escena($('demo')), board: null, run: null, trail: [], wait: 0, roll: 0, won: false, parts: [], k: 0, t: 0, stage: 0, staticOnReduce: false };
+const demoNext = () => loadPlayback(demo, POOL[Math.floor(Math.random() * POOL.length)], 0);
 new ResizeObserver(() => demo.scene.size()).observe($('demo'));
 function demoFrame(dt) {
   if (!$('s-portada').classList.contains('active')) return;
   if (!demo.board) demoNext();
-  demo.scene.tick(dt);
-  let moving = null, target = null;
-  if (!demo.run) {
-    // Building: the part in hand glides from below the board, along a soft arc, to its slot
-    const goal = demo.parts[demo.k];
-    demo.t += dt;
-    const k = Math.min(1, demo.t / GLIDE), e = ease(k), fromC = goal.c + (demo.k % 2 ? -2 : 2), fromR = ROWS + 0.5;
-    moving = { ...goal, c: fromC + (goal.c - fromC) * e, r: fromR + (goal.r - fromR) * e - Math.sin(k * Math.PI) * 1.2 };
-    target = k < 1 ? goal : null;
-    if (k >= 1 && demo.t >= GLIDE) {
-      if (!demo.board.placed.includes(goal)) { demo.board.placed.push(goal); demo.scene.burst(goal.c + 1, goal.r + 0.6, [demo.scene.C.yellow, '#ffffff'], 8, 2.5); }
-      moving = null;
-      if (demo.t >= GLIDE + PAUSE) { demo.k++; demo.t = 0; if (demo.k >= demo.parts.length) demo.run = newRun(demo.board, { contacts: true }); }
-    }
-  } else if (demo.run.state === 'running') {
-    for (let t = 0; t < dt && demo.run.state === 'running'; t += STEP) {
-      demo.roll += demo.run.ball.vx * STEP / R; stepRun(demo.run, STEP);
-      for (const e of demo.run.events.splice(0)) {
-        if (e.type === 'touch') demo.scene.contact(e);
-        if (e.type === 'boing' && e.part) demo.scene.boing(e.part);
-        if (e.type === 'won') { demo.won = true; const g = demo.board.level.goal; demo.scene.burst(g.c + 1, g.r + 0.3, [demo.scene.C.yellow, demo.scene.C.pink, demo.scene.C.cyan], 30, 6); }
-      }
-    }
-    demo.trail.push([demo.run.ball.x, demo.run.ball.y]); if (demo.trail.length > 18) demo.trail.shift();
-  } else {
-    if (demo.trail.length) demo.trail.splice(0, 2);
-    if ((demo.wait += dt) > 1.6) demoNext();
-  }
-  demo.scene.draw({ board: demo.board, run: demo.run, chosen: null, ghost: moving && { ...moving, ok: true }, hint: target, trail: demo.trail, roll: demo.roll, won: demo.won, popped: false });
+  stepPlayback(demo, dt, demoNext);
+}
+
+const sol = { scene: escena($('solucion-lienzo')), board: null, run: null, trail: [], wait: 0, roll: 0, won: false, parts: [], k: 0, t: 0, stage: 0, staticOnReduce: true };
+function solPick(idx) {
+  const lv = game?.stages?.[idx];
+  if (!lv) return;
+  $('fin-solucion-titulo').textContent = fmt(L.solucionTitulo, idx + 1);
+  const label = fmt(L.solucionTab, idx + 1);
+  for (const b of $('fin-solucion-tabs').children) b.classList.toggle('on', b.textContent === label);
+  loadPlayback(sol, lv, idx);
+  requestAnimationFrame(() => {
+    sol.scene.size();
+    if (reducedMotion) sol.scene.draw({ board: sol.board, run: null, chosen: null, ghost: null, hint: null, trail: [], roll: 0, won: false, popped: false, stage: idx });
+  });
+}
+new ResizeObserver(() => sol.scene.size()).observe($('solucion-lienzo').parentElement);
+function solFrame(dt) {
+  if (!$('s-fin').classList.contains('active') || $('fin-solucion').hidden || !sol.board) return;
+  stepPlayback(sol, dt, () => loadPlayback(sol, game.stages[sol.stage], sol.stage));
 }
 
 $('sound-slot').append(soundToggle());
 $('lang-slot').append(coverLangToggle());
 initSound();
 texts();
+// The game's icon beside its title, under the animation; the ranking with its sign-in, which the row
+// «📖 Instrucciones · 👤 Entrar» takes into its dialog (C-22)
+document.querySelector('#s-portada h1').prepend(gameIcon(manifest, { class: 'titulo-icono' }), ' ');
+$('rk-slot').append(bloqueJugador({ alTocar: () => SOUND.place() }), rankingTable());
+coverWithDialogs($('s-portada'), { lang, alTocar: () => SOUND.place() });
 requestAnimationFrame(frame);
 // For the end-to-end script: the game's state, and a level's solution to play it like a player would
-window.__artifacts = { get board() { return board; }, get run() { return run; }, get game() { return game; }, LEVELS, POOL, get level() { return level; }, get chosen() { return chosen; }, startGame, stagesFor, fits, fixedSegments };
+window.__artifacts = { get board() { return board; }, get run() { return run; }, get game() { return game; }, LEVELS, POOL, get level() { return level; }, get chosen() { return chosen; }, get lastAttempt() { return lastAttempt; }, startGame, stagesFor, fits, fixedSegments };

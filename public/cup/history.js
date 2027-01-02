@@ -1,8 +1,8 @@
 /**
- * The player's cups for their profile (lab flag `profile`): each cup's name, dates, the player's place
+ * The player's cups for their profile, and for La Copa's card on the home page (flag `cup-card-place`): each cup's name, dates, the player's place
  * and who won. Like the home page's recap (D-423), this runs in /cup/history/, a page of La Copa's with
- * no screen that the profile opens in a hidden frame, so the cup's engine stays out of the profile
- * (D-377). It reads each cup over REST (`torneos/<code>` is public to read), or from La Copa's test
+ * no screen that they open in a hidden frame (assets/js/cup-lines.js), so the cup's engine stays out of those pages
+ * (D-377, D-378). It reads each cup over REST (`torneos/<code>` is public to read), or from La Copa's test
  * store with `?test`, ranks it with the cup's own table and posts the lines back.
  */
 import { conCierre, terminada, tabla } from './engine.js';

@@ -3,16 +3,14 @@
   "jobs": [
     {
       "id": "inbox-watch",
-      "where": "mac",
-      "every": 300,
-      "command": [
-        "node",
-        "tools/jobs/inbox-watch.mjs"
-      ],
-      "what": "Checks the hola@ inbox without Claude; only when an email is waiting it runs the support agent headless (Haiku) and uploads the reports as issues at once.",
+      "where": "cloud",
+      "cron": "0 * * * *",
+      "prompt": "tools/jobs/prompts/inbox-watch.md",
+      "what": "Every hour, a Claude Code cloud scheduled task in its own environment («juegos-inbox», only JUEGOS_INBOX_JSON): runs tools/jobs/inbox-watch.mjs, whose classifier has no tools (D-647); the heartbeat uploads the reports as issues. Off the Mac since 2026-12-20 (D-646).",
       "decisions": [
         "D-318",
-        "D-365"
+        "D-646",
+        "D-647"
       ]
     },
     {
@@ -29,6 +27,28 @@
         "D-479",
         "D-480"
       ]
+    },
+    {
+      "id": "tester-notes-sync",
+      "where": "github",
+      "what": "Every 5 minutes, inside the heartbeat (notifications.yml), without Claude: when a «T» tab tester note is new or its issue closed, starts tester-notes.yml, which copies the note to a `tester-note` issue (its pictures to the `tester-notes` branch) or marks it done or failed.",
+      "decisions": [
+        "D-627"
+      ],
+      "workflow": "tester-notes.yml",
+      "trigger": "the heartbeat's 5-minute round, when tester-notes.mjs needs-sync says so"
+    },
+    {
+      "id": "tester-note",
+      "where": "cloud",
+      "cron": "CRON_TZ=America/Santiago 58 6 * * *",
+      "prompt": "tools/jobs/prompts/tester-note.md",
+      "what": "Once a day (06:58 Chile; the owner, 2026-12-19, to spend less of the plan), a Claude Code cloud scheduled task: takes every pending `tester-note` issue, oldest first, and for each one reproduces it, fixes it at its root in its own PR (Closes #n) with auto-merge, or fails it with why. Ends at once when no issue waits. A note the owner wants sooner is fixed on request in any session, with the same prompt.",
+      "decisions": [
+        "D-627",
+        "D-504"
+      ],
+      "trigger": "trig_01UW155DETydKrkBj1GuceR6"
     },
     {
       "id": "lab-ready",
@@ -55,19 +75,6 @@
       "trigger": "every 5-minute round of the heartbeat (D-569)"
     },
     {
-      "id": "referee",
-      "where": "mac",
-      "service": true,
-      "command": [
-        "node",
-        "tools/referee/gateway.mjs"
-      ],
-      "what": "The referee gateway (piece 6 of the learning programme): the one door between the games and the open model on this Mac (Ollama on localhost), kept alive by launchd and reached only through the Cloudflare tunnel. Never the owner's Claude plan.",
-      "decisions": [
-        "D-532"
-      ]
-    },
-    {
       "id": "notifications",
       "where": "github",
       "workflow": "notifications.yml",
@@ -90,6 +97,26 @@
         "D-424",
         "D-472",
         "D-500"
+      ]
+    },
+    {
+      "id": "codeql",
+      "where": "github",
+      "workflow": "codeql.yml",
+      "cron": "23 11 * * 2",
+      "what": "Every Tuesday: CodeQL reads the site's JavaScript, the Python tools and the workflows on main for security mistakes; what it finds is in the repository's Security tab, seen by the owner and collaborators only.",
+      "decisions": [
+        "D-568"
+      ]
+    },
+    {
+      "id": "site-check",
+      "where": "github",
+      "workflow": "site-check.yml",
+      "cron": "13 12 * * 3",
+      "what": "Every Wednesday: looks at the site as a stranger's scanner would (redirects, certificate, exposed files, the private parts of the database, DNS and email records) with no key, and keeps one issue open while something is worse than decided.",
+      "decisions": [
+        "D-627"
       ]
     },
     {
@@ -208,23 +235,30 @@
     },
     {
       "id": "weekly-report",
+      "where": "github",
+      "workflow": "weekly-report.yml",
+      "cron": "23 16 * * 0",
+      "what": "Sundays, morning Pacific, without Claude: tools/reports/weekly.mjs --send, the week's PDF emailed to the owner from hola@ (and kept as the run's artifact). Off the Mac mini since 2026-12-18 (the owner: no job on macOS).",
+      "decisions": [
+        "D-352",
+        "D-443"
+      ]
+    },
+    {
+      "id": "clean-temp",
       "where": "mac",
       "at": {
-        "weekday": 0,
-        "hour": 8,
-        "minute": 0
+        "hour": 3,
+        "minute": 40
       },
       "timeout": 1800,
       "command": [
         "node",
-        "tools/jobs/claude-task.mjs",
-        "tools/jobs/prompts/weekly-report.md"
+        "tools/jobs/clean-temp.mjs"
       ],
-      "what": "Sunday 8:00: a headless Claude session that runs `node tools/reports/weekly.mjs --send`, the week's PDF emailed to the owner.",
+      "what": "Every night at 3:40: removes from the temp directory and /tmp the folders this repo's scripts left (mkdtemp folders named after a script) and the Chrome profiles of end-to-end runs, once nothing inside was written for two days. No Claude. They filled the Mac mini's disk on 2026-12-04.",
       "decisions": [
-        "D-352",
-        "D-440",
-        "D-451"
+        "D-636"
       ]
     },
     {
@@ -244,6 +278,26 @@
       "decisions": [
         "D-441",
         "D-573"
+      ],
+      "workflow": "notifications.yml",
+      "trigger": "each hour of the heartbeat (D-569)"
+    },
+    {
+      "id": "drift-week-check",
+      "where": "github",
+      "what": "Every hour, inside the heartbeat (notifications.yml), without Claude: `tools/firebase/drift-week-check.mjs --alarm` keeps one issue open while a Derrape week board holds a row written in another week (Saturday runs copied into Sunday's week, 2026-12-07); it never deletes.",
+      "decisions": [
+        "D-569"
+      ],
+      "workflow": "notifications.yml",
+      "trigger": "each hour of the heartbeat (D-569)"
+    },
+    {
+      "id": "error-watch",
+      "where": "github",
+      "what": "Every hour, inside the heartbeat (notifications.yml), without Claude: `tools/firebase/error-watch.mjs --alarm` opens one `player-error` issue for each error of our code that players hit (from the first load) and each file that many loads miss, and closes it after a week with no sighting.",
+      "decisions": [
+        "D-652"
       ],
       "workflow": "notifications.yml",
       "trigger": "each hour of the heartbeat (D-569)"
@@ -300,6 +354,16 @@
         "D-577"
       ],
       "trigger": "trig_01DyV3Zw7Pb9bQotxSVSzkjJ"
+    },
+    {
+      "id": "drift-prune",
+      "where": "github",
+      "cron": "37 13 * * 1",
+      "what": "Every Monday, without Claude: deletes the runs of Derrape's closed week boards except each week's champion's (the one a phone still reads), after a backup kept as the run's artifact; the times and the board of all time stay.",
+      "decisions": [
+        "D-638"
+      ],
+      "workflow": "drift-prune.yml"
     }
   ]
 }

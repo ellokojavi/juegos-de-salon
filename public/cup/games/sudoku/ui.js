@@ -19,6 +19,7 @@ import TEXTOS from './texts.js';
 import { onScreen } from '../../../assets/js/on-screen.js';
 import { loadCss } from '../../../assets/js/load-css.js';
 import { flag, flagGuess } from '../../../assets/js/flags.js';
+import { createConfirm } from '../../../assets/js/confirm-tap.js';
 
 // Its own stylesheet, loaded with its code and before its first screen (D-468)
 await loadCss(new URL('./style.css', import.meta.url));
@@ -26,7 +27,6 @@ await loadCss(new URL('./style.css', import.meta.url));
 const ICON = new URL('./icon.svg', import.meta.url).href;
 const QUIETO = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const fmtLocal = (s, o = {}) => String(s).replace(/\{(\w+)\}/g, (_, k) => (o[k] ?? ''));
-const CONFIRMAR_MS = 3000;
 const espera = ms => new Promise(r => setTimeout(r, ms));
 /** `cover` gets neither `el` nor `T`: a small `el` of its own, and the texts in the page's language. */
 function h(tag, attrs = {}, ...hijos) {
@@ -88,6 +88,8 @@ const DEMOS = {
   easy: { solution: '561432432156613245254613125364346521'.split('').map(Number), holes: [0, 10, 14, 23, 25, 33] },
   hard: { solution: '534678912672195348198342567859761423426853791713924856961537284287419635345286179'.split('').map(Number), holes: [0, 16, 31, 42, 64, 62] },
 };
+/** The demo's side on a crowded cover never goes under this (px, what the short phone's cover showed before), and ¡Empezar! keeps this much to the fold. */
+const DEMO_FLOOR = 66, DEMO_AIR = 8;
 const STEP_MS = 950;
 const PHASES = ['row', 'col', 'box', 'fill'];
 let demoVez = 0;
@@ -103,6 +105,27 @@ export function cover({ variante } = {}) {
   const caption = h('p', { class: 'sd-demo-caption', id: 'sd-demo-caption' }, decir('row'));
   const raiz = h('figure', { class: `sd-portada${level === 'hard' ? ' sd-dificil' : ''}`, 'aria-hidden': 'true' },
     h('img', { class: 'sd-logo', src: ICON, alt: '', width: 96, height: 96 }), box, caption);
+  // A small phone (320×568): the demo board stays big enough to read on a short screen
+  // (style.css). Where the cover carries more (Uno al día's note, a cup's day), the board gives up only what
+  // ¡Empezar! needs to stay above the fold, never under the size it had before (DEMO_FLOOR).
+  const ajustar = () => {
+    box.style.removeProperty('--dside');
+    const start = document.getElementById('btn-empezar');
+    if (!raiz.isConnected || !start?.offsetParent) return;
+    const sobra = start.getBoundingClientRect().bottom + scrollY + DEMO_AIR - innerHeight;
+    if (sobra > 0) box.style.setProperty('--dside', `${Math.max(DEMO_FLOOR, Math.floor(box.offsetWidth - sobra))}px`);
+  };
+  enLaPagina(raiz).then(si => {
+    if (!si) return;
+    ajustar();
+    // The rest of the cover arrives after the demo (the lever, Uno al día's note, the fonts): measured again as it grows
+    if (typeof ResizeObserver === 'undefined') return;
+    const ojo = new ResizeObserver(() => (raiz.isConnected ? ajustar() : ojo.disconnect()));
+    // the screen and the whole page: what sits over the screen (the top bar) changes height too
+    for (const n of [raiz.closest('.screen'), document.body]) if (n) ojo.observe(n);
+    // and once the page has settled: a block that moves without changing any height (a font arriving) is not observed
+    for (const ms of [400, 1500]) setTimeout(ajustar, ms);
+  });
   if (QUIETO()) {
     holes.forEach(i => { cells[i].textContent = String(solution[i]); cells[i].classList.add('filled'); });
     return raiz;
@@ -250,7 +273,7 @@ export function mount(raiz, ctx) {
 
   const score = el('p', { class: 'sd-puntos', id: 'sd-puntos', 'aria-live': 'polite' });
   const board = el('div', { class: 'sd-board', id: 'sd-board', 'data-tablero': 'sudoku', 'data-n': G.n, style: `--n:${G.n}`, role: 'grid' },
-    ...[...Array(G.cells)].map((_, i) => el('button', { type: 'button', class: 'sd-cell', 'data-i': i, onClick: () => select(i) })));
+    ...[...Array(G.cells)].map((_, i) => el('button', { type: 'button', class: 'sd-cell', 'data-cell': '', 'data-i': i, onClick: () => select(i) })));
   const cells = [...board.children];
   const pad = el('div', { class: 'sd-pad', id: 'sd-pad', style: `--n:${G.n}` },
     ...[...Array(G.n)].map((_, k) => el('button', { type: 'button', class: 'sd-key', 'data-d': k + 1, id: `sd-key-${k + 1}`, onClick: () => press(k + 1) },
@@ -269,19 +292,16 @@ export function mount(raiz, ctx) {
   const line = el('p', { class: 'muted center sd-line', id: 'sd-line', 'aria-live': 'polite' });
   const fin = el('div', { class: 'stack sd-fin', id: 'sd-fin' });
   const juego = el('div', { class: `stack sd-juego${dificil ? ' sd-dificil' : ''}` }, score, board, pad, tools, line, fin);
+  // A small phone (320×568): the board takes the height the pad and the four buttons
+  // leave, and on a short screen the buttons go in one row, so nothing falls below the fold
   raiz.append(juego);
 
   const guardar = () => ctx.guardar?.({ ...state, last: undefined });
 
   // The hint and Give up: the first tap arms the button for 3 s, the second one acts (U-15)
-  let armado = null, armadoTimer = 0;
-  const armar = clave => {
-    armado = clave; SFX.tap(); vibrate(15);
-    clearTimeout(armadoTimer);
-    armadoTimer = setTimeout(() => { armado = null; if (raiz.isConnected) draw(); }, CONFIRMAR_MS);
-    draw();
-  };
-  const desarmar = () => { armado = null; clearTimeout(armadoTimer); };
+  const confirma = createConfirm({ onLapse: () => { if (raiz.isConnected) draw(); } });
+  const armar = clave => { confirma.arm(clave); SFX.tap(); vibrate(15); draw(); };
+  const desarmar = () => confirma.disarm();
 
   const say = (texto, ms = 1800) => {
     clearTimeout(flash);
@@ -312,10 +332,10 @@ export function mount(raiz, ctx) {
     btnNotes.classList.toggle('on', notesMode);
     btnNotes.setAttribute('aria-pressed', String(notesMode));
     btnUndo.disabled = !state.history.length || E.isOver(state);
-    btnHint.classList.toggle('armado', armado === 'hint');
-    btnHint.textContent = armado === 'hint' ? T.sdHintSure : T.sdHint;
-    btnGiveUp.classList.toggle('armado', armado === 'giveUp');
-    btnGiveUp.textContent = armado === 'giveUp' ? T.sdGiveUpSure : T.sdGiveUp;
+    btnHint.classList.toggle('armado', confirma.armed === 'hint');
+    btnHint.textContent = confirma.armed === 'hint' ? T.sdHintSure : T.sdHint;
+    btnGiveUp.classList.toggle('armado', confirma.armed === 'giveUp');
+    btnGiveUp.textContent = confirma.armed === 'giveUp' ? T.sdGiveUpSure : T.sdGiveUp;
     score.textContent = fmt(T.sdScore, { n: E.score(state) });
     if (!flash && !E.isOver(state)) line.textContent = sel < 0 ? T.sdPickCell : '';
   }
@@ -338,7 +358,7 @@ export function mount(raiz, ctx) {
 
   function select(i) {
     if (E.isOver(state)) return;
-    if (armado) desarmar();
+    if (confirma.armed) desarmar();
     selected = i; SFX.tap(); draw();
   }
 
@@ -371,7 +391,7 @@ export function mount(raiz, ctx) {
 
   function hint() {
     if (E.isOver(state)) return;
-    if (armado !== 'hint') { armar('hint'); return; }
+    if (confirma.armed !== 'hint') { armar('hint'); return; }
     desarmar();
     const before = state;
     state = E.useHint(state, selected);
@@ -384,14 +404,14 @@ export function mount(raiz, ctx) {
 
   function giveUp() {
     if (E.isOver(state)) return;
-    if (armado !== 'giveUp') { armar('giveUp'); return; }
+    if (confirma.armed !== 'giveUp') { armar('giveUp'); return; }
     desarmar();
     state = E.giveUp(state);
     after();
   }
 
   function after() {
-    if (armado) desarmar();
+    if (confirma.armed) desarmar();
     guardar();
     draw();
     if (E.isOver(state)) terminar();

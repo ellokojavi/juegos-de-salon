@@ -61,7 +61,7 @@ parked and has no tagline.
 | 1 | Home, top bar | 📤 → sheet: «💬 Invitar a jugar» | T3 | `compartir-portada.js`, `appInvite()` |
 | 2 | Home, same sheet | «🎬 Compartir el video» (tab ES/EN) | video | `compartir-portada.js`, `videoShare()` |
 | 3 | Home, a game's sheet (carousels) | 📤 icon | T4 | `home-carousels.js`, `gameLink()` |
-| 4 | A game's cover (lab flag `cover-share`) | 📤 icon | T4 | `cover-share.js`, `gameLink()` |
+| 4 | A game's cover | 📤 icon | T4 | `cover-share.js`, `gameLink()` |
 | 5 | Room lobby of every group game (Ahorcado, Batalla Naval, Toque y Fama, Generala, Dudo, Línea de tiempo, Julepe, Blackjack) | «Compartir link» / «Copiar link» | T1 | `botonInvitar()`, each `game.js` `shareButton(url)`, built by `roomInvite()` |
 | 6 | End of a solo game (Toque y Fama, Línea de tiempo, labs: Memoria, Code, Dominorama, Números explosivos, Torre) | «📤 Compartir mi resultado» | T5 | `botonResultadoSolo()`, `soloResult()` |
 | 7 | Labs with their own result (Transfer, Críptico, Sudoku, Blackjack) | own label | T5 | `botonCompartir()` in each `game.js`, `result()` |

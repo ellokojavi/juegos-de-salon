@@ -5,6 +5,8 @@
 // HIDDEN px shorter than it. A cover taller than the screen has no band to show, hence the tall phone.
 // It measures the pixels, not the rule: scrolled to the end, the screen's last row must have the color of the footer's
 // own last row. Returns null when it does, else what was found.
+// The season's touches (season.js, D-622) are hidden while it measures: a snowbank fixed to the bottom edge behind the
+// page showed through the sunset under every cover shorter than the screen, and read as a band from 2026-12-21 on.
 import { readFileSync } from 'node:fs';
 import { decode } from './png.mjs';
 import { SUELTOS } from '../../public/assets/js/games.js';
@@ -23,7 +25,7 @@ const rowColor = (img, y) => {
 
 export async function footerGapUnder(b, out, name) {
   await b.resize(390, TALL);
-  await b.evaluate(`(() => { const s = document.createElement('style'); s.id = 'hidden-bar'; s.textContent = '.app { min-height: calc(100svh - ${HIDDEN}px - var(--safe-top) - var(--safe-bottom)) !important }'; document.head.append(s); scrollTo(0, document.documentElement.scrollHeight); return 1 })()`);
+  await b.evaluate(`(() => { const s = document.createElement('style'); s.id = 'hidden-bar'; s.textContent = '.app { min-height: calc(100svh - ${HIDDEN}px - var(--safe-top) - var(--safe-bottom)) !important } .season-deco { display: none !important }'; document.head.append(s); scrollTo(0, document.documentElement.scrollHeight); return 1 })()`);
   const m = JSON.parse(await b.evaluate(`(() => {
     // The page's footer: the lowest one on screen, whatever its kind
     const f = [...document.querySelectorAll('footer')].filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden')

@@ -27,12 +27,24 @@ main { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; paddin
 .mo-lead strong { color: var(--yellow); }
 .mo-sub { margin: 0; color: var(--muted); font-size: var(--fs-120); }
 
-/* The hero's numbers */
+/* The numbers, all in Traction, in three bands by what they count (the owner, 2026-12-16): players,
+   games finished and the build, each with its own colour on its title, numbers and borders.
+   The players and the games 4 in a row, the build 6 (3 by 2 narrower), so the section fits a projected laptop screen */
 .mo-hero { text-align: left; }
-.mo-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-12); margin-top: var(--s-12); }
-.mo-stats div { background: var(--glass); border: 2px solid var(--glass-border); border-radius: var(--r-16); padding: var(--s-16) var(--s-18); }
-.mo-stats b { display: block; font-family: var(--font-num); font-weight: 900; font-size: var(--fs-200); color: var(--yellow); line-height: 1.1; }
+.mo-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-12); }
+.mo-stats div { background: var(--glass); border: 2px solid rgb(var(--band-rgb, var(--ink-rgb)) / 0.28); border-radius: var(--r-16); padding: var(--s-12) var(--s-18); }
+.mo-stats b { display: block; font-family: var(--font-num); font-weight: 900; font-size: var(--fs-200); color: var(--band, var(--yellow)); line-height: 1.1; }
 .mo-stats span { color: var(--muted); font-size: var(--fs-100); }
+.mo-stats--6 { grid-template-columns: repeat(6, 1fr); }
+.mo-stats--6 div { padding: var(--s-12) var(--s-14); }
+.mo-stats--6 b { font-size: var(--fs-160); }
+.mo-stats--6 span { display: block; font-size: var(--fs-90); line-height: 1.3; }
+.mo-bands { display: flex; flex-direction: column; gap: var(--s-16); }
+.mo-band { display: flex; flex-direction: column; gap: var(--s-6); }
+.mo-band--players { --band: var(--cyan); --band-rgb: var(--cyan-rgb); }
+.mo-band--games { --band: var(--yellow); --band-rgb: var(--yellow-rgb); }
+.mo-band--build { --band: var(--pink); --band-rgb: var(--pink-rgb); }
+.mo-band-title { margin: 0; color: var(--band); font-weight: 900; font-size: var(--fs-110); }
 /* The way on: a yellow button at the foot of every section, its arrow nudging down */
 .mo-next {
   align-self: center; display: inline-flex; align-items: center; gap: var(--s-8); margin-top: var(--s-12);
@@ -43,6 +55,15 @@ main { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; paddin
 .mo-next span { display: inline-block; animation: mo-nudge 1.6s ease-in-out infinite; }
 @keyframes mo-nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(var(--s-4)); } }
 @media (prefers-reduced-motion: reduce) { .mo-next span { animation: none; } }
+/* The way back: a quiet ghost button to the left of the yellow one, up one section */
+.mo-steps { align-self: center; display: flex; align-items: center; gap: var(--s-12); margin-top: var(--s-12); }
+.mo-steps .mo-next { margin-top: 0; }
+.mo-back {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: calc(var(--s-20) * 2 + var(--s-4)); height: calc(var(--s-20) * 2 + var(--s-4)); border-radius: 50%;
+  border: 2px solid var(--glass-border); background: var(--glass); color: var(--muted);
+  font-weight: 800; font-size: var(--fs-100); text-decoration: none;
+}
+.mo-back:hover { color: var(--ink); border-color: var(--muted); }
 
 .mo-aka { margin: calc(-1 * var(--s-12)) 0 0; color: var(--muted); font-weight: 700; font-size: var(--fs-140); }
 
@@ -54,6 +75,10 @@ main { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; paddin
 .mo-play-wide .mo-clip video { max-height: 24vh; width: auto; max-width: 100%; }
 .mo-clip--tall video { max-height: 56vh; width: auto; max-width: 100%; align-self: center; }
 /* The phone clips: the figure as wide as its video, the caption wrapping inside that width (it adds no width of its own) */
+/* The sideways clip (Drift): a row of its own, under the others */
+.mo-clip--side { grid-column: 1 / -1; width: fit-content; max-width: 100%; justify-self: center; }
+.mo-clip--side figcaption { width: 0; min-width: 100%; }
+.mo-clip--side video { max-height: 44vh; width: auto; max-width: 100%; }
 .mo-clip--tall { width: fit-content; max-width: 100%; justify-self: center; }
 .mo-clip--tall figcaption { width: 0; min-width: 100%; }
 .mo-clip figcaption { display: flex; flex-direction: column; gap: var(--s-2); }
@@ -80,6 +105,7 @@ main { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; paddin
 .mo-split { display: grid; grid-template-columns: 1fr 1.15fr; gap: var(--s-32); align-items: center; }
 .mo-points { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-16); font-size: var(--fs-120); line-height: 1.4; }
 .mo-points b { color: var(--yellow); }
+.mo-points a { color: var(--cyan); }
 .mo-shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-12); }
 .mo-shots img { width: 100%; height: auto; border-radius: var(--r-16); border: 2px solid var(--glass-border); box-shadow: var(--shadow-panel); }
 
@@ -117,7 +143,7 @@ main { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; paddin
 .mo-small { font-size: var(--fs-90); }
 
 /* Nine weeks: a horizontal line of milestones */
-.mo-timeline { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--s-20) var(--s-16); }
+.mo-timeline { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-20) var(--s-16); }
 .mo-timeline li { display: flex; flex-direction: column; gap: var(--s-4); border-top: 3px solid var(--cyan); padding-top: var(--s-10); }
 .mo-timeline time { color: var(--cyan); font-weight: 900; font-size: var(--fs-90); }
 .mo-timeline b { font-size: var(--fs-110); }
@@ -135,7 +161,6 @@ main { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; paddin
 .mo-learnings li::before { content: counter(learning); grid-column: 1; grid-row: 1; font-family: var(--font-body); font-weight: 900; color: var(--pink); font-size: var(--fs-120); }
 .mo-learnings h3 { margin: 0 0 var(--s-6); font-size: var(--fs-120); color: var(--ink); }
 .mo-learnings p { margin: 0; color: var(--muted); font-size: var(--fs-100); line-height: 1.45; }
-.mo-learnings[start="6"] { counter-reset: learning 5; }
 
 /* Where the presenter is: the section's number, quiet in the corner */
 .mo-count {
@@ -151,6 +176,7 @@ main { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; paddin
 
 /* A narrow window (or a phone): everything in one column */
 @media (max-width: 900px) {
+  .mo-stats--6 { grid-template-columns: repeat(3, 1fr); }
   .mo-split, .mo-learnings { grid-template-columns: 1fr; }
   .mo-play { grid-template-columns: 1fr 1fr; }
   .mo-play-wide { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; }
@@ -210,3 +236,6 @@ main { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; paddin
   .mo-count { display: none; } /* a presenting aid: on a phone it would sit on the text */
 }
 .mo-stats i { font-style: normal; }
+/* On a narrow phone the yellow label stays on one line */
+.mo-steps .mo-next { white-space: nowrap; }
+@media (max-width: 420px) { .mo-steps { gap: var(--s-8); } .mo-steps .mo-next { padding: var(--s-10) var(--s-16); font-size: var(--fs-100); } }

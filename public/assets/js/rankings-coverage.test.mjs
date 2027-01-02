@@ -47,7 +47,9 @@ for (const dir of await readdir(PUBLIC, { withFileTypes: true })) {
     assert.ok(juego, `${dir.name}/game.js: avisoPartida() without a readable juego: ${call}`);
     const id = juego === 'GAME_ID' ? await gameIdOf(dir.name) : juego.slice(1, -1);
     assert.ok(id, `${dir.name}: GAME_ID not found`);
-    const v = call.match(/variante:\s*(?:'([^']*)'|`([^`]*)`)/);
+    // …or a constant of the page (`const VARIANT = 'checkpoints2'`, Doblete's)
+    const named = call.match(/variante:\s*([A-Z_]+)\b/)?.[1], value = named && src.match(new RegExp(`const ${named} = ('[^']*')`))?.[1];
+    const v = (value ? call.replace(/variante:\s*[A-Z_]+/, `variante: ${value}`) : call).match(/variante:\s*(?:'([^']*)'|`([^`]*)`)/);
     if (v?.[2]?.startsWith('rel-')) continue; // Línea Relámpago: one table per theme, its own tab (DECKS)
     // A level read at run time (Tembleque's `variante: resultLevel`): every level of the game must have its tab
     if (!v && /variante:\s*[A-Za-z_]/.test(call)) {

@@ -13,22 +13,19 @@
  *
  * The board does not mark which edges already fit (#359): reading the lines is the game.
  *
- * 💡 Hint (#1381), only on the standalone page, never in La Copa nor its trial, behind its runtime
- * flag (lab: #seccion-routes-hint): it marks one rectangle of a shortest solution, and each one costs
+ * 💡 Hint (#1381), only on the standalone page, never in La Copa nor its trial: it marks one rectangle of a shortest solution, and each one costs
  * COSTO_PISTA points (`J.pistas`).
  */
 import { el } from '../../../assets/js/ui.js';
 import { generar, generarEtapa, girar, resuelto, pista, puntajePartida, tarjeta, RECTANGULOS, LADO, ETAPAS, TIEMPO_S } from './engine.js';
-import { flag } from '../../../assets/js/flags.js';
 import { loadCss } from '../../../assets/js/load-css.js';
 import { mmss } from '../../../assets/js/time-format.js';
+import { createConfirm } from '../../../assets/js/confirm-tap.js';
 
 // Its own stylesheet, loaded with its code and before its first screen (D-468)
 await loadCss(new URL('./style.css', import.meta.url));
 
 const JUNCTION = 'https://bricksandchips.co/junction-nine';
-/** How long Give up waits for the second tap, like Clear all in Zip. */
-const CONFIRMAR_MS = 3000;
 const quieto = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const META = Array.from({ length: LADO * LADO }, (_, p) => ({ p, v: 0 }));
 const indice = r => RECTANGULOS.findIndex(x => x.f1 === r.f1 && x.c1 === r.c1 && x.f2 === r.f2 && x.c2 === r.c2);
@@ -232,10 +229,8 @@ export function montar(raiz, ctx) {
   raiz.append(caja);
   let t = null, estado = null, tab = null, relojNodo = null, acabado = !!J.fin, reloj = null;
   // Hints only for one player on the standalone page (`data-suelto`), not La Copa's day nor its trial
-  let conPistas = false, ponerPista = null;
-  if (document.body.hasAttribute('data-suelto') && !ctx.textoFin && !J.fin) {
-    flag('routes-hint').then(on => { conPistas = on; if (on) ponerPista?.(); }).catch(() => {});
-  }
+  const conPistas = document.body.hasAttribute('data-suelto') && !ctx.textoFin && !J.fin;
+  let ponerPista = null;
   // The hook for the end-to-end tests (as the lab's): the moves, the board in play and a turn as if dragged
   window.__rutas = { J, get t() { return t; }, get estado() { return estado; }, girar: r => tab?.caja.dispatchEvent(new CustomEvent('girar', { detail: r })) };
 
@@ -246,6 +241,7 @@ export function montar(raiz, ctx) {
   }));
 
   function jugarEtapa() {
+    ctx.etapa?.(J.etapa + 1);
     t = generarEtapa(p.semilla, J.etapa);
     estado = J.giros.reduce((e, i) => girar(e, RECTANGULOS[i]), t.inicio);
     // The minimum is on the scoreboard just below (U-8): one line less, and the notice fits at 320×568
@@ -303,17 +299,14 @@ export function montar(raiz, ctx) {
       guardar(); pintar(); avisar(T.rrRestarted);
     } }, `↺ ${T.rrRestart}`);
     // Give up: with a second tap, like Clear all in Zip; the stages already done count
-    let armado = false, armadoTimer = null;
+    const confirma = createConfirm({ onLapse: () => { rendirse.textContent = `🏳️ ${T.giveUp}`; rendirse.classList.remove('armado'); } });
     const rendirse = el('button', { type: 'button', class: 'btn btn--ghost btn--sm', id: 'btn-rendirse', onClick: () => {
       if (acabado) return;
-      if (!armado) {
-        armado = true; SFX.tap(); vibrate(15);
+      if (!confirma.tap()) {
+        SFX.tap(); vibrate(15);
         rendirse.textContent = `🏳️ ${T.rrGiveUpSure}`; rendirse.classList.add('armado');
-        clearTimeout(armadoTimer);
-        armadoTimer = setTimeout(() => { armado = false; rendirse.textContent = `🏳️ ${T.giveUp}`; rendirse.classList.remove('armado'); }, CONFIRMAR_MS);
         return;
       }
-      clearTimeout(armadoTimer);
       acabar('rendido');
     } }, `🏳️ ${T.giveUp}`);
     // The three buttons, the same width in one row, in this order (the owner's request): undo, restart, give up

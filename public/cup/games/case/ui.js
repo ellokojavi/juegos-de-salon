@@ -12,6 +12,7 @@
  */
 import * as motor from './engine.js';
 import { loadCss } from '../../../assets/js/load-css.js';
+import { createConfirm } from '../../../assets/js/confirm-tap.js';
 
 // Its own stylesheet, loaded with its code and before its first screen (D-468)
 await loadCss(new URL('./style.css', import.meta.url));
@@ -83,7 +84,8 @@ export function montar(raiz, ctx) {
   let mensaje = null;   // { tipo, texto, de? } de la última marca
   let nueva = null;     // la pista que acaba de aparecer, para que entre animada
   let guia = null;      // la ayuda pedida, { i, quienes }: sus pistas se destacan hasta marcar a i
-  let armado = false, armadoTimer = null;   // la ayuda pide un segundo toque, como en Tango
+  // The hint asks for a second tap, as in Tango
+  const confirma = createConfirm({ onLapse: () => { if (raiz.isConnected) dibujarPie(motor.estado(p, jugadas)); } });
 
   const nombre = i => p.nombres[i];
   const oficioDe = i => motor.oficio(p.oficioDe[i]);
@@ -199,6 +201,7 @@ export function montar(raiz, ctx) {
     // Si la ayuda de ahora ya se pagó (se cerró el mensaje, o se recargó), se vuelve a ver gratis
     const a = e.fin ? null : motor.ayuda(p, jugadas);
     const pagada = a && e.conAyuda.has(a.i);
+    const armado = confirma.is();
     pie.replaceChildren(
       cuenta ? el('p', { class: 'muted center', style: 'margin:0' }, cuenta) : '',
       a ? el('button', {
@@ -208,14 +211,12 @@ export function montar(raiz, ctx) {
   };
 
   const pedirAyuda = pagada => {
-    if (!pagada && !armado) {
-      armado = true; SFX.tap(); vibrate(15);
-      clearTimeout(armadoTimer);
-      armadoTimer = setTimeout(() => { armado = false; if (raiz.isConnected) dibujarPie(motor.estado(p, jugadas)); }, 3000);
+    if (!pagada && !confirma.is()) {
+      confirma.arm(); SFX.tap(); vibrate(15);
       dibujarPie(motor.estado(p, jugadas));
       return;
     }
-    armado = false; clearTimeout(armadoTimer);
+    confirma.disarm();
     const a = motor.ayuda(p, jugadas);
     if (!a) return;
     if (!pagada) { jugadas.push({ ayuda: a.i }); ctx.guardar(jugadas); }

@@ -8,30 +8,18 @@
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { graph } from '../tools/agents/import-graph.mjs';
 
 const site = dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(join(site, 'index.html'), 'utf8');
 const preloaded = new Set([...html.matchAll(/<link rel="modulepreload" href="([^"?]+)"/g)].map(m => m[1]));
 
-// The static imports only: a dynamic import() is loaded later on purpose
-const IMPORT = /(?:^|\n)\s*(?:import|export)\s[^;'"]*?(?:from\s*)?['"](\.[^'"]+\.js)['"]/g;
-const graph = roots => {
-  const seen = new Set(), queue = roots.map(r => resolve(site, r));
-  while (queue.length) {
-    const f = queue.shift();
-    if (seen.has(f)) continue;
-    seen.add(f);
-    for (const m of readFileSync(f, 'utf8').matchAll(IMPORT)) queue.push(resolve(dirname(f), m[1]));
-  }
-  return [...seen].map(f => relative(site, f));
-};
-
 // What the page's own module imports is fetched with it anyway, at the same depth or earlier
 const page = html.slice(html.lastIndexOf('<script type="module">'));
-const home = new Set(graph([...page.matchAll(/^\s*import\s[^;]*?from\s*'\.\/([^']+\.js)'/gm)].map(m => m[1])));
-const daily = graph(['assets/js/uno-al-dia.js', 'assets/js/uno-al-dia-ui.js']).filter(f => !home.has(f) || preloaded.has(f));
+const home = new Set(graph(site, [...page.matchAll(/^\s*import\s[^;]*?from\s*'\.\/([^']+\.js)'/gm)].map(m => m[1])));
+const daily = graph(site, ['assets/js/uno-al-dia.js', 'assets/js/uno-al-dia-ui.js']).filter(f => !home.has(f) || preloaded.has(f));
 const missing = daily.filter(f => !preloaded.has(f));
 assert.deepEqual(missing, [], `public/index.html does not preload what One a Day's card imports: add <link rel="modulepreload" href="…"> for ${missing.join(', ')}`);
 assert.ok(home.size > 5, 'the home page module was not read');

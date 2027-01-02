@@ -17,6 +17,7 @@ purpose: it would pause the database mid-game. To go back to Spark, unlink billi
 - **Realtime Database:** `https://juegos-de-salon-default-rtdb.firebaseio.com` (us-central1).
 - **Security rules:** [database.rules.json](database.rules.json). They are the copy of what is published in the console; if they change, they have to be published again in *Realtime Database → Rules*.
 - **Web app:** `juegos-de-salon-web`. Its public config is in `public/assets/js/firebase-config.js`.
+  The web SDK is the site's own copy in `public/assets/js/vendor/firebase/` (refreshed with `node tools/release/vendor-firebase.mjs`), not loaded from gstatic.
 - Google Analytics and Gemini were left off (not needed).
 
 ## Publishing the rules
@@ -58,6 +59,7 @@ notices: the transport and the usage signals are best-effort and fail silently.
   `left: true`: it is the cancelled room, closed on the spot instead of waiting for it to expire.
   A room with no player signed up can't be deleted.
 - Any other field is rejected.
+- A live solo game (`stats/<env>/days/<day>/live/<id>`) may write `st` after it starts, a whole number 1 to 99: the stage it is on, for the panel's "where they leave" (idea solo-left-at-stage).
 - **Only the owner** (their UID in the rules) can list all of `rooms/` and read `stats/`.
   Nobody else: not even with a room's code can you reach `stats/`.
 
@@ -140,6 +142,9 @@ seats and key changes on the real rules file.
 - `torneos/<code>/meta/name` can be changed only by the admin, at any time before the
   cup ends (`now < meta/end`), with the same length of 1 to 40 (D-148).
 
+- `torneos/<code>/next` (D-654): the group's next cup, `{ code, by, at }`, once this one is over. Written in the same update that
+  creates that cup, by a phone seated as `by`, a player of this one the admin did not take out; only one stands, unless it was deleted
+  or is over. `firebase/next-cup.test.mjs` runs the rules.
 - `torneos/<code>/fin` (D-161): the server time when the admin ended the cup early. Only the
   phone seated as admin writes it, **once**, with the cup already started and not finished. From then on
   the rules don't allow writing `started`, `results` or `wild`, signing up, renaming the cup or
@@ -197,6 +202,27 @@ PIN: `jugadorKeys/<jid>` can be created for them, once, and whoever claims it de
 same write, seated with that PIN. They are loaded by `node tools/firebase/rankings-history.mjs --write`. A finished Cup's podium (`torneoPodios/<código>`) is written the night after its close by `rankings-history.mjs --podiums --write` (`cup-podiums` workflow, D-450), its only writer since D-499.
 
 The owner (their UID) can write and delete in all these branches, to moderate: an offensive name is changed with `node tools/firebase/rename-player.mjs` (dry run by default), which rewrites `jugadores/<jid>/n`, its `jugadorNombres` key and every `records` row in one write (D-513).
+
+## Drift's board (`driftTimes`, `driftGhosts`, lab game Derrape)
+
+Each circuit's best time per player and the run that made it, for the game's rivals
+(`public/drift/board.js`, `rivals.js`; docs/games/drift.md). `<k>` is the course's id, era, week and length
+(`c07c2970-1680`, the week's board; era `c` since 2026-12-04) or the same without the week (`c07c-1680`, the board of all time): a
+run goes on both, and a course drawn again starts new boards.
+
+- `driftTimes/<k>/<jid>` = `{ t, n, at, co?, c?, p?, num? }`: the time that counts (ms, whole, 15 s to 15 min), the
+  player's name as `jugadores/<jid>/n`, the server time, the country, and the car it was driven in
+  (since 2026-12-07: its colour and design as short ids, its number 1–99; the ranking shows the car). Indexed on `t`; anyone reads a
+  circuit's times (the game asks for the 100 just under the player's).
+- `driftGhosts/<k>/<jid>` = `{ t, g }`: the run (a string of 100 characters up to `t / 2 + 2000`, sized by its time, since 2026-12-07). Read one by one,
+  never listed; the phone keeps the ones it downloaded (`juegos-de-salon:drift:rivals`) while the board's `t` for that player is the same.
+- Both are written together, only by a phone seated as the player, only with a lower `t`, the same `t`
+  in both; never deleted (except by the owner). The game believes a run only if the car could have
+  driven it (`rivals.js` `realistic`, over half-second windows), so a forged row is left out of everyone's rivals.
+- Every hour the heartbeat runs `tools/firebase/drift-week-check.mjs --alarm` (2026-12-07): a week's board (`<id><era><week>-<length>`)
+  must hold only rows whose `at` falls in its week; it keeps one issue open while any does not, and never deletes.
+- A rename (`rename-player.mjs`) leaves these rows' `n` as it was; the player's next better time carries
+  the new one. `firebase/drift-board.test.mjs` checks the rules and the test store.
 
 ## Duels (`duelos`, `jugadorDuelos`, D-603, lab flag `rivals`)
 
@@ -314,7 +340,7 @@ is told to players on `/privacy/` (D-463): a change here that keeps something ne
 `nombre`, `asunto`, `texto` up to 10000, `idMensaje`, `automatico`, server `at`), written by the
 Cloudflare Worker (`tools/cloudflare/inbox-worker.js`). **Only the inbox user** (Firebase Auth
 `buzon@juegosdesalon.cl`, its UID in the rules) reads it or writes in it; not even anonymous
-players. The support agent turns each email into a `feedback/` report with
+players. The hola@ classifier (no tools, D-647; `inbox-watch.mjs` carries out its verdict) turns each email into a `feedback/` report with
 `tools/agents/inbox.mjs` and deletes it.
 
 ## Splash campaigns (`splash`, D-454)
@@ -333,10 +359,10 @@ and any other field is rejected. While the node is empty, the home page uses `AC
 visit and keeps a copy on the device, `public/assets/js/controls.js`); only the owner's UID writes it.
 Empty, the site is as the code says. Checked by `firebase/controls.test.mjs`.
 
-`controls/traction` = `{ total, week, best, bestDay?, phones7, phones30, bestWeek, peak7, peak30, asOf, at }` (D-554): the
+`controls/traction` = `{ total, week, best, bestDay?, phones7, phones30, bestWeek, peak7, peak30, peakDay?, topGame?, topGameGames?, asOf, at }` (D-554): the
 making-of page's Traction totals (games finished in all, in the last 7 days and on the best day;
 different browsers in 7 and 30 days; and the records the page shows: the best 7 days of games, the most
-browsers in any 7 and 30 days), counted up to `asOf` (yesterday's UTC day). Not written from
+browsers in any 7 and 30 days, the most on one day: `peakDay`; and the most played game's id with its games finished: `topGame`, `topGameGames`), counted up to `asOf` (yesterday's UTC day). Not written from
 the panel: the daily `traction` workflow writes it as administrator with
 `tools/firebase/traction.mjs --write`. Public read, like the rest of `controls`; only these
 aggregate numbers, never an id, game, country or time, and any other field is rejected.
@@ -362,6 +388,16 @@ Empty, a flag is `lab`. Checked by `firebase/flags.test.mjs`.
 finished loads, loads with a failure, and the first 8 hex of each key's SHA-256. Anyone adds one at a
 time (`public/assets/js/lab-usage.js`); only the owner reads. `flagsListas/<flag>` is the verdict
 `tools/agents/lab-ready.mjs check` writes for the /labs/ card; owner only. Checked by `firebase/lab-ready.test.mjs`.
+
+## Tester notes (`testerNotes`, lab flag `tester-note`)
+
+`testerNotes/<id>` (`id` = the time in ms, a dash and four lowercase letters or digits) = `{ texto, k, ctx, at, v?, tester?, img?, area?, box? }`:
+a note a tester sent from the «T» tab (`public/assets/js/tester-note.js`). Written once, signed out, only when
+`k` (the SHA-256 of the sender's lab key, 64 hex) is a key in `labsLlaves/`: knowing the hash means holding the key.
+`texto` up to 1000, `ctx` (the page's state as JSON) up to 4000, `img` and `area` JPEG data URLs up to 700,000
+characters each, `box` `{ x, y, w, h }` as fractions 0–1 of the picture, `at` the server time. Only the owner reads
+them and writes `done`, `result` (up to 500) and `pr` (`node tools/agents/tester-notes.mjs done`), or deletes one.
+Checked by `firebase/tester-notes.test.mjs`.
 
 ## How the profile is used (`perfilUso`, D-615)
 
@@ -624,7 +660,7 @@ database. Blaze keeps the free quotas below and charges only beyond them, so the
 | Resource | Free each month | What it means when playing |
 |---|---|---|
 | Simultaneous connections | ~200,000 per database (not billed) | Was ~100 on Spark (≈50 two-phone games); no longer the ceiling |
-| Download | ~10 GB/month, then billed per GB | The one that costs money: keep reads small (D-470, D-473, D-499) |
+| Download | ~10 GB/month, then billed per GB | The one that costs money: keep reads small (D-470, D-473, D-499); the end-to-end tests use their own emulator, never this database (D-631) |
 | Storage | 1 GB, then billed per GB | Barely relevant since D-39: the trash bin deletes what expired |
 
 **Past the free quota the database does not go down: it bills.** The budget email (above) and the

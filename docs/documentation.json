@@ -1,157 +1,10 @@
 {
-  "checkedUpTo": "72bcfbea790bb080f79fd4f493e3e461a387cebf",
+  "checkedUpTo": "afff1666fac3029a7a70c2f3ecea0c55e2701da8",
   "pending": [
-    "README screenshots stale in 12 sections: need a browser run and contact-sheet review",
-    "Offline mode (flags offline, cup-offline) in the lab: when published, add to LO_PRINCIPAL/shareApp.lines (D-271)",
-    "Sudoku launches by flags/sudoku: when published, check docs/games/sudoku.md and README",
-    "Cup comments (cup-talk, cup-talk-push) in the lab: when published, consider LO_PRINCIPAL and drop '(in the lab)' in PWA-NOTIFICACIONES.md",
-    "Duels (flag rivals, lab) has no docs/games page; write it when it launches. og.mjs card list omits Dominorama/Memorice/Croc/Tembleque/Wobbles: owner to say",
-    "Drift and Cosmic Marble and Gemelos (lab): when they launch, check README, LO_PRINCIPAL and the link card list"
+    "README screenshots, 2026-12-29 pass (PR readme-audit-2026-12-29): all retaken but 11. 7 room shots (linea-de-tiempo, dudo, ahorcado: 2 each; julepe: 1) come from the three-phone online scripts, which fail on the Mac mini with or without README_SHOTS (the third phone never joins: 'reading role' of null); retake them from a cloud session. 4 derrape shots: tools/e2e/drift/game.mjs assumes drift-championship is off (its held row, docs/flags-held-debt.json), and the README's shots see it on as players do; paying that debt retakes them."
   ],
   "known": [],
   "rounds": [
-    {
-      "date": "2026-10-02",
-      "from": null,
-      "to": "f405e7c3f1cab889625bccea9cae1bc8c08886f5",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/111",
-      "pending": [
-        "Capturas de partidas en línea (16, en toque-y-fama, batalla-naval, linea-de-tiempo, dudo, ahorcado y julepe): el entorno en la nube no llega a www.gstatic.com ni a *.firebaseio.com. Rehacerlas desde el Mac del dueño (python3 tools/readme.py capturas <sección>) o abrir esos dominios en el entorno."
-      ],
-      "note": "Primera ronda, a mano: README de Reinas, 53 capturas rehechas sin red y revisadas en hojas de contacto, y el agente mismo."
-    },
-    {
-      "date": "2026-10-02",
-      "from": "f405e7c3f1cab889625bccea9cae1bc8c08886f5",
-      "to": "9df433423747077be85ae6ba9efcc72ae0fff903",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/121",
-      "pending": [
-        "Capturas de partidas en línea (17: toque-y-fama 4, linea-de-tiempo 5, ahorcado 3, batalla-naval 2, dudo 2, julepe 1): el entorno en la nube no llega a www.gstatic.com ni a *.firebaseio.com (el proxy responde 403). Rehacerlas desde el Mac del dueño (python3 tools/readme.py capturas <sección>) o abrir esos dominios en el entorno.",
-        "Imágenes de las tarjetas sociales (node tools/og.mjs imagenes) con las frases viejas del menú: se rehacen en el Mac del dueño (D-177)."
-      ]
-    },
-    {
-      "date": "2026-10-05",
-      "from": "0d4276878e73cd047753f105b4a5dd886f49e129",
-      "to": "18b5def",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/205",
-      "pending": [],
-      "note": "Revisión de un PR (no una ronda: revisadoHasta no se mueve). Avisos de La Copa, PR 3 (D-224): D-223 con Estado de los cuatro; docs/games/cup.md con lo que llega, pushEnviados y las pruebas de tools/push/; PWA-NOTIFICACIONES con lo que el PR 3 hizo distinto del plan."
-    },
-    {
-      "date": "2026-10-09",
-      "from": "9df433423747077be85ae6ba9efcc72ae0fff903",
-      "to": "ed8838bb32915ba41d517b66b32a4f01433a35d9",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/258",
-      "pending": [
-        "Capturas del README más viejas que el código (aviso, no error): portada 1, cuarto-rey 10, toque-y-fama 4, batalla-naval 7, linea-de-tiempo 11, dudo 9, generala 8, idiomas 2, ahorcado 9, julepe 10. Esta ronda no las rehizo (sin Chrome ni red a Firebase/gstatic); rehacerlas con python3 tools/release/readme.py capturas <sección> y mirarlas en la hoja de contacto (D-76)."
-      ]
-    },
-    {
-      "date": "2026-10-11",
-      "from": "ed8838bb32915ba41d517b66b32a4f01433a35d9",
-      "to": "8cc5d6d3735f967c685b7f3e5ae9c9f737c5c3cc",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/300",
-      "pending": [
-        "Capturas del README más viejas que el código (portada, cuarto-rey, toque-y-fama, batalla-naval, linea-de-tiempo, dudo, generala, idiomas, ahorcado, julepe, copa): sin Chrome ni red en el entorno; rehacer con readme.py capturas <sección> y mirar en la hoja de contacto (D-76)."
-      ]
-    },
-    {
-      "date": "2026-10-12",
-      "from": "8cc5d6d3735f967c685b7f3e5ae9c9f737c5c3cc",
-      "to": "af149b128a9ca2980cdbce94218f5136dae4e383",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/354",
-      "pending": []
-    },
-    {
-      "date": "2026-10-13",
-      "from": "af149b128a9ca2980cdbce94218f5136dae4e383",
-      "to": "de85baf351bca0bf030c79758e5e52daec9f326f",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/388",
-      "pending": [
-        "Capturas de los juegos (cuarto-rey, toque-y-fama, batalla-naval, linea-de-tiempo, dudo, generala, idiomas, ahorcado, julepe, copa) marcadas viejas solo por CSS del formulario de comentarios (D-306) y 'Jugar hoy' (D-305), que no salen en ellas: no se rehicieron"
-      ]
-    },
-    {
-      "date": "2026-10-14",
-      "from": "de85baf351bca0bf030c79758e5e52daec9f326f",
-      "to": "d7f7cdc3797175082ba362f5154c3a4b555db20f",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/406",
-      "pending": []
-    },
-    {
-      "date": "2026-10-15",
-      "from": "d7f7cdc3797175082ba362f5154c3a4b555db20f",
-      "to": "29db9b32b2b8b23c8483901ef49fb1df0e30e84d",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/424",
-      "pending": [
-        "generala/07-servida.png and hangman/05-veredicto.png still flagged stale: redone byte-identical, so git sees no newer commit (captura-identica-atrasada, third time)"
-      ]
-    },
-    {
-      "date": "2026-10-16",
-      "from": "29db9b32b2b8b23c8483901ef49fb1df0e30e84d",
-      "to": "69e969a505c91f3b31377635ebc6175fbc29af18",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/453",
-      "pending": []
-    },
-    {
-      "date": "2026-10-17",
-      "from": "69e969a505c91f3b31377635ebc6175fbc29af18",
-      "to": "36f30a6559f6e166ba527898d1cff6c35717b3ec",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/493",
-      "pending": []
-    },
-    {
-      "date": "2026-10-18",
-      "from": "36f30a6559f6e166ba527898d1cff6c35717b3ec",
-      "to": "b7b2fc08d602d169a63ba9352c1eaa1b8e5d2aaa",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/515",
-      "pending": []
-    },
-    {
-      "date": "2026-10-21",
-      "from": "b7b2fc08d602d169a63ba9352c1eaa1b8e5d2aaa",
-      "to": "b75fac6c0cbbd2651a7c8a70293d224160d3e93e",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/608",
-      "pending": [
-        "Stale README screenshots in 11 game sections (cuarto-rey, toque-y-fama, batalla-naval, linea-de-tiempo, dudo, generala, idiomas, ahorcado, julepe, copa, cup-new-games): redo and review offline"
-      ]
-    },
-    {
-      "date": "2026-10-26",
-      "from": "b75fac6c0cbbd2651a7c8a70293d224160d3e93e",
-      "to": "482caeee0653ec29cb6a0e3721e44c8bd823de7b",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/790",
-      "pending": []
-    },
-    {
-      "date": "2026-10-27",
-      "from": "482caeee0653ec29cb6a0e3721e44c8bd823de7b",
-      "to": "4c89dbb897a9adab2150f2fdfe0a06bec125c160",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/829",
-      "pending": [
-        "Stale README screenshots (judgment warnings): toque-y-fama 9 (toggle moved into the hero, #827), linea-de-tiempo 5, cup-new-games 8, portada 2, batalla-naval 2, dudo 2, ahorcado 2, generala 1, julepe 1; redo offline and review on the contact sheet"
-      ]
-    },
-    {
-      "date": "2026-10-28",
-      "from": "4c89dbb897a9adab2150f2fdfe0a06bec125c160",
-      "to": "dae3ca8781c448df0a886b0a41c09bb6efba59f9",
-      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/939",
-      "pending": [
-        "Stale README screenshots (judgment warnings, 107 across 12 sections: copa, linea-de-tiempo, cuarto-rey, dudo, julepe, ahorcado, toque-y-fama, generala, cup-new-games, batalla-naval, portada, idiomas); redo offline and review on the contact sheet"
-      ]
-    },
-    {
-      "date": "2026-10-29",
-      "from": "dae3ca8781c448df0a886b0a41c09bb6efba59f9",
-      "to": "db456690530173559c5c28bedb5bac89d4a40fec",
-      "pr": null,
-      "pending": [
-        "README screenshots stale in 12 sections (portada, cuarto-rey, toque-y-fama, batalla-naval, linea-de-tiempo, dudo, generala, idiomas, ahorcado, julepe, copa, cup-new-games), mostly after the Bangers font preload (#1010): redo and review on contact sheets"
-      ]
-    },
     {
       "date": "2026-10-30",
       "from": "db456690530173559c5c28bedb5bac89d4a40fec",
@@ -482,6 +335,405 @@
         "Duels (flag rivals, lab) has no docs/games page; write it when it launches. og.mjs card list omits Dominorama/Memorice/Croc/Tembleque/Wobbles: owner to say",
         "Drift and Cosmic Marble and Gemelos (lab): when they launch, check README, LO_PRINCIPAL and the link card list"
       ]
+    },
+    {
+      "date": "2026-11-29",
+      "from": "72bcfbea790bb080f79fd4f493e3e461a387cebf",
+      "to": "84e89552b32b1df6a245a7023a39010e264bf39b",
+      "pr": null,
+      "pending": [
+        "README screenshots stale in 12 sections: need a browser run and contact-sheet review",
+        "Offline mode (flags offline, cup-offline) in the lab: when published, add to LO_PRINCIPAL/shareApp.lines (D-271)",
+        "Sudoku launches by flags/sudoku: when published, check docs/games/sudoku.md and README",
+        "Cup comments (cup-talk, cup-talk-push) in the lab: when published, consider LO_PRINCIPAL and drop '(in the lab)' in PWA-NOTIFICACIONES.md",
+        "Duels (flag rivals, lab) has no docs/games page; write it when it launches. og.mjs card list omits Dominorama/Memorice/Croc/Tembleque/Wobbles: owner to say",
+        "Drift, Cosmic Marble and Gemelos (lab): when they launch, check README, LO_PRINCIPAL and the link card list"
+      ]
+    },
+    {
+      "date": "2026-11-30",
+      "from": "84e89552b32b1df6a245a7023a39010e264bf39b",
+      "to": "3990284f3895b9cbcb9628e9c33721849c78cc9c",
+      "pr": null,
+      "pending": []
+    },
+    {
+      "date": "2026-12-01",
+      "from": "3990284f3895b9cbcb9628e9c33721849c78cc9c",
+      "to": "0b4baa325cb00b8eb5e5a251052fd84cb05b09ca",
+      "pr": null,
+      "pending": []
+    },
+    {
+      "date": "2026-12-02",
+      "from": "0b4baa325cb00b8eb5e5a251052fd84cb05b09ca",
+      "to": "0fbf4d74129ba7a86eba2e741058ca34c6f6de70",
+      "pr": null,
+      "pending": []
+    },
+    {
+      "date": "2026-12-03",
+      "from": "0fbf4d74129ba7a86eba2e741058ca34c6f6de70",
+      "to": "49dfcc911f5c622a249380cd570301c94250df5f",
+      "pr": null,
+      "pending": []
+    },
+    {
+      "date": "2026-12-04",
+      "from": "49dfcc911f5c622a249380cd570301c94250df5f",
+      "to": "5d96bcba76881c33a71555d975c45543eef37305",
+      "pr": null,
+      "pending": []
+    },
+    {
+      "date": "2026-12-05",
+      "from": "5d96bcba76881c33a71555d975c45543eef37305",
+      "to": "a0f39d213995e2c9ea3f6128fbd9f4253aece7c8",
+      "pr": null,
+      "pending": [
+        "Screenshot staleness warnings (readme.py check, 12 sections) not redone: warnings only, judgment; cloud lacks Firebase for online captures"
+      ]
+    },
+    {
+      "date": "2026-12-06",
+      "from": "a0f39d213995e2c9ea3f6128fbd9f4253aece7c8",
+      "to": "c9aa28f321f1a8be65fe3d9f2980ccb091d31e4c",
+      "pr": null,
+      "pending": [
+        "Screenshot staleness warnings (12 sections) not redone: judgment; cloud lacks Firebase"
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "from": "c9aa28f321f1a8be65fe3d9f2980ccb091d31e4c",
+      "to": "cb79ae5131d4655c66f545c73f87c987228c4ed3",
+      "pr": null,
+      "pending": [
+        "Screenshot staleness warnings (12 sections) not redone: judgment; cloud lacks Firebase"
+      ]
+    },
+    {
+      "date": "2026-12-08",
+      "from": "cb79ae5131d4655c66f545c73f87c987228c4ed3",
+      "to": "e7d208332a6b561810fd8cec1300a858fc34e3b6",
+      "pr": null,
+      "pending": [
+        "Screenshot staleness warnings (13 sections incl. derrape) not redone: judgment; cloud lacks Firebase"
+      ]
+    },
+    {
+      "date": "2026-12-09",
+      "from": "e7d208332a6b561810fd8cec1300a858fc34e3b6",
+      "to": "f9df3120e608503e4d4ea2227846fd521a42c8ae",
+      "pr": null,
+      "pending": [
+        "Screenshot staleness warnings (13 sections incl. derrape) not redone: judgment; cloud lacks Firebase"
+      ]
+    },
+    {
+      "date": "2026-12-10",
+      "from": "f9df3120e608503e4d4ea2227846fd521a42c8ae",
+      "to": "09cf607747a942a4930b21ce77c8be300c628367",
+      "pr": null,
+      "pending": [
+        "Screenshot staleness warnings (13 sections incl. derrape) not redone: judgment; cloud lacks Firebase"
+      ]
+    },
+    {
+      "date": "2026-12-11",
+      "from": "09cf607747a942a4930b21ce77c8be300c628367",
+      "to": "2f48ffedc2df1ba51363e29d34a1fdd0327a18e8",
+      "pr": null,
+      "pending": [
+        "Screenshot staleness warnings (13 sections incl. derrape) not redone: judgment; cloud lacks Firebase"
+      ],
+      "compared": {
+        "2289": "docs/games/drift.md",
+        "2290": "docs/games/drift.md",
+        "2291": "docs/games/drift.md",
+        "2292": "docs/games/drift.md",
+        "2294": "docs/games/drift.md",
+        "2295": "docs/games/drift.md",
+        "2296": "docs/games/drift.md",
+        "2297": "docs/games/drift.md",
+        "2298": "docs/games/drift.md",
+        "2299": "docs/games/photon.md",
+        "2300": "docs/games/photon.md",
+        "2301": "docs/games/drift.md",
+        "2302": "docs/games/drift.md"
+      }
+    },
+    {
+      "date": "2026-12-12",
+      "from": "2f48ffedc2df1ba51363e29d34a1fdd0327a18e8",
+      "to": "7208e4f88c097cd204af1764132601c9e71d94e0",
+      "pr": null,
+      "pending": [
+        "Screenshot staleness warnings (13 sections) not redone: judgment; unattended, no Firebase"
+      ],
+      "compared": {
+        "2304": "none",
+        "2307": "docs/decisions/D-642.md",
+        "2308": "docs/decisions/D-642.md",
+        "2309": "docs/decisions/D-642.md",
+        "2310": "docs/decisions/D-642.md",
+        "2311": "docs/decisions/D-644.md",
+        "2312": "docs/PANEL.md",
+        "2313": "none",
+        "2315": "docs/canons/C-22.md"
+      }
+    },
+    {
+      "date": "2026-12-13",
+      "from": "7208e4f88c097cd204af1764132601c9e71d94e0",
+      "to": "191f2a8ade8edac03058787f16acc1663ba0f108",
+      "pr": null,
+      "pending": [
+        "Screenshot staleness warnings (13 sections) not redone: judgment; unattended, no Firebase"
+      ],
+      "compared": {
+        "2319": "docs/games/photon.md",
+        "2320": "docs/games/photon.md",
+        "2322": "docs/games/drift.md",
+        "2323": "docs/decisions/D-645.md",
+        "2324": "docs/games/drift.md",
+        "2325": "docs/games/photon.md",
+        "2326": "docs/games/photon.md",
+        "2327": "docs/games/drift.md",
+        "2329": "docs/DESIGN.md",
+        "2330": "docs/games/photon.md",
+        "2331": "docs/games/photon.md",
+        "2332": "docs/DESIGN.md",
+        "2333": "docs/games/photon.md",
+        "2334": "docs/games/drift.md"
+      }
+    },
+    {
+      "date": "2026-12-14",
+      "from": "191f2a8ade8edac03058787f16acc1663ba0f108",
+      "to": "d6e119ac2796df59c608cae9a51e5d222fcb457d",
+      "pr": null,
+      "pending": [
+        "Screenshot staleness warnings (13 sections) not redone: judgment; unattended, no Firebase"
+      ]
+    },
+    {
+      "date": "2026-12-15",
+      "from": "d6e119ac2796df59c608cae9a51e5d222fcb457d",
+      "to": "ab6edbeae7a2f2b9a7f2a5cd063a3ed4f316685e",
+      "pr": null,
+      "pending": [],
+      "compared": {
+        "2341": "docs/games/photon.md",
+        "2342": "docs/games/croc.md"
+      }
+    },
+    {
+      "date": "2026-12-16",
+      "from": "ab6edbeae7a2f2b9a7f2a5cd063a3ed4f316685e",
+      "to": "a828e3124b5192120589eb8a320dbdbdcb6f4f38",
+      "pr": null,
+      "pending": [],
+      "compared": {
+        "2343": "none",
+        "2347": "docs/games/",
+        "2348": "docs/games/stick.md",
+        "2349": "docs/OFFLINE.md"
+      }
+    },
+    {
+      "date": "2026-12-17",
+      "from": "a828e3124b5192120589eb8a320dbdbdcb6f4f38",
+      "to": "ab50a70b86e1c4b8922a878696249b40fbe5ae96",
+      "pr": null,
+      "pending": [],
+      "compared": {
+        "2351": "none",
+        "2352": "none",
+        "2354": "docs/games/cup.md",
+        "2355": "docs/games/cup.md",
+        "2356": "docs/AGENTS.md"
+      }
+    },
+    {
+      "date": "2026-12-18",
+      "from": "ab50a70b86e1c4b8922a878696249b40fbe5ae96",
+      "to": "077a9f9238ce2c733eedd9e2618ff261f20230e0",
+      "pr": null,
+      "pending": [
+        "README screenshot warnings (generala, idiomas, ahorcado, julepe, copa, cup-new-games, derrape) are timestamp-only, not retaken"
+      ],
+      "compared": {
+        "2359": "docs/decisions/D-468.md"
+      }
+    },
+    {
+      "date": "2026-12-19",
+      "from": "077a9f9238ce2c733eedd9e2618ff261f20230e0",
+      "to": "72af943943544d47cfa0559156b1abba037b1bb8",
+      "pr": null,
+      "pending": [
+        "README screenshot warnings are timestamp-only, not retaken"
+      ],
+      "compared": {
+        "2364": "docs/games/double-up.md",
+        "2365": "docs/games/double-up.md",
+        "2366": "docs/games/double-up.md",
+        "2368": "docs/AGENTS.md",
+        "2370": "docs/AGENTS.md",
+        "2371": "docs/games/double-up.md",
+        "2372": "docs/AGENTS.md",
+        "2373": "docs/AGENTS.md",
+        "2374": "docs/AGENTS.md"
+      }
+    },
+    {
+      "date": "2026-12-20",
+      "from": "72af943943544d47cfa0559156b1abba037b1bb8",
+      "to": "3bb5b8d616b1bb94b97323a1b61d7aaded47a422",
+      "pr": null,
+      "pending": []
+    },
+    {
+      "date": "2026-12-21",
+      "from": "3bb5b8d616b1bb94b97323a1b61d7aaded47a422",
+      "to": "673c6b8f42f5770e8ebf34dbe967b7b80e1cb32b",
+      "pr": null,
+      "pending": [],
+      "compared": {
+        "2386": "none",
+        "2388": "docs/games/double-up.md",
+        "2390": "docs/games/double-up.md",
+        "2391": "docs/games/double-up.md",
+        "2392": "docs/games/double-up.md",
+        "2393": "docs/games/double-up.md",
+        "2394": "docs/games/double-up.md",
+        "2395": "docs/games/double-up.md",
+        "2397": "docs/PANEL.md",
+        "2398": "docs/games/double-up.md",
+        "2399": "docs/games/double-up.md",
+        "2400": "docs/games/double-up.md",
+        "2401": "docs/games/double-up.md",
+        "2402": "docs/games/double-up.md"
+      }
+    },
+    {
+      "date": "2026-12-22",
+      "from": "673c6b8f42f5770e8ebf34dbe967b7b80e1cb32b",
+      "to": "5004633b7ebf7248ef9fd45ac2c72ef461d0520a",
+      "pr": null,
+      "pending": [],
+      "compared": {
+        "2405": "none"
+      }
+    },
+    {
+      "date": "2026-12-23",
+      "from": "5004633b7ebf7248ef9fd45ac2c72ef461d0520a",
+      "to": "31bfb7bc2ea8dafc533bb89e14e564880ed35075",
+      "pr": null,
+      "pending": [
+        "screenshots stale (generala, idiomas, ahorcado, julepe, copa, cup-new-games, derrape): not redone this round"
+      ],
+      "compared": {
+        "2408": "docs/games/double-up.md",
+        "2409": "docs/games/generala.md",
+        "2410": "docs/games/cup.md",
+        "2411": "docs/games/double-up.md",
+        "2412": "docs/games/cup.md",
+        "2414": "docs/games/cup.md",
+        "2415": "docs/SEASONS.md",
+        "2416": "docs/games/cup.md"
+      }
+    },
+    {
+      "date": "2026-12-24",
+      "from": "31bfb7bc2ea8dafc533bb89e14e564880ed35075",
+      "to": "728c2a15b94e473b70176a405c4b7bcc005941b5",
+      "pr": null,
+      "pending": [
+        "screenshots stale (portada, cuarto-rey, toque-y-fama, batalla-naval, linea-de-tiempo, dudo, generala, idiomas, ahorcado, julepe, copa, cup-new-games, derrape): not redone, warnings only, need a Chrome session"
+      ],
+      "compared": {
+        "2418": "docs/games/cup.md",
+        "2420": "none",
+        "2423": "none",
+        "2424": "none",
+        "2425": "docs/decisions/D-650.md"
+      }
+    },
+    {
+      "date": "2026-12-25",
+      "from": "728c2a15b94e473b70176a405c4b7bcc005941b5",
+      "to": "45941f164c0567f670d3eb1044cd972dcc8783d8",
+      "pr": null,
+      "pending": [
+        "screenshots stale (portada, cuarto-rey, toque-y-fama, batalla-naval, linea-de-tiempo, dudo, generala, idiomas, ahorcado, julepe, copa, cup-new-games, derrape): not redone, warnings only, need a Chrome session"
+      ],
+      "compared": {
+        "2426": "docs/decisions/D-652.md",
+        "2432": "docs/games/drift.md",
+        "2433": "none",
+        "2434": "none",
+        "2436": "docs/games/drift.md",
+        "2437": "docs/games/snake.md",
+        "2438": "docs/games/cup.md",
+        "2440": "none",
+        "2441": "docs/facts.json",
+        "2442": "docs/canons/C-19.md",
+        "2443": "docs/games/zip.md",
+        "2444": "docs/games/snake.md",
+        "2445": "none",
+        "2446": "docs/decisions/D-658.md"
+      }
+    },
+    {
+      "date": "2026-12-26",
+      "from": "45941f164c0567f670d3eb1044cd972dcc8783d8",
+      "to": "74e5c6b9ca8661a5e21bc9fa26a3f8767ccafd0e",
+      "pr": null,
+      "pending": [
+        "screenshots stale (portada, cuarto-rey, toque-y-fama, batalla-naval, linea-de-tiempo, dudo, generala, idiomas, ahorcado, julepe, copa, cup-new-games, derrape): need a Chrome session"
+      ],
+      "compared": {
+        "2450": "none",
+        "2454": "docs/games/double-up.md",
+        "2455": "docs/games/double-up.md",
+        "2456": "docs/games/double-up.md"
+      }
+    },
+    {
+      "date": "2026-12-27",
+      "from": "74e5c6b9ca8661a5e21bc9fa26a3f8767ccafd0e",
+      "to": "32734b727b7c08fa6d619f18ef07056759b6aa37",
+      "pr": null,
+      "pending": [
+        "screenshots stale (13 sections, README warnings): need a Chrome session"
+      ],
+      "compared": {
+        "2461": "docs/games/double-up.md",
+        "2462": "docs/PANEL.md"
+      }
+    },
+    {
+      "date": "2026-12-28",
+      "from": "32734b727b7c08fa6d619f18ef07056759b6aa37",
+      "to": "afff1666fac3029a7a70c2f3ecea0c55e2701da8",
+      "pr": null,
+      "pending": [
+        "screenshots stale (13 sections, README warnings): need a Chrome session"
+      ],
+      "compared": {
+        "2458": "docs/PANEL.md",
+        "2465": "docs/games/double-up.md",
+        "2466": "none",
+        "2467": "docs/games/drift.md",
+        "2468": "docs/decisions/D-431.md",
+        "2469": "docs/games/cup.md",
+        "2470": "docs/TEST-SCOPE.md",
+        "2471": "docs/games/drift.md",
+        "2472": "docs/games/drift.md"
+      }
     }
   ],
   "note": "Memoria del agente de documentación (D-172). La lee y la escribe tools/document.mjs: hasta qué commit de main se revisó, lo que quedó pendiente, los problemas ya conocidos que esperan al dueño y las rondas anteriores."

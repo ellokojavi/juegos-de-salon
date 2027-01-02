@@ -9,6 +9,7 @@ assert.equal(docsOnly(['docs/screenshots/cup/01.png', 'README.md', 'CLAUDE.md'])
 assert.equal(docsOnly(['marketing/log.json', '.claude/agents/usability.md']), true);
 // D-299: also the workshop that neither the site nor the scripts import, the rules and the other workflows
 assert.equal(docsOnly(['CHANGELOG.md', 'tools/agents/processes.mjs', 'tools/agents/processes.test.mjs']), true);
+assert.equal(docsOnly(['.gitignore', 'tools/agents/tester-notes.mjs']), true, 'what git leaves out reaches no page');
 assert.equal(docsOnly(['tools/firebase/rules.mjs', 'firebase/database.rules.json']), true);
 assert.equal(docsOnly(['.github/workflows/feedback.yml', '.github/workflows/publish.yml']), true);
 assert.equal(docsOnly(['tools/agents/processes.mjs', 'public/assets/js/compartir.js']), false);

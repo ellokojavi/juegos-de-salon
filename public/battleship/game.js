@@ -4,6 +4,8 @@
  *  - local: ambos jugadores en este celular · cpu: B es un bot (Hunter) · online: sala con chat (C-15)
  * Cada dispositivo responde los disparos contra SU flota.
  */
+import { pageTitle } from '../assets/js/page-titles.js';
+import { backGuard } from '../assets/js/back-guard.js';
 import { salidasFin } from '../assets/js/fin.js';
 import { $, $$, el, vibrate, sparkles, keepAwake, confetti } from '../assets/js/ui.js';
 import { taglineLine, botonInvitar } from '../assets/js/compartir.js';
@@ -19,6 +21,7 @@ import { trackStart, trackVisit, trackFinish, nombreDelCelular } from '../assets
 import { finDePartida, bloqueVictorias } from '../assets/js/ranking.js';
 import { coverWithDialogs } from '../assets/js/cover-dialogs.js';
 import { createSessionStore, createNameStore } from '../assets/js/session.js';
+import { signedName, signedRow } from '../assets/js/signed-name.js';
 import { UMBRAL } from '../assets/js/arrastre.js';
 import { createChat } from '../assets/js/chat.js';
 import { modoHoy, introHoy, terminarHoy, ponerTarjeta, empezarHoy } from '../assets/js/uno-al-dia-ui.js';
@@ -346,7 +349,7 @@ function fleetScore(sunkIds) {
  * El turno, en el título de la pestaña. En dos celulares el aparato puede estar en el bolsillo
  * o la app de fondo cuando te toca: el título es lo único que se ve sin abrir nada.
  */
-function tabTurn(on) { document.title = on ? `🎯 ${T.turnYou} · ${T.docTitle}` : T.docTitle; }
+function tabTurn(on) { const own = pageTitle(gameById(GAME_ID), lang); document.title = on ? `🎯 ${T.turnYou} · ${own}` : own; }
 
 function render() {
   if (!M) return;
@@ -867,7 +870,7 @@ function renderResultActions() {
   box.append(
     waiting ? el('p', { class: 'waiting' }, el('span', { class: 'dots' }, fmt(T.rematchWaiting, { name: M.names[o] }))) : el('button', { class: 'btn btn--yellow', onClick: e => tryRematch(e.currentTarget, rematch, { T, busy: COMMON[lang].opening, reset: () => { S.switching = false; } }) }, T.rematch),
     el('button', { class: 'btn btn--ghost', onClick: e => leaveRoom(e.currentTarget) }, T.changeMode),
-    salidasFin('suelto', { lang }),
+    salidasFin('suelto', { lang, mode: S.mode }),
   );
   // Revancha propuesta por el rival: me uno a su sala nueva
   if (S.mode === 'online') {
@@ -922,6 +925,8 @@ function renderResumeSlot() {
   const resume = async () => {
     if (saved.mode === 'online') { try { await joinOnline(saved.code, saved.name, saved.role, saved.layout); } catch (e) { clearSession(); renderResumeSlot(); } }
     else restoreLocal(saved);
+    // A game on, once it is back (a save that cannot be read leaves the cover with nothing to guard)
+    if (saved.mode !== 'online') backGuard().arm();
   };
   slot.append(el('div', { class: 'panel pop' },
     el('p', { class: 'lead', style: 'margin-bottom:4px' }, T.resumeTitle),
@@ -961,12 +966,15 @@ function renderSetup(mode, prefillCode = '') {
   // Quien llega por un enlace no viene a configurar nada: viene invitado
   $('#screen-setup h2').textContent = prefillCode ? T.invitedTitle : T.setupTitle;
   const config = { ...DEFAULT_CONFIG };
-  const savedName = names_.get();
+  const savedName = signedName() || names_.get();
   const form = $('#setup-form'); form.innerHTML = '';
   const err = $('#setup-error'); clearRoomError(err);
   const inputs = {};
   const nameField = (key, label, value = '') => { inputs[key] = el('input', { type: 'text', maxlength: 14, placeholder: label, value, autocomplete: 'off' }); return el('div', { class: 'field' }, el('label', {}, label), inputs[key]); };
-  if (mode === 'local') form.append(nameField('A', T.p1), nameField('B', T.p2)); else form.append(nameField('A', T.yourName, savedName));
+  if (mode === 'local') form.append(nameField('A', T.p1, signedName()), nameField('B', T.p2)); else {
+    const field = nameField('A', T.yourName, savedName);
+    form.append(signedName() ? el('div', { class: 'field signed-field' }, signedRow('👤')) : field); // signed in, the input stays out of the page and holds the name
+  }
   // With Salvo on, the extra shot and the per-shot confirm do not apply: a volley has one ¡Fuego!
   const syncSalvo = () => $$('#setup-form [data-key="extraShot"], #setup-form [data-key="confirmShot"]').forEach(r => { r.hidden = !!config.salvo; });
   const sw = (key, label, hint) => { const b = el('button', { type: 'button', class: 'switch' + (config[key] ? ' on' : ''), onClick: () => { config[key] = !config[key]; b.classList.toggle('on', config[key]); syncSalvo(); SFX.tap(); } }); return el('div', { class: 'toggle-row', 'data-key': key }, el('div', { class: 'txt' }, el('b', {}, label), hint ? el('small', {}, hint) : null), b); };
@@ -997,12 +1005,12 @@ function renderSetup(mode, prefillCode = '') {
       codeInput.readOnly = true;
       actions.append(joinPanel(el('div', {},
         el('p', { class: 'lead', style: 'margin-bottom:2px' }, fmt(T.invited, { code: prefillCode })),
-        el('p', { class: 'muted', style: 'margin:0 0 8px' }, T.invitedHint),
+        el('p', { class: 'muted', style: 'margin:0 0 8px' }, signedName() ? COMMON[lang].invitedSigned : T.invitedHint),
       )));
     } else {
       actions.append(createBtn, el('div', { class: 'or' }, `— ${COMMON[lang].or} —`), joinPanel(el('p', { class: 'lead', style: 'margin-bottom:8px' }, T.joinTitle)));
     }
-    if (prefillCode) setTimeout(() => inputs.A.focus(), 100);
+    if (prefillCode && !signedName()) setTimeout(() => inputs.A.focus(), 100);
   }
 }
 
@@ -1016,13 +1024,13 @@ function introDeHoy() {
     introHoy(HOY, { lang, extra: COMMON[lang].uad.mismaFlota }),
     el('button', { class: 'btn btn--yellow', id: 'btn-uad-jugar', onClick: () => {
       SFX.tap();
-      startLocalMode('cpu', { A: names_.get() || nombreDelCelular(GAME_ID) || T.p1, B: T.cpuName }, { ...DEFAULT_CONFIG }, HOY);
+      startLocalMode('cpu', { A: signedName() || names_.get() || nombreDelCelular(GAME_ID) || T.p1, B: T.cpuName }, { ...DEFAULT_CONFIG }, HOY);
     } }, COMMON[lang].uad.jugar));
 }
 
 function init() {
   document.documentElement.lang = lang;
-  document.title = T.docTitle;
+  document.title = pageTitle(gameById(GAME_ID), lang);
   applyStatic(T);
   $('#lang-slot').append(coverLangToggle());
   $('#sound-slot').append(soundToggle());

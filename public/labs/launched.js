@@ -27,10 +27,21 @@ export const sinParaVerlo = html => html.replace(/\s*Para verlo:\s*<code>[\s\S]*
 /** A launched game's card drops its «Listo para lanzar…» paragraph: it would contradict «🚀 Lanzado.» */
 export const isReadyLine = text => /^\s*Listo para lanzar\b/.test(text);
 
+/** What a launched card says: «🚀 Lanzado.» first, once, and nothing that was only for the lab. */
+function sayLaunched(body) {
+  for (const q of body.querySelectorAll(':scope > p')) if (isReadyLine(q.textContent)) q.remove();
+  const p = body.querySelector('p');
+  if (p && !p.textContent.startsWith('🚀')) { p.innerHTML = sinParaVerlo(p.innerHTML); p.prepend('🚀 Lanzado. '); }
+  // its demo link no longer needs the lab key
+  for (const a of body.querySelectorAll('a[href*="&lab"]')) a.setAttribute('href', a.getAttribute('href').replace(/&lab(?=&|$)/, ''));
+}
+
 /** Folds a card the way La Bodega's are written: its h2 in the summary, the rest in .detalle, dated. */
 export function fold(card, day) {
   card.dataset.launched = day;
-  if (card.querySelector(':scope > details')) return card;
+  // A card written already folded only gets its words: two launched ones went over without «🚀 Lanzado.» (2026-12-24)
+  const folded = card.querySelector(':scope > details > .detalle');
+  if (folded) { sayLaunched(folded); return card; }
   const doc = card.ownerDocument;
   const h2 = card.querySelector(':scope > h2');
   const rest = [...card.childNodes].filter(n => n !== h2);
@@ -41,11 +52,7 @@ export function fold(card, day) {
   const body = doc.createElement('div');
   body.className = 'detalle';
   body.append(...rest);
-  for (const q of body.querySelectorAll(':scope > p')) if (isReadyLine(q.textContent)) q.remove();
-  const p = body.querySelector('p');
-  if (p) { p.innerHTML = sinParaVerlo(p.innerHTML); p.prepend('🚀 Lanzado. '); }
-  // its demo link no longer needs the lab key
-  for (const a of body.querySelectorAll('a[href*="&lab"]')) a.setAttribute('href', a.getAttribute('href').replace(/&lab(?=&|$)/, ''));
+  sayLaunched(body);
   const details = doc.createElement('details');
   details.append(summary, body);
   card.append(details);

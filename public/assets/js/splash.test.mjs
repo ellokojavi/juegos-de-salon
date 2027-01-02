@@ -1,7 +1,7 @@
 // The splash (D-351): what the home page shows and in what order, the campaigns' texts, and the switch.
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { queue, seenIds, campaignLang, fromRemote, loadActive, readProfile, isRegular, REGULARS, softClose, SOFT_KEY, SOFT_CLOSES, CAMPAIGNS, ACTIVE, dwellBand, firstReach, REACH_KEY, pageState, whenVisible, SPLASH_EVENTS } from './splash.js';
+import { queue, seenIds, campaignLang, fromRemote, archivedFrom, loadActive, readProfile, isRegular, REGULARS, softClose, SOFT_KEY, SOFT_CLOSES, CAMPAIGNS, ACTIVE, dwellBand, firstReach, REACH_KEY, pageState, whenVisible, SPLASH_EVENTS } from './splash.js';
 import { activeLine, rewrite, turnOn } from '../../../tools/agents/splash.mjs';
 import { ALL_GAMES } from './games.js';
 import { IDIOMAS } from './i18n.js';
@@ -108,6 +108,9 @@ for (const [id, c] of Object.entries(CAMPAIGNS)) {
 assert.deepEqual(queue({ active: [{ id: 'a', from: '2026-10-20' }], campaigns, today }), ['a']);
 assert.deepEqual(queue({ active: [{ id: 'a', from: '2026-10-21' }], campaigns, today }), []);
 // The panel's switches in Firebase: only the ones on, by order; nothing written means ACTIVE holds
+// The archived ones preview with no lab key (the owner, 2026-12-06): only those marked archived
+assert.deepEqual(archivedFrom({ a: { on: false, archived: true }, b: { on: true }, c: { on: false }, d: null }), ['a']);
+for (const bad of [null, 'x', [1]]) assert.deepEqual(archivedFrom(bad), []);
 assert.equal(fromRemote(null), null);
 assert.equal(fromRemote('x'), null);
 assert.deepEqual(fromRemote({ b: { on: true, order: 2, until: '2026-11-01' }, a: { on: true, order: 1, from: '2026-10-30' }, c: { on: false, order: 0 } }),

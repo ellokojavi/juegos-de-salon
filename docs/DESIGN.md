@@ -140,7 +140,7 @@ these uses the class; a game that needs something close to one asks for a varian
 |---|---|---|
 | Title | `.display` + `--xl/--lg/--md/--sm`, `.rainbow` | the rainbow only on the game's own title |
 | Text | `.muted`, `.lead`, `.center` | |
-| Topbar | `.topbar`, `.back`, `.tools`, `.icon-btn`, `.sound-toggle`, `.lang-toggle` | `.back` is drawn 40 px tall; an invisible `::before` band makes its tap area 44 px (U-10) |
+| Topbar | `.topbar`, `.back`, `.tools`, `.icon-btn`, `.sound-toggle`, `.lang-toggle` | `.back` is drawn 40 px tall; an invisible `::before` band makes its tap area 44 px (U-10); the game's `.chip` there shows only its emoji (`.chip--emoji`) when its name does not fit whole, never a cut word (D-630, `chip-emoji.js`; for everyone since 2026-12-03) |
 | Button | `.btn` (pink), `.btn--yellow` (the action), `.btn--cyan`, `.btn--ghost`, `.btn--sm`, `.btn--danger` (red: confirm a destructive step; with `--ghost`, the soft pink of turning something off), `.btn-row`, `.btn-row--wrap` (the buttons go down a line when they do not fit) | 60 px tall, 50 for `--ghost`, 44 for `--sm`; 44 is U-10's floor for anything tapped; the label fits in one line at 320 px (U-17) |
 | Choice buttons | `.opciones.dos/.tres`, `.opcion` | two or three options side by side, one on; part of the game shell below (phase 4), from La Copa |
 | Panel | `.panel`, `details.panel`, `.panel--danger` | the glass card; `details.panel`'s summary is drawn its text's height, an invisible `::before` band makes its tap area 44 px (U-10); `--danger` frames a destructive step in red. `details.panel` is also the one how-to-play block, "🧠 Cómo se juega": folded on a home game's cover, open on a Cup day's cover, folded under a Cup game's board (phase 7) |
@@ -156,7 +156,7 @@ these uses the class; a game that needs something close to one asks for a varian
 | One a day | `.uad*` | |
 | Ranking | `.rk-*` in `ranking.css` | tables, rows, medals (D-212); a ranking section under the stage (`.app > #ranking`) takes its 12 px from it (§3 rule 6), no game sets that space |
 | Keyboard | `teclado.css` | |
-| Topbar, footer | `.topbar`, footer | the `atardecer` footer also covers the room `<body>` keeps for a phone's gesture bar (`--safe-bottom`), and its last colour carries on to the bottom edge of the screen (`::after`, a shadow that does not lengthen the page), so no dark band shows under it on any page, also with the browser's bar hidden (D-599, checked on every page by `tools/e2e/footer-bottom.mjs`; a page without a footer is listed in `pages-footer-bottom.mjs` with why) |
+| Topbar, footer | `.topbar`, footer | the `atardecer` footer also covers the room `<body>` keeps for a phone's gesture bar (`--safe-bottom`), and its last colour carries on to the bottom edge of the screen (`::after`, a shadow that does not lengthen the page), so no dark band shows under it on any page, also with the browser's bar hidden (D-599, checked on every page by `tools/e2e/footer-bottom.mjs`, which hides the season's touches (`.season-deco`, like the Christmas snowbank) while it measures; a page without a footer is listed in `pages-footer-bottom.mjs` with why) |
 
 **The game shell** (phase 4, #1192): what every game's screens are made of, once in `base.css`.
 Until November 2026 each game copied these from the one before (eleven copies of `.screen`, eight
@@ -166,13 +166,13 @@ of `.field` and `.form-error`, seven of `.mode`, `.code-big`, `.qr`, `.or` and `
 | Component | Class | Notes |
 |---|---|---|
 | Screens | `.screen`, `.screen.active` | one visible, sliding up |
-| The cover's hero | `.intro-hero`, `.icon`, `.icon--cyan`, `.icon.emoji-claro` | the emoji glowing above the title; a dark emoji (〰️) gets a light outline too |
+| The cover's hero | `.intro-hero`, `.icon`, `.icon--cyan`, `.icon.emoji-claro` | the emoji glowing above the title (or beside it, under a stage); a dark emoji (〰️) gets a light outline too. The order of a cover's blocks is C-22's |
 | A mode to pick | `.modes`, `.mode`, `.mode .go`, `.mode .soon` | title, a line, the › |
 | A form field | `.field`, `label`, `input`, `input.name`, `input.code`, `input.pin`, `input[type=date]`, `.sub`, `.sub.warn`, `.counter`, `.counter.full` | the input in a well; a PIN's digits spaced (`.pin-row` with its 👁 `.pin-show`), a date in the dark picker, "12 / 20" under a field with a maximum (D-119) |
 | The form's error | `.form-error` | |
 | Segmented control | `.seg`, `.seg button.on` | |
 | Choice buttons | `.opciones.dos/.tres`, `.opcion`, `.opcion.on` | La Copa's, now everyone's |
-| A player's row | `.player-row`, `.num`, `input`, `.del`, `.cpu .cpu-name` | |
+| A player's row | `.player-row`, `.num`, `input`, `.del`, `.cpu .cpu-name`, `.signed-row .signed-name` | the signed-in player's own row, flag and name with nothing to type, is built by `signedRow()` (`assets/js/signed-name.js`, D-659) |
 | A row with a switch | `.toggle-row`, `.txt`, `.switch`, `.switch.on` | the switch is drawn 58 × 34 px; an invisible `::before` band makes its tap area 44 px tall (U-10); a `<button role="switch">` keeps `aria-checked` and `.on` in step (La Copa's 🏁 final) |
 | A link that is a button | `.link-btn`, `.link-inline` | `.link-btn` the small way out under a form; `.link-inline` a cyan link inside a line of text |
 | The room | `.code-big`, `.qr`, `.or`, `.lobby-players .p`, `.waiting`, `.waiting--screen`, `.waiting--center`, `.dots` | `--screen` gives a waiting line the room of a whole screen; `--center` fixes the spinner and its line in the middle of the screen over a page that shows only its title (La Copa's «…», the stall guard), taps pass through, and the fun line shows only after 2.5 s; `showWaiting()` in `assets/js/waiting.js` draws it, or the failure with Retry and a way home (from La Copa, phase 7) |
@@ -192,7 +192,10 @@ its copy wins the cascade meanwhile, so nothing changes for it. Ahorcado was the
    phase 6 it is a gate: a hit not allowlisted fails the `tests` check (§6).
 2. **A component is used, not copied.** A class that exists in `base.css` or `ranking.css` is not
    redeclared in a game. A variant the game needs goes into `base.css`, with its place on the
-   components page, in the same PR.
+   components page, in the same PR. **A game's bare class does not share a name with the footer's or
+   the ranking's** (a `collides` hit): every cover carries both (C-22), so `.tiles` in a game also
+   lands on the footer's `.footer-links.tiles` row (Doblete's pills collapsed, 2026-12-18). Name it
+   apart (`.board-tiles`) or scope it (`.board .tiles`).
 3. **Thematic colours are declared, not sprinkled.** A game's own palette sits at the top of its
    stylesheet as its own tokens, listed below, and colours only its board.
 4. **The scales do not grow for one case.** A new step in a scale is a decision (D-n) reviewed by
@@ -233,6 +236,12 @@ its copy wins the cascade meanwhile, so nothing changes for it. Ahorcado was the
      the shared design, the emoji bringing its own air; a demo, a picture or a box in its place does not,
      and gets its own margin. An overlap made on purpose elsewhere carries `data-margins-ok` with its
      reason (Babel's end rising over its tower on the tour).
+   - **M-5 Words stay in their box:** a text, a chip or a button never sticks out more than 3 px, left or
+     right, of the card, chip or button that holds it. The page's horizontal scroll does not see it: La Copa's
+     countdown ran over the next card inside the screen (2026-12-24). A chip that must not wrap
+     (`white-space: nowrap`) is the usual cause: let it take a second line, or size its text by its card
+     (`cqw`). The check sees only what a script draws: **a text that changes with time or with a name is
+     shot with its longest value, at 320 px, in the three languages**.
    - With them: blocks 12 px apart (rule 6) and the board's 24 px of air before its buttons (U-11, D-309).
    A deliberate exception is marked `data-margins-ok` on the element, with its reason in a comment
    beside it. A new kind of card joins `CARDS` in `margins-common.mjs` in the PR that creates it.
@@ -264,7 +273,7 @@ its copy wins the cascade meanwhile, so nothing changes for it. Ahorcado was the
    cada vez que hagamos tratamiento visual de elementos"). Whatever changes how something looks or
    where it sits, a new screen or a retouch of an old one, a game or the home page, flag on or off:
    - **Shot by its script.** Each screen it changes is photographed by its e2e script (`b.shot()`), in
-     each state the change has (a flag on and off, a demo's frames). Every shot measures M-1…M-4,
+     each state the change has (a flag on and off, a demo's frames). Every shot measures M-1…M-5,
      the board's air (U-11) and overlaps (U-12) by itself; a ✗ fails `end-to-end`.
    - **Measured by the session, not by the owner's eye.** Before the PR, `node tools/e2e/look.mjs
      <game> <screen>` at 390 and at 320 px (`--width 320`) for each changed screen: its "margins" line
@@ -298,12 +307,13 @@ lint never reads a `--token:` declaration. What the lint measures today is in th
 | Batalla Naval | the sea and the ships (`--mar`, `--casco-*`, and the fire's edges and flash: `--tocado-borde`, `--hundido-borde`, `--fogonazo`, `--brasa`, `--espuma-luz`); the cell's 4 px corner (2 px on the small board and the chip's ship squares); the small board's 0.55 rem glyphs and labels | thematic board colours (C-1); a cell is a tile of a 10×10 grid, not a card; the result's 220 px boards still show their 💥 and row numbers (allowlisted) |
 | Pintaminas | each drawing's palette (`--p1`, `--p2`, set by `ui.js`); in `cup/games/paint-mines`, `--pm-tinta`, `--pm-error`, `--pm-alerta`, `--pm-sombra`, the lever's metal (`--pm-placa-*`, `--pm-eje-*`, `--pm-palanca-*`, `--pm-mango-sombra`) and `--pm-chispa` | the game is about those colours; the board's and the lever's own colours (C-1) |
 | 🕵️ Agentes | the four clue colours | tested by `palette.test.mjs` |
-| Board cells (`[data-cell]`, Reinas today) | under U-10's 44 px tap size | an 8×8 board fits about 35 px cells at 320 px, and a wider invisible band would only overlap the neighbour; the owner's exception (2026-11-06). `look.mjs` skips an element marked `data-cell` |
+| Board cells (`[data-cell]`, Reinas and Sudoku today) | under U-10's 44 px tap size | an 8×8 board fits about 35 px cells at 320 px (a 9×9 one about 29 px), and a wider invisible band would only overlap the neighbour; the owner's exception (2026-11-06). `look.mjs` skips an element marked `data-cell` |
 | Seasonal templates (`season.css`) | the Halloween and other palettes | a dated skin over the tokens (D-457) |
 | Ahorcado | the word's letters at 2.5, 2.1, 1.8 and 1.9 rem | a board's own sizes, between the title steps and the text steps, so a long word fits at 320 px (C-8) |
 | Línea de Tiempo | the deck card's emoji at 1.8 rem (`.theme-card .em`); the solo score at 3.2 rem (`.puntos b`) | the same deck card as Ahorcado's, a candidate shell component; the score is a figure read like a title, in `--font-num` (D-30) |
 | Generala | the kept-die tag (`.dado-btn .tag`) at 0.62 rem | "Guardado" under each of five dice must fit under a 50 px die at 320 px (C-8); the smallest text step overflows it |
 | Julepe (`labs/julep/style.css`) | the playing card's rank and suit at 1.35 and 1.15 rem (`.pcard .r`, `.pcard .s`), and the tiny card's at 0.8 and 0.7 rem (`.pcard--xs`) | a card's own sizes, scaled with the card (five fit in a row at 320 px, C-8): the card is `--card` on the dark table, no thematic token of its own |
+| The icon view's turning tiles (`icon-flip.css`, lab flag `home-icon-flip`) | `--flip-screen` (a switched-off TV's near-black), `--flip-scan` (its scan lines) and `--flip-shade` (the shade under the name over the picture) | the back of a tile is a little TV screen showing the game's animation, not a panel of the shell: its night is fixed so any game's colours read on it |
 | `base.css` (the chat bubble, the install bubble, the chat and support sheets) | the bubble's 4 px tail; the room the page and the text keep for the install bubble and its ✕ (170, 48 and 30 px); the chat button's, the chat sheets' and the support tab's and sheet's night written as the shell's `--bg2`/`--bg1` values, `rgba(42, 10, 74, …)` and `rgba(21, 7, 38, …)` | a tail is a shape, not a corner on the scale; the room is another element's size, not rhythm; the night is fixed on purpose: Pintaminas' hard mode in La Copa, Números explosivos and Dominorama redeclare `--bg1…3` on `body`, so a token would retint it on those pages: whether it should follow the page's night is the owner's call (allowlisted) |
 | La Copa (`cup/style.css`) | its own colours at the top of the sheet (`--cp-*`): `--cp-negro` (black at an alpha: its wells a shade off `--well`, its drops, a mark on a coloured cell), `--cp-noche` (the shell's `--bg1` as a fixed value under ¿Dónde queda?'s floating widgets), the globe's sky, the 🎲 button's ink, light and edge, Línea de tiempo's year and card in play, Conexiones' chosen word, a lost day in the table, the city's line, the globe's notices, the compass's north, the inks on cyan and lime, Tango's sun and moon cells, Desenredo's rope; the podium's flat 4 px feet (`.escalon`); the day card's game emoji at 2.4 rem (`.dia-emoji`) | the cup's boards and its own controls (C-1), every value as it was; the night is fixed on purpose, since Pintaminas' hard mode redeclares `--bg1…3` on `body`; the feet are the same shape as `base.css`'s bubble tail; the emoji is the day's hero (allowlisted) |
 | 🔍 El caso (`cup/games/case/style.css`) | its own colours at the top of the sheet (`--cs-*`): `--cs-rosa` (the criminal, #ff3d8b, a shade off `--pink`) and `--cs-rosa-claro` (the second group), the Inocente and Criminal buttons' light, ink and edge, a card's back (`--cs-dorso`), `--cs-negro` (black at an alpha for the drops); the speech bubble's 4 px tail (`.cs-globo`); the stamp at 2.6 rem; a suspect's trade at 0.64 rem | the board's own colours (C-1), every value as it was; the tail is `base.css`'s chat bubble's; the stamp is the board's message over a card; four cards of ~68 px fit a row at 320 px with the trade on one line (C-8) (allowlisted) |
@@ -318,7 +328,7 @@ lint never reads a `--token:` declaration. What the lint measures today is in th
 | 📐 Loteo (`cup/games/plots`) | `--lt-noche` (the board's night, #0a101c), `--lt-sombra` (the drops' black), `--lt-tinta` (#1b1530, ink on a lit plot and the size chip), `--lt-error` (#ff4d5e, an invalid rectangle), `--lt-alerta` (#ff8a8a); the demo's «¡Listo!» at 2.7 rem | the board's own colours (C-1); the plots' colours (Numbers and Utilities) come from `ui.js` as `--c`; «¡Listo!» is sized to the 180 px demo board (allowlisted) |
 | 🚅 Tren en Vilo (`cup/games/bridges`) | `--tv-pesado`, `--tv-apurado`, `--tv-alerta` (the warnings), `--tv-medidor-fondo` and `--tv-medidor-borde` (the pixel meter), `--tv-madera*` and `--tv-acero*` (the planks and steel bars), `--tv-velo` (the summary's night), `--tv-neon-fondo` and `--tv-neon-borde` (the neon meter); a plank's 3 px corner | the board's own colours (C-1); a plank a few px wide would be a pill with an 8 px corner (allowlisted) |
 | 🕵️ Agentes (`cup/games/agents`) | the four clue colours stay in `--g` (tested by `palette.test.mjs`); `--ag-rojo`, `--ag-alerta`, `--ag-asesino`, `--ag-asesino-borde`, `--ag-destello`, `--ag-carpeta`, `--ag-sombra`; the clue's word at 2.4 rem | the assassin, the stamps and the flash are the game's own colours (C-1); the clue's word is the one word the table reads (allowlisted) |
-| 🎖️ The profile (`profile/profile.css` and `assets/css/player-peek.css`, the sheet a name in any ranking opens; lab) | the medals' metals at the top of `player-peek.css` (`--pf-oro-*`, `--pf-plata-*`, `--pf-bronce-*`, and `--pf-tinta-medalla`, the place's ink on a metal medal) and `--pf-tinta-lima` in `profile.css` (ink on the lime «¡Nueva!» tag) | gold, silver and bronze are what a badge is (C-1); custom properties, not hits |
+| 🎖️ The profile (`profile/profile.css` and `assets/css/player-peek.css`, the sheet a name in any ranking opens; lab) | the medals' metals at the top of `player-peek.css` (`--pf-oro-*`, `--pf-plata-*`, `--pf-bronce-*`, and `--pf-tinta-medalla`, the place's ink on a metal medal) and `--pf-tinta-lima` in `profile.css` (ink on the lime «¡Nuevo!» tag) | gold, silver and bronze are what a badge is (C-1); custom properties, not hits |
 | The recap window's table (`assets/css/recap.css`) | `--rc-sube` (#4ade80, a player who climbed), `--rc-sombra` (the shared image's drop) | the table's own colours (C-1) |
 | Uno al día's month-end window (`assets/css/month-end.css`) | `--me-velo`, `--me-sombra`, `--me-tinta-suave`, `--me-tinta-enlace`, `--me-x-fondo` (the veil, the medal's drop and the inks on the white card; the medals' metals stay in `--m1…3`); the rays' and the medal's margins (−450, 90, −110, 64, −84 px); the kicker's room for the ✕ (34 px); the rays' mask black; the place at 4.2 rem | the window's own colours (C-1); the margins are the rays' and the medal's sizes, not rhythm; a mask reads only alpha; the place is a figure read like a title (D-30) (all allowlisted) |
 | Línea de Tiempo and ⏳ Línea Relámpago (`assets/css/linea.css`) | `--ln-sombra*` (the verdict's, the verdict card's and the card in the air's drops), `--ln-error-1…3` (the red night of a wrong card), `--ln-vilo-1/2` (the night under the card in the air); the Colocar bar's fade into `rgba(21, 7, 38, …)`, the shell's `--bg1` as a fixed value | the hand's and the verdict's own colours (C-1); the fade is fixed on purpose: Pintaminas' hard mode in La Copa, Números explosivos and Dominorama redeclare `--bg1…3` on `body`, so a token would retint it on those pages: whether it should follow the page's night is the owner's call (allowlisted) |

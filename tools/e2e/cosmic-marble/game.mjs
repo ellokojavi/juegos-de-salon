@@ -2,6 +2,7 @@
 // checks the result (C-19). The conformance checks run it in every language (tools/e2e/conformance.mjs).
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
+import { checkResult } from '../anatomy.mjs';
 
 const SITE = process.env.SITE || 'http://localhost:8765';
 const OUT = output();
@@ -17,6 +18,9 @@ await b.evaluate("const p = document.getElementById('btn-play'); p.click(); p.cl
 ok(await b.active() === 'screen-play', 'the run starts');
 ok(await b.evaluate("__cosmicMarble.S.stageIdx === 0 && __cosmicMarble.S.lives === 3"), 'stage 1 of 5, three lives');
 const x0 = await b.evaluate('__cosmicMarble.S.x + "," + __cosmicMarble.S.y');
+// The «3, 2, 1» before the marble rolls is 2.1 s of the game's own clock, longer on a slow machine: wait for it
+// (a fixed sleep left 0.6 s to spare and failed under load)
+for (let i = 0; i < 40 && await b.evaluate('__cosmicMarble.S.phase') !== 'play'; i++) await sleep(250);
 await b.evaluate("__cosmicMarble.keys.add('ArrowUp'); __cosmicMarble.keys.add('ArrowRight'); 1"); await sleep(1500);
 await b.evaluate("__cosmicMarble.keys.clear(); 1");
 ok(await b.evaluate('__cosmicMarble.S.x + "," + __cosmicMarble.S.y') !== x0, 'the keys roll the marble');
@@ -35,6 +39,8 @@ ok(await b.active() === 'screen-result', 'it reaches the result');
 ok(/^11 /.test(await b.evaluate("document.getElementById('result-score').textContent")), 'the score: 20 − 3 × 3 = 11');
 ok(await b.evaluate("!!document.querySelector('#fin-salidas a[href$=\"labs/\"]')"), 'the result goes back to the lab (C-19)');
 await b.shot('result');
+// The result's anatomy (C-22): its blocks in the canon's order, on the page as it renders
+failures += await checkResult(b, 'cosmic-marble');
 ok(!b.errors.length, 'no console errors' + (b.errors.length ? ': ' + b.errors[0].slice(0, 160) : ''));
 b.close();
 process.exit(failures ? 1 : 0);

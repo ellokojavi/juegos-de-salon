@@ -94,6 +94,7 @@ if all three lose to "the table decides", the game keeps only that path and this
 
 - 2026-11-04 · planned in the planning session; waits for piece 1.
 - 2026-11-05 · The owner asked for the Mac mini as a model server first. 6.0 designed and built in the repo (gateway, templates, test, runbook, launchd service); the owner runs the runbook on the Mac. The model is a placeholder until piece 1's eval, which can run on this endpoint.
+- 2026-12-20 · **The Mac mini service is off** (the owner: no job on macOS, only GitHub or Claude's cloud). It had served nobody: no game called it, Ollama and the tunnel were never running and `referee.juegosdesalon.cl` never resolved. `jobs.mjs uninstall referee` and its `jobs.json` entry removed; the gateway's code, templates and test stay in `tools/referee/`. When a game needs a runtime judge (6.3), it goes first to Cloudflare Workers AI's free quota, as this plan already said, not to the Mac.
 
 ## Learnings
 

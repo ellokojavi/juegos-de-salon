@@ -17,6 +17,10 @@
  *   fall       { emojis, count, pace, sway }: they keep falling behind the page, pace [min, max] s, sway px
  *   strut      { emoji, count, every }: a line of them walks across the bottom of the home page, behind it
  *   corner     true: a decoration in the top right corner, drawn by the template's css
+ *   ends       'HH:MM': on its last day (`to`) it goes away at that hour, on the player's clock
+ *   drift      true: a soft snowbank along the bottom edge, behind the page, drawn by the template's css
+ *   visits     emojis that drop by on the home page, a different one every 40 s from 8 s: 🎅 leans in
+ *              from the bottom right corner, 🐧 belly-slides across the bottom, 🎁 floats down on a balloon
  *   scares     emojis for a big fright on the home page, a different one every 40 s: 💀 looms from a side, 🕷️
  *              scuttles across, 👀 stare and blink from the dark, 🧟 shambles in from below
  */
@@ -45,5 +49,20 @@ export const TEMPLATES = {
     fall: { emojis: ['🍂', '🍁', '🍂'], count: 7, pace: [15, 24], sway: 10 },
     strut: { emoji: '🦃', count: 1, every: 40000 },
     peek: { emoji: '🦃', chance: 1 / 6 },
+  },
+  // Christmas (the owner picked proposal A1, «Visitas», on 2026-11-29): a snowy Christmas Eve, from the 20th to noon on the 25th
+  christmas: {
+    from: '12-20', to: '12-25', ends: '12:00',
+    public: true, // the owner scheduled it on 2026-11-29: off until the 20th
+    built: '2026-11-29',
+    css: new URL('christmas.css', import.meta.url).href,
+    icon: { emoji: '❄️', colors: ['#7cc4ff', '#0f1f4a'] },
+    hero: ['🎄', '⛄', '❄️', '🎅', '🎁'],
+    motes: ['❄️'],
+    fall: { emojis: ['❄️', '❄️', '❅'], count: 8, flakes: 14, pace: [12, 20], sway: 14 },
+    drift: true,
+    flyby: '🦌🦌🛷',
+    peek: { emoji: '⛄', chance: 1 / 6 },
+    visits: ['🎅', '🐧', '🎁'],
   },
 };

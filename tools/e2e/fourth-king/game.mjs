@@ -32,9 +32,13 @@ const play = async (names, tableShot) => {
 
 await b.go(`${SITE}/`); await ev(`localStorage.clear(); 1`); await b.go(`${SITE}/`);
 console.log('menu sound btn:', await ev(`document.querySelector('.sound-toggle')?.textContent`));
-await ev(`document.querySelector('.sound-toggle').click(); 1`);
-console.log('after toggle:', await ev(`document.querySelector('.sound-toggle').textContent + ' muted=' + localStorage.getItem('juegos-de-salon:muted')`));
-await ev(`document.querySelector('.sound-toggle').click(); 1`);
+// The README's shots see the home page players see (cdp.mjs playerView), where sound lives in the profile's
+// settings (settings-in-profile): the toggle is tried only where the home page still has it
+if (await ev(`!!document.querySelector('.sound-toggle')`)) {
+  await ev(`document.querySelector('.sound-toggle').click(); 1`);
+  console.log('after toggle:', await ev(`document.querySelector('.sound-toggle').textContent + ' muted=' + localStorage.getItem('juegos-de-salon:muted')`));
+  await ev(`document.querySelector('.sound-toggle').click(); 1`);
+}
 
 await b.go(`${SITE}/labs/fourth-king/`);
 console.log('game sound btn:', await ev(`document.querySelector('.sound-toggle')?.textContent`), 'audio ctx ok:', await ev(`typeof AudioContext`));
@@ -106,7 +110,9 @@ console.log(migrated === JSON.stringify({ rows: ['Ana', 'Beto', 'Cami', 'Dani', 
 
 // ---- English: the menu toggle rules every screen (C-3) ----
 await b.go(`${SITE}/`); await ev(`localStorage.removeItem('juegos-de-salon:cuarto-rey:session'); 1`);
-await ev(`document.querySelector('.lang-toggle button[lang=en]').click(); 1`); await sleep(1200);
+// The three-flag bar, or (the players' view, compact-lang) the language in the link, which every page keeps (D-74)
+if (await ev(`!!document.querySelector('.lang-toggle button[lang=en]')`)) { await ev(`document.querySelector('.lang-toggle button[lang=en]').click(); 1`); await sleep(1200); }
+else { await b.go(`${SITE}/?lang=en`); await sleep(600); }
 console.log('menu in English:', await ev(`document.querySelector('.game-card')?.innerText.replace(/\\n/g,' | ')`));
 await shot('11-menu-en');
 await b.go(`${SITE}/labs/fourth-king/`);

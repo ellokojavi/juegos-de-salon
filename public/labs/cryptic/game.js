@@ -11,7 +11,8 @@ import { createSessionStore } from '../../assets/js/session.js';
 import { trackStart, trackVisit, trackFinish } from '../../assets/js/transport/stats.js';
 import { salidasFin } from '../../assets/js/fin.js';
 import { coverWithDialogs } from '../../assets/js/cover-dialogs.js';
-import { finDePartida } from '../../assets/js/ranking.js';
+import { finDePartida, bloqueTabla, avisoPartida } from '../../assets/js/ranking.js';
+import { gameIcon } from '../../assets/js/game-icon.js';
 import { botonCompartir, taglineLine } from '../../assets/js/compartir.js';
 import { result } from '../../assets/js/share-templates.js';
 import { GAME_ID, CLUE_LANG, LOCALES } from './rules.js';
@@ -42,7 +43,13 @@ let state = null;
 const round = () => E.current(state);
 const clue = () => BANK[round().index];
 const LEVEL = { e: T.levelE, m: T.levelM, h: T.levelH };
-const save = () => store.save({ mode: 'solo', state, done: !!state && E.gameOver(state) });
+/** The time on the clues (`state.ms`), only while a clue is on screen and the page is visible: it breaks ties in the ranking. */
+let since = null;
+function tick() { if (state && since !== null) { state.ms = (state.ms || 0) + Date.now() - since; since = Date.now(); } }
+const save = () => { tick(); store.save({ mode: 'solo', state, done: !!state && E.gameOver(state) }); };
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { tick(); since = null; } else if ($('#screen-play').classList.contains('active')) since = Date.now();
+});
 /** A saved game of the three-clue kind (an older save, one clue a day, is left behind). */
 const isGame = g => !!g && Array.isArray(g.clues) && g.clues.length > 0;
 
@@ -53,10 +60,21 @@ function writeDay(date, game) {
   days[date] = { solved: true, score: E.score(game, BANK), state: game };
   try { localStorage.setItem(DAYS_KEY, JSON.stringify(days)); } catch (_) { /* no storage: the streak is not kept */ }
 }
+/** The day's score reached the ranking: a day opened again is not sent twice, and one never saved keeps its offer. */
+function markRanked(date) {
+  const days = readDays();
+  if (!days[date]) return;
+  days[date].ranked = true;
+  try { localStorage.setItem(DAYS_KEY, JSON.stringify(days)); } catch (_) { /* no storage: nothing kept */ }
+}
 /** Today's game, if it was finished on this phone. */
 const doneToday = () => { const d = readDays()[today()]; return isGame(d?.state) ? d : null; };
 
+/** The game's table (D-212): «Ranking de …», Semana · Siempre · Amigos; while in the lab only on its own pages (D-617). On the cover with signing in, on the result without. */
+const rankingTable = ({ entrar = true } = {}) => bloqueTabla({ tabla: GAME_ID, titulo: fmt(C.rk.titleOf, { game: T.title }), entrar, alTocar: () => SFX.tap() });
+
 function showScreen(id) {
+  tick(); since = id === 'screen-play' ? Date.now() : null;
   $$('.screen').forEach(s => s.classList.toggle('active', s.id === id));
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
@@ -335,8 +353,14 @@ function renderResult() {
     el('p', { class: 'lead', style: 'margin:0' }, T.proposeAsk),
     el('button', { class: 'btn btn--ghost btn--sm', id: 'btn-propose', type: 'button', onClick: () => { SFX.tap(); openProposal({ T, lang, ...(tiene('test') ? { send: testSend } : {}) }); } }, T.proposeBtn));
   $('#result-exits').replaceChildren(salidasFin('lab', { lang, raiz: '../../' }));
-  // A solo game: no win to count in the rankings yet (whether it keeps a score is the owner's call, D-212)
-  finDePartida({ juego: GAME_ID, modo: 'solo', alTocar: () => SFX.tap() });
+  // The ranking (C-22): the day's three clues count once for the signed-in player; with no profile the offer to
+  // save them sits above the actions. Practice keeps no score.
+  const table = rankingTable({ entrar: false });
+  $('#result-ranking').replaceChildren(table);
+  const date = state.practice ? null : state.date;
+  const counts = !!date && !!readDays()[date] && !readDays()[date].ranked;
+  $('#result-count').replaceChildren(counts ? avisoPartida({ juego: GAME_ID, s: total, ms: state.ms || 0, alAnotar: () => { markRanked(date); table.recargar(); }, alTocar: () => SFX.tap() }) : '');
+  if (!counts) finDePartida({ juego: GAME_ID, modo: 'solo', alTocar: () => SFX.tap() });   // the feedback link (U-38)
   if (total >= 50) confetti();
   renderModes();
   showScreen('screen-result');
@@ -358,7 +382,11 @@ function init() {
   $('#lang-slot').append(coverLangToggle());
   $('#sound-slot').append(soundToggle());
   initSound();
-  // Instrucciones and Entrar as dialogs behind the lab flag cover-dialogs (C-8)
+  // The game's icon beside its title, at the title's height, since the split-flap board sits above it (C-22)
+  $('#screen-intro h1').prepend(gameIcon(manifest, { class: 'titulo-icono' }), ' ');
+  // The cover's ranking with its sign-in under it; the steps and the sign-in become the row
+  // «📖 Instrucciones · 👤 Entrar» and their dialogs (C-22)
+  $('#rk-slot').append(rankingTable());
   coverWithDialogs($('#screen-intro'), { lang, alTocar: () => SFX.tap() });
   flapboard($('#flapboard'), lang);
   $('#answer-form').addEventListener('submit', submit);

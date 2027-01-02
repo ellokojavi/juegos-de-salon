@@ -6,11 +6,18 @@ import { measureOverlap } from './spacing-common.mjs';
 import { measureMargins } from './margins-common.mjs';
 import { isFolder as isFolder } from './output.mjs';
 import { checkSiteOnce } from './same-tree.mjs';
+import { slim } from './chrome-profile.mjs';
 // CHROME: another path to the browser (Linux, a cloud session)
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 import { snapshot, held } from '../agents/flags-snapshot.mjs';
-// The snapshot of Firebase (D-578), then the flags the tests hold at a state of their own (flags-held.json)
-const SNAPSHOT = { ...snapshot(), ...held() };
+import { database, liveSite, pageShim, toEmulator, FLAGS_URLS, PROD_HOST } from './db.mjs';
+// The snapshot of Firebase (D-578), then the flags the tests hold at a state of their own (flags-held.json).
+// The README's screenshots (README_SHOTS) show what a player sees instead: only what is on for all is on, and
+// nothing held off or in the lab, which localhost would show with its lab key. Held states had kept the README's
+// cover on the old home page for a month after home-carousels and profile were launched (2026-12-29).
+export const playerView = (snap, hold) => Object.fromEntries(Object.keys({ ...hold, ...snap }).sort()
+  .map(id => [id, { state: snap[id]?.state === 'all' ? 'all' : 'off' }]));
+const SNAPSHOT = process.env.README_SHOTS ? playerView(snapshot(), held()) : { ...snapshot(), ...held() };
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /**
@@ -38,7 +45,24 @@ const fixedPort = port => {
  * skips this; then the Chrome is found by its profile (README).
  */
 const alive = new Set();
-const killAll = () => { for (const c of alive) { try { c.kill('SIGKILL'); } catch (_) {} } alive.clear(); };
+/**
+ * And each profile is slimmed when its Chrome closes (D-636): the components Chrome downloads into
+ * it and the page caches, 100 to 200 MB a run that nothing read again, filled the Mac mini's disk.
+ * The stored data stays (chrome-profile.mjs). E2E_KEEP_PROFILE=1 leaves a profile whole, to look inside it.
+ */
+const profiles = new Map();
+const slimProfile = chrome => {
+  const p = profiles.get(chrome);
+  profiles.delete(chrome);
+  // A script that closes a phone and opens it again with the same profile: the new Chrome is using it
+  const reopened = p && [...profiles.values()].some(q => q.dir === p.dir);
+  if (p && !reopened && !process.env.E2E_KEEP_PROFILE) slim(p.dir, p.out);
+};
+const killAll = () => {
+  for (const c of alive) { try { c.kill('SIGKILL'); } catch (_) {} }
+  alive.clear();
+  for (const c of [...profiles.keys()]) slimProfile(c);
+};
 process.on('exit', killAll);
 for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]]) {
   process.on(signal, () => { killAll(); process.exit(code); });
@@ -65,6 +89,12 @@ export const E2E_DAY = '2026-11-18';
  * keeps it running from there, from each new document on: `Date()`, `new Date()` and `Date.now()`.
  * A script's own clock installed after it (daily.mjs, landing-fold.mjs) moves it again from there.
  */
+/** The live-site browser's lab key, when SITE is not this machine and the key file exists; else null. */
+export function liveLabKey(site = process.env.SITE, file = `${process.env.HOME}/.config/juegos-de-salon/lab-key`) {
+  if (!site || /^https?:\/\/(localhost|127\.0\.0\.1)/.test(site)) return null;
+  try { return readFileSync(file, 'utf8').trim() || null; } catch (_) { return null; }
+}
+
 export function clockAt(at = E2E_DAY) {
   const t = typeof at === 'number' ? String(at) : (() => {
     const [y, m, d] = String(at).split('-').map(Number);
@@ -76,25 +106,38 @@ export function clockAt(at = E2E_DAY) {
   globalThis.Date = new Proxy(D, { apply: () => new D().toString() }); })()`;
 }
 
+/** How a page's own Content Security Policy refusal reads among its errors. */
+const CSP_REFUSED = 'The Content Security Policy refused:';
+
 /**
  * `clock`: true for E2E_DAY, a 'YYYY-MM-DD' or a time in ms, to pin every page's clock there
  * (clockAt); a script that opens a page that follows today must pass it (real-date.test.mjs).
  */
-export async function launch({ port: requested, dir, out, width = 390, height = 844, clock = null }) {
+export async function launch({ port: requested, dir, out, width = 390, height = 844, clock = null, ownSite = false }) {
   // A profile in `undefined/p` or `--part/p` stayed inside the worktree and blocked its cleanup (D-315)
   for (const [k, v] of [['dir', dir], ['out', out]]) if (v != null && !isFolder(String(v))) throw new Error(`launch: ${k} = "${v}" is not an output folder (use output() from tools/e2e/output.mjs)`);
-  // A SITE on this machine must serve this tree, not a leftover server from another worktree
-  await checkSiteOnce();
+  // A SITE on this machine must serve this tree, not a leftover server from another worktree. `ownSite`: a
+  // tool that never opens SITE (it serves its own copy or opens a file: og.mjs, icons.mjs, weekly.mjs) skips
+  // it; on 2026-12-08 og.mjs images stopped because nothing served the 8765 it never uses
+  if (!ownSite) await checkSiteOnce();
   const fixed = fixedPort(requested);
   mkdirSync(dir, { recursive: true });
   // The one from an earlier run with the same profile would name a port that is gone
   rmSync(`${dir}/DevToolsActivePort`, { force: true });
+  // Files cached by an earlier run with the same profile (the HTTP cache, compiled scripts, the service
+  // worker's copies) would serve the page as it was then, not this tree: a script reused on another branch
+  // failed on a cover it did not have (2026-12-02). Stored data (localStorage) is kept.
+  for (const d of ['Cache', 'Code Cache', 'Service Worker']) rmSync(`${dir}/Default/${d}`, { recursive: true, force: true });
   // The browser in Spanish, like a player in Chile: with the flag browser-lang on, a first visit follows
   // navigator.languages (D-536); `--accept-lang` sets it from the first page, `--lang` does not on Linux
-  const chrome = spawn(CHROME, ['--headless=new', '--accept-lang=es-CL,es', `--remote-debugging-port=${fixed}`, `--window-size=${width},${height + 60}`, '--hide-scrollbars', '--no-first-run', `--user-data-dir=${dir}`, 'about:blank'], { stdio: 'ignore' });
+  // WebGL on a machine with no GPU (the GitHub runner): Chrome no longer falls back to its software renderer by
+  // itself, so the 3D dice (dado3d.js) showed a flat icon and labs/welcome.mjs's roll failed on CI only (#2356).
+  // With a GPU (the Mac mini) the flag changes nothing
+  const chrome = spawn(CHROME, ['--headless=new', '--enable-unsafe-swiftshader', '--accept-lang=es-CL,es', `--remote-debugging-port=${fixed}`, `--window-size=${width},${height + 60}`, '--hide-scrollbars', '--no-first-run', `--user-data-dir=${dir}`, 'about:blank'], { stdio: 'ignore' });
   alive.add(chrome);
+  profiles.set(chrome, { dir, out });
   let exited = false;
-  chrome.on('exit', () => { exited = true; alive.delete(chrome); });
+  chrome.on('exit', () => { exited = true; alive.delete(chrome); slimProfile(chrome); });
   let port = fixed;
   let targets;
   // Up to 60 s: the first Chrome on a freshly booted machine (a GitHub runner, D-193) takes more
@@ -110,6 +153,9 @@ export async function launch({ port: requested, dir, out, width = 390, height = 
       ? `Chrome closed while opening (CHROME=${CHROME}). Is another Chrome still using the profile ${dir}?`
       : `Chrome didn't open ${port ? `port ${port}` : 'its port'} in 60 s (CHROME=${CHROME})`);
   }
+  // The tests' own Realtime Database (D-631), or null for production (db.mjs). A check of the live site keeps
+  // production: its requests went to the emulator too, so the live Derrape board read empty (2026-12-06)
+  const db = liveSite() ? null : await database();
   const ws = new WebSocket(targets.find(t => t.type === 'page').webSocketDebuggerUrl);
   await new Promise(r => ws.onopen = r);
   const flagOverrides = {};
@@ -121,19 +167,51 @@ export async function launch({ port: requested, dir, out, width = 390, height = 
     if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
     // The flags the page asks Firebase for come from the snapshot (D-578), plus what the script set
     if (m.method === 'Fetch.requestPaused') {
-      const body = Buffer.from(JSON.stringify({ ...SNAPSHOT, ...flagOverrides })).toString('base64');
-      send('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }, { name: 'Access-Control-Allow-Origin', value: '*' }], body });
+      const url = new URL(m.params.request.url);
+      if (url.pathname === '/flags.json') {
+        const serve = base => send('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }, { name: 'Access-Control-Allow-Origin', value: '*' }], body: Buffer.from(JSON.stringify({ ...base, ...flagOverrides })).toString('base64') });
+        // Against the live site the page sees production's flags (plus what the script set), never the
+        // tests' snapshot and held states: live-look.mjs reported Derrape's lab gauge missing on the live
+        // site because flags-held.json holds it off (#2211, 2026-12-07), and a making-of shot showed the
+        // old home page the same way (2026-12-03)
+        if (liveSite()) fetch(url.href, { cache: 'no-store' }).then(r => r.json()).then(v => serve(v || {})).catch(() => send('Fetch.continueRequest', { requestId: m.params.requestId }));
+        else serve(SNAPSHOT);
+      } else {
+        // With the tests' own database (D-631), what the page script cannot see (the SDK's long-polling
+        // <script> tags) goes to the emulator here, never to production
+        send('Fetch.continueRequest', { requestId: m.params.requestId, url: toEmulator(url.href, db) }).then(r => {
+          if (!r.error) return;
+          logs.push(`e2e: cut a request to the production Firebase (D-631): ${url.origin}${url.pathname}`);
+          send('Fetch.failRequest', { requestId: m.params.requestId, errorReason: 'BlockedByClient' });
+        });
+      }
     }
     if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.text + ' ' + (m.params.exceptionDetails.exception?.description || ''));
-    if (m.method === 'Runtime.consoleAPICalled' && (m.params.type === 'error' || m.params.type === 'warning')) logs.push(m.params.args.map(a => a.value ?? a.description).join(' '));
+    if (m.method === 'Runtime.consoleAPICalled' && (m.params.type === 'error' || m.params.type === 'warning')) {
+      const said = m.params.args.map(a => a.value ?? a.description).join(' ');
+      (said.startsWith(CSP_REFUSED) ? errors : logs).push(said);
+    }
   };
   const send = (method, params = {}) => new Promise(r => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
   await send('Page.enable'); await send('Runtime.enable');
+  // A page lists its first 250 downloads and drops the rest, so a script that reads them (getEntriesByType('resource')) saw
+  // none of the late ones once a page passed 250: La Copa's, with Doblete's files (cup/tournament.mjs, 2026-12-25)
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: 'performance.setResourceTimingBufferSize(5000);' });
+  // On the live site the lab opens only with a key (D-395): the browser's own key, `e2e-live`, kept off
+  // git in ~/.config/juegos-de-salon/lab-key (D-281), so a session sees a lab game working before saying it is live
+  // What the page's Content Security Policy refuses is an error of the page (tools/release/csp.py; GitHub serves the site with it)
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: `document.addEventListener('securitypolicyviolation', e => console.error(${JSON.stringify(CSP_REFUSED)}, e.effectiveDirective, e.blockedURI, (e.sourceFile || '').split('/').slice(3).join('/') + ':' + e.lineNumber));` });
+  const labKey = liveLabKey();
+  if (labKey) await send('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('juegos-de-salon:labs-llave', ${JSON.stringify(labKey)}); } catch (_) {}` });
   if (clock) await send('Page.addScriptToEvaluateOnNewDocument', { source: clockAt(clock === true ? E2E_DAY : clock) });
-  await send('Fetch.enable', { patterns: [{ urlPattern: '*firebaseio.com/flags.json*' }] });
+  // The tests' own Realtime Database (D-631): the page's requests for production go to the emulator,
+  // and anything that still reaches production is cut (the pattern below)
+  if (db) await send('Page.addScriptToEvaluateOnNewDocument', { source: pageShim(db) });
+  await send('Fetch.enable', { patterns: [...FLAGS_URLS, ...(db ? [`*${PROD_HOST}/*`] : [])].map(urlPattern => ({ urlPattern })) });
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true });
   const api = {
     errors, logs,
+    db, // the tests' database the pages use (D-631), or null when they use production
     port, // the Chrome port actually used (the one the system chose, or CDP_PORT's)
     dir,
     /** Sets flag states for this browser on top of the snapshot (D-578): `flags({ 'my-flag': 'all' })`; the next load sees them. */
@@ -231,7 +309,7 @@ export async function launch({ port: requested, dir, out, width = 390, height = 
         }
         if (pairs.length) console.log(`✗ ${name}: buttons on top of each other (U-12): ${pairs.join(', ')}`);
       } catch (_) { /* no page */ }
-      // And the design system's key margins (DESIGN.md §3 rule 7, M-1…M-4): centered column, even padding, even media, nothing covering the next block
+      // And the design system's key margins (DESIGN.md §3 rule 7, M-1…M-5): centered column, even padding, even media, nothing covering the next block
       try {
         const off = JSON.parse(await api.evaluate(measureMargins));
         if (off.length) console.log(`✗ ${name}: uneven margins (DESIGN.md rule 7): ${off.join(', ')}`);

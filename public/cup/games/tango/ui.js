@@ -20,12 +20,12 @@
 import * as motor from './engine.js';
 import { botonDeshacer } from '../deshacer.js';
 import { flag } from '../../../assets/js/flags.js';
+import { createConfirm } from '../../../assets/js/confirm-tap.js';
 
 const ICONO = { [motor.SOL]: '☀️', [motor.LUNA]: '🌙' };
 const CLASE = { [motor.SOL]: 'sol', [motor.LUNA]: 'luna' };
 /** Los dos emojis son amarillos: la casilla de noche y la luna plateada los separan (D-146). */
 const icono = (el, v) => el('span', { class: `tan-ico ${CLASE[v]}` }, ICONO[v]);
-const CONFIRMAR_MS = 3000;
 /** A clash turns red (and sounds) this long after it would count, so the player can finish the thought. */
 const ROJO_MS = 1500;
 
@@ -60,8 +60,8 @@ export function ejemplo({ el, T }) {
 export function montar(raiz, ctx) {
   const { p, T, fmt, el, SFX, vibrate } = ctx;
   let jugadas = Array.isArray(ctx.jugadas) ? ctx.jugadas.slice() : [];
-  let armado = null;          // qué acción espera su segundo toque: 'borrar' | 'pista'
-  let armadoTimer = null;
+  // Which action waits for its second tap: 'borrar' | 'pista'
+  const confirma = createConfirm({ onLapse: () => { if (raiz.isConnected) dibujar(false, false); } });
   let visto = new Set();      // cells already painted red
   let erroresVistos = 0;      // the error count already shown
   let rojoTimer = null, sonar = false;
@@ -94,16 +94,14 @@ export function montar(raiz, ctx) {
   // confirming tap lands on it and not on ↩️ Undo, which would take its place (as in Reinas, D-283)
   let anchoArmado = 0;
   const conConfirmacion = (clave, rotulo, rotuloArmado, accion, attrs = {}) => el('button', {
-    type: 'button', class: 'btn btn--ghost btn--sm' + (armado === clave ? ' armado' : ''), ...attrs,
-    style: armado === clave && anchoArmado ? `flex: 0 0 ${anchoArmado}px` : null,
+    type: 'button', class: 'btn btn--ghost btn--sm' + (confirma.armed === clave ? ' armado' : ''), ...attrs,
+    style: confirma.armed === clave && anchoArmado ? `flex: 0 0 ${anchoArmado}px` : null,
     onClick: ev => {
-      if (armado === clave) { armado = null; clearTimeout(armadoTimer); accion(); return; }
-      armado = clave; anchoArmado = ev.currentTarget.getBoundingClientRect().width; SFX.tap(); vibrate(15);
-      clearTimeout(armadoTimer);
-      armadoTimer = setTimeout(() => { armado = null; if (raiz.isConnected) dibujar(false, false); }, CONFIRMAR_MS);
+      if (confirma.tap(clave)) { accion(); return; }
+      anchoArmado = ev.currentTarget.getBoundingClientRect().width; SFX.tap(); vibrate(15);
       dibujar(false, false);
     },
-  }, armado === clave ? rotuloArmado : rotulo);
+  }, confirma.armed === clave ? rotuloArmado : rotulo);
 
   const revelar = () => {
     rojoTimer = null;
@@ -149,7 +147,7 @@ export function montar(raiz, ctx) {
         type: 'button', class: 'tan' + (dada ? ' dada' : '') + (revelada ? ' revelada' : '') + (mal.has(i) ? ' choque' : ''),
         'data-i': i, 'data-v': v, disabled: dada || revelada || e.fin,
         'aria-label': `${Math.floor(i / n) + 1}-${(i % n) + 1}`,
-        onClick: () => { armado = null; jugar(i); },
+        onClick: () => { confirma.disarm(); jugar(i); },
       }, v ? icono(el, v) : '');
       for (const m of p.marcas) {
         if (m.a !== i) continue;
@@ -169,7 +167,7 @@ export function montar(raiz, ctx) {
       caja.append(el('div', { class: 'btn-row tango-acciones' },
         // Undo is not a cell tap: it neither sounds a clash nor restarts the red wait's count
         botonDeshacer({ el, T, SFX, vibrate, puede: e.deshacibles > 0, alDeshacer: () => {
-          armado = null; clearTimeout(armadoTimer);
+          confirma.disarm();
           jugadas.push(motor.DESHACER); ctx.guardar(jugadas); dibujar();
         } }),
         conConfirmacion('borrar', `🧹 ${T.clearAll}`, T.clearAllSure, () => { SFX.splash(); jugar(motor.BORRAR); }, { id: 'btn-borrar' }),
@@ -183,7 +181,7 @@ export function montar(raiz, ctx) {
         el('button', {
           type: 'button', class: 'btn btn--ghost btn--sm', id: 'btn-rendirse',
           onClick: () => {
-            armado = null; clearTimeout(armadoTimer); SFX.tap();
+            confirma.disarm(); SFX.tap();
             if (!confirm(T.giveUpConfirm)) return;
             jugadas.push(motor.RENDIRSE); ctx.guardar(jugadas); SFX.error(); vibrate([40, 40, 40]); dibujar(true);
           },

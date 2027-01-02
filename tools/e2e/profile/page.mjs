@@ -352,6 +352,9 @@ for (const W of [320, 390]) {
   await ev(`document.querySelectorAll('#pf-account .pf-change')[1].click()`); await sleep(200);
   await fill('pf-pin-current', '1234'); await fill('pf-pin-new', '4321');
   await ev(`document.getElementById('pf-save-pin').click()`); await sleep(2500);
+  ok(await ev(`document.querySelectorAll('#pf-account .pf-form')[1].querySelector('.rk-error')?.textContent.length > 0 && document.activeElement?.id === 'pf-pin-new'`), `${W}: a PIN anyone would try first is refused, ready to be typed over (flag pin-guard)`);
+  await fill('pf-pin-new', '4826');
+  await ev(`document.getElementById('pf-save-pin').click()`); await sleep(2500);
   ok(await ev(`document.querySelectorAll('#pf-account .pf-form')[1].querySelector('.rk-ok')?.textContent.length > 0`), `${W}: the current PIN changes the PIN`);
   await ev(`document.getElementById('pf-logout').click()`); await sleep(200);
   ok(await ev(`!document.querySelector('.pf-logout-ask').hidden`), `${W}: «Salir de tu cuenta» asks once`);
@@ -359,7 +362,7 @@ for (const W of [320, 390]) {
   await ev(`document.getElementById('pf-logout-yes').click()`); await sleep(1500);
   ok(await ev(`!localStorage.getItem('juegos-de-salon:jugador') && !document.getElementById('pf-account') && !!document.querySelector('#rk-entrar')`), `${W}: signing out leaves the page as a guest's, which invites to sign in`);
   await sleep(5600);
-  await ev(`(async () => { const { jugador } = await import('/assets/js/jugador.js'); window.__r = (await (await jugador()).entrar('Javiera', '4321')).estado; })()`); await sleep(1500);
+  await ev(`(async () => { const { jugador } = await import('/assets/js/jugador.js'); window.__r = (await (await jugador()).entrar('Javiera', '4826')).estado; })()`); await sleep(1500);
   ok(await ev(`window.__r === 'dentro'`), `${W}: the new name and the new PIN sign in again`);
   b.close();
 }

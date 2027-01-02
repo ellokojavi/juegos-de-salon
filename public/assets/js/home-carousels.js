@@ -12,7 +12,8 @@
  * It reads the same games the list does (`PORTADA` without Toque y Fama: Palabra), so a game that
  * reaches the home page reaches a carousel (C-21). Only the home page loads this file.
  */
-import { TIPOS, SOLO_TABLES, FIRST_VARIANT_TABLES, SUELTOS, rangoJugadores, esNuevo, populares } from './games.js';
+import { TIPOS, SOLO_TABLES, FIRST_VARIANT_TABLES, SUELTOS, rangoJugadores } from './games.js';
+import { shelves } from './shelves.js';
 import { el, ICONO_COMPARTIR } from './ui.js';
 import { gameIcon } from './game-icon.js';
 import { pickLang, homeUrl } from './i18n.js';
@@ -21,15 +22,10 @@ import { coverShareText } from './cover-share.js';
 import { favoritos, alternarFavorito } from './favoritos.js';
 import { loadCss } from './load-css.js';
 
+export { shelves, maxMinutes, QUICK_MINUTES, IN_DEXTERITY, NO_ROW } from './shelves.js';
+
 /** What this phone last knew of the flag: the page hides the filters before any module arrives. */
 export const HINT = 'juegos-de-salon:home-carousels';
-
-/** A game is quick when its longest play is this many minutes or fewer. */
-export const QUICK_MINUTES = 3;
-/** The skill type (🎯 Pulso in the list's filters) has no row of its own here: its games go in Destreza (the owner, 2026-11-19). */
-export const IN_DEXTERITY = 'skill';
-/** The words type has no row here either (the owner, 2026-11-20): Agents moved to Logic; the other word games sit in their other rows. */
-export const NO_ROW = ['words'];
 
 export const TEXTS = {
   es: { friends: 'Solo o con amigos', dexterity: 'Destreza', details: 'Detalles', play: '▶ Jugar' },
@@ -37,31 +33,14 @@ export const TEXTS = {
   pt: { friends: 'Sozinho ou com amigos', dexterity: 'Destreza', details: 'Detalhes', play: '▶ Jogar' },
 };
 
-/** The longest a game takes, in minutes; a game counted in another unit (La Copa's days) is never quick. */
-export const maxMinutes = g => (g.durationUnit ? Infinity : Number(String(g.duration || '').split(/[^\d]+/).filter(Boolean).pop()) || Infinity);
-
 /**
- * The rows, in order, each with the games it holds in the home page's own order; a row with no
- * game is left out, so none is ever empty, and no game is in two rows. Pure, for node.
+ * A row's name in `lang` (`T` is i18n.js's COMMON for that language). The one name of each way of choosing a
+ * game: the home page's rows and everything else that sorts the games (the first-visit welcome's filters, D-643).
  */
-export function shelves(games, { favs = [], top = populares(), isNew = esNuevo } = {}) {
-  const open = games.filter(g => g.available && !g.torneo);
-  const rows = [
-    ['favorites', '⭐', g => favs.includes(g.id)],
-    ['popular', '🔥', g => top.has(g.id)],
-    ['new', '✨', g => isNew(g)],
-    ['friends', '👥', g => rangoJugadores(g.players)[1] > 1],
-    ['dexterity', '🤹', g => maxMinutes(g) <= QUICK_MINUTES || (g.tipos || []).includes(IN_DEXTERITY)],
-    ...Object.entries(TIPOS).filter(([id]) => id !== IN_DEXTERITY && !NO_ROW.includes(id)).map(([id, t]) => [id, t.emoji, g => (g.tipos || []).includes(id)]),
-  ];
-  // A game shows once on the whole page (the owner, 2026-11-18): it stays in the first row that holds it, in this
-  // order, and leaves the ones after it; a row left with no game is not drawn
-  const seen = new Set();
-  return rows.map(([id, emoji, test]) => {
-    const mine = open.filter(g => !seen.has(g.id) && test(g));
-    mine.forEach(g => seen.add(g.id));
-    return { id, emoji, games: mine };
-  }).filter(s => s.games.length);
+export function shelfTitle(id, lang, T) {
+  const t = TEXTS[lang] || TEXTS.es;
+  const titles = { favorites: T.favorites, popular: T.filterPopular, new: T.filterNew, friends: t.friends, dexterity: t.dexterity };
+  return titles[id] || pickLang(TIPOS[id]?.name, lang);
 }
 
 /** A game's name in a link: the folder of its page, in English (`reinas` lives in `queens/`, C-18). */
@@ -108,10 +87,14 @@ export async function drawCarousels({ lang, T, games, tap = () => {}, doc = docu
   root.classList.add('carousels');
   // A filter kept in the link hid Uno al día's card: with no filters there is nothing to filter
   root.classList.remove('filtrado');
-  await loadCss(new URL('../css/home-carousels.css', import.meta.url).href);
+  // Without its sheet the rows are bare buttons in a column (a friend's phone on a weak signal, 2026-12-17):
+  // the caller puts the list back instead
+  if (!(await loadCss(new URL('../css/home-carousels.css', import.meta.url).href))) {
+    root.classList.remove('carousels');
+    throw new Error('home-carousels.css did not load');
+  }
 
-  const titles = { favorites: T.favorites, popular: T.filterPopular, new: T.filterNew, friends: t.friends, dexterity: t.dexterity };
-  const titleOf = id => titles[id] || pickLang(TIPOS[id].name, lang);
+  const titleOf = id => shelfTitle(id, lang, T);
   const unit = g => (g.durationUnit ? pickLang(g.durationUnit, lang) : T.minutes);
 
   const box = el('section', { class: 'shelves', id: 'shelves' });
@@ -299,10 +282,17 @@ export async function drawCarousels({ lang, T, games, tap = () => {}, doc = docu
   }
   const onFav = () => draw();
   doc.addEventListener('favoritos', onFav);
+  // Now and then a tile in sight turns over and plays its game's animation (lab flag home-icon-flip, lab: #seccion-home-icon-flip)
+  let flips = null;
+  // Never in offline mode or with the phone saving data (the owner, 2026-12-12): the page loads only what it needs, no clip
+  const lean = () => root.dataset.connection === 'offline' || globalThis.navigator?.onLine === false || globalThis.navigator?.connection?.saveData === true;
+  import('./flags.js').then(({ flag }) => flag('home-icon-flip')).then(on => on && !lean() && import('./icon-flip.js'))
+    .then(m => { if (m && box.isConnected) flips = m.startFlips({ box, games, lang, win: doc.defaultView }); }).catch(() => {});
 
   return {
     remove() {
       close();
+      flips?.stop();
       doc.removeEventListener('favoritos', onFav);
       box.remove();
       root.classList.remove('carousels');

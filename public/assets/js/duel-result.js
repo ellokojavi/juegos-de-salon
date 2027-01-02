@@ -1,13 +1,13 @@
 /**
- * The «your duel ended» pop-up of Duels (lab flag rivals, the owner, 2026-11-30): a duel that ended
- * while I was away (my rival played its last round, or its three days ran out) is announced the next
- * time I open the home page, once per duel, as a card over the page (not full screen): ✕, a tap outside,
- * Esc or «Seguir» close it. One duel: the end-of-duel look (GANASTE / PERDISTE / EMPATE, both players,
- * the score). Several: their tally, then one row each with its rematch. The profile's «Avisos de duelos»
- * switch turns it off too; a duel whose page I opened after it ended counts as seen.
+ * The home page's pop-up for duels that ended while the player was away (lab flag rivals, the owner, 2026-11-30):
+ * the rival played the last round, or the three days ran out. Once per duel, a card over the page, not full
+ * screen: ✕, a tap outside, Esc or «Seguir» close it. One duel: the celebration of duel-end.js (🏆 with rays and
+ * confetti, or 💀, and its card). Several: the tally, then a row each with its rematch. It is one of the home
+ * page's windows, one per visit (home-windows.js, D-431), and waits while a challenge is due
+ * (duel-challenge.js). «Avisos de duelos» turns it off; a duel opened on its page after it ended counts as seen.
  */
-import { estado } from './duels.js';
-import { alertsOn } from './duel-challenge.js';
+import { estado, endKind } from './duels.js';
+import { alertsOn, dueChallenge, readChallenged } from './duel-challenge.js';
 
 const SEEN = 'juegos-de-salon:duels-results-seen';
 const ROOT = new URL('../../', import.meta.url);
@@ -15,21 +15,26 @@ const ROOT = new URL('../../', import.meta.url);
 export const WINDOW = 7 * 86400000;
 const MAX_ROWS = 4;
 
-const readSeen = store => { try { const v = JSON.parse(store.getItem(SEEN) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
-const lastAt = rs => Math.max(0, ...Object.values(rs || {}).map(r => r?.at || 0));
+const readMap = (key, store) => { try { const v = JSON.parse(store.getItem(key) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
+const readSeen = store => readMap(SEEN, store);
+const events = (d, jid) => [...Object.values(d.r?.[jid] || {}).map(r => r?.at || 0), ...Object.values(d.e?.[jid] || {}).map(Number)];
+const lastAt = (d, jid) => Math.max(0, ...events(d, jid));
+/** A round begun this recently and not finished may still be being played: its duel is not announced yet. */
+export const PLAYING = 2 * 3600000;
 
-/** When duel d ended, from `me`'s side, and whether I saw it end (I played its last round). Pure. */
+/**
+ * When duel d ended, from `me`'s side, and whether I saw it end (I played its last round); null while it is
+ * open, or while the round that would end it is still being played (begun, it already counts as a 0). Pure.
+ */
 export function ending(d, me, t = Date.now()) {
   const e = estado(d, me, t);
   if (!e.termino) return null;
-  const mine = lastAt(d.r?.[me]), theirs = lastAt(d.r?.[e.rival]);
-  // Ended by its rounds (all played, or best-of decided before its clock): at the last result, which I saw
-  // if it was mine. Ended by its clock: at the three days, which nobody watches happen.
-  const last = Math.max(mine, theirs);
+  const last = Math.max(lastAt(d, me), lastAt(d, e.rival));
+  // By its rounds: at the last one. By its clock: at the three days, which nobody watches happen
   const byRounds = last > 0 && last < e.vence && estado(d, me, last).termino;
-  const at = byRounds ? last : e.vence;
-  const sawIt = byRounds && mine > 0 && mine >= theirs;
-  return { e, at, sawIt };
+  const playing = t < e.vence && [me, e.rival].some(j => Object.entries(d.e?.[j] || {}).some(([i, at]) => !d.r?.[j]?.[i] && t - at < PLAYING));
+  if (playing) return null;
+  return { e, at: byRounds ? last : e.vence, sawIt: byRounds && Object.values(d.r?.[me] || {}).some(r => r?.at === last) };
 }
 
 /** The ended duels to announce, newest first: ended while I was away, within WINDOW, not seen on this phone. Pure. */
@@ -43,81 +48,93 @@ export function dueResults(lista = [], me, seen = {}, t = Date.now()) {
 }
 
 /** Marks duels as seen on this phone (shown here, or their page opened after they ended). */
-export function markSeen(ids, store = globalThis.localStorage) {
-  const seen = readSeen(store);
-  for (const id of ids) seen[id] = Date.now();
+export function markSeen(ids, store = globalThis.localStorage, t = Date.now()) {
+  // A mark older than a month is for a duel long out of WINDOW: dropped
+  const seen = Object.fromEntries(Object.entries(readSeen(store)).filter(([, at]) => t - at < 30 * 86400000));
+  for (const id of ids) seen[id] = t;
   try { store.setItem(SEEN, JSON.stringify(seen)); } catch (_) { /* shown once more next time */ }
 }
 
-const kind = e => (e.gano === 1 ? 'w' : e.gano === -1 ? 'l' : 't');
-const fmt = (s, v = {}) => String(s).replace(/\{(\w+)\}/g, (_, k) => (v[k] !== undefined ? v[k] : `{${k}}`));
+/** How long ago `at` was, in the duels' words: «hace 2 h», «ayer». */
+export function ago(T, at, t = Date.now()) {
+  const m = Math.max(1, Math.round((t - at) / 60000)), h = Math.round(m / 60), d = Math.floor(h / 24);
+  if (m < 60) return T.agoMin.replace('{n}', m);
+  if (h < 24) return T.agoHours.replace('{n}', h);
+  return d === 1 ? T.agoYesterday : T.agoDays.replace('{n}', d);
+}
 
 /**
- * Draws the pop-up for `items` (dueResults' rows; me: { jid, n }); `T` the duels' texts, `info(d)` a
- * duel's line (game and format), `ago(at)` how long ago, `rematch(d, e)` opens a rematch, `href(d)` the
- * duel's page, `all` the duels page. Returns the layer.
+ * Draws the pop-up for `items` (dueResults' rows; `me` the player's jid). `u` is duels-ui.js, `end` duel-end.js,
+ * `confetti` achievement-window.js's burst; `lista` the player's duels, for the rematch's sheet. Returns the layer.
  */
-export function showResults(items, me, { T, info = () => '', ago = () => '', rematch = () => {}, href = () => '#', all = '#' } = {}) {
-  if (!document.getElementById('duel-result-css')) document.head.append(Object.assign(document.createElement('link'), { id: 'duel-result-css', rel: 'stylesheet', href: new URL('assets/css/duel-result.css', ROOT).href }));
-  const mk = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-  const ini = s => (String(s || '?').trim()[0] || '?').toUpperCase();
-  const WORD = { w: T.won, l: T.lost, t: T.draw }, ICON = { w: '🏆', l: '💔', t: '🤝' };
-  const layer = mk('div', 'dr-capa');
-  const card = mk('div', 'dr-card');
-  card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true');
-  const x = mk('button', 'dr-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', T.resultClose);
-  const close = () => { layer.remove(); document.removeEventListener('keydown', esc); };
+export function showResults(items, me, { u, end, el, confetti = () => {}, lista = [] }) {
+  const { T, fmt } = u;
+  u.cargarCss();
+  const css = (id, url) => { if (!document.getElementById(id)) document.head.append(el('link', { id, rel: 'stylesheet', href: url.href })); };
+  css('duel-end-css', new URL('assets/css/duel-end.css', ROOT));
+  css('duel-result-css', new URL('assets/css/duel-result.css', ROOT));
+  const won = items.filter(x => x.e.gano === 1).length, lost = items.length - won, one = items.length === 1;
+  const overflow = document.body.style.overflow;
+  const close = () => { layer.remove(); document.body.style.overflow = overflow; document.removeEventListener('keydown', esc); };
   const esc = ev => { if (ev.key === 'Escape') close(); };
-  x.addEventListener('click', close);
-  layer.addEventListener('click', ev => { if (ev.target === layer) close(); });
-  document.addEventListener('keydown', esc);
-  const btn = (cls, text, on) => { const b = mk('button', cls, text); b.type = 'button'; b.addEventListener('click', on); return b; };
-  const seguir = btn('dr-seguir', T.resultContinue, close);
+  const rematch = ({ d, e }) => { close(); u.abrirNuevo({ lista, rival: { jid: e.rival, n: e.rivalN }, juego: u.duelGame(d.g) ? d.g : null, formato: d.f }); };
+  const title = (cls, lines) => el('h2', { class: `de-titulo ${cls}`, id: 'dr-titulo' }, lines.flatMap((x, k) => (k ? [el('br'), x] : [x])));
+  const game = d => u.titulo(d).split(' · ')[0];
 
-  if (items.length === 1) {
-    const { d, e, at } = items[0], k = kind(e);
-    card.classList.add(`fin-${k}`);
-    card.setAttribute('aria-label', `${WORD[k]} · ${e.rivalN}`);
-    const yoN = (d.a === me.jid ? d.an : d.bn) || T.you;
-    const side = (n, win) => { const p = mk('div', `dr-lado${win ? ' gana' : ''}`); p.append(mk('div', 'dr-av', ini(n)), mk('b', '', n)); return p; };
-    const sc = mk('div', 'dr-sc'); sc.append(mk('b', 'dr-marcador', `${e.puntos[0]}–${e.puntos[1]}`));
-    const vs = mk('div', 'dr-vs'); vs.append(side(yoN, k === 'w'), sc, side(e.rivalN, k === 'l'));
-    const icon = mk('div', 'dr-icono', ICON[k]); icon.setAttribute('aria-hidden', 'true');
-    const go = btn('btn btn--yellow dr-revancha', T.rematch, () => { close(); rematch(d, e); });
-    card.append(x, mk('span', 'dr-chip', T.resultKicker), icon, mk('p', 'dr-titulo display display--lg', WORD[k]), mk('p', 'dr-sub', T.resultAway), vs,
-      mk('p', 'dr-info', [info(d), ago(at)].filter(Boolean).join(' · ')), go, seguir);
-  } else {
-    const n = items.length, w = items.filter(i => i.e.gano === 1).length, l = items.filter(i => i.e.gano === -1).length, t = n - w - l;
-    card.classList.add(`fin-${w > l ? 'w' : w < l ? 'l' : 't'}`, 'dr-varios');
-    card.setAttribute('aria-label', fmt(T.resultManyKicker, { n }));
-    const tally = [fmt(w === 1 ? T.resultWonOne : T.resultWonMany, { n: w }), fmt(l === 1 ? T.resultLostOne : T.resultLostMany, { n: l }), t ? fmt(t === 1 ? T.resultTieOne : T.resultTieMany, { n: t }) : null].filter(Boolean).join(' · ');
-    const list = mk('ul', 'dr-lista');
-    for (const { d, e, at } of items.slice(0, MAX_ROWS)) {
-      const k = kind(e);
-      const li = mk('li', `dr-fila ${k}`);
-      const txt = mk('a', 'dr-fila-txt'); txt.href = href(d);
-      txt.append(mk('span', `dr-fila-fin ${k}`, `${ICON[k]}\u00a0${WORD[k]}`), mk('b', 'dr-fila-r', e.rivalN), mk('small', '', [info(d), ago(at)].filter(Boolean).join(' · ')));
-      const re = btn('dr-fila-revancha', '⚔️', () => { close(); rematch(d, e); });
-      re.setAttribute('aria-label', fmt(T.rematchWith, { n: e.rivalN, g: info(d) }));
-      li.append(mk('div', 'dr-av dr-av--sm', ini(e.rivalN)), txt, mk('b', 'dr-fila-sc', `${e.puntos[0]}–${e.puntos[1]}`), re);
-      list.append(li);
-    }
-    const todos = mk('a', 'btn btn--yellow dr-todos', T.resultSeeAll); todos.href = all;
-    card.append(x, mk('span', 'dr-chip', fmt(T.resultManyKicker, { n })), mk('p', 'dr-titulo dr-titulo--sm display display--md', tally), mk('p', 'dr-sub', T.resultAwayMany), list,
-      ...(n > MAX_ROWS ? [mk('p', 'dr-info', fmt(T.resultMore, { n: n - MAX_ROWS }))] : []), todos, seguir);
-  }
-  layer.append(card);
+  const row = x => {
+    const w = x.e.gano === 1;
+    return el('li', { class: `dr-fila ${w ? 'w' : 'l'}` },
+      el('a', { class: 'dr-fila-txt', href: u.hrefDuelo(x.d) },
+        el('span', { class: `dl-fin ${w ? 'w' : 'l'}` }, `${w ? '🏆' : '💀'}\u00a0${w ? T.won : T.lost}`),
+        el('b', {}, x.e.rivalN),
+        el('small', {}, `${game(x.d)} · ${ago(T, x.at)}`)),
+      el('b', { class: 'dr-fila-sc' }, `${x.e.puntos[0]}–${x.e.puntos[1]}`),
+      el('button', { type: 'button', class: 'dr-revancha', 'aria-label': fmt(T.rematchWith, { n: x.e.rivalN, g: game(x.d) }), onClick: () => rematch(x) }, '⚔️'));
+  };
+  const body = one ? [
+    won ? el('div', { class: 'de-rayos', 'aria-hidden': 'true' }) : null,
+    el('div', { class: 'dr-icono', 'aria-hidden': 'true' }, won ? '🏆' : '💀'),
+    title(won ? 'win' : 'lose', (won ? T.endDuelWon : T.endDuelLost).split('\n')),
+    el('p', { class: 'dr-sub' }, `${T.resultAwayOne} · ${ago(T, items[0].at)}`),
+    end.card(items[0].d, me, end.endKind(items[0].d, me, 0)),
+  ] : [
+    el('p', { class: 'dr-sub' }, fmt(T.resultAwayMany, { n: items.length })),
+    title(`dr-cuenta ${won >= lost ? 'win' : 'lose'}`, [[won ? fmt(won === 1 ? T.resultWonOne : T.resultWonMany, { n: won }) : null, lost ? fmt(lost === 1 ? T.resultLostOne : T.resultLostMany, { n: lost }) : null].filter(Boolean).join(' · ')]),
+    el('ul', { class: 'dr-lista' }, items.slice(0, MAX_ROWS).map(row)),
+    items.length > MAX_ROWS ? el('p', { class: 'dr-sub' }, fmt(T.resultMore, { n: items.length - MAX_ROWS })) : null,
+  ];
+  const main = one ? el('button', { type: 'button', class: 'btn btn--yellow', id: 'dr-main', onClick: () => rematch(items[0]) }, T.rematch)
+    : el('a', { class: 'btn btn--yellow', id: 'dr-main', href: u.hrefDuelos() }, T.resultSeeAll);
+  const tone = one ? (won ? 'win' : 'lose') : won >= lost ? 'win' : 'lose';
+  const box = el('div', { class: `dr-card ${tone}${one ? '' : ' varios'}`, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'dr-titulo', tabindex: '-1' },
+    ...body.filter(Boolean),
+    el('div', { class: 'dr-pie' }, main, el('button', { type: 'button', class: 'btn btn--ghost', id: 'dr-seguir', onClick: close }, T.resultContinue)),
+    el('button', { type: 'button', class: 'dr-x', 'aria-label': T.resultClose, onClick: close }, '✕'));
+  const canvas = one && won ? el('canvas', { class: 'dr-confeti', 'aria-hidden': 'true' }) : null;
+  const layer = el('div', { class: 'dr-capa', id: 'duel-result', onClick: ev => { if (ev.target === layer) close(); } }, ...[box, canvas].filter(Boolean));
+  document.addEventListener('keydown', esc);
   document.body.append(layer);
-  setTimeout(() => seguir.focus({ preventScroll: true }), 300);
+  document.body.style.overflow = 'hidden';
+  box.focus({ preventScroll: true });
+  if (canvas) setTimeout(() => { const r = layer.querySelector('.dr-icono')?.getBoundingClientRect(); if (r && canvas.isConnected) confetti(canvas, r.left + r.width / 2, r.top + r.height / 2); }, 350);
   return layer;
 }
 
-/** Shows the ended duels not yet announced, if alerts are on and no other duel screen is up; returns them or null. */
-export function maybeResults(lista, me, opts = {}, store = globalThis.localStorage, t = Date.now()) {
-  if (!me?.jid || !alertsOn(store) || document.querySelector('.dc-capa, .dr-capa')) return null;
-  const items = dueResults(lista, me.jid, readSeen(store), t);
-  if (!items.length) return null;
-  markSeen(items.map(i => i.d.id), store);
-  showResults(items, me, opts);
-  return items;
+/**
+ * What the home page's gate calls (home-windows.js): opens the pop-up if there is an ended duel to tell, and says
+ * whether it did. False when alerts are off, a challenge is due (it opens on its own), or the duels take over 5 s.
+ */
+export async function startDuelResults({ store = globalThis.localStorage } = {}) {
+  const { jugador, leerYo } = await import('./jugador.js');
+  const yo = leerYo();
+  if (!yo?.jid || !alertsOn(store)) return false;
+  const late = new Promise(r => setTimeout(r, 5000, null));
+  const lista = await Promise.race([jugador().then(J => J.duelos()).then(D => D.mios()), late]);
+  if (!lista) return false;
+  const items = dueResults(lista, yo.jid, readSeen(store));
+  if (!items.length || document.querySelector('.dc-capa') || dueChallenge(lista, yo.jid, readChallenged(store))) return false;
+  const [u, end, { el }, { confettiBurst }] = await Promise.all([import('./duels-ui.js'), import('./duel-end.js'), import('./ui.js'), import('./achievement-window.js')]);
+  markSeen(items.map(x => x.d.id), store);
+  showResults(items, yo.jid, { u, end: { card: end.card, endKind }, el, confetti: confettiBurst, lista });
+  return true;
 }

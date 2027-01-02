@@ -173,3 +173,16 @@ assert.equal(water.frog.row, 21, 'splashing returns frog to shore');
 }
 
 console.log('croc engine.test.mjs ok');
+
+// The tiebreak fits La Copa's rules (d from 0 to 1000): a win once sent 1e9 − ms, the rules refused it and
+// the winner was asked for their PIN again and again (2026-12-14)
+{
+  const { tiebreak } = await import('./engine.js');
+  const { outsideRules, RESULT_MAX } = await import('../../engine.js');
+  const crash = tiebreak(false, 40000, FINISH_ROW - 1);
+  const fast = tiebreak(true, 60000, FINISH_ROW), slow = tiebreak(true, 90000, FINISH_ROW), forever = tiebreak(true, 5e9, FINISH_ROW);
+  for (const d of [crash, fast, slow, forever]) assert.ok(d >= 0 && d <= RESULT_MAX, `tiebreak ${d} inside the rules`);
+  assert.ok(fast > slow, 'a faster win ranks above a slower one');
+  assert.ok(forever > crash, 'any win ranks above any crash');
+  assert.deepEqual(outsideRules({ s: 120, ms: 60000, d: fast, t: '🐸', r: '120' }), []);
+}

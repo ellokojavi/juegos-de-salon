@@ -1,0 +1,9 @@
+{
+  "about": "Exports of the site that nothing uses, and site files nothing loads, kept on purpose (tools/agents/dead-code.mjs), each { what, reason }. The list only shrinks: dead-code.test.mjs fails on dead code that is not here and on an entry that is used again or gone. Delete dead code instead of adding it here.",
+  "entries": [
+    {
+      "what": "public/assets/js/lab-usage.js flagDone",
+      "reason": "The way a flagged page says «used to the end» (D-528, docs/AGENTS.md): offered to every new feature, and today's flags all make do with the 30 seconds open"
+    }
+  ]
+}

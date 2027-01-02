@@ -30,6 +30,8 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, readdirSync, existsSync, unlinkSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CLUES } from '../../public/labs/cryptic/clues.js';
+import { normalize } from '../../public/labs/cryptic/engine.js';
 import { isSpanish, propose } from '../agents/english.mjs';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -37,9 +39,22 @@ export const FOLDER = 'changelog';
 // The entry's file is named after the branch, in English (D-316): a branch with a Spanish word
 // (copa-gold-play, cryptic-donde) gets the English name, so english.test.mjs never fails on it
 // (three PRs went red that way in November 2026, signature e2c4295683)
-export function entryFile(branchName) {
+export function entryFile(branchName, answers = cryptAnswers()) {
   const name = branchName.replace(/[^A-Za-z0-9._-]+/g, '-');
-  return `${FOLDER}/${isSpanish(name) ? propose(name) : name}.md`;
+  return `${FOLDER}/${hideAnswers(isSpanish(name) ? propose(name) : name, answers)}.md`;
+}
+/** Cryptic's answers of 5 letters or more, upper case without accents (engine.test.mjs fails a file name holding one, D-595). */
+function cryptAnswers() {
+  return [...new Set(CLUES.es.map(c => normalize(c.a)))].filter(a => a.length >= 5);
+}
+/**
+ * A name with no Cryptic answer in it: a branch named after a word players guess (push-adios-loop, 2026-12-07)
+ * gave its answer away in the entry's file name and turned `tests` red. Each answer becomes `x`. Pure.
+ */
+export function hideAnswers(name, answers) {
+  let out = name;
+  for (const a of answers) out = out.replace(new RegExp(a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig'), 'x');
+  return out;
 }
 const GAMES = 'public/assets/js/games.js';
 export const LEVELS = ['patch', 'minor', 'major'];

@@ -27,5 +27,41 @@ export function pausaDeLectura({ ms, pausar, seguir, alCambiar }) {
   return fin;
 }
 
+/**
+ * The clock of one game being played (D-95, D-130, D-277): it runs only while nothing holds it, and
+ * three things can: the page out of sight, the pause to read a verdict, and the board having ended.
+ * Once ended it stays stopped, whatever the page or a late verdict does. The cup round and the
+ * unscored plays (practice, trial, One a Day) share it, so the rules cannot drift between the two.
+ * `value` is a `reloj` value; `hidden` says whether the page is out of sight.
+ */
+export function gameClock({ value, stopped = false, now = () => Date.now(), hidden = () => !!globalThis.document?.hidden }) {
+  let reading = null;
+  const settle = () => { value = stopped || hidden() || reading ? reloj.pausar(value, now()) : reloj.seguir(value, now()); };
+  return {
+    get value() { return value; },
+    get stopped() { return stopped; },
+    read: () => reloj.leer(value, now()),
+    /** The page went out of sight or came back. False when the board already ended (nothing changed). */
+    visibility() { if (stopped) return false; settle(); return true; },
+    /** The pause to read a verdict (`pausaDeLectura`); after the end it does nothing. Returns what ends it. */
+    pause(ms, { onPause, onChange } = {}) {
+      if (stopped) return () => {};
+      reading?.();
+      reading = pausaDeLectura({ ms,
+        pausar: () => { value = reloj.pausar(value, now()); onPause?.(); },
+        seguir: () => { reading = null; settle(); },
+        alCambiar: onChange });
+      return reading;
+    },
+    /** The board ended: the time stays where it is. True only the first time. */
+    stop() {
+      if (stopped) return false;
+      value = reloj.pausar(value, now());
+      stopped = true;
+      return true;
+    },
+  };
+}
+
 import { mmss } from '../assets/js/time-format.js';
 export { mmss };

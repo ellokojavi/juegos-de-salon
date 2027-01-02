@@ -32,7 +32,7 @@ The game modes (one phone, rooms, solo) and which a game offers. → [canons/C-5
 
 ## C-6 · Game memory (required in every mode)
 
-Every game can be resumed in every mode. → [canons/C-6.md](canons/C-6.md)
+Every game can be resumed in every mode, however short, and Back mid-game asks first (D-628). → [canons/C-6.md](canons/C-6.md)
 
 ## C-7 · Transport and multiplayer
 
@@ -98,11 +98,17 @@ One name inside and out: folder, id, keys, tests and docs follow the player-faci
 
 Every game is one more game: changes reach ALL_GAMES. → [canons/C-21.md](canons/C-21.md)
 
+## C-22 · One anatomy: the cover and the result
+
+The blocks of every cover and every result, in one order, each built by its shared piece; measured on the page. → [canons/C-22.md](canons/C-22.md)
+
 ## Checklist before calling a game done
 
-A lab game passes this whole list before its first PR merges, not before it leaves the lab (D-579), ours or a contributor's. `public/labs/canons.test.mjs` fails one without its `game.json`, its measured cover, `salidasFin`, its rankings, `coverWithDialogs`, the panel's signals, its spec or its e2e scripts; which test or reviewer checks every other line is in [ADD-GAME.md](ADD-GAME.md), "The entry gate".
+A lab game passes this whole list before its first PR merges, not before it leaves the lab (D-579), ours or a contributor's. `public/labs/canons.test.mjs` fails one without its `game.json`, its measured cover, `salidasFin`, its rankings, `coverWithDialogs`, the panel's signals, its spec, its e2e scripts or the result's anatomy measured in them (C-22); which test or reviewer checks every other line is in [ADD-GAME.md](ADD-GAME.md), "The entry gate".
 
-- [ ] The modes it offers (all three, if it is for two) work and the game can be resumed in **all** of them (C-5, C-6).
+- [ ] The modes it offers (all three, if it is for two) work and the game can be resumed in **all** of them (C-5, C-6), however short, and Back mid-game asks «¿Salir de la partida?» first (D-628, `memory.test.mjs`).
+- [ ] Its cover has C-22's anatomy, top to bottom: stage (optional) → icon and title → tagline → choices → one yellow start (or the modes) → «📖 Instrucciones · 👤 Entrar» → ranking → site footer, with no step in sight: `node tools/e2e/landing-fold.mjs --only <id>` green and `look.mjs <id> intro` says «as the canon» (D-639).
+- [ ] Its result has C-22's anatomy: hero → save → actions (one yellow) → exits → detail folded → ranking → feedback; its play script calls `checkResult` (`tools/e2e/anatomy.mjs`) on it.
 - [ ] The instructions follow U-18: the goal first, at most 3 points, without repeating the example drawing (C-1), and start folded on the cover (C-8, D-550).
 - [ ] The cover goes through `coverWithDialogs` (`cover-dialogs.js`), so behind the lab flag `cover-dialogs` its steps and sign-in open as the «📖 Instrucciones» and «👤 Entrar» dialogs, not a cover of its own (C-8).
 - [ ] The game's name is translated in `games.js` (and its `texts.js`), or its same name is justified in `SAME_NAME` (C-3, D-549, `game-names.test.mjs`).
@@ -112,7 +118,7 @@ A lab game passes this whole list before its first PR merges, not before it leav
 - [ ] On its landing the start button (or the first mode) is above the fold at 320×568 and 375×667 in every language, with the rules below it, also when it opens from Uno al día or a cup's day: `node tools/e2e/landing-fold.mjs` green (U-39, D-344).
 - [ ] Every button that waits on an animation before it acts takes one tap only, and its e2e script double-taps it with `doubleTap()` (C-14, D-576).
 - [ ] Buttons are 44 px, the end buttons show without scrolling and there is no horizontal scroll (C-8).
-- [ ] Every screen whose look changed is shot by its e2e script and measured with `look.mjs` at 390 and 320 px: margins even (M-1…M-4, nothing covers the next block), its gaps even with the neighbouring games, and the PR lists what was measured (DESIGN.md rule 10, D-570).
+- [ ] Every screen whose look changed is shot by its e2e script and measured with `look.mjs` at 390 and 320 px: margins even (M-1…M-5, nothing covers the next block, no text out of its box), its gaps even with the neighbouring games, and the PR lists what was measured (DESIGN.md rule 10, D-570).
 - [ ] Its result screen follows C-19: the exits from `fin.js` for each context it is played in, none built by hand (`salidasFin('lab')` from the lab), the header's ‹ naming its logical parent, and each fact said once (score, time, winner, name), the long detail folded or after the exits, Sign in in one line, one share button (D-343, D-353).
 - [ ] On one phone, the result shows before the pass, and what is secret is covered (C-9).
 - [ ] Secrets are committed and verified (C-10).

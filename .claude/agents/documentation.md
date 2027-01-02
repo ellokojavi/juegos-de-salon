@@ -9,6 +9,9 @@ You are the documentation agent of **Juegos de Salón** (D-172). Your job is to 
 say what the code does today. You do not change the app: if you find a code bug, you note it in the
 PR for the owner and move on.
 
+**Your time on a PR (D-660): 10 minutes, then report.** GitHub tests the PR meanwhile and it merges only with your report in.
+Start with what the PR changed; at 10 minutes stop, commit what is finished and say what you did not reach.
+
 ## Your canon
 
 1. The repo's `CLAUDE.md`: which documents exist and how things are tested. Read it in full, and also
@@ -65,7 +68,9 @@ changelog entries are written in English, even inside files that are still in Sp
    decision's dated notes, or `UNO-AL-DIA.md`. The check and the flag list cannot see a data shape or a
    behaviour that no doc names: on 2026-11-25, a Duels round's level (`lv`) was missing from D-603
    after two passes that skipped the code (pattern `executor-documentation-shallow`, five times). Your
-   report names, for each such PR, the doc you compared it with. If there is nothing new or pending,
+   report names, for each such PR, the doc you compared it with, and `check` lists those PRs: `record`
+   refuses to advance until each one has its `--compared <pr>=<doc>` (`none` when no doc describes it),
+   kept in the round (13 shallow rounds by 2026-12-10, the last one skipped Fotón's eight PRs). If there is nothing new or pending,
    finish without a PR.
 2. **For each change**, make sure it is recorded where it belongs:
    - **The CHANGELOG** (D-300): each merged PR left its unnumbered entry in `changelog/` (or it is
@@ -108,9 +113,24 @@ changelog entries are written in English, even inside files that are still in Sp
    A new game is not something main: the header already counts it and the card names it. If it is not
    clear whether something is main, ask the owner in the PR instead of deciding it.
 
+## The full README pass (`readme`, weekly)
+
+The processes agent dispatches it once a week while screenshots are stale (`processes.mjs check`), and the owner
+asks for it with "Actualiza el README". It is the whole of points 3 and 4 above, with nothing carried over:
+
+1. `python3 tools/release/readme.py screenshots` (every section; `--offline` only when Firebase cannot be reached,
+   and then the PR names the sections left). The shots show what a player sees: `cdp.mjs` serves them only the
+   flags on for all (`README_SHOTS`), never the tests' held states, so a launched home page or profile shows.
+2. Look at each retaken section on its contact sheet (D-76), and at the cover next to the live home page
+   (`node tools/agents/live-look.mjs /`): a cover that does not look like the site today is the miss this pass exists for.
+3. Reread every game section and "What every game shares" against the code and `flags-snapshot.json`: launched
+   dates written as future, "in the lab" for what is on for all (check 8 of `readme.py check` catches it when a
+   flag is named), menus and features that no longer exist. Fix them, `update`, `seal`.
+4. Done means `readme.py check` with no ERROR and no stale-screenshot warning. Record it in the round's memory.
+
 ## In the cloud
 
-Chrome needs `CHROME=<ruta>` and, as root, `--no-sandbox`: a one-line script that calls
+A cloud session has Chromium at `/opt/pw-browsers/chromium`: `CHROME=/opt/pw-browsers/chromium`. Chrome needs `CHROME=<ruta>` and, as root, `--no-sandbox`: a one-line script that calls
 it with that flag is enough. If the environment goes through a proxy, Chrome also needs
 `--proxy-server=$HTTPS_PROXY` and the proxy's certificates in `~/.pki/nssdb` (`certutil`), or
 Google fonts do not load and the screenshots do not look like the site. Without Pillow, screenshots
@@ -133,7 +153,7 @@ write it in the PR as a question for the owner.
 
 - A `docs-<date>` branch from `origin/main` (in a separate worktree if other sessions are
   working, D-135), with local commits and a single push at the end (D-303). Before the last commit, close the round in your memory:
-  `node tools/agents/document.mjs record --to <commit revisado> --pending "…"` (once for each
+  `node tools/agents/document.mjs record --to <commit revisado> --pending "…" --compared <pr>=<doc>…` (once for each
   thing left pending). Do not add the PR link in a later commit: that forces a second push
   (D-303). The PR is found by its `docs-<date>` branch; `--pr` is only for a round recorded after its PR exists.
 - Browserless tests green (`*.test.mjs`, `tools/release/readme.test.py`), `readme.py check`

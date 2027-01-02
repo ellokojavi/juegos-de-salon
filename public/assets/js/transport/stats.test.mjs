@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   envOf, versionOf, tzKey, langKey, fingerprint, startChanges, roomRecord, dayPath,
   noteStart, noteRoom, notePlayer, noteEnd, endRecord, countryOf, regionOfLang, restApi,
-  liveId, liveRecord, startLive, esEnVivo, LATIDO_MS, QUIETO_MS,
+  liveId, liveRecord, startLive, trackStage, STAGE_MAX, esEnVivo, LATIDO_MS, QUIETO_MS,
   paginaDe, origenDe, canalDe, dispositivoDe, avisoDe, pwaDe, sinMarcas, visitChanges, pacificDayOf, noteVisit, notePlayed, VISITA_KEY, VINO_KEY, REF_KEY,
   nombreDelCelular, nombresDe, esRelleno, finRecord,
   esOtraVez, finChanges, vueltaBand, frecBand, diasConHoy, habitChanges, deviceId, noteActive, noteGameActive, shareKey, shareKeyOfPage, shareCountable,
@@ -209,6 +209,9 @@ assert.equal(dayPath('prod', 20342), 'stats/prod/days/20342');
   assert.deepEqual(r, { game: 'batalla-naval', mode: 'cpu', n: 1, at: { '.sv': 'timestamp' }, beat: { '.sv': 'timestamp' }, v: '0.65.0', co: 'CL' });
   assert.equal('co' in liveRecord({ v: '1' }, { game: 'x', mode: 'cpu' }), false, 'sin país no se manda la llave');
   assert.equal(JSON.stringify(r).includes('name'), false, 'de un modo sin red no sale ningún nombre');
+  assert.equal(liveRecord({ v: '1' }, { game: 'sudoku', mode: 'solo', players: 1, variant: 'hard' }).va, 'hard', 'the variant is recorded at start');
+  assert.equal('va' in liveRecord({ v: '1' }, { game: 'sudoku', mode: 'solo', variant: 'Bad Key!' }), false, 'a variant the rules would refuse is dropped');
+  assert.equal('va' in liveRecord({ v: '1' }, { game: 'sudoku', mode: 'solo', variant: null }), false, 'no variant, no key');
 
   // Un reloj, un documento y un temporizador de mentira
   let t = 20342 * DAY + 5000;
@@ -392,6 +395,23 @@ assert.equal(dispositivoDe({ ua: 'Mozilla/5.0 (Macintosh)', platform: 'MacIntel'
   // Las claves nuevas caben en las reglas
   const reglas = JSON.parse(readFileSync(new URL('../../../../firebase/database.rules.json', import.meta.url), 'utf8')).rules.stats.$env.days.$day.live.$id;
   assert.ok(reglas.name && reglas.fin?.g && reglas.fin?.d && reglas.fin?.e, 'las reglas aceptan name y fin');
+}
+
+// --- The stage a solo game is on (idea solo-left-at-stage) ----------------------
+{
+  const api = fakeApi();
+  const parar = startLive(api, { env: 'prod', v: '1' }, { game: 'rutas', mode: 'solo', players: 1 },
+    { id: 'abcdefghij', now: () => 20342 * DAY, doc: null, every: () => 0, stopEvery: () => {} });
+  parar.etapa(1); parar.etapa(1); parar.etapa(3); parar.etapa(0); parar.etapa(2.5); parar.etapa(100);
+  const st = api.calls.filter(c => 'live/abcdefghij/st' in c.changes).map(c => c.changes['live/abcdefghij/st']);
+  assert.deepEqual(st, [1, 3], 'written only when it changes, and only a whole stage the rules accept');
+  await parar.terminar({ detalle: '56/100' });
+  parar.etapa(4);
+  assert.equal(api.calls.filter(c => 'live/abcdefghij/st' in c.changes).length, 2, 'nothing after the end');
+  const reglas = JSON.parse(readFileSync(new URL('../../../../firebase/database.rules.json', import.meta.url), 'utf8')).rules.stats.$env.days.$day.live.$id;
+  assert.ok(reglas.st?.['.write'] && reglas.st['.validate'].includes('<= 99'), 'the rules accept st, written after the record');
+  assert.equal(STAGE_MAX, 99);
+  assert.doesNotThrow(() => trackStage(2), 'outside a live game it does nothing');
 }
 
 // --- El idioma de cada partida (D-211) ------------------------------------------
@@ -599,6 +619,17 @@ console.log('stats.test.mjs: todo en verde');
   assert.equal(esRobot({ userAgent: 'WhatsApp/2.23' }), true);
   assert.equal(esRobot({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0) Safari/604.1' }), false);
   assert.equal(esRobot(undefined), false);
+  // An app's own browser is a person; the app's link preview is not
+  assert.equal(esRobot({ userAgent: 'Mozilla/5.0 (Linux; Android 15) Chrome/140 Mobile Safari/537.36 Telegram-Android/12.0' }), false);
+  assert.equal(esRobot({ userAgent: 'TelegramBot (like TwitterBot)' }), true);
+  // On the live site a robot writes to its own environment (D-649), wherever it goes; a test stays `dev`
+  const { envFor: ef, ENVS: es } = await import('./stats.js');
+  const crawler = { userAgent: 'Mozilla/5.0 (compatible; Googlebot/2.1)' }, person = { userAgent: 'Mozilla/5.0 (iPhone) Safari/604.1' };
+  assert.equal(ef({ hostname: 'juegosdesalon.cl' }, null, crawler), 'bots');
+  assert.equal(ef({ hostname: 'juegosdesalon.cl', pathname: '/labs/' }, null, crawler), 'bots');
+  assert.equal(ef({ hostname: 'juegosdesalon.cl' }, null, person), 'prod');
+  assert.equal(ef({ hostname: 'localhost' }, null, crawler), 'dev');
+  assert.equal(es[0], 'prod', 'the panel opens on Live');
   assert.equal(lr({ v: '1', bot: true }, { game: 'ahorcado', mode: 'solo', players: 1 }).r, true);
   assert.equal('r' in lr({ v: '1' }, { game: 'ahorcado', mode: 'solo', players: 1 }), false);
   assert.equal(sr({ bot: true }, { c: 'support' }).r, true);

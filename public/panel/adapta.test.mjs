@@ -85,7 +85,8 @@ for (const m of MODE_IDS) assert.ok(!html.includes(MODES[m].icon), `el HTML del 
 
 // --- Las reglas de la base validan por forma, no por lista --------------
 const reglas = leer('firebase/database.rules.json');
-for (const id of GAME_IDS) assert.ok(!reglas.includes(id), `las reglas enumeran el juego ${id}`);
+// (as a whole word: Derrape's own branches, driftTimes and driftGhosts, are paths, not a list of games)
+for (const id of GAME_IDS) assert.ok(!new RegExp(`(^|[^A-Za-z0-9_-])${id.replace(/[-]/g, '\\-')}(?![A-Za-z0-9_])`).test(reglas), `las reglas enumeran el juego ${id}`);
 for (const m of LOCAL_MODES) assert.ok(!reglas.includes(`|${m}`) && !reglas.includes(`(${m}|`), `las reglas enumeran el modo ${m}`);
 const patron = etiqueta => new RegExp(`\\$${etiqueta}\\.matches\\(/(.+?)/\\)`).exec(reglas)?.[1];
 assert.equal(patron('mode'), MODE_KEY.source, 'la forma de un modo es la misma en el código y en las reglas');

@@ -147,9 +147,11 @@ export function dificultad(days, { from, to }, now = Date.now(), { byVariant = t
   for (let d = from; d <= to; d++) for (const x of Object.values(bucketOf(days, d).live || {})) {
     if (!x || !isIndividualMode(x.mode)) continue;
     const det = x.fin ? leerDetalle(x.fin.d) : {};
-    // byVariant false reads a game's versions as one (the weekly report): a game left halfway has no variant yet
-    const k = byVariant && det.variante ? `${x.game} · ${det.variante}` : x.game;
-    const g = (porJuego[k] ||= { game: x.game, variante: (byVariant && det.variante) || null, empezadas: 0, terminadas: 0, abandonos: 0, pcts: [], segs: [] });
+    // The variant recorded at start (`va`) wins; older records only have it in the ending's detail.
+    // byVariant false reads a game's versions as one (the weekly report)
+    const va = (typeof x.va === 'string' && x.va) || det.variante || null;
+    const k = byVariant && va ? `${x.game} · ${va}` : x.game;
+    const g = (porJuego[k] ||= { game: x.game, variante: (byVariant && va) || null, empezadas: 0, terminadas: 0, abandonos: 0, pcts: [], segs: [] });
     g.empezadas++;
     if (x.fin) { g.terminadas++; if (det.pct !== null) g.pcts.push(det.pct); if (det.seg !== null) g.segs.push(det.seg); }
     else if (now - num(x.beat || x.at) > ABANDONO_MS) g.abandonos++;
@@ -158,6 +160,30 @@ export function dificultad(days, { from, to }, now = Date.now(), { byVariant = t
     k, game: g.game, variante: g.variante, empezadas: g.empezadas, terminadas: g.terminadas, abandonos: g.abandonos,
     puntaje: percentiles(g.pcts), tiempo: percentiles(g.segs),
   })).sort((a, b) => b.empezadas - a.empezadas || a.k.localeCompare(b.k));
+}
+
+/**
+ * Where solo players leave a game played in stages (idea solo-left-at-stage): the individual games
+ * left halfway whose live record says the stage reached (`st`), by game and stage, with the median
+ * minutes from start to the last heartbeat. Records from before the signal (no `st`) count apart as
+ * `sinEtapa`. Only games with at least one staged record come back, the one with most abandons first.
+ * `[{ game, abandonos, sinEtapa, etapas: [{ st, n, min }] }]`, stages in order.
+ */
+export function abandonosPorEtapa(days, { from, to }, now = Date.now()) {
+  const porJuego = {};
+  for (let d = from; d <= to; d++) for (const x of Object.values(bucketOf(days, d).live || {})) {
+    if (!x || !isIndividualMode(x.mode) || x.fin || now - num(x.beat || x.at) <= ABANDONO_MS) continue;
+    const g = (porJuego[x.game] ||= { game: x.game, abandonos: 0, sinEtapa: 0, etapas: {} });
+    g.abandonos++;
+    const st = num(x.st);
+    if (!Number.isInteger(st) || st < 1) { g.sinEtapa++; continue; }
+    (g.etapas[st] ||= []).push(Math.max(0, num(x.beat || x.at) - num(x.at)) / 60000);
+  }
+  const mediana = xs => { const o = xs.slice().sort((a, b) => a - b), m = o.length >> 1; return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2; };
+  return Object.values(porJuego).filter(g => Object.keys(g.etapas).length).map(g => ({
+    game: g.game, abandonos: g.abandonos, sinEtapa: g.sinEtapa,
+    etapas: Object.entries(g.etapas).map(([st, ms]) => ({ st: num(st), n: ms.length, min: Math.round(mediana(ms) * 10) / 10 })).sort((a, b) => a.st - b.st),
+  })).sort((a, b) => b.abandonos - a.abandonos || a.game.localeCompare(b.game));
 }
 
 /* ------------------------------------------------------------------ */
@@ -232,10 +258,13 @@ export function usuarios(days, { from, to }) {
     if (m.size) { suma += m.size; conDatos++; }
   }
   const unicos = (a, b) => { const s = new Set(); for (let d = a; d <= b; d++) for (const id of (porDia[d] || new Map()).keys()) s.add(id); return s.size; };
+  // The ones who started a game: the number of people the owner steers by (D-649); a visit may be a robot's or a glance
+  const jugadores = (a, b) => { const s = new Set(); for (let d = a; d <= b; d++) for (const [id, v] of porDia[d] || new Map()) if (v === 2) s.add(id); return s.size; };
+  const juegan = { diario: conDatos ? Math.round(filas.reduce((k, f) => k + f.jugaron, 0) / conDatos) : 0, semana: jugadores(to - 6, to), mes: jugadores(to - 29, to), rango: jugadores(from, to) };
   const semana = unicos(to - 6, to), mes = unicos(to - 29, to), rango = unicos(from, to);
   const diario = conDatos ? Math.round(suma / conDatos) : 0;
   return {
-    porDia: filas, diario, semana, mes, rango,
+    porDia: filas, diario, semana, mes, rango, juegan,
     pegajosidad: mes ? Math.round((diario / mes) * 100) : null,
     desde: Number.isFinite(desdeDatos) ? desdeDatos : null,
   };

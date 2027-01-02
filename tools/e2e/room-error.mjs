@@ -23,7 +23,7 @@ await b.send('Network.enable');
 
 // Blocking by URL doesn't work: the RTDB channel is a WebSocket and gets through anyway. The
 // network is emulated as down, but only **after** preloading the transport module; otherwise
-// what fails is downloading the SDK from gstatic and the connection wait is never tested.
+// what fails is downloading the SDK and the connection wait is never tested.
 const network = on => b.send('Network.emulateNetworkConditions', {
   offline: !on, latency: 0, downloadThroughput: on ? -1 : 0, uploadThroughput: on ? -1 : 0,
 });
@@ -100,5 +100,5 @@ for (const [ok, what] of checks) {
   if (!ok) process.exitCode = 1;
 }
 console.log('errors:', JSON.stringify(b.errors));
-console.log('logs:', JSON.stringify(b.logs.filter(l => !/firebaseio|net::ERR_BLOCKED/.test(l))));
+console.log('logs:', JSON.stringify(b.logs.filter(l => !/firebaseio|127\.0\.0\.1:\d+|net::ERR_BLOCKED/.test(l))));
 b.close();

@@ -24,8 +24,9 @@ Several Claude sessions may be working in this repo at the same time:
   index falls a row behind: the `tests` check then rebuilds it in its copy and only warns, and the
   processes round rebuilds it on `main` (D-401). A branch from before D-394 that still has the old single
   DECISIONES.md runs `decision.mjs split`.
-- **A single push at the end** (D-303): commits are made locally and pushed together when the
-  work, including the agents' work, is ready. Each push to a PR launches the 58 scripts and cancels
+- **Ready, push, then review** (D-660, docs/MERGING.md): `node tools/agents/ready.mjs` before the push, the review agents while
+  GitHub tests, their fixes in one second push. What D-303 asked still holds before each of the two: commits are made locally and pushed together when the
+  work is ready. Each push to a PR launches the 58 scripts and cancels
   the previous run's: a third of the end-to-end compute was going to canceled runs. Since D-392 a
   push after a green `end-to-end` run tests only the files changed since that commit, so it is cheap;
   a push after a red or canceled run retests the whole PR again.
@@ -47,7 +48,7 @@ Several Claude sessions may be working in this repo at the same time:
   `node tools/agents/clean-worktrees.mjs`, which deletes the worktrees whose branch already reached `main` through a
   merge and names those with uncommitted changes (D-218). GitHub deletes the remote branch on merge.
 - **Pre-approved checks**: the read-only commands every session runs (lanes, preview-ready, lints, wait-pr, run-tests…) are allowed in `.claude/settings.json`, so they need no approval. A new read-only check joins that list in the PR that adds it; nothing that writes, pushes or merges goes there.
-- **Hooks that remind and stop** (`.claude/settings.json`): `push-guard.mjs` stops a `git push` with stale generated files, a branch with no changelog entry (D-300), a new architecture hit or a new Spanish exported name (`architecture.test.mjs`, `identifiers.test.mjs`, D-518 signatures seen on four PRs), a `/labs/` card over its 25 words (D-594, `public/labs/short-cards.test.mjs`), or a game's cover changed (its folder's page files or its `visual/ref` PNG) without `node tools/e2e/landing-fold.mjs --only <game>` passing on that content in this worktree (~15 s a width; `tools/e2e/landing-stamp.mjs`); `pr-created.mjs` reminds, right after `gh pr create`, the lane, its tick, auto-merge and watching the PR. `worktree-guard.mjs` stops an Edit or Write in the repo's main folder (D-135): edit in your worktree. `css-edited.mjs` shows the design lint's hits right after a stylesheet is edited (D-533), and `stop-tests.mjs`, when a turn ends, runs the unit tests the branch's changes touch and does not let the turn end while one fails.
+- **Hooks that remind and stop** (`.claude/settings.json`): `push-guard.mjs` stops a `git push` with stale generated files, a branch with no changelog entry (D-300), a module missing from the README's sealed facts (`readme.py seal`, #2054), a changelog entry the tests would refuse (no `level:` line, signature 000802302f), edits to the branch's own files left uncommitted, or its changelog entry not added (the push would leave them behind, #2391), a file whose name gives a Cryptic clue's answer away (`public/labs/cryptic/engine.test.mjs`, D-595, signature 7634b25fbc), a new architecture hit or a new Spanish exported name (`architecture.test.mjs`, `identifiers.test.mjs`, D-518 signatures seen on four PRs), a `/labs/` card over its 25 words (D-594, `public/labs/short-cards.test.mjs`), or a game's cover changed (its folder's page files or its `visual/ref` PNG) without `node tools/e2e/landing-fold.mjs --only <game>` passing on that content in this worktree (~15 s a width; `tools/e2e/landing-stamp.mjs`); `pr-created.mjs` reminds, right after `gh pr create`, the lane, its tick, auto-merge and watching the PR. `worktree-guard.mjs` stops an Edit or Write in the repo's main folder (D-135): edit in your worktree. `css-edited.mjs` shows the design lint's hits right after a stylesheet is edited (D-533), and `stop-tests.mjs`, when a turn ends, runs the unit tests the branch's changes touch and does not let the turn end while one fails.
 - **No worktree is left unused** (D-252, the owner's request): the session that creates a worktree deletes it
   as soon as it knows it will not produce a PR (the work was already done, was discarded or was merged into another), without
   waiting for the hook, and when its work is done only worktrees with an open PR remain. The hook sweeps
@@ -84,13 +85,14 @@ a new test is not added to any list: one that tests something special says so on
 line. Run them here anyway before opening the PR, in parallel (~20 s instead of a minute):
 
 ```bash
-node tools/release/run-tests.mjs   # the same parallel runner GitHub uses; prints only failures
+node tools/release/run-tests.mjs   # the same parallel runner GitHub uses; prints only failures (it includes test files not yet `git add`ed)
 for f in $(git ls-files '*.test.py'); do python3 "$f" || echo "FALLA $f"; done
 ```
 
 **End-to-end** (D-193, D-199, D-204): `tools/e2e/` plays complete games in headless Chrome,
 and GitHub runs on each PR every script its changes reach, except those that open rooms in the
-production Firebase. For a script to fail red, it must print ✗ or ❌ or exit with an error.
+production Firebase. The pages of the scripts that do run use Firebase's Database Emulator, never
+production (D-631, `tools/e2e/README.md`). For a script to fail red, it must print ✗ or ❌ or exit with an error.
 
 **The `end-to-end` check is the gate, not your machine** (D-428): GitHub runs the PR's scripts in
 18 parallel jobs in 6–7 minutes; the same list one after another here took up to 10, and in October

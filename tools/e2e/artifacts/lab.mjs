@@ -1,5 +1,5 @@
 // Artefactos in the lab end to end, at /labs/artifacts/: the lab offers it with its credit; the cover has
-// the tagline, the credit, «Cómo se juega» (four steps), the language toggle (no format chip)
+// the tagline, the credit, «Cómo se juega» (three steps), the language toggle (no format chip)
 // and a yellow Jugar in the first screen; Jugar starts stage 1 of 5 with its difficulty, the five dots and
 // the clock running; Probar with no parts fails and says so; the tray, one-tap turning, Girar and Quitar
 // floating over the chosen part (fading out on a drag and after 5 s), dragging to move, Deshacer and dropping
@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
+import { checkResult } from '../anatomy.mjs';
 const OUT = output('/tmp/artifacts-lab');
 fs.rmSync(`${OUT}/p`, { recursive: true, force: true }); fs.rmSync(`${OUT}/p320`, { recursive: true, force: true });   // a fresh phone: no stars, Spanish
 const b = await launch({ dir: `${OUT}/p`, out: OUT, width: 390, height: 844 });
@@ -25,17 +26,17 @@ const TAP = (c, r) => /* a tap in the middle of a cell, as a finger */ `(() => {
   k.dispatchEvent(new PointerEvent('pointerdown', o)); k.dispatchEvent(new PointerEvent('pointerup', o)); return 1; })()`;
 
 await b.go(`${SITE}/labs/`);
-ok(await ev(`document.querySelector('#activos #seccion-artifacts #btn-artifacts')?.getAttribute('href')`) === 'artifacts/', 'the lab offers Artefactos under Active projects');
+ok(await ev(`document.querySelector('#bodega #seccion-artifacts #btn-artifacts')?.getAttribute('href')`) === 'artifacts/' && !await ev(`document.querySelector('#activos #seccion-artifacts')`), 'the lab offers Artefactos in La Bodega (D-480)');
 ok(/The Incredible Machine/.test(await ev(`document.getElementById('seccion-artifacts')?.textContent || ''`)), 'and names the game it is like');
 ok(await ev(`document.querySelector('#seccion-artifacts h2')?.textContent`) === '⚙️ Artefactos', 'its card is called Artefactos');
 
 await b.go(`${SITE}/labs/artifacts/?test`, 1000);
 ok(await waitFor(`!!document.getElementById('btn-jugar')?.textContent`), 'the cover has Jugar');
-ok(await ev(`document.querySelector('h1').textContent`) === 'Artefactos' && /^Artefactos/.test(await ev(`document.title`)), 'the title: Artefactos');
+ok(await ev(`document.querySelector('h1').textContent`) === '⚙️ Artefactos' && await ev(`document.querySelectorAll('h1 .titulo-icono').length`) === 1 && /^Artefactos/.test(await ev(`document.title`)), 'the title: Artefactos, its icon beside it once (C-22)');
 ok(await ev(`document.getElementById('lema').textContent`) === 'Lleva la pelota a la canasta.', 'the tagline, short');
 ok(await ev(`(() => { const e = document.getElementById('lema'); return e.getBoundingClientRect().height < parseFloat(getComputedStyle(e).lineHeight) * 1.5; })()`), 'the tagline in one line');
 ok(/The Incredible Machine/.test(await ev(`document.getElementById('credito').textContent`)) && /wikipedia/.test(await ev(`document.getElementById('link-tim')?.href || ''`)), 'the credit, with its link');
-ok(await ev(`document.querySelectorAll('#pasos li').length`) === 4, 'four steps under «Cómo se juega»');
+ok(await ev(`document.querySelectorAll('#pasos li').length`) === 3, 'three steps under «Cómo se juega»');
 ok(await ev(`!document.getElementById('formato') && !/5 etapas · 6:00/.test(document.getElementById('niveles').textContent)`), 'no «5 etapas · 6:00» chip on the cover');
 ok(await ev(`!!(document.getElementById('lang-slot').compareDocumentPosition(document.getElementById('btn-jugar')) & Node.DOCUMENT_POSITION_FOLLOWING)`), 'the language toggle comes before Jugar (C-5)');
 ok(await ev(`(() => { const r = document.getElementById('btn-jugar').getBoundingClientRect(); return r.bottom <= innerHeight; })()`), 'Jugar in the first screen');
@@ -50,8 +51,10 @@ await ev(`(() => { const P = Date.prototype, k = ['getFullYear', 'getMonth', 'ge
 ok(await waitFor(`document.getElementById('s-juego').classList.contains('active')`), 'Jugar opens the board');
 ok(await ev(`document.getElementById('nivel').textContent`) === 'Etapa 1 de 5' && await ev(`document.getElementById('dificultad').textContent`) === 'Fácil', '«Etapa 1 de 5», Fácil');
 ok(await ev(`document.querySelectorAll('#etapas span').length`) === 5 && await ev(`document.querySelectorAll('#etapas .ahora').length`) === 1, 'the five stages as dots, the first one lit');
-const c0 = await ev(`__artifacts.game.left`); await sleep(1300);
-ok(await ev(`__artifacts.game.left`) < c0 - 900 && /^[56]:\d\d$/.test(await ev(`document.getElementById('reloj').textContent`)), `the clock runs (${await ev(`document.getElementById('reloj').textContent`)})`);
+// The clock counts at most 50 ms a frame, so on a machine that draws 13 frames a second it runs at two thirds of
+// the real time and a fixed 1.3 s sleep saw 0.85 s go by (2026-12-09): wait for the 0.9 s instead
+const c0 = await ev(`__artifacts.game.left`);
+ok(await waitFor(`__artifacts.game.left < ${c0} - 900`, 5000) && /^[56]:\d\d$/.test(await ev(`document.getElementById('reloj').textContent`)), `the clock runs (${await ev(`document.getElementById('reloj').textContent`)})`);
 ok(await ev(`(() => { const r = document.getElementById('btn-probar').getBoundingClientRect(); return r.bottom <= innerHeight; })()`), 'Probar in view with the board');
 await ev(`document.getElementById('btn-probar').click(); 1`);
 ok(await waitFor(`/Bum|Pinchazo|atascó/.test(document.getElementById('mensaje').textContent)`, 8000), 'with no parts the ball does not make it, and it says why');
@@ -104,8 +107,8 @@ const PLAY = async () => {
     await ev(DRAG(`#bandeja [data-pieza="${p.type}"]`, [p.c + 1, p.r + 0.5]));
     if ((p.dir ?? 1) === -1) { await ev(TAP(p.c, p.r)); await sleep(80); }
   }
-  const got = await ev(`JSON.stringify(__artifacts.board.placed.map(p => [p.type, p.c, p.r, p.type === 'ramp' || p.type === 'fan' ? p.dir : 1]).sort())`);
-  const want = JSON.stringify(sol.map(p => [p.type, p.c, p.r, p.type === 'ramp' || p.type === 'fan' ? p.dir ?? 1 : 1]).sort());
+  const got = await ev(`JSON.stringify(__artifacts.board.placed.map(p => [p.type, p.c, p.r, p.type === 'ramp' || p.type === 'fan' || p.type === 'cannon' ? p.dir : 1]).sort())`);
+  const want = JSON.stringify(sol.map(p => [p.type, p.c, p.r, p.type === 'ramp' || p.type === 'fan' || p.type === 'cannon' ? p.dir ?? 1 : 1]).sort());
   await ev(`document.getElementById('btn-probar').click(); 1`);
   return got === want;
 };
@@ -130,6 +133,8 @@ ok(await ev(`document.querySelectorAll('#fin-tabla tbody tr').length`) === 7 && 
 ok(/Nuevo récord/.test(await ev(`document.getElementById('fin-sello').textContent`)), 'a first game is a new best');
 ok(await ev(`document.getElementById('btn-otra').textContent`) === 'Jugar otra vez' && await ev(`document.querySelector('#fin-salidas a')?.getAttribute('href')`) === '../../labs/', 'Jugar otra vez, and the way back to the lab');
 await b.shot('04-result');
+// The result's anatomy (C-22): its blocks in the canon's order, on the page as it renders
+failures += await checkResult(b, 'labs/artifacts');
 const day = await ev(`JSON.stringify(__artifacts.game.stages.map(l => l.id))`);
 await ev(`document.getElementById('btn-otra').click(); 1`);
 ok(await waitFor(`document.getElementById('nivel').textContent === 'Etapa 1 de 5'`) && await ev(`JSON.stringify(__artifacts.game.stages.map(l => l.id))`) !== day, 'Jugar otra vez: a new game, five other stages');

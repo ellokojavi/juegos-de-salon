@@ -23,8 +23,8 @@ Where today's rule is and which decisions explain it: those in force that still 
 
 | Topic | Today's rule | Decisions |
 |---|---|---|
-| Structure and paths | C-2, C-18 | D-1, D-2, D-3, D-24, D-192, D-198, D-214, D-256, D-266, D-269, D-270, D-280, D-281, D-284, D-286, D-289, D-293, D-297, D-310, D-311, D-316, D-372, D-420, D-422, D-434, D-468, D-479, D-480, D-498, D-509, D-510, D-511, D-515, D-516, D-517, D-528, D-529, D-532, D-534, D-535, D-542, D-550, D-556, D-567, D-579, D-588, D-591, D-592, D-593, D-594, D-601, D-606, D-617 |
-| Identity and texts | C-1 | D-11, D-30, D-49, D-177, D-184, D-324, D-457, D-488, D-533, D-535, D-570, D-576, D-594, D-622, D-623, D-626 |
+| Structure and paths | C-2, C-18 | D-1, D-2, D-3, D-24, D-192, D-198, D-214, D-256, D-266, D-269, D-270, D-280, D-281, D-284, D-286, D-289, D-293, D-297, D-310, D-311, D-316, D-372, D-420, D-422, D-434, D-468, D-479, D-480, D-498, D-509, D-510, D-511, D-515, D-516, D-517, D-528, D-529, D-532, D-534, D-535, D-542, D-550, D-556, D-567, D-579, D-588, D-591, D-592, D-593, D-594, D-601, D-606, D-617, D-659, D-662 |
+| Identity and texts | C-1 | D-11, D-30, D-49, D-177, D-184, D-324, D-457, D-488, D-533, D-535, D-570, D-576, D-594, D-622, D-623, D-626, D-630 |
 | Dated card decks | `docs/games/timeline.md` | D-37, D-277, D-278, D-314 |
 | 🕵️ Agentes (board, clues in four languages, traps) | `docs/games/agents.md` | D-286, D-287, D-288, D-421, D-442, D-583 |
 | 🖌️ Pintaminas, the lab's colour Minesweeper (drawings and their colours, brushes, no-guess board, hard mode, help, giving up) | `docs/games/paint-mines.md` | D-289, D-290, D-291, D-292, D-296, D-298, D-332 |
@@ -36,26 +36,26 @@ Where today's rule is and which decisions explain it: those in force that still 
 | 📐 Loteo, the lab's Shikaku (rectangles whose number is their area, unique solution, five boards against the clock: two warm-ups and three hard ones; the ⚡💧 Servicios mode, with same-size plots and one ⚡ and one 💧 in each) | `docs/games/plots.md` | D-310, D-311, D-312, D-332 |
 | Languages | C-3 | D-47, D-74, D-170, D-191, D-194, D-197, D-199, D-231, D-244, D-256, D-269, D-270, D-286, D-289, D-293, D-297, D-310, D-404, D-514, D-524, D-536, D-537, D-549 |
 | Sound and vibration | C-4 | D-17, D-92 |
-| Game modes | C-5 | D-27, D-65, D-129, D-142, D-213, D-246, D-453, D-487, D-488, D-489, D-490, D-491, D-495, D-552, D-626 |
-| Home page: order, filters and favourites | C-17 | D-142, D-144, D-149, D-196, D-214, D-238, D-239, D-240, D-241, D-255, D-305, D-333, D-335, D-351, D-355, D-361, D-362, D-363, D-364, D-369, D-371, D-373, D-387, D-389, D-390, D-393, D-395, D-396, D-397, D-398, D-399, D-402, D-403, D-404, D-405, D-406, D-407, D-409, D-421, D-423, D-424, D-426, D-427, D-430, D-431, D-435, D-448, D-449, D-456, D-457, D-458, D-461, D-462, D-463, D-466, D-472, D-477, D-502, D-505, D-507, D-517, D-529, D-545, D-546, D-547, D-548, D-556, D-557, D-601, D-622, D-623 |
-| Random game and Uno al día | [UNO-AL-DIA.md](UNO-AL-DIA.md) | D-188, D-230, D-235, D-237, D-239, D-247, D-305, D-334, D-374, D-375, D-405, D-412, D-414, D-415, D-421, D-424, D-433, D-435, D-436, D-456, D-465, D-473, D-475, D-482, D-485, D-499, D-500, D-508, D-517, D-525, D-526, D-563, D-581, D-598 |
-| Rooms and transport | C-7, C-15 | D-18, D-20, D-29, D-35, D-39, D-41, D-50, D-89, D-138, D-320, D-321, D-469, D-470, D-474, D-499, D-512, D-539 |
+| Game modes | C-5 | D-27, D-65, D-129, D-142, D-213, D-246, D-453, D-487, D-488, D-489, D-490, D-491, D-495, D-552, D-626, D-634, D-635 |
+| Home page: order, filters and favourites | C-17 | D-142, D-144, D-149, D-196, D-214, D-238, D-239, D-240, D-241, D-255, D-305, D-333, D-335, D-351, D-355, D-361, D-362, D-363, D-364, D-369, D-371, D-373, D-387, D-389, D-390, D-393, D-395, D-396, D-397, D-398, D-399, D-402, D-403, D-404, D-405, D-406, D-407, D-409, D-421, D-423, D-424, D-426, D-427, D-430, D-431, D-435, D-448, D-449, D-456, D-457, D-458, D-461, D-462, D-463, D-466, D-472, D-477, D-502, D-505, D-507, D-517, D-529, D-545, D-546, D-547, D-548, D-556, D-557, D-601, D-622, D-623, D-637, D-642, D-643, D-644, D-649, D-650, D-653, D-655, D-658 |
+| Random game and Uno al día | [UNO-AL-DIA.md](UNO-AL-DIA.md) | D-188, D-230, D-235, D-237, D-239, D-247, D-305, D-334, D-374, D-375, D-405, D-412, D-414, D-415, D-421, D-424, D-433, D-435, D-436, D-456, D-465, D-473, D-475, D-482, D-485, D-499, D-500, D-508, D-517, D-525, D-526, D-563, D-581, D-598, D-632, D-650, D-657, D-663 |
+| Rooms and transport | C-7, C-15 | D-18, D-20, D-29, D-35, D-39, D-41, D-50, D-89, D-138, D-320, D-321, D-469, D-470, D-474, D-499, D-512, D-539, D-631 |
 | Anti-cheat and secrets | C-10, C-7 | D-19, D-21, D-55, D-70, D-81, D-82, D-97, D-246, D-367, D-433, D-465, D-595, D-603 |
 | Game memory | C-6 | D-25, D-150 |
-| Touch interface | C-8 | D-38, D-52, D-77, D-85, D-86, D-87, D-90, D-92, D-163, D-213, D-283, D-309, D-342, D-344, D-425, D-432, D-447, D-481, D-483, D-599 |
+| Touch interface | C-8 | D-38, D-52, D-77, D-85, D-86, D-87, D-90, D-92, D-163, D-213, D-283, D-309, D-342, D-344, D-425, D-432, D-447, D-481, D-483, D-599, D-628, D-639, D-640 |
 | Errors and passing the phone | C-8b, C-9, C-14 | D-36, D-40, D-56, D-60, D-123, D-213, D-277, D-314, D-319, D-322 |
 | Sharing | C-7 | D-72, D-162, D-165, D-171, D-173, D-181, D-226, D-242, D-243, D-253, D-254, D-271, D-272, D-410, D-427, D-482, D-485, D-508, D-620 |
-| Panel and usage signals (privacy) | C-16 | D-44, D-45, D-46, D-73, D-79, D-80, D-140, D-207, D-208, D-209, D-210, D-211, D-251, D-317, D-318, D-320, D-348, D-349, D-350, D-352, D-408, D-448, D-452, D-454, D-461, D-466, D-471, D-473, D-474, D-475, D-476, D-477, D-484, D-493, D-498, D-503, D-504, D-509, D-528, D-554, D-560, D-561, D-584, D-590, D-615, D-621 |
-| Publishing and version | C-11 | D-22, D-122, D-189, D-192, D-205, D-213, D-216, D-218, D-300, D-302, D-308, D-323, D-400, D-419, D-429, D-441, D-467, D-486, D-496, D-497, D-504, D-506, D-519, D-530, D-531, D-540, D-543, D-553, D-560, D-584 |
+| Panel and usage signals (privacy) | C-16 | D-44, D-45, D-46, D-73, D-79, D-80, D-140, D-207, D-208, D-209, D-210, D-211, D-251, D-317, D-318, D-320, D-348, D-349, D-350, D-352, D-408, D-448, D-452, D-454, D-461, D-466, D-471, D-473, D-474, D-475, D-476, D-477, D-484, D-493, D-498, D-503, D-504, D-509, D-528, D-554, D-560, D-561, D-584, D-590, D-615, D-621, D-645, D-649, D-652, D-662 |
+| Publishing and version | C-11 | D-22, D-122, D-189, D-192, D-205, D-213, D-216, D-218, D-300, D-302, D-308, D-323, D-400, D-419, D-429, D-441, D-467, D-486, D-496, D-497, D-504, D-506, D-519, D-530, D-531, D-540, D-543, D-553, D-560, D-584, D-656 |
 | README and screenshots | C-13 | D-51, D-76, D-78, D-213, D-316, D-506 |
-| Tests | C-12 | D-143, D-193, D-199, D-204, D-216, D-299, D-307, D-315, D-377, D-378, D-388, D-391, D-392, D-401, D-428, D-460, D-484, D-494, D-496, D-506, D-515, D-516, D-518, D-541, D-551, D-558, D-559, D-579, D-585, D-588, D-589, D-606, D-610, D-611, D-612, D-624 |
-| La Copa (tournament, days, score) | `docs/games/cup.md` | D-94, D-95, D-96, D-97, D-99, D-106, D-113, D-118, D-150, D-161, D-163, D-170, D-175, D-187, D-212, D-220, D-234, D-250, D-257, D-258, D-259, D-260, D-261, D-262, D-263, D-264, D-267, D-268, D-282, D-285, D-325, D-326, D-331, D-332, D-336, D-347, D-359, D-376, D-379, D-384, D-416, D-417, D-418, D-421, D-423, D-425, D-426, D-427, D-433, D-437, D-438, D-439, D-444, D-450, D-453, D-456, D-460, D-464, D-468, D-476, D-478, D-481, D-492, D-499, D-517, D-521, D-525, D-544, D-562, D-564, D-566, D-572, D-587, D-607, D-608, D-613 |
-| Agents (usability, documentation, processes, support, ideas) | [USABILIDAD.md](USABILIDAD.md) | D-132, D-135, D-172, D-204, D-206, D-213, D-218, D-252, D-273, D-275, D-276, D-279, D-301, D-303, D-304, D-306, D-313, D-315, D-317, D-318, D-341, D-360, D-361, D-365, D-382, D-383, D-394, D-400, D-401, D-409, D-411, D-413, D-429, D-440, D-441, D-443, D-451, D-452, D-459, D-463, D-472, D-480, D-486, D-497, D-518, D-519, D-520, D-522, D-527, D-531, D-532, D-533, D-540, D-541, D-547, D-553, D-554, D-555, D-558, D-568, D-569, D-570, D-573, D-575, D-576, D-577, D-578, D-580, D-582, D-586, D-596, D-597, D-616, D-618, D-619, D-627 |
-| Rankings and player (name and PIN) | C-7 | D-96, D-212, D-215, D-217, D-219, D-220, D-230, D-236, D-249, D-336, D-357, D-358, D-359, D-412, D-414, D-415, D-416, D-424, D-436, D-450, D-455, D-464, D-465, D-470, D-476, D-478, D-492, D-499, D-500, D-513, D-559, D-563, D-600, D-602, D-603, D-604, D-605, D-615 |
+| Tests | C-12 | D-143, D-193, D-199, D-204, D-216, D-299, D-307, D-315, D-377, D-378, D-388, D-391, D-392, D-401, D-428, D-460, D-484, D-494, D-496, D-506, D-515, D-516, D-518, D-541, D-551, D-558, D-559, D-579, D-585, D-588, D-589, D-606, D-610, D-611, D-612, D-624, D-631, D-636, D-639, D-640, D-656 |
+| La Copa (tournament, days, score) | `docs/games/cup.md` | D-94, D-95, D-96, D-97, D-99, D-106, D-113, D-118, D-150, D-161, D-163, D-170, D-175, D-187, D-212, D-220, D-234, D-250, D-257, D-258, D-259, D-260, D-261, D-262, D-263, D-264, D-267, D-268, D-282, D-285, D-325, D-326, D-331, D-332, D-336, D-347, D-359, D-376, D-379, D-384, D-416, D-417, D-418, D-421, D-423, D-425, D-426, D-427, D-433, D-437, D-438, D-439, D-444, D-450, D-453, D-456, D-460, D-464, D-468, D-476, D-478, D-481, D-492, D-499, D-517, D-521, D-525, D-544, D-562, D-564, D-566, D-572, D-587, D-607, D-608, D-613, D-648, D-654 |
+| Agents (usability, documentation, processes, support, ideas) | [USABILIDAD.md](USABILIDAD.md) | D-132, D-135, D-172, D-204, D-206, D-213, D-218, D-252, D-273, D-275, D-276, D-279, D-301, D-303, D-304, D-306, D-313, D-315, D-317, D-318, D-341, D-360, D-361, D-365, D-382, D-383, D-394, D-400, D-401, D-409, D-411, D-413, D-429, D-440, D-441, D-443, D-451, D-452, D-459, D-463, D-472, D-480, D-486, D-497, D-518, D-519, D-520, D-522, D-527, D-531, D-532, D-533, D-540, D-541, D-547, D-553, D-554, D-555, D-558, D-568, D-569, D-570, D-573, D-575, D-576, D-577, D-578, D-580, D-582, D-586, D-596, D-597, D-616, D-618, D-619, D-627, D-629, D-633, D-636, D-646, D-647, D-651, D-652, D-660, D-661 |
+| Rankings and player (name and PIN) | C-7 | D-96, D-212, D-215, D-217, D-219, D-220, D-230, D-236, D-249, D-336, D-357, D-358, D-359, D-412, D-414, D-415, D-416, D-424, D-436, D-450, D-455, D-464, D-465, D-470, D-476, D-478, D-492, D-499, D-500, D-513, D-559, D-563, D-600, D-602, D-603, D-604, D-605, D-615, D-632, D-638, D-641 |
 | Marketing | `marketing/README.md` | D-178, D-380, D-410, D-454, D-456, D-494, D-505, D-529, D-591 |
-| Installable app and phone notifications | C-2, [PWA-NOTIFICACIONES.md](PWA-NOTIFICACIONES.md) | D-221, D-222, D-223, D-224, D-225, D-227, D-228, D-229, D-230, D-232, D-233, D-504, D-538, D-544, D-545, D-546, D-564, D-565, D-571, D-574, D-609, D-614 |
+| Installable app and phone notifications | C-2, [PWA-NOTIFICACIONES.md](PWA-NOTIFICACIONES.md) | D-221, D-222, D-223, D-224, D-225, D-227, D-228, D-229, D-230, D-232, D-233, D-504, D-538, D-544, D-545, D-546, D-564, D-565, D-571, D-574, D-609, D-614, D-657 |
 
-## In force (608)
+## In force (644)
 
 | D | Title | Status |
 |---|---|---|
@@ -241,7 +241,7 @@ Where today's rule is and which decisions explain it: those in force that still 
 | [D-188](decisions/D-188.md) | Random game: a die rolling over the menu | amended by D-374 |
 | [D-189](decisions/D-189.md) | Outside contributions: fork, PR and protected `main` | current |
 | [D-190](decisions/D-190.md) | Desenredo leaves the lab | current |
-| [D-191](decisions/D-191.md) | A new language enters through the lab: German | amended by D-195, D-197, D-231 |
+| [D-191](decisions/D-191.md) | A new language enters through the lab: German | amended by D-195, D-197, D-231, D-630 |
 | [D-192](decisions/D-192.md) | The site in `public/`, folders in English and the workshop tidied | amended by D-198, D-205, D-535 |
 | [D-193](decisions/D-193.md) | End-to-end tests run on their own on GitHub | amended by D-216, D-302, D-307 |
 | [D-194](decisions/D-194.md) | German: Hochdeutsch for the three countries, Central European time, spoken umlauts and no flash | current |
@@ -280,7 +280,7 @@ Where today's rule is and which decisions explain it: those in force that still 
 | [D-227](decisions/D-227.md) | In the installed iPhone app, notifications are seen without the lab | current |
 | [D-228](decisions/D-228.md) | La Copa notifications open to everyone | current |
 | [D-229](decisions/D-229.md) | Notifications: cap of 2 per day, ties in plural, the exact day, buttons and cups together | amended by D-266 |
-| [D-230](decisions/D-230.md) | Uno al día: one game per day, the same for everyone, with a streak and notifications the player requests | amended by D-239, D-262, D-266, D-421, D-433, D-475 |
+| [D-230](decisions/D-230.md) | Uno al día: one game per day, the same for everyone, with a streak and notifications the player requests | amended by D-239, D-262, D-266, D-421, D-433, D-475, D-657 |
 | [D-231](decisions/D-231.md) | The language selector always carries the flags | amended by D-244, D-524, D-537 |
 | [D-232](decisions/D-232.md) | A globe on the home page invites adding the app to the home screen (first in the lab; for everyone since v0.121.0) | amended by D-262, D-571 |
 | [D-233](decisions/D-233.md) | Notifications are measured in the panel: sent, tapped, the installed app and the last round | amended by D-266, D-565 |
@@ -320,9 +320,9 @@ Where today's rule is and which decisions explain it: those in force that still 
 | [D-271](decisions/D-271.md) | The app's messages name everything principal, and the documentation agent maintains them | amended by D-272 |
 | [D-272](decisions/D-272.md) | The principal things are also the installable app with its notifications and the four languages | current |
 | [D-273](decisions/D-273.md) | A processes agent, and one-tap decisions | amended by D-275, D-276, D-302, D-409 |
-| [D-274](decisions/D-274.md) | Rankings: the game just played counts, the solo game on the home page and Ahorcado solo | amended by D-353 |
+| [D-274](decisions/D-274.md) | Rankings: the game just played counts, the solo game on the home page and Ahorcado solo | amended by D-353, D-639 |
 | [D-275](decisions/D-275.md) | 🐞 feedback arrives as issues and the processes agent handles it | amended by D-279, D-306, D-341 |
-| [D-276](decisions/D-276.md) | The processes agent is the boss of the other agents, and everything runs on the Mac mini | amended by D-440 |
+| [D-276](decisions/D-276.md) | The processes agent is the boss of the other agents, and everything runs on the Mac mini | amended by D-440, D-661 |
 | [D-277](decisions/D-277.md) | The verdict of a dated card tells its fact, and reading it costs no time | amended by D-314, D-379 |
 | [D-278](decisions/D-278.md) | Dated cards: they neither state their year nor ask for a fact the player does not know | current |
 | [D-279](decisions/D-279.md) | Feedback issues carry the sender's name | amended by D-366 |
@@ -349,7 +349,7 @@ Where today's rule is and which decisions explain it: those in force that still 
 | [D-300](decisions/D-300.md) | CHANGELOG per file: each PR leaves its entry without a number and the version sets itself | amended by D-497 |
 | [D-301](decisions/D-301.md) | Decision numbers are reserved, and DECISIONES.md is merged decision by decision | amended by D-394 |
 | [D-302](decisions/D-302.md) | Publishing waits for main's end-to-end | amended by D-308, D-496, D-506 |
-| [D-303](decisions/D-303.md) | A single push at the end | current |
+| [D-303](decisions/D-303.md) | A single push at the end | amended by D-660 |
 | [D-304](decisions/D-304.md) | Usability review according to the game's stage | amended by D-519, D-579 |
 | [D-305](decisions/D-305.md) | La Copa and Uno al día pills, bottom left | current |
 | [D-306](decisions/D-306.md) | Feedback says which key was used to enter, does not show its JSON and is uploaded every 15 minutes | amended by D-382 |
@@ -364,7 +364,7 @@ Where today's rule is and which decisions explain it: those in force that still 
 | [D-315](decisions/D-315.md) | The projects folder cleans itself, also branches and test junk | current |
 | [D-316](decisions/D-316.md) | Repository language: English, for everything internal | amended by D-497 |
 | [D-317](decisions/D-317.md) | Feedback: an optional email, kept private, and a friendly reply when it's resolved | amended by D-327, D-341, D-366, D-368, D-370, D-443, D-463 |
-| [D-318](decisions/D-318.md) | hola@juegosdesalon.cl: a Cloudflare Worker, a narrow inbox user and a support agent | current |
+| [D-318](decisions/D-318.md) | hola@juegosdesalon.cl: a Cloudflare Worker, a narrow inbox user and a support agent | amended by D-647 |
 | [D-319](decisions/D-319.md) | A room that doesn't open: the button says it's trying, and one tap goes to one phone | current |
 | [D-320](decisions/D-320.md) | Room writes nobody waits for are caught in the transport, and a denied resend is not a failure | current |
 | [D-321](decisions/D-321.md) | A new room and its cleanup note are one write | current |
@@ -394,9 +394,9 @@ Where today's rule is and which decisions explain it: those in force that still 
 | [D-346](decisions/D-346.md) | Test levels: the least testing that keeps the site safe | amended by D-388 |
 | [D-347](decisions/D-347.md) | Out of the cup after two days in a row without playing | current |
 | [D-348](decisions/D-348.md) | The panel by domain: three bands, the period before, versions and CSV | amended by D-560 |
-| [D-349](decisions/D-349.md) | A random id per browser, to count users and cohorts | amended by D-590, D-615 |
+| [D-349](decisions/D-349.md) | A random id per browser, to count users and cohorts | amended by D-590, D-615, D-649 |
 | [D-350](decisions/D-350.md) | The owner's panel in English | current |
-| [D-351](decisions/D-351.md) | A promotional splash over the home page, off by default and seen once | amended by D-355, D-389, D-395, D-430, D-431, D-454, D-458, D-462 |
+| [D-351](decisions/D-351.md) | A promotional splash over the home page, off by default and seen once | amended by D-355, D-389, D-395, D-430, D-431, D-454, D-458, D-462, D-637 |
 | [D-352](decisions/D-352.md) | A weekly report, as a PDF on disk and by email | amended by D-560, D-561 |
 | [D-353](decisions/D-353.md) | A result says each thing once | current |
 | [D-354](decisions/D-354.md) | The move to English gets an owner and a ratchet | amended by D-497 |
@@ -406,11 +406,11 @@ Where today's rule is and which decisions explain it: those in force that still 
 | [D-358](decisions/D-358.md) | The usual name and PIN carry a player's history into La Copa | current |
 | [D-359](decisions/D-359.md) | With a player signed in, La Copa asks for no cup PIN | current |
 | [D-360](decisions/D-360.md) | A game-ideas agent: three ideas a week, each with evidence, as one-tap decisions | amended by D-440 |
-| [D-361](decisions/D-361.md) | The home page's order every week, a 🔥 "Popular" label in the lab, and the lab in three groups | amended by D-363, D-369, D-373, D-547, D-548 |
+| [D-361](decisions/D-361.md) | The home page's order every week, a 🔥 "Popular" label in the lab, and the lab in three groups | amended by D-363, D-369, D-373, D-547, D-548, D-649 |
 | [D-362](decisions/D-362.md) | "✨ Nuevo" and "🔥 Populares" as filters, in the lab | amended by D-369 |
 | [D-363](decisions/D-363.md) | The home page's experiments run on the real home page, without a frame | amended by D-389, D-395 |
 | [D-364](decisions/D-364.md) | The floating menu carries the app's name, and ⭐ Favoritos joins Nuevo and Populares, in the lab | amended by D-369 |
-| [D-365](decisions/D-365.md) | Every job in one registry, and the frequent ones run on the Mac without Claude | current |
+| [D-365](decisions/D-365.md) | Every job in one registry, and the frequent ones run on the Mac without Claude | amended by D-646 |
 | [D-366](decisions/D-366.md) | Feedback issues mask the player's name, and the email mask keeps both ends of each side | current |
 | [D-367](decisions/D-367.md) | Bulls and Cows on two phones: both guess at once | current |
 | [D-368](decisions/D-368.md) | When we build a player's idea, the reply follows one standard and closes the issue | current |
@@ -476,7 +476,7 @@ Where today's rule is and which decisions explain it: those in force that still 
 | [D-428](decisions/D-428.md) | Faster releases without testing less: CI is the gate, and the groups fit the real times | current |
 | [D-429](decisions/D-429.md) | A preview of each PR on GitHub Pages, and review rounds on it instead of a PR per round | amended by D-543 |
 | [D-430](decisions/D-430.md) | Splash campaigns queue up, and a teaser can be a picture alone in Spanish and English | amended by D-431 |
-| [D-431](decisions/D-431.md) | One window per visit on the home page, through one gate | amended by D-449 |
+| [D-431](decisions/D-431.md) | One window per visit on the home page, through one gate | amended by D-449, D-642 |
 | [D-432](decisions/D-432.md) | A back swipe mid-game asks before leaving | current |
 | [D-433](decisions/D-433.md) | Uno al día's first attempt counts from its start; La Copa's clock survives another phone | amended by D-465 |
 | [D-434](decisions/D-434.md) | Julepe leaves the home page for La Bodega | current |
@@ -496,8 +496,8 @@ Where today's rule is and which decisions explain it: those in force that still 
 | [D-448](decisions/D-448.md) | ☕ Buy me a coffee: voluntary support through a Stripe Payment Link, quiet and in two places (in the lab) | amended by D-449 |
 | [D-449](decisions/D-449.md) | ☕ Invítame a un café is a card over the page, not a page of its own (in the lab) | current |
 | [D-450](decisions/D-450.md) | A finished Cup's podium is saved within the hour of its close, even if nobody reopens the Cup | amended by D-499 |
-| [D-451](decisions/D-451.md) | The Claude rounds run from launchd on the Mac mini | amended by D-577 |
-| [D-452](decisions/D-452.md) | A skipped email stays visible: the round lists it, the owner can read it | current |
+| [D-451](decisions/D-451.md) | The Claude rounds run from launchd on the Mac mini | amended by D-577, D-646 |
+| [D-452](decisions/D-452.md) | A skipped email stays visible: the round lists it, the owner can read it | amended by D-646 |
 | [D-453](decisions/D-453.md) | Toque y Fama's score, by deduction: tried in the lab, then published | current |
 | [D-454](decisions/D-454.md) | The splash campaigns are run from the panel | amended by D-461 |
 | [D-455](decisions/D-455.md) | A lab game may keep its own leaderboard, outside the Todoterreno | current |
@@ -525,7 +525,7 @@ Where today's rule is and which decisions explain it: those in force that still 
 | [D-477](decisions/D-477.md) | 📣 Campaigns is the control center for everything temporary: splash, site features and skins | current |
 | [D-478](decisions/D-478.md) | An archived Cup's link shows its podium instead of "not found" (lab) | amended by D-492 |
 | [D-479](decisions/D-479.md) | Whatever leaves the lab for everyone goes to La Bodega | amended by D-510 |
-| [D-480](decisions/D-480.md) | 🚀 Publicar para todos: the owner sends a lab feature live from its card | amended by D-486, D-517 |
+| [D-480](decisions/D-480.md) | 🚀 Publicar para todos: the owner sends a lab feature live from its card | amended by D-486, D-517, D-662 |
 | [D-481](decisions/D-481.md) | A texture per region on Queens' board, for colorblind players | current |
 | [D-482](decisions/D-482.md) | Uno al día's share carries a neutral emoji grid, never one that spoils | amended by D-485, D-508 |
 | [D-484](decisions/D-484.md) | Each panel domain counts and lists only its own games, and a script checks every view | amended by D-585 |
@@ -560,7 +560,7 @@ Where today's rule is and which decisions explain it: those in force that still 
 | [D-514](decisions/D-514.md) | German leaves the app | current |
 | [D-515](decisions/D-515.md) | A change no browser can notice runs no end-to-end script | current |
 | [D-516](decisions/D-516.md) | A change to a module runs only the pages that use what it changed | current |
-| [D-517](decisions/D-517.md) | A game can launch by flag: Shinobi and Babel wait, finished, for the owner's 🚀 | amended by D-525 |
+| [D-517](decisions/D-517.md) | A game can launch by flag: Shinobi and Babel wait, finished, for the owner's 🚀 | amended by D-525, D-655 |
 | [D-518](decisions/D-518.md) | CI failures are logged and promoted to mechanisms automatically | current |
 | [D-519](decisions/D-519.md) | Merge lanes by blast radius | amended by D-531, D-540, D-553, D-575 |
 | [D-520](decisions/D-520.md) | Measurable usability rules are tests; the usability agent judges the rest | current |
@@ -596,7 +596,7 @@ Where today's rule is and which decisions explain it: those in force that still 
 | [D-551](decisions/D-551.md) | Testing shortcuts live in the tester tab, never on the cover | current |
 | [D-552](decisions/D-552.md) | Dudo's classic rules, as a Chilean cacho table plays them | current |
 | [D-553](decisions/D-553.md) | A lab game's owner merges alone inside their game | current |
-| [D-554](decisions/D-554.md) | The making-of page's Traction totals are public and refresh themselves every day | current |
+| [D-554](decisions/D-554.md) | The making-of page's Traction totals are public and refresh themselves every day | amended by D-649 |
 | [D-555](decisions/D-555.md) | Answered decision issues are swept by code: closed when done, settled when asked again, and a branch is deleted on the tick | current |
 | [D-556](decisions/D-556.md) | A game launched by a flag is new from its launch | current |
 | [D-557](decisions/D-557.md) | Among the new games, the newest first | current |
@@ -623,7 +623,7 @@ Where today's rule is and which decisions explain it: those in force that still 
 | [D-578](decisions/D-578.md) | The end-to-end tests read a snapshot of the flags, and a new test no longer makes the README stale | current |
 | [D-579](decisions/D-579.md) | A game enters the lab with its canons | current |
 | [D-580](decisions/D-580.md) | A PR in conflict only because of generated files brings itself up to date | current |
-| [D-581](decisions/D-581.md) | One a Day ends on one page | current |
+| [D-581](decisions/D-581.md) | One a Day ends on one page | amended by D-663 |
 | [D-582](decisions/D-582.md) | Each agent runs on the model and effort its work needs | current |
 | [D-583](decisions/D-583.md) | Agentes' boards follow M3, and its decks lose their give-aways | current |
 | [D-584](decisions/D-584.md) | The live site's /labs/ pages write to their own stats environment, `labs` | current |
@@ -662,11 +662,47 @@ Where today's rule is and which decisions explain it: those in force that still 
 | [D-619](decisions/D-619.md) | The merge queue has a doctor: a free check every 5 minutes, a cloud agent that fixes it on its own, and fast PRs first | current |
 | [D-620](decisions/D-620.md) | Every share text is built by a template of share-templates.js | current |
 | [D-621](decisions/D-621.md) | No alert dot on the panel's Health tab | current |
-| [D-622](decisions/D-622.md) | A skin dresses every page of the site, the games included | current |
+| [D-622](decisions/D-622.md) | A skin dresses every page of the site, the games included | amended by D-653 |
 | [D-623](decisions/D-623.md) | A skin in the lab shows only in its preview, never by its dates | current |
 | [D-624](decisions/D-624.md) | The end-to-end group target is 440 s | current |
 | [D-626](decisions/D-626.md) | Easy or hard is always picked with the lab's lever | current |
 | [D-627](decisions/D-627.md) | A mistake found is fixed at its root, unasked | current |
+| [D-628](decisions/D-628.md) | Every game keeps a game left halfway and asks before Back takes it | current |
+| [D-629](decisions/D-629.md) | A blocked access is the session's to solve first; the live browser has its own lab key | current |
+| [D-630](decisions/D-630.md) | A game's chip that does not fit whole shows only its emoji | current |
+| [D-631](decisions/D-631.md) | The end-to-end tests use their own Realtime Database, the emulator, never production | current |
+| [D-632](decisions/D-632.md) | Derrape races one course a week, a circuit or a special stage, all of them alike | current |
+| [D-633](decisions/D-633.md) | A merged change is called live only after live-look.mjs saw it on the site | current |
+| [D-634](decisions/D-634.md) | Derrape: a setting is a road of its own, and medals are set per circuit by the drivers' levels | amended by D-635 |
+| [D-635](decisions/D-635.md) | Derrape: every course as hard to drive as the rally's, bends included; Mercer Island on its island | current |
+| [D-636](decisions/D-636.md) | Temp folders: a closed Chrome's profile is slimmed, and a nightly job removes what is stale | current |
+| [D-637](decisions/D-637.md) | A game's launch can be a full-screen sequence, and one not shown whole comes back | current |
+| [D-638](decisions/D-638.md) | Derrape: a closed week keeps only its champion's run | current |
+| [D-639](decisions/D-639.md) | One anatomy for every cover and every result, measured on the page (C-22) | current |
+| [D-640](decisions/D-640.md) | The lab holds the anatomy with no debt and no exception (C-22) | current |
+| [D-641](decisions/D-641.md) | Derrape's ace is 3 % under gold | current |
+| [D-642](decisions/D-642.md) | A phone's first visit gets a welcome, not a campaign | amended by D-658 |
+| [D-643](decisions/D-643.md) | One classification of the games: the home page's rows | current |
+| [D-644](decisions/D-644.md) | Every new game joins the first-visit welcome, with its clip, in its row | current |
+| [D-645](decisions/D-645.md) | The welcome is measured to decide on it: its funnel in 📣 Campaigns, two rows in the WBR | current |
+| [D-646](decisions/D-646.md) | No job runs on macOS: every job runs on GitHub or in Claude's cloud | current |
+| [D-647](decisions/D-647.md) | No email from a stranger reaches a session with tools: the hola@ classifier has none | current |
+| [D-648](decisions/D-648.md) | La Copa: an open cup, for people who do not know each other, told by its link and first day | current |
+| [D-649](decisions/D-649.md) | People, not visits: robots out of Live, and the home page ordered by how many people finish a game | current |
+| [D-650](decisions/D-650.md) | Under a result, one more game for whoever is new, beside Uno al día's ticket and never in its place | current |
+| [D-651](decisions/D-651.md) | A launched flag loses its gate within weeks: 30 days, then the backlog agent | current |
+| [D-652](decisions/D-652.md) | An error players hit opens an issue by itself | current |
+| [D-653](decisions/D-653.md) | Nothing moves behind a board: the snow and the dots rest while a game is on | current |
+| [D-654](decisions/D-654.md) | La Copa: any player sets up the group's next cup, and the finished one tells the rest | current |
+| [D-655](decisions/D-655.md) | Search engines: launched games are announced, and each page's title says what it is in the words people type | current |
+| [D-656](decisions/D-656.md) | Page weight and dead code only go down | current |
+| [D-657](decisions/D-657.md) | The app icon carries no number | current |
+| [D-658](decisions/D-658.md) | The first-visit welcome opens on the games, with no introduction to read first | current |
+| [D-659](decisions/D-659.md) | A signed-in player is never asked for their name | current |
+| [D-660](decisions/D-660.md) | Ready, push, then review: one check before the push, the agents while GitHub tests, ten minutes each round | current |
+| [D-661](decisions/D-661.md) | The README shows what a player sees, and the processes agent has it retaken every week | current |
+| [D-662](decisions/D-662.md) | The owner's sign-in is apart from the games and lives only in the page's memory | current |
+| [D-663](decisions/D-663.md) | A game that tells every try on its own sheet tells the last one too | current |
 
 ## No longer in force (14)
 
@@ -687,4 +723,4 @@ Where today's rule is and which decisions explain it: those in force that still 
 | [D-602](decisions/D-602.md) | A player's activity stays private on their public profile unless they show it | replaced by D-604, D-605 |
 | [D-604](decisions/D-604.md) | A player's activity shows on their public profile unless they hide it | replaced by D-605 |
 
-Numbers never used: D-180, D-330, D-501, D-523.
+Numbers never used: D-180, D-330, D-501, D-523, D-625.

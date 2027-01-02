@@ -25,6 +25,10 @@ import generalaManifest from './manifests/generala.js';
 import julepManifest from './manifests/labs/julep.js';
 import fourthKingManifest from './manifests/labs/fourth-king.js';
 import wobblesManifest from './manifests/wobbles.js';
+import driftManifest from './manifests/drift.js';
+import photonManifest from './manifests/photon.js';
+import doubleUpManifest from './manifests/double-up.js';
+import hueManifest from './manifests/hue.js';
 import cupManifest from './manifests/cup.js';
 
 /**
@@ -95,6 +99,27 @@ export const GAMES = [
   // 21:00 Pacific). The id is the lab's (usage signal, the `wobbles_easy` and `wobbles_hard` tables);
   // /labs/wobbles/ is a bridge (`deLabs`)
   { ...catalogEntry(wobblesManifest), deLabs: 'wobbles', lanza: 'wobbles', diasNuevo: 10, oculto: !lanzado('wobbles') },
+  // drift: from public/drift/game.json. 🛞 Derrape out of the lab (D-517's way), launched by flags/drift: until then
+  // hidden (`oculto`). Home page, search, Rankings (its table `drift`, the score and the time scaled to an 80 s
+  // course, drift/result.js globalEntry), La Copa and Uno al día. Launched 2026-12-05 (`nuevoDesde` in game.json). The id is the lab's; /labs/drift/ is a bridge (`deLabs`)
+  // La Copa and Uno al día race its page framed (cup/games/drift/): a cup day is one course for everyone,
+  // drawn from all of them; Uno al día joins by date, from the day after the launch (never by flag)
+  { ...catalogEntry(driftManifest), copa: { pozo: 22 }, deLabs: 'drift', lanza: 'drift', diasNuevo: 10, oculto: !lanzado('drift') },
+  // photon: from public/photon/game.json. 💫 Fotón out of the lab (D-517's way), launched by flags/photon: until then
+  // hidden (`oculto`). Home page, search and Rankings (its table `photon`: the stages lit, then the time). La Copa
+  // and Uno al día wait for a version of their own (a game without end has no fixed day to share). `nuevoDesde` in
+  // game.json is a placeholder the launch PR moves. The id is the lab's; /labs/photon/ is a bridge (`deLabs`)
+  { ...catalogEntry(photonManifest), deLabs: 'photon', lanza: 'photon', diasNuevo: 10, oculto: !lanzado('photon') },
+  // double-up: from public/double-up/game.json. 🔢 Doblete out of the lab (D-517's way), launched by flags/double-up:
+  // until then hidden (`oculto`). Home page, search, Rankings (its table double-up_checkpoints2), La Copa, Uno al día and
+  // Duels (`duel`), the last three on its own page framed (cup/games/double-up/), a score of 0 to 100. Launched
+  // 2026-12-27, 7:11 Pacific (`nuevoDesde` in game.json); Uno al día shuffles it into the deck of 2027-01-20. /labs/double-up/ is a bridge (`deLabs`)
+  { ...catalogEntry(doubleUpManifest), copa: { pozo: 23 }, duel: true, deLabs: 'double-up', lanza: 'double-up', diasNuevo: 10, oculto: !lanzado('double-up') },
+  // hue: from public/hue/game.json. 🎨 Matiz out of the lab (D-517's way), launched by flags/hue: until then hidden
+  // (`oculto`). Home page, search, Rankings (its table hue_daily), La Copa, Uno al día and Duels (`duel`), the last three on
+  // its own page framed (cup/games/hue/), a score of 0 to 100. Prepared, not launched: the launch-day PR moves `nuevoDesde`
+  // and `unoAlDia.desde` in game.json if the hour is after them. /labs/hue/ is a bridge (`deLabs`)
+  { ...catalogEntry(hueManifest), copa: { pozo: 24 }, duel: true, deLabs: 'hue', lanza: 'hue', diasNuevo: 10, oculto: !lanzado('hue') },
 ];
 
 /**
@@ -605,6 +630,14 @@ export const SOLO_TABLES = {
   generala: 'generala_solo',
   // Its first level's table: the profile and the home page's sheet show it; Rankings shows every level (SOLO_LEVELS)
   wobbles: 'wobbles_easy',
+  // 🛞 Derrape: one table over every week's course, the score and the time scaled to an 80 s course (drift/result.js globalEntry)
+  drift: 'drift',
+  // 💫 Fotón: the stages lit in one game, then who got there sooner
+  photon: 'photon',
+  // 🔢 Doblete: the points, on the boards everyone plays (the day's, a shared link's); a new table when the moves change
+  'double-up': 'double-up_checkpoints2',
+  // 🎨 Matiz: the daily colour's total of 300; practice keeps no ranking
+  hue: 'hue_daily',
 };
 
 /**
@@ -669,8 +702,8 @@ export const TIPOS_VIEJOS = { palabras: 'words', logica: 'logic', cultura: 'triv
  * `node tools/agents/popularity.mjs update` and merges the change when the order changed. The two lines below are written by that tool; a game not in the list
  * goes after the ones that are, in the order of GAMES and SUELTOS.
  */
-export const POPULARIDAD_FECHA = '2026-11-23';
-export const POPULARIDAD = ['stick', 'copa', 'aletazo', 'tango', 'reinas', 'pintaminas', 'stack', 'generala', 'rutas', 'puentes', 'loteo', 'microgames', 'zip', 'donde', 'letras', 'agentes', 'toque-y-fama', 'anio', 'ahorcado', 'sudoku', 'desenredo', 'linea-de-tiempo', 'batalla-naval', 'croc', 'memory', 'dominorama', 'dudo', 'conexiones', 'wobbles'];
+export const POPULARIDAD_FECHA = '2026-12-28';
+export const POPULARIDAD = ['copa', 'drift', 'stick', 'aletazo', 'zip', 'tango', 'reinas', 'croc', 'agentes', 'stack', 'anio', 'donde', 'pintaminas', 'toque-y-fama', 'sudoku', 'loteo', 'ahorcado', 'letras', 'photon', 'batalla-naval', 'microgames', 'rutas', 'memory', 'linea-de-tiempo', 'desenredo', 'puentes', 'dominorama', 'generala', 'dudo', 'wobbles', 'double-up', 'hue', 'conexiones'];
 const puesto = id => { const i = POPULARIDAD.indexOf(id); return i < 0 ? POPULARIDAD.length : i; };
 
 /**
@@ -763,6 +796,14 @@ export const slugDe = id => (Object.hasOwn(SLUG_DE, id) ? SLUG_DE[id] : id);
 export const idDeSlug = s => (Object.hasOwn(SLUG_DE, s) ? s : Object.hasOwn(ID_DE, s) ? ID_DE[s] : s);
 
 /**
+ * Where La Copa's screen plays one game alone, from the site's root: Uno al día's `?today` and a duel's round. A game
+ * built in cup/games/ has its own page; a manifest game that La Copa frames (`copa`: Derrape, Doblete) uses the
+ * generic one, since its own page is its cover and reads neither (Derrape's day of Uno al día opened its plain cover, and
+ * the attempt never counted; found 2026-12-25, before its first day came out).
+ */
+export const cupPage = g => (g.copa && !g.suelto ? `cup/suelto/?${slugDe(g.id)}` : g.path);
+
+/**
  * Cómo se nombra un juego fuera del menú (el panel, por ejemplo).
  * Un id que no está en la lista se devuelve tal cual: puede ser un juego recién publicado,
  * uno que se fue, o una versión vieja de la app que todavía manda señales. En los tres casos
@@ -777,8 +818,14 @@ export const idDeSlug = s => (Object.hasOwn(SLUG_DE, s) ? s : Object.hasOwn(ID_D
  * when a game sends signals with an id that has no name.
  */
 export const LAB_NAMES = {
+  'twelve-yards': { emoji: '⚽', name: { es: 'Once pasos', en: 'Twelve Yards', pt: 'Onze metros' } },
+  'lanterns': { emoji: '🏮', name: { es: 'Faroles', en: 'Lanterns', pt: 'Lanternas' } },
+  'snake': { emoji: '🐍', name: { es: 'Culebrita', en: 'Snake', pt: 'Cobrinha' } },
+  // Doblete's id for its first hours in the lab (2026-12-18, «Dobles», C-20): its signals in the panel's history keep a name
+  'doubles': { emoji: '🔢', name: { es: 'Doblete', en: 'Double Up', pt: 'Dobradinha' } },
+  // Fotón's id until 2026-12-08, when it was Espejos (C-20): its old signals in the panel's history keep a name
+  'mirrors': { emoji: '💫', name: { es: 'Fotón', en: 'Photon', pt: 'Fóton' } },
   'cosmic-marble': { emoji: '🔮', name: { es: 'Canica Cósmica', en: 'Cosmic Marble', pt: 'Bolinha Cósmica' } },
-  'drift': { emoji: '🏁', name: { es: 'Derrape', en: 'Drift', pt: 'Derrapagem' } },
   twins: { emoji: '🔢', name: { es: 'Gemelos', en: 'Twins', pt: 'Gêmeos' } },
   'cryptic': { emoji: '🗝️', name: { es: 'Críptico', en: 'Cryptic', pt: 'Críptico' } },
   blackjack: { emoji: '♠️', name: { es: 'Blackjack', en: 'Blackjack', pt: 'Blackjack' } },

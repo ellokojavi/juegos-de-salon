@@ -28,7 +28,7 @@
     (function () {
       try {
         var f = localStorage.getItem('juegos-de-salon:offline-forced');
-        if (localStorage.getItem('juegos-de-salon:offline-flag') === '1' && f !== '0' && (f === '1' || navigator.onLine === false)) document.documentElement.classList.add('offline', 'offline-shell');
+        if (localStorage.getItem('juegos-de-salon:offline-flag') === '1' && f !== '0' && (f === '1' || navigator.onLine === false || Date.now() - (+localStorage.getItem('juegos-de-salon:offline-seen') || 0) < 120000)) document.documentElement.classList.add('offline', 'offline-shell');
       } catch (_) { /* sin almacenamiento: se pinta como siempre */ }
     })();
   </script>

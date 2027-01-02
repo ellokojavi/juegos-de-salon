@@ -21,10 +21,10 @@ Pips stays, as the inspiration.
 
 ## Cover
 
-The title with an ivory domino (6 and 3) that sways, the tagline ("Pon todas las fichas de dominó para
-que cada zona cumpla su regla."), the credit, and an easy board (cells up to 52 px) that solves itself, a domino at a time,
-then another (still with reduced motion). Then "📅 Los tableros de hoy son los mismos para todos." (without
-`?seed=`), "🎲 Empezar" and the three steps (after the button, U-39):
+The lab prototype's cover, as the canon's (C-22, D-640): an easy board (cells up to 52 px) that solves itself, a domino at a time,
+then another (still with reduced motion), first; the title with an ivory domino (6 and 3) that sways, the tagline ("Pon todas las fichas de dominó para
+que cada zona cumpla su regla.") and the credit. Then "📅 Los tableros de hoy son los mismos para todos." (without
+`?seed=`), "🎲 Empezar", the row «📖 Instrucciones · 👤 Entrar» and «Ranking de Dominorama» (the published game's table `dominorama`; the prototype sends it no score). The three steps open in the row's dialog:
 
 1. 🎲 Pon todas las fichas: cada una cubre dos casillas.
 2. 🎯 Cada zona de color cumple su regla: un número es lo que suman sus puntos; = todos iguales; ≠ todos distintos; <5 y >9, menos o más.
@@ -81,7 +81,7 @@ as an empty box.
   ¿Sacar todas?", 3 seconds), and can be undone. Each is greyed out when it has nothing to do.
 - **Score, out of 100:** each board solved 20; with the three, up to 40 for speed (40 in 4 minutes or
   less, 0 in 12, straight between); each help −10; never below 0.
-- **The result:** the stamp (¡Los tres! or Te rendiste), the score, the breakdown, the time, sharing,
+- **The result** (measured by `tools/e2e/dominorama/lab.mjs`, `checkResult`)**:** the stamp (¡Los tres! or Te rendiste), the score, the breakdown, the time, sharing,
   other boards, today's (if played with a seed), back to the lab and, after a line, the comment form.
 - **Sharing:** one mark per board ("✅✅⬜ 2 de 3") and the helps, never the boards.
 
@@ -166,3 +166,5 @@ at 18:54 Pacific on 2026-11-19 (with Memorice, splash `dominorama-memorice`); Un
 - **Splash media** for the `dominorama-memorice` campaign: `assets/splash/dominorama.mp4`,
   `dominorama-start.jpg` and `dominorama.jpg`, recorded by `marketing/splash/dominorama-clip.mjs`.
 - **Tests:** `public/cup/games/dominorama/engine.test.mjs` and `tools/e2e/dominorama/page.mjs`.
+
+- **Stage signal** (idea solo-left-at-stage): each time the board changes the game calls `ctx.etapa(n)`, 1-based; `trackStage` in `transport/stats.js` writes it as `st` in the solo live record, and the panel's 🧍 Individual «where they leave» reads it (docs/PANEL.md). With `?test` it goes to `window.__etapas` for the e2e script.

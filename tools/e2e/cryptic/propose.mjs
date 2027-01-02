@@ -15,7 +15,17 @@ const ok = (cond, msg) => { console.log((cond ? '✓ ' : '✗ ') + msg); if (!co
 const URL_ = SITE + '/labs/cryptic/?test';
 const ME = { jid: 'abcd1234', n: 'Ana' };
 
-await b.go(URL_); await b.evaluate(`localStorage.clear(); localStorage.setItem('juegos-de-salon:jugador', '${JSON.stringify(ME)}'); 1`); await b.go(URL_);
+const signIn = () => b.evaluate(`localStorage.setItem('juegos-de-salon:jugador', '${JSON.stringify(ME)}'); 1`);
+/**
+ * The day's score goes to the ranking at its result (C-22), and this phone's player is only a name in its
+ * storage, with no account behind it: the save is refused and the phone signs it out, as it does when the PIN
+ * changed elsewhere. Waits for that and puts the player back, since what is tested here is the proposal.
+ */
+const afterResult = async () => {
+  for (let i = 0; i < 40 && await b.evaluate("!!localStorage.getItem('juegos-de-salon:jugador') && !document.querySelector('#result-count p')"); i++) await sleep(250);
+  await signIn();
+};
+await b.go(URL_); await b.evaluate('localStorage.clear(); 1'); await signIn(); await b.go(URL_);
 /** Today's three clues to the end: giving up each one is the shortest way. */
 const giveUpAll = async () => {
   for (let k = 0; k < 3; k++) {
@@ -29,6 +39,7 @@ await b.evaluate("document.querySelector('#btn-play').click(); 1"); await sleep(
 await giveUpAll();
 ok(await b.active() === 'screen-result', 'the clue reaches its result');
 ok(await b.evaluate("!!document.querySelector('#result-propose #btn-propose')"), 'the result invites to propose a clue');
+await afterResult();
 
 // The form: the kind already picked, the player's name, the clue and the answer required
 await b.evaluate("document.getElementById('btn-propose').click(); 1"); await sleep(600);
@@ -51,7 +62,7 @@ await b.evaluate("document.querySelector('.labs-capa .btn--yellow').click(); 1")
 ok(await b.evaluate("!document.querySelector('.labs-capa')"), 'the form closes');
 
 // The player's own clue among today's: they get another of its level, and the result says why
-await b.go(URL_); await b.evaluate(`localStorage.removeItem('juegos-de-salon:cryptic:days'); 1`); await b.go(URL_);
+await b.go(URL_); await b.evaluate(`localStorage.removeItem('juegos-de-salon:cryptic:days'); 1`); await signIn(); await b.go(URL_);
 const theirs = await b.evaluate('window.__cryptic.today()[0]');
 await b.evaluate(`window.__cryptic.sign(${theirs}, { n: 'Ana', j: '${ME.jid}' }); 1`); await sleep(200);
 await b.evaluate("document.querySelector('#btn-play').click(); 1"); await sleep(400);
@@ -61,6 +72,7 @@ ok(played !== theirs && await b.evaluate('window.__cryptic.state().mine') === tr
 await giveUpAll();
 ok(await b.active() === 'screen-result', 'the three to the end reach the result');
 ok(/tu críptico/i.test(await b.evaluate("document.getElementById('result-mine').textContent")), 'the result says their clue came out today');
+await afterResult();
 ok(await b.evaluate(`JSON.parse(localStorage.getItem('juegos-de-salon:cryptic:days'))[window.__cryptic.state().date]?.solved === true`), 'the day counts for the streak');
 await b.shot('your-day-320');
 for (let k = 0; k < 6; k++) {

@@ -15,7 +15,8 @@ const ok = (cond, msg) => { console.log(`${cond ? '✓' : '✗'} ${msg}`); if (!
 const waitFor = async (expr, ms = 8000) => { for (let t = 0; t < ms; t += 100) { if (await ev(expr)) return true; await sleep(100); } return false; };
 const type = async q => { await ev(`{ const i = document.getElementById('buscar'); i.value = ${JSON.stringify(q)}; i.dispatchEvent(new Event('input')); } 1`); await sleep(200); };
 const visible = `window.__portada.visibles`;
-const all = `document.querySelectorAll('#games .game-card[data-id]').length`;
+// Every game on the list; the one shown only under its type (Toque y Fama: Palabra) is not in it
+const all = `[...document.querySelectorAll('#games .game-card[data-id]')].filter(c => !c.closest('[data-solo-tipo]')).length`;
 const sugs = `[...document.querySelectorAll('#buscar-lista .sug')].map(x => x.dataset.id)`;
 const key = k => ev(`document.getElementById('buscar').dispatchEvent(new KeyboardEvent('keydown', { key: '${k}', bubbles: true, cancelable: true })); 1`);
 const selected = `(document.querySelector('#buscar-lista .sel') || {}).id || ''`;

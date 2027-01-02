@@ -19,8 +19,9 @@ import { mmss } from './time-format.js';
 
 export const fmt = (s, o = {}) => String(s).replace(/\{(\w+)\}/g, (_, k) => (o[k] ?? ''));
 const textos = lang => (COMMON[lang] || COMMON.es);
-/** La carpeta de cada juego: los de la portada (`hangman`) y los sueltos de La Copa (`queens`). */
-const SLUGS = Object.fromEntries([...GAMES.filter(g => !g.torneo).map(g => [g.id, g.path.replace(/\/$/, '')]), ...SUELTOS.map(g => [g.id, g.slug])]);
+/** La carpeta de cada juego: los de la portada (`hangman`) y los sueltos de La Copa (`queens`). A manifest game La Copa
+ *  frames (`copa`: Derrape, Doblete) is left out: its day is played on the generic page (`cupPage` in games.js). */
+const SLUGS = Object.fromEntries([...GAMES.filter(g => !g.torneo && !g.copa).map(g => [g.id, g.path.replace(/\/$/, '')]), ...SUELTOS.map(g => [g.id, g.slug])]);
 /** Dónde se juega hoy, desde la raíz del sitio. */
 export const rutaHoy = id => rutaDel(id, SLUGS, SLUGS_SIN_PAGINA);
 /** The tabs of Uno al día's ranking, the same on /today/ and under the result (D-414). */
@@ -165,17 +166,32 @@ function tarjetaDosDestinos({ lang, raiz, alTocar }) {
 }
 
 /**
- * The line under the exits of a game played on its own (lab flag `solo-result-today-card`, #1597):
- * «📅 Uno al día de hoy: 👑 Reinas · Jugar», a quiet cyan link to today's game, only while it is not
- * played yet; null otherwise. `fin.js` puts it, never in La Copa or in Uno al día itself (C-19).
+ * The ticket under the exits of a game played on its own (lab flag `solo-result-today-card`, #1597; the
+ * owner's pick «A · Boleto»): Uno al día's own card in small (its pink-purple, «📅 Uno al día», the month's
+ * tab and the yellow «▶ Jugar hoy» chip), so it never reads as one more game, with one line about
+ * today's game. It draws at once with what this phone knows; `ticketPlace` (uad-place.js) then swaps
+ * the line for one about the player's place in the month. Null once today is played. `fin.js` puts it,
+ * never in La Copa or in Uno al día itself (C-19).
  */
 export function todayLine({ lang, raiz = '', e = estado() }) {
   const p = todayPending(e, lang);
   if (!p) return null;
+  const T = textos(lang).uad, juego = `${p.emoji} ${p.name}`, hoy = fechaLocal();
+  const nuevo = !Object.keys(e.dias || {}).some(f => f.startsWith(hoy.slice(0, 7)));
+  return el('a', { class: 'uad-fin', id: 'btn-uad-fin', href: raiz + rutaHoy(p.id), 'data-juego': juego },
+    el('span', { class: 'uad-fin-mes', 'aria-hidden': 'true' }, mesTemporada(lang, hoy)),
+    el('span', { class: 'uad-fin-txt' },
+      el('span', { class: 'uad-fin-n' }, el('span', { 'aria-hidden': 'true' }, '📅'), el('span', {}, T.nombre)),
+      el('span', { class: 'uad-fin-msg' }, fmt(nuevo ? T.endJoin : T.endToday, { juego }))),
+    el('span', { class: 'uad-fin-ir' }, `▶ ${T.jugar}`));
+}
+
+/** The ticket's line for a place in the month: #1, or how far the one above is. Pure, for node. */
+export function ticketMsg(lang, { juego, puesto, s = 0, delante } = {}) {
   const T = textos(lang).uad;
-  return el('a', { class: 'uad-fin', href: raiz + rutaHoy(p.id) },
-    el('span', { class: 'uad-fin-txt' }, `📅 ${fmt(T.endToday, { juego: `${p.emoji} ${p.name}` })}`),
-    el('span', { class: 'uad-fin-ir' }, `· ${T.endPlay}`));
+  if (puesto === 1) return fmt(T.endFirst, { juego });
+  if (delante && puesto > 1) return fmt(T.endBehind, { juego, p: delante.puesto || puesto - 1, n: delante.n, f: Number(Math.max(1, delante.s - s + 1)).toLocaleString(lang) });
+  return fmt(T.endToday, { juego });
 }
 
 /** The season's month and year, short and without a dot: «Oct 2026», «Out 2026». Pure, for node. */
@@ -334,8 +350,11 @@ async function conRed({ lang, fecha, dia, primera, hoyLinea, red, arriba, alToca
     const conRanking = rankingsVisibles();
     const { bloqueJugador, bloqueRanking } = conRanking ? await import('./ranking.js') : {};
     let invitar = conRanking ? tarjetaInvitar({ lang, alTocar, plegada: true }) : null;
+    // Today's points enter the month before the table is read (`espera`): read while they were being written, it showed
+    // the month without today's for some seconds, and then /today/ showed another place
+    const subida = primera ? R.subirHoy({ fecha, dia }) : null;
     // The month's points first (D-412, D-414): the same block and tabs as on /today/
-    const ranking = conRanking ? bloqueRanking({ juego: UNO_AL_DIA, titulo: T.rankingTitulo, pestanas: PESTANAS_UAD, alTocar }) : null;
+    const ranking = conRanking ? bloqueRanking({ juego: UNO_AL_DIA, titulo: T.rankingTitulo, pestanas: PESTANAS_UAD, alTocar, espera: subida }) : null;
     if (conRanking && !(await R.tengoJugador())) {
       const entrar = el('div', { class: 'uad-entrar', id: 'uad-entrar' }, bloqueJugador({ destacado: true, compacto: true, leyenda: T.guardaRacha, alTocar }));
       arriba.append(entrar);
@@ -353,12 +372,9 @@ async function conRed({ lang, fecha, dia, primera, hoyLinea, red, arriba, alToca
         });
       }).catch(() => {});
     }
-    // Today's points enter the month before the table is read again: the table read while they
-    // were being written showed the month without today's, and then /today/ showed another place
-    if (primera) { await R.subirHoy({ fecha, dia }); ranking?.recargar?.(); }
-    // Los avisos (D-230): su último día y su racha; el globo del ícono; y la oferta, la segunda vez
+    await subida;
+    // Los avisos (D-230): su último día y su racha; y la oferta, la segunda vez
     const Av = await import('./uno-al-dia-avisos.js');
-    Av.globo();
     Av.refrescar({ lang }).catch(() => {});
     const of = Av.oferta({ lang, alTocar, primera });
     if (of) red.append(of);

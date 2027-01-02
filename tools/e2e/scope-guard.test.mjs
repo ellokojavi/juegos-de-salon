@@ -3,7 +3,7 @@
 // it cannot tell what they reach. Those are found here, when they are written, instead of costing all
 // 76 jobs on every PR that touches them.
 import assert from 'node:assert/strict';
-import { siteGraph, siteFiles, scriptPages, dynamicPages, EVERY_PAGE } from './affected.mjs';
+import { siteGraph, siteFiles, scriptPages, dynamicPages, EVERY_PAGE, READ_BY } from './affected.mjs';
 import { scripts, PARTS, chosenJobs, jobs } from './ci.mjs';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -16,7 +16,8 @@ const pages = Object.keys(graph);
 // 1. Every file of the site is loaded by some page: by a tag, an import, an `import('…')` or
 //    `new URL('assets/css/x.css', ROOT)`. One that is not makes any PR touching it run all.
 const reached = new Set(Object.values(graph).flatMap(s => [...s]));
-const lost = Object.keys(siteFiles()).filter(f => !reached.has(f));
+// (READ_BY says who reads the ones no page does: Google's proof)
+const lost = Object.keys(siteFiles()).filter(f => !reached.has(f) && !READ_BY.some(r => r.test(f)));
 assert.deepEqual(lost, [], `no page loads ${lost.join(', ')}, so a change to it runs every end-to-end script.
 Load it from a page with a tag, an import, import('./path.js') or new URL('path', …), so tools/e2e/affected.mjs can follow it.`);
 

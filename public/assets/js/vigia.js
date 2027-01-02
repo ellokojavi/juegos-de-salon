@@ -116,10 +116,13 @@
     return false;
   }
 
+  // stats.js's BOT_UA (vigia.test.mjs keeps them equal): a robot's errors are not a player's (D-649)
+  var ROBOT = /bot\b|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|^whatsapp|embedly|phantomjs|puppeteer|playwright|selenium/i;
+
   var V = {
     pagina: pagina(location.pathname),
     // As stats.js's envFor: the live /labs/ pages write to `labs` (D-584), a browser marked in the panel as not counted to `owner`
-    env: (function () { var e = entorno(location.hostname, location.pathname); if (e === 'prod' && /^\/labs(\/|$)/.test(location.pathname)) return 'labs'; try { if (e === 'prod' && localStorage.getItem('juegos-de-salon:not-counted') === '1') return 'owner'; } catch (_) { /* no storage */ } return e; })(),
+    env: (function () { var e = entorno(location.hostname, location.pathname); if (e === 'prod' && (navigator.webdriver || ROBOT.test(navigator.userAgent || ''))) return 'bots'; if (e === 'prod' && /^\/labs(\/|$)/.test(location.pathname)) return 'labs'; try { if (e === 'prod' && localStorage.getItem('juegos-de-salon:not-counted') === '1') return 'owner'; } catch (_) { /* no storage */ } return e; })(),
     nav: navegador(navigator.userAgent),
     fallas: [],          // lo que se mandó en esta carga, para las pruebas (C-14)
     vistos: {},
@@ -242,7 +245,8 @@
       var sg = JSON.parse(w.localStorage.getItem('juegos-de-salon:season-guess') || 'null');
       if (sg && sg.fondo) {
         var hoy = new Date(), md = ('0' + (hoy.getMonth() + 1)).slice(-2) + '-' + ('0' + hoy.getDate()).slice(-2);
-        if (sg.from <= sg.to ? (sg.from <= md && md <= sg.to) : (md >= sg.from || md <= sg.to)) d.documentElement.style.setProperty('--fondo', sg.fondo);
+        var hm = ('0' + hoy.getHours()).slice(-2) + ':' + ('0' + hoy.getMinutes()).slice(-2);
+        if ((sg.from <= sg.to ? (sg.from <= md && md <= sg.to) : (md >= sg.from || md <= sg.to)) && !(sg.ends && md === sg.to && hm >= sg.ends)) d.documentElement.style.setProperty('--fondo', sg.fondo);
         else w.localStorage.removeItem('juegos-de-salon:season-guess');
       }
     }

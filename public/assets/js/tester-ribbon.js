@@ -8,23 +8,32 @@
  * the page with and without it, on this phone only; a launched flag has none.
  * Two views (D-592): «Testing now» shows only the rows the tester pinned (📌) and any row out of its normal
  * state (a flag turned off, offline mode forced), with the screen's control; «Experiments» lists every row,
- * each with its 📌 and its switch. Hiding a row never changes it. On every screen (tester-boot.js), hidden while playing. Texts in the three languages (C-3). lab: #seccion-tester-ribbon
+ * each with its 📌 and its switch. Hiding a row never changes it. (iii) The version (fresh-version.js; the owner,
+ * 2026-12-02): which release this page is and, asked as the tab comes up, when it is opened and as the page
+ * comes back to the screen, whether a newer one is live: then the red dot on the folded tab and one button, «🔄 Cargar la última
+ * versión» (the owner, 2026-12-08: one label that loads it, not a notice and a button), which loads it past
+ * every cache; else a ✅ after the version (the owner, 2026-12-08) and no button (the owner, 2026-12-02: «solo entonces ofrecer el botón»). Before the first answer, or when the
+ * site cannot be asked (offline), the button shows: there is no telling. Under the version, a small line with what the PR that made it
+ * changed (`<meta name="release-what">`, stamped by set-version.py from the merge commit). On every screen (tester-boot.js), hidden while playing. Texts in the three languages (C-3). lab: #seccion-tester-ribbon
  */
 import { el } from './ui.js';
 import { openTesterSheet } from './tester-badge.js';
+import { pageRelease, pageWhat, liveRelease, isStale, reloadFresh, stripFresh } from './fresh-version.js';
 
 const T = {
   es: { tab: 'Tester', info: 'Qué es ser tester', labs: 'Ir a Labs', offline: '📴 Modo sin conexión', offlineHint: 'Con los estados de la nube', flagsHint: 'Solo en este celular; la página se recarga',
     now: 'Probando ahora', all: 'Experimentos', back: 'Probando ahora', pin: 'Fijar en Probando ahora', markOff: 'Apagado', markOn: 'Encendido',
-    hint: '📌 deja el experimento en Probando ahora. Lo que no fijas sigue igual, solo se esconde.', empty: 'Nada fijado todavía. Elige en Experimentos qué estás probando.' },
+    hint: '📌 deja el experimento en Probando ahora. Lo que no fijas sigue igual, solo se esconde.', empty: 'Nada fijado todavía. Elige en Experimentos qué estás probando.',
+    version: 'Versión {r}', fresh: '🔄 Cargar la última versión', latest: 'Es la última versión' },
   en: { tab: 'Tester', info: 'What being a tester means', labs: 'Go to Labs', offline: '📴 Offline mode', offlineHint: 'With the cloud states', flagsHint: 'On this phone only; the page reloads',
     now: 'Testing now', all: 'Experiments', back: 'Testing now', pin: 'Pin to Testing now', markOff: 'Off', markOn: 'On',
-    hint: '📌 keeps the experiment in Testing now. What you do not pin stays as it is, just hidden.', empty: 'Nothing pinned yet. Pick in Experiments what you are testing.' },
+    hint: '📌 keeps the experiment in Testing now. What you do not pin stays as it is, just hidden.', empty: 'Nothing pinned yet. Pick in Experiments what you are testing.',
+    version: 'Version {r}', fresh: '🔄 Load the latest version', latest: 'This is the latest version' },
   pt: { tab: 'Tester', info: 'O que é ser tester', labs: 'Ir para o Labs', offline: '📴 Modo sem conexão', offlineHint: 'Com os estados da nuvem', flagsHint: 'Só neste celular; a página recarrega',
     now: 'Testando agora', all: 'Experimentos', back: 'Testando agora', pin: 'Fixar em Testando agora', markOff: 'Desligado', markOn: 'Ligado',
-    hint: '📌 deixa o experimento em Testando agora. O que você não fixa continua igual, só fica escondido.', empty: 'Nada fixado ainda. Escolha em Experimentos o que está testando.' },
+    hint: '📌 deixa o experimento em Testando agora. O que você não fixa continua igual, só fica escondido.', empty: 'Nada fixado ainda. Escolha em Experimentos o que está testando.',
+    version: 'Versão {r}', fresh: '🔄 Carregar a última versão', latest: 'É a última versão' },
 };
-export const RIBBON_TEXTS = T;
 
 const CSS = `
 .tr { position: fixed; right: 0; z-index: 40; display: flex; align-items: flex-start; top: max(calc(14px + var(--safe-top)), var(--tr-top, calc(70px + var(--safe-top)))); transition: top 0.35s cubic-bezier(0.22, 1, 0.36, 1); font-family: var(--font-body); color: var(--ink); }
@@ -40,7 +49,7 @@ const CSS = `
 .tr-tab-wrap { position: relative; flex: none; }
 .tr-punto { position: absolute; top: -4px; left: -4px; z-index: 1; width: 13px; height: 13px; border-radius: 999px; background: var(--red); border: 2px solid var(--bg1); box-shadow: 0 0 8px rgba(224,36,60,0.8); pointer-events: none; }
 /* Hidden while a game is played (back-guard.js marks it), unless the screen has a test control */
-html[data-en-juego] .tr:not(.con-ctx), body.jugando .tr:not(.con-ctx) { display: none; }
+html[data-en-juego] .tr:not(.con-ctx):not(.con-nota), body.jugando .tr:not(.con-ctx):not(.con-nota) { display: none; }
 .tr:not(.con-ctx) .tr-punto, .tr:not(.con-ctx) .tr-ctx { display: none; }
 .tr-tab:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
 @keyframes tr-iri { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
@@ -64,14 +73,14 @@ html[data-en-juego] .tr:not(.con-ctx), body.jugando .tr:not(.con-ctx) { display:
 .tr-pin { position: relative; flex: none; width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--glass-border); background: transparent; font-size: 1rem; line-height: 1; cursor: pointer; opacity: 0.45; filter: grayscale(1); }
 .tr-pin::before { content: ''; position: absolute; inset: -4px; }
 .tr-pin.on { opacity: 1; filter: none; background: var(--glass); border-color: var(--yellow); }
-.tr-pin:focus-visible, .tr-back:focus-visible, .tr-all:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
-.tr-all, .tr-back { background: none; border: 0; padding: 0; color: var(--cyan); font: 900 1rem var(--font-body); min-height: 44px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; text-align: left; }
+.tr-pin:focus-visible, .tr-back:focus-visible, .tr-all:focus-visible, .tr-note:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.tr-all, .tr-back, .tr-note { background: none; border: 0; padding: 0; color: var(--cyan); font: 900 1rem var(--font-body); min-height: 44px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; text-align: left; }
 .tr-hint { color: var(--muted); font-size: 0.8rem; line-height: 1.3; margin: 0; }
 /* First view: only what is pinned or changed, the way to every experiment, the screen's control */
 .tr:not(.v2) .tr-flags .toggle-row:not(.fijo):not(.cambiado), .tr:not(.v2) .tr-pin, .tr:not(.v2) .tr-back, .tr:not(.v2) .tr-hint--v2 { display: none; }
 /* Second view: every row with its 📌, wider so the pin and the switch fit beside the name */
 .tr.v2 .tr-panel { width: min(300px, calc(100vw - 60px)); }
-.tr.v2 .tr-labs, .tr.v2 .tr-all, .tr.v2 .tr-ctx, .tr.v2 .tr-flags > small, .tr.v2 .tr-hint--empty { display: none; }
+.tr.v2 .tr-labs, .tr.v2 .tr-note, .tr.v2 .tr-all, .tr.v2 .tr-ctx, .tr.v2 .tr-flags > small, .tr.v2 .tr-hint--empty { display: none; }
 .tr.v2 .tr-flags { border-top: 0; padding-top: 0; }
 .tr-flags .toggle-row--sub { margin-left: var(--s-16); }
 .tr-flags .txt small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -83,6 +92,16 @@ html[data-en-juego] .tr:not(.con-ctx), body.jugando .tr:not(.con-ctx) { display:
 .tr-fila .btn { flex: 1; }
 .tr-sim select { width: 100%; padding: 8px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.08); color: inherit; font: 700 0.9rem var(--font-body); }
 .tr-sim select option { color: #000; }
+/* The version: this page's release, the way to the live one; a newer one live lights the dot even folded */
+.tr-ver { border-top: 1px solid var(--glass-border); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.tr-ver small { color: var(--muted); font-weight: 800; font-size: 0.75rem; }
+.tr-ver [hidden] { display: none; }
+.tr-ver .tr-what { font-weight: 600; margin-top: -4px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tr-fresh { background: none; border: 0; padding: 0; color: var(--cyan); font: 900 1rem var(--font-body); min-height: 44px; cursor: pointer; text-align: left; }
+.tr-fresh:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.tr.nueva .tr-punto { display: block; }
+.tr.nueva .tr-fresh { color: var(--yellow); }
+.tr.v2 .tr-ver { display: none; }
 @media (prefers-reduced-motion: reduce) { .tr { transition: none; } }
 `;
 
@@ -131,7 +150,8 @@ export function testerRibbon({ lang = 'es', labsUrl = new URL('../../labs/', imp
       el('button', { type: 'button', class: 'tr-info', id: 'tr-info', 'aria-label': t.info, onClick: () => openTesterSheet(lang, labsUrl) }, 'i')),
     el('a', { class: 'tr-labs', id: 'tr-labs', href: labsUrl }, t.labs, el('span', { 'aria-hidden': 'true' }, '›')),
     el('div', { class: 'tr-flags', id: 'tr-flags', hidden: true }),
-    el('div', { class: 'tr-ctx', id: 'tr-ctx' }));
+    el('div', { class: 'tr-ctx', id: 'tr-ctx' }),
+    versionRow());
   ribbon = el('div', { class: 'tr', id: 'tester-ribbon' }, el('div', { class: 'tr-tab-wrap' }, tab, el('span', { class: 'tr-punto', 'aria-hidden': 'true' })), panel);
   // Folded, it opens again on the first view
   const toggle = open => { ribbon.classList.toggle('abierto', open); if (!open) showView(1); tab.setAttribute('aria-expanded', String(open)); };
@@ -145,10 +165,58 @@ export function testerRibbon({ lang = 'es', labsUrl = new URL('../../labs/', imp
   views(list);
   offlineSwitch(list);
   labSwitches(list);
+  noteRow(panel, lang);
   addEventListener('resize', placeSoon);
   addEventListener('scroll', placeSoon, { passive: true });
+  // The version: the fresh address off the bar, then is a newer one live? Now, on opening, and back on screen
+  stripFresh();
+  checkVersion();
+  tab.addEventListener('click', () => checkVersion());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
   document.fonts?.ready.then(place);
   return ribbon;
+}
+
+/**
+ * The tester note (flag `tester-note`): «📝 Nota de prueba» under Labs takes the screen and opens the
+ * note's sheet (tester-note.js). While it is on, the folded tab stays on screen while a game is played
+ * too, since that is where a note is taken. lab: #seccion-tester-note
+ */
+export async function noteRow(panel, lang = 'es', { isOn = () => import('./flags.js').then(m => m.flag('tester-note')) } = {}) {
+  if (!panel || !(await isOn().catch(() => false))) return null;
+  const { noteButton, watchErrors } = await import('./tester-note.js');
+  watchErrors();
+  const b = noteButton(lang, () => foldTesterRibbon());
+  panel.querySelector('.tr-labs')?.after(b);
+  ribbon?.classList.add('con-nota');
+  return b;
+}
+
+/** The version row: the way to the live one (or that this is it), this page's release and what made it. */
+function versionRow() {
+  const r = pageRelease(), what = pageWhat();
+  return el('div', { class: 'tr-ver', id: 'tr-ver' },
+    el('button', { type: 'button', class: 'tr-fresh', id: 'tr-fresh', onClick: e => { e.currentTarget.disabled = true; reloadFresh(); } }, t.fresh),
+    // (the latest: a ✅ after the version, the owner 2026-12-08, its words for a screen reader)
+    el('small', { id: 'tr-release' }, t.version.replace('{r}', r || 'dev'),
+      el('span', { id: 'tr-latest', class: 'tr-check', role: 'img', 'aria-label': t.latest, title: t.latest, hidden: true }, ' ✅')),
+    ...(what ? [el('small', { class: 'tr-what', id: 'tr-what', title: what }, what)] : []));
+}
+
+let lastCheck = 0;
+/** Asks the site for its live release (at most every 30 s) and lights the dot when it is newer than this page. */
+export async function checkVersion({ live = liveRelease, page = pageRelease, now = Date.now() } = {}) {
+  const p = page();
+  if (!ribbon || !p) return false;
+  if (now - lastCheck < 30000) return null;
+  lastCheck = now;
+  const r = await live(), stale = isStale(p, r);
+  ribbon.classList.toggle('nueva', stale);
+  const $ = id => ribbon.querySelector(id) || {};
+  // (the button only when there is something newer to load, or when the site could not say)
+  $('#tr-fresh').hidden = !!r && !stale;
+  $('#tr-latest').hidden = !r || stale;
+  return stale;
 }
 
 /**

@@ -231,14 +231,114 @@ export function changedNames(filename, after, patch) {
 
 /** `public/f.js#uses=a,b`, or the file as it was when it cannot be narrowed. */
 export function narrowed(filename, after, patch) {
+  if (filename === PATHS_FILE) { const keys = newPathEntries(after, patch); return keys ? `${filename}#uses=${keys.join(',')}` : filename; }
+  if (filename === HELD_FILE) { const flags = newHeldOff(after, patch); return flags ? `${filename}#uses=${flags.join(',')}` : filename; }
+  if (filename === FLAGS_FILE) { const flags = newFlagRows(after, patch); if (flags) return `${filename}#uses=${flags.join(',')}`; }
   if (!filename.startsWith('public/')) return filename;
   const names = changedNames(filename, after, patch);
   return names && names.length ? `${filename}#uses=${names.join(',')}` : filename;
 }
 
+/**
+ * The scripts' table of screens. Every new game adds its line there (new-game.mjs writes it, the lab's
+ * gate asks for it), and any change to the file used to run every script of the site: 239 jobs for
+ * Espejos, a lab game (2026-12-08).
+ */
+export const PATHS_FILE = 'tools/e2e/paths.mjs';
+
+/**
+ * The games whose entry a patch to paths.mjs adds or rewrites, or null when it does anything else. Only the
+ * plainest case is placed, so nothing is ever tested less: each line it adds or removes is a comment or one
+ * whole entry of PATHS on one line (`'mirrors': { intro: [] },`) whose key is written nowhere else in the file,
+ * and every key it removes comes back. Such an entry reaches that game's page and no other: the scripts read
+ * PATHS by game. A removed game, a shared constant, a key some later code names: the whole file.
+ * (Rewriting one ran every script too: Farolitos' new screens, 268 jobs, 2026-12-28.)
+ */
+export function newPathEntries(after, patch) {
+  if (typeof patch !== 'string' || !patch || typeof after !== 'string') return null;
+  const old = before(after, patch), { removed, added } = touched(patch);
+  if (old == null || !added.length) return null;
+  /** The keys of the entries on those lines of a version of the file, or null if a line is anything else. */
+  const keysOn = (text, touchedLines) => {
+    const own = owners(text), rows = scan(text), lines = text.split('\n'), keys = new Set();
+    if (!own || !rows) return null;
+    for (const i of touchedLines) {
+      const line = lines[i] ?? '';
+      if (BLANK.test(line)) continue;
+      const m = line.match(/^\s*(?:'([a-z0-9-]+)'|([a-z][a-z0-9]*)): \{.*\},\s*$/);
+      if (!m || !own[i] || own[i].decl !== 'PATHS' || rows[i].depth !== 1 || rows[i + 1]?.depth !== 1) return null;
+      const k = m[1] || m[2];
+      const quoted = text.split(`'${k}'`).length - 1 + text.split(`"${k}"`).length - 1 + text.split('`' + k + '`').length - 1;
+      if (quoted !== (m[1] ? 1 : 0) || new RegExp(`PATHS\\.${k}\\b`).test(text)) return null;
+      if (!m[1] && lines.filter((l, n) => rows[n].depth === 1 && new RegExp(`^\\s*${k}:`).test(l)).length !== 1) return null;
+      keys.add(k);
+    }
+    return keys;
+  };
+  const now = keysOn(after, added), was = keysOn(old, removed);
+  if (!now || !was || !now.size || [...was].some(k => !now.has(k))) return null;
+  return [...now].sort();
+}
+
+/**
+ * The flags the scripts hold at a state of their own (cdp.mjs reads it for every page). Every new lab flag
+ * adds its row there (flags-snapshot.test.mjs asks for it), and any change to the file used to run every
+ * script of the site: the first-visit welcome's flag, 2026-12-11.
+ */
+export const HELD_FILE = 'tools/e2e/flags-held.json';
+
+/**
+ * The flags a patch to flags-held.json starts holding **off**, or null when it does anything else. A flag
+ * no script knew, held off, changes what no page shows: only the script that turns it on (`browser.flags()`)
+ * sees it, and that script is new or changed in the same PR. A row held at `lab` or `all` (on for every
+ * script), a row changed or a row removed: the whole file, every script.
+ */
+export function newHeldOff(after, patch) {
+  if (typeof patch !== 'string' || !patch || typeof after !== 'string') return null;
+  let now, was;
+  try { now = JSON.parse(after); was = JSON.parse(before(after, patch)); } catch (_) { return null; }
+  const plain = o => o && typeof o === 'object' && !Array.isArray(o);
+  if (!plain(now) || !plain(was)) return null;
+  if (Object.keys(was).some(k => JSON.stringify(now[k]) !== JSON.stringify(was[k]))) return null;
+  const born = Object.keys(now).filter(k => !(k in was));
+  if (!born.length || born.some(k => !/^[a-z0-9-]+$/.test(k) || JSON.stringify(now[k]) !== '{"state":"off"}')) return null;
+  return born.sort();
+}
+
+/**
+ * The lab flags' names and descriptions. Every new flag adds its row there, and the tester tab, which every
+ * page loads, imports the file: one line of description used to run every script of the site, 264 jobs for
+ * Derrape's realistic light (#2467, 2026-12-27) and 36 of the 491 merges of the month before it.
+ */
+export const FLAGS_FILE = 'public/assets/js/flag-list.js';
+
+/**
+ * The flags a patch to flag-list.js gives their first row, or null when it does anything else: it removes no
+ * line, and each line it adds is a comment or one whole row of FLAGS (`'my-flag': '…',`) whose id has no other
+ * row. Nobody could ask for that flag before, and the tester tab shows a row only on a page that asks for its
+ * flag, which is a file of the same PR: the row itself shows only where the whole list does (affected.mjs FLAG_ROWS).
+ */
+export function newFlagRows(after, patch) {
+  if (typeof patch !== 'string' || !patch || typeof after !== 'string' || before(after, patch) == null) return null;
+  const own = owners(after), rows = scan(after);
+  if (!own || !rows) return null;
+  const { removed, added } = touched(patch);
+  if (removed.length || !added.length) return null;
+  const lines = after.split('\n'), born = new Set();
+  for (const i of added) {
+    const line = lines[i] ?? '';
+    if (BLANK.test(line)) continue;
+    const m = line.match(/^\s*'([a-z0-9-]+)': '(?:[^'\\]|\\.)*',\s*$/);
+    if (!m || own[i]?.decl !== 'FLAGS' || rows[i].depth !== 1 || rows[i + 1]?.depth !== 1) return null;
+    if (after.split(`'${m[1]}'`).length !== 2) return null;
+    born.add(m[1]);
+  }
+  return born.size ? [...born].sort() : null;
+}
+
 /** `public/f.js#uses=a,b` → { file: 'public/f.js', uses: ['a', 'b'] }; uses is null for a whole file. */
 export function parseChange(change) {
-  const m = change.match(/^(.*)#uses=([\w$,]+)$/);
+  const m = change.match(/^(.*)#uses=([\w$,-]+)$/);
   return m ? { file: m[1], uses: m[2].split(',').filter(Boolean) } : { file: change, uses: null };
 }
 

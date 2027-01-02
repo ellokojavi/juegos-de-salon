@@ -6,7 +6,22 @@ import { mkdtempSync, writeFileSync, existsSync, mkdirSync, rmSync, utimesSync }
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readWorktrees, classify, classifyBranches, readStatus, isLitter } from './clean-worktrees.mjs';
+import { readWorktrees, classify, classifyBranches, readStatus, isLitter, orphanServers } from './clean-worktrees.mjs';
+
+// Orphan local servers (pattern stale-port-server): only a juegos-de-salon worktree's server whose folder is gone
+{
+  const gone = new Set(['/p/juegos-de-salon-drift-clock', '/p/juegos-de-salon-drift-clock/public', '/p/juegos-de-salon/.claude/worktrees/x/public', '/tmp/other']);
+  const exists = p => !gone.has(p);
+  const rows = [
+    { pid: 1, command: 'Python -m http.server 8799 -d public', cwd: '/p/juegos-de-salon-drift-clock' },
+    { pid: 2, command: 'Python -m http.server 8791 -d public', cwd: '/p/juegos-de-salon-live' },
+    { pid: 3, command: 'Python -m http.server 8811 -d /p/juegos-de-salon/.claude/worktrees/x/public', cwd: '/Users/me' },
+    { pid: 4, command: 'Python -m http.server 8000', cwd: '/tmp/other' },
+    { pid: 5, command: 'node server.mjs', cwd: '/p/juegos-de-salon-drift-clock' },
+    { pid: 6, command: 'Python -m http.server 8851', cwd: null },
+  ];
+  assert.deepEqual(orphanServers(rows, exists).map(o => [o.pid, o.port]), [[1, '8799'], [3, '8811']]);
+}
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'clean-worktrees.mjs');
 
@@ -122,7 +137,7 @@ try {
   g(root, 'branch', 'sola', 'en-curso');
   g(root, 'branch', 'pr-sin-copia', 'en-curso');
 
-  const env = { ...process.env, CLEAN_OPEN_PRS: 'con-pr,en-curso,sucia,pr-sin-copia' };
+  const env = { ...process.env, CLEAN_OPEN_PRS: 'con-pr,en-curso,sucia,pr-sin-copia', CLEAN_SERVERS: 'off' };
   const shown = execFileSync('node', [SCRIPT, '--show'], { cwd: root, encoding: 'utf8', env });
   assert.match(shown, /juegos-fusionada \(fusionada\)/);
   assert.ok(existsSync(mergedWt), '--show removes nothing');

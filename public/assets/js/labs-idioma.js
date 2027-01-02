@@ -73,8 +73,5 @@ function contexto(idioma) {
   };
 }
 
-/** El formulario de comentarios, para un botón propio (la portada del laboratorio lo tiene). */
-export const abrirFeedback = () => { if (TEXTOS[LABS_IDIOMA]) abrir(TEXTOS[LABS_IDIOMA], LABS_IDIOMA); };
-
 function abrir(T, idioma) { abrirComentario({ T, contexto: contexto(idioma) }); }
 

@@ -5,6 +5,7 @@
 // The conformance checks run it in every language (tools/e2e/conformance.mjs).
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
+import { checkResult } from '../anatomy.mjs';
 
 const SITE = process.env.SITE || 'http://localhost:8765';
 const OUT = output();
@@ -94,6 +95,9 @@ for (const width of [390, 320]) {
   for (const [x, y] of way.slice(0, -1)) await b.evaluate(`window.__twins.merge(${x}, ${y}); 1`);
   ok(/Queda 1|Quedan 2/.test(await b.evaluate("document.getElementById('left').textContent")), `${width}: the count of numbers left goes down`);
   await dragCell(...way.at(-1));
+  ok(await b.evaluate("!!document.querySelector('#board .tile--final')"), `${width}: the last number takes a bow on the board`);
+  ok(await b.evaluate("document.getElementById('progress').style.getPropertyValue('--p')") === '100%', `${width}: the progress bar is full`);
+  await sleep(1400);
   ok(await b.active() === 'screen-result', `${width}: one number left: the result`);
   const end = await st();
   ok(end.done && end.cells.filter(Boolean).length === 1, `${width}: one number on the board`);
@@ -107,12 +111,21 @@ for (const width of [390, 320]) {
   ok(await b.evaluate("!!document.querySelector('#fin-salidas a[href$=\"labs/\"]')"), `${width}: the result goes back to the lab (C-19)`);
   ok(await b.evaluate("!!document.getElementById('btn-share')"), `${width}: a share button`);
   await b.shot('result' + tag);
+  // The result's anatomy (C-22): its blocks in the canon's order, on the page as it renders
+  failures += await checkResult(b, 'twins');
 
   // Today is done: the cover says so, and the day opens on its result
   await b.go(SITE + '/labs/twins/');
   ok(/de 100/.test(await b.evaluate("document.getElementById('today-note').textContent")), `${width}: the cover shows today's score`);
   await b.evaluate("document.getElementById('btn-play').click(); 1"); await sleep(300);
   ok(await b.active() === 'screen-result', `${width}: and today opens on its result`);
+  // No waiting for tomorrow: another board, as many times as wanted
+  ok(await b.evaluate("!!document.getElementById('btn-another-result') && !!document.getElementById('btn-another')"), `${width}: the result and the cover offer another board`);
+  await b.evaluate("document.getElementById('btn-another-result').click(); 1"); await sleep(600);
+  const seedNow = await b.evaluate("new URLSearchParams(location.search).get('seed')");
+  ok(/^[a-z0-9]+$/.test(seedNow || ''), `${width}: another board opens a fresh seed (${seedNow})`);
+  await b.evaluate("document.getElementById('btn-play').click(); 1"); await sleep(300);
+  ok(await b.active() === 'screen-play' && (await st()).seed === seedNow, `${width}: and plays it the same day`);
 }
 
 // ?seed=: another board, the same for whoever opens the link, outside the day

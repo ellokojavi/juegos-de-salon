@@ -16,6 +16,9 @@ import PUENTES from './games/bridges/texts.js';
 import STICK from './games/stick/texts.js';
 import STACK from './games/stack/texts.js';
 import ALETAZO from './games/flap/texts.js';
+import DERRAPE from './games/drift/texts.js';
+import DOBLETE from './games/double-up/texts.js';
+import HUE from './games/hue/texts.js';
 import SUDOKU from './games/sudoku/texts.js';
 import MEMORY from './games/memory/texts.js';
 import DOMINORAMA from './games/dominorama/texts.js';
@@ -52,6 +55,9 @@ const BASE = {
   dominorama: { emoji: '🎲' },
   microgames: { emoji: '⚡' },
   croc: { emoji: '🐸' },
+  drift: { emoji: '🛞' },
+  'double-up': { emoji: '🔢' },
+  hue: { emoji: '🎨' },
   final: { emoji: '🏁' },
   // A weekend cup's day of three (D-439)
   trio: { emoji: '🎯' },
@@ -497,8 +503,6 @@ const ES = {
   talkEmpty: 'Escribe algo primero.',
   talkHint: '💬 ¡Ahora puedes comentar la ronda del día! Deja tu comentario en la fila de cualquier jugador.',
   talkHintClose: 'Cerrar',
-  talkHintTester: 'Globo de comentarios',
-  talkHintAgain: 'Mostrar de nuevo',
   lost: 'No lo jugaste',
   whoPlayed: 'Ya jugaron: {names}',
   nobodyPlayed: 'Nadie lo ha jugado todavía.',
@@ -554,7 +558,6 @@ const ES = {
   shareInvite: '📤 Invitar al grupo',
   adminTab: '⚙️ Administrar',
   you: 'tú',
-  leave: 'Salir de esta copa en este celular',
   leaveTile: '🚪 Salir de esta copa',
   leaveConfirm: '¿Salir de la copa en este celular? Para volver vas a necesitar tu PIN.',
 
@@ -577,6 +580,17 @@ const ES = {
   bdTotal: 'Total: {s} puntos.',
   bdTotalOne: 'Total: 1 punto.',
   bdTime: 'Tu tiempo fue {t}. Con los mismos puntos, gana quien tardó menos.',
+  openAdmin: 'Es una copa abierta: revisa los nombres cada día y, si alguno ofende, saca a ese jugador desde esta pantalla.',
+  openFull: '🏆 Crear mi copa',
+  openPrize: '🥂 Quien gane se lleva un logro único.',
+  openNote: 'Entra quien quiera. Todos verán el nombre que pongas.',
+  openPlaces: 'Es una copa abierta: el 1º del día gana 50 puntos, el 2º 45, el 3º 41, el 4º 38, el 5º 36 y desde ahí uno menos por lugar, hasta 1.',
+  openPlayed: 'Ya jugaron: {n} de {de}.',
+  openTitle: 'Únete a la copa',
+  openNamePh: 'El que verán todos',
+  openInvite: '📤 Invitar a la copa',
+  openJoined: '👥 Jugadores inscritos: {n}.',
+  openDay: '⏳ ¡Día {d} en curso! Ya jugaron: {n} de {de}.',
   bdPlaces: 'En la copa, el 1º del día gana 10 puntos, el 2º 8, el 3º 6, el 4º 5 y así hasta 1.',
   bdWild: 'Usaste el comodín, así que tus puntos de este día valen el doble.',
   bdWildAuto: 'No usaste el comodín, así que se aplicó automáticamente a este día, el último que jugaste antes de la final: tus puntos valen el doble.',
@@ -657,9 +671,8 @@ const ES = {
   medalComeback: '🚀 La remontada',
   medalLast: '📉 Al descenso',
   shareSummary: '📤 Compartir el resumen',
-  // «Otra copa con este grupo» (#1165): the button the admin sees under the podium, and the note on the create screen it fills
-  againBtn: '🏆 Otra copa con este grupo',
-  againNote: 'Viene armada como «{copa}»: el mismo nombre, idioma y público, dura lo mismo y trae juegos nuevos. Revisa que esté todo bien, cambia lo que quieras y toca Crear la copa.',
+  // The group's next cup (#1165, D-654): the note on the create screen its button fills (the button's text is in next-cup.js)
+  againNote: 'Viene armada como «{copa}»: el mismo nombre, idioma y público, dura lo mismo y trae juegos nuevos. Revisa que esté todo bien, cambia lo que quieras y toca Crear la copa. Tu grupo la encontrará bajo el podio y al entrar al sitio.',
 
   // Admin
   adminTitle: 'Administrar la copa',
@@ -1447,8 +1460,6 @@ const EN = {
   talkEmpty: 'Write something first.',
   talkHint: '💬 Now you can comment on today\'s round! Leave your comment on any player\'s row.',
   talkHintClose: 'Close',
-  talkHintTester: 'Comments balloon',
-  talkHintAgain: 'Show it again',
   lost: 'You didn\'t play it',
   whoPlayed: 'Already played: {names}',
   nobodyPlayed: 'Nobody has played it yet.',
@@ -1503,7 +1514,6 @@ const EN = {
   shareInvite: '📤 Invite the group',
   adminTab: '⚙️ Manage',
   you: 'you',
-  leave: 'Leave this cup on this phone',
   leaveTile: '🚪 Leave this cup',
   leaveConfirm: 'Leave the cup on this phone? To come back you\'ll need your PIN.',
 
@@ -1526,6 +1536,17 @@ const EN = {
   bdTotal: 'Total: {s} points.',
   bdTotalOne: 'Total: 1 point.',
   bdTime: 'Your time was {t}. With the same points, the faster player wins.',
+  openAdmin: 'This is an open cup: check the names every day and, if one offends, remove that player from this screen.',
+  openFull: '🏆 Create my cup',
+  openPrize: '🥂 The winner gets a unique achievement.',
+  openNote: 'Anyone can join. Everyone will see the name you write.',
+  openPlaces: 'This is an open cup: the day\'s 1st place gets 50 points, 2nd 45, 3rd 41, 4th 38, 5th 36 and from there one less per place, down to 1.',
+  openPlayed: 'Played so far: {n} of {de}.',
+  openTitle: 'Join the cup',
+  openNamePh: 'The one everyone sees',
+  openInvite: '📤 Invite people',
+  openJoined: '👥 Players signed up: {n}.',
+  openDay: '⏳ Day {d} in progress! Played so far: {n} of {de}.',
   bdPlaces: 'In the cup, the day\'s 1st place gets 10 points, 2nd 8, 3rd 6, 4th 5 and so on down to 1.',
   bdWild: 'You used the wildcard, so your points for this day are worth double.',
   bdWildAuto: 'You didn\'t use the wildcard, so it was applied automatically to this day, the last one you played before the final: your points are worth double.',
@@ -1605,8 +1626,7 @@ const EN = {
   medalComeback: '🚀 The comeback',
   medalLast: '📉 Relegated',
   shareSummary: '📤 Share the summary',
-  againBtn: '🏆 Another cup with this group',
-  againNote: 'It comes set up like “{copa}”: the same name, language and audience, the same length, and new games. Check that everything is right, change what you want and tap Create the cup.',
+  againNote: 'It comes set up like “{copa}”: the same name, language and audience, the same length, and new games. Check that everything is right, change what you want and tap Create the cup. Your group will find it under the podium and when they open the site.',
 
   // Admin
   adminTitle: 'Manage the cup',
@@ -2384,8 +2404,6 @@ const PT = {
   talkEmpty: 'Escreva algo primeiro.',
   talkHint: '💬 Agora você pode comentar a rodada do dia! Deixe seu comentário na linha de qualquer jogador.',
   talkHintClose: 'Fechar',
-  talkHintTester: 'Balão de comentários',
-  talkHintAgain: 'Mostrar de novo',
   lost: 'Você não jogou',
   whoPlayed: 'Já jogaram: {names}',
   nobodyPlayed: 'Ninguém jogou ainda.',
@@ -2440,7 +2458,6 @@ const PT = {
   shareInvite: '📤 Convidar a galera',
   adminTab: '⚙️ Administrar',
   you: 'você',
-  leave: 'Sair desta copa neste celular',
   leaveTile: '🚪 Sair desta copa',
   leaveConfirm: 'Sair da copa neste celular? Para voltar você vai precisar do seu PIN.',
 
@@ -2463,6 +2480,17 @@ const PT = {
   bdTotal: 'Total: {s} pontos.',
   bdTotalOne: 'Total: 1 ponto.',
   bdTime: 'Seu tempo foi {t}. Com os mesmos pontos, ganha quem levou menos tempo.',
+  openAdmin: 'É uma copa aberta: confira os nomes todo dia e, se algum ofender, tire esse jogador nesta tela.',
+  openFull: '🏆 Criar minha copa',
+  openPrize: '🥂 O campeão leva uma conquista única.',
+  openNote: 'Entra quem quiser. Todos vão ver o nome que você escrever.',
+  openPlaces: 'É uma copa aberta: o 1º do dia ganha 50 pontos, o 2º 45, o 3º 41, o 4º 38, o 5º 36 e daí um a menos por lugar, até 1.',
+  openPlayed: 'Já jogaram: {n} de {de}.',
+  openTitle: 'Entre na copa',
+  openNamePh: 'O que todos vão ver',
+  openInvite: '📤 Convidar para a copa',
+  openJoined: '👥 Jogadores inscritos: {n}.',
+  openDay: '⏳ Dia {d} rolando! Já jogaram: {n} de {de}.',
   bdPlaces: 'Na copa, o 1º do dia ganha 10 pontos, o 2º 8, o 3º 6, o 4º 5 e assim até 1.',
   bdWild: 'Você usou o coringa, então seus pontos deste dia valem o dobro.',
   bdWildAuto: 'Você não usou o coringa, então ele foi aplicado automaticamente a este dia, o último que você jogou antes da final: seus pontos valem o dobro.',
@@ -2542,8 +2570,7 @@ const PT = {
   medalComeback: '🚀 A virada',
   medalLast: '📉 Rebaixado',
   shareSummary: '📤 Compartilhar o resumo',
-  againBtn: '🏆 Outra copa com este grupo',
-  againNote: 'Vem montada como «{copa}»: o mesmo nome, idioma e público, a mesma duração e jogos novos. Confira se está tudo certo, mude o que quiser e toque em Criar a copa.',
+  againNote: 'Vem montada como «{copa}»: o mesmo nome, idioma e público, a mesma duração e jogos novos. Confira se está tudo certo, mude o que quiser e toque em Criar a copa. Seu grupo vai encontrá-la embaixo do pódio e ao entrar no site.',
 
   // Admin
   adminTitle: 'Administrar a copa',
@@ -2901,7 +2928,7 @@ for (const [lang, L] of Object.entries(LOCALES)) {
   }
 }
 // Each game's own texts (D-331): its entry in `juegos` and the keys its screen reads
-for (const [id, textos] of Object.entries({ rutas: RUTAS, loteo: LOTEO, pintaminas: PINTAMINAS, agentes: AGENTES, puentes: PUENTES, stick: STICK, stack: STACK, aletazo: ALETAZO, sudoku: SUDOKU, memory: MEMORY, dominorama: DOMINORAMA, microgames: AL_TOQUE, croc: CROC })) {
+for (const [id, textos] of Object.entries({ rutas: RUTAS, loteo: LOTEO, pintaminas: PINTAMINAS, agentes: AGENTES, puentes: PUENTES, stick: STICK, stack: STACK, aletazo: ALETAZO, sudoku: SUDOKU, memory: MEMORY, dominorama: DOMINORAMA, microgames: AL_TOQUE, croc: CROC, drift: DERRAPE, 'double-up': DOBLETE, hue: HUE })) {
   for (const [lang, L] of Object.entries(LOCALES)) {
     const t = textos[lang] || textos.es;
     L.juegos[id] = t.juego;

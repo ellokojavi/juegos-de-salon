@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#150726">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Matiz: mezcla colores 🎨 · Juegos de Salón</title>
+  <!-- No language flash (D-194): the page waits for the chosen language's texts, 1.5 s at most -->
+  <script>
+    (function () {
+      try {
+        var u = (new URLSearchParams(location.search).get('lang') || '').toLowerCase();
+        var l = u || localStorage.getItem('juegos-de-salon:lang') || 'es';
+        if (l === 'es') return;
+        var h = document.documentElement, listo = function () { h.classList.remove('i18n-pendiente'); };
+        h.classList.add('i18n-pendiente');
+        document.addEventListener('DOMContentLoaded', listo);
+        setTimeout(listo, 1500);
+      } catch (_) { /* no storage: it paints as always */ }
+    })();
+    // Offline mode (D-538): a phone already offline paints its first frame in the offline palette,
+    // with no flash of the normal one (offline-ui.js takes over once the page has loaded)
+    (function () {
+      try {
+        var f = localStorage.getItem('juegos-de-salon:offline-forced');
+        if (localStorage.getItem('juegos-de-salon:offline-flag') === '1' && f !== '0' && (f === '1' || navigator.onLine === false || Date.now() - (+localStorage.getItem('juegos-de-salon:offline-seen') || 0) < 120000)) document.documentElement.classList.add('offline', 'offline-shell');
+      } catch (_) { /* no storage: it paints as always */ }
+    })();
+  </script>
+  <!-- generated: og · rewritten by node tools/release/og.mjs cards -->
+  <meta name="description" content="Mezcla pintura de verdad hasta calcar el color. Un jugador, 3–5 min. Gratis, sin instalar y sin cuenta.">
+  <link rel="canonical" href="https://juegosdesalon.cl/hue/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Juegos de Salón">
+  <meta property="og:url" content="https://juegosdesalon.cl/hue/">
+  <meta property="og:title" content="Matiz 🎨 · Juegos de Salón">
+  <meta property="og:description" content="Mezcla pintura de verdad hasta calcar el color. Un jugador, 3–5 min. Gratis, sin instalar y sin cuenta.">
+  <meta property="og:image" content="https://juegosdesalon.cl/assets/og/hue.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Matiz: Mezcla pintura de verdad hasta calcar el color.">
+  <meta property="og:locale" content="es_CL">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:locale:alternate" content="pt_BR">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Matiz 🎨 · Juegos de Salón">
+  <meta name="twitter:description" content="Mezcla pintura de verdad hasta calcar el color. Un jugador, 3–5 min. Gratis, sin instalar y sin cuenta.">
+  <meta name="twitter:image" content="https://juegosdesalon.cl/assets/og/hue.jpg">
+  <meta name="twitter:image:alt" content="Matiz: Mezcla pintura de verdad hasta calcar el color.">
+  <!-- /generated -->
+  <link rel="manifest" href="../manifest.webmanifest">
+  <script>
+    // The chosen language's manifest, before the browser reads it (D-222)
+    (function () {
+      try {
+        var l = (new URLSearchParams(location.search).get('lang') || localStorage.getItem('juegos-de-salon:lang') || '').toLowerCase();
+        var m = document.querySelector('link[rel="manifest"]');
+        if (m && /^(en|pt)$/.test(l)) m.href = m.href.replace(/manifest\.webmanifest$/, 'manifest.' + l + '.webmanifest');
+      } catch (_) { /* the Spanish one stays */ }
+    })();
+  </script>
+  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+  <script src="../assets/js/vigia.js"></script>
+  <link rel="preload" href="../assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/bangers-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/css/base.css">
+  <link rel="stylesheet" href="../assets/css/ranking.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Juegos de Salón">
+  <script type="module">import '../assets/js/instalable.js';</script>
+</head>
+<body>
+  <main class="app" id="app">
+    <div class="topbar">
+      <a class="back" href="../" id="btn-menu" data-i18n="menu">‹ Menú</a>
+      <div class="tools"><span class="chip" data-i18n="gameChip">🎨 Matiz</span><span id="sound-slot"></span></div>
+    </div>
+
+    <!-- ============ INTRO ============ -->
+    <section class="screen stack active" id="screen-intro">
+      <div class="intro-hero">
+        <!-- The stage (C-22): a palette of the game's own paint that keeps marbling; silent, never tapped, still under
+             reduced motion. The icon goes beside the title under it -->
+        <div class="demo hu-demo" aria-hidden="true"><canvas id="demo"></canvas></div>
+        <div class="hu-title-row"><span class="hu-title-icon" aria-hidden="true">🎨</span><h1 class="display display--xl rainbow" data-i18n="title">Matiz</h1></div>
+        <p class="lead" data-i18n="lead"></p>
+        <!-- The credit (C-22): the game it is inspired by, with its link, under the tagline -->
+        <p class="muted hu-credit" id="credit"></p>
+        <div id="lang-slot"></div>
+      </div>
+      <div class="stack">
+        <div id="resume-slot"></div>
+        <div class="modes" id="modes"></div>
+        <!-- The cover's anatomy (C-22): after the modes, the steps folded (U-18) and the ranking with its sign-in;
+             coverWithDialogs turns both into the row «📖 Instrucciones · 👤 Entrar» -->
+        <details class="panel">
+          <summary data-i18n="howTitle"></summary>
+          <ol class="how" id="how"></ol>
+        </details>
+        <div class="stack" id="rk-slot"></div>
+      </div>
+    </section>
+
+    <!-- ============ PLAY ============ -->
+    <section class="screen" id="screen-play">
+      <!-- The target over your mix, its name, which colour it is, and the streak -->
+      <!-- The colour's name and what it asks for, then the target over your mix; the chip says what the streak counts -->
+      <div class="panel hu-target">
+        <div class="hu-meta">
+          <div class="hu-grow"><div class="hu-tname" id="t-name"></div><div class="hu-tsub" id="t-sub"></div></div>
+          <button type="button" class="chip hu-streak" id="streak" aria-expanded="false" aria-controls="streak-what"><span aria-hidden="true">🔥</span><span class="hu-chip-t"></span><span class="hu-q" aria-hidden="true">?</span></button>
+        </div>
+        <p class="hu-what" id="streak-what" hidden></p>
+        <div class="hu-swatches">
+          <div class="hu-sw" id="sw-target"><span data-i18n="target"></span></div>
+          <div class="hu-sw hu-sw--yours" id="sw-yours"><span data-i18n="yours"></span></div>
+        </div>
+      </div>
+      <div class="hu-stage" data-tablero="hue"><canvas id="board" role="img"></canvas><div class="hu-toast" id="toast" aria-live="polite"></div></div>
+      <div class="hu-controls" id="controls">
+        <div class="hu-paints" id="paints"></div>
+        <div class="hu-actions">
+          <button type="button" class="btn btn--ghost hu-round" id="btn-bin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
+          <button type="button" class="btn" id="btn-mix" data-i18n="mix" disabled>Mezclar</button>
+        </div>
+      </div>
+      <!-- A colour of the daily: its score, compass and hint, over the bowl -->
+      <div class="hu-sheet" id="sheet" inert aria-live="polite"></div>
+    </section>
+
+    <!-- ============ RESULT (C-19, C-22) ============ -->
+    <section class="screen stack" id="screen-result"></section>
+  </main>
+
+  <!-- The mixed colour flying to its swatch, and the paint thrown by a good mix -->
+  <div class="hu-fly" id="fly" hidden></div>
+  <canvas class="hu-fx" id="fx" aria-hidden="true"></canvas>
+
+  <script type="module">import './game.js';</script>
+  <!-- The cover ends with the site footer (C-17, site-footer.test.mjs) -->
+  <script type="module">import('../assets/js/site-footer.js').then(m => m.mountFooter(document.getElementById('screen-intro'), { screen: 'hue-cover' }));</script>
+</body>
+</html>

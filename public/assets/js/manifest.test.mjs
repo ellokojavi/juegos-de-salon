@@ -43,7 +43,7 @@ const pozo = [0, 1, ...ALL.filter(x => x.copa).map(x => x.copa.pozo)].sort((a, b
 assert.deepEqual(pozo, pozo.map((_, i) => i), 'copa.pozo: each place in the pool once, none skipped');
 assert.deepEqual(POZO.slice(2).sort(), ALL.filter(x => x.copa).map(x => x.id).sort(), 'POZO is the manifest\'s copa games');
 const idx = readFileSync(new URL('../../cup/games/index.js', import.meta.url), 'utf8');
-for (const id of POZO) assert.ok(new RegExp(`^  ${id}: \\(\\) =>`, 'm').test(idx), `${id}: cup/games/index.js has its CODE loader`);
+for (const id of POZO) assert.ok(new RegExp(`^  '?${id}'?: \\(\\) =>`, 'm').test(idx), `${id}: cup/games/index.js has its CODE loader`);
 
 // e2e paths (phase 5): every game outside La Bodega has its screens in tools/e2e/paths.mjs, under its id
 // (the snippets stay there: they are code, not data); with that it also enters the language tests
@@ -55,7 +55,7 @@ const known = new Set([...ids, 'linea', 'numero']);
 const splash = readFileSync(new URL('./splash.js', import.meta.url), 'utf8');
 for (const [, id] of splash.matchAll(/\bgame: '([\w-]+)'/g)) assert.ok(known.has(id), `splash.js: campaign game '${id}' is a game in games.js`);
 const demo = readFileSync(new URL('../../cup/demo.js', import.meta.url), 'utf8');
-const puntaje = new Set([...demo.slice(demo.indexOf('const PUNTAJE')).matchAll(/^  (\w+): k =>/gm)].map(x => x[1]));
+const puntaje = new Set([...demo.slice(demo.indexOf('const PUNTAJE')).matchAll(/^  '?([\w-]+)'?: k =>/gm)].map(x => x[1]));
 for (const id of POZO) assert.ok(puntaje.has(id), `cup/demo.js: '${id}' has its demo scores (PUNTAJE)`);
 const labs = readFileSync(new URL('../../labs/index.html', import.meta.url), 'utf8');
 for (const g of ALL.filter(x => x.path?.startsWith('labs/'))) assert.ok(labs.includes(`href="${g.path.slice('labs/'.length)}"`), `${g.id}: /labs/ has its button (href="${g.path.slice('labs/'.length)}")`);

@@ -13,9 +13,13 @@
 //             the general inbox, or its own comment in options when it passes inbox: false (C-17)
 //   spec      its docs/games/<folder>.md, with its exceptions to the canons (C-13)
 //   e2e       tools/e2e/<folder>/ with a script that plays it and its languages.mjs (C-12, D-199)
+//   result-anatomy  that script measures the result it reaches with checkResult (tools/e2e/anatomy.mjs): the
+//             result's blocks in the canon's order, on the page as it renders (C-22, D-639). The cover's anatomy
+//             is measured for every game by tools/e2e/landing-fold.mjs, with its debt in docs/anatomy-debt.json
 // The rest of the canons (conformance's files, languages, memory, sharing; design-lint; the footer's
 // links; the watchdog; double tap) have their own tests; the whole map is in docs/ADD-GAME.md.
-// A canonException in its game.json whose reason names the subject excuses one, as in conformance.
+// A canonException in its game.json whose reason names the subject excuses one, as in conformance; nothing
+// excuses `result-anatomy` (C-22: the result is measured, always).
 // The lab games that came before this rule are debt in docs/labs-canon-debt.json, a ratchet: an entry
 // lists exactly what its game still lacks, it only shrinks, and no new game may join it.
 import assert from 'node:assert/strict';
@@ -23,7 +27,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PATHS } from '../../tools/e2e/paths.mjs';
-import { labCanonGaps } from '../../tools/generators/lab-canons.mjs';
+import { labCanonGaps, parkedLabGames } from '../../tools/generators/lab-canons.mjs';
 
 const LABS = fileURLToPath(new URL('.', import.meta.url));
 const DOCS = fileURLToPath(new URL('../../docs/games/', import.meta.url));
@@ -32,6 +36,9 @@ const DEBT_FILE = new URL('../../docs/labs-canon-debt.json', import.meta.url);
 // The games in the lab when the rule came in (2026-11-17): only these may carry debt
 const FROZEN = ['artifacts', 'blackjack', 'chameleon', 'code', 'dominorama', 'exploding-numbers', 'flap', 'fourth-king',
   'julep', 'memory', 'stack', 'sudoku', 'transfer', 'wobbles', 'wobbles-3d'];
+// The games that may owe `result-anatomy` (C-22) and, if not in FROZEN, nothing else: none. The nine in the lab
+// when the result's anatomy came in (2026-12-08) all measure theirs since 2026-12-09, and no game may owe it again
+const FROZEN_ANATOMY = [];
 
 const read = (...p) => existsSync(join(LABS, ...p)) ? readFileSync(join(LABS, ...p), 'utf8') : '';
 // La Bodega is parked work, kept so it is not thrown away; it needs no maintenance (the owner,
@@ -39,11 +46,7 @@ const read = (...p) => existsSync(join(LABS, ...p)) ? readFileSync(join(LABS, ..
 const labsHtml = readFileSync(join(LABS, 'index.html'), 'utf8');
 // The whole of La Bodega: its games and, under its launched improvements, the lab prototypes of games
 // already published (Aletazo, Babel, Sudoku). A game also linked from an active group is not parked.
-const section = (from, to) => { const a = labsHtml.indexOf(from); return a < 0 ? '' : labsHtml.slice(a, to ? labsHtml.indexOf(to, a) : undefined); };
-const bodegaHtml = section('<section class="grupo" id="bodega">', '</main>');
-const activeHtml = labsHtml.replace(bodegaHtml, '');
-const hrefs = html => [...html.matchAll(/href="([a-z0-9-]+)\/"/g)].map(x => x[1]);
-export const PARKED = [...new Set(hrefs(bodegaHtml))].filter(g => !hrefs(activeHtml).includes(g));
+export const PARKED = parkedLabGames(labsHtml);
 const games = readdirSync(LABS, { withFileTypes: true })
   .filter(d => d.isDirectory() && existsSync(join(LABS, d.name, 'index.html')) && existsSync(join(LABS, d.name, 'game.js')))
   .map(d => d.name).filter(g => !PARKED.includes(g)).sort();
@@ -61,6 +64,7 @@ export function missing(folder) {
     inPaths: [`labs/${folder}`, folder, m?.id].some(k => k && PATHS[k]?.intro),
     hasSpec: existsSync(join(DOCS, `${folder}.md`)),
     e2e: existsSync(join(E2E, folder)) ? readdirSync(join(E2E, folder)) : [],
+    scripts: !existsSync(join(E2E, folder)) ? '' : readdirSync(join(E2E, folder)).filter(f => f.endsWith('.mjs')).map(f => readFileSync(join(E2E, folder, f), 'utf8')).join('\n'),
   });
 }
 
@@ -76,12 +80,16 @@ for (const g of games) {
 }
 assert.equal(bad, 0, `${bad} lab game(s) lack their canons`);
 for (const [g, d] of Object.entries(debt)) {
-  assert.ok(FROZEN.includes(g), `docs/labs-canon-debt.json: ${g} is new debt; a new lab game comes in with its canons (D-579)`);
+  assert.ok(FROZEN.includes(g) || (FROZEN_ANATOMY.includes(g) && d.missing.join() === 'result-anatomy'), `docs/labs-canon-debt.json: ${g} is new debt; a new lab game comes in with its canons (D-579)`);
   assert.ok(games.includes(g), `docs/labs-canon-debt.json: labs/${g} is not a lab game any more, remove it (stale)`);
   assert.ok(Array.isArray(d.missing) && d.missing.length, `docs/labs-canon-debt.json: ${g} owes nothing, remove it`);
 }
 
+// No exception excuses the result's measure (C-22): a game.json that names it still owes `result-anatomy`
+assert.ok(labCanonGaps({ manifest: { canonExceptions: [{ canon: 'C-22', why: 'result: this game keeps its own result' }] } }).includes('result-anatomy'),
+  'a canonExceptions entry excused result-anatomy: the result is measured, always (C-22)');
+
 // The check catches what it claims to: a folder with nothing has no manifest, cover, exits or rankings
-assert.deepEqual(missing('no-such-game'), ['manifest', 'cover-measured', 'exits', 'rankings', 'dialogs', 'signals', 'footer', 'spec', 'e2e']);
+assert.deepEqual(missing('no-such-game'), ['manifest', 'cover-measured', 'exits', 'rankings', 'dialogs', 'signals', 'footer', 'spec', 'e2e', 'result-anatomy']);
 
 console.log(`lab canons: ${games.length} lab game(s), ${Object.keys(debt).length} with debt, ${PARKED.length} parked in La Bodega`);

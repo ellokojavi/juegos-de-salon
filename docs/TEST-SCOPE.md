@@ -94,6 +94,28 @@ common name over-tests and never under-tests. It keeps the whole file for an imp
 code, a change to a texts object's shape, a name no other file writes (reached as `M[name]`), a scan
 that does not balance or a patch that does not fit.
 
+**A new game's line in `tools/e2e/paths.mjs`** is narrowed the same way (`newPathEntries()`): every new
+game adds its entry there (the generator writes it, the lab's gate asks for it), and any change to that
+file used to run every script, 239 jobs for Espejos, a lab game (2026-12-08). When each line the patch adds
+or removes is a comment or one whole entry on one line whose key the file names
+nowhere else, the file travels as `tools/e2e/paths.mjs#uses=<game>` and reaches that game's page only
+(its scripts, and `landing-fold.mjs` for its cover). An entry rewritten is placed the same (Farolitos,
+2026-12-28). An entry renamed or removed, a shared constant, an entry over several lines or a key some later code
+names keeps the whole file: every script, as before.
+
+**A new flag held off in `tools/e2e/flags-held.json`** is narrowed too (`newHeldOff()`): every new lab flag
+adds its row there, and a flag no script knew, held off, changes what no page shows. When the patch only adds
+rows that say exactly `{ "state": "off" }`, the file travels as `tools/e2e/flags-held.json#uses=<flag>` and
+reaches no page: the script that turns the flag on is new or changed in the same PR and runs by itself. A row
+held at `lab` or `all`, a row changed or removed: every script, as before.
+
+**A new flag's row in `public/assets/js/flag-list.js`** is narrowed too (`newFlagRows()`): every new lab flag
+adds its row there, and since the tester tab, which every page loads, imports the list, one line of description
+ran every script (264 jobs for #2467, 2026-12-27; 39 with this rule). When the patch only adds whole rows of `FLAGS`
+with new ids, the file travels as `flag-list.js#uses=<flag>` and reaches `/labs/`, the panel and
+`home/tester-tab.mjs` (`FLAG_ROWS`): the tab shows a row only on a page that asks for its flag, a file of the
+same PR. A test fails when another site file starts importing the list. A row changed or removed: as before.
+
 ### 1. Knowledge
 
 | What | How it is known | Where |
@@ -180,13 +202,18 @@ catch in the PR) and moving the declared facts to their own module (tidier, but 
 - **The lab's own index is a lab page** (`labs`, not only `labs/…`).
 - **"When in doubt, run everything" hides the doubt.** Keep the safe fallback, but a guard must fail the
   PR that creates it.
+- **A page measure runs the scripts that import it, not every script** (D-639). A file of `tools/e2e/` that is
+  not a script used to run everything, whatever it was. A measure evaluated in the page (`anatomy.mjs`, in
+  `RUNS_ITS_IMPORTERS` of `affected.mjs`) reaches only the scripts whose source imports it (8 jobs, not 239), and
+  a tool run only by hand (`look.mjs`, `contact-sheet.mjs`, in `BY_HAND`) reaches none. The runner's own files
+  (`cdp.mjs`, `ci.mjs`, `affected.mjs`) still run everything.
 - **A narrowed run must not vouch for more than it tested.** A first version of D-392 left the tree's
   mark after an incremental run, which would have let `publish.yml` skip the whole suite on a tree only
   partly tested.
 - **A comment or a panel label is not a page change** (D-515). #1058 ran 106 jobs for one character
   because it reworded a flag's name in `flags.js`, which every page loads, and a comment in `index.html`.
   Comment-only patches are dropped (`inert.mjs`), and data only one page reads lives in its own module
-  (`flag-list.js`), not in a module every page loads.
+  (`flag-list.js`), not in a module every page loads (the tester tab imports it later, so new rows are narrowed apart, see above).
 - **Check the scope before pushing**, with the command below; a surprise in CI costs a whole run.
 
 ## Where this knowledge lives

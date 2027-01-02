@@ -1,0 +1,61 @@
+# The «T» tab's tester notes as issues (the owner, 2026-12-18: no job on the Mac mini, option A). The heartbeat
+# (notifications.yml) asks `tester-notes.mjs needs-sync` every 5 minutes and starts this only when there is work:
+# each new note becomes a `tester-note` issue, its pictures committed to the `tester-notes` branch (notes/<id>/),
+# and a note whose issue was closed is marked done (with the PR that closed it) or failed. The cloud task
+# `tester-note` (tools/jobs/prompts/tester-note.md) fixes the issues with no key at all; the notes are readable
+# only as administrator, so this reads them with the FIREBASE_ADMIN_JSON secret, as the heartbeat does.
+# A workflow of its own so only it can write to the repository (the pictures' branch, merging the cloud task's PRs),
+# not the whole heartbeat. The task's PRs come from `tester-note-*` branches: a clean one is merged here and publish.yml
+# started (a merge with the workflow token does not wake it); one behind main is updated; a 🔴 one waits for the owner.
+
+name: Tester notes
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  # The cloud task's PRs: merged here (a cloud session cannot turn auto-merge on), then publish.yml started by hand
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: tester-notes
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    environment: production   # its secrets are only for main (docs/MERGING.md)
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - name: New notes to issues, closed issues back to the notes, the cloud task's green PRs merged
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY_JSON: ${{ secrets.FIREBASE_ADMIN_JSON }}
+        run: |
+          [ -n "$KEY_JSON" ] || { echo "::warning::The FIREBASE_ADMIN_JSON secret is missing"; exit 0; }
+          umask 077
+          printf '%s' "$KEY_JSON" > "$RUNNER_TEMP/key.json"
+          export FIREBASE_KEY="$RUNNER_TEMP/key.json"
+          OUT="$RUNNER_TEMP/out"
+          node tools/agents/tester-notes.mjs sync --out "$OUT"
+          [ -d "$OUT/notes" ] || exit 0
+          # The pictures on their own branch (never main): an orphan branch the first time
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          W="$RUNNER_TEMP/branch"
+          if git fetch -q origin tester-notes; then
+            git worktree add -q "$W" FETCH_HEAD && git -C "$W" switch -q -c tester-notes
+          else
+            git worktree add -q --detach "$W" && git -C "$W" switch -q --orphan tester-notes
+          fi
+          mkdir -p "$W/notes" && cp -R "$OUT/notes/." "$W/notes/"
+          git -C "$W" add notes
+          git -C "$W" commit -q -m "Tester notes: $(ls "$OUT/notes" | tr '\n' ' ')"
+          git -C "$W" push -q origin tester-notes

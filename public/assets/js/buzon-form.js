@@ -10,7 +10,6 @@ import { enviarReporte, correoValido } from '../../cup/reportes.js';
 export { reenviarPendientes } from '../../cup/reportes.js';
 /** The sender every feedback form uses, for a game's own form (Críptico's «Propón tu críptico»). */
 export { enviarReporte };
-import { flag } from './flags.js';
 import { followKeyboard } from './keyboard.js';
 
 /** The kinds a message can be tagged with (D-345). The rules accept exactly these (`feedback/$id/tipo`). */
@@ -64,12 +63,9 @@ export function abrirComentario({ T, contexto: ctx, enviar = undefined, alEnviar
   // The page behind stays put while the form is open, so only the card moves (the owner's request)
   soltar = fijarFondo();
   // On iOS the keyboard covered the Send button, and the card could not scroll to it (#883).
-  // The layer lifts itself above the keyboard; lab: #seccion-keyboard-lift (D-498)
-  flag('keyboard-lift').then(ok => {
-    if (!ok || !capa.isConnected) return;
-    capa.classList.add('sigue-teclado');
-    teclado = followKeyboard(capa);
-  });
+  // The layer lifts itself above the keyboard
+  capa.classList.add('sigue-teclado');
+  teclado = followKeyboard(capa);
 }
 
 /**

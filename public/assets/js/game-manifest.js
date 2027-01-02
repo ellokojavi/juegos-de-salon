@@ -17,6 +17,7 @@ export const MANIFEST_SCHEMA = {
   id: { required: true, about: 'the persisted id (Firebase, localStorage, panel); never changes', check: v => /^[a-z][a-z0-9-]*$/.test(v) },
   path: { required: true, about: 'the folder under public/, the URL, with a trailing slash (labs/<folder>/ in the lab)', check: v => /^(labs\/)?[a-z0-9-]+\/$/.test(v) },
   emoji: { required: true, about: 'the card emoji', check: isStr },
+  icon: { required: false, about: 'its drawing when no emoji fits, a path from the site root (DESIGN.md rule 9)', check: v => /^[a-z0-9/-]+\.svg$/.test(v) },
   name: { required: true, about: 'the name the player reads, es/en/pt', check: isText3 },
   tagline: { required: true, about: 'the one-line pitch, es/en/pt', check: isText3 },
   keywords: { required: false, about: 'the 🔎 search words per language (D-404); required unless labs', check: v => !!v && LANGS.every(l => isList(v[l], isStr)) },
@@ -61,7 +62,7 @@ export function validateManifest(m) {
 }
 
 /** The keys of a GAMES entry, in the order games.js writes them. */
-const ENTRY_KEYS = ['id', 'unoAlDia', 'tipos', 'emoji', 'name', 'tagline', 'keywords', 'players', 'duration', 'jugadas', 'path', 'slug', 'labs', 'reuses', 'offline', 'nuevoDesde', 'available'];
+const ENTRY_KEYS = ['id', 'unoAlDia', 'tipos', 'emoji', 'icon', 'name', 'tagline', 'keywords', 'players', 'duration', 'jugadas', 'path', 'slug', 'labs', 'reuses', 'offline', 'nuevoDesde', 'available'];
 
 /** A tournament's entry keeps the order La Copa's always had. */
 const TOURNAMENT_KEYS = ['id', 'emoji', 'name', 'tagline', 'keywords', 'players', 'duration', 'durationUnit', 'formato', 'torneo', 'offline', 'tipos', 'path', 'available'];

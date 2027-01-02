@@ -7,7 +7,9 @@
  * Jugar solo es la ⏳ Línea Relámpago de La Copa (D-142): no pasa por el reductor, la monta
  * cup/games/solo.js con la pantalla de cup/games/timeline/ui.js. Ver la sección "Jugar solo".
  */
-import { salidasFin } from '../assets/js/fin.js';
+import { pageTitle } from '../assets/js/page-titles.js';
+import { backGuard } from '../assets/js/back-guard.js';
+import { salidasFin, compactResult } from '../assets/js/fin.js';
 import { $, $$, el, vibrate, sparkles, keepAwake, confetti } from '../assets/js/ui.js';
 import { taglineLine, botonInvitar, botonResultadoSolo } from '../assets/js/compartir.js';
 import { roomInvite } from '../assets/js/share-templates.js';
@@ -24,6 +26,7 @@ import { finDePartida, bloqueVictorias, bloqueTabla, avisoPartida } from '../ass
 import { coverWithDialogs } from '../assets/js/cover-dialogs.js';
 import { rankingsVisibles, leerYo } from '../assets/js/jugador.js';
 import { createSessionStore, createNameStore } from '../assets/js/session.js';
+import { signedName, signedRow } from '../assets/js/signed-name.js';
 import { crearArrastre } from '../assets/js/arrastre.js';
 import { datoDe, bloqueDato, conDato, PAUSA_DATO_MS } from '../assets/js/dato.js';
 import { buildState, correctSlot, randomSeed, yearLabel, timeLabel } from './engine.js';
@@ -648,7 +651,7 @@ function renderResult(v) {
   box.append(
     el('button', { class: 'btn btn--yellow', onClick: e => tryRematch(e.currentTarget, rematch, { T, busy: COMMON[lang].opening, reset: () => { S.switching = false; } }) }, T.rematch),
     el('button', { class: 'btn btn--ghost', onClick: e => leaveRoom(e.currentTarget) }, T.changeMode),
-    salidasFin('suelto', { lang }),
+    salidasFin('suelto', { lang, mode: S.mode }),
   );
 }
 
@@ -720,7 +723,7 @@ function renderResumeSlot() {
     el('p', { class: 'lead', style: 'margin-bottom:4px' }, T.resumeTitle),
     el('p', { class: 'muted' }, `${deck.emoji} ${deck.name[lang]} · ${label}`),
     el('div', { class: 'btn-row' },
-      el('button', { class: 'btn btn--cyan btn--sm', onClick: async () => { try { await resume(saved); } catch (e) { clearSession(); renderResumeSlot(); } } }, T.resume),
+      el('button', { class: 'btn btn--cyan btn--sm', onClick: async () => { try { if (saved.mode !== 'online') backGuard().arm(); await resume(saved); } catch (e) { backGuard().disarm(); clearSession(); renderResumeSlot(); } } }, T.resume),
       el('button', { class: 'btn btn--ghost btn--sm', onClick: () => { clearSession(); renderResumeSlot(); } }, T.delete),
     ),
   ));
@@ -733,7 +736,7 @@ function renderSetup(mode, prefillCode = '') {
   const config = { ...DEFAULT_CONFIG };
   const form = $('#setup-form'); form.innerHTML = '';
   const err = $('#setup-error'); clearRoomError(err);
-  let draft = mode === 'local' ? ['', ''] : [nameStore.get()];
+  let draft = mode === 'local' ? [signedName(), ''] : [signedName() || nameStore.get()];
 
   // Temática
   const themes = selectorDeTematica(config);
@@ -755,6 +758,7 @@ function renderSetup(mode, prefillCode = '') {
     addBtn.textContent = draft.length >= MAX_PLAYERS ? fmt(T.maxPlayers, { n: MAX_PLAYERS }) : T.addPlayer;
   };
   if (mode === 'local') { paintPlayers(); form.append(el('div', { class: 'field' }, el('label', {}, T.players), playersBox, addBtn)); }
+  else if (signedName()) form.append(el('div', { class: 'field signed-field' }, signedRow('👤')));
   else {
     const input = el('input', { class: 'name', type: 'text', maxlength: 14, placeholder: T.yourName, value: draft[0], autocomplete: 'off', onInput: e => { draft[0] = e.target.value; } });
     form.append(el('div', { class: 'field field--name' }, el('label', {}, T.yourName), input));
@@ -809,7 +813,7 @@ function renderSetup(mode, prefillCode = '') {
       codeInput.readOnly = true;
       actions.append(joinPanel(el('div', {},
         el('p', { class: 'lead', style: 'margin-bottom:2px' }, fmt(T.invited, { code: prefillCode })),
-        el('p', { class: 'muted', style: 'margin:0 0 8px' }, T.invitedHint),
+        el('p', { class: 'muted', style: 'margin:0 0 8px' }, signedName() ? COMMON[lang].invitedSigned : T.invitedHint),
       )));
     } else {
       actions.append(createBtn, el('div', { class: 'or' }, `— ${COMMON[lang].or} —`), joinPanel(el('p', { class: 'lead', style: 'margin-bottom:8px' }, T.joinTitle)));
@@ -955,21 +959,24 @@ function terminarSolo(partida, p, { s, t, ms, estado }) {
   }
   $('#sr-replay').open = false;
   if (s >= 50 || celebrar) { confetti({ count: s === 100 || celebrar ? 220 : 120, duration: 3000 }); SFX.win(); } else SFX.timeUp();
-  const box = $('#sr-actions'); box.innerHTML = '';
+  // The folded line goes back above the actions before they are rebuilt (compactResult may have moved it into them)
+  const box = $('#sr-actions'); box.before($('#sr-replay')); box.innerHTML = '';
   box.append(
     // El mismo resultado que el juego de La Copa, con su imagen; la temática va en el título (D-165)
     botonResultadoSolo({ bajada: taglineLine(gameById(GAME_ID)?.tagline, lang), C: COMMON[lang], emoji: gameById(GAME_ID)?.emoji || '⏳', juego: `${T.title}: ${deck.name[lang]}`, puntaje: `${s}/100`, tiempo: mmss(ms), tarjeta: t, url: withLang(`${SITIO}timeline/`), alTocar: () => SFX.tap() }),
     el('button', { class: 'btn btn--yellow', id: 'btn-solo-otra', onClick: () => { SFX.tap(); empezarSolo(partida.tema); } }, T.playAgain),
-    el('button', { class: 'btn btn--ghost', onClick: () => { SFX.tap(); clearSession(); renderResumeSlot(); showScreen('screen-intro'); } }, T.changeMode),
+    el('button', { class: 'btn btn--ghost', id: 'btn-solo-modo', onClick: () => { SFX.tap(); clearSession(); renderResumeSlot(); showScreen('screen-intro'); } }, T.changeMode),
     salidasFin('suelto', { lang }),
     // En el resultado, solo la tabla: entrar se ofrece en la antesala (C-8, los botones a la vista)
     tablaFin,
   );
+  // Shorter, so «Crear perfil» fits above the actions with the way out in sight (lab flag solo-result-compact, C-22)
+  compactResult({ screen: $('#screen-solo-result'), mode: $('#btn-solo-modo'), detail: $('#sr-replay') });
 }
 
 function init() {
   document.documentElement.lang = lang;
-  document.title = T.docTitle;
+  document.title = pageTitle(gameById(GAME_ID), lang);
   applyStatic(T);
   $('#lang-slot').append(coverLangToggle());
   $('#sound-slot').append(soundToggle());

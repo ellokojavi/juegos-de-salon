@@ -314,3 +314,14 @@ The shared sheet of the hand, the line and the verdict (`public/assets/css/linea
 Its catalogue entry, modes, session key, Firebase paths and the exceptions above live in
 `public/timeline/game.json`, moved out of games.js by `node tools/generators/manifests.mjs migrate`. Edit it there
 and run `node tools/generators/manifests.mjs`; games.js reads the generated module.
+
+## The shorter solo result (lab flag `solo-result-compact`, C-22)
+
+With the flag on, Línea Relámpago's result is built by `compactResult` (`public/assets/js/fin.js`) after
+`terminarSolo`: «Cambiar modo» (`#btn-solo-modo`) shares a row with «Volver al menú» and the folded «La línea
+quedó así» (`#sr-replay`) goes after them, inside `#sr-actions` (`terminarSolo` takes it back out before it
+rebuilds the actions). With that room, `raiseSave` puts «🏅 Crear perfil y subir mi puntaje» above the actions
+and the way out stays in sight. On a phone too short for it (320×568) the screen gets `result-short`: the
+trophy beside the title, the squares one step smaller and the big buttons one step smaller. Off, the result is
+as before. Measured by `tools/e2e/solo-result-compact.mjs` at 390×812 and 320×568; its rules are at the end
+of `style.css` and move to `base.css` when the gate goes.

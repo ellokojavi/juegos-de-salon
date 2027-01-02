@@ -14,6 +14,7 @@ import * as E from './engine.js';
 import TEXTOS from './texts.js';
 import { loadCss } from '../../../assets/js/load-css.js';
 import { flag, flagGuess } from '../../../assets/js/flags.js';
+import { createConfirm } from '../../../assets/js/confirm-tap.js';
 
 // Its own stylesheet, loaded with its code and before its first screen (D-468)
 await loadCss(new URL('./style.css', import.meta.url));
@@ -213,6 +214,7 @@ export function mount(raiz, ctx) {
 
   function tablero() {
     finArrastre();
+    ctx.etapa?.(S.k + 1);
     const nivel = boards[S.k].nivel;
     const t = boards[S.k];
     const p = partida = E.nuevaPartida(t);
@@ -231,12 +233,12 @@ export function mount(raiz, ctx) {
     const decir = (texto, clase = '') => { aviso.className = `dm-aviso ${clase}`; aviso.textContent = texto; };
 
     const dosToques = (boton, { listo, seguro, accion }) => {
-      let armado = false, timer = null;
-      const desarmar = () => { armado = false; clearTimeout(timer); boton.classList.remove('armado'); boton.textContent = listo(); };
+      const suelto = () => { boton.classList.remove('armado'); boton.textContent = listo(); };
+      const confirma = createConfirm({ onLapse: suelto });
       boton.addEventListener('click', () => {
         if (S.fin) return;
-        if (!armado) { armado = true; SFX.tap(); vibrate(15); boton.textContent = seguro(); boton.classList.add('armado'); timer = setTimeout(desarmar, 3000); return; }
-        desarmar(); accion();
+        if (!confirma.tap()) { SFX.tap(); vibrate(15); boton.textContent = seguro(); boton.classList.add('armado'); return; }
+        suelto(); accion();
       });
       boton.textContent = listo();
     };

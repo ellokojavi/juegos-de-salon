@@ -12,6 +12,15 @@ assert.equal(seasonOf(day('2026-10-31')), 'halloween');
 assert.equal(seasonOf(day('2026-11-01')), null);
 assert.equal(seasonOf(day('2027-10-28')), 'halloween', 'every year, with no PR');
 
+// Christmas: from the 20th to noon on the 25th, on the player's clock (`ends`)
+const at = s => new Date(s);
+assert.equal(seasonOf(day('2026-12-19')), null);
+assert.equal(seasonOf(at('2026-12-20T00:00:00')), 'christmas');
+assert.equal(seasonOf(at('2026-12-25T11:59:00')), 'christmas');
+assert.equal(seasonOf(at('2026-12-25T12:00:00')), null, 'christmas goes away at noon on the 25th');
+assert.equal(seasonOf(day('2026-12-26')), null);
+assert.equal(seasonOf(at('2027-12-25T09:00:00')), 'christmas', 'every year, with no PR');
+
 // A template may cross New Year
 assert.ok(within('12-31', '12-31', '01-01') && within('01-01', '12-31', '01-01'));
 assert.ok(!within('01-02', '12-31', '01-01') && !within('12-30', '12-31', '01-01'));
@@ -44,6 +53,10 @@ for (const [id, t] of days) {
   if (t.fall) { emojis(id, 'fall.emojis', t.fall.emojis); assert.ok(!t.fall.count || (t.fall.count > 0 && t.fall.count <= 30), `${id}.fall.count: 1 to 30, a light fall`); if (t.fall.pace) assert.ok(t.fall.pace.length === 2 && t.fall.pace[0] >= 4 && t.fall.pace[0] <= t.fall.pace[1], `${id}.fall.pace: [min, max] seconds`); }
   if (t.strut) assert.ok(t.strut.emoji && t.strut.count >= 1 && t.strut.count <= 4 && t.strut.every >= 10000, `${id}.strut: { emoji, count 1–4, every ≥ 10 s }`);
   if (t.peek) assert.ok(t.peek.emoji && t.peek.chance > 0 && t.peek.chance <= 1, `${id}.peek: { emoji, chance }`);
+  if (t.ends) assert.match(t.ends, /^([01]\d|2[0-3]):[0-5]\d$/, `${id}.ends is HH:MM`);
+  if (t.visits) { emojis(id, 'visits', t.visits); assert.ok(t.visits.length >= 2, `${id}.visits: at least two, never the same twice in a row`); }
+  if (t.fall?.flakes) assert.ok(t.fall.flakes > 0 && (t.fall.count || 14) + t.fall.flakes <= 30, `${id}.fall.flakes: count + flakes stays a light fall`);
+  if (t.drift) assert.ok(t.css && readFileSync(fileURLToPath(t.css), 'utf8').includes('.season-drift'), `${id}.drift: its css draws .season-drift`);
   if (t.corner) assert.ok(t.css && readFileSync(fileURLToPath(t.css), 'utf8').includes('.season-corner'), `${id}.corner: its css draws .season-corner`);
 }
 // Two templates never share a day: one would hide the other

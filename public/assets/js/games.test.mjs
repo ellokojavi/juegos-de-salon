@@ -184,3 +184,11 @@ console.log(`games: los ${ALL_GAMES.length} juegos tienen motor, tests, gancho y
   assert.equal(launchChanges([g], { x: { state: 'all' } }, all, night), true, 'the label starts with the launch moment');
   assert.equal(launchChanges([{ ...g, lanza: undefined }], lab, all, night), false, 'a game without lanza');
 }
+
+// The home page re-draws once when a launched game came out since the last visit: every game a flag
+// launches, never only La Copa's (Derrape stayed hidden on a first visit, 2026-12-05, C-21)
+{
+  const { readFileSync } = await import('node:fs');
+  const home = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+  assert.ok(/launchChanges\(ALL_GAMES,/.test(home), 'the home page checks every launched game (ALL_GAMES) for a launch since the last visit');
+}

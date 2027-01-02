@@ -7,6 +7,7 @@ import * as anio from './year/engine.js';
 import * as reinas from './queens/engine.js';
 import * as tango from './tango/engine.js';
 import * as zip from './zip/engine.js';
+import { createHash } from 'node:crypto';
 import * as desenredo from './untangle/engine.js';
 import * as letras from './word/engine.js';
 import { PALABRAS, PALABRAS_EN, PALABRAS_PT } from './word/palabras.js';
@@ -466,6 +467,19 @@ test('zip hard: walls block the line, still one solution, more walls each level'
   }
   assert.equal(zip.TAMANOS_DIFICIL[0], 6); assert.equal(zip.TAMANOS_DIFICIL.at(-1), 8);
   assert.equal(zip.nivel('KQRST', 4, 0).muros, undefined);   // the normal mode has none
+});
+
+test('zip: the boards never change with the solver, and none freezes the screen', () => {
+  // Everyone in a running cup builds the board on their own phone: a faster solver must give the same ones
+  const h = createHash('sha1');
+  for (let s = 0; s < 40; s++) for (const k of [5, 8, 9]) h.update(JSON.stringify(zip.generar(`BOARD${s}`, 3, { n: zip.tamanoDe(k), sal: `zip-${k}` })));
+  assert.equal(h.digest('hex'), '1014ac8aee3a27a8483318f9e802a03a30a0e3fe', 'Zip boards changed: running cups would split in two');
+  // Boards that took 4 to 5 s on a desktop (the first froze a phone in a cup's final, 2026-12-24). Steps, not time
+  for (const [c, d] of [['GEGKC', 14], ['SFCBH', 1], ['SDSGL', 1]]) {
+    zip.resolver.steps = 0;
+    zip.generar(c, d, { n: 7, sal: 'zip-9' });
+    assert.ok(zip.resolver.steps < 1e6, `${c}: ${zip.resolver.steps} steps to build level 10`);
+  }
 });
 
 test('zip: solución única, trazo y niveles', () => {

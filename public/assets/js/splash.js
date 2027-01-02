@@ -81,6 +81,17 @@ export function fromRemote(val) {
     .map(([id, c]) => ({ id, ...(c.from ? { from: c.from } : {}), ...(c.until ? { until: c.until } : {}) }));
 }
 
+/**
+ * The campaigns the owner archived in the panel (`archived: true`): already shown and put away, so their
+ * preview needs no lab key (the owner, 2026-12-06: the panel's previews of archived campaigns were empty
+ * in a browser without one). A campaign never on and not archived still previews only with a key (D-395).
+ */
+export function archivedFrom(val) {
+  if (!val || typeof val !== 'object' || Array.isArray(val)) return [];
+  return Object.entries(val).filter(([, c]) => c && c.archived === true).map(([id]) => id);
+}
+let archived = [];
+
 let remote = null;
 /** The queue this visit uses: Firebase's, or ACTIVE if it does not answer in time. Asked once per page. */
 export function loadActive({ fetchFn = globalThis.fetch, timeout = 2500 } = {}) {
@@ -90,7 +101,13 @@ export function loadActive({ fetchFn = globalThis.fetch, timeout = 2500 } = {}) 
       const t = setTimeout(() => ctl.abort(), timeout);
       const r = await fetchFn(REMOTE, { signal: ctl.signal, cache: 'no-store' });
       clearTimeout(t);
-      return (r.ok && fromRemote(await r.json())) || ACTIVE;
+      const val = r.ok ? await r.json() : null;
+      archived = archivedFrom(val);
+      const queue = fromRemote(val) || ACTIVE;
+      // A campaign that invites to the open cup shows only while there is one to join (open-cup.js)
+      if (!queue.some(a => CAMPAIGNS[a.id]?.openCup)) return queue;
+      const joinable = await import('./open-cup.js').then(m => m.openCup()).catch(() => null);
+      return queue.filter(a => !CAMPAIGNS[a.id]?.openCup || joinable);
     } catch (_) { return ACTIVE; }
   })();
   return remote;
@@ -285,6 +302,80 @@ export const CAMPAIGNS = {
       },
     }],
   },
+  // 🛞 Derrape's launch (the owner, 2026-12-04/05): a full-screen sequence, not a window (splash-launch.js).
+  // `launches` names its game for launch-check.mjs; the launch PR points `href` at the game's folder out of the lab
+  // (splash-launch.test.mjs fails once flags/drift is all and it still points into labs/)
+  // 💫 Fotón's launch (the owner, 2026-12-09 to 12; on for a week from the launch: its `until` in splash/photon-ya):
+  // a sequence of the game's own (`look: 'sequence'`), drawn live with its scene and engine, no clip. A neon tube
+  // round the screen, the page trembles, the black hole takes it in, the white hole gives out a board, a mirror
+  // the wrong way, a tap turns it, the light wins. `requires` keeps it unseen until flags/photon
+  // 🔢 Doblete's launch (the owner, 2026-12-25, from a proposal reviewed round by round): a sequence of the game's own. Every
+  // tile from 2 to 2048 over the page, each bigger, until the screen is the board and the player's own swipe makes
+  // 2048. `requires` keeps it unseen until flags/double-up
+  'doblete-ya': {
+    look: 'sequence',
+    launches: 'double-up',
+    emoji: '🔢',
+    icon: 'double-up/icon.svg',
+    requires: ['double-up'],
+    href: 'double-up/',
+    title: { es: 'Doblete', en: 'Double Up', pt: 'Dobradinha' },
+    module: new URL('../../double-up/launch.js', import.meta.url).href,
+    css: new URL('../../double-up/launch.css', import.meta.url).href,
+  },
+  'photon-ya': {
+    look: 'sequence',
+    launches: 'photon',
+    emoji: '💫',
+    requires: ['photon'],
+    href: 'photon/',
+    title: { es: 'Fotón', en: 'Photon', pt: 'Fóton' },
+    module: new URL('../../photon/launch.js', import.meta.url).href,
+    css: new URL('../../photon/launch.css', import.meta.url).href,
+  },
+  'derrape-ya': {
+    look: 'launch',
+    launches: 'drift',
+    emoji: '🛞',
+    requires: ['drift'],
+    href: 'drift/',
+    title: { es: 'Derrape', en: 'Drift', pt: 'Derrapagem' },
+    intro: { es: 'Un nuevo juego de destreza ha llegado a Juegos de Salón', en: 'A new skill game has arrived at Juegos de Salón', pt: 'Um novo jogo de habilidade chegou ao Juegos de Salón' },
+    ready: { es: '¿Estás listo?', en: 'Ready?', pt: 'Preparado?' },
+    go: { es: '¡A jugar!', en: "Let's play!", pt: 'Vamos jogar!' },
+    // the clip in two (drift-clip.mjs --split): what the fall lands on, then the rest of the loop
+    clips: ['assets/splash/drift-launch-1.mp4', 'assets/splash/drift-launch-2.mp4'],
+    poster: 'assets/splash/drift-launch-start.jpg',
+    still: 'assets/splash/drift-launch.jpg',
+    sky: '#070b1e',
+    points: [
+      { emoji: '👆', text: { es: 'Juega *con un solo dedo*', en: 'Play *with just one finger*', pt: 'Jogue *com um dedo só*' } },
+      { emoji: '🔥', text: { es: 'Más derrapas, *más rápido andas*', en: 'The more you drift, *the faster you go*', pt: 'Quanto mais derrapa, *mais rápido anda*' } },
+      { emoji: '📅', text: { es: 'Una pista nueva *cada semana*', en: 'A new track *every week*', pt: 'Uma pista nova *toda semana*' } },
+      { emoji: '👻', text: { es: 'Compite contra ti, *tus amigos* y el computador', en: 'Race yourself, *your friends* and the computer', pt: 'Corra contra você, *seus amigos* e o computador' } },
+      { emoji: '🏆', text: { es: 'Disponible solo, en *La Copa* y *Uno al día*', en: 'Play it solo, in *La Copa* and *One a Day*', pt: 'Para jogar sozinho, na *La Copa* e no *Um por dia*' } },
+    ],
+  },
+  // 🥂 The New Year's cup (the owner, 2026-12-22): one three-day cup open to everyone, December 29 to 31. Its
+  // button opens it at its own link (cup/presets.js, `new-year-open`), so the owner creates the cup BEFORE turning this
+  // on. It ends when sign-up closes (`until` 2026-12-31T03:00:00Z, midnight in Chile)
+  'new-year-cup': {
+    emoji: '🥂',
+    openCup: true,
+    kicker: { es: 'Del 29 al 31 de diciembre', en: 'December 29 to 31', pt: 'De 29 a 31 de dezembro' },
+    title: { es: 'Una copa para cerrar el año', en: "The year's last cup", pt: 'Uma copa para fechar o ano' },
+    hero: true,
+    items: [{
+      href: 'cup/?new-year', video: 'assets/splash/new-year-teaser.mp4', img: 'assets/splash/new-year-teaser-start.png', still: 'assets/splash/new-year-teaser.png', ratio: '8 / 5', smooth: true,
+      title: { es: 'Copa abierta de Año Nuevo', en: "Open New Year's Cup", pt: 'Copa aberta de Ano Novo' },
+      text: {
+        es: 'Entra quien quiera, con o sin grupo. Tres días, un juego por día, y el podio la medianoche del 31.',
+        en: 'Anyone can join, with or without a group. Three days, one game a day, and the podium at midnight on the 31st, Chile time.',
+        pt: 'Entra quem quiser, com ou sem grupo. Três dias, um jogo por dia, e o pódio à meia-noite do dia 31.',
+      },
+      cta: { es: '🏆 Entrar a la copa', en: '🏆 Join the cup', pt: '🏆 Entrar na copa' },
+    }],
+  },
   // A teaser of 🐤 Aletazo, still in the lab, for a weekend (the owner's request): the bird glides
   // calmly over the city from day into night, drawn with the game's own scene. No hoops, no walls, no
   // link; the line under the clip says where it is coming
@@ -425,7 +516,7 @@ export const SPLASH_EVENTS = ['shown', 'reach', 'play', 'close', 't0', 't1', 't2
  * stats.js's SPLASH_VIA_KEY), so the game it opens counts `start` and `finish` for it.
  */
 export const VIA_KEY = 'juegos-de-salon:splash-via';
-const markVia = (id, now = Date.now()) => { try { globalThis.sessionStorage?.setItem(VIA_KEY, JSON.stringify({ id, at: now })); } catch (_) { /* best effort */ } };
+export const markVia = (id, now = Date.now()) => { try { globalThis.sessionStorage?.setItem(VIA_KEY, JSON.stringify({ id, at: now })); } catch (_) { /* best effort */ } };
 /** How long the window stayed open: under 3 s, 3 to 10 s, 10 s or more. */
 export const dwellBand = ms => (ms < 3000 ? 't0' : ms < 10000 ? 't1' : 't2');
 export const REACH_KEY = 'juegos-de-salon:splash-alcance';
@@ -463,10 +554,10 @@ export function whenVisible(fn, doc = globalThis.document) {
 }
 
 /**
- * Counts campaign events (D-461). The stats module is loaded when the window opens, so the tap on Play
+ * Counts campaign events (D-461), the splash's and the first-visit welcome's (id `welcome`, D-642). The stats module is loaded when the window opens, so the tap on Play
  * sends its count before the page leaves (the request goes with keepalive). Never throws.
  */
-function splashTracker(id) {
+export function splashTracker(id) {
   let mod = null;
   const ready = Promise.all([import('./transport/stats.js'), import('./transport/cleanup.js')])
     .then(([st, cl]) => { mod = { ...st, dayOf: cl.dayOf }; }).catch(() => {});
@@ -485,16 +576,25 @@ function splashTracker(id) {
 
 const ROOT = new URL('../../', import.meta.url);
 
-function loadStyle() {
-  if (document.getElementById('splash-css')) return;
+/**
+ * Adds a stylesheet once. Resolves true once it is in (false if it failed): a launch draws nothing before
+ * its sheet is in, or its texts flashed unstyled over the home page before they hid (the owner, 2026-12-06).
+ */
+const styles = new Map();
+function loadStyle(href = new URL('assets/css/splash.css', ROOT), id = 'splash-css') {
+  if (styles.has(id)) return styles.get(id);
+  const there = document.getElementById(id);
+  if (there) { const p = Promise.resolve(true); styles.set(id, p); return p; }
   // Versioned with the release (the meta set-version.py stamps): built here, not in the page's HTML, so the
   // content hashes do not reach it, and a browser kept the old splash.css next to the new splash.js (the
   // owner saw Sudoku's icon at its natural size in the panel's preview)
   const release = document.querySelector('meta[name="release"]')?.content;
-  const href = new URL('assets/css/splash.css', ROOT);
   if (release) href.searchParams.set('v', release);
-  const link = Object.assign(document.createElement('link'), { id: 'splash-css', rel: 'stylesheet', href: href.href });
+  const link = Object.assign(document.createElement('link'), { id, rel: 'stylesheet', href: href.href });
+  const p = new Promise(res => { link.onload = () => res(true); link.onerror = () => res(false); });
+  styles.set(id, p);
   document.head.append(link);
+  return p;
 }
 
 const node = (tag, cls, text) => {
@@ -574,6 +674,33 @@ export function evenHeroMargins(card) {
 export const ICON_MAX = 64;
 export function splashHealth(doc = document) {
   const win = doc.defaultView || globalThis, out = [];
+  // A launch (splash-launch.js): the whole screen; once still (the panel's preview), its points clear of Play
+  const launch = doc.querySelector('.launch');
+  if (launch) {
+    const r = launch.getBoundingClientRect();
+    if (r.width < win.innerWidth - 1 || r.height < win.innerHeight - 1) out.push('the launch does not cover the screen');
+    if (!launch.querySelector('.launch-title')?.textContent.trim()) out.push('it has no title');
+    const release = doc.querySelector('meta[name="release"]')?.content;
+    const css = doc.getElementById('splash-launch-css')?.getAttribute('href') || '';
+    if (release && !css.includes(release)) out.push('its stylesheet is not this release\'s');
+    const list = launch.querySelector('.launch-points'), foot = launch.querySelector('.launch-bottom.on .btn');
+    if (launch.classList.contains('still') && list && foot && list.getBoundingClientRect().bottom > foot.getBoundingClientRect().top + 1) out.push('its points run under Play');
+    return out;
+  }
+  // A game's own sequence (`look: 'sequence'`, Fotón's): the whole screen; once its last screen shows, a title and
+  // its points clear of Play
+  const seq = doc.querySelector('.seq');
+  if (seq) {
+    const r = seq.getBoundingClientRect();
+    if (r.width < win.innerWidth - 1 || r.height < win.innerHeight - 1) out.push('the sequence does not cover the screen');
+    if (seq.classList.contains('won')) {
+      if (!seq.querySelector('.seq-title')?.textContent.trim()) out.push('it has no title');
+      const list = seq.querySelector('.seq-points'), play = seq.querySelector('.seq-play');
+      if (list && play && list.offsetParent && list.getBoundingClientRect().bottom > play.getBoundingClientRect().top + 1) out.push('its points run under Play');
+      if (play && play.getBoundingClientRect().bottom > win.innerHeight) out.push('Play is out of sight');
+    }
+    return out;
+  }
   const card = doc.querySelector('.splash');
   if (!card) return ['the window did not open'];
   if (!card.querySelector('.splash-titulo')?.textContent.trim()) out.push('it has no title');
@@ -628,13 +755,107 @@ async function resolve(items, lang) {
 }
 
 /**
+ * The page behind a splash stays still (the owner, 2026-12-04):
+ * from the moment a campaign is chosen until its window has gone, the page behind neither scrolls (up,
+ * down or sideways, a phone's pull-to-refresh included) nor takes a tap, a focus or a scroll key, so
+ * nothing breaks the window's show. Only the window itself scrolls, when it does not fit the screen.
+ * Locks nest: the page moves again when the last one is undone. Returns the undo (safe to call twice).
+ */
+let locks = 0;
+let undoLock = null;
+export function lockPage(doc = globalThis.document) {
+  if (!doc?.body) return () => {};
+  if (locks++ === 0) undoLock = freeze(doc);
+  let undone = false;
+  return () => {
+    if (undone) return;
+    undone = true;
+    if (--locks === 0) { undoLock?.(); undoLock = null; }
+  };
+}
+// What can scroll while the page is locked: a splash window taller than its room
+const scrollsInside = t => { const s = t?.closest?.('.splash'); return !!s && s.scrollHeight > s.clientHeight; };
+const SCROLL_KEYS = new Set([' ', 'PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+function freeze(doc) {
+  const html = doc.documentElement, body = doc.body;
+  const was = [html.style.overflow, html.style.overscrollBehavior, body.style.overflow];
+  html.style.overflow = 'hidden'; html.style.overscrollBehavior = 'none'; body.style.overflow = 'hidden';
+  // Everything on the page but the window: no tap, no focus (inert), until the undo
+  const asleep = [...body.children].filter(n => !n.inert && !n.classList?.contains('splash-capa'));
+  for (const n of asleep) n.inert = true;
+  // A finger or a wheel still asks the page to move on an older iPhone, where overflow alone does not hold it
+  const hold = e => { if (!scrollsInside(e.target)) e.preventDefault(); };
+  const keys = e => { if (SCROLL_KEYS.has(e.key) && !e.target?.closest?.('.splash')) e.preventDefault(); };
+  const opts = { capture: true, passive: false };
+  doc.addEventListener('touchmove', hold, opts);
+  doc.addEventListener('wheel', hold, opts);
+  doc.addEventListener('keydown', keys, true);
+  return () => {
+    [html.style.overflow, html.style.overscrollBehavior, body.style.overflow] = was;
+    for (const n of asleep) n.inert = false;
+    doc.removeEventListener('touchmove', hold, opts);
+    doc.removeEventListener('wheel', hold, opts);
+    doc.removeEventListener('keydown', keys, true);
+  };
+}
+
+/**
+ * Opens campaign `id` after `wait` ms, once the home page has drawn its list (D-431). The
+ * page is still from this moment, not only once the window shows: a tap in that gap would leave the show.
+ */
+export async function openSplash(id, opts = {}, wait = 350) {
+  const unlock = lockPage();
+  await new Promise(r => setTimeout(r, wait));
+  try { await showSplash(id, opts); } finally { unlock(); }
+}
+
+/**
  * Opens the window for a campaign. `record: false` (the preview and the lab demo) does not mark it
  * as seen. Returns a promise that resolves when it closes.
  */
+/**
+ * A game's own launch sequence (`look: 'sequence'`): `c.module` exports `showLaunch({ page, lang, href, still })`,
+ * which draws over the page and resolves with how it was left ('play' or 'close'); `c.css` is its sheet. The page
+ * is held still under it (lockPage) and the panel's counts are kept as the window's (D-461). It needs no clip,
+ * so it never waits for one: shown, it counts as seen however it is left. `?paused` (the panel's preview) shows
+ * its last screen at once, as reduced motion does. What this file and its scripts look for carries one name in every
+ * game's sequence: `seq` (the layer, with `won` on its last screen), `seq-title`, `seq-points`, `seq-play`, `seq-later`,
+ * `seq-x`, `seq-back` and `seq-line`.
+ */
+async function showSequence(id, c, { lang, record, onClose }) {
+  const [base, own, mod] = await Promise.all([loadStyle(), loadStyle(new URL(c.css), `splash-seq-${id}`), import(c.module).catch(() => null)]);
+  if (!base || !own || !mod?.showLaunch || document.querySelector('.splash-capa, .launch, .seq')) return;
+  const unlock = lockPage();
+  const track = record ? splashTracker(id) : () => {};
+  // A preview leaves no mark: it took the phone's first reach, and the real one then had no timeline row (2026-12-27)
+  if (record) whenVisible(() => track(firstReach(id) ? ['shown', 'reach'] : ['shown'], pageState()));
+  const opened = Date.now();
+  let how = 'close';
+  try { how = await mod.showLaunch({ page: document, lang, href: new URL(c.href, ROOT).href, still: param('paused') !== null }); } finally { unlock(); }
+  track([how === 'play' ? 'play' : 'close', dwellBand(Date.now() - opened)]);
+  if (record) { markSeen(id); if (how === 'play') markVia(id); }
+  onClose?.();
+}
+
 export async function showSplash(id, { lang = 'es', record = true, onClose } = {}) {
   const c = CAMPAIGNS[id];
   if (!c || document.querySelector('.splash-capa')) return;
   lang = campaignLang(c, lang);
+  // A game's own sequence (`look: 'sequence'`, Fotón's first): its module draws it over the page, held still
+  if (c.look === 'sequence') return showSequence(id, c, { lang, record, onClose });
+  // A launch (`look: 'launch'`): the full-screen sequence, its page always still (splash-launch.js)
+  if (c.look === 'launch') {
+    // offline it could never load its clip: it waits for a visit with signal, unseen
+    if (globalThis.navigator?.onLine === false) return;
+    // Both sheets in before anything is drawn; without them it waits for the next visit, unseen
+    const [base, own, { showLaunch }] = await Promise.all([loadStyle(), loadStyle(new URL('assets/css/splash-launch.css', ROOT), 'splash-launch-css'), import('./splash-launch.js')]);
+    if (!base || !own || document.querySelector('.splash-capa, .launch')) return;
+    return showLaunch(id, c, { lang, record, onClose, h: {
+      root: ROOT, lock: lockPage, track: record ? splashTracker(id) : () => {}, seen: () => markSeen(id), via: () => markVia(id),
+      firstReach: record ? firstReach : () => false, whenVisible, pageState: () => pageState(), dwellBand, paused: param('paused') !== null,
+    } });
+  }
+  const unlock = lockPage();
   loadStyle();
   const items = await resolve(c.items || [], lang);
 
@@ -758,7 +979,7 @@ export async function showSplash(id, { lang = 'es', record = true, onClose } = {
   // A window nobody is looking at (a prerender, a background tab) is counted when it comes to the front
   const track = record ? splashTracker(id) : () => {};
   const vis = pageState();
-  whenVisible(() => track(firstReach(id) ? ['shown', 'reach'] : ['shown'], vis));
+  if (record) whenVisible(() => track(firstReach(id) ? ['shown', 'reach'] : ['shown'], vis));   // never a preview's (showSequence)
   const opened = Date.now();
   let answered = false;
   const answer = ev => { if (answered) return; answered = true; track([ev, dwellBand(Date.now() - opened)]); };
@@ -774,7 +995,7 @@ export async function showSplash(id, { lang = 'es', record = true, onClose } = {
       if (record && (!soft || softClose(id))) markSeen(id);
       document.removeEventListener('keydown', onKey);
       layer.classList.add('sale');
-      setTimeout(() => { layer.remove(); document.body.style.overflow = prevOverflow; before?.focus?.({ preventScroll: true }); }, 180);
+      setTimeout(() => { layer.remove(); document.body.style.overflow = prevOverflow; unlock(); before?.focus?.({ preventScroll: true }); }, 180);
       onClose?.();
       res();
     };
@@ -799,12 +1020,12 @@ export async function startSplash({ lang = 'es', search = globalThis.location?.s
     if (!ids.length) return null;
     // After the home page has drawn its list, so the window lands on a page that is already there.
     // Only the first: one window per visit, the rest wait for the next one (D-431)
-    setTimeout(() => showSplash(ids[0], { lang, record: !forced }), 350);
+    openSplash(ids[0], { lang, record: !forced });
     return ids.slice(0, 1);
   };
-  // A campaign that is not on previews only with a lab key (D-395). lab: #seccion-portada
+  // A campaign that is not on previews only with a lab key (D-395), unless the owner archived it. lab: #seccion-portada
   const active = automated ? [] : await loadActive();
-  if (forced && !active.some(a => a.id === forced)) return import('./lab-access.js').then(({ labAccess }) => labAccess()).then(yes => show(yes ? queue({ forced }) : []));
+  if (forced && !active.some(a => a.id === forced) && !archived.includes(forced)) return import('./lab-access.js').then(({ labAccess }) => labAccess()).then(yes => show(yes ? queue({ forced }) : []));
   // The games' launch flags, fresh (D-517): only a campaign that `requires` some asks
   const asks = active.some(a => CAMPAIGNS[a.id]?.requires);
   const flags = asks ? await import('./flags.js').then(m => m.loadFlags()).catch(() => ({})) : {};

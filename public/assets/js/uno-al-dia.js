@@ -37,9 +37,6 @@ export const DESDE_GENERALA = '2026-10-23';
  */
 export const DESDE_AGENTES = '2026-10-24';
 
-/** The day 🚅 Tren en Vilo enters, out of the lab (D-456): it joins the next deck shuffled. */
-export const DESDE_PUENTES = '2026-10-27';
-
 /**
  * Los juegos que pueden salir y la fecha desde la que entran. One that leaves says from which date
  * it no longer comes out (`hasta`): the days before it keep their game. Los solitarios van con su id de La

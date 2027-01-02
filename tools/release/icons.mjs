@@ -45,7 +45,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const tmp = mkdtempSync(join(tmpdir(), 'icons-'));
   for (const i of ICONS) {
     // deviceScaleFactor 2 (cdp.mjs): the drawing measures half the PNG in page pixels
-    const b = await launch({ port: 0, dir: join(tmp, i.file), out: tmp, width: i.size / 2, height: i.size / 2 });
+    const b = await launch({ port: 0, dir: join(tmp, i.file), out: tmp, width: i.size / 2, height: i.size / 2, ownSite: true });
     await b.send('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } });
     const html = `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:transparent;overflow:hidden}</style>${drawing(i)}`;
     await b.go(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`, 800);

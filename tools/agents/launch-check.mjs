@@ -34,6 +34,9 @@ const warn = (cond, msg, why = '') => { console.log(`  ${cond ? '✓' : '⚠'} $
 const G = await import(ROOT + 'public/assets/js/games.js');
 const { FLAGS } = await import(ROOT + 'public/assets/js/flag-list.js');
 const { CAMPAIGNS } = await import(ROOT + 'public/assets/js/splash.js');
+const welcomeClips = (await import(ROOT + 'public/assets/js/welcome-clips.js')).clipsOf();
+const { shelves } = await import(ROOT + 'public/assets/js/shelves.js');
+const { clipName } = await import(ROOT + 'public/assets/js/next-game.js');
 const { POZO, VARIANTES } = await import(ROOT + 'public/cup/engine.js');
 const { JUEGOS_DIA } = await import(ROOT + 'public/assets/js/uno-al-dia.js');
 const labs = read('public/labs/index.html');
@@ -73,10 +76,11 @@ for (const id of ids) {
   console.log(' La Copa and Uno al día');
   if (g.copa) {
     ok(POZO.includes(id), `in La Copa's pool (POZO, pozo ${g.copa.pozo})`);
-    ok(new RegExp(`\\b${id}:\\s*\\(`).test(cupLoaders), 'its loader in public/cup/games/index.js');
+    ok(new RegExp(`(^|[^\\w-])'?${id}'?:\\s*\\(`).test(cupLoaders), 'its loader in public/cup/games/index.js');
     ok(cupDemo.includes(id), 'its demo scores in public/cup/demo.js (ADD-GAME §3)');
     if (VARIANTES[id]) console.log(`  · variants ${VARIANTES[id].join(', ')}: the first is the default a cup day and Uno al día play`);
   } else console.log('  · not a La Copa game (no `copa` in its entry): say so in its spec');
+  console.log(suelto || g.duel ? '  ✓ in Duels, once launched' : '  · not in Duels (no `duel` in its entry): say so in its spec');
   if (g.unoAlDia) {
     const day = JUEGOS_DIA.find(j => j.id === id);
     ok(!!day, `in Uno al día's deck from ${g.unoAlDia.desde}`);
@@ -86,13 +90,34 @@ for (const id of ids) {
   console.log(' The lab, the splash, the cards and the docs');
   const card = `id="seccion-${flagId}"`;
   ok(labs.includes(card), `its /labs/ card is #seccion-${flagId}, so it moves to La Bodega when the flag is all (launched.js, D-534)`, 'the card\'s id must be seccion-<flag>');
-  const camp = Object.entries(CAMPAIGNS).find(([, c]) => (c.items || []).some(i => i.game === id));
-  ok(!!camp, `a splash campaign names it: ${camp?.[0] || '—'}`, 'LAUNCH.md §2: an item with game: \'<id>\'');
+  const camp = Object.entries(CAMPAIGNS).find(([, c]) => c.launches === id || (c.items || []).some(i => i.game === id));
+  ok(!!camp, `a splash campaign names it: ${camp?.[0] || '—'}`, 'LAUNCH.md §2: an item with game: \'<id>\', or a launch look with launches: \'<id>\'');
   if (camp) ok((camp[1].requires || []).includes(flagId), `the campaign waits for its flag (requires: ${(camp[1].requires || []).join(', ')})`);
+  if (camp?.[1].look === 'launch') ok((camp[1].href || '').split('?')[0] === pageOf(g), `its launch sequence's Play opens ${pageOf(g)} (href: ${camp[1].href})`, 'point href at the game\'s folder out of the lab');
   ok(existsSync(ROOT + `public/assets/og/${id}.jpg`), `its link card public/assets/og/${id}.jpg`, 'node tools/release/og.mjs cards');
   ok(existsSync(ROOT + `docs/games/${id}.md`), `its spec docs/games/${id}.md (C-13)`);
   ok(existsSync(ROOT + `tools/e2e/${id}`) && paths.includes(id), `its e2e folder tools/e2e/${id}/ and its screens in paths.mjs (C-12)`);
   ok(readme.includes(g.name?.es || id), 'the README has it');
+
+  // The first-visit welcome shows every game (D-642, D-644): a launched game joins it in its home page row, playing a
+  // clip of real play. The row comes by itself from the entry; the clip is the one thing a launch must bring
+  console.log(' The first-visit welcome (D-644)');
+  const clip = welcomeClips[id];
+  const media = v => (typeof v === 'string' ? [v] : Object.values(v || {}));
+  ok(!!clip && media(clip.video).concat(media(clip.img), media(clip.still)).every(f => existsSync(ROOT + 'public/' + f)),
+    `a clip of real play in the welcome: ${clip ? media(clip.video).join(', ') : '—'}`,
+    'record one from the middle of a game, never its end (marketing/splash/clips.md), and name it in EXTRA in public/assets/js/welcome-clips.js');
+  const row = shelves(G.ALL_GAMES.filter(x => !x.labs && !x.bodega).map(x => ({ ...x, oculto: false })), { top: new Set(), isNew: () => false }).find(r => r.games.some(x => x.id === id));
+  ok(!!row, `in a home page row, and so under that filter in the welcome: ${row ? row.id : '—'}`, 'its tipos, players and duration place it (shelves() in shelves.js, D-643)');
+
+  // «Otro juego», the card that offers it under another game's result (D-650; the owner, 2026-12-24: every new game brings
+  // its banner before it launches). Only a game one person can play is offered there
+  console.log(' The «Otro juego» banner under a result (D-650)');
+  if (G.rangoJugadores(g.players)[0] <= 1) {
+    const banner = `public/assets/splash/next/${clipName(g)}`;
+    ok(['mp4', 'jpg'].every(x => existsSync(`${ROOT}${banner}.${x}`)), `its clip and still: ${banner}.mp4`, `its row in TAKES, then node marketing/splash/next-clips.mjs ${id}, and look at its card (docs/LAUNCH.md §1)`);
+    ok(['es', 'en', 'pt'].every(l => g.tagline?.[l]), 'its tagline in the three languages: what the card says', 'tagline: { es, en, pt } in its entry');
+  } else console.log('  · needs two or more players: never offered there');
 }
 
 /* ---------------- The real screens, flags pinned to all ---------------- */
@@ -110,8 +135,15 @@ if (SCREENS && games.length) {
   console.log(`\nThe screens on ${SITE}, on ${day}, with ${games.map(x => x.flagId).join(', ')} on all`);
 
   await b.go(`${SITE}/?test`, 2500);
+  // As a phone that has seen the flags since the launch (the cache flags.js keeps): a first visit draws the list
+  // before the flags answer and reloads once (index.html), which took 13 s locally and over 25 s on GitHub for
+  // Derrape's cup PR, 2026-12-05; that first visit is index.html's to keep fast, not this check's to time
+  await ev(`(k => { const c = JSON.parse(localStorage.getItem(k) || '{}'); for (const id of ${JSON.stringify(games.map(x => x.flagId))}) c[id] = { state: 'all', at: Date.now() - 864e5 }; localStorage.setItem(k, JSON.stringify(c)); return 1; })('juegos-de-salon:flags')`);
+  await b.go(`${SITE}/?test`, 2500);
   for (const { g } of games) {
-    ok(await until(`!!document.querySelector('.game-card[data-id="${g.id}"]')`, 12000), `${g.id}: its card on the home page`);
+    // (25 s: a first visit draws the list from no cached flags, then reloads once with them, index.html; it took
+    // 13 to 15 s on a local server and on GitHub for Derrape's cup PR, 2026-12-05, so 12 s failed a launched game)
+    ok(await until(`!!document.querySelector('.game-card[data-id="${g.id}"]')`, 25000), `${g.id}: its card on the home page`);
     ok(await ev(`/Nuevo/i.test(document.querySelector('.game-card[data-id="${g.id}"]')?.textContent || '')`), `${g.id}: with ✨ Nuevo`);
   }
   // The icon view's sheet, the home page the lab holds (home-carousels, home-carousels-sheet)
@@ -125,8 +157,11 @@ if (SCREENS && games.length) {
     await b.go(`${SITE}/${pageOf(g)}?test`, 2500);
     ok(await until(`!!document.querySelector('.rk-ranking')`), `${g.id}: its cover shows its ranking`);
     // Its icon (an emoji, or the game's drawing as an <img>) and the house's word, as every cover (Tembleque said «¡A jugar!»)
-    const start = await ev(`(b => b ? (b.querySelector('img, svg') ? '[icon] ' : '') + b.textContent.trim() : '')(document.querySelector('#btn-empezar, #btn-play'))`);
-    ok(/^\S+\s/.test(start) && !/[¡!]/.test(start), `${g.id}: its cover's start button has its icon and the house's word: «${start}»`);
+    const start = await ev(`(b => b ? (b.querySelector('img, svg') ? '[icon] ' : '') + b.textContent.trim() : '')(document.querySelector('#btn-empezar, #btn-play, #btn-start'))`);
+    // A game with modes shows its list instead of a yellow button: the list is the start (C-22 row 6; Matiz, 2027-01-01)
+    const modes = start ? 0 : await ev(`document.querySelectorAll('#screen-intro .modes .mode').length`);
+    if (modes) ok(modes > 1, `${g.id}: its cover starts from its list of ${modes} modes`);
+    else ok(/^\S+\s/.test(start) && !/[¡!]/.test(start), `${g.id}: its cover's start button has its icon and the house's word: «${start}»`);
     await b.shot(`cover-${g.id}`);
   }
   await b.go(`${SITE}/records/?test`, 3000);
@@ -156,7 +191,9 @@ if (LIVE && games.length) {
   }
   // The launch's campaign: of those naming these games, one that is on, else the one switched last (an older game's is off by now)
   const splash = await get('splash') || {};
-  const named = Object.entries(CAMPAIGNS).filter(([, c]) => (c.items || []).some(i => games.some(x => x.g.id === i.game))).map(([id]) => id);
+  // A campaign names the game as an item, or launches it as a whole sequence (`launches`, Fotón's photon-ya: no items;
+  // this check skipped it on 2026-12-12)
+  const named = Object.entries(CAMPAIGNS).filter(([, c]) => games.some(x => x.g.id === c.launches) || (c.items || []).some(i => games.some(x => x.g.id === i.game))).map(([id]) => id);
   const camp = named.sort((a, b) => (splash[b]?.on === true) - (splash[a]?.on === true) || (splash[b]?.at || 0) - (splash[a]?.at || 0))[0];
   if (camp) warn(splash[camp]?.on === true, `the launch's splash, ${camp}, is on until ${splash[camp]?.until || '—'}`, 'on at the launch; off once its `until` passed is fine');
   console.log('  · still by eye: the splash on a phone, La Copa\'s create screen as a new visitor, /labs/ with a lab key (LAUNCH.md §3)');

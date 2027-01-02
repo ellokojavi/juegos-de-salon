@@ -4,7 +4,16 @@ import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'nod
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { isPush, problems, pushDir, missingChangelog } from './push-guard.mjs';
+import { isPush, problems, pushDir, missingChangelog, badChangelog, chainedNote, leftBehind, commitsAllFirst, notReady } from './push-guard.mjs';
+
+test('a blocked chained command says its commit did not happen either (#2354)', () => {
+  const note = chainedNote('cd wt && git commit -qm "x" && git push -u origin b && gh pr create --title y');
+  assert.match(note, /Nothing in this command ran/);
+  assert.match(note, /git commit -qm "x"/);
+  assert.match(note, /gh pr create/);
+  assert.equal(chainedNote('git push -u origin b'), '');
+  assert.equal(chainedNote('cd wt && git push'), '');
+});
 
 test('isPush sees a git push, not other commands', () => {
   assert.ok(isPush('git push -u origin x'));
@@ -13,6 +22,12 @@ test('isPush sees a git push, not other commands', () => {
   assert.ok(!isPush('git pushd'));
   assert.ok(!isPush('git status'));
   assert.ok(!isPush('echo "do not push"'));
+});
+
+test('a branch that touches the site asks for ready.mjs, one that does not is let through (D-660)', () => {
+  const run = files => (cmd, args) => ({ status: 0, stdout: args[0] === 'rev-parse' ? 'topic\n' : files });
+  assert.equal(notReady(process.cwd(), run('public/drift/game.js\n')).length, 1);
+  assert.equal(notReady(process.cwd(), run('docs/AGENTS.md\n')).length, 0);
 });
 
 test('problems names the stale index and the stale README block', () => {
@@ -24,6 +39,16 @@ test('problems names the stale index and the stale README block', () => {
   assert.match(found[0], /decision\.mjs index/);
   assert.match(found[1], /block "tests"/);
   assert.doesNotMatch(found[1], /screenshot/);
+});
+
+test('problems names a sealed README fact that moved, as a new module (#2054)', () => {
+  const out = 'ERROR · appeared modules: public/drift/specials.js\n     reread the Layout tree; then: python3 tools/release/readme.py seal\nERROR · screenshot x outdated\n';
+  const run = cmd => (cmd === 'python3' ? { status: 1, stdout: out } : { status: 0, stdout: '' });
+  const found = problems(process.cwd(), run);
+  assert.equal(found.length, 1);
+  assert.match(found[0], /readme\.py seal/);
+  assert.match(found[0], /specials\.js/);
+  assert.doesNotMatch(found[0], /screenshot/);
 });
 
 test('problems names a decision file document.test.mjs would fail (#1492, #1574)', () => {
@@ -64,6 +89,17 @@ test('problems names a /labs/ card over its word limit (#1696, #1699, #1667)', (
   assert.match(found[0], /#seccion-cup-big: 27 words/);
   // a crash with no card named (a markup change) is not this guard's to stop
   assert.deepEqual(problems(process.cwd(), (cmd, args) => cmd === 'node' && args[0].includes('short-cards') ? { status: 1, stdout: '', stderr: 'boom' } : { status: 0, stdout: '' }), []);
+});
+
+test('problems names a file that gives a Cryptic answer away (#1873, #2210)', () => {
+  const err = 'AssertionError [ERR_ASSERTION]: changelog/push-adios-loop.md: the file name gives an answer away\n';
+  const run = (cmd, args) => cmd === 'node' && args[0].includes('cryptic') ? { status: 1, stdout: '', stderr: err } : { status: 0, stdout: '' };
+  const found = problems(process.cwd(), run);
+  assert.equal(found.length, 1);
+  assert.match(found[0], /Cryptic answer away/);
+  assert.match(found[0], /changelog\/push-adios-loop\.md: the file name gives an answer away/);
+  // any other failure of that test is not this guard's to stop
+  assert.deepEqual(problems(process.cwd(), (cmd, args) => cmd === 'node' && args[0].includes('cryptic') ? { status: 1, stdout: '', stderr: 'boom' } : { status: 0, stdout: '' }), []);
 });
 
 test('problems is empty when everything is up to date', () => {
@@ -156,3 +192,40 @@ test('a hook whose script blocks with exit 2 passes the 2 on to Claude Code (#15
   const crash = (cmd, args) => cmd === 'node' && /architecture|identifiers/.test(args[0]) ? { status: 1, stdout: '', stderr: 'boom' } : { status: 0, stdout: '' };
   assert.ok(!problems(process.cwd(), crash).some(p => /architecture hit|Spanish exported/.test(p)), 'an unexpected crash lets it through');
 }
+
+test('badChangelog stops a branch entry changelog.test.mjs would refuse (signature 000802302f)', () => {
+  const git = (files, text) => (cmd, args) => args[0] === 'diff' ? { status: 0, stdout: files } : args[0] === 'show' ? { status: 0, stdout: text } : { status: 0, stdout: '' };
+  const bad = badChangelog(git('changelog/topic.md\npublic/a.js\n', '- **Something** new.\n'));
+  assert.equal(bad.length, 1);
+  assert.match(bad[0], /changelog\/topic\.md.*level: patch/);
+  assert.deepEqual(badChangelog(git('changelog/topic.md\n', 'level: patch\n\n- **Something** new.\n')), []);
+  assert.deepEqual(badChangelog(git('changelog/README.md\n', 'anything')), []);
+  assert.deepEqual(badChangelog(() => ({ status: 128, stdout: '' })), []);
+});
+
+test('leftBehind names a changed file with uncommitted edits and the untracked entry (#2391)', () => {
+  const git = out => (cmd, args) => {
+    if (args[0] === 'rev-parse') return { status: 0, stdout: 'double-up-goals\n' };
+    if (args[0] === 'diff') return { status: 0, stdout: 'public/labs/double-up/game.js\ndocs/games/double-up.md\n' };
+    if (args[0] === 'status') return { status: 0, stdout: out };
+    return { status: 1, stdout: '' };
+  };
+  const found = leftBehind(git(' M public/labs/double-up/game.js\n?? changelog/double-up-goals.md\n?? scratch.txt\n M README.md\n'));
+  assert.equal(found.length, 1);
+  assert.match(found[0], /public\/labs\/double-up\/game\.js/);
+  assert.match(found[0], /changelog\/double-up-goals\.md/);
+  assert.doesNotMatch(found[0], /scratch|README/);
+  assert.deepEqual(leftBehind(git('?? scratch.txt\n')), [], 'files the branch does not touch never stop it');
+  assert.deepEqual(leftBehind(git('')), [], 'a clean tree passes');
+  assert.deepEqual(leftBehind(() => ({ status: 1, stdout: '' })), [], 'silent when git cannot answer');
+});
+
+test('commitsAllFirst lets «add everything, commit, push» through, not a commit without add (#2391)', () => {
+  assert.ok(commitsAllFirst('git add -A && git commit -q -m "x" && git push -u origin b'));
+  assert.ok(commitsAllFirst('cd wt && git add . && git commit -m x && git push'));
+  assert.ok(commitsAllFirst('git commit -qam "x" && git push'));
+  assert.ok(!commitsAllFirst('git reset -q --soft main && git commit -q -m "x" && git push'), 'the #2391 command');
+  assert.ok(!commitsAllFirst('git add changelog/x.md && git commit -m x && git push'), 'one file added: the rest is still checked');
+  assert.ok(!commitsAllFirst('git push'));
+  assert.ok(!commitsAllFirst('git push && git add -A && git commit -m x'), 'what comes after the push does not count');
+});

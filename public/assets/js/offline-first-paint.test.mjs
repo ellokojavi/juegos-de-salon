@@ -2,14 +2,15 @@
 // Offline mode (D-538) is the same on every page: each page that runs it (it loads instalable.js) and
 // every game, old or new, paints its first frame in Candlelight when the phone is offline, with the
 // inline script in its <head>. Tembleque and four lab pages were born without it (2026-11-23), so a
-// game opened with no signal showed its normal colours first; this test stops the next one.
+// game opened with no signal showed its normal colours first; this test stops the next one. It also
+// reads what the last page saw (offline-seen, connection.js): Wi-Fi with no route says online (2026-12-15).
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { ALL_GAMES } from './games.js';
 
 const SITE = new URL('../../', import.meta.url).pathname;
-const FIRST_PAINT = /classList\.add\('offline', 'offline-shell'\)/;
+const FIRST_PAINT = /offline-seen'\) \|\| 0\) < 120000\)\) document\.documentElement\.classList\.add\('offline', 'offline-shell'\)/;
 
 const pages = [];
 (function walk(dir) {

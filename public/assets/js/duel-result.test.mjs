@@ -1,8 +1,7 @@
 // The duels' «your duel ended» pop-up (duel-result.js): which ended duels it announces, once each.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dueResults, ending, WINDOW } from './duel-result.js';
-import { ago } from './duels-home.js';
+import { dueResults, ending, ago, markSeen, WINDOW, PLAYING } from './duel-result.js';
 import { TEXTS } from './duels-texts.js';
 
 const H = 3600000, now = Date.now();
@@ -45,4 +44,20 @@ test('how long ago, in every language', () => {
     assert.match(ago(T, now - 3 * H, now), /3/);
     assert.equal(ago(T, now - 30 * H, now), T.agoYesterday);
   }
+});
+
+test('a round still being played ends nothing yet; once left for good, or out of time, it does', () => {
+  const rs = { yo: { 0: r(90, 9), 1: r(10, 8), 2: r(90, 7) }, ana: { 0: r(10, 6), 1: r(90, 5) } };
+  const begun = h => ({ ...duel('d8', 10, rs), e: { ana: { 2: now - h * H } } });
+  assert.equal(dueResults([begun(0.1)], 'yo').length, 0, 'Ana may still win it');
+  assert.equal(dueResults([begun(PLAYING / H + 1)], 'yo').length, 1);
+  // I left the last round myself: I never saw how it ended
+  const mine = { ...duel('d9', 10, { ana: rs.yo, yo: rs.ana }), e: { yo: { 2: now - 3 * H } } };
+  assert.equal(dueResults([mine], 'yo')[0]?.e.gano, -1);
+});
+
+test('marks are kept a month', () => {
+  const m = new Map(), store = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) };
+  markSeen(['old'], store, now - 40 * 86400000); markSeen(['a', 'b'], store, now);
+  assert.deepEqual(Object.keys(JSON.parse([...m.values()][0])), ['a', 'b']);
 });

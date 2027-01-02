@@ -1,6 +1,18 @@
 {
+  "docs/screenshots/bulls-and-cows/02-secreto.png": {
+    "sha256": "f58aba10056a9e5e1f5bfeec7e7577940b8fa4ccb1b86721b98ed882407bb767",
+    "date": 1798634720
+  },
+  "docs/screenshots/bulls-and-cows/03-tablero.png": {
+    "sha256": "f9064b36bd75027392ff39b8e4c54c4ffb43c1f28534a433324184794566b0d5",
+    "date": 1798634720
+  },
   "docs/screenshots/generala/07-servida.png": {
     "sha256": "9b92d9396bb6a298582396994cad492efd70789e1b484049f6dad7ad916f3734",
-    "date": 1795360963
+    "date": 1798634721
+  },
+  "docs/screenshots/hangman/04-juego.png": {
+    "sha256": "0be4e518566b55e351d02b24941099b5f202b2d3200e5f512fb4df0c37f42ae4",
+    "date": 1798634947
   }
 }

@@ -1,0 +1,67 @@
+/* ==========================================================
+   Culebrita: the game's own styles (lab). The shell lives once in base.css (DESIGN.md §2); the garden is
+   drawn on a canvas (scene.js), so here is only its frame, the counters over it and the result's picture.
+   ========================================================== */
+
+:root { --sk-plaque: rgba(18, 7, 42, 0.86); }
+
+/* The cover's stage: a small garden that plays itself (C-22); the icon beside the title */
+.sk-demo { width: min(100%, 19rem); margin: 0 auto; aspect-ratio: 15 / 8; border-radius: var(--r-16); overflow: hidden; pointer-events: none;
+  box-shadow: 0 0 0 2px rgb(var(--cyan-rgb) / 0.4), 0 0 26px rgb(var(--purple-rgb) / 0.55); }
+.sk-demo canvas { display: block; width: 100%; aspect-ratio: 15 / 8; }
+.sk-title-row { margin-top: var(--s-8); display: flex; align-items: center; justify-content: center; gap: var(--s-10); }
+.sk-title-row h1 { margin: 0; }
+.sk-title-icon { width: 2.75rem; height: 2.75rem; flex: none; }
+.sk-icon { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.2em; margin-right: var(--s-6); }
+.how { margin: 0; padding-left: 1.3em; display: grid; gap: var(--s-6); }
+
+/* ---------- The counters ---------- */
+.hud { display: grid; grid-template-columns: 1fr 1.15fr 1.6fr; gap: var(--s-8); }
+.hud-box { min-width: 0; padding: var(--s-6) var(--s-8); border-radius: var(--r-12); background: var(--well); text-align: center; display: grid; align-content: center; justify-items: center; gap: var(--s-2); }
+.hud-box small { color: var(--muted); font-size: var(--fs-75); white-space: nowrap; }
+.hud-box b { font: 900 var(--fs-140)/1.1 var(--font-num); font-variant-numeric: tabular-nums; }
+.hud-box b.up { animation: sk-up 320ms ease-out; }
+@keyframes sk-up { 40% { scale: 1.25; color: var(--yellow); } }
+.pips { display: flex; justify-content: center; gap: var(--s-4); width: 100%; align-items: center; height: 1.55rem; }
+.pips i { flex: 0 1 0.8rem; min-width: 0; aspect-ratio: 1; border-radius: 50%; border: 2px solid var(--pip); transition: background 200ms, box-shadow 200ms; }
+.pips i.on { background: var(--pip); box-shadow: 0 0 8px var(--pip); }
+.lives { display: flex; gap: var(--s-2); align-items: center; height: 1.55rem; font-size: var(--fs-100); }
+.lives i { font-style: normal; transition: opacity 300ms, filter 300ms; }
+.lives i.lost { opacity: 0.25; filter: grayscale(1); }
+
+/* ---------- The garden: as wide as the phone, or as tall as what is around it leaves ---------- */
+.board { --around: 256px; position: relative; width: min(100%, 27rem, calc((100svh - var(--around)) * 15 / 18)); margin-inline: auto; aspect-ratio: 15 / 18; border-radius: var(--r-14); overflow: hidden;
+  box-shadow: 0 0 0 2px rgb(var(--cyan-rgb) / 0.35), 0 0 30px rgb(var(--purple-rgb) / 0.45); touch-action: none; }
+.board canvas { display: block; width: 100%; aspect-ratio: 15 / 18; }
+.board.paused canvas { filter: brightness(0.55) saturate(0.7); }
+#screen-play { touch-action: none; user-select: none; -webkit-user-select: none; }
+/* The season's touches (snow, leaves) never fall over a garden in play */
+body:has(#screen-play.active) .season-deco { display: none; }
+
+.plaque { position: absolute; left: 50%; bottom: 8%; translate: -50% 0; width: max-content; max-width: 90%; padding: var(--s-10) var(--s-18); border-radius: var(--r-16); background: var(--sk-plaque);
+  border: 2px solid rgb(var(--yellow-rgb) / 0.75); text-align: center; display: grid; gap: var(--s-2); pointer-events: none; animation: pop 0.3s ease-out; }
+.plaque.up { bottom: auto; top: 8%; }
+.plaque[hidden] { display: none; }
+.plaque b { font: var(--fs-160)/1.15 var(--font-display); letter-spacing: 0.03em; color: var(--yellow); }
+.plaque small { font-size: var(--fs-90); color: var(--ink); }
+.plaque small:empty { display: none; }
+.tip { margin: 0; min-height: 1.4em; font-size: var(--fs-90); }
+#play-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-10); }
+#play-actions .btn { padding-inline: var(--s-8); white-space: nowrap; }
+
+@media (max-width: 340px) { .hud-box b { font-size: var(--fs-120); } .pips i { flex: none; width: 0.6rem; } .pips { gap: var(--s-4); } }
+
+@media (max-height: 640px) {
+  #screen-play { gap: var(--s-8); }
+  .hud-box { padding-block: var(--s-4); }
+  .board { --around: 268px; }
+  .tip { font-size: var(--fs-85); }
+  .sk-demo { width: min(100%, 13rem); }
+}
+
+/* ---------- The result: the garden you left, framed ---------- */
+.score-big { font: 900 clamp(2.8rem, 14vw, 3.8rem)/1.05 var(--font-num); font-variant-numeric: tabular-nums; color: var(--yellow); text-shadow: var(--shadow-text); }
+.garden-picture { width: clamp(6.5rem, calc((100svh - 610px) * 0.83), min(60vw, 15rem)); aspect-ratio: 15 / 18; margin: 0 auto var(--s-12); border-radius: var(--r-14); display: block; border: 3px solid var(--ink); box-shadow: 0 0 28px rgb(var(--lime-rgb) / 0.35); rotate: -2deg; }
+.next-time { margin: 0; font-size: var(--fs-90); color: var(--lime); }
+.near { margin: 0; color: var(--cyan); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .plaque, .hud-box b.up { animation: none; } }

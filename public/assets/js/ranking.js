@@ -57,6 +57,14 @@ const errorDe = e => ({ pin: R().loggedOut, 'pin-actual': R().errCurrentPin, esp
 /* Entrar                                                              */
 /* ------------------------------------------------------------------ */
 
+/** Why a PIN being picked is refused, in the player's language, or '' (pin-guard.js, loaded only then); lab: #seccion-pin-guard */
+export async function pinRefused(pin) {
+  try {
+    const { obviousPin, TEXT } = await import('./pin-guard.js');
+    return obviousPin(pin) && await flag('pin-guard') ? TEXT[idiomaFijo || getLang()] || TEXT.es : '';
+  } catch (_) { return ''; }
+}
+
 /**
  * El bloque del jugador. Sin jugador: una invitación plegada con nombre y PIN. Con jugador:
  * "Juegas como Javi", que al tocarlo despliega cambiar el PIN y Salir. Se redibuja solo al entrar o salir, en esta y en las demás piezas.
@@ -84,6 +92,8 @@ export function bloqueJugador({ abierto = false, destacado = false, compacto = f
         alTocar(); aviso.className = 'rk-error'; aviso.textContent = '';
         if (!esPin(actual.value) || !esPin(pin.value)) { aviso.textContent = T.errPin; return; }
         cambiar.disabled = true;
+        const no = await pinRefused(pin.value);
+        if (no) { aviso.textContent = no; cambiar.disabled = false; pin.select(); return; }
         try { await (await jugador()).cambiarPin(actual.value, pin.value); actual.value = ''; pin.value = ''; aviso.className = 'rk-ok'; aviso.textContent = T.pinChanged; }
         catch (e) { aviso.textContent = errorDe(e); }
         cambiar.disabled = false;
@@ -108,9 +118,13 @@ export function bloqueJugador({ abierto = false, destacado = false, compacto = f
     const extra = el('div', {});
     const ocupado = si => { b.disabled = si; b.textContent = si ? T.joining : T.join; };
     const crear = async () => {
-      ocupado(true);
+      // The PIN can be corrected with «Crear mi jugador» already on screen: half a PIN is not a lost connection
+      if (!esPin(pin.value)) { err.textContent = T.errPin; pin.select(); return; }
+      err.textContent = ''; ocupado(true);
       // A new name on the public tables: the obvious insults are refused (D-513); lab: #seccion-name-guard
       if (nombreOfensivo(nombre.value) && await flag('name-guard').catch(() => false)) { err.textContent = T.errNameBad; ocupado(false); return; }
+      const no = await pinRefused(pin.value);
+      if (no) { err.textContent = no; ocupado(false); pin.select(); return; }
       try {
         const J = await jugador();
         const yo = await J.crear(nombre.value, pin.value);
@@ -135,7 +149,11 @@ export function bloqueJugador({ abierto = false, destacado = false, compacto = f
         // Puntajes de La Copa de antes de los rankings, a ese nombre y sin dueño: ¿son suyos?
         if (r.heredado) {
           const reclamar = async () => {
-            alTocar(); ocupado(true);
+            alTocar();
+            if (!esPin(pin.value)) { err.textContent = T.errPin; pin.select(); return; }
+            err.textContent = ''; ocupado(true);
+            const no = await pinRefused(pin.value);
+            if (no) { err.textContent = no; ocupado(false); pin.select(); return; }
             try { const yo = await (await jugador()).reclamar(r.heredado, pin.value); mensaje = fmt(T.legacyClaimed, { name: yo.n }); dibujar(); }
             catch (e) { err.textContent = errorDe(e); ocupado(false); }
           };
@@ -240,12 +258,13 @@ function fila(f, yo, victorias = false, campeon = null) {
  * `pestanas` elige cuáles se muestran y en qué orden. Opens on «Siempre» when it is there, so a quiet
  * week never shows an empty table; otherwise on the first one.
  * Devuelve el nodo, con `.recargar()` para después de anotar una partida.
- * `rapido` (lab, D-436): the table and last month's champion are read at once, a reload keeps the
- * list on screen until the new one arrives, a read the page just made is reused, the list drawn last
+ * A reload keeps the list on screen until the new one arrives, never «Cargando…» over a table already read.
+ * `espera`: a save the first read waits for, 5 s at most (Uno al día's points).
+ * `rapido` (D-436): the table and last month's champion are read at once, a read the page just made is reused, the list drawn last
  * time on this phone shows while the first one loads, and the page (not the block) reloads it when
  * the player signs in or out.
  */
-export function bloqueRanking({ juego, titulo = null, hint = null, pestanas = ['semana', 'siempre', 'amigos'], alTocar = () => {}, rapido = false, ajustar = null }) {
+export function bloqueRanking({ juego, titulo = null, hint = null, pestanas = ['semana', 'siempre', 'amigos'], alTocar = () => {}, rapido = false, ajustar = null, espera = null }) {
   const T = R();
   let actual = pestanas.includes('siempre') ? 'siempre' : pestanas[0];
   const lista = el('div', { class: 'rk-lista', 'aria-live': 'polite' });
@@ -263,8 +282,13 @@ export function bloqueRanking({ juego, titulo = null, hint = null, pestanas = ['
     const mio = ++turno;
     const visto = rapido && !pintado && leerVisto(guardada());
     if (visto) pintar(visto);
-    else if (!rapido || !pintado) { lista.replaceChildren(el('p', { class: 'muted rk-centro' }, T.loading)); caja.datos = null; }
+    else if (!pintado) { lista.replaceChildren(el('p', { class: 'muted rk-centro' }, T.loading)); caja.datos = null; }
     try {
+      if (espera) {
+        const guardado = Promise.resolve(espera).then(() => true, () => true);
+        if (!await Promise.race([guardado, new Promise(ok => setTimeout(ok, 5000, false))])) guardado.then(() => cargar());
+        espera = null;   // after the wait: a tab tapped meanwhile waits too
+      }
       const J = await jugador();
       const conPuntos = (PESTANAS[actual].tabla || juego) === UAD_PUNTOS;
       const o = rapido ? { reciente: 5000 } : undefined;
@@ -280,7 +304,7 @@ export function bloqueRanking({ juego, titulo = null, hint = null, pestanas = ['
       if (rapido && !v.amigos) guardarVisto(guardada(), { top: v.top, vecinos: v.vecinos || [], campeon });
       pintar({ ...v, campeon });
     } catch (e) {
-      if (mio === turno && !(rapido && pintado)) lista.replaceChildren(el('p', { class: 'rk-error' }, T.error));
+      if (mio === turno && !pintado) lista.replaceChildren(el('p', { class: 'rk-error' }, T.error));
     }
   }
   function pintar(v) {
@@ -333,14 +357,32 @@ function nombreLocal() {
   return '';
 }
 
-function ofrecerContar(caja, { nombre = '', alTocar = () => {}, alEntrar }) {
+/**
+ * The big «🏅 Crear perfil y subir mi tiempo» button for a result played with no
+ * profile: `que` is 'time', 'score', 'win' or 'game' (a group game this phone's player did not win), the words on it. A tap swaps it for the sign-in form, open,
+ * with the name in; signing in from it counts the game as the one line does.
+ */
+export function botonGuardar({ que = 'time', nombre = '', alTocar = () => {} } = {}) {
+  const T = R();
+  const caja = el('div', { class: 'rk-guardar' });
+  const b = el('button', { type: 'button', class: 'btn btn--cyan rk-guardar-btn', id: 'rk-guardar' },
+    ({ time: T.saveTime, score: T.saveScore, win: T.saveWin, game: T.saveGame })[que] || T.saveTime);
+  b.addEventListener('click', () => { alTocar(); caja.replaceChildren(bloqueJugador({ abierto: true, destacado: true, leyenda: T.countThis, nombre, alTocar })); caja.querySelector('#rk-pin')?.focus(); });
+  caja.append(b);
+  return caja;
+}
+
+function ofrecerContar(caja, { nombre = '', alTocar = () => {}, alEntrar, que = '' }) {
   const T = R();
   // A seat label ("Jugador 1") is not a name: the one this phone knows comes instead
   nombre = (esRelleno(nombre) ? '' : nombre) || nombreLocal();
   caja.classList.add('rk-contar');
   // One line with its Sign in button, the same card as everywhere (C-19): tapping it opens the form with the
   // name already in, so the PIN is still all it takes (D-274)
-  caja.replaceChildren(bloqueJugador({ destacado: true, compacto: true, leyenda: T.countThis, nombre, alTocar }));
+  // With what it keeps (que): a big button instead, «🏅 Crear perfil y subir mi tiempo», that opens the same
+  // form (Cris and Koriki raced Derrape eight times past the one line; launched 2026-12-07)
+  caja.replaceChildren(que ? botonGuardar({ que, nombre, alTocar })
+    : bloqueJugador({ destacado: true, compacto: true, leyenda: T.countThis, nombre, alTocar }));
   let hecho = false;
   jugador().then(J => {
     const off = J.escuchar(() => {
@@ -352,6 +394,45 @@ function ofrecerContar(caja, { nombre = '', alTocar = () => {}, alEntrar }) {
       alEntrar();
     });
   }).catch(() => {});
+}
+
+/**
+ * The result's anatomy (C-22, D-639): the offer to save a game played with no profile goes above the result's
+ * actions, where it is seen (the owner, 2026-12-07 and 2026-12-09), in every game: whichever game placed `caja`
+ * under its actions, it moves above them once it is on the page (their `#result-actions`, or else the screen's
+ * yellow button). For everyone since 2026-12-09.
+ */
+function raiseSave(caja) {
+  const raise = () => {
+    if (!caja.isConnected || !caja.querySelector('.rk-guardar-btn')) return;
+    const screen = caja.closest('.screen') || globalThis.document?.querySelector('.screen.active');
+    if (!screen) return;
+    // An offer raised by an earlier game on this screen left the block its game clears (Ahorcado's rematch showed two)
+    screen.querySelectorAll('.rk-resultado[data-raised]').forEach(x => { if (x !== caja) x.remove(); });
+    const before = x => !!(x.compareDocumentPosition(caja) & Node.DOCUMENT_POSITION_FOLLOWING);
+    // The first action of the result: its #result-actions, or else its first button outside a card
+    const first = [...screen.querySelectorAll('#result-actions, .btn')]
+      .find(x => !caja.contains(x) && !x.closest('.panel, details, .uad-fin, .result-hero') && x.getClientRects().length);
+    // Only when it sits after them: a game that already shows it above keeps its own place
+    if (!first || !before(first)) return;
+    // Never at the cost of the way out (C-19): if the exits were in sight and the move pushes them off, it goes back
+    const exit = screen.querySelector('#fin-salidas .btn'), inSight = () => !exit || exit.getBoundingClientRect().bottom <= innerHeight + 1;
+    const was = inSight(), mark = globalThis.document.createComment('save'); caja.before(mark);
+    first.before(caja);
+    if (was && !inSight()) mark.replaceWith(caja); else { mark.remove(); caja.dataset.raised = '1'; }
+  };
+  // After the game has put the node on the page
+  const later = globalThis.requestAnimationFrame || (f => setTimeout(f, 0));
+  later(raise);
+  // Behind the lab flag solo-result-compact (lab: #seccion-solo-result-compact), the move is tried once more:
+  // when the screen has come to rest (it slides in 30 px while the first measure is taken, so a result with
+  // less room than that kept the offer below: Generala's at 320 px), and when a result makes itself shorter
+  // afterwards (compactResult in fin.js)
+  const again = () => later(raise);
+  flag('solo-result-compact').then(on => {
+    if (on) Promise.all(caja.closest?.('.screen')?.getAnimations?.().map(a => a.finished) || []).then(again, again);
+  }, () => {});
+  globalThis.addEventListener?.('result-compact', again, { once: true });
 }
 
 /**
@@ -403,7 +484,7 @@ export function avisoPartida({ juego, variante = '', s, ms, alAnotar = () => {},
     }
   };
   if (!rankingsVisibles()) return caja;
-  if (!leerYo()) ofrecerContar(caja, { nombre, alTocar, alEntrar: anotar });
+  if (!leerYo()) { ofrecerContar(caja, { nombre, alTocar, alEntrar: anotar, que: s == null ? 'time' : 'score' }); raiseSave(caja); }
   else anotar();
   return caja;
 }
@@ -457,10 +538,10 @@ export function bloqueVictorias({ juego, nombre, alTocar = () => {} }) {
   const tabla = tablaId(juego, VARIANTE_VICTORIAS);
   const caja = bloqueTabla({ tabla, titulo: fmt(T.winsOf, { game: nombre }), hint: T.winsHint, alTocar });
   // A wins table nobody is in yet is not shown; its hint (wins count only with your name and PIN) and the sign-in
-  // under it stay (flag wins-hide-empty, the owner, 2026-11-19: Generala's, Ahorcado's and Línea de tiempo's had no
-  // one since they opened). lab: #seccion-wins-hide-empty
+  // under it stay (the owner, 2026-11-19: Generala's, Ahorcado's and Línea de tiempo's had no
+  // one since they opened)
   const rk = caja.firstChild;
-  if (rk) flag('wins-hide-empty').then(on => on && jugador().then(J => J.tabla(tabla, SIEMPRE, { top: 1 })))
+  if (rk) jugador().then(J => J.tabla(tabla, SIEMPRE, { top: 1 }))
     .then(v => {
       if (!v || v.top?.length || !rk.isConnected) return;
       // Only its title and hint stay, in a box of their own: no tabs and no «Todavía nadie»
@@ -486,6 +567,13 @@ export function bloqueTabla({ tabla, titulo, hint = null, alTocar = () => {}, en
   caja.append(rk, ...(entrar ? [bloqueJugador({ alTocar })] : []));
   return caja;
 }
+
+/**
+ * What the offer to sign in saves: the win, or only the game. Whoever lost, or tied, has no win to save (Dudo offered it
+ * under «Te quedaste sin dados», 2026-12-22), nor anyone when nobody won (Ahorcado on one phone, «No la sacó nadie»,
+ * 2026-12-24). `rol` is this phone's player, null when several share it. Pure, for node.
+ */
+export const whatToSave = (ganadores, rol = null) => (ganadores.length !== 1 || (rol && ganadores[0] !== rol) ? 'game' : 'win');
 
 /**
  * Al terminar una partida de un juego de grupo (una vez, no al volver a dibujar el final). El de
@@ -514,10 +602,11 @@ export function finDePartida({ juego, modo, rol = null, ganadores = [], nombres 
     if (leerYo()) { anotar(); return null; }
     // El nombre que escribió para jugar: el de su rol (en sala o contra el celular)
     const caja = el('div', { class: 'rk-resultado rk-fin-partida', 'aria-live': 'polite' });
-    ofrecerContar(caja, { nombre: rol ? nombres[rol] || '' : '', alTocar, alEntrar: () => anotar(caja) });
+    ofrecerContar(caja, { nombre: rol ? nombres[rol] || '' : '', alTocar, alEntrar: () => anotar(caja),
+      que: whatToSave(ganadores, rol) });
     const acciones = globalThis.document?.querySelector('#screen-result #result-actions');
     // Después de los botones, para que sigan a la vista sin desplazar (C-8)
-    if (acciones) { acciones.parentElement.querySelector('.rk-fin-partida')?.remove(); acciones.after(caja); }
+    if (acciones) { acciones.parentElement.querySelector('.rk-fin-partida')?.remove(); acciones.after(caja); raiseSave(caja); }
     return caja;
   } catch (_) { return null; /* los rankings nunca frenan una partida */ }
 }

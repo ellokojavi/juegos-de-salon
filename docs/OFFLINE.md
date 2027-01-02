@@ -120,9 +120,9 @@ would miss what `sw.js` wrote at the root.
   comes only from a release cache, never from the runtime cache (`jds-runtime` pages are dropped on `activate`
   and after each store). A `?h=` file the server answers with other content than its hash means the page is
   from an older release: it is not kept, and the page reloads once (at most once a minute) (`sw.test.mjs`).
-- The Firebase SDK on gstatic is cached at runtime when used, for when the signal returns.
+- The Firebase SDK is a file of the site (`assets/js/vendor/firebase/`), precached with the rest, so a room or a ranking needs only its data when the signal returns.
 - No update prompt is needed: pages are network-first and every module and stylesheet is content-hashed (D-467).
-- Big pictures (Dónde's satellite tiles, over 100 KB each) are cached the first time they are seen.
+- Big pictures and recordings (Dónde's satellite tiles, Derrape's engine; over 100 KB each) are cached the first time they are seen.
 
 ## The PRs (all behind `flag('offline')`)
 
@@ -171,7 +171,10 @@ would miss what `sw.js` wrote at the root.
      first frame in the palette, with no flash of the normal one: each page's first inline script sets
      `html.offline.offline-shell` when the flag is on (`juegos-de-salon:offline-flag`, kept by
      `instalable.js`) and the phone is offline or forced, and the palette lives in `base.css` so it is
-     there before anything else loads. Going offline or back online with a page open switches on that
+     there before anything else loads. A phone on Wi-Fi with no route says it is online, so the page
+     also remembers for two minutes that the last one saw it offline (`offline-seen`, `connection.js`) and
+     the first inline script reads it; one good probe brings the normal palette back at once (2026-12-15).
+     Going offline or back online with a page open switches on that
      same screen and crossfades (~600 ms, View Transitions; instant without them or with reduced
      motion). Back online is immediate when the browser says so and a probe agrees; only a recovered
      poor connection still waits for two good probes 10 s apart.

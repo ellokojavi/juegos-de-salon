@@ -9,7 +9,6 @@
  */
 import { weekendsOf, cupsInAWeek, SPECIALIST, EARLY_GAMES, PARTY_CUPS } from './badges.js';
 
-export const DETAIL_FLAG = 'badge-details';
 const ROWS = 6;
 const DAY = 86400000;
 const fmt = (s, v = {}) => String(s).replace(/\{(\w+)\}/g, (_, k) => (v[k] !== undefined ? v[k] : `{${k}}`));

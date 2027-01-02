@@ -21,6 +21,9 @@ assert.equal(claveNombre('CATA'), 'cata');
 assert.equal(claveNombre('Ñandú José'), 'nandu-jose');
 assert.equal(claveNombre('🎉🎉'), 'sin-letras');
 assert.equal(limpiarNombre('  un   nombre  muy largo que no cabe entero  '), 'un nombre muy largo ');
+// The 🏆 is the champion's badge, never part of a name
+assert.equal(limpiarNombre('Pancho 🏆'), 'Pancho');
+assert.equal(limpiarNombre('🏆🏆'), '');
 for (const n of ['Javi', 'María José', 'x.y#z', '🙂', 'ab/cd$[e]']) assert.ok(CLAVE_NOMBRE.test(claveNombre(n)), n);
 
 // Banderas (D-219)

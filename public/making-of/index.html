@@ -23,8 +23,10 @@
     <a href="#product">The product</a>
     <a href="#play">See it played</a>
     <a href="#traction">Traction</a>
+    <a href="#panel">The panel</a>
     <a href="#factory">How it's built</a>
     <a href="#lab">The lab</a>
+    <a href="#design">Design system</a>
     <a href="#setup">The setup</a>
     <a href="#team">The agents</a>
     <a href="#weeks">How it grew</a>
@@ -40,14 +42,6 @@
       <p class="mo-lead">A party-games site for friends, built and run by <strong>one product lead</strong>, a few
         <strong>contributors</strong> and a <strong>team of AI agents</strong>. I don't write the code: I set the direction, make the calls and
         design the system that builds, tests and ships it.</p>
-      <div class="mo-stats">
-        <div><b data-stat="games">25+</b><span>games, in 3 languages</span></div>
-        <div><b data-stat="weeks">11</b><span>weeks from first commit</span></div>
-        <div><b data-stat="prs">1,500+</b><span>changes merged (PRs), by <i data-stat="contributors">3</i> contributors</span></div>
-        <div><b data-stat="decisions">600+</b><span>written decisions</span></div>
-        <div><b data-stat="tests">250+</b><span>test files, plus browser scripts</span></div>
-        <div><b>Free</b><span>for players: no ads, no accounts</span></div>
-      </div>
       <a class="mo-next" href="#product">Next: The product <span aria-hidden="true">↓</span></a>
     </section>
 
@@ -69,13 +63,16 @@
           <img src="img/cup-podium.jpg" alt="The Cup's podium at the end of the week" loading="lazy">
         </div>
       </div>
-      <a class="mo-next" href="#play">Next: See it played <span aria-hidden="true">↓</span></a>
+      <div class="mo-steps">
+        <a class="mo-back" href="#top" aria-label="Back: The start"><span aria-hidden="true">↑</span></a>
+        <a class="mo-next" href="#play">Next: See it played <span aria-hidden="true">↓</span></a>
+      </div>
     </section>
 
     <section id="play" class="mo-section">
       <p class="mo-kicker">See it played</p>
-      <h2 class="display display--lg"><span data-stat="games">25+</span> games. Four of them, in play</h2>
-      <p class="mo-sub">Every game plays on any phone, in the browser. These four were recorded straight from the site.</p>
+      <h2 class="display display--lg"><span data-stat="games">25+</span> games. Five of them, in play</h2>
+      <p class="mo-sub">Every game plays on any phone, in the browser. These five were recorded straight from the site.</p>
       <div class="mo-play">
         <figure class="mo-clip mo-clip--tall">
           <video src="clips/where.mp4" poster="clips/where.jpg" autoplay muted loop playsinline aria-label="Where Is It?: the globe spins to the city, a pin drops, the distance is scored"></video>
@@ -95,24 +92,81 @@
             <figcaption><b>🗼 Babel</b><span>Tap to drop the block sliding over the tower. Whatever hangs over the edge is cut off, and the next block is smaller.</span></figcaption>
           </figure>
         </div>
+        <figure class="mo-clip mo-clip--side">
+          <video src="clips/drift.mp4" poster="clips/drift.jpg" autoplay muted loop playsinline aria-label="Drift, with the phone sideways: the car drifts through the bends of the week's course, racing two ghosts"></video>
+          <figcaption><b>🛞 Drift</b><span>A 3D time trial, with the phone sideways. One finger drives, the car drifts through every bend and the drift charges a turbo. A new course every week.</span></figcaption>
+        </figure>
       </div>
-      <a class="mo-next" href="#traction">Next: Traction <span aria-hidden="true">↓</span></a>
+      <div class="mo-steps">
+        <a class="mo-back" href="#product" aria-label="Back: The product"><span aria-hidden="true">↑</span></a>
+        <a class="mo-next" href="#traction">Next: Traction <span aria-hidden="true">↓</span></a>
+      </div>
     </section>
 
     <section id="traction" class="mo-section">
       <p class="mo-kicker">Traction</p>
       <h2 class="display display--lg">No ads. It spreads by word of mouth</h2>
-      <p class="mo-lead">Not one cent on paid marketing: people arrive because a friend sent them the link.</p>
-      <div class="mo-stats">
-        <div><b data-traction="total">2,000+</b><span>games finished since September</span></div>
-        <div><b data-traction="bestWeek">600+</b><span>games finished in the best week so far</span></div>
-        <div><b data-traction="best">126</b><span>games finished on the best day so far</span></div>
-        <div><b data-traction="peak7">250+</b><span>different phones in the best week</span></div>
-        <div><b data-traction="peak30">650+</b><span>different phones in the best 30 days</span></div>
-        <div><b>$0</b><span>spent on ads</span></div>
+      <p class="mo-lead">Not one cent on marketing: people arrive because a friend sent the link.</p>
+      <div class="mo-bands">
+        <div class="mo-band mo-band--players">
+          <p class="mo-band-title"><span aria-hidden="true">👥</span> Players</p>
+          <div class="mo-stats">
+            <div><b data-traction="phonesAll">180+</b><span>so far</span></div>
+            <div><b data-traction="peak30">130+</b><span>in the best 30 days</span></div>
+            <div><b data-traction="peak7">60+</b><span>in the best week</span></div>
+            <div><b data-traction="peakDay">26</b><span>on the best day</span></div>
+          </div>
       </div>
-      <p class="mo-sub mo-small">Counted by the site itself every day, up to <span data-traction="asOf">13 November 2026</span>. The best day, week and 30 days are records to date, not the latest figures. A phone is one browser. Games played on a single phone, without an online room, are counted only since 18 October, so the real total is higher.</p>
-      <a class="mo-next" href="#factory">Next: How it's built <span aria-hidden="true">↓</span></a>
+      <div class="mo-band mo-band--games">
+        <p class="mo-band-title"><span aria-hidden="true">🎮</span> Games finished</p>
+        <div class="mo-stats">
+          <div><b data-traction="total">2,000+</b><span>since September</span></div>
+          <div><b data-traction="bestWeek">600+</b><span>in the best week</span></div>
+          <div><b data-traction="best">126</b><span>on the best day</span></div>
+          <div><b data-traction="topGame">🥷 Shinobi</b><span data-traction="topGameNote">most played: 400+ finished</span></div>
+        </div>
+      </div>
+      <div class="mo-band mo-band--build">
+        <p class="mo-band-title"><span aria-hidden="true">🛠</span> How it's built</p>
+        <div class="mo-stats mo-stats--6">
+          <div><b data-stat="games">25+</b><span>games, in 3 languages</span></div>
+          <div><b data-stat="weeks">12</b><span>weeks from first commit</span></div>
+          <div><b data-stat="prs">1,729</b><span>PRs merged, by <i data-stat="contributors">3</i> contributors</span></div>
+          <div><b data-stat="decisions">628</b><span>written decisions</span></div>
+          <div><b data-stat="tests">307</b><span>test files, plus browser scripts</span></div>
+          <div><b>$0</b><span>spent on ads. Free to play, no accounts</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="mo-sub mo-small">Counted by the site every day, up to <span data-traction="asOf">yesterday</span>. The best day, week and 30 days are records to date. A player is one phone (one browser) that started a game: a visit alone does not count, nor do robots; players and games on a single phone are counted only since 18 October, so the real totals are higher.</p>
+      <div class="mo-steps">
+        <a class="mo-back" href="#play" aria-label="Back: See it played"><span aria-hidden="true">↑</span></a>
+        <a class="mo-next" href="#panel">Next: The panel <span aria-hidden="true">↓</span></a>
+      </div>
+    </section>
+
+    <section id="panel" class="mo-section">
+      <p class="mo-kicker">The panel</p>
+      <h2 class="display display--lg">I run it from my phone, with my own dashboard</h2>
+      <div class="mo-split">
+        <ul class="mo-points">
+          <li><b>📊 Summary.</b> Games finished, active phones and who is playing right now, each against the period before.</li>
+          <li><b>📋 Weekly business review.</b> The closed week against the four before and the last three months, with what rose, the most played games and what launched. It also arrives by email every Sunday.</li>
+          <li><b>📱 Screens.</b> The real width of every visit, so the design is tested first on the sizes people actually use.</li>
+          <li><b>💬 Feedback.</b> Every message from the app and the email inbox, followed from report to fix to the reply sent to the player.</li>
+          <li><b>🩺 And more.</b> Each game's funnel, rooms, The Cup, traffic, errors from players' browsers, retention by cohort and the campaigns on the home page.</li>
+        </ul>
+        <div class="mo-shots">
+          <img src="img/panel-wbr.jpg" alt="The panel's weekly business review: the week against the weeks before" loading="lazy">
+          <img src="img/panel-screens.jpg" alt="The panel's screens view: the curve of the visits' screen widths and the table of how narrow a design must go" loading="lazy">
+          <img src="img/panel-feedback.jpg" alt="The panel's feedback view: messages by stage, from new to closed" loading="lazy">
+        </div>
+      </div>
+      <p class="mo-sub mo-small">Shown here with sample data.</p>
+      <div class="mo-steps">
+        <a class="mo-back" href="#traction" aria-label="Back: Traction"><span aria-hidden="true">↑</span></a>
+        <a class="mo-next" href="#factory">Next: How it's built <span aria-hidden="true">↓</span></a>
+      </div>
     </section>
 
     <section id="factory" class="mo-section">
@@ -125,7 +179,10 @@
         <li><span>👀</span><b>Agents review</b><small>Agents review each change, sized by its risk: usability, documentation, and a player agent that plays every changed game first.</small></li>
         <li><span>🚀</span><b>It ships</b><small>Low-risk changes merge on their own. New features sit behind a switch until I flip it.</small></li>
       </ol>
-      <a class="mo-next" href="#lab">Next: The lab <span aria-hidden="true">↓</span></a>
+      <div class="mo-steps">
+        <a class="mo-back" href="#panel" aria-label="Back: The panel"><span aria-hidden="true">↑</span></a>
+        <a class="mo-next" href="#lab">Next: The lab <span aria-hidden="true">↓</span></a>
+      </div>
     </section>
 
     <section id="lab" class="mo-section">
@@ -147,7 +204,38 @@
           <img src="img/lab-home.jpg" alt="The home page redesign in rows of icons, seen only in the lab" loading="lazy">
         </div>
       </div>
-      <a class="mo-next" href="#setup">Next: The setup <span aria-hidden="true">↓</span></a>
+      <div class="mo-steps">
+        <a class="mo-back" href="#factory" aria-label="Back: How it's built"><span aria-hidden="true">↑</span></a>
+        <a class="mo-next" href="#design">Next: Design system <span aria-hidden="true">↓</span></a>
+      </div>
+    </section>
+
+    <section id="design" class="mo-section">
+      <p class="mo-kicker">The design system</p>
+      <h2 class="display display--lg">One look for every game, kept by an agent</h2>
+      <div class="mo-split">
+        <ul class="mo-points">
+          <li><b>🎨 What it is.</b> One visual language for every screen: colours, spacing, corners, shadows,
+            titles, buttons, and the frame every game is built on (cover, modes, room, result).</li>
+          <li><b>🧩 How it works.</b> Every value is a named token in one shared stylesheet. A game uses the
+            name, never the value, so changing a token changes every game at once.</li>
+          <li><b>🖼 A live page.</b> Every token and component is drawn from the real stylesheets. New games
+            copy from it, and agents check it before designing a screen.</li>
+          <li><b>🤖 Kept by an agent.</b> The usability agent owns the rules, and a check fails any change that
+            writes a raw colour or size instead of a token. Before it, the games had 148 stray colours.</li>
+          <li><b>🔗 See it.</b> <a href="https://github.com/ellokojavi/juegos-de-salon/blob/main/docs/DESIGN.md">The rules (DESIGN.md)</a>
+            · <a href="../labs/design/">the live components page</a> (lab key needed).</li>
+        </ul>
+        <div class="mo-shots">
+          <img src="img/design-tokens.jpg" alt="The design system page: the colour tokens, each with its name and value" loading="lazy">
+          <img src="img/design-buttons.jpg" alt="The design system page: every button style, drawn live" loading="lazy">
+          <img src="img/design-frame.jpg" alt="The design system page: the frame every game shares, cover, modes and fields" loading="lazy">
+        </div>
+      </div>
+      <div class="mo-steps">
+        <a class="mo-back" href="#lab" aria-label="Back: The lab"><span aria-hidden="true">↑</span></a>
+        <a class="mo-next" href="#setup">Next: The setup <span aria-hidden="true">↓</span></a>
+      </div>
     </section>
 
     <section id="setup" class="mo-section">
@@ -156,7 +244,10 @@
       <div class="mo-diagram">
         <svg class="mo-diagram-svg" viewBox="0 0 1200 822" role="img" aria-labelledby="dg-title"><title id="dg-title">The setup: the owner and a contributor work through Claude Code and GitHub; agents run on a Mac mini and in Claude's cloud; the owner watches /panel/ and flips features live in /labs/; the site on GitHub Pages and Firebase serves players.</title><defs><marker id="dg-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="dg-head" d="M0,0 L10,5 L0,10 z"/></marker></defs><rect class="dg-lane" x="10" y="8" width="220" height="800" rx="18"/><text class="dg-lane-t" x="26" y="30">THE TEAM</text><rect class="dg-lane" x="330" y="8" width="400" height="800" rx="18"/><text class="dg-lane-t" x="346" y="30">THE FACTORY</text><rect class="dg-lane" x="830" y="8" width="362" height="800" rx="18"/><text class="dg-lane-t" x="846" y="30">THE PRODUCT</text><g class="dg-box dg-me"><rect x="26" y="104" width="188" height="112" rx="14"/><text class="dg-t1" x="42" y="134">👤 Me, the owner</text><text class="dg-t2" x="42" y="159">laptop and phone</text><text class="dg-t2" x="42" y="180">direction · decisions</text><text class="dg-t2" x="42" y="201">approvals</text></g><g class="dg-box "><rect x="26" y="344" width="188" height="92" rx="14"/><text class="dg-t1" x="42" y="374">🤝 A contributor</text><text class="dg-t2" x="42" y="399">a fork or an invite</text><text class="dg-t2" x="42" y="420">opens pull requests</text></g><g class="dg-box "><rect x="346" y="104" width="368" height="92" rx="14"/><text class="dg-t1" x="362" y="134">💬 Claude Code</text><text class="dg-t2" x="362" y="159">in the Claude app: desktop, web, phone</text><text class="dg-t2" x="362" y="180">several sessions, each in its own copy</text></g><g class="dg-box "><rect x="346" y="276" width="368" height="136" rx="14"/><text class="dg-t1" x="362" y="306">🐙 GitHub</text><text class="dg-t2" x="362" y="331">the code · every change is a pull request</text><text class="dg-t2" x="362" y="352">checks: tests, browser scripts, risk lane</text><text class="dg-t2" x="362" y="373">issues: my one-tap decisions</text><text class="dg-t2" x="362" y="394">14 scheduled jobs · publishing</text></g><g class="dg-box dg-agents"><rect x="346" y="514" width="150" height="140" rx="14"/><text class="dg-t1" x="362" y="544">🤖 7 agents + 4</text><text class="dg-t2" x="362" y="569">processes · docs</text><text class="dg-t2" x="362" y="590">usability · player</text><text class="dg-t2" x="362" y="611">ideas · support · …</text><text class="dg-t2" x="362" y="632">+4 specialists</text></g><g class="dg-box "><rect x="560" y="514" width="154" height="140" rx="14"/><text class="dg-t1" x="576" y="544">🖥 Mac mini</text><text class="dg-t2" x="576" y="569">5 scheduled jobs</text><text class="dg-t2" x="576" y="590">the 4:30 am round</text><text class="dg-t2" x="576" y="611">watches the inbox</text><text class="dg-t2" x="576" y="632">3 more in the cloud</text></g><g class="dg-box dg-me"><rect x="846" y="104" width="118" height="116" rx="14"/><text class="dg-t1" x="858" y="134">🧪 /labs/</text><text class="dg-t2" x="858" y="159">new work</text><text class="dg-t2" x="858" y="180">live switches</text><text class="dg-t2" x="858" y="201">lab keys</text></g><g class="dg-box dg-me"><rect x="976" y="104" width="118" height="116" rx="14"/><text class="dg-t1" x="988" y="134">📊 /panel/</text><text class="dg-t2" x="988" y="159">usage · Cups</text><text class="dg-t2" x="988" y="180">feedback</text><text class="dg-t2" x="988" y="201">health</text></g><g class="dg-box dg-site"><rect x="846" y="282" width="248" height="90" rx="14"/><text class="dg-t1" x="862" y="312">🌐 The site</text><text class="dg-t2" x="862" y="337">HTML, CSS, JS · GitHub Pages</text><text class="dg-t2" x="862" y="358">parlorgames.app</text></g><g class="dg-box "><rect x="846" y="434" width="248" height="90" rx="14"/><text class="dg-t1" x="862" y="464">🔥 Firebase</text><text class="dg-t2" x="862" y="489">live rooms, Cups, rankings</text><text class="dg-t2" x="862" y="510">switches, feedback, usage</text></g><g class="dg-box "><rect x="846" y="580" width="248" height="68" rx="14"/><text class="dg-t1" x="862" y="610">✉️ hola@ inbox</text><text class="dg-t2" x="862" y="635">a Cloudflare Worker</text></g><g class="dg-box dg-players"><rect x="846" y="708" width="248" height="90" rx="14"/><text class="dg-t1" x="862" y="738">🎮 Players</text><text class="dg-t2" x="862" y="763">any phone, no account</text><text class="dg-t2" x="862" y="784">Spanish · English · Portuguese</text></g><path class="dg-arrow " d="M214,150 L344,150" marker-end="url(#dg-head)"/><text class="dg-lbl" x="279" y="140" text-anchor="middle">asks</text><path class="dg-arrow dg-back" d="M346,344 C276,344 276,204 216,204" marker-end="url(#dg-head)"/><text class="dg-lbl" x="282" y="280" text-anchor="middle">decides</text><path class="dg-arrow " d="M214,390 L344,390" marker-end="url(#dg-head)"/><text class="dg-lbl" x="279" y="380" text-anchor="middle">PRs</text><path class="dg-arrow " d="M530,196 L530,274" marker-end="url(#dg-head)"/><text class="dg-lbl" x="542" y="240" text-anchor="start">PRs</text><path class="dg-arrow " d="M430,514 L430,414" marker-end="url(#dg-head)"/><text class="dg-lbl" x="442" y="468" text-anchor="start">review</text><path class="dg-arrow " d="M560,580 L498,580" marker-end="url(#dg-head)"/><text class="dg-lbl" x="529" y="568" text-anchor="middle">runs</text><path class="dg-arrow " d="M714,344 C760,344 760,327 800,327 L844,327" marker-end="url(#dg-head)"/><text class="dg-lbl" x="779" y="370" text-anchor="middle">merge = live</text><path class="dg-arrow dg-back" d="M120,104 L120,46 L1035,46 L1035,102" marker-end="url(#dg-head)"/><text class="dg-lbl" x="600" y="40" text-anchor="middle">watches · flips live</text><path class="dg-arrow dg-back" d="M905,46 L905,102" marker-end="url(#dg-head)"/><path class="dg-arrow dg-back" d="M846,156 L716,156" marker-end="url(#dg-head)"/><text class="dg-lbl" x="781" y="144" text-anchor="middle">🚀 publish</text><path class="dg-arrow " d="M905,220 L905,280" marker-end="url(#dg-head)"/><text class="dg-lbl" x="917" y="254" text-anchor="start">go live</text><path class="dg-arrow " d="M970,372 L970,432" marker-end="url(#dg-head)"/><text class="dg-lbl" x="982" y="406" text-anchor="start">real time</text><path class="dg-arrow " d="M1094,479 C1150,479 1150,162 1130,162 L1096,162" marker-end="url(#dg-head)"/><text class="dg-lbl" x="1146" y="320" text-anchor="middle">usage</text><path class="dg-arrow " d="M1094,753 C1186,753 1186,327 1132,327 L1096,327" marker-end="url(#dg-head)"/><text class="dg-lbl" x="1172" y="544" text-anchor="middle">play</text><path class="dg-arrow " d="M940,708 L940,650" marker-end="url(#dg-head)"/><text class="dg-lbl" x="952" y="684" text-anchor="start">feedback</text><path class="dg-arrow " d="M846,614 L716,614" marker-end="url(#dg-head)"/><text class="dg-lbl" x="781" y="602" text-anchor="middle">emails</text></svg>
       </div>
-      <a class="mo-next" href="#team">Next: The agents <span aria-hidden="true">↓</span></a>
+      <div class="mo-steps">
+        <a class="mo-back" href="#design" aria-label="Back: Design system"><span aria-hidden="true">↑</span></a>
+        <a class="mo-next" href="#team">Next: The agents <span aria-hidden="true">↓</span></a>
+      </div>
     </section>
 
     <section id="team" class="mo-section">
@@ -282,7 +373,10 @@
         </article>
       </div>
       <p class="mo-sub mo-small">And where no judgement is needed, plain scripts, no AI: syncing feedback every 5 minutes, logging every failed check, measuring which lab features are ready to launch.</p>
-      <a class="mo-next" href="#weeks">Next: How it grew <span aria-hidden="true">↓</span></a>
+      <div class="mo-steps">
+        <a class="mo-back" href="#setup" aria-label="Back: The setup"><span aria-hidden="true">↑</span></a>
+        <a class="mo-next" href="#weeks">Next: How it grew <span aria-hidden="true">↓</span></a>
+      </div>
     </section>
 
     <section id="weeks" class="mo-section">
@@ -292,18 +386,17 @@
       <ol class="mo-timeline">
         <li><time>Sep 8</time><b>One card game</b><span>Plain HTML, no framework, no build step.</span></li>
         <li><time>Sep 25</time><b>Parallel sessions + first agent</b><span>Each AI session in its own copy; a usability reviewer.</span></li>
-        <li><time>Oct 5</time><b>Auto-merge</b><span>Tests decide, not me. End-to-end scripts required.</span></li>
         <li><time>Oct 11</time><b>A boss agent + one-tap decisions</b><span>My attention became the constraint, so it got designed for.</span></li>
         <li><time>Oct 20</time><b>Everything behind the lab</b><span>New work ships dark; I turn it on for players with a switch.</span></li>
-        <li><time>Oct 26</time><b>Runs while I sleep</b><span>Daily rounds headless on a Mac mini.</span></li>
-        <li><time>Nov 1</time><b>Risk lanes</b><span>Review depth set by what a mistake would cost.</span></li>
-        <li><time>Nov 7</time><b>No rule without enforcement</b><span>Every rule is a test, a ratchet or a named reviewer.</span></li>
-        <li><time>Nov 16</time><b>A heartbeat</b><span>Frequent jobs in one relay, with a watchdog; stalled changes are taken over on their own.</span></li>
-        <li><time>Nov 17</time><b>Outsiders and a player</b><span>A contributor ships Blackjack, reviewed by an agent; another agent plays every changed game first.</span></li>
-        <li><time>Nov 18</time><b>A merge queue + four new agents</b><span>~30 changes a day merge one at a time; a second contributor ships Croc!; feedback, CI, retention and backlog get their own agents.</span></li>
-        <li><time>Nov 19</time><b>Launches that check themselves</b><span>A launch waited 46 minutes on a prompt nobody was there to answer. Now launches run in Claude's cloud, and a second task checks the game is live.</span></li>
+        <li><time>Nov 1</time><b>Risk lanes + auto-merge</b><span>Tests decide what merges; review depth is set by what a mistake would cost.</span></li>
+        <li><time>Nov 18</time><b>Outsiders, a merge queue, more agents</b><span>Two contributors ship games; ~30 changes a day merge one at a time; feedback, CI, retention and backlog get their own agents.</span></li>
+        <li><time>Nov 22</time><b>Players get a face</b><span>A public profile, a name they can change, and duels: challenge a friend to the same game for three days.</span></li>
+        <li><time>Nov 28</time><b>A factory that fixes itself</b><span>A cloud agent unblocks the merge queue on its own, and every mistake found ships with the guard that stops it coming back, unasked.</span></li>
       </ol>
-      <a class="mo-next" href="#learnings">Next: Learnings <span aria-hidden="true">↓</span></a>
+      <div class="mo-steps">
+        <a class="mo-back" href="#team" aria-label="Back: The agents"><span aria-hidden="true">↑</span></a>
+        <a class="mo-next" href="#learnings">Next: Learnings <span aria-hidden="true">↓</span></a>
+      </div>
     </section>
 
     <section id="learnings" class="mo-section">
@@ -312,62 +405,41 @@
       <ol class="mo-learnings">
         <li>
           <h3>The job moves from doing to deciding</h3>
-          <p>The AI writes the code; the value I add is the call: what, why, and what "good" means. I've written <span data-stat="decisions">600+</span> decisions, each with its reason.</p>
+          <p>The AI writes the code; my value is the call: what, why, and what "good" means. <span data-stat="decisions">628</span> written decisions so far.</p>
         </li>
         <li>
-          <h3>Attention is the scarce resource. Design for it</h3>
-          <p>Agents could produce more than I could review. So every question to me is a one-tap choice on my phone, with a recommendation.</p>
+          <h3>Attention is the scarce resource</h3>
+          <p>Agents produce more than one person can review, so every question to me is a one-tap choice on my phone, with a recommendation.</p>
         </li>
         <li>
-          <h3>Review by the cost of a mistake, not the AI's confidence</h3>
-          <p>A text tweak merges on its own. Anything touching privacy, stored data or emails waits for my explicit Yes.</p>
+          <h3>Defining and managing context is essential</h3>
+          <p>An AI is only as good as what it knows when it starts. Every session reads a one-page index; the <span data-stat="decisions">628</span> decisions are opened only when a task needs them.</p>
         </li>
         <li>
-          <h3>The same mistake twice becomes a mechanism</h3>
-          <p>An AI repeats errors happily. The second time something breaks, the fix ships with the test that stops a third.</p>
+          <h3>Every repeated mistake becomes a mechanism</h3>
+          <p>A rule without a test drifts. The second time something breaks, the fix ships with the check that stops a third, and each check is tested to fire.</p>
         </li>
         <li>
-          <h3>Production is a switch, not a deploy</h3>
-          <p>Everything new ships hidden behind a lab flag. Launching is me flipping it on; rolling back is flipping it off.</p>
+          <h3>AI doesn't replace taste (yet)</h3>
+          <p>Agents play every changed game and review every text, but the final look is my call, judged on real screenshots, never on a sketch.</p>
+        </li>
+        <li>
+          <h3>Run AI like a team</h3>
+          <p>Each agent has one job, only the access that job needs, and a boss agent that answers for it. The one that reads strangers' emails can't touch code, git or keys.</p>
+        </li>
+        <li>
+          <h3>Ship everything behind a switch</h3>
+          <p>Every new game or feature goes live hidden behind a flag, and I turn it on for players with one tap, no deploy. AI ships fast, so "not yet" has to be cheap.</p>
+        </li>
+        <li>
+          <h3>Test speed is a product</h3>
+          <p>Each change re-runs only the tests it can affect, in about 10 minutes. Fast checks are what let up to 60 changes merge safely on a busy day.</p>
         </li>
       </ol>
-      <a class="mo-next" href="#learnings-2">Next: More learnings <span aria-hidden="true">↓</span></a>
-    </section>
-
-    <section id="learnings-2" class="mo-section">
-      <p class="mo-kicker">Learnings of building Parlor Games · continued</p>
-      <h2 class="display display--lg">Running AI like a team</h2>
-      <ol class="mo-learnings" start="6">
-        <li>
-          <h3>Parallel AI needs the plumbing of a parallel team</h3>
-          <p>Several sessions at once collided on the same shared files. The fixes were classic team tools: own branches, reserved numbers, one changelog file per change.</p>
-        </li>
-        <li>
-          <h3>Give agents a boss and narrow powers</h3>
-          <p>Each agent has one job and only the access that job needs. The one that reads strangers' emails can't touch code, git or keys.</p>
-        </li>
-        <li>
-          <h3>Context is a budget</h3>
-          <p>The rulebook every session loaded grew to 35 KB and slowed all of them. I cut it to an 8 KB index; the detail is read only when a task needs it.</p>
-        </li>
-        <li>
-          <h3>A rule without an enforcer drifts</h3>
-          <p>Rules written only as prose drifted until a check caught them. Now every rule says how it is kept: a test that fails, a number that can only improve, or a named reviewer.</p>
-        </li>
-        <li>
-          <h3>Keep the cost per use at zero</h3>
-          <p>AI runs in the factory, at build time, on a flat plan. Nothing a player does costs money, so growth is never a risk.</p>
-        </li>
-        <li>
-          <h3>Measure the AI before you trust it</h3>
-          <p>A model judging new game clues agreed with me 16 times in 20. My bar was 9 in 10, so it stays off and the clues stay hand-written.</p>
-        </li>
-        <li>
-          <h3>Check that the checks fire</h3>
-          <p>For 11 days the guard meant to stop a bad push let everything through: one line turned its "stop" into "go". A check that never fires looks just like one that works, so now each guard has a test that it blocks, and each scheduled launch a second task that checks it.</p>
-        </li>
-      </ol>
-      <a class="mo-next" href="#end">Next: Try it <span aria-hidden="true">↓</span></a>
+      <div class="mo-steps">
+        <a class="mo-back" href="#weeks" aria-label="Back: How it grew"><span aria-hidden="true">↑</span></a>
+        <a class="mo-next" href="#end">Next: Try it <span aria-hidden="true">↓</span></a>
+      </div>
     </section>
 
     <section id="end" class="mo-section mo-end">
@@ -388,29 +460,39 @@
     // the games from the site's own list, the rest from GitHub's public API
     const put = (k, v) => document.querySelectorAll(`[data-stat="${k}"]`).forEach(e => { e.textContent = v; });
     const plus = n => { const step = n >= 1000 ? 100 : n >= 100 ? 50 : 5; return `${(Math.floor(n / step) * step).toLocaleString('en-US')}+`; };
+    // Counts that grow every day are shown exact, so the page visibly moves with them
+    const exact = n => n.toLocaleString('en-US');
     const json = url => fetch(url).then(r => (r.ok ? r.json() : Promise.reject(r.status)));
     put('weeks', String(Math.floor((Date.now() - Date.parse('2026-09-08')) / 6048e5)));
     import('../assets/js/games.js')
       .then(({ ALL_GAMES }) => put('games', plus(ALL_GAMES.filter(g => g.available !== false && !g.oculto).length)))
       .catch(() => {});
     const REPO = 'ellokojavi/juegos-de-salon';
-    // Traction: the five totals the daily `traction` workflow writes to controls/traction (D-554)
+    // Traction: the totals the daily `traction` workflow writes to controls/traction (D-554)
     import('../assets/js/firebase-config.js')
       .then(({ firebaseConfig }) => json(`${firebaseConfig.databaseURL}/controls/traction.json`))
       .then(t => {
         if (!t?.asOf) return;
         const day = new Date(`${t.asOf}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
         const set = (k, v) => document.querySelectorAll(`[data-traction="${k}"]`).forEach(e => { e.textContent = v; });
-        ['total', 'bestWeek', 'peak7', 'peak30'].forEach(k => { if (t[k] > 0) set(k, plus(t[k])); });
+        if (t.peakDay > 0) set('peakDay', t.peakDay.toLocaleString('en-US'));
+        ['phonesAll', 'total', 'bestWeek', 'peak7', 'peak30'].forEach(k => { if (t[k] > 0) set(k, plus(t[k])); });
         if (t.best > 0) set('best', t.best.toLocaleString('en-US'));
         set('asOf', day);
+        // The most played game: its id, shown with the name and emoji the player reads
+        if (t.topGame && t.topGameGames > 0) import('../assets/js/games.js').then(({ ALL_GAMES }) => {
+          const g = ALL_GAMES.find(x => x.id === t.topGame);
+          if (!g) return;
+          set('topGame', `${g.emoji || ''} ${g.name?.en || g.name?.es || g.name || g.id}`.trim());
+          set('topGameNote', `most played: ${plus(t.topGameGames)} finished`);
+        }).catch(() => {});
       }).catch(() => {});
     json(`https://api.github.com/repos/${REPO}/git/trees/main?recursive=1`).then(({ tree }) => {
-      put('decisions', plus(tree.filter(t => /^docs\/decisions\/D-\d+\.md$/.test(t.path)).length));
-      put('tests', plus(tree.filter(t => /\.test\.(mjs|py)$/.test(t.path)).length));
+      put('decisions', exact(tree.filter(t => /^docs\/decisions\/D-\d+\.md$/.test(t.path)).length));
+      put('tests', exact(tree.filter(t => /\.test\.(mjs|py)$/.test(t.path)).length));
     }).catch(() => {});
     json(`https://api.github.com/search/issues?q=repo:${REPO}+is:pr+is:merged&per_page=1`)
-      .then(({ total_count: n }) => put('prs', plus(n))).catch(() => {});
+      .then(({ total_count: n }) => put('prs', exact(n))).catch(() => {});
     // The people who commit (bots and the AI's own account left out)
     json(`https://api.github.com/repos/${REPO}/contributors?per_page=100`)
       .then(list => { const n = list.filter(c => c.type === 'User' && c.login !== 'claude').length; if (n) put('contributors', String(n)); })

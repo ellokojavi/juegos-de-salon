@@ -9,15 +9,13 @@ machine needs. `machine.test.mjs` fails if a `mac` job, or a file under
 
 | Job | Kind | Schedule | How it is set up |
 |---|---|---|---|
-| `inbox-watch` | launchd (`cl.juegosdesalon.inbox-watch`) | every 5 min | `node tools/jobs/jobs.mjs install` |
 | `lab-publish-watch` | launchd (`cl.juegosdesalon.lab-publish-watch`) | every 5 min | `node tools/jobs/jobs.mjs install` |
 | `processes-round` | launchd (`cl.juegosdesalon.processes-round`), a headless `claude -p` | 4:30 Pacific, daily | `node tools/jobs/jobs.mjs install` (D-451) |
-| `referee` | launchd (`cl.juegosdesalon.referee`), a service kept alive | always | `node tools/jobs/jobs.mjs install`; Ollama and the Cloudflare tunnel by hand: [tools/referee/README.md](../referee/README.md) (piece 6, D-532) |
-| `weekly-report` | launchd (`cl.juegosdesalon.weekly-report`), a headless `claude -p` | Sundays 08:00 Pacific | `node tools/jobs/jobs.mjs install` (D-451) |
+| `clean-temp` | launchd (`cl.juegosdesalon.clean-temp`), no Claude | every night 03:40 Pacific | `node tools/jobs/jobs.mjs install` (D-636) |
 
 The launchd plists are generated from `jobs.json` (`~/Library/LaunchAgents/cl.juegosdesalon.<id>.plist`)
 and run the code of the **main folder** (today `~/Documents/Claude/Projects/juegos-de-salon`), which
-stays on `main`; `jobs.mjs run` fast-forwards it to origin/main before each run (only when clean and on `main`; the log says when it could not). The two daily and
+stays on `main` or, detached, on origin/main; `jobs.mjs run` brings it to origin/main before each run: a fast-forward on `main`, or, from a branch whose commits are all in main already, a detached checkout of origin/main (a session's worktree may hold the `main` branch, and git lets one folder have it: on 2026-12-18 the folder sat 11 days on a merged branch). Uncommitted changes or commits not in main are never touched; the log says so. The two daily and
 weekly Claude rounds run through `tools/jobs/claude-task.mjs` (D-451): `claude -p --permission-mode auto`, each with only the tools it needs (#865, see README.md),
 with a one-line prompt, "read `tools/jobs/prompts/<id>.md` from origin/main and follow it", so the
 real instructions are in the repo and `jobs.test.mjs` fails if they name a file that no longer
@@ -34,11 +32,12 @@ In `~/.config/juegos-de-salon/` (copy the folder to the new machine, by hand, ne
 | File | What it is | Used by |
 |---|---|---|
 | `firebase-admin.json` | Firebase service account key (also the `FIREBASE_ADMIN_JSON` secret on GitHub) | panel, reports, `rules.mjs`, `labs-key.mjs`, `ideas.mjs` |
-| `buzon.json` | the inbox user, limited by the rules to `buzon/` (D-318) | `inbox.mjs`, `inbox-watch` |
+| `buzon.json` | the inbox user, limited by the rules to `buzon/` (D-318); in the cloud it is `JUEGOS_INBOX_JSON` in the «juegos-inbox» environment | `inbox.mjs` by hand |
 | `mail.json` | the Gmail account and app password that send the replies and the weekly report; `from` must be `hola@juegosdesalon.cl` (Gmail's "Send mail as" alias), or nothing is sent (D-443) | `send-mail.py` |
+| `lab-key` | the live-site browser's lab key, labelled `e2e-live` (D-629); recreate with `labs-key.mjs new e2e-live` | `tools/e2e/cdp.mjs` |
 | `vapid-privada.txt` | backup of the push notifications' private key (the real one is a GitHub secret) | `vapid.mjs` |
 | `inbox-log.jsonl`, `mail-log.jsonl` | what was triaged and what was sent (history, not needed to run) | `inbox.mjs`, `send-mail.py` |
-| `inbox-skipped.jsonl` | the text of each email the support agent skipped, for the owner to check (D-452; history, not needed to run) | `inbox.mjs` |
+| `inbox-skipped.jsonl` | the text of each email the hola@ classifier (no tools, D-647) skipped, for the owner to check (D-452; history, not needed to run) | `inbox.mjs` |
 | `referee.json` | the referee gateway's config: model, limits, the warm-up key's fingerprint (all optional) | `tools/referee/gateway.mjs` |
 | `jobs/<id>.json` | each `mac` job's last run (recreated on its own) | `jobs.mjs status` |
 
@@ -48,7 +47,7 @@ player goes out (D-443). After moving, `python3 tools/agents/send-mail.py --chec
 test email and says whether it left from hola@.
 
 Signed in on the machine: `gh auth login` (the jobs create issues with it) and `claude` (the
-support agent runs headless). Logs: `~/Library/Logs/juegos-de-salon/`. Optional: Tailscale
+hola@ classifier runs headless with no tools). Logs: `~/Library/Logs/juegos-de-salon/`. Optional: Tailscale
 (`tailscale serve`, to try the site on a phone, D-67).
 
 ## Moving to another machine

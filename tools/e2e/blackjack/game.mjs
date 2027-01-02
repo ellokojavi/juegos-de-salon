@@ -2,6 +2,7 @@
 // every language (tools/e2e/conformance.mjs).
 import { output } from '../output.mjs';
 import { launch, sleep } from '../cdp.mjs';
+import { checkResult } from '../anatomy.mjs';
 import { doubleTap } from '../double-tap.mjs';
 
 const SITE = process.env.SITE || 'http://localhost:8765';
@@ -36,15 +37,8 @@ ok(await b.active() === 'screen-result', 'it reaches the result');
 ok(await b.evaluate("!!document.querySelector('#fin-salidas a[href$=\"labs/\"]')"), 'the result goes back to the lab (C-19)');
 ok(await b.evaluate("!!document.getElementById('btn-change-mode') && !!document.querySelector('#result-rank > *') && !!document.querySelector('.rk-contar-solo')"), 'the result has the standard blocks: change mode, «¿Quieres que esta partida cuente?» and the game\'s ranking (C-19)');
 await b.shot('result');
-
-// Signed in, on the felt trial (on by default on localhost), the setup carries the account's name (D-212)
-await b.go(SITE + '/labs/blackjack/'); await b.evaluate("localStorage.clear(); localStorage.setItem('juegos-de-salon:jugador', JSON.stringify({ jid: 'abcd1234', n: 'Luz' })); 1");
-await b.go(SITE + '/labs/blackjack/'); await b.evaluate("document.querySelector('.mode[data-mode=\"cpu\"]').click(); 1"); await sleep(300);
-ok(await b.evaluate("document.querySelector('#setup-form input').value") === 'Luz', 'signed in, the setup has the account name');
-ok(await b.evaluate("document.querySelector('#setup-form .signed-name')?.textContent === 'Luz' && document.querySelector('#setup-form input').hidden"), 'the name shows as a block, not an input');
-await b.shot('signed');
-await b.evaluate("document.querySelector('#setup-form .name-change').click(); 1");
-ok(await b.evaluate("!document.querySelector('#setup-form input').hidden && !document.querySelector('#setup-form .signed-name')"), '«Cambiar» opens the input to type another name');
+// The result's anatomy (C-22): its blocks in the canon's order, on the page as it renders
+failures += await checkResult(b, 'blackjack');
 
 // The felt table (flag blackjack-felt): on by default on localhost (a 'lab' flag with the door open), off from the tester tab's switch
 const firstHand = async () => {

@@ -25,7 +25,8 @@ and what is missing. A merged PR is not a done step: the check is.
 Read `docs/LAUNCH.md` §1, `docs/ADD-GAME.md` and the `game-change` skill. Copy a precedent of the same kind:
 a La Copa game like Sudoku (`3f60e2d8`) or Croc!, a manifest game like Tembleque (`public/wobbles/`). Its cover is
 the house's: «<icon> Empezar», Instrucciones and Entrar, **its ranking under them** (naming the level if it has
-levels), the result's table naming the same level. Then:
+levels), the result's table naming the same level. Its two clips are ready: the welcome's, and its **«Otro juego»
+banner** (`marketing/splash/next-clips.mjs`, D-650). Then:
 
 ```
 python3 -m http.server 8765 -d public &                  # in your worktree

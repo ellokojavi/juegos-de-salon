@@ -69,7 +69,8 @@ secret = await secretOf();
 for (const g of numbers.filter(n => n !== secret).slice(0, 10)) { await b.typeNum(g); await sleep(150); }
 await sleep(500); await finish(); await b.shot('12-solo-result-2');
 console.log('solo result 2:', await summary(), '| below 812 px:', JSON.stringify(await belowFold()));
-await b.evaluate(`[...document.querySelectorAll('#solo-actions .btn')][1].click(); 1`); await sleep(1500);
-console.log('change mode →', await b.active());
+// By its id: counted by position it was another button once the offer to save went above the actions (C-22)
+await b.evaluate(`document.getElementById('btn-solo-modo').click(); 1`); await sleep(1500);
+{ const at = await b.active(); console.log(`${at === 'screen-intro' ? '✓' : '✗'} change mode → ${at}`); }
 console.log('errors:', JSON.stringify(b.errors), 'console errors:', JSON.stringify(b.logs));
 b.close();

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#150726">
+  <!-- The lab is not announced (D-101), and without the key nobody gets in (D-281) -->
+  <script src="../../../assets/js/labs-puerta.js"></script>
+  <meta name="robots" content="noindex, nofollow">
+  <title>Bienvenida 👋 · Los puntos, lado a lado · Laboratorio</title>
+  <link rel="icon" href="../../../assets/icon.svg" type="image/svg+xml">
+  <script src="../../../assets/js/vigia.js"></script>
+  <link rel="preload" href="../../../assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../../../assets/fonts/bangers-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../../assets/css/base.css">
+  <link rel="stylesheet" href="../../../assets/css/splash.css">
+  <link rel="stylesheet" href="../../../assets/css/welcome.css">
+  <style>
+    /* The welcome's first screen once per look of its points (the owner, 2026-12-11: the boxed list looked dated),
+       one under the other as a phone shows it, each with its letter; tap «Ver en la bienvenida» to open that one over the home page */
+    .comparar { display: grid; gap: var(--s-32); justify-items: center; padding: var(--s-24) var(--s-12) var(--s-32); }
+    .comparar > header { text-align: center; max-width: 440px; }
+    .comparar > header h1 { margin: 0; }
+    .opcion { display: grid; gap: var(--s-12); justify-items: center; width: 100%; border: 0; background: none; box-shadow: none; padding: 0; }
+    .opcion h2 { margin: 0; font-size: var(--fs-120); font-weight: 900; }
+    .opcion .splash { animation: none; max-height: none; overflow: visible; }
+    .opcion .btn--sm { width: auto; }
+    .idiomas { display: flex; gap: var(--s-8); justify-content: center; }
+  </style>
+</head>
+<body>
+  <main class="comparar" id="comparar">
+    <header>
+      <h1 class="display display--sm">Los cuatro puntos</h1>
+      <p class="muted">La primera pantalla de la bienvenida, una vez por cada forma de mostrar los puntos.</p>
+      <div class="idiomas" id="idiomas"></div>
+    </header>
+  </main>
+  <script type="module">
+    import { helloWindow, POINT_LOOKS } from '../../../assets/js/welcome.js';
+    import { ALL_GAMES } from '../../../assets/js/games.js';
+    import { param } from '../../../assets/js/parametros.js';
+    import { el } from '../../../assets/js/ui.js';
+    const NAMES = { 'hero-tiles': 'C3 · Titular y tres fichas (la elegida)', 'hero-line': 'C4 · Titular y tres líneas', hero: 'C1 · Titular y píldoras', tiles: 'A · Fichas', badges: 'B · Insignias', stickers: 'D · Stickers', list: 'E · La de hoy' };
+    const lang = ['en', 'pt'].includes(param('lang')) ? param('lang') : 'es';
+    const count = ALL_GAMES.filter(g => g.available && !g.labs && !g.bodega).length;
+    const main = document.getElementById('comparar');
+    document.getElementById('idiomas').append(...['es', 'en', 'pt'].map(l => el('a', { class: `chip-btn${l === lang ? ' on' : ''}`, href: `?lang=${l}` }, l.toUpperCase())));
+    POINT_LOOKS.forEach(look => main.append(el('section', { class: 'opcion', id: `look-${look}`, 'data-look': look },
+      el('h2', {}, NAMES[look] || look),
+      helloWindow({ lang, count, look, onStart: () => {}, onSkip: () => {} }),
+      el('a', { class: 'btn btn--ghost btn--sm', href: `../../../?welcome&points=${look}${lang === 'es' ? '' : `&lang=${lang}`}` }, '👋 Ver en la bienvenida'))));
+  </script>
+</body>
+</html>

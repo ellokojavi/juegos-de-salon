@@ -7,10 +7,9 @@
 # `visual.mjs --update --part <game>` and committed it: that is the approval, seen in the diff), this
 # remakes exactly those references on the runner and commits them to the PR's branch. Only the
 # references the PR already changes: a screen nobody approved is never rewritten, so the check keeps
-# catching it. The commit is pushed with MERGE_QUEUE_TOKEN, so it starts the checks again (a push with
-# the workflow token starts none) and the run of the session's push is cancelled, not red.
-# Never on a fork: its PR gets no secret and no write token, and it runs the fork's code; this
-# workflow uses `pull_request`, not `pull_request_target`.
+# catching it. This workflow runs the branch's code, so it holds no secret and no write token: it only
+# leaves the PNGs as an artifact, and visual-refs-commit.yml, main's copy, checks and commits them.
+# Never on a fork; this workflow uses `pull_request`, not `pull_request_target`.
 #
 # By hand ("Run workflow" on a branch, optionally one game): every reference that differs on that
 # branch, for a screen that drifted with nobody changing it (Chrome's build on the runner).
@@ -32,7 +31,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   update:
@@ -40,7 +39,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           # The PR's branch itself (not the test merge), so the commit goes on it
           ref: ${{ github.head_ref || github.ref_name }}
@@ -61,7 +60,7 @@ jobs:
           echo "parts=$parts" >> "$GITHUB_OUTPUT"
           echo "References the PR changes: ${parts:-none}"
       - if: steps.parts.outputs.parts != ''
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
       - if: steps.parts.outputs.parts != ''
@@ -85,21 +84,17 @@ jobs:
           if [ "$PARTS" = all ]; then node tools/e2e/visual.mjs "$RUNNER_TEMP/visual" --update; exit; fi
           for p in $PARTS; do node tools/e2e/visual.mjs "$RUNNER_TEMP/visual/$p" --update --part "$p"; done
       - if: steps.parts.outputs.parts != ''
-        name: Commit
-        env:
-          PARTS: ${{ steps.parts.outputs.parts }}
-          BRANCH: ${{ github.head_ref || github.ref_name }}
-          QUEUE_TOKEN: ${{ secrets.MERGE_QUEUE_TOKEN }}
-          TOKEN: ${{ github.token }}
+        name: Collect what changed
+        id: changed
         run: |
+          mkdir -p "$RUNNER_TEMP/refs"
           git add tools/e2e/visual/ref
-          git diff --cached --quiet && { echo "The references already match the runner."; exit 0; }
-          # Each PNG is ~57 KB, far under the 5 MB of D-494
-          git diff --cached --name-only
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -qm "Visual references from the runner ($PARTS)" \
-            -m "Remade on GitHub's runner by visual-refs.yml: the references this PR changes, as the end-to-end check renders them. Before pushing again: git pull --ff-only"
-          [ -n "$QUEUE_TOKEN" ] || echo "::warning::No MERGE_QUEUE_TOKEN secret: this commit starts no checks; push again or re-run end-to-end"
-          git push -q "https://x-access-token:${QUEUE_TOKEN:-$TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:$BRANCH"
-          echo "::notice::Committed the runner's references for: $PARTS"
+          git diff --cached --name-only --diff-filter=AM -- 'tools/e2e/visual/ref/*.png' | while read -r f; do cp "$f" "$RUNNER_TEMP/refs/"; done
+          if [ -z "$(ls "$RUNNER_TEMP/refs")" ]; then echo "The references already match the runner."; else ls "$RUNNER_TEMP/refs"; echo "any=true" >> "$GITHUB_OUTPUT"; fi
+      # visual-refs-commit.yml picks it up when this run ends
+      - if: steps.changed.outputs.any == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: visual-refs
+          path: ${{ runner.temp }}/refs
+          retention-days: 3

@@ -1,7 +1,7 @@
 // The CI failure log (D-518): normalization, parsing a failed log, linking fixes, flaky runs and the ≥2 threshold.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { normalize, signature, parseLog, capture, link, summarize, prune, promote, report, READY } from './failures.mjs';
+import { normalize, signature, parseLog, retried, captureRetried, capture, link, summarize, prune, promote, report, READY } from './failures.mjs';
 
 // What changes from run to run does not change the signature
 const a = 'ReferenceError: document is not defined\n    at file:///home/runner/work/juegos-de-salon/juegos-de-salon/public/assets/js/music.js:63:1 (2026-11-01T03:08:28.97Z, a1b2c3d4e5f)';
@@ -83,6 +83,32 @@ s = summarize(fl, { patterns: [] });
 assert.equal(s.ready.length, 0, 'flaky runs do not make a real pattern');
 assert.equal(s.flaky.length, 1);
 assert.match(report(s).join('\n'), /flaky .*2 time\(s\)/);
+
+// A script that failed and passed on its second attempt inside its job (D-299) leaves a green run: it
+// is read from the job's log and recorded as flaky, with the signature a red run of it would have
+const G = s => `g05 · splash\tScripts\t2026-12-16T02:50:00.1Z ${s}`;
+const retryLog = [G('▶ splash/sequence.mjs'), G('✓ the splash shows'), G('\x1b[31m✗ photon-ya: the page is given back as it was\x1b[0m'), G('✗ a second miss'),
+  G('##[warning]splash/sequence.mjs failed on the first attempt (exited with 1); repeating it once (D-299)'),
+  G('▶ splash/sequence.mjs (second attempt)'), G('✓ the splash shows'), G('✓ photon-ya: the page is given back as it was'),
+  G('##[warning]splash/sequence.mjs passed on the second attempt: it fails sometimes (the first attempt\'s screenshots are in the artifact)'),
+  G('▶ duels/challenge.mjs'), G('✗ 390: a new duel opens'), G('##[warning]duels/challenge.mjs failed on the first attempt (exited with 1); repeating it once (D-299)'),
+  G('▶ duels/challenge.mjs (second attempt)'), G('✗ 390: a new duel opens'), G('##[error]exited with 1: ✗ 390: a new duel opens'),
+  G('▶ home/fine.mjs'), G('✓ fine')].join('\n');
+const again = retried(retryLog);
+assert.deepEqual(again, [{ test: 'splash/sequence.mjs', error: '✗ photon-ya: the page is given back as it was' }], 'only what passed on its second attempt, with its first ✗ line');
+const redSame = parseLog([G('▶ splash/sequence.mjs'), G('✗ photon-ya: the page is given back as it was'), G('##[error]exited with 1: ✗ photon-ya: the page is given back as it was')].join('\n'));
+assert.equal(signature(again[0].test, again[0].error), signature(redSame[0].test, redSame[0].error), 'a second-attempt pass and a red run of the same miss share a signature');
+assert.deepEqual(parseLog(retryLog).map(x => x.test), ['duels/challenge.mjs'], 'a red log is read as before');
+const quiet = { records: [] };
+const o9 = { check: 'end-to-end', run: 9, commit: 'k', branch: 'r', pr: 30, date: day };
+assert.equal(captureRetried(quiet, again, o9).length, 1);
+assert.equal(captureRetried(quiet, again, o9).length, 0, 'a run read twice is not doubled');
+assert.ok(quiet.records[0].flaky && !quiet.records[0].fix);
+link(quiet, o9);
+assert.ok(quiet.records[0].flaky && !quiet.records[0].fix, 'the green run it came from does not turn it into a fix');
+s = summarize(quiet, { patterns: [] });
+assert.equal(s.ready.length, 0);
+assert.equal(s.flaky.length, 1, 'it shows as 🎲 in the round');
 
 // Promote: a processes.mjs pattern with one sighting per commit and the signature remembered
 const memory = { patterns: [] };

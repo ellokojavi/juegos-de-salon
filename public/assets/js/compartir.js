@@ -46,7 +46,7 @@ async function cargarIcono(juego) {
   const { iconUrl } = await import('./game-icon.js');
   const src = iconUrl(juego);
   if (!src) return null;
-  return new Promise(ok => { const img = new Image(); img.onload = () => ok(img); img.onerror = () => ok(null); img.src = src; });
+  return cargarFoto(src);
 }
 
 function conHalo(c, texto, dibujar) {
@@ -228,9 +228,10 @@ export const textoResultadoSolo = ({ C, emoji, juego, bajada = '' }) => soloResu
 /**
  * El resultado de jugar solo un juego (D-165), suelto o dentro de un juego: la imagen con la
  * cabecera —"🔢 *Toque y Fama* · Jugando solo"—, el puntaje, el tiempo y la tarjeta de colores, y
- * el texto con la misma cabecera y el reto. `C` son los textos comunes del idioma (`COMMON[lang]`).
+ * el texto con la misma cabecera y el reto. `foto` (an image's address, a game that ends on a picture of its own) goes in
+ * the card's place. `C` son los textos comunes del idioma (`COMMON[lang]`).
  */
-export function botonResultadoSolo({ C, emoji, juego, puntaje, tiempo, tarjeta = '', url, alTocar, bajada = '' }) {
+export function botonResultadoSolo({ C, emoji, juego, puntaje, tiempo, tarjeta = '', foto = '', url, alTocar, bajada = '' }) {
   const cab = { emoji, titulo: juego, contexto: C.shareSoloContext };
   const detalle = puntajeYTiempo('', tiempo, tarjeta);
   return botonCompartir({
@@ -239,7 +240,7 @@ export function botonResultadoSolo({ C, emoji, juego, puntaje, tiempo, tarjeta =
     armar: async () => ({
       titulo: juego, url,
       texto: textoResultadoSolo({ C, emoji, juego, bajada }),
-      imagen: await laminaResultado({ cab, url, puntaje, detalle, tarjeta, pie: C.shareSoloImage, archivo: nombreArchivo(juego, 'resultado') }),
+      imagen: await laminaResultado({ cab, url, puntaje, detalle, tarjeta, foto, pie: C.shareSoloImage, archivo: nombreArchivo(juego, 'resultado') }),
     }),
   });
 }
@@ -311,8 +312,10 @@ export const aArchivo = (cv, nombre) => new Promise((ok, mal) => cv.toBlob(b => 
  * detalle (el tiempo) y la tarjeta de colores, que no revela la respuesta (U-32)—.
  * Mide entre cuadrada y 4:5, según cuánto traiga la tarjeta.
  */
-export async function laminaResultado({ cab, url, juego = null, nombre = '', puntaje, detalle = '', tarjeta = '', pie = '', archivo }) {
-  const lineas = String(tarjeta || '').split('\n').filter(l => l.trim());
+export async function laminaResultado({ cab, url, juego = null, nombre = '', puntaje, detalle = '', tarjeta = '', foto = '', pie = '', archivo }) {
+  // If the picture does not load, the card stands in
+  const cuadro = foto ? await cargarFoto(foto) : null;
+  const lineas = String((!cuadro && tarjeta) || '').split('\n').filter(l => l.trim());
   // Lo de adentro, de arriba abajo: [alto, cómo dibujarlo]
   const bloques = [];
   if (juego) {
@@ -323,6 +326,14 @@ export async function laminaResultado({ cab, url, juego = null, nombre = '', pun
       c.font = fuente(400, 110); conHalo(c, juego.emoji, () => c.fillText(juego.emoji, W / 2, y + 108));
     }]);
     bloques.push([84, (c, W, y) => { c.font = fuente(400, 68, TITULAR); c.fillStyle = COLORES.amarillo; ajustar(c, juego.nombre, W - 120); c.fillText(juego.nombre, W / 2, y + 66); }]);
+  }
+  if (cuadro) {
+    const h = 560, w = Math.min(760, h * cuadro.naturalWidth / cuadro.naturalHeight);
+    bloques.push([h + 20, (c, W, y) => {
+      c.save(); c.translate(W / 2, y + h / 2 + 10); c.rotate(-0.03);
+      c.fillStyle = '#ffffff'; redondeado(c, -w / 2 - 10, -h / 2 - 10, w + 20, h + 20, 30); c.fill();
+      redondeado(c, -w / 2, -h / 2, w, h, 22); c.clip(); c.drawImage(cuadro, -w / 2, -h / 2, w, h); c.restore();
+    }]);
   }
   if (nombre) bloques.push([64, (c, W, y) => { c.font = fuente(800, 44); c.fillStyle = '#ffffff'; ajustar(c, `👤 ${nombre}`, W - 120); c.fillText(`👤 ${nombre}`, W / 2, y + 48); }]);
   bloques.push([150, (c, W, y) => { c.font = fuente(900, 124); c.fillStyle = COLORES.amarillo; ajustar(c, puntaje, W - 120); c.fillText(puntaje, W / 2, y + 128); }]);
@@ -353,6 +364,9 @@ export async function laminaResultado({ cab, url, juego = null, nombre = '', pun
   for (const [h, dibujar] of bloques) { c.textAlign = 'center'; c.fillStyle = '#ffffff'; dibujar(c, W, y); y += h + HUECO; }
   return aArchivo(cv, archivo);
 }
+
+/** An image ready to draw, or null if it does not load. */
+const cargarFoto = src => new Promise(ok => { const img = new Image(); img.onload = () => ok(img); img.onerror = () => ok(null); img.src = src; });
 
 /** Achica la letra que ya tiene puesta el contexto hasta que `texto` quepa en `max`. */
 function ajustar(c, texto, max) {

@@ -163,8 +163,9 @@ export const COMMON = {
     portada: { instrucciones: '📖 Instrucciones', entrar: '👤 Entrar', cerrar: 'Cerrar' },
     // Creating or joining a room (U-37): the button while it waits, and the way out when it can't
     opening: 'Abriendo sala…', joining: 'Entrando…', playOnePhone: '📱 Jugar en un celular',
+    invitedSigned: 'Ya puedes entrar. La partida la arma quien creó la sala.',
     // A back swipe mid-game (D-432): the sheet that asks before leaving
-    backGuard: { title: '¿Salir de la partida?', body: 'Si sales ahora, la partida queda a medias.', stay: '▶ Seguir jugando', leave: 'Salir' },
+    backGuard: { title: '¿Salir de la partida?', body: 'Si sales ahora, la partida queda a medias.', stay: '▶ Seguir jugando', restart: '⏮ Reiniciar', leave: 'Salir' },
     share: 'Compartir Juegos de Salón',
     // Compartir la app (D-226): va con la tarjeta de la portada, que ya dice el nombre, la bajada,
     // "gratis, sin instalar" y el link. El texto cuenta lo demás, una idea por línea (U-30), y nombra
@@ -205,8 +206,8 @@ export const COMMON = {
     shareResult: '📤 Compartir mi resultado',
     shareSoloContext: 'Jugando solo',
     shareSoloCta: '🤔 ¿Me ganas? Se juega gratis desde el celular:',
-    // A game's cover shares its own link (cover-share.js), behind the flag `cover-share`
-    shareGameCta: '👉 ¿Jugamos? Es gratis y se juega desde el celular:',
+    // A game's cover shares its own link (cover-share.js)
+    shareGameCta: '👉 ¿Jugamos? Es gratis, sin cuenta y directo desde el celular:',
     shareGame: 'Compartir este juego',
     shareSoloImage: '🤔 ¿Me ganas?',
     shareCopied: '¡Copiado! Pégalo en el chat.',
@@ -215,14 +216,15 @@ export const COMMON = {
     // El globo de la portada para agregar la app a inicio (D-232)
     // Uno al día (D-230): el botón de la portada, el dado, la tarjeta del resultado y /today/
     // La Copa's card on the home page: a day left to play today (lab flag copa-hoy)
-    cupToday: { play: 'Jugar hoy', aria: 'Jugar hoy tu día de La Copa', opens: 'Día {day} en {time}', finalDone: 'Final · cierra en {time}', join: 'Crea o únete a una Copa', enter: 'Jugar', place: 'Vas {pos} de {n}.', behind: 'Vas {pos}, a {pts} pts de {name}.', today: 'Hoy: {game}.', dayOf: 'Día {day} de {days}.', games: { linea: 'Línea Relámpago', numero: 'Toque y Fama: Número', final: 'La Gran Final', trio: 'Tres juegos' }, next: 'Sigue: {game}.', cups: '{n} copas', more: 'y {n} más', final: 'Final', playDay: 'Jugar el día {day}', playFinal: 'Jugar la final' },
+    cupToday: { play: 'Jugar hoy', aria: 'Jugar hoy tu día de La Copa', toStart: 'para empezar', toDay: 'para el día {day}', theDay: 'día {day}', toClose: 'para el cierre', theClose: 'cierre', join: 'Crea o únete a una Copa', enter: 'Jugar', place: 'Vas {pos} de {n}.', behind: 'Vas {pos}, a {pts} pts de {name}.', today: 'Hoy: {game}.', dayOf: 'Día {day} de {days}.', games: { linea: 'Línea Relámpago', numero: 'Toque y Fama: Número', final: 'La Gran Final', trio: 'Tres juegos' }, next: 'Sigue: {game}.', cups: '{n} copas', more: 'y {n} más', final: 'Final', playDay: 'Jugar el día {day}', playFinal: 'Jugar la final' },
     // Offline mode (D-538): the chip, the tag on what needs signal and the line on tapping it
     offline: { chip: 'Sin conexión', pending: '{n} por subir', waiting1: '1 partida espera señal para subir', waiting: '{n} partidas esperan señal para subir', tag: 'Solo con señal', needsSignal: 'Esto necesita conexión. Vuelve cuando vuelva la señal.', uploaded1: 'Se subió 1 partida ✓', uploaded: 'Se subieron {n} partidas ✓', lostOld: 'Sin subir: {n} con más de 30 días.', lostFull: 'Sin subir: {n} que no cupieron (máximo 200).', lostRefused: 'Sin subir: {n} rechazadas (cambió tu PIN).', cupUploaded1: 'Se subió tu día de La Copa ✓', cupUploaded: 'Se subieron {n} días de La Copa ✓', cupLate: 'La Copa, sin subir: {n} con el día ya cerrado (cuenta como no jugado).', cupDup: 'La Copa, sin subir: {n} ya jugado en otro celular (vale ese).' },
     uad: {
       nombre: 'Uno al día',
       jugar: 'Jugar hoy', unirse: 'Únete al mes',
-      // Under the result of a game played on its own (lab flag solo-result-today-card, #1597): «📅 Uno al día de hoy: 👑 Reinas · Jugar»
-      endToday: 'Uno al día de hoy: {juego}', endPlay: 'Jugar',
+      // Under the result of a game played on its own (flag solo-result-today-card, #1597): the ticket's line, by the player's place in the month
+      endToday: 'Hoy toca {juego}.', endJoin: 'Hoy toca {juego}. Tu primer día ya te pone en el ranking del mes.',
+      endFirst: 'Vas #1 del mes. Hoy toca {juego}: que nadie te alcance.', endBehind: 'Estás a {f} pts de {n} (#{p}). Hoy toca {juego}.',
       tusPuntos: '✅ Tus puntos',
       ariaJugarHoy: 'Jugar hoy el Uno al día',
       ariaTusPuntos: 'Uno al día: tus puntos del mes',
@@ -430,7 +432,7 @@ export const COMMON = {
       legacyClaimed: '¡Listo, {name}! Tus puntajes de La Copa ya son tuyos.',
       winsOf: 'Más victorias en {game}', wins: 'Victorias', soloRecords: 'Jugar solo',
       winsHint: 'Cada partida que ganas con tu nombre y PIN suma una. En un solo celular, juega con ese nombre para que cuente.',
-      soloOf: "Mejores puntajes jugando solo", countThis: "¿Quieres que esta partida cuente en el ranking?", countedGame: "✅ Listo: esta partida quedó anotada.", countedWin: "🏆 Listo: tu victoria quedó anotada.", notInGame: "Ese nombre no está en esta partida: cuenta desde la próxima.",
+      soloOf: "Mejores puntajes jugando solo", countThis: "¿Quieres que esta partida cuente en el ranking?", saveTime: "🏅 Crear perfil y subir mi tiempo", saveScore: "🏅 Crear perfil y subir mi puntaje", saveWin: "🏅 Crear perfil y guardar mi victoria", saveGame: "🏅 Crear perfil y guardar mi partida", countedGame: "✅ Listo: esta partida quedó anotada.", countedWin: "🏆 Listo: tu victoria quedó anotada.", notInGame: "Ese nombre no está en esta partida: cuenta desde la próxima.",
       general: 'Ranking general', playsTitle: 'Más partidas jugadas',
       playsHint: 'Cuenta cada partida que terminas con tu nombre y PIN, en cualquier juego.',
       tabGames: '🎮 Juegos', tabCups: '🏆 Copas', groupOne: 'De a uno', groupMany: 'En grupo',
@@ -452,7 +454,8 @@ export const COMMON = {
     code: 'code on GitHub', privacy: 'Privacy', volverMenu: '🏠 Back to the menu', volverLab: '🧪 Back to the lab', atras: '‹ Back', menu: 'Menu', soon: 'Coming soon', newGame: 'New', popularGame: 'Popular', or: 'or',
     portada: { instrucciones: '📖 Instructions', entrar: '👤 Sign in', cerrar: 'Close' },
     opening: 'Opening room…', joining: 'Joining…', playOnePhone: '📱 Play on one phone',
-    backGuard: { title: 'Leave the game?', body: 'If you leave now, the game stays unfinished.', stay: '▶ Keep playing', leave: 'Leave' },
+    invitedSigned: 'You\'re ready to join. Whoever created the room sets up the game.',
+    backGuard: { title: 'Leave the game?', body: 'If you leave now, the game stays unfinished.', stay: '▶ Keep playing', restart: '⏮ Restart', leave: 'Leave' },
     share: 'Share Parlor Games',
     shareApp: {
       context: '{n} games for your phone',
@@ -485,7 +488,7 @@ export const COMMON = {
     shareResult: '📤 Share my result',
     shareSoloContext: 'Playing solo',
     shareSoloCta: '🤔 Can you beat me? It\'s free to play on your phone:',
-    shareGameCta: '👉 Let\'s play this. It\'s free and you play it on your phone:',
+    shareGameCta: '👉 Shall we play? It\'s free, no account, right from your phone:',
     shareGame: 'Share this game',
     shareSoloImage: '🤔 Can you beat me?',
     shareCopied: 'Copied! Paste it in the chat.',
@@ -493,13 +496,14 @@ export const COMMON = {
     // El globo de la portada para agregar la app a inicio (D-232)
     // One a Day (D-230): the home button, the die, the result card and /today/
     // La Copa's card on the home page: a day left to play today (lab flag copa-hoy)
-    cupToday: { play: 'Play today', aria: 'Play your day of The Cup today', opens: 'Day {day} in {time}', finalDone: 'Final · closes in {time}', join: 'Create or join a Cup', enter: 'Play', place: "You're {pos} of {n}.", behind: "You're {pos}, {pts} pts behind {name}.", today: 'Today: {game}.', dayOf: 'Day {day} of {days}.', games: { linea: 'Timeline Flash', numero: 'Bulls and Cows: Number', final: 'The Grand Final', trio: 'Three games' }, next: 'Next: {game}.', cups: '{n} cups', more: 'and {n} more', final: 'Final', playDay: 'Play day {day}', playFinal: 'Play the final' },
+    cupToday: { play: 'Play today', aria: 'Play your day of The Cup today', toStart: 'until it starts', toDay: 'until day {day}', theDay: 'day {day}', toClose: 'until it closes', theClose: 'closing', join: 'Create or join a Cup', enter: 'Play', place: "You're {pos} of {n}.", behind: "You're {pos}, {pts} pts behind {name}.", today: 'Today: {game}.', dayOf: 'Day {day} of {days}.', games: { linea: 'Timeline Flash', numero: 'Bulls and Cows: Number', final: 'The Grand Final', trio: 'Three games' }, next: 'Next: {game}.', cups: '{n} cups', more: 'and {n} more', final: 'Final', playDay: 'Play day {day}', playFinal: 'Play the final' },
     // Offline mode (D-538): the chip, the tag on what needs signal and the line on tapping it
     offline: { chip: 'Offline', pending: '{n} to upload', waiting1: '1 game is waiting for signal to upload', waiting: '{n} games are waiting for signal to upload', tag: 'Needs signal', needsSignal: 'This needs a connection. It comes back with the signal.', uploaded1: '1 game uploaded ✓', uploaded: '{n} games uploaded ✓', lostOld: 'Not uploaded: {n} over 30 days old.', lostFull: 'Not uploaded: {n} that did not fit (200 at most).', lostRefused: 'Not uploaded: {n} refused (your PIN changed).', cupUploaded1: 'Your Cup day uploaded ✓', cupUploaded: '{n} Cup days uploaded ✓', cupLate: 'The Cup, not uploaded: {n} whose day had closed (counts as not played).', cupDup: 'The Cup, not uploaded: {n} already played on another phone (that one counts).' },
     uad: {
       nombre: 'One a Day',
       jugar: 'Play today', unirse: 'Join this month',
-      endToday: "Today's One a Day: {juego}", endPlay: 'Play',
+      endToday: "Today it's {juego}.", endJoin: "Today it's {juego}. Your first day puts you on this month's leaderboard.",
+      endFirst: "You're #1 this month. Today it's {juego}: keep everyone behind you.", endBehind: "You're {f} pts behind {n} (#{p}). Today it's {juego}.",
       tusPuntos: '✅ Your points',
       ariaJugarHoy: "Play today's One a Day",
       ariaTusPuntos: 'One a Day: your points this month',
@@ -704,7 +708,7 @@ export const COMMON = {
       legacyClaimed: 'All set, {name}! Your Cup scores are yours now.',
       winsOf: 'Most wins: {game}', wins: 'Wins', soloRecords: 'Play alone',
       winsHint: 'Every game you win with your name and PIN adds one. On a single phone, play under that name for it to count.',
-      soloOf: "Best scores playing alone", countThis: "Want this game to count on the leaderboard?", countedGame: "✅ Done: this game was saved.", countedWin: "🏆 Done: your win was saved.", notInGame: "That name isn't in this game: it counts from the next one.",
+      soloOf: "Best scores playing alone", countThis: "Want this game to count on the leaderboard?", saveTime: "🏅 Make a profile and post my time", saveScore: "🏅 Make a profile and post my score", saveWin: "🏅 Make a profile and save my win", saveGame: "🏅 Make a profile and save my game", countedGame: "✅ Done: this game was saved.", countedWin: "🏆 Done: your win was saved.", notInGame: "That name isn't in this game: it counts from the next one.",
       general: 'Overall ranking', playsTitle: 'Most games played',
       playsHint: 'Counts every game you finish signed in with your name and PIN, in any game.',
       tabGames: '🎮 Games', tabCups: '🏆 Cups', groupOne: 'Solo', groupMany: 'Group games',
@@ -726,7 +730,8 @@ export const COMMON = {
     code: 'código no GitHub', privacy: 'Privacidade', volverMenu: '🏠 Voltar ao menu', volverLab: '🧪 Voltar ao laboratório', atras: '‹ Voltar', menu: 'Menu', soon: 'Em breve', newGame: 'Novo', popularGame: 'Popular', or: 'ou',
     portada: { instrucciones: '📖 Instruções', entrar: '👤 Entrar', cerrar: 'Fechar' },
     opening: 'Abrindo sala…', joining: 'Entrando…', playOnePhone: '📱 Jogar em um celular',
-    backGuard: { title: 'Sair da partida?', body: 'Se você sair agora, a partida fica pela metade.', stay: '▶ Continuar jogando', leave: 'Sair' },
+    invitedSigned: 'Você já pode entrar. Quem criou a sala monta a partida.',
+    backGuard: { title: 'Sair da partida?', body: 'Se você sair agora, a partida fica pela metade.', stay: '▶ Continuar jogando', restart: '⏮ Recomeçar', leave: 'Sair' },
     share: 'Compartilhar Jogos de Salão',
     shareApp: {
       context: '{n} jogos para o celular',
@@ -759,7 +764,7 @@ export const COMMON = {
     shareResult: '📤 Compartilhar resultado',
     shareSoloContext: 'Jogando sozinho',
     shareSoloCta: '🤔 Consegue me vencer? É grátis e se joga pelo celular:',
-    shareGameCta: '👉 Bora jogar isso? É grátis e se joga pelo celular:',
+    shareGameCta: '👉 Bora jogar? É grátis, sem conta e direto do celular:',
     shareGame: 'Compartilhar este jogo',
     shareSoloImage: '🤔 Consegue me vencer?',
     shareCopied: 'Copiado! Cole no chat.',
@@ -767,13 +772,14 @@ export const COMMON = {
     // El globo de la portada para agregar la app a inicio (D-232)
     // Um por dia (D-230): o botão da página inicial, o dado, o cartão do resultado e /today/
     // La Copa's card on the home page: a day left to play today (lab flag copa-hoy)
-    cupToday: { play: 'Jogar hoje', aria: 'Jogar hoje o seu dia da Copa', opens: 'Dia {day} em {time}', finalDone: 'Final · fecha em {time}', join: 'Crie ou entre em uma Copa', enter: 'Jogar', place: 'Você está em {pos} lugar de {n}.', behind: 'Você está em {pos} lugar, a {pts} pts de {name}.', today: 'Hoje: {game}.', dayOf: 'Dia {day} de {days}.', games: { linea: 'Linha Relâmpago', numero: 'Toque e Fama: Número', final: 'A Grande Final', trio: 'Três jogos' }, next: 'Depois: {game}.', cups: '{n} copas', more: 'e mais {n}', final: 'Final', playDay: 'Jogar o dia {day}', playFinal: 'Jogar a final' },
+    cupToday: { play: 'Jogar hoje', aria: 'Jogar hoje o seu dia da Copa', toStart: 'para começar', toDay: 'para o dia {day}', theDay: 'dia {day}', toClose: 'para fechar', theClose: 'fecha', join: 'Crie ou entre em uma Copa', enter: 'Jogar', place: 'Você está em {pos} lugar de {n}.', behind: 'Você está em {pos} lugar, a {pts} pts de {name}.', today: 'Hoje: {game}.', dayOf: 'Dia {day} de {days}.', games: { linea: 'Linha Relâmpago', numero: 'Toque e Fama: Número', final: 'A Grande Final', trio: 'Três jogos' }, next: 'Depois: {game}.', cups: '{n} copas', more: 'e mais {n}', final: 'Final', playDay: 'Jogar o dia {day}', playFinal: 'Jogar a final' },
     // Offline mode (D-538): the chip, the tag on what needs signal and the line on tapping it
     offline: { chip: 'Sem conexão', pending: '{n} para enviar', waiting1: '1 partida espera sinal para enviar', waiting: '{n} partidas esperam sinal para enviar', tag: 'Só com sinal', needsSignal: 'Isto precisa de conexão. Volta quando o sinal voltar.', uploaded1: '1 partida enviada ✓', uploaded: '{n} partidas enviadas ✓', lostOld: 'Não enviadas: {n} com mais de 30 dias.', lostFull: 'Não enviadas: {n} que não couberam (no máximo 200).', lostRefused: 'Não enviadas: {n} recusadas (seu PIN mudou).', cupUploaded1: 'Seu dia da Copa foi enviado ✓', cupUploaded: '{n} dias da Copa enviados ✓', cupLate: 'A Copa, não enviados: {n} com o dia já fechado (conta como não jogado).', cupDup: 'A Copa, não enviados: {n} já jogado em outro celular (vale aquele).' },
     uad: {
       nombre: 'Um por dia',
       jugar: 'Jogar hoje', unirse: 'Entre no mês',
-      endToday: 'Um por dia de hoje: {juego}', endPlay: 'Jogar',
+      endToday: 'Hoje é {juego}.', endJoin: 'Hoje é {juego}. Seu primeiro dia já te coloca no ranking do mês.',
+      endFirst: 'Você é #1 do mês. Hoje é {juego}: que ninguém te alcance.', endBehind: 'Você está a {f} pts de {n} (#{p}). Hoje é {juego}.',
       tusPuntos: '✅ Seus pontos',
       ariaJugarHoy: 'Jogar hoje o Um por dia',
       ariaTusPuntos: 'Um por dia: seus pontos do mês',
@@ -978,7 +984,7 @@ export const COMMON = {
       legacyClaimed: 'Pronto, {name}! Suas pontuações da Copa agora são suas.',
       winsOf: 'Mais vitórias: {game}', wins: 'Vitórias', soloRecords: 'Jogar sozinho',
       winsHint: 'Cada partida que você ganha com seu nome e PIN soma uma. Num celular só, jogue com esse nome para que conte.',
-      soloOf: "Melhores pontuações jogando sozinho", countThis: "Quer que esta partida conte no ranking?", countedGame: "✅ Pronto: esta partida foi anotada.", countedWin: "🏆 Pronto: sua vitória foi anotada.", notInGame: "Esse nome não está nesta partida: conta a partir da próxima.",
+      soloOf: "Melhores pontuações jogando sozinho", countThis: "Quer que esta partida conte no ranking?", saveTime: "🏅 Criar perfil e enviar meu tempo", saveScore: "🏅 Criar perfil e enviar minha pontuação", saveWin: "🏅 Criar perfil e salvar minha vitória", saveGame: "🏅 Criar perfil e salvar minha partida", countedGame: "✅ Pronto: esta partida foi anotada.", countedWin: "🏆 Pronto: sua vitória foi anotada.", notInGame: "Esse nome não está nesta partida: conta a partir da próxima.",
       general: 'Ranking geral', playsTitle: 'Mais partidas jogadas',
       playsHint: 'Conta cada partida que você termina com seu nome e PIN, em qualquer jogo.',
       tabGames: '🎮 Jogos', tabCups: '🏆 Copas', groupOne: 'Sozinho', groupMany: 'Em grupo',
@@ -1037,8 +1043,7 @@ export function coverLangToggle(onChange) {
     slot.hidden = true;
   };
   // The cover's share button, in the top bar beside the language (cover-share.js)
-  // lab: #seccion-cover-share
-  flag('cover-share').then(on => { if (on) import('./cover-share.js').then(m => m.mountCoverShare({ cover: slot })); }).catch(() => {});
+  import('./cover-share.js').then(m => m.mountCoverShare({ cover: slot })).catch(() => {});
   // Before the first paint, never after a read of flags/ (D-537, published 2026-11-07): waiting for
   // it showed the full toggle first and pushed Empezar 51 px down on a slow network, below the fold at 320 px
   queueMicrotask(compact);

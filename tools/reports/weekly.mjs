@@ -10,8 +10,8 @@
  *
  * It reads as administrator (the owner's key, D-122) what the panel reads, and computes it with
  * the panel's own accounts (`weekly-data.mjs`). The PDF is printed by the same headless Chrome the
- * end-to-end tests use. The scheduled task `weekly-report` (claude.ai, running on the owner's Mac mini, D-440) runs
- * it with --send every Sunday, following tools/jobs/prompts/weekly-report.md.
+ * end-to-end tests use. GitHub's `weekly-report.yml` runs it with --send every Sunday morning Pacific (off the Mac mini
+ * since 2026-12-18: the owner wants no job on macOS), with the FIREBASE_ADMIN_JSON and MAIL_JSON secrets.
  */
 import { fullHistory } from '../release/changelog.mjs';
 import { mkdirSync, writeFileSync, readFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
@@ -65,7 +65,7 @@ const nombre = `juegos-de-salon-weekly-${new Date((w.to) * 864e5).toISOString().
 const tmp = mkdtempSync(join(tmpdir(), 'weekly-report-'));
 const html = join(tmp, `${nombre}.html`);
 writeFileSync(html, htmlDelInforme(r));
-const b = await launch({ dir: join(tmp, 'chrome'), out: tmp, width: 900, height: 1200 });
+const b = await launch({ dir: join(tmp, 'chrome'), out: tmp, width: 900, height: 1200, ownSite: true });
 await b.go(`file://${html}`, 1500);
 await sleep(300);
 const pdf = await b.send('Page.printToPDF', { printBackground: true, preferCSSPageSize: true });

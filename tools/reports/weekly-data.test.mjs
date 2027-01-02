@@ -1,7 +1,7 @@
 // The weekly report's numbers (D-352): node tools/reports/weekly-data.test.mjs
 import assert from 'node:assert/strict';
 import { semanaCerrada, diaSemana, fechaDia, versionesDeLaSemana, semana, nombreJuego, mensajeEn, tendencia, baseGame } from './weekly-data.mjs';
-import { htmlDelInforme } from './weekly-html.mjs';
+import { htmlDelInforme, destacados } from './weekly-html.mjs';
 
 const DAY = 864e5;
 let n = 0;
@@ -34,7 +34,8 @@ test('the numbers of the week against the one before', () => {
   const t = Object.fromEntries(r.titular.map(f => [f.nombre, f]));
   assert.deepEqual([t['Games finished (main metric)'].ahora, t['Games finished (main metric)'].antes, t['Games finished (main metric)'].cambio], [3, 1, 200]);
   assert.equal(t.Visits.cambio, 100);
-  assert.equal(t['Active browsers in the week'].ahora, 2);
+  assert.equal(t['Browsers that visited'].ahora, 2);
+  assert.ok(t['People who played'].ahora <= t['Browsers that visited'].ahora, 'who played is among who came (D-649)');
   assert.equal(r.trafico.juegan, 40);
   assert.equal(r.eventos.reportes, 1);
   assert.equal(r.porDia.length, 7);
@@ -63,12 +64,12 @@ test('the trend: five weeks and three months, games finished, versions merged, l
       fin: { tango: { solo: 3 }, letras: { solo: 2 }, 'toque-y-fama': { solo: 1 }, aletazo: { solo: 9 }, 'no-publico': { solo: 50 } } },
     [w.from - 7]: { local: { tango: { solo: { 1: 4 } }, aletazo: { solo: { 1: 7 } } }, fin: { tango: { solo: 4 }, aletazo: { solo: 7 } } },
   };
-  const t = tendencia({ days, flags: { aletazo: { state: 'all', at: (w.from + 1) * DAY } } }, w);
+  const t = tendencia({ days, flags: { aletazo: { state: 'all', at: (w.from + 1) * DAY + 20 * 36e5 } } }, w);
   assert.equal(t.columnas.length, 8);
   assert.equal(t.columnas[0], 'Nov 8–14');
   assert.equal(t.columnas[5], 'Nov*');
   assert.equal(t.columnas[6], 'Oct');
-  assert.equal(t.leyenda, '* Partial: the month up to Nov 14.');
+  assert.equal(t.leyenda, '* Partial: the month up to Nov 14. † Counted for only part of those dates, so totals read low: games finished on one phone and browsers since Oct 18, visits since Oct 4.');
   assert.equal(baseGame('letras'), 'toque-y-fama');
   const por = Object.fromEntries(t.juegos.map(g => [g.juego, g]));
   assert.ok(!Object.keys(por).some(k => /no-publico/.test(k)), 'a game outside ALL_GAMES is a lab game');
@@ -79,9 +80,9 @@ test('the trend: five weeks and three months, games finished, versions merged, l
   assert.deepEqual([tango.valores[0], tango.valores[1], tango.cambio], [3, 4, -25], 'games finished, not started (5 started)');
   assert.equal(t.juegos.find(g => /Generala/.test(g.juego)), undefined, 'started 8 times, none finished: not in the top 10');
   assert.equal(tango.valores[2], null, 'n/a before the game was first seen');
-  assert.equal(t.metricas.find(m => m.nombre === 'Active browsers').valores[1], null, 'n/a before the counter existed');
-  assert.equal(t.metricas.find(m => m.nombre === 'Daily active browsers (average)').valores[0], 1);
-  assert.equal(t.metricas.find(m => m.nombre === 'Games started per active browser').valores[0], 75, 'all 75 games started (as in the headline) by 1 active browser');
+  assert.equal(t.metricas.find(m => m.nombre === 'Browsers that visited').valores[1], null, 'n/a before the counter existed');
+  assert.equal(t.metricas.find(m => m.nombre === 'Browsers that visited per day (average)').valores[0], 1);
+  assert.equal(t.metricas.find(m => m.nombre === 'Games started per browser that visited').valores[0], 75, 'all 75 games started (as in the headline) by 1 active browser');
 });
 
 test('the panel: the week in progress first, partial, every comparison still on the closed week', () => {
@@ -98,7 +99,7 @@ test('the panel: the week in progress first, partial, every comparison still on 
   assert.equal(t.columnas[0], 'Nov 15–18*');
   assert.equal(t.columnas[3], 'Oct 25–31');
   assert.equal(tendencia({}, semanaCerrada(Date.parse('2026-10-05T12:00:00Z'))).columnas[0], 'Sep 27–Oct 3', 'a week across two months names both');
-  assert.equal(t.leyenda, '* Partial: the week so far (to Nov 18) and the month up to Nov 18.');
+  assert.equal(t.leyenda, '* Partial: the week so far (to Nov 18) and the month up to Nov 18. † Counted for only part of those dates, so totals read low: games finished on one phone and browsers since Oct 18, visits since Oct 4.');
   const tango = t.juegos.find(g => /Tango/.test(g.juego));
   assert.deepEqual([tango.valores[0], tango.valores[1], tango.valores[2], tango.cambio], [2, 5, 4, 25]);
   assert.equal(t.juegos.length, 1, 'the top 10 is the closed week\'s, not the partial one\'s');
@@ -151,7 +152,7 @@ test('active browsers by game: a month averages only the weeks a game was out, n
       jugadores: { aletazo: { aaaaaaaaaa: 2, bbbbbbbbbb: 2 }, tango: { aaaaaaaaaa: 2 } } },
     [w.from - 7]: { activos: { cccccccccc: 2 }, jugadores: { tango: { cccccccccc: 2 } }, local: { tango: { solo: { 1: 1 } } }, fin: { tango: { solo: 1 } } },
   };
-  const t = tendencia({ days, flags: { aletazo: { state: 'all', at: (w.from + 1) * DAY } } }, w), u = t.usuariosJuego;
+  const t = tendencia({ days, flags: { aletazo: { state: 'all', at: (w.from + 1) * DAY + 20 * 36e5 } } }, w), u = t.usuariosJuego;
   const por = Object.fromEntries(u.filas.map(f => [f.juego.replace(/^\S+ /, ''), f]));
   assert.deepEqual([por.Flap.valores[0], por.Flap.valores[5]], [2, 2], 'Flap, out on Monday of the closed week: November is that week alone, not (0 + 2) / 2');
   assert.deepEqual([por.Tango.valores[0], por.Tango.valores[1], por.Tango.valores[5]], [1, 1, 1], 'a game out all along still averages every full week');
@@ -171,6 +172,41 @@ test('games: every one, and the share the top 3, 5, 10 and 20 take of the games 
   const p = tendencia({ days }, w, { actual: a });
   assert.equal(p.totales.cuota[3][0], 85.7, 'the partial week: 10 + 1 + 1 of 14, not the closed week\'s top 3 (3 of 14)');
   assert.equal(p.totales.cuota[3][1], 80, 'the closed week keeps its own');
+});
+
+
+test('👋 the welcome in the weekly review: new players reached and games finished from it, empty before it existed (D-645)', () => {
+  const w = semanaCerrada(Date.parse('2026-12-20T12:00:00Z'));
+  const days = { [w.from + 2]: { splash: { welcome: { reach: 7, finish: 3 } } }, [w.to]: { splash: { welcome: { reach: 5, finish: 1 } } } };
+  const t = tendencia({ days }, w);
+  const fila = nombre => t.metricas.find(m => m.nombre === nombre);
+  assert.equal(fila('👋 New players welcomed').valores[0], 12);
+  assert.equal(fila('👋 Games finished from the welcome').valores[0], 4);
+  assert.equal(fila('👋 New players welcomed').valores[1], null, 'the week before it existed: empty, not zero');
+});
+
+test('the WBR adds up: the games table is the headline, the Grand Final and retired cup games included', () => {
+  const w = semanaCerrada(Date.parse('2026-11-15T12:00:00Z')), a = w.from * DAY + 10 * 36e5;
+  const win = Object.fromEntries([1, 2, 3].map(d => [d, { a: a + (d - 1) * DAY, b: a + d * DAY }]));
+  const r = { p1: { s: 50, ms: 1000, at: a + 36e5 } };
+  const torneos = { ABCDE: { meta: { name: 'X', days: 3, start: '2026-11-08', tz: 'America/Santiago', createdAt: a, end: a + 3 * DAY, win, games: ['trio', 'tango', 'final'], cal: ['trio', 'tango', 'final'] }, players: { p1: { name: 'A', at: a } }, results: { 1: r, 2: r, 3: r } } };
+  const days = { [w.from]: { local: { zip: { solo: { 1: 2 } } }, fin: { zip: { solo: 2 } } } };
+  const t = tendencia({ days, torneos }, w), fin = t.metricas.find(m => m.nombre === 'Games finished');
+  assert.equal(fin.valores[0], 5);
+  assert.deepEqual(t.totales.valores, fin.valores);
+  assert.match(destacados(semana({ days: { ...days, [w.from - 7]: { local: { zip: { solo: { 1: 1 } } }, fin: { zip: { solo: 1 } } } }, torneos }, Date.parse('2026-11-15T12:00:00Z')))[0], /Games finished rose 400% \(5 vs\. 1\)/, 'the email\'s first line reads games, not the row that goes first');
+});
+
+test('browsers and visits are not compared across the day robots left Live (D-649), people who played are', () => {
+  const w = semanaCerrada(Date.parse('2026-12-27T12:00:00Z'));
+  const dia = n => ({ activos: Object.fromEntries(Array.from({ length: n }, (_, i) => [`aaaaaaaaa${i}`, 2])), entradas: { inicio: n } });
+  const cambio = (t, m) => t.metricas.find(x => x.nombre === m).cambio;
+  const t = tendencia({ days: { [w.from]: dia(2), [w.from - 7]: dia(4), [w.from - 14]: dia(8) } }, w);
+  assert.deepEqual(['People who played', 'Browsers that visited', 'Visits'].map(m => cambio(t, m)), [-50, null, null]);
+  assert.match(t.leyenda, /include robots until Dec 22/);
+  const antes = tendencia({ days: { [w.from - 7]: dia(4), [w.from - 14]: dia(8) } }, { from: w.from - 7, to: w.to - 7 });
+  assert.equal(cambio(antes, 'Visits'), -50, 'two weeks before it compare');
+  assert.match(htmlDelInforme(semana({ days: { [w.from]: dia(2), [w.from - 7]: dia(4) } }, Date.parse('2026-12-27T12:00:00Z'))), /not compared/);
 });
 
 console.log(`reports/weekly-data: ${n} tests OK`);

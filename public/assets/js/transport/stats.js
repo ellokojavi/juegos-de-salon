@@ -8,7 +8,8 @@
  *
  *   (envs: `prod` the live site, `dev` tests, previews and the home network (`envOf`), and
  *   `owner` a live browser the owner marked as not counted from the panel (`envFor`, D-471), and
- *   `labs` the live site's `/labs/` pages, kept out of the panel's numbers (D-584))
+ *   `labs` the live site's `/labs/` pages, kept out of the panel's numbers (D-584), and `bots` whoever says
+ *   it is a robot there (D-649))
  *
  *   rooms/<CÓDIGO>: { game, at, v, players: { A: 'Javi' },     solo dos celulares: la sala ya
  *                     co: { A: 'CL' }, end: { winner, name, at } }  tiene esos nombres, y al
@@ -73,7 +74,7 @@ import { screenBand } from '../screen-bands.js';
 import { noteHour, noteRun, noteMark } from '../play-hours.js';
 
 // 'lab' salió con el laboratorio (D-67); queda en el panel para leer lo que quedó guardado
-export const ENVS = ['prod', 'dev', 'owner', 'labs'];
+export const ENVS = ['prod', 'dev', 'owner', 'labs', 'bots'];
 
 /**
  * A browser the owner marked from the panel as not counted (D-471): its play and visits on the
@@ -93,9 +94,11 @@ export const isLabsPath = pathname => /^\/labs(\/|$)/.test(String(pathname || ''
  * The environment this browser writes to: `envOf`, with the live site's `/labs/` pages as `labs`
  * (D-584) and a not-counted browser's live visits as `owner` (D-471).
  */
-export const envFor = (loc, storage) => {
+export const envFor = (loc, storage, nav = globalThis.navigator) => {
   const e = envOf(loc || {});
   if (e !== 'prod') return e;
+  // A robot's visit is not a person's (D-649): kept apart, so every number of Live is people
+  if (esRobot(nav)) return 'bots';
   if (isLabsPath(loc?.pathname)) return 'labs';
   return notCounted(storage) ? 'owner' : e;
 };
@@ -223,7 +226,7 @@ export function fingerprint({ storage = globalThis.localStorage, loc = globalThi
   let tz = '';
   try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (_) { /* nada */ }
   return {
-    env: envFor(loc, storage),
+    env: envFor(loc, storage, nav),
     v: versionOf(releaseOf(doc)),
     tz: tzKey(tz),
     co: countryOf({ tz, lang: nav?.language }),
@@ -237,9 +240,10 @@ export function fingerprint({ storage = globalThis.localStorage, loc = globalThi
 /**
  * Does this browser say it is a robot? The automation flag (`navigator.webdriver`, set by test and
  * scraping tools) or a crawler's own name in its user agent. A robot that hides both passes as a
- * person; the panel marks the rest with 🤖 next to the name and flag, it does not drop them.
+ * person. Its signals go to `stats/bots` (`envFor`, D-649). Only a program's own name counts: Telegram's and Discord's
+ * in-app browsers carry the app's name and are people (their link previews say `…bot`), and WhatsApp's preview starts with it.
  */
-export const BOT_UA = /bot\b|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|whatsapp|telegram|discord|embedly|bingpreview|phantom|puppeteer|playwright|selenium/i;
+export const BOT_UA = /bot\b|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|^whatsapp|embedly|phantomjs|puppeteer|playwright|selenium/i;
 export const esRobot = nav => !!nav?.webdriver || BOT_UA.test(String(nav?.userAgent || ''));
 
 /**
@@ -395,8 +399,14 @@ export function nombresDe(lista) {
   return vistos.join(', ').slice(0, NOMBRE_MAX);
 }
 
-/** Registro de una partida sin red que empieza: juego, modo, cuántos juegan, el país y, si se sabe, quién (D-210). */
-export function liveRecord(fp, { game, mode, players, name = '', origin = '' }) {
+/** A variant id a live record can carry (`hard`, `pro-x`), the same shape the rules accept. */
+export const VARIANT_KEY = /^[a-z][a-z-]{0,15}$/;
+/**
+ * Registro de una partida sin red que empieza: juego, modo, cuántos juegan, el país y, si se sabe, quién (D-210).
+ * A game with variants (difficulties) passes `variant` and it is kept as `va` from the start, so a game left
+ * halfway still counts under its variant in the panel's difficulty table.
+ */
+export function liveRecord(fp, { game, mode, players, name = '', origin = '', variant = null }) {
   const n = Math.min(MAX_PLAYERS, Math.max(1, Number(players) || 1));
   const r = { game, mode, n, at: STAMP, beat: STAMP, v: fp.v };
   if (fp.co) r.co = fp.co;
@@ -404,6 +414,7 @@ export function liveRecord(fp, { game, mode, players, name = '', origin = '' }) 
   if (name) r.name = String(name).slice(0, NOMBRE_MAX);
   if (ORIGINS.includes(origin)) r.o = origin;
   if (fp.bot) r.r = true;
+  if (typeof variant === 'string' && VARIANT_KEY.test(variant)) r.va = variant;
   return r;
 }
 
@@ -419,16 +430,18 @@ export function finRecord({ ganador = '', empate = false, detalle = '' } = {}) {
   return f;
 }
 
+/** The highest stage a live record keeps (`st`), the same bound the rules give it. */
+export const STAGE_MAX = 99;
 /**
  * Arranca el latido de una partida sin red y devuelve con qué pararlo. Todo lo de afuera
  * (reloj, documento, temporizador) entra por parámetro para probarlo con node.
  */
-export function startLive(api, fp, { game, mode, players, name = '', origin = '' }, {
+export function startLive(api, fp, { game, mode, players, name = '', origin = '', variant = null }, {
   id = liveId(), now = Date.now, doc = globalThis.document,
   every = (f, ms) => setInterval(f, ms), stopEvery = clearInterval,
 } = {}) {
   const path = dayPath(fp.env, dayOf(now()));
-  quiet(() => api.patch(path, { [`live/${id}`]: liveRecord(fp, { game, mode, players, name, origin }) }));
+  quiet(() => api.patch(path, { [`live/${id}`]: liveRecord(fp, { game, mode, players, name, origin, variant }) }));
   let tocado = now();
   const toque = () => { tocado = now(); };
   const opts = { capture: true, passive: true };
@@ -438,11 +451,18 @@ export function startLive(api, fp, { game, mode, players, name = '', origin = ''
     if (doc?.visibilityState === 'hidden' || now() - tocado > QUIETO_MS) return;
     quiet(() => api.patch(path, { [`live/${id}/beat`]: STAMP }));
   }, LATIDO_MS);
-  let terminada = false;
+  let terminada = false, etapa = 0;
   const parar = () => {
     stopEvery(timer);
     doc?.removeEventListener?.('pointerdown', toque, opts);
     doc?.removeEventListener?.('keydown', toque, opts);
+  };
+  // The stage reached (`st`, 1-based), written only when it changes, so the panel sees where a left game stopped
+  parar.etapa = n => {
+    const k = Number(n);
+    if (terminada || !Number.isInteger(k) || k < 1 || k > STAGE_MAX || k === etapa) return Promise.resolve();
+    etapa = k;
+    return quiet(() => api.patch(path, { [`live/${id}/st`]: k }));
   };
   // Terminar: deja cómo salió, una sola vez, y deja de latir
   parar.terminar = info => {
@@ -529,13 +549,6 @@ function noteSplashStep(step) {
   quiet(() => s.api.patch(dayPath(s.fp.env, dayOf(Date.now())), c));
 }
 
-/** Atajo para el transporte: apunta al ganador de una sala. Nunca lanza ni se espera. */
-export function trackEnd(info) {
-  try { backGuard().disarm(); } catch (_) { /* the guard never stops the signal */ }
-  try { noteSplashStep('finish'); } catch (_) { /* best effort */ }
-  try { const s = stats(); return noteEnd(s.api, s.fp, info); } catch (_) { return Promise.resolve(); }
-}
-
 /**
  * Atajo para los juegos: `trackStart({ game, mode, players })`. Nunca lanza ni se espera.
  * En un modo sin red arranca además el latido en vivo; una partida nueva ("Otra vez") para
@@ -550,7 +563,8 @@ let anterior = null;
 export const esOtraVez = (prev, game) => !!(prev && game && prev.game === game && prev.finished);
 export function trackStart(info) {
   // A back swipe mid-game asks before leaving (D-432); a replay arms it again
-  try { backGuard().arm(); } catch (_) { /* the guard never stops the signal */ }
+  // (`guard: false`: a game that arms its own, Tembleque)
+  try { if (info?.guard !== false) backGuard().arm(); } catch (_) { /* the guard never stops the signal */ }
   try {
     const s = stats();
     if (pararVivo) { pararVivo(); pararVivo = null; }
@@ -763,10 +777,19 @@ export function trackVisit() {
   try { globalThis.__vigia?.listo?.(); } catch (_) { /* sin vigía, nada */ }
   // Un link viejo (`?sala=`, `?prueba`) queda escrito en inglés en la barra (D-266)
   normalizarUrl();
-  // Double tap no longer zooms while playing (flag no-double-tap-zoom, #1045): `touch-action: manipulation`
-  // in base.css under `.no-dtz`; pinch zoom still works. lab: #seccion-no-double-tap-zoom
-  if (typeof document !== 'undefined') import('../flags.js').then(({ flag }) => flag('no-double-tap-zoom')).then(on => on && document.documentElement.classList.add('no-dtz')).catch(() => {});
+  // Double tap no longer zooms while playing (#1045): `touch-action: manipulation`
+  // in base.css under `.no-dtz`; pinch zoom still works
+  if (typeof document !== 'undefined') document.documentElement.classList.add('no-dtz');
   try { const s = stats(); return noteVisit(s.api, s.fp); } catch (_) { return Promise.resolve(); }
+}
+
+/**
+ * A game played in stages (boards, levels) says which one the player is on, 1-based (idea
+ * solo-left-at-stage): it goes into the live record as `st`, so a game left halfway shows the stage it
+ * stopped at. Any game may call it; outside a live game (a room, a cup) it does nothing. Never throws.
+ */
+export function trackStage(n) {
+  try { return pararVivo?.etapa ? pararVivo.etapa(n) : Promise.resolve(); } catch (_) { return Promise.resolve(); }
 }
 
 /**

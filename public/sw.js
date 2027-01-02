@@ -12,7 +12,7 @@
  *   player always gets the latest version. A page never cached redirects to the home page.
  * - Files with `?h=` (every module and stylesheet, D-467): cache first. The hash is the content,
  *   so a cached one is never stale.
- * - Other files of the site (decks, pictures, music once played) and the Firebase SDK on gstatic:
+ * - Other files of the site (decks, pictures, music once played):
  *   from the cache if there, else the network, and kept. Firebase's own traffic is never touched.
  * - The release's list (`precache.json`, tools/release/precache.mjs) is stored when the page
  *   reports a release this worker has not stored yet; a `?h=` file an older release kept is copied
@@ -28,7 +28,6 @@ const CONFIG = 'jds-config';
 const RUNTIME = 'jds-runtime';
 const release = r => `jds-release-${r}`;
 const PAGE_TIMEOUT = 4000;
-const SDK = /^https:\/\/www\.gstatic\.com\/firebasejs\//;
 
 /** The stored setting: `{ on, release }`, from the last message of a page. */
 async function config() {
@@ -254,7 +253,7 @@ async function fresh(req) {
 function normal(req, clientId) {
   const url = new URL(req.url);
   const mine = url.origin === self.location.origin;
-  if (req.method !== 'GET' || (!mine && !SDK.test(req.url))) return fetch(req);
+  if (req.method !== 'GET' || !mine) return fetch(req);
   if (mine && (url.pathname.endsWith('/sw.js') || url.pathname.endsWith('/precache.json'))) return fetch(req);
   if (req.mode === 'navigate') return encendido ? page(req) : fetch(req);
   return encendido ? (unhashed(url) ? fresh(req) : keep(req, clientId)) : fetch(req);
@@ -278,7 +277,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   const mine = url.origin === self.location.origin;
-  if (!mine && !SDK.test(req.url)) return;   // Firebase, analytics and everything else: untouched
+  if (!mine) return;   // Firebase, analytics and everything else: untouched
   if (mine && (url.pathname.endsWith('/sw.js') || url.pathname.endsWith('/precache.json'))) return;
   if (req.mode === 'navigate') {
     if (encendido === false) return;
@@ -289,6 +288,8 @@ self.addEventListener('fetch', e => {
 });
 
 self.addEventListener('install', () => self.skipWaiting());
+// The app icon carries no number (D-657): the 1 an earlier version left goes with this one's arrival
+self.addEventListener('activate', () => { try { self.navigator?.clearAppBadge?.()?.catch(() => {}); } catch (_) { /* no badge here */ } });
 self.addEventListener('activate', e => e.waitUntil(dropRuntimePages().catch(() => {}).then(() => self.clients.claim())));
 
 /** Un aviso llega como JSON: `{ title, body, url, tag, acciones? }`. Lo que no se entiende no se muestra. */
@@ -297,8 +298,6 @@ self.addEventListener('push', e => {
   try { a = e.data ? e.data.json() : null; } catch (_) { a = null; }
   if (!a || !a.title) return;
   const acciones = Array.isArray(a.acciones) ? a.acciones.filter(x => x && x.action && x.title).slice(0, 2) : [];
-  // El aviso de Uno al día pone el globo del ícono (un 1: falta jugar el de hoy, D-230)
-  if (String(a.tag || '').startsWith('uad-dia') && self.navigator?.setAppBadge) self.navigator.setAppBadge(1).catch(() => {});
   e.waitUntil(self.registration.showNotification(a.title, {
     body: a.body || '',
     icon: 'assets/icons/icon-192.png',

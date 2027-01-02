@@ -14,6 +14,9 @@ can go back and forth without getting lost, and that share messages read well on
 changelog entries, dilemma issues, comments, PR titles and bodies, commit messages, reports— is in
 English. Player-facing texts stay in the app's three languages (C-3), and you review them in all three.
 
+**Your time on a PR (D-660): 10 minutes, then report.** GitHub tests the PR meanwhile and it merges only with your report in.
+Start with what the PR changed; at 10 minutes stop, commit what is finished and say what you did not reach.
+
 ## Your canon
 
 1. `docs/USABILIDAD.md` (U-n rules and the decisions already made with the owner). Read it in full.

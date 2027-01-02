@@ -96,6 +96,16 @@ export function crearAlmacenFirebase({ fetchFn = (...a) => globalThis.fetch(...a
         abajo: filasRest(abajo).filter(f => f.k > kv).slice(0, n),
       };
     },
+    /**
+     * The `n` rows of `ruta` with `campo` just under `hasta` (any, with hasta null), lowest first:
+     * [{ id, ...row }]. Drift's board (lab) reads the times just above a player's with it; `campo` is indexed.
+     */
+    async debajo(ruta, campo, hasta, n) {
+      const q = { orderBy: JSON.stringify(campo), limitToLast: n + 1 };
+      if (hasta != null) q.endAt = JSON.stringify(Number(hasta));
+      const rows = Object.entries((await rest(ruta, q)) || {}).map(([id, r]) => ({ id, ...r }));
+      return rows.filter(r => typeof r[campo] === 'number' && (hasta == null || r[campo] < hasta)).sort((a, b) => a[campo] - b[campo]).slice(-n);
+    },
     /** The newest `n` children of a list keyed by id whose value is a time (duelosRecientes): { id: at }. */
     async recientes(ruta, n) {
       return (await rest(ruta, { orderBy: '"$value"', limitToLast: n })) || {};
@@ -118,24 +128,20 @@ export function crearAlmacenFirebase({ fetchFn = (...a) => globalThis.fetch(...a
  * half, and its websocket, loads only for the first write.
  */
 async function cargarSdk() {
-  const [{ initializeApp, getApps }, { getAuth, signInAnonymously, onAuthStateChanged }] = await Promise.all([
-    import('https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js'),
-    import('https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js'),
+  const [App, Auth, { playerApp, playerAuth, playerUid }] = await Promise.all([
+    import('./vendor/firebase/firebase-app.js'),
+    import('./vendor/firebase/firebase-auth.js'),
+    import('./player-auth.js'),
   ]);
-  const app = getApps()[0] || initializeApp(firebaseConfig);
-  const auth = getAuth(app);
+  const app = playerApp(App, firebaseConfig);
+  const auth = playerAuth(Auth, app);
   let uidPromesa = null;
   const listo = () => {
-    uidPromesa ||= new Promise((resolve, reject) => {
-      const off = onAuthStateChanged(auth, user => {
-        if (user) { off(); resolve(user.uid); return; }
-        signInAnonymously(auth).catch(e => { off(); uidPromesa = null; reject(traducir(e)); });
-      });
-    });
+    uidPromesa ||= playerUid(Auth, auth).catch(e => { uidPromesa = null; throw traducir(e); });
     return uidPromesa;
   };
   let base = null;
-  const db = () => (base ||= import('https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js')
+  const db = () => (base ||= import('./vendor/firebase/firebase-database.js')
     .then(D => ({ D, db: D.getDatabase(app) })).catch(e => { base = null; throw e; }));
   return {
     listo,

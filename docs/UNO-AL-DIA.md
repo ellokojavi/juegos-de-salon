@@ -32,7 +32,7 @@ Las pantallas están dibujadas en un lienzo aparte (privado del dueño).
    entra a los rankings.
 7. **Los avisos los pide el jugador** y elige la hora: el recordatorio del día, el aviso de que la racha
    se corta y el resumen de la semana. Para quien no quiere avisos hay otras formas de acordarse:
-   la portada, el ícono con un globo, la tarjeta para compartir y el link fijo.
+   la portada, la tarjeta para compartir y el link fijo.
 8. Todo **sin servidor nuevo**: lo que ya hay de semillas, rankings, `push.js`, `sw.js` y el
    workflow de avisos de GitHub (D-224).
 
@@ -48,6 +48,9 @@ el contenido del día:
 | ⚓ Batalla Naval | 🤖 Contra el celular | La flota del celular | Menos disparos para hundirla, más puntos. Si te hunden antes, cuentan las casillas de barco que acertaste |
 | 🎲 Dudo | 🤖 Contra el celular | Los dados de cada ronda | Ganar vale 60, y cada dado que te queda suma; perder suma por las rondas que aguantaste |
 | 📝 Generala (from 2026-10-23, D-247, D-405) | 🧍 Jugar solo | Los dados de cada tiro: quien guarda lo mismo recibe lo mismo | Un tercio del total, hasta 100 |
+| 🛞 Derrape (from 2026-12-06) | 🧍 Jugar solo | One race on a course drawn at random from the day's seed: everyone races the same one, full screen, no restart | The score 0 to 100 against the course's medals; the time breaks ties |
+| 🔢 Doblete (from 2027-01-20, first dealt 2027-01-28) | 🧍 Jugar solo | One board for everyone, drawn from the day's seed: 60 moves and more at each checkpoint, on La Copa's generic page (`/cup/suelto/?double-up&today`) | The score 0 to 100 from the points, `12 × (log2(points) − 6.1)` |
+| 🎨 Matiz (from 2027-01-20, first dealt 2027-02-04; ready to launch, not launched) | 🧍 Jugar solo | Three colours for everyone, drawn from the day's seed, one mix each, on La Copa's generic page (`/cup/suelto/?hue&today`); never those of the game's own Color del día | The average of the three mixes, 0 to 100; the points together break ties |
 
 - **Cuarto Rey no entra:** es un juego de mesa para 4 a 6 personas y no tiene modo para uno (su
   documento lo explica), and since D-420 it is in the lab's La Bodega, off the home page. **Julepe** tampoco, porque hoy no se ofrece en la portada; si vuelve,
@@ -356,7 +359,7 @@ Para quien no quiere avisos, o tiene un iPhone sin la app instalada:
 | Forma | Cómo funciona |
 |---|---|
 | **La tarjeta de la portada** | Su estado se ve al entrar: el punto que brilla mientras falta jugar, 🔥 6, y cian con ✅ cuando ya jugó (D-239). |
-| **El globo en el ícono** | En la app instalada (Android, y iPhone con avisos permitidos), un **1** en el ícono si hoy no ha jugado (`navigator.setAppBadge`). Lo pone la página al abrir y lo quita al terminar; el service worker lo pone con el aviso del día. |
+| **El globo en el ícono** | Se sacó (D-657): un 1 en el ícono se leía como un mensaje sin leer. El ícono de la app no lleva números. |
 | **La tarjeta para compartir** | Al estilo Wordle, sin adelantar la respuesta: el grupo de WhatsApp le recuerda a cada uno que juegue. |
 | **El link fijo** | `juegosdesalon.cl/today/` siempre abre el de hoy: se guarda en favoritos o se fija en un grupo. |
 
@@ -595,8 +598,7 @@ celular saca la palabra, la flota o los dados de la semilla del día.
   hora y abre la hoja (los tres interruptores, la hora, **Probar los avisos** y **Silenciar**). Los
   caminos de cada celular son los de La Copa (`push.js`), con sus hojas y un paso 3 propio. The
   sheets' texts live in `assets/js/notification-sheets.js`, shared with La Copa (D-377).
-- **El globo del ícono**: la página pone un 1 mientras falta jugar hoy y lo quita al terminar; el
-  aviso del día también lo pone (`sw.js`).
+- **(Sacado, D-657)** El globo del ícono: un 1 mientras faltaba jugar el de hoy.
 - **(Sacado en v0.120.2, decisión 15)** Agregar recordatorio (antes "Agregar al calendario"): un `.ics` armado en el celular, con un evento diario a la hora elegida
   (o 9:00) y el link `today/?de=cal`.
 - **Las reglas de la vuelta:** nunca de 22:00 a 8:00 del celular, a lo más 2 al día por celular
@@ -834,8 +836,7 @@ One number ranks players in a **monthly season** (everyone starts at 0 on the 1s
   temporada de octubre…" (see "Los avisos") opens `/?recap=season`, which shows last month's season to
   whoever taps it, lab key or not. Tested by `daily-recap.test.mjs`, the season cases of
   `uad-points-backfill.test.mjs` and `daily.test.mjs`, and `tools/e2e/home/recap.mjs`.
-- **The month-end window** (the owner's request, 2026-10-30; in the lab behind the `uad-month-end` flag,
-  listed in /labs/ as `#seccion-uad-month-end`): it takes the season recap's first showing above. On the
+- **The month-end window** (the owner's request, 2026-10-30; for everyone, its `uad-month-end` gate removed, D-651): it takes the season recap's first showing above. On the
   first visit after the nightly rebuild closes the month's last day (in practice the 1st), once per season
   and phone (the same "seen" mark), a player in the table sees their final place before the table: 1st,
   2nd and 3rd get a gold, silver or bronze **medal** (never a cup: that is La Copa's), fireworks and comic
@@ -868,7 +869,7 @@ are read together, and `J.tabla(t, p, { reciente: 5000 })` reuses the read of th
 `leerMes()` itself always reads fresh, so a reused read is never older than the day's upload. The list
 each tab drew last today (not Amigos) is saved on the phone
 (`juegos-de-salon:rk-visto:<table>:<tab>`) and shown while the first read loads, instead of
-"Cargando…". Under a game's result (`uno-al-dia-ui.js`), nothing changes.
+"Cargando…". Under a game's result (`uno-al-dia-ui.js`) the table is read once today's points are in the month (`bloqueRanking({ espera })` waits for `R.subirHoy`, 5 s at most), and since 2026-12-29 no ranking's reload shows «Cargando…» over a table already drawn.
 
 **October's backfill (D-414).** The season started with October already played, so
 `node tools/firebase/uad-points-backfill.mjs` (a dry run; `--apply` writes) gives every player the

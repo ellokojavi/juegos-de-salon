@@ -52,6 +52,8 @@
     /* Its buttons wrap as the sheets' do (.hoja .btn-row in base.css): three in a row at 320 px scrolled the page sideways (U-10) and broke each label into three lines (U-17) */
     .publicar .btn-row { flex-wrap: wrap; }
     .publicar .btn-row .btn { flex: 1 0 auto; max-width: 100%; }
+    /* The longest label, «Volver al laboratorio», on one line at 320 px too (U-17) */
+    @media (max-width: 359px) { .publicar .btn-row .btn { padding-inline: var(--s-8); font-size: var(--fs-100); } }
     .publicar-estado { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.08); border: 2px solid rgba(255, 210, 63, 0.5); }
     .publicar-estado--ok { border-color: rgba(120, 255, 160, 0.6); }
     .publicar-estado--bad { border-color: rgba(255, 110, 110, 0.7); }
@@ -105,6 +107,45 @@
            being tried, and in La Bodega what is no longer worked on (D-372, D-420) -->
       <section class="grupo" id="activos">
         <h2>🎲 Juegos en prueba</h2>
+        <section class="panel seccion" id="seccion-twelve-yards">
+          <h2>⚽ Once pasos</h2>
+          <p class="muted" style="margin:0">Una tanda de penales en un estadio lleno: apunta, pégale justo a tiempo y mírale las caderas al que te patea.</p>
+          <a class="btn btn--yellow" id="btn-twelve-yards" href="twelve-yards/">⚽ Jugar Once pasos</a>
+        </section>
+
+        <section class="panel seccion" id="seccion-hue">
+          <h2>🎨 Matiz</h2>
+          <p class="muted" style="margin:0">Mezcla pinturas hasta calcar un color: tres colores del día, iguales para todos, y práctica sin fin.</p>
+          <p class="muted" style="margin:0;font-size:0.85rem">Listo para lanzar: <a href="../hue/">/hue/</a>.</p>
+          <a class="btn btn--yellow" id="btn-hue" href="../hue/">🎨 Jugar Matiz</a>
+        </section>
+
+        <section class="panel seccion" id="seccion-lanterns">
+          <h2>🏮 Faroles</h2>
+          <p class="muted" style="margin:0">4 minutos para equilibrar todos los colgantes que puedas: ocho en total, y casi todos se juegan distinto. También hay un duelo.</p>
+          <a class="btn btn--yellow" id="btn-lanterns" href="lanterns/">🏮 Jugar Faroles</a>
+        </section>
+
+        <section class="panel seccion" id="seccion-snake">
+          <h2><img src="snake/icon.svg" alt="" style="width:1.1em;height:1.1em;vertical-align:-0.15em"> Culebrita</h2>
+          <p class="muted" style="margin:0">La culebra muda de piel, y la piel queda como un muro de espinas. No hay paredes: solo chocas contigo o con tus pieles.</p>
+          <a class="btn btn--yellow" id="btn-snake" href="snake/"><img src="snake/icon.svg" alt="" style="width:1.1em;height:1.1em;vertical-align:-0.15em"> Jugar Culebrita</a>
+        </section>
+
+        <section class="panel seccion" id="seccion-double-up">
+          <h2><img src="../double-up/icon.svg" alt="" style="width:1.1em;height:1.1em;vertical-align:-0.15em"> Doblete</h2>
+          <p class="muted" style="margin:0">Junta fichas iguales para doblarlas. Inspirado en <a href="https://play2048.co/" target="_blank" rel="noopener">2048</a>, de Gabriele Cirulli.</p>
+          <p class="muted" style="margin:0;font-size:0.85rem">Listo para lanzar: <a href="../double-up/">/double-up/</a> y <a href="../?splash=doblete-ya">su splash</a>.</p>
+          <a class="btn btn--yellow" id="btn-double-up" href="../double-up/"><img src="../double-up/icon.svg" alt="" style="width:1.1em;height:1.1em"> Jugar Doblete</a>
+        </section>
+
+        <section class="panel seccion" id="seccion-photon">
+          <h2>💫 Fotón</h2>
+          <p class="muted" style="margin:0">Puzle de luz: rebota el rayo en los espejos y enciende todas las estrellas. Cada etapa completada suma tiempo.</p>
+          <p class="muted" style="margin:0;font-size:0.85rem">Listo para lanzar: <a href="../photon/">/photon/</a>.</p>
+          <a class="btn btn--yellow" id="btn-photon" href="../photon/">💫 Jugar Fotón</a>
+        </section>
+
         <section class="panel seccion" id="seccion-cosmic-marble">
           <h2>🔮 Canica Cósmica</h2>
           <p class="muted" style="margin:0">Deja el teléfono plano e inclínalo: la canica rueda por cinco mundos (cielo, agua, galaxia, electricidad y volcán) hasta el hoyo. Tres vidas.</p>
@@ -112,21 +153,58 @@
         </section>
 
         <section class="panel seccion" id="seccion-drift">
-          <h2>🏁 Derrape</h2>
-          <p class="muted" style="margin:0">Contrarreloj de rally visto desde arriba: el auto derrapa entre puertas. Versión gris para ajustar cómo se maneja.</p>
-          <a class="btn btn--yellow" id="btn-drift" href="drift/">🏁 Jugar Derrape</a>
+          <h2>🛞 Derrape</h2>
+          <p class="muted" style="margin:0">Contrarreloj arcade en 3D: derrapa en las curvas y carga el turbo.</p>
+          <p class="muted" style="margin:0;font-size:0.85rem">Listo para lanzar: <a href="../drift/">/drift/</a>.</p>
+          <a class="btn btn--yellow" id="btn-drift" href="../drift/">🛞 Jugar Derrape</a>
+        </section>
+
+        <section class="panel seccion" id="seccion-drift-championship">
+          <h2>🛞 Campeonato de Derrape</h2>
+          <p class="muted" style="margin:0">Cada circuito es una fecha y el puesto da puntos: Semana, Temporada, Progreso y Circuitos en el ranking, y «Tu auto» en dos columnas.</p>
+          <a class="btn btn--yellow" id="btn-drift-championship" href="../drift/">🛞 Jugar Derrape</a>
+        </section>
+
+        <section class="panel seccion" id="seccion-drift-board-cars">
+          <h2>🛞 Tu auto en el ranking de Derrape</h2>
+          <p class="muted" style="margin:0">Junto a cada tiempo del ranking, el auto con que se corrió, visto desde arriba, con su color y su diseño.</p>
+          <a class="btn btn--yellow" id="btn-drift-board-cars" href="../drift/">🛞 Jugar Derrape</a>
+        </section>
+
+        <section class="panel seccion" id="seccion-drift-pit-crew">
+          <h2>🛞 Los mecánicos de Derrape</h2>
+          <p class="muted" style="margin:0">Al terminar en un circuito te reciben mecánicos con traje, casco y herramientas. Junto a la meta, alguien agita una bandera de tela.</p>
+          <a class="btn btn--yellow" id="btn-drift-pit-crew" href="../drift/">🛞 Jugar Derrape</a>
+        </section>
+
+        <section class="panel seccion" id="seccion-drift-realism">
+          <h2>🛞 Derrape más real</h2>
+          <p class="muted" style="margin:0">Otra luz en la carrera: sol, nubes, olas, asfalto que brilla y luces con halo. En un teléfono lento, la calidad baja sola.</p>
+          <a class="btn btn--yellow" id="btn-drift-realism" href="../drift/">🛞 Jugar Derrape</a>
+        </section>
+
+        <section class="panel seccion" id="seccion-drift-boxer">
+          <h2>🛞 El motor de Derrape</h2>
+          <p class="muted" style="margin:0">Un motor bóxer turbo grabado en vez del zumbido: sube con las marchas, resopla al cambiar y petardea al frenar.</p>
+          <a class="btn btn--yellow" id="btn-drift-boxer" href="../drift/">🛞 Jugar Derrape</a>
+        </section>
+
+        <section class="panel seccion" id="seccion-drift-handfuls">
+          <h2>🛞 Los grupos chicos de Derrape</h2>
+          <p class="muted" style="margin:0">Los grupos de pocos hinchas gritan con voces propias: dos grabaciones nuevas, al azar. Los grupos grandes siguen con sus aplausos.</p>
+          <a class="btn btn--yellow" id="btn-drift-handfuls" href="../drift/">🛞 Jugar Derrape</a>
+        </section>
+
+        <section class="panel seccion" id="seccion-drift-crowd">
+          <h2>🛞 El público de Derrape</h2>
+          <p class="muted" style="margin:0">Aplausos en las graderías y gritos de los hinchas, que crecen y cambian de tono al pasar. En la 🔧 vuelves al sonido de antes.</p>
+          <a class="btn btn--yellow" id="btn-drift-crowd" href="../drift/">🛞 Jugar Derrape</a>
         </section>
 
         <section class="panel seccion" id="seccion-twins">
           <h2>🔢 Gemelos</h2>
           <p class="muted" style="margin:0">Un tablero al día: suma cada número con su gemelo de al lado (8 + 8 = 16) hasta que quede uno solo. Nombre provisorio.</p>
           <a class="btn btn--yellow" id="btn-twins" href="twins/">🔢 Jugar Gemelos</a>
-        </section>
-
-        <section class="panel seccion" id="seccion-cryptic">
-          <h2>🗝️ Críptico</h2>
-          <p class="muted" style="margin:0">Tres pistas crípticas al día (fácil, media y difícil) que suman 100 puntos. Cada una esconde una palabra en un juego de palabras.</p>
-          <a class="btn btn--yellow" id="btn-cryptic" href="cryptic/">🗝️ Jugar Críptico</a>
         </section>
 
         <section class="panel seccion" id="seccion-croc">
@@ -143,6 +221,10 @@
           <!-- The nine cheers, on trial inside its game's card (flag wobbles-cheers): its switch is in the «T» tab -->
           <div class="seccion-sub" id="seccion-wobbles-cheers">
             <p class="muted" style="margin:0"><b>✨ Nueve gritos</b> distintos al dejarla equilibrada, en vez de siempre ¡Perfecto!</p>
+          </div>
+          <!-- How to play on the cover, with the moving pictures, and 3, 2, 1 to start (flag wobbles-how) -->
+          <div class="seccion-sub" id="seccion-wobbles-how">
+            <p class="muted" style="margin:0"><b>✨ En prueba:</b> instrucciones animadas en la portada y partida con 3, 2, 1.</p>
           </div>
           <a class="btn btn--yellow" id="btn-wobbles" href="../wobbles/">⚖️ Jugar Tembleque</a>
         </section>
@@ -182,28 +264,69 @@
           <a class="link-btn" id="btn-dominorama-lab" href="dominorama/">El prototipo del laboratorio</a>
         </section>
 
-        <section class="panel seccion" id="seccion-explosivos">
-          <h2>💥 Números explosivos</h2>
-          <p class="muted" style="margin:0">Inspirado en <a href="https://easybrain.com/numbermatch" target="_blank" rel="noopener">Number Match</a>: junta pares iguales o que suman 10 hasta limpiar el tablero.</p>
-          <a class="btn btn--yellow" id="btn-explosivos" href="exploding-numbers/">💥 Jugar Números explosivos</a>
-        </section>
-
-        <section class="panel seccion" id="seccion-artifacts">
-          <h2>⚙️ Artefactos</h2>
-          <p class="muted" style="margin:0">Como <a href="https://es.wikipedia.org/wiki/The_Incredible_Machine" target="_blank" rel="noopener">The Incredible Machine</a>: pon rampas y ventiladores para que la pelota caiga en la canasta.</p>
-          <a class="btn btn--yellow" id="btn-artifacts" href="artifacts/">⚙️ Jugar Artefactos</a>
-        </section>
-
       </section>
 
       <section class="grupo" id="mejoras">
         <h2>✨ Mejoras en prueba</h2>
         <p class="muted">Cambios al resto de la app, para mirarlos antes de que lleguen a todos.</p>
         <p class="muted mejoras-vacio">Ahora no hay ninguna en prueba: las lanzadas están en La Bodega.</p>
+        <section class="panel seccion" id="seccion-signed-name">
+          <h2>👤 Tu nombre ya puesto</h2>
+          <p class="muted" style="margin:0">Con tu cuenta abierta, los juegos no te piden el nombre: ya aparece al preparar la partida.</p>
+          <a class="btn btn--yellow" id="btn-signed-name" href="../liars-dice/">🎲 Jugar Dudo</a>
+        </section>
+        <section class="panel seccion" id="seccion-pin-guard">
+          <h2>🔢 PIN difícil de adivinar</h2>
+          <p class="muted" style="margin:0">Al crear tu cuenta o cambiar el PIN ya no se aceptan los más fáciles, como 1234 o un año.</p>
+          <a class="btn btn--yellow" id="btn-pin-guard" href="../profile/">👤 Ir a tu perfil</a>
+        </section>
+        <section class="panel seccion" id="seccion-clear-board">
+          <h2>🧹 Tablero despejado</h2>
+          <p class="muted" style="margin:0">Mientras juegas, la nieve y los puntos de colores desaparecen del fondo. Vuelven con el resultado.</p>
+          <a class="btn btn--yellow" id="btn-clear-board" href="../zip/">〰️ Jugar Zip</a>
+        </section>
+        <section class="panel seccion" id="seccion-next-game-card">
+          <h2>🎮 Otro juego al terminar</h2>
+          <p class="muted" style="margin:0">Quien ha terminado menos de tres juegos ve otro parecido bajo su resultado, con un video de cómo se juega. Termina una partida para mirarlo.</p>
+          <a class="btn btn--yellow" id="btn-next-game-card" href="../shinobi/?next=demo">🥷 Jugar Shinobi</a>
+        </section>
+        <section class="panel seccion" id="seccion-welcome-direct">
+          <h2>👋 Bienvenida directo a los juegos</h2>
+          <p class="muted" style="margin:0">Quien llega por primera vez ve de inmediato los juegos en movimiento, con Aletazo primero, sin la ventana de presentación.</p>
+          <a class="btn btn--yellow" id="btn-welcome-direct" href="../?welcome">👋 Ver la bienvenida</a>
+        </section>
+        <section class="panel seccion plegada" id="seccion-year-cup-prize">
+            <details>
+              <summary><h2>🥂 Premio de la copa de Año Nuevo</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">Quien gane la copa abierta recibe un logro único, «Campeón de Año Nuevo», con una felicitación al abrir el sitio.</p>
+                <a class="btn btn--yellow" id="btn-year-cup-prize" href="../?recap=prize-demo">🥂 Ver la felicitación</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-open-cup-invite">
+            <details>
+              <summary><h2>🥂 Invitación a la copa abierta</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">Del 25 a mediodía al 30 de diciembre, quien entre al sitio ve la copa de Año Nuevo en la portada, al terminar un juego y en La Copa.</p>
+                <a class="btn btn--yellow" id="btn-open-cup-invite" href="../?invite=demo">🥂 Verla en la portada</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion" id="seccion-photon-cost-pop">
+          <h2>💫 Fotón: el costo donde se paga</h2>
+          <p class="muted" style="margin:0">Una pista, un Encender fallido o saltar muestran «−0:20», «−0:10» o «−0:30» saliendo del lugar donde se pagó, como el 1-UP de Mario.</p>
+          <a class="btn btn--yellow" id="btn-photon-cost-pop" href="../photon/">💫 Jugar Fotón</a>
+        </section>
         <section class="panel seccion" id="seccion-marquee">
           <h2>📰 Franja de novedades</h2>
           <p class="muted" style="margin:0">Una franja de novedades arriba de la portada; tocar una abre su splash. Tres estilos, cada uno con versiones más tranquilas.</p>
           <a class="btn btn--yellow" id="btn-marquee" href="marquee/">📰 Ver los tratamientos</a>
+        </section>
+        <section class="panel seccion" id="seccion-cup-card-place">
+          <h2>🏆 La Copa y Uno al día: tu lugar en la portada</h2>
+          <p class="muted" style="margin:0">Con el día jugado, las dos tarjetas muestran tu lugar a la izquierda y, a la derecha, cuánto falta o tus puntos.</p>
+          <a class="btn btn--yellow" id="btn-cup-card-place" href="../">🏠 Ir a la portada</a>
         </section>
         <section class="panel seccion" id="seccion-copa-jugar">
           <h2>🏆 La Copa: «🏆 Jugar» dorado en la portada</h2>
@@ -219,6 +342,11 @@
           <h2>🎖️ Tu perfil</h2>
           <p class="muted" style="margin:0">Tu página: logros y secretos, tu lugar en cada juego y tus ajustes. En cada barra superior, tu bandera y tu nombre la abren.</p>
           <a class="btn btn--yellow" id="btn-profile" href="../profile/">🎖️ Ver tu perfil</a>
+        </section>
+        <section class="panel seccion" id="seccion-tester-note">
+          <h2>📝 Nota de prueba desde la pestaña T</h2>
+          <p class="muted" style="margin:0">En la pestaña T, «📝 Nota de prueba» toma una captura de la pantalla: marca la zona, escribe qué viste y envíala. Funciona también jugando.</p>
+          <a class="btn btn--yellow" id="btn-tester-note" href="../">🏠 Ir a la portada</a>
         </section>
         <section class="panel seccion" id="seccion-badge-details">
           <h2>🎖️ El detalle de cada logro</h2>
@@ -256,20 +384,16 @@
           <p class="muted" style="margin:0">La portada sin filtros, con los juegos en grupos de íconos. Al tocar uno se abre la portada del juego.</p>
           <a class="btn btn--yellow" id="btn-home-carousels" href="../">🏠 Ir a la portada</a>
         </section>
-        <section class="panel seccion" id="seccion-cup-best-day-all">
-          <h2>🏅 Mejor día de copa de todos los juegos</h2>
-          <p class="muted" style="margin:0">En Rankings, «Mejor día de copa» suma los juegos que solo están en La Copa: Línea Relámpago, Toque y Fama: Número y La Gran Final.</p>
-          <a class="btn btn--yellow" id="btn-cup-best-day-all" href="../records/">🏅 Ir a Rankings</a>
+        <section class="panel seccion" id="seccion-home-icon-flip">
+          <h2>📺 Íconos que se dan vuelta</h2>
+          <p class="muted" style="margin:0">Cada pocos segundos un ícono a la vista se da vuelta y muestra el juego en acción, entre estática de tele.</p>
+          <p class="muted" style="margin:0;font-size:0.85rem">Todas las tomas: <a href="icon-flip/">/labs/icon-flip/</a>.</p>
+          <a class="btn btn--yellow" id="btn-home-icon-flip" href="../">🏠 Ir a la portada</a>
         </section>
-        <section class="panel seccion" id="seccion-wins-hide-empty">
-          <h2>🏅 Sin «Más victorias» vacías</h2>
-          <p class="muted" style="margin:0">En la portada de un juego de grupo, la tabla «Más victorias» no aparece hasta que alguien gane con su nombre.</p>
-          <a class="btn btn--yellow" id="btn-wins-hide-empty" href="../generala/">📝 Ver Generala</a>
-        </section>
-        <section class="panel seccion" id="seccion-word-in-words">
-          <h2>🔤 Toque y Fama: Palabra en Palabras</h2>
-          <p class="muted" style="margin:0">Con el filtro Palabras aparece Toque y Fama: Palabra, que abre directo la versión con palabras.</p>
-          <a class="btn btn--yellow" id="btn-word-in-words" href="../?type=words">🔤 Probar en la portada</a>
+        <section class="panel seccion" id="seccion-solo-result-compact">
+          <h2>🏅 Resultado más corto al jugar solo</h2>
+          <p class="muted" style="margin:0">Al jugar solo Línea de Tiempo, Toque y Fama o Ahorcado, «Crear perfil» va sobre los botones y «Volver al menú» sigue a la vista.</p>
+          <a class="btn btn--yellow" id="btn-solo-result-compact" href="../timeline/">⏳ Ver Línea de Tiempo</a>
         </section>
         <section class="panel seccion" id="seccion-install-invite">
           <h2>📲 Instala Juegos de Salón</h2>
@@ -277,15 +401,15 @@
           <button class="btn btn--ghost" type="button" id="btn-install-invite-reset">🔄 Volver a mostrarla en este celular</button>
           <a class="btn btn--yellow" id="btn-install-invite" href="../">🏠 Ir a la portada</a>
         </section>
-        <section class="panel seccion" id="seccion-cover-share">
-          <h2>📤 Compartir un juego desde su portada</h2>
-          <p class="muted" style="margin:0">Un botón arriba en la portada de cada juego comparte su link.</p>
-          <a class="btn btn--yellow" id="btn-cover-share" href="../hangman/">🪢 Ver en El Ahorcado</a>
-        </section>
         <section class="panel seccion" id="seccion-share-tagline">
           <h2>🎮 Los mensajes de compartir dicen de qué se trata el juego</h2>
           <p class="muted" style="margin:0">Al invitar a una sala, compartir un juego o tu resultado, el mensaje suma una línea con la bajada del juego.</p>
           <a class="btn btn--yellow" id="btn-share-tagline" href="../hangman/">🪢 Probar en El Ahorcado</a>
+        </section>
+        <section class="panel seccion" id="seccion-welcome">
+          <h2>👋 Bienvenida en la primera visita</h2>
+          <p class="muted" style="margin:0">Un celular que nunca ha entrado ve qué es Juegos de Salón y los juegos en acción para deslizar, en vez del anuncio de novedades.</p>
+          <a class="btn btn--yellow" id="btn-welcome" href="../?welcome">👋 Ver la bienvenida</a>
         </section>
         <section class="panel seccion" id="seccion-news-once">
           <h2>📣 Cada novedad se cuenta una vez</h2>
@@ -297,45 +421,25 @@
           <p class="muted" style="margin:0">El cuadro de arriba de Uno al día, más simple: tu lugar del mes en grande y la racha en una línea.</p>
           <a class="btn btn--yellow" id="btn-uad-clean-hero" href="../today/">📅 Ir a Uno al día</a>
         </section>
-        <section class="panel seccion" id="seccion-shinobi-light-fx">
-          <h2>🥷 Shinobi: brillos más livianos</h2>
-          <p class="muted" style="margin:0">Al clavar una bandera, los anillos y brillos se dibujan sin desenfoque, para que el juego no se trabe en Firefox.</p>
-          <a class="btn btn--yellow" id="btn-shinobi-light-fx" href="../shinobi/">🥷 Jugar Shinobi</a>
+        <section class="panel seccion" id="seccion-shinobi-skip">
+          <h2>🥷 Shinobi: el salto ninja secreto</h2>
+          <p class="muted" style="margin:0">Si el palo pasa el pilar siguiente y cae en el de después, el ninja cruza ambos: «¡Salto ninja!» y +1 de bono.</p>
+          <a class="btn btn--yellow" id="btn-shinobi-skip" href="../shinobi/">🥷 Jugar Shinobi</a>
         </section>
         <section class="panel seccion" id="seccion-babel-tally">
           <h2>🗼 Babel: el puntaje se suma solo</h2>
           <p class="muted" style="margin:0">Al terminar Babel, el puntaje se arma frente a ti: los pisos, cada bono y el total, que brilla.</p>
           <a class="btn btn--yellow" id="btn-babel-tally" href="../babel/">🗼 Jugar Babel</a>
         </section>
-        <section class="panel seccion" id="seccion-uad-skip-end">
-          <h2>📅 Uno al día: directo al resultado</h2>
-          <p class="muted" style="margin:0">En Uno al día, Shinobi y Aletazo pasan directo al resultado, sin la pantalla de «Fin del juego».</p>
-          <a class="btn btn--yellow" id="btn-uad-skip-end" href="../today/">📅 Ir al Uno al día</a>
-        </section>
-        <section class="panel seccion" id="seccion-mistakes-rule">
-          <h2>❌ Lo que cuesta un error, a la vista</h2>
-          <p class="muted" style="margin:0">En los juegos de lógica, una línea bajo el título dice cuánto cuesta equivocarse.</p>
-          <a class="btn btn--yellow" id="btn-mistakes-rule" href="../tango/">☀️ Jugar Tango</a>
-        </section>
         <section class="panel seccion" id="seccion-cover-dialogs">
           <h2>🎮 Portadas: Instrucciones y Entrar en ventanas</h2>
           <p class="muted" style="margin:0">En la portada de cada juego, «Instrucciones» y «Entrar» se abren en ventanas.</p>
           <a class="btn btn--yellow" id="btn-cover-dialogs" href="../queens/">👑 Ver Reinas</a>
         </section>
-        <section class="panel seccion" id="seccion-pm-pick-brush">
-          <h2>🖌️ Pintaminas: elige el pincel primero</h2>
-          <p class="muted" style="margin:0">Pintaminas parte sin pincel: hay que elegir uno antes de pintar, para no pintar por error.</p>
-          <a class="btn btn--yellow" id="btn-pm-pick-brush" href="../paint-mines/">🖌️ Jugar Pintaminas</a>
-        </section>
         <section class="panel seccion" id="seccion-solo-result-today-card">
           <h2>📅 Al terminar un juego, el Uno al día de hoy</h2>
-          <p class="muted" style="margin:0">Al terminar un juego suelto, una línea te invita al Uno al día de hoy, si todavía no lo juegas.</p>
+          <p class="muted" style="margin:0">Al terminar un juego suelto, un boleto del Uno al día te invita al de hoy, con una frase según tu puesto del mes.</p>
           <a class="btn btn--yellow" id="btn-solo-result-today-card" href="../queens/">👑 Jugar Reinas</a>
-        </section>
-        <section class="panel seccion" id="seccion-routes-hint">
-          <h2>🚇 Rutas rotas: 💡 Pista</h2>
-          <p class="muted" style="margin:0">Jugando solo, el botón Pista marca un tramo del camino y resta 3 puntos. En La Copa no aparece.</p>
-          <a class="btn btn--yellow" id="btn-routes-hint" href="../routes/">🚇 Jugar Rutas rotas</a>
         </section>
         <section class="panel seccion" id="seccion-bridges-hint">
           <h2>🚅 Tren en Vilo: 💡 Pista</h2>
@@ -393,17 +497,7 @@
           <p class="muted" style="margin:0">En la portada, la ☁️ aparece solo mientras guarda los juegos o si falta alguno. Con cuenta, siempre la ves en tu perfil, en ⚙️.</p>
           <a class="btn btn--yellow" id="btn-cloud-quiet" href="../">🏠 Ir a la portada</a>
         </section>
-        <section class="panel seccion" id="seccion-cup-footer">
-          <h2>🏆 La Copa: el pie del tablero</h2>
-          <p class="muted" style="margin:0">El tablero de la copa termina con el pie de la portada, con sus botones para reportar y salir.</p>
-          <a class="btn btn--yellow" id="btn-cup-footer" href="../cup/">🏆 Abrir La Copa</a>
-        </section>
         <!-- La Copa's zone from the phone (D-608) -->
-        <section class="panel seccion" id="seccion-cup-zone-phone">
-          <h2>🏆 La Copa: hora de tu celular</h2>
-          <p class="muted" style="margin:0">Al crear una copa, el público y la hora se eligen según dónde está tu celular, no según tu idioma.</p>
-          <a class="btn btn--yellow" id="btn-cup-zone-phone" href="../cup/">🏆 Crear una copa</a>
-        </section>
         <!-- La Copa offline (D-544): its own flag, on top of offline mode -->
         <section class="panel seccion" id="seccion-cup-offline">
           <h2>🏆 La Copa sin conexión</h2>
@@ -411,27 +505,7 @@
           <a class="btn btn--yellow" id="btn-cup-offline" href="../cup/">🏆 Abrir La Copa</a>
         </section>
         <!-- Reactions and comments on each other's results (D-562, issue #1488) -->
-        <section class="panel seccion" id="seccion-cup-talk-hint">
-          <h2>🏆 La Copa: globo de comentarios</h2>
-          <p class="muted" style="margin:0">Un globo amarillo sobre la tabla de la copa avisa, una sola vez, que se puede comentar.</p>
-          <a class="btn btn--yellow" id="btn-cup-talk-hint" href="../cup/">🏆 Abrir La Copa</a>
-        </section>
-        <section class="panel seccion" id="seccion-cup-talk-push">
-          <h2>🏆 La Copa: aviso de comentarios</h2>
-          <p class="muted" style="margin:0">Te avisa cuando alguien comenta tu resultado en la copa: dice quién, nunca qué.</p>
-          <a class="btn btn--yellow" id="btn-cup-talk-push" href="../cup/">🏆 Abrir La Copa</a>
-        </section>
-        <section class="panel seccion" id="seccion-cup-talk">
-          <h2>🏆 La Copa: comentarios en la tabla</h2>
-          <p class="muted" style="margin:0">En la tabla de la copa, deja un comentario corto en el resultado de hoy de cualquier jugador.</p>
-          <a class="btn btn--yellow" id="btn-cup-talk" href="../cup/">🏆 Abrir La Copa</a>
-        </section>
 
-        <section class="panel seccion" id="seccion-cup-big">
-          <h2>🏆 La Copa: hasta 20 jugadores</h2>
-          <p class="muted" style="margin:0">Hasta 20 jugadores. Desde el 11.º, tabla y gráfico muestran 10; la tabla dice cuántos lugares subió o bajó cada uno el último día cerrado.</p>
-          <a class="btn btn--yellow" id="btn-cup-big" href="../cup/?test&amp;demo=crowd">🏆 Ver una copa de 20</a>
-        </section>
       </section>
 
       <!-- Una línea separa lo que se está probando de lo que quedó guardado, como la de antes del comentario en los juegos -->
@@ -443,6 +517,37 @@
         <!-- Two subgroups (D-422): the games kept, each tagged with why it is here, and the improvements that reached everyone -->
         <section class="subgrupo" id="bodega-juegos">
           <h3>🎲 Juegos guardados</h3>
+          <section class="panel seccion plegada" id="seccion-cryptic">
+            <details>
+              <summary><h2>🗝️ Críptico</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">💤 No prosperó. Tres pistas crípticas al día (fácil, media y difícil) que suman 100 puntos. Cada una esconde una palabra en un juego de palabras.</p>
+                <p class="muted" style="margin:0;font-size:0.85rem">Sigue ahí con tu llave del laboratorio.</p>
+                <a class="btn btn--yellow" id="btn-cryptic" href="cryptic/">🗝️ Jugar Críptico</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-explosivos">
+            <details>
+              <summary><h2>💥 Números explosivos</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">💤 No prosperó. Inspirado en <a href="https://easybrain.com/numbermatch" target="_blank" rel="noopener">Number Match</a>: junta pares iguales o que suman 10 hasta limpiar el tablero.</p>
+                <p class="muted" style="margin:0;font-size:0.85rem">Sigue ahí con tu llave del laboratorio.</p>
+                <a class="btn btn--yellow" id="btn-explosivos" href="exploding-numbers/">💥 Jugar Números explosivos</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-artifacts">
+            <details>
+              <summary><h2>⚙️ Artefactos</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">💤 No prosperó. Como <a href="https://es.wikipedia.org/wiki/The_Incredible_Machine" target="_blank" rel="noopener">The Incredible Machine</a>: pon rampas y ventiladores para que la pelota caiga en la canasta.</p>
+                <p class="muted" style="margin:0;font-size:0.85rem">Sigue ahí con tu llave del laboratorio.</p>
+                <a class="btn btn--yellow" id="btn-artifacts" href="artifacts/">⚙️ Jugar Artefactos</a>
+              </div>
+            </details>
+          </section>
+
           <section class="panel seccion plegada" id="seccion-camaleon">
             <details>
               <summary><h2>🦎 El Camaleón</h2><span class="flecha" aria-hidden="true">›</span></summary>
@@ -551,7 +656,97 @@
           <!-- Each card carries the day it launched; bodega.js folds them by week this month and by month before (#956) -->
           <input type="search" class="bodega-buscar" id="bodega-buscar" placeholder="🔎 Buscar una mejora" aria-label="Buscar una mejora">
           <p class="muted bodega-nada" id="bodega-nada" hidden>Ninguna mejora lanzada tiene esa palabra.</p>
+          <section class="panel seccion plegada" id="seccion-sudoku-small-phone" data-launched="2026-12-10">
+            <details>
+              <summary><h2>📱 Sudoku en teléfonos chicos</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. En un teléfono chico, el tablero de la portada se lee y el de 9×9 cabe con sus cuatro botones, sin deslizar.</p>
+                <a class="btn btn--yellow" id="btn-sudoku-small-phone" href="../sudoku/">#️⃣ Ver Sudoku</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-splash-lock" data-launched="2026-12-09">
+            <details>
+              <summary><h2>🎉 Splash: la portada queda quieta detrás</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. Mientras sale una ventana de novedades, la página de atrás no se desliza ni responde a toques, hasta que la ventana se cierra.</p>
+                <a class="btn btn--yellow" id="btn-splash-lock" href="../?splash=tres-juegos-demo">🎉 Probar con una ventana</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-cover-anatomy" data-launched="2026-12-09">
+            <details>
+              <summary><h2>🧬 Portadas y resultados según el canon</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. Cada portada dice en una línea qué es el juego, con su ícono junto al título. En el resultado, «Crear perfil» va sobre los botones.</p>
+                <a class="btn btn--yellow" id="btn-cover-anatomy" href="../queens/">👑 Ver Reinas</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-save-score-button" data-launched="2026-12-07">
+            <details>
+              <summary><h2>🏅 Al terminar sin perfil, un botón grande</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. Si terminas un juego sin perfil, aparece un botón grande para crearlo y subir tu tiempo o puntaje al ranking.</p>
+                <a class="btn btn--yellow" id="btn-save-score-button" href="../drift/">🛞 Jugar Derrape</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-drift-storm" data-launched="2026-12-07">
+            <details>
+              <summary><h2>⚡ La tormenta de Derrape</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. El turbo se carga en tres tubos grandes con electricidad, bajo la tabla, y al soltar cae un rayo sobre el auto y su nombre aparece más grande. En la 🔧 se ajusta el largo de la barra.</p>
+                <a class="btn btn--yellow" id="btn-drift-storm" href="../drift/">🛞 Jugar Derrape</a>
+              </div>
+            </details>
+          </section>
           <!-- The design system's components page (D-533, phase 3 of #1188): the owner's and the agents' reference; the page lives in the lab, behind its door, and names this card -->
+          <section class="panel seccion plegada" id="seccion-chip-emoji" data-launched="2026-12-03">
+            <details>
+              <summary><h2>🏆 El nombre del juego entero o solo su emoji</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. En la barra de arriba de cada juego, si el nombre no cabe entero se ve solo su emoji (🏆) en vez de «La Co…».</p>
+                <a class="btn btn--yellow" id="btn-chip-emoji" href="../cup/">🏆 Abrir La Copa</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-shinobi-light-fx" data-launched="2026-11-27">
+            <details>
+              <summary><h2>🥷 Shinobi: brillos más livianos</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. Al clavar una bandera, los anillos y brillos se dibujan sin desenfoque, para que el juego no se trabe en Firefox.</p>
+                <a class="btn btn--yellow" id="btn-shinobi-light-fx" href="../shinobi/">🥷 Jugar Shinobi</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-cup-best-day-all" data-launched="2026-11-25">
+            <details>
+              <summary><h2>🏅 Mejor día de copa de todos los juegos</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. En Rankings, «Mejor día de copa» suma los juegos que solo están en La Copa: Línea Relámpago, Toque y Fama: Número y La Gran Final.</p>
+                <a class="btn btn--yellow" id="btn-cup-best-day-all" href="../records/">🏅 Ir a Rankings</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-wins-hide-empty" data-launched="2026-11-20">
+            <details>
+              <summary><h2>🏅 Sin «Más victorias» vacías</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. En la portada de un juego de grupo, la tabla «Más victorias» no aparece hasta que alguien gane con su nombre.</p>
+                <a class="btn btn--yellow" id="btn-wins-hide-empty" href="../generala/">📝 Ver Generala</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-word-in-words" data-launched="2026-11-19">
+            <details>
+              <summary><h2>🔤 Toque y Fama: Palabra en Palabras</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. Con el filtro Palabras aparece Toque y Fama: Palabra, que abre directo la versión con palabras.</p>
+                <a class="btn btn--yellow" id="btn-word-in-words" href="../?type=words">🔤 Probar en la portada</a>
+              </div>
+            </details>
+          </section>
           <section class="panel seccion plegada" id="seccion-number-new-digit" data-launched="2026-11-16">
             <details>
               <summary><h2>🔢 Toque y Fama: explorar no resta</h2><span class="flecha" aria-hidden="true">›</span></summary>
@@ -567,6 +762,42 @@
               <div class="detalle">
                 <p class="muted" style="margin:0">🚀 Lanzado. Si dos jugadores sacan los mismos puntos en el día de Aletazo, gana quien pasó más veces por el medio de un aro 🎯, no quien voló un milisegundo menos (todos vuelan el mismo recorrido, así que el tiempo casi no cambia). Si también empatan en eso, comparten el lugar y los puntos. Las reglas del día lo dicen así.</p>
                 <a class="btn btn--yellow" id="btn-flap-tiebreak" href="../cup/">🏆 Abrir La Copa</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-cup-talk-push" data-launched="2026-11-16">
+            <details>
+              <summary><h2>🏆 La Copa: aviso de comentarios</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. Te avisa cuando alguien comenta tu resultado en la copa: dice quién, nunca qué.</p>
+                <a class="btn btn--yellow" id="btn-cup-talk-push" href="../cup/">🏆 Abrir La Copa</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-pm-pick-brush" data-launched="2026-11-14">
+            <details>
+              <summary><h2>🖌️ Pintaminas: elige el pincel primero</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. Pintaminas parte sin pincel: hay que elegir uno antes de pintar, para no pintar por error.</p>
+                <a class="btn btn--yellow" id="btn-pm-pick-brush" href="../paint-mines/">🖌️ Jugar Pintaminas</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-cover-share" data-launched="2026-11-12">
+            <details>
+              <summary><h2>📤 Compartir un juego desde su portada</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. Un botón arriba en la portada de cada juego comparte su link.</p>
+                <a class="btn btn--yellow" id="btn-cover-share" href="../hangman/">🪢 Ver en El Ahorcado</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-routes-hint" data-launched="2026-11-12">
+            <details>
+              <summary><h2>🚇 Rutas rotas: 💡 Pista</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. Jugando solo, el botón Pista marca un tramo del camino y resta 3 puntos. En La Copa no aparece.</p>
+                <a class="btn btn--yellow" id="btn-routes-hint" href="../routes/">🚇 Jugar Rutas rotas</a>
               </div>
             </details>
           </section>
@@ -612,6 +843,69 @@
               </div>
             </details>
           </section>
+          <section class="panel seccion plegada" id="seccion-cup-footer" data-launched="2026-11-10">
+            <details>
+              <summary><h2>🏆 La Copa: el pie del tablero</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. El tablero de la copa termina con el pie de la portada, con sus botones para reportar y salir.</p>
+                <a class="btn btn--yellow" id="btn-cup-footer" href="../cup/">🏆 Abrir La Copa</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-uad-skip-end" data-launched="2026-11-17">
+            <details>
+              <summary><h2>📅 Uno al día: directo al resultado</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. En Uno al día, Shinobi y Aletazo pasan directo al resultado, sin la pantalla de «Fin del juego».</p>
+                <a class="btn btn--yellow" id="btn-uad-skip-end" href="../today/">📅 Ir al Uno al día</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-cup-talk-hint" data-launched="2026-11-17">
+            <details>
+              <summary><h2>🏆 La Copa: globo de comentarios</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. Un globo amarillo sobre la tabla de la copa avisa, una sola vez, que se puede comentar.</p>
+                <a class="btn btn--yellow" id="btn-cup-talk-hint" href="../cup/">🏆 Abrir La Copa</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-cup-talk" data-launched="2026-11-16">
+            <details>
+              <summary><h2>🏆 La Copa: comentarios en la tabla</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. En la tabla de la copa, deja un comentario corto en el resultado de hoy de cualquier jugador.</p>
+                <a class="btn btn--yellow" id="btn-cup-talk" href="../cup/">🏆 Abrir La Copa</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-cup-zone-phone" data-launched="2026-11-23">
+            <details>
+              <summary><h2>🏆 La Copa: hora de tu celular</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. Al crear una copa, el público y la hora se eligen según dónde está tu celular, no según tu idioma.</p>
+                <a class="btn btn--yellow" id="btn-cup-zone-phone" href="../cup/">🏆 Crear una copa</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-cup-big" data-launched="2026-11-26">
+            <details>
+              <summary><h2>🏆 La Copa: hasta 20 jugadores</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. Hasta 20 jugadores. Desde el 11.º, tabla y gráfico muestran 10; la tabla dice cuántos lugares subió o bajó cada uno el último día cerrado.</p>
+                <a class="btn btn--yellow" id="btn-cup-big" href="../cup/?test&amp;demo=crowd">🏆 Ver una copa de 20</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-mistakes-rule" data-launched="2026-11-12">
+            <details>
+              <summary><h2>❌ Lo que cuesta un error, a la vista</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">🚀 Lanzado. En los juegos de lógica, una línea bajo el título dice cuánto cuesta equivocarse.</p>
+                <a class="btn btn--yellow" id="btn-mistakes-rule" href="../tango/">☀️ Jugar Tango</a>
+              </div>
+            </details>
+          </section>
           <section class="panel seccion plegada" id="seccion-cup-podium-early" data-launched="2026-11-04">
             <details>
               <summary><h2>🏆 La Copa: el podio se anuncia el último día</h2><span class="flecha" aria-hidden="true">›</span></summary>
@@ -625,8 +919,8 @@
             <details>
               <summary><h2>🏆 La Copa: otra copa con el mismo grupo</h2><span class="flecha" aria-hidden="true">›</span></summary>
               <div class="detalle">
-                <p class="muted" style="margin:0">🚀 Lanzado. Cuando una copa termina, bajo el podio el administrador ve «🏆 Otra copa con este grupo». Abre la pantalla de crear ya llena con lo de esa copa: el nombre, cuántos días dura y si tiene final, el idioma, el público, la zona horaria y su nombre, con juegos nuevos y partiendo mañana. Arriba dice de dónde viene todo; revisa, cambia lo que quieras y confirma con Crear la copa. Queda en Administrar con la invitación lista para mandarla al mismo grupo.</p>
-                <a class="btn btn--yellow" id="btn-cup-again" href="../cup/?test&amp;demo=podium-admin">🏆 Ver el podio del administrador</a>
+                <p class="muted" style="margin:0">🚀 Lanzado. Cuando una copa termina, cualquiera del grupo arma la próxima desde el podio, y los demás la encuentran ahí y en su portada.</p>
+                <a class="btn btn--yellow" id="btn-cup-again" href="../cup/?test&amp;demo=podium">🏆 Ver el podio</a>
               </div>
             </details>
           </section>
@@ -721,7 +1015,7 @@
             <details>
               <summary><h2>🏆 La Copa: cuánto falta para tu próximo día</h2><span class="flecha" aria-hidden="true">›</span></summary>
               <div class="detalle">
-                <p class="muted" style="margin:0">🚀 Lanzado. Si ya jugaste tu día de La Copa, su tarjeta en la portada muestra «✅ Día 2 en 5h» y va descontando. Cuando el día abre, cambia a «▶ Jugar hoy». Si ya jugaste la final, muestra «✅ Final · cierra en 3h».</p>
+                <p class="muted" style="margin:0">🚀 Lanzado. Si ya jugaste tu día de La Copa, su tarjeta en la portada muestra en grande cuánto falta: «5h para el día 2». Cuando el día abre, cambia a «▶ Jugar hoy». Con dos copas o más, dice el nombre de la que toca.</p>
                 <a class="btn btn--yellow" id="btn-copa-espera" href="../">🏠 Ir a la portada</a>
               </div>
             </details>
@@ -841,6 +1135,16 @@
               <div class="detalle">
                 <p class="muted" style="margin:0">🚀 Lanzado. En Jugar solo, en el 🔢 de La Copa y en la ronda del número de la final partes con 100 y cada intento que las pistas ya descartaban resta 15 (el mínimo es 10 si lo sacas). Antes se contaban los intentos a secas, así que el 100 era pura suerte al primer intento. Al terminar, el tablero marca con ⚠️ los intentos descartados.</p>
                 <a class="btn btn--yellow" id="btn-tyf-descarte" href="../bulls-and-cows/">🔢 Ir a Toque y Fama</a>
+              </div>
+            </details>
+          </section>
+          <section class="panel seccion plegada" id="seccion-christmas" data-launched="2026-11-29">
+            <details>
+              <summary><h2>🎄 Navidad en la portada</h2><span class="flecha" aria-hidden="true">›</span></summary>
+              <div class="detalle">
+                <p class="muted" style="margin:0">Del 20 de diciembre al 25 a mediodía: nieva, pasa el trineo y se asoman Santa, un pingüino y un regalo.</p>
+                <p class="muted" style="margin:0;font-size:0.85rem">🚀 Programada: la verán todos esos días. El botón la muestra cualquier día.</p>
+                <a class="btn btn--yellow" id="btn-christmas" href="../?season=christmas">🎄 Ver la portada</a>
               </div>
             </details>
           </section>

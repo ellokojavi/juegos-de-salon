@@ -1,0 +1,47 @@
+# Looks for security mistakes in the site's JavaScript, the Python tools and the workflows themselves, once a
+# week on main. Not on each PR: it would take runners from the tests. What it finds is in the
+# repository's Security tab, which only the owner and collaborators see.
+name: CodeQL
+
+on:
+  schedule:
+    - cron: '23 11 * * 2'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql
+  cancel-in-progress: false
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, python, actions]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          # What no player and no production job runs: tests, the browser scripts and the marketing videos (the
+          # first scan's findings were mostly there, 2026-12-31), and libraries kept as their authors publish them
+          config: |
+            paths-ignore:
+              - '**/*.test.mjs'
+              - '**/*.test.py'
+              - tools/e2e
+              - marketing
+              - '**/vendor/**'
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: /language:${{ matrix.language }}

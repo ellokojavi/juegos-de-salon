@@ -1,5 +1,5 @@
 {
-  "checkedUpTo": "72bcfbea790bb080f79fd4f493e3e461a387cebf",
+  "checkedUpTo": "afa16e39f5d2f47ab1b2bc1899eea517c9588388",
   "patterns": [
     {
       "key": "version-hacia-atras",
@@ -99,9 +99,18 @@
           "date": "2026-10-13",
           "what": "D-298 entró sin marcar D-290 y D-291 como corregidas ni sumarse al índice; lo arregló documentación después",
           "commit": "b38b4c35"
+        },
+        {
+          "date": "2026-12-02",
+          "what": "Derrape's old ghost pick decision was left unmarked as superseded when rivals replaced it; documentation fixed it after",
+          "commit": "75ee35ad5"
         }
       ],
-      "mechanism": null
+      "mechanism": {
+        "date": "2026-12-10",
+        "what": "Already stopped: document.mjs's Status check (a Relation that amends or replaces names the other's Status) runs in push-guard and document.test.mjs; the 2026-12-02 sighting was prose in a game doc, which the documentation round reads",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2287"
+      }
     },
     {
       "key": "readme-hechos-atrasado",
@@ -344,9 +353,18 @@
           "date": "2026-11-26",
           "what": "Ideas round 2026-11-25: Paint Mines 65 starts/0 finishes, Plots 21/0, Sudoku 20/3 while their difficulty variants show 100%: starts logged under the base id, finishes under the variant",
           "commit": null
+        },
+        {
+          "date": "2026-11-29",
+          "what": "Root cause found 2026-11-29: a live record gets its variant only at fin (leerDetalle), so dificultad byVariant puts unfinished starts on the base game",
+          "commit": null
         }
       ],
-      "mechanism": null
+      "mechanism": {
+        "date": "2026-11-29",
+        "what": "weakFinish in ideas.mjs counts each solo game whole (byVariant false), pinned in ideas.test.mjs; the panel's per-variant table waits for #1998",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/1999"
+      }
     },
     {
       "key": "memory-bad-sha",
@@ -377,12 +395,17 @@
           "date": "2026-11-24",
           "what": "Usability 2026-11-24: another session's http.server held 8799; tournament.mjs crashed with no ✗",
           "commit": null
+        },
+        {
+          "date": "2026-12-08",
+          "what": "Usability round 2026-12-08 could not serve its tree: 8799 and 8797 held by http.server processes of removed worktrees (18 orphans, oldest from 2026-11-14); tournament.mjs never ran",
+          "commit": null
         }
       ],
       "mechanism": {
-        "date": "2026-11-28",
-        "what": "launch() in tools/e2e/cdp.mjs refuses a local SITE that serves another worktree, naming the port (same-tree.mjs, same-tree.test.mjs)",
-        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/1974"
+        "date": "2026-12-08",
+        "what": "clean-worktrees.mjs (every session start and every round) stops the http.server of a removed juegos-de-salon worktree (orphanServers, clean-worktrees.test.mjs)",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2231"
       }
     },
     {
@@ -929,6 +952,11 @@
           "date": "2026-11-26",
           "what": "Weekly popularity failed a third Monday (run 45292320743, #1825 behind main, base branch policy refused the plain merge); owner enabled auto-merge by hand",
           "commit": null
+        },
+        {
+          "date": "2026-12-08",
+          "what": "Weekly popularity #2222 sat open 9 h: behind main with auto-merge on, but its tests/end-to-end were workflow_dispatch runs the PR's check rollup does not show, so the merge queue saw tests missing and never took it; the round updated its branch by hand",
+          "commit": null
         }
       ],
       "mechanism": {
@@ -1180,12 +1208,57 @@
           "date": "2026-11-28",
           "what": "Documentation round 2026-11-28 read only the stat of public/ and missed the Portuguese share line still naming German (D-514); sent back, it found it but #1973 had merged, so the fix landed in the processes PR",
           "commit": "72bcfbe"
+        },
+        {
+          "date": "2026-11-29",
+          "what": "Documentation round 2026-11-29 read only diff --stat and changelog entries; sent back once, second pass read the non-lab diffs, all docs current",
+          "commit": null
+        },
+        {
+          "date": "2026-12-01",
+          "what": "2026-12-01: #2017, #2018-#2021 read only at diff-stat level; sent back once",
+          "commit": null
+        },
+        {
+          "date": "2026-12-01",
+          "what": "2026-11-30: first pass read only the back-guard diff; sent back, the second pass read all non-lab diffs",
+          "commit": null
+        },
+        {
+          "date": "2026-12-02",
+          "what": "2026-12-02: documentation read only --stat, skipped diffs of public/firebase/workflow PRs; sent back",
+          "commit": null
+        },
+        {
+          "date": "2026-12-03",
+          "what": "Documentation round 2026-12-03 read the 95-commit range by path and stat, not line by line (said so itself); criteria met, not sent back",
+          "commit": null
+        },
+        {
+          "date": "2026-12-10",
+          "what": "Documentation round 2026-12-10 (#2284) again skipped reading the code diffs of public/ PRs (Drift, Photon, anatomy); sent back",
+          "commit": null
+        },
+        {
+          "date": "2026-12-19",
+          "what": "Documentation round 2026-12-19 compared the 9 merged PRs by file stat and #2374 without opening its diff; the outcome held (each PR carried its own docs, #2374 a 4-line token fix), checked by the round",
+          "commit": null
+        },
+        {
+          "date": "2026-12-27",
+          "what": "Round 2026-12-27: recorded --compared for #2461/#2462 after reading only --stat and docs; sent back once, then read the diffs and found a keyboard gap in double-up.md",
+          "commit": null
+        },
+        {
+          "date": "2026-12-28",
+          "what": "Documentation round 2026-12-28 read only --stat; sent back once, then read the diffs (no gap)",
+          "commit": null
         }
       ],
       "mechanism": {
-        "date": "2026-11-27",
-        "what": "documentation.md step 1: read the code diff of every PR touching public/, firebase/ or a workflow and name the doc compared (instruction: no test can check reading)",
-        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/1931"
+        "date": "2026-12-10",
+        "what": "document.mjs record refuses to advance until every merged PR touching public/, firebase/ or a workflow has --compared <pr>=<doc>; check lists them (document.test.mjs)",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2287"
       }
     },
     {
@@ -1333,9 +1406,33 @@
           "date": "2026-11-28",
           "what": "groups.mjs measure 2026-11-28: heaviest group 504 s, 2 s under the alarm (498 s on the old durations); ci-health's weekly round should cut browser time or propose TARGET_S",
           "commit": "72bcfbe"
+        },
+        {
+          "date": "2026-12-01",
+          "what": "2026-11-30: heaviest group 511 s failed groups.test.mjs (fourth round); 2026-12-01: green after Artefactos' PR raised TARGET_S to 460 (517 s, 12 s of headroom), sixth raise since D-447: the creep goes to ci-health's weekly round",
+          "commit": null
+        },
+        {
+          "date": "2026-12-06",
+          "what": "groups.mjs measure: heaviest group 553 s fails groups.test.mjs (TARGET_S); durations.json left out of round 2026-12-06",
+          "commit": null
+        },
+        {
+          "date": "2026-12-13",
+          "what": "Fresh measure on 2026-12-13: 246 jobs, 10775 s, every one of the 18 groups at 599-600 s over the 598 s alarm; TARGET_S raised 520 -> 540, the seventh raise since D-585",
+          "commit": null
+        },
+        {
+          "date": "2026-12-24",
+          "what": "groups.mjs measure 2026-12-24: heaviest group 626 s fails groups.test.mjs; durations.json left out again",
+          "commit": null
         }
       ],
-      "mechanism": null
+      "mechanism": {
+        "date": "2027-01-01",
+        "what": "tools/agents/e2e-headroom.mjs: processes.mjs check prints the heaviest group's headroom before groups.test.mjs's alarm every round and says READY under 60 s, so the round raises the target or cuts browser time before a PR or measure turns red (e2e-headroom.test.mjs)",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2535"
+      }
     },
     {
       "key": "name-shadowed",
@@ -1373,9 +1470,458 @@
           "date": "2026-11-27",
           "what": "Processes round 2026-11-26 (#1931) merged without record --to: no rounds entry, checkedUpTo left at 68f57da, and its push-guard mechanisms (architecture, identifiers) unrecorded, so check still showed them ready; the 2026-11-25 round never opened its PR",
           "commit": null
+        },
+        {
+          "date": "2026-12-18",
+          "what": "Processes round 2026-12-17 (headless) ended its turn on 'Only CI-health is still running.': the dispatched agents died with the session, no PR, no record, ci-health and backlog lost; jobs status showed ✅",
+          "commit": "ab50a70b86e1c4b8922a878696249b40fbe5ae96"
+        }
+      ],
+      "mechanism": {
+        "date": "2026-12-18",
+        "what": "claude-task.mjs: every headless job that launches agents is told to wait for them, and a final message saying one is still running marks the run ❌ (claude-task.test.mjs)",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2362"
+      }
+    },
+    {
+      "key": "drift-e2e-brake",
+      "what": "CI end-to-end: drift/game.mjs · ✗ 320: the circle slid down 45 px stops the car and backs it up (0.0 m/s)",
+      "seen": [
+        {
+          "date": "2026-11-30T04:23:22.885Z",
+          "what": "#2007 end-to-end: drift/game.mjs",
+          "commit": "1dfc52170dcbb0e20257aa914eb186280b0d6260"
+        },
+        {
+          "date": "2026-11-30T04:32:12.364Z",
+          "what": "#2006 end-to-end: drift/game.mjs",
+          "commit": "1700132a9efec3c11e7f50d849ff4505a68f989f"
+        },
+        {
+          "date": "2026-11-30T05:10:44.393Z",
+          "what": "#2007 end-to-end: drift/game.mjs",
+          "commit": "9c180f5bf714c291b9aad3b02092d164a67ddb71"
+        },
+        {
+          "date": "2026-11-30T05:23:43.720Z",
+          "what": "ccr-70f7e906-779wxm end-to-end: drift/game.mjs",
+          "commit": "1513589894e2feee45d3ea6ea95b309d4a6d4ed6"
+        }
+      ],
+      "mechanism": {
+        "date": "2026-12-01",
+        "what": "drift/game.mjs checks reverse from a known place (reset to the last gate, a short run, then the brake) instead of wherever the earlier slides left the car, and prints the car's state on failure; no red since (fix 2249ca8ea)",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2007"
+      },
+      "signatures": [
+        "34596a475d",
+        "51b3239ac1"
+      ]
+    },
+    {
+      "key": "changelog-entry-no-level",
+      "what": "CI tests: tools/release/changelog.test.mjs · ",
+      "seen": [
+        {
+          "date": "2026-11-30T03:38:42.122Z",
+          "what": "#2006 tests: tools/release/changelog.test.mjs",
+          "commit": "9a7d0fa7c7f39622083b06a354ea126ec27e456b"
+        },
+        {
+          "date": "2026-12-03T12:33:49.658Z",
+          "what": "#2089 tests: tools/release/changelog.test.mjs",
+          "commit": "3fbfc969e2553561c1c97c53b0cab9497d2938bc"
+        },
+        {
+          "date": "2026-12-03T12:34:14.109Z",
+          "what": "#2089 tests: tools/release/changelog.test.mjs",
+          "commit": "a067737443ce8bf8f024b9cc3315f940fade54bc"
+        }
+      ],
+      "mechanism": {
+        "date": "2026-12-04",
+        "what": "push-guard.mjs badChangelog stops a push whose changelog entry parseEntry refuses (push-guard.test.mjs)",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2118"
+      },
+      "signatures": [
+        "000802302f"
+      ]
+    },
+    {
+      "key": "drift-e2e-behavior-change",
+      "what": "CI end-to-end: drift/game.mjs · ✗ 320: rivals: the standings follow the race (the gaps change)",
+      "seen": [
+        {
+          "date": "2026-12-02T22:09:48.785Z",
+          "what": "#2076 end-to-end: drift/game.mjs",
+          "commit": "e247909d890d58424941b68ff97a99cffb6ba7a2"
+        },
+        {
+          "date": "2026-12-02T22:43:26.496Z",
+          "what": "#2077 end-to-end: drift/game.mjs",
+          "commit": "180ca859d4b51a692262f21b39478a55a510863f"
+        },
+        {
+          "date": "2026-12-04T16:50:31.404Z",
+          "what": "#2120 end-to-end: drift/game.mjs",
+          "commit": "39658df3070abb586477a89753a94c9cadf38cb2"
+        },
+        {
+          "date": "2026-12-04T16:53:02.188Z",
+          "what": "#2121 end-to-end: drift/game.mjs",
+          "commit": "8f7950eb8d4f5514a348038ccd576ab9aedf23c7"
+        },
+        {
+          "date": "2026-12-02T06:31:11.070Z",
+          "what": "#2060 end-to-end: drift/game.mjs",
+          "commit": "7eabf80bd6d696810d9c674f909cebeaff968908"
+        },
+        {
+          "date": "2026-12-02T12:57:30.456Z",
+          "what": "#2063 end-to-end: drift/game.mjs",
+          "commit": "2fa92b90e574ae40c8c3f5e41a33e2e813feb311"
+        },
+        {
+          "date": "2026-12-06T00:08:14.181Z",
+          "what": "#2174 end-to-end: drift/game.mjs",
+          "commit": "9fba9d5740c0aa3e65b6684bdf3a2b718103c49c"
+        }
+      ],
+      "mechanism": {
+        "date": "2026-12-06",
+        "what": "none added: drift/game.mjs caught Derrape behaviour changes inside their own PRs (#2063, #2174) and they were fixed before merge; the end-to-end gate is the mechanism",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2174"
+      },
+      "signatures": [
+        "2af9f7d892",
+        "05383009bf",
+        "4f69d4cd48"
+      ]
+    },
+    {
+      "key": "visual-ref-missing",
+      "what": "CI end-to-end: visual.mjs:drift · ❌ drift-intro: no reference (run node tools/e2e/visual.mjs --update --part drift and commit it)",
+      "seen": [
+        {
+          "date": "2026-12-06T00:08:14.181Z",
+          "what": "#2174 end-to-end: visual.mjs:drift",
+          "commit": "9fba9d5740c0aa3e65b6684bdf3a2b718103c49c"
+        },
+        {
+          "date": "2026-12-06T00:28:55.651Z",
+          "what": "#2174 end-to-end: visual.mjs:drift",
+          "commit": "e36810aa6f7f79ac73ee99beae19591e175efd43"
+        },
+        {
+          "date": "2026-12-06T00:38:08.514Z",
+          "what": "#2175 end-to-end: visual.mjs:drift",
+          "commit": "18bb64110a1fbca1a4bf2d71e94f1d7e39491016"
+        }
+      ],
+      "mechanism": {
+        "date": "2026-12-06",
+        "what": "tools/e2e/visual-coverage.test.mjs fails in tests when a visual screen has no reference and no VISUAL_SKIP reason",
+        "pr": "pending"
+      },
+      "signatures": [
+        "c397a61488"
+      ]
+    },
+    {
+      "key": "cryptic-answer-filename",
+      "what": "CI tests: public/labs/cryptic/engine.test.mjs · ",
+      "seen": [
+        {
+          "date": "2026-11-24T17:47:32.411Z",
+          "what": "#1873 tests: public/labs/cryptic/engine.test.mjs",
+          "commit": "93eae282576d9d1922abc706b9719436f5ec1d6a"
+        },
+        {
+          "date": "2026-11-24T17:48:13.115Z",
+          "what": "#1873 tests: public/labs/cryptic/engine.test.mjs",
+          "commit": "97072503e6935e43fea2670123d3f2855b2ae51d"
+        },
+        {
+          "date": "2026-11-24T17:50:31.585Z",
+          "what": "#1873 tests: public/labs/cryptic/engine.test.mjs",
+          "commit": "ed38539939fcf3913819c02773fedd46d3371174"
+        },
+        {
+          "date": "2026-12-07T19:05:38.478Z",
+          "what": "#2210 tests: public/labs/cryptic/engine.test.mjs",
+          "commit": "d0d781f0d3910b29cd608b6b750814febf4a3ebf"
+        }
+      ],
+      "mechanism": {
+        "date": "2026-12-08",
+        "what": "push-guard.mjs runs public/labs/cryptic/engine.test.mjs and stops a push with a file that gives an answer away (push-guard.test.mjs)",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2231"
+      },
+      "signatures": [
+        "7634b25fbc"
+      ]
+    },
+    {
+      "key": "drift-e2e-ghost-rivals",
+      "what": "CI end-to-end: drift/game.mjs · ✗ 375: ghost: no gap under the clock, the standings say it",
+      "seen": [
+        {
+          "date": "2026-12-09T13:01:58.660Z",
+          "what": "#2257 end-to-end: drift/game.mjs",
+          "commit": "95a2b09197a0c7b1014b9f38bb0fb7d3c2f6047f"
+        },
+        {
+          "date": "2026-12-09T19:08:11.492Z",
+          "what": "#2267 end-to-end: drift/game.mjs",
+          "commit": "b325a24f3170ea37a5a4b500fce56a3e1deeae60"
+        },
+        {
+          "date": "2026-12-10T00:00:46.847Z",
+          "what": "#2276 end-to-end: drift/game.mjs",
+          "commit": "c3867fdec6c5f0e74f8fbfcbc034b4261eeab2b9"
+        }
+      ],
+      "mechanism": {
+        "date": "2026-12-10",
+        "what": "drift/game.mjs waits for the cover's rivals before the ghost race (a tap before them raced the record alone) and gives 3 s of racing up to 20 s on a slow runner",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2288"
+      },
+      "signatures": [
+        "3d02ee88fd"
+      ]
+    },
+    {
+      "key": "lab-prototype-blank-smoke",
+      "what": "CI end-to-end: smoke.mjs · ✗ /labs/photon/launch is blank (1 characters of text)",
+      "seen": [
+        {
+          "date": "2026-12-09T22:22:56.657Z",
+          "what": "#2275 end-to-end: smoke.mjs",
+          "commit": "0ded8ff1d0e37f4f67dc6368be29f560edfa6ac9"
+        },
+        {
+          "date": "2026-12-11T12:59:55.745Z",
+          "what": "#2304 end-to-end: smoke.mjs",
+          "commit": "ce18e4ccb022d960a59f84210308822db7283098"
+        }
+      ],
+      "mechanism": {
+        "date": "2026-12-12",
+        "what": "smoke.mjs gives a still-blank page 4 s more before calling it blank, and Fotón's launch prototype starts when its frame already loaded from cache (a2b632a, #2304); its own smoke run is the test",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2304"
+      },
+      "signatures": [
+        "6a91ced56b"
+      ]
+    },
+    {
+      "key": "e2e-eval-mid-navigation",
+      "what": "home/weak-signal.mjs: a waitFor expression read document.documentElement.classList right after b.go(…,0), before the new document had <html>; Runtime.evaluate threw 'Uncaught TypeError … classList' and failed the script once (flaky 38aabee52d, run 50317018282, PR #2364)",
+      "seen": [
+        {
+          "date": "2026-12-19",
+          "what": "home/weak-signal.mjs: a waitFor expression read document.documentElement.classList right after b.go(…,0), before the new document had <html>; Runtime.evaluate threw 'Uncaught TypeError … classList' and failed the script once (flaky 38aabee52d, run 50317018282, PR #2364)",
+          "commit": null
         }
       ],
       "mechanism": null
+    },
+    {
+      "key": "e2e-variants-shuffle",
+      "what": "CI end-to-end: cup/variants.mjs · ✗ the random week can bring Pintaminas and Loteo",
+      "seen": [
+        {
+          "date": "2026-11-22T14:33:55.695Z",
+          "what": "#1761 end-to-end: cup/variants.mjs",
+          "commit": "65b6f09162cf49931dfaeb71c109e42e0a6a7ac4"
+        },
+        {
+          "date": "2026-11-23T03:04:27.535Z",
+          "what": "#1783 end-to-end: cup/variants.mjs",
+          "commit": "8880cbabdf77ac13f84a95d012dde6dde1a2a5fb"
+        },
+        {
+          "date": "2026-11-23T15:52:50.281Z",
+          "what": "#1807 end-to-end: cup/variants.mjs",
+          "commit": "0bac2a070c64a1eba3cb45db60e24028091ec8e6"
+        }
+      ],
+      "mechanism": {
+        "date": "2026-12-20",
+        "what": "cup/variants.mjs shuffles up to 3000 times (was 400, missed about 1 run in 8; now about 1 in 3 million), commit 40863a9a8; no recurrence since 2026-11-23",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/1807"
+      },
+      "signatures": [
+        "fc75af69d6"
+      ]
+    },
+    {
+      "key": "feedback-left-open-after-decision",
+      "what": "Feedback round turned #2380 into decision #2382 but left #2380 open, so the next check dispatched feedback again for nothing; closed 2026-12-21",
+      "seen": [
+        {
+          "date": "2026-12-21",
+          "what": "Feedback round turned #2380 into decision #2382 but left #2380 open, so the next check dispatched feedback again for nothing; closed 2026-12-21",
+          "commit": null
+        }
+      ],
+      "mechanism": null
+    },
+    {
+      "key": "bodega-folded-card",
+      "what": "CI end-to-end: fourth-king/lab.mjs · ✗ the improvements sent to La Bodega (🚀 or 💤, D-511) are under ✨ Mejoras lanzadas",
+      "seen": [
+        {
+          "date": "2026-12-24T13:12:15.260Z",
+          "what": "#2429 end-to-end: fourth-king/lab.mjs",
+          "commit": "9c418d192ddad4505c8b0383b3538d6352ecbfb6"
+        },
+        {
+          "date": "2026-12-24T14:05:52.965Z",
+          "what": "#2435 end-to-end: fourth-king/lab.mjs",
+          "commit": "52d764d554cbf745a0e86dc1ca864d3dd8ab7659"
+        }
+      ],
+      "mechanism": {
+        "date": "2026-12-25",
+        "what": "labs/launched.mjs moves a card written already folded and checks «🚀 Lanzado.», no lab lines, no &lab link",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2451"
+      },
+      "signatures": [
+        "643be90edf"
+      ]
+    },
+    {
+      "key": "refresh-keeps-held-off",
+      "what": "flags-snapshot.mjs refresh moved bridges-hint, clear-board, welcome-direct, zip-hard to all but kept their off rows in flags-held.json; flags-snapshot.test.mjs failed until dropped by hand (also #2435 shinobi-skip)",
+      "seen": [
+        {
+          "date": "2026-12-25",
+          "what": "flags-snapshot.mjs refresh moved bridges-hint, clear-board, welcome-direct, zip-hard to all but kept their off rows in flags-held.json; flags-snapshot.test.mjs failed until dropped by hand (also #2435 shinobi-skip)",
+          "commit": "091b544b3"
+        },
+        {
+          "date": "2026-12-01T21:02:04.189Z",
+          "what": "#2037 tests: tools/agents/flags-snapshot.test.mjs",
+          "commit": "a27112c97d9386ff4272fec9ed864b59103d2c91"
+        },
+        {
+          "date": "2026-12-01T21:02:50.961Z",
+          "what": "#2037 tests: tools/agents/flags-snapshot.test.mjs",
+          "commit": "234226ec79a70a33ee9d4bddea036f737a52fdaf"
+        },
+        {
+          "date": "2026-12-24T16:18:09.617Z",
+          "what": "#2435 tests: tools/agents/flags-snapshot.test.mjs",
+          "commit": "0e10f46e129221ea791ac5ca26bb2d84e77b6355"
+        }
+      ],
+      "mechanism": {
+        "date": "2026-12-27",
+        "what": "flags-snapshot.mjs refresh drops the held-off rows of flags launched for all and not owed (toDrop, flags-snapshot.test.mjs); signature dab9fb79c7",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2464"
+      },
+      "signatures": [
+        "dab9fb79c7"
+      ]
+    },
+    {
+      "key": "panel-miscount",
+      "what": "Ideas round: Drift restart calls trackStart again (newRun in public/drift/game.js) so each retry counts as an abandon; embudoCopas in public/panel/dominios.js counts players already out (D-347) as expected",
+      "seen": [
+        {
+          "date": "2026-12-25",
+          "what": "Ideas round: Drift restart calls trackStart again (newRun in public/drift/game.js) so each retry counts as an abandon; embudoCopas in public/panel/dominios.js counts players already out (D-347) as expected",
+          "commit": null
+        }
+      ],
+      "mechanism": null
+    },
+    {
+      "key": "gate-change-stale-e2e",
+      "what": "CI end-to-end: home/carousels.mjs · ✗ 390 es: every game of the home page is in a carousel (missing: letras)",
+      "seen": [
+        {
+          "date": "2026-11-19T21:00:51.468Z",
+          "what": "#1662 end-to-end: home/carousels.mjs",
+          "commit": "26f5e522f100edd1a9c38c1c62289f7d115cf07b"
+        },
+        {
+          "date": "2026-12-24T11:09:28.964Z",
+          "what": "#2423 end-to-end: home/carousels.mjs",
+          "commit": "4c192d2ae87da72f2094be608d8946c5a2ade1bf"
+        },
+        {
+          "date": "2026-11-20T04:46:08.510Z",
+          "what": "#1694 end-to-end: visual.mjs:liars-dice",
+          "commit": "4fa8e8a9e5836ab7734f44910c8140c85ac433dc"
+        }
+      ],
+      "mechanism": {
+        "date": "2026-12-27",
+        "what": "Already stopped: the Nov cases (new lab flag on in every script) by flags-snapshot.test.mjs undecided(); the Dec case was gate-removal PR #2423's own intended change, caught and re-referenced in that PR; signatures 8f310e451f, 497b6cfc83",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2464"
+      },
+      "signatures": [
+        "8f310e451f",
+        "497b6cfc83"
+      ]
+    },
+    {
+      "key": "executor-documentation-blocked",
+      "what": "Documentation round 2026-12-29 blocked twice by the auto-mode classifier at record/commit/push: it had not read every merged diff it would mark --compared; sent back once, still 9 unread; round left unrecorded",
+      "seen": [
+        {
+          "date": "2026-12-29",
+          "what": "Documentation round 2026-12-29 blocked twice by the auto-mode classifier at record/commit/push: it had not read every merged diff it would mark --compared; sent back once, still 9 unread; round left unrecorded",
+          "commit": null
+        },
+        {
+          "date": "2026-12-30",
+          "what": "Documentation round 2026-12-30: record --compared blocked twice by the auto-mode classifier; 20 PRs in range, 8 only partly read (large multi-PR ranges); no PR, round unrecorded again",
+          "commit": null
+        },
+        {
+          "date": "2026-12-31",
+          "what": "Documentation round 2026-12-31 blocked again by the auto-mode classifier at record (even run alone, after reading the diffs); round unrecorded for the third day",
+          "commit": null
+        }
+      ],
+      "mechanism": null
+    },
+    {
+      "key": "lab-e2e-names-a-game",
+      "what": "CI end-to-end: home/lab.mjs · ✗ the games being tried are apart from the improvements",
+      "seen": [
+        {
+          "date": "2026-11-23T05:55:19.703Z",
+          "what": "#1792 end-to-end: home/lab.mjs",
+          "commit": "d5fa3e1f5294985969e375d48a7fb476374735f4"
+        },
+        {
+          "date": "2026-12-28T19:29:16.560Z",
+          "what": "#2485 end-to-end: home/lab.mjs",
+          "commit": "e45603762e4294827c68acd766ae66ea6d9f4060"
+        },
+        {
+          "date": "2026-12-28T20:01:57.302Z",
+          "what": "#2485 end-to-end: home/lab.mjs",
+          "commit": "a72e79711b209c607a3d0cf2a796579f5a4f7e9f"
+        },
+        {
+          "date": "2026-12-28T20:28:49.245Z",
+          "what": "#2485 end-to-end: home/lab.mjs",
+          "commit": "5c7533df44084127adb29bfe673b9dfb8a3c96f2"
+        }
+      ],
+      "mechanism": {
+        "date": "2026-12-30",
+        "what": "home/lab.mjs checks the games being tried by any card in #activos, not one lab game by name, so a launch moving that game to La Bodega no longer breaks it (a71ae4b)",
+        "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2485"
+      },
+      "signatures": [
+        "e25f392ffe"
+      ]
     }
   ],
   "mechanisms": [
@@ -1630,6 +2176,126 @@
       "key": "stale-port-server",
       "what": "launch() in tools/e2e/cdp.mjs refuses a local SITE that serves another worktree, naming the port (same-tree.mjs, same-tree.test.mjs)",
       "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/1974"
+    },
+    {
+      "date": "2026-11-29",
+      "key": "plots-finish-count",
+      "what": "weakFinish in ideas.mjs counts each solo game whole (byVariant false), pinned in ideas.test.mjs; the panel's per-variant table waits for #1998",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/1999"
+    },
+    {
+      "date": "2026-12-01",
+      "key": "drift-e2e-brake",
+      "what": "drift/game.mjs checks reverse from a known place (reset to the last gate, a short run, then the brake) instead of wherever the earlier slides left the car, and prints the car's state on failure; no red since (fix 2249ca8ea)",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2007"
+    },
+    {
+      "date": "2026-12-04",
+      "key": "changelog-entry-no-level",
+      "what": "push-guard.mjs badChangelog stops a push whose changelog entry parseEntry refuses (push-guard.test.mjs)",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2118"
+    },
+    {
+      "date": "2026-12-05",
+      "key": "drift-e2e-behavior-change",
+      "what": "none added: each red was drift/game.mjs catching a Derrape (lab) behaviour change inside the same PR, fixed there before merge; the end-to-end gate is the mechanism",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2152"
+    },
+    {
+      "date": "2026-12-05",
+      "key": "drift-e2e-behavior-change",
+      "what": "none added: each red was drift/game.mjs catching a Derrape (lab) behaviour change inside the same PR, fixed there before merge; the end-to-end gate is the mechanism",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2153"
+    },
+    {
+      "date": "2026-12-06",
+      "key": "visual-ref-missing",
+      "what": "tools/e2e/visual-coverage.test.mjs fails in tests when a visual screen has no reference and no VISUAL_SKIP reason",
+      "pr": "pending"
+    },
+    {
+      "date": "2026-12-06",
+      "key": "drift-e2e-behavior-change",
+      "what": "none added: drift/game.mjs caught Derrape behaviour changes inside their own PRs (#2063, #2174) and they were fixed before merge; the end-to-end gate is the mechanism",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2174"
+    },
+    {
+      "date": "2026-12-08",
+      "key": "cryptic-answer-filename",
+      "what": "push-guard.mjs runs public/labs/cryptic/engine.test.mjs and stops a push with a file that gives an answer away (push-guard.test.mjs)",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2231"
+    },
+    {
+      "date": "2026-12-08",
+      "key": "stale-port-server",
+      "what": "clean-worktrees.mjs (every session start and every round) stops the http.server of a removed juegos-de-salon worktree (orphanServers, clean-worktrees.test.mjs)",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2231"
+    },
+    {
+      "date": "2026-12-10",
+      "key": "drift-e2e-ghost-rivals",
+      "what": "drift/game.mjs waits for the cover's rivals before the ghost race (a tap before them raced the record alone) and gives 3 s of racing up to 20 s on a slow runner",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2288"
+    },
+    {
+      "date": "2026-12-10",
+      "key": "executor-documentation-shallow",
+      "what": "document.mjs record refuses to advance until every merged PR touching public/, firebase/ or a workflow has --compared <pr>=<doc>; check lists them (document.test.mjs)",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2287"
+    },
+    {
+      "date": "2026-12-10",
+      "key": "decision-sin-marcar-corregida",
+      "what": "Already stopped: document.mjs's Status check (a Relation that amends or replaces names the other's Status) runs in push-guard and document.test.mjs; the 2026-12-02 sighting was prose in a game doc, which the documentation round reads",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2287"
+    },
+    {
+      "date": "2026-12-12",
+      "key": "lab-prototype-blank-smoke",
+      "what": "smoke.mjs gives a still-blank page 4 s more before calling it blank, and Fotón's launch prototype starts when its frame already loaded from cache (a2b632a, #2304); its own smoke run is the test",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2304"
+    },
+    {
+      "date": "2026-12-18",
+      "key": "round-unrecorded",
+      "what": "claude-task.mjs: every headless job that launches agents is told to wait for them, and a final message saying one is still running marks the run ❌ (claude-task.test.mjs)",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2362"
+    },
+    {
+      "date": "2026-12-20",
+      "key": "e2e-variants-shuffle",
+      "what": "cup/variants.mjs shuffles up to 3000 times (was 400, missed about 1 run in 8; now about 1 in 3 million), commit 40863a9a8; no recurrence since 2026-11-23",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/1807"
+    },
+    {
+      "date": "2026-12-25",
+      "key": "bodega-folded-card",
+      "what": "labs/launched.mjs moves a card written already folded and checks «🚀 Lanzado.», no lab lines, no &lab link",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2451"
+    },
+    {
+      "date": "2026-12-27",
+      "key": "refresh-keeps-held-off",
+      "what": "flags-snapshot.mjs refresh drops the held-off rows of flags launched for all and not owed (toDrop, flags-snapshot.test.mjs); signature dab9fb79c7",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2464"
+    },
+    {
+      "date": "2026-12-27",
+      "key": "gate-change-stale-e2e",
+      "what": "Already stopped: the Nov cases (new lab flag on in every script) by flags-snapshot.test.mjs undecided(); the Dec case was gate-removal PR #2423's own intended change, caught and re-referenced in that PR; signatures 8f310e451f, 497b6cfc83",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2464"
+    },
+    {
+      "date": "2026-12-30",
+      "key": "lab-e2e-names-a-game",
+      "what": "home/lab.mjs checks the games being tried by any card in #activos, not one lab game by name, so a launch moving that game to La Bodega no longer breaks it (a71ae4b)",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2485"
+    },
+    {
+      "date": "2027-01-01",
+      "key": "durations-over-target",
+      "what": "tools/agents/e2e-headroom.mjs: processes.mjs check prints the heaviest group's headroom before groups.test.mjs's alarm every round and says READY under 60 s, so the round raises the target or cuts browser time before a PR or measure turns red (e2e-headroom.test.mjs)",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2535"
     }
   ],
   "queueDone": [
@@ -1644,32 +2310,39 @@
     "#1381:1",
     "#1597:1",
     "#1900:1",
-    "#1900:2"
+    "#1900:2",
+    "#1998:1",
+    "#1895:1",
+    "#2092:1"
   ],
   "dispatches": {
     "documentation": {
-      "date": "2026-11-28",
-      "to": "72bcfbea790bb080f79fd4f493e3e461a387cebf"
+      "date": "2026-12-31",
+      "to": "afa16e39f5d2f47ab1b2bc1899eea517c9588388"
     },
     "usability": {
-      "date": "2026-11-28",
-      "to": "72bcfbea790bb080f79fd4f493e3e461a387cebf"
+      "date": "2026-12-31",
+      "to": "afa16e39f5d2f47ab1b2bc1899eea517c9588388"
     },
     "ideas": {
-      "date": "2026-11-26",
-      "to": "73d65fbbebf2f886f1b2de58bad941f323bd1fc4"
+      "date": "2026-12-25",
+      "to": "45941f164c0567f670d3eb1044cd972dcc8783d8"
     },
     "ci-health": {
-      "date": "2026-11-26",
-      "to": "73d65fbbebf2f886f1b2de58bad941f323bd1fc4"
+      "date": "2026-12-25",
+      "to": "45941f164c0567f670d3eb1044cd972dcc8783d8"
     },
     "backlog": {
-      "date": "2026-11-26",
-      "to": "48a50ae6c88b1a971db614a30f8a9dde7c4dae3b"
+      "date": "2026-12-25",
+      "to": "45941f164c0567f670d3eb1044cd972dcc8783d8"
     },
     "retention": {
-      "date": "2026-11-26",
-      "to": "73d65fbbebf2f886f1b2de58bad941f323bd1fc4"
+      "date": "2026-12-31",
+      "to": "afa16e39f5d2f47ab1b2bc1899eea517c9588388"
+    },
+    "readme": {
+      "date": "2026-12-30",
+      "to": "dea444174b80fdde76f04efcacbe0b4fe75274e9"
     }
   },
   "rounds": [
@@ -1968,6 +2641,222 @@
       "issue": null,
       "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/1974",
       "note": "dispatched docs (#1973 merged; sent back once: read only the stat, then found the PT share line naming German, fixed here; pattern 7x) + usability (tournament green, no fixes; cup chip cut at 390 px noted); collected 28 changelog entries; flags snapshot refreshed (shinobi-light-fx all); mechanism stale-port-server; durations remeasured (504 s, 2 s headroom)"
+    },
+    {
+      "date": "2026-11-29",
+      "from": "72bcfbea790bb080f79fd4f493e3e461a387cebf",
+      "to": "84e89552b32b1df6a245a7023a39010e264bf39b",
+      "issue": "https://github.com/ellokojavi/juegos-de-salon/issues/1998",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/1999",
+      "note": "dispatched docs (#1997; sent back once: read only diff --stat, second pass read the non-lab diffs, all current; pattern 8x) + usability; collected 24 changelog entries; mechanism plots-finish-count (ideas weakFinish), panel fix asked in #1998; durations remeasured (506 s); flags snapshot matched"
+    },
+    {
+      "date": "2026-12-01",
+      "from": "84e89552b32b1df6a245a7023a39010e264bf39b",
+      "to": "0b4baa325cb00b8eb5e5a251052fd84cb05b09ca",
+      "issue": "https://github.com/ellokojavi/juegos-de-salon/issues/2012",
+      "pr": null,
+      "note": "Catch-up round for 11-30 and 12-01: docs #2024 (sent back once, finished by processes), usability dispatched; changelog collected (18), durations.json committed (517 s green under TARGET_S 460), flags snapshot refreshed (panel-ux all), drift-e2e-brake mechanism recorded (#2007), #2012 closed as moot"
+    },
+    {
+      "date": "2026-12-02",
+      "from": "0b4baa325cb00b8eb5e5a251052fd84cb05b09ca",
+      "to": "0fbf4d74129ba7a86eba2e741058ca34c6f6de70",
+      "issue": null,
+      "pr": null,
+      "note": "dispatched docs (#2062; sent back once for --stat-only reading, second pass read diffs, fixed drift flashes + e2e README; pattern 11x) + usability (#2064, no app fixes); queue #1998:1 built in #2063; collected 36 entries; durations remeasured, groups test green; flags snapshot matched"
+    },
+    {
+      "date": "2026-12-03",
+      "from": "0fbf4d74129ba7a86eba2e741058ca34c6f6de70",
+      "to": "49dfcc911f5c622a249380cd570301c94250df5f",
+      "issue": "https://github.com/ellokojavi/juegos-de-salon/issues/1895",
+      "pr": null,
+      "note": "catch-up round; 6 dispatched; #1895:1 already in place (D-230); durations 532 s over target, not committed"
+    },
+    {
+      "date": "2026-12-04",
+      "from": "49dfcc911f5c622a249380cd570301c94250df5f",
+      "to": "5d96bcba76881c33a71555d975c45543eef37305",
+      "issue": null,
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2118",
+      "note": "dispatched docs (#2117, criteria met) + usability (no fixes, 477 checks green); collected 24 entries; mechanism changelog-entry-no-level (signature 000802302f); flags snapshot matched; durations not remeasured (ci-health's pattern)"
+    },
+    {
+      "date": "2026-12-05",
+      "from": "5d96bcba76881c33a71555d975c45543eef37305",
+      "to": "a0f39d213995e2c9ea3f6128fbd9f4253aece7c8",
+      "issue": null,
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2153",
+      "note": "dispatched docs (#2152, criteria met) + usability (no fixes, tournament green); collected 34 entries; drift signatures promoted, no mechanism needed; flags snapshot matched; durations green 542 s"
+    },
+    {
+      "date": "2026-12-06",
+      "from": "a0f39d213995e2c9ea3f6128fbd9f4253aece7c8",
+      "to": "c9aa28f321f1a8be65fe3d9f2980ccb091d31e4c",
+      "issue": null,
+      "pr": null,
+      "note": "dispatched docs + usability; collected 30 entries; flags snapshot refreshed (drift → all); mechanism visual-coverage.test.mjs (visual-ref-missing); durations over target 553 s, left out"
+    },
+    {
+      "date": "2026-12-08",
+      "from": "c9aa28f321f1a8be65fe3d9f2980ccb091d31e4c",
+      "to": "e7d208332a6b561810fd8cec1300a858fc34e3b6",
+      "issue": null,
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2231",
+      "note": "catch-up round (12-07 missed); docs #2230 merged; usability sent back (orphan servers held 8799/8797), rerun pending; collected 33 entries; flags snapshot refreshed (drift-crowd, drift-storm, save-score-button, solo-result-today-card → all); durations remeasured (longest 615 s, green); mechanisms cryptic-answer-filename and stale-port-server; popularity #2222 branch updated by hand (pattern 3x)"
+    },
+    {
+      "date": "2026-12-09",
+      "from": "e7d208332a6b561810fd8cec1300a858fc34e3b6",
+      "to": "f9df3120e608503e4d4ea2227846fd521a42c8ae",
+      "issue": null,
+      "pr": null,
+      "note": "docs #2256 (nothing to document); usability dispatched; collected 28 entries; flags snapshot refreshed (drift-board-cars, splash-lock → all); durations remeasured; no new patterns; rules debt unchanged"
+    },
+    {
+      "date": "2026-12-10",
+      "from": "f9df3120e608503e4d4ea2227846fd521a42c8ae",
+      "to": "09cf607747a942a4930b21ce77c8be300c628367",
+      "issue": null,
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2287",
+      "note": "Dispatched documentation (sent back once, Photon finished by processes), usability, ci-health, backlog, retention; flags snapshot refreshed (cover-anatomy all); D-625 unused"
+    },
+    {
+      "date": "2026-12-11",
+      "from": "09cf607747a942a4930b21ce77c8be300c628367",
+      "to": "2f48ffedc2df1ba51363e29d34a1fdd0327a18e8",
+      "issue": null,
+      "pr": null,
+      "note": "Dispatched documentation (#2303, nothing to document) and usability (no fix; Agentes result header pill cut at 390 px, unfixed); collected 18 entries; flags snapshot refreshed (drift-championship, solo-result-compact, sudoku-small-phone → all); durations remeasured, groups green (597 s longest); pull_request_target startup failures stopped after 12-09"
+    },
+    {
+      "date": "2026-12-12",
+      "from": "2f48ffedc2df1ba51363e29d34a1fdd0327a18e8",
+      "to": "7208e4f88c097cd204af1764132601c9e71d94e0",
+      "issue": null,
+      "pr": null,
+      "note": "Dispatched documentation (#2317, e2e README only) and usability; collected 12 entries; flags snapshot refreshed (welcome → all) and its held-off row dropped; durations remeasured; smoke blank-page signature promoted, its mechanism already in #2304"
+    },
+    {
+      "date": "2026-12-13",
+      "from": "7208e4f88c097cd204af1764132601c9e71d94e0",
+      "to": "191f2a8ade8edac03058787f16acc1663ba0f108",
+      "issue": null,
+      "pr": null,
+      "note": "Dispatched documentation (#2335, e2e README row) and usability (#2336, marketing note only); collected 17 entries; flags snapshot refreshed (photon, home-icon-flip -> all), both held rows dropped and photon/game.mjs moved to La Bodega's card; durations remeasured, TARGET_S 520 -> 540 (durations-over-target, 5th sighting)"
+    },
+    {
+      "date": "2026-12-14",
+      "from": "191f2a8ade8edac03058787f16acc1663ba0f108",
+      "to": "d6e119ac2796df59c608cae9a51e5d222fcb457d",
+      "issue": null,
+      "pr": null,
+      "note": "Dispatched documentation (#2339, memory only, nothing new on public/); collected 2 entries; flags snapshot refreshed (photon-cost-pop -> all, its held lab row dropped); durations remeasured (longest group 602 s, 19 s headroom); 11 flaky signatures left to ci-health on 12-17"
+    },
+    {
+      "date": "2026-12-15",
+      "from": "d6e119ac2796df59c608cae9a51e5d222fcb457d",
+      "to": "ab6edbeae7a2f2b9a7f2a5cd063a3ed4f316685e",
+      "issue": null,
+      "pr": null,
+      "note": "Dispatched documentation (#2344, photon prism tips note) and usability (no fixes, tournament green); collected 3 entries; durations remeasured; flags snapshot matches; popularity PR #2343 open by its workflow"
+    },
+    {
+      "date": "2026-12-18",
+      "from": "ab6edbeae7a2f2b9a7f2a5cd063a3ed4f316685e",
+      "to": "077a9f9238ce2c733eedd9e2618ff261f20230e0",
+      "issue": null,
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2362",
+      "note": "Catch-up for the 12-17 round that died with its agents: dispatched documentation (#2360, memory only), usability (tournament green, no fixes), ci-health (#2361), backlog (nothing to do; contributor drafts #2009/#2010 left to contributions); retention ran 12-17 (#2357); collected 11 entries; durations remeasured (longest 600 s); flags snapshot matches; mechanism round-unrecorded"
+    },
+    {
+      "date": "2026-12-19",
+      "from": "077a9f9238ce2c733eedd9e2618ff261f20230e0",
+      "to": "72af943943544d47cfa0559156b1abba037b1bb8",
+      "issue": null,
+      "pr": null,
+      "note": "Dispatched documentation (#2375, memory only; comparison by file stat, outcome checked by the round) and usability (tournament green, no fixes); collected 13 entries; durations remeasured; flags snapshot refreshed (tester-note -> all, its held-off row dropped); flaky home/weak-signal.mjs fixed (waitFor tolerates a mid-navigation eval)"
+    },
+    {
+      "date": "2026-12-20",
+      "from": "72af943943544d47cfa0559156b1abba037b1bb8",
+      "to": "3bb5b8d616b1bb94b97323a1b61d7aaded47a422",
+      "issue": null,
+      "pr": null,
+      "note": "Dispatched documentation (#2381, memory only, no PR in range touched public/firebase/workflows) and feedback (#2380 Snake request -> decision #2382, no email left); collected 3 entries; durations remeasured; flags snapshot matches; flaky cup/variants.mjs promoted as e2e-variants-shuffle, stopped by #1807 (3000 shuffles); lab-ready: bridges-hint ready for 🚀"
+    },
+    {
+      "date": "2026-12-21",
+      "from": "3bb5b8d616b1bb94b97323a1b61d7aaded47a422",
+      "to": "673c6b8f42f5770e8ebf34dbe967b7b80e1cb32b",
+      "issue": null,
+      "pr": null,
+      "note": "Dispatched documentation (#2403, memory only), usability (tournament green, no fixes; watch: cup chip cut to 'L…' at 390, create counter 0/20) and feedback (#2380 closed, covered by #2382); collected 19 entries; durations remeasured; flags snapshot matches; no lab-ready news"
+    },
+    {
+      "date": "2026-12-24",
+      "from": "673c6b8f42f5770e8ebf34dbe967b7b80e1cb32b",
+      "to": "728c2a15b94e473b70176a405c4b7bcc005941b5",
+      "issue": null,
+      "pr": null,
+      "note": "Catch-up (12-22/23 left no PR). Dispatched documentation (#2428, nothing to document), usability, retention (#2427, within noise); collected 16 entries; flags snapshot refreshed (3 flips, flag-gates 70); durations not committed: heaviest group 626 s over target"
+    },
+    {
+      "date": "2026-12-25",
+      "from": "728c2a15b94e473b70176a405c4b7bcc005941b5",
+      "to": "45941f164c0567f670d3eb1044cd972dcc8783d8",
+      "issue": null,
+      "pr": null,
+      "note": "Dispatched documentation (#2448), usability (#2452, marketing note only), ideas (#2449, no issue), ci-health (#2451, bodega-folded-card), backlog (#2450, 8 gates); collected 19 entries; flags snapshot refreshed (3 flips, 4 held rows dropped); durations measured"
+    },
+    {
+      "date": "2026-12-26",
+      "from": "45941f164c0567f670d3eb1044cd972dcc8783d8",
+      "to": "74e5c6b9ca8661a5e21bc9fa26a3f8767ccafd0e",
+      "issue": "https://github.com/ellokojavi/juegos-de-salon/issues/2459",
+      "pr": null,
+      "note": "Dispatched documentation (#2457, review only), usability (no fixes, tournament 476 ✓); queued #2092:1 built in #2458 (red lane, decision #2459); collected 5 entries; flags snapshot matches; durations measured (longest group 641 s)"
+    },
+    {
+      "date": "2026-12-27",
+      "from": "74e5c6b9ca8661a5e21bc9fa26a3f8767ccafd0e",
+      "to": "32734b727b7c08fa6d619f18ef07056759b6aa37",
+      "issue": "https://github.com/ellokojavi/juegos-de-salon/issues/2459",
+      "pr": "https://github.com/ellokojavi/juegos-de-salon/pull/2464",
+      "note": "Dispatched documentation (#2463, sent back once for reading only --stat, then fixed a keyboard gap in double-up.md) and usability (still running at handback); queued #2092:1 recorded (built in #2458, waits for the owner in #2459); 3 CI signatures promoted, mechanism refresh drops launched held-off rows; collected 2 entries; flags snapshot matches; durations measured (longest group 643 s, 1 s headroom); deleted superseded branch next-game-launched (#2434)"
+    },
+    {
+      "date": "2026-12-28",
+      "from": "32734b727b7c08fa6d619f18ef07056759b6aa37",
+      "to": "afff1666fac3029a7a70c2f3ecea0c55e2701da8",
+      "issue": "https://github.com/ellokojavi/juegos-de-salon/issues/2459",
+      "pr": null,
+      "note": "Dispatched documentation (#2473, sent back once for reading only --stat, then read the diffs: no gap) and usability (no fixes, tournament 474 ✓); collected 11 entries; flags snapshot refreshed (drift-realism → all, venues.mjs green locally); durations measured"
+    },
+    {
+      "date": "2026-12-29",
+      "from": "afff1666fac3029a7a70c2f3ecea0c55e2701da8",
+      "to": "6b8721f2430a74210bc7043907aa44a50c9b5b09",
+      "issue": null,
+      "pr": null,
+      "note": "Dispatched documentation (blocked twice at record by the auto-mode classifier for unread diffs, left unrecorded) and usability; player error #2475 fixed in #2496; collected 18 entries; flags snapshot refreshed (signed-name → all); durations measured"
+    },
+    {
+      "date": "2026-12-30",
+      "from": "6b8721f2430a74210bc7043907aa44a50c9b5b09",
+      "to": "dea444174b80fdde76f04efcacbe0b4fe75274e9",
+      "issue": null,
+      "pr": null,
+      "note": "Dispatched documentation (record blocked twice by the auto-mode classifier, unrecorded again, pattern seen 2x), usability (#2506), feedback (#2501 closed), readme (#2505, 5 sections still stale); collected 7 entries; durations measured; CI signature e25f392ffe recorded as stopped by a71ae4b"
+    },
+    {
+      "date": "2026-12-31",
+      "from": "dea444174b80fdde76f04efcacbe0b4fe75274e9",
+      "to": "afa16e39f5d2f47ab1b2bc1899eea517c9588388",
+      "issue": null,
+      "pr": null,
+      "note": "Dispatched documentation (read all 27 diffs but record blocked twice by the auto-mode classifier, unrecorded, pattern seen 3x), usability (clean, no PR), retention (#2514, within noise); collected 7 entries; flags snapshot (cup-card-place → all, cup-today.mjs green); durations measured"
     }
   ],
   "ownerDecisions": [

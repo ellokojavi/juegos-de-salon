@@ -1,22 +1,27 @@
 /**
  * Drift's Mercer Island circuit (the owner, 2026-11-28: «haz un circuito simulando la isla de Mercer
  * Island», with a map of its shore as reference). The shore, traced by hand from that map as points
- * (pixels, y down), is smoothed, scaled to a lap of about a minute, cut into the engine's pieces
- * (straights and arcs, 16 m radius or more), closed, and given the generator's features and checks
- * (drift-tracks.mjs: ramps, a fork, a narrow stretch, people, the autopilot's clean lap at a par
- * of 55 to 65 s). It starts on the east shore heading north and runs round anticlockwise, so the map
- * and the minimap show the island the right way up.
+ * (pixels, y down), is smoothed, scaled, cut into the engine's pieces (straights and arcs), its long
+ * straights wound into coves (COVES), closed, and checked (drift-tracks.mjs: people, the pits, the
+ * autopilot's clean lap; profiles.js: the island's rules; drift-difficulty.mjs: as hard to drive as the rally's
+ * courses, 2026-12-04). It starts on the east shore heading north and runs round anticlockwise, so the
+ * lake is on the car's right the whole lap (the owner, 2026-12-04) and the minimap shows the island the
+ * right way up. Its setting is the island's (scenery.js ISLAND: the houses, the shore, the lake). It is
+ * raced once, a long lap (RACE), and is offered only in the lab's 🔧 panel, after the venues.
  *
- *   node tools/generators/drift-mercer.mjs            writes public/labs/drift/mercer.js
+ *   node tools/generators/drift-mercer.mjs            writes public/drift/mercer.js
  *   node tools/generators/drift-mercer.mjs --check    says whether the committed file is what it would write
  */
 import { writeFileSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import * as E from '../../public/labs/drift/engine.js';
-import { scenery, solids, seeded, people } from '../../public/labs/drift/scenery.js';
-import { end, clear, features, technical, intoPits } from './drift-tracks.mjs';
+import * as E from '../../public/drift/engine.js';
+import { scenery, seeded, people } from '../../public/drift/scenery.js';
+import { end, clear, intoPits } from './drift-tracks.mjs';
+import { difficultyOf, outside } from './drift-difficulty.mjs';
+import { PROFILES, measure, breaks } from '../../public/drift/profiles.js';
+import { paceNotes } from '../../public/drift/notes.js';
 
-const OUT = fileURLToPath(new URL('../../public/labs/drift/mercer.js', import.meta.url));
+const OUT = fileURLToPath(new URL('../../public/drift/mercer.js', import.meta.url));
 const DEG = Math.PI / 180;
 /** The most a 20 m chunk turns (°) and still counts as straight. */
 const STRAIGHT = 4.5;
@@ -100,6 +105,35 @@ function piecesOf(scale) {
   return out;
 }
 
+/**
+ * The shore road's coves (the owner, 2026-12-04: the island as hard to drive as every other course, bends
+ * and all): each long straight of the traced outline winds `every` m apart in an S, a bend one way, twice
+ * as much the other, and back (`radii`, `ang`°), its chord as long as what it replaces, so the outline, its
+ * size and its closing do not move. The difficulty the draw keeps is drift-difficulty.mjs's.
+ */
+export const COVES = { min: 120, every: [150, 230], radii: [44, 50, 58, 66], ang: [32, 50] };
+function coves(pieces, rnd) {
+  const out = [];
+  for (const p of pieces) {
+    if (p[0] !== 'S' || p[1] < COVES.min) { out.push([...p]); continue; }
+    let left = p[1];
+    const n = Math.max(1, Math.floor(p[1] / (COVES.every[0] + rnd() * (COVES.every[1] - COVES.every[0]))));
+    const waves = [];
+    for (let k = 0; k < n; k++) {
+      const r = COVES.radii[Math.floor(rnd() * COVES.radii.length)], d = 5 * Math.round((COVES.ang[0] + rnd() * (COVES.ang[1] - COVES.ang[0])) / 5);
+      const chord = 4 * r * Math.sin(d * DEG);
+      if (chord > left - 10) break;
+      left -= chord; waves.push([rnd() < 0.5 ? 'L' : 'R', r, d]);
+    }
+    const gap = Math.round(left / (waves.length + 1) * 10) / 10;
+    out.push(['S', gap]);
+    for (const [one, r, d] of waves) { const two = one === 'L' ? 'R' : 'L'; out.push([one, r, d], [two, r, 2 * d], [one, r, d], ['S', gap]); }
+    // (what rounding left goes into the last straight)
+    out[out.length - 1][1] = Math.round((out[out.length - 1][1] + left - gap * (waves.length + 1)) * 10) / 10;
+  }
+  return out;
+}
+
 /** Closes the pieces: two straights (headings far apart, new ones between arcs if need be) take what the road misses at the end. */
 function close(pieces) {
   const heads = []; let h = Math.PI / 2;
@@ -126,37 +160,49 @@ function close(pieces) {
   return out;
 }
 
-/** The circuit at `scale`, with the generator's features and checks, or null. */
+/** The circuit at `scale`, its coves drawn from seed n, with the generator's checks and the island's, or null (or why it failed). */
 function circuit(scale, n) {
   const rnd = seeded(`drift:mercer:${n}`);
-  const stage = { id: 'mercer', name: 'Mercer Island', loop: true, gates: 10, surface: 'gravel', setting: 'forest', pieces: close(piecesOf(scale)) };
-  let t = E.buildTrack(stage);
-  if (!clear(t)) return null;
-  Object.assign(stage, features(stage, rnd));
-  if (!stage.ramps.length || !stage.forks.length) return null;
-  const tech = technical(stage, rnd);
-  if (!tech.narrow.length || !tech.mid) return null;
-  stage.narrow = tech.narrow;
-  if (tech.zones) stage.zones = tech.zones.map(({ mid, ...z }) => z);
-  t = E.buildTrack(stage);
+  const stage = { id: 'mercer', name: 'Isla Mercenario', loop: true, gates: 10, setting: 'island', pieces: close(coves(piecesOf(scale), rnd)) };
+  if (!clear(E.buildTrack({ ...stage, relief: false }), 46)) return { fail: { scale, n, clear: false } };
+  const t = E.buildTrack(stage);
+  // (its profile's rules, a red bend, and as hard to drive as the rally's courses: profiles.js, drift-difficulty.mjs)
+  const broken = breaks('island', measure(t));
+  if (broken.length) return { fail: { scale, n, rules: broken[0] } };
+  if (!paceNotes(t).some(q => q.grade === 1)) return { fail: { scale, n, red: false } };
   const { stands, crowd } = people(t);
-  if (stands.length < 2 || crowd.filter(c => c.kind === 'fan').length < 30) return null;
+  if (stands.length < 2 || crowd.filter(c => c.kind === 'fan').length < 30) return { fail: { scale, n, people: false } };
   const land = scenery(t, stage.setting);
-  t.solids = solids(land);
+  if (!land.pit || !land.marshal) return { fail: { scale, n, pits: false } };
+  // The autopilot races it once, clean: no rescue, no hard hit, in RACE
   const g = E.newGame({ track: t });
-  let worstOff = 0;
-  for (let i = 0; i < 120 * 120 && g.mode !== 'done'; i++) { E.step(g, E.autopilot(g)); g.events.length = 0; worstOff = Math.max(worstOff, g.off); }
-  if (g.mode !== 'done' || g.missed || g.car.hits.length || worstOff > 1.5 || g.t < 55000 || g.t > 65000) return { fail: { scale, t: g.t, missed: g.missed, hits: g.car.hits.length, worstOff, len: Math.round(t.length) } };
+  let hard = 0;
+  for (let i = 0; i < 120 * 150 && g.mode !== 'done'; i++) {
+    E.step(g, E.autopilot(g));
+    for (const e of g.events) if (e.type === 'crash') hard++;
+    g.events.length = 0;
+  }
+  if (g.mode !== 'done' || g.rescues || hard || g.t < RACE[0] || g.t > RACE[1]) return { fail: { scale, n, t: g.t, rescues: g.rescues, hard, len: Math.round(t.length) } };
   const par = Math.round(g.t);
-  if (!intoPits(g, land.pit)) return { fail: { scale, pits: false } };
+  if (!intoPits(g, land.pit)) return { fail: { scale, n, park: false } };
+  const off = outside(difficultyOf(t), DRAW_MARGIN);
+  if (off.length) return { fail: { scale, n, difficulty: off.join('; ') } };
   return { ...stage, par };
 }
 
+/** The difficulty band's share the island is drawn inside of, at each end (as the venues', drift-tracks.mjs). */
+const DRAW_MARGIN = 0.15;
+/** The scales tried, m per pixel of the map, in order. */
+const SCALES = [1.4, 1.5, 1.3, 1.6, 1.2];
+
+/** The autopilot's one lap of the island, ms. */
+const RACE = [60000, 110000];
+
 function find() {
-  for (const scale of [0.82, 0.8, 0.84, 0.78, 0.86, 0.76]) for (let n = 0; n < 30; n++) {
+  for (const scale of SCALES) for (let n = 0; n < 30; n++) {
     const c = circuit(scale, n);
     if (c && !c.fail) return c;
-    if (process.env.DEBUG && c) console.error(c.fail);
+    if (process.env.DEBUG && c) console.error(JSON.stringify(c.fail));
   }
   throw new Error('no Mercer Island circuit meets the standards');
 }

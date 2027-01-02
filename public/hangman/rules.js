@@ -30,7 +30,7 @@ export const PARTS = {
 };
 
 const ES = {
-  docTitle: 'El Ahorcado 🪢 · Juegos de Salón', gameChip: '🪢 El Ahorcado', menu: '‹ Menú',
+  gameChip: '🪢 El Ahorcado', menu: '‹ Menú',
   title: 'El Ahorcado',
   lead: 'Cada jugador adivina su propia palabra.',
   howTitle: '🧠 Cómo se juega',
@@ -96,7 +96,7 @@ const ES = {
 };
 
 const EN = {
-  docTitle: 'Hangman 🪢 · Parlor Games', gameChip: '🪢 Hangman', menu: '‹ Menu',
+  gameChip: '🪢 Hangman', menu: '‹ Menu',
   title: 'Hangman',
   lead: 'Each player cracks their own word.',
   howTitle: '🧠 How to play',
@@ -154,7 +154,7 @@ const EN = {
 };
 
 const PT = {
-  docTitle: 'Forca 🪢 · Jogos de Salão', gameChip: '🪢 Forca', menu: '‹ Menu',
+  gameChip: '🪢 Forca', menu: '‹ Menu',
   title: 'Forca',
   lead: 'Cada jogador descobre a própria palavra.',
   howTitle: '🧠 Como se joga',

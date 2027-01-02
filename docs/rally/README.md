@@ -11,6 +11,9 @@
 > name `docs/rally/` so the start prompt in [PROMPT.md](PROMPT.md) keeps working; "rally" in prose
 > here means the genre.
 
+> **2026-11-30**: a second review proposes [the arcade turn (v2)](v2/README.md): what changes in the
+> handling, the race and the look, in phases V0 to V8. Proposed, not agreed.
+
 ## The idea in one paragraph
 
 One player drives a car against the clock down a winding stage, through numbered gates, sliding

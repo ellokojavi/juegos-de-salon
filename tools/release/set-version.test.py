@@ -1,7 +1,7 @@
 # Run: python3 tools/release/set-version.test.py
 # The module preloads get the same ?h= as the import map (without it the page would fetch each file twice),
 # and each file's ?h= is a hash of its own content: changing one file changes only its URL (D-467)
-import importlib.util, pathlib, re, tempfile
+import datetime, importlib.util, pathlib, re, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location('set_version', ROOT / 'tools/release/set-version.py')
@@ -40,6 +40,29 @@ with tempfile.TemporaryDirectory() as d:
     html = (site / 'x' / 'index.html').read_text()
     assert html.index('id="importmap"') < html.index('</head>') < html.index('type="module">'), html
     assert '"../a.js": "../a.js?h=' in html, html
+
+# security.txt (RFC 9116): the published copy expires in under a year from each publish, and names where to write
+with tempfile.TemporaryDirectory() as d:
+    site = pathlib.Path(d)
+    sv.security_txt(site, datetime.date(2030, 1, 31))
+    text = (site / '.well-known/security.txt').read_text()
+    assert re.findall(r'^Expires: (.*)$', text, re.M) == ['2031-01-01T00:00:00Z'], text
+    assert 'Contact: mailto:hola@juegosdesalon.cl' in text and 'Canonical: https://juegosdesalon.cl/.well-known/security.txt' in text, text
+
+# What a release is, for the tester tab: the PR's number and title from its merge commit, escaped,
+# restamped in place (never twice)
+assert sv.what('Merge pull request #2245 from x/y\n\nEspejos (lab): asteroids tumble in 3D\n') == '#2245 Espejos (lab): asteroids tumble in 3D'
+assert sv.what('Fix a typo\n\nmore') == 'Fix a typo' and sv.what('') == ''
+with tempfile.TemporaryDirectory() as d:
+    site = pathlib.Path(d)
+    (site / 'a.js').write_text('a')
+    (site / 'index.html').write_text('<head>\n  <link rel="stylesheet" href="s.css">\n</head><script type="module">import "./a.js";</script>')
+    sv.stamp(site, '1.2.3', 'K', '#7 "Quotes" & <tags>')
+    sv.stamp(site, '1.2.3', 'K', '#8 Second')
+    html = (site / 'index.html').read_text()
+    assert html.count('name="release-what"') == 1 and '<meta name="release-what" content="#8 Second">' in html, html
+    sv.stamp(site, '1.2.3', 'K', '#7 "Quotes" & <tags>')
+    assert '<meta name="release-what" content="#7 &quot;Quotes&quot; &amp; &lt;tags&gt;">' in (site / 'index.html').read_text()
 
 # Every preload on the home page names a module that exists
 home = (ROOT / 'public/index.html').read_text()

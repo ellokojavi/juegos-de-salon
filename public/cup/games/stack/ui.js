@@ -314,7 +314,7 @@ export function montar(raiz, ctx) {
       // tower fills the screen
       juego.classList.add('gira');
       marcador.replaceChildren(String(n), ' ', el('span', { class: 'sk-pisos' }, T.skFloors[forma(n)]));
-      fin.replaceChildren(conCuenta ? cuentaPuntos(e, { el, T, SFX, vibrate, recien }) : null, boton);
+      fin.replaceChildren(...(conCuenta ? [cuentaPuntos(e, { el, T, SFX, vibrate, recien })] : []), boton);
       // The music's credit goes under the blurred strip, not in it: inside, it stretched the strip down to a hard edge
       document.getElementById('sk-musica-credito')?.remove();
       const credito = creditoMusica(el, T);

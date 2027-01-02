@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { pick, stale, rank, diagnose, SLOW_MIN, STUCK_MIN, SILENT_MIN, queueWait, quantile, isMainMerge, summarize, LABEL } from './merge-queue.mjs';
+import { pick, stale, rank, diagnose, lastMoved, SLOW_MIN, STUCK_MIN, SILENT_MIN, queueWait, quantile, isMainMerge, summarize, LABEL } from './merge-queue.mjs';
 
 const ok = [{ name: 'tests', conclusion: 'SUCCESS' }, { name: 'end-to-end', conclusion: 'SUCCESS' }];
 const pr = (number, o = {}) => ({ number, isDraft: false, isCrossRepository: false, baseRefName: 'main', labels: [], headRefOid: `h${number}`,
@@ -53,6 +53,21 @@ assert.deepEqual(kinds({ prs: [inFlight(SLOW_MIN + 5)] }), ['slow']);
 assert.deepEqual(kinds({ prs: [inFlight(10)] }), []);
 assert.deepEqual(kinds({ prs: [pr(1, { autoMergeRequest: { enabledAt: ago(STUCK_MIN + 5) }, mergeStateStatus: 'BLOCKED' })] }), ['stuck']);
 assert.deepEqual(kinds({ prs: [pr(1, { autoMergeRequest: { enabledAt: ago(STUCK_MIN + 5) }, mergeStateStatus: 'BLOCKED', labels: [{ name: 'needs-owner' }] })] }), [], 'a 🔴 PR waits for the owner, not stuck');
+// #2305: the clock runs from the PR's last movement, not from auto-merge alone
+const old = { autoMergeRequest: { enabledAt: ago(STUCK_MIN + 8) }, mergeStateStatus: 'BLOCKED' };
+const check = (name, o) => ({ name, ...o });
+assert.deepEqual(kinds({ prs: [pr(1, { ...old, statusCheckRollup: [check('tests', { conclusion: 'SUCCESS', startedAt: ago(5), completedAt: ago(2) }),
+  check('end-to-end', { status: 'IN_PROGRESS', startedAt: ago(4), completedAt: '0001-01-01T00:00:00Z' })] })] }), [],
+  'red for hours, then its fix was pushed five minutes ago: its checks run, it is moving, not stuck');
+assert.deepEqual(kinds({ prs: [pr(1, { ...old, statusCheckRollup: [check('Rules comment', { conclusion: 'SUCCESS', startedAt: ago(1), completedAt: ago(1) })] })] }), [],
+  'a push seconds ago, only a non-required check reported so far: moving');
+assert.deepEqual(kinds({ prs: [pr(1, { ...old, statusCheckRollup: [check('tests', { conclusion: 'SUCCESS', startedAt: ago(STUCK_MIN + 6), completedAt: ago(STUCK_MIN + 3) }),
+  check('end-to-end', { conclusion: 'SUCCESS', startedAt: ago(STUCK_MIN + 6), completedAt: ago(STUCK_MIN + 1) })] })] }), ['stuck'],
+  'green for over four hours and still not merged: stuck');
+assert.deepEqual(kinds({ prs: [pr(1, { ...old, statusCheckRollup: [ok[0], check('end-to-end', { status: 'IN_PROGRESS', startedAt: ago(STUCK_MIN + 2), completedAt: '0001-01-01T00:00:00Z' })] })] }), ['stuck'],
+  'a check hanging for over four hours is not movement');
+assert.equal(lastMoved(pr(1, { autoMergeRequest: { enabledAt: ago(3) }, statusCheckRollup: [check('tests', { conclusion: 'SUCCESS', startedAt: ago(30), completedAt: ago(20) })] })), ago(3),
+  'auto-merge turned on after the checks finished counts as movement');
 assert.ok(diagnose({ prs: [], runs: [], labelExists: false, now }).every(f => f.kind !== 'label' || f.heal === 'label'), 'the label heals without a model');
 
 assert.equal(quantile([5, 1, 3, 2, 4], 0.5), 3);

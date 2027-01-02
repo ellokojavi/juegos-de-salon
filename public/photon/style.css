@@ -1,0 +1,176 @@
+/* Fotón (lab). The shell (screens, hero, panel, buttons, chips) is base.css's; this sheet holds only
+   the board, the tray and the result card, on the design system's tokens (D-533, docs/DESIGN.md).
+   The board itself (space, the neon frame, every piece, the beam) is drawn on the canvas: scene.js. */
+
+/* The tray's own colour (DESIGN.md §4): a darker well behind each mirror, as Artefactos' tray */
+:root { --photon-well: rgba(10, 4, 24, 0.45); }
+
+/* The cover's demo: a board lighting itself; the canvas draws its own frame, so no box around it */
+.demo { width: min(64%, 240px); aspect-ratio: 6.8 / 8.8; margin: 0 auto var(--s-12); }
+/* The title with room round it (the owner, 2026-12-11: it looked squeezed between the board and the tagline);
+   on a short phone that room goes to Empezar, which a game to resume left with no px to spare */
+#s-cover #title { margin-bottom: var(--s-6); }
+@media (max-height: 640px) { .demo { margin-bottom: var(--s-8); } #s-cover #title { margin-bottom: 0; } }
+.demo canvas { display: block; width: 100%; height: 100%; }
+@media (max-height: 760px) { .demo { width: min(42%, 160px); } }
+/* A short phone keeps Jugar in the first screen (U-39): the demo steps aside */
+@media (max-height: 640px) { .demo { width: min(36%, 120px); } }
+@media (max-height: 520px) { .demo { display: none; } }
+.steps { list-style: none; margin: var(--s-10) 0 0; padding: 0; display: grid; gap: var(--s-8); }
+.steps li { display: grid; grid-template-columns: 88px 1fr; gap: var(--s-12); align-items: center; font-size: var(--fs-90); }
+/* Each step's picture: a few cells of the real board, animated (the third, the clock that each stage lit fills again) */
+.how-pic { display: block; width: 88px; aspect-ratio: 1; border-radius: var(--r-14); border: 1px solid var(--glass-border); background: var(--photon-well); }
+.how-race { display: grid; place-content: center; justify-items: center; gap: var(--s-6); font-size: var(--fs-85); }
+.how-stage { color: var(--yellow); font-family: var(--font-display); letter-spacing: 0.05em; }
+.how-stars { min-height: 1.2em; color: var(--lime); font-family: var(--font-num); }
+.lang { display: flex; justify-content: center; }
+#resume-slot:empty { display: none; }
+
+.header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--s-8); font-weight: 900; }
+.header .clock-box { justify-self: end; white-space: nowrap; position: relative; }
+/* The stages lit so far, where the five dots were when a game had five stages */
+.lit-count { font-family: var(--font-num); color: var(--yellow); white-space: nowrap; }
+/* What the clock just gained (lime) or lost (pink), flying up from it and fading */
+.clock-delta { position: absolute; right: 0; top: 100%; font-family: var(--font-num); color: var(--lime); opacity: 0; pointer-events: none; }
+.clock-delta.minus { color: var(--pink); }
+.clock-delta.fly { animation: photon-delta 1.4s ease-out; }
+@keyframes photon-delta { 0% { opacity: 0; transform: translateY(6px) scale(0.8); } 15% { opacity: 1; transform: translateY(0) scale(1.15); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
+/* A cost said where it was paid (flag photon-cost-pop): it pops out of its cell, rises and fades, as Mario's «1-UP» */
+.cost-pop {
+  position: absolute; z-index: 3; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap;
+  font-family: var(--font-display); font-size: var(--fs-200); line-height: 1; color: var(--pink);
+  -webkit-text-stroke: 1.5px var(--ink); paint-order: stroke fill; text-shadow: var(--shadow-text);
+  animation: photon-cost 1.9s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+}
+/* It springs up off its cell at once, so the hint's mirror under it stays in sight, holds a moment to be read, then
+   rises and fades (the player agent, 2026-12-12: over the cell it hid the hint, and at 1.3 s it was easy to miss) */
+@keyframes photon-cost {
+  0% { opacity: 0; transform: translate(-50%, -60%) scale(0.4); }
+  14% { opacity: 1; transform: translate(-50%, -150%) scale(1.2); }
+  26% { transform: translate(-50%, -160%) scale(1); }
+  70% { opacity: 1; transform: translate(-50%, -185%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -290%) scale(1); }
+}
+/* A short rise: from the top row, staying inside the board's frame, and a skip's from the bottom row, under the new
+   board's announcement (the usability agent, 2026-12-12) */
+.cost-pop--short { animation-name: photon-cost-short; }
+@keyframes photon-cost-short {
+  0% { opacity: 0; transform: translate(-50%, -20%) scale(0.4); }
+  14% { opacity: 1; transform: translate(-50%, -70%) scale(1.2); }
+  26% { transform: translate(-50%, -75%) scale(1); }
+  70% { opacity: 1; transform: translate(-50%, -85%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -110%) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) { .cost-pop { animation: none; transform: translate(-50%, -160%); } .cost-pop--short { transform: translate(-50%, -75%); } }
+@media (prefers-reduced-motion: reduce) { .clock-delta.fly { animation: photon-delta-still 1.4s steps(1, end); } @keyframes photon-delta-still { 0% { opacity: 1; transform: none; } } }
+.clock { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.clock.late { color: var(--pink); animation: photon-late 1s ease-in-out infinite; }
+.stage-title { display: grid; text-align: center; line-height: 1.1; }
+.stage-title p { margin: 0; font-size: var(--fs-75); font-weight: 700; }
+.stage { margin: 0; font: var(--fs-110) var(--font-display); letter-spacing: 0.05em; color: var(--yellow); white-space: nowrap; }
+@keyframes photon-late { 50% { opacity: 0.55; } }
+
+/* The board: 6 × 8 cells plus the frame's room, as wide as the screen allows and never taller than it */
+.board {
+  position: relative; width: min(100%, max(200px, calc((100svh - 390px) * 6.8 / 8.8))); aspect-ratio: 6.8 / 8.8; margin: 0 auto;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+#canvas { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: none; }
+/* The stage announced over the board as it starts: big, then gone (the header keeps it) */
+.announce {
+  position: absolute; inset: 0; z-index: 1; display: grid; place-content: center; gap: var(--s-4); text-align: center;
+  pointer-events: none; opacity: 0;
+}
+.announce b { font: var(--fs-200) var(--font-display); letter-spacing: 0.05em; color: var(--yellow); text-shadow: var(--shadow-text); }
+.announce span { font-weight: 900; font-size: var(--fs-120); text-shadow: var(--shadow-text); white-space: pre-line; text-align: center; }
+.announce.show { animation: photon-announce 1.6s ease-out; }
+@keyframes photon-announce { 0% { opacity: 0; transform: scale(1.08); } 15%, 65% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .announce.show { animation: none; } }
+/* The help under the board: always one line */
+.message { margin: 0; min-height: 1.4em; text-align: center; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 360px) { .message { font-size: var(--fs-85); } }
+
+/* The tray: one mirror per one the level gives, faint once it is on the board */
+.tray { display: flex; gap: var(--s-8); justify-content: center; min-height: 48px; }
+/* Each mirror as itself, to drag straight onto the board; one already on it stays faint */
+.tray .tray-mirror {
+  position: relative; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border-radius: var(--radius);
+  border: 1px solid var(--glass-border); background: var(--photon-well); touch-action: none; cursor: grab; -webkit-tap-highlight-color: transparent;
+}
+.tray .tray-mirror:disabled { cursor: default; }
+.tray .tray-mirror.used { border-style: dashed; }
+.tray canvas { display: block; width: 40px; height: 40px; pointer-events: none; }
+.tray .tray-mirror b { position: absolute; right: -6px; top: -8px; font-size: var(--fs-85); color: var(--yellow); background: var(--bg1); border-radius: 999px; padding: 0 var(--s-4); }
+body.dragging, body.dragging * { cursor: grabbing; -webkit-user-select: none; user-select: none; }
+/* The mirrors left over Encender and 🧹 Borrar todo beside it. On a short phone the tray goes beside Encender,
+   smaller, and Borrar todo under the three helpers (the three do not fit one line at 320 px), so Encender and
+   the helpers stay in the first screen */
+.fire-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--s-12) var(--s-8); }
+.fire-row .tray { grid-column: 1 / -1; }
+#btn-clear { white-space: nowrap; padding-inline: var(--s-12); }
+/* at 320 px Encender and Borrar todo share the line only with Encender's sides narrower */
+@media (max-width: 360px) { #btn-fire { white-space: nowrap; padding-inline: var(--s-12); } }
+@media (max-height: 620px) {
+  #controls { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--s-8); }
+  .fire-row { display: contents; }
+  .fire-row .tray { grid-column: auto; }
+  #controls .tools-row { grid-column: 1 / -1; grid-row: 2; }
+  #btn-clear { grid-column: 1 / -1; grid-row: 3; }
+  .tray { min-height: 0; }
+  .tray .tray-mirror { width: 44px; height: 44px; }
+  .tray canvas { width: 36px; height: 36px; }
+}
+.tray.shake { animation: photon-shake 0.3s ease-in-out; }
+@keyframes photon-shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) { .tray.shake { animation: none; } }
+
+/* A stage's summary, under the lit board, where the help, the tray and the buttons were */
+.card { text-align: center; animation: photon-in 0.3s ease-out; }
+.card[hidden] { display: none; }
+@keyframes photon-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .card { animation: none; } }
+.card p { margin: 0; }
+/* The time the stage gave back, big: «+1:00» */
+.stars { font: var(--fs-200) var(--font-num); color: var(--lime); text-shadow: var(--shadow-text); }
+body.lit #s-play .message, body.lit #controls { display: none; }
+/* A short phone (620 px tall or less, as the tray's single mirror): the summary compact, so «Siguiente etapa ›» shows
+   under the lit board without scrolling (the player agent, 2026-12-12: at 320 × 568 it sat 54 px below the fold).
+   The title a step smaller, the time given back and its line side by side, less padding */
+@media (max-height: 620px) {
+  #summary { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--s-4) var(--s-12); padding: var(--s-10) var(--s-12); }
+  #summary[hidden] { display: none; }
+  #summary-title { grid-column: 1 / -1; font-size: clamp(1.2rem, 6vw, 1.6rem); }
+  #summary-stars { font-size: var(--fs-160); }
+  #summary-line { text-align: left; font-size: var(--fs-90); }
+  #btn-next { grid-column: 1 / -1; }
+}
+.tools-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-8); }
+.tools-row .btn { padding-inline: var(--s-6); white-space: nowrap; min-width: 0; }
+@media (max-width: 360px) { .tools-row .btn { font-size: var(--fs-90); } }
+
+/* The result's table: a row per stage, the speed and the total */
+.result-table { width: 100%; border-collapse: collapse; font-size: var(--fs-85); }
+.result-table th { color: var(--muted); font-weight: 700; text-align: left; padding: var(--s-4); }
+.result-table td { padding: var(--s-6) var(--s-4); border-top: 1px solid var(--glass-border); }
+.result-table td:last-child, .result-table th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.result-table .no td { color: var(--muted); }
+.result-table .stars-td { color: var(--yellow); white-space: nowrap; }
+.result-table .total td { font-weight: 900; font-size: var(--fs-100); }
+@media (max-width: 360px) { .result-table { font-size: var(--fs-75); } .result-table th, .result-table td { padding-inline: var(--s-2); } }
+.legend { font-size: var(--fs-75); margin: var(--s-8) 0 0; }
+.score-big { font: 900 clamp(3rem, 16vw, 4.4rem)/1 var(--font-num); color: var(--yellow); text-shadow: var(--shadow-text); }
+.stamp { margin: 0; font-weight: 900; }
+.solution { text-align: center; }
+.solution-title { margin: 0; font-weight: 800; }
+.solution-tabs { justify-content: center; }
+.solution-tabs .chip { cursor: pointer; font: inherit; font-weight: 700; color: inherit; }
+.solution-tabs .chip.on { border-color: var(--yellow); color: var(--yellow); }
+/* The canvas sits over its box, out of the flow: in it, its own pixel height pushed the box taller, the
+   ResizeObserver drew it taller still, and at 390 px the board grew every frame and showed blank (2026-12-12) */
+.solution-board { position: relative; width: min(64%, 220px); aspect-ratio: 6.8 / 8.8; margin: 0 auto; }
+.solution-board canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.resume-card { text-align: center; }
+.resume-title { margin: 0; font-weight: 700; }
+.resume-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-8); }
+#result-share .btn { width: 100%; }
+.foot { text-align: center; margin-top: var(--s-16); }

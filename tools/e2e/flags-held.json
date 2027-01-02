@@ -1,17 +1,11 @@
 {
+  "drift-championship": {
+    "state": "off"
+  },
   "home-carousels": {
     "state": "off"
   },
   "solo-result-today-card": {
-    "state": "off"
-  },
-  "word-in-words": {
-    "state": "off"
-  },
-  "cup-best-day-all": {
-    "state": "off"
-  },
-  "wins-hide-empty": {
     "state": "off"
   },
   "profile": {
@@ -44,16 +38,22 @@
   "lab-ready": {
     "state": "lab"
   },
-  "bridges-hint": {
-    "state": "off"
-  },
-  "shinobi-light-fx": {
-    "state": "off"
-  },
-  "zip-hard": {
-    "state": "off"
-  },
   "panel-ux": {
     "state": "off"
+  },
+  "wobbles-how": {
+    "state": "off"
+  },
+  "solo-result-compact": {
+    "state": "off"
+  },
+  "drift-pit-crew": {
+    "state": "off"
+  },
+  "pin-guard": {
+    "state": "lab"
+  },
+  "hue": {
+    "state": "lab"
   }
 }

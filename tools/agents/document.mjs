@@ -4,7 +4,7 @@
  * round, and any session can run it before proposing a merge.
  *
  *   node tools/agents/document.mjs check [--from <commit>]   # what came in and what is left to document
- *   node tools/agents/document.mjs record --to <commit> [--pr <url>] [--pending "text"]…
+ *   node tools/agents/document.mjs record --to <commit> [--pr <url>] [--pending "text"]… [--compared <pr>=<doc>]…
  *   node tools/agents/document.mjs history                  # the previous rounds and what is pending
  *
  * `check` starts from the commit saved in docs/documentation.json (or from `--from`), lists what
@@ -24,7 +24,11 @@
  * link card, D-271) as they come out, so the agent reads them against what came in.
  *
  * `record` closes a round: it saves how far it checked, the PR and what was left pending, which the
- * next round shows first. That way the agent remembers what it did not get to.
+ * next round shows first. That way the agent remembers what it did not get to. It refuses to advance
+ * over a merged PR that changed public/, firebase/ or a workflow unless `--compared <pr>=<doc>` names
+ * the doc its code diff was compared with (or `<pr>=none` when no doc describes it): the round
+ * skipped those diffs 13 times with the step only written in its guide (pattern
+ * `executor-documentation-shallow`). The pairs are kept in the round.
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -192,24 +196,59 @@ export const split = (problems, known = []) => ({
  * already reached that same commit, it is the same round: it is completed (the PR link, which is
  * known after opening it) instead of duplicated, and what is pending only changes if something is recorded.
  */
-export function recordRound(memory, { date, from, to, pr = null, pending = [] }) {
+export function recordRound(memory, { date, from, to, pr = null, pending = [], compared = {} }) {
   const rounds = memory.rounds || [];
   const last = rounds.at(-1);
+  const withCompared = (round, extra) => (Object.keys(extra).length || round.compared
+    ? { ...round, compared: { ...(round.compared || {}), ...extra } } : round);
   if (last && last.to === to) {
     const its = pending.length ? pending : last.pending || [];
     return {
       ...memory,
       checkedUpTo: to,
       pending: pending.length ? pending : memory.pending || [],
-      rounds: [...rounds.slice(0, -1), { ...last, pr: pr || last.pr, pending: its }],
+      rounds: [...rounds.slice(0, -1), withCompared({ ...last, pr: pr || last.pr, pending: its }, compared)],
     };
   }
   return {
     ...memory,
     checkedUpTo: to,
     pending,
-    rounds: [...rounds, { date, from, to, pr, pending }].slice(-60),
+    rounds: [...rounds, withCompared({ date, from, to, pr, pending }, compared)].slice(-60),
   };
+}
+
+/** The paths whose merged diff the round must read, not only its stat (guide step 1). */
+export const CODE_PATH = /^(public|firebase)\/|^\.github\/workflows\//;
+
+/** The PR numbers among `merges` ({ subject, files }) that changed code: a "Merge pull request #n" whose files touch CODE_PATH. */
+export function codePRs(merges) {
+  const out = [];
+  for (const { subject, files } of merges) {
+    const n = subject.match(/^Merge pull request #(\d+)/)?.[1];
+    if (n && files.some(f => CODE_PATH.test(f)) && !out.includes(Number(n))) out.push(Number(n));
+  }
+  return out;
+}
+
+/** `--compared 2270=docs/games/drift.md` pairs, as { 2270: 'docs/games/drift.md' }; `none` when no doc describes it. */
+export function parseCompared(args) {
+  const out = {};
+  args.forEach((a, i) => {
+    if (a !== '--compared') return;
+    const m = String(args[i + 1] || '').match(/^#?(\d+)=(.+)$/);
+    if (m) out[m[1]] = m[2].trim();
+  });
+  return out;
+}
+
+/** What blocks `record`: code PRs with no compared doc, and docs named that do not exist. */
+export function comparedProblems(prs, compared, exists = () => true) {
+  const problems = prs.filter(n => !compared[n]).map(n => `#${n} changed public/, firebase/ or a workflow and has no --compared ${n}=<doc>`);
+  for (const [n, doc] of Object.entries(compared)) {
+    if (doc !== 'none' && !exists(doc)) problems.push(`--compared ${n}=${doc}: that file does not exist`);
+  }
+  return problems;
 }
 
 /** What `check` shows: a round looks at main from the memory; a PR, its branch from the base. */
@@ -230,6 +269,16 @@ export function readMemory() {
   return { ...newMemory(), ...m };
 }
 const saveMemory = m => writeFileSync(MEMORY, JSON.stringify(m, null, 2) + '\n');
+
+/** The merged PRs between two commits on main, with the files each one brought. */
+function mergesBetween(start, tip) {
+  if (!start) return [];
+  const log = git('log', '--first-parent', '--merges', '--format=%H%x09%s', `${start}..${tip}`);
+  return log ? log.split('\n').map(l => {
+    const [sha, subject] = l.split('\t');
+    return { subject, files: git('diff', '--name-only', `${sha}^1`, sha).split('\n').filter(Boolean) };
+  }) : [];
+}
 
 /** The tip of main: the remote one if it exists (what is published), otherwise the local one. */
 function mainTip() {
@@ -331,7 +380,12 @@ function check(from) {
     for (const p of old) console.log(`  · ${p}`);
   }
   appMessages();
-  if (!from) console.log(`\nWhen closing the round: node tools/agents/document.mjs record --to ${tip.slice(0, 7)} [--pending "…"] before your last commit (no second commit for the PR link, D-303)`);
+  const prs = from ? [] : codePRs(mergesBetween(start, tip));
+  if (prs.length) {
+    console.log(`\nPRs that changed public/, firebase/ or a workflow: read each code diff (git show <merge> -- public/ firebase/ .github/workflows/) and compare it with its doc:`);
+    console.log(`  ${prs.map(n => `#${n}`).join(' ')}`);
+  }
+  if (!from) console.log(`\nWhen closing the round: node tools/agents/document.mjs record --to ${tip.slice(0, 7)} [--pending "…"]${prs.length ? ' --compared <pr>=<doc> for each PR above (none when no doc describes it)' : ''} before your last commit (no second commit for the PR link, D-303)`);
   return fresh.length ? 1 : 0;
 }
 
@@ -340,7 +394,17 @@ function record(args) {
   const pending = args.flatMap((a, i) => (a === '--pending' ? [args[i + 1]] : []));
   const m = readMemory();
   const to = value('--to') ? git('rev-parse', value('--to')) : mainTip();
-  const updated = recordRound(m, { date: new Date().toISOString().slice(0, 10), from: m.checkedUpTo, to, pr: value('--pr'), pending });
+  const compared = parseCompared(args);
+  const last = m.rounds?.at(-1);
+  const from = last && last.to === to ? last.from : m.checkedUpTo;
+  const already = last && last.to === to ? last.compared || {} : {};
+  const problems = comparedProblems(codePRs(mergesBetween(from, to)), { ...already, ...compared }, f => existsSync(join(ROOT, f)));
+  if (problems.length) {
+    console.error('Not recorded: name the doc each code PR was compared with (guide step 1, pattern executor-documentation-shallow):');
+    for (const p of problems) console.error(`  ✗ ${p}`);
+    return 1;
+  }
+  const updated = recordRound(m, { date: new Date().toISOString().slice(0, 10), from: m.checkedUpTo, to, pr: value('--pr'), pending, compared });
   saveMemory(updated);
   console.log(`Recorded: checked up to ${to.slice(0, 7)}${pending.length ? `, ${pending.length} pending` : ''}. It goes in the round's PR.`);
   return 0;
@@ -370,6 +434,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     : command === 'record' ? record(rest)
     : command === 'history' ? history()
     : command === 'decisions' ? (p => (p.forEach(x => console.log(`✗ ${x}`)), p.length ? 1 : 0))(decisionProblems())
-    : (console.error('Usage: node tools/agents/document.mjs check [--from <commit>] | record --to <commit> [--pr <url>] [--pending "…"] | decisions | history'), 2);
+    : (console.error('Usage: node tools/agents/document.mjs check [--from <commit>] | record --to <commit> [--pr <url>] [--pending "…"] [--compared <pr>=<doc>]… | decisions | history'), 2);
   process.exit(code);
 }

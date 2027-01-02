@@ -14,7 +14,7 @@ const ES = {
   cat: { 1: 'Unos', 2: 'Doses', 3: 'Treses', 4: 'Cuatros', 5: 'Cincos', 6: 'Seises', escalera: 'Escalera', full: 'Full', poker: 'Póker', generala: 'Generala', doble: 'Doble generala' },
   ui: {
     // estáticos (index.html)
-    docTitle: 'Generala 📝 · Juegos de Salón', gameChip: '📝 Generala', menu: '‹ Menú',
+    gameChip: '📝 Generala', menu: '‹ Menú',
     title: 'Generala', lead: 'Arma escalera, full, póker o generala con cinco dados. Después de 11 turnos, gana quien sumó más.',
     rulesSummary: '🎲 ¿Cómo se juega?',
     modeLocal: '📱 Un celular', modeLocalHint: 'De 2 a 6, pasándose el celular en cada turno.',
@@ -97,7 +97,7 @@ const ES = {
 const EN = {
   cat: { 1: 'Ones', 2: 'Twos', 3: 'Threes', 4: 'Fours', 5: 'Fives', 6: 'Sixes', escalera: 'Straight', full: 'Full house', poker: 'Four of a kind', generala: 'Generala', doble: 'Double generala' },
   ui: {
-    docTitle: 'Generala 📝 · Parlor Games', gameChip: '📝 Generala', menu: '‹ Menu',
+    gameChip: '📝 Generala', menu: '‹ Menu',
     title: 'Generala', lead: 'Roll a straight, a full house, four of a kind or a generala with five dice. After 11 turns, the highest total wins.',
     rulesSummary: '🎲 How do you play?',
     modeLocal: '📱 One phone', modeLocalHint: '2 to 6 players, passing the phone every turn.',
@@ -174,7 +174,7 @@ const EN = {
 const PT = {
   cat: { 1: 'Uns', 2: 'Dois', 3: 'Três', 4: 'Quatros', 5: 'Cincos', 6: 'Seis', escalera: 'Sequência', full: 'Full', poker: 'Quadra', generala: 'General', doble: 'General dupla' },
   ui: {
-    docTitle: 'General 📝 · Jogos de Salão', gameChip: '📝 General', menu: '‹ Menu',
+    gameChip: '📝 General', menu: '‹ Menu',
     title: 'General', lead: 'Monte sequência, full, quadra ou general com cinco dados. Depois de 11 rodadas, ganha quem somou mais.',
     rulesSummary: '🎲 Como se joga?',
     modeLocal: '📱 Um celular', modeLocalHint: 'De 2 a 6, passando o celular a cada vez.',

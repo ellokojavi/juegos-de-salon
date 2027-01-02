@@ -33,6 +33,7 @@ jobs:
   step:
     if: vars.MERGE_QUEUE != 'off'
     runs-on: ubuntu-latest
+    environment: production   # its secrets are only for main (docs/MERGING.md)
     timeout-minutes: 10
     steps:
       - id: token
@@ -41,13 +42,13 @@ jobs:
         run: |
           if [ -z "$T" ]; then echo "::notice::No MERGE_QUEUE_TOKEN secret: the merge queue does nothing (docs/MERGING.md)"; echo "ok=false" >> "$GITHUB_OUTPUT"; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
       - if: steps.token.outputs.ok == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: main
           fetch-depth: 0
           token: ${{ secrets.MERGE_QUEUE_TOKEN }}
       - if: steps.token.outputs.ok == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
       - if: steps.token.outputs.ok == 'true'

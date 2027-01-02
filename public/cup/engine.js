@@ -11,11 +11,12 @@
 
 // Small pieces other games use too, in modules of their own so a page that needs only them does not
 // load La Copa (D-377): the cup code and a random one, and the active-time clock
+import { openCup, OPEN_MAX, OPEN_POINTS } from './presets.js';
 import { cryptoRand } from './code.js';
 import { ALL_GAMES, GAME_VARIANTS } from '../assets/js/games.js';
 import { cachedFlags, stateOf } from '../assets/js/flags.js';
 export { LETRAS, CODIGO, esCodigo, codigoAlAzar } from './code.js';
-export { reloj, pausaDeLectura, mmss } from './clock.js';
+export { reloj, gameClock, pausaDeLectura, mmss } from './clock.js';
 
 /**
  * El calendario de siempre de cada modalidad. El último siempre es la final, que vale doble.
@@ -25,7 +26,6 @@ export const CALENDARIOS = {
   3: ['linea', 'agentes', 'final'],
   7: ['linea', 'numero', 'agentes', 'reinas', 'letras', 'anio', 'final'],
 };
-export const MODALIDADES = Object.keys(CALENDARIOS).map(Number);
 
 /**
  * Los juegos que el admin puede poner en los días antes de la final (D-163). Agentes took Conexiones'
@@ -208,6 +208,9 @@ export const MIN_JUGADORES = 2;
 export let MAX_JUGADORES = 10;
 export const BIG_CUP_MAX = 20;
 export function setPlayerCap(n) { MAX_JUGADORES = n; }
+/** How many players this cup takes, and its day's points by place: an open cup's are its own (presets.js). */
+export const capOf = meta => (openCup(meta) ? OPEN_MAX : MAX_JUGADORES);
+export const pointsOf = meta => (openCup(meta) ? OPEN_POINTS : PUNTOS);
 export const NOMBRE_MAX = 20;
 /** El nombre de una copa (D-119): antes se recortaba al largo de un nombre de jugador (20). */
 export const COPA_MAX = 40;
@@ -693,9 +696,43 @@ export function activos(L) {
  * shares the place. In a game whose time is the same course for everyone, the milliseconds only
  * measure the phone's frames.
  */
+/**
+ * What La Copa's rules accept in a day's result (torneos/$code/results in firebase/database.rules.json):
+ * `s` and `d` from 0 to 1000, `ms` not negative, `t` up to 300 characters and `r` up to 30. A result
+ * outside them is refused like a lost seat would be, so the phone asked for the PIN again and again
+ * (Croc!'s win, 2026-12-14): `outsideRules` names what breaks them, `withinRules` brings it inside.
+ */
+export const RESULT_MAX = 1000;
+const enRango = x => Number.isFinite(x) && x >= 0 && x <= RESULT_MAX;
+export function outsideRules(r) {
+  const malo = [];
+  if (!enRango(r?.s)) malo.push('s');
+  if (!Number.isFinite(r?.ms) || r.ms < 0) malo.push('ms');
+  if (r?.d !== undefined && !enRango(r.d)) malo.push('d');
+  if (r?.t !== undefined && (typeof r.t !== 'string' || r.t.length > 300)) malo.push('t');
+  if (r?.r !== undefined && (typeof r.r !== 'string' || r.r.length > 30)) malo.push('r');
+  return malo;
+}
+const acotar = x => Math.min(RESULT_MAX, Math.max(0, Number(x) || 0));
+/**
+ * A result in the game's own terms, for the owner's panel: its summary (`resumen`, or `r` once saved:
+ * Shinobi's "59", Sudoku's "80/100"), and "s/100" only for a result that brings none. A game whose
+ * points are not out of 100 is never shown as "59/100".
+ */
+export function ownScore(r) {
+  const own = String(r?.resumen ?? r?.r ?? '').trim();
+  return own || `${Number(r?.s) || 0}/100`;
+}
+export function withinRules(r) {
+  const out = { ...r, s: acotar(r.s), ms: Math.max(0, Number(r.ms) || 0), t: String(r.t ?? '').slice(0, 300) };
+  if (r.d !== undefined) out.d = acotar(r.d);
+  if (r.r !== undefined) out.r = String(r.r).slice(0, 30);
+  return out;
+}
+
 const conD = f => Number.isFinite(f.d);
 const mismoDesempate = (a, b) => (conD(a) && conD(b) ? a.d === b.d : a.ms === b.ms);
-export function posicionesDelDia(resultados = {}, pids) {
+export function posicionesDelDia(resultados = {}, pids, puntos = PUNTOS) {
   const rondas = porRondas(resultados, pids);
   if (rondas) return rondas;
   const filas = pids.filter(pid => resultados[pid]).map(pid => {
@@ -707,7 +744,7 @@ export function posicionesDelDia(resultados = {}, pids) {
   filas.forEach((f, i) => {
     const prev = filas[i - 1];
     const pos = prev && prev.s === f.s && mismoDesempate(prev, f) ? out[prev.pid].pos : i + 1;
-    out[f.pid] = { pos, pts: PUNTOS[pos - 1] ?? 1 };
+    out[f.pid] = { pos, pts: puntos[pos - 1] ?? 1 };
   });
   return out;
 }
@@ -758,7 +795,7 @@ export function tabla(L, yo, now, { conFuera = true } = {}) {
   const pids = jug.map(j => j.pid);
   const dias = [];
   for (let d = 1; d <= L.meta.days; d++) if (seAbrio(L.meta, d, now)) dias.push(d);
-  const pos = Object.fromEntries(dias.map(d => [d, posicionesDelDia(L.results?.[d], pids)]));
+  const pos = Object.fromEntries(dias.map(d => [d, posicionesDelDia(L.results?.[d], pids, pointsOf(L.meta))]));
   const vis = Object.fromEntries(dias.map(d => [d, visibleDia(L, d, yo, now)]));
 
   const armar = hasta => {
@@ -839,7 +876,7 @@ export function podioDecidido(L, yo, now) {
   if (filas.length < MIN_JUGADORES) return null;
   const pendientes = {};   // per open day, who may still play it
   for (let d = 1; d <= meta.days; d++) if (seAbrio(meta, d, now) && abierto(meta, d, now)) pendientes[d] = faltan(L, d, now).map(j => j.pid);
-  const peor = PUNTOS.length;
+  const puntos = pointsOf(meta), peor = puntos.length;
   const limites = Object.fromEntries(filas.map(f => {
     const fijo = f.fuera ? 0 : 1;
     let minT = f.total, maxT = f.total, minG = f.ganados, maxG = f.ganados, minP = f.finalPos, maxP = f.finalPos;
@@ -859,15 +896,15 @@ export function podioDecidido(L, yo, now) {
         if (x.oculto || porJugar(d)) {
           // Anything from nothing (at least the last place if they played) to the day's win
           const mult = final ? 2 : 1;
-          if (x.jugo) minT += PUNTOS[peor - 1] * mult;
-          maxT += PUNTOS[0] * mult; maxG += 1;
-          if (vale && !final) dobla = Math.max(dobla, PUNTOS[0]);
+          if (x.jugo) minT += puntos[peor - 1] * mult;
+          maxT += puntos[0] * mult; maxG += 1;
+          if (vale && !final) dobla = Math.max(dobla, puntos[0]);
           if (d === meta.days) { minP = 99; maxP = 1; }
         } else if (x.jugo) {
           // Played: whoever has not played the day yet may still pass them
           const pos = Math.min(peor, x.pos + otros);
           const mult = movible && d === w.dia ? 1 : x.x;
-          minT += PUNTOS[pos - 1] * mult - x.pts;
+          minT += puntos[pos - 1] * mult - x.pts;
           if (x.pos === 1 && otros) minG -= 1;
           if (d === meta.days && otros) minP = pos;
           if (vale && x.x === 1) dobla = Math.max(dobla, x.pts);
@@ -889,6 +926,23 @@ export function podioDecidido(L, yo, now) {
     return null;
   }
   return podio;
+}
+
+/**
+ * Which days the position chart's axis names (D1, D2…): every day while the labels fit, else every
+ * other one (or every third…), always the first and the last, and never a label touching the last.
+ * `paso` is the px between two days, `ancho` the px the widest label needs.
+ */
+export function axisDays(days, paso, ancho) {
+  if (days <= 1) return [1];
+  const s = Math.max(1, Math.ceil(ancho / Math.max(paso, 0.001)));
+  const dias = [];
+  for (let k = 1; k <= days; k += s) dias.push(k);
+  if (dias.at(-1) !== days) {
+    if (dias.length > 1 && (days - dias.at(-1)) * paso < ancho) dias.pop();
+    dias.push(days);
+  }
+  return dias;
 }
 
 /**
@@ -982,7 +1036,7 @@ export function medallas(L) {
     const maxS = Math.max(...subidas.map(s => s.n));
     if (maxS > 0) out.remontada = { filas: subidas.filter(s => s.n === maxS).map(s => s.f), n: maxS };
     const ultimo = Math.max(...filas.map(f => f.lugar));
-    if (ultimo > 1) out.farolito = filas.filter(f => f.lugar === ultimo);
+    if (ultimo > 1 && !openCup(L.meta)) out.farolito = filas.filter(f => f.lugar === ultimo);
   }
   return out;
 }

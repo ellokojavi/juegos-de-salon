@@ -88,6 +88,8 @@ const SEED_PANEL = view => `(async()=>{const DAY=86400000,now=Date.now(),today=M
       const days={...byDay};
       days[today]={...(days[today]||{}),rooms:{...((days[today]||{}).rooms||{}),ABCD:{game:'dudo',at:now-4*60000,players:{A:'Javi',B:'Cata'},co:{A:'CL',B:'CL'},l:{A:'es',B:'pt'},end:{winner:'A',name:'Javi',at:now}},EFGH:{game:'juego-nuevo',at:now-2*3600000,players:{A:'Fausto'},co:{A:'UY'}},CPSV:{game:'batalla-naval',at:now-24*60000,players:{A:'Tomiguel',B:'SVS'},co:{A:'CL',B:'CL'}}},local:{dudo:{local:{4:6},cpu:{1:3}},'juego-nuevo':{equipos:{6:5}},ahorcado:{local:{3:4}}},origin:{America__Santiago:12,Europe__Madrid:2},lang:{'es-CL':12,'pt-BR':2},applang:{es:11,pt:2,fr:1},hour:{14:4,21:9}};
       days[today-1]={...(days[today-1]||{}),local:{'linea-de-tiempo':{solo:{1:7}}},origin:{America__Santiago:5},lang:{'es-CL':5},applang:{es:5},hour:{20:5}};
+      // 👋 The first-visit welcome's counters (D-645): enough new players for its account and its suggestions to show
+      days[today-2]={...(days[today-2]||{}),splash:{...((days[today-2]||{}).splash||{}),welcome:{shown:36,reach:34,play:14,close:20,start:12,finish:7,t0:9,t1:15,t2:10}},welcome:{browse:22,skip:12,leave:8,card:9,dice:5,look1:4,look2:12,look3:6,back:6,next:4,rows:{dexterity:5,logic:3,popular:2},games:{stick:4,tango:3,aletazo:2}}};
       
       const {nuevaMeta}=await import('/cup/engine.js');
       const Z='America/Santiago', dateOf=k=>new Date(now-k*DAY).toLocaleDateString('en-CA',{timeZone:Z});
@@ -176,12 +178,34 @@ const TYF_RESULT = [
 ];
 
 export const PATHS = {
+  // Once pasos (lab): its cover with a shootout that plays itself, a kick, a save, the pass and both results; time stands still for the picture
+  'twelve-yards': { intro: [], kick: [`(async () => { while (!window.__twelveYards) await new Promise(r => setTimeout(r, 50)); await window.__twelveYards.ready; window.__twelveYards.start('cpu', ['', ''], 11); window.__twelveYards.run(1); window.__twelveYards.pause(true); return 1; })()`, `1`], save: [`(async () => { while (!window.__twelveYards) await new Promise(r => setTimeout(r, 50)); await window.__twelveYards.ready; window.__twelveYards.start('cpu', ['', ''], 11); return 1; })()`, `window.__twelveYards.shoot({ x: 0, z: 4, v: 25, c: 0 }); window.__twelveYards.run(4, k => k.verdict); window.__twelveYards.next(); window.__twelveYards.run(1); window.__twelveYards.pause(true); 1`], setup: [`document.querySelector('.mode[data-mode=local]').click(); 1`, `1`], result: [`(async () => { while (!window.__twelveYards) await new Promise(r => setTimeout(r, 50)); await window.__twelveYards.ready; window.__twelveYards.result(['great', 'save', 'goal', 'goal', 'post', 'save', 'goal', 'goal', 'great', 'wide']); return 1; })()`, `1`], 'result-local': [`(async () => { while (!window.__twelveYards) await new Promise(r => setTimeout(r, 50)); await window.__twelveYards.ready; window.__twelveYards.result(['goal', 'save', 'goal', 'save', 'great', 'goal', 'goal'], 'local'); return 1; })()`, `1`] },
+  // Matiz (out of the lab, launched by flags/hue): its cover over a palette that keeps marbling, the bowl, a daily colour's sheet and both results
+  'hue': { intro: [], play: [`window.__hue.startDaily(); 1`, `1`], sheet: [`window.__hue.sheet(); 1`, `1`], 'result-daily': [`window.__hue.result('daily'); 1`, `1`], 'result-practice': [`window.__hue.result('practice'); 1`, `1`] },
+  // Faroles (lab): its cover under a chandelier that solves itself, a new way's card, the mixed one, the great one, the duel and both results
+  'lanterns': { intro: [], card: [`window.__lanterns.startNight(77); window.__lanterns.openStage(3); 1`, `1`], mixed: [`window.__lanterns.startNight(77); window.__lanterns.openStage(5); 1`, `document.getElementById('btn-card')?.click(); 1`, `1`], great: [`window.__lanterns.startNight(77); window.__lanterns.openStage(7); 1`, `1`, `1`], duel: [`window.__lanterns.startDuel('local'); 1`, `1`], result: [`window.__lanterns.result(); 1`, `1`], 'result-duel': [`window.__lanterns.startDuel('local'); window.__lanterns.finishDuel(0); 1`, `1`] },
+  // Culebrita (lab): its cover over the garden that plays itself, a garden half grown, and the result
+  'snake': {
+    intro: [],
+    play: [`document.getElementById('btn-start').click(); 1`, `window.__snake.start('look'); window.__snake.auto(420); 1`, `window.__snake.pause(); 1`],
+    result: [`document.getElementById('btn-start').click(); 1`, `window.__snake.start('look'); window.__snake.auto(420); 1`, `window.__snake.finish('ended'); 1`, `1`],
+  },
+  // Doblete (out of the lab, launched by flags/double-up; inspired by 2048): its cover, a game in play, and the result after giving up
+  'double-up': {
+    intro: [],
+    play: [`document.getElementById('btn-start').click(); 1`, `1`],
+    result: [`document.getElementById('btn-start').click(); 1`, `1`, `window.__doubleUp.finish('ended'); 1`, `1`],
+  },
+  // Fotón (lab): the cover over its demo, then Jugar opens stage 1's board
+  'photon': { intro: [], game: [`document.getElementById('btn-play').click(); 1`, `1`] },
   'cosmic-marble': { intro: [] },
-  // Derrape (lab, docs/rally/): its cover (landing-fold.mjs, D-579), the stage after the 3, 2, 1, and the result
+  // Derrape (out of the lab, launched by flags/drift, docs/rally/): its cover (landing-fold.mjs, D-579), the stage after the 3, 2, 1, and the result
   'drift': {
     intro: [],
     stage: [`document.getElementById('btn-play').click()`, `1`, `1`, `1`, `1`, `1`],
     result: [`document.getElementById('btn-play').click()`, `1`, `1`, `1`, `1`, `1`, `window.__drift.drive()`, `1`, `1`],
+    // the 🔧 tester panel over the stage: the turbo bar's length and thickness first (2026-12-08)
+    tune: [`document.getElementById('btn-play').click()`, `1`, `1`, `1`, `1`, `1`, `document.getElementById('btn-tune').click()`, `1`],
   },
   // Gemelos (lab): today's board, one with a 💡 hint showing, and the result once solved
   twins: {
@@ -198,7 +222,7 @@ export const PATHS = {
     result: [`document.getElementById('btn-play').click()`, `document.getElementById('btn-give-up').click(); document.getElementById('btn-give-up').click()`, `document.getElementById('btn-next').click()`, `document.getElementById('btn-give-up').click(); document.getElementById('btn-give-up').click()`, `document.getElementById('btn-next').click()`, `document.getElementById('btn-give-up').click(); document.getElementById('btn-give-up').click()`, `document.getElementById('btn-next').click()`],
   },
   // Tembleque: its cover, measured by landing-fold.mjs (D-579); out of the lab, launched by flags/wobbles (D-601)
-  wobbles: { intro: [] },
+  wobbles: { intro: [], how: [`document.getElementById('btn-level').click()`, `(document.getElementById('btn-instrucciones') || document.querySelector('#screen-intro details.panel summary'))?.click()`] },
   // Each level's result (C-19): a round started and ended at once
   'wobbles/easy': { result: [`document.getElementById('cBtn').click()`, `1`, `window.__balanza.finish()`, `1`] },
   'wobbles/hard': { play: [`document.getElementById('cBtn').click()`, `1`, `1`, `1`], result: [`document.getElementById('cBtn').click()`, `1`, `window.__balanza.finish()`, `1`] },
@@ -307,14 +331,16 @@ export const PATHS = {
     board: [`location.href='/cup/?test&demo=player'`, `1`, `1`, `document.querySelector('button[data-dia]')?.scrollIntoView({ block: 'center' })`],
     // The unused wildcard on the final's day (D-444): day 6 in "Tus días" with ×2 auto, and its result screen saying why
     // Day 6 not played, wildcard unused: the notice on the day card and on its cover (D-444)
-    // The big-cup board (lab flag `cup-big`): 10 rows with the moves, then the graph's first 10 lanes
+    // The big-cup board: 10 rows with the moves, then the graph's first 10 lanes
     crowd: [`location.href='/cup/?test&demo=crowd'`, `1`, `1`, `document.querySelector('.tabla.con-cambio')?.scrollIntoView({ block: 'start' })`],
     'crowd-14': [`location.href='/cup/?test&demo=crowd-14'`, `1`, `1`, `document.querySelector('.tabla.con-cambio')?.scrollIntoView({ block: 'start' })`],
     'crowd-graph': [`location.href='/cup/?test&demo=crowd'`, `1`, `1`, `document.querySelector('.grafico')?.scrollIntoView({ block: 'start' })`],
+    // A 14-day cup: the positions chart names every other day (D1 D3 … D14)
+    'long-graph': [`location.href='/cup/?test&demo=long'`, `1`, `1`, `document.querySelector('.grafico')?.scrollIntoView({ block: 'start' })`],
     'wild-today': [`location.href='/cup/?test&demo=last-day'`, `1`, `1`, `document.getElementById('comodin-hoy')?.scrollIntoView({ block: 'center' })`],
     'wild-today-cover': [`location.href='/cup/?test&demo=last-day'`, `1`, `1`, `document.querySelector('button[data-dia]').click()`, `1`, `document.getElementById('btn-empezar')?.scrollIntoView({ block: 'end' })`],
     'wild-today-three': [`location.href='/cup/?test&demo=last-day-three'`, `1`, `1`, `document.getElementById('comodin-hoy')?.scrollIntoView({ block: 'center' })`],
-    // The podium announced on the last day (lab flag `cup-podium-early`): the board of the `decided` demo
+    // The podium announced on the last day: the board of the `decided` demo
     'podium-early': [`location.href='/cup/?test&lab&demo=decided'`, `1`, `1`, `document.getElementById('podio-anticipado')?.scrollIntoView({ block: 'start' })`],
     'wild-auto': [`location.href='/cup/?test&demo=final'`, `1`, `1`, `document.querySelector('.mis-dias')?.scrollIntoView({ block: 'end' })`],
     'wild-auto-result': [`location.href='/cup/?test&demo=final'`, `1`, `1`, `[...document.querySelectorAll('.md-fila')][5].click()`, `1`],
@@ -685,6 +711,8 @@ export const PATHS = {
   panel: {
     ...Object.fromEntries([['data', '/users'], ['now', '/now'], ['summary', '/summary'], ['timeline', '/timeline'], ['tournament', '/cup'], ['games', '/group'], ['group', '/group'], ['individual', '/individual'], ['daily', '/daily'], ['users', '/users'], ['audience', '/users'],
       ['cup-card', '/cup/OFICI'], ['game-card', '/game/liars-dice'], ['room-card', '/room/CPSV'], ['traffic', '/traffic'], ['screens', '/screens'], ['health', '/health'], ['wbr', '/wbr'], ['game-report', '/game-report'], ['campaigns', '/campaigns'], ['feedback', '/feedback'], ['profile', '/profile']].map(([shot, view]) => [shot, [SEED_PANEL(view)]])),
+    // 🕑 Timeline's key events, scrolled to the first day with its totals beside the date
+    'timeline-days': [SEED_PANEL('/timeline'), `document.querySelector('.historia .dia-grupo')?.scrollIntoView({block:'start'}); 1`],
     // 📣 Campaigns' other two tabs (D-477)
     ...Object.fromEntries([['campaigns-features', 1], ['campaigns-skins', 2]].map(([shot, i]) => [shot, [SEED_PANEL('/campaigns'), `document.querySelectorAll('.campanas-tabs button')[${i}].click()`]])),
     // A splash card's Quick look, opened
@@ -838,7 +866,8 @@ PATHS.copa['support-thanks'] = [`location.href='/?support=thanks&test'`, `1`, `1
  * Each promotional splash campaign over the home page (D-351), as `?splash=<id>` shows it: with
  * this the language tests go through every campaign, and `look.mjs splash <id>` opens one (D-355).
  */
-PATHS.splash = Object.fromEntries(Object.keys(CAMPAIGNS).map(id => [id, [`location.href='/?splash=${id}'`, `1`, `1`, `1`]]));
+// A launch (a full-screen sequence) is looked at on its last screen: the panel's still preview
+PATHS.splash = Object.fromEntries(Object.keys(CAMPAIGNS).map(id => [id, [`location.href='/?splash=${id}${CAMPAIGNS[id].look === 'launch' ? '&paused' : ''}'`, `1`, `1`, `1`]]));
 
 /** The home page share sheet (D-410): the Short in its tab, and the two ways to share under it. */
 PATHS.copa['share-sheet'] = [`location.href='/?test'`, `1`, `1`, `document.getElementById('btn-compartir-portada')?.click()`, `1`];
@@ -866,6 +895,10 @@ for (const g of ['ahorcado', 'batalla-naval', 'toque-y-fama']) {
  * Remove an entry once its screen renders the same in two runs on GitHub's runner.
  */
 export const VISUAL_SKIP = {
+  hue: 'its cover is a palette of the game\'s own paint that marbles at random in real time, and the page reads the live flags/hue value (launch by flag, like Doblete); tools/e2e/hue/game.mjs and landing-fold check the cover instead',
+  'double-up': 'its cover is a small board playing itself in real time, and the page reads the live flags/double-up value (launch by flag, like Fotón); tools/e2e/double-up/game.mjs and landing-fold check the cover instead',
+  photon: 'its cover is a demo board solving itself in real time (the hand drags the mirrors, the light runs), and the page reads the live flags/photon value (launch by flag, like Derrape); tools/e2e/photon/game.mjs and landing-fold check the cover instead',
+  drift: 'its cover turns the 🛞 and shows the car in 3D in real time, and the page reads the live flags/drift value (launch by flag, like Sudoku); tools/e2e/drift/game.mjs and landing-fold check the cover instead',
   'in-a-flash': 'its cover never stands still: the ⚡ jolts and the three ways to play each move a finger through their gesture in a loop, so GitHub drew it 2.42 % apart from a local reference; tools/e2e/in-a-flash/page.mjs checks the cover instead',
   babel: 'its cover depends on the live flags/stack value from Firebase, so the end-to-end job and the Visual references workflow draw it differently (7.63 %)',
   flap: 'its cover is the live demo flying over a city drawn with Math.random (scene.js skyline) and the autopilot in real time, so no two loads draw the same pixels; tools/e2e/flap/game.mjs checks the cover instead',

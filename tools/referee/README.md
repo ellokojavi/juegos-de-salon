@@ -1,5 +1,9 @@
 # The referee: an open model on the Mac mini, serving the games
 
+> **Off since 2026-12-20** (the owner: no job on macOS). It served nobody: no game called it and the tunnel was never up.
+> The code stays here; its `jobs.json` service is gone. When a game needs a runtime judge (piece 6.3), it goes to
+> Cloudflare Workers AI's free quota first ([06-model-placement.md](../../docs/learning/06-model-placement.md)), not to the Mac.
+
 Part of the [learning programme](../../docs/LEARNING.md), piece 6 (D-532): the Mac mini as the
 owner's own model server, with no variable cost. This folder is the gateway, its templates and
 its test; this page is the runbook. The design and the service levels are in

@@ -14,8 +14,14 @@ job's log, find the cause, fix it on the branch and push, without asking the own
    (🟢/🟡/🔴), the files that set it, the stage (D-304) and what that lane requires before merging: which
    agents run (the usability and documentation agents together, `.claude/agents/usability.md` and
    `documentation.md`, D-132, D-172, fixing on the same branch, D-213, D-303) and whether it may auto-merge.
-   A PR that changes a game also gets the **player agent** (`.claude/agents/player.md`): it plays the
-   touched games on the preview like a first-time player and comments the friction it met; it never pushes.
+   A change to a game also gets the **player agent** (`.claude/agents/player.md`): it plays the
+   touched games like a first-time player and reports the friction it met; it never pushes. **The order is push, then review** (D-660):
+   `node tools/agents/ready.mjs` runs every check at once and names what makes the PR test the whole site;
+   when it passes, push and open the PR, and start the agents then, all together, on a local server of the
+   session's worktree, while GitHub tests. `node tools/agents/ready.mjs clock` in the background gives them
+   10 minutes; at the bell the session asks for what they have. Their fixes go in one second push once
+   `end-to-end` has finished (it tests only what they changed, D-392), and auto-merge is turned on only with
+   their reports in, so no PR merges before its review (#2032 did). The reports go in the PR description.
 2. **Is anyone playing?** `node tools/firebase/in-progress.mjs` (exits with 3 if there are live rooms
    or Cups in progress; needs the owner's key).
 3. **No merge without ✅ on GitHub in `tests` and in `end-to-end`** (D-143,
@@ -49,7 +55,8 @@ job's log, find the cause, fix it on the branch and push, without asking the own
 5. **Waiting for the merge** (D-400): right after turning on auto-merge, the session runs
    `node tools/agents/wait-pr.mjs <n>` in the background. It asks GitHub every minute and exits when
    the PR merges or closes, a required check goes red, or a conflict lasts three reads in a row (D-486): the only things that need
-   someone. It costs no tokens while it waits and works wherever `gh` does. The app's PR monitor
+   someone. A PR on which GitHub started no check at all in 10 minutes is woken once by updating its
+   branch (#2211's workflows never fired); still none, it exits with `no checks`. It costs no tokens while it waits and works wherever `gh` does. The app's PR monitor
    (`set_monitor` with `auto_fix` and `address_comments`, D-218) may also be turned on where available,
    for review comments, but a session no longer depends on it to learn of the merge. What happens
    after the merge no longer waits for anyone: `publish.yml` runs the tests and the end-to-end run on
@@ -64,6 +71,27 @@ job's log, find the cause, fix it on the branch and push, without asking the own
    this PR now" (D-323), but no longer holds the check two minutes for the monitor (D-400), and
    `publish.yml` comments on the merged PR with the version that went live, as a record.
 
+6. **Seeing it live** (the owner, 2026-12-03): after `merged`, the session runs
+   `node tools/agents/live-look.mjs <path> --pr <n> [--text "<words that show it>" | --until "<js>"] [--do "<js>"] [--shot <name>] [--width 844 --height 390] [--within <seconds>]` (`--within` for a page that plays a sequence before the change shows, as a launch splash: --until waits 20 s by default).
+   It waits until the site's release holds the PR, opens the page in the e2e browser with its lab key (`e2e-live`,
+   D-629), checks the expression, runs `--do` (drive to where the change shows) and saves a screenshot in
+   `/tmp/live-look/`. Only after looking at that screenshot does the session tell the owner it is live, saying what
+   it saw (`--width 844 --height 390` for a sideways layout); a `curl` of a file is not enough. Where the change cannot be framed (a detail too small in the scene),
+   it says what it saw and what it could not.
+   **Two checks, each doing its own job** (the owner, 2026-12-04: «¿no es más fácil chequear la versión activa?»):
+   `--pr` compares the live release with the PR's merge, and that alone proves the code reached the site; so
+   `--until` never re-fetches a file to look for the new code. The page is still opened, since a release can hold
+   the code and the page still fail (a stale service worker, a broken import): it must load with no console errors,
+   which fail the look. A real visual check (`--until`/`--do` driven to the change, the screenshot looked at) only for
+   what the player sees and the release cannot prove; a lab-only setting or a logic fix needs only the default `--until`.
+
+## Production secrets
+
+The Firebase admin key, the mail account, the push key and the queue's token belong to the `production`
+environment. A job that reads one says `environment: production`, and a workflow that runs a PR's code never
+does: it leaves its result as an artifact, and a `workflow_run` workflow, which runs main's code, uses it
+(`visual-refs.yml` and `visual-refs-commit.yml`). `tools/agents/production-secrets.test.mjs` checks both.
+
 ## The merge queue (D-586, trial from 2026-11-19)
 
 `main` requires branches up to date, so auto-merge only merges a PR whose checks ran on today's main.
@@ -75,14 +103,17 @@ since it tests a main the PR can no longer merge into, and a cancelled run is no
 and waits until its checks finish; then auto-merge merges it, or it went red and its session fixes it.
 A real conflict gets one comment and the PR is skipped until its session pushes a fix. A 🔴 PR waits
 for the owner's tick first; when the tick finds it behind, `approve.mjs` turns on auto-merge and the
-queue takes it (its next step also starts the Publish run such a merge does not wake). Sessions change
+queue takes it (its next step also starts the Publish run such a merge does not wake). The tick merges
+the commit it was given for: a push while it waits needs its own, unless it carries (D-575, D-596). Sessions change
 nothing: auto-merge on, `wait-pr.mjs` as before.
 
 - **Order** (D-619): a PR that changes the queue itself goes first, then one that changes nothing under
   `public/` (its end-to-end takes minutes), then the rest; within each, the oldest auto-merge first.
 - **The doctor** (D-619): every 5 minutes the heartbeat runs `node tools/agents/merge-queue.mjs doctor --heal --alarm`
   (a deleted label is made again, a missed step started, and the issue "Merge queue needs a look" lists the
-  rest); every hour the cloud task `queue-doctor` fixes what it lists on its own (`tools/jobs/prompts/queue-doctor.md`).
+  rest: two failed steps in a row, the in-flight PR's check running over 45 minutes, a PR with auto-merge on
+  that is not red and where nothing moved for over 4 hours, counted from its last check starting or ending, so a
+  PR whose fix was just pushed is not called stuck); every hour the cloud task `queue-doctor` fixes what it lists on its own (`tools/jobs/prompts/queue-doctor.md`).
 - Needs the `MERGE_QUEUE_TOKEN` secret (a push with the workflow token re-runs no checks); without it the queue does nothing.
 - **Planned replacement**: GitHub's own merge queue (batches, tests ahead), after moving the repo to an organization: [ORG-MIGRATION.md](ORG-MIGRATION.md), not started.
 - **Off switch**: `gh variable set MERGE_QUEUE --body off`, and strict off:
@@ -103,7 +134,7 @@ On 2026-11-25 a scheduled evaluation decides: remove, keep, or build on it judge
   the change is actually seen: a splash campaign still off is `/panel/#/campaigns/splash/<id>`, on is
   `/?splash=<id>`; a lab game `/labs/<game>/`; a flag `/labs/`; a panel change `/panel/#/<section>`.
   Without the line it is worked out from the files (`destination` in release.mjs). Report to the
-  owner only once it is live, with that same link: a merged PR is not live yet.
+  owner only once it is live, with that same link: a merged PR is not live yet, and "live" means step 6 (`live-look.mjs`) saw it.
 - The entry goes without a number in `changelog/<branch>.md` (D-300), with its level by D-530: `patch` for fixes and internal work, `minor` for something new a player sees, `major` only when the owner asks. Today's version is the first
   entry of `CHANGELOG.md` bumped once for each `changelog/` entry not yet collected,
   in the order they reached `main`; the processes agent collects them into `CHANGELOG.md`, with their

@@ -83,7 +83,7 @@ export function keyEvents({ days = {}, torneos = {}, feedback = {} } = {}, range
       if (e.tipo === 'termino') {
         const startedAt = L.started[e.dia]?.[e.pid];
         push({ at: e.at, kind: 'cup-game', game: e.juego, who: [quien(e.pid)], cup: { ...cup, day: e.dia, days: L.meta.days },
-          s: e.s, ms: e.ms, startedAt: typeof startedAt === 'number' ? startedAt : null, to: ['torneo', [L.code]] });
+          s: e.s, own: e.own, ms: e.ms, startedAt: typeof startedAt === 'number' ? startedAt : null, to: ['torneo', [L.code]] });
       } else if (e.tipo === 'creada') push({ at: e.at, kind: 'cup-new', who: [quien(e.pid)], cup: { ...cup, days: L.meta.days }, to: ['torneo', [L.code]] });
       else if (e.tipo === 'inscripcion') push({ at: e.at, kind: 'cup-join', who: [quien(e.pid)], cup, to: ['torneo', [L.code]] });
       // Ended on its date, with a winner: one the admin cut short, or with no points, is not a moment of truth
@@ -179,4 +179,25 @@ export function countKinds(events) {
   const c = Object.fromEntries(KINDS.map(k => [k, 0]));
   for (const e of events) c[e.kind] = (c[e.kind] || 0) + 1;
   return c;
+}
+
+/** The kinds that are a game reaching its end. */
+export const GAME_KINDS = ['cup-game', 'room', 'offline', 'daily'];
+
+/**
+ * Each day's headline numbers, for the line beside its date: `Map(day → { games, campaigns, players })`.
+ * `players` counts distinct named people (name and country) across the day's events, robots left out;
+ * nameless rows cannot be told apart, so they are not counted.
+ */
+export function dayTotals(events) {
+  const out = new Map(), names = new Map();
+  for (const e of events) {
+    if (!out.has(e.day)) { out.set(e.day, { games: 0, campaigns: 0, players: 0 }); names.set(e.day, new Set()); }
+    const t = out.get(e.day);
+    if (GAME_KINDS.includes(e.kind)) t.games++;
+    else if (e.kind === 'campaign') t.campaigns++;
+    for (const w of e.who || []) if (w.name && !w.bot) names.get(e.day).add(`${w.name.trim().toLowerCase()}|${w.co || ''}`);
+  }
+  for (const [day, t] of out) t.players = names.get(day).size;
+  return out;
 }

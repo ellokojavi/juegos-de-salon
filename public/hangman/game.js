@@ -5,7 +5,9 @@
  * Con mazo la palabra sale de la semilla y cada aparato la resuelve solo; con cadena vive en el
  * celular de quien la escribió, que responde letra por letra y la revela al final (C-10).
  */
-import { salidasFin } from '../assets/js/fin.js';
+import { pageTitle } from '../assets/js/page-titles.js';
+import { backGuard } from '../assets/js/back-guard.js';
+import { salidasFin, compactResult } from '../assets/js/fin.js';
 import { $, $$, el, vibrate, sparkles, keepAwake, confetti } from '../assets/js/ui.js';
 import { taglineLine, botonInvitar } from '../assets/js/compartir.js';
 import { roomInvite } from '../assets/js/share-templates.js';
@@ -22,6 +24,7 @@ import { finDePartida, bloqueVictorias, bloqueTabla, avisoPartida } from '../ass
 import { coverWithDialogs } from '../assets/js/cover-dialogs.js';
 import { rankingsVisibles } from '../assets/js/jugador.js';
 import { createSessionStore, createNameStore } from '../assets/js/session.js';
+import { signedName, signedRow } from '../assets/js/signed-name.js';
 import { modoHoy, introHoy, terminarHoy, ponerTarjeta, empezarHoy } from '../assets/js/uno-al-dia-ui.js';
 import { vidasGrid } from '../assets/js/share-grid.js';
 import { azarDel, puntajeAhorcado } from '../assets/js/uno-al-dia.js';
@@ -828,7 +831,7 @@ function renderResult(v) {
     const s = v.st[p];
     const info = s.solved ? fmt(s.score === 1 ? T.rankLineOne : T.rankLine, { n: s.score, letters: s.used.length }) : fmt(T.rankHanged, { letters: s.used.length });
     rank.append(el('li', { class: winners.includes(p) ? 'top' : '' },
-      el('span', { class: 'pos' }, ['🥇', '🥈', '🥉'][i] || `${i + 1}.`),
+      el('span', { class: 'pos' }, nadie ? '💀' : ['🥇', '🥈', '🥉'][i] || `${i + 1}.`),
       el('span', { class: 'name' }, M.names[p] || ''),
       el('span', { class: 'info' }, info + (s.bought ? ` · ${fmt(T.rankBought, { n: s.bought })}` : ''), el('span', { class: 'time' }, ` ⏱ ${(s.ms / 1000).toFixed(0)}s`)),
     ));
@@ -857,10 +860,12 @@ function renderResult(v) {
   }
   box.append(
     el('button', { class: 'btn btn--yellow', onClick: e => tryRematch(e.currentTarget, rematch, { T, busy: COMMON[lang].opening, reset: () => { S.switching = false; } }) }, T.rematch),
-    S.mode === 'online' ? el('button', { class: 'btn btn--ghost', onClick: e => leaveRoom(e.currentTarget) }, T.changeMode) : el('button', { class: 'btn btn--ghost', onClick: () => { clearSession(); location.href = location.pathname; } }, T.changeMode),
+    S.mode === 'online' ? el('button', { class: 'btn btn--ghost', onClick: e => leaveRoom(e.currentTarget) }, T.changeMode) : el('button', { class: 'btn btn--ghost', id: 'btn-cambiar-modo', onClick: () => { clearSession(); location.href = location.pathname; } }, T.changeMode),
     // One a Day played by several: its exit is back to One a Day, as on the card (C-19)
-    S.hoy ? salidasFin('hoy', { lang }) : salidasFin('suelto', { lang }),
+    S.hoy ? salidasFin('hoy', { lang }) : salidasFin('suelto', { lang, mode: S.mode }),
   );
+  // Playing alone, shorter, so «Crear perfil» fits above the actions with the way out in sight (lab flag solo-result-compact, C-22)
+  if (soloYo && !S.hoy) compactResult({ screen: $('#screen-result'), mode: $('#btn-cambiar-modo') });
 }
 
 async function rematch() {
@@ -928,7 +933,7 @@ function renderResumeSlot() {
     el('p', { class: 'lead', style: 'margin-bottom:4px' }, T.resumeTitle),
     el('p', { class: 'muted' }, `${deck.emoji} ${deck.name[lang]} · ${label} · ${src.emoji} ${src.label()}`),
     el('div', { class: 'btn-row' },
-      el('button', { class: 'btn btn--cyan btn--sm', onClick: async () => { try { await resume(saved); } catch (_) { clearSession(); renderResumeSlot(); } } }, T.resume),
+      el('button', { class: 'btn btn--cyan btn--sm', onClick: async () => { try { if (saved.mode !== 'online') backGuard().arm(); await resume(saved); } catch (_) { backGuard().disarm(); clearSession(); renderResumeSlot(); } } }, T.resume),
       el('button', { class: 'btn btn--ghost btn--sm', onClick: () => { clearSession(); renderResumeSlot(); } }, T.delete),
     ),
   ));
@@ -941,7 +946,7 @@ function renderSetup(mode, prefillCode = '') {
   const config = { ...DEFAULT_CONFIG, source: mode === 'solo' ? 'deck' : DEFAULT_CONFIG.source };
   const form = $('#setup-form'); form.innerHTML = '';
   const err = $('#setup-error'); clearRoomError(err);
-  let draft = mode === 'local' ? ['', ''] : [nameStore.get()];
+  let draft = mode === 'local' ? [signedName(), ''] : [signedName() || nameStore.get()];
   const invitado = !!prefillCode;
 
   // Temática
@@ -968,6 +973,7 @@ function renderSetup(mode, prefillCode = '') {
     addBtn.textContent = draft.length >= MAX_PLAYERS ? fmt(T.maxPlayers, { n: MAX_PLAYERS }) : T.addPlayer;
   };
   if (mode === 'local') { paintPlayers(); form.append(el('div', { class: 'field' }, el('label', {}, T.players), playersBox, addBtn)); }
+  else if (signedName()) form.append(el('div', { class: 'field signed-field' }, signedRow('👤')));
   else {
     const input = el('input', { class: 'name', type: 'text', maxlength: 14, placeholder: T.yourName, value: draft[0], autocomplete: 'off', onInput: e => { draft[0] = e.target.value; } });
     form.append(el('div', { class: 'field field--name' }, el('label', {}, T.yourName), input));
@@ -1027,7 +1033,7 @@ function renderSetup(mode, prefillCode = '') {
       codeInput.readOnly = true;
       actions.append(joinPanel(el('div', {},
         el('p', { class: 'lead', style: 'margin-bottom:2px' }, fmt(T.invited, { code: prefillCode })),
-        el('p', { class: 'muted', style: 'margin:0 0 8px' }, T.invitedHint),
+        el('p', { class: 'muted', style: 'margin:0 0 8px' }, signedName() ? COMMON[lang].invitedSigned : T.invitedHint),
       )));
     } else {
       actions.append(createBtn, el('div', { class: 'or' }, `— ${COMMON[lang].or} —`), joinPanel(el('p', { class: 'lead', style: 'margin-bottom:8px' }, T.joinTitle)));
@@ -1057,7 +1063,7 @@ function renderSetup(mode, prefillCode = '') {
  */
 function introDeHoy() {
   const seed = Math.floor(azarDel(HOY.semilla, GAME_ID)() * 2 ** 32);
-  const nombre = nameStore.get() || nombreDelCelular(GAME_ID) || fmt(T.playerPlaceholder, { n: 1 });
+  const nombre = signedName() || nameStore.get() || nombreDelCelular(GAME_ID) || fmt(T.playerPlaceholder, { n: 1 });
   $('#modes').replaceChildren(
     introHoy(HOY, { lang }),
     el('button', { class: 'btn btn--yellow', id: 'btn-uad-jugar', onClick: () => {
@@ -1068,7 +1074,7 @@ function introDeHoy() {
 
 function init() {
   document.documentElement.lang = lang;
-  document.title = T.docTitle;
+  document.title = pageTitle(gameById(GAME_ID), lang);
   applyStatic(T);
   $('#lang-slot').append(coverLangToggle());
   $('#sound-slot').append(soundToggle());

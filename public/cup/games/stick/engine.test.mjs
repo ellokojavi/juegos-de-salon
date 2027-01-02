@@ -297,3 +297,47 @@ console.log('✓ stick engine');
   const assert = (await import('node:assert/strict')).default;
   assert.equal(puntajeDia(100), 71); assert.equal(puntajeDia(null), 0);
 }
+
+// The secret skip (lab: shinobi-skip): past the next pillar onto the one after it, two bridges and a single +1
+{
+  const { SKIP_BONUS } = await import('./engine.js');
+  const assert = (await import('node:assert/strict')).default;
+  /** The hold for a tip at the center of pillar `k` (still pillars: the first ones never move). */
+  const holdTo = (g, k) => ((pillarAt(g, k, 0).x + pillarAt(g, k, 0).w / 2) - (current(g).x + current(g).w)) / GROW * 1000;
+  // Off (every player but the lab's): the same stick is too long
+  const off = newGame(4);
+  press(off, 0);
+  assert.equal(release(off, holdTo(off, 2)).kind, 'long', 'without the flag a skip falls');
+  // On: it lands on the one after, the ninja stands there, two bridges, +1 and no more, even on its center
+  const g = newGame(4, 0, 3, { skip: true });
+  const t = bridge(g, 0, 0).t;   // a flag first: the skip ends the streak
+  assert.equal(g.streak, 1);
+  const from = g.i, before = g.score;
+  press(g, t);
+  const r = release(g, t + holdTo(g, from + 2));
+  assert.equal(r.kind, 'skip');
+  const [e] = advance(g, walkEnd(g) + 1);
+  assert.equal(e.type, 'arrive'); assert.equal(e.kind, 'skip');
+  assert.equal(g.i, from + 2, 'on the pillar after the next');
+  assert.equal(e.gain, 2 + SKIP_BONUS); assert.equal(SKIP_BONUS, 1, 'a single bonus, never a flag\'s');
+  assert.equal(g.score, before + 3); assert.equal(g.skips, 1); assert.equal(g.streak, 0);
+  assert.equal(g.bonus, 1, 'the flags\' bonus apart from the skip\'s');
+  assert.equal(g.score, g.bridges + g.bonus + g.skips * SKIP_BONUS, 'every point accounted for');
+  assert.equal(card(g.kinds), '🎯⏭️');
+  // Past the one after too: a fall, as ever
+  press(g, 1e5);
+  assert.equal(release(g, 1e5 + holdTo(g, g.i + 2) + 2000).kind, 'long');
+  // A skip over a moving pillar: it stops under the stick and stays where it stopped
+  const m = newGame(1, 0, 3, { skip: true });
+  let tm = 0;
+  while (!next(m).move) tm = bridge(m, tm, 0).t;
+  const mid = m.i + 1;
+  press(m, tm);
+  const hold = (pillarAt(m, m.i + 2, tm).x + 2 - (current(m).x + current(m).w)) / GROW * 1000;
+  const rm = release(m, tm + hold);
+  assert.equal(rm.kind, 'skip', 'over a moving pillar too');
+  const at = pillarAt(m, mid, tm + hold + TURN_MS).x;
+  advance(m, walkEnd(m) + 1);
+  near(pillar(m, mid).x, at, 'the skipped pillar stays where it stopped');
+  console.log('✓ stick skip');
+}

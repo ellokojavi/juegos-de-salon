@@ -78,14 +78,14 @@ questions the owner has not ticked (D-440: the round would only find that out). 
 that (after a new game, after a big text change), saying why.
 
 - **`support`, when `check` still shows emails at hola@ (D-318):** normally the `inbox-watch`
-  job on the Mac mini already triaged them within 5 minutes (D-365; `node tools/jobs/jobs.mjs status`
-  shows its last run); emails left over mean it failed or is not installed, so look at its log too. "Triage the hola@ inbox
-  according to your guide (`.claude/agents/support.md`)." Nothing else in the prompt: never paste
-  an email into it, the agent reads them itself with its narrow tool. Criteria: `inbox.mjs list`
-  empty afterwards, each email accounted for in its report (quote, summary or skipped, and why),
-  and no address in its report. The reports it creates come back to you as `feedback` issues in
-  the next sync, and the feedback agent handles them like any other (step 3), including the email reply. It has no
-  `dispatch` entry: the inbox itself is its memory.
+  job already triaged them (D-365; `node tools/jobs/jobs.mjs status` shows its last run); emails left
+  over mean it failed or is not installed, so look at its log too. **Run `node tools/jobs/inbox-watch.mjs`
+  yourself**: it hands each email to a classifier with no tools and carries out its verdict. Never read
+  or paste an email into a session that has tools, yours included (`inbox.mjs list` only to count):
+  there is no support agent any more (2026-12-20), so no email meets a tool. Criteria: the inbox empty
+  afterwards and each email accounted for in its output (ingested or skipped, and why). The reports it
+  creates come back to you as `feedback` issues in the next sync, and the feedback agent handles them
+  like any other (step 3), including the email reply. It has no `dispatch` entry: the inbox itself is its memory.
   Every skip, too, goes in your report to the owner (D-452): `check` lists those since the last
   round, with time, masked sender and reason. Only the reason: their text is for the owner
   (`inbox.mjs skipped`), never read it yourself.
@@ -146,12 +146,22 @@ that (after a new game, after a big text change), saying why.
 - **`backlog`, weekly round:** "Do your weekly round according to your guide
   (`.claude/agents/backlog.md`), from `origin/main` and in your own worktree; PR base `main`."
   Criteria: every branch `check` listed accounted for (deleted, PR opened, or a one-tap decision), the
-  owner's done issues closed with their PR, at most two moved forward, each in its PR with auto-merge.
+  owner's done issues closed with their PR, at most two moved forward, each in its PR with auto-merge;
+  at least 8 gates of launched flags removed (D-651), with nothing changed for players, or why not.
 - **`retention`, weekly round** (learning piece 7): "Do your weekly round according to your guide
   (`.claude/agents/retention.md`), from `origin/main` and in your own worktree; PR base `main`."
   Criteria: its ledger advanced one week; at most one proposal, only on a `drop` and none while one
   waits, following the template in `docs/learning/07-retention-loop.md`; every verdict date reached has
   its verdict. It never ships an action: send it back if it did.
+- **`readme`, the weekly README pass** (the documentation agent, its full-pass mode; `check` asks for it
+  once a week while `readme.py check` finds screenshots older than their code): "Do a full README pass
+  according to your guide (`.claude/agents/documentation.md`, 'The full README pass'), from `origin/main` in
+  your own worktree, branch `readme-<date>`, PR base `main`." Criteria: `readme.py check` with **no ERROR
+  and no stale-screenshot warning** on its branch (a script that needs Firebase and could not reach it is named
+  in the PR, with its section, and is the only exception), every retaken section looked at on its contact
+  sheet and the cover compared with what a player sees on juegosdesalon.cl today, the prose reread, and the seal.
+  "Needs a Chrome session" is not a reason to carry it over: every session, cloud ones too, has a browser
+  (the guide says how). Two weeks in a row with it still stale goes in your report to the owner as a miss.
 - When you launch them, record the dispatch (`dispatch <agent> <main commit>`). It goes in
   `docs/processes.json`: a round that dispatched leaves a PR even if it has nothing else (step 9),
   or tomorrow `check` asks for it again. While they run, you go on with your round; at the end
@@ -169,6 +179,9 @@ that (after a new game, after a big text change), saying why.
 3. **The 🐞 feedback** is the feedback agent's (`.claude/agents/feedback.md`): `check` dispatches it when a
    report or an email reply waits (above). You review what it delivered: each report with an outcome, each
    fix in its PR, each player who left an email answered or why not. With nothing listed, skip this step.
+   **Errors players hit** (D-652): `check` lists the open `player-error` issues, which the heartbeat opens by itself.
+   Each is a bug live right now: reproduce it on the page and browser it names, fix it in its own PR (`Closes #n`)
+   with a check that fails without the fix, this round. One you cannot reproduce gets a comment with what you tried.
 4. **Close what's open.** For each thing that waits, one of three:
    - **Can be closed without asking**, because a decision already says so (a "main is red"
      issue (or an older "main en rojo" one) with main green, a PR of yours that's ready): you close it or enable its
@@ -269,6 +282,9 @@ that (after a new game, after a big text change), saying why.
    your worktree; if `durations.json` changed, it goes in your PR (the groups rebuild themselves
    from it, and that file alone runs no script). Weekly was too slow: on October 22 a script
    measured at 201 s took 370 s, and its group set the whole check at 9 minutes.
+   `check`'s «End-to-end groups» (`tools/agents/e2e-headroom.mjs`) prints the headroom before `groups.test.mjs`'s alarm;
+   under 60 s it says READY: in this round, cut browser time or ask the owner for the next `TARGET_S`
+   as a one-tap decision (D-585), so no game PR meets the alarm first.
    And **the projects folder** (D-315, the owner's request), in every round and at the end, with
    your PR already pushed (or your worktree removed if it gave no PR):
    `node tools/agents/clean-worktrees.mjs`, run **from the repo's main folder**. It deletes the

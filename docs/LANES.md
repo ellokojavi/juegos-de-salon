@@ -35,6 +35,15 @@ but the owner drops or changes it anyway, `lane-box.yml` (`lanes.mjs keep`, main
 `owner-approval` green at once.
 `owner-approval` is a required status on `main`, so a 🔴 PR cannot merge without the tick.
 
+`pull_request_target` only starts because of a repository **Actions policy** (Settings → Actions →
+Policies, created 2026-12-09, #2229). Since 2026-12-02 GitHub blocks that event on public repositories
+that have no policy of their own. The policy is an allowlist of the events our workflows use (`restrict_action_events`
+on all workflow paths), kept in `tools/agents/actions-policy.json`: a workflow on an event it lacks would
+never start, so `actions-policy.test.mjs` fails until the event is added to the file and
+`node tools/agents/actions-policy.mjs apply` writes it to GitHub (`diff` compares the two). A blocked run
+ends in `startup_failure` with no log; only its page's annotation says why, and `processes.mjs check`
+lists such runs under "Workflows that do not start".
+
 A session never turns on auto-merge for a 🔴 PR; it says in the PR that it waits for the owner (whose Yes merges it).
 Exception (D-540): when the owner asked for the work directly in that session's dialogue, the session ticks
 the box itself (it acts as the owner on GitHub) once the head is final, and says so in the PR:

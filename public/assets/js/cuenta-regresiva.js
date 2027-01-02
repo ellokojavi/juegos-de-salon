@@ -8,6 +8,17 @@
 import { el, vibrate } from './ui.js';
 import { SFX } from './sound.js';
 
+/**
+ * Stops a count under way (the owner, 2026-12-02: Derrape's 3, 2, 1 went on over its pause menu): its
+ * layer goes and its promise never settles, so what waited on it does not start. The game counts again
+ * when it comes back. Whether one was under way.
+ */
+export function cancelCountdown() {
+  const capa = document.getElementById('cuenta');
+  capa?.remove();
+  return !!capa;
+}
+
 /** Lo que tarda en irse el "¡A jugar!" después de aparecer: el tablero ya está debajo. */
 export const CUENTA_SALE_MS = 900;
 

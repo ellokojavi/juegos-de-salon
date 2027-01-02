@@ -42,7 +42,14 @@ try {
     inPaths: readFileSync(join(root, 'tools/e2e/paths.mjs'), 'utf8').includes(`  '${id}': { intro: [] },`),
     hasSpec: existsSync(join(root, `docs/games/${id}.md`)),
     e2e: readdirSync(join(root, 'tools/e2e', id)),
+    scripts: readFileSync(join(root, 'tools/e2e', id, 'game.mjs'), 'utf8'),
   }), [], 'passes the lab entry gate as born (D-579)');
+  // The cover's anatomy as born (C-22): the steps folded, so «📖 Instrucciones» opens them, and the ranking with its
+  // sign-in for «👤 Entrar»; an open panel of steps was how Gemelos, Críptico and Canica cósmica were born (2026-12-08)
+  const born = readFileSync(join(dir, 'index.html'), 'utf8'), bornJs = readFileSync(join(dir, 'game.js'), 'utf8');
+  assert.match(born, /<details class="panel">\s*<summary data-i18n="howTitle">/, 'the steps are born folded (C-22)');
+  assert.match(bornJs, /\$\('#rk-slot'\)\.append\(bloqueVictorias\(/, 'the cover is born with its ranking and sign-in (C-22)');
+  assert.match(bornJs, /if \(save\) \$\('#result-actions'\)\.before\(save\)/, 'the save offer is born above the actions (C-22)');
 
   assert.match(readFileSync(join(root, 'public/assets/js/games.js'), 'utf8'), new RegExp(`'${id}': \\{ emoji: '🏁', name: \\{ es: 'Carrera'`), 'its name in LAB_NAMES');
 
@@ -53,6 +60,8 @@ try {
   const html = readFileSync(join(dir, 'index.html'), 'utf8');
   assert.match(html, /labs-puerta\.js/);
   assert.match(html, /noindex, nofollow/);
+  // Candlelight from the first frame (D-538, D-609): Espejos was born without it and offline-first-paint.test.mjs caught it only on the full run
+  assert.match(html.slice(0, html.indexOf('</head>')), /classList\.add\('offline', 'offline-shell'\)/, 'the offline first-paint script in its head');
   assert.match(html, /<a class="back" href="\.\.\/"/);
   assert.match(readFileSync(join(root, 'public/labs/index.html'), 'utf8'), new RegExp(`id="seccion-${id}"[\\s\\S]*href="${id}/"`));
 

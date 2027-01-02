@@ -1,7 +1,7 @@
 // The panel's domains (D-348, D-349): node public/panel/dominios.test.mjs
 import assert from 'node:assert/strict';
 import {
-  rangoAnterior, variacion, percentiles, partidasDominio, finales, embudoSalas, leerDetalle, dificultad,
+  rangoAnterior, variacion, percentiles, partidasDominio, finales, embudoSalas, leerDetalle, dificultad, abandonosPorEtapa,
   versiones, versionesEn, usuarios, cohortes, senales, ordenTramos, embudoCopas, aCsv, ABANDONO_MS,
 } from './dominios.js';
 import { nuevaMeta } from '../cup/engine.js';
@@ -77,6 +77,15 @@ test("an ending's detail and the difficulty of each individual game", () => {
   assert.deepEqual(tango.puntaje, [70, 70, 90]);
   assert.ok(d.find(x => x.k === 'pintaminas · hard'), 'a variant counts apart');
   assert.ok(!d.some(x => x.game === 'dudo'), 'only individual modes');
+  // The variant recorded at start (`va`) puts a game left halfway under its variant, and wins over the ending's detail
+  const conVa = { 100: { live: {
+    a: { game: 'sudoku', mode: 'solo', va: 'hard', at: 100 * DAY, beat: 100 * DAY },
+    b: { game: 'sudoku', mode: 'solo', va: 'hard', at: 100 * DAY, beat: 100 * DAY, fin: { at: 100 * DAY, d: '80/100 · 2:00' } },
+    c: { game: 'sudoku', mode: 'solo', at: 100 * DAY, beat: 100 * DAY, fin: { at: 100 * DAY, d: 'hard · 60/100 · 3:00' } },
+  } } };
+  const dv = dificultad(conVa, { from: 100, to: 100 }, 100 * DAY + ABANDONO_MS + 1);
+  assert.deepEqual(dv.map(x => [x.k, x.empezadas, x.terminadas, x.abandonos]), [['sudoku · hard', 3, 2, 1]]);
+  assert.deepEqual(dificultad(conVa, { from: 100, to: 100 }, 0, { byVariant: false }).map(x => x.k), ['sudoku'], 'the weekly report still reads one game');
 });
 
 test('versions on the timeline: when each one first shows up, and old phones do not move a mark', () => {
@@ -87,6 +96,8 @@ test('versions on the timeline: when each one first shows up, and old phones do 
 
 test('users (D-349): active, played, new, unique by week and month', () => {
   const u = usuarios(days, { from: 100, to: 101 });
+  // People who played: only the browsers that started a game (D-649)
+  assert.deepEqual(usuarios({ 100: { activos: { aaaaaaaaaa: 2, bbbbbbbbbb: 1 } }, 101: { activos: { aaaaaaaaaa: 2, cccccccccc: 2 } } }, { from: 100, to: 101 }).juegan, { diario: 2, semana: 2, mes: 2, rango: 2 });
   assert.deepEqual(u.porDia, [{ day: 100, activos: 2, jugaron: 1, nuevos: 2 }, { day: 101, activos: 2, jugaron: 1, nuevos: 1 }]);
   assert.equal(u.rango, 3);
   assert.equal(u.diario, 2);
@@ -131,4 +142,21 @@ console.log(`panel/dominios: ${n} tests OK`);
 test('summarize can keep only some modes (the Group view leaves out the individual ones, D-348)', () => {
   const s = summarize(days, { from: 100, to: 100, modo: m => !isIndividualMode(m) });
   assert.ok(Object.values(s.byGame).every(g => !g.solo && !g['uno-al-dia']), 'no solo or One a Day game in the group summary');
+});
+
+test('where solo players leave a game played in stages (idea solo-left-at-stage)', () => {
+  const at = 100 * DAY, M = 60e3;
+  const live = {
+    a: { game: 'rutas', mode: 'solo', at, beat: at + 2 * M, st: 3 },
+    b: { game: 'rutas', mode: 'solo', at, beat: at + 4 * M, st: 3 },
+    c: { game: 'rutas', mode: 'solo', at, beat: at + M, st: 1 },
+    d: { game: 'rutas', mode: 'solo', at, beat: at },
+    e: { game: 'rutas', mode: 'solo', at, beat: at, st: 5, fin: { at, d: '90/100' } },
+    f: { game: 'tango', mode: 'solo', at, beat: at },
+    g: { game: 'dudo', mode: 'cpu', at, beat: at, st: 2 },
+  };
+  const r = abandonosPorEtapa({ 100: { live } }, { from: 100, to: 100 }, at + ABANDONO_MS + 5 * M);
+  assert.deepEqual(r, [{ game: 'rutas', abandonos: 4, sinEtapa: 1, etapas: [{ st: 1, n: 1, min: 1 }, { st: 3, n: 2, min: 3 }] }],
+    'finished, group and stage-less games stay out; the median minutes before leaving');
+  assert.deepEqual(abandonosPorEtapa({ 100: { live } }, { from: 100, to: 100 }, at + 10 * M), [], 'a game still within the hour is not left yet');
 });

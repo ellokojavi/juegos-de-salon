@@ -9,6 +9,7 @@
  * URL: /cup/ (portada) · /cup/?K7Q2X (una copa) · /cup/?K7Q2X&test (sin Firebase).
  * La misma pantalla sirve los juegos sueltos de la portada en /queens/ (D-149, D-162, D-198).
  */
+import { pageTitle } from '../assets/js/page-titles.js';
 import { crearArrastre } from '../assets/js/arrastre.js';
 import { $, $$, el, vibrate, sparkles, keepAwake, confetti } from '../assets/js/ui.js';
 import { showWaiting } from '../assets/js/waiting.js';
@@ -16,20 +17,20 @@ import { applyStatic, COMMON, SITIO, LANGS, getLang, coverLangToggle, withLang }
 import { compartir as compartirAlChat, lamina, laminaResultado, aArchivo, nombreArchivo, puntajeYTiempo, botonResultadoSolo, taglineLine, MARCO } from '../assets/js/compartir.js';
 import { message } from '../assets/js/share-templates.js';
 import { SFX, soundToggle, initSound } from '../assets/js/sound.js';
-import { trackStart, versionOf, releaseOf, countryOf, trackVisit, trackFinish } from '../assets/js/transport/stats.js';
+import { trackStart, versionOf, releaseOf, countryOf, trackVisit, trackFinish, trackStage } from '../assets/js/transport/stats.js';
 import { gameIcon, withIcon, textWithIcon } from '../assets/js/game-icon.js';
-import { gameById, MODO_UNO_AL_DIA, slugDe, idDeSlug, esNuevo, FIRST_VARIANT_TABLES, DUEL_VERSIONS, DUEL_VERSION_GAME } from '../assets/js/games.js';
-import { flag, labHere } from '../assets/js/flags.js';
+import { gameById, cupPage, MODO_UNO_AL_DIA, slugDe, idDeSlug, esNuevo, FIRST_VARIANT_TABLES, DUEL_VERSIONS, DUEL_VERSION_GAME } from '../assets/js/games.js';
+import { flag } from '../assets/js/flags.js';
 import { factsLine } from '../assets/js/how-to-play-facts.js';
 import { shareGrid } from '../assets/js/share-grid.js';
 import { backGuard } from '../assets/js/back-guard.js';
 import { param, tiene, nombres, BANDERAS, ALIAS as PARAMS_ANTES } from '../assets/js/parametros.js';
 import {
-  POZO, VARIANTES, entradaCal, varianteDelDia, calendarioAlAzar, calendario, MAX_JUGADORES, BIG_CUP_MAX, setPlayerCap, COPA_MAX, aliasLimpio, esAlias, CODIGO, esCodigo, codigoAlAzar, pidAlAzar, limpiarNombre, claveNombre, esPin, hashPin,
+  POZO, VARIANTES, entradaCal, varianteDelDia, calendarioAlAzar, calendario, capOf, pointsOf, BIG_CUP_MAX, setPlayerCap, COPA_MAX, aliasLimpio, esAlias, CODIGO, esCodigo, codigoAlAzar, pidAlAzar, limpiarNombre, claveNombre, esPin, hashPin,
   fechaEn, sumarDias, nuevaMeta, diaActual, abierto, cerrado, terminada, inscripcionAbierta, estadoDia, comodinDe, comodinEfectivo, ultimoDiaComodin, moverInicio, sinEmpezar, pasarDia, MAX_DIAS_INICIO, faltaGente,
-  medianoche, menosJuegos, provisoria, ultimoDiaVisto, marcaDelDia, puedeComodin, multiplicador, posicionesDelDia, tabla, desempate, faltan, fuera, enRiesgo, medallas, evolucion, podioDecidido, visibleDia, reloj, pausaDeLectura, mmss, juegoDelDia, esFinal, finalRounds, diaDeCal, activos, ZONA, zonaDeIdioma,
+  medianoche, menosJuegos, provisoria, ultimoDiaVisto, marcaDelDia, puedeComodin, multiplicador, posicionesDelDia, tabla, desempate, faltan, fuera, enRiesgo, medallas, evolucion, axisDays, podioDecidido, visibleDia, reloj, gameClock, mmss, juegoDelDia, esFinal, finalRounds, diaDeCal, activos, ZONA, zonaDeIdioma,
   conCierre, cerradaAntes, anulado, puedeCerrar, semanaAlAzar, ESTILOS_SEMANA, tieneFinal, SIN_FINAL,
-  findeAbierto, findeAlAzar, rondasDelDia, TRIO_SEP, estadoEnLista, recorteLista, porJugar, finalByPlaces,
+  findeAbierto, findeAlAzar, rondasDelDia, TRIO_SEP, estadoEnLista, recorteLista, porJugar, finalByPlaces, withinRules, outsideRules, ownScore,
 } from './engine.js';
 import { GAME_ID, LOCALES, juegosCopa, rondasFinal, conVariante, JUEGOS_COPA as JUEGOS_COPA_ES } from './rules.js';
 import { createCuenta, juntarCopas } from './cuenta.js';
@@ -38,7 +39,7 @@ import { audienciaDe } from './games/audiencia.js';
 import { desglose } from './desglose.js';
 import { imagenDeTabla, cabeceraTabla, colorDe, llegada } from './table-image.js';
 import { planilla } from './planilla.js';
-import { bloqueJugador, bloqueRanking, avisoPartida, bloqueCampeones, URL_RECORDS } from '../assets/js/ranking.js';
+import { bloqueJugador, bloqueRanking, avisoPartida, bloqueCampeones, botonGuardar, URL_RECORDS } from '../assets/js/ranking.js';
 import { jugador, leerYo, rankingsVisibles, guardarPendienteLocal } from '../assets/js/jugador.js';
 import { queueResult, uploadCup, canSyncClosed } from '../assets/js/cup-outbox.js';
 import { crearAvisos } from './avisos.js';
@@ -51,6 +52,7 @@ import { cuentaRegresiva as cuentaComun } from '../assets/js/cuenta-regresiva.js
 import { PANTALLAS, redibujarCon } from './screens.js';
 import { coverWithDialogs, gameTopBar } from '../assets/js/cover-dialogs.js';
 import { setTesterContext } from '../assets/js/tester-ribbon.js';
+import { openCup } from './presets.js';
 import { MAX_COMMENT, cleanComment, commentProblem, canTalk, talkDay, rowTalk } from './talk.js';
 import { abrirTab } from '../assets/js/bulls-and-cows-tabs.js';
 
@@ -61,12 +63,7 @@ flag('uad-share-grids').then(v => { gridsNuevos = v; });
 // result, and from the board to La Copa's home, where a new cup is created. Launched 2026-10-30; its gate
 // is gone because its flag record went missing and turned it back off for every player.
 const pillCopa = true;
-// The board's report and leave links as tiles of the site footer (U-38), lab: #seccion-cup-footer
-let pieCopa = false;
-// One a Day goes straight to its result when a game's end screen only repeats it (lab: #seccion-uad-skip-end)
-let saltarFin = false;
-flag('uad-skip-end').then(v => { saltarFin = v; });
-flag('cup-footer').then(v => { pieCopa = v; if (v && S.pantalla === 'tablero') tablero(); });
+// One a Day goes straight to its result when a game's end screen only repeats it
 
 // Cuenta la visita al abrir la página, aunque nadie llegue a jugar (D-208)
 trackVisit();
@@ -145,9 +142,9 @@ if (SUELTO && !document.body.dataset.suelto && gameById(PRACTICA)?.suelto) locat
  * everyone, or 🧪 with a lab key): the answer this phone kept may be old, so a hidden one asks Firebase
  * before sending the visitor to the home page. Inside a cup and in Uno al día (`?today`, which deals it by
  * date) it always opens: they chose it for everyone alike, and a cup chose it when it
- * was out. lab: #seccion-stick, lab: #seccion-stack, lab: #seccion-aletazo, lab: #seccion-sudoku, lab: #seccion-memory, lab: #seccion-dominorama, lab: #seccion-croc
+ * was out. lab: #seccion-stick, lab: #seccion-stack, lab: #seccion-aletazo, lab: #seccion-sudoku, lab: #seccion-memory, lab: #seccion-dominorama, lab: #seccion-croc, lab: #seccion-drift, lab: #seccion-double-up, lab: #seccion-hue
  */
-const LANZA = { stack: () => flag('stack'), aletazo: () => flag('aletazo'), sudoku: () => flag('sudoku'), memory: () => flag('memory'), dominorama: () => flag('dominorama'), croc: () => flag('croc') };
+const LANZA = { stack: () => flag('stack'), aletazo: () => flag('aletazo'), sudoku: () => flag('sudoku'), memory: () => flag('memory'), dominorama: () => flag('dominorama'), croc: () => flag('croc'), drift: () => flag('drift'), 'double-up': () => flag('double-up'), hue: () => flag('hue') };
 // Not awaited: the module must not pause halfway, its listeners need everything below defined
 if (SUELTO && !HOY && gameById(PRACTICA)?.oculto) (LANZA[PRACTICA]?.() ?? Promise.resolve(false)).then(si => { if (!si) location.replace(RAIZ); }).catch(() => location.replace(RAIZ));
 // En la genérica, el juego queda con su nombre en inglés: `?linea&hoy` → `?timeline-flash&today` (D-266)
@@ -290,6 +287,7 @@ function pararMuestra(cron, leer) {
 /** If the head does not fit in the bar, the test pill shrinks to 🧪 and, if still not, goes. */
 function ajustarCabeza() {
   const head = $('#jugar-head');
+  if (!head) return; // Toque y Fama's tabs swap the page in place: this listener outlives Palabra's (bulls-and-cows-tabs.js)
   head.classList.remove('justo', 'sin-chip');
   if (!document.body.classList.contains('pantalla-completa')) return;
   for (const c of ['justo', 'sin-chip']) {
@@ -332,21 +330,14 @@ const zonaTexto = tz => T.zones[tz] || T.zonesMore?.[tz] || fmt(T.zoneOther, { t
 let horaPropia = false;
 // A board already drawn when the flag arrives is drawn again, with the viewer's hours
 flag('copa-crear').then(v => { horaPropia = v; if (v && L()?.meta && document.getElementById('tablero-body')?.childElementCount && !document.getElementById('tablero-body').closest('[hidden]')) tablero(); });
-// «Otra copa con este grupo» under a finished cup's podium, for its admin (#1165): the create screen comes
-// filled from that cup, for the admin to check and confirm. lab: #seccion-cup-again
-let otraCopa = false;
-flag('cup-again').then(v => { otraCopa = v; if (v && L()?.meta && document.querySelector('#tablero-body .podio') && !document.getElementById('tablero-body').closest('[hidden]')) tablero(); });
 // On the last day, once nothing left to play can change the first three places, the board announces the
-// podium before the cup closes (`podioDecidido`); the podium and the closing notice come as always. lab: #seccion-cup-podium-early
-let podioAnticipado = false;
-flag('cup-podium-early').then(v => { podioAnticipado = v; if (v && L()?.meta && document.getElementById('tablero-body')?.childElementCount && !document.getElementById('tablero-body').closest('[hidden]')) tablero(); });
+// podium before the cup closes (`podioDecidido`); the podium and the closing notice come as always.
 // Up to 20 players: the cup takes more than 10, and from 11 the board shows the first 10 rows (the 11th peeking
-// under a button) and the graph its first 10 lines, with the other names listed under it. lab: #seccion-cup-big
-let copaGrande = false;
-flag('cup-big').then(v => { copaGrande = v; setPlayerCap(v ? BIG_CUP_MAX : 10); if (v && L()?.meta && document.getElementById('tablero-body')?.childElementCount && !document.getElementById('tablero-body').closest('[hidden]')) tablero(); });
-// More than 10 players (lab flag `cup-big`): the table says how many places each player moved since the last
-// round (what yesterday did, relative to the day being looked at: it goes by itself), and the graph draws the first 10 lanes. lab: #seccion-cup-big
-const movesBoard = n => copaGrande && n > TABLA_VISIBLE;
+// under a button) and the graph its first 10 lines, with the other names listed under it.
+setPlayerCap(BIG_CUP_MAX);
+// More than 10 players: the table says how many places each player moved since the last
+// round (what yesterday did, relative to the day being looked at: it goes by itself), and the graph draws the first 10 lanes.
+const movesBoard = n => n > TABLA_VISIBLE;
 const zonaPropia = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch (_) { return null; } })();
 const horaEn = (ms, tz) => new Intl.DateTimeFormat(LOCALE[LANG] || LOCALE.es, { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(ms));
 const otraHora = meta => horaPropia && !!zonaPropia && !!meta?.tz && horaEn(Date.now(), meta.tz) !== horaEn(Date.now(), zonaPropia);
@@ -370,6 +361,19 @@ function faltaPara(ms) {
 /* ------------------------------------------------------------------ */
 /* Portada                                                             */
 /* ------------------------------------------------------------------ */
+
+/** The open cup's ticket in its place, once the server answers (assets/js/open-cup.js, flag open-cup-invite). */
+function invitarAbierta(body, place) {
+  const hueco = el('div', { class: 'open-cup-slot' });
+  body.append(hueco);
+  // At La Copa's entrance, first the next cup of a group this phone just played with (D-654); only without one, the open cup
+  const next = async () => {
+    const m = place === 'cup' && !PRUEBA ? await import('../assets/js/next-cup.js') : null, s = await m?.pendingNext();
+    if (s) hueco.append(m.nextTicket(s, { lang: LANG, now: Date.now(), href: `${location.pathname}?${s.code}`, place: 'entrance' }));
+    return !!s;
+  };
+  next().catch(() => false).then(on => on || import('../assets/js/open-cup.js').then(m => m.invite({ lang: LANG, root: RAIZ, place, put: t => hueco.append(t) }))).then(on => on || hueco.remove()).catch(() => hueco.remove());
+}
 
 function portada() {
   mostrar('intro');
@@ -456,13 +460,16 @@ function portada() {
   poner(body, 
     // El idioma se elige a mano, como en todos los juegos (C-3)
     el('div', { class: 'center' }, coverLangToggle()),
-    el('button', { class: 'btn btn--yellow', id: 'btn-crear', 'data-signal': '', onClick: () => { SFX.tap(); crearCopa(); } }, T.create),
-    mias,
+    el('button', { class: 'btn btn--yellow', id: 'btn-crear', 'data-signal': '', onClick: () => { SFX.tap(); crearCopa(); } }, T.create));
+  poner(body, mias,
     el('div', { class: 'panel' },
       el('div', { class: 'field' }, el('label', {}, T.haveCode), input),
       // Entering a cup by its code needs the server; a cup of this phone opens offline from its copy (D-544)
       el('button', { class: 'btn btn--cyan btn--sm', style: 'width:100%', 'data-signal': '', onClick: ir }, T.go),
-      err),
+      err));
+  // Under your cups and the code, so it never pushes them off a small screen
+  invitarAbierta(body, 'cup');
+  poner(body,
     el('details', { class: 'panel' },
       el('summary', {}, T.howTitle),
       el('ol', { class: 'como' }, T.howItems.map(x => el('li', {}, x)))),
@@ -558,7 +565,7 @@ function campoFecha(hoy) {
 /** The create-a-Cup screen lives in create.js, loaded the first time it opens (#860). */
 // Built when it opens: where this sits in the file, some of what it holds is not defined yet
 const crearCopaCtx = () => ({
-  G, JUEGOS_COPA, LABS, LANG, LOCALE, PRUEBA, RESERVADAS, T, TRES, abrirCopa, abrirStore, admin, avisoError, campo, campoFecha, campoPin, camposPin, cuenta, entrarComoJugador, errorDe, fechaLarga, fmt, memorial, miPais, mostrar, opciones, opcionesVariante, pinAlAzar, poner, portada, sinPinDeCopa, zonaTexto,
+  G, JUEGOS_COPA, LABS, LANG, LOCALE, PRUEBA, RESERVADAS, T, TRES, abrirCopa, abrirStore, admin, avisoError, campo, campoFecha, campoPin, camposPin, cuenta, entrarComoJugador, errorDe, fechaLarga, fmt, memorial, miPais, mostrar, opciones, opcionesVariante, pinAlAzar, poner, portada, sinPinDeCopa, toast, zonaTexto,
 });
 let crearCopaModulo = null;
 function crearCopa(...args) {
@@ -624,7 +631,7 @@ function memorial(podio) {
 const ESPERA_MAX_MS = 10000;
 const aTiempo = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no({ code: 'offline' }), ESPERA_MAX_MS))]);
 
-async function abrirCopa(code,{ recienCreada = false, pantalla = null } = {}) {
+async function abrirCopa(code,{ recienCreada = false, pantalla = null, follows = null } = {}) {
   S.code = code;
   espera('…');
   let st;
@@ -668,7 +675,7 @@ async function abrirCopa(code,{ recienCreada = false, pantalla = null } = {}) {
         vincularJugador(L);
         cuenta.recordar(code, pid, { nombre: L.players[pid].name, copa: L.meta.name, fin: L.meta.end });
         // Recién creada, el admin parte en Administrar, con la guía de la primera vez (D-110)
-        if (recienCreada) { S.bienvenida = true; admin(); } else if (pantalla === 'admin') admin(); else desdeAviso();
+        if (recienCreada) { S.bienvenida = true; S.groupFinds = !!follows; admin(); } else if (pantalla === 'admin') admin(); else desdeAviso();
       } else sentarseSolo(L).then(listo => { if (!listo) entrar(); });
       return;
     }
@@ -782,7 +789,7 @@ const nombreDe = pid => L().players?.[pid]?.name || '?';
 // Built when it opens: where this sits in the file, some of what it holds is not defined yet
 const entrarCtx = () => ({
   get store() { return store; },
-  JUEGOS_COPA, L, S, T, admin, ahora, appPid, avisoAudiencia, avisoError, avisoPalabras, campo, campoPin, camposPin, consejoJugador, cuenta, entrarComoJugador, errorDe, fechaLarga, fmt, miPais, mostrar, pinAlAzar, poner, sentarseConPinJugador, sinPinDeCopa, tablero, toast, vincularJugador,
+  JUEGOS_COPA, L, LANG, S, T, admin, ahora, appPid, avisoAudiencia, avisoError, avisoPalabras, campo, campoPin, camposPin, consejoJugador, cuenta, entrarComoJugador, errorDe, fechaLarga, fmt, miPais, mostrar, pinAlAzar, poner, sentarseConPinJugador, sinPinDeCopa, tablero, toast, vincularJugador,
 });
 let entrarModulo = null;
 function entrar(...args) {
@@ -859,8 +866,8 @@ function tarjetaDia(d, rotulo) {
     est === 'jugado' ? el('p', { class: 'ok' }, `✅ ${T.played}`) : null,
     accion && comodinHoy(Lc, d, now) ? el('p', { class: 'aviso-comodin', id: 'comodin-hoy' }, T.wildToday) : null,
     accion,
-    el('p', { class: 'muted quienes' }, jugaron.length ? fmt(T.whoPlayed, { names: jugaron.map(j => j.name).join(', ') }) : T.nobodyPlayed),
-    falta.length && jugaron.length ? el('p', { class: 'muted quienes' }, fmt(T.missing, { names: falta.map(j => j.name).join(', ') })) : null,
+    el('p', { class: 'muted quienes' }, openCup(meta) && jugaron.length ? fmt(T.openPlayed, { n: jugaron.length, de: activos(Lc).length }) : jugaron.length ? fmt(T.whoPlayed, { names: jugaron.map(j => j.name).join(', ') }) : T.nobodyPlayed),
+    falta.length && jugaron.length && !openCup(meta) ? el('p', { class: 'muted quienes' }, fmt(T.missing, { names: falta.map(j => j.name).join(', ') })) : null,
   );
 }
 
@@ -889,9 +896,9 @@ function vistaTabla(filas, { dias, meta, now }) {
   };
   const conCambio = movesBoard(filas.length);
   // Reactions and comments (D-562, lab): a 💬 at the end of each row, its drawer under it
-  const conCharla = charla && !!talkDay(L(), now) && !!L().results?.[talkDay(L(), now)]?.[S.yo] && !!seguirCharla();
+  const conCharla = !openCup(L().meta) && !!talkDay(L(), now) && !!L().results?.[talkDay(L(), now)]?.[S.yo] && !!seguirCharla();
   // Once, the first time a 💬 shows: a balloon that says comments exist (D-566, lab)
-  const pista = conCharla && pistaCharla && !cuenta.pistaCharla.leer()
+  const pista = conCharla && !cuenta.pistaCharla.leer()
     ? el('div', { class: 'charla-pista', role: 'note' }, el('span', {}, T.talkHint),
       el('button', { type: 'button', class: 'charla-pista-x', 'aria-label': T.talkHintClose, onClick: () => { SFX.tap(); cerrarPista(); tableroEnSuSitio(); } }, '✕'))
     : null;
@@ -914,7 +921,7 @@ function vistaTabla(filas, { dias, meta, now }) {
     conCharla ? el('div', { class: 'fila-der' }, el('span', { class: 'total' }, String(f.total), el('small', {}, ` ${T.pts}`)), botonCharla(f.pid, now))
       : el('span', { class: 'total' }, String(f.total), el('small', {}, ` ${T.pts}`)),
     // Today's comments as an extra line of the row, under the name: place, arrow and points stay where they were
-    ...(() => { const cs = charla ? comentariosEnFila(f.pid, now) : []; return cs.length ? [el('div', { class: 'fila-comentarios' }, cs)] : []; })()),
+    ...(() => { const cs = comentariosEnFila(f.pid, now); return cs.length ? [el('div', { class: 'fila-comentarios' }, cs)] : []; })()),
   conCharla ? cajonCharla(f.pid, now) : null].filter(Boolean)));
   fichasEnTabla(tablaNodo);
   if (conCambio && dias.length <= 8) ladoOSeguido(tablaNodo);
@@ -961,7 +968,7 @@ function fichasEnTabla(nodo) {
 const TABLA_VISIBLE = 10;
 let tablaAbierta = false;
 function recortarTabla(nodo, n) {
-  if (!copaGrande || n <= TABLA_VISIBLE) return nodo;
+  if (n <= TABLA_VISIBLE) return nodo;
   const filasDom = [...nodo.querySelectorAll(':scope > .fila')];
   filasDom.forEach((f, i) => { if (i >= TABLA_VISIBLE) f.classList.add('mas'); if (i === TABLA_VISIBLE) f.classList.add('asoma'); });
   const boton = el('button', { type: 'button', class: 'btn-mas', 'aria-expanded': 'false', id: 'btn-ver-todos' });
@@ -995,7 +1002,7 @@ function misDias(d, now) {
     let detalle, accion = null, clase = est;
     if (est === 'jugado') {
       const r = Lc.results[k][S.yo];
-      const pos = posicionesDelDia(Lc.results[k], pids)[S.yo];
+      const pos = posicionesDelDia(Lc.results[k], pids, pointsOf(Lc.meta))[S.yo];
       detalle = visibleDia(Lc, k, S.yo, now) && pos ? `${r.r || r.s} · ${ord(pos.pos)} · +${pos.pts * multiplicador(Lc, k, S.yo, now)} ${T.pts}` : `${r.r || r.s}`;
     } else if (est === 'gracia') {
       detalle = otraHora(meta) ? fmt(T.lastDayLocal, { h: cierreMio(meta.win[k].b) }) : T.lastDay;
@@ -1037,12 +1044,14 @@ function grafico(now) {
   const n = ev.filas.length;
   // More than 10 players (lab flag `cup-big`): the first 10 lanes; whoever climbs in from below comes as a dashed
   // line that fades in from under the last lane, whoever falls out just ends, and the names are on the lines
-  const grande = copaGrande && n > TABLA_VISIBLE;
+  const grande = n > TABLA_VISIBLE;
   const carriles = grande ? TABLA_VISIBLE : n;
   const W = 320, fila = 24, arriba = 14, abajo = 26, izq = grande ? 10 : 26, der = 92; // espacio a la derecha para "Nombre 3º (-1J)"
   const bajoCarriles = grande ? 20 : 0; // room under the last lane for the lines that come in from below
   let H = arriba + (carriles - 1) * fila + abajo + bajoCarriles;
-  const x = k => izq + (meta.days === 1 ? 0 : ((k - 1) * (W - izq - der)) / (meta.days - 1));
+  // The axis runs to the last day seen, not to the cup's last: the lines use the whole width from day 2
+  const hasta = ev.dias[ev.dias.length - 1];
+  const x = k => izq + (hasta === 1 ? 0 : ((k - 1) * (W - izq - der)) / (hasta - 1));
   const y = lugar => arriba + (lugar - 1) * fila;
   const NS = 'http://www.w3.org/2000/svg';
   const svgEl = (tag, attrs = {}, ...hijos) => {
@@ -1060,7 +1069,10 @@ function grafico(now) {
   const defs = svgEl('defs');
   svg.append(defs);
   const diasEje = [];
-  for (let k = 1; k <= meta.days; k++) svg.append(diasEje[diasEje.push(svgEl('text', { x: x(k), y: H - 6, class: 'g-eje', 'text-anchor': 'middle' }, fmt(T.dayShort, { d: k }))) - 1]);
+  // Many days (up to 14) do not fit a label each: every other one, always the first and the last
+  const anchoRotulo = fmt(T.dayShort, { d: hasta }).length * 6.5 + 6; // 10px font-num, plus a gap
+  const paso = hasta > 1 ? (W - izq - der) / (hasta - 1) : W;
+  for (const k of axisDays(hasta, paso, anchoRotulo)) svg.append(diasEje[diasEje.push(svgEl('text', { x: x(k), y: H - 6, class: 'g-eje', 'text-anchor': 'middle' }, fmt(T.dayShort, { d: k }))) - 1]);
   let yRotulo = 0;
   // Cada jugador con su color (D-125), fijo por orden de inscripción; tu línea, más gruesa y encima
   const porLlegada = llegada(Lc);
@@ -1154,12 +1166,6 @@ function desdeAviso() {
 /* Reactions and comments (D-562), lab: #seccion-cup-talk               */
 /* ------------------------------------------------------------------ */
 
-// Behind its flag until the owner launches it from /labs/
-let charla = false;
-flag('cup-talk').then(v => { charla = v; if (v && S.pantalla === 'tablero' && L()?.meta && !composing()) tablero(); });
-// The balloon that tells comments exist (D-566, lab: #seccion-cup-talk-hint)
-let pistaCharla = false;
-flag('cup-talk-hint').then(v => { pistaCharla = v; if (v && S.pantalla === 'tablero' && L()?.meta && !composing()) tablero(); });
 /** Closed with ✕ or by using a 💬: never again on this phone. */
 const cerrarPista = () => { if (!cuenta.pistaCharla.leer()) cuenta.pistaCharla.guardar(); document.querySelector('.charla-pista')?.remove(); };
 /** The talk of the open cup, kept apart from it (cupTalk/), and what is being written. */
@@ -1168,7 +1174,7 @@ const C = { code: null, off: null, v: { talk: {}, hidden: {} }, abierto: null, b
 const composing = () => !!C.borrador && !!document.activeElement?.classList?.contains('charla-input');
 
 function seguirCharla() {
-  if (!charla || offlineStore() || !store?.escucharCharla || !S.code) return false;
+  if (openCup(L()?.meta) || offlineStore() || !store?.escucharCharla || !S.code) return false;
   if (C.code !== S.code) {
     C.off?.();
     Object.assign(C, { code: S.code, v: { talk: {}, hidden: {} }, abierto: null, borrador: null, pendiente: false });
@@ -1320,7 +1326,7 @@ function dibujarTablero() {
     otraHora(meta) && !terminada(meta, now) ? el('p', { class: 'muted', id: 'zona-propia', style: 'margin:0' }, lineaZona(meta)) : null,
     el('div', { class: terminada(meta, now) ? 'btn-row' : 'btn-row btn-row--wrap' },
       // Invitar tiene sentido antes de que parta; después, el admin lo tiene en Administrar
-      d === 0 && !L().closed ? el('button', { class: 'btn btn--ghost btn--sm', id: 'btn-invitar', onClick: () => { SFX.tap(); invitar(); } }, T.shareInvite) : null,
+      d === 0 && !L().closed ? el('button', { class: 'btn btn--ghost btn--sm', id: 'btn-invitar', onClick: () => { SFX.tap(); invitar(); } }, openCup(meta) ? T.openInvite : T.shareInvite) : null,
       esAdmin() ? el('button', { class: 'btn btn--ghost btn--sm', id: 'btn-admin', onClick: () => { SFX.tap(); admin(); } }, T.adminTab) : null,
       terminada(meta, now) ? null : avisos().boton())));
   // Los avisos al celular (D-223): al abrir desde la app instalada, o antes de que parta
@@ -1338,7 +1344,7 @@ function dibujarTablero() {
     const code = S.code;
     flag('news-once').then(on => on && import('../assets/js/recap.js').then(m => m.markCupSeen(code))).catch(() => {});
   }
-  else if (podioAnticipado) { const decidido = podioDecidido(Lc, S.yo, now); if (decidido) poner(body, podioAdelantado(decidido)); }
+  else { const decidido = podioDecidido(Lc, S.yo, now); if (decidido) poner(body, podioAdelantado(decidido)); }
   if (d === 0 && faltaGente(L())) poner(body, el('div', { class: 'panel center' }, el('p', { class: 'lead' }, T.needSecond)));
 
   // Out of the cup, or one missed day away from it (D-347): said before the days
@@ -1350,6 +1356,8 @@ function dibujarTablero() {
 
   // Tus días: el historial, el de hoy habilitado y los que vienen deshabilitados
   poner(body, misDias(d, now));
+  // The open New Year's cup, for whoever plays another one (open-cup.js; never in the open cup itself)
+  if (!openCup(meta)) invitarAbierta(body, 'board');
 
   if (d >= 1) {
     const filas = tabla(Lc, S.yo, now);
@@ -1360,7 +1368,7 @@ function dibujarTablero() {
     // La leyenda de los bloques (D-131): oro y doble solo si ya hay alguno en la tabla (D-152)
     const leyenda = el('div', { class: 'tabla-leyenda' },
       el('span', {}, el('span', { class: 'pd' }, '6'), T.legendPoints),
-      hayOro ? el('span', {}, el('span', { class: 'pd oro' }, '10'), T.legendWon) : null,
+      hayOro ? el('span', {}, el('span', { class: 'pd oro' }, String(pointsOf(meta)[0])), T.legendWon) : null,
       hayDoble ? el('span', {}, el('span', { class: 'pd doble' }, '12'), T.legendDouble) : null,
       hayOcultos ? el('span', {}, el('span', { class: 'pd oculto' }, '✓'), T.legendHidden) : null,
       el('span', {}, el('span', { class: 'pd abierto' }, '•'), T.legendOpen),
@@ -1375,7 +1383,7 @@ function dibujarTablero() {
   } else {
     const jug = activos(Lc);
     poner(body, el('div', { class: 'panel' },
-      el('p', { class: 'lead', style: 'margin-bottom:8px' }, fmt(T.players, { n: jug.length, max: MAX_JUGADORES })),
+      el('p', { class: 'lead', style: 'margin-bottom:8px' }, fmt(T.players, { n: jug.length, max: capOf(meta) })),
       el('div', { class: 'nombres' }, jug.map(j => el('span', { class: 'chip' + (j.pid === S.yo ? ' chip--hot' : '') }, j.name)))));
   }
 
@@ -1387,26 +1395,15 @@ function dibujarTablero() {
       cuenta.olvidar(S.code); S.yo = null; entrar();
     },
   }, texto);
-  if (pieCopa) {
-    const reporte = botonReporte();
-    reporte.textContent = T.reportTile;
-    import('../assets/js/site-footer.js').then(m => m.mountFooter(body, { screen: 'copa-tablero', inbox: false, options: [reporte, salir(T.leaveTile)] }));
-  } else poner(body, botonReporte(), salir(T.leave));
+  const reporte = botonReporte();
+  reporte.textContent = T.reportTile;
+  import('../assets/js/site-footer.js').then(m => m.mountFooter(body, { screen: 'copa-tablero', inbox: false, options: [reporte, salir(T.leaveTile)] }));
 
   if (terminada(meta, now) && buzonPodio) { poner(body, buzonPodio); sinDoble(body); }
 
   clearInterval(S.tic);
   S.tic = setInterval(() => { if (S.pantalla === 'tablero' && !document.hidden) tablero(); }, 60000);
 
-  // The tester tab (T): show the comments balloon again after closing it (the owner, D-566); set
-  // only when it changes, since setting it folds the tab and the board redraws every minute
-  // Only while it is in the lab: what was launched needs no tester control (D-567)
-  const ctx = pistaCharla && charla && labHere.has('cup-talk-hint') ? (cuenta.pistaCharla.leer() ? 'cerrado' : 'visible') : null;
-  if (ctx !== S.ctxTester) {
-    S.ctxTester = ctx;
-    setTesterContext(ctx ? el('div', { class: 'tr-sim' }, el('small', {}, T.talkHintTester),
-      el('button', { type: 'button', class: 'btn btn--yellow', disabled: ctx === 'visible', onClick: () => { cuenta.pistaCharla.borrar(); tableroEnSuSitio(); } }, T.talkHintAgain)) : null);
-  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -1421,13 +1418,62 @@ function lineaDesempate(TT, filas) {
   return e ? fmt({ dias: TT.tieDays, ultimo: TT.tieLast }[e.criterio] || TT.tieFinal, { pts: e.pts }) : '';
 }
 
+/** What the next cup needs (assets/js/next-cup.js), loaded with the first podium: the games' own pages never pay for it. */
+let nextCup = null;
+function loadNextCup() {
+  import('../assets/js/next-cup.js').then(m => { nextCup = m; if (S.pantalla === 'tablero') tablero(); }).catch(() => {});
+}
+
+/** The next cup as last read (`{ code, at, cup }`), read again at most once a minute: the board redraws every minute. */
+let nextRead = { code: null, at: 0, cup: undefined };
+function nextCupOf(code) {
+  if (nextRead.code !== code || ahora() - nextRead.at > 50000) {
+    const mark = nextRead = { code, at: ahora(), cup: nextRead.code === code ? nextRead.cup : undefined };
+    store.leer(code).then(cup => {
+      if (nextRead !== mark) return;
+      const changed = JSON.stringify(mark.cup) !== JSON.stringify(cup);
+      mark.cup = cup || null;
+      if (changed && S.pantalla === 'tablero') tablero();
+    }).catch(() => {});
+  }
+  return nextRead.cup;
+}
+
+/**
+ * Under the podium, what comes next (D-654, #1165). Any player of the cup, not only its admin, sets up the next one with
+ * the same group: the create screen opens filled from this one, to check it before Crear la copa. Once someone did, the
+ * button is that cup's ticket for everyone. The open cup's players do not know each other: each is offered one of their own.
+ */
+function nextCupBlock(Lc) {
+  if (offlineStore() || !Lc.players?.[S.yo] || Lc.players[S.yo].out) return [];
+  if (!nextCup) { loadNextCup(); return []; }
+  const N = nextCup.TEXT[LANG] || nextCup.TEXT.es, quien = Lc.players[S.yo].name || '';
+  const button = (id, text, args) => el('button', { class: 'btn btn--yellow btn--sm', style: 'width:100%', id, onClick: () => { SFX.tap(); crearCopa(args); } }, text);
+  if (openCup(Lc.meta)) return [button('btn-friends-cup', N.friends, { quien })];
+  const now = ahora();
+  if (Lc.next?.code) {
+    const cup = nextCupOf(Lc.next.code);
+    // Not read yet: nothing, rather than a button that would turn into the ticket
+    if (cup === undefined) return [];
+    const s = nextCup.nextState({ next: Lc.next, cup, now, mine: !!cuenta.quien(Lc.next.code), jid: leerYo()?.jid });
+    if (s) return [nextCup.nextTicket(s, { lang: LANG, now, own: Lc.next.by === S.yo, href: `${location.pathname}?${s.code}${PRUEBA ? '&test' : ''}` })];
+  }
+  return [el('p', { class: 'center', id: 'next-cup-ask', style: 'margin:0' }, N.ask),
+    button('btn-otra-copa', N.make, { desde: Lc.meta, quien, follows: { code: S.code, by: S.yo } })];
+}
+
 function podio() {
   const Lc = L();
   const m = medallas(Lc);
   const filas = tabla(Lc, S.yo, Lc.meta.end);
   const top = filas.slice(0, 3);
   const titulo = m.campeon?.length === 1 ? fmt(T.podiumTitle, { name: m.campeon[0].name }) : T.podiumTie;
-  if (!celebrado) { celebrado = true; setTimeout(() => { confetti(); SFX.win(); }, 300); }
+  if (!celebrado) {
+    celebrado = true; setTimeout(() => { confetti(); SFX.win(); }, 300);
+    // The champion of a cup with a prize gets it here, unless the home page already handed it over (cup-prize.js)
+    const yo = filas.find(f => f.pid === S.yo);
+    if (!PRUEBA && yo?.lugar === 1) setTimeout(() => import('../assets/js/cup-prize.js').then(m => m.celebratePrize({ code: S.code, place: 1, players: filas.length, lang: LANG, onBoard: true })).catch(() => {}), 1200);
+  }
   const medalla = (rotulo, lista, extra = '') => (lista?.length ? el('div', { class: 'medalla' }, el('b', {}, rotulo), el('span', {}, lista.map(f => f.name).join(', ') + extra)) : null);
   return el('div', { class: 'panel podio' },
     el('h2', { class: 'display display--md center' }, titulo),
@@ -1439,11 +1485,8 @@ function podio() {
     medalla(T.medalWins, m.ganador?.filas, m.ganador ? ` (${m.ganador.n})` : ''),
     medalla(T.medalComeback, m.remontada?.filas, m.remontada ? ` (+${m.remontada.n})` : ''),
     medalla(T.medalLast, m.farolito),
+    ...nextCupBlock(Lc),
     el('button', { class: 'btn btn--cyan btn--sm', style: 'width:100%', id: 'btn-resumen', onClick: ev => conBoton(ev, compartirTabla) }, T.shareSummary),
-    // The admin starts the next cup with the same group (#1165): the create screen opens filled from this
-    // one (name, days, final, language, audience, zone, their name; a new week; tomorrow as the start),
-    // with a note to check it before Crear la copa. A cup ended early by the admin offers it too.
-    otraCopa && esAdmin() ? el('button', { class: 'btn btn--yellow btn--sm', style: 'width:100%', id: 'btn-otra-copa', onClick: () => { SFX.tap(); crearCopa({ desde: Lc.meta, quien: Lc.players?.[S.yo]?.name || '' }); } }, T.againBtn) : null,
     // The Cup is over: its way out, right under the podium (C-19)
     salidasFin('podio', { lang: LANG, raiz: RAIZ }));
 }
@@ -1486,7 +1529,8 @@ async function compartir(texto, imagen = null) {
  * link. Cada uno ve la pantalla en su idioma, pero el chat del grupo es uno solo.
  */
 const G = () => {
-  const lang = palabrasDe(L()?.meta);
+  // An open cup has no group chat: whoever shares it does so in their own language
+  const lang = openCup(L()?.meta) ? LANG : palabrasDe(L()?.meta);
   return { lang, T: LOCALES[lang] || LOCALES.es, J: juegosCopa(lang) };
 };
 
@@ -1545,7 +1589,8 @@ function mensajeInvitacion() {
     : [fmt(G().T.shareInviteGoing, { d, n: meta.days }), d > 2 ? G().T.lateJoin : ''].filter(Boolean).join(' ');
   return mensajeCopa(cabCopa('🏆', G().T.ctxInvite), fmt(G().T.shareInviteText, {
     dias: meta.days, cuando,
-    inscritos: nombres.length ? fmt(nombres.length === 1 ? G().T.shareInviteJoinedOne : G().T.shareInviteJoined, { names: lista }) : '',
+    // An open cup says how many, not a list of strangers' names; so do the two messages below
+    inscritos: openCup(meta) ? fmt(G().T.openJoined, { n: nombres.length }) : nombres.length ? fmt(nombres.length === 1 ? G().T.shareInviteJoinedOne : G().T.shareInviteJoined, { names: lista }) : '',
   }).replace(/\n{3,}/g, '\n\n'));
 }
 
@@ -1576,7 +1621,7 @@ function mensajeHoy() {
     partes.push(fmt(G().T.shareTodayGrace, { juego: Ja.nombre }));
   }
   const falta = faltan(Lc, hoy, now);
-  if (falta.length && falta.length < activos(Lc).length) partes.push(fmt(falta.length === 1 ? G().T.shareTodayMissingOne : G().T.shareTodayMissing, { names: falta.map(j => j.name).join(', ') }));
+  if (falta.length && falta.length < activos(Lc).length) partes.push(openCup(meta) ? `👀 ${fmt(G().T.openPlayed, { n: activos(Lc).length - falta.length, de: activos(Lc).length })}` : fmt(falta.length === 1 ? G().T.shareTodayMissingOne : G().T.shareTodayMissing, { names: falta.map(j => j.name).join(', ') }));
   return mensajeCopa(cabCopa('🏆', fmt(G().T.ctxDay, { d: hoy, n: meta.days })), partes.join('\n'));
 }
 
@@ -1613,7 +1658,7 @@ function mensajeTabla() {
   const filas = tabla(Lc, S.yo, now);
   const falta = faltan(Lc, d, now);
   // La cabecera lleva el último día que muestra la tabla; el aviso de abajo, el día que corre (#67)
-  return mensajeCopa({ ...cabTabla(Lc, filas, now), kind: 'table' }, falta.length ? fmt(falta.length === 1 ? G().T.shareTableMissingOne : G().T.shareTableMissing, { d, names: falta.map(j => j.name).join(', ') }) : '');
+  return mensajeCopa({ ...cabTabla(Lc, filas, now), kind: 'table' }, falta.length && openCup(meta) ? fmt(G().T.openDay, { d, n: activos(Lc).length - falta.length, de: activos(Lc).length }) : falta.length ? fmt(falta.length === 1 ? G().T.shareTableMissingOne : G().T.shareTableMissing, { d, names: falta.map(j => j.name).join(', ') }) : '');
 }
 
 /** "Tomario (-1J)": el nombre con cuántos juegos menos lleva (D-126). */
@@ -1657,7 +1702,7 @@ function mensajeFinal() {
 /** The admin screen lives in admin.js, loaded the first time it opens (#860). */
 const adminCtx = {
   get store() { return store; },
-  L, LABS, PRUEBA, S, T, ahora, avisoError, campo, campoFecha, compartir, compartirTabla, conBoton, cuenta, descargarPlanilla, entrar, errorDe, esAdmin, espera, fechaLarga, fmt, invitar, jugar, mensajeFinal, mensajeHoy, mensajeInvitacion, mensajeTabla, mostrar, podio, poner, portada, tablero, toast, zonaTexto, lineaZona,
+  L, LABS, PRUEBA, LANG, S, T, ahora, avisoError, campo, campoFecha, compartir, compartirTabla, conBoton, cuenta, descargarPlanilla, entrar, errorDe, esAdmin, espera, fechaLarga, fmt, invitar, jugar, mensajeFinal, mensajeHoy, mensajeInvitacion, mensajeTabla, mostrar, podio, poner, portada, tablero, toast, zonaTexto, lineaZona,
 };
 let adminModulo = null;
 function admin(opciones) {
@@ -1860,14 +1905,14 @@ function panelReglas(id, { copa = true, prueba = false, variante = null } = {}) 
   document.getElementById('regla-errores')?.remove();
   if (!J) return;
   // What a mistake costs in this game, in sight while playing: it differs between the logic
-  // puzzles and was hard to keep in mind (player feedback, 2026-11-12). lab: #seccion-mistakes-rule
+  // puzzles and was hard to keep in mind (player feedback, 2026-11-12)
   if (J.errores) {
     const juego = S.juego;
     // Tango scored by time says mistakes cost nothing: on its own page with the flag; a cup created
     // with the new rule already reads it through conVariante (D-607). lab: #seccion-tango-time
     const porTiempo = !copa && J.erroresTiempo ? flag('tango-time').catch(() => false) : Promise.resolve(false);
-    Promise.all([flag('mistakes-rule'), porTiempo]).then(([on, tiempo]) => {
-      if (!on || S.juego !== juego || document.getElementById('regla-errores')) return;
+    porTiempo.then(tiempo => {
+      if (S.juego !== juego || document.getElementById('regla-errores')) return;
       $('#jugar-head').after(el('p', { class: 'muted regla-errores', id: 'regla-errores' }, tiempo ? J.erroresTiempo : J.errores));
     });
   }
@@ -1930,7 +1975,7 @@ async function jugar(d, { nuevo = false } = {}) {
   const now = ahora();
   // El reloj se detiene cuando el tablero termina, no cuando se toca "Ver resultado" (D-130).
   // Detenido, queda así aunque se recargue la página.
-  let detenido = !!guardado.detenido;
+  const detenido = !!guardado.detenido;
   // Uno nuevo parte cuando se fue la cuenta y terminó la entrada del juego (las cartas de El caso
   // que se dan vuelta): ni la cuenta ni la entrada son tiempo de juego
   // Started before (Seguir jugando) but its save is not on this phone: the clock goes
@@ -1938,15 +1983,17 @@ async function jugar(d, { nuevo = false } = {}) {
   const empezo = !nuevo && !guardado.reloj ? Lc.started?.[d]?.[S.yo] : null;
   const yaCorria = typeof empezo === 'number' ? Math.max(0, now - empezo) : 0;
   document.getElementById('aviso-otro-celular')?.remove();
-  let rel = guardado.reloj ? (detenido ? guardado.reloj : reloj.seguir(guardado.reloj, now)) : { ...reloj.nuevo(now + espera + (mod.entrada?.() || 0)), ms: yaCorria };
+  // Running, out of sight, reading a verdict or stopped: one machine, shared with the unscored plays
+  const clock = gameClock({ stopped: detenido, now: ahora,
+    value: guardado.reloj ? (detenido ? guardado.reloj : reloj.seguir(guardado.reloj, now)) : { ...reloj.nuevo(now + espera + (mod.entrada?.() || 0)), ms: yaCorria } });
   let jugadas = guardado.jugadas;
   // El resultado se envía apenas termina el tablero, no al tocar "Ver resultado" (D-150): si el
   // jugador cierra sin tocarlo y el día cierra, igual cuenta
   let fin = null, envio = null;
-  const persistir = () => cuenta.intento.guardar(S.code, d, S.yo, { jugadas, reloj: reloj.pausar(rel, ahora()), detenido, ...(fin ? { fin } : {}) });
+  const persistir = () => cuenta.intento.guardar(S.code, d, S.yo, { jugadas, reloj: reloj.pausar(clock.value, ahora()), detenido: clock.stopped, ...(fin ? { fin } : {}) });
   const cerrar = estado => {
     const r = mod.resultado(estado);
-    fin = { s: r.s, ms: r.ms ?? Math.round(reloj.leer(rel, ahora())), ...(Number.isFinite(r.d) ? { d: r.d } : {}), t: r.t, resumen: r.resumen, det: detalle(id, estado, { T, fmt, mmss, lang: LANG }),
+    fin = { s: r.s, ms: r.ms ?? Math.round(clock.read()), ...(Number.isFinite(r.d) ? { d: r.d } : {}), t: r.t, resumen: r.resumen, det: detalle(id, estado, { T, fmt, mmss, lang: LANG }),
       // A final by places keeps each round (D-587); a final that opened before keeps the average
       ...(r.rs && id === 'final' && esFinal(L().meta, d) && finalByPlaces(L().meta) ? { rs: r.rs } : {}) };
     persistir();
@@ -1963,16 +2010,11 @@ async function jugar(d, { nuevo = false } = {}) {
   // No clock in the header while playing (D-379), except in a game whose speed scores and that has
   // no countdown of its own (`clock` in its ui.js, D-384). The end-to-end scripts read the time
   // here to check that it stops with the board (D-130)
-  head.reloj = () => mmss(reloj.leer(rel, ahora()));
-  const cron = mostrarReloj(head, mod, () => reloj.leer(rel, ahora()));
+  head.reloj = () => mmss(clock.read());
+  const cron = mostrarReloj(head, mod, clock.read);
   S.visibilidad && document.removeEventListener('visibilitychange', S.visibilidad);
   // Mientras se lee el dato de un error el reloj está en pausa, y volver a la pestaña no lo anda (D-277)
-  let leyendo = null;
-  S.visibilidad = () => {
-    if (detenido) return;
-    rel = document.hidden || leyendo ? reloj.pausar(rel, ahora()) : reloj.seguir(rel, ahora());
-    persistir();
-  };
+  S.visibilidad = () => { if (clock.visibility()) persistir(); };
   document.addEventListener('visibilitychange', S.visibilidad);
 
   const body = $('#jugar-body');
@@ -1984,22 +2026,14 @@ async function jugar(d, { nuevo = false } = {}) {
     p, jugadas, T, fmt, el, SFX, vibrate, lang: LANG, pantallaCompleta,
     porLugares: id === 'final' && !!S.code && esFinal(L().meta, d) && finalByPlaces(L().meta),
     guardar(j) { jugadas = j; persistir(); },
-    tiempo: () => Math.round(reloj.leer(rel, ahora())),
-    pausa(ms) {
-      if (detenido) return () => {};
-      leyendo?.();
-      leyendo = pausaDeLectura({ ms,
-        pausar: () => { rel = reloj.pausar(rel, ahora()); persistir(); },
-        seguir: () => { leyendo = null; if (!detenido && !document.hidden) rel = reloj.seguir(rel, ahora()); },
-        alCambiar: p => cron?.classList.toggle('en-pausa', p) });
-      return leyendo;
-    },
+    tiempo: () => Math.round(clock.read()),
+    pausa: ms => clock.pause(ms, { onPause: persistir, onChange: p => cron?.classList.toggle('en-pausa', p) }),
     // Cada juego lo llama cuando su tablero termina (resuelto, perdido o sin tiempo): el tiempo
     // queda ahí, y lo que se tarde en tocar "Ver resultado" no cuenta (D-130). Con el estado
     // final, además, el resultado sale en ese momento (D-150)
     pararReloj(estado) {
-      if (!detenido) { rel = reloj.pausar(rel, ahora()); detenido = true; persistir(); }
-      pararMuestra(cron, () => reloj.leer(rel, ahora()));
+      if (clock.stop()) persistir();
+      pararMuestra(cron, clock.read);
       if (estado && !fin) cerrar(estado);
     },
     terminar(estado) {
@@ -2013,8 +2047,12 @@ async function jugar(d, { nuevo = false } = {}) {
 
 /** Escribe el resultado en la copa. Que ya estuviera guardado cuenta como enviado. */
 async function mandar(d, fin) {
-  const t = String(fin.t || '').slice(0, 300);
-  const res = { s: fin.s, ms: fin.ms, ...(Number.isFinite(fin.d) ? { d: fin.d } : {}), t, r: String(fin.resumen || '').slice(0, 30), ...(typeof fin.rs === 'string' ? { rs: fin.rs.slice(0, 200) } : {}) };
+  const bruto = { s: fin.s, ms: fin.ms, ...(Number.isFinite(fin.d) ? { d: fin.d } : {}), t: String(fin.t || ''), r: String(fin.resumen || ''), ...(typeof fin.rs === 'string' ? { rs: fin.rs.slice(0, 200) } : {}) };
+  // A result the rules refuse reads as a lost seat and the PIN is asked for again and again (Croc!'s
+  // win, 2026-12-14): it goes inside the rules, and the game's bug is said in the console
+  const malo = outsideRules(bruto);
+  if (malo.length) console.error(`La Copa: ${juegoDelDia(L().meta, d)} gave a result outside the rules (${malo.join(', ')})`, bruto);
+  const res = withinRules(bruto);
   try {
     await store.resultado(S.code, d, S.yo, res);
   } catch (e) {
@@ -2120,7 +2158,7 @@ function explicacion(J, { s, ms, det, x = 1, final = false, auto = false, copa =
     el('ul', {}, lineas.map(t => el('li', {}, t))),
     copa && det?.length ? el('p', { class: 'explicacion-total' }, fmt(s === 1 ? T.bdTotalOne : T.bdTotal, { s })) : null,
     !copa || J === JUEGOS_COPA.zip || J === JUEGOS_COPA.desenredo ? null : el('p', { class: 'muted' }, fmt(T.bdTime, { t: mmss(ms) })),
-    copa ? el('p', { class: 'muted' }, T.bdPlaces) : null,
+    copa ? el('p', { class: 'muted' }, openCup(L()?.meta) ? T.openPlaces : T.bdPlaces) : null,
     copa && x > 1 ? el('p', { class: 'ok' }, final ? T.bdFinal : auto === 'last' ? T.bdWildAutoLast : auto ? T.bdWildAuto : T.bdWild) : null);
 }
 
@@ -2224,7 +2262,7 @@ function practica(id, varianteElegida = null) {
   const variante = HOY ? (mod.variantes?.[0] ?? null) : DUELO ? varianteDuelo(id) : varianteElegida || varianteSuelta(id);
   const J = conVariante(JUEGOS_COPA[id], variante);
   // La página propia de un juego (también la del laboratorio, /labs/case/) lleva su nombre en la pestaña
-  if (!LABS || SUELTO) document.title = `${J.nombre} ${J.emoji} · ${(COMMON[LANG] || COMMON.es).appTitle}`;
+  if (!LABS || SUELTO) document.title = pageTitle({ id, name: J.nombre, emoji: J.emoji }, LANG);
   // En el laboratorio, "‹ Laboratorio" es largo: bajo 400 px el chip queda solo con el emoji (U-12)
   if (SUELTO) gameTopBar();
   if (SUELTO) $('#chip-juego').replaceChildren(gameIcon(J), el('span', { class: LABS ? 'chip-txt chip-txt--lab' : 'chip-txt' }, ` ${J.nombre}`));
@@ -2252,9 +2290,9 @@ function practica(id, varianteElegida = null) {
   $('#jugar-reglas').innerHTML = ''; // en la antesala las reglas ya están a la vista
   document.getElementById('regla-errores')?.remove();
   // On a game's own page, its one "Cómo se juega" opens with who plays, how long and what it
-  // costs, as the party games' covers do (D-488). lab: #seccion-cover-facts
-  if (SUELTO) flag('cover-facts').then(on => {
-    const titulo = on && $('#como-titulo');
+  // costs, as the party games' covers do (D-488)
+  if (SUELTO) Promise.resolve().then(() => {
+    const titulo = $('#como-titulo');
     if (titulo && !titulo.nextElementSibling?.classList.contains('how-facts')) titulo.after(el('p', { class: 'muted how-facts' }, factsLine(id, {}, LANG)));
   });
   const body = $('#jugar-body');
@@ -2290,6 +2328,29 @@ function practica(id, varianteElegida = null) {
   pieComentario({ juego: id, semilla, pantalla: 'antesala' });
   // Tango scored by time on its own page: the cover says so too (lab: #seccion-tango-time, D-572)
   if (Jr.puntajeTiempo) flag('tango-time').then(on => { const x = on && document.getElementById('como-puntaje'); if (x) x.textContent = Jr.puntajeTiempo; }, () => {});
+  // The cover's anatomy (C-22, D-639): the game's line under its title, and its icon beside a title that sits
+  // under an animation. Not in Uno al día or a duel, whose cover has its own line.
+  if (SUELTO && !HOY && !DUELO) {
+    const hero = body.querySelector('.intro-hero'), title = hero.querySelector('.display');
+    // An icon the animation carries on top of itself (Sudoku) gives way to the one beside the title
+    const onStage = hero.querySelector('[aria-hidden="true"] > img');
+    if (onStage) onStage.hidden = true;
+    // Beside the title, at its height, when the game brings an animation and shows no icon of its own
+    // An icon counts when it is not a piece of the animation, or when it sits in the title's own heading: a game's
+    // own title often marks its icon decorative (Babel's swaying 🗼), and adding one more showed two (2026-12-10)
+    const head = title.closest('h1, h2, h3') || title.parentElement;
+    const apart = x => !x.closest('[aria-hidden="true"]') || head.contains(x);
+    const drawn = !!hero.querySelector('img:not([hidden])') || [...hero.querySelectorAll('svg, [class*="logo"], [class*="icon"]')].some(apart)
+      || [...hero.querySelectorAll('span')].some(x => apart(x) && !x.children.length && /^\p{Extended_Pictographic}/u.test(x.textContent.trim()));
+    // Beside the title's text, never inside it: a title painted with a gradient (.rainbow) turned the emoji into
+    // a flat silhouette of its colours
+    const icon = [gameIcon(J, { class: 'titulo-icono' }), Object.assign(document.createElement('span'), { textContent: ' ' })];
+    if (mod.portada && !drawn) (title === head ? title.prepend(...icon) : title.before(...icon));
+    // The line that says what the game is, unless its own title already carries one
+    const line = gameById(id)?.tagline?.[LANG] || gameById(id)?.tagline?.es;
+    const has = [...hero.querySelectorAll('p')].some(p => apart(p) && !p.querySelector('a') && p.textContent.trim().length >= 12);
+    if (line && !has) (title.closest('h1, h2, h3, p') || title).after(el('p', { class: 'muted cover-tagline' }, line));
+  }
   // A game's own page: Instrucciones and Entrar as dialogs, no game chip on top (lab: #seccion-cover-dialogs)
   if (SUELTO) coverWithDialogs(body, { lang: LANG, alTocar: () => SFX.tap() });
   // The first attempt counts from its start (D-433): the line says so, an attempt left halfway goes
@@ -2339,7 +2400,7 @@ function jugarPractica(id, semilla, variante = null) {
   // A lab key's simulated game (Babel's «Simular final») is not a game: no signal, no daily attempt
   const simulado = !!JUEGOS[id].simulando?.();
   if (DUELO && !DUELO.ok) DUELO.ok = jugador().then(Jg => Jg.duelos()).then(D => D.empezar(DUELO.did, DUELO.i)).catch(() => 'tarde');
-  if ((!LABS || gameById(id)?.diario) && !PRUEBA && !simulado) trackStart({ game: id, mode: HOY ? MODO_UNO_AL_DIA : 'solo', players: 1 });
+  if ((!LABS || gameById(id)?.diario) && !PRUEBA && !simulado) trackStart({ game: id, mode: HOY ? MODO_UNO_AL_DIA : 'solo', players: 1, variant: variante });
   // Un juego `diario` sigue donde iba al recargar (D-267): las jugadas y el tiempo, por caso
   let guardado = gameById(id)?.diario && !HOY ? partidaGuardada(id, semilla) : null;
   // Today's first attempt (D-433): it counts from here, and it goes on where it was if left
@@ -2416,21 +2477,17 @@ async function jugarSinPuntaje(id, p, alTerminar, { ensayo = false, guardado = n
   pieComentario(null);   // durante la cuenta, nada más que la cuenta
   const espera = sigue ? 0 : await cuentaRegresiva(J);
   // Como en la copa: el reloj parte con la pantalla de juego a la vista, no con la cuenta
-  let rel = { ...reloj.nuevo(Date.now() + espera + (sigue ? 0 : mod.entrada?.() || 0)), ms: guardado?.ms || 0 };
+  const clock = gameClock({ value: { ...reloj.nuevo(Date.now() + espera + (sigue ? 0 : mod.entrada?.() || 0)), ms: guardado?.ms || 0 } });
   const head = $('#jugar-head');
   head.innerHTML = '';
   poner(head, SUELTO ? null : el('span', { class: 'jugar-titulo' }, withIcon(J, J.nombre)), ensayo ? chipPrueba() : null);
-  head.reloj = () => mmss(reloj.leer(rel, Date.now()));   // as in the cup (D-379, D-384)
-  const cron = mostrarReloj(head, mod, () => reloj.leer(rel, Date.now()));
+  head.reloj = () => mmss(clock.read());   // as in the cup (D-379, D-384)
+  const cron = mostrarReloj(head, mod, clock.read);
   S.visibilidad && document.removeEventListener('visibilitychange', S.visibilidad);
-  let detenido = false;
-  let leyendo = null;
   // A saved game also keeps the time up to leaving the page, not only up to its last move (D-433)
   let ultimas = guardado?.jugadas || [];
   S.visibilidad = () => {
-    if (detenido) return;
-    rel = document.hidden || leyendo ? reloj.pausar(rel, Date.now()) : reloj.seguir(rel, Date.now());
-    if (document.hidden) guardado?.guardar(ultimas, Math.round(reloj.leer(rel, Date.now())));
+    if (clock.visibility() && document.hidden) guardado?.guardar(ultimas, Math.round(clock.read()));
   };
   document.addEventListener('visibilitychange', S.visibilidad);
   const body = $('#jugar-body');
@@ -2443,28 +2500,29 @@ async function jugarSinPuntaje(id, p, alTerminar, { ensayo = false, guardado = n
     // Played on its own, not in a cup: a game may try a rule change here first (Tango, lab: #seccion-tango-time; a cup takes it when created, D-607)
     suelto: true,
     // One a Day: a game whose end screen only repeats the result skips it (lab: #seccion-uad-skip-end)
-    directo: HOY && !ensayo && saltarFin,
+    directo: HOY && !ensayo,
     // No cuenta para nada; solo un juego `diario` lo guarda en el celular, para seguir al recargar
-    guardar(jugadas) { ultimas = jugadas; guardado?.guardar(jugadas, Math.round(reloj.leer(rel, Date.now()))); },
-    tiempo: () => Math.round(reloj.leer(rel, Date.now())),
-    pausa(ms) {
-      if (detenido) return () => {};
-      leyendo?.();
-      leyendo = pausaDeLectura({ ms,
-        pausar: () => { rel = reloj.pausar(rel, Date.now()); },
-        seguir: () => { leyendo = null; if (!detenido && !document.hidden) rel = reloj.seguir(rel, Date.now()); },
-        alCambiar: p => cron?.classList.toggle('en-pausa', p) });
-      return leyendo;
-    },
-    pararReloj() {
-      if (!detenido) { rel = reloj.pausar(rel, Date.now()); detenido = true; }
-      pararMuestra(cron, () => reloj.leer(rel, Date.now()));
+    guardar(jugadas) { ultimas = jugadas; guardado?.guardar(jugadas, Math.round(clock.read())); },
+    // The stage a game played in stages is on (1-based), into its live record (idea solo-left-at-stage)
+    // (with ?test no live record exists: the stages go to window.__etapas for the end-to-end scripts)
+    etapa: n => { if (ensayo) return; if (PRUEBA) (window.__etapas ||= []).push(n); else trackStage(n); },
+    tiempo: () => Math.round(clock.read()),
+    pausa: ms => clock.pause(ms, { onChange: p => cron?.classList.toggle('en-pausa', p) }),
+    // With the final state (a game that still tells its last move, Matiz's sheet), the result counts now, not at the tap
+    // that opens it: closed there, Uno al día's day was settled with 0 the next day, and a duel's round was lost (D-150, D-663)
+    pararReloj(estado) {
+      clock.stop();
+      pararMuestra(cron, clock.read);
+      if (!estado || ensayo) return;
+      const r = mod.resultado(estado), x = { ...r, ms: r.ms ?? Math.round(clock.read()) };
+      if (HOY && !S.hoy.anotado) { S.hoy.anotado = anotarHoy(id, x); dailySave(S.hoy.fecha, id).borrar(); }
+      if (DUELO) anotarRonda(x).catch(() => {});
     },
     terminar(estado) {
       clearInterval(S.reloj);
       document.removeEventListener('visibilitychange', S.visibilidad);
       const r = mod.resultado(estado);
-      alTerminar({ ...r, ms: r.ms ?? Math.round(reloj.leer(rel, Date.now())), det: detalle(id, estado, { T, fmt, mmss, copa: false, lang: LANG }) });
+      alTerminar({ ...r, ms: r.ms ?? Math.round(clock.read()), det: detalle(id, estado, { T, fmt, mmss, copa: false, lang: LANG }) });
     },
   });
   pieComentario(S.juego?.practica ? { juego: id, semilla: S.juego.semilla, pantalla: ensayo ? 'prueba' : 'juego' } : null);
@@ -2509,12 +2567,17 @@ async function avisoDuelo(caja, r, salida = caja) {
     let msg = empezo === 'tarde' ? TD.roundLate : TD.roundUsed, sigue = null;
     if (empezo === true) {
       try {
-        await D.anotar(DUELO.did, DUELO.i, { s: r.s, ms: r.ms });
+        await anotarRonda(r);
         const d = await D.leer(DUELO.did), yo = Jg.yo().jid;
         msg = fmt(TD.roundSaved, { i: DUELO.i + 1, n: duelos.rondas(d), r: duelos.nombreDe(d, duelos.otro(d, yo)) });
         // The next round, the screen's main action: that round's game page (a custom duel changes game) with its seed
         const t = duelos.estado(d, yo).turno;
-        if (t >= 0) sigue = el('a', { class: 'btn btn--yellow', id: 'btn-ronda', href: `${gameById(duelos.roundGame(d, t))?.path ? RAIZ + gameById(duelos.roundGame(d, t)).path : location.pathname}?seed=${d.sd[t]}&duel=${d.id}&round=${t}${duelos.roundLevel(d, t) ? `&mode=${duelos.roundLevel(d, t)}` : ''}` }, fmt(TD.playRound, { i: t + 1 }));
+        if (t >= 0) sigue = el('a', { class: 'btn btn--yellow', id: 'btn-ronda', href: duelos.linkRonda(d, t, RAIZ, cupPage(gameById(duelos.roundGame(d, t)) || { path: location.pathname.slice(new URL(RAIZ).pathname.length) })) }, fmt(TD.playRound, { i: t + 1 }));
+        // The round's end screen over this one (the owner, 2026-11-29), in every game: they all end their duel rounds here (C-21)
+        if (await flag('rivals')) {
+          const lista = await D.mios().catch(() => []);
+          import('../assets/js/duel-end.js').then(m => m.showRoundEnd(d, yo, DUELO.i, { lista })).catch(() => {});
+        }
       } catch (_) { msg = TD.roundLate; }
     }
     caja.append(...[el('p', { class: 'notice', id: 'duelo-aviso' }, msg), sigue].filter(Boolean));
@@ -2524,12 +2587,18 @@ async function avisoDuelo(caja, r, salida = caja) {
   } catch (_) { /* no player or no signal: the round stays begun, and the duel shows it */ }
 }
 
+/** A result as Uno al día counts it: a game with no cap brings its own 0–100 curve (D-526); the rest are already 0–100. */
+const scoreOfDay = (id, r) => (JUEGOS[id]?.puntajeDia ? JUEGOS[id].puntajeDia(r.s, r) : Math.min(100, r.s));
+const anotarHoy = (id, r) => anotarUnoAlDia(S.hoy.fecha, { j: id, s: scoreOfDay(id, r), ms: r.ms });
+/** The duel's round, written once: as the game ends, or on its result screen. */
+const anotarRonda = r => (DUELO.envio ||= (async () => { const D = await (await jugador()).duelos(); if (await DUELO.ok === true) await D.anotar(DUELO.did, DUELO.i, { s: r.s, ms: r.ms }); })());
+
 function resultadoPractica(id, semilla, r, variante = null) {
   const J = conVariante(JUEGOS_COPA[id], variante), rk = varianteRk(id, variante);
   // Uno al día: el primer intento queda como el resultado de hoy; los demás son práctica
-  // A game with no cap brings its own 0–100 curve (D-526); the rest are already 0–100
-  const sDia = JUEGOS[id]?.puntajeDia ? JUEGOS[id].puntajeDia(r.s, r) : Math.min(100, r.s);
-  const hoy = HOY ? anotarUnoAlDia(S.hoy.fecha, { j: id, s: sDia, ms: r.ms }) : null;
+  const sDia = scoreOfDay(id, r);
+  const hoy = HOY ? S.hoy.anotado || anotarHoy(id, r) : null;
+  if (hoy) S.hoy.anotado = null;
   if (HOY) dailySave(S.hoy.fecha, id).borrar();   // finished: nothing to go on with (D-433)
   // Los rankings (D-212): se anota si hay jugador; si entra recién aquí, esta partida igual cuenta.
   // De Uno al día, solo el primer intento: después el tablero ya se conoce (D-230)
@@ -2547,11 +2616,15 @@ function resultadoPractica(id, semilla, r, variante = null) {
   if (cuentaRk) {
     // Plegado: los botones del final tienen que verse sin desplazar (C-8)
     // En Uno al día, entrar ya lo ofrece su tarjeta (con la racha): no se ofrece dos veces
-    if (leerYo()) anotar(); else if (!hoy) aviso.append(bloqueJugador({ destacado: true, alTocar: () => SFX.tap() }));
+    if (leerYo()) anotar(); else if (!hoy) {
+      // The big «🏅 Crear perfil y subir mi puntaje»; signing in from it counts the game (anotar, below)
+      aviso.append(botonGuardar({ que: r.s == null ? 'time' : 'score', alTocar: () => SFX.tap() }));
+    }
     jugador().then(Jg => { const off = Jg.escuchar(() => { if (S.pantalla !== 'resultado') { off(); return; } anotar(); }); }).catch(() => {});
   }
-  // How it went, for the panel (D-210); with the variant first when the game has one (D-331): "hard · 80/100 · 2:30"
-  trackFinish({ detalle: `${variante ? `${variante} · ` : ''}${r.s}/100${r.ms ? ` · ${mmss(r.ms)}` : ''}` });
+  // How it went, for the panel (D-210), in the game's own terms (Shinobi "59", Sudoku "80/100"); with the
+  // variant first when the game has one (D-331): "hard · 80/100 · 2:30"
+  trackFinish({ detalle: `${variante ? `${variante} · ` : ''}${ownScore(r)}${r.ms ? ` · ${mmss(r.ms)}` : ''}` });
   mostrar('resultado');
   SFX.win();
   // Un juego `diario` (D-267): "otra" es otro caso al azar, y si no era el de hoy, se ofrece el de hoy
@@ -2709,7 +2782,7 @@ sparkles();
 initSound();
 applyStatic(T);
 document.documentElement.lang = LANG;
-document.title = `${T.title} 🏆 · ${(COMMON[LANG] || COMMON.es).appTitle}`;
+document.title = pageTitle({ id: 'copa', name: T.title, emoji: '🏆' }, LANG);
 $('#sound-slot').append(soundToggle());
 // Desde el laboratorio (?labs), "volver" es volver ahí; si no, al menú (D-175)
 if (LABS) {
@@ -2773,8 +2846,15 @@ async function demo(nombre) {
   if (!e) { portada(); return; }
   if (e.pid) cuenta.recordar(e.code, e.pid, { nombre: e.nombre, copa: e.meta.name, fin: e.meta.end });
   // `&lab` stays: the demo of a lab change (`&demo=resumed`) needs it after the code goes in the URL
-  history.replaceState(null, '', `${location.pathname}?test&${e.code}${tiene('lab') ? '&lab' : ''}`);
+  history.replaceState(null, '', `${location.pathname}?test&${e.code}${tiene('lab') ? '&lab' : ''}${param('invite') === 'demo' ? '&invite=demo' : ''}`);
   await abrirCopa(e.code, { recienCreada: e.recien, pantalla: e.pantalla });
+}
+
+/** `/cup/?create=<id>`: the create screen filled in for a cup with a date (presets.js); past its day, the entrance. */
+async function crearDePreset(id) {
+  const { presetOf } = await import('./presets.js');
+  const preset = presetOf(id, fechaEn(Date.now(), Intl.DateTimeFormat().resolvedOptions().timeZone));
+  if (preset) crearCopa({ preset }); else portada();
 }
 
 // A duel round of a version played in another game (Toque y Fama's 🔢 Número on /word/) plays that game here
@@ -2783,4 +2863,5 @@ else if (PRACTICA) { if (LABS) practica(PRACTICA); }
 else if (DEMO) demo(DEMO);
 else if (codigoUrl && esCodigo(codigoUrl)) abrirCopa(codigoUrl);
 else if (aliasUrl) abrirPorAlias(aliasUrl);
+else if (param('create')) crearDePreset(param('create'));
 else portada();

@@ -17,7 +17,7 @@
 import * as motor from './engine.js';
 import TEXTOS from './texts.js';
 import { loadCss } from '../../../assets/js/load-css.js';
-import { flag } from '../../../assets/js/flags.js';
+import { createConfirm } from '../../../assets/js/confirm-tap.js';
 
 // Its own stylesheet, loaded with its code and before its first screen (D-468)
 await loadCss(new URL('./style.css', import.meta.url));
@@ -25,7 +25,6 @@ await loadCss(new URL('./style.css', import.meta.url));
 const QUIETO = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const fmt = (s, o = {}) => String(s).replace(/\{(\w+)\}/g, (_, k) => (o[k] ?? ''));
 const COLORSWEEPER = 'https://store.steampowered.com/app/3128730/ColorSweeper/';
-const CONFIRMAR_MS = 3000;
 const espera = ms => new Promise(r => setTimeout(r, ms));
 /** `portada` gets neither `el` nor `T`: its own small `el`, and the texts in the page's language. */
 function h(tag, attrs = {}, ...hijos) {
@@ -253,8 +252,8 @@ export function montar(raiz, ctx) {
   const dos = t.colores === 2;
   const nombreColor = k => T.pmColores[t.dibujo.pinturas[k - 1].id] || t.dibujo.pinturas[k - 1].id;
   const inicial = motor.estado(t, jugadas);
-  // The brush starts on the first color; resumed, on the last one used. Behind the lab flag
-  // `pm-pick-brush` (lab: #seccion-pm-pick-brush) a new game starts with none: the player picks one before
+  // The brush starts on the first color; resumed, on the last one used. A new game
+  // starts with none: the player picks one before
   // the first cell, so nobody paints by mistake with a brush they did not choose
   const usado = [...jugadas].reverse().find(j => Number.isInteger(j.color))?.color;
   let pincel = usado ?? 1, elegido = usado !== undefined;
@@ -274,14 +273,9 @@ export function montar(raiz, ctx) {
     ...t.dibujo.pinturas.map((_, k) => botonPincel(k + 1)), botonPincel(0));
 
   // The hint and Give up: the first tap arms the button for 3 s, the second one acts (#351, D-296)
-  let armado = null, armadoTimer = null;
-  const armar = clave => {
-    armado = clave; SFX.tap(); vibrate(15);
-    clearTimeout(armadoTimer);
-    armadoTimer = setTimeout(() => { armado = null; if (raiz.isConnected) dibujar(); }, CONFIRMAR_MS);
-    dibujar();
-  };
-  const desarmar = () => { armado = null; clearTimeout(armadoTimer); };
+  const confirma = createConfirm({ onLapse: () => { if (raiz.isConnected) dibujar(); } });
+  const armar = clave => { confirma.arm(clave); SFX.tap(); vibrate(15); dibujar(); };
+  const desarmar = () => confirma.disarm();
   const botonAyuda = el('button', { type: 'button', class: 'btn btn--ghost btn--sm', id: 'btn-ayuda', onClick: () => pedirAyuda() });
   const botonRendirse = el('button', { type: 'button', class: 'btn btn--ghost btn--sm pm-rendirse', id: 'btn-rendirse', onClick: () => rendirse() });
   const acciones = el('div', { class: 'pm-acciones' }, botonAyuda, botonRendirse);
@@ -305,10 +299,10 @@ export function montar(raiz, ctx) {
     const partes = [nErrores(e.errores.size), fmt(T.pmQuedan, { n: t.sol.length - e.conocidas.size })];
     marcador.replaceChildren(...partes.flatMap((x, j) => [j ? ' · ' : '', el('span', { class: 'parte' }, x)]));
     const ver = e.pagada !== null;
-    botonAyuda.classList.toggle('armado', armado === 'ayuda' && !ver);
-    botonAyuda.textContent = ver ? T.pmAyudaVer : armado === 'ayuda' ? fmt(T.pmAyudaSeguro, { pts: motor.RESTA_AYUDA }) : fmt(T.pmAyuda, { pts: motor.RESTA_AYUDA });
-    botonRendirse.classList.toggle('armado', armado === 'rendirse');
-    botonRendirse.textContent = armado === 'rendirse' ? T.pmRendirseSeguro : T.pmRendirse;
+    botonAyuda.classList.toggle('armado', confirma.armed === 'ayuda' && !ver);
+    botonAyuda.textContent = ver ? T.pmAyudaVer : confirma.armed === 'ayuda' ? fmt(T.pmAyudaSeguro, { pts: motor.RESTA_AYUDA }) : fmt(T.pmAyuda, { pts: motor.RESTA_AYUDA });
+    botonRendirse.classList.toggle('armado', confirma.armed === 'rendirse');
+    botonRendirse.textContent = confirma.armed === 'rendirse' ? T.pmRendirseSeguro : T.pmRendirse;
     return e;
   };
 
@@ -324,7 +318,7 @@ export function montar(raiz, ctx) {
       a = { celda: e.pagada, por: porDe.get(e.pagada) || (otra?.celda === e.pagada ? otra.por : []) };
     } else a = motor.ayuda(t.sol, e.conocidas);
     if (!a) return;
-    if (!yaPagada && armado !== 'ayuda') { armar('ayuda'); return; }
+    if (!yaPagada && confirma.armed !== 'ayuda') { armar('ayuda'); return; }
     desarmar();
     SFX.tap(); vibrate(10);
     if (!yaPagada) { porDe.set(a.celda, a.por); guardar({ ayuda: true, c: a.celda }); }
@@ -336,14 +330,14 @@ export function montar(raiz, ctx) {
 
   const rendirse = () => {
     if (motor.estado(t, jugadas).terminado) return;
-    if (armado !== 'rendirse') { armar('rendirse'); return; }
+    if (confirma.armed !== 'rendirse') { armar('rendirse'); return; }
     desarmar();
     guardar({ rendido: true });
     revelar(motor.estado(t, jugadas));
   };
 
   const tocar = i => {
-    if (armado) desarmar();
+    if (confirma.armed) desarmar();
     const antes = motor.estado(t, jugadas);
     if (antes.terminado || antes.conocidas.has(i)) return;
     if (pincel === null) {
@@ -388,9 +382,9 @@ export function montar(raiz, ctx) {
 
   dibujar();
   if (inicial.terminado) revelar(inicial, { recien: false });
-  else if (!elegido) flag('pm-pick-brush').then(on => {
-    // still nothing chosen (no brush tapped while the flag was read): the game starts with no brush
-    if (!on || elegido || jugadas.some(j => Number.isInteger(j.color)) || motor.estado(t, jugadas).terminado || !raiz.isConnected) return;
+  else if (!elegido) Promise.resolve().then(() => {
+    // still nothing chosen: the game starts with no brush
+    if (elegido || jugadas.some(j => Number.isInteger(j.color)) || motor.estado(t, jugadas).terminado || !raiz.isConnected) return;
     pincel = null; dibujar();
     if (!aviso.textContent) { aviso.className = 'pm-aviso elige'; aviso.textContent = T.pmElige; }
   }).catch(() => {});

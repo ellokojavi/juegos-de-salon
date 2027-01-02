@@ -12,7 +12,8 @@ has its own flag, listed with its switch on `/labs/` (`flag-list.js`).
 - **Logros** (achievements, `badges.js`): bronze, silver and gold in groups (daily, cup, duels, games). `?reveal`
   on the URL replays the last badge earned, `?reveal=<id>` a given earned one, to try the reveal as often as wanted;
   nothing is recorded.
-- **Achievements told, on the account** (#1937, #1932; `told-sync.js`, `jugadorLogros/<jid>/{a,v}`): an achievement belongs to an account and a date. The windows celebrated (`a`) and the badges seen (`v`) are merged into each phone before a window or a «¡Nueva!» is drawn, and the phone's marks the account lacks are uploaded, so one told on a phone is told on every phone and stays told after signing out and in. Signed out, nothing is synced. Disclosed in `/privacy/`.
+- **Achievements told, on the account** (#1937, #1932; `told-sync.js`, `jugadorLogros/<jid>/{a,v}`): an achievement belongs to an account and a date. The windows celebrated (`a`) and the badges seen (`v`) are merged into each phone before a window or a «¡Nuevo!» is drawn, and the phone's marks the account lacks are uploaded, so one told on a phone is told on every phone and stays told after signing out and in. Signed out, nothing is synced. Disclosed in `/privacy/`.
+- **A cup's prize** (flag `year-cup-prize`, `cup-prize.js`): an achievement tied to one cup by its code (`PRIZES`), read from the public podiums. On offer, greyed, until that cup ends; then only its champion sees it.
 - **Tus partidas** (flag `profile-plays`, lab): one bar per game on Logros, the most played first, five shown and
   the rest under a button; it leaves Rankings.
 
@@ -39,4 +40,5 @@ content fades in, unless the phone asks for reduced motion (2026-11-26, `settle`
 While the lab flag `rivals` is on, group ⚔️ Duelos holds: first duel, first win, 5 different rivals, 10 wins,
 5 in a row, 3 in a row against the same rival, and beating a game's reigning champion in a duel (1st ever in
 that game's table, read when the profile opens; the badge stays earned once seen). The duels themselves are
-D-603 and `public/assets/js/duels*.js`.
+D-603 and `public/assets/js/duels*.js`; each round ends on its own screen (`duel-end.js`), and a duel never ends
+level (more rounds played, then points, then time, then the one challenged wins).

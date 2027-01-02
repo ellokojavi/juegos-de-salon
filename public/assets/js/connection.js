@@ -21,6 +21,15 @@
  * on `<html data-connection="online|offline">`, for CSS, and announced as a `connection` event.
  */
 export const FORCE_KEY = 'juegos-de-salon:offline-forced';
+/**
+ * When the last page saw the phone offline (a timestamp). A phone with Wi-Fi on and no route (airplane
+ * mode with Wi-Fi, a dead hotspot) says it is online, so each new page used to start in the normal
+ * palette and turn Candlelight a second later, after two refused probes (the owner, 2026-12-15: every
+ * game opened online, then offline). The next page, and its first inline script, start offline while
+ * this is fresh; one good probe takes it back at once.
+ */
+export const SEEN_KEY = 'juegos-de-salon:offline-seen';
+export const SEEN_FRESH = 120000;
 export const PROBE_TIMEOUT = 4000;
 export const STEADY = 10000;
 // Online, a probe every EVERY_ONLINE while the page is in view (none while hidden). Airplane mode must
@@ -55,7 +64,10 @@ export function createConnection({
   probeUrl = new URL('../../precache.json', import.meta.url).href,
 } = {}) {
   const listeners = new Set();
-  let detected = nav?.onLine === false ? 'offline' : 'online';
+  const seenAt = () => { try { return Number(storage?.getItem(SEEN_KEY)) || 0; } catch (_) { return 0; } };
+  // Remembered from the last page: offline as if by refusals, so one good answer brings it back
+  const remembered = nav?.onLine !== false && seenAt() > 0 && now() - seenAt() < SEEN_FRESH;
+  let detected = nav?.onLine === false || remembered ? 'offline' : 'online';
   let fails = 0;
   let lastGood = null;
   let next = null;
@@ -77,11 +89,15 @@ export function createConnection({
     try { win?.dispatchEvent?.(new CustomEvent('connection', { detail: { mode: m } })); } catch (_) { /* no events here */ }
   }
 
-  function set(m) { detected = m; publish(); }
+  // Kept for the next page while offline, dropped once online
+  function remember() {
+    try { if (detected === 'offline') storage?.setItem(SEEN_KEY, String(now())); else storage?.removeItem(SEEN_KEY); } catch (_) { /* no storage */ }
+  }
+  function set(m) { detected = m; remember(); publish(); }
 
   let lastProbe = -Infinity;
   let refusedLast = false;   // the last failed probe got no answer at all (not a slow one)
-  let byRefusal = false;     // offline because the requests were refused, not because they were slow
+  let byRefusal = remembered; // offline because the requests were refused, not because they were slow
   async function probe({ trusted = false, careful = false } = {}) {
     let ok = false;
     let refused = false;
@@ -98,6 +114,7 @@ export function createConnection({
     if (slow !== null) timer.clear(slow);
     // A request the page itself cancelled (leaving the page) says nothing about the connection
     if (aborted) return false;
+    if (!ok && detected === 'offline') remember();
     if (!ok) {
       lastGood = null;
       // Two failures in a row: refused ones are asked again REFUSED_AGAIN later, slow ones CONFIRM later,
@@ -205,7 +222,8 @@ export function createConnection({
       doc?.addEventListener?.('pointerdown', soon, { capture: true, passive: true });
       // A handoff (Wi-Fi to mobile data) refuses requests for a moment: looked at like a return to the front
       try { nav?.connection?.addEventListener?.('change', () => (detected === 'offline' ? recheck() : schedule(RETURN_WAIT, true))); } catch (_) { /* no Network Information API */ }
-      schedule(detected === 'offline' ? EVERY_OFFLINE : 0);
+      // Remembered offline: a probe at once, so a phone back online leaves Candlelight in a moment
+      schedule(detected === 'offline' && !byRefusal ? EVERY_OFFLINE : 0);
       return api;
     },
   };

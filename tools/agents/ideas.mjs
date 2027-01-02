@@ -125,6 +125,14 @@ export function debiles(rows, min = MIN_STARTS) {
     .sort((a, b) => a.rate - b.rate || b.empezadas - a.empezadas);
 }
 
+/**
+ * The weakest finish read from the live days: one row per game, never per difficulty. A live
+ * game records its variant only when it ends (`fin.d`, D-210), so split by variant every unfinished
+ * start lands on the base game and every variant shows 100 % (Paint Mines 65 → 0, Plots 21 → 0 in
+ * the 2026-11-25 ideas round, pattern plots-finish-count). `dificultad` is the panel's.
+ */
+export const weakFinish = (dificultad, days, range, now) => debiles(dificultad(days, range, now, { byVariant: false }));
+
 /** The room funnel by game as rows with rates, fewest endings per created room first. */
 export function embudoGrupo(porJuego, min = MIN_STARTS) {
   return Object.entries(porJuego || {}).filter(([, g]) => g.creadas >= min)
@@ -226,11 +234,11 @@ async function leer(ruta, t, query = {}) {
 
 async function numbers(weeks) {
   const { semanaCerrada, nombreJuego } = await import('../reports/weekly-data.mjs');
-  const { partidasDominio, finales, dificultad, embudoSalas, embudoCopas, usuarios, senales, SHARES_APP_NOTE } = await import('../../public/panel/dominios.js');
+  const { partidasDominio, finales, dificultad, abandonosPorEtapa, embudoSalas, embudoCopas, usuarios, senales, SHARES_APP_NOTE } = await import('../../public/panel/dominios.js');
   const { unoAlDiaDelRango } = await import('../../public/panel/aggregate.js');
   const { resumenCopas, pct: pctCopa } = await import('../../public/panel/copas.js');
   const { POPULARIDAD, POPULARIDAD_FECHA, ALL_GAMES } = await import('../../public/assets/js/games.js');
-  const { ventana, terminadas, terminadasLog, nuevoOrden } = await import('./popularity.mjs');
+  const { ventana, terminadas, terminadasLog, nuevoOrden, people } = await import('./popularity.mjs');
   const ofrecidos = ALL_GAMES.filter(g => !g.labs).map(g => g.id);
   const { token, KEY } = await import('../firebase/firebase-admin.mjs');
   if (!existsSync(KEY)) { console.log(`(no owner's key at ${KEY}: the numbers are skipped; the lab, the requests and the ledger follow)`); return; }
@@ -258,7 +266,8 @@ async function numbers(weeks) {
     // The same count and the same sort as `popularity.mjs check`, so the two never disagree
     const win = ventana(now);
     const conteo = terminadas({ finales: finales(days, win).porJuego, log: terminadasLog(days, win), salas: embudoSalas(days, win), copa: resumenCopas(torneos, win, (win.to + 1) * DAY).porJuego });
-    const orden = nuevoOrden(conteo, ofrecidos, POPULARIDAD);
+    const personas = people(days, win);
+    const orden = nuevoOrden(conteo, ofrecidos, POPULARIDAD, personas);
     const hoy = orden.map(id => ({ id, finished: conteo[id] || 0 }));
     const starts = Object.fromEntries(popularidadHoy({ grupo: pd.grupo, individual: pd.individual, copa: rc }).map(g => [g.id, g.plays]));
     console.log(`(${fecha(win.from)} to ${fecha(win.to)}; the list is from ${POPULARIDAD_FECHA}; starts are from the range above)`);
@@ -271,9 +280,11 @@ async function numbers(weeks) {
   });
 
   section(`One-player games: the weakest finish (${MIN_STARTS}+ starts; started → finished, abandoned, median score, median time)`, () => {
-    const weak = debiles(dificultad(days, range, fin));
+    const weak = weakFinish(dificultad, days, range, fin);
     for (const g of weak) console.log(`- ${nombreJuego(g.k)}: ${g.empezadas} → ${g.terminadas} (${g.rate}%), ${g.abandonos} abandoned, median ${g.mediana ?? '—'}/100 in ${mmss(g.segundos == null ? null : g.segundos * 1000)}`);
     if (!weak.length) console.log('No game reached the minimum of starts.');
+    // Where solo players leave a game played in stages (idea solo-left-at-stage)
+    for (const g of abandonosPorEtapa(days, range, fin)) console.log(`  where ${nombreJuego(g.game)} is left: ${g.etapas.map(x => `stage ${x.st} ${x.n} (${x.min} min)`).join(', ')}${g.sinEtapa ? `; ${g.sinEtapa} before the signal` : ''}`);
   });
 
   section(`Group games: rooms created → with a rival → ended (${MIN_STARTS}+ rooms)`, () => {
@@ -297,7 +308,8 @@ async function numbers(weeks) {
     const ua = unoAlDiaDelRango({ days, historia, invitados, rachas }, { from: range.from, to: range.to, hoy: range.to });
     console.log(`Uno al día: ${ua.partidas} games, ${ua.jugadores} players with a name, came back next day ${ua.d1 ?? '—'}%, after 7 days ${ua.d7 ?? '—'}%`);
     const u = usuarios(days, range);
-    console.log(`Users (browsers): ${u.rango} in the range, ${u.diario} per day, last 7 days ${u.semana}, last 30 ${u.mes}, stickiness ${u.pegajosidad ?? '—'}%${u.rango ? '' : ' (counted since v0.178.0, D-349: a range before it has none)'}`);
+    console.log(`People who played (D-649): ${u.juegan.rango} in the range, ${u.juegan.diario} per day, last 7 days ${u.juegan.semana}, last 30 ${u.juegan.mes}`);
+    console.log(`Browsers that visited: ${u.rango} in the range, ${u.diario} per day, last 7 days ${u.semana}, last 30 ${u.mes}, stickiness ${u.pegajosidad ?? '—'}%${u.rango ? '' : ' (counted since v0.178.0, D-349: a range before it has none)'}`);
     const s = senales(days, range);
     console.log(`Shared ${s.compartidos} times: ${Object.entries(s.comparte).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', ') || '—'}${s.compartidos ? '' : ' (counted since v0.178.0, D-348)'}${s.appOmitidos ? ` (${s.appOmitidos} ${SHARES_APP_NOTE})` : ''}`);
   });

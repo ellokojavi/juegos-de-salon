@@ -5,7 +5,7 @@
 import { gameIcon } from '../assets/js/game-icon.js';
 import { $, el } from '../assets/js/ui.js';
 import { SFX } from '../assets/js/sound.js';
-import { abierto, activos, cerrado, comodinEfectivo, diaActual, diaDeCal, esFinal, finalRounds, juegoDelDia, mmss, multiplicador, posicionesDelDia, tabla, terminada, tieneFinal } from './engine.js';
+import { abierto, activos, cerrado, comodinEfectivo, diaActual, diaDeCal, esFinal, finalRounds, juegoDelDia, mmss, multiplicador, pointsOf, posicionesDelDia, tabla, terminada, tieneFinal } from './engine.js';
 import { juegosCopa } from './rules.js';
 import { gameById } from '../assets/js/games.js';
 import { taglineLine, laminaResultado, nombreArchivo, puntajeYTiempo } from '../assets/js/compartir.js';
@@ -29,7 +29,7 @@ function pantallaResultado(d, { recien = false, det = null } = {}) {
   const id = juegoDelDia(meta, d), J = juegoDia(meta, d);
   const now = ahora();
   const jug = activos(Lc);
-  const pos = posicionesDelDia(Lc.results[d], jug.map(j => j.pid));
+  const pos = posicionesDelDia(Lc.results[d], jug.map(j => j.pid), pointsOf(Lc.meta));
   const n = Object.keys(pos).length;
   const x = multiplicador(Lc, d, S.yo, now);
   const wAuto = comodinEfectivo(Lc, S.yo, now);

@@ -4,10 +4,11 @@
  * the level the lever shows, moving, and ¡A jugar! opens it. Each level is a page of its own that keeps
  * the owner's prototype whole: easy/ and hard/; their ‹ comes back here. Out of the lab, launched by flags/wobbles (D-517's way); docs/games/wobbles.md.
  */
+import { pageTitle } from '../assets/js/page-titles.js';
 import { $, el, vibrate } from '../assets/js/ui.js';
 import { getLang, coverLangToggle, applyStatic, COMMON } from '../assets/js/i18n.js';
 import { SFX, soundToggle, initSound } from '../assets/js/sound.js';
-import { trackVisit } from '../assets/js/transport/stats.js';
+import { trackVisit, trackStart, trackFinish } from '../assets/js/transport/stats.js';
 import { footerInto } from '../assets/js/site-footer.js';
 import { abrirComentario } from '../assets/js/labs-idioma.js';
 import { labAccess } from '../assets/js/lab-access.js';
@@ -18,6 +19,10 @@ import { salidasFin } from '../assets/js/fin.js';
 import { ponerBuzon } from '../assets/js/buzon.js';
 import { rankingsVisibles } from '../assets/js/jugador.js';
 import { GAME_ID, LOCALES } from './rules.js';
+import { howHtml } from './how.js';
+import { cuentaRegresiva } from '../assets/js/cuenta-regresiva.js';
+import { createSessionStore } from '../assets/js/session.js';
+import { backGuard } from '../assets/js/back-guard.js';
 import { SOLO_LEVELS } from '../assets/js/games.js';
 // Its game.json as a module (node tools/generators/manifests.mjs): the facts are read from there
 import manifest from '../assets/js/manifests/wobbles.js';
@@ -29,6 +34,8 @@ flag('wobbles').then(on => { if (!on) location.replace(new URL('../', import.met
 const lang = getLang();
 const L = LOCALES[lang] || LOCALES.es;
 const T = L.ui;
+/** The game left halfway (C-6, lab: flag wobbles-how): its level, seed and inputs, replayed by the level's page. */
+const store = createSessionStore(GAME_ID);
 const QUIET = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 /** The level the lever shows: easy until it is flipped, as in Sudoku. */
 let chosen = 'easy';
@@ -52,7 +59,20 @@ function playClip() {
 function drawPicture() {
   $('#pic').classList.toggle('hard', chosen === 'hard');
   playClip();
-  $('#how').replaceChildren(...L.como[chosen].map(step => el('li', {}, step)));
+  drawHow();
+}
+
+/**
+ * How to play, for the level on the lever. Lab (flag wobbles-how, the owner, 2026-11-30): the level's start card
+ * moved here whole, its moving pictures and its words (how.js), and the level opens straight on 3, 2, 1; off, the
+ * three short lines and each level's own card.
+ */
+let howOn = false;
+function drawHow() {
+  const how = $('#how');
+  if (howOn) { how.className = 'wb-how'; how.innerHTML = howHtml(chosen, L.pasos, { fine: !!globalThis.matchMedia?.('(pointer: fine)').matches }); return; }
+  how.className = '';
+  how.replaceChildren(el('ol', { class: 'how' }, L.como[chosen].map(step => el('li', {}, step))));
 }
 
 /* ---------------- The level lever: Sudoku's (Pintaminas' electric switch), as is ---------------- */
@@ -122,6 +142,27 @@ function renderModes() {
   setTheme(); drawPicture();
 }
 
+/* ---------------- A game left halfway (C-6), lab: flag wobbles-how ---------------- */
+/** «⏯ Hay una partida a medias» over ⚖️ Empezar: Continuar opens its level where it was, Borrar forgets it. */
+function drawResume() {
+  const slot = $('#resume-slot');
+  const saved = store.load();
+  if (!slot) return;
+  slot.replaceChildren();
+  if (!saved || saved.done || !saved.level || !Array.isArray(saved.ins)) return;
+  const name = SOLO_LEVELS[GAME_ID]?.[saved.level]?.[lang] || SOLO_LEVELS[GAME_ID]?.[saved.level]?.es || '';
+  slot.append(el('div', { class: 'panel pop', id: 'wb-resume' },
+    el('p', { class: 'lead' }, T.resumeTitle),
+    el('p', { class: 'muted' }, fmt(T.resumeText, { level: name, n: saved.score | 0 })),
+    el('div', { class: 'btn-row' },
+      el('button', { type: 'button', class: 'btn btn--cyan btn--sm', id: 'btn-resume', onClick: () => {
+        SFX.tap();
+        const q = new URLSearchParams(location.search); q.set('resume', '1');
+        location.href = `${saved.level}/?${q}`;
+      } }, T.resume),
+      el('button', { type: 'button', class: 'btn btn--ghost btn--sm', id: 'btn-resume-delete', onClick: () => { SFX.tap(); store.clear(); drawResume(); } }, T.delete))));
+}
+
 /* ---------------- The level's table on the cover, as Sudoku's: it follows the lever ---------------- */
 // No sign-in offer under it (the owner, 2026-11-23): the cover already has its «👤 Entrar»
 /**
@@ -152,7 +193,7 @@ function footer() {
 
 function init() {
   document.documentElement.lang = lang;
-  document.title = T.docTitle;
+  document.title = pageTitle(manifest, lang);
   applyStatic(T);
   $('#pic').innerHTML = clip('easy') + clip('hard');
   $('#lang-slot').append(coverLangToggle());
@@ -164,8 +205,8 @@ function init() {
   footer();
   // Behind the lab flag cover-dialogs, the steps and the sign-in open as dialogs (C-8)
   coverWithDialogs($('#screen-intro'), { lang, alTocar: () => SFX.tap() });
+  flag('wobbles-how').then(on => { howOn = on; if (on) { drawHow(); drawResume(); } }).catch(() => {});
 }
-
 
 /* ---------------- The result (C-19), on each level's page ---------------- */
 /*
@@ -180,7 +221,39 @@ const fmt = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 const byId = id => document.getElementById(id);
 const C = COMMON[lang] || COMMON.es;
 
+/** The level's memory and its Back guard (lab: flag wobbles-how). */
+function wireMemory() {
+  const guard = backGuard();
+  guard.restartWith(() => document.dispatchEvent(new Event('wobbles:restart')));
+  // Chrome skips on Back an entry added without a tap: armed inside the player's first touch of the game
+  const armSoon = () => {
+    if (navigator.userActivation?.isActive !== false) return guard.arm();
+    const now = () => { removeEventListener('pointerdown', now, true); removeEventListener('keydown', now, true); guard.arm(); };
+    addEventListener('pointerdown', now, true); addEventListener('keydown', now, true);
+  };
+  document.addEventListener('wobbles:started', () => { store.clear(); armSoon(); });
+  document.addEventListener('wobbles:save', ({ detail }) => {
+    store.save({ level: resultLevel, ...detail });
+    if (detail.done) guard.disarm();
+  });
+}
+
+/**
+ * Its games counted as every other's (D-210, D-649): it never said it was played, so the panel read zero since its
+ * launch. A round begins with the level's own `wobbles:clear`, after its card, not when the page opens. The Back
+ * guard is the level's own (wireMemory).
+ */
+function wireSignals() {
+  document.addEventListener('wobbles:clear', () => trackStart({ game: GAME_ID, mode: 'solo', players: 1, variant: resultLevel, guard: false }));
+  // A game is on, said here too: the guard that marks the page is behind wobbles-how, and the snow fell behind the scales (D-653)
+  const mark = document.documentElement.dataset;
+  document.addEventListener('wobbles:clear', () => { mark.enJuego = ''; });
+  document.addEventListener('wobbles:over', () => { delete mark.enJuego; });
+  document.addEventListener('wobbles:over', ({ detail: { score } }) => trackFinish({ detalle: String(Math.max(0, score | 0)) }));
+}
+
 function wireResult() {
+  wireSignals();
   document.addEventListener('wobbles:clear', () => {
     for (const id of ['cAviso', 'cExits', 'cDetail', 'cRank']) byId(id)?.replaceChildren();
   });
@@ -231,6 +304,20 @@ labAccess().then(ok => ok && import('../assets/js/tester-ribbon.js').then(m => m
   init();
 } else {
   wireResult();
+  // Lab (flag wobbles-how): the steps are on the cover, so the level opens on 3, 2, 1 and ↻ Again counts too;
+  // off, the level shows its own start card. The level waits for this answer (wobbles:intro)
+  // With it on, a game left halfway (C-6) resumes here from the cover's Continuar (`?resume=1`), and Back mid-game
+  // asks to stay, start over or leave (back-guard.js, D-432); the game is saved as it goes (`wobbles:save`)
+  flag('wobbles-how').catch(() => false).then(on => {
+    const saved = on && new URLSearchParams(location.search).has('resume') ? store.load() : null;
+    if (on) wireMemory();
+    document.dispatchEvent(new CustomEvent('wobbles:intro', {
+      detail: {
+        countdown: on ? go => cuentaRegresiva({ titulo: `${manifest.emoji || '⚖️'} ${T.title}`, ya: T.go }).then(go) : null,
+        resume: saved && !saved.done && saved.level === resultLevel && Array.isArray(saved.ins) ? saved : null,
+      },
+    }));
+  });
   // The nine cheers of a balanced drop, on trial (lab: #seccion-wobbles-cheers): off, it is always ¡Perfecto!; its switch is in the «T» tab
   flag('wobbles-cheers').then(on => { window.__wobblesCheers = on; }).catch(() => {});
   window.__wobblesResult = { level: resultLevel, table: `${GAME_ID}_${resultLevel}` };

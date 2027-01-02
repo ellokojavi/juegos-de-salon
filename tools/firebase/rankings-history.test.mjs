@@ -44,9 +44,8 @@ assert.equal(Object.values(podiums.AAAAA.p).find(x => x.l === 1).j, pancho);
 assert.equal(changes[`jugadores/${pancho}`].co, 'CL');
 assert.equal(changes[`records/reinas_copa/siempre/${pancho}`].co, 'CL');
 assert.equal(Object.values(podiums.AAAAA.p).find(x => x.n === 'Cata').co, 'AR');
-// Each player's cups (D-220): "Pancho" and "pancho " have both, each with its pid
-assert.deepEqual(changes[`jugadorCopas/${pancho}/AAAAA`], { p: 'p00001', at: 1 });
-assert.equal(changes[`jugadorCopas/${pancho}/BBBBB`].p, 'q00001');
+// Each player's cups (D-220): never by name, an unlinked cup player may be someone else with the same name
+assert.ok(!Object.keys(changes).some(r => r.startsWith('jugadorCopas/')));
 // One linked to their player records it to that player, also if the cup is the lab's
 const linked = cup(meta({ nombre: 'Piratotes', lab: true }), { s00001: { ...P('Jiri', 5), j: 'jiri0001' } }, {});
 assert.deepEqual(history({ DDDDD: linked }, { jugadores: { jiri0001: { n: 'Jiri' } } }, now).changes, { 'jugadorCopas/jiri0001/DDDDD': { p: 's00001', at: 5 } });

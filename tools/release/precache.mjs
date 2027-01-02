@@ -71,8 +71,8 @@ export async function precache(site) {
     // A page is cached by its folder's URL: a game's own sub-pages too (Tembleque's easy/ and hard/
     // levels were left out, so offline a level opened the home page instead, 2026-11-23)
     if (f.endsWith('/index.html')) { urls.add(f.slice(0, -'index.html'.length)); continue; }
-    // Big pictures (Dónde's satellite tiles) are cached the first time they are seen, not up front
-    if (/\.(webp|jpe?g|png|gif|mp4|mp3|ogg)$/.test(f) && statSync(join(site, f)).size > BIG) continue;   // a page is cached by its folder's URL, above
+    // Big pictures and recordings (Dónde's satellite tiles, Derrape's engine) are cached the first time they are seen, not up front
+    if (/\.(webp|jpe?g|png|gif|mp4|mp3|ogg|adpcm)$/.test(f) && statSync(join(site, f)).size > BIG) continue;   // a page is cached by its folder's URL, above
     urls.add(/\.(js|css)$/.test(f) ? `${f}?h=${digest(join(site, f))}` : f);
   }
   const home = readFileSync(join(site, 'index.html'), 'utf8');

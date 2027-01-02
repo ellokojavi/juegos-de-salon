@@ -11,13 +11,11 @@
  * Nada de acá escribe en la base. Las reglas solo dejan leer al UID del dueño; si la
  * cuenta que entra no es esa, la página lo dice y muestra el UID para ponerlo en las reglas.
  */
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js';
-import {
-  getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, onAuthStateChanged, signOut,
-} from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js';
+import { ownerSession, ownerSignIn, ownerReturn } from '../assets/js/owner-auth.js';
+import { onAuthStateChanged, signOut } from '../assets/js/vendor/firebase/firebase-auth.js';
 import {
   getDatabase, ref, onValue, get, query, orderByChild, orderByKey, startAt, equalTo, set,
-} from 'https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js';
+} from '../assets/js/vendor/firebase/firebase-database.js';
 import { firebaseConfig } from '../assets/js/firebase-config.js';
 import { watchRooms, shallowCodes } from './rooms-watch.js';
 import { ALL_GAMES, GAMES, SUELTOS, gameById, gameLabel as etiquetaRegistro, isTorneo, MODES, MODE_IDS, ROOM_MODE, modeIcon, isIndividualMode } from '../assets/js/games.js';
@@ -33,10 +31,11 @@ import {
   groupDays, periodLabel, localLog, paisesDeSalas, paisesDelRango, salaDe, mediana, idiomasDeSalas, idiomasDelRango, trafico, pantallas, origenesAgrupados, origenLabel, dayLabel,
   avisosDelRango, AVISO_TIPOS, vueltaAtrasada, latidoDelRango, unoAlDiaDelRango, salud, TRAMOS, navegadorLabel,
 } from './aggregate.js';
-import { keyEvents, periods as periodosClave, periodOf, byHour, countKinds, KINDS, pacificRange } from './timeline.js';
+import { keyEvents, periods as periodosClave, periodOf, byHour, countKinds, KINDS, pacificRange, dayTotals, GAME_KINDS } from './timeline.js';
 import { feedbackRows, countStages, STAGES, FILTERS } from './feedback.js';
 import { CAMPAIGNS, ACTIVE as SPLASH_ACTIVE, REGULARS, splashHealth } from '../assets/js/splash.js';
 import { TEXTS as SUPPORT_TEXTS } from '../assets/js/support.js';
+import { WELCOME_CAMPAIGN, welcomeStats, MIN_WELCOMED } from './campaigns.js';
 import { dayOf as diaDe, toLocalInput, checkPick, switches, status as campaignStatus, overlaps, move, archive, toRemote, cleanLabel, span, todayOf, dayPlus, campaignStats, supportStats, EARLY_DAYS, skinRows, skinToRemote } from './campaigns.js';
 import { TEMPLATES as SKINS } from '../assets/season/templates.js';
 import { stateOf as flagState, flag } from '../assets/js/flags.js';
@@ -51,7 +50,7 @@ import { wireReleasePush } from './release-push.js';
 import { labelProblem, newKey, linkOf, fingerprint, keyRows, ACTIVE_DAYS } from './lab-keys.js';
 import { LAUNCH_DAY, eventTotals, distinct, pulseByDay, pulse, whoRows, accountsByDay, beforeAfter, returns, countedSince, USES, VIAS, COLUMNS } from './profile-report.js';
 import {
-  rangoAnterior, variacion, partidasDominio, finales, embudoSalas, dificultad, versiones, versionesEn, usuarios, cohortes,
+  rangoAnterior, variacion, partidasDominio, finales, embudoSalas, dificultad, abandonosPorEtapa, versiones, versionesEn, usuarios, cohortes,
   senales, SHARES_APP_NOTE, ordenTramos, embudoCopas, aCsv,
 } from './dominios.js';
 import {
@@ -59,8 +58,7 @@ import {
   shouldDeferRender, countNeedsReply, filterFeedbackRows, attentionItems, jumpResults,
 } from './ux.js';
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
+const { app, auth } = ownerSession();
 const db = getDatabase(app);
 
 /** El torneo del registro (The Cup): su nombre y su emoji salen de `games.js`, no de acá (C-16). */
@@ -143,25 +141,18 @@ function showScreen(id) { document.querySelectorAll('.screen').forEach(s => s.cl
  * Son ajustes que se hacen una sola vez y no le cambian nada a quienes juegan.
  */
 const LOGIN_ERRORES = {
+  'redirect-lost': 'This browser blocked the Google window and lost the answer on the way back. Allow pop-ups for juegosdesalon.cl and try again.',
   'auth/operation-not-allowed': 'Google sign-in is not enabled in the Firebase console: Authentication, then Sign-in method. It is done once.',
   'auth/unauthorized-domain': 'This domain is not in the project\'s Authorized domains list: Authentication, then Settings. Add it once.',
   'auth/network-request-failed': 'Could not reach Firebase. It may be your connection or the service is having problems. Try again in a few minutes.',
 };
 
+const loginFailed = e => { const code = e?.code || ''; $('#login-msg').textContent = LOGIN_ERRORES[code] || `Could not sign in (${code || e?.message || 'error'}).`; };
+
 async function login() {
-  const provider = new GoogleAuthProvider();
-  // Siempre preguntar con qué cuenta: sin esto Google usa la sesión que ya esté abierta y
-  // entra sin avisar. Acá importa más que en otras partes, porque el panel es de una cuenta
-  // concreta y entrar con la equivocada no se ve: muestra un UID válido, pero el de otra.
-  provider.setCustomParameters({ prompt: 'select_account' });
-  try { await signInWithPopup(auth, provider); }
-  catch (e) {
-    // En algunos celulares la ventana emergente no abre: se va y se vuelve.
-    if (/popup/.test(e?.code || '')) { await signInWithRedirect(auth, provider); return; }
-    const code = e?.code || '';
-    $('#login-msg').textContent = LOGIN_ERRORES[code] || `Could not sign in (${code || e?.message || 'error'}).`;
-  }
+  try { await ownerSignIn(auth); } catch (e) { loginFailed(e); }
 }
+ownerReturn(auth).then(e => { if (e) loginFailed(e); });
 
 function renderUser() {
   const slot = $('#user-slot'); slot.innerHTML = '';
@@ -284,7 +275,7 @@ function listen() {
  * o un idioma que el código ya manda y esta página todavía no conoce.
  */
 const ENV_VIEJOS = { lab: 'Lab' };                    // went away with the lab (D-67)
-const ENV_NOMBRE = { prod: 'Live', dev: 'Local tests', owner: 'My devices', labs: 'Labs', ...ENV_VIEJOS };
+const ENV_NOMBRE = { prod: 'Live', dev: 'Local tests', owner: 'My devices', labs: 'Labs', bots: 'Robots', ...ENV_VIEJOS };
 const envLabel = env => ENV_NOMBRE[env] || env;
 const ENV_OPCIONES = [...ENVS, ...Object.keys(ENV_VIEJOS).filter(e => !ENVS.includes(e))];
 
@@ -652,7 +643,7 @@ function vistaAhora(now) {
 
   // Cada cifra filtra la lista de abajo: lo que suma está a un toque (D-207)
   const filtrar = f => () => { S.filtroAhora = S.filtroAhora === f ? 'todo' : f; render(); };
-  const tiles = el('div', { class: 'tiles' },
+  const tiles = el('div', { class: 'stat-tiles' },
     tile(active.length, `rooms in play · ${n(live.length)} alive`, { hot: active.length > 0, onClick: filtrar('sala'), pressed: S.filtroAhora === 'sala', info: 'see which' }),
     tile(sinRed.length, 'offline games now', { hot: sinRed.length > 0, onClick: filtrar('sinred'), pressed: S.filtroAhora === 'sinred', info: 'see which' }),
     tile(enCurso.length, `cups in progress · ${n(jugandoMini)} playing a cup game`, { hot: jugandoMini > 0, onClick: filtrar('torneo'), pressed: S.filtroAhora === 'torneo', info: 'see which' }),
@@ -722,7 +713,7 @@ function vistaCopa(now) {
   return [
     ...titulo(`${torneoLabel} · ${tituloRango()}`, 'Cups open in the range, test ones included.'),
     franja('pulso'),
-    el('div', { class: 'tiles' },
+    el('div', { class: 'stat-tiles' },
       tile(rc.copas, 'active cups', { onClick: verTodas, cambio: vs(rc.copas, rca.copas) }),
       tile(rc.nuevas, 'new cups', { cambio: vs(rc.nuevas, rca.nuevas) }),
       tile(rc.inscripciones, 'players signed up'),
@@ -785,7 +776,7 @@ function bloqueAvisos(rango, now) {
   const maxP = Math.max(0, ...pwa.map(([, v]) => v));
   return bloque('🔔 Push notifications',
     'GitHub\'s heartbeat checks every 5 minutes and rebuilds Uno al día every hour (D-565). Longest gap: the most a notification waited for a round (night quiet aside). Pacific days. Sent: those the phone\'s push service accepted. Tapped: those that opened the app from the notification. In the bars, pink is tapped; cyan, sent and not tapped. UTC days.',
-    el('div', { class: 'tiles' },
+    el('div', { class: 'stat-tiles' },
       tile(p.vivas ?? '—', 'phones with notifications', { info: 'live subscriptions in the last run' }),
       tile(a.totalMandados, 'notifications sent'),
       tile(porcentaje(a.totalTocados, a.totalMandados), `tapped · ${n(a.totalTocados)}`),
@@ -807,7 +798,7 @@ function bloqueAvisos(rango, now) {
 function casillaCelda(c) {
   const x2 = c.x2 ? el('small', { class: 'x2', title: c.comodin ? 'Wildcard day: counts double' : 'The final counts double' }, c.comodin ? '🃏 ×2' : '×2') : null;
   switch (c.tipo) {
-    case 'jugo': return el('td', { class: 'c-jugo', title: `${c.s} of 100 in ${duracion(c.ms)}${c.pts !== null ? `, ${c.pts} points in the standings` : ''}` },
+    case 'jugo': return el('td', { class: 'c-jugo', title: `${c.own && c.own !== `${c.s}/100` && c.own.replace(/\D/g, '') !== String(c.s) ? `${c.own} (${c.s} in La Copa)` : `${c.s}/100`} in ${duracion(c.ms)}${c.pts !== null ? `, ${c.pts} points in the standings` : ''}` },
       el('b', {}, c.s), el('small', {}, duracion(c.ms)), c.pts !== null ? el('small', {}, `+${c.pts}`) : null, x2);
     case 'jugando': return el('td', { class: 'c-jugando', title: `Playing it: started at ${horaLabel(c.desde)}` }, '● playing', x2);
     case 'sin-terminar': return el('td', { class: 'c-sin', title: `Started at ${horaLabel(c.desde)} and did not finish` }, 'unfinished', x2);
@@ -933,7 +924,7 @@ function bloqueUnoAlDia(rango) {
   const de = base => (base ? ` · of ${n(base)} days` : '');
   return bloque('📅 One a Day',
     'Games are everyone\'s and each one counts when it starts. The other figures are only of those who signed in with their name and PIN. "Came back the next day" looks at played days whose next day has passed and counts how many also had the next one played; "after 7 days", the same with the seventh. Streaks count each player by their best streak, all time. UTC days.',
-    el('div', { class: 'tiles' },
+    el('div', { class: 'stat-tiles' },
       tile(u.partidas, 'One a Day games'),
       tile(u.jugadores, 'players with name and PIN'),
       tile(pct(u.d1), `came back the next day${de(u.base.d1)}`),
@@ -1038,7 +1029,7 @@ function vistaFichaJuego(id) {
   return [
     migas(['👥 Group', 'grupo'], [nombre]),
     ...titulo(`${nombre} · ${tituloRango()}`, `Counts go by Pacific day; times, in ${ZONA_NOMBRE}.`),
-    el('div', { class: 'tiles' },
+    el('div', { class: 'stat-tiles' },
       tile(fila.total, 'games started'),
       tile(s.online, 'on two phones'),
       tile(s.local, 'offline'),
@@ -1160,7 +1151,7 @@ function vistaTrafico(now) {
   return [
     ...titulo(`📈 Traffic · ${tituloRango()}`, nota),
     t.desde > rango.from ? el('p', { class: 'muted small' }, `Counted since ${dayLabel(t.desde)}: no visits are recorded before that.`) : null,
-    el('div', { class: 'tiles' },
+    el('div', { class: 'stat-tiles' },
       tile(t.visitas, 'visits'),
       tile(t.vistas, `pages viewed · ${t.visitas ? (t.vistas / t.visitas).toLocaleString(LOCALE, { maximumFractionDigits: 1 }) : '—'} per visit`),
       tile(porcentaje(t.juegan, t.visitas), `went on to play · ${n(t.juegan)} visits`, { info: 'started a game or a cup game' }),
@@ -1222,7 +1213,7 @@ function vistaAudiencia(now) {
 
   return [
     ...titulo(`🌎 Audience · ${tituloRango()}`, 'Pacific days (before Nov 16, 2026 browsers and visits were counted by UTC day).'),
-    el('div', { class: 'tiles' },
+    el('div', { class: 'stat-tiles' },
       tile(s.partidas, 'games started', { href: ir('grupo') }),
       tile(rc.jugadas, `${torneoNombre} games`, { href: ir('torneo') }),
       tile(rc.copas, 'active cups', { href: ir('torneo') }),
@@ -1282,7 +1273,7 @@ function vistaPantallas() {
   return [
     ...titulo(`📱 Screens · ${tituloRango()}`, nota),
     p.desde > rango.from ? el('p', { class: 'muted small' }, `Counted since ${dayLabel(p.desde)}: no screens are recorded before that.`) : null,
-    el('div', { class: 'tiles' },
+    el('div', { class: 'stat-tiles' },
       tile(p.total, 'visits with their screen'),
       tile(`${prioridad.length} of ${WIDTH_BANDS.length}`, `width bands hold ${pct(acum)} of visits: test these first (★ below)`),
       tile(pct(p.orient.h || 0), 'played sideways'),
@@ -1608,7 +1599,7 @@ function vistaSalud(now) {
   return [
     ...titulo(`🩺 Health · ${tituloRango()}`, nota),
     s.desde > rango.from ? el('p', { class: 'muted small' }, `Recorded since ${dayLabel(s.desde)}: there is no data before that.`) : null,
-    el('div', { class: 'tiles' },
+    el('div', { class: 'stat-tiles' },
       tile(pctFino(t.arranque, t.cargas), `did not start · ${n(t.arranque)} of ${n(t.cargas)} loads`, { hot: t.arranque > 0, info: TIPO_FALLA.arranque[2] }),
       tile(pctFino(t.alguna, t.cargas), `loads with some failure · ${n(t.alguna)}`, { hot: t.alguna > 0 }),
       tile(pctFino(t.lentas, t.medidas), 'took 6 s or more to start', { info: `of ${n(t.medidas)} measured loads, those visible the whole time` }),
@@ -1718,17 +1709,17 @@ function vistaResumen(now) {
     ...titulo(`📊 Summary · ${tituloRango()}`, 'Each card vs. the previous period of the same length. Pacific days.'),
     atencion,
     franja('pulso'),
-    el('div', { class: 'tiles' },
+    el('div', { class: 'stat-tiles' },
       tile(norte, '⭐ games finished', { cambio: vs(norte, norteA), info: 'main metric: rooms with an ending, offline games finished and The Cup games' }),
-      tile(u.semana || '—', 'browsers active in 7 days', { href: ir('usuarios'), cambio: u.semana ? variacion(u.semana, usuarios(ptDays(), { from: a.to - 6, to: a.to }).semana) : undefined, info: 'since D-349' }),
+      tile(u.juegan.semana || '—', '👥 people who played in 7 days', { href: ir('usuarios'), cambio: u.juegan.semana ? variacion(u.juegan.semana, usuarios(ptDays(), { from: a.to - 6, to: a.to }).juegan.semana) : undefined, info: 'browsers that started a game, robots not counted (D-649)' }),
       tile(vivas + sinRed + jugandoCopa, '🟢 playing now', { href: ir('ahora'), info: `${n(vivas)} rooms · ${n(sinRed)} offline · ${n(jugandoCopa)} in cups` }),
     ),
-    el('div', { class: 'tiles' },
+    el('div', { class: 'stat-tiles' },
       tarjeta('grupo', pd.grupo.total, 'games', vs(pd.grupo.total, pda.grupo.total)),
       tarjeta('individuales', pd.individual.total, 'games', vs(pd.individual.total, pda.individual.total), 'One a Day included'),
       tarjeta('torneo', rc.jugadas, 'games played', vs(rc.jugadas, rca.jugadas), `participation ${pctTxt(pct(rc.participacion))}`),
       tarjeta('unoaldia', uad.partidas, 'games', vs(uad.partidas, uada.partidas), `back the next day ${pctTxt(uad.d1)}`),
-      tarjeta('usuarios', u.diario || '—', 'active per day', u.diario ? vs(u.diario, ua.diario) : undefined, u.pegajosidad === null ? '' : `stickiness ${u.pegajosidad}%`),
+      tarjeta('usuarios', u.juegan.diario || '—', 'played per day', u.juegan.diario ? vs(u.juegan.diario, ua.juegan.diario) : undefined, u.pegajosidad === null ? '' : `stickiness ${u.pegajosidad}%`),
       tarjeta('trafico', t.visitas, 'visits', vs(t.visitas, ta.visitas), `${pctTxt(pctDe(t.juegan, t.visitas))} go on to play · ${n(sg.compartidos)} shares`),
       tarjeta('salud', pctTxt(fallas), 'loads with failures', fallas === null || fallasA === null ? undefined : fallas - fallasA, h.total.arranque ? `⛔ ${n(h.total.arranque)} did not start` : 'all started', true),
     ),
@@ -1762,7 +1753,7 @@ function vistaGrupo(now) {
   return [
     ...titulo(`👥 Group · ${tituloRango()}`, 'Rooms, one phone and vs. the phone. A room counts once someone joins. Pacific days.'),
     franja('pulso'),
-    el('div', { class: 'tiles' },
+    el('div', { class: 'stat-tiles' },
       tile(pd.total, 'group games', { cambio: vs(pd.total, pda.total) }),
       tile(conRival, 'rooms with an opponent', { cambio: vs(conRival, conRivalA) }),
       tile(pctTxt(pctDe(conRival, creadas)), 'rooms an opponent joined', { info: `${n(creadas - conRival)} were left alone` }),
@@ -1798,6 +1789,8 @@ function vistaIndividuales(now) {
   const pd = partidasDominio(playerDays(), r).individual, pda = partidasDominio(playerDays(), a).individual;
   const f = finales(playerDays(), r);
   const dif = dificultad(playerDays(), r, now);
+  const etapas = abandonosPorEtapa(playerDays(), r, now);
+  const maxE = Math.max(0, ...etapas.map(g => g.abandonos - g.sinEtapa));
   const term = Object.values(f.porJuego).reduce((k, g) => k + g.finIndividual, 0);
   const ab = dif.reduce((k, g) => k + g.abandonos, 0), emp = dif.reduce((k, g) => k + g.empezadas, 0);
   const juegos = Object.entries(pd.byGame).sort((x, y) => y[1] - x[1]);
@@ -1808,7 +1801,7 @@ function vistaIndividuales(now) {
   return [
     ...titulo(`🧍 Individual · ${tituloRango()}`, 'Games for one person: The Cup\'s standalone games, the solo ones and One a Day. Pacific days.'),
     franja('pulso'),
-    el('div', { class: 'tiles' },
+    el('div', { class: 'stat-tiles' },
       tile(pd.total, 'individual games', { cambio: vs(pd.total, pda.total) }),
       tile(pctTxt(pctDe(term, pd.total)), 'finished', { info: 'since D-348' }),
       tile(pctTxt(pctDe(ab, emp)), 'abandoned halfway', { info: 'no ending and an hour without signal', hot: emp > 0 && ab / emp > 0.3 }),
@@ -1820,6 +1813,11 @@ function vistaIndividuales(now) {
         cifra: g.empezadas, detail: `score ${q(g.puntaje)} · time ${qT(g.tiempo)} · ${pctTxt(pctDe(g.abandonos, g.empezadas))} abandoned`,
       })), 'Nothing yet.', 'bars')),
       'individuales-dificultad', dif.map(g => ({ juego: g.k, empezadas: g.empezadas, terminadas: g.terminadas, abandonos: g.abandonos, puntaje_p25: g.puntaje[0], puntaje_p50: g.puntaje[1], puntaje_p75: g.puntaje[2], seg_p25: g.tiempo[0], seg_p50: g.tiempo[1], seg_p75: g.tiempo[2] }))),
+    conCsv(bloque('Where they leave', 'Games played in stages: abandons by the stage reached; time = median minutes before leaving.',
+      lista(etapas.map(g => bar(gameLabel(g.game), g.etapas.map((x, i) => seg(i % 2 ? 'rgba(255,255,255,0.45)' : C_SIN_RED, x.n)), maxE, {
+        cifra: g.abandonos - g.sinEtapa, detail: `${g.etapas.map(x => `stage ${x.st}: ${x.n} (${x.min} min)`).join(' · ')}${g.sinEtapa ? ` · ${g.sinEtapa} before the signal` : ''}`,
+      })), 'Nothing yet: recorded since the stage signal landed.', 'bars')),
+      'individuales-etapas', etapas.flatMap(g => g.etapas.map(x => ({ juego: g.game, etapa: x.st, abandonos: x.n, minutos_p50: x.min })))),
     conCsv(bloque('Games by game', null, lista(juegos.map(([id, v]) => bar(gameLabel(id), [seg(C_SIN_RED, v)], maxJ, { href: ir('juego', [id]) })), 'Nothing yet.', 'bars')),
       'individuales-juegos', juegos.map(([id, v]) => ({ juego: id, partidas: v }))),
     franja('tend'),
@@ -1836,7 +1834,7 @@ function vistaUnoAlDia(now) {
   return [
     ...titulo(`📅 One a Day · ${tituloRango()}`, 'The game of the day, the same for everyone (D-230). Pacific days.'),
     franja('pulso'),
-    el('div', { class: 'tiles' },
+    el('div', { class: 'stat-tiles' },
       tile(u.partidas, 'games', { cambio: vs(u.partidas, ua.partidas) }),
       tile(u.jugadores, 'players with a name', { cambio: vs(u.jugadores, ua.jugadores) }),
       tile(pctTxt(u.d1), 'back the next day'),
@@ -1866,15 +1864,16 @@ function vistaUsuarios(now) {
   const audiencia = vistaAudiencia(now).slice(3);
   const desde = u.desde === null ? 'No browsers counted yet: they are counted since D-349.' : u.desde > r.from ? `Counted since ${dayLabel(u.desde)} (D-349).` : '';
   return [
-    ...titulo(`🌎 Users · ${tituloRango()}`, 'A user = a browser, anonymous. Clearing data counts as new. Pacific days.'),
+    ...titulo(`🌎 Users · ${tituloRango()}`, 'A user = a browser, anonymous. Played = it started a game. Clearing data counts as new. Pacific days.'),
     desde ? el('p', { class: 'muted small' }, desde) : null,
     franja('pulso'),
-    el('div', { class: 'tiles' },
-      tile(u.diario, 'active per day', { cambio: u.diario ? vs(u.diario, ua.diario) : undefined }),
-      tile(u.semana, 'active in 7 days'),
-      tile(u.mes, 'active in 30 days'),
-      tile(u.pegajosidad === null ? '—' : `${u.pegajosidad}%`, 'stickiness', { info: 'active per day over active in 30 days' }),
-      tile(pctTxt(pctDe(u.porDia.reduce((k, d) => k + d.jugaron, 0), u.porDia.reduce((k, d) => k + d.activos, 0))), 'of the active ones played'),
+    el('div', { class: 'stat-tiles' },
+      tile(u.juegan.diario, '👥 played per day', { cambio: u.juegan.diario ? vs(u.juegan.diario, ua.juegan.diario) : undefined }),
+      tile(u.juegan.semana, '👥 played in 7 days'),
+      tile(u.juegan.mes, '👥 played in 30 days'),
+      tile(u.semana, 'visited in 7 days', { info: 'robots counted here until Dec 23, 2026 (D-649)' }),
+      tile(u.pegajosidad === null ? '—' : `${u.pegajosidad}%`, 'stickiness', { info: 'visited per day over visited in 30 days' }),
+      tile(pctTxt(pctDe(u.porDia.reduce((k, d) => k + d.jugaron, 0), u.porDia.reduce((k, d) => k + d.activos, 0))), 'of those who visited each day played'),
     ),
     franja('diag'),
     el('div', { class: 'grid2' },
@@ -1883,7 +1882,7 @@ function vistaUsuarios(now) {
       conCsv(bloque('Frequency', 'Days active out of the last 28.',
         lista(frec.map(([k, v]) => bar(FREC_LABEL[k] || k, [seg(C_TORNEO, v)], maxF)), 'Nothing yet.', 'bars')), 'usuarios-frecuencia', frec.map(([k, v]) => ({ tramo: k, navegadores_dia: v }))),
     ),
-    serie('Active per day', 'Cyan, active ones who had come before; green, new (seen for the first time in what was downloaded).',
+    serie('Visited per day', 'Cyan, those who had come before; green, new (seen for the first time in what was downloaded).',
       u.porDia.map(d => ({ day: d.day, vuelven: d.activos - d.nuevos, nuevos: d.nuevos })), r, [['vuelven', C_TOTAL], ['nuevos', C_IDIOMA]], 'usuarios-activos'),
     franja('tend'),
     conCsv(bloque('Cohorts by week', 'Share back after 1, 7 and 30 days. "—": not known yet.',
@@ -1911,7 +1910,7 @@ const KIND = {
   campaign: ['📣', 'Campaigns seen', 'var(--pink)'],
 };
 /** A campaign seen, by its name in the panel: the splash's label or title, or the donation card. */
-const campanaTxt = id => (id === 'support' ? '☕ the donation card'
+const campanaTxt = id => (id === 'support' ? '☕ the donation card' : id === WELCOME_CAMPAIGN ? '👋 the first-visit welcome'
   : `${CAMPAIGNS[id]?.emoji || ''} ${S.splash?.[id]?.label || CAMPAIGNS[id]?.title?.[PANEL_LANG] || CAMPAIGNS[id]?.title?.es || id}`.trim());
 const TL_GRAINS = [['day', 'By day'], ['week', 'By week'], ['month', 'By month']];
 const GRANO_TL = { dia: 'day', semana: 'week', mes: 'month' };
@@ -1934,7 +1933,7 @@ function frase(e) {
   const gano = e.tie ? '🤝 tie' : e.winner ? `🏆 ${e.winner} won` : '';
   switch (e.kind) {
     case 'cup-game': return [[...quienes(e.who), ' played ', ...copaTxt(e.cup), `, day ${e.cup.day}: `, miniLabel(e.game)],
-      [`${e.s} of 100 in ${duracion(e.ms)}`, empezo].filter(Boolean).join(' · ')];
+      [`${e.own || `${e.s}/100`} in ${duracion(e.ms)}`, empezo].filter(Boolean).join(' · ')];
     case 'room': return [[...quienes(e.who), ' played ', gameLabel(e.game), ' on two phones'], [gano, empezo].filter(Boolean).join(' · ')];
     case 'offline': return [[...quienes(e.who), ' finished ', gameLabel(e.game), modo ? `,${modo}` : ''], [gano, e.detail, ORIGEN[e.origin], empezo].filter(Boolean).join(' · ')];
     case 'daily': return [[...quienes(e.who), ' finished their One a Day: ', gameLabel(e.game)], [e.detail, empezo].filter(Boolean).join(' · ')];
@@ -1987,19 +1986,29 @@ function vistaTimeline(now) {
   const pr = pacificRange(r, now);
   const grupos = [];
   for (const e of visibles) { if (grupos.at(-1)?.day !== e.day) grupos.push({ day: e.day, evs: [] }); grupos.at(-1).evs.push(e); }
+  const totDia = dayTotals(enLista);
+  const cabeceraDia = day => {
+    const t = totDia.get(day) || {};
+    const partes = [[t.games, '🎮', 'finished', 'games finished'], [t.campaigns, '📣', 'seen', 'campaigns seen'], [t.players, '👤', t.players === 1 ? 'player' : 'players', 'unique players (named)']]
+      .filter(([v]) => v).map(([v, ico, txt, ayuda]) => el('span', { title: `${n(v)} ${ayuda}` }, `${ico} ${n(v)} ${txt}`));
+    return el('p', { class: 'dia-grupo' }, fechaLabel(Date.parse(`${day}T12:00:00Z`)), partes.length ? el('span', { class: 'dia-totales' }, ...partes) : null);
+  };
   const total = todos.filter(e => kinds.has(e.kind)).length;
+  // Active users in the selected range: unique browsers, the same count as 🌎 Users (D-349)
+  const u = usuarios(ptDays(), r), ua = usuarios(ptDays(), a);
   const totalA = antes.filter(e => kinds.has(e.kind)).length;
   const csv = () => enLista.map(e => ({ date: e.day, time: horaLabel(e.at), kind: e.kind, who: e.who.map(w => w.name || 'Someone').join(' + '),
     game: e.game || '', cup: e.cup?.name || '', campaign: e.campaign || '', detail: frase(e)[1] || '' }));
 
   return [
     ...titulo(`🕑 Timeline · ${tituloRango()}`, `Finished games, cups, feedback and campaigns seen. ${ZONA_NOMBRE}.`),
-    el('div', { class: 'tiles' },
-      tile(total, `⭐ key events${kinds.size < KINDS.length ? ' (filtered)' : ''}`, { cambio: vs(total, totalA), info: `${n(evs.filter(e => ['cup-game', 'room', 'offline', 'daily'].includes(e.kind)).length)} games finished` }),
+    el('div', { class: 'stat-tiles' },
+      tile(u.rango || '—', '👥 active users', { href: ir('usuarios'), cambio: u.rango ? vs(u.rango, ua.rango) : undefined, info: 'unique browsers in the range' }),
+      tile(total, `⭐ key events${kinds.size < KINDS.length ? ' (filtered)' : ''}`, { cambio: vs(total, totalA), info: `${n(evs.filter(e => GAME_KINDS.includes(e.kind)).length)} games finished` }),
       ...KINDS.map(k => tile(cuenta[k], `${KIND[k][0]} ${KIND[k][1]}`, { onClick: () => alternar(k), pressed: kinds.has(k), cambio: vs(cuenta[k], cuentaA[k]) }))),
     el('p', { class: 'muted small' }, 'Tap a kind to see only it; tap more to add them; tap the last one again to see them all.'),
     conCsv(bloque(elegido ? `Key events · ${elegido.label}` : 'Key events', `Tap one to open it. From ${periodLabelDia(pr.from)} to ${periodLabelDia(pr.to)}.`,
-      grupos.length ? el('div', { class: 'historia' }, ...grupos.flatMap(g => [el('p', { class: 'dia-grupo' }, fechaLabel(Date.parse(`${g.day}T12:00:00Z`))), ...g.evs.map(filaClave)]))
+      grupos.length ? el('div', { class: 'historia' }, ...grupos.flatMap(g => [cabeceraDia(g.day), ...g.evs.map(filaClave)]))
         : el('p', { class: 'empty' }, 'No key events in this range.'),
       enLista.length > TL_VISIBLES ? el('button', { type: 'button', class: 'btn btn--ghost btn--sm mas', onClick: () => { S.tlAll = !S.tlAll; render(); } }, S.tlAll ? 'Show fewer' : `Show all ${n(enLista.length)}`) : null),
     'timeline', csv),
@@ -2096,7 +2105,7 @@ function vistaFeedback() {
   ) : null;
   return [
     ...titulo('💬 Feedback', `Every message, from the app and hola@. Status follows its GitHub issue. ${ZONA_NOMBRE}.`),
-    el('div', { class: 'tiles' }, ...stageTiles),
+    el('div', { class: 'stat-tiles' }, ...stageTiles),
     S.panelUx ? el('p', { class: 'muted small' }, 'Tap any stage tile above to filter by it.') : null,
     filtros(FB_FILTROS, S.fbFiltro, v => { S.fbFiltro = v; S.fbStage = null; render(); }, 'Show'),
     filtros(FB_CANALES, S.fbCanal, v => { S.fbCanal = v; render(); }, 'From'),
@@ -2139,7 +2148,8 @@ const unDecimal = x => (x === null ? '—' : x.toLocaleString(LOCALE, { maximumF
 function bloqueResultados(rows) {
   const rango = rangeOf(S.range);
   const todas = rows.map(s => campaignStats(ptDays(), s.id, rango)).filter(Boolean);
-  const nombre = id => `${CAMPAIGNS[id]?.emoji || ''} ${S.splash?.[id]?.label || (CAMPAIGNS[id]?.title?.[PANEL_LANG] || CAMPAIGNS[id]?.title?.es) || id}`.trim();
+  const nombre = id => (id === WELCOME_CAMPAIGN ? '👋 Bienvenido a Juegos de Salón'
+    : `${CAMPAIGNS[id]?.emoji || ''} ${S.splash?.[id]?.label || (CAMPAIGNS[id]?.title?.[PANEL_LANG] || CAMPAIGNS[id]?.title?.es) || id}`.trim());
   const nota = `${tituloRango()}, Pacific days (its counters carry no time, so they keep their UTC day); previews never count. Reach: phones that saw it for the first time. Tapped: taps on its Play link over reach. Finished a game: in the same tab, within 2 hours of the tap. Only the days it was shown count, so switching it off and on is fine.`;
   if (!todas.length) return bloque('📊 How they did', nota, el('p', { class: 'empty' }, S.daysLoaded ? 'No campaign was shown in this range.' : 'Loading…'));
   const elegida = todas.find(c => c.id === S.campStats) || todas[0];
@@ -2161,7 +2171,7 @@ function bloqueResultados(rows) {
     { cifra: r.shown, sub: r.off ? 'not shown' : `day ${r.n}`, detail: r.off ? '' : `${n(r.reach)} new phones · ${n(r.finish)} finished a game · ${tasa(r.home ? r.shown / r.home : null)} of home views` }));
   const detalle = el('div', { class: 'campana-resultado' },
     el('p', { class: 'lead' }, nombre(c.id)),
-    el('div', { class: 'tiles' },
+    el('div', { class: 'stat-tiles' },
       tile(c.reach, 'phones reached', { info: `${unDecimal(c.perPhone)} windows per phone` }),
       tile(tasa(c.ctr), `tapped · ${n(c.play)}`, { info: 'of phones reached' }),
       tile(tasa(c.finishRate), `finished a game · ${n(c.finish)}`, { info: `of taps · ${tasa(c.startRate)} started one` }),
@@ -2190,7 +2200,7 @@ function bloqueApoyo() {
   const dias = c.series.map(r => bar(periodLabelDia(r.day), [seg(C_OPEN, r.open), seg(C_REST, Math.max(0, r.shown - r.open))], maxD,
     { cifra: r.open, sub: `${n(r.shown)} shown`, detail: `${n(r.pay)} to Stripe · ${n(r.thanks)} paid` }));
   return conCsv(bloque("📊 How it did", nota,
-    el('div', { class: 'tiles' },
+    el('div', { class: 'stat-tiles' },
       tile(c.shown, 'invitations shown', { info: 'at the end of games' }),
       tile(c.open, `card opened · ${tasa(c.openRate)}`, { info: 'of invitations (the footer opens it too)' }),
       tile(c.pay, `went to Stripe · ${tasa(c.payRate)}`, { info: 'of cards opened' }),
@@ -2198,6 +2208,67 @@ function bloqueApoyo() {
     el('p', { class: 'muted small leyenda' }, el('span', { style: `color:${C_OPEN}` }, '■'), ' card opened · ', el('span', { style: `color:${C_REST}` }, '■'), ' the rest of the invitations shown. The number is the cards opened that day, from the footer too.'),
     lista(dias, 'Nothing yet.', 'bars')), 'support',
   () => c.series.map(r => ({ day: new Date(r.day * DAY).toISOString().slice(0, 10), shown: r.shown, open: r.open, pay: r.pay, thanks: r.thanks })));
+}
+
+/**
+ * 👋 The first-visit welcome (D-642, D-644), as a campaign that never ends: always first, before any other, and only
+ * for a phone's first visit to the home page. Its one switch is its lab flag `welcome` (/labs/, D-498), so here it is
+ * shown, not switched; how it did is in «How they did» with the other campaigns (its counters are `splash/welcome/…`).
+ */
+function tarjetaBienvenida() {
+  const st = flagState(S.flags || {}, WELCOME_CAMPAIGN);
+  const estado = st === 'all' ? ['live', '🟢 Live for every new player'] : st === 'lab' ? ['scheduled', '🧪 Lab only: lab key holders'] : ['off', '⚪ Off'];
+  const fila = (k, v) => el('div', { class: 'control-parte' }, el('div', {}, el('strong', {}, k), el('p', { class: 'muted small' }, v)));
+  return el('article', { class: `campana campana--${estado[0]}`, id: 'campana-bienvenida' },
+    el('header', { class: 'campana-cabeza' },
+      el('span', { class: 'campana-emoji', 'aria-hidden': 'true' }, '👋'),
+      el('div', { class: 'campana-nombre' },
+        el('strong', { class: 'campana-titulo' }, 'Bienvenido a Juegos de Salón'),
+        el('span', { class: `campana-estado estado-${estado[0]}` }, `${estado[1]} · always on`))),
+    fila('Duration', 'Permanent: no start or end date.'),
+    fila('Who sees it', 'Only new players: a phone on its first visit to the home page, once. Games played before from a shared link do not count. Players who already came to the home page never see it.'),
+    fila('Its place', 'First of all: on that visit no campaign shows; the next one waits for the phone\'s next visit.'),
+    fila('What it shows', 'What Juegos de Salón is, then every game playing its clip, filtered by the home page\'s rows, and 🎲 Juego al azar. A new game joins by itself once it has its clip (D-644).'),
+    el('footer', { class: 'campana-pie' },
+      el('a', { class: 'campana-preview', href: '../labs/#seccion-welcome', target: '_blank', rel: 'noopener' }, 'Its switch in /labs/ 🧪'),
+      el('a', { class: 'campana-preview', href: '../?welcome', target: '_blank', rel: 'noopener' }, 'Live Preview 🔎')));
+}
+
+/**
+ * 👋 How new players use the welcome (D-645): where they leave it, how they choose a game, which rows and games they
+ * pick and whether they come back, in the panel's range, with what the numbers suggest trying (campaigns.js
+ * welcomeStats). Under the welcome's card; its campaign numbers are also in «How they did» with the others.
+ */
+const WELCOME_ROWS = { popular: '🔥 Popular', new: '✨ New', friends: '👥 Solo or with friends', dexterity: '🤹 Dexterity', logic: '🧩 Logic', trivia: '🧠 Trivia', words: '🔤 Words', tabletop: '🎲 Dice' };
+function bloqueBienvenidaUso() {
+  const c = welcomeStats(ptDays(), rangeOf(S.range));
+  const nota = `${tituloRango()}. Rates are of the new players who saw it, unless they say otherwise; its counters keep their UTC day, and a return counts on the day the phone came back. Only a newcomer's real welcome counts, never ?welcome.`;
+  if (!c) return bloque('👋 How new players use it', nota, el('p', { class: 'empty' }, S.daysLoaded ? 'No new player was welcomed in this range.' : 'Loading…'));
+  const pct = x => (x === null || x === undefined ? '—' : tasa(x));
+  const maxF = Math.max(1, ...c.funnel.map(f => f[2]));
+  const embudo = c.funnel.map(([k, label, v, r]) => bar(label, [seg(k === 'back' ? 'var(--cyan)' : C_PLAY, v)], maxF, { cifra: v, detail: k === 'reach' ? '' : pct(r) }));
+  const maxL = Math.max(1, ...c.looks.map(l => l.n));
+  const miran = c.looks.map(l => bar(l.label, [seg(C_REST, l.n)], maxL, { cifra: l.n, detail: pct(l.rate) }));
+  const maxR = Math.max(1, ...c.rows.map(r => r[1]));
+  const filas = c.rows.map(([id, v]) => bar(WELCOME_ROWS[id] || id, [seg(C_PLAY, v)], maxR, { cifra: v }));
+  const maxG = Math.max(1, ...c.games.map(g => g[1]));
+  const juegos = c.games.slice(0, 8).map(([id, v]) => bar(gameLabel(id), [seg(C_PLAY, v)], maxG, { cifra: v }));
+  const sub = (t, ...x) => [el('h4', { class: 'bienvenida-sub' }, t), ...x];
+  return conCsv(bloque('👋 How new players use it', nota,
+    c.enough ? null : el('p', { class: 'campanas-cruce' }, `⚠️ Only ${n(c.base)} new ${c.base === 1 ? 'player' : 'players'} so far: read the rates as a direction, not a result (from ${MIN_WELCOMED} on they settle, and the suggestions below appear).`),
+    el('div', { class: 'stat-tiles' },
+      tile(c.reach, 'new players welcomed', { info: `${n(c.shown)} times shown` }),
+      tile(pct(c.skipRate), `closed on the introduction · ${n(c.skip)}`, { info: 'of new players, before seeing the games' }),
+      tile(pct(c.leaveRate), `left the games without choosing · ${n(c.leave)}`, { info: 'of those who went on to the games' }),
+      tile(pct(c.diceShare), `chose by 🎲 · ${n(c.dice)}`, { info: `of the ${n(c.chose)} games chosen; the rest by a card` }),
+      tile(pct(c.finishOfChose), `finished a game after choosing · ${n(c.finish)}`, { info: `of the ${n(c.chose)} choices; within 2 h, in the same tab` }),
+      tile(pct(c.nextRate), `back the next day · ${n(c.next)}`, { info: `of new players; ${n(c.back)} back on any later day` })),
+    ...sub('From seeing it to finishing a game', lista(embudo, 'Nothing yet.', 'bars')),
+    ...sub('Cards looked at before choosing or leaving', el('p', { class: 'muted small' }, 'Many cards before a choice is the analysis paralysis to watch for.'), lista(miran, 'Nothing yet.', 'bars')),
+    ...sub('Rows they filtered by', lista(filas, 'No row picked yet: they stayed on «All».', 'bars')),
+    ...sub('Games they chose', lista(juegos, 'No game chosen yet.', 'bars')),
+    ...sub('What it suggests', c.hints.length ? el('ul', { class: 'bienvenida-pistas' }, c.hints.map(h => el('li', {}, h))) : el('p', { class: 'muted small' }, c.enough ? 'Nothing stands out: no step loses most of them.' : 'Waiting for enough new players.'))),
+  'welcome', () => c.series.map(r => ({ day: new Date(r.day * DAY).toISOString().slice(0, 10), ...Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'day')) })));
 }
 
 const PRESETS = [[7, '1 week'], [14, '2 weeks'], [30, '1 month']];
@@ -2215,6 +2286,8 @@ function vistaSplash(today) {
   const resumen = el('div', { class: 'panel campanas-hoy' },
     el('p', { class: 'lead' }, vivas.length ? `Today the home page shows ${vivas.length === 1 ? 'one campaign' : `${vivas.length} campaigns, one per visit, in this order`}` : 'Today the home page shows no campaign'),
     vivas.length ? el('ol', { class: 'campanas-cola' }, vivas.map(s => el('li', {}, `${CAMPAIGNS[s.id].emoji || ''} ${nombreDe(s.id)}`))) : null,
+    // The welcome is not in the queue: it goes before it, for new players only (its card is below)
+    flagState(S.flags || {}, WELCOME_CAMPAIGN) === 'all' ? el('p', { class: 'muted small' }, '👋 Before any of them, a new player gets the first-visit welcome, always (below).') : null,
     ...cruces.map(c => el('p', { class: 'campanas-cruce' }, `⚠️ ${c.from === c.to ? diaCorto(c.from) : `${diaCorto(c.from)}–${diaCorto(c.to)}`}: ${c.ids.length} on together. A player sees ${c.ids.map(id => `${CAMPAIGNS[id].emoji || ''} ${nombreDe(id)}`.trim()).join(', then ')}, one per visit.`)),
     S.splash === null ? el('p', { class: 'muted small' }, 'Not saved from here yet: the home page uses the list in splash.js until the first change.') : null,
     S.splashMsg ? el('p', { class: 'campanas-msg', role: 'status' }, S.splashMsg) : null);
@@ -2316,7 +2389,7 @@ function vistaSplash(today) {
 
   return [
     el('p', { class: 'muted small' }, 'The splash over the home page. Each player sees a campaign once; with several on, one per visit, top first. New campaigns are made by asking Claude; here they are switched, dated, ordered and renamed (✏️, only you see the name).'),
-    resumen, tira, bloqueResultados(todas), tarjetas,
+    resumen, tarjetaBienvenida(), bloqueBienvenidaUso(), tira, bloqueResultados([{ id: WELCOME_CAMPAIGN }, ...todas]), tarjetas,
     archivadas.length ? el('section', { class: 'campanas-archivadas', 'aria-label': 'Archived campaigns' },
       el('h3', {}, `🗄️ Archived (${archivadas.length})`),
       el('p', { class: 'muted small' }, 'Off for good and out of the queue. Tap one to preview it; bring it back to switch it on again, and it returns off, at the end of the list.')) : null,
@@ -2439,7 +2512,8 @@ function vistaSkins(today) {
     const t = SKINS[s.id];
     const [ico, txt] = ESTADO_CAMPANA[s.status];
     const nombre = s.id[0].toUpperCase() + s.id.slice(1);
-    const detalle = !s.days ? '' : s.status === 'live' ? (s.days.to ? `until ${diaCorto(s.days.to)}` : 'no end day')
+    const hasta = s.mode === 'yearly' && s.yearly.ends ? ` ${s.yearly.ends}` : '';
+    const detalle = !s.days ? '' : s.status === 'live' ? (s.days.to ? `until ${diaCorto(s.days.to)}${hasta}` : 'no end day')
       : s.status === 'scheduled' ? `starts ${diaCorto(s.days.from)}` : `ended ${diaCorto(s.days.to)}`;
     const dia = (campo, label, vacio) => el('div', { class: `campana-dia${s[campo] ? ' puesto' : ''}` },
       el('span', { class: 'campana-dia-label' }, label),
@@ -2455,7 +2529,7 @@ function vistaSkins(today) {
         el('div', { class: 'campana-nombre' },
           el('strong', { class: 'campana-titulo' }, nombre),
           el('span', { class: `campana-estado estado-${s.status}` }, `${ico} ${txt}`, detalle ? el('span', { class: 'campana-detalle' }, ` · ${detalle}`) : null),
-          el('span', { class: 'campana-langs' }, `Its days: ${mmddCorto(s.yearly.from)} – ${mmddCorto(s.yearly.to)}, every year`),
+          el('span', { class: 'campana-langs' }, `Its days: ${mmddCorto(s.yearly.from)} – ${mmddCorto(s.yearly.to)}${s.yearly.ends ? ` at ${s.yearly.ends}` : ''}, every year`),
           s.public ? null : el('span', { class: 'campana-langs' }, '🧪 In the lab: off until you open its Live Preview'))),
       el('div', { class: 'campana-segmento', role: 'group', 'aria-label': 'When' },
         ...MODO_SKIN.map(([m, l]) => el('button', { type: 'button', 'aria-pressed': String(s.mode === m), onClick: () => elegir(m) }, l))),
@@ -2477,7 +2551,7 @@ function vistaCampanas(now) {
   const skinViva = skinRows({ remote: S.controls?.skins, templates: SKINS, today }).filter(s => s.status === 'live');
   const funciones = Object.entries(FUNCIONES).map(([id, f]) => [f, f.parts.filter(([p]) => S.controls?.features?.[id]?.[p] !== false).length]);
   const TABS = [
-    ['splash', '📣 Splash screens', splashVivas ? `${splashVivas} showing` : 'none showing'],
+    ['splash', '📣 Splash screens', [flagState(S.flags || {}, WELCOME_CAMPAIGN) === 'all' ? '👋 welcome' : null, splashVivas ? `${splashVivas} showing` : (flagState(S.flags || {}, WELCOME_CAMPAIGN) === 'all' ? null : 'none showing')].filter(Boolean).join(' + ')],
     ['features', '🧩 Site features', funciones.map(([f, k]) => `${f.emoji} ${k ? 'on' : 'off'}`).join(' · ')],
     ['skins', '🎨 Site skins', skinViva.length ? skinViva.map(s => `${SKINS[s.id].icon?.emoji || '🎨'} on`).join(' · ') : 'none on'],
   ];
@@ -2631,7 +2705,7 @@ function vistaPerfil(now) {
       : `Counted since ${dayLabel(desde)}: nothing about the profile is recorded before that.`) : null,
     S.perfilMsg ? el('p', { class: 'campanas-msg', role: 'status' }, S.perfilMsg) : null,
     franja('pulso'),
-    el('div', { class: 'tiles' },
+    el('div', { class: 'stat-tiles' },
       tile(p.visits, 'profile visits', { cambio: vs(p.visits, p.visitsPrev) }),
       tile(p.browsers, 'browsers that opened it', { cambio: vs(p.browsers, p.prev.browsers) }),
       tile(pctPerfil(p.share), `of the ${n(p.active)} active browsers opened it`),

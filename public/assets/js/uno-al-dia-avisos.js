@@ -94,12 +94,9 @@ export async function refrescar({ lang }) {
   } catch (_) { /* la próxima vez */ }
 }
 
-/** El globo del ícono en la app instalada: un 1 mientras falte jugar el de hoy (`navigator.setAppBadge`). */
-export function globo() {
-  try {
-    if (!('setAppBadge' in navigator)) return;
-    if (estado().dia) navigator.clearAppBadge?.(); else navigator.setAppBadge(1);
-  } catch (_) { /* sin globo */ }
+/** The app icon carries no number (D-657): takes off the 1 that versions before it left there. */
+export function clearIconBadge() {
+  try { navigator.clearAppBadge?.()?.catch(() => {}); } catch (_) { /* no badge here */ }
 }
 
 /* ------------------------------------------------------------------ */

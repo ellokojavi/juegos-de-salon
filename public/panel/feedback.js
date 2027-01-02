@@ -34,7 +34,7 @@ export function contextOf(f) {
   try { return JSON.parse(c) || {}; } catch (_) { return {}; }
 }
 
-/** Where the message came from: an email to hola@ (the support agent's `inbox.mjs ingest`) or the app. */
+/** Where the message came from: an email to hola@ (the hola@ classifier's `inbox.mjs ingest`, D-647) or the app. */
 export const channelOf = f => (f?.v === 'email' || contextOf(f).canal === 'email' ? 'email' : 'app');
 
 /** One row per message, newest first, with its stage. */

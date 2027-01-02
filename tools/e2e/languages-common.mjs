@@ -61,8 +61,9 @@ const MEASURE = `(()=>{
     screen: active?.id || '',
     text: document.body.innerText,
     scroll: document.documentElement.scrollWidth > innerWidth,
+    // One that is moving (Pintaminas' hinted cell beats, scale 0.9) is measured by its own size, not where the beat caught it
     small: [...new Set([...document.querySelectorAll('.screen.active button, .confirm button')]
-      .filter(x => visible(x) && x.getBoundingClientRect().height < 43.5).map(name))],
+      .filter(x => visible(x) && (x.getAnimations().length ? x.offsetHeight : x.getBoundingClientRect().height) < 43.5).map(name))],
     // What only looks like a button (aria-hidden, like the "Entrar" of the D-249 card) doesn't count
     outside: [...new Set([...document.querySelectorAll('.screen.active .btn:not([aria-hidden="true"]), .confirm .btn')]
       .filter(x => visible(x) && x.getBoundingClientRect().bottom > innerHeight + 1).map(name))],
@@ -94,10 +95,10 @@ export async function checkLanguages(game, { dicts = [], port, screens, allowed 
   // What the language says the same as Spanish on purpose ("Tango", a proper name)
   const ofLang = Object.fromEntries(LANGS.map(l => [l, all.flatMap(d => leaves(d[l]).map(([, v]) => v)).join('\n')]));
   // And its templates already filled in ("Entrar como {name}" comes out "ENTRAR COMO JAVI" on a button)
-  const escape = t => t.replace(/[.*+?^$()|[\]\\]/g, '\\$&');
+  const escape = t => t.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&'); // {/b} too: an unescaped brace broke the RegExp
   const templates = Object.fromEntries(LANGS.map(l => [l, all.flatMap(d => leaves(d[l]).map(([, v]) => v))
     .filter(v => typeof v === 'string' && /\{\w+\}/.test(v) && (v.replace(/\{\w+\}/g, '').match(/\p{L}{3,}/gu) || []).length >= 2)
-    .map(v => new RegExp(`^${escape(v).replace(/\\?\{\w+\\?\}/g, '.+')}$`, 'iu'))]));
+    .map(v => new RegExp(`^${escape(v).replace(/\\\{\\?\/?\w+\\\}/g, '.*')}$`, 'iu'))]));
   const isOfLang = (lang, l) => ofLang[lang].includes(l) || templates[lang].some(re => re.test(l));
 
   const b = await launch({ port, dir: `${OUT}/profile`, out: OUT, width, height, clock: true });

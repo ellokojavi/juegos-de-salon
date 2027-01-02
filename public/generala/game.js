@@ -6,6 +6,8 @@
  * Los dados no esconden nada: quien tiene el turno los tira en su celular y viajan en claro en el
  * mensaje `roll`, igual que en la mesa todos ven el cubilete (D-246). Ver docs/games/generala.md.
  */
+import { pageTitle } from '../assets/js/page-titles.js';
+import { backGuard } from '../assets/js/back-guard.js';
 import { salidasFin } from '../assets/js/fin.js';
 import { $, $$, el, vibrate, sparkles, keepAwake, confetti } from '../assets/js/ui.js';
 import { taglineLine, botonInvitar } from '../assets/js/compartir.js';
@@ -23,6 +25,7 @@ import { finDePartida, bloqueVictorias, bloqueTabla, avisoPartida, mmss } from '
 import { coverWithDialogs } from '../assets/js/cover-dialogs.js';
 import { leerYo, rankingsVisibles } from '../assets/js/jugador.js';
 import { createSessionStore, createNameStore } from '../assets/js/session.js';
+import { signedName, signedRow } from '../assets/js/signed-name.js';
 import { crearRecord } from '../cup/games/solo.js';
 import { modoHoy, introHoy, terminarHoy, ponerTarjeta, empezarHoy } from '../assets/js/uno-al-dia-ui.js';
 import { planillaGrid } from '../assets/js/share-grid.js';
@@ -431,7 +434,7 @@ function renderResult(v) {
       S.mode === 'online'
         ? el('button', { class: 'btn btn--ghost btn--sm', onClick: e => leaveRoom(e.currentTarget) }, T.changeMode)
         : el('button', { class: 'btn btn--ghost btn--sm', onClick: () => { store.clear(); renderModes(); showScreen('screen-intro'); } }, T.changePlayers),
-      salidasFin('suelto', { lang }),
+      salidasFin('suelto', { lang, mode: S.mode }),
     ),
   );
   if (!S.shownWin) { S.shownWin = true; SFX.win(); confetti({ count: 220, duration: 3500 }); }
@@ -655,7 +658,7 @@ function renderResumeSlot() {
     el('p', { class: 'lead', style: 'margin-bottom:4px' }, T.resumeTitle),
     el('p', { class: 'muted' }, detalle),
     el('div', { class: 'btn-row' },
-      el('button', { class: 'btn btn--cyan btn--sm', id: 'btn-continuar', onClick: async () => { try { await resume(saved); } catch (_) { store.clear(); renderResumeSlot(); } } }, T.resume),
+      el('button', { class: 'btn btn--cyan btn--sm', id: 'btn-continuar', onClick: async () => { try { if (saved.mode !== 'online') backGuard().arm(); await resume(saved); } catch (_) { backGuard().disarm(); store.clear(); renderResumeSlot(); } } }, T.resume),
       el('button', { class: 'btn btn--ghost btn--sm', onClick: () => { store.clear(); renderResumeSlot(); } }, T.delete),
     ),
   ));
@@ -666,14 +669,17 @@ function renderSetup(mode, codigoInvitado = '') {
   const solo = mode === 'solo';
   $('#screen-setup h2').textContent = solo ? T.soloSetup : T.whoPlays;
   $('.setup-hint').textContent = solo ? T.soloHint : T.setupHint;
+  $('.setup-hint').hidden = false;
   const form = $('#setup-form');
-  const recordado = nameStore.get();
+  const signed = solo && !!signedName();
+  const recordado = signedName() || nameStore.get();
   const draft = solo ? [recordado || ''] : [recordado || '', ''];
   let servidaGana = DEFAULT_CONFIG.servidaGana;
 
   const dibujar = () => {
     form.innerHTML = '';
     draft.forEach((name, i) => {
+      if (signed) return form.append(signedRow('👤'));
       form.append(el('div', { class: 'player-row' },
         el('div', { class: 'num' }, solo ? '👤' : i + 1),
         el('input', {
@@ -739,13 +745,14 @@ function renderSetupOnline(codigoInvitado = '') {
   showScreen('screen-setup');
   const invitado = !!codigoInvitado;
   $('#screen-setup h2').textContent = invitado ? T.invitedTitle : T.setupOnline;
-  $('.setup-hint').textContent = invitado ? T.invitedHint : T.setupHint;
+  $('.setup-hint').textContent = !invitado ? T.setupHint : signedName() ? COMMON[lang].invitedSigned : T.invitedHint;
+  $('.setup-hint').hidden = !invitado && !!signedName(); // the order at the table is for a group
   const form = $('#setup-form'); form.innerHTML = '';
   const err = $('#setup-error'); clearRoomError(err);
-  let nombre = nameStore.get() || '';
+  let nombre = signedName() || nameStore.get() || '';
   let servidaGana = DEFAULT_CONFIG.servidaGana;
 
-  form.append(el('div', { class: 'player-row' },
+  form.append(signedName() ? signedRow('👤') : el('div', { class: 'player-row' },
     el('div', { class: 'num' }, '👤'),
     el('input', {
       type: 'text', value: nombre, maxlength: 14, placeholder: T.yourNameLabel, autocomplete: 'off',
@@ -805,13 +812,13 @@ function introDeHoy() {
     introHoy(HOY, { lang, extra: T.hoyExtra }),
     el('button', { class: 'btn btn--yellow', id: 'btn-uad-jugar', onClick: () => {
       SFX.tap();
-      startMatch('solo', { A: nameStore.get() || nombreDelCelular(GAME_ID) || fmt(T.playerPlaceholder, { n: 1 }) }, { ...DEFAULT_CONFIG, players: ['A'] }, HOY);
+      startMatch('solo', { A: signedName() || nameStore.get() || nombreDelCelular(GAME_ID) || fmt(T.playerPlaceholder, { n: 1 }) }, { ...DEFAULT_CONFIG, players: ['A'] }, HOY);
     } }, COMMON[lang].uad.jugar));
 }
 
 function init() {
   document.documentElement.lang = lang;
-  document.title = T.docTitle;
+  document.title = pageTitle(gameById(GAME_ID), lang);
   applyStatic(T);
   $('#lang-slot').append(coverLangToggle());
   $('#sound-slot').append(soundToggle());

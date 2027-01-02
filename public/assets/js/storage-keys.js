@@ -19,7 +19,7 @@ export const PROGRESS = [
   'jugados', 'partidas', 'diario:*', 'aletazo-best', 'memory-best', 'stack-best', 'sudoku:best', 'cosmic-marble:best', '*:record-solo', '*:record-relampago',
   '*:days', 'artifacts', 'artilugio-stages', 'play-hours', 'play-marks', 'play-run',
   // Derrape's ghosts: the record run on each circuit (ghost.js)
-  'drift:ghost:*',
+  'drift:ghost:*', 'drift:prizes', 'drift:champions', 'drift:aces',
   // Badges, achievements and rankings seen, favourites, duels
   'favoritos',
   // Names typed in, and the games in progress to rejoin
@@ -27,16 +27,16 @@ export const PROGRESS = [
 ].map(k => P + k).concat(['uad-pts-cache']);
 
 export const DEVICE = [
-  'jugador', 'lang', 'muted', 'music', 'no-vibration', 'controls', 'stick-moving', '*:variant', '*:vistas', 'home-carousels', 'portada-foto',
-  'offline-flag', 'offline-forced', 'offline-ready-last', 'offline-sheet-seen', 'instalar:*', 'avisos:celular', 'uno-al-dia:avisos', 'duel-alerts',
-  'labs-avisos', 'labs-idioma', 'labs-llave', 'labs-quien', 'labs-rankings', 'flags', 'flags-off', 'flags-pinned', 'duels-demo',
+  'jugador', 'lang', 'muted', 'music', 'no-vibration', 'controls', 'stick-moving', '*:variant', '*:vistas', 'home-carousels', 'portada-foto', 'home-first', 'home-window', 'welcome-day', 'welcome-back',
+  'offline-flag', 'offline-forced', 'offline-seen', 'offline-ready-last', 'offline-sheet-seen', 'instalar:*', 'avisos:celular', 'uno-al-dia:avisos', 'duel-alerts',
+  'labs-avisos', 'labs-idioma', 'labs-llave', 'labs-quien', 'labs-rankings', 'flags', 'flags-off', 'flags-pinned', 'duels-demo', 'owner-away',
   'activo', 'activo-juegos', 'dispositivo', 'origin', 'ref', 'ultima', 'vino', 'visita', 'visita-jugo', 'visita-via', 'not-counted', 'rooms-created', 'dias',
-  'splash-alcance', 'splash-suave', 'splash-via', 'splash-visto', 'season-guess', 'lanza-recarga', 'cover-dialogs', 'support', 'buzon',
+  'splash-alcance', 'splash-lanzamiento', 'splash-suave', 'splash-via', 'splash-visto', 'open-cup-results', 'next-game', 'cup-prize', 'season-guess', 'lanza-recarga', 'cover-dialogs', 'support', 'buzon',
   // What was already told or shown (achievements, recaps, challenges, tables): never told again after
   // signing out and in (the owner's report); the badges seen are kept per player id
   'logros-anunciados', 'logros-base', 'profile-badges:*', 'uno-al-dia:temporada-vista', 'copa:resumen-visto', 'duels-challenged', 'duels-results-seen', 'rk-visto:*',
-  'profile-bubble', 'profile-intro', 'profile-seen-day', 'profile-via', 'drift:tuning', 'drift:livery',
-  'prueba:*', 'buzon:prueba', 'vapid-prueba', 'copa:prueba', 'copa:prueba:*',
+  'profile-bubble', 'profile-intro', 'profile-seen-day', 'profile-via', 'drift:tuning', 'drift:livery', 'drift:orient', 'drift:rivals',
+  'prueba:*', 'buzon:prueba', 'tester-note:prueba', 'vapid-prueba', 'copa:prueba', 'copa:prueba:*',
 ].map(k => P + k).concat(['labs:pildoras', 'copa:prueba:uid']);
 
 const regla = k => new RegExp(`^${k.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`);

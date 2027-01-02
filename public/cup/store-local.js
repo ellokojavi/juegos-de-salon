@@ -8,7 +8,7 @@
  * sola vez, la ventana de cada día, el PIN y el comodín antes de empezar, and the PIN attempts
  * (one every 5 s per cup player, a seat or an admin's new PIN needs a fresh one, D-464).
  */
-import { aliasHasta, MAX_JUGADORES, faltaGente, claveNombre, esCodigo, abierto, puedeComodin, inscripcionAbierta, sinEmpezar, terminada, conCierre, puedeCerrar, fuera } from './engine.js';
+import { aliasHasta, capOf, faltaGente, claveNombre, esCodigo, abierto, puedeComodin, inscripcionAbierta, sinEmpezar, terminada, conCierre, puedeCerrar, fuera, outsideRules } from './engine.js';
 
 const KEY = 'juegos-de-salon:copa:prueba';
 const RELOJ = 'juegos-de-salon:copa:prueba:reloj';
@@ -102,10 +102,16 @@ export function createLocalStore({ uid = null, pausa = 5000, esperar = ms => new
 
     async existe(code) { return !!leerTodo()[code]; },
 
-    async crear(code, meta, { pid, name, at, pinHash, co = '' }) {
+    async crear(code, meta, { pid, name, at, pinHash, co = '', follows = null }) {
       return cambiar(db => {
         if (!esCodigo(code)) throw falla('codigo');
         if (db[code]) throw falla('ocupado');
+        // The cup it comes after (D-654), as the rules: over, by one of its players, with no other next cup still on
+        const old = follows && db[follows.code], over = L => !L || now() >= conCierre(L).meta.end;
+        if (follows) {
+          if (!old || !over(old) || !sentado(old, follows.by) || (old.next && !over(db[old.next.code]))) throw falla('permiso');
+          old.next = { code, by: follows.by, at: now() };
+        }
         // El link propio: tomado si apunta a otra copa y no venció (D-121)
         if (meta.alias) {
           const al = leerAlias();
@@ -137,7 +143,7 @@ export function createLocalStore({ uid = null, pausa = 5000, esperar = ms => new
         const L = copa(db, code);
         if (!inscripcionAbierta(vista(L), now(), L.closed)) throw falla('cerrada');
         const activos = Object.values(L.players).filter(p => !p.out);
-        if (activos.length >= MAX_JUGADORES) throw falla('llena');
+        if (activos.length >= capOf(L.meta)) throw falla('llena');
         if (Object.values(L.players).some(p => claveNombre(p.name) === claveNombre(name))) throw falla('nombre-repetido');
         if (L.players[pid]) throw falla('ocupado');
         L.players[pid] = { name, at, ...(co ? { co } : {}) };
@@ -215,6 +221,8 @@ export function createLocalStore({ uid = null, pausa = 5000, esperar = ms => new
         if (!abierto(vista(L), dia, now())) throw falla('ventana');
         L.results[dia] ||= {};
         if (L.results[dia][pid]) throw falla('ya-jugado');
+        // As the Firebase rules' .validate: the end-to-end runs catch a game whose result they would refuse
+        if (outsideRules(r).length) throw falla('invalido');
         L.results[dia][pid] = { ...r, at: now() };
       });
     },

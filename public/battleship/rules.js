@@ -5,7 +5,7 @@ export const GAME_ID = 'batalla-naval';
 export const DEFAULT_CONFIG = { extraShot: true, confirmShot: true };
 
 const ES = {
-  docTitle: 'Batalla Naval ⚓ · Juegos de Salón', gameChip: '⚓ Batalla Naval', menu: '‹ Menú',
+  gameChip: '⚓ Batalla Naval', menu: '‹ Menú',
   title: 'Batalla Naval',
   lead: 'Coloca tu flota en secreto y hunde la del rival antes de que hunda la tuya.',
   howTitle: '🧭 Cómo se juega',
@@ -47,7 +47,7 @@ const ES = {
 };
 
 const EN = {
-  docTitle: 'Battleship ⚓ · Parlor Games', gameChip: '⚓ Battleship', menu: '‹ Menu',
+  gameChip: '⚓ Battleship', menu: '‹ Menu',
   title: 'Battleship',
   lead: 'Hide your fleet and sink your rival\'s before they sink yours.',
   howTitle: '🧭 How to play',
@@ -87,7 +87,7 @@ const EN = {
 
 
 const PT = {
-  docTitle: 'Batalha Naval ⚓ · Jogos de Salão', gameChip: '⚓ Batalha Naval', menu: '‹ Menu',
+  gameChip: '⚓ Batalha Naval', menu: '‹ Menu',
   title: 'Batalha Naval',
   lead: 'Posicione sua frota em segredo e afunde a do rival antes que ele afunde a sua.',
   howTitle: '🧭 Como se joga',

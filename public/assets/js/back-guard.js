@@ -5,11 +5,20 @@
  * iOS's edge swipe and Android's system Back belong to the phone, and no page can stop them. Both
  * only go back one entry, though: while a game is on, the page adds one entry for its own address,
  * so a back swipe lands on it instead of leaving, and asks "Leave the game?". `trackStart` arms it
- * and `trackFinish` / `trackEnd` disarm it (`transport/stats.js`), so every game gets it at once.
+ * and `trackFinish` disarms it (`transport/stats.js`), so every game gets it at once.
  * The header's «‹ Menú» is the same wish to leave, so while a game is on it asks the same.
  *
  * Chrome skips, on Back, an entry a page added without a tap: `arm()` runs inside the tap that
  * starts the game.
+ *
+ * A game that can start over at once registers how (`restartWith(fn)`): the question then offers a
+ * third way, «Reiniciar», besides staying and leaving (the owner, 2026-11-29, for Derrape: «no
+ * solamente pueda retomar el juego o salir, sino también reiniciarlo»). A game that does not register
+ * one asks as before.
+ *
+ * A game with its own pause can ask with it instead (`askWith(fn)`, the owner, 2026-12-02, for Derrape:
+ * «volver hacia atrás con el navegador o presionar el botón de pausa tenga exactamente la misma
+ * interfaz»): `fn({ restart })` answers as `askLeave` does; null gives the sheet back.
  */
 import { el } from './ui.js';
 import { COMMON, getLang } from './i18n.js';
@@ -21,10 +30,16 @@ export const MENU = 'a.back';
 
 /**
  * The guard, with what it touches passed in so node can test it: `win` (history, location,
- * popstate and the document's clicks) and `ask`, which resolves true when the player chose to leave.
+ * popstate and the document's clicks) and `ask`, which resolves true when the player chose to leave
+ * and 'restart' when they chose to start over (offered only with a restart registered).
  */
 export function createBackGuard({ win = globalThis.window, ask = askLeave } = {}) {
-  let armed = false, asking = false;
+  let armed = false, asking = false, restart = null, own = null;
+  /** Asks (the game's own way, if it gave one); on 'restart' starts the game over (it stays armed: the new run is a game on too). */
+  const question = () => Promise.resolve((own || ask)({ restart: !!restart })).then(r => {
+    if (r === 'restart') { if (restart) restart(); return false; }
+    return r === true;
+  });
   const ours = () => !!win.history.state?.[MARK];
   const push = () => win.history.pushState({ [MARK]: true }, '', win.location.href);
   function onPop() {
@@ -33,7 +48,7 @@ export function createBackGuard({ win = globalThis.window, ask = askLeave } = {}
     push();
     if (asking) return;
     asking = true;
-    Promise.resolve(ask()).then(leave => {
+    question().then(leave => {
       asking = false;
       if (!leave || !armed) return;
       off();
@@ -48,7 +63,7 @@ export function createBackGuard({ win = globalThis.window, ask = askLeave } = {}
     ev.preventDefault();
     if (asking) return;
     asking = true;
-    Promise.resolve(ask()).then(leave => {
+    question().then(leave => {
       asking = false;
       if (!leave || !armed) return;
       off();
@@ -63,6 +78,10 @@ export function createBackGuard({ win = globalThis.window, ask = askLeave } = {}
   }
   return {
     get armed() { return armed; },
+    /** How this game starts over, offered as «Reiniciar» by the question; null takes it away. */
+    restartWith(fn) { restart = typeof fn === 'function' ? fn : null; },
+    /** How this game asks, instead of the sheet (its own pause); null gives the sheet back. */
+    askWith(fn) { own = typeof fn === 'function' ? fn : null; },
     arm() {
       if (armed || !win?.history?.pushState) return;
       armed = true;
@@ -81,8 +100,8 @@ export function createBackGuard({ win = globalThis.window, ask = askLeave } = {}
   };
 }
 
-/** "Leave the game?", the bottom sheet of the rest of the app. Resolves true on Leave. */
-export function askLeave({ doc = globalThis.document, lang = getLang() } = {}) {
+/** "Leave the game?", the bottom sheet of the rest of the app. Resolves true on Leave, 'restart' on Restart. */
+export function askLeave({ restart = false, doc = globalThis.document, lang = getLang() } = {}) {
   const t = (COMMON[lang] || COMMON.es).backGuard;
   return new Promise(resolve => {
     doc.getElementById('back-guard')?.remove();
@@ -102,6 +121,7 @@ export function askLeave({ doc = globalThis.document, lang = getLang() } = {}) {
       el('p', {}, t.body),
       el('div', { class: 'btn-row' },
         stay,
+        restart ? el('button', { type: 'button', class: 'btn btn--cyan', id: 'btn-back-guard-restart', onClick: () => close('restart') }, t.restart) : null,
         el('button', { type: 'button', class: 'btn btn--ghost', id: 'btn-back-guard-leave', onClick: () => close(true) }, t.leave)));
     const capa = el('div', { class: 'hoja-capa', id: 'back-guard' }, el('div', { class: 'hoja-fondo', onClick: () => close(false) }), panel);
     doc.body.append(capa);
@@ -114,7 +134,7 @@ let shared = null;
 /** The page's guard. Without a window (node), one that does nothing. */
 export function backGuard() {
   if (!shared) {
-    shared = globalThis.window?.history ? createBackGuard() : { armed: false, arm() {}, disarm() {} };
+    shared = globalThis.window?.history ? createBackGuard() : { armed: false, arm() {}, disarm() {}, restartWith() {}, askWith() {} };
   }
   return shared;
 }

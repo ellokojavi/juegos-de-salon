@@ -94,8 +94,20 @@ export function pick(prs, skip = new Set()) {
 
 // ---- doctor (D-619) ----
 export const SLOW_MIN = 45;   // the in-flight PR's checks normally finish within ~30 minutes
-export const STUCK_MIN = 240; // auto-merge on this long without merging, though not red
+export const STUCK_MIN = 240; // auto-merge on and nothing moved on the PR for this long, though not red
 export const SILENT_MIN = 30; // a PR waits to be updated and no queue step succeeded
+
+/**
+ * When a PR last moved: auto-merge turned on, or any check started or finished on its current head
+ * (a push starts checks within seconds). The `stuck` clock runs from here, not from auto-merge alone:
+ * a PR that was red for hours and just got its fix pushed is moving, not stuck (#2305, where the
+ * stalled-PR takeover's fix raised the alarm five minutes after its push).
+ */
+export function lastMoved(pr) {
+  const times = [pr.autoMergeRequest?.enabledAt, ...(pr.statusCheckRollup || []).flatMap(c => [c.startedAt, c.completedAt])]
+    .map(t => Date.parse(t || '')).filter(t => t > 0); // GitHub gives a running check completedAt 0001-01-01
+  return new Date(Math.max(...times)).toISOString();
+}
 
 /**
  * What is wrong with the queue, from GitHub's state: `{ kind, text, heal? }` each. `heal` is what
@@ -120,8 +132,8 @@ export function diagnose({ prs, runs, labelExists, now = Date.now() }) {
     if (started.length && Math.max(...started) > SLOW_MIN)
       out.push({ kind: 'slow', text: `#${next.pr.number}, in flight, has had a required check running for ${Math.max(...started)} min` });
   }
-  for (const p of prs) if (eligible(p) && !failed(p) && min(p.autoMergeRequest.enabledAt) > STUCK_MIN)
-    out.push({ kind: 'stuck', text: `#${p.number} has had auto-merge on for ${min(p.autoMergeRequest.enabledAt)} min without merging` });
+  for (const p of prs) if (eligible(p) && !failed(p) && min(lastMoved(p)) > STUCK_MIN)
+    out.push({ kind: 'stuck', text: `#${p.number} has had auto-merge on for ${min(p.autoMergeRequest.enabledAt)} min without merging, and nothing moved on it for ${min(lastMoved(p))} min` });
   return out;
 }
 

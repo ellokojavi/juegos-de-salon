@@ -6,16 +6,24 @@ import {
   CALENDARIOS, POZO, POZO_ABIERTO, POZO_FIJO, calendarioValido, calendarioAlAzar, PUNTOS, esCodigo, codigoAlAzar, pidAlAzar, PID, limpiarNombre, claveNombre, esPin, hashPin,
   fechaEn, sumarDias, medianoche, ventanas, nuevaMeta, diaActual, abierto, cerrado, terminada, inscripcionAbierta,
   aliasLimpio, esAlias, menosJuegos, provisoria, ultimoDiaVisto, marcaDelDia, aliasHasta, ALIAS_LIBRE_MS,
-  estadoDia, puedeComodin, multiplicador, comodinAuto, comodinEfectivo, ultimoDiaComodin, AUTO_WILD_FROM, posicionesDelDia, tabla, desempate, faltan, medallas, reloj, pausaDeLectura, mmss, juegoDelDia, evolucion,
+  estadoDia, puedeComodin, multiplicador, comodinAuto, comodinEfectivo, ultimoDiaComodin, AUTO_WILD_FROM, posicionesDelDia, tabla, desempate, faltan, medallas, reloj, gameClock, pausaDeLectura, mmss, juegoDelDia, evolucion,
   fuera, enRiesgo, AUSENCIAS, cerrarEn, conCierre, cerradaAntes, anulado, puedeCerrar, VARIANTES, diaDeCal, entradaCal, varianteDelDia, calendario, NEW_RULES, newRulesOn, withNewRules,
   semanaAlAzar, ESTILOS_SEMANA, tieneFinal, SIN_FINAL, esFinal,
   TRIO, findeAlAzar, findeAbierto, FINDE_HASTA, rondasDelDia, estadoEnLista, recorteLista, podioDecidido,
-  finalByPlaces, FINAL_PLACES_FROM, readRounds,
+  finalByPlaces, FINAL_PLACES_FROM, readRounds, axisDays,
 } from './engine.js';
 import { JUEGOS_COPA } from './rules.js';
 
 let n = 0;
 const test = (name, fn) => { fn(); n++; };
+
+test('the chart axis names only the days that fit, always the first and the last', () => {
+  assert.deepEqual(axisDays(7, 34, 22), [1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(axisDays(14, 202 / 13, 22), [1, 3, 5, 7, 9, 11, 14]);
+  assert.deepEqual(axisDays(15, 202 / 14, 22), [1, 3, 5, 7, 9, 11, 13, 15]);
+  assert.deepEqual(axisDays(1, 0, 22), [1]);
+  assert.deepEqual(axisDays(2, 5, 22), [1, 2]);
+});
 const H = 60 * 60 * 1000;
 
 test('variants (D-331): a day is `id` or `id:variant`, and the default one is written bare', () => {
@@ -501,6 +509,41 @@ test('reloj activo', () => {
   assert.equal(mmss(3725000), '1:02:05');
 });
 
+test('the clock of one game: hidden, reading and stopped all hold it; stopped is for good (D-95, D-130, D-277)', () => {
+  let t = 0, hidden = false;
+  const c = gameClock({ value: reloj.nuevo(0), now: () => t, hidden: () => hidden });
+  t = 1000;
+  assert.equal(c.read(), 1000);
+  // Out of sight: held; back: runs again
+  hidden = true; assert.equal(c.visibility(), true); t = 5000; assert.equal(c.read(), 1000);
+  hidden = false; c.visibility(); t = 6000; assert.equal(c.read(), 2000);
+  // Reading a verdict: held, and coming back to the page does not start it
+  const paused = [];
+  const end = c.pause(60000, { onPause: () => paused.push('p') });
+  assert.deepEqual(paused, ['p']);
+  hidden = true; c.visibility(); hidden = false; c.visibility();
+  t = 9000; assert.equal(c.read(), 2000, 'the page coming back does not end the reading pause');
+  // A second verdict replaces the first, still held
+  const end2 = c.pause(60000);
+  end(); t = 10000; assert.equal(c.read(), 2000, 'ending a replaced pause does not start the clock');
+  end2(); t = 11000; assert.equal(c.read(), 3000);
+  // Hidden while the pause ends: still held until the page is back
+  const end3 = c.pause(60000); hidden = true; c.visibility(); end3();
+  t = 12000; assert.equal(c.read(), 3000);
+  hidden = false; c.visibility();
+  // Stopped: for good, the first time only
+  t = 13000;
+  assert.equal(c.stop(), true); assert.equal(c.stop(), false);
+  assert.equal(c.stopped, true);
+  t = 20000; assert.equal(c.read(), 4000);
+  assert.equal(c.visibility(), false);
+  const late = c.pause(10); late();
+  t = 30000; assert.equal(c.read(), 4000, 'nothing starts a stopped clock');
+  // Loaded already stopped (a reload after the board ended)
+  const d = gameClock({ value: { ms: 7000, desde: null }, stopped: true, now: () => t, hidden: () => false });
+  assert.equal(d.visibility(), false); assert.equal(d.read(), 7000);
+});
+
 test('juegos de menos en la tabla parcial (D-126)', () => {
   const filas = [
     { pid: 'a', dias: { 1: { jugo: true }, 2: { jugo: true } } },
@@ -855,3 +898,31 @@ assert.equal(publicoDelHuso('America/Manaus'), 'br');
 assert.equal(publicoDelHuso('America/Los_Angeles'), 'global');
 assert.equal(publicoDelHuso('America/New_York'), 'global');
 assert.equal(publicoDelHuso(undefined), 'global');
+
+// A day's result inside the Firebase rules (torneos/$code/results): one outside them reads as a lost seat
+// and the phone asks for the PIN in a loop (Croc!'s win, 2026-12-14). The limits here are the rules' own.
+{
+  const { outsideRules, withinRules, RESULT_MAX } = await import('./engine.js');
+  const { readFileSync } = await import('node:fs');
+  const reglas = JSON.parse(readFileSync(new URL('../../firebase/database.rules.json', import.meta.url))).rules.torneos.$code.results.$d.$pid;
+  for (const k of ['s', 'd']) assert.match(reglas[k]['.validate'], new RegExp(`>= 0 && newData\\.val\\(\\) <= ${RESULT_MAX}$`), `rules' ${k} limit is RESULT_MAX`);
+  assert.match(reglas.t['.validate'], /length <= 300$/);
+  assert.match(reglas.r['.validate'], /length <= 30$/);
+  const ok = { s: 40, ms: 42303, d: 30, t: '🐸', r: '40' };
+  assert.deepEqual(outsideRules(ok), []);
+  assert.deepEqual(withinRules(ok), ok);
+  const croc = { s: 43, ms: 61000, d: 1_000_000_000 - 61000, t: '🐸', r: '43' };
+  assert.deepEqual(outsideRules(croc), ['d']);
+  assert.equal(withinRules(croc).d, RESULT_MAX);
+  assert.deepEqual(outsideRules(withinRules({ s: -3, ms: -1, d: -2, t: 'x'.repeat(400), r: 'y'.repeat(40) })), []);
+}
+
+// The owner's panel shows each result in the game's own terms: Shinobi's points, never "59/100"
+{
+  const { ownScore } = await import('./engine.js');
+  assert.equal(ownScore({ s: 64, resumen: '59' }), '59', 'a result just played: its summary');
+  assert.equal(ownScore({ s: 64, r: '🥷 59' }), '🥷 59', 'a saved result: its `r`');
+  assert.equal(ownScore({ s: 80, resumen: '80/100' }), '80/100');
+  assert.equal(ownScore({ s: 72 }), '72/100', 'no summary: La Copa\'s 0 to 100');
+  assert.equal(ownScore({ s: 72, r: '  ' }), '72/100');
+}

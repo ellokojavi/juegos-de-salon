@@ -116,12 +116,13 @@ button.num:not(:disabled):active { transform: scale(0.9); }
 .demo-rotulo.ve { opacity: 1; animation: ne-limpio 0.55s cubic-bezier(.3,1.6,.6,1); }
 @keyframes ne-limpio { from { transform: scale(0.3); opacity: 0; } to { transform: none; opacity: 1; } }
 
-.resultado { text-align: center; display: grid; gap: var(--s-10); --gap-contenedor: var(--s-10); }
+.resultado, .resultado .result-hero { text-align: center; display: grid; gap: var(--s-10); --gap-contenedor: var(--s-10); }
+.resultado .result-hero { padding: 0; }
 .resultado .score-big { font: 900 clamp(2.6rem, 14vw, 3.6rem)/1.1 var(--font-num); font-variant-numeric: tabular-nums; color: var(--yellow); text-shadow: var(--shadow-text); }
 .sello-ne { justify-self: center; margin: 0; font: var(--fs-140) var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--lime);
   padding: var(--s-2) var(--s-12); border: 3px solid currentColor; border-radius: var(--r-10); transform: rotate(-5deg); animation: pop 0.5s ease-out 0.3s both; }
 .sello-ne.mal { color: var(--ne-mal); }
-.resultado .comentario { text-align: left; }
+.resultado .comentario, .resultado .rk-ranking { text-align: left; }
 .divisor { width: 100%; border: 0; height: 2px; margin: var(--s-18) 0 var(--s-6); border-radius: var(--r-pill); background: linear-gradient(90deg, transparent, rgb(var(--ink-rgb) / 0.45) 15%, rgb(var(--ink-rgb) / 0.45) 85%, transparent); }
 .desglose { text-align: left; margin: 0 auto; padding-left: 1.2em; }
 /* The comment's link button is the shell's .link-btn (base.css) */

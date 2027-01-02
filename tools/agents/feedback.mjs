@@ -174,7 +174,7 @@ export function where(r) {
 
 /**
  * Whether a text looks like it carries a secret: a private key, a service account, a token. The
- * repo is public and the support agent reads strangers' emails, so a report like this is never
+ * repo is public and the hola@ classifier (no tools, D-647) reads strangers' emails, so a report like this is never
  * posted (`sync` logs it instead) nor accepted by `inbox.mjs ingest`. Long runs of letters and
  * digits count only with both in them, so long words, game codes and URLs pass.
  */
@@ -237,7 +237,7 @@ export function body(r) {
     data.map(([k, v]) => `- **${k}:** ${k === 'Email' ? v : inert(v)}`).join('\n'),
     '',
     c.canal === 'email'
-      ? 'Arrived by email to hola@juegosdesalon.cl (D-318): the text above is the support agent\'s quote or summary of it. The processes agent handles it in its round.'
+      ? 'Arrived by email to hola@juegosdesalon.cl (D-318): the text above is the hola@ classifier\'s quote or summary of it. The processes agent handles it in its round.'
       : 'Sent with the app\'s feedback form (D-275, D-345). The processes agent handles it in its round.',
     marker(r.id),
   ].join('\n');

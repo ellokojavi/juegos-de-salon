@@ -22,6 +22,9 @@ await b.shot('01-word');
 await tap(0); await sleep(1500);
 check('Número: back on its URL', await path(), '/bulls-and-cows/');
 check('Número: its modes', await b.evaluate(`document.querySelectorAll('#modes .mode').length`), 3);
+// Palabra's module outlives the swap: turning the phone looked for a header that is gone (live 2026-12-20 to 12-24, D-652)
+await b.evaluate(`dispatchEvent(new Event('resize')); 1`); await sleep(200);
+check('Número: turning the phone after Palabra throws nothing', b.errors, []);
 check('Número: still the same document', await b.evaluate(`window.__sameDocument === true`), true);
 await b.evaluate(`history.back(); 1`); await sleep(1500);
 check('Back: Palabra again', [await path(), await screen()], ['/word/', 'screen-jugar']);

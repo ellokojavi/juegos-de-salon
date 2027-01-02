@@ -10,6 +10,7 @@ import { $, $$, el, vibrate, confetti } from '../../assets/js/ui.js';
 import { getLang, coverLangToggle, applyStatic, withLang, COMMON } from '../../assets/js/i18n.js';
 import { SFX, soundToggle, initSound } from '../../assets/js/sound.js';
 import { createSessionStore, createNameStore } from '../../assets/js/session.js';
+import { signedName, signedRow } from '../../assets/js/signed-name.js';
 import { trackStart, trackVisit, trackFinish } from '../../assets/js/transport/stats.js';
 import { clearRoomError, tryRematch, tryRoom } from '../../assets/js/transport/errors.js';
 import { roomFlow } from '../../assets/js/room-flow.js';
@@ -19,7 +20,7 @@ import { param } from '../../assets/js/parametros.js';
 import { flag } from '../../assets/js/flags.js';
 import { onScreen } from '../../assets/js/on-screen.js';
 import { coverWithDialogs } from '../../assets/js/cover-dialogs.js';
-import { bloqueJugador, conBandera, avisoPartida, bloqueTabla, finDePartida } from '../../assets/js/ranking.js';
+import { bloqueJugador, avisoPartida, bloqueTabla, finDePartida } from '../../assets/js/ranking.js';
 import { ponerBuzon } from '../../assets/js/buzon.js';
 import { leerYo, rankingsVisibles } from '../../assets/js/jugador.js';
 import { salidasFin } from '../../assets/js/fin.js';
@@ -209,24 +210,9 @@ function renderSetupOptions() {
   );
 }
 
-/**
- * The setup's name row. On the felt trial a signed-in player sees their account as a block, flag and name,
- * with «Cambiar» to type another one instead; the input stays in the row, hidden, holding the name.
- */
-function nameRow(num, input) {
-  const yo = felt ? leerYo() : null;
-  // Alone at the table (no number), the name starts at the row's own left edge, like any field
-  const cls = 'player-row' + (num ? '' : ' no-num');
-  if (!yo?.n || input.value !== yo.n) return el('div', { class: cls }, num ? el('span', { class: 'num' }, num) : '', input);
-  input.hidden = true;
-  const shown = el('span', { class: 'signed-name' }, conBandera(yo.co, yo.n));
-  const change = el('button', {
-    type: 'button', class: 'name-change', onClick: () => {
-      SFX.tap(); shown.remove(); change.remove(); input.hidden = false; input.focus(); input.select();
-    },
-  }, T.changeName);
-  return el('div', { class: cls + ' signed' }, num ? el('span', { class: 'num' }, num) : '', shown, input, change);
-}
+/** The setup's name row: the account's name when signed in, an input otherwise. No number when alone at the table. */
+const nameRow = (num, input) => (signedName() ? signedRow(num || '')
+  : el('div', { class: 'player-row' + (num ? '' : ' no-num') }, num ? el('span', { class: 'num' }, num) : '', input));
 
 function openSetupCpu() {
   mode = 'cpu';
@@ -236,7 +222,7 @@ function openSetupCpu() {
   $('.setup-hint').textContent = T.setupHint;
   $('#setup-form').replaceChildren(
     nameRow(null, el('input', {
-      type: 'text', value: (felt && leerYo()?.n) || remembered[0] || '', maxlength: 14, autocomplete: 'off',
+      type: 'text', value: signedName() || remembered[0] || '', maxlength: 14, autocomplete: 'off',
       placeholder: fmt(T.playerPlaceholder, { n: 1 }),
     })),
   );
@@ -251,7 +237,7 @@ function openSetupCpu() {
 
 function startCpu() {
   disarm();
-  const name = $('#setup-form input')?.value.trim();
+  const name = signedName() || $('#setup-form input')?.value.trim();
   if (!name) { $('#form-error').textContent = T.formError; vibrate(60); return; }
   animToken++;
   dealReveal = null;
@@ -274,11 +260,10 @@ function renderSetupOnline(inviteCode = '') {
   const invited = !!inviteCode;
   showScreen('screen-setup');
   $('#screen-setup h2').textContent = invited ? T.invitedTitle : T.setupOnline;
-  $('.setup-hint').textContent = invited ? T.invitedHint : T.onlineHint;
+  $('.setup-hint').textContent = !invited ? T.onlineHint : signedName() ? C.invitedSigned : T.invitedHint;
 
   const remembered = nameStore.list() || [];
-  // On the felt trial, the signed-in player plays under their account's name, not typed again (D-212)
-  let myName = (felt && leerYo()?.n) || remembered[0] || '';
+  let myName = signedName() || remembered[0] || '';
   const err = $('#form-error');
   clearRoomError(err);
 
@@ -952,6 +937,9 @@ function startCoverDemo() {
   box.dataset.on = '1';
   box.hidden = false;
   $('.intro-hero .bj-logo')?.setAttribute('hidden', '');
+  // The demo takes the logo's place, so the game's icon goes beside its title, at the title's height (C-22)
+  const h1 = $('.intro-hero h1');
+  if (h1 && !h1.querySelector('.titulo-icono')) h1.prepend(el('img', { class: 'bj-icon titulo-icono', src: 'icon.svg', alt: '' }), ' ');
   const dealer = el('div', { class: 'cards-row' });
   const player = el('div', { class: 'cards-row' });
   const score = el('span', { class: 'score-pill' }, '');
@@ -1326,7 +1314,7 @@ function renderResult() {
 
 /**
  * The rankings of a result (C-19, D-212): alone against the house, the coins left are the score (blackjack_solo):
- * a signed-in player's notice under the hero, otherwise «¿Quieres que esta partida cuente?» after the buttons,
+ * a signed-in player's notice under the hero, otherwise the offer to save the score above the buttons (C-22),
  * and the game's table after the exits; online, the win goes to the victories (finDePartida). The feedback link
  * last. Recorded once per game, not on each redraw.
  */
@@ -1356,7 +1344,8 @@ function resultRankings() {
     if (rankingsVisibles()) {
       const offer = avisoPartida({ juego: GAME_ID, variante: 'solo', s, ms, alAnotar: () => table.recargar(), nombre: me.name, alTocar: () => SFX.tap() });
       offer.classList.add('rk-contar-solo');
-      $('#result-actions').after(offer);
+      // Above the actions, where it is seen (C-22)
+      $('#result-actions').before(offer);
     }
   }
   ponerBuzon($('#screen-result'), { juego: GAME_ID });
@@ -1399,7 +1388,10 @@ function init() {
     }
     if (state && $('#screen-play').classList.contains('active')) renderPlay();
   }).catch(() => {});
-  $('#rk-slot')?.append(bloqueJugador({ alTocar: () => SFX.tap() }));
+  // The cover's ranking (C-22): signing in (the row's «👤 Entrar») and the table of the game against the house,
+  // the one that keeps a score; while in the lab only on the game's own pages (D-617)
+  $('#rk-slot')?.append(bloqueJugador({ alTocar: () => SFX.tap() }),
+    bloqueTabla({ tabla: `${GAME_ID}_solo`, titulo: fmt(C.rk.titleOf, { game: T.title }), alTocar: () => SFX.tap(), entrar: false }));
   coverWithDialogs($('#screen-intro'), { lang, alTocar: () => SFX.tap() });
 
   const roomCode = (param('room') || '').toUpperCase();

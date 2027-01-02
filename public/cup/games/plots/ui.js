@@ -18,6 +18,7 @@ import { botonDeshacer } from '../deshacer.js';
 import { el as crear, vibrate as vibrar } from '../../../assets/js/ui.js';
 import { getLang } from '../../../assets/js/i18n.js';
 import { loadCss } from '../../../assets/js/load-css.js';
+import { createConfirm } from '../../../assets/js/confirm-tap.js';
 
 // Its own stylesheet, loaded with its code and before its first screen (D-468)
 await loadCss(new URL('./style.css', import.meta.url));
@@ -26,8 +27,6 @@ const QUIETO = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)
 const fmt = (s, o = {}) => String(s).replace(/\{(\w+)\}/g, (_, k) => (o[k] ?? ''));
 const espera = ms => new Promise(r => setTimeout(r, ms));
 const SHIKAKU = 'https://en.wikipedia.org/wiki/Shikaku';
-/** How long a two-tap button waits for its second tap (like Clear all in Tango and Queens). */
-const CONFIRMAR_MS = 3000;
 /** The texts of `portada` and `titulo`, which get no T: the page's language. */
 const UI = () => { let l = 'es'; try { l = getLang(); } catch (_) { /* outside the browser */ } return (TEXTOS[l] || TEXTOS.es).ui; };
 
@@ -271,16 +270,16 @@ export function montar(raiz, ctx) {
   /** Two-tap buttons: one armed at a time, and it goes back after 3 seconds (like Clear all). */
   const armables = [];
   const dosToques = (boton, { listo, seguro, accion }) => {
-    let armado = false, timer = null;
-    const desarmar = () => { armado = false; clearTimeout(timer); boton.classList.remove('armado'); boton.textContent = listo(); };
+    const suelto = () => { boton.classList.remove('armado'); boton.textContent = listo(); };
+    const confirma = createConfirm({ onLapse: suelto });
+    const desarmar = () => { confirma.disarm(); suelto(); };
     armables.push(desarmar);
     boton.textContent = listo();
     boton.addEventListener('click', () => {
       if (e.fin || vista?.bloqueado) return;
-      if (!armado) {
+      if (!confirma.is()) {
         armables.forEach(d => d !== desarmar && d());
-        armado = true; SFX.tap(); vibrate(15); boton.textContent = seguro(); boton.classList.add('armado');
-        timer = setTimeout(desarmar, CONFIRMAR_MS);
+        confirma.arm(); SFX.tap(); vibrate(15); boton.textContent = seguro(); boton.classList.add('armado');
         return;
       }
       desarmar();

@@ -16,7 +16,8 @@ const labels = `[...document.querySelectorAll('.game-card')].filter(c => c.query
 await b.go(`${SITE}/labs/?test`);
 ok(await ev(`!!document.querySelector('#bodega #seccion-portada details #btn-portada') && !document.querySelector('#mejoras #seccion-portada')`), 'the home page experiments are in La Bodega, folded');
 ok(await ev(`(t => /🚀 Lanzado · 🔎 Buscar/.test(t) && /🚀 Lanzado · 🎉 Splash/.test(t))(document.getElementById('seccion-portada').textContent)`), '🔎 Buscar and 🎉 Splash are marked launched');
-ok(await ev(`!!document.querySelector('#activos #seccion-cryptic') && !document.querySelector('#activos #seccion-portada')`), 'the games being tried are apart from the improvements');
+// Any game, never one by name: a launched one (its flag on all, launched.js) or one sent to La Bodega leaves this group
+ok(await ev(`!!document.querySelector('#activos > .seccion .btn') && !document.querySelector('#activos #seccion-portada')`), 'the games being tried are apart from the improvements');
 // Conexiones left the home page for La Bodega when 🕵️ Agentes took its place (D-421): folded, and still playable
 ok(await ev(`(d => !!d && !d.open && d.querySelector('#btn-conexiones')?.getAttribute('href') === '../connections/')(document.querySelector('#bodega #seccion-conexiones details'))`), 'Conexiones is in La Bodega, folded, with its link to /connections/');
 ok(await ev(`!document.querySelector('#seccion-agentes')`), 'and Agentes, out of the lab, is no longer a lab project');
@@ -28,9 +29,9 @@ ok(await waitFor(`location.pathname === '/' && new URLSearchParams(location.sear
 ok(await ev(`getComputedStyle(document.getElementById('barra')).position === 'fixed' && !!document.querySelector('#barra a[href$="/labs/"]')`), 'the bar floats and leads back to the lab');
 ok(await ev(`!document.querySelector('#barra [data-exp="search"]') && !!document.querySelector('#barra [data-exp^="splash:"]')`), 'no box for 🔎 Buscar, which every player has (D-403); one per splash campaign, to look at it before turning it on');
 ok(await waitFor(`!!document.querySelector('.buscar-pill')`), 'the 🔎 search is on the home page with no parameter');
-// It opens with the newest experiment on (D-399): today, the Thanksgiving template (D-457)
-ok(await waitFor(`new URLSearchParams(location.search).get('season') === 'thanksgiving' && document.documentElement.classList.contains('season-thanksgiving')`), 'it opens with the newest experiment on: the Thanksgiving template');
-await ev(`document.querySelector('#barra [data-exp="season:thanksgiving"]').click(); 1`);
+// It opens with the newest experiment on (D-399): today, the Christmas template (D-457)
+ok(await waitFor(`new URLSearchParams(location.search).get('season') === 'christmas' && document.documentElement.classList.contains('season-christmas')`), 'it opens with the newest experiment on: the Christmas template');
+await ev(`document.querySelector('#barra [data-exp="season:christmas"]').click(); 1`);
 ok(await waitFor(`!new URLSearchParams(location.search).has('season') && !document.documentElement.classList.contains('season') && !!document.getElementById('barra')`), 'and none is the home page as players see it');
 // A splash campaign's box shows it over the home page
 await ev(`document.querySelector('#barra [data-exp^="splash:"]').click(); 1`);

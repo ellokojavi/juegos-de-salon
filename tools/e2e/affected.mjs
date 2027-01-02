@@ -15,7 +15,7 @@ import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join, dirname, relative, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ALL_GAMES } from '../../public/assets/js/games.js';
-import { parseChange, reach } from './narrow.mjs';
+import { parseChange, reach, PATHS_FILE, HELD_FILE, FLAGS_FILE } from './narrow.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '../..');
@@ -34,7 +34,24 @@ export const READ_BY = [
   // No page fetches a game.json: they load its module, manifests/<folder>.js, written from it and changed in the same PR
   // (manifest.test.mjs keeps them equal), which reaches the game's pages and scripts; a new lab game used to run all
   { test: f => /(^|\/)game\.json$/.test(f), scripts: [], why: 'a game\'s facts, read through its module in assets/js/manifests/' },
+  { test: f => /^google[0-9a-f]+\.html$/.test(f), scripts: [], why: 'Google\'s proof that the site is ours (tools/release/search-console.mjs): only Google opens it' },
 ];
+
+/**
+ * Where a new flag's row shows (narrow.mjs newFlagRows): the pages that list every flag, and the tester tab's
+ * script. `readers` are the site files that import flag-list.js: affected.test.mjs fails when there is another,
+ * so a new reader is placed here on purpose (the tester tab became one unseen, and each new flag ran the whole site).
+ */
+export const FLAG_ROWS = { pages: ['labs', 'panel'], scripts: ['home/tester-tab.mjs'], readers: ['assets/js/tester-ribbon.js', 'labs/launched.js', 'labs/publish.js', 'panel/panel.js'] };
+
+/**
+ * tools/e2e's shared files that do not run every script when they change (D-639, as D-391 asks: no doubt, no
+ * "everything"). BY_HAND: tools a person runs, which no script imports. RUNS_ITS_IMPORTERS: a measure evaluated
+ * in the page (it opens nothing, it drives nothing), which reaches only the scripts whose source imports it; a
+ * script born later that imports it is found the same way. Anything else in tools/e2e/ still runs everything.
+ */
+export const BY_HAND = new Set(['look.mjs', 'contact-sheet.mjs']);
+export const RUNS_ITS_IMPORTERS = new Set(['anatomy.mjs']);
 
 /** Does a closure file other than `f` name one of `uses` (D-516)? Word match on the uncommented source. */
 export function names(text, uses) {
@@ -221,10 +238,17 @@ export function select({ changes, graph, scripts, shared, exists = () => true, f
   const changedPublic = [];
   const uses = {}; // site file → the names its change reaches (narrow.mjs), or absent for the whole file
   const readers = new Set(); // scripts that READ_BY files bring in
+  const newGames = new Set(); // pages whose game got its first entry in paths.mjs (narrow.mjs newPathEntries), and a new flag's (FLAG_ROWS)
   for (const change of changes.map(c => c.trim()).filter(Boolean)) {
     const { file: raw, uses: u } = parseChange(change);
     // The site's own unit tests and notes: GitHub's `tests` check runs them, no page loads them
     if (raw.startsWith('public/') && /\.test\.m?js$|\.md$/.test(raw)) continue;
+    // flag-list.js with only new flags' rows (ids, never its declarations' names, in capitals)
+    if (raw === FLAGS_FILE && u && u.every(x => /^[a-z0-9-]+$/.test(x))) {
+      FLAG_ROWS.pages.filter(p => pages.includes(p)).forEach(p => newGames.add(p));
+      FLAG_ROWS.scripts.forEach(s => readers.add(s));
+      continue;
+    }
     if (raw.startsWith('public/')) {
       const f = raw.slice('public/'.length);
       const known = READ_BY.find(r => r.test(f));
@@ -237,12 +261,30 @@ export function select({ changes, graph, scripts, shared, exists = () => true, f
     // What no browser loads (docs, the agents, durations.json…), before tools/e2e/'s own rule: a new
     // script measured in durations.json, next to its game, used to make the whole PR run everything
     else if (shared(raw)) continue;
+    // flags-held.json with only new flags held off (narrow.mjs newHeldOff): no page shows anything else for it
+    else if (raw === HELD_FILE && u) continue;
+    // paths.mjs with only new games' entries: each reaches its own page, under its name or in the lab
+    else if (raw === PATHS_FILE && u) {
+      for (const k of u) {
+        const own = pages.filter(p => p === k || p.endsWith(`/${k}`));
+        if (!own.length) return null; // an entry for a page the graph does not know: everything
+        own.forEach(p => newGames.add(p));
+      }
+    }
     else if (raw.startsWith('tools/e2e/')) {
       const rel = raw.slice('tools/e2e/'.length);
       if (rel.endsWith('.test.mjs') || rel.endsWith('.md')) continue;
       if (scripts.some(s => s.name === rel)) changedScripts.add(rel);
       // A visual reference (#1249) is visual.mjs's data: it runs that script, not every one
       else if (rel.startsWith('visual/') && scripts.some(s => s.name === 'visual.mjs')) changedScripts.add('visual.mjs');
+      // A tool run only by hand (it looks at a screen, it builds a sheet): no script imports it, none can change by it
+      else if (BY_HAND.has(rel)) continue;
+      // A page measure only some scripts import (D-639): those scripts, not every one
+      else if (RUNS_ITS_IMPORTERS.has(rel)) {
+        const who = scripts.filter(s => uncommented(s.source).includes(`/${rel}'`));
+        if (!who.length) return null;
+        who.forEach(s => changedScripts.add(s.name));
+      }
       else return null; // cdp.mjs, ci.mjs, paths.mjs…: everything
     }
     // The workshop the scripts don't import (tools/release/, tools/generators/…): it never reaches them
@@ -250,9 +292,9 @@ export function select({ changes, graph, scripts, shared, exists = () => true, f
     else if (raw.startsWith('tools/') && !scripts.some(s => uncommented(s.source).includes(raw.slice('tools/'.length)))) continue;
     else return null;
   }
-  const affected = new Set();
+  const affected = new Set(newGames);
   const reached = {}; // site file → the pages it reaches
-  if (!changedPublic.length && !changedScripts.size) return { scripts: scripts.filter(s => readers.has(s.name)).map(s => s.name), pages: affected, changedScripts, reached };
+  if (!changedPublic.length && !changedScripts.size && !newGames.size) return { scripts: scripts.filter(s => readers.has(s.name)).map(s => s.name), pages: affected, changedScripts, reached };
   for (const f of changedPublic) {
     const hit = pages.filter(p => loads(graph[p], f));
     if (!hit.length && !exists(f)) continue; // deleted, and nothing names it any more
@@ -460,7 +502,20 @@ export const REUSES = {
   // The shared WBR page draws a week with the panel's own drawing and look (panel/wbr-view.js), no panel data
   wbr: ['panel/wbr-view.js', 'panel/style.css'],
   // The home page's lab experiments (D-363, D-387): loaded only with ?lab or their parameter
-  '': ['labs/home/', 'labs/experiments.css'],
+  // …and the games' own launch splashes (💫 Fotón's `photon-ya`, 🔢 Doblete's `doblete-ya`, `look: 'sequence'` in splash.js): drawn with each game's own scene and
+  // engine, loaded only when the campaign opens. Every page that can open a splash, and the lab page that replays it
+  '': ['labs/home/', 'labs/experiments.css', 'photon/', 'double-up/'],
+  'labs/photon/launch': ['photon/'],
+  // Its card in the lab shows the game's own drawing
+  labs: ['double-up/icon.svg'],
+  'labs/home': ['photon/', 'double-up/'],
+  'labs/splash': ['photon/', 'double-up/'],
+  // The ticker demo opens the home page's own splash inside the home page it frames (splash-bridge.js)
+  'labs/marquee': ['photon/', 'double-up/'],
+  'labs/welcome': ['photon/', 'double-up/'],
+  // The icon view's turning tiles, all in one gallery: their clips' list comes with splash.js
+  'labs/icon-flip': ['photon/', 'double-up/'],
+  'labs/welcome/points': ['photon/', 'double-up/'],
 };
 
 /** The game a file belongs to (the first folder of its path, when that folder is a page), or null. */

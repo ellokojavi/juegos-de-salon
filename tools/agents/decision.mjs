@@ -197,6 +197,16 @@ const api = (path, ...extra) => JSON.parse(gh('api', path, ...extra) || 'null');
 const reservations = () => sh('git', ['ls-remote', 'origin', `refs/heads/${PREFIX}/D-*`, `refs/heads/${OLD_PREFIX}/D-*`]).split('\n').filter(Boolean)
   .map(l => { const ref = l.split('\t')[1]; return { n: Number(ref.split('/D-')[1]), ref }; }).filter(r => r.n);
 
+/**
+ * Creates the reservation branch; false if another session has it. Git refuses a branch that exists on another commit, but
+ * from the same commit it answers «up to date» and exits 0: two sessions on the same main both got D-653 (2026-12-24).
+ * `--porcelain` tells them apart: `*` is a new branch, `=` one that was already there.
+ */
+export function claim(ref, sha, { cwd = ROOT, remote = 'origin' } = {}) {
+  const out = execFileSync('git', ['push', '--porcelain', `--force-with-lease=${ref}:`, remote, `${sha}:${ref}`], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  return out.split('\n').some(l => l.startsWith('*\t'));
+}
+
 /** The numbers in a commit: its files in docs/decisions/, or the old file's headings. */
 function numbersAt(rev) {
   const names = sh('git', ['ls-tree', '--name-only', `${rev}:${DIR}`], { stdio: ['ignore', 'pipe', 'ignore'] }).split('\n');
@@ -243,8 +253,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (let attempts = 0; mine.length < count; attempts++) {
       if (attempts > 50) { console.error(`✗ 50 numbers in a row refused since D-${n - 50}: something more than other sessions' reservations`); process.exit(1); }
       const ref = `refs/heads/${PREFIX}/D-${n}`;
-      try { sh('git', ['push', '-q', `--force-with-lease=${ref}:`, 'origin', `${sha}:${ref}`]); mine.push(n); }
-      catch (e) { if (!/stale info|already exists|rejected/.test(String(e.stderr || e.message))) { console.error(`✗ could not reserve D-${n}: ${String(e.stderr || e.message).trim()}\n  In a fork, the decision goes as D-?? (D-189).`); process.exit(1); } }
+      try { if (claim(ref, sha)) mine.push(n); }
+      catch (e) { if (!/stale info|already exists|rejected/.test(`${e.stdout || ''}${e.stderr || e.message}`)) { console.error(`✗ could not reserve D-${n}: ${String(e.stderr || e.message).trim()}\n  In a fork, the decision goes as D-?? (D-189).`); process.exit(1); } }
       n++;
     }
     mkdirSync(join(ROOT, DIR), { recursive: true });

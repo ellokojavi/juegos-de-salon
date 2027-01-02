@@ -1,0 +1,207 @@
+/* ==========================================================
+   Matiz: the game's own styles. The shell lives once in base.css (DESIGN.md §2); the bowl, the droppers and the
+   cover's palette are drawn on canvas (scene.js), so here is the frame around them, the paint buttons, the sheet a daily
+   colour shows over the bowl, and the result's own pieces. A paint's colour arrives as `--c` from its manifest of paints.
+   ========================================================== */
+
+:root {
+  /* The empty half of «Tu mezcla» before the first mix, and the shade under a paint button's blob */
+  --hu-empty: rgb(var(--ink-rgb) / 0.06);
+  --hu-empty-stripe: rgb(var(--ink-rgb) / 0.02);
+  --hu-shade: #000;
+}
+
+/* ---------- The cover: the palette on its stage (C-22), the icon beside the title ---------- */
+.hu-demo { position: relative; width: min(62%, 15rem); aspect-ratio: 1; margin: 0 auto; pointer-events: none; }
+/* wider than the stage by the ring's glow, which a canvas just as big cut into a faint square */
+.hu-demo canvas { position: absolute; inset: -1.25rem; width: calc(100% + 2.5rem); height: calc(100% + 2.5rem); }
+.hu-title-row { margin-top: var(--s-8); display: flex; align-items: center; justify-content: center; gap: var(--s-10); }
+.hu-title-row h1 { margin: 0; }
+.hu-title-icon { font-size: var(--fs-200); }
+#screen-intro #lang-slot:empty, #screen-intro #resume-slot:empty { display: none; }
+#screen-intro .lead { margin-bottom: 0; text-wrap: balance; }
+#screen-intro #resume-title { margin-bottom: var(--s-12); }
+.hu-credit { margin: var(--s-4) 0 0; font-size: var(--fs-85); text-wrap: balance; }
+.hu-credit a { color: var(--cyan); }
+.how { margin: 0; padding-left: 1.3em; display: grid; gap: var(--s-6); }
+
+/* ---------- Play: the target card, the bowl as tall as the screen leaves, the paints, mix ---------- */
+#screen-play { gap: var(--s-10); position: relative; user-select: none; -webkit-user-select: none; }
+body:has(#screen-play.active) .season-deco { display: none; }
+/* Above the bowl's canvas: its blur makes the card a layer of its own, and the streak's note must float over the machine */
+.hu-target { position: relative; z-index: 6; padding: var(--s-10); display: grid; gap: var(--s-10); }
+.hu-swatches { display: grid; grid-template-columns: 1fr 1fr; height: 4.75rem; border-radius: var(--r-14); overflow: hidden; box-shadow: inset 0 0 0 1px var(--glass-border); }
+.hu-sw { position: relative; display: flex; align-items: flex-end; padding: var(--s-6) var(--s-10); }
+.hu-sw span { position: relative; z-index: 1; font-size: var(--fs-75); font-weight: 900; letter-spacing: 0.04em; text-transform: uppercase; padding: var(--s-2) var(--s-8); border-radius: var(--r-pill); background: rgb(var(--well-rgb) / 0.4); color: var(--ink); }
+.hu-sw--yours { justify-content: flex-end; background: repeating-linear-gradient(135deg, var(--hu-empty) 0 10px, var(--hu-empty-stripe) 10px 20px); }
+.hu-sw--yours.hu-has { animation: hu-land 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+.hu-wipe { position: absolute; inset: 0; display: block; }
+@keyframes hu-land { 0% { filter: brightness(1.6); } 100% { filter: none; } }
+/* The name has the row to itself (at 320 px «Terracota nocturna» was cut beside the chip); under it, what it asks for and the chip */
+.hu-meta { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--s-2) var(--s-10); min-width: 0; }
+.hu-grow { display: contents; }
+.hu-tname { font-family: var(--font-display); font-size: var(--fs-140); letter-spacing: 0.04em; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: var(--ink-overhang); grid-column: 1 / -1; }
+.hu-tsub { font-size: var(--fs-85); color: var(--muted); font-weight: 700; margin-top: var(--s-2); }
+.hu-streak { flex: none; gap: var(--s-4); min-height: 2.75rem; padding-inline: var(--s-10); font: 900 var(--fs-85) var(--font-body); color: var(--ink); cursor: pointer; font-variant-numeric: tabular-nums; transition: background 0.3s, box-shadow 0.3s; }
+/* The chip's «?»: it can be tapped */
+.hu-q { display: inline-grid; place-items: center; width: 1.125rem; height: 1.125rem; border-radius: 50%; margin-left: var(--s-2); font-size: var(--fs-75); background: rgb(var(--ink-rgb) / 0.18); }
+/* What the streak counts, a tap on the chip away */
+.hu-what { position: absolute; z-index: 5; left: var(--s-10); right: var(--s-10); top: calc(100% - var(--s-10)); margin: 0; padding: var(--s-8) var(--s-12); border: 1px solid var(--glass-border); box-shadow: var(--shadow-panel); background: var(--bg2); border-radius: var(--r-12); font-size: var(--fs-85); font-weight: 700; line-height: 1.35; animation: pop 0.25s ease-out; }
+.hu-streak.hu-hot { background: rgb(var(--orange-rgb) / 0.3); box-shadow: 0 0 18px rgb(var(--orange-rgb) / 0.45); }
+
+.hu-stage { flex: 1; min-height: 12rem; position: relative; }
+.hu-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; -webkit-touch-callout: none; }
+.hu-toast {
+  position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%) scale(0.6); opacity: 0; pointer-events: none; z-index: 3;
+  display: grid; justify-items: center; gap: var(--s-2); font-family: var(--font-display); font-size: var(--fs-200); letter-spacing: 0.05em; white-space: nowrap;
+  text-shadow: var(--shadow-text), 0 0 24px rgb(var(--pink-rgb) / 0.6);
+}
+.hu-toast small { font-family: var(--font-body); font-weight: 900; font-size: var(--fs-90); letter-spacing: 0; text-shadow: var(--shadow-text); }
+.hu-toast.hu-show { animation: hu-toast 1.6s cubic-bezier(0.2, 0.9, 0.3, 1.3) forwards; }
+@keyframes hu-toast { 0% { opacity: 0; transform: translate(-50%, -30%) scale(0.6); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); } 25% { transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -70%) scale(1); } }
+
+.hu-controls { display: grid; gap: var(--s-10); transition: opacity 0.25s; }
+.hu-controls.hu-off { opacity: 0.35; pointer-events: none; }
+.hu-paints { display: flex; justify-content: center; gap: var(--s-6); }
+.hu-pot { flex: 1; max-width: 5.4rem; min-width: 0; border: 0; background: none; padding: 0; cursor: pointer; color: var(--ink); display: grid; justify-items: center; gap: var(--s-2); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.hu-blob {
+  width: 3.25rem; height: 3.25rem; border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, rgb(var(--ink-rgb) / 0.85) 0 7%, rgb(var(--ink-rgb) / 0) 26%), radial-gradient(circle at 50% 60%, var(--c) 0 58%, color-mix(in srgb, var(--c) 70%, var(--hu-shade)) 100%);
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--c) 45%, var(--hu-shade)), 0 8px 18px rgb(var(--well-rgb) / 0.45), 0 0 0 2px var(--glass-border);
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.hu-pot.hu-on .hu-blob { transform: translateY(4px) scale(0.94); box-shadow: 0 1px 0 color-mix(in srgb, var(--c) 45%, var(--hu-shade)), 0 0 0 3px var(--ink), 0 0 22px var(--c); }
+.hu-pn { font-weight: 900; font-size: var(--fs-85); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hu-pc { font-size: var(--fs-75); color: var(--muted); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hu-pc.hu-bump { animation: hu-bump 0.25s; }
+@keyframes hu-bump { 50% { color: var(--ink); transform: scale(1.2); } }
+.hu-actions { display: grid; grid-template-columns: 3.25rem 1fr; gap: var(--s-10); align-items: center; }
+.hu-round { width: 3.25rem; height: 3.25rem; min-height: 3.25rem; padding: 0; border-radius: 50%; }
+.hu-round svg { width: 1.5rem; height: 1.5rem; }
+
+/* ---------- The sheet a daily colour shows over the bowl ---------- */
+.hu-sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; display: grid; gap: var(--s-12);
+  padding: var(--s-14); border-radius: var(--r-22) var(--r-22) var(--r-16) var(--r-16);
+  background: var(--bg2); border: 1px solid var(--glass-border); box-shadow: var(--shadow-panel);
+  transform: translateY(110%); max-height: 82%; overflow-y: auto;
+  /* closed, it is hidden for good once it has slid away: an empty one peeked out under the buttons (the player agent, #2504) */
+  visibility: hidden; transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.05), visibility 0s 0.45s;
+}
+.hu-sheet.hu-open { transform: none; visibility: visible; transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.05), visibility 0s; }
+.hu-sheet-top { display: flex; align-items: center; gap: var(--s-14); }
+.hu-score { display: flex; align-items: baseline; justify-content: center; gap: var(--s-2); font-variant-numeric: tabular-nums; }
+.hu-score .hu-n { font: 900 clamp(2.8rem, 14vw, 3.6rem)/0.95 var(--font-num); min-width: 2.1ch; text-align: right; text-shadow: 0 0 calc(var(--glow, 0) * 26px) rgb(var(--yellow-rgb) / 0.9); }
+.hu-score small { font-weight: 900; color: var(--muted); font-size: var(--fs-100); }
+.hu-score.hu-pop .hu-n { animation: pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.5); }
+.hu-tier { opacity: 0; transform: translateY(6px); transition: opacity 0.3s, transform 0.3s; }
+.hu-sheet .hu-tier { font-family: var(--font-display); font-size: var(--fs-160); letter-spacing: 0.05em; line-height: 1; }
+.hu-tier.hu-show { opacity: 1; transform: none; }
+.hu-t5 { color: var(--yellow); text-shadow: 0 0 18px rgb(var(--yellow-rgb) / 0.8); }
+.hu-t4, .hu-t3 { color: var(--lime); }
+.hu-t2 { color: var(--cyan); }
+.hu-t0 { color: var(--muted); }
+.hu-run { display: flex; justify-content: space-between; gap: var(--s-8); font-weight: 700; font-size: var(--fs-90); padding: var(--s-8) var(--s-12); border-radius: var(--r-12); background: var(--well); }
+.hu-run b { color: var(--yellow); }
+
+/* ---------- What a mix says: the compass, the lightness bar, the tags, the hint ---------- */
+.hu-feedback { display: grid; grid-template-columns: auto 1fr; gap: var(--s-14); align-items: center; text-align: left; }
+.hu-compass { display: flex; gap: var(--s-8); align-items: stretch; }
+.hu-wheel { width: 6.75rem; height: 6.75rem; display: block; }
+.hu-lbar { width: 0.875rem; border-radius: var(--r-pill); position: relative; background: linear-gradient(180deg, var(--ink), var(--hu-shade)); box-shadow: 0 0 0 1px var(--glass-border); }
+.hu-lbar i { position: absolute; left: 50%; width: 1.375rem; height: 0.5rem; border-radius: var(--r-8); transform: translate(-50%, -50%); transition: top 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
+.hu-lt { border: 2px solid var(--ink); box-shadow: 0 0 0 1px var(--hu-shade); }
+.hu-ly { background: var(--yellow); box-shadow: 0 0 0 1px var(--hu-shade); }
+/* The compass's key, one line under it: the marks as the wheel draws them, the target a white ring, your mix in its colour with a yellow one */
+.hu-key { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-16); font-size: var(--fs-85); font-weight: 800; line-height: 1.2; }
+.hu-key span { display: inline-flex; align-items: center; gap: var(--s-8); }
+.hu-key i { width: 0.875rem; height: 0.875rem; border-radius: 50%; margin: var(--s-2); box-shadow: 0 0 0 1px var(--hu-shade); }
+.hu-key-t { border: 2px solid var(--ink); }
+.hu-key-y { background: var(--c); border: 1px solid var(--hu-shade); outline: 2px solid var(--yellow); }
+.hu-diag { min-width: 0; display: grid; gap: var(--s-8); }
+.hu-k { font-size: var(--fs-75); font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.hu-tags { display: flex; flex-wrap: wrap; gap: var(--s-6); }
+.hu-tags span { font-weight: 900; font-size: var(--fs-85); padding: var(--s-4) var(--s-10); border-radius: var(--r-pill); background: rgb(var(--ink-rgb) / 0.12); }
+.hu-hint { display: grid; grid-template-columns: 1.375rem 1fr; gap: var(--s-8); align-items: start; font-weight: 700; font-size: var(--fs-90); line-height: 1.3; }
+.hu-tip { margin: 0; }
+.hu-hint .hu-tip:only-child { grid-column: 1 / -1; }
+.hu-tip b { color: var(--yellow); }
+.hu-dot { width: 1.375rem; height: 1.375rem; border-radius: 50%; background: var(--c); box-shadow: inset 0 -2px 0 rgb(var(--well-rgb) / 0.3), 0 0 0 2px rgb(var(--ink-rgb) / 0.6); }
+
+/* ---------- The recipe: the target's proportions over yours ---------- */
+.hu-recipe { display: grid; grid-template-columns: max-content 1fr; gap: var(--s-6) var(--s-8); align-items: center; text-align: left; }
+/* Both bars start at the same place, so the two recipes compare at a glance */
+.hu-row { display: contents; font-size: var(--fs-75); font-weight: 900; }
+.hu-row > span { white-space: nowrap; }
+.hu-bars { display: flex; height: 1rem; border-radius: var(--r-pill); overflow: hidden; background: var(--well-deep); }
+.hu-bars i { display: block; height: 100%; width: 0; background: var(--c); transition: width 0.8s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.hu-legend { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s-4) var(--s-10); font-size: var(--fs-75); font-weight: 700; color: var(--muted); }
+.hu-legend span::before { content: ''; display: inline-block; width: 0.5625rem; height: 0.5625rem; border-radius: 50%; background: var(--c); margin-right: var(--s-4); box-shadow: 0 0 0 1px rgb(var(--ink-rgb) / 0.55); }
+
+/* ---------- Results: the picture in the icon's place, the score, each colour of the day ---------- */
+.hu-picture { display: block; width: min(100%, 17rem); margin: 0 auto var(--s-8); border-radius: var(--r-16); animation: pop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
+.hu-picture--one { width: 6rem; }
+#screen-result .result-hero .hu-tier { opacity: 0; }
+#screen-result .result-hero .hu-tier.hu-show { opacity: 1; }
+.score-big { font: 900 clamp(2.8rem, 14vw, 3.8rem)/1.05 var(--font-num); font-variant-numeric: tabular-nums; color: var(--yellow); text-shadow: var(--shadow-text); }
+.score-big small { font-size: 0.5em; color: var(--muted); }
+#screen-result .hu-score .hu-n { font: inherit; min-width: 0; }
+#result-how { margin: 0; }
+.hu-color { display: grid; gap: var(--s-8); padding-top: var(--s-12); }
+.hu-color-head { display: flex; align-items: center; gap: var(--s-10); }
+.hu-color-head b { flex: 1; min-width: 0; font-family: var(--font-display); letter-spacing: 0.04em; font-weight: 400; }
+.hu-color-s { font-weight: 900; font-variant-numeric: tabular-nums; color: var(--yellow); }
+.hu-pair { flex: none; width: 2.25rem; height: 2.25rem; border-radius: var(--r-8); background: linear-gradient(180deg, var(--a) 50%, var(--b) 50%); box-shadow: 0 0 0 1px var(--glass-border); }
+
+/* ---------- The blob that flies to its swatch, and the paint a good mix throws ---------- */
+.hu-fly {
+  position: fixed; left: 0; top: 0; width: 0.625rem; height: 0.625rem; border-radius: 50%; z-index: 25; pointer-events: none; will-change: transform, width, height;
+  background: radial-gradient(circle at 35% 30%, rgb(var(--ink-rgb) / 0.55), rgb(var(--ink-rgb) / 0) 32%), var(--c);
+  box-shadow: 0 10px 30px rgb(var(--well-rgb) / 0.45);
+}
+.hu-fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
+
+/* Five paint names fit a 320 px row, «Amarillo» and «Vermelho» whole */
+@media (max-width: 360px) { .hu-paints { gap: var(--s-4); } .hu-pn { font-size: var(--fs-75); } }
+@media (max-height: 740px) {
+  /* the sheet fits whole under the target card, «Siguiente color» included: a small compass, and the recipe's bars without their numbers */
+  .hu-sheet { gap: var(--s-8); padding: var(--s-10) var(--s-12); }
+  .hu-sheet .hu-n { font-size: var(--fs-200); }
+  .hu-sheet .hu-wheel { width: 4.5rem; height: 4.5rem; }
+  .hu-sheet .hu-k, .hu-sheet .hu-legend { display: none; }
+  .hu-sheet .hu-feedback, .hu-sheet .hu-diag { gap: var(--s-6) var(--s-10); }
+  .hu-sheet .hu-hint { font-size: var(--fs-85); }
+  /* the key goes under the small wheel, beside the tags and the hint, so the tallest sheet grows nothing and stays off the target card */
+  .hu-sheet .hu-key { grid-column: 1; grid-row: 2; flex-direction: column; font-size: var(--fs-75); }
+  .hu-sheet .hu-key span { gap: var(--s-6); }
+  .hu-sheet .hu-diag { grid-column: 2; grid-row: 1 / 3; }
+  .hu-sheet .hu-run { font-size: var(--fs-75); padding: var(--s-4) var(--s-10); }
+}
+@media (max-height: 640px) {
+  .hu-demo { width: min(40%, 9rem); }
+  /* a short phone gives the bowl what it can, so Mezclar stays in sight (320×568) */
+  .hu-swatches { height: 2.75rem; }
+  .hu-stage { min-height: 7rem; }
+  /* each button is its colour and keeps its drops: the names give their line to the bowl */
+  .hu-pn { display: none; }
+  .hu-tsub { font-size: var(--fs-75); }
+  .hu-tname { font-size: var(--fs-120); }
+  #screen-play, .hu-target, .hu-controls { gap: var(--s-8); }
+  .hu-blob { width: 2.75rem; height: 2.75rem; }
+  .hu-picture { width: min(100%, 12rem); }
+  .hu-picture--one { width: 4.5rem; }
+  #screen-result .score-big { font-size: var(--fs-200); }
+  #screen-result .result-hero { padding-block: 0; }
+  /* the tallest sheet (two long tags, a hint on three lines) still stops under the target card at 320×568 */
+  .hu-sheet .hu-tier { font-size: var(--fs-120); }  /* «Continue tentando» on one line: on two, the sheet covered the target card */
+  .hu-sheet .hu-tags { gap: var(--s-4); }
+  .hu-sheet .hu-tags span { font-size: var(--fs-75); padding: var(--s-2) var(--s-8); }
+  .hu-sheet .btn { min-height: 48px; padding-block: var(--s-10); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hu-sheet, .hu-tier, .hu-lbar i, .hu-bars i { transition: none; }
+  .hu-picture, .hu-score.hu-pop .hu-n, .hu-pc.hu-bump, .hu-sw--yours.hu-has { animation: none; }
+}
+/* Framed by La Copa, Uno al día or a duel (?cup=<seed>): the play screen alone, clear of the cup's floating bar */
+.hu-framed .topbar, .hu-framed #screen-intro { display: none; }
+.hu-framed .app { padding-top: calc(var(--safe-top) + 12px + 44px + var(--s-10)); }

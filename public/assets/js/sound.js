@@ -10,6 +10,8 @@ const KEY = 'juegos-de-salon:muted';
 let ctx = null;
 let muted = false;
 try { muted = localStorage.getItem(KEY) === '1'; } catch (_) { /* nada */ }
+// Muted in another page of the site open now: a game framed by La Copa (Derrape, Doblete) hears its 🔊, which is the only one in sight
+globalThis.addEventListener?.('storage', e => { if (e.key === KEY) muted = e.newValue === '1'; });
 
 export function isMuted() { return muted; }
 export function setMuted(v) {
@@ -26,6 +28,13 @@ function ensure() {
     return ctx;
   } catch (_) { return null; }
 }
+
+/**
+ * Whether a sound asked for now is heard now. The browser decides: before a touch it may refuse (a first visit) or allow
+ * it (Chrome, on a site this person uses often or reached by a tap on another of its pages), so it is asked, never guessed.
+ * A sound asked for while it refuses would wait and burst out with the first touch: whoever plays on its own checks first.
+ */
+export function audible() { return ensure()?.state === 'running'; }
 
 /** Llamar una vez al cargar: desbloquea el audio con el primer gesto del usuario. */
 export function initSound() {
@@ -75,6 +84,16 @@ function noise({ dur = 0.25, gain = 0.2, from = 400, to = 2000, q = 1, delay = 0
 
 /* ---------- efectos ---------- */
 export const SFX = {
+  /**
+   * Doblete: a merge's note, higher the bigger the tile, up a major pentatonic from C4 (step 1 is a 4, step 11 a 2048,
+   * then the next octave). A plucked triangle with a soft octave over it; `delay` plays a combo as an arpeggio.
+   */
+  note(step = 1, delay = 0) {
+    const PENTA = [0, 2, 4, 7, 9], k = Math.max(0, step - 1);
+    const f = 261.63 * 2 ** ((PENTA[k % 5] + 12 * Math.floor(k / 5)) / 12);
+    tone({ freq: f, type: 'triangle', dur: 0.2, gain: 0.16, delay });
+    tone({ freq: f * 2, type: 'sine', dur: 0.12, gain: 0.04, delay });
+  },
   /** Toque de botón: click suave. */
   tap() { tone({ freq: 700, to: 500, type: 'sine', dur: 0.06, gain: 0.08 }); },
   /** Voltear carta: whoosh. */

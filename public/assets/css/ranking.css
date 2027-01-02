@@ -40,7 +40,7 @@ details.panel.rk-invita--destacada:not([open]) summary::after { content: none; }
 .rk-invita--compacta .rk-invita-btn { padding: 8px 14px; }
 .rk-invita--destacada[open] .rk-invita-btn { display: none; }
 .rk-hint { margin: 0 0 10px; font-size: 0.92rem; }
-/* A wins table nobody is in yet (flag wins-hide-empty): only its title and hint, with even padding */
+/* A wins table nobody is in yet: only its title and hint, with even padding */
 .rk-wins-empty .rk-hint { margin-bottom: 0; }
 .rk-campo { display: grid; gap: 4px; margin-bottom: 10px; }
 .rk-campo span { font-weight: 900; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
@@ -102,6 +102,9 @@ details.panel.rk-invita--destacada:not([open]) summary::after { content: none; }
 .rk-contar .rk-jugador { margin: 0; }
 @keyframes rk-contar-entra { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .rk-contar { animation: none; } }
+/* The big «🏅 Crear perfil y subir mi tiempo» under a result with no profile */
+.rk-guardar { margin: 0 0 14px; }
+.rk-guardar .rk-jugador { margin: 0; }
 
 /* The ranking under a game's stage keeps its distance from it: the page column (.app) has no gap,
    so a ranking that is its own section takes the space here, the same 12 px as between the blocks of a .stack, once for every game, not in each game's CSS */

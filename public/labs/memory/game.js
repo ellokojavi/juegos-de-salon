@@ -14,6 +14,8 @@ import { botonResultadoSolo, taglineLine } from '../../assets/js/compartir.js';
 import { trackVisit, trackStart, trackFinish } from '../../assets/js/transport/stats.js';
 import { formularioComentario, abrirComentario } from '../../assets/js/labs-idioma.js';
 import { salidasFin } from '../../assets/js/fin.js';
+import { coverWithDialogs } from '../../assets/js/cover-dialogs.js';
+import { bloqueJugador, bloqueTabla } from '../../assets/js/ranking.js';
 import { mmss } from '../../assets/js/time-format.js';
 import { LIVES, newGame, currentRound, newPlay, tap, endRound, makeRound } from './engine.js';
 import { spriteSvg } from './sprites.js';
@@ -119,18 +121,24 @@ function cover() {
   const mini = board(3, { mini: true });
   view.replaceChildren(
     el('div', { class: 'cover-ee' },
+      // The cover's anatomy (C-22): the board playing itself first, then the icon and the title, the tagline
+      el('div', { class: 'demo', 'aria-hidden': 'true' }, mini),
       title(),
       el('p', { class: 'lead', style: 'margin:0' }, T.tagline),
       // This phone's best, up top and shown like a result (the owner's request)
       S.best ? el('div', { class: 'best-cover', id: 'mejor-portada' },
         el('span', { class: 'best-label' }, `🏆 ${T.bestLabel}`), el('span', { class: 'best-value' }, plural(T.score, S.best))) : null,
-      el('div', { id: 'lang-slot' }, langToggle()),
-      el('div', { class: 'demo', 'aria-hidden': 'true' }, mini)),
+      el('div', { id: 'lang-slot' }, langToggle())),
     el('button', { type: 'button', class: 'btn btn--yellow', id: 'btn-jugar', onClick: () => { SFX.tap(); start(); } }, T.play),
-    // The steps go after Play, so it is seen without scrolling on a small phone (U-39)
-    el('div', { class: 'panel' },
-      el('ol', { class: 'steps' }, ...T.steps.map(([ico, x]) => el('li', {}, el('span', { class: 'step-ico', 'aria-hidden': 'true' }, ico), el('span', {}, x))))),
+    // The steps folded after Play: coverWithDialogs turns them and the sign-in into the row «📖 Instrucciones ·
+    // 👤 Entrar», so no step shows on the cover (C-22)
+    el('details', { class: 'panel' }, el('summary', {}, T.howTitle),
+      el('ul', { class: 'steps' }, ...T.steps.map(([ico, x]) => el('li', {}, el('span', { class: 'step-ico', 'aria-hidden': 'true' }, ico), el('span', {}, x))))),
+    // The ranking under the row: Memorice's own table, the published game's (this prototype sends it no score)
+    el('div', { class: 'stack', id: 'rk-slot' }, bloqueJugador({ alTocar: () => SFX.tap() }),
+      bloqueTabla({ tabla: GAME_ID, titulo: fmt(C.rk.titleOf, { game: T.name }), entrar: false, alTocar: () => SFX.tap() })),
   );
+  coverWithDialogs(view, { lang, alTocar: () => SFX.tap() });
   commentFoot('portada');
   demo(mini);
 }
@@ -313,14 +321,16 @@ function result() {
   trackFinish({ detalle: `${g.score} rounds · level ${g.level} · ${g.found} found · ${mmss(ms)}` });
   foot.replaceChildren();
   view.replaceChildren(el('div', { class: 'result-ee' },
-    title(true),
-    el('p', { class: 'stamp-ee' }, T.over),
-    el('div', { class: 'score-big', id: 'puntaje' }, scoreText),
-    record && g.score ? el('p', { class: 'record-ee' }, T.record) : (S.best ? el('p', { class: 'muted', style: 'margin:0' }, fmt(T.bestWas, { n: S.best })) : null),
-    el('ul', { class: 'breakdown muted' },
-      el('li', {}, fmt(T.found, { n: g.found })),
-      el('li', {}, fmt(T.reached, { n: g.level })),
-      el('li', {}, fmt(T.time, { t: mmss(ms) }))),
+    // The result first (C-22): the title, the stamp, the score and its three short lines are the hero
+    el('div', { class: 'result-hero' },
+      title(true),
+      el('p', { class: 'stamp-ee' }, T.over),
+      el('div', { class: 'score-big', id: 'puntaje' }, scoreText),
+      record && g.score ? el('p', { class: 'record-ee' }, T.record) : (S.best ? el('p', { class: 'muted', style: 'margin:0' }, fmt(T.bestWas, { n: S.best })) : null),
+      el('ul', { class: 'breakdown muted' },
+        el('li', {}, fmt(T.found, { n: g.found })),
+        el('li', {}, fmt(T.reached, { n: g.level })),
+        el('li', {}, fmt(T.time, { t: mmss(ms) })))),
     botonResultadoSolo({ bajada: taglineLine(gameById(GAME_ID)?.tagline, lang), C, emoji: '👀', juego: T.name, puntaje: scoreText, tiempo: mmss(ms), url: `${SITIO}labs/memory/${link(g.seed)}`, alTocar: () => SFX.tap() }),
     el('button', { type: 'button', class: 'btn btn--yellow', id: 'btn-otra', onClick: () => { SFX.tap(); start(newSeed()); } }, T.again),
     salidasFin('lab', { lang, raiz: '../../' }),

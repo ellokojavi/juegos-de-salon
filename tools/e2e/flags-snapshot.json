@@ -11,7 +11,16 @@
   "bn-salva": {
     "state": "off"
   },
+  "bridges-hint": {
+    "state": "all"
+  },
   "browser-lang": {
+    "state": "all"
+  },
+  "chip-emoji": {
+    "state": "all"
+  },
+  "clear-board": {
     "state": "all"
   },
   "cloud-quiet": {
@@ -30,6 +39,9 @@
     "state": "all"
   },
   "copa-jugar": {
+    "state": "all"
+  },
+  "cover-anatomy": {
     "state": "all"
   },
   "cover-dialogs": {
@@ -51,6 +63,9 @@
     "state": "all"
   },
   "cup-big": {
+    "state": "all"
+  },
+  "cup-card-place": {
     "state": "all"
   },
   "cup-footer": {
@@ -77,6 +92,33 @@
   "dominorama": {
     "state": "all"
   },
+  "double-up": {
+    "state": "all"
+  },
+  "drift": {
+    "state": "all"
+  },
+  "drift-board-cars": {
+    "state": "all"
+  },
+  "drift-boxer": {
+    "state": "all"
+  },
+  "drift-championship": {
+    "state": "all"
+  },
+  "drift-crowd": {
+    "state": "all"
+  },
+  "drift-handfuls": {
+    "state": "all"
+  },
+  "drift-realism": {
+    "state": "all"
+  },
+  "drift-storm": {
+    "state": "all"
+  },
   "extended-offline": {
     "state": "all"
   },
@@ -84,6 +126,9 @@
     "state": "all"
   },
   "home-carousels": {
+    "state": "all"
+  },
+  "home-icon-flip": {
     "state": "all"
   },
   "home-pill-bar": {
@@ -113,13 +158,28 @@
   "news-once": {
     "state": "all"
   },
+  "next-game-card": {
+    "state": "all"
+  },
   "no-double-tap-zoom": {
     "state": "all"
   },
   "offline": {
     "state": "all"
   },
+  "open-cup-invite": {
+    "state": "all"
+  },
   "panel-nav-more": {
+    "state": "all"
+  },
+  "panel-ux": {
+    "state": "all"
+  },
+  "photon": {
+    "state": "all"
+  },
+  "photon-cost-pop": {
     "state": "all"
   },
   "pm-pick-brush": {
@@ -143,6 +203,9 @@
   "routes-hint": {
     "state": "all"
   },
+  "save-score-button": {
+    "state": "all"
+  },
   "settings-in-profile": {
     "state": "all"
   },
@@ -150,6 +213,21 @@
     "state": "all"
   },
   "shinobi-light-fx": {
+    "state": "all"
+  },
+  "shinobi-skip": {
+    "state": "all"
+  },
+  "signed-name": {
+    "state": "all"
+  },
+  "solo-result-compact": {
+    "state": "all"
+  },
+  "solo-result-today-card": {
+    "state": "all"
+  },
+  "splash-lock": {
     "state": "all"
   },
   "stack": {
@@ -161,7 +239,13 @@
   "sudoku": {
     "state": "all"
   },
+  "sudoku-small-phone": {
+    "state": "all"
+  },
   "tango-time": {
+    "state": "all"
+  },
+  "tester-note": {
     "state": "all"
   },
   "tester-ribbon": {
@@ -185,6 +269,12 @@
   "vibration-setting": {
     "state": "all"
   },
+  "welcome": {
+    "state": "all"
+  },
+  "welcome-direct": {
+    "state": "all"
+  },
   "wins-hide-empty": {
     "state": "all"
   },
@@ -195,6 +285,12 @@
     "state": "all"
   },
   "word-in-words": {
+    "state": "all"
+  },
+  "year-cup-prize": {
+    "state": "all"
+  },
+  "zip-hard": {
     "state": "all"
   }
 }

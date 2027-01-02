@@ -933,12 +933,32 @@ function frame(ts) {
   hud(); drawHearts();
   requestAnimationFrame(frame);
 }
-$('#cBtn').addEventListener('click', e => { e.currentTarget.blur(); audio(); start(); });
+/**
+ * The start (lab: flag wobbles-how, the owner, 2026-11-30): with it on, how to play is on the cover and a game opens
+ * on 3, 2, 1, ¡A jugar! (the house's countdown, from ../game.js), ↻ Again too; off, this page's own start card.
+ * ../game.js answers with `wobbles:intro`; if it never does, the card shows.
+ */
+let countdown = null;
+function begin() {
+  if (!countdown) return start();
+  card.hidden = true;
+  countdown(start);
+}
+function intro() {
+  card.hidden = true;
+  const late = setTimeout(ready, 3000);
+  document.addEventListener('wobbles:intro', ({ detail }) => {
+    clearTimeout(late);
+    countdown = detail?.countdown || null;
+    if (countdown) begin(); else ready();
+  }, { once: true });
+}
+$('#cBtn').addEventListener('click', e => { e.currentTarget.blur(); audio(); begin(); });
 const muteBtn = $('#mute'), paintMute = () => { muteBtn.textContent = muted ? '🔇' : '🔊'; };
 muteBtn.addEventListener('click', () => { muted = !muted; try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (_) { /* no storage */ } paintMute(); muteBtn.blur(); });
 window.addEventListener('resize', resize);
 $('header a').setAttribute('aria-label', ui('b3Back')); muteBtn.setAttribute('aria-label', ui('b3Sound')); $('h1 span').textContent = GAME.nombre;
-paintMute(); resize(); ready(); requestAnimationFrame(frame);
+paintMute(); resize(); intro(); requestAnimationFrame(frame);
 window.__balanza = { get S() { return S; }, get opening() { return opening; }, get handQ() { return handQ; }, get state() { return state; }, get target() { return target; }, get yaw() { return yaw; }, set yaw(v) { yaw = v; }, finish, newGame, advance, stepWorld, mkBody, mkForm, solid, blocks, formFor, place, weld, sat, meets, collide, params, pieceAt, specialAt, box, ball, KINDS, MASS, LANG, UI, TEXTS, DT, RAD, RIM, CLEAR, REACH, DIAL,
   show(s, st = 'play') { S = s; state = st; card.hidden = true; for (const e of s.ev) onEvent(e); s.ev.length = 0; }, fx, render, hud, drawHearts, HEART, HALVES, holdHearts(t) { heartFrozen = t; }, get heartLost() { return heartLost; }, get startPieces() { return startPieces; }, seedPile, get clock() { return clock; },
   get blurs() { return blurs; }, set blurs(v) { blurs = v; }, get res() { return dpr; } };

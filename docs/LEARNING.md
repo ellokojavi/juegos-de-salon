@@ -18,13 +18,15 @@ This programme works on the border between the two halves, with two goals of equ
    is `/making-of/`, the unlisted English page the owner projects for executives: when a
    learning changes, update it there too. Its headline numbers (games, weeks, PRs, decisions,
    test files) count themselves when the page opens, from `ALL_GAMES` and GitHub's public API
-   (unauthenticated, from the viewer's browser); the written numbers are only the fallback if a
+   (unauthenticated, from the viewer's browser): PRs, decisions and test files show the exact live
+   count, not rounded; the written numbers are only the fallback if a
    source does not answer, so refresh them now and then. The *Traction* numbers (games finished,
-   different phones) come from `controls/traction`, which the daily `traction` workflow writes
+   different phones that started a game, robots apart, D-649) come from `controls/traction`, which the daily `traction` workflow writes
    with the panel's own functions (`tools/firebase/traction.mjs`, D-554). Its gameplay clips
    (`public/making-of/clips/`) are recorded by `node tools/generators/making-of-clips.mjs`. Its lab screenshots (`public/making-of/img/labs.jpg`, `tester-tab.jpg`,
    `lab-home.jpg`) are taken by hand, not generated: `tools/e2e/cdp.mjs` at 390 px on the lab, with the
-   `home-carousels` flags on; retake them if `/labs/`, the «T» tab or the home page change a lot.
+   `home-carousels` flags on; retake them if `/labs/`, the «T» tab or the home page change a lot. Its design-system shots (`design-tokens.jpg`, `design-buttons.jpg`, `design-frame.jpg`) are
+   taken by hand from `/labs/design/` and `panel-screens.jpg` from the panel's Width curve; retake them if those pages change a lot. Its player shots (`home.jpg`, `cup-board.jpg`, `cup-podium.jpg`) are made by `node tools/generators/making-of-shots.mjs`, which sets every flag the e2e browser holds back to its live production state (a held `home-carousels: off` once put the old home page there) and fails if the home page lacks what its live flags promise; rerun it when the home page or La Copa change.
 
 The owner is a product-management lead. The programme is a conversation (2026-11-04) turned into
 a plan; this file is its memory, so a later session does not need to rediscover it.
@@ -44,7 +46,7 @@ a plan; this file is its memory, so a later session does not need to rediscover 
   |---|---|---|
   | The factory, at build time (a session generates content, a judge filters it, the result is committed as static data) | The owner's plan | Evals, content pipelines |
   | The player's device (a small open model in the browser, WebGPU) | Nobody | The limits of the device |
-  | The owner's server (an open model on the Mac mini behind a free tunnel, or Cloudflare Workers AI's free daily quota, which answers 429 when spent and never bills on the free plan) | Nobody, with a hard cap | Operating a model of one's own |
+  | The owner's server (Cloudflare Workers AI's free daily quota, which answers 429 when spent and never bills on the free plan) | Nobody, with a hard cap | Operating a model of one's own |
 
   **Build time is the default.** Runtime (device or server) is a lab experiment with a measured
   question, and the game degrades gracefully without it (no judge: the table decides).

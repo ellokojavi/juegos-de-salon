@@ -11,7 +11,7 @@
  * What the cup page provides stays out: the countdown, the best score, the ranking, sharing, the dialogs and
  * the usage signal.
  */
-import { newGame, step, act, score, card, sectorOf, randomSeed, COLS, FINISH_ROW, STEP, LIVES, LEVELS } from './engine.js';
+import { newGame, step, act, score, card, sectorOf, randomSeed, tiebreak, COLS, FINISH_ROW, STEP, LIVES, LEVELS } from './engine.js';
 import { createScene, DANCE_S } from './scene.js';
 import { onScreen } from '../../../assets/js/on-screen.js';
 import { loadCss } from '../../../assets/js/load-css.js';
@@ -567,7 +567,7 @@ export function result(e) {
     t: card(e),
     resumen: String(s),
     ms: Number.isFinite(e?.ms) ? ms : undefined,
-    d: e?.won ? 1_000_000_000 - ms : maxRow,
+    d: tiebreak(e?.won, ms, maxRow),
   };
 }
 

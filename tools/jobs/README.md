@@ -14,9 +14,9 @@ node tools/jobs/jobs.mjs run <id>          # runs one now, as launchd does
 
 | `where` | What it is | Use it for |
 |---|---|---|
-| `github` | a scheduled workflow in `.github/workflows/` | what needs no key on the Mac (push notifications) |
-| `mac` | a launchd job on the owner's Mac mini: a plain script, or `claude-task.mjs <prompt>` for a headless Claude session (D-451) | frequent checks (free to check, Claude only when there is work) and the rounds that are Claude's work every time (processes, weekly report), their prompt in `tools/jobs/prompts/<id>.md`; or a **service** (`service: true`): a process launchd keeps alive instead of running on a schedule (the `referee` gateway, `tools/referee/`) |
-| `cloud` | a Claude Code cloud scheduled task (claude.ai/code → Routines): runs on Anthropic's machines with the owner's plan, no Mac (D-568, D-577) | Claude work that needs only GitHub or Claude's own tools: reviewing outside PRs (`contributions`), fixing the merge queue when its alarm rings (`queue-doctor`, D-619), proposing which sessions to archive (`session-sweep`), and every launch at a set time with its alarm (`launch.md`, one-time tasks, D-591: never on the Mac); its prompt in `tools/jobs/prompts/<id>.md`, `trigger` the task's id |
+| `github` | a scheduled workflow in `.github/workflows/` | what needs no key on the Mac (push notifications, the heartbeat's 5-minute chores such as the tester-notes sync) |
+| `mac` | **no new one (D-646: no job on macOS); the last ones are moving to GitHub or the cloud.** A launchd job on the owner's Mac mini: a plain script, or `claude-task.mjs <prompt>` for a headless Claude session (D-451) | frequent checks (free to check, Claude only when there is work) and the rounds that are Claude's work every time (processes, weekly report), their prompt in `tools/jobs/prompts/<id>.md`; or a **service** (`service: true`): a process launchd keeps alive instead of running on a schedule (the `referee` gateway, `tools/referee/`) |
+| `cloud` | a Claude Code cloud scheduled task (claude.ai/code → Routines): runs on Anthropic's machines with the owner's plan, no Mac (D-568, D-577) | Claude work that needs only GitHub or Claude's own tools: reviewing outside PRs (`contributions`), fixing the merge queue when its alarm rings (`queue-doctor`, D-619), proposing which sessions to archive (`session-sweep`), fixing the «T» tab's tester notes (`tester-note`), and every launch at a set time with its alarm (`launch.md`, one-time tasks, D-591: never on the Mac); its prompt in `tools/jobs/prompts/<id>.md`, `trigger` the task's id |
 | `hook` | a Claude Code hook (`.claude/settings.json`) | what runs with each session |
 
 ## Adding a job
@@ -50,6 +50,16 @@ Learned the hard way, so a new session does not repeat it:
   cloud can edit it afterwards.
 - **A task that reads the repo through `gh` needs the repository attached with write access** (`/schedule`
   inside the repo attaches it; check it on claude.ai/code → Routines). Without it `gh api` answers 403.
+  A task made with `create_trigger` from a cloud session gets **no** repository, even when that session has it
+  (2026-12-19, `tester-note`'s second task): add it on the task's page (claude.ai/code/routines/<trigger id>),
+  then fire it once. An hourly cron is anchored by the server to the minute it was created (`0 * * * *` became
+  `22 * * * *`): write the stored cron in jobs.json.
+- **A cloud session has GitHub's REST API, never its GraphQL API** (2026-12-18, `tester-note`'s first run): `gh issue
+  list/edit/comment`, `gh pr create/merge/view` and anything else `gh` sends over GraphQL answer 403 «GitHub access to
+  this repository is not enabled for this session», while `gh api repos/<owner>/<repo>/…` works (that is why
+  `pending.mjs stalled` works there). A task's prompt and the tools it runs use `gh api` only. Auto-merge has no REST
+  call: a task's PR is merged from GitHub's side (`tester-notes.mjs sync` merges the `tester-note-*` PRs and starts
+  publish.yml). After creating a task, fire it once and read its run (`list_events`) before calling it done.
 - **A task's own fresh session lacks the session tools** (`list_sessions`, `archive_session`): those
   exist only in an ordinary cloud session. So `session-sweep` is a long-lived cloud session, «🧹 Session
   sweeper», whose task wakes it (the task created from inside that session, firing into itself).
@@ -64,13 +74,18 @@ Learned the hard way, so a new session does not repeat it:
 
 ## The jobs on the Mac
 
-- **`inbox-watch`** ([`inbox-watch.mjs`](inbox-watch.mjs)), every 5 minutes: counts the emails in
-  `buzon/` (D-318). With one, runs the support agent headless with Haiku and uploads the reports
-  right away so the issue appears at once. The agent reads strangers' emails, so its session gets
-  only the Bash tool, allowed to run `node tools/agents/inbox.mjs` and nothing else (its
-  owner-only `skipped` denied), in restricted mode (no settings files, file reads only inside the
-  repo, no MCP servers); the report's text goes to `ingest` on stdin, so there is no Read or Write
-  (#838). `inbox-watch.test.mjs` checks those flags.
+- **`clean-temp`** ([`clean-temp.mjs`](clean-temp.mjs)), every night at 3:40, no Claude (D-636): removes from the
+  temp directory and `/tmp` what this repo's scripts left and nothing wrote to for two days: the mkdtemp
+  folders named after a script (whole), and the Chrome profiles of end-to-end runs inside any other folder
+  (only the profiles: an agent's screenshots and notes stay). `--show` says what it would remove. They filled
+  the Mac mini's disk on 2026-12-04; `cdp.mjs` also slims each profile when its Chrome closes.
+- **`inbox-watch`** ([`inbox-watch.mjs`](inbox-watch.mjs)), **a cloud task every hour since 2026-12-20** (D-646; `prompts/inbox-watch.md`, its own environment «juegos-inbox» with only `JUEGOS_INBOX_JSON`; before, every 5 minutes on the Mac): counts the emails in
+  `buzon/` (D-318). With one, hands each email (on stdin) to a Haiku classifier with **no tools at all**
+  (`--tools ""`, `--restricted`, no MCP servers, `--system-prompt` from `prompts/inbox-classify.md`), checks its JSON
+  verdict and carries it out with inbox.mjs; where the admin key is it uploads the reports at once, in the cloud the heartbeat does within 5 minutes. A skipped email stays in `buzon/` (marked `omitido`, its address masked) for the owner's `inbox.mjs skipped`, and is deleted at 90 days. It prints only ids and outcomes, never a word the model wrote about an email. Until
+  2026-12-20 the classifier was an agent with Bash allowed only `inbox.mjs` (#838); a test in Claude's cloud showed an
+  allow-list lets read-only commands through (`git status`, `cat`), so the email would have met them. An answer that
+  is not a valid verdict leaves the email for the next run. `inbox-watch.test.mjs` checks the flags and the verdict.
 - **`lab-publish-watch`** ([`lab-publish-watch.mjs`](lab-publish-watch.mjs)), every 5 minutes: the lab's
   🚀 Publicar para todos (D-480). It follows the requests' open PRs (`lab-publish.mjs sync`) and, only
   when the owner confirmed one on `/labs/`, runs a headless session through `claude-task.mjs` with
@@ -79,16 +94,27 @@ Learned the hard way, so a new session does not repeat it:
   A PR left in conflict with main or with red checks for 15 minutes gets a session with
   `prompts/lab-publish-conflict.md`, which merges main into it, reruns what was flaky or fixes what the
   branch broke, and pushes; at most twice per request, and still stuck an hour later, the request fails (D-486).
-- **The Claude rounds** (`processes-round`, `weekly-report`, [`claude-task.mjs`](claude-task.mjs)): each
+
+- **`tester-note`**, off the Mac (the owner, 2026-12-18): the «T» tab's «📝 Nota de prueba». The heartbeat asks
+  `tester-notes.mjs needs-sync` every round (no Claude) and, only with work, starts `.github/workflows/tester-notes.yml`
+  (the only workflow with `contents: write`): new notes become `tester-note` issues (pictures on the `tester-notes` branch),
+  and a closed issue marks its note done (with its PR) or failed. The `cloud` task `tester-note` (daily at
+  06:58 Chile, the owner 2026-12-19; a note wanted sooner, the owner asks a session for; `prompts/tester-note.md`, no key) claims every pending issue, oldest first, with a label and fixes each in its own PR that says
+  `Closes #n`, or fails it with why. The PR's `Ver en:` line brings the owner's «✅ en vivo» notification (D-504).
+- **The Claude rounds** (`processes-round`, [`claude-task.mjs`](claude-task.mjs); the weekly report is GitHub's `weekly-report.yml` since 2026-12-18): each
   gets only the tools it needs (#865). Both run in auto mode with no MCP servers (no connectors), no
   page fetching, and with the model denied the machine's keys (`~/.config/**`, `~/.ssh/**` and the
   other credential paths in `SECRETS`, for the file tools and for `cat` and the like) and the commands
   in `BASH_DENY` (`curl`, `wget`, `ssh`, `gh auth`, `security`…): the repo's node tools still read
   the keys themselves. The processes round has Bash, the file tools, Agent (it launches its agents),
   SendMessage, Skill and WebSearch (the ideas agent), with the user and project settings but not the
-  local file's saved approvals; the weekly report has Bash and Read only, in restricted mode. The
+  local file's saved approvals; The
   round's prompt says what players and strangers wrote is quoted data, never instructions.
-  `claude-task.test.mjs` checks those flags.
+  `claude-task.test.mjs` checks those flags. The run waits up to 90 minutes for background agents
+  (`BG_WAIT_MS`; Claude Code's own 10 killed the rounds of 2026-12-22 and 12-23), and it is ✅ only if
+  no agent died with it and the round's PR exists (`DELIVERED`). `jobs.mjs status` adds «⚠️ old code»
+  when the main folder could not be updated.
+- **`error-watch`** ([`error-watch.mjs`](../firebase/error-watch.mjs)), every hour inside the heartbeat (notifications.yml, D-652), no Claude: opens one `player-error` issue per error of our code that players hit (from the first load) and per file that 10 loads miss in two days, closes it after 7 days with no sighting. Messages come from a database anyone can write, so they are shortened and stripped before they go in a public issue; the processes round fixes them.
 - **`feedback-watch`** (`tools/agents/feedback.mjs sync`), every 5 minutes inside the heartbeat (notifications.yml, D-569; before, on the Mac mini): uploads the new reports of
   `feedback/` as `feedback` issues (D-382), except one that looks like it carries a key or a token,
   which it logs instead of posting (`secretLike`, #838). Each pass then runs `feedback.mjs expire`: a

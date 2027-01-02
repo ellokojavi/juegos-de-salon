@@ -40,6 +40,15 @@ const WEEK = 7 * 24 * 3600e3;
 const DAY = 24 * 3600e3;
 /** The notifications' signals go with the published site's (D-44): `stats/prod`. */
 export const STATS_ENV = 'prod';
+/**
+ * The changes without any path whose ancestor is also written (`a/b` when `a` is there): Firebase refuses
+ * the whole update otherwise («Invalid data; couldn't parse JSON object»), and a round that cannot record
+ * sends the same notification again the next round (2026-12-07: one farewell every 5 minutes). Pure.
+ */
+export function withoutShadowed(changes) {
+  const keys = Object.keys(changes);
+  return Object.fromEntries(Object.entries(changes).filter(([k]) => !keys.some(o => o !== k && k.startsWith(`${o}/`))));
+}
 
 /**
  * A full round, with the database and the sending injectable (the tests do not touch the network).
@@ -105,8 +114,10 @@ export async function round({ db, deliver, now = Date.now(), dryRun = false, tes
       if (r.status >= 200 && r.status < 300) {
         summary.delivered++;
         byKind[`uad${p.kind}`] = (byKind[`uad${p.kind}`] || 0) + 1;
-        changes[`pushEnviadosDia/${p.subId}/${p.key}`] = now;
+        // A farewell («adios») removes the subscription's One a Day data: only the parents, never the child too
+        // (Firebase refuses an update that writes a path and its parent, and the farewell went out every round, 2026-12-07)
         if (p.remove) { changes[`pushDia/${p.subId}`] = null; changes[`pushEnviadosDia/${p.subId}`] = null; }
+        else changes[`pushEnviadosDia/${p.subId}/${p.key}`] = now;
       } else if (r.dead) { summary.dead++; dead.add(p.subId); } else { summary.failures++; log(`  ✗ ${r.status} ${r.text || ''}`); }
     }
     for (const path of stale(dailySent || {}, now)) if (!(path in changes)) changes[path] = null;
@@ -134,7 +145,7 @@ export async function round({ db, deliver, now = Date.now(), dryRun = false, tes
   }
   changes[`stats/${STATS_ENV}/push/vivas`] = Object.keys(subs || {}).filter(s => !dead.has(s)).length;
   changes[`stats/${STATS_ENV}/push/torneos`] = summary.cups;
-  if (!dryRun) await db.update(changes);
+  if (!dryRun) await db.update(withoutShadowed(changes));
   return summary;
 }
 
