@@ -5,15 +5,22 @@
 
 export const GAME_ID = 'twelve-yards';
 
+/** The four of them, as they are drawn (scene.js, faces.js): `who` of the two bodies, skin, hair, eyes, and something of his own. Their place here is their head of hair (players/body.bin) and their row of faces. */
+export const LOOKS = [
+  { who: 0, skin: '#ffcfa3', hair: '#2b2a4a', iris: ['#3a2413', '#a8672c'], brow: '#1f1b36', mark: 'plaster' },
+  { who: 1, skin: '#a8683f', hair: '#3a2420', iris: ['#0f3d2a', '#3ecb7a'], brow: '#22130f' },
+  { who: 1, skin: '#c98a58', hair: '#7a2f2a', iris: ['#4a0f16', '#e8553d'], brow: '#4a1a18', mark: 'cheeks' },
+  { who: 0, skin: '#ffdcb8', hair: '#e8b23a', iris: ['#12305e', '#4ea8f0'], brow: '#9a6a1c' },
+];
 /** What each team wears: who kicks and who keeps goal. Team 0 is the player, or the first of two. */
 export const KITS = [
   {
-    kicker: { shirt: '#d3202f', trim: '#f5f5f5', shorts: '#1c3f94', sock: '#f5f5f5', boot: '#ffd23f', who: 0, hair: '#1d1611', number: '10' },
-    guard: { shirt: '#9dff3a', trim: '#12062a', shorts: '#12062a', sock: '#9dff3a', boot: '#ff2e88', who: 1, hair: '#2f2118', glove: '#ff7a1a', number: '1' },
+    kicker: { look: 0, shirt: '#f0283c', trim: '#ffffff', shorts: '#2450c8', sock: '#ffffff', boot: '#ffd23f', number: '10' },
+    guard: { look: 1, shirt: '#8ff03a', trim: '#1a1038', shorts: '#1a1038', sock: '#8ff03a', boot: '#ff3e92', glove: '#ff8a2a', number: '1' },
   },
   {
-    kicker: { shirt: '#f2c21b', trim: '#1b2340', shorts: '#1b2340', sock: '#f2c21b', boot: '#2ee6d6', who: 1, hair: '#15130f', number: '9' },
-    guard: { shirt: '#ff7a1a', trim: '#12062a', shorts: '#2a1020', sock: '#ff7a1a', boot: '#f5f5f5', who: 0, hair: '#4a3020', glove: '#2ee6d6', number: '1' },
+    kicker: { look: 2, shirt: '#ffcf1f', trim: '#1d2c66', shorts: '#1d2c66', sock: '#ffcf1f', boot: '#2ee6d6', number: '9' },
+    guard: { look: 3, shirt: '#ff8626', trim: '#1a1038', shorts: '#3a1a40', sock: '#ff8626', boot: '#ffffff', glove: '#2ee6d6', number: '1' },
   },
 ];
 /** The crowd's two colours, each team's shirt. */

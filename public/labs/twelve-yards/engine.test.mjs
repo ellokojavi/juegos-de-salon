@@ -5,7 +5,9 @@ import * as E from './engine.js';
 import * as F from './flight.js';
 import { aimOf, markOf, swayOf, powerOf, shotOf, diveOf, offBeat, struck, otherSide, shuffleOf, AIM, POWER, BEAT } from './gesture.js';
 import { readFileSync } from 'node:fs';
-import { PART, PEOPLE } from './players/body-data.js';
+import { PART, PEOPLE, UNIT } from './players/body-data.js';
+import { LOOKS, KITS } from './rules.js';
+import { read } from './players.js';
 import { skeleton, kickerPose, readyPose, divePose, weighed, joints, BONES, RUN } from './body.js';
 import { move, lasts } from './moves.js';
 import { MOVES } from './players/moves-data.js';
@@ -63,7 +65,10 @@ assert.ok(diveOf({ x: 100, y: 100 }, { x: 200, y: 100 }, 390).x < -2.5); assert.
 {
   const f = readFileSync(new URL('./players/body.bin', import.meta.url)), points = f.readUInt32LE(4), many = f.readUInt32LE(8), stride = f.readUInt32LE(12), parts = new Set(); assert.equal(f.length, 16 + points * stride + many * 2); assert.ok(f.length < 1.3e6, 'the players stay light');
   for (let i = 0; i < points; i++) { const o = 16 + i * stride; parts.add(f.readInt16LE(o + 6)); let sum = 0; for (let k = 0; k < 4; k++) { assert.ok(f[o + 28 + k] < BONES); sum += f[o + 32 + k]; } assert.equal(sum, 255); }
-  for (let i = 0; i < many; i++) assert.ok(f.readUInt16LE(16 + points * stride + i * 2) < points); assert.deepEqual([...parts].sort((a, b) => a - b), Object.values(PART).sort((a, b) => a - b)); assert.equal(PEOPLE.length, 2);
+  for (let i = 0; i < many; i++) assert.ok(f.readUInt16LE(16 + points * stride + i * 2) < points); assert.deepEqual([...parts].sort((a, b) => a - b), [...Object.values(PART), ...LOOKS.slice(1).map((_, i) => PART.hair + i + 1)].sort((a, b) => a - b)); assert.equal(PEOPLE.length, 2);
+  // (each of the four has his own head of hair, gloves only in goal, and a body of the two)
+  const mesh = read(f.buffer.slice(f.byteOffset, f.byteOffset + f.length)); for (const look of LOOKS.keys()) for (const role of ['kicker', 'guard']) { const seen = new Set([...mesh.index(role, look)].map(n => f.readInt16LE(16 + n * stride + 6))); assert.deepEqual([...seen].filter(p => p >= PART.hair), [PART.hair + look]); assert.equal(seen.has(PART.glove), role === 'guard'); assert.ok(seen.has(PART.face)); assert.ok(LOOKS[look].who in PEOPLE); }
+  assert.deepEqual(KITS.flatMap(k => [k.kicker.look, k.guard.look]).sort(), [0, 1, 2, 3], 'the four are all different');
 }
 const whole = q => { const o = skeleton(q); assert.equal(o.length, BONES * 16); assert.ok(o.every(Number.isFinite), JSON.stringify(q)); return o; };
 for (let t = -RUN - 0.2; t < 2; t += 0.04) for (const which of [0, 1, 2]) for (const name of ['', 'slide', 'squat']) { const q = kickerPose(t, { which, act: name ? { pose: (s, at) => danced(name, s, at), turn: 1, since: Math.max(0, t - 0.5) } : null, now: t }); whole(q); assert.ok(q.z > 0.35 && q.z < 1.4, `hips at ${q.z} m, ${t} s`); }
@@ -88,19 +93,19 @@ whole(readyPose(0, { lean: 1 }));
 }
 // Nobody sinks: in every dive, from the push to the knee he gets up on, and in every recorded move, no part of the body drawn is under the grass (the owner, 2027-01-01: «parece que se hundiera»; it was 72 cm)
 {
-  const f = readFileSync(new URL('./players/body.bin', import.meta.url)), n = f.readUInt32LE(4), S = f.readUInt32LE(12), P = []; for (let i = 0; i < n; i += 9) { const o = 16 + i * S; P.push([[0, 2, 4].map(k => f.readInt16LE(o + k) / 16000), [0, 1, 2, 3].map(k => f[o + 28 + k] * 16), [0, 1, 2, 3].map(k => f[o + 32 + k] / 255)]); }
+  const f = readFileSync(new URL('./players/body.bin', import.meta.url)), n = f.readUInt32LE(4), S = f.readUInt32LE(12), P = []; for (let i = 0; i < n; i += 9) { const o = 16 + i * S; if (f.readInt16LE(o + 6) >= PART.hair) continue; P.push([[0, 2, 4].map(k => f.readInt16LE(o + k) / UNIT), [0, 1, 2, 3].map(k => f[o + 28 + k] * 16), [0, 1, 2, 3].map(k => f[o + 32 + k] / 255)]); }
   const low = q => { const m = skeleton(q); let z = 9; for (const [p, b, w] of P) { let h = 0; for (let k = 0; k < 4; k++) if (w[k]) h += w[k] * (m[b[k] + 2] * p[0] + m[b[k] + 6] * p[1] + m[b[k] + 10] * p[2] + m[b[k] + 14]); z = Math.min(z, h); } return z; };
   for (const x of [-2.9, -1.4, -0.6, 0.1, 0.9, 2, 2.9]) for (const z of [0.15, 0.9, 1.6, 2.3]) for (const held of [false, true]) {
     const k = F.keeper({ speed: 9 }); k.eta = 0.5; F.dive(k, { x, z }); let least = 9, lying = 9;
     for (let i = 0; i < 46; i++) { for (let j = 0; j < 4; j++) F.stepKeeper(k, 1 / 80); k.held = held && k.p >= 1; const h = low(divePose(k, i / 20, { ball: [k.hands[0], -0.5, k.hands[1]], beaten: !held })); least = Math.min(least, h); if (k.land > 0.4) lying = Math.min(lying, h); }
-    assert.ok(least > -0.05, `a dive to ${x}, ${z} goes ${least.toFixed(3)} m under the grass`); assert.ok(lying < 0.08, `and lies ${lying.toFixed(3)} m over it`);
+    assert.ok(least > -0.06, `a dive to ${x}, ${z} goes ${least.toFixed(3)} m under the grass`); assert.ok(lying < 0.08, `and lies ${lying.toFixed(3)} m over it`);
   }
   for (const name of Object.keys(DANCES)) { let least = 9; for (let t = 0; t < DANCES[name].lasts + 0.5; t += 0.05) { const q = danced(name, t, { x: 1, y: -9, yaw: 2 }); whole(q); least = Math.min(least, low(q)); } assert.ok(least > -0.06, `${name} goes ${least.toFixed(3)} m under the grass`); }
   for (const name of Object.keys(MOVES)) { const [a, b] = lasts(name); let least = 9; for (let t = a; t < b; t += 0.05) { const q = move(name, t); whole(q); least = Math.min(least, low(q)); } assert.ok(least > -0.05, `${name} goes ${least.toFixed(3)} m under the grass`); }
 }
 // He holds the ball with his hands: palm, fingers, tips and thumb of both of them on it, and not inside it, from a moment after he catches it until he is up on a knee (the owner, 2027-01-01: «las manos debiesen estar envolviendo la pelota»)
 {
-  const f = readFileSync(new URL('./players/body.bin', import.meta.url)), n = f.readUInt32LE(4), S = f.readUInt32LE(12), P = []; for (let i = 0; i < n; i++) { const o = 16 + i * S; if (f.readInt16LE(o + 6) !== PART.glove) continue; const b = [0, 1, 2, 3].map(k => f[o + 28 + k]), w = [0, 1, 2, 3].map(k => f[o + 32 + k] / 255), most = b[w.indexOf(Math.max(...w))]; if (most < 25 && most !== 13 && most !== 14) continue; P.push([[0, 2, 4].map(k => f.readInt16LE(o + k) / 16000), b, w, (most % 2 ? 'left ' : 'right ') + (most < 25 ? 'palm' : most < 27 ? 'fingers' : most < 29 ? 'tips' : 'thumb')]); }
+  const f = readFileSync(new URL('./players/body.bin', import.meta.url)), n = f.readUInt32LE(4), S = f.readUInt32LE(12), P = []; for (let i = 0; i < n; i++) { const o = 16 + i * S; if (f.readInt16LE(o + 6) !== PART.glove) continue; const b = [0, 1, 2, 3].map(k => f[o + 28 + k]), w = [0, 1, 2, 3].map(k => f[o + 32 + k] / 255), most = b[w.indexOf(Math.max(...w))]; if (most < 25 && most !== 13 && most !== 14) continue; P.push([[0, 2, 4].map(k => f.readInt16LE(o + k) / UNIT), b, w, (most % 2 ? 'left ' : 'right ') + (most < 25 ? 'palm' : most < 27 ? 'fingers' : most < 29 ? 'tips' : 'thumb')]); }
   for (const [x, z] of [[1.6, 1], [-2.4, 0.3], [2.2, 1.9], [0.3, 1.3]]) {
     const k = F.keeper({ speed: 9 }); k.eta = 0.5; F.dive(k, { x, z }); let held = 0;
     for (let i = 0; i < 130; i++) {

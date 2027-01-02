@@ -1904,6 +1904,7 @@
     "public/labs/twelve-yards/body.js",
     "public/labs/twelve-yards/dances.js",
     "public/labs/twelve-yards/engine.js",
+    "public/labs/twelve-yards/faces.js",
     "public/labs/twelve-yards/flight.js",
     "public/labs/twelve-yards/game.js",
     "public/labs/twelve-yards/gesture.js",

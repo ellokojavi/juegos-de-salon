@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Twelve Yards' footballers, baked from MakeHuman's body, skins, hair and clothes, all released as CC0 (public domain):
+ * Twelve Yards' footballers: the body, its clothes and its bones from MakeHuman, released as CC0 (public domain); the head, the ears and the four heads of hair made here, as Japanese animation draws them.
  *
  *   node tools/generators/twelve-yards-players.mjs <makehuman/data> <system assets>
  *
@@ -8,8 +8,7 @@
  *   <system assets>    makehuman_system_assets_cc0.zip, unpacked (files.makehumancommunity.org/asset_packs/makehuman_system_assets/)
  *
  * It writes public/labs/twelve-yards/players/body.bin (one mesh with both roles' parts and two people's shapes) and body-data.js (its joints and how
- * the mesh at rest, arms half raised, goes to the skeleton's straight pose). The pictures are tools/generators/twelve-yards-players.py's.
- * The sources are 400 MB and stay out of the repo; what is baked is 1.5 MB with the pictures.
+ * the mesh at rest, arms half raised, goes to the skeleton's straight pose). No picture goes with it: colours are flat and faces are painted by faces.js. The sources are 400 MB and stay out of the repo.
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -112,7 +111,7 @@ function garment(folder, name) {
 }
 
 /* ---------------- The parts ---------------- */
-const PART = { skin: 0, shirt: 1, shorts: 2, sock: 3, shoe: 4, hair: 5, glove: 6, eye: 7, arm: 8, hand: 9 };
+const PART = { skin: 0, shirt: 1, shorts: 2, sock: 3, shoe: 4, glove: 6, arm: 8, hand: 9, face: 10, ear: 11, hair: 20 }; // (hair: 20 the first head of hair, 21 the second…)
 const J = PEOPLE.map((_, who) => Object.fromEntries(Object.entries({ shoulder: 'upperarm01.L____head', elbow: 'lowerarm01.L____head', wrist: 'wrist.L____head', knuckle: 'finger3-1.L____head', hip: 'upperleg01.L____head', knee: 'lowerleg01.L____head', ankle: 'foot.L____head', collar: 'clavicle.L____head', neck: 'neck02____head', waist: 'spine04____head', root: 'root____head' }).map(([k, n]) => [k, jointOf(n, who)])));
 const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.hypot(...a), add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 /** How far along a limb a place is (0 at its joint, 1 at the next), on its own side, and its way off the limb's line. */
@@ -120,8 +119,9 @@ function along(p, a, b) { const s = p[1] < 0 ? -1 : 1, q = [p[0], p[1] * s, p[2]
 
 const V = [], I = [], seen = new Map();
 /** Adds triangles of a source: `at[who][i]` its places, `w[i]` its weights; `cut(p)` positive where it is kept (a triangle across the line is cut on it). */
-function part(id, { at, w, uv, faces, cut = null, key }) {
-  const normals = at.map(P => { const N = P.map(() => [0, 0, 0]); for (const f of faces) for (let k = 1; k + 1 < f.length; k++) { const [a, b, c] = [f[0][0], f[k][0], f[k + 1][0]], n = cross(sub(P[b], P[a]), sub(P[c], P[a])); for (const i of [a, b, c]) N[i] = add(N[i], n); } return N.map(n => { const l = len(n) || 1; return n.map(x => x / l); }); });
+function part(id, { at, w, uv, faces, cut = null, key, calm = 0 }) {
+  // (the light falls on a simpler shape than the one drawn: two tones with a clean edge ask for a surface with no small bumps)
+  const normals = at.map(Q => { const P = calm ? eased(Q, faces, calm, () => 0.5) : Q, N = P.map(() => [0, 0, 0]); for (const f of faces) for (let k = 1; k + 1 < f.length; k++) { const [a, b, c] = [f[0][0], f[k][0], f[k + 1][0]], n = cross(sub(P[b], P[a]), sub(P[c], P[a])); for (const i of [a, b, c]) N[i] = add(N[i], n); } return N.map(n => { const l = len(n) || 1; return n.map(x => x / l); }); });
   const point = ([i, t]) => ({ p: at.map(P => P[i]), n: normals.map(N => N[i]), uv: uv[t] || [0, 0], w: w[i], k: `${key}/${i}/${t}` });
   const between = (a, b, k) => { const m = new Map(); for (const [q, s] of [[a, 1 - k], [b, k]]) for (const [bone, x] of q.w) m.set(bone, (m.get(bone) || 0) + x * s); const mid = (x, y) => x.map((v, i) => v + (y[i] - v) * k); return { p: a.p.map((v, i) => mid(v, b.p[i])), n: a.n.map((v, i) => mid(v, b.n[i])), uv: mid(a.uv, b.uv), w: m, k: [a.k, b.k].sort().join('~') }; };
   const put = q => { const k = id + ':' + q.k; let n = seen.get(k); if (n === undefined) { n = V.length; V.push({ ...q, id }); seen.set(k, n); } I.push(n); };
@@ -161,16 +161,18 @@ const body = { w: weights, uv: base.vt };
 const all = skinFaces.map(f => f.c);
 
 // What shows of him: head and neck, arms from the sleeve on, hands, the legs between the shorts and the socks
-part(PART.skin, { ...body, at: bodyAt, key: 'b', faces: skinFaces.filter(f => by(f, [B.head, B.chest]) && f.c.every(c => pos(c[0])[2] > j.neck[2] - 0.13 && Math.abs(pos(c[0])[1]) < 0.15)).map(f => f.c) });
-part(PART.arm, { ...body, at: bodyAt, key: 'b', faces: faceOn([B.armL, B.armR, B.foreL, B.foreR]), cut: p => along(p, j.shoulder, j.elbow).t - 0.44 });
-part(PART.hand, { ...body, at: bodyAt, key: 'b', faces: faceOn([B.handL, B.handR]) });
-part(PART.skin, { ...body, at: bodyAt, key: 'l', faces: faceOn([B.thighL, B.thighR, B.shinL, B.shinR]), cut: p => Math.min(along(p, j.hip, j.knee).t - 0.42, 0.2 - along(p, j.knee, j.ankle).t) });
+// (the neck, slimmer as it goes up into the head)
+const necked = bodyAt.map((P, who) => P.map(p => { const k = Math.max(0, Math.min(1, (p[2] - J[who].neck[2] + 0.07) / 0.09)) * 0.34 + Math.max(0, Math.min(1, (p[2] - J[who].neck[2] - 0.03) / 0.05)) * 0.3; return Math.abs(p[1]) < 0.12 && k > 0 ? [p[0] + (J[who].neck[0] + 0.004 - p[0]) * k, p[1] * (1 - k), p[2]] : p; }));
+part(PART.skin, { ...body, at: necked, key: 'b', calm: 8, faces: skinFaces.filter(f => by(f, [B.head, B.chest]) && f.c.every(c => pos(c[0])[2] > j.neck[2] - 0.13 && pos(c[0])[2] < j.neck[2] + (pos(c[0])[0] > 0.045 ? 0.055 - 0.9 * (pos(c[0])[0] - 0.045) : 0.055 + 0.055 * Math.min(1, (0.045 - pos(c[0])[0]) / 0.04)) && Math.abs(pos(c[0])[1]) < 0.15)).map(f => f.c) });
+part(PART.arm, { ...body, at: bodyAt, key: 'b', calm: 8, faces: faceOn([B.armL, B.armR, B.foreL, B.foreR]), cut: p => along(p, j.shoulder, j.elbow).t - 0.44 });
+part(PART.hand, { ...body, at: bodyAt, key: 'b', calm: 3, faces: faceOn([B.handL, B.handR]) });
+part(PART.skin, { ...body, at: bodyAt, key: 'l', calm: 10, faces: faceOn([B.thighL, B.thighR, B.shinL, B.shinR]), cut: p => Math.min(along(p, j.hip, j.knee).t - 0.42, 0.2 - along(p, j.knee, j.ankle).t) });
 // The socks: his own shins, thicker, with the guard in front, turned over under the knee
 const sock = bodyAt.map(P => swell(P, all, p => { const { t } = along(p, j.knee, j.ankle), front = Math.max(0, p[0] - j.knee[0] + 0.02) * 6; return 0.0035 + 0.006 * Math.max(0, 1 - Math.abs(t - 0.42) * 2.6) * Math.min(1, front) + (t < 0.2 ? 0.003 : 0); }));
-part(PART.sock, { ...body, at: sock, key: 's', faces: faceOn([B.shinL, B.shinR, B.footL, B.footR]), cut: p => Math.min(along(p, j.knee, j.ankle).t - 0.13, 1.02 - along(p, j.knee, j.ankle).t) });
+part(PART.sock, { ...body, at: sock, key: 's', calm: 8, faces: faceOn([B.shinL, B.shinR, B.footL, B.footR]), cut: p => Math.min(along(p, j.knee, j.ankle).t - 0.13, 1.02 - along(p, j.knee, j.ankle).t) });
 // The gloves: his own hands, padded, and a cuff over the wrist
 const padded = openHands.map(P => swell(P, all, p => { const { t } = along(p, j.elbow, j.wrist), hand = along(p, j.wrist, j.knuckle).t; return t < 1 ? 0.011 : 0.0085 + 0.004 * Math.max(0, 1 - Math.abs(hand - 0.5) * 1.5); }));
-part(PART.glove, { ...body, at: padded, key: 'g', faces: faceOn([B.handL, B.handR, B.foreL, B.foreR]), cut: p => along(p, j.elbow, j.wrist).t - 0.8 });
+part(PART.glove, { ...body, at: padded, key: 'g', calm: 4, faces: faceOn([B.handL, B.handR, B.foreL, B.foreR]), cut: p => along(p, j.elbow, j.wrist).t - 0.8 });
 
 // The shirt: MakeHuman's t-shirt, looser; the shorts: its trousers, cut over the knee and opened out round each leg
 const suit = garment('clothes', 'male_casualsuit06'), top = suit.faces.filter(f => f.c.every(c => suit.vt[c[1]][1] > 0.585)).map(f => f.c), legs = suit.faces.filter(f => f.c.every(c => suit.vt[c[1]][1] <= 0.585)).map(f => f.c);
@@ -179,20 +181,83 @@ function eased(P, faces, times, k) { const next = P.map(() => new Set()); for (c
   for (let t = 0; t < times; t++) P = P.map((p, i) => { const q = k(p); if (!next[i].size || q <= 0) return p; const m = [0, 0, 0]; for (const j_ of next[i]) for (let x = 0; x < 3; x++) m[x] += P[j_][x] / next[i].size; return p.map((v, x) => v + (m[x] - v) * q); }); return P; }
 const crown = p => 0.6 * Math.max(0, 1 - Math.hypot(Math.abs(p[1]) - j.shoulder[1], p[2] - j.shoulder[2] - 0.05) / 0.16);
 const loose = suit.fit.map(P => swell(eased(lift(P), top, 9, crown), top, p => 0.006 + 0.018 * Math.max(0, Math.min(1, (j.waist[2] + 0.16 - p[2]) / 0.3))));
-part(PART.shirt, { at: loose, w: suit.w, uv: suit.vt, key: 't', faces: top });
+part(PART.shirt, { at: loose, w: suit.w, uv: suit.vt, key: 't', calm: 16, faces: top });
 const shorts = suit.fit.map((P, who) => swell(lift(P), legs, 0.006).map(p => {
   const { t, off } = along(p, J[who].hip, J[who].knee), k = Math.max(0, Math.min(1, (t - 0.02) / 0.6)), l = len(off) || 1, out = Math.sign(p[1]) * off[1] > 0 ? 1 : 0.35;
   return add(p, off.map(x => x / l), k * (0.034 * out + 0.01));
 }));
-part(PART.shorts, { at: shorts, w: suit.w, uv: suit.vt, key: 'p', faces: legs, cut: p => 0.63 - along(p, j.hip, j.knee).t });
+part(PART.shorts, { at: shorts, w: suit.w, uv: suit.vt, key: 'p', calm: 12, faces: legs, cut: p => 0.63 - along(p, j.hip, j.knee).t });
 const shoe = garment('clothes', 'shoes05');
-part(PART.shoe, { at: shoe.fit.map(lift), w: shoe.w, uv: shoe.vt, key: 'z', faces: shoe.faces.map(f => f.c) });
-// The eyes: the picture coordinates say how far from the pupil a point is, across and up (0.5 the middle; the whole eye is 1 wide)
-const eyeFaces = base.faces.filter(f => /helper-[lr]-eye$/.test(f.g)), eyeUv = [], sidesOf = ['helper-l-eye', 'helper-r-eye'].map(g => { const ids = [...new Set(eyeFaces.filter(f => f.g === g).flatMap(f => f.c.map(c => c[0])))], m = ids.reduce((a, i) => add(a, bodyAt[0][i], 1 / ids.length), [0, 0, 0]), r = Math.max(...ids.map(i => len(sub(bodyAt[0][i], m)))); return { g, m, r }; });
-const eyeList = eyeFaces.map(f => { const { m, r } = sidesOf.find(x => x.g === f.g); return f.c.map(([i]) => { const d = sub(bodyAt[0][i], m).map(x => x / r); eyeUv.push([0.5 + d[1] * 0.5 * (d[0] > -0.2 ? 1 : 9), 0.5 + d[2] * 0.5]); return [i, eyeUv.length - 1]; }); });
-part(PART.eye, { at: bodyAt, w: weights, uv: eyeUv, key: 'e', faces: eyeList });
-const hair = garment('hair', 'short02');
-part(PART.hair, { at: hair.fit.map(lift), w: hair.w, uv: hair.vt, key: 'h', faces: hair.faces.map(f => f.c) });
+part(PART.shoe, { at: shoe.fit.map(lift), w: shoe.w, uv: shoe.vt, key: 'z', calm: 6, faces: shoe.faces.map(f => f.c) });
+/* ---------------- The head: drawn, not measured ----------------
+ * A head of Japanese animation: a round skull, a small pointed chin, a nose that is hardly there; the eyes, the brows and the mouth are painted on it (faces.js), by where each point is seen
+ * from the front. And four heads of hair, each of many locks. All of it hangs from the head's bone. */
+const HEAD = { at: [0.012, 0, 0.055], high: 0.262, wide: 1.06 }; // (from the neck's joint to the chin's height; m from chin to crown)
+/** A line through points [x, y]…, eased. */
+const line_ = l => x => { if (x <= l[0][0]) return l[0][1]; for (let i = 1; i < l.length; i++) if (x <= l[i][0]) { const [a, u] = l[i - 1], [b, v] = l[i], k = (x - a) / (b - a); return u + (v - u) * k * k * (3 - 2 * k) * 0.5 + (v - u) * k * 0.5; } return l.at(-1)[1]; };
+const WIDTH = line_([[0, 0.012], [0.05, 0.03], [0.14, 0.05], [0.26, 0.07], [0.4, 0.084], [0.55, 0.092], [0.7, 0.093], [0.82, 0.083], [0.92, 0.06], [0.98, 0.03], [1, 0]]);
+const FRONT = line_([[0, 0.06], [0.05, 0.072], [0.14, 0.078], [0.26, 0.081], [0.4, 0.082], [0.55, 0.084], [0.7, 0.088], [0.82, 0.08], [0.92, 0.058], [0.98, 0.029], [1, 0]]);
+const BACK = line_([[0, -0.035], [0.05, -0.01], [0.14, 0.02], [0.26, 0.055], [0.4, 0.082], [0.55, 0.1], [0.7, 0.103], [0.82, 0.09], [0.92, 0.063], [0.98, 0.031], [1, 0]]);
+/** A point of the head: `a` round it (0 the nose, positive to his left), `h` from chin (0) to crown (1), `out` m off the skin. */
+function onHead(a, h, out = 0) {
+  const c = Math.cos(a), q = Math.sin(a), w = WIDTH(h) * HEAD.wide, f = FRONT(h), b = BACK(h), x = c > 0 ? f * c ** 0.82 : -b * (-c) ** 0.9, y = w * Math.sign(q) * Math.abs(q) ** 0.92;
+  // (the nose: a small wedge; the sockets a little in)
+  const nose = Math.exp(-((y / 0.011) ** 2)) * Math.max(0, 1 - Math.abs(h - 0.35) / 0.085) * (c > 0 ? 1 : 0), eye = Math.exp(-(((Math.abs(y) - 0.036) / 0.02) ** 2) - ((h - 0.47) / 0.07) ** 2) * (c > 0 ? 1 : 0), n = [c * 0.9, q, (h - 0.5) * 1.3], l = len(n);
+  return [x + 0.014 * nose - 0.004 * eye + n[0] / l * out, y + n[1] / l * out, h * HEAD.high + n[2] / l * out];
+}
+const headBone = () => new Map([[BONE.head, 1]]), BIG = 1.12, headAt = (p, who) => [p[0] * BIG + J[who].neck[0] + HEAD.at[0], p[1] * BIG, p[2] * BIG + J[who].neck[2] + HEAD.at[2] - 0.022];
+/** Triangles of ours, hung from the head: `points` in the head's own place, `faces` of three, `uv` a picture coordinate each. */
+const hung = (id, key, points, faces, uv) => part(id, { at: [0, 1].map(who => points.map(p => headAt(p, who))), w: points.map(headBone), uv, faces: faces.map(f => f.map(i => [i, i])), key });
+{
+  const points = [], uv = [], faces = [], nu = 64, nv = 44;
+  for (let k = 0; k <= nv; k++) for (let i = 0; i < nu; i++) { const a = (i / nu) * 2 * Math.PI - Math.PI, h = k / nv, p = onHead(a, h); points.push(p); uv.push([0.5 + p[1] / 0.22, Math.cos(a) > 0.02 ? p[2] / HEAD.high : 0]); }
+  for (let k = 0; k < nv; k++) for (let i = 0; i < nu; i++) { const a = k * nu + i, b = k * nu + (i + 1) % nu, c = a + nu, d = b + nu; faces.push([a, b, d], [a, d, c]); }
+  hung(PART.face, 'face', points, faces, uv);
+  // The ears: a flat oval each, leaning back
+  for (const s of [1, -1]) { const P = [], F_ = [], n = 14, m = 7, at = onHead(s * 1.62, 0.42); for (let k = 0; k <= m; k++) for (let i = 0; i < n; i++) { const t = i / n * 2 * Math.PI, u = k / m * Math.PI, x = Math.sin(u) * Math.cos(t) * 0.0155, z = Math.sin(u) * Math.sin(t) * 0.028, y = Math.cos(u) * 0.0085; P.push([at[0] - 0.004 + x - z * 0.25, at[1] + s * (0.002 + y - x * 0.35), at[2] + z]); } for (let k = 0; k < m; k++) for (let i = 0; i < n; i++) { const a = k * n + i, b = k * n + (i + 1) % n, f = [[a, b, b + n], [a, b + n, a + n]]; for (const t of f) F_.push(s > 0 ? t : [t[0], t[2], t[1]]); } hung(PART.ear, 'ear' + s, P, F_, P.map(() => [0, 0])); }
+}
+/** A lock of hair: from a place on the head out, `long` m, `wide` at its root, bending as it goes toward `bend`, to a point. Its picture coordinate says how far along it is. */
+function lock(points, faces, uv, a, h, { long, wide, out = 1, up = 0, side = 0, bend = [0, 0, -0.4], thick = 0.5 }) {
+  const from = onHead(a, h, -0.006), n0 = sub(onHead(a, h, 0.02), onHead(a, h, 0)), un = v => { const l = len(v) || 1; return v.map(x => x / l); }, n = un(n0), tang = un(cross([0, 0, 1], n)), rise = cross(n, tang), d0 = un(add(add(n.map(x => x * out), rise, up), tang, side)), N = 6, M = 6, start = points.length;
+  let p = from, d = d0; const flat_ = un(cross(d0, cross(n, d0)));
+  for (let k = 0; k <= N; k++) {
+    const t = k / N, w = wide * (k === 0 ? 0.92 : Math.sin(Math.min(1, t * 2.4 + 0.45) * Math.PI / 2)) * (1 - t ** 1.7), across = un(cross(d, flat_)), face_ = un(cross(across, d));
+    for (let i = 0; i < M; i++) { const q = i / M * 2 * Math.PI, c = Math.cos(q) * w, e = Math.sin(q) * w * thick; points.push(p.map((v, x) => v + across[x] * c + face_[x] * e)); uv.push([t, i / M]); }
+    p = add(p, d, long / N); d = un(add(d, bend, 1 / N));
+  }
+  const tip = points.length; points.push(p); uv.push([1, 0.5]);
+  for (let k = 0; k < N; k++) for (let i = 0; i < M; i++) { const A = start + k * M + i, b = start + k * M + (i + 1) % M; faces.push([A, b, b + M], [A, b + M, A + M]); } void tip;
+}
+/** The scalp under the locks, down to a line `low(a)` round the head. */
+function scalp(points, faces, uv, low, out = 0.008) { const nu = 48, nv = 14, s0 = points.length; for (let k = 0; k <= nv; k++) for (let i = 0; i < nu; i++) { const a = i / nu * 2 * Math.PI - Math.PI, h = low(a) + (1 - low(a)) * k / nv; points.push(onHead(a, h, k === 0 ? -0.002 : out)); uv.push([0.12 + 0.3 * k / nv, i / nu * 6]); } for (let k = 0; k < nv; k++) for (let i = 0; i < nu; i++) { const a = s0 + k * nu + i, b = s0 + k * nu + (i + 1) % nu; faces.push([a, b, b + nu], [a, b + nu, a + nu]); } }
+{
+  const dice = seed => { let r = seed; return () => (r = (r * 16807) % 2147483647) / 2147483647; };
+  const front = a => Math.abs(a) < 0.9 ? 0.79 : Math.abs(a) < 1.5 ? 0.79 - 0.27 * (Math.abs(a) - 0.9) / 0.6 : Math.abs(a) < 1.9 ? 0.5 : 0.5 - 0.3 * Math.min(1, (Math.abs(a) - 1.9) / 0.5);
+  const STYLES = [
+    // 0: short and unruly, its fringe in a few big locks to one side, a tuft up behind
+    add_ => { const r = dice(11);
+      for (const [a, l, side] of [[-0.98, 0.1, 0.3], [-0.58, 0.125, 0.5], [-0.14, 0.13, 0.4], [0.3, 0.115, 0.1], [0.72, 0.105, -0.3], [1.05, 0.095, -0.3]]) add_(a, 0.84, { long: l, wide: 0.04, out: 1.0, up: -0.45, side, bend: [0.12, 0, -1.7], thick: 0.4 });
+      for (let i = 0; i < 9; i++) { const a = 1.35 + i / 8 * 3.58; add_(a, 0.52, { long: 0.085 + 0.025 * r(), wide: 0.043, out: 0.9, up: -0.5, side: (r() - 0.5) * 0.5, bend: [-0.1, 0, -0.9] }); }
+      for (let i = 0; i < 9; i++) { const a = 1.2 + i / 8 * 3.88; add_(a, 0.76, { long: 0.105 + 0.03 * r(), wide: 0.046, out: 0.95, up: 0.1, side: (r() - 0.5) * 0.6, bend: [-0.15, 0, -0.6] }); }
+      for (const [a, l] of [[0.5, 0.1], [1.7, 0.12], [2.7, 0.15], [3.6, 0.14], [4.6, 0.12], [5.7, 0.1]]) add_(a, 0.93, { long: l, wide: 0.046, out: 0.75, up: 0.75, side: 0.3, bend: [-0.6, 0, -0.35] }); },
+    // 1: tall, all of it up and back, like a flame
+    add_ => { const r = dice(23);
+      for (let i = 0; i < 5; i++) { const a = -0.9 + i / 4 * 1.8; add_(a, 0.83, { long: 0.19 + 0.05 * (1 - Math.abs(a)), wide: 0.05, out: 0.6, up: 1.3, side: -a * 0.2, bend: [-1.0, 0, 0.3] }); }
+      for (let i = 0; i < 8; i++) { const a = 1.25 + i / 7 * 3.78; add_(a, 0.7, { long: 0.17 + 0.04 * r(), wide: 0.05, out: 1.0, up: 0.75, side: (r() - 0.5) * 0.3, bend: [-0.5, 0, 0.5] }); }
+      for (let i = 0; i < 6; i++) { const a = 1.8 + i / 5 * 2.68; add_(a, 0.46, { long: 0.11 + 0.02 * r(), wide: 0.042, out: 0.95, up: 0.05, side: (r() - 0.5) * 0.3, bend: [-0.3, 0, -0.3] }); }
+      for (let i = 0; i < 5; i++) add_(i / 5 * 6.28 + 0.3, 0.94, { long: 0.21 + 0.03 * r(), wide: 0.052, out: 0.5, up: 1.3, bend: [-0.6, 0, 0.3] }); add_(-0.25, 0.84, { long: 0.13, wide: 0.02, out: 1.1, up: 0.1, side: 0.4, bend: [0.15, 0, -2.3] }); },
+    // 2: long, parted, over his ears and his neck
+    add_ => { const r = dice(37);
+      for (const [a, l, side] of [[-1.05, 0.19, 0.1], [-0.68, 0.165, 0.35], [-0.28, 0.125, 0.75], [0.16, 0.125, -0.7], [0.58, 0.165, -0.4], [0.98, 0.19, -0.1]]) add_(a, 0.86, { long: l, wide: 0.043, out: 1.05, up: -0.3, side: -side, bend: [0.08, 0, -2.2], thick: 0.38 });
+      for (let i = 0; i < 9; i++) { const a = 1.35 + i / 8 * 3.58; add_(a, 0.55, { long: 0.18 + 0.03 * r(), wide: 0.046, out: 0.8, up: -0.45, side: (r() - 0.5) * 0.35, bend: [-0.05, 0, -1.3] }); }
+      for (let i = 0; i < 9; i++) { const a = 1.25 + i / 8 * 3.78; add_(a, 0.8, { long: 0.19 + 0.03 * r(), wide: 0.048, out: 1.0, up: -0.1, side: (r() - 0.5) * 0.35, bend: [-0.1, 0, -1.7] }); }
+      for (let i = 0; i < 6; i++) add_(i / 6 * 6.28 + 0.2, 0.95, { long: 0.13, wide: 0.046, out: 1.0, up: 0.35, side: 0.25, bend: [-0.15, 0, -1.4] }); },
+    // 3: a brush of short spikes, shaved at the sides
+    add_ => { const r = dice(51);
+      for (let row = 0; row < 3; row++) for (let i = 0; i < 6; i++) { const a = [(-1.05 + i / 5 * 2.1), -1.3 + i / 5 * 2.6, Math.PI - 1.3 + i / 5 * 2.6][row]; add_(a, [0.84, 0.94, 0.88][row], { long: (row === 0 ? 0.085 : 0.1) + 0.02 * r(), wide: 0.037, out: row === 0 ? 0.85 : 0.5, up: 1.15, side: (r() - 0.5) * 0.3, bend: [-0.35, 0, 0.1] }); } },
+  ];
+  STYLES.forEach((make, n) => { const points = [], faces = [], uv = []; scalp(points, faces, uv, n === 1 ? a => Math.max(front(a), 0) - 0.02 : front, n === 3 ? 0.005 : 0.014); make((a, h, o) => lock(points, faces, uv, a, h, o)); hung(PART.hair + n, 'hair' + n, points, faces, uv); });
+}
 
 /* ---------------- From the pose at rest to the skeleton's, arms and legs straight down ---------------- */
 /** The least turn that takes one direction to another, 3 × 3 column-major. */
@@ -213,7 +278,7 @@ const people = J.map((q, who) => {
 });
 
 /* ---------------- Writing ---------------- */
-const UNIT = 16000, STRIDE = 36; // (places in 1/16000 m: two bytes each)
+const UNIT = 14000, STRIDE = 36; // (places in 1/14000 m: two bytes each)
 const data = Buffer.alloc(16 + V.length * STRIDE + I.length * 2);
 data.write('PKPL', 0); data.writeUInt32LE(V.length, 4); data.writeUInt32LE(I.length, 8); data.writeUInt32LE(STRIDE, 12);
 V.forEach((q, n) => {

@@ -1,6 +1,6 @@
 # ⚽ Twelve Yards · Once pasos (lab, in Juegos en prueba)
 
-A penalty shootout in a full stadium at night: five kicks and five saves each. The owner asked for it on 2027-01-01: mobile friendly,
+A penalty shootout in a full stadium, drawn as Japanese animation: five kicks and five saves each. The owner asked for it on 2027-01-01: mobile friendly,
 asking for some dexterity, built on Derrape's rendering, realistic and really fun.
 
 ## Resumen
@@ -10,9 +10,6 @@ asking for some dexterity, built on Derrape's rendering, realistic and really fu
 - **For whom:** one player against the phone, or two passing one phone. 3 to 5 minutes.
 - **Needs WebGL 2.** A phone that refuses a shader gets a plainer one without shadows, or the picture without that piece; one that loses its graphics gets three tries. «🔧 Qué falló» on the cover then
   tells what, in the driver's words, and `vigia.js` takes it to the panel. Only with no 3D at all there is no mode to play. (The owner's Pixel showed a bare «no puede mostrar el estadio» on 2027-01-01; `game.mjs` now fakes such phones.)
-- **Every chip answers in its own way.** On the owner's Pixel the cover's pitch came out white, then black (2027-01-01), where every computer had it right: some sum of it is not a number there. Which one is not known yet. So:
-  `exp` and `pow` are held to what they can answer and a light that is not a number is dropped (`shaders.js`), and **the picture looks at itself** a few times in each view (`judge` in `scene.js`): where the grass is it must be green. If not, the
-  next plainer pitch is drawn until one is (`PITCHES`), then the high range goes off; the chip is asked which sum failed (`ask`, `QUESTIONS`), and «🔧 Qué falló» says it. `game.mjs` plays on chips that fail in each of these ways.
 
 ## Reglas
 
@@ -48,21 +45,22 @@ asking for some dexterity, built on Derrape's rendering, realistic and really fu
 Fourteen recordings in `sounds/` (380 KB), all **CC0** from Freesound, cut by `tools/generators/twelve-yards-sounds.sh`, which names each one: the murmur, the roar, the groan, three boots on a ball, the net, the post, the gloves, the whistle, a heart.
 They come from where they happen, left and right, with the stadium's own echo. The crowd **holds its breath** during the run (`hush`), so the blow is the loudest thing heard, and each side of the stand answers for its own team: whoever's goal it was roars, the others groan.
 
-## The picture (`scene.js`, `shaders.js`, `players.js`, `body.js`)
+## The picture (`scene.js`, `shaders.js`, `faces.js`, `players.js`, `body.js`)
 
-Three passes of realism on 2027-01-01, asked by the owner («Mejora sustancialmente el realismo 3 veces consecutivas»):
+**Drawn, not imitated** (the owner, 2027-01-02: «Estamos atrapados en el uncanny valley con las gráficas. ¿Qué tal si movemos la gráfica a un estilo de ilustración distinto, como el de Capitán Tsubasa o Dragon Ball?»). Until then it chased realism
+(skins, photographed grass, floodlights, film); everything now is as Japanese animation of the nineties drew it. The style is a genre's: no character, kit or name of anybody's is in it.
 
-- **People.** The footballers are MakeHuman's body, skins, hair, t-shirt, trousers and shoe, all **CC0** (public domain), baked by `tools/generators/twelve-yards-players.mjs` and `.py` into `players/` (1.5 MB in all, fetched while
-  the cover shows): two people's shapes, both roles' clothes, 139 bones collapsed to fifteen, plus the fingers and thumbs, two collarbones that rise and come forward with the arm and a half bone in each shoulder, elbow, hip and knee that turns half as much (the owner, 2027-01-01: «las uniones de brazos con torso»):
-  without them a hanging arm left square shoulders and a raised one wrung the shirt. The trousers are cut into shorts, the socks and the gloves are his own shins and hands, thicker. Two of its shoes carry real makers' marks and are
-  not used: the one used has none, and only its light and dark. To bake them again: the two sources and the command are at the top of the script.
-- **Light.** Drawn in high range (half floats) and toned at the end (ACES, as Hill fitted it). Materials are GGX; skin lets light through, redder past the edge of the shade; cloth catches it at a slant; the pitch's green comes back up
-  from below. Two banks of floodlights cast shadows; what corners hide is darkened (ambient occlusion, top level only). The lens is long: the stand behind the goal is out of focus.
-- **The pitch** is a photographed lawn (ambientCG's Grass004, **CC0**) read at two sizes, with parallax up close, blades of grass, paint on their tips only, stripes that shine one way and the other, and wear.
-- **The crowd.** Eight people in six poses, drawn once at the start with the footballers' own bodies, and thousands of copies of those portraits, each with their own rhythm (`gather`, `portraits`): still, arms up, clapping, and phones' flashes.
-- From Derrape, shared in `public/assets/js/stage3d/`: meshes, matrices and the shader loader (`gl3d.js`) and the governor that steps the quality down (`realism.js`); editing those files changes both games.
-- **Four levels of quality**, and a last one with no crowd for what can hardly draw (`keepUp`: Derrape's governor takes a frame of over 250 ms for a pause, so the slowest phones never stepped down). Each keeps the bodies, the lawn and the
-  crowd; they lose first the occlusion and dots, then the high range and the focus, then the shadows and blades. `?quality=0…3` holds one (for tests and pictures). On this Mac (M4), 1.6, 2.6, 4.0 and 5.8 ms a frame; not measured on a phone.
+- **Two tones and a line.** Each colour has its light and its shade, with a clean edge, and ink round whoever matters (`PLAYER`, `INK`: the same shape a little bigger, seen from inside). No light above white, no photograph, no focus:
+  the page is 650 KB lighter and asks a phone for much less.
+- **The four of them** (`LOOKS` in `rules.js`): a round skull, a small chin and a head of hair each, of big locks, made by `tools/generators/twelve-yards-players.mjs`; the body, its clothes and its bones are still MakeHuman's (**CC0**), lit as a simpler
+  shape than it has. Their faces are painted (`faces.js`) in six expressions: calm, fierce, a shout, joy, grief and a blink.
+- **The sun goes where it suits each picture**, always over the shoulder of who looks: nobody is seen in his own shade.
+- **An afternoon with its clouds**, painted once; the pitch in two greens with strokes of a brush; the crowd, portraits of the same four (`gather`, `portraits`), gone pale so that it stays behind.
+- **What a comic has:** before each kick the eyes of the two cross the picture; lines rush to the ball at the blow and in the replay; a star where a boot, a glove or the wood meets it; dust; and behind somebody seen from near, rushing lines in the colours
+  of what he feels. **Struck on the beat, the ball burns** (`K.hot`).
+- **Every chip answers in its own way.** On the owner's Pixel the first pitch came out white, then black (2027-01-01). This one has nothing that may fail to be a number, and **the picture still looks at itself** (`judge` in `scene.js`): where the grass is it must be
+  green; if not, a plainer pitch is drawn (`PITCHES`) and «🔧 Qué falló» says it.
+- From Derrape, shared in `public/assets/js/stage3d/`: meshes, matrices and the shader loader (`gl3d.js`) and the governor that steps the quality down (`realism.js`); editing those files changes both games. `?quality=0…3` holds a level (for tests and pictures).
 - **People's own movement** (the owner, 2027-01-01: «Trabaja en hacer los movimientos más naturales»). The run and the kick (three of them), the waiting and the run of the airplane are recordings of real people from Carnegie Mellon's motion
   capture database (mocap.cs.cmu.edu, free for any use, games included; created with funding from NSF EIA-0196217). `tools/generators/twelve-yards-moves.mjs` puts them on these bones and says which recording each one is; `moves.js` plays them (33 KB).
 - **Nobody goes from still to moving at once** (the owner, 2027-01-01: «no transicionan naturalmente desde estar parados a moverse»). The recording leaves from still, little by little, and he who kicks gathers himself while the player aims; between two of
@@ -99,7 +97,7 @@ The match is `juegos-de-salon:twelve-yards:session`; `juegos-de-salon:twelve-yar
 ## Archivos
 
 - `rules.js` texts and kits · `engine.js` the shootout and the phone's choices · `flight.js` the ball and the goalkeeper · `gesture.js` the finger · `body.js` the footballer's skeleton and poses, `turns.js` turns in space, `moves.js` the recorded movement, `dances.js` the gestures, `acting.js` who does which after a kick, `replay.js` the cameras: all pure, tested by `engine.test.mjs`.
-- `players/` the baked footballers and pictures, `players.js` fetches them · `scene.js`, `shaders.js` the picture · `audio.js` the sound · `game.js` the screens and the loop · `style.css` only its own, on the tokens.
+- `players/` the baked footballers, `players.js` fetches them, `faces.js` paints their faces · `scene.js`, `shaders.js` the picture · `audio.js` the sound · `game.js` the screens and the loop · `style.css` only its own, on the tokens.
 - `tools/e2e/twelve-yards/game.mjs` plays it with a real finger, `languages.mjs` every screen in three languages. Hook: `window.__twelveYards`.
 
 ## What comes next, if the owner likes it

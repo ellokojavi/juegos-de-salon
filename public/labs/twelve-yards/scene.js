@@ -1,11 +1,10 @@
 /**
- * Twelve Yards: the stadium at night, drawn (WebGL 2). Built on Derrape's renderer: its meshes, matrices and shader loader
- * (assets/js/stage3d/gl3d.js), its noise and the governor that steps the quality down on a phone that cannot keep up
- * (realism.js). Its own here: the
- * footballers (players.js, body.js) and a crowd of thousands made of their portraits, the floodlights with two shadows each, the pitch, the net and the ball (shaders.js).
+ * Twelve Yards: the stadium, drawn as Japanese animation draws one (WebGL 2): flat colours in two tones, ink round what matters, a painted afternoon. Built on Derrape's meshes, matrices and shader
+ * loader (assets/js/stage3d/gl3d.js), its noise and the governor that steps the quality down on a phone that cannot keep up (realism.js). Its own here: the footballers (players.js, body.js,
+ * faces.js), a crowd of thousands made of their portraits, the sky, the pitch, the net, the ball and its fire (shaders.js).
  *
  *   createScene(canvas, { quiet }) → null without WebGL 2, or
- *     frame(S, dt)     draws S: { view: 'shooter' | 'keeper', play, kicker, guard, kits, hype, now }
+ *     frame(S, dt)     draws S (see `frame`)
  *     at(x, y)         the place of the goal's plane under a point of the canvas, px → { x, z }
  *     see(p)           where a place of the world is on the canvas, px
  *     fit()            after the canvas changes size
@@ -14,42 +13,44 @@ import { mat4, Mesh, rgb, compile } from '../../assets/js/stage3d/gl3d.js';
 import { pacer, dots, DOTS } from '../../assets/js/stage3d/realism.js';
 import { GOAL, BALL, KEEPER, netAt, smooth } from './flight.js';
 import { mix } from './turns.js';
-import { CROWD } from './rules.js';
+import { CROWD, LOOKS } from './rules.js';
+import { paintFaces, EXPRESSIONS, SIZE as FACE, COLS } from './faces.js';
 import { skeleton, standing, BONES } from './body.js';
 import * as X from './shaders.js';
 
 const NEAR = 0.3, FAR = 240, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const unit = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
-/** Where the light comes from: the two banks that cast shadows (behind the shooter, behind the goal), and two that only light. */
-const LAMPS = [[-0.5, -0.66, 0.62], [0.52, 0.6, 0.66], [0.62, -0.55, 0.55], [-0.6, 0.55, 0.6]].map(unit);
-const HAZE = [0.03, 0.045, 0.085];
-/** What each level of quality draws (realism.js `pacer` steps down through them; the first, with no crowd and few dots, is only for what cannot draw at all well, `keepUp`): `scale`, at most how many pixels a CSS px. */
+/**
+ * Where the sun is: as whoever draws it, where it suits each picture, always high and over the shoulder of who looks, so that nobody is seen in his own shade. What is far goes the colour of the air.
+ */
+const sunFor = (eye, to, s = 1) => { const f = unit([to[0] - eye[0], to[1] - eye[1], 0]); return unit([-0.72 * f[0] - 0.5 * s * f[1], -0.72 * f[1] + 0.5 * s * f[0], 0.86]); };
+let SUN = sunFor([0, -19], [0, 0]);
+const HAZE = [0.72, 0.88, 0.98];
+/** What each level of quality draws (realism.js `pacer` steps down through them; the first, with no crowd, is only for what cannot draw at all well, `keepUp`): `scale`, at most how many pixels a CSS px. */
 const TIERS = [
-  { scale: 0.6, shade: 0, post: false, grass: 0, crowd: 0 },
-  { scale: 1.1, shade: 0, post: false, grass: 0, crowd: 3000 },
-  { scale: 1.35, shade: 1, post: false, grass: 5000, crowd: 9000 },
-  { scale: 1.35, shade: 1, post: true, corners: false, grass: 9000, crowd: 12000 },
-  { scale: 1.7, shade: 1, post: true, corners: true, grass: 22000, crowd: 20000 },
+  { scale: 0.7, shade: 0, ink: false, grass: 0, crowd: 0 },
+  { scale: 1.1, shade: 0, ink: true, grass: 0, crowd: 3000 },
+  { scale: 1.5, shade: 1, ink: true, grass: 700, crowd: 9000 },
+  { scale: 1.8, shade: 1, ink: true, grass: 1400, crowd: 14000 },
+  { scale: 2, shade: 1, ink: true, grass: 2200, crowd: 20000 },
 ];
 
 /** The two places the eye sees a kick from. `half`: metres of the goal's plane the picture is wide each way. */
 export const VIEWS = {
-  shooter: { eye: [-0.12, -19, 2.35], to: [0, 0, 0.1], half: 3.9, plane: 0, focus: [22, 32, 0.8] },
+  shooter: { eye: [-0.12, -19, 2.35], to: [0, 0, 0.1], half: 3.9, plane: 0 },
   // (just behind his shoulders, under the bar and over his head: near enough to read the kicker's hips, and lower he hid the ball on its spot from whoever has to save it)
-  keeper: { eye: [0, 1.95, 2.3], to: [0, -11, -1.0], half: 0.86, plane: 0, focus: [19, 55, 0.7] },
+  keeper: { eye: [0, 1.95, 2.3], to: [0, -11, -1.0], half: 0.86, plane: 0 },
   // The cover's stage is wide and low: from nearer, between the ball and the bar
-  cover: { eye: [-0.5, -18.2, 2.5], to: [0, 0, 0.05], tall: 0.165, plane: 0, focus: [22, 32, 0.8] },
+  cover: { eye: [-0.5, -18.2, 2.5], to: [0, 0, 0.05], tall: 0.165, plane: 0 },
 };
 
 export function createScene(canvas, { quiet = false, level = null, players } = {}) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false }) || canvas.getContext('webgl2');
   if (!gl) return null;
-  // Light above white, kept as it is until the film: where the phone can draw to such a picture
-  let hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
   /** What this phone did not take, in its driver's own words: the game goes on without it, and says so. */
   const notes = [];
   const pace = pacer(level ?? TIERS.length - 2, { fixed: level !== null });
-  let P, B, T = null, crowd = null;
+  let P, B, crowd = null;
   /**
    * The level drawn: what the governor says, or less. It takes a frame of over 250 ms for a pause, not for a slow one, so a phone (or a test's machine, which
    * draws with no graphics card) that slow would stay at the top for good: three such frames in a row and this lowers it, a level each time.
@@ -91,12 +92,12 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
 
   const ROWS = 15, TREAD = 0.86, RISE = 0.44, FRONT = 7.6, FLOOR = 1.05;
   function goalMesh() {
-    const m = new Mesh(), white = [0.95, 0.95, 0.96], r = GOAL.post, h = GOAL.half + r, n = 14;
+    const m = new Mesh(), white = [1, 1, 1], r = GOAL.post, h = GOAL.half + r, n = 14;
     /** A round bar between two places. */
     const bar = (a, b, rr, col) => { const d = unit([0, 1, 2].map(i => b[i] - a[i])), s = unit(Math.abs(d[2]) > 0.9 ? [d[2], 0, -d[0]] : [d[1], -d[0], 0]), u = [d[1] * s[2] - d[2] * s[1], d[2] * s[0] - d[0] * s[2], d[0] * s[1] - d[1] * s[0]];
       for (let i = 0; i < n; i++) { const p = k => { const t = k / n * TAU, o = [0, 1, 2].map(j => s[j] * Math.cos(t) + u[j] * Math.sin(t)); return [a.map((v, j) => v + o[j] * rr), b.map((v, j) => v + o[j] * rr), o]; }, [a0, b0, o0] = p(i), [a1, b1, o1] = p(i + 1); m.round = 1; m.soft(a0, b1, b0, col, o0, o1, o0); m.soft(a0, a1, b1, col, o0, o1, o1); } m.round = 0; };
-    for (const s of [-1, 1]) { bar([s * h, 0, 0], [s * h, 0, GOAL.high + r], r, white); bar([s * h, 0.02, GOAL.high + r], [s * h, netAt(GOAL.high), GOAL.high + 0.02], 0.022, [0.5, 0.52, 0.55]); bar([s * h, netAt(GOAL.high), GOAL.high], [s * h, GOAL.deep, 0], 0.022, [0.5, 0.52, 0.55]); }
-    bar([-h - r, 0, GOAL.high + r], [h + r, 0, GOAL.high + r], r, white); bar([-h, GOAL.deep, 0.02], [h, GOAL.deep, 0.02], 0.022, [0.5, 0.52, 0.55]);
+    for (const s of [-1, 1]) { bar([s * h, 0, 0], [s * h, 0, GOAL.high + r], r, white); bar([s * h, 0.02, GOAL.high + r], [s * h, netAt(GOAL.high), GOAL.high + 0.02], 0.022, [0.72, 0.74, 0.84]); bar([s * h, netAt(GOAL.high), GOAL.high], [s * h, GOAL.deep, 0], 0.022, [0.72, 0.74, 0.84]); }
+    bar([-h - r, 0, GOAL.high + r], [h + r, 0, GOAL.high + r], r, white); bar([-h, GOAL.deep, 0.02], [h, GOAL.deep, 0.02], 0.022, [0.72, 0.74, 0.84]);
     return m;
   }
   function netMesh() {
@@ -109,22 +110,19 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
     return shape(flat(v), 36, [[0, 3, F, false, 0], [1, 3, F, false, 12], [2, 3, F, false, 24]], v.length);
   }
   function standMesh() {
-    const m = new Mesh(), step = [0.1, 0.11, 0.14], dark = [0.06, 0.065, 0.085], seat = [[0.42, 0.06, 0.1], [0.34, 0.05, 0.09]];
-    m.box(0, FRONT - 0.25, FLOOR / 2, 40, 0.1, FLOOR / 2, 0, [0.16, 0.17, 0.2]);
+    const m = new Mesh(), step = [0.62, 0.6, 0.74], dark = [0.44, 0.42, 0.58], seat = [[0.9, 0.3, 0.42], [0.82, 0.24, 0.38]];
+    m.box(0, FRONT - 0.25, FLOOR / 2, 40, 0.1, FLOOR / 2, 0, [0.5, 0.48, 0.64]);
     for (let r = 0; r < ROWS; r++) { const y = FRONT + r * TREAD, z = FLOOR + r * RISE; m.box(0, y + TREAD / 2, z - 0.3, 40, TREAD / 2, 0.3, 0, [step, dark]); for (let x = -12; x <= 12; x += 0.56) m.box(x, y + TREAD * 0.8, z + 0.3, 0.21, 0.04, 0.24, 0, seat[(r + Math.round(x / 0.56)) & 1]); }
     const back = FRONT + ROWS * TREAD, top = FLOOR + ROWS * RISE;
     // The gap under the second tier, with its lit doorways, and the roof with its beam of lamps
-    m.box(0, back + 1.4, top + 1.1, 60, 0.3, 1.5, 0, [0.09, 0.1, 0.13]); m.box(0, back + 0.6, top + 2.75, 60, 1.4, 0.22, 0, [0.2, 0.21, 0.26]);
-    m.box(0, 36, 22.6, 62, 15, 0.3, 0, [0.05, 0.055, 0.07]); m.box(0, 20.8, 22.1, 62, 0.35, 0.55, 0, [0.16, 0.17, 0.21]);
-    for (const s of [-1, 1]) { m.box(s * 46, -26, 18.5, 13, 62, 0.3, 0, [0.05, 0.055, 0.07]); m.box(s * 33.4, -26, 18, 0.35, 62, 0.5, 0, [0.16, 0.17, 0.21]); }
-    m.box(0, -100, 21, 62, 13, 0.3, 0, [0.05, 0.055, 0.07]); m.box(0, -86.8, 20.5, 62, 0.35, 0.6, 0, [0.16, 0.17, 0.21]);
+    m.box(0, back + 1.4, top + 1.1, 60, 0.3, 1.5, 0, [0.4, 0.38, 0.55]); m.box(0, back + 0.6, top + 2.75, 60, 1.4, 0.22, 0, [0.93, 0.93, 0.98]);
+    m.box(0, 36, 22.6, 62, 15, 0.3, 0, [0.86, 0.9, 0.97]); m.box(0, 20.8, 22.1, 62, 0.35, 0.55, 0, [1, 1, 1]);
+    for (const s of [-1, 1]) { m.box(s * 46, -26, 18.5, 13, 62, 0.3, 0, [0.86, 0.9, 0.97]); m.box(s * 33.4, -26, 18, 0.35, 62, 0.5, 0, [1, 1, 1]); }
+    m.box(0, -100, 21, 62, 13, 0.3, 0, [0.86, 0.9, 0.97]); m.box(0, -86.8, 20.5, 62, 0.35, 0.6, 0, [1, 1, 1]);
     // The dugouts' line and the far goal, so that the other end is a pitch too
-    for (const s of [-1, 1]) m.box(s * 3.26, -105, 1.22, 0.06, 0.06, 1.22, 0, [0.9, 0.9, 0.92]); m.box(0, -105, 2.5, 3.3, 0.06, 0.06, 0, [0.9, 0.9, 0.92]);
+    for (const s of [-1, 1]) m.box(s * 3.26, -105, 1.22, 0.06, 0.06, 1.22, 0, [1, 1, 1]); m.box(0, -105, 2.5, 3.3, 0.06, 0.06, 0, [1, 1, 1]);
     return m;
   }
-  /** The lamps on the roofs' edges: [x, y, z, size]. */
-  const LIGHTS = [...[-21, -12.5, -4.2, 4.2, 12.5, 21].map(x => [x, 20.3, 21.7, 3.2]), ...[-36, -24, -12, 0, 12, 24, 36].map(x => [x, -86.2, 20, 6.5]), ...[-1, 1].flatMap(s => [-70, -52, -34, -16].map(y => [s * 32.9, y, 17.6, 4.6]))];
-  function lampMesh() { const m = new Mesh(); for (const [x, y, z] of LIGHTS) { const side = Math.abs(x) > 32 && y > -80; for (let i = -2; i <= 2; i++) m.box(side ? x : x + i * 0.62, side ? y + i * 0.62 : y, z, side ? 0.08 : 0.26, side ? 0.26 : 0.08, 0.24, 0, [1, 0.98, 0.92]); } return m; }
   function ballMesh() {
     const v = [], n = 36, k = 24, p = (i, j) => { const a = i / n * TAU, b = j / k * Math.PI; return [Math.cos(a) * Math.sin(b), Math.sin(a) * Math.sin(b), Math.cos(b)]; }, one = q => v.push([...q.map(x => x * BALL), ...q, 0]);
     for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) for (const q of [[i, j], [i, j + 1], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i + 1, j]]) one(p(...q));
@@ -156,14 +154,15 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
       { ...stand, waist: [-0.08, 0, 0], head: [-0.12, 0, 0], armL: { f: 2.75, o: -0.3, e: 0.2 }, armR: { f: 2.6, o: -0.4, e: 0.35 } }, { ...stand, waist: [-0.03, 0.12, 0], head: [-0.1, 0, 0], armL: { f: 2.45, o: -0.5, e: 0.55 }, armR: { f: 2.85, o: -0.2, e: 0.15 } },
       { ...stand, armL: { f: 0.7, o: 0.1, e: 1.3, i: 0.2 }, armR: { f: 0.7, o: 0.1, e: 1.3, i: 0.2 } }, { ...stand, armL: { f: 0.75, o: -0.02, e: 1.3, i: 0.62 }, armR: { f: 0.75, o: -0.02, e: 1.3, i: 0.62 } },
     ];
-    const team = CROWD, LOOKS = [[team[0], '#f5f5f5', 0, '#1d1611'], [team[0], '#f5f5f5', 1, '#15130f'], [team[1], '#1b2340', 1, '#15130f'], [team[1], '#1b2340', 0, '#4a3020'], ['#e6e6e4', '#8a8f99', 0, '#2f2118'], ['#20252f', '#20252f', 0, '#8a6a3c'], ['#2b4a7c', '#2b4a7c', 1, '#15130f'], ['#5d6650', '#5d6650', 0, '#1d1611']];
-    S_ = { now: 0 }; cam.eye = [0, -40, 1.2]; posting = false; const u = tell(P.player), bones = new Float32Array(BONES * 16); gl.uniform1f(u.uShade, 0); gl.uniform1f(u.uHdr, 0);
-    LOOKS.forEach(([shirt, trim, who, hair], i) => POSES.forEach((pose, k) => {
-      skeleton({ ...pose, who }, bones);
+    const team = CROWD, PEOPLE_ = [[team[0], '#ffffff', 0], [team[0], '#ffffff', 1], [team[1], '#22315e', 2], [team[1], '#22315e', 3], ['#f4f4fa', '#9aa4c4', 3], ['#3d4a78', '#3d4a78', 0], ['#4f9be0', '#ffffff', 2], ['#8fd06a', '#ffffff', 3]];
+    S_ = { now: 0 }; SUN = sunFor([0, -9], [0, 0]); cam.eye = [0, -9, 1.2]; const bones = new Float32Array(BONES * 16);
+    PEOPLE_.forEach(([shirt, trim, look], i) => POSES.forEach((pose, k) => {
+      const who = LOOKS[look].who; skeleton({ ...pose, who }, bones);
       // (a flat view from the front, his feet at the foot of his square: 1.05 m wide, 2.1 m tall... and his arms up need a little more)
-      const sx = 2 / (1.05 * 8), sz = 2 / (2.1 * 6), cx = (i + 0.5) / 4 - 1, cz = k / 3 - 1; gl.uniformMatrix4fv(u.uVP, false, new Float32Array([sx * 0.93, 0, 0, 0, 0, 0, 0.2, 0, 0, sz * 0.86, 0, 0, cx, cz, 0, 1]));
-      kit(u, { shirt, trim, shorts: i % 2 ? '#2f3e5c' : '#27272d', sock: '#2b2b30', boot: '#dddddd', hair, glove: '#ffffff', number: ' ', who }); gl.uniform1f(u.uKeeper, i > 4 ? 1 : 0); gl.uniform1f(u.uMood, 0); gl.uniformMatrix4fv(u['uB[0]'], false, bones);
-      gl.enable(gl.SCISSOR_TEST); gl.scissor(i * cw, k * ch, cw, ch); draw(B.kicker[who]); gl.disable(gl.SCISSOR_TEST);
+      const sx = 2 / (1.05 * 8), sz = 2 / (2.1 * 6), cx = (i + 0.5) / 4 - 1, cz = k / 3 - 1; const flat_ = new Float32Array([sx * 0.9, 0, 0, 0, 0, 0, 0.2, 0, 0, sz * 0.82, 0, 0, cx, cz, 0, 1]), worn = { shirt, trim, shorts: i % 2 ? '#4a5f9a' : '#3c3c58', sock: '#4a4a66', boot: '#f0f0f6', glove: '#ffffff', number: ' ', look };
+      gl.enable(gl.SCISSOR_TEST); gl.scissor(i * cw, k * ch, cw, ch);
+      for (const p of [P.ink, P.player]) { if (!p) continue; const u = tell(p); gl.uniformMatrix4fv(u.uVP, false, flat_); gl.uniform1f(u.uShade, 0); kit(u, worn, k > 1 ? 'joy' : 'calm'); gl.uniform1f(u.uKeeper, i > 4 ? 1 : 0); gl.uniform2f(u.uPen, W_, H_ * 0.35); gl.uniformMatrix4fv(u['uB[0]'], false, bones); if (p === P.ink) { gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); } draw(B.body[look][0]); gl.disable(gl.CULL_FACE); }
+      gl.disable(gl.SCISSOR_TEST);
     }));
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, m); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, f); gl.blitFramebuffer(0, 0, W_, H_, 0, 0, W_, H_, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -184,6 +183,13 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
     return { a, near: near.length / 8, all: list.length / 8, faces: portraits() };
   }
 
+  /** The clouds of a fine afternoon, painted once round the sky: heaps of white with a flat lilac foot. */
+  function clouds(g, w, h) {
+    g.clearRect(0, 0, w, h); let r = 19; const roll = () => (r = (r * 16807) % 2147483647) / 2147483647;
+    const heap = (x, y, size) => { const P = []; for (let i = 0; i < 16; i++) { const k = i / 15 * 2 - 1; P.push([x + k * size * 1.6 + (roll() - 0.5) * size * 0.3, y - (1 - k * k) * size * (0.55 + 0.35 * roll()), size * (0.28 + 0.3 * (1 - k * k) * (0.7 + 0.5 * roll()))]); } for (const [dy, c, k] of [[0, '#cfd6f4', 1], [-size * 0.1, '#ffffff', 0.93]]) { g.fillStyle = c; for (const at of [-w, 0, w]) { g.beginPath(); for (const [a, b, q] of P) { g.moveTo(at + a + q, b + dy); g.arc(at + a, b + dy, q * k, 0, 7); } g.fill(); } } g.save(); g.globalCompositeOperation = 'destination-out'; for (const at of [-w, 0, w]) g.fillRect(at + x - size * 2.3, y + size * 0.16, size * 4.6, size); g.restore(); };
+    for (let i = 0; i < 7; i++) heap((i + 0.5) / 7 * w + (roll() - 0.5) * 120, h * (0.5 + 0.12 * roll()), 50 + 34 * roll()); for (let i = 0; i < 12; i++) heap((i + roll()) / 12 * w, h * (0.72 + 0.12 * roll()), 34 + 26 * roll());
+  }
+
   function build() {
     notes.length = 0;
     const say = (name, e) => { const why = gl.isContextLost() ? 'context lost' : String(e?.message || e).replace(/\s+/g, ' ').trim().slice(0, 220); notes.push(`${name}: ${why || 'refused, no reason given'}`); };
@@ -192,13 +198,14 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
       try { return [name, compile(gl, vs, fs)]; } catch (e) { say(name, e); }
       try { return [name, compile(gl, X.plain(vs), X.plain(fs))]; } catch (e) { say(`${name} (plain)`, e); return [name, null]; }
     };
-    P = Object.fromEntries(Object.entries({ player: X.PLAYER, playerShade: X.PLAYER_SHADE, solid: X.SOLID, solidShade: X.SOLID_SHADE, pitch: X.PITCH, blades: X.BLADES, ball: [X.BALL_VS, X.BALL_FS], net: X.NET, boards: X.BOARDS, stand: X.STAND, crowd: X.CROWD, sky: X.SKY, glare: X.GLARE, bright: X.BRIGHT, soft: X.SOFT, corners: X.CORNERS, final: X.FINAL }).map(make));
+    P = Object.fromEntries(Object.entries({ player: X.PLAYER, ink: X.INK, playerShade: X.PLAYER_SHADE, solid: X.SOLID, solidInk: X.SOLID_INK, solidShade: X.SOLID_SHADE, pitch: X.PITCH, blades: X.BLADES, ball: [X.BALL_VS, X.BALL_FS], net: X.NET, boards: X.BOARDS, stand: X.STAND, crowd: X.CROWD, sky: X.SKY, spark: X.SPARK }).map(make));
     if (['player', 'solid', 'ball', 'pitch'].some(k => !P[k])) throw new Error(notes.join(' · '));
     // A footballer: the same points for everybody, with the shape of each person and the triangles of each role
-    const body = (role, who) => { const index = players.index(role, who); return shape(players.data, players.stride, [[0, 3, gl.SHORT, false, who * 8], [1, 3, gl.BYTE, true, 16 + who * 4], [2, 2, gl.UNSIGNED_SHORT, true, 24], [3, 4, U, false, 28], [4, 4, U, true, 32], [5, 1, gl.SHORT, false, 6]], index.length, { index }); };
+    const body = (role, look) => { const who = LOOKS[look].who, index = players.index(role, look); return shape(players.data, players.stride, [[0, 3, gl.SHORT, false, who * 8], [1, 3, gl.BYTE, true, 16 + who * 4], [2, 2, gl.UNSIGNED_SHORT, true, 24], [3, 4, U, false, 28], [4, 4, U, true, 32], [5, 1, gl.SHORT, false, 6]], index.length, { index }); };
     B = {
-      kicker: [0, 1].map(who => body('kicker', who)), guard: [0, 1].map(who => body('guard', who)),
-      goal: solid(goalMesh()), net: netMesh(), stand: solid(standMesh()), lamps: solid(lampMesh()), ball: ballMesh(), stands: standsSheet(), boards: boardsSheet(),
+      // (by who he is, and whether he kicks or keeps goal)
+      body: LOOKS.map((_, look) => ['kicker', 'guard'].map(role => body(role, look))),
+      goal: solid(goalMesh()), net: netMesh(), stand: solid(standMesh()), ball: ballMesh(), stands: standsSheet(), boards: boardsSheet(),
       // (in pieces of a few metres: two triangles of 137 m that pass under the eye and behind it ask too much of some chips)
       pitch: (() => { const v = [], nx = 20, ny = 26, at = (i, j_) => [-70 + 140 * i / nx, -125 + 137 * j_ / ny, 0]; for (let i = 0; i < nx; i++) for (let k = 0; k < ny; k++) v.push(at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k), at(i + 1, k + 1), at(i, k + 1)); return shape(flat(v), 12, [[0, 3, F, false, 0]], v.length); })(),
       whole: shape(new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), 8, [[0, 2, F, false, 0]], 6),
@@ -218,18 +225,17 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
       for (const [back, ink, t, wide] of parts) { c.fillStyle = back; c.fillRect(x, 0, wide, h); c.fillStyle = ink; c.font = '46px Bangers, Impact, sans-serif'; c.fillText(t, x + wide / 2, h / 2 + 3, wide - 24); x += wide; }
     }, { repeat: true });
     B.numbers = {};
-    const photo = (name, repeat) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, players.pictures[name]); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); const s = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, s); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, s); if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 8); return t; };
     const sharp = gl.getExtension('EXT_texture_filter_anisotropic');
-    B.photos = Object.fromEntries(Object.keys(players.pictures).map(k => [k, photo(k, /grass/.test(k))]));
-    // The two shadows: a depth picture each, read with the phone's own smoothing
-    B.shades = [0, 1].map(() => {
+    B.faces = texture(COLS * FACE, LOOKS.length * FACE, c => paintFaces(c, LOOKS)); if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+    B.clouds = texture(2048, 512, clouds, { repeat: true });
+    // The sun's shadow: a depth picture, read with the phone's own smoothing
+    B.shades = [0].map(() => {
       const t = gl.createTexture(), f = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, 1024, 1024, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
       gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       return { t, f, m: mat4.create() };
     });
     try { crowd = P.crowd && P.player && TIERS[tier()].crowd ? gather(roll) : null; } catch (e) { crowd = null; say('crowd', e); }
-    T = null;
   }
 
   /* ---------------- The camera ---------------- */
@@ -263,13 +269,12 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
   const see = ([x, y, z]) => { const q = [0, 1, 2, 3].map(i => vp[i] * x + vp[4 + i] * y + vp[8 + i] * z + vp[12 + i]); return { x: (q[0] / q[3] + 1) / 2 * W, y: (1 - q[1] / q[3]) / 2 * H, near: q[3] }; };
 
   /* ---------------- A frame ---------------- */
-  let S_ = null, posting = false, feet = new Float32Array(16);
+  let S_ = null, feet = new Float32Array(16);
   const shadeOn = () => (P.playerShade && P.solidShade ? TIERS[tier()].shade : 0);
   function tell(p) {
     const u = p.u; gl.useProgram(p.p);
-    gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uHaze, HAZE); gl.uniform1f(u.uTime, S_.now);
-    gl.uniform1f(u.uHdr, posting ? 1 : 0); LAMPS.forEach((l, i) => gl.uniform3fv(u[`uL${i}`], l)); gl.uniform1f(u.uShade, shadeOn()); gl.uniform1i(u.uDots, 0); gl.uniform1i(u.uD0, 1); gl.uniform1i(u.uD1, 2);
-    gl.uniformMatrix4fv(u.uS0, false, B.shades[0].m); gl.uniformMatrix4fv(u.uS1, false, B.shades[1].m);
+    gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uHaze, HAZE); gl.uniform1f(u.uTime, S_.now); gl.uniform3fv(u.uSun, SUN); gl.uniform2f(u.uPen, canvas.width, canvas.height / scale);
+    gl.uniform1f(u.uShade, shadeOn()); gl.uniform1i(u.uDots, 0); gl.uniform1i(u.uD0, 1); gl.uniformMatrix4fv(u.uS0, false, B.shades[0].m);
     return u;
   }
   const bind = (unit, t) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); };
@@ -291,148 +296,118 @@ export function createScene(canvas, { quiet = false, level = null, players } = {
     // (of somebody seen from near, only round him: the same picture, three times as fine)
     const near = S_.view === 'close', reach = near ? 2.4 : 7.5, mid = near ? [S_.camera.to[0], S_.camera.to[1], 0.9] : [0, -5.6, 1], depth = 24;
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); gl.viewport(0, 0, 1024, 1024); gl.disable(gl.BLEND);
-    B.shades.forEach((s, i) => {
-      const l = LAMPS[i], r = unit([-l[1], l[0], 0]), u = [l[1] * r[2] - l[2] * r[1], l[2] * r[0] - l[0] * r[2], l[0] * r[1] - l[1] * r[0]], on = a => a[0] * mid[0] + a[1] * mid[1] + a[2] * mid[2];
+    B.shades.forEach(s => {
+      const l = SUN, r = unit([-l[1], l[0], 0]), u = [l[1] * r[2] - l[2] * r[1], l[2] * r[0] - l[0] * r[2], l[0] * r[1] - l[1] * r[0]], on = a => a[0] * mid[0] + a[1] * mid[1] + a[2] * mid[2];
       s.m.set([r[0] / reach, u[0] / reach, -l[0] / depth, 0, r[1] / reach, u[1] / reach, -l[1] / depth, 0, r[2] / reach, u[2] / reach, -l[2] / depth, 0, -on(r) / reach, -on(u) / reach, on(l) / depth, 1]);
       gl.bindFramebuffer(gl.FRAMEBUFFER, s.f); gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.useProgram(P.playerShade.p); gl.uniformMatrix4fv(P.playerShade.u.uVP, false, s.m);
-      for (const [b, m] of [[B.kicker[S_.kits.kicker.who], bonesK], [B.guard[S_.kits.guard.who], bonesG]]) { gl.uniformMatrix4fv(P.playerShade.u['uB[0]'], false, m); draw(b); }
+      for (const [b, m] of [[B.body[S_.kits.kicker.look][0], bonesK], [B.body[S_.kits.guard.look][1], bonesG]]) { gl.uniformMatrix4fv(P.playerShade.u['uB[0]'], false, m); draw(b); }
       gl.useProgram(P.solidShade.p); gl.uniformMatrix4fv(P.solidShade.u.uVP, false, s.m); gl.uniformMatrix4fv(P.solidShade.u.uM, false, IDENTITY); draw(B.goal); gl.uniformMatrix4fv(P.solidShade.u.uM, false, ball); draw(B.ball);
     });
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.enable(gl.BLEND);
   }
-  function targets() {
-    const w = canvas.width, h = canvas.height; if (T && T.w === w && T.h === h) return T;
-    if (T) { for (const x of [T.f, T.full.f, ...[T.soft, T.a, T.b, T.ao].flat().map(q => q.f)]) gl.deleteFramebuffer(x); gl.deleteRenderbuffer(T.c); gl.deleteRenderbuffer(T.d); for (const x of [T.full.t, T.z, ...[T.soft, T.a, T.b, T.ao].flat().map(q => q.t)]) gl.deleteTexture(x); }
-    const set = how => { for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, how], [gl.TEXTURE_MAG_FILTER, how], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); };
-    const tex = (n, light = true) => { const t = gl.createTexture(), f = gl.createFramebuffer(), tw = Math.max(1, w / n | 0), th = Math.max(1, h / n | 0); gl.bindTexture(gl.TEXTURE_2D, t); if (light) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, tw, th, 0, gl.RGBA, gl.HALF_FLOAT, null); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, tw, th, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); set(gl.LINEAR); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, f, w: tw, h: th }; };
-    gl.activeTexture(gl.TEXTURE0); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
-    const store = (format, spot) => { const b = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, b); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, 4, format, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, spot, gl.RENDERBUFFER, b); return b; };
-    const c = store(gl.RGBA16F, gl.COLOR_ATTACHMENT0), d = store(gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT), good = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE, full = tex(1), z = gl.createTexture();
-    // (how far everything is, kept as a picture: for the corners' shade and the focus)
-    gl.bindTexture(gl.TEXTURE_2D, z); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, w, h, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null); set(gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, full.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, z, 0);
-    return T = { w, h, f, c, d, good, full, z, soft: [tex(2.5), tex(2.5)], a: [tex(4), tex(4)], b: [tex(14), tex(14)], ao: [tex(2, false), tex(2, false)] };
+  /** What somebody wears, who they are and the face they make (faces.js). */
+  function kit(u, k, face = 'calm') {
+    const L = LOOKS[k.look]; for (const [n, c] of Object.entries({ uShirt: k.shirt, uTrim: k.trim, uShorts: k.shorts, uSock: k.sock, uBoot: k.boot, uHair: L.hair, uSkin: L.skin, uGlove: k.glove || '#ffffff' })) gl.uniform3fv(u[n], rgb(c));
+    bind(4, number(k.number)); gl.uniform1i(u.uBack, 4); bind(5, B.faces); gl.uniform1i(u.uFaces, 5); gl.uniform2f(u.uFace, EXPRESSIONS[face] ?? 0, k.look);
   }
-  function pass(p, into, texs, set) {
-    gl.bindFramebuffer(gl.FRAMEBUFFER, into ? into.f : null); gl.viewport(0, 0, into ? into.w : canvas.width, into ? into.h : canvas.height); gl.useProgram(p.p);
-    Object.entries(texs).forEach(([k, t], i) => { bind(i, t.t); gl.uniform1i(p.u[k], i); }); set?.(p.u); draw(B.whole);
-  }
-  function kit(u, k) { for (const [n, c] of Object.entries({ uShirt: k.shirt, uTrim: k.trim, uShorts: k.shorts, uSock: k.sock, uBoot: k.boot, uHair: k.hair, uGlove: k.glove || '#ffffff' })) gl.uniform3fv(u[n], rgb(c)); bind(4, number(k.number)); gl.uniform1i(u.uBack, 4); bind(5, B.photos[`skin-${k.who}`]); gl.uniform1i(u.uSkinT, 5); bind(6, B.photos.cloth); gl.uniform1i(u.uCloth, 6); bind(7, B.photos.hair); gl.uniform1i(u.uHairT, 7); bind(8, B.photos.boot); gl.uniform1i(u.uBootT, 8); }
 
-  /** Glare, the ball's streak and the turf kicked up, all in one list: [place, u, v, colour]. */
-  const trail = []; let turf = [];
+  /** What flies, all in one list: [place, u, v, colour]. */
+  const trail = []; let bits = [];
   function billboards(list) {
     const r = [view[0], view[4], view[8]], u = [view[1], view[5], view[9]], out = [];
-    for (const { p, w, h, c } of list) for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) out.push(p[0] + r[0] * a * w + u[0] * b * h, p[1] + r[1] * a * w + u[1] * b * h, p[2] + r[2] * a * w + u[2] * b * h, a, b, ...c);
+    for (const { p, w, h, c, turn = 0 } of list) { const C = Math.cos(turn), S = Math.sin(turn); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { const x = (a * C - b * S) * w, y = (a * S + b * C) * h; out.push(p[0] + r[0] * x + u[0] * y, p[1] + r[1] * x + u[1] * y, p[2] + r[2] * x + u[2] * y, a, b, ...c); } }
     return out;
   }
-  function glows(list, kind) { if (!list.length) return; const data = new Float32Array(list.slice(0, 9 * 6 * 160)); gl.bindBuffer(gl.ARRAY_BUFFER, B.glow.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); gl.uniform1f(P.glare.u.uKind, kind); gl.bindVertexArray(B.glow.a); gl.drawArrays(gl.TRIANGLES, 0, data.length / 9); }
+  function sparks(list, kind) { if (!list.length) return; const data = new Float32Array(list.slice(0, 9 * 6 * 160)); gl.bindBuffer(gl.ARRAY_BUFFER, B.glow.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); gl.uniform1f(P.spark.u.uKind, kind); gl.bindVertexArray(B.glow.a); gl.drawArrays(gl.TRIANGLES, 0, data.length / 9); }
 
   /** Whether the eye looks to the other end of the pitch, or to the goal. */
   const back = S => { const V = S.camera || VIEWS[S.view]; return V.to[1] < V.eye[1]; };
-  /** What is only light, over all the rest: the turf kicked up, the ball's streak, the lamps' glare. */
-  function glares(q, p, fly, S, dt) {
-    gl.useProgram(P.glare.p); gl.uniformMatrix4fv(P.glare.u.uVP, false, vp);
-    if (turf.length) { for (const g of turf) { g.t += dt; g.v[2] -= 9.8 * dt; for (let i = 0; i < 3; i++) g.p[i] += g.v[i] * dt; } turf = turf.filter(g => g.p[2] > 0 && g.t < 1.2); glows(billboards(turf.map(g => ({ p: g.p, w: g.s, h: g.s, c: g.c }))), 2); }
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
-    if (fly && !q.k.held && !q.touched) trail.push([...p]); else if (trail.length) trail.shift();
-    if (!fly) trail.length = 0; if (trail.length > 9) trail.shift();
-    if (trail.length > 2) { const out = []; for (let i = 1; i < trail.length; i++) { const a = trail[i - 1], b = trail[i], ka = (i - 1) / trail.length, kb = i / trail.length, toEye = unit([cam.eye[0] - b[0], cam.eye[1] - b[1], cam.eye[2] - b[2]]), d = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2] || 1e-4]), w = unit([d[1] * toEye[2] - d[2] * toEye[1], d[2] * toEye[0] - d[0] * toEye[2], d[0] * toEye[1] - d[1] * toEye[0]]), c = [1, 1, 1, 0.3], P0 = (m, k, e) => [...m.map((v, j) => v + w[j] * e * BALL * 0.85 * (0.4 + 0.6 * k)), k, e, ...c]; out.push(...P0(a, ka, -1), ...P0(b, kb, -1), ...P0(b, kb, 1), ...P0(a, ka, -1), ...P0(b, kb, 1), ...P0(a, ka, 1)); } glows(out, 1); }
-    gl.disable(gl.DEPTH_TEST);
-    glows(billboards(LIGHTS.filter(l => see(l).near > 1 && (back(S) ? l[1] < 0 : l[1] > 0)).map(([x, y, z, s]) => ({ p: [x, y - 0.3 * Math.sign(y), z], w: s * 1.9, h: s * 1.9, c: [0.95, 0.97, 1, posting ? 1.6 : 0.55] }))), 0);
-    // The air they light: a faint beam from each down to the pitch
-    if (back(S)) { const out = []; for (const [x, y, z, s] of LIGHTS) { if (y > 0) continue; const to = [x * 0.35, y * 0.45 - 6, 0], r = [view[0], view[4], view[8]], q = (p, e, k) => [...p.map((v, j) => v + r[j] * e * s * (0.25 + 2.6 * k)), e, k, 0.75, 0.85, 1, posting ? 0.1 : 0.05], top = [x, y, z]; out.push(...q(top, -1, 0), ...q(top, 1, 0), ...q(to, 1, 1), ...q(top, -1, 0), ...q(to, 1, 1), ...q(to, -1, 1)); } glows(out, 3); }
+  /** What flies over all the rest: the ball's streak (and its fire, struck on the beat), turf, dust, the star of a blow. `hot` 0 to 1. */
+  function flying(q, p, fly, hot, dt) {
+    gl.useProgram(P.spark.p); gl.uniformMatrix4fv(P.spark.u.uVP, false, vp); gl.depthMask(false);
+    if (fly && !q.k.held && !q.touched) { const l = trail.at(-1); if (!l || Math.hypot(l[0] - p[0], l[1] - p[1], l[2] - p[2]) > 0.05) trail.push([...p]); } else if (trail.length) trail.splice(0, 2);
+    if (!fly) trail.length = 0; while (trail.length > 16) trail.shift();
+    const ribbon = (wide, c, from) => { const out = [], T = trail.slice(from); for (let i = 1; i < T.length; i++) { const a = T[i - 1], b = T[i], ka = (i - 1) / (T.length - 1), kb = i / (T.length - 1), toEye = unit([cam.eye[0] - b[0], cam.eye[1] - b[1], cam.eye[2] - b[2]]), d = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2] || 1e-4]), w = unit([d[1] * toEye[2] - d[2] * toEye[1], d[2] * toEye[0] - d[0] * toEye[2], d[0] * toEye[1] - d[1] * toEye[0]]), flick = hot ? 0.75 + 0.5 * Math.abs(Math.sin(i * 2.3 + S_.now * 40)) : 1, P0 = (m, k, e) => [...m.map((v, j) => v + w[j] * e * wide * k * flick), 1, e, ...c]; out.push(...P0(a, ka, -1), ...P0(b, kb, -1), ...P0(b, kb, 1), ...P0(a, ka, -1), ...P0(b, kb, 1), ...P0(a, ka, 1)); } return out; };
+    if (trail.length > 2) { if (hot > 0.5) { sparks(ribbon(BALL * 1.9, [1, 0.3, 0.1, 1], 0), 1); sparks(ribbon(BALL * 1.35, [1, 0.72, 0.15, 1], 4), 1); sparks(ribbon(BALL * 0.8, [1, 0.97, 0.7, 1], 8), 1); } else sparks(ribbon(BALL * 0.95, [1, 1, 1, 0.75], 4), 1); }
+    if (bits.length) {
+      for (const g of bits) { g.t += dt; if (g.kind === 2) g.v[2] -= 9.8 * dt; for (let i = 0; i < 3; i++) g.p[i] += g.v[i] * dt * (g.kind === 3 ? Math.exp(-4 * g.t) : 1); } bits = bits.filter(g => g.t < g.last && (g.kind !== 2 || g.p[2] > 0));
+      const grow = g => { const k = g.t / g.last; return g.kind === 3 ? g.s * (0.5 + 0.9 * Math.min(1, k * 3)) * (1 - Math.max(0, k - 0.5) * 1.9) : g.kind === 4 ? g.s * Math.min(1, 0.35 + k * 2.2) : g.s; };
+      for (const kind of [2, 3, 4]) { const l = bits.filter(g => g.kind === kind); if (kind === 3 && l.length) sparks(billboards(l.map(g => ({ p: g.p, w: grow(g) + 0.012, h: grow(g) + 0.012, turn: g.a, c: [0.1, 0.06, 0.15, 1] }))), 3); if (kind === 4) gl.disable(gl.DEPTH_TEST); sparks(billboards(l.map(g => ({ p: g.p, w: grow(g), h: grow(g), turn: g.a, c: g.c }))), kind); if (kind === 4) { sparks(billboards(l.map(g => ({ p: g.p, w: grow(g) * 0.55, h: grow(g) * 0.55, turn: g.a + 0.4, c: [1, 1, 1, 1] }))), 4); gl.enable(gl.DEPTH_TEST); } }
+    }
+    gl.depthMask(true);
   }
 
-  /** A pitch's program, told all it may ask (the plainer ones ask for less). */
-  function grass(p) { const u = tell(p); bind(5, B.photos.grass); gl.uniform1i(u.uGrass, 5); bind(6, B.photos['grass-slope']); gl.uniform1i(u.uSlope, 6); if (u['uFeet[0]']) gl.uniform4fv(u['uFeet[0]'], feet); gl.uniform2f(u.uGoal, GOAL.half, GOAL.high); return u; }
+  function grass(p) { const u = tell(p); if (u['uFeet[0]']) gl.uniform4fv(u['uFeet[0]'], feet); gl.uniform2f(u.uGoal, GOAL.half, GOAL.high); return u; }
 
   /**
-   * `S`: `play` (flight.js, its ball and its goalkeeper), `poses` { kicker, guard } (body.js), `kits` the same, `moods` the same (-1 to 1),
-   * `hype` 0 to 1, `now` s, `real` ms since the last frame.
+   * `S`: `play` (flight.js, its ball and its goalkeeper), `poses` { kicker, guard } (body.js), `kits` the same, `faces` the same (faces.js), `hype` and `away` 0 to 1, `hot` a ball that burns,
+   * `rush` the two colours behind somebody seen from near, `now` s, `real` ms since the last frame.
    */
   function frame(S, dt) {
     if (gl.isContextLost()) return;
-    S_ = S; keepUp(S.real || 0); fit(); aim(S, dt);
-        const look = S.view === 'cover' ? TIERS[Math.min(tier(), 3)] : TIERS[tier()], post = look.post && hdr && P.bright && P.soft && P.final, q = S.play, p = q?.p || [0, -GOAL.spot, BALL], fly = q && q.t > 0;
+    S_ = S; keepUp(S.real || 0); fit(); aim(S, dt); { const V = S.camera || VIEWS[S.view]; SUN = sunFor(V.eye, S.view === 'again' ? [V.eye[0], V.eye[1] + Math.sign(V.to[1] - V.eye[1] || 1)] : V.to); }
+    const look = S.view === 'cover' ? TIERS[Math.min(tier(), 3)] : TIERS[tier()], q = S.play, p = q?.p || [0, -GOAL.spot, BALL], fly = q && q.t > 0, rush = S.view === 'close' && S.rush;
     if (fly) roll(q.v, q.free ? 0 : q.shot.c || 0, dt);
     ballM.set([spun[0], spun[1], spun[2], 0, spun[3], spun[4], spun[5], 0, spun[6], spun[7], spun[8], 0, p[0], p[1], p[2], 1]);
-    S.poses.kicker.who = S.kits.kicker.who; S.poses.guard.who = S.kits.guard.who; skeleton(S.poses.kicker, bonesK); skeleton(S.poses.guard, bonesG);
-    feet.set([S.poses.kicker.x, S.poses.kicker.y, 0.42, 0.5, S.poses.guard.x, S.poses.guard.y, 0.55, 0.5 * clamp(1.6 - S.poses.guard.z, 0.3, 1), p[0], p[1], 0.14, clamp(0.75 - (p[2] - BALL) * 1.4, 0, 0.75), 0, 99, 1, 0]);
+    const men = [['kicker', 0, bonesK], ['guard', 1, bonesG]]; for (const [who, , bones] of men) { S.poses[who].who = LOOKS[S.kits[who].look].who; skeleton(S.poses[who], bones); }
+    { const w = shadeOn() ? 0 : 0.5; feet.set([S.poses.kicker.x, S.poses.kicker.y, 0.42, w, S.poses.guard.x, S.poses.guard.y, 0.5, w, p[0], p[1], 0.16, w, 0, 99, 1, 0]); } // (who casts no shadow stands on a round one)
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.CULL_FACE);
     if (shadeOn()) shadows(ballM);
-    let off = post ? targets() : null;
-    if (off && !off.good) { hdr = false; off = null; }
-    posting = !!off;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, off ? off.f : null); gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(...HAZE, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    bind(3, B.noise); bind(1, B.shades[0].t); bind(2, B.shades[1].t); bind(0, B.noise);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(...HAZE, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); bind(1, B.shades[0].t); bind(0, B.noise);
 
-    // The two of them, the ball and the goal first: what they hide is not painted
+    // The two of them, the ball and the goal first, each with its line: what they hide is not painted
     let u = tell(P.player);
-    for (const who of ['kicker', 'guard']) { kit(u, S.kits[who]); gl.uniform1f(u.uKeeper, who === 'guard' ? 1 : 0); gl.uniform1f(u.uMood, S.moods?.[who] || 0); gl.uniformMatrix4fv(u['uB[0]'], false, who === 'kicker' ? bonesK : bonesG); draw(B[who][S.kits[who].who]); }
-    u = tell(P.ball); gl.uniformMatrix4fv(u.uM, false, ballM); draw(B.ball);
-    u = tell(P.solid); gl.uniformMatrix4fv(u.uM, false, IDENTITY); gl.uniform1f(u.uGlow, 0); gl.uniform1f(u.uGloss, 0.7); draw(B.goal);
-    if (look.grass && P.blades) { u = tell(P.blades); const patch = S.view === 'keeper' ? [0.9 * cam.slide, -1.0, 2.6] : S.camera ? [S.camera.to[0], S.camera.to[1], 2.6] : [0.15, -12.4, 2.6]; gl.uniform3fv(u.uPatch, patch); gl.uniform4fv(u['uFeet[0]'], feet); gl.bindVertexArray(B.grass); gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, look.grass); }
-    grass(P.pitch); draw(B.pitch);
-    if (P.boards) { u = tell(P.boards); bind(4, B.text); gl.uniform1i(u.uText, 4); gl.uniform1f(u.uCheer, quiet ? 0 : S.cheer || 0); draw(B.boards); }
-    u = tell(P.solid); gl.uniformMatrix4fv(u.uM, false, IDENTITY); gl.uniform1f(u.uGloss, 0); gl.uniform1f(u.uGlow, 0); draw(B.stand); gl.uniform1f(u.uGlow, 9); draw(B.lamps);
-    if (P.stand) { tell(P.stand); draw(B.stands); }
-    if (crowd && look.crowd) { u = tell(P.crowd); bind(4, crowd.faces); gl.uniform1i(u.uFaces, 4); gl.uniform2f(u.uHype, quiet ? 0 : S.hype, quiet ? 0 : S.away ?? S.hype); gl.uniform3f(u.uRight, view[0], view[4], view[8]); gl.bindVertexArray(crowd.a); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, Math.min(crowd.all, S.camera || back(S) ? look.crowd : crowd.near)); }
+    for (const [who, role, bones] of men) { kit(u, S.kits[who], S.faces?.[who]); gl.uniform1f(u.uKeeper, role); gl.uniform1f(u.uWarm, rush ? 0.5 : 0); gl.uniformMatrix4fv(u['uB[0]'], false, bones); draw(B.body[S.kits[who].look][role]); }
+    u = tell(P.ball); gl.uniform1f(u.uHot, S.hot || 0); gl.uniformMatrix4fv(u.uM, false, ballM); draw(B.ball);
+    u = tell(P.solid); gl.uniformMatrix4fv(u.uM, false, IDENTITY); if (!rush) draw(B.goal);
+    if (look.ink) {
+      gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT);
+      if (P.ink) { u = tell(P.ink); for (const [who, role, bones] of men) { kit(u, S.kits[who]); gl.uniform1f(u.uKeeper, role); gl.uniformMatrix4fv(u['uB[0]'], false, bones); draw(B.body[S.kits[who].look][role]); } }
+      if (P.solidInk) { u = tell(P.solidInk); gl.uniformMatrix4fv(u.uM, false, ballM); draw(B.ball); gl.uniformMatrix4fv(u.uM, false, IDENTITY); if (!rush) draw(B.goal); }
+      gl.disable(gl.CULL_FACE);
+    }
+    if (look.grass && P.blades && !rush) { u = tell(P.blades); const patch = S.view === 'keeper' ? [0.9 * cam.slide, -1.0, 3.2] : S.camera ? [S.camera.to[0], S.camera.to[1], 3.2] : [0.15, -12.4, 3.4]; gl.uniform3fv(u.uPatch, patch); gl.uniform4fv(u['uFeet[0]'], feet); gl.bindVertexArray(B.grass); gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, look.grass); }
+    if (!rush) {
+      grass(P.pitch); draw(B.pitch);
+      if (P.boards) { u = tell(P.boards); bind(4, B.text); gl.uniform1i(u.uText, 4); gl.uniform1f(u.uCheer, quiet ? 0 : S.cheer || 0); draw(B.boards); }
+      u = tell(P.solid); gl.uniformMatrix4fv(u.uM, false, IDENTITY); draw(B.stand);
+      if (P.stand) { tell(P.stand); draw(B.stands); }
+      if (crowd && look.crowd) { u = tell(P.crowd); bind(4, crowd.faces); gl.uniform1i(u.uPeople, 4); gl.uniform2f(u.uHype, quiet ? 0 : S.hype, quiet ? 0 : S.away ?? S.hype); gl.uniform3f(u.uRight, view[0], view[4], view[8]); gl.bindVertexArray(crowd.a); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, Math.min(crowd.all, S.camera || back(S) ? look.crowd : crowd.near)); }
+    }
     // The sky where nothing hides it
     gl.depthMask(false);
-    if (P.sky) { u = tell(P.sky); gl.uniform3f(u.uR, view[0], view[4], view[8]); gl.uniform3f(u.uU, view[1], view[5], view[9]); gl.uniform3f(u.uF, -view[2], -view[6], -view[10]); gl.uniform2f(u.uLens, 1 / proj[0], 1 / proj[5]); draw(B.whole); }
-
-    // What is seen through: the net, then what only adds light
+    if (P.sky) { u = tell(P.sky); bind(4, B.clouds); gl.uniform1i(u.uClouds, 4); gl.uniform1f(u.uRush, rush ? 1 : 0); if (rush) { gl.uniform3fv(u.uInk0, rgb(rush[0])); gl.uniform3fv(u.uInk1, rgb(rush[1])); } gl.uniform3f(u.uR, view[0], view[4], view[8]); gl.uniform3f(u.uU, view[1], view[5], view[9]); gl.uniform3f(u.uF, -view[2], -view[6], -view[10]); gl.uniform2f(u.uLens, 1 / proj[0], 1 / proj[5]); draw(B.whole); }
     const net = q?.netted, push = q?.crossed === 'in' && p[1] > 0.3 ? [Math.max(0, Math.abs(p[0]) + BALL - GOAL.half) * Math.sign(p[0]), Math.max(0, p[1] + BALL - netAt(p[2])), Math.max(0, p[2] + BALL - GOAL.high)] : [0, 0, 0];
-    if (P.net) { u = tell(P.net); gl.uniform3fv(u.uHit, net ? (push.some(v => v) ? p : net.at) : [0, 99, 0]); gl.uniform3fv(u.uPush, push.map(v => v * 1.15)); gl.uniform1f(u.uSince, net ? q.t - net.t : -1); gl.uniform1f(u.uNear, S.view === 'keeper' ? 0 : back(S) ? 0.75 : 1); draw(B.net); }
-    if (P.glare) glares(q, p, fly, S, dt);
-    gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    if (off) {
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, off.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, off.full.f); gl.blitFramebuffer(0, 0, off.w, off.h, 0, 0, off.w, off.h, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
-      gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
-      const blur = ([a, b]) => { pass(P.soft, b, { uT: a }, v => gl.uniform2f(v.uD, 1 / a.w, 0)); pass(P.soft, a, { uT: b }, v => gl.uniform2f(v.uD, 0, 1 / a.h)); };
-      pass(P.soft, off.soft[0], { uT: off.full }, v => gl.uniform2f(v.uD, 1 / off.w, 0)); blur(off.soft);
-      pass(P.bright, off.a[0], { uT: off.soft[0] }); blur(off.a); pass(P.soft, off.b[0], { uT: off.a[0] }, v => gl.uniform2f(v.uD, 1 / off.b[0].w, 0)); blur(off.b);
-      const lens = v => gl.uniform2f(v.uNearFar, NEAR, FAR), z = { t: off.z }, deep = !!P.corners;
-      const shaded = deep && look.corners;
-      if (shaded) { pass(P.corners, off.ao[0], { uZ: z }, v => { lens(v); gl.uniform2f(v.uLens, 1 / proj[0], 1 / proj[5]); gl.uniform2f(v.uSize, off.ao[0].w, off.ao[0].h); }); blur(off.ao); }
-      pass(P.final, null, { uT: off.full, uA: off.a[0], uB: off.b[0], uSoft: off.soft[0], uAo: off.ao[0], uZ: z }, v => { lens(v); gl.uniform1f(v.uSeed, (S.now * 61) % 97); gl.uniform1f(v.uFull, shaded ? 1 : 0.6); gl.uniform3fv(v.uFocus, (S.camera || VIEWS[S.view]).focus || [40, 60, 0]); });
-    }
-    gl.bindVertexArray(null); gl.bindFramebuffer(gl.FRAMEBUFFER, null); if (!S.camera) judge(S.view);
+    if (P.net && !rush) { u = tell(P.net); gl.uniform3fv(u.uHit, net ? (push.some(v => v) ? p : net.at) : [0, 99, 0]); gl.uniform3fv(u.uPush, push.map(v => v * 1.3)); gl.uniform1f(u.uSince, net ? q.t - net.t : -1); gl.uniform1f(u.uNear, S.view === 'keeper' ? 0 : back(S) ? 0.75 : 1); draw(B.net); }
+    gl.depthMask(true); if (P.spark && !rush) flying(q, p, fly, S.hot || 0, dt);
+    gl.bindVertexArray(null); if (!S.camera) judge(S.view);
   }
-  /**
-   * The picture looks at itself a few times in each view: where the grass is, it must be green. If it is not (white, black: some sum is not a number in this chip), the next plainer pitch is drawn instead,
-   * until one comes out green, and the chip is asked which sum it was. The owner's phone showed it white, then black, where every computer had it right (2027-01-01).
-   */
+  /** The picture looks at itself a few times in each view: where the grass is, it must be green (the owner's phone showed it white, then black, where every computer had it right, 2027-01-01). If it is not, a plainer pitch. */
   const looked = {}; let plainer = 0;
   function judge(name) {
     const n = looked[name] = (looked[name] || 0) + 1; if (n !== 3 && n !== 30 && n !== 150 || plainer >= X.PITCHES.length) return;
     const px = new Uint8Array(4), seen = []; let green = 0;
-    for (const x of [0.06, 0.3, 0.7, 0.94]) for (const y of [0.03, 0.1, 0.17]) { gl.readPixels(canvas.width * x | 0, canvas.height * y | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const [r, g, b] = px; seen.push(`${r},${g},${b}`); if (g > r && g > b * 1.05 && g > 14 && Math.min(r, g, b) < 215) green++; }
+    for (const x of [0.06, 0.3, 0.7, 0.94]) for (const y of [0.03, 0.1, 0.17]) { gl.readPixels(canvas.width * x | 0, canvas.height * y | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const [r, g, b] = px; seen.push(`${r},${g},${b}`); if (g > r && g > b * 1.05 && g > 40) green++; }
     if (green * 2 >= seen.length) return;
-    notes.push(`${name}: pitch ${plainer} not green (${seen.filter((_, i) => i % 3 === 1).join(' ')}), level ${tier() - 1}${hdr ? '' : ', plain range'}`);
-    if (!plainer) try { notes.push(`asked: ${ask()}`); } catch (e) { notes.push(`asked: ${String(e.message || e).slice(0, 120)}`); }
+    notes.push(`${name}: pitch ${plainer} not green (${seen.filter((_, i) => i % 3 === 1).join(' ')}), level ${tier() - 1}`);
     for (plainer++; plainer < X.PITCHES.length; plainer++) try { P.pitch = compile(gl, ...X.PITCHES[plainer]); break; } catch (_) { /* the next */ }
-    // (no pitch comes out green: then it is not the pitch but how the picture is put together. Without the high range, from the first one again)
-    if (plainer >= X.PITCHES.length && hdr) { hdr = false; plainer = 0; notes.push('high range off'); P.pitch = compile(gl, ...X.PITCHES[0]); }
     looked[name] = 0; api.told?.(notes);
   }
-  /** Which of the pitch's sums this chip does not answer with a number, in the view being drawn: read at four places of a small picture. */
-  function ask() {
-    const p = compile(gl, ...X.QUESTIONS), t = gl.createTexture(), f = gl.createFramebuffer(), px = new Uint8Array(4), bad = [], W_ = 64, H_ = 64;
-    bind(9, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W_, H_, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
-    gl.viewport(0, 0, W_, H_); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); bind(1, B.shades[0].t); bind(2, B.shades[1].t); bind(0, B.noise); const u = grass(p);
-    X.ASKED.forEach(([name], i) => { gl.uniform1i(u.uAsk, i); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); draw(B.pitch); let said = ''; for (const [x, y] of [[6, 4], [40, 9], [58, 14]]) { gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (px[0] < 128) said = px[3] === 0 ? 'not drawn' : px[1] > 127 ? 'NaN' : px[2] > 127 ? 'infinite' : 'huge'; } if (said) bad.push(`${name} ${said}`); });
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f); gl.deleteTexture(t); gl.deleteProgram(p.p); gl.enable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
-    return bad.join(', ') || 'every sum is a number';
+  const bit = (kind, p, s, last, c, v = [0, 0, 0]) => bits.push({ kind, t: 0, p: [...p], v, s, last, c, a: Math.random() * TAU });
+  /** Turf torn up where the boot went through, or where a body landed, and the dust of it. */
+  function kickUp([x, y], n = 22, power = 1) {
+    if (quiet) return;
+    for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = Math.random(); bit(2, [x + Math.cos(a) * 0.1, y + Math.sin(a) * 0.1, 0.02], 0.012 + 0.016 * Math.random(), 1.2, Math.random() < 0.7 ? [0.24, 0.55, 0.2, 1] : [0.6, 0.45, 0.25, 1], [Math.cos(a) * s * 1.6 * power, Math.sin(a) * s * 1.2 + 1.4 * power, (1 + 2.2 * Math.random()) * power]); }
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + Math.random(); bit(3, [x + Math.cos(a) * 0.16, y + Math.sin(a) * 0.12, 0.08 + 0.05 * Math.random()], (0.1 + 0.07 * Math.random()) * (0.7 + 0.5 * power), 0.55, [1, 1, 0.97, 1], [Math.cos(a) * 1.5 * power, Math.sin(a) * 1.1 * power, 0.5]); }
   }
-  /** Turf and drops torn up where the boot went through, or where a body landed. */
-  function kickUp([x, y], n = 22, power = 1) { if (quiet) return; for (let i = 0; i < n; i++) { const a = Math.random() * TAU, s = Math.random(); turf.push({ t: 0, p: [x + Math.cos(a) * 0.1, y + Math.sin(a) * 0.1, 0.02], v: [Math.cos(a) * s * 1.6 * power, Math.sin(a) * s * 1.2 + 1.4 * power, (1 + 2.2 * Math.random()) * power], s: 0.008 + 0.014 * Math.random(), c: Math.random() < 0.7 ? [0.16, 0.36, 0.09, 1] : [0.28, 0.2, 0.11, 1] }); } }
+  /** The star of a blow: where a boot, a glove or the wood met the ball. */
+  function star(p, size = 0.5, colour = [1, 0.82, 0.2, 1]) { if (!quiet) bit(4, p, size, 0.16, colour); }
 
   canvas.addEventListener('webglcontextlost', e => e.preventDefault());
   canvas.addEventListener('webglcontextrestored', () => { try { build(); } catch (e) { console.warn('twelve-yards: the stadium did not come back', e); } });
   build(); fit();
-  const api = { frame, fit, at, see, kickUp, aim: S => { S_ = S; fit(); aim(S, 0); }, get tier() { return tier() - 1; }, get fps() { return pace.fps; }, notes, size: () => ({ W, H }), cam, told: null };
+  const api = { frame, fit, at, see, kickUp, star, aim: S => { S_ = S; fit(); aim(S, 0); }, get tier() { return tier() - 1; }, get fps() { return pace.fps; }, notes, size: () => ({ W, H }), cam, told: null };
   return api;
 }
 export { KEEPER };
